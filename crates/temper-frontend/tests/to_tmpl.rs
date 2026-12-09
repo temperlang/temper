@@ -755,6 +755,7 @@ fn generic_call_errors_still_translate() {
     export let g3(i: Int): Int { let t = id<Int, Int>(i); 3 }
     export let g4(i: Int): Int { let t = new Two<Int, Int>(i, i); 4 }
     export let g5(): Int { let t = none(); 5 }
+    export let g6(): Int { let t = fnj(fn { 1 }, fn { \"s\" }); 6 }
 ";
         let (program, errors) = translate_with_errors("generic_errors", source);
         let expected = [
@@ -769,14 +770,15 @@ fn generic_call_errors_still_translate() {
             "Expected subtype of AnyValue, but got AnyValue?",
             "T is bound to both Int32 and String, which can't be told apart once joined; give T explicitly",
             "T is bound to both Int32 and String, which can't be told apart once joined; give T explicitly",
-            "Wrong number of type arguments.  Expected 1",
-            "Wrong number of type arguments.  Expected 1",
+            "id takes 1 type argument, as id<T>",
+            "Two takes 1 type argument, as Two<T>",
             "Could not infer type actuals for <T extends MapKey<T>>() -> List<T> given [] in context unknown",
+            "T is bound to both Int32 and String, which can't be told apart once joined; give T explicitly",
         ];
         assert_eq!(errors, expected);
         // Each function with a call error is declared, failing at it.
         let written = text::write(&program);
-        for g in ["g1", "g2", "g3", "g4", "g5"] {
+        for g in ["g1", "g2", "g3", "g4", "g5", "g6"] {
             assert!(written.contains(&format!("{g}#")), "{g}: {written}");
         }
     });

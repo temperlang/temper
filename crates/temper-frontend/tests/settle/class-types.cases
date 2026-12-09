@@ -1487,7 +1487,10 @@ log dog
 === is and as checks through users' generic supertypes
 // Kotlin Temper's stage test `generate-code/invalid-rtti-type-args`: a
 // check's target is related to the checked type through the types it
-// extends, with their type arguments put in.
+// extends, with their type arguments put in. Unlike Kotlin, which asks
+// only that each of the target's type arguments be one of the checked
+// type's, `butThisIsGood` is an error: Sup2's T isn't Sup's, so a
+// Sup2<Int, U> passes a check for a Sup2<U, U>.
 interface Sup<T> {}
 class Sub<T> extends Sup<T> {}
 interface Sup2<T, U> extends Sup<U> {}
@@ -1519,7 +1522,7 @@ let alsoBadBecauseExtra<T, U>(value: Sup<U>): Sup2<T, U> throws Bubble {
   value as Sup2<T, U>
 }
 let butThisIsGood<U>(value: Sup<U>): Sup2<U, U> throws Bubble {
-  // Uses known U for both cases.
+  // Uses known U for both cases, but Sup2's T isn't checked.
   value as Sup2<U, U>
 }
 let goodDespiteMiddle<T>(value: Sup<T>): Sub3<T> throws Bubble {
@@ -1600,11 +1603,107 @@ let badNonGeneric<T>(value: Sup<T>): Sub4 throws Bubble {
       (Let ^value:43 (Call <> Sup:0 T:42))
       (Call throws Sub4:5 Bubble)
       (Block (Call as value:43 Sub4:5)))))
-error 529..549: Type arguments cannot be introduced with is or as runtime type checks, because a type argument's run-time type can't be checked: <[Sub<String>]> from AnyValue
-error 649..669: Unrelated types cannot be targeted with is or as runtime type checks: <[Sub<String>]> from Sup<T>
-error 1070..1086: Unrelated types cannot be targeted with is or as runtime type checks: <[Sub2<T>]> from Sup<T>
-error 1183..1202: Type arguments cannot be introduced with is or as runtime type checks, because a type argument's run-time type can't be checked: <[Sup2<T, U>]> from Sup<U>
-error 1626..1639: Unrelated types cannot be targeted with is or as runtime type checks: <[Sub4]> from Sup<T>
+error 742..762: Type arguments cannot be introduced with is or as runtime type checks, because a type argument's run-time type can't be checked: <[Sub<String>]> from AnyValue
+error 862..882: Unrelated types cannot be targeted with is or as runtime type checks: <[Sub<String>]> from Sup<T>
+error 1283..1299: Unrelated types cannot be targeted with is or as runtime type checks: <[Sub2<T>]> from Sup<T>
+error 1396..1415: Type arguments cannot be introduced with is or as runtime type checks, because a type argument's run-time type can't be checked: <[Sup2<T, U>]> from Sup<U>
+error 1546..1565: Type arguments cannot be introduced with is or as runtime type checks, because a type argument's run-time type can't be checked: <[Sup2<U, U>]> from Sup<U>
+error 1867..1880: Unrelated types cannot be targeted with is or as runtime type checks: <[Sub4]> from Sup<T>
+
+=== is and as checks can't leave a target's type parameter unchecked
+// Each of a check's target's type parameters must be one the checked
+// type's arguments give, through the types the target extends: C<Int>
+// from I<Int> leaves C's X unchecked, as a C<String> is an I<Int> too
+// (c, cc), and so does E<Int, Int> from K<Int> for E's Y (e). D puts its
+// type parameters into J swapped, so J's give both of D's (d), and core's
+// MapKey passes its own to Equatable (mk). Named bare, the type says what
+// its type arguments are where the checked type gives them (db, cb, mb).
+interface I<A> {}
+class C<X>(public x: X) extends I<Int> {}
+interface J<A, B> {}
+class D<X, Y>(public x: X, public y: Y) extends J<Y, X> {}
+interface K<A> {}
+class E<X, Y>(public x: X, public y: Y) extends K<X> {}
+let c(i: I<Int>): Boolean { i is C<Int> }
+let cc(i: I<Int>): C<Int> throws Bubble { i as C<Int> }
+let d(j: J<Int, String>): Boolean { j is D<String, Int> }
+let e(k: K<Int>): Boolean { k is E<Int, Int> }
+let db(j: J<Int, String>): Boolean { j is D }
+let cb(i: I<Int>): Boolean { i is C }
+let mk(e: Equatable<Int>): Boolean { e is MapKey<Int> }
+let mb(e: Equatable<String>): Boolean { e is MapKey }
+console.log("${d(new D("s", 1))}");
+--- settled
+(Block
+  (Interface ^I:0 (TypeParam ^A:14))
+  (Class ^C:1 (TypeParam ^X:16) (Call <> I:0 Int) (Param ^x:18 X:16))
+  (Interface ^J:2 (TypeParam ^A:19) (TypeParam ^B:20))
+  (Class
+    ^D:3
+    (TypeParam ^X:22)
+    (TypeParam ^Y:23)
+    (Call <> J:2 Y:23 X:22)
+    (Param ^x:25 X:22)
+    (Param ^y:26 Y:23))
+  (Interface ^K:4 (TypeParam ^A:27))
+  (Class
+    ^E:5
+    (TypeParam ^X:29)
+    (TypeParam ^Y:30)
+    (Call <> K:4 X:29)
+    (Param ^x:32 X:29)
+    (Param ^y:33 Y:30))
+  (Let
+    ^c:6
+    (Fn
+      (Let ^i:34 (Call <> I:0 Int))
+      Boolean
+      (Block (Call is i:34 (Call <> C:1 Int)))))
+  (Let
+    ^cc:7
+    (Fn
+      (Let ^i:35 (Call <> I:0 Int))
+      (Call throws (Call <> C:1 Int) Bubble)
+      (Block (Call as i:35 (Call <> C:1 Int)))))
+  (Let
+    ^d:8
+    (Fn
+      (Let ^j:36 (Call <> J:2 Int String))
+      Boolean
+      (Block (Call is j:36 (Call <> D:3 String Int)))))
+  (Let
+    ^e:9
+    (Fn
+      (Let ^k:37 (Call <> K:4 Int))
+      Boolean
+      (Block (Call is k:37 (Call <> E:5 Int Int)))))
+  (Let
+    ^db:10
+    (Fn (Let ^j:38 (Call <> J:2 Int String)) Boolean (Block (Call is j:38 D:3))))
+  (Let
+    ^cb:11
+    (Fn (Let ^i:39 (Call <> I:0 Int)) Boolean (Block (Call is i:39 C:1))))
+  (Let
+    ^mk:12
+    (Fn
+      (Let ^e:40 (Call <> Equatable Int))
+      Boolean
+      (Block (Call is e:40 (Call <> MapKey Int)))))
+  (Let
+    ^mb:13
+    (Fn
+      (Let ^e:41 (Call <> Equatable String))
+      Boolean
+      (Block (Call is e:41 MapKey))))
+  (Call (Call . console \log) (Call cat (Call d:8 (Call new D:3 "s" 1))))
+  #void)
+error 752..763: Type arguments cannot be introduced with is or as runtime type checks, because a type argument's run-time type can't be checked: <[C<Int32>]> from I<Int32>
+error 808..819: Type arguments cannot be introduced with is or as runtime type checks, because a type argument's run-time type can't be checked: <[C<Int32>]> from I<Int32>
+error 908..924: Type arguments cannot be introduced with is or as runtime type checks, because a type argument's run-time type can't be checked: <[E<Int32, Int32>]> from K<Int32>
+error 969..970: D takes 2 type arguments, as D<X, Y>; here, D<String, Int32>
+error 1007..1008: C takes 1 type argument, as C<X>
+error 1112..1118: MapKey takes 1 type argument, as MapKey<EQ>; here, MapKey<String>
+log true
 
 === a property narrower than what it overrides, as Kotlin's hide-override-property
 // Kotlin's TypeChecker words it otherwise than for methods. A field is a

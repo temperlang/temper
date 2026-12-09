@@ -86,6 +86,9 @@
 //! - `list_builder_self`: `host/list_builder.cpp` adds a list to itself
 //!   with the runtime's `addAll` and `splice`, under libstdc++'s checked
 //!   debug mode.
+//! - `nullable_value_of_temporary`: `host/nullable_value.cpp` keeps the
+//!   runtime's `value_of` of a temporary `Nullable` by reference, under
+//!   AddressSanitizer.
 
 use std::fmt::Write;
 use std::path::{Path, PathBuf};
@@ -2073,6 +2076,39 @@ fn list_builder_self() {
     // its items 1 and 2 replaced by the whole list as it was.
     let expected = vec!["1 1 1 2 1 2 2 1 2 1 2 2 1 2 ".to_string()];
     run(&mut failures, "list builder (debug)", &exe, &[], &expected);
+    kit::assert_none(&failures);
+}
+
+/// `tests/host/nullable_value.cpp`: the runtime's `value_of` of a
+/// temporary `Nullable`, kept by reference past its statement, under
+/// AddressSanitizer, which reports a reference into the temporary; and of
+/// a variable, read in place.
+#[test]
+fn nullable_value_of_temporary() {
+    let Some((gxx, _)) = find_gxx() else {
+        kit::missing("no g++ (on PATH, or named by CXX)");
+        return;
+    };
+    let out = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join("be-cpp-nullable-value");
+    fs::create_dir_all(&out).unwrap();
+    let exe = out.join("nullable_value");
+    let mut command = Command::new(&gxx);
+    command
+        .args(STRICT)
+        .args([
+            "-O1",
+            "-fsanitize=address,undefined",
+            "-fno-sanitize-recover=all",
+        ])
+        .arg("-isystem")
+        .arg(runtime_dir())
+        .arg(PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/host/nullable_value.cpp"))
+        .arg("-o")
+        .arg(&exe);
+    check("g++, host/nullable_value.cpp", command);
+    let mut failures = Vec::new();
+    let expected = vec!["40 40 40 1".to_string()];
+    run(&mut failures, "nullable value", &exe, &[], &expected);
     kit::assert_none(&failures);
 }
 

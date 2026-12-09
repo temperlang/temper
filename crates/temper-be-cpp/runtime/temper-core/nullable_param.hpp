@@ -1,6 +1,7 @@
 #pragma once
 #include <memory>
 #include <type_traits>
+#include <utility>
 #include "temper_bubble.hpp"
 
 namespace temper {
@@ -241,32 +242,43 @@ namespace temper {
         // class's `shared_ptr` as it is (it may be null itself), a
         // nullable as it is, and else `NullableParam<T>`; so a generic
         // function's `P<A, B?>` is the type its caller's `P<Int, Named?>`
-        // names.
+        // names. Its `value` reads a variable's value in place, and moves a
+        // temporary's out, so no reference outlives the temporary.
         template<class T>
         struct nullable_of {
             using type = NullableParam<T>;
             static T const& value(type const& x) { return x.value; }
+            static T value(type&& x) { return std::move(x.value); }
         };
 
         template<class T>
         struct nullable_of<std::shared_ptr<T>> {
             using type = std::shared_ptr<T>;
             static type const& value(type const& x) { return x; }
+            static type value(type&& x) { return std::move(x); }
         };
 
         template<class T>
         struct nullable_of<NullableParam<T>> {
             using type = NullableParam<T>;
             static type const& value(type const& x) { return x; }
+            static type value(type&& x) { return std::move(x); }
         };
 
         template<class T>
         using Nullable = typename nullable_of<T>::type;
 
-        // A `Nullable<T>` known not to be null, as a `T`.
+        // A `Nullable<T>` known not to be null, as a `T`: a variable's in
+        // place, and a temporary's moved out (`T` is given, so `&&` takes
+        // only rvalues).
         template<class T>
         T const& value_of(Nullable<T> const& x) {
             return nullable_of<T>::value(x);
+        }
+
+        template<class T>
+        T value_of(Nullable<T>&& x) {
+            return nullable_of<T>::value(std::move(x));
         }
 
     }

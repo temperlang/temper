@@ -943,6 +943,56 @@ impl Settle {
         }
     }
 
+    /// The type parameters of the generic type with base `base`, as `K`
+    /// and `V` for `Pair`; none for any other type.
+    pub(super) fn base_formals(&mut self, base: TypeId) -> Vec<SymbolId> {
+        let types = &self.typing.types;
+        match *types.get(base) {
+            TypeData::Class(symbol) => match types.class_info(symbol) {
+                Some(info) => info.formals.clone(),
+                None => (self.type_decl(symbol))
+                    .map(|class| self.own_formals(class))
+                    .unwrap_or_default(),
+            },
+            _ => (types.builtin_name(base))
+                .and_then(|name| self.core_type_formals(name))
+                .unwrap_or_default(),
+        }
+    }
+
+    /// The wrong number of type arguments, or none, for the type a type
+    /// expression names, `name`, as "Pair takes 2 type arguments, as
+    /// Pair<K, V>", with what they are where it's known, `here`, as
+    /// `Pair<Int32, String>`. `None` if it names no type core or a
+    /// library declares.
+    pub(super) fn type_arity_mismatch(
+        &mut self,
+        name: NodeId,
+        here: Option<TypeId>,
+    ) -> Option<Message> {
+        let b = self.scopes.resolved(name)?;
+        let base = self.named_base(b)?;
+        let params = match *self.typing.types.get(base) {
+            TypeData::Class(_) => {
+                let formals = self.base_formals(base);
+                self.formal_names(&formals)
+            }
+            // By core's declaration, as `Never`'s, a type of its own
+            // ([`Types::builtin`]).
+            _ => core_members::core_type_param_names(&self.show(base)).to_vec(),
+        };
+        let shown = self.show(base);
+        let here = here.map(|t| self.show(t));
+        Some(Message::TypeArityMismatch(shown, params, here))
+    }
+
+    /// The names of type parameters, as `K` and `V`.
+    pub(super) fn formal_names(&self, formals: &[SymbolId]) -> Vec<String> {
+        (formals.iter())
+            .map(|&f| self.lib.names.get(self.scopes.symbol(f).name).to_string())
+            .collect()
+    }
+
     // Checking.
 
     /// Reports type errors in each file, once declarations' types are
@@ -1319,7 +1369,7 @@ impl Settle {
                     // arguments written checked, as `List` in `Pair<List>`.
                     let bare = self.lib.tree.kind(ty) == NodeKind::RightName;
                     if !bare || !self.infers_type_args(node) {
-                        self.check_bare_generics(ty);
+                        self.check_bare_generics(ty, None);
                     }
                 }
                 self.check_let(node);
@@ -1347,7 +1397,7 @@ impl Settle {
                 let (_, out_type, body) = core::fn_parts(&self.lib.tree, node);
                 let supers = core::fn_supers(&self.lib.tree, node).to_vec();
                 for ty in out_type.into_iter().chain(supers) {
-                    self.check_bare_generics(ty);
+                    self.check_bare_generics(ty, None);
                 }
                 if let (Some(t), Some(body)) = (self.declared_result(node), body) {
                     if t != VOID && self.falls_off(body) {
@@ -1381,11 +1431,11 @@ impl Settle {
             (NodeKind::Call, ..) => {
                 self.check_call(node);
                 self.check_type_args(node);
-                if let [callee, _, target] = *self.lib.tree.children(node) {
+                if let [callee, subject, target] = *self.lib.tree.children(node) {
                     if let Some(Builtin::Function(Function::Is | Function::As)) =
                         self.scopes.resolved_builtin(callee)
                     {
-                        self.check_bare_generics(target);
+                        self.check_bare_generics(target, Some(subject));
                     }
                 }
                 self.record_trailing_block(node);
@@ -1403,7 +1453,7 @@ impl Settle {
             (NodeKind::Class, ..) => {
                 let supers = core::class_parts(&self.lib.tree, node).1.to_vec();
                 for ty in supers {
-                    self.check_bare_generics(ty);
+                    self.check_bare_generics(ty, None);
                 }
                 self.check_builtin_supertypes(node);
                 self.check_overrides(node);
@@ -1895,9 +1945,9 @@ impl Settle {
 
     /// Reports a generic type's type arguments wherever it's written: an
     /// annotation, a type argument, a supertype, `is` or `as`, an alias.
-    /// The wrong number of them, as `Map<Int>` or `Box<Int, Int>` for
-    /// `class Box<T>`, is "Wrong number of type arguments.  Expected 2",
-    /// which Kotlin Temper misses; else one that doesn't fit its type
+    /// The wrong number of them, as `Map<Int>`, is "Map takes 2 type
+    /// arguments, as Map<K, V>" ([`Settle::type_arity_mismatch`]), which
+    /// Kotlin Temper misses; else one that doesn't fit its type
     /// parameter's bound, as `Boolean` in `Map<Boolean, Int>`. Not the type
     /// `new` makes, which its call reports as any generic call's type
     /// arguments ([`Settle::check_generic_call`]). Nor too few in a
@@ -1926,10 +1976,11 @@ impl Settle {
         if made || typed.is_some_and(|p| self.infers_type_args(p)) {
             return;
         }
-        if let Some(n) = self.type_arity(base).filter(|&n| n != count) {
-            let span = self.lib.tree.span(node);
-            let message = Message::TypeArityMismatch(n);
-            self.lib.report(Level::Error, message, span);
+        if self.type_arity(base).is_some_and(|n| n != count) {
+            if let Some(message) = self.type_arity_mismatch(base, None) {
+                let span = self.lib.tree.span(node);
+                self.lib.report(Level::Error, message, span);
+            }
             return;
         }
         let tree = &self.lib.tree;
@@ -1962,23 +2013,28 @@ impl Settle {
     }
 
     /// Reports a generic type named without its type arguments, as `List`
-    /// or `Box` for `class Box<T>`, "Wrong number of type arguments.
-    /// Expected 1", in a type expression: an annotation, a return type, a
+    /// or `Box` for `class Box<T>`, "Box takes 1 type argument, as
+    /// Box<T>", in a type expression: an annotation, a return type, a
     /// supertype, a bound, `is` or `as`, and the types in those; through an
     /// alias too, at its use, as `A` for `let A = Box`. Such a type is
-    /// unknown. Not a variable's that its value gives
+    /// unknown. For the whole target of `is` or `as`, it says what the type
+    /// arguments are where the checked value's type, `subject`'s, gives
+    /// them all, as "; here, Pair<Int32, String>" ([`Settle::rtti_here`]).
+    /// Not a variable's that its value gives
     /// ([`Settle::infers_type_args`]), as Kotlin Temper infers it too.
     /// Not where a name makes a value or reads a static member, as `new
     /// Box(1)` or `Box.make()`, which name no type.
-    fn check_bare_generics(&mut self, ty: NodeId) {
+    fn check_bare_generics(&mut self, ty: NodeId, subject: Option<NodeId>) {
         let tree = &self.lib.tree;
         let children = tree.children(ty).to_vec();
         match tree.kind(ty) {
             NodeKind::RightName => {
-                if let Some(n) = self.bare_arity(ty).filter(|&n| n > 0) {
-                    let span = self.lib.tree.span(ty);
-                    let message = Message::TypeArityMismatch(n);
-                    self.lib.report(Level::Error, message, span);
+                if self.bare_arity(ty).is_some_and(|n| n > 0) {
+                    let here = subject.and_then(|subject| self.rtti_here(subject, ty));
+                    if let Some(message) = self.type_arity_mismatch(ty, here) {
+                        let span = self.lib.tree.span(ty);
+                        self.lib.report(Level::Error, message, span);
+                    }
                 }
             }
             NodeKind::Call => {
@@ -1992,7 +2048,7 @@ impl Settle {
                     _ => &[],
                 };
                 for &t in inner {
-                    self.check_bare_generics(t);
+                    self.check_bare_generics(t, None);
                 }
             }
             _ => {}

@@ -235,9 +235,12 @@ pub enum Message {
     BareNever,
     /// A call with too few or too many arguments: how many parameters.
     ArityMismatch(usize),
-    /// A generic call with too few or too many type arguments: how many
-    /// type parameters. Kotlin Temper reports nothing.
-    TypeArityMismatch(usize),
+    /// A generic type or call with too few or too many type arguments, or
+    /// a generic type named without them: the type's or function's name,
+    /// its type parameters' names, and, where the checked type of `is` or
+    /// `as` says, what they are, as `Pair<Int32, String>`. Kotlin Temper
+    /// reports nothing.
+    TypeArityMismatch(String, Vec<String>, Option<String>),
     /// `object.key` where `object`'s type has no member `key`: the key
     /// and the type. Kotlin's `BecauseNoSuchMember`.
     NoMember(String, String),
@@ -574,8 +577,19 @@ impl Message {
                 "Never needs the type it stands for, as Never<Int> or Never<Void>".into()
             }
             Message::ArityMismatch(n) => format!("Wrong number of arguments.  Expected {n}"),
-            Message::TypeArityMismatch(n) => {
-                format!("Wrong number of type arguments.  Expected {n}")
+            Message::TypeArityMismatch(name, params, here) => {
+                let takes = match params.len() {
+                    0 => format!("{name} takes no type arguments"),
+                    1 => format!("{name} takes 1 type argument, as {name}<{}>", params[0]),
+                    n => format!(
+                        "{name} takes {n} type arguments, as {name}<{}>",
+                        params.join(", ")
+                    ),
+                };
+                match here {
+                    Some(here) => format!("{takes}; here, {here}"),
+                    None => takes,
+                }
             }
             Message::NoMember(key, t) => format!("No member {key} in {t}"),
             Message::NotPubliclyAccessible(key, class) => {

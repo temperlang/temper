@@ -1701,16 +1701,16 @@ console.log("${p.key} ${p.value} ${p is Pair} ${b is Mapped} ${m is MapBuilder}"
       (Call is m:0 MapBuilder)))
   #void)
 error 326..329: Expected subtype of Int32, but got String
-error 548..552: Wrong number of type arguments.  Expected 2
-error 561..567: Wrong number of type arguments.  Expected 2
-error 576..586: Wrong number of type arguments.  Expected 2
+error 548..552: Pair takes 2 type arguments, as Pair<K, V>; here, Pair<Int32, String>
+error 561..567: Mapped takes 2 type arguments, as Mapped<K, V>; here, Mapped<Int32, String>
+error 576..586: MapBuilder takes 2 type arguments, as MapBuilder<K, V>
 log 2 deux false none ?
 log 2,1
 log 2=deux 1=one
 log deux gone 2 2
 log 1: uno
 log a: x
-Failed: Wrong number of type arguments.  Expected 2
+Failed: Pair takes 2 type arguments, as Pair<K, V>; here, Pair<Int32, String>
 
 === static extensions where visible
 @staticExtension(Int, "seven")

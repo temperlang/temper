@@ -620,15 +620,23 @@ Code that relied on these going unchecked is now an error:
 - `@out` and `@in` are gone: remove them from type parameters.
 - A run-time check that would introduce a type argument is an error for
   every generic type, as `x is Generator<Int>` for an `x: AnyValue`,
-  where Temper 0.6.0 left alone those marked `@out` or `@in`.
+  where Temper 0.6.0 left alone those marked `@out` or `@in`. So is one
+  whose type argument the checked type has, but elsewhere: `i is C<Int>`
+  for `i: I<Int>` and `class C<X> extends I<Int>`, which Temper 0.6.0
+  allowed, though a `C<String>` passes it. Each of the target's type
+  parameters must be one of the checked type's arguments, as for `class
+  D<X, Y> extends J<Y, X>`, where `j is D<String, Int>` for `j: J<Int,
+  String>` is fine.
 - A generic call with too many type arguments, as `id<Int, Int>(n)`
-  for `id<T>`, is "Wrong number of type arguments.  Expected 1", as is
+  for `id<T>`, is "id takes 1 type argument, as id<T>", as is
   a type written with the wrong number where no value gives the rest:
   `Map<Int>` in `f(m: Map<Int>)`, `Promise<Int, String>`, or `Box<Int,
   Int>` for `class Box<T>`. To migrate, give as many as the type
   declares.
 - So is a generic type written without any where no value gives them,
-  as `x is Box`, `f(xs: List)`, or `class C extends Sup`, which Temper
+  as `x is Box`, `f(xs: List)`, or `class C extends Sup`, adding what
+  they'd be where the checked type says, as "Pair takes 2 type
+  arguments, as Pair<K, V>; here, Pair<Int32, String>", which Temper
   0.6.0 failed on in other ways, or a call's type argument that neither
   its arguments nor the type wanted complete, as `new
   ListBuilder<List>()`; `id<List>(xs)` for `xs: List<Int>` is fine. To
@@ -643,7 +651,10 @@ Code that relied on these going unchecked is now an error:
   `String`, where Temper 0.6.0 made it a `List<AnyValue>`. As type
   parameters are invariant, `let ys: List<AnyValue> = a` is then an
   error; to migrate, give the type wanted at the call, `let ys:
-  List<AnyValue> = ls.map { x => x.toString() }`.
+  List<AnyValue> = ls.map { x => x.toString() }`. Several literals'
+  results join as other arguments' types do, so `fnj(fn { 1 }, fn { "s"
+  })` for `fnj<T>(a: fn (): T, b: fn (): T)` is "T is bound to both
+  Int32 and String, …".
 - Leading type arguments may be given with the rest inferred, as
   before: `pair<Int>(1, "s")`, `new P<Int>(1, "s")` (which Temper 0.6.0
   failed to translate), and `let p: P<Int> = new P(1, "s")`, a `P<Int,

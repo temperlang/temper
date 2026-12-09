@@ -397,10 +397,17 @@ impl Settle {
             self.typing.typing_literal_results.push(call);
             let results = self.literal_results(solved, &literals, &open, forced);
             self.typing.typing_literal_results.pop();
-            for (k, t) in results?.into_iter().enumerate() {
+            let Solution { actuals, clash, .. } = results?;
+            for (k, t) in actuals.into_iter().enumerate() {
                 if open[k] && t != UNKNOWN {
                     solved.actuals[k] = t;
                 }
+            }
+            // Literals' results that can't be told apart once joined clash
+            // as other arguments' types do, as `Int32` and `String` from
+            // `fnj(fn { 1 }, fn { "s" })`.
+            if solved.clash.is_none() {
+                solved.clash = clash.filter(|&(k, ..)| open[k]);
             }
         }
         let bounds = self.unsolved_as_bounds(solved);
@@ -414,17 +421,18 @@ impl Settle {
 
     /// What function literal arguments' results bind a solved call's
     /// `open` type parameters, those only such a result gives, to, unknown
-    /// where none: each literal's place's function type's result, `ret`,
-    /// matched against the literal's result. Only literals whose place's
-    /// parameters, `params`, name no open type parameter, so the
-    /// literal's parameters' types are known.
+    /// where none, and any clash between them, as for other arguments
+    /// ([`Settle::solve_call`]): each literal's place's function type's
+    /// result, `ret`, matched against the literal's result. Only literals
+    /// whose place's parameters, `params`, name no open type parameter, so
+    /// the literal's parameters' types are known.
     fn literal_results(
         &mut self,
         solved: &Solved,
         literals: &[(NodeId, Vec<Param>, TypeId)],
         open: &[bool],
         forced: bool,
-    ) -> Result<Vec<TypeId>, Fact> {
+    ) -> Result<Solution, Fact> {
         let open_formals: Vec<SymbolId> = (solved.formals.iter().zip(open))
             .filter(|&(_, &o)| o)
             .map(|(&f, _)| f)
@@ -440,7 +448,7 @@ impl Settle {
                 types.unify(*ret, result, &solved.formals, &mut solution);
             }
         }
-        Ok(solution.actuals)
+        Ok(solution)
     }
 
     /// A function literal's result without a declared type, as its body
@@ -486,8 +494,8 @@ impl Settle {
     /// that don't fit the solved signature, "Actual arguments do not match
     /// signature: <T extends AnyValue>(T, Int32) -> T expected [String,
     /// Int32], but got [Int32, String]", from the first that doesn't to
-    /// the last. And more type arguments than type parameters, "Wrong
-    /// number of type arguments.  Expected 3", at the call, which Kotlin
+    /// the last. And more type arguments than type parameters, "pick
+    /// takes 1 type argument, as pick<T>", at the call, which Kotlin
     /// misses; its type parameters stay unknown. Returns
     /// whether the call was of a generic function.
     pub(super) fn check_generic_call(&mut self, call: NodeId) -> bool {
@@ -502,7 +510,9 @@ impl Settle {
         }
         let span = self.lib.tree.span(call);
         if solved.wrong_type_arity() {
-            let message = Message::TypeArityMismatch(solved.formals.len());
+            let name = self.callee_name(call);
+            let message =
+                Message::TypeArityMismatch(name, self.formal_names(&solved.formals), None);
             self.lib.report(Level::Error, message, span);
             return true;
         }
@@ -547,13 +557,13 @@ impl Settle {
     /// Reports a type argument that names a generic type without its type
     /// arguments, as `List` in `id<List>(1)`, where neither the call's
     /// arguments nor the type wanted solve its type parameter as that
-    /// type: "Wrong number of type arguments.  Expected 1", at it, as for
-    /// such a type written elsewhere ([`Settle::check_bare_generics`]).
+    /// type: "List takes 1 type argument, as List<T>", at it, as for such
+    /// a type written elsewhere ([`Settle::check_bare_generics`]).
     /// Returns whether it reported one.
     fn check_bare_type_args(&mut self, solved: &Solved) -> bool {
         let mut reported = false;
         for (k, bare) in solved.bare.iter().enumerate() {
-            let Some((arg, base, n)) = *bare else {
+            let Some((arg, base, _)) = *bare else {
                 continue;
             };
             let actual = solved.actuals[k];
@@ -561,9 +571,12 @@ impl Settle {
             if types.is_known(actual) && types.base(actual) == base {
                 continue;
             }
+            // Named as a type, so `bare_generic` found it.
+            let Some(message) = self.type_arity_mismatch(arg, None) else {
+                continue;
+            };
             let span = self.lib.tree.span(arg);
-            self.lib
-                .report(Level::Error, Message::TypeArityMismatch(n), span);
+            self.lib.report(Level::Error, message, span);
             reported = true;
         }
         reported
@@ -1000,6 +1013,34 @@ impl Settle {
             return (!core::type_params(tree, f).is_empty()).then_some(f);
         }
         None
+    }
+
+    /// What a generic call calls, for messages: the name of the function
+    /// or method as written, as `pick` or `both` in `b.both(1, 2)`, or the
+    /// type `new` makes, as `Box`.
+    fn callee_name(&mut self, call: NodeId) -> String {
+        let tree = &self.lib.tree;
+        let Some((&callee, args)) = tree.children(call).split_first() else {
+            return "This".into();
+        };
+        let new = self.scopes.resolved_builtin(callee) == Some(Builtin::Function(Function::New));
+        let key = match args.first() {
+            // `new Box<Int, Int>(…)` names `Box`.
+            Some(&made) if new => match tree.kind(made) {
+                NodeKind::Call => tree.children(made).get(1).copied().unwrap_or(made),
+                _ => made,
+            },
+            _ => self.dot_parts(callee).map_or(callee, |(_, key)| key),
+        };
+        let base = match new {
+            true => (self.scopes.resolved(key)).and_then(|b| self.named_base(b)),
+            false => None,
+        };
+        if let Some(base) = base {
+            return self.show(base);
+        }
+        let name = (self.lib.name(key)).or_else(|| self.lib.symbol(key));
+        name.map_or_else(|| "This".into(), |n| self.lib.names.get(n).to_string())
     }
 
     /// The generic class a call `new Box(…)` or `new Box<Int>(…)` makes,

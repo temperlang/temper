@@ -294,9 +294,15 @@ pub(super) fn core_type_arity(type_name: &str) -> Option<usize> {
     declared_class(type_name).map(|class| class.type_params)
 }
 
+/// The names of the type parameters core declares a builtin type with, as
+/// `K` and `V` for `Map`; none if core doesn't declare it.
+pub(super) fn core_type_param_names(type_name: &str) -> &'static [String] {
+    declared_class(type_name).map_or(&[], |class| &class.type_param_names)
+}
+
 /// A type's declaration in core, if core declares it, read the first time
 /// it's wanted.
-fn declared_class(type_name: &str) -> Option<&'static CoreClass> {
+pub(super) fn declared_class(type_name: &str) -> Option<&'static CoreClass> {
     match READ_TYPES.contains(&type_name) {
         true => Some(core_class(type_name)),
         false => other_class(type_name),

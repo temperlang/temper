@@ -9,7 +9,7 @@
 //! for `T`, as do those it inherits from a type it extends with `T`, as
 //! `Sup<T>` (notes/typing.md, "Users' supertypes").
 
-use super::core_members::{CoreMember, CoreMemberKind, CoreType, core_class};
+use super::core_members::{CoreMember, CoreMemberKind, CoreType, core_class, declared_class};
 use super::signatures::OperatorMethod;
 use crate::builtins::{Builtin, Function, TYPES};
 use crate::core::{
@@ -656,7 +656,7 @@ impl Settle {
     /// their bounds as core declares them, as `MapKey<K>` for `Map`'s `K`,
     /// and unknown where it declares none. `None` for a type without.
     pub(super) fn core_type_formals(&mut self, type_name: &'static str) -> Option<Vec<SymbolId>> {
-        let class = core_class(type_name);
+        let class = declared_class(type_name)?;
         if class.type_params == 0 {
             return None;
         }

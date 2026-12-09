@@ -1225,7 +1225,7 @@ error 1012..1019: Type formal <T extends Animal> cannot bind to Int32 which does
 error 1069..1075: Cannot assign to String from Int32
 error 1094..1104: Cannot assign to String from Int32
 error 1123..1133: Cannot assign to String from Int32
-error 1176..1191: Wrong number of type arguments.  Expected 1
+error 1176..1191: id takes 1 type argument, as id<T>
 error 1300..1301: Actual arguments do not match signature: <T extends AnyValue>(T, Int32) -> T expected [Int32, Int32], but got [Int32, String]
 error 1306..1310: No callee matches inputs [Int32] among [<T extends AnyValue>(T, Int32) -> T]
 error 1324..1328: Actual arguments do not match signature: <T extends AnyValue>(T, Int32) -> T expected [String, Int32], but got [Int32, String]
@@ -4387,10 +4387,10 @@ let f(n: Int, o: Order, xs: List<Int>): Void {
           (Fn (Let ^x:24) (Block x:24)))
         #void))))
 error 509..515: Cannot bubble from a function without Bubble in its return type
-error 567..585: Wrong number of type arguments.  Expected 1
-error 589..607: Wrong number of type arguments.  Expected 1
-error 611..631: Wrong number of type arguments.  Expected 1
-error 635..656: Wrong number of type arguments.  Expected 1
+error 567..585: id takes 1 type argument, as id<T>
+error 589..607: id takes 1 type argument, as id<T>
+error 611..631: Box takes 1 type argument, as Box<T>
+error 635..656: first takes 1 type argument, as first<T>
 error 660..702: Type formal <E extends AnyValue> cannot bind to Never<Void> which does not fit upper bounds [AnyValue]
 
 === generic types written with the wrong number of type arguments
@@ -4454,23 +4454,23 @@ let m = new Box<Int, Int>(1);
   (Let ^l:17 (Call <> Map String (Call <> List Int)) (Call new Map (Call list)))
   (Let ^m:18 (Call new (Call <> Box:0 Int Int) 1))
   #void)
-error 327..342: Wrong number of type arguments.  Expected 1
-error 358..366: Wrong number of type arguments.  Expected 2
-error 375..388: Wrong number of type arguments.  Expected 1
-error 405..419: Wrong number of type arguments.  Expected 1
-error 433..441: Wrong number of type arguments.  Expected 2
-error 458..478: Wrong number of type arguments.  Expected 1
-error 495..506: Wrong number of type arguments.  Expected 0
-error 519..529: Wrong number of type arguments.  Expected 0
-error 551..559: Wrong number of type arguments.  Expected 2
-error 574..589: Wrong number of type arguments.  Expected 1
-error 634..647: Wrong number of type arguments.  Expected 1
-error 670..686: Wrong number of type arguments.  Expected 1
-error 708..724: Wrong number of type arguments.  Expected 1
-error 743..749: Wrong number of type arguments.  Expected 2
-error 758..767: Wrong number of type arguments.  Expected 2
-error 835..855: Wrong number of type arguments.  Expected 1
-Failed: Wrong number of type arguments.  Expected 2
+error 327..342: Shelf takes 1 type argument, as Shelf<T>
+error 358..366: Two takes 2 type arguments, as Two<A, B>
+error 375..388: Box takes 1 type argument, as Box<T>
+error 405..419: List takes 1 type argument, as List<T>
+error 433..441: Map takes 2 type arguments, as Map<K, V>
+error 458..478: Promise takes 1 type argument, as Promise<R>
+error 495..506: Int32 takes no type arguments
+error 519..529: Plain takes no type arguments
+error 551..559: Two takes 2 type arguments, as Two<A, B>
+error 574..589: Never takes 1 type argument, as Never<T>
+error 634..647: Box takes 1 type argument, as Box<T>
+error 670..686: Listed takes 1 type argument, as Listed<T>
+error 708..724: Listed takes 1 type argument, as Listed<T>
+error 743..749: Two takes 2 type arguments, as Two<A, B>
+error 758..767: Mapped takes 2 type arguments, as Mapped<K, V>
+error 835..855: Box takes 1 type argument, as Box<T>
+Failed: Two takes 2 type arguments, as Two<A, B>
 
 === a generic type written without its type arguments
 // Wherever a type is written and no value gives its arguments, for
@@ -4533,21 +4533,21 @@ let k: Box? = new Box(1);
   (Let ^j:14 (Fn Box:0 (Block (Call new Box:0 1))))
   (Let ^k:15 (Call ? Box:0) (Call new Box:0 1))
   #void)
-error 525..528: Wrong number of type arguments.  Expected 1
-error 557..560: Wrong number of type arguments.  Expected 1
-error 577..581: Wrong number of type arguments.  Expected 1
-error 631..634: Wrong number of type arguments.  Expected 1
-error 661..665: Wrong number of type arguments.  Expected 1
-error 692..696: Wrong number of type arguments.  Expected 1
-error 742..745: Wrong number of type arguments.  Expected 1
-error 794..797: Wrong number of type arguments.  Expected 1
-error 768..771: Wrong number of type arguments.  Expected 1
-error 814..820: Wrong number of type arguments.  Expected 1
-error 853..856: Wrong number of type arguments.  Expected 1
-error 880..885: Wrong number of type arguments.  Expected 1
-error 901..905: Wrong number of type arguments.  Expected 1
-error 941..944: Wrong number of type arguments.  Expected 1
-error 967..970: Wrong number of type arguments.  Expected 1
+error 525..528: Sup takes 1 type argument, as Sup<T>
+error 557..560: Box takes 1 type argument, as Box<T>
+error 577..581: List takes 1 type argument, as List<T>
+error 631..634: Box takes 1 type argument, as Box<T>
+error 661..665: List takes 1 type argument, as List<T>
+error 692..696: List takes 1 type argument, as List<T>
+error 742..745: Box takes 1 type argument, as Box<T>
+error 794..797: Box takes 1 type argument, as Box<T>
+error 768..771: Box takes 1 type argument, as Box<T>
+error 814..820: Listed takes 1 type argument, as Listed<T>
+error 853..856: Sup takes 1 type argument, as Sup<T>
+error 880..885: Box takes 1 type argument, as Box<T>
+error 901..905: List takes 1 type argument, as List<T>
+error 941..944: Box takes 1 type argument, as Box<T>
+error 967..970: Box takes 1 type argument, as Box<T>
 
 === bare generic names where no type is written
 // Making a value, calling a static member, an object literal's class,
@@ -4991,23 +4991,23 @@ let p: P<Int, Int> = o;
   (Let ^o:20 (Call make:5 1))
   (Let ^p:21 (Call <> P:0 Int Int) o:20)
   #void)
-error 481..487: Wrong number of type arguments.  Expected 2
-error 508..516: Wrong number of type arguments.  Expected 2
-error 652..658: Wrong number of type arguments.  Expected 2
-error 690..696: Wrong number of type arguments.  Expected 2
-error 716..722: Wrong number of type arguments.  Expected 2
-error 757..765: Wrong number of type arguments.  Expected 2
-error 817..823: Wrong number of type arguments.  Expected 2
-error 833..839: Wrong number of type arguments.  Expected 2
-error 870..876: Wrong number of type arguments.  Expected 2
-error 904..923: Wrong number of type arguments.  Expected 2
-error 949..979: Wrong number of type arguments.  Expected 2
-error 989..1020: Wrong number of type arguments.  Expected 2
+error 481..487: P takes 2 type arguments, as P<A, B>
+error 508..516: Two takes 2 type arguments, as Two<A, B>
+error 652..658: P takes 2 type arguments, as P<A, B>
+error 690..696: P takes 2 type arguments, as P<A, B>
+error 716..722: P takes 2 type arguments, as P<A, B>
+error 757..765: Two takes 2 type arguments, as Two<A, B>
+error 817..823: P takes 2 type arguments, as P<A, B>
+error 833..839: P takes 2 type arguments, as P<A, B>
+error 870..876: P takes 2 type arguments, as P<A, B>
+error 904..923: P takes 2 type arguments, as P<A, B>
+error 949..979: pair takes 2 type arguments, as pair<A, B>
+error 989..1020: P takes 2 type arguments, as P<A, B>
 error 1044..1047: Actual arguments do not match signature: <A extends AnyValue, B extends AnyValue>(A, B) -> P<A, B> expected [Int32, String], but got [String, String]
 error 1090..1091: Actual arguments do not match signature: <A extends AnyValue, B extends AnyValue>(A, B) -> P<A, B> expected [Int32, Int32], but got [String, Int32]
 error 1142..1143: Cannot assign to P<Int32, Int32> from P<Int32, AnyValue?>
 error 1183..1184: Cannot assign to P<Int32, Int32> from P<Int32, AnyValue?>
-Failed: Wrong number of type arguments.  Expected 2
+Failed: pair takes 2 type arguments, as pair<A, B>
 
 === a type parameter nothing solves takes its bound
 // As Kotlin Temper's solver binds it: its declared bound, `AnyValue` if
@@ -5778,13 +5778,78 @@ error 1038..1084: Cannot assign to Boolean from List<Int32?>
 error 1105..1139: Cannot assign to Boolean from AnyValue
 error 1205..1206: Cannot assign to String from Boolean
 
+=== function literals' results bind as other arguments do
+// Several function literals' results that bind one type parameter join
+// as other arguments' types do: a Dog and a Cat bind Animal (a), but
+// Int32 and String can't be told apart once joined (x), unless the type
+// wanted binds it (c). One literal's own results join as any literal's
+// do (d).
+interface Animal {}
+class Dog extends Animal {}
+class Cat extends Animal {}
+let fnj<T>(a: fn (): T, b: fn (): T): T { a() }
+let one<T>(f: fn (): T): T { f() }
+let f(b: Boolean): Void {
+  let a = fnj(fn { new Dog() }, fn { new Cat() });
+  let a2: Boolean = a;
+  let x = fnj(fn { 1 }, fn { "s" });
+  let c: AnyValue = fnj(fn { 1 }, fn { "s" });
+  let d = one(fn { if (b) { return 1; }; "s" });
+  let d2: Boolean = d;
+}
+--- settled
+(Block
+  (Interface ^Animal:0)
+  (Class ^Dog:1 Animal:0)
+  (Class ^Cat:2 Animal:0)
+  (Let
+    ^fnj:3
+    (Fn
+      (TypeParam ^T:9)
+      (Let ^a:10 (Call FnType T:9))
+      (Let ^b:11 (Call FnType T:9))
+      T:9
+      (Block (Call a:10))))
+  (Let
+    ^one:4
+    (Fn
+      (TypeParam ^T:12)
+      (Let ^f:13 (Call FnType T:12))
+      T:12
+      (Block (Call f:13))))
+  (Let
+    ^f:5
+    (Fn
+      (Let ^b:14 Boolean)
+      Void
+      (Block
+        (Let
+          ^a:15
+          (Call
+            fnj:3
+            (Fn (Block (Call new Dog:1)))
+            (Fn (Block (Call new Cat:2)))))
+        (Let ^a2:16 Boolean a:15)
+        (Let ^x:17 (Call fnj:3 (Fn (Block 1)) (Fn (Block "s"))))
+        (Let ^c:18 AnyValue (Call fnj:3 (Fn (Block 1)) (Fn (Block "s"))))
+        (Let
+          ^d:19
+          (Call
+            one:4
+            (Fn (Block (If b:14 (Block (Return @655 1) #void) (Block)) "s"))))
+        (Let ^d2:20 Boolean d:19)
+        #void))))
+error 554..555: Cannot assign to Boolean from Animal
+error 567..592: T is bound to both Int32 and String, which can't be told apart once joined; give T explicitly
+error 710..711: Cannot assign to Boolean from AnyValue
+
 === core's unbounded type parameters and bare generic type arguments
 // A core type parameter without a written bound is bound by `AnyValue`,
 // so `new ListBuilder()` with nothing wanted is a
 // `ListBuilder<AnyValue>` (lb), and messages show `AnyValue` (mb). A
 // generic type named bare as a type argument is one only where the
 // arguments or the type wanted give its type arguments (b1, b2, b5);
-// else it's "Wrong number of type arguments" at it (b3, b4).
+// else it's "List takes 1 type argument, as List<T>" at it (b3, b4).
 let id<T>(x: T): T { x }
 let f(xs: List<Int>): Void {
   let lb: Boolean = new ListBuilder();
@@ -5815,12 +5880,12 @@ let f(xs: List<Int>): Void {
           (Call <> ListBuilder (Call <> List Int))
           (Call new (Call <> ListBuilder List)))
         #void))))
-error 468..485: Cannot assign to Boolean from ListBuilder<AnyValue>
-error 498..514: Could not infer type actuals for <K extends MapKey<K>, V extends AnyValue>() -> MapBuilder<K, V> given [] in context unknown
-error 536..548: Cannot assign to Boolean from List<Int32>
-error 570..584: Cannot assign to Boolean from Listed<Int32>
-error 600..604: Wrong number of type arguments.  Expected 1
-error 637..641: Wrong number of type arguments.  Expected 1
+error 476..493: Cannot assign to Boolean from ListBuilder<AnyValue>
+error 506..522: Could not infer type actuals for <K extends MapKey<K>, V extends AnyValue>() -> MapBuilder<K, V> given [] in context unknown
+error 544..556: Cannot assign to Boolean from List<Int32>
+error 578..592: Cannot assign to Boolean from Listed<Int32>
+error 608..612: List takes 1 type argument, as List<T>
+error 645..649: List takes 1 type argument, as List<T>
 
 === overloads by a generic argument
 // An overload is chosen by its parameters' type arguments, which are
