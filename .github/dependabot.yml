@@ -11,7 +11,7 @@ version: 2
 updates:
   - package-ecosystem: github-actions
     # The workflows, and the local actions they share.
-    directories: ["/", "/.github/actions/java", "/.github/actions/toolchains"]
+    directories: ["/", "/.github/actions/ccache", "/.github/actions/java", "/.github/actions/toolchains"]
     schedule:
       interval: monthly
     cooldown:

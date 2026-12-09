@@ -1,6 +1,9 @@
 # Builtin Functions and Constants
 
 You can use builtins in your Temper code without `import`ing anything.
+They're core's names, which a module may declare too, as its own `class
+String`; to reach core's there, import core as a [namespace](#import),
+under any name: `let core = import("core");` then `core.String`.
 
 Some definitions are marked *Infix*, *Prefix*, or *Postfix*.  These
 are operators: they are used like mathematical symbols:
@@ -45,6 +48,16 @@ The singleton value `null` which is admitted by any [Postfix `?`](#postfix-) typ
 - A temporary, not computed *yet*, intermediate value
 
 `null` is distinguishable, in translated Temper code, from any other value.
+
+`null` has no type of its own: it takes the nullable type its place
+wants, as `Int?` in `let n: Int? = null;`. So a declaration whose only
+value is `null` needs a type.
+
+```temper
+let a = null;
+// ❌
+```
+
 For example, in the context of the *Int32?* type, *0* is not equal to `null`.
 
 Backends may translate `null` and the concept of nullable types in various ways:
@@ -63,9 +76,9 @@ but the more clarity around `null` the better.
 The value `true` of type [*Boolean*](types.md#class-boolean).
 
 ### *void*
-The value `void` is the sole value in type [*Void*](types.md#class-void).
-
-`Void` is disjoint from `AnyValue` so no `void` value is directly usable.
+`void` does nothing, as a branch or fallback with nothing to do, as in
+`x orelse void`. It has type [*Void*](types.md#class-void), which is
+never a value's, so `void` can't be stored or passed.
 See also [issue#38](https://github.com/temperlang/temper/issues/38).
 
 ## Special functions
@@ -83,6 +96,7 @@ TODO: document me
 ### `cat`
 Short for "con**cat**enate", combines multiple strings into one string.
 
+<!-- fmt: off -->
 <!-- known: I10 -->
 ```temper
 ""       == cat()             &&
@@ -102,7 +116,7 @@ to compose strings.
 let a = "foo";
 let b = "bar";
 
-"foo-bar" == "${ a }-${ b }"
+"foo-bar" == "${a}-${b}"
 // ✅
 ```
 
@@ -115,28 +129,36 @@ or objects it does not create and may not print or cause other side effects.
 ### `new`
 The `new` operator allows constructing new instances of types.
 
-### `yield()`
-Called from the body of a generator function, to pause the body
-and cause [`Generator.next`](types.md#generatornext) to return.
+It makes classes with a public constructor, not interfaces. Builtin
+types say so in core: `new StringBuilder()` and `new Map<String,
+Int>([])` work, but strings, numbers, booleans and lists come from
+literals and methods, so `new String()` and `new List<Int>()` are
+errors.
+
+### `yield`
+The `yield` operator, used in the body of a generator function, pauses
+the body and causes [`Generator.next`](types.md#generatornext) to
+return.
 
 The [block lambda](syntax.md#syntax-for-blocklambda) below has an
 `extends GeneratorFn`.
 
-A generator function may use the no-argument version of `yield`
-in which case its wrapper generator's [`Generator.next`](types.md#generatornext)
-returns the [*Empty*](types.md#class-empty) value.
+A bare `yield;` makes its wrapper generator's
+[`Generator.next`](types.md#generatornext) return the
+[*Empty*](types.md#class-empty) value.
 
-If the generator function wishes to convey a value to its scheduler,
-it may use `yield(x)` where `x` is the value returned by
+To convey a value to its scheduler, a generator function uses
+`yield x;`, where `x` is the value returned by
 [`Generator.next`](types.md#generatornext).
 
-Note: `yield` is syntactically like `return` and `throw` in that
-parentheses around its argument are optional.
+`yield` is a prefix operator, like `return` and `throw`, so
+parentheses around its operand are optional: `yield (x);` is
+`yield x;`.
 
 ```temper
 // Two co-operating functions each have print
 // calls which interleave because the generator
-// function uses yield() to return control to
+// function uses yield to return control to
 // its caller temporarily.
 
 //!outputs "S: Before first call"
@@ -309,9 +331,9 @@ let parseZero(s: String): Int throws Bubble {
 }
 
 //!outputs  "parseZero(\"0\")            = 0"
-console.log("parseZero(\"0\")            = ${ parseZero("0") }");
+console.log("parseZero(\"0\")            = ${parseZero("0")}");
 //!outputs  "parseZero(\"hi\") orelse -1 = -1"
-console.log("parseZero(\"hi\") orelse -1 = ${ parseZero("hi") orelse -1 }");
+console.log("parseZero(\"hi\") orelse -1 = ${parseZero("hi") orelse -1}");
 // ✅
 ```
 
@@ -369,6 +391,7 @@ Given two [*Int32*](types.md#class-int32)s it produces an *Int*,
 given two [*Int64*](types.md#class-int64)s it produces an *Int64*,
 and given two [*Float64*](types.md#class-float64)s it produces a *Float64*.
 
+<!-- fmt: off -->
 ```temper
 13   % 3   == 1    &&
 13.0 % 3.0 == 1.0
@@ -400,6 +423,7 @@ The `&` operator can be applied in two ways:
 Takes two [*Int32*](types.md#class-int32)s or two [*Int64*](types.md#class-int64)s and returns the
 integer that has any bit set that is set in both inputs.
 
+<!-- fmt: off -->
 ```temper
 // Using binary number syntax
 (0b0010101 &
@@ -438,7 +462,7 @@ let f<T extends A & B>(t: T): Void {
   b.b();
 }
 f<C>(c);
-// ✅ null
+// ✅
 ```
 
 ### Multiplication `*`
@@ -447,6 +471,7 @@ Infix `*` allows multiplying numbers.
 Given two [*Int32*](types.md#class-int32)s it produces an *Int*, given two [*Int64*](types.md#class-int64)s it
 produces an *Int64*, and given two [*Float64*](types.md#class-float64)s it produces a *Float64*.
 
+<!-- fmt: off -->
 ```temper
 3   * 4   == 12   &&
 3.0 * 4.0 == 12.0
@@ -458,6 +483,7 @@ Infix `**` allows raising one number to the power of another.
 
 Given two [*Float64*](types.md#class-float64)s it produces a *Float64*.
 
+<!-- fmt: off -->
 ```temper
 3.0 **  2.0 == 9.0 &&
 4.0 ** -0.5 == 0.5
@@ -473,6 +499,8 @@ The builtin `+` operator has six variants:
 - *Infix* with two [*Float64*](types.md#class-float64)s: signed addition
 - *Prefix* with one [*Float64*](types.md#class-float64): numeric identity
 
+<!-- fmt: off -->
+<!-- known: I10 -->
 ```temper
 1    + 2    == 3    &&
 1.0  + 2.0  == 3.0  &&
@@ -529,6 +557,7 @@ only happens once.
 ### `-`
 The builtin `-` operator has six variants like [`+`](#-2).
 
+<!-- fmt: off -->
 ```temper
 3   - 1   == 2   &&
 3.0 - 1.0 == 2.0 &&
@@ -548,7 +577,7 @@ The `-` operator is left-associative:
 
 ```temper
 1 - 1 - 1 == (1 - 1) - 1 &&
-1 - 1 - 1 == -1
+  1 - 1 - 1 == -1
 // ✅
 ```
 
@@ -557,7 +586,7 @@ Since there is a [`--` operator: decrement](#---operator-decrement) operator, `-
 ```temper
 var x = 1;
 +x == -(-x) &&  // double negation is identity
---x == 0        // but two adjacent `-` means pre-decrement
+  --x == 0        // but two adjacent `-` means pre-decrement
 // ✅
 ```
 
@@ -594,6 +623,7 @@ Infix `/` allows dividing numbers.
 Given two [*Int32*](types.md#class-int32)s it produces an *Int*, given two [*Int64*](types.md#class-int64)s it
 produces an *Int64*, and given two [*Float64*](types.md#class-float64)s it produces a *Float64*.
 
+<!-- fmt: off -->
 ```temper
 12   / 3   == 4    &&
 12.0 / 3.0 == 4.0
@@ -602,6 +632,7 @@ produces an *Int64*, and given two [*Float64*](types.md#class-float64)s it produ
 
 Integer division [rounds towards zero].
 
+<!-- fmt: off -->
 ```temper
  7   / 2   ==  3   &&
 -7   / 2   == -3   &&
@@ -620,10 +651,11 @@ Division by zero has [*Bubble*](types.md#class-bubble).
 
 Float64 division by zero is a *Bubble* too.
 
+<!-- fmt: off -->
 ```temper
-console.log("${ (0.0 /  0.0).toString() orelse "Bubble" }"); //!outputs "Bubble"
-console.log("${ (1.0 /  0.0).toString() orelse "Bubble" }"); //!outputs "Bubble"
-console.log("${ (1.0 / -0.0).toString() orelse "Bubble" }"); //!outputs "Bubble"
+console.log("${(0.0 /  0.0).toString() orelse "Bubble"}"); //!outputs "Bubble"
+console.log("${(1.0 /  0.0).toString() orelse "Bubble"}"); //!outputs "Bubble"
+console.log("${(1.0 / -0.0).toString() orelse "Bubble"}"); //!outputs "Bubble"
 // ✅
 ```
 
@@ -647,6 +679,7 @@ Tldr: always put spaces around infix operators like `<`.
 
 The `<` operator means comparison, but in a type expression, it can also be a bracket.
 
+<!-- fmt: off -->
 ```temper
 console.log(c < d);  // Compare c to d
 
@@ -670,6 +703,7 @@ writing systems.)
 
 For example:
 
+<!-- fmt: off -->
 ```temper
 // ┏━━━━ This space makes the difference
 f(a < b, c > d);  // pass two booleans to f
@@ -716,6 +750,7 @@ the number of bits to shift by.
 All but the 5 (for *Int32*) or 6 (for *Int64*) least significant bits of the right
 operand are ignored.
 
+<!-- fmt: off -->
 ```temper
 // Using binary number syntax
 (0b0000_0001_0101 << 3) ==
@@ -745,6 +780,7 @@ with *b*, and is a compile-time error if the two are not mutually comparable.
 - `a <=> b` is `0` if *a* orders **with** *b*
 - `a <=> b` is `1` if *a* orders **after** *b*
 
+<!-- fmt: off -->
 ```temper
 (   42 <=>   123) == -1 &&  //    42 orders before   123
 (  1.0 <=>   1.0) == 0  &&  //   1.0 orders with     1.0
@@ -827,7 +863,10 @@ Unicode [scalar value]s, which exclude surrogate codes appearing by themselves.
 [*Float64*](types.md#class-float64)s are compared on a modified number line where
 `-0.0` precedes `+0.0` and all `NaN` values sort above +&infin;.
 This differs from the [IEEE-754 comparison predicate] which treats `NaN` as incomparable.
+[`Float64.near`](types.md#float64near) checks `==` by this order first, so `NaN` is near `NaN`.
 
+<!-- fmt: off -->
+<!-- known: I10 -->
 ```temper
 -Infinity < -1.0     &&
      -1.0 <  0.0     &&
@@ -994,6 +1033,7 @@ the number of bits to shift by.
 All but the 5 (for *Int32*) or 6 (for *Int64*) least significant bits of the right
 operand are ignored.
 
+<!-- fmt: off -->
 ```temper
 // Using binary number syntax
 (0b0000_1010_1010 >> 3) ==
@@ -1008,6 +1048,7 @@ Unlike the [`>>>`](#operator--shift-right-zero-extending) operator, this operato
 When shifting right by *n* bits, the *n* highest bits in the output are copied
 from the most-significant bit in the input.
 
+<!-- fmt: off -->
 <!-- known: I23 -->
 ```temper
 (0x8000_0000_0000_0000 >> 2) ==
@@ -1025,6 +1066,7 @@ the number of bits to shift by.
 All but the 5 (for *Int32*) or 6 (for *Int64*) least significant bits of the right
 operand are ignored.
 
+<!-- fmt: off -->
 ```temper
 // Using binary number syntax
 (0b0000_1010_1010 >>> 3) ==
@@ -1039,6 +1081,7 @@ Unlike the [`>>`](#operator--shift-right) operator, this operator is zero extend
 When shifting right by *n* bits, the *n* highest bits in the output are copied
 from the most-significant bit in the input.
 
+<!-- fmt: off -->
 <!-- known: I23 -->
 ```temper
 (0x8000_0000_0000_0000 >>> 2) ==
@@ -1052,6 +1095,7 @@ two [*Int64*](types.md#class-int64)s and returns an integer of the same size
 that has each bit set when the corresponding bits in the inputs
 are different.
 
+<!-- fmt: off -->
 <!-- known: I23 -->
 ```temper
 // Using binary number syntax
@@ -1067,6 +1111,7 @@ The `|` operator performs bitwise union.
 It takes two [*Int32*](types.md#class-int32)s or two [*Int64*](types.md#class-int64)s and returns
 the integer of the same size that has any bit set that is set in either input.
 
+<!-- fmt: off -->
 ```temper
 // Using binary number syntax
 (0b0010101 |
@@ -1081,6 +1126,7 @@ The `~` operator negates the bits in an integer.
 Given an [*Int32*](types.md#class-int32) or [*Int64*](types.md#class-int64) it returns the integer
 of the same size with the opposite bits.
 
+<!-- fmt: off -->
 <!-- known: I23 -->
 ```temper
 // Using binary number syntax
@@ -1567,6 +1613,7 @@ for (var i = 0; i < 3; ++i) {
 
 Unlike in some other languages, curly brackets (`{...}`) are **required** around the body.
 
+<!-- fmt: off -->
 ```temper
 for (var i = 0; i < 3; ++i)
   console.log(i.toString()) // Curly brackets missing
@@ -1725,6 +1772,7 @@ In some syntactically similar languages, you can skip the brackets (`{`...`}`) a
 `if` and `else` bodies.
 You can't do that in Temper; always put `{`...`}` around the bodies.
 
+<!-- fmt: off -->
 ```temper
 if (true) console.log("Runs"); else console.log("Does not run");
 // ❌ Expected a TopLevel here!, Expected function type, but got Function!
@@ -1758,7 +1806,7 @@ and another may import it
 
 ```temper
 let { world } = import("./earth");
-console.log("Hello, ${ world }!"); //!outputs "Hello, Earth!"
+console.log("Hello, ${world}!"); //!outputs "Hello, Earth!"
 // ⏸️
 ```
 
@@ -1766,6 +1814,26 @@ As shown above, when importing from files under the same *work root*,
 use a relative file path: `"."`, `".."`, or one starting with `"./"` or
 `"../"`.
 This allows multiple co-compiled libraries to link to one another.
+
+A module may also be imported whole, as a namespace: `let NAME =
+import(PATH);` binds `NAME`, and `NAME.member` is the module's export
+`member`, in code and in types, just as destructuring would import it:
+
+```temper
+let temporal = import("std/temporal");
+let d: temporal.Date = { year: 2024, month: 2, day: 29 };
+console.log(d.toString()); //!outputs "2024-02-29"
+// ✅
+```
+
+A namespace exists only while compiling: code that uses one translates
+exactly as code that destructures the same names. So it's an error to use
+`NAME` other than before `.member` (as a value, an argument, or a type),
+to name a member the module doesn't export, or to export, type, or
+`var` a namespace. A namespace is declared at a module's top level, and
+a local of the same name shadows it, as any name. A class is constructed
+through one as `new temporal.Date(2024, 2, 29)`; only a namespace may
+qualify the class after `new`.
 
 A bare `import("./tests");` statement, with nothing destructured, only
 makes that module part of the library, as for a module of tests that
@@ -1821,7 +1889,7 @@ class SubType extends SuperType {}
 // An instance of a subtype may be assigned to a variable
 // whose type is the supertype.
 let x: SuperType = new SubType();
-// ✅ null
+// ✅
 ```
 
 Second, when declaring a type variable.
@@ -1830,7 +1898,7 @@ that are subtypes of the upper bound.
 
 ```temper
 let f<T extends Listed<String>>(x: T): T { x }
-// ✅ null
+// ✅
 ```
 
 When more than one super-type is extended, use
@@ -1844,7 +1912,7 @@ class C extends I & J {}
 
 let f<T extends I & J>(x: T): T { x }
 // T extends I and T extends J
-// ✅ null
+// ✅
 ```
 
 ### `let`
@@ -1945,6 +2013,23 @@ console.log(f()); //!outputs "function-declaration"
 
 > **Note:** Temper doesn't support named function expressions yet ("Use of builtin fn is malformed") ([inconsistencies](../inconsistencies.md#i10-examples-that-dont-run-as-marked)).
 
+#### Optional parameters
+
+A parameter may have a default, as `greeting: String? = "Hello"`, which a
+call that leaves it out gets. A call that passes `null` for it gets the
+default too, even where its type is nullable, so such a parameter is
+never `null` inside the function:
+
+```temper
+let greet(name: String, greeting: String? = "Hello"): String {
+  "${greeting ?? "Hi"}, ${name}!"
+}
+console.log(greet("Ada")); //!outputs "Hello, Ada!"
+console.log(greet("Ada", "Howdy")); //!outputs "Howdy, Ada!"
+console.log(greet("Ada", null)); //!outputs "Hello, Ada!"
+// ✅
+```
+
 ### `orelse`
 The `orelse` infix operator allows recovering from
 [failure to produce a result](#bubble).
@@ -1976,9 +2061,10 @@ raw"foo\bar"
 You can have a raw string with quotes by putting it in a
 [multi-quoted string](types.md#multi-quoted-strings).
 
+<!-- known: I25 -->
 ```temper
 raw"""
-   ""quo\ted"
+""quo\ted"
 // ✅ "\u0022quo\\ted\u0022"
 ```
 
@@ -2112,6 +2198,7 @@ while (i < 3) {
 
 Unlike in some other languages, curly brackets (`{...}`) are **required** around the body.
 
+<!-- fmt: off -->
 ```temper
 var i = 0;
 while (i < 3)
@@ -2157,6 +2244,7 @@ TODO: Does it need more testing?  Issue #1549
 ### Null-coalescing `??`
 Infix `??` allows choosing a default value when the subject is null.
 
+<!-- fmt: off -->
 ```temper
 let prod(i: Int, j: Int?): Int { i * (j ?? 1) }
 prod(2, 3)    == 6 &&
@@ -2351,7 +2439,7 @@ let stringIsPalindrome(s: String): Boolean {
 
 // Equivalent calls
 "step on no pets".isPalindrome() &&
-stringIsPalindrome("step on no pets")
+  stringIsPalindrome("step on no pets")
 // ✅
 ```
 
@@ -2364,10 +2452,23 @@ Note that the extension function must have at least one required, positional
 parameter and that parameter is the *this* argument, the subject when
 called via `subject.methodName(other, args)` syntax.
 
+Type arguments in a method-style call, `subject.methodName<T>(args)`,
+are the function's type parameters that the subject's type doesn't
+name, as a method's own, or all of them, in order, as for a call of the
+function by its name.
+
 Backends translate these as if the *\@extension* decorator were
 ignored: an ordinary function, under its regular name, and a
 method-style call as a call of it, even in target languages that have
 extensions of their own, such as C#.
+
+Core's generic helpers for lists and maps are instance extensions, as
+an interface's methods, which implementations may override, can't be
+generic: `ls.map(f)` calls core's `listedMap`, and `ls.map<String>(f)`
+gives `map`'s own type parameter. So are `reduceFrom`,
+`reduceFromIndex`, `toListWith`, and `toListBuilderWith`. For now,
+these are called only method-style, given only their own type
+arguments.
 
 ### `@fun` decorator
 Marks an interface declaration as a [Functional interface](types.md#functional-interface).
@@ -2502,7 +2603,7 @@ let jsonTextProducer = new JsonTextProducer();
 // Encode a point
 IntPoint.jsonAdapter().encodeToJson(
   new IntPoint(1, 2),
-  jsonTextProducer
+  jsonTextProducer,
 );
 //!outputs "{\"x\":1,\"y\":2}"
 console.log(jsonTextProducer.toJsonString());
@@ -2510,7 +2611,7 @@ console.log(jsonTextProducer.toJsonString());
 // Decode a point
 let jsonSyntaxTree = parseJson("{\"x\":3,\"y\":4}");
 let p = IntPoint.jsonAdapter()
-    .decodeFromJson(jsonSyntaxTree, NullInterchangeContext.instance);
+  .decodeFromJson(jsonSyntaxTree, NullInterchangeContext.instance);
 
 console.log("x is ${p.x.toString()}, y is ${p.y.toString()}");
 //!outputs "x is 3, y is 4"
@@ -2596,7 +2697,7 @@ let {
 } = import("std/json");
 
 let intListAdapter: JsonAdapter<List<Int>> =
-    List.jsonAdapter(Int.jsonAdapter());
+  List.jsonAdapter(Int.jsonAdapter());
 
 let p = new JsonTextProducer();
 intListAdapter.encodeToJson([123], p);
@@ -2662,8 +2763,8 @@ let jsonSyntaxTreeV2 = parseJson(
 FooRequest.jsonAdapter()
   .decodeFromJson(jsonSyntaxTreeV1, NullInterchangeContext.instance)
   is FooRequestVersion1
-&&
-FooRequest.jsonAdapter()
+  &&
+  FooRequest.jsonAdapter()
   .decodeFromJson(jsonSyntaxTreeV2, NullInterchangeContext.instance)
   is FooRequestVersion2
 // ✅
@@ -2801,17 +2902,17 @@ for details.
 
 ```temper
 class ConvertingStringBuilder {
-    public content: StringBuilder = new StringBuilder();
+  public content: StringBuilder = new StringBuilder();
 
-    @overload("append")
-    public appendInt32(int: Int32): Void {
-        content.append(int.toString());
-    }
+  @overload("append")
+  public appendInt32(int: Int32): Void {
+    content.append(int.toString());
+  }
 
-    @overload("append")
-    public appendString(string: String): Void {
-        content.append(string);
-    }
+  @overload("append")
+  public appendString(string: String): Void {
+    content.append(string);
+  }
 }
 
 let builder = new ConvertingStringBuilder();
@@ -2882,8 +2983,8 @@ See also [`private` visibility](#private-visibility).
 See also [`@private` visibility](#private-visibility)
 
 ### `sealed` type modifier
-Marks an interface type as sealed; only types declared in the same source file
-may [extend](#subtype-extends-supertype) it.
+Marks an interface type as sealed; only types declared in the same module
+(the same directory's source files) may [extend](#subtype-extends-supertype) it.
 
 Sealed types are important because the Temper translator can assume there are
 no direct subtypes that it does not know about.
@@ -3043,7 +3144,7 @@ let maybeLength(a: String?): Int? {
   a?.countBetween(String.begin, a.end)
 }
 maybeLength("ab") == 2 &&
-maybeLength(null) == null
+  maybeLength(null) == null
 // ✅
 ```
 
@@ -3097,6 +3198,8 @@ parses to the name with the unescaped text between the quotes so
     nym`nym`
 
 can be used to get the name with text "nym" through the parser.
+Spaces or tabs may come before the backtick (`` nym `a b` `` is
+`` nym`a b` ``), which `temper fmt` removes.
 
 This is meant to allow names in Temper thar directly correspond to names in other systems,
 including dash-case names that are widely used in databases and the web platform.

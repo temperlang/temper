@@ -16,6 +16,7 @@ REASONS = {
     "missing-operator": "operands side by side with no operator keep their statement",
     "object-spread": "an object literal may start with a spread, `{ ...old, a: 1 }`",
     "property-colons": "each property's `:` in `{ a: b, c: d }` binds as the first's does",
+    "quoted-name": "only `nym` quotes a name, also before space and a backtick",
 }
 
 # What our parse and grammar step outputs show for bracket recovery.
@@ -60,6 +61,9 @@ KNOWN = {
     ),
     "kotlin-parse-tests.cases: keyValuePairs": ("property-colons", "parse"),
     "kotlin-parse-tests.cases: multiLetCurly": ("property-colons", "parse"),
+    "edge-cases.cases: nym and identifiers, where a longer word before a backtick is a string's tag, which Kotlin joins to it": "quoted-name",
+    "edge-cases.cases: nym quotes a name after spaces too, its text compact, but not after a line break, with holes, or unclosed": "quoted-name",
+    "edge-cases.cases: a quoted name after spaces is the compact one": "quoted-name",
 }
 
 

@@ -1,0 +1,765 @@
+# `temper fmt` cases for docs/tools/fmt.md's rules that the other files'
+# inputs already follow: each input here breaks the rule it names.
+# Format and updating: see tests/fmt.rs.
+
+=== no space before a call's `(` or an index's `[`, as both call or index either way
+f (a);
+let y = g (1, 2);
+xs[0] (1);
+f(a) (b) [0] { x };
+let y = (a) [1]  [2];
+let z = x [0] + a.b [i];
+let w = f<Int> (1) + List<Int> [0];
+let v = "ab" [0] + s.end ();
+--- formatted
+f(a);
+let y = g(1, 2);
+xs[0](1);
+f(a)(b)[0] { x };
+let y = (a)[1][2];
+let z = x[0] + a.b[i];
+let w = f<Int>(1) + List<Int>[0];
+let v = "ab"[0] + s.end();
+
+=== a `}` before a call's `(` or an index's `[` hugs it, as before a `.`
+f { x } (y);
+f { x }(y);
+f { x }  [0];
+f { x } .y;
+--- formatted
+f { x }(y);
+f { x }(y);
+f { x }[0];
+f { x }.y;
+
+=== an object literal's colons get none before and one after, as type colons do
+let o = {a:1, b :2};
+let p: {key:Int} = { key:  1 };
+--- formatted
+let o = { a: 1, b: 2 };
+let p: { key: Int } = { key: 1 };
+
+=== no space inside `( )` and `[ ]`, around a `{ }` too
+let a = f( { a: 1 } );
+let b = [ { a: 1 }];
+let c = g(a ,b );
+--- formatted
+let a = f({ a: 1 });
+let b = [{ a: 1 }];
+let c = g(a, b);
+
+=== one space inside `{ }`, a run of them too; empty braces stay as written, with one space before
+let n = {   };
+let m = {};
+let k = {a: 1};
+foo{};
+bar{ };
+--- formatted
+let n = { };
+let m = {};
+let k = { a: 1 };
+foo {};
+bar { };
+
+=== a word after a `}`, `)`, `]`, `>`, or postfix operator gets one space
+if(a){b()}else{c()}
+@D(1)let x = 1;
+if (a)return  b;
+let y = xs[0]is T;
+let v = x as List<Int>is Bool;
+let w = x!is T;
+--- formatted
+if (a) { b() } else { c() }
+@D(1) let x = 1;
+if (a) return b;
+let y = xs[0] is T;
+let v = x as List<Int> is Bool;
+let w = x! is T;
+
+=== `while`, `when` and `catch` get a space before `(`
+while(a){f()}
+when(x){ 1 -> f(); else -> g() }
+catch(e)
+--- formatted
+while (a) { f() }
+when (x) { 1 -> f(); else -> g() }
+catch (e)
+
+=== no space around `..` and `::`, after `...` or another prefix operator (before `{` too), or before a postfix operator
+let r = x  ..  y;
+let t = A :: B;
+f(a, ... b);
+let n = { ... { ...a, w: 7 }, h: 8 };
+let m = - { 1 };
+let u = x !;
+let v: String ? = null;
+i ++;
+--- formatted
+let r = x..y;
+let t = A::B;
+f(a, ...b);
+let n = { ...{ ...a, w: 7 }, h: 8 };
+let m = -{ 1 };
+let u = x!;
+let v: String? = null;
+i++;
+
+=== a prefix word gets one space after, before punctuation too, as `if` does
+let f(): Int { return  x }
+let g(): Int { return(x) }
+let h(): Int { return-1 }
+let i(): Boolean { return!x }
+let j(): Int { return[0][0] }
+let k(): Void { return; }
+let l(): Void { (return) }
+let m(): Void { return() }
+let n = await(p);
+let o = new(C);
+let p(): Void { throw(e) }
+when (x) {
+  is(T) -> 1;
+}
+--- formatted
+let f(): Int { return x }
+let g(): Int { return (x) }
+let h(): Int { return -1 }
+let i(): Boolean { return !x }
+let j(): Int { return [0][0] }
+let k(): Void { return; }
+let l(): Void { (return) }
+let m(): Void { return () }
+let n = await (p);
+let o = new (C);
+let p(): Void { throw (e) }
+when (x) {
+  is (T) -> 1;
+}
+
+=== `yield` spaces as `return` does, before punctuation too
+let m(): Void { yield (x); yield (); yield(x); yield(a) + 1 }
+let n(): Void { yield  x; yield  -1; yield[0]; yield; }
+--- formatted
+let m(): Void { yield (x); yield (); yield (x); yield (a) + 1 }
+let n(): Void { yield x; yield -1; yield [0]; yield; }
+
+=== after a `.`, a word is a member name, so a control word's call hugs as any call does
+x.if(y);
+x.while (y);
+x?.fn (1);
+if (a) { b }
+--- formatted
+x.if(y);
+x.while(y);
+x?.fn(1);
+if (a) { b }
+
+=== a quoted name hugs its `nym`, which quotes a name with space before the backtick too
+let x = nym `foo`;
+let y = raw `a`;
+let z = nym	`a b`.nym  `c`;
+--- formatted
+let x = nym`foo`;
+let y = raw`a`;
+let z = nym`a b`.nym`c`;
+
+=== a tagged string hugs its tag, but a string after an operator word doesn't
+let a = raw "a";
+let b = x.raw  "a${b}";
+let c = raw"c";
+let d(): String { return "d" }
+let e = x is "e";
+let f = raw """
+  "f
+;
+--- formatted
+let a = raw"a";
+let b = x.raw"a${b}";
+let c = raw"c";
+let d(): String { return "d" }
+let e = x is "e";
+let f = raw"""
+  "f
+;
+
+=== one space between decorators
+@a@b let x = 1;
+@a(1)@b  @c let y = 1;
+@a<T>@b let z = 1;
+f(@a x, @b y);
+--- formatted
+@a @b let x = 1;
+@a(1) @b @c let y = 1;
+@a<T> @b let z = 1;
+f(@a x, @b y);
+
+=== an infix word gets one space around, where its neighbors would lex alone too
+let g(): Boolean { x  is  T }
+let y = f()orelse-1;
+let z = (x)as T;
+let w = x in[1, 2];
+let v = "a"is String;
+class C<T>extends D {}
+let f(): Int?throws E { 1 }
+--- formatted
+let g(): Boolean { x is T }
+let y = f() orelse -1;
+let z = (x) as T;
+let w = x in [1, 2];
+let v = "a" is String;
+class C<T> extends D {}
+let f(): Int? throws E { 1 }
+
+=== space kept as written keeps only its presence, a run becoming one
+let d = a  <  bb;
+let e: List<Int> = [];
+let i = -  -x;
+let j(): Int { return  [0] }
+let k = "a"  +  b;
+--- formatted
+let d = a < bb;
+let e: List<Int> = [];
+let i = - -x;
+let j(): Int { return [0] }
+let k = "a" + b;
+
+=== `;;;` and a marker's `:` keep their space as written, a run becoming one
+x  ;;;  { a: 1 }
+f();
+y;;;{ b: 2 }
+g();
+mixin("a")  :
+g();
+--- formatted
+x ;;; { a: 1 }
+f();
+y;;;{ b: 2 }
+g();
+mixin("a") :
+g();
+
+=== at least one space goes before a line comment, more staying; space by a block comment stays as written
+a();// c
+b();    // aligned
+let s = "s"// c
+let t = `x`// c
+/* c */// d
+f(x,/* c */y);
+g( /* c */ x);
+--- formatted
+a(); // c
+b();    // aligned
+let s = "s" // c
+let t = `x` // c
+/* c */ // d
+f(x,/* c */y);
+g( /* c */ x);
+
+=== a label's `:` gets none before and one after, as a type colon does
+outer :
+for (;;) { f() }
+inner:  while (a) { f() }
+--- formatted
+outer:
+for (;;) { f() }
+inner: while (a) { f() }
+
+=== no space just inside a string's `${ }`, before a closer after a `;` too
+let s = "${ a; } and ${ b }";
+--- formatted
+let s = "${a;} and ${b}";
+
+=== space after `;` within a line
+for (var i = 0;i < n;i += 1) { f(i) }
+--- formatted
+for (var i = 0; i < n; i += 1) { f(i) }
+
+=== a tab between tokens becomes one space, after a keyword too
+let	x =	1;
+let 	 y = 2;
+--- formatted
+let x = 1;
+let y = 2;
+
+=== tabs indenting a .temper file's lines become spaces
+class C {
+	let x: Int;
+}
+--- formatted
+class C {
+  let x: Int;
+}
+
+=== a multi-quoted string after code on its line: its lines one step past that line
+if (a) {
+  let s = """
+   "x
+    "y
+  ;
+  let t = f(q"""
+"a
+        ~b
+      :c
+  , b);
+}
+--- formatted
+if (a) {
+  let s = """
+    "x
+    "y
+  ;
+  let t = f(q"""
+    "a
+    ~b
+    :c
+  , b);
+}
+
+=== a multi-quoted string starting its line, as a list item: its lines under the quotes
+let s = f(
+  """
+      "text
+  ,
+  b,
+);
+let t = [
+  """
+"text
+  , b
+];
+let u = g(
+  a,
+  q"""
+    :for (let x of xs) {
+      ~'${x}'
+    :}
+  ,
+);
+--- formatted
+let s = f(
+  """
+  "text
+  ,
+  b,
+);
+let t = [
+  """
+  "text
+  , b
+];
+let u = g(
+  a,
+  q"""
+  :for (let x of xs) {
+    ~'${x}'
+  :}
+  ,
+);
+
+=== a multi-quoted string two lists deep aligns at its own item
+let u = f(
+  g(
+    """
+        "deep
+  ),
+);
+--- formatted
+let u = f(
+  g(
+    """
+    "deep
+  ),
+);
+
+=== a multi-quoted string starting a statement's line: its lines under the quotes too
+let page(xs: List<String>): String {
+  q"""
+  :for (let x of xs) {
+  ~'${x}'
+  :}
+}
+--- formatted
+let page(xs: List<String>): String {
+  q"""
+  :for (let x of xs) {
+    ~'${x}'
+  :}
+}
+
+=== a template's `:` lines nest its lines one step per open bracket, their text untouched
+let page = q"""
+  :for (let x of xs) {
+  ~'${x}'
+          :if (x == "") {
+  "  (empty, two spaces kept after the quote)
+  :} else {
+  ~${x}
+  :}
+  :}
+;
+--- formatted
+let page = q"""
+  :for (let x of xs) {
+    ~'${x}'
+    :if (x == "") {
+      "  (empty, two spaces kept after the quote)
+    :} else {
+      ~${x}
+    :}
+  :}
+;
+
+=== any multi-quoted string's `:` blocks nest all its lines, the closing `:` line back out
+"""
+:for (let x of xs) {
+:let n = x.length;
+"text here.
+:}
+
+--- formatted
+"""
+:for (let x of xs) {
+  :let n = x.length;
+  "text here.
+:}
+
+=== nested `:` blocks in a multi-quoted string nest step by step
+let s = """
+  :for (let x of xs) {
+  :if (x != "") {
+  ~${x}
+  :} else {
+  "(empty)
+  :}
+  :}
+;
+--- formatted
+let s = """
+  :for (let x of xs) {
+    :if (x != "") {
+      ~${x}
+    :} else {
+      "(empty)
+    :}
+  :}
+;
+
+=== no space after a `:` margin, at any nesting; `"` and `~` text keeps its space
+let counted(n: Int, x: String): String {
+  q"""
+  : var i = 0;
+  : while (i < n) {
+  :   i += 1;
+  : if (i == 2) { continue; }
+  ~'${x}'
+  :  if (i == 4) { break; }
+  ~${x},
+  ~ ${x} keeps its space,
+  "  as does this.
+  : }
+}
+let s = """
+  :   // a comment
+  :  : x
+;
+--- formatted
+let counted(n: Int, x: String): String {
+  q"""
+  :var i = 0;
+  :while (i < n) {
+    :i += 1;
+    :if (i == 2) { continue; }
+    ~'${x}'
+    :if (i == 4) { break; }
+    ~${x},
+    ~ ${x} keeps its space,
+    "  as does this.
+  :}
+}
+let s = """
+  :// a comment
+  :: x
+;
+
+=== comments on their own lines between a multi-quoted string's lines align with its margins
+let f(xs: List<String>): String {
+  let s = """
+      "a
+// one
+
+      "b
+        /* two
+           three */
+    /*
+      four
+    */
+    "c
+      // after its last line, it stays as written
+  ;
+  q"""
+  :for (let x of xs) {
+// in a block
+      /* and a block
+         comment */
+  ~${x}
+  :}
+}
+--- formatted
+let f(xs: List<String>): String {
+  let s = """
+    "a
+    // one
+
+    "b
+    /* two
+       three */
+    /*
+      four
+    */
+    "c
+      // after its last line, it stays as written
+  ;
+  q"""
+  :for (let x of xs) {
+    // in a block
+    /* and a block
+       comment */
+    ~${x}
+  :}
+}
+
+=== a multi-quoted string's lines indented with tabs align as spaces
+if (a) {
+	let s = """
+		"x
+			"y
+	;
+}
+--- formatted
+if (a) {
+  let s = """
+    "x
+    "y
+  ;
+}
+
+=== a multi-quoted string in another's hole aligns from its own line, and the outer one's after it
+let s = """
+"x ${ """
+        "in
+      } y
+     "z
+;
+--- formatted
+let s = """
+  "x ${"""
+    "in
+  } y
+  "z
+;
+
+=== tabs indenting literate code are kept (markdown)
+Prose.
+
+```temper
+	let x=1;
+```
+
+--- formatted
+Prose.
+
+```temper
+	let x = 1;
+```
+
+=== a file of only spaces and line breaks becomes empty
+   
+
+  
+--- formatted
+
+=== an empty file stays empty
+--- formatted
+
+=== a file of only a comment gains its line break at the end
+// hi
+--- formatted
+// hi
+
+=== trailing space after comments goes, on each line of a block comment too
+let x = 1; // c   
+/* a   
+   b */
+/** d	
+ * e  
+ */
+let y = 2;
+--- formatted
+let x = 1; // c
+/* a
+   b */
+/** d
+ * e
+ */
+let y = 2;
+
+=== a line of only spaces in a block becomes blank
+let f(): Void {
+  g();
+   
+  h();
+}
+--- formatted
+let f(): Void {
+  g();
+
+  h();
+}
+
+=== a block comment moving right keeps its lines' relative indentation
+class C {
+/*
+  a
+    b
+*/
+let x: Int;
+}
+--- formatted
+class C {
+  /*
+    a
+      b
+  */
+  let x: Int;
+}
+
+=== a block comment that can't move left of column 0 stays where it is
+        /*
+  a
+    b
+        */
+let x = 1;
+--- formatted
+        /*
+  a
+    b
+        */
+let x = 1;
+
+=== a fenced block in a list item (markdown)
+- An item:
+
+  ```temper
+  let f(): Void {
+  g();
+  }
+  ```
+
+--- formatted
+- An item:
+
+  ```temper
+  let f(): Void {
+    g();
+  }
+  ```
+
+=== tilde fences (markdown)
+~~~temper
+let x=1;
+~~~
+
+--- formatted
+~~~temper
+let x = 1;
+~~~
+
+=== code blocks in a block quote are prose (markdown)
+> ```temper
+> let x=1;
+> ```
+
+--- formatted
+> ```temper
+> let x=1;
+> ```
+
+=== a fence never closed runs to the end of the file (markdown)
+Prose.
+
+```temper
+let x=1;
+
+--- formatted
+Prose.
+
+```temper
+let x = 1;
+
+=== trailing space after a code block's last line goes, before another block (markdown)
+```temper
+let x = 1;   
+```
+Prose.
+
+    let y = 2;   
+
+More.
+
+--- formatted
+```temper
+let x = 1;
+```
+Prose.
+
+    let y = 2;
+
+More.
+
+=== non-ASCII names and strings space like others
+let été=1;let s="😀";
+--- formatted
+let été = 1; let s = "😀";
+
+=== a byte order mark is refused, as the compiler refuses it
+﻿let x = 1;
+--- formatted
+error: the file starts with a byte-order mark, which Temper doesn't take (save it as UTF-8 without one); left as written
+
+=== a byte order mark in markdown is prose (markdown)
+﻿# A
+
+    let x=1;
+
+--- formatted
+﻿# A
+
+    let x = 1;
+
+=== a line kept left of the margin starts its statement; its continuation indents from it (markdown)
+Code:
+
+  ```temper
+  let x = 1;
+let y =
+      2;
+  ```
+
+--- formatted
+Code:
+
+  ```temper
+  let x = 1;
+let y =
+  2;
+  ```
+
+=== a line kept for its `<` starts its statement, and its block closes at its line
+<for (a;
+ b;
+ c) {
+}
+--- formatted
+<for (a;
+    b;
+    c) {
+}

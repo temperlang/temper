@@ -21,7 +21,7 @@ them, and what's weak or planned.
   - [Not available yet, said plainly](#not-available-yet-said-plainly)
   - [One Sources value for every read](#one-sources-value-for-every-read)
   - [Finding libraries as Kotlin does, ignore files as git does](#finding-libraries-as-kotlin-does-ignore-files-as-git-does)
-  - [Configs read, not run](#configs-read-not-run)
+  - [Configs settled and run, all at once](#configs-settled-and-run-all-at-once)
   - [std built into the binary](#std-built-into-the-binary)
   - [A registry built at startup, from cargo features](#a-registry-built-at-startup-from-cargo-features)
   - [A backend is a struct of function pointers](#a-backend-is-a-struct-of-function-pointers)
@@ -266,24 +266,56 @@ this compiler leaves them out.
 **Status:** the work-root rule and library names are Kotlin's
 (`libraryNameFor`); the ignore-file reading is this compiler's choice.
 
-### Configs read, not run
+### Configs settled and run, all at once
 
-**Chosen:** a library's `config.temper.md` is read line by line
-([`Config`](../../../crates/temper-frontend/src/project.rs)): each
-`export let KEY = "VALUE";` line is a setting. The name is the `name`
-setting, or else the first line as a slug, or else the root's path, or
-else `unnamed`, as Kotlin's `libraryNameFor` decides; two libraries of
-one name stop the command
+**Chosen:** finding libraries settles every library's
+`config.temper.md` as Temper, in one library, each config its own module
+([`settle_configs`](../../../crates/temper-frontend/src/config.rs)).
+Each backend's config class is in a shared prelude module that each
+config imports unseen, so the classes are in its scope, as Kotlin's
+injected ones are. Then each config's top-level statements run once,
+each on its own, with the compile-time interpreter, and its exports are
+read: strings are metadata, objects of config classes are each
+backend's settings, which the backend checks
+([`ConfigType::validate`](../../../crates/temper-tmpl/src/config.rs)).
+A value with a problem isn't kept, and a `name` is a dashed identifier.
+Each config has one budget of steps in all
+([`CONFIG_FUEL`](../../../crates/temper-frontend/src/config.rs), a
+million), where making a byte takes a step too, so it bounds memory as
+well as time; once spent, the statements left don't run, which is one
+problem. Every `import(…)` in a config is a problem, not loaded, until
+the improved-config RFC settles what configs may import; std can't be
+reached, and what a config logs is dropped. Exports for backends this
+build lacks are left out, as their classes aren't loaded. What configs
+say depends only on their texts and the classes, so settling the same
+configs again (`temper test` for each backend, the language server for
+each analysis) reuses the last result.
+The name is the `name` export, or else the first line as a slug, or
+else the root's path, or else `unnamed`, as Kotlin's `libraryNameFor`
+decides; two libraries of one name stop the command
 ([`duplicate_names`](../../../crates/temper-frontend/src/project.rs)).
+`temper-core` is core's name, and `std` std's: a library taking one
+fails to load, but for that library's own source in the checkout the
+compiler was built from, recognized by its build path, not by a layout
+any library could copy
+([`is_checkout`](../../../crates/temper-frontend/src/project.rs)), or
+the copy of the built-in one that editors write, file for file, so no
+library gets core's or std's powers or writes over their output. Std from either builds and settles
+as std, under its own root (`Library::std_root`).
 
-**Alternatives:** Kotlin's way: settle and run the config as Temper.
+**Alternatives:** read `export let` lines without running them, as this
+compiler once did, with a checker of its own; or inject the classes'
+declarations into each config, as Kotlin does.
 
-**Pros:** cheap and dependency-free; finding libraries needs no settling.
+**Pros:** configs are ordinary code, with the type checker's messages,
+and values may be computed; one settle for all configs costs a few
+milliseconds for a work root, and under a millisecond for each library more; the
+shared prelude settles the classes once, not per config.
 
-**Cons:** a config that computes a value, or spans lines, isn't
-understood; nothing warns. Every library we know of writes plain lines.
+**Cons:** a config can't import, so a value can't come from another
+module.
 
-**Status:** this compiler's choice, a deliberate shortcut.
+**Status:** Kotlin's way, but for the prelude, which is shared.
 
 ### std built into the binary
 
@@ -491,7 +523,7 @@ library's tests with what that backend's `tools` module says
 | Backend | Runs | Overridden by |
 |---|---|---|
 | C++ | CMake on the generated `CMakeLists.txt`, then the test program | `CMAKE`, `CXX` |
-| C# | `dotnet test --logger:junit`, then `build-server shutdown` | `DOTNET` |
+| C# | `dotnet build` and `dotnet test --logger:junit` over a solution of every library's tests (`prepare`), then `build-server shutdown` | `DOTNET` |
 | Java | `javac` against JUnit 5's jars in `~/.m2`, and a small launcher runner | `JAVAC`, `JAVA` |
 | JS | Mocha with its xunit reporter, packages linked into `node_modules` (`prepare`) | `MOCHA` |
 | Lua | `tests/init-test.lua` with LuaUnit written beside (`prepare`) | `LUA` |
@@ -801,7 +833,8 @@ What has to change first, found while writing this:
   passing and failing tests, quiet output, the work root and skipped
   directories, `.gitignore` files, not-run tests and errors, std built
   in or from a directory, a library in memory, library names, imports
-  between libraries, duplicate names, and runaway code
+  between libraries, duplicate names, core's reserved name, and runaway
+  code
   (`runaway_tests_fail_alone`, `runaway_top_level_is_cut_short`).
 - **JUnit reading**: unit tests in [`tools.rs`](../../../crates/temper-tmpl/src/tools.rs).
 - **Real libraries**, nightly: each library in

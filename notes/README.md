@@ -52,6 +52,11 @@ This folder holds the plan in parts:
   (a preliminary assessment).
 - [test-speed.md](test-speed.md): fast `tempest test` on every backend,
   with a fast path kept in agreement with the package path (a proposal).
+- [core-bodies.md](core-bodies.md): core's Temper bodies, how each runs
+  in the interpreter and on backends, and where they disagree.
+- [core-capabilities.md](core-capabilities.md): what other libraries
+  may do with each type core exports (`new`, extend, `is`, map keys,
+  statics), what core's declarations say, and the open questions.
 - [tmpl/](tmpl/README.md): tmpl, the backend IR: its crate, nodes,
   types, profiles and lowering, formats, and targets, as a layered
   design with one file per topic.
@@ -59,6 +64,8 @@ This folder holds the plan in parts:
   tempest's design and plan, by chunks.
 - [online-repl.md](online-repl.md): the REPL in the browser, beside
   the playground: design, decisions, and plan, by chunks.
+- [fmt.md](fmt.md): `temper fmt`: a census of today's layout, the
+  rules, the design, and next steps.
 - [kotlin-differences.md](kotlin-differences.md): where tempest differs
   from Kotlin Temper on purpose, and Kotlin Temper's known bugs.
 

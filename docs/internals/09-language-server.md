@@ -2,8 +2,8 @@
 
 `temper lsp` is a language server: an editor starts it, talks to it
 over stdin and stdout, and gets errors as you type, hover, go to
-definition, completion, find references, rename, an outline, and
-signature help. It answers from the same
+definition, completion, find references, rename, an outline,
+signature help, and formatting. It answers from the same
 [`Analysis`](../../crates/temper-analysis/src/lib.rs) as the
 [playground](08-playground.md#editor-queries), so both always agree.
 `editors/vscode/` holds a VS Code extension that starts it, with
@@ -51,7 +51,10 @@ server goes on
   found as `temper build` finds libraries (the nearest
   `config.temper.md`, under its work root), or else the file alone.
   One [`Analysis`](../../crates/temper-analysis/src/lib.rs) answers for
-  all of its files, so references and rename cross files.
+  all of its files, so references and rename cross files. A library's
+  `config.temper.md` stands alone, and shows the problems `temper build`
+  reports for it: those of settling it with each backend's config
+  class, as `RustConfig`, beside its work root's other configs.
 - **Staying current:** a change marks its unit stale. Once typing
   pauses for 250 ms, stale units are settled again and their
   diagnostics published, for each of the unit's own files (not std's).
@@ -65,8 +68,11 @@ server goes on
   open. Go to definition into std, or to a builtin (`String`, `ignore`,
   a `ListBuilder`'s `add`), writes std's sources and core's once,
   read-only, to a directory in the system's temporary directory, and
-  points there; core's are under `core/`. Hover on a builtin shows its
-  doc comment from core.
+  points there; core's are under `core/`. Hover and signature help on
+  a builtin show its docs from core, by std's rule (a doc comment, or
+  the prose paragraphs from the one starting with its name), keywords
+  included (`if`, `orelse`), which core documents with bodiless
+  `@connected` declarations.
 
 What makes a unit stale, and the costs of settling it whole each time:
 [units and staying current](detail/09-language-server.md#units-and-staying-current)
@@ -95,6 +101,25 @@ Each is a method of `Analysis`, shared by the server and the playground:
   brackets open at the cursor from the text
   ([`open_brackets`](../../crates/temper-analysis/src/signatures.rs)),
   since a call being typed hasn't settled into a call yet.
+
+Formatting isn't a query of `Analysis`: it's
+[`temper fmt`](../../notes/fmt.md)'s, over the open text alone, reusing
+its unit's parse when that's current. Its edits are the runs of changed
+lines ([`line_edits`](../../crates/temper-lsp/src/lib.rs)), lined up by
+their tokens, which formatting keeps: each piece is lines holding the
+same tokens before and after, a line respaced, lines joined or split.
+For a range, they're the pieces within its lines
+([`range_edits`](../../crates/temper-lsp/src/lib.rs)), widened to take
+in whole any comment or string over several lines it touches, and the
+result is checked as formatting checks its own, or there are none and a
+warning; a range ending at a line's character 0 leaves that line out,
+as a selection of whole lines ends there. So
+`formatOnSaveMode: "modifications"` touches only what changed. A
+document formatting refuses gets no edits and no error. One that
+doesn't parse gets nothing more, as its syntax error is already a
+diagnostic; otherwise (a lone `\r`, or a bug) a `window/showMessage`
+warning says why, once for each version of the document. The VS Code extension formats on save by
+default.
 
 How a query finds what's at a position:
 [temper-analysis, in detail](detail/09-language-server.md#finding-whats-at-a-position).

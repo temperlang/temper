@@ -33,10 +33,20 @@ impl Client {
         let listener = TcpListener::bind("127.0.0.1:0").unwrap();
         let input = TcpStream::connect(listener.local_addr().unwrap()).unwrap();
         let (stream, _) = listener.accept().unwrap();
+        // Without Nagle's delay, which pipes don't have, so timings match
+        // an editor's.
+        input.set_nodelay(true).unwrap();
+        stream.set_nodelay(true).unwrap();
         let reader = stream.try_clone().unwrap();
         let server = std::thread::Builder::new()
             .stack_size(64 << 20)
-            .spawn(move || temper_lsp::serve_with_hook(reader, stream, None, panic_on))
+            .spawn(move || {
+                let classes = temper_frontend::config::Classes {
+                    types: vec![&TOY_CONFIG],
+                    elsewhere: Vec::new(),
+                };
+                temper_lsp::serve_with_hook(reader, stream, None, classes, panic_on)
+            })
             .unwrap();
         let output = BufReader::new(input.try_clone().unwrap());
         Client {
@@ -185,6 +195,24 @@ fn num_at(value: &Json, path: &[&str]) -> u32 {
         .map(|n| n as u32)
         .unwrap_or_else(|| panic!("{path:?} in {value}"))
 }
+
+/// A config class, as a backend gives the server one.
+const TOY_CONFIG: temper_tmpl::ConfigType = temper_tmpl::ConfigType {
+    key: "toy",
+    class: "ToyConfig",
+    source: "export class ToyConfig(public name: String? = null) {}\n",
+    properties: &[temper_tmpl::Property {
+        name: "name",
+        doc: "The toy's name.",
+        kind: temper_tmpl::ConfigKind::String {
+            form: "anything",
+            valid: |_| true,
+        },
+    }],
+    std: &[],
+    names: temper_tmpl::no_names,
+    runtime: &[],
+};
 
 const SHAPES: &str = "/** A square's area. */
 export let area(side: Int): Int { side * side }
@@ -348,6 +376,53 @@ let b: Int = area(",
     let _ = std::fs::remove_dir_all(&dir);
 }
 
+/// A library's `config.temper.md` shows its problems as `temper build`
+/// reports them, settled with the config classes the server was given:
+/// here a property its class doesn't have, at the property's name, with
+/// the one meant, and then a class it doesn't have. Fixed, as typed, it
+/// has none.
+#[test]
+fn config_problems() {
+    let dir = library("config", &[("a.temper", "export let a = 1;\n")]);
+    let config = uri(&dir, "config.temper.md");
+    let mut client = Client::start();
+    client.request("initialize", json!({"capabilities": {}}));
+    let text = "# Shapes\n\n    export let toy: ToyConfig = { nme: \"x\" };\n";
+    open(&mut client, &config, text);
+    let found = client.diagnostics(&config);
+    assert_eq!(found.len(), 1, "{found:?}");
+    assert_eq!(
+        str_at(&found[0], &["message"]),
+        "ToyConfig has no property `nme`; did you mean `name`?"
+    );
+    assert_eq!(num_at(&found[0], &["severity"]), 1);
+    assert_eq!(num_at(&found[0], &["range", "start", "line"]), 2);
+    assert_eq!(num_at(&found[0], &["range", "start", "character"]), 34);
+    assert_eq!(num_at(&found[0], &["range", "end", "character"]), 37);
+    // A class the server doesn't have.
+    change(
+        &mut client,
+        &config,
+        2,
+        "# Shapes\n\n    export let toy: ToyConfg = {};\n",
+    );
+    let found = client.diagnostics(&config);
+    assert_eq!(found.len(), 1, "{found:?}");
+    assert_eq!(
+        str_at(&found[0], &["message"]),
+        "ToyConfg has not been declared"
+    );
+    change(
+        &mut client,
+        &config,
+        3,
+        "# Shapes\n\n    export let toy: ToyConfig = { name: \"x\" };\n",
+    );
+    assert_eq!(client.diagnostics(&config), Vec::<Json>::new());
+    assert_eq!(client.finish(), 0);
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
 #[test]
 fn utf16_positions_and_a_lone_file() {
     let dir = std::env::temp_dir().join(format!("tempest-lsp-{}-lone", std::process::id()));
@@ -367,6 +442,35 @@ fn utf16_positions_and_a_lone_file() {
     let def = client.request("textDocument/definition", at(&file, 0, 22));
     assert_eq!(num_at(&def, &["range", "start", "character"]), 4);
     assert_eq!(client.diagnostics(&file), Vec::<Json>::new());
+    assert_eq!(client.finish(), 0);
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// A `.temper.md` file's prose documents what it declares: hover in
+/// another file shows the paragraphs, from the one starting with the
+/// name, as Kotlin Temper's convention has it.
+#[test]
+fn hover_shows_prose_docs() {
+    let prose = "# Shapes\n\n`Area` is a square's area.\n\nSide times side.\n\n\
+```temper\nexport let area(side: Int): Int { side * side }\n```\n";
+    let dir = library(
+        "prose",
+        &[
+            ("shapes.temper.md", prose),
+            ("use.temper", "let a = area(3);\n"),
+        ],
+    );
+    let uses = uri(&dir, "use.temper");
+    let mut client = Client::start();
+    client.request("initialize", json!({"capabilities": {}}));
+    client.notify("initialized", json!({}));
+    open(&mut client, &uses, "let a = area(3);\n");
+    let hover = client.request("textDocument/hover", at(&uses, 0, 9));
+    let value = str_at(&hover, &["contents", "value"]);
+    assert!(
+        value.ends_with("`Area` is a square's area.\n\nSide times side."),
+        "{value}"
+    );
     assert_eq!(client.finish(), 0);
     let _ = std::fs::remove_dir_all(&dir);
 }
@@ -470,6 +574,9 @@ fn definition_and_hover_into_core() {
         "ignore(frozen.length);",
         "console.log(\"hi\");",
         "let shout(s: String): Int { 1 }",
+        "if (blank) { panic(); }",
+        "let yes = true;",
+        "let sum = 1 + 2;",
         "",
     ];
     open(&mut client, &file, &text.join("\n"));
@@ -478,7 +585,11 @@ fn definition_and_hover_into_core() {
         let def = client.request("textDocument/definition", at(&file, line, character));
         let target = str_at(&def, &["uri"]).to_string();
         assert!(target.contains("temper-std-"), "{def}");
-        assert!(target.ends_with("/core/core.temper"), "{def}");
+        let file = target.rsplit('/').next().unwrap();
+        let listed = temper_frontend::corelib::SOURCES
+            .iter()
+            .any(|(p, _)| *p == file);
+        assert!(target.contains("/core/") && listed, "{def}");
         let path = temper_lsp::uri_to_path(&target);
         let readonly = std::fs::metadata(&path).unwrap().permissions().readonly();
         assert!(readonly, "{path}");
@@ -499,18 +610,32 @@ fn definition_and_hover_into_core() {
     // `console.log`.
     let (line, _) = core_line(3, 17);
     assert!(
-        line.starts_with("public get isEmpty(): builtins.Boolean { content"),
+        line.starts_with("public get isEmpty(): Boolean { this"),
         "{line}"
     );
     let (line, _) = core_line(4, 2);
     assert!(line.starts_with("export let ignore("), "{line}");
     let (line, _) = core_line(4, 16);
-    assert_eq!(line, "public get length(): builtins.Int;");
+    assert_eq!(line, "public get length(): Int;");
     let (line, _) = core_line(5, 9);
     assert_eq!(line, "public log(message: String): Void;");
     // A parameter's type.
     let (line, _) = core_line(6, 13);
     assert!(line.starts_with("export class String "), "{line}");
+    // Builtins that only bodiless `@connected` declarations document: a
+    // macro, a function, and a value, quoted.
+    let (line, name) = core_line(7, 0);
+    assert_eq!((line.as_str(), name.as_str()), ("export let if;", "if;"));
+    let (line, _) = core_line(7, 13);
+    assert_eq!(line, "export let panic;");
+    let (line, name) = core_line(8, 10);
+    assert_eq!(
+        (line.as_str(), name.as_str()),
+        ("export let nym`true`;", "nym`true`;")
+    );
+    // Nothing for an operator, which core doesn't declare.
+    let def = client.request("textDocument/definition", at(&file, 9, 12));
+    assert_eq!(def, Json::Null);
     // Hover shows core's doc comment after the signature.
     let hover = client.request("textDocument/hover", at(&file, 1, 7));
     let value = str_at(&hover, &["contents", "value"]);
@@ -524,15 +649,12 @@ fn definition_and_hover_into_core() {
     assert!(value.contains("\n\nThe *length* of a listed"), "{value}");
     let hover = client.request("textDocument/hover", at(&file, 2, 13));
     let value = str_at(&hover, &["contents", "value"]);
-    assert!(
-        value.contains("The *List* type is a random-access"),
-        "{value}"
-    );
+    assert!(value.contains("*List* is a random-access"), "{value}");
     // A parameter's type and a result type, with core's docs.
     let hover = client.request("textDocument/hover", at(&file, 6, 13));
     let value = str_at(&hover, &["contents", "value"]);
     assert!(
-        value.starts_with("```temper\nbuiltin String\n```\n\nA *String*"),
+        value.starts_with("```temper\nbuiltin String\n```\n\n*String* is"),
         "{value}"
     );
     let hover = client.request("textDocument/hover", at(&file, 6, 22));
@@ -541,12 +663,504 @@ fn definition_and_hover_into_core() {
         value.starts_with("```temper\nbuiltin Int: Int32\n```\n\n*Int32*"),
         "{value}"
     );
+    // Their hovers, an operator's, and `console.log`'s.
+    let mut hover = |line: u32, character: u32| {
+        let hover = client.request("textDocument/hover", at(&file, line, character));
+        str_at(&hover, &["contents", "value"]).to_string()
+    };
+    let value = hover(7, 0);
+    assert!(
+        value.starts_with("```temper\nbuiltin if\n```\n\n`if (condition)"),
+        "{value}"
+    );
+    let value = hover(7, 13);
+    assert!(
+        value.starts_with("```temper\nbuiltin panic\n```\n\n`panic` immediately panics"),
+        "{value}"
+    );
+    let value = hover(8, 10);
+    assert!(
+        value.starts_with("```temper\nbuiltin true: Boolean\n```\n\n`true` is the true value"),
+        "{value}"
+    );
+    let value = hover(9, 12);
+    assert!(!value.contains(": ?"), "{value}");
+    let value = hover(5, 9);
+    assert!(
+        value.starts_with("```temper\nmethod log(message: String): Void\n```\n\nLog a"),
+        "{value}"
+    );
     // Nothing for a local.
     let def = client.request("textDocument/definition", at(&file, 4, 9));
     assert!(
         str_at(&def, &["uri"]).ends_with("uses-core.temper"),
         "{def}"
     );
+    assert_eq!(client.finish(), 0);
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// Applies LSP text edits, as an editor does, to a text of whole lines.
+fn apply_edits(text: &str, edits: &Json) -> String {
+    let mut text = text.to_string();
+    let mut edits = edits.as_array().unwrap().clone();
+    edits.sort_by_key(|e| std::cmp::Reverse(num_at(e, &["range", "start", "line"])));
+    for e in &edits {
+        let change = lsp_types::TextDocumentContentChangeEvent {
+            range: Some(serde_json::from_value(e["range"].clone()).unwrap()),
+            range_length: None,
+            text: str_at(e, &["newText"]).to_string(),
+        };
+        temper_lsp::apply_change(&mut text, change);
+    }
+    text
+}
+
+/// Formatting answers with edits of just the changed lines, for the whole
+/// document or a range's lines, laying lists out by their line breaks and
+/// trailing commas; a document that formatting refuses gets none, and no
+/// error. One that doesn't parse gets no warning either, as its syntax
+/// error is already a diagnostic; one refused for another reason (a lone
+/// `\r`) gets a warning saying why, once for each version of the
+/// document, so saving again doesn't nag.
+#[test]
+fn formatting() {
+    let text =
+        "let  x=1;\nlet y = 2;\nf( a ,\n  b );\ng(\n  a,\n  b);\nh(a, b,);\nlet z = x\n+ y;\n";
+    let dir = library("formatting", &[("f.temper", text)]);
+    let file = uri(&dir, "f.temper");
+    let mut client = Client::start();
+    client.request("initialize", json!({"capabilities": {}}));
+    open(&mut client, &file, text);
+    let options = json!({"tabSize": 2, "insertSpaces": true});
+    let params = json!({"textDocument": doc(&file), "options": options});
+    let edits = client.request("textDocument/formatting", params.clone());
+    assert_eq!(edits.as_array().unwrap().len(), 4, "{edits}");
+    assert_eq!(
+        apply_edits(text, &edits),
+        "let x = 1;\nlet y = 2;\nf(a, b);\ng(\n  a, b\n);\nh(\n  a,\n  b,\n);\nlet z = x\n  + y;\n"
+    );
+    // A range on the call's lines: only its edit.
+    let range = json!({"start": {"line": 2, "character": 0}, "end": {"line": 4, "character": 0}});
+    let ranged = client.request(
+        "textDocument/rangeFormatting",
+        json!({"textDocument": doc(&file), "range": range, "options": options}),
+    );
+    assert_eq!(
+        apply_edits(text, &ranged),
+        "let  x=1;\nlet y = 2;\nf(a, b);\ng(\n  a,\n  b);\nh(a, b,);\nlet z = x\n+ y;\n"
+    );
+    // Formatted, or not parsing: no edits, and no error.
+    change(&mut client, &file, 2, "let x = 1;\n");
+    assert_eq!(
+        client.request("textDocument/formatting", params.clone()),
+        json!([])
+    );
+    change(&mut client, &file, 3, "let f(x: Int {\n  x\n");
+    assert_eq!(
+        client.request("textDocument/formatting", params.clone()),
+        json!([])
+    );
+    let warnings = |client: &mut Client| -> Vec<String> {
+        let (shown, rest): (Vec<Json>, Vec<Json>) = client
+            .notes
+            .drain(..)
+            .partition(|n| n.get("method").and_then(Json::as_str) == Some("window/showMessage"));
+        client.notes = rest;
+        (shown.iter())
+            .inspect(|n| assert_eq!(num_at(n, &["params", "type"]), 2, "{n}"))
+            .map(|n| str_at(n, &["params", "message"]).to_string())
+            .collect()
+    };
+    // Not parsing: no warning, as the syntax error is a diagnostic.
+    assert_eq!(warnings(&mut client), Vec::<String>::new());
+    change(&mut client, &file, 4, "let a=1;\rlet b=2;\n");
+    assert_eq!(
+        client.request("textDocument/formatting", params.clone()),
+        json!([])
+    );
+    let shown = warnings(&mut client);
+    assert_eq!(shown.len(), 1, "{shown:?}");
+    assert!(
+        shown[0].contains("f.temper:") && shown[0].contains("carriage return"),
+        "{shown:?}"
+    );
+    // The same version again: no second warning.
+    client.request("textDocument/formatting", params.clone());
+    assert_eq!(warnings(&mut client), Vec::<String>::new());
+    assert_eq!(client.finish(), 0);
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// After analysis, formatting reuses the document's parse, with the same
+/// result, counted by the server's hidden test statistics.
+#[test]
+fn formatting_reuses_the_parse() {
+    let text = "let  x=1;\n";
+    let dir = library("formatting-reuse", &[("f.temper", text)]);
+    let file = uri(&dir, "f.temper");
+    let mut client = Client::start_with_hook(Some("no such marker"));
+    client.request("initialize", json!({"capabilities": {}}));
+    open(&mut client, &file, text);
+    let params =
+        json!({"textDocument": doc(&file), "options": {"tabSize": 2, "insertSpaces": true}});
+    let reused = |client: &mut Client| {
+        num_at(
+            &client.request("tempest/testStats", Json::Null),
+            &["formatParsesReused"],
+        )
+    };
+    // Formatting may come before or after the first analysis.
+    let before = client.request("textDocument/formatting", params.clone());
+    client.request("textDocument/hover", at(&file, 0, 5));
+    let analyzed = reused(&mut client);
+    let after = client.request("textDocument/formatting", params.clone());
+    assert_eq!(after, before);
+    assert_eq!(reused(&mut client), analyzed + 1);
+    // Changed since: parsed again.
+    change(&mut client, &file, 2, "let  y=1;\n");
+    client.request("textDocument/formatting", params);
+    assert_eq!(reused(&mut client), analyzed + 1);
+    assert_eq!(client.finish(), 0);
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// Range formatting, as for VS Code's `formatOnSaveMode: "modifications"`:
+/// edits stay within the range's lines. A range of whole lines, which
+/// editors end at the next line's character 0, leaves that next line
+/// alone; changed lines are formatted line by line, but lines joined or
+/// split only if the range holds them all, and a comment or string over
+/// several lines whole if the range holds any of it.
+/// Markdown prose gets no edits; an edit to the end of a last line
+/// without a line break ends at its UTF-16 length; CRLF lines keep their
+/// line breaks; and a document that isn't open gets no edits.
+#[test]
+fn formatting_ranges_and_documents() {
+    let lines = "let  a=1;\nlet c = 3;\nlet  b=2;\n";
+    let three = "let  a=1;\nlet  b=2;\nlet  c=3;\n";
+    let run = "f(a,\n  b,\n  c);\nlet y = 0;\nlet  z=1;\n";
+    let many = "let  x=1;\n".repeat(600);
+    let notes = "# Notes\n\nSome  prose.  \n\n    let a=1;\n";
+    let wide = "let s = \"😀\";  ";
+    let crlf = "let  x=1;\r\nlet y = 2;\r\n";
+    // Block comments and a multi-quoted string that must move, each as a
+    // unit, so a range with only some of their lines widens to them all.
+    let comment = "let f(): Void {\n/*\n  a\n    b\n*/\n}\n";
+    let comments = "if (a) {\n/* one\n   two\n     three\n*/\nx();\n}\n";
+    let string = "if (a) {\nlet s = \"\"\"\n\"one\n  \"two\n;\nx();\n}\n";
+    let dir = library(
+        "formatting-ranges",
+        &[
+            ("lines.temper", lines),
+            ("three.temper", three),
+            ("run.temper", run),
+            ("many.temper", &many),
+            ("notes.temper.md", notes),
+            ("wide.temper", wide),
+            ("crlf.temper", crlf),
+            ("comment.temper", comment),
+            ("comments.temper", comments),
+            ("string.temper", string),
+        ],
+    );
+    let mut client = Client::start();
+    client.request("initialize", json!({"capabilities": {}}));
+    let options = json!({"tabSize": 2, "insertSpaces": true});
+    let mut format = |name: &str, text: &str, range: Option<[u32; 4]>| {
+        let file = uri(&dir, name);
+        open(&mut client, &file, text);
+        let edits = match range {
+            None => client.request(
+                "textDocument/formatting",
+                json!({"textDocument": doc(&file), "options": options}),
+            ),
+            Some([l0, c0, l1, c1]) => client.request(
+                "textDocument/rangeFormatting",
+                json!({
+                    "textDocument": doc(&file),
+                    "range": {
+                        "start": {"line": l0, "character": c0},
+                        "end": {"line": l1, "character": c1},
+                    },
+                    "options": options,
+                }),
+            ),
+        };
+        (apply_edits(text, &edits), edits)
+    };
+    let (formatted, _) = format("lines.temper", lines, Some([0, 0, 2, 0]));
+    assert_eq!(formatted, "let a = 1;\nlet c = 3;\nlet  b=2;\n");
+    let (formatted, _) = format("lines.temper", lines, Some([0, 0, 2, 3]));
+    assert_eq!(formatted, "let a = 1;\nlet c = 3;\nlet b = 2;\n");
+    let (formatted, _) = format("three.temper", three, Some([1, 0, 1, 9]));
+    assert_eq!(formatted, "let  a=1;\nlet b = 2;\nlet  c=3;\n");
+    let (formatted, _) = format("three.temper", three, Some([1, 0, 3, 0]));
+    assert_eq!(formatted, "let  a=1;\nlet b = 2;\nlet c = 3;\n");
+    let (formatted, _) = format("run.temper", run, Some([1, 0, 1, 2]));
+    assert_eq!(formatted, run);
+    let (formatted, _) = format("run.temper", run, Some([0, 0, 3, 0]));
+    assert_eq!(formatted, "f(a, b, c);\nlet y = 0;\nlet  z=1;\n");
+    let (formatted, _) = format("many.temper", &many, Some([0, 0, 0, 3]));
+    assert_eq!(
+        formatted,
+        "let x = 1;\n".to_string() + &"let  x=1;\n".repeat(599)
+    );
+    let (formatted, _) = format("many.temper", &many, Some([0, 0, 600, 0]));
+    assert_eq!(formatted, "let x = 1;\n".repeat(600));
+    let (formatted, _) = format("comment.temper", comment, Some([0, 0, 3, 0]));
+    assert_eq!(
+        formatted,
+        "let f(): Void {\n  /*\n    a\n      b\n  */\n}\n"
+    );
+    let (formatted, _) = format("comments.temper", comments, Some([2, 0, 4, 0]));
+    assert_eq!(
+        formatted,
+        "if (a) {\n  /* one\n     two\n       three\n  */\nx();\n}\n"
+    );
+    let (formatted, _) = format("string.temper", string, Some([3, 0, 3, 3]));
+    assert_eq!(
+        formatted,
+        "if (a) {\n  let s = \"\"\"\n    \"one\n    \"two\n  ;\nx();\n}\n"
+    );
+    let (formatted, edits) = format("notes.temper.md", notes, None);
+    assert_eq!(formatted, "# Notes\n\nSome  prose.  \n\n    let a = 1;\n");
+    assert_eq!(edits.as_array().unwrap().len(), 1, "{edits}");
+    let (_, edits) = format("wide.temper", wide, None);
+    assert_eq!(
+        edits,
+        json!([{
+            "range": {"start": {"line": 0, "character": 0}, "end": {"line": 0, "character": 15}},
+            "newText": "let s = \"😀\";\n",
+        }])
+    );
+    let (formatted, edits) = format("crlf.temper", crlf, None);
+    assert_eq!(formatted, "let x = 1;\r\nlet y = 2;\r\n");
+    assert_eq!(str_at(&edits[0], &["newText"]), "let x = 1;\r\n");
+    let unopened = uri(&dir, "unopened.temper");
+    assert_eq!(
+        client.request(
+            "textDocument/formatting",
+            json!({"textDocument": doc(&unopened), "options": options}),
+        ),
+        json!([])
+    );
+    assert_eq!(client.finish(), 0);
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// Times formatting the largest files in core and std through the server,
+/// as format on save does: the request and its answer, in release (budget:
+/// tens of milliseconds). Run with
+/// `cargo test --release --test lsp format_speed -- --ignored --nocapture`.
+#[test]
+#[ignore]
+fn format_speed() {
+    let lib = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../lib");
+    let mut files: Vec<PathBuf> = [
+        "core/strings.temper.md",
+        "std/json/json.temper.md",
+        "std/regex/regex.temper.md",
+    ]
+    .iter()
+    .map(|f| lib.join(f))
+    .collect();
+    files.retain(|f| f.exists());
+    let dir = std::env::temp_dir().join(format!("tempest-lsp-{}-speed", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    let mut client = Client::start();
+    client.request("initialize", json!({"capabilities": {}}));
+    for path in &files {
+        let name = path.file_name().unwrap().to_string_lossy().to_string();
+        let text = std::fs::read_to_string(path).unwrap();
+        // As it is, and with every line indented one more space, a worst
+        // case for the edits.
+        let shifted: String = text.lines().flat_map(|l| [" ", l, "\n"]).collect();
+        let shifted = if name.ends_with(".md") {
+            &text
+        } else {
+            &shifted
+        };
+        let file = uri(&dir, &name);
+        open(&mut client, &file, &text);
+        let params =
+            json!({"textDocument": doc(&file), "options": {"tabSize": 2, "insertSpaces": true}});
+        // Analysis on opening, out of the way.
+        client.request("textDocument/hover", at(&file, 0, 0));
+        for (what, text) in [("as is", &text), ("shifted", shifted)] {
+            change(&mut client, &file, 2, text);
+            let mut times = Vec::new();
+            for _ in 0..10 {
+                let start = std::time::Instant::now();
+                client.request("textDocument/formatting", params.clone());
+                times.push(start.elapsed().as_secs_f64() * 1000.0);
+            }
+            times.sort_by(f64::total_cmp);
+            println!(
+                "{name} {what}: {} KiB, fastest {:.1} ms, median {:.1} ms",
+                text.len() / 1024,
+                times[0],
+                times[times.len() / 2]
+            );
+        }
+    }
+    assert_eq!(client.finish(), 0);
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// Opened from a definition, core's own (read-only) files navigate
+/// within themselves and to each other: builtin types, members, aliases,
+/// and locals.
+#[test]
+fn definition_and_hover_within_core() {
+    let dir = std::env::temp_dir().join(format!("tempest-lsp-{}-in-core", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    let file = uri(&dir, "uses-core.temper");
+    let mut client = Client::start();
+    client.request("initialize", json!({"capabilities": {}}));
+    open(&mut client, &file, "let names: List<String> = [];\n");
+    let def = client.request("textDocument/definition", at(&file, 0, 12));
+    let core = str_at(&def, &["uri"]).to_string();
+    assert!(core.ends_with("/core/lists.temper.md"), "{def}");
+    // Core's files, each opened, by name, with its lines.
+    let core_dir = core.rsplit_once('/').unwrap().0.to_string();
+    let mut files = Vec::new();
+    for (name, _) in temper_frontend::corelib::SOURCES {
+        let uri = format!("{core_dir}/{name}");
+        let text = std::fs::read_to_string(temper_lsp::uri_to_path(&uri)).unwrap();
+        open(&mut client, &uri, &text);
+        files.push((uri, text));
+    }
+    let lines = |uri: &str| -> Vec<&str> {
+        let (_, text) = files.iter().find(|(u, _)| u == uri).unwrap();
+        text.lines().collect()
+    };
+    // The place of `name` after `after` on the line starting with
+    // `line`, in whichever of core's files has it.
+    let find = |line: &str, after: &str, name: &str| -> (String, u32, u32) {
+        for (uri, _) in &files {
+            let lines = lines(uri);
+            let Some(i) = (lines.iter()).position(|l| l.trim_start().starts_with(line)) else {
+                continue;
+            };
+            let from = lines[i].find(after).unwrap() + after.len();
+            let column = from + lines[i][from..].find(name).unwrap();
+            return (uri.clone(), i as u32, column as u32);
+        }
+        panic!("no line {line}")
+    };
+    // The definition of what's at a place, as its file's name and its
+    // line there, trimmed.
+    let mut target = |(uri, line, character): (String, u32, u32)| {
+        let def = client.request("textDocument/definition", at(&uri, line, character));
+        let found = str_at(&def, &["uri"]);
+        assert!(found.starts_with(&core_dir), "{def}");
+        let line = num_at(&def, &["range", "start", "line"]) as usize;
+        let name = found.rsplit('/').next().unwrap().to_string();
+        (name, lines(found)[line].trim().to_string())
+    };
+    let reduce = "export let listedReduceFromIndex<";
+    let append = "append(String.fromCodePoint(cp));";
+    // Builtin types, in a parameter, an `extends`, and a result type.
+    let (file, listed) = target(find(reduce, "(", "Listed"));
+    assert_eq!(file, "lists.temper.md");
+    assert!(
+        listed.starts_with("export sealed interface Listed<T>"),
+        "{listed}"
+    );
+    let (_, listed) = target(find("export class List<", "extends ", "Listed"));
+    assert!(
+        listed.starts_with("export sealed interface Listed<T>"),
+        "{listed}"
+    );
+    let (_, list) = target(find("public toList(): List<T> { this }", ":", "List"));
+    assert!(list.starts_with("export class List<"), "{list}");
+    // `Int`, an alias, in another of core's files.
+    let (file, int) = target(find(reduce, "index: ", "Int"));
+    assert_eq!(file, "numbers.temper.md");
+    assert!(int.starts_with("export let Int = Int32"), "{int}");
+    // `String`, a static member on it, and a method on `this`.
+    let (file, string) = target(find(append, "(", "String"));
+    assert_eq!(file, "strings.temper.md");
+    assert!(string.starts_with("export class String "), "{string}");
+    let (_, from) = target(find(append, ".", "fromCodePoint"));
+    assert!(from.starts_with("public static fromCodePoint("), "{from}");
+    let (_, method) = target(find(append, "", "append"));
+    assert!(
+        method.starts_with("public append(substring: String)"),
+        "{method}"
+    );
+    // A member of a parameter, and a local.
+    let (_, length) = target(find(
+        "for (var i = index; i < listed.length;",
+        ".",
+        "length",
+    ));
+    assert_eq!(length, "public get length(): Int;");
+    let (_, result) = target(find("result = accumulate(result,", "", "result"));
+    assert_eq!(result, "var result = initial;");
+    // Hover shows core's declarations and docs.
+    let mut hover = |(uri, line, character): (String, u32, u32)| {
+        let hover = client.request("textDocument/hover", at(&uri, line, character));
+        str_at(&hover, &["contents", "value"]).to_string()
+    };
+    let value = hover(find(reduce, "(", "Listed"));
+    assert!(value.contains("*Listed* is an immutable view"), "{value}");
+    let value = hover(find(append, ".", "fromCodePoint"));
+    assert!(value.contains("fromCodePoint(codePoint: Int"), "{value}");
+    // Core's own files analyze cleanly.
+    for (uri, _) in &files {
+        assert_eq!(client.diagnostics(uri), Vec::<Json>::new(), "{uri}");
+    }
+    assert_eq!(client.finish(), 0);
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// Core's sources opened where they live in a checkout, `lib/core/`, as
+/// one edits them, are core too: their bodiless `@connected` declarations
+/// of builtins, as `export let if;`, declare nothing there, and their
+/// classes named as builtins, as `AnyValue`, are those builtins, so each
+/// analyzes cleanly, in a workspace at the checkout's root, as it is and
+/// once edited, when it no longer matches the core built into the server,
+/// as it doesn't for a server built from another version. A copy of one
+/// alone, outside any library, is core while its text is; a lone file
+/// can't otherwise claim to be core.
+#[test]
+fn core_source_in_a_checkout_is_core() {
+    let repo = concat!(env!("CARGO_MANIFEST_DIR"), "/../..");
+    let repo = std::fs::canonicalize(repo).unwrap();
+    let mut client = Client::start();
+    let root = path_to_uri(&repo.to_string_lossy());
+    client.request("initialize", json!({"capabilities": {}, "rootUri": root}));
+    let edit = |text: &str| format!("{text}\n    /** An edit. */\n    export let edited = 1;\n");
+    for (name, _) in temper_frontend::corelib::SOURCES {
+        let path = repo.join("lib/core").join(name);
+        let core = path_to_uri(&path.to_string_lossy());
+        let text = std::fs::read_to_string(&path).unwrap();
+        open(&mut client, &core, &text);
+        assert_eq!(client.diagnostics(&core), Vec::<Json>::new(), "{name}");
+        change(&mut client, &core, 2, &edit(&text));
+        assert_eq!(client.diagnostics(&core), Vec::<Json>::new(), "{name}");
+    }
+    // A lone copy of the file that documents builtins, as it is, and
+    // edited. (A lone file sees no other file, so a lone copy of one that
+    // names a sibling's declaration, as `numbers.temper.md` does
+    // `Equatable`, reports it undeclared, as any lone file would.)
+    let dir = std::env::temp_dir().join(format!("tempest-lsp-{}-lone-core", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    let (name, text) = (temper_frontend::corelib::SOURCES.iter())
+        .find(|(name, _)| *name == "language.temper.md")
+        .unwrap();
+    std::fs::write(dir.join(name), text).unwrap();
+    let lone = uri(&dir, name);
+    open(&mut client, &lone, text);
+    assert_eq!(client.diagnostics(&lone), Vec::<Json>::new());
+    change(&mut client, &lone, 2, &edit(text));
+    let shadows = (client.diagnostics(&lone).iter())
+        .any(|d| str_at(d, &["message"]).contains("declared after a use that it would shadow"));
+    assert!(shadows, "an edited lone copy isn't core");
     assert_eq!(client.finish(), 0);
     let _ = std::fs::remove_dir_all(&dir);
 }
