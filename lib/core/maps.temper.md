@@ -156,7 +156,7 @@ hashing and calls back with `Pair`s, or as its `toMap()` gives it.
        * This method is more likely to change or be removed before Temper 1.0 than most
        */
       @connected
-      public forEach(func: fn(K, V): Void): Void {
+      public forEach(func: fn (K, V): Void): Void {
         let entries = toList();
         for (var i = 0; i < entries.length; i += 1) {
           let entry = entries[i];
@@ -175,7 +175,7 @@ Calls [func] on each key and value in the [snippet/type/Map].
 
     @extension("toListWith")
     @connected
-    export let mappedToListWith<K extends MapKey<K>, V, T>(mapped: Map<K, V>, func: fn(K, V): T): List<T> {
+    export let mappedToListWith<K extends MapKey<K>, V, T>(mapped: Map<K, V>, func: fn (K, V): T): List<T> {
       mappedToListBuilderWith(mapped, func).toList()
     }
 
@@ -185,7 +185,7 @@ Calls [func] on each key and value in the [snippet/type/Map].
 
     @extension("toListBuilderWith")
     @connected
-    export let mappedToListBuilderWith<K extends MapKey<K>, V, T>(mapped: Map<K, V>, func: fn(K, V): T): ListBuilder<T> {
+    export let mappedToListBuilderWith<K extends MapKey<K>, V, T>(mapped: Map<K, V>, func: fn (K, V): T): ListBuilder<T> {
       var builder = new ListBuilder<T>();
       mapped.forEach { key, value =>
         builder.add(func(key, value));

@@ -163,7 +163,7 @@ the new one done):
     let fresh(): SafeGenerator<String> {
       generated { (): GeneratorResult<String> extends GeneratorFn =>
         for (var i = 0; i < 1; i += 1) {
-          yield(showWords(words(1)));
+          yield showWords(words(1));
         }
       }
     }
@@ -181,7 +181,7 @@ the new one done):
         if (i == 1) {
           current = fresh();
         } else {
-          yield("first");
+          yield "first";
         }
       }
     };
