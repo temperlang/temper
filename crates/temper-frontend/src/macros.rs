@@ -1337,7 +1337,8 @@ impl Settle {
 
     /// A type parameter, as `T`, `T extends Bound` or with decorators,
     /// becomes a `Let` whose type is its bound. Type parameters are
-    /// invariant, and decorators on them are ignored.
+    /// invariant: `@out` and `@in`, Temper 0.6.0's variance markers, are
+    /// errors, and other decorators on them are ignored, as most are.
     pub(crate) fn lower_type_param(&mut self, node: NodeId) -> Option<NodeId> {
         let children = self.lib.tree.children(node).to_vec();
         let span = self.lib.tree.span(node);
@@ -1354,12 +1355,17 @@ impl Settle {
                     _ => return None,
                 }
             }
-            (NodeKind::Call, [callee, _, target])
+            (NodeKind::Call, [callee, decorator, target])
                 if self
                     .lib
                     .name(*callee)
                     .is_some_and(|n| self.lib.names.get(n) == "@") =>
             {
+                let name = self.lib.name(*decorator).map(|n| self.lib.names.get(n));
+                if let Some(marker @ ("in" | "out")) = name {
+                    let message = Message::VarianceGone(marker.to_string());
+                    self.lib.report(Level::Error, message, span);
+                }
                 return self.lower_type_param(*target);
             }
             _ => return None,

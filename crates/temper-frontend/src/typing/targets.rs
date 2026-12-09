@@ -237,25 +237,21 @@ impl Settle {
     /// other elements, or none, it's `listT`'s bound, `AnyValue`; for only
     /// null, `AnyValue?`, which Kotlin reports ([`Settle::check_list`]).
     /// Unknown for a `Void` element, an error itself, or one whose type
-    /// isn't known. With the first two types joined above a type core
-    /// marks `@mayDowncastTo(false)`, as `Int32` and `String` are, whose
-    /// values can't be told apart once joined.
+    /// isn't known. With two types whose values can't be told apart once
+    /// all are joined ([`crate::types::Types::joined_apart`]), as `Int32`
+    /// and `String`.
     pub(super) fn common_type_apart(
         &mut self,
         elements: &[TypeId],
     ) -> (TypeId, Option<(TypeId, TypeId)>) {
         let mut common = NEVER;
-        let mut apart = None;
         for &t in elements {
             if t == VOID || !self.typing.types.is_known(t) {
                 return (UNKNOWN, None);
             }
-            let (joined, widens) = self.typing.types.join_apart(common, t);
-            if widens {
-                apart.get_or_insert((common, t));
-            }
-            common = joined;
+            common = self.typing.types.join_or_any(common, t);
         }
+        let apart = self.typing.types.joined_apart(elements, common);
         let common = match common {
             NEVER => ANY_VALUE,
             NULL => self.typing.types.nullable(ANY_VALUE),
@@ -333,11 +329,17 @@ impl Settle {
                 // new P(…)`, want the value to be a `P<Int?, …>`, the rest
                 // unknown, which its value gives ([`Settle::decl_type`]).
                 match self.inferred_base(parent) {
-                    Some((base, given, arity)) if !given.is_empty() => {
-                        let mut args: Vec<TypeId> =
-                            given.iter().map(|&g| self.eval_type(g)).collect();
-                        args.resize(arity, UNKNOWN);
-                        Some(self.typing.types.intern(TypeData::Applied { base, args }))
+                    Some(inferred) if !inferred.given.is_empty() => {
+                        let mut args: Vec<TypeId> = (inferred.given.iter())
+                            .map(|&g| self.eval_type(g))
+                            .collect();
+                        args.resize(inferred.arity, UNKNOWN);
+                        let base = inferred.base;
+                        let t = self.typing.types.intern(TypeData::Applied { base, args });
+                        Some(match inferred.nullable {
+                            true => self.typing.types.nullable(t),
+                            false => t,
+                        })
                     }
                     _ => Some(self.eval_type(ty)),
                 }

@@ -591,17 +591,22 @@ Code that relied on these going unchecked is now an error:
   where the parameter's whole type is `T` or `T?`; a binding inside
   another type, as `List<T>`, pins it, whatever the arguments' order,
   so `k(dogs, cat)` for `k<T>(xs: List<T>, x: T)` and `dogs: List<Dog>`
-  reports the `cat`, and `k(animals, new Dog())` passes.
-- A generic call whose arguments bind a type parameter two ways whose
-  common supertype is above a type marked `@mayDowncastTo(false)`
-  (`String`, `Boolean`, the number types, `List`, `ListBuilder`, `Map`,
-  and `MapBuilder`), as `new Two(1, "s")` for `class Two<T>(a: T, b:
-  T)`, or `List<Int>` and `List<String>`, is an error: "T is bound to
-  both Int32 and String, which can't be told apart once joined; give T
-  explicitly". Temper 0.6.0 bound `T` to `AnyValue`. A common supertype
-  that's one of the two types is fine, as `AnyValue` for `Int` and
-  `AnyValue`, or `Listed<Int>` for `List<Int>` and `Listed<Int>`, for
-  calls and list literals alike. To migrate, give
+  reports the `cat`, and `k(animals, new Dog())` passes. A list
+  literal is typed from the solution, so its elements join rather than
+  pin, by design: `k2(new Dog(), [new Cat()])` for `k2<T>(x: T, xs:
+  List<T>)` binds `T` to `Animal`.
+- A generic call whose arguments bind a type parameter to types whose
+  common supertype is none of them and is above one marked
+  `@mayDowncastTo(false)` (`String`, `Boolean`, the number types,
+  `List`, `ListBuilder`, `Map`, and `MapBuilder`), as `new Two(1, "s")`
+  for `class Two<T>(a: T, b: T)`, or `List<Int>` and `List<String>`, is
+  an error: "T is bound to both Int32 and String, which can't be told
+  apart once joined; give T explicitly". Temper 0.6.0 bound `T` to
+  `AnyValue`. It's judged on the common supertype of all of them, in
+  any order, so one that's among them is fine, as `AnyValue` for `Int`,
+  `String`, and `AnyValue`, or `Listed<Int>` for `List<Int>` and
+  `Listed<Int>`, for calls, list literals, and function literals'
+  results alike. To migrate, give
   the type arguments, `new Two<AnyValue>(1, "s")`, or declare the type
   wanted, `let t: Two<AnyValue> = new Two(1, "s")`. A value and null
   still bind `T?`. List literals are the same: `[1, "s"]`, with no
@@ -628,15 +633,15 @@ Code that relied on these going unchecked is now an error:
   D<X, Y> extends J<Y, X>`, where `j is D<String, Int>` for `j: J<Int,
   String>` is fine.
 - A generic call with too many type arguments, as `id<Int, Int>(n)`
-  for `id<T>`, is "id takes 1 type argument, as id<T>", as is
+  for `id<T>`, is `id takes 1 type argument, as id<T>`, as is
   a type written with the wrong number where no value gives the rest:
   `Map<Int>` in `f(m: Map<Int>)`, `Promise<Int, String>`, or `Box<Int,
   Int>` for `class Box<T>`. To migrate, give as many as the type
   declares.
 - So is a generic type written without any where no value gives them,
   as `x is Box`, `f(xs: List)`, or `class C extends Sup`, adding what
-  they'd be where the checked type says, as "Pair takes 2 type
-  arguments, as Pair<K, V>; here, Pair<Int32, String>", which Temper
+  they'd be where the checked type says, as `Pair takes 2 type
+  arguments, as Pair<K, V>; here, Pair<Int32, String>`, which Temper
   0.6.0 failed on in other ways, or a call's type argument that neither
   its arguments nor the type wanted complete, as `new
   ListBuilder<List>()`; `id<List>(xs)` for `xs: List<Int>` is fine. To
@@ -659,7 +664,7 @@ Code that relied on these going unchecked is now an error:
   before: `pair<Int>(1, "s")`, `new P<Int>(1, "s")` (which Temper 0.6.0
   failed to translate), and `let p: P<Int> = new P(1, "s")`, a `P<Int,
   String>`; so may none, for a variable: `let xs: List = [1]` is a
-  `List<Int>`. The type arguments written must fit the value: `let p:
+  `List<Int>`, and `let ys: List? = [1]` a `List<Int>?`. The type arguments written must fit the value: `let p:
   P<Int> = new P("a", "s")` is now an error.
 - A generic call's arguments are checked against the type arguments the
   type wanted gives: `let b: Box<List<String>> = new Box(["a", 3])`

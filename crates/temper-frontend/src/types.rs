@@ -175,12 +175,16 @@ const BUILTIN_GENERIC_CLASSES: [&str; 9] = [
 pub struct Solution {
     /// Each type parameter's solution, unknown where none.
     pub actuals: Vec<TypeId>,
-    /// A type parameter bound two ways whose join goes above a type core
-    /// marks `@mayDowncastTo(false)`, with those two types.
+    /// A type parameter bound to types whose join is none of them and
+    /// goes above a type core marks `@mayDowncastTo(false)`, with two of
+    /// those types ([`Types::joined_apart`]).
     pub clash: Option<(usize, TypeId, TypeId)>,
     /// Whether each was bound inside another type, as in `List<T>`, so a
     /// solution that differs isn't joined with it.
     nested: Vec<bool>,
+    /// The whole types each was bound to, joined, whose final join
+    /// decides a clash ([`Types::joined_apart`]).
+    seen: Vec<Vec<TypeId>>,
 }
 
 impl Solution {
@@ -190,6 +194,7 @@ impl Solution {
             actuals: vec![UNKNOWN; n],
             clash: None,
             nested: vec![false; n],
+            seen: vec![Vec::new(); n],
         }
     }
 }
@@ -263,29 +268,31 @@ impl Types {
         self.intern(TypeData::Param(symbol))
     }
 
-    /// Sets a type parameter's bound: `AnyValue` if it has none. A bound
-    /// that's a type parameter, as `U` in `<T extends U>`, is left unknown
-    /// for now, so bounds can't lead around in a circle.
+    /// Sets a type parameter's bound: `AnyValue` if it has none. It may
+    /// be another type parameter, as `T` in `<T, U extends T>`.
     pub fn set_bound(&mut self, symbol: SymbolId, bound: TypeId) {
-        let bound = match self.get(bound) {
-            TypeData::Param(_) => UNKNOWN,
-            _ => bound,
-        };
         self.bounds.insert(symbol, bound);
     }
 
-    /// A type parameter's bound, if set ([`Types::set_bound`]).
+    /// A type parameter's bound, if set ([`Types::set_bound`]), as
+    /// declared, maybe another type parameter.
     pub fn bound_of(&self, symbol: SymbolId) -> Option<TypeId> {
         self.bounds.get(&symbol).copied()
     }
 
     /// What a type is known to be a subtype of: a type parameter's bound,
-    /// or the type itself.
+    /// on through a bound that's another type parameter, as `Dog` for `U`
+    /// in `<T extends Dog, U extends T>`, unknown for bounds that lead
+    /// around in a circle; or the type itself.
     pub fn upper(&self, t: TypeId) -> TypeId {
-        match self.get(t) {
-            TypeData::Param(symbol) => self.bounds.get(symbol).copied().unwrap_or(UNKNOWN),
-            _ => t,
+        let mut t = t;
+        for _ in 0..=MAX_SUBTYPE_DEPTH {
+            match self.get(t) {
+                TypeData::Param(symbol) => t = self.bounds.get(symbol).copied().unwrap_or(UNKNOWN),
+                _ => return t,
+            }
         }
+        UNKNOWN
     }
 
     /// `t` with the type parameters `formals` unknown, as a generic
@@ -368,10 +375,11 @@ impl Types {
     /// joined with what's there as Kotlin Temper's solver joins them
     /// ([`Types::join_or_any`]): `Dog?` for `Dog` and `Dog?` or null,
     /// `Animal` for `Dog` and `Cat`, `AnyValue` for `Int32` and `String`.
-    /// The first join that goes above a type core marks
-    /// `@mayDowncastTo(false)` ([`Types::no_downcast`]), as that `AnyValue`
-    /// does, whose values may not be told apart once joined, goes into
-    /// the clash as the formal's index and the two types joined. Inside
+    /// Where the join of all of them, in any order, is none of them and
+    /// goes above a type core marks `@mayDowncastTo(false)`
+    /// ([`Types::joined_apart`]), as that `AnyValue` does, whose values
+    /// may not be told apart once joined, the first such formal goes into
+    /// the clash with two of its types. Inside
     /// another type, as `List<T>` or `fn (): T`, where type parameters are
     /// invariant, a solution isn't joined: the first stays, against whole
     /// ones before or after it too, so the other arguments don't fit it,
@@ -390,6 +398,21 @@ impl Types {
         solution: &mut Solution,
     ) {
         self.unify_at(pattern, actual, formals, solution, true, false);
+    }
+
+    /// Judges the `i`th type parameter's whole bindings, joined as
+    /// `joined`, on that join of them all, whatever their order
+    /// ([`Types::joined_apart`]); the clash kept is the first type
+    /// parameter's to clash.
+    fn judge_join(&mut self, i: usize, joined: TypeId, solution: &mut Solution) {
+        let seen = solution.seen[i].clone();
+        match self.joined_apart(&seen, joined) {
+            Some((a, b)) if solution.clash.is_none_or(|(k, ..)| k == i) => {
+                solution.clash = Some((i, a, b));
+            }
+            Some(_) => {}
+            None => solution.clash = solution.clash.filter(|&(k, ..)| k != i),
+        }
     }
 
     /// [`Types::unify`] for a list literal's type, `actual`, whose element
@@ -430,11 +453,17 @@ impl Types {
                     return;
                 }
                 let solved = solution.actuals[i];
+                if whole {
+                    solution.seen[i].push(actual);
+                }
                 if solved == UNKNOWN {
                     solution.actuals[i] = actual;
                     solution.nested[i] = !whole;
                 } else if solved == actual || solution.nested[i] {
                     solution.nested[i] |= !whole;
+                    if whole && !solution.nested[i] {
+                        self.judge_join(i, solved, solution);
+                    }
                 } else if !whole {
                     // The first binding inside another type pins it, and
                     // whole ones before it are checked against it.
@@ -442,10 +471,8 @@ impl Types {
                     solution.nested[i] = true;
                     solution.clash = solution.clash.filter(|&(k, ..)| k != i);
                 } else {
-                    let (joined, widens) = self.join_apart(solved, actual);
-                    if widens {
-                        solution.clash.get_or_insert((i, solved, actual));
-                    }
+                    let joined = self.join_or_any(solved, actual);
+                    self.judge_join(i, joined, solution);
                     solution.actuals[i] = joined;
                 }
             }
@@ -724,22 +751,36 @@ impl Types {
         }
     }
 
-    /// Two types joined ([`Types::join_or_any`]), and whether their
-    /// values can't be told apart once joined: the join is neither of
-    /// them, other than as its nullable type, and core marks one of them
-    /// `@mayDowncastTo(false)`, as `AnyValue` for `Int32` and `String`.
-    /// A join that's one of them loses nothing, as `AnyValue` for `Int32`
-    /// and `AnyValue`, or `Listed<Int32>` for a `List<Int32>` and a
-    /// `Listed<Int32>`.
-    pub fn join_apart(&mut self, a: TypeId, b: TypeId) -> (TypeId, bool) {
-        let joined = self.join_or_any(a, b);
+    /// Whether types whose join ([`Types::join_or_any`]) is `joined`
+    /// can't be told apart once joined, judged on that final join alone,
+    /// so in any order, nullability aside: the join is none of them, and
+    /// core marks one that isn't it `@mayDowncastTo(false)`, as `AnyValue`
+    /// for `Int32` and `String`. A join that's one of them loses nothing,
+    /// as `AnyValue` for `Int32`, `String`, and `AnyValue`, or
+    /// `Listed<Int32>` for a `List<Int32>` and a `Listed<Int32>`. If so,
+    /// two of them to say so with, in their order: that one, and the
+    /// first it joins with above both, else the first other one.
+    pub fn joined_apart(&mut self, types: &[TypeId], joined: TypeId) -> Option<(TypeId, TypeId)> {
         let inner = |t| match *self.get(t) {
-            TypeData::Nullable(inner) => inner,
+            TypeData::Nullable(inner) | TypeData::NeverOf(inner) => inner,
             _ => t,
         };
-        let (a, b, j) = (inner(a), inner(b), inner(joined));
-        let apart = j != a && j != b && (self.no_downcast(a) || self.no_downcast(b));
-        (joined, apart)
+        let j = inner(joined);
+        let (shown, types): (Vec<TypeId>, Vec<TypeId>) = (types.iter())
+            .map(|&t| (t, inner(t)))
+            .filter(|&(_, t)| !matches!(t, NULL | NEVER))
+            .unzip();
+        if types.contains(&j) {
+            return None;
+        }
+        let c = types.iter().position(|&t| t != j && self.no_downcast(t))?;
+        let others = || (0..types.len()).filter(|&o| types[o] != types[c]);
+        let above = others().find(|&o| {
+            let both = self.join_or_any(types[c], types[o]);
+            both != types[c] && both != types[o]
+        });
+        let o = above.or_else(|| others().next())?;
+        Some((shown[c.min(o)], shown[c.max(o)]))
     }
 
     /// The least common supertype of two class, interface, or builtin
@@ -927,10 +968,13 @@ impl Types {
     }
 
     /// [`Types::subtype`] for a type parameter `s`: a subtype of its bound
-    /// only.
+    /// only, as declared, so `U` is a `T` for `<T, U extends T>`.
     fn param_subtype(&mut self, s: TypeId, t: TypeId, depth: u32) -> Option<bool> {
-        let upper = self.upper(s);
-        match (upper, self.subtype(upper, t, depth)) {
+        let bound = match *self.get(s) {
+            TypeData::Param(symbol) => self.bounds.get(&symbol).copied().unwrap_or(UNKNOWN),
+            _ => UNKNOWN,
+        };
+        match (bound, self.subtype(bound, t, depth)) {
             // What an `AnyValue` may hold, a `T` needn't.
             (ANY_VALUE, None) => Some(false),
             (_, known) => known,

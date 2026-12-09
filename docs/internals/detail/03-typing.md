@@ -207,9 +207,11 @@ module (`type2/TypeSolver.kt`, `InferBounds.kt`).
 **Pros:** small and predictable; each call is solved once its arguments'
 types are known, so it fits the loop.
 
-**Cons:** a parameter bound two ways is joined (`AnyValue` where nothing
-closer fits) and the type wanted binds it only where that join would go
-above a `@mayDowncastTo(false)` type, an error otherwise; a function
+**Cons:** a parameter bound several ways is joined (`AnyValue` where
+nothing closer fits) and the type wanted binds it only where that join,
+of all of them in any order, is none of them and goes above a
+`@mayDowncastTo(false)` type, an error otherwise
+([`joined_apart`](../../../crates/temper-frontend/src/types.rs)); a function
 literal that doesn't declare its result type binds one by its body's
 result only once its parameters' types are solved; what Kotlin's solver
 infers from later uses isn't.
@@ -219,7 +221,8 @@ infers from later uses isn't.
 **Chosen:** type parameters are invariant: `List<Sub>` is never a
 `List<Super>`, as
 [`is_subtype`](../../../crates/temper-frontend/src/types.rs) reports.
-Kotlin's `@out` and `@in` are gone, core's too. `Never<Sub>` is a
+Kotlin's `@out` and `@in` are gone, core's too; written on a type
+parameter, each is an error saying to remove it. `Never<Sub>` is a
 `Never<Super>` by `Never`'s own rule: it has no values, and a backend's
 fallback type upcasts.
 

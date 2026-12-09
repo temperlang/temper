@@ -243,6 +243,9 @@ The `as` operator allows safe type-casting.
   with `Type` then the result is `x`,
 - otherwise [`bubble()`](#bubble).
 
+For `x: T?`, `x as T` always means "not null", even where a generic call
+gives `T` a nullable type: in `f<Int?>(null)`, it bubbles.
+
 ```temper
 sealed interface I {
   let s: String;

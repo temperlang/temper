@@ -233,6 +233,9 @@ pub enum Message {
     /// rejects only where it's used, with odd messages ("Cannot translate
     /// Never").
     BareNever,
+    /// Ours: Temper 0.6.0's variance marker on a type parameter, `@out` or
+    /// `@in`: which one. Type parameters are invariant now.
+    VarianceGone(String),
     /// A call with too few or too many arguments: how many parameters.
     ArityMismatch(usize),
     /// A generic type or call with too few or too many type arguments, or
@@ -575,6 +578,9 @@ impl Message {
                 .into(),
             Message::BareNever => {
                 "Never needs the type it stands for, as Never<Int> or Never<Void>".into()
+            }
+            Message::VarianceGone(marker) => {
+                format!("Type parameter variance is gone; remove @{marker}")
             }
             Message::ArityMismatch(n) => format!("Wrong number of arguments.  Expected {n}"),
             Message::TypeArityMismatch(name, params, here) => {

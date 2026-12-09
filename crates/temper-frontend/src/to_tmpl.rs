@@ -1462,8 +1462,15 @@ impl Translator<'_> {
         let ids: Vec<DeclId> = made.iter().map(|m| m.0).collect();
         self.b.set_type_params(owner, &ids);
         for (d, symbol, tp) in made {
-            match self.s.typing.types.bound_of(symbol) {
-                Some(b) if b != ft::ANY_VALUE && self.s.typing.types.is_known(b) => {
+            // Not another type parameter, as `T` in `<T, U extends T>`,
+            // which not every backend can say.
+            let types = &self.s.typing.types;
+            match types.bound_of(symbol) {
+                Some(b)
+                    if b != ft::ANY_VALUE
+                        && types.is_known(b)
+                        && !matches!(types.get(b), FTypeData::Param(_)) =>
+                {
                     let b = self.ty(b, tp)?;
                     self.b.set_bounds(d, &[b]);
                 }

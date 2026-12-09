@@ -33,9 +33,9 @@ pub(super) struct Solved {
     /// What each type parameter binds to at this call, unknown where the
     /// call doesn't say, or has too many type arguments.
     pub(super) actuals: Vec<TypeId>,
-    /// A type parameter its arguments bind two ways whose join goes above
-    /// a type core marks `@mayDowncastTo(false)`, with those two types
-    /// ([`crate::types::Types::unify`]).
+    /// A type parameter its arguments bind to types whose join is none of
+    /// them and goes above a type core marks `@mayDowncastTo(false)`,
+    /// with two of those types ([`crate::types::Types::joined_apart`]).
     clash: Option<(usize, TypeId, TypeId)>,
     /// Which type parameters an argument whose type isn't known, as an
     /// error leaves one, may bind; they stay unknown rather than take
@@ -259,6 +259,7 @@ impl Settle {
                     *actual = UNKNOWN;
                 }
             }
+            self.bind_by_bounds(&formals, &mut solution);
         }
         let Solution {
             mut actuals,
@@ -303,6 +304,30 @@ impl Settle {
             by_type_arg,
             bare,
         }))
+    }
+
+    /// Binds the type parameters a solved type parameter's bound names,
+    /// where the arguments bind them too, by what it's solved as, as an
+    /// argument would: `T` in `f(new Dog(), new Cat())` for `f<T, U
+    /// extends T>(x: T, y: U)` is `Animal`, as `Cat` binds it with
+    /// `Dog`. Not one nothing else binds, which the type wanted or its own
+    /// bound may ([`Settle::bind_wanted`]). The last first, so a chain, as
+    /// `<T, U extends T, V extends U>`, binds all the way up.
+    fn bind_by_bounds(&mut self, formals: &[SymbolId], solution: &mut Solution) {
+        for k in (0..formals.len()).rev() {
+            let bound = self.declared_bound(formals[k]);
+            let actual = solution.actuals[k];
+            let types = &mut self.typing.types;
+            let named: Vec<usize> = (0..formals.len())
+                .filter(|&j| types.mentions(bound, &formals[j..=j]))
+                .collect();
+            let bindable = !named.contains(&k)
+                && !named.is_empty()
+                && named.iter().all(|&j| solution.actuals[j] != UNKNOWN);
+            if bindable && types.is_known(actual) {
+                types.unify(bound, actual, formals, solution);
+            }
+        }
     }
 
     /// A solved call's type: its function's result with the solution
@@ -529,12 +554,12 @@ impl Settle {
             return true;
         }
         for (&formal, &actual) in solved.formals.iter().zip(&solved.actuals) {
-            let param = self.formal_type(formal);
+            let bound = self.declared_bound(formal);
             let types = &mut self.typing.types;
-            let bound = types.upper(param);
             // A bound may name the call's own type parameters, as `K
-            // extends MapKey<K>` does, so it's checked with what they're
-            // bound to put in; the message shows it as declared.
+            // extends MapKey<K>` or `U extends T` do, so it's checked with
+            // what they're bound to put in; the message shows it as
+            // declared.
             let wanted = types.substitute(bound, &solved.formals, &solved.actuals);
             // As Kotlin's check, a nullable type fits `AnyValue`, so `new
             // PromiseBuilder<String?>()` and `f<Int?>(null)` for `<T
@@ -773,30 +798,29 @@ impl Settle {
         let TypeData::Fn { params, .. } = self.typing.types.get(solved.sig).clone() else {
             return false;
         };
-        // A function literal only if it declares its result, as Kotlin
-        // then checks it, and not yet where a trailing block moves.
-        let literals = (solved.args.iter()).filter(|&&a| self.lib.tree.kind(a) == NodeKind::Fn);
-        if literals.clone().next().is_some() {
-            let placed = self.placed_params(&params, &solved.args);
-            let in_place = placed.iter().enumerate().all(|(i, &p)| i == p);
-            if !in_place || !literals.copied().all(|f| self.declares_result(f)) {
-                return false;
-            }
-        }
+        // Each argument as it's placed, as a trailing block moves; a
+        // function literal's type is what it declares, with the rest from
+        // its place ([`Settle::literal_type`]), so it's checked as far as
+        // it declares types.
+        let placed = self.placed_params(&params, &solved.args);
         let arg_types: Vec<TypeId> = solved.args.iter().map(|&a| self.known_type(a)).collect();
         let required = params.iter().filter(|p| !p.optional).count();
         if !(required..=params.len()).contains(&solved.args.len()) {
-            if arg_types.iter().all(|&t| self.typing.types.is_known(t)) {
-                let this = solved.this.map(|(_, actual)| actual);
-                let inputs: Vec<String> = (this.iter().chain(&arg_types))
-                    .map(|&t| self.show(t))
-                    .collect();
-                let among = self.show_generic_sig(solved);
-                let message = Message::NoCalleeMatches(inputs.join(", "), among);
-                self.lib.report(Level::Error, message, span);
-                return true;
-            }
-            return false;
+            // As for any call, where an argument's type isn't known, as a
+            // function literal's past the parameters.
+            let message = match arg_types.iter().all(|&t| self.typing.types.is_known(t)) {
+                true => {
+                    let this = solved.this.map(|(_, actual)| actual);
+                    let inputs: Vec<String> = (this.iter().chain(&arg_types))
+                        .map(|&t| self.show(t))
+                        .collect();
+                    let among = self.show_generic_sig(solved);
+                    Message::NoCalleeMatches(inputs.join(", "), among)
+                }
+                false => Message::ArityMismatch(params.len()),
+            };
+            self.lib.report(Level::Error, message, span);
+            return true;
         }
         // Kotlin's solver binds a type parameter that no argument binds to
         // its bound, so `ls.map(1)` wants a `fn (Int32): AnyValue`; but
@@ -815,7 +839,6 @@ impl Settle {
         // binds it: "Expected subtype of AnyValue, but got AnyValue?" for
         // `id(null)`, at the null, as Kotlin reports it. Not for `T` as
         // type arguments give it, which misfits as any other argument.
-        let placed = self.placed_params(&params, &solved.args);
         let mut reported = false;
         let mut nulls = vec![false; solved.args.len()];
         for (i, &p) in placed.iter().enumerate() {
@@ -838,13 +861,14 @@ impl Settle {
             self.lib.report(Level::Error, message, span);
             (nulls[i], reported) = (true, true);
         }
-        let wanted: Vec<TypeId> = (params.iter().take(solved.args.len()))
-            .map(|p| {
+        // What each argument's place wants, in argument order.
+        let wanted: Vec<TypeId> = (placed.iter())
+            .map(|&p| {
                 let types = &mut self.typing.types;
-                types.substitute(p.ty, &solved.formals, &checked)
+                types.substitute(params[p].ty, &solved.formals, &checked)
             })
             .collect();
-        for (i, &arg) in solved.args.iter().enumerate().take(wanted.len()) {
+        for (i, &arg) in solved.args.iter().enumerate() {
             if arg_types[i] == NULL {
                 self.null_in_place(arg, wanted[i]);
             }
@@ -853,7 +877,7 @@ impl Settle {
         // that keeps them apart ([`Settle::list_apart`]), as `["a", 3]`,
         // is checked element by element ([`Settle::check_list_wanted`]).
         let mut done = nulls;
-        for (i, &arg) in solved.args.iter().enumerate().take(wanted.len()) {
+        for (i, &arg) in solved.args.iter().enumerate() {
             let unknown = !self.typing.types.is_known(arg_types[i]);
             if !self.is_list_literal(arg) || !(unknown || self.list_apart(arg)) {
                 continue;
@@ -885,19 +909,26 @@ impl Settle {
             start: self.lib.tree.span(solved.args[first]).start,
             end: self.lib.tree.span(solved.args[last]).end,
         };
-        // Kotlin's solver gives `null` the type wanted, made nullable.
+        // The arguments in their parameters' order, as a trailing block
+        // moves them. Kotlin's solver gives `null` the type wanted, made
+        // nullable.
+        let mut order: Vec<usize> = (0..solved.args.len()).collect();
+        order.sort_by_key(|&i| placed[i]);
         let got: Vec<String> = (solved.this.map(|(_, actual)| self.show(actual)).into_iter())
-            .chain((arg_types.iter().zip(&wanted)).map(|(&t, &w)| match t {
+            .chain(order.iter().map(|&i| match arg_types[i] {
                 NULL => {
-                    let w = self.typing.types.nullable(w);
+                    let w = self.typing.types.nullable(wanted[i]);
                     self.show(w)
                 }
-                _ => self.show(t),
+                t => self.show(t),
             }))
             .collect();
         // It shows a type parameter it couldn't solve as its bound.
-        let shown: Vec<TypeId> = (params.iter().take(solved.args.len()))
-            .map(|p| (self.typing.types).substitute(p.ty, &solved.formals, &bounds))
+        let shown: Vec<TypeId> = (order.iter())
+            .map(|&i| {
+                let p = params[placed[i]].ty;
+                (self.typing.types).substitute(p, &solved.formals, &bounds)
+            })
             .collect();
         let expected: Vec<String> = (solved.this.map(|(declared, _)| self.show(declared)))
             .into_iter()
@@ -1018,7 +1049,7 @@ impl Settle {
     /// What a generic call calls, for messages: the name of the function
     /// or method as written, as `pick` or `both` in `b.both(1, 2)`, or the
     /// type `new` makes, as `Box`.
-    fn callee_name(&mut self, call: NodeId) -> String {
+    pub(super) fn callee_name(&mut self, call: NodeId) -> String {
         let tree = &self.lib.tree;
         let Some((&callee, args)) = tree.children(call).split_first() else {
             return "This".into();
@@ -1115,7 +1146,11 @@ impl Settle {
     /// extends AnyValue`, as for one of core's whose bound isn't written.
     pub(super) fn show_formal(&mut self, formal: SymbolId) -> String {
         let param = self.formal_type(formal);
-        let bound = self.formal_bound(formal);
+        // As declared, `U extends T` too.
+        let bound = match self.declared_bound(formal) {
+            UNKNOWN => ANY_VALUE,
+            bound => bound,
+        };
         format!("{} extends {}", self.show(param), self.show(bound))
     }
 

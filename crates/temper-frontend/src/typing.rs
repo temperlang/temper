@@ -247,6 +247,19 @@ impl Typing {
     }
 }
 
+/// A variable's generic type written without all its type arguments,
+/// which its value gives ([`Settle::inferred_base`]).
+struct InferredBase {
+    /// The type's base, as `List`.
+    base: TypeId,
+    /// The leading type arguments written, as `Int` in `Pair<Int>`.
+    given: Vec<NodeId>,
+    /// How many type arguments the type takes.
+    arity: usize,
+    /// Whether it's written nullable, as `List?`.
+    nullable: bool,
+}
+
 /// Where a value is stored, for how a mismatch is reported.
 #[derive(Clone, Copy)]
 enum Site {
@@ -360,15 +373,23 @@ impl Settle {
             return Ok(UNKNOWN);
         }
         let (_, ty, init) = core::let_parts(&self.lib.tree, decl);
-        if let (Some((base, given, _)), Some(init)) = (self.inferred_base(decl), init) {
+        if let (Some(inferred), Some(init)) = (self.inferred_base(decl), init) {
             // `let xs: List = …` is the `List` its value is, as
             // `List<Boolean>`, as Kotlin Temper's solver finds it, with the
             // type arguments written put in, as `Int` in `let p: Pair<Int>
-            // = …`; unknown meanwhile, against a value that reads it.
+            // = …`; unknown meanwhile, against a value that reads it. `let
+            // xs: List? = …` is that made nullable.
             self.typing.decls.insert(decl, UNKNOWN);
             let made = self.expr_type(init, forced);
             self.typing.decls.remove(&decl);
-            let t = match self.typing.types.supertype_as(made?, base) {
+            let InferredBase {
+                base,
+                given,
+                nullable,
+                ..
+            } = inferred;
+            let made = self.non_null(made?);
+            let t = match self.typing.types.supertype_as(made, base) {
                 Some(t) if !given.is_empty() => {
                     let mut args = self.typing.types.args(t).to_vec();
                     for (arg, &g) in args.iter_mut().zip(&given) {
@@ -377,6 +398,10 @@ impl Settle {
                     self.typing.types.intern(TypeData::Applied { base, args })
                 }
                 t => t.unwrap_or(UNKNOWN),
+            };
+            let t = match nullable && t != UNKNOWN {
+                true => self.typing.types.nullable(t),
+                false => t,
             };
             self.typing.decls.insert(decl, t);
             return Ok(t);
@@ -875,8 +900,9 @@ impl Settle {
     /// A type parameter's bound as declared: the type it `extends`, or
     /// `AnyValue`; for one not declared by a `let` (core's), as
     /// [`Types::bound_of`] has it, `AnyValue` if unset. Unlike
-    /// [`Types::upper`], a bound that's another type parameter, as `T` in
-    /// `<T, U extends T>`, is kept, for a call to put in what it binds.
+    /// [`Types::upper`], which goes on through it, a bound that's another
+    /// type parameter, as `T` in `<T, U extends T>`, is kept, for a call
+    /// to put in what it binds.
     pub(crate) fn declared_bound(&mut self, symbol: SymbolId) -> TypeId {
         let tree = &self.lib.tree;
         let decl = (self.scopes.symbol(symbol).decl).filter(|&d| {
@@ -1367,7 +1393,8 @@ impl Settle {
                 if let Some(ty) = core::let_parts(&self.lib.tree, node).1 {
                     // A type its value completes still has the type
                     // arguments written checked, as `List` in `Pair<List>`.
-                    let bare = self.lib.tree.kind(ty) == NodeKind::RightName;
+                    let named = self.strip_nullable(ty);
+                    let bare = self.lib.tree.kind(named) == NodeKind::RightName;
                     if !bare || !self.infers_type_args(node) {
                         self.check_bare_generics(ty, None);
                     }
@@ -1587,8 +1614,9 @@ impl Settle {
     /// result is the body's last expression, as one value, so an `if`'s
     /// branches are joined. Not where `Void` is wanted, which
     /// Kotlin reports but for some builtin methods, as `forEach`, nor for
-    /// a result that's null, `Void` or never returns, which it reports
-    /// with odd types.
+    /// a result that's `Void` or never returns, which it reports with odd
+    /// types; null, which Kotlin reports so too, is shown as the nullable
+    /// result wanted.
     fn check_literal_result(&mut self, f: NodeId) {
         let (_, out_type, body) = core::fn_parts(&self.lib.tree, f);
         let (None, Some(body)) = (out_type, body) else {
@@ -1605,10 +1633,15 @@ impl Settle {
             }
         }
         let s = self.known_type(result);
-        if t == VOID || matches!(s, NULL | VOID | NEVER) || !self.misfits(s, t, result) {
+        if t == VOID || matches!(s, VOID | NEVER) || !self.misfits(s, t, result) {
             return;
         }
-        let message = Message::ExpectedSubType(self.show(t), self.show(s));
+        // Null, as for a `return null` ([`Settle::check_literal_return`]).
+        let got = match s {
+            NULL => self.typing.types.nullable(t),
+            _ => s,
+        };
+        let message = Message::ExpectedSubType(self.show(t), self.show(got));
         let span = self.lib.tree.span(result);
         self.lib.report(Level::Error, message, span);
     }
@@ -1714,7 +1747,9 @@ impl Settle {
                 let t = self.known_index_callee_type(args[0]);
                 match self.typing.types.get(t) {
                     TypeData::Fn { params, .. } => params.clone(),
-                    _ => return,
+                    // A value of a known type without a `get`, as `k[0]`
+                    // for `k: Int`: "No member get in Int32".
+                    _ => return self.check_no_get(node, args[0]),
                 }
             }
             Some(Builtin::Function(f)) => return self.check_builtin_call(f, args),
@@ -1722,6 +1757,9 @@ impl Settle {
             None if self.check_tie(node, callee, args) => return,
             None if self.check_generic_call(node) => return,
             None => {
+                if self.check_needless_type_args(node, callee, args) {
+                    return;
+                }
                 // `console.log(…)`, checked as Kotlin checks it, not
                 // also as a `Console`'s method.
                 if self.check_console_call(node, callee, args) {
@@ -1751,7 +1789,7 @@ impl Settle {
             Some(_) => &args[1..],
             None => args,
         };
-        // Not yet named arguments, nor type arguments.
+        // Not yet named arguments; type arguments are checked above.
         if (args.iter()).any(|&a| matches!(self.lib.value(a), Some(Value::Symbol(_)))) {
             return;
         }
@@ -1771,6 +1809,49 @@ impl Settle {
                 self.check_value(param.ty, arg, Site::Arg);
             }
         }
+    }
+
+    /// Reports `object[…]` where `object`'s type, known and not a type
+    /// parameter nor nullable, has no `get` to call: "No member get in Int32", at
+    /// the call, as for `object.get(…)`, unless an error there says why.
+    fn check_no_get(&mut self, node: NodeId, object: NodeId) {
+        let t = self.known_type(object);
+        let types = &self.typing.types;
+        // Not a nullable one's, which may have a `get` when not null.
+        let param = matches!(types.get(t), TypeData::Param(_) | TypeData::Nullable(_));
+        let span = self.lib.tree.span(node);
+        let overlaps = |d: &crate::library::Diagnostic| {
+            d.level == Level::Error && d.span.start < span.end && span.start < d.span.end
+        };
+        if !types.is_known(t) || param || self.lib.diagnostics.iter().any(overlaps) {
+            return;
+        }
+        let message = Message::NoMember("get".into(), self.show(t));
+        self.lib.report(Level::Error, message, span);
+    }
+
+    /// Reports a call with type arguments of a function that takes none,
+    /// as `g<Int>(1)` for `let g(a: Int)`, or `s.split<Int>(",")`: "g
+    /// takes no type arguments", at the call, as for too many where it
+    /// takes some, which Kotlin Temper reports only for a method, as
+    /// "Member split defined in String incompatible with usage". Generic
+    /// calls are solved before this ([`Settle::check_generic_call`]), so
+    /// what's called here has a function type without type parameters;
+    /// not one whose type isn't known, as an error leaves it. Returns
+    /// whether it reported one.
+    fn check_needless_type_args(&mut self, node: NodeId, callee: NodeId, args: &[NodeId]) -> bool {
+        let Some((type_args, _)) = self.split_type_args(args) else {
+            return false;
+        };
+        let t = self.known_callee_type(callee);
+        let t = self.non_null(t);
+        if type_args.is_empty() || self.typing.types.as_fn(t).is_none() {
+            return false;
+        }
+        let message = Message::TypeArityMismatch(self.callee_name(node), Vec::new(), None);
+        let span = self.lib.tree.span(node);
+        self.lib.report(Level::Error, message, span);
+        true
     }
 
     /// Reports `object.key` where `object` may be null, as `c.n` for `c:
@@ -1845,9 +1926,12 @@ impl Settle {
             return;
         }
         let t = self.known_type(object);
-        let base = match self.typing.types.get(t) {
+        // A type parameter's value has its bound's members, as `x.bark()`
+        // for `x: T` and `T extends Dog`.
+        let judged = self.typing.types.upper(t);
+        let base = match self.typing.types.get(judged) {
             TypeData::Applied { base, .. } => *base,
-            _ => t,
+            _ => judged,
         };
         let known = match *self.typing.types.get(base) {
             TypeData::Class(symbol) => (self.scopes.symbol(symbol).decl).is_some_and(|c| {
@@ -1970,10 +2054,21 @@ impl Settle {
                 && self.scopes.resolved_builtin(children[0])
                     == Some(Builtin::Function(Function::New))
         });
+        // A variable's type, maybe nullable.
         let typed = parent
-            .filter(|&p| tree.kind(p) == NodeKind::Let && core::let_parts(tree, p).1 == Some(node));
+            .and_then(|p| match self.strip_nullable(p) != p {
+                true => self.typing.parent(p),
+                false => Some(p),
+            })
+            .filter(|&p| {
+                tree.kind(p) == NodeKind::Let
+                    && core::let_parts(tree, p).1.map(|t| self.strip_nullable(t)) == Some(node)
+            });
         let count = args.len();
-        if made || typed.is_some_and(|p| self.infers_type_args(p)) {
+        // A class `new` makes that takes none, as `new C<Int>()`, is
+        // reported here.
+        let generic = self.type_arity(base) != Some(0);
+        if (made && generic) || typed.is_some_and(|p| self.infers_type_args(p)) {
             return;
         }
         if self.type_arity(base).is_some_and(|n| n != count) {
@@ -2094,14 +2189,17 @@ impl Settle {
 
     /// The generic type a variable's type names without all its type
     /// arguments, as `List` in `let xs: List = [1]`, or `Pair` in `let p:
-    /// Pair<Int> = …`, with those it's given, the leading ones, whose value
-    /// gives the rest ([`Settle::decl_type`]), and how many it has; none
-    /// for a parameter, a field, or a `let` with no value.
-    fn inferred_base(&mut self, decl: NodeId) -> Option<(TypeId, Vec<NodeId>, usize)> {
+    /// Pair<Int> = …`, maybe nullable, as `List?`, with those it's given,
+    /// the leading ones, whose value gives the rest
+    /// ([`Settle::decl_type`]), and how many it has; none for a
+    /// parameter, a field, or a `let` with no value.
+    fn inferred_base(&mut self, decl: NodeId) -> Option<InferredBase> {
         let tree = &self.lib.tree;
         let (name, Some(ty), Some(_)) = core::let_parts(tree, decl) else {
             return None;
         };
+        let nullable = self.strip_nullable(ty) != ty;
+        let ty = self.strip_nullable(ty);
         let (ty, given) = match *tree.children(ty) {
             [angle, base, ref given @ ..]
                 if self.scopes.resolved_builtin(angle)
@@ -2122,7 +2220,13 @@ impl Settle {
         if arity <= given.len() {
             return None;
         }
-        Some((self.named_base(self.scopes.resolved(ty)?)?, given, arity))
+        let base = self.named_base(self.scopes.resolved(ty)?)?;
+        Some(InferredBase {
+            base,
+            given,
+            arity,
+            nullable,
+        })
     }
 
     /// Whether `node` is the `void` a block without a result ends with,

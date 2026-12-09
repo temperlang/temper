@@ -2528,6 +2528,32 @@ new C().m(1) { x => "a" };
 error 481..484: Expected subtype of Int32, but got String
 error 508..511: Expected subtype of Int32, but got String
 
+=== a function literal's result that's only null fits only a nullable result
+// As a `return null` does: "Expected subtype of Int32, but got Int32?", at
+// the null.
+let f: fn (Int): Int = fn (x) { null };
+let g: fn (Int): Int? = fn (x) { null };
+let h(xs: List<Int>): List<Int> { xs.map { x => null } }
+let k(xs: List<Int>): List<Int?> { xs.map { x => null } }
+--- settled
+(Block
+  (Let ^f:0 (Call FnType Int Int) (Fn (Let ^x:4) (Block null)))
+  (Let ^g:1 (Call FnType Int (Call ? Int)) (Fn (Let ^x:5) (Block null)))
+  (Let
+    ^h:2
+    (Fn
+      (Let ^xs:6 (Call <> List Int))
+      (Call <> List Int)
+      (Block (Call (Call . xs:6 \map) (Fn (Let ^x:7) (Block null))))))
+  (Let
+    ^k:3
+    (Fn
+      (Let ^xs:8 (Call <> List Int))
+      (Call <> List (Call ? Int))
+      (Block (Call (Call . xs:8 \map) (Fn (Let ^x:9) (Block null)))))))
+error 121..125: Expected subtype of Int32, but got Int32?
+error 218..222: Expected subtype of Int32, but got Int32?
+
 === returns and bubbling in function literals, as Kotlin Temper reports them
 // A function literal without a return type takes its result, and whether
 // it may bubble, from the function type its place wants. A value it
@@ -3326,6 +3352,29 @@ error 1148..1165: Expected subtype of fn (Int32): String, but got fn (Int32): In
 log 1
 log 1
 log 1
+
+=== indexing a value without get
+// `a[i]` calls `a.get(i)`, so it's an error where there's no `get`.
+class C {}
+let f<T extends Listed<Int>>(k: Int, c: C, xs: T): Int {
+  k[0];
+  c[0];
+  xs[0]
+}
+--- settled
+(Block
+  (Class ^C:0)
+  (Let
+    ^f:1
+    (Fn
+      (TypeParam ^T:3 (Call <> Listed Int))
+      (Let ^k:4 Int)
+      (Let ^c:5 C:0)
+      (Let ^xs:6 T:3)
+      Int
+      (Block (Call [] k:4 0) (Call [] c:5 0) (Call [] xs:6 0)))))
+error 139..143: No member get in Int32
+error 147..151: No member get in C
 
 === a member that isn't there is an error that fails where it runs
 // As Kotlin's "No member lenght in String", for a class's value or a
@@ -4155,10 +4204,11 @@ error 1203..1204: Cannot assign to GeneratorResult<Animal> from ValueResult<Dog>
 error 1242..1243: Cannot assign to GeneratorResult<Animal> from DoneResult<Dog>
 error 1310..1312: Cannot assign to Promise<Animal> from Promise<Dog>
 
-=== @out and @in are ordinary decorators on type parameters
-// Temper 0.6.0's variance markers no longer mean anything: like any other
-// decorator on a type parameter, they change nothing, and a `Crate<Dog>`
-// is no `Crate<Animal>`.
+=== @out and @in on type parameters are errors
+// Temper 0.6.0's variance markers are gone: each is an error saying to
+// remove it, and the type parameter is invariant, so a `Crate<Dog>` is no
+// `Crate<Animal>`. Other decorators on a type parameter change nothing,
+// as most decorators don't yet.
 interface Animal {}
 class Dog extends Animal {}
 class Crate<@out T>(public item: T) {}
@@ -4188,9 +4238,11 @@ let f(c: Crate<Dog>, s: Sink<Animal>, t: Tagged<Dog>): Void {
         (Let ^s1:19 (Call <> Sink:3 Dog:1) s:16)
         (Let ^t1:20 (Call <> Tagged:4 Animal:0) t:17)
         #void))))
-error 397..398: Cannot assign to Crate<Animal> from Crate<Dog>
-error 422..423: Cannot assign to Sink<Dog> from Sink<Animal>
-error 452..453: Cannot assign to Tagged<Animal> from Tagged<Dog>
+error 313..319: Type parameter variance is gone; remove @out
+error 351..356: Type parameter variance is gone; remove @in
+error 475..476: Cannot assign to Crate<Animal> from Crate<Dog>
+error 500..501: Cannot assign to Sink<Dog> from Sink<Animal>
+error 530..531: Cannot assign to Tagged<Animal> from Tagged<Dog>
 
 === core's generators and results work without variance
 // What core's generators and their results need: `doneResult()`, `new
@@ -4393,6 +4445,54 @@ error 611..631: Box takes 1 type argument, as Box<T>
 error 635..656: first takes 1 type argument, as first<T>
 error 660..702: Type formal <E extends AnyValue> cannot bind to Never<Void> which does not fit upper bounds [AnyValue]
 
+=== type arguments where the callee or class takes none
+// A call or `new` with type arguments where the function, method, or
+// class takes none is an error, as for too many where it takes some.
+class C(public a: Int) {
+  public m(x: Int): Int { x }
+  public n<T>(x: T): T { x }
+}
+let g(a: Int): Int { a }
+let f(c: C, s: String): Void {
+  g<String>(1);
+  new C<Int>(1);
+  c.m<String>(1);
+  c.n<Int, Int>(1);
+  s.split<Int>(",");
+  console.log<Int>("x");
+  new StringBuilder<Int>();
+}
+--- settled
+(Block
+  (Class
+    ^C:0
+    (Param ^a:4 Int)
+    (Method ^m:5 (Fn (Let ^x:7 Int) Int (Block x:7)))
+    (Method ^n:6 (Fn (TypeParam ^T:8) (Let ^x:9 T:8) T:8 (Block x:9))))
+  (Let ^g:1 (Fn (Let ^a:10 Int) Int (Block a:10)))
+  (Let
+    ^f:2
+    (Fn
+      (Let ^c:11 C:0)
+      (Let ^s:12 String)
+      Void
+      (Block
+        (Call g:1 \typeArg String 1)
+        (Call new (Call <> C:0 Int) 1)
+        (Call (Call . c:11 \m) \typeArg String 1)
+        (Call (Call . c:11 \n) \typeArg Int \typeArg Int 1)
+        (Call (Call . s:12 \split) \typeArg Int ",")
+        (Call (Call . console \log) \typeArg Int "x")
+        (Call new (Call <> StringBuilder Int))
+        #void))))
+error 284..296: g takes no type arguments
+error 304..310: C takes no type arguments
+error 317..331: m takes no type arguments
+error 335..351: n takes 1 type argument, as n<T>
+error 355..372: split takes no type arguments
+error 376..397: log takes no type arguments
+error 405..423: StringBuilder takes no type arguments
+
 === generic types written with the wrong number of type arguments
 // Wherever a type is written, for core's types and the library's alike,
 // as each declares its type parameters; the type is unknown, so nothing
@@ -4477,8 +4577,9 @@ Failed: Two takes 2 type arguments, as Two<A, B>
 // core's types and the library's alike, through an alias too: a `let`
 // without a value, or whose value isn't one, a parameter (with a
 // default too), a field (with an initializer too), a return type, a
-// supertype, a bound, `is` and `as`, and inside another type, as `Box?`.
-// The type is unknown, so nothing else is reported.
+// supertype, a bound, `is` and `as`, and inside another type, as
+// `Map<String, List>`; `let k: Box? = …` takes them from its value. The
+// type is unknown, so nothing else is reported.
 class Box<T>(public item: T) {
   public static make(): Box<Int> { new Box<Int>(1) }
 }
@@ -4533,21 +4634,20 @@ let k: Box? = new Box(1);
   (Let ^j:14 (Fn Box:0 (Block (Call new Box:0 1))))
   (Let ^k:15 (Call ? Box:0) (Call new Box:0 1))
   #void)
-error 525..528: Sup takes 1 type argument, as Sup<T>
-error 557..560: Box takes 1 type argument, as Box<T>
-error 577..581: List takes 1 type argument, as List<T>
-error 631..634: Box takes 1 type argument, as Box<T>
-error 661..665: List takes 1 type argument, as List<T>
-error 692..696: List takes 1 type argument, as List<T>
-error 742..745: Box takes 1 type argument, as Box<T>
-error 794..797: Box takes 1 type argument, as Box<T>
-error 768..771: Box takes 1 type argument, as Box<T>
-error 814..820: Listed takes 1 type argument, as Listed<T>
-error 853..856: Sup takes 1 type argument, as Sup<T>
-error 880..885: Box takes 1 type argument, as Box<T>
-error 901..905: List takes 1 type argument, as List<T>
-error 941..944: Box takes 1 type argument, as Box<T>
-error 967..970: Box takes 1 type argument, as Box<T>
+error 588..591: Sup takes 1 type argument, as Sup<T>
+error 620..623: Box takes 1 type argument, as Box<T>
+error 640..644: List takes 1 type argument, as List<T>
+error 694..697: Box takes 1 type argument, as Box<T>
+error 724..728: List takes 1 type argument, as List<T>
+error 755..759: List takes 1 type argument, as List<T>
+error 805..808: Box takes 1 type argument, as Box<T>
+error 857..860: Box takes 1 type argument, as Box<T>
+error 831..834: Box takes 1 type argument, as Box<T>
+error 877..883: Listed takes 1 type argument, as Listed<T>
+error 916..919: Sup takes 1 type argument, as Sup<T>
+error 943..948: Box takes 1 type argument, as Box<T>
+error 964..968: List takes 1 type argument, as List<T>
+error 1004..1007: Box takes 1 type argument, as Box<T>
 
 === bare generic names where no type is written
 // Making a value, calling a static member, an object literal's class,
@@ -4652,6 +4752,35 @@ let s: String = a.item;
   #void)
 error 552..558: Cannot assign to String from Int32
 log 2 3 2 d true 5
+
+=== a nullable generic type written without its type arguments inferred from a value
+// `List?` takes its type arguments from the value as `List` does,
+// through an alias too; null alone gives it none.
+class Box<T>(public item: T) {}
+let Alias = Box;
+let h: List? = [6];
+let i: Alias? = new Box(7);
+let j: Pair<Int>? = new Pair(8, "j");
+let k: List? = null;
+let s1: String = h;
+let s2: String = i;
+let s3: String = j;
+--- settled
+(Block
+  (Class ^Box:0 (TypeParam ^T:9) (Param ^item:11 T:9))
+  (Let ^Alias:1 Box:0)
+  (Let ^h:2 (Call ? List) (Call list 6))
+  (Let ^i:3 (Call ? Alias:1) (Call new Box:0 7))
+  (Let ^j:4 (Call ? (Call <> Pair Int)) (Call new Pair 8 "j"))
+  (Let ^k:5 (Call ? List) null)
+  (Let ^s1:6 String h:2)
+  (Let ^s2:7 String i:3)
+  (Let ^s3:8 String j:4)
+  #void)
+error 260..264: List takes 1 type argument, as List<T>
+error 291..292: Cannot assign to String from List<Int32>?
+error 311..312: Cannot assign to String from Box<Int32>?
+error 331..332: Cannot assign to String from Pair<Int32, String>?
 
 === leading type arguments with the rest inferred
 // As Kotlin Temper allows them: the rest from a call's arguments and the
@@ -4907,8 +5036,9 @@ error 1084..1087: Expected subtype of Int32, but got String
 === leading type arguments where nothing gives the rest
 // Too few type arguments are an error wherever no value gives the rest:
 // a `let` without a value, a parameter, a return type, a field, a
-// supertype, a bound, `is`, and inside another type, as `P<Int>?`. Too
-// many are an error everywhere. A leading type argument that doesn't fit
+// supertype, a bound, `is`, and inside another type, as `List<P<Int>>`;
+// `let f: P<Int>? = …` takes the rest from its value. Too many are an
+// error everywhere. A leading type argument that doesn't fit
 // a value is reported as such, and one the call can't solve takes its
 // bound, as it does with no type args.
 class P<A, B>(public a: A, public b: B) {}
@@ -4991,22 +5121,21 @@ let p: P<Int, Int> = o;
   (Let ^o:20 (Call make:5 1))
   (Let ^p:21 (Call <> P:0 Int Int) o:20)
   #void)
-error 481..487: P takes 2 type arguments, as P<A, B>
-error 508..516: Two takes 2 type arguments, as Two<A, B>
-error 652..658: P takes 2 type arguments, as P<A, B>
-error 690..696: P takes 2 type arguments, as P<A, B>
-error 716..722: P takes 2 type arguments, as P<A, B>
-error 757..765: Two takes 2 type arguments, as Two<A, B>
-error 817..823: P takes 2 type arguments, as P<A, B>
-error 833..839: P takes 2 type arguments, as P<A, B>
-error 870..876: P takes 2 type arguments, as P<A, B>
-error 904..923: P takes 2 type arguments, as P<A, B>
-error 949..979: pair takes 2 type arguments, as pair<A, B>
-error 989..1020: P takes 2 type arguments, as P<A, B>
-error 1044..1047: Actual arguments do not match signature: <A extends AnyValue, B extends AnyValue>(A, B) -> P<A, B> expected [Int32, String], but got [String, String]
-error 1090..1091: Actual arguments do not match signature: <A extends AnyValue, B extends AnyValue>(A, B) -> P<A, B> expected [Int32, Int32], but got [String, Int32]
-error 1142..1143: Cannot assign to P<Int32, Int32> from P<Int32, AnyValue?>
-error 1183..1184: Cannot assign to P<Int32, Int32> from P<Int32, AnyValue?>
+error 543..549: P takes 2 type arguments, as P<A, B>
+error 570..578: Two takes 2 type arguments, as Two<A, B>
+error 714..720: P takes 2 type arguments, as P<A, B>
+error 752..758: P takes 2 type arguments, as P<A, B>
+error 778..784: P takes 2 type arguments, as P<A, B>
+error 819..827: Two takes 2 type arguments, as Two<A, B>
+error 879..885: P takes 2 type arguments, as P<A, B>
+error 932..938: P takes 2 type arguments, as P<A, B>
+error 966..985: P takes 2 type arguments, as P<A, B>
+error 1011..1041: pair takes 2 type arguments, as pair<A, B>
+error 1051..1082: P takes 2 type arguments, as P<A, B>
+error 1106..1109: Actual arguments do not match signature: <A extends AnyValue, B extends AnyValue>(A, B) -> P<A, B> expected [Int32, String], but got [String, String]
+error 1152..1153: Actual arguments do not match signature: <A extends AnyValue, B extends AnyValue>(A, B) -> P<A, B> expected [Int32, Int32], but got [String, Int32]
+error 1204..1205: Cannot assign to P<Int32, Int32> from P<Int32, AnyValue?>
+error 1245..1246: Cannot assign to P<Int32, Int32> from P<Int32, AnyValue?>
 Failed: pair takes 2 type arguments, as pair<A, B>
 
 === a type parameter nothing solves takes its bound
@@ -5415,6 +5544,80 @@ error 2707..2727: Cannot assign to Boolean from AnyValue
 error 2731..2748: T is bound to both Dog and Int32, which can't be told apart once joined; give T explicitly
 error 2758..2759: Actual arguments do not match signature: <T extends AnyValue>(List<T>, T) -> T expected [List<Int32>, Int32], but got [List<Int32>, String]
 Failed: T is bound to both Int32 and String, which can't be told apart once joined; give T explicitly
+
+=== a clash is judged on the final join, whatever the order
+// Arguments bound to one type parameter clash only if their join is none
+// of their types and one of them is a type core marks
+// `@mayDowncastTo(false)`, however many there are and in any order: an
+// `AnyValue` among an `Int32` and a `String` is their join, so none of
+// these with `anyv` clash, but `List<Int>`, `Listed<Int>`, and
+// `Listed<String>` join above `List`. The same for list literals and
+// function literals' results.
+let two<T>(a: T, b: T): T { a }
+let three<T>(a: T, b: T, c: T): T { a }
+let fns<T>(a: fn (): T, b: fn (): T, c: fn (): T): T { a() }
+let f(anyv: AnyValue, ints: List<Int>, ld: Listed<Int>, ls: Listed<String>): Void {
+  three(anyv, 1, "s");
+  three(1, "s", anyv);
+  three(1, anyv, "s");
+  three(1, "s", 2.0);
+  two(1, "s");
+  let a = [1, "s", anyv];
+  let b = [anyv, 1, "s"];
+  three(ints, ld, ls);
+  let c = [ints, ld, ls];
+  fns(fn { 1 }, fn { "s" }, fn { anyv });
+  fns(fn { 1 }, fn { "s" }, fn { 2.0 });
+}
+--- settled
+(Block
+  (Let
+    ^two:0
+    (Fn (TypeParam ^T:4) (Let ^a:5 T:4) (Let ^b:6 T:4) T:4 (Block a:5)))
+  (Let
+    ^three:1
+    (Fn
+      (TypeParam ^T:7)
+      (Let ^a:8 T:7)
+      (Let ^b:9 T:7)
+      (Let ^c:10 T:7)
+      T:7
+      (Block a:8)))
+  (Let
+    ^fns:2
+    (Fn
+      (TypeParam ^T:11)
+      (Let ^a:12 (Call FnType T:11))
+      (Let ^b:13 (Call FnType T:11))
+      (Let ^c:14 (Call FnType T:11))
+      T:11
+      (Block (Call a:12))))
+  (Let
+    ^f:3
+    (Fn
+      (Let ^anyv:15 AnyValue)
+      (Let ^ints:16 (Call <> List Int))
+      (Let ^ld:17 (Call <> Listed Int))
+      (Let ^ls:18 (Call <> Listed String))
+      Void
+      (Block
+        (Call three:1 anyv:15 1 "s")
+        (Call three:1 1 "s" anyv:15)
+        (Call three:1 1 anyv:15 "s")
+        (Call three:1 1 "s" 2.0)
+        (Call two:0 1 "s")
+        (Let ^a:19 (Call list 1 "s" anyv:15))
+        (Let ^b:20 (Call list anyv:15 1 "s"))
+        (Call three:1 ints:16 ld:17 ls:18)
+        (Let ^c:21 (Call list ints:16 ld:17 ls:18))
+        (Call fns:2 (Fn (Block 1)) (Fn (Block "s")) (Fn (Block anyv:15)))
+        (Call fns:2 (Fn (Block 1)) (Fn (Block "s")) (Fn (Block 2.0)))
+        #void))))
+error 726..744: T is bound to both Int32 and String, which can't be told apart once joined; give T explicitly
+error 748..759: T is bound to both Int32 and String, which can't be told apart once joined; give T explicitly
+error 815..834: T is bound to both List<Int32> and Listed<String>, which can't be told apart once joined; give T explicitly
+error 846..860: listT is bound to both List<Int32> and Listed<String>, which can't be told apart once joined; give listT explicitly
+error 906..943: T is bound to both Int32 and String, which can't be told apart once joined; give T explicitly
 
 === a type parameter bound two ways inside another type isn't joined
 // Only where a parameter's whole type is `T` or `T?`: inside a function
@@ -5843,6 +6046,124 @@ error 554..555: Cannot assign to Boolean from Animal
 error 567..592: T is bound to both Int32 and String, which can't be told apart once joined; give T explicitly
 error 710..711: Cannot assign to Boolean from AnyValue
 
+=== generic calls with function literal arguments check every argument
+// A call with a function literal argument is checked as any other, with
+// the literal's result bound first, each argument where it's placed, as a
+// trailing block may move, and the literal as far as it declares types:
+// `T` is `Dog`, as `ListBuilder<Dog>` pins it, so a `Cat` doesn't fit,
+// nor does a literal taking a `Cat`. Too many or too few arguments are
+// an error too.
+interface Animal {}
+class Dog extends Animal {}
+class Cat extends Animal {}
+let k2<T>(x: T, xs: ListBuilder<T>, f: fn (T): Void): Void {}
+let k3<T>(f: fn (T): Void, x: T, xs: ListBuilder<T>): Void {}
+let k5<T>(x: Int, y: T, f: fn (T): Void): Void {}
+let f(dogs: ListBuilder<Dog>): Void {
+  k2(new Cat(), dogs) { a => console.log("a") };
+  k2(new Dog(), dogs) { (a: Cat) => console.log("a") };
+  k2(new Dog(), dogs) { a => console.log("a") };
+  k2(new Dog(), dogs, fn (a) { console.log("a") });
+  k3(new Cat(), dogs) { a => console.log("a") };
+  k3(new Dog(), dogs) { a => console.log("a") };
+  k5("s", 1) { b => console.log("b") };
+  k5(1, 2) { b => console.log("b") };
+  k5(1, 2, 3) { c => console.log("c") };
+  k5(1) { c => console.log("c") };
+}
+--- settled
+(Block
+  (Interface ^Animal:0)
+  (Class ^Dog:1 Animal:0)
+  (Class ^Cat:2 Animal:0)
+  (Let
+    ^k2:3
+    (Fn
+      (TypeParam ^T:10)
+      (Let ^x:11 T:10)
+      (Let ^xs:12 (Call <> ListBuilder T:10))
+      (Let ^f:13 (Call FnType T:10 Void))
+      Void
+      (Block)))
+  (Let
+    ^k3:4
+    (Fn
+      (TypeParam ^T:14)
+      (Let ^f:15 (Call FnType T:14 Void))
+      (Let ^x:16 T:14)
+      (Let ^xs:17 (Call <> ListBuilder T:14))
+      Void
+      (Block)))
+  (Let
+    ^k5:5
+    (Fn
+      (TypeParam ^T:18)
+      (Let ^x:19 Int)
+      (Let ^y:20 T:18)
+      (Let ^f:21 (Call FnType T:18 Void))
+      Void
+      (Block)))
+  (Let
+    ^f:6
+    (Fn
+      (Let ^dogs:22 (Call <> ListBuilder Dog:1))
+      Void
+      (Block
+        (Call
+          k2:3
+          (Call new Cat:2)
+          dogs:22
+          (Fn (Let ^a:23) (Block (Call (Call . console \log) "a"))))
+        (Call
+          k2:3
+          (Call new Dog:1)
+          dogs:22
+          (Fn (Let ^a:24 Cat:2) (Block (Call (Call . console \log) "a"))))
+        (Call
+          k2:3
+          (Call new Dog:1)
+          dogs:22
+          (Fn (Let ^a:25) (Block (Call (Call . console \log) "a"))))
+        (Call
+          k2:3
+          (Call new Dog:1)
+          dogs:22
+          (Fn (Let ^a:26) (Block (Call (Call . console \log) "a"))))
+        (Call
+          k3:4
+          (Call new Cat:2)
+          dogs:22
+          (Fn (Let ^a:27) (Block (Call (Call . console \log) "a"))))
+        (Call
+          k3:4
+          (Call new Dog:1)
+          dogs:22
+          (Fn (Let ^a:28) (Block (Call (Call . console \log) "a"))))
+        (Call
+          k5:5
+          "s"
+          1
+          (Fn (Let ^b:29) (Block (Call (Call . console \log) "b"))))
+        (Call
+          k5:5
+          1
+          2
+          (Fn (Let ^b:30) (Block (Call (Call . console \log) "b"))))
+        (Call
+          k5:5
+          1
+          2
+          3
+          (Fn (Let ^c:31) (Block (Call (Call . console \log) "c"))))
+        (Call k5:5 1 (Fn (Let ^c:32) (Block (Call (Call . console \log) "c"))))
+        #void))))
+error 675..684: Actual arguments do not match signature: <T extends AnyValue>(T, ListBuilder<T>, fn (T): Void) -> Void expected [Dog, ListBuilder<Dog>, fn (Dog): Void], but got [Cat, ListBuilder<Dog>, fn (Dog): Void]
+error 741..773: Actual arguments do not match signature: <T extends AnyValue>(T, ListBuilder<T>, fn (T): Void) -> Void expected [Dog, ListBuilder<Dog>, fn (Dog): Void], but got [Dog, ListBuilder<Dog>, fn (Cat): Void]
+error 881..890: Actual arguments do not match signature: <T extends AnyValue>(fn (T): Void, T, ListBuilder<T>) -> Void expected [fn (Dog): Void, Dog, ListBuilder<Dog>], but got [fn (Dog): Void, Cat, ListBuilder<Dog>]
+error 979..982: Actual arguments do not match signature: <T extends AnyValue>(Int32, T, fn (T): Void) -> Void expected [Int32, Int32, fn (Int32): Void], but got [String, Int32, fn (Int32): Void]
+error 1054..1091: Wrong number of arguments.  Expected 3
+error 1095..1126: Wrong number of arguments.  Expected 3
+
 === core's unbounded type parameters and bare generic type arguments
 // A core type parameter without a written bound is bound by `AnyValue`,
 // so `new ListBuilder()` with nothing wanted is a
@@ -6003,6 +6324,190 @@ error 919..939: Type formal <K extends MapKey<K>> cannot bind to Boolean which d
 error 970..985: Type formal <K extends MapKey<K>> cannot bind to Int64 which does not fit upper bounds [MapKey<K>]
 error 995..1010: Type formal <K extends MapKey<K>> cannot bind to Int64 which does not fit upper bounds [MapKey<K>]
 error 1013..1036: Type formal <K extends MapKey<K>> cannot bind to Int64 which does not fit upper bounds [MapKey<K>]
+
+=== a bound naming another type parameter is checked with what it binds
+// `U extends T` is checked against what `T` binds, given by type
+// arguments, in `new`, and in an annotation alike: a `Cat` is no `Dog`.
+// Where the arguments bind both, what `U` binds binds `T` too, as an
+// argument for `T` would, so `T` is `Animal`, and `Int32` and `String`
+// can't be told apart once joined; where nothing binds `T`, the type
+// wanted does.
+interface Animal {}
+class Dog extends Animal {}
+class Cat extends Animal {}
+let f<T, U extends T>(x: T, y: U): T { x }
+class Pr<T, U extends T>(public a: U) {}
+let g(): Void {
+  f<Int, String>(1, "s");
+  f<Dog, Cat>(new Dog(), new Cat());
+  f<Animal, Cat>(new Dog(), new Cat());
+  new Pr<Int, String>("s");
+  let q: Pr<Int, String>? = null;
+  let a: Animal = f(new Dog(), new Cat());
+  let d: Dog = f(new Dog(), new Cat());
+  f(1, "s");
+  let p: Pr<Animal, Cat> = new Pr(new Cat());
+}
+--- settled
+(Block
+  (Interface ^Animal:0)
+  (Class ^Dog:1 Animal:0)
+  (Class ^Cat:2 Animal:0)
+  (Let
+    ^f:3
+    (Fn
+      (TypeParam ^T:9)
+      (TypeParam ^U:10 T:9)
+      (Let ^x:11 T:9)
+      (Let ^y:12 U:10)
+      T:9
+      (Block x:11)))
+  (Class ^Pr:4 (TypeParam ^T:13) (TypeParam ^U:14 T:13) (Param ^a:16 U:14))
+  (Let
+    ^g:5
+    (Fn
+      Void
+      (Block
+        (Call f:3 \typeArg Int \typeArg String 1 "s")
+        (Call
+          f:3
+          \typeArg
+          Dog:1
+          \typeArg
+          Cat:2
+          (Call new Dog:1)
+          (Call new Cat:2))
+        (Call
+          f:3
+          \typeArg
+          Animal:0
+          \typeArg
+          Cat:2
+          (Call new Dog:1)
+          (Call new Cat:2))
+        (Call new (Call <> Pr:4 Int String) "s")
+        (Let ^q:17 (Call ? (Call <> Pr:4 Int String)) null)
+        (Let ^a:18 Animal:0 (Call f:3 (Call new Dog:1) (Call new Cat:2)))
+        (Let ^d:19 Dog:1 (Call f:3 (Call new Dog:1) (Call new Cat:2)))
+        (Call f:3 1 "s")
+        (Let
+          ^p:20
+          (Call <> Pr:4 Animal:0 Cat:2)
+          (Call new Pr:4 (Call new Cat:2)))
+        #void))))
+error 545..567: Type formal <U extends T> cannot bind to String which does not fit upper bounds [T]
+error 571..604: Type formal <U extends T> cannot bind to Cat which does not fit upper bounds [T]
+error 648..672: Type formal <U extends T> cannot bind to String which does not fit upper bounds [T]
+error 683..698: Type formal <U extends T> cannot bind to String which does not fit upper bounds [T]
+error 766..789: Cannot assign to Dog from Animal
+error 793..802: T is bound to both Int32 and String, which can't be told apart once joined; give T explicitly
+
+=== a type parameter bounded by another has that one's bound too
+// `U extends T` for `T extends Dog` is a `T`, and so a `Dog`, as `T` is:
+// it has `Dog`'s members, it isn't a `Cat`, and checking for one is
+// impossible; but a `T` isn't a `U`.
+class Dog {
+  public bark(): String { "woof" }
+}
+class Cat {}
+let a<T extends Dog, U extends T>(y: U): String { y.bark() }
+let b<T extends Dog, U extends T>(y: U): Cat { y }
+let c<T extends Dog, U extends T>(y: U): Boolean { y is Cat }
+let d<T extends Dog, U extends T>(y: U): Dog { y }
+let e<T, U extends T>(y: U): T { y }
+let f<T, U extends T>(x: T): U { x }
+let g<T extends Dog, U extends T>(y: U): Void { y.nope(); }
+let b1<T extends Dog>(y: T): Cat { y }
+let c1<T extends Dog>(y: T): Boolean { y is Cat }
+let g1<T extends Dog>(y: T): Void { y.nope(); }
+console.log(a<Dog, Dog>(new Dog()));
+--- settled
+(Block
+  (Class ^Dog:0 (Method ^bark:13 (Fn String (Block "woof"))))
+  (Class ^Cat:1)
+  (Let
+    ^a:2
+    (Fn
+      (TypeParam ^T:15 Dog:0)
+      (TypeParam ^U:16 T:15)
+      (Let ^y:17 U:16)
+      String
+      (Block (Call (Call . y:17 \bark)))))
+  (Let
+    ^b:3
+    (Fn
+      (TypeParam ^T:18 Dog:0)
+      (TypeParam ^U:19 T:18)
+      (Let ^y:20 U:19)
+      Cat:1
+      (Block y:20)))
+  (Let
+    ^c:4
+    (Fn
+      (TypeParam ^T:21 Dog:0)
+      (TypeParam ^U:22 T:21)
+      (Let ^y:23 U:22)
+      Boolean
+      (Block (Call is y:23 Cat:1))))
+  (Let
+    ^d:5
+    (Fn
+      (TypeParam ^T:24 Dog:0)
+      (TypeParam ^U:25 T:24)
+      (Let ^y:26 U:25)
+      Dog:0
+      (Block y:26)))
+  (Let
+    ^e:6
+    (Fn
+      (TypeParam ^T:27)
+      (TypeParam ^U:28 T:27)
+      (Let ^y:29 U:28)
+      T:27
+      (Block y:29)))
+  (Let
+    ^f:7
+    (Fn
+      (TypeParam ^T:30)
+      (TypeParam ^U:31 T:30)
+      (Let ^x:32 T:30)
+      U:31
+      (Block x:32)))
+  (Let
+    ^g:8
+    (Fn
+      (TypeParam ^T:33 Dog:0)
+      (TypeParam ^U:34 T:33)
+      (Let ^y:35 U:34)
+      Void
+      (Block (Call (Call . y:35 \nope)) #void)))
+  (Let ^b1:9 (Fn (TypeParam ^T:36 Dog:0) (Let ^y:37 T:36) Cat:1 (Block y:37)))
+  (Let
+    ^c1:10
+    (Fn
+      (TypeParam ^T:38 Dog:0)
+      (Let ^y:39 T:38)
+      Boolean
+      (Block (Call is y:39 Cat:1))))
+  (Let
+    ^g1:11
+    (Fn
+      (TypeParam ^T:40 Dog:0)
+      (Let ^y:41 T:40)
+      Void
+      (Block (Call (Call . y:41 \nope)) #void)))
+  (Call
+    (Call . console \log)
+    (Call a:2 \typeArg Dog:0 \typeArg Dog:0 (Call new Dog:0)))
+  #void)
+error 351..352: Cannot assign to Cat from U
+error 406..414: Runtime type check from U to Cat can never succeed
+error 538..539: Cannot assign to U from T
+error 637..638: Cannot assign to Cat from T
+error 680..688: Runtime type check from T to Cat can never succeed
+error 590..596: No member nope in U
+error 727..733: No member nope in T
+log woof
 
 === Void is never a value
 // Tom decided (t854): wherever a value goes, `Void` isn't one. A function

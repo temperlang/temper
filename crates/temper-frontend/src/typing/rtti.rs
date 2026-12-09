@@ -352,7 +352,7 @@ impl Settle {
     }
 
     /// A type expression without its `?`, as `String` for `String?`.
-    fn strip_nullable(&self, node: NodeId) -> NodeId {
+    pub(super) fn strip_nullable(&self, node: NodeId) -> NodeId {
         let tree = &self.lib.tree;
         match tree.children(node) {
             &[callee, inner]
