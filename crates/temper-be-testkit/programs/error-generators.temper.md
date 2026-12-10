@@ -160,3 +160,25 @@ generator's `next()` throws, which is then the cause of the outer's:
 2 4 broken generator: broken generator: too big 3
 2 4 done
 ```
+
+## A cause after an await
+
+A `throw new` after an `await` in a handler takes the handled error as
+its cause, as before it (`error-causes` has the other rules of causes):
+
+    class Late extends ErrorGeneratorsError {}
+    let tooBig(n: Int): Int throws TooBig { throw new TooBig(n) }
+    let ready = new PromiseBuilder<Int>();
+    async { (): GeneratorResult<Empty> extends GeneratorFn =>
+      do {
+        tooBig(16) catch (e) {
+          await ready.promise orelse 0;
+          throw new Late();
+        }
+      } catch (e) { console.log("awaited: ${why(e)}") };
+    }
+    ready.complete(1);
+
+```log
+awaited: late: too big 16
+```

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Globalization;
 using TemperLang.Core;
 
@@ -207,6 +208,100 @@ public static class ErrorCausesGlobal
         return 0;
     }
 
+    /// <exception cref="ErrorCausesException">Where it fails with ErrorCausesException.</exception>
+    internal static int Looped(IReadOnlyList<int> ns)
+    {
+        try
+        {
+            return First(10);
+        }
+        catch (global::ErrorCauses.First e)
+        {
+            {
+                int length = ns.Count;
+                int i = 0;
+                while (i < length)
+                {
+                    int n = Listed.Get(ns, i);
+                    i = i + 1;
+                    if (n > 12)
+                    {
+                        throw new global::ErrorCauses.First(n, e);
+                    }
+                }
+            }
+            return 0;
+        }
+    }
+
+    /// <exception cref="ErrorCausesException">Where it fails with ErrorCausesException.</exception>
+    internal static int Nested()
+    {
+        try
+        {
+            return First(11);
+        }
+        catch (global::ErrorCauses.First)
+        {
+            try
+            {
+                return Second();
+            }
+            catch (global::ErrorCauses.Second f)
+            {
+                throw new global::ErrorCauses.First(12, f);
+            }
+        }
+    }
+
+    /// <exception cref="ErrorCausesException">Where it fails with ErrorCausesException.</exception>
+    internal static int After()
+    {
+        try
+        {
+            return First(13);
+        }
+        catch (global::ErrorCauses.First e)
+        {
+            try
+            {
+                Second();
+            }
+            catch (global::ErrorCauses.Second)
+            {
+            }
+            throw new global::ErrorCauses.Second(e);
+        }
+    }
+
+    /// <exception cref="global::ErrorCauses.Second">Where it fails with global::ErrorCauses.Second.</exception>
+    internal static int Calling(Func<int> f)
+    {
+        return f();
+    }
+
+    /// <exception cref="ErrorCausesException">Where it fails with ErrorCausesException.</exception>
+    internal static int Literal()
+    {
+        try
+        {
+            return First(14);
+        }
+        catch (global::ErrorCauses.First)
+        {
+            int fn()
+            {
+                throw new global::ErrorCauses.Second();
+            }
+            return Calling(fn);
+        }
+    }
+
+    internal static IEnumerable<int> Made(Func<IEnumerable<int>> make)
+    {
+        return make();
+    }
+
     static ErrorCausesGlobal()
     {
         console = Support.Logging.LoggingConsoleFactory.CreateConsole("ErrorCauses");
@@ -286,5 +381,91 @@ public static class ErrorCausesGlobal
         {
             Report("made before", e9);
         }
+        try
+        {
+            Looped(Listed.CreateReadOnlyList<int>(15));
+        }
+        catch (ErrorCausesException e10)
+        {
+            Report("looped", e10);
+        }
+        try
+        {
+            Nested();
+        }
+        catch (ErrorCausesException e11)
+        {
+            Report("nested", e11);
+        }
+        try
+        {
+            After();
+        }
+        catch (ErrorCausesException e12)
+        {
+            Report("after", e12);
+        }
+        try
+        {
+            Literal();
+        }
+        catch (ErrorCausesException e13)
+        {
+            Report("literal", e13);
+        }
+        IEnumerable<int> fn()
+        {
+            int caseIndex = 0;
+            global::ErrorCauses.Second? e2 = null;
+            global::ErrorCauses.First? e = null;
+            IGeneratorResult<int> convertedCoroutine(IEnumerable<int> generator)
+            {
+                while (true)
+                {
+                    int caseIndexLocal = caseIndex;
+                    caseIndex = -1;
+                    switch (caseIndexLocal)
+                    {
+                        case 0:
+                            try
+                            {
+                                First(17);
+                            }
+                            catch (global::ErrorCauses.First failure)
+                            {
+                                e = failure;
+                                caseIndex = 2;
+                                continue;
+                            }
+                            caseIndex = -1;
+                            break;
+                        case 1:
+                            Report("yielded", e2!);
+                            caseIndex = -1;
+                            break;
+                        case 2:
+                            caseIndex = 3;
+                            return new ValueResult<int>(1);
+                        case 3:
+                            try
+                            {
+                                throw new global::ErrorCauses.Second(e!);
+                            }
+                            catch (global::ErrorCauses.Second failure)
+                            {
+                                e2 = failure;
+                                caseIndex = 1;
+                                continue;
+                            }
+                        default:
+                            return Core.Done<int>();
+                    }
+                }
+            }
+            return Core.AdaptGeneratorFn<int>((Func<IEnumerable<int>, IGeneratorResult<int>>)convertedCoroutine);
+        }
+        IEnumerable<int> g = Made(fn);
+        Core.GeneratorNext(g);
+        Core.GeneratorNext(g);
     }
 }

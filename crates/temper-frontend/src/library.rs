@@ -69,6 +69,39 @@ pub struct Diagnostic {
     pub span: Span,
 }
 
+/// A place that may fail, as a message names it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum FailingPlace {
+    /// A call, `new` and `a[i]` included.
+    Call,
+    Await,
+    Throw,
+}
+
+impl FailingPlace {
+    /// "This call may fail with `t`", or for a `throw`, "This throw fails
+    /// with `t`".
+    fn fails_with(self, t: &str) -> String {
+        match self {
+            FailingPlace::Call => format!("This call may fail with {t}"),
+            FailingPlace::Await => format!("This await may fail with {t}"),
+            FailingPlace::Throw => format!("This throw fails with {t}"),
+        }
+    }
+}
+
+/// A member Temper calls with no call written, which can't declare
+/// `throws` (`no-hidden-failures`).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum HiddenCall {
+    /// A getter, by its property's name.
+    Getter(String),
+    /// A setter, by its property's name and its parameter's.
+    Setter(String, String),
+    /// `toString()`, which string interpolation calls.
+    ToString,
+}
+
 /// What a diagnostic says, named as Kotlin Temper's message templates
 /// where there's one.
 #[derive(Clone, Debug, PartialEq)]
@@ -287,9 +320,10 @@ pub enum Message {
     /// `throws Error`, the error root, which isn't one a function may
     /// throw.
     ThrowsRoot,
-    /// A declared error, of the type named, in a function that can't
-    /// fail.
-    UndeclaredError(String),
+    /// A declared error, of the type named, at a failing place in a
+    /// function that can't fail, or in a class's implied constructor
+    /// (`true`), which its fields' initializers are part of.
+    UndeclaredError(FailingPlace, String, bool),
     /// Core's `Error` itself, an error of no declared type, which no
     /// function but a test may throw, in one that can't fail.
     UnhandledRootError,
@@ -317,11 +351,14 @@ pub enum Message {
     /// can't check (`true` for a generator's body, whose `next()` wraps
     /// what it throws).
     RootHandled(bool),
-    /// A declared error, of the first type, in a function that throws
-    /// the second, which it isn't one of.
-    ErrorMismatch(String, String),
+    /// A declared error, of the first type, at a failing place in a
+    /// function that throws the second, which it isn't one of.
+    ErrorMismatch(FailingPlace, String, String),
     /// An error class or interface, named, with type parameters.
     GenericErrorType(String),
+    /// A member Temper calls with no call written, which declares
+    /// `throws` (`no-hidden-failures`).
+    HiddenFailure(HiddenCall),
     /// A handler whose body may fail with an error parameter, named,
     /// which hosts that erase it can't check: not yet.
     GenericHandler(String),
@@ -676,8 +713,19 @@ impl Message {
                 "{ERROR_ROOT} is the root of error types; throws takes a class or sealed \
                  interface that extends it"
             ),
-            Message::UndeclaredError(t) => {
-                format!("Cannot throw {t} from a function without {t} in its return type")
+            Message::UndeclaredError(place, t, implied) => {
+                let (owner, declare) = match implied {
+                    false => ("this function", format!("declare `throws {t}`")),
+                    true => (
+                        "this class's implied constructor",
+                        format!("write a constructor that declares `throws {t}`"),
+                    ),
+                };
+                let fix = match place {
+                    FailingPlace::Throw => declare,
+                    _ => format!("handle it with orelse or catch, or {declare}"),
+                };
+                format!("{}, but {owner} can't; {fix}", place.fails_with(t))
             }
             Message::UnhandledRootError => format!(
                 "Cannot throw {ERROR_ROOT} itself from a function; throw an error of a declared type"
@@ -727,11 +775,43 @@ impl Message {
                 "A generator can't throw {ERROR_ROOT} itself, as its `next()` wraps only known \
                  types; throw an error of a declared type"
             ),
-            Message::ErrorMismatch(t, allowed) => format!(
-                "Cannot throw {t} from a function that throws {allowed}; catch it, and throw {} \
-                 there if need be",
-                with_article(allowed)
-            ),
+            Message::ErrorMismatch(place, t, allowed) => {
+                let fix = match place {
+                    FailingPlace::Throw => format!("throw {} instead", with_article(allowed)),
+                    _ => format!(
+                        "handle it with orelse or catch, and throw {} there if need be",
+                        with_article(allowed)
+                    ),
+                };
+                format!(
+                    "{}, but this function throws {allowed}; {fix}",
+                    place.fails_with(t)
+                )
+            }
+            Message::HiddenFailure(hidden) => {
+                let (what, read, method) = match hidden {
+                    HiddenCall::Getter(name) => (
+                        "A getter",
+                        "a property read",
+                        format!("a method, as get{}()", capitalized(name)),
+                    ),
+                    HiddenCall::Setter(name, param) => (
+                        "A setter",
+                        "a property assignment",
+                        format!("a method, as set{}({param})", capitalized(name)),
+                    ),
+                    HiddenCall::ToString => (
+                        "toString()",
+                        "string interpolation calls it with",
+                        "a method of another name".to_string(),
+                    ),
+                };
+                let read = match hidden {
+                    HiddenCall::ToString => format!("{read} no call"),
+                    _ => format!("{read} has no call"),
+                };
+                format!("{what} can't declare throws, as {read} to mark with try; use {method}")
+            }
             Message::GenericErrorType(name) => {
                 format!("Error type {name} can't have type parameters")
             }
@@ -1468,6 +1548,15 @@ pub(crate) fn normalize(path: &str) -> String {
         (false, true) => ".".to_string(),
         (false, false) => parts.join("/"),
     }
+}
+
+/// A name with its first letter in upper case, as `Percent` in
+/// `getPercent`.
+fn capitalized(name: &str) -> String {
+    let mut chars = name.chars();
+    chars
+        .next()
+        .map_or_else(String::new, |c| c.to_uppercase().chain(chars).collect())
 }
 
 /// A type's name after "a" or "an", as its first letter sounds, roughly.

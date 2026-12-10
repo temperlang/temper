@@ -87,6 +87,53 @@ def _shown(a: str, b: str, /) -> str:
     return str(total)
 
 
+class _Lookups:
+    __slots__ = ('_first', '_second')
+    _first: int
+    _second: int
+
+    def __init__(self, /, key: str) -> None:
+        self._first = _lookup('a')
+        self._second = _lookup(key)
+
+    @property
+    def first(self, /) -> int:
+        return self._first
+
+    @property
+    def second(self, /) -> int:
+        return self._second
+
+
+class _Unready:
+    __slots__ = ('_value',)
+    _value: int
+
+    def __init__(self, /) -> None:
+        self._value = _lookup('u')
+
+    @property
+    def value(self, /) -> int:
+        return self._value
+
+
+def _made(key: str, /) -> str:
+    l: _Lookups
+    caught: _NotFound | None = None
+    held: _Lookups | None = None
+    try:
+        held = _Lookups(key)
+    except _NotFound as failure:
+        caught = failure
+    if held is None:  # pyright: ignore[reportUnnecessaryComparison]
+        assert caught is not None
+        e = caught
+        return f'no {e.key}'
+    else:
+        l = held
+    return f'{l.first} {l.second}'
+
+
 class _SignError(Exception, metaclass=_ABCMeta):
     __slots__ = ()
 
@@ -331,6 +378,14 @@ except _NotFound:
     _m = -1
 _console.log(f'{_n} {_m}')
 _console.log(f"{_shown('a', 'b')} {_shown('a', 'x')} {_shown('y', 'z')}")
+_t_0: _Unready | None
+try:
+    _t_0 = _Unready()
+except _NotFound as _e2:
+    _console.log(f'unready: no {_e2.key}')
+    _t_0 = None
+_unready: int = -1 if (_subject := None if (_subject2 := _t_0) is None else _subject2.value) is None else _subject
+_console.log(f"{_made('b')}, {_made('x')}, {_unready}")
 _list = ('+', '-', '', 'x')
 _length = len(_list)
 _i = 0
@@ -346,8 +401,8 @@ while _i < _length:
         _caught = _failure
     if _held is None:  # pyright: ignore[reportUnnecessaryComparison]
         assert _caught is not None
-        _e2 = _caught
-        _console.log(_describe(_e2))
+        _e3 = _caught
+        _console.log(_describe(_e3))
         continue
     else:
         _s = _held
@@ -355,39 +410,39 @@ while _i < _length:
 _code: int
 try:
     _code = _parse_sign('?')
-except _SignError as _e3:
-    _t_1: int
-    if isinstance(_e3, _EmptyText):
-        _t_1 = 0
+except _SignError as _e4:
+    _t_2: int
+    if isinstance(_e4, _EmptyText):
+        _t_2 = 0
     else:
-        _t_0: int
-        if isinstance(_e3, _BadSign):
-            _t_0 = 9
+        _t_1: int
+        if isinstance(_e4, _BadSign):
+            _t_1 = 9
         else:
             raise BaseException('panic')
-        _t_1 = _t_0
-    _code = _t_1
+        _t_2 = _t_1
+    _code = _t_2
 _console.log(str(_code))
 _kept: _NotFound = _NotFound('none')
 _v: int
 try:
     _v = _lookup('k')
-except _NotFound as _e4:
-    _kept = _e4
+except _NotFound as _e5:
+    _kept = _e5
     _v = -1
 _problems: _Sequence[_NotFound] = (_NotFound('x'), _kept)
 _console.log(f"{_v} {_list_join(_problems, ',', lambda p: p.key)}")
 _w: int
 try:
     _w = _rethrown(_kept)
-except _NotFound as _e5:
-    _console.log(f'again {_e5.key}')
+except _NotFound as _e6:
+    _console.log(f'again {_e6.key}')
     _w = 0
 _port: int
 try:
     _port = _setting('port')
-except _ConfigError as _e6:
-    _console.log(_e6.setting)
+except _ConfigError as _e7:
+    _console.log(_e7.setting)
     _port = -1
 _first: int
 try:
@@ -395,48 +450,48 @@ try:
 except _ConfigError:
     _first = -1
 _console.log(f'{_port} {_first}')
-_t_2: _Callable[[_Callable[[int], int]], int]
-try:
-    _t_2 = _stepper('z')
-except _NotFound:
-    _t_2 = _once
-_called: int = _t_2(lambda x: _int_add(x, 1))
 _t_3: _Callable[[_Callable[[int], int]], int]
 try:
-    _t_3 = _stepper('a')
+    _t_3 = _stepper('z')
 except _NotFound:
     _t_3 = _once
-_called_or_else: int = _t_3(lambda x: _int_add(x, 1))
-_t_4: str
+_called: int = _t_3(lambda x: _int_add(x, 1))
+_t_4: _Callable[[_Callable[[int], int]], int]
 try:
-    _t_4 = str(_lookup('z'))
+    _t_4 = _stepper('a')
 except _NotFound:
-    _t_4 = ''
-_empty: bool = not _t_4
-_t_5: int
+    _t_4 = _once
+_called_or_else: int = _t_4(lambda x: _int_add(x, 1))
+_t_5: str
 try:
-    _t_5 = _lookup('z')
+    _t_5 = str(_lookup('z'))
 except _NotFound:
-    _t_5 = 4
-_argued: int = _twice(_t_5)
+    _t_5 = ''
+_empty: bool = not _t_5
 _t_6: int
 try:
-    _t_6 = _lookup('b')
+    _t_6 = _lookup('z')
 except _NotFound:
-    _t_6 = 0
+    _t_6 = 4
+_argued: int = _twice(_t_6)
 _t_7: int
 try:
-    _t_7 = _lookup('z')
+    _t_7 = _lookup('b')
 except _NotFound:
-    _t_7 = 5
-_summed: int = _int_add(_t_6, _t_7)
-_t_9 = _boolean_to_string(_empty)
-_t_8: str
+    _t_7 = 0
+_t_8: int
 try:
-    _t_8 = str(_lookup('z'))
-except _NotFound as _e7:
-    _t_8 = _e7.key
-_console.log(f'{_called} {_called_or_else} {_t_9} {_argued} {_summed} <{_t_8}>')
+    _t_8 = _lookup('z')
+except _NotFound:
+    _t_8 = 5
+_summed: int = _int_add(_t_7, _t_8)
+_t_10 = _boolean_to_string(_empty)
+_t_9: str
+try:
+    _t_9 = str(_lookup('z'))
+except _NotFound as _e8:
+    _t_9 = _e8.key
+_console.log(f'{_called} {_called_or_else} {_t_10} {_argued} {_summed} <{_t_9}>')
 _console.log(f"{_pair('a', 'z')} {_pair('z', 'a')}")
 _total: int = 0
 _list2 = ('a', 'b', 'c', 'a')
@@ -470,12 +525,12 @@ except _NotFound:
     pass
 try:
     _noted('a')
-except _NotFound as _e8:
-    _console.log(f'missing {_e8.key}')
-try:
-    _noted('y')
 except _NotFound as _e9:
     _console.log(f'missing {_e9.key}')
+try:
+    _noted('y')
+except _NotFound as _e10:
+    _console.log(f'missing {_e10.key}')
 _ready: _TemperFuture[int] = _new_unbound_promise()
 _later: _TemperFuture[int] = _new_unbound_promise()
 

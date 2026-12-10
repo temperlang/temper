@@ -247,6 +247,26 @@ local function built()
   return temper.list_tolistbuilder(temper.mapped_tolistwith(m, function(k, v) return temper.int32_add(find(k), v) end))
 end
 
+---@class error-params.Holder
+---@field n integer
+
+---@class error-params.Holder.type: temper.Type
+---@operator call: error-params.Holder
+local Holder = temper.type("error-params.Holder")
+
+---@param this error-params.Holder
+---@param f fun(arg0: string): integer
+---@param key string
+function Holder.constructor(this, f, key)
+  this.n = f(key)
+end
+
+---@param key string
+---@return error-params.Holder
+local function holding(key)
+  return Holder(find, key)
+end
+
 ---@generic T
 ---@param xs T[]
 ---@param f fun(arg0: T): T
@@ -392,15 +412,36 @@ end, Missing) then
   t_7 = -3
 end
 temper.log(t_6 .. " " .. t_7 .. " " .. temper.listed_join(safeBuilt, ",", function(n) return tostring(n) end))
+local held = Holder(function(k) return 4 end, "four")
+---@type error-params.Holder|temper.Null
+local heldTwo
+if not temper.catch(function()
+  heldTwo = holding("two")
+end, Missing) then
+  heldTwo = temper.null
+end
+---@type error-params.Holder|temper.Null
+local heldSix
+local t_8, e3 = temper.catch(function()
+  heldSix = holding("six")
+end, Missing)
+if not t_8 then
+  temper.log("missing " .. e3.key)
+  heldSix = temper.null
+end
+local string_ = held.n .. " "
+local subject = temper.is_null(heldTwo) and temper.null or (heldTwo --[[@as error-params.Holder]]).n
+local subject2 = temper.is_null(heldSix) and temper.null or (heldSix --[[@as error-params.Holder]]).n
+temper.log(string_ .. (temper.is_null(subject) and -1 or (subject --[[@as integer]])) .. " " .. (temper.is_null(subject2) and -1 or (subject2 --[[@as integer]])))
 local bumped = temper.listed_map({ 1, 2 }, safe)
 local twice = mapTwice({ 1, 2 }, safe)
 ---@type integer[]
 local failed
-local t_8, e3 = temper.catch(function()
+local t_9, e4 = temper.catch(function()
   failed = mapTwice({ 1, 2 }, upToTwo)
 end, Missing)
-if not t_8 then
-  temper.log("missing " .. e3.key)
+if not t_9 then
+  temper.log("missing " .. e4.key)
   failed = {}
 end
 temper.log(temper.listed_join(bumped, ",", function(n) return tostring(n) end) .. " " .. temper.listed_join(twice, ",", function(n) return tostring(n) end) .. " " .. temper.list_length(failed))
@@ -413,11 +454,11 @@ end, Missing) then
 end
 ---@type string
 local noneKeyed
-local t_9, e4 = temper.catch(function()
+local t_10, e5 = temper.catch(function()
   noneKeyed = keyed("one+six+ten")
 end, Missing)
-if not t_9 then
-  noneKeyed = "missing " .. e4.key
+if not t_10 then
+  noneKeyed = "missing " .. e5.key
 end
 local plain = CodePoints("o"):compiled():replace("two", function(m) return "0" end)
 temper.log(allKeyed .. " " .. noneKeyed .. " " .. plain .. " " .. CodePoints("w"):compiled():replace("two", bracketed))

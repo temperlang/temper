@@ -24,5 +24,5 @@
 35:3 -> ../panic-causes.temper.md:13:5  get message() { <- class NotPositive(public n:
 36:5 -> ../panic-causes.temper.md:13:5  return `not positive (n: ${t <- class NotPositive(public n:
 40:1 -> ../panic-causes.temper.md:19:5  console.log("before"); <- console.log("before");
-41:1 -> ../panic-causes.temper.md:264:5  positive(-1); <- try positive(-1);
-42:1 -> ../panic-causes.temper.md:265:5  console.log("after"); <- console.log("after");
+41:1 -> ../panic-causes.temper.md:128:5  positive(-1); <- try positive(-1);
+42:1 -> ../panic-causes.temper.md:129:5  console.log("after"); <- console.log("after");

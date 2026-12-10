@@ -17,6 +17,7 @@ import {
   panic,
   stringGet,
   stringNext,
+  type,
 } from "@temperlang/core";
 import {
   CodePart,
@@ -271,6 +272,15 @@ function built() {
 }
 
 /**
+ * @param {string} key
+ * @returns {Holder}
+ * @throws {Missing}
+ */
+function holding(key) {
+  return new Holder(find, key);
+}
+
+/**
  * @template T
  * @param {readonly T[]} xs
  * @param {(arg0: T) => T} f
@@ -363,6 +373,33 @@ class Unknown extends ErrorParamsError {
   /** @returns {string} */
   get message() {
     return `unknown (word: ${this.#word})`;
+  }
+}
+
+class Holder extends type() {
+  /** @type {number} */
+  #n;
+
+  /**
+   * @param {{ f: (arg0: string) => number, key: string }} props
+   * @returns {Holder}
+   */
+  static new(props) {
+    return new Holder(props.f, props.key);
+  }
+
+  /**
+   * @param {(arg0: string) => number} f
+   * @param {string} key
+   */
+  constructor(f, key) {
+    super();
+    this.#n = f(key);
+  }
+
+  /** @returns {number} */
+  get n() {
+    return this.#n;
   }
 }
 
@@ -492,6 +529,26 @@ try {
   t$5 = -3;
 }
 console.log(`${t$4} ${t$5} ${listedJoin(/** @type {number[]} */ (safeBuilt), ",", (n) => n.toString())}`);
+/** @type {Holder} */
+const held = new Holder(((k) => 4), "four");
+/** @type {Holder | null} */
+let heldTwo;
+try {
+  heldTwo = holding("two");
+} catch (e$) {
+  if (!(e$ instanceof Missing)) throw e$;
+  heldTwo = null;
+}
+/** @type {Holder | null} */
+let heldSix;
+try {
+  heldSix = holding("six");
+} catch (e3) {
+  if (!(e3 instanceof Missing)) throw e3;
+  console.log(`missing ${e3.key}`);
+  heldSix = null;
+}
+console.log(`${held.n} ${(heldTwo == null ? null : heldTwo.n) ?? -1} ${(heldSix == null ? null : heldSix.n) ?? -1}`);
 /** @type {readonly number[]} */
 const bumped = listedMap(/** @type {number[]} */ (Object.freeze([1, 2])), safe);
 /** @type {readonly number[]} */
@@ -500,9 +557,9 @@ const twice = mapTwice(Object.freeze([1, 2]), safe);
 let failed;
 try {
   failed = mapTwice(Object.freeze([1, 2]), upToTwo);
-} catch (e3) {
-  if (!(e3 instanceof Missing)) throw e3;
-  console.log(`missing ${e3.key}`);
+} catch (e4) {
+  if (!(e4 instanceof Missing)) throw e4;
+  console.log(`missing ${e4.key}`);
   failed = Object.freeze([]);
 }
 console.log(`${listedJoin(/** @type {number[]} */ (bumped), ",", (n) => n.toString())} ${listedJoin(/** @type {number[]} */ (twice), ",", (n) => n.toString())} ${failed.length}`);
@@ -518,9 +575,9 @@ try {
 let noneKeyed;
 try {
   noneKeyed = keyed("one+six+ten");
-} catch (e4) {
-  if (!(e4 instanceof Missing)) throw e4;
-  noneKeyed = `missing ${e4.key}`;
+} catch (e5) {
+  if (!(e5 instanceof Missing)) throw e5;
+  noneKeyed = `missing ${e5.key}`;
 }
 const plain = /** @type {RegexNode} */ (/** @type {unknown} */ (new CodePoints("o"))).compiled().replace("two", (m) => "0");
 console.log(`${allKeyed} ${noneKeyed} ${plain} ${/** @type {RegexNode} */ (/** @type {unknown} */ (new CodePoints("w"))).compiled().replace("two", bracketed)}`);

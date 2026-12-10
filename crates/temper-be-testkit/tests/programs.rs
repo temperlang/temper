@@ -18,18 +18,6 @@
 //! - `net_tests_translate_alike_each_run`: those tests' tmpl, and so
 //!   every backend's code for them, names a port from a fixed few, the
 //!   same each run, so build caches such as ccache hit.
-//! - `specs_are_pending`: the specifications (`SPECS`), written ahead
-//!   of what they specify, each say what they should log and still have
-//!   errors, or settle but don't run yet on the interpreter ("Not
-//!   supported yet"), so the change that makes one run moves it to
-//!   `INTERP_SPECS`; and those don't translate to tmpl yet, so the
-//!   change that makes one translate moves it to `TMPL_SPECS`, and the
-//!   one that makes backends run it, to `PROGRAMS`.
-//! - `specs_run_on_the_interpreter`: the specifications the interpreter
-//!   runs (`INTERP_SPECS`) log what they should there, as programs do.
-//! - `specs_translate_to_tmpl`: the specifications tmpl has
-//!   (`TMPL_SPECS`) translate to valid tmpl, as their goldens show, a
-//!   golden per run, as programs' are.
 
 use temper_be_testkit::{self as kit};
 
@@ -183,81 +171,6 @@ fn programs_translate_to_tmpl() {
             );
         }
         goldens.finish();
-    });
-}
-
-#[test]
-fn specs_are_pending() {
-    kit::with_stack(|| {
-        for name in kit::SPECS {
-            assert!(
-                !kit::PROGRAMS.contains(&name),
-                "{name} runs, so isn't pending"
-            );
-            let (_, text) = kit::spec_source(name);
-            let log = temper_funtests::expected_log(&text, "interp");
-            assert!(!log.is_empty(), "{name}: no log");
-            let errors = kit::spec_errors(name);
-            if kit::TMPL_SPECS.contains(&name) {
-                // Translated (`specs_translate_to_tmpl`), and pending
-                // while backends don't run them.
-                assert!(kit::INTERP_SPECS.contains(&name), "{name}");
-                assert_eq!(errors, Vec::<String>::new(), "{name}");
-                continue;
-            }
-            if kit::INTERP_SPECS.contains(&name) {
-                // Run on the interpreter (`specs_run_on_the_interpreter`),
-                // but pending while tmpl doesn't translate them.
-                assert_eq!(errors, Vec::<String>::new(), "{name}");
-                let translated = std::panic::catch_unwind(|| kit::program(&kit::spec_case(name)));
-                assert!(
-                    translated.is_err(),
-                    "{name} translates: move it to PROGRAMS, which backends run"
-                );
-                continue;
-            }
-            // Pending while the frontend reports errors, or once typed,
-            // while the interpreter doesn't run it yet.
-            if errors.is_empty() {
-                let (failure, _) = kit::interpret(&kit::spec_case(name));
-                assert!(
-                    failure.is_some_and(|f| f.contains("Not supported yet")),
-                    "{name} runs: move it to INTERP_SPECS, which checks its log"
-                );
-            }
-        }
-    });
-}
-
-/// The specifications tmpl has translate to valid tmpl, which matches
-/// its golden (`tests/goldens/NAME.tmpl`, or a run's, without spans), as
-/// programs do ([`programs_translate_to_tmpl`]).
-#[test]
-fn specs_translate_to_tmpl() {
-    kit::with_stack(|| {
-        let mut goldens = kit::Goldens::new(env!("CARGO_MANIFEST_DIR"));
-        for name in kit::TMPL_SPECS {
-            for case in kit::spec_cases("rust", name) {
-                let mut program = kit::program(&case);
-                program.has_spans = false;
-                goldens.check(
-                    &format!("{}.tmpl", case.key),
-                    &temper_tmpl::text::write(&program),
-                );
-            }
-        }
-        goldens.finish();
-    });
-}
-
-/// The specifications the interpreter runs already log what they
-/// should there, as shared programs do.
-#[test]
-fn specs_run_on_the_interpreter() {
-    kit::with_stack(|| {
-        for name in kit::INTERP_SPECS {
-            logs_as_expected(kit::spec_cases("rust", name));
-        }
     });
 }
 

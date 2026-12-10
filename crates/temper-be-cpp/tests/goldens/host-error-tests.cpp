@@ -35,6 +35,7 @@ void hostFailsTest();
 // Tests, which `test.cpp` runs.
 void hostErrorsArePanics(std::shared_ptr<temper_std::Test> const & test);
 void hostTestFailureIsNoPanic(std::shared_ptr<temper_std::Test> const & test);
+void declaredTypeHandler(std::shared_ptr<temper_std::Test> const & test);
 void parseErrorHandler(std::shared_ptr<temper_std::Test> const & test);
 void severalLibrariesHandler(std::shared_ptr<temper_std::Test> const & test);
 void genericCallHandler(std::shared_ptr<temper_std::Test> const & test);
@@ -89,6 +90,15 @@ void hostFailsTest() {
 }
 
 #ifdef TEMPER_TESTS
+static int32_t specific(std::function<core::Expected<int32_t, std::shared_ptr<Oops>>()> const & f) {
+  auto result = f();
+  if (result.has_value()) {
+    return *result;
+  } else {
+    return -1;
+  }
+}
+
 static core::Expected<int32_t, std::shared_ptr<core::ParseError>> parsed(core::Str const & text) {
   auto Result = core::String::toInt32(text);
   if (!Result.has_value()) {
@@ -274,6 +284,11 @@ void hostTestFailureIsNoPanic(std::shared_ptr<temper_std::Test> const & test) {
   test->assertPanics([]() -> void { hostFailsTest(); });
 }
 
+void declaredTypeHandler(std::shared_ptr<temper_std::Test> const & test) {
+  int32_t h = host_error_tests::specific([]() -> core::Expected<int32_t, std::shared_ptr<Oops>> { return hostFails(1); });
+  test->assert_(h != -1, []() -> core::Str { return TEMPER_STR("caught"); });
+}
+
 void parseErrorHandler(std::shared_ptr<temper_std::Test> const & test) {
   int32_t v;
   auto parsedResult = host_error_tests::parsed(TEMPER_STR("1"));
@@ -381,6 +396,14 @@ int main() {
       {"host test failure is no panic", [] {
         auto test = temper_std::Test::make();
         host_error_tests::hostTestFailureIsNoPanic(test);
+        auto messages = test->messagesCombined();
+        return temper::core::TestOutcome{
+            test->get_passing(),
+            temper::core::is_null(messages) ? std::string() : temper::core::Str(messages).str()};
+      }},
+      {"declared type handler", [] {
+        auto test = temper_std::Test::make();
+        host_error_tests::declaredTypeHandler(test);
         auto messages = test->messagesCombined();
         return temper::core::TestOutcome{
             test->get_passing(),

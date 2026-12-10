@@ -1,8 +1,16 @@
 package error_causes;
 
+import java.util.List;
+import java.util.function.Function;
+import java.util.function.IntSupplier;
+import java.util.function.Supplier;
 import java.util.logging.Logger;
 import temper.core.Core;
 import temper.core.Core.Console;
+import temper.core.Generator;
+import temper.core.Generator.DoneResult;
+import temper.core.Generator.Result;
+import temper.core.Generator.ValueResult;
 import temper.core.Nullable;
 
 public final class ErrorCausesGlobal {
@@ -142,6 +150,68 @@ public final class ErrorCausesGlobal {
         return 0;
     }
 
+    static int looped(List<Integer> ns) throws ErrorCausesException {
+        try {
+            return first(10);
+        } catch (First e) {
+            {
+                int length = ns.size();
+                int i = 0;
+                while (i < length) {
+                    int n = Core.listGet(ns, i);
+                    i = i + 1;
+                    if (n > 12) {
+                        throw Core.withCause(new First(n), e);
+                    }
+                }
+            }
+            return 0;
+        }
+    }
+
+    static int nested() throws ErrorCausesException {
+        try {
+            return first(11);
+        } catch (First ignored) {
+            try {
+                return second();
+            } catch (Second f) {
+                throw Core.withCause(new First(12), f);
+            }
+        }
+    }
+
+    static int after() throws ErrorCausesException {
+        try {
+            return first(13);
+        } catch (First e) {
+            try {
+                second();
+            } catch (Second ignored) {
+            }
+            throw Core.withCause(new Second(), e);
+        }
+    }
+
+    static int calling(IntSupplier f) throws Second {
+        return f.getAsInt();
+    }
+
+    static int literal() throws ErrorCausesException {
+        try {
+            return first(14);
+        } catch (First ignored) {
+            IntSupplier fn = () -> {
+                throw new Second();
+            };
+            return calling(fn);
+        }
+    }
+
+    static Generator<Integer> made(Supplier<Generator<Integer>> make) {
+        return make.get();
+    }
+
     static {
         console = Core.getConsole(Logger.getLogger("error_causes"));
         console.log(firstCause("x"));
@@ -193,5 +263,81 @@ public final class ErrorCausesGlobal {
         } catch (First e9) {
             report("made before", e9);
         }
+        try {
+            looped(List.<Integer>of(15));
+        } catch (ErrorCausesException e10) {
+            report("looped", e10);
+        }
+        try {
+            nested();
+        } catch (ErrorCausesException e11) {
+            report("nested", e11);
+        }
+        try {
+            after();
+        } catch (ErrorCausesException e12) {
+            report("after", e12);
+        }
+        try {
+            literal();
+        } catch (ErrorCausesException e13) {
+            report("literal", e13);
+        }
+        Supplier<Generator<Integer>> fn = () -> {
+            class CaseIndexCell {
+                int value;
+            }
+            final CaseIndexCell caseIndex = new CaseIndexCell();
+            caseIndex.value = 0;
+            class E15Cell {
+                @Nullable Second value;
+            }
+            final E15Cell e15 = new E15Cell();
+            e15.value = null;
+            class E14Cell {
+                @Nullable First value;
+            }
+            final E14Cell e14 = new E14Cell();
+            e14.value = null;
+            Function<Generator<Integer>, Result<Integer>> convertedCoroutine = generator -> {
+                while (true) {
+                    int caseIndexLocal = caseIndex.value;
+                    caseIndex.value = -1;
+                    switch (caseIndexLocal) {
+                        case 0:
+                            try {
+                                first(17);
+                            } catch (First failure) {
+                                e14.value = failure;
+                                caseIndex.value = 2;
+                                continue;
+                            }
+                            caseIndex.value = -1;
+                            break;
+                        case 1:
+                            report("yielded", e15.value);
+                            caseIndex.value = -1;
+                            break;
+                        case 2:
+                            caseIndex.value = 3;
+                            return new ValueResult<>(1);
+                        case 3:
+                            try {
+                                throw Core.withCause(new Second(), e14.value);
+                            } catch (Second failure) {
+                                e15.value = failure;
+                                caseIndex.value = 1;
+                                continue;
+                            }
+                        default:
+                            return DoneResult.get();
+                    }
+                }
+            };
+            return Core.safeAdaptGeneratorFn(convertedCoroutine::apply);
+        };
+        Generator<Integer> g = made(fn);
+        g.get();
+        g.get();
     }
 }

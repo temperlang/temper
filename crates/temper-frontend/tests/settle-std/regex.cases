@@ -51,7 +51,7 @@ class Missing(public key: String) extends AppError {}
 let find(key: String): Int throws Missing { throw new Missing(key); }
 let keyed(text: String): String { /[a-z]+/.replace(text) { m => try find(m.full.value).toString() } }
 --- settled
-error 201..266: Cannot throw Missing from a function without Missing in its return type
+error 201..266: This call may fail with Missing, but this function can't; handle it with orelse or catch, or declare `throws Missing`
 
 === a regex node's replace takes only a callback that can't fail
 // `RegexNode.replace` is an interface's method, which can't be generic
@@ -64,4 +64,4 @@ let keyed(text: String): String throws Missing {
   /[a-z]+/.data.replace(text) { m => find(m.full.value).toString() }
 }
 --- settled
-error 442..460: Cannot throw Missing from a function without Missing in its return type
+error 442..460: This call may fail with Missing, but this function can't; handle it with orelse or catch, or declare `throws Missing`

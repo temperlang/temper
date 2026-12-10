@@ -71,10 +71,15 @@ temper::core::Expected<int32_t, std::shared_ptr<Retry>> retried(temper::core::St
 // init.cpp
 #include <error-causes/init.hpp>
 
+#include <temper-core/list.hpp>
 #include <temper-core/module_init.hpp>
 #include <temper-core/casting.hpp>
+#include <temper-core/int.hpp>
 #include <temper-core/console.hpp>
+#include <temper-core/generator.hpp>
+#include <functional>
 #include <string>
+#include <vector>
 
 namespace error_causes {
 
@@ -323,6 +328,74 @@ static int32_t report(core::Str const & name, std::shared_ptr<core::Failure> con
   return 0;
 }
 
+static core::Expected<int32_t, std::shared_ptr<ErrorCausesError>> looped(std::shared_ptr<std::vector<int32_t>> const & ns) {
+  auto firstResult = first(10);
+  if (firstResult.has_value()) {
+    return *firstResult;
+  } else {
+    std::shared_ptr<First> e = firstResult.error();
+    {
+      int32_t length = core::List::length<int32_t>(ns);
+      int32_t i = 0;
+      while (i < length) {
+        int32_t n = core::List::get<int32_t>(ns, i);
+        i = core::Int::add(i, 1);
+        if (n > 12) {
+          return core::unexpected(core::with_cause(First::make(n), e));
+        }
+      }
+    }
+    return 0;
+  }
+}
+
+static core::Expected<int32_t, std::shared_ptr<ErrorCausesError>> nested() {
+  auto firstResult = first(11);
+  if (firstResult.has_value()) {
+    return *firstResult;
+  } else {
+    auto secondResult = second();
+    if (secondResult.has_value()) {
+      return *secondResult;
+    } else {
+      std::shared_ptr<Second> f = secondResult.error();
+      return core::unexpected(core::with_cause(First::make(12), f));
+    }
+  }
+}
+
+static core::Expected<int32_t, std::shared_ptr<ErrorCausesError>> after() {
+  auto firstResult = first(13);
+  if (firstResult.has_value()) {
+    return *firstResult;
+  } else {
+    std::shared_ptr<First> e = firstResult.error();
+    auto secondResult = second();
+    return core::unexpected(core::with_cause(Second::make(), e));
+  }
+}
+
+static core::Expected<int32_t, std::shared_ptr<Second>> calling(std::function<core::Expected<int32_t, std::shared_ptr<Second>>()> const & f) {
+  return f();
+}
+
+static core::Expected<int32_t, std::shared_ptr<ErrorCausesError>> literal() {
+  auto firstResult = first(14);
+  if (firstResult.has_value()) {
+    return *firstResult;
+  } else {
+    auto callingResult = error_causes::calling([]() -> core::Expected<int32_t, std::shared_ptr<Second>> { return core::unexpected(Second::make()); });
+    if (!callingResult.has_value()) {
+      return core::unexpected(callingResult.error());
+    }
+    return *callingResult;
+  }
+}
+
+static std::shared_ptr<core::SafeGenerator<int32_t>> made(std::function<std::shared_ptr<core::SafeGenerator<int32_t>>()> const & make_) {
+  return make_();
+}
+
 void global_init_init() {
   core::init_once([] {
     temper_globals::console.construct();
@@ -379,6 +452,75 @@ void global_init_init() {
       std::shared_ptr<First> e9 = madeBeforeResult2.error();
       error_causes::report(TEMPER_STR("made before"), core::to_base<core::Failure>(e9));
     }
+    auto loopedResult = error_causes::looped(core::List::make<int32_t>(15));
+    if (!loopedResult.has_value()) {
+      std::shared_ptr<ErrorCausesError> e10 = loopedResult.error();
+      error_causes::report(TEMPER_STR("looped"), core::to_base<core::Failure>(e10));
+    }
+    auto nestedResult = nested();
+    if (!nestedResult.has_value()) {
+      std::shared_ptr<ErrorCausesError> e11 = nestedResult.error();
+      error_causes::report(TEMPER_STR("nested"), core::to_base<core::Failure>(e11));
+    }
+    auto afterResult = after();
+    if (!afterResult.has_value()) {
+      std::shared_ptr<ErrorCausesError> e12 = afterResult.error();
+      error_causes::report(TEMPER_STR("after"), core::to_base<core::Failure>(e12));
+    }
+    auto literalResult = literal();
+    if (!literalResult.has_value()) {
+      std::shared_ptr<ErrorCausesError> e13 = literalResult.error();
+      error_causes::report(TEMPER_STR("literal"), core::to_base<core::Failure>(e13));
+    }
+    auto fn = []() -> std::shared_ptr<core::SafeGenerator<int32_t>> {
+      std::shared_ptr<int32_t> caseIndex = std::make_shared<int32_t>(0);
+      std::shared_ptr<std::shared_ptr<Second>> e15 = std::make_shared<std::shared_ptr<Second>>(nullptr);
+      std::shared_ptr<std::shared_ptr<First>> e14 = std::make_shared<std::shared_ptr<First>>(nullptr);
+      auto convertedCoroutine = [=](std::shared_ptr<core::SafeGenerator<int32_t>>) -> std::shared_ptr<core::GeneratorResult<int32_t>> {
+        while (true) {
+          int32_t caseIndexLocal = (*caseIndex);
+          *caseIndex = -1;
+          switch (caseIndexLocal) {
+            case 0: {
+              auto firstResult2 = first(17);
+              if (!firstResult2.has_value()) {
+                std::shared_ptr<First> failure = firstResult2.error();
+                *e14 = failure;
+                *caseIndex = 2;
+                continue;
+              }
+              *caseIndex = -1;
+              break;
+            }
+            case 1:
+              error_causes::report(TEMPER_STR("yielded"), core::to_base<core::Failure>((*e15)));
+              *caseIndex = -1;
+              break;
+            case 2:
+              *caseIndex = 3;
+              return core::ValueResult<int32_t>::make(1);
+            case 3: {
+              auto result = [&]() -> core::Expected<void, std::shared_ptr<Second>> {
+                return core::unexpected(core::with_cause(Second::make(), (*e14)));
+              }();
+              if (!result.has_value()) {
+                std::shared_ptr<Second> failure = result.error();
+                *e15 = failure;
+                *caseIndex = 1;
+                continue;
+              }
+              break;
+            }
+            default:
+              return core::doneResult();
+          }
+        }
+      };
+      return core::safe_adapt_generator_fn<int32_t>(convertedCoroutine);
+    };
+    std::shared_ptr<core::SafeGenerator<int32_t>> g = error_causes::made(fn);
+    core::next(g);
+    core::next(g);
   });
 }
 

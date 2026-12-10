@@ -36,7 +36,8 @@ alone can't tell one from a panic, as both are panics there.
     }
 
 A handler checks the types it declares, so a host's own exception
-passes it, as a panic does: a handler of core's `ParseError` (Python's
+passes it, as a panic does: a handler of `Oops`, the very type the
+connected function declares; a handler of core's `ParseError` (Python's
 host exception here is a `ValueError`, as Python's `ParseError` is too,
 so the handler checks Temper's class, not the host's) and `orelse
 panic()`, whose panic it isn't; a handler of several libraries' errors,
@@ -44,6 +45,15 @@ core's and this one's, a generic call's too, which checks their roots;
 and a generator's `next()`, which wraps only what its body declares, in
 a `BrokenGenerator`, past a handler around a `yield` too. Each test
 fails saying the host's message, never "caught":
+
+    let specific(f: fn (): Int throws Oops): Int {
+      f() orelse -1
+    }
+
+    test("declared type handler") {
+      let h = specific(fn (): Int throws Oops { try hostFails(1) });
+      assert(h != -1) { "caught" };
+    }
 
     let parsed(text: String): Int throws ParseError {
       let n = try text.toInt32();
@@ -113,6 +123,7 @@ host test failure is no panic: host test failure
 ```
 
 ```failures ~interp
+declared type handler: host bug 1
 parse error handler: host bug 1
 several libraries handler: host bug 1
 generic call handler: host bug 1
@@ -120,6 +131,7 @@ generator step: host bug 1
 ```
 
 ```failures interp
+declared type handler: panic()
 parse error handler: panic()
 several libraries handler: panic()
 generic call handler: panic()

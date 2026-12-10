@@ -1,9 +1,8 @@
 # Syntax for declared errors (RFC 164) after the grammar step:
 # `throw x` and `try x` are calls like `return x`; `catch` is a call of
 # the handled expression, the binding if any (declared), and the block,
-# as `if` takes its blocks; `error case` is `#errorCase` with the name
-# as `class` has it. Kotlin Temper has none of it, so compat/check_ast.py
-# differs here.
+# as `if` takes its blocks. Kotlin Temper has none of it, so
+# compat/check_ast.py differs here.
 
 === throw and try
 throw e;
@@ -50,22 +49,22 @@ let n = x + try f();
 (Block (Decl ^n \init (Call #desugarOperation + x (Call try (Call f)))) #void)
 error 12..15: `try` can't follow `+`: it covers all to its right, so write it before the whole expression, as in `try a + f()`, or put it in parentheses, as in `a + (try f())`
 
-=== error case
-error case NotFound;
-export error case Bad(public text: String, public word: Int);
+=== try and catch as names are errors, and stay names
+let catch = 1;
+let f(try: Int): Int { 1 }
 --- ast
 (Block
-  (Call #errorCase \word ^NotFound)
+  (Decl ^catch \init 1)
   (Call
-    @
-    export
-    (Call
-      #errorCase
-      \word
-      ^Bad
-      (Call @ public (Block \_complexArg_ text \type String))
-      (Call @ public (Block \_complexArg_ word \type Int))))
-  #void)
+    let
+    \word
+    ^f
+    (Block \_complexArg_ try \type Int)
+    \outType
+    Int
+    (Fun (Block 1))))
+error 4..9: `catch` is reserved, so it can't be a name; choose another
+error 21..24: `try` is reserved, so it can't be a name; choose another
 
 === error stays a name
 let error = 1;

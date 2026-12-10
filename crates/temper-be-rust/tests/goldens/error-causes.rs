@@ -36,6 +36,75 @@ pub(crate) fn init() -> temper_core::Result<()> {
             if let Err(e9) = made_before(9) {
                 report("made before", temper_core::failure::failure(e9.clone()));
             }
+            if let Err(e10) = looped(Arc::new(vec![15])) {
+                report("looped", temper_core::failure::failure(e10.clone()));
+            }
+            if let Err(e11) = nested() {
+                report("nested", temper_core::failure::failure(e11.clone()));
+            }
+            if let Err(e12) = after() {
+                report("after", temper_core::failure::failure(e12.clone()));
+            }
+            if let Err(e13) = literal() {
+                report("literal", temper_core::failure::failure(e13.clone()));
+            }
+            let g: temper_core::SafeGenerator<i32> = made(Arc::new(move || {
+                let case_index: Arc<RwLock<i32>> = Arc::new(RwLock::new(0));
+                let e2: Arc<RwLock<Option<Second>>> = Arc::new(RwLock::new(None));
+                let e: Arc<RwLock<Option<First>>> = Arc::new(RwLock::new(None));
+                temper_core::SafeGenerator::from_fn({
+                    let e = e.clone();
+                    let e2 = e2.clone();
+                    let case_index = case_index.clone();
+                    Arc::new(move |_generator: temper_core::SafeGenerator<i32>| loop {
+                        let case_index_local = temper_core::read_locked(&case_index);
+                        *case_index.write().unwrap() = -1;
+                        match case_index_local {
+                            0 => {
+                                if let Err(failure) = (|| {
+                                    first(17)?;
+                                    Ok::<_, First>(())
+                                })() {
+                                    *e.write().unwrap() = Some(failure.clone());
+                                    *case_index.write().unwrap() = 2;
+                                    continue;
+                                }
+                                *case_index.write().unwrap() = -1;
+                            }
+                            1 => {
+                                {
+                                    report(
+                                        "yielded",
+                                        temper_core::failure::failure(
+                                            temper_core::read_locked(&e2).unwrap(),
+                                        ),
+                                    );
+                                };
+                                *case_index.write().unwrap() = -1;
+                            }
+                            2 => {
+                                *case_index.write().unwrap() = 3;
+                                return Some(1);
+                            }
+                            3 => {
+                                if let Err(failure) = Err::<(), Second>(temper_core::with_cause(
+                                    Second::new(),
+                                    temper_core::read_locked(&e).unwrap(),
+                                )) {
+                                    *e2.write().unwrap() = Some(failure.clone());
+                                    *case_index.write().unwrap() = 1;
+                                    continue;
+                                }
+                            }
+                            _ => {
+                                return None;
+                            }
+                        }
+                    })
+                })
+            }));
+            g.next_safe();
+            g.next_safe();
             Ok(())
         })
         .clone()
@@ -373,6 +442,61 @@ pub(crate) fn report(name: impl ToArcString, e: Arc<dyn temper_core::Failure>) -
     let name = name.to_arc_string();
     println!("{name}: {}", chain(e.clone()));
     0
+}
+
+pub(crate) fn looped(ns: impl temper_core::ToList<i32>) -> Result<i32, ErrorCausesError> {
+    let ns = ns.to_list();
+    Ok(first(10).or_else(|e| {
+        (|| {
+            {
+                let length = temper_core::ListedTrait::len(&ns);
+                let mut i: i32 = 0;
+                while i < length {
+                    let n = temper_core::ListedTrait::get(&ns, i);
+                    i = i.wrapping_add(1);
+                    if n > 12 {
+                        return Err(temper_core::with_cause(First::new(n), e.clone()));
+                    }
+                }
+            }
+            Ok::<_, First>(0)
+        })()
+    })?)
+}
+
+pub(crate) fn nested() -> Result<i32, ErrorCausesError> {
+    Ok(if let Ok(v) = first(11) {
+        v
+    } else {
+        second().map_err(|f| temper_core::with_cause(First::new(12), f.clone()))?
+    })
+}
+
+pub(crate) fn after() -> Result<i32, ErrorCausesError> {
+    Ok(first(13).map_err(|e| {
+        let _ = second();
+        temper_core::with_cause(Second::new(), e.clone())
+    })?)
+}
+
+pub(crate) fn calling(
+    f: Arc<dyn Fn() -> Result<i32, Second> + Send + Sync>,
+) -> Result<i32, Second> {
+    f()
+}
+
+pub(crate) fn literal() -> Result<i32, ErrorCausesError> {
+    Ok(if let Ok(v) = first(14) {
+        v
+    } else {
+        calling(Arc::new(move || Err(Second::new())))?
+    })
+}
+
+pub(crate) fn made(
+    make: Arc<dyn Fn() -> temper_core::SafeGenerator<i32> + Send + Sync>,
+) -> temper_core::SafeGenerator<i32> {
+    make()
 }
 
 pub mod builders {

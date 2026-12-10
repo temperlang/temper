@@ -569,10 +569,12 @@ fn unhandled_awaits_fail_where_reached() {
         let (program, errors) = translate_with_errors("awaits", source);
         assert_eq!(
             errors,
-            ["Cannot throw BrokenPromise from a function without BrokenPromise in its return type"]
+            [
+                "This await may fail with BrokenPromise, but this function can't; handle it with orelse or catch, or declare `throws BrokenPromise`"
+            ]
         );
         let written = text::write(&program);
-        let failing = "(error(\"Cannot throw BrokenPromise from a function";
+        let failing = "(error(\"This await may fail with BrokenPromise";
         assert_eq!(written.matches(failing).count(), 1, "{written}");
         assert_eq!(written.matches("(await(").count(), 1, "{written}");
     });

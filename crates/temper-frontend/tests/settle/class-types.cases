@@ -222,8 +222,8 @@ let g(p: P): Int { p.risky() }
 error 236..244: Cannot assign to Int32 from Float64
 error 271..277: Cannot assign to Int32 from String
 error 317..320: Expected subtype of Float64, but got String
-error 453..460: Cannot throw Oops from a function without Oops in its return type
-error 526..535: Cannot throw Oops from a function without Oops in its return type
+error 453..460: This call may fail with Oops, but this function can't; handle it with orelse or catch, or declare `throws Oops`
+error 526..535: This call may fail with Oops, but this function can't; handle it with orelse or catch, or declare `throws Oops`
 
 === a function in a field, called as a method
 class Holder {
@@ -585,7 +585,7 @@ error 339..344: Wrong number of arguments.  Expected 2
 error 354..357: Expected subtype of Int32, but got String
 error 377..383: Cannot assign to String from Int32
 error 400..401: Actual arguments do not match signature: (I, I) -> Boolean expected [I, I], but got [D, H]
-error 405..410: Cannot throw Oops from a function without Oops in its return type
+error 405..410: This call may fail with Oops, but this function can't; handle it with orelse or catch, or declare `throws Oops`
 error 476..479: Expected subtype of Int32, but got String
 
 === overrides' signatures

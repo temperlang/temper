@@ -16,18 +16,6 @@ public static class HostExceptionsAnAwaitGlobal
         return HostExceptionsAnAwaitConnected.HostFails(n);
     }
 
-    public static int Specific(Func<int> f)
-    {
-        try
-        {
-            return f();
-        }
-        catch (Oops)
-        {
-            return -1;
-        }
-    }
-
     public static Task<int> HostBroken()
     {
         return HostExceptionsAnAwaitConnected.HostBroken();

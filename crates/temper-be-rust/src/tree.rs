@@ -1379,7 +1379,8 @@ fn bracketed(
             || (init.is_empty()
                 && matches!(last, Expr::If(c, ..) if !matches!(**c, Expr::Let(..))
                     || flat(c).is_some_and(|c| after + width(&c) + 5 <= MAX)))
-            || unary_block(last);
+            || unary_block(last)
+            || (init.is_empty() && lone_method(last));
         if overflows {
             let prefix = if init.is_empty() {
                 Some(String::new())
@@ -1410,6 +1411,7 @@ fn bracketed(
                     (at, end)
                 };
                 let laid = flat_closure.unwrap_or_else(|| broken(last, indent, start, last_end));
+
                 // A closure's header leaves room for what closes it, and a
                 // column to spare, as rustfmt's for one parameter's comma,
                 // or two for none; but not a chain's link's, unknown here.
@@ -1425,6 +1427,16 @@ fn bracketed(
                     // argument overflow where the line fits.
                     closure && at + width(&laid) + end <= MAX
                 };
+                // A lone method call overflows, as rustfmt's, where its
+                // closure's block opens on the call's line, or one argument
+                // a line would take it more lines: `Ok(f()` and
+                // `.g(|e| …)?)` where `.g(…)` wouldn't fit on a line of its
+                // own.
+                let fits = fits
+                    && (!lone_method(last) || first_line(&laid).ends_with('{') || {
+                        let vertical = layout_t(last, indent + 4, indent + 4, 1);
+                        vertical.lines().count() > laid.lines().count()
+                    });
                 if fits {
                     return format!("{open}{prefix}{laid}{close_ch}");
                 }
@@ -1503,6 +1515,20 @@ fn nested_call(e: &Expr) -> bool {
         Expr::Call(f, _) => !matches!(&**f, Expr::Path(p) if p.is_empty()),
         Expr::Macro(..) => true,
         Expr::Try(x) | Expr::Unary(_, x) | Expr::Cast(x, _) => nested_call(x),
+        _ => false,
+    }
+}
+
+/// Whether an expression is a method call, maybe under `?`, on a flat
+/// receiver and with a closure last, which rustfmt may overflow as a
+/// lone argument: `Ok(f().or_else(|e| {`, or `Ok(f()` with
+/// `.or_else(…))` on the next line.
+fn lone_method(e: &Expr) -> bool {
+    match e {
+        Expr::Method(x, _, args) => {
+            matches!(args.last(), Some(Expr::Closure(..) | Expr::Move(_))) && flat(x).is_some()
+        }
+        Expr::Try(x) => lone_method(x),
         _ => false,
     }
 }

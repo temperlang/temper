@@ -275,94 +275,119 @@ pub fn without_net(cases: &mut [Case]) {
 /// The shared programs, in this crate's `programs/`: Temper
 /// (`NAME.temper.md`, with what it logs in log blocks, as the functional
 /// tests have), or tmpl that the frontend doesn't make yet (`NAME.tmpl`,
-/// with the lines it logs in `// log:` comments).
+/// with the lines it logs in `// log:` comments). A program in a
+/// directory of its own (`NAME/NAME.temper.md`) is a library of several
+/// modules, its other modules in subdirectories, which its main file
+/// imports; such libraries may import each other by name. Programs
+/// that fail ([`FAILING`]) run a section at a time; those with host code
+/// are laid out as [`HOST_CODE`] says; and some run as tests
+/// ([`AS_TESTS`]).
 ///
-/// A program in a directory of its own (`NAME/NAME.temper.md`) is a
-/// library of several modules, its other modules in subdirectories, which
-/// its main file imports; such libraries may import each other by name.
-/// `modules` is modules importing each other, one of them the main one, and
-/// `imports-library` imports `modules`, and `renamed`, whose exports'
-/// names backends' namings change. `testing` has tests, which need
-/// std's `testing` to run, so backends check only their form for now.
-/// `classes` has classes and interfaces, beyond what [`CLASSES`] covers.
-/// `nullables` has nullable types, null checks, `??`, and `orelse` with
-/// `throw` and `panic()`; `generics` generic functions, classes, and
-/// interfaces, and core's lists, pairs, and maps; `functions` function
-/// values: a closure that assigns what it captures, `@fun` interfaces
-/// passed and returned, references to functions and static methods,
-/// core's `map`, `filter`, `join`, `sorted`, and `forEach`, a closure in
-/// a field, and closures made in a loop, in a function and in a
-/// generator stepped past its end; `defaults` parameters' defaults, left out and given, on
-/// functions, methods, and constructors, and called from another module
-/// (two modules, so in a directory of its own); `async-turns` `async`
-/// blocks that share a counter, which run one turn at a time, and a
-/// `complete` that returns before its waiter resumes; `libraries` what
-/// real libraries use that the others don't; `errors` code with errors
-/// (type errors, undeclared names and types, misspelled members, a
-/// missing bracket), whose errors each panic where they run and whose
-/// good parts run as written, a run per section; `triple` the architecture docs' running
-/// example; `content-tags` tagged strings whose contexts are worked out
-/// at compile time, so their escapers are called directly, in branches
-/// and loops, and one left to run time; `reach` what only tests reach,
-/// and what nothing does, which runs as tests ([`AS_TESTS`]), as does
-/// `test-panics`, whose tests that panic fail alone, `test-fails`,
-/// whose tests' hard failures no `orelse` stops, and
-/// `test-assert-panics`, whose `assertPanics` pass only on a panic,
-/// `test-async`, whose tests fail for what fails in the async work they
-/// start, and `host-errors`, builtins whose docs say they panic (index
-/// errors) and a builtin's callback panicking on every backend, past
-/// `orelse`, and division by zero, a failed cast, and a panic in a
-/// generator's step passing every handler, a test each, failing saying
-/// why;
-/// `panics` `orelse` handling errors from everywhere but never a
-/// panic, whose run fails ([`FAILING`]); `jump-values`
-/// `return`, `break`, and `continue` as values of type `Never`;
-/// `panic-causes` a panic keeping the error it replaces as its cause,
-/// and what an uncaught error or panic says, a run per section; and
-/// `host-error-tests`, with host code ([`HOST_CODE`]), whose host
-/// error passes `assertPanics` too, and handlers of the types they
-/// declare, a generic call's and a generator's `next()` too, run as
-/// tests; and `sealed-whens`
-/// `when`s that cover a sealed interface without `else`, as values
-/// wherever one is wanted; and `count-errors` a library with an error
-/// root of its own, which `host-declared-errors` imports. Declared errors,
-/// written ahead of them as specifications ([`SPECS`]) until every
-/// backend ran them: `declared-errors` has them thrown, caught, propagated,
-/// grouped by a sealed type, kept as values, converted, and handled
-/// with their values dropped and in `async` blocks;
-/// `host-declared-errors` host code's declared errors and host errors, one handler of two
-/// libraries' errors (its own and `count-errors`'), and what a report
-/// says of an error nothing handles, a run per section, with host code
-/// ([`HOST_CODE`]); and `errors-interop` them as each backend's host
-/// code sees them, each backend running host code of its own beside it
-/// (its crate's `tests/host/`), what's particular to one language
-/// included; and `dead-handlers`, tmpl of a `catch` and an `orelse`
-/// whose bodies can't fail, which run their bodies alone; and
-/// `host-exceptions` a host's own exception passing a handler of the
-/// type it declares, which a report says with its host cause, and an
-/// `await` of a broken promise, a run per section, with host code
-/// ([`HOST_CODE`]); `error-params`
-/// functions generic over their callbacks' error types, core's
-/// callback methods among them; `error-generators` generators whose
-/// bodies throw; `error-causes` the causes errors take, or keep, where a
-/// handler throws them; `big-lists`
-/// list builders and functions given 200,000 values at once, more than
-/// JS's arguments or Lua's unpacked values can hold; `nullable-generics`
-/// type parameters bound to nullable types, whose `T?` is no more
-/// nullable, where a backend's `T?` may wrap a `T` that already does
-/// (Rust's `Option`, C++'s `NullableParam`), and parameters of type `T`
-/// with defaults; `generic-null-checks` null checks on a bare `T`, which
-/// Rust refuses; `core-numbers` core's number members where hosts
-/// differ, `succ`, `pred`, `signum`, `Float64.near` on NaN and
-/// infinities, and `reduceFromIndex`; `callback-changes` builders added
-/// to and spliced into themselves, which must stay memory safe and never
-/// deadlock, ending with a sort whose comparison grows its builder, which
-/// panics, so the run fails (`expectRunFailure = true`, as functional
-/// tests say it), with the message its ` ```panic ` block gives
-/// ([`check_case`]); and `callback-walks` callbacks that change the
-/// builder or map they walk, a test each, run as tests ([`AS_TESTS`]),
-/// as some hosts' collections throw their own exceptions there, which no
-/// handler catches.
+/// Modules and libraries:
+/// - `modules`: modules importing each other, one of them the main one.
+/// - `imports-library`: imports `modules`.
+/// - `renamed`: exports whose names backends' namings change.
+/// - `libraries`: what real libraries use that the others don't.
+/// - `defaults`: parameters' defaults, left out and given, on
+///   functions, methods, and constructors, and called from another
+///   module.
+///
+/// Language:
+/// - `classes`: classes and interfaces, beyond what [`CLASSES`] covers.
+/// - `nullables`: nullable types, null checks, `??`, and `orelse` with
+///   `throw` and `panic()`.
+/// - `generics`: generic functions, classes, and interfaces, and core's
+///   lists, pairs, and maps.
+/// - `functions`: function values: a closure that assigns what it
+///   captures, `@fun` interfaces passed and returned, references to
+///   functions and static methods, core's `map`, `filter`, `join`,
+///   `sorted`, and `forEach`, a closure in a field, and closures made in
+///   a loop, in a function and in a generator stepped past its end.
+/// - `async-turns`: `async` blocks that share a counter, which run one
+///   turn at a time, and a `complete` that returns before its waiter
+///   resumes.
+/// - `jump-values`: `return`, `break`, and `continue` as values of type
+///   `Never`.
+/// - `sealed-whens`: `when`s that cover a sealed interface without
+///   `else`, as values wherever one is wanted.
+/// - `content-tags`: tagged strings whose contexts are worked out at
+///   compile time, so their escapers are called directly, in branches
+///   and loops, and one left to run time.
+/// - `operators`: operators and control flow, `Int32` wrapping, shifts,
+///   and comparisons among them.
+/// - `string-order`: strings ordered by code point, where hosts store
+///   UTF-16.
+/// - `module-state`: module `let`s and `var`s that functions read or
+///   write, or that are exported.
+/// - `jumps.tmpl`: jumps the frontend doesn't translate into tmpl yet.
+/// - `triple`: the architecture docs' running example.
+/// - `testing`: tests, which need std's `testing` to run, so backends
+///   check only their form for now.
+/// - `errors`: code with errors (type errors, undeclared names and
+///   types, misspelled members, a missing bracket), whose errors each
+///   panic where they run and whose good parts run as written.
+///
+/// Declared errors and panics:
+/// - `declared-errors`: errors thrown, caught, propagated, grouped by a
+///   sealed type, kept as values, converted, and handled with their
+///   values dropped and in `async` blocks.
+/// - `error-params`: functions, and a generic class's constructor,
+///   generic over their callbacks' error types, core's callback methods
+///   among them.
+/// - `error-generators`: generators whose bodies throw.
+/// - `error-jumps`: handlers across jumps and pauses.
+/// - `error-causes`: the causes errors take, or keep, where a handler
+///   throws them.
+/// - `errors-interop`: errors as each backend's host code sees them,
+///   each backend running host code of its own beside it (its crate's
+///   `tests/host/`).
+/// - `count-errors`: a library with an error root of its own, which
+///   `host-declared-errors` imports.
+/// - `host-declared-errors`: host code's declared errors and host
+///   errors, one handler of two libraries' errors, and what a report
+///   says of an error nothing handles.
+/// - `host-error-tests`: host code's own exceptions, which pass
+///   `assertPanics` and handlers of the types they declare, a generic
+///   call's and a generator's `next()` too, as tests.
+/// - `host-exceptions`: what a report says of a host's own exception
+///   that nothing handles, with its host cause, and an `await` of a
+///   broken promise.
+/// - `host-errors`: builtins whose docs say they panic (index errors), a
+///   builtin's callback panicking, and division by zero, a failed cast,
+///   and a panic in a generator's step passing every handler, a test
+///   each, failing saying why.
+/// - `panics`: core's and std's errors handled by `orelse`, and a panic
+///   that none stops.
+/// - `panic-causes`: a panic keeping the error it replaces as its cause,
+///   and what an uncaught error or panic says.
+/// - `dead-handlers`: tmpl of a `catch` and an `orelse` whose bodies
+///   can't fail, which run their bodies alone.
+/// - `test-panics`, `test-fails`, `test-assert-panics`, and
+///   `test-async`: tests that panic fail alone; hard failures no
+///   `orelse` stops; `assertPanics` passes only on a panic; tests fail
+///   for what fails in the async work they start.
+///
+/// Hosts' limits:
+/// - `reach`: what only tests reach, and what nothing does.
+/// - `big-lists`: list builders and functions given 200,000 values at
+///   once, more than JS's arguments or Lua's unpacked values can hold.
+/// - `nullable-generics`: type parameters bound to nullable types, whose
+///   `T?` is no more nullable, where a backend's `T?` may wrap a `T` that
+///   already does (Rust's `Option`, C++'s `NullableParam`), and
+///   parameters of type `T` with defaults.
+/// - `generic-null-checks`: null checks on a bare `T`, which Rust
+///   refuses.
+/// - `core-numbers`: core's number members where hosts differ, `succ`,
+///   `pred`, `signum`, `Float64.near` on NaN and infinities, and
+///   `reduceFromIndex`.
+/// - `callback-changes`: builders added to and spliced into themselves,
+///   which must stay memory safe and never deadlock, ending with a sort
+///   whose comparison grows its builder, which panics, so the run fails
+///   (`expectRunFailure = true`), with the message its ` ```panic `
+///   block gives ([`check_case`]).
+/// - `callback-walks`: callbacks that change the builder or map they
+///   walk, as some hosts' collections throw their own exceptions there,
+///   which no handler catches.
 pub const PROGRAMS: [&str; 46] = [
     "classes",
     "nullables",
@@ -435,51 +460,6 @@ pub const HOST_CODE: [&str; 3] = [
     "host-exceptions",
 ];
 
-/// The specifications in `programs/`: shared programs of behavior not
-/// built yet everywhere, written ahead with the logs they should give,
-/// which only backends that have it run: `error-async` promises
-/// broken with errors, as the open `Promise<T, E>` design would have
-/// them. Each says what it assumes of what's still open. Once the interpreter
-/// runs one, it joins [`INTERP_SPECS`]; once tmpl does, [`TMPL_SPECS`];
-/// a backend that runs one lists it with its shared programs ([`cases`]
-/// takes either); and once every backend does, it joins [`PROGRAMS`], as
-/// `declared-errors`, `error-params`, `error-generators`,
-/// `error-jumps`, and `error-causes` have. One with host code is laid out
-/// as [`HOST_CODE`]'s.
-pub const SPECS: [&str; 1] = ["error-async"];
-
-/// The specifications ([`SPECS`]) the interpreter runs already, whose
-/// logs are checked there, as [`PROGRAMS`]' are, while tmpl doesn't
-/// translate them yet ([`spec_cases`]).
-pub const INTERP_SPECS: [&str; 0] = [];
-
-/// The specifications ([`INTERP_SPECS`]) that translate to tmpl already,
-/// whose tmpl is checked against goldens, as [`PROGRAMS`]' is, while
-/// not every backend runs them yet.
-pub const TMPL_SPECS: [&str; 0] = [];
-
-/// A specification's path and text: `NAME.temper.md`, or in a directory
-/// of its own beside its host code.
-pub fn spec_source(name: &str) -> (PathBuf, String) {
-    assert!(SPECS.contains(&name), "no specification {name}");
-    let dir = programs_dir();
-    let path = match dir.join(name).is_dir() {
-        true => dir.join(name).join(format!("{name}.temper.md")),
-        false => dir.join(format!("{name}.temper.md")),
-    };
-    let text = fs::read_to_string(&path).unwrap();
-    (path, text)
-}
-
-/// A specification as a shared program's case.
-pub fn spec_case(name: &str) -> Case {
-    let (path, text) = spec_source(name);
-    let mut case = Case::inline(name, &path.to_string_lossy(), text, Vec::new());
-    case.dir = path.parent().unwrap().to_path_buf();
-    case.libraries = libraries_beside(name);
-    case
-}
-
 /// The other shared libraries a shared program may import, if it's one
 /// of [`LIBRARIES`], each with its root.
 fn libraries_beside(file: &str) -> Vec<(String, PathBuf)> {
@@ -489,25 +469,6 @@ fn libraries_beside(file: &str) -> Vec<(String, PathBuf)> {
     (LIBRARIES.iter())
         .filter(|&&l| l != file)
         .map(|&l| (l.to_string(), programs_dir().join(l)))
-        .collect()
-}
-
-/// A specification's cases, as [`cases`] gives a shared program's: a run
-/// per section where it fails ([`FAILING`]), with host code where it has
-/// some ([`HOST_CODE`]).
-pub fn spec_cases(backend: &str, name: &str) -> Vec<Case> {
-    assert!(SPECS.contains(&name), "no specification {name}");
-    cases_of(backend, &[name])
-}
-
-/// The errors the frontend reports for a specification, settling it as
-/// a shared program's case.
-pub fn spec_errors(name: &str) -> Vec<String> {
-    let case = spec_case(name);
-    let settled = settle(load(&case));
-    (settled.library.diagnostics.iter())
-        .filter(|d| d.level == temper_frontend::library::Level::Error)
-        .map(|d| d.message.text())
         .collect()
 }
 
@@ -806,10 +767,7 @@ fn cases_of(backend: &str, programs: &[&str]) -> Vec<Case> {
     let mut cases = Vec::new();
     let dir = programs_dir();
     for &file in programs {
-        assert!(
-            PROGRAMS.contains(&file) || SPECS.contains(&file),
-            "no shared program {file}"
-        );
+        assert!(PROGRAMS.contains(&file), "no shared program {file}");
         let in_dir = LIBRARIES.contains(&file) || HOST_CODE.contains(&file);
         let (name, path) = match file.strip_suffix(".tmpl") {
             Some(name) => (name, dir.join(file)),

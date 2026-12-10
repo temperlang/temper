@@ -14,6 +14,7 @@ import {
   panic,
   runAsync,
   stringToInt32,
+  type,
   withCause,
 } from "@temperlang/core";
 
@@ -69,6 +70,32 @@ function shown(a, b) {
     total = held;
   }
   return total.toString();
+}
+
+/**
+ * @param {string} key
+ * @returns {string}
+ */
+function made(key) {
+  /** @type {Lookups} */
+  let l;
+  /** @type {NotFound | null} */
+  let caught = null;
+  /** @type {Lookups | null} */
+  let held = null;
+  try {
+    held = new Lookups(key);
+  } catch (failure) {
+    if (!(failure instanceof NotFound)) throw failure;
+    caught = failure;
+  }
+  if (held == null) {
+    const e = /** @type {NotFound} */ (caught);
+    return `no ${e.key}`;
+  } else {
+    l = held;
+  }
+  return `${l.first} ${l.second}`;
 }
 
 /**
@@ -245,6 +272,49 @@ class NotFound extends DeclaredErrorsError {
   /** @returns {string} */
   get message() {
     return `not found (key: ${this.#key})`;
+  }
+}
+
+class Lookups extends type() {
+  /** @type {number} */
+  #first;
+  /** @type {number} */
+  #second;
+
+  /**
+   * @param {string} key
+   * @throws {NotFound}
+   */
+  constructor(key) {
+    super();
+    this.#first = lookup("a");
+    this.#second = lookup(key);
+  }
+
+  /** @returns {number} */
+  get first() {
+    return this.#first;
+  }
+
+  /** @returns {number} */
+  get second() {
+    return this.#second;
+  }
+}
+
+class Unready extends type() {
+  /** @type {number} */
+  #value;
+
+  /** @throws {NotFound} */
+  constructor() {
+    super();
+    this.#value = lookup("u");
+  }
+
+  /** @returns {number} */
+  get value() {
+    return this.#value;
   }
 }
 
@@ -492,6 +562,22 @@ try {
 }
 console.log(`${n} ${m}`);
 console.log(`${shown("a", "b")} ${shown("a", "x")} ${shown("y", "z")}`);
+/** @type {number | null} */
+let t$0;
+{
+  /** @type {Unready | null} */
+  let subject2;
+  try {
+    subject2 = new Unready();
+  } catch (e2) {
+    if (!(e2 instanceof NotFound)) throw e2;
+    console.log(`unready: no ${e2.key}`);
+    subject2 = null;
+  }
+  t$0 = subject2 == null ? null : subject2.value;
+}
+const unready = t$0 ?? -1;
+console.log(`${made("b")}, ${made("x")}, ${unready}`);
 {
   /** @type {readonly string[]} */
   const list = Object.freeze(["+", "-", "", "x"]);
@@ -513,8 +599,8 @@ console.log(`${shown("a", "b")} ${shown("a", "x")} ${shown("y", "z")}`);
       caught = failure;
     }
     if (held == null) {
-      const e2 = /** @type {SignError} */ (caught);
-      console.log(describe(e2));
+      const e3 = /** @type {SignError} */ (caught);
+      console.log(describe(e3));
       continue;
     } else {
       s = held;
@@ -526,9 +612,9 @@ console.log(`${shown("a", "b")} ${shown("a", "x")} ${shown("y", "z")}`);
 let code;
 try {
   code = parseSign("?");
-} catch (e3) {
-  if (!(e3 instanceof SignError)) throw e3;
-  code = e3 instanceof EmptyText ? 0 : e3 instanceof BadSign ? 9 : panic();
+} catch (e4) {
+  if (!(e4 instanceof SignError)) throw e4;
+  code = e4 instanceof EmptyText ? 0 : e4 instanceof BadSign ? 9 : panic();
 }
 console.log(code.toString());
 let kept = new NotFound("none");
@@ -536,9 +622,9 @@ let kept = new NotFound("none");
 let v;
 try {
   v = lookup("k");
-} catch (e4) {
-  if (!(e4 instanceof NotFound)) throw e4;
-  kept = e4;
+} catch (e5) {
+  if (!(e5 instanceof NotFound)) throw e5;
+  kept = e5;
   v = -1;
 }
 /** @type {readonly NotFound[]} */
@@ -548,18 +634,18 @@ console.log(`${v} ${listedJoin(/** @type {NotFound[]} */ (problems), ",", (p) =>
 let w;
 try {
   w = rethrown(kept);
-} catch (e5) {
-  if (!(e5 instanceof NotFound)) throw e5;
-  console.log(`again ${e5.key}`);
+} catch (e6) {
+  if (!(e6 instanceof NotFound)) throw e6;
+  console.log(`again ${e6.key}`);
   w = 0;
 }
 /** @type {number} */
 let port;
 try {
   port = setting("port");
-} catch (e6) {
-  if (!(e6 instanceof ConfigError)) throw e6;
-  console.log(e6.setting);
+} catch (e7) {
+  if (!(e7 instanceof ConfigError)) throw e7;
+  console.log(e7.setting);
   port = -1;
 }
 /** @type {number} */
@@ -572,68 +658,68 @@ try {
 }
 console.log(`${port} ${first}`);
 /** @type {(arg0: (arg0: number) => number) => number} */
-let t$0;
-try {
-  t$0 = stepper("z");
-} catch (e$) {
-  if (!(e$ instanceof NotFound)) throw e$;
-  t$0 = once;
-}
-const called = t$0((x) => (x + 1) | 0);
-/** @type {(arg0: (arg0: number) => number) => number} */
 let t$1;
 try {
-  t$1 = stepper("a");
+  t$1 = stepper("z");
 } catch (e$) {
   if (!(e$ instanceof NotFound)) throw e$;
   t$1 = once;
 }
-const calledOrElse = t$1((x) => (x + 1) | 0);
-/** @type {string} */
+const called = t$1((x) => (x + 1) | 0);
+/** @type {(arg0: (arg0: number) => number) => number} */
 let t$2;
 try {
-  t$2 = lookup("z").toString();
+  t$2 = stepper("a");
 } catch (e$) {
   if (!(e$ instanceof NotFound)) throw e$;
-  t$2 = "";
+  t$2 = once;
 }
-const empty_ = !t$2;
-/** @type {number} */
+const calledOrElse = t$2((x) => (x + 1) | 0);
+/** @type {string} */
 let t$3;
 try {
-  t$3 = lookup("z");
+  t$3 = lookup("z").toString();
 } catch (e$) {
   if (!(e$ instanceof NotFound)) throw e$;
-  t$3 = 4;
+  t$3 = "";
 }
-const argued = twice(t$3);
+const empty_ = !t$3;
 /** @type {number} */
 let t$4;
 try {
-  t$4 = lookup("b");
+  t$4 = lookup("z");
 } catch (e$) {
   if (!(e$ instanceof NotFound)) throw e$;
-  t$4 = 0;
+  t$4 = 4;
 }
-const t$6 = t$4;
+const argued = twice(t$4);
 /** @type {number} */
 let t$5;
 try {
-  t$5 = lookup("z");
+  t$5 = lookup("b");
 } catch (e$) {
   if (!(e$ instanceof NotFound)) throw e$;
-  t$5 = 5;
+  t$5 = 0;
 }
-const summed = (t$6 + t$5) | 0;
-/** @type {string} */
-let t$7;
+const t$7 = t$5;
+/** @type {number} */
+let t$6;
 try {
-  t$7 = lookup("z").toString();
-} catch (e7) {
-  if (!(e7 instanceof NotFound)) throw e7;
-  t$7 = e7.key;
+  t$6 = lookup("z");
+} catch (e$) {
+  if (!(e$ instanceof NotFound)) throw e$;
+  t$6 = 5;
 }
-console.log(`${called} ${calledOrElse} ${empty_} ${argued} ${summed} <${t$7}>`);
+const summed = (t$7 + t$6) | 0;
+/** @type {string} */
+let t$8;
+try {
+  t$8 = lookup("z").toString();
+} catch (e8) {
+  if (!(e8 instanceof NotFound)) throw e8;
+  t$8 = e8.key;
+}
+console.log(`${called} ${calledOrElse} ${empty_} ${argued} ${summed} <${t$8}>`);
 console.log(`${pair("a", "z")} ${pair("z", "a")}`);
 let total = 0;
 {
@@ -644,9 +730,9 @@ let total = 0;
   while (i2 < length2) {
     const k = listedGet(/** @type {string[]} */ (list2), i2);
     i2 = (i2 + 1) | 0;
-    const t$9 = total;
+    const t$10 = total;
     /** @type {number} */
-    let t$8;
+    let t$9;
     {
       /** @type {number} */
       let t2;
@@ -662,9 +748,9 @@ let total = 0;
       } else {
         t2 = held2;
       }
-      t$8 = t2;
+      t$9 = t2;
     }
-    total = (t$9 + t$8) | 0;
+    total = (t$10 + t$9) | 0;
   }
 }
 console.log(total.toString());
@@ -683,15 +769,15 @@ try {
 }
 try {
   noted("a");
-} catch (e8) {
-  if (!(e8 instanceof NotFound)) throw e8;
-  console.log(`missing ${e8.key}`);
-}
-try {
-  noted("y");
 } catch (e9) {
   if (!(e9 instanceof NotFound)) throw e9;
   console.log(`missing ${e9.key}`);
+}
+try {
+  noted("y");
+} catch (e10) {
+  if (!(e10 instanceof NotFound)) throw e10;
+  console.log(`missing ${e10.key}`);
 }
 /** @type {import("@temperlang/core/async.js").PromiseBuilder<number>} */
 const ready = new PromiseBuilder();
@@ -777,14 +863,14 @@ function* fn4(doAwait) {
     if (!(e4 instanceof NotFound)) throw e4;
     console.log(`waiting, missing ${e4.key}`);
     /** @type {number} */
-    let t$10;
+    let t$11;
     try {
-      t$10 = yield doAwait(later.promise);
+      t$11 = yield doAwait(later.promise);
     } catch (e$) {
       if (!(e$ instanceof BrokenPromise)) throw e$;
-      t$10 = -9;
+      t$11 = -9;
     }
-    waited = t$10;
+    waited = t$11;
   }
   console.log(`async ${around} ${waited}`);
 }

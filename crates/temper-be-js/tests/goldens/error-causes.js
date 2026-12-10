@@ -1,4 +1,10 @@
-import { errorCause, namedErrors, withCause } from "@temperlang/core";
+import {
+  adaptAwaiter,
+  errorCause,
+  listedGet,
+  namedErrors,
+  withCause,
+} from "@temperlang/core";
 
 /**
  * @param {string} key
@@ -217,6 +223,107 @@ function report(name, e) {
   return 0;
 }
 
+/**
+ * @param {readonly number[]} ns
+ * @returns {number}
+ * @throws {ErrorCausesError}
+ */
+function looped(ns) {
+  try {
+    return first(10);
+  } catch (e) {
+    if (!(e instanceof First)) throw e;
+    {
+      const length = ns.length;
+      let i = 0;
+      while (i < length) {
+        const n = listedGet(/** @type {number[]} */ (ns), i);
+        i = (i + 1) | 0;
+        if (n > 12) {
+          throw withCause(new First(n), e);
+        }
+      }
+    }
+    return 0;
+  }
+}
+
+/**
+ * @returns {number}
+ * @throws {ErrorCausesError}
+ */
+function nested() {
+  try {
+    return first(11);
+  } catch (e$) {
+    if (!(e$ instanceof First)) throw e$;
+    /** @type {number} */
+    let t$2;
+    try {
+      t$2 = second();
+    } catch (f) {
+      if (!(f instanceof Second)) throw f;
+      throw withCause(new First(12), f);
+    }
+    return t$2;
+  }
+}
+
+/**
+ * @returns {number}
+ * @throws {ErrorCausesError}
+ */
+function after() {
+  try {
+    return first(13);
+  } catch (e) {
+    if (!(e instanceof First)) throw e;
+    try {
+      second();
+    } catch (e$) {
+      if (!(e$ instanceof Second)) throw e$;
+    }
+    throw withCause(new Second(), e);
+  }
+}
+
+/**
+ * @param {() => number} f
+ * @returns {number}
+ * @throws {Second}
+ */
+function calling(f) {
+  return f();
+}
+
+/**
+ * @returns {number}
+ * @throws {ErrorCausesError}
+ */
+function literal() {
+  try {
+    return first(14);
+  } catch (e$) {
+    if (!(e$ instanceof First)) throw e$;
+    /**
+     * @returns {number}
+     * @throws {Second}
+     */
+    function fn() {
+      throw new Second();
+    }
+    return calling(fn);
+  }
+}
+
+/**
+ * @param {() => Generator<number>} make
+ * @returns {Generator<number>}
+ */
+function made(make) {
+  return make();
+}
+
 export class ErrorCausesError extends Error {}
 
 namedErrors(ErrorCausesError);
@@ -409,3 +516,51 @@ try {
   if (!(e9 instanceof First)) throw e9;
   report("made before", e9);
 }
+try {
+  looped(Object.freeze([15]));
+} catch (e10) {
+  if (!(e10 instanceof ErrorCausesError)) throw e10;
+  report("looped", e10);
+}
+try {
+  nested();
+} catch (e11) {
+  if (!(e11 instanceof ErrorCausesError)) throw e11;
+  report("nested", e11);
+}
+try {
+  after();
+} catch (e12) {
+  if (!(e12 instanceof ErrorCausesError)) throw e12;
+  report("after", e12);
+}
+try {
+  literal();
+} catch (e13) {
+  if (!(e13 instanceof ErrorCausesError)) throw e13;
+  report("literal", e13);
+}
+
+/**
+ * @param {(p: Promise<unknown>) => void} doAwait
+ * @returns {Generator<any>}
+ */
+function* fn(doAwait) {
+  try {
+    try {
+      first(17);
+    } catch (e) {
+      if (!(e instanceof First)) throw e;
+      yield 1;
+      throw withCause(new Second(), e);
+    }
+  } catch (e2) {
+    if (!(e2 instanceof Second)) throw e2;
+    report("yielded", e2);
+  }
+}
+
+/** @type {Generator<number>} */
+const g = made(adaptAwaiter(fn));
+g.next();
+g.next();

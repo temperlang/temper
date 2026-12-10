@@ -1,5 +1,5 @@
 # Syntax for declared errors (RFC 164): `throw`, `try`, `catch`,
-# `do { … } catch`, and `error case`. Kotlin Temper has none of it, so
+# and `do { … } catch`. Kotlin Temper has none of it, so
 # compat/check_parse.py differs here. Format and updating: see
 # tests/parse.rs.
 
@@ -207,18 +207,44 @@ for (let x of xs) {
     ;)
   })
 
-=== error case declarations are words, which the grammar step reads
-error case NotFound;
-export error case Bad(public text: String);
+=== try and catch are reserved, so they can't be names
+// A declaration's name, a parameter's, or an assignment's target that
+// is `try` or `catch` is an error, read as a plain name so the rest
+// parses; after a dot they're member names.
+let catch = 1;
+var try = 2;
+let f(try: Int, catch: Int): Int { 1 }
+try = 3;
+x.try = 4;
 --- tree
 (Semi
-  [error case NotFound]
+  (Eq [let catch] = 1)
   ;
-  (At
-    @
-    export
-    (Paren [error case Bad] "(" (At @ public (HighColon text : String)) ")"))
+  (At @ var (Eq [let try] = 2))
+  ;
+  (Curly
+    (HighColon
+      (Paren
+        [let f]
+        "("
+        (Comma (HighColon try : Int) , (HighColon catch : Int))
+        ")")
+      :
+      Int)
+    {
+    1
+    })
+  ;
+  (Eq try = 3)
+  ;
+  (Eq (Dot x . try) = 4)
   ;)
+error 189..194: `catch` is reserved, so it can't be a name; choose another
+error 204..207: `try` is reserved, so it can't be a name; choose another
+error 219..222: `try` is reserved, so it can't be a name; choose another
+error 229..234: `catch` is reserved, so it can't be a name; choose another
+error 252..255: `try` is reserved, so it can't be a name; choose another
+comment Line 0..185
 
 === member names after a dot may be the new words
 x.try; x.catch; x.throw;

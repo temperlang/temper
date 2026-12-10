@@ -22,6 +22,19 @@ import {
 import { Test } from "@temperlang/std/testing";
 
 /**
+ * @param {() => number} f
+ * @returns {number}
+ */
+function specific(f) {
+  try {
+    return f();
+  } catch (e$) {
+    if (!(e$ instanceof Oops)) throw e$;
+    return -1;
+  }
+}
+
+/**
  * @param {string} text
  * @returns {number}
  * @throws {ParseError}
@@ -197,6 +210,20 @@ it("host test failure is no panic", async function () {
       hostFailsTest();
     }
     test.assertPanics(fn);
+  } catch (e) {
+    failure_1 = e;
+    throw e;
+  } finally {
+    await endTest(test, failure_1);
+  }
+});
+
+it("declared type handler", async function () {
+  const test = new Test();
+  let failure_1;
+  try {
+    const h = specific(() => hostFails(1));
+    test.assert(h !== -1, () => "caught");
   } catch (e) {
     failure_1 = e;
     throw e;

@@ -17,19 +17,6 @@ export function hostFails(n) {
   return _connected.hostFails(n);
 }
 
-/**
- * @param {() => number} f
- * @returns {number}
- */
-export function specific(f) {
-  try {
-    return f();
-  } catch (e$) {
-    if (!(e$ instanceof Oops)) throw e$;
-    return -1;
-  }
-}
-
 /** @returns {Promise<number>} */
 export function hostBroken() {
   return _connected.hostBroken();

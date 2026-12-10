@@ -78,6 +78,36 @@ same, and stops where it fails. A handler's block may `return`:
 3 no x no y
 ```
 
+## Constructors
+
+A constructor that declares `throws` may fail in its body and in its
+class's field initializers, which it runs, each marked with `try`:
+
+    class Lookups {
+      public first: Int = try lookup("a");
+      public second: Int;
+      public constructor(key: String): Void throws NotFound {
+        second = try lookup(key);
+      }
+    }
+
+    class Unready {
+      public value: Int = try lookup("u");
+      public constructor(): Void throws NotFound {}
+    }
+
+    let made(key: String): String {
+      let l = new Lookups(key) catch (e) { return "no ${e.key}"; };
+      "${l.first} ${l.second}"
+    }
+    let unready = (new Unready() catch (e) { console.log("unready: no ${e.key}"); null })?.value ?? -1;
+    console.log("${made("b")}, ${made("x")}, ${unready}");
+
+```log
+unready: no u
+1 2, no x, -1
+```
+
 ## Sealed error types
 
 A sealed interface groups error types, and this one is a root of its

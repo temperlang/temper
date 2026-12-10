@@ -18,64 +18,6 @@ here is a run of its own, as each ends at its error:
     }
     console.log("before");
 
-## Panic in orelse
-
-`orelse panic()` panics in place of the error, which stays its cause:
-
-    let p = positive(-1) orelse panic();
-    console.log("after ${p}");
-
-```log
-before
-```
-
-```stderr interp
-Panicked: panic(), caused by NotPositive: not positive (n: -1)
-```
-
-```stderr cpp
-panic
-caused by: not positive (n: -1)
-```
-
-The error it replaced isn't reported as uncaught too:
-
-```stderr-absent cpp
-uncaught
-```
-
-```stderr csharp
-TemperLang.Core.Panic: panic
-.NotPositive: not positive (n: -1)
-```
-
-```stderr java
-java.lang.AssertionError: panic
-Caused by:
-.NotPositive: not positive (n: -1)
-```
-
-```stderr js
-Error: panic
-[cause]: NotPositive
-```
-
-```stderr lua
-panic
-caused by: not positive (n: -1)
-```
-
-```stderr py
-not positive (n: -1)
-The above exception was the direct cause of the following exception:
-BaseException: panic
-```
-
-```stderr rust
-panic
-caused by: not positive (n: -1)
-```
-
 ## Panic passing orelse panic
 
 A panic in the body passes `orelse panic()` untouched, as it passes any
@@ -122,74 +64,11 @@ Error: panic
 BaseException: panic
 ```
 
-## Panic in orelse whose body returns
-
-A body that may `return` runs in place, where it can, and its error
-stays the panic's cause there too. Its call comes first, as C++ can't
-yet run a body that jumps out of itself otherwise:
-
-    let checked(n: Int): Int {
-      do {
-        let p = positive(n);
-        if (p == 1) { return 0 }
-      } orelse panic();
-      n
-    }
-    console.log("after ${checked(-1)}");
-
-```log
-before
-```
-
-```stderr interp
-Panicked: panic(), caused by NotPositive: not positive (n: -1)
-```
-
-```stderr cpp
-panic
-caused by: not positive (n: -1)
-```
-
-```stderr-absent cpp
-uncaught
-```
-
-```stderr csharp
-TemperLang.Core.Panic: panic
-.NotPositive: not positive (n: -1)
-```
-
-```stderr java
-java.lang.AssertionError: panic
-Caused by:
-.NotPositive: not positive (n: -1)
-```
-
-```stderr js
-Error: panic
-[cause]: NotPositive
-```
-
-```stderr lua
-panic
-caused by: not positive (n: -1)
-```
-
-```stderr py
-not positive (n: -1)
-The above exception was the direct cause of the following exception:
-BaseException: panic
-```
-
-```stderr rust
-panic
-caused by: not positive (n: -1)
-```
-
 ## Panic in orelse whose body throws and jumps
 
-A `throw` in a body that jumps out of itself makes its error, which is
-the panic's cause:
+`orelse panic()` panics in place of the error, which stays its cause,
+here a `throw`'s in a body that jumps out of itself, and the error it
+replaced isn't reported as uncaught too:
 
     let noisy(n: Int): Int { console.log("made ${n}"); n }
     let first(ns: List<Int>): Int {
@@ -215,45 +94,30 @@ made -2
 Panicked: panic(), caused by NotPositive: not positive (n: -2)
 ```
 
-```stderr cpp
+```stderr ~interp ~js
 panic
+not positive (n: -2)
+```
+
+```stderr cpp lua rust
 caused by: not positive (n: -2)
-```
-
-```stderr-absent cpp
-uncaught
-```
-
-```stderr csharp
-TemperLang.Core.Panic: panic
-.NotPositive: not positive (n: -2)
 ```
 
 ```stderr java
-java.lang.AssertionError: panic
 Caused by:
-.NotPositive: not positive (n: -2)
 ```
 
 ```stderr js
-Error: panic
+panic
 [cause]: NotPositive
 ```
 
-```stderr lua
-panic
-caused by: not positive (n: -2)
-```
-
 ```stderr py
-not positive (n: -2)
 The above exception was the direct cause of the following exception:
-BaseException: panic
 ```
 
-```stderr rust
-panic
-caused by: not positive (n: -2)
+```stderr-absent
+uncaught
 ```
 
 ## Uncaught error

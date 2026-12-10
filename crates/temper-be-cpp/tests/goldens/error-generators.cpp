@@ -15,6 +15,7 @@ void global_init_init();
 
 struct ErrorGeneratorsError;
 struct TooBig;
+struct Late;
 
 struct ErrorGeneratorsError : public virtual temper::core::Failure {};
 
@@ -25,11 +26,17 @@ struct TooBig : public virtual ErrorGeneratorsError {
   int32_t get_n() const;
 };
 
+struct Late : public virtual ErrorGeneratorsError {
+  static std::shared_ptr<Late> make();
+  temper::core::Str get_message() const override;
+};
+
 }  // namespace error_generators
 
 // init.cpp
 #include <error-generators/init.hpp>
 
+#include <temper-core/base_types.hpp>
 #include <temper-core/list.hpp>
 #include <temper-core/module_init.hpp>
 #include <temper-core/casting.hpp>
@@ -37,6 +44,7 @@ struct TooBig : public virtual ErrorGeneratorsError {
 #include <temper-core/console.hpp>
 #include <temper-core/list_builder.hpp>
 #include <temper-core/generator.hpp>
+#include <temper-core/promise.hpp>
 #include <temper-core/expected.hpp>
 #include <functional>
 #include <string>
@@ -45,6 +53,13 @@ struct TooBig : public virtual ErrorGeneratorsError {
 namespace error_generators {
 
 namespace core = temper::core;
+
+namespace temper_globals {
+
+static core::GlobalSlot<std::shared_ptr<core::Console::Type>> console;
+static core::GlobalSlot<std::shared_ptr<core::PromiseBuilder<int32_t>>> ready;
+
+}  // namespace temper_globals
 
 std::shared_ptr<TooBig> TooBig::make(int32_t n) {
   std::shared_ptr<TooBig> self = std::make_shared<TooBig>();
@@ -328,15 +343,30 @@ static std::shared_ptr<core::Generator<int32_t>> doubled(std::shared_ptr<core::G
   return error_generators::generated<int32_t>(fn);
 }
 
+std::shared_ptr<Late> Late::make() {
+  std::shared_ptr<Late> self = std::make_shared<Late>();
+  return self;
+}
+
+core::Str Late::get_message() const {
+  return TEMPER_STR("late");
+}
+
+static core::Expected<int32_t, std::shared_ptr<TooBig>> tooBig(int32_t n) {
+  return core::unexpected(TooBig::make(n));
+}
+
 void global_init_init() {
   core::init_once([] {
-    std::shared_ptr<core::Console::Type> console = core::Console::get_console();
-    core::Console::log(console, error_generators::take(upTo(3), 9));
+    temper_globals::console.construct();
+    temper_globals::ready.construct();
+    temper_globals::console.value = core::Console::get_console();
+    core::Console::log(temper_globals::console.value, error_generators::take(upTo(3), 9));
     std::shared_ptr<core::Generator<int32_t>> one = upTo(1);
-    core::Console::log(console, error_generators::take(one, 9));
-    core::Console::log(console, error_generators::take(one, 9));
-    core::Console::log(console, error_generators::take(squares(10), 9));
-    core::Console::log(console, error_generators::take(core::generator_of(count(2)), 9));
+    core::Console::log(temper_globals::console.value, error_generators::take(one, 9));
+    core::Console::log(temper_globals::console.value, error_generators::take(one, 9));
+    core::Console::log(temper_globals::console.value, error_generators::take(squares(10), 9));
+    core::Console::log(temper_globals::console.value, error_generators::take(core::generator_of(count(2)), 9));
     auto fn = []() -> std::shared_ptr<core::Generator<int32_t>> {
       std::shared_ptr<int32_t> caseIndex = std::make_shared<int32_t>(0);
       auto convertedCoroutine = [=](std::shared_ptr<core::Generator<int32_t>>) -> core::Expected<std::shared_ptr<core::GeneratorResult<int32_t>>, std::shared_ptr<core::BrokenGenerator>> {
@@ -352,10 +382,71 @@ void global_init_init() {
       };
       return core::adapt_generator_fn<int32_t>(convertedCoroutine);
     };
-    core::Console::log(console, error_generators::take(error_generators::generated<int32_t>(fn), 9));
-    core::Console::log(console, error_generators::firstTwo(count(1)));
-    core::Console::log(console, error_generators::take(error_generators::doubled(upTo(2)), 9));
-    core::Console::log(console, error_generators::take(error_generators::doubled(core::generator_of(count(2))), 9));
+    core::Console::log(temper_globals::console.value, error_generators::take(error_generators::generated<int32_t>(fn), 9));
+    core::Console::log(temper_globals::console.value, error_generators::firstTwo(count(1)));
+    core::Console::log(temper_globals::console.value, error_generators::take(error_generators::doubled(upTo(2)), 9));
+    core::Console::log(temper_globals::console.value, error_generators::take(error_generators::doubled(core::generator_of(count(2))), 9));
+    temper_globals::ready.value = core::PromiseBuilderNs::make<int32_t>();
+    auto fn2 = []() -> std::shared_ptr<core::SafeGenerator<std::shared_ptr<core::Empty>>> {
+      std::shared_ptr<int32_t> caseIndex = std::make_shared<int32_t>(0);
+      std::shared_ptr<std::shared_ptr<Late>> e2 = std::make_shared<std::shared_ptr<Late>>(nullptr);
+      std::shared_ptr<std::shared_ptr<TooBig>> e = std::make_shared<std::shared_ptr<TooBig>>(nullptr);
+      std::shared_ptr<std::shared_ptr<core::Promise<int32_t>>> awaited = std::make_shared<std::shared_ptr<core::Promise<int32_t>>>(nullptr);
+      auto convertedCoroutine = [=](std::shared_ptr<core::SafeGenerator<std::shared_ptr<core::Empty>>> generator) -> std::shared_ptr<core::GeneratorResult<std::shared_ptr<core::Empty>>> {
+        while (true) {
+          int32_t caseIndexLocal = (*caseIndex);
+          *caseIndex = -1;
+          switch (caseIndexLocal) {
+            case 0: {
+              auto tooBigResult = tooBig(16);
+              if (!tooBigResult.has_value()) {
+                std::shared_ptr<TooBig> failure = tooBigResult.error();
+                *e = failure;
+                *caseIndex = 2;
+                continue;
+              }
+              *caseIndex = -1;
+              break;
+            }
+            case 1:
+              core::Console::log(temper_globals::console.value, "awaited: " + error_generators::why(core::to_base<core::Failure>((*e2))));
+              *caseIndex = -1;
+              break;
+            case 2:
+              *awaited = core::getpromise(temper_globals::ready.value);
+              *caseIndex = 4;
+              core::awake_upon((*awaited), generator);
+              return core::ValueResult<std::shared_ptr<core::Empty>>::make(core::empty());
+            case 3: {
+              auto result = [&]() -> core::Expected<void, std::shared_ptr<Late>> {
+                return core::unexpected(core::with_cause(Late::make(), (*e)));
+              }();
+              if (!result.has_value()) {
+                std::shared_ptr<Late> failure = result.error();
+                *e2 = failure;
+                *caseIndex = 1;
+                continue;
+              }
+              break;
+            }
+            case 4: {
+              auto Result = core::get_promise_result_sync((*awaited));
+              if (!Result.has_value()) {
+                *caseIndex = 3;
+                continue;
+              }
+              *caseIndex = 3;
+              break;
+            }
+            default:
+              return core::doneResult();
+          }
+        }
+      };
+      return core::safe_adapt_generator_fn<std::shared_ptr<core::Empty>>(convertedCoroutine);
+    };
+    core::async_run(fn2);
+    core::complete(temper_globals::ready.value, 1);
   });
 }
 

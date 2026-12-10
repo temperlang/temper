@@ -353,25 +353,25 @@ class D {
     (Set
       ^p:57
       (Fn (Let ^v:60 Int) Void (Block (Assign q:53 (Call d:2 v:60 v:60)) #void)))))
-error 279..295: Cannot throw Oops from a function without Oops in its return type
-error 334..350: Cannot throw Oops from a function without Oops in its return type
-error 376..380: Cannot throw Oops from a function without Oops in its return type
-error 427..431: Cannot throw Oops from a function without Oops in its return type
-error 467..471: Cannot throw Oops from a function without Oops in its return type
-error 504..511: Cannot throw Oops from a function without Oops in its return type
-error 536..543: Cannot throw Oops from a function without Oops in its return type
-error 687..694: Cannot throw Oops from a function without Oops in its return type
-error 726..733: Cannot throw Oops from a function without Oops in its return type
-error 801..808: Cannot throw Oops from a function without Oops in its return type
-error 873..889: Cannot throw Oops from a function without Oops in its return type
-error 951..958: Cannot throw Oops from a function without Oops in its return type
-error 1010..1017: Cannot throw Oops from a function without Oops in its return type
+error 279..295: This throw fails with Oops, but this function can't; declare `throws Oops`
+error 334..350: This throw fails with Oops, but this function can't; declare `throws Oops`
+error 376..380: This call may fail with Oops, but this function can't; handle it with orelse or catch, or declare `throws Oops`
+error 427..431: This call may fail with Oops, but this function can't; handle it with orelse or catch, or declare `throws Oops`
+error 467..471: This call may fail with Oops, but this function can't; handle it with orelse or catch, or declare `throws Oops`
+error 504..511: This call may fail with Oops, but this function can't; handle it with orelse or catch, or declare `throws Oops`
+error 536..543: This call may fail with Oops, but this function can't; handle it with orelse or catch, or declare `throws Oops`
+error 687..694: This call may fail with Oops, but this function can't; handle it with orelse or catch, or declare `throws Oops`
+error 726..733: This call may fail with Oops, but this function can't; handle it with orelse or catch, or declare `throws Oops`
+error 801..808: This call may fail with Oops, but this function can't; handle it with orelse or catch, or declare `throws Oops`
+error 873..889: This throw fails with Oops, but this function can't; declare `throws Oops`
+error 951..958: This call may fail with Oops, but this function can't; handle it with orelse or catch, or declare `throws Oops`
+error 1010..1017: This call may fail with Oops, but this function can't; handle it with orelse or catch, or declare `throws Oops`
 error 997..1019: f needs a declared type, such as a @fun interface, since a function literal takes its type from the type wanted
-error 1064..1071: Cannot throw Oops from a function without Oops in its return type
-error 1125..1132: Cannot throw Oops from a function without Oops in its return type
-error 1219..1226: Cannot throw Oops from a function without Oops in its return type
-error 1288..1295: Cannot throw Oops from a function without Oops in its return type
-error 1333..1340: Cannot throw Oops from a function without Oops in its return type
+error 1064..1071: This call may fail with Oops, but this function can't; handle it with orelse or catch, or declare `throws Oops`
+error 1125..1132: This call may fail with Oops, but this function can't; handle it with orelse or catch, or declare `throws Oops`
+error 1219..1226: This call may fail with Oops, but this function can't; handle it with orelse or catch, or declare `throws Oops`
+error 1288..1295: This call may fail with Oops, but this function can't; handle it with orelse or catch, or declare `throws Oops`
+error 1333..1340: This call may fail with Oops, but this function can't; handle it with orelse or catch, or declare `throws Oops`
 
 === what may fail where it can
 sealed interface Problem extends Error {}
@@ -471,7 +471,7 @@ console.log("${d(1, (n - 2))}") orelse console.log("top level");
     (Call (Call . console \log) (Call cat (Call d:2 1 (Call - n:4 2))))
     (Call (Call . console \log) "top level"))
   #void)
-error 544..560: Cannot throw Oops from a function without Oops in its return type
+error 544..560: This throw fails with Oops, but this function can't; declare `throws Oops`
 error 749..749: Explicit return type required
 error 746..769: f needs a declared type, such as a @fun interface, since a function literal takes its type from the type wanted
 log top level
@@ -556,30 +556,30 @@ let b9(s: String): Int { s.toInt32(null) }
   (Let
     ^b9:17
     (Fn (Let ^s:32 String) Int (Block (Call (Call . s:32 \toInt32) null)))))
-error 64..75: Cannot throw ParseError from a function without ParseError in its return type
+error 64..75: This call may fail with ParseError, but this function can't; handle it with orelse or catch, or declare `throws ParseError`
 error 100..112: Cannot assign to Int32 from String
 error 146..149: Expected subtype of Int32, but got String
 error 140..150: Cannot assign to String from Int32
 error 188..191: Expected subtype of Int32?, but got String
-error 178..192: Cannot throw ParseError from a function without ParseError in its return type
+error 178..192: This call may fail with ParseError, but this function can't; handle it with orelse or catch, or declare `throws ParseError`
 error 220..229: Cannot assign to Int32 from Boolean
-error 258..269: Cannot throw ParseError from a function without ParseError in its return type
+error 258..269: This call may fail with ParseError, but this function can't; handle it with orelse or catch, or declare `throws ParseError`
 error 309..310: Expected subtype of Float64, but got Int32
 error 302..311: Cannot assign to Float64 from Boolean
 error 339..355: Wrong number of arguments.  Expected 1
-error 377..401: Cannot throw InvalidCodePoint from a function without InvalidCodePoint in its return type
+error 377..401: This call may fail with InvalidCodePoint, but this function can't; handle it with orelse or catch, or declare `throws InvalidCodePoint`
 error 420..430: Cannot assign to Int32 from Float64
-error 449..462: Cannot throw ParseError from a function without ParseError in its return type
+error 449..462: This call may fail with ParseError, but this function can't; handle it with orelse or catch, or declare `throws ParseError`
 error 509..522: Actual arguments do not match signature: (Int32, Int32) -> Int32 expected [Int32, Int32], but got [Int32, Float64]
-error 509..522: Cannot throw ParseError from a function without ParseError in its return type
+error 509..522: This call may fail with ParseError, but this function can't; handle it with orelse or catch, or declare `throws ParseError`
 error 551..563: Cannot assign to Int32 from String
 error 610..623: Actual arguments do not match signature: (Int32, Int32) -> Int32 expected [Int32, Int32], but got [Int32, Float64]
 error 662..663: Expected subtype of String, but got Int32
 error 654..664: Cannot assign to String from List<String>
-error 696..709: Cannot throw ParseError from a function without ParseError in its return type
+error 696..709: This call may fail with ParseError, but this function can't; handle it with orelse or catch, or declare `throws ParseError`
 error 759..760: Expected subtype of Float64, but got Int32
 error 745..761: Cannot assign to Int32 from Float64
-error 789..804: Cannot throw ParseError from a function without ParseError in its return type
+error 789..804: This call may fail with ParseError, but this function can't; handle it with orelse or catch, or declare `throws ParseError`
 
 === generic builtin types' members have core's signatures
 // With the receiver's type arguments put in, inherited from `Listed` or
@@ -745,8 +745,8 @@ error 1448..1449: Expected subtype of String, but got Int32
 error 1476..1484: Cannot assign to Listed<Int32> from Listed<String>
 error 1505..1523: Cannot assign to String from Int32
 error 1551..1561: Cannot assign to Map<Int32, Int32> from Map<String, Int32>
-error 1629..1635: Cannot throw MissingKey from a function without MissingKey in its return type
-error 1648..1658: Cannot throw MissingKey from a function without MissingKey in its return type
+error 1629..1635: This call may fail with MissingKey, but this function can't; handle it with orelse or catch, or declare `throws MissingKey`
+error 1648..1658: This call may fail with MissingKey, but this function can't; handle it with orelse or catch, or declare `throws MissingKey`
 error 1727..1736: No member length in List<Int32>?
 
 === builtin generic methods' own type parameters are solved per call
@@ -965,44 +965,44 @@ let e8(s: String): Boolean { !(s.toInt32()) }
       Boolean
       (Block (Call ! (Call (Call . s:45 \toInt32)))))))
 error 325..338: Actual arguments do not match signature: (Int32, Int32) -> Int32 expected [Int32, Int32], but got [Int32, Float64]
-error 325..338: Cannot throw ParseError from a function without ParseError in its return type
-error 369..382: Cannot throw ParseError from a function without ParseError in its return type
-error 413..424: Cannot throw ParseError from a function without ParseError in its return type
+error 325..338: This call may fail with ParseError, but this function can't; handle it with orelse or catch, or declare `throws ParseError`
+error 369..382: This call may fail with ParseError, but this function can't; handle it with orelse or catch, or declare `throws ParseError`
+error 413..424: This call may fail with ParseError, but this function can't; handle it with orelse or catch, or declare `throws ParseError`
 error 457..468: Actual arguments do not match signature: (Float64, Float64) -> Float64 expected [Float64, Float64], but got [Float64, Int32]
 error 451..468: Cannot assign to Int32 from Float64
-error 457..468: Cannot throw ParseError from a function without ParseError in its return type
+error 457..468: This call may fail with ParseError, but this function can't; handle it with orelse or catch, or declare `throws ParseError`
 error 524..527: Actual arguments do not match signature: (Float64, Float64) -> Float64 expected [Float64, Float64], but got [Float64, Int32]
 error 518..527: Cannot assign to Int32 from Float64
-error 524..527: Cannot throw Oops from a function without Oops in its return type
+error 524..527: This call may fail with Oops, but this function can't; handle it with orelse or catch, or declare `throws Oops`
 error 559..564: Actual arguments do not match signature: (Float64, Float64) -> Float64 expected [Float64, Float64], but got [Float64, Int32]
 error 552..565: Cannot assign to Int32 from Float64
-error 597..608: Cannot throw ParseError from a function without ParseError in its return type
-error 627..649: Cannot throw ParseError from a function without ParseError in its return type
-error 671..701: Cannot throw InvalidCodePoint from a function without InvalidCodePoint in its return type
-error 729..752: Cannot throw InvalidCodePoint from a function without InvalidCodePoint in its return type
+error 597..608: This call may fail with ParseError, but this function can't; handle it with orelse or catch, or declare `throws ParseError`
+error 627..649: This call may fail with ParseError, but this function can't; handle it with orelse or catch, or declare `throws ParseError`
+error 671..701: This call may fail with InvalidCodePoint, but this function can't; handle it with orelse or catch, or declare `throws InvalidCodePoint`
+error 729..752: This call may fail with InvalidCodePoint, but this function can't; handle it with orelse or catch, or declare `throws InvalidCodePoint`
 error 780..797: Wrong number of arguments.  Expected 1
 error 790..793: Expected subtype of Int32?, but got Float64
 error 891..896: Cannot assign to String from StringIndex
 error 958..965: Wrong number of arguments.  Expected 1
 error 992..995: Expected subtype of Int32, but got String
-error 990..996: Cannot throw Oops from a function without Oops in its return type
+error 990..996: This call may fail with Oops, but this function can't; handle it with orelse or catch, or declare `throws Oops`
 error 1027..1031: Actual arguments do not match signature: (Float64, Float64) -> Float64 expected [Float64, Float64], but got [Float64, Int32]
 error 1021..1031: Cannot assign to Int32 from Float64
-error 1027..1031: Cannot throw Oops from a function without Oops in its return type
-error 1060..1064: Cannot throw Oops from a function without Oops in its return type
+error 1027..1031: This call may fail with Oops, but this function can't; handle it with orelse or catch, or declare `throws Oops`
+error 1060..1064: This call may fail with Oops, but this function can't; handle it with orelse or catch, or declare `throws Oops`
 error 1097..1101: Actual arguments do not match signature: (Float64, Float64) -> Float64 expected [Float64, Float64], but got [Float64, Int32]
 error 1089..1102: Cannot assign to Int32 from Float64
-error 1097..1101: Cannot throw Oops from a function without Oops in its return type
+error 1097..1101: This call may fail with Oops, but this function can't; handle it with orelse or catch, or declare `throws Oops`
 error 1135..1139: Actual arguments do not match signature: (Float64, Float64) -> Float64 expected [Float64, Float64], but got [Float64, Int32]
 error 1129..1139: Expected subtype of Int32, but got Float64
-error 1135..1139: Cannot throw Oops from a function without Oops in its return type
-error 1127..1140: Cannot throw Oops from a function without Oops in its return type
+error 1135..1139: This call may fail with Oops, but this function can't; handle it with orelse or catch, or declare `throws Oops`
+error 1127..1140: This call may fail with Oops, but this function can't; handle it with orelse or catch, or declare `throws Oops`
 error 1184..1195: Actual arguments do not match signature: (Float64, Float64) -> Float64 expected [Float64, Float64], but got [Float64, Int32]
 error 1178..1195: Expected subtype of Int32?, but got Float64
-error 1184..1195: Cannot throw ParseError from a function without ParseError in its return type
-error 1168..1196: Cannot throw ParseError from a function without ParseError in its return type
+error 1184..1195: This call may fail with ParseError, but this function can't; handle it with orelse or catch, or declare `throws ParseError`
+error 1168..1196: This call may fail with ParseError, but this function can't; handle it with orelse or catch, or declare `throws ParseError`
 error 1230..1241: Expected subtype of Boolean, but got Int32
-error 1230..1241: Cannot throw ParseError from a function without ParseError in its return type
+error 1230..1241: This call may fail with ParseError, but this function can't; handle it with orelse or catch, or declare `throws ParseError`
 
 === what may fail: constructors that say so
 // Kotlin doesn't fold a constructor's call, so reports one with constant
@@ -1053,8 +1053,8 @@ let n6(): C { new C(1, 2) }
     (Fn (Let ^a:20 Int) (Call throws C:2 Oops:1) (Block (Call new C:2 a:20))))
   (Let ^n5:8 (Fn D:3 (Block (Call new D:3 1))))
   (Let ^n6:9 (Fn C:2 (Block (Call new C:2 1 2)))))
-error 388..396: Cannot throw Oops from a function without Oops in its return type
-error 419..427: Cannot throw Oops from a function without Oops in its return type
+error 388..396: This call may fail with Oops, but this function can't; handle it with orelse or catch, or declare `throws Oops`
+error 419..427: This call may fail with Oops, but this function can't; handle it with orelse or catch, or declare `throws Oops`
 error 567..578: Wrong number of arguments.  Expected 1
 
 === what may fail in operators' arguments
@@ -1150,28 +1150,28 @@ let b4(n: Int): Float64 { mi(n) ** mf(n) }
       Float64
       (Block (Call ** (Call mi:4 n:40) (Call mf:5 n:40))))))
 error 529..532: Actual arguments do not match signature: (Int32, Int32) -> Int32 expected [Int32, Int32], but got [String, Int32]
-error 535..540: Cannot throw Oops from a function without Oops in its return type
+error 535..540: This call may fail with Oops, but this function can't; handle it with orelse or catch, or declare `throws Oops`
 error 576..581: Actual arguments do not match signature: (String, String) -> Boolean expected [String, String], but got [String, Int32]
-error 576..581: Cannot throw Oops from a function without Oops in its return type
+error 576..581: This call may fail with Oops, but this function can't; handle it with orelse or catch, or declare `throws Oops`
 error 616..617: K does not support infix `==`; give it a method marked `@operator("==")`
-error 621..626: Cannot throw Oops from a function without Oops in its return type
+error 621..626: This call may fail with Oops, but this function can't; handle it with orelse or catch, or declare `throws Oops`
 error 661..671: K does not support infix `==`; give it a method marked `@operator("==")`
-error 661..666: Cannot throw Oops from a function without Oops in its return type
+error 661..666: This call may fail with Oops, but this function can't; handle it with orelse or catch, or declare `throws Oops`
 error 704..707: Actual arguments do not match signature: (Int32, Int32) -> Int32 expected [Int32, Int32], but got [Int32, String]
-error 696..701: Cannot throw Oops from a function without Oops in its return type
+error 696..701: This call may fail with Oops, but this function can't; handle it with orelse or catch, or declare `throws Oops`
 error 741..746: Actual arguments do not match signature: (Int32, Int32) -> Boolean expected [Int32, Int32], but got [Int32, K]
-error 741..746: Cannot throw Oops from a function without Oops in its return type
+error 741..746: This call may fail with Oops, but this function can't; handle it with orelse or catch, or declare `throws Oops`
 error 786..791: Actual arguments do not match signature: (H, H) -> Boolean expected [H, H], but got [H, K]
-error 786..791: Cannot throw Oops from a function without Oops in its return type
+error 786..791: This call may fail with Oops, but this function can't; handle it with orelse or catch, or declare `throws Oops`
 error 829..832: Expected subtype of Float64, but got String
-error 820..825: Cannot throw Oops from a function without Oops in its return type
+error 820..825: This call may fail with Oops, but this function can't; handle it with orelse or catch, or declare `throws Oops`
 error 861..864: Expected subtype of Float64, but got String
-error 868..873: Cannot throw Oops from a function without Oops in its return type
+error 868..873: This call may fail with Oops, but this function can't; handle it with orelse or catch, or declare `throws Oops`
 error 903..908: Expected subtype of Boolean, but got Int32
-error 903..908: Cannot throw Oops from a function without Oops in its return type
+error 903..908: This call may fail with Oops, but this function can't; handle it with orelse or catch, or declare `throws Oops`
 error 937..942: Expected subtype of Float64, but got Int32
-error 937..942: Cannot throw Oops from a function without Oops in its return type
-error 946..951: Cannot throw Oops from a function without Oops in its return type
+error 937..942: This call may fail with Oops, but this function can't; handle it with orelse or catch, or declare `throws Oops`
+error 946..951: This call may fail with Oops, but this function can't; handle it with orelse or catch, or declare `throws Oops`
 
 === Console, getConsole, and Equatable are core's, named as in Kotlin Temper
 class Quiet extends Console {

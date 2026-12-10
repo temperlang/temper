@@ -3,7 +3,6 @@ package host_exceptions_an_await;
 import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Function;
-import java.util.function.IntSupplier;
 import java.util.function.Supplier;
 import java.util.logging.Logger;
 import temper.core.BrokenPromise;
@@ -22,14 +21,6 @@ public final class HostExceptionsAnAwaitGlobal {
 
     public static int hostFails(int n) throws Oops {
         return HostExceptionsAnAwaitConnected.hostFails(n);
-    }
-
-    public static int specific(IntSupplier f) {
-        try {
-            return f.getAsInt();
-        } catch (Oops ignored) {
-            return -1;
-        }
     }
 
     public static CompletableFuture<Integer> hostBroken() {

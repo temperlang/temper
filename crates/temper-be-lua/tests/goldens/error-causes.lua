@@ -317,6 +317,96 @@ local function report(name, e)
   return 0
 end
 
+---@param ns integer[]
+---@return integer
+local function looped(ns)
+  ---@type integer
+  local t
+  local t_1, e = temper.catch(function()
+    t = first(10)
+  end, First)
+  if not t_1 then
+    do
+      local length = temper.list_length(ns)
+      local i = 0
+      while i < length do
+        local n = temper.list_get(ns, i)
+        i = temper.int32_add(i, 1)
+        if n > 12 then
+          error(temper.with_cause(First(n), e))
+        end
+      end
+    end
+    t = 0
+  end
+  return t
+end
+
+---@return integer
+local function nested()
+  ---@type integer
+  local t
+  if not temper.catch(function()
+    t = first(11)
+  end, First) then
+    ---@type integer
+    local t_1
+    local t_2, f = temper.catch(function()
+      t_1 = second()
+    end, Second)
+    if not t_2 then
+      error(temper.with_cause(First(12), f))
+    end
+    t = t_1
+  end
+  return t
+end
+
+---@return integer
+local function after()
+  ---@type integer
+  local t
+  local t_1, e = temper.catch(function()
+    t = first(13)
+  end, First)
+  if not t_1 then
+    if not temper.catch(function()
+      second()
+    end, Second) then
+    end
+    error(temper.with_cause(Second(), e))
+  end
+  return t
+end
+
+---@param f fun(): integer
+---@return integer
+local function calling(f)
+  return f()
+end
+
+---@return integer
+local function literal()
+  ---@type integer
+  local t
+  if not temper.catch(function()
+    t = first(14)
+  end, First) then
+    ---@return integer
+    local function fn()
+      error(Second())
+    end
+    t = calling(fn)
+  end
+  return t
+end
+
+---@param make fun(): temper.Generator
+---@return temper.Generator
+local function made(make)
+  return make()
+end
+
 temper.log(firstCause("x"))
 temper.log(retryCause("y", 1) .. "; " .. retryCause("z", 3))
 kept = First(0)
@@ -375,6 +465,49 @@ end, First)
 if not t_8 then
   report("made before", e9)
 end
+local t_9, e10 = temper.catch(function()
+  looped({ 15 })
+end, ErrorCausesError)
+if not t_9 then
+  report("looped", e10)
+end
+local t_10, e11 = temper.catch(function()
+  nested()
+end, ErrorCausesError)
+if not t_10 then
+  report("nested", e11)
+end
+local t_11, e12 = temper.catch(function()
+  after()
+end, ErrorCausesError)
+if not t_11 then
+  report("after", e12)
+end
+local t_12, e13 = temper.catch(function()
+  literal()
+end, ErrorCausesError)
+if not t_12 then
+  report("literal", e13)
+end
+
+local function fn()
+  local t_1, e2 = temper.catch(function()
+    local t, e = temper.catch(function()
+      first(17)
+    end, First)
+    if not t then
+      temper.yield(1)
+      error(temper.with_cause(Second(), e))
+    end
+  end, Second)
+  if not t_1 then
+    report("yielded", e2)
+  end
+end
+
+local g = made(temper.adapt_generator_fn(fn))
+temper.generator_next(g)
+temper.generator_next(g)
 
 return {
   ErrorCausesError = ErrorCausesError,

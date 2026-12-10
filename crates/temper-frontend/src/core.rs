@@ -196,6 +196,15 @@ pub fn member_fn(tree: &Tree, member: NodeId) -> Option<NodeId> {
         .then_some(f)
 }
 
+/// A class's own constructor, the member that declares it, if it has
+/// one.
+pub fn constructor(tree: &Tree, class: NodeId) -> Option<NodeId> {
+    let (_, _, members) = class_parts(tree, class);
+    (members.iter().copied()).find(|&m| {
+        tree.data(m) & ROLE_MASK == ROLE_CONSTRUCTOR && tree.data(m) & MEMBER_STATIC == 0
+    })
+}
+
 /// A class's constructor parameters, each a `Let`: its constructor's, or
 /// if it has none, its header's (`class C(public x: Int)`), which the
 /// implied constructor takes. Fields declared in the body aren't among
@@ -204,10 +213,7 @@ pub fn constructor_params(tree: &Tree, class: NodeId) -> Vec<NodeId> {
     let (_, _, members) = class_parts(tree, class);
     let role = |m: NodeId| tree.data(m) & ROLE_MASK;
     let is_static = |m: NodeId| tree.data(m) & MEMBER_STATIC != 0;
-    if let Some(&c) = members
-        .iter()
-        .find(|&&m| role(m) == ROLE_CONSTRUCTOR && !is_static(m))
-    {
+    if let Some(c) = constructor(tree, class) {
         return let_parts(tree, c)
             .2
             .map(|f| fn_parts(tree, f).0)

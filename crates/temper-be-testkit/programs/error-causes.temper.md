@@ -113,3 +113,63 @@ thrown before: first (n: 5)
 made before: first (n: 7)
 made before: first (n: 7)
 ```
+
+## Whose handler
+
+A cause comes from the handler whose own function the `throw` is in,
+a `for … of` body included, which is part of the function around it,
+and the innermost where handlers nest. A function literal written in a
+handler is a function of its own, so its `throw new` takes no cause. A
+`throw new` after a `yield` in a handler still takes it, as after an
+`await` (in `error-generators`, which C#'s host code here doesn't run,
+as when an `await` resumes is up to the host):
+
+    let looped(ns: List<Int>): Int throws ErrorCausesError {
+      first(10) catch (e) {
+        for (let n of ns) {
+          if (n > 12) { throw new First(n); }
+        }
+        0
+      }
+    }
+    let nested(): Int throws ErrorCausesError {
+      first(11) catch (e) {
+        second() catch (f) { throw new First(12); }
+      }
+    }
+    let after(): Int throws ErrorCausesError {
+      first(13) catch (e) {
+        second() orelse 0;
+        throw new Second();
+      }
+    }
+    let calling(f: fn (): Int throws Second): Int throws Second { try f() }
+    let literal(): Int throws ErrorCausesError {
+      first(14) catch (e) {
+        try calling(fn (): Int throws Second { throw new Second() })
+      }
+    }
+    looped([15]) catch (e) { report("looped", e) };
+    nested() catch (e) { report("nested", e) };
+    after() catch (e) { report("after", e) };
+    literal() catch (e) { report("literal", e) };
+
+    let made(make: fn (): SafeGenerator<Int>): SafeGenerator<Int> { make() }
+    let g = made { (): GeneratorResult<Int> extends GeneratorFn =>
+      do {
+        first(17) catch (e) {
+          yield 1;
+          throw new Second();
+        }
+      } catch (e) { report("yielded", e) };
+    };
+    g.nextSafe();
+    g.nextSafe();
+
+```log
+looped: first (n: 15) <- first (n: 10)
+nested: first (n: 12) <- second
+after: second <- first (n: 13)
+literal: second
+yielded: second <- first (n: 17)
+```

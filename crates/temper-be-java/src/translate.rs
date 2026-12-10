@@ -1804,16 +1804,21 @@ impl<'a> Translator<'a> {
                 self.made = p.nodes.ty(id);
                 self.connected(ctor, p.nodes.list(args))?
             }
-            // With its type arguments, which Java may not infer.
+            // With its type arguments, which Java may not infer, but not
+            // its error parameters', which Java's class doesn't have.
             Node::New { ctor, args, .. } => {
                 let class = self.class_name(p.decls.get(ctor).owner);
                 let class = match self.p.types.get(p.nodes.ty(id)) {
-                    TypeData::Nominal { args, .. } if !p.types.list(args).is_empty() => {
+                    TypeData::Nominal { decl, args } => {
+                        let args = p.types.list(args);
                         let mut texts = Vec::new();
-                        for &a in p.types.list(args) {
+                        for a in temper_tmpl::declared_errors::unchecked_args(p, decl, args) {
                             texts.push(self.type_arg(a)?);
                         }
-                        format!("{class}<{}>", texts.join(", "))
+                        match texts.is_empty() {
+                            true => class,
+                            false => format!("{class}<{}>", texts.join(", ")),
+                        }
                     }
                     _ => class,
                 };

@@ -20,6 +20,18 @@ pub(crate) fn init() -> temper_core::Result<()> {
                 shown("a", "x"),
                 shown("y", "z")
             );
+            let unready = {
+                let subject = {
+                    let subject2 =
+                        (|| Ok::<_, NotFound>(Some(Unready::new()?)))().unwrap_or_else(|e2| {
+                            println!("unready: no {}", e2.0.key);
+                            None
+                        });
+                    subject2.as_ref().map(|subject2| subject2.0.value)
+                };
+                subject.unwrap_or(-1)
+            };
+            println!("{}, {}, {unready}", made("b"), made("x"));
             {
                 let list: temper_core::List<Arc<String>> = Arc::new(vec![
                     Arc::new("+".to_string()),
@@ -44,17 +56,17 @@ pub(crate) fn init() -> temper_core::Result<()> {
                     if let Some(held) = held {
                         s = held;
                     } else {
-                        let e2 = caught.clone().unwrap();
-                        println!("{}", describe(e2.clone()));
+                        let e3 = caught.clone().unwrap();
+                        println!("{}", describe(e3.clone()));
                         continue;
                     }
                     println!("{s}");
                 }
             }
-            let code = parse_sign("?").unwrap_or_else(|e3| {
-                if temper_core::is::<EmptyText>(e3.clone()) {
+            let code = parse_sign("?").unwrap_or_else(|e4| {
+                if temper_core::is::<EmptyText>(e4.clone()) {
                     0
-                } else if temper_core::is::<BadSign>(e3.clone()) {
+                } else if temper_core::is::<BadSign>(e4.clone()) {
                     9
                 } else {
                     panic!()
@@ -62,8 +74,8 @@ pub(crate) fn init() -> temper_core::Result<()> {
             });
             println!("{code}");
             let mut kept = NotFound::new("none");
-            let v = lookup("k").unwrap_or_else(|e4| {
-                kept = e4.clone();
+            let v = lookup("k").unwrap_or_else(|e5| {
+                kept = e5.clone();
                 -1
             });
             let problems: temper_core::List<NotFound> =
@@ -76,12 +88,12 @@ pub(crate) fn init() -> temper_core::Result<()> {
                     &(|p: NotFound| p.0.key.clone()),
                 )
             );
-            let _w = rethrown(kept.clone()).unwrap_or_else(|e5| {
-                println!("again {}", e5.0.key);
+            let _w = rethrown(kept.clone()).unwrap_or_else(|e6| {
+                println!("again {}", e6.0.key);
                 0
             });
-            let port = setting("port").unwrap_or_else(|e6| {
-                println!("{}", e6.0.setting);
+            let port = setting("port").unwrap_or_else(|e7| {
+                println!("{}", e7.0.setting);
                 -1
             });
             let first = setting("a").unwrap_or(-1);
@@ -104,7 +116,7 @@ pub(crate) fn init() -> temper_core::Result<()> {
             println!(
                 "{called} {called_or_else} {empty} {argued} {summed} <{}>",
                 (|| Ok::<_, NotFound>(Arc::new(lookup("z")?.to_string())))()
-                    .unwrap_or_else(|e7| e7.0.key.clone())
+                    .unwrap_or_else(|e8| e8.0.key.clone())
             );
             println!("{} {}", pair("a", "z"), pair("z", "a"));
             let mut total: i32 = 0;
@@ -164,11 +176,11 @@ pub(crate) fn init() -> temper_core::Result<()> {
                 temper_core::ListedTrait::len(&wrapped.0.all)
             );
             let _ = noted("z");
-            if let Err(e8) = noted("a") {
-                println!("missing {}", e8.0.key);
-            }
-            if let Err(e9) = noted("y") {
+            if let Err(e9) = noted("a") {
                 println!("missing {}", e9.0.key);
+            }
+            if let Err(e10) = noted("y") {
+                println!("missing {}", e10.0.key);
             }
             READY
                 .set(temper_core::PromiseBuilder::new())
@@ -468,6 +480,63 @@ pub(crate) fn shown(a: impl ToArcString, b: impl ToArcString) -> Arc<String> {
         return Arc::new(format!("no {}", e.0.key));
     }
     Arc::new(total.to_string())
+}
+
+struct LookupsStruct {
+    first: i32,
+    second: i32,
+}
+
+#[derive(Clone)]
+pub(crate) struct Lookups(Arc<LookupsStruct>);
+
+impl Lookups {
+    pub fn new(key: impl ToArcString) -> Result<Lookups, NotFound> {
+        let key = key.to_arc_string();
+        Ok(Lookups(Arc::new(LookupsStruct {
+            first: lookup("a")?,
+            second: lookup(key.clone())?,
+        })))
+    }
+}
+
+temper_core::impl_any_value_trait!(Lookups, []);
+
+struct UnreadyStruct {
+    value: i32,
+}
+
+#[derive(Clone)]
+pub(crate) struct Unready(Arc<UnreadyStruct>);
+
+impl Unready {
+    pub fn new() -> Result<Unready, NotFound> {
+        Ok(Unready(Arc::new(UnreadyStruct {
+            value: lookup("u")?,
+        })))
+    }
+}
+
+temper_core::impl_any_value_trait!(Unready, []);
+
+pub(crate) fn made(key: impl ToArcString) -> Arc<String> {
+    let key = key.to_arc_string();
+    let l: Lookups;
+    let mut caught: Option<NotFound> = None;
+    let mut held: Option<Lookups> = None;
+    if let Err(failure) = (|| {
+        held = Some(Lookups::new(key.clone())?);
+        Ok::<_, NotFound>(())
+    })() {
+        caught = Some(failure.clone());
+    }
+    if let Some(held) = &held {
+        l = held.clone();
+    } else {
+        let e = caught.clone().unwrap();
+        return Arc::new(format!("no {}", e.0.key));
+    }
+    Arc::new(format!("{} {}", l.0.first, l.0.second))
 }
 
 #[derive(Clone, Debug)]

@@ -457,7 +457,8 @@ fn is_method(s: &Settled, member: NodeId) -> bool {
 /// Whether an `orelse`'s or `catch`'s fallback needs the error it
 /// handles: for a `catch (e)` binding, `caught()`, or as the cause of a
 /// `throw new` in it, or in a `for … of` body in it, but not in another
-/// function, which may be called anywhere.
+/// function, which may be called anywhere, nor in a nested handler's
+/// fallback, whose own error is the cause there.
 fn needs_error(s: &Settled, fallback: NodeId) -> bool {
     let tree = &s.library.tree;
     let mut stack = vec![fallback];
@@ -471,6 +472,10 @@ fn needs_error(s: &Settled, fallback: NodeId) -> bool {
                 }) =>
             {
                 return true;
+            }
+            NodeKind::Orelse => {
+                stack.push(children[0]);
+                continue;
             }
             NodeKind::Fn | NodeKind::Class
                 if !(s.scopes.of_node(node))

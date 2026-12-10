@@ -379,10 +379,10 @@ error at the comma. The same goes for `throw` and `yield`.
 
 ### Errors
 
-Declared errors (RFC 164, still a proposal) are in progress: they're
-parsed, type checked, and run on the interpreter and in C++, C#, Java,
-JavaScript, Lua, Python, and Rust, and `error case` is still an
-error.
+Declared errors (RFC 164) are classes and sealed interfaces under a
+root that extends core's [*Error*](types.md#interface-error), thrown
+with `throw`, marked with `try` where they propagate, and handled with
+`orelse` or `catch`:
 
 - `throw x` throws an error, and is a value like `return x`.
 - `try` marks errors propagating from all of the expression to its
@@ -403,16 +403,17 @@ error.
 - `catch (e)` handles errors of the expression on its left with a
   block, binding the error as `e`. `do { … } catch (e)` is `catch`
   after a `do` block. Without a binding, use `orelse`: `f() orelse 0`.
-- `error case Name(…)` declares an error type. `error` and `case` stay
-  names everywhere else.
 
 ```temper
-let n = parse(s) catch (e) { log(e); 0 };
-let m = parse(s) orelse 0;
-let v = do { try a(); try b() } catch (e) { fallback };
-error case NotFound;
-error case BadWord(public text: String);
-// ⏸️
+sealed interface WordError extends Error {}
+class BadWord(public text: String) extends WordError {}
+let parse(s: String): Int throws WordError {
+  s.toInt32() orelse throw new BadWord(s)
+}
+let n = parse("4") catch (e) { console.log(e.message); 0 };
+let m = parse("x") orelse 0;
+let total(a: String, b: String): Int throws WordError { try parse(a) + parse(b) }
+let v = do { try parse("1"); try parse("y") } catch (e) { -1 };
 ```
 
 The handler is always a block, as an `if`'s is, so `break`, `continue`,
@@ -428,12 +429,12 @@ without a binding, `f() catch { 0 }`, is an error that points to
 
 ```ebnf
 Catch := Expr "catch" "(" LeftName ")" StmtBlock
-ErrorCase := "error" "case" LeftName CallArgs?
 ```
 
-`try`, `throw`, and `catch` are operators, so none of them can be a
-name, though one after a `.`, as in `promise.catch`, still reads as a
-member's.
+`try`, `throw`, and `catch` are operators. `try` and `catch` are
+reserved: naming a declaration, a parameter, or an assignment's target
+with either is an error, though after a `.`, as in `promise.catch`,
+either reads as a member's name.
 
 How they're typed, for now:
 
@@ -451,6 +452,11 @@ How they're typed, for now:
   its variants, marked with `try`. Any other error must be handled
   there, and converting one is explicit: `f() catch (e)
   { throw new Mine(e.key) }`.
+- A constructor's `throws` covers its class's field initializers too,
+  which need `try` as its body does; a class without a constructor of
+  its own can't fail. A getter, a setter, and `toString()` can't
+  declare `throws`, as nothing marks where Temper calls them: use a
+  method, as `setPercent(v)`.
 - `catch (e)` binds what its left side may fail with, the closest type
   of all of it, so a `when (e)` over a sealed error type needs no
   `else`. `orelse` handles any error.
@@ -482,7 +488,7 @@ A `{` ... `}` delimited block of statements.
 ### Syntax for *Expr*
 
 ```ebnf
-Expr := Jump | AwaitReturnThrowYield | ErrorCase | Catch | Id | SymbolLiteral | List | New | Prefix | SpecialDot | RegularDot | StringExpr | TaggedString | Call | DecoratedExpr | "(" ((Disallowed: ()) TopLevelNoGarbageNoComment | Garbage) ")" | OfExpr | Throws | Infix | Postfix | Member | Specialize | Literal | RegExp | Obj | RawBlock | "(" Garbage
+Expr := Jump | AwaitReturnThrowYield | Catch | Id | SymbolLiteral | List | New | Prefix | SpecialDot | RegularDot | StringExpr | TaggedString | Call | DecoratedExpr | "(" ((Disallowed: ()) TopLevelNoGarbageNoComment | Garbage) ")" | OfExpr | Throws | Infix | Postfix | Member | Specialize | Literal | RegExp | Obj | RawBlock | "(" Garbage
 ```
 
 An expression is evaluated to produce a result and/or a side effect.

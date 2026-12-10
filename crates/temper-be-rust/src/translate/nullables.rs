@@ -34,7 +34,7 @@ use super::{Frame, InPlace, R, Translator, Want, not_yet};
 use crate::ops::{self, Spelling};
 use crate::tree::{Bin, Block, Expr, Fail, Stmt, Unary, panic_caused_by};
 use temper_tmpl::analysis::{binds_nullable, checks_type_param, walk};
-use temper_tmpl::declared_errors::{handled_type, jumps_out};
+use temper_tmpl::declared_errors::{handled_type, jumps_out, may_fail};
 use temper_tmpl::{DeclId, Flags, Node, NodeId, TypeId};
 
 impl Translator<'_> {
@@ -438,15 +438,14 @@ impl Translator<'_> {
         let ty = p.nodes.ty(body);
         let mut stmts = Vec::new();
         // Whether a statement before the value may fail, with a `?`, and
-        // whether one before the last may.
+        // whether one before the last may; not where a handler in it
+        // handles that.
         let (mut stmts_fail, mut before_last_fail) = (false, false);
         let value = match p.nodes.get(body) {
             Node::BlockValue { stmts: kids, value } => {
                 for &s in p.nodes.list(kids) {
                     before_last_fail = stmts_fail;
-                    walk(p, s, &mut |n| {
-                        stmts_fail |= p.nodes.flags(n).contains(Flags::MAY_FAIL);
-                    });
+                    stmts_fail |= may_fail(p, s);
                     self.stmt(s, &mut stmts)?;
                 }
                 value

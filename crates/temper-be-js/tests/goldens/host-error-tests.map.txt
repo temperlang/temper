@@ -18,115 +18,123 @@
 24:5 -> ../host-error-tests.temper.md:13:5  return "oops"; <- export class Oops extends Oo
 # host-error-tests/test/host_error_tests.test.js
 # generated line:column -> source:line:column, and the text at each
-24:1 -> ../../host-error-tests.temper.md:48:5  /** <- let parsed(text: String): In
-29:1 -> ../../host-error-tests.temper.md:48:5  function parsed(text) { <- let parsed(text: String): In
-29:10 -> ../../host-error-tests.temper.md:48:9 (parsed)  parsed(text) { <- parsed(text: String): Int th
-29:16 -> ../../host-error-tests.temper.md:48:5  (text) { <- let parsed(text: String): In
-30:3 -> ../../host-error-tests.temper.md:49:7  const n = stringToInt32(text <- let n = try text.toInt32();
-31:3 -> ../../host-error-tests.temper.md:50:7  /** @type {number} */ <- let h = hostFails(1) orelse
-32:3 -> ../../host-error-tests.temper.md:50:7  let h; <- let h = hostFails(1) orelse
-33:3 -> ../../host-error-tests.temper.md:50:7  try { <- let h = hostFails(1) orelse
-39:3 -> ../../host-error-tests.temper.md:51:7  return (n + h) | 0; <- n + h
-42:1 -> ../../host-error-tests.temper.md:67:5  /** <- let checked(n: Int): Int thr
-47:1 -> ../../host-error-tests.temper.md:67:5  function checked(n) { <- let checked(n: Int): Int thr
-47:10 -> ../../host-error-tests.temper.md:67:9 (checked)  checked(n) { <- checked(n: Int): Int throws
-47:17 -> ../../host-error-tests.temper.md:67:5  (n) { <- let checked(n: Int): Int thr
-48:3 -> ../../host-error-tests.temper.md:68:7  if (n > 1) { <- if (n > 1) { throw new Oops(
-49:5 -> ../../host-error-tests.temper.md:68:20  throw new Oops(); <- throw new Oops(); }
-51:3 -> ../../host-error-tests.temper.md:69:7  return n; <- n
-54:1 -> ../../host-error-tests.temper.md:71:5  /** <- let counted(texts: List<Stri
-58:1 -> ../../host-error-tests.temper.md:71:5  function counted(texts) { <- let counted(texts: List<Stri
-58:10 -> ../../host-error-tests.temper.md:71:9 (counted)  counted(texts) { <- counted(texts: List<String>)
-58:17 -> ../../host-error-tests.temper.md:71:5  (texts) { <- let counted(texts: List<Stri
-59:3 -> ../../host-error-tests.temper.md:72:7  /** @type {readonly number[] <- let counts = texts.map { t =
-60:3 -> ../../host-error-tests.temper.md:72:7  let counts; <- let counts = texts.map { t =
-61:3 -> ../../host-error-tests.temper.md:72:7  try { <- let counts = texts.map { t =
-67:3 -> ../../host-error-tests.temper.md:73:7  return `[${listedJoin(/** @t <- "[${counts.join(",") { n =>
-70:1 -> ../../host-error-tests.temper.md:83:5  /** <- let generated(make: fn (): G
-74:1 -> ../../host-error-tests.temper.md:83:5  function generated(make) { <- let generated(make: fn (): G
-74:10 -> ../../host-error-tests.temper.md:83:9 (generated)  generated(make) { <- generated(make: fn (): Gener
-74:19 -> ../../host-error-tests.temper.md:83:5  (make) { <- let generated(make: fn (): G
-75:3 -> ../../host-error-tests.temper.md:83:66  return make(); <- make() }
-78:1 -> ../../host-error-tests.temper.md:84:5  /** <- let steps(host: Boolean): Ge
-82:1 -> ../../host-error-tests.temper.md:84:5  function steps(host) { <- let steps(host: Boolean): Ge
-82:10 -> ../../host-error-tests.temper.md:84:9 (steps)  steps(host) { <- steps(host: Boolean): Genera
-82:15 -> ../../host-error-tests.temper.md:84:5  (host) { <- let steps(host: Boolean): Ge
-83:3 -> ../../host-error-tests.temper.md:85:17  /** <- { (): GeneratorResult<Int> t
-87:3 -> ../../host-error-tests.temper.md:85:17  function* fn(doAwait) { <- { (): GeneratorResult<Int> t
-88:5 -> ../../host-error-tests.temper.md:86:9  try { <- do {
-89:7 -> ../../host-error-tests.temper.md:86:9  { <- do {
-90:9 -> ../../host-error-tests.temper.md:86:9  try { <- do {
-91:11 -> ../../host-error-tests.temper.md:87:11  yield 0; <- yield 0;
-92:11 -> ../../host-error-tests.temper.md:88:11  if (host) { <- if (host) { hostFails(1); }
-93:13 -> ../../host-error-tests.temper.md:88:23  hostFails(1); <- hostFails(1); }
-97:11 -> ../../host-error-tests.temper.md:90:11  yield -1; <- yield -1;
-99:9 -> ../../host-error-tests.temper.md:92:9  throw new Oops(); <- throw new Oops();
-106:3 -> ../../host-error-tests.temper.md:85:7  return generated(adaptAwaite <- generated { (): GeneratorRes
-109:1 -> ../../host-error-tests.temper.md:95:5  /** <- let stepped(g: Generator<Int
-113:1 -> ../../host-error-tests.temper.md:95:5  function stepped(g) { <- let stepped(g: Generator<Int
-113:10 -> ../../host-error-tests.temper.md:95:9 (stepped)  stepped(g) { <- stepped(g: Generator<Int>):
-113:17 -> ../../host-error-tests.temper.md:95:5  (g) { <- let stepped(g: Generator<Int
-114:3 -> ../../host-error-tests.temper.md:96:7  try { <- g.next() orelse null;
-119:3 -> ../../host-error-tests.temper.md:97:7  let failed = false; <- g.next() catch (e) { return
-120:3 -> ../../host-error-tests.temper.md:97:7  /** @type {BrokenGenerator | <- g.next() catch (e) { return
-121:3 -> ../../host-error-tests.temper.md:97:7  let caught = null; <- g.next() catch (e) { return
-122:3 -> ../../host-error-tests.temper.md:97:7  try { <- g.next() catch (e) { return
-123:5 -> ../../host-error-tests.temper.md:97:7  g.next(); <- g.next() catch (e) { return
-126:5 -> ../../host-error-tests.temper.md:97:7  caught = failure; <- g.next() catch (e) { return
-127:5 -> ../../host-error-tests.temper.md:97:7  failed = true; <- g.next() catch (e) { return
-129:3 -> ../../host-error-tests.temper.md:97:7  if (failed) { <- g.next() catch (e) { return
-130:5 -> ../../host-error-tests.temper.md:97:26  { <- { return "${e.message}, caus
-131:7 -> ../../host-error-tests.temper.md:97:23  const e = /** @type {BrokenG <- e) { return "${e.message}, c
-132:7 -> ../../host-error-tests.temper.md:97:28  /** @type {boolean} */ <- return "${e.message}, caused
-133:7 -> ../../host-error-tests.temper.md:97:28  let t$0; <- return "${e.message}, caused
-134:7 -> ../../host-error-tests.temper.md:97:28  { <- return "${e.message}, caused
-135:9 -> ../../host-error-tests.temper.md:97:71  const it_ = errorCause(/** @ <- e.cause is Oops}"; };
-138:7 -> ../../host-error-tests.temper.md:97:28  return `${/** @type {Error} <- return "${e.message}, caused
-141:3 -> ../../host-error-tests.temper.md:98:7  return "no error"; <- "no error"
-144:1 -> ../../host-error-tests.temper.md:24:5  it("host errors are panics", <- test("host errors are panics
-148:5 -> ../../host-error-tests.temper.md:25:41  function fn() { <- { let r = hostFails(1) orels
-149:7 -> ../../host-error-tests.temper.md:25:43  /** @type {number} */ <- let r = hostFails(1) orelse
-150:7 -> ../../host-error-tests.temper.md:25:43  let r; <- let r = hostFails(1) orelse
-151:7 -> ../../host-error-tests.temper.md:25:43  try { <- let r = hostFails(1) orelse
-157:7 -> ../../host-error-tests.temper.md:25:75  test.assert(r !== -1, () => <- assert(r != -1); };
-159:5 -> ../../host-error-tests.temper.md:25:7  test.assertPanics(fn, "host <- test.assertPanics("host erro
-160:5 -> ../../host-error-tests.temper.md:26:41  function fn3() { <- { let r = hostFails(2) orels
-161:7 -> ../../host-error-tests.temper.md:26:43  /** @type {number} */ <- let r = hostFails(2) orelse
-162:7 -> ../../host-error-tests.temper.md:26:43  let r; <- let r = hostFails(2) orelse
-163:7 -> ../../host-error-tests.temper.md:26:43  try { <- let r = hostFails(2) orelse
-169:7 -> ../../host-error-tests.temper.md:26:75  test.assert(r !== -1, () => <- assert(r != -1); };
-171:5 -> ../../host-error-tests.temper.md:26:7  test.assertPanics(fn3, "host <- test.assertPanics("host erro
-172:5 -> ../../host-error-tests.temper.md:27:41  function fn4() { <- { let r = hostFails(3) orels
-173:7 -> ../../host-error-tests.temper.md:27:43  /** @type {number} */ <- let r = hostFails(3) orelse
-174:7 -> ../../host-error-tests.temper.md:27:43  let r; <- let r = hostFails(3) orelse
-175:7 -> ../../host-error-tests.temper.md:27:43  try { <- let r = hostFails(3) orelse
-181:7 -> ../../host-error-tests.temper.md:27:75  test.assert(r !== -1, () => <- assert(r != -1); };
-183:5 -> ../../host-error-tests.temper.md:27:7  test.assertPanics(fn4, "host <- test.assertPanics("host erro
-192:1 -> ../../host-error-tests.temper.md:34:5  it("host test failure is no <- test("host test failure is n
-196:5 -> ../../host-error-tests.temper.md:35:25  function fn() { <- { hostFailsTest(); };
-197:7 -> ../../host-error-tests.temper.md:35:27  hostFailsTest(); <- hostFailsTest(); };
-199:5 -> ../../host-error-tests.temper.md:35:7  test.assertPanics(fn); <- test.assertPanics { hostFail
-208:1 -> ../../host-error-tests.temper.md:54:5  it("parse error handler", as <- test("parse error handler")
-212:5 -> ../../host-error-tests.temper.md:55:7  /** @type {number} */ <- let v = parsed("1") orelse -
-213:5 -> ../../host-error-tests.temper.md:55:7  let v; <- let v = parsed("1") orelse -
-214:5 -> ../../host-error-tests.temper.md:55:7  try { <- let v = parsed("1") orelse -
-220:5 -> ../../host-error-tests.temper.md:56:7  test.assert(v !== -1, () => <- assert(v != -1) { "caught" }
-229:1 -> ../../host-error-tests.temper.md:59:5  it("several libraries handle <- test("several libraries hand
-233:5 -> ../../host-error-tests.temper.md:60:7  /** @type {number} */ <- let j = ("2".toInt32() + hos
-234:5 -> ../../host-error-tests.temper.md:60:7  let j; <- let j = ("2".toInt32() + hos
-235:5 -> ../../host-error-tests.temper.md:60:7  try { <- let j = ("2".toInt32() + hos
-239:7 -> ../../host-error-tests.temper.md:61:9  console.log(`caught ${e.mess <- console.log("caught ${e.mess
-242:5 -> ../../host-error-tests.temper.md:64:7  test.assert(j !== -1, () => <- assert(j != -1) { "caught" }
-251:1 -> ../../host-error-tests.temper.md:76:5  it("generic call handler", a <- test("generic call handler")
-255:5 -> ../../host-error-tests.temper.md:77:7  const all = `${counted(Objec <- let all = "${counted(["0", "
-256:5 -> ../../host-error-tests.temper.md:78:7  test.assert(all === "[0,1] [ <- test.assert(all == "[0,1] []
-257:5 -> ../../host-error-tests.temper.md:79:7  /** @type {readonly number[] <- let h = ["0"].map { t => try
-258:5 -> ../../host-error-tests.temper.md:79:7  let h; <- let h = ["0"].map { t => try
-259:5 -> ../../host-error-tests.temper.md:79:7  try { <- let h = ["0"].map { t => try
-265:5 -> ../../host-error-tests.temper.md:80:7  test.assert(listedGet(/** @t <- assert(h[0] != -1) { "caught
-274:1 -> ../../host-error-tests.temper.md:101:5  it("generator step", async f <- test("generator step") { tes
-278:5 -> ../../host-error-tests.temper.md:102:7  const ours = stepped(steps(f <- let ours = stepped(steps(fal
-279:5 -> ../../host-error-tests.temper.md:103:7  const want = "broken generat <- let want = "broken generator
-280:5 -> ../../host-error-tests.temper.md:104:7  test.assert(ours === want, ( <- test.assert(ours == want) {
-281:5 -> ../../host-error-tests.temper.md:105:7  const theirs = stepped(steps <- let theirs = stepped(steps(t
-282:5 -> ../../host-error-tests.temper.md:106:7  test.assert(theirs === "", ( <- assert(theirs == "") { "caug
+24:1 -> ../../host-error-tests.temper.md:49:5  /** <- let specific(f: fn (): Int t
+28:1 -> ../../host-error-tests.temper.md:49:5  function specific(f) { <- let specific(f: fn (): Int t
+28:10 -> ../../host-error-tests.temper.md:49:9 (specific)  specific(f) { <- specific(f: fn (): Int throw
+28:18 -> ../../host-error-tests.temper.md:49:5  (f) { <- let specific(f: fn (): Int t
+29:3 -> ../../host-error-tests.temper.md:50:7  try { <- f() orelse -1
+37:1 -> ../../host-error-tests.temper.md:58:5  /** <- let parsed(text: String): In
+42:1 -> ../../host-error-tests.temper.md:58:5  function parsed(text) { <- let parsed(text: String): In
+42:10 -> ../../host-error-tests.temper.md:58:9 (parsed)  parsed(text) { <- parsed(text: String): Int th
+42:16 -> ../../host-error-tests.temper.md:58:5  (text) { <- let parsed(text: String): In
+43:3 -> ../../host-error-tests.temper.md:59:7  const n = stringToInt32(text <- let n = try text.toInt32();
+44:3 -> ../../host-error-tests.temper.md:60:7  /** @type {number} */ <- let h = hostFails(1) orelse
+45:3 -> ../../host-error-tests.temper.md:60:7  let h; <- let h = hostFails(1) orelse
+46:3 -> ../../host-error-tests.temper.md:60:7  try { <- let h = hostFails(1) orelse
+52:3 -> ../../host-error-tests.temper.md:61:7  return (n + h) | 0; <- n + h
+55:1 -> ../../host-error-tests.temper.md:77:5  /** <- let checked(n: Int): Int thr
+60:1 -> ../../host-error-tests.temper.md:77:5  function checked(n) { <- let checked(n: Int): Int thr
+60:10 -> ../../host-error-tests.temper.md:77:9 (checked)  checked(n) { <- checked(n: Int): Int throws
+60:17 -> ../../host-error-tests.temper.md:77:5  (n) { <- let checked(n: Int): Int thr
+61:3 -> ../../host-error-tests.temper.md:78:7  if (n > 1) { <- if (n > 1) { throw new Oops(
+62:5 -> ../../host-error-tests.temper.md:78:20  throw new Oops(); <- throw new Oops(); }
+64:3 -> ../../host-error-tests.temper.md:79:7  return n; <- n
+67:1 -> ../../host-error-tests.temper.md:81:5  /** <- let counted(texts: List<Stri
+71:1 -> ../../host-error-tests.temper.md:81:5  function counted(texts) { <- let counted(texts: List<Stri
+71:10 -> ../../host-error-tests.temper.md:81:9 (counted)  counted(texts) { <- counted(texts: List<String>)
+71:17 -> ../../host-error-tests.temper.md:81:5  (texts) { <- let counted(texts: List<Stri
+72:3 -> ../../host-error-tests.temper.md:82:7  /** @type {readonly number[] <- let counts = texts.map { t =
+73:3 -> ../../host-error-tests.temper.md:82:7  let counts; <- let counts = texts.map { t =
+74:3 -> ../../host-error-tests.temper.md:82:7  try { <- let counts = texts.map { t =
+80:3 -> ../../host-error-tests.temper.md:83:7  return `[${listedJoin(/** @t <- "[${counts.join(",") { n =>
+83:1 -> ../../host-error-tests.temper.md:93:5  /** <- let generated(make: fn (): G
+87:1 -> ../../host-error-tests.temper.md:93:5  function generated(make) { <- let generated(make: fn (): G
+87:10 -> ../../host-error-tests.temper.md:93:9 (generated)  generated(make) { <- generated(make: fn (): Gener
+87:19 -> ../../host-error-tests.temper.md:93:5  (make) { <- let generated(make: fn (): G
+88:3 -> ../../host-error-tests.temper.md:93:66  return make(); <- make() }
+91:1 -> ../../host-error-tests.temper.md:94:5  /** <- let steps(host: Boolean): Ge
+95:1 -> ../../host-error-tests.temper.md:94:5  function steps(host) { <- let steps(host: Boolean): Ge
+95:10 -> ../../host-error-tests.temper.md:94:9 (steps)  steps(host) { <- steps(host: Boolean): Genera
+95:15 -> ../../host-error-tests.temper.md:94:5  (host) { <- let steps(host: Boolean): Ge
+96:3 -> ../../host-error-tests.temper.md:95:17  /** <- { (): GeneratorResult<Int> t
+100:3 -> ../../host-error-tests.temper.md:95:17  function* fn(doAwait) { <- { (): GeneratorResult<Int> t
+101:5 -> ../../host-error-tests.temper.md:96:9  try { <- do {
+102:7 -> ../../host-error-tests.temper.md:96:9  { <- do {
+103:9 -> ../../host-error-tests.temper.md:96:9  try { <- do {
+104:11 -> ../../host-error-tests.temper.md:97:11  yield 0; <- yield 0;
+105:11 -> ../../host-error-tests.temper.md:98:11  if (host) { <- if (host) { hostFails(1); }
+106:13 -> ../../host-error-tests.temper.md:98:23  hostFails(1); <- hostFails(1); }
+110:11 -> ../../host-error-tests.temper.md:100:11  yield -1; <- yield -1;
+112:9 -> ../../host-error-tests.temper.md:102:9  throw new Oops(); <- throw new Oops();
+119:3 -> ../../host-error-tests.temper.md:95:7  return generated(adaptAwaite <- generated { (): GeneratorRes
+122:1 -> ../../host-error-tests.temper.md:105:5  /** <- let stepped(g: Generator<Int
+126:1 -> ../../host-error-tests.temper.md:105:5  function stepped(g) { <- let stepped(g: Generator<Int
+126:10 -> ../../host-error-tests.temper.md:105:9 (stepped)  stepped(g) { <- stepped(g: Generator<Int>):
+126:17 -> ../../host-error-tests.temper.md:105:5  (g) { <- let stepped(g: Generator<Int
+127:3 -> ../../host-error-tests.temper.md:106:7  try { <- g.next() orelse null;
+132:3 -> ../../host-error-tests.temper.md:107:7  let failed = false; <- g.next() catch (e) { return
+133:3 -> ../../host-error-tests.temper.md:107:7  /** @type {BrokenGenerator | <- g.next() catch (e) { return
+134:3 -> ../../host-error-tests.temper.md:107:7  let caught = null; <- g.next() catch (e) { return
+135:3 -> ../../host-error-tests.temper.md:107:7  try { <- g.next() catch (e) { return
+136:5 -> ../../host-error-tests.temper.md:107:7  g.next(); <- g.next() catch (e) { return
+139:5 -> ../../host-error-tests.temper.md:107:7  caught = failure; <- g.next() catch (e) { return
+140:5 -> ../../host-error-tests.temper.md:107:7  failed = true; <- g.next() catch (e) { return
+142:3 -> ../../host-error-tests.temper.md:107:7  if (failed) { <- g.next() catch (e) { return
+143:5 -> ../../host-error-tests.temper.md:107:26  { <- { return "${e.message}, caus
+144:7 -> ../../host-error-tests.temper.md:107:23  const e = /** @type {BrokenG <- e) { return "${e.message}, c
+145:7 -> ../../host-error-tests.temper.md:107:28  /** @type {boolean} */ <- return "${e.message}, caused
+146:7 -> ../../host-error-tests.temper.md:107:28  let t$0; <- return "${e.message}, caused
+147:7 -> ../../host-error-tests.temper.md:107:28  { <- return "${e.message}, caused
+148:9 -> ../../host-error-tests.temper.md:107:71  const it_ = errorCause(/** @ <- e.cause is Oops}"; };
+151:7 -> ../../host-error-tests.temper.md:107:28  return `${/** @type {Error} <- return "${e.message}, caused
+154:3 -> ../../host-error-tests.temper.md:108:7  return "no error"; <- "no error"
+157:1 -> ../../host-error-tests.temper.md:24:5  it("host errors are panics", <- test("host errors are panics
+161:5 -> ../../host-error-tests.temper.md:25:41  function fn() { <- { let r = hostFails(1) orels
+162:7 -> ../../host-error-tests.temper.md:25:43  /** @type {number} */ <- let r = hostFails(1) orelse
+163:7 -> ../../host-error-tests.temper.md:25:43  let r; <- let r = hostFails(1) orelse
+164:7 -> ../../host-error-tests.temper.md:25:43  try { <- let r = hostFails(1) orelse
+170:7 -> ../../host-error-tests.temper.md:25:75  test.assert(r !== -1, () => <- assert(r != -1); };
+172:5 -> ../../host-error-tests.temper.md:25:7  test.assertPanics(fn, "host <- test.assertPanics("host erro
+173:5 -> ../../host-error-tests.temper.md:26:41  function fn3() { <- { let r = hostFails(2) orels
+174:7 -> ../../host-error-tests.temper.md:26:43  /** @type {number} */ <- let r = hostFails(2) orelse
+175:7 -> ../../host-error-tests.temper.md:26:43  let r; <- let r = hostFails(2) orelse
+176:7 -> ../../host-error-tests.temper.md:26:43  try { <- let r = hostFails(2) orelse
+182:7 -> ../../host-error-tests.temper.md:26:75  test.assert(r !== -1, () => <- assert(r != -1); };
+184:5 -> ../../host-error-tests.temper.md:26:7  test.assertPanics(fn3, "host <- test.assertPanics("host erro
+185:5 -> ../../host-error-tests.temper.md:27:41  function fn4() { <- { let r = hostFails(3) orels
+186:7 -> ../../host-error-tests.temper.md:27:43  /** @type {number} */ <- let r = hostFails(3) orelse
+187:7 -> ../../host-error-tests.temper.md:27:43  let r; <- let r = hostFails(3) orelse
+188:7 -> ../../host-error-tests.temper.md:27:43  try { <- let r = hostFails(3) orelse
+194:7 -> ../../host-error-tests.temper.md:27:75  test.assert(r !== -1, () => <- assert(r != -1); };
+196:5 -> ../../host-error-tests.temper.md:27:7  test.assertPanics(fn4, "host <- test.assertPanics("host erro
+205:1 -> ../../host-error-tests.temper.md:34:5  it("host test failure is no <- test("host test failure is n
+209:5 -> ../../host-error-tests.temper.md:35:25  function fn() { <- { hostFailsTest(); };
+210:7 -> ../../host-error-tests.temper.md:35:27  hostFailsTest(); <- hostFailsTest(); };
+212:5 -> ../../host-error-tests.temper.md:35:7  test.assertPanics(fn); <- test.assertPanics { hostFail
+221:1 -> ../../host-error-tests.temper.md:53:5  it("declared type handler", <- test("declared type handler"
+225:5 -> ../../host-error-tests.temper.md:54:7  const h = specific(() => hos <- let h = specific(fn (): Int
+226:5 -> ../../host-error-tests.temper.md:55:7  test.assert(h !== -1, () => <- assert(h != -1) { "caught" }
+235:1 -> ../../host-error-tests.temper.md:64:5  it("parse error handler", as <- test("parse error handler")
+239:5 -> ../../host-error-tests.temper.md:65:7  /** @type {number} */ <- let v = parsed("1") orelse -
+240:5 -> ../../host-error-tests.temper.md:65:7  let v; <- let v = parsed("1") orelse -
+241:5 -> ../../host-error-tests.temper.md:65:7  try { <- let v = parsed("1") orelse -
+247:5 -> ../../host-error-tests.temper.md:66:7  test.assert(v !== -1, () => <- assert(v != -1) { "caught" }
+256:1 -> ../../host-error-tests.temper.md:69:5  it("several libraries handle <- test("several libraries hand
+260:5 -> ../../host-error-tests.temper.md:70:7  /** @type {number} */ <- let j = ("2".toInt32() + hos
+261:5 -> ../../host-error-tests.temper.md:70:7  let j; <- let j = ("2".toInt32() + hos
+262:5 -> ../../host-error-tests.temper.md:70:7  try { <- let j = ("2".toInt32() + hos
+266:7 -> ../../host-error-tests.temper.md:71:9  console.log(`caught ${e.mess <- console.log("caught ${e.mess
+269:5 -> ../../host-error-tests.temper.md:74:7  test.assert(j !== -1, () => <- assert(j != -1) { "caught" }
+278:1 -> ../../host-error-tests.temper.md:86:5  it("generic call handler", a <- test("generic call handler")
+282:5 -> ../../host-error-tests.temper.md:87:7  const all = `${counted(Objec <- let all = "${counted(["0", "
+283:5 -> ../../host-error-tests.temper.md:88:7  test.assert(all === "[0,1] [ <- test.assert(all == "[0,1] []
+284:5 -> ../../host-error-tests.temper.md:89:7  /** @type {readonly number[] <- let h = ["0"].map { t => try
+285:5 -> ../../host-error-tests.temper.md:89:7  let h; <- let h = ["0"].map { t => try
+286:5 -> ../../host-error-tests.temper.md:89:7  try { <- let h = ["0"].map { t => try
+292:5 -> ../../host-error-tests.temper.md:90:7  test.assert(listedGet(/** @t <- assert(h[0] != -1) { "caught
+301:1 -> ../../host-error-tests.temper.md:111:5  it("generator step", async f <- test("generator step") { tes
+305:5 -> ../../host-error-tests.temper.md:112:7  const ours = stepped(steps(f <- let ours = stepped(steps(fal
+306:5 -> ../../host-error-tests.temper.md:113:7  const want = "broken generat <- let want = "broken generator
+307:5 -> ../../host-error-tests.temper.md:114:7  test.assert(ours === want, ( <- test.assert(ours == want) {
+308:5 -> ../../host-error-tests.temper.md:115:7  const theirs = stepped(steps <- let theirs = stepped(steps(t
+309:5 -> ../../host-error-tests.temper.md:116:7  test.assert(theirs === "", ( <- assert(theirs == "") { "caug

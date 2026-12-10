@@ -1,11 +1,12 @@
-# Panics
+# Core's errors, and a panic past orelse
 
-`orelse` handles an error, wherever it comes from, and never a panic.
-Errors here come from `throw`, from builtins (a failed number
-parse throws a `ParseError`, and a code point out of range an
-`InvalidCodePoint`), and from inside a function value an `orelse` calls.
-Each `orelse` gives its fallback, and `??` gives one for a regex that
-finds nothing, as `find` gives null:
+Mostly the errors core's and std's operations throw, each handled by
+`orelse` or `catch` as any other is, then a panic, which no `orelse`
+stops, so the run fails. Errors here come from `throw`,
+from builtins (a failed number parse throws a `ParseError`, and a code
+point out of range an `InvalidCodePoint`), and from inside a function
+value an `orelse` calls. Each `orelse` gives its fallback, and `??`
+gives one for a regex that finds nothing, as `find` gives null:
 
     let { Regex } = import("std/regex");
     let { Date } = import("std/temporal");

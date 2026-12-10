@@ -13,6 +13,7 @@ them:
   fail with.
 - Generic code passes `E` on; a handler of it is a compile error for
   now, as hosts that erase `E` can't check it.
+- A generic class's constructor may throw its `E`, solved per `new`.
 
 What every section uses:
 
@@ -187,6 +188,30 @@ entry six 2
 entry 1 1
 entries failed
 -2 -3 10,20,30
+```
+
+## A generic class's constructor
+
+A constructor may throw its class's error parameter, which each `new`
+solves as a generic function's call does: `Never<Error>` from a
+callback that can't fail, so the `new` can't either:
+
+    class Holder<E> {
+      public n: Int;
+      public constructor(f: Mapper<String, Int, E>, key: String): Void throws E {
+        n = try f(key);
+      }
+    }
+
+    let held = new Holder<Never<Error>>(fn (k: String): Int { 4 }, "four");
+    let holding(key: String): Holder<Missing> throws Missing { try new Holder(find, key) }
+    let heldTwo = holding("two") catch (e) { null };
+    let heldSix = holding("six") catch (e) { console.log("missing ${e.key}"); null };
+    console.log("${held.n} ${heldTwo?.n ?? -1} ${heldSix?.n ?? -1}");
+
+```log
+missing six
+4 2 -1
 ```
 
 ## Function values passed on

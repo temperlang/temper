@@ -226,6 +226,12 @@ public static class ErrorParamsGlobal
         return new List<int>(Mapped.ToListWith(m, (string k, int v) => Find(k) + v));
     }
 
+    /// <exception cref="Missing">Where it fails with Missing.</exception>
+    internal static Holder Holding(string key)
+    {
+        return new Holder(Find, key);
+    }
+
     internal static IReadOnlyList<T> MapTwice<T>(IReadOnlyList<T> xs, Func<T, T> f)
     {
         IReadOnlyList<T> once = MapAll(xs, f);
@@ -400,6 +406,30 @@ public static class ErrorParamsGlobal
             t6 = -3;
         }
         console.Log(string.Create(CultureInfo.InvariantCulture, $"{t5} {t6} {(global::TemperLang.Core.Listed.Join(global::TemperLang.Core.Listed.AsReadOnly(safeBuilt), ",", (int n) => n.ToString(CultureInfo.InvariantCulture)))}"));
+        Holder held = new Holder((string k) => 4, "four");
+        Holder? heldTwo;
+        try
+        {
+            heldTwo = Holding("two");
+        }
+        catch (Missing)
+        {
+            heldTwo = null;
+        }
+        Holder? heldSix;
+        try
+        {
+            heldSix = Holding("six");
+        }
+        catch (Missing e3)
+        {
+            console.Log("missing " + e3.Key);
+            heldSix = null;
+        }
+        string @string1 = held.N.ToString(CultureInfo.InvariantCulture) + " ";
+        int? subject = heldTwo == null ? null : (int?)heldTwo.N;
+        int? subject2 = heldSix == null ? null : (int?)heldSix.N;
+        console.Log(string.Create(CultureInfo.InvariantCulture, $"{@string1}{(subject == null ? -1 : subject.Value)} {(subject2 == null ? -1 : subject2.Value)}"));
         IReadOnlyList<int> bumped = global::TemperLang.Core.Listed.ToReadOnlyList(Enumerable.Select(global::TemperLang.Core.Listed.CreateReadOnlyList<int>(1, 2), safe));
         IReadOnlyList<int> twice = MapTwice(global::TemperLang.Core.Listed.CreateReadOnlyList<int>(1, 2), safe);
         IReadOnlyList<int> failed;
@@ -407,9 +437,9 @@ public static class ErrorParamsGlobal
         {
             failed = MapTwice(global::TemperLang.Core.Listed.CreateReadOnlyList<int>(1, 2), (Func<int, int>)UpToTwo);
         }
-        catch (Missing e3)
+        catch (Missing e4)
         {
-            console.Log("missing " + e3.Key);
+            console.Log("missing " + e4.Key);
             failed = global::TemperLang.Core.Listed.CreateReadOnlyList<int>();
         }
         console.Log(global::TemperLang.Core.Listed.Join(bumped, ",", (int n) => n.ToString(CultureInfo.InvariantCulture)) + " " + global::TemperLang.Core.Listed.Join(twice, ",", (int n) => n.ToString(CultureInfo.InvariantCulture)) + " " + failed.Count.ToString(CultureInfo.InvariantCulture));
@@ -427,9 +457,9 @@ public static class ErrorParamsGlobal
         {
             noneKeyed = Keyed("one+six+ten");
         }
-        catch (Missing e4)
+        catch (Missing e5)
         {
-            noneKeyed = "missing " + e4.Key;
+            noneKeyed = "missing " + e5.Key;
         }
         string plain = ((IRegexNode)new CodePoints("o")).Compiled().Replace("two", (Match m) => "0");
         console.Log(allKeyed + " " + noneKeyed + " " + plain + " " + ((IRegexNode)new CodePoints("w")).Compiled().Replace("two", Bracketed));

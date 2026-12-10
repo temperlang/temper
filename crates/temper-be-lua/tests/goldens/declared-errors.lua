@@ -78,6 +78,57 @@ local function shown(a, b)
   return tostring(total)
 end
 
+---@class declared-errors.Lookups
+---@field first integer
+---@field second integer
+
+---@class declared-errors.Lookups.type: temper.Type
+---@operator call: declared-errors.Lookups
+local Lookups = temper.type("declared-errors.Lookups")
+
+---@param this declared-errors.Lookups
+---@param key string
+function Lookups.constructor(this, key)
+  this.first = lookup("a")
+  this.second = lookup(key)
+end
+
+---@class declared-errors.Unready
+---@field value integer
+
+---@class declared-errors.Unready.type: temper.Type
+---@operator call: declared-errors.Unready
+local Unready = temper.type("declared-errors.Unready")
+
+---@param this declared-errors.Unready
+function Unready.constructor(this)
+  this.value = lookup("u")
+end
+
+---@param key string
+---@return string
+local function made(key)
+  ---@type declared-errors.Lookups
+  local l
+  ---@type declared-errors.NotFound|temper.Null
+  local caught = temper.null
+  ---@type declared-errors.Lookups|temper.Null
+  local held = temper.null
+  local t_1, failure = temper.catch(function()
+    held = Lookups(key)
+  end, NotFound)
+  if not t_1 then
+    caught = failure
+  end
+  if temper.is_null(held) then
+    local e = caught --[[@as declared-errors.NotFound]]
+    return "no " .. e.key
+  else
+    l = held --[[@as declared-errors.Lookups]]
+  end
+  return l.first .. " " .. l.second
+end
+
 ---@class declared-errors.SignError
 ---@field message string
 ---@field cause any
@@ -399,6 +450,18 @@ end, NotFound) then
 end
 temper.log(n .. " " .. m)
 temper.log(shown("a", "b") .. " " .. shown("a", "x") .. " " .. shown("y", "z"))
+---@type declared-errors.Unready|temper.Null
+local subject2
+local t_2, e2 = temper.catch(function()
+  subject2 = Unready()
+end, NotFound)
+if not t_2 then
+  temper.log("unready: no " .. e2.key)
+  subject2 = temper.null
+end
+local subject = temper.is_null(subject2) and temper.null or (subject2 --[[@as declared-errors.Unready]]).value
+local unready = temper.is_null(subject) and -1 or (subject --[[@as integer]])
+temper.log(made("b") .. ", " .. made("x") .. ", " .. unready)
 do
   local list = { "+", "-", "", "x" }
   local length = temper.list_length(list)
@@ -413,15 +476,15 @@ do
       local caught = temper.null
       ---@type integer|temper.Null
       local held = temper.null
-      local t_2, failure = temper.catch(function()
+      local t_3, failure = temper.catch(function()
         held = parseSign(t)
       end, SignError)
-      if not t_2 then
+      if not t_3 then
         caught = failure
       end
       if temper.is_null(held) then
-        local e2 = caught --[[@as declared-errors.SignError]]
-        temper.log(describe(e2))
+        local e3 = caught --[[@as declared-errors.SignError]]
+        temper.log(describe(e3))
         break
       else
         s = held --[[@as integer]]
@@ -432,41 +495,41 @@ do
 end
 ---@type integer
 local code
-local t_3, e3 = temper.catch(function()
+local t_4, e4 = temper.catch(function()
   code = parseSign("?")
 end, SignError)
-if not t_3 then
-  code = temper.instance_of(e3, EmptyText) and 0 or (temper.instance_of(e3, BadSign) and 9 or error("panic"))
+if not t_4 then
+  code = temper.instance_of(e4, EmptyText) and 0 or (temper.instance_of(e4, BadSign) and 9 or error("panic"))
 end
 temper.log(tostring(code))
 local kept = NotFound("none")
 ---@type integer
 local v
-local t_4, e4 = temper.catch(function()
+local t_5, e5 = temper.catch(function()
   v = lookup("k")
 end, NotFound)
-if not t_4 then
-  kept = e4
+if not t_5 then
+  kept = e5
   v = -1
 end
 local problems = { NotFound("x"), kept }
 temper.log(v .. " " .. temper.listed_join(problems, ",", function(p) return p.key end))
 ---@type integer
 local w
-local t_5, e5 = temper.catch(function()
+local t_6, e6 = temper.catch(function()
   w = rethrown(kept)
 end, NotFound)
-if not t_5 then
-  temper.log("again " .. e5.key)
+if not t_6 then
+  temper.log("again " .. e6.key)
   w = 0
 end
 ---@type integer
 local port
-local t_6, e6 = temper.catch(function()
+local t_7, e7 = temper.catch(function()
   port = setting("port")
 end, ConfigError)
-if not t_6 then
-  temper.log(e6.setting)
+if not t_7 then
+  temper.log(e7.setting)
   port = -1
 end
 ---@type integer
@@ -478,62 +541,62 @@ end, ConfigError) then
 end
 temper.log(port .. " " .. first)
 ---@type fun(arg0: fun(arg0: integer): integer): integer
-local t_7
-if not temper.catch(function()
-  t_7 = stepper("z")
-end, NotFound) then
-  t_7 = once
-end
-local called = t_7(function(x) return temper.int32_add(x, 1) end)
----@type fun(arg0: fun(arg0: integer): integer): integer
 local t_8
 if not temper.catch(function()
-  t_8 = stepper("a")
+  t_8 = stepper("z")
 end, NotFound) then
   t_8 = once
 end
-local calledOrElse = t_8(function(x) return temper.int32_add(x, 1) end)
----@type string
+local called = t_8(function(x) return temper.int32_add(x, 1) end)
+---@type fun(arg0: fun(arg0: integer): integer): integer
 local t_9
 if not temper.catch(function()
-  t_9 = tostring(lookup("z"))
+  t_9 = stepper("a")
 end, NotFound) then
-  t_9 = ""
+  t_9 = once
 end
-local empty = t_9 == ""
----@type integer
+local calledOrElse = t_9(function(x) return temper.int32_add(x, 1) end)
+---@type string
 local t_10
 if not temper.catch(function()
-  t_10 = lookup("z")
+  t_10 = tostring(lookup("z"))
 end, NotFound) then
-  t_10 = 4
+  t_10 = ""
 end
-local argued = twice(t_10)
+local empty = t_10 == ""
 ---@type integer
 local t_11
 if not temper.catch(function()
-  t_11 = lookup("b")
+  t_11 = lookup("z")
 end, NotFound) then
-  t_11 = 0
+  t_11 = 4
 end
+local argued = twice(t_11)
 ---@type integer
 local t_12
 if not temper.catch(function()
-  t_12 = lookup("z")
+  t_12 = lookup("b")
 end, NotFound) then
-  t_12 = 5
+  t_12 = 0
 end
-local summed = temper.int32_add(t_11, t_12)
+---@type integer
+local t_13
+if not temper.catch(function()
+  t_13 = lookup("z")
+end, NotFound) then
+  t_13 = 5
+end
+local summed = temper.int32_add(t_12, t_13)
 local string_ = called .. " " .. calledOrElse .. " " .. tostring(empty) .. " " .. argued .. " " .. summed .. " <"
 ---@type string
-local t_13
-local t_14, e7 = temper.catch(function()
-  t_13 = tostring(lookup("z"))
+local t_14
+local t_15, e8 = temper.catch(function()
+  t_14 = tostring(lookup("z"))
 end, NotFound)
-if not t_14 then
-  t_13 = e7.key
+if not t_15 then
+  t_14 = e8.key
 end
-temper.log(string_ .. t_13 .. ">")
+temper.log(string_ .. t_14 .. ">")
 temper.log(pair("a", "z") .. " " .. pair("z", "a"))
 local total = 0
 do
@@ -572,17 +635,17 @@ if not temper.catch(function()
   noted("z")
 end, NotFound) then
 end
-local t_15, e8 = temper.catch(function()
-  noted("a")
-end, NotFound)
-if not t_15 then
-  temper.log("missing " .. e8.key)
-end
 local t_16, e9 = temper.catch(function()
-  noted("y")
+  noted("a")
 end, NotFound)
 if not t_16 then
   temper.log("missing " .. e9.key)
+end
+local t_17, e10 = temper.catch(function()
+  noted("y")
+end, NotFound)
+if not t_17 then
+  temper.log("missing " .. e10.key)
 end
 ready = temper.promisebuilder_constructor()
 later = temper.promisebuilder_constructor()

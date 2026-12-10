@@ -170,6 +170,10 @@ public final class ErrorParamsGlobal {
         return new ArrayList<>(Core.mappedToListWith(m, (k, v) -> find(k) + v));
     }
 
+    static Holder holding(String key) throws Missing {
+        return new Holder(ErrorParamsGlobal::find, key);
+    }
+
     static <T> List<T> mapTwice(List<T> xs, Function<T, T> f) {
         List<T> once = mapAll(xs, f);
         return Core.listMapObjToObj(once, f);
@@ -295,27 +299,46 @@ public final class ErrorParamsGlobal {
             t8 = -3;
         }
         console.log(t7 + t8 + " " + Core.listJoinInt(safeBuilt, ",", n -> Integer.toString(n)));
+        Holder held = new Holder(k -> 4, "four");
+        @Nullable Holder heldTwo;
+        try {
+            heldTwo = holding("two");
+        } catch (Missing ignored13) {
+            heldTwo = null;
+        }
+        @Nullable Holder heldSix;
+        try {
+            heldSix = holding("six");
+        } catch (Missing e3) {
+            console.log("missing " + e3.key);
+            heldSix = null;
+        }
+        String t9 = held.n + " ";
+        @Nullable Integer subject = heldTwo == null ? null : Integer.valueOf(heldTwo.n);
+        String t10 = t9 + (subject == null ? -1 : subject) + " ";
+        @Nullable Integer subject2 = heldSix == null ? null : Integer.valueOf(heldSix.n);
+        console.log(t10 + (subject2 == null ? -1 : subject2));
         List<Integer> bumped = Core.listMapIntToInt(List.<Integer>of(1, 2), safe);
         List<Integer> twice = mapTwice(List.<Integer>of(1, 2), safe::applyAsInt);
         List<Integer> failed;
         try {
             failed = mapTwice(List.<Integer>of(1, 2), ErrorParamsGlobal::upToTwo);
-        } catch (Missing e3) {
-            console.log("missing " + e3.key);
+        } catch (Missing e4) {
+            console.log("missing " + e4.key);
             failed = List.<Integer>of();
         }
         console.log(Core.listJoinInt(bumped, ",", n -> Integer.toString(n)) + " " + Core.listJoinInt(twice, ",", n -> Integer.toString(n)) + " " + failed.size());
         String allKeyed;
         try {
             allKeyed = keyed("one+two");
-        } catch (Missing ignored13) {
+        } catch (Missing ignored14) {
             allKeyed = "?";
         }
         String noneKeyed;
         try {
             noneKeyed = keyed("one+six+ten");
-        } catch (Missing e4) {
-            noneKeyed = "missing " + e4.key;
+        } catch (Missing e5) {
+            noneKeyed = "missing " + e5.key;
         }
         String plain = new CodePoints("o").compiled().replace("two", m2 -> "0");
         console.log(allKeyed + " " + noneKeyed + " " + plain + " " + new CodePoints("w").compiled().replace("two", ErrorParamsGlobal::bracketed));

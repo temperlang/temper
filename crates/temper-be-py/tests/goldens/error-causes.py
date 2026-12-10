@@ -1,8 +1,14 @@
 from abc import ABCMeta as _ABCMeta, abstractmethod as _abstractmethod
+from collections.abc import Callable as _Callable, Sequence as _Sequence
+from concurrent.futures import Future as _Future
 from temper_core import (
     LoggingConsole as _LoggingConsole,
+    adapt_generator_factory as _adapt_generator_factory,
     error_cause as _error_cause,
+    int_add as _int_add,
+    list_get as _list_get,
 )
+from typing import Any as _Any, Generator as _Generator
 
 __all__ = (
     'ErrorCausesError',
@@ -109,7 +115,6 @@ def retried(name: str, n: int, /) -> int:
         if n > 1:
             raise Retry(name, n) from failure
         raise Retry(name) from failure
-        return None
 
 
 def _first_cause(name: str, /) -> str:
@@ -222,6 +227,58 @@ def _report(name: str, e: Exception, /) -> int:
     return 0
 
 
+def _looped(ns: _Sequence[int], /) -> int:
+    try:
+        return _first(10)
+    except _First as e:
+        length = len(ns)
+        i = 0
+        while i < length:
+            n = _list_get(ns, i)
+            i = _int_add(i, 1)
+            if n > 12:
+                raise _First(n) from e
+        return 0
+
+
+def _nested() -> int:
+    try:
+        return _first(11)
+    except _First:
+        try:
+            return _second()
+        except _Second as f:
+            raise _First(12) from f
+
+
+def _after() -> int:
+    try:
+        return _first(13)
+    except _First as e:
+        try:
+            _second()
+        except _Second:
+            pass
+        raise _Second() from e
+
+
+def _calling(f: _Callable[[], int], /) -> int:
+    return f()
+
+
+def _literal() -> int:
+    try:
+        return _first(14)
+    except _First:
+        def fn() -> int:
+            raise _Second()
+        return _calling(fn)
+
+
+def _made(make: _Callable[[], _Generator[_Any, _Any, None]], /) -> _Generator[_Any, _Any, None]:
+    return make()
+
+
 _console: _LoggingConsole = _LoggingConsole(__name__)
 _console.log(_first_cause('x'))
 _console.log(f"{_retry_cause('y', 1)}; {_retry_cause('z', 3)}")
@@ -263,3 +320,36 @@ try:
     _made_before(9)
 except _First as _e9:
     _report('made before', _e9)
+try:
+    _looped((15,))
+except ErrorCausesError as _e10:
+    _report('looped', _e10)
+try:
+    _nested()
+except ErrorCausesError as _e11:
+    _report('nested', _e11)
+try:
+    _after()
+except ErrorCausesError as _e12:
+    _report('after', _e12)
+try:
+    _literal()
+except ErrorCausesError as _e13:
+    _report('literal', _e13)
+
+
+@_adapt_generator_factory
+def _fn(do_await: _Callable[[_Future[_Any]], _Any], /) -> _Generator[_Any, _Any, None]:
+    try:
+        try:
+            _first(17)
+        except _First as e:
+            yield 1
+            raise _Second() from e
+    except _Second as e2:
+        _report('yielded', e2)
+
+
+_g: _Generator[_Any, _Any, None] = _made(_fn)
+next(_g, None)
+next(_g, None)

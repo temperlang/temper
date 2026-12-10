@@ -596,8 +596,8 @@ writes them, or from a release's packages
 ## Fixes for code Temper 0.6.0 accepted
 
 - An `await` in an `async` block or other generator with no `orelse`
-  or `catch` is reported where it is (now "Cannot throw BrokenPromise
-  …", [below](#breaking-change-await-of-a-broken-promise-throws-brokenpromise)),
+  or `catch` is reported where it is (now "This await may fail with
+  BrokenPromise …", [below](#breaking-change-await-of-a-broken-promise-throws-brokenpromise)),
   instead of stopping translation.
 - `x ?? d`, where `x` is a nullable member named bare in its class, is
   a non-null value, as `this.x ?? d` is; it was an error.
@@ -692,7 +692,11 @@ follow an operator, as `x + try f()`, nor start an assignment, as `try
 m[k] -= 1`: write `try x + f()` or `x + (try f())`, and `m[k] = try
 m[k] - 1` or `try do { m[k] -= 1; }`. The syntax parses, is type
 checked, and runs on the interpreter (`temper run -b interp`) and on
-every backend, and `error case` is reported as not supported yet. An
+every backend; `try` and `catch` are reserved, so neither can name
+anything. A constructor's `throws` covers its class's field
+initializers too, and a class without one of its own can't fail; a
+getter, a setter, and `toString()` can't declare `throws`, as nothing
+marks where Temper calls them. An
 error type is under one of its library's roots, sealed interfaces
 that extend core's `Error` (`export sealed interface WherewithError
 extends Error {}`), which each backend makes the host's own exception

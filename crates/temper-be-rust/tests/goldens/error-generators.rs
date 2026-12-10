@@ -38,6 +38,85 @@ pub(crate) fn init() -> temper_core::Result<()> {
                 "{}",
                 take(doubled(temper_core::Generator::from(count(2))), 9)
             );
+            READY
+                .set(temper_core::PromiseBuilder::new())
+                .unwrap_or_else(|_| panic!());
+            crate::support::run_async(Arc::new(move || {
+                let case_index: Arc<RwLock<i32>> = Arc::new(RwLock::new(0));
+                let e2: Arc<RwLock<Option<Late>>> = Arc::new(RwLock::new(None));
+                let e: Arc<RwLock<Option<TooBig>>> = Arc::new(RwLock::new(None));
+                let awaited: Arc<RwLock<Option<temper_core::Promise<i32>>>> =
+                    Arc::new(RwLock::new(None));
+                temper_core::SafeGenerator::from_fn({
+                    let e = e.clone();
+                    let e2 = e2.clone();
+                    let case_index = case_index.clone();
+                    let awaited = awaited.clone();
+                    Arc::new(move |generator: temper_core::SafeGenerator<()>| loop {
+                        let case_index_local = temper_core::read_locked(&case_index);
+                        *case_index.write().unwrap() = -1;
+                        match case_index_local {
+                            0 => {
+                                if let Err(failure) = (|| {
+                                    too_big(16)?;
+                                    Ok::<_, TooBig>(())
+                                })() {
+                                    *e.write().unwrap() = Some(failure.clone());
+                                    *case_index.write().unwrap() = 2;
+                                    continue;
+                                }
+                                *case_index.write().unwrap() = -1;
+                            }
+                            1 => {
+                                println!(
+                                    "awaited: {}",
+                                    why(temper_core::failure::failure(
+                                        temper_core::read_locked(&e2).unwrap(),
+                                    ))
+                                );
+                                *case_index.write().unwrap() = -1;
+                            }
+                            2 => {
+                                *awaited.write().unwrap() = Some(ready().promise());
+                                *case_index.write().unwrap() = 4;
+                                crate::support::awake_upon(
+                                    temper_core::read_locked(&awaited).unwrap(),
+                                    generator.clone(),
+                                );
+                                return Some(());
+                            }
+                            3 => {
+                                if let Err(failure) = Err::<(), Late>(temper_core::with_cause(
+                                    Late::new(),
+                                    temper_core::read_locked(&e).unwrap(),
+                                )) {
+                                    *e2.write().unwrap() = Some(failure.clone());
+                                    *case_index.write().unwrap() = 1;
+                                    continue;
+                                }
+                            }
+                            4 => {
+                                if (|| {
+                                    temper_core::read_locked(&awaited).as_ref().unwrap().get()?;
+                                    Ok::<_, temper_core::BrokenPromise>(())
+                                })()
+                                .is_err()
+                                {
+                                    {
+                                        *case_index.write().unwrap() = 3;
+                                        continue;
+                                    };
+                                }
+                                *case_index.write().unwrap() = 3;
+                            }
+                            _ => {
+                                return None;
+                            }
+                        }
+                    })
+                })
+            }));
+            ready().complete(1);
             Ok(())
         })
         .clone()
@@ -46,9 +125,10 @@ pub(crate) fn init() -> temper_core::Result<()> {
 #[derive(Clone, Debug)]
 pub(crate) enum ErrorGeneratorsError {
     TooBig(TooBig),
+    Late(Late),
 }
 
-temper_core::impl_failure_enum!(ErrorGeneratorsError, TooBig(TooBig));
+temper_core::impl_failure_enum!(ErrorGeneratorsError, TooBig(TooBig), Late(Late));
 
 struct TooBigStruct {
     n: i32,
@@ -376,4 +456,37 @@ pub(crate) fn doubled(inner: temper_core::Generator<i32>) -> temper_core::Genera
             })
         })
     })
+}
+
+struct LateStruct {
+    cause: temper_core::Cause,
+}
+
+#[derive(Clone)]
+pub(crate) struct Late(Arc<LateStruct>);
+
+impl Late {
+    pub fn new() -> Late {
+        Late(Arc::new(LateStruct {
+            cause: temper_core::Cause::new(),
+        }))
+    }
+
+    pub fn message(&self) -> Arc<String> {
+        Arc::new("late".to_string())
+    }
+}
+
+temper_core::impl_failure!(Late, message, cause);
+
+temper_core::impl_any_value_trait!(Late, [ErrorGeneratorsError]);
+
+pub(crate) fn too_big(n: i32) -> Result<i32, TooBig> {
+    Err(TooBig::new(n))
+}
+
+static READY: OnceLock<temper_core::PromiseBuilder<i32>> = OnceLock::new();
+
+pub(crate) fn ready() -> temper_core::PromiseBuilder<i32> {
+    crate::support::initialized(|| READY.get()).clone()
 }

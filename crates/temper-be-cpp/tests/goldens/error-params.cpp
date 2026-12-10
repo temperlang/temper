@@ -5,6 +5,8 @@
 #include <temper-core/str.hpp>
 #include <temper-core/expected.hpp>
 #include <temper-core/failure.hpp>
+#include <cstdint>
+#include <functional>
 #include <memory>
 #include <std/regex.hpp>
 
@@ -20,6 +22,8 @@ struct Missing;
 template <class T, class R, class E>
 struct Mapper;
 struct Unknown;
+template <class E>
+struct Holder;
 
 struct ErrorParamsError : public virtual temper::core::Failure {};
 
@@ -42,6 +46,29 @@ struct Unknown : public virtual ErrorParamsError {
   temper::core::Str get_word() const;
 };
 
+template <class E>
+struct Holder : public std::enable_shared_from_this<Holder<E>> {
+  int32_t n;
+  static temper::core::Expected<std::shared_ptr<Holder<E>>, E> make(std::function<temper::core::Expected<int32_t, E>(temper::core::Str)> const & f, temper::core::Str const & key);
+  int32_t get_n() const;
+};
+
+template <class E>
+temper::core::Expected<std::shared_ptr<Holder<E>>, E> Holder<E>::make(std::function<temper::core::Expected<int32_t, E>(temper::core::Str)> const & f, temper::core::Str const & key) {
+  std::shared_ptr<Holder<E>> self = std::make_shared<Holder<E>>();
+  auto result = f(key);
+  if (!result.has_value()) {
+    return temper::core::unexpected(result.error());
+  }
+  self->n = *result;
+  return self;
+}
+
+template <class E>
+int32_t Holder<E>::get_n() const {
+  return this->n;
+}
+
 }  // namespace error_params
 
 // init.cpp
@@ -59,8 +86,6 @@ struct Unknown : public virtual ErrorParamsError {
 #include <temper-core/list_builder.hpp>
 #include <temper-core/mapped.hpp>
 #include <temper-core/map.hpp>
-#include <cstdint>
-#include <functional>
 #include <string>
 #include <vector>
 
@@ -386,6 +411,10 @@ static core::Expected<std::shared_ptr<std::vector<int32_t>>, std::shared_ptr<Mis
   return core::List::toListBuilder<int32_t>(*Result);
 }
 
+static core::Expected<std::shared_ptr<Holder<std::shared_ptr<Missing>>>, std::shared_ptr<Missing>> holding(core::Str const & key) {
+  return Holder<std::shared_ptr<Missing>>::make(find, key);
+}
+
 template <class T, class E>
 static core::Expected<std::shared_ptr<std::vector<T>>, E> mapTwice(std::shared_ptr<std::vector<T>> const & xs, std::function<core::Expected<T, E>(T)> const & f) {
   auto mapAllResult = error_params::mapAll<T, T, E>(xs, f);
@@ -539,6 +568,27 @@ void global_init_init() {
     }
     int32_t value12 = value11;
     core::Console::log(temper_globals::console.value, std::to_string(int32) + " " + std::to_string(value12) + " " + core::List::join(safeBuilt, TEMPER_STR(","), [](int32_t n) -> core::Str { return std::to_string(n); }));
+    std::shared_ptr<Holder<core::Never>> held = *Holder<core::Never>::make([](core::Str) -> core::Expected<int32_t, core::Never> { return 4; }, TEMPER_STR("four"));
+    std::shared_ptr<Holder<std::shared_ptr<Missing>>> heldTwo;
+    auto holdingResult = error_params::holding(TEMPER_STR("two"));
+    if (holdingResult.has_value()) {
+      heldTwo = *holdingResult;
+    } else {
+      heldTwo = nullptr;
+    }
+    std::shared_ptr<Holder<std::shared_ptr<Missing>>> heldSix;
+    auto holdingResult2 = error_params::holding(TEMPER_STR("six"));
+    if (holdingResult2.has_value()) {
+      heldSix = *holdingResult2;
+    } else {
+      std::shared_ptr<Missing> e3 = holdingResult2.error();
+      core::Console::log(temper_globals::console.value, "missing " + e3->key);
+      heldSix = nullptr;
+    }
+    core::Str string = std::to_string(held->n) + " ";
+    core::NullableParam<int32_t> subject = heldTwo == nullptr ? nullptr : core::NullableParam<int32_t>(heldTwo->n);
+    core::NullableParam<int32_t> subject2 = heldSix == nullptr ? nullptr : core::NullableParam<int32_t>(heldSix->n);
+    core::Console::log(temper_globals::console.value, string + std::to_string(subject == nullptr ? -1 : subject.value) + " " + std::to_string(subject2 == nullptr ? -1 : subject2.value));
     std::shared_ptr<std::vector<int32_t>> bumped = *core::List::tryMap(core::List::make<int32_t>(1, 2), safe);
     std::shared_ptr<std::vector<int32_t>> twice = *error_params::mapTwice<int32_t, core::Never>(core::List::make<int32_t>(1, 2), safe);
     std::shared_ptr<std::vector<int32_t>> failed;
@@ -546,8 +596,8 @@ void global_init_init() {
     if (mapTwiceResult.has_value()) {
       failed = *mapTwiceResult;
     } else {
-      std::shared_ptr<Missing> e3 = mapTwiceResult.error();
-      core::Console::log(temper_globals::console.value, "missing " + e3->key);
+      std::shared_ptr<Missing> e4 = mapTwiceResult.error();
+      core::Console::log(temper_globals::console.value, "missing " + e4->key);
       failed = core::List::make<int32_t>();
     }
     core::Str value13 = core::List::join(bumped, TEMPER_STR(","), [](int32_t n) -> core::Str { return std::to_string(n); });
@@ -565,8 +615,8 @@ void global_init_init() {
     if (keyedResult2.has_value()) {
       noneKeyed = *keyedResult2;
     } else {
-      std::shared_ptr<Missing> e4 = keyedResult2.error();
-      noneKeyed = "missing " + e4->key;
+      std::shared_ptr<Missing> e5 = keyedResult2.error();
+      noneKeyed = "missing " + e5->key;
     }
     core::Str plain = *temper_std::CodePoints::make(TEMPER_STR("o"))->compiled()->replace<core::Never>(TEMPER_STR("two"), [](std::shared_ptr<temper_std::Match>) -> core::Str { return TEMPER_STR("0"); });
     core::Console::log(temper_globals::console.value, allKeyed + " " + noneKeyed + " " + plain + " " + *temper_std::CodePoints::make(TEMPER_STR("w"))->compiled()->replace<core::Never>(TEMPER_STR("two"), bracketed));

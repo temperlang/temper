@@ -63,6 +63,24 @@ public final class DeclaredErrorsGlobal {
         return Integer.toString(total);
     }
 
+    static String made(String key) {
+        Lookups l;
+        @Nullable NotFound caught = null;
+        @Nullable Lookups held = null;
+        try {
+            held = new Lookups(key);
+        } catch (NotFound failure) {
+            caught = failure;
+        }
+        if (held == null) {
+            NotFound e = caught;
+            return "no " + e.key;
+        } else {
+            l = held;
+        }
+        return l.first + " " + l.second;
+    }
+
     static int sign(String text) throws BadSign {
         if (text.equals("+")) {
             return 1;
@@ -178,6 +196,16 @@ public final class DeclaredErrorsGlobal {
         }
         console.log(n + " " + m);
         console.log(shown("a", "b") + " " + shown("a", "x") + " " + shown("y", "z"));
+        @Nullable Unready subject2;
+        try {
+            subject2 = new Unready();
+        } catch (NotFound e2) {
+            console.log("unready: no " + e2.key);
+            subject2 = null;
+        }
+        @Nullable Integer subject = subject2 == null ? null : Integer.valueOf(subject2.value);
+        int unready = subject == null ? -1 : subject;
+        console.log(made("b") + ", " + made("x") + ", " + unready);
         {
             List<String> list = List.<String>of("+", "-", "", "x");
             int length = list.size();
@@ -194,8 +222,8 @@ public final class DeclaredErrorsGlobal {
                     caught = failure;
                 }
                 if (held == null) {
-                    SignException e2 = caught;
-                    console.log(describe(e2));
+                    SignException e3 = caught;
+                    console.log(describe(e3));
                     continue;
                 } else {
                     s = held;
@@ -206,16 +234,16 @@ public final class DeclaredErrorsGlobal {
         int code;
         try {
             code = parseSign("?");
-        } catch (SignException e3) {
-            code = e3 instanceof EmptyText ? 0 : e3 instanceof BadSign ? 9 : Core.throwAssertionError("panic");
+        } catch (SignException e4) {
+            code = e4 instanceof EmptyText ? 0 : e4 instanceof BadSign ? 9 : Core.throwAssertionError("panic");
         }
         console.log(Integer.toString(code));
         NotFound kept = new NotFound("none");
         int v;
         try {
             v = lookup("k");
-        } catch (NotFound e4) {
-            kept = e4;
+        } catch (NotFound e5) {
+            kept = e5;
             v = -1;
         }
         List<NotFound> problems = List.<NotFound>of(new NotFound("x"), kept);
@@ -223,15 +251,15 @@ public final class DeclaredErrorsGlobal {
         int w;
         try {
             w = rethrown(kept);
-        } catch (NotFound e5) {
-            console.log("again " + e5.key);
+        } catch (NotFound e6) {
+            console.log("again " + e6.key);
             w = 0;
         }
         int port;
         try {
             port = setting("port");
-        } catch (ConfigException e6) {
-            console.log(e6.setting);
+        } catch (ConfigException e7) {
+            console.log(e7.setting);
             port = -1;
         }
         int first;
@@ -287,8 +315,8 @@ public final class DeclaredErrorsGlobal {
         String t11;
         try {
             t11 = Integer.toString(lookup("z"));
-        } catch (NotFound e7) {
-            t11 = e7.key;
+        } catch (NotFound e8) {
+            t11 = e8.key;
         }
         console.log(t10 + t11 + ">");
         console.log(pair("a", "z") + " " + pair("z", "a"));
@@ -329,13 +357,13 @@ public final class DeclaredErrorsGlobal {
         }
         try {
             noted("a");
-        } catch (NotFound e8) {
-            console.log("missing " + e8.key);
+        } catch (NotFound e9) {
+            console.log("missing " + e9.key);
         }
         try {
             noted("y");
-        } catch (NotFound e9) {
-            console.log("missing " + e9.key);
+        } catch (NotFound e10) {
+            console.log("missing " + e10.key);
         }
         ready = new CompletableFuture<>();
         later = new CompletableFuture<>();
@@ -385,21 +413,21 @@ public final class DeclaredErrorsGlobal {
             }
             final AwaitedCell awaited = new AwaitedCell();
             awaited.value = null;
-            class E11Cell {
+            class E12Cell {
                 @Nullable RuntimeException value;
             }
-            final E11Cell e11 = new E11Cell();
-            e11.value = null;
+            final E12Cell e12 = new E12Cell();
+            e12.value = null;
             class Awaited2Cell {
                 @Nullable CompletableFuture<Integer> value;
             }
             final Awaited2Cell awaited2 = new Awaited2Cell();
             awaited2.value = null;
-            class E12Cell {
+            class E13Cell {
                 @Nullable NotFound value;
             }
-            final E12Cell e12 = new E12Cell();
-            e12.value = null;
+            final E13Cell e13 = new E13Cell();
+            e13.value = null;
             class Awaited3Cell {
                 @Nullable CompletableFuture<Integer> value;
             }
@@ -434,8 +462,8 @@ public final class DeclaredErrorsGlobal {
                             }
                             try {
                                 c.value = lookup("u");
-                            } catch (NotFound e2) {
-                                console.log("async missing " + e2.key);
+                            } catch (NotFound e3) {
+                                console.log("async missing " + e3.key);
                                 c.value = -1;
                             }
                             try {
@@ -444,8 +472,8 @@ public final class DeclaredErrorsGlobal {
                             }
                             try {
                                 noted("s");
-                            } catch (NotFound e10) {
-                                console.log("async missing " + e10.key);
+                            } catch (NotFound e11) {
+                                console.log("async missing " + e11.key);
                             }
                             console.log("async " + before.value + " " + r.value + " " + m2.value + " " + c.value);
                             caseIndex.value = 7;
@@ -465,8 +493,8 @@ public final class DeclaredErrorsGlobal {
                             caseIndex.value = 2;
                             break;
                         case 5:
-                            if (e11.value instanceof NotFound) {
-                                console.log("around missing " + ((NotFound) e11.value).key);
+                            if (e12.value instanceof NotFound) {
+                                console.log("around missing " + ((NotFound) e12.value).key);
                             } else {
                                 console.log("around other");
                             }
@@ -477,7 +505,7 @@ public final class DeclaredErrorsGlobal {
                             try {
                                 waited.value = lookup("q");
                             } catch (NotFound failure) {
-                                e12.value = failure;
+                                e13.value = failure;
                                 caseIndex.value = 9;
                                 continue;
                             }
@@ -493,14 +521,14 @@ public final class DeclaredErrorsGlobal {
                                 a.value = Core.getPromiseResult(awaited2.value);
                                 around.value = lookup("r" + a.value);
                             } catch (CoreException | DeclaredErrorsException failure) {
-                                e11.value = failure;
+                                e12.value = failure;
                                 caseIndex.value = 5;
                                 continue;
                             }
                             caseIndex.value = 6;
                             break;
                         case 9:
-                            console.log("waiting, missing " + e12.value.key);
+                            console.log("waiting, missing " + e13.value.key);
                             caseIndex.value = 12;
                             break;
                         case 10:

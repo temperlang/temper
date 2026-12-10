@@ -229,7 +229,8 @@ impl Translator<'_> {
 
     /// Whether a handler's fallback needs the error it handles: it binds
     /// it (`catch (e)`), or makes an error it throws, in it or a `for …
-    /// of` body in it, not in another function.
+    /// of` body in it, not in another function nor a nested handler's
+    /// fallback.
     pub(super) fn needs_error(&self, fallback: FNode) -> bool {
         // A `catch (e)` whose `e` nothing reads binds nothing.
         let unread = self
@@ -251,6 +252,11 @@ impl Translator<'_> {
                     return true;
                 }
                 NodeKind::Fn if self.data(node) & FN_LOOP_BODY == 0 => continue,
+                // A nested handler's fallback has its own error as cause.
+                NodeKind::Orelse => {
+                    stack.push(self.children(node)[0]);
+                    continue;
+                }
                 _ => {}
             }
             stack.extend_from_slice(self.children(node));

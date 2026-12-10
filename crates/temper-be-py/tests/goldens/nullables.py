@@ -114,7 +114,6 @@ def _checked(n: int, /) -> int:
 
 def stops() -> int:
     raise BaseException('panic')
-    return 1
 
 
 def _or_zero(x: int | None, /) -> int:

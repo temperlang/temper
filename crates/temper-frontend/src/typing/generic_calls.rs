@@ -93,7 +93,13 @@ impl Settle {
                     let formals = self.own_formals(class);
                     let params = self.constructor_type(class);
                     let made = formals.iter().map(|&f| self.type_param_type(f)).collect();
-                    let result = self.generic_class_type(class, made);
+                    let made = self.generic_class_type(class, made);
+                    // What its constructor `throws`, which may be one of
+                    // the class's type parameters, solved per call.
+                    let result = match self.constructor_error(class) {
+                        Some(fail) => self.typing.types.result(made, fail),
+                        None => made,
+                    };
                     let sig = self.typing.types.intern(TypeData::Fn { params, result });
                     (sig, formals, type_args, args[1..].to_vec())
                 }

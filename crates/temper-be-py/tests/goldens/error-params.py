@@ -226,6 +226,22 @@ def _built() -> _MutableSequence[int]:
     return list(_mapped_to_list_with(_m, lambda k, v: _int_add(_find(k), v)))
 
 
+class _Holder:
+    __slots__ = ('_n',)
+    _n: int
+
+    def __init__(self, /, f: _Callable[[str], int], key: str) -> None:
+        self._n = f(key)
+
+    @property
+    def n(self, /) -> int:
+        return self._n
+
+
+def _holding(key: str, /) -> _Holder:
+    return _Holder(_find, key)
+
+
 def _map_twice(xs: _Sequence[_T], f: _Callable[[_T], _T], /) -> _Sequence[_T]:
     once = _map_all(xs, f)
     return _list_map(once, f)
@@ -333,13 +349,26 @@ try:
 except _Missing:
     _t_5 = -3
 _console.log(f"{_t_4} {_t_5} {_list_join(_safe_built, ',', lambda n: str(n))}")
+_held: _Holder = _Holder(lambda k: 4, 'four')
+_held_two: _Holder | None
+try:
+    _held_two = _holding('two')
+except _Missing:
+    _held_two = None
+_held_six: _Holder | None
+try:
+    _held_six = _holding('six')
+except _Missing as _e3:
+    _console.log(f'missing {_e3.key}')
+    _held_six = None
+_console.log(f'{_held.n} {-1 if (_subject := None if _held_two is None else _held_two.n) is None else _subject} {-1 if (_subject2 := None if _held_six is None else _held_six.n) is None else _subject2}')
 _bumped: _Sequence[int] = _list_map((1, 2), _safe)
 _twice: _Sequence[int] = _map_twice((1, 2), _safe)
 _failed: _Sequence[int]
 try:
     _failed = _map_twice((1, 2), _up_to_two)
-except _Missing as _e3:
-    _console.log(f'missing {_e3.key}')
+except _Missing as _e4:
+    _console.log(f'missing {_e4.key}')
     _failed = ()
 _console.log(f"{_list_join(_bumped, ',', lambda n: str(n))} {_list_join(_twice, ',', lambda n: str(n))} {len(_failed)}")
 _all_keyed: str
@@ -350,7 +379,7 @@ except _Missing:
 _none_keyed: str
 try:
     _none_keyed = _keyed('one+six+ten')
-except _Missing as _e4:
-    _none_keyed = f'missing {_e4.key}'
+except _Missing as _e5:
+    _none_keyed = f'missing {_e5.key}'
 _plain: str = _CodePoints('o').compiled().replace('two', lambda m: '0')
 _console.log(f"{_all_keyed} {_none_keyed} {_plain} {_CodePoints('w').compiled().replace('two', _bracketed)}")

@@ -13,7 +13,7 @@ from temper_core import (
 )
 from typing import Any as _Any, Generator as _Generator
 
-__all__ = ('OopsError', 'Oops', 'host_fails', 'specific', 'host_broken')
+__all__ = ('OopsError', 'Oops', 'host_fails', 'host_broken')
 
 
 from concurrent.futures import Future as _Future
@@ -51,13 +51,6 @@ class Oops(OopsError):
 
 def host_fails(n: int, /) -> int:
     return _connected.host_fails(n)
-
-
-def specific(f: _Callable[[], int], /) -> int:
-    try:
-        return f()
-    except Oops:
-        return -1
 
 
 def host_broken() -> _TemperFuture[int]:

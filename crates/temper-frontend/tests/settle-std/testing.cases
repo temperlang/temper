@@ -74,7 +74,7 @@ let parse(s: String): Int throws ParseError { try s.toInt32() }
 let test = new Test();
 test.assertPanics { parse("x"); };
 --- settled
-error 242..252: Cannot throw ParseError from a function without ParseError in its return type
+error 242..252: This call may fail with ParseError, but this function can't; handle it with orelse or catch, or declare `throws ParseError`
 
 === assertPanics' block handles its errors itself, and may panic for one
 let { Test } = import("std/testing");

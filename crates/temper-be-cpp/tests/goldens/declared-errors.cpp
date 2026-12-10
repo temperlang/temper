@@ -4,6 +4,7 @@
 #include <temper-core/any_value.hpp>
 #include <temper-core/nullable_param.hpp>
 #include <temper-core/str.hpp>
+#include <temper-core/expected.hpp>
 #include <temper-core/failure.hpp>
 #include <cstdint>
 #include <functional>
@@ -19,6 +20,8 @@ void global_init_init();
 
 struct DeclaredErrorsError;
 struct NotFound;
+struct Lookups;
+struct Unready;
 struct SignError;
 struct EmptyText;
 struct BadSign;
@@ -36,6 +39,20 @@ struct NotFound : public virtual DeclaredErrorsError {
   static std::shared_ptr<NotFound> make(temper::core::Str const & key);
   temper::core::Str get_message() const override;
   temper::core::Str get_key() const;
+};
+
+struct Lookups : public std::enable_shared_from_this<Lookups> {
+  int32_t first;
+  int32_t second;
+  static temper::core::Expected<std::shared_ptr<Lookups>, std::shared_ptr<NotFound>> make(temper::core::Str const & key);
+  int32_t get_first() const;
+  int32_t get_second() const;
+};
+
+struct Unready : public std::enable_shared_from_this<Unready> {
+  int32_t value;
+  static temper::core::Expected<std::shared_ptr<Unready>, std::shared_ptr<NotFound>> make();
+  int32_t get_value() const;
 };
 
 struct SignError : public virtual temper::core::Failure {};
@@ -121,7 +138,6 @@ struct Wrapped : public virtual DeclaredErrorsError {
 #include <temper-core/map.hpp>
 #include <temper-core/generator.hpp>
 #include <temper-core/promise.hpp>
-#include <temper-core/expected.hpp>
 #include <string>
 
 namespace declared_errors {
@@ -192,6 +208,63 @@ static core::Str shown(core::Str const & a, core::Str const & b) {
     total = held.value;
   }
   return std::to_string(total);
+}
+
+core::Expected<std::shared_ptr<Lookups>, std::shared_ptr<NotFound>> Lookups::make(core::Str const & key) {
+  std::shared_ptr<Lookups> self = std::make_shared<Lookups>();
+  auto lookupResult = declared_errors::lookup(TEMPER_STR("a"));
+  if (!lookupResult.has_value()) {
+    return core::unexpected(lookupResult.error());
+  }
+  self->first = *lookupResult;
+  auto lookupResult2 = declared_errors::lookup(key);
+  if (!lookupResult2.has_value()) {
+    return core::unexpected(lookupResult2.error());
+  }
+  self->second = *lookupResult2;
+  return self;
+}
+
+int32_t Lookups::get_first() const {
+  return this->first;
+}
+
+int32_t Lookups::get_second() const {
+  return this->second;
+}
+
+core::Expected<std::shared_ptr<Unready>, std::shared_ptr<NotFound>> Unready::make() {
+  std::shared_ptr<Unready> self = std::make_shared<Unready>();
+  auto lookupResult = declared_errors::lookup(TEMPER_STR("u"));
+  if (!lookupResult.has_value()) {
+    return core::unexpected(lookupResult.error());
+  }
+  self->value = *lookupResult;
+  return self;
+}
+
+int32_t Unready::get_value() const {
+  return this->value;
+}
+
+static core::Str made(core::Str const & key) {
+  std::shared_ptr<Lookups> l;
+  std::shared_ptr<NotFound> caught = nullptr;
+  std::shared_ptr<Lookups> held = nullptr;
+  auto lookupsResult = Lookups::make(key);
+  if (lookupsResult.has_value()) {
+    held = *lookupsResult;
+  } else {
+    std::shared_ptr<NotFound> failure = lookupsResult.error();
+    caught = failure;
+  }
+  if (held == nullptr) {
+    std::shared_ptr<NotFound> e = caught;
+    return "no " + e->key;
+  } else {
+    l = held;
+  }
+  return std::to_string(l->first) + " " + std::to_string(l->second);
 }
 
 std::shared_ptr<EmptyText> EmptyText::make() {
@@ -458,6 +531,18 @@ void global_init_init() {
     }
     core::Console::log(temper_globals::console.value, std::to_string(n) + " " + std::to_string(m));
     core::Console::log(temper_globals::console.value, declared_errors::shown(TEMPER_STR("a"), TEMPER_STR("b")) + " " + declared_errors::shown(TEMPER_STR("a"), TEMPER_STR("x")) + " " + declared_errors::shown(TEMPER_STR("y"), TEMPER_STR("z")));
+    std::shared_ptr<Unready> subject2;
+    auto unreadyResult = Unready::make();
+    if (unreadyResult.has_value()) {
+      subject2 = *unreadyResult;
+    } else {
+      std::shared_ptr<NotFound> e2 = unreadyResult.error();
+      core::Console::log(temper_globals::console.value, "unready: no " + e2->key);
+      subject2 = nullptr;
+    }
+    core::NullableParam<int32_t> subject = subject2 == nullptr ? nullptr : core::NullableParam<int32_t>(subject2->value);
+    int32_t unready = subject == nullptr ? -1 : subject.value;
+    core::Console::log(temper_globals::console.value, declared_errors::made(TEMPER_STR("b")) + ", " + declared_errors::made(TEMPER_STR("x")) + ", " + std::to_string(unready));
     {
       std::shared_ptr<std::vector<core::Str>> list = core::List::make<core::Str>(TEMPER_STR("+"), TEMPER_STR("-"), core::Str(), TEMPER_STR("x"));
       int32_t length = core::List::length<core::Str>(list);
@@ -476,8 +561,8 @@ void global_init_init() {
           caught = failure;
         }
         if (held == nullptr) {
-          std::shared_ptr<SignError> e2 = caught;
-          core::Console::log(temper_globals::console.value, declared_errors::describe(e2));
+          std::shared_ptr<SignError> e3 = caught;
+          core::Console::log(temper_globals::console.value, declared_errors::describe(e3));
           continue;
         } else {
           s = held.value;
@@ -490,8 +575,8 @@ void global_init_init() {
     if (parseSignResult2.has_value()) {
       code = *parseSignResult2;
     } else {
-      std::shared_ptr<SignError> e3 = parseSignResult2.error();
-      code = dynamic_cast<EmptyText const *>(e3.get()) != nullptr ? 0 : dynamic_cast<BadSign const *>(e3.get()) != nullptr ? 9 : core::panic<int32_t>();
+      std::shared_ptr<SignError> e4 = parseSignResult2.error();
+      code = dynamic_cast<EmptyText const *>(e4.get()) != nullptr ? 0 : dynamic_cast<BadSign const *>(e4.get()) != nullptr ? 9 : core::panic<int32_t>();
     }
     core::Console::log(temper_globals::console.value, std::to_string(code));
     std::shared_ptr<NotFound> kept = NotFound::make(TEMPER_STR("none"));
@@ -500,8 +585,8 @@ void global_init_init() {
     if (lookupResult5.has_value()) {
       v = *lookupResult5;
     } else {
-      std::shared_ptr<NotFound> e4 = lookupResult5.error();
-      kept = e4;
+      std::shared_ptr<NotFound> e5 = lookupResult5.error();
+      kept = e5;
       v = -1;
     }
     std::shared_ptr<std::vector<std::shared_ptr<NotFound>>> problems = core::List::make<std::shared_ptr<NotFound>>(NotFound::make(TEMPER_STR("x")), kept);
@@ -511,8 +596,8 @@ void global_init_init() {
     if (rethrownResult.has_value()) {
       w = *rethrownResult;
     } else {
-      std::shared_ptr<NotFound> e5 = rethrownResult.error();
-      core::Console::log(temper_globals::console.value, "again " + e5->key);
+      std::shared_ptr<NotFound> e6 = rethrownResult.error();
+      core::Console::log(temper_globals::console.value, "again " + e6->key);
       w = 0;
     }
     static_cast<void>(w);
@@ -521,8 +606,8 @@ void global_init_init() {
     if (settingResult.has_value()) {
       port = *settingResult;
     } else {
-      std::shared_ptr<ConfigError> e6 = settingResult.error();
-      core::Console::log(temper_globals::console.value, e6->setting);
+      std::shared_ptr<ConfigError> e7 = settingResult.error();
+      core::Console::log(temper_globals::console.value, e7->setting);
       port = -1;
     }
     int32_t first;
@@ -533,64 +618,64 @@ void global_init_init() {
       first = -1;
     }
     core::Console::log(temper_globals::console.value, std::to_string(port) + " " + std::to_string(first));
-    std::function<int32_t(std::function<int32_t(int32_t)>)> value;
+    std::function<int32_t(std::function<int32_t(int32_t)>)> value2;
     auto stepperResult = declared_errors::stepper(TEMPER_STR("z"));
     if (stepperResult.has_value()) {
-      value = *stepperResult;
-    } else {
-      value = once;
-    }
-    int32_t called = value([](int32_t x) -> int32_t { return core::Int::add(x, 1); });
-    std::function<int32_t(std::function<int32_t(int32_t)>)> value2;
-    auto stepperResult2 = declared_errors::stepper(TEMPER_STR("a"));
-    if (stepperResult2.has_value()) {
-      value2 = *stepperResult2;
+      value2 = *stepperResult;
     } else {
       value2 = once;
     }
-    int32_t calledOrElse = value2([](int32_t x) -> int32_t { return core::Int::add(x, 1); });
-    core::Str value3;
+    int32_t called = value2([](int32_t x) -> int32_t { return core::Int::add(x, 1); });
+    std::function<int32_t(std::function<int32_t(int32_t)>)> value3;
+    auto stepperResult2 = declared_errors::stepper(TEMPER_STR("a"));
+    if (stepperResult2.has_value()) {
+      value3 = *stepperResult2;
+    } else {
+      value3 = once;
+    }
+    int32_t calledOrElse = value3([](int32_t x) -> int32_t { return core::Int::add(x, 1); });
+    core::Str value4;
     auto lookupResult6 = declared_errors::lookup(TEMPER_STR("z"));
     if (lookupResult6.has_value()) {
-      value3 = std::to_string(*lookupResult6);
+      value4 = std::to_string(*lookupResult6);
     } else {
-      value3 = core::Str();
+      value4 = core::Str();
     }
-    bool empty = value3.empty();
-    int32_t value4;
+    bool empty = value4.empty();
+    int32_t value5;
     auto lookupResult7 = declared_errors::lookup(TEMPER_STR("z"));
     if (lookupResult7.has_value()) {
-      value4 = *lookupResult7;
+      value5 = *lookupResult7;
     } else {
-      value4 = 4;
+      value5 = 4;
     }
-    int32_t argued = twice(value4);
-    int32_t value5;
+    int32_t argued = twice(value5);
+    int32_t value6;
     auto lookupResult8 = declared_errors::lookup(TEMPER_STR("b"));
     if (lookupResult8.has_value()) {
-      value5 = *lookupResult8;
+      value6 = *lookupResult8;
     } else {
-      value5 = 0;
+      value6 = 0;
     }
-    int32_t value6 = value5;
-    int32_t value7;
+    int32_t value7 = value6;
+    int32_t value8;
     auto lookupResult9 = declared_errors::lookup(TEMPER_STR("z"));
     if (lookupResult9.has_value()) {
-      value7 = *lookupResult9;
+      value8 = *lookupResult9;
     } else {
-      value7 = 5;
+      value8 = 5;
     }
-    int32_t summed = core::Int::add(value6, value7);
+    int32_t summed = core::Int::add(value7, value8);
     core::Str string = std::to_string(called) + " " + std::to_string(calledOrElse) + " " + core::Boolean::toString(empty) + " " + std::to_string(argued) + " " + std::to_string(summed) + " <";
-    core::Str value8;
+    core::Str value9;
     auto lookupResult10 = declared_errors::lookup(TEMPER_STR("z"));
     if (lookupResult10.has_value()) {
-      value8 = std::to_string(*lookupResult10);
+      value9 = std::to_string(*lookupResult10);
     } else {
-      std::shared_ptr<NotFound> e7 = lookupResult10.error();
-      value8 = e7->key;
+      std::shared_ptr<NotFound> e8 = lookupResult10.error();
+      value9 = e8->key;
     }
-    core::Console::log(temper_globals::console.value, string + value8 + ">");
+    core::Console::log(temper_globals::console.value, string + value9 + ">");
     core::Console::log(temper_globals::console.value, declared_errors::pair(TEMPER_STR("a"), TEMPER_STR("z")) + " " + declared_errors::pair(TEMPER_STR("z"), TEMPER_STR("a")));
     int32_t total = 0;
     {
@@ -617,25 +702,25 @@ void global_init_init() {
     }
     core::Console::log(temper_globals::console.value, std::to_string(total));
     std::shared_ptr<core::Mapped::Ordered<core::Str, core::Str>> digits = core::Map::make<core::Str, core::Str>(core::List::make<std::shared_ptr<core::Pair<core::Str, core::Str>>>(core::PairFactory::make<core::Str, core::Str>(TEMPER_STR("a"), TEMPER_STR("12")), core::PairFactory::make<core::Str, core::Str>(TEMPER_STR("b"), TEMPER_STR("x"))));
-    core::Str value9 = declared_errors::parsedOr(digits, TEMPER_STR("a"));
-    core::Str value10 = declared_errors::parsedOr(digits, TEMPER_STR("b"));
-    core::Console::log(temper_globals::console.value, value9 + " " + value10 + " " + declared_errors::parsedOr(digits, TEMPER_STR("c")));
+    core::Str value10 = declared_errors::parsedOr(digits, TEMPER_STR("a"));
+    core::Str value11 = declared_errors::parsedOr(digits, TEMPER_STR("b"));
+    core::Console::log(temper_globals::console.value, value10 + " " + value11 + " " + declared_errors::parsedOr(digits, TEMPER_STR("c")));
     core::Console::log(temper_globals::console.value, Retry::make(503, true)->get_message());
     std::shared_ptr<Range> range = Range::make(1, 3.0, TEMPER_STR("s"));
     core::Console::log(temper_globals::console.value, range->get_message() + ", secret " + core::Boolean::toString(range->get_hasSecret()));
     std::shared_ptr<Wrapped> wrapped = Wrapped::make(NotFound::make(TEMPER_STR("z")), core::to_base<DeclaredErrorsError>(Retry::make(1, false)), core::to_base<DeclaredErrorsError>(NotFound::make(TEMPER_STR("y"))), core::List::make<int32_t>(1));
-    core::Str value11 = wrapped->get_message();
-    core::Console::log(temper_globals::console.value, value11 + ", of " + wrapped->inner->key + " " + std::to_string(core::List::length<int32_t>(wrapped->all)));
+    core::Str value12 = wrapped->get_message();
+    core::Console::log(temper_globals::console.value, value12 + ", of " + wrapped->inner->key + " " + std::to_string(core::List::length<int32_t>(wrapped->all)));
     auto notedResult = declared_errors::noted(TEMPER_STR("z"));
     auto notedResult2 = declared_errors::noted(TEMPER_STR("a"));
     if (!notedResult2.has_value()) {
-      std::shared_ptr<NotFound> e8 = notedResult2.error();
-      core::Console::log(temper_globals::console.value, "missing " + e8->key);
+      std::shared_ptr<NotFound> e9 = notedResult2.error();
+      core::Console::log(temper_globals::console.value, "missing " + e9->key);
     }
     auto notedResult3 = declared_errors::noted(TEMPER_STR("y"));
     if (!notedResult3.has_value()) {
-      std::shared_ptr<NotFound> e9 = notedResult3.error();
-      core::Console::log(temper_globals::console.value, "missing " + e9->key);
+      std::shared_ptr<NotFound> e10 = notedResult3.error();
+      core::Console::log(temper_globals::console.value, "missing " + e10->key);
     }
     temper_globals::ready.value = core::PromiseBuilderNs::make<int32_t>();
     temper_globals::later.value = core::PromiseBuilderNs::make<int32_t>();
@@ -649,9 +734,9 @@ void global_init_init() {
       std::shared_ptr<int32_t> a = std::make_shared<int32_t>(0);
       std::shared_ptr<int32_t> waited = std::make_shared<int32_t>(0);
       std::shared_ptr<std::shared_ptr<core::Promise<int32_t>>> awaited = std::make_shared<std::shared_ptr<core::Promise<int32_t>>>(nullptr);
-      std::shared_ptr<std::shared_ptr<core::Failure>> e11 = std::make_shared<std::shared_ptr<core::Failure>>(nullptr);
+      std::shared_ptr<std::shared_ptr<core::Failure>> e12 = std::make_shared<std::shared_ptr<core::Failure>>(nullptr);
       std::shared_ptr<std::shared_ptr<core::Promise<int32_t>>> awaited2 = std::make_shared<std::shared_ptr<core::Promise<int32_t>>>(nullptr);
-      std::shared_ptr<std::shared_ptr<NotFound>> e12 = std::make_shared<std::shared_ptr<NotFound>>(nullptr);
+      std::shared_ptr<std::shared_ptr<NotFound>> e13 = std::make_shared<std::shared_ptr<NotFound>>(nullptr);
       std::shared_ptr<std::shared_ptr<core::Promise<int32_t>>> awaited3 = std::make_shared<std::shared_ptr<core::Promise<int32_t>>>(nullptr);
       auto convertedCoroutine = [=](std::shared_ptr<core::SafeGenerator<std::shared_ptr<core::Empty>>> generator) -> std::shared_ptr<core::GeneratorResult<std::shared_ptr<core::Empty>>> {
         while (true) {
@@ -684,15 +769,15 @@ void global_init_init() {
               if (lookupResult14.has_value()) {
                 *c = *lookupResult14;
               } else {
-                std::shared_ptr<NotFound> e2 = lookupResult14.error();
-                core::Console::log(temper_globals::console.value, "async missing " + e2->key);
+                std::shared_ptr<NotFound> e3 = lookupResult14.error();
+                core::Console::log(temper_globals::console.value, "async missing " + e3->key);
                 *c = -1;
               }
               auto notedResult5 = declared_errors::noted(TEMPER_STR("t"));
               auto notedResult6 = declared_errors::noted(TEMPER_STR("s"));
               if (!notedResult6.has_value()) {
-                std::shared_ptr<NotFound> e10 = notedResult6.error();
-                core::Console::log(temper_globals::console.value, "async missing " + e10->key);
+                std::shared_ptr<NotFound> e11 = notedResult6.error();
+                core::Console::log(temper_globals::console.value, "async missing " + e11->key);
               }
               core::Console::log(temper_globals::console.value, "async " + std::to_string((*before)) + " " + std::to_string((*r)) + " " + std::to_string((*m2)) + " " + std::to_string((*c)));
               *caseIndex = 7;
@@ -716,8 +801,8 @@ void global_init_init() {
             }
             case 5:
               {
-                if (dynamic_cast<NotFound const *>((*e11).get()) != nullptr) {
-                  core::Console::log(temper_globals::console.value, "around missing " + core::checked_cast<NotFound>((*e11))->key);
+                if (dynamic_cast<NotFound const *>((*e12).get()) != nullptr) {
+                  core::Console::log(temper_globals::console.value, "around missing " + core::checked_cast<NotFound>((*e12))->key);
                 } else {
                   core::Console::log(temper_globals::console.value, TEMPER_STR("around other"));
                 }
@@ -731,7 +816,7 @@ void global_init_init() {
                 *waited = *lookupResult15;
               } else {
                 std::shared_ptr<NotFound> failure = lookupResult15.error();
-                *e12 = failure;
+                *e13 = failure;
                 *caseIndex = 9;
                 continue;
               }
@@ -759,7 +844,7 @@ void global_init_init() {
               }();
               if (!result.has_value()) {
                 std::shared_ptr<core::Failure> failure = result.error();
-                *e11 = failure;
+                *e12 = failure;
                 *caseIndex = 5;
                 continue;
               }
@@ -767,7 +852,7 @@ void global_init_init() {
               break;
             }
             case 9:
-              core::Console::log(temper_globals::console.value, "waiting, missing " + (*e12)->key);
+              core::Console::log(temper_globals::console.value, "waiting, missing " + (*e13)->key);
               *caseIndex = 12;
               break;
             case 10:

@@ -134,6 +134,35 @@ pub(crate) fn init() -> temper_core::Result<()> {
                     &(|n: i32| Arc::new(n.to_string())),
                 )
             );
+            let held: Holder<Infallible> =
+                temper_core::into_ok(Holder::new(Arc::new(move |_k: Arc<String>| Ok(4)), "four"));
+            let held_two: Option<Holder<Missing>> =
+                (|| Ok::<_, Missing>(Some(holding("two")?)))().unwrap_or(None);
+            let held_six: Option<Holder<Missing>> = (|| Ok::<_, Missing>(Some(holding("six")?)))()
+                .unwrap_or_else(|e3| {
+                    println!("missing {}", e3.0.key);
+                    None
+                });
+            println!(
+                "{} {} {}",
+                held.0.n,
+                {
+                    let subject = if held_two.is_none() {
+                        None
+                    } else {
+                        Some(held_two.as_ref().unwrap().0.n)
+                    };
+                    subject.unwrap_or(-1)
+                },
+                {
+                    let subject2 = if held_six.is_none() {
+                        None
+                    } else {
+                        Some(held_six.as_ref().unwrap().0.n)
+                    };
+                    subject2.unwrap_or(-1)
+                }
+            );
             let bumped: temper_core::List<i32> = temper_core::into_ok(
                 temper_core::listed::try_map::<_, _, Infallible>(&Arc::new(vec![1, 2]), &*safe),
             );
@@ -143,8 +172,8 @@ pub(crate) fn init() -> temper_core::Result<()> {
             ));
             let failed: temper_core::List<i32> =
                 map_twice::<_, Missing>(Arc::new(vec![1, 2]), Arc::new(up_to_two)).unwrap_or_else(
-                    |e3| {
-                        println!("missing {}", e3.0.key);
+                    |e4| {
+                        println!("missing {}", e4.0.key);
                         Arc::new(vec![])
                     },
                 );
@@ -164,7 +193,7 @@ pub(crate) fn init() -> temper_core::Result<()> {
             );
             let all_keyed = keyed("one+two").unwrap_or_else(|_| Arc::new("?".to_string()));
             let none_keyed =
-                keyed("one+six+ten").unwrap_or_else(|e4| Arc::new(format!("missing {}", e4.0.key)));
+                keyed("one+six+ten").unwrap_or_else(|e5| Arc::new(format!("missing {}", e5.0.key)));
             let plain = temper_core::into_ok(
                 temper_std::regex::RegexNodeTrait::compiled(&temper_std::regex::CodePoints::new(
                     "o",
@@ -499,6 +528,36 @@ pub(crate) fn built() -> Result<temper_core::ListBuilder<i32>, Missing> {
             &(|k: Arc<String>, v: i32| Ok(find(k.clone())?.wrapping_add(v))),
         )?,
     ))
+}
+
+struct HolderStruct<E: temper_core::Failure + Clone + Send + Sync + 'static> {
+    n: i32,
+    phantom_e: std::marker::PhantomData<E>,
+}
+
+#[derive(Clone)]
+pub(crate) struct Holder<E: temper_core::Failure + Clone + Send + Sync + 'static>(
+    Arc<HolderStruct<E>>,
+);
+
+impl<E: temper_core::Failure + Clone + Send + Sync + 'static> Holder<E> {
+    pub fn new(
+        f: Arc<dyn Fn(Arc<String>) -> Result<i32, E> + Send + Sync>,
+        key: impl ToArcString,
+    ) -> Result<Holder<E>, E> {
+        let key = key.to_arc_string();
+        Ok(Holder(Arc::new(HolderStruct {
+            n: f(key.clone())?,
+            phantom_e: std::marker::PhantomData,
+        })))
+    }
+}
+
+temper_core::impl_any_value_trait!(Holder<E>, [] where E: temper_core::Failure);
+
+pub(crate) fn holding(key: impl ToArcString) -> Result<Holder<Missing>, Missing> {
+    let key = key.to_arc_string();
+    Holder::new(Arc::new(|a0: Arc<String>| find(a0)), key.clone())
 }
 
 pub(crate) fn map_twice<

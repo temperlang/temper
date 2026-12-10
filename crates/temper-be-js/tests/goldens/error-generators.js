@@ -1,9 +1,12 @@
 import {
   BrokenGenerator,
+  BrokenPromise,
+  PromiseBuilder,
   adaptAwaiter,
   errorCause,
   listedJoin,
   namedErrors,
+  runAsync,
   withCause,
 } from "@temperlang/core";
 
@@ -235,6 +238,15 @@ function doubled(inner) {
   return generated(adaptAwaiter(fn));
 }
 
+/**
+ * @param {number} n
+ * @returns {number}
+ * @throws {TooBig}
+ */
+function tooBig(n) {
+  throw new TooBig(n);
+}
+
 class ErrorGeneratorsError extends Error {}
 
 namedErrors(ErrorGeneratorsError);
@@ -260,6 +272,13 @@ class TooBig extends ErrorGeneratorsError {
   }
 }
 
+class Late extends ErrorGeneratorsError {
+  /** @returns {string} */
+  get message() {
+    return "late";
+  }
+}
+
 console.log(take(upTo(3), 9));
 /** @type {Generator<number>} */
 const one = upTo(1);
@@ -280,3 +299,31 @@ console.log(take(generated(adaptAwaiter(fn)), 9));
 console.log(firstTwo(count(1)));
 console.log(take(doubled(upTo(2)), 9));
 console.log(take(doubled(/** @type {Generator<number>} */ (/** @type {unknown} */ (count(2)))), 9));
+/** @type {import("@temperlang/core/async.js").PromiseBuilder<number>} */
+const ready = new PromiseBuilder();
+
+/**
+ * @param {(p: Promise<unknown>) => void} doAwait
+ * @returns {Generator<any>}
+ */
+function* fn2(doAwait) {
+  try {
+    try {
+      tooBig(16);
+    } catch (e) {
+      if (!(e instanceof TooBig)) throw e;
+      try {
+        yield doAwait(ready.promise);
+      } catch (e$) {
+        if (!(e$ instanceof BrokenPromise)) throw e$;
+      }
+      throw withCause(new Late(), e);
+    }
+  } catch (e2) {
+    if (!(e2 instanceof Late)) throw e2;
+    console.log(`awaited: ${why(e2)}`);
+  }
+}
+
+runAsync(adaptAwaiter(fn2));
+ready.complete(1);

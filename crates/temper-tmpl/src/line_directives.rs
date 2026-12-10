@@ -141,14 +141,24 @@ impl Printed {
     }
 
     /// Writes a directive for `at`, on a line of its own, unless the
-    /// output is there already.
+    /// output is there already. A directive that ends the output says
+    /// nothing of any line, so this one replaces it.
     pub fn directive(&mut self, at: &LineAt) {
-        if self.presumed() != Presumed::At(at.clone()) {
-            if !self.text.is_empty() && !self.text.ends_with('\n') {
-                self.text.push('\n');
-            }
-            line(&mut self.text, at);
+        if self.presumed() == Presumed::At(at.clone()) {
+            return;
         }
+        if !self.text.is_empty() && !self.text.ends_with('\n') {
+            self.text.push('\n');
+        }
+        let ended = self.text.len().saturating_sub(1);
+        let last = self.text[..ended].rfind('\n').map_or(0, |i| i + 1);
+        if self.text[last..].starts_with("#line ") {
+            self.text.truncate(last);
+        }
+        line(&mut self.text, at);
+        // Read up to here: the directive says where the next line is.
+        self.read = self.text.len();
+        self.state = Presumed::At(at.clone());
     }
 }
 
@@ -244,6 +254,19 @@ mod tests {
             out.text,
             "#line 3 \"a.temper\"\nf();\n#line 4 \"b.temper\"\n"
         );
+    }
+
+    #[test]
+    fn replaces_a_directive_that_ends_the_output() {
+        let mut out = printed("int a;\n");
+        out.directive(&at("a.temper", 3));
+        out.directive(&at("a.temper", 7));
+        out.push_str("f();\n");
+        let mut out2 = printed("#line default\n");
+        out2.directive(&at("b.temper", 2));
+        assert_eq!(out.text, "int a;\n#line 7 \"a.temper\"\nf();\n");
+        assert_eq!(out.presumed(), Presumed::At(at("a.temper", 8)));
+        assert_eq!(out2.text, "#line 2 \"b.temper\"\n");
     }
 
     /// Read as it grows, a line at a time, or a part of one, or cut, it

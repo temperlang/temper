@@ -6,7 +6,6 @@
 #include <temper-core/expected.hpp>
 #include <temper-core/failure.hpp>
 #include <cstdint>
-#include <functional>
 #include <memory>
 
 namespace host_exceptions_an_await {
@@ -27,7 +26,6 @@ struct Oops : public virtual OopsError {
 };
 
 temper::core::Expected<int32_t, std::shared_ptr<Oops>> hostFails(int32_t n);
-int32_t specific(std::function<temper::core::Expected<int32_t, std::shared_ptr<Oops>>()> const & f);
 std::shared_ptr<temper::core::Promise<int32_t>> hostBroken();
 
 }  // namespace host_exceptions_an_await
@@ -68,16 +66,6 @@ core::Str Oops::get_message() const {
 core::Expected<int32_t, std::shared_ptr<Oops>> hostFails(int32_t n) {
   global_init_init();
   return _connected::hostFails(n);
-}
-
-int32_t specific(std::function<core::Expected<int32_t, std::shared_ptr<Oops>>()> const & f) {
-  global_init_init();
-  auto result = f();
-  if (result.has_value()) {
-    return *result;
-  } else {
-    return -1;
-  }
 }
 
 std::shared_ptr<core::Promise<int32_t>> hostBroken() {

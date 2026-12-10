@@ -16,7 +16,7 @@ REASONS = {
     "missing-operator": "operands side by side with no operator keep their statement",
     "jump-operand": "`return`, `throw`, or `yield` is the operand an operator lacks",
     "jump-comma": "a comma after a jump's operand ends the jump, an error",
-    "failures": "`try` and `catch` are operators, and `error case` a declaration (RFC 164)",
+    "failures": "`try` and `catch` are operators (RFC 164)",
     "semi-semi": "`;;` is two `;` tokens, and `;;;;` is `;;;` then `;`",
     "missing-semicolon": "statements side by side need a `;`, except after a `}`",
     "unclosed-fence": "fenced code that its container ends keeps its last line as code",
@@ -198,10 +198,9 @@ def classify(text: str, markdown: bool, kotlin: list[str], rust: list[str]) -> s
 
 
 def error_words(text: str) -> list[tuple[int, int]]:
-    """Byte ranges of the words RFC 164's syntax adds: `try`, `catch`, and
-    `error case`."""
+    """Byte ranges of the words RFC 164's syntax adds: `try` and `catch`."""
     data = text.encode("utf-8")
-    return [m.span() for m in re.finditer(rb"\b(try|catch|error\s+case)\b", data)]
+    return [m.span() for m in re.finditer(rb"\b(try|catch)\b", data)]
 
 
 def offsets(line: str) -> tuple[int, int] | None:

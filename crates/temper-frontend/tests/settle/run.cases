@@ -1775,7 +1775,7 @@ console.log(do { (9007199254740993i64).toFloat64().toString() } catch (e) { e.me
         (Call (Call . (Call (Call . 9007199254740993i64 \toFloat64)) \toString)))
       (Block (Let ^e:13 (Call caught)) (Call . e:13 \message))))
   #void)
-error 224..235: Cannot throw ParseError from a function without ParseError in its return type
+error 224..235: This call may fail with ParseError, but this function can't; handle it with orelse or catch, or declare `throws ParseError`
 log 0 255 7 2 8
 log invalid Int32
 log invalid Int64
@@ -1870,7 +1870,7 @@ sb.appendCodePoint(-1) catch (e) { console.log("${e.message} ${sb.toString()}") 
         (Call . console \log)
         (Call cat (Call . e:9 \message) " " (Call (Call . sb:0 \toString))))))
   #void)
-error 276..299: Cannot throw InvalidCodePoint from a function without InvalidCodePoint in its return type
+error 276..299: This call may fail with InvalidCodePoint, but this function can't; handle it with orelse or catch, or declare `throws InvalidCodePoint`
 log A 😀 B CD
 log invalid code point
 log invalid code point
@@ -1960,7 +1960,7 @@ console.log((removing("a") catch (e) { console.log(e.message); -1 }).toString())
             (Call - 1)))
         \toString)))
   #void)
-error 124..128: Cannot throw MissingKey from a function without MissingKey in its return type
+error 124..128: This call may fail with MissingKey, but this function can't; handle it with orelse or catch, or declare `throws MissingKey`
 error 323..341: Cannot assign to Int32 from Int32?
 log missing key
 log 1 -1 0 -2 -3 -4
@@ -3577,7 +3577,7 @@ async { (): GeneratorResult<Empty> extends GeneratorFn =>
         #void))))
 error 13..52: await outside generator function body
 error 197..236: Not supported yet: await in a for … of body
-error 86..93: Cannot throw BrokenPromise from a function without BrokenPromise in its return type
+error 86..93: This await may fail with BrokenPromise, but this function can't; handle it with orelse or catch, or declare `throws BrokenPromise`
 Panicked: await of an unresolved promise outside an async block
 
 === an await that nothing handles
@@ -3649,12 +3649,12 @@ console.log("top level");
       (Block (Fail (Call new Oops:1)) #void)))
   (Call (Call . console \log) "top level")
   #void)
-error 441..456: Cannot throw BrokenPromise from a function without BrokenPromise in its return type
-error 532..547: Cannot throw BrokenPromise from a function without BrokenPromise in its return type
-error 683..698: Cannot throw BrokenPromise from a function without BrokenPromise in its return type
-error 787..803: Cannot throw Oops from a function without Oops in its return type
+error 441..456: This await may fail with BrokenPromise, but this function can't; handle it with orelse or catch, or declare `throws BrokenPromise`
+error 532..547: This await may fail with BrokenPromise, but this function can't; handle it with orelse or catch, or declare `throws BrokenPromise`
+error 683..698: This await may fail with BrokenPromise, but this function can't; handle it with orelse or catch, or declare `throws BrokenPromise`
+error 787..803: This throw fails with Oops, but this function can't; declare `throws Oops`
 log top level
-Panicked: Cannot throw BrokenPromise from a function without BrokenPromise in its return type
+Panicked: This await may fail with BrokenPromise, but this function can't; handle it with orelse or catch, or declare `throws BrokenPromise`
 
 === an await that something handles
 // An `orelse` or a `catch` around it.
@@ -3746,7 +3746,7 @@ when (g.next() orelse panic()) {
       (Call is subject#11 (Call <> ValueResult String))
       (Call (Call . console \log) "yielded")
       (Call (Call . console \log) "done"))))
-error 752..767: Cannot throw BrokenPromise from a function that throws Oops; catch it, and throw an Oops there if need be
+error 752..767: This await may fail with BrokenPromise, but this function throws Oops; handle it with orelse or catch, and throw an Oops there if need be
 log yielded
 log broken
 log caught

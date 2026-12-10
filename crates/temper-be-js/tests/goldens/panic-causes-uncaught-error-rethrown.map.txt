@@ -6,21 +6,21 @@
 9:3 -> ../panic-causes.temper.md:16:7  if (n <= 0) { <- if (n <= 0) { throw new NotP
 10:5 -> ../panic-causes.temper.md:16:21  throw new NotPositive(n); <- throw new NotPositive(n) }
 12:3 -> ../panic-causes.temper.md:17:7  return n; <- n
-15:1 -> ../panic-causes.temper.md:317:5  /** <- let zero(): Int throws NotPo
-19:1 -> ../panic-causes.temper.md:317:5  function zero() { <- let zero(): Int throws NotPo
-19:10 -> ../panic-causes.temper.md:317:9 (zero)  zero() { <- zero(): Int throws NotPositi
-19:14 -> ../panic-causes.temper.md:317:5  () { <- let zero(): Int throws NotPo
-20:3 -> ../panic-causes.temper.md:317:42  throw new NotPositive(0); <- throw new NotPositive(0) }
-23:1 -> ../panic-causes.temper.md:318:5  /** <- let again(n: Int): Int throw
-28:1 -> ../panic-causes.temper.md:318:5  function again(n) { <- let again(n: Int): Int throw
-28:10 -> ../panic-causes.temper.md:318:9 (again)  again(n) { <- again(n: Int): Int throws No
-28:15 -> ../panic-causes.temper.md:318:5  (n) { <- let again(n: Int): Int throw
-29:3 -> ../panic-causes.temper.md:319:7  try { <- positive(n) catch (e) {
-45:1 -> ../panic-causes.temper.md:323:5  /** <- let twice(n: Int): Int throw
-50:1 -> ../panic-causes.temper.md:323:5  function twice(n) { <- let twice(n: Int): Int throw
-50:10 -> ../panic-causes.temper.md:323:9 (twice)  twice(n) { <- twice(n: Int): Int throws No
-50:15 -> ../panic-causes.temper.md:323:5  (n) { <- let twice(n: Int): Int throw
-51:3 -> ../panic-causes.temper.md:324:7  try { <- again(n) catch (e) { throw e
+15:1 -> ../panic-causes.temper.md:181:5  /** <- let zero(): Int throws NotPo
+19:1 -> ../panic-causes.temper.md:181:5  function zero() { <- let zero(): Int throws NotPo
+19:10 -> ../panic-causes.temper.md:181:9 (zero)  zero() { <- zero(): Int throws NotPositi
+19:14 -> ../panic-causes.temper.md:181:5  () { <- let zero(): Int throws NotPo
+20:3 -> ../panic-causes.temper.md:181:42  throw new NotPositive(0); <- throw new NotPositive(0) }
+23:1 -> ../panic-causes.temper.md:182:5  /** <- let again(n: Int): Int throw
+28:1 -> ../panic-causes.temper.md:182:5  function again(n) { <- let again(n: Int): Int throw
+28:10 -> ../panic-causes.temper.md:182:9 (again)  again(n) { <- again(n: Int): Int throws No
+28:15 -> ../panic-causes.temper.md:182:5  (n) { <- let again(n: Int): Int throw
+29:3 -> ../panic-causes.temper.md:183:7  try { <- positive(n) catch (e) {
+45:1 -> ../panic-causes.temper.md:187:5  /** <- let twice(n: Int): Int throw
+50:1 -> ../panic-causes.temper.md:187:5  function twice(n) { <- let twice(n: Int): Int throw
+50:10 -> ../panic-causes.temper.md:187:9 (twice)  twice(n) { <- twice(n: Int): Int throws No
+50:15 -> ../panic-causes.temper.md:187:5  (n) { <- let twice(n: Int): Int throw
+51:3 -> ../panic-causes.temper.md:188:7  try { <- again(n) catch (e) { throw e
 59:1 -> ../panic-causes.temper.md:12:5  class Problem extends Error <- sealed interface Problem ext
 59:7 -> ../panic-causes.temper.md:12:22 (Problem)  Problem extends Error {} <- Problem extends Error {}
 59:14 -> ../panic-causes.temper.md:12:5   extends Error {} <- sealed interface Problem ext
@@ -39,5 +39,5 @@
 79:3 -> ../panic-causes.temper.md:13:5  get message() { <- class NotPositive(public n:
 80:5 -> ../panic-causes.temper.md:13:5  return `not positive (n: ${t <- class NotPositive(public n:
 84:1 -> ../panic-causes.temper.md:19:5  console.log("before"); <- console.log("before");
-85:1 -> ../panic-causes.temper.md:326:5  twice(-1); <- try twice(-1);
-86:1 -> ../panic-causes.temper.md:327:5  console.log("after"); <- console.log("after");
+85:1 -> ../panic-causes.temper.md:190:5  twice(-1); <- try twice(-1);
+86:1 -> ../panic-causes.temper.md:191:5  console.log("after"); <- console.log("after");

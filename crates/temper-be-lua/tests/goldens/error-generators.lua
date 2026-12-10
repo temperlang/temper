@@ -1,5 +1,8 @@
 local temper = require("temper-core")
 
+---@type temper.PromiseBuilder
+local ready
+
 ---@class error-generators.ErrorGeneratorsError
 ---@field message string
 ---@field cause any
@@ -210,6 +213,29 @@ local function doubled(inner)
   return generated(temper.adapt_generator_fn(fn))
 end
 
+---@class error-generators.Late: error-generators.ErrorGeneratorsError
+---@field message string
+
+---@class error-generators.Late.type: temper.Type
+---@operator call: error-generators.Late
+local Late = temper.type("error-generators.Late", ErrorGeneratorsError)
+
+---@param this error-generators.Late
+function Late.constructor(this)
+end
+
+---@param this error-generators.Late
+---@return string
+function Late.get.message(this)
+  return "late"
+end
+
+---@param n integer
+---@return integer
+local function tooBig(n)
+  error(TooBig(n))
+end
+
 temper.log(take(upTo(3), 9))
 local one = upTo(1)
 temper.log(take(one, 9))
@@ -225,5 +251,27 @@ temper.log(take(generated(temper.adapt_generator_fn(fn)), 9))
 temper.log(firstTwo(count(1)))
 temper.log(take(doubled(upTo(2)), 9))
 temper.log(take(doubled(count(2)), 9))
+ready = temper.promisebuilder_constructor()
+
+local function fn2()
+  local t_1, e2 = temper.catch(function()
+    local t, e = temper.catch(function()
+      tooBig(16)
+    end, TooBig)
+    if not t then
+      if not temper.catch(function()
+        temper.promisebuilder_promise(ready):await()
+      end, temper.BrokenPromise) then
+      end
+      error(temper.with_cause(Late(), e))
+    end
+  end, Late)
+  if not t_1 then
+    temper.log("awaited: " .. why(e2))
+  end
+end
+
+temper.async(temper.adapt_generator_fn(fn2))
+temper.promisebuilder_complete(ready, 1)
 
 return {}

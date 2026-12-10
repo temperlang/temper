@@ -115,6 +115,11 @@ pub enum ParseErrorKind {
     /// place anyway, so what it marks is still checked; `op` is the
     /// operator and the span is the `try`'s.
     TryAfterOperator,
+    /// Ours: `try` or `catch` where a name goes, as `let catch = 1` or
+    /// `f(try: Int)`, which RFC 164 reserves. It's read as a plain name,
+    /// so the rest parses; `op` is the word's operator and the span is
+    /// the word's.
+    ReservedWord,
 }
 
 /// An operator with the wrong number of operands, a comma after a jump's
@@ -142,8 +147,18 @@ impl ParseError {
             }
             ParseErrorKind::JumpBeforeComma => jump_before_comma(op),
             ParseErrorKind::TryAfterOperator => try_after_operator(op),
+            ParseErrorKind::ReservedWord => reserved_word(op),
         }
     }
+}
+
+/// What [`ParseErrorKind::ReservedWord`] says for `try` or `catch` as a
+/// name.
+pub fn reserved_word(op: Operator) -> String {
+    format!(
+        "`{}` is reserved, so it can't be a name; choose another",
+        op.info().text
+    )
 }
 
 /// What [`ParseErrorKind::TryAfterOperator`] says for the operator `try`
@@ -504,6 +519,21 @@ impl Parser {
     /// the top.
     fn place(&mut self, i: u32) {
         let token = self.token(i);
+        if let Some(op) = self.reserved_name(i) {
+            self.errors.push(ParseError {
+                kind: ParseErrorKind::ReservedWord,
+                op,
+                bound: 0,
+                operands: 0,
+                span: Span {
+                    start: token.start,
+                    end: token.end,
+                },
+            });
+            let bracket = self.bracket();
+            self.place_leaf(i, bracket);
+            return;
+        }
         // The texts that matter below, so the rest needs no copy.
         let text = match self.text(i) {
             "=" => "=",
@@ -590,6 +620,23 @@ impl Parser {
             return;
         }
         self.place_leaf(i, bracket);
+    }
+
+    /// The operator of a reserved word, `try` or `catch`, that token `i`
+    /// is where a name goes: after `let`, `var`, or `const`, or before a
+    /// type's `:` or an assignment's `=`, but not after a dot, where
+    /// it's a member's name.
+    fn reserved_name(&self, i: u32) -> Option<Operator> {
+        let op = match (self.token(i).kind, self.text(i)) {
+            (TokenKind::Word, "try") => Operator::Try,
+            (TokenKind::Word, "catch") => Operator::Catch,
+            _ => return None,
+        };
+        let before = i.checked_sub(1).map(|j| self.text(j));
+        let after = (i + 1 < self.adapted.tokens.len() as u32).then(|| self.text(i + 1));
+        let declared = matches!(before, Some("let" | "var" | "const"));
+        let named = matches!(after, Some(":" | "=")) && !matches!(before, Some("." | "?."));
+        (declared || named).then_some(op)
     }
 
     fn needs_operand(&self, i: usize) -> bool {

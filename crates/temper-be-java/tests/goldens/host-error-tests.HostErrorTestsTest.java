@@ -2,6 +2,7 @@ package host_error_tests;
 
 import java.util.List;
 import java.util.function.Function;
+import java.util.function.IntSupplier;
 import java.util.function.Supplier;
 import java.util.logging.Logger;
 import temper.core.BrokenGenerator;
@@ -18,6 +19,14 @@ import temper.std.testing.Test;
 
 public final class HostErrorTestsTest {
     static final Console console;
+
+    static int specific(IntSupplier f) {
+        try {
+            return f.getAsInt();
+        } catch (Oops ignored) {
+            return -1;
+        }
+    }
 
     static int parsed(String text) throws ParseError {
         int n = Core.stringToInt(text);
@@ -183,6 +192,21 @@ public final class HostErrorTestsTest {
         Throwable failure = null;
         try {
             test.assertPanics(() -> HostErrorTestsGlobal.hostFailsTest());
+        } catch (Throwable e) {
+            failure = e;
+            throw e;
+        } finally {
+            Core.endTest(failure, test::softFailToHard);
+        }
+    }
+
+    @org.junit.jupiter.api.Test
+    public void declaredTypeHandler() {
+        Test test = new Test();
+        Throwable failure = null;
+        try {
+            int h = specific(() -> HostErrorTestsGlobal.hostFails(1));
+            test.assert_(h != -1, () -> "caught");
         } catch (Throwable e) {
             failure = e;
             throw e;

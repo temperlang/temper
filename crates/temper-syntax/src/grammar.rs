@@ -1116,7 +1116,6 @@ impl Grammar {
         first!(
             self,
             p,
-            Grammar::error_case_callee,
             |g, p| {
                 let p = g.open_op(p, O::Leaf)?;
                 let p = g.id(p)?;
@@ -1132,26 +1131,6 @@ impl Grammar {
             },
             Grammar::expr,
         )
-    }
-
-    /// ErrorCaseCallee := Leaf y ( y "error".revalue(errorCase) y "case" y wordSymbol y
-    ///   leftName(unreservedWordMatcher) y )
-    ///
-    /// Ours (RFC 164): `error case Name`, an error class declaration, as
-    /// `class Name` is a class's. `error` and `case` stay words elsewhere.
-    fn error_case_callee(&mut self, p: usize) -> R {
-        let p = self.open_op(p, O::Leaf)?;
-        let p = self.revalue(p, "error", Value::Builtin(Builtin::ErrorCase))?;
-        let p = self.tok(p, "case")?;
-        let p = self.implied_symbol(p, self.sym.word)?;
-        let p = self.unreserved(p, Fin::LeftName)?;
-        self.close(p)
-    }
-
-    /// ErrorCase := callTree(ErrorCaseCallee), for `error case Name;`
-    /// without parentheses, which a class needs.
-    fn error_case(&mut self, p: usize) -> R {
-        self.tree(p, Fin::Call, Grammar::error_case_callee)
     }
 
     /// Catch := Catch y callTree(( y Expr y "catch".rename(catch) y shiftLeft y
@@ -2159,8 +2138,7 @@ impl Grammar {
         })
     }
 
-    /// Expr := QuasiTree / QuasiAst / QuasiHole / Jump / AwaitReturnThrowYield / ErrorCase /
-    ///   Catch / Id /
+    /// Expr := QuasiTree / QuasiAst / QuasiHole / Jump / AwaitReturnThrowYield / Catch / Id /
     ///   SymbolLiteral / List / New / Prefix / SpecialDot / RegularDot / StringExpr /
     ///   TaggedString / Call / DecoratedExpr / Parenthesized / OfExpr / Throws / Infix /
     ///   Postfix / Member / Specialize / Literal / RegExp / (CurlyGroup y ( y (Obj / RawBlock) y ))
@@ -2199,7 +2177,6 @@ impl Grammar {
             Grammar::quasi_hole,
             Grammar::jump,
             Grammar::await_return_throw_yield,
-            Grammar::error_case,
             Grammar::catch,
             Grammar::id,
             Grammar::symbol_literal,

@@ -2793,10 +2793,10 @@ error 1248..1254: Expected subtype of Int32, but got Void
 error 1282..1283: Expected subtype of Void, but got Int32
 error 1375..1378: Expected subtype of Int32, but got String
 error 1431..1432: Expected subtype of String, but got Int32
-error 1508..1524: Cannot throw Oops from a function without Oops in its return type
-error 1573..1589: Cannot throw Oops from a function without Oops in its return type
-error 1791..1807: Cannot throw Oops from a function without Oops in its return type
-error 1741..1776: Cannot throw Oops from a function without Oops in its return type
+error 1508..1524: This throw fails with Oops, but this function can't; declare `throws Oops`
+error 1573..1589: This throw fails with Oops, but this function can't; declare `throws Oops`
+error 1791..1807: This throw fails with Oops, but this function can't; declare `throws Oops`
+error 1741..1776: This call may fail with Oops, but this function can't; handle it with orelse or catch, or declare `throws Oops`
 
 === @fun interfaces as the function types they stand for, as Kotlin Temper reports them
 // A `@fun` interface's type stands for its `apply`'s signature: a
@@ -2956,7 +2956,7 @@ error 1678..1683: Cannot assign to Pred from fn (Int32): Boolean
 error 1746..1747: Expected subtype of Boolean, but got Int32
 error 1766..1795: Cannot assign to Pred from fn (Int32): Boolean
 error 1852..1853: Expected subtype of Boolean, but got Int32
-error 1882..1898: Cannot throw Oops from a function without Oops in its return type
+error 1882..1898: This throw fails with Oops, but this function can't; declare `throws Oops`
 error 1918..1920: A Pred isn't a Pred2; to adapt it, wrap it: `fn (y) { p1(y) }`
 error 1940..1942: Cannot assign to IntPred from Pred
 error 1978..1980: A Pred isn't a Mapper<String, Boolean>; to adapt it, wrap it: `fn (a) { p1(a) }`
@@ -4490,14 +4490,14 @@ console.log("${show(f1([1, 2]))} ${show(f2([0]))} ${show(f2([5]))} ${k1(2)} ${k2
       " "
       (Call k2:26 5)))
   #void)
-error 1175..1229: Cannot throw Oops from a function without Oops in its return type
-error 1254..1284: Cannot throw Oops from a function without Oops in its return type
-error 1563..1634: Cannot throw Oops from a function without Oops in its return type
-error 1832..1860: Cannot throw Oops from a function without Oops in its return type
-error 2176..2223: Cannot throw Oops from a function without Oops in its return type
-error 2449..2506: Cannot throw Oops from a function without Oops in its return type
-error 2724..2802: Cannot throw Oops from a function without Oops in its return type
-error 2840..2875: Cannot throw Oops from a function without Oops in its return type
+error 1175..1229: This call may fail with Oops, but this function can't; handle it with orelse or catch, or declare `throws Oops`
+error 1254..1284: This call may fail with Oops, but this function can't; handle it with orelse or catch, or declare `throws Oops`
+error 1563..1634: This call may fail with Oops, but this function can't; handle it with orelse or catch, or declare `throws Oops`
+error 1832..1860: This call may fail with Oops, but this function can't; handle it with orelse or catch, or declare `throws Oops`
+error 2176..2223: This call may fail with Oops, but this function can't; handle it with orelse or catch, or declare `throws Oops`
+error 2449..2506: This call may fail with Oops, but this function can't; handle it with orelse or catch, or declare `throws Oops`
+error 2724..2802: This call may fail with Oops, but this function can't; handle it with orelse or catch, or declare `throws Oops`
+error 2840..2875: This call may fail with Oops, but this function can't; handle it with orelse or catch, or declare `throws Oops`
 log 2 3 -1 2 -2 7 0
 log 2,3 10,5 -1  2,4
 log 3,6  2 4 -1 7
@@ -4986,13 +4986,13 @@ console.log("${g1(2) orelse -1} ${g1(0) orelse -1} ${show(g2([1, 2]))} ${g3(3)} 
       " "
       (Call u2:36 1)))
   #void)
-error 1323..1351: Cannot throw Oops from a function without Oops in its return type
-error 1988..2035: Cannot throw Oops from a function without Oops in its return type
-error 2404..2456: Cannot throw Oops from a function without Oops in its return type
-error 2562..2608: Cannot throw Oops from a function without Oops in its return type
+error 1323..1351: This call may fail with Oops, but this function can't; handle it with orelse or catch, or declare `throws Oops`
+error 1988..2035: This call may fail with Oops, but this function can't; handle it with orelse or catch, or declare `throws Oops`
+error 2404..2456: This call may fail with Oops, but this function can't; handle it with orelse or catch, or declare `throws Oops`
+error 2562..2608: This call may fail with Oops, but this function can't; handle it with orelse or catch, or declare `throws Oops`
 error 2727..2732: Expected subtype of String, but got Int32
-error 2810..2818: Cannot throw Oops from a function without Oops in its return type
-error 2880..2888: Cannot throw Oops from a function without Oops in its return type
+error 2810..2818: This call may fail with Oops, but this function can't; handle it with orelse or catch, or declare `throws Oops`
+error 2880..2888: This call may fail with Oops, but this function can't; handle it with orelse or catch, or declare `throws Oops`
 error 2991..2994: Expected subtype of Listed<Int32>, but got String
 error 3196..3197: Cannot assign to List<String> from List<Int32>
 error 3238..3269: Cannot infer E from this function literal, as its parameters' types need it; declare its result type, with throws if it may fail

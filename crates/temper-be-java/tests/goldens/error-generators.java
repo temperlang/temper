@@ -2,10 +2,13 @@ package error_generators;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
+import java.util.concurrent.CompletableFuture;
 import java.util.function.Function;
 import java.util.function.Supplier;
 import java.util.logging.Logger;
 import temper.core.BrokenGenerator;
+import temper.core.BrokenPromise;
 import temper.core.Core;
 import temper.core.Core.Console;
 import temper.core.Generator;
@@ -16,6 +19,9 @@ import temper.core.Nullable;
 
 public final class ErrorGeneratorsGlobal {
     private ErrorGeneratorsGlobal() {}
+
+    static final Console console;
+    static final CompletableFuture<Integer> ready;
 
     static <T> Generator<T> generated(Supplier<Generator<T>> make) {
         return make.get();
@@ -310,8 +316,12 @@ public final class ErrorGeneratorsGlobal {
         return generated(fn);
     }
 
+    static int tooBig(int n) throws TooBig {
+        throw new TooBig(n);
+    }
+
     static {
-        Console console = Core.getConsole(Logger.getLogger("error_generators"));
+        console = Core.getConsole(Logger.getLogger("error_generators"));
         console.log(take(upTo(3), 9));
         Generator<Integer> one = upTo(1);
         console.log(take(one, 9));
@@ -341,5 +351,77 @@ public final class ErrorGeneratorsGlobal {
         console.log(firstTwo(count(1)));
         console.log(take(doubled(upTo(2)), 9));
         console.log(take(doubled(count(2)), 9));
+        ready = new CompletableFuture<>();
+        Supplier<Generator<Optional<? super Object>>> fn2 = () -> {
+            class CaseIndexCell {
+                int value;
+            }
+            final CaseIndexCell caseIndex = new CaseIndexCell();
+            caseIndex.value = 0;
+            class E2Cell {
+                @Nullable Late value;
+            }
+            final E2Cell e2 = new E2Cell();
+            e2.value = null;
+            class ECell {
+                @Nullable TooBig value;
+            }
+            final ECell e = new ECell();
+            e.value = null;
+            class AwaitedCell {
+                @Nullable CompletableFuture<Integer> value;
+            }
+            final AwaitedCell awaited = new AwaitedCell();
+            awaited.value = null;
+            Function<Generator<Optional<? super Object>>, Result<Optional<? super Object>>> convertedCoroutine = generator -> {
+                while (true) {
+                    int caseIndexLocal = caseIndex.value;
+                    caseIndex.value = -1;
+                    switch (caseIndexLocal) {
+                        case 0:
+                            try {
+                                tooBig(16);
+                            } catch (TooBig failure) {
+                                e.value = failure;
+                                caseIndex.value = 2;
+                                continue;
+                            }
+                            caseIndex.value = -1;
+                            break;
+                        case 1:
+                            console.log("awaited: " + why(e2.value));
+                            caseIndex.value = -1;
+                            break;
+                        case 2:
+                            awaited.value = ready;
+                            caseIndex.value = 4;
+                            Core.awakeUpon(awaited.value, generator);
+                            return new ValueResult<>(Optional.empty());
+                        case 3:
+                            try {
+                                throw Core.withCause(new Late(), e.value);
+                            } catch (Late failure) {
+                                e2.value = failure;
+                                caseIndex.value = 1;
+                                continue;
+                            }
+                        case 4:
+                            try {
+                                Core.getPromiseResult(awaited.value);
+                            } catch (BrokenPromise ignored) {
+                                caseIndex.value = 3;
+                                continue;
+                            }
+                            caseIndex.value = 3;
+                            break;
+                        default:
+                            return DoneResult.get();
+                    }
+                }
+            };
+            return Core.safeAdaptGeneratorFn(convertedCoroutine::apply);
+        };
+        Core.runAsync(fn2);
+        ready.complete(1);
     }
 }

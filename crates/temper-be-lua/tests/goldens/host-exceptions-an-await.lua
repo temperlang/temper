@@ -49,19 +49,6 @@ local function hostFails(n)
   return _connected.hostFails(n)
 end
 
----@param f fun(): integer
----@return integer
-local function specific(f)
-  ---@type integer
-  local t
-  if not temper.catch(function()
-    t = f()
-  end, Oops) then
-    t = -1
-  end
-  return t
-end
-
 ---@return temper.Promise
 local function hostBroken()
   return _connected.hostBroken()
@@ -132,6 +119,5 @@ return {
   OopsError = OopsError,
   Oops = Oops,
   hostFails = hostFails,
-  specific = specific,
   hostBroken = hostBroken,
 }

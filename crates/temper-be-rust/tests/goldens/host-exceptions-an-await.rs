@@ -224,10 +224,6 @@ pub fn host_fails(n: i32) -> Result<i32, Oops> {
     crate::_connected::host_fails(n)
 }
 
-pub fn specific(f: Arc<dyn Fn() -> Result<i32, Oops> + Send + Sync>) -> i32 {
-    f().unwrap_or(-1)
-}
-
 pub fn host_broken() -> temper_core::Promise<i32> {
     crate::_connected::host_broken()
 }

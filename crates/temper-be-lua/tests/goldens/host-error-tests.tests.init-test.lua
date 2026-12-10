@@ -3,6 +3,19 @@ local tested = require("host-error-tests")["$test"]
 local luaunit = require("luaunit")
 luaunit.FAILURE_PREFIX = temper.test_failure_prefix
 
+---@param f fun(): integer
+---@return integer
+local function specific(f)
+  ---@type integer
+  local t_1
+  if not temper.catch(function()
+    t_1 = f()
+  end, tested.Oops) then
+    t_1 = -1
+  end
+  return t_1
+end
+
 ---@param text string
 ---@return integer
 local function parsed(text)
@@ -139,6 +152,13 @@ end
 function Test_.test_host_test_failure_is_no_panic()
   temper.test("host test failure is no panic", function(test)
     temper.test_assertpanics(test, function() tested.hostFailsTest() end)
+  end)
+end
+
+function Test_.test_declared_type_handler()
+  temper.test("declared type handler", function(test)
+    local h = specific(function() return tested.hostFails(1) end)
+    temper.test_assert(test, h ~= -1, function() return "caught" end)
   end)
 end
 

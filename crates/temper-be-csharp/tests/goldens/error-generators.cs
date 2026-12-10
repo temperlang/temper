@@ -1,12 +1,16 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Threading.Tasks;
 using TemperLang.Core;
 
 namespace ErrorGenerators;
 
 public static class ErrorGeneratorsGlobal
 {
+    internal static readonly ILoggingConsole console;
+    internal static readonly TaskCompletionSource<int> ready;
+
     internal static IEnumerable<T> Generated<T>(Func<IEnumerable<T>> make)
     {
         return make();
@@ -19,7 +23,7 @@ public static class ErrorGeneratorsGlobal
 
     internal static string Why(Exception e)
     {
-        string mine = e is TooBig ? "too big " + ((TooBig)e).N.ToString(CultureInfo.InvariantCulture) : e.Message;
+        string mine = e is global::ErrorGenerators.TooBig ? "too big " + ((global::ErrorGenerators.TooBig)e).N.ToString(CultureInfo.InvariantCulture) : e.Message;
         Exception? cause = e.InnerException;
         if (cause == null)
         {
@@ -77,7 +81,7 @@ public static class ErrorGeneratorsGlobal
         {
             int caseIndex = 0;
             int i = 0;
-            TooBig? caught = null;
+            global::ErrorGenerators.TooBig? caught = null;
             IGeneratorResult<int> convertedCoroutine(IEnumerable<int> generator)
             {
                 while (true)
@@ -97,10 +101,10 @@ public static class ErrorGeneratorsGlobal
                             {
                                 if (i > limit)
                                 {
-                                    throw new TooBig(i);
+                                    throw new global::ErrorGenerators.TooBig(i);
                                 }
                             }
-                            catch (TooBig failure)
+                            catch (global::ErrorGenerators.TooBig failure)
                             {
                                 caught = failure;
                                 caseIndex = 1;
@@ -122,12 +126,12 @@ public static class ErrorGeneratorsGlobal
         return Generated((Func<IEnumerable<int>>)fn);
     }
 
-    /// <exception cref="TooBig">Where it fails with TooBig.</exception>
+    /// <exception cref="global::ErrorGenerators.TooBig">Where it fails with global::ErrorGenerators.TooBig.</exception>
     internal static int Checked(int n, int limit)
     {
         if (n > limit)
         {
-            throw new TooBig(n);
+            throw new global::ErrorGenerators.TooBig(n);
         }
         return n;
     }
@@ -138,7 +142,7 @@ public static class ErrorGeneratorsGlobal
         {
             int caseIndex = 0;
             int i = 0;
-            TooBig? caught = null;
+            global::ErrorGenerators.TooBig? caught = null;
             int t = 0;
             IGeneratorResult<int> convertedCoroutine(IEnumerable<int> generator)
             {
@@ -156,7 +160,7 @@ public static class ErrorGeneratorsGlobal
                                 {
                                     t1 = Checked(50, limit);
                                 }
-                                catch (TooBig)
+                                catch (global::ErrorGenerators.TooBig)
                                 {
                                     t1 = 0;
                                 }
@@ -173,7 +177,7 @@ public static class ErrorGeneratorsGlobal
                             {
                                 t = Checked(i * i, limit);
                             }
-                            catch (TooBig failure)
+                            catch (global::ErrorGenerators.TooBig failure)
                             {
                                 caught = failure;
                                 caseIndex = 1;
@@ -320,9 +324,15 @@ public static class ErrorGeneratorsGlobal
         return Generated((Func<IEnumerable<int>>)fn);
     }
 
+    /// <exception cref="global::ErrorGenerators.TooBig">Where it fails with global::ErrorGenerators.TooBig.</exception>
+    internal static int TooBig(int n)
+    {
+        throw new global::ErrorGenerators.TooBig(n);
+    }
+
     static ErrorGeneratorsGlobal()
     {
-        ILoggingConsole console = Support.Logging.LoggingConsoleFactory.CreateConsole("ErrorGenerators");
+        console = Support.Logging.LoggingConsoleFactory.CreateConsole("ErrorGenerators");
         console.Log(Take(UpTo(3), 9));
         IEnumerable<int> one = UpTo(1);
         console.Log(Take(one, 9));
@@ -351,5 +361,74 @@ public static class ErrorGeneratorsGlobal
         console.Log(FirstTwo(Count(1)));
         console.Log(Take(Doubled(UpTo(2)), 9));
         console.Log(Take(Doubled(Count(2)), 9));
+        ready = new TaskCompletionSource<int>();
+        IEnumerable<Tuple<object?>> fn2()
+        {
+            int caseIndex = 0;
+            Late? e2 = null;
+            global::ErrorGenerators.TooBig? e = null;
+            Task<int>? awaited = null;
+            IGeneratorResult<Tuple<object?>> convertedCoroutine(IEnumerable<Tuple<object?>> generator)
+            {
+                while (true)
+                {
+                    int caseIndexLocal = caseIndex;
+                    caseIndex = -1;
+                    switch (caseIndexLocal)
+                    {
+                        case 0:
+                            try
+                            {
+                                TooBig(16);
+                            }
+                            catch (global::ErrorGenerators.TooBig failure)
+                            {
+                                e = failure;
+                                caseIndex = 2;
+                                continue;
+                            }
+                            caseIndex = -1;
+                            break;
+                        case 1:
+                            console.Log("awaited: " + Why(e2!));
+                            caseIndex = -1;
+                            break;
+                        case 2:
+                            awaited = ready.Task;
+                            caseIndex = 4;
+                            global::TemperLang.Core.Async.AwakeUpon(awaited!, generator);
+                            return new ValueResult<Tuple<object?>>(Core.Empty());
+                        case 3:
+                            try
+                            {
+                                throw new Late(e!);
+                            }
+                            catch (Late failure)
+                            {
+                                e2 = failure;
+                                caseIndex = 1;
+                                continue;
+                            }
+                        case 4:
+                            try
+                            {
+                                global::TemperLang.Core.Async.GetPromiseResult(awaited!);
+                            }
+                            catch (BrokenPromise)
+                            {
+                                caseIndex = 3;
+                                continue;
+                            }
+                            caseIndex = 3;
+                            break;
+                        default:
+                            return Core.Done<Tuple<object?>>();
+                    }
+                }
+            }
+            return Core.AdaptGeneratorFn<Tuple<object?>>((Func<IEnumerable<Tuple<object?>>, IGeneratorResult<Tuple<object?>>>)convertedCoroutine);
+        }
+        global::TemperLang.Core.Async.LaunchGeneratorAsync((Func<IEnumerable<Tuple<object?>>>)fn2);
+        global::TemperLang.Core.Async.CompletePromise(ready, 1);
     }
 }

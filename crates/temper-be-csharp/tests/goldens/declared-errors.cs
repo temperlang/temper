@@ -59,6 +59,31 @@ public static class DeclaredErrorsGlobal
         return total.ToString(CultureInfo.InvariantCulture);
     }
 
+    internal static string Made(string key)
+    {
+        Lookups l;
+        NotFound? caught = null;
+        Lookups? held = null;
+        try
+        {
+            held = new Lookups(key);
+        }
+        catch (NotFound failure)
+        {
+            caught = failure;
+        }
+        if (held == null)
+        {
+            NotFound e = caught!;
+            return "no " + e.Key;
+        }
+        else
+        {
+            l = held;
+        }
+        return string.Create(CultureInfo.InvariantCulture, $"{l.First} {l.Second}");
+    }
+
     /// <exception cref="BadSign">Where it fails with BadSign.</exception>
     internal static int Sign(string text)
     {
@@ -251,6 +276,21 @@ public static class DeclaredErrorsGlobal
         }
         console.Log(string.Create(CultureInfo.InvariantCulture, $"{n} {m}"));
         console.Log(Shown("a", "b") + " " + Shown("a", "x") + " " + Shown("y", "z"));
+        int unready;
+        int? subject;
+        Unready? subject2;
+        try
+        {
+            subject2 = new Unready();
+        }
+        catch (NotFound e2)
+        {
+            console.Log("unready: no " + e2.Key);
+            subject2 = null;
+        }
+        subject = subject2 == null ? null : (int?)subject2.Value;
+        unready = subject == null ? -1 : subject.Value;
+        console.Log(Made("b") + ", " + Made("x") + ", " + unready.ToString(CultureInfo.InvariantCulture));
         {
             IReadOnlyList<string> list = Listed.CreateReadOnlyList<string>("+", "-", "", "x");
             int length = list.Count;
@@ -272,8 +312,8 @@ public static class DeclaredErrorsGlobal
                 }
                 if (held == null)
                 {
-                    SignException e2 = caught!;
-                    console.Log(Describe(e2));
+                    SignException e3 = caught!;
+                    console.Log(Describe(e3));
                     continue;
                 }
                 else
@@ -288,17 +328,17 @@ public static class DeclaredErrorsGlobal
         {
             code = ParseSign("?");
         }
-        catch (SignException e3)
+        catch (SignException e4)
         {
             int int32;
-            if (e3 is EmptyText)
+            if (e4 is EmptyText)
             {
                 int32 = 0;
             }
             else
             {
                 int value;
-                if (e3 is BadSign)
+                if (e4 is BadSign)
                 {
                     value = 9;
                 }
@@ -317,9 +357,9 @@ public static class DeclaredErrorsGlobal
         {
             v = Lookup("k");
         }
-        catch (NotFound e4)
+        catch (NotFound e5)
         {
-            kept = e4;
+            kept = e5;
             v = -1;
         }
         IReadOnlyList<NotFound> problems = Listed.CreateReadOnlyList<NotFound>(new NotFound("x"), kept);
@@ -329,9 +369,9 @@ public static class DeclaredErrorsGlobal
         {
             w = Rethrown(kept);
         }
-        catch (NotFound e5)
+        catch (NotFound e6)
         {
-            console.Log("again " + e5.Key);
+            console.Log("again " + e6.Key);
             w = 0;
         }
         int port;
@@ -339,9 +379,9 @@ public static class DeclaredErrorsGlobal
         {
             port = Setting("port");
         }
-        catch (ConfigException e6)
+        catch (ConfigException e7)
         {
-            console.Log(e6.Setting);
+            console.Log(e7.Setting);
             port = -1;
         }
         int first;
@@ -419,9 +459,9 @@ public static class DeclaredErrorsGlobal
         {
             t8 = Lookup("z").ToString(CultureInfo.InvariantCulture);
         }
-        catch (NotFound e7)
+        catch (NotFound e8)
         {
-            t8 = e7.Key;
+            t8 = e8.Key;
         }
         console.Log(@string + t8 + ">");
         console.Log(Pair("a", "z") + " " + Pair("z", "a"));
@@ -474,17 +514,17 @@ public static class DeclaredErrorsGlobal
         {
             Noted("a");
         }
-        catch (NotFound e8)
+        catch (NotFound e9)
         {
-            console.Log("missing " + e8.Key);
+            console.Log("missing " + e9.Key);
         }
         try
         {
             Noted("y");
         }
-        catch (NotFound e9)
+        catch (NotFound e10)
         {
-            console.Log("missing " + e9.Key);
+            console.Log("missing " + e10.Key);
         }
         ready = new TaskCompletionSource<int>();
         later = new TaskCompletionSource<int>();

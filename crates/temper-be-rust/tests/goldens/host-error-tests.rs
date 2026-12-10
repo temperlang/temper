@@ -58,6 +58,11 @@ pub fn host_fails_test() {
 }
 
 #[cfg(test)]
+pub(crate) fn specific(f: Arc<dyn Fn() -> Result<i32, Oops> + Send + Sync>) -> i32 {
+    f().unwrap_or(-1)
+}
+
+#[cfg(test)]
 pub(crate) fn parsed(text: impl ToArcString) -> Result<i32, temper_core::ParseError> {
     let text = text.to_arc_string();
     let n = temper_core::string::to_int(&text, None)?;
@@ -247,6 +252,19 @@ mod tests {
             }),
             None::<Arc<String>>,
         );
+        work.finish();
+        test.soft_fail_to_hard();
+        Ok(())
+    }
+
+    #[test]
+    fn declared_type_handler() -> temper_core::Result<()> {
+        crate::init(None)?;
+        temper_std::init(None)?;
+        let test = temper_std::testing::Test::new();
+        let work = temper_core::TestWork::begin(crate::support::config().runner());
+        let h = super::specific(Arc::new(move || super::host_fails(1)));
+        test.assert(h != -1, Arc::new(move || Arc::new("caught".to_string())));
         work.finish();
         test.soft_fail_to_hard();
         Ok(())

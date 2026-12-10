@@ -1,18 +1,17 @@
 # Host exceptions
 
-What only a run shows of a host's own exception, one that isn't a
-declared error: here a connected function's host code throws one,
-`host io failed`, caused by another, `disk full`, where Temper says it
-throws `Oops`. A handler of `Oops` checks its type, so it doesn't catch
-it, and the report of what nothing handles says both messages, where
-the host keeps causes. Rust's and C++'s errors are values, so host
-code's exception is a panic there. And an `await` of a broken promise
-throws a `BrokenPromise` of its own, caused by what broke it. Each
-section is a run of its own, as each ends at what nothing handles; the
-interpreter, which has no host, runs the Temper bodies, of which
-`hostFails` panics. `host-error-tests` shows the rest as tests: a
-host's exception passing other handlers, a generic call's, and a
-generator's `next()`; `host-errors` shows panics passing them.
+What only a run that ends shows of a host's own exception, one that
+isn't a declared error: here a connected function's host code throws
+one, `host io failed`, caused by another, `disk full`, where Temper says
+it throws `Oops`. No handler catches it, so the report of what nothing
+handles says both messages, where the host keeps causes. Rust's and
+C++'s errors are values, so host code's exception is a panic there. And
+an `await` of a broken promise throws a `BrokenPromise` of its own,
+caused by what broke it. The interpreter, which has no host, runs the
+Temper bodies, of which `hostFails` panics. `host-error-tests` shows
+the rest as tests: a host's exception passing handlers of the type it
+declares and others, a generic call's, and a generator's `next()`;
+`host-errors` shows panics passing them.
 
     export sealed interface OopsError extends Error {}
     export class Oops extends OopsError {}
@@ -23,10 +22,6 @@ generator's `next()`; `host-errors` shows panics passing them.
       throw new Oops()
     }
 
-    export let specific(f: fn (): Int throws Oops): Int {
-      f() orelse -1
-    }
-
     @connected
     export let hostBroken(): Promise<Int> {
       let broken = new PromiseBuilder<Int>();
@@ -35,29 +30,6 @@ generator's `next()`; `host-errors` shows panics passing them.
     }
 
     console.log("before");
-
-## Specific handler
-
-A handler of `Oops` doesn't catch it:
-
-    let h = specific(fn (): Int throws Oops { try hostFails(1) });
-    console.log("after ${h}");
-
-```log
-before
-```
-
-```stderr interp
-Panicked: panic()
-```
-
-```stderr ~interp
-host io failed
-```
-
-```stderr csharp java js py
-disk full
-```
 
 ## An await
 
@@ -110,4 +82,8 @@ Panicked: panic()
 
 ```stderr ~interp
 host io failed
+```
+
+```stderr csharp java js py
+disk full
 ```

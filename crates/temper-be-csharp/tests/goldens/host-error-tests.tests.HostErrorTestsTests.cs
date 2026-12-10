@@ -14,6 +14,18 @@ public class HostErrorTestsTests
 {
     internal static readonly ILoggingConsole console;
 
+    internal static int Specific(Func<int> f)
+    {
+        try
+        {
+            return f();
+        }
+        catch (Oops)
+        {
+            return -1;
+        }
+    }
+
     /// <exception cref="ParseException">Where it fails with ParseException.</exception>
     internal static int Parsed(string text)
     {
@@ -237,22 +249,14 @@ public class HostErrorTestsTests
     }
 
     [TestMethod]
-    public void ParseErrorHandler()
+    public void DeclaredTypeHandler()
     {
         Test test = new Test();
         global::System.Exception? failure4 = null;
         try
         {
-            int v;
-            try
-            {
-                v = Parsed("1");
-            }
-            catch (ParseException)
-            {
-                v = -1;
-            }
-            test.Assert(v != -1, () => "caught");
+            int h = Specific(() => HostErrorTestsGlobal.HostFails(1));
+            test.Assert(h != -1, () => "caught");
         }
         catch (global::System.Exception e3)
         {
@@ -266,10 +270,39 @@ public class HostErrorTestsTests
     }
 
     [TestMethod]
-    public void SeveralLibrariesHandler()
+    public void ParseErrorHandler()
     {
         Test test = new Test();
         global::System.Exception? failure5 = null;
+        try
+        {
+            int v;
+            try
+            {
+                v = Parsed("1");
+            }
+            catch (ParseException)
+            {
+                v = -1;
+            }
+            test.Assert(v != -1, () => "caught");
+        }
+        catch (global::System.Exception e4)
+        {
+            failure5 = e4;
+            throw;
+        }
+        finally
+        {
+            global::TemperLang.Core.Async.EndTest(failure5, test.SoftFailToHard);
+        }
+    }
+
+    [TestMethod]
+    public void SeveralLibrariesHandler()
+    {
+        Test test = new Test();
+        global::System.Exception? failure6 = null;
         try
         {
             int j;
@@ -284,14 +317,14 @@ public class HostErrorTestsTests
             }
             test.Assert(j != -1, () => "caught");
         }
-        catch (global::System.Exception e4)
+        catch (global::System.Exception e5)
         {
-            failure5 = e4;
+            failure6 = e5;
             throw;
         }
         finally
         {
-            global::TemperLang.Core.Async.EndTest(failure5, test.SoftFailToHard);
+            global::TemperLang.Core.Async.EndTest(failure6, test.SoftFailToHard);
         }
     }
 
@@ -299,7 +332,7 @@ public class HostErrorTestsTests
     public void GenericCallHandler()
     {
         Test test = new Test();
-        global::System.Exception? failure7 = null;
+        global::System.Exception? failure8 = null;
         try
         {
             string all = Counted(Listed.CreateReadOnlyList<string>("0", "1")) + " " + Counted(Listed.CreateReadOnlyList<string>("0", "x")) + " " + Counted(Listed.CreateReadOnlyList<string>("0", "9"));
@@ -309,35 +342,11 @@ public class HostErrorTestsTests
             {
                 h = Listed.ToReadOnlyList(Enumerable.Select(Listed.CreateReadOnlyList<string>("0"), (string t) => Core.ToInt(t) + HostErrorTestsGlobal.HostFails(1)));
             }
-            catch (Exception failure6) when (failure6 is OopsException || failure6 is CoreException)
+            catch (Exception failure7) when (failure7 is OopsException || failure7 is CoreException)
             {
                 h = Listed.CreateReadOnlyList<int>(-1);
             }
             test.Assert(Listed.Get(h, 0) != -1, () => "caught");
-        }
-        catch (global::System.Exception e5)
-        {
-            failure7 = e5;
-            throw;
-        }
-        finally
-        {
-            global::TemperLang.Core.Async.EndTest(failure7, test.SoftFailToHard);
-        }
-    }
-
-    [TestMethod]
-    public void GeneratorStep()
-    {
-        Test test = new Test();
-        global::System.Exception? failure8 = null;
-        try
-        {
-            string ours = Stepped(Steps(false));
-            string want = "broken generator, caused by an Oops: true";
-            test.Assert(ours == want, () => ours);
-            string theirs = Stepped(Steps(true));
-            test.Assert(theirs == "", () => "caught: " + theirs);
         }
         catch (global::System.Exception e6)
         {
@@ -347,6 +356,30 @@ public class HostErrorTestsTests
         finally
         {
             global::TemperLang.Core.Async.EndTest(failure8, test.SoftFailToHard);
+        }
+    }
+
+    [TestMethod]
+    public void GeneratorStep()
+    {
+        Test test = new Test();
+        global::System.Exception? failure9 = null;
+        try
+        {
+            string ours = Stepped(Steps(false));
+            string want = "broken generator, caused by an Oops: true";
+            test.Assert(ours == want, () => ours);
+            string theirs = Stepped(Steps(true));
+            test.Assert(theirs == "", () => "caught: " + theirs);
+        }
+        catch (global::System.Exception e7)
+        {
+            failure9 = e7;
+            throw;
+        }
+        finally
+        {
+            global::TemperLang.Core.Async.EndTest(failure9, test.SoftFailToHard);
         }
     }
 }

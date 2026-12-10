@@ -1504,6 +1504,8 @@ impl Settle {
                 self.check_builtin_supertypes(node);
                 self.check_overrides(node);
                 self.check_error_class(node);
+                self.check_hidden_failures(node);
+                self.check_implied_constructor(node);
                 self.check_fun_interface(node);
                 self.check_connected_class(node);
             }

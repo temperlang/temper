@@ -248,13 +248,6 @@ impl Settle {
         true
     }
 
-    /// Declared errors' syntax (RFC 164), which parses but isn't typed or
-    /// run yet: an error in place of the construct.
-    fn errors_not_yet(&mut self, call: NodeId, what: &str) {
-        let message = format!("`{what}`, part of declared errors");
-        self.error(call, Message::Unsupported(message));
-    }
-
     /// Expands a call to a builtin the grammar step refers to directly.
     pub(crate) fn expand_syntax(&mut self, call: NodeId, scope: ScopeId, builtin: SyntaxBuiltin) {
         let children = self.lib.tree.children(call).to_vec();
@@ -299,7 +292,6 @@ impl Settle {
                 self.lib.add_wrapped_docs(call, call);
                 self.become_node(call, *target)
             }
-            (SyntaxBuiltin::ErrorCase, _) => self.errors_not_yet(call, "error case"),
             _ => self.error(
                 call,
                 Message::Unsupported(format!("builtin {}", builtin.name())),

@@ -2,94 +2,90 @@ tmpl 1 model 1 library `host-exceptions-an-await` 0.0.0
 
 uses `temper-core`#3 0.0.0-alpha.0.0 {
   interface Error#4 {
-    connected get cause#27(): Error#4?;
-    connected get message#28(): String;
+    connected get cause#25(): Error#4?;
+    connected get message#26(): String;
   }
-  class Promise#9<R#10> {}
-  class PromiseBuilder#15<R#16> {
-    connected constructor constructor#18(): PromiseBuilder#15<R#16>;
-    connected method breakPromise#19(): Void;
-    connected get promise#20(): Promise#9<R#16>;
+  class Promise#8<R#9> {}
+  class PromiseBuilder#13<R#14> {
+    connected constructor constructor#16(): PromiseBuilder#13<R#14>;
+    connected method breakPromise#17(): Void;
+    connected get promise#18(): Promise#8<R#14>;
   }
-  interface Console#21 {
-    connected method log#22(message: String): Void;
+  interface Console#19 {
+    connected method log#20(message: String): Void;
   }
-  connected fn async#29(generatorFactory: fn (): SafeGenerator#30<Empty#34>): Void;
-  interface SafeGenerator#30<YIELD#31> extends Generator#32<YIELD#31> {}
-  interface Generator#32<YIELD#33> {}
-  class Empty#34 {}
-  class ValueResult#35<YIELD#36> extends GeneratorResult#37<YIELD#36> {
-    connected constructor constructor#39(value: YIELD#36): ValueResult#35<YIELD#36>;
+  connected fn async#27(generatorFactory: fn (): SafeGenerator#28<Empty#32>): Void;
+  interface SafeGenerator#28<YIELD#29> extends Generator#30<YIELD#29> {}
+  interface Generator#30<YIELD#31> {}
+  class Empty#32 {}
+  class ValueResult#33<YIELD#34> extends GeneratorResult#35<YIELD#34> {
+    connected constructor constructor#37(value: YIELD#34): ValueResult#33<YIELD#34>;
   }
-  interface GeneratorResult#37<YIELD#38> {}
-  connected fn doneResult#40<YIELD#41>(): DoneResult#42<YIELD#41>;
-  class DoneResult#42<YIELD#43> extends GeneratorResult#37<YIELD#43> {}
-  connected fn empty#44(): Empty#34;
-  connected fn safeAdaptGeneratorFn#45<YIELD#46>(step: fn (SafeGenerator#30<YIELD#46>): GeneratorResult#37<YIELD#46>): SafeGenerator#30<YIELD#46>;
-  connected fn awakeUpon#47<T#48>(promise: Promise#9<T#48>, generator: SafeGenerator#30<Empty#34>): Void;
-  connected fn getPromiseResultSync#49<T#50>(promise: Promise#9<T#50>): T#50 throws BrokenPromise#51;
-  class BrokenPromise#51 extends CoreError#52 {}
-  interface CoreError#52 extends Error#4 {}
-  class Int32#59 {
-    connected method toString#60(radix?: Int32): String;
+  interface GeneratorResult#35<YIELD#36> {}
+  connected fn doneResult#38<YIELD#39>(): DoneResult#40<YIELD#39>;
+  class DoneResult#40<YIELD#41> extends GeneratorResult#35<YIELD#41> {}
+  connected fn empty#42(): Empty#32;
+  connected fn safeAdaptGeneratorFn#43<YIELD#44>(step: fn (SafeGenerator#28<YIELD#44>): GeneratorResult#35<YIELD#44>): SafeGenerator#28<YIELD#44>;
+  connected fn awakeUpon#45<T#46>(promise: Promise#8<T#46>, generator: SafeGenerator#28<Empty#32>): Void;
+  connected fn getPromiseResultSync#47<T#48>(promise: Promise#8<T#48>): T#48 throws BrokenPromise#49;
+  class BrokenPromise#49 extends CoreError#50 {}
+  interface CoreError#50 extends Error#4 {}
+  class Int32#57 {
+    connected method toString#58(radix?: Int32): String;
   }
-  connected fn getConsole#65(name?: String): Console#21;
+  connected fn getConsole#63(name?: String): Console#19;
 }
 
 module `host-exceptions-an-await`#0 {
-  let ~console#23: Console#21;
+  let ~console#21: Console#19;
 
   export interface OopsError#1 extends Error#4 {}
 
   export class Oops#2 extends OopsError#1 {
     constructor constructor#5(): Oops#2 {}
-    get message#12(): String {
+    get message#11(): String {
       return "oops";
     }
   }
 
-  connected export fn hostFails#6(n#13: Int32): Int32 throws Oops#2 {
-    if (%Int32.gt(n#13, 0)) {
+  connected export fn hostFails#6(n#12: Int32): Int32 throws Oops#2 {
+    if (%Int32.gt(n#12, 0)) {
       (panic()): Void;
     }
     (throw(new constructor#5())^): Void;
   }
 
-  export fn specific#7(f#14: fn (): Int32 throws Oops#2): Int32 {
-    return (orelse(f#14()^, %Int32.neg(1))): Int32;
+  connected export fn hostBroken#7(): Promise#8<Int32> {
+    let broken#15: PromiseBuilder#13<Int32> = new constructor#16<Int32>();
+    broken#15.breakPromise#17();
+    return broken#15.promise#18();
   }
 
-  connected export fn hostBroken#8(): Promise#9<Int32> {
-    let broken#17: PromiseBuilder#15<Int32> = new constructor#18<Int32>();
-    broken#17.breakPromise#19();
-    return broken#17.promise#20();
-  }
-
-  fn caused#11(e#24: Error#4): String {
+  fn caused#10(e#22: Error#4): String {
     {
-      let subject#25: String? = (value { let subject#26: Error#4? = e#24.cause#27(); (if (isNull(subject#26)) (null): String? else (asNullable(((nonNull(subject#26)): Error#4).message#28())): String?): String? }): String?;
-      if (isNull(subject#25)) {
+      let subject#23: String? = (value { let subject#24: Error#4? = e#22.cause#25(); (if (isNull(subject#24)) (null): String? else (asNullable(((nonNull(subject#24)): Error#4).message#26())): String?): String? }): String?;
+      if (isNull(subject#23)) {
         return "nothing";
       } else {
-        return (nonNull(subject#25)): String;
+        return (nonNull(subject#23)): String;
       }
     }
   }
 
   init {
-    init ~console#23 = getConsole#65(omitted);
-    ~console#23.log#22("before");
-    async#29((fn generator ~fn#53(): SafeGenerator#30<Empty#34> {
-      let p#54: Promise#9<Int32> = hostBroken#8();
-      let first#55: Int32 = (catch((await(p#54)^): Int32, e#56: BrokenPromise#51, (value { ~console#23.log#22(%String.cat("first caused by ", caused#11((upcast(e#56)): Error#4))); %Int32.neg(1) }): Int32)): Int32;
-      let again#57: Int32 = (catch((await(p#54)^): Int32, e#58: BrokenPromise#51, (value { ~console#23.log#22(%String.cat("again caused by ", caused#11((upcast(e#58)): Error#4))); %Int32.neg(2) }): Int32)): Int32;
-      ~console#23.log#22(%String.cat(%String.cat(%String.cat("after ", first#55.toString#60(omitted)), " "), again#57.toString#60(omitted)));
-      let ours#61: PromiseBuilder#15<Int32> = new constructor#18<Int32>();
-      ours#61.breakPromise#19();
-      let o#62: Int32 = (catch((await(ours#61.promise#20())^): Int32, e#63: BrokenPromise#51, (value { ~console#23.log#22(%String.cat("ours caused by ", caused#11((upcast(e#63)): Error#4))); %Int32.neg(3) }): Int32)): Int32;
-      ~console#23.log#22(%String.cat("after ", o#62.toString#60(omitted)));
-      let m#64: Int32 = (orelse(hostFails#6(1)^, %Int32.neg(4))): Int32;
-      ~console#23.log#22(%String.cat("after ", m#64.toString#60(omitted)));
-    }): fn (): SafeGenerator#30<Empty#34>);
+    init ~console#21 = getConsole#63(omitted);
+    ~console#21.log#20("before");
+    async#27((fn generator ~fn#51(): SafeGenerator#28<Empty#32> {
+      let p#52: Promise#8<Int32> = hostBroken#7();
+      let first#53: Int32 = (catch((await(p#52)^): Int32, e#54: BrokenPromise#49, (value { ~console#21.log#20(%String.cat("first caused by ", caused#10((upcast(e#54)): Error#4))); %Int32.neg(1) }): Int32)): Int32;
+      let again#55: Int32 = (catch((await(p#52)^): Int32, e#56: BrokenPromise#49, (value { ~console#21.log#20(%String.cat("again caused by ", caused#10((upcast(e#56)): Error#4))); %Int32.neg(2) }): Int32)): Int32;
+      ~console#21.log#20(%String.cat(%String.cat(%String.cat("after ", first#53.toString#58(omitted)), " "), again#55.toString#58(omitted)));
+      let ours#59: PromiseBuilder#13<Int32> = new constructor#16<Int32>();
+      ours#59.breakPromise#17();
+      let o#60: Int32 = (catch((await(ours#59.promise#18())^): Int32, e#61: BrokenPromise#49, (value { ~console#21.log#20(%String.cat("ours caused by ", caused#10((upcast(e#61)): Error#4))); %Int32.neg(3) }): Int32)): Int32;
+      ~console#21.log#20(%String.cat("after ", o#60.toString#58(omitted)));
+      let m#62: Int32 = (orelse(hostFails#6(1)^, %Int32.neg(4))): Int32;
+      ~console#21.log#20(%String.cat("after ", m#62.toString#58(omitted)));
+    }): fn (): SafeGenerator#28<Empty#32>);
   }
 }

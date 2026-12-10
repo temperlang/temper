@@ -26,6 +26,13 @@ from typing import Any, Generator
 from unittest import TestCase
 
 
+def _specific(f: Callable[[], int], /) -> int:
+    try:
+        return f()
+    except Oops:
+        return -1
+
+
 def _parsed(text: str, /) -> int:
     n = string_to_int32(text)
     try:
@@ -127,6 +134,13 @@ class TestHostErrorTests(TestCase):
             def fn() -> None:
                 host_fails_test()
             test.assert_panics(fn)
+
+    def test_declared_type_handler(self, /) -> None:
+        'declared type handler'
+        test: Test = Test()
+        with end_test(test):
+            h = _specific(lambda: host_fails(1))
+            test.assert_(h != -1, lambda: 'caught')
 
     def test_parse_error_handler(self, /) -> None:
         'parse error handler'

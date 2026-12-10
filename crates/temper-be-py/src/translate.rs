@@ -1710,6 +1710,11 @@ impl<'a> Translator<'a> {
             _ => {
                 let value = self.expr(id)?;
                 self.flush(out);
+                // A value whose statements end raising, as a typed
+                // `throw`'s, is never put anywhere.
+                if ends_raising(out) {
+                    return Ok(());
+                }
                 match sink {
                     Sink::Return => out.push(Stmt::Return(Some(value))),
                     Sink::Assign(target, ann) => out.push(Stmt::Assign { target, ann, value }),
@@ -2960,9 +2965,14 @@ fn panic_value() -> Expr {
     Expr::builtin("BaseException").call(vec![Expr::Str("panic".into())])
 }
 
+/// Whether `stmts` end by raising, so nothing after them runs.
+fn ends_raising(stmts: &[Stmt]) -> bool {
+    matches!(stmts.last(), Some(Stmt::Raise(_) | Stmt::RaiseFrom(..)))
+}
+
 /// `t = value` after `stmts`, unless they end by raising.
 fn set_unless_raised(stmts: &mut Vec<Stmt>, t: &str, value: Expr) {
-    if !matches!(stmts.last(), Some(Stmt::Raise(_))) {
+    if !ends_raising(stmts) {
         stmts.push(Stmt::Assign {
             target: Expr::name(t),
             ann: None,

@@ -41,7 +41,7 @@ const AST_PIECES: &[&str] = &[
     "]", ",", ";", ";;", ";;;", ":", "=", "=>", "->", "...", "case ", "is ", "of ", "extends ",
     "supports ", "\\(", "\\{", "${", "\\u{", "/** doc */", "// c\n", "builtins.", "this", "super",
     "new ", "<", ">", "0x", "1e", "i64", "\"", "'", "/x/", "rgx\"", "try ", " catch (e) ",
-    " catch ", "error case ",
+    " catch ",
 ];
 
 #[test]

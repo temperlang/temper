@@ -25,7 +25,6 @@ pub const KEYWORDS: &[&str] = &[
     "async",
     "await",
     "break",
-    "bubble",
     "case",
     "catch",
     "class",

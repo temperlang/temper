@@ -16,7 +16,7 @@
 
 use crate::builtins::{Builtin, Constant, Function};
 use crate::core;
-use crate::library::{Level, Library, Message};
+use crate::library::{FailingPlace, HiddenCall, Level, Library, Message};
 use crate::scope::{Scopes, SymbolKind};
 use crate::settle::{Fact, Settle};
 use crate::types::{ERROR, STRING, TypeData, TypeId, UNKNOWN};
@@ -213,7 +213,7 @@ impl Settle {
             Allowed::Only(allowed) => {
                 let mut fit = Vec::new();
                 for (node, fail) in self.fails_in(f) {
-                    match self.misfit_error(fail, allowed) {
+                    match self.misfit_error(node, fail, allowed) {
                         Some(message) => {
                             let span = self.lib.tree.span(node);
                             self.lib.report(Level::Error, message, span);
@@ -289,13 +289,22 @@ impl Settle {
     /// unknown is reported where that's worked out: a `throw` of what
     /// isn't an error, or a callee's `throws` of what isn't one.
     pub(super) fn check_no_errors(&mut self, f: NodeId) {
-        for (node, fail) in self.fails_in(f) {
+        let fails = self.fails_in(f);
+        self.report_undeclared(&fails, false);
+    }
+
+    /// Reports each of `fails`, places that may fail where nothing may:
+    /// in a function that can't fail, or in a class's implied
+    /// constructor (`implied`), in its fields' initializers or its
+    /// parameters' defaults.
+    fn report_undeclared(&mut self, fails: &[(NodeId, TypeId)], implied: bool) {
+        for &(node, fail) in fails {
             let message = match fail {
                 UNKNOWN => continue,
                 ERROR => Message::UnhandledRootError,
                 _ => match self.join_passed(fail) {
                     Some(message) => message,
-                    None => Message::UndeclaredError(self.show(fail)),
+                    None => Message::UndeclaredError(self.place(node), self.show(fail), implied),
                 },
             };
             let span = self.lib.tree.span(node);
@@ -303,9 +312,48 @@ impl Settle {
         }
     }
 
-    /// Why an error of type `fail` can't pass through a function that
-    /// may fail with `allowed`, if it can't.
-    fn misfit_error(&mut self, fail: TypeId, allowed: TypeId) -> Option<Message> {
+    /// Reports what may fail in the constructor a class without one of
+    /// its own implies, which can't fail: its instance fields'
+    /// initializers and its header's parameters' defaults.
+    pub(super) fn check_implied_constructor(&mut self, class: NodeId) {
+        let tree = &self.lib.tree;
+        if tree.data(class) & core::CLASS_INTERFACE != 0 || core::constructor(tree, class).is_some()
+        {
+            return;
+        }
+        let mut fails = Vec::new();
+        for init in self.constructor_parts(class) {
+            self.find_errors(init, &mut fails);
+        }
+        self.report_undeclared(&fails, true);
+    }
+
+    /// The expressions a class's constructor runs before its body: its
+    /// instance fields' initializers and, for the constructor it implies
+    /// where it has none of its own, its header's parameters' defaults.
+    fn constructor_parts(&self, class: NodeId) -> Vec<NodeId> {
+        let tree = &self.lib.tree;
+        let members = core::class_parts(tree, class).2;
+        let is_instance = |m: NodeId| tree.data(m) & core::MEMBER_STATIC == 0;
+        (members.iter().copied())
+            .filter(|&m| is_instance(m) && tree.kind(m) == NodeKind::Let)
+            .filter(|&m| matches!(tree.data(m) & core::ROLE_MASK, 0 | core::ROLE_PARAM))
+            .filter_map(|m| core::let_parts(tree, m).2)
+            .collect()
+    }
+
+    /// How a message names a place that may fail.
+    fn place(&self, node: NodeId) -> FailingPlace {
+        match self.lib.tree.kind(node) {
+            NodeKind::Fail => FailingPlace::Throw,
+            NodeKind::Await => FailingPlace::Await,
+            _ => FailingPlace::Call,
+        }
+    }
+
+    /// Why an error of type `fail`, at `node`, can't pass through a
+    /// function that may fail with `allowed`, if it can't.
+    fn misfit_error(&mut self, node: NodeId, fail: TypeId, allowed: TypeId) -> Option<Message> {
         if fail == UNKNOWN || allowed == UNKNOWN || fail == allowed || allowed == ERROR {
             return None;
         }
@@ -313,7 +361,8 @@ impl Settle {
             return Some(message);
         }
         let misfit = self.typing.types.is_subtype(fail, allowed) == Some(false);
-        misfit.then(|| Message::ErrorMismatch(self.show(fail), self.show(allowed)))
+        let place = self.place(node);
+        misfit.then(|| Message::ErrorMismatch(place, self.show(fail), self.show(allowed)))
     }
 
     /// "Cannot throw errors of several libraries …", for a join of
@@ -331,10 +380,17 @@ impl Settle {
     }
 
     /// What may fail in a function's parameters' defaults and body, each
-    /// with what it may fail with ([`Settle::error_of`]).
+    /// with what it may fail with ([`Settle::error_of`]); for a
+    /// constructor, in its class's instance fields' initializers too,
+    /// which it runs.
     pub(super) fn fails_in(&mut self, f: NodeId) -> Vec<(NodeId, TypeId)> {
         let (params, _, body) = core::fn_parts(&self.lib.tree, f);
         let mut found = Vec::new();
+        if let Some(class) = self.constructor_class(f) {
+            for init in self.constructor_parts(class) {
+                self.find_errors(init, &mut found);
+            }
+        }
         for param in params {
             if self.lib.tree.kind(param) == NodeKind::Let {
                 if let Some(default) = core::let_parts(&self.lib.tree, param).2 {
@@ -346,6 +402,18 @@ impl Settle {
             self.find_errors(body, &mut found);
         }
         found
+    }
+
+    /// The class whose own constructor `f` is, if it's one.
+    fn constructor_class(&self, f: NodeId) -> Option<NodeId> {
+        let tree = &self.lib.tree;
+        let member = self.typing.parent(f)?;
+        let class = self.typing.parent(member)?;
+        let data = tree.data(member);
+        let is_constructor = tree.kind(member) == NodeKind::Let
+            && data & core::ROLE_MASK == core::ROLE_CONSTRUCTOR
+            && data & core::MEMBER_STATIC == 0;
+        (is_constructor && tree.kind(class) == NodeKind::Class).then_some(class)
     }
 
     /// What may fail in an expression and isn't handled in it, as a
@@ -561,6 +629,52 @@ impl Settle {
         }
     }
 
+    /// Reports each member of a class or interface that Temper calls with
+    /// no call written but that declares `throws`, which no `try` could
+    /// mark (`no-hidden-failures`): a getter (a property read), a setter
+    /// (a property assignment), and `toString()` with no arguments
+    /// (string interpolation), which hosts' own string conversions can't
+    /// declare to fail.
+    pub(super) fn check_hidden_failures(&mut self, class: NodeId) {
+        let members = core::class_parts(&self.lib.tree, class).2.to_vec();
+        for member in members {
+            let tree = &self.lib.tree;
+            let data = tree.data(member);
+            let Some(f) = core::let_parts(tree, member)
+                .2
+                .filter(|&f| tree.kind(f) == NodeKind::Fn)
+            else {
+                continue;
+            };
+            let (params, out_type, _) = core::fn_parts(tree, f);
+            let Some(out_type) = out_type.filter(|&t| self.is_throws(t)) else {
+                continue;
+            };
+            let name = self.member_text(member);
+            let hidden = match data & core::ROLE_MASK {
+                core::ROLE_GETTER => HiddenCall::Getter(name.to_string()),
+                core::ROLE_SETTER => {
+                    let param = params.first().map(|&p| core::let_parts(tree, p).0);
+                    let param = param
+                        .and_then(|p| self.lib.name(p))
+                        .map(|p| self.lib.names.get(p));
+                    HiddenCall::Setter(name.to_string(), param.unwrap_or("value").to_string())
+                }
+                core::ROLE_METHOD
+                    if name == "toString"
+                        && params.is_empty()
+                        && data & core::MEMBER_STATIC == 0 =>
+                {
+                    HiddenCall::ToString
+                }
+                _ => continue,
+            };
+            let span = self.lib.tree.span(out_type);
+            self.lib
+                .report(Level::Error, Message::HiddenFailure(hidden), span);
+        }
+    }
+
     /// Whether a type expression is `T throws E`.
     pub(super) fn is_throws(&self, ty: NodeId) -> bool {
         self.lib.tree.kind(ty) == NodeKind::Call
@@ -619,7 +733,15 @@ impl Settle {
         let children = self.lib.tree.children(call).to_vec();
         let (&callee, args) = children.split_first()?;
         match self.scopes.resolved_builtin(callee) {
-            Some(Builtin::Function(Function::New)) => self.new_error(args),
+            // A generic class's as the call solves it, as a generic
+            // function's below.
+            Some(Builtin::Function(Function::New)) => match self.solve_fully(call, false) {
+                Ok(Some(solved)) => {
+                    let t = self.solved_sig(&solved);
+                    self.fn_call_error(t, &args[1..])
+                }
+                _ => self.new_error(args),
+            },
             // `a[i]` calls `a.get(i)`.
             Some(Builtin::Function(Function::Index)) if !args.is_empty() => {
                 let t = self.known_index_callee_type(args[0]);
@@ -652,9 +774,10 @@ impl Settle {
             .then_some(fail)
     }
 
-    /// What `new C(…)` may fail with: what `C`'s constructor says it
-    /// `throws`, if it takes that many arguments. Kotlin reports it
-    /// whatever the arguments are, constants too.
+    /// What `new C(…)` of a class that isn't generic may fail with: what
+    /// `C`'s constructor says it `throws`, if it takes that many
+    /// arguments. Kotlin reports it whatever the arguments are, constants
+    /// too.
     fn new_error(&mut self, args: &[NodeId]) -> Option<TypeId> {
         let tree = &self.lib.tree;
         let (&made, args) = args.split_first()?;
@@ -669,22 +792,24 @@ impl Settle {
             _ => made,
         };
         let class = (self.scopes.resolved(base)).and_then(|b| self.type_decl(b))?;
-        let (_, _, members) = core::class_parts(tree, class);
-        let constructor = members.iter().find(|&&m| {
-            tree.data(m) & core::ROLE_MASK == core::ROLE_CONSTRUCTOR
-                && tree.data(m) & core::MEMBER_STATIC == 0
-        });
-        let f = constructor.and_then(|&c| core::let_parts(tree, c).2)?;
-        if tree.kind(f) != NodeKind::Fn {
-            return None;
-        }
-        let (params, out_type, _) = core::fn_parts(tree, f);
-        let out_type = out_type.filter(|&t| self.is_throws(t))?;
-        let optional = |p: NodeId| core::let_parts(tree, p).2.is_some();
-        let required = params.iter().filter(|&&p| !optional(p)).count();
+        let params = core::constructor_params(tree, class);
+        let optional = |p: &&NodeId| core::let_parts(tree, **p).2.is_some();
+        let required = params.iter().filter(|p| !optional(p)).count();
         if !(required..=params.len()).contains(&args.len()) {
             return None;
         }
+        self.constructor_error(class)
+    }
+
+    /// What a class's own constructor says it `throws`, if anything.
+    pub(super) fn constructor_error(&mut self, class: NodeId) -> Option<TypeId> {
+        let tree = &self.lib.tree;
+        let constructor = core::constructor(tree, class)?;
+        let f = core::let_parts(tree, constructor).2?;
+        if tree.kind(f) != NodeKind::Fn {
+            return None;
+        }
+        let out_type = core::fn_parts(tree, f).1.filter(|&t| self.is_throws(t))?;
         let result = self.eval_result(out_type);
         self.typing.types.fail(result)
     }
