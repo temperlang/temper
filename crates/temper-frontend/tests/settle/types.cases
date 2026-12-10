@@ -3529,6 +3529,90 @@ error 1002..1005: No member n in Counter?
 log false
 Failed: No member n in Counter?
 
+=== a name whose value is null fits only where null does
+// Kotlin Temper works out a name's value while compiling where it can,
+// so a nullable name whose value isn't null fits where its type's
+// non-null form is wanted (`ok1`), but one whose value is null, through
+// any chain of names, an unassigned `var`, or a `let` assigned later,
+// is an error as null is there: as an initializer, argument, result,
+// operand, list element, or member's object. A use a null check narrows,
+// and `?.` and `??`, are still fine.
+let take(i: Int): Int { i }
+let n: Int? = null;
+let n2: Int? = n;
+var v: Int? = null;
+let one: Int? = 1;
+let a1: Int = n;
+let a2: Int = n2;
+let a3: Int = v;
+let a4(): Int { take(n) }
+let a5(): Int { let m: Int? = null; m }
+let a6(): Int { let m: Int? = null; return m; }
+let a7(): Int { let x: Int?; x = null; x }
+let a8(): Int { n + 1 }
+let a9(): String { n.toString() }
+let a10(): List<Int> { [n] }
+let a11(): Int { let m: Int? = null; if (m == null) { take(m) } else { m } }
+// Fine.
+let ok1: Int = one;
+let ok2(): Int { n ?? 0 }
+let ok3(): String? { n?.toString() }
+let ok4(): Int { if (n != null) { n } else { 0 } }
+let ok5(): Int { let x: Int?; x = 1; x }
+let ok6(): Int? { n }
+console.log(ok2().toString());
+--- settled
+(Block
+  (Let ^take:0 (Fn (Let ^i:22 Int) Int (Block i:22)))
+  (Let ^n:1 (Call ? Int) null)
+  (Let ^n2:2 (Call ? Int) n:1)
+  (Var ^v:3 (Call ? Int) null)
+  (Let ^one:4 (Call ? Int) 1)
+  (Let ^a1:5 Int n:1)
+  (Let ^a2:6 Int n2:2)
+  (Let ^a3:7 Int v:3)
+  (Let ^a4:8 (Fn Int (Block (Call take:0 n:1))))
+  (Let ^a5:9 (Fn Int (Block (Let ^m:23 (Call ? Int) null) m:23)))
+  (Let
+    ^a6:10
+    (Fn Int (Block (Let ^m:24 (Call ? Int) null) (Return @688 m:24) #void)))
+  (Let ^a7:11 (Fn Int (Block (Let ^x:25 (Call ? Int)) (Assign x:25 null) x:25)))
+  (Let ^a8:12 (Fn Int (Block (Call + n:1 1))))
+  (Let ^a9:13 (Fn String (Block (Call (Call . n:1 \toString)))))
+  (Let ^a10:14 (Fn (Call <> List Int) (Block (Call list n:1))))
+  (Let
+    ^a11:15
+    (Fn
+      Int
+      (Block
+        (Let ^m:26 (Call ? Int) null)
+        (If (Call == m:26 null) (Block (Call take:0 m:26)) (Block m:26)))))
+  (Let ^ok1:16 Int one:4)
+  (Let ^ok2:17 (Fn Int (Block (Block (If (Call == n:1 #null) 0 n:1)))))
+  (Let
+    ^ok3:18
+    (Fn
+      (Call ? String)
+      (Block
+        (Block (If (Call == n:1 #null) #null (Call (Call . n:1 \toString)))))))
+  (Let ^ok4:19 (Fn Int (Block (If (Call != n:1 null) (Block n:1) (Block 0)))))
+  (Let ^ok5:20 (Fn Int (Block (Let ^x:27 (Call ? Int)) (Assign x:27 1) x:27)))
+  (Let ^ok6:21 (Fn (Call ? Int) (Block n:1)))
+  (Call (Call . console \log) (Call (Call . (Call ok2:17) \toString)))
+  #void)
+error 584..585: Expected subtype of Int32, but got Int32?
+error 601..603: Expected subtype of Int32, but got Int32?
+error 619..620: Expected subtype of Int32, but got Int32?
+error 643..644: Expected subtype of Int32, but got Int32?
+error 684..685: Expected subtype of Int32, but got Int32?
+error 731..732: Expected subtype of Int32, but got Int32?
+error 775..776: Expected subtype of Int32, but got Int32?
+error 795..796: Actual arguments do not match signature: (Int32, Int32) -> Int32 expected [Int32, Int32], but got [Int32?, Int32]
+error 861..862: Actual arguments do not match signature: <listT extends AnyValue>(listT) -> List<listT> expected [Int32], but got [Int32?]
+error 925..926: Expected subtype of Int32, but got Int32?
+error 822..832: No member toString in Int32?
+log 0
+
 === a comment mentioning @extension doesn't hide a missing member
 // Only an `@extension("y")` visible where `p.y` is read would.
 // see @extension docs

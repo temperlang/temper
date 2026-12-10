@@ -172,7 +172,7 @@ impl Settle {
             // compiler temporary, as `x++` makes, gets other errors there.
             if !known
                 || (is_eq && (t != base || t == NULL || base == VOID))
-                || (t != base && self.may_fold(arg, 0))
+                || (t != base && self.folds_non_null(arg))
                 || self.is_synthetic(arg)
             {
                 return Ok(None);
@@ -278,7 +278,7 @@ impl Settle {
         let nullable = that != NULL && matches!(self.typing.types.get(that), TypeData::Nullable(_));
         let is_eq = matches!(f, Function::Eq | Function::Ne);
         let unfit = !((is_eq && (nullable || that == NULL))
-            || (nullable && self.may_fold(b, 0))
+            || (nullable && self.folds_non_null(b))
             || self.is_synthetic(a)
             || !self.is_mismatch(that, param));
         Some((sig, unfit))

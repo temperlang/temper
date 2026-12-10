@@ -1877,7 +1877,7 @@ impl Settle {
         // folded or not.
         let only_null = t == NULL;
         let nullable = matches!(self.typing.types.get(t), TypeData::Nullable(_));
-        if !only_null && (!nullable || self.may_fold(object, 0)) {
+        if !only_null && (!nullable || self.folds_non_null(object)) {
             return;
         }
         let span = self.lib.tree.span(node);
@@ -2354,8 +2354,15 @@ impl Settle {
         }
         // Kotlin Temper lets a nullable value be an `AnyValue`, and folds
         // constants first, so `s` in `let s: String? = "a"` is a `String`
-        // there.
+        // there, and `n` in `let n: Int? = null` is null, reported as
+        // null is.
         if let TypeData::Nullable(inner) = *self.typing.types.get(s) {
+            if self.folds_to_null(value, 0) {
+                let t_or_null = self.typing.types.nullable(t);
+                let message = Message::ExpectedSubType(self.show(t), self.show(t_or_null));
+                self.lib.report(Level::Error, message, value_span);
+                return;
+            }
             if !self.is_mismatch(inner, t) && (t == ANY_VALUE || self.may_fold(value, 0)) {
                 return;
             }
@@ -2486,6 +2493,50 @@ impl Settle {
                 .is_none_or(|init| self.may_fold(init, depth + 1)),
             _ => false,
         }
+    }
+
+    /// Whether Kotlin Temper might work out a nullable value while
+    /// compiling ([`Settle::may_fold`]) and find it isn't null, so that
+    /// it fits where its type's non-null form is wanted.
+    pub(super) fn folds_non_null(&mut self, node: NodeId) -> bool {
+        self.may_fold(node, 0) && !self.folds_to_null(node, 0)
+    }
+
+    /// Whether a value is known to be null where it's worked out while
+    /// compiling: null itself, or a name whose value is, through other
+    /// names, as `n` and `m` in `let n: Int? = null; let m: Int? = n;`,
+    /// or one declared without a value and assigned null, as Kotlin
+    /// Temper finds it and reports it as it does null. A use a null check
+    /// narrows (`flow`) isn't.
+    pub(super) fn folds_to_null(&mut self, node: NodeId, depth: u32) -> bool {
+        if self.known_type(node) == NULL {
+            return true;
+        }
+        let tree = &self.lib.tree;
+        if depth > 8
+            || tree.kind(node) != NodeKind::RightName
+            || self.typing.non_null.contains(&node)
+        {
+            return false;
+        }
+        let Some(b) = self.scopes.resolved(node) else {
+            return false;
+        };
+        let symbol = *self.scopes.symbol(b);
+        let Some(decl) = symbol.decl else {
+            return false;
+        };
+        let foldable = matches!(symbol.kind, SymbolKind::TopLevel | SymbolKind::Local)
+            && tree.kind(decl) == NodeKind::Let
+            && !(symbol.mutable && self.typing.assigned.contains(&decl));
+        if !foldable {
+            return false;
+        }
+        let values = match core::let_parts(tree, decl).2 {
+            Some(init) => vec![init],
+            None => self.initializers(decl).unwrap_or_default(),
+        };
+        !values.is_empty() && values.into_iter().all(|v| self.folds_to_null(v, depth + 1))
     }
 
     /// Whether a value of type `s` can't be a `t`, both fully known.

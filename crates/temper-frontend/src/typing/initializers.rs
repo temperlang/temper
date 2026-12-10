@@ -28,21 +28,9 @@ impl Settle {
         decl: NodeId,
         forced: bool,
     ) -> Result<Option<TypeId>, Fact> {
-        if !self.is_value_decl(decl) {
-            return Ok(None);
-        }
-        let Some(block) = self.typing.parent(decl) else {
+        let Some(found) = self.initializers(decl) else {
             return Ok(None);
         };
-        let children = self.lib.tree.children(block);
-        let Some(at) = children.iter().position(|&c| c == decl) else {
-            return Ok(None);
-        };
-        let mut found = Vec::new();
-        let mut assigned = false;
-        for &c in &children[at + 1..] {
-            assigned = self.find_initializers(c, decl, assigned, &mut found);
-        }
         // An initializer that reads the local, as `c = c + 1`, reads it
         // unknown, as Kotlin's reads it `Invalid`.
         if self.typing.initializing.contains(&decl) {
@@ -52,6 +40,24 @@ impl Settle {
         let t = self.join_values(&found, forced);
         self.typing.initializing.pop();
         t
+    }
+
+    /// The values of a declaration's initializers, as
+    /// [`Settle::initializers_type`] finds them; `None` if it isn't a
+    /// local or top-level name.
+    pub(super) fn initializers(&self, decl: NodeId) -> Option<Vec<NodeId>> {
+        if !self.is_value_decl(decl) {
+            return None;
+        }
+        let block = self.typing.parent(decl)?;
+        let children = self.lib.tree.children(block);
+        let at = children.iter().position(|&c| c == decl)?;
+        let mut found = Vec::new();
+        let mut assigned = false;
+        for &c in &children[at + 1..] {
+            assigned = self.find_initializers(c, decl, assigned, &mut found);
+        }
+        Some(found)
     }
 
     /// The join of the values' types, if any.

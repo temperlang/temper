@@ -1012,7 +1012,7 @@ impl Settle {
         }
         match self.typing.types.get(s).clone() {
             TypeData::Nullable(inner) if !self.is_mismatch(inner, t) => {
-                t != ANY_VALUE && !self.may_fold(value, 0)
+                t != ANY_VALUE && !self.folds_non_null(value)
             }
             _ => true,
         }
