@@ -503,7 +503,6 @@ The builtin `+` operator has six variants:
 - *Prefix* with one [*Float64*](types.md#class-float64): numeric identity
 
 <!-- fmt: off -->
-<!-- known: I10 -->
 ```temper
 1    + 2    == 3    &&
 1.0  + 2.0  == 3.0  &&
@@ -869,7 +868,6 @@ This differs from the [IEEE-754 comparison predicate] which treats `NaN` as inco
 [`Float64.near`](types.md#float64near) checks `==` by this order first, so `NaN` is near `NaN`.
 
 <!-- fmt: off -->
-<!-- known: I10 -->
 ```temper
 -Infinity < -1.0     &&
      -1.0 <  0.0     &&

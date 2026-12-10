@@ -2934,6 +2934,11 @@ impl Translator<'_> {
 
     /// A block's value: its last part's, after its statements.
     fn block_value(&mut self, node: FNode, ty: TypeId) -> Tx<NodeId> {
+        // One whose value is wanted, as `do { c.p = v }`'s: the value
+        // assigned ([`Self::expr`]).
+        if self.kind(node) == NodeKind::Assign && ty != TypeId::VOID {
+            return self.expr(node);
+        }
         if self.kind(node) == NodeKind::Assign {
             // An assignment's value, as `(x = 1) orelse …`'s: the
             // assignment, then `void`.
@@ -3112,6 +3117,11 @@ impl Translator<'_> {
         }
         if f == Some(Function::As) {
             return self.as_cast(node, args);
+        }
+        // Unary `+`, which typing lets only numbers take, is its operand,
+        // as in Kotlin Temper.
+        if let (Some(Function::Add), [operand]) = (f, args) {
+            return self.expr(*operand);
         }
         match self.s.typing.resolved(node) {
             Some(&Resolved::Decl(d)) if self.is_member(d) || self.kind(d) == NodeKind::Class => {

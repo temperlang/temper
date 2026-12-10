@@ -50,7 +50,7 @@ error 208..216: Cannot assign to I from C
 error 229..236: Cannot assign to C from D
 error 254..262: Cannot assign to String from C
 error 275..278: Cannot assign to C from String
-error 291..295: Expected subtype of C, but got C?
+error 291..295: null where a C is wanted
 error 326..334: Expected subtype of I, but got C
 error 363..364: Cannot assign to J from I
 error 377..378: Cannot assign to D from I

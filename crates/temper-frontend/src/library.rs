@@ -219,9 +219,13 @@ pub enum Message {
     /// A value of the wrong type stored: the target's type, the value's.
     /// Kotlin's `IllegalAssignment`.
     CannotAssign(String, String),
-    /// A value of the wrong type passed, or null where it can't be: the
-    /// expected type, the value's.
+    /// A value of the wrong type passed: the expected type, the value's.
     ExpectedSubType(String, String),
+    /// Ours: null where a non-null type is wanted, or a name whose value
+    /// is null there, as Kotlin Temper works it out ("Expected subtype of
+    /// Int32, but got Int32?" in Kotlin): the name, if it's one, and the
+    /// type wanted.
+    NullHere(Option<String>, String),
     /// A condition that isn't a `Boolean`: the expected type, the value's.
     ExpectedValueOfType(String, String),
     /// A `Void` value stored or passed. Kotlin's `ExpectedNonVoid`.
@@ -267,6 +271,18 @@ pub enum Message {
     /// picks: the variant, the types it wants, and the arguments'. Kotlin's
     /// `SignatureInputMismatch`.
     SignatureMismatch(String, String, String),
+    /// Ours: an operator no variant of which takes its operands' types,
+    /// none of them a class's, as `x * 2` for `x: AnyValue`, `1 + f` for
+    /// a function `f`, or `s++` for a `String`: the operator as written,
+    /// and the types. Kotlin Temper reports "Actual arguments do not
+    /// match signature" against `Int32`'s variant.
+    NoOperatorFor(String, Vec<String>),
+    /// Ours: an expression whose type typing couldn't work out, or a call
+    /// it couldn't resolve, in a library with no other error, where
+    /// translation would fail without saying why: what it is, as "this
+    /// `*`" or "the call of `f`", and whether only what it calls is
+    /// unknown, not its type.
+    NotWorkedOut(String, bool),
     /// An operator with no meaning for its first operand's class or
     /// interface, which has no method marked `@operator` for it: the
     /// type, the operator as written, and the one to mark, `==` or
@@ -399,6 +415,7 @@ impl Message {
                 | Message::VoidTypeNotValue
                 | Message::ExportNeedsNonExported(..)
                 | Message::ExpectedSubType(..)
+                | Message::NullHere(..)
                 | Message::ExpectedValueOfType(..)
                 | Message::IncompatibleSignature(..)
                 | Message::IncompatibleVisibility(..)
@@ -569,6 +586,13 @@ impl Message {
             Message::ExpectedSubType(expected, got) => {
                 format!("Expected subtype of {expected}, but got {got}")
             }
+            Message::NullHere(name, wanted) => {
+                let a = article(wanted, false);
+                match name {
+                    Some(name) => format!("{name} is null here, but {a} {wanted} is wanted"),
+                    None => format!("null where {a} {wanted} is wanted"),
+                }
+            }
             Message::ExpectedValueOfType(expected, got) => {
                 format!("Expected value of type {expected} not {got}")
             }
@@ -612,6 +636,18 @@ impl Message {
             Message::SignatureMismatch(sig, expected, got) => format!(
                 "Actual arguments do not match signature: {sig} expected {expected}, but got {got}"
             ),
+            Message::NoOperatorFor(op, types) => {
+                format!(
+                    "Operator `{op}` cannot be applied to {}",
+                    types.join(" and ")
+                )
+            }
+            Message::NotWorkedOut(what, false) => {
+                format!("Temper couldn't work out the type of {what}")
+            }
+            Message::NotWorkedOut(what, true) => {
+                format!("Temper couldn't work out what to call for {what}")
+            }
             Message::NoSuchOperator(ty, op, method) => format!(
                 "{ty} does not support infix `{op}`; give it a method marked `@operator(\"{method}\")`"
             ),

@@ -143,12 +143,12 @@ let unwrap(x: String?): String { x }
   (Let ^give:5 (Fn String (Block null)))
   (Let ^giveBack:6 (Fn String (Block (Return @164 null))))
   (Let ^unwrap:7 (Fn (Let ^x:9 (Call ? String)) String (Block x:9))))
-error 16..20: Expected subtype of String, but got String?
-error 65..69: Expected subtype of Int32, but got Int32?
-error 89..93: Expected subtype of AnyValue, but got AnyValue?
-error 129..133: Expected subtype of String, but got String?
-error 157..161: Expected subtype of String, but got String?
-error 196..200: Expected subtype of String, but got String?
+error 16..20: null where a String is wanted
+error 65..69: null where an Int32 is wanted
+error 89..93: null where an AnyValue is wanted
+error 129..133: null where a String is wanted
+error 157..161: null where a String is wanted
+error 196..200: null where a String is wanted
 error 236..237: Cannot assign to String from String?
 
 === null takes its type from where it goes
@@ -323,12 +323,12 @@ let one(): Int { null }
   (Let ^h:8 (Call <> List Int) (Call list null))
   (Let ^one:9 (Fn Int (Block null))))
 error 4..5: Declare a nullable type for a: null alone has none
-error 69..73: Expected subtype of Int32, but got Int32?
-error 92..126: Expected subtype of Int32, but got Int32?
+error 69..73: null where an Int32 is wanted
+error 92..126: null where an Int32 is wanted
 error 136..140: Actual arguments do not match signature: (Int32, Int32) -> Int32 expected [Int32, Int32], but got [Int32?, Int32]
 error 229..233: Expected value of type Boolean not null
 error 278..282: Actual arguments do not match signature: <listT extends AnyValue>(listT) -> List<listT> expected [Int32], but got [Int32?]
-error 302..306: Expected subtype of Int32, but got Int32?
+error 302..306: null where an Int32 is wanted
 error 154..165: No member length in null
 Failed: Actual arguments do not match signature: (Int32, Int32) -> Int32 expected [Int32, Int32], but got [Int32?, Int32]
 
@@ -589,6 +589,122 @@ console.log(takesI(if (ok8) { new A() } else { new B() }));
   #void)
 log 0 2 null 4 5 -6 true 11
 log i
+
+=== if and orelse values whose branches have no common type are AnyValues
+// Where no type is wanted, as for a name's initializer, an `if` or
+// `orelse` whose branches have no common type is an AnyValue, or an
+// AnyValue? if a branch may be null, as in Kotlin Temper. An `if`
+// without `else` is Void.
+let p(text: String): Int64 throws Bubble { text.toInt64() }
+let b1(c: Boolean): Int { let x = if (c) { 1 } else { "a" }; x }
+let b2(): Int { let x = p("1") orelse "a"; x }
+let b3(c: Boolean): String { let v = if (c) { 1 } else { "a" }; v.toString() }
+let b4(c: Boolean): String {
+  let v = if (c) { 1 } else if (!c) { "a" } else { null };
+  v
+}
+let b5(c: Boolean): Int { if (c) { 1 } }
+// Fine.
+let ok1(c: Boolean): AnyValue { if (c) { 1 } else { "a" } }
+let ok2(c: Boolean): AnyValue? {
+  let v = if (c) { 1 } else if (!c) { "a" } else { null };
+  v
+}
+ok1(true);
+ok2(false);
+console.log("ok");
+--- settled
+(Block
+  (Let
+    ^p:0
+    (Fn
+      (Let ^text:8 String)
+      (Call throws Int64 Bubble)
+      (Block (Call (Call . text:8 \toInt64)))))
+  (Let
+    ^b1:1
+    (Fn
+      (Let ^c:9 Boolean)
+      Int
+      (Block (Let ^x:10 (If c:9 (Block 1) (Block "a"))) x:10)))
+  (Let ^b2:2 (Fn Int (Block (Let ^x:11 (Orelse (Call p:0 "1") "a")) x:11)))
+  (Let
+    ^b3:3
+    (Fn
+      (Let ^c:12 Boolean)
+      String
+      (Block
+        (Let ^v:13 (If c:12 (Block 1) (Block "a")))
+        (Call (Call . v:13 \toString)))))
+  (Let
+    ^b4:4
+    (Fn
+      (Let ^c:14 Boolean)
+      String
+      (Block
+        (Let
+          ^v:15
+          (If c:14 (Block 1) (If (Call ! c:14) (Block "a") (Block null))))
+        v:15)))
+  (Let ^b5:5 (Fn (Let ^c:16 Boolean) Int (Block (If c:16 (Block 1) (Block)))))
+  (Let
+    ^ok1:6
+    (Fn (Let ^c:17 Boolean) AnyValue (Block (If c:17 (Block 1) (Block "a")))))
+  (Let
+    ^ok2:7
+    (Fn
+      (Let ^c:18 Boolean)
+      (Call ? AnyValue)
+      (Block
+        (Let
+          ^v:19
+          (If c:18 (Block 1) (If (Call ! c:18) (Block "a") (Block null))))
+        v:19)))
+  (Call ok1:6 true)
+  (Call ok2:7 false)
+  (Call (Call . console \log) "ok")
+  #void)
+error 352..353: Cannot assign to Int32 from AnyValue
+error 399..400: Cannot assign to Int32 from AnyValue
+error 572..573: Cannot assign to String from AnyValue?
+error 615..616: Cannot assign to Int32 from Void
+error 467..477: No member toString in AnyValue
+log ok
+
+=== a type named as a value is a Type
+let t = Int;
+let s: String = t;
+let f(): String { String }
+let ok1: Type = Void;
+let ok2(): Type { Int }
+--- settled
+(Block
+  (Let ^t:0 Int)
+  (Let ^s:1 String t:0)
+  (Let ^f:2 (Fn String (Block String)))
+  (Let ^ok1:3 Type Void)
+  (Let ^ok2:4 (Fn Type (Block Int))))
+error 29..30: Cannot assign to String from Type
+error 50..56: Cannot assign to String from Type
+
+=== async's value is Void
+let y: String = async { (): GeneratorResult<Empty> extends GeneratorFn =>
+  console.log("y");
+};
+--- settled
+(Block
+  (Let
+    ^y:0
+    String
+    (Call
+      async
+      (Fn
+        (Call <> GeneratorResult Empty)
+        GeneratorFn
+        (Block (Call (Call . console \log) "y") #void))))
+  #void)
+error 16..95: Cannot assign to String from Void
+log y
 
 === calls of known functions
 let f(a: Int, b: String = "b"): Void {}
@@ -1075,7 +1191,7 @@ error 877..878: Cannot assign to T from U
 error 918..919: Cannot assign to Box<String> from Box<Int32>
 error 982..983: Cannot assign to Int32 from T
 error 1009..1010: Cannot assign to T from Int32
-error 1062..1066: Expected subtype of T, but got T?
+error 1062..1066: null where a T is wanted
 error 1091..1092: Cannot assign to T from T?
 error 1151..1152: Cannot assign to U from T
 error 1190..1191: Cannot assign to List<Int32> from List<T>
@@ -1890,13 +2006,13 @@ let f(n: Int?, ns: List<Int>): Void {
 error 795..796: Actual arguments do not match signature: <T extends AnyValue>(fn (T): T) -> Int32 expected [fn (AnyValue): AnyValue], but got [Int32]
 error 808..809: Actual arguments do not match signature: <T extends AnyValue>(Int32, fn (T): T) -> Int32 expected [Int32, fn (AnyValue): AnyValue], but got [Int32, Int32]
 error 818..822: Actual arguments do not match signature: <T extends AnyValue>(Int32, fn (T): T) -> Int32 expected [Int32, fn (AnyValue): AnyValue], but got [Int32?, Int32]
-error 838..842: Expected subtype of AnyValue, but got AnyValue?
-error 876..880: Expected subtype of Animal, but got Animal?
-error 902..906: Expected subtype of Int32, but got Int32?
-error 927..931: Expected subtype of AnyValue, but got AnyValue?
+error 838..842: null where an AnyValue is wanted
+error 876..880: null where an Animal is wanted
+error 902..906: null where an Int32 is wanted
+error 927..931: null where an AnyValue is wanted
 error 978..982: Actual arguments do not match signature: <T extends AnyValue>(T) -> T expected [Int32], but got [Int32?]
-error 1001..1005: Expected subtype of Int32, but got Int32?
-error 1013..1017: Expected subtype of AnyValue, but got AnyValue?
+error 1001..1005: null where an Int32 is wanted
+error 1013..1017: null where an AnyValue is wanted
 
 === a bound naming its own type parameter is checked with it put in
 // As Kotlin Temper reports them, apart from names: `T extends Ord<T>` and
@@ -2216,7 +2332,7 @@ error 1020..1028: listT is bound to both Int32 and String, which can't be told a
 error 1020..1028: Cannot assign to Int32 from List<AnyValue>
 error 1046..1048: Cannot assign to Int32 from List<AnyValue>
 error 1061..1069: listT is bound to both Int32 and String, which can't be told apart once joined; give listT explicitly
-error 1119..1123: Expected subtype of AnyValue, but got AnyValue?
+error 1119..1123: null where an AnyValue is wanted
 error 1137..1149: listT is bound to both List<Int32> and List<String>, which can't be told apart once joined; give listT explicitly
 error 1167..1182: Cannot assign to Int32 from List<AnyValue>
 error 1234..1243: Cannot assign to String from Int32
@@ -2551,8 +2667,8 @@ let k(xs: List<Int>): List<Int?> { xs.map { x => null } }
       (Let ^xs:8 (Call <> List Int))
       (Call <> List (Call ? Int))
       (Block (Call (Call . xs:8 \map) (Fn (Let ^x:9) (Block null)))))))
-error 121..125: Expected subtype of Int32, but got Int32?
-error 218..222: Expected subtype of Int32, but got Int32?
+error 121..125: null where an Int32 is wanted
+error 218..222: null where an Int32 is wanted
 
 === returns and bubbling in function literals, as Kotlin Temper reports them
 // A function literal without a return type takes its result, and whether
@@ -2664,7 +2780,7 @@ let f(ls: List<Int>): Void {
           (Fn (Let ^x:37) (Block (Call / x:37 0))))
         #void))))
 error 948..951: Expected subtype of Int32, but got String
-error 1023..1027: Expected subtype of Int32, but got Int32?
+error 1023..1027: null where an Int32 is wanted
 error 1061..1067: Expected subtype of Int32, but got Void
 error 1095..1096: Expected subtype of Void, but got Int32
 error 1188..1191: Expected subtype of Int32, but got String
@@ -3600,16 +3716,16 @@ console.log(ok2().toString());
   (Let ^ok6:21 (Fn (Call ? Int) (Block n:1)))
   (Call (Call . console \log) (Call (Call . (Call ok2:17) \toString)))
   #void)
-error 584..585: Expected subtype of Int32, but got Int32?
-error 601..603: Expected subtype of Int32, but got Int32?
-error 619..620: Expected subtype of Int32, but got Int32?
-error 643..644: Expected subtype of Int32, but got Int32?
-error 684..685: Expected subtype of Int32, but got Int32?
-error 731..732: Expected subtype of Int32, but got Int32?
-error 775..776: Expected subtype of Int32, but got Int32?
+error 584..585: n is null here, but an Int32 is wanted
+error 601..603: n2 is null here, but an Int32 is wanted
+error 619..620: v is null here, but an Int32 is wanted
+error 643..644: n is null here, but an Int32 is wanted
+error 684..685: m is null here, but an Int32 is wanted
+error 731..732: m is null here, but an Int32 is wanted
+error 775..776: x is null here, but an Int32 is wanted
 error 795..796: Actual arguments do not match signature: (Int32, Int32) -> Int32 expected [Int32, Int32], but got [Int32?, Int32]
 error 861..862: Actual arguments do not match signature: <listT extends AnyValue>(listT) -> List<listT> expected [Int32], but got [Int32?]
-error 925..926: Expected subtype of Int32, but got Int32?
+error 925..926: m is null here, but an Int32 is wanted
 error 822..832: No member toString in Int32?
 log 0
 
@@ -3768,11 +3884,11 @@ console.log(f(4));
   (Call (Call . console \log) (Call f:5 4))
   #void)
 error 23..24: Cannot assign to StringBuilder from Int32
-error 49..53: Expected subtype of StringBuilder, but got StringBuilder?
+error 49..53: null where a StringBuilder is wanted
 error 76..79: Cannot assign to StringIndex from String
 error 108..111: Cannot assign to StringIndexOption from String
 error 136..148: Cannot assign to NoStringIndex from StringIndex
-error 206..210: Expected subtype of StringBuilder, but got StringBuilder?
+error 206..210: null where a StringBuilder is wanted
 log 4
 
 === calling a function value that may be null, as Kotlin Temper reports it

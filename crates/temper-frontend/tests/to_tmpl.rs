@@ -759,15 +759,15 @@ fn generic_call_errors_still_translate() {
 ";
         let (program, errors) = translate_with_errors("generic_errors", source);
         let expected = [
-            "Expected subtype of AnyValue, but got AnyValue?",
-            "Expected subtype of AnyValue, but got AnyValue?",
-            "Expected subtype of Int32, but got Int32?",
-            "Expected subtype of AnyValue, but got AnyValue?",
+            "null where an AnyValue is wanted",
+            "null where an AnyValue is wanted",
+            "null where an Int32 is wanted",
+            "null where an AnyValue is wanted",
             "Actual arguments do not match signature: <T extends AnyValue>(fn: T, fn: T) -> T expected [fn: Dog, fn: Dog], but got [fn: Dog, fn: Cat]",
             "Actual arguments do not match signature: <T extends AnyValue>(List<T>, List<T>) -> T expected [List<Dog>, List<Dog>], but got [List<Dog>, List<Cat>]",
             "listT is bound to both Int32 and String, which can't be told apart once joined; give listT explicitly",
             "T is bound to both List<String> and List<Int32>, which can't be told apart once joined; give T explicitly",
-            "Expected subtype of AnyValue, but got AnyValue?",
+            "null where an AnyValue is wanted",
             "T is bound to both Int32 and String, which can't be told apart once joined; give T explicitly",
             "T is bound to both Int32 and String, which can't be told apart once joined; give T explicitly",
             "id takes 1 type argument, as id<T>",

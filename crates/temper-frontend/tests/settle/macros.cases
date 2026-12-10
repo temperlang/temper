@@ -29,9 +29,12 @@ log zero
 log positive
 
 === if without else is void
+// As a value, its missing `else` is Void, which can't be the AnyValue?
+// that `x` is, as Kotlin Temper reports where it doesn't fold the `if`.
 let x = if (false) { 1 };
 --- settled
 (Block (Let ^x:0 (If false (Block 1) (Block))) #void)
+error 169..169: Cannot assign to AnyValue? from Void
 
 === while, with continue and break
 var i = 0;

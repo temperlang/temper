@@ -565,6 +565,39 @@ writes them, or from a release's packages
   `each<Int>(1) { y => y + 1 }`, takes its parameters' types from them
   and translates for every backend; it stopped translation.
 
+## Errors where translation stopped without one
+
+Typing fills gaps where translation stopped with no message, so what
+Temper 0.6.0 rejects there is an error where it's written again:
+
+- An operator no variant of which takes its operands, as `x * 2` for
+  `x: AnyValue`:
+  ``Operator `*` cannot be applied to AnyValue and Int32``; so for a
+  function, a `String`'s `s++`, or `n + panic()`. `AnyValue` has no
+  members: `No member toString in AnyValue`.
+- An `if` or `orelse` whose branches have no common type is an
+  `AnyValue`, as in Temper 0.6.0, where no type is wanted, so
+  `let x = if (c) { 1 } else { "a" }` makes `x` one; where a type is wanted,
+  each branch is still checked against it. A missing `else`, as a value,
+  is `Void`: `let x = if (c) { 1 };` is
+  `Cannot assign to AnyValue? from Void`.
+- A type named as a value is a `Type` (`let t = Int`), and `async { … }`
+  gives `Void`.
+- A class is core's `Console` only if it extends it:
+  `let q: Console = new Z()` is `Cannot assign to Console from Z`.
+- Unary `+` gives its operand, an `Int64`'s and a `Float64`'s too, and a
+  setter's assignment as a block's value, as `do { c.p = v }`, the value
+  assigned; both stopped translation.
+- Should typing still leave an expression's type unknown in a library
+  with no other error, that's an error,
+  `Temper couldn't work out the type of …`, naming what it is.
+
+Null where it can't be says so, rather than
+`Expected subtype of Int32, but got Int32?`:
+`null where an Int32 is wanted`, and for a name whose value is null
+there, `n is null here, but an Int32 is wanted`. `c + 1` for
+`let c: Int? = 1`, which Temper 0.6.0 folds, translates.
+
 ## 🚨Breaking change: stricter checks of generic types and arguments
 
 Code that relied on these going unchecked is now an error:
@@ -614,8 +647,8 @@ Code that relied on these going unchecked is now an error:
   declare the type wanted, `let xs: List<AnyValue> = [1, "s"]`.
 - Null alone binds no type parameter, so where it's passed for a bare
   `T`, as `id(null)` for `id<T>(x: T): T`, it's checked against `T`'s
-  bound: "Expected subtype of AnyValue, but got AnyValue?", as Temper
-  0.6.0 reports it, and so is `[null]`. To migrate, give the type
+  bound, `null where an AnyValue is wanted`, as Temper 0.6.0 reports
+  it in other words, and so is `[null]`. To migrate, give the type
   argument, `id<Int?>(null)`.
 - A generic call whose type parameter nothing binds and whose bound
   names it, as `none()` for `none<T extends Ord<T>>(): List<T>`, is

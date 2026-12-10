@@ -88,6 +88,9 @@ const WELL_KNOWN: [&str; 7] = [
 pub struct ClassInfo {
     /// Its supertypes, theirs and so on.
     pub ancestors: Vec<SymbolId>,
+    /// The non-generic builtin types among them, as core's `Console`,
+    /// which have no class symbol of their own.
+    pub builtin_ancestors: Vec<TypeId>,
     /// Its type parameters, as `T` in `class Sub<T>`.
     pub formals: Vec<SymbolId>,
     /// The types it extends, as written, naming its type parameters, as
@@ -147,12 +150,14 @@ pub fn builtin_supertype(name: &str) -> Option<&'static str> {
 /// Core's non-generic classes and interface beyond the final types:
 /// `StringIndex` and `NoStringIndex` extend the sealed `StringIndexOption`,
 /// and nothing else extends any of them, so each is a subtype of only
-/// itself and what core says it extends ([`Types::is_subtype`]).
-const CORE_NOMINAL: [&str; 4] = [
+/// itself and what core says it extends ([`Types::is_subtype`]). `Type`
+/// is what a type named as a value is.
+const CORE_NOMINAL: [&str; 5] = [
     "NoStringIndex",
     "StringBuilder",
     "StringIndex",
     "StringIndexOption",
+    "Type",
 ];
 
 /// Builtin generic types that core declares as classes, which no class
@@ -958,6 +963,11 @@ impl Types {
             }
             (Applied { .. }, _) | (_, Applied { .. }) => self.generic_subtype(s, t, depth),
             (Class(a), Class(b)) => Some(self.classes.get(&a)?.ancestors.contains(&b)),
+            // A class or interface is a non-generic builtin type, as core's
+            // `Console`, only if it extends it, and no builtin type extends
+            // a library's.
+            (Class(a), Builtin(_)) => Some(self.classes.get(&a)?.builtin_ancestors.contains(&t)),
+            (Builtin(_), Class(_)) => Some(false),
             (Class(_), _) if self.is_final(t) => Some(false),
             (_, Class(_)) if self.is_final(s) => Some(false),
             (Fn { .. }, Fn { .. }) => self.fn_subtype(s, t, depth),

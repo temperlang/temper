@@ -166,9 +166,7 @@ impl Settle {
             }
             _ if !types.is_empty() && types.iter().all(|&t| t == NULL) => {
                 for &e in &elements {
-                    let message = Message::ExpectedSubType("AnyValue".into(), "AnyValue?".into());
-                    let span = self.lib.tree.span(e);
-                    self.lib.report(Level::Error, message, span);
+                    self.report_null_here(e, ANY_VALUE);
                 }
             }
             _ => {}

@@ -855,10 +855,7 @@ impl Settle {
             if solved.by_type_arg[k] || !types.is_known(t) || nullable {
                 continue;
             }
-            let t_or_null = types.nullable(t);
-            let message = Message::ExpectedSubType(self.show(t), self.show(t_or_null));
-            let span = self.lib.tree.span(solved.args[i]);
-            self.lib.report(Level::Error, message, span);
+            self.report_null_here(solved.args[i], t);
             (nulls[i], reported) = (true, true);
         }
         // What each argument's place wants, in argument order.

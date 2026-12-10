@@ -156,11 +156,11 @@ console.log("ok");
   #void)
 error 21..24: Expected subtype of Boolean, but got String
 error 59..60: Expected subtype of Boolean, but got Boolean?
-error 84..88: Expected subtype of Boolean, but got Boolean?
+error 84..88: null where a Boolean is wanted
 error 107..108: Expected subtype of Float64, but got Int32
 error 112..113: Expected subtype of Float64, but got Int32
 error 107..113: Cannot assign to Int32 from Float64
-error 136..140: Expected subtype of Float64, but got Float64?
+error 136..140: null where a Float64 is wanted
 error 185..186: Expected subtype of String, but got Int32
 error 229..230: Expected subtype of String, but got String?
 error 251..264: Wrong number of arguments.  Expected 1
@@ -168,7 +168,12 @@ error 290..307: Wrong number of arguments.  Expected 1
 error 302..303: Expected subtype of String, but got Int32
 log ok
 
-=== operators unchecked where types aren't known as Kotlin knows them
+=== operators and members no operand's type has
+// No variant of an operator takes a function, an AnyValue, a String for
+// `++`, or Never: Kotlin Temper reports a mismatch with Int32's variant;
+// tempest names the operator and the operands' types. AnyValue has no
+// members. A nullable constant Kotlin folds (`c`), a nullable side of
+// `==`, and null are fine.
 let a2(f: fn (): Int): Int { 1 + f }
 let a3(x: AnyValue): Int { x * 2 }
 let a4(x: Int): Int { x + panic() }
@@ -178,37 +183,55 @@ let c: Int? = 1;
 let a7(): Int { c + 1 }
 let a8(x: String): String { var y = x; y++; y }
 let a9(x: Int): Boolean { x == null }
+let a10(x: AnyValue): Boolean { x < 2 }
+let a11(x: AnyValue): Int { -x }
+let a12(x: AnyValue): String { x.toString() }
+let a13(x: AnyValue): Int { x.length }
 --- settled
 (Block
-  (Let ^a2:0 (Fn (Let ^f:9 (Call FnType Int)) Int (Block (Call + 1 f:9))))
-  (Let ^a3:1 (Fn (Let ^x:10 AnyValue) Int (Block (Call * x:10 2))))
-  (Let ^a4:2 (Fn (Let ^x:11 Int) Int (Block (Call + x:11 (Call panic)))))
+  (Let ^a2:0 (Fn (Let ^f:13 (Call FnType Int)) Int (Block (Call + 1 f:13))))
+  (Let ^a3:1 (Fn (Let ^x:14 AnyValue) Int (Block (Call * x:14 2))))
+  (Let ^a4:2 (Fn (Let ^x:15 Int) Int (Block (Call + x:15 (Call panic)))))
   (Let
     ^a5:3
     (Fn
-      (Let ^x:12 Int)
-      (Let ^y:13 (Call ? Int))
+      (Let ^x:16 Int)
+      (Let ^y:17 (Call ? Int))
       Boolean
-      (Block (Call == x:12 y:13))))
+      (Block (Call == x:16 y:17))))
   (Let
     ^a6:4
     (Fn
-      (Let ^x:14 Int)
-      (Let ^y:15 (Call ? String))
+      (Let ^x:18 Int)
+      (Let ^y:19 (Call ? String))
       Boolean
-      (Block (Call == x:14 y:15))))
+      (Block (Call == x:18 y:19))))
   (Let ^c:5 (Call ? Int) 1)
   (Let ^a7:6 (Fn Int (Block (Call + c:5 1))))
   (Let
     ^a8:7
     (Fn
-      (Let ^x:16 String)
+      (Let ^x:20 String)
       String
       (Block
-        (Var ^y:17 x:16)
-        (Block (Let ^t#18 y:17) (Assign y:17 (Call + t#18 1)) t#18)
-        y:17)))
-  (Let ^a9:8 (Fn (Let ^x:19 Int) Boolean (Block (Call == x:19 null)))))
+        (Var ^y:21 x:20)
+        (Block (Let ^t#22 y:21) (Assign y:21 (Call + t#22 1)) t#22)
+        y:21)))
+  (Let ^a9:8 (Fn (Let ^x:23 Int) Boolean (Block (Call == x:23 null))))
+  (Let ^a10:9 (Fn (Let ^x:24 AnyValue) Boolean (Block (Call < x:24 2))))
+  (Let ^a11:10 (Fn (Let ^x:25 AnyValue) Int (Block (Call - x:25))))
+  (Let
+    ^a12:11
+    (Fn (Let ^x:26 AnyValue) String (Block (Call (Call . x:26 \toString)))))
+  (Let ^a13:12 (Fn (Let ^x:27 AnyValue) Int (Block (Call . x:27 \length)))))
+error 346..351: Operator `+` cannot be applied to Int32 and fn: Int32
+error 381..386: Operator `*` cannot be applied to AnyValue and Int32
+error 411..422: Operator `+` cannot be applied to Int32 and Never
+error 596..599: Operator `++` cannot be applied to String
+error 675..680: Operator `<` cannot be applied to AnyValue and Int32
+error 711..713: Operator `-` cannot be applied to AnyValue
+error 747..757: No member toString in AnyValue
+error 790..798: No member length in AnyValue
 
 === what may bubble where it can't
 let g(x: Int): Int throws Bubble { if (x == 0) { bubble() } else { x } }
@@ -1150,3 +1173,48 @@ console.log("${same(1, 1)} ${same("a", "b")}");
 log hi
 log there
 log true false
+
+=== a class that doesn't extend core's Console isn't one
+class Z {}
+class Quiet extends Console {
+  public log(message: String): Void {}
+}
+let q: Console = new Z();
+let k: Console = new Quiet();
+k.log("unheard");
+--- settled
+(Block
+  (Class ^Z:0)
+  (Class
+    ^Quiet:1
+    Console
+    (Method ^log:6 (Fn (Let ^message:7 String) Void (Block))))
+  (Let ^q:2 Console (Call new Z:0))
+  (Let ^k:3 Console (Call new Quiet:1))
+  (Call (Call . k:3 \log) "unheard")
+  #void)
+error 99..106: Cannot assign to Console from Z
+
+=== unary plus is its operand
+var x = 1;
+let y = +x + +2.5.toInt32Unsafe();
+console.log("${+x == -(-x)} ${y} ${+1.5} ${+(-2.0)} ${+x.toInt64()}");
+--- settled
+(Block
+  (Var ^x:0 1)
+  (Let ^y:1 (Call + (Call + x:0) (Call + (Call (Call . 2.5 \toInt32Unsafe)))))
+  (Call
+    (Call . console \log)
+    (Call
+      cat
+      (Call == (Call + x:0) (Call - (Call - x:0)))
+      " "
+      y:1
+      " "
+      (Call + 1.5)
+      " "
+      (Call + (Call - 2.0))
+      " "
+      (Call + (Call (Call . x:0 \toInt64)))))
+  #void)
+log true 3 1.5 -2.0 1

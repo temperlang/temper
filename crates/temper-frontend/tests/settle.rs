@@ -119,10 +119,18 @@ const KNOWN_TMPL_PROBLEMS: [&str; 3] = [
     "async blocks run after the top level, in order",
 ];
 
+/// What tmpl's translation stops at where typing left a type or a call
+/// unknown.
+const UNTYPED: [&str; 2] = [
+    "an expression of unknown type",
+    "a call typing didn't resolve",
+];
+
 /// A backstop for checks that give up: each case in `tests/settle/` that
 /// settles without errors and translates gives tmpl the validator
 /// accepts, so a type error the frontend misses, which tmpl's checks
-/// find, fails here, not in a backend.
+/// find, fails here, not in a backend; and none stops translation where
+/// typing left something unknown.
 #[test]
 fn accepted_cases_validate_in_tmpl() {
     with_stack(|| {
@@ -136,8 +144,15 @@ fn accepted_cases_validate_in_tmpl() {
                 if diagnostics.iter().any(|d| d.level == Level::Error) {
                     continue;
                 }
-                let Ok(program) = to_tmpl(&settled, "test") else {
-                    continue;
+                let program = match to_tmpl(&settled, "test") {
+                    Ok(program) => program,
+                    // What typing left unknown, which the frontend reports
+                    // in an error-free library (t1679), never stops it.
+                    Err(e) if UNTYPED.contains(&e.what.as_str()) => {
+                        failures.push(format!("{}: {}: {e:?}", case.file, case.name));
+                        continue;
+                    }
+                    Err(_) => continue,
                 };
                 checked += 1;
                 let problems = validate(&program, &Profile::full());
