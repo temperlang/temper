@@ -236,18 +236,30 @@ impl Settle {
             if fail == UNKNOWN || kind == NodeKind::Fail {
                 continue;
             }
+            let span = self.lib.tree.span(node);
             let mut at = Some(node);
             let mut tried = false;
+            // A compound assignment's own read or write, which shares
+            // its span, where `try` can only go around it.
+            let mut assignment = None;
             while let Some(n) = at.filter(|&n| n != f) {
                 tried = self.lib.tried.contains(&n);
                 if tried {
                     break;
                 }
+                if self.lib.compound_assignments.contains(&n) && self.lib.tree.span(n) == span {
+                    assignment = Some(n);
+                }
                 at = self.typing.parent(n);
             }
             if !tried {
-                let message = Message::TryRequired(kind != NodeKind::Await, self.show(fail));
-                let span = self.lib.tree.span(node);
+                let message = match assignment {
+                    Some(_) => Message::TryRequiredAssignment(
+                        self.show(fail),
+                        self.lib.source_snippet(span),
+                    ),
+                    None => Message::TryRequired(kind != NodeKind::Await, self.show(fail)),
+                };
                 self.lib.report(Level::Error, message, span);
             }
         }

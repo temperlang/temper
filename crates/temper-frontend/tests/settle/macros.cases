@@ -864,3 +864,13 @@ error 115..134: Not supported yet: `error case`, part of declared errors
 error 157..158: Expected subtype of Error, but got Int32
 log runs
 Panicked: Not supported yet: `error case`, part of declared errors
+
+=== a compound assignment changes a name, a member, or an index
+let f(): Int { 1 }
+f() += 1;
+f()++;
+--- settled
+(Block (Let ^f:0 (Fn Int (Block 1))) (Error) (Error) #void)
+error 19..27: += can only change a name, a member like a.b, or an index like a[i]
+error 29..34: ++ can only change a name, a member like a.b, or an index like a[i]
+Panicked: += can only change a name, a member like a.b, or an index like a[i]

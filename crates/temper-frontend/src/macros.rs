@@ -71,6 +71,10 @@ impl Settle {
             Macro::Break => self.expand_jump(call, scope, &args, true),
             Macro::Continue => self.expand_jump(call, scope, &args, false),
             Macro::Assign => match *args {
+                [target, value] if self.tried_operand(target).is_some() => {
+                    self.try_before_assignment(call, "=", None, target, value);
+                    true
+                }
                 [target, value] if self.lib.tree.kind(target) == NodeKind::RightName => {
                     self.rewrite(call, NodeKind::Assign, 0, &[target, value]);
                     true
@@ -666,7 +670,20 @@ impl Settle {
             children.extend_from_slice(operands);
             return self.rewrite(call, NodeKind::Call, 0, &children);
         };
-        let target = operands[0];
+        let mut target = operands[0];
+        if let Some(x) = self.tried_operand(target) {
+            match *operands {
+                [_, value] => {
+                    return self.try_before_assignment(call, &text, Some(simple), target, value);
+                }
+                // `++try x`, which parsing reports: read as `try ++x`.
+                _ => {
+                    self.lib.tried.insert(call);
+                    target = x;
+                }
+            }
+        }
+        self.lib.compound_assignments.insert(call);
         if self.is_dot_call(target) {
             return self.desugar_member_operation(
                 call,
@@ -692,10 +709,8 @@ impl Settle {
             .name(target)
             .filter(|_| self.lib.tree.kind(target) == NodeKind::RightName)
         else {
-            return self.error(
-                call,
-                Message::Unsupported(format!("{text} on anything but a name")),
-            );
+            let op = text.trim_start_matches('_').to_string();
+            return self.error(call, Message::NotAssignable(op));
         };
         let Some(function) = self
             .lib
@@ -740,6 +755,36 @@ impl Settle {
                 .add(NodeKind::Call, span, 0, &[operator, reread, amount], call);
             self.rewrite(call, NodeKind::Assign, 0, &[target, sum]);
         }
+    }
+
+    /// Reports `try x = v` or `try x op= v`, `target` being `try x`, which
+    /// would mark only `x`, as `try` binds tighter than assignment (RFC
+    /// 164): what to write instead, `x = try v` or `x = try x op v`, or
+    /// `try do { … }` around it.
+    fn try_before_assignment(
+        &mut self,
+        call: NodeId,
+        op: &str,
+        simple: Option<&str>,
+        target: NodeId,
+        value: NodeId,
+    ) {
+        let code = |s: &Self, node: NodeId| s.lib.source_snippet(s.lib.tree.span(node));
+        let x = code(self, self.tried_operand(target).unwrap_or(target));
+        let v = code(self, value);
+        let after = match simple {
+            // Parenthesized unless a single word, as `a + b` in `x *= a + b`.
+            Some(simple) if v.contains(char::is_whitespace) => {
+                format!("{x} = try {x} {simple} ({v})")
+            }
+            Some(simple) => format!("{x} = try {x} {simple} {v}"),
+            None => format!("{x} = try {v}"),
+        };
+        let whole = format!("{x} {op} {v}");
+        self.error(
+            call,
+            Message::TryBeforeAssignment(op.to_string(), after, whole),
+        );
     }
 
     /// `obj.name += v`, `obj.name++` and the like, reading `obj` once:

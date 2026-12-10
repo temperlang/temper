@@ -390,8 +390,10 @@ error.
   by an `orelse` or `catch` around it, needs a `try` before it or
   before an expression holding it, in the same function, so `try do {
   … }` covers a whole block, though not the functions in it. As in
-  Swift, it can't follow a binary operator: write `try x + f()`, not
-  `x + try f()`.
+  Swift, it can't follow an operator: write `try x + f()` or `x + (try
+  f())`, not `x + try f()`. It can't start an assignment either, which
+  it would bind tighter than: write `x = try f()`, and `m[k] = try
+  m[k] - 1` or `try do { m[k] -= 1; }`, not `try m[k] -= 1`.
 - `catch (e)` handles errors of the expression on its left with a
   block, binding the error as `e`. `do { … } catch (e)` is `catch`
   after a `do` block. Without a binding, use `orelse`: `f() orelse 0`.
@@ -440,8 +442,8 @@ How they're typed, for now:
   which are for core's operations (how a backend maps core's types to
   the host's is its own).
 - A function passes on an error of its own error type, or of one of
-  its variants, with `try` or, for now, without it. Any other error
-  must be handled there, and converting one is explicit: `f() catch (e)
+  its variants, marked with `try`. Any other error must be handled
+  there, and converting one is explicit: `f() catch (e)
   { throw new Mine(e.key) }`.
 - `catch (e)` binds what its left side may fail with, the closest type
   of all of it, so a `when (e)` over a sealed error type needs no

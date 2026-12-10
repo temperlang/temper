@@ -1,7 +1,7 @@
 # Declared errors (RFC 164; notes/typing.md, "Declared errors"):
 # error types extending core's root, `Error`; `throws E`; `throw`;
-# `try`, optional for now; and `catch`, its binding typed as what its
-# operand may fail with. Each rule has a legal case beside its error. The
+# `try`, required where an error propagates (tests/settle-try); and
+# `catch`, its binding typed as what its operand may fail with. Each rule has a legal case beside its error. The
 # interpreter runs them: messages, causes, and what an uncaught error
 # says (notes/typing.md, "Declared errors").
 === an error class, thrown, propagated, and handled

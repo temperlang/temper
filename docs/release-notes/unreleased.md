@@ -682,7 +682,10 @@ error; write `try (f() orelse g())` to cover the fallback. A call,
 `new`, or `await` whose error propagates out of a function, not handled
 by an `orelse` or `catch` around it, must be marked `try`, as `let n =
 try s.toInt32();`; one `try` covers its whole expression, and `try do {
-… }` a whole block, but not the function literals in it. The syntax parses, is type
+… }` a whole block, but not the function literals in it. It can't
+follow an operator, as `x + try f()`, nor start an assignment, as `try
+m[k] -= 1`: write `try x + f()` or `x + (try f())`, and `m[k] = try
+m[k] - 1` or `try do { m[k] -= 1; }`. The syntax parses, is type
 checked, and runs on the interpreter (`temper run -b interp`) and on
 every backend, and `error case` is reported as not supported yet. An
 error type is under one of its library's roots, sealed interfaces

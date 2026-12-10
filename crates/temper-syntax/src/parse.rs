@@ -109,10 +109,16 @@ pub enum ParseErrorKind {
     /// jump ends before the comma instead, as if in parentheses, and the
     /// span is the comma's.
     JumpBeforeComma,
+    /// Ours: `try` where an operator lacks an operand, as in `x + try f()`
+    /// or `-try f()`, which RFC 164 rules out: `try` covers all to its
+    /// right, so it goes first or in parentheses. It takes the operand's
+    /// place anyway, so what it marks is still checked; `op` is the
+    /// operator and the span is the `try`'s.
+    TryAfterOperator,
 }
 
-/// An operator with the wrong number of operands, or a comma after a
-/// jump's operand.
+/// An operator with the wrong number of operands, a comma after a jump's
+/// operand, or `try` after an operator.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct ParseError {
     pub kind: ParseErrorKind,
@@ -135,8 +141,26 @@ impl ParseError {
                 format!("Operator {op:?} expects at most {bound} operands but got {got}")
             }
             ParseErrorKind::JumpBeforeComma => jump_before_comma(op),
+            ParseErrorKind::TryAfterOperator => try_after_operator(op),
         }
     }
+}
+
+/// What [`ParseErrorKind::TryAfterOperator`] says for the operator `try`
+/// follows, with examples of the two ways to write it.
+pub fn try_after_operator(op: Operator) -> String {
+    let text = op.info().text;
+    let (first, parenthesized) = match op.op_type() {
+        OpType::Prefix if text.starts_with(|c: char| c.is_ascii_alphabetic()) => {
+            (format!("try {text} f()"), format!("{text} (try f())"))
+        }
+        OpType::Prefix => (format!("try {text}f()"), format!("{text}(try f())")),
+        _ => (format!("try a {text} f()"), format!("a {text} (try f())")),
+    };
+    format!(
+        "`try` can't follow `{text}`: it covers all to its right, so write it before the whole \
+         expression, as in `{first}`, or put it in parentheses, as in `{parenthesized}`"
+    )
 }
 
 /// What [`ParseErrorKind::JumpBeforeComma`] says for a jump.
@@ -845,8 +869,14 @@ impl Parser {
     /// what it takes anywhere else: what follows to the end of the
     /// statement or bracket, commas included, so `x ?? return a ?? b`
     /// returns `a ?? b` ([`Element::operand`]).
+    ///
+    /// `try` there is an error ([`ParseErrorKind::TryAfterOperator`]), but
+    /// it takes the operand's place the same way.
     fn try_operand_jump(&mut self, i: u32, op: Operator, bracket: Option<Shape>) -> bool {
-        if !matches!(op, Operator::Return | Operator::Throw | Operator::Yield) {
+        if !matches!(
+            op,
+            Operator::Return | Operator::Throw | Operator::Yield | Operator::Try
+        ) {
             return false;
         }
         let top = self.stack.len() - 1;
@@ -866,6 +896,19 @@ impl Parser {
         let grand = self.at_opt(top.checked_sub(1));
         if !lacks || can_nest(bracket, grand, parent, self.candidate(op, Some(i))) {
             return false;
+        }
+        if op == Operator::Try {
+            let token = self.token(i);
+            self.errors.push(ParseError {
+                kind: ParseErrorKind::TryAfterOperator,
+                op: parent.op,
+                bound: 0,
+                operands: 0,
+                span: Span {
+                    start: token.start,
+                    end: token.end,
+                },
+            });
         }
         self.push(op, i);
         self.stack.last_mut().unwrap().operand = true;

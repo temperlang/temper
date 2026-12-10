@@ -239,3 +239,29 @@ f() catch (e);
   ;)
 error 0..3: Operator Try expects at least 1 operands but got 0
 error 5..14: Operator Catch expects at least 2 operands but got 1
+
+=== try can't follow an operator: it takes the operand's place, with an error
+x + try f();
+a && try f();
+-try f();
+await try p;
+x = try f() + y;
+x ?? (try f());
+--- tree
+(Semi
+  (Plus x + (Try try (Paren f "(" ")")))
+  ;
+  (AmpAmp a && (Try try (Paren f "(" ")")))
+  ;
+  (PreDash - (Try try (Paren f "(" ")")))
+  ;
+  (Await await (Try try p))
+  ;
+  (Eq x = (Try try (Plus (Paren f "(" ")") + y)))
+  ;
+  (Coalesce x ?? (ParenGroup "(" (Try try (Paren f "(" ")")) ")"))
+  ;)
+error 4..7: `try` can't follow `+`: it covers all to its right, so write it before the whole expression, as in `try a + f()`, or put it in parentheses, as in `a + (try f())`
+error 18..21: `try` can't follow `&&`: it covers all to its right, so write it before the whole expression, as in `try a && f()`, or put it in parentheses, as in `a && (try f())`
+error 28..31: `try` can't follow `-`: it covers all to its right, so write it before the whole expression, as in `try -f()`, or put it in parentheses, as in `-(try f())`
+error 43..46: `try` can't follow `await`: it covers all to its right, so write it before the whole expression, as in `try await f()`, or put it in parentheses, as in `await (try f())`

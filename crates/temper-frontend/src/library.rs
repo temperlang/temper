@@ -299,6 +299,17 @@ pub enum Message {
     /// What may fail, a call (`true`) or an `await` (`false`), with the
     /// error type named, propagating without `try`.
     TryRequired(bool, String),
+    /// An assignment, of its operator, whose target follows `try`, which
+    /// binds tighter (`try m[k] -= 1`): the same assignment with `try`
+    /// after the `=`, then as written in `try do { … }`.
+    TryBeforeAssignment(String, String, String),
+    /// A compound assignment, as `+=` or `++`, of something it can't
+    /// change, as `f() += 1`.
+    NotAssignable(String),
+    /// A compound assignment, as written, whose own read or write of its
+    /// target may fail, with the error type named, propagating without
+    /// `try`, which can only go around it.
+    TryRequiredAssignment(String, String),
     /// A user-written `try` that is the left operand of `orelse`
     /// (`false`) or `catch` (`true`), which handles all it marks.
     UselessTry(bool),
@@ -676,6 +687,23 @@ impl Message {
                  catch)",
                 if *call { "call" } else { "await" }
             ),
+            Message::TryBeforeAssignment(op, after, whole) => format!(
+                "try binds tighter than {op}, so it can't start an assignment; write {after}, or \
+                 try do {{ {whole}; }}"
+            ),
+            Message::NotAssignable(op) => {
+                format!("{op} can only change a name, a member like a.b, or an index like a[i]")
+            }
+            Message::TryRequiredAssignment(t, whole) => {
+                let block = match whole.as_str() {
+                    "…" => "try do { … } around it".to_string(),
+                    _ => format!("try do {{ {whole}; }}"),
+                };
+                format!(
+                    "This assignment may fail with {t}; write {block} (or handle it with orelse \
+                     or catch after do {{ … }})"
+                )
+            }
             Message::UselessTry(caught) => {
                 let (handler, whole, part) = match caught {
                     false => ("orelse", "x orelse y", "fallback"),
@@ -876,6 +904,10 @@ pub struct Library {
     /// The expressions `try` marks, each where its `try` was, which
     /// typing checks cover what propagates (`Settle::check_tried`).
     pub tried: std::collections::HashSet<NodeId>,
+    /// What `x += v`, `m[k]++`, and the like desugared to, whose own
+    /// reads and writes of their targets share their spans, for typing
+    /// to say where `try` goes when one may fail.
+    pub compound_assignments: std::collections::HashSet<NodeId>,
     /// The doc comments and prose paragraphs right before each statement
     /// that has any, by the statement, then by the `Let` or `Class` it
     /// becomes; [`Library::doc_string`] picks what documents it.
@@ -1224,6 +1256,16 @@ impl Library {
             .get(file.0 as usize)
             .and_then(|f| f.parsed.source().get(start as usize..end))
             .unwrap_or("")
+    }
+
+    /// The source text a span covers, to quote in a message, or `…` if
+    /// it's too long or spans lines.
+    pub fn source_snippet(&self, span: Span) -> String {
+        let text = self.source_text(span);
+        match text.len() <= 40 && !text.contains('\n') {
+            true => text.to_string(),
+            false => "…".to_string(),
+        }
     }
 
     /// Where a library-wide position is, for people: its file's path,

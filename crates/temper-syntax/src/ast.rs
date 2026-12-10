@@ -19,7 +19,7 @@ use crate::lex::TokenKind;
 use crate::module::Json;
 use crate::names::{NameId, Names};
 use crate::operator::Operator;
-use crate::parse::{ParseErrorKind, Parsed, jump_before_comma};
+use crate::parse::{ParseErrorKind, Parsed, jump_before_comma, try_after_operator};
 use crate::tree::{NodeId, NodeKind, Span, Tree};
 use crate::unpack::{Number, NumberWarning, decode_name, unpack_number, unpack_string};
 
@@ -208,6 +208,9 @@ pub enum Message {
     /// Ours: a comma after the operand of a `return`, `throw`, or `yield`,
     /// that jump, which ends before it, where Kotlin finds no argument.
     JumpBeforeComma(Operator),
+    /// Ours: `try` after an operator, which it follows, as in `x + try
+    /// f()`, where RFC 164 has it first or in parentheses.
+    TryAfterOperator(Operator),
     /// Ours: what follows `catch` isn't a block, or a name in parentheses
     /// and a block.
     CatchWithoutBlock,
@@ -246,6 +249,7 @@ impl Message {
             Message::UnclosedAngle(_) => "UnclosedAngle",
             Message::MissingOperator(..) => "MissingOperator",
             Message::JumpBeforeComma(_) => "JumpBeforeComma",
+            Message::TryAfterOperator(_) => "TryAfterOperator",
             Message::CatchWithoutBlock => "CatchWithoutBlock",
             Message::CatchWithoutName => "CatchWithoutName",
             Message::CatchBlockNotLast => "CatchBlockNotLast",
@@ -299,6 +303,7 @@ impl Message {
                 format!("Expected an operator or `{separator}` before `{stray}`")
             }
             Message::JumpBeforeComma(op) => jump_before_comma(*op),
+            Message::TryAfterOperator(op) => try_after_operator(*op),
             Message::CatchWithoutBlock => {
                 "Expected a block after `catch`, or a name in parentheses and a block, as in `catch (e) { … }`".into()
             }
@@ -334,15 +339,18 @@ pub fn build(parsed: &Parsed) -> Ast {
             span: e.span,
         })
         .collect();
-    diagnostics.extend(
-        (parsed.errors().iter())
-            .filter(|e| e.kind == ParseErrorKind::JumpBeforeComma)
-            .map(|e| Diagnostic {
-                level: Level::Error,
-                message: Message::JumpBeforeComma(e.op),
-                span: e.span,
-            }),
-    );
+    diagnostics.extend((parsed.errors().iter()).filter_map(|e| {
+        let message = match e.kind {
+            ParseErrorKind::JumpBeforeComma => Message::JumpBeforeComma(e.op),
+            ParseErrorKind::TryAfterOperator => Message::TryAfterOperator(e.op),
+            _ => return None,
+        };
+        Some(Diagnostic {
+            level: Level::Error,
+            message,
+            span: e.span,
+        })
+    }));
     let top = top(parsed);
     let (code, metadata) = split_metadata(parsed, top, &mut diagnostics);
     let mut lift = Lift {
