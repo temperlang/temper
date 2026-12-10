@@ -15,7 +15,7 @@
 32:3 -> ../limits.temper.md:179:7  let converted; <- let converted = string.toInt
 33:3 -> ../limits.temper.md:179:7  try { <- let converted = string.toInt
 39:3 -> ../limits.temper.md:180:7  console.log(`Parse ${string} <- console.log("Parse ${string}
-42:1 -> ../limits.temper.md:14:5  console.log("Int32"); <- console.log("Int32")
+42:1 -> ../limits.temper.md:14:5  console.log("Int32"); <- console.log("Int32");
 43:1 -> ../limits.temper.md:209:5  let one = 1; <- var one = 1;
 44:1 -> ../limits.temper.md:210:5  one = one; <- one = one;
 45:1 -> ../limits.temper.md:15:5  const big = Math.imul(214748 <- let big = 0x7fff_ffff * one;
@@ -39,7 +39,7 @@
 63:1 -> ../limits.temper.md:66:5  console.log(`${five} % -${th <- console.log("${five} % -${th
 64:1 -> ../limits.temper.md:67:5  console.log(`-${five} % ${th <- console.log("-${five} % ${th
 65:1 -> ../limits.temper.md:68:5  console.log(`-${five} % -${t <- console.log("-${five} % -${t
-66:1 -> ../limits.temper.md:85:5  console.log("Int64"); <- console.log("Int64")
+66:1 -> ../limits.temper.md:85:5  console.log("Int64"); <- console.log("Int64");
 67:1 -> ../limits.temper.md:86:5  const notSoBig = BigInt(big) <- let notSoBig = big.toInt64()
 68:1 -> ../limits.temper.md:87:5  const notSoSmall = BigInt(sm <- let notSoSmall = small.toInt
 69:1 -> ../limits.temper.md:91:5  console.log(`${notSoBig.toSt <- console.log("${notSoBig} + 1

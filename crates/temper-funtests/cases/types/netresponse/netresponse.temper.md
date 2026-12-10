@@ -12,7 +12,7 @@ injected automatically into functional tests.
     async { (): GeneratorResult<Empty> extends GeneratorFn =>
       do {
         let req = new NetRequest(url);
-        req.post("[]", "application/json")
+        req.post("[]", "application/json");
         let resp: NetResponse = await (req.send());
 
         if (resp.status == 200) {

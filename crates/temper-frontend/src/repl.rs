@@ -66,7 +66,7 @@ use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::rc::Rc;
 use std::sync::Arc;
 use std::sync::atomic::AtomicBool;
-use temper_syntax::lex::{SourceKind, Synthetic, TokenKind, lex};
+use temper_syntax::lex::{SourceKind, Synthetic, Token, TokenKind, lex};
 use temper_syntax::tree::{NodeId, NodeKind};
 
 /// The directory the inputs' files are in, as their module's; never read,
@@ -994,16 +994,20 @@ impl Chunker {
             Separator::Eof => None,
             Separator::Newline => complete(&self.pending).then(|| self.take()),
             Separator::SemiSemi => {
+                // Two `;` tokens side by side, as `; ;` isn't.
                 let tokens = lex(&self.pending, SourceKind::Standalone);
-                let last = tokens.iter().rev().find(|t| !t.kind.is_ignorable())?;
-                let ends = last.kind == TokenKind::Punctuation
-                    && last.synthetic.is_none()
-                    && &self.pending[last.range()] == ";;";
-                if !ends {
+                let mut code = tokens.iter().rev().filter(|t| !t.kind.is_ignorable());
+                let (last, before) = (code.next()?, code.next()?);
+                let semi = |t: &Token| {
+                    t.kind == TokenKind::Punctuation
+                        && t.synthetic.is_none()
+                        && &self.pending[t.range()] == ";"
+                };
+                if !(semi(last) && semi(before) && before.end == last.start) {
                     return None;
                 }
                 let mut input = self.take();
-                input.replace_range(last.range(), "  ");
+                input.replace_range(before.start as usize..last.end as usize, "  ");
                 Some(input.trim_end().to_string())
             }
         }
@@ -1158,6 +1162,10 @@ mod tests {
         assert!(Chunker::completes(newline, "1\n2"));
         assert!(!Chunker::completes(Separator::SemiSemi, "1"));
         assert!(Chunker::completes(Separator::SemiSemi, "1 ;;"));
+        assert!(Chunker::completes(Separator::SemiSemi, "x;; \t"));
+        assert!(!Chunker::completes(Separator::SemiSemi, "x; ;"));
+        assert!(!Chunker::completes(Separator::SemiSemi, "x;;;"));
+        assert!(!Chunker::completes(Separator::SemiSemi, "\"a;;\""));
         assert!(!Chunker::completes(Separator::Eof, "1"));
         assert_eq!(Chunker::open_brackets("f(["), 2);
         assert_eq!(Chunker::open_brackets("\"${ {"), 2);

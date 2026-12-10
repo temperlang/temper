@@ -536,14 +536,14 @@ JSON source text.
 
         let cp = x[i];
         let replacement = when (cp) {
-          char'\b'     -> "\\b";
-          char'\t'     -> "\\t";
-          char'\n'     -> "\\n";
-          char'\f'     -> "\\f";
-          char'\r'     -> "\\r";
-          char'"'      -> "\\\"";
-          char'\\'     -> "\\\\";
-          else         ->
+          char'\b' -> "\\b";
+          char'\t' -> "\\t";
+          char'\n' -> "\\n";
+          char'\f' -> "\\f";
+          char'\r' -> "\\r";
+          char'"' -> "\\\"";
+          char'\\' -> "\\\\";
+          else ->
             // Control characters and non-USV code-points.
             if (cp < 0x20 || 0xD800 <= cp && cp <= 0xDFFF) {
               "\\u"
@@ -921,7 +921,7 @@ where such a distinction is not possible to represent.
 
     let parseJsonStringTo(
       sourceText: String, var i: StringIndex, sb: StringBuilder,
-      errOut: JsonProducer
+      errOut: JsonProducer,
     ): StringIndexOption {
       if (!sourceText.hasIndex(i) || sourceText[i] != char'"') {
         expectedTokenError(sourceText, i, errOut, '"');
@@ -995,7 +995,7 @@ where such a distinction is not possible to represent.
             leadSurrogate = -1;
             decodedCp = (
               0x10000 +
-              (((lead - 0xD800) * 0x400) | (decodedCp - 0xDC00))
+                (((lead - 0xD800) * 0x400) | (decodedCp - 0xDC00))
             );
           }
         } else if (0xD800 <= decodedCp && decodedCp <= 0xDBFF) {
@@ -1073,7 +1073,7 @@ where such a distinction is not possible to represent.
       when (ch0) {
         char'f' -> do { keyword = "false"; n = 5 };
         char't' -> do { keyword = "true"; n = 4 };
-        else    -> do { keyword = null; n = 0 };
+        else -> do { keyword = null; n = 0 };
       }
 
       if (keyword != null) {
@@ -1107,7 +1107,7 @@ where such a distinction is not possible to represent.
     let afterSubstring(
       string: String,
       inString: StringIndex,
-      substring: String
+      substring: String,
     ): StringIndexOption {
       var i = inString;
       var j = String.begin;
@@ -1172,8 +1172,8 @@ or *Float64*, then we use the lossless numeric syntax tree variant.
               // Overflow happened.
               if (
                 minInt64 - oldInt64 == -nextDigit.toInt64() &&
-                isNegative &&
-                oldInt64 > 0i64
+                  isNegative &&
+                  oldInt64 > 0i64
               ) {
                 // Ok because we landed exactly once on min int64.
               } else {
@@ -1199,7 +1199,7 @@ or *Float64*, then we use the lossless numeric syntax tree variant.
             nDigits += 1;
             nDigitsAfterPoint += 1;
             tentativeFloat64 = tentativeFloat64 * 10.0 +
-                (possibleDigit - char'0').toFloat64();
+              (possibleDigit - char'0').toFloat64();
           } else {
             break;
           }

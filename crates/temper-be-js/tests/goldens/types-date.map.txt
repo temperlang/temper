@@ -6,7 +6,7 @@
 24:3 -> ../date.temper.md:111:7  try { <- new Date(year, month, day).t
 32:1 -> ../date.temper.md:36:5  const d = dateConstructor(20 <- let d = { year: 2023, month:
 33:1 -> ../date.temper.md:40:5  console.log(`year    = ${d.g <- console.log(
-34:1 -> ../date.temper.md:58:5  console.log(`ISO 8601: ${d.t <- console.log("ISO 8601: ${ d
+34:1 -> ../date.temper.md:58:5  console.log(`ISO 8601: ${d.t <- console.log("ISO 8601: ${d}"
 35:1 -> ../date.temper.md:67:5  const yonksAgo = dateConstru <- let yonksAgo = { year: 12, m
 36:1 -> ../date.temper.md:69:5  console.log(`ISO 8601 yonks: <- console.log("ISO 8601 yonks:
 37:1 -> ../date.temper.md:74:5  console.log(`yonksAgo.year = <- console.log("yonksAgo.year =

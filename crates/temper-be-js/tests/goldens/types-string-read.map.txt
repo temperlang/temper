@@ -149,11 +149,11 @@
 249:3 -> ../read.temper.md:262:7  const before3b = stringStep( <- let before3b = s.step(before
 250:3 -> ../read.temper.md:266:7  const wayBefore = stringStep <- let wayBefore = s.step(befor
 251:3 -> ../read.temper.md:267:7  const wayAfter = stringStep( <- let wayAfter = s.step(before
-252:3 -> ../read.temper.md:269:7  console.log(`s[3:]  -> ${s.s <- console.log("s[3:]  -> ${ s.
-253:3 -> ../read.temper.md:270:7  console.log(`s[:3]  -> ${s.s <- console.log("s[:3]  -> ${ s.
-254:3 -> ../read.temper.md:271:7  console.log(`s[1:4] -> ${s.s <- console.log("s[1:4] -> ${ s.
-255:3 -> ../read.temper.md:272:7  console.log(`s[:4]  -> ${s.s <- console.log("s[:4]  -> ${ s.
-256:3 -> ../read.temper.md:273:7  console.log(`s[1:4] -> ${s.s <- console.log("s[1:4] -> ${ s.
+252:3 -> ../read.temper.md:269:7  console.log(`s[3:]  -> ${s.s <- console.log("s[3:]  -> ${s.s
+253:3 -> ../read.temper.md:270:7  console.log(`s[:3]  -> ${s.s <- console.log("s[:3]  -> ${s.s
+254:3 -> ../read.temper.md:271:7  console.log(`s[1:4] -> ${s.s <- console.log("s[1:4] -> ${s.s
+255:3 -> ../read.temper.md:272:7  console.log(`s[:4]  -> ${s.s <- console.log("s[:4]  -> ${s.s
+256:3 -> ../read.temper.md:273:7  console.log(`s[1:4] -> ${s.s <- console.log("s[1:4] -> ${s.s
 257:3 -> ../read.temper.md:274:7  console.log(`s[-many:many] - <- console.log("s[-many:many] -
 259:1 -> ../read.temper.md:312:5  const hay = "It was the best <- let hay = "It was the best o
 260:1 -> ../read.temper.md:311:5  const needle = "time"; <- let needle = "time";

@@ -17,6 +17,10 @@ REASONS = {
     "jump-operand": "`return`, `throw`, or `yield` is the operand an operator lacks",
     "jump-comma": "a comma after a jump's operand ends the jump, an error",
     "failures": "`try` and `catch` are operators, and `error case` a declaration (RFC 164)",
+    "semi-semi": "`;;` is two `;` tokens, and `;;;;` is `;;;` then `;`",
+    "missing-semicolon": "statements side by side need a `;`, except after a `}`",
+    "unclosed-fence": "fenced code that its container ends keeps its last line as code",
+    "quoted-name": "only `nym` quotes a name, also before space and a backtick",
 }
 
 # What our parse and grammar step outputs show for bracket recovery.
@@ -61,6 +65,25 @@ def jump_comma(rust: list[str]) -> bool:
     return any(JUMP_BEFORE_COMMA.match(line) for line in rust)
 
 
+# What our grammar step output shows for statements with no `;` between:
+# an error, and an Error node with the same span.
+MISSING_SEMICOLON = re.compile(r"E\t\w+\tMissingSemicolon\t(\d+\t\d+)$")
+ERROR_NODE = re.compile(r"X\t\d+\t(\d+\t\d+)$")
+
+
+def missing_semicolon(kotlin: list[str], rust: list[str]) -> bool:
+    """Whether our output differs from Kotlin's only by reporting
+    statements with no `;` between them, which Kotlin accepts, apart from
+    positions (the "spans" deviation)."""
+    spans = {m[1] for line in rust if (m := MISSING_SEMICOLON.match(line))}
+    rest = [
+        line
+        for line in rust
+        if not ((m := MISSING_SEMICOLON.match(line) or ERROR_NODE.match(line)) and m[1] in spans)
+    ]
+    return bool(spans) and strip_spans(rest) == strip_spans(kotlin)
+
+
 def recovered(rust: list[str]) -> bool:
     """Whether our output shows bracket recovery, which Kotlin lacks."""
     return any(BRACKET_RECOVERY.match(line) for line in rust)
@@ -88,6 +111,20 @@ KNOWN = {
     "kotlin-parse-tests.cases: tryWithCatchAndFinally": "failures",
     "kotlin-parse-tests.cases: colonsAroundTry": "failures",
     "kotlin-build-tree-tests.cases: minimalTryCatch": "failures",
+    "kotlin-lexer-tests.cases: multiSemis": "semi-semi",
+    "kotlin-parse-tests.cases: colonsAroundFor": "semi-semi",
+    "edge-cases.cases: semicolon runs": "semi-semi",
+    "edge-cases.cases: two semicolons side by side": "semi-semi",
+    "metadata.cases: two semicolons before metadata": "semi-semi",
+    # Kotlin reports a block lambda's second statement as garbage.
+    "edge-cases.cases: missing semicolon inside a block and a block lambda": "missing-semicolon",
+    "edge-cases.cases: missing semicolon after a statement that ends in a string": "missing-semicolon",
+    "edge-cases.cases: fenced code that a list item ends keeps its last line": "unclosed-fence",
+    "edge-cases.cases: empty fenced code that a list item ends leaves the next block code": "unclosed-fence",
+    "edge-cases.cases: one line of fenced code that a list item ends": "unclosed-fence",
+    "edge-cases.cases: nym and identifiers, where a longer word before a backtick is a string's tag, which Kotlin joins to it": "quoted-name",
+    "edge-cases.cases: nym quotes a name after spaces too, its text compact, but not after a line break, with holes, or unclosed": "quoted-name",
+    "edge-cases.cases: a quoted name after spaces is the compact one": "quoted-name",
 }
 
 
@@ -131,6 +168,8 @@ def classify(text: str, markdown: bool, kotlin: list[str], rust: list[str]) -> s
         return "jump-operand"
     if jump_comma(rust):
         return "jump-comma"
+    if missing_semicolon(kotlin, rust):
+        return "missing-semicolon"
     if strip_spans(kotlin) == strip_spans(rust):
         return "spans"
     if strip_spans(without_comments(kotlin)) == strip_spans(without_comments(rust)):
@@ -149,8 +188,12 @@ def classify(text: str, markdown: bool, kotlin: list[str], rust: list[str]) -> s
                 return "nested-hole"
     if markdown and overlaps(quoted_regions(text)):
         return "quoted-code"
+    if markdown and overlaps(unclosed_fence_regions(text)):
+        return "unclosed-fence"
     if overlaps(multi_quoted_regions(text)):
         return "multi-quoted"
+    if overlaps(semi_semi_regions(text)):
+        return "semi-semi"
     return None
 
 
@@ -213,6 +256,14 @@ def quoted_regions(text: str) -> list[tuple[int, int]]:
     return regions
 
 
+def unclosed_fence_regions(text: str) -> list[tuple[int, int]]:
+    """Byte ranges from the first fence that may be in a container (after
+    indentation, `>` or a list marker) to the end of the text: where its
+    container may end it unclosed."""
+    m = re.search(rb"^[ \t>]*(?:[-+*]|\d{1,9}[.)])?[ \t]*(?<=[ \t>.)*+-])(```|~~~)", text.encode("utf-8"), re.M)
+    return [(m.start(), len(text.encode("utf-8")))] if m else []
+
+
 def multi_quoted_regions(text: str) -> list[tuple[int, int]]:
     """Byte ranges of multi-quoted strings: from each `\"\"\"` through the
     following lines that start with a margin character, `\"`, `~` or `:`,
@@ -243,6 +294,13 @@ def multi_quoted_regions(text: str) -> list[tuple[int, int]]:
             end += len(rest) - len(rest.lstrip())
         regions.append((start, end))
     return regions
+
+
+def semi_semi_regions(text: str) -> list[tuple[int, int]]:
+    """Byte ranges of runs of `;` that Kotlin lexes as one token and we
+    don't: all but runs of one or three."""
+    data = text.encode("utf-8")
+    return [(m.start(), m.end()) for m in re.finditer(rb";+", data) if len(m.group()) not in (1, 3)]
 
 
 def without_comments(lines: list[str]) -> list[str]:

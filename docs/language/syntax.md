@@ -70,7 +70,12 @@ The root of a Temper module is a sequence of top-levels followed by an end of fi
 TopLevels := (TopLevelsInSemi | TopLevel)*
 ```
 
-Top-levels are separated by semicolons in a module body or block.
+Top-levels are separated by semicolons in a module body or block,
+except after a `}` (a block's or an object literal's), where a line break is enough.
+Two statements side by side, like `f()` on one line and `g()` on the
+next, are an error: "Expected `;` between statements". In a
+`.temper.md` file, the prose between code blocks doesn't end a
+statement either.
 
 ### Syntax for *TopLevel*
 
@@ -129,7 +134,8 @@ Nop := ";"
 
 A semicolon used to separate statements.
 Since our parser is built around an operator precedence parser, and semicolon is a
-low-precedence operator, this grammar consumes semicolons but does not require them.
+low-precedence operator, this grammar consumes semicolons without requiring them,
+but Temper reports a missing one between statements (see [TopLevels](#syntax-for-toplevels)).
 
 Not all semicolons need to appear explicitly in the program text.
 
@@ -152,7 +158,7 @@ statement goes on:
 let x = do {
   f()
 }
-orelse 7; // one statement: `do { f() } orelse 7`
+  orelse 7; // one statement: `do { f() } orelse 7`
 // ⏸️
 ```
 
@@ -539,14 +545,14 @@ the function type wholly or partially.
 It may be followed by an `extends` clause that specifies marker interfaces
 that are super-types for the produced function value.
 
-The signature is followed by the double-semicolon token (`;;`) which is
-distinct from two, space-separated semicolons (`; ;`).
+The signature is followed by `=>`.
 
+<!-- fmt: off -->
 ```temper
 someFunction /* <- callee */ {
   (x): ReturnType               // <- Optional signature
   extends SomeInterfaceType     // <- super types
-  ;;                            // <- double semicolon separator
+  =>                            // <- separator
 
   body
 }
@@ -603,7 +609,7 @@ A block lambda signature line like `(x: Int): ReturnType` or just
 `(x)` to take advantage of the more aggressive type inference for block
 lambdas than for declared functions.
 
-This is often followed by `;;` as it is part of
+It is followed by `=>`, maybe after supers, as it is part of
 [BlockLambdaSignatureAndSupers Syntax](#syntax-for-blocklambdasignatureandsupers).
 
 These syntactic constructs are interpreted as if preceded by
@@ -625,7 +631,7 @@ BlockLambdaSupers := ("extends" | "implements") Type ("," Type)* ","?
 ### Syntax for *BlockLambdaBody*
 
 ```ebnf
-BlockLambdaBody := TopLevelsInSemi | TopLevel | ()
+BlockLambdaBody := TopLevelsInSemi | TopLevels
 ```
 
 ### Uncategorized
@@ -864,7 +870,7 @@ EscapeSequence := "\\0" | "\\\\" | "\\/" | "\\\u0022" | "\\\" | "\\`" | "\\{" | 
 #### Syntax for *ForArgs*
 
 ```ebnf
-ForArgs := ForInit? ";" ForCond? ";" ForIncr? | ForInit? ";;" ForIncr?
+ForArgs := ForInit? ";" ForCond? ";" ForIncr?
 ```
 
 #### Syntax for *ForCond*
@@ -1213,7 +1219,7 @@ content from the expression, and the content after.
 
 ```temper
 "foo ${"bar"} baz"
-== "foo bar baz"
+  == "foo bar baz"
 // ✅
 ```
 
@@ -1225,7 +1231,7 @@ such as *Int*.
 ```temper
 let two = 2;
 "one ${two} three"
-== "one 2 three"
+  == "one 2 three"
 // ✅
 ```
 
@@ -1249,7 +1255,7 @@ easier.
 "A very long string ${
   // Breaking this string across multiple lines.
 }that runs on and on"
-== "A very long string that runs on and on"
+  == "A very long string that runs on and on"
 // ✅
 ```
 
@@ -1260,7 +1266,7 @@ the end of a line in a multi-quoted string.
 """
 "Line 1
 ~Line 2 ${}
-== "Line 1\nLine 2 "
+  == "Line 1\nLine 2 "
 // ✅
 ```
 

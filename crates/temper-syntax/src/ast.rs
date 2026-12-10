@@ -220,6 +220,8 @@ pub enum Message {
     /// Ours: an operator after a `catch` block, which would be in the
     /// handler, as in `f() catch (e) { 0 } + 1`.
     CatchBlockNotLast,
+    /// Ours: statements side by side with no `;` between them.
+    MissingSemicolon,
     /// Ours: `new` without arguments, as in `new C` or `new { k: v }`.
     NewWithoutArguments,
 }
@@ -253,6 +255,7 @@ impl Message {
             Message::CatchWithoutBlock => "CatchWithoutBlock",
             Message::CatchWithoutName => "CatchWithoutName",
             Message::CatchBlockNotLast => "CatchBlockNotLast",
+            Message::MissingSemicolon => "MissingSemicolon",
             Message::NewWithoutArguments => "NewWithoutArguments",
         }
     }
@@ -313,6 +316,7 @@ impl Message {
             Message::CatchBlockNotLast => {
                 "A `catch` block ends its expression; put the `catch` in parentheses to use its value".into()
             }
+            Message::MissingSemicolon => "Expected `;` between statements".into(),
             Message::NewWithoutArguments => {
                 "`new` takes a class then arguments, as `new C(x)`".into()
             }

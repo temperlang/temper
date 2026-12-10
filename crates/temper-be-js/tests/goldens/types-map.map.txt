@@ -18,12 +18,12 @@
 49:1 -> ../map.temper.md:134:5  function colorToHex(color) { <- let colorToHex(color: List<B
 49:10 -> ../map.temper.md:134:9 (colorToHex)  colorToHex(color) { <- colorToHex(color: List<Boole
 49:20 -> ../map.temper.md:134:5  (color) { <- let colorToHex(color: List<B
-50:3 -> ../map.temper.md:135:30  /** <- fn(b: Boolean): String {
-54:3 -> ../map.temper.md:135:30  function fn(b) { <- fn(b: Boolean): String {
+50:3 -> ../map.temper.md:135:30  /** <- fn (b: Boolean): String {
+54:3 -> ../map.temper.md:135:30  function fn(b) { <- fn (b: Boolean): String {
 55:5 -> ../map.temper.md:136:9  if (b) { <- if (b) {
 56:7 -> ../map.temper.md:137:11  return "FF"; <- return "FF";
 58:7 -> ../map.temper.md:139:11  return "00"; <- return "00";
-61:3 -> ../map.temper.md:135:7  const c = listedJoin(/** @ty <- var c = color.join("", fn(b:
+61:3 -> ../map.temper.md:135:7  const c = listedJoin(/** @ty <- var c = color.join("", fn (b
 62:3 -> ../map.temper.md:142:7  return `#${c}`; <- return "#${c}";
 65:1 -> ../map.temper.md:176:5  /** <- let printMap(name: String, m
 69:1 -> ../map.temper.md:176:5  function printMap(name, map) <- let printMap(name: String, m

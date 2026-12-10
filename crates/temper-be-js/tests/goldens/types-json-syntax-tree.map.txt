@@ -39,7 +39,7 @@
 72:5 -> ../json-syntax-tree.temper.md:70:7  try { <- let decoded = do {
 73:7 -> ../json-syntax-tree.temper.md:71:9  const tree = parseJson(s3); <- let tree = parseJson(s);
 79:5 -> ../json-syntax-tree.temper.md:74:7  console.log(decoded); <- console.log(decoded);
-82:1 -> ../json-syntax-tree.temper.md:89:6  const selectCodePoints = "\x <- let selectCodePoints = "\x00
+82:1 -> ../json-syntax-tree.temper.md:89:5  const selectCodePoints = "\x <- let selectCodePoints = "\x00
 83:1 -> ../json-syntax-tree.temper.md:96:5  { <- do {
 84:3 -> ../json-syntax-tree.temper.md:97:7  const p2 = new JsonTextProdu <- let p = new JsonTextProducer
 85:3 -> ../json-syntax-tree.temper.md:98:7  p2.stringValue(selectCodePoi <- p.stringValue(selectCodePoin
@@ -80,7 +80,7 @@
 127:3 -> ../json-syntax-tree.temper.md:163:7  const int64OrNullAdapter = n <- let int64OrNullAdapter = new
 128:3 -> ../json-syntax-tree.temper.md:164:7  const z = int64OrNullAdapter <- let z: Int64? = int64OrNullA
 129:3 -> ../json-syntax-tree.temper.md:165:7  console.log(`z ?? -1 -> ${(z <- console.log("z ?? -1 -> ${z
-131:1 -> ../json-syntax-tree.temper.md:180:6  const normalJson = new JsonT <- let normalJson = new JsonTex
-132:1 -> ../json-syntax-tree.temper.md:181:6  parseJsonToProducer('{\n  "f <- parseJsonToProducer(
-133:1 -> ../json-syntax-tree.temper.md:193:6  console.log("Normalized:"); <- console.log("Normalized:");
-134:1 -> ../json-syntax-tree.temper.md:194:6  console.log(normalJson.toJso <- console.log(normalJson.toJso
+131:1 -> ../json-syntax-tree.temper.md:180:5  const normalJson = new JsonT <- let normalJson = new JsonTex
+132:1 -> ../json-syntax-tree.temper.md:181:5  parseJsonToProducer('{\n  "f <- parseJsonToProducer(
+133:1 -> ../json-syntax-tree.temper.md:193:5  console.log("Normalized:"); <- console.log("Normalized:");
+134:1 -> ../json-syntax-tree.temper.md:194:5  console.log(normalJson.toJso <- console.log(normalJson.toJso

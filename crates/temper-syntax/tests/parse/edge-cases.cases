@@ -233,6 +233,54 @@ x;
   ;)
 comment Line 0..251
 
+=== fenced code that a list item ends keeps its last line (markdown)
+- item
+
+  ```temper
+  let x=1;
+  let y=(;
+Para
+
+--- tree
+(Semi (Eq [let x] = 1) ; (Eq [let y] = (ParenGroup "(" ")")) ;)
+bracket 40..40: Unclosed { open: "(", close: ")", line: 5 }
+comment Semilit 0..19
+comment SemilitParagraph 2..7
+comment Semilit 42..47
+comment SemilitParagraph 42..47
+
+=== empty fenced code that a list item ends leaves the next block code (markdown)
+- item
+
+  ```temper
+Para
+
+```temper
+let z=(;
+```
+
+--- tree
+(Semi (Eq [let z] = (ParenGroup "(" ")")) ;)
+bracket 43..43: Unclosed { open: "(", close: ")", line: 7 }
+comment Semilit 0..19
+comment SemilitParagraph 2..7
+comment Semilit 20..35
+comment SemilitParagraph 20..25
+comment Semilit 45..49
+
+=== one line of fenced code that a list item ends (markdown)
+- item
+  ```temper
+  let x=1;
+- next
+
+--- tree
+(Semi (Eq [let x] = 1) ;)
+comment Semilit 0..18
+comment SemilitParagraph 2..7
+comment Semilit 30..37
+comment SemilitParagraph 32..37
+
 === qualified new: the dots name the type, as in `new (a.b)(c)`
 new a.b(c);
 new a.b.c();

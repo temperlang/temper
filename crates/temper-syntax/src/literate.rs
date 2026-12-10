@@ -28,6 +28,10 @@ pub struct Block {
     /// Whether the block is inside a block quote. Quoted code is prose,
     /// unlike in Kotlin Temper; see [`Block::is_temper_code`].
     pub quoted: bool,
+    /// For indented code whose first line ended a list item, the column
+    /// from which that line would have continued the item instead: moving
+    /// the line there would change the block structure.
+    pub item_column: Option<usize>,
     /// Whether the block is in no list item or block quote.
     pub top: bool,
 }
@@ -87,6 +91,7 @@ fn scan(text: &str) -> Vec<Block> {
     let mut scanner = Scanner {
         text: text.to_string(),
         containers: Vec::new(),
+        item_column: None,
         top: None,
         leaf: Leaf::None,
         blocks: Vec::new(),
@@ -102,6 +107,10 @@ fn scan(text: &str) -> Vec<Block> {
     scanner.close_leaf();
     scanner.close_top();
     scanner.blocks.sort_by_key(|b| b.begin.start);
+    // Every range is in order, which the tests rely on.
+    debug_assert!(scanner.blocks.iter().all(|b| b.begin.start <= b.begin.end
+        && b.begin.end <= b.end.start
+        && b.end.start <= b.end.end));
     scanner.blocks
 }
 
@@ -186,6 +195,7 @@ enum Leaf {
         begin: usize,
         last: Line,
         quoted: bool,
+        item_column: Option<usize>,
     },
     Html {
         kind: u8,
@@ -199,6 +209,9 @@ enum Leaf {
 struct Scanner {
     text: String,
     containers: Vec<Container>,
+    /// The column from which the current line would have continued a list
+    /// item it ended, if it ended one.
+    item_column: Option<usize>,
     /// The outermost container, while one is open: its kind, where its
     /// first line starts, and where its last non-blank line ends.
     top: Option<(Kind, usize, usize)>,
@@ -288,7 +301,12 @@ impl Scanner {
             self.add_paragraph_line(line, pos);
             return;
         }
+        self.item_column = None;
         if !all_matched {
+            if let Container::ListItem { indent, .. } = self.containers[matched] {
+                let start = line_start(&self.text, pos);
+                self.item_column = Some(self.column(start, pos) + indent);
+            }
             self.close_leaf();
             self.containers.truncate(matched);
             if matched == 0 {
@@ -350,6 +368,7 @@ impl Scanner {
                         begin: pos,
                         last: line,
                         quoted: self.in_quote(),
+                        item_column: self.item_column,
                     };
                 }
             }
@@ -477,6 +496,7 @@ impl Scanner {
             begin: start..start,
             end: after..after,
             quoted: self.in_quote(),
+            item_column: None,
             top: self.containers.is_empty(),
         });
     }
@@ -515,6 +535,7 @@ impl Scanner {
                         begin: line_start..first,
                         end: after..after,
                         quoted: false,
+                        item_column: None,
                         top: self.containers.is_empty(),
                     });
                 }
@@ -527,6 +548,7 @@ impl Scanner {
                 begin,
                 last,
                 quoted,
+                item_column,
             } => {
                 let after = past_newline(&self.text, last.end);
                 self.blocks.push(Block {
@@ -534,6 +556,7 @@ impl Scanner {
                     begin: line_start(&self.text, begin)..begin,
                     end: after..after,
                     quoted,
+                    item_column,
                     top: self.containers.is_empty(),
                 });
             }
@@ -542,8 +565,11 @@ impl Scanner {
         }
     }
 
-    /// Closes fenced code, at its closing line if any. Unclosed code that
-    /// runs to the end of the text gets an empty end after its last line.
+    /// Closes fenced code, at its closing line if any. Unclosed code, ended
+    /// by the end of the text or of its container, gets an empty end after
+    /// its last line, so that line stays code. (Kotlin Temper takes the last
+    /// line as the closing fence where a container ends the code, or where
+    /// the code is a lone fence line at the end of the text.)
     fn close_fenced(&mut self, closing: Option<Line>) {
         let Leaf::Fenced {
             begin,
@@ -557,19 +583,17 @@ impl Scanner {
         };
         let end = match closing {
             Some(line) => line.start..line.end,
-            None if past_newline(&self.text, last.end) == self.text.len()
-                && last.start != begin.start =>
-            {
-                let after = self.text.len();
+            None => {
+                let after = past_newline(&self.text, last.end);
                 after..after
             }
-            None => last.start..last.end,
         };
         self.blocks.push(Block {
             kind: Kind::Code(tags),
             begin,
             end,
             quoted,
+            item_column: None,
             top: self.containers.is_empty(),
         });
     }
@@ -1078,5 +1102,74 @@ Setext
         let text = "# T\n\n- a\n\n> b\n\n<div>\n\n[x]: /x\n\n---\n";
         let found: Vec<String> = kinds(text).into_iter().map(|(k, _)| k).collect();
         assert_eq!(found, ["para", "para"]);
+    }
+
+    /// Fenced code that its container ends, rather than a closing fence,
+    /// keeps its last line as code, as at the end of the text.
+    #[test]
+    fn fenced_code_ended_by_its_container() {
+        let item = "- item\n\n  ```temper\n  let x=1;\n  let y=(;\nPara\n";
+        assert_eq!(
+            kinds(item),
+            [
+                ("para".to_string(), "item\n"),
+                ("code[temper]".to_string(), "\n  let x=1;\n  let y=(;\n"),
+                ("para".to_string(), "Para\n"),
+            ]
+        );
+        let one_line = "- item\n  ```temper\n  let x=1;\n- next\n";
+        assert_eq!(
+            kinds(one_line),
+            [
+                ("para".to_string(), "item\n"),
+                ("code[temper]".to_string(), "\n  let x=1;\n"),
+                ("para".to_string(), "next\n"),
+            ]
+        );
+        let quote = "> ```\n> let a=1;\nPara\n";
+        assert_eq!(
+            kinds(quote),
+            [
+                ("code[]".to_string(), "\n> let a=1;\n"),
+                ("para".to_string(), "Para\n"),
+            ]
+        );
+        let nested = "- a\n  > ```\n  > x\n- b\n";
+        assert_eq!(
+            kinds(nested),
+            [
+                ("para".to_string(), "a\n"),
+                ("code[]".to_string(), "\n  > x\n"),
+                ("para".to_string(), "b\n"),
+            ]
+        );
+    }
+
+    /// An empty fence that its container ends doesn't swallow what follows.
+    #[test]
+    fn empty_fenced_code_ended_by_its_container() {
+        let text = "- item\n\n  ```temper\nPara\n\n```temper\nlet z=(;\n```\n";
+        assert_eq!(
+            kinds(text),
+            [
+                ("para".to_string(), "item\n"),
+                ("code[temper]".to_string(), "\n"),
+                ("para".to_string(), "Para\n"),
+                ("code[temper]".to_string(), "\nlet z=(;\n"),
+            ]
+        );
+    }
+
+    #[test]
+    fn closed_and_end_of_text_fences() {
+        let closed = "- item\n  ```\n  x\n  ```\n- next\n";
+        let blocks = find_blocks(closed);
+        assert_eq!(&closed[blocks[1].end.clone()], "  ```");
+        assert_eq!(kinds(closed)[1], ("code[]".to_string(), "\n  x\n"));
+        assert_eq!(kinds("```\nx\n")[0].1, "\nx\n");
+        assert_eq!(kinds("```\nx")[0].1, "\nx");
+        assert_eq!(kinds("```temper\n")[0].1, "\n");
+        assert_eq!(kinds("```temper")[0].1, "");
+        assert_eq!(find_blocks("```\nx\n")[0].end, 6..6);
     }
 }

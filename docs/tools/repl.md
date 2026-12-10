@@ -45,7 +45,8 @@ error in a file too; keep `} else {` together. To type several
 statements as one input, put them on one line, separated by `;`, or
 use `--separator semisemi`, which ends inputs at a `;;` at the end of a
 line, as OCaml's REPL does; `--separator eof` makes all of the input
-one.
+one. Either way, statements in one input need `;`s between them, as in
+a file.
 
 ## Results
 

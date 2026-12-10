@@ -782,8 +782,10 @@ impl Grammar {
 
     /// TopLevels := any((Semi y ( y TopLevelsInSemi y )) / TopLevel)
     fn top_levels(&mut self, p: usize) -> usize {
+        let start = p;
         self.any(p, |g, p| {
-            first!(
+            let mark = g.events.len();
+            let q = first!(
                 g,
                 p,
                 |g, p| {
@@ -792,17 +794,53 @@ impl Grammar {
                     g.close(p)
                 },
                 Grammar::top_level,
-            )
+            )?;
+            g.semicolon_before(start, p, mark);
+            Some(q)
         })
     }
 
     /// TopLevelsInSemi := any(any(Nop) y TopLevel) y TrailingSemi
     fn top_levels_in_semi(&mut self, p: usize) -> usize {
+        let start = p;
         let p = self.any(p, |g, p| {
             let p = g.any(p, Grammar::nop);
-            g.top_level(p)
+            let mark = g.events.len();
+            let q = g.top_level(p)?;
+            g.semicolon_before(start, p, mark);
+            Some(q)
         });
         self.trailing_semi(p)
+    }
+
+    /// Tempest's own: for the statement at `p`, whose events start at
+    /// `mark`, an error unless it's the first since `start` or follows a
+    /// `;` or a `}`. Kotlin's grammar makes the `;` optional. Next
+    /// to a statement that doesn't parse, or after a bracket that recovery
+    /// inserted, the error there says enough.
+    fn semicolon_before(&mut self, start: usize, p: usize, mark: usize) {
+        let unparsable = |e: Option<&Event>| matches!(e, Some(Event::Error(..)));
+        let mut tokens = (start..p)
+            .rev()
+            .filter(|&i| self.parts[i].kind == PartKind::Token);
+        let (last, before) = (tokens.next(), tokens.next());
+        // Synthetic, but not the `)` around a string, after its delimiter.
+        let inserted = |i: usize| {
+            self.parts[i].synthetic
+                && before.is_none_or(|b| self.parts[b].token != TokenKind::RightDelimiter)
+        };
+        if p == start
+            || last.is_some_and(|i| inserted(i) || self.tok(i, ";").or(self.tok(i, "}")).is_some())
+            || unparsable(self.events.get(mark))
+            || unparsable(self.events[..mark].last())
+        {
+            return;
+        }
+        let at = (p..self.parts.len())
+            .find(|&i| self.parts[i].kind == PartKind::Token && !self.parts[i].synthetic)
+            .unwrap_or(p) as u32;
+        let error = Event::Error(Message::MissingSemicolon, at, at);
+        self.events.insert(mark, error);
     }
 
     /// TopLevel := TopLevelNoGarbage
@@ -1293,29 +1331,15 @@ impl Grammar {
         })
     }
 
-    /// ForArgs := (Semi y ( y opt(ForInit) y ";" y opt(ForCond) y ";" y opt(ForIncr) y ))
-    ///   / (SemiSemi y ( y opt(ForInit) y ";;" y opt(ForIncr) y ))
+    /// ForArgs := Semi y ( y opt(ForInit) y ";" y opt(ForCond) y ";" y opt(ForIncr) y )
     fn for_args(&mut self, p: usize) -> R {
-        first!(
-            self,
-            p,
-            |g, p| {
-                let p = g.open_op(p, O::Semi)?;
-                let p = g.opt(p, Grammar::for_init);
-                let p = g.tok(p, ";")?;
-                let p = g.opt(p, |g, p| g.symbol_then_comma_expr(p, g.sym.cond));
-                let p = g.tok(p, ";")?;
-                let p = g.opt(p, |g, p| g.symbol_then_comma_expr(p, g.sym.incr));
-                g.close(p)
-            },
-            |g, p| {
-                let p = g.open_op(p, O::SemiSemi)?;
-                let p = g.opt(p, Grammar::for_init);
-                let p = g.tok(p, ";;")?;
-                let p = g.opt(p, |g, p| g.symbol_then_comma_expr(p, g.sym.incr));
-                g.close(p)
-            },
-        )
+        let p = self.open_op(p, O::Semi)?;
+        let p = self.opt(p, Grammar::for_init);
+        let p = self.tok(p, ";")?;
+        let p = self.opt(p, |g, p| g.symbol_then_comma_expr(p, g.sym.cond));
+        let p = self.tok(p, ";")?;
+        let p = self.opt(p, |g, p| g.symbol_then_comma_expr(p, g.sym.incr));
+        self.close(p)
     }
 
     /// ForInit := flowInitSymbol y (ForInitLet / CommaExpr)
@@ -1518,7 +1542,7 @@ impl Grammar {
         Some(self.opt(p, |g, p| g.tok(p, ",")))
     }
 
-    /// BlockLambdaBody := blockTree((Semi y ( y TopLevelsInSemi y )) / opt(TopLevel))
+    /// BlockLambdaBody := blockTree((Semi y ( y TopLevelsInSemi y )) / TopLevels)
     fn block_lambda_body(&mut self, p: usize) -> R {
         self.tree(p, Fin::Block, |g, p| {
             first!(
@@ -1529,7 +1553,7 @@ impl Grammar {
                     let p = g.top_levels_in_semi(p);
                     g.close(p)
                 },
-                |g, p| Some(g.opt(p, Grammar::top_level)),
+                |g, p| Some(g.top_levels(p)),
             )
         })
     }

@@ -27,7 +27,7 @@
 56:1 -> ../operations.temper.md:20:5  reportLength(Object.freeze([ <- reportLength(List.of<AnyValu
 57:1 -> ../operations.temper.md:38:5  /** @type {readonly number[] <- let ls: List<Int> = [5, 6, 7
 58:1 -> ../operations.temper.md:38:5  const ls = listedSorted(/** <- let ls: List<Int> = [5, 6, 7
-59:1 -> ../operations.temper.md:44:5  console.log(`All  ${listedJo <- console.log("All  ${ (ls.joi
+59:1 -> ../operations.temper.md:44:5  console.log(`All  ${listedJo <- console.log("All  ${(ls.join
 60:1 -> ../operations.temper.md:54:5  console.log(`Even ${listedJo <- console.log(
 61:1 -> ../operations.temper.md:69:5  console.log(`Odd  ${listedJo <- console.log(
 62:1 -> ../operations.temper.md:84:5  console.log(`Neg  ${listedJo <- console.log(
@@ -104,7 +104,7 @@
 145:1 -> ../operations.temper.md:310:12  listBuilderSplice(copyThat, <- copyThat.splice(-3, 0, ["fir
 146:1 -> ../operations.temper.md:311:5  console.log(`${pastEnd.lengt <- console.log("${pastEnd.lengt
 147:1 -> ../operations.temper.md:320:5  listBuilderClear(messageBuil <- messageBuilder.clear();
-148:1 -> ../operations.temper.md:321:5  messageBuilder.push("Bye"); <- messageBuilder.add("Bye")
+148:1 -> ../operations.temper.md:321:5  messageBuilder.push("Bye"); <- messageBuilder.add("Bye");
 149:1 -> ../operations.temper.md:322:5  console.log(listedJoin(/** @ <- console.log(messageBuilder.j
 150:1 -> ../operations.temper.md:332:5  { <- for (var i = -2; i <= 10; ++
 151:3 -> ../operations.temper.md:332:10  let i2 = -2; <- var i = -2; i <= 10; ++i) {
@@ -121,18 +121,18 @@
 166:3 -> ../operations.temper.md:374:7  /** @type {readonly boolean[ <- var ls = [true, false];
 167:3 -> ../operations.temper.md:374:7  const ls2 = Object.freeze([t <- var ls = [true, false];
 168:3 -> ../operations.temper.md:375:7  const joined = listedJoin(/* <- var joined = ls.join(", ", b
-169:3 -> ../operations.temper.md:376:7  /** @type {readonly boolean[ <- var inverted = ls.map(fn(b:
-170:3 -> ../operations.temper.md:376:7  const inverted = listedMap(/ <- var inverted = ls.map(fn(b:
-171:3 -> ../operations.temper.md:379:51  /** <- fn(b: Boolean): String {
-175:3 -> ../operations.temper.md:379:51  function fn23(b) { <- fn(b: Boolean): String {
+169:3 -> ../operations.temper.md:376:7  /** @type {readonly boolean[ <- var inverted = ls.map(fn (b:
+170:3 -> ../operations.temper.md:376:7  const inverted = listedMap(/ <- var inverted = ls.map(fn (b:
+171:3 -> ../operations.temper.md:379:51  /** <- fn (b: Boolean): String {
+175:3 -> ../operations.temper.md:379:51  function fn23(b) { <- fn (b: Boolean): String {
 176:5 -> ../operations.temper.md:380:9  if (b) { <- if (b) {
 177:7 -> ../operations.temper.md:381:11  return "not false"; <- return "not false";
 179:7 -> ../operations.temper.md:383:11  return "not true"; <- return "not true";
 182:3 -> ../operations.temper.md:379:7  const joinedAndInverted = li <- var joinedAndInverted = inve
 183:3 -> ../operations.temper.md:386:7  console.log(`list = [${joine <- console.log("list = [${joine
 184:3 -> ../operations.temper.md:387:7  console.log(`list (each inve <- console.log("list (each inve
-185:3 -> ../operations.temper.md:388:7  /** @type {readonly boolean[ <- var onlyTrue = ls.filter(fn(
-186:3 -> ../operations.temper.md:388:7  const onlyTrue = listedFilte <- var onlyTrue = ls.filter(fn(
+185:3 -> ../operations.temper.md:388:7  /** @type {readonly boolean[ <- var onlyTrue = ls.filter(fn
+186:3 -> ../operations.temper.md:388:7  const onlyTrue = listedFilte <- var onlyTrue = ls.filter(fn
 187:3 -> ../operations.temper.md:391:7  /** @type {readonly boolean[ <- var onlyFalse = ls.filter(fn
 188:3 -> ../operations.temper.md:391:7  const onlyFalse = listedFilt <- var onlyFalse = ls.filter(fn
 189:3 -> ../operations.temper.md:394:7  console.log(`list (== true o <- console.log("list (== true o

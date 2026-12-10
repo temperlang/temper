@@ -243,11 +243,11 @@
 394:5 -> ../functions.temper.md:81:7  while (i < 3) { <- for (var i = 0; i < 3; i +=
 395:7 -> ../functions.temper.md:82:9  const j = Math.imul(i, 10); <- let j = i * 10;
 396:7 -> ../functions.temper.md:83:9  fs.push(() => j); <- fs.add(fn (): Int { j });
-397:7 -> ../functions.temper.md:84:9  yield; <- yield();
+397:7 -> ../functions.temper.md:84:9  yield; <- yield;
 398:7 -> ../functions.temper.md:85:9  fs.push(() => (j + 1) | 0); <- fs.add(fn (): Int { j + 1 })
 399:7 -> ../functions.temper.md:81:30  i = (i + 1) | 0; <- i += 1) {
 402:3 -> ../functions.temper.md:87:7  console.log(listedJoin(/** @ <- console.log(fs.join(" ") { (
-403:3 -> ../functions.temper.md:88:7  yield; <- yield();
+403:3 -> ../functions.temper.md:88:7  yield; <- yield;
 406:1 -> ../functions.temper.md:79:5  drive(5, adaptAwaiter(fn8)); <- drive(5) { (): GeneratorResu
 407:1 -> ../functions.temper.md:107:5  console.log(`sum ${sumFrom(n <- console.log("sum ${sumFrom(n
 408:1 -> ../functions.temper.md:126:5  console.log(`climb ${climb(0 <- console.log("climb ${climb(0

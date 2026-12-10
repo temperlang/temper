@@ -61,7 +61,7 @@ Adding zero and negative zero is always zero, and subtraction gets conceptually 
       console.log("zeroes not equal");
     }
     if (lt(negativeZero, zero)) {
-    console.log("negZero < zero")
+      console.log("negZero < zero")
     }
     if (zero - zero == zero) {
       console.log("zero subtraction");
@@ -131,9 +131,9 @@ String outputs
     console.log("${4.0 ** -half}");
     console.log("${third}");
     console.log("${twoThirds}");
-    console.log("${one}")
+    console.log("${one}");
     let almostBig = 1e25 * one;
-    console.log("${almostBig}")
+    console.log("${almostBig}");
     var big = 99999999999999.0 * 999999999999.0;
     big = big;
     console.log("${big}");

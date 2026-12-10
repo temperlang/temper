@@ -140,7 +140,7 @@ generator literal wraps what its body throws in a
 [snippet/type/BrokenGenerator] itself, so its step throws only that.
 
     class GeneratorFnWrapper<@out YIELD extends AnyValue>
-    extends Generator<YIELD> {
+        extends Generator<YIELD> {
       private let generatorFn: fn (): GeneratorResult<YIELD> throws BrokenGenerator;
       private var _done: Boolean = false;
 
@@ -174,7 +174,7 @@ generator literal wraps what its body throws in a
 *SafeGeneratorFnWrapper* is like *GeneratorFnWrapper* but wraps as a [snippet/type/SafeGenerator].
 
     class SafeGeneratorFnWrapper<@out YIELD extends AnyValue>
-    extends SafeGenerator<YIELD> {
+        extends SafeGenerator<YIELD> {
       private let generatorFn: fn (): GeneratorResult<YIELD>;
       private var _done: Boolean = false;
 

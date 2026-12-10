@@ -151,7 +151,7 @@ This is more likely to change or be removed before Temper 1.0 than most.
 
     @extension("forEach")
     @connected
-    export let mappedForEach<K extends MapKey<K>, V, E>(mapped: Mapped<K, V>, func: fn(K, V): Void throws E): Void throws E {
+    export let mappedForEach<K extends MapKey<K>, V, E>(mapped: Mapped<K, V>, func: fn (K, V): Void throws E): Void throws E {
       let entries = mapped.toListBuilder();
       for (var i = 0; i < entries.length; i += 1) {
         let entry = entries[i];
@@ -165,7 +165,7 @@ Calls [func] on each key and value in the [snippet/type/Mapped].
 
     @extension("toListWith")
     @connected
-    export let mappedToListWith<K extends MapKey<K>, V, T, E>(mapped: Mapped<K, V>, func: fn(K, V): T throws E): List<T> throws E {
+    export let mappedToListWith<K extends MapKey<K>, V, T, E>(mapped: Mapped<K, V>, func: fn (K, V): T throws E): List<T> throws E {
       try mappedToListBuilderWith(mapped, func).toList()
     }
 
@@ -175,7 +175,7 @@ Calls [func] on each key and value in the [snippet/type/Mapped].
 
     @extension("toListBuilderWith")
     @connected
-    export let mappedToListBuilderWith<K extends MapKey<K>, V, T, E>(mapped: Mapped<K, V>, func: fn(K, V): T throws E): ListBuilder<T> throws E {
+    export let mappedToListBuilderWith<K extends MapKey<K>, V, T, E>(mapped: Mapped<K, V>, func: fn (K, V): T throws E): ListBuilder<T> throws E {
       var builder = new ListBuilder<T>();
       try mappedForEach(mapped) { key, value =>
         builder.add(try func(key, value));
