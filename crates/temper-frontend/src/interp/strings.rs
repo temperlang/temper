@@ -245,6 +245,8 @@ pub(super) fn static_method(name: &str, args: &[Val]) -> Option<R> {
         ("fromCodePoint", [Val::Int(code)]) => {
             scalar(*code).map(|c| Val::Str(c.to_string().into()))
         }
+        ("fromUtf8", [Val::Bytes(bytes)]) => super::bytes::from_utf8(bytes, false),
+        ("fromUtf8Lossy", [Val::Bytes(bytes)]) => super::bytes::from_utf8(bytes, true),
         ("fromCodePoints", [list]) => super::with_items(list, |items| {
             items
                 .iter()

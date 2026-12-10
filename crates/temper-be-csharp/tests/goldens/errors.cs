@@ -1,3 +1,4 @@
+using System;
 using System.Globalization;
 using TemperLang.Core;
 
@@ -58,6 +59,12 @@ public static class ErrorsGlobal
     internal static int Returned()
     {
         return Core.Bubble<int>();
+    }
+
+    internal static int Stop(string why)
+    {
+        Environment.FailFast("stopped: " + why);
+        throw new InvalidOperationException();
     }
 
     static ErrorsGlobal()
@@ -157,5 +164,6 @@ public static class ErrorsGlobal
             j = "dropped";
         }
         console.Log(string.Create(CultureInfo.InvariantCulture, $"{g} {h} {i} {j}"));
+        console.Log(Stop(Good(2).ToString(CultureInfo.InvariantCulture) + " reasons").ToString(CultureInfo.InvariantCulture));
     }
 }

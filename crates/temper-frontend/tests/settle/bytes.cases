@@ -1,0 +1,212 @@
+# Bytes and BytesBuilder (RFC 663): input, then the settled tree and
+# diagnostics, then what running it logs.
+=== Bytes has no public constructor
+let b = new Bytes();
+--- settled
+(Block (Let ^b:0 (Call new (Error))) #void)
+error 12..17: Bytes is not a concrete type with a public constructor
+Failed: Bytes is not a concrete type with a public constructor
+
+=== x is Bytes from AnyValue is an error
+let f(x: AnyValue): Boolean { x is Bytes }
+--- settled
+(Block (Let ^f:0 (Fn (Let ^x:1 AnyValue) Boolean (Block (Call is x:1 Bytes)))))
+error 30..40: Types marked @mayDowncastTo(false) cannot be targeted with is or as runtime type checks because they may not be distinct on all backends: <[Bytes]> from AnyValue
+
+=== Bytes isn't a map key
+let m = new Map<Bytes, Int>([]);
+--- settled
+(Block (Let ^m:0 (Call new (Call <> Map Bytes Int) (Call list))) #void)
+error 8..31: Type formal <K extends MapKey<K>> cannot bind to Bytes which does not fit upper bounds [MapKey<K>]
+Failed: Type formal <K extends MapKey<K>> cannot bind to Bytes which does not fit upper bounds [MapKey<K>]
+
+=== a multi-byte read names its byte order
+let b = new BytesBuilder();
+b.appendU16(1);
+--- settled
+(Block
+  (Let ^b:0 (Call new BytesBuilder))
+  (Call (Call . b:0 \appendU16) 1)
+  #void)
+Failed: No method appendU16 for BytesBuilder
+
+=== length, get, slice, concat, and == by content
+let b = new BytesBuilder();
+b.appendU8(1);
+b.appendU8(2);
+b.appendU8(255);
+let x = b.toBytes();
+let y = Bytes.concat([x.slice(0, 1), x.slice(1, 3)]);
+console.log("${x.length} ${x[2]} ${x.get(1)} ${x == y} ${x == x.slice(0, 2)}");
+--- settled
+(Block
+  (Let ^b:0 (Call new BytesBuilder))
+  (Call (Call . b:0 \appendU8) 1)
+  (Call (Call . b:0 \appendU8) 2)
+  (Call (Call . b:0 \appendU8) 255)
+  (Let ^x:1 (Call (Call . b:0 \toBytes)))
+  (Let
+    ^y:2
+    (Call
+      (Call . Bytes \concat)
+      (Call list (Call (Call . x:1 \slice) 0 1) (Call (Call . x:1 \slice) 1 3))))
+  (Call
+    (Call . console \log)
+    (Call
+      cat
+      (Call . x:1 \length)
+      " "
+      (Call [] x:1 2)
+      " "
+      (Call (Call . x:1 \get) 1)
+      " "
+      (Call == x:1 y:2)
+      " "
+      (Call == x:1 (Call (Call . x:1 \slice) 0 2))))
+  #void)
+log 3 255 2 true false
+
+=== builder snapshots, and stays usable
+let b = new BytesBuilder();
+b.appendU8(7);
+let first = b.toBytes();
+b.setU8(0, 8);
+b.appendU8(9);
+console.log("${first.length} ${first[0]} ${b.length} ${b.toBytes()[0]}");
+--- settled
+(Block
+  (Let ^b:0 (Call new BytesBuilder))
+  (Call (Call . b:0 \appendU8) 7)
+  (Let ^first:1 (Call (Call . b:0 \toBytes)))
+  (Call (Call . b:0 \setU8) 0 8)
+  (Call (Call . b:0 \appendU8) 9)
+  (Call
+    (Call . console \log)
+    (Call
+      cat
+      (Call . first:1 \length)
+      " "
+      (Call [] first:1 0)
+      " "
+      (Call . b:0 \length)
+      " "
+      (Call [] (Call (Call . b:0 \toBytes)) 0)))
+  #void)
+log 1 7 2 8
+
+=== a read past the end panics with core's message
+let b = new BytesBuilder();
+b.appendU8(1);
+b.appendU8(2);
+b.appendU8(3);
+console.log(b.toBytes().getU32Be(0).toString());
+--- settled
+(Block
+  (Let ^b:0 (Call new BytesBuilder))
+  (Call (Call . b:0 \appendU8) 1)
+  (Call (Call . b:0 \appendU8) 2)
+  (Call (Call . b:0 \appendU8) 3)
+  (Call
+    (Call . console \log)
+    (Call
+      (Call
+        .
+        (Call (Call . (Call (Call . b:0 \toBytes)) \getU32Be) 0)
+        \toString)))
+  #void)
+Panicked: index 3 out of bounds for length 3
+
+=== a value outside its width panics
+let b = new BytesBuilder();
+b.appendU8(300);
+--- settled
+(Block
+  (Let ^b:0 (Call new BytesBuilder))
+  (Call (Call . b:0 \appendU8) 300)
+  #void)
+Panicked: value 300 out of range for u8
+
+=== strict UTF-8 fails as data, lossy replaces
+let b = new BytesBuilder();
+b.appendU8(0xC0);
+b.appendU8(0x41);
+let bad = b.toBytes();
+console.log(String.fromUtf8(bad) orelse "invalid");
+console.log(String.fromUtf8Lossy(bad));
+console.log(String.fromUtf8("h\u{E9}".toUtf8()) orelse "invalid");
+--- settled
+(Block
+  (Let ^b:0 (Call new BytesBuilder))
+  (Call (Call . b:0 \appendU8) 192)
+  (Call (Call . b:0 \appendU8) 65)
+  (Let ^bad:1 (Call (Call . b:0 \toBytes)))
+  (Call
+    (Call . console \log)
+    (Orelse (Call (Call . String \fromUtf8) bad:1) "invalid"))
+  (Call (Call . console \log) (Call (Call . String \fromUtf8Lossy) bad:1))
+  (Call
+    (Call . console \log)
+    (Orelse
+      (Call
+        (Call . String \fromUtf8)
+        (Call (Call . (Call cat "h" "é") \toUtf8)))
+      "invalid"))
+  #void)
+log invalid
+log �A
+log hé
+
+=== hex literals: digits of either case, spaces between pairs
+let b = hex"de AD  0f";
+let e = hex"";
+console.log("${b.length} ${b[0]} ${b[1]} ${b[2]} ${e.length} ${b == hex"DEad0F"}");
+--- settled
+(Block
+  (Let ^b:0 (Call hex "deAD0f"))
+  (Let ^e:1 (Call hex ""))
+  (Call
+    (Call . console \log)
+    (Call
+      cat
+      (Call . b:0 \length)
+      " "
+      (Call [] b:0 0)
+      " "
+      (Call [] b:0 1)
+      " "
+      (Call [] b:0 2)
+      " "
+      (Call . e:1 \length)
+      " "
+      (Call == b:0 (Call hex "DEad0F"))))
+  #void)
+log 3 222 173 15 0 true
+
+=== hex literal error: an odd count of digits
+let b = hex"de a";
+--- settled
+(Block (Let ^b:0 (Error)) #void)
+error 15..16: Hex literal ends with a digit without its pair
+Failed: Hex literal ends with a digit without its pair
+
+=== hex literal error: a space splitting a pair
+let b = hex"d e";
+--- settled
+(Block (Let ^b:0 (Error)) #void)
+error 13..14: Hex literal splits a pair of digits with a space
+Failed: Hex literal splits a pair of digits with a space
+
+=== hex literal error: a character that's no hex digit
+let b = hex"de:ad";
+--- settled
+(Block (Let ^b:0 (Error)) #void)
+error 14..15: Hex literal has ':', which is neither a hex digit nor a space
+Failed: Hex literal has ':', which is neither a hex digit nor a space
+
+=== hex literal error: interpolation
+let x = "ad";
+let b = hex"de${x}";
+--- settled
+(Block (Let ^x:0 "ad") (Let ^b:1 (Error)) #void)
+error 30..31: Hex literal can't interpolate values
+Failed: Hex literal can't interpolate values

@@ -7,12 +7,12 @@ local function odds(n)
   local sum = 0
   repeat
     repeat
-      i = temper.int32_add(i, 1)
+      i = i + 1 > 2147483647 and i + 1 - 4294967296 or i + 1
       local bit_ = temper.band(i, 1)
       if bit_ == 0 then
         break
       end
-      sum = temper.int32_add(sum, i)
+      sum = sum + i < -2147483648 and sum + i + 4294967296 or (sum + i > 2147483647 and sum + i - 4294967296 or sum + i)
     until true
   until i >= n
   return sum
@@ -26,15 +26,15 @@ local function pairs_(n)
   while i < n do
     local jump_rows
     repeat
-      i = temper.int32_add(i, 1)
+      i = i + 1 > 2147483647 and i + 1 - 4294967296 or i + 1
       local j = 0
       while true do
-        j = temper.int32_add(j, 1)
+        j = j + 1 > 2147483647 and j + 1 - 4294967296 or j + 1
         if j > i then
           jump_rows = "continue"
           break
         end
-        count = temper.int32_add(count, 1)
+        count = count + 1 > 2147483647 and count + 1 - 4294967296 or count + 1
       end
       if jump_rows then
         break

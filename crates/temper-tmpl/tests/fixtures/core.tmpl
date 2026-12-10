@@ -53,6 +53,11 @@ uses `temper-core`#0 0.1.0 {
     connected method near#155(other: Float64, relTol?: Float64, absTol?: Float64): Boolean;
     connected static let e#168: Float64;
     connected static let pi#169: Float64;
+    connected method toBits#281(): Int64;
+    connected static fromBits#282(bits: Int64): Float64;
+    connected method toFloat32Bits#283(): Int32;
+    connected static fromFloat32Bits#284(bits: Int32): Float64;
+    connected method roundToFloat32#285(): Float64;
   }
   class String#46 {
     connected static fromCodePoint#47(codePoint: Int32): String throws Bubble;
@@ -74,6 +79,9 @@ uses `temper-core`#0 0.1.0 {
     connected method split#138(separator: String): List#64<String>;
     connected method indexOf#139(target: String, start?: StringIndex#128): StringIndexOption#140;
     connected static fromCodePoints#170(codePoints: Listed#57<Int32>): String throws Bubble;
+    connected method toUtf8#276(): Bytes#210;
+    connected static fromUtf8#277(bytes: Bytes#210): String throws Bubble;
+    connected static fromUtf8Lossy#278(bytes: Bytes#210): String;
   }
   interface Console#53 {
     connected method log#54(message: String): Void;
@@ -185,6 +193,77 @@ uses `temper-core`#0 0.1.0 {
   connected fn awakeUpon#198<T#199>(promise: Promise#187<T#199>, generator: SafeGenerator#184<Empty#153>): Void;
   connected fn getPromiseResultSync#200<T#201>(promise: Promise#187<T#201>): T#201 throws Bubble;
   connected fn listedReduceFromIndex#207<T#208, O#209>(listed: Listed#57<T#208>, initial: O#209, index: Int32, accumulate: fn (O#209, T#208): O#209): O#209;
+  class Bytes#210 {
+    connected get length#211(): Int32;
+    connected method get#212(index: Int32): Int32;
+    connected method slice#213(begin: Int32, end: Int32): Bytes#210;
+    connected static concat#214(parts: Listed#57<Bytes#210>): Bytes#210;
+    connected operator("==") method eq#215(other: Bytes#210): Boolean;
+    connected method getU8#216(offset: Int32): Int32;
+    connected method getI8#217(offset: Int32): Int32;
+    connected method getU16Be#218(offset: Int32): Int32;
+    connected method getU16Le#219(offset: Int32): Int32;
+    connected method getI16Be#220(offset: Int32): Int32;
+    connected method getI16Le#221(offset: Int32): Int32;
+    connected method getI32Be#222(offset: Int32): Int32;
+    connected method getI32Le#223(offset: Int32): Int32;
+    connected method getU32Be#224(offset: Int32): Int64;
+    connected method getU32Le#225(offset: Int32): Int64;
+    connected method getI64Be#226(offset: Int32): Int64;
+    connected method getI64Le#227(offset: Int32): Int64;
+    connected method getU64BitsBe#228(offset: Int32): Int64;
+    connected method getU64BitsLe#229(offset: Int32): Int64;
+    connected method getF32Be#230(offset: Int32): Float64;
+    connected method getF32Le#231(offset: Int32): Float64;
+    connected method getF64Be#232(offset: Int32): Float64;
+    connected method getF64Le#233(offset: Int32): Float64;
+  }
+  class BytesBuilder#234 {
+    connected constructor constructor#235(): BytesBuilder#234;
+    connected get length#236(): Int32;
+    connected method append#237(bytes: Bytes#210): Void;
+    connected method appendUtf8#238(text: String): Void;
+    connected method toBytes#239(): Bytes#210;
+    connected method appendU8#240(value: Int32): Void;
+    connected method appendI8#241(value: Int32): Void;
+    connected method appendU16Be#242(value: Int32): Void;
+    connected method appendU16Le#243(value: Int32): Void;
+    connected method appendI16Be#244(value: Int32): Void;
+    connected method appendI16Le#245(value: Int32): Void;
+    connected method appendI32Be#246(value: Int32): Void;
+    connected method appendI32Le#247(value: Int32): Void;
+    connected method appendU32Be#248(value: Int64): Void;
+    connected method appendU32Le#249(value: Int64): Void;
+    connected method appendI64Be#250(value: Int64): Void;
+    connected method appendI64Le#251(value: Int64): Void;
+    connected method appendU64BitsBe#252(value: Int64): Void;
+    connected method appendU64BitsLe#253(value: Int64): Void;
+    connected method appendF32Be#254(value: Float64): Void;
+    connected method appendF32Le#255(value: Float64): Void;
+    connected method appendF64Be#256(value: Float64): Void;
+    connected method appendF64Le#257(value: Float64): Void;
+    connected method setU8#258(offset: Int32, value: Int32): Void;
+    connected method setI8#259(offset: Int32, value: Int32): Void;
+    connected method setU16Be#260(offset: Int32, value: Int32): Void;
+    connected method setU16Le#261(offset: Int32, value: Int32): Void;
+    connected method setI16Be#262(offset: Int32, value: Int32): Void;
+    connected method setI16Le#263(offset: Int32, value: Int32): Void;
+    connected method setI32Be#264(offset: Int32, value: Int32): Void;
+    connected method setI32Le#265(offset: Int32, value: Int32): Void;
+    connected method setU32Be#266(offset: Int32, value: Int64): Void;
+    connected method setU32Le#267(offset: Int32, value: Int64): Void;
+    connected method setI64Be#268(offset: Int32, value: Int64): Void;
+    connected method setI64Le#269(offset: Int32, value: Int64): Void;
+    connected method setU64BitsBe#270(offset: Int32, value: Int64): Void;
+    connected method setU64BitsLe#271(offset: Int32, value: Int64): Void;
+    connected method setF32Be#272(offset: Int32, value: Float64): Void;
+    connected method setF32Le#273(offset: Int32, value: Float64): Void;
+    connected method setF64Be#274(offset: Int32, value: Float64): Void;
+    connected method setF64Le#275(offset: Int32, value: Float64): Void;
+  }
+  connected fn bytesFromHost#279(bytes: Bytes#210): Bytes#210;
+  connected fn bytesToHost#280(bytes: Bytes#210): Bytes#210;
+  connected fn fromValidUtf8#286(bytes: Bytes#210, begin: Int32, end: Int32): String;
 }
 
 module fixture#116 {

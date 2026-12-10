@@ -167,7 +167,7 @@ local function total(ns)
     local i = 0
     while i < temper.list_length(ns) do
       sum = temper.int32_add(sum, temper.list_get(ns, i))
-      i = temper.int32_add(i, 1)
+      i = i + 1 > 2147483647 and i + 1 - 4294967296 or i + 1
     end
   end
   return sum
@@ -184,17 +184,17 @@ local function indexed()
   end
   temper.listbuilder_set(counts, 1, temper.int32_mul(temper.listed_get(counts, 1), 3))
   local t = at
-  at = temper.int32_add(t, 1)
+  at = t + 1 > 2147483647 and t + 1 - 4294967296 or t + 1
   local k2 = t
   local t2 = temper.listed_get(counts, k2)
-  temper.listbuilder_set(counts, k2, temper.int32_add(t2, 1))
+  temper.listbuilder_set(counts, k2, t2 + 1 > 2147483647 and t2 + 1 - 4294967296 or t2 + 1)
   local was = t2
   local k3 = at
   local t3 = temper.int32_add(temper.listed_get(counts, k3), 1)
   temper.listbuilder_set(counts, k3, t3)
   local pre = t3
   local t4 = temper.listed_get(counts, 0)
-  temper.listbuilder_set(counts, 0, temper.int32_sub(t4, 1))
+  temper.listbuilder_set(counts, 0, t4 - 1 < -2147483648 and t4 - 1 + 4294967296 or t4 - 1)
   local post = t4
   local t5 = temper.int32_sub(temper.listed_get(counts, 0), 1)
   temper.listbuilder_set(counts, 0, t5)
@@ -206,22 +206,22 @@ local function both()
   local x = 1
   local y = 10
   local t = x
-  x = temper.int32_add(t, 1)
+  x = t + 1 > 2147483647 and t + 1 - 4294967296 or t + 1
   local t2 = y
-  y = temper.int32_add(t2, 1)
-  local locals = temper.int32_add(t, t2)
+  y = t2 + 1 > 2147483647 and t2 + 1 - 4294967296 or t2 + 1
+  local locals = t + t2 < -2147483648 and t + t2 + 4294967296 or (t + t2 > 2147483647 and t + t2 - 4294967296 or t + t2)
   local p = Counter(100)
   local q = Counter(1000)
   local t3 = p.n
-  p.n = temper.int32_add(t3, 1)
+  p.n = t3 + 1 > 2147483647 and t3 + 1 - 4294967296 or t3 + 1
   local t4 = q.n
-  q.n = temper.int32_add(t4, 1)
-  local fields = temper.int32_add(t3, t4)
+  q.n = t4 + 1 > 2147483647 and t4 + 1 - 4294967296 or t4 + 1
+  local fields = t3 + t4 < -2147483648 and t3 + t4 + 4294967296 or (t3 + t4 > 2147483647 and t3 + t4 - 4294967296 or t3 + t4)
   local t5 = p.n
-  p.n = temper.int32_add(t5, 1)
+  p.n = t5 + 1 > 2147483647 and t5 + 1 - 4294967296 or t5 + 1
   local t6 = p.n
-  p.n = temper.int32_add(t6, 1)
-  local same = temper.int32_add(t5, t6)
+  p.n = t6 + 1 > 2147483647 and t6 + 1 - 4294967296 or t6 + 1
+  local same = t5 + t6 < -2147483648 and t5 + t6 + 4294967296 or (t5 + t6 > 2147483647 and t5 + t6 - 4294967296 or t5 + t6)
   local a = temper.listbuilder_constructor()
   temper.listbuilder_add(a, 3)
   local b = temper.listbuilder_constructor()
@@ -229,11 +229,11 @@ local function both()
   local i = 0
   local k = i
   local t7 = temper.listed_get(a, k)
-  temper.listbuilder_set(a, k, temper.int32_add(t7, 1))
+  temper.listbuilder_set(a, k, t7 + 1 > 2147483647 and t7 + 1 - 4294967296 or t7 + 1)
   local k2 = i
   local t8 = temper.listed_get(b, k2)
-  temper.listbuilder_set(b, k2, temper.int32_add(t8, 1))
-  local items = temper.int32_add(t7, t8)
+  temper.listbuilder_set(b, k2, t8 + 1 > 2147483647 and t8 + 1 - 4294967296 or t8 + 1)
+  local items = t7 + t8 < -2147483648 and t7 + t8 + 4294967296 or (t7 + t8 > 2147483647 and t7 + t8 - 4294967296 or t7 + t8)
   temper.log(locals .. " " .. x .. " " .. y .. " " .. fields .. " " .. same .. " " .. p.n .. " " .. q.n .. " " .. items .. " " .. temper.listed_get(a, 0) .. " " .. temper.listed_get(b, 0))
 end
 
@@ -242,12 +242,12 @@ end
 local function bump(key)
   temper.mapbuilder_set(tally, key, temper.int32_sub(temper.mapped_get(tally, key), 1))
   local t = temper.mapped_get(tally, key)
-  temper.mapbuilder_set(tally, key, temper.int32_add(t, 1))
+  temper.mapbuilder_set(tally, key, t + 1 > 2147483647 and t + 1 - 4294967296 or t + 1)
   local before = t
   local t2 = temper.int32_add(temper.mapped_get(tally, key), 1)
   temper.mapbuilder_set(tally, key, t2)
   local after = t2
-  return temper.int32_add(before, after)
+  return before + after < -2147483648 and before + after + 4294967296 or (before + after > 2147483647 and before + after - 4294967296 or before + after)
 end
 
 ---@param a integer[]
@@ -289,6 +289,7 @@ if not temper.pcall(function()
 end) then
   t_1 = -1
 end
+local string_ = t_1 .. " "
 ---@type integer
 local t_2
 if not temper.pcall(function()
@@ -296,13 +297,14 @@ if not temper.pcall(function()
 end) then
   t_2 = -1
 end
-temper.log(t_1 .. " " .. t_2 .. " " .. tostring(temper.mapped_has(m, "a")) .. " " .. temper.mapped_length(m))
+temper.log(string_ .. t_2 .. " " .. tostring(temper.mapped_has(m, "a")) .. " " .. temper.mapped_length(m))
 local mb = temper.mapbuilder_constructor()
 temper.mapbuilder_set(mb, "q", 5)
 temper.mapbuilder_set(mb, "n", temper.null)
 local subject3 = temper.mapped_getor(mb, "q", 0)
+local value = (temper.is_null(subject3) and -2 or (subject3 --[[@as integer]])) .. " "
 local subject4 = temper.mapped_getor(mb, "n", 0)
-temper.log((temper.is_null(subject3) and -2 or (subject3 --[[@as integer]])) .. " " .. (temper.is_null(subject4) and -2 or (subject4 --[[@as integer]])) .. " " .. tostring(temper.mapped_has(mb, "n")))
+temper.log(value .. (temper.is_null(subject4) and -2 or (subject4 --[[@as integer]])) .. " " .. tostring(temper.mapped_has(mb, "n")))
 ---@type integer|temper.Null
 local subject6
 if not temper.pcall(function()
@@ -324,6 +326,7 @@ if not temper.pcall(function()
 end) then
   t_3 = -1
 end
+local string_3 = t_3 .. " "
 ---@type integer
 local t_4
 if not temper.pcall(function()
@@ -331,6 +334,7 @@ if not temper.pcall(function()
 end) then
   t_4 = -1
 end
+local string_2 = string_3 .. t_4 .. " "
 ---@type integer
 local t_5
 if not temper.pcall(function()
@@ -338,7 +342,7 @@ if not temper.pcall(function()
 end) then
   t_5 = -1
 end
-temper.log(t_3 .. " " .. t_4 .. " " .. t_5)
+temper.log(string_2 .. t_5)
 temper.log(tostring(firstSame({ 1000 }, { 1000 })) .. " " .. tostring(firstSame({ 1000 }, { 7 })))
 
 return {

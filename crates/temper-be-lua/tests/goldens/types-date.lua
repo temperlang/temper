@@ -13,7 +13,7 @@ do
   local i = 0
   while i < length do
     local y = temper.list_get(list, i)
-    i = temper.int32_add(i, 1)
+    i = i + 1 > 2147483647 and i + 1 - 4294967296 or i + 1
     temper.log(y .. ": Jan 1 weekday " .. temper.date_dayofweek(temper.date_constructor(y, 1, 1)) .. ", Mar 1 weekday " .. temper.date_dayofweek(temper.date_constructor(y, 3, 1)))
   end
 end

@@ -211,56 +211,49 @@ void global_init_init() {
     } catch (core::TemperBubble const &) {
       value4 = -1;
     }
-    int32_t int32 = value4;
     int32_t value5;
     try {
       value5 = mapShrinking();
     } catch (core::TemperBubble const &) {
       value5 = -1;
     }
-    int32_t value6 = value5;
+    int32_t value6;
+    try {
+      value6 = reduceShrinking();
+    } catch (core::TemperBubble const &) {
+      value6 = -1;
+    }
     int32_t value7;
     try {
-      value7 = reduceShrinking();
+      value7 = filterGrowing();
     } catch (core::TemperBubble const &) {
       value7 = -1;
     }
-    int32_t value8 = value7;
+    int32_t value8;
+    try {
+      value8 = joinGrowing();
+    } catch (core::TemperBubble const &) {
+      value8 = -1;
+    }
     int32_t value9;
     try {
-      value9 = filterGrowing();
+      value9 = forEachRemoving();
     } catch (core::TemperBubble const &) {
       value9 = -1;
     }
-    int32_t value10 = value9;
+    int32_t value10;
+    try {
+      value10 = forEachAdding();
+    } catch (core::TemperBubble const &) {
+      value10 = -1;
+    }
     int32_t value11;
     try {
-      value11 = joinGrowing();
+      value11 = toListWithRemoving();
     } catch (core::TemperBubble const &) {
       value11 = -1;
     }
-    int32_t value12 = value11;
-    int32_t value13;
-    try {
-      value13 = forEachRemoving();
-    } catch (core::TemperBubble const &) {
-      value13 = -1;
-    }
-    int32_t value14 = value13;
-    int32_t value15;
-    try {
-      value15 = forEachAdding();
-    } catch (core::TemperBubble const &) {
-      value15 = -1;
-    }
-    int32_t value16 = value15;
-    int32_t value17;
-    try {
-      value17 = toListWithRemoving();
-    } catch (core::TemperBubble const &) {
-      value17 = -1;
-    }
-    std::shared_ptr<std::vector<int32_t>> walked = core::List::make<int32_t>(int32, value6, value8, value10, value12, value14, value16, value17);
+    std::shared_ptr<std::vector<int32_t>> walked = core::List::make<int32_t>(value4, value5, value6, value7, value8, value9, value10, value11);
     core::Console::log(console, "walks " + callback_changes::show(walked));
     temper_globals::t.value = core::List::toListBuilder<int32_t>(core::List::make<int32_t>(3, 1, 2));
     auto fn3 = [](int32_t a, int32_t z) -> int32_t {
@@ -275,8 +268,8 @@ void global_init_init() {
       return core::Int::sub(a, z);
     };
     core::ListBuilder::sort(temper_globals::u.value, fn4);
-    core::Str value18 = callback_changes::show(temper_globals::t.value);
-    core::Console::log(console, "same length " + value18 + " " + callback_changes::show(temper_globals::u.value));
+    core::Str value12 = callback_changes::show(temper_globals::t.value);
+    core::Console::log(console, "same length " + value12 + " " + callback_changes::show(temper_globals::u.value));
     temper_globals::s.value = core::List::toListBuilder<int32_t>(core::List::make<int32_t>(3, 1, 2));
     auto fn5 = [](int32_t a, int32_t z) -> int32_t {
       if (core::List::length<int32_t>(temper_globals::s.value) < 40) {

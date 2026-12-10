@@ -189,6 +189,10 @@ impl Settle {
         }
         self.json.extras.remove(&call);
         self.json.at.remove(&call);
+        let start = 1 + type_params.len() + supers.len();
+        let members = children[start..].to_vec();
+        let generated = self.layout_class(call, *name, interface, &type_params, &members);
+        children.extend(generated);
         // `@connected` on a class, or on std's interface (`NetResponse`),
         // which a backend connects to a type of its own; on its members,
         // it's `MEMBER_CONNECTED`.
@@ -532,6 +536,11 @@ impl Settle {
                             .flatten();
                         let json_name = self.json_name_of(*decorator);
                         let lowered = self.lower_member(*target, flags | more, header);
+                        if let (Some(m), true) = (lowered, header) {
+                            if crate::layouts::is_field_layout(&self.decorator_text(*decorator)) {
+                                self.layouts.fields.entry(m).or_default().push(*decorator);
+                            }
+                        }
                         if let (Some(m), Some(name)) = (lowered, overload) {
                             self.overloads.entry(m).or_default().push(name);
                         }

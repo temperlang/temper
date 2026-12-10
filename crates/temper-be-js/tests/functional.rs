@@ -99,6 +99,7 @@ fn cases() -> Vec<Case> {
         libraries: Vec::new(),
         host_files: Vec::new(),
         no_connected: false,
+        core_bodies: false,
         tests: None,
         fails: false,
         panic: None,
@@ -779,6 +780,32 @@ fn host_interop(node: &str, root: &Path, logged: &[String], failures: &mut Vec<S
     script
 }
 
+fn host_bytes(node: &str, root: &Path, logged: &[String], failures: &mut Vec<String>) -> PathBuf {
+    let script = root.join("bytes.mjs");
+    let source = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/host/bytes.mjs");
+    fs::copy(source, &script).unwrap();
+    let run = Command::new(node).arg(&script).output().unwrap();
+    let expected: Vec<String> = (logged.iter().cloned())
+        .chain(
+            [
+                "keep 010203",
+                "keepMaybe 090203",
+                "Box 090903",
+                "held 090203",
+                "heldIf 090203 null",
+                "Box.bytes 090903",
+                "same true",
+                "keepAll 06,07",
+                "Packet.payload 090909",
+                "Sink 090203",
+            ]
+            .map(String::from),
+        )
+        .collect();
+    kit::check_log(failures, "host bytes", &run, &expected);
+    script
+}
+
 /// What std's JS uses of Node's `assert`, as `@types/node` declares it.
 const ASSERT_TYPES: &str = "declare module \"assert\" {
     export namespace strict {
@@ -928,6 +955,9 @@ fn runs() {
             );
             if case.key == "async-turns" {
                 checked.push(host_interop(&node, &root, &case.expected, &mut failures));
+            }
+            if case.key == "bytes-host" {
+                checked.push(host_bytes(&node, &root, &case.expected, &mut failures));
             }
         }
         failures.extend(stack_trace(&node, &out));

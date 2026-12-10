@@ -1,4 +1,4 @@
-use std::sync::{Arc, OnceLock};
+use std::sync::{Arc, OnceLock, RwLock};
 use temper_core::ToArcString;
 
 pub(crate) fn init() -> temper_core::Result<()> {
@@ -43,6 +43,10 @@ pub(crate) fn init() -> temper_core::Result<()> {
             if tail.is_some() {
                 println!("{}", tail.as_ref().unwrap().0.value);
             }
+            let pair: Option<(Arc<String>, i32)> = pair_if(true);
+            if pair.is_some() {
+                println!("{} {}", pair.as_ref().unwrap().0, pair.as_ref().unwrap().1);
+            }
             if positive(-1).is_err() {
                 println!("negative");
             }
@@ -53,6 +57,15 @@ pub(crate) fn init() -> temper_core::Result<()> {
                 reason(1, None::<Arc<String>>),
                 reason(-1, None::<Arc<String>>),
                 reason(-1, Some("bad"))
+            );
+            let reader = Reader::new(0);
+            println!(
+                "{} {} {} {} {}",
+                reader.position(),
+                reader.read(-1).unwrap_or(-1),
+                reader.position(),
+                reader.read(4).unwrap_or(-1),
+                reader.position()
             );
             Ok(())
         })
@@ -164,6 +177,43 @@ pub(crate) fn varying() {
     maybe = Some(3);
     println!("{}", maybe.is_some());
 }
+
+pub(crate) fn pair_if(present: bool) -> Option<(Arc<String>, i32)> {
+    if present {
+        Some((Arc::new("k".to_string()), 1))
+    } else {
+        None
+    }
+}
+
+struct ReaderStruct {
+    position: RwLock<i32>,
+}
+
+#[derive(Clone)]
+pub(crate) struct Reader(Arc<ReaderStruct>);
+
+impl Reader {
+    pub fn new(position: i32) -> Reader {
+        Reader(Arc::new(ReaderStruct {
+            position: RwLock::new(position),
+        }))
+    }
+
+    pub fn read(&self, n: i32) -> temper_core::Result<i32> {
+        {
+            let mut position = self.0.position.write().unwrap();
+            *position = (*position).wrapping_add(1);
+        }
+        positive(n)
+    }
+
+    pub fn position(&self) -> i32 {
+        *self.0.position.read().unwrap()
+    }
+}
+
+temper_core::impl_any_value_trait!(Reader, []);
 
 pub mod builders {
     use super::*;

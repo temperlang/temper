@@ -373,9 +373,9 @@ void global_init_init() {
               break;
             case 2: {
               *j = core::Int::mul((*i), 10);
-              std::shared_ptr<std::vector<std::function<int32_t()>>> listBuilder = (*fs);
+              std::shared_ptr<std::vector<std::function<int32_t()>>> listBuilder2 = (*fs);
               int32_t j22 = (*j);
-              core::ListBuilder::add<std::function<int32_t()>>(listBuilder, [=]() -> int32_t { return j22; });
+              core::ListBuilder::add<std::function<int32_t()>>(listBuilder2, [=]() -> int32_t { return j22; });
               *caseIndex = 4;
               return core::ValueResult<std::shared_ptr<core::Empty>>::make(core::empty());
             }
@@ -384,9 +384,9 @@ void global_init_init() {
               *caseIndex = -1;
               return core::ValueResult<std::shared_ptr<core::Empty>>::make(core::empty());
             case 4: {
-              std::shared_ptr<std::vector<std::function<int32_t()>>> value3 = (*fs);
+              std::shared_ptr<std::vector<std::function<int32_t()>>> listBuilder = (*fs);
               int32_t j2 = (*j);
-              core::ListBuilder::add<std::function<int32_t()>>(value3, [=]() -> int32_t { return core::Int::add(j2, 1); });
+              core::ListBuilder::add<std::function<int32_t()>>(listBuilder, [=]() -> int32_t { return core::Int::add(j2, 1); });
               *i = core::Int::add((*i), 1);
               *caseIndex = 1;
               break;
@@ -400,21 +400,21 @@ void global_init_init() {
     };
     functions_program::drive(5, fn8);
     core::Console::log(temper_globals::console.value, "sum " + std::to_string(functions_program::sumFrom(ns, 4)) + " doubles " + std::to_string(functions_program::doubles(TEMPER_STR("bookkeeper"))));
-    int32_t value4 = climb(0);
-    core::Console::log(temper_globals::console.value, "climb " + std::to_string(value4) + " " + std::to_string(climb(1)));
+    int32_t value3 = climb(0);
+    core::Console::log(temper_globals::console.value, "climb " + std::to_string(value3) + " " + std::to_string(climb(1)));
     std::shared_ptr<Gate> gate = Gate::make();
     bool boolean = gate->allows(0);
     core::Console::log(temper_globals::console.value, "gate " + core::Boolean::toString(boolean) + " " + std::to_string(gate->passed(4)));
     gate->check = [](int32_t x) -> int32_t { return core::Int::sub(x, 1); };
-    bool value5 = gate->allows(1);
-    bool value6 = gate->allows(2);
-    core::Console::log(temper_globals::console.value, "gate " + core::Boolean::toString(value5) + " " + core::Boolean::toString(value6) + " " + std::to_string(gate->passed(4)));
+    bool value4 = gate->allows(1);
+    bool value5 = gate->allows(2);
+    core::Console::log(temper_globals::console.value, "gate " + core::Boolean::toString(value4) + " " + core::Boolean::toString(value5) + " " + std::to_string(gate->passed(4)));
     core::NullableParam<int32_t> none = gate->allows(0) ? core::NullableParam<int32_t>(3) : nullptr;
     core::Console::log(temper_globals::console.value, core::Boolean::toString(functions_program::stringIsPalindrome(TEMPER_STR("step on no pets"))) + " " + core::Boolean::toString(functions_program::stringIsPalindrome(TEMPER_STR("steps"))));
     core::Console::log(temper_globals::console.value, std::to_string(functions_program::intOrZero(none)) + " " + std::to_string(functions_program::listFirstOr<int32_t>(core::List::make<int32_t>(4, 5), 0)) + " " + functions_program::listFirstOr<core::Str>(core::List::make<core::Str>(TEMPER_STR("x")), TEMPER_STR("-")));
     core::Console::log(temper_globals::console.value, functions_program::stringPadded(TEMPER_STR("ab"), 2) + " " + functions_program::stringPadded(TEMPER_STR("ab"), 1, TEMPER_STR("*")));
-    int32_t value7 = gate->passed(4);
-    core::Console::log(temper_globals::console.value, std::to_string(value7) + " " + functions_program::gatePassed(gate, TEMPER_STR("gate")));
+    int32_t value6 = gate->passed(4);
+    core::Console::log(temper_globals::console.value, std::to_string(value6) + " " + functions_program::gatePassed(gate, TEMPER_STR("gate")));
     std::shared_ptr<std::vector<core::Str>> tags = core::List::map(ns, [](int32_t n) -> core::Str { return "<" + std::to_string(n) + ">"; });
     core::Str digits = core::List::reduceFrom(ns, core::Str(), [](core::Str s, int32_t n) -> core::Str { return s + std::to_string(n); });
     std::shared_ptr<core::Mapped::Ordered<core::Str, int32_t>> named = core::Map::make<core::Str, int32_t>(core::List::make<std::shared_ptr<core::Pair<core::Str, int32_t>>>(core::PairFactory::make<core::Str, int32_t>(TEMPER_STR("a"), 1), core::PairFactory::make<core::Str, int32_t>(TEMPER_STR("b"), 2)));

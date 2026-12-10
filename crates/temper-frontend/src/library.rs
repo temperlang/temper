@@ -16,6 +16,7 @@ use temper_syntax::module::{Genre, build_module};
 use temper_syntax::names::{NameId, Names};
 use temper_syntax::parse::{Parsed, parse};
 use temper_syntax::tree::{NodeId, NodeKind, Span, Tree};
+use temper_tmpl::schema::HexProblem;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub struct FileId(pub u32);
@@ -306,9 +307,16 @@ pub enum Message {
     UserConnectedClassBackendsNeedBodies(String),
     /// Ours: a regex literal that doesn't parse, and why.
     InvalidRegex(String),
+    /// Ours: a `hex"…"` literal that isn't pairs of hex digits.
+    InvalidHex(HexProblem),
+    /// Ours: a `hex"…"` literal with `${…}` in it.
+    HexInterpolation,
     /// A problem generating `@json` members ([`crate::json`]), as Kotlin's
     /// `JsonInteropMessage` words it.
     JsonInterop(String),
+    /// Ours: a binary layout that breaks a rule of RFC 664
+    /// ([`crate::layouts`]): the class, and the problem.
+    Layout(String, LayoutProblem),
     /// A problem a content tag's library reported while working out its
     /// contexts at compile time ([`crate::autoescape`]). Kotlin's
     /// `ContextAutoescCalloutMessage`.
@@ -360,6 +368,167 @@ pub enum FunRule {
     NoApply,
     /// `@json`, which adds members.
     Json,
+}
+
+/// What's wrong with a binary layout (RFC 664), by the rule it breaks.
+/// A property is named by its name, a type by its text, and a decorator
+/// by its name without `@`.
+#[derive(Clone, Debug, PartialEq)]
+pub enum LayoutProblem {
+    /// `@layout` on an interface (L1).
+    Interface,
+    /// A layout without `@data` (L1).
+    NeedsData,
+    /// A layout without `@be` or `@le` (L1).
+    NoOrder,
+    /// A layout with both, or one twice (L1).
+    TwoOrders,
+    /// A property with more than one byte order (L3).
+    FieldOrders(String),
+    /// A field layout or `@count` on the class, not a property (L2): the
+    /// decorator.
+    FieldLayoutOnClass(String),
+    /// More than one `@pad` or `@checkedPad` on the class (L4).
+    TrailingPads,
+    /// A generic layout (L8).
+    TypeParameters,
+    /// A layout declaring a constructor (L8).
+    Constructor,
+    /// An instance property other than the constructor's (L8).
+    OtherProperty(String),
+    /// A member named like a generated one (L5): its name, and the
+    /// generated one's signature.
+    GeneratedName(String, String),
+    /// A `var` property (L8).
+    Var(String),
+    /// A nullable property (L8).
+    Nullable(String),
+    /// A property of a type without a fixed size, as `String` (L8): the
+    /// property and its type.
+    NoFixedSize(String, String),
+    /// A property without a type.
+    Untyped(String),
+    /// A property without the field layout its type needs (L2): the
+    /// property, its type, and what it takes.
+    NeedsFieldLayout(String, String, String),
+    /// A decorator that doesn't fit its property (L2, L3): the decorator,
+    /// the property, its type, and why, or what fits.
+    WidthMismatch(String, String, String, String),
+    /// A property with more than one width (L2).
+    SeveralFieldLayouts(String),
+    /// A property with more than one `@count` (L2).
+    SeveralCounts(String),
+    /// A property with more than one `@pad` or `@checkedPad` (L4).
+    SeveralPads(String),
+    /// `@count`, `@pad` or `@checkedPad` without a non-negative `Int`
+    /// literal (L2): the decorator.
+    NeedsConstant(String),
+    /// A nested property whose type is no layout of the library (L8):
+    /// the property and its type.
+    NotLayout(String, String),
+    /// A property whose type is named like core's but isn't it (L2): the
+    /// property and its type.
+    NotCoreType(String, String),
+    /// A layout that contains itself (L8): the chain of properties, as
+    /// `A.b is B, B.a is A`.
+    ContainsItself(String),
+    /// A layout whose `byteSize` is past `Int`'s range (L8): its size, or
+    /// none past `u64`'s.
+    TooLarge(Option<u64>),
+    /// Generated code that doesn't parse, a bug: why.
+    Unparsed(String),
+}
+
+impl LayoutProblem {
+    fn text(&self, class: &str) -> String {
+        match self {
+            LayoutProblem::Interface => {
+                format!("@layout applies to @data classes, not interface {class}")
+            }
+            LayoutProblem::NeedsData => {
+                format!("Layout {class} needs @data: a layout encodes a @data class's properties")
+            }
+            LayoutProblem::NoOrder => {
+                format!("Layout {class} needs a byte order, @be or @le")
+            }
+            LayoutProblem::TwoOrders => {
+                format!("Layout {class} takes one byte order, @be or @le, not both")
+            }
+            LayoutProblem::FieldOrders(p) => {
+                format!("Layout {class}'s property {p} has more than one byte order")
+            }
+            LayoutProblem::FieldLayoutOnClass(d) => {
+                format!("@{d} on layout {class} goes on a property, not the class")
+            }
+            LayoutProblem::TrailingPads => {
+                format!("Layout {class} has more than one trailing padding")
+            }
+            LayoutProblem::TypeParameters => {
+                format!("Layout {class} can't have type parameters, as its size is fixed")
+            }
+            LayoutProblem::Constructor => format!(
+                "Layout {class} can't declare a constructor: its properties are its \
+                 constructor's, which checks their ranges"
+            ),
+            LayoutProblem::OtherProperty(p) => format!(
+                "Layout {class} may declare only its constructor's properties, not property {p}"
+            ),
+            LayoutProblem::GeneratedName(member, signature) => format!(
+                "Layout {class}'s member {member} has the name of a member its layout \
+                 generates, {signature}"
+            ),
+            LayoutProblem::Var(p) => format!(
+                "Layout {class}'s property {p} can't be a var, which would skip its range check"
+            ),
+            LayoutProblem::Nullable(p) => format!(
+                "Layout {class}'s property {p} can't be nullable, as a layout's fields have \
+                 fixed sizes"
+            ),
+            LayoutProblem::NoFixedSize(p, t) => {
+                format!("Layout {class}'s property {p} of type {t} has no fixed size")
+            }
+            LayoutProblem::Untyped(p) => {
+                format!("Layout {class}'s property {p} needs a type and a field layout")
+            }
+            LayoutProblem::NeedsFieldLayout(p, t, takes) => format!(
+                "Layout {class}'s property {p} of type {t} needs a field layout: {takes}"
+            ),
+            LayoutProblem::WidthMismatch(d, p, t, fits) => {
+                format!("@{d} doesn't fit property {p} of type {t} in layout {class}; {fits}")
+            }
+            LayoutProblem::SeveralFieldLayouts(p) => {
+                format!("Layout {class}'s property {p} has more than one field layout")
+            }
+            LayoutProblem::SeveralCounts(p) => {
+                format!("Layout {class}'s property {p} has more than one @count")
+            }
+            LayoutProblem::SeveralPads(p) => {
+                format!("Layout {class}'s property {p} has more than one padding")
+            }
+            LayoutProblem::NeedsConstant(d) => format!(
+                "@{d} in layout {class} takes one non-negative Int literal, as @{d}(4)"
+            ),
+            LayoutProblem::NotLayout(p, t) => format!(
+                "Layout {class}'s property {p} of type {t} needs a field layout, and {t} is \
+                 no layout of this library"
+            ),
+            LayoutProblem::NotCoreType(p, t) => format!(
+                "Layout {class}'s property {p} is of type {t}, which here isn't core's {t}"
+            ),
+            LayoutProblem::ContainsItself(chain) => {
+                format!("Layout {class} contains itself: {chain}")
+            }
+            LayoutProblem::TooLarge(Some(n)) => {
+                format!("Layout {class} is {n} bytes, more than an Int can count")
+            }
+            LayoutProblem::TooLarge(None) => {
+                format!("Layout {class} is more bytes than an Int can count")
+            }
+            LayoutProblem::Unparsed(why) => {
+                format!("Layout {class}'s generated code doesn't parse ({why})")
+            }
+        }
+    }
 }
 
 impl Message {
@@ -651,7 +820,16 @@ impl Message {
                  for the backends not listed"
             ),
             Message::InvalidRegex(why) => format!("Invalid regex: {why}"),
+            Message::InvalidHex(problem) => match problem {
+                HexProblem::OddDigits => "Hex literal ends with a digit without its pair".into(),
+                HexProblem::SplitPair => "Hex literal splits a pair of digits with a space".into(),
+                HexProblem::BadCharacter(c) => {
+                    format!("Hex literal has {c:?}, which is neither a hex digit nor a space")
+                }
+            },
+            Message::HexInterpolation => "Hex literal can't interpolate values".into(),
             Message::JsonInterop(text) => text.clone(),
+            Message::Layout(class, problem) => problem.text(class),
             Message::ContentTag(problem) => format!("content tag reported:{problem}"),
             Message::TestsInRepl => "Tests don't run in the REPL: write them in a library's \
                                      files, and run temper test"
@@ -726,11 +904,12 @@ pub struct Library {
     /// Whether every top-level declaration is kept, as if marked
     /// `@keep`: the REPL's, since any later input may use one.
     pub keep_all: bool,
-    /// Regex literals without interpolations, as the calls that compile
-    /// them, which the interpreter compiles once and keeps
-    /// ([`crate::interp`]): a compiled `Regex` can't change, so each run
-    /// of one gives what the first did.
-    pub constant_regexes: std::collections::HashSet<NodeId>,
+    /// Calls whose value is constant, which the interpreter evaluates
+    /// once and keeps ([`crate::interp`]): regex literals without
+    /// interpolations, as the calls that compile them, and hex literals,
+    /// `hex("dead")`. Neither a compiled `Regex` nor `Bytes` can change,
+    /// so each run of one gives what the first did.
+    pub constant_calls: std::collections::HashSet<NodeId>,
     /// The doc comments and prose paragraphs right before each statement
     /// that has any, by the statement, then by the `Let` or `Class` it
     /// becomes; [`Library::doc_string`] picks what documents it.

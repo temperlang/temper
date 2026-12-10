@@ -1039,6 +1039,7 @@ const BUILTIN_USES: &[(&str, &str, &str)] = &[
     ("ignore", "ignore(1);", "ignore"),
     ("char", "let a = char'a';", "char"),
     ("raw", "let a = raw\"a\\b\";", "raw"),
+    ("hex", "let a = hex\"de ad\";", "hex"),
     ("empty", "let a = empty();", "empty"),
     ("doPure", "let a = doPure { (): Int => 1 };", "doPure"),
     ("doneResult", "let a = doneResult<Int>();", "doneResult"),

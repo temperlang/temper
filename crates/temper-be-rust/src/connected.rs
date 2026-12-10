@@ -54,6 +54,10 @@ pub const TABLE: &[(&str, Connection)] = &[
     ("core.awakeUpon()", Connection::Translate(awake_upon)),
     ("core.doneResult()", Connection::Translate(none)),
     ("core.empty()", Connection::Translate(empty)),
+    (
+        "core.fromValidUtf8()",
+        Connection::Ufcs("temper_core::bytes::from_valid_utf8"),
+    ),
     ("core.getConsole()", Connection::Erased),
     ("core.getPromiseResultSync()", Connection::Method("get")),
     (
@@ -81,6 +85,259 @@ pub const TABLE: &[(&str, Connection)] = &[
         Connection::Translate(to_string),
     ),
     (
+        "core.type Bytes.concat()",
+        Connection::Ufcs("temper_core::bytes::concat"),
+    ),
+    ("core.type Bytes.eq()", Connection::Translate(equals)),
+    (
+        "core.type Bytes.get length()",
+        Connection::Ufcs("temper_core::bytes::len"),
+    ),
+    (
+        "core.type Bytes.get()",
+        Connection::Ufcs("temper_core::bytes::get"),
+    ),
+    (
+        "core.type Bytes.getF32Be()",
+        Connection::Ufcs("temper_core::bytes::get_f32_be"),
+    ),
+    (
+        "core.type Bytes.getF32Le()",
+        Connection::Ufcs("temper_core::bytes::get_f32_le"),
+    ),
+    (
+        "core.type Bytes.getF64Be()",
+        Connection::Ufcs("temper_core::bytes::get_f64_be"),
+    ),
+    (
+        "core.type Bytes.getF64Le()",
+        Connection::Ufcs("temper_core::bytes::get_f64_le"),
+    ),
+    (
+        "core.type Bytes.getI16Be()",
+        Connection::Ufcs("temper_core::bytes::get_i16_be"),
+    ),
+    (
+        "core.type Bytes.getI16Le()",
+        Connection::Ufcs("temper_core::bytes::get_i16_le"),
+    ),
+    (
+        "core.type Bytes.getI32Be()",
+        Connection::Ufcs("temper_core::bytes::get_i32_be"),
+    ),
+    (
+        "core.type Bytes.getI32Le()",
+        Connection::Ufcs("temper_core::bytes::get_i32_le"),
+    ),
+    (
+        "core.type Bytes.getI64Be()",
+        Connection::Ufcs("temper_core::bytes::get_i64_be"),
+    ),
+    (
+        "core.type Bytes.getI64Le()",
+        Connection::Ufcs("temper_core::bytes::get_i64_le"),
+    ),
+    (
+        "core.type Bytes.getI8()",
+        Connection::Ufcs("temper_core::bytes::get_i8"),
+    ),
+    (
+        "core.type Bytes.getU16Be()",
+        Connection::Ufcs("temper_core::bytes::get_u16_be"),
+    ),
+    (
+        "core.type Bytes.getU16Le()",
+        Connection::Ufcs("temper_core::bytes::get_u16_le"),
+    ),
+    (
+        "core.type Bytes.getU32Be()",
+        Connection::Ufcs("temper_core::bytes::get_u32_be"),
+    ),
+    (
+        "core.type Bytes.getU32Le()",
+        Connection::Ufcs("temper_core::bytes::get_u32_le"),
+    ),
+    (
+        "core.type Bytes.getU64BitsBe()",
+        Connection::Ufcs("temper_core::bytes::get_i64_be"),
+    ),
+    (
+        "core.type Bytes.getU64BitsLe()",
+        Connection::Ufcs("temper_core::bytes::get_i64_le"),
+    ),
+    (
+        "core.type Bytes.getU8()",
+        Connection::Ufcs("temper_core::bytes::get"),
+    ),
+    (
+        "core.type Bytes.slice()",
+        Connection::Ufcs("temper_core::bytes::slice"),
+    ),
+    (
+        "core.type BytesBuilder.append()",
+        Connection::Ufcs("temper_core::bytes::builder::append"),
+    ),
+    (
+        "core.type BytesBuilder.appendF32Be()",
+        Connection::Ufcs("temper_core::bytes::builder::append_f32_be"),
+    ),
+    (
+        "core.type BytesBuilder.appendF32Le()",
+        Connection::Ufcs("temper_core::bytes::builder::append_f32_le"),
+    ),
+    (
+        "core.type BytesBuilder.appendF64Be()",
+        Connection::Ufcs("temper_core::bytes::builder::append_f64_be"),
+    ),
+    (
+        "core.type BytesBuilder.appendF64Le()",
+        Connection::Ufcs("temper_core::bytes::builder::append_f64_le"),
+    ),
+    (
+        "core.type BytesBuilder.appendI16Be()",
+        Connection::Ufcs("temper_core::bytes::builder::append_i16_be"),
+    ),
+    (
+        "core.type BytesBuilder.appendI16Le()",
+        Connection::Ufcs("temper_core::bytes::builder::append_i16_le"),
+    ),
+    (
+        "core.type BytesBuilder.appendI32Be()",
+        Connection::Ufcs("temper_core::bytes::builder::append_i32_be"),
+    ),
+    (
+        "core.type BytesBuilder.appendI32Le()",
+        Connection::Ufcs("temper_core::bytes::builder::append_i32_le"),
+    ),
+    (
+        "core.type BytesBuilder.appendI64Be()",
+        Connection::Ufcs("temper_core::bytes::builder::append_i64_be"),
+    ),
+    (
+        "core.type BytesBuilder.appendI64Le()",
+        Connection::Ufcs("temper_core::bytes::builder::append_i64_le"),
+    ),
+    (
+        "core.type BytesBuilder.appendI8()",
+        Connection::Ufcs("temper_core::bytes::builder::append_i8"),
+    ),
+    (
+        "core.type BytesBuilder.appendU16Be()",
+        Connection::Ufcs("temper_core::bytes::builder::append_u16_be"),
+    ),
+    (
+        "core.type BytesBuilder.appendU16Le()",
+        Connection::Ufcs("temper_core::bytes::builder::append_u16_le"),
+    ),
+    (
+        "core.type BytesBuilder.appendU32Be()",
+        Connection::Ufcs("temper_core::bytes::builder::append_u32_be"),
+    ),
+    (
+        "core.type BytesBuilder.appendU32Le()",
+        Connection::Ufcs("temper_core::bytes::builder::append_u32_le"),
+    ),
+    (
+        "core.type BytesBuilder.appendU64BitsBe()",
+        Connection::Ufcs("temper_core::bytes::builder::append_i64_be"),
+    ),
+    (
+        "core.type BytesBuilder.appendU64BitsLe()",
+        Connection::Ufcs("temper_core::bytes::builder::append_i64_le"),
+    ),
+    (
+        "core.type BytesBuilder.appendU8()",
+        Connection::Ufcs("temper_core::bytes::builder::append_u8"),
+    ),
+    (
+        "core.type BytesBuilder.appendUtf8()",
+        Connection::Ufcs("temper_core::bytes::builder::append_utf8"),
+    ),
+    (
+        "core.type BytesBuilder.constructor()",
+        Connection::Translate(new_bytes_builder),
+    ),
+    (
+        "core.type BytesBuilder.get length()",
+        Connection::Ufcs("temper_core::bytes::builder::len"),
+    ),
+    (
+        "core.type BytesBuilder.setF32Be()",
+        Connection::Ufcs("temper_core::bytes::builder::set_f32_be"),
+    ),
+    (
+        "core.type BytesBuilder.setF32Le()",
+        Connection::Ufcs("temper_core::bytes::builder::set_f32_le"),
+    ),
+    (
+        "core.type BytesBuilder.setF64Be()",
+        Connection::Ufcs("temper_core::bytes::builder::set_f64_be"),
+    ),
+    (
+        "core.type BytesBuilder.setF64Le()",
+        Connection::Ufcs("temper_core::bytes::builder::set_f64_le"),
+    ),
+    (
+        "core.type BytesBuilder.setI16Be()",
+        Connection::Ufcs("temper_core::bytes::builder::set_i16_be"),
+    ),
+    (
+        "core.type BytesBuilder.setI16Le()",
+        Connection::Ufcs("temper_core::bytes::builder::set_i16_le"),
+    ),
+    (
+        "core.type BytesBuilder.setI32Be()",
+        Connection::Ufcs("temper_core::bytes::builder::set_i32_be"),
+    ),
+    (
+        "core.type BytesBuilder.setI32Le()",
+        Connection::Ufcs("temper_core::bytes::builder::set_i32_le"),
+    ),
+    (
+        "core.type BytesBuilder.setI64Be()",
+        Connection::Ufcs("temper_core::bytes::builder::set_i64_be"),
+    ),
+    (
+        "core.type BytesBuilder.setI64Le()",
+        Connection::Ufcs("temper_core::bytes::builder::set_i64_le"),
+    ),
+    (
+        "core.type BytesBuilder.setI8()",
+        Connection::Ufcs("temper_core::bytes::builder::set_i8"),
+    ),
+    (
+        "core.type BytesBuilder.setU16Be()",
+        Connection::Ufcs("temper_core::bytes::builder::set_u16_be"),
+    ),
+    (
+        "core.type BytesBuilder.setU16Le()",
+        Connection::Ufcs("temper_core::bytes::builder::set_u16_le"),
+    ),
+    (
+        "core.type BytesBuilder.setU32Be()",
+        Connection::Ufcs("temper_core::bytes::builder::set_u32_be"),
+    ),
+    (
+        "core.type BytesBuilder.setU32Le()",
+        Connection::Ufcs("temper_core::bytes::builder::set_u32_le"),
+    ),
+    (
+        "core.type BytesBuilder.setU64BitsBe()",
+        Connection::Ufcs("temper_core::bytes::builder::set_i64_be"),
+    ),
+    (
+        "core.type BytesBuilder.setU64BitsLe()",
+        Connection::Ufcs("temper_core::bytes::builder::set_i64_le"),
+    ),
+    (
+        "core.type BytesBuilder.setU8()",
+        Connection::Ufcs("temper_core::bytes::builder::set_u8"),
+    ),
+    (
+        "core.type BytesBuilder.toBytes()",
+        Connection::Ufcs("temper_core::bytes::builder::to_bytes"),
+    ),
+    (
         "core.type Console.log()",
         Connection::Translate(console_log),
     ),
@@ -96,6 +353,14 @@ pub const TABLE: &[(&str, Connection)] = &[
     ("core.type Float64.exp()", Connection::Method("exp")),
     ("core.type Float64.expm1()", Connection::Method("exp_m1")),
     ("core.type Float64.floor()", Connection::Method("floor")),
+    (
+        "core.type Float64.fromBits()",
+        Connection::Function("temper_core::float64::from_bits"),
+    ),
+    (
+        "core.type Float64.fromFloat32Bits()",
+        Connection::Function("temper_core::float64::from_float32_bits"),
+    ),
     ("core.type Float64.log()", Connection::Method("ln")),
     ("core.type Float64.log10()", Connection::Method("log10")),
     ("core.type Float64.log1p()", Connection::Method("ln_1p")),
@@ -114,6 +379,10 @@ pub const TABLE: &[(&str, Connection)] = &[
     ("core.type Float64.pi", Connection::Translate(float64_pi)),
     ("core.type Float64.round()", Connection::Method("round")),
     (
+        "core.type Float64.roundToFloat32()",
+        Connection::Function("temper_core::float64::round_to_float32"),
+    ),
+    (
         "core.type Float64.sign()",
         Connection::Function("temper_core::float64::sign"),
     ),
@@ -122,6 +391,14 @@ pub const TABLE: &[(&str, Connection)] = &[
     ("core.type Float64.sqrt()", Connection::Method("sqrt")),
     ("core.type Float64.tan()", Connection::Method("tan")),
     ("core.type Float64.tanh()", Connection::Method("tanh")),
+    (
+        "core.type Float64.toBits()",
+        Connection::Function("temper_core::float64::to_bits"),
+    ),
+    (
+        "core.type Float64.toFloat32Bits()",
+        Connection::Function("temper_core::float64::to_float32_bits"),
+    ),
     (
         "core.type Float64.toInt32()",
         Connection::Function("temper_core::float64::to_int"),
@@ -366,6 +643,14 @@ pub const TABLE: &[(&str, Connection)] = &[
         "core.type String.fromCodePoints()",
         Connection::Ufcs("temper_core::string::from_code_points"),
     ),
+    (
+        "core.type String.fromUtf8()",
+        Connection::Ufcs("temper_core::bytes::from_utf8"),
+    ),
+    (
+        "core.type String.fromUtf8Lossy()",
+        Connection::Ufcs("temper_core::bytes::from_utf8_lossy"),
+    ),
     ("core.type String.get end()", Connection::Method("len")),
     (
         "core.type String.get isEmpty()",
@@ -421,6 +706,10 @@ pub const TABLE: &[(&str, Connection)] = &[
     ),
     ("core.type String.toString()", Connection::Translate(itself)),
     (
+        "core.type String.toUtf8()",
+        Connection::Function("temper_core::bytes::to_utf8"),
+    ),
+    (
         "core.type StringBuilder.append()",
         Connection::Ufcs("temper_core::string::builder::append"),
     ),
@@ -458,7 +747,7 @@ pub const TABLE: &[(&str, Connection)] = &[
     ),
     (
         "core.type StringIndexOption.eq()",
-        Connection::Translate(string_index_eq),
+        Connection::Translate(equals),
     ),
     (
         "core.type ValueResult.constructor()",
@@ -741,6 +1030,12 @@ fn new_string_builder(t: &mut Translator<'_>, _: &[NodeId], _: Want) -> Result<E
     Ok(t.arc(lock))
 }
 
+fn new_bytes_builder(t: &mut Translator<'_>, _: &[NodeId], _: Want) -> Result<Expr, NotYet> {
+    let lock =
+        Expr::path("std::sync::RwLock::new").call(vec![Expr::path("Vec::new").call(Vec::new())]);
+    Ok(t.arc(lock))
+}
+
 /// `a.cmp(&b) as i32`: string index options are `Option<usize>`, where
 /// `None` sorts first, as core says, and as Kotlin's.
 fn string_index_compare_to(
@@ -758,7 +1053,7 @@ fn string_index_compare_to(
 }
 
 /// `a == b`.
-fn string_index_eq(t: &mut Translator<'_>, args: &[NodeId], _: Want) -> Result<Expr, NotYet> {
+fn equals(t: &mut Translator<'_>, args: &[NodeId], _: Want) -> Result<Expr, NotYet> {
     let [a, b] = args else {
         return Err(NotYet::new("`eq` of other than two"));
     };

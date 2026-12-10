@@ -1,0 +1,98 @@
+# Binary layouts (RFC 664) run: construction's range and length checks
+# (L6), and decode's offset check (L5), each a panic.
+=== L6: values in range construct; a u8 out of range panics where it's made
+let { layout, be, u8, u16, count } = import("std/binary");
+let two(a: Int, b: Int): Bytes { let o = new BytesBuilder(); o.appendU8(a); o.appendU8(b); o.toBytes() }
+@layout @be @data class P(@u8 public a: Int, @u16 public b: Int, @count(2) public c: Bytes, @count(2) @u8 public d: List<Int>) {}
+let p = new P(255, 65535, two(1, 2), [0, 255]);
+console.log("${p.encode().length}");
+let q = new P(256, 0, two(1, 2), [0, 0]);
+console.log("not reached");
+--- settled
+log 7
+Panicked: value 256 out of range for u8
+
+=== L6: a u16 below 0 panics
+let { layout, be, u8, u16, count } = import("std/binary");
+let two(a: Int, b: Int): Bytes { let o = new BytesBuilder(); o.appendU8(a); o.appendU8(b); o.toBytes() }
+@layout @be @data class P(@u8 public a: Int, @u16 public b: Int, @count(2) public c: Bytes, @count(2) @u8 public d: List<Int>) {}
+console.log("made");
+let q = new P(0, -1, two(1, 2), [0, 0]);
+console.log("not reached");
+--- settled
+log made
+Panicked: value -1 out of range for u16
+
+=== L6: a u32 past its range panics with core's message
+let { layout, le, u32 } = import("std/binary");
+@layout @le @data class W(@u32 public a: Int64) {}
+console.log("${new W(4294967295i64).encode().length}");
+let w = new W(4294967296i64);
+console.log("not reached");
+--- settled
+log 4
+Panicked: value 4294967296 out of range for u32
+
+=== L6: Bytes of the wrong length panics, naming the property
+let { layout, be, u8, u16, count } = import("std/binary");
+@layout @be @data class P(@u8 public a: Int, @u16 public b: Int, @count(2) public c: Bytes, @count(2) @u8 public d: List<Int>) {}
+console.log("made");
+let q = new P(0, 0, "abc".toUtf8(), [0, 0]);
+console.log("not reached");
+--- settled
+log made
+Panicked: P.c needs length 2, not 3
+
+=== L6: a @count list of the wrong length panics, naming the property
+let { layout, be, u8, u16, count } = import("std/binary");
+@layout @be @data class P(@u8 public a: Int, @u16 public b: Int, @count(2) public c: Bytes, @count(2) @u8 public d: List<Int>) {}
+let short = do { new P(0, 0, "ab".toUtf8(), [0]); "made" } orelse "bubbled";
+console.log(short);
+--- settled
+Panicked: P.d needs length 2, not 1
+
+=== L6: a @count list's element out of range panics
+let { layout, be, u8, u16, count } = import("std/binary");
+@layout @be @data class P(@u8 public a: Int, @u16 public b: Int, @count(2) public c: Bytes, @count(2) @u8 public d: List<Int>) {}
+console.log("made");
+let q = new P(0, 0, "ab".toUtf8(), [0, -1]);
+console.log("not reached");
+--- settled
+log made
+Panicked: value -1 out of range for u8
+
+=== L5: an offset outside the bytes panics; one at the end fails as data
+let { layout, be, u8, u16, count } = import("std/binary");
+@layout @be @data class P(@u8 public a: Int, @u16 public b: Int, @count(2) public c: Bytes, @count(2) @u8 public d: List<Int>) {}
+let b = "abc".toUtf8();
+console.log(do { P.decode(b, 3); "decoded" } orelse "failed at the end");
+console.log(do { P.decode(b, 4); "decoded" } orelse "failed past the end");
+console.log("not reached");
+--- settled
+log failed at the end
+Panicked: index 4 out of bounds for length 3
+
+=== L5: a negative offset panics with core's message
+let { layout, be, u8 } = import("std/binary");
+@layout @be @data class P(@u8 public a: Int) {}
+console.log(do { P.decode("a".toUtf8(), -1); "decoded" } orelse "failed");
+--- settled
+Panicked: index -1 out of bounds for length 1
+
+=== the decorators through a namespace
+let binary = import("std/binary");
+@binary.layout @binary.le @data class P(@binary.u16 public a: Int, @binary.count(2) public b: Bytes) {}
+console.log("${P.byteSize} ${new P(258, "ab".toUtf8()).encode().getU16Le(0)}");
+--- settled
+log 4 258
+
+=== L5: nested Point offsets as byteSize, declared after the layout using it
+let { layout, be, le, i16, u8 } = import("std/binary");
+@layout @be @data class Shape(@u8 public tag: Int, public origin: Point, @count(2) public corners: List<Point>, @u8 public end: Int) {}
+@layout @le @data class Point(@i16 public x: Int, @i16 public y: Int) {}
+let shape = new Shape(7, new Point(-1, 2), [new Point(3, 4), new Point(5, 6)], 9);
+let bytes = shape.encode();
+let back = Shape.decodeExact(bytes) orelse panic();
+console.log("${Shape.byteSize} ${back.origin.x} ${back.corners[1].y} ${back.end}");
+--- settled
+log 14 -1 6 9

@@ -11,6 +11,7 @@ Implementation of many of the connected methods in temper.
 
 import sys
 import logging
+import struct
 from abc import abstractmethod
 from array import array
 from collections import deque
@@ -33,6 +34,7 @@ from typing import (
     Iterable,
     Iterator,
     List,
+    Literal,
     Mapping,
     MutableSequence,
     NoReturn,
@@ -683,6 +685,231 @@ def index_out_of_bounds(index: int, length: int) -> NoReturn:
     raise BaseException(f"index {index} out of bounds for length {length}")
 
 
+def _out_of_span(length: int, offset: int) -> NoReturn:
+    if offset < 0:
+        index_out_of_bounds(offset, length)
+    index_out_of_bounds(max(offset, length), length)
+
+
+def _out_of_range(value: object, width: str) -> NoReturn:
+    raise BaseException(f"value {value} out of range for {width}")
+
+
+_F32_OVERFLOW = (2.0 - 2.0**-24) * 2.0**127
+
+
+_F64 = struct.Struct("<d")
+_I64 = struct.Struct("<q")
+_F32 = struct.Struct("<f")
+_I32 = struct.Struct("<i")
+
+
+def float64_to_bits(value: float) -> int:
+    if isnan(value):
+        return 0x7FF8_0000_0000_0000
+    return int(_I64.unpack(_F64.pack(value))[0])
+
+
+def float64_from_bits(bits: int) -> float:
+    return float(_F64.unpack(_I64.pack(bits))[0])
+
+
+def float64_to_float32_bits(value: float) -> int:
+    if isnan(value):
+        return 0x7FC0_0000
+    if value >= _F32_OVERFLOW:
+        return 0x7F80_0000
+    if value <= -_F32_OVERFLOW:
+        return -0x80_0000
+    return int(_I32.unpack(_F32.pack(value))[0])
+
+
+def float64_from_float32_bits(bits: int) -> float:
+    return float(_F32.unpack(_I32.pack(bits))[0])
+
+
+def float64_round_to_float32(value: float) -> float:
+    return float64_from_float32_bits(float64_to_float32_bits(value))
+
+
+def _reader(fmt: str) -> Callable[[bytes, int], Any]:
+    packer = struct.Struct(fmt)
+    unpack_from = packer.unpack_from
+    size = packer.size
+
+    def read(b: bytes, offset: int) -> Any:
+        if offset < 0 or offset + size > len(b):
+            _out_of_span(len(b), offset)
+        return unpack_from(b, offset)[0]
+
+    return read
+
+
+def _int_writers(
+    fmt: str, width: str, low: int, high: int
+) -> "tuple[Callable[[bytearray, int], None], Callable[[bytearray, int, int], None]]":
+    packer = struct.Struct(fmt)
+    pack = packer.pack
+    pack_into = packer.pack_into
+    size = packer.size
+
+    def append(bb: bytearray, value: int) -> None:
+        if value < low or value > high:
+            _out_of_range(value, width)
+        bb += pack(value)
+
+    def set_at(bb: bytearray, offset: int, value: int) -> None:
+        if offset < 0 or offset + size > len(bb):
+            _out_of_span(len(bb), offset)
+        if value < low or value > high:
+            _out_of_range(value, width)
+        pack_into(bb, offset, value)
+
+    return append, set_at
+
+
+def _full_writers(
+    fmt: str,
+) -> "tuple[Callable[[bytearray, int], None], Callable[[bytearray, int, int], None]]":
+    packer = struct.Struct(fmt)
+    pack = packer.pack
+    pack_into = packer.pack_into
+    size = packer.size
+
+    def append(bb: bytearray, value: int) -> None:
+        bb += pack(value)
+
+    def set_at(bb: bytearray, offset: int, value: int) -> None:
+        if offset < 0 or offset + size > len(bb):
+            _out_of_span(len(bb), offset)
+        pack_into(bb, offset, value)
+
+    return append, set_at
+
+
+def _f32_writers(
+    fmt: str,
+) -> "tuple[Callable[[bytearray, float], None], Callable[[bytearray, int, float], None]]":
+    append_bits, set_bits = _full_writers(fmt)
+
+    def append(bb: bytearray, value: float) -> None:
+        append_bits(bb, float64_to_float32_bits(value))
+
+    def set_at(bb: bytearray, offset: int, value: float) -> None:
+        set_bits(bb, offset, float64_to_float32_bits(value))
+
+    return append, set_at
+
+
+def _f64_writers(
+    fmt: str,
+) -> "tuple[Callable[[bytearray, float], None], Callable[[bytearray, int, float], None]]":
+    packer = struct.Struct(fmt)
+    pack = packer.pack
+    pack_into = packer.pack_into
+    nan_bits = struct.Struct(fmt[0] + "Q").pack(0x7FF8_0000_0000_0000)
+
+    def append(bb: bytearray, value: float) -> None:
+        if isnan(value):
+            bb += nan_bits
+        else:
+            bb += pack(value)
+
+    def set_at(bb: bytearray, offset: int, value: float) -> None:
+        if offset < 0 or offset + 8 > len(bb):
+            _out_of_span(len(bb), offset)
+        if isnan(value):
+            bb[offset : offset + 8] = nan_bits
+        else:
+            pack_into(bb, offset, value)
+
+    return append, set_at
+
+
+def bytes_get(b: bytes, index: int) -> int:
+    if index < 0 or index >= len(b):
+        _out_of_span(len(b), index)
+    return b[index]
+
+
+def bytes_slice(b: bytes, begin: int, end: int) -> bytes:
+    length = len(b)
+    return bytes(memoryview(b)[min(max(begin, 0), length) : min(max(end, 0), length)])
+
+
+def bytes_concat(parts: Sequence[bytes]) -> bytes:
+    return b"".join(parts)
+
+
+bytes_get_u8 = bytes_get
+bytes_get_i8 = _reader(">b")
+bytes_get_u16_be = _reader(">H")
+bytes_get_u16_le = _reader("<H")
+bytes_get_i16_be = _reader(">h")
+bytes_get_i16_le = _reader("<h")
+bytes_get_i32_be = _reader(">i")
+bytes_get_i32_le = _reader("<i")
+bytes_get_u32_be = _reader(">I")
+bytes_get_u32_le = _reader("<I")
+bytes_get_i64_be = _reader(">q")
+bytes_get_i64_le = _reader("<q")
+bytes_get_u64_bits_be = bytes_get_i64_be
+bytes_get_u64_bits_le = bytes_get_i64_le
+bytes_get_f32_be = _reader(">f")
+bytes_get_f32_le = _reader("<f")
+bytes_get_f64_be = _reader(">d")
+bytes_get_f64_le = _reader("<d")
+
+bytes_builder_append_u8, bytes_builder_set_u8 = _int_writers(">B", "u8", 0, 0xFF)
+bytes_builder_append_i8, bytes_builder_set_i8 = _int_writers(">b", "i8", -0x80, 0x7F)
+bytes_builder_append_u16_be, bytes_builder_set_u16_be = _int_writers(">H", "u16", 0, 0xFFFF)
+bytes_builder_append_u16_le, bytes_builder_set_u16_le = _int_writers("<H", "u16", 0, 0xFFFF)
+bytes_builder_append_i16_be, bytes_builder_set_i16_be = _int_writers(">h", "i16", -0x8000, 0x7FFF)
+bytes_builder_append_i16_le, bytes_builder_set_i16_le = _int_writers("<h", "i16", -0x8000, 0x7FFF)
+bytes_builder_append_i32_be, bytes_builder_set_i32_be = _full_writers(">i")
+bytes_builder_append_i32_le, bytes_builder_set_i32_le = _full_writers("<i")
+bytes_builder_append_u32_be, bytes_builder_set_u32_be = _int_writers(">I", "u32", 0, 0xFFFF_FFFF)
+bytes_builder_append_u32_le, bytes_builder_set_u32_le = _int_writers("<I", "u32", 0, 0xFFFF_FFFF)
+bytes_builder_append_i64_be, bytes_builder_set_i64_be = _full_writers(">q")
+bytes_builder_append_i64_le, bytes_builder_set_i64_le = _full_writers("<q")
+bytes_builder_append_u64_bits_be = bytes_builder_append_i64_be
+bytes_builder_append_u64_bits_le = bytes_builder_append_i64_le
+bytes_builder_set_u64_bits_be = bytes_builder_set_i64_be
+bytes_builder_set_u64_bits_le = bytes_builder_set_i64_le
+bytes_builder_append_f32_be, bytes_builder_set_f32_be = _f32_writers(">i")
+bytes_builder_append_f32_le, bytes_builder_set_f32_le = _f32_writers("<i")
+bytes_builder_append_f64_be, bytes_builder_set_f64_be = _f64_writers(">d")
+bytes_builder_append_f64_le, bytes_builder_set_f64_le = _f64_writers("<d")
+
+
+def _scalar(c: str) -> str:
+    if 0xD800 <= ord(c) <= 0xDFFF:
+        return chr(0xFFFD)
+    return c
+
+
+def string_to_utf8(s: str) -> bytes:
+    try:
+        return s.encode("utf-8")
+    except UnicodeEncodeError:
+        return "".join(map(_scalar, s)).encode("utf-8")
+
+
+def bytes_builder_append_utf8(bb: bytearray, s: str) -> None:
+    bb += string_to_utf8(s)
+
+
+def string_from_utf8(b: bytes) -> str:
+    try:
+        return str(b, "utf-8")
+    except UnicodeDecodeError:
+        return cast(str, bubble())
+
+
+def string_from_utf8_lossy(b: bytes) -> str:
+    return str(b, "utf-8", "replace")
+
+
 def string_get(s: str, i: int) -> int:
     if 0 <= i < len(s):
         return ord(s[i])
@@ -800,6 +1027,10 @@ def string_to_int64(string: str, radix: Optional[int] = None) -> int:
     if -0x8000_0000_0000_0000 <= value <= 0x7FFF_FFFF_FFFF_FFFF:
         return value
     raise OverflowError()
+
+
+def from_valid_utf8(b: bytes, begin: int, end: int) -> str:
+    return str(b[begin:end], "utf-8")
 
 
 def list_filter(lst: Sequence[T], predicate: Callable[[T], bool]) -> Sequence[T]:

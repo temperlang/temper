@@ -7,6 +7,10 @@ on as written on the interpreter and dynamically typed backends, as in
 Kotlin's interpreter, and fails there on statically typed ones, whose
 compilers would reject it.
 
+```text
+@meta:arg expectRunFailure = true,
+```
+
     export let good(x: Int): Int { x + 1 }
 
 A value that doesn't fit its place (a type-only error), an undeclared
@@ -87,4 +91,13 @@ The type-only errors, which run on where ill-typed code runs:
 
 ```log cpp csharp java rust
 caught -1 -1 dropped
+```
+
+A panic with a message ends the run, saying it:
+
+    let stop(why: String): Int { panic("stopped: ${why}") }
+    console.log("${stop("${good(2)} reasons")}");
+
+```panic
+stopped: 3 reasons
 ```

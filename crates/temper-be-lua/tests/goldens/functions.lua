@@ -18,7 +18,7 @@ local function makeCounter(start)
   local count = start
   ---@return integer
   local function fn()
-    count = temper.int32_add(count, 1)
+    count = count + 1 > 2147483647 and count + 1 - 4294967296 or count + 1
     return count
   end
   return fn
@@ -40,7 +40,7 @@ end
 ---@param x integer
 ---@return integer
 local function addOne(x)
-  return temper.int32_add(x, 1)
+  return x + 1 > 2147483647 and x + 1 - 4294967296 or x + 1
 end
 
 ---@class functions.Scaler
@@ -90,7 +90,7 @@ local function drive(steps, body)
     local s = 0
     while s < steps do
       temper.generator_next(g)
-      s = temper.int32_add(s, 1)
+      s = s + 1 > 2147483647 and s + 1 - 4294967296 or s + 1
     end
   end
 end
@@ -106,11 +106,11 @@ local function sumFrom(xs, least)
     while i < length do
       repeat
         local x = temper.list_get(xs, i)
-        i = temper.int32_add(i, 1)
+        i = i + 1 > 2147483647 and i + 1 - 4294967296 or i + 1
         if x < least then
           break
         end
-        sum = temper.int32_add(sum, x)
+        sum = sum + x < -2147483648 and sum + x + 4294967296 or (sum + x > 2147483647 and sum + x - 4294967296 or sum + x)
       until true
     end
   end
@@ -127,7 +127,7 @@ local function doubles(s)
     local prev = i
     while i - end_ < 0 do
       if prev - i < 0 and temper.string_get(s, prev) == temper.string_get(s, i) then
-        n = temper.int32_add(n, 1)
+        n = n + 1 > 2147483647 and n + 1 - 4294967296 or n + 1
       end
       prev = i
       i = temper.string_next(s, i)
@@ -148,23 +148,23 @@ local function climb(x)
       if n <= x then
         return 0
       else
-        return temper.int32_add(down(temper.int32_sub(n, 1)), 1)
+        return temper.int32_add(down(n - 1 < -2147483648 and n - 1 + 4294967296 or n - 1), 1)
       end
     end
     d = down(3)
   else
     return -1
   end
-  d = temper.int32_add(d, 1)
+  d = d + 1 > 2147483647 and d + 1 - 4294967296 or d + 1
   if d == 4 then
-    local top = temper.int32_add(d, 1)
+    local top = d + 1 > 2147483647 and d + 1 - 4294967296 or d + 1
     ---@param n integer
     ---@return integer
     local function up(n)
       if n >= top then
         return n
       else
-        return up(temper.int32_add(n, 1))
+        return up(n + 1 > 2147483647 and n + 1 - 4294967296 or n + 1)
       end
     end
     return up(d)
@@ -262,7 +262,7 @@ local function stringPadded(s, n, fill)
     local i = 0
     while i < n do
       out = out .. fill
-      i = temper.int32_add(i, 1)
+      i = i + 1 > 2147483647 and i + 1 - 4294967296 or i + 1
     end
   end
   return out
@@ -296,7 +296,7 @@ local ns = { 5, 2, 8, 1, 4 }
 local doubled = temper.listed_map(ns, function(n) return temper.int32_mul(n, 2) end)
 local big = temper.listed_filter(doubled, function(n) return n > 4 end)
 temper.log(temper.listed_join(big, ", ", function(n) return tostring(n) end))
-local order = temper.listed_sorted(ns, function(a, b) return temper.int32_sub(a, b) end)
+local order = temper.listed_sorted(ns, function(a, b) return a - b < -2147483648 and a - b + 4294967296 or (a - b > 2147483647 and a - b - 4294967296 or a - b) end)
 temper.log(temper.listed_join(order, " ", function(n) return tostring(n) end))
 local total = 0
 do
@@ -304,8 +304,8 @@ do
   local i2 = 0
   while i2 < length do
     local n = temper.list_get(ns, i2)
-    i2 = temper.int32_add(i2, 1)
-    total = temper.int32_add(total, n)
+    i2 = i2 + 1 > 2147483647 and i2 + 1 - 4294967296 or i2 + 1
+    total = total + n < -2147483648 and total + n + 4294967296 or (total + n > 2147483647 and total + n - 4294967296 or total + n)
   end
 end
 temper.log("total " .. total)
@@ -318,7 +318,7 @@ do
   while i < 3 do
     local k = temper.int32_mul(i, 10)
     temper.listbuilder_add(makers, function() return k end)
-    i = temper.int32_add(i, 1)
+    i = i + 1 > 2147483647 and i + 1 - 4294967296 or i + 1
   end
 end
 temper.log(temper.listed_join(makers, " ", function(c) return tostring(c()) end))
@@ -331,8 +331,8 @@ local function fn8()
       local j = temper.int32_mul(i, 10)
       temper.listbuilder_add(fs, function() return j end)
       temper.yield()
-      temper.listbuilder_add(fs, function() return temper.int32_add(j, 1) end)
-      i = temper.int32_add(i, 1)
+      temper.listbuilder_add(fs, function() return j + 1 > 2147483647 and j + 1 - 4294967296 or j + 1 end)
+      i = i + 1 > 2147483647 and i + 1 - 4294967296 or i + 1
     end
   end
   temper.log(temper.listed_join(fs, " ", function(c) return tostring(c()) end))
@@ -344,7 +344,7 @@ temper.log("sum " .. sumFrom(ns, 4) .. " doubles " .. doubles("bookkeeper"))
 temper.log("climb " .. climb(0) .. " " .. climb(1))
 local gate = Gate()
 temper.log("gate " .. tostring(gate:allows(0)) .. " " .. gate:passed(4))
-gate.check = function(x) return temper.int32_sub(x, 1) end
+gate.check = function(x) return x - 1 < -2147483648 and x - 1 + 4294967296 or x - 1 end
 temper.log("gate " .. tostring(gate:allows(1)) .. " " .. tostring(gate:allows(2)) .. " " .. gate:passed(4))
 local none = gate:allows(0) and 3 or temper.null
 temper.log(tostring(stringIsPalindrome("step on no pets")) .. " " .. tostring(stringIsPalindrome("steps")))
@@ -357,7 +357,7 @@ local named = temper.map_constructor({ temper.pair_constructor("a", 1), temper.p
 local entries = temper.mapped_tolistwith(named, function(k, v) return k .. "=" .. v end)
 temper.log(temper.list_get(tags, 0) .. temper.list_get(tags, 4) .. " " .. digits .. " " .. temper.listed_join(entries, ",", function(e) return e end))
 local hashed = listFirstThrough({ 3 }, function(n) return "#" .. n end)
-local bumped = listFirstThrough({ 3 }, function(n) return temper.int32_add(n, 1) end)
+local bumped = listFirstThrough({ 3 }, function(n) return n + 1 > 2147483647 and n + 1 - 4294967296 or n + 1 end)
 temper.log(hashed .. " " .. bumped .. " " .. listFirstOr({ 4, 5 }, 0))
 
 return {}

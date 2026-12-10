@@ -38,6 +38,7 @@ function comparePositions(s, a, b) {
   } catch {
     t$0 = "?";
   }
+  const t$2 = relPos;
   /** @type {string} */
   let t$1;
   try {
@@ -45,7 +46,7 @@ function comparePositions(s, a, b) {
   } catch {
     t$1 = "?";
   }
-  console.log(`'${t$0}' is ${relPos} '${t$1}' in "${s}".`);
+  console.log(`'${t$0}' is ${t$2} '${t$1}' in "${s}".`);
 }
 
 /**
@@ -123,13 +124,13 @@ const s = "cookie";
     const c = listedGet(/** @type {number[]} */ (list), i);
     i = (i + 1) | 0;
     /** @type {string} */
-    let t$2;
+    let t$3;
     try {
-      t$2 = stringFromCodePoint(c);
+      t$3 = stringFromCodePoint(c);
     } catch {
-      t$2 = "?";
+      t$3 = "?";
     }
-    console.log(`'${t$2}' in "${s}": ${has0(s, c) ? "y" : "n"}, ${has1(s, c) ? "y" : "n"}, ${has2(s, c) ? "y" : "n"}, ${has3(s, c) ? "y" : "n"}, ${has4(s, c) ? "y" : "n"}`);
+    console.log(`'${t$3}' in "${s}": ${has0(s, c) ? "y" : "n"}, ${has1(s, c) ? "y" : "n"}, ${has2(s, c) ? "y" : "n"}, ${has3(s, c) ? "y" : "n"}, ${has4(s, c) ? "y" : "n"}`);
   }
 }
 {

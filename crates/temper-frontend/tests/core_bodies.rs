@@ -24,11 +24,12 @@
 //! on backends, and what the runs found, is in `notes/core-bodies.md`.
 
 use std::collections::BTreeMap;
+use std::sync::OnceLock;
 use temper_frontend::interp::core_bodies::members;
 use temper_frontend::interp::{Run, run_tests, run_tests_with_core_bodies};
 use temper_frontend::library::{Level, Library};
 use temper_frontend::project::{load_imports, source_kind};
-use temper_frontend::settle::settle;
+use temper_frontend::settle::{Settled, settle};
 use temper_frontend::sources::Sources;
 use temper_syntax::lex::SourceKind;
 use temper_syntax::tree::NodeKind;
@@ -36,6 +37,32 @@ use temper_syntax::tree::NodeKind;
 /// Steps each case may take: enough for every case by far, while a case
 /// that loops forever ends quickly.
 const FUEL: u64 = 1_000_000;
+
+/// Runs a test on a thread with room for settling's and the
+/// interpreter's recursion.
+fn with_stack(test: impl FnOnce() + Send + 'static) {
+    std::thread::Builder::new()
+        .stack_size(64 << 20)
+        .spawn(test)
+        .unwrap()
+        .join()
+        .unwrap();
+}
+
+/// A library of core's files.
+fn core_library() -> Library {
+    let mut library = Library::new();
+    for (path, text) in temper_frontend::corelib::SOURCES {
+        library.add_file(&format!("core/{path}"), text, source_kind(path));
+    }
+    library
+}
+
+/// Core alone, settled once for the tests that read it so.
+fn core_alone() -> &'static Settled {
+    static CORE: OnceLock<Settled> = OnceLock::new();
+    CORE.get_or_init(|| settle(core_library()))
+}
 
 /// Helpers that show results as strings, built on bodiless members so
 /// that both runs show them alike.
@@ -59,6 +86,39 @@ let codePoints(s: String): String {
   let out = new ListBuilder<Int>();
   for (var i = String.begin; s.hasIndex(i); i = s.next(i)) { out.add(s[i]); }
   showInts(out)
+}
+let showBytes(b: Bytes): String {
+  let out = new ListBuilder<Int>();
+  for (var i = 0; i < b.length; i += 1) { out.add(b[i]); }
+  showInts(out)
+}
+let bytesOf(xs: List<Int>): Bytes {
+  let b = new BytesBuilder();
+  for (let x of xs) { b.appendU8(x) }
+  b.toBytes()
+}
+let utf8Cases(): List<Bytes> {
+  [bytesOf([0x41, 0xC3, 0xA9, 0xE2, 0x82, 0xAC, 0xF0, 0x9F, 0x98, 0x80, 0xF4, 0x8F, 0xBF, 0xBF]),
+    bytesOf([0xC0, 0xAF]), bytesOf([0xED, 0xA0, 0x80]), bytesOf([0xF4, 0x90, 0x80, 0x80]),
+    bytesOf([0xE2, 0x82]), bytesOf([0xE1, 0x80, 0xE2, 0xF0, 0x91, 0x92, 0xF1, 0xBF, 0x41]),
+    bytesOf([0xE0, 0x9F, 0x80]), bytesOf([0xEF, 0xBF, 0xBF, 0xF0, 0x90, 0x80, 0x80]),
+    bytesOf([0x80]), bytesOf([0xF5, 0x80]), bytesOf([])]
+}
+let showFloats(xs: List<Float64>, show: fn (Float64): String): String {
+  xs.join(",") { (x: Float64): String => show(x) }
+}
+let float32Edges(): List<Float64> {
+  let two = 2.0;
+  let inf = 1.0e308 * 10.0;
+  let largest = (two - two ** -23.0) * two ** 127.0;
+  [0.0, -0.0, 1.0 / 3.0, 1.0 + two ** -24.0, 1.0 + 3.0 * two ** -24.0, largest,
+    largest + two ** 102.0, largest + two ** 103.0, 0.0 - largest - two ** 103.0,
+    two ** -149.0, two ** -150.0, 1.5 * two ** -149.0, 2.5 * two ** -149.0,
+    two ** -126.0 - two ** -150.0, 1.0e-300, -1.0e-300, inf, 0.0 - inf, NaN]
+}
+let float32Bits(): List<Int> {
+  [0, -0x7FFFFFFF - 1, 1, 0x7FFFFF, 0x800000, 0x3F800000, 0x3EAAAAAB, 0x7F7FFFFF,
+    0x7F800000, -0x800000, 0x7FC00000, 0x7FC00001, -0x7FFFFFFF]
 }
 let sampleMap(): Map<String, Int> { new Map([new Pair("a", 1), new Pair("b", 2)]) }
 let sampleBuilder(): MapBuilder<String, Int> {
@@ -116,6 +176,8 @@ String.forEach let out = new ListBuilder<Int>(); "".forEach { (c: Int): Void => 
 String.forEach let out = new ListBuilder<Int>(); "a😀é".forEach { (c: Int): Void => out.add(c) }; showInts(out)
 String.forEach let out = new ListBuilder<Int>(); for (let c: Int of "ab") { out.add(c) }; showInts(out)
 String.toString "éx".toString()
+String.fromUtf8 utf8Cases().join("|") { (b: Bytes): String => codePoints(String.fromUtf8(b) orelse "bubble") }
+String.fromUtf8Lossy utf8Cases().join("|") { (b: Bytes): String => codePoints(String.fromUtf8Lossy(b)) }
 String.toString "".toString()
 # StringBuilder
 StringBuilder let b = new StringBuilder(); b.toString()
@@ -237,6 +299,17 @@ Float64.near showBool((-0.0).near(0.0, 0.0, 0.0))
 Float64.succ 1.5.succ().toString()
 Float64.succ 1e16.succ().toString()
 Float64.pred (-0.5).pred().toString()
+Float64.toFloat32Bits showFloats(float32Edges()) { (x: Float64): String => x.toFloat32Bits().toString() }
+Float64.roundToFloat32 showFloats(float32Edges()) { (x: Float64): String => x.roundToFloat32().toString() }
+Float64.fromFloat32Bits float32Bits().join(",") { (x: Int): String => Float64.fromFloat32Bits(x).toString() }
+Bytes.getF32Be let b = new BytesBuilder(); for (let x of float32Bits()) { b.appendI32Be(x) }; let bytes = b.toBytes(); [0, 4, 24, 48].join(",") { (i: Int): String => bytes.getF32Be(i).toString() }
+Bytes.getF32Le let b = new BytesBuilder(); for (let x of float32Bits()) { b.appendI32Le(x) }; let bytes = b.toBytes(); [0, 4, 24, 48].join(",") { (i: Int): String => bytes.getF32Le(i).toString() }
+Bytes.getF32Be let b = new BytesBuilder(); b.appendI32Be(1); let bytes = b.toBytes(); bytes.getF32Be(1).toString()
+BytesBuilder.appendF32Be let b = new BytesBuilder(); for (let x of float32Edges()) { b.appendF32Be(x) }; showBytes(b.toBytes())
+BytesBuilder.appendF32Le let b = new BytesBuilder(); for (let x of float32Edges()) { b.appendF32Le(x) }; showBytes(b.toBytes())
+BytesBuilder.setF32Be let b = new BytesBuilder(); b.appendI64Be(0i64); b.setF32Be(2, 1.0 / 3.0); showBytes(b.toBytes())
+BytesBuilder.setF32Le let b = new BytesBuilder(); b.appendI64Be(0i64); b.setF32Le(4, -0.0); showBytes(b.toBytes())
+BytesBuilder.setF32Le let b = new BytesBuilder(); b.appendI32Be(0); b.setF32Le(1, 1.0); showBytes(b.toBytes())
 Float64.e Float64.e.toString()
 Float64.pi Float64.pi.toString()
 # Empty, generators, and other functions
@@ -329,12 +402,9 @@ fn cases_source(expected: Option<&BTreeMap<usize, String>>) -> String {
 }
 
 /// The library of cases, core, and std, settled.
-fn settled() -> temper_frontend::settle::Settled {
+fn settled() -> Settled {
     let source = cases_source(None);
-    let mut library = Library::new();
-    for (path, text) in temper_frontend::corelib::SOURCES {
-        library.add_file(&format!("core/{path}"), text, source_kind(path));
-    }
+    let mut library = core_library();
     library.add_file("cases/cases.temper", &source, SourceKind::Standalone);
     load_imports(&Sources::standard(), &mut library);
     let settled = settle(library);
@@ -392,64 +462,97 @@ fn case_names() -> Vec<String> {
 
 #[test]
 fn bodies_agree_with_natives() {
-    std::thread::Builder::new()
-        .stack_size(64 << 20)
-        .spawn(|| {
-            let settled = settled();
-            let natives = results(&run_tests(&settled, Some(FUEL)));
-            let (run, ran) = run_tests_with_core_bodies(&settled, Some(FUEL));
-            let bodies = results(&run);
-            // A library of the cases, asserting the bodies' results, for
-            // `temper test -b …` to check backends' connections against.
-            if let Some(dir) = std::env::var_os("CORE_BODIES_LIBRARY") {
-                let src = std::path::Path::new(&dir).join("src");
-                std::fs::create_dir_all(&src).unwrap();
-                let config = "# Core bodies\n\n    export let name = \"core-bodies\";\n";
-                std::fs::write(src.join("config.temper.md"), config).unwrap();
-                std::fs::write(src.join("cases.temper"), cases_source(Some(&bodies))).unwrap();
-                let names: Vec<String> = (case_names().iter().enumerate())
-                    .map(|(i, name)| format!("c{i} {name}"))
-                    .collect();
-                let names = names.join("\n") + "\n";
-                std::fs::write(std::path::Path::new(&dir).join("cases.txt"), names).unwrap();
-            }
-            let show = std::env::var_os("CORE_BODIES_SHOW").is_some();
-            let mut found = Vec::new();
-            for (i, name) in case_names().into_iter().enumerate() {
-                let missing = || "(no result)".to_string();
-                let native = natives.get(&i).cloned().unwrap_or_else(missing);
-                let body = bodies.get(&i).cloned().unwrap_or_else(missing);
-                if show {
-                    println!("{name}\n  native: {native}\n  body:   {body}");
-                }
-                if native != body {
-                    found.push((name, native, body));
-                }
-            }
-            let known: Vec<(String, String, String)> = (KNOWN.iter())
-                .map(|&(c, n, b)| (c.to_string(), n.to_string(), b.to_string()))
+    with_stack(|| {
+        let settled = settled();
+        let natives = results(&run_tests(&settled, Some(FUEL)));
+        let (run, ran) = run_tests_with_core_bodies(&settled, Some(FUEL));
+        let bodies = results(&run);
+        // A library of the cases, asserting the bodies' results, for
+        // `temper test -b …` to check backends' connections against.
+        if let Some(dir) = std::env::var_os("CORE_BODIES_LIBRARY") {
+            let src = std::path::Path::new(&dir).join("src");
+            std::fs::create_dir_all(&src).unwrap();
+            let config = "# Core bodies\n\n    export let name = \"core-bodies\";\n";
+            std::fs::write(src.join("config.temper.md"), config).unwrap();
+            std::fs::write(src.join("cases.temper"), cases_source(Some(&bodies))).unwrap();
+            let names: Vec<String> = (case_names().iter().enumerate())
+                .map(|(i, name)| format!("c{i} {name}"))
                 .collect();
-            assert_eq!(found, known, "where natives and bodies disagree");
-            // Every body runs in some case, but those listed.
+            let names = names.join("\n") + "\n";
+            std::fs::write(std::path::Path::new(&dir).join("cases.txt"), names).unwrap();
+        }
+        let show = std::env::var_os("CORE_BODIES_SHOW").is_some();
+        let mut found = Vec::new();
+        for (i, name) in case_names().into_iter().enumerate() {
+            let missing = || "(no result)".to_string();
+            let native = natives.get(&i).cloned().unwrap_or_else(missing);
+            let body = bodies.get(&i).cloned().unwrap_or_else(missing);
             if show {
-                for (label, f) in members(&settled) {
-                    let ran = ran.binary_search(&f).is_ok();
-                    println!("member {label}{}", if ran { "" } else { " (not run)" });
-                }
+                println!("{name}\n  native: {native}\n  body:   {body}");
             }
-            // By label, whichever of core's files declares each.
-            let mut not_run: Vec<String> = (members(&settled).into_iter())
-                .filter(|(_, f)| ran.binary_search(f).is_err())
-                .map(|(label, _)| label)
-                .collect();
-            not_run.sort();
-            let mut listed: Vec<&str> = NOT_RUN.iter().map(|&(label, _)| label).collect();
-            listed.sort();
-            assert_eq!(not_run, listed, "core's bodies that no case runs");
-        })
-        .unwrap()
-        .join()
-        .unwrap();
+            if native != body {
+                found.push((name, native, body));
+            }
+        }
+        let known: Vec<(String, String, String)> = (KNOWN.iter())
+            .map(|&(c, n, b)| (c.to_string(), n.to_string(), b.to_string()))
+            .collect();
+        assert_eq!(found, known, "where natives and bodies disagree");
+        // Every body runs in some case, but those listed.
+        if show {
+            for (label, f) in members(&settled) {
+                let ran = ran.binary_search(&f).is_ok();
+                println!("member {label}{}", if ran { "" } else { " (not run)" });
+            }
+        }
+        // By label, whichever of core's files declares each.
+        let mut not_run: Vec<String> = (members(&settled).into_iter())
+            .filter(|(_, f)| ran.binary_search(f).is_err())
+            .map(|(label, _)| label)
+            .collect();
+        not_run.sort();
+        let mut listed: Vec<&str> = NOT_RUN.iter().map(|&(label, _)| label).collect();
+        listed.sort();
+        assert_eq!(not_run, listed, "core's bodies that no case runs");
+    });
+}
+
+const TRANSLATED: &[&str] = &[
+    "core.type Boolean.toString()",
+    "core.type Bytes.getF32Be()",
+    "core.type Bytes.getF32Le()",
+    "core.type BytesBuilder.appendF32Be()",
+    "core.type BytesBuilder.appendF32Le()",
+    "core.type BytesBuilder.setF32Be()",
+    "core.type BytesBuilder.setF32Le()",
+    "core.type Float64.fromFloat32Bits()",
+    "core.type Float64.near()",
+    "core.type Float64.roundToFloat32()",
+    "core.type Float64.toFloat32Bits()",
+    "core.type Int32.get signum()",
+    "core.type Int32.max()",
+    "core.type Int32.min()",
+    "core.type Int64.max()",
+    "core.type Int64.min()",
+    "core.type String.fromUtf8()",
+    "core.type String.fromUtf8Lossy()",
+    "core.type String.get isEmpty()",
+    "core.type String.indexOf()",
+    "core.type String.step()",
+    "core.type String.toString()",
+    "core.type StringBuilder.appendBetween()",
+    "core.type StringBuilder.appendCodePoint()",
+];
+
+#[test]
+fn bodies_translate_to_tmpl() {
+    with_stack(|| {
+        let bodies = temper_frontend::to_tmpl::bodies::core_bodies();
+        let problems = temper_tmpl::validate(&bodies.program, &temper_tmpl::Profile::full());
+        assert_eq!(problems, Vec::new());
+        let found: Vec<&str> = bodies.members().collect();
+        assert_eq!(found, TRANSLATED);
+    });
 }
 
 /// Core's classes keep no field that only describes a host's
@@ -461,44 +564,32 @@ fn fields_are_cores_own_state() {
     use temper_frontend::core::{
         CLASS_INTERFACE, MEMBER_STATIC, ROLE_MASK, class_parts, let_parts,
     };
-    std::thread::Builder::new()
-        .stack_size(64 << 20)
-        .spawn(|| {
-            let mut library = Library::new();
-            for (path, text) in temper_frontend::corelib::SOURCES {
-                library.add_file(&format!("core/{path}"), text, source_kind(path));
-            }
-            let settled = settle(library);
-            let (lib, tree) = (&settled.library, &settled.library.tree);
-            let text_of = |node| lib.name(node).map_or("?", |n| lib.names.get(n));
-            let mut unset = Vec::new();
-            for module in &settled.modules {
-                for &class in &module.top_levels {
-                    if tree.kind(class) != NodeKind::Class
-                        || tree.data(class) & CLASS_INTERFACE != 0
-                    {
+    with_stack(|| {
+        let settled = core_alone();
+        let (lib, tree) = (&settled.library, &settled.library.tree);
+        let text_of = |node| lib.name(node).map_or("?", |n| lib.names.get(n));
+        let mut unset = Vec::new();
+        for module in &settled.modules {
+            for &class in &module.top_levels {
+                if tree.kind(class) != NodeKind::Class || tree.data(class) & CLASS_INTERFACE != 0 {
+                    continue;
+                }
+                let (name, _, members) = class_parts(tree, class);
+                let text = lib.source_text(tree.span(class));
+                for &m in members {
+                    let data = tree.data(m);
+                    if tree.kind(m) != NodeKind::Let || data & (ROLE_MASK | MEMBER_STATIC) != 0 {
                         continue;
                     }
-                    let (name, _, members) = class_parts(tree, class);
-                    let text = lib.source_text(tree.span(class));
-                    for &m in members {
-                        let data = tree.data(m);
-                        if tree.kind(m) != NodeKind::Let || data & (ROLE_MASK | MEMBER_STATIC) != 0
-                        {
-                            continue;
-                        }
-                        let (field, _, init) = let_parts(tree, m);
-                        if init.is_none() && !assigns(text, text_of(field)) {
-                            unset.push(format!("{}.{}", text_of(name), text_of(field)));
-                        }
+                    let (field, _, init) = let_parts(tree, m);
+                    if init.is_none() && !assigns(text, text_of(field)) {
+                        unset.push(format!("{}.{}", text_of(name), text_of(field)));
                     }
                 }
             }
-            assert_eq!(unset, Vec::<String>::new(), "fields nothing in core sets");
-        })
-        .unwrap()
-        .join()
-        .unwrap();
+        }
+        assert_eq!(unset, Vec::<String>::new(), "fields nothing in core sets");
+    });
 }
 
 /// Whether `text` assigns `name`, as `name = …` or `this.name = …`.
@@ -536,6 +627,8 @@ const UNCONNECTED: &[(&str, &str)] = &[
         "GlobalConsole.log",
         "the console is the host's, as getConsole() is connected",
     ),
+    ("utf8SequenceLength", "private: fromUtf8's and fromUtf8Lossy's"),
+    ("utf8ValidUntil", "as above"),
 ];
 
 /// Each of core's bodies is `@connected`, so the interpreter's native
@@ -545,51 +638,42 @@ const UNCONNECTED: &[(&str, &str)] = &[
 fn unconnected_bodies_are_listed() {
     use temper_frontend::core::{MEMBER_CONNECTED, ROLE_CONSTRUCTOR, ROLE_MASK, class_parts};
     use temper_frontend::core::{let_parts, member_fn};
-    std::thread::Builder::new()
-        .stack_size(64 << 20)
-        .spawn(|| {
-            let mut library = Library::new();
-            for (path, text) in temper_frontend::corelib::SOURCES {
-                library.add_file(&format!("core/{path}"), text, source_kind(path));
-            }
-            let settled = settle(library);
-            let (lib, tree) = (&settled.library, &settled.library.tree);
-            let text_of = |node| lib.name(node).map_or("?", |n| lib.names.get(n));
-            let connected =
-                |decl| tree.data(decl) & MEMBER_CONNECTED != 0 || lib.connected.contains_key(&decl);
-            let mut found = Vec::new();
-            for module in &settled.modules {
-                for &top in &module.top_levels {
-                    match tree.kind(top) {
-                        NodeKind::Class => {
-                            let (class, _, members) = class_parts(tree, top);
-                            for &m in members {
-                                if member_fn(tree, m).is_none() || connected(m) {
-                                    continue;
-                                }
-                                let member = match tree.data(m) & ROLE_MASK {
-                                    ROLE_CONSTRUCTOR => "constructor",
-                                    _ => text_of(let_parts(tree, m).0),
-                                };
-                                found.push(format!("{}.{member}", text_of(class)));
+    with_stack(|| {
+        let settled = core_alone();
+        let (lib, tree) = (&settled.library, &settled.library.tree);
+        let text_of = |node| lib.name(node).map_or("?", |n| lib.names.get(n));
+        let connected =
+            |decl| tree.data(decl) & MEMBER_CONNECTED != 0 || lib.connected.contains_key(&decl);
+        let mut found = Vec::new();
+        for module in &settled.modules {
+            for &top in &module.top_levels {
+                match tree.kind(top) {
+                    NodeKind::Class => {
+                        let (class, _, members) = class_parts(tree, top);
+                        for &m in members {
+                            if member_fn(tree, m).is_none() || connected(m) {
+                                continue;
                             }
+                            let member = match tree.data(m) & ROLE_MASK {
+                                ROLE_CONSTRUCTOR => "constructor",
+                                _ => text_of(let_parts(tree, m).0),
+                            };
+                            found.push(format!("{}.{member}", text_of(class)));
                         }
-                        NodeKind::Let if member_fn(tree, top).is_some() && !connected(top) => {
-                            found.push(text_of(let_parts(tree, top).0).to_string());
-                        }
-                        _ => {}
                     }
+                    NodeKind::Let if member_fn(tree, top).is_some() && !connected(top) => {
+                        found.push(text_of(let_parts(tree, top).0).to_string());
+                    }
+                    _ => {}
                 }
             }
-            found.sort();
-            let mut listed: Vec<String> = UNCONNECTED
-                .iter()
-                .map(|&(label, _)| label.to_string())
-                .collect();
-            listed.sort();
-            assert_eq!(found, listed, "core's bodies that aren't @connected");
-        })
-        .unwrap()
-        .join()
-        .unwrap();
+        }
+        found.sort();
+        let mut listed: Vec<String> = UNCONNECTED
+            .iter()
+            .map(|&(label, _)| label.to_string())
+            .collect();
+        listed.sort();
+        assert_eq!(found, listed, "core's bodies that aren't @connected");
+    });
 }

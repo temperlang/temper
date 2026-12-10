@@ -36,6 +36,7 @@ namespace temper_globals {
 extern temper::core::GlobalSlot<temper::core::Str> greeting;
 extern temper::core::GlobalSlot<int32_t> total;
 extern temper::core::GlobalSlot<int32_t> ticks;
+extern temper::core::GlobalSlot<int32_t> stored;
 extern temper::core::GlobalSlot<std::shared_ptr<Palette>> favorite;
 }  // namespace temper_globals
 
@@ -46,9 +47,13 @@ int32_t total();
 // The module's functions write it, so this reads it under their
 // lock and gives a copy.
 int32_t ticks();
+// The module's functions write it, so this reads it under their
+// lock and gives a copy.
+int32_t stored();
 std::shared_ptr<Palette> const & favorite();
 
 void tick();
+void store(int32_t n);
 temper::core::Str report();
 
 }  // namespace module_state
@@ -74,6 +79,7 @@ static core::GlobalSlot<int32_t> count;
 static core::GlobalSlot<int32_t> limit;
 core::GlobalSlot<int32_t> total;
 core::GlobalSlot<int32_t> ticks;
+core::GlobalSlot<int32_t> stored;
 static core::GlobalSlot<std::shared_ptr<std::vector<core::Str>>> prefixes;
 core::GlobalSlot<std::shared_ptr<Palette>> favorite;
 
@@ -101,6 +107,11 @@ int32_t total() {
 int32_t ticks() {
   global_init_init();
   return load(temper_globals::ticks.value);
+}
+
+int32_t stored() {
+  global_init_init();
+  return load(temper_globals::stored.value);
 }
 
 std::shared_ptr<Palette> const & favorite() {
@@ -144,6 +155,12 @@ void tick() {
   temper_globals::ticks.value = core::Int::add(temper_globals::ticks.value, 1);
 }
 
+void store(int32_t n) {
+  global_init_init();
+  std::lock_guard<std::mutex> lock(moduleMutex);
+  temper_globals::stored.value = n;
+}
+
 core::Str report() {
   global_init_init();
   int32_t int32 = bump();
@@ -157,6 +174,7 @@ void global_init_init() {
     temper_globals::limit.construct();
     temper_globals::total.construct();
     temper_globals::ticks.construct();
+    temper_globals::stored.construct();
     temper_globals::prefixes.construct();
     temper_globals::favorite.construct();
     Palette::temper_statics::warm.construct();
@@ -166,6 +184,7 @@ void global_init_init() {
     temper_globals::limit.value = 3;
     temper_globals::total.value = 10;
     temper_globals::ticks.value = 0;
+    temper_globals::stored.value = 0;
     int32_t local = 1;
     temper_globals::prefixes.value = core::List::make<core::Str>(TEMPER_STR("p-"));
     Palette::temper_statics::warm.value = Palette::named(TEMPER_STR("warm"));
@@ -175,6 +194,8 @@ void global_init_init() {
     core::Console::log(console, report());
     core::Console::log(console, "local " + std::to_string(local));
     core::Console::log(console, Palette::temper_statics::warm.value->name + " " + temper_globals::favorite.value->name);
+    store(5);
+    core::Console::log(console, "stored " + std::to_string(temper_globals::stored.value));
   });
 }
 

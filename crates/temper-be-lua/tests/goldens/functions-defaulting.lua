@@ -7,7 +7,7 @@ local inked
 
 ---@return integer
 local function f()
-  fCalls = temper.int32_add(fCalls, 1)
+  fCalls = fCalls + 1 > 2147483647 and fCalls + 1 - 4294967296 or fCalls + 1
   return 42
 end
 
@@ -79,7 +79,7 @@ end
 ---@param a defaulting.StringHolder|temper.Null
 ---@return string
 local function maybeEmpty(a)
-  inked = temper.int32_add(inked, 1)
+  inked = inked + 1 > 2147483647 and inked + 1 - 4294967296 or inked + 1
   do
     local subject3 = temper.is_null(a) and temper.null or (a --[[@as defaulting.StringHolder]]).string
     local subject2 = temper.is_null(subject3) and temper.null or (subject3 --[[@as string]]) == ""
@@ -95,7 +95,7 @@ end
 ---@param a string|temper.Null
 ---@return integer|temper.Null
 local function maybeLength(a)
-  inked = temper.int32_add(inked, 1)
+  inked = inked + 1 > 2147483647 and inked + 1 - 4294967296 or inked + 1
   if temper.is_null(a) then
     return temper.null
   else
@@ -108,7 +108,7 @@ local function maybeInc()
   if inked == 10 then
     return temper.null
   else
-    inked = temper.int32_add(inked, 1)
+    inked = inked + 1 > 2147483647 and inked + 1 - 4294967296 or inked + 1
     return inked
   end
 end

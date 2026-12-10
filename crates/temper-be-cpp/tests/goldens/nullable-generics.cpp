@@ -115,9 +115,9 @@ void global_init_init() {
     core::NullableParam<core::Str> subject = nullable_generics::firstOrNull<core::Str>(core::List::make<core::Str>(TEMPER_STR("x")));
     core::Console::log(console, subject == nullptr ? TEMPER_STR("none") : subject.value);
     core::NullableParam<int32_t> subject2 = nullable_generics::firstOrNull<core::NullableParam<int32_t>>(core::List::slice<core::NullableParam<int32_t>>(ints, 1, 2));
-    int32_t int32 = subject2 == nullptr ? -1 : subject2.value;
+    core::Str string = std::to_string(subject2 == nullptr ? -1 : subject2.value) + " ";
     core::NullableParam<int32_t> subject3 = nullable_generics::firstOrNull<int32_t>(core::List::make<int32_t>(3));
-    core::Console::log(console, std::to_string(int32) + " " + std::to_string(subject3 == nullptr ? -1 : subject3.value));
+    core::Console::log(console, string + std::to_string(subject3 == nullptr ? -1 : subject3.value));
     std::shared_ptr<Slot<core::NullableParam<core::Str>>> slot = Slot<core::NullableParam<core::Str>>::make(nullptr);
     core::Console::log(console, core::Boolean::toString(slot->kept(true) == nullptr) + " " + core::Boolean::toString(slot->kept(false) == nullptr));
     core::NullableParam<core::Str> subject4 = Slot<core::NullableParam<core::Str>>::make(TEMPER_STR("s"))->kept(true);
@@ -125,9 +125,9 @@ void global_init_init() {
     std::shared_ptr<std::vector<std::shared_ptr<Named>>> nameds = core::List::make<std::shared_ptr<Named>>(nullptr);
     std::shared_ptr<std::vector<std::shared_ptr<Named>>> noNameds = core::List::make<std::shared_ptr<Named>>();
     std::shared_ptr<Named> n = nullable_generics::firstOrNull<std::shared_ptr<Named>>(core::List::make<std::shared_ptr<Named>>(Named::make(TEMPER_STR("n"))));
-    core::Str string = core::Boolean::toString(nullable_generics::firstOrNull<std::shared_ptr<Named>>(nameds) == nullptr) + " " + core::Boolean::toString(nullable_generics::firstOrNull<std::shared_ptr<Named>>(noNameds) == nullptr) + " ";
+    core::Str value = core::Boolean::toString(nullable_generics::firstOrNull<std::shared_ptr<Named>>(nameds) == nullptr) + " " + core::Boolean::toString(nullable_generics::firstOrNull<std::shared_ptr<Named>>(noNameds) == nullptr) + " ";
     core::NullableParam<core::Str> subject5 = n == nullptr ? nullptr : core::NullableParam<core::Str>(n->name);
-    core::Console::log(console, string + (subject5 == nullptr ? TEMPER_STR("none") : subject5.value));
+    core::Console::log(console, value + (subject5 == nullptr ? TEMPER_STR("none") : subject5.value));
     std::shared_ptr<Named> subject7 = nullable_generics::firstOrNull<std::shared_ptr<Named>>(noNameds);
     core::NullableParam<core::Str> subject6 = subject7 == nullptr ? nullptr : core::NullableParam<core::Str>(subject7->name);
     core::Console::log(console, subject6 == nullptr ? TEMPER_STR("none") : subject6.value);

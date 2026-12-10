@@ -298,7 +298,7 @@ local function each(values, f)
     local i = 0
     while i < temper.list_length(values) do
       f(temper.list_get(values, i))
-      i = temper.int32_add(i, 1)
+      i = i + 1 > 2147483647 and i + 1 - 4294967296 or i + 1
     end
   end
 end
@@ -407,15 +407,15 @@ end
 ---@return integer
 local function firstDrop(digits)
   local i = 1
-  while i < temper.list_length(digits) and temper.list_get(digits, temper.int32_sub(i, 1)) <= temper.list_get(digits, i) do
-    i = temper.int32_add(i, 1)
+  while i < temper.list_length(digits) and temper.list_get(digits, i - 1 < -2147483648 and i - 1 + 4294967296 or i - 1) <= temper.list_get(digits, i) do
+    i = i + 1 > 2147483647 and i + 1 - 4294967296 or i + 1
   end
   return i
 end
 
 ---@return integer
 local function tick()
-  ticks = temper.int32_add(ticks, 1)
+  ticks = ticks + 1 > 2147483647 and ticks + 1 - 4294967296 or ticks + 1
   return ticks
 end
 
@@ -439,7 +439,7 @@ end
 local function tickWhile()
   local i = 0
   while i < 3 and tick() < tick() do
-    i = temper.int32_add(i, 1)
+    i = i + 1 > 2147483647 and i + 1 - 4294967296 or i + 1
   end
   return i
 end
@@ -672,7 +672,7 @@ local function joinEffects(into, more)
     local i = 0
     while i < length do
       local e = temper.list_get(more, i)
-      i = temper.int32_add(i, 1)
+      i = i + 1 > 2147483647 and i + 1 - 4294967296 or i + 1
       temper.listbuilder_add(into, e)
     end
   end
@@ -696,7 +696,7 @@ local function effectsOf(text, event, other)
     local i = 0
     while i < length do
       local e = temper.list_get(list, i)
-      i = temper.int32_add(i, 1)
+      i = i + 1 > 2147483647 and i + 1 - 4294967296 or i + 1
       if temper.instance_of(e, Plain) then
         shown = shown .. (e --[[@as libraries.Plain]]).text
       else
@@ -862,13 +862,13 @@ local function sumParsed(xs)
         end) then
         end
         if temper.is_null(held) then
-          i = temper.int32_add(i, 1)
+          i = i + 1 > 2147483647 and i + 1 - 4294967296 or i + 1
           break
         else
           n = held --[[@as integer]]
         end
-        total = temper.int32_add(total, n)
-        i = temper.int32_add(i, 1)
+        total = total + n < -2147483648 and total + n + 4294967296 or (total + n > 2147483647 and total + n - 4294967296 or total + n)
+        i = i + 1 > 2147483647 and i + 1 - 4294967296 or i + 1
       until true
     end
   end
@@ -878,7 +878,7 @@ local function sumParsed(xs)
     while i < length do
       repeat
         local x = temper.list_get(xs, i)
-        i = temper.int32_add(i, 1)
+        i = i + 1 > 2147483647 and i + 1 - 4294967296 or i + 1
         ---@type integer
         local m
         ---@type integer|temper.Null
@@ -906,7 +906,7 @@ local function backwards(xs)
   do
     local i = temper.list_length(xs)
     while true do
-      i = temper.int32_sub(i, 1)
+      i = i - 1 < -2147483648 and i - 1 + 4294967296 or i - 1
       if i < 0 then
         break
       end
@@ -929,18 +929,21 @@ local none = text(0)
 local some = count(3)
 local part = none
 local part2 = some
+local string_ = (temper.is_null(part) and "null" or (part --[[@as string]])) .. " " .. (temper.is_null(part2) and "null" or tostring(part2 --[[@as integer]])) .. " "
 local subject = maybe(0)
 local part3 = temper.is_null(subject) and temper.null or (subject --[[@as libraries.Grid]]).ncols
-temper.log((temper.is_null(part) and "null" or (part --[[@as string]])) .. " " .. (temper.is_null(part2) and "null" or tostring(part2 --[[@as integer]])) .. " " .. (temper.is_null(part3) and "null" or tostring(part3 --[[@as integer]])))
+temper.log(string_ .. (temper.is_null(part3) and "null" or tostring(part3 --[[@as integer]])))
 temper.log(tostring(not temper.is_null(maybe(1))) .. " " .. tostring(not temper.is_null(maybe(0))) .. " " .. tostring(temper.is_null(Grid.parse(""))))
 temper.log(Casing.first:toString())
 temper.log(temper.listed_join(mapped(grid), ",", function(x) return temper.float64_tostring(x) end))
 temper.log(temper.listed_join(cubes(grid), ",", function(x) return temper.float64_tostring(x) end))
 local left = casing(1)
+local string_2 = tostring(not temper.is_null(left) and (left --[[@as libraries.Casing]]):eq(Casing.first)) .. " "
 local left2 = casing(0)
+local value = string_2 .. tostring(not temper.is_null(left2) and (left2 --[[@as libraries.Casing]]):eq(Casing.first)) .. " "
 local left3 = casing(0)
 local right = casing(0)
-temper.log(tostring(not temper.is_null(left) and (left --[[@as libraries.Casing]]):eq(Casing.first)) .. " " .. tostring(not temper.is_null(left2) and (left2 --[[@as libraries.Casing]]):eq(Casing.first)) .. " " .. tostring(not (temper.is_null(left3) and temper.is_null(right) or not temper.is_null(left3) and (not temper.is_null(right) and (left3 --[[@as libraries.Casing]]):eq(right --[[@as libraries.Casing]])))))
+temper.log(value .. tostring(not (temper.is_null(left3) and temper.is_null(right) or not temper.is_null(left3) and (not temper.is_null(right) and (left3 --[[@as libraries.Casing]]):eq(right --[[@as libraries.Casing]])))))
 temper.log(captured("") .. " " .. captured("2.5"))
 temper.log(tostring(bidi() ~= "lookout"))
 temper.log(temper.str_cmp(word(1), word(2)) .. " " .. temper.str_cmp(word(2), word(1)) .. " " .. temper.str_cmp(word(2), word(3)))
@@ -949,15 +952,17 @@ temper.log(tostring(named == word(3) and named .. "!" ~= named))
 local digits = { 1, 2, 4, 3 }
 temper.log(byteAt(digits, true, 1) .. " " .. byteAt(digits, false, 0) .. " " .. tostring(ascending(digits)) .. " " .. firstDrop(digits) .. " " .. sizeWith(digits))
 temper.log(tickIf(true) .. " " .. tickIf(false) .. " " .. tostring(ticked()) .. " " .. tickWhile())
-local string_ = shapeName(shapeOf(1)) .. " " .. shapeName(shapeOf(2)) .. " " .. temper.list_length(sizes(shapeOf(1))) .. " " .. temper.list_length(sizes(shapeOf(2))) .. " "
+local string_4 = shapeName(shapeOf(1)) .. " " .. shapeName(shapeOf(2)) .. " " .. temper.list_length(sizes(shapeOf(1))) .. " " .. temper.list_length(sizes(shapeOf(2))) .. " "
 local part4 = Dot(1).grown
+local string_3 = string_4 .. (temper.is_null(part4) and "null" or tostring(part4 --[[@as integer]])) .. " "
 local part5 = Dot(3).grown
-temper.log(string_ .. (temper.is_null(part4) and "null" or tostring(part4 --[[@as integer]])) .. " " .. (temper.is_null(part5) and "null" or tostring(part5 --[[@as integer]])) .. " " .. Casing.last:toString() .. " " .. Casing.first.marked)
+temper.log(string_3 .. (temper.is_null(part5) and "null" or tostring(part5 --[[@as integer]])) .. " " .. Casing.last:toString() .. " " .. Casing.first.marked)
 local carry = Carry(3)
-local value = tostring(carry.carrying) .. " " .. carry.state .. " " .. tostring(Carry(0).carrying) .. " "
+local string_6 = tostring(carry.carrying) .. " " .. carry.state .. " " .. tostring(Carry(0).carrying) .. " "
 local part6 = tagged().label
+local string_5 = string_6 .. (temper.is_null(part6) and "null" or (part6 --[[@as string]])) .. " "
 local part7 = tagged("x").label
-temper.log(value .. (temper.is_null(part6) and "null" or (part6 --[[@as string]])) .. " " .. (temper.is_null(part7) and "null" or (part7 --[[@as string]])) .. " " .. weight(42) .. " " .. weight(60))
+temper.log(string_5 .. (temper.is_null(part7) and "null" or (part7 --[[@as string]])) .. " " .. weight(42) .. " " .. weight(60))
 local b = temper.listbuilder_constructor()
 temper.listbuilder_add(b, true)
 temper.listbuilder_add(b, false)
@@ -972,10 +977,10 @@ temper.log(joiner.out)
 local held = Held(Tag("a"), temper.null)
 local other = Held(Tag("b"), held)
 local nobody = temper.null
-local string_2 = held:toString() .. " "
+local string_7 = held:toString() .. " "
 local subject3 = other.next
 local subject2 = temper.is_null(subject3) and temper.null or (subject3 --[[@as libraries.Held]]).item
-temper.log(string_2 .. (temper.is_null(subject2) and Tag("none") or (subject2 --[[@as libraries.Tag]])):toString() .. " " .. tostring(sameHeld(held, held)) .. " " .. tostring(sameHeld(held, other)) .. " " .. tostring(sameHeld(nobody, nobody)) .. " " .. tostring(sameHeld(nobody, held)))
+temper.log(string_7 .. (temper.is_null(subject2) and Tag("none") or (subject2 --[[@as libraries.Tag]])):toString() .. " " .. tostring(sameHeld(held, held)) .. " " .. tostring(sameHeld(held, other)) .. " " .. tostring(sameHeld(nobody, nobody)) .. " " .. tostring(sameHeld(nobody, held)))
 temper.log(effectsOf("ab", 1, 2) .. " " .. Bundle({}, "2").first .. " " .. temper.list_length(flags))
 local counter = Ticks()
 local stepper = counter

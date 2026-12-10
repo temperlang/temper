@@ -155,7 +155,7 @@ impl Point {
 
     pub fn decode_from_json(
         t: temper_std::json::JsonSyntaxTree,
-        ic: temper_std::json::InterchangeContext,
+        _ic: temper_std::json::InterchangeContext,
     ) -> temper_core::Result<Point> {
         let obj = temper_core::cast::<temper_std::json::JsonObject>(t.clone())
             .ok_or_else(temper_core::Error::new)?;
@@ -389,7 +389,7 @@ impl Circle {
 
     pub fn decode_from_json(
         t: temper_std::json::JsonSyntaxTree,
-        ic: temper_std::json::InterchangeContext,
+        _ic: temper_std::json::InterchangeContext,
     ) -> temper_core::Result<Circle> {
         let obj = temper_core::cast::<temper_std::json::JsonObject>(t.clone())
             .ok_or_else(temper_core::Error::new)?;
@@ -485,7 +485,7 @@ impl Rect {
 
     pub fn decode_from_json(
         t: temper_std::json::JsonSyntaxTree,
-        ic: temper_std::json::InterchangeContext,
+        _ic: temper_std::json::InterchangeContext,
     ) -> temper_core::Result<Rect> {
         let obj = temper_core::cast::<temper_std::json::JsonObject>(t.clone())
             .ok_or_else(temper_core::Error::new)?;
@@ -588,18 +588,22 @@ impl Shape {
         let value_for_radius = obj.property_value_or_null("radius");
         {
             if value_for_radius.is_some() {
-                return Ok(Shape::new(temper_std::json::JsonAdapterTrait::decode_from_json(
-                    &Circle::json_adapter(),
-                    temper_std::json::JsonSyntaxTree::new(obj.clone()),
-                    ic.clone(),
-                )?,));
+                return Ok(Shape::new(
+                    temper_std::json::JsonAdapterTrait::decode_from_json(
+                        &Circle::json_adapter(),
+                        temper_std::json::JsonSyntaxTree::new(obj.clone()),
+                        ic.clone(),
+                    )?,
+                ));
             }
             if value_for_radius.is_none() {
-                return Ok(Shape::new(temper_std::json::JsonAdapterTrait::decode_from_json(
-                    &Rect::json_adapter(),
-                    temper_std::json::JsonSyntaxTree::new(obj.clone()),
-                    ic.clone(),
-                )?,));
+                return Ok(Shape::new(
+                    temper_std::json::JsonAdapterTrait::decode_from_json(
+                        &Rect::json_adapter(),
+                        temper_std::json::JsonSyntaxTree::new(obj.clone()),
+                        ic.clone(),
+                    )?,
+                ));
             }
         }
         Err(temper_core::Error::new())
@@ -697,7 +701,7 @@ impl Hello {
 
     pub fn decode_from_json(
         t: temper_std::json::JsonSyntaxTree,
-        ic: temper_std::json::InterchangeContext,
+        _ic: temper_std::json::InterchangeContext,
     ) -> temper_core::Result<Hello> {
         let obj = temper_core::cast::<temper_std::json::JsonObject>(t.clone())
             .ok_or_else(temper_core::Error::new)?;
@@ -792,7 +796,7 @@ impl Bye {
 
     pub fn decode_from_json(
         t: temper_std::json::JsonSyntaxTree,
-        ic: temper_std::json::InterchangeContext,
+        _ic: temper_std::json::InterchangeContext,
     ) -> temper_core::Result<Bye> {
         let obj = temper_core::cast::<temper_std::json::JsonObject>(t.clone())
             .ok_or_else(temper_core::Error::new)?;
@@ -897,17 +901,21 @@ impl Message {
                 .unwrap()
                 .content();
                 if subject.as_str() == "hello" {
-                    return Ok(Message::new(temper_std::json::JsonAdapterTrait::decode_from_json(
-                        &Hello::json_adapter(),
-                        temper_std::json::JsonSyntaxTree::new(obj.clone()),
-                        ic.clone(),
-                    )?,));
+                    return Ok(Message::new(
+                        temper_std::json::JsonAdapterTrait::decode_from_json(
+                            &Hello::json_adapter(),
+                            temper_std::json::JsonSyntaxTree::new(obj.clone()),
+                            ic.clone(),
+                        )?,
+                    ));
                 } else if subject.as_str() == "bye" {
-                    return Ok(Message::new(temper_std::json::JsonAdapterTrait::decode_from_json(
-                        &Bye::json_adapter(),
-                        temper_std::json::JsonSyntaxTree::new(obj.clone()),
-                        ic.clone(),
-                    )?,));
+                    return Ok(Message::new(
+                        temper_std::json::JsonAdapterTrait::decode_from_json(
+                            &Bye::json_adapter(),
+                            temper_std::json::JsonSyntaxTree::new(obj.clone()),
+                            ic.clone(),
+                        )?,
+                    ));
                 }
             }
         }
@@ -1000,12 +1008,12 @@ impl Celsius {
 
     pub fn decode_from_json(
         t: temper_std::json::JsonSyntaxTree,
-        ic: temper_std::json::InterchangeContext,
+        _ic: temper_std::json::InterchangeContext,
     ) -> temper_core::Result<Celsius> {
         Ok(Celsius::new(temper_std::json::JsonNumericTrait::as_int32(
             &temper_core::cast::<temper_std::json::JsonNumeric>(t.clone())
                 .ok_or_else(temper_core::Error::new)?,
-        )?,))
+        )?))
     }
 
     pub fn json_adapter() -> temper_std::json::JsonAdapter<Celsius> {

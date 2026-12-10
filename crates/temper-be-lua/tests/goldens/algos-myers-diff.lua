@@ -63,10 +63,10 @@ local function formatPatch(patch)
         while j < nItems do
           local item = temper.list_get(items, j)
           formatted = formatted .. prefix .. item .. "\n"
-          j = temper.int32_add(j, 1)
+          j = j + 1 > 2147483647 and j + 1 - 4294967296 or j + 1
         end
       end
-      i = temper.int32_add(i, 1)
+      i = i + 1 > 2147483647 and i + 1 - 4294967296 or i + 1
     end
   end
   return formatted
@@ -102,8 +102,8 @@ end
 local function diff(left, right, eq)
   local leftLength = temper.list_length(left)
   local rightLength = temper.list_length(right)
-  local reachedRowLength = temper.int32_add(leftLength, 1)
-  local reachedColLength = temper.int32_add(rightLength, 1)
+  local reachedRowLength = leftLength + 1 > 2147483647 and leftLength + 1 - 4294967296 or leftLength + 1
+  local reachedColLength = rightLength + 1 > 2147483647 and rightLength + 1 - 4294967296 or rightLength + 1
   local reached = temper.bitvector_constructor(temper.int32_mul(reachedRowLength, reachedColLength))
   local costZeroEdges = temper.queue_constructor()
   temper.queue_add(costZeroEdges, temper.null)
@@ -136,28 +136,28 @@ local function diff(left, right, eq)
         local end_
         while i < n do
           local changeType = temper.listed_get(pathElements, i).changeType
-          end_ = temper.int32_add(i, 1)
+          end_ = i + 1 > 2147483647 and i + 1 - 4294967296 or i + 1
           while end_ < n and changeType == temper.listed_get(pathElements, end_).changeType do
-            end_ = temper.int32_add(end_, 1)
+            end_ = end_ + 1 > 2147483647 and end_ + 1 - 4294967296 or end_ + 1
           end
-          local nItems = temper.int32_sub(end_, i)
+          local nItems = end_ - i < -2147483648 and end_ - i + 4294967296 or (end_ - i > 2147483647 and end_ - i - 4294967296 or end_ - i)
           ---@type any[]
           local items
           local nLeftItems = 0
           local nRightItems = 0
           if changeType == ChangeTypeAddition then
-            items = temper.listed_slice(right, rightPatchIndex, temper.int32_add(rightPatchIndex, nItems))
+            items = temper.listed_slice(right, rightPatchIndex, rightPatchIndex + nItems < -2147483648 and rightPatchIndex + nItems + 4294967296 or (rightPatchIndex + nItems > 2147483647 and rightPatchIndex + nItems - 4294967296 or rightPatchIndex + nItems))
             nRightItems = nItems
           else
-            items = temper.listed_slice(left, leftPatchIndex, temper.int32_add(leftPatchIndex, nItems))
+            items = temper.listed_slice(left, leftPatchIndex, leftPatchIndex + nItems < -2147483648 and leftPatchIndex + nItems + 4294967296 or (leftPatchIndex + nItems > 2147483647 and leftPatchIndex + nItems - 4294967296 or leftPatchIndex + nItems))
             if changeType == ChangeTypeUnchanged then
               nRightItems = nItems
             end
             nLeftItems = nItems
           end
           temper.listbuilder_add(changes, Change(changeType, leftPatchIndex, rightPatchIndex, items))
-          leftPatchIndex = temper.int32_add(leftPatchIndex, nLeftItems)
-          rightPatchIndex = temper.int32_add(rightPatchIndex, nRightItems)
+          leftPatchIndex = leftPatchIndex + nLeftItems < -2147483648 and leftPatchIndex + nLeftItems + 4294967296 or (leftPatchIndex + nLeftItems > 2147483647 and leftPatchIndex + nLeftItems - 4294967296 or leftPatchIndex + nLeftItems)
+          rightPatchIndex = rightPatchIndex + nRightItems < -2147483648 and rightPatchIndex + nRightItems + 4294967296 or (rightPatchIndex + nRightItems > 2147483647 and rightPatchIndex + nRightItems - 4294967296 or rightPatchIndex + nRightItems)
           i = end_
         end
       end
@@ -165,23 +165,23 @@ local function diff(left, right, eq)
     end
     if leftIndex < leftLength then
       if rightIndex < rightLength then
-        local sameReachedIndex = temper.int32_add(temper.int32_add(leftIndex, 1), temper.int32_mul(temper.int32_add(rightIndex, 1), reachedRowLength))
+        local sameReachedIndex = temper.int32_add(leftIndex + 1 > 2147483647 and leftIndex + 1 - 4294967296 or leftIndex + 1, temper.int32_mul(rightIndex + 1 > 2147483647 and rightIndex + 1 - 4294967296 or rightIndex + 1, reachedRowLength))
         if not temper.bitvector_get(reached, sameReachedIndex) and eq(temper.list_get(left, leftIndex), temper.list_get(right, rightIndex)) then
           temper.bitvector_set(reached, sameReachedIndex, true)
-          temper.queue_add(costZeroEdges, DiffPath(temper.int32_add(leftIndex, 1), temper.int32_add(rightIndex, 1), ChangeTypeUnchanged, diffPath))
+          temper.queue_add(costZeroEdges, DiffPath(leftIndex + 1 > 2147483647 and leftIndex + 1 - 4294967296 or leftIndex + 1, rightIndex + 1 > 2147483647 and rightIndex + 1 - 4294967296 or rightIndex + 1, ChangeTypeUnchanged, diffPath))
         end
       end
-      local delReachedIndex = temper.int32_add(temper.int32_add(leftIndex, 1), temper.int32_mul(rightIndex, reachedRowLength))
+      local delReachedIndex = temper.int32_add(leftIndex + 1 > 2147483647 and leftIndex + 1 - 4294967296 or leftIndex + 1, temper.int32_mul(rightIndex, reachedRowLength))
       if not temper.bitvector_get(reached, delReachedIndex) then
         temper.bitvector_set(reached, delReachedIndex, true)
-        temper.queue_add(costOneEdges, DiffPath(temper.int32_add(leftIndex, 1), rightIndex, ChangeTypeDeletion, diffPath))
+        temper.queue_add(costOneEdges, DiffPath(leftIndex + 1 > 2147483647 and leftIndex + 1 - 4294967296 or leftIndex + 1, rightIndex, ChangeTypeDeletion, diffPath))
       end
     end
     if rightIndex < rightLength then
-      local addReachedIndex = temper.int32_add(leftIndex, temper.int32_mul(temper.int32_add(rightIndex, 1), reachedRowLength))
+      local addReachedIndex = temper.int32_add(leftIndex, temper.int32_mul(rightIndex + 1 > 2147483647 and rightIndex + 1 - 4294967296 or rightIndex + 1, reachedRowLength))
       if not temper.bitvector_get(reached, addReachedIndex) then
         temper.bitvector_set(reached, addReachedIndex, true)
-        temper.queue_add(costOneEdges, DiffPath(leftIndex, temper.int32_add(rightIndex, 1), ChangeTypeAddition, diffPath))
+        temper.queue_add(costOneEdges, DiffPath(leftIndex, rightIndex + 1 > 2147483647 and rightIndex + 1 - 4294967296 or rightIndex + 1, ChangeTypeAddition, diffPath))
       end
     end
   end

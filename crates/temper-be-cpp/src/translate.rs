@@ -1952,7 +1952,11 @@ impl<'a> Translator<'a> {
             Node::Bubble { .. } | Node::Error { .. } => {
                 out.push(Stmt::Bubble(self.core("bubble").call(Vec::new())));
             }
-            Node::Panic {} => out.push(Stmt::Bubble(self.core("panic").call(Vec::new()))),
+            Node::Panic { message } => {
+                let args = self.panic_args(message)?;
+                out.append(&mut self.pending);
+                out.push(Stmt::Bubble(self.core("panic").call(args)));
+            }
             // `void`, as an `orelse`'s fallback, does nothing.
             Node::VoidLit {} if matches!(sink, Sink::Discard) => {}
             _ => {
@@ -2271,7 +2275,10 @@ impl<'a> Translator<'a> {
                 Some((_, Node::Error { .. } | Node::Bubble { .. })) => {
                     Stmt::Bubble(self.core("bubble").call(Vec::new()))
                 }
-                Some((_, Node::Panic {})) => Stmt::Bubble(self.core("panic").call(Vec::new())),
+                Some((_, Node::Panic { message })) => {
+                    let args = self.panic_args(message)?;
+                    Stmt::Bubble(self.core("panic").call(args))
+                }
                 Some((v, Node::OrElse { .. })) => {
                     out.extend(self.deliver(v, &Sink::Return)?);
                     return Ok(());
@@ -2298,8 +2305,9 @@ impl<'a> Translator<'a> {
             Node::ExprStatement { expr } => {
                 if let Node::Error { .. } | Node::Bubble { .. } = p.nodes.get(expr) {
                     Stmt::Bubble(self.core("bubble").call(Vec::new()))
-                } else if let Node::Panic {} = p.nodes.get(expr) {
-                    Stmt::Bubble(self.core("panic").call(Vec::new()))
+                } else if let Node::Panic { message } = p.nodes.get(expr) {
+                    let args = self.panic_args(message)?;
+                    Stmt::Bubble(self.core("panic").call(args))
                 } else if let Node::OrElse { .. } | Node::BlockValue { .. } = p.nodes.get(expr) {
                     out.append(&mut self.pending);
                     out.extend(self.deliver(expr, &Sink::Discard)?);
@@ -2327,6 +2335,13 @@ impl<'a> Translator<'a> {
         out.append(&mut self.pending);
         out.push(s);
         Ok(())
+    }
+
+    fn panic_args(&mut self, message: Option<NodeId>) -> R<Vec<Expr>> {
+        match message {
+            Some(message) => Ok(vec![self.expr(message)?]),
+            None => Ok(Vec::new()),
+        }
     }
 
     /// A call of a connected declaration, by the connection table; `args`
@@ -2507,9 +2522,7 @@ impl<'a> Translator<'a> {
             let interface = inner.is_some_and(|d| p.decls.get(d).kind == DeclKind::Interface);
             // Not a temporary, which has the receiver's type already, so
             // a cast would be useless (g++ 12's `-Wuseless-cast`).
-            let hoisted = matches!(&recv, Expr::Name(n) if self.pending.iter().any(
-                |s| matches!(s, Stmt::Local { name, .. } if name == n)
-            ));
+            let hoisted = self.is_pending_local(&recv);
             // Nor `to_base`'s, which has it too.
             let based = self.base_of(value, receiver)?.is_some();
             if interface && !hoisted && !based && !matches!(p.nodes.get(value), Node::This {}) {
@@ -2639,9 +2652,20 @@ impl<'a> Translator<'a> {
                     && effects[i].any()
                     && statements[i + 1..].iter().any(|&s| s));
             let e = self.expr(id)?;
-            out.push(if hoist { self.temporary(id, e)? } else { e });
+            out.push(match hoist && !self.is_pending_local(&e) {
+                true => self.temporary(id, e)?,
+                false => e,
+            });
         }
         Ok(out)
+    }
+
+    /// Whether an expression names a local that the statement being
+    /// translated declares before it, in [`Self::pending`].
+    fn is_pending_local(&self, e: &Expr) -> bool {
+        matches!(e, Expr::Name(n) if self.pending.iter().any(
+            |s| matches!(s, Stmt::Local { name, .. } if name == n)
+        ))
     }
 
     /// Computes an expression first, into a local named by its hints, and
@@ -3050,9 +3074,18 @@ impl<'a> Translator<'a> {
                 let ty = self.ty(p.nodes.ty(id))?;
                 self.core(&format!("bubble<{ty}>")).call(Vec::new())
             }
-            Node::Panic {} => {
+            Node::BytesLit { hex } => {
+                let bytes = temper_tmpl::schema::hex_bytes(p.strings.get(hex))
+                    .expect("validated as pairs of hex digits (rule T2)");
+                let bytes: Vec<String> = bytes.iter().map(u8::to_string).collect();
+                let list = format!("std::initializer_list<uint8_t>{{{}}}", bytes.join(", "));
+                Expr::name("std::make_shared<std::vector<uint8_t> const>")
+                    .call(vec![Expr::name(list)])
+            }
+            Node::Panic { message } => {
                 let ty = self.ty(p.nodes.ty(id))?;
-                self.core(&format!("panic<{ty}>")).call(Vec::new())
+                let args = self.panic_args(message)?;
+                self.core(&format!("panic<{ty}>")).call(args)
             }
             Node::Null {} => Expr::name("nullptr"),
             // A bare `T`'s, which may be bound to a type that `nullptr`
@@ -3217,7 +3250,10 @@ impl<'a> Translator<'a> {
                 Part::Boolean(n) => (n, Some("core::Boolean::toString")),
             };
             let e = self.expr(n)?;
-            let e = if hoist { self.temporary(n, e)? } else { e };
+            let e = match hoist && !self.is_pending_local(&e) {
+                true => self.temporary(n, e)?,
+                false => e,
+            };
             out.push(match convert {
                 Some(f) => Expr::name(f).call(vec![e]),
                 None => e,

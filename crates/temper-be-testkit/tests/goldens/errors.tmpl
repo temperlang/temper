@@ -1,24 +1,24 @@
 tmpl 1 model 1 library errors 0.0.0
 
-uses `temper-core`#43 0.0.0-alpha.0.0 {
-  interface Console#44 {
-    connected method log#45(message: String): Void;
+uses `temper-core`#44 0.0.0-alpha.0.0 {
+  interface Console#45 {
+    connected method log#46(message: String): Void;
   }
-  class Int32#47 {
-    connected method toString#48(radix?: Int32): String;
+  class Int32#48 {
+    connected method toString#49(radix?: Int32): String;
   }
-  connected fn getConsole#49(name?: String): Console#44;
+  connected fn getConsole#51(name?: String): Console#45;
 }
 
 module errors#0 {
-  let ~console#46: Console#44;
+  let ~console#47: Console#45;
 
-  export fn good#6(x#30: Int32): Int32 {
-    return %Int32.add(x#30, 1);
+  export fn good#6(x#31: Int32): Int32 {
+    return %Int32.add(x#31, 1);
   }
 
-  fn mismatched#7(x#31: Int32): Int32 throws Bubble {
-    let s#32: String = (error("Cannot assign to String from Int32", x#31)): String;
+  fn mismatched#7(x#32: Int32): Int32 throws Bubble {
+    let s#33: String = (error("Cannot assign to String from Int32", x#32)): String;
     return 1;
   }
 
@@ -26,11 +26,11 @@ module errors#0 {
     return (error("missing has not been declared")): Int32;
   }
 
-  fn misspelled#9(s#33: String): Int32 throws Bubble {
+  fn misspelled#9(s#34: String): Int32 throws Bubble {
     return (error("No member lenght in String")): Int32;
   }
 
-  fn misspelledMethod#10(s#34: String): Int32 throws Bubble {
+  fn misspelledMethod#10(s#35: String): Int32 throws Bubble {
     return (error("No member lengthy in String")): Int32;
   }
 
@@ -38,39 +38,39 @@ module errors#0 {
     return (error("Wrong number of arguments.  Expected 1")): Int32;
   }
 
-  fn unknownType#12(x#35: AnyValue): Int32 {
+  fn unknownType#12(x#36: AnyValue): Int32 {
     return 1;
   }
 
-  fn unclosed#13(x#36: Int32): Int32 {
-    return %Int32.mul(x#36, 2);
+  fn unclosed#13(x#37: Int32): Int32 {
+    return %Int32.mul(x#37, 2);
   }
 
-  fn afterUnclosed#14(x#37: Int32): Int32 {
-    return %Int32.mul(x#37, 3);
+  fn afterUnclosed#14(x#38: Int32): Int32 {
+    return %Int32.mul(x#38, 3);
   }
 
-  fn dropped#15(cents#38: Int32): String throws Bubble {
+  fn dropped#15(cents#39: Int32): String throws Bubble {
     (error("Expected an operator or `;` before `100`")): Void;
   }
 
-  fn stored#16(x#39: Int32): String throws Bubble {
-    let s#40: String = (error("Cannot assign to String from Int32", x#39)): String;
-    return %String.cat(s#40, "!");
+  fn stored#16(x#40: Int32): String throws Bubble {
+    let s#41: String = (error("Cannot assign to String from Int32", x#40)): String;
+    return %String.cat(s#41, "!");
   }
 
   fn returned#17(): Int32 throws Bubble {
     return (error("Cannot assign to Int32 from String", "text")): Int32;
   }
 
-  fn passedOn#18(x#41: Int32): Int32 throws Bubble {
-    return x#41;
+  fn passedOn#18(x#42: Int32): Int32 throws Bubble {
+    return x#42;
   }
 
   class Box#1 {
     let value#2: Int32;
-    constructor constructor#5(value#42: Int32): Box#1 {
-      this.value#2 = value#42;
+    constructor constructor#5(value#43: Int32): Box#1 {
+      this.value#2 = value#43;
     }
     method get#3(): Int32 {
       return this.value#2;
@@ -102,8 +102,12 @@ module errors#0 {
 
   let j#29: String;
 
+  fn stop#30(why#50: String): Int32 {
+    (panic(%String.cat("stopped: ", why#50))): Void;
+  }
+
   init {
-    init ~console#46 = getConsole#49(omitted);
+    init ~console#47 = getConsole#51(omitted);
     init a#19 = (orelse(mismatched#7(1)^, %Int32.neg(1))): Int32;
     init b#20 = (orelse(undeclared#8()^, %Int32.neg(1))): Int32;
     init c#21 = (orelse(misspelled#9("a")^, %Int32.neg(1))): Int32;
@@ -111,12 +115,13 @@ module errors#0 {
     init e#23 = (orelse(wrongArity#11()^, %Int32.neg(1))): Int32;
     init box#24 = new constructor#5(3);
     init f#25 = (orelse(box#24.bad#4()^, "caught")): String;
-    ~console#46.log#45(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(good#6(1).toString#48(omitted), " "), a#19.toString#48(omitted)), " "), b#20.toString#48(omitted)), " "), c#21.toString#48(omitted)), " "), d#22.toString#48(omitted)), " "), e#23.toString#48(omitted)));
-    ~console#46.log#45(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(unknownType#12((upcast(1)): AnyValue).toString#48(omitted), " "), afterUnclosed#14(2).toString#48(omitted)), " "), box#24.get#3().toString#48(omitted)), " "), f#25));
+    ~console#47.log#46(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(good#6(1).toString#49(omitted), " "), a#19.toString#49(omitted)), " "), b#20.toString#49(omitted)), " "), c#21.toString#49(omitted)), " "), d#22.toString#49(omitted)), " "), e#23.toString#49(omitted)));
+    ~console#47.log#46(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(unknownType#12((upcast(1)): AnyValue).toString#49(omitted), " "), afterUnclosed#14(2).toString#49(omitted)), " "), box#24.get#3().toString#49(omitted)), " "), f#25));
     init g#26 = (orelse(stored#16(1)^, "caught")): String;
     init h#27 = (orelse(returned#17()^, %Int32.neg(1))): Int32;
     init i#28 = (orelse(passedOn#18((error("Expected subtype of Int32, but got String", "in")): Int32)^, %Int32.neg(1))): Int32;
     init j#29 = (orelse(dropped#15(1)^, "dropped")): String;
-    ~console#46.log#45(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(g#26, " "), h#27.toString#48(omitted)), " "), i#28.toString#48(omitted)), " "), j#29));
+    ~console#47.log#46(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(g#26, " "), h#27.toString#49(omitted)), " "), i#28.toString#49(omitted)), " "), j#29));
+    ~console#47.log#46(stop#30(%String.cat(good#6(2).toString#49(omitted), " reasons")).toString#49(omitted));
   }
 }

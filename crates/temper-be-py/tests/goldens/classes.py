@@ -464,11 +464,12 @@ _console.log(f'{_added} {_c.count}')
 _console.log(f'{_boolean_to_string(_Point(1, 2) == _Point(1, 2))} {_boolean_to_string(_Point(1, 2) != _Point(2, 1))}')
 _console.log(_boolean_to_string(_Holder(_Loose(3), 'a') == _Holder(_Loose(-3), 'a')))
 _loose: _Loose = _Loose(2)
-_t_1 = _boolean_to_string(_loose.mirrors(_Loose(-2)))
-_t_0 = _boolean_to_string(False if (_left := _maybe_loose(-2)) is None else _left == _loose)
+_string2 = f'{_boolean_to_string(_loose.mirrors(_Loose(-2)))} '
+_value = f'{_string2}{_boolean_to_string(False if (_left := _maybe_loose(-2)) is None else _left == _loose)} '
 _left2 = _loose
 _right: _Loose | None = _maybe_loose(0)
-_console.log(f'{_t_1} {_t_0} {_boolean_to_string(False if _right is None else _left2 == _right)} {_boolean_to_string(not (False if (_left3 := _maybe_loose(0)) is None else _left3 == _loose))}')
+_string = f'{_value}{_boolean_to_string(False if _right is None else _left2 == _right)} '
+_console.log(_string + _boolean_to_string(not (False if (_left3 := _maybe_loose(0)) is None else _left3 == _loose)))
 _subject: _Loose | None = _maybe_loose(-2)
 _matched: str = 'loose' if (False if _subject is None else _subject == _loose) else 'other'
 _console.log(_matched)

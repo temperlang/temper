@@ -23,7 +23,8 @@ use crate::library::{Level, Message};
 use crate::scope::SymbolKind;
 use crate::settle::{Fact, Settle};
 use crate::types::{
-    BOOLEAN, FLOAT64, INT32, INT64, NULL, STRING, TypeData, TypeId, UNKNOWN, VOID, show_result,
+    BOOLEAN, FLOAT64, INT32, INT64, NEVER, NULL, STRING, TypeData, TypeId, UNKNOWN, VOID,
+    show_result,
 };
 use temper_syntax::ast::Value;
 use temper_syntax::tree::{NodeId, NodeKind, Span};
@@ -90,6 +91,7 @@ const NOT: &[Sig] = &[sig(&[BOOLEAN], BOOLEAN)];
 const POW: &[Sig] = &[sig(&[FLOAT64, FLOAT64], FLOAT64)];
 /// `Console.log`'s, without `this`.
 const LOG: Sig = sig(&[STRING], VOID);
+const PANIC: Sig = sig(&[STRING], NEVER);
 
 /// What an operator calls whose first operand is of a class.
 pub(super) enum OperatorMethod {
@@ -440,6 +442,17 @@ impl Settle {
             self.check_value(param, arg, Site::Arg);
         }
         true
+    }
+
+    pub(super) fn check_panic_call(&mut self, call: NodeId, args: &[NodeId]) {
+        if args.len() > PANIC.params.len() {
+            let message = Message::ArityMismatch(PANIC.params.len());
+            self.lib
+                .report(Level::Error, message, self.lib.tree.span(call));
+        }
+        for (&arg, &param) in args.iter().zip(PANIC.params) {
+            self.check_value(param, arg, Site::Arg);
+        }
     }
 
     fn show_list(&self, types: &[TypeId]) -> String {

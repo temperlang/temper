@@ -19,6 +19,34 @@ pub fn cmp_option(x: Option<f64>, y: Option<f64>) -> i32 {
     }
 }
 
+/// The binary64 bits of `x`, every NaN as `0x7FF8000000000000`, as
+/// Temper's f64 writes give it.
+pub fn to_bits(x: f64) -> i64 {
+    if x.is_nan() {
+        return 0x7FF8_0000_0000_0000;
+    }
+    x.to_bits() as i64
+}
+
+pub fn from_bits(bits: i64) -> f64 {
+    f64::from_bits(bits as u64)
+}
+
+pub fn to_float32_bits(x: f64) -> i32 {
+    if x.is_nan() {
+        return 0x7FC0_0000;
+    }
+    (x as f32).to_bits() as i32
+}
+
+pub fn from_float32_bits(bits: i32) -> f64 {
+    f32::from_bits(bits as u32) as f64
+}
+
+pub fn round_to_float32(x: f64) -> f64 {
+    x as f32 as f64
+}
+
 pub fn div(x: f64, y: f64) -> Result<f64> {
     if y == 0.0 {
         return Err(Error::new());

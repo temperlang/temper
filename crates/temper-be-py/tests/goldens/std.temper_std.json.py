@@ -763,17 +763,17 @@ def _parse_json_string_to(source_text: str, i: int, sb: list[str], err_out: Json
             elif esc0 == 116:
                 decoded_cp = 9
             elif esc0 == 117:
-                t_0: int
+                int32: int
                 if _string_has_at_least(source_text, i_next, end, 4):
                     start_hex = i_next
                     i_next = _string_next(source_text, i_next)
                     i_next = _string_next(source_text, i_next)
                     i_next = _string_next(source_text, i_next)
                     i_next = _string_next(source_text, i_next)
-                    t_0 = _decode_hex_unsigned(source_text, start_hex, i_next)
+                    int32 = _decode_hex_unsigned(source_text, start_hex, i_next)
                 else:
-                    t_0 = -1
-                hex = t_0
+                    int32 = -1
+                hex = int32
                 if hex < 0:
                     _expected_token_error(source_text, i_next, err_out, 'four hex digits')
                     return -1

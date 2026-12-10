@@ -73,6 +73,8 @@ const ROWS: &[(&str, New, Ext, Cast, Key)] = &[
     ("AnyValue", New::Abstract, Ext::Yes, Cast::Yes, Key::No),
     ("Boolean", New::Private, Ext::Concrete, Cast::No, Key::No),
     ("Bubble", New::Private, Ext::Concrete, Cast::Unrelated, Key::No),
+    ("Bytes", New::Private, Ext::Concrete, Cast::No, Key::No),
+    ("BytesBuilder", New::Args(""), Ext::Concrete, Cast::No, Key::No),
     ("Console", New::Abstract, Ext::Yes, Cast::Connected, Key::No),
     ("DoneResult<Int>", New::Private, Ext::Concrete, Cast::Connected, Key::No),
     ("Empty", New::Private, Ext::Concrete, Cast::Connected, Key::No),

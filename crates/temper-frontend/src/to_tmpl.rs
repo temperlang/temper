@@ -74,6 +74,8 @@ impl std::fmt::Display for NotYet {
 
 type Tx<T> = Result<T, NotYet>;
 
+#[path = "to_tmpl_bodies.rs"]
+pub mod bodies;
 #[path = "to_tmpl_classes.rs"]
 mod classes;
 #[path = "to_tmpl_defaults.rs"]
@@ -224,57 +226,67 @@ fn translate(
     library: &str,
     gaps: Option<&mut Vec<NotYet>>,
 ) -> Result<Program, NotYet> {
-    let lib = &settled.library;
-    // Code with errors fails where it runs, as tmpl's `Error`s, each
-    // with the message reported where it is (notes/tmpl/nodes.md, "Level
-    // 1: Errors stay values").
-    // Type-only errors keep the value as written, which dynamically
-    // typed targets run.
-    let errors = |type_only: bool| {
-        (lib.diagnostics.iter())
-            .filter(|d| d.level == Level::Error && d.message.type_only() == type_only)
-            .map(|d| ((d.span.start, d.span.end), d.message.text()))
-            .collect()
-    };
-    let mut t = Translator {
-        s: settled,
-        errors: errors(false),
-        type_errors: errors(true),
-        as_written: None,
-        b: Builder::new(library, "0.0.0"),
-        decls: HashMap::new(),
-        functions: HashSet::new(),
-        bodiless: HashSet::new(),
-        loops: HashMap::new(),
-        steps: HashMap::new(),
-        module: DeclId::NONE,
-        owner: DeclId::NONE,
-        result: TypeId::NONE,
-        files: HashMap::new(),
-        core: None,
-        externals: HashMap::new(),
-        console: None,
-        homes: homes(settled, library),
-        scopes: (settled.modules.iter()).map(|m| (m.scope, m.id)).collect(),
-        libraries: HashMap::new(),
-        external_modules: HashMap::new(),
-        external_lets: HashMap::new(),
-        external_types: HashMap::new(),
-        classes: HashMap::new(),
-        class_order: Vec::new(),
-        members: HashMap::new(),
-        ctors: HashMap::new(),
-        undeclared: HashSet::new(),
-        this_class: None,
-        type_params: HashMap::new(),
-        gaps: gaps.is_some().then(Vec::new),
-        catching: Vec::new(),
-    };
+    let mut t = Translator::new(settled, library, gaps.is_some());
     let result = translate_with(&mut t);
     if let (Some(out), Some(found)) = (gaps, t.gaps.take()) {
         out.extend(found);
     }
-    result.map(|()| t.b.finish())
+    let mut program = result.map(|()| t.b.finish())?;
+    program.core_bodies = Some(bodies::core_bodies);
+    Ok(program)
+}
+
+impl<'a> Translator<'a> {
+    fn new(settled: &'a Settled, library: &str, gaps: bool) -> Translator<'a> {
+        let lib = &settled.library;
+        // Code with errors fails where it runs, as tmpl's `Error`s, each
+        // with the message reported where it is (notes/tmpl/nodes.md, "Level
+        // 1: Errors stay values").
+        // Type-only errors keep the value as written, which dynamically
+        // typed targets run.
+        let errors = |type_only: bool| {
+            (lib.diagnostics.iter())
+                .filter(|d| d.level == Level::Error && d.message.type_only() == type_only)
+                .map(|d| ((d.span.start, d.span.end), d.message.text()))
+                .collect()
+        };
+        Translator {
+            s: settled,
+            errors: errors(false),
+            type_errors: errors(true),
+            as_written: None,
+            b: Builder::new(library, "0.0.0"),
+            decls: HashMap::new(),
+            functions: HashSet::new(),
+            bodiless: HashSet::new(),
+            loops: HashMap::new(),
+            steps: HashMap::new(),
+            module: DeclId::NONE,
+            owner: DeclId::NONE,
+            result: TypeId::NONE,
+            files: HashMap::new(),
+            core: None,
+            externals: HashMap::new(),
+            console: None,
+            bytes_lits: HashMap::new(),
+            homes: homes(settled, library),
+            scopes: (settled.modules.iter()).map(|m| (m.scope, m.id)).collect(),
+            libraries: HashMap::new(),
+            external_modules: HashMap::new(),
+            external_lets: HashMap::new(),
+            external_types: HashMap::new(),
+            classes: HashMap::new(),
+            class_order: Vec::new(),
+            members: HashMap::new(),
+            ctors: HashMap::new(),
+            undeclared: HashSet::new(),
+            this_class: None,
+            this_param: None,
+            type_params: HashMap::new(),
+            gaps: gaps.then(Vec::new),
+            catching: Vec::new(),
+        }
+    }
 }
 
 fn translate_with(t: &mut Translator) -> Tx<()> {
@@ -386,6 +398,9 @@ struct Translator<'a> {
     externals: HashMap<DeclId, DeclId>,
     /// The module's `~console`, and the call that first needed it.
     console: Option<(DeclId, FNode)>,
+    /// The module's hex literals' module-level constants, each with the
+    /// call that first needed it, by its digits, lower case.
+    bytes_lits: HashMap<String, (DeclId, FNode)>,
     /// Each settled module's home, by [`ModuleId`].
     homes: Vec<Home>,
     /// Modules by their scopes.
@@ -412,6 +427,7 @@ struct Translator<'a> {
     undeclared: HashSet<FNode>,
     /// The class or interface whose member is being translated.
     this_class: Option<(FNode, DeclId)>,
+    this_param: Option<DeclId>,
     /// Type parameters, by their symbols.
     type_params: HashMap<SymbolId, DeclId>,
     /// What isn't covered yet, when finding every gap ([`gaps`]), rather
@@ -1221,6 +1237,7 @@ impl Translator<'_> {
         self.module = module;
         self.owner = module;
         self.console = None;
+        self.bytes_lits.clear();
         let file_ids = lib.modules[id.0 as usize].files.clone();
         // Imports, tests, and type aliases aren't items.
         let top_levels: Vec<FNode> = (top_levels.iter().copied())
@@ -1303,6 +1320,20 @@ impl Translator<'_> {
             self.owner = module;
             let test = self.test(case).map(Some);
             tests.extend(self.gap(test)?);
+        }
+        let mut lits: Vec<(DeclId, String, FNode)> = (std::mem::take(&mut self.bytes_lits))
+            .into_iter()
+            .map(|(hex, (decl, node))| (decl, hex, node))
+            .collect();
+        lits.sort_by_key(|&(decl, _, _)| decl.0);
+        for (decl, hex, node) in lits.into_iter().rev() {
+            let ty = self.b.program().decls.get(decl).ty;
+            let value = self.b.bytes_lit(ty, &hex);
+            let value = self.made(value, node);
+            let stmt = self.b.init_let(decl, value);
+            init.insert(0, self.made(stmt, node));
+            let item = self.b.module_let(decl);
+            items.insert(0, self.made(item, node));
         }
         if let Some((console, call)) = self.console {
             let Some(get) = self.core_decl("getConsole") else {
@@ -2549,7 +2580,7 @@ impl Translator<'_> {
     /// A `panic()` statement where a missing `else` is never reached
     /// (`Typing::is_unreachable`), as Kotlin's.
     fn unreachable(&mut self, node: FNode, ty: TypeId) -> NodeId {
-        let panic = self.b.panic(ty);
+        let panic = self.b.panic(ty, None);
         let panic = self.made(panic, node);
         let stmt = self.b.expr_statement(panic);
         self.made(stmt, node)
@@ -2943,7 +2974,7 @@ impl Translator<'_> {
             _ => return self.expr(node),
         }
         if self.s.typing.is_unreachable(node) {
-            let made = self.b.panic(ty);
+            let made = self.b.panic(ty, None);
             return Ok(self.made(made, node));
         }
         let children = self.children(node).to_vec();
@@ -3256,11 +3287,43 @@ impl Translator<'_> {
         if key == "raw" {
             return self.raw_tag(node, &args);
         }
+        if key == "hex" {
+            let hex = match args[..] {
+                [arg] => match self.s.library.value(arg) {
+                    Some(Value::String(text)) => text.to_ascii_lowercase(),
+                    _ => return self.not_yet(node, "a hex literal's form"),
+                },
+                _ => return self.not_yet(node, "a hex literal's form"),
+            };
+            let ty = self.expr_ty(node)?;
+            let decl = match self.bytes_lits.get(&hex) {
+                Some(&(decl, _)) => decl,
+                None => {
+                    let decl = self
+                        .b
+                        .declare_made(DeclKind::ModuleLet, &["bytes"], self.module, ty);
+                    let span = self.span(node);
+                    self.b.set_decl_spans(decl, span, span);
+                    self.bytes_lits.insert(hex, (decl, node));
+                    decl
+                }
+            };
+            let read = self.b.get_module_let(decl);
+            return Ok(self.own(read, node));
+        }
         if key == "empty" && args.is_empty() {
             let Some(empty) = self.core_decl("empty") else {
                 return self.not_yet(node, "core's empty");
             };
             let made = self.b.call(empty, &[]);
+            return Ok(self.own(made, node));
+        }
+        if key == "fromValidUtf8" {
+            let Some(decl) = self.core_decl(key) else {
+                return self.not_yet(node, "core's fromValidUtf8");
+            };
+            let values = self.args_for(node, decl, &args)?;
+            let made = self.b.call(decl, &values);
             return Ok(self.own(made, node));
         }
         // `getConsole(name)`, or with no name, as `console` is got.
@@ -3310,8 +3373,12 @@ impl Translator<'_> {
             };
             return self.core_method(node, key, object, rest);
         }
-        if key == "panic" && args.is_empty() {
-            let made = self.b.panic(TypeId::NONE);
+        if key == "panic" && args.len() <= 1 {
+            let message = match args.first() {
+                Some(&arg) => Some(self.expr(arg)?),
+                None => None,
+            };
+            let made = self.b.panic(TypeId::NONE, message);
             return Ok(self.own(made, node));
         }
         if key == "console.log" {
@@ -3398,7 +3465,7 @@ impl Translator<'_> {
         let kind = self.b.program().decls.get(member).kind;
         match (kind, method) {
             (DeclKind::Field, false) => {
-                let receiver = self.expr(object)?;
+                let receiver = self.receiver(Some(object), member, node)?;
                 let made = self.b.get_field(member, receiver);
                 Ok(self.own(made, node))
             }
@@ -3408,7 +3475,7 @@ impl Translator<'_> {
                 Ok(self.own(made, node))
             }
             (DeclKind::Getter, false) => {
-                let receiver = self.expr(object)?;
+                let receiver = self.receiver(Some(object), member, node)?;
                 let made = self.b.call_method(member, receiver, &[]);
                 Ok(self.own(made, node))
             }
@@ -3519,13 +3586,9 @@ impl Translator<'_> {
         }
         match decl.kind {
             DeclKind::Method => {
-                let mut receiver = self.expr(object)?;
                 // A non-generic owner's type, a supertype's method as
                 // `StringIndex`'s `compareTo`, `StringIndexOption`'s.
-                let owner = self.b.program().decls.get(member).owner;
-                if self.b.program().decls.type_params(owner).is_empty() {
-                    receiver = self.fit(receiver, self.b.program().decls.get(owner).ty);
-                }
+                let receiver = self.receiver(Some(object), member, node)?;
                 let type_args = self.call_type_args(node, member)?;
                 let values = self.args_for_with(node, member, Some(receiver), &type_args, args)?;
                 let made = self

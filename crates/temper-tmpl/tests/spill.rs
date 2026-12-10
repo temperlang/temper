@@ -63,6 +63,72 @@ fn spills_what_runs_first() {
     assert!(spill(&text::read(&plain).unwrap()).is_none());
 }
 
+/// An operand between two that hoist runs before the second, so it's
+/// spilled with what hoists in it: in `(a orelse 0) + next() + (b orelse
+/// 0)`, `next()` runs before the second `orelse`, as a template's part
+/// between two `orelse`s does.
+#[test]
+fn spills_what_runs_between() {
+    let text = "tmpl 1 model 1 library between 0.1.0
+
+module between#0 {
+  fn next#1(): Int32 {
+    return 1;
+  }
+
+  fn risky#2(n#3: Int32): Int32 throws Bubble {
+    return n#3;
+  }
+
+  fn sum#4(n#5: Int32): Int32 {
+    return %Int32.add(%Int32.add((orelse(risky#2(n#5)^, 0)): Int32, next#1()), (orelse(risky#2(n#5)^, 0)): Int32);
+  }
+
+  init {}
+}
+";
+    let program = text::read(text).unwrap();
+    assert!(validate(&program, &Profile::full()).is_empty());
+    let spilled = spill(&program).expect("something to spill");
+    let problems = validate(&spilled, &Profile::full());
+    assert!(problems.is_empty(), "{problems:#?}");
+    let written = text::write(&spilled);
+    assert!(
+        written.contains("= %Int32.add((orelse(risky#2(n#5)^, 0)): Int32, next#1());"),
+        "{written}"
+    );
+    assert_eq!(written.matches("value { let ~").count(), 1, "{written}");
+}
+
+/// A local that a closure assigns isn't simple before an operand that
+/// may call the closure: in `n + (next() orelse 0)`, where `next`
+/// increments `n`, `n` is read first, so it's spilled.
+#[test]
+fn spills_locals_closures_assign() {
+    let text = "tmpl 1 model 1 library closures 0.1.0
+
+module closures#0 {
+  fn counted#1(): Int32 {
+    var n#2: Int32 = 0;
+    let next#3: fn (): Int32 = (fn ~fn#4(): Int32 [n#2] {
+      n#2 = %Int32.add(n#2, 1);
+      return n#2;
+    }): fn (): Int32;
+    return %Int32.add(n#2, (orelse(next#3(), 0)): Int32);
+  }
+
+  init {}
+}
+";
+    let program = text::read(text).unwrap();
+    assert_eq!(validate(&program, &Profile::full()), []);
+    let spilled = spill(&program).expect("something to spill");
+    let problems = validate(&spilled, &Profile::full());
+    assert!(problems.is_empty(), "{problems:#?}");
+    let written = text::write(&spilled);
+    assert!(written.contains(": Int32 = n#2; ~"), "{written}");
+}
+
 /// A backend's own marks ([`temper_tmpl::spill::spill_with`]): C++ marks
 /// what holds operands in temporaries for its order of evaluation, so a
 /// choice's part or a loop's condition holding one becomes statements,

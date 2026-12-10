@@ -25,6 +25,10 @@ pub const FILES: &[(&str, &str)] = &[
         include_str!("../runtime/temper-core/boolean.hpp"),
     ),
     (
+        "bytes.hpp",
+        include_str!("../runtime/temper-core/bytes.hpp"),
+    ),
+    (
         "casting.hpp",
         include_str!("../runtime/temper-core/casting.hpp"),
     ),
@@ -195,6 +199,7 @@ pub const FEATURES: &[(&str, &[&str])] = &[
     ("console.hpp", &["Console"]),
     ("string.hpp", &["String"]),
     ("string_builder.hpp", &["StringBuilder"]),
+    ("bytes.hpp", &["bytes_detail", "Bytes", "BytesBuilder"]),
     ("list_builder.hpp", &["ListBuilder"]),
     ("mapped.hpp", &["Mapped"]),
     ("map_builder.hpp", &["MapBuilder"]),
@@ -259,6 +264,7 @@ pub const STD: &[(&str, &str)] = &[
     ("fmod", "<cmath>"),
     ("deque", "<deque>"),
     ("function", "<functional>"),
+    ("initializer_list", "<initializer_list>"),
     ("numeric_limits", "<limits>"),
     ("enable_shared_from_this", "<memory>"),
     ("make_shared", "<memory>"),
@@ -276,7 +282,11 @@ pub const STD: &[(&str, &str)] = &[
 
 /// Standard names that generated code spells without `std::`, with
 /// their headers. A test checks that it spells no other `_t` types.
-pub const BARE_STD: &[(&str, &str)] = &[("int32_t", "<cstdint>"), ("int64_t", "<cstdint>")];
+pub const BARE_STD: &[(&str, &str)] = &[
+    ("int32_t", "<cstdint>"),
+    ("int64_t", "<cstdint>"),
+    ("uint8_t", "<cstdint>"),
+];
 
 /// What a generated file's text needs included: the [`FEATURES`] headers
 /// whose names it spells or whose [`MACROS`] it uses, in `core.hpp`'s

@@ -59,14 +59,14 @@ static void report(core::NullableParam<core::Str> x) {
   }
   core::Str suffix;
   try {
-    int32_t value;
+    int32_t value2;
     try {
       core::not_null(x);
-      value = 1;
+      value2 = 1;
     } catch (core::TemperBubble const &) {
-      value = 0;
+      value2 = 0;
     }
-    suffix = std::to_string(bubble::more(value));
+    suffix = std::to_string(bubble::more(value2));
   } catch (core::TemperBubble const &) {
     suffix = core::Str();
   }
@@ -136,25 +136,27 @@ static bool isNone(core::NullableParam<int32_t> r) {
 }
 
 static core::Str viaOrElse(int32_t n) {
-  int32_t value;
-  try {
-    value = firstOver(n);
-  } catch (core::TemperBubble const &) {
-    value = -1;
-  }
   int32_t value2;
   try {
-    value2 = sumSkipping(n);
+    value2 = firstOver(n);
   } catch (core::TemperBubble const &) {
     value2 = -1;
   }
+  core::Str value = std::to_string(value2) + " ";
   int32_t value3;
   try {
-    value3 = tenTimes(n);
+    value3 = sumSkipping(n);
   } catch (core::TemperBubble const &) {
     value3 = -1;
   }
-  return std::to_string(value) + " " + std::to_string(value2) + " " + std::to_string(value3);
+  core::Str string = value + std::to_string(value3) + " ";
+  int32_t value4;
+  try {
+    value4 = tenTimes(n);
+  } catch (core::TemperBubble const &) {
+    value4 = -1;
+  }
+  return string + std::to_string(value4);
 }
 
 static int32_t unreachableInt() {
@@ -239,55 +241,57 @@ void global_init_init() {
     bubble::report(TEMPER_STR("hi"));
     bubble::report(nullptr);
     core::Console::log(temper_globals::console.value, std::to_string(calcRows(3, 6)));
-    int32_t value;
-    try {
-      value = bubble::countBelow(TEMPER_STR("abc"));
-    } catch (core::TemperBubble const &) {
-      value = -1;
-    }
-    core::Console::log(temper_globals::console.value, std::to_string(value));
     int32_t value2;
     try {
-      value2 = firstOver(1);
+      value2 = bubble::countBelow(TEMPER_STR("abc"));
     } catch (core::TemperBubble const &) {
       value2 = -1;
     }
-    core::NullableParam<int32_t> value3;
+    core::Console::log(temper_globals::console.value, std::to_string(value2));
+    int32_t value3;
     try {
       value3 = firstOver(1);
     } catch (core::TemperBubble const &) {
-      value3 = nullptr;
+      value3 = -1;
     }
-    core::Console::log(temper_globals::console.value, std::to_string(value2) + " " + core::Boolean::toString(bubble::isNone(value3)));
+    core::Str string = std::to_string(value3) + " ";
+    core::NullableParam<int32_t> value4;
+    try {
+      value4 = firstOver(1);
+    } catch (core::TemperBubble const &) {
+      value4 = nullptr;
+    }
+    core::Console::log(temper_globals::console.value, string + core::Boolean::toString(bubble::isNone(value4)));
     core::Console::log(temper_globals::console.value, viaOrElse(2));
     core::Console::log(temper_globals::console.value, viaOrElse(12));
-    core::Str string = std::to_string(pick(true)) + " ";
+    core::Str string2 = std::to_string(pick(true)) + " ";
     core::NullableParam<core::Str> subject = named(true);
+    core::Str value = string2 + (subject == nullptr ? TEMPER_STR("-") : subject.value) + " ";
     core::NullableParam<core::Str> subject2 = named(false);
-    core::Console::log(temper_globals::console.value, string + (subject == nullptr ? TEMPER_STR("-") : subject.value) + " " + (subject2 == nullptr ? TEMPER_STR("null") : subject2.value));
-    int32_t value4;
-    try {
-      value4 = half(4);
-    } catch (core::TemperBubble const &) {
-      value4 = -1;
-    }
-    int32_t int32 = value4;
+    core::Console::log(temper_globals::console.value, value + (subject2 == nullptr ? TEMPER_STR("null") : subject2.value));
     int32_t value5;
     try {
-      value5 = half(3);
+      value5 = half(4);
     } catch (core::TemperBubble const &) {
       value5 = -1;
     }
-    int32_t value6 = value5;
+    core::Str string4 = std::to_string(value5) + " ";
+    int32_t value6;
+    try {
+      value6 = half(3);
+    } catch (core::TemperBubble const &) {
+      value6 = -1;
+    }
+    core::Str string3 = string4 + std::to_string(value6) + " ";
     int32_t value7;
     try {
       value7 = half(-2);
     } catch (core::TemperBubble const &) {
       value7 = -1;
     }
-    core::Console::log(temper_globals::console.value, std::to_string(int32) + " " + std::to_string(value6) + " " + std::to_string(value7));
-    int32_t value8 = chosen(true);
-    core::Console::log(temper_globals::console.value, std::to_string(value8) + " " + bubble::shout(TEMPER_STR("hey")));
+    core::Console::log(temper_globals::console.value, string3 + std::to_string(value7));
+    int32_t int32 = chosen(true);
+    core::Console::log(temper_globals::console.value, std::to_string(int32) + " " + bubble::shout(TEMPER_STR("hey")));
     branch(0, 2);
     branch(2, 0);
   });

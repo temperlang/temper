@@ -36,8 +36,10 @@ while _i < 100:
     _numbers.append(_i)
     _numbers.append(None)
     if _arith_int_mod(_i, 3) == 0:
-        _sum = _int_add(_sum, -1000 if (_subject := _deque_remove_first(_numbers)) is None else _subject)
-        _sum = _int_add(_sum, 1 if (_subject2 := _deque_remove_first(_numbers)) is None else _subject2)
+        _int32 = _sum
+        _sum = _int_add(_int32, -1000 if (_subject := _deque_remove_first(_numbers)) is None else _subject)
+        _value = _sum
+        _sum = _int_add(_value, 1 if (_subject2 := _deque_remove_first(_numbers)) is None else _subject2)
     _i = _int_add(_i, 1)
 _order: bool = True
 _expected: int = 34

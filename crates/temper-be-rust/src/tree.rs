@@ -22,6 +22,7 @@ const CALL_WIDTH: usize = 60;
 const CHAIN_WIDTH: usize = 60;
 const IF_WIDTH: usize = 50;
 const STRUCT_LIT_WIDTH: usize = 18;
+const SHORT_ITEM_WIDTH: usize = 10;
 /// The widest a trait's header may be with its supertraits on its line,
 /// as rustfmt lays one out (found by trying).
 const TRAIT_WIDTH: usize = 92;
@@ -972,7 +973,8 @@ impl Link<'_> {
         match self {
             Link::Try => true,
             Link::Field(name) => {
-                name.chars().all(|c| c.is_ascii_digit()) && !matches!(after, Some(Link::Try))
+                name.chars().all(|c| c.is_ascii_digit())
+                    && !matches!(after, Some(Link::Try | Link::Call(..)))
             }
             Link::Call(..) => false,
         }
@@ -1211,7 +1213,7 @@ fn broken_made(e: &Expr, indent: usize, col: usize) -> String {
             call(&head, args, indent, col, true)
         }
         Expr::Macro(name, args) if name == "vec" => {
-            bracketed("vec!", args, indent, col, true, ('[', ']'))
+            bracketed("vec!", args, indent, col, true, false, ('[', ']'))
         }
         Expr::Macro(name, args) => call(&format!("{name}!"), args, indent, col, false),
         Expr::Method(..) | Expr::Field(..) | Expr::Try(_) => chain(e, indent, col, 0),
@@ -1250,6 +1252,23 @@ fn broken_made(e: &Expr, indent: usize, col: usize) -> String {
                 && !matches!(&**b, Expr::Bin(..)) =>
         {
             operands(e, indent, col)
+        }
+        Expr::Bin(op, a, b) if !matches!(&**a, Expr::Bin(..)) && !matches!(&**b, Expr::Bin(..)) => {
+            let (pa, pb) = bin_parts(*op, a, b);
+            let left = paren(layout(a, indent, col), pa);
+            let mid = format!("{left} {} ", op.text());
+            let last = left.rsplit('\n').next().unwrap_or("").trim();
+            let snuggles = left.contains('\n') && last.chars().all(|c| ")]}".contains(c));
+            if !left.contains('\n') || snuggles {
+                let right = paren(layout(b, indent, end_col(col, &mid)), pb);
+                if !right.contains('\n') || right.starts_with('{') || width(&mid) <= 4 || snuggles {
+                    return format!("{mid}{right}");
+                }
+            }
+            let at = indent + 4;
+            let head = format!("{} ", op.text());
+            let right = paren(layout(b, at, at + width(&head)), pb);
+            format!("{left}\n{}{head}{right}", pad(at))
         }
         Expr::Bin(op, a, b) => {
             let (pa, pb) = bin_parts(*op, a, b);
@@ -1294,28 +1313,52 @@ fn braced(b: &Block, indent: usize) -> String {
 /// overflowing, if it's a closure or the only argument and a call, else
 /// one argument per line, with a trailing comma unless it's a macro's.
 fn call(head: &str, args: &[Expr], indent: usize, col: usize, comma: bool) -> String {
-    bracketed(head, args, indent, col, comma, ('(', ')'))
+    bracketed(head, args, indent, col, comma, false, ('(', ')'))
 }
 
-/// A call's layout, or with `[` and `]`, `vec!`'s.
+/// [`broken`], for the lone argument of a call that overflows it: a call
+/// there is `nested`, as [`bracketed`] lays it out.
+fn overflowed(e: &Expr, indent: usize, col: usize) -> String {
+    match e {
+        Expr::Call(f, args) if f.prec() >= POSTFIX && !matches!(**f, Expr::Field(..)) => {
+            let head = layout(f, indent, col);
+            bracketed(&head, args, indent, col, true, true, ('(', ')'))
+        }
+        _ => broken(e, indent, col),
+    }
+}
+
+/// A call's layout, or with `[` and `]`, `vec!`'s; `nested` for a call
+/// that's itself the lone argument of a call overflowing it, whose own
+/// arguments' lines rustfmt gives only `fn_call_width` past their indent.
 fn bracketed(
     head: &str,
     args: &[Expr],
     indent: usize,
     col: usize,
     comma: bool,
+    nested: bool,
     (open_ch, close_ch): (char, char),
 ) -> String {
     let open = format!("{head}{open_ch}");
     let after = end_col(col, &open);
     // A lone argument that's a call with `?`, as `f(g(…)?)`, too long for
     // a line of its own: rustfmt overflows the call, and keeps a comma
-    // after the `?`, `f(g(\n…\n)?,)`.
+    // after the `?`, `f(g(\n…\n)?,)`; in a nested call, without the comma,
+    // as a lone call overflows, where its first line fits the room there.
+    let mut try_overflows = false;
     if let [Expr::Try(x)] = args {
-        let own_line = flat(&args[0]).is_some_and(|t| indent + 4 + width(&t) < MAX);
+        let room = match nested {
+            true => indent + 4 + CALL_WIDTH,
+            false => MAX,
+        };
+        let own_line = flat(&args[0]).is_some_and(|t| indent + 4 + width(&t) < room);
         if matches!(**x, Expr::Call(..)) && !own_line {
             let inner = broken(x, indent, after);
-            if inner.contains('\n') && after + width(first_line(&inner)) <= MAX {
+            let fits = after + width(first_line(&inner)) <= room;
+            if nested {
+                try_overflows = fits;
+            } else if inner.contains('\n') && fits {
                 return format!("{open}{inner}?,{close_ch}");
             }
         }
@@ -1325,6 +1368,7 @@ fn bracketed(
             last,
             Expr::Closure(..) | Expr::Move(_) | Expr::Struct(..) | Expr::Block(_)
         ) || (init.is_empty() && matches!(last, Expr::Call(..) | Expr::Macro(..)))
+            || try_overflows
             // `Some(if b {`, as rustfmt overflows a lone `if`, but not an
             // `if let`, whose condition may break.
             || (init.is_empty()
@@ -1349,7 +1393,10 @@ fn bracketed(
                         && at + width(t) < MAX
                         && (init.is_empty() || width(&prefix) + width(t) <= CALL_WIDTH)
                 });
-                let last = flat_closure.unwrap_or_else(|| broken(last, indent, at));
+                let last = match init.is_empty() {
+                    true => flat_closure.unwrap_or_else(|| overflowed(last, indent, at)),
+                    false => flat_closure.unwrap_or_else(|| broken(last, indent, at)),
+                };
                 // A closure on one line, as rustfmt lets the last argument
                 // overflow where the line fits.
                 let one_line = closure && !last.contains('\n') && at + width(&last) < MAX;
@@ -1370,28 +1417,39 @@ fn bracketed(
             .iter()
             .map(|a| flat(a).filter(|_| simple_arg(a)))
             .collect();
-        if let (false, Some(flats)) = (rest.is_empty(), flats) {
-            let at = indent + 4;
-            let first = layout_t(&args[0], at, at, 1);
-            out.push_str(&format!("{}{first},\n", pad(at)));
-            let mut line = String::new();
-            for (i, f) in flats.iter().enumerate() {
-                let sep = if i + 1 < flats.len() { "," } else { "" };
-                let piece = format!("{f}{sep}");
-                if !line.is_empty() && at + width(&line) + 1 + width(&piece) > MAX {
-                    out.push_str(&format!("{}{line}\n", pad(at)));
-                    line.clear();
-                }
-                if !line.is_empty() {
-                    line.push(' ');
-                }
-                line.push_str(&piece);
+        let at = indent + 4;
+        let line = flats.map(|f| f.join(", "));
+        if let (false, Some(line)) = (rest.is_empty(), line) {
+            if at + width(&line) <= MAX {
+                let first = layout_t(&args[0], at, at, 1);
+                out.push_str(&format!("{}{first},\n", pad(at)));
+                out.push_str(&format!("{}{line}\n", pad(at)));
+                out.push_str(&pad(indent));
+                out.push(close_ch);
+                return out;
             }
-            out.push_str(&format!("{}{line}\n", pad(at)));
-            out.push_str(&pad(indent));
-            out.push(close_ch);
-            return out;
         }
+    }
+    let short: Option<Vec<String>> = args
+        .iter()
+        .map(|a| flat(a).filter(|t| simple_arg(a) && width(t) <= SHORT_ITEM_WIDTH))
+        .collect();
+    if let (']', Some(short)) = (close_ch, short) {
+        let at = indent + 4;
+        let mut line = String::new();
+        for item in short {
+            let piece = format!("{item},");
+            if !line.is_empty() && at + width(&line) + 1 + width(&piece) > MAX {
+                out.push_str(&format!("{}{line}\n", pad(at)));
+                line.clear();
+            }
+            if !line.is_empty() {
+                line.push(' ');
+            }
+            line.push_str(&piece);
+        }
+        out.push_str(&format!("{}{line}\n{}{close_ch}", pad(at), pad(indent)));
+        return out;
     }
     for (i, a) in args.iter().enumerate() {
         let sep = if comma || i + 1 < args.len() { "," } else { "" };
@@ -1830,6 +1888,18 @@ fn stmt(s: &Stmt, indent: usize) -> String {
                 }
                 None => format!("{p}{head};\n"),
             }
+        }
+        Stmt::Assign(place, Expr::Bin(op, a, b))
+            if **a == *place
+                && !matches!(
+                    op,
+                    Bin::Or | Bin::And | Bin::Eq | Bin::Ne | Bin::Lt | Bin::Le | Bin::Gt | Bin::Ge
+                ) =>
+        {
+            let place = layout(place, indent, indent);
+            let col = end_col(indent, &place) + width(op.text()) + 3;
+            format!("{p}{place} {}= {};\n", op.text(), rhs(b, indent, col))
+                .replacen("= \n", "=\n", 1)
         }
         Stmt::Assign(place, value) => {
             let place = layout(place, indent, indent);

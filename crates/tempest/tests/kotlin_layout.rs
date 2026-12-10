@@ -121,6 +121,30 @@ const ALLOWED: &[(&str, &str, Side, &str)] = &[
         "std net's pluggable client in the runtime (patch 0019); Kotlin's C++ has no net",
     ),
     (
+        "cpp",
+        "temper-core/bytes.hpp",
+        Side::Tempest,
+        "core's Bytes and BytesBuilder (RFC 663), which Kotlin's runtime lacks",
+    ),
+    (
+        "csharp",
+        "temper-core/Bytes.cs",
+        Side::Tempest,
+        "core's Bytes and BytesBuilder (RFC 663), which Kotlin's runtime lacks",
+    ),
+    (
+        "js",
+        "temper-core/bytes.js",
+        Side::Tempest,
+        "core's Bytes and BytesBuilder (RFC 663), which Kotlin's runtime lacks",
+    ),
+    (
+        "rust",
+        "temper-core/src/bytes.rs",
+        Side::Tempest,
+        "core's Bytes and BytesBuilder (RFC 663), which Kotlin's runtime lacks",
+    ),
+    (
         "csharp",
         "/IB3_Deep.cs",
         Side::Tempest,

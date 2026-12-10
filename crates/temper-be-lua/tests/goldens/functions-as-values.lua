@@ -43,7 +43,7 @@ local function isOdd(i)
   if i == 0 then
     return false
   else
-    return isEven(temper.int32_sub(i, 1))
+    return isEven(i - 1 < -2147483648 and i - 1 + 4294967296 or i - 1)
   end
 end
 
@@ -53,7 +53,7 @@ function isEven(i)
   if i == 0 then
     return true
   else
-    return isOdd(temper.int32_sub(i, 1))
+    return isOdd(i - 1 < -2147483648 and i - 1 + 4294967296 or i - 1)
   end
 end
 

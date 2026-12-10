@@ -41,7 +41,7 @@ local function ticks(n, each)
       while i < n do
         each(i)
         temper.yield()
-        i = temper.int32_add(i, 1)
+        i = i + 1 > 2147483647 and i + 1 - 4294967296 or i + 1
       end
     end
   end
@@ -63,7 +63,7 @@ local function fibonacci()
     local b = 1
     while true do
       temper.yield(a)
-      local next_ = temper.int32_add(a, b)
+      local next_ = a + b < -2147483648 and a + b + 4294967296 or (a + b > 2147483647 and a + b - 4294967296 or a + b)
       a = b
       b = next_
     end
@@ -136,8 +136,8 @@ function Counter.methods.bump(this, tag, times)
     local i = 0
     while i < times do
       local before = this.n
-      this.n = temper.int32_add(before, 1)
-      i = temper.int32_add(i, 1)
+      this.n = before + 1 > 2147483647 and before + 1 - 4294967296 or before + 1
+      i = i + 1 > 2147483647 and i + 1 - 4294967296 or i + 1
     end
   end
   temper.log(tag .. " done n=" .. this.n)

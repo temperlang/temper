@@ -6,7 +6,7 @@ local calls
 ---@param goto_ integer
 ---@return integer
 local function end_(goto_)
-  return temper.int32_add(goto_, 1)
+  return goto_ + 1 > 2147483647 and goto_ + 1 - 4294967296 or goto_ + 1
 end
 
 ---@param repeat_ boolean
@@ -19,7 +19,7 @@ end
 ---@param b boolean
 ---@return boolean
 local function tostring_(b)
-  calls = temper.int32_add(calls, 1)
+  calls = calls + 1 > 2147483647 and calls + 1 - 4294967296 or calls + 1
   return b
 end
 
@@ -61,7 +61,7 @@ end
 ---@param n integer
 ---@return string
 local function shifts(n)
-  return temper.shl32(1, n) .. " " .. temper.shr32(-8, n) .. " " .. temper.ushr32(-8, temper.int32_sub(n, 4))
+  return temper.shl32(1, n) .. " " .. temper.shr32(-8, n) .. " " .. temper.ushr32(-8, n - 4 < -2147483648 and n - 4 + 4294967296 or n - 4)
 end
 
 local temper_ = "t"

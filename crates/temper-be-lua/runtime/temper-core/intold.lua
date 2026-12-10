@@ -332,6 +332,10 @@ function temper.int64_toint32unsafe(x)
     return lo
 end
 
+function temper.int64_halves(x)
+    return x.hi, x.lo
+end
+
 local all_digits = "0123456789abcdefghijklmnopqrstuvwxyz"
 
 function temper.int64_tostring(a, base)

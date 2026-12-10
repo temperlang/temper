@@ -2,7 +2,7 @@
 #pragma once
 
 #include <memory>
-#include <sstream>
+#include <string>
 
 namespace build {
 
@@ -14,9 +14,9 @@ void global_init_init();
 struct StringBuilderOwner;
 
 struct StringBuilderOwner : public std::enable_shared_from_this<StringBuilderOwner> {
-  std::shared_ptr<std::ostringstream> builder;
-  static std::shared_ptr<StringBuilderOwner> make(std::shared_ptr<std::ostringstream> const & builder);
-  std::shared_ptr<std::ostringstream> get_builder() const;
+  std::shared_ptr<std::string> builder;
+  static std::shared_ptr<StringBuilderOwner> make(std::shared_ptr<std::string> const & builder);
+  std::shared_ptr<std::string> get_builder() const;
 };
 
 }  // namespace build
@@ -37,20 +37,20 @@ namespace build {
 
 namespace core = temper::core;
 
-std::shared_ptr<StringBuilderOwner> StringBuilderOwner::make(std::shared_ptr<std::ostringstream> const & builder) {
+std::shared_ptr<StringBuilderOwner> StringBuilderOwner::make(std::shared_ptr<std::string> const & builder) {
   std::shared_ptr<StringBuilderOwner> self = std::make_shared<StringBuilderOwner>();
   self->builder = builder;
   return self;
 }
 
-std::shared_ptr<std::ostringstream> StringBuilderOwner::get_builder() const {
+std::shared_ptr<std::string> StringBuilderOwner::get_builder() const {
   return this->builder;
 }
 
 void global_init_init() {
   core::init_once([] {
     std::shared_ptr<core::Console::Type> console = core::Console::get_console();
-    std::shared_ptr<std::ostringstream> builder = core::StringBuilder::make();
+    std::shared_ptr<std::string> builder = core::StringBuilder::make();
     core::StringBuilder::append(builder, TEMPER_STR("Hi "));
     core::StringBuilder::appendCodepoint(builder, 127759);
     core::Str source = TEMPER_STR("Wow!! Neato!");

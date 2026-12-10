@@ -593,6 +593,8 @@ impl<'a> Translator<'a> {
                     ) => "integer".to_string(),
                     // The runtime's tables, typed in its LuaCATS view.
                     ("core.type StringBuilder", []) => "temper.StringBuilder".to_string(),
+                    ("core.type Bytes", []) => "string".to_string(),
+                    ("core.type BytesBuilder", []) => "temper.BytesBuilder".to_string(),
                     ("std/collections.type Queue", [_]) => "temper.Queue".to_string(),
                     ("std/collections.type BitVector", []) => "temper.BitVector".to_string(),
                     ("core.type Promise", [_]) => "temper.Promise".to_string(),
@@ -1994,7 +1996,7 @@ impl<'a> Translator<'a> {
                 Some((_, Node::Error { .. } | Node::Bubble { .. })) => out.push(self.bubble_stmt()),
                 // `error("panic")` alone, which LuaLS knows doesn't return,
                 // where `return error(…)` returns its `nil` to it.
-                Some((v, Node::Panic {})) => {
+                Some((v, Node::Panic { .. })) => {
                     let e = self.expr(v)?;
                     out.push(Stmt::Expr(e));
                 }
@@ -2011,9 +2013,9 @@ impl<'a> Translator<'a> {
                 out.extend(t);
             }
             Node::ExprStatement { expr }
-                if matches!(p.nodes.get(expr), Node::Bubble { .. } | Node::Panic {}) =>
+                if matches!(p.nodes.get(expr), Node::Bubble { .. } | Node::Panic { .. }) =>
             {
-                let panics = matches!(p.nodes.get(expr), Node::Panic {});
+                let panics = matches!(p.nodes.get(expr), Node::Panic { .. });
                 let e = self.expr(expr)?;
                 out.push(match e {
                     // LuaLS knows `error(…)` alone doesn't return.
@@ -2462,7 +2464,7 @@ impl<'a> Translator<'a> {
                     }
                 }
                 let args: Vec<Expr> = list.iter().map(|&a| self.expr(a)).collect::<R<_>>()?;
-                if ops::helper(spelling).is_some() {
+                if ops::calls_helper(spelling, &args) {
                     self.uses_temper = true;
                 }
                 ops::apply(spelling, args)
@@ -2577,7 +2579,7 @@ impl<'a> Translator<'a> {
                     return not_yet("an operator without a spelling");
                 };
                 let args = vec![self.expr(left)?, self.expr(right)?];
-                if ops::helper(spelling).is_some() {
+                if ops::calls_helper(spelling, &args) {
                     self.uses_temper = true;
                 }
                 ops::apply(spelling, args)
@@ -2585,7 +2587,17 @@ impl<'a> Translator<'a> {
             Node::Bubble { .. } => self.bubble(),
             // Kotlin's is `temper.bubble()`; this says what happened, and
             // likewise stops the program if nothing catches it.
-            Node::Panic {} => Expr::name("error").call(vec![Expr::Str("panic".into())]),
+            Node::Panic { message } => {
+                let message = match message {
+                    Some(message) => self.expr(message)?,
+                    None => Expr::Str("panic".into()),
+                };
+                Expr::name("error").call(vec![message])
+            }
+            Node::BytesLit { hex } => Expr::Bytes(
+                temper_tmpl::schema::hex_bytes(p.strings.get(hex))
+                    .expect("validated as pairs of hex digits (rule T2)"),
+            ),
             Node::OrElse { .. } | Node::BlockValue { .. } => self.hoist(id)?,
             Node::FunctionLiteral { decl, params, body } => {
                 self.literal(id, decl, params, body, None)?
@@ -2727,7 +2739,7 @@ impl<'a> Translator<'a> {
     fn assigning(&mut self, target: &Expr, id: NodeId) -> R<Vec<Stmt>> {
         let (mut stmts, value) = self.parts(id)?;
         // `bubble()` and `panic()` give nothing to assign.
-        if matches!(self.p.nodes.get(id), Node::Bubble { .. } | Node::Panic {}) {
+        if matches!(self.p.nodes.get(id), Node::Bubble { .. } | Node::Panic { .. }) {
             stmts.push(Stmt::Expr(value));
         } else if &value != target {
             stmts.push(Stmt::Assign {

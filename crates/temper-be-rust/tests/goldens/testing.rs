@@ -73,6 +73,7 @@ mod tests {
                 i = i.wrapping_add(1);
             }
         }
+        crate::support::initialized(|| Some(()));
         *super::RUNS.write().unwrap() = Some(n);
         test.soft_fail_to_hard()
     }

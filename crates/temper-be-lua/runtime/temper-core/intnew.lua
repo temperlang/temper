@@ -76,7 +76,11 @@ end
 -- Int32
 
 function temper.int32_add(a, b)
-    return int64_toint32unsafe(a + b)
+    local result = (a + b) & 0xffffffff
+    if result >= 0x80000000 then
+        result = result - 0x100000000
+    end
+    return result
 end
 
 function temper.int32_div(a, b)
@@ -95,7 +99,11 @@ function temper.int32_mul(a, b)
 end
 
 function temper.int32_sub(a, b)
-    return int64_toint32unsafe(a - b)
+    local result = (a - b) & 0xffffffff
+    if result >= 0x80000000 then
+        result = result - 0x100000000
+    end
+    return result
 end
 
 function temper.int32_unm(a)
@@ -165,6 +173,10 @@ function temper.int64_unm(n)
 end
 
 temper.int64_toint32unsafe = int64_toint32unsafe
+
+function temper.int64_halves(n)
+    return n >> 32, n & 0xffffffff
+end
 
 -- Bitwise operators, on `Int32`s and `Int64`s alike.
 

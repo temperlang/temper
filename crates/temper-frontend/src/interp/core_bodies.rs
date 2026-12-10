@@ -143,6 +143,9 @@ impl CoreBodies {
         match &function {
             Val::Method(method) => {
                 let (this, name) = (&method.0, method.1);
+                if let Some((class, f)) = self.static_member(s, this, name) {
+                    return Ok(interp.invoke(s, this.clone(), &class, f, args));
+                }
                 if let Some((class, f)) = self.member(interp, s, this, name, ROLE_METHOD) {
                     return Ok(interp.invoke(s, this.clone(), &class, f, args));
                 }
@@ -201,6 +204,24 @@ impl CoreBodies {
         }
         let (class, f) = self.member(interp, s, object, name, ROLE_GETTER)?;
         Some(interp.invoke(s, object.clone(), &class, f, Vec::new()))
+    }
+
+    fn static_member(&self, s: &Settled, this: &Val, name: NameId) -> Option<(Rc<Class>, NodeId)> {
+        let Val::BuiltinType(t) = this else {
+            return None;
+        };
+        let class = self.classes.get(TYPES[*t as usize])?;
+        let tree = &s.library.tree;
+        let scope = s.scopes.of_node(class.node)?;
+        let own = 1 + core::class_parts(tree, class.node).2.len();
+        let names = s.scopes.get(scope).names.iter().take(own);
+        let found = names.filter(|&&(n, _)| n == name).find_map(|&(_, b)| {
+            let decl = s.scopes.symbol(b).decl?;
+            (tree.data(decl) & MEMBER_STATIC != 0)
+                .then(|| core::member_fn(tree, decl))
+                .flatten()
+        });
+        found.map(|f| (class.clone(), f))
     }
 
     /// Core's class for a builtin value.
@@ -305,6 +326,8 @@ fn builtin_type(value: &Val) -> Option<&'static str> {
         Val::Int64(_) => "Int64",
         Val::Float(_) => "Float64",
         Val::Str(_) => "String",
+        Val::Bytes(_) => "Bytes",
+        Val::BytesBuilder(_) => "BytesBuilder",
         Val::StringIndex(_) => "StringIndex",
         Val::NoStringIndex => "NoStringIndex",
         Val::StringBuilder(_) => "StringBuilder",

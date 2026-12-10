@@ -1,6 +1,7 @@
 import {
   bubble,
   divIntInt,
+  pairConstructor,
   panic,
   stringToInt32,
   type,
@@ -142,6 +143,18 @@ function varying() {
   console.log((maybe != null).toString());
 }
 
+/**
+ * @param {boolean} present
+ * @returns {import("@temperlang/core/pair.js").Pair<string, number> | null}
+ */
+function pairIf(present) {
+  if (present) {
+    return pairConstructor("k", 1);
+  } else {
+    return null;
+  }
+}
+
 export class Node extends type() {
   /** @type {number} */
   #value;
@@ -187,6 +200,36 @@ export class Node extends type() {
   }
 }
 
+class Reader extends type() {
+  /** @type {number} */
+  #position;
+
+  /** @param {number} position */
+  constructor(position) {
+    super();
+    this.#position = position;
+  }
+
+  /** @returns {number} */
+  get position() {
+    return this.#position;
+  }
+
+  /** @param {number} value */
+  set position(value) {
+    this.#position = value;
+  }
+
+  /**
+   * @param {number} n
+   * @returns {number}
+   */
+  read(n) {
+    this.#position = (this.#position + 1) | 0;
+    return positive(n);
+  }
+}
+
 console.log(describe(null));
 console.log(describe(41));
 console.log(firstWord("hi") ?? "nothing");
@@ -204,6 +247,11 @@ const tail = list.next;
 if (tail != null) {
   console.log(tail.value.toString());
 }
+/** @type {import("@temperlang/core/pair.js").Pair<string, number> | null} */
+const pair = pairIf(true);
+if (pair != null) {
+  console.log(`${pair.key} ${pair.value}`);
+}
 try {
   positive(-1);
 } catch {
@@ -218,3 +266,21 @@ try {
 }
 console.log(fallback.toString());
 console.log(`${reason(1, null)} ${reason(-1, null)} ${reason(-1, "bad")}`);
+const reader = new Reader(0);
+const t$2 = reader.position;
+/** @type {number} */
+let t$1;
+try {
+  t$1 = reader.read(-1);
+} catch {
+  t$1 = -1;
+}
+const t$4 = reader.position;
+/** @type {number} */
+let t$3;
+try {
+  t$3 = reader.read(4);
+} catch {
+  t$3 = -1;
+}
+console.log(`${t$2} ${t$1} ${t$4} ${t$3} ${reader.position}`);

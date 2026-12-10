@@ -11,7 +11,7 @@
 //! promise not resolved yet, which resumes it once the promise is
 //! resolved, or until the body ends.
 
-use crate::analysis::walk;
+use crate::analysis::{walk, walk_own};
 use crate::decls::{DeclKind, Facts};
 use crate::ids::{DeclId, NodeId, Span, TypeId};
 use crate::nodes::Flags;
@@ -185,18 +185,6 @@ pub fn pauses(p: &Program, id: NodeId) -> bool {
         Node::Await { .. } | Node::Yield { .. } => true,
         Node::FunctionLiteral { .. } => false,
         _ => p.nodes.kids(id).iter().any(|&k| pauses(p, k)),
-    }
-}
-
-/// Calls `visit` on `id` and everything under it, but not inside
-/// function literals.
-fn walk_own(p: &Program, id: NodeId, visit: &mut impl FnMut(NodeId)) {
-    visit(id);
-    if matches!(p.nodes.get(id), Node::FunctionLiteral { .. }) {
-        return;
-    }
-    for &kid in p.nodes.kids(id) {
-        walk_own(p, kid, visit);
     }
 }
 
@@ -835,6 +823,7 @@ impl Machine<'_> {
                     | Kind::Int64Lit
                     | Kind::Float64Lit
                     | Kind::StringLit
+                    | Kind::BytesLit
                     | Kind::VoidLit
                     | Kind::TypeValue
                     | Kind::Null
@@ -894,7 +883,7 @@ impl Machine<'_> {
                 self.b.assign(local, e)
             }
         };
-        let ends = matches!(self.p().nodes.get(e), Node::Panic {});
+        let ends = matches!(self.p().nodes.get(e), Node::Panic { .. });
         self.emit(stmt);
         if ends {
             self.end();

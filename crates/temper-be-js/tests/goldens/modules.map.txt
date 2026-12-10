@@ -143,16 +143,17 @@
 39:1 -> ../modules.temper.md:43:5  console.log(`calls ${calls2} <- console.log("calls ${calls.t
 40:1 -> ../modules.temper.md:54:5  console.log(`calls now ${bum <- console.log("calls now ${bum
 41:1 -> ../modules.temper.md:64:5  const half = new Ratio(1, 2) <- let half = new Ratio(1, 2);
-42:1 -> ../modules.temper.md:65:5  /** @type {boolean} */ <- console.log("${half == new R
-43:1 -> ../modules.temper.md:65:5  let t$0; <- console.log("${half == new R
-44:1 -> ../modules.temper.md:65:5  { <- console.log("${half == new R
-45:3 -> ../modules.temper.md:65:47  const left = ratioOf(3, 6); <- ratioOf(3, 6) == half} ${hal
-48:1 -> ../modules.temper.md:65:5  /** @type {boolean} */ <- console.log("${half == new R
-49:1 -> ../modules.temper.md:65:5  let t$1; <- console.log("${half == new R
-50:1 -> ../modules.temper.md:65:5  { <- console.log("${half == new R
-51:3 -> ../modules.temper.md:65:72  const left2 = half; <- half != ratioOf(1, 0)}");
-52:3 -> ../modules.temper.md:65:80  const right = ratioOf(1, 0); <- ratioOf(1, 0)}");
-55:1 -> ../modules.temper.md:65:5  console.log(`${half.eq(new R <- console.log("${half == new R
+42:1 -> ../modules.temper.md:65:5  const t$1 = half.eq(new Rati <- console.log("${half == new R
+43:1 -> ../modules.temper.md:65:5  /** @type {boolean} */ <- console.log("${half == new R
+44:1 -> ../modules.temper.md:65:5  let t$0; <- console.log("${half == new R
+45:1 -> ../modules.temper.md:65:5  { <- console.log("${half == new R
+46:3 -> ../modules.temper.md:65:47  const left = ratioOf(3, 6); <- ratioOf(3, 6) == half} ${hal
+49:1 -> ../modules.temper.md:65:5  /** @type {boolean} */ <- console.log("${half == new R
+50:1 -> ../modules.temper.md:65:5  let t$2; <- console.log("${half == new R
+51:1 -> ../modules.temper.md:65:5  { <- console.log("${half == new R
+52:3 -> ../modules.temper.md:65:72  const left2 = half; <- half != ratioOf(1, 0)}");
+53:3 -> ../modules.temper.md:65:80  const right = ratioOf(1, 0); <- ratioOf(1, 0)}");
+56:1 -> ../modules.temper.md:65:5  console.log(`${t$1} ${t$0} $ <- console.log("${half == new R
 # modules/client.internal.js
 # generated line:column -> source:line:column, and the text at each
 3:1 -> ../client/client.temper:3:1  /** <- export let sumTwice(n: Int):

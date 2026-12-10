@@ -209,6 +209,8 @@ pub const STD_SUPPORT: &[(&str, &str, &str)] = &[
 ];
 
 pub fn translate(p: &Program, variant: &Variant) -> Result<Vec<OutFile>, NotYet> {
+    let bodied = temper_tmpl::core_bodies::apply(p, |q| connected::lookup(q).is_some());
+    let p = bodied.as_ref().unwrap_or(p);
     // Type-only errors run as written, or fail where they are
     // (`temper_tmpl::errors`), by the profile.
     let settled = temper_tmpl::errors::settle(p, &variant.profile);
@@ -217,6 +219,8 @@ pub fn translate(p: &Program, variant: &Variant) -> Result<Vec<OutFile>, NotYet>
     // (`temper_tmpl::nevers`).
     let nevered = temper_tmpl::nevers::lower(p, &variant.profile);
     let p = nevered.as_ref().unwrap_or(p);
+    let bytes_copied = temper_tmpl::boundary::lower(p, connected::BOUNDARY);
+    let p = bytes_copied.as_ref().unwrap_or(p);
     // `Switch` as `if`s (`temper_tmpl::switches`); none comes here yet.
     let chained = (!variant.profile.native.contains(Features::SWITCH))
         .then(|| temper_tmpl::switches::to_if_chains(p))
@@ -226,7 +230,7 @@ pub fn translate(p: &Program, variant: &Variant) -> Result<Vec<OutFile>, NotYet>
     // writes as statements before, held first, and choices with a
     // `panic()`, which is statements too, as statements
     // (`temper_tmpl::spill`).
-    let panics = |n| matches!(p.nodes.get(n), temper_tmpl::Node::Panic {});
+    let panics = |n| matches!(p.nodes.get(n), temper_tmpl::Node::Panic { .. });
     let spilled = temper_tmpl::spill::spill_with(p, &panics);
     let p = spilled.as_ref().unwrap_or(p);
     // What only tests reach apart, in the tests' project, and what nothing

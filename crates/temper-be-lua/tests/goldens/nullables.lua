@@ -149,6 +149,38 @@ local function varying()
   temper.log(tostring(not temper.is_null(maybe)))
 end
 
+---@param present boolean
+---@return { key: string, value: integer }|temper.Null
+local function pairIf(present)
+  if present then
+    return temper.pair_constructor("k", 1)
+  else
+    return temper.null
+  end
+end
+
+---@class nullables.Reader
+---@field position integer
+---@field read fun(self: nullables.Reader, n: integer): integer
+
+---@class nullables.Reader.type: temper.Type
+---@operator call: nullables.Reader
+local Reader = temper.type("nullables.Reader")
+
+---@param this nullables.Reader
+---@param position integer
+function Reader.constructor(this, position)
+  this.position = position
+end
+
+---@param this nullables.Reader
+---@param n integer
+---@return integer
+function Reader.methods.read(this, n)
+  this.position = temper.int32_add(this.position, 1)
+  return positive(n)
+end
+
 temper.log(describe(temper.null))
 temper.log(describe(41))
 local subject = firstWord("hi")
@@ -168,6 +200,10 @@ local tail = list.next
 if not temper.is_null(tail) then
   temper.log(tostring((tail --[[@as nullables.Node]]).value))
 end
+local pair = pairIf(true)
+if not temper.is_null(pair) then
+  temper.log((pair --[[@as { key: string, value: integer }]]).key .. " " .. (pair --[[@as { key: string, value: integer }]]).value)
+end
 if not temper.pcall(function()
   positive(-1)
 end) then
@@ -182,6 +218,24 @@ end) then
 end
 temper.log(tostring(fallback))
 temper.log(reason(1, temper.null) .. " " .. reason(-1, temper.null) .. " " .. reason(-1, "bad"))
+local reader = Reader(0)
+local value = reader.position .. " "
+---@type integer
+local t
+if not temper.pcall(function()
+  t = reader:read(-1)
+end) then
+  t = -1
+end
+local string_ = value .. t .. " " .. reader.position .. " "
+---@type integer
+local t_1
+if not temper.pcall(function()
+  t_1 = reader:read(4)
+end) then
+  t_1 = -1
+end
+temper.log(string_ .. t_1 .. " " .. reader.position)
 
 return {
   Node = Node,

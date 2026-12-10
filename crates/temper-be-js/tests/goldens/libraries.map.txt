@@ -642,90 +642,96 @@
 1049:1 -> ../libraries.temper.md:216:5  console.log(float64ToString( <- console.log(total(grid.value
 1050:1 -> ../libraries.temper.md:219:5  const none = text(0); <- let none = text(0);
 1051:1 -> ../libraries.temper.md:220:5  const some = count(3); <- let some = count(3);
-1052:1 -> ../libraries.temper.md:221:5  /** @type {string} */ <- console.log("${none} ${some}
-1053:1 -> ../libraries.temper.md:221:5  let t$3; <- console.log("${none} ${some}
-1054:1 -> ../libraries.temper.md:221:5  { <- console.log("${none} ${some}
-1055:3 -> ../libraries.temper.md:221:28  const part2 = some; <- some} ${maybe(0)?.ncols}");
-1058:1 -> ../libraries.temper.md:221:5  /** @type {string} */ <- console.log("${none} ${some}
-1059:1 -> ../libraries.temper.md:221:5  let t$4; <- console.log("${none} ${some}
-1060:1 -> ../libraries.temper.md:221:5  { <- console.log("${none} ${some}
-1061:3 -> ../libraries.temper.md:221:36  /** @type {number | null} */ <- maybe(0)?.ncols}");
-1062:3 -> ../libraries.temper.md:221:36  let t$5; <- maybe(0)?.ncols}");
-1063:3 -> ../libraries.temper.md:221:36  { <- maybe(0)?.ncols}");
-1064:5 -> ../libraries.temper.md:221:36  const subject = maybe(0); <- maybe(0)?.ncols}");
-1067:3 -> ../libraries.temper.md:221:36  const part3 = t$5; <- maybe(0)?.ncols}");
-1070:1 -> ../libraries.temper.md:221:5  console.log(`${none ?? "null <- console.log("${none} ${some}
-1071:1 -> ../libraries.temper.md:222:5  console.log(`${maybe(1) != n <- console.log("${maybe(1) is G
-1072:1 -> ../libraries.temper.md:223:5  console.log(Casing.first.toS <- console.log(Casing.first.toS
-1073:1 -> ../libraries.temper.md:224:5  console.log(listedJoin(/** @ <- console.log(mapped(grid).joi
-1074:1 -> ../libraries.temper.md:225:5  console.log(listedJoin(/** @ <- console.log(cubes(grid).join
-1075:1 -> ../libraries.temper.md:227:5  /** @type {boolean} */ <- console.log("${casing(1) ==
-1076:1 -> ../libraries.temper.md:227:5  let t$6; <- console.log("${casing(1) ==
-1077:1 -> ../libraries.temper.md:227:5  { <- console.log("${casing(1) ==
-1078:3 -> ../libraries.temper.md:227:20  const left = casing(1); <- casing(1) == Casing.first} $
-1081:1 -> ../libraries.temper.md:227:5  /** @type {boolean} */ <- console.log("${casing(1) ==
-1082:1 -> ../libraries.temper.md:227:5  let t$7; <- console.log("${casing(1) ==
-1083:1 -> ../libraries.temper.md:227:5  { <- console.log("${casing(1) ==
-1084:3 -> ../libraries.temper.md:227:49  const left2 = casing(0); <- casing(0) == Casing.first} $
-1087:1 -> ../libraries.temper.md:227:5  /** @type {boolean} */ <- console.log("${casing(1) ==
-1088:1 -> ../libraries.temper.md:227:5  let t$8; <- console.log("${casing(1) ==
-1089:1 -> ../libraries.temper.md:227:5  { <- console.log("${casing(1) ==
-1090:3 -> ../libraries.temper.md:227:78  const left3 = casing(0); <- casing(0) != casing(0)}");
-1091:3 -> ../libraries.temper.md:227:91  const right = casing(0); <- casing(0)}");
-1094:1 -> ../libraries.temper.md:227:5  console.log(`${t$6} ${t$7} $ <- console.log("${casing(1) ==
-1095:1 -> ../libraries.temper.md:232:5  console.log(`${captured("")} <- console.log("${captured("")}
-1096:1 -> ../libraries.temper.md:234:5  console.log((bidi() !== "loo <- console.log((bidi() != "look
-1097:1 -> ../libraries.temper.md:236:5  console.log(`${Math.sign(cmp <- console.log("${word(1) <=> w
-1098:1 -> ../libraries.temper.md:237:5  const named = word(2); <- let named = word(2);
-1099:1 -> ../libraries.temper.md:238:5  console.log((named === word( <- console.log((named == "${wor
-1100:1 -> ../libraries.temper.md:239:5  /** @type {readonly number[] <- let digits = [1, 2, 4, 3];
-1101:1 -> ../libraries.temper.md:239:5  const digits = Object.freeze <- let digits = [1, 2, 4, 3];
-1102:1 -> ../libraries.temper.md:240:5  console.log(`${byteAt(digits <- console.log("${byteAt(digits
-1103:1 -> ../libraries.temper.md:241:5  console.log(`${tickIf(true)} <- console.log("${tickIf(true)}
-1104:1 -> ../libraries.temper.md:242:5  /** @type {string} */ <- console.log("${shapeName(sha
-1105:1 -> ../libraries.temper.md:242:5  let t$9; <- console.log("${shapeName(sha
-1106:1 -> ../libraries.temper.md:242:5  { <- console.log("${shapeName(sha
-1107:3 -> ../libraries.temper.md:242:126  const part4 = new Dot(1).gro <- new Dot(1).grown} ${new Dot(
-1110:1 -> ../libraries.temper.md:242:5  /** @type {string} */ <- console.log("${shapeName(sha
-1111:1 -> ../libraries.temper.md:242:5  let t$10; <- console.log("${shapeName(sha
-1112:1 -> ../libraries.temper.md:242:5  { <- console.log("${shapeName(sha
-1113:3 -> ../libraries.temper.md:242:146  const part5 = new Dot(3).gro <- new Dot(3).grown} ${Casing.l
-1116:1 -> ../libraries.temper.md:242:5  console.log(`${shapeName(sha <- console.log("${shapeName(sha
-1117:1 -> ../libraries.temper.md:243:5  const carry = new Carry(3); <- let carry = new Carry(3);
-1118:1 -> ../libraries.temper.md:244:5  console.log(`${carry.carryin <- console.log("${carry.carryin
-1119:1 -> ../libraries.temper.md:336:5  /** @type {readonly boolean[ <- let flags: List = do {
-1120:1 -> ../libraries.temper.md:336:5  let t$11; <- let flags: List = do {
-1121:1 -> ../libraries.temper.md:336:5  { <- let flags: List = do {
-1122:3 -> ../libraries.temper.md:337:7  /** @type {boolean[]} */ <- let b = new ListBuilder<Bool
-1123:3 -> ../libraries.temper.md:337:7  const b = []; <- let b = new ListBuilder<Bool
-1124:3 -> ../libraries.temper.md:338:7  b.push(true); <- b.add(true);
-1125:3 -> ../libraries.temper.md:339:7  b.push(false); <- b.add(false);
-1128:1 -> ../libraries.temper.md:336:5  /** @type {readonly boolean[ <- let flags: List = do {
-1129:1 -> ../libraries.temper.md:336:5  const flags = t$11; <- let flags: List = do {
-1130:1 -> ../libraries.temper.md:383:5  const joiner = new Joiner(); <- let joiner = new Joiner();
-1131:1 -> ../libraries.temper.md:384:5  joiner.addWord(new Word("a") <- joiner.add(new Word("a"));
-1132:1 -> ../libraries.temper.md:385:5  joiner.addFlags(Object.freez <- joiner.add([true]);
-1133:1 -> ../libraries.temper.md:386:5  joiner.addTexts(Object.freez <- joiner.add(["x", "y"]);
-1134:1 -> ../libraries.temper.md:387:5  /** @type {readonly (string <- let maybes: List<String?> =
-1135:1 -> ../libraries.temper.md:387:5  const maybes = Object.freeze <- let maybes: List<String?> =
-1136:1 -> ../libraries.temper.md:388:5  joiner.addMaybes(maybes); <- joiner.add(maybes);
-1137:1 -> ../libraries.temper.md:389:5  console.log(joiner.out); <- console.log(joiner.out);
-1138:1 -> ../libraries.temper.md:390:5  /** @type {Held<Tag>} */ <- let held = new TagHeld(new T
-1139:1 -> ../libraries.temper.md:390:5  const held = new Held(new Ta <- let held = new TagHeld(new T
-1140:1 -> ../libraries.temper.md:391:5  /** @type {Held<Tag>} */ <- let other = new Held<Tag>(ne
-1141:1 -> ../libraries.temper.md:391:5  const other = new Held(new T <- let other = new Held<Tag>(ne
-1142:1 -> ../libraries.temper.md:392:5  /** @type {Held<Tag> | null} <- let nobody: Held<Tag>? = nul
-1143:1 -> ../libraries.temper.md:392:5  const nobody = null; <- let nobody: Held<Tag>? = nul
-1144:1 -> ../libraries.temper.md:393:5  /** @type {Tag | null} */ <- console.log("${held} ${other
-1145:1 -> ../libraries.temper.md:393:5  let t$12; <- console.log("${held} ${other
-1146:1 -> ../libraries.temper.md:393:5  { <- console.log("${held} ${other
-1147:3 -> ../libraries.temper.md:393:28  /** @type {Held<Tag> | null} <- other.next?.item ?? new Tag(
-1148:3 -> ../libraries.temper.md:393:28  const subject3 = other.next; <- other.next?.item ?? new Tag(
-1151:1 -> ../libraries.temper.md:393:5  console.log(`${held.toString <- console.log("${held} ${other
-1152:1 -> ../libraries.temper.md:394:5  console.log(`${effectsOf("ab <- console.log("${effectsOf("ab
-1153:1 -> ../libraries.temper.md:395:5  const counter = new Ticks(); <- let counter = new Ticks();
-1154:1 -> ../libraries.temper.md:396:5  /** @type {Counting<string>} <- let stepper: Counting<String
-1155:1 -> ../libraries.temper.md:396:5  const stepper = /** @type {C <- let stepper: Counting<String
-1156:1 -> ../libraries.temper.md:397:5  stepper.step(); <- stepper.step();
-1157:1 -> ../libraries.temper.md:398:5  console.log(`${listedGet(/** <- console.log("${stepper.step(
-1158:1 -> ../libraries.temper.md:399:5  console.log(`${problem(0) ?? <- console.log("${problem(0) ??
+1052:1 -> ../libraries.temper.md:221:5  const t$4 = none ?? "null"; <- console.log("${none} ${some}
+1053:1 -> ../libraries.temper.md:221:5  /** @type {string} */ <- console.log("${none} ${some}
+1054:1 -> ../libraries.temper.md:221:5  let t$3; <- console.log("${none} ${some}
+1055:1 -> ../libraries.temper.md:221:5  { <- console.log("${none} ${some}
+1056:3 -> ../libraries.temper.md:221:28  const part2 = some; <- some} ${maybe(0)?.ncols}");
+1059:1 -> ../libraries.temper.md:221:5  /** @type {string} */ <- console.log("${none} ${some}
+1060:1 -> ../libraries.temper.md:221:5  let t$5; <- console.log("${none} ${some}
+1061:1 -> ../libraries.temper.md:221:5  { <- console.log("${none} ${some}
+1062:3 -> ../libraries.temper.md:221:36  /** @type {number | null} */ <- maybe(0)?.ncols}");
+1063:3 -> ../libraries.temper.md:221:36  let t$6; <- maybe(0)?.ncols}");
+1064:3 -> ../libraries.temper.md:221:36  { <- maybe(0)?.ncols}");
+1065:5 -> ../libraries.temper.md:221:36  const subject = maybe(0); <- maybe(0)?.ncols}");
+1068:3 -> ../libraries.temper.md:221:36  const part3 = t$6; <- maybe(0)?.ncols}");
+1071:1 -> ../libraries.temper.md:221:5  console.log(`${t$4} ${t$3} $ <- console.log("${none} ${some}
+1072:1 -> ../libraries.temper.md:222:5  console.log(`${maybe(1) != n <- console.log("${maybe(1) is G
+1073:1 -> ../libraries.temper.md:223:5  console.log(Casing.first.toS <- console.log(Casing.first.toS
+1074:1 -> ../libraries.temper.md:224:5  console.log(listedJoin(/** @ <- console.log(mapped(grid).joi
+1075:1 -> ../libraries.temper.md:225:5  console.log(listedJoin(/** @ <- console.log(cubes(grid).join
+1076:1 -> ../libraries.temper.md:227:5  /** @type {boolean} */ <- console.log("${casing(1) ==
+1077:1 -> ../libraries.temper.md:227:5  let t$7; <- console.log("${casing(1) ==
+1078:1 -> ../libraries.temper.md:227:5  { <- console.log("${casing(1) ==
+1079:3 -> ../libraries.temper.md:227:20  const left = casing(1); <- casing(1) == Casing.first} $
+1082:1 -> ../libraries.temper.md:227:5  /** @type {boolean} */ <- console.log("${casing(1) ==
+1083:1 -> ../libraries.temper.md:227:5  let t$8; <- console.log("${casing(1) ==
+1084:1 -> ../libraries.temper.md:227:5  { <- console.log("${casing(1) ==
+1085:3 -> ../libraries.temper.md:227:49  const left2 = casing(0); <- casing(0) == Casing.first} $
+1088:1 -> ../libraries.temper.md:227:5  /** @type {boolean} */ <- console.log("${casing(1) ==
+1089:1 -> ../libraries.temper.md:227:5  let t$9; <- console.log("${casing(1) ==
+1090:1 -> ../libraries.temper.md:227:5  { <- console.log("${casing(1) ==
+1091:3 -> ../libraries.temper.md:227:78  const left3 = casing(0); <- casing(0) != casing(0)}");
+1092:3 -> ../libraries.temper.md:227:91  const right = casing(0); <- casing(0)}");
+1095:1 -> ../libraries.temper.md:227:5  console.log(`${t$7} ${t$8} $ <- console.log("${casing(1) ==
+1096:1 -> ../libraries.temper.md:232:5  console.log(`${captured("")} <- console.log("${captured("")}
+1097:1 -> ../libraries.temper.md:234:5  console.log((bidi() !== "loo <- console.log((bidi() != "look
+1098:1 -> ../libraries.temper.md:236:5  console.log(`${Math.sign(cmp <- console.log("${word(1) <=> w
+1099:1 -> ../libraries.temper.md:237:5  const named = word(2); <- let named = word(2);
+1100:1 -> ../libraries.temper.md:238:5  console.log((named === word( <- console.log((named == "${wor
+1101:1 -> ../libraries.temper.md:239:5  /** @type {readonly number[] <- let digits = [1, 2, 4, 3];
+1102:1 -> ../libraries.temper.md:239:5  const digits = Object.freeze <- let digits = [1, 2, 4, 3];
+1103:1 -> ../libraries.temper.md:240:5  console.log(`${byteAt(digits <- console.log("${byteAt(digits
+1104:1 -> ../libraries.temper.md:241:5  console.log(`${tickIf(true)} <- console.log("${tickIf(true)}
+1105:1 -> ../libraries.temper.md:242:5  const t$11 = shapeName(shape <- console.log("${shapeName(sha
+1106:1 -> ../libraries.temper.md:242:5  const t$12 = shapeName(shape <- console.log("${shapeName(sha
+1107:1 -> ../libraries.temper.md:242:5  const t$13 = sizes(shapeOf(1 <- console.log("${shapeName(sha
+1108:1 -> ../libraries.temper.md:242:5  const t$14 = sizes(shapeOf(2 <- console.log("${shapeName(sha
+1109:1 -> ../libraries.temper.md:242:5  /** @type {string} */ <- console.log("${shapeName(sha
+1110:1 -> ../libraries.temper.md:242:5  let t$10; <- console.log("${shapeName(sha
+1111:1 -> ../libraries.temper.md:242:5  { <- console.log("${shapeName(sha
+1112:3 -> ../libraries.temper.md:242:126  const part4 = new Dot(1).gro <- new Dot(1).grown} ${new Dot(
+1115:1 -> ../libraries.temper.md:242:5  /** @type {string} */ <- console.log("${shapeName(sha
+1116:1 -> ../libraries.temper.md:242:5  let t$15; <- console.log("${shapeName(sha
+1117:1 -> ../libraries.temper.md:242:5  { <- console.log("${shapeName(sha
+1118:3 -> ../libraries.temper.md:242:146  const part5 = new Dot(3).gro <- new Dot(3).grown} ${Casing.l
+1121:1 -> ../libraries.temper.md:242:5  console.log(`${t$11} ${t$12} <- console.log("${shapeName(sha
+1122:1 -> ../libraries.temper.md:243:5  const carry = new Carry(3); <- let carry = new Carry(3);
+1123:1 -> ../libraries.temper.md:244:5  console.log(`${carry.carryin <- console.log("${carry.carryin
+1124:1 -> ../libraries.temper.md:336:5  /** @type {readonly boolean[ <- let flags: List = do {
+1125:1 -> ../libraries.temper.md:336:5  let t$16; <- let flags: List = do {
+1126:1 -> ../libraries.temper.md:336:5  { <- let flags: List = do {
+1127:3 -> ../libraries.temper.md:337:7  /** @type {boolean[]} */ <- let b = new ListBuilder<Bool
+1128:3 -> ../libraries.temper.md:337:7  const b = []; <- let b = new ListBuilder<Bool
+1129:3 -> ../libraries.temper.md:338:7  b.push(true); <- b.add(true);
+1130:3 -> ../libraries.temper.md:339:7  b.push(false); <- b.add(false);
+1133:1 -> ../libraries.temper.md:336:5  /** @type {readonly boolean[ <- let flags: List = do {
+1134:1 -> ../libraries.temper.md:336:5  const flags = t$16; <- let flags: List = do {
+1135:1 -> ../libraries.temper.md:383:5  const joiner = new Joiner(); <- let joiner = new Joiner();
+1136:1 -> ../libraries.temper.md:384:5  joiner.addWord(new Word("a") <- joiner.add(new Word("a"));
+1137:1 -> ../libraries.temper.md:385:5  joiner.addFlags(Object.freez <- joiner.add([true]);
+1138:1 -> ../libraries.temper.md:386:5  joiner.addTexts(Object.freez <- joiner.add(["x", "y"]);
+1139:1 -> ../libraries.temper.md:387:5  /** @type {readonly (string <- let maybes: List<String?> =
+1140:1 -> ../libraries.temper.md:387:5  const maybes = Object.freeze <- let maybes: List<String?> =
+1141:1 -> ../libraries.temper.md:388:5  joiner.addMaybes(maybes); <- joiner.add(maybes);
+1142:1 -> ../libraries.temper.md:389:5  console.log(joiner.out); <- console.log(joiner.out);
+1143:1 -> ../libraries.temper.md:390:5  /** @type {Held<Tag>} */ <- let held = new TagHeld(new T
+1144:1 -> ../libraries.temper.md:390:5  const held = new Held(new Ta <- let held = new TagHeld(new T
+1145:1 -> ../libraries.temper.md:391:5  /** @type {Held<Tag>} */ <- let other = new Held<Tag>(ne
+1146:1 -> ../libraries.temper.md:391:5  const other = new Held(new T <- let other = new Held<Tag>(ne
+1147:1 -> ../libraries.temper.md:392:5  /** @type {Held<Tag> | null} <- let nobody: Held<Tag>? = nul
+1148:1 -> ../libraries.temper.md:392:5  const nobody = null; <- let nobody: Held<Tag>? = nul
+1149:1 -> ../libraries.temper.md:393:5  const t$18 = held.toString() <- console.log("${held} ${other
+1150:1 -> ../libraries.temper.md:393:5  /** @type {Tag | null} */ <- console.log("${held} ${other
+1151:1 -> ../libraries.temper.md:393:5  let t$17; <- console.log("${held} ${other
+1152:1 -> ../libraries.temper.md:393:5  { <- console.log("${held} ${other
+1153:3 -> ../libraries.temper.md:393:28  /** @type {Held<Tag> | null} <- other.next?.item ?? new Tag(
+1154:3 -> ../libraries.temper.md:393:28  const subject3 = other.next; <- other.next?.item ?? new Tag(
+1157:1 -> ../libraries.temper.md:393:5  console.log(`${t$18} ${(t$17 <- console.log("${held} ${other
+1158:1 -> ../libraries.temper.md:394:5  console.log(`${effectsOf("ab <- console.log("${effectsOf("ab
+1159:1 -> ../libraries.temper.md:395:5  const counter = new Ticks(); <- let counter = new Ticks();
+1160:1 -> ../libraries.temper.md:396:5  /** @type {Counting<string>} <- let stepper: Counting<String
+1161:1 -> ../libraries.temper.md:396:5  const stepper = /** @type {C <- let stepper: Counting<String
+1162:1 -> ../libraries.temper.md:397:5  stepper.step(); <- stepper.step();
+1163:1 -> ../libraries.temper.md:398:5  console.log(`${listedGet(/** <- console.log("${stepper.step(
+1164:1 -> ../libraries.temper.md:399:5  console.log(`${problem(0) ?? <- console.log("${problem(0) ??

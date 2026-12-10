@@ -36,10 +36,22 @@ pub enum Connection {
     Erased,
 }
 
+pub const BOUNDARY: &[temper_tmpl::boundary::HostMutable] = &[temper_tmpl::boundary::HostMutable {
+    ty: "core.type Bytes",
+    copy_in: "core.bytesFromHost()",
+    copy_out: Some("core.bytesToHost()"),
+}];
+
 /// Sorted by qname.
 pub const TABLE: &[(&str, Connection)] = &[
     ("core.async()", Connection::Helper("runAsync")),
+    ("core.bytesFromHost()", Connection::Helper("bytesCopy")),
+    ("core.bytesToHost()", Connection::Helper("bytesCopy")),
     ("core.empty()", Connection::Helper("empty")),
+    (
+        "core.fromValidUtf8()",
+        Connection::Helper("fromValidUtf8"),
+    ),
     ("core.getConsole()", Connection::Erased),
     ("core.listedMap()", Connection::ListHelper("listedMap")),
     (
@@ -59,6 +71,247 @@ pub const TABLE: &[(&str, Connection)] = &[
         Connection::Translate(to_string),
     ),
     (
+        "core.type Bytes.concat()",
+        Connection::Helper("bytesConcat"),
+    ),
+    ("core.type Bytes.eq()", Connection::Helper("bytesEq")),
+    (
+        "core.type Bytes.get length()",
+        Connection::Translate(length),
+    ),
+    ("core.type Bytes.get()", Connection::Helper("bytesGet")),
+    (
+        "core.type Bytes.getF32Be()",
+        Connection::Helper("bytesGetF32Be"),
+    ),
+    (
+        "core.type Bytes.getF32Le()",
+        Connection::Helper("bytesGetF32Le"),
+    ),
+    (
+        "core.type Bytes.getF64Be()",
+        Connection::Helper("bytesGetF64Be"),
+    ),
+    (
+        "core.type Bytes.getF64Le()",
+        Connection::Helper("bytesGetF64Le"),
+    ),
+    (
+        "core.type Bytes.getI16Be()",
+        Connection::Helper("bytesGetI16Be"),
+    ),
+    (
+        "core.type Bytes.getI16Le()",
+        Connection::Helper("bytesGetI16Le"),
+    ),
+    (
+        "core.type Bytes.getI32Be()",
+        Connection::Helper("bytesGetI32Be"),
+    ),
+    (
+        "core.type Bytes.getI32Le()",
+        Connection::Helper("bytesGetI32Le"),
+    ),
+    (
+        "core.type Bytes.getI64Be()",
+        Connection::Helper("bytesGetI64Be"),
+    ),
+    (
+        "core.type Bytes.getI64Le()",
+        Connection::Helper("bytesGetI64Le"),
+    ),
+    ("core.type Bytes.getI8()", Connection::Helper("bytesGetI8")),
+    (
+        "core.type Bytes.getU16Be()",
+        Connection::Helper("bytesGetU16Be"),
+    ),
+    (
+        "core.type Bytes.getU16Le()",
+        Connection::Helper("bytesGetU16Le"),
+    ),
+    (
+        "core.type Bytes.getU32Be()",
+        Connection::Helper("bytesGetU32Be"),
+    ),
+    (
+        "core.type Bytes.getU32Le()",
+        Connection::Helper("bytesGetU32Le"),
+    ),
+    (
+        "core.type Bytes.getU64BitsBe()",
+        Connection::Helper("bytesGetU64BitsBe"),
+    ),
+    (
+        "core.type Bytes.getU64BitsLe()",
+        Connection::Helper("bytesGetU64BitsLe"),
+    ),
+    ("core.type Bytes.getU8()", Connection::Helper("bytesGetU8")),
+    ("core.type Bytes.slice()", Connection::Helper("bytesSlice")),
+    (
+        "core.type BytesBuilder.append()",
+        Connection::Helper("bytesBuilderAppend"),
+    ),
+    (
+        "core.type BytesBuilder.appendF32Be()",
+        Connection::Helper("bytesBuilderAppendF32Be"),
+    ),
+    (
+        "core.type BytesBuilder.appendF32Le()",
+        Connection::Helper("bytesBuilderAppendF32Le"),
+    ),
+    (
+        "core.type BytesBuilder.appendF64Be()",
+        Connection::Helper("bytesBuilderAppendF64Be"),
+    ),
+    (
+        "core.type BytesBuilder.appendF64Le()",
+        Connection::Helper("bytesBuilderAppendF64Le"),
+    ),
+    (
+        "core.type BytesBuilder.appendI16Be()",
+        Connection::Helper("bytesBuilderAppendI16Be"),
+    ),
+    (
+        "core.type BytesBuilder.appendI16Le()",
+        Connection::Helper("bytesBuilderAppendI16Le"),
+    ),
+    (
+        "core.type BytesBuilder.appendI32Be()",
+        Connection::Helper("bytesBuilderAppendI32Be"),
+    ),
+    (
+        "core.type BytesBuilder.appendI32Le()",
+        Connection::Helper("bytesBuilderAppendI32Le"),
+    ),
+    (
+        "core.type BytesBuilder.appendI64Be()",
+        Connection::Helper("bytesBuilderAppendI64Be"),
+    ),
+    (
+        "core.type BytesBuilder.appendI64Le()",
+        Connection::Helper("bytesBuilderAppendI64Le"),
+    ),
+    (
+        "core.type BytesBuilder.appendI8()",
+        Connection::Helper("bytesBuilderAppendI8"),
+    ),
+    (
+        "core.type BytesBuilder.appendU16Be()",
+        Connection::Helper("bytesBuilderAppendU16Be"),
+    ),
+    (
+        "core.type BytesBuilder.appendU16Le()",
+        Connection::Helper("bytesBuilderAppendU16Le"),
+    ),
+    (
+        "core.type BytesBuilder.appendU32Be()",
+        Connection::Helper("bytesBuilderAppendU32Be"),
+    ),
+    (
+        "core.type BytesBuilder.appendU32Le()",
+        Connection::Helper("bytesBuilderAppendU32Le"),
+    ),
+    (
+        "core.type BytesBuilder.appendU64BitsBe()",
+        Connection::Helper("bytesBuilderAppendU64BitsBe"),
+    ),
+    (
+        "core.type BytesBuilder.appendU64BitsLe()",
+        Connection::Helper("bytesBuilderAppendU64BitsLe"),
+    ),
+    (
+        "core.type BytesBuilder.appendU8()",
+        Connection::Helper("bytesBuilderAppendU8"),
+    ),
+    (
+        "core.type BytesBuilder.appendUtf8()",
+        Connection::Helper("bytesBuilderAppendUtf8"),
+    ),
+    (
+        "core.type BytesBuilder.constructor()",
+        Connection::Helper("bytesBuilderConstructor"),
+    ),
+    (
+        "core.type BytesBuilder.get length()",
+        Connection::Translate(length),
+    ),
+    (
+        "core.type BytesBuilder.setF32Be()",
+        Connection::Helper("bytesBuilderSetF32Be"),
+    ),
+    (
+        "core.type BytesBuilder.setF32Le()",
+        Connection::Helper("bytesBuilderSetF32Le"),
+    ),
+    (
+        "core.type BytesBuilder.setF64Be()",
+        Connection::Helper("bytesBuilderSetF64Be"),
+    ),
+    (
+        "core.type BytesBuilder.setF64Le()",
+        Connection::Helper("bytesBuilderSetF64Le"),
+    ),
+    (
+        "core.type BytesBuilder.setI16Be()",
+        Connection::Helper("bytesBuilderSetI16Be"),
+    ),
+    (
+        "core.type BytesBuilder.setI16Le()",
+        Connection::Helper("bytesBuilderSetI16Le"),
+    ),
+    (
+        "core.type BytesBuilder.setI32Be()",
+        Connection::Helper("bytesBuilderSetI32Be"),
+    ),
+    (
+        "core.type BytesBuilder.setI32Le()",
+        Connection::Helper("bytesBuilderSetI32Le"),
+    ),
+    (
+        "core.type BytesBuilder.setI64Be()",
+        Connection::Helper("bytesBuilderSetI64Be"),
+    ),
+    (
+        "core.type BytesBuilder.setI64Le()",
+        Connection::Helper("bytesBuilderSetI64Le"),
+    ),
+    (
+        "core.type BytesBuilder.setI8()",
+        Connection::Helper("bytesBuilderSetI8"),
+    ),
+    (
+        "core.type BytesBuilder.setU16Be()",
+        Connection::Helper("bytesBuilderSetU16Be"),
+    ),
+    (
+        "core.type BytesBuilder.setU16Le()",
+        Connection::Helper("bytesBuilderSetU16Le"),
+    ),
+    (
+        "core.type BytesBuilder.setU32Be()",
+        Connection::Helper("bytesBuilderSetU32Be"),
+    ),
+    (
+        "core.type BytesBuilder.setU32Le()",
+        Connection::Helper("bytesBuilderSetU32Le"),
+    ),
+    (
+        "core.type BytesBuilder.setU64BitsBe()",
+        Connection::Helper("bytesBuilderSetU64BitsBe"),
+    ),
+    (
+        "core.type BytesBuilder.setU64BitsLe()",
+        Connection::Helper("bytesBuilderSetU64BitsLe"),
+    ),
+    (
+        "core.type BytesBuilder.setU8()",
+        Connection::Helper("bytesBuilderSetU8"),
+    ),
+    (
+        "core.type BytesBuilder.toBytes()",
+        Connection::Helper("bytesBuilderToBytes"),
+    ),
+    (
         "core.type Console.log()",
         Connection::Translate(console_log),
     ),
@@ -74,6 +327,14 @@ pub const TABLE: &[(&str, Connection)] = &[
     ("core.type Float64.exp()", Connection::Math("exp")),
     ("core.type Float64.expm1()", Connection::Math("expm1")),
     ("core.type Float64.floor()", Connection::Math("floor")),
+    (
+        "core.type Float64.fromBits()",
+        Connection::Helper("float64FromBits"),
+    ),
+    (
+        "core.type Float64.fromFloat32Bits()",
+        Connection::Helper("float64FromFloat32Bits"),
+    ),
     ("core.type Float64.log()", Connection::Math("log")),
     ("core.type Float64.log10()", Connection::Math("log10")),
     ("core.type Float64.log1p()", Connection::Math("log1p")),
@@ -82,12 +343,24 @@ pub const TABLE: &[(&str, Connection)] = &[
     ("core.type Float64.near()", Connection::Translate(near)),
     ("core.type Float64.pi", Connection::Translate(math_pi)),
     ("core.type Float64.round()", Connection::Math("round")),
+    (
+        "core.type Float64.roundToFloat32()",
+        Connection::Math("fround"),
+    ),
     ("core.type Float64.sign()", Connection::Math("sign")),
     ("core.type Float64.sin()", Connection::Math("sin")),
     ("core.type Float64.sinh()", Connection::Math("sinh")),
     ("core.type Float64.sqrt()", Connection::Math("sqrt")),
     ("core.type Float64.tan()", Connection::Math("tan")),
     ("core.type Float64.tanh()", Connection::Math("tanh")),
+    (
+        "core.type Float64.toBits()",
+        Connection::Helper("float64ToBits"),
+    ),
+    (
+        "core.type Float64.toFloat32Bits()",
+        Connection::Helper("float64ToFloat32Bits"),
+    ),
     (
         "core.type Float64.toInt32()",
         Connection::Helper("float64ToInt32"),
@@ -317,6 +590,14 @@ pub const TABLE: &[(&str, Connection)] = &[
         "core.type String.fromCodePoints()",
         Connection::ListHelper("stringFromCodePoints"),
     ),
+    (
+        "core.type String.fromUtf8()",
+        Connection::Helper("stringFromUtf8"),
+    ),
+    (
+        "core.type String.fromUtf8Lossy()",
+        Connection::Helper("stringFromUtf8Lossy"),
+    ),
     ("core.type String.get end()", Connection::Translate(length)),
     (
         "core.type String.get isEmpty()",
@@ -359,6 +640,10 @@ pub const TABLE: &[(&str, Connection)] = &[
         Connection::Helper("stringToInt64"),
     ),
     ("core.type String.toString()", Connection::Translate(same)),
+    (
+        "core.type String.toUtf8()",
+        Connection::Helper("stringToUtf8"),
+    ),
     (
         "core.type StringBuilder.append()",
         Connection::Translate(builder_append),

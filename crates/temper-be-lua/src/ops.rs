@@ -8,9 +8,11 @@
 //! doubles and a bit library. So no Lua 5.3 operator (`&`, `//`, `<<`, …)
 //! is printed.
 //!
-//! - `Int32` is a Lua integer kept in range by the runtime:
-//!   `temper.int32_add`, `int32_sub`, `int32_mul`, and `int32_unm` wrap
-//!   their 64-bit result to 32 bits, and `int32_div` and `int32_mod`
+//! - `Int32` is a Lua integer kept in range: `+` and `-` of names and
+//!   integers inline, wrapped by comparisons (`i + 1 > 2147483647 and
+//!   i + 1 - 4294967296 or i + 1`), and of anything else, the runtime's
+//!   `temper.int32_add` and `int32_sub`, which, with `int32_mul` and
+//!   `int32_unm`, wrap their 64-bit result to 32 bits; `int32_div` and `int32_mod`
 //!   truncate toward zero, as Temper's do, rather than flooring, as Lua's
 //!   `//` and `%` do, and fail on a zero divisor (Lua's integer `//`
 //!   raises an error, which bubbles). Comparisons are Lua's own;
@@ -62,6 +64,10 @@ pub enum Spelling {
     BoolOrder(Bin),
     /// String concatenation, `a .. b`, flattened by the translator.
     Cat,
+    /// `Int32`'s `+` or `-`, wrapped to 32 bits: inline where both
+    /// operands are names or integers, which it repeats, else the
+    /// runtime's `int32_add` or `int32_sub` ([`helper`]).
+    Wrapped(Bin),
 }
 
 fn compare(op: &str) -> Option<Bin> {
@@ -104,8 +110,8 @@ pub fn spelling(op: Op) -> Option<Spelling> {
         ("Int64", "div" | "divSafe") => Helper("int64_div"),
         ("Int64", "mod" | "modSafe") => Helper("int64_mod"),
         ("Int64", "neg") => Helper("int64_unm"),
-        ("Int32", "add") => Helper("int32_add"),
-        ("Int32", "sub") => Helper("int32_sub"),
+        ("Int32", "add") => Wrapped(crate::tree::Bin::Add),
+        ("Int32", "sub") => Wrapped(crate::tree::Bin::Sub),
         ("Int32", "mul") => Helper("int32_mul"),
         // By a divisor that can't fail them too, as Kotlin's.
         ("Int32", "div" | "divSafe") => Helper("int32_div"),
@@ -125,12 +131,28 @@ pub fn spelling(op: Op) -> Option<Spelling> {
     })
 }
 
-/// The runtime helper a spelling calls, as `temper.NAME`.
+/// The runtime helper a spelling may call, as `temper.NAME`.
 pub fn helper(spelling: Spelling) -> Option<&'static str> {
     match spelling {
         Spelling::Helper(name) | Spelling::CmpWith(name, _) => Some(name),
+        Spelling::Wrapped(Bin::Add) => Some("int32_add"),
+        Spelling::Wrapped(_) => Some("int32_sub"),
         _ => None,
     }
+}
+
+/// Whether a spelling calls its runtime helper on these operands: all
+/// but a [`Spelling::Wrapped`] of names and integers, written inline.
+pub fn calls_helper(spelling: Spelling, args: &[Expr]) -> bool {
+    match spelling {
+        Spelling::Wrapped(_) => !args.iter().all(is_simple),
+        _ => helper(spelling).is_some(),
+    }
+}
+
+/// Whether an operand is cheap to repeat: a name or an integer.
+fn is_simple(e: &Expr) -> bool {
+    matches!(e, Expr::Name(_) | Expr::Int(_))
 }
 
 /// The runtime's table, as generated code names it.
@@ -142,6 +164,11 @@ pub fn temper() -> Expr {
 pub fn apply(spelling: Spelling, mut args: Vec<Expr>) -> Expr {
     if let Spelling::Helper(name) = spelling {
         return temper().method(name, args);
+    }
+    if let (Spelling::Wrapped(_), Some(name)) = (spelling, helper(spelling)) {
+        if calls_helper(spelling, &args) {
+            return temper().method(name, args);
+        }
     }
     let mut next = || {
         if args.is_empty() {
@@ -176,6 +203,27 @@ pub fn apply(spelling: Spelling, mut args: Vec<Expr>) -> Expr {
         Spelling::Cat => {
             let a = next();
             Expr::Concat(vec![a, next()])
+        }
+        Spelling::Wrapped(op) => {
+            let (a, b) = (next(), next());
+            let result = || Expr::bin(op, a.clone(), b.clone());
+            let above = Expr::bin(
+                Bin::And,
+                Expr::bin(Bin::Gt, result(), Expr::Int(i32::MAX.into())),
+                Expr::bin(Bin::Sub, result(), Expr::Int(1 << 32)),
+            );
+            let below = Expr::bin(
+                Bin::And,
+                Expr::bin(Bin::Lt, result(), Expr::Int(i32::MIN.into())),
+                Expr::bin(Bin::Add, result(), Expr::Int(1 << 32)),
+            );
+            match (op, &b) {
+                (Bin::Add, Expr::Int(n)) | (Bin::Sub, Expr::Int(n)) if (op == Bin::Add) == (*n >= 0) => {
+                    Expr::bin(Bin::Or, above, result())
+                }
+                (_, Expr::Int(_)) => Expr::bin(Bin::Or, below, result()),
+                _ => Expr::bin(Bin::Or, below, Expr::bin(Bin::Or, above, result())),
+            }
         }
         Spelling::Helper(_) => Expr::Nil,
     }

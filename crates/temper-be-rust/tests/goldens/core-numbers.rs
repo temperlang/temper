@@ -25,6 +25,12 @@ pub(crate) fn init() -> temper_core::Result<()> {
                 small64.wrapping_sub(1),
                 one64.wrapping_sub(1)
             );
+            println!(
+                "{} {} {}",
+                big64.wrapping_mul(one64.wrapping_add(one64)),
+                small64.wrapping_sub(one64),
+                small64.wrapping_mul(small64)
+            );
             let zero = one.wrapping_sub(one);
             println!(
                 "{} {} {} {} {} {}",
@@ -80,6 +86,28 @@ pub(crate) fn init() -> temper_core::Result<()> {
                 temper_core::float64::cmp(temper_core::float64::min(nan, 1.0), nan) == 0,
                 temper_core::float64::cmp(temper_core::float64::min(1.0, nan), nan) == 0
             );
+            let bits_of: temper_core::List<f64> =
+                Arc::new(vec![1.5, -0.0, 2.0f64.powf(-1074.0), inf]);
+            println!(
+                "{}",
+                temper_core::listed::join(
+                    &bits_of,
+                    Arc::new(" ".to_string()),
+                    &(|x: f64| bits_hex(x)),
+                )
+            );
+            println!(
+                "{}",
+                temper_core::listed::join(
+                    &bits_of,
+                    Arc::new(" ".to_string()),
+                    &(|x: f64| Arc::new(back_from_bits(x).to_string())),
+                )
+            );
+            let read32 = temper_core::float64::from_float32_bits(1051372203);
+            let rounded32 = temper_core::float64::round_to_float32(0.3333333333333333);
+            println!("{} {}", bits_hex(read32), bits_hex(rounded32));
+            println!("{}", bits_hex(nan));
             println!(
                 "{}",
                 temper_core::listed::reduce_from_index(
@@ -107,4 +135,15 @@ pub(crate) fn from(index: i32) -> i32 {
         index,
         &(|s: i32, n: i32| s.wrapping_mul(10).wrapping_add(n)),
     )
+}
+
+pub(crate) fn bits_hex(x: f64) -> Arc<String> {
+    temper_core::int64_to_string(temper_core::float64::to_bits(x), Some(16))
+}
+
+pub(crate) fn back_from_bits(x: f64) -> bool {
+    temper_core::float64::cmp(
+        temper_core::float64::from_bits(temper_core::float64::to_bits(x)),
+        x,
+    ) == 0
 }

@@ -49,8 +49,8 @@ _bump()
 _console.log(f'calls {_calls}')
 _console.log(f'calls now {_bump()}')
 _half: _Ratio = _Ratio(1, 2)
-_t_1 = _boolean_to_string(_half == _Ratio(2, 4))
-_t_0 = _boolean_to_string(False if (_left := _ratio_of(3, 6)) is None else _left == _half)
+_value = f'{_boolean_to_string(_half == _Ratio(2, 4))} '
+_string = f'{_value}{_boolean_to_string(False if (_left := _ratio_of(3, 6)) is None else _left == _half)} '
 _left2 = _half
 _right: _Ratio | None = _ratio_of(1, 0)
-_console.log(f'{_t_1} {_t_0} {_boolean_to_string(not (False if _right is None else _left2 == _right))}')
+_console.log(_string + _boolean_to_string(not (False if _right is None else _left2 == _right)))

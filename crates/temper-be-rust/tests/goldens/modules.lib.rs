@@ -1,3 +1,4 @@
+#![allow(clippy::manual_range_contains, clippy::too_many_arguments)]
 pub mod client;
 pub mod core;
 pub mod helpers;

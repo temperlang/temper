@@ -13,6 +13,7 @@ public final class ModuleStateGlobal {
     static final int limit;
     public static volatile int total;
     public static volatile int ticks;
+    public static volatile int stored;
     static final List<String> prefixes;
     public static final Palette favorite;
 
@@ -30,6 +31,10 @@ public final class ModuleStateGlobal {
         }
     }
 
+    public static void store(int n) {
+        stored = n;
+    }
+
     public static String report() {
         return greeting + " " + bump() + " of " + limit + " " + total;
     }
@@ -43,6 +48,7 @@ public final class ModuleStateGlobal {
         limit = 3;
         total = 10;
         ticks = 0;
+        stored = 0;
         int local = 1;
         prefixes = List.<String>of("p-");
         Palette.warm = Palette.named("warm");
@@ -52,5 +58,7 @@ public final class ModuleStateGlobal {
         console.log(report());
         console.log("local " + local);
         console.log(Palette.warm.name + " " + favorite.name);
+        store(5);
+        console.log("stored " + stored);
     }
 }

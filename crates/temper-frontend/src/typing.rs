@@ -623,7 +623,7 @@ impl Settle {
         Ok(match f {
             Lt | Le | Gt | Ge | Eq | Ne | Not | Is => BOOLEAN,
             Cmp => INT32,
-            Cat => STRING,
+            Cat | FromValidUtf8 => STRING,
             Panic => NEVER,
             Ignore => VOID,
             // `doPure { … }` gives its block's result.
@@ -637,8 +637,12 @@ impl Settle {
                 }
                 _ => UNKNOWN,
             },
-            Empty | GetConsole => {
-                let name = if f == Empty { "Empty" } else { "Console" };
+            Empty | GetConsole | Hex => {
+                let name = match f {
+                    Empty => "Empty",
+                    GetConsole => "Console",
+                    _ => "Bytes",
+                };
                 match crate::builtins::TYPES.iter().position(|&t| t == name) {
                     Some(i) => self.typing.types.builtin(i as u8),
                     None => UNKNOWN,
@@ -1604,6 +1608,7 @@ impl Settle {
                     _ => return,
                 }
             }
+            Some(Builtin::Function(Function::Panic)) => return self.check_panic_call(node, args),
             Some(Builtin::Function(f)) => return self.check_builtin_call(f, args),
             Some(_) => return,
             None if self.check_tie(node, callee, args) => return,

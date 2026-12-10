@@ -112,11 +112,15 @@ const UNUSED_KEYS: [&str; 2] = ["functions-connected", "functions-connected-no-c
 /// printer does, and breaks a `let` before its value; and state machines
 /// nested deep in `async` blocks, where rustfmt lays out a closure's
 /// header past its width differently, and a generic type past it, as
-/// `functions`' generator has; and `json-adapters`' nested calls, whose `?`
-/// call rustfmt doesn't overflow there, and a `let` of a chain whose
-/// first line is just 100 wide, which rustfmt breaks inside the call;
+/// `functions`' generator has; and `json-adapters`' `let` of a chain whose
+/// first line is just 100 wide, which rustfmt breaks inside the call, and
+/// a typed `let` whose call rustfmt moves to the next line;
 /// and `callback-changes`' nested calls ending in a `vec!` too.
-const LAYOUT_GAPS: [&str; 7] = [
+const LAYOUT_GAPS: [&str; 11] = [
+    "bytes",
+    "bytes-core-bodies",
+    "bytes-matrix",
+    "bytes-matrix-core-bodies",
     "functions",
     "regex-match",
     "regex-zero-advance",
@@ -507,6 +511,21 @@ const THREADS_MAIN: &str = "fn main() {
 }
 ";
 
+const STORE_FIRST: &str = "[package]
+name = \"store-first\"
+version = \"0.0.0\"
+edition = \"2021\"
+
+[dependencies]
+module-state = { path = \"../module-state\" }
+";
+
+const STORE_FIRST_MAIN: &str = "fn main() {
+    module_state::store(7);
+    println!(\"stored {}\", module_state::stored());
+}
+";
+
 /// A harness that calls libraries with no `init` first, which they run
 /// on the first read of a module-level value: `twice` reads none, so it
 /// runs no init, and `sum` initializes its library whole, each module
@@ -667,6 +686,9 @@ fn runs_and_lints() {
         kit::write_if_changed(&root.join("module-state-threads/Cargo.toml"), THREADS);
         kit::write_if_changed(&root.join("module-state-threads/src/main.rs"), THREADS_MAIN);
         members.push("module-state-threads".into());
+        kit::write_if_changed(&root.join("store-first/Cargo.toml"), STORE_FIRST);
+        kit::write_if_changed(&root.join("store-first/src/main.rs"), STORE_FIRST_MAIN);
+        members.push("store-first".into());
         kit::write_if_changed(&root.join("first-use/Cargo.toml"), FIRST_USE);
         kit::write_if_changed(&root.join("first-use/src/main.rs"), FIRST_USE_MAIN);
         members.push("first-use".into());
@@ -739,6 +761,9 @@ fn runs_and_lints() {
         // Init logs as `module-state` does, on the threads' first use,
         // then they tick.
         run("module-state-threads", &kit::threads_expected(&cases));
+        let state = cases.iter().find(|c| c.library == "module-state").unwrap();
+        let stored = (state.expected.iter().cloned()).chain(["stored 7".to_string()]);
+        run("store-first", &stored.collect::<Vec<_>>());
         run("first-use", &first_use_expected(&cases));
         // `tests/host/interop.rs`, host code that uses `async-turns` the
         // standard way: it `.await`s a generated promise on a std-only

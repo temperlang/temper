@@ -2144,6 +2144,26 @@ impl Reader {
             let ty = self.written_type()?;
             return Ok(self.b.null(ty));
         }
+        if self.is_word("bytes") && *self.peek_at(1) == Tok::Punct("(") {
+            self.pos += 2;
+            let Tok::Str(hex) = self.next() else {
+                self.pos -= 1;
+                return self.error("expected the bytes as a string of hex digits");
+            };
+            self.expect(")")?;
+            let ty = self.written_type()?;
+            return Ok(self.b.bytes_lit(ty, &hex));
+        }
+        if self.is_word("panic")
+            && *self.peek_at(1) == Tok::Punct("(")
+            && *self.peek_at(2) != Tok::Punct(")")
+        {
+            self.pos += 2;
+            let message = self.expr()?;
+            self.expect(")")?;
+            let ty = self.written_type()?;
+            return Ok(self.b.panic(ty, Some(message)));
+        }
         for word in ["bubble", "panic"] {
             if !(self.is_word(word)
                 && *self.peek_at(1) == Tok::Punct("(")

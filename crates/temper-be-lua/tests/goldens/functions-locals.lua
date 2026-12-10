@@ -12,7 +12,7 @@ local function show(x)
       temper.listbuilder_add(s, c)
       temper.listbuilder_add(s, tostring(temper.listed_get(x, i)))
       c = ", "
-      i = temper.int32_add(i, 1)
+      i = i + 1 > 2147483647 and i + 1 - 4294967296 or i + 1
     end
   end
   temper.listbuilder_add(s, "]")
@@ -35,7 +35,7 @@ end
 ---@param a integer
 local function constantCapture(x, a)
   local b = temper.int32_mul(a, 1)
-  local out = temper.listed_map(x, function(n) return temper.int32_add(n, b) end)
+  local out = temper.listed_map(x, function(n) return n + b < -2147483648 and n + b + 4294967296 or (n + b > 2147483647 and n + b - 4294967296 or n + b) end)
   temper.log("constantCapture = " .. show(out))
 end
 
@@ -43,7 +43,7 @@ end
 ---@param a integer
 local function constantCaptureNested(x, a)
   local b = temper.int32_mul(a, 1)
-  local out = nestBlock(function() return temper.listed_map(x, function(n) return temper.int32_add(n, b) end) end)
+  local out = nestBlock(function() return temper.listed_map(x, function(n) return n + b < -2147483648 and n + b + 4294967296 or (n + b > 2147483647 and n + b - 4294967296 or n + b) end) end)
   temper.log("constantCaptureNested = " .. show(out))
 end
 
@@ -53,7 +53,7 @@ local function mutableCapture(x)
   ---@param n integer
   ---@return integer
   local function fn(n)
-    sum = temper.int32_add(sum, n)
+    sum = sum + n < -2147483648 and sum + n + 4294967296 or (sum + n > 2147483647 and sum + n - 4294967296 or sum + n)
     return sum
   end
   local out = temper.listed_map(x, fn)
@@ -68,7 +68,7 @@ local function mutableCaptureNested(x)
     ---@param n integer
     ---@return integer
     local function fn2(n)
-      sum = temper.int32_add(sum, n)
+      sum = sum + n < -2147483648 and sum + n + 4294967296 or (sum + n > 2147483647 and sum + n - 4294967296 or sum + n)
       return sum
     end
     return temper.listed_map(x, fn2)
@@ -80,7 +80,7 @@ end
 ---@param values integer[]
 ---@param value integer
 local function thresh(values, value)
-  value = temper.int32_add(value, 1)
+  value = value + 1 > 2147483647 and value + 1 - 4294967296 or value + 1
   local result = temper.listed_filter(values, function(it) return it > value end)
   temper.log("thresh length = " .. temper.list_length(result))
 end
@@ -89,7 +89,7 @@ end
 ---@param value integer
 local function thresh2(values, value)
   local value2 = value
-  value2 = temper.int32_add(value2, 1)
+  value2 = value2 + 1 > 2147483647 and value2 + 1 - 4294967296 or value2 + 1
   local result = temper.listed_filter(values, function(it) return it > value2 end)
   temper.log("thresh2 length = " .. temper.list_length(result))
 end
@@ -101,7 +101,7 @@ local function selfRecursion(x)
   local function mapper(i, out)
     if i < temper.list_length(x) then
       temper.listbuilder_add(out, temper.int32_mul(temper.list_get(x, i), 2))
-      mapper(temper.int32_add(i, 1), out)
+      mapper(i + 1 > 2147483647 and i + 1 - 4294967296 or i + 1, out)
     end
   end
   local out2 = temper.listbuilder_constructor()
@@ -117,7 +117,7 @@ local function selfRecursionNested(x)
     local function fn2()
       if i < temper.list_length(x) then
         temper.listbuilder_add(out, temper.int32_mul(temper.list_get(x, i), 2))
-        mapper(temper.int32_add(i, 1), out)
+        mapper(i + 1 > 2147483647 and i + 1 - 4294967296 or i + 1, out)
       end
     end
     nestBlockVoid(fn2)
@@ -142,7 +142,7 @@ local function mutualRecursion(x)
   ---@param out2 integer[]
   function putter(i2, out2)
     temper.listbuilder_add(out2, temper.int32_mul(temper.list_get(x, i2), 2))
-    walker(temper.int32_add(i2, 1), out2)
+    walker(i2 + 1 > 2147483647 and i2 + 1 - 4294967296 or i2 + 1, out2)
   end
   local out3 = temper.listbuilder_constructor()
   walker(0, out3)
@@ -182,7 +182,7 @@ function Hub.methods.actionPerformed(this, item)
     local i = 0
     while i < temper.listbuilder_length(this.handlers) do
       temper.listed_get(this.handlers, i)(item)
-      i = temper.int32_add(i, 1)
+      i = i + 1 > 2147483647 and i + 1 - 4294967296 or i + 1
     end
   end
 end
@@ -195,8 +195,8 @@ local function gatherHandlers(hub)
     local i = 0
     while i < 3 do
       local i2 = i
-      hub:onAction(function(item) temper.listbuilder_add(items, temper.int32_add(item, i2)) end)
-      i = temper.int32_add(i, 1)
+      hub:onAction(function(item) temper.listbuilder_add(items, item + i2 < -2147483648 and item + i2 + 4294967296 or (item + i2 > 2147483647 and item + i2 - 4294967296 or item + i2)) end)
+      i = i + 1 > 2147483647 and i + 1 - 4294967296 or i + 1
     end
   end
   return items

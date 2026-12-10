@@ -587,19 +587,19 @@ namespace temper {
             }
 
             template<class T>
-            void pushCaptureName(std::shared_ptr<T>, std::shared_ptr<std::ostringstream> out, const Str& name) {
-                *out << "?<" << name << ">";
+            void pushCaptureName(std::shared_ptr<T>, std::shared_ptr<std::string> out, const Str& name) {
+                out->append("?<").append(name.data(), name.size()).append(">");
             }
 
             template<class T>
-            void pushCodeTo(std::shared_ptr<T>, std::shared_ptr<std::ostringstream> out, int32_t code, bool insideCodeSet) {
+            void pushCodeTo(std::shared_ptr<T>, std::shared_ptr<std::string> out, int32_t code, bool insideCodeSet) {
                 (void) insideCodeSet;
                 if (code < 0x80) {
                     std::string ch(1, static_cast<char>(code));
                     if (std::string("\\^$.|?*+()[]{}/-").find(ch) != std::string::npos) {
-                        *out << '\\';
+                        out->push_back('\\');
                     }
-                    *out << ch;
+                    out->append(ch);
                 } else {
                     std::string utf8;
                     if (code < 0x800) {
@@ -620,7 +620,7 @@ namespace temper {
                         oss << "\\x" << std::hex << std::setfill('0') << std::setw(2)
                         << static_cast<int>(static_cast<unsigned char>(utf8[i]));
                     }
-                    *out << oss.str();
+                    out->append(oss.str());
                 }
             }
 

@@ -30,13 +30,31 @@ pub enum Connection {
     Translate(Hook),
 }
 
+pub const BOUNDARY: &[temper_tmpl::boundary::HostMutable] = &[temper_tmpl::boundary::HostMutable {
+    ty: "core.type Bytes",
+    copy_in: "core.bytesFromHost()",
+    copy_out: Some("core.bytesToHost()"),
+}];
+
 /// Sorted by qname.
 pub const TABLE: &[(&str, Connection)] = &[
     (
         "core.async()",
         Connection::Static("Async", "LaunchGeneratorAsync"),
     ),
+    (
+        "core.bytesFromHost()",
+        Connection::Static("BytesSupport", "Copy"),
+    ),
+    (
+        "core.bytesToHost()",
+        Connection::Static("BytesSupport", "Copy"),
+    ),
     ("core.empty()", Connection::Static("Core", "Empty")),
+    (
+        "core.fromValidUtf8()",
+        Connection::Static("BytesSupport", "FromValidUtf8"),
+    ),
     ("core.getConsole()", Connection::Translate(get_console)),
     ("core.listedMap()", Connection::Translate(list_map)),
     (
@@ -54,6 +72,262 @@ pub const TABLE: &[(&str, Connection)] = &[
     (
         "core.type Boolean.toString()",
         Connection::Translate(boolean_to_string),
+    ),
+    (
+        "core.type Bytes.concat()",
+        Connection::Static("BytesSupport", "Concat"),
+    ),
+    (
+        "core.type Bytes.eq()",
+        Connection::Static("BytesSupport", "Eq"),
+    ),
+    (
+        "core.type Bytes.get length()",
+        Connection::Translate(length),
+    ),
+    (
+        "core.type Bytes.get()",
+        Connection::Static("BytesSupport", "Get"),
+    ),
+    (
+        "core.type Bytes.getF32Be()",
+        Connection::Static("BytesSupport", "GetF32Be"),
+    ),
+    (
+        "core.type Bytes.getF32Le()",
+        Connection::Static("BytesSupport", "GetF32Le"),
+    ),
+    (
+        "core.type Bytes.getF64Be()",
+        Connection::Static("BytesSupport", "GetF64Be"),
+    ),
+    (
+        "core.type Bytes.getF64Le()",
+        Connection::Static("BytesSupport", "GetF64Le"),
+    ),
+    (
+        "core.type Bytes.getI16Be()",
+        Connection::Static("BytesSupport", "GetI16Be"),
+    ),
+    (
+        "core.type Bytes.getI16Le()",
+        Connection::Static("BytesSupport", "GetI16Le"),
+    ),
+    (
+        "core.type Bytes.getI32Be()",
+        Connection::Static("BytesSupport", "GetI32Be"),
+    ),
+    (
+        "core.type Bytes.getI32Le()",
+        Connection::Static("BytesSupport", "GetI32Le"),
+    ),
+    (
+        "core.type Bytes.getI64Be()",
+        Connection::Static("BytesSupport", "GetI64Be"),
+    ),
+    (
+        "core.type Bytes.getI64Le()",
+        Connection::Static("BytesSupport", "GetI64Le"),
+    ),
+    (
+        "core.type Bytes.getI8()",
+        Connection::Static("BytesSupport", "GetI8"),
+    ),
+    (
+        "core.type Bytes.getU16Be()",
+        Connection::Static("BytesSupport", "GetU16Be"),
+    ),
+    (
+        "core.type Bytes.getU16Le()",
+        Connection::Static("BytesSupport", "GetU16Le"),
+    ),
+    (
+        "core.type Bytes.getU32Be()",
+        Connection::Static("BytesSupport", "GetU32Be"),
+    ),
+    (
+        "core.type Bytes.getU32Le()",
+        Connection::Static("BytesSupport", "GetU32Le"),
+    ),
+    (
+        "core.type Bytes.getU64BitsBe()",
+        Connection::Static("BytesSupport", "GetI64Be"),
+    ),
+    (
+        "core.type Bytes.getU64BitsLe()",
+        Connection::Static("BytesSupport", "GetI64Le"),
+    ),
+    (
+        "core.type Bytes.getU8()",
+        Connection::Static("BytesSupport", "Get"),
+    ),
+    (
+        "core.type Bytes.slice()",
+        Connection::Static("BytesSupport", "Slice"),
+    ),
+    (
+        "core.type BytesBuilder.append()",
+        Connection::Static("BytesSupport", "Append"),
+    ),
+    (
+        "core.type BytesBuilder.appendF32Be()",
+        Connection::Static("BytesSupport", "AppendF32Be"),
+    ),
+    (
+        "core.type BytesBuilder.appendF32Le()",
+        Connection::Static("BytesSupport", "AppendF32Le"),
+    ),
+    (
+        "core.type BytesBuilder.appendF64Be()",
+        Connection::Static("BytesSupport", "AppendF64Be"),
+    ),
+    (
+        "core.type BytesBuilder.appendF64Le()",
+        Connection::Static("BytesSupport", "AppendF64Le"),
+    ),
+    (
+        "core.type BytesBuilder.appendI16Be()",
+        Connection::Static("BytesSupport", "AppendI16Be"),
+    ),
+    (
+        "core.type BytesBuilder.appendI16Le()",
+        Connection::Static("BytesSupport", "AppendI16Le"),
+    ),
+    (
+        "core.type BytesBuilder.appendI32Be()",
+        Connection::Static("BytesSupport", "AppendI32Be"),
+    ),
+    (
+        "core.type BytesBuilder.appendI32Le()",
+        Connection::Static("BytesSupport", "AppendI32Le"),
+    ),
+    (
+        "core.type BytesBuilder.appendI64Be()",
+        Connection::Static("BytesSupport", "AppendI64Be"),
+    ),
+    (
+        "core.type BytesBuilder.appendI64Le()",
+        Connection::Static("BytesSupport", "AppendI64Le"),
+    ),
+    (
+        "core.type BytesBuilder.appendI8()",
+        Connection::Static("BytesSupport", "AppendI8"),
+    ),
+    (
+        "core.type BytesBuilder.appendU16Be()",
+        Connection::Static("BytesSupport", "AppendU16Be"),
+    ),
+    (
+        "core.type BytesBuilder.appendU16Le()",
+        Connection::Static("BytesSupport", "AppendU16Le"),
+    ),
+    (
+        "core.type BytesBuilder.appendU32Be()",
+        Connection::Static("BytesSupport", "AppendU32Be"),
+    ),
+    (
+        "core.type BytesBuilder.appendU32Le()",
+        Connection::Static("BytesSupport", "AppendU32Le"),
+    ),
+    (
+        "core.type BytesBuilder.appendU64BitsBe()",
+        Connection::Static("BytesSupport", "AppendI64Be"),
+    ),
+    (
+        "core.type BytesBuilder.appendU64BitsLe()",
+        Connection::Static("BytesSupport", "AppendI64Le"),
+    ),
+    (
+        "core.type BytesBuilder.appendU8()",
+        Connection::Static("BytesSupport", "AppendU8"),
+    ),
+    (
+        "core.type BytesBuilder.appendUtf8()",
+        Connection::Static("BytesSupport", "AppendUtf8"),
+    ),
+    (
+        "core.type BytesBuilder.constructor()",
+        Connection::Static("BytesSupport", "NewBuilder"),
+    ),
+    (
+        "core.type BytesBuilder.get length()",
+        Connection::Translate(length),
+    ),
+    (
+        "core.type BytesBuilder.setF32Be()",
+        Connection::Static("BytesSupport", "SetF32Be"),
+    ),
+    (
+        "core.type BytesBuilder.setF32Le()",
+        Connection::Static("BytesSupport", "SetF32Le"),
+    ),
+    (
+        "core.type BytesBuilder.setF64Be()",
+        Connection::Static("BytesSupport", "SetF64Be"),
+    ),
+    (
+        "core.type BytesBuilder.setF64Le()",
+        Connection::Static("BytesSupport", "SetF64Le"),
+    ),
+    (
+        "core.type BytesBuilder.setI16Be()",
+        Connection::Static("BytesSupport", "SetI16Be"),
+    ),
+    (
+        "core.type BytesBuilder.setI16Le()",
+        Connection::Static("BytesSupport", "SetI16Le"),
+    ),
+    (
+        "core.type BytesBuilder.setI32Be()",
+        Connection::Static("BytesSupport", "SetI32Be"),
+    ),
+    (
+        "core.type BytesBuilder.setI32Le()",
+        Connection::Static("BytesSupport", "SetI32Le"),
+    ),
+    (
+        "core.type BytesBuilder.setI64Be()",
+        Connection::Static("BytesSupport", "SetI64Be"),
+    ),
+    (
+        "core.type BytesBuilder.setI64Le()",
+        Connection::Static("BytesSupport", "SetI64Le"),
+    ),
+    (
+        "core.type BytesBuilder.setI8()",
+        Connection::Static("BytesSupport", "SetI8"),
+    ),
+    (
+        "core.type BytesBuilder.setU16Be()",
+        Connection::Static("BytesSupport", "SetU16Be"),
+    ),
+    (
+        "core.type BytesBuilder.setU16Le()",
+        Connection::Static("BytesSupport", "SetU16Le"),
+    ),
+    (
+        "core.type BytesBuilder.setU32Be()",
+        Connection::Static("BytesSupport", "SetU32Be"),
+    ),
+    (
+        "core.type BytesBuilder.setU32Le()",
+        Connection::Static("BytesSupport", "SetU32Le"),
+    ),
+    (
+        "core.type BytesBuilder.setU64BitsBe()",
+        Connection::Static("BytesSupport", "SetI64Be"),
+    ),
+    (
+        "core.type BytesBuilder.setU64BitsLe()",
+        Connection::Static("BytesSupport", "SetI64Le"),
+    ),
+    (
+        "core.type BytesBuilder.setU8()",
+        Connection::Static("BytesSupport", "SetU8"),
+    ),
+    (
+        "core.type BytesBuilder.toBytes()",
+        Connection::Static("BytesSupport", "ToBytes"),
     ),
     ("core.type Console.log()", Connection::Method("Log")),
     ("core.type Float64.abs()", Connection::Static("Math", "Abs")),
@@ -92,6 +366,14 @@ pub const TABLE: &[(&str, Connection)] = &[
         "core.type Float64.floor()",
         Connection::Static("Math", "Floor"),
     ),
+    (
+        "core.type Float64.fromBits()",
+        Connection::Static("BitConverter", "Int64BitsToDouble"),
+    ),
+    (
+        "core.type Float64.fromFloat32Bits()",
+        Connection::Static("Float64", "FromFloat32Bits"),
+    ),
     ("core.type Float64.log()", Connection::Static("Math", "Log")),
     (
         "core.type Float64.log10()",
@@ -113,6 +395,10 @@ pub const TABLE: &[(&str, Connection)] = &[
         Connection::Static("Math", "Round"),
     ),
     (
+        "core.type Float64.roundToFloat32()",
+        Connection::Static("Float64", "RoundToFloat32"),
+    ),
+    (
         "core.type Float64.sign()",
         Connection::Static("Float64", "Sign"),
     ),
@@ -129,6 +415,14 @@ pub const TABLE: &[(&str, Connection)] = &[
     (
         "core.type Float64.tanh()",
         Connection::Static("Math", "Tanh"),
+    ),
+    (
+        "core.type Float64.toBits()",
+        Connection::Static("Float64", "ToBits"),
+    ),
+    (
+        "core.type Float64.toFloat32Bits()",
+        Connection::Static("Float64", "ToFloat32Bits"),
     ),
     (
         "core.type Float64.toInt32()",
@@ -374,6 +668,14 @@ pub const TABLE: &[(&str, Connection)] = &[
         "core.type String.fromCodePoints()",
         Connection::Static("Core", "StringFromCodePoints"),
     ),
+    (
+        "core.type String.fromUtf8()",
+        Connection::Static("BytesSupport", "FromUtf8"),
+    ),
+    (
+        "core.type String.fromUtf8Lossy()",
+        Connection::Static("BytesSupport", "FromUtf8Lossy"),
+    ),
     ("core.type String.get end()", Connection::Translate(length)),
     (
         "core.type String.get isEmpty()",
@@ -428,6 +730,10 @@ pub const TABLE: &[(&str, Connection)] = &[
         Connection::Static("Core", "ToInt64"),
     ),
     ("core.type String.toString()", Connection::Translate(same)),
+    (
+        "core.type String.toUtf8()",
+        Connection::Static("BytesSupport", "ToUtf8"),
+    ),
     (
         "core.type StringBuilder.append()",
         Connection::Translate(append),
@@ -645,178 +951,99 @@ return trimmed switch
 pub struct TypeConnection {
     pub name: &'static str,
     pub namespace: &'static str,
+    /// Whether it's a value type (`int`, a struct such as `KeyValuePair`),
+    /// whose nullable type is `Nullable<T>`, read through `.Value`.
+    pub value: bool,
+}
+
+/// A reference type's connection.
+const fn class(name: &'static str, namespace: &'static str) -> TypeConnection {
+    TypeConnection {
+        name,
+        namespace,
+        value: false,
+    }
+}
+
+/// A value type's connection.
+const fn value(name: &'static str, namespace: &'static str) -> TypeConnection {
+    TypeConnection {
+        name,
+        namespace,
+        value: true,
+    }
 }
 
 /// Sorted by qname.
 pub const TYPES: &[(&str, TypeConnection)] = &[
-    (
-        "core.type Console",
-        TypeConnection {
-            name: "ILoggingConsole",
-            namespace: "TemperLang.Core",
-        },
-    ),
-    (
-        "core.type DoneResult",
-        TypeConnection {
-            name: "DoneResult",
-            namespace: "TemperLang.Core",
-        },
-    ),
-    (
-        "core.type Empty",
-        TypeConnection {
-            name: "Tuple<object?>",
-            namespace: "System",
-        },
-    ),
+    ("core.type Bytes", class("byte[]", "")),
+    ("core.type BytesBuilder", class("BytesBuilder", "TemperLang.Core")),
+    ("core.type Console", class("ILoggingConsole", "TemperLang.Core")),
+    ("core.type DoneResult", class("DoneResult", "TemperLang.Core")),
+    ("core.type Empty", class("Tuple<object?>", "System")),
     (
         "core.type Generator",
-        TypeConnection {
-            name: "IEnumerable",
-            namespace: "System.Collections.Generic",
-        },
+        class("IEnumerable", "System.Collections.Generic"),
     ),
     (
         "core.type GeneratorResult",
-        TypeConnection {
-            name: "IGeneratorResult",
-            namespace: "TemperLang.Core",
-        },
+        class("IGeneratorResult", "TemperLang.Core"),
     ),
     (
         "core.type List",
-        TypeConnection {
-            name: "IReadOnlyList",
-            namespace: "System.Collections.Generic",
-        },
+        class("IReadOnlyList", "System.Collections.Generic"),
     ),
     (
         "core.type ListBuilder",
-        TypeConnection {
-            name: "IList",
-            namespace: "System.Collections.Generic",
-        },
+        class("IList", "System.Collections.Generic"),
     ),
     (
         "core.type Listed",
-        TypeConnection {
-            name: "IReadOnlyList",
-            namespace: "System.Collections.Generic",
-        },
+        class("IReadOnlyList", "System.Collections.Generic"),
     ),
     (
         "core.type Map",
-        TypeConnection {
-            name: "IReadOnlyDictionary",
-            namespace: "System.Collections.Generic",
-        },
+        class("IReadOnlyDictionary", "System.Collections.Generic"),
     ),
     (
         "core.type MapBuilder",
-        TypeConnection {
-            name: "IDictionary",
-            namespace: "System.Collections.Generic",
-        },
+        class("IDictionary", "System.Collections.Generic"),
     ),
     (
         "core.type Mapped",
-        TypeConnection {
-            name: "IReadOnlyDictionary",
-            namespace: "System.Collections.Generic",
-        },
+        class("IReadOnlyDictionary", "System.Collections.Generic"),
     ),
-    (
-        "core.type NoStringIndex",
-        TypeConnection {
-            name: "int",
-            namespace: "",
-        },
-    ),
+    ("core.type NoStringIndex", value("int", "")),
     (
         "core.type Pair",
-        TypeConnection {
-            name: "KeyValuePair",
-            namespace: "System.Collections.Generic",
-        },
+        value("KeyValuePair", "System.Collections.Generic"),
     ),
-    (
-        "core.type Promise",
-        TypeConnection {
-            name: "Task",
-            namespace: "System.Threading.Tasks",
-        },
-    ),
+    ("core.type Promise", class("Task", "System.Threading.Tasks")),
     (
         "core.type PromiseBuilder",
-        TypeConnection {
-            name: "TaskCompletionSource",
-            namespace: "System.Threading.Tasks",
-        },
+        class("TaskCompletionSource", "System.Threading.Tasks"),
     ),
     (
         "core.type SafeGenerator",
-        TypeConnection {
-            name: "IEnumerable",
-            namespace: "System.Collections.Generic",
-        },
+        class("IEnumerable", "System.Collections.Generic"),
     ),
-    (
-        "core.type StringBuilder",
-        TypeConnection {
-            name: "StringBuilder",
-            namespace: "System.Text",
-        },
-    ),
-    (
-        "core.type StringIndex",
-        TypeConnection {
-            name: "int",
-            namespace: "",
-        },
-    ),
-    (
-        "core.type StringIndexOption",
-        TypeConnection {
-            name: "int",
-            namespace: "",
-        },
-    ),
-    (
-        "core.type ValueResult",
-        TypeConnection {
-            name: "ValueResult",
-            namespace: "TemperLang.Core",
-        },
-    ),
+    ("core.type StringBuilder", class("StringBuilder", "System.Text")),
+    ("core.type StringIndex", value("int", "")),
+    ("core.type StringIndexOption", value("int", "")),
+    ("core.type ValueResult", class("ValueResult", "TemperLang.Core")),
     (
         "std/collections.type BitVector",
-        TypeConnection {
-            name: "BitArray",
-            namespace: "System.Collections",
-        },
+        class("BitArray", "System.Collections"),
     ),
     (
         "std/collections.type Queue",
-        TypeConnection {
-            name: "Queue",
-            namespace: "System.Collections.Generic",
-        },
+        class("Queue", "System.Collections.Generic"),
     ),
     (
         "std/net.type NetResponse",
-        TypeConnection {
-            name: "INetResponse",
-            namespace: "TemperLang.Std.Net",
-        },
+        class("INetResponse", "TemperLang.Std.Net"),
     ),
-    (
-        "std/temporal.type Date",
-        TypeConnection {
-            name: "DateTime",
-            namespace: "System",
-        },
-    ),
+    ("std/temporal.type Date", value("DateTime", "System")),
 ];
 
 /// The connection for a declaration's qname.

@@ -1,6 +1,8 @@
 //! Analyses that passes and backends share (notes/tmpl/analyses.md).
 //!
-//! So far: a generic walk, and module state: what each function writes
+//! So far: generic walks (all of a subtree, past what a predicate skips,
+//! outside function literals, and with each node's owner), and module
+//! state: what each function writes
 //! of its module's `var`s (Python's `global`), what it refers to, and per
 //! module, which `let`s and `var`s functions use and which the init block
 //! initializes at its top level ([`module_state`]); and whether a `var`'s
@@ -103,7 +105,7 @@ pub fn holding<'p>(
 }
 
 /// [`walk`], but past the subtrees whose roots `skip` takes.
-pub(crate) fn walk_but(
+pub fn walk_but(
     p: &Program,
     id: NodeId,
     skip: &impl Fn(NodeId) -> bool,
@@ -115,6 +117,42 @@ pub(crate) fn walk_but(
     visit(id);
     for &kid in p.nodes.kids(id) {
         walk_but(p, kid, skip, visit);
+    }
+}
+
+/// [`walk`], but not inside function literals: each literal is visited,
+/// its parameters and body aren't, as they run apart from what's around
+/// them.
+pub fn walk_own(p: &Program, id: NodeId, visit: &mut impl FnMut(NodeId)) {
+    visit(id);
+    if p.nodes.kind(id) == crate::schema::Kind::FunctionLiteral {
+        return;
+    }
+    for &kid in p.nodes.kids(id) {
+        walk_own(p, kid, visit);
+    }
+}
+
+/// [`walk`], with each node's owner: the function, method, test, or
+/// function literal the node is, or else the innermost one it's in, or
+/// `owner` outside them all (a module, for its init block). It owns the
+/// locals a pass declares to hold the node's value.
+pub fn walk_owned(
+    p: &Program,
+    id: NodeId,
+    owner: DeclId,
+    visit: &mut impl FnMut(NodeId, DeclId),
+) {
+    let owner = match p.nodes.get(id) {
+        Node::Function { decl, .. }
+        | Node::Method { decl, .. }
+        | Node::Test { decl, .. }
+        | Node::FunctionLiteral { decl, .. } => decl,
+        _ => owner,
+    };
+    visit(id, owner);
+    for &kid in p.nodes.kids(id) {
+        walk_owned(p, kid, owner, visit);
     }
 }
 
@@ -237,7 +275,7 @@ pub fn named(p: &Program, root: NodeId, found: &mut impl FnMut(DeclId)) {
 }
 
 /// [`named`], but past the subtrees whose roots `skip` takes.
-pub(crate) fn named_but(
+pub fn named_but(
     p: &Program,
     root: NodeId,
     skip: &impl Fn(NodeId) -> bool,

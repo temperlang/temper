@@ -269,16 +269,18 @@ try:
     _t_0 = _m['b']
 except Exception:
     _t_0 = -1
+_string = f'{_t_0} '
 _t_1: int
 try:
     _t_1 = _m['c']
 except Exception:
     _t_1 = -1
-_console.log(f"{_t_0} {_t_1} {_boolean_to_string(_mapped_has(_m, 'a'))} {len(_m)}")
+_console.log(f"{_string}{_t_1} {_boolean_to_string(_mapped_has(_m, 'a'))} {len(_m)}")
 _mb: dict[str, int | None] = {}
 _map_builder_set(_mb, 'q', 5)
 _map_builder_set(_mb, 'n', None)
-_console.log(f"{-2 if (_subject3 := _mb.get('q', 0)) is None else _subject3} {-2 if (_subject4 := _mb.get('n', 0)) is None else _subject4} {_boolean_to_string(_mapped_has(_mb, 'n'))}")
+_value = f"{-2 if (_subject3 := _mb.get('q', 0)) is None else _subject3} "
+_console.log(f"{_value}{-2 if (_subject4 := _mb.get('n', 0)) is None else _subject4} {_boolean_to_string(_mapped_has(_mb, 'n'))}")
 _t_2: int | None
 try:
     _t_2 = _mb.pop('q')
@@ -295,15 +297,17 @@ try:
     _t_3 = _bump('k')
 except Exception:
     _t_3 = -1
+_string3 = f'{_t_3} '
 _t_4: int
 try:
     _t_4 = _bump('z')
 except Exception:
     _t_4 = -1
+_string2 = f'{_string3}{_t_4} '
 _t_5: int
 try:
     _t_5 = _tally['k']
 except Exception:
     _t_5 = -1
-_console.log(f'{_t_3} {_t_4} {_t_5}')
+_console.log(_string2 + str(_t_5))
 _console.log(f'{_boolean_to_string(_first_same((1000,), (1000,)))} {_boolean_to_string(_first_same((1000,), (7,)))}')

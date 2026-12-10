@@ -38,7 +38,7 @@ end
 ---@param x integer
 ---@return integer
 function C.methods.helper(this, x)
-  return temper.int32_add(x, 1)
+  return x + 1 > 2147483647 and x + 1 - 4294967296 or x + 1
 end
 
 ---@param this private-method.C
@@ -231,7 +231,7 @@ function Tally.constructor(this, size, parent, children)
     local i = 0
     while i < temper.list_length(children) do
       sum = temper.int32_add(sum, temper.list_get(children, i).size)
-      i = temper.int32_add(i, 1)
+      i = i + 1 > 2147483647 and i + 1 - 4294967296 or i + 1
     end
   end
   this.size = temper.int32_add(sum, this.depth)

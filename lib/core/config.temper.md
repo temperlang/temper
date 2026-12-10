@@ -15,6 +15,7 @@ Core is one module, a file per topic, as std is a module per topic:
 
 - `any.temper.md`: `AnyValue`, `Equatable`, `MapKey`, `Bubble`, `Invalid`,
   `Never`, `Empty`, `Function`, `GeneratorFn`, and `Problem`
+- `bytes.temper.md`: `Bytes` and `BytesBuilder`
 - `console.temper.md`: `Console` and `console`
 - `generators.temper.md`: generators, their results, and promises
 - `language.temper.md`: `ignore`, and the bodiless `@connected` declarations

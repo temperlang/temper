@@ -31,7 +31,7 @@
 use std::io::Read;
 use std::process::{Child, Command, ExitStatus, Output, Stdio};
 use std::sync::OnceLock;
-use std::time::{Duration, Instant};
+use std::time::Duration;
 use temper_os::process::Group;
 
 /// Each tool command's time limit unless `--timeout` or
@@ -203,29 +203,58 @@ fn run(
     ))
 }
 
-/// Waits for a child, polling, sooner at first, so short commands end
-/// promptly, and killing its group if it runs past `limit`: its status,
-/// and whether it ran out of time.
+/// Waits for a child, killing its group if it runs past `limit`: its
+/// status, and whether it ran out of time. A thread waits for the child
+/// while this one waits, at most `limit`, for that thread's word.
+#[cfg(unix)]
 fn wait(
     child: &mut Child,
     group: &Group,
     limit: Option<Duration>,
 ) -> std::io::Result<(ExitStatus, bool)> {
-    let deadline = limit.map(|l| Instant::now() + l);
+    let Some(limit) = limit else {
+        return child.wait().map(|status| (status, false));
+    };
+    let (done, waited) = std::sync::mpsc::channel();
+    std::thread::scope(|scope| {
+        scope.spawn(move || done.send(child.wait()));
+        match waited.recv_timeout(limit) {
+            Ok(status) => status.map(|status| (status, false)),
+            Err(_) => {
+                group.kill();
+                let status = waited.recv().expect("the waiting thread's word");
+                status.map(|status| (status, true))
+            }
+        }
+    })
+}
+
+/// Waits for a child, polling, sooner at first, so short commands end
+/// promptly, and killing it if it runs past `limit`: its status, and
+/// whether it ran out of time. Only the `Child` kills it here, so a
+/// thread can't wait for it meanwhile, as on Unix.
+#[cfg(windows)]
+fn wait(
+    child: &mut Child,
+    group: &Group,
+    limit: Option<Duration>,
+) -> std::io::Result<(ExitStatus, bool)> {
+    let Some(limit) = limit else {
+        return child.wait().map(|status| (status, false));
+    };
+    let deadline = std::time::Instant::now() + limit;
     let mut pause = Duration::from_millis(1);
     loop {
         if let Some(status) = child.try_wait()? {
             return Ok((status, false));
         }
-        let now = Instant::now();
-        if let Some(deadline) = deadline {
-            if now >= deadline {
-                group.kill();
-                let _ = child.kill();
-                return child.wait().map(|status| (status, true));
-            }
-            pause = pause.min(deadline - now);
+        let now = std::time::Instant::now();
+        if now >= deadline {
+            group.kill();
+            let _ = child.kill();
+            return child.wait().map(|status| (status, true));
         }
+        pause = pause.min(deadline - now);
         std::thread::sleep(pause);
         pause = (pause * 2).min(Duration::from_millis(50));
     }

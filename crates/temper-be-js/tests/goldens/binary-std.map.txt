@@ -1,0 +1,152 @@
+# generated line:column -> source:line:column, and the text at each
+28:1 -> ../binary-std.temper.md:15:5  /** <- let bytesOf(values: List<Int
+32:1 -> ../binary-std.temper.md:15:5  function bytesOf(values) { <- let bytesOf(values: List<Int
+32:10 -> ../binary-std.temper.md:15:9 (bytesOf)  bytesOf(values) { <- bytesOf(values: List<Int>):
+32:17 -> ../binary-std.temper.md:15:5  (values) { <- let bytesOf(values: List<Int
+33:3 -> ../binary-std.temper.md:16:7  const b = bytesBuilderConstr <- let b = new BytesBuilder();
+34:3 -> ../binary-std.temper.md:17:7  { <- for (let v of values) { b.ap
+35:5 -> ../binary-std.temper.md:17:7  const length = values.length <- for (let v of values) { b.ap
+36:5 -> ../binary-std.temper.md:17:7  let i = 0; <- for (let v of values) { b.ap
+37:5 -> ../binary-std.temper.md:17:7  while (i < length) { <- for (let v of values) { b.ap
+38:7 -> ../binary-std.temper.md:17:7  const v = listedGet(/** @typ <- for (let v of values) { b.ap
+39:7 -> ../binary-std.temper.md:17:7  i = (i + 1) | 0; <- for (let v of values) { b.ap
+40:7 -> ../binary-std.temper.md:17:31  bytesBuilderAppendU8(b, v); <- b.appendU8(v); }
+43:3 -> ../binary-std.temper.md:18:7  return bytesBuilderToBytes(b <- b.toBytes()
+46:1 -> ../binary-std.temper.md:23:5  { <- for (var n = 0; n <= 6; n +=
+47:3 -> ../binary-std.temper.md:23:10  let n = 0; <- var n = 0; n <= 6; n += 1) {
+48:3 -> ../binary-std.temper.md:23:5  while (n <= 6) { <- for (var n = 0; n <= 6; n +=
+49:5 -> ../binary-std.temper.md:24:7  const bytes = bytesSlice(str <- let bytes = "foobar".toUtf8(
+50:5 -> ../binary-std.temper.md:25:7  const base64 = toBase64(byte <- let base64 = toBase64(bytes)
+51:5 -> ../binary-std.temper.md:26:7  /** @type {Uint8Array} */ <- let back = fromBase64(base64
+52:5 -> ../binary-std.temper.md:26:7  let back; <- let back = fromBase64(base64
+53:5 -> ../binary-std.temper.md:26:7  try { <- let back = fromBase64(base64
+58:5 -> ../binary-std.temper.md:27:7  const digits = toHex(bytes); <- let digits = toHex(bytes);
+59:5 -> ../binary-std.temper.md:28:7  /** @type {Uint8Array} */ <- let again = fromHex(digits)
+60:5 -> ../binary-std.temper.md:28:7  let again; <- let again = fromHex(digits)
+61:5 -> ../binary-std.temper.md:28:7  try { <- let again = fromHex(digits)
+66:5 -> ../binary-std.temper.md:29:7  console.log(`[${base64}] [${ <- console.log("[${base64}] [${
+67:5 -> ../binary-std.temper.md:23:29  n = (n + 1) | 0; <- n += 1) {
+70:1 -> ../binary-std.temper.md:31:5  const foobar = stringToUtf8( <- let foobar = "foobar".toUtf8
+71:1 -> ../binary-std.temper.md:32:5  /** @type {Uint8Array} */ <- let upper = fromHex("666F6F6
+72:1 -> ../binary-std.temper.md:32:5  let upper; <- let upper = fromHex("666F6F6
+73:1 -> ../binary-std.temper.md:32:5  try { <- let upper = fromHex("666F6F6
+78:1 -> ../binary-std.temper.md:33:5  console.log(bytesEq(upper, f <- console.log("${upper == foob
+79:1 -> ../binary-std.temper.md:39:5  { <- for (let text of ["Zm9v YmFy
+80:3 -> ../binary-std.temper.md:39:22  /** @type {readonly string[] <- ["Zm9v YmFy", "Zg=", "Zg==="
+81:3 -> ../binary-std.temper.md:39:22  const list = Object.freeze([ <- ["Zm9v YmFy", "Zg=", "Zg==="
+82:3 -> ../binary-std.temper.md:39:5  const length = list.length; <- for (let text of ["Zm9v YmFy
+83:3 -> ../binary-std.temper.md:39:5  let i3 = 0; <- for (let text of ["Zm9v YmFy
+84:3 -> ../binary-std.temper.md:39:5  while (i3 < length) { <- for (let text of ["Zm9v YmFy
+85:5 -> ../binary-std.temper.md:39:5  const text = listedGet(/** @ <- for (let text of ["Zm9v YmFy
+86:5 -> ../binary-std.temper.md:39:5  i3 = (i3 + 1) | 0; <- for (let text of ["Zm9v YmFy
+87:5 -> ../binary-std.temper.md:40:7  const t$1 = text; <- console.log("${text}: ${(fro
+88:5 -> ../binary-std.temper.md:40:7  /** @type {Uint8Array} */ <- console.log("${text}: ${(fro
+89:5 -> ../binary-std.temper.md:40:7  let t$0; <- console.log("${text}: ${(fro
+90:5 -> ../binary-std.temper.md:40:7  try { <- console.log("${text}: ${(fro
+95:5 -> ../binary-std.temper.md:40:7  console.log(`${t$1}: ${t$0.l <- console.log("${text}: ${(fro
+98:1 -> ../binary-std.temper.md:42:5  const ff = bytesOf(Object.fr <- let ff = bytesOf([0xFF, 0xFE
+99:1 -> ../binary-std.temper.md:43:5  /** @type {Uint8Array} */ <- let urlDecoded = fromBase64U
+100:1 -> ../binary-std.temper.md:43:5  let urlDecoded; <- let urlDecoded = fromBase64U
+101:1 -> ../binary-std.temper.md:43:5  try { <- let urlDecoded = fromBase64U
+106:1 -> ../binary-std.temper.md:44:5  /** @type {Uint8Array} */ <- let urlPadded = fromBase64Ur
+107:1 -> ../binary-std.temper.md:44:5  let urlPadded; <- let urlPadded = fromBase64Ur
+108:1 -> ../binary-std.temper.md:44:5  try { <- let urlPadded = fromBase64Ur
+113:1 -> ../binary-std.temper.md:45:5  console.log(`${toBase64(ff)} <- console.log("${toBase64(ff)}
+114:1 -> ../binary-std.temper.md:46:5  /** @type {Uint8Array} */ <- let odd = fromHex("abc") ore
+115:1 -> ../binary-std.temper.md:46:5  let odd; <- let odd = fromHex("abc") ore
+116:1 -> ../binary-std.temper.md:46:5  try { <- let odd = fromHex("abc") ore
+121:1 -> ../binary-std.temper.md:47:5  /** @type {Uint8Array} */ <- let spaced = fromHex("ab cd"
+122:1 -> ../binary-std.temper.md:47:5  let spaced; <- let spaced = fromHex("ab cd"
+123:1 -> ../binary-std.temper.md:47:5  try { <- let spaced = fromHex("ab cd"
+128:1 -> ../binary-std.temper.md:48:5  /** @type {Uint8Array} */ <- let mixed = fromHex("ABcd")
+129:1 -> ../binary-std.temper.md:48:5  let mixed; <- let mixed = fromHex("ABcd")
+130:1 -> ../binary-std.temper.md:48:5  try { <- let mixed = fromHex("ABcd")
+135:1 -> ../binary-std.temper.md:49:5  console.log(`${odd.length} $ <- console.log("${odd.length} $
+136:1 -> ../binary-std.temper.md:54:5  const out = bytesBuilderCons <- let out = new BytesBuilder()
+137:1 -> ../binary-std.temper.md:55:5  appendUleb128(out, 624485n); <- appendUleb128(out, 624485i64
+138:1 -> ../binary-std.temper.md:56:5  appendUleb128(out, 150n); <- appendUleb128(out, 150i64);
+139:1 -> ../binary-std.temper.md:57:5  appendUleb128(out, -1n); <- appendUleb128(out, -1i64);
+140:1 -> ../binary-std.temper.md:58:5  { <- for (let v of [0i64, -1i64,
+141:3 -> ../binary-std.temper.md:58:19  /** @type {readonly bigint[] <- [0i64, -1i64, 1i64, -2i64, 2
+142:3 -> ../binary-std.temper.md:58:19  const list2 = Object.freeze( <- [0i64, -1i64, 1i64, -2i64, 2
+143:3 -> ../binary-std.temper.md:58:5  const length2 = list2.length <- for (let v of [0i64, -1i64,
+144:3 -> ../binary-std.temper.md:58:5  let i4 = 0; <- for (let v of [0i64, -1i64,
+145:3 -> ../binary-std.temper.md:58:5  while (i4 < length2) { <- for (let v of [0i64, -1i64,
+146:5 -> ../binary-std.temper.md:58:5  const v = listedGet(/** @typ <- for (let v of [0i64, -1i64,
+147:5 -> ../binary-std.temper.md:58:5  i4 = (i4 + 1) | 0; <- for (let v of [0i64, -1i64,
+148:5 -> ../binary-std.temper.md:59:7  appendZigzag(out, v); <- appendZigzag(out, v);
+151:1 -> ../binary-std.temper.md:61:5  const varints = bytesBuilder <- let varints = out.toBytes();
+152:1 -> ../binary-std.temper.md:62:5  console.log(toHex(varints)); <- console.log(toHex(varints));
+153:1 -> ../binary-std.temper.md:63:5  const reader = new BytesRead <- let reader = new BytesReader
+154:1 -> ../binary-std.temper.md:64:5  /** @type {bigint} */ <- console.log(
+155:1 -> ../binary-std.temper.md:64:5  let t$2; <- console.log(
+156:1 -> ../binary-std.temper.md:64:5  try { <- console.log(
+161:1 -> ../binary-std.temper.md:64:5  const t$4 = t$2.toString(); <- console.log(
+162:1 -> ../binary-std.temper.md:64:5  /** @type {bigint} */ <- console.log(
+163:1 -> ../binary-std.temper.md:64:5  let t$3; <- console.log(
+164:1 -> ../binary-std.temper.md:64:5  try { <- console.log(
+169:1 -> ../binary-std.temper.md:64:5  const t$6 = t$3.toString(); <- console.log(
+170:1 -> ../binary-std.temper.md:64:5  /** @type {bigint} */ <- console.log(
+171:1 -> ../binary-std.temper.md:64:5  let t$5; <- console.log(
+172:1 -> ../binary-std.temper.md:64:5  try { <- console.log(
+177:1 -> ../binary-std.temper.md:64:5  console.log(`${t$4} ${t$6} $ <- console.log(
+178:1 -> ../binary-std.temper.md:67:5  const zigzags = [""]; <- let zigzags = new StringBuil
+179:1 -> ../binary-std.temper.md:68:5  { <- for (var i = 0; i < 6; i +=
+180:3 -> ../binary-std.temper.md:68:10  let i = 0; <- var i = 0; i < 6; i += 1) {
+181:3 -> ../binary-std.temper.md:68:5  while (i < 6) { <- for (var i = 0; i < 6; i +=
+182:5 -> ../binary-std.temper.md:69:7  const t$8 = zigzags; <- zigzags.append(" ${reader.re
+183:5 -> ../binary-std.temper.md:69:7  /** @type {bigint} */ <- zigzags.append(" ${reader.re
+184:5 -> ../binary-std.temper.md:69:7  let t$7; <- zigzags.append(" ${reader.re
+185:5 -> ../binary-std.temper.md:69:7  try { <- zigzags.append(" ${reader.re
+190:5 -> ../binary-std.temper.md:69:7  t$8[0] += ` ${t$7.toString() <- zigzags.append(" ${reader.re
+191:5 -> ../binary-std.temper.md:68:28  i = (i + 1) | 0; <- i += 1) {
+194:1 -> ../binary-std.temper.md:71:5  console.log(`zigzag:${zigzag <- console.log("zigzag:${zigzag
+195:1 -> ../binary-std.temper.md:72:5  console.log(`${zigzagEncode( <- console.log("${zigzagEncode(
+196:1 -> ../binary-std.temper.md:73:5  const sixtyFiveBits = bytesB <- let sixtyFiveBits = new Byte
+197:1 -> ../binary-std.temper.md:74:5  { <- for (var i = 0; i < 9; i +=
+198:3 -> ../binary-std.temper.md:74:10  let i2 = 0; <- var i = 0; i < 9; i += 1) {
+199:3 -> ../binary-std.temper.md:74:5  while (i2 < 9) { <- for (var i = 0; i < 9; i +=
+200:5 -> ../binary-std.temper.md:74:38  bytesBuilderAppendU8(sixtyFi <- sixtyFiveBits.appendU8(0x80)
+201:5 -> ../binary-std.temper.md:74:28  i2 = (i2 + 1) | 0; <- i += 1) { sixtyFiveBits.appe
+204:1 -> ../binary-std.temper.md:75:5  bytesBuilderAppendU8(sixtyFi <- sixtyFiveBits.appendU8(0x02)
+205:1 -> ../binary-std.temper.md:76:5  const tooLong = new BytesRea <- let tooLong = new BytesReade
+206:1 -> ../binary-std.temper.md:77:5  const truncated = new BytesR <- let truncated = new BytesRea
+207:1 -> ../binary-std.temper.md:78:5  /** @type {bigint} */ <- console.log(
+208:1 -> ../binary-std.temper.md:78:5  let t$9; <- console.log(
+209:1 -> ../binary-std.temper.md:78:5  try { <- console.log(
+214:1 -> ../binary-std.temper.md:78:5  const t$11 = t$9.toString(); <- console.log(
+215:1 -> ../binary-std.temper.md:78:5  const t$12 = tooLong.positio <- console.log(
+216:1 -> ../binary-std.temper.md:78:5  /** @type {bigint} */ <- console.log(
+217:1 -> ../binary-std.temper.md:78:5  let t$10; <- console.log(
+218:1 -> ../binary-std.temper.md:78:5  try { <- console.log(
+223:1 -> ../binary-std.temper.md:78:5  console.log(`${t$11} ${t$12} <- console.log(
+224:1 -> ../binary-std.temper.md:85:5  const r = new BytesReader(by <- let r = new BytesReader(byte
+225:1 -> ../binary-std.temper.md:86:5  /** @type {number} */ <- console.log(
+226:1 -> ../binary-std.temper.md:86:5  let t$13; <- console.log(
+227:1 -> ../binary-std.temper.md:86:5  try { <- console.log(
+232:1 -> ../binary-std.temper.md:86:5  /** @type {number} */ <- console.log(
+233:1 -> ../binary-std.temper.md:86:5  let t$14; <- console.log(
+234:1 -> ../binary-std.temper.md:86:5  try { <- console.log(
+239:1 -> ../binary-std.temper.md:86:5  /** @type {number} */ <- console.log(
+240:1 -> ../binary-std.temper.md:86:5  let t$15; <- console.log(
+241:1 -> ../binary-std.temper.md:86:5  try { <- console.log(
+246:1 -> ../binary-std.temper.md:86:5  const t$17 = r.position; <- console.log(
+247:1 -> ../binary-std.temper.md:86:5  const t$18 = r.remaining; <- console.log(
+248:1 -> ../binary-std.temper.md:86:5  /** @type {Uint8Array} */ <- console.log(
+249:1 -> ../binary-std.temper.md:86:5  let t$16; <- console.log(
+250:1 -> ../binary-std.temper.md:86:5  try { <- console.log(
+255:1 -> ../binary-std.temper.md:86:5  console.log(`${t$13} ${t$14} <- console.log(
+256:1 -> ../binary-std.temper.md:92:5  console.log(`${toUnsignedStr <- console.log("${toUnsignedStr
+257:1 -> ../binary-std.temper.md:93:5  /** @type {bigint} */ <- let tenth = divUnsigned(-1i6
+258:1 -> ../binary-std.temper.md:93:5  let tenth; <- let tenth = divUnsigned(-1i6
+259:1 -> ../binary-std.temper.md:93:5  try { <- let tenth = divUnsigned(-1i6
+264:1 -> ../binary-std.temper.md:94:5  /** @type {bigint} */ <- let lastDigit = remUnsigned(
+265:1 -> ../binary-std.temper.md:94:5  let lastDigit; <- let lastDigit = remUnsigned(
+266:1 -> ../binary-std.temper.md:94:5  try { <- let lastDigit = remUnsigned(
+271:1 -> ../binary-std.temper.md:95:5  /** @type {bigint} */ <- let byHuge = divUnsigned(-1i
+272:1 -> ../binary-std.temper.md:95:5  let byHuge; <- let byHuge = divUnsigned(-1i
+273:1 -> ../binary-std.temper.md:95:5  try { <- let byHuge = divUnsigned(-1i
+278:1 -> ../binary-std.temper.md:96:5  /** @type {bigint} */ <- let smallByHuge = divUnsigne
+279:1 -> ../binary-std.temper.md:96:5  let smallByHuge; <- let smallByHuge = divUnsigne
+280:1 -> ../binary-std.temper.md:96:5  try { <- let smallByHuge = divUnsigne
+285:1 -> ../binary-std.temper.md:97:5  console.log(`${tenth.toStrin <- console.log("${tenth} ${last

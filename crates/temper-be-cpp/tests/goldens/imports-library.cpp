@@ -48,12 +48,11 @@ void global_init_init() {
     std::shared_ptr<core::Console::Type> console = core::Console::get_console();
     core::Console::log(console, "both " + std::to_string(both(2)));
     std::shared_ptr<modules::Ratio> third = modules::Ratio::make(1, 3);
-    core::Str string = "ratio " + core::Boolean::toString(third->eq(modules::Ratio::make(3, 9))) + " ";
-    core::Str value = string;
+    core::Str value = "ratio " + core::Boolean::toString(third->eq(modules::Ratio::make(3, 9))) + " ";
     std::shared_ptr<modules::Ratio> left = modules::ratioOf(2, 6);
-    bool boolean = left == nullptr ? false : left->eq(third);
+    core::Str string = value + core::Boolean::toString(left == nullptr ? false : left->eq(third)) + " ";
     std::shared_ptr<modules::Ratio> left2 = modules::ratioOf(1, 0);
-    core::Console::log(console, value + core::Boolean::toString(boolean) + " " + core::Boolean::toString(left2 == nullptr ? false : left2->eq(third)));
+    core::Console::log(console, string + core::Boolean::toString(left2 == nullptr ? false : left2->eq(third)));
     std::shared_ptr<renamed::Checked> checked = renamed::Checked::make(renamed::lambda(renamed::temper_globals::native.value));
     int32_t int32 = checked->delete_();
     core::Console::log(console, "renamed " + std::to_string(int32) + " " + std::to_string(checked->get_local()) + " " + std::to_string(checked->end));

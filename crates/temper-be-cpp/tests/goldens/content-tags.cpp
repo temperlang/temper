@@ -7,7 +7,7 @@
 #include <temper-core/module_init.hpp>
 #include <functional>
 #include <memory>
-#include <sstream>
+#include <string>
 #include <vector>
 
 namespace content_tags {
@@ -39,7 +39,7 @@ struct Mark : public std::enable_shared_from_this<Mark> {
 };
 
 struct Buffer : public std::enable_shared_from_this<Buffer> {
-  std::shared_ptr<std::ostringstream> sb;
+  std::shared_ptr<std::string> sb;
   static std::shared_ptr<Buffer> make();
   void append(temper::core::Str const & x) const;
   void mark(std::shared_ptr<Mark> const & m) const;

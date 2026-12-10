@@ -43,12 +43,23 @@ pub enum Connection {
     Translate(Hook),
 }
 
+pub const BOUNDARY: &[temper_tmpl::boundary::HostMutable] = &[temper_tmpl::boundary::HostMutable {
+    ty: "core.type Bytes",
+    copy_in: "core.bytesFromHost()",
+    copy_out: None,
+}];
+
 /// Sorted by qname.
 pub const TABLE: &[(&str, Connection)] = &[
     ("core.async()", Connection::Call("async_run")),
     ("core.awakeUpon()", Connection::Call("awake_upon")),
+    ("core.bytesFromHost()", Connection::Call("Bytes::fromHost")),
     ("core.doneResult()", Connection::Call("doneResult")),
     ("core.empty()", Connection::Call("empty")),
+    (
+        "core.fromValidUtf8()",
+        Connection::Call("Bytes::fromValidUtf8"),
+    ),
     ("core.getConsole()", Connection::Translate(get_console)),
     (
         "core.getPromiseResultSync()",
@@ -74,6 +85,184 @@ pub const TABLE: &[(&str, Connection)] = &[
     (
         "core.type Boolean.toString()",
         Connection::Call("Boolean::toString"),
+    ),
+    ("core.type Bytes.concat()", Connection::Call("Bytes::concat")),
+    ("core.type Bytes.eq()", Connection::Call("Bytes::eq")),
+    (
+        "core.type Bytes.get length()",
+        Connection::Call("Bytes::length"),
+    ),
+    ("core.type Bytes.get()", Connection::Call("Bytes::get")),
+    ("core.type Bytes.getF64Be()", Connection::Call("Bytes::getF64Be")),
+    ("core.type Bytes.getF64Le()", Connection::Call("Bytes::getF64Le")),
+    ("core.type Bytes.getI16Be()", Connection::Call("Bytes::getI16Be")),
+    ("core.type Bytes.getI16Le()", Connection::Call("Bytes::getI16Le")),
+    ("core.type Bytes.getI32Be()", Connection::Call("Bytes::getI32Be")),
+    ("core.type Bytes.getI32Le()", Connection::Call("Bytes::getI32Le")),
+    ("core.type Bytes.getI64Be()", Connection::Call("Bytes::getI64Be")),
+    ("core.type Bytes.getI64Le()", Connection::Call("Bytes::getI64Le")),
+    ("core.type Bytes.getI8()", Connection::Call("Bytes::getI8")),
+    ("core.type Bytes.getU16Be()", Connection::Call("Bytes::getU16Be")),
+    ("core.type Bytes.getU16Le()", Connection::Call("Bytes::getU16Le")),
+    ("core.type Bytes.getU32Be()", Connection::Call("Bytes::getU32Be")),
+    ("core.type Bytes.getU32Le()", Connection::Call("Bytes::getU32Le")),
+    (
+        "core.type Bytes.getU64BitsBe()",
+        Connection::Call("Bytes::getI64Be"),
+    ),
+    (
+        "core.type Bytes.getU64BitsLe()",
+        Connection::Call("Bytes::getI64Le"),
+    ),
+    ("core.type Bytes.getU8()", Connection::Call("Bytes::getU8")),
+    ("core.type Bytes.slice()", Connection::Call("Bytes::slice")),
+    (
+        "core.type BytesBuilder.append()",
+        Connection::Call("BytesBuilder::append"),
+    ),
+    (
+        "core.type BytesBuilder.appendF64Be()",
+        Connection::Call("BytesBuilder::appendF64Be"),
+    ),
+    (
+        "core.type BytesBuilder.appendF64Le()",
+        Connection::Call("BytesBuilder::appendF64Le"),
+    ),
+    (
+        "core.type BytesBuilder.appendI16Be()",
+        Connection::Call("BytesBuilder::appendI16Be"),
+    ),
+    (
+        "core.type BytesBuilder.appendI16Le()",
+        Connection::Call("BytesBuilder::appendI16Le"),
+    ),
+    (
+        "core.type BytesBuilder.appendI32Be()",
+        Connection::Call("BytesBuilder::appendI32Be"),
+    ),
+    (
+        "core.type BytesBuilder.appendI32Le()",
+        Connection::Call("BytesBuilder::appendI32Le"),
+    ),
+    (
+        "core.type BytesBuilder.appendI64Be()",
+        Connection::Call("BytesBuilder::appendI64Be"),
+    ),
+    (
+        "core.type BytesBuilder.appendI64Le()",
+        Connection::Call("BytesBuilder::appendI64Le"),
+    ),
+    (
+        "core.type BytesBuilder.appendI8()",
+        Connection::Call("BytesBuilder::appendI8"),
+    ),
+    (
+        "core.type BytesBuilder.appendU16Be()",
+        Connection::Call("BytesBuilder::appendU16Be"),
+    ),
+    (
+        "core.type BytesBuilder.appendU16Le()",
+        Connection::Call("BytesBuilder::appendU16Le"),
+    ),
+    (
+        "core.type BytesBuilder.appendU32Be()",
+        Connection::Call("BytesBuilder::appendU32Be"),
+    ),
+    (
+        "core.type BytesBuilder.appendU32Le()",
+        Connection::Call("BytesBuilder::appendU32Le"),
+    ),
+    (
+        "core.type BytesBuilder.appendU64BitsBe()",
+        Connection::Call("BytesBuilder::appendI64Be"),
+    ),
+    (
+        "core.type BytesBuilder.appendU64BitsLe()",
+        Connection::Call("BytesBuilder::appendI64Le"),
+    ),
+    (
+        "core.type BytesBuilder.appendU8()",
+        Connection::Call("BytesBuilder::appendU8"),
+    ),
+    (
+        "core.type BytesBuilder.appendUtf8()",
+        Connection::Call("BytesBuilder::appendUtf8"),
+    ),
+    (
+        "core.type BytesBuilder.constructor()",
+        Connection::Call("BytesBuilder::make"),
+    ),
+    (
+        "core.type BytesBuilder.get length()",
+        Connection::Call("BytesBuilder::length"),
+    ),
+    (
+        "core.type BytesBuilder.setF64Be()",
+        Connection::Call("BytesBuilder::setF64Be"),
+    ),
+    (
+        "core.type BytesBuilder.setF64Le()",
+        Connection::Call("BytesBuilder::setF64Le"),
+    ),
+    (
+        "core.type BytesBuilder.setI16Be()",
+        Connection::Call("BytesBuilder::setI16Be"),
+    ),
+    (
+        "core.type BytesBuilder.setI16Le()",
+        Connection::Call("BytesBuilder::setI16Le"),
+    ),
+    (
+        "core.type BytesBuilder.setI32Be()",
+        Connection::Call("BytesBuilder::setI32Be"),
+    ),
+    (
+        "core.type BytesBuilder.setI32Le()",
+        Connection::Call("BytesBuilder::setI32Le"),
+    ),
+    (
+        "core.type BytesBuilder.setI64Be()",
+        Connection::Call("BytesBuilder::setI64Be"),
+    ),
+    (
+        "core.type BytesBuilder.setI64Le()",
+        Connection::Call("BytesBuilder::setI64Le"),
+    ),
+    (
+        "core.type BytesBuilder.setI8()",
+        Connection::Call("BytesBuilder::setI8"),
+    ),
+    (
+        "core.type BytesBuilder.setU16Be()",
+        Connection::Call("BytesBuilder::setU16Be"),
+    ),
+    (
+        "core.type BytesBuilder.setU16Le()",
+        Connection::Call("BytesBuilder::setU16Le"),
+    ),
+    (
+        "core.type BytesBuilder.setU32Be()",
+        Connection::Call("BytesBuilder::setU32Be"),
+    ),
+    (
+        "core.type BytesBuilder.setU32Le()",
+        Connection::Call("BytesBuilder::setU32Le"),
+    ),
+    (
+        "core.type BytesBuilder.setU64BitsBe()",
+        Connection::Call("BytesBuilder::setI64Be"),
+    ),
+    (
+        "core.type BytesBuilder.setU64BitsLe()",
+        Connection::Call("BytesBuilder::setI64Le"),
+    ),
+    (
+        "core.type BytesBuilder.setU8()",
+        Connection::Call("BytesBuilder::setU8"),
+    ),
+    (
+        "core.type BytesBuilder.toBytes()",
+        Connection::Call("BytesBuilder::toBytes"),
     ),
     ("core.type Console.log()", Connection::Call("Console::log")),
     ("core.type Float64.abs()", Connection::Call("Float64::abs")),
@@ -112,6 +301,10 @@ pub const TABLE: &[(&str, Connection)] = &[
         "core.type Float64.floor()",
         Connection::Call("Float64::floor"),
     ),
+    (
+        "core.type Float64.fromBits()",
+        Connection::Call("Float64::fromBits"),
+    ),
     ("core.type Float64.log()", Connection::Call("Float64::log")),
     (
         "core.type Float64.log10()",
@@ -149,6 +342,10 @@ pub const TABLE: &[(&str, Connection)] = &[
     (
         "core.type Float64.tanh()",
         Connection::Call("Float64::tanh"),
+    ),
+    (
+        "core.type Float64.toBits()",
+        Connection::Call("Float64::toBits"),
     ),
     (
         "core.type Float64.toInt32()",
@@ -448,6 +645,7 @@ pub const TABLE: &[(&str, Connection)] = &[
         Connection::Call("String::toInt64"),
     ),
     ("core.type String.toString()", Connection::Translate(same)),
+    ("core.type String.toUtf8()", Connection::Call("Bytes::toUtf8")),
     (
         "core.type StringBuilder.append()",
         Connection::Call("StringBuilder::append"),
@@ -582,13 +780,18 @@ pub const TABLE: &[(&str, Connection)] = &[
 /// Sorted by qname. String indices are `int32_t`, and the others the
 /// runtime's, as Kotlin's.
 pub const TYPES: &[(&str, &str)] = &[
+    (
+        "core.type Bytes",
+        "std::shared_ptr<std::vector<uint8_t> const>",
+    ),
+    (
+        "core.type BytesBuilder",
+        "std::shared_ptr<std::vector<uint8_t>>",
+    ),
     ("core.type Console", "std::shared_ptr<core::Console::Type>"),
     ("core.type Empty", "std::shared_ptr<core::Empty>"),
     ("core.type NoStringIndex", "int32_t"),
-    (
-        "core.type StringBuilder",
-        "std::shared_ptr<std::ostringstream>",
-    ),
+    ("core.type StringBuilder", "std::shared_ptr<std::string>"),
     ("core.type StringIndex", "int32_t"),
     ("core.type StringIndexOption", "int32_t"),
     (

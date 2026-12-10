@@ -24,7 +24,7 @@ local function runSomething()
 end
 
 reportLength({ 4, 5, 6 })
-local ls = temper.listed_sorted({ 5, 6, 7, 8, 9, 0, 1, 2, 3, 4 }, function(i, j) return temper.int32_sub(i, j) end)
+local ls = temper.listed_sorted({ 5, 6, 7, 8, 9, 0, 1, 2, 3, 4 }, function(i, j) return i - j < -2147483648 and i - j + 4294967296 or (i - j > 2147483647 and i - j - 4294967296 or i - j) end)
 temper.log("All  " .. temper.listed_join(ls, ", ", function(x) return tostring(x) end))
 temper.log("Even " .. temper.listed_join(temper.listed_filter(ls, function(x) return temper.band(x, 1) == 0 end), ", ", function(x) return tostring(x) end))
 temper.log("Odd  " .. temper.listed_join(temper.listed_filter(ls, function(x) return temper.band(x, 1) ~= 0 end), ", ", function(x) return tostring(x) end))
@@ -39,7 +39,7 @@ do
   local i = 0
   while i < n do
     temper.log("  " .. temper.list_get(ls, i))
-    i = temper.int32_add(i, 1)
+    i = i + 1 > 2147483647 and i + 1 - 4294967296 or i + 1
   end
 end
 reportSplit("a ; b ; c", " ; ")
@@ -65,7 +65,7 @@ do
     local row = temper.listed_get(triangleOfFooBar, j)
     temper.log("Fwd  [" .. temper.listed_join(row, " ", function(x) return x end) .. "]")
     temper.listbuilder_reverse(row)
-    j = temper.int32_add(j, 1)
+    j = j + 1 > 2147483647 and j + 1 - 4294967296 or j + 1
   end
 end
 temper.listbuilder_reverse(triangleOfFooBar)
@@ -74,7 +74,7 @@ do
   while j2 < temper.listbuilder_length(triangleOfFooBar) do
     local row2 = temper.listed_get(triangleOfFooBar, j2)
     temper.log("Back [" .. temper.listed_join(row2, " ", function(x) return x end) .. "]")
-    j2 = temper.int32_add(j2, 1)
+    j2 = j2 + 1 > 2147483647 and j2 + 1 - 4294967296 or j2 + 1
   end
 end
 local messageBuilder = temper.listbuilder_constructor()
@@ -103,8 +103,8 @@ temper.log(temper.listed_join(messageBuilder, " ", function(x) return x end))
 do
   local i2 = -2
   while i2 <= 10 do
-    temper.log("Slice(" .. i2 .. ", " .. temper.int32_add(i2, 2) .. "): [" .. temper.listed_join(temper.listed_slice(ls, i2, temper.int32_add(i2, 2)), ", ", function(x) return tostring(x) end) .. "]")
-    i2 = temper.int32_add(i2, 1)
+    temper.log("Slice(" .. i2 .. ", " .. (i2 + 2 > 2147483647 and i2 + 2 - 4294967296 or i2 + 2) .. "): [" .. temper.listed_join(temper.listed_slice(ls, i2, i2 + 2 > 2147483647 and i2 + 2 - 4294967296 or i2 + 2), ", ", function(x) return tostring(x) end) .. "]")
+    i2 = i2 + 1 > 2147483647 and i2 + 1 - 4294967296 or i2 + 1
   end
 end
 temper.log("Outside fallback: " .. temper.listed_getor(ls, temper.list_length(ls), 123))

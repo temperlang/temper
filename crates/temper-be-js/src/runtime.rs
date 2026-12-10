@@ -17,6 +17,7 @@ pub const FILES: &[(&str, &str)] = &[
         "bitvector.js",
         include_str!("../runtime/temper-core/bitvector.js"),
     ),
+    ("bytes.js", include_str!("../runtime/temper-core/bytes.js")),
     (
         "check-type.js",
         include_str!("../runtime/temper-core/check-type.js"),

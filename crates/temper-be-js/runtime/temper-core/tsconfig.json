@@ -10,6 +10,7 @@
     "files": [
       "async.js",
       "bitvector.js",
+      "bytes.js",
       "check-type.js",
       "core.js",
       "date.js",

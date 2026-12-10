@@ -35,11 +35,11 @@ local function select_(error_, table_)
     local i = 0
     while i < length do
       local next_ = temper.list_get(table_, i)
-      i = temper.int32_add(i, 1)
-      select_ = temper.int32_add(select_, next_)
+      i = i + 1 > 2147483647 and i + 1 - 4294967296 or i + 1
+      select_ = select_ + next_ < -2147483648 and select_ + next_ + 4294967296 or (select_ + next_ > 2147483647 and select_ + next_ - 4294967296 or select_ + next_)
     end
   end
-  return temper.int32_add(select_, string_)
+  return select_ + string_ < -2147483648 and select_ + string_ + 4294967296 or (select_ + string_ > 2147483647 and select_ + string_ - 4294967296 or select_ + string_)
 end
 
 ---@param math_ number
@@ -59,7 +59,7 @@ do
   local i = 0
   while i < length do
     local string_2 = temper.list_get(list, i)
-    i = temper.int32_add(i, 1)
+    i = i + 1 > 2147483647 and i + 1 - 4294967296 or i + 1
     temper.log(string_2 .. "!")
   end
 end

@@ -681,6 +681,7 @@ console.log(`${added} ${c.count}`);
 console.log(`${new Point(1, 2).eq(new Point(1, 2))} ${!new Point(1, 2).eq(new Point(2, 1))}`);
 console.log(new Holder(new Loose(3), "a").eq(new Holder(new Loose(-3), "a")).toString());
 const loose = new Loose(2);
+const t$3 = loose.mirrors(new Loose(-2));
 /** @type {boolean} */
 let t$2;
 {
@@ -688,26 +689,26 @@ let t$2;
   t$2 = left == null ? false : left.eq(loose);
 }
 /** @type {boolean} */
-let t$3;
+let t$4;
 {
   const left2 = loose;
   const right = maybeLoose(0);
-  t$3 = right == null ? false : left2.eq(right);
+  t$4 = right == null ? false : left2.eq(right);
 }
 /** @type {boolean} */
-let t$4;
-{
-  const left3 = maybeLoose(0);
-  t$4 = left3 == null ? false : left3.eq(loose);
-}
-console.log(`${loose.mirrors(new Loose(-2))} ${t$2} ${t$3} ${!t$4}`);
-/** @type {string} */
 let t$5;
 {
-  const subject = maybeLoose(-2);
-  t$5 = (subject == null ? false : subject.eq(loose)) ? "loose" : "other";
+  const left3 = maybeLoose(0);
+  t$5 = left3 == null ? false : left3.eq(loose);
 }
-const matched = t$5;
+console.log(`${t$3} ${t$2} ${t$4} ${!t$5}`);
+/** @type {string} */
+let t$6;
+{
+  const subject = maybeLoose(-2);
+  t$6 = (subject == null ? false : subject.eq(loose)) ? "loose" : "other";
+}
+const matched = t$6;
 console.log(matched);
 /** @type {Boxed<string>} */
 const b1 = new Boxed("x", 1);
@@ -764,7 +765,7 @@ sql.appendRect(new Rect(1, 2));
 console.log(sql.accumulated);
 const seven = 7;
 /** @type {string} */
-let t$6;
+let t$7;
 {
   const accumulator = new Sql();
   {
@@ -775,9 +776,9 @@ let t$6;
     accumulator.appendSafe(" FROM ");
     accumulator.appendRect(new Rect(2, 2));
   }
-  t$6 = accumulator.accumulated;
+  t$7 = accumulator.accumulated;
 }
-console.log(t$6);
+console.log(t$7);
 const stepper = new Stepper(3);
 console.log(`next ${stepper.next(1)}`);
 console.log(`${orFail(true, 4, new IntFailing())} ${orFail(true, "s", new AnyFailing())}`);

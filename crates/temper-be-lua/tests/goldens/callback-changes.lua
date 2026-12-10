@@ -24,7 +24,7 @@ local function words()
     local i = 0
     while i < 3 do
       temper.listbuilder_add(w, "w" .. i)
-      i = temper.int32_add(i, 1)
+      i = i + 1 > 2147483647 and i + 1 - 4294967296 or i + 1
     end
   end
   return w
@@ -134,7 +134,7 @@ local function forEachRemoving()
       end) then
       end
     end
-    sum = temper.int32_add(sum, v)
+    sum = sum + v < -2147483648 and sum + v + 4294967296 or (sum + v > 2147483647 and sum + v - 4294967296 or sum + v)
   end
   temper.mapped_foreach(m, fn)
   return sum
@@ -147,7 +147,7 @@ local function forEachAdding()
   ---@param k string
   ---@param v integer
   local function fn(k, v)
-    count = temper.int32_add(count, 1)
+    count = count + 1 > 2147483647 and count + 1 - 4294967296 or count + 1
     if temper.mapped_length(m) < 30 then
       temper.mapbuilder_set(m, "k" .. temper.mapped_length(m), 1)
     end
@@ -193,7 +193,7 @@ peeks = 0
 ---@return integer
 local function fn2(a, z)
   peeks = temper.int32_add(peeks, temper.listbuilder_length(f))
-  return temper.int32_sub(a, z)
+  return a - z < -2147483648 and a - z + 4294967296 or (a - z > 2147483647 and a - z - 4294967296 or a - z)
 end
 
 temper.listbuilder_sort(f, fn2)
@@ -263,7 +263,7 @@ t = temper.list_tolistbuilder({ 3, 1, 2 })
 ---@return integer
 local function fn3(a, z)
   temper.listbuilder_set(t, 0, 99)
-  return temper.int32_sub(a, z)
+  return a - z < -2147483648 and a - z + 4294967296 or (a - z > 2147483647 and a - z - 4294967296 or a - z)
 end
 
 temper.listbuilder_sort(t, fn3)
@@ -274,8 +274,8 @@ u = temper.list_tolistbuilder({ 3, 1, 2 })
 ---@return integer
 local function fn4(a, z)
   local last = temper.listbuilder_removelast(u)
-  temper.listbuilder_add(u, temper.int32_add(last, 10))
-  return temper.int32_sub(a, z)
+  temper.listbuilder_add(u, last + 10 > 2147483647 and last + 10 - 4294967296 or last + 10)
+  return a - z < -2147483648 and a - z + 4294967296 or (a - z > 2147483647 and a - z - 4294967296 or a - z)
 end
 
 temper.listbuilder_sort(u, fn4)
@@ -289,7 +289,7 @@ local function fn5(a, z)
   if temper.listbuilder_length(s) < 40 then
     temper.listbuilder_add(s, 0)
   end
-  return temper.int32_sub(a, z)
+  return a - z < -2147483648 and a - z + 4294967296 or (a - z > 2147483647 and a - z - 4294967296 or a - z)
 end
 
 temper.listbuilder_sort(s, fn5)

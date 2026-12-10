@@ -20,7 +20,7 @@ local function all(items, check)
 end
 
 local vals = { 2, 3, 4 }
-local sum = temper.listed_reduce(vals, function(sum, n) return temper.int32_add(sum, n) end)
+local sum = temper.listed_reduce(vals, function(sum, n) return sum + n < -2147483648 and sum + n + 4294967296 or (sum + n > 2147483647 and sum + n - 4294967296 or sum + n) end)
 local poorReverseJoin = temper.listed_reducefrom(vals, "", function(text, n) return n .. text end)
 temper.log("Reductions: " .. sum .. " " .. poorReverseJoin)
 temper.log("All even: " .. tostring(all(vals, function(n) return temper.int32_mod(n, 2) == 0 end)))

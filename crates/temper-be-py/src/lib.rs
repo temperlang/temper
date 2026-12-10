@@ -253,6 +253,8 @@ fn author(authors: &str) -> String {
 /// root module's file take it as a Python name (`hello-world` gives
 /// `hello_world`).
 pub fn translate(p: &Program, variant: &Variant) -> Result<Vec<OutFile>, NotYet> {
+    let bodied = temper_tmpl::core_bodies::apply(p, |q| connected::lookup(q).is_some());
+    let p = bodied.as_ref().unwrap_or(p);
     // Type-only errors run as written, or fail where they are
     // (`temper_tmpl::errors`), by the profile.
     let settled = temper_tmpl::errors::settle(p, &variant.profile);
@@ -261,11 +263,18 @@ pub fn translate(p: &Program, variant: &Variant) -> Result<Vec<OutFile>, NotYet>
     // (`temper_tmpl::nevers`).
     let nevered = temper_tmpl::nevers::lower(p, &variant.profile);
     let p = nevered.as_ref().unwrap_or(p);
+    let bytes_copied = temper_tmpl::boundary::lower(p, connected::BOUNDARY);
+    let p = bytes_copied.as_ref().unwrap_or(p);
     // `Switch` as `if`s (`temper_tmpl::switches`); none comes here yet.
     let chained = (!variant.profile.native.contains(Features::SWITCH))
         .then(|| temper_tmpl::switches::to_if_chains(p))
         .flatten();
     let p = chained.as_ref().unwrap_or(p);
+    // Operands before an `orelse` or a block's value that Python runs as
+    // statements first, spilled so they keep their order
+    // (`temper_tmpl::spill`).
+    let spilled = temper_tmpl::spill::spill(p);
+    let p = spilled.as_ref().unwrap_or(p);
     // What only tests reach apart, in the tests files, and what nothing
     // reaches left out (`temper_tmpl::reach`), as the lowerings left it:
     // errors' may drop a call.

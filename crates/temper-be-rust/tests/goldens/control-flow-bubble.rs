@@ -44,7 +44,7 @@ pub(crate) fn init() -> temper_core::Result<()> {
         .clone()
 }
 
-pub(crate) fn more(x: Option<i32>) -> temper_core::Result<i32> {
+pub(crate) fn more(_x: Option<i32>) -> temper_core::Result<i32> {
     Err(temper_core::Error::new())
 }
 
@@ -152,7 +152,7 @@ pub(crate) fn unreachable_int() -> i32 {
     panic!();
 }
 
-pub(crate) fn fail_as<T: Clone + Send + Sync + 'static>(fallback: T) -> temper_core::Result<T> {
+pub(crate) fn fail_as<T: Clone + Send + Sync + 'static>(_fallback: T) -> temper_core::Result<T> {
     Err(temper_core::Error::new())
 }
 

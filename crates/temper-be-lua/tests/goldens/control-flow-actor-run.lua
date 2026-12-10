@@ -16,7 +16,7 @@ local function fn()
   local i = 0
   while true do
     temper.log("generated " .. i)
-    i = temper.int32_add(i, 1)
+    i = i + 1 > 2147483647 and i + 1 - 4294967296 or i + 1
     temper.yield()
   end
 end

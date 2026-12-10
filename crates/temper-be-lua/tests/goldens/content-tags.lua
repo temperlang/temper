@@ -363,7 +363,7 @@ function Quoting.methods.appendSafe(this, x)
     local i = 0
     while i < length do
       local e = temper.list_get(list, i)
-      i = temper.int32_add(i, 1)
+      i = i + 1 > 2147483647 and i + 1 - 4294967296 or i + 1
       e:enactOn(this.collector)
     end
   end
@@ -424,7 +424,7 @@ local function each(xs)
       local i = 0
       while i < length do
         local x = temper.list_get(xs, i)
-        i = temper.int32_add(i, 1)
+        i = i + 1 > 2147483647 and i + 1 - 4294967296 or i + 1
         collector:append("'")
         collector:append(QuoteEscaper.instance:applyString(TextEscaper.instance:applyString(x)))
         collector:append("' ")
@@ -447,7 +447,7 @@ local function counted(n, x)
       while i < n do
         local jump
         repeat
-          i = temper.int32_add(i, 1)
+          i = i + 1 > 2147483647 and i + 1 - 4294967296 or i + 1
           if i == 2 then
             break
           end
@@ -496,7 +496,7 @@ local function opened(xs)
       local i = 0
       while i < length do
         local x = temper.list_get(xs, i)
-        i = temper.int32_add(i, 1)
+        i = i + 1 > 2147483647 and i + 1 - 4294967296 or i + 1
         accumulator:appendSafe("'")
         accumulator:append(x)
       end

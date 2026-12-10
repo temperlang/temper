@@ -28,7 +28,7 @@ use crate::corelib::code;
 /// The builtin types whose members are read: first the final ones, which
 /// no other type extends, then the generic ones, then the rest whose
 /// members are used.
-const READ_TYPES: [&str; 24] = [
+const READ_TYPES: [&str; 26] = [
     "Boolean",
     "Int32",
     "Int64",
@@ -53,6 +53,8 @@ const READ_TYPES: [&str; 24] = [
     "StringIndexOption",
     "NoStringIndex",
     "Console",
+    "Bytes",
+    "BytesBuilder",
 ];
 
 /// A type in a member's signature.

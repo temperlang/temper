@@ -37,8 +37,9 @@ public static class NullableGenericsGlobal
         string? subject = Optional.OrNull<string>(FirstOrNull(Listed.CreateReadOnlyList<string>("x")));
         console.Log(subject == null ? "none" : subject);
         int? subject2 = Optional.ToNullable<int>(FirstOrNull(Listed.Slice(ints, 1, 2)));
+        string @string = (subject2 == null ? -1 : subject2.Value).ToString(CultureInfo.InvariantCulture) + " ";
         int? subject3 = Optional.ToNullable<int>(FirstOrNull(Listed.CreateReadOnlyList<int>(3)));
-        console.Log(string.Create(CultureInfo.InvariantCulture, $"{(subject2 == null ? -1 : subject2.Value)} {(subject3 == null ? -1 : subject3.Value)}"));
+        console.Log(@string + (subject3 == null ? -1 : subject3.Value).ToString(CultureInfo.InvariantCulture));
         Slot<string?> slot = new Slot<string?>(null);
         console.Log((Optional.OrNull<string?>(slot.Kept(true)) == null ? "true" : "false") + " " + (Optional.OrNull<string?>(slot.Kept(false)) == null ? "true" : "false"));
         string? subject4 = Optional.OrNull<string?>(new Slot<string?>("s").Kept(true));
@@ -46,9 +47,9 @@ public static class NullableGenericsGlobal
         IReadOnlyList<Named?> nameds = Listed.CreateReadOnlyList<Named?>((Named?)null);
         IReadOnlyList<Named> noNameds = Listed.CreateReadOnlyList<Named>();
         Named? n = Optional.OrNull<Named>(FirstOrNull(Listed.CreateReadOnlyList<Named>(new Named("n"))));
-        string @string = (Optional.OrNull<Named?>(FirstOrNull(nameds)) == null ? "true" : "false") + " " + (Optional.OrNull<Named>(FirstOrNull(noNameds)) == null ? "true" : "false") + " ";
+        string value1 = (Optional.OrNull<Named?>(FirstOrNull(nameds)) == null ? "true" : "false") + " " + (Optional.OrNull<Named>(FirstOrNull(noNameds)) == null ? "true" : "false") + " ";
         string? subject5 = n == null ? null : n.Name;
-        console.Log(@string + (subject5 == null ? "none" : subject5));
+        console.Log(value1 + (subject5 == null ? "none" : subject5));
         string? subject6;
         Named? subject7 = Optional.OrNull<Named>(FirstOrNull(noNameds));
         subject6 = subject7 == null ? null : subject7.Name;

@@ -38,7 +38,7 @@ end
 local one = 1
 local big = temper.int32_mul(2147483647, one)
 local small = temper.int32_mul(-2147483648, one)
-temper.log(temper.int32_add(big, 1) .. " " .. temper.int32_sub(small, 1) .. " " .. temper.int32_mul(big, 4) .. " " .. temper.int32_unm(small))
+temper.log((big + 1 > 2147483647 and big + 1 - 4294967296 or big + 1) .. " " .. (small - 1 < -2147483648 and small - 1 + 4294967296 or small - 1) .. " " .. temper.int32_mul(big, 4) .. " " .. temper.int32_unm(small))
 temper.log(temper.shr32(temper.int32_mul(-7, one), 1) .. " " .. temper.ushr32(temper.int32_mul(-7, one), 28) .. " " .. temper.shl32(one, 33) .. " " .. temper.bnot(one) .. " " .. temper.band(5, 3) .. " " .. temper.bor(5, 3) .. " " .. temper.bxor(5, 3))
 temper.log(temper.int_cmp(3, 5) .. " " .. temper.str_cmp("b", "a"))
 temper.log(same(true, true) .. " " .. same(true, false) .. " " .. same(false, true))
@@ -50,9 +50,9 @@ temper.log(tostring(words("a", "b") == "a < b"))
 local n = 0
 local odd = 0
 repeat
-  n = temper.int32_add(n, 1)
+  n = n + 1 > 2147483647 and n + 1 - 4294967296 or n + 1
   if temper.int32_mod(n, 2) ~= 0 then
-    odd = temper.int32_add(odd, n)
+    odd = odd + n < -2147483648 and odd + n + 4294967296 or (odd + n > 2147483647 and odd + n - 4294967296 or odd + n)
   end
 until n >= 9
 temper.log("odd " .. odd)
@@ -65,9 +65,9 @@ while i < 5 and found < 0 do
       found = temper.int32_add(temper.int32_mul(i, 10), j)
       break
     end
-    j = temper.int32_add(j, 1)
+    j = j + 1 > 2147483647 and j + 1 - 4294967296 or j + 1
   end
-  i = temper.int32_add(i, 1)
+  i = i + 1 > 2147483647 and i + 1 - 4294967296 or i + 1
 end
 temper.log("found " .. found)
 local empty = ""

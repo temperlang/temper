@@ -7,6 +7,10 @@
 //!   [`scope`]s and expanding [`macros`] into [`core`] constructs.
 //! - `imports`: `let { a } = import("./dir")` across modules.
 //! - `json`: `@json`'s generated members and adapter classes.
+//! - `layouts`: binary layouts' checks and generated codecs (RFC 664),
+//!   over the widths in `widths`.
+//! - `fragment`: generated Temper text with placeholders, which `json`
+//!   and `layouts` write.
 //! - `extensions`: `@staticExtension`, so `Int.jsonAdapter()` calls a
 //!   function, and the record of `@extension`s, which typing calls.
 //! - [`regex`]: std's regex model as data, Temper's regex dialect, a
@@ -45,10 +49,12 @@ pub mod docs;
 pub mod engine;
 mod extensions;
 mod flow;
+mod fragment;
 pub mod ignore;
 mod imports;
 pub mod interp;
 mod json;
+mod layouts;
 pub mod library;
 pub mod library_tests;
 pub mod log;
@@ -67,3 +73,4 @@ pub mod to_tmpl;
 pub mod types;
 pub mod typing;
 mod web_client;
+mod widths;

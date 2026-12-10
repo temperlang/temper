@@ -96,6 +96,14 @@ code point as an [snippet/type/Int32]: `char'a' == 97`.
     @connected
     export let raw;
 
+`hex` is a tag for constant [snippet/type/Bytes], as `hex"de AD 01"`: pairs of
+hexadecimal digits, either case, with spaces between pairs. A digit without
+its pair, a space inside a pair, any other character, or an interpolation
+is a compile error.
+
+    @connected
+    export let hex;
+
 `rgx` constructs a compiled regex from a regex literal, as `rgx"a+"` or `/a+/`.
 
     @connected

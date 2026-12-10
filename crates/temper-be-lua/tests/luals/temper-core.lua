@@ -58,6 +58,14 @@ function temper.int64_mod(a, b) end
 ---@return integer
 function temper.int64_unm(a) end
 
+---@param x number
+---@return integer
+function temper.float64_tobits(x) end
+
+---@param bits integer
+---@return number
+function temper.float64_frombits(bits) end
+
 ---@param a integer
 ---@param b integer
 ---@return integer
@@ -1026,5 +1034,266 @@ function temper.add_io_source(source) end
 ---Runs an `async` block's generator.
 ---@param generator_factory fun(): temper.Generator
 function temper.async(generator_factory) end
+
+---@param b string
+---@param index integer
+---@return integer
+function temper.bytes_get(b, index) end
+
+---@param b string
+---@param begin integer
+---@param end_ integer
+---@return string
+function temper.bytes_slice(b, begin, end_) end
+
+---@param parts string[]
+---@return string
+function temper.bytes_concat(parts) end
+
+---@param bytes string
+---@param begin integer
+---@param end_ integer
+---@return string
+function temper.fromvalidutf8(bytes, begin, end_) end
+
+---@param b string
+---@param offset integer
+---@return integer
+function temper.bytes_geti8(b, offset) end
+
+---@param b string
+---@param offset integer
+---@return integer
+function temper.bytes_getu16be(b, offset) end
+
+---@param b string
+---@param offset integer
+---@return integer
+function temper.bytes_getu16le(b, offset) end
+
+---@param b string
+---@param offset integer
+---@return integer
+function temper.bytes_geti16be(b, offset) end
+
+---@param b string
+---@param offset integer
+---@return integer
+function temper.bytes_geti16le(b, offset) end
+
+---@param b string
+---@param offset integer
+---@return integer
+function temper.bytes_geti32be(b, offset) end
+
+---@param b string
+---@param offset integer
+---@return integer
+function temper.bytes_geti32le(b, offset) end
+
+---@param b string
+---@param offset integer
+---@return integer
+function temper.bytes_getu32be(b, offset) end
+
+---@param b string
+---@param offset integer
+---@return integer
+function temper.bytes_getu32le(b, offset) end
+
+---@param b string
+---@param offset integer
+---@return integer
+function temper.bytes_geti64be(b, offset) end
+
+---@param b string
+---@param offset integer
+---@return integer
+function temper.bytes_geti64le(b, offset) end
+
+---@param b string
+---@param offset integer
+---@return integer
+function temper.bytes_getu64bitsbe(b, offset) end
+
+---@param b string
+---@param offset integer
+---@return integer
+function temper.bytes_getu64bitsle(b, offset) end
+
+---@param b string
+---@param offset integer
+---@return number
+function temper.bytes_getf64be(b, offset) end
+
+---@param b string
+---@param offset integer
+---@return number
+function temper.bytes_getf64le(b, offset) end
+
+---@class temper.BytesBuilder
+
+---@return temper.BytesBuilder
+function temper.bytesbuilder_constructor() end
+
+---@param bb temper.BytesBuilder
+---@return integer
+function temper.bytesbuilder_length(bb) end
+
+---@param bb temper.BytesBuilder
+---@param b string
+function temper.bytesbuilder_append(bb, b) end
+
+---@param bb temper.BytesBuilder
+---@param s string
+function temper.bytesbuilder_appendutf8(bb, s) end
+
+---@param bb temper.BytesBuilder
+---@return string
+function temper.bytesbuilder_tobytes(bb) end
+
+---@param bb temper.BytesBuilder
+---@param value integer
+function temper.bytesbuilder_appendu8(bb, value) end
+
+---@param bb temper.BytesBuilder
+---@param value integer
+function temper.bytesbuilder_appendi8(bb, value) end
+
+---@param bb temper.BytesBuilder
+---@param value integer
+function temper.bytesbuilder_appendu16be(bb, value) end
+
+---@param bb temper.BytesBuilder
+---@param value integer
+function temper.bytesbuilder_appendu16le(bb, value) end
+
+---@param bb temper.BytesBuilder
+---@param value integer
+function temper.bytesbuilder_appendi16be(bb, value) end
+
+---@param bb temper.BytesBuilder
+---@param value integer
+function temper.bytesbuilder_appendi16le(bb, value) end
+
+---@param bb temper.BytesBuilder
+---@param value integer
+function temper.bytesbuilder_appendi32be(bb, value) end
+
+---@param bb temper.BytesBuilder
+---@param value integer
+function temper.bytesbuilder_appendi32le(bb, value) end
+
+---@param bb temper.BytesBuilder
+---@param value integer
+function temper.bytesbuilder_appendu32be(bb, value) end
+
+---@param bb temper.BytesBuilder
+---@param value integer
+function temper.bytesbuilder_appendu32le(bb, value) end
+
+---@param bb temper.BytesBuilder
+---@param value integer
+function temper.bytesbuilder_appendi64be(bb, value) end
+
+---@param bb temper.BytesBuilder
+---@param value integer
+function temper.bytesbuilder_appendi64le(bb, value) end
+
+---@param bb temper.BytesBuilder
+---@param value integer
+function temper.bytesbuilder_appendu64bitsbe(bb, value) end
+
+---@param bb temper.BytesBuilder
+---@param value integer
+function temper.bytesbuilder_appendu64bitsle(bb, value) end
+
+---@param bb temper.BytesBuilder
+---@param value number
+function temper.bytesbuilder_appendf64be(bb, value) end
+
+---@param bb temper.BytesBuilder
+---@param value number
+function temper.bytesbuilder_appendf64le(bb, value) end
+
+---@param bb temper.BytesBuilder
+---@param offset integer
+---@param value integer
+function temper.bytesbuilder_setu8(bb, offset, value) end
+
+---@param bb temper.BytesBuilder
+---@param offset integer
+---@param value integer
+function temper.bytesbuilder_seti8(bb, offset, value) end
+
+---@param bb temper.BytesBuilder
+---@param offset integer
+---@param value integer
+function temper.bytesbuilder_setu16be(bb, offset, value) end
+
+---@param bb temper.BytesBuilder
+---@param offset integer
+---@param value integer
+function temper.bytesbuilder_setu16le(bb, offset, value) end
+
+---@param bb temper.BytesBuilder
+---@param offset integer
+---@param value integer
+function temper.bytesbuilder_seti16be(bb, offset, value) end
+
+---@param bb temper.BytesBuilder
+---@param offset integer
+---@param value integer
+function temper.bytesbuilder_seti16le(bb, offset, value) end
+
+---@param bb temper.BytesBuilder
+---@param offset integer
+---@param value integer
+function temper.bytesbuilder_seti32be(bb, offset, value) end
+
+---@param bb temper.BytesBuilder
+---@param offset integer
+---@param value integer
+function temper.bytesbuilder_seti32le(bb, offset, value) end
+
+---@param bb temper.BytesBuilder
+---@param offset integer
+---@param value integer
+function temper.bytesbuilder_setu32be(bb, offset, value) end
+
+---@param bb temper.BytesBuilder
+---@param offset integer
+---@param value integer
+function temper.bytesbuilder_setu32le(bb, offset, value) end
+
+---@param bb temper.BytesBuilder
+---@param offset integer
+---@param value integer
+function temper.bytesbuilder_seti64be(bb, offset, value) end
+
+---@param bb temper.BytesBuilder
+---@param offset integer
+---@param value integer
+function temper.bytesbuilder_seti64le(bb, offset, value) end
+
+---@param bb temper.BytesBuilder
+---@param offset integer
+---@param value integer
+function temper.bytesbuilder_setu64bitsbe(bb, offset, value) end
+
+---@param bb temper.BytesBuilder
+---@param offset integer
+---@param value integer
+function temper.bytesbuilder_setu64bitsle(bb, offset, value) end
+
+---@param bb temper.BytesBuilder
+---@param offset integer
+---@param value number
+function temper.bytesbuilder_setf64be(bb, offset, value) end
+
+---@param bb temper.BytesBuilder
+---@param offset integer
+---@param value number
+function temper.bytesbuilder_setf64le(bb, offset, value) end
 
 return temper

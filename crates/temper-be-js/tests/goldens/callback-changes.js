@@ -245,7 +245,6 @@ try {
 } catch {
   t$0 = -1;
 }
-const t$2 = t$0;
 /** @type {number} */
 let t$1;
 try {
@@ -253,77 +252,50 @@ try {
 } catch {
   t$1 = -1;
 }
-const t$4 = t$2;
-const t$5 = t$1;
+/** @type {number} */
+let t$2;
+try {
+  t$2 = reduceShrinking();
+} catch {
+  t$2 = -1;
+}
 /** @type {number} */
 let t$3;
 try {
-  t$3 = reduceShrinking();
+  t$3 = filterGrowing();
 } catch {
   t$3 = -1;
 }
-const t$7 = t$4;
-const t$8 = t$5;
-const t$9 = t$3;
+/** @type {number} */
+let t$4;
+try {
+  t$4 = joinGrowing();
+} catch {
+  t$4 = -1;
+}
+/** @type {number} */
+let t$5;
+try {
+  t$5 = forEachRemoving();
+} catch {
+  t$5 = -1;
+}
 /** @type {number} */
 let t$6;
 try {
-  t$6 = filterGrowing();
+  t$6 = forEachAdding();
 } catch {
   t$6 = -1;
 }
-const t$11 = t$7;
-const t$12 = t$8;
-const t$13 = t$9;
-const t$14 = t$6;
 /** @type {number} */
-let t$10;
+let t$7;
 try {
-  t$10 = joinGrowing();
+  t$7 = toListWithRemoving();
 } catch {
-  t$10 = -1;
-}
-const t$16 = t$11;
-const t$17 = t$12;
-const t$18 = t$13;
-const t$19 = t$14;
-const t$20 = t$10;
-/** @type {number} */
-let t$15;
-try {
-  t$15 = forEachRemoving();
-} catch {
-  t$15 = -1;
-}
-const t$22 = t$16;
-const t$23 = t$17;
-const t$24 = t$18;
-const t$25 = t$19;
-const t$26 = t$20;
-const t$27 = t$15;
-/** @type {number} */
-let t$21;
-try {
-  t$21 = forEachAdding();
-} catch {
-  t$21 = -1;
-}
-const t$29 = t$22;
-const t$30 = t$23;
-const t$31 = t$24;
-const t$32 = t$25;
-const t$33 = t$26;
-const t$34 = t$27;
-const t$35 = t$21;
-/** @type {number} */
-let t$28;
-try {
-  t$28 = toListWithRemoving();
-} catch {
-  t$28 = -1;
+  t$7 = -1;
 }
 /** @type {readonly number[]} */
-const walked = Object.freeze([t$29, t$30, t$31, t$32, t$33, t$34, t$35, t$28]);
+const walked = Object.freeze([t$0, t$1, t$2, t$3, t$4, t$5, t$6, t$7]);
 console.log(`walks ${show(walked)}`);
 /** @type {number[]} */
 const t = Object.freeze([3, 1, 2]).slice();

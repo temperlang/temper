@@ -1212,8 +1212,12 @@ impl<'a> Translator<'a> {
                 self.emit(out, throw);
                 Ok(())
             }
-            (_, Node::Panic {}) => {
-                self.emit(out, panic());
+            (_, Node::Panic { message }) => {
+                let message = match message {
+                    Some(message) => Some(self.expr(message)?),
+                    None => None,
+                };
+                self.emit(out, panic(message));
                 Ok(())
             }
             // A cast for its check alone, which Java can't write as a
@@ -1756,9 +1760,19 @@ impl<'a> Translator<'a> {
                 self.import("temper.core.Core");
                 Expr::name("Core").method("throwBubble", Vec::new())
             }
-            Node::Panic {} => {
+            Node::BytesLit { hex } => {
+                let bytes = temper_tmpl::schema::hex_bytes(p.strings.get(hex))
+                    .expect("validated as pairs of hex digits (rule T2)");
+                let items: Vec<String> = bytes.iter().map(|&b| (b as i8).to_string()).collect();
+                Expr::name(format!("new byte[] {{ {} }}", items.join(", ")))
+            }
+            Node::Panic { message } => {
+                let message = match message {
+                    Some(message) => self.expr(message)?,
+                    None => Expr::Str("panic".into()),
+                };
                 self.import("temper.core.Core");
-                Expr::name("Core").method("throwAssertionError", vec![Expr::Str("panic".into())])
+                Expr::name("Core").method("throwAssertionError", vec![message])
             }
             Node::OrElse { .. } => {
                 let name = self.temp_for(id)?;
@@ -2084,11 +2098,9 @@ fn negate(cond: Expr) -> Expr {
 
 /// `panic()`: an `Error`, which no `orelse`'s `catch (RuntimeException)`
 /// catches, where Kotlin's throws a bubble, which one does.
-fn panic() -> Stmt {
-    Stmt::Throw(Expr::New(
-        "AssertionError".into(),
-        vec![Expr::Str("panic".into())],
-    ))
+fn panic(message: Option<Expr>) -> Stmt {
+    let message = message.unwrap_or_else(|| Expr::Str("panic".into()));
+    Stmt::Throw(Expr::New("AssertionError".into(), vec![message]))
 }
 
 /// A scalar's box and the method that unboxes it, for a type that Java

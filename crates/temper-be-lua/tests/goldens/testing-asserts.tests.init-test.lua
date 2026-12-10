@@ -40,10 +40,10 @@ local function assertMoreThings(t, helper, strings)
             local expected = "hi"
             temper.test_assert(t, actual == expected, function() return "expected s == (" .. expected .. ") not (" .. actual .. ")" end)
           end
-          j = temper.int32_add(j, 1)
+          j = j + 1 > 2147483647 and j + 1 - 4294967296 or j + 1
         end
       end
-      i = temper.int32_add(i, 1)
+      i = i + 1 > 2147483647 and i + 1 - 4294967296 or i + 1
     end
   end
 end
@@ -94,7 +94,7 @@ function Test_.test_module_values()
       local i = 0
       while i < length do
         local vec = temper.list_get(tested.unitVecs, i)
-        i = temper.int32_add(i, 1)
+        i = i + 1 > 2147483647 and i + 1 - 4294967296 or i + 1
         do
           local actual = tested.normSquared(vec)
           local expected = 1.0

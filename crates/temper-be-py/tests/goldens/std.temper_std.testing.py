@@ -84,19 +84,19 @@ def process_test_cases(test_cases: _Sequence[_Pair[str, _Callable[[Test], None]]
         except Exception:
             had_bubble = True
         messages = test.messages()
-        t_1: _Sequence[str]
+        list_: _Sequence[str]
         if test.passing and not had_bubble:
-            t_1 = ()
+            list_ = ()
         else:
-            t_0: _Sequence[str]
+            value: _Sequence[str]
             if had_bubble and not test.failed_on_assert:
                 all_messages = list(messages)
                 all_messages.append('Bubble')
-                t_0 = tuple(all_messages)
+                value = tuple(all_messages)
             else:
-                t_0 = messages
-            t_1 = t_0
-        failures = t_1
+                value = messages
+            list_ = value
+        failures = list_
         return _Pair(key, failures)
     return _list_map(test_cases, fn)
 

@@ -1,0 +1,47 @@
+# generated line:column -> source:line:column, and the text at each
+168:1 -> ../core-numbers.temper.md:34:5  /** <- let from(index: Int): Int {
+172:1 -> ../core-numbers.temper.md:34:5  function from_(index) { <- let from(index: Int): Int {
+172:10 -> ../core-numbers.temper.md:34:9 (from)  from_(index) { <- from(index: Int): Int {
+172:15 -> ../core-numbers.temper.md:34:5  (index) { <- let from(index: Int): Int {
+173:3 -> ../core-numbers.temper.md:35:7  return listedReduceFromIndex <- digits.reduceFromIndex(100,
+176:1 -> ../core-numbers.temper.md:55:5  /** <- let bitsHex(x: Float64): Str
+180:1 -> ../core-numbers.temper.md:55:5  function bitsHex(x) { <- let bitsHex(x: Float64): Str
+180:10 -> ../core-numbers.temper.md:55:9 (bitsHex)  bitsHex(x) { <- bitsHex(x: Float64): String
+180:17 -> ../core-numbers.temper.md:55:5  (x) { <- let bitsHex(x: Float64): Str
+181:3 -> ../core-numbers.temper.md:55:39  return float64ToBits(x).toSt <- x.toBits().toString(16) }
+184:1 -> ../core-numbers.temper.md:56:5  /** <- let backFromBits(x: Float64)
+188:1 -> ../core-numbers.temper.md:56:5  function backFromBits(x) { <- let backFromBits(x: Float64)
+188:10 -> ../core-numbers.temper.md:56:9 (backFromBits)  backFromBits(x) { <- backFromBits(x: Float64): Bo
+188:22 -> ../core-numbers.temper.md:56:5  (x) { <- let backFromBits(x: Float64)
+189:3 -> ../core-numbers.temper.md:56:45  return eqFloat64(float64From <- Float64.fromBits(x.toBits())
+192:1 -> ../core-numbers.temper.md:21:5  const one = 1; <- let one = 1;
+193:1 -> ../core-numbers.temper.md:22:5  const big = Math.imul(214748 <- let big = 0x7fff_ffff * one;
+194:1 -> ../core-numbers.temper.md:23:5  const small = Math.imul(-214 <- let small = -0x8000_0000 * o
+195:1 -> ../core-numbers.temper.md:24:5  console.log(`${(big + 1) | 0 <- console.log("${big.succ()} $
+196:1 -> ../core-numbers.temper.md:25:5  const one64 = BigInt(one); <- let one64 = one.toInt64();
+197:1 -> ../core-numbers.temper.md:26:5  const big64 = clampInt64(922 <- let big64 = 9223372036854775
+198:1 -> ../core-numbers.temper.md:27:5  const small64 = clampInt64(c <- let small64 = -big64 - one64
+199:1 -> ../core-numbers.temper.md:28:5  console.log(`${clampInt64(bi <- console.log("${big64.succ().
+200:1 -> ../core-numbers.temper.md:29:5  console.log(`${clampInt64(bi <- console.log("${(big64 * (one
+201:1 -> ../core-numbers.temper.md:30:5  const zero = (one - one) | 0 <- let zero = one - one;
+202:1 -> ../core-numbers.temper.md:31:5  console.log(`${Math.sign(big <- console.log("${big.signum} $
+203:1 -> ../core-numbers.temper.md:33:5  /** @type {readonly number[] <- let digits = [1, 2, 3];
+204:1 -> ../core-numbers.temper.md:33:5  const digits = Object.freeze <- let digits = [1, 2, 3];
+205:1 -> ../core-numbers.temper.md:37:5  console.log(`${from_(0)} ${f <- console.log("${from(0)} ${fr
+206:1 -> ../core-numbers.temper.md:39:5  const inf = 1e308 * 10.0; <- let inf = 1.0e308 * 10.0;
+207:1 -> ../core-numbers.temper.md:40:5  const nan = inf - inf; <- let nan = inf - inf;
+208:1 -> ../core-numbers.temper.md:41:5  const ninf = 0.0 - inf; <- let ninf = 0.0 - inf;
+209:1 -> ../core-numbers.temper.md:42:5  console.log(`${float64Near(n <- console.log("${nan.near(nan)
+210:1 -> ../core-numbers.temper.md:43:5  console.log(`${float64Near(i <- console.log("${inf.near(1.0)
+211:1 -> ../core-numbers.temper.md:44:5  console.log(`${float64Near(1 <- console.log("${1.0.near(1.5,
+212:1 -> ../core-numbers.temper.md:45:5  console.log(`${float64Near(1 <- console.log("${1.0.near(1.0
+213:1 -> ../core-numbers.temper.md:46:5  console.log(`${eqFloat64(Mat <- console.log("${nan.max(1.0)
+214:1 -> ../core-numbers.temper.md:54:5  /** @type {readonly number[] <- let bitsOf = [1.5, -0.0, 2.0
+215:1 -> ../core-numbers.temper.md:54:5  const bitsOf = Object.freeze <- let bitsOf = [1.5, -0.0, 2.0
+216:1 -> ../core-numbers.temper.md:57:5  console.log(listedJoin(/** @ <- console.log(bitsOf.join(" ")
+217:1 -> ../core-numbers.temper.md:58:5  console.log(listedJoin(/** @ <- console.log(bitsOf.join(" ")
+218:1 -> ../core-numbers.temper.md:59:5  const read32 = float64FromFl <- let read32 = Float64.fromFlo
+219:1 -> ../core-numbers.temper.md:60:5  const rounded32 = float64Rou <- let rounded32 = (1.0 / 3.0).
+220:1 -> ../core-numbers.temper.md:61:5  console.log(`${bitsHex(read3 <- console.log("${bitsHex(read3
+221:1 -> ../core-numbers.temper.md:62:5  console.log(bitsHex(nan)); <- console.log(bitsHex(nan));
+222:1 -> ../core-numbers.temper.md:68:5  console.log(listedReduceFrom <- console.log("${digits.reduce

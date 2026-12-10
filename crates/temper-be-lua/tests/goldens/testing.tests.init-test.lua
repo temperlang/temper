@@ -11,7 +11,7 @@ Test_ = {}
 function Test_.test_twice_works()
   temper.test("twice works", function(test)
     local x = tested.twice(2)
-    runs = temper.int32_add(temper.int32_add(runs, x), base)
+    runs = temper.int32_add(runs + x < -2147483648 and runs + x + 4294967296 or (runs + x > 2147483647 and runs + x - 4294967296 or runs + x), base)
   end)
 end
 
@@ -28,7 +28,7 @@ function Test_.test_locals_a_test_assigns()
       local i = 0
       while i < 3 do
         n = temper.int32_add(n, tested.twice(i))
-        i = temper.int32_add(i, 1)
+        i = i + 1 > 2147483647 and i + 1 - 4294967296 or i + 1
       end
     end
     runs = n

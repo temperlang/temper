@@ -7,7 +7,7 @@ local calls
 
 ---@return integer
 local function next_()
-  calls = temper.int32_add(calls, 1)
+  calls = calls + 1 > 2147483647 and calls + 1 - 4294967296 or calls + 1
   return calls
 end
 
@@ -17,7 +17,7 @@ end
 ---@return string
 local function range(start, end_, step)
   if temper.is_null(end_) then
-    end_ = temper.int32_add(start, 10)
+    end_ = start + 10 > 2147483647 and start + 10 - 4294967296 or start + 10
   end
   ---@cast end_ integer
   if temper.is_null(step) then
@@ -97,7 +97,7 @@ function Greeter.methods.greet(this, name, times)
     local i = 0
     while i < times do
       out = out .. this.greeting .. ", " .. name .. this.punct
-      i = temper.int32_add(i, 1)
+      i = i + 1 > 2147483647 and i + 1 - 4294967296 or i + 1
     end
   end
   return out

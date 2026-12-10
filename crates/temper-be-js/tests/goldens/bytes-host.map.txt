@@ -1,0 +1,165 @@
+# generated line:column -> source:line:column, and the text at each
+14:1 -> ../bytes-host.temper.md:10:5  /** <- let toHex(b: Bytes): String
+18:1 -> ../bytes-host.temper.md:10:5  function toHex(b) { <- let toHex(b: Bytes): String
+18:10 -> ../bytes-host.temper.md:10:9 (toHex)  toHex(b) { <- toHex(b: Bytes): String {
+18:15 -> ../bytes-host.temper.md:10:5  (b) { <- let toHex(b: Bytes): String
+19:3 -> ../bytes-host.temper.md:11:7  const out = [""]; <- let out = new StringBuilder(
+20:3 -> ../bytes-host.temper.md:12:7  { <- for (var i = 0; i < b.length
+21:5 -> ../bytes-host.temper.md:12:12  let i = 0; <- var i = 0; i < b.length; i +
+22:5 -> ../bytes-host.temper.md:12:7  while (i < b.length) { <- for (var i = 0; i < b.length
+23:7 -> ../bytes-host.temper.md:13:9  const v = bytesGet(b, i); <- let v = b[i];
+24:7 -> ../bytes-host.temper.md:14:9  if (v < 16) { <- if (v < 16) { out.append("0"
+25:9 -> ../bytes-host.temper.md:14:23  out[0] += "0"; <- out.append("0"); }
+27:7 -> ../bytes-host.temper.md:15:9  out[0] += v.toString(16); <- out.append(v.toString(16));
+28:7 -> ../bytes-host.temper.md:12:37  i = (i + 1) | 0; <- i += 1) {
+31:3 -> ../bytes-host.temper.md:17:7  return out[0]; <- out.toString()
+34:1 -> ../bytes-host.temper.md:22:5  /** @param {Uint8Array} data <- export let keep(data: Bytes)
+35:1 -> ../bytes-host.temper.md:22:5  function keepInner(data) { <- export let keep(data: Bytes)
+36:3 -> ../bytes-host.temper.md:22:42  kept = data; <- kept = data; }
+39:1 -> ../bytes-host.temper.md:22:5  /** @param {Uint8Array} data <- export let keep(data: Bytes)
+40:1 -> ../bytes-host.temper.md:22:5  export function keep(data) { <- export let keep(data: Bytes)
+40:17 -> ../bytes-host.temper.md:22:16 (keep)  keep(data) { <- keep(data: Bytes): Void { ke
+40:21 -> ../bytes-host.temper.md:22:5  (data) { <- export let keep(data: Bytes)
+41:3 -> ../bytes-host.temper.md:22:5  keepInner(bytesCopy(data)); <- export let keep(data: Bytes)
+44:1 -> ../bytes-host.temper.md:24:5  /** @param {Uint8Array | nul <- export let keepMaybe(data: B
+45:1 -> ../bytes-host.temper.md:24:5  function keepMaybeInner(data <- export let keepMaybe(data: B
+46:3 -> ../bytes-host.temper.md:25:7  if (data != null) { <- if (data != null) { kept = d
+47:5 -> ../bytes-host.temper.md:25:27  kept = data; <- kept = data; }
+51:1 -> ../bytes-host.temper.md:24:5  /** @param {Uint8Array | nul <- export let keepMaybe(data: B
+52:1 -> ../bytes-host.temper.md:24:5  export function keepMaybe(da <- export let keepMaybe(data: B
+52:17 -> ../bytes-host.temper.md:24:16 (keepMaybe)  keepMaybe(data) { <- keepMaybe(data: Bytes?): Voi
+52:26 -> ../bytes-host.temper.md:24:5  (data) { <- export let keepMaybe(data: B
+53:3 -> ../bytes-host.temper.md:24:5  keepMaybeInner(data == null <- export let keepMaybe(data: B
+56:1 -> ../bytes-host.temper.md:28:5  /** @returns {Uint8Array} */ <- export let held(): Bytes { k
+57:1 -> ../bytes-host.temper.md:28:5  function heldInner() { <- export let held(): Bytes { k
+58:3 -> ../bytes-host.temper.md:28:32  return kept; <- kept }
+61:1 -> ../bytes-host.temper.md:28:5  /** @returns {Uint8Array} */ <- export let held(): Bytes { k
+62:1 -> ../bytes-host.temper.md:28:5  export function held() { <- export let held(): Bytes { k
+62:17 -> ../bytes-host.temper.md:28:16 (held)  held() { <- held(): Bytes { kept }
+62:21 -> ../bytes-host.temper.md:28:5  () { <- export let held(): Bytes { k
+63:3 -> ../bytes-host.temper.md:28:5  return bytesCopy(heldInner() <- export let held(): Bytes { k
+66:1 -> ../bytes-host.temper.md:30:5  /** <- export let heldIf(present: B
+70:1 -> ../bytes-host.temper.md:30:5  function heldIfInner(present <- export let heldIf(present: B
+71:3 -> ../bytes-host.temper.md:31:7  if (present) { <- if (present) { kept } else {
+72:5 -> ../bytes-host.temper.md:31:22  return kept; <- kept } else { null }
+74:5 -> ../bytes-host.temper.md:31:36  return null; <- null }
+78:1 -> ../bytes-host.temper.md:30:5  /** <- export let heldIf(present: B
+82:1 -> ../bytes-host.temper.md:30:5  export function heldIf(prese <- export let heldIf(present: B
+82:17 -> ../bytes-host.temper.md:30:16 (heldIf)  heldIf(present) { <- heldIf(present: Boolean): By
+82:23 -> ../bytes-host.temper.md:30:5  (present) { <- export let heldIf(present: B
+83:3 -> ../bytes-host.temper.md:30:5  const value = heldIfInner(pr <- export let heldIf(present: B
+84:3 -> ../bytes-host.temper.md:30:5  return value == null ? null <- export let heldIf(present: B
+87:1 -> ../bytes-host.temper.md:34:5  /** @returns {string} */ <- export let heldHex(): String
+88:1 -> ../bytes-host.temper.md:34:5  export function heldHex() { <- export let heldHex(): String
+88:17 -> ../bytes-host.temper.md:34:16 (heldHex)  heldHex() { <- heldHex(): String { toHex(ke
+88:24 -> ../bytes-host.temper.md:34:5  () { <- export let heldHex(): String
+89:3 -> ../bytes-host.temper.md:34:36  return toHex(kept); <- toHex(kept) }
+92:1 -> ../bytes-host.temper.md:48:5  /** <- export let same(data: Bytes)
+96:1 -> ../bytes-host.temper.md:48:5  export function same(data) { <- export let same(data: Bytes)
+96:17 -> ../bytes-host.temper.md:48:16 (same)  same(data) { <- same(data: Bytes): Bytes { d
+96:21 -> ../bytes-host.temper.md:48:5  (data) { <- export let same(data: Bytes)
+97:3 -> ../bytes-host.temper.md:48:43  return data; <- data }
+100:1 -> ../bytes-host.temper.md:50:5  /** <- export let decoded(data: Byt
+104:1 -> ../bytes-host.temper.md:50:5  export function decoded(data <- export let decoded(data: Byt
+104:17 -> ../bytes-host.temper.md:50:16 (decoded)  decoded(data) { <- decoded(data: Bytes): String
+104:24 -> ../bytes-host.temper.md:50:5  (data) { <- export let decoded(data: Byt
+105:3 -> ../bytes-host.temper.md:51:7  /** @type {string} */ <- let strict = String.fromUtf8
+106:3 -> ../bytes-host.temper.md:51:7  let strict; <- let strict = String.fromUtf8
+107:3 -> ../bytes-host.temper.md:51:7  try { <- let strict = String.fromUtf8
+112:3 -> ../bytes-host.temper.md:52:7  return `${strict} ${stringFr <- "${strict} ${String.fromUtf8
+115:1 -> ../bytes-host.temper.md:59:5  /** @param {readonly Uint8Ar <- export let keepAll(parts: Li
+116:1 -> ../bytes-host.temper.md:59:5  function keepAllInner(parts) <- export let keepAll(parts: Li
+117:3 -> ../bytes-host.temper.md:59:52  keptList = parts; <- keptList = parts; }
+120:1 -> ../bytes-host.temper.md:59:5  /** @param {readonly Uint8Ar <- export let keepAll(parts: Li
+121:1 -> ../bytes-host.temper.md:59:5  export function keepAll(part <- export let keepAll(parts: Li
+121:17 -> ../bytes-host.temper.md:59:16 (keepAll)  keepAll(parts) { <- keepAll(parts: List<Bytes>):
+121:24 -> ../bytes-host.temper.md:59:5  (parts) { <- export let keepAll(parts: Li
+122:3 -> ../bytes-host.temper.md:59:5  keepAllInner(listedMap(/** @ <- export let keepAll(parts: Li
+125:1 -> ../bytes-host.temper.md:61:5  /** @returns {string} */ <- export let keptAllHex(): Str
+126:1 -> ../bytes-host.temper.md:61:5  export function keptAllHex() <- export let keptAllHex(): Str
+126:17 -> ../bytes-host.temper.md:61:16 (keptAllHex)  keptAllHex() { <- keptAllHex(): String {
+126:27 -> ../bytes-host.temper.md:61:5  () { <- export let keptAllHex(): Str
+127:3 -> ../bytes-host.temper.md:62:7  return listedJoin(/** @type <- keptList.join(",") { (b: Byt
+130:1 -> ../bytes-host.temper.md:76:5  /** @param {Sink} sink */ <- export let feed(sink: Sink):
+131:1 -> ../bytes-host.temper.md:76:5  export function feed(sink) { <- export let feed(sink: Sink):
+131:17 -> ../bytes-host.temper.md:76:16 (feed)  feed(sink) { <- feed(sink: Sink): Void { sin
+131:21 -> ../bytes-host.temper.md:76:5  (sink) { <- export let feed(sink: Sink):
+132:3 -> ../bytes-host.temper.md:76:41  sink.take(bytesCopy(kept)); <- sink.take(kept); }
+135:1 -> ../bytes-host.temper.md:90:5  /** <- let counted(one: Int): Int {
+139:1 -> ../bytes-host.temper.md:90:5  function counted(one) { <- let counted(one: Int): Int {
+139:10 -> ../bytes-host.temper.md:90:9 (counted)  counted(one) { <- counted(one: Int): Int {
+139:17 -> ../bytes-host.temper.md:90:5  (one) { <- let counted(one: Int): Int {
+140:3 -> ../bytes-host.temper.md:91:7  let n = 0; <- var n = 0;
+141:3 -> ../bytes-host.temper.md:92:7  /** @returns {number} */ <- let next(): Int { n += 1; n
+142:3 -> ../bytes-host.temper.md:92:7  function next() { <- let next(): Int { n += 1; n
+142:12 -> ../bytes-host.temper.md:92:11 (next)  next() { <- next(): Int { n += 1; n }
+142:16 -> ../bytes-host.temper.md:92:7  () { <- let next(): Int { n += 1; n
+143:5 -> ../bytes-host.temper.md:92:25  n = (n + 1) | 0; <- n += 1; n }
+144:5 -> ../bytes-host.temper.md:92:33  return n; <- n }
+146:3 -> ../bytes-host.temper.md:93:7  const t$1 = n; <- n + ((next() / one) orelse 0
+147:3 -> ../bytes-host.temper.md:93:7  /** @type {number} */ <- n + ((next() / one) orelse 0
+148:3 -> ../bytes-host.temper.md:93:7  let t$0; <- n + ((next() / one) orelse 0
+149:3 -> ../bytes-host.temper.md:93:7  try { <- n + ((next() / one) orelse 0
+154:3 -> ../bytes-host.temper.md:93:7  return (t$1 + t$0) | 0; <- n + ((next() / one) orelse 0
+157:1 -> ../bytes-host.temper.md:96:5  /** @returns {number} */ <- let thrown(): Int {
+158:1 -> ../bytes-host.temper.md:96:5  function thrown() { <- let thrown(): Int {
+158:10 -> ../bytes-host.temper.md:96:9 (thrown)  thrown() { <- thrown(): Int {
+158:16 -> ../bytes-host.temper.md:96:5  () { <- let thrown(): Int {
+159:3 -> ../bytes-host.temper.md:97:7  let n = 0; <- var n = 0;
+160:3 -> ../bytes-host.temper.md:98:7  /** @returns {number} */ <- let next(): Int throws Bubbl
+161:3 -> ../bytes-host.temper.md:98:7  function next() { <- let next(): Int throws Bubbl
+161:12 -> ../bytes-host.temper.md:98:11 (next)  next() { <- next(): Int throws Bubble {
+161:16 -> ../bytes-host.temper.md:98:7  () { <- let next(): Int throws Bubbl
+162:5 -> ../bytes-host.temper.md:98:39  n = (n + 1) | 0; <- n += 1; n }
+163:5 -> ../bytes-host.temper.md:98:47  return n; <- n }
+165:3 -> ../bytes-host.temper.md:99:7  const t$3 = n; <- n + (next() orelse 0)
+166:3 -> ../bytes-host.temper.md:99:7  /** @type {number} */ <- n + (next() orelse 0)
+167:3 -> ../bytes-host.temper.md:99:7  let t$2; <- n + (next() orelse 0)
+168:3 -> ../bytes-host.temper.md:99:7  try { <- n + (next() orelse 0)
+173:3 -> ../bytes-host.temper.md:99:7  return (t$3 + t$2) | 0; <- n + (next() orelse 0)
+176:1 -> ../bytes-host.temper.md:36:5  export class Box extends typ <- export class Box {
+176:14 -> ../bytes-host.temper.md:36:18 (Box)  Box extends type() { <- Box {
+176:17 -> ../bytes-host.temper.md:36:5   extends type() { <- export class Box {
+177:3 -> ../bytes-host.temper.md:37:15  /** @type {Uint8Array} */ <- stored: Bytes;
+178:3 -> ../bytes-host.temper.md:37:15  #stored; <- stored: Bytes;
+180:3 -> ../bytes-host.temper.md:38:14  /** @param {Uint8Array} data <- constructor(data: Bytes) {
+181:3 -> ../bytes-host.temper.md:38:14  constructor(data) { <- constructor(data: Bytes) {
+183:5 -> ../bytes-host.temper.md:38:14  data = bytesCopy(data); <- constructor(data: Bytes) {
+184:5 -> ../bytes-host.temper.md:39:9  this.#stored = data; <- this.stored = data;
+187:3 -> ../bytes-host.temper.md:41:14  /** @returns {Uint8Array} */ <- get bytes(): Bytes { stored
+188:3 -> ../bytes-host.temper.md:41:14  get bytesInner() { <- get bytes(): Bytes { stored
+189:5 -> ../bytes-host.temper.md:41:35  return this.#stored; <- stored }
+192:3 -> ../bytes-host.temper.md:41:14  /** @returns {Uint8Array} */ <- get bytes(): Bytes { stored
+193:3 -> ../bytes-host.temper.md:41:14  get bytes() { <- get bytes(): Bytes { stored
+193:7 -> ../bytes-host.temper.md:41:18 (bytes)  bytes() { <- bytes(): Bytes { stored }
+194:5 -> ../bytes-host.temper.md:41:14  return bytesCopy(this.bytesI <- get bytes(): Bytes { stored
+197:3 -> ../bytes-host.temper.md:42:14  /** @returns {string} */ <- hex(): String { toHex(stored
+198:3 -> ../bytes-host.temper.md:42:14 (hex)  hex() { <- hex(): String { toHex(stored
+199:5 -> ../bytes-host.temper.md:42:30  return toHex(this.#stored); <- toHex(stored) }
+203:1 -> ../bytes-host.temper.md:67:5  export class Packet extends <- export class Packet(public p
+203:14 -> ../bytes-host.temper.md:67:18 (Packet)  Packet extends type() { <- Packet(public payload: Bytes
+203:20 -> ../bytes-host.temper.md:67:5   extends type() { <- export class Packet(public p
+204:3 -> ../bytes-host.temper.md:67:32  /** @type {Uint8Array} */ <- payload: Bytes) {}
+205:3 -> ../bytes-host.temper.md:67:32  #payloadStored; <- payload: Bytes) {}
+207:3 -> ../bytes-host.temper.md:67:5  /** @param {Uint8Array} payl <- export class Packet(public p
+208:3 -> ../bytes-host.temper.md:67:5  constructor(payload) { <- export class Packet(public p
+210:5 -> ../bytes-host.temper.md:67:5  payload = bytesCopy(payload) <- export class Packet(public p
+211:5 -> ../bytes-host.temper.md:67:32  this.#payloadStored = payloa <- payload: Bytes) {}
+214:3 -> ../bytes-host.temper.md:67:5  /** @returns {Uint8Array} */ <- export class Packet(public p
+215:3 -> ../bytes-host.temper.md:67:5  get payload() { <- export class Packet(public p
+215:7 -> ../bytes-host.temper.md:67:32 (payload)  payload() { <- payload: Bytes) {}
+216:5 -> ../bytes-host.temper.md:67:5  return bytesCopy(this.#paylo <- export class Packet(public p
+220:1 -> ../bytes-host.temper.md:72:5  export class Sink extends ty <- export interface Sink {
+220:14 -> ../bytes-host.temper.md:72:22 (Sink)  Sink extends type() { <- Sink {
+220:18 -> ../bytes-host.temper.md:72:5   extends type() { <- export interface Sink {
+221:3 -> ../bytes-host.temper.md:73:14  /** @type {(data: Uint8Array <- take(data: Bytes): Void;
+222:3 -> ../bytes-host.temper.md:73:14  take = /** @type {any} */ (u <- take(data: Bytes): Void;
+225:1 -> ../bytes-host.temper.md:78:10  const bytes = Uint8Array.of( <- hex"01 02");
+226:1 -> ../bytes-host.temper.md:20:5  let kept = bytesBuilderToByt <- var kept: Bytes = new BytesB
+227:1 -> ../bytes-host.temper.md:57:5  /** @type {readonly Uint8Arr <- var keptList: List<Bytes> =
+228:1 -> ../bytes-host.temper.md:57:5  let keptList = Object.freeze <- var keptList: List<Bytes> =
+229:1 -> ../bytes-host.temper.md:78:5  keepInner(bytes); <- keep(hex"01 02");
+230:1 -> ../bytes-host.temper.md:79:5  const box = new Box(heldInne <- let box = new Box(held());
+231:1 -> ../bytes-host.temper.md:80:5  console.log(`${heldHex()} ${ <- console.log("${heldHex()} ${
+232:1 -> ../bytes-host.temper.md:102:5  console.log(counted(1).toStr <- console.log(counted(1).toStr
+233:1 -> ../bytes-host.temper.md:103:5  console.log(thrown().toStrin <- console.log(thrown().toStrin

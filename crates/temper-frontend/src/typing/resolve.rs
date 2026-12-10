@@ -102,12 +102,14 @@ fn function_key(f: Function) -> Option<&'static str> {
         Ignore => "ignore",
         Char => "char",
         Raw => "raw",
+        Hex => "hex",
         Empty => "empty",
         DoPure => "doPure",
         DoneResult => "doneResult",
         GetConsole => "getConsole",
         Async => "async",
         Rgx => "rgx",
+        FromValidUtf8 => "fromValidUtf8",
         _ => return None,
     })
 }

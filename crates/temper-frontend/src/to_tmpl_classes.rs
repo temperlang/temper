@@ -868,6 +868,10 @@ impl Translator<'_> {
 
     /// `this`, as the class whose member is being translated.
     pub(super) fn this(&mut self, at: FNode) -> Tx<NodeId> {
+        if let Some(receiver) = self.this_param {
+            let made = self.b.local(receiver);
+            return Ok(self.own(made, at));
+        }
         let Some((_, decl)) = self.this_class else {
             return self.not_yet(at, "this outside a class");
         };
@@ -892,6 +896,9 @@ impl Translator<'_> {
     /// library's on first use.
     pub(super) fn member(&mut self, m: FNode, at: FNode) -> Tx<Member> {
         if let Some(&member) = self.members.get(&m) {
+            return Ok(member);
+        }
+        if let Some(member) = self.core_member(m) {
             return Ok(member);
         }
         let role = self.data(m) & ROLE_MASK;
@@ -995,7 +1002,7 @@ impl Translator<'_> {
     }
 
     /// The class (or interface) node that declares a member `Let`.
-    fn owner_class(&self, m: FNode) -> Option<FNode> {
+    pub(super) fn owner_class(&self, m: FNode) -> Option<FNode> {
         let name = self.children(m).first().copied()?;
         let symbol = self.s.scopes.resolved(name)?;
         let scope = self.s.scopes.symbol(symbol).owner;
@@ -1064,7 +1071,12 @@ impl Translator<'_> {
 
     /// The receiver for a member: `object`, or `this`, fit to the
     /// member's owner's type.
-    fn receiver(&mut self, object: Option<FNode>, member: DeclId, at: FNode) -> Tx<NodeId> {
+    pub(super) fn receiver(
+        &mut self,
+        object: Option<FNode>,
+        member: DeclId,
+        at: FNode,
+    ) -> Tx<NodeId> {
         let value = match object {
             Some(o) => self.expr(o)?,
             None => self.this(at)?,

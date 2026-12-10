@@ -7,13 +7,15 @@
 //!
 //! `f(a(), b() orelse c)` runs `a()` first, but a backend that hoists the
 //! `orelse` runs `b()` first. Spilled, it's `f({ let t = a(); t }, b()
-//! orelse c)`: each operand before the first that hoists that isn't
-//! simple (literals, locals that what's hoisted doesn't assign, `this`,
-//! functions, module `let`s and statics that aren't `var`, and operators
-//! and choices on those that can't fail) becomes a block's value of its own, which
-//! the backend hoists too, in order. The first operand that hoists is
-//! one that has an `orelse` or a block's value in it, outside function
-//! literals.
+//! orelse c)`: each operand before the last that hoists that isn't
+//! simple (literals, locals that what a later operand hoists doesn't
+//! assign and no closure assigns, `this`, functions, module `let`s and
+//! statics that aren't
+//! `var`, `orelse`s and blocks' values with such values, which the
+//! backend hoists in order already, and operators and choices on those
+//! that can't fail) becomes a block's value of its own, which
+//! the backend hoists too, in order. An operand hoists if it has an
+//! `orelse` or a block's value in it, outside function literals.
 //!
 //! `&&`, `||`, `if` values, and `orelse` choose what runs, so their own
 //! parts are left to the backend, as are a block's value's; but where a
@@ -28,11 +30,12 @@
 //! order shows, so a choice's part or a loop's condition that needs one
 //! becomes statements as an `orelse` in it would.
 
-use crate::analysis::{Subtrees, holding};
+use crate::analysis::{Subtrees, assigned_captures, holding, walk_owned};
 use crate::decls::DeclKind;
 use crate::ids::{DeclId, NodeId};
 use crate::schema::{Family, Kind, Node};
 use crate::{Builder, Program};
+use std::collections::HashSet;
 
 /// The program with operands spilled, or `None` where nothing changes.
 pub fn spill(p: &Program) -> Option<Program> {
@@ -49,14 +52,17 @@ pub fn spill_with(p: &Program, also: &dyn Fn(NodeId) -> bool) -> Option<Program>
     let mut loops = Vec::new();
     let mut choices = Vec::new();
     let (hoists, hoists_with) = (hoisting(p, &|_| false), hoisting(p, also));
+    let captured = assigned_captures(p);
     for m in &p.modules {
         for &root in (m.items.iter().chain(&m.test_items).chain(&m.tests))
             .chain([&m.init])
             .chain(&m.test_init)
         {
-            find(p, root, m.decl, &hoists, &mut sites);
-            find_choices(p, root, m.decl, &hoists_with, &mut choices);
-            crate::analysis::walk(p, root, &mut |n| {
+            walk_owned(p, root, m.decl, &mut |n, owner| {
+                find(p, n, owner, &hoists, &captured, &mut sites);
+                if chooses(p, n, &hoists_with) {
+                    choices.push((n, owner));
+                }
                 if let Node::While { cond, .. } = p.nodes.get(n) {
                     if hoists_with.of(cond) {
                         loops.push(n);
@@ -171,22 +177,16 @@ pub fn spill_with(p: &Program, also: &dyn Fn(NodeId) -> bool) -> Option<Program>
     Some(b.finish())
 }
 
-/// Finds, under `id`, the operands to spill, each with the function (or
-/// module) whose local will hold it.
+/// Finds, among `id`'s operands, those to spill, each with the function
+/// (or module) whose local will hold it, `owner`.
 fn find(
     p: &Program,
     id: NodeId,
     owner: DeclId,
     hoists: &Subtrees<bool>,
+    captured: &HashSet<DeclId>,
     sites: &mut Vec<(NodeId, DeclId)>,
 ) {
-    let owner = match p.nodes.get(id) {
-        Node::Function { decl, .. }
-        | Node::Test { decl, .. }
-        | Node::Method { decl, .. }
-        | Node::FunctionLiteral { decl, .. } => decl,
-        _ => owner,
-    };
     let chooses = matches!(
         p.nodes.kind(id),
         Kind::And | Kind::Or | Kind::IfValue | Kind::OrElse | Kind::BlockValue
@@ -196,55 +196,38 @@ fn find(
         let operands: Vec<NodeId> = (kids.iter().copied())
             .filter(|&k| p.nodes.kind(k).family() == Family::Expr)
             .collect();
-        // Only where operands come before the first that hoists.
-        let first = operands.iter().position(|&k| hoists.of(k));
-        if let Some(first) = first.filter(|&first| first > 0) {
-            // A local that what's hoisted assigns isn't simple there.
+        // Only where operands come before the last that hoists.
+        let last = operands.iter().rposition(|&k| hoists.of(k));
+        if let Some(last) = last.filter(|&last| last > 0) {
+            // A local that a later operand's hoisted statements assign
+            // isn't simple before it.
             let mut assigned = Vec::new();
-            crate::analysis::walk(p, operands[first], &mut |n| {
-                if let Node::Assign { local, .. } = p.nodes.get(n) {
-                    assigned.push(local);
+            let mut found = Vec::new();
+            for i in (0..last).rev() {
+                let next = operands[i + 1];
+                if hoists.of(next) {
+                    crate::analysis::walk(p, next, &mut |n| {
+                        if let Node::Assign { local, .. } = p.nodes.get(n) {
+                            assigned.push(local);
+                        }
+                    });
                 }
-            });
-            for &k in &operands[..first] {
-                if !simple(p, k, &assigned) {
-                    sites.push((k, owner));
+                if !simple(p, operands[i], &assigned, captured) {
+                    found.push((operands[i], owner));
                 }
             }
+            sites.extend(found.into_iter().rev());
         }
-    }
-    for &kid in kids {
-        find(p, kid, owner, hoists, sites);
     }
 }
 
-/// Finds, under `id`, the `&&`, `||`, and `if` values whose parts that
-/// run only sometimes hoist, each with the function (or module) whose
-/// local will hold its value.
-fn find_choices(
-    p: &Program,
-    id: NodeId,
-    owner: DeclId,
-    hoists: &Subtrees<bool>,
-    found: &mut Vec<(NodeId, DeclId)>,
-) {
-    let owner = match p.nodes.get(id) {
-        Node::Function { decl, .. }
-        | Node::Test { decl, .. }
-        | Node::Method { decl, .. }
-        | Node::FunctionLiteral { decl, .. } => decl,
-        _ => owner,
-    };
-    let chooses = match p.nodes.get(id) {
+/// Whether `id` is an `&&`, `||`, or `if` value whose parts that run only
+/// sometimes hoist.
+fn chooses(p: &Program, id: NodeId, hoists: &Subtrees<bool>) -> bool {
+    match p.nodes.get(id) {
         Node::And { right, .. } | Node::Or { right, .. } => hoists.of(right),
         Node::IfValue { then, els, .. } => hoists.of(then) || hoists.of(els),
         _ => false,
-    };
-    if chooses {
-        found.push((id, owner));
-    }
-    for &kid in p.nodes.kids(id) {
-        find_choices(p, kid, owner, hoists, found);
     }
 }
 
@@ -265,15 +248,22 @@ fn hoisting<'p>(p: &'p Program, also: &'p dyn Fn(NodeId) -> bool) -> Subtrees<'p
 }
 
 /// Whether an operand does nothing that running it later could show:
-/// literals, locals (but those in `assigned`), `this`, functions, module
-/// `let`s and statics that aren't `var`, and operators that can't fail,
-/// choices, null checks, and conversions of those. A call, or anything
-/// else, may.
-fn simple(p: &Program, id: NodeId, assigned: &[DeclId]) -> bool {
+/// literals, locals (but those in `assigned`, and those in `captured`,
+/// which a closure a later operand calls may assign), `this`, functions,
+/// module `let`s and statics that aren't `var`, and operators that can't
+/// fail, choices, null checks, and conversions of those; and an `orelse`,
+/// which the backend hoists whole, in order, into a temporary of its own,
+/// and a block's value, whose statements it hoists in order, with a value
+/// of these. A call, or anything else, may.
+fn simple(p: &Program, id: NodeId, assigned: &[DeclId], captured: &HashSet<DeclId>) -> bool {
     let var = |d: DeclId| p.decls.get(d).facts.contains(crate::decls::Facts::VAR);
-    let parts = |p: &Program| p.nodes.kids(id).iter().all(|&k| simple(p, k, assigned));
+    let parts = |p: &Program| {
+        (p.nodes.kids(id).iter()).all(|&k| simple(p, k, assigned, captured))
+    };
     match p.nodes.get(id) {
-        Node::Local { local } => !assigned.contains(&local),
+        Node::OrElse { .. } => true,
+        Node::BlockValue { value, .. } => simple(p, value, assigned, captured),
+        Node::Local { local } => !assigned.contains(&local) && !captured.contains(&local),
         Node::GetModuleLet { target } | Node::GetStatic { target } => !var(target),
         Node::Op { .. } => !p.nodes.flags(id).contains(crate::nodes::Flags::MAY_BUBBLE) && parts(p),
         Node::IsNull { .. }
@@ -292,6 +282,7 @@ fn simple(p: &Program, id: NodeId, assigned: &[DeclId]) -> bool {
                 | Kind::Int64Lit
                 | Kind::Float64Lit
                 | Kind::StringLit
+                | Kind::BytesLit
                 | Kind::VoidLit
                 | Kind::TypeValue
                 | Kind::FunctionLiteral

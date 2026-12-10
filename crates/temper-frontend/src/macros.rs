@@ -564,6 +564,65 @@ impl Settle {
         Some(vec![tag, literal_list, value_list])
     }
 
+    /// `hex"de ad"`, as [`Settle::tagged_string`] leaves it, `hex(["de
+    /// ad"], [])`: pairs of hex digits, either case, with spaces between
+    /// pairs ([`temper_tmpl::schema::hex_bytes`]), as a call of the tag
+    /// with the digits alone, `hex("dead")`; else an error at the first
+    /// character that breaks the rule.
+    pub(crate) fn hex_literal(&mut self, call: NodeId) {
+        let span = self.lib.tree.span(call);
+        let parts: Vec<Vec<NodeId>> = (self.lib.tree.children(call)[1..].iter())
+            .map(|&list| self.lib.tree.children(list).get(1..).unwrap_or(&[]).to_vec())
+            .collect();
+        let text = match parts.as_slice() {
+            [literals, values] if values.is_empty() => match literals.as_slice() {
+                [literal] => match self.lib.value(*literal) {
+                    Some(Value::String(text)) => text.clone(),
+                    _ => return self.error(call, Message::MalformedSpecial("hex".into())),
+                },
+                _ => return self.error(call, Message::MalformedSpecial("hex".into())),
+            },
+            [_, values] => {
+                let span = self.lib.tree.span(values[0]);
+                let index = self.lib.report(Level::Error, Message::HexInterpolation, span);
+                return self.rewrite(call, NodeKind::Error, index, &[]);
+            }
+            _ => return self.error(call, Message::MalformedSpecial("hex".into())),
+        };
+        if let Err((problem, at)) = temper_tmpl::schema::hex_bytes(&text) {
+            // The literal's text starts after the tagged string's quote.
+            let source = self.lib.source_text(span);
+            let quote = source.find(['"', '\'']).map_or(0, |q| q + 1);
+            let start = span.start + (quote + at) as u32;
+            let width = text[at..].chars().next().map_or(1, char::len_utf8) as u32;
+            let place = Span {
+                start,
+                end: start + width,
+            };
+            let marker = self.lib.add_value(Value::Void, place, call);
+            self.error(marker, Message::InvalidHex(problem));
+            return self.become_node(call, marker);
+        }
+        let tag = self.lib.tree.children(call)[0];
+        let digits: String = text.chars().filter(|&c| c != ' ').collect();
+        let literal = self.lib.add_value(Value::String(digits.into()), span, call);
+        self.rewrite(call, NodeKind::Call, 0, &[tag, literal]);
+    }
+
+    /// The bytes of a hex literal as [`Settle::hex_literal`] leaves it,
+    /// `hex("dead")`; `None` for any other call.
+    pub(crate) fn hex_digits(&self, call: NodeId) -> Option<Vec<u8>> {
+        let [_, literal] = *self.lib.tree.children(call) else {
+            return None;
+        };
+        match self.lib.value(literal) {
+            Some(Value::String(text)) if !text.contains(' ') => {
+                temper_tmpl::schema::hex_bytes(text).ok()
+            }
+            _ => None,
+        }
+    }
+
     /// `a + b` is `desugarOperation(+, a, b)`: a call of the operator's
     /// name, or for `+=`, `++` and the like, an assignment.
     fn desugar_operation(&mut self, call: NodeId, scope: ScopeId, op: NodeId, operands: &[NodeId]) {
@@ -1865,6 +1924,7 @@ impl Settle {
             self.json.at.entry(call).or_insert(at);
         }
         self.json_extra(call, decorator);
+        self.layout_decoration(call, decorator, target);
         // `@connected` or `@connected(["cpp", "rust"])`.
         let callee = match self.lib.tree.kind(decorator) {
             NodeKind::Call => self.lib.tree.children(decorator).first().copied(),

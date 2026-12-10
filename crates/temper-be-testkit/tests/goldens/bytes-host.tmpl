@@ -1,0 +1,163 @@
+tmpl 1 model 1 library `bytes-host` 0.0.0
+
+uses `temper-core`#4 0.0.0-alpha.0.0 {
+  class Bytes#5 {
+    connected get length#39(): Int32;
+    connected method get#41(index: Int32): Int32;
+  }
+  class List#22<T#23> extends Listed#24<T#23> {}
+  interface Listed#24<T#25> {
+    connected method join#60(separator: String, stringify: fn (T#25): String): String;
+  }
+  class StringBuilder#34 {
+    connected constructor constructor#36(): StringBuilder#34;
+    connected method append#42(substring: String): Void;
+    connected method toString#45(): String;
+  }
+  class Int32#43 {
+    connected method toString#44(radix?: Int32): String;
+  }
+  class BytesBuilder#46 {
+    connected method toBytes#47(): Bytes#5;
+    connected constructor constructor#48(): BytesBuilder#46;
+  }
+  class String#56 {
+    connected static fromUtf8#57(bytes: Bytes#5): String throws Bubble;
+    connected static fromUtf8Lossy#58(bytes: Bytes#5): String;
+  }
+  interface Console#67 {
+    connected method log#68(message: String): Void;
+  }
+  connected fn getConsole#78(name?: String): Console#67;
+}
+
+module `bytes-host`#0 {
+  let ~console#69: Console#67;
+
+  let ~bytes#66: Bytes#5;
+
+  fn toHex#13(b#33: Bytes#5): String {
+    let out#35: StringBuilder#34 = new constructor#36();
+    {
+      var i#37: Int32 = 0;
+      ~loop#38: while (%Int32.lt(i#37, b#33.length#39())) {
+        let v#40: Int32 = b#33.get#41(i#37);
+        if (%Int32.lt(v#40, 16)) {
+          out#35.append#42("0");
+        }
+        out#35.append#42(v#40.toString#44(16));
+        i#37 = %Int32.add(i#37, 1);
+      }
+    }
+    return out#35.toString#45();
+  }
+
+  var kept#14: Bytes#5;
+
+  export fn keep#15(data#49: Bytes#5): Void {
+    kept#14 = data#49;
+  }
+
+  export fn keepMaybe#16(data#50: Bytes#5?): Void {
+    if (%Boolean.not(isNull(data#50))) {
+      kept#14 = (nonNull(data#50)): Bytes#5;
+    }
+  }
+
+  export fn held#17(): Bytes#5 {
+    return kept#14;
+  }
+
+  export fn heldIf#18(present#51: Boolean): Bytes#5? {
+    if (present#51) {
+      return (asNullable(kept#14)): Bytes#5?;
+    } else {
+      return (null): Bytes#5?;
+    }
+  }
+
+  export fn heldHex#19(): String {
+    return toHex#13(kept#14);
+  }
+
+  export class Box#1 {
+    private let stored#6: Bytes#5;
+    constructor constructor#9(data#52: Bytes#5): Box#1 {
+      this.stored#6 = data#52;
+    }
+    get bytes#7(): Bytes#5 {
+      return this.stored#6;
+    }
+    method hex#8(): String {
+      return toHex#13(this.stored#6);
+    }
+  }
+
+  export fn same#20(data#53: Bytes#5): Bytes#5 {
+    return data#53;
+  }
+
+  export fn decoded#21(data#54: Bytes#5): String {
+    let strict#55: String = (orelse(fromUtf8#57(data#54)^, "invalid")): String;
+    return %String.cat(%String.cat(strict#55, " "), fromUtf8Lossy#58(data#54));
+  }
+
+  var keptList#26: List#22<Bytes#5>;
+
+  export fn keepAll#27(parts#59: List#22<Bytes#5>): Void {
+    keptList#26 = parts#59;
+  }
+
+  export fn keptAllHex#28(): String {
+    return keptList#26.join#60(",", (fn ~fn#61(b#62: Bytes#5): String {
+      return toHex#13(b#62);
+    }): fn (Bytes#5): String);
+  }
+
+  export class Packet#2 {
+    let payload#10: Bytes#5;
+    constructor constructor#11(payload#63: Bytes#5): Packet#2 {
+      this.payload#10 = payload#63;
+    }
+  }
+
+  export interface Sink#3 {
+    abstract method take#12(data#64: Bytes#5): Void;
+  }
+
+  export fn feed#29(sink#65: Sink#3): Void {
+    sink#65.take#12(kept#14);
+  }
+
+  let box#30: Box#1;
+
+  fn counted#31(one#71: Int32): Int32 {
+    var n#72: Int32 = 0;
+    let next#73: fn (): Int32 = (fn ~fn#74(): Int32 [n#72] {
+      n#72 = %Int32.add(n#72, 1);
+      return n#72;
+    }): fn (): Int32;
+    return %Int32.add(n#72, (orelse(%Int32.div(next#73(), one#71)^, 0)): Int32);
+  }
+
+  fn thrown#32(): Int32 {
+    var n#75: Int32 = 0;
+    let next#76: fn (): Int32 throws Bubble = (fn ~fn#77(): Int32 throws Bubble [n#75] {
+      n#75 = %Int32.add(n#75, 1);
+      return n#75;
+    }): fn (): Int32 throws Bubble;
+    return %Int32.add(n#75, (orelse(next#76()^, 0)): Int32);
+  }
+
+  init {
+    init ~console#69 = getConsole#78(omitted);
+    init ~bytes#66 = (bytes("0102")): Bytes#5;
+    init kept#14 = new constructor#48().toBytes#47();
+    init keptList#26 = (list()): List#22<Bytes#5>;
+    keep#15(~bytes#66);
+    init box#30 = new constructor#9(held#17());
+    ~console#69.log#68(%String.cat(%String.cat(%String.cat(%String.cat(heldHex#19(), " "), box#30.hex#8()), " "), ((value { let subject#70: Bytes#5? = heldIf#18(true); (if (isNull(subject#70)) box#30.bytes#7() else (nonNull(subject#70)): Bytes#5): Bytes#5 }): Bytes#5).length#39().toString#44(omitted)));
+    ~console#69.log#68(counted#31(1).toString#44(omitted));
+    ~console#69.log#68(thrown#32().toString#44(omitted));
+  }
+}

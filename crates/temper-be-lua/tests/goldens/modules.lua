@@ -44,10 +44,11 @@ bump()
 temper.log("calls " .. calls2)
 temper.log("calls now " .. bump())
 local half = Ratio(1, 2)
-local string_ = tostring(half:eq(Ratio(2, 4))) .. " "
+local value = tostring(half:eq(Ratio(2, 4))) .. " "
 local left = ratioOf(3, 6)
+local string_ = value .. tostring(not temper.is_null(left) and (left --[[@as modules.core.Ratio]]):eq(half)) .. " "
 local left2 = half
 local right = ratioOf(1, 0)
-temper.log(string_ .. tostring(not temper.is_null(left) and (left --[[@as modules.core.Ratio]]):eq(half)) .. " " .. tostring(not (not temper.is_null(right) and left2:eq(right --[[@as modules.core.Ratio]]))))
+temper.log(string_ .. tostring(not (not temper.is_null(right) and left2:eq(right --[[@as modules.core.Ratio]]))))
 
 return { sum = sum }

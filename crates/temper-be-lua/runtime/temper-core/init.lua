@@ -1567,27 +1567,21 @@ function temper.float_eq(a, b)
 end
 
 function temper.float_cmp(a, b)
-    if a ~= a then
-        if b ~= b then
-            return 0
-        else
-            return 1
-        end
-    elseif b ~= b then
-        return -1
-    end
-    if a == b then
-        if a == 0 then
-            return zero_cmp(a, b)
-        else
-            return 0
-        end
-    end
     if a < b then
         return -1
-    else
+    elseif a > b then
+        return 1
+    elseif a == b then
+        if a == 0 then
+            return zero_cmp(a, b)
+        end
+        return 0
+    elseif a == a then
+        return -1
+    elseif b == b then
         return 1
     end
+    return 0
 end
 
 function temper.int_eq(a, b)
@@ -2638,6 +2632,513 @@ do
 
     function temper.regex_compiledsplit(self, pat, text)
         return pat:split(text)
+    end
+end
+
+do
+    local unpack_chunk = 4096
+
+    local function check_span(len, offset, size)
+        if offset < 0 then
+            index_out_of_bounds(offset, len)
+        elseif offset + size > len then
+            index_out_of_bounds(math_max(offset, len), len)
+        end
+    end
+
+    local function out_of_range(value, width)
+        error("value " .. tostring(value) .. " out of range for " .. width, 3)
+    end
+
+    local function word(b, offset, size, little)
+        local v = 0
+        if little then
+            for i = offset + size, offset + 1, -1 do
+                v = v * 256 + string_byte(b, i)
+            end
+        else
+            for i = offset + 1, offset + size do
+                v = v * 256 + string_byte(b, i)
+            end
+        end
+        return v
+    end
+
+    local function unsigned(b, offset, size, little)
+        check_span(#b, offset, size)
+        return word(b, offset, size, little)
+    end
+
+    local function halves(b, offset, little)
+        check_span(#b, offset, 8)
+        if little then
+            return word(b, offset + 4, 4, true), word(b, offset, 4, true)
+        end
+        return word(b, offset, 4, false), word(b, offset + 4, 4, false)
+    end
+
+    local function signed(v, span)
+        if v >= span / 2 then
+            return v - span
+        end
+        return v
+    end
+
+    local function f64_value(hi, lo)
+        local sign = 1
+        if hi >= 0x80000000 then
+            sign = -1
+            hi = hi - 0x80000000
+        end
+        local e = math_floor(hi / 0x100000)
+        local m = hi % 0x100000 * 0x100000000 + lo
+        if e == 0x7FF then
+            if m == 0 then
+                return sign * math_huge
+            end
+            return temper.nan
+        elseif e == 0 then
+            return sign * (m * 2.0 ^ -1022 * 2.0 ^ -52)
+        end
+        return sign * ((m + 0x10000000000000) * 2.0 ^ -52 * 2.0 ^ (e - 1023))
+    end
+
+    local function exponent(x)
+        local e = math_floor(math_log(x) / math_log(2))
+        while 2.0 ^ e > x do
+            e = e - 1
+        end
+        while 2.0 ^ (e + 1) <= x do
+            e = e + 1
+        end
+        return e
+    end
+
+    local function negative(x)
+        return x < 0 or (x == 0 and 1 / x < 0)
+    end
+
+    local function f64_bits(x)
+        if x ~= x then
+            return 0x7FF80000, 0
+        end
+        local sign = 0
+        if negative(x) then
+            sign = 0x80000000
+            x = -x
+        end
+        if x == math_huge then
+            return sign + 0x7FF00000, 0
+        elseif x == 0 then
+            return sign, 0
+        end
+        local e = exponent(x)
+        local m
+        if e < -1022 then
+            e = -1023
+            m = x * 2.0 ^ 1022 * 2.0 ^ 52
+        else
+            m = (x * 2.0 ^ -e - 1) * 2.0 ^ 52
+        end
+        local m_hi = math_floor(m / 0x100000000)
+        return sign + (e + 1023) * 0x100000 + m_hi, m - m_hi * 0x100000000
+    end
+
+    local function u8(v)
+        if v < 0 or v > 0xFF then
+            out_of_range(v, "u8")
+        end
+        return v
+    end
+
+    local function i8(v)
+        if v < -0x80 or v > 0x7F then
+            out_of_range(v, "i8")
+        end
+        return v % 0x100
+    end
+
+    local function u16(v)
+        if v < 0 or v > 0xFFFF then
+            out_of_range(v, "u16")
+        end
+        return v
+    end
+
+    local function i16(v)
+        if v < -0x8000 or v > 0x7FFF then
+            out_of_range(v, "i16")
+        end
+        return v % 0x10000
+    end
+
+    local function i32(v)
+        return v % 0x100000000
+    end
+
+    local function u32(v)
+        local hi, lo = temper.int64_halves(v)
+        if hi ~= 0 then
+            out_of_range(v, "u32")
+        end
+        return lo
+    end
+
+    local function bits64(v)
+        return temper.int64_halves(v)
+    end
+
+    local function put(bb, at, v, size, little)
+        if little then
+            for i = 0, size - 1 do
+                bb[at + i] = v % 256
+                v = math_floor(v / 256)
+            end
+        else
+            for i = size - 1, 0, -1 do
+                bb[at + i] = v % 256
+                v = math_floor(v / 256)
+            end
+        end
+    end
+
+    local function store(bb, at, size, little, hi, lo)
+        if size <= 4 then
+            put(bb, at, hi, size, little)
+        elseif little then
+            put(bb, at, lo, 4, true)
+            put(bb, at + 4, hi, 4, true)
+        else
+            put(bb, at, hi, 4, false)
+            put(bb, at + 4, lo, 4, false)
+        end
+    end
+
+    local function append(bb, size, little, hi, lo)
+        local at = bb.n + 1
+        bb.n = bb.n + size
+        store(bb, at, size, little, hi, lo)
+    end
+
+    -- `s`'s bytes into `bb` after `at`, eight at a time into locals, as no
+    -- table is needed for them, then one at a time.
+    local function put_string(bb, at, s)
+        local len = #s
+        local i = 1
+        while i + 7 <= len do
+            local b1, b2, b3, b4, b5, b6, b7, b8 = string_byte(s, i, i + 7)
+            local k = at + i
+            bb[k] = b1
+            bb[k + 1] = b2
+            bb[k + 2] = b3
+            bb[k + 3] = b4
+            bb[k + 4] = b5
+            bb[k + 5] = b6
+            bb[k + 6] = b7
+            bb[k + 7] = b8
+            i = i + 8
+        end
+        while i <= len do
+            bb[at + i] = string_byte(s, i)
+            i = i + 1
+        end
+    end
+
+    local function append_string(bb, s)
+        local n = bb.n
+        put_string(bb, n, s)
+        bb.n = n + #s
+    end
+
+    local u32_of, append_f64, set_f64
+    if string.pack then
+        local string_pack, string_unpack = string.pack, string.unpack
+        local nan_be, nan_le = "\127\248\0\0\0\0\0\0", "\0\0\0\0\0\0\248\127"
+
+        local function f64_packed(x, little)
+            if x ~= x then
+                if little then
+                    return nan_le
+                end
+                return nan_be
+            end
+            if little then
+                return string_pack("<d", x)
+            end
+            return string_pack(">d", x)
+        end
+
+        u32_of = function(v)
+            return v
+        end
+
+        append_f64 = function(bb, value, little)
+            append_string(bb, f64_packed(value, little))
+        end
+
+        set_f64 = function(bb, offset, value, little)
+            check_span(bb.n, offset, 8)
+            put_string(bb, offset, f64_packed(value, little))
+        end
+
+        function temper.float64_tobits(x)
+            return (string_unpack("<i8", f64_packed(x, true)))
+        end
+
+        function temper.float64_frombits(bits)
+            return (string_unpack("<d", string_pack("<i8", bits)))
+        end
+    else
+        u32_of = function(v)
+            return temper.int64_constructor(0, v)
+        end
+
+        append_f64 = function(bb, value, little)
+            append(bb, 8, little, f64_bits(value))
+        end
+
+        set_f64 = function(bb, offset, value, little)
+            check_span(bb.n, offset, 8)
+            store(bb, offset + 1, 8, little, f64_bits(value))
+        end
+
+        function temper.float64_tobits(x)
+            return temper.int64_constructor(f64_bits(x))
+        end
+
+        function temper.float64_frombits(bits)
+            return f64_value(temper.int64_halves(bits))
+        end
+    end
+
+    function temper.bytes_get(b, index)
+        local byte = string_byte(b, index + 1)
+        if byte == nil or index < 0 then
+            index_out_of_bounds(index, #b)
+        end
+        return byte
+    end
+
+    function temper.bytes_geti8(b, offset)
+        return signed(temper.bytes_get(b, offset), 0x100)
+    end
+
+    function temper.bytes_slice(b, begin, end_)
+        local len = #b
+        begin = math_min(math_max(begin, 0), len)
+        end_ = math_min(math_max(end_, 0), len)
+        if end_ <= begin then
+            return ""
+        end
+        return string_sub(b, begin + 1, end_)
+    end
+
+    function temper.bytes_concat(parts)
+        return table_concat(parts)
+    end
+
+    function temper.fromvalidutf8(b, begin, end_)
+        return string_sub(b, begin + 1, end_)
+    end
+
+    function temper.bytes_getu16be(b, offset)
+        return unsigned(b, offset, 2, false)
+    end
+
+    function temper.bytes_getu16le(b, offset)
+        return unsigned(b, offset, 2, true)
+    end
+
+    function temper.bytes_geti16be(b, offset)
+        return signed(unsigned(b, offset, 2, false), 0x10000)
+    end
+
+    function temper.bytes_geti16le(b, offset)
+        return signed(unsigned(b, offset, 2, true), 0x10000)
+    end
+
+    function temper.bytes_geti32be(b, offset)
+        return signed(unsigned(b, offset, 4, false), 0x100000000)
+    end
+
+    function temper.bytes_geti32le(b, offset)
+        return signed(unsigned(b, offset, 4, true), 0x100000000)
+    end
+
+    function temper.bytes_getu32be(b, offset)
+        return u32_of(unsigned(b, offset, 4, false))
+    end
+
+    function temper.bytes_getu32le(b, offset)
+        return u32_of(unsigned(b, offset, 4, true))
+    end
+
+    function temper.bytes_geti64be(b, offset)
+        return temper.int64_constructor(halves(b, offset, false))
+    end
+
+    function temper.bytes_geti64le(b, offset)
+        return temper.int64_constructor(halves(b, offset, true))
+    end
+
+    temper.bytes_getu64bitsbe = temper.bytes_geti64be
+    temper.bytes_getu64bitsle = temper.bytes_geti64le
+
+    function temper.bytes_getf64be(b, offset)
+        return f64_value(halves(b, offset, false))
+    end
+
+    function temper.bytes_getf64le(b, offset)
+        return f64_value(halves(b, offset, true))
+    end
+
+    function temper.bytesbuilder_constructor()
+        return { n = 0 }
+    end
+
+    function temper.bytesbuilder_length(bb)
+        return bb.n
+    end
+
+    temper.bytesbuilder_append = append_string
+    temper.bytesbuilder_appendutf8 = append_string
+
+    function temper.bytesbuilder_tobytes(bb)
+        local parts, n = {}, bb.n
+        for i = 1, n, unpack_chunk do
+            parts[#parts + 1] = string_char(table_unpack(bb, i, math_min(i + unpack_chunk - 1, n)))
+        end
+        return table_concat(parts)
+    end
+
+    function temper.bytesbuilder_appendu8(bb, value)
+        append(bb, 1, false, u8(value))
+    end
+
+    function temper.bytesbuilder_appendi8(bb, value)
+        append(bb, 1, false, i8(value))
+    end
+
+    function temper.bytesbuilder_appendu16be(bb, value)
+        append(bb, 2, false, u16(value))
+    end
+
+    function temper.bytesbuilder_appendu16le(bb, value)
+        append(bb, 2, true, u16(value))
+    end
+
+    function temper.bytesbuilder_appendi16be(bb, value)
+        append(bb, 2, false, i16(value))
+    end
+
+    function temper.bytesbuilder_appendi16le(bb, value)
+        append(bb, 2, true, i16(value))
+    end
+
+    function temper.bytesbuilder_appendi32be(bb, value)
+        append(bb, 4, false, i32(value))
+    end
+
+    function temper.bytesbuilder_appendi32le(bb, value)
+        append(bb, 4, true, i32(value))
+    end
+
+    function temper.bytesbuilder_appendu32be(bb, value)
+        append(bb, 4, false, u32(value))
+    end
+
+    function temper.bytesbuilder_appendu32le(bb, value)
+        append(bb, 4, true, u32(value))
+    end
+
+    function temper.bytesbuilder_appendi64be(bb, value)
+        append(bb, 8, false, bits64(value))
+    end
+
+    function temper.bytesbuilder_appendi64le(bb, value)
+        append(bb, 8, true, bits64(value))
+    end
+
+    temper.bytesbuilder_appendu64bitsbe = temper.bytesbuilder_appendi64be
+    temper.bytesbuilder_appendu64bitsle = temper.bytesbuilder_appendi64le
+
+    function temper.bytesbuilder_appendf64be(bb, value)
+        append_f64(bb, value, false)
+    end
+
+    function temper.bytesbuilder_appendf64le(bb, value)
+        append_f64(bb, value, true)
+    end
+
+    function temper.bytesbuilder_setu8(bb, offset, value)
+        check_span(bb.n, offset, 1)
+        store(bb, offset + 1, 1, false, u8(value))
+    end
+
+    function temper.bytesbuilder_seti8(bb, offset, value)
+        check_span(bb.n, offset, 1)
+        store(bb, offset + 1, 1, false, i8(value))
+    end
+
+    function temper.bytesbuilder_setu16be(bb, offset, value)
+        check_span(bb.n, offset, 2)
+        store(bb, offset + 1, 2, false, u16(value))
+    end
+
+    function temper.bytesbuilder_setu16le(bb, offset, value)
+        check_span(bb.n, offset, 2)
+        store(bb, offset + 1, 2, true, u16(value))
+    end
+
+    function temper.bytesbuilder_seti16be(bb, offset, value)
+        check_span(bb.n, offset, 2)
+        store(bb, offset + 1, 2, false, i16(value))
+    end
+
+    function temper.bytesbuilder_seti16le(bb, offset, value)
+        check_span(bb.n, offset, 2)
+        store(bb, offset + 1, 2, true, i16(value))
+    end
+
+    function temper.bytesbuilder_seti32be(bb, offset, value)
+        check_span(bb.n, offset, 4)
+        store(bb, offset + 1, 4, false, i32(value))
+    end
+
+    function temper.bytesbuilder_seti32le(bb, offset, value)
+        check_span(bb.n, offset, 4)
+        store(bb, offset + 1, 4, true, i32(value))
+    end
+
+    function temper.bytesbuilder_setu32be(bb, offset, value)
+        check_span(bb.n, offset, 4)
+        store(bb, offset + 1, 4, false, u32(value))
+    end
+
+    function temper.bytesbuilder_setu32le(bb, offset, value)
+        check_span(bb.n, offset, 4)
+        store(bb, offset + 1, 4, true, u32(value))
+    end
+
+    function temper.bytesbuilder_seti64be(bb, offset, value)
+        check_span(bb.n, offset, 8)
+        store(bb, offset + 1, 8, false, bits64(value))
+    end
+
+    function temper.bytesbuilder_seti64le(bb, offset, value)
+        check_span(bb.n, offset, 8)
+        store(bb, offset + 1, 8, true, bits64(value))
+    end
+
+    temper.bytesbuilder_setu64bitsbe = temper.bytesbuilder_seti64be
+    temper.bytesbuilder_setu64bitsle = temper.bytesbuilder_seti64le
+
+    function temper.bytesbuilder_setf64be(bb, offset, value)
+        set_f64(bb, offset, value, false)
+    end
+
+    function temper.bytesbuilder_setf64le(bb, offset, value)
+        set_f64(bb, offset, value, true)
     end
 end
 

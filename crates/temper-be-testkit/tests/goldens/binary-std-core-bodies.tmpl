@@ -1,0 +1,212 @@
+tmpl 1 model 1 library `binary-std` 0.0.0
+
+uses `temper-core`#2 0.0.0-alpha.0.0 {
+  class List#3<T#4> extends Listed#5<T#4> {
+    connected get length#36(): Int32;
+    connected method get#37(index: Int32): T#4;
+  }
+  interface Listed#5<T#6> {}
+  class Bytes#7 {
+    connected method slice#47(begin: Int32, end: Int32): Bytes#7;
+    connected operator("==") method eq#61(other: Bytes#7): Boolean;
+    connected get length#69(): Int32;
+  }
+  class BytesBuilder#16 {
+    connected constructor constructor#35(): BytesBuilder#16;
+    connected method appendU8#42(value: Int32): Void;
+    connected method toBytes#43(): Bytes#7;
+  }
+  class StringBuilder#23 {
+    connected constructor constructor#87(): StringBuilder#23;
+    connected method append#90(substring: String): Void;
+    connected method toString#92(): String;
+  }
+  class String#48 {
+    connected method toUtf8#49(): Bytes#7;
+  }
+  interface Console#58 {
+    connected method log#59(message: String): Void;
+  }
+  class Boolean#62 {
+    connected method toString#63(): String;
+  }
+  class Int32#70 {
+    connected method toString#71(radix?: Int32): String;
+  }
+  class Int64#83 {
+    connected method toString#84(radix?: Int32): String;
+  }
+  connected fn getConsole#104(name?: String): Console#58;
+}
+
+uses std#19 0.0.0-alpha.0.0 {
+  module binary#20 {
+    class BytesReader#21 {
+      constructor constructor#81(bytes: Bytes#7, position?: Int32?): BytesReader#21;
+      method readUleb128#82(): Int64 throws Bubble;
+      get position#86(): Int32;
+      method readZigzag#91(): Int64 throws Bubble;
+      get remaining#93(): Int32;
+      method readU16Be#98(): Int32 throws Bubble;
+      method readU16Le#99(): Int32 throws Bubble;
+      method readBytes#100(count: Int32): Bytes#7 throws Bubble;
+    }
+    fn toBase64#51(bytes: Bytes#7): String;
+    fn fromBase64#53(text: String): Bytes#7 throws Bubble;
+    fn toHex#55(bytes: Bytes#7): String;
+    fn fromHex#57(text: String): Bytes#7 throws Bubble;
+    fn fromBase64Url#72(text: String): Bytes#7 throws Bubble;
+    fn toBase64Url#73(bytes: Bytes#7): String;
+    fn appendUleb128#74(builder: BytesBuilder#16, value: Int64): Void;
+    fn appendZigzag#80(builder: BytesBuilder#16, value: Int64): Void;
+    fn toUnsignedString#85(value: Int64): String;
+    fn zigzagEncode#94(value: Int64): Int64;
+    fn zigzagDecode#95(value: Int64): Int64;
+    fn compareUnsigned#101(a: Int64, b: Int64): Int32;
+    fn divUnsigned#102(a: Int64, b: Int64): Int64 throws Bubble;
+    fn remUnsigned#103(a: Int64, b: Int64): Int64 throws Bubble;
+  }
+}
+
+module `binary-std`#0 {
+  let ~console#60: Console#58;
+
+  fn bytesOf#1(values#33: List#3<Int32>): Bytes#7 {
+    let b#34: BytesBuilder#16 = new constructor#35();
+    {
+      let ~length#38: Int32 = values#33.length#36();
+      var ~i#39: Int32 = 0;
+      ~loop#40: while (%Int32.lt(~i#39, ~length#38)) {
+        let v#41: Int32 = values#33.get#37(~i#39);
+        ~i#39 = %Int32.add(~i#39, 1);
+        b#34.appendU8#42(v#41);
+      }
+    }
+    return b#34.toBytes#43();
+  }
+
+  let foobar#8: Bytes#7;
+
+  let upper#9: Bytes#7;
+
+  let ff#10: Bytes#7;
+
+  let urlDecoded#11: Bytes#7;
+
+  let urlPadded#12: Bytes#7;
+
+  let odd#13: Bytes#7;
+
+  let spaced#14: Bytes#7;
+
+  let mixed#15: Bytes#7;
+
+  let out#17: BytesBuilder#16;
+
+  let varints#18: Bytes#7;
+
+  let reader#22: BytesReader#21;
+
+  let zigzags#24: StringBuilder#23;
+
+  let sixtyFiveBits#25: BytesBuilder#16;
+
+  let tooLong#26: BytesReader#21;
+
+  let truncated#27: BytesReader#21;
+
+  let r#28: BytesReader#21;
+
+  let tenth#29: Int64;
+
+  let lastDigit#30: Int64;
+
+  let byHuge#31: Int64;
+
+  let smallByHuge#32: Int64;
+
+  init {
+    init ~console#60 = getConsole#104(omitted);
+    {
+      var n#44: Int32 = 0;
+      ~loop#45: while (%Int32.le(n#44, 6)) {
+        let bytes#46: Bytes#7 = "foobar".toUtf8#49().slice#47(0, n#44);
+        let base64#50: String = toBase64#51(bytes#46);
+        let back#52: Bytes#7 = (orelse(fromBase64#53(base64#50)^, bytesOf#1((list(238)): List#3<Int32>))): Bytes#7;
+        let digits#54: String = toHex#55(bytes#46);
+        let again#56: Bytes#7 = (orelse(fromHex#57(digits#54)^, bytesOf#1((list(238)): List#3<Int32>))): Bytes#7;
+        ~console#60.log#59(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat("[", base64#50), "] ["), digits#54), "] "), back#52.eq#61(bytes#46).toString#63()), " "), again#56.eq#61(bytes#46).toString#63()));
+        n#44 = %Int32.add(n#44, 1);
+      }
+    }
+    init foobar#8 = "foobar".toUtf8#49();
+    init upper#9 = (orelse(fromHex#57("666F6F626172")^, bytesOf#1((list()): List#3<Int32>))): Bytes#7;
+    ~console#60.log#59(upper#9.eq#61(foobar#8).toString#63());
+    {
+      let ~list#64: List#3<String> = (list("Zm9v YmFy", "Zg=", "Zg===", "Zm9vYg==Zg==", "Zh==", "Zm8_", "Z")): List#3<String>;
+      let ~length#65: Int32 = ~list#64.length#36();
+      var ~i#66: Int32 = 0;
+      ~loop#67: while (%Int32.lt(~i#66, ~length#65)) {
+        let text#68: String = ~list#64.get#37(~i#66);
+        ~i#66 = %Int32.add(~i#66, 1);
+        ~console#60.log#59(%String.cat(%String.cat(text#68, ": "), ((orelse(fromBase64#53(text#68)^, bytesOf#1((list()): List#3<Int32>))): Bytes#7).length#69().toString#71(omitted)));
+      }
+    }
+    init ff#10 = bytesOf#1((list(255, 254)): List#3<Int32>);
+    init urlDecoded#11 = (orelse(fromBase64Url#72("__4")^, bytesOf#1((list()): List#3<Int32>))): Bytes#7;
+    init urlPadded#12 = (orelse(fromBase64Url#72("__4=")^, bytesOf#1((list()): List#3<Int32>))): Bytes#7;
+    ~console#60.log#59(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(toBase64#51(ff#10), " "), toBase64Url#73(ff#10)), " "), toHex#55(urlDecoded#11)), " "), urlPadded#12.length#69().toString#71(omitted)));
+    init odd#13 = (orelse(fromHex#57("abc")^, bytesOf#1((list()): List#3<Int32>))): Bytes#7;
+    init spaced#14 = (orelse(fromHex#57("ab cd")^, bytesOf#1((list()): List#3<Int32>))): Bytes#7;
+    init mixed#15 = (orelse(fromHex#57("ABcd")^, bytesOf#1((list()): List#3<Int32>))): Bytes#7;
+    ~console#60.log#59(%String.cat(%String.cat(%String.cat(%String.cat(odd#13.length#69().toString#71(omitted), " "), spaced#14.length#69().toString#71(omitted)), " "), toHex#55(mixed#15)));
+    init out#17 = new constructor#35();
+    appendUleb128#74(out#17, 624485i64);
+    appendUleb128#74(out#17, 150i64);
+    appendUleb128#74(out#17, %Int64.neg(1i64));
+    {
+      let ~list#75: List#3<Int64> = (list(0i64, %Int64.neg(1i64), 1i64, %Int64.neg(2i64), 2147483647i64, %Int64.neg(2147483648i64))): List#3<Int64>;
+      let ~length#76: Int32 = ~list#75.length#36();
+      var ~i#77: Int32 = 0;
+      ~loop#78: while (%Int32.lt(~i#77, ~length#76)) {
+        let v#79: Int64 = ~list#75.get#37(~i#77);
+        ~i#77 = %Int32.add(~i#77, 1);
+        appendZigzag#80(out#17, v#79);
+      }
+    }
+    init varints#18 = out#17.toBytes#43();
+    ~console#60.log#59(toHex#55(varints#18));
+    init reader#22 = new constructor#81(varints#18, omitted);
+    ~console#60.log#59(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(((orelse(reader#22.readUleb128#82()^, %Int64.neg(9i64))): Int64).toString#84(omitted), " "), ((orelse(reader#22.readUleb128#82()^, %Int64.neg(9i64))): Int64).toString#84(omitted)), " "), toUnsignedString#85((orelse(reader#22.readUleb128#82()^, %Int64.neg(9i64))): Int64)), " "), reader#22.position#86().toString#71(omitted)));
+    init zigzags#24 = new constructor#87();
+    {
+      var i#88: Int32 = 0;
+      ~loop#89: while (%Int32.lt(i#88, 6)) {
+        zigzags#24.append#90(%String.cat(" ", ((orelse(reader#22.readZigzag#91()^, %Int64.neg(9i64))): Int64).toString#84(omitted)));
+        i#88 = %Int32.add(i#88, 1);
+      }
+    }
+    ~console#60.log#59(%String.cat(%String.cat(%String.cat("zigzag:", zigzags#24.toString#92()), " "), reader#22.remaining#93().toString#71(omitted)));
+    ~console#60.log#59(%String.cat(%String.cat(%String.cat(%String.cat(zigzagEncode#94(2147483647i64).toString#84(omitted), " "), zigzagEncode#94(%Int64.neg(2147483648i64)).toString#84(omitted)), " "), zigzagDecode#95(4294967295i64).toString#84(omitted)));
+    init sixtyFiveBits#25 = new constructor#35();
+    {
+      var i#96: Int32 = 0;
+      ~loop#97: while (%Int32.lt(i#96, 9)) {
+        sixtyFiveBits#25.appendU8#42(128);
+        i#96 = %Int32.add(i#96, 1);
+      }
+    }
+    sixtyFiveBits#25.appendU8#42(2);
+    init tooLong#26 = new constructor#81(sixtyFiveBits#25.toBytes#43(), omitted);
+    init truncated#27 = new constructor#81(bytesOf#1((list(1, 229, 142)): List#3<Int32>), (asNullable(1)): Int32?);
+    ~console#60.log#59(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(((orelse(tooLong#26.readUleb128#82()^, %Int64.neg(9i64))): Int64).toString#84(omitted), " "), tooLong#26.position#86().toString#71(omitted)), " "), ((orelse(truncated#27.readUleb128#82()^, %Int64.neg(9i64))): Int64).toString#84(omitted)), " "), truncated#27.position#86().toString#71(omitted)));
+    init r#28 = new constructor#81(bytesOf#1((list(1, 2, 3, 4, 5)): List#3<Int32>), omitted);
+    ~console#60.log#59(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(((orelse(r#28.readU16Be#98()^, %Int32.neg(1))): Int32).toString#71(omitted), " "), ((orelse(r#28.readU16Le#99()^, %Int32.neg(1))): Int32).toString#71(omitted)), " "), ((orelse(r#28.readU16Be#98()^, %Int32.neg(1))): Int32).toString#71(omitted)), " "), r#28.position#86().toString#71(omitted)), " "), r#28.remaining#93().toString#71(omitted)), " "), toHex#55((orelse(r#28.readBytes#100(1)^, bytesOf#1((list()): List#3<Int32>))): Bytes#7)), " "), r#28.remaining#93().toString#71(omitted)));
+    ~console#60.log#59(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(toUnsignedString#85(%Int64.neg(1i64)), " "), compareUnsigned#101(%Int64.neg(1i64), 1i64).toString#71(omitted)), " "), compareUnsigned#101(1i64, %Int64.neg(1i64)).toString#71(omitted)), " "), compareUnsigned#101(%Int64.neg(2i64), %Int64.neg(2i64)).toString#71(omitted)));
+    init tenth#29 = (orelse(divUnsigned#102(%Int64.neg(1i64), 10i64)^, 0i64)): Int64;
+    init lastDigit#30 = (orelse(remUnsigned#103(%Int64.neg(1i64), 10i64)^, 0i64)): Int64;
+    init byHuge#31 = (orelse(divUnsigned#102(%Int64.neg(1i64), %Int64.neg(2i64))^, 0i64)): Int64;
+    init smallByHuge#32 = (orelse(divUnsigned#102(5i64, %Int64.neg(2i64))^, 0i64)): Int64;
+    ~console#60.log#59(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(tenth#29.toString#84(omitted), " "), lastDigit#30.toString#84(omitted)), " "), byHuge#31.toString#84(omitted)), " "), smallByHuge#32.toString#84(omitted)));
+  }
+}

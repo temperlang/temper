@@ -1,136 +1,170 @@
 tmpl 1 model 1 library nullables 0.0.0
 
 uses `temper-core`#25 0.0.0-alpha.0.0 {
-  class Int32#26 {
-    connected method toString#27(radix?: Int32): String;
+  class Pair#26<K#27, V#28> {
+    connected constructor constructor#62(key: K#27, value: V#28): Pair#26<K#27, V#28>;
+    let key#63: K#27;
+    let value#64: V#28;
   }
-  class String#34 {
-    connected method toInt32#35(radix?: Int32): Int32 throws Bubble;
+  class Int32#36 {
+    connected method toString#37(radix?: Int32): String;
   }
-  interface Console#44 {
-    connected method log#45(message: String): Void;
+  class String#44 {
+    connected method toInt32#45(radix?: Int32): Int32 throws Bubble;
   }
-  class Boolean#47 {
-    connected method toString#48(): String;
+  interface Console#54 {
+    connected method log#55(message: String): Void;
   }
-  connected fn getConsole#51(name?: String): Console#44;
+  class Boolean#57 {
+    connected method toString#58(): String;
+  }
+  connected fn getConsole#67(name?: String): Console#54;
 }
 
 module nullables#0 {
-  let ~console#46: Console#44;
+  let ~console#56: Console#54;
 
   export class Node#1 {
-    let value#2: Int32;
-    let next#3: Node#1?;
-    constructor constructor#5(value#22: Int32, next#23: Node#1?): Node#1 {
-      this.value#2 = value#22;
-      this.next#3 = next#23;
+    let value#3: Int32;
+    let next#4: Node#1?;
+    constructor constructor#6(value#33: Int32, next#34: Node#1?): Node#1 {
+      this.value#3 = value#33;
+      this.next#4 = next#34;
     }
-    method last#4(): Int32 {
-      let n#21: Node#1? = this.next#3;
-      if (isNull(n#21)) {
-        return this.value#2;
+    method last#5(): Int32 {
+      let n#32: Node#1? = this.next#4;
+      if (isNull(n#32)) {
+        return this.value#3;
       } else {
-        return ((nonNull(n#21)): Node#1).last#4();
+        return ((nonNull(n#32)): Node#1).last#5();
       }
     }
   }
 
-  export fn describe#6(x#24: Int32?): String {
-    if (isNull(x#24)) {
+  export fn describe#10(x#35: Int32?): String {
+    if (isNull(x#35)) {
       return "none";
     }
-    return %String.cat("some ", %Int32.add((nonNull(x#24)): Int32, 1).toString#27(omitted));
+    return %String.cat("some ", %Int32.add((nonNull(x#35)): Int32, 1).toString#37(omitted));
   }
 
-  export fn firstWord#7(s#28: String?): String? {
-    if (%Boolean.not(isNull(s#28)) && %Boolean.not(%String.eq((nonNull(s#28)): String, ""))) {
-      return s#28;
+  export fn firstWord#11(s#38: String?): String? {
+    if (%Boolean.not(isNull(s#38)) && %Boolean.not(%String.eq((nonNull(s#38)): String, ""))) {
+      return s#38;
     } else {
       return (null): String?;
     }
   }
 
-  fn same#8(a#29: String?, b#30: String?): Boolean {
-    return eqNullable(%String.eq, a#29, b#30);
+  fn same#12(a#39: String?, b#40: String?): Boolean {
+    return eqNullable(%String.eq, a#39, b#40);
   }
 
-  fn sameInt#9(a#31: Int32?, b#32: Int32?): Boolean {
-    return eqNullable(%Int32.eq, a#31, b#32);
+  fn sameInt#13(a#41: Int32?, b#42: Int32?): Boolean {
+    return eqNullable(%Int32.eq, a#41, b#42);
   }
 
-  fn parse#10(s#33: String): Int32 {
-    return (orelse(s#33.toInt32#35(omitted)^, %Int32.neg(1))): Int32;
+  fn parse#14(s#43: String): Int32 {
+    return (orelse(s#43.toInt32#45(omitted)^, %Int32.neg(1))): Int32;
   }
 
-  fn halved#11(s#36: String, d#37: Int32): Int32 {
-    return (orelse(%Int32.div(s#36.toInt32#35(omitted)^, d#37)^, %Int32.neg(1))): Int32;
+  fn halved#15(s#46: String, d#47: Int32): Int32 {
+    return (orelse(%Int32.div(s#46.toInt32#45(omitted)^, d#47)^, %Int32.neg(1))): Int32;
   }
 
-  fn positive#12(n#38: Int32): Int32 throws Bubble {
-    if (%Int32.lt(n#38, 0)) {
+  fn positive#16(n#48: Int32): Int32 throws Bubble {
+    if (%Int32.lt(n#48, 0)) {
       (bubble()^): Void;
     }
-    return n#38;
+    return n#48;
   }
 
-  fn checked#13(n#39: Int32): Int32 {
-    return (orelse(positive#12(n#39)^, (panic()): Int32)): Int32;
+  fn checked#17(n#49: Int32): Int32 {
+    return (orelse(positive#16(n#49)^, (panic()): Int32)): Int32;
   }
 
-  export fn stops#14(): Int32 {
+  export fn stops#18(): Int32 {
     return (value { (panic()): Void; 1 }): Int32;
   }
 
-  fn orZero#15(x#40: Int32?): Int32 {
+  fn orZero#19(x#50: Int32?): Int32 {
     {
-      if (isNull(x#40)) {
+      if (isNull(x#50)) {
         return 0;
       } else {
-        return (nonNull(x#40)): Int32;
+        return (nonNull(x#50)): Int32;
       }
     }
   }
 
-  fn reason#16(n#41: Int32, why#42: String?): String {
-    return (orelse((value { positive#12(n#41)^; "ok" }): String, (if (isNull(why#42)) "fails" else (nonNull(why#42)): String): String)): String;
+  fn reason#20(n#51: Int32, why#52: String?): String {
+    return (orelse((value { positive#16(n#51)^; "ok" }): String, (if (isNull(why#52)) "fails" else (nonNull(why#52)): String): String)): String;
   }
 
-  fn varying#17(): Void {
-    var maybe#43: Int32? = (null): Int32?;
-    ~console#46.log#45(isNull(maybe#43).toString#48());
-    maybe#43 = (asNullable(3)): Int32?;
-    ~console#46.log#45(%Boolean.not(isNull(maybe#43)).toString#48());
+  fn varying#21(): Void {
+    var maybe#53: Int32? = (null): Int32?;
+    ~console#56.log#55(isNull(maybe#53).toString#58());
+    maybe#53 = (asNullable(3)): Int32?;
+    ~console#56.log#55(%Boolean.not(isNull(maybe#53)).toString#58());
   }
 
-  let list#18: Node#1;
+  let list#22: Node#1;
 
-  let tail#19: Node#1?;
+  let tail#23: Node#1?;
 
-  let fallback#20: Int32;
+  fn pairIf#24(present#61: Boolean): Pair#26<String, Int32>? {
+    if (present#61) {
+      return (asNullable(new constructor#62<String, Int32>("k", 1))): Pair#26<String, Int32>?;
+    } else {
+      return (null): Pair#26<String, Int32>?;
+    }
+  }
+
+  let pair#29: Pair#26<String, Int32>?;
+
+  let fallback#30: Int32;
+
+  class Reader#2 {
+    var position#7: Int32;
+    constructor constructor#9(position#66: Int32): Reader#2 {
+      this.position#7 = position#66;
+    }
+    method read#8(n#65: Int32): Int32 throws Bubble {
+      this.position#7 = %Int32.add(this.position#7, 1);
+      return positive#16(n#65)^;
+    }
+  }
+
+  let reader#31: Reader#2;
 
   init {
-    init ~console#46 = getConsole#51(omitted);
-    ~console#46.log#45(describe#6((null): Int32?));
-    ~console#46.log#45(describe#6((asNullable(41)): Int32?));
-    ~console#46.log#45((value { let subject#49: String? = firstWord#7((asNullable("hi")): String?); (if (isNull(subject#49)) "nothing" else (nonNull(subject#49)): String): String }): String);
-    ~console#46.log#45((value { let subject#50: String? = firstWord#7((asNullable("")): String?); (if (isNull(subject#50)) "nothing" else (nonNull(subject#50)): String): String }): String);
-    ~console#46.log#45(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(same#8((null): String?, (null): String?).toString#48(), " "), same#8((asNullable("a")): String?, (null): String?).toString#48()), " "), same#8((null): String?, (asNullable("a")): String?).toString#48()), " "), same#8((asNullable("a")): String?, (asNullable("a")): String?).toString#48()));
-    ~console#46.log#45(%String.cat(%String.cat(%String.cat(%String.cat(sameInt#9((asNullable(1)): Int32?, (asNullable(2)): Int32?).toString#48(), " "), sameInt#9((asNullable(3)): Int32?, (asNullable(3)): Int32?).toString#48()), " "), sameInt#9((null): Int32?, (asNullable(3)): Int32?).toString#48()));
-    ~console#46.log#45(%String.cat(%String.cat(parse#10("12").toString#27(omitted), " "), parse#10("x").toString#27(omitted)));
-    ~console#46.log#45(%String.cat(%String.cat(%String.cat(%String.cat(halved#11("12", 2).toString#27(omitted), " "), halved#11("x", 2).toString#27(omitted)), " "), halved#11("12", 0).toString#27(omitted)));
-    ~console#46.log#45(checked#13(7).toString#27(omitted));
-    ~console#46.log#45(%String.cat(%String.cat(orZero#15((null): Int32?).toString#27(omitted), " "), orZero#15((asNullable(5)): Int32?).toString#27(omitted)));
-    varying#17();
-    init list#18 = new constructor#5(1, (asNullable(new constructor#5(2, (asNullable(new constructor#5(3, (null): Node#1?))): Node#1?))): Node#1?);
-    ~console#46.log#45(list#18.last#4().toString#27(omitted));
-    init tail#19 = list#18.next#3;
-    if (%Boolean.not(isNull(tail#19))) {
-      ~console#46.log#45(((nonNull(tail#19)): Node#1).value#2.toString#27(omitted));
+    init ~console#56 = getConsole#67(omitted);
+    ~console#56.log#55(describe#10((null): Int32?));
+    ~console#56.log#55(describe#10((asNullable(41)): Int32?));
+    ~console#56.log#55((value { let subject#59: String? = firstWord#11((asNullable("hi")): String?); (if (isNull(subject#59)) "nothing" else (nonNull(subject#59)): String): String }): String);
+    ~console#56.log#55((value { let subject#60: String? = firstWord#11((asNullable("")): String?); (if (isNull(subject#60)) "nothing" else (nonNull(subject#60)): String): String }): String);
+    ~console#56.log#55(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(same#12((null): String?, (null): String?).toString#58(), " "), same#12((asNullable("a")): String?, (null): String?).toString#58()), " "), same#12((null): String?, (asNullable("a")): String?).toString#58()), " "), same#12((asNullable("a")): String?, (asNullable("a")): String?).toString#58()));
+    ~console#56.log#55(%String.cat(%String.cat(%String.cat(%String.cat(sameInt#13((asNullable(1)): Int32?, (asNullable(2)): Int32?).toString#58(), " "), sameInt#13((asNullable(3)): Int32?, (asNullable(3)): Int32?).toString#58()), " "), sameInt#13((null): Int32?, (asNullable(3)): Int32?).toString#58()));
+    ~console#56.log#55(%String.cat(%String.cat(parse#14("12").toString#37(omitted), " "), parse#14("x").toString#37(omitted)));
+    ~console#56.log#55(%String.cat(%String.cat(%String.cat(%String.cat(halved#15("12", 2).toString#37(omitted), " "), halved#15("x", 2).toString#37(omitted)), " "), halved#15("12", 0).toString#37(omitted)));
+    ~console#56.log#55(checked#17(7).toString#37(omitted));
+    ~console#56.log#55(%String.cat(%String.cat(orZero#19((null): Int32?).toString#37(omitted), " "), orZero#19((asNullable(5)): Int32?).toString#37(omitted)));
+    varying#21();
+    init list#22 = new constructor#6(1, (asNullable(new constructor#6(2, (asNullable(new constructor#6(3, (null): Node#1?))): Node#1?))): Node#1?);
+    ~console#56.log#55(list#22.last#5().toString#37(omitted));
+    init tail#23 = list#22.next#4;
+    if (%Boolean.not(isNull(tail#23))) {
+      ~console#56.log#55(((nonNull(tail#23)): Node#1).value#3.toString#37(omitted));
     }
-    (orelse(positive#12(%Int32.neg(1))^, ~console#46.log#45("negative"))): Void;
-    init fallback#20 = (orelse(positive#12(%Int32.neg(2))^, 0)): Int32;
-    ~console#46.log#45(fallback#20.toString#27(omitted));
-    ~console#46.log#45(%String.cat(%String.cat(%String.cat(%String.cat(reason#16(1, (null): String?), " "), reason#16(%Int32.neg(1), (null): String?)), " "), reason#16(%Int32.neg(1), (asNullable("bad")): String?)));
+    init pair#29 = pairIf#24(true);
+    if (%Boolean.not(isNull(pair#29))) {
+      ~console#56.log#55(%String.cat(%String.cat(((nonNull(pair#29)): Pair#26<String, Int32>).key#63, " "), ((nonNull(pair#29)): Pair#26<String, Int32>).value#64.toString#37(omitted)));
+    }
+    (orelse(positive#16(%Int32.neg(1))^, ~console#56.log#55("negative"))): Void;
+    init fallback#30 = (orelse(positive#16(%Int32.neg(2))^, 0)): Int32;
+    ~console#56.log#55(fallback#30.toString#37(omitted));
+    ~console#56.log#55(%String.cat(%String.cat(%String.cat(%String.cat(reason#20(1, (null): String?), " "), reason#20(%Int32.neg(1), (null): String?)), " "), reason#20(%Int32.neg(1), (asNullable("bad")): String?)));
+    init reader#31 = new constructor#9(0);
+    ~console#56.log#55(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(reader#31.position#7.toString#37(omitted), " "), ((orelse(reader#31.read#8(%Int32.neg(1))^, %Int32.neg(1))): Int32).toString#37(omitted)), " "), reader#31.position#7.toString#37(omitted)), " "), ((orelse(reader#31.read#8(4)^, %Int32.neg(1))): Int32).toString#37(omitted)), " "), reader#31.position#7.toString#37(omitted)));
   }
 }

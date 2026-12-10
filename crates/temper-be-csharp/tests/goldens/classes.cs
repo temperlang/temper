@@ -131,12 +131,14 @@ public static class ClassesGlobal
         console.Log((new Point(1, 2).Eq(new Point(1, 2)) ? "true" : "false") + " " + (!new Point(1, 2).Eq(new Point(2, 1)) ? "true" : "false"));
         console.Log(new Holder(new Loose(3), "a").Eq(new Holder(new Loose(-3), "a")) ? "true" : "false");
         Loose loose = new Loose(2);
-        string @string = (loose.Mirrors(new Loose(-2)) ? "true" : "false") + " ";
+        string @string2 = (loose.Mirrors(new Loose(-2)) ? "true" : "false") + " ";
         Loose? left = MaybeLoose(-2);
+        string value1 = @string2 + ((left == null ? false : left.Eq(loose)) ? "true" : "false") + " ";
         Loose left2 = loose;
         Loose? right = MaybeLoose(0);
+        string @string = value1 + ((right == null ? false : left2.Eq(right)) ? "true" : "false") + " ";
         Loose? left3 = MaybeLoose(0);
-        console.Log(@string + ((left == null ? false : left.Eq(loose)) ? "true" : "false") + " " + ((right == null ? false : left2.Eq(right)) ? "true" : "false") + " " + (!(left3 == null ? false : left3.Eq(loose)) ? "true" : "false"));
+        console.Log(@string + (!(left3 == null ? false : left3.Eq(loose)) ? "true" : "false"));
         string matched;
         Loose? subject = MaybeLoose(-2);
         matched = (subject == null ? false : subject.Eq(loose)) ? "loose" : "other";

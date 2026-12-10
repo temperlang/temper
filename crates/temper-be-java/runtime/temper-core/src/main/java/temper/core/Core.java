@@ -2031,6 +2031,409 @@ public final class Core {
             }
         }
     }
+
+    public static final class BytesBuilder {
+        private byte[] bytes = new byte[16];
+        private int length = 0;
+
+        public int length() {
+            return length;
+        }
+
+        public void append(byte[] more) {
+            int at = reserve(more.length);
+            System.arraycopy(more, 0, bytes, at, more.length);
+        }
+
+        public byte[] toByteArray() {
+            return Arrays.copyOf(bytes, length);
+        }
+
+        private int reserve(int size) {
+            int at = length;
+            int need = at + size;
+            if (need > bytes.length) {
+                bytes = Arrays.copyOf(bytes, Math.max(need, bytes.length * 2));
+            }
+            length = need;
+            return at;
+        }
+    }
+
+    private static void checkSpan(int length, int offset, int size) {
+        if (offset < 0) {
+            throw indexOutOfBounds(offset, length);
+        }
+        if (offset > length - size) {
+            throw indexOutOfBounds(Math.max(offset, length), length);
+        }
+    }
+
+    private static AssertionError outOfRange(long value, String width) {
+        return new AssertionError("value " + value + " out of range for " + width);
+    }
+
+    private static int u8(byte[] b, int at) {
+        return b[at] & 0xFF;
+    }
+
+    private static int u16Be(byte[] b, int at) {
+        return u8(b, at) << 8 | u8(b, at + 1);
+    }
+
+    private static int u16Le(byte[] b, int at) {
+        return u8(b, at) | u8(b, at + 1) << 8;
+    }
+
+    private static int i32Be(byte[] b, int at) {
+        return u8(b, at) << 24 | u8(b, at + 1) << 16 | u8(b, at + 2) << 8 | u8(b, at + 3);
+    }
+
+    private static int i32Le(byte[] b, int at) {
+        return u8(b, at) | u8(b, at + 1) << 8 | u8(b, at + 2) << 16 | u8(b, at + 3) << 24;
+    }
+
+    private static long i64Be(byte[] b, int at) {
+        return (long) i32Be(b, at) << 32 | i32Be(b, at + 4) & 0xFFFF_FFFFL;
+    }
+
+    private static void writeBits(byte[] b, int at, long v, int size, boolean little) {
+        if (little) {
+            for (int i = 0; i < size; i += 1) {
+                b[at + i] = (byte) (v >>> (8 * i));
+            }
+        } else {
+            for (int i = 0; i < size; i += 1) {
+                b[at + i] = (byte) (v >>> (8 * (size - 1 - i)));
+            }
+        }
+    }
+
+    private static long checked(long value, long low, long high, String width) {
+        if (value < low || value > high) {
+            throw outOfRange(value, width);
+        }
+        return value;
+    }
+
+    public static int float64ToFloat32Bits(double value) {
+        if (Double.isNaN(value)) {
+            return 0x7FC0_0000;
+        }
+        return Float.floatToRawIntBits((float) value);
+    }
+
+    public static double float64FromFloat32Bits(int bits) {
+        return Float.intBitsToFloat(bits);
+    }
+
+    public static double float64RoundToFloat32(double value) {
+        return (float) value;
+    }
+
+    private static long f32Bits(double value) {
+        return float64ToFloat32Bits(value) & 0xFFFF_FFFFL;
+    }
+
+    private static void append(BytesBuilder bb, long bits, int size, boolean little) {
+        int at = bb.reserve(size);
+        writeBits(bb.bytes, at, bits, size, little);
+    }
+
+    public static int bytesLength(byte[] b) {
+        return b.length;
+    }
+
+    public static int bytesGet(byte[] b, int index) {
+        checkSpan(b.length, index, 1);
+        return u8(b, index);
+    }
+
+    public static int bytesGetI8(byte[] b, int offset) {
+        checkSpan(b.length, offset, 1);
+        return b[offset];
+    }
+
+    public static int bytesGetU16Be(byte[] b, int offset) {
+        checkSpan(b.length, offset, 2);
+        return u16Be(b, offset);
+    }
+
+    public static int bytesGetU16Le(byte[] b, int offset) {
+        checkSpan(b.length, offset, 2);
+        return u16Le(b, offset);
+    }
+
+    public static int bytesGetI16Be(byte[] b, int offset) {
+        checkSpan(b.length, offset, 2);
+        return (short) u16Be(b, offset);
+    }
+
+    public static int bytesGetI16Le(byte[] b, int offset) {
+        checkSpan(b.length, offset, 2);
+        return (short) u16Le(b, offset);
+    }
+
+    public static int bytesGetI32Be(byte[] b, int offset) {
+        checkSpan(b.length, offset, 4);
+        return i32Be(b, offset);
+    }
+
+    public static int bytesGetI32Le(byte[] b, int offset) {
+        checkSpan(b.length, offset, 4);
+        return i32Le(b, offset);
+    }
+
+    public static long bytesGetU32Be(byte[] b, int offset) {
+        return bytesGetI32Be(b, offset) & 0xFFFF_FFFFL;
+    }
+
+    public static long bytesGetU32Le(byte[] b, int offset) {
+        return bytesGetI32Le(b, offset) & 0xFFFF_FFFFL;
+    }
+
+    public static long bytesGetI64Be(byte[] b, int offset) {
+        checkSpan(b.length, offset, 8);
+        return i64Be(b, offset);
+    }
+
+    public static long bytesGetI64Le(byte[] b, int offset) {
+        checkSpan(b.length, offset, 8);
+        return Long.reverseBytes(i64Be(b, offset));
+    }
+
+    public static double bytesGetF32Be(byte[] b, int offset) {
+        return Float.intBitsToFloat(bytesGetI32Be(b, offset));
+    }
+
+    public static double bytesGetF32Le(byte[] b, int offset) {
+        return Float.intBitsToFloat(bytesGetI32Le(b, offset));
+    }
+
+    public static double bytesGetF64Be(byte[] b, int offset) {
+        return Double.longBitsToDouble(bytesGetI64Be(b, offset));
+    }
+
+    public static double bytesGetF64Le(byte[] b, int offset) {
+        return Double.longBitsToDouble(bytesGetI64Le(b, offset));
+    }
+
+    public static byte[] bytesSlice(byte[] b, int begin, int end) {
+        int length = b.length;
+        begin = Math.min(Math.max(begin, 0), length);
+        end = Math.max(begin, Math.min(Math.max(end, 0), length));
+        return Arrays.copyOfRange(b, begin, end);
+    }
+
+    public static byte[] bytesConcat(List<byte[]> parts) {
+        int total = 0;
+        for (byte[] part : parts) {
+            total += part.length;
+        }
+        byte[] out = new byte[total];
+        int at = 0;
+        for (byte[] part : parts) {
+            System.arraycopy(part, 0, out, at, part.length);
+            at += part.length;
+        }
+        return out;
+    }
+
+    public static boolean bytesEq(byte[] a, byte[] b) {
+        return Arrays.equals(a, b);
+    }
+
+    public static BytesBuilder bytesBuilderConstructor() {
+        return new BytesBuilder();
+    }
+
+    public static void bytesBuilderAppend(BytesBuilder bb, byte[] b) {
+        bb.append(b);
+    }
+
+    public static void bytesBuilderAppendUtf8(BytesBuilder bb, String s) {
+        bb.append(stringToUtf8(s));
+    }
+
+    public static byte[] bytesBuilderToBytes(BytesBuilder bb) {
+        return bb.toByteArray();
+    }
+
+    public static void bytesBuilderAppendU8(BytesBuilder bb, int value) {
+        append(bb, checked(value, 0, 0xFF, "u8"), 1, false);
+    }
+
+    public static void bytesBuilderAppendI8(BytesBuilder bb, int value) {
+        append(bb, checked(value, -0x80, 0x7F, "i8"), 1, false);
+    }
+
+    public static void bytesBuilderAppendU16Be(BytesBuilder bb, int value) {
+        append(bb, checked(value, 0, 0xFFFF, "u16"), 2, false);
+    }
+
+    public static void bytesBuilderAppendU16Le(BytesBuilder bb, int value) {
+        append(bb, checked(value, 0, 0xFFFF, "u16"), 2, true);
+    }
+
+    public static void bytesBuilderAppendI16Be(BytesBuilder bb, int value) {
+        append(bb, checked(value, -0x8000, 0x7FFF, "i16"), 2, false);
+    }
+
+    public static void bytesBuilderAppendI16Le(BytesBuilder bb, int value) {
+        append(bb, checked(value, -0x8000, 0x7FFF, "i16"), 2, true);
+    }
+
+    public static void bytesBuilderAppendI32Be(BytesBuilder bb, int value) {
+        append(bb, value, 4, false);
+    }
+
+    public static void bytesBuilderAppendI32Le(BytesBuilder bb, int value) {
+        append(bb, value, 4, true);
+    }
+
+    public static void bytesBuilderAppendU32Be(BytesBuilder bb, long value) {
+        append(bb, checked(value, 0, 0xFFFF_FFFFL, "u32"), 4, false);
+    }
+
+    public static void bytesBuilderAppendU32Le(BytesBuilder bb, long value) {
+        append(bb, checked(value, 0, 0xFFFF_FFFFL, "u32"), 4, true);
+    }
+
+    public static void bytesBuilderAppendI64Be(BytesBuilder bb, long value) {
+        append(bb, value, 8, false);
+    }
+
+    public static void bytesBuilderAppendI64Le(BytesBuilder bb, long value) {
+        append(bb, value, 8, true);
+    }
+
+    public static void bytesBuilderAppendF32Be(BytesBuilder bb, double value) {
+        append(bb, f32Bits(value), 4, false);
+    }
+
+    public static void bytesBuilderAppendF32Le(BytesBuilder bb, double value) {
+        append(bb, f32Bits(value), 4, true);
+    }
+
+    public static void bytesBuilderAppendF64Be(BytesBuilder bb, double value) {
+        append(bb, Double.doubleToLongBits(value), 8, false);
+    }
+
+    public static void bytesBuilderAppendF64Le(BytesBuilder bb, double value) {
+        append(bb, Double.doubleToLongBits(value), 8, true);
+    }
+
+    public static void bytesBuilderSetU8(BytesBuilder bb, int offset, int value) {
+        checkSpan(bb.length, offset, 1);
+        writeBits(bb.bytes, offset, checked(value, 0, 0xFF, "u8"), 1, false);
+    }
+
+    public static void bytesBuilderSetI8(BytesBuilder bb, int offset, int value) {
+        checkSpan(bb.length, offset, 1);
+        writeBits(bb.bytes, offset, checked(value, -0x80, 0x7F, "i8"), 1, false);
+    }
+
+    public static void bytesBuilderSetU16Be(BytesBuilder bb, int offset, int value) {
+        checkSpan(bb.length, offset, 2);
+        writeBits(bb.bytes, offset, checked(value, 0, 0xFFFF, "u16"), 2, false);
+    }
+
+    public static void bytesBuilderSetU16Le(BytesBuilder bb, int offset, int value) {
+        checkSpan(bb.length, offset, 2);
+        writeBits(bb.bytes, offset, checked(value, 0, 0xFFFF, "u16"), 2, true);
+    }
+
+    public static void bytesBuilderSetI16Be(BytesBuilder bb, int offset, int value) {
+        checkSpan(bb.length, offset, 2);
+        writeBits(bb.bytes, offset, checked(value, -0x8000, 0x7FFF, "i16"), 2, false);
+    }
+
+    public static void bytesBuilderSetI16Le(BytesBuilder bb, int offset, int value) {
+        checkSpan(bb.length, offset, 2);
+        writeBits(bb.bytes, offset, checked(value, -0x8000, 0x7FFF, "i16"), 2, true);
+    }
+
+    public static void bytesBuilderSetI32Be(BytesBuilder bb, int offset, int value) {
+        checkSpan(bb.length, offset, 4);
+        writeBits(bb.bytes, offset, value, 4, false);
+    }
+
+    public static void bytesBuilderSetI32Le(BytesBuilder bb, int offset, int value) {
+        checkSpan(bb.length, offset, 4);
+        writeBits(bb.bytes, offset, value, 4, true);
+    }
+
+    public static void bytesBuilderSetU32Be(BytesBuilder bb, int offset, long value) {
+        checkSpan(bb.length, offset, 4);
+        writeBits(bb.bytes, offset, checked(value, 0, 0xFFFF_FFFFL, "u32"), 4, false);
+    }
+
+    public static void bytesBuilderSetU32Le(BytesBuilder bb, int offset, long value) {
+        checkSpan(bb.length, offset, 4);
+        writeBits(bb.bytes, offset, checked(value, 0, 0xFFFF_FFFFL, "u32"), 4, true);
+    }
+
+    public static void bytesBuilderSetI64Be(BytesBuilder bb, int offset, long value) {
+        checkSpan(bb.length, offset, 8);
+        writeBits(bb.bytes, offset, value, 8, false);
+    }
+
+    public static void bytesBuilderSetI64Le(BytesBuilder bb, int offset, long value) {
+        checkSpan(bb.length, offset, 8);
+        writeBits(bb.bytes, offset, value, 8, true);
+    }
+
+    public static void bytesBuilderSetF32Be(BytesBuilder bb, int offset, double value) {
+        checkSpan(bb.length, offset, 4);
+        writeBits(bb.bytes, offset, f32Bits(value), 4, false);
+    }
+
+    public static void bytesBuilderSetF32Le(BytesBuilder bb, int offset, double value) {
+        checkSpan(bb.length, offset, 4);
+        writeBits(bb.bytes, offset, f32Bits(value), 4, true);
+    }
+
+    public static void bytesBuilderSetF64Be(BytesBuilder bb, int offset, double value) {
+        checkSpan(bb.length, offset, 8);
+        writeBits(bb.bytes, offset, Double.doubleToLongBits(value), 8, false);
+    }
+
+    public static void bytesBuilderSetF64Le(BytesBuilder bb, int offset, double value) {
+        checkSpan(bb.length, offset, 8);
+        writeBits(bb.bytes, offset, Double.doubleToLongBits(value), 8, true);
+    }
+
+    public static byte[] stringToUtf8(String s) {
+        int n = s.length();
+        char[] chars = null;
+        for (int i = 0; i < n; i += 1) {
+            char c = s.charAt(i);
+            if (Character.isHighSurrogate(c) && i + 1 < n && Character.isLowSurrogate(s.charAt(i + 1))) {
+                i += 1;
+            } else if (Character.isSurrogate(c)) {
+                if (chars == null) {
+                    chars = s.toCharArray();
+                }
+                chars[i] = '\uFFFD';
+            }
+        }
+        if (chars == null) {
+            return s.getBytes(StandardCharsets.UTF_8);
+        }
+        return new String(chars).getBytes(StandardCharsets.UTF_8);
+    }
+
+    public static String stringFromUtf8(byte[] b) {
+        try {
+            return StandardCharsets.UTF_8.newDecoder().decode(ByteBuffer.wrap(b)).toString();
+        } catch (CharacterCodingException e) {
+            throw bubble();
+        }
+    }
+
+    public static String fromValidUtf8(byte[] b, int begin, int end) {
+        return new String(b, begin, end - begin, StandardCharsets.UTF_8);
+    }
 }
 
 final class WrapFunctionGenerator<T> extends Generator<T> {

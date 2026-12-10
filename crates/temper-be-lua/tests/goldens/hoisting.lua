@@ -6,7 +6,7 @@ local calls
 ---@param b boolean
 ---@return boolean
 local function noisy(b)
-  calls = temper.int32_add(calls, 1)
+  calls = calls + 1 > 2147483647 and calls + 1 - 4294967296 or calls + 1
   return b
 end
 
@@ -77,7 +77,7 @@ end
 ---@param b integer
 ---@return integer
 local function sum(a, b)
-  return temper.int32_add(a, b)
+  return a + b < -2147483648 and a + b + 4294967296 or (a + b > 2147483647 and a + b - 4294967296 or a + b)
 end
 
 ---@param x string|temper.Null
@@ -103,7 +103,7 @@ local function firstHalf(ns)
       repeat
         local t, t_1, t_2 = temper.pcall(function()
           if temper.list_get(ns, i) < 0 then
-            i = temper.int32_add(i, 1)
+            i = i + 1 > 2147483647 and i + 1 - 4294967296 or i + 1
             return "continue", "flow"
           end
           if temper.list_get(ns, i) == 0 then
@@ -121,7 +121,7 @@ local function firstHalf(ns)
           jump = "break"
           break
         end
-        i = temper.int32_add(i, 1)
+        i = i + 1 > 2147483647 and i + 1 - 4294967296 or i + 1
       until true
       if jump == "break" then
         break
@@ -146,7 +146,7 @@ local function halfOr(n)
   elseif t_2 == "return" then
     return t_1
   end
-  return temper.int32_add(h, 1)
+  return h + 1 > 2147483647 and h + 1 - 4294967296 or h + 1
 end
 
 ---@param n integer
@@ -164,7 +164,7 @@ local function pairsUpTo(n)
             repeat
               local t_3, t_4, t_5 = temper.pcall(function()
                 if j > temper.int32_sub(temper.int32_add(i, half(2)), 1) then
-                  i = temper.int32_add(i, 1)
+                  i = i + 1 > 2147483647 and i + 1 - 4294967296 or i + 1
                   return "continue_outer", "flow"
                 end
                 if i == 3 then
@@ -172,19 +172,19 @@ local function pairsUpTo(n)
                 end
                 local t, t_1, t_2 = temper.pcall(function()
                   if j == 1 then
-                    j = temper.int32_add(j, 1)
+                    j = j + 1 > 2147483647 and j + 1 - 4294967296 or j + 1
                     return "continue", "flow"
                   end
                   count = temper.int32_add(count, temper.int32_add(1, half(0)))
                 end)
                 if not t then
-                  count = temper.int32_add(count, 100)
+                  count = count + 100 > 2147483647 and count + 100 - 4294967296 or count + 100
                 elseif t_1 == "continue" then
                   return "continue", "flow"
                 end
               end)
               if not t_3 then
-                count = temper.int32_add(count, 1000)
+                count = count + 1000 > 2147483647 and count + 1000 - 4294967296 or count + 1000
               elseif t_4 == "continue_outer" then
                 jump = "continue"
                 break
@@ -194,7 +194,7 @@ local function pairsUpTo(n)
               elseif t_4 == "continue" then
                 break
               end
-              j = temper.int32_add(j, 1)
+              j = j + 1 > 2147483647 and j + 1 - 4294967296 or j + 1
             until true
             if jump then
               break
@@ -204,7 +204,7 @@ local function pairsUpTo(n)
             break
           end
         end
-        i = temper.int32_add(i, 1)
+        i = i + 1 > 2147483647 and i + 1 - 4294967296 or i + 1
       until true
       if jump == "break" then
         break

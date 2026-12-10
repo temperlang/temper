@@ -158,7 +158,6 @@ function both() {
     x = (t + 1) | 0;
     t$5 = t;
   }
-  const t$7 = t$5;
   /** @type {number} */
   let t$6;
   {
@@ -166,41 +165,39 @@ function both() {
     y = (t2 + 1) | 0;
     t$6 = t2;
   }
-  const locals = (t$7 + t$6) | 0;
+  const locals = (t$5 + t$6) | 0;
   const p = new Counter(100);
   const q = new Counter(1000);
   /** @type {number} */
-  let t$8;
+  let t$7;
   {
     const t3 = p.n;
     p.n = (t3 + 1) | 0;
-    t$8 = t3;
+    t$7 = t3;
   }
-  const t$10 = t$8;
   /** @type {number} */
-  let t$9;
+  let t$8;
   {
     const t4 = q.n;
     q.n = (t4 + 1) | 0;
-    t$9 = t4;
+    t$8 = t4;
   }
-  const fields = (t$10 + t$9) | 0;
+  const fields = (t$7 + t$8) | 0;
   /** @type {number} */
-  let t$11;
+  let t$9;
   {
     const t5 = p.n;
     p.n = (t5 + 1) | 0;
-    t$11 = t5;
+    t$9 = t5;
   }
-  const t$13 = t$11;
   /** @type {number} */
-  let t$12;
+  let t$10;
   {
     const t6 = p.n;
     p.n = (t6 + 1) | 0;
-    t$12 = t6;
+    t$10 = t6;
   }
-  const same = (t$13 + t$12) | 0;
+  const same = (t$9 + t$10) | 0;
   /** @type {number[]} */
   const a = [];
   a.push(3);
@@ -209,23 +206,22 @@ function both() {
   b.push(30);
   const i = 0;
   /** @type {number} */
-  let t$14;
+  let t$11;
   {
     const k = i;
     const t7 = listedGet(a, k);
     listBuilderSet(a, k, (t7 + 1) | 0);
-    t$14 = t7;
+    t$11 = t7;
   }
-  const t$16 = t$14;
   /** @type {number} */
-  let t$15;
+  let t$12;
   {
     const k2 = i;
     const t8 = listedGet(b, k2);
     listBuilderSet(b, k2, (t8 + 1) | 0);
-    t$15 = t8;
+    t$12 = t8;
   }
-  const items = (t$16 + t$15) | 0;
+  const items = (t$11 + t$12) | 0;
   console.log(`${locals} ${x} ${y} ${fields} ${same} ${p.n} ${q.n} ${items} ${listedGet(a, 0)} ${listedGet(b, 0)}`);
 }
 
@@ -238,21 +234,21 @@ function bump(key) {
     tally.set(key, (mappedGet(tally, key) - 1) | 0);
   }
   /** @type {number} */
-  let t$17;
+  let t$13;
   {
     const t = mappedGet(tally, key);
     tally.set(key, (t + 1) | 0);
-    t$17 = t;
+    t$13 = t;
   }
-  const before = t$17;
+  const before = t$13;
   /** @type {number} */
-  let t$18;
+  let t$14;
   {
     const t2 = (mappedGet(tally, key) + 1) | 0;
     tally.set(key, t2);
-    t$18 = t2;
+    t$14 = t2;
   }
-  const after = t$18;
+  const after = t$14;
   return (before + after) | 0;
 }
 
@@ -411,27 +407,27 @@ console.log(`${built.length} ${listedGetOr(/** @type {string[]} */ (built), 5, "
 /** @type {Map<string, number>} */
 const m = mapConstructor(/** @type {any} */ (Object.freeze([pairConstructor("a", 1), pairConstructor("b", 2)])));
 /** @type {number} */
-let t$19;
+let t$15;
 try {
-  t$19 = mappedGet(m, "b");
+  t$15 = mappedGet(m, "b");
 } catch {
-  t$19 = -1;
+  t$15 = -1;
 }
 /** @type {number} */
-let t$20;
+let t$16;
 try {
-  t$20 = mappedGet(m, "c");
+  t$16 = mappedGet(m, "c");
 } catch {
-  t$20 = -1;
+  t$16 = -1;
 }
-console.log(`${t$19} ${t$20} ${m.has("a")} ${m.size}`);
+console.log(`${t$15} ${t$16} ${m.has("a")} ${m.size}`);
 /** @type {Map<string, number | null>} */
 const mb = new Map();
 mb.set("q", 5);
 mb.set("n", null);
 console.log(`${(mb.has("q") ? /** @type {number | null} */ (mb.get("q")) : 0) ?? -2} ${(mb.has("n") ? /** @type {number | null} */ (mb.get("n")) : 0) ?? -2} ${mb.has("n")}`);
 /** @type {string | null} */
-let t$21;
+let t$17;
 {
   /** @type {number | null} */
   let subject6;
@@ -440,9 +436,9 @@ let t$21;
   } catch {
     subject6 = 0;
   }
-  t$21 = subject6 == null ? null : subject6.toString();
+  t$17 = subject6 == null ? null : subject6.toString();
 }
-console.log(t$21 ?? "null");
+console.log(t$17 ?? "null");
 console.log(Object.freeze(Array.from(mb.keys())).length.toString());
 indexed();
 both();
@@ -450,25 +446,25 @@ both();
 const tally = new Map();
 tally.set("k", 2);
 /** @type {number} */
-let t$22;
+let t$18;
 try {
-  t$22 = bump("k");
+  t$18 = bump("k");
 } catch {
-  t$22 = -1;
+  t$18 = -1;
 }
 /** @type {number} */
-let t$23;
+let t$19;
 try {
-  t$23 = bump("z");
+  t$19 = bump("z");
 } catch {
-  t$23 = -1;
+  t$19 = -1;
 }
 /** @type {number} */
-let t$24;
+let t$20;
 try {
-  t$24 = mappedGet(tally, "k");
+  t$20 = mappedGet(tally, "k");
 } catch {
-  t$24 = -1;
+  t$20 = -1;
 }
-console.log(`${t$22} ${t$23} ${t$24}`);
+console.log(`${t$18} ${t$19} ${t$20}`);
 console.log(`${firstSame(Object.freeze([1000]), Object.freeze([1000]))} ${firstSame(Object.freeze([1000]), Object.freeze([7]))}`);

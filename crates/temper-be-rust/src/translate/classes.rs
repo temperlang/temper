@@ -37,7 +37,8 @@ use crate::names::static_name;
 use crate::tree::{Bin, Block, Expr, Item, Member, Stmt, Unary};
 use std::collections::{HashMap, HashSet};
 use temper_tmpl::analysis::{
-    ancestors, home, is_plain_to_string, nominal_decl, reads_only_its_field, walk,
+    ancestors, home, is_plain_to_string, named_but, nominal_decl, reads_only_its_field, walk,
+    walk_but,
 };
 use temper_tmpl::naming::snake_case;
 use temper_tmpl::qname::{is_external, library_of};
@@ -82,6 +83,75 @@ pub(crate) fn index(p: &Program) -> HashMap<DeclId, NodeId> {
 /// [`Translator::plan_accessors`] says.
 const UNUSED: &str = "#[allow(dead_code)]\n";
 const UNUSED_PUB: &str = "#[allow(dead_code)]\npub";
+
+pub(crate) fn unused_members(p: &Program) -> HashSet<DeclId> {
+    let mut bodies: HashMap<DeclId, NodeId> = HashMap::new();
+    if temper_tmpl::host::files(p, &[".rs"]).is_empty() {
+        for module in &p.modules {
+            for item in module.all_items() {
+                if let Node::Class { decl, members, .. } = p.nodes.get(item) {
+                    if !p.decls.get(decl).facts.contains(Facts::EXPORTED) {
+                        let inherited: HashSet<&str> = (ancestors(p, decl).into_iter())
+                            .flat_map(|i| p.decls.ids().filter(move |&d| p.decls.get(d).owner == i))
+                            .map(|d| p.name(d))
+                            .collect();
+                        for &m in p.nodes.list(members) {
+                            if let Node::StaticField { decl: d }
+                            | Node::Method { decl: d, .. }
+                            | Node::Function { decl: d, .. } = p.nodes.get(m)
+                            {
+                                if !inherited.contains(p.name(d)) {
+                                    bodies.insert(d, m);
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+    let inside: HashSet<NodeId> = bodies.values().copied().collect();
+    let mut live = HashSet::new();
+    let mut work = Vec::new();
+    for module in &p.modules {
+        for root in module.roots().chain(module.test_roots()) {
+            uses(p, root, |id| inside.contains(&id), &bodies, &mut live, &mut work);
+        }
+    }
+    while let Some(d) = work.pop() {
+        let own = bodies[&d];
+        uses(p, own, |id| id != own && inside.contains(&id), &bodies, &mut live, &mut work);
+    }
+    bodies.into_keys().filter(|d| !live.contains(d)).collect()
+}
+
+fn uses(
+    p: &Program,
+    node: NodeId,
+    skip: impl Fn(NodeId) -> bool,
+    bodies: &HashMap<DeclId, NodeId>,
+    live: &mut HashSet<DeclId>,
+    work: &mut Vec<DeclId>,
+) {
+    let mut found = Vec::new();
+    named_but(p, node, &skip, &mut |d| {
+        if p.decls.get(d).kind != DeclKind::StaticField {
+            found.push(d);
+        }
+    });
+    walk_but(p, node, &skip, &mut |id| match p.nodes.get(id) {
+        Node::CallMethod { method: d, .. }
+        | Node::GetField { field: d, .. }
+        | Node::SetField { field: d, .. }
+        | Node::GetStatic { target: d } => found.push(d),
+        _ => {}
+    });
+    for d in found {
+        if bodies.contains_key(&d) && live.insert(d) {
+            work.push(d);
+        }
+    }
+}
 
 /// A member's kind for overriding: a getter, a setter, or a method.
 fn slot(kind: DeclKind) -> DeclKind {
@@ -375,6 +445,13 @@ impl<'a> Translator<'a> {
         if self.is_private(decl) { "" } else { "pub" }
     }
 
+    fn used_vis(&self, decl: DeclId) -> &'static str {
+        match self.member_vis(decl) {
+            "pub" if self.unused_members.contains(&decl) => UNUSED_PUB,
+            vis => vis,
+        }
+    }
+
     /// A trait method's parameters and result, with concrete types:
     /// its parameters written out (`&self` first), their names, and its
     /// result.
@@ -450,7 +527,7 @@ impl<'a> Translator<'a> {
         let vis = if style == Params::Trait {
             ""
         } else {
-            self.allow_unused_type_params(decl, self.member_vis(decl))
+            self.allow_unused_type_params(decl, self.used_vis(decl))
         };
         Ok(Member::Fn {
             vis,
@@ -486,7 +563,7 @@ impl<'a> Translator<'a> {
                 value: Expr::path("OnceLock::new").call(Vec::new()),
             },
             Member::Fn {
-                vis: self.member_vis(decl),
+                vis: self.used_vis(decl),
                 name: self.name(decl),
                 params: Vec::new(),
                 result: Some(ty),

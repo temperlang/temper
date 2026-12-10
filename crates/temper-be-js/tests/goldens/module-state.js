@@ -11,6 +11,11 @@ export function tick() {
   ticks = (ticks + 1) | 0;
 }
 
+/** @param {number} n */
+export function store(n) {
+  stored = n;
+}
+
 /** @returns {string} */
 export function report() {
   return `${greeting} ${bump()} of ${limit} ${total}`;
@@ -53,6 +58,7 @@ let count = 0;
 const limit = 3;
 export let total = 10;
 export let ticks = 0;
+export let stored = 0;
 let local = 1;
 /** @type {readonly string[]} */
 const prefixes = Object.freeze(["p-"]);
@@ -63,3 +69,5 @@ console.log(report());
 console.log(report());
 console.log(`local ${local}`);
 console.log(`${Palette.warm.name} ${favorite.name}`);
+store(5);
+console.log(`stored ${stored}`);

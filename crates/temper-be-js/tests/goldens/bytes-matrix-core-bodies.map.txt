@@ -1,0 +1,270 @@
+# generated line:column -> source:line:column, and the text at each
+338:1 -> ../bytes-matrix.temper.md:10:5  /** <- let toHex(b: Bytes): String
+342:1 -> ../bytes-matrix.temper.md:10:5  function toHex(b) { <- let toHex(b: Bytes): String
+342:10 -> ../bytes-matrix.temper.md:10:9 (toHex)  toHex(b) { <- toHex(b: Bytes): String {
+342:15 -> ../bytes-matrix.temper.md:10:5  (b) { <- let toHex(b: Bytes): String
+343:3 -> ../bytes-matrix.temper.md:11:7  const out = [""]; <- let out = new StringBuilder(
+344:3 -> ../bytes-matrix.temper.md:12:7  { <- for (var i = 0; i < b.length
+345:5 -> ../bytes-matrix.temper.md:12:12  let i = 0; <- var i = 0; i < b.length; i +
+346:5 -> ../bytes-matrix.temper.md:12:7  while (i < b.length) { <- for (var i = 0; i < b.length
+347:7 -> ../bytes-matrix.temper.md:13:9  const v = bytesGet(b, i); <- let v = b[i];
+348:7 -> ../bytes-matrix.temper.md:14:9  if (v < 16) { <- if (v < 16) { out.append("0"
+349:9 -> ../bytes-matrix.temper.md:14:23  out[0] += "0"; <- out.append("0"); }
+351:7 -> ../bytes-matrix.temper.md:15:9  out[0] += v.toString(16); <- out.append(v.toString(16));
+352:7 -> ../bytes-matrix.temper.md:12:37  i = (i + 1) | 0; <- i += 1) {
+355:3 -> ../bytes-matrix.temper.md:17:7  return out[0]; <- out.toString()
+358:1 -> ../bytes-matrix.temper.md:20:5  /** <- let written(f: fn (BytesBuil
+362:1 -> ../bytes-matrix.temper.md:20:5  function written(f) { <- let written(f: fn (BytesBuil
+362:10 -> ../bytes-matrix.temper.md:20:9 (written)  written(f) { <- written(f: fn (BytesBuilder)
+362:17 -> ../bytes-matrix.temper.md:20:5  (f) { <- let written(f: fn (BytesBuil
+363:3 -> ../bytes-matrix.temper.md:21:7  const b = bytesBuilderConstr <- let b = new BytesBuilder();
+364:3 -> ../bytes-matrix.temper.md:22:7  f(b); <- f(b);
+365:3 -> ../bytes-matrix.temper.md:23:7  return bytesBuilderToBytes(b <- b.toBytes()
+368:1 -> ../bytes-matrix.temper.md:74:7  const bytes = Uint8Array.of( <- hex"00017f80ff80ff00017f",
+369:1 -> ../bytes-matrix.temper.md:75:7  const bytes2 = Uint8Array.of <- hex"000000000001010012343412
+370:1 -> ../bytes-matrix.temper.md:76:7  const bytes3 = Uint8Array.of <- hex"80000080ffffffff00000000
+371:1 -> ../bytes-matrix.temper.md:77:7  const bytes4 = Uint8Array.of <- hex"8000000000000080ffffffff
+372:1 -> ../bytes-matrix.temper.md:78:7  const bytes5 = Uint8Array.of <- hex"000000000000000000000001
+373:1 -> ../bytes-matrix.temper.md:79:7  const bytes6 = Uint8Array.of <- hex"800000000000000000000000
+374:1 -> ../bytes-matrix.temper.md:80:7  const bytes7 = Uint8Array.of <- hex"000000000000000080000000
+375:1 -> ../bytes-matrix.temper.md:81:7  const bytes8 = Uint8Array.of <- hex"000000000000000000000000
+376:1 -> ../bytes-matrix.temper.md:82:7  const bytes9 = Uint8Array.of <- hex"41007fc280dfbfe0a080ed9f
+377:1 -> ../bytes-matrix.temper.md:26:5  const int32Min = (-214748364 <- let int32Min = -2147483647 -
+378:1 -> ../bytes-matrix.temper.md:27:5  const int64Min_ = clampInt64 <- let int64Min = -922337203685
+379:1 -> ../bytes-matrix.temper.md:28:5  const two = 2.0; <- let two = 2.0;
+380:1 -> ../bytes-matrix.temper.md:29:5  /** @type {readonly number[] <- let u8s = [0, 1, 127, 128, 2
+381:1 -> ../bytes-matrix.temper.md:29:5  const u8s = Object.freeze([0 <- let u8s = [0, 1, 127, 128, 2
+382:1 -> ../bytes-matrix.temper.md:30:5  /** @type {readonly number[] <- let i8s = [-128, -1, 0, 1, 1
+383:1 -> ../bytes-matrix.temper.md:30:5  const i8s = Object.freeze([- <- let i8s = [-128, -1, 0, 1, 1
+384:1 -> ../bytes-matrix.temper.md:31:5  /** @type {readonly number[] <- let u16s = [0, 1, 0x1234, 0x
+385:1 -> ../bytes-matrix.temper.md:31:5  const u16s = Object.freeze([ <- let u16s = [0, 1, 0x1234, 0x
+386:1 -> ../bytes-matrix.temper.md:32:5  /** @type {readonly number[] <- let i16s = [-32768, -1, 0, 1
+387:1 -> ../bytes-matrix.temper.md:32:5  const i16s = Object.freeze([ <- let i16s = [-32768, -1, 0, 1
+388:1 -> ../bytes-matrix.temper.md:33:5  /** @type {readonly number[] <- let i32s = [int32Min, -1, 0,
+389:1 -> ../bytes-matrix.temper.md:33:5  const i32s = Object.freeze([ <- let i32s = [int32Min, -1, 0,
+390:1 -> ../bytes-matrix.temper.md:34:5  /** @type {readonly bigint[] <- let u32s = [0i64, 1i64, 0x12
+391:1 -> ../bytes-matrix.temper.md:34:5  const u32s = Object.freeze([ <- let u32s = [0i64, 1i64, 0x12
+392:1 -> ../bytes-matrix.temper.md:35:5  /** @type {readonly bigint[] <- let i64s = [int64Min, -1i64,
+393:1 -> ../bytes-matrix.temper.md:35:5  const i64s = Object.freeze([ <- let i64s = [int64Min, -1i64,
+394:1 -> ../bytes-matrix.temper.md:36:5  /** @type {readonly number[] <- let f32s = [
+395:1 -> ../bytes-matrix.temper.md:36:5  const f32s = Object.freeze([ <- let f32s = [
+396:1 -> ../bytes-matrix.temper.md:40:5  /** @type {readonly number[] <- let f64s = [
+397:1 -> ../bytes-matrix.temper.md:40:5  const f64s = Object.freeze([ <- let f64s = [
+398:1 -> ../bytes-matrix.temper.md:44:5  const text = "A\x00\x7f\x80߿ <- let text = "A\u{0}\u{7F}\u{8
+400:1 -> ../bytes-matrix.temper.md:49:15  /** @param {import("@temperl <- { b =>
+401:1 -> ../bytes-matrix.temper.md:49:15  function fn(b) { <- { b =>
+402:3 -> ../bytes-matrix.temper.md:50:9  { <- for (let v of u8s) { b.appen
+403:5 -> ../bytes-matrix.temper.md:50:9  const length = u8s.length; <- for (let v of u8s) { b.appen
+404:5 -> ../bytes-matrix.temper.md:50:9  let i = 0; <- for (let v of u8s) { b.appen
+405:5 -> ../bytes-matrix.temper.md:50:9  while (i < length) { <- for (let v of u8s) { b.appen
+406:7 -> ../bytes-matrix.temper.md:50:9  const v = listedGet(/** @typ <- for (let v of u8s) { b.appen
+407:7 -> ../bytes-matrix.temper.md:50:9  i = (i + 1) | 0; <- for (let v of u8s) { b.appen
+408:7 -> ../bytes-matrix.temper.md:50:30  bytesBuilderAppendU8(b, v); <- b.appendU8(v); }
+411:3 -> ../bytes-matrix.temper.md:51:9  { <- for (let v of i8s) { b.appen
+412:5 -> ../bytes-matrix.temper.md:51:9  const length = i8s.length; <- for (let v of i8s) { b.appen
+413:5 -> ../bytes-matrix.temper.md:51:9  let i = 0; <- for (let v of i8s) { b.appen
+414:5 -> ../bytes-matrix.temper.md:51:9  while (i < length) { <- for (let v of i8s) { b.appen
+415:7 -> ../bytes-matrix.temper.md:51:9  const v = listedGet(/** @typ <- for (let v of i8s) { b.appen
+416:7 -> ../bytes-matrix.temper.md:51:9  i = (i + 1) | 0; <- for (let v of i8s) { b.appen
+417:7 -> ../bytes-matrix.temper.md:51:30  bytesBuilderAppendI8(b, v); <- b.appendI8(v); }
+422:1 -> ../bytes-matrix.temper.md:53:15  /** @param {import("@temperl <- { b => for (let v of u16s) {
+423:1 -> ../bytes-matrix.temper.md:53:15  function fn2(b) { <- { b => for (let v of u16s) {
+424:3 -> ../bytes-matrix.temper.md:53:22  { <- for (let v of u16s) { b.appe
+425:5 -> ../bytes-matrix.temper.md:53:22  const length = u16s.length; <- for (let v of u16s) { b.appe
+426:5 -> ../bytes-matrix.temper.md:53:22  let i = 0; <- for (let v of u16s) { b.appe
+427:5 -> ../bytes-matrix.temper.md:53:22  while (i < length) { <- for (let v of u16s) { b.appe
+428:7 -> ../bytes-matrix.temper.md:53:22  const v = listedGet(/** @typ <- for (let v of u16s) { b.appe
+429:7 -> ../bytes-matrix.temper.md:53:22  i = (i + 1) | 0; <- for (let v of u16s) { b.appe
+430:7 -> ../bytes-matrix.temper.md:53:44  bytesBuilderAppendU16Be(b, v <- b.appendU16Be(v); b.appendU1
+431:7 -> ../bytes-matrix.temper.md:53:62  bytesBuilderAppendU16Le(b, v <- b.appendU16Le(v); } },
+436:1 -> ../bytes-matrix.temper.md:54:15  /** @param {import("@temperl <- { b => for (let v of i16s) {
+437:1 -> ../bytes-matrix.temper.md:54:15  function fn3(b) { <- { b => for (let v of i16s) {
+438:3 -> ../bytes-matrix.temper.md:54:22  { <- for (let v of i16s) { b.appe
+439:5 -> ../bytes-matrix.temper.md:54:22  const length = i16s.length; <- for (let v of i16s) { b.appe
+440:5 -> ../bytes-matrix.temper.md:54:22  let i = 0; <- for (let v of i16s) { b.appe
+441:5 -> ../bytes-matrix.temper.md:54:22  while (i < length) { <- for (let v of i16s) { b.appe
+442:7 -> ../bytes-matrix.temper.md:54:22  const v = listedGet(/** @typ <- for (let v of i16s) { b.appe
+443:7 -> ../bytes-matrix.temper.md:54:22  i = (i + 1) | 0; <- for (let v of i16s) { b.appe
+444:7 -> ../bytes-matrix.temper.md:54:44  bytesBuilderAppendI16Be(b, v <- b.appendI16Be(v); b.appendI1
+445:7 -> ../bytes-matrix.temper.md:54:62  bytesBuilderAppendI16Le(b, v <- b.appendI16Le(v); } },
+450:1 -> ../bytes-matrix.temper.md:55:15  /** @param {import("@temperl <- { b => for (let v of i32s) {
+451:1 -> ../bytes-matrix.temper.md:55:15  function fn4(b) { <- { b => for (let v of i32s) {
+452:3 -> ../bytes-matrix.temper.md:55:22  { <- for (let v of i32s) { b.appe
+453:5 -> ../bytes-matrix.temper.md:55:22  const length = i32s.length; <- for (let v of i32s) { b.appe
+454:5 -> ../bytes-matrix.temper.md:55:22  let i = 0; <- for (let v of i32s) { b.appe
+455:5 -> ../bytes-matrix.temper.md:55:22  while (i < length) { <- for (let v of i32s) { b.appe
+456:7 -> ../bytes-matrix.temper.md:55:22  const v = listedGet(/** @typ <- for (let v of i32s) { b.appe
+457:7 -> ../bytes-matrix.temper.md:55:22  i = (i + 1) | 0; <- for (let v of i32s) { b.appe
+458:7 -> ../bytes-matrix.temper.md:55:44  bytesBuilderAppendI32Be(b, v <- b.appendI32Be(v); b.appendI3
+459:7 -> ../bytes-matrix.temper.md:55:62  bytesBuilderAppendI32Le(b, v <- b.appendI32Le(v); } },
+464:1 -> ../bytes-matrix.temper.md:56:15  /** @param {import("@temperl <- { b => for (let v of u32s) {
+465:1 -> ../bytes-matrix.temper.md:56:15  function fn5(b) { <- { b => for (let v of u32s) {
+466:3 -> ../bytes-matrix.temper.md:56:22  { <- for (let v of u32s) { b.appe
+467:5 -> ../bytes-matrix.temper.md:56:22  const length = u32s.length; <- for (let v of u32s) { b.appe
+468:5 -> ../bytes-matrix.temper.md:56:22  let i = 0; <- for (let v of u32s) { b.appe
+469:5 -> ../bytes-matrix.temper.md:56:22  while (i < length) { <- for (let v of u32s) { b.appe
+470:7 -> ../bytes-matrix.temper.md:56:22  const v = listedGet(/** @typ <- for (let v of u32s) { b.appe
+471:7 -> ../bytes-matrix.temper.md:56:22  i = (i + 1) | 0; <- for (let v of u32s) { b.appe
+472:7 -> ../bytes-matrix.temper.md:56:44  bytesBuilderAppendU32Be(b, v <- b.appendU32Be(v); b.appendU3
+473:7 -> ../bytes-matrix.temper.md:56:62  bytesBuilderAppendU32Le(b, v <- b.appendU32Le(v); } },
+478:1 -> ../bytes-matrix.temper.md:57:15  /** @param {import("@temperl <- { b =>
+479:1 -> ../bytes-matrix.temper.md:57:15  function fn6(b) { <- { b =>
+480:3 -> ../bytes-matrix.temper.md:58:9  { <- for (let v of i64s) {
+481:5 -> ../bytes-matrix.temper.md:58:9  const length = i64s.length; <- for (let v of i64s) {
+482:5 -> ../bytes-matrix.temper.md:58:9  let i = 0; <- for (let v of i64s) {
+483:5 -> ../bytes-matrix.temper.md:58:9  while (i < length) { <- for (let v of i64s) {
+484:7 -> ../bytes-matrix.temper.md:58:9  const v = listedGet(/** @typ <- for (let v of i64s) {
+485:7 -> ../bytes-matrix.temper.md:58:9  i = (i + 1) | 0; <- for (let v of i64s) {
+486:7 -> ../bytes-matrix.temper.md:59:11  bytesBuilderAppendI64Be(b, v <- b.appendI64Be(v); b.appendI6
+487:7 -> ../bytes-matrix.temper.md:59:29  bytesBuilderAppendI64Le(b, v <- b.appendI64Le(v); b.appendU6
+488:7 -> ../bytes-matrix.temper.md:59:47  bytesBuilderAppendU64BitsBe( <- b.appendU64BitsBe(v); b.appe
+489:7 -> ../bytes-matrix.temper.md:59:69  bytesBuilderAppendU64BitsLe( <- b.appendU64BitsLe(v);
+494:1 -> ../bytes-matrix.temper.md:62:15  /** @param {import("@temperl <- { b => for (let v of f32s) {
+495:1 -> ../bytes-matrix.temper.md:62:15  function fn7(b) { <- { b => for (let v of f32s) {
+496:3 -> ../bytes-matrix.temper.md:62:22  { <- for (let v of f32s) { b.appe
+497:5 -> ../bytes-matrix.temper.md:62:22  const length = f32s.length; <- for (let v of f32s) { b.appe
+498:5 -> ../bytes-matrix.temper.md:62:22  let i = 0; <- for (let v of f32s) { b.appe
+499:5 -> ../bytes-matrix.temper.md:62:22  while (i < length) { <- for (let v of f32s) { b.appe
+500:7 -> ../bytes-matrix.temper.md:62:22  const v = listedGet(/** @typ <- for (let v of f32s) { b.appe
+501:7 -> ../bytes-matrix.temper.md:62:22  i = (i + 1) | 0; <- for (let v of f32s) { b.appe
+502:7 -> ../bytes-matrix.temper.md:62:44  bytesBuilderAppendF32Be_(b, <- b.appendF32Be(v); b.appendF3
+503:7 -> ../bytes-matrix.temper.md:62:62  bytesBuilderAppendF32Le_(b, <- b.appendF32Le(v); } },
+508:1 -> ../bytes-matrix.temper.md:63:15  /** @param {import("@temperl <- { b => for (let v of f64s) {
+509:1 -> ../bytes-matrix.temper.md:63:15  function fn8(b) { <- { b => for (let v of f64s) {
+510:3 -> ../bytes-matrix.temper.md:63:22  { <- for (let v of f64s) { b.appe
+511:5 -> ../bytes-matrix.temper.md:63:22  const length = f64s.length; <- for (let v of f64s) { b.appe
+512:5 -> ../bytes-matrix.temper.md:63:22  let i = 0; <- for (let v of f64s) { b.appe
+513:5 -> ../bytes-matrix.temper.md:63:22  while (i < length) { <- for (let v of f64s) { b.appe
+514:7 -> ../bytes-matrix.temper.md:63:22  const v = listedGet(/** @typ <- for (let v of f64s) { b.appe
+515:7 -> ../bytes-matrix.temper.md:63:22  i = (i + 1) | 0; <- for (let v of f64s) { b.appe
+516:7 -> ../bytes-matrix.temper.md:63:44  bytesBuilderAppendF64Be(b, v <- b.appendF64Be(v); b.appendF6
+517:7 -> ../bytes-matrix.temper.md:63:62  bytesBuilderAppendF64Le(b, v <- b.appendF64Le(v); } },
+522:1 -> ../bytes-matrix.temper.md:64:15  /** @param {import("@temperl <- { b => b.appendUtf8(text); }
+523:1 -> ../bytes-matrix.temper.md:64:15  function fn9(b) { <- { b => b.appendUtf8(text); }
+524:3 -> ../bytes-matrix.temper.md:64:22  bytesBuilderAppendUtf8(b, te <- b.appendUtf8(text); },
+527:1 -> ../bytes-matrix.temper.md:48:5  /** @type {readonly Uint8Arr <- let groups = [
+528:1 -> ../bytes-matrix.temper.md:48:5  const groups = Object.freeze <- let groups = [
+529:1 -> ../bytes-matrix.temper.md:66:5  { <- for (let g of groups) {
+530:3 -> ../bytes-matrix.temper.md:66:5  const length = groups.length <- for (let g of groups) {
+531:3 -> ../bytes-matrix.temper.md:66:5  let i2 = 0; <- for (let g of groups) {
+532:3 -> ../bytes-matrix.temper.md:66:5  while (i2 < length) { <- for (let g of groups) {
+533:5 -> ../bytes-matrix.temper.md:66:5  const g = listedGet(/** @typ <- for (let g of groups) {
+534:5 -> ../bytes-matrix.temper.md:66:5  i2 = (i2 + 1) | 0; <- for (let g of groups) {
+535:5 -> ../bytes-matrix.temper.md:67:7  console.log(toHex(g)); <- console.log(toHex(g));
+538:1 -> ../bytes-matrix.temper.md:73:5  /** @type {readonly Uint8Arr <- let goldens = [
+539:1 -> ../bytes-matrix.temper.md:73:5  const goldens = Object.freez <- let goldens = [
+540:1 -> ../bytes-matrix.temper.md:84:5  let same = true; <- var same = true;
+541:1 -> ../bytes-matrix.temper.md:85:5  { <- for (var i = 0; i < groups.l
+542:3 -> ../bytes-matrix.temper.md:85:10  let i = 0; <- var i = 0; i < groups.length
+543:3 -> ../bytes-matrix.temper.md:85:5  while (i < groups.length) { <- for (var i = 0; i < groups.l
+544:5 -> ../bytes-matrix.temper.md:86:7  same = same && bytesEq(liste <- same = same && groups[i] ==
+545:5 -> ../bytes-matrix.temper.md:85:40  i = (i + 1) | 0; <- i += 1) {
+548:1 -> ../bytes-matrix.temper.md:88:5  console.log(`same ${same}`); <- console.log("same ${same}");
+549:1 -> ../bytes-matrix.temper.md:89:5  const line = [""]; <- let line = new StringBuilder
+550:1 -> ../bytes-matrix.temper.md:90:5  const g0 = listedGet(/** @ty <- let g0 = goldens[0];
+551:1 -> ../bytes-matrix.temper.md:91:5  { <- for (var at = 0; at < 5; at
+552:3 -> ../bytes-matrix.temper.md:91:10  let at = 0; <- var at = 0; at < 5; at += 1)
+553:3 -> ../bytes-matrix.temper.md:91:5  while (at < 5) { <- for (var at = 0; at < 5; at
+554:5 -> ../bytes-matrix.temper.md:91:41  line[0] += ` ${bytesGetU8(g0 <- line.append(" ${g0.getU8(at)
+555:5 -> ../bytes-matrix.temper.md:91:30  at = (at + 1) | 0; <- at += 1) { line.append(" ${g
+558:1 -> ../bytes-matrix.temper.md:92:5  { <- for (var at = 5; at < 10; at
+559:3 -> ../bytes-matrix.temper.md:92:10  let at2 = 5; <- var at = 5; at < 10; at += 1
+560:3 -> ../bytes-matrix.temper.md:92:5  while (at2 < 10) { <- for (var at = 5; at < 10; at
+561:5 -> ../bytes-matrix.temper.md:92:42  line[0] += ` ${bytesGetI8(g0 <- line.append(" ${g0.getI8(at)
+562:5 -> ../bytes-matrix.temper.md:92:31  at2 = (at2 + 1) | 0; <- at += 1) { line.append(" ${g
+565:1 -> ../bytes-matrix.temper.md:93:5  console.log(`u8 i8:${line[0] <- console.log("u8 i8:${line.to
+566:1 -> ../bytes-matrix.temper.md:94:5  const g1 = listedGet(/** @ty <- let g1 = goldens[1];
+567:1 -> ../bytes-matrix.temper.md:95:5  const u16Line = [""]; <- let u16Line = new StringBuil
+568:1 -> ../bytes-matrix.temper.md:96:5  { <- for (var at = 0; at < g1.len
+569:3 -> ../bytes-matrix.temper.md:96:10  let at3 = 0; <- var at = 0; at < g1.length;
+570:3 -> ../bytes-matrix.temper.md:96:5  while (at3 < g1.length) { <- for (var at = 0; at < g1.len
+571:5 -> ../bytes-matrix.temper.md:96:49  u16Line[0] += ` ${bytesGetU1 <- u16Line.append(" ${g1.getU16
+572:5 -> ../bytes-matrix.temper.md:96:38  at3 = (at3 + 4) | 0; <- at += 4) { u16Line.append("
+575:1 -> ../bytes-matrix.temper.md:97:5  console.log(`u16:${u16Line[0 <- console.log("u16:${u16Line.t
+576:1 -> ../bytes-matrix.temper.md:98:5  const g2 = listedGet(/** @ty <- let g2 = goldens[2];
+577:1 -> ../bytes-matrix.temper.md:99:5  const i16Line = [""]; <- let i16Line = new StringBuil
+578:1 -> ../bytes-matrix.temper.md:100:5  { <- for (var at = 0; at < g2.len
+579:3 -> ../bytes-matrix.temper.md:100:10  let at4 = 0; <- var at = 0; at < g2.length;
+580:3 -> ../bytes-matrix.temper.md:100:5  while (at4 < g2.length) { <- for (var at = 0; at < g2.len
+581:5 -> ../bytes-matrix.temper.md:100:49  i16Line[0] += ` ${bytesGetI1 <- i16Line.append(" ${g2.getI16
+582:5 -> ../bytes-matrix.temper.md:100:38  at4 = (at4 + 4) | 0; <- at += 4) { i16Line.append("
+585:1 -> ../bytes-matrix.temper.md:101:5  console.log(`i16:${i16Line[0 <- console.log("i16:${i16Line.t
+586:1 -> ../bytes-matrix.temper.md:102:5  const g3 = listedGet(/** @ty <- let g3 = goldens[3];
+587:1 -> ../bytes-matrix.temper.md:103:5  const i32Line = [""]; <- let i32Line = new StringBuil
+588:1 -> ../bytes-matrix.temper.md:104:5  { <- for (var at = 0; at < g3.len
+589:3 -> ../bytes-matrix.temper.md:104:10  let at5 = 0; <- var at = 0; at < g3.length;
+590:3 -> ../bytes-matrix.temper.md:104:5  while (at5 < g3.length) { <- for (var at = 0; at < g3.len
+591:5 -> ../bytes-matrix.temper.md:104:49  i32Line[0] += ` ${bytesGetI3 <- i32Line.append(" ${g3.getI32
+592:5 -> ../bytes-matrix.temper.md:104:38  at5 = (at5 + 8) | 0; <- at += 8) { i32Line.append("
+595:1 -> ../bytes-matrix.temper.md:105:5  console.log(`i32:${i32Line[0 <- console.log("i32:${i32Line.t
+596:1 -> ../bytes-matrix.temper.md:106:5  const g4 = listedGet(/** @ty <- let g4 = goldens[4];
+597:1 -> ../bytes-matrix.temper.md:107:5  const u32Line = [""]; <- let u32Line = new StringBuil
+598:1 -> ../bytes-matrix.temper.md:108:5  { <- for (var at = 0; at < g4.len
+599:3 -> ../bytes-matrix.temper.md:108:10  let at6 = 0; <- var at = 0; at < g4.length;
+600:3 -> ../bytes-matrix.temper.md:108:5  while (at6 < g4.length) { <- for (var at = 0; at < g4.len
+601:5 -> ../bytes-matrix.temper.md:108:49  u32Line[0] += ` ${bytesGetU3 <- u32Line.append(" ${g4.getU32
+602:5 -> ../bytes-matrix.temper.md:108:38  at6 = (at6 + 8) | 0; <- at += 8) { u32Line.append("
+605:1 -> ../bytes-matrix.temper.md:109:5  console.log(`u32:${u32Line[0 <- console.log("u32:${u32Line.t
+606:1 -> ../bytes-matrix.temper.md:110:5  const g5 = listedGet(/** @ty <- let g5 = goldens[5];
+607:1 -> ../bytes-matrix.temper.md:111:5  const i64Line = [""]; <- let i64Line = new StringBuil
+608:1 -> ../bytes-matrix.temper.md:112:5  { <- for (var at = 0; at < g5.len
+609:3 -> ../bytes-matrix.temper.md:112:10  let at7 = 0; <- var at = 0; at < g5.length;
+610:3 -> ../bytes-matrix.temper.md:112:5  while (at7 < g5.length) { <- for (var at = 0; at < g5.len
+611:5 -> ../bytes-matrix.temper.md:113:7  i64Line[0] += ` ${bytesGetI6 <- i64Line.append(" ${g5.getI64
+612:5 -> ../bytes-matrix.temper.md:112:38  at7 = (at7 + 32) | 0; <- at += 32) {
+615:1 -> ../bytes-matrix.temper.md:115:5  console.log(`i64 u64:${i64Li <- console.log("i64 u64:${i64Li
+616:1 -> ../bytes-matrix.temper.md:120:5  const g6 = listedGet(/** @ty <- let g6 = goldens[6];
+618:1 -> ../bytes-matrix.temper.md:121:27  /** @param {import("@temperl <- { b =>
+619:1 -> ../bytes-matrix.temper.md:121:27  function fn10(b) { <- { b =>
+620:3 -> ../bytes-matrix.temper.md:122:7  { <- for (var at = 0; at < g6.len
+621:5 -> ../bytes-matrix.temper.md:122:12  let at = 0; <- var at = 0; at < g6.length;
+622:5 -> ../bytes-matrix.temper.md:122:7  while (at < g6.length) { <- for (var at = 0; at < g6.len
+623:7 -> ../bytes-matrix.temper.md:122:51  bytesBuilderAppendF32Be_(b, <- b.appendF32Be(g6.getF32Be(at
+624:7 -> ../bytes-matrix.temper.md:122:83  bytesBuilderAppendF32Le_(b, <- b.appendF32Le(g6.getF32Le(at
+625:7 -> ../bytes-matrix.temper.md:122:40  at = (at + 8) | 0; <- at += 8) { b.appendF32Be(g6.
+630:1 -> ../bytes-matrix.temper.md:121:5  const f32Back = written(fn10 <- let f32Back = written { b =>
+631:1 -> ../bytes-matrix.temper.md:124:5  const g7 = listedGet(/** @ty <- let g7 = goldens[7];
+633:1 -> ../bytes-matrix.temper.md:125:27  /** @param {import("@temperl <- { b =>
+634:1 -> ../bytes-matrix.temper.md:125:27  function fn11(b) { <- { b =>
+635:3 -> ../bytes-matrix.temper.md:126:7  { <- for (var at = 0; at < g7.len
+636:5 -> ../bytes-matrix.temper.md:126:12  let at = 0; <- var at = 0; at < g7.length;
+637:5 -> ../bytes-matrix.temper.md:126:7  while (at < g7.length) { <- for (var at = 0; at < g7.len
+638:7 -> ../bytes-matrix.temper.md:126:52  bytesBuilderAppendF64Be(b, b <- b.appendF64Be(g7.getF64Be(at
+639:7 -> ../bytes-matrix.temper.md:126:84  bytesBuilderAppendF64Le(b, b <- b.appendF64Le(g7.getF64Le(at
+640:7 -> ../bytes-matrix.temper.md:126:40  at = (at + 16) | 0; <- at += 16) { b.appendF64Be(g7
+645:1 -> ../bytes-matrix.temper.md:125:5  const f64Back = written(fn11 <- let f64Back = written { b =>
+646:1 -> ../bytes-matrix.temper.md:128:5  console.log(`f32 ${bytesEq(f <- console.log("f32 ${f32Back =
+647:1 -> ../bytes-matrix.temper.md:129:5  /** @type {string} */ <- let decoded = String.fromUtf
+648:1 -> ../bytes-matrix.temper.md:129:5  let decoded; <- let decoded = String.fromUtf
+649:1 -> ../bytes-matrix.temper.md:129:5  try { <- let decoded = String.fromUtf
+654:1 -> ../bytes-matrix.temper.md:130:5  const codes = [""]; <- let codes = new StringBuilde
+655:1 -> ../bytes-matrix.temper.md:131:5  { <- for (let c: Int of decoded)
+656:3 -> ../bytes-matrix.temper.md:131:5  let i3 = 0; <- for (let c: Int of decoded)
+657:3 -> ../bytes-matrix.temper.md:131:5  while (decoded.length > i3) <- for (let c: Int of decoded)
+658:5 -> ../bytes-matrix.temper.md:131:5  const c = stringGet(decoded, <- for (let c: Int of decoded)
+659:5 -> ../bytes-matrix.temper.md:131:5  i3 = stringNext(decoded, i3) <- for (let c: Int of decoded)
+660:5 -> ../bytes-matrix.temper.md:131:35  codes[0] += ` ${c.toString(1 <- codes.append(" ${c.toString(
+663:1 -> ../bytes-matrix.temper.md:132:5  console.log(`utf-8 ${decoded <- console.log("utf-8 ${decoded
+664:1 -> ../bytes-matrix.temper.md:139:5  const largest32 = (two - two <- let largest32 = (two - two *
+665:1 -> ../bytes-matrix.temper.md:140:5  /** @type {readonly number[] <- let edges = [
+666:1 -> ../bytes-matrix.temper.md:140:5  const edges = Object.freeze( <- let edges = [
+668:1 -> ../bytes-matrix.temper.md:144:31  /** @param {import("@temperl <- { b => for (let x of edges)
+669:1 -> ../bytes-matrix.temper.md:144:31  function fn12(b) { <- { b => for (let x of edges)
+670:3 -> ../bytes-matrix.temper.md:144:38  { <- for (let x of edges) { b.app
+671:5 -> ../bytes-matrix.temper.md:144:38  const length = edges.length; <- for (let x of edges) { b.app
+672:5 -> ../bytes-matrix.temper.md:144:38  let i = 0; <- for (let x of edges) { b.app
+673:5 -> ../bytes-matrix.temper.md:144:38  while (i < length) { <- for (let x of edges) { b.app
+674:7 -> ../bytes-matrix.temper.md:144:38  const x = listedGet(/** @typ <- for (let x of edges) { b.app
+675:7 -> ../bytes-matrix.temper.md:144:38  i = (i + 1) | 0; <- for (let x of edges) { b.app
+676:7 -> ../bytes-matrix.temper.md:144:61  bytesBuilderAppendI32Be(b, f <- b.appendI32Be(x.toFloat32Bit
+681:1 -> ../bytes-matrix.temper.md:144:5  console.log(toHex(written(fn <- console.log(toHex(written {
+683:1 -> ../bytes-matrix.temper.md:145:31  /** @param {import("@temperl <- { b => for (let x of edges)
+684:1 -> ../bytes-matrix.temper.md:145:31  function fn13(b) { <- { b => for (let x of edges)
+685:3 -> ../bytes-matrix.temper.md:145:38  { <- for (let x of edges) { b.app
+686:5 -> ../bytes-matrix.temper.md:145:38  const length = edges.length; <- for (let x of edges) { b.app
+687:5 -> ../bytes-matrix.temper.md:145:38  let i = 0; <- for (let x of edges) { b.app
+688:5 -> ../bytes-matrix.temper.md:145:38  while (i < length) { <- for (let x of edges) { b.app
+689:7 -> ../bytes-matrix.temper.md:145:38  const x = listedGet(/** @typ <- for (let x of edges) { b.app
+690:7 -> ../bytes-matrix.temper.md:145:38  i = (i + 1) | 0; <- for (let x of edges) { b.app
+691:7 -> ../bytes-matrix.temper.md:145:61  bytesBuilderAppendF64Be(b, f <- b.appendF64Be(x.roundToFloat
+696:1 -> ../bytes-matrix.temper.md:145:5  console.log(toHex(written(fn <- console.log(toHex(written {

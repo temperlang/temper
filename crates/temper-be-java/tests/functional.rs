@@ -466,6 +466,7 @@ fn runs() {
         let mut mains = Vec::new();
         let mut interop = None;
         let mut statics = None;
+        let mut bytes_host = None;
         // std's main sources, for each batch with a case that imports
         // std's modules.
         let mut std_sources = Vec::new();
@@ -520,6 +521,15 @@ fn runs() {
                 fs::copy(source, &host).unwrap();
                 batches[at].1.push(host);
                 statics = Some((case, at));
+            }
+            if case.key == "bytes-host" {
+                let host = out.join("src/byteshost/BytesHost.java");
+                fs::create_dir_all(host.parent().unwrap()).unwrap();
+                let source =
+                    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/host/BytesHost.java");
+                fs::copy(source, &host).unwrap();
+                batches[at].1.push(host);
+                bytes_host = Some((case, at));
             }
         }
         let threads = out.join("src/threads/ModuleStateThreads.java");
@@ -602,6 +612,26 @@ fn runs() {
                 )
                 .collect();
             run("host statics", at, "statics.Statics", &expected);
+        }
+        if let Some((case, at)) = bytes_host {
+            let expected: Vec<String> = (case.expected.iter().cloned())
+                .chain(
+                    [
+                        "keep 010203",
+                        "keepMaybe 090203",
+                        "Box 090903",
+                        "held 090203",
+                        "heldIf 090203 null",
+                        "Box.bytes 090903",
+                        "same true",
+                        "keepAll 06,07",
+                        "Packet.payload 090909",
+                        "Sink 090203",
+                    ]
+                    .map(String::from),
+                )
+                .collect();
+            run("host bytes", at, "byteshost.BytesHost", &expected);
         }
         // Init logs as `module-state` does, then the threads tick.
         run(

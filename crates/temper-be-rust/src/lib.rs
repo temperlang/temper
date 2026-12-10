@@ -320,6 +320,8 @@ fn bin_section(package: &str) -> String {
 }
 
 pub fn translate(p: &Program, variant: &Variant) -> Result<Vec<OutFile>, NotYet> {
+    let bodied = temper_tmpl::core_bodies::apply(p, |q| connected::lookup(q).is_some());
+    let p = bodied.as_ref().unwrap_or(p);
     // Type-only errors run as written, or fail where they are
     // (`temper_tmpl::errors`), by the profile.
     let settled = temper_tmpl::errors::settle(p, &variant.profile);
@@ -616,11 +618,13 @@ temper-core = {{ path = "../temper-core", version = "={runtime}" }}
     let allow = match package.as_str() {
         "std" => concat!(
             "#![allow(dead_code, unused_variables)]\n",
-            "#![allow(clippy::collapsible_if, clippy::manual_range_contains, ",
-            "clippy::question_mark)]\n",
+            "#![allow(clippy::collapsible_if, clippy::question_mark)]\n",
         ),
         _ => "",
     };
+    let allow = format!(
+        "{allow}#![allow(clippy::manual_range_contains, clippy::too_many_arguments)]\n"
+    );
     let lib = format!(
         r#"{allow}{mods}{reexport}
 /// Initializes the library, once, with `config` or the default

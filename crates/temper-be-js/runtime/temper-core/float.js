@@ -119,3 +119,50 @@ export const float64ToString = (n) => {
     }
   }
 }
+
+const f64Cell = new Float64Array(1);
+const i64Cell = new BigInt64Array(f64Cell.buffer);
+const f32Cell = new Float32Array(1);
+const i32Cell = new Int32Array(f32Cell.buffer);
+
+/**
+ * @param {number} n
+ * @returns {bigint}
+ */
+export const float64ToBits = (n) => {
+  if (Number.isNaN(n)) {
+    return 0x7FF8000000000000n;
+  }
+  f64Cell[0] = n;
+  return i64Cell[0];
+};
+
+/**
+ * @param {bigint} bits
+ * @returns {number}
+ */
+export const float64FromBits = (bits) => {
+  i64Cell[0] = bits;
+  return f64Cell[0];
+};
+
+/**
+ * @param {number} n
+ * @returns {number}
+ */
+export const float64ToFloat32Bits = (n) => {
+  if (Number.isNaN(n)) {
+    return 0x7FC00000;
+  }
+  f32Cell[0] = n;
+  return i32Cell[0];
+};
+
+/**
+ * @param {number} bits
+ * @returns {number}
+ */
+export const float64FromFloat32Bits = (bits) => {
+  i32Cell[0] = bits;
+  return f32Cell[0];
+};

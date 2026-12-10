@@ -1,0 +1,1014 @@
+tmpl 1 model 1 library layouts 0.0.0
+
+uses `temper-core`#20 0.0.0-alpha.0.0 {
+  class BytesBuilder#21 {
+    connected constructor constructor#186(): BytesBuilder#21;
+    connected method appendU8#193(value: Int32): Void;
+    connected method toBytes#194(): Bytes#23;
+    connected method appendI8#207(value: Int32): Void;
+    connected method appendU16Be#208(value: Int32): Void;
+    connected method appendI16Le#209(value: Int32): Void;
+    connected method appendI32Be#210(value: Int32): Void;
+    connected method appendI32Le#211(value: Int32): Void;
+    connected method appendU32Be#212(value: Int64): Void;
+    connected method appendU32Le#213(value: Int64): Void;
+    connected method appendI64Le#251(value: Int64): Void;
+    connected method appendU64BitsLe#252(value: Int64): Void;
+    connected method appendF32Le#253(value: Float64): Void;
+    connected method appendF64Be#254(value: Float64): Void;
+    connected method appendF32Be#260(value: Float64): Void;
+    connected method appendU64BitsBe#287(value: Int64): Void;
+    connected method append#318(bytes: Bytes#23): Void;
+    connected method appendU16Le#324(value: Int32): Void;
+    connected method setU8#363(offset: Int32, value: Int32): Void;
+  }
+  class Bytes#23 {
+    connected get length#177(): Int32;
+    connected method get#179(index: Int32): Int32;
+    connected method getU8#217(offset: Int32): Int32;
+    connected method getI8#219(offset: Int32): Int32;
+    connected method getU16Be#221(offset: Int32): Int32;
+    connected method getI16Le#223(offset: Int32): Int32;
+    connected method getI32Be#225(offset: Int32): Int32;
+    connected method getI32Le#227(offset: Int32): Int32;
+    connected method getU32Be#229(offset: Int32): Int64;
+    connected method getU32Le#231(offset: Int32): Int64;
+    connected method getI64Le#264(offset: Int32): Int64;
+    connected method getU64BitsLe#266(offset: Int32): Int64;
+    connected method getF32Le#268(offset: Int32): Float64;
+    connected method getF64Be#270(offset: Int32): Float64;
+    connected method getF32Be#278(offset: Int32): Float64;
+    connected method slice#342(begin: Int32, end: Int32): Bytes#23;
+    connected method getU16Le#347(offset: Int32): Int32;
+    connected operator("==") method eq#357(other: Bytes#23): Boolean;
+  }
+  class List#34<T#35> extends Listed#36<T#35> {
+    connected get length#187(): Int32;
+    connected method get#188(index: Int32): T#35;
+  }
+  interface Listed#36<T#37> {}
+  class StringBuilder#172 {
+    connected constructor constructor#174(): StringBuilder#172;
+    connected method append#180(substring: String): Void;
+    connected method toString#183(): String;
+  }
+  class Int32#181 {
+    connected method toString#182(radix?: Int32): String;
+  }
+  class Int64#203 {
+    connected method toString#204(radix?: Int32): String;
+  }
+  interface Console#234 {
+    connected method log#235(message: String): Void;
+  }
+  class Float64#242 {
+    connected method roundToFloat32#243(): Float64;
+    connected method toString#284(): String;
+  }
+  connected fn listedMap#244<T#245, O#246>(listed: Listed#36<T#245>, transform: fn (T#245): O#246): List#34<O#246>;
+  class ListBuilder#271<T#272> extends Listed#36<T#272> {
+    connected constructor constructor#274(): ListBuilder#271<T#272>;
+    connected method add#279(newValue: T#272, at?: Int32): Void;
+    connected method toList#281(): List#34<T#272>;
+  }
+  class Boolean#285 {
+    connected method toString#286(): String;
+  }
+  connected fn getConsole#448(name?: String): Console#234;
+}
+
+module layouts#0 {
+  let ~console#236: Console#234;
+
+  fn hex#137(b#171: Bytes#23): String {
+    let out#173: StringBuilder#172 = new constructor#174();
+    {
+      var i#175: Int32 = 0;
+      ~loop#176: while (%Int32.lt(i#175, b#171.length#177())) {
+        let v#178: Int32 = b#171.get#179(i#175);
+        if (%Int32.lt(v#178, 16)) {
+          out#173.append#180("0");
+        }
+        out#173.append#180(v#178.toString#182(16));
+        i#175 = %Int32.add(i#175, 1);
+      }
+    }
+    return out#173.toString#183();
+  }
+
+  fn bytesOf#138(values#184: List#34<Int32>): Bytes#23 {
+    let b#185: BytesBuilder#21 = new constructor#186();
+    {
+      let ~length#189: Int32 = values#184.length#187();
+      var ~i#190: Int32 = 0;
+      ~loop#191: while (%Int32.lt(~i#190, ~length#189)) {
+        let v#192: Int32 = values#184.get#188(~i#190);
+        ~i#190 = %Int32.add(~i#190, 1);
+        b#185.appendU8#193(v#192);
+      }
+    }
+    return b#185.toBytes#194();
+  }
+
+  class Ints#1 {
+    let a#11: Int32;
+    let b#12: Int32;
+    let c#13: Int32;
+    let d#14: Int32;
+    let e#15: Int32;
+    let f#16: Int32;
+    let g#17: Int64;
+    let h#18: Int64;
+    static let byteSize#19: Int32;
+    constructor constructor#29(a#195: Int32, b#196: Int32, c#197: Int32, d#198: Int32, e#199: Int32, f#200: Int32, g#201: Int64, h#202: Int64): Ints#1 {
+      if (%Int32.lt(a#195, 0) || %Int32.gt(a#195, 255)) {
+        (panic(%String.cat(%String.cat("value ", a#195.toString#182(omitted)), " out of range for u8"))): Void;
+      }
+      this.a#11 = a#195;
+      if (%Int32.lt(b#196, %Int32.neg(128)) || %Int32.gt(b#196, 127)) {
+        (panic(%String.cat(%String.cat("value ", b#196.toString#182(omitted)), " out of range for i8"))): Void;
+      }
+      this.b#12 = b#196;
+      if (%Int32.lt(c#197, 0) || %Int32.gt(c#197, 65535)) {
+        (panic(%String.cat(%String.cat("value ", c#197.toString#182(omitted)), " out of range for u16"))): Void;
+      }
+      this.c#13 = c#197;
+      if (%Int32.lt(d#198, %Int32.neg(32768)) || %Int32.gt(d#198, 32767)) {
+        (panic(%String.cat(%String.cat("value ", d#198.toString#182(omitted)), " out of range for i16"))): Void;
+      }
+      this.d#14 = d#198;
+      this.e#15 = e#199;
+      this.f#16 = f#200;
+      if (%Int64.lt(g#201, 0i64) || %Int64.gt(g#201, 4294967295i64)) {
+        (panic(%String.cat(%String.cat("value ", g#201.toString#204(omitted)), " out of range for u32"))): Void;
+      }
+      this.g#17 = g#201;
+      if (%Int64.lt(h#202, 0i64) || %Int64.gt(h#202, 4294967295i64)) {
+        (panic(%String.cat(%String.cat("value ", h#202.toString#204(omitted)), " out of range for u32"))): Void;
+      }
+      this.h#18 = h#202;
+    }
+    static fn encodeTo#22(value#205: Ints#1, out#206: BytesBuilder#21): Void {
+      out#206.appendU8#193(value#205.a#11);
+      out#206.appendI8#207(value#205.b#12);
+      out#206.appendU16Be#208(value#205.c#13);
+      out#206.appendI16Le#209(value#205.d#14);
+      out#206.appendI32Be#210(value#205.e#15);
+      out#206.appendI32Le#211(value#205.f#16);
+      out#206.appendU32Be#212(value#205.g#17);
+      out#206.appendU32Le#213(value#205.h#18);
+    }
+    static fn decode#24(bytes#214: Bytes#23, offset#215: Int32): Ints#1 throws Bubble {
+      if (%Int32.lt(offset#215, 0) || %Int32.gt(offset#215, bytes#214.length#177())) {
+        (panic(%String.cat(%String.cat(%String.cat("index ", offset#215.toString#182(omitted)), " out of bounds for length "), bytes#214.length#177().toString#182(omitted)))): Void;
+      }
+      if (%Int32.lt(%Int32.sub(bytes#214.length#177(), offset#215), 22)) {
+        truncated#27()^;
+      }
+      let a2#216: Int32 = bytes#214.getU8#217(offset#215);
+      let b2#218: Int32 = bytes#214.getI8#219(%Int32.add(offset#215, 1));
+      let c2#220: Int32 = bytes#214.getU16Be#221(%Int32.add(offset#215, 2));
+      let d2#222: Int32 = bytes#214.getI16Le#223(%Int32.add(offset#215, 4));
+      let e2#224: Int32 = bytes#214.getI32Be#225(%Int32.add(offset#215, 6));
+      let f2#226: Int32 = bytes#214.getI32Le#227(%Int32.add(offset#215, 10));
+      let g2#228: Int64 = bytes#214.getU32Be#229(%Int32.add(offset#215, 14));
+      let h2#230: Int64 = bytes#214.getU32Le#231(%Int32.add(offset#215, 18));
+      return new constructor#29(a2#216, b2#218, c2#220, d2#222, e2#224, f2#226, g2#228, h2#230);
+    }
+    static fn decodeExact#25(bytes#232: Bytes#23): Ints#1 throws Bubble {
+      if (%Int32.gt(bytes#232.length#177(), 22)) {
+        extraBytes#28()^;
+      }
+      return decode#24(bytes#232, 0)^;
+    }
+    method encode#26(): Bytes#23 {
+      let out#233: BytesBuilder#21 = new constructor#186();
+      encodeTo#22(this, out#233);
+      return out#233.toBytes#194();
+    }
+    private static fn truncated#27(): Void throws Bubble {
+      (bubble()^): Void;
+    }
+    private static fn extraBytes#28(): Void throws Bubble {
+      (bubble()^): Void;
+    }
+  }
+
+  let ints#139: Ints#1;
+
+  let intBytes#140: Bytes#23;
+
+  let intsBack#141: Ints#1;
+
+  class Wide#2 {
+    let a#30: Int64;
+    let b#31: Int64;
+    let c#32: Float64;
+    let d#33: Float64;
+    let e#38: List#34<Float64>;
+    static let byteSize#39: Int32;
+    constructor constructor#46(a#237: Int64, b#238: Int64, c#239: Float64, d#240: Float64, e#241: List#34<Float64>): Wide#2 {
+      this.a#30 = a#237;
+      this.b#31 = b#238;
+      this.c#32 = c#239.roundToFloat32#243();
+      this.d#33 = d#240;
+      if (%Boolean.not(%Int32.eq(e#241.length#187(), 2))) {
+        (panic(%String.cat("Wide.e needs length 2, not ", e#241.length#187().toString#182(omitted)))): Void;
+      }
+      this.e#38 = listedMap#244<Float64, Float64>((upcast(e#241)): Listed#36<Float64>, (fn ~fn#247(e2#248: Float64): Float64 {
+        return e2#248.roundToFloat32#243();
+      }): fn (Float64): Float64);
+    }
+    static fn encodeTo#40(value#249: Wide#2, out#250: BytesBuilder#21): Void {
+      out#250.appendI64Le#251(value#249.a#30);
+      out#250.appendU64BitsLe#252(value#249.b#31);
+      out#250.appendF32Le#253(value#249.c#32);
+      out#250.appendF64Be#254(value#249.d#33);
+      {
+        let ~list#255: List#34<Float64> = value#249.e#38;
+        let ~length#256: Int32 = ~list#255.length#187();
+        var ~i#257: Int32 = 0;
+        ~loop#258: while (%Int32.lt(~i#257, ~length#256)) {
+          let e2#259: Float64 = ~list#255.get#188(~i#257);
+          ~i#257 = %Int32.add(~i#257, 1);
+          out#250.appendF32Be#260(e2#259);
+        }
+      }
+    }
+    static fn decode#41(bytes#261: Bytes#23, offset#262: Int32): Wide#2 throws Bubble {
+      if (%Int32.lt(offset#262, 0) || %Int32.gt(offset#262, bytes#261.length#177())) {
+        (panic(%String.cat(%String.cat(%String.cat("index ", offset#262.toString#182(omitted)), " out of bounds for length "), bytes#261.length#177().toString#182(omitted)))): Void;
+      }
+      if (%Int32.lt(%Int32.sub(bytes#261.length#177(), offset#262), 36)) {
+        truncated#44()^;
+      }
+      let a2#263: Int64 = bytes#261.getI64Le#264(offset#262);
+      let b2#265: Int64 = bytes#261.getU64BitsLe#266(%Int32.add(offset#262, 8));
+      let c2#267: Float64 = bytes#261.getF32Le#268(%Int32.add(offset#262, 16));
+      let d2#269: Float64 = bytes#261.getF64Be#270(%Int32.add(offset#262, 20));
+      let eBuilder#273: ListBuilder#271<Float64> = new constructor#274<Float64>();
+      {
+        var i2#275: Int32 = 0;
+        ~loop#276: while (%Int32.lt(i2#275, 2)) {
+          let item#277: Float64 = bytes#261.getF32Be#278(%Int32.add(%Int32.add(offset#262, 28), %Int32.mul(i2#275, 4)));
+          eBuilder#273.add#279(item#277, omitted);
+          i2#275 = %Int32.add(i2#275, 1);
+        }
+      }
+      let e2#280: List#34<Float64> = eBuilder#273.toList#281();
+      return new constructor#46(a2#263, b2#265, c2#267, d2#269, e2#280);
+    }
+    static fn decodeExact#42(bytes#282: Bytes#23): Wide#2 throws Bubble {
+      if (%Int32.gt(bytes#282.length#177(), 36)) {
+        extraBytes#45()^;
+      }
+      return decode#41(bytes#282, 0)^;
+    }
+    method encode#43(): Bytes#23 {
+      let out#283: BytesBuilder#21 = new constructor#186();
+      encodeTo#40(this, out#283);
+      return out#283.toBytes#194();
+    }
+    private static fn truncated#44(): Void throws Bubble {
+      (bubble()^): Void;
+    }
+    private static fn extraBytes#45(): Void throws Bubble {
+      (bubble()^): Void;
+    }
+  }
+
+  let two#142: Float64;
+
+  let largest#143: Float64;
+
+  let int64Min#144: Int64;
+
+  let wide#145: Wide#2;
+
+  let wideBytes#146: Bytes#23;
+
+  let wideBack#147: Wide#2;
+
+  let nans#148: BytesBuilder#21;
+
+  let nanBytes#149: Bytes#23;
+
+  let nanWide#150: Wide#2;
+
+  class Point#3 {
+    let x#47: Int32;
+    let y#48: Int32;
+    static let byteSize#49: Int32;
+    constructor constructor#56(x#288: Int32, y#289: Int32): Point#3 {
+      if (%Int32.lt(x#288, %Int32.neg(32768)) || %Int32.gt(x#288, 32767)) {
+        (panic(%String.cat(%String.cat("value ", x#288.toString#182(omitted)), " out of range for i16"))): Void;
+      }
+      this.x#47 = x#288;
+      if (%Int32.lt(y#289, %Int32.neg(32768)) || %Int32.gt(y#289, 32767)) {
+        (panic(%String.cat(%String.cat("value ", y#289.toString#182(omitted)), " out of range for i16"))): Void;
+      }
+      this.y#48 = y#289;
+    }
+    static fn encodeTo#50(value#290: Point#3, out#291: BytesBuilder#21): Void {
+      out#291.appendI16Le#209(value#290.x#47);
+      out#291.appendI16Le#209(value#290.y#48);
+    }
+    static fn decode#51(bytes#292: Bytes#23, offset#293: Int32): Point#3 throws Bubble {
+      if (%Int32.lt(offset#293, 0) || %Int32.gt(offset#293, bytes#292.length#177())) {
+        (panic(%String.cat(%String.cat(%String.cat("index ", offset#293.toString#182(omitted)), " out of bounds for length "), bytes#292.length#177().toString#182(omitted)))): Void;
+      }
+      if (%Int32.lt(%Int32.sub(bytes#292.length#177(), offset#293), 4)) {
+        truncated#54()^;
+      }
+      let x2#294: Int32 = bytes#292.getI16Le#223(offset#293);
+      let y2#295: Int32 = bytes#292.getI16Le#223(%Int32.add(offset#293, 2));
+      return new constructor#56(x2#294, y2#295);
+    }
+    static fn decodeExact#52(bytes#296: Bytes#23): Point#3 throws Bubble {
+      if (%Int32.gt(bytes#296.length#177(), 4)) {
+        extraBytes#55()^;
+      }
+      return decode#51(bytes#296, 0)^;
+    }
+    method encode#53(): Bytes#23 {
+      let out#297: BytesBuilder#21 = new constructor#186();
+      encodeTo#50(this, out#297);
+      return out#297.toBytes#194();
+    }
+    private static fn truncated#54(): Void throws Bubble {
+      (bubble()^): Void;
+    }
+    private static fn extraBytes#55(): Void throws Bubble {
+      (bubble()^): Void;
+    }
+  }
+
+  class Shape#4 {
+    let closed#57: Boolean;
+    let id#58: Int32;
+    let origin#59: Point#3;
+    let corners#60: List#34<Point#3>;
+    let tag#61: Bytes#23;
+    let weights#62: List#34<Int32>;
+    let flags#63: List#34<Boolean>;
+    static let byteSize#64: Int32;
+    constructor constructor#73(closed#298: Boolean, id#299: Int32, origin#300: Point#3, corners#301: List#34<Point#3>, tag#302: Bytes#23, weights#303: List#34<Int32>, flags#304: List#34<Boolean>): Shape#4 {
+      this.closed#57 = closed#298;
+      if (%Int32.lt(id#299, 0) || %Int32.gt(id#299, 65535)) {
+        (panic(%String.cat(%String.cat("value ", id#299.toString#182(omitted)), " out of range for u16"))): Void;
+      }
+      this.id#58 = id#299;
+      this.origin#59 = origin#300;
+      if (%Boolean.not(%Int32.eq(corners#301.length#187(), 2))) {
+        (panic(%String.cat("Shape.corners needs length 2, not ", corners#301.length#187().toString#182(omitted)))): Void;
+      }
+      this.corners#60 = corners#301;
+      if (%Boolean.not(%Int32.eq(tag#302.length#177(), 3))) {
+        (panic(%String.cat("Shape.tag needs length 3, not ", tag#302.length#177().toString#182(omitted)))): Void;
+      }
+      this.tag#61 = tag#302;
+      if (%Boolean.not(%Int32.eq(weights#303.length#187(), 3))) {
+        (panic(%String.cat("Shape.weights needs length 3, not ", weights#303.length#187().toString#182(omitted)))): Void;
+      }
+      {
+        let ~length#305: Int32 = weights#303.length#187();
+        var ~i#306: Int32 = 0;
+        ~loop#307: while (%Int32.lt(~i#306, ~length#305)) {
+          let e2#308: Int32 = weights#303.get#188(~i#306);
+          ~i#306 = %Int32.add(~i#306, 1);
+          if (%Int32.lt(e2#308, 0) || %Int32.gt(e2#308, 65535)) {
+            (panic(%String.cat(%String.cat("value ", e2#308.toString#182(omitted)), " out of range for u16"))): Void;
+          }
+        }
+      }
+      this.weights#62 = weights#303;
+      if (%Boolean.not(%Int32.eq(flags#304.length#187(), 2))) {
+        (panic(%String.cat("Shape.flags needs length 2, not ", flags#304.length#187().toString#182(omitted)))): Void;
+      }
+      this.flags#63 = flags#304;
+    }
+    static fn encodeTo#65(value#309: Shape#4, out#310: BytesBuilder#21): Void {
+      out#310.appendU8#193((if (value#309.closed#57) 1 else 0): Int32);
+      {
+        var i#311: Int32 = 0;
+        ~loop#312: while (%Int32.lt(i#311, 2)) {
+          out#310.appendU8#193(0);
+          i#311 = %Int32.add(i#311, 1);
+        }
+      }
+      out#310.appendU16Be#208(value#309.id#58);
+      out#310.appendU8#193(0);
+      encodeTo#50(value#309.origin#59, out#310);
+      {
+        let ~list#313: List#34<Point#3> = value#309.corners#60;
+        let ~length#314: Int32 = ~list#313.length#187();
+        var ~i#315: Int32 = 0;
+        ~loop#316: while (%Int32.lt(~i#315, ~length#314)) {
+          let e#317: Point#3 = ~list#313.get#188(~i#315);
+          ~i#315 = %Int32.add(~i#315, 1);
+          encodeTo#50(e#317, out#310);
+        }
+      }
+      out#310.append#318(value#309.tag#61);
+      {
+        let ~list#319: List#34<Int32> = value#309.weights#62;
+        let ~length#320: Int32 = ~list#319.length#187();
+        var ~i#321: Int32 = 0;
+        ~loop#322: while (%Int32.lt(~i#321, ~length#320)) {
+          let e2#323: Int32 = ~list#319.get#188(~i#321);
+          ~i#321 = %Int32.add(~i#321, 1);
+          out#310.appendU16Le#324(e2#323);
+        }
+      }
+      {
+        let ~list#325: List#34<Boolean> = value#309.flags#63;
+        let ~length#326: Int32 = ~list#325.length#187();
+        var ~i#327: Int32 = 0;
+        ~loop#328: while (%Int32.lt(~i#327, ~length#326)) {
+          let e3#329: Boolean = ~list#325.get#188(~i#327);
+          ~i#327 = %Int32.add(~i#327, 1);
+          out#310.appendU8#193((if (e3#329) 1 else 0): Int32);
+        }
+      }
+      out#310.appendU8#193(0);
+    }
+    static fn decode#66(bytes#330: Bytes#23, offset#331: Int32): Shape#4 throws Bubble {
+      if (%Int32.lt(offset#331, 0) || %Int32.gt(offset#331, bytes#330.length#177())) {
+        (panic(%String.cat(%String.cat(%String.cat("index ", offset#331.toString#182(omitted)), " out of bounds for length "), bytes#330.length#177().toString#182(omitted)))): Void;
+      }
+      if (%Int32.lt(%Int32.sub(bytes#330.length#177(), offset#331), byteSize#64)) {
+        truncated#69()^;
+      }
+      let byte#332: Int32 = bytes#330.getU8#217(offset#331);
+      if (%Int32.gt(byte#332, 1)) {
+        badBoolean#71()^;
+      }
+      let closed2#333: Boolean = %Int32.eq(byte#332, 1);
+      let id2#334: Int32 = bytes#330.getU16Be#221(%Int32.add(offset#331, 3));
+      if (%Boolean.not(%Int32.eq(bytes#330.getU8#217(%Int32.add(offset#331, 5)), 0))) {
+        badPadding#72()^;
+      }
+      let origin2#335: Point#3 = decode#51(bytes#330, %Int32.add(offset#331, 6))^;
+      let cornersBuilder#336: ListBuilder#271<Point#3> = new constructor#274<Point#3>();
+      {
+        var i2#337: Int32 = 0;
+        ~loop#338: while (%Int32.lt(i2#337, 2)) {
+          let item#339: Point#3 = decode#51(bytes#330, %Int32.add(%Int32.add(%Int32.add(offset#331, 6), byteSize#49), %Int32.mul(i2#337, byteSize#49)))^;
+          cornersBuilder#336.add#279(item#339, omitted);
+          i2#337 = %Int32.add(i2#337, 1);
+        }
+      }
+      let corners2#340: List#34<Point#3> = cornersBuilder#336.toList#281();
+      let tag2#341: Bytes#23 = bytes#330.slice#342(%Int32.add(%Int32.add(offset#331, 6), %Int32.mul(byteSize#49, 3)), %Int32.add(%Int32.add(%Int32.add(offset#331, 6), %Int32.mul(byteSize#49, 3)), 3));
+      let weightsBuilder#343: ListBuilder#271<Int32> = new constructor#274<Int32>();
+      {
+        var i3#344: Int32 = 0;
+        ~loop#345: while (%Int32.lt(i3#344, 3)) {
+          let item2#346: Int32 = bytes#330.getU16Le#347(%Int32.add(%Int32.add(%Int32.add(offset#331, 9), %Int32.mul(byteSize#49, 3)), %Int32.mul(i3#344, 2)));
+          weightsBuilder#343.add#279(item2#346, omitted);
+          i3#344 = %Int32.add(i3#344, 1);
+        }
+      }
+      let weights2#348: List#34<Int32> = weightsBuilder#343.toList#281();
+      let flagsBuilder#349: ListBuilder#271<Boolean> = new constructor#274<Boolean>();
+      {
+        var i4#350: Int32 = 0;
+        ~loop#351: while (%Int32.lt(i4#350, 2)) {
+          let byte2#352: Int32 = bytes#330.getU8#217(%Int32.add(%Int32.add(%Int32.add(offset#331, 15), %Int32.mul(byteSize#49, 3)), %Int32.mul(i4#350, 1)));
+          if (%Int32.gt(byte2#352, 1)) {
+            badBoolean#71()^;
+          }
+          let item3#353: Boolean = %Int32.eq(byte2#352, 1);
+          flagsBuilder#349.add#279(item3#353, omitted);
+          i4#350 = %Int32.add(i4#350, 1);
+        }
+      }
+      let flags2#354: List#34<Boolean> = flagsBuilder#349.toList#281();
+      if (%Boolean.not(%Int32.eq(bytes#330.getU8#217(%Int32.add(%Int32.add(offset#331, 17), %Int32.mul(byteSize#49, 3))), 0))) {
+        badPadding#72()^;
+      }
+      return new constructor#73(closed2#333, id2#334, origin2#335, corners2#340, tag2#341, weights2#348, flags2#354);
+    }
+    static fn decodeExact#67(bytes#355: Bytes#23): Shape#4 throws Bubble {
+      if (%Int32.gt(bytes#355.length#177(), byteSize#64)) {
+        extraBytes#70()^;
+      }
+      return decode#66(bytes#355, 0)^;
+    }
+    method encode#68(): Bytes#23 {
+      let out#356: BytesBuilder#21 = new constructor#186();
+      encodeTo#65(this, out#356);
+      return out#356.toBytes#194();
+    }
+    private static fn truncated#69(): Void throws Bubble {
+      (bubble()^): Void;
+    }
+    private static fn extraBytes#70(): Void throws Bubble {
+      (bubble()^): Void;
+    }
+    private static fn badBoolean#71(): Void throws Bubble {
+      (bubble()^): Void;
+    }
+    private static fn badPadding#72(): Void throws Bubble {
+      (bubble()^): Void;
+    }
+  }
+
+  let shape#151: Shape#4;
+
+  let shapeBytes#152: Bytes#23;
+
+  let shapeBack#153: Shape#4;
+
+  fn tryShape#154(b#358: Bytes#23): String {
+    let decoded#359: Shape#4? = (orelse((asNullable(decode#66(b#358, 0)^)): Shape#4?, (null): Shape#4?)): Shape#4?;
+    if (isNull(decoded#359)) {
+      return "failed";
+    } else {
+      return hex#137(((nonNull(decoded#359)): Shape#4).encode#68());
+    }
+  }
+
+  fn changed#155(at#360: Int32, value#361: Int32): Bytes#23 {
+    let b#362: BytesBuilder#21 = new constructor#186();
+    b#362.append#318(shapeBytes#152);
+    b#362.setU8#363(at#360, value#361);
+    return b#362.toBytes#194();
+  }
+
+  let point#156: Point#3;
+
+  let longer#157: Bytes#23;
+
+  class Marker#5 {
+    static let byteSize#74: Int32;
+    constructor constructor#81(): Marker#5 {}
+    static fn encodeTo#75(value#364: Marker#5, out#365: BytesBuilder#21): Void {}
+    static fn decode#76(bytes#366: Bytes#23, offset#367: Int32): Marker#5 throws Bubble {
+      if (%Int32.lt(offset#367, 0) || %Int32.gt(offset#367, bytes#366.length#177())) {
+        (panic(%String.cat(%String.cat(%String.cat("index ", offset#367.toString#182(omitted)), " out of bounds for length "), bytes#366.length#177().toString#182(omitted)))): Void;
+      }
+      if (%Int32.lt(%Int32.sub(bytes#366.length#177(), offset#367), 0)) {
+        truncated#79()^;
+      }
+      return new constructor#81();
+    }
+    static fn decodeExact#77(bytes#368: Bytes#23): Marker#5 throws Bubble {
+      if (%Int32.gt(bytes#368.length#177(), 0)) {
+        extraBytes#80()^;
+      }
+      return decode#76(bytes#368, 0)^;
+    }
+    method encode#78(): Bytes#23 {
+      let out#369: BytesBuilder#21 = new constructor#186();
+      encodeTo#75(this, out#369);
+      return out#369.toBytes#194();
+    }
+    private static fn truncated#79(): Void throws Bubble {
+      (bubble()^): Void;
+    }
+    private static fn extraBytes#80(): Void throws Bubble {
+      (bubble()^): Void;
+    }
+  }
+
+  class Ihdr#6 {
+    let width#82: Int64;
+    let height#83: Int64;
+    let bitDepth#84: Int32;
+    let colorType#85: Int32;
+    let compressionMethod#86: Int32;
+    let filterMethod#87: Int32;
+    let interlaceMethod#88: Int32;
+    static let byteSize#89: Int32;
+    constructor constructor#96(width#370: Int64, height#371: Int64, bitDepth#372: Int32, colorType#373: Int32, compressionMethod#374: Int32, filterMethod#375: Int32, interlaceMethod#376: Int32): Ihdr#6 {
+      if (%Int64.lt(width#370, 0i64) || %Int64.gt(width#370, 4294967295i64)) {
+        (panic(%String.cat(%String.cat("value ", width#370.toString#204(omitted)), " out of range for u32"))): Void;
+      }
+      this.width#82 = width#370;
+      if (%Int64.lt(height#371, 0i64) || %Int64.gt(height#371, 4294967295i64)) {
+        (panic(%String.cat(%String.cat("value ", height#371.toString#204(omitted)), " out of range for u32"))): Void;
+      }
+      this.height#83 = height#371;
+      if (%Int32.lt(bitDepth#372, 0) || %Int32.gt(bitDepth#372, 255)) {
+        (panic(%String.cat(%String.cat("value ", bitDepth#372.toString#182(omitted)), " out of range for u8"))): Void;
+      }
+      this.bitDepth#84 = bitDepth#372;
+      if (%Int32.lt(colorType#373, 0) || %Int32.gt(colorType#373, 255)) {
+        (panic(%String.cat(%String.cat("value ", colorType#373.toString#182(omitted)), " out of range for u8"))): Void;
+      }
+      this.colorType#85 = colorType#373;
+      if (%Int32.lt(compressionMethod#374, 0) || %Int32.gt(compressionMethod#374, 255)) {
+        (panic(%String.cat(%String.cat("value ", compressionMethod#374.toString#182(omitted)), " out of range for u8"))): Void;
+      }
+      this.compressionMethod#86 = compressionMethod#374;
+      if (%Int32.lt(filterMethod#375, 0) || %Int32.gt(filterMethod#375, 255)) {
+        (panic(%String.cat(%String.cat("value ", filterMethod#375.toString#182(omitted)), " out of range for u8"))): Void;
+      }
+      this.filterMethod#87 = filterMethod#375;
+      if (%Int32.lt(interlaceMethod#376, 0) || %Int32.gt(interlaceMethod#376, 255)) {
+        (panic(%String.cat(%String.cat("value ", interlaceMethod#376.toString#182(omitted)), " out of range for u8"))): Void;
+      }
+      this.interlaceMethod#88 = interlaceMethod#376;
+    }
+    static fn encodeTo#90(value#377: Ihdr#6, out#378: BytesBuilder#21): Void {
+      out#378.appendU32Be#212(value#377.width#82);
+      out#378.appendU32Be#212(value#377.height#83);
+      out#378.appendU8#193(value#377.bitDepth#84);
+      out#378.appendU8#193(value#377.colorType#85);
+      out#378.appendU8#193(value#377.compressionMethod#86);
+      out#378.appendU8#193(value#377.filterMethod#87);
+      out#378.appendU8#193(value#377.interlaceMethod#88);
+    }
+    static fn decode#91(bytes#379: Bytes#23, offset#380: Int32): Ihdr#6 throws Bubble {
+      if (%Int32.lt(offset#380, 0) || %Int32.gt(offset#380, bytes#379.length#177())) {
+        (panic(%String.cat(%String.cat(%String.cat("index ", offset#380.toString#182(omitted)), " out of bounds for length "), bytes#379.length#177().toString#182(omitted)))): Void;
+      }
+      if (%Int32.lt(%Int32.sub(bytes#379.length#177(), offset#380), 13)) {
+        truncated#94()^;
+      }
+      let width2#381: Int64 = bytes#379.getU32Be#229(offset#380);
+      let height2#382: Int64 = bytes#379.getU32Be#229(%Int32.add(offset#380, 4));
+      let bitDepth2#383: Int32 = bytes#379.getU8#217(%Int32.add(offset#380, 8));
+      let colorType2#384: Int32 = bytes#379.getU8#217(%Int32.add(offset#380, 9));
+      let compressionMethod2#385: Int32 = bytes#379.getU8#217(%Int32.add(offset#380, 10));
+      let filterMethod2#386: Int32 = bytes#379.getU8#217(%Int32.add(offset#380, 11));
+      let interlaceMethod2#387: Int32 = bytes#379.getU8#217(%Int32.add(offset#380, 12));
+      return new constructor#96(width2#381, height2#382, bitDepth2#383, colorType2#384, compressionMethod2#385, filterMethod2#386, interlaceMethod2#387);
+    }
+    static fn decodeExact#92(bytes#388: Bytes#23): Ihdr#6 throws Bubble {
+      if (%Int32.gt(bytes#388.length#177(), 13)) {
+        extraBytes#95()^;
+      }
+      return decode#91(bytes#388, 0)^;
+    }
+    method encode#93(): Bytes#23 {
+      let out#389: BytesBuilder#21 = new constructor#186();
+      encodeTo#90(this, out#389);
+      return out#389.toBytes#194();
+    }
+    private static fn truncated#94(): Void throws Bubble {
+      (bubble()^): Void;
+    }
+    private static fn extraBytes#95(): Void throws Bubble {
+      (bubble()^): Void;
+    }
+  }
+
+  fn ihdrByHand#158(h#390: Ihdr#6): Bytes#23 {
+    let out#391: BytesBuilder#21 = new constructor#186();
+    out#391.appendU32Be#212(h#390.width#82);
+    out#391.appendU32Be#212(h#390.height#83);
+    out#391.appendU8#193(h#390.bitDepth#84);
+    out#391.appendU8#193(h#390.colorType#85);
+    out#391.appendU8#193(h#390.compressionMethod#86);
+    out#391.appendU8#193(h#390.filterMethod#87);
+    out#391.appendU8#193(h#390.interlaceMethod#88);
+    return out#391.toBytes#194();
+  }
+
+  let chunk#159: Bytes#23;
+
+  let ihdr#160: Ihdr#6;
+
+  class WasmPreamble#7 {
+    let magic#97: Bytes#23;
+    let version#98: Int64;
+    static let byteSize#99: Int32;
+    constructor constructor#106(magic#392: Bytes#23, version#393: Int64): WasmPreamble#7 {
+      if (%Boolean.not(%Int32.eq(magic#392.length#177(), 4))) {
+        (panic(%String.cat("WasmPreamble.magic needs length 4, not ", magic#392.length#177().toString#182(omitted)))): Void;
+      }
+      this.magic#97 = magic#392;
+      if (%Int64.lt(version#393, 0i64) || %Int64.gt(version#393, 4294967295i64)) {
+        (panic(%String.cat(%String.cat("value ", version#393.toString#204(omitted)), " out of range for u32"))): Void;
+      }
+      this.version#98 = version#393;
+    }
+    static fn encodeTo#100(value#394: WasmPreamble#7, out#395: BytesBuilder#21): Void {
+      out#395.append#318(value#394.magic#97);
+      out#395.appendU32Le#213(value#394.version#98);
+    }
+    static fn decode#101(bytes#396: Bytes#23, offset#397: Int32): WasmPreamble#7 throws Bubble {
+      if (%Int32.lt(offset#397, 0) || %Int32.gt(offset#397, bytes#396.length#177())) {
+        (panic(%String.cat(%String.cat(%String.cat("index ", offset#397.toString#182(omitted)), " out of bounds for length "), bytes#396.length#177().toString#182(omitted)))): Void;
+      }
+      if (%Int32.lt(%Int32.sub(bytes#396.length#177(), offset#397), 8)) {
+        truncated#104()^;
+      }
+      let magic2#398: Bytes#23 = bytes#396.slice#342(offset#397, %Int32.add(offset#397, 4));
+      let version2#399: Int64 = bytes#396.getU32Le#231(%Int32.add(offset#397, 4));
+      return new constructor#106(magic2#398, version2#399);
+    }
+    static fn decodeExact#102(bytes#400: Bytes#23): WasmPreamble#7 throws Bubble {
+      if (%Int32.gt(bytes#400.length#177(), 8)) {
+        extraBytes#105()^;
+      }
+      return decode#101(bytes#400, 0)^;
+    }
+    method encode#103(): Bytes#23 {
+      let out#401: BytesBuilder#21 = new constructor#186();
+      encodeTo#100(this, out#401);
+      return out#401.toBytes#194();
+    }
+    private static fn truncated#104(): Void throws Bubble {
+      (bubble()^): Void;
+    }
+    private static fn extraBytes#105(): Void throws Bubble {
+      (bubble()^): Void;
+    }
+  }
+
+  let wasmMagic#161: Bytes#23;
+
+  fn isWasm#162(b#402: Bytes#23): Boolean {
+    if (%Int32.ge(b#402.length#177(), byteSize#99)) {
+      return ((orelse(decode#101(b#402, 0)^, (panic()): WasmPreamble#7)): WasmPreamble#7).magic#97.eq#357(wasmMagic#161);
+    } else {
+      return false;
+    }
+  }
+
+  let module#163: Bytes#23;
+
+  let preamble#164: WasmPreamble#7;
+
+  class After#8 {
+    let n#107: Int32;
+    static let byteSize#108: Int32;
+    constructor constructor#115(n#403: Int32): After#8 {
+      if (%Int32.lt(n#403, 0) || %Int32.gt(n#403, 65535)) {
+        (panic(%String.cat(%String.cat("value ", n#403.toString#182(omitted)), " out of range for u16"))): Void;
+      }
+      this.n#107 = n#403;
+    }
+    static fn encodeTo#109(value#404: After#8, out#405: BytesBuilder#21): Void {
+      out#405.appendU16Be#208(value#404.n#107);
+    }
+    static fn decode#110(bytes#406: Bytes#23, offset#407: Int32): After#8 throws Bubble {
+      if (%Int32.lt(offset#407, 0) || %Int32.gt(offset#407, bytes#406.length#177())) {
+        (panic(%String.cat(%String.cat(%String.cat("index ", offset#407.toString#182(omitted)), " out of bounds for length "), bytes#406.length#177().toString#182(omitted)))): Void;
+      }
+      if (%Int32.lt(%Int32.sub(bytes#406.length#177(), offset#407), 2)) {
+        truncated#113()^;
+      }
+      let n2#408: Int32 = bytes#406.getU16Be#221(offset#407);
+      return new constructor#115(n2#408);
+    }
+    static fn decodeExact#111(bytes#409: Bytes#23): After#8 throws Bubble {
+      if (%Int32.gt(bytes#409.length#177(), 2)) {
+        extraBytes#114()^;
+      }
+      return decode#110(bytes#409, 0)^;
+    }
+    method encode#112(): Bytes#23 {
+      let out#410: BytesBuilder#21 = new constructor#186();
+      encodeTo#109(this, out#410);
+      return out#410.toBytes#194();
+    }
+    private static fn truncated#113(): Void throws Bubble {
+      (bubble()^): Void;
+    }
+    private static fn extraBytes#114(): Void throws Bubble {
+      (bubble()^): Void;
+    }
+  }
+
+  class Before#9 {
+    let tag#116: Int32;
+    let after#117: After#8;
+    static let byteSize#118: Int32;
+    constructor constructor#125(tag#411: Int32, after#412: After#8): Before#9 {
+      if (%Int32.lt(tag#411, 0) || %Int32.gt(tag#411, 255)) {
+        (panic(%String.cat(%String.cat("value ", tag#411.toString#182(omitted)), " out of range for u8"))): Void;
+      }
+      this.tag#116 = tag#411;
+      this.after#117 = after#412;
+    }
+    static fn encodeTo#119(value#413: Before#9, out#414: BytesBuilder#21): Void {
+      out#414.appendU8#193(value#413.tag#116);
+      encodeTo#109(value#413.after#117, out#414);
+    }
+    static fn decode#120(bytes#415: Bytes#23, offset#416: Int32): Before#9 throws Bubble {
+      if (%Int32.lt(offset#416, 0) || %Int32.gt(offset#416, bytes#415.length#177())) {
+        (panic(%String.cat(%String.cat(%String.cat("index ", offset#416.toString#182(omitted)), " out of bounds for length "), bytes#415.length#177().toString#182(omitted)))): Void;
+      }
+      if (%Int32.lt(%Int32.sub(bytes#415.length#177(), offset#416), byteSize#118)) {
+        truncated#123()^;
+      }
+      let tag2#417: Int32 = bytes#415.getU8#217(offset#416);
+      let after2#418: After#8 = decode#110(bytes#415, %Int32.add(offset#416, 1))^;
+      return new constructor#125(tag2#417, after2#418);
+    }
+    static fn decodeExact#121(bytes#419: Bytes#23): Before#9 throws Bubble {
+      if (%Int32.gt(bytes#419.length#177(), byteSize#118)) {
+        extraBytes#124()^;
+      }
+      return decode#120(bytes#419, 0)^;
+    }
+    method encode#122(): Bytes#23 {
+      let out#420: BytesBuilder#21 = new constructor#186();
+      encodeTo#119(this, out#420);
+      return out#420.toBytes#194();
+    }
+    private static fn truncated#123(): Void throws Bubble {
+      (bubble()^): Void;
+    }
+    private static fn extraBytes#124(): Void throws Bubble {
+      (bubble()^): Void;
+    }
+  }
+
+  let before#165: Before#9;
+
+  let beforeBack#166: Before#9;
+
+  class Padded#10 {
+    let flags#126: List#34<Boolean>;
+    static let byteSize#127: Int32;
+    constructor constructor#136(flags#421: List#34<Boolean>): Padded#10 {
+      if (%Boolean.not(%Int32.eq(flags#421.length#187(), 2))) {
+        (panic(%String.cat("Padded.flags needs length 2, not ", flags#421.length#187().toString#182(omitted)))): Void;
+      }
+      this.flags#126 = flags#421;
+    }
+    static fn encodeTo#128(value#422: Padded#10, out#423: BytesBuilder#21): Void {
+      {
+        var i#424: Int32 = 0;
+        ~loop#425: while (%Int32.lt(i#424, 3)) {
+          out#423.appendU8#193(0);
+          i#424 = %Int32.add(i#424, 1);
+        }
+      }
+      {
+        let ~list#426: List#34<Boolean> = value#422.flags#126;
+        let ~length#427: Int32 = ~list#426.length#187();
+        var ~i#428: Int32 = 0;
+        ~loop#429: while (%Int32.lt(~i#428, ~length#427)) {
+          let e#430: Boolean = ~list#426.get#188(~i#428);
+          ~i#428 = %Int32.add(~i#428, 1);
+          out#423.appendU8#193((if (e#430) 1 else 0): Int32);
+        }
+      }
+      {
+        var i#431: Int32 = 0;
+        ~loop#432: while (%Int32.lt(i#431, 2)) {
+          out#423.appendU8#193(0);
+          i#431 = %Int32.add(i#431, 1);
+        }
+      }
+    }
+    static fn decode#129(bytes#433: Bytes#23, offset#434: Int32): Padded#10 throws Bubble {
+      if (%Int32.lt(offset#434, 0) || %Int32.gt(offset#434, bytes#433.length#177())) {
+        (panic(%String.cat(%String.cat(%String.cat("index ", offset#434.toString#182(omitted)), " out of bounds for length "), bytes#433.length#177().toString#182(omitted)))): Void;
+      }
+      if (%Int32.lt(%Int32.sub(bytes#433.length#177(), offset#434), 7)) {
+        truncated#132()^;
+      }
+      {
+        var i2#435: Int32 = 0;
+        ~loop#436: while (%Int32.lt(i2#435, 3)) {
+          if (%Boolean.not(%Int32.eq(bytes#433.getU8#217(%Int32.add(offset#434, i2#435)), 0))) {
+            badPadding#135()^;
+          }
+          i2#435 = %Int32.add(i2#435, 1);
+        }
+      }
+      let flagsBuilder#437: ListBuilder#271<Boolean> = new constructor#274<Boolean>();
+      {
+        var i3#438: Int32 = 0;
+        ~loop#439: while (%Int32.lt(i3#438, 2)) {
+          let byte#440: Int32 = bytes#433.getU8#217(%Int32.add(%Int32.add(offset#434, 3), %Int32.mul(i3#438, 1)));
+          if (%Int32.gt(byte#440, 1)) {
+            badBoolean#134()^;
+          }
+          let item#441: Boolean = %Int32.eq(byte#440, 1);
+          flagsBuilder#437.add#279(item#441, omitted);
+          i3#438 = %Int32.add(i3#438, 1);
+        }
+      }
+      let flags2#442: List#34<Boolean> = flagsBuilder#437.toList#281();
+      return new constructor#136(flags2#442);
+    }
+    static fn decodeExact#130(bytes#443: Bytes#23): Padded#10 throws Bubble {
+      if (%Int32.gt(bytes#443.length#177(), 7)) {
+        extraBytes#133()^;
+      }
+      return decode#129(bytes#443, 0)^;
+    }
+    method encode#131(): Bytes#23 {
+      let out#444: BytesBuilder#21 = new constructor#186();
+      encodeTo#128(this, out#444);
+      return out#444.toBytes#194();
+    }
+    private static fn truncated#132(): Void throws Bubble {
+      (bubble()^): Void;
+    }
+    private static fn extraBytes#133(): Void throws Bubble {
+      (bubble()^): Void;
+    }
+    private static fn badBoolean#134(): Void throws Bubble {
+      (bubble()^): Void;
+    }
+    private static fn badPadding#135(): Void throws Bubble {
+      (bubble()^): Void;
+    }
+  }
+
+  let padded#167: Padded#10;
+
+  let paddedBytes#168: Bytes#23;
+
+  fn paddedChanged#169(at#445: Int32): String {
+    let b#446: BytesBuilder#21 = new constructor#186();
+    b#446.append#318(paddedBytes#168);
+    b#446.setU8#363(at#445, 9);
+    let decoded#447: Padded#10? = (orelse((asNullable(decode#129(b#446.toBytes#194(), 0)^)): Padded#10?, (null): Padded#10?)): Padded#10?;
+    if (isNull(decoded#447)) {
+      return "failed";
+    } else {
+      return hex#137(((nonNull(decoded#447)): Padded#10).encode#131());
+    }
+  }
+
+  let tooWide#170: Ihdr#6;
+
+  init {
+    init ~console#236 = getConsole#448(omitted);
+    init byteSize#19 = 22;
+    init ints#139 = new constructor#29(255, %Int32.neg(128), 65535, %Int32.neg(2), %Int32.neg(1), 258, 4294967295i64, 16909060i64);
+    init intBytes#140 = ints#139.encode#26();
+    ~console#236.log#235(%String.cat(%String.cat(%String.cat("Ints ", byteSize#19.toString#182(omitted)), ": "), hex#137(intBytes#140)));
+    init intsBack#141 = (orelse(decodeExact#25(intBytes#140)^, (panic()): Ints#1)): Ints#1;
+    ~console#236.log#235(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(intsBack#141.a#11.toString#182(omitted), " "), intsBack#141.b#12.toString#182(omitted)), " "), intsBack#141.c#13.toString#182(omitted)), " "), intsBack#141.d#14.toString#182(omitted)), " "), intsBack#141.e#15.toString#182(omitted)), " "), intsBack#141.f#16.toString#182(omitted)), " "), intsBack#141.g#17.toString#204(omitted)), " "), intsBack#141.h#18.toString#204(omitted)));
+    init byteSize#39 = 36;
+    init two#142 = 2.0;
+    init largest#143 = %Float64.mul(%Float64.sub(two#142, %Float64.pow(two#142, %Float64.neg(23.0))), %Float64.pow(two#142, 127.0));
+    init int64Min#144 = %Int64.sub(%Int64.neg(9223372036854775807i64), 1i64);
+    init wide#145 = new constructor#46(int64Min#144, %Int64.neg(1i64), 0.3333333333333333, 1.5, (list(%Float64.add(largest#143, %Float64.pow(two#142, 103.0)), %Float64.neg(0.0))): List#34<Float64>);
+    init wideBytes#146 = wide#145.encode#43();
+    ~console#236.log#235(%String.cat(%String.cat(%String.cat("Wide ", byteSize#39.toString#182(omitted)), ": "), hex#137(wideBytes#146)));
+    ~console#236.log#235(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(wide#145.a#30.toString#204(omitted), " "), wide#145.b#31.toString#204(omitted)), " "), wide#145.c#32.toString#284()), " "), %Float64.eq(wide#145.c#32, 0.3333333333333333).toString#286()), " "), %Float64.gt(wide#145.e#38.get#188(0), largest#143).toString#286()));
+    init wideBack#147 = (orelse(decodeExact#42(wideBytes#146)^, (panic()): Wide#2)): Wide#2;
+    ~console#236.log#235(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%Int64.eq(wideBack#147.a#30, wide#145.a#30).toString#286(), " "), wideBack#147.b#31.toString#204(omitted)), " "), %Float64.eq(wideBack#147.c#32, wide#145.c#32).toString#286()), " "), wideBack#147.d#33.toString#284()), " "), %Float64.eq(wideBack#147.e#38.get#188(0), wide#145.e#38.get#188(0)).toString#286()), " "), wideBack#147.e#38.get#188(1).toString#284()));
+    init nans#148 = new constructor#186();
+    nans#148.appendI64Le#251(0i64);
+    nans#148.appendU64BitsLe#252(0i64);
+    nans#148.appendU32Le#213(2143289345i64);
+    nans#148.appendU64BitsBe#287(9218868437227405313i64);
+    nans#148.appendU32Be#212(2143289345i64);
+    nans#148.appendU32Be#212(0i64);
+    init nanBytes#149 = nans#148.toBytes#194();
+    init nanWide#150 = (orelse(decodeExact#42(nanBytes#149)^, (panic()): Wide#2)): Wide#2;
+    ~console#236.log#235(%String.cat(%String.cat(%String.cat(%String.cat(nanWide#150.c#32.toString#284(), " "), nanWide#150.d#33.toString#284()), " "), nanWide#150.e#38.get#188(0).toString#284()));
+    ~console#236.log#235(hex#137(nanBytes#149));
+    ~console#236.log#235(hex#137(nanWide#150.encode#43()));
+    ~console#236.log#235(hex#137(new constructor#46(0i64, 0i64, nan, nan, (list(nan, 0.0)): List#34<Float64>).encode#43()));
+    init byteSize#49 = 4;
+    init byteSize#64 = %Int32.add(18, %Int32.mul(byteSize#49, 3));
+    init shape#151 = new constructor#73(true, 258, new constructor#56(%Int32.neg(1), 2), (list(new constructor#56(1, 0), new constructor#56(0, %Int32.neg(2)))): List#34<Point#3>, bytesOf#138((list(65, 66, 67)): List#34<Int32>), (list(1, 256, 65535)): List#34<Int32>, (list(false, true)): List#34<Boolean>);
+    init shapeBytes#152 = shape#151.encode#68();
+    ~console#236.log#235(%String.cat(%String.cat(%String.cat("Shape ", byteSize#64.toString#182(omitted)), ": "), hex#137(shapeBytes#152)));
+    init shapeBack#153 = (orelse(decode#66(shapeBytes#152, 0)^, (panic()): Shape#4)): Shape#4;
+    ~console#236.log#235(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(shapeBack#153.closed#57.toString#286(), " "), shapeBack#153.id#58.toString#182(omitted)), " "), shapeBack#153.origin#59.x#47.toString#182(omitted)), ","), shapeBack#153.origin#59.y#48.toString#182(omitted)), " "), shapeBack#153.corners#60.get#188(1).y#48.toString#182(omitted)), " "), hex#137(shapeBack#153.tag#61)), " "), shapeBack#153.weights#62.get#188(2).toString#182(omitted)), " "), shapeBack#153.flags#63.get#188(1).toString#286()));
+    ~console#236.log#235(%String.cat("again: ", shapeBack#153.encode#68().eq#357(shapeBytes#152).toString#286()));
+    init point#156 = (orelse(decode#51(bytesOf#138((list(9, 9, 1, 0, 2, 0)): List#34<Int32>), 2)^, (panic()): Point#3)): Point#3;
+    ~console#236.log#235(%String.cat(%String.cat(%String.cat("point at 2: ", point#156.x#47.toString#182(omitted)), ","), point#156.y#48.toString#182(omitted)));
+    ~console#236.log#235(%String.cat("short: ", tryShape#154(shapeBytes#152.slice#342(0, 29))));
+    ~console#236.log#235(%String.cat("at the end: ", (orelse((value { decode#51(intBytes#140, intBytes#140.length#177())^; "decoded" }): String, "failed")): String));
+    ~console#236.log#235(%String.cat("bad Boolean: ", tryShape#154(changed#155(0, 2))));
+    ~console#236.log#235(%String.cat("checked padding: ", tryShape#154(changed#155(5, 1))));
+    ~console#236.log#235(%String.cat("checked trailing padding: ", tryShape#154(changed#155(29, 1))));
+    ~console#236.log#235(%String.cat("unchecked padding: ", tryShape#154(changed#155(1, 7))));
+    init longer#157 = bytesOf#138((list(1, 2, 3, 4, 5)): List#34<Int32>);
+    ~console#236.log#235(%String.cat("exact, extra byte: ", (orelse((value { decodeExact#52(longer#157)^; "decoded" }): String, "failed")): String));
+    ~console#236.log#235(%String.cat("prefix of longer: ", ((orelse(decode#51(longer#157, 0)^, (panic()): Point#3)): Point#3).y#48.toString#182(omitted)));
+    init byteSize#74 = 0;
+    ~console#236.log#235(%String.cat(%String.cat(%String.cat("no bytes, at the end: ", byteSize#74.toString#182(omitted)), " "), (orelse((value { decode#76(intBytes#140, intBytes#140.length#177())^; "decoded" }): String, "failed")): String));
+    init byteSize#89 = 13;
+    init chunk#159 = bytesOf#138((list(0, 0, 0, 64, 0, 0, 0, 78, 8, 6, 0, 0, 0)): List#34<Int32>);
+    init ihdr#160 = (orelse(decodeExact#92(chunk#159)^, (panic()): Ihdr#6)): Ihdr#6;
+    ~console#236.log#235(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat("IHDR ", byteSize#89.toString#182(omitted)), ": "), ihdr#160.width#82.toString#204(omitted)), " x "), ihdr#160.height#83.toString#204(omitted)), ", depth "), ihdr#160.bitDepth#84.toString#182(omitted)), ", color type "), ihdr#160.colorType#85.toString#182(omitted)), ", interlace "), ihdr#160.interlaceMethod#88.toString#182(omitted)));
+    ~console#236.log#235(%String.cat(%String.cat(%String.cat(%String.cat(hex#137(ihdr#160.encode#93()), " "), ihdr#160.encode#93().eq#357(ihdrByHand#158(ihdr#160)).toString#286()), " "), ihdr#160.encode#93().eq#357(chunk#159).toString#286()));
+    init byteSize#99 = 8;
+    init wasmMagic#161 = bytesOf#138((list(0, 97, 115, 109)): List#34<Int32>);
+    init module#163 = bytesOf#138((list(0, 97, 115, 109, 1, 0, 0, 0, 1, 4)): List#34<Int32>);
+    init preamble#164 = (orelse(decode#101(module#163, 0)^, (panic()): WasmPreamble#7)): WasmPreamble#7;
+    ~console#236.log#235(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat("wasm ", isWasm#162(module#163).toString#286()), " "), isWasm#162(chunk#159).toString#286()), " version "), preamble#164.version#98.toString#204(omitted)));
+    ~console#236.log#235(hex#137(new constructor#106(preamble#164.magic#97, 1i64).encode#103()));
+    init byteSize#108 = 2;
+    init byteSize#118 = %Int32.add(1, byteSize#108);
+    init before#165 = new constructor#125(1, new constructor#115(2));
+    init beforeBack#166 = (orelse(decodeExact#121(before#165.encode#122())^, (panic()): Before#9)): Before#9;
+    ~console#236.log#235(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat("Before ", byteSize#118.toString#182(omitted)), ": "), hex#137(before#165.encode#122())), " "), beforeBack#166.after#117.n#107.toString#182(omitted)));
+    init byteSize#127 = 7;
+    init padded#167 = new constructor#136((list(true, false)): List#34<Boolean>);
+    init paddedBytes#168 = padded#167.encode#131();
+    ~console#236.log#235(%String.cat(%String.cat(%String.cat("Padded ", byteSize#127.toString#182(omitted)), ": "), hex#137(paddedBytes#168)));
+    ~console#236.log#235(%String.cat("wide checked padding: ", paddedChanged#169(2)));
+    ~console#236.log#235(%String.cat("bad Boolean in a list: ", paddedChanged#169(4)));
+    ~console#236.log#235(%String.cat("unchecked trailing padding: ", paddedChanged#169(6)));
+    init tooWide#170 = new constructor#96(4294967296i64, 78i64, 8, 6, 0, 0, 0);
+    ~console#236.log#235(%String.cat("made ", tooWide#170.width#82.toString#204(omitted)));
+  }
+}

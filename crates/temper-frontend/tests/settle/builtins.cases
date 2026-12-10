@@ -1146,3 +1146,21 @@ console.log("${same(1, 1)} ${same("a", "b")}");
 log hi
 log there
 log true false
+
+=== panic takes an optional String message
+let a1(): Int { panic() }
+let a2(): Int { panic("why") }
+let a3(x: Int): Int { panic(x) }
+let a4(): Int { panic("a", "b") }
+console.log("ok");
+--- settled
+(Block
+  (Let ^a1:0 (Fn Int (Block (Call panic))))
+  (Let ^a2:1 (Fn Int (Block (Call panic "why"))))
+  (Let ^a3:2 (Fn (Let ^x:4 Int) Int (Block (Call panic x:4))))
+  (Let ^a4:3 (Fn Int (Block (Call panic "a" "b"))))
+  (Call (Call . console \log) "ok")
+  #void)
+error 85..86: Expected subtype of String, but got Int32
+error 106..121: Wrong number of arguments.  Expected 1
+log ok

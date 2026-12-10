@@ -4,7 +4,7 @@ local summary = require("core-shadows/mine").summary
 ---@param console integer
 ---@return integer
 local function bump(console)
-  return temper.int32_add(console, 1)
+  return console + 1 > 2147483647 and console + 1 - 4294967296 or console + 1
 end
 
 temper.log(tostring(summary()))

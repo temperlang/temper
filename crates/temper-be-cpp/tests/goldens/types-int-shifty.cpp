@@ -23,7 +23,6 @@ void global_init_init();
 #include <temper-core/string_builder.hpp>
 #include <cstdint>
 #include <memory>
-#include <sstream>
 #include <string>
 
 namespace shifty {
@@ -37,7 +36,7 @@ static core::GlobalSlot<std::shared_ptr<core::Console::Type>> console;
 }  // namespace temper_globals
 
 static core::Str insertUnderscores(core::Str const & hexString) {
-  std::shared_ptr<std::ostringstream> sb = core::StringBuilder::make();
+  std::shared_ptr<std::string> sb = core::StringBuilder::make();
   int32_t idx = core::String::begin();
   int32_t end = core::String::end(hexString);
   if (core::Compare::cmp(idx, end) < 0) {

@@ -1,0 +1,1040 @@
+# generated line:column -> source:line:column, and the text at each
+50:1 -> ../layouts.temper.md:15:5  /** <- let hex(b: Bytes): String {
+54:1 -> ../layouts.temper.md:15:5  function hex(b) { <- let hex(b: Bytes): String {
+54:10 -> ../layouts.temper.md:15:9 (hex)  hex(b) { <- hex(b: Bytes): String {
+54:13 -> ../layouts.temper.md:15:5  (b) { <- let hex(b: Bytes): String {
+55:3 -> ../layouts.temper.md:16:7  const out = [""]; <- let out = new StringBuilder(
+56:3 -> ../layouts.temper.md:17:7  { <- for (var i = 0; i < b.length
+57:5 -> ../layouts.temper.md:17:12  let i = 0; <- var i = 0; i < b.length; i +
+58:5 -> ../layouts.temper.md:17:7  while (i < b.length) { <- for (var i = 0; i < b.length
+59:7 -> ../layouts.temper.md:18:9  const v = bytesGet(b, i); <- let v = b[i];
+60:7 -> ../layouts.temper.md:19:9  if (v < 16) { <- if (v < 16) { out.append("0"
+61:9 -> ../layouts.temper.md:19:23  out[0] += "0"; <- out.append("0"); }
+63:7 -> ../layouts.temper.md:20:9  out[0] += v.toString(16); <- out.append(v.toString(16));
+64:7 -> ../layouts.temper.md:17:37  i = (i + 1) | 0; <- i += 1) {
+67:3 -> ../layouts.temper.md:22:7  return out[0]; <- out.toString()
+70:1 -> ../layouts.temper.md:25:5  /** <- let bytesOf(values: List<Int
+74:1 -> ../layouts.temper.md:25:5  function bytesOf(values) { <- let bytesOf(values: List<Int
+74:10 -> ../layouts.temper.md:25:9 (bytesOf)  bytesOf(values) { <- bytesOf(values: List<Int>):
+74:17 -> ../layouts.temper.md:25:5  (values) { <- let bytesOf(values: List<Int
+75:3 -> ../layouts.temper.md:26:7  const b = bytesBuilderConstr <- let b = new BytesBuilder();
+76:3 -> ../layouts.temper.md:27:7  { <- for (let v of values) { b.ap
+77:5 -> ../layouts.temper.md:27:7  const length = values.length <- for (let v of values) { b.ap
+78:5 -> ../layouts.temper.md:27:7  let i = 0; <- for (let v of values) { b.ap
+79:5 -> ../layouts.temper.md:27:7  while (i < length) { <- for (let v of values) { b.ap
+80:7 -> ../layouts.temper.md:27:7  const v = listedGet(/** @typ <- for (let v of values) { b.ap
+81:7 -> ../layouts.temper.md:27:7  i = (i + 1) | 0; <- for (let v of values) { b.ap
+82:7 -> ../layouts.temper.md:27:31  bytesBuilderAppendU8(b, v); <- b.appendU8(v); }
+85:3 -> ../layouts.temper.md:28:7  return bytesBuilderToBytes(b <- b.toBytes()
+88:1 -> ../layouts.temper.md:161:5  /** <- let tryShape(b: Bytes): Stri
+92:1 -> ../layouts.temper.md:161:5  function tryShape(b) { <- let tryShape(b: Bytes): Stri
+92:10 -> ../layouts.temper.md:161:9 (tryShape)  tryShape(b) { <- tryShape(b: Bytes): String {
+92:18 -> ../layouts.temper.md:161:5  (b) { <- let tryShape(b: Bytes): Stri
+93:3 -> ../layouts.temper.md:162:7  /** @type {Shape | null} */ <- let decoded = Shape.decode(b
+94:3 -> ../layouts.temper.md:162:7  let decoded; <- let decoded = Shape.decode(b
+95:3 -> ../layouts.temper.md:162:7  try { <- let decoded = Shape.decode(b
+100:3 -> ../layouts.temper.md:163:7  if (decoded == null) { <- if (decoded == null) { "fail
+101:5 -> ../layouts.temper.md:163:30  return "failed"; <- "failed" } else { hex(decode
+103:5 -> ../layouts.temper.md:163:48  return hex(decoded.encode()) <- hex(decoded.encode()) }
+107:1 -> ../layouts.temper.md:165:5  /** <- let changed(at: Int, value:
+112:1 -> ../layouts.temper.md:165:5  function changed(at, value) <- let changed(at: Int, value:
+112:10 -> ../layouts.temper.md:165:9 (changed)  changed(at, value) { <- changed(at: Int, value: Int)
+112:17 -> ../layouts.temper.md:165:5  (at, value) { <- let changed(at: Int, value:
+113:3 -> ../layouts.temper.md:166:7  const b = bytesBuilderConstr <- let b = new BytesBuilder();
+114:3 -> ../layouts.temper.md:167:7  bytesBuilderAppend(b, shapeB <- b.append(shapeBytes);
+115:3 -> ../layouts.temper.md:168:7  bytesBuilderSetU8(b, at, val <- b.setU8(at, value);
+116:3 -> ../layouts.temper.md:169:7  return bytesBuilderToBytes(b <- b.toBytes()
+119:1 -> ../layouts.temper.md:215:5  /** <- let ihdrByHand(h: Ihdr): Byt
+123:1 -> ../layouts.temper.md:215:5  function ihdrByHand(h) { <- let ihdrByHand(h: Ihdr): Byt
+123:10 -> ../layouts.temper.md:215:9 (ihdrByHand)  ihdrByHand(h) { <- ihdrByHand(h: Ihdr): Bytes {
+123:20 -> ../layouts.temper.md:215:5  (h) { <- let ihdrByHand(h: Ihdr): Byt
+124:3 -> ../layouts.temper.md:216:7  const out = bytesBuilderCons <- let out = new BytesBuilder()
+125:3 -> ../layouts.temper.md:217:7  bytesBuilderAppendU32Be(out, <- out.appendU32Be(h.width);
+126:3 -> ../layouts.temper.md:218:7  bytesBuilderAppendU32Be(out, <- out.appendU32Be(h.height);
+127:3 -> ../layouts.temper.md:219:7  bytesBuilderAppendU8(out, h. <- out.appendU8(h.bitDepth);
+128:3 -> ../layouts.temper.md:220:7  bytesBuilderAppendU8(out, h. <- out.appendU8(h.colorType);
+129:3 -> ../layouts.temper.md:221:7  bytesBuilderAppendU8(out, h. <- out.appendU8(h.compressionMe
+130:3 -> ../layouts.temper.md:222:7  bytesBuilderAppendU8(out, h. <- out.appendU8(h.filterMethod)
+131:3 -> ../layouts.temper.md:223:7  bytesBuilderAppendU8(out, h. <- out.appendU8(h.interlaceMeth
+132:3 -> ../layouts.temper.md:224:7  return bytesBuilderToBytes(o <- out.toBytes()
+135:1 -> ../layouts.temper.md:248:5  /** <- let isWasm(b: Bytes): Boolea
+139:1 -> ../layouts.temper.md:248:5  function isWasm(b) { <- let isWasm(b: Bytes): Boolea
+139:10 -> ../layouts.temper.md:248:9 (isWasm)  isWasm(b) { <- isWasm(b: Bytes): Boolean {
+139:16 -> ../layouts.temper.md:248:5  (b) { <- let isWasm(b: Bytes): Boolea
+140:3 -> ../layouts.temper.md:249:7  if (b.length >= WasmPreamble <- b.length >= WasmPreamble.byt
+141:5 -> ../layouts.temper.md:250:9  /** @type {WasmPreamble} */ <- (WasmPreamble.decode(b, 0) o
+142:5 -> ../layouts.temper.md:250:9  let t$0; <- (WasmPreamble.decode(b, 0) o
+143:5 -> ../layouts.temper.md:250:9  try { <- (WasmPreamble.decode(b, 0) o
+148:5 -> ../layouts.temper.md:250:9  return bytesEq(t$0.magic, wa <- (WasmPreamble.decode(b, 0) o
+150:5 -> ../layouts.temper.md:249:7  return false; <- b.length >= WasmPreamble.byt
+154:1 -> ../layouts.temper.md:285:5  /** <- let paddedChanged(at: Int):
+158:1 -> ../layouts.temper.md:285:5  function paddedChanged(at) { <- let paddedChanged(at: Int):
+158:10 -> ../layouts.temper.md:285:9 (paddedChanged)  paddedChanged(at) { <- paddedChanged(at: Int): Stri
+158:23 -> ../layouts.temper.md:285:5  (at) { <- let paddedChanged(at: Int):
+159:3 -> ../layouts.temper.md:286:7  const b = bytesBuilderConstr <- let b = new BytesBuilder();
+160:3 -> ../layouts.temper.md:287:7  bytesBuilderAppend(b, padded <- b.append(paddedBytes);
+161:3 -> ../layouts.temper.md:288:7  bytesBuilderSetU8(b, at, 9); <- b.setU8(at, 9);
+162:3 -> ../layouts.temper.md:289:7  /** @type {Padded | null} */ <- let decoded = Padded.decode(
+163:3 -> ../layouts.temper.md:289:7  let decoded; <- let decoded = Padded.decode(
+164:3 -> ../layouts.temper.md:289:7  try { <- let decoded = Padded.decode(
+169:3 -> ../layouts.temper.md:290:7  if (decoded == null) { <- if (decoded == null) { "fail
+170:5 -> ../layouts.temper.md:290:30  return "failed"; <- "failed" } else { hex(decode
+172:5 -> ../layouts.temper.md:290:48  return hex(decoded.encode()) <- hex(decoded.encode()) }
+176:1 -> ../layouts.temper.md:34:5  /** @type {number} */ <- @layout @be @data class Ints
+177:1 -> ../layouts.temper.md:34:5  let Ints$byteSize; <- @layout @be @data class Ints
+179:1 -> ../layouts.temper.md:34:5  class Ints extends type() { <- @layout @be @data class Ints
+179:7 -> ../layouts.temper.md:34:29 (Ints)  Ints extends type() { <- Ints(
+179:11 -> ../layouts.temper.md:34:5   extends type() { <- @layout @be @data class Ints
+180:3 -> ../layouts.temper.md:35:18  /** @type {number} */ <- a: Int,
+181:3 -> ../layouts.temper.md:35:18  #a; <- a: Int,
+182:3 -> ../layouts.temper.md:36:18  /** @type {number} */ <- b: Int,
+183:3 -> ../layouts.temper.md:36:18  #b; <- b: Int,
+184:3 -> ../layouts.temper.md:37:19  /** @type {number} */ <- c: Int,
+185:3 -> ../layouts.temper.md:37:19  #c; <- c: Int,
+186:3 -> ../layouts.temper.md:38:23  /** @type {number} */ <- d: Int,
+187:3 -> ../layouts.temper.md:38:23  #d; <- d: Int,
+188:3 -> ../layouts.temper.md:39:19  /** @type {number} */ <- e: Int,
+189:3 -> ../layouts.temper.md:39:19  #e; <- e: Int,
+190:3 -> ../layouts.temper.md:40:23  /** @type {number} */ <- f: Int,
+191:3 -> ../layouts.temper.md:40:23  #f; <- f: Int,
+192:3 -> ../layouts.temper.md:41:19  /** @type {bigint} */ <- g: Int64,
+193:3 -> ../layouts.temper.md:41:19  #g; <- g: Int64,
+194:3 -> ../layouts.temper.md:42:23  /** @type {bigint} */ <- h: Int64,
+195:3 -> ../layouts.temper.md:42:23  #h; <- h: Int64,
+197:3 -> ../layouts.temper.md:34:5  /** @returns {number} */ <- @layout @be @data class Ints
+198:3 -> ../layouts.temper.md:34:5  static get byteSize() { <- @layout @be @data class Ints
+198:14 -> ../layouts.temper.md:34:5 (byteSize)  byteSize() { <- @layout @be @data class Ints
+210:3 -> ../layouts.temper.md:34:5  /** <- @layout @be @data class Ints
+220:3 -> ../layouts.temper.md:34:5  constructor(a, b, c, d, e, f <- @layout @be @data class Ints
+222:5 -> ../layouts.temper.md:34:5  if (a < 0 || a > 255) { <- @layout @be @data class Ints
+223:7 -> ../layouts.temper.md:34:5  panic(`value ${a} out of ran <- @layout @be @data class Ints
+225:5 -> ../layouts.temper.md:34:5  this.#a = a; <- @layout @be @data class Ints
+226:5 -> ../layouts.temper.md:34:5  if (b < -128 || b > 127) { <- @layout @be @data class Ints
+227:7 -> ../layouts.temper.md:34:5  panic(`value ${b} out of ran <- @layout @be @data class Ints
+229:5 -> ../layouts.temper.md:34:5  this.#b = b; <- @layout @be @data class Ints
+230:5 -> ../layouts.temper.md:34:5  if (c < 0 || c > 65535) { <- @layout @be @data class Ints
+231:7 -> ../layouts.temper.md:34:5  panic(`value ${c} out of ran <- @layout @be @data class Ints
+233:5 -> ../layouts.temper.md:34:5  this.#c = c; <- @layout @be @data class Ints
+234:5 -> ../layouts.temper.md:34:5  if (d < -32768 || d > 32767) <- @layout @be @data class Ints
+235:7 -> ../layouts.temper.md:34:5  panic(`value ${d} out of ran <- @layout @be @data class Ints
+237:5 -> ../layouts.temper.md:34:5  this.#d = d; <- @layout @be @data class Ints
+238:5 -> ../layouts.temper.md:34:5  this.#e = e; <- @layout @be @data class Ints
+239:5 -> ../layouts.temper.md:34:5  this.#f = f; <- @layout @be @data class Ints
+240:5 -> ../layouts.temper.md:34:5  if (g < 0n || g > 4294967295 <- @layout @be @data class Ints
+241:7 -> ../layouts.temper.md:34:5  panic(`value ${g.toString()} <- @layout @be @data class Ints
+243:5 -> ../layouts.temper.md:34:5  this.#g = g; <- @layout @be @data class Ints
+244:5 -> ../layouts.temper.md:34:5  if (h < 0n || h > 4294967295 <- @layout @be @data class Ints
+245:7 -> ../layouts.temper.md:34:5  panic(`value ${h.toString()} <- @layout @be @data class Ints
+247:5 -> ../layouts.temper.md:34:5  this.#h = h; <- @layout @be @data class Ints
+250:3 -> ../layouts.temper.md:35:18  /** @returns {number} */ <- a: Int,
+251:3 -> ../layouts.temper.md:35:18  get a() { <- a: Int,
+251:7 -> ../layouts.temper.md:35:18 (a)  a() { <- a: Int,
+255:3 -> ../layouts.temper.md:36:18  /** @returns {number} */ <- b: Int,
+256:3 -> ../layouts.temper.md:36:18  get b() { <- b: Int,
+256:7 -> ../layouts.temper.md:36:18 (b)  b() { <- b: Int,
+260:3 -> ../layouts.temper.md:37:19  /** @returns {number} */ <- c: Int,
+261:3 -> ../layouts.temper.md:37:19  get c() { <- c: Int,
+261:7 -> ../layouts.temper.md:37:19 (c)  c() { <- c: Int,
+265:3 -> ../layouts.temper.md:38:23  /** @returns {number} */ <- d: Int,
+266:3 -> ../layouts.temper.md:38:23  get d() { <- d: Int,
+266:7 -> ../layouts.temper.md:38:23 (d)  d() { <- d: Int,
+270:3 -> ../layouts.temper.md:39:19  /** @returns {number} */ <- e: Int,
+271:3 -> ../layouts.temper.md:39:19  get e() { <- e: Int,
+271:7 -> ../layouts.temper.md:39:19 (e)  e() { <- e: Int,
+275:3 -> ../layouts.temper.md:40:23  /** @returns {number} */ <- f: Int,
+276:3 -> ../layouts.temper.md:40:23  get f() { <- f: Int,
+276:7 -> ../layouts.temper.md:40:23 (f)  f() { <- f: Int,
+280:3 -> ../layouts.temper.md:41:19  /** @returns {bigint} */ <- g: Int64,
+281:3 -> ../layouts.temper.md:41:19  get g() { <- g: Int64,
+281:7 -> ../layouts.temper.md:41:19 (g)  g() { <- g: Int64,
+285:3 -> ../layouts.temper.md:42:23  /** @returns {bigint} */ <- h: Int64,
+286:3 -> ../layouts.temper.md:42:23  get h() { <- h: Int64,
+286:7 -> ../layouts.temper.md:42:23 (h)  h() { <- h: Int64,
+290:3 -> ../layouts.temper.md:34:5  /** <- @layout @be @data class Ints
+294:3 -> ../layouts.temper.md:34:5  static encodeTo(value, out) <- @layout @be @data class Ints
+294:10 -> ../layouts.temper.md:34:5 (encodeTo)  encodeTo(value, out) { <- @layout @be @data class Ints
+295:5 -> ../layouts.temper.md:34:5  bytesBuilderAppendU8(out, va <- @layout @be @data class Ints
+296:5 -> ../layouts.temper.md:34:5  bytesBuilderAppendI8(out, va <- @layout @be @data class Ints
+297:5 -> ../layouts.temper.md:34:5  bytesBuilderAppendU16Be(out, <- @layout @be @data class Ints
+298:5 -> ../layouts.temper.md:34:5  bytesBuilderAppendI16Le(out, <- @layout @be @data class Ints
+299:5 -> ../layouts.temper.md:34:5  bytesBuilderAppendI32Be(out, <- @layout @be @data class Ints
+300:5 -> ../layouts.temper.md:34:5  bytesBuilderAppendI32Le(out, <- @layout @be @data class Ints
+301:5 -> ../layouts.temper.md:34:5  bytesBuilderAppendU32Be(out, <- @layout @be @data class Ints
+302:5 -> ../layouts.temper.md:34:5  bytesBuilderAppendU32Le(out, <- @layout @be @data class Ints
+305:3 -> ../layouts.temper.md:34:5  /** <- @layout @be @data class Ints
+310:3 -> ../layouts.temper.md:34:5  static decode(bytes, offset) <- @layout @be @data class Ints
+310:10 -> ../layouts.temper.md:34:5 (decode)  decode(bytes, offset) { <- @layout @be @data class Ints
+311:5 -> ../layouts.temper.md:34:5  if (offset < 0 || offset > b <- @layout @be @data class Ints
+312:7 -> ../layouts.temper.md:34:5  panic(`index ${offset} out o <- @layout @be @data class Ints
+314:5 -> ../layouts.temper.md:34:5  if (((bytes.length - offset) <- @layout @be @data class Ints
+315:7 -> ../layouts.temper.md:34:5  Ints.truncated(); <- @layout @be @data class Ints
+317:5 -> ../layouts.temper.md:34:5  const a2 = bytesGetU8(bytes, <- @layout @be @data class Ints
+318:5 -> ../layouts.temper.md:34:5  const b2 = bytesGetI8(bytes, <- @layout @be @data class Ints
+319:5 -> ../layouts.temper.md:34:5  const c2 = bytesGetU16Be(byt <- @layout @be @data class Ints
+320:5 -> ../layouts.temper.md:34:5  const d2 = bytesGetI16Le(byt <- @layout @be @data class Ints
+321:5 -> ../layouts.temper.md:34:5  const e2 = bytesGetI32Be(byt <- @layout @be @data class Ints
+322:5 -> ../layouts.temper.md:34:5  const f2 = bytesGetI32Le(byt <- @layout @be @data class Ints
+323:5 -> ../layouts.temper.md:34:5  const g2 = bytesGetU32Be(byt <- @layout @be @data class Ints
+324:5 -> ../layouts.temper.md:34:5  const h2 = bytesGetU32Le(byt <- @layout @be @data class Ints
+325:5 -> ../layouts.temper.md:34:5  return new Ints(a2, b2, c2, <- @layout @be @data class Ints
+328:3 -> ../layouts.temper.md:34:5  /** <- @layout @be @data class Ints
+332:3 -> ../layouts.temper.md:34:5  static decodeExact(bytes) { <- @layout @be @data class Ints
+332:10 -> ../layouts.temper.md:34:5 (decodeExact)  decodeExact(bytes) { <- @layout @be @data class Ints
+333:5 -> ../layouts.temper.md:34:5  if (bytes.length > 22) { <- @layout @be @data class Ints
+334:7 -> ../layouts.temper.md:34:5  Ints.extraBytes(); <- @layout @be @data class Ints
+336:5 -> ../layouts.temper.md:34:5  return Ints.decode(bytes, 0) <- @layout @be @data class Ints
+339:3 -> ../layouts.temper.md:34:5  /** @returns {Uint8Array} */ <- @layout @be @data class Ints
+340:3 -> ../layouts.temper.md:34:5 (encode)  encode() { <- @layout @be @data class Ints
+341:5 -> ../layouts.temper.md:34:5  const out = bytesBuilderCons <- @layout @be @data class Ints
+342:5 -> ../layouts.temper.md:34:5  Ints.encodeTo(this, out); <- @layout @be @data class Ints
+343:5 -> ../layouts.temper.md:34:5  return bytesBuilderToBytes(o <- @layout @be @data class Ints
+346:3 -> ../layouts.temper.md:34:5  static truncated() { <- @layout @be @data class Ints
+346:10 -> ../layouts.temper.md:34:5 (truncated)  truncated() { <- @layout @be @data class Ints
+347:5 -> ../layouts.temper.md:34:5  bubble(); <- @layout @be @data class Ints
+350:3 -> ../layouts.temper.md:34:5  static extraBytes() { <- @layout @be @data class Ints
+350:10 -> ../layouts.temper.md:34:5 (extraBytes)  extraBytes() { <- @layout @be @data class Ints
+351:5 -> ../layouts.temper.md:34:5  bubble(); <- @layout @be @data class Ints
+355:1 -> ../layouts.temper.md:65:5  /** @type {number} */ <- @layout @le @data class Wide
+356:1 -> ../layouts.temper.md:65:5  let Wide$byteSize; <- @layout @le @data class Wide
+358:1 -> ../layouts.temper.md:65:5  class Wide extends type() { <- @layout @le @data class Wide
+358:7 -> ../layouts.temper.md:65:29 (Wide)  Wide extends type() { <- Wide(
+358:11 -> ../layouts.temper.md:65:5   extends type() { <- @layout @le @data class Wide
+359:3 -> ../layouts.temper.md:66:19  /** @type {bigint} */ <- a: Int64,
+360:3 -> ../layouts.temper.md:66:19  #a; <- a: Int64,
+361:3 -> ../layouts.temper.md:67:19  /** @type {bigint} */ <- b: Int64,
+362:3 -> ../layouts.temper.md:67:19  #b; <- b: Int64,
+363:3 -> ../layouts.temper.md:68:19  /** @type {number} */ <- c: Float64,
+364:3 -> ../layouts.temper.md:68:19  #c; <- c: Float64,
+365:3 -> ../layouts.temper.md:69:23  /** @type {number} */ <- d: Float64,
+366:3 -> ../layouts.temper.md:69:23  #d; <- d: Float64,
+367:3 -> ../layouts.temper.md:70:33  /** @type {readonly number[] <- e: List<Float64>,
+368:3 -> ../layouts.temper.md:70:33  #e; <- e: List<Float64>,
+370:3 -> ../layouts.temper.md:65:5  /** @returns {number} */ <- @layout @le @data class Wide
+371:3 -> ../layouts.temper.md:65:5  static get byteSize() { <- @layout @le @data class Wide
+371:14 -> ../layouts.temper.md:65:5 (byteSize)  byteSize() { <- @layout @le @data class Wide
+383:3 -> ../layouts.temper.md:65:5  /** <- @layout @le @data class Wide
+390:3 -> ../layouts.temper.md:65:5  constructor(a, b, c, d, e) { <- @layout @le @data class Wide
+392:5 -> ../layouts.temper.md:65:5  this.#a = a; <- @layout @le @data class Wide
+393:5 -> ../layouts.temper.md:65:5  this.#b = b; <- @layout @le @data class Wide
+394:5 -> ../layouts.temper.md:65:5  this.#c = Math.fround(c); <- @layout @le @data class Wide
+395:5 -> ../layouts.temper.md:65:5  this.#d = d; <- @layout @le @data class Wide
+396:5 -> ../layouts.temper.md:65:5  if (e.length !== 2) { <- @layout @le @data class Wide
+397:7 -> ../layouts.temper.md:65:5  panic(`Wide.e needs length 2 <- @layout @le @data class Wide
+399:5 -> ../layouts.temper.md:65:5  this.#e = listedMap(/** @typ <- @layout @le @data class Wide
+402:3 -> ../layouts.temper.md:66:19  /** @returns {bigint} */ <- a: Int64,
+403:3 -> ../layouts.temper.md:66:19  get a() { <- a: Int64,
+403:7 -> ../layouts.temper.md:66:19 (a)  a() { <- a: Int64,
+407:3 -> ../layouts.temper.md:67:19  /** @returns {bigint} */ <- b: Int64,
+408:3 -> ../layouts.temper.md:67:19  get b() { <- b: Int64,
+408:7 -> ../layouts.temper.md:67:19 (b)  b() { <- b: Int64,
+412:3 -> ../layouts.temper.md:68:19  /** @returns {number} */ <- c: Float64,
+413:3 -> ../layouts.temper.md:68:19  get c() { <- c: Float64,
+413:7 -> ../layouts.temper.md:68:19 (c)  c() { <- c: Float64,
+417:3 -> ../layouts.temper.md:69:23  /** @returns {number} */ <- d: Float64,
+418:3 -> ../layouts.temper.md:69:23  get d() { <- d: Float64,
+418:7 -> ../layouts.temper.md:69:23 (d)  d() { <- d: Float64,
+422:3 -> ../layouts.temper.md:70:33  /** @returns {readonly numbe <- e: List<Float64>,
+423:3 -> ../layouts.temper.md:70:33  get e() { <- e: List<Float64>,
+423:7 -> ../layouts.temper.md:70:33 (e)  e() { <- e: List<Float64>,
+427:3 -> ../layouts.temper.md:65:5  /** <- @layout @le @data class Wide
+431:3 -> ../layouts.temper.md:65:5  static encodeTo(value, out) <- @layout @le @data class Wide
+431:10 -> ../layouts.temper.md:65:5 (encodeTo)  encodeTo(value, out) { <- @layout @le @data class Wide
+432:5 -> ../layouts.temper.md:65:5  bytesBuilderAppendI64Le(out, <- @layout @le @data class Wide
+433:5 -> ../layouts.temper.md:65:5  bytesBuilderAppendU64BitsLe( <- @layout @le @data class Wide
+434:5 -> ../layouts.temper.md:65:5  bytesBuilderAppendF32Le(out, <- @layout @le @data class Wide
+435:5 -> ../layouts.temper.md:65:5  bytesBuilderAppendF64Be(out, <- @layout @le @data class Wide
+436:5 -> ../layouts.temper.md:65:5  { <- @layout @le @data class Wide
+437:7 -> ../layouts.temper.md:65:5  /** @type {readonly number[] <- @layout @le @data class Wide
+438:7 -> ../layouts.temper.md:65:5  const list = value.#e; <- @layout @le @data class Wide
+439:7 -> ../layouts.temper.md:65:5  const length = list.length; <- @layout @le @data class Wide
+440:7 -> ../layouts.temper.md:65:5  let i = 0; <- @layout @le @data class Wide
+441:7 -> ../layouts.temper.md:65:5  while (i < length) { <- @layout @le @data class Wide
+442:9 -> ../layouts.temper.md:65:5  const e2 = listedGet(/** @ty <- @layout @le @data class Wide
+443:9 -> ../layouts.temper.md:65:5  i = (i + 1) | 0; <- @layout @le @data class Wide
+444:9 -> ../layouts.temper.md:65:5  bytesBuilderAppendF32Be(out, <- @layout @le @data class Wide
+449:3 -> ../layouts.temper.md:65:5  /** <- @layout @le @data class Wide
+454:3 -> ../layouts.temper.md:65:5  static decode(bytes, offset) <- @layout @le @data class Wide
+454:10 -> ../layouts.temper.md:65:5 (decode)  decode(bytes, offset) { <- @layout @le @data class Wide
+455:5 -> ../layouts.temper.md:65:5  if (offset < 0 || offset > b <- @layout @le @data class Wide
+456:7 -> ../layouts.temper.md:65:5  panic(`index ${offset} out o <- @layout @le @data class Wide
+458:5 -> ../layouts.temper.md:65:5  if (((bytes.length - offset) <- @layout @le @data class Wide
+459:7 -> ../layouts.temper.md:65:5  Wide.truncated(); <- @layout @le @data class Wide
+461:5 -> ../layouts.temper.md:65:5  const a2 = bytesGetI64Le(byt <- @layout @le @data class Wide
+462:5 -> ../layouts.temper.md:65:5  const b2 = bytesGetU64BitsLe <- @layout @le @data class Wide
+463:5 -> ../layouts.temper.md:65:5  const c2 = bytesGetF32Le(byt <- @layout @le @data class Wide
+464:5 -> ../layouts.temper.md:65:5  const d2 = bytesGetF64Be(byt <- @layout @le @data class Wide
+465:5 -> ../layouts.temper.md:65:5  /** @type {number[]} */ <- @layout @le @data class Wide
+466:5 -> ../layouts.temper.md:65:5  const eBuilder = []; <- @layout @le @data class Wide
+467:5 -> ../layouts.temper.md:65:5  { <- @layout @le @data class Wide
+468:7 -> ../layouts.temper.md:65:5  let i2 = 0; <- @layout @le @data class Wide
+469:7 -> ../layouts.temper.md:65:5  while (i2 < 2) { <- @layout @le @data class Wide
+470:9 -> ../layouts.temper.md:65:5  const item = bytesGetF32Be(b <- @layout @le @data class Wide
+471:9 -> ../layouts.temper.md:65:5  eBuilder.push(item); <- @layout @le @data class Wide
+472:9 -> ../layouts.temper.md:65:5  i2 = (i2 + 1) | 0; <- @layout @le @data class Wide
+475:5 -> ../layouts.temper.md:65:5  /** @type {readonly number[] <- @layout @le @data class Wide
+476:5 -> ../layouts.temper.md:65:5  const e2 = listBuilderToList <- @layout @le @data class Wide
+477:5 -> ../layouts.temper.md:65:5  return new Wide(a2, b2, c2, <- @layout @le @data class Wide
+480:3 -> ../layouts.temper.md:65:5  /** <- @layout @le @data class Wide
+484:3 -> ../layouts.temper.md:65:5  static decodeExact(bytes) { <- @layout @le @data class Wide
+484:10 -> ../layouts.temper.md:65:5 (decodeExact)  decodeExact(bytes) { <- @layout @le @data class Wide
+485:5 -> ../layouts.temper.md:65:5  if (bytes.length > 36) { <- @layout @le @data class Wide
+486:7 -> ../layouts.temper.md:65:5  Wide.extraBytes(); <- @layout @le @data class Wide
+488:5 -> ../layouts.temper.md:65:5  return Wide.decode(bytes, 0) <- @layout @le @data class Wide
+491:3 -> ../layouts.temper.md:65:5  /** @returns {Uint8Array} */ <- @layout @le @data class Wide
+492:3 -> ../layouts.temper.md:65:5 (encode)  encode() { <- @layout @le @data class Wide
+493:5 -> ../layouts.temper.md:65:5  const out = bytesBuilderCons <- @layout @le @data class Wide
+494:5 -> ../layouts.temper.md:65:5  Wide.encodeTo(this, out); <- @layout @le @data class Wide
+495:5 -> ../layouts.temper.md:65:5  return bytesBuilderToBytes(o <- @layout @le @data class Wide
+498:3 -> ../layouts.temper.md:65:5  static truncated() { <- @layout @le @data class Wide
+498:10 -> ../layouts.temper.md:65:5 (truncated)  truncated() { <- @layout @le @data class Wide
+499:5 -> ../layouts.temper.md:65:5  bubble(); <- @layout @le @data class Wide
+502:3 -> ../layouts.temper.md:65:5  static extraBytes() { <- @layout @le @data class Wide
+502:10 -> ../layouts.temper.md:65:5 (extraBytes)  extraBytes() { <- @layout @le @data class Wide
+503:5 -> ../layouts.temper.md:65:5  bubble(); <- @layout @le @data class Wide
+507:1 -> ../layouts.temper.md:120:5  /** @type {number} */ <- @layout @le @data class Poin
+508:1 -> ../layouts.temper.md:120:5  let Point$byteSize; <- @layout @le @data class Poin
+510:1 -> ../layouts.temper.md:120:5  class Point extends type() { <- @layout @le @data class Poin
+510:7 -> ../layouts.temper.md:120:29 (Point)  Point extends type() { <- Point(@i16 public x: Int, @i
+510:12 -> ../layouts.temper.md:120:5   extends type() { <- @layout @le @data class Poin
+511:3 -> ../layouts.temper.md:120:47  /** @type {number} */ <- x: Int, @i16 public y: Int)
+512:3 -> ../layouts.temper.md:120:47  #x; <- x: Int, @i16 public y: Int)
+513:3 -> ../layouts.temper.md:120:67  /** @type {number} */ <- y: Int) {}
+514:3 -> ../layouts.temper.md:120:67  #y; <- y: Int) {}
+516:3 -> ../layouts.temper.md:120:5  /** @returns {number} */ <- @layout @le @data class Poin
+517:3 -> ../layouts.temper.md:120:5  static get byteSize() { <- @layout @le @data class Poin
+517:14 -> ../layouts.temper.md:120:5 (byteSize)  byteSize() { <- @layout @le @data class Poin
+529:3 -> ../layouts.temper.md:120:5  /** <- @layout @le @data class Poin
+533:3 -> ../layouts.temper.md:120:5  constructor(x, y) { <- @layout @le @data class Poin
+535:5 -> ../layouts.temper.md:120:5  if (x < -32768 || x > 32767) <- @layout @le @data class Poin
+536:7 -> ../layouts.temper.md:120:5  panic(`value ${x} out of ran <- @layout @le @data class Poin
+538:5 -> ../layouts.temper.md:120:5  this.#x = x; <- @layout @le @data class Poin
+539:5 -> ../layouts.temper.md:120:5  if (y < -32768 || y > 32767) <- @layout @le @data class Poin
+540:7 -> ../layouts.temper.md:120:5  panic(`value ${y} out of ran <- @layout @le @data class Poin
+542:5 -> ../layouts.temper.md:120:5  this.#y = y; <- @layout @le @data class Poin
+545:3 -> ../layouts.temper.md:120:47  /** @returns {number} */ <- x: Int, @i16 public y: Int)
+546:3 -> ../layouts.temper.md:120:47  get x() { <- x: Int, @i16 public y: Int)
+546:7 -> ../layouts.temper.md:120:47 (x)  x() { <- x: Int, @i16 public y: Int)
+550:3 -> ../layouts.temper.md:120:67  /** @returns {number} */ <- y: Int) {}
+551:3 -> ../layouts.temper.md:120:67  get y() { <- y: Int) {}
+551:7 -> ../layouts.temper.md:120:67 (y)  y() { <- y: Int) {}
+555:3 -> ../layouts.temper.md:120:5  /** <- @layout @le @data class Poin
+559:3 -> ../layouts.temper.md:120:5  static encodeTo(value, out) <- @layout @le @data class Poin
+559:10 -> ../layouts.temper.md:120:5 (encodeTo)  encodeTo(value, out) { <- @layout @le @data class Poin
+560:5 -> ../layouts.temper.md:120:5  bytesBuilderAppendI16Le(out, <- @layout @le @data class Poin
+561:5 -> ../layouts.temper.md:120:5  bytesBuilderAppendI16Le(out, <- @layout @le @data class Poin
+564:3 -> ../layouts.temper.md:120:5  /** <- @layout @le @data class Poin
+569:3 -> ../layouts.temper.md:120:5  static decode(bytes, offset) <- @layout @le @data class Poin
+569:10 -> ../layouts.temper.md:120:5 (decode)  decode(bytes, offset) { <- @layout @le @data class Poin
+570:5 -> ../layouts.temper.md:120:5  if (offset < 0 || offset > b <- @layout @le @data class Poin
+571:7 -> ../layouts.temper.md:120:5  panic(`index ${offset} out o <- @layout @le @data class Poin
+573:5 -> ../layouts.temper.md:120:5  if (((bytes.length - offset) <- @layout @le @data class Poin
+574:7 -> ../layouts.temper.md:120:5  Point.truncated(); <- @layout @le @data class Poin
+576:5 -> ../layouts.temper.md:120:5  const x2 = bytesGetI16Le(byt <- @layout @le @data class Poin
+577:5 -> ../layouts.temper.md:120:5  const y2 = bytesGetI16Le(byt <- @layout @le @data class Poin
+578:5 -> ../layouts.temper.md:120:5  return new Point(x2, y2); <- @layout @le @data class Poin
+581:3 -> ../layouts.temper.md:120:5  /** <- @layout @le @data class Poin
+585:3 -> ../layouts.temper.md:120:5  static decodeExact(bytes) { <- @layout @le @data class Poin
+585:10 -> ../layouts.temper.md:120:5 (decodeExact)  decodeExact(bytes) { <- @layout @le @data class Poin
+586:5 -> ../layouts.temper.md:120:5  if (bytes.length > 4) { <- @layout @le @data class Poin
+587:7 -> ../layouts.temper.md:120:5  Point.extraBytes(); <- @layout @le @data class Poin
+589:5 -> ../layouts.temper.md:120:5  return Point.decode(bytes, 0 <- @layout @le @data class Poin
+592:3 -> ../layouts.temper.md:120:5  /** @returns {Uint8Array} */ <- @layout @le @data class Poin
+593:3 -> ../layouts.temper.md:120:5 (encode)  encode() { <- @layout @le @data class Poin
+594:5 -> ../layouts.temper.md:120:5  const out = bytesBuilderCons <- @layout @le @data class Poin
+595:5 -> ../layouts.temper.md:120:5  Point.encodeTo(this, out); <- @layout @le @data class Poin
+596:5 -> ../layouts.temper.md:120:5  return bytesBuilderToBytes(o <- @layout @le @data class Poin
+599:3 -> ../layouts.temper.md:120:5  static truncated() { <- @layout @le @data class Poin
+599:10 -> ../layouts.temper.md:120:5 (truncated)  truncated() { <- @layout @le @data class Poin
+600:5 -> ../layouts.temper.md:120:5  bubble(); <- @layout @le @data class Poin
+603:3 -> ../layouts.temper.md:120:5  static extraBytes() { <- @layout @le @data class Poin
+603:10 -> ../layouts.temper.md:120:5 (extraBytes)  extraBytes() { <- @layout @le @data class Poin
+604:5 -> ../layouts.temper.md:120:5  bubble(); <- @layout @le @data class Poin
+608:1 -> ../layouts.temper.md:122:5  /** @type {number} */ <- @layout @be @checkedPad(1) @
+609:1 -> ../layouts.temper.md:122:5  let Shape$byteSize; <- @layout @be @checkedPad(1) @
+611:1 -> ../layouts.temper.md:122:5  class Shape extends type() { <- @layout @be @checkedPad(1) @
+611:7 -> ../layouts.temper.md:122:44 (Shape)  Shape extends type() { <- Shape(
+611:12 -> ../layouts.temper.md:122:5   extends type() { <- @layout @be @checkedPad(1) @
+612:3 -> ../layouts.temper.md:123:14  /** @type {boolean} */ <- closed: Boolean,
+613:3 -> ../layouts.temper.md:123:14  #closed; <- closed: Boolean,
+614:3 -> ../layouts.temper.md:124:27  /** @type {number} */ <- id: Int,
+615:3 -> ../layouts.temper.md:124:27  #id; <- id: Int,
+616:3 -> ../layouts.temper.md:125:29  /** @type {Point} */ <- origin: Point,
+617:3 -> ../layouts.temper.md:125:29  #origin; <- origin: Point,
+618:3 -> ../layouts.temper.md:126:24  /** @type {readonly Point[]} <- corners: List<Point>,
+619:3 -> ../layouts.temper.md:126:24  #corners; <- corners: List<Point>,
+620:3 -> ../layouts.temper.md:127:24  /** @type {Uint8Array} */ <- tag: Bytes,
+621:3 -> ../layouts.temper.md:127:24  #tag; <- tag: Bytes,
+622:3 -> ../layouts.temper.md:128:33  /** @type {readonly number[] <- weights: List<Int>,
+623:3 -> ../layouts.temper.md:128:33  #weights; <- weights: List<Int>,
+624:3 -> ../layouts.temper.md:129:24  /** @type {readonly boolean[ <- flags: List<Boolean>,
+625:3 -> ../layouts.temper.md:129:24  #flags; <- flags: List<Boolean>,
+627:3 -> ../layouts.temper.md:122:5  /** @returns {number} */ <- @layout @be @checkedPad(1) @
+628:3 -> ../layouts.temper.md:122:5  static get byteSize() { <- @layout @be @checkedPad(1) @
+628:14 -> ../layouts.temper.md:122:5 (byteSize)  byteSize() { <- @layout @be @checkedPad(1) @
+640:3 -> ../layouts.temper.md:122:5  /** <- @layout @be @checkedPad(1) @
+649:3 -> ../layouts.temper.md:122:5  constructor(closed, id, orig <- @layout @be @checkedPad(1) @
+651:5 -> ../layouts.temper.md:122:5  this.#closed = closed; <- @layout @be @checkedPad(1) @
+652:5 -> ../layouts.temper.md:122:5  if (id < 0 || id > 65535) { <- @layout @be @checkedPad(1) @
+653:7 -> ../layouts.temper.md:122:5  panic(`value ${id} out of ra <- @layout @be @checkedPad(1) @
+655:5 -> ../layouts.temper.md:122:5  this.#id = id; <- @layout @be @checkedPad(1) @
+656:5 -> ../layouts.temper.md:122:5  this.#origin = origin; <- @layout @be @checkedPad(1) @
+657:5 -> ../layouts.temper.md:122:5  if (corners.length !== 2) { <- @layout @be @checkedPad(1) @
+658:7 -> ../layouts.temper.md:122:5  panic(`Shape.corners needs l <- @layout @be @checkedPad(1) @
+660:5 -> ../layouts.temper.md:122:5  this.#corners = corners; <- @layout @be @checkedPad(1) @
+661:5 -> ../layouts.temper.md:122:5  if (tag.length !== 3) { <- @layout @be @checkedPad(1) @
+662:7 -> ../layouts.temper.md:122:5  panic(`Shape.tag needs lengt <- @layout @be @checkedPad(1) @
+664:5 -> ../layouts.temper.md:122:5  this.#tag = tag; <- @layout @be @checkedPad(1) @
+665:5 -> ../layouts.temper.md:122:5  if (weights.length !== 3) { <- @layout @be @checkedPad(1) @
+666:7 -> ../layouts.temper.md:122:5  panic(`Shape.weights needs l <- @layout @be @checkedPad(1) @
+668:5 -> ../layouts.temper.md:122:5  { <- @layout @be @checkedPad(1) @
+669:7 -> ../layouts.temper.md:122:5  const length = weights.lengt <- @layout @be @checkedPad(1) @
+670:7 -> ../layouts.temper.md:122:5  let i = 0; <- @layout @be @checkedPad(1) @
+671:7 -> ../layouts.temper.md:122:5  while (i < length) { <- @layout @be @checkedPad(1) @
+672:9 -> ../layouts.temper.md:122:5  const e2 = listedGet(/** @ty <- @layout @be @checkedPad(1) @
+673:9 -> ../layouts.temper.md:122:5  i = (i + 1) | 0; <- @layout @be @checkedPad(1) @
+674:9 -> ../layouts.temper.md:122:5  if (e2 < 0 || e2 > 65535) { <- @layout @be @checkedPad(1) @
+675:11 -> ../layouts.temper.md:122:5  panic(`value ${e2} out of ra <- @layout @be @checkedPad(1) @
+679:5 -> ../layouts.temper.md:122:5  this.#weights = weights; <- @layout @be @checkedPad(1) @
+680:5 -> ../layouts.temper.md:122:5  if (flags.length !== 2) { <- @layout @be @checkedPad(1) @
+681:7 -> ../layouts.temper.md:122:5  panic(`Shape.flags needs len <- @layout @be @checkedPad(1) @
+683:5 -> ../layouts.temper.md:122:5  this.#flags = flags; <- @layout @be @checkedPad(1) @
+686:3 -> ../layouts.temper.md:123:14  /** @returns {boolean} */ <- closed: Boolean,
+687:3 -> ../layouts.temper.md:123:14  get closed() { <- closed: Boolean,
+687:7 -> ../layouts.temper.md:123:14 (closed)  closed() { <- closed: Boolean,
+691:3 -> ../layouts.temper.md:124:27  /** @returns {number} */ <- id: Int,
+692:3 -> ../layouts.temper.md:124:27  get id() { <- id: Int,
+692:7 -> ../layouts.temper.md:124:27 (id)  id() { <- id: Int,
+696:3 -> ../layouts.temper.md:125:29  /** @returns {Point} */ <- origin: Point,
+697:3 -> ../layouts.temper.md:125:29  get origin() { <- origin: Point,
+697:7 -> ../layouts.temper.md:125:29 (origin)  origin() { <- origin: Point,
+701:3 -> ../layouts.temper.md:126:24  /** @returns {readonly Point <- corners: List<Point>,
+702:3 -> ../layouts.temper.md:126:24  get corners() { <- corners: List<Point>,
+702:7 -> ../layouts.temper.md:126:24 (corners)  corners() { <- corners: List<Point>,
+706:3 -> ../layouts.temper.md:127:24  /** @returns {Uint8Array} */ <- tag: Bytes,
+707:3 -> ../layouts.temper.md:127:24  get tag() { <- tag: Bytes,
+707:7 -> ../layouts.temper.md:127:24 (tag)  tag() { <- tag: Bytes,
+711:3 -> ../layouts.temper.md:128:33  /** @returns {readonly numbe <- weights: List<Int>,
+712:3 -> ../layouts.temper.md:128:33  get weights() { <- weights: List<Int>,
+712:7 -> ../layouts.temper.md:128:33 (weights)  weights() { <- weights: List<Int>,
+716:3 -> ../layouts.temper.md:129:24  /** @returns {readonly boole <- flags: List<Boolean>,
+717:3 -> ../layouts.temper.md:129:24  get flags() { <- flags: List<Boolean>,
+717:7 -> ../layouts.temper.md:129:24 (flags)  flags() { <- flags: List<Boolean>,
+721:3 -> ../layouts.temper.md:122:5  /** <- @layout @be @checkedPad(1) @
+725:3 -> ../layouts.temper.md:122:5  static encodeTo(value, out) <- @layout @be @checkedPad(1) @
+725:10 -> ../layouts.temper.md:122:5 (encodeTo)  encodeTo(value, out) { <- @layout @be @checkedPad(1) @
+726:5 -> ../layouts.temper.md:122:5  bytesBuilderAppendU8(out, va <- @layout @be @checkedPad(1) @
+727:5 -> ../layouts.temper.md:122:5  { <- @layout @be @checkedPad(1) @
+728:7 -> ../layouts.temper.md:122:5  let i = 0; <- @layout @be @checkedPad(1) @
+729:7 -> ../layouts.temper.md:122:5  while (i < 2) { <- @layout @be @checkedPad(1) @
+730:9 -> ../layouts.temper.md:122:5  bytesBuilderAppendU8(out, 0) <- @layout @be @checkedPad(1) @
+731:9 -> ../layouts.temper.md:122:5  i = (i + 1) | 0; <- @layout @be @checkedPad(1) @
+734:5 -> ../layouts.temper.md:122:5  bytesBuilderAppendU16Be(out, <- @layout @be @checkedPad(1) @
+735:5 -> ../layouts.temper.md:122:5  bytesBuilderAppendU8(out, 0) <- @layout @be @checkedPad(1) @
+736:5 -> ../layouts.temper.md:122:5  Point.encodeTo(value.#origin <- @layout @be @checkedPad(1) @
+737:5 -> ../layouts.temper.md:122:5  { <- @layout @be @checkedPad(1) @
+738:7 -> ../layouts.temper.md:122:5  /** @type {readonly Point[]} <- @layout @be @checkedPad(1) @
+739:7 -> ../layouts.temper.md:122:5  const list = value.#corners; <- @layout @be @checkedPad(1) @
+740:7 -> ../layouts.temper.md:122:5  const length = list.length; <- @layout @be @checkedPad(1) @
+741:7 -> ../layouts.temper.md:122:5  let i = 0; <- @layout @be @checkedPad(1) @
+742:7 -> ../layouts.temper.md:122:5  while (i < length) { <- @layout @be @checkedPad(1) @
+743:9 -> ../layouts.temper.md:122:5  const e = listedGet(/** @typ <- @layout @be @checkedPad(1) @
+744:9 -> ../layouts.temper.md:122:5  i = (i + 1) | 0; <- @layout @be @checkedPad(1) @
+745:9 -> ../layouts.temper.md:122:5  Point.encodeTo(e, out); <- @layout @be @checkedPad(1) @
+748:5 -> ../layouts.temper.md:122:5  bytesBuilderAppend(out, valu <- @layout @be @checkedPad(1) @
+749:5 -> ../layouts.temper.md:122:5  { <- @layout @be @checkedPad(1) @
+750:7 -> ../layouts.temper.md:122:5  /** @type {readonly number[] <- @layout @be @checkedPad(1) @
+751:7 -> ../layouts.temper.md:122:5  const list = value.#weights; <- @layout @be @checkedPad(1) @
+752:7 -> ../layouts.temper.md:122:5  const length = list.length; <- @layout @be @checkedPad(1) @
+753:7 -> ../layouts.temper.md:122:5  let i = 0; <- @layout @be @checkedPad(1) @
+754:7 -> ../layouts.temper.md:122:5  while (i < length) { <- @layout @be @checkedPad(1) @
+755:9 -> ../layouts.temper.md:122:5  const e2 = listedGet(/** @ty <- @layout @be @checkedPad(1) @
+756:9 -> ../layouts.temper.md:122:5  i = (i + 1) | 0; <- @layout @be @checkedPad(1) @
+757:9 -> ../layouts.temper.md:122:5  bytesBuilderAppendU16Le(out, <- @layout @be @checkedPad(1) @
+760:5 -> ../layouts.temper.md:122:5  { <- @layout @be @checkedPad(1) @
+761:7 -> ../layouts.temper.md:122:5  /** @type {readonly boolean[ <- @layout @be @checkedPad(1) @
+762:7 -> ../layouts.temper.md:122:5  const list = value.#flags; <- @layout @be @checkedPad(1) @
+763:7 -> ../layouts.temper.md:122:5  const length = list.length; <- @layout @be @checkedPad(1) @
+764:7 -> ../layouts.temper.md:122:5  let i = 0; <- @layout @be @checkedPad(1) @
+765:7 -> ../layouts.temper.md:122:5  while (i < length) { <- @layout @be @checkedPad(1) @
+766:9 -> ../layouts.temper.md:122:5  const e3 = listedGet(/** @ty <- @layout @be @checkedPad(1) @
+767:9 -> ../layouts.temper.md:122:5  i = (i + 1) | 0; <- @layout @be @checkedPad(1) @
+768:9 -> ../layouts.temper.md:122:5  bytesBuilderAppendU8(out, e3 <- @layout @be @checkedPad(1) @
+771:5 -> ../layouts.temper.md:122:5  bytesBuilderAppendU8(out, 0) <- @layout @be @checkedPad(1) @
+774:3 -> ../layouts.temper.md:122:5  /** <- @layout @be @checkedPad(1) @
+779:3 -> ../layouts.temper.md:122:5  static decode(bytes, offset) <- @layout @be @checkedPad(1) @
+779:10 -> ../layouts.temper.md:122:5 (decode)  decode(bytes, offset) { <- @layout @be @checkedPad(1) @
+780:5 -> ../layouts.temper.md:122:5  if (offset < 0 || offset > b <- @layout @be @checkedPad(1) @
+781:7 -> ../layouts.temper.md:122:5  panic(`index ${offset} out o <- @layout @be @checkedPad(1) @
+783:5 -> ../layouts.temper.md:122:5  if (((bytes.length - offset) <- @layout @be @checkedPad(1) @
+784:7 -> ../layouts.temper.md:122:5  Shape.truncated(); <- @layout @be @checkedPad(1) @
+786:5 -> ../layouts.temper.md:122:5  const byte = bytesGetU8(byte <- @layout @be @checkedPad(1) @
+787:5 -> ../layouts.temper.md:122:5  if (byte > 1) { <- @layout @be @checkedPad(1) @
+788:7 -> ../layouts.temper.md:122:5  Shape.badBoolean(); <- @layout @be @checkedPad(1) @
+790:5 -> ../layouts.temper.md:122:5  const closed2 = byte === 1; <- @layout @be @checkedPad(1) @
+791:5 -> ../layouts.temper.md:122:5  const id2 = bytesGetU16Be(by <- @layout @be @checkedPad(1) @
+792:5 -> ../layouts.temper.md:122:5  if (bytesGetU8(bytes, (offse <- @layout @be @checkedPad(1) @
+793:7 -> ../layouts.temper.md:122:5  Shape.badPadding(); <- @layout @be @checkedPad(1) @
+795:5 -> ../layouts.temper.md:122:5  const origin2 = Point.decode <- @layout @be @checkedPad(1) @
+796:5 -> ../layouts.temper.md:122:5  /** @type {Point[]} */ <- @layout @be @checkedPad(1) @
+797:5 -> ../layouts.temper.md:122:5  const cornersBuilder = []; <- @layout @be @checkedPad(1) @
+798:5 -> ../layouts.temper.md:122:5  { <- @layout @be @checkedPad(1) @
+799:7 -> ../layouts.temper.md:122:5  let i2 = 0; <- @layout @be @checkedPad(1) @
+800:7 -> ../layouts.temper.md:122:5  while (i2 < 2) { <- @layout @be @checkedPad(1) @
+801:9 -> ../layouts.temper.md:122:5  const item = Point.decode(by <- @layout @be @checkedPad(1) @
+802:9 -> ../layouts.temper.md:122:5  cornersBuilder.push(item); <- @layout @be @checkedPad(1) @
+803:9 -> ../layouts.temper.md:122:5  i2 = (i2 + 1) | 0; <- @layout @be @checkedPad(1) @
+806:5 -> ../layouts.temper.md:122:5  /** @type {readonly Point[]} <- @layout @be @checkedPad(1) @
+807:5 -> ../layouts.temper.md:122:5  const corners2 = listBuilder <- @layout @be @checkedPad(1) @
+808:5 -> ../layouts.temper.md:122:5  const tag2 = bytesSlice(byte <- @layout @be @checkedPad(1) @
+809:5 -> ../layouts.temper.md:122:5  /** @type {number[]} */ <- @layout @be @checkedPad(1) @
+810:5 -> ../layouts.temper.md:122:5  const weightsBuilder = []; <- @layout @be @checkedPad(1) @
+811:5 -> ../layouts.temper.md:122:5  { <- @layout @be @checkedPad(1) @
+812:7 -> ../layouts.temper.md:122:5  let i3 = 0; <- @layout @be @checkedPad(1) @
+813:7 -> ../layouts.temper.md:122:5  while (i3 < 3) { <- @layout @be @checkedPad(1) @
+814:9 -> ../layouts.temper.md:122:5  const item2 = bytesGetU16Le( <- @layout @be @checkedPad(1) @
+815:9 -> ../layouts.temper.md:122:5  weightsBuilder.push(item2); <- @layout @be @checkedPad(1) @
+816:9 -> ../layouts.temper.md:122:5  i3 = (i3 + 1) | 0; <- @layout @be @checkedPad(1) @
+819:5 -> ../layouts.temper.md:122:5  /** @type {readonly number[] <- @layout @be @checkedPad(1) @
+820:5 -> ../layouts.temper.md:122:5  const weights2 = listBuilder <- @layout @be @checkedPad(1) @
+821:5 -> ../layouts.temper.md:122:5  /** @type {boolean[]} */ <- @layout @be @checkedPad(1) @
+822:5 -> ../layouts.temper.md:122:5  const flagsBuilder = []; <- @layout @be @checkedPad(1) @
+823:5 -> ../layouts.temper.md:122:5  { <- @layout @be @checkedPad(1) @
+824:7 -> ../layouts.temper.md:122:5  let i4 = 0; <- @layout @be @checkedPad(1) @
+825:7 -> ../layouts.temper.md:122:5  while (i4 < 2) { <- @layout @be @checkedPad(1) @
+826:9 -> ../layouts.temper.md:122:5  const byte2 = bytesGetU8(byt <- @layout @be @checkedPad(1) @
+827:9 -> ../layouts.temper.md:122:5  if (byte2 > 1) { <- @layout @be @checkedPad(1) @
+828:11 -> ../layouts.temper.md:122:5  Shape.badBoolean(); <- @layout @be @checkedPad(1) @
+830:9 -> ../layouts.temper.md:122:5  const item3 = byte2 === 1; <- @layout @be @checkedPad(1) @
+831:9 -> ../layouts.temper.md:122:5  flagsBuilder.push(item3); <- @layout @be @checkedPad(1) @
+832:9 -> ../layouts.temper.md:122:5  i4 = (i4 + 1) | 0; <- @layout @be @checkedPad(1) @
+835:5 -> ../layouts.temper.md:122:5  /** @type {readonly boolean[ <- @layout @be @checkedPad(1) @
+836:5 -> ../layouts.temper.md:122:5  const flags2 = listBuilderTo <- @layout @be @checkedPad(1) @
+837:5 -> ../layouts.temper.md:122:5  if (bytesGetU8(bytes, (((off <- @layout @be @checkedPad(1) @
+838:7 -> ../layouts.temper.md:122:5  Shape.badPadding(); <- @layout @be @checkedPad(1) @
+840:5 -> ../layouts.temper.md:122:5  return new Shape(closed2, id <- @layout @be @checkedPad(1) @
+843:3 -> ../layouts.temper.md:122:5  /** <- @layout @be @checkedPad(1) @
+847:3 -> ../layouts.temper.md:122:5  static decodeExact(bytes) { <- @layout @be @checkedPad(1) @
+847:10 -> ../layouts.temper.md:122:5 (decodeExact)  decodeExact(bytes) { <- @layout @be @checkedPad(1) @
+848:5 -> ../layouts.temper.md:122:5  if (bytes.length > Shape.byt <- @layout @be @checkedPad(1) @
+849:7 -> ../layouts.temper.md:122:5  Shape.extraBytes(); <- @layout @be @checkedPad(1) @
+851:5 -> ../layouts.temper.md:122:5  return Shape.decode(bytes, 0 <- @layout @be @checkedPad(1) @
+854:3 -> ../layouts.temper.md:122:5  /** @returns {Uint8Array} */ <- @layout @be @checkedPad(1) @
+855:3 -> ../layouts.temper.md:122:5 (encode)  encode() { <- @layout @be @checkedPad(1) @
+856:5 -> ../layouts.temper.md:122:5  const out = bytesBuilderCons <- @layout @be @checkedPad(1) @
+857:5 -> ../layouts.temper.md:122:5  Shape.encodeTo(this, out); <- @layout @be @checkedPad(1) @
+858:5 -> ../layouts.temper.md:122:5  return bytesBuilderToBytes(o <- @layout @be @checkedPad(1) @
+861:3 -> ../layouts.temper.md:122:5  static truncated() { <- @layout @be @checkedPad(1) @
+861:10 -> ../layouts.temper.md:122:5 (truncated)  truncated() { <- @layout @be @checkedPad(1) @
+862:5 -> ../layouts.temper.md:122:5  bubble(); <- @layout @be @checkedPad(1) @
+865:3 -> ../layouts.temper.md:122:5  static extraBytes() { <- @layout @be @checkedPad(1) @
+865:10 -> ../layouts.temper.md:122:5 (extraBytes)  extraBytes() { <- @layout @be @checkedPad(1) @
+866:5 -> ../layouts.temper.md:122:5  bubble(); <- @layout @be @checkedPad(1) @
+869:3 -> ../layouts.temper.md:122:5  static badBoolean() { <- @layout @be @checkedPad(1) @
+869:10 -> ../layouts.temper.md:122:5 (badBoolean)  badBoolean() { <- @layout @be @checkedPad(1) @
+870:5 -> ../layouts.temper.md:122:5  bubble(); <- @layout @be @checkedPad(1) @
+873:3 -> ../layouts.temper.md:122:5  static badPadding() { <- @layout @be @checkedPad(1) @
+873:10 -> ../layouts.temper.md:122:5 (badPadding)  badPadding() { <- @layout @be @checkedPad(1) @
+874:5 -> ../layouts.temper.md:122:5  bubble(); <- @layout @be @checkedPad(1) @
+878:1 -> ../layouts.temper.md:183:5  /** @type {number} */ <- @layout @be @data class Mark
+879:1 -> ../layouts.temper.md:183:5  let Marker$byteSize; <- @layout @be @data class Mark
+881:1 -> ../layouts.temper.md:183:5  class Marker extends type() <- @layout @be @data class Mark
+881:7 -> ../layouts.temper.md:183:29 (Marker)  Marker extends type() { <- Marker {}
+881:13 -> ../layouts.temper.md:183:5   extends type() { <- @layout @be @data class Mark
+882:3 -> ../layouts.temper.md:183:5  /** @returns {number} */ <- @layout @be @data class Mark
+883:3 -> ../layouts.temper.md:183:5  static get byteSize() { <- @layout @be @data class Mark
+883:14 -> ../layouts.temper.md:183:5 (byteSize)  byteSize() { <- @layout @be @data class Mark
+887:3 -> ../layouts.temper.md:183:5  /** <- @layout @be @data class Mark
+891:3 -> ../layouts.temper.md:183:5  static encodeTo(value, out) <- @layout @be @data class Mark
+891:10 -> ../layouts.temper.md:183:5 (encodeTo)  encodeTo(value, out) { <- @layout @be @data class Mark
+894:3 -> ../layouts.temper.md:183:5  /** <- @layout @be @data class Mark
+899:3 -> ../layouts.temper.md:183:5  static decode(bytes, offset) <- @layout @be @data class Mark
+899:10 -> ../layouts.temper.md:183:5 (decode)  decode(bytes, offset) { <- @layout @be @data class Mark
+900:5 -> ../layouts.temper.md:183:5  if (offset < 0 || offset > b <- @layout @be @data class Mark
+901:7 -> ../layouts.temper.md:183:5  panic(`index ${offset} out o <- @layout @be @data class Mark
+903:5 -> ../layouts.temper.md:183:5  if (((bytes.length - offset) <- @layout @be @data class Mark
+904:7 -> ../layouts.temper.md:183:5  Marker.truncated(); <- @layout @be @data class Mark
+906:5 -> ../layouts.temper.md:183:5  return new Marker(); <- @layout @be @data class Mark
+909:3 -> ../layouts.temper.md:183:5  /** <- @layout @be @data class Mark
+913:3 -> ../layouts.temper.md:183:5  static decodeExact(bytes) { <- @layout @be @data class Mark
+913:10 -> ../layouts.temper.md:183:5 (decodeExact)  decodeExact(bytes) { <- @layout @be @data class Mark
+914:5 -> ../layouts.temper.md:183:5  if (bytes.length > 0) { <- @layout @be @data class Mark
+915:7 -> ../layouts.temper.md:183:5  Marker.extraBytes(); <- @layout @be @data class Mark
+917:5 -> ../layouts.temper.md:183:5  return Marker.decode(bytes, <- @layout @be @data class Mark
+920:3 -> ../layouts.temper.md:183:5  /** @returns {Uint8Array} */ <- @layout @be @data class Mark
+921:3 -> ../layouts.temper.md:183:5 (encode)  encode() { <- @layout @be @data class Mark
+922:5 -> ../layouts.temper.md:183:5  const out = bytesBuilderCons <- @layout @be @data class Mark
+923:5 -> ../layouts.temper.md:183:5  Marker.encodeTo(this, out); <- @layout @be @data class Mark
+924:5 -> ../layouts.temper.md:183:5  return bytesBuilderToBytes(o <- @layout @be @data class Mark
+927:3 -> ../layouts.temper.md:183:5  static truncated() { <- @layout @be @data class Mark
+927:10 -> ../layouts.temper.md:183:5 (truncated)  truncated() { <- @layout @be @data class Mark
+928:5 -> ../layouts.temper.md:183:5  bubble(); <- @layout @be @data class Mark
+931:3 -> ../layouts.temper.md:183:5  static extraBytes() { <- @layout @be @data class Mark
+931:10 -> ../layouts.temper.md:183:5 (extraBytes)  extraBytes() { <- @layout @be @data class Mark
+932:5 -> ../layouts.temper.md:183:5  bubble(); <- @layout @be @data class Mark
+936:1 -> ../layouts.temper.md:205:5  /** @type {number} */ <- @layout @be @data class Ihdr
+937:1 -> ../layouts.temper.md:205:5  let Ihdr$byteSize; <- @layout @be @data class Ihdr
+939:1 -> ../layouts.temper.md:205:5  class Ihdr extends type() { <- @layout @be @data class Ihdr
+939:7 -> ../layouts.temper.md:205:29 (Ihdr)  Ihdr extends type() { <- Ihdr(
+939:11 -> ../layouts.temper.md:205:5   extends type() { <- @layout @be @data class Ihdr
+940:3 -> ../layouts.temper.md:206:19  /** @type {bigint} */ <- width: Int64,
+941:3 -> ../layouts.temper.md:206:19  #width; <- width: Int64,
+942:3 -> ../layouts.temper.md:207:19  /** @type {bigint} */ <- height: Int64,
+943:3 -> ../layouts.temper.md:207:19  #height; <- height: Int64,
+944:3 -> ../layouts.temper.md:208:18  /** @type {number} */ <- bitDepth: Int,
+945:3 -> ../layouts.temper.md:208:18  #bitDepth; <- bitDepth: Int,
+946:3 -> ../layouts.temper.md:209:18  /** @type {number} */ <- colorType: Int,
+947:3 -> ../layouts.temper.md:209:18  #colorType; <- colorType: Int,
+948:3 -> ../layouts.temper.md:210:18  /** @type {number} */ <- compressionMethod: Int,
+949:3 -> ../layouts.temper.md:210:18  #compressionMethod; <- compressionMethod: Int,
+950:3 -> ../layouts.temper.md:211:18  /** @type {number} */ <- filterMethod: Int,
+951:3 -> ../layouts.temper.md:211:18  #filterMethod; <- filterMethod: Int,
+952:3 -> ../layouts.temper.md:212:18  /** @type {number} */ <- interlaceMethod: Int,
+953:3 -> ../layouts.temper.md:212:18  #interlaceMethod; <- interlaceMethod: Int,
+955:3 -> ../layouts.temper.md:205:5  /** @returns {number} */ <- @layout @be @data class Ihdr
+956:3 -> ../layouts.temper.md:205:5  static get byteSize() { <- @layout @be @data class Ihdr
+956:14 -> ../layouts.temper.md:205:5 (byteSize)  byteSize() { <- @layout @be @data class Ihdr
+968:3 -> ../layouts.temper.md:205:5  /** <- @layout @be @data class Ihdr
+977:3 -> ../layouts.temper.md:205:5  constructor(width, height, b <- @layout @be @data class Ihdr
+979:5 -> ../layouts.temper.md:205:5  if (width < 0n || width > 42 <- @layout @be @data class Ihdr
+980:7 -> ../layouts.temper.md:205:5  panic(`value ${width.toStrin <- @layout @be @data class Ihdr
+982:5 -> ../layouts.temper.md:205:5  this.#width = width; <- @layout @be @data class Ihdr
+983:5 -> ../layouts.temper.md:205:5  if (height < 0n || height > <- @layout @be @data class Ihdr
+984:7 -> ../layouts.temper.md:205:5  panic(`value ${height.toStri <- @layout @be @data class Ihdr
+986:5 -> ../layouts.temper.md:205:5  this.#height = height; <- @layout @be @data class Ihdr
+987:5 -> ../layouts.temper.md:205:5  if (bitDepth < 0 || bitDepth <- @layout @be @data class Ihdr
+988:7 -> ../layouts.temper.md:205:5  panic(`value ${bitDepth} out <- @layout @be @data class Ihdr
+990:5 -> ../layouts.temper.md:205:5  this.#bitDepth = bitDepth; <- @layout @be @data class Ihdr
+991:5 -> ../layouts.temper.md:205:5  if (colorType < 0 || colorTy <- @layout @be @data class Ihdr
+992:7 -> ../layouts.temper.md:205:5  panic(`value ${colorType} ou <- @layout @be @data class Ihdr
+994:5 -> ../layouts.temper.md:205:5  this.#colorType = colorType; <- @layout @be @data class Ihdr
+995:5 -> ../layouts.temper.md:205:5  if (compressionMethod < 0 || <- @layout @be @data class Ihdr
+996:7 -> ../layouts.temper.md:205:5  panic(`value ${compressionMe <- @layout @be @data class Ihdr
+998:5 -> ../layouts.temper.md:205:5  this.#compressionMethod = co <- @layout @be @data class Ihdr
+999:5 -> ../layouts.temper.md:205:5  if (filterMethod < 0 || filt <- @layout @be @data class Ihdr
+1000:7 -> ../layouts.temper.md:205:5  panic(`value ${filterMethod} <- @layout @be @data class Ihdr
+1002:5 -> ../layouts.temper.md:205:5  this.#filterMethod = filterM <- @layout @be @data class Ihdr
+1003:5 -> ../layouts.temper.md:205:5  if (interlaceMethod < 0 || i <- @layout @be @data class Ihdr
+1004:7 -> ../layouts.temper.md:205:5  panic(`value ${interlaceMeth <- @layout @be @data class Ihdr
+1006:5 -> ../layouts.temper.md:205:5  this.#interlaceMethod = inte <- @layout @be @data class Ihdr
+1009:3 -> ../layouts.temper.md:206:19  /** @returns {bigint} */ <- width: Int64,
+1010:3 -> ../layouts.temper.md:206:19  get width() { <- width: Int64,
+1010:7 -> ../layouts.temper.md:206:19 (width)  width() { <- width: Int64,
+1014:3 -> ../layouts.temper.md:207:19  /** @returns {bigint} */ <- height: Int64,
+1015:3 -> ../layouts.temper.md:207:19  get height() { <- height: Int64,
+1015:7 -> ../layouts.temper.md:207:19 (height)  height() { <- height: Int64,
+1019:3 -> ../layouts.temper.md:208:18  /** @returns {number} */ <- bitDepth: Int,
+1020:3 -> ../layouts.temper.md:208:18  get bitDepth() { <- bitDepth: Int,
+1020:7 -> ../layouts.temper.md:208:18 (bitDepth)  bitDepth() { <- bitDepth: Int,
+1024:3 -> ../layouts.temper.md:209:18  /** @returns {number} */ <- colorType: Int,
+1025:3 -> ../layouts.temper.md:209:18  get colorType() { <- colorType: Int,
+1025:7 -> ../layouts.temper.md:209:18 (colorType)  colorType() { <- colorType: Int,
+1029:3 -> ../layouts.temper.md:210:18  /** @returns {number} */ <- compressionMethod: Int,
+1030:3 -> ../layouts.temper.md:210:18  get compressionMethod() { <- compressionMethod: Int,
+1030:7 -> ../layouts.temper.md:210:18 (compressionMethod)  compressionMethod() { <- compressionMethod: Int,
+1034:3 -> ../layouts.temper.md:211:18  /** @returns {number} */ <- filterMethod: Int,
+1035:3 -> ../layouts.temper.md:211:18  get filterMethod() { <- filterMethod: Int,
+1035:7 -> ../layouts.temper.md:211:18 (filterMethod)  filterMethod() { <- filterMethod: Int,
+1039:3 -> ../layouts.temper.md:212:18  /** @returns {number} */ <- interlaceMethod: Int,
+1040:3 -> ../layouts.temper.md:212:18  get interlaceMethod() { <- interlaceMethod: Int,
+1040:7 -> ../layouts.temper.md:212:18 (interlaceMethod)  interlaceMethod() { <- interlaceMethod: Int,
+1044:3 -> ../layouts.temper.md:205:5  /** <- @layout @be @data class Ihdr
+1048:3 -> ../layouts.temper.md:205:5  static encodeTo(value, out) <- @layout @be @data class Ihdr
+1048:10 -> ../layouts.temper.md:205:5 (encodeTo)  encodeTo(value, out) { <- @layout @be @data class Ihdr
+1049:5 -> ../layouts.temper.md:205:5  bytesBuilderAppendU32Be(out, <- @layout @be @data class Ihdr
+1050:5 -> ../layouts.temper.md:205:5  bytesBuilderAppendU32Be(out, <- @layout @be @data class Ihdr
+1051:5 -> ../layouts.temper.md:205:5  bytesBuilderAppendU8(out, va <- @layout @be @data class Ihdr
+1052:5 -> ../layouts.temper.md:205:5  bytesBuilderAppendU8(out, va <- @layout @be @data class Ihdr
+1053:5 -> ../layouts.temper.md:205:5  bytesBuilderAppendU8(out, va <- @layout @be @data class Ihdr
+1054:5 -> ../layouts.temper.md:205:5  bytesBuilderAppendU8(out, va <- @layout @be @data class Ihdr
+1055:5 -> ../layouts.temper.md:205:5  bytesBuilderAppendU8(out, va <- @layout @be @data class Ihdr
+1058:3 -> ../layouts.temper.md:205:5  /** <- @layout @be @data class Ihdr
+1063:3 -> ../layouts.temper.md:205:5  static decode(bytes, offset) <- @layout @be @data class Ihdr
+1063:10 -> ../layouts.temper.md:205:5 (decode)  decode(bytes, offset) { <- @layout @be @data class Ihdr
+1064:5 -> ../layouts.temper.md:205:5  if (offset < 0 || offset > b <- @layout @be @data class Ihdr
+1065:7 -> ../layouts.temper.md:205:5  panic(`index ${offset} out o <- @layout @be @data class Ihdr
+1067:5 -> ../layouts.temper.md:205:5  if (((bytes.length - offset) <- @layout @be @data class Ihdr
+1068:7 -> ../layouts.temper.md:205:5  Ihdr.truncated(); <- @layout @be @data class Ihdr
+1070:5 -> ../layouts.temper.md:205:5  const width2 = bytesGetU32Be <- @layout @be @data class Ihdr
+1071:5 -> ../layouts.temper.md:205:5  const height2 = bytesGetU32B <- @layout @be @data class Ihdr
+1072:5 -> ../layouts.temper.md:205:5  const bitDepth2 = bytesGetU8 <- @layout @be @data class Ihdr
+1073:5 -> ../layouts.temper.md:205:5  const colorType2 = bytesGetU <- @layout @be @data class Ihdr
+1074:5 -> ../layouts.temper.md:205:5  const compressionMethod2 = b <- @layout @be @data class Ihdr
+1075:5 -> ../layouts.temper.md:205:5  const filterMethod2 = bytesG <- @layout @be @data class Ihdr
+1076:5 -> ../layouts.temper.md:205:5  const interlaceMethod2 = byt <- @layout @be @data class Ihdr
+1077:5 -> ../layouts.temper.md:205:5  return new Ihdr(width2, heig <- @layout @be @data class Ihdr
+1080:3 -> ../layouts.temper.md:205:5  /** <- @layout @be @data class Ihdr
+1084:3 -> ../layouts.temper.md:205:5  static decodeExact(bytes) { <- @layout @be @data class Ihdr
+1084:10 -> ../layouts.temper.md:205:5 (decodeExact)  decodeExact(bytes) { <- @layout @be @data class Ihdr
+1085:5 -> ../layouts.temper.md:205:5  if (bytes.length > 13) { <- @layout @be @data class Ihdr
+1086:7 -> ../layouts.temper.md:205:5  Ihdr.extraBytes(); <- @layout @be @data class Ihdr
+1088:5 -> ../layouts.temper.md:205:5  return Ihdr.decode(bytes, 0) <- @layout @be @data class Ihdr
+1091:3 -> ../layouts.temper.md:205:5  /** @returns {Uint8Array} */ <- @layout @be @data class Ihdr
+1092:3 -> ../layouts.temper.md:205:5 (encode)  encode() { <- @layout @be @data class Ihdr
+1093:5 -> ../layouts.temper.md:205:5  const out = bytesBuilderCons <- @layout @be @data class Ihdr
+1094:5 -> ../layouts.temper.md:205:5  Ihdr.encodeTo(this, out); <- @layout @be @data class Ihdr
+1095:5 -> ../layouts.temper.md:205:5  return bytesBuilderToBytes(o <- @layout @be @data class Ihdr
+1098:3 -> ../layouts.temper.md:205:5  static truncated() { <- @layout @be @data class Ihdr
+1098:10 -> ../layouts.temper.md:205:5 (truncated)  truncated() { <- @layout @be @data class Ihdr
+1099:5 -> ../layouts.temper.md:205:5  bubble(); <- @layout @be @data class Ihdr
+1102:3 -> ../layouts.temper.md:205:5  static extraBytes() { <- @layout @be @data class Ihdr
+1102:10 -> ../layouts.temper.md:205:5 (extraBytes)  extraBytes() { <- @layout @be @data class Ihdr
+1103:5 -> ../layouts.temper.md:205:5  bubble(); <- @layout @be @data class Ihdr
+1107:1 -> ../layouts.temper.md:242:5  /** @type {number} */ <- @layout @le @data class Wasm
+1108:1 -> ../layouts.temper.md:242:5  let WasmPreamble$byteSize; <- @layout @le @data class Wasm
+1110:1 -> ../layouts.temper.md:242:5  class WasmPreamble extends t <- @layout @le @data class Wasm
+1110:7 -> ../layouts.temper.md:242:29 (WasmPreamble)  WasmPreamble extends type() <- WasmPreamble(
+1110:19 -> ../layouts.temper.md:242:5   extends type() { <- @layout @le @data class Wasm
+1111:3 -> ../layouts.temper.md:243:24  /** @type {Uint8Array} */ <- magic: Bytes,
+1112:3 -> ../layouts.temper.md:243:24  #magic; <- magic: Bytes,
+1113:3 -> ../layouts.temper.md:244:19  /** @type {bigint} */ <- version: Int64,
+1114:3 -> ../layouts.temper.md:244:19  #version; <- version: Int64,
+1116:3 -> ../layouts.temper.md:242:5  /** @returns {number} */ <- @layout @le @data class Wasm
+1117:3 -> ../layouts.temper.md:242:5  static get byteSize() { <- @layout @le @data class Wasm
+1117:14 -> ../layouts.temper.md:242:5 (byteSize)  byteSize() { <- @layout @le @data class Wasm
+1129:3 -> ../layouts.temper.md:242:5  /** <- @layout @le @data class Wasm
+1133:3 -> ../layouts.temper.md:242:5  constructor(magic, version) <- @layout @le @data class Wasm
+1135:5 -> ../layouts.temper.md:242:5  if (magic.length !== 4) { <- @layout @le @data class Wasm
+1136:7 -> ../layouts.temper.md:242:5  panic(`WasmPreamble.magic ne <- @layout @le @data class Wasm
+1138:5 -> ../layouts.temper.md:242:5  this.#magic = magic; <- @layout @le @data class Wasm
+1139:5 -> ../layouts.temper.md:242:5  if (version < 0n || version <- @layout @le @data class Wasm
+1140:7 -> ../layouts.temper.md:242:5  panic(`value ${version.toStr <- @layout @le @data class Wasm
+1142:5 -> ../layouts.temper.md:242:5  this.#version = version; <- @layout @le @data class Wasm
+1145:3 -> ../layouts.temper.md:243:24  /** @returns {Uint8Array} */ <- magic: Bytes,
+1146:3 -> ../layouts.temper.md:243:24  get magic() { <- magic: Bytes,
+1146:7 -> ../layouts.temper.md:243:24 (magic)  magic() { <- magic: Bytes,
+1150:3 -> ../layouts.temper.md:244:19  /** @returns {bigint} */ <- version: Int64,
+1151:3 -> ../layouts.temper.md:244:19  get version() { <- version: Int64,
+1151:7 -> ../layouts.temper.md:244:19 (version)  version() { <- version: Int64,
+1155:3 -> ../layouts.temper.md:242:5  /** <- @layout @le @data class Wasm
+1159:3 -> ../layouts.temper.md:242:5  static encodeTo(value, out) <- @layout @le @data class Wasm
+1159:10 -> ../layouts.temper.md:242:5 (encodeTo)  encodeTo(value, out) { <- @layout @le @data class Wasm
+1160:5 -> ../layouts.temper.md:242:5  bytesBuilderAppend(out, valu <- @layout @le @data class Wasm
+1161:5 -> ../layouts.temper.md:242:5  bytesBuilderAppendU32Le(out, <- @layout @le @data class Wasm
+1164:3 -> ../layouts.temper.md:242:5  /** <- @layout @le @data class Wasm
+1169:3 -> ../layouts.temper.md:242:5  static decode(bytes, offset) <- @layout @le @data class Wasm
+1169:10 -> ../layouts.temper.md:242:5 (decode)  decode(bytes, offset) { <- @layout @le @data class Wasm
+1170:5 -> ../layouts.temper.md:242:5  if (offset < 0 || offset > b <- @layout @le @data class Wasm
+1171:7 -> ../layouts.temper.md:242:5  panic(`index ${offset} out o <- @layout @le @data class Wasm
+1173:5 -> ../layouts.temper.md:242:5  if (((bytes.length - offset) <- @layout @le @data class Wasm
+1174:7 -> ../layouts.temper.md:242:5  WasmPreamble.truncated(); <- @layout @le @data class Wasm
+1176:5 -> ../layouts.temper.md:242:5  const magic2 = bytesSlice(by <- @layout @le @data class Wasm
+1177:5 -> ../layouts.temper.md:242:5  const version2 = bytesGetU32 <- @layout @le @data class Wasm
+1178:5 -> ../layouts.temper.md:242:5  return new WasmPreamble(magi <- @layout @le @data class Wasm
+1181:3 -> ../layouts.temper.md:242:5  /** <- @layout @le @data class Wasm
+1185:3 -> ../layouts.temper.md:242:5  static decodeExact(bytes) { <- @layout @le @data class Wasm
+1185:10 -> ../layouts.temper.md:242:5 (decodeExact)  decodeExact(bytes) { <- @layout @le @data class Wasm
+1186:5 -> ../layouts.temper.md:242:5  if (bytes.length > 8) { <- @layout @le @data class Wasm
+1187:7 -> ../layouts.temper.md:242:5  WasmPreamble.extraBytes(); <- @layout @le @data class Wasm
+1189:5 -> ../layouts.temper.md:242:5  return WasmPreamble.decode(b <- @layout @le @data class Wasm
+1192:3 -> ../layouts.temper.md:242:5  /** @returns {Uint8Array} */ <- @layout @le @data class Wasm
+1193:3 -> ../layouts.temper.md:242:5 (encode)  encode() { <- @layout @le @data class Wasm
+1194:5 -> ../layouts.temper.md:242:5  const out = bytesBuilderCons <- @layout @le @data class Wasm
+1195:5 -> ../layouts.temper.md:242:5  WasmPreamble.encodeTo(this, <- @layout @le @data class Wasm
+1196:5 -> ../layouts.temper.md:242:5  return bytesBuilderToBytes(o <- @layout @le @data class Wasm
+1199:3 -> ../layouts.temper.md:242:5  static truncated() { <- @layout @le @data class Wasm
+1199:10 -> ../layouts.temper.md:242:5 (truncated)  truncated() { <- @layout @le @data class Wasm
+1200:5 -> ../layouts.temper.md:242:5  bubble(); <- @layout @le @data class Wasm
+1203:3 -> ../layouts.temper.md:242:5  static extraBytes() { <- @layout @le @data class Wasm
+1203:10 -> ../layouts.temper.md:242:5 (extraBytes)  extraBytes() { <- @layout @le @data class Wasm
+1204:5 -> ../layouts.temper.md:242:5  bubble(); <- @layout @le @data class Wasm
+1208:1 -> ../layouts.temper.md:266:5  /** @type {number} */ <- @layout @be @data class Afte
+1209:1 -> ../layouts.temper.md:266:5  let After$byteSize; <- @layout @be @data class Afte
+1211:1 -> ../layouts.temper.md:266:5  class After extends type() { <- @layout @be @data class Afte
+1211:7 -> ../layouts.temper.md:266:29 (After)  After extends type() { <- After(@u16 public n: Int) {}
+1211:12 -> ../layouts.temper.md:266:5   extends type() { <- @layout @be @data class Afte
+1212:3 -> ../layouts.temper.md:266:47  /** @type {number} */ <- n: Int) {}
+1213:3 -> ../layouts.temper.md:266:47  #n; <- n: Int) {}
+1215:3 -> ../layouts.temper.md:266:5  /** @returns {number} */ <- @layout @be @data class Afte
+1216:3 -> ../layouts.temper.md:266:5  static get byteSize() { <- @layout @be @data class Afte
+1216:14 -> ../layouts.temper.md:266:5 (byteSize)  byteSize() { <- @layout @be @data class Afte
+1220:3 -> ../layouts.temper.md:266:5  /** @param {number} n */ <- @layout @be @data class Afte
+1221:3 -> ../layouts.temper.md:266:5  constructor(n) { <- @layout @be @data class Afte
+1223:5 -> ../layouts.temper.md:266:5  if (n < 0 || n > 65535) { <- @layout @be @data class Afte
+1224:7 -> ../layouts.temper.md:266:5  panic(`value ${n} out of ran <- @layout @be @data class Afte
+1226:5 -> ../layouts.temper.md:266:5  this.#n = n; <- @layout @be @data class Afte
+1229:3 -> ../layouts.temper.md:266:47  /** @returns {number} */ <- n: Int) {}
+1230:3 -> ../layouts.temper.md:266:47  get n() { <- n: Int) {}
+1230:7 -> ../layouts.temper.md:266:47 (n)  n() { <- n: Int) {}
+1234:3 -> ../layouts.temper.md:266:5  /** <- @layout @be @data class Afte
+1238:3 -> ../layouts.temper.md:266:5  static encodeTo(value, out) <- @layout @be @data class Afte
+1238:10 -> ../layouts.temper.md:266:5 (encodeTo)  encodeTo(value, out) { <- @layout @be @data class Afte
+1239:5 -> ../layouts.temper.md:266:5  bytesBuilderAppendU16Be(out, <- @layout @be @data class Afte
+1242:3 -> ../layouts.temper.md:266:5  /** <- @layout @be @data class Afte
+1247:3 -> ../layouts.temper.md:266:5  static decode(bytes, offset) <- @layout @be @data class Afte
+1247:10 -> ../layouts.temper.md:266:5 (decode)  decode(bytes, offset) { <- @layout @be @data class Afte
+1248:5 -> ../layouts.temper.md:266:5  if (offset < 0 || offset > b <- @layout @be @data class Afte
+1249:7 -> ../layouts.temper.md:266:5  panic(`index ${offset} out o <- @layout @be @data class Afte
+1251:5 -> ../layouts.temper.md:266:5  if (((bytes.length - offset) <- @layout @be @data class Afte
+1252:7 -> ../layouts.temper.md:266:5  After.truncated(); <- @layout @be @data class Afte
+1254:5 -> ../layouts.temper.md:266:5  const n2 = bytesGetU16Be(byt <- @layout @be @data class Afte
+1255:5 -> ../layouts.temper.md:266:5  return new After(n2); <- @layout @be @data class Afte
+1258:3 -> ../layouts.temper.md:266:5  /** <- @layout @be @data class Afte
+1262:3 -> ../layouts.temper.md:266:5  static decodeExact(bytes) { <- @layout @be @data class Afte
+1262:10 -> ../layouts.temper.md:266:5 (decodeExact)  decodeExact(bytes) { <- @layout @be @data class Afte
+1263:5 -> ../layouts.temper.md:266:5  if (bytes.length > 2) { <- @layout @be @data class Afte
+1264:7 -> ../layouts.temper.md:266:5  After.extraBytes(); <- @layout @be @data class Afte
+1266:5 -> ../layouts.temper.md:266:5  return After.decode(bytes, 0 <- @layout @be @data class Afte
+1269:3 -> ../layouts.temper.md:266:5  /** @returns {Uint8Array} */ <- @layout @be @data class Afte
+1270:3 -> ../layouts.temper.md:266:5 (encode)  encode() { <- @layout @be @data class Afte
+1271:5 -> ../layouts.temper.md:266:5  const out = bytesBuilderCons <- @layout @be @data class Afte
+1272:5 -> ../layouts.temper.md:266:5  After.encodeTo(this, out); <- @layout @be @data class Afte
+1273:5 -> ../layouts.temper.md:266:5  return bytesBuilderToBytes(o <- @layout @be @data class Afte
+1276:3 -> ../layouts.temper.md:266:5  static truncated() { <- @layout @be @data class Afte
+1276:10 -> ../layouts.temper.md:266:5 (truncated)  truncated() { <- @layout @be @data class Afte
+1277:5 -> ../layouts.temper.md:266:5  bubble(); <- @layout @be @data class Afte
+1280:3 -> ../layouts.temper.md:266:5  static extraBytes() { <- @layout @be @data class Afte
+1280:10 -> ../layouts.temper.md:266:5 (extraBytes)  extraBytes() { <- @layout @be @data class Afte
+1281:5 -> ../layouts.temper.md:266:5  bubble(); <- @layout @be @data class Afte
+1285:1 -> ../layouts.temper.md:265:5  /** @type {number} */ <- @layout @be @data class Befo
+1286:1 -> ../layouts.temper.md:265:5  let Before$byteSize; <- @layout @be @data class Befo
+1288:1 -> ../layouts.temper.md:265:5  class Before extends type() <- @layout @be @data class Befo
+1288:7 -> ../layouts.temper.md:265:29 (Before)  Before extends type() { <- Before(@u8 public tag: Int,
+1288:13 -> ../layouts.temper.md:265:5   extends type() { <- @layout @be @data class Befo
+1289:3 -> ../layouts.temper.md:265:47  /** @type {number} */ <- tag: Int, public after: Afte
+1290:3 -> ../layouts.temper.md:265:47  #tag; <- tag: Int, public after: Afte
+1291:3 -> ../layouts.temper.md:265:64  /** @type {After} */ <- after: After) {}
+1292:3 -> ../layouts.temper.md:265:64  #after; <- after: After) {}
+1294:3 -> ../layouts.temper.md:265:5  /** @returns {number} */ <- @layout @be @data class Befo
+1295:3 -> ../layouts.temper.md:265:5  static get byteSize() { <- @layout @be @data class Befo
+1295:14 -> ../layouts.temper.md:265:5 (byteSize)  byteSize() { <- @layout @be @data class Befo
+1307:3 -> ../layouts.temper.md:265:5  /** <- @layout @be @data class Befo
+1311:3 -> ../layouts.temper.md:265:5  constructor(tag, after) { <- @layout @be @data class Befo
+1313:5 -> ../layouts.temper.md:265:5  if (tag < 0 || tag > 255) { <- @layout @be @data class Befo
+1314:7 -> ../layouts.temper.md:265:5  panic(`value ${tag} out of r <- @layout @be @data class Befo
+1316:5 -> ../layouts.temper.md:265:5  this.#tag = tag; <- @layout @be @data class Befo
+1317:5 -> ../layouts.temper.md:265:5  this.#after = after; <- @layout @be @data class Befo
+1320:3 -> ../layouts.temper.md:265:47  /** @returns {number} */ <- tag: Int, public after: Afte
+1321:3 -> ../layouts.temper.md:265:47  get tag() { <- tag: Int, public after: Afte
+1321:7 -> ../layouts.temper.md:265:47 (tag)  tag() { <- tag: Int, public after: Afte
+1325:3 -> ../layouts.temper.md:265:64  /** @returns {After} */ <- after: After) {}
+1326:3 -> ../layouts.temper.md:265:64  get after() { <- after: After) {}
+1326:7 -> ../layouts.temper.md:265:64 (after)  after() { <- after: After) {}
+1330:3 -> ../layouts.temper.md:265:5  /** <- @layout @be @data class Befo
+1334:3 -> ../layouts.temper.md:265:5  static encodeTo(value, out) <- @layout @be @data class Befo
+1334:10 -> ../layouts.temper.md:265:5 (encodeTo)  encodeTo(value, out) { <- @layout @be @data class Befo
+1335:5 -> ../layouts.temper.md:265:5  bytesBuilderAppendU8(out, va <- @layout @be @data class Befo
+1336:5 -> ../layouts.temper.md:265:5  After.encodeTo(value.#after, <- @layout @be @data class Befo
+1339:3 -> ../layouts.temper.md:265:5  /** <- @layout @be @data class Befo
+1344:3 -> ../layouts.temper.md:265:5  static decode(bytes, offset) <- @layout @be @data class Befo
+1344:10 -> ../layouts.temper.md:265:5 (decode)  decode(bytes, offset) { <- @layout @be @data class Befo
+1345:5 -> ../layouts.temper.md:265:5  if (offset < 0 || offset > b <- @layout @be @data class Befo
+1346:7 -> ../layouts.temper.md:265:5  panic(`index ${offset} out o <- @layout @be @data class Befo
+1348:5 -> ../layouts.temper.md:265:5  if (((bytes.length - offset) <- @layout @be @data class Befo
+1349:7 -> ../layouts.temper.md:265:5  Before.truncated(); <- @layout @be @data class Befo
+1351:5 -> ../layouts.temper.md:265:5  const tag2 = bytesGetU8(byte <- @layout @be @data class Befo
+1352:5 -> ../layouts.temper.md:265:5  const after2 = After.decode( <- @layout @be @data class Befo
+1353:5 -> ../layouts.temper.md:265:5  return new Before(tag2, afte <- @layout @be @data class Befo
+1356:3 -> ../layouts.temper.md:265:5  /** <- @layout @be @data class Befo
+1360:3 -> ../layouts.temper.md:265:5  static decodeExact(bytes) { <- @layout @be @data class Befo
+1360:10 -> ../layouts.temper.md:265:5 (decodeExact)  decodeExact(bytes) { <- @layout @be @data class Befo
+1361:5 -> ../layouts.temper.md:265:5  if (bytes.length > Before.by <- @layout @be @data class Befo
+1362:7 -> ../layouts.temper.md:265:5  Before.extraBytes(); <- @layout @be @data class Befo
+1364:5 -> ../layouts.temper.md:265:5  return Before.decode(bytes, <- @layout @be @data class Befo
+1367:3 -> ../layouts.temper.md:265:5  /** @returns {Uint8Array} */ <- @layout @be @data class Befo
+1368:3 -> ../layouts.temper.md:265:5 (encode)  encode() { <- @layout @be @data class Befo
+1369:5 -> ../layouts.temper.md:265:5  const out = bytesBuilderCons <- @layout @be @data class Befo
+1370:5 -> ../layouts.temper.md:265:5  Before.encodeTo(this, out); <- @layout @be @data class Befo
+1371:5 -> ../layouts.temper.md:265:5  return bytesBuilderToBytes(o <- @layout @be @data class Befo
+1374:3 -> ../layouts.temper.md:265:5  static truncated() { <- @layout @be @data class Befo
+1374:10 -> ../layouts.temper.md:265:5 (truncated)  truncated() { <- @layout @be @data class Befo
+1375:5 -> ../layouts.temper.md:265:5  bubble(); <- @layout @be @data class Befo
+1378:3 -> ../layouts.temper.md:265:5  static extraBytes() { <- @layout @be @data class Befo
+1378:10 -> ../layouts.temper.md:265:5 (extraBytes)  extraBytes() { <- @layout @be @data class Befo
+1379:5 -> ../layouts.temper.md:265:5  bubble(); <- @layout @be @data class Befo
+1383:1 -> ../layouts.temper.md:280:5  /** @type {number} */ <- @layout @le @pad(2) @data cl
+1384:1 -> ../layouts.temper.md:280:5  let Padded$byteSize; <- @layout @le @pad(2) @data cl
+1386:1 -> ../layouts.temper.md:280:5  class Padded extends type() <- @layout @le @pad(2) @data cl
+1386:7 -> ../layouts.temper.md:280:37 (Padded)  Padded extends type() { <- Padded(@checkedPad(3) @count
+1386:13 -> ../layouts.temper.md:280:5   extends type() { <- @layout @le @pad(2) @data cl
+1387:3 -> ../layouts.temper.md:280:76  /** @type {readonly boolean[ <- flags: List<Boolean>) {}
+1388:3 -> ../layouts.temper.md:280:76  #flags; <- flags: List<Boolean>) {}
+1390:3 -> ../layouts.temper.md:280:5  /** @returns {number} */ <- @layout @le @pad(2) @data cl
+1391:3 -> ../layouts.temper.md:280:5  static get byteSize() { <- @layout @le @pad(2) @data cl
+1391:14 -> ../layouts.temper.md:280:5 (byteSize)  byteSize() { <- @layout @le @pad(2) @data cl
+1395:3 -> ../layouts.temper.md:280:5  /** @param {readonly boolean <- @layout @le @pad(2) @data cl
+1396:3 -> ../layouts.temper.md:280:5  constructor(flags) { <- @layout @le @pad(2) @data cl
+1398:5 -> ../layouts.temper.md:280:5  if (flags.length !== 2) { <- @layout @le @pad(2) @data cl
+1399:7 -> ../layouts.temper.md:280:5  panic(`Padded.flags needs le <- @layout @le @pad(2) @data cl
+1401:5 -> ../layouts.temper.md:280:5  this.#flags = flags; <- @layout @le @pad(2) @data cl
+1404:3 -> ../layouts.temper.md:280:76  /** @returns {readonly boole <- flags: List<Boolean>) {}
+1405:3 -> ../layouts.temper.md:280:76  get flags() { <- flags: List<Boolean>) {}
+1405:7 -> ../layouts.temper.md:280:76 (flags)  flags() { <- flags: List<Boolean>) {}
+1409:3 -> ../layouts.temper.md:280:5  /** <- @layout @le @pad(2) @data cl
+1413:3 -> ../layouts.temper.md:280:5  static encodeTo(value, out) <- @layout @le @pad(2) @data cl
+1413:10 -> ../layouts.temper.md:280:5 (encodeTo)  encodeTo(value, out) { <- @layout @le @pad(2) @data cl
+1414:5 -> ../layouts.temper.md:280:5  { <- @layout @le @pad(2) @data cl
+1415:7 -> ../layouts.temper.md:280:5  let i = 0; <- @layout @le @pad(2) @data cl
+1416:7 -> ../layouts.temper.md:280:5  while (i < 3) { <- @layout @le @pad(2) @data cl
+1417:9 -> ../layouts.temper.md:280:5  bytesBuilderAppendU8(out, 0) <- @layout @le @pad(2) @data cl
+1418:9 -> ../layouts.temper.md:280:5  i = (i + 1) | 0; <- @layout @le @pad(2) @data cl
+1421:5 -> ../layouts.temper.md:280:5  { <- @layout @le @pad(2) @data cl
+1422:7 -> ../layouts.temper.md:280:5  /** @type {readonly boolean[ <- @layout @le @pad(2) @data cl
+1423:7 -> ../layouts.temper.md:280:5  const list = value.#flags; <- @layout @le @pad(2) @data cl
+1424:7 -> ../layouts.temper.md:280:5  const length = list.length; <- @layout @le @pad(2) @data cl
+1425:7 -> ../layouts.temper.md:280:5  let i = 0; <- @layout @le @pad(2) @data cl
+1426:7 -> ../layouts.temper.md:280:5  while (i < length) { <- @layout @le @pad(2) @data cl
+1427:9 -> ../layouts.temper.md:280:5  const e = listedGet(/** @typ <- @layout @le @pad(2) @data cl
+1428:9 -> ../layouts.temper.md:280:5  i = (i + 1) | 0; <- @layout @le @pad(2) @data cl
+1429:9 -> ../layouts.temper.md:280:5  bytesBuilderAppendU8(out, e <- @layout @le @pad(2) @data cl
+1432:5 -> ../layouts.temper.md:280:5  { <- @layout @le @pad(2) @data cl
+1433:7 -> ../layouts.temper.md:280:5  let i = 0; <- @layout @le @pad(2) @data cl
+1434:7 -> ../layouts.temper.md:280:5  while (i < 2) { <- @layout @le @pad(2) @data cl
+1435:9 -> ../layouts.temper.md:280:5  bytesBuilderAppendU8(out, 0) <- @layout @le @pad(2) @data cl
+1436:9 -> ../layouts.temper.md:280:5  i = (i + 1) | 0; <- @layout @le @pad(2) @data cl
+1441:3 -> ../layouts.temper.md:280:5  /** <- @layout @le @pad(2) @data cl
+1446:3 -> ../layouts.temper.md:280:5  static decode(bytes, offset) <- @layout @le @pad(2) @data cl
+1446:10 -> ../layouts.temper.md:280:5 (decode)  decode(bytes, offset) { <- @layout @le @pad(2) @data cl
+1447:5 -> ../layouts.temper.md:280:5  if (offset < 0 || offset > b <- @layout @le @pad(2) @data cl
+1448:7 -> ../layouts.temper.md:280:5  panic(`index ${offset} out o <- @layout @le @pad(2) @data cl
+1450:5 -> ../layouts.temper.md:280:5  if (((bytes.length - offset) <- @layout @le @pad(2) @data cl
+1451:7 -> ../layouts.temper.md:280:5  Padded.truncated(); <- @layout @le @pad(2) @data cl
+1453:5 -> ../layouts.temper.md:280:5  { <- @layout @le @pad(2) @data cl
+1454:7 -> ../layouts.temper.md:280:5  let i2 = 0; <- @layout @le @pad(2) @data cl
+1455:7 -> ../layouts.temper.md:280:5  while (i2 < 3) { <- @layout @le @pad(2) @data cl
+1456:9 -> ../layouts.temper.md:280:5  if (bytesGetU8(bytes, (offse <- @layout @le @pad(2) @data cl
+1457:11 -> ../layouts.temper.md:280:5  Padded.badPadding(); <- @layout @le @pad(2) @data cl
+1459:9 -> ../layouts.temper.md:280:5  i2 = (i2 + 1) | 0; <- @layout @le @pad(2) @data cl
+1462:5 -> ../layouts.temper.md:280:5  /** @type {boolean[]} */ <- @layout @le @pad(2) @data cl
+1463:5 -> ../layouts.temper.md:280:5  const flagsBuilder = []; <- @layout @le @pad(2) @data cl
+1464:5 -> ../layouts.temper.md:280:5  { <- @layout @le @pad(2) @data cl
+1465:7 -> ../layouts.temper.md:280:5  let i3 = 0; <- @layout @le @pad(2) @data cl
+1466:7 -> ../layouts.temper.md:280:5  while (i3 < 2) { <- @layout @le @pad(2) @data cl
+1467:9 -> ../layouts.temper.md:280:5  const byte = bytesGetU8(byte <- @layout @le @pad(2) @data cl
+1468:9 -> ../layouts.temper.md:280:5  if (byte > 1) { <- @layout @le @pad(2) @data cl
+1469:11 -> ../layouts.temper.md:280:5  Padded.badBoolean(); <- @layout @le @pad(2) @data cl
+1471:9 -> ../layouts.temper.md:280:5  const item = byte === 1; <- @layout @le @pad(2) @data cl
+1472:9 -> ../layouts.temper.md:280:5  flagsBuilder.push(item); <- @layout @le @pad(2) @data cl
+1473:9 -> ../layouts.temper.md:280:5  i3 = (i3 + 1) | 0; <- @layout @le @pad(2) @data cl
+1476:5 -> ../layouts.temper.md:280:5  /** @type {readonly boolean[ <- @layout @le @pad(2) @data cl
+1477:5 -> ../layouts.temper.md:280:5  const flags2 = listBuilderTo <- @layout @le @pad(2) @data cl
+1478:5 -> ../layouts.temper.md:280:5  return new Padded(flags2); <- @layout @le @pad(2) @data cl
+1481:3 -> ../layouts.temper.md:280:5  /** <- @layout @le @pad(2) @data cl
+1485:3 -> ../layouts.temper.md:280:5  static decodeExact(bytes) { <- @layout @le @pad(2) @data cl
+1485:10 -> ../layouts.temper.md:280:5 (decodeExact)  decodeExact(bytes) { <- @layout @le @pad(2) @data cl
+1486:5 -> ../layouts.temper.md:280:5  if (bytes.length > 7) { <- @layout @le @pad(2) @data cl
+1487:7 -> ../layouts.temper.md:280:5  Padded.extraBytes(); <- @layout @le @pad(2) @data cl
+1489:5 -> ../layouts.temper.md:280:5  return Padded.decode(bytes, <- @layout @le @pad(2) @data cl
+1492:3 -> ../layouts.temper.md:280:5  /** @returns {Uint8Array} */ <- @layout @le @pad(2) @data cl
+1493:3 -> ../layouts.temper.md:280:5 (encode)  encode() { <- @layout @le @pad(2) @data cl
+1494:5 -> ../layouts.temper.md:280:5  const out = bytesBuilderCons <- @layout @le @pad(2) @data cl
+1495:5 -> ../layouts.temper.md:280:5  Padded.encodeTo(this, out); <- @layout @le @pad(2) @data cl
+1496:5 -> ../layouts.temper.md:280:5  return bytesBuilderToBytes(o <- @layout @le @pad(2) @data cl
+1499:3 -> ../layouts.temper.md:280:5  static truncated() { <- @layout @le @pad(2) @data cl
+1499:10 -> ../layouts.temper.md:280:5 (truncated)  truncated() { <- @layout @le @pad(2) @data cl
+1500:5 -> ../layouts.temper.md:280:5  bubble(); <- @layout @le @pad(2) @data cl
+1503:3 -> ../layouts.temper.md:280:5  static extraBytes() { <- @layout @le @pad(2) @data cl
+1503:10 -> ../layouts.temper.md:280:5 (extraBytes)  extraBytes() { <- @layout @le @pad(2) @data cl
+1504:5 -> ../layouts.temper.md:280:5  bubble(); <- @layout @le @pad(2) @data cl
+1507:3 -> ../layouts.temper.md:280:5  static badBoolean() { <- @layout @le @pad(2) @data cl
+1507:10 -> ../layouts.temper.md:280:5 (badBoolean)  badBoolean() { <- @layout @le @pad(2) @data cl
+1508:5 -> ../layouts.temper.md:280:5  bubble(); <- @layout @le @pad(2) @data cl
+1511:3 -> ../layouts.temper.md:280:5  static badPadding() { <- @layout @le @pad(2) @data cl
+1511:10 -> ../layouts.temper.md:280:5 (badPadding)  badPadding() { <- @layout @le @pad(2) @data cl
+1512:5 -> ../layouts.temper.md:280:5  bubble(); <- @layout @le @pad(2) @data cl
+1516:1 -> ../layouts.temper.md:34:5  Ints$byteSize = 22; <- @layout @be @data class Ints
+1517:1 -> ../layouts.temper.md:45:5  const ints = new Ints(255, - <- let ints = new Ints(255, -12
+1518:1 -> ../layouts.temper.md:46:5  const intBytes = ints.encode <- let intBytes = ints.encode()
+1519:1 -> ../layouts.temper.md:47:5  console.log(`Ints ${Ints.byt <- console.log("Ints ${Ints.byt
+1520:1 -> ../layouts.temper.md:48:5  /** @type {Ints} */ <- let intsBack = Ints.decodeEx
+1521:1 -> ../layouts.temper.md:48:5  let intsBack; <- let intsBack = Ints.decodeEx
+1522:1 -> ../layouts.temper.md:48:5  try { <- let intsBack = Ints.decodeEx
+1527:1 -> ../layouts.temper.md:49:5  console.log(`${intsBack.a} $ <- console.log(
+1528:1 -> ../layouts.temper.md:65:5  Wide$byteSize = 36; <- @layout @le @data class Wide
+1529:1 -> ../layouts.temper.md:73:5  const two = 2.0; <- let two = 2.0;
+1530:1 -> ../layouts.temper.md:74:5  const largest = (two - two * <- let largest = (two - two **
+1531:1 -> ../layouts.temper.md:75:5  const int64Min_ = clampInt64 <- let int64Min = -922337203685
+1532:1 -> ../layouts.temper.md:76:5  const wide = new Wide(int64M <- let wide = new Wide(int64Min
+1533:1 -> ../layouts.temper.md:77:5  const wideBytes = wide.encod <- let wideBytes = wide.encode(
+1534:1 -> ../layouts.temper.md:78:5  console.log(`Wide ${Wide.byt <- console.log("Wide ${Wide.byt
+1535:1 -> ../layouts.temper.md:79:5  console.log(`${wide.a.toStri <- console.log("${wide.a} ${wid
+1536:1 -> ../layouts.temper.md:80:5  /** @type {Wide} */ <- let wideBack = Wide.decodeEx
+1537:1 -> ../layouts.temper.md:80:5  let wideBack; <- let wideBack = Wide.decodeEx
+1538:1 -> ../layouts.temper.md:80:5  try { <- let wideBack = Wide.decodeEx
+1543:1 -> ../layouts.temper.md:81:5  console.log(`${wideBack.a == <- console.log(
+1544:1 -> ../layouts.temper.md:95:5  const nans = bytesBuilderCon <- let nans = new BytesBuilder(
+1545:1 -> ../layouts.temper.md:96:5  bytesBuilderAppendI64Le(nans <- nans.appendI64Le(0i64);
+1546:1 -> ../layouts.temper.md:97:5  bytesBuilderAppendU64BitsLe( <- nans.appendU64BitsLe(0i64);
+1547:1 -> ../layouts.temper.md:98:5  bytesBuilderAppendU32Le(nans <- nans.appendU32Le(0x7FC00001i
+1548:1 -> ../layouts.temper.md:99:5  bytesBuilderAppendU64BitsBe( <- nans.appendU64BitsBe(0x7FF00
+1549:1 -> ../layouts.temper.md:100:5  bytesBuilderAppendU32Be(nans <- nans.appendU32Be(0x7FC00001i
+1550:1 -> ../layouts.temper.md:101:5  bytesBuilderAppendU32Be(nans <- nans.appendU32Be(0i64);
+1551:1 -> ../layouts.temper.md:102:5  const nanBytes = bytesBuilde <- let nanBytes = nans.toBytes(
+1552:1 -> ../layouts.temper.md:103:5  /** @type {Wide} */ <- let nanWide = Wide.decodeExa
+1553:1 -> ../layouts.temper.md:103:5  let nanWide; <- let nanWide = Wide.decodeExa
+1554:1 -> ../layouts.temper.md:103:5  try { <- let nanWide = Wide.decodeExa
+1559:1 -> ../layouts.temper.md:104:5  console.log(`${float64ToStri <- console.log("${nanWide.c} ${
+1560:1 -> ../layouts.temper.md:105:5  console.log(hex(nanBytes)); <- console.log(hex(nanBytes));
+1561:1 -> ../layouts.temper.md:106:5  console.log(hex(nanWide.enco <- console.log(hex(nanWide.enco
+1562:1 -> ../layouts.temper.md:107:5  console.log(hex(new Wide(0n, <- console.log(hex(new Wide(0i6
+1563:1 -> ../layouts.temper.md:120:5  Point$byteSize = 4; <- @layout @le @data class Poin
+1564:1 -> ../layouts.temper.md:122:5  Shape$byteSize = (18 + Math. <- @layout @be @checkedPad(1) @
+1565:1 -> ../layouts.temper.md:132:5  const shape = new Shape(true <- let shape = new Shape(
+1566:1 -> ../layouts.temper.md:141:5  const shapeBytes = shape.enc <- let shapeBytes = shape.encod
+1567:1 -> ../layouts.temper.md:142:5  console.log(`Shape ${Shape.b <- console.log("Shape ${Shape.b
+1568:1 -> ../layouts.temper.md:143:5  /** @type {Shape} */ <- let shapeBack = Shape.decode
+1569:1 -> ../layouts.temper.md:143:5  let shapeBack; <- let shapeBack = Shape.decode
+1570:1 -> ../layouts.temper.md:143:5  try { <- let shapeBack = Shape.decode
+1575:1 -> ../layouts.temper.md:144:5  console.log(`${shapeBack.clo <- console.log(
+1576:1 -> ../layouts.temper.md:147:5  console.log(`again: ${bytesE <- console.log("again: ${shapeB
+1577:1 -> ../layouts.temper.md:171:5  /** @type {Point} */ <- let point = Point.decode(byt
+1578:1 -> ../layouts.temper.md:171:5  let point; <- let point = Point.decode(byt
+1579:1 -> ../layouts.temper.md:171:5  try { <- let point = Point.decode(byt
+1584:1 -> ../layouts.temper.md:172:5  console.log(`point at 2: ${p <- console.log("point at 2: ${p
+1585:1 -> ../layouts.temper.md:173:5  console.log(`short: ${trySha <- console.log("short: ${trySha
+1586:1 -> ../layouts.temper.md:174:5  /** @type {string} */ <- console.log("at the end: ${d
+1587:1 -> ../layouts.temper.md:174:5  let t$1; <- console.log("at the end: ${d
+1588:1 -> ../layouts.temper.md:174:5  try { <- console.log("at the end: ${d
+1589:3 -> ../layouts.temper.md:174:37  Point.decode(intBytes, intBy <- Point.decode(intBytes, intBy
+1594:1 -> ../layouts.temper.md:174:5  console.log(`at the end: ${t <- console.log("at the end: ${d
+1595:1 -> ../layouts.temper.md:175:5  console.log(`bad Boolean: ${ <- console.log("bad Boolean: ${
+1596:1 -> ../layouts.temper.md:176:5  console.log(`checked padding <- console.log("checked padding
+1597:1 -> ../layouts.temper.md:177:5  console.log(`checked trailin <- console.log("checked trailin
+1598:1 -> ../layouts.temper.md:178:5  console.log(`unchecked paddi <- console.log("unchecked paddi
+1599:1 -> ../layouts.temper.md:179:5  const longer = bytesOf(Objec <- let longer = bytesOf([1, 2,
+1600:1 -> ../layouts.temper.md:180:5  /** @type {string} */ <- console.log("exact, extra by
+1601:1 -> ../layouts.temper.md:180:5  let t$2; <- console.log("exact, extra by
+1602:1 -> ../layouts.temper.md:180:5  try { <- console.log("exact, extra by
+1603:3 -> ../layouts.temper.md:180:44  Point.decodeExact(longer); <- Point.decodeExact(longer); "
+1608:1 -> ../layouts.temper.md:180:5  console.log(`exact, extra by <- console.log("exact, extra by
+1609:1 -> ../layouts.temper.md:181:5  /** @type {Point} */ <- console.log("prefix of longe
+1610:1 -> ../layouts.temper.md:181:5  let t$3; <- console.log("prefix of longe
+1611:1 -> ../layouts.temper.md:181:5  try { <- console.log("prefix of longe
+1616:1 -> ../layouts.temper.md:181:5  console.log(`prefix of longe <- console.log("prefix of longe
+1617:1 -> ../layouts.temper.md:183:5  Marker$byteSize = 0; <- @layout @be @data class Mark
+1618:1 -> ../layouts.temper.md:184:5  const t$5 = Marker.byteSize; <- console.log("no bytes, at th
+1619:1 -> ../layouts.temper.md:184:5  /** @type {string} */ <- console.log("no bytes, at th
+1620:1 -> ../layouts.temper.md:184:5  let t$4; <- console.log("no bytes, at th
+1621:1 -> ../layouts.temper.md:184:5  try { <- console.log("no bytes, at th
+1622:3 -> ../layouts.temper.md:184:66  Marker.decode(intBytes, intB <- Marker.decode(intBytes, intB
+1627:1 -> ../layouts.temper.md:184:5  console.log(`no bytes, at th <- console.log("no bytes, at th
+1628:1 -> ../layouts.temper.md:205:5  Ihdr$byteSize = 13; <- @layout @be @data class Ihdr
+1629:1 -> ../layouts.temper.md:227:5  const chunk = bytesOf(Object <- let chunk = bytesOf([0, 0, 0
+1630:1 -> ../layouts.temper.md:228:5  /** @type {Ihdr} */ <- let ihdr = Ihdr.decodeExact(
+1631:1 -> ../layouts.temper.md:228:5  let ihdr; <- let ihdr = Ihdr.decodeExact(
+1632:1 -> ../layouts.temper.md:228:5  try { <- let ihdr = Ihdr.decodeExact(
+1637:1 -> ../layouts.temper.md:229:5  console.log(`IHDR ${Ihdr.byt <- console.log(
+1638:1 -> ../layouts.temper.md:232:5  console.log(`${hex(ihdr.enco <- console.log("${hex(ihdr.enco
+1639:1 -> ../layouts.temper.md:242:5  WasmPreamble$byteSize = 8; <- @layout @le @data class Wasm
+1640:1 -> ../layouts.temper.md:247:5  const wasmMagic = bytesOf(Ob <- let wasmMagic = bytesOf([0,
+1641:1 -> ../layouts.temper.md:253:5  const module = bytesOf(Objec <- let module = bytesOf([0, 97,
+1642:1 -> ../layouts.temper.md:254:5  /** @type {WasmPreamble} */ <- let preamble = WasmPreamble.
+1643:1 -> ../layouts.temper.md:254:5  let preamble; <- let preamble = WasmPreamble.
+1644:1 -> ../layouts.temper.md:254:5  try { <- let preamble = WasmPreamble.
+1649:1 -> ../layouts.temper.md:255:5  console.log(`wasm ${isWasm(m <- console.log("wasm ${isWasm(m
+1650:1 -> ../layouts.temper.md:256:5  console.log(hex(new WasmPrea <- console.log(hex(new WasmPrea
+1651:1 -> ../layouts.temper.md:266:5  After$byteSize = 2; <- @layout @be @data class Afte
+1652:1 -> ../layouts.temper.md:265:5  Before$byteSize = (1 + After <- @layout @be @data class Befo
+1653:1 -> ../layouts.temper.md:268:5  const before = new Before(1, <- let before = new Before(1, n
+1654:1 -> ../layouts.temper.md:269:5  /** @type {Before} */ <- let beforeBack = Before.deco
+1655:1 -> ../layouts.temper.md:269:5  let beforeBack; <- let beforeBack = Before.deco
+1656:1 -> ../layouts.temper.md:269:5  try { <- let beforeBack = Before.deco
+1661:1 -> ../layouts.temper.md:270:5  console.log(`Before ${Before <- console.log("Before ${Before
+1662:1 -> ../layouts.temper.md:280:5  Padded$byteSize = 7; <- @layout @le @pad(2) @data cl
+1663:1 -> ../layouts.temper.md:282:5  const padded = new Padded(Ob <- let padded = new Padded([tru
+1664:1 -> ../layouts.temper.md:283:5  const paddedBytes = padded.e <- let paddedBytes = padded.enc
+1665:1 -> ../layouts.temper.md:284:5  console.log(`Padded ${Padded <- console.log("Padded ${Padded
+1666:1 -> ../layouts.temper.md:292:5  console.log(`wide checked pa <- console.log("wide checked pa
+1667:1 -> ../layouts.temper.md:293:5  console.log(`bad Boolean in <- console.log("bad Boolean in
+1668:1 -> ../layouts.temper.md:294:5  console.log(`unchecked trail <- console.log("unchecked trail
+1669:1 -> ../layouts.temper.md:307:5  const tooWide = new Ihdr(429 <- let tooWide = new Ihdr(42949
+1670:1 -> ../layouts.temper.md:308:5  console.log(`made ${tooWide. <- console.log("made ${tooWide.

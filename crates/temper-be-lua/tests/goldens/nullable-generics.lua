@@ -71,8 +71,9 @@ temper.log(tostring(temper.is_null(a)) .. " " .. tostring(temper.is_null(b)) .. 
 local subject = firstOrNull({ "x" })
 temper.log(temper.is_null(subject) and "none" or (subject --[[@as string]]))
 local subject2 = firstOrNull(temper.listed_slice(ints, 1, 2))
+local string_ = (temper.is_null(subject2) and -1 or (subject2 --[[@as integer]])) .. " "
 local subject3 = firstOrNull({ 3 })
-temper.log((temper.is_null(subject2) and -1 or (subject2 --[[@as integer]])) .. " " .. (temper.is_null(subject3) and -1 or (subject3 --[[@as integer]])))
+temper.log(string_ .. (temper.is_null(subject3) and -1 or (subject3 --[[@as integer]])))
 local slot = Slot(temper.null)
 temper.log(tostring(temper.is_null(slot:kept(true))) .. " " .. tostring(temper.is_null(slot:kept(false))))
 local subject4 = Slot("s"):kept(true)
@@ -80,9 +81,9 @@ temper.log(temper.is_null(subject4) and "none" or (subject4 --[[@as string]]))
 local nameds = { temper.null }
 local noNameds = {}
 local n = firstOrNull({ Named("n") })
-local string_ = tostring(temper.is_null(firstOrNull(nameds))) .. " " .. tostring(temper.is_null(firstOrNull(noNameds))) .. " "
+local value = tostring(temper.is_null(firstOrNull(nameds))) .. " " .. tostring(temper.is_null(firstOrNull(noNameds))) .. " "
 local subject5 = temper.is_null(n) and temper.null or (n --[[@as nullable-generics.Named]]).name
-temper.log(string_ .. (temper.is_null(subject5) and "none" or (subject5 --[[@as string]])))
+temper.log(value .. (temper.is_null(subject5) and "none" or (subject5 --[[@as string]])))
 local subject7 = firstOrNull(noNameds)
 local subject6 = temper.is_null(subject7) and temper.null or (subject7 --[[@as nullable-generics.Named]]).name
 temper.log(temper.is_null(subject6) and "none" or (subject6 --[[@as string]]))

@@ -632,12 +632,14 @@ void global_init_init() {
     core::Console::log(console, core::Boolean::toString(Point::make(1, 2)->eq(Point::make(1, 2))) + " " + core::Boolean::toString(!Point::make(1, 2)->eq(Point::make(2, 1))));
     core::Console::log(console, core::Boolean::toString(Holder::make(Loose::make(3), TEMPER_STR("a"))->eq(Holder::make(Loose::make(-3), TEMPER_STR("a")))));
     std::shared_ptr<Loose> loose = Loose::make(2);
-    core::Str string = core::Boolean::toString(loose->mirrors(Loose::make(-2))) + " ";
+    core::Str string2 = core::Boolean::toString(loose->mirrors(Loose::make(-2))) + " ";
     std::shared_ptr<Loose> left = maybeLoose(-2);
+    core::Str value = string2 + core::Boolean::toString(left == nullptr ? false : left->eq(loose)) + " ";
     std::shared_ptr<Loose> left2 = loose;
     std::shared_ptr<Loose> right = maybeLoose(0);
+    core::Str string = value + core::Boolean::toString(right == nullptr ? false : left2->eq(right)) + " ";
     std::shared_ptr<Loose> left3 = maybeLoose(0);
-    core::Console::log(console, string + core::Boolean::toString(left == nullptr ? false : left->eq(loose)) + " " + core::Boolean::toString(right == nullptr ? false : left2->eq(right)) + " " + core::Boolean::toString(!(left3 == nullptr ? false : left3->eq(loose))));
+    core::Console::log(console, string + core::Boolean::toString(!(left3 == nullptr ? false : left3->eq(loose))));
     std::shared_ptr<Loose> subject = maybeLoose(-2);
     core::Str matched = (subject == nullptr ? false : subject->eq(loose)) ? TEMPER_STR("loose") : TEMPER_STR("other");
     core::Console::log(console, matched);

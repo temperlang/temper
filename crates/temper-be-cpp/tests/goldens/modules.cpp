@@ -479,11 +479,12 @@ void global_init_init() {
     core::Console::log(console2, "calls " + std::to_string(calls2));
     core::Console::log(console2, "calls now " + std::to_string(bump()));
     std::shared_ptr<Ratio> half = Ratio::make(1, 2);
-    core::Str string = core::Boolean::toString(half->eq(Ratio::make(2, 4))) + " ";
+    core::Str value = core::Boolean::toString(half->eq(Ratio::make(2, 4))) + " ";
     std::shared_ptr<Ratio> left = ratioOf(3, 6);
+    core::Str string = value + core::Boolean::toString(left == nullptr ? false : left->eq(half)) + " ";
     std::shared_ptr<Ratio> left2 = half;
     std::shared_ptr<Ratio> right = ratioOf(1, 0);
-    core::Console::log(console2, string + core::Boolean::toString(left == nullptr ? false : left->eq(half)) + " " + core::Boolean::toString(!(right == nullptr ? false : left2->eq(right))));
+    core::Console::log(console2, string + core::Boolean::toString(!(right == nullptr ? false : left2->eq(right))));
   });
 }
 

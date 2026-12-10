@@ -89,6 +89,8 @@ code.
 *Int64* is a double wide, signed integer type.
 
 Possible *Int64* values range from -2<sup>63</sup> to (2<sup>63</sup> - 1).
+`+`, `-`, and `*` on *Int64* values wrap, modulo 2<sup>64</sup>, as two's
+complement, on every backend.
 
 ⎀ syntax/int64/examples
 
@@ -185,6 +187,107 @@ number][FP64].
 
       @connected
       public toString(): String;
+
+      @connected
+      public toBits(): Int64;
+
+      @connected
+      public static fromBits(bits: Int64): Float64;
+
+      @connected
+      public toFloat32Bits(): Int {
+        if (this == NaN) {
+          return 0x7FC00000;
+        }
+        var sign = 0;
+        var a = this;
+        if (a < 0.0) {
+          sign = -0x7FFFFFFF - 1;
+          a = -a;
+        }
+        let p1 = 2.0;
+        let p2 = p1 * p1;
+        let p4 = p2 * p2;
+        let p8 = p4 * p4;
+        let p16 = p8 * p8;
+        let p32 = p16 * p16;
+        let p64 = p32 * p32;
+        let p128 = p64 * p64;
+        if (a >= p128) {
+          return sign | 0x7F800000;
+        }
+        let whole = p32 * p16 * p4;
+        if (a * p128 < p2) {
+          let units = a * p128 * p16 * p4 * p1;
+          return sign | ((units + whole) - whole).toInt32Unsafe();
+        }
+        let h1 = 0.5;
+        let h2 = h1 * h1;
+        let h4 = h2 * h2;
+        let h8 = h4 * h4;
+        let h16 = h8 * h8;
+        let h32 = h16 * h16;
+        let h64 = h32 * h32;
+        let h128 = h64 * h64;
+        var m = a * p128 * h2;
+        var exponent = -126.0;
+        if (m >= p128) { m *= h128; exponent += 128.0; }
+        if (m >= p64) { m *= h64; exponent += 64.0; }
+        if (m >= p32) { m *= h32; exponent += 32.0; }
+        if (m >= p16) { m *= h16; exponent += 16.0; }
+        if (m >= p8) { m *= h8; exponent += 8.0; }
+        if (m >= p4) { m *= h4; exponent += 4.0; }
+        if (m >= p2) { m *= h2; exponent += 2.0; }
+        if (m >= p1) { m *= h1; exponent += 1.0; }
+        let unit = p16 * p4 * p2 * p1;
+        let significand = (m * unit + whole) - whole;
+        sign | ((exponent + 126.0) * unit + significand).toInt32Unsafe()
+      }
+
+      @connected
+      public static fromFloat32Bits(bits: Int): Float64 {
+        let exponent = (bits >> 23) & 0xFF;
+        let fraction = (bits & 0x7FFFFF).toFloat64();
+        var magnitude = Infinity;
+        if (exponent == 0xFF && fraction != 0.0) {
+          return NaN;
+        }
+        if (exponent != 0xFF) {
+          let p1 = 2.0;
+          let p2 = p1 * p1;
+          let p4 = p2 * p2;
+          let p8 = p4 * p4;
+          let p16 = p8 * p8;
+          let p32 = p16 * p16;
+          let p64 = p32 * p32;
+          let p128 = p64 * p64;
+          let h1 = 0.5;
+          let h4 = h1 * h1 * h1 * h1;
+          let h16 = h4 * h4 * h4 * h4;
+          let h128 = h16 * h16 * h16 * h16 * h16 * h16 * h16 * h16;
+          var scale = exponent;
+          magnitude = fraction;
+          if (exponent != 0) {
+            magnitude = fraction + p16 * p4 * p2 * p1;
+            scale -= 1;
+          }
+          magnitude *= h128 * h16 * h4 * h1;
+          if (scale >= 128) { magnitude *= p128; scale -= 128; }
+          if (scale >= 64) { magnitude *= p64; scale -= 64; }
+          if (scale >= 32) { magnitude *= p32; scale -= 32; }
+          if (scale >= 16) { magnitude *= p16; scale -= 16; }
+          if (scale >= 8) { magnitude *= p8; scale -= 8; }
+          if (scale >= 4) { magnitude *= p4; scale -= 4; }
+          if (scale >= 2) { magnitude *= p2; scale -= 2; }
+          if (scale >= 1) { magnitude *= p1; }
+        }
+        if (bits < 0) { -magnitude } else { magnitude }
+      }
+
+      @connected
+      public roundToFloat32(): Float64 {
+        Float64.fromFloat32Bits(toFloat32Bits())
+      }
 
       // Constants.
 

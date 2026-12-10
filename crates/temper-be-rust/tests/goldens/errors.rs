@@ -27,6 +27,7 @@ pub(crate) fn init() -> temper_core::Result<()> {
             let i: i32 = -1;
             let j = dropped(1).unwrap_or_else(|_| Arc::new("dropped".to_string()));
             println!("{g} {h} {i} {j}");
+            println!("{}", stop(Arc::new(format!("{} reasons", good(2)))));
             Ok(())
         })
         .clone()
@@ -36,7 +37,7 @@ pub fn good(x: i32) -> i32 {
     x.wrapping_add(1)
 }
 
-pub(crate) fn mismatched(x: i32) -> temper_core::Result<i32> {
+pub(crate) fn mismatched(_x: i32) -> temper_core::Result<i32> {
     Err(temper_core::Error::new())
 }
 
@@ -44,13 +45,13 @@ pub(crate) fn undeclared() -> temper_core::Result<i32> {
     Err(temper_core::Error::new())
 }
 
-pub(crate) fn misspelled(s: impl ToArcString) -> temper_core::Result<i32> {
-    let s = s.to_arc_string();
+pub(crate) fn misspelled(_s: impl ToArcString) -> temper_core::Result<i32> {
+    let _s = _s.to_arc_string();
     Err(temper_core::Error::new())
 }
 
-pub(crate) fn misspelled_method(s: impl ToArcString) -> temper_core::Result<i32> {
-    let s = s.to_arc_string();
+pub(crate) fn misspelled_method(_s: impl ToArcString) -> temper_core::Result<i32> {
+    let _s = _s.to_arc_string();
     Err(temper_core::Error::new())
 }
 
@@ -58,7 +59,7 @@ pub(crate) fn wrong_arity() -> temper_core::Result<i32> {
     Err(temper_core::Error::new())
 }
 
-pub(crate) fn unknown_type(x: temper_core::AnyValue) -> i32 {
+pub(crate) fn unknown_type(_x: temper_core::AnyValue) -> i32 {
     1
 }
 
@@ -66,11 +67,11 @@ pub(crate) fn after_unclosed(x: i32) -> i32 {
     x.wrapping_mul(3)
 }
 
-pub(crate) fn dropped(cents: i32) -> temper_core::Result<Arc<String>> {
+pub(crate) fn dropped(_cents: i32) -> temper_core::Result<Arc<String>> {
     Err(temper_core::Error::new())
 }
 
-pub(crate) fn stored(x: i32) -> temper_core::Result<Arc<String>> {
+pub(crate) fn stored(_x: i32) -> temper_core::Result<Arc<String>> {
     Err(temper_core::Error::new())
 }
 
@@ -100,3 +101,8 @@ impl Box {
 }
 
 temper_core::impl_any_value_trait!(Box, []);
+
+pub(crate) fn stop(why: impl ToArcString) -> i32 {
+    let why = why.to_arc_string();
+    panic!("stopped: {why}");
+}

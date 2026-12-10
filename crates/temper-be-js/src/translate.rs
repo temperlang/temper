@@ -424,6 +424,10 @@ impl<'a> Translator<'a> {
                     | "core.type NoStringIndex" => "number".to_string(),
                     // `[""]`, its one string growing, as Kotlin's.
                     "core.type StringBuilder" => "string[]".to_string(),
+                    "core.type Bytes" => "Uint8Array".to_string(),
+                    "core.type BytesBuilder" => {
+                        format!("import(\"{RUNTIME}/bytes.js\").BytesBuilder")
+                    }
                     // An array, as the runtime's helpers take it.
                     "std/collections.type Queue" => {
                         format!("{}[]", item_in_array(&texts.join(", ")))
@@ -868,11 +872,17 @@ impl<'a> Translator<'a> {
             return not_yet("a function that isn't one");
         };
         let (params, result, body) = self.function_parts(item, decl, params, body)?;
+        // A name the compiler made, as `keepInner` for the wrapper `keep`
+        // (`temper_tmpl::boundary`), maps to no name in the source.
+        let name_span = match p.decls.get(decl).facts.contains(Facts::COMPILER_MADE) {
+            true => temper_tmpl::Span::UNKNOWN,
+            false => p.decls.get(decl).name_span,
+        };
         Ok(Stmt::Function {
             generator: false,
             export: self.exported(decl),
             name: self.name(decl),
-            name_span: p.decls.get(decl).name_span,
+            name_span,
             source_name: p.name(decl).to_string(),
             params,
             result,
@@ -1548,41 +1558,50 @@ impl<'a> Translator<'a> {
         Ok(name)
     }
 
-    /// Expressions evaluated in order: where a later one hoists
-    /// statements, earlier ones that aren't constants are kept in
-    /// temporaries first, so they still run first.
     /// Whether the statements hoisted since `mark` do anything: all but a
     /// function literal's declaration, which only names a function.
     fn effects_since(&self, mark: usize) -> bool {
         (self.pre[mark..].iter()).any(|s| !matches!(s.bare(), Stmt::Function { .. }))
     }
 
+    /// Expressions evaluated in order: where a later one hoists
+    /// statements, earlier ones that aren't constants are kept in
+    /// temporaries first, so they still run first.
     pub(crate) fn in_order(&mut self, ids: &[NodeId]) -> R<Vec<Expr>> {
         let mut out: Vec<Expr> = Vec::new();
         for &id in ids {
             let mark = self.pre.len();
             let e = self.expr(id)?;
             if self.effects_since(mark) {
-                let mut spilled = Vec::new();
-                for earlier in &mut out {
-                    if is_constant(earlier) {
-                        continue;
-                    }
-                    let name = self.temp();
-                    let value = std::mem::replace(earlier, Expr::name(name.clone()));
-                    spilled.push(Stmt::Decl {
-                        export: false,
-                        keyword: Keyword::Const,
-                        name,
-                        ty: None,
-                        value: Some(value),
-                    });
-                }
-                self.pre.splice(mark..mark, spilled);
+                self.spill(out.iter_mut(), mark);
             }
             out.push(e);
         }
         Ok(out)
+    }
+
+    fn spill<'e>(&mut self, earlier: impl Iterator<Item = &'e mut Expr>, mark: usize) {
+        let hoisted = |e: &Expr| {
+            (self.pre[..mark].iter()).any(|s| {
+                matches!((s.bare(), e), (Stmt::Decl { name, .. }, Expr::Name(n)) if name == n)
+            })
+        };
+        let earlier: Vec<&mut Expr> = earlier
+            .filter(|e| !is_constant(e) && !hoisted(e))
+            .collect();
+        let mut spilled = Vec::new();
+        for earlier in earlier {
+            let name = self.temp();
+            let value = std::mem::replace(earlier, Expr::name(name.clone()));
+            spilled.push(Stmt::Decl {
+                export: false,
+                keyword: Keyword::Const,
+                name,
+                ty: None,
+                value: Some(value),
+            });
+        }
+        self.pre.splice(mark..mark, spilled);
     }
 
     /// `x ?? fallback` for `??`'s form in tmpl: a block value letting a
@@ -1939,9 +1958,19 @@ impl<'a> Translator<'a> {
                 self.imports.insert("bubble");
                 Expr::name("bubble").call(Vec::new())
             }
-            Node::Panic {} => {
+            Node::BytesLit { hex } => {
+                let bytes = temper_tmpl::schema::hex_bytes(p.strings.get(hex))
+                    .expect("validated as pairs of hex digits (rule T2)");
+                let ints = bytes.into_iter().map(|b| Expr::Int(b.into())).collect();
+                Expr::name("Uint8Array").method("of", ints)
+            }
+            Node::Panic { message } => {
+                let args = match message {
+                    Some(message) => vec![self.expr(message)?],
+                    None => Vec::new(),
+                };
                 self.imports.insert("panic");
-                Expr::name("panic").call(Vec::new())
+                Expr::name("panic").call(args)
             }
             Node::This {} => Expr::This,
             // `Object.freeze([…])`, as Kotlin's.
@@ -2122,20 +2151,32 @@ impl<'a> Translator<'a> {
                 .iter()
                 .all(|&a| matches!(p.nodes.get(a), Node::Omitted {})) =>
             {
-                let e = self.expr(receiver)?;
+                let e = self.cat_part(receiver, parts)?;
                 parts.push(TPart::Expr(e));
                 *converted = true;
             }
             _ => {
-                let e = self.expr(id)?;
+                let e = self.cat_part(id, parts)?;
                 parts.push(TPart::Expr(e));
             }
         }
         Ok(())
     }
+
+    fn cat_part(&mut self, id: NodeId, earlier: &mut [TPart]) -> R<Expr> {
+        let mark = self.pre.len();
+        let e = self.expr(id)?;
+        if self.effects_since(mark) {
+            let earlier = earlier.iter_mut().filter_map(|part| match part {
+                TPart::Expr(e) => Some(e),
+                TPart::Lit(_) => None,
+            });
+            self.spill(earlier, mark);
+        }
+        Ok(e)
+    }
 }
 
-/// Whether an expression is a literal, which may be evaluated at any time.
 /// An array's item type as `T[]` takes it: parenthesized if a union.
 fn item_in_array(item: &str) -> String {
     if item.contains(' ') && !item.starts_with("import(") {
@@ -2145,6 +2186,7 @@ fn item_in_array(item: &str) -> String {
     }
 }
 
+/// Whether an expression is a literal, which may be evaluated at any time.
 fn is_constant(e: &Expr) -> bool {
     matches!(
         e,

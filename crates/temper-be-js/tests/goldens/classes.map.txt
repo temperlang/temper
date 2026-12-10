@@ -402,80 +402,81 @@
 681:1 -> ../classes.temper.md:106:5  console.log(`${new Point(1, <- console.log("${new Point(1,
 682:1 -> ../classes.temper.md:107:5  console.log(new Holder(new L <- console.log("${new Holder(ne
 683:1 -> ../classes.temper.md:108:5  const loose = new Loose(2); <- let loose = new Loose(2);
-684:1 -> ../classes.temper.md:109:5  /** @type {boolean} */ <- console.log("${loose.mirrors
-685:1 -> ../classes.temper.md:109:5  let t$2; <- console.log("${loose.mirrors
-686:1 -> ../classes.temper.md:109:5  { <- console.log("${loose.mirrors
-687:3 -> ../classes.temper.md:109:52  const left = maybeLoose(-2); <- maybeLoose(-2) == loose} ${l
-690:1 -> ../classes.temper.md:109:5  /** @type {boolean} */ <- console.log("${loose.mirrors
-691:1 -> ../classes.temper.md:109:5  let t$3; <- console.log("${loose.mirrors
-692:1 -> ../classes.temper.md:109:5  { <- console.log("${loose.mirrors
-693:3 -> ../classes.temper.md:109:79  const left2 = loose; <- loose == maybeLoose(0)} ${ma
-694:3 -> ../classes.temper.md:109:88  const right = maybeLoose(0); <- maybeLoose(0)} ${maybeLoose(
-697:1 -> ../classes.temper.md:109:5  /** @type {boolean} */ <- console.log("${loose.mirrors
-698:1 -> ../classes.temper.md:109:5  let t$4; <- console.log("${loose.mirrors
-699:1 -> ../classes.temper.md:109:5  { <- console.log("${loose.mirrors
-700:3 -> ../classes.temper.md:109:105  const left3 = maybeLoose(0); <- maybeLoose(0) != loose}");
-703:1 -> ../classes.temper.md:109:5  console.log(`${loose.mirrors <- console.log("${loose.mirrors
-704:1 -> ../classes.temper.md:110:5  /** @type {string} */ <- let matched = when (maybeLoo
-705:1 -> ../classes.temper.md:110:5  let t$5; <- let matched = when (maybeLoo
-706:1 -> ../classes.temper.md:110:5  { <- let matched = when (maybeLoo
-707:3 -> ../classes.temper.md:110:25  const subject = maybeLoose(- <- maybeLoose(-2)) {
-710:1 -> ../classes.temper.md:110:5  const matched = t$5; <- let matched = when (maybeLoo
-711:1 -> ../classes.temper.md:114:5  console.log(matched); <- console.log(matched);
-712:1 -> ../classes.temper.md:115:5  /** @type {Boxed<string>} */ <- let b1 = new Boxed("x", 1);
-713:1 -> ../classes.temper.md:115:5  const b1 = new Boxed("x", 1) <- let b1 = new Boxed("x", 1);
-714:1 -> ../classes.temper.md:116:5  /** @type {Boxed<string>} */ <- let b3 = new Boxed("z", 2);
-715:1 -> ../classes.temper.md:116:5  const b3 = new Boxed("z", 2) <- let b3 = new Boxed("z", 2);
-716:1 -> ../classes.temper.md:117:5  console.log(`${b1.value} ${b <- console.log("${b1.value} ${b
-717:1 -> ../classes.temper.md:118:5  console.log(`${new Version(1 <- console.log("${new Version(1
-718:1 -> ../classes.temper.md:119:5  console.log(`${q instanceof <- console.log("${q is Square}
-719:1 -> ../classes.temper.md:120:5  const sq = requireInstanceOf <- let sq = q as Square;
-720:1 -> ../classes.temper.md:121:5  console.log(sq.area.toString <- console.log(sq.area.toString
-721:1 -> ../classes.temper.md:122:5  if (s instanceof Rect) { <- if (s is Rect) {
-722:3 -> ../classes.temper.md:123:7  console.log(/** @type {Rect} <- console.log(s.w.toString());
-724:1 -> ../classes.temper.md:125:5  const st = new Stock(Object. <- let st = new Stock([4, 5]);
-725:1 -> ../classes.temper.md:126:5  st.items = Object.freeze([1, <- st.items = [1, 2, 3];
-726:1 -> ../classes.temper.md:127:5  console.log(`${st.count} ${s <- console.log("${st.count} ${s
-727:1 -> ../classes.temper.md:169:5  console.log(compared((a, b) <- console.log(compared { (a: L
-728:1 -> ../classes.temper.md:170:5  console.log(compared((a, b) <- console.log(compared { (a: L
-729:1 -> ../classes.temper.md:171:5  console.log(compared((a, b) <- console.log(compared { (a: L
-731:1 -> ../classes.temper.md:172:26  /** <- fn (a: Loose?, b: Loose?): B
-736:1 -> ../classes.temper.md:172:26  function fn4(a, b) { <- fn (a: Loose?, b: Loose?): B
-737:3 -> ../classes.temper.md:173:7  if (a == null) { <- if (a == null) { return fals
-738:5 -> ../classes.temper.md:173:24  return false; <- return false; }
-740:3 -> ../classes.temper.md:174:7  if (b == null) { <- if (b == null) { return fals
-741:5 -> ../classes.temper.md:174:24  return false; <- return false; }
-743:3 -> ../classes.temper.md:175:7  return a.mirrors(b); <- a.mirrors(b)
-746:1 -> ../classes.temper.md:172:5  console.log(compared(fn4)); <- console.log(compared(fn (a:
-747:1 -> ../classes.temper.md:201:5  const favorite = same("bigin <- let favorite: Type = same(In
-748:1 -> ../classes.temper.md:202:5  let named = 0; <- var named = 0;
-749:1 -> ../classes.temper.md:203:5  { <- for (var i = 0; i < 6; ++i)
-750:3 -> ../classes.temper.md:203:10  let i = 0; <- var i = 0; i < 6; ++i) {
-751:3 -> ../classes.temper.md:203:5  while (i < 6) { <- for (var i = 0; i < 6; ++i)
-752:5 -> ../classes.temper.md:204:7  typeNamed(i); <- typeNamed(i);
-753:5 -> ../classes.temper.md:205:7  named = (named + 1) | 0; <- named += 1;
-754:5 -> ../classes.temper.md:203:28  i = (i + 1) | 0; <- ++i) {
-757:1 -> ../classes.temper.md:207:5  console.log(`${named} types` <- console.log("${named} types"
-758:1 -> ../classes.temper.md:237:5  const sql = new Sql(); <- let sql = new Sql();
-759:1 -> ../classes.temper.md:238:5  sql.appendString("it"); <- sql.append("it");
-760:1 -> ../classes.temper.md:239:5  sql.appendString(null); <- sql.append(null);
-761:1 -> ../classes.temper.md:240:5  sql.appendInt(3); <- sql.append(3);
-762:1 -> ../classes.temper.md:241:5  sql.appendShape(new Square(2 <- sql.append(new Square(2));
-763:1 -> ../classes.temper.md:242:5  sql.appendRect(new Rect(1, 2 <- sql.append(new Rect(1, 2));
-764:1 -> ../classes.temper.md:243:5  console.log(sql.accumulated) <- console.log(sql.accumulated)
-765:1 -> ../classes.temper.md:244:5  const seven = 7; <- let seven = 7;
-766:1 -> ../classes.temper.md:245:5  /** @type {string} */ <- console.log(Sql"SELECT ${sev
-767:1 -> ../classes.temper.md:245:5  let t$6; <- console.log(Sql"SELECT ${sev
-768:1 -> ../classes.temper.md:245:5  { <- console.log(Sql"SELECT ${sev
-769:3 -> ../classes.temper.md:245:17  const accumulator = new Sql( <- Sql"SELECT ${seven}, ${"x"}
-770:3 -> ../classes.temper.md:245:17  { <- Sql"SELECT ${seven}, ${"x"}
-771:5 -> ../classes.temper.md:245:21  accumulator.appendSafe("SELE <- SELECT ${seven}, ${"x"} FROM
-772:5 -> ../classes.temper.md:245:30  accumulator.appendInt(seven) <- seven}, ${"x"} FROM ${new Re
-773:5 -> ../classes.temper.md:245:36  accumulator.appendSafe(", ") <- , ${"x"} FROM ${new Rect(2,
-774:5 -> ../classes.temper.md:245:40  accumulator.appendString("x" <- "x"} FROM ${new Rect(2, 2)}"
-775:5 -> ../classes.temper.md:245:44  accumulator.appendSafe(" FRO <-  FROM ${new Rect(2, 2)}");
-776:5 -> ../classes.temper.md:245:52  accumulator.appendRect(new R <- new Rect(2, 2)}");
-780:1 -> ../classes.temper.md:245:5  console.log(t$6); <- console.log(Sql"SELECT ${sev
-781:1 -> ../classes.temper.md:279:5  const stepper = new Stepper( <- let stepper: Limited = new S
-782:1 -> ../classes.temper.md:280:5  console.log(`next ${stepper. <- console.log("next ${stepper.
-783:1 -> ../classes.temper.md:281:5  console.log(`${orFail(true, <- console.log("${orFail(true,
+684:1 -> ../classes.temper.md:109:5  const t$3 = loose.mirrors(ne <- console.log("${loose.mirrors
+685:1 -> ../classes.temper.md:109:5  /** @type {boolean} */ <- console.log("${loose.mirrors
+686:1 -> ../classes.temper.md:109:5  let t$2; <- console.log("${loose.mirrors
+687:1 -> ../classes.temper.md:109:5  { <- console.log("${loose.mirrors
+688:3 -> ../classes.temper.md:109:52  const left = maybeLoose(-2); <- maybeLoose(-2) == loose} ${l
+691:1 -> ../classes.temper.md:109:5  /** @type {boolean} */ <- console.log("${loose.mirrors
+692:1 -> ../classes.temper.md:109:5  let t$4; <- console.log("${loose.mirrors
+693:1 -> ../classes.temper.md:109:5  { <- console.log("${loose.mirrors
+694:3 -> ../classes.temper.md:109:79  const left2 = loose; <- loose == maybeLoose(0)} ${ma
+695:3 -> ../classes.temper.md:109:88  const right = maybeLoose(0); <- maybeLoose(0)} ${maybeLoose(
+698:1 -> ../classes.temper.md:109:5  /** @type {boolean} */ <- console.log("${loose.mirrors
+699:1 -> ../classes.temper.md:109:5  let t$5; <- console.log("${loose.mirrors
+700:1 -> ../classes.temper.md:109:5  { <- console.log("${loose.mirrors
+701:3 -> ../classes.temper.md:109:105  const left3 = maybeLoose(0); <- maybeLoose(0) != loose}");
+704:1 -> ../classes.temper.md:109:5  console.log(`${t$3} ${t$2} $ <- console.log("${loose.mirrors
+705:1 -> ../classes.temper.md:110:5  /** @type {string} */ <- let matched = when (maybeLoo
+706:1 -> ../classes.temper.md:110:5  let t$6; <- let matched = when (maybeLoo
+707:1 -> ../classes.temper.md:110:5  { <- let matched = when (maybeLoo
+708:3 -> ../classes.temper.md:110:25  const subject = maybeLoose(- <- maybeLoose(-2)) {
+711:1 -> ../classes.temper.md:110:5  const matched = t$6; <- let matched = when (maybeLoo
+712:1 -> ../classes.temper.md:114:5  console.log(matched); <- console.log(matched);
+713:1 -> ../classes.temper.md:115:5  /** @type {Boxed<string>} */ <- let b1 = new Boxed("x", 1);
+714:1 -> ../classes.temper.md:115:5  const b1 = new Boxed("x", 1) <- let b1 = new Boxed("x", 1);
+715:1 -> ../classes.temper.md:116:5  /** @type {Boxed<string>} */ <- let b3 = new Boxed("z", 2);
+716:1 -> ../classes.temper.md:116:5  const b3 = new Boxed("z", 2) <- let b3 = new Boxed("z", 2);
+717:1 -> ../classes.temper.md:117:5  console.log(`${b1.value} ${b <- console.log("${b1.value} ${b
+718:1 -> ../classes.temper.md:118:5  console.log(`${new Version(1 <- console.log("${new Version(1
+719:1 -> ../classes.temper.md:119:5  console.log(`${q instanceof <- console.log("${q is Square}
+720:1 -> ../classes.temper.md:120:5  const sq = requireInstanceOf <- let sq = q as Square;
+721:1 -> ../classes.temper.md:121:5  console.log(sq.area.toString <- console.log(sq.area.toString
+722:1 -> ../classes.temper.md:122:5  if (s instanceof Rect) { <- if (s is Rect) {
+723:3 -> ../classes.temper.md:123:7  console.log(/** @type {Rect} <- console.log(s.w.toString());
+725:1 -> ../classes.temper.md:125:5  const st = new Stock(Object. <- let st = new Stock([4, 5]);
+726:1 -> ../classes.temper.md:126:5  st.items = Object.freeze([1, <- st.items = [1, 2, 3];
+727:1 -> ../classes.temper.md:127:5  console.log(`${st.count} ${s <- console.log("${st.count} ${s
+728:1 -> ../classes.temper.md:169:5  console.log(compared((a, b) <- console.log(compared { (a: L
+729:1 -> ../classes.temper.md:170:5  console.log(compared((a, b) <- console.log(compared { (a: L
+730:1 -> ../classes.temper.md:171:5  console.log(compared((a, b) <- console.log(compared { (a: L
+732:1 -> ../classes.temper.md:172:26  /** <- fn (a: Loose?, b: Loose?): B
+737:1 -> ../classes.temper.md:172:26  function fn4(a, b) { <- fn (a: Loose?, b: Loose?): B
+738:3 -> ../classes.temper.md:173:7  if (a == null) { <- if (a == null) { return fals
+739:5 -> ../classes.temper.md:173:24  return false; <- return false; }
+741:3 -> ../classes.temper.md:174:7  if (b == null) { <- if (b == null) { return fals
+742:5 -> ../classes.temper.md:174:24  return false; <- return false; }
+744:3 -> ../classes.temper.md:175:7  return a.mirrors(b); <- a.mirrors(b)
+747:1 -> ../classes.temper.md:172:5  console.log(compared(fn4)); <- console.log(compared(fn (a:
+748:1 -> ../classes.temper.md:201:5  const favorite = same("bigin <- let favorite: Type = same(In
+749:1 -> ../classes.temper.md:202:5  let named = 0; <- var named = 0;
+750:1 -> ../classes.temper.md:203:5  { <- for (var i = 0; i < 6; ++i)
+751:3 -> ../classes.temper.md:203:10  let i = 0; <- var i = 0; i < 6; ++i) {
+752:3 -> ../classes.temper.md:203:5  while (i < 6) { <- for (var i = 0; i < 6; ++i)
+753:5 -> ../classes.temper.md:204:7  typeNamed(i); <- typeNamed(i);
+754:5 -> ../classes.temper.md:205:7  named = (named + 1) | 0; <- named += 1;
+755:5 -> ../classes.temper.md:203:28  i = (i + 1) | 0; <- ++i) {
+758:1 -> ../classes.temper.md:207:5  console.log(`${named} types` <- console.log("${named} types"
+759:1 -> ../classes.temper.md:237:5  const sql = new Sql(); <- let sql = new Sql();
+760:1 -> ../classes.temper.md:238:5  sql.appendString("it"); <- sql.append("it");
+761:1 -> ../classes.temper.md:239:5  sql.appendString(null); <- sql.append(null);
+762:1 -> ../classes.temper.md:240:5  sql.appendInt(3); <- sql.append(3);
+763:1 -> ../classes.temper.md:241:5  sql.appendShape(new Square(2 <- sql.append(new Square(2));
+764:1 -> ../classes.temper.md:242:5  sql.appendRect(new Rect(1, 2 <- sql.append(new Rect(1, 2));
+765:1 -> ../classes.temper.md:243:5  console.log(sql.accumulated) <- console.log(sql.accumulated)
+766:1 -> ../classes.temper.md:244:5  const seven = 7; <- let seven = 7;
+767:1 -> ../classes.temper.md:245:5  /** @type {string} */ <- console.log(Sql"SELECT ${sev
+768:1 -> ../classes.temper.md:245:5  let t$7; <- console.log(Sql"SELECT ${sev
+769:1 -> ../classes.temper.md:245:5  { <- console.log(Sql"SELECT ${sev
+770:3 -> ../classes.temper.md:245:17  const accumulator = new Sql( <- Sql"SELECT ${seven}, ${"x"}
+771:3 -> ../classes.temper.md:245:17  { <- Sql"SELECT ${seven}, ${"x"}
+772:5 -> ../classes.temper.md:245:21  accumulator.appendSafe("SELE <- SELECT ${seven}, ${"x"} FROM
+773:5 -> ../classes.temper.md:245:30  accumulator.appendInt(seven) <- seven}, ${"x"} FROM ${new Re
+774:5 -> ../classes.temper.md:245:36  accumulator.appendSafe(", ") <- , ${"x"} FROM ${new Rect(2,
+775:5 -> ../classes.temper.md:245:40  accumulator.appendString("x" <- "x"} FROM ${new Rect(2, 2)}"
+776:5 -> ../classes.temper.md:245:44  accumulator.appendSafe(" FRO <-  FROM ${new Rect(2, 2)}");
+777:5 -> ../classes.temper.md:245:52  accumulator.appendRect(new R <- new Rect(2, 2)}");
+781:1 -> ../classes.temper.md:245:5  console.log(t$7); <- console.log(Sql"SELECT ${sev
+782:1 -> ../classes.temper.md:279:5  const stepper = new Stepper( <- let stepper: Limited = new S
+783:1 -> ../classes.temper.md:280:5  console.log(`next ${stepper. <- console.log("next ${stepper.
+784:1 -> ../classes.temper.md:281:5  console.log(`${orFail(true, <- console.log("${orFail(true,

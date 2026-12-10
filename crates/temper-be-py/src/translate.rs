@@ -1622,7 +1622,14 @@ impl<'a> Translator<'a> {
             Node::Bubble { .. } | Node::Error { .. } => {
                 out.push(Stmt::Raise(Expr::builtin("RuntimeError").call(vec![])))
             }
-            Node::Panic {} => out.push(panic()),
+            Node::Panic { message } => {
+                let message = match message {
+                    Some(message) => Some(self.expr(message)?),
+                    None => None,
+                };
+                self.flush(out);
+                out.push(panic(message));
+            }
             _ => {
                 let value = self.expr(id)?;
                 self.flush(out);
@@ -2527,9 +2534,19 @@ impl<'a> Translator<'a> {
             Node::Bubble { .. } => {
                 Expr::name(self.import("temper_core", "bubble")).call(Vec::new())
             }
-            Node::Panic {} => {
-                self.pre.push(panic());
+            Node::Panic { message } => {
+                let message = match message {
+                    Some(message) => Some(self.expr(message)?),
+                    None => None,
+                };
+                self.pre.push(panic(message));
                 Expr::None
+            }
+            Node::BytesLit { hex } => {
+                let bytes = temper_tmpl::schema::hex_bytes(p.strings.get(hex))
+                    .expect("validated as pairs of hex digits (rule T2)");
+                let ints = bytes.into_iter().map(|b| Expr::Int(b.into())).collect();
+                Expr::builtin("bytes").call(vec![Expr::List(ints)])
             }
             Node::Await { promise, .. } => {
                 let promise = self.expr(promise)?;
@@ -2832,8 +2849,9 @@ fn not(e: Expr) -> Expr {
 /// `panic()`: raised past any `orelse`, which catches only `Exception`s.
 /// Kotlin's raises `RuntimeError`, as `bubble()` does, so an `orelse`
 /// caught it (notes/kotlin-differences.md).
-fn panic() -> Stmt {
-    Stmt::Raise(Expr::builtin("BaseException").call(vec![Expr::Str("panic".into())]))
+fn panic(message: Option<Expr>) -> Stmt {
+    let message = message.unwrap_or_else(|| Expr::Str("panic".into()));
+    Stmt::Raise(Expr::builtin("BaseException").call(vec![message]))
 }
 
 /// `t = value` after `stmts`, unless they end by raising.
@@ -2946,6 +2964,8 @@ pub(crate) fn core_type(qname: &str) -> Option<(&'static str, &'static str)> {
             ("builtins", "int")
         }
         "core.type StringBuilder" => ("builtins", "list[str]"),
+        "core.type Bytes" => ("builtins", "bytes"),
+        "core.type BytesBuilder" => ("builtins", "bytearray"),
         // `()`, its one value. Kotlin's `_empty` is undefined.
         "core.type Empty" => ("builtins", "tuple[()]"),
         // `temper_core`'s `concurrent.futures.Future`, which asyncio can

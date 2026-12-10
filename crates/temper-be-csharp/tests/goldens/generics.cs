@@ -193,6 +193,7 @@ public static class GenericsGlobal
         {
             t9 = -1;
         }
+        string @string = t9.ToString(CultureInfo.InvariantCulture) + " ";
         int t10;
         try
         {
@@ -202,13 +203,14 @@ public static class GenericsGlobal
         {
             t10 = -1;
         }
-        console.Log(string.Create(CultureInfo.InvariantCulture, $"{t9} {t10} {(m.ContainsKey("a") ? "true" : "false")} {m.Count}"));
+        console.Log(string.Create(CultureInfo.InvariantCulture, $"{@string}{t10} {(m.ContainsKey("a") ? "true" : "false")} {m.Count}"));
         IDictionary<string, int?> mb = new TemperLang.Core.OrderedDictionary<string, int?>();
         mb["q"] = 5;
         mb["n"] = null;
         int? subject3 = Mapped.GetOrDefault(mb, "q", 0);
+        string value1 = (subject3 == null ? -2 : subject3.Value).ToString(CultureInfo.InvariantCulture) + " ";
         int? subject4 = Mapped.GetOrDefault(mb, "n", 0);
-        console.Log(string.Create(CultureInfo.InvariantCulture, $"{(subject3 == null ? -2 : subject3.Value)} {(subject4 == null ? -2 : subject4.Value)} {(mb.ContainsKey("n") ? "true" : "false")}"));
+        console.Log(value1 + (subject4 == null ? -2 : subject4.Value).ToString(CultureInfo.InvariantCulture) + " " + (mb.ContainsKey("n") ? "true" : "false"));
         string? subject5;
         int? subject6;
         try
@@ -235,6 +237,7 @@ public static class GenericsGlobal
         {
             t11 = -1;
         }
+        string @string3 = t11.ToString(CultureInfo.InvariantCulture) + " ";
         int t12;
         try
         {
@@ -244,6 +247,7 @@ public static class GenericsGlobal
         {
             t12 = -1;
         }
+        string @string2 = @string3 + t12.ToString(CultureInfo.InvariantCulture) + " ";
         int t13;
         try
         {
@@ -253,7 +257,7 @@ public static class GenericsGlobal
         {
             t13 = -1;
         }
-        console.Log(string.Create(CultureInfo.InvariantCulture, $"{t11} {t12} {t13}"));
+        console.Log(@string2 + t13.ToString(CultureInfo.InvariantCulture));
         console.Log((FirstSame(Listed.CreateReadOnlyList<int>(1000), Listed.CreateReadOnlyList<int>(1000)) ? "true" : "false") + " " + (FirstSame(Listed.CreateReadOnlyList<int>(1000), Listed.CreateReadOnlyList<int>(7)) ? "true" : "false"));
     }
 }

@@ -117,6 +117,8 @@ pub struct Translator<'a> {
     /// literals' parameters, are named with a leading `_`, as Rust's
     /// `unused_variables` wants.
     read: HashSet<DeclId>,
+    body_params: HashSet<DeclId>,
+    unused_members: HashSet<DeclId>,
     /// The module `let`s that the library's parts read, and those that
     /// the tests' parts read (`temper_tmpl::reach`): a static's getter is
     /// only for tests where only they read it, since it'd be dead code
@@ -197,6 +199,23 @@ pub struct Translator<'a> {
     group: Option<groups::GroupHere>,
 }
 
+fn body_params(p: &Program) -> HashSet<DeclId> {
+    let mut out = HashSet::new();
+    for i in 0..p.nodes.len() {
+        if let Node::Function { decl, params, .. } | Node::Method { decl, params, .. } =
+            p.nodes.get(NodeId(i as u32))
+        {
+            if p.decls.get(decl).kind != DeclKind::Constructor {
+                out.extend(p.nodes.list(params).iter().filter_map(|&n| match p.nodes.get(n) {
+                    Node::Param { decl } => Some(decl),
+                    _ => None,
+                }));
+            }
+        }
+    }
+    out
+}
+
 impl<'a> Translator<'a> {
     pub fn new(p: &'a Program, names: &'a NameMap) -> Translator<'a> {
         Translator {
@@ -210,6 +229,8 @@ impl<'a> Translator<'a> {
                     _ => None,
                 })
                 .collect(),
+            body_params: body_params(p),
+            unused_members: classes::unused_members(p),
             reads: module_reads(p, p.modules.iter().flat_map(library_roots)),
             test_reads: module_reads(p, p.modules.iter().flat_map(Module::test_roots)),
             for_tests: false,
@@ -329,7 +350,8 @@ impl<'a> Translator<'a> {
                 && !temper_tmpl::qname::is_external(self.p, decl))
             || (d.kind == DeclKind::Param
                 && !d.owner.is_none()
-                && self.p.decls.get(d.owner).kind == DeclKind::Lambda);
+                && self.p.decls.get(d.owner).kind == DeclKind::Lambda)
+            || self.body_params.contains(&decl);
         if local && !self.read.contains(&decl) && !name.is_empty() && !name.starts_with('_') {
             // A raw identifier's text, which isn't a keyword after `_`
             // (`r#match` gives `_match`).
@@ -483,6 +505,14 @@ impl<'a> Translator<'a> {
                             self.uses.insert("std::sync::Arc");
                             return Ok("Arc<std::sync::RwLock<String>>".into());
                         }
+                        "core.type Bytes" => {
+                            self.uses.insert("std::sync::Arc");
+                            return Ok("Arc<[u8]>".into());
+                        }
+                        "core.type BytesBuilder" => {
+                            self.uses.insert("std::sync::Arc");
+                            return Ok("Arc<std::sync::RwLock<Vec<u8>>>".into());
+                        }
                         "core.type Promise" => "temper_core::Promise".into(),
                         "core.type PromiseBuilder" => "temper_core::PromiseBuilder".into(),
                         "core.type SafeGenerator" => "temper_core::SafeGenerator".into(),
@@ -608,6 +638,13 @@ impl<'a> Translator<'a> {
             TypeData::Nullable(inner) => self.has_args(inner),
             _ => false,
         }
+    }
+
+    /// Whether a type is a function's that bubbles, whose `let`s Rust
+    /// needs annotated: a literal's closure ending `Ok(…)` doesn't say its
+    /// error type (rustc's E0282).
+    pub(crate) fn bubbling_fn(&self, ty: TypeId) -> bool {
+        (self.fun_sig(ty).and_then(|s| self.p.types.signature(s))).is_some_and(|s| s.bubbles)
     }
 
     /// The qname of a type's class or interface, if it has one.
@@ -1030,6 +1067,10 @@ impl<'a> Translator<'a> {
         self.plan_labels(scope);
     }
 
+    fn in_init(&self) -> bool {
+        (self.p.modules.iter()).any(|m| m.init == self.scope || m.test_init == Some(self.scope))
+    }
+
     fn function(&mut self, item: NodeId) -> R<Item> {
         let Node::Function { decl, params, body } = self.p.nodes.get(item) else {
             return not_yet("a function that isn't one");
@@ -1414,7 +1455,10 @@ impl<'a> Translator<'a> {
         };
         let value = self.expr(value, Want::Owned)?;
         let ty = p.decls.get(local).ty;
-        let annotate = self.has_args(ty) || numeric_value(&value) || open_option(&value);
+        let annotate = self.has_args(ty)
+            || self.bubbling_fn(ty)
+            || numeric_value(&value)
+            || open_option(&value);
         let ty = if annotate { Some(self.ty(ty)?) } else { None };
         out.push(Stmt::Let {
             name: self.name(local),
@@ -1523,6 +1567,7 @@ impl<'a> Translator<'a> {
                 let value = init.map(|v| self.expr(v, Want::Owned)).transpose()?;
                 let ty = p.decls.get(local).ty;
                 let annotate = self.has_args(ty)
+                    || self.bubbling_fn(ty)
                     || value
                         .as_ref()
                         .is_none_or(|v| numeric_value(v) || open_option(v));
@@ -1550,6 +1595,13 @@ impl<'a> Translator<'a> {
                     return not_yet("assigning another module's `var`");
                 }
                 if self.statics.contains(&target) {
+                    if !self.in_init()
+                        && !reads_only_itself(p, target, value)
+                        && !self.surely_reads_static(value)
+                    {
+                        let ready = Block::of(Expr::path("Some").call(vec![Expr::path("()")]));
+                        out.push(Stmt::Expr(self.initialized(ready, false)));
+                    }
                     out.push(self.write_var(target, value)?);
                 } else {
                     let value = self.expr(value, Want::Owned)?;
@@ -1766,6 +1818,30 @@ impl<'a> Translator<'a> {
             Expr::unary(Unary::Deref, write),
             Expr::path("Some").call(vec![v]),
         ))
+    }
+
+    /// Whether evaluating a value surely reads one of this module's
+    /// statics, through its accessor, which initializes the library
+    /// first: so a store of it, which Rust makes after the value, needs
+    /// no [`initialized`](Self::initialized) of its own. Parts that may
+    /// not run (a choice's later parts, an `orelse`, a function literal)
+    /// don't count.
+    fn surely_reads_static(&self, id: NodeId) -> bool {
+        let p = self.p;
+        match p.nodes.get(id) {
+            Node::GetModuleLet { target } => {
+                self.statics.contains(&target) && !self.elsewhere(target)
+            }
+            Node::And { left, .. } | Node::Or { left, .. } | Node::Coalesce { left, .. } => {
+                self.surely_reads_static(left)
+            }
+            Node::IfValue { cond, .. } => self.surely_reads_static(cond),
+            Node::BlockValue { value, .. } => self.surely_reads_static(value),
+            Node::OrElse { .. } | Node::FunctionLiteral { .. } => false,
+            _ => (p.nodes.kids(id).iter())
+                .filter(|&&k| p.nodes.kind(k).family() == temper_tmpl::schema::Family::Expr)
+                .any(|&k| self.surely_reads_static(k)),
+        }
     }
 
     /// Arguments of a call of the program's own function, `call`.
@@ -2324,7 +2400,20 @@ impl<'a> Translator<'a> {
                 }
                 Expr::Return(Some(Box::new(fail())))
             }
-            Node::Panic {} => Expr::Macro("panic".into(), Vec::new()),
+            Node::BytesLit { hex } => {
+                let bytes = temper_tmpl::schema::hex_bytes(p.strings.get(hex))
+                    .expect("validated as pairs of hex digits (rule T2)");
+                let items = bytes.into_iter().map(|b| Expr::Lit(format!("{b}u8"))).collect();
+                let items = Expr::Macro("vec".into(), items);
+                Expr::path("std::sync::Arc::<[u8]>::from").call(vec![items])
+            }
+            Node::Panic { message: None } => Expr::Macro("panic".into(), Vec::new()),
+            Node::Panic {
+                message: Some(message),
+            } => match self.expr(message, Want::Borrowed)? {
+                Expr::Macro(name, args) if name == "format" => Expr::Macro("panic".into(), args),
+                message => Expr::Macro("panic".into(), vec![Expr::Str("{}".into()), message]),
+            },
             // `Arc::new(vec![…])`, as Kotlin's; a long one in parts
             // ([`crate::tree::Limits::list_part`]).
             Node::ListLit { items } => {

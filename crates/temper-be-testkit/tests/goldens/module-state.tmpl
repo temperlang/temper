@@ -1,21 +1,21 @@
 tmpl 1 model 1 library `module-state` 0.0.0
 
-uses `temper-core`#12 0.0.0-alpha.0.0 {
-  class List#13<T#14> extends Listed#15<T#14> {
-    connected method get#23(index: Int32): T#14;
+uses `temper-core`#13 0.0.0-alpha.0.0 {
+  class List#14<T#15> extends Listed#16<T#15> {
+    connected method get#25(index: Int32): T#15;
   }
-  interface Listed#15<T#16> {}
-  class Int32#25 {
-    connected method toString#26(radix?: Int32): String;
+  interface Listed#16<T#17> {}
+  class Int32#28 {
+    connected method toString#29(radix?: Int32): String;
   }
-  interface Console#27 {
-    connected method log#28(message: String): Void;
+  interface Console#30 {
+    connected method log#31(message: String): Void;
   }
-  connected fn getConsole#30(name?: String): Console#27;
+  connected fn getConsole#33(name?: String): Console#30;
 }
 
 module `module-state`#0 {
-  let ~console#29: Console#27;
+  let ~console#32: Console#30;
 
   export let greeting#6: String;
 
@@ -27,52 +27,61 @@ module `module-state`#0 {
 
   export var ticks#10: Int32;
 
-  var local#11: Int32;
+  export var stored#11: Int32;
 
-  let prefixes#17: List#13<String>;
+  var local#12: Int32;
+
+  let prefixes#18: List#14<String>;
 
   export class Palette#1 {
     let name#2: String;
-    constructor constructor#5(name#24: String): Palette#1 {
-      this.name#2 = name#24;
+    constructor constructor#5(name#26: String): Palette#1 {
+      this.name#2 = name#26;
     }
     static let warm#3: Palette#1;
-    static fn named#4(n#22: String): Palette#1 {
-      return new constructor#5(%String.cat(prefixes#17.get#23(0), n#22));
+    static fn named#4(n#24: String): Palette#1 {
+      return new constructor#5(%String.cat(prefixes#18.get#25(0), n#24));
     }
   }
 
-  export let favorite#18: Palette#1;
+  export let favorite#19: Palette#1;
 
-  fn bump#19(): Int32 {
+  fn bump#20(): Int32 {
     count#7 = %Int32.add(count#7, 1);
     total#9 = %Int32.add(total#9, count#7);
     return count#7;
   }
 
-  export fn tick#20(): Void {
+  export fn tick#21(): Void {
     ticks#10 = %Int32.add(ticks#10, 1);
   }
 
-  export fn report#21(): String {
-    return %String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(greeting#6, " "), bump#19().toString#26(omitted)), " of "), limit#8.toString#26(omitted)), " "), total#9.toString#26(omitted));
+  export fn store#22(n#27: Int32): Void {
+    stored#11 = n#27;
+  }
+
+  export fn report#23(): String {
+    return %String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(greeting#6, " "), bump#20().toString#29(omitted)), " of "), limit#8.toString#29(omitted)), " "), total#9.toString#29(omitted));
   }
 
   init {
-    init ~console#29 = getConsole#30(omitted);
+    init ~console#32 = getConsole#33(omitted);
     init greeting#6 = "hi";
     init count#7 = 0;
     init limit#8 = 3;
     init total#9 = 10;
     init ticks#10 = 0;
-    init local#11 = 1;
-    init prefixes#17 = (list("p-")): List#13<String>;
+    init stored#11 = 0;
+    init local#12 = 1;
+    init prefixes#18 = (list("p-")): List#14<String>;
     init warm#3 = named#4("warm");
-    init favorite#18 = warm#3;
-    local#11 = %Int32.add(local#11, limit#8);
-    ~console#29.log#28(report#21());
-    ~console#29.log#28(report#21());
-    ~console#29.log#28(%String.cat("local ", local#11.toString#26(omitted)));
-    ~console#29.log#28(%String.cat(%String.cat(warm#3.name#2, " "), favorite#18.name#2));
+    init favorite#19 = warm#3;
+    local#12 = %Int32.add(local#12, limit#8);
+    ~console#32.log#31(report#23());
+    ~console#32.log#31(report#23());
+    ~console#32.log#31(%String.cat("local ", local#12.toString#29(omitted)));
+    ~console#32.log#31(%String.cat(%String.cat(warm#3.name#2, " "), favorite#19.name#2));
+    store#22(5);
+    ~console#32.log#31(%String.cat("stored ", stored#11.toString#29(omitted)));
   }
 }

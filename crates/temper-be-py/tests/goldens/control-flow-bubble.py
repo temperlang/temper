@@ -96,17 +96,19 @@ def _via_or_else(n: int, /) -> str:
         t_0 = _first_over(n)
     except Exception:
         t_0 = -1
+    value = f'{t_0} '
     t_1: int
     try:
         t_1 = _sum_skipping(n)
     except Exception:
         t_1 = -1
+    string = f'{value}{t_1} '
     t_2: int
     try:
         t_2 = _ten_times(n)
     except Exception:
         t_2 = -1
-    return f'{t_0} {t_1} {t_2}'
+    return string + str(t_2)
 
 
 def _unreachable_int() -> _NoReturn:
@@ -189,31 +191,36 @@ try:
     _t_1 = _first_over(1)
 except Exception:
     _t_1 = -1
+_string = f'{_t_1} '
 _t_2: int | None
 try:
     _t_2 = _first_over(1)
 except Exception:
     _t_2 = None
-_console.log(f'{_t_1} {_boolean_to_string(_is_none(_t_2))}')
+_console.log(_string + _boolean_to_string(_is_none(_t_2)))
 _console.log(_via_or_else(2))
 _console.log(_via_or_else(12))
-_console.log(f"{_pick(True)} {'-' if (_subject := _named(True)) is None else _subject} {'null' if (_subject2 := _named(False)) is None else _subject2}")
+_string2 = f'{_pick(True)} '
+_value = f"{_string2}{'-' if (_subject := _named(True)) is None else _subject} "
+_console.log(_value + ('null' if (_subject2 := _named(False)) is None else _subject2))
 _t_3: int
 try:
     _t_3 = _half(4)
 except Exception:
     _t_3 = -1
+_string4 = f'{_t_3} '
 _t_4: int
 try:
     _t_4 = _half(3)
 except Exception:
     _t_4 = -1
+_string3 = f'{_string4}{_t_4} '
 _t_5: int
 try:
     _t_5 = _half(-2)
 except Exception:
     _t_5 = -1
-_console.log(f'{_t_3} {_t_4} {_t_5}')
+_console.log(_string3 + str(_t_5))
 _console.log(f"{_chosen(True)} {_shout('hey')}")
 _branch(0, 2)
 _branch(2, 0)

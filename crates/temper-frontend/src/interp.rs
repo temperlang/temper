@@ -26,6 +26,7 @@
 //! feature, which only this crate's tests turn on, so the hooks are no
 //! part of other builds' hot paths (`core_bodies`).
 
+mod bytes;
 pub mod compile_time;
 #[cfg(feature = "core-bodies")]
 pub mod core_bodies;
@@ -71,6 +72,8 @@ pub enum Val {
     /// `StringIndex.none`, the other `StringIndexOption`.
     NoStringIndex,
     StringBuilder(Rc<RefCell<String>>),
+    Bytes(Rc<[u8]>),
+    BytesBuilder(Rc<RefCell<Vec<u8>>>),
     /// An immutable `List`.
     List(Rc<[Val]>),
     ListBuilder(Rc<RefCell<Vec<Val>>>),
@@ -849,6 +852,9 @@ impl Interp<'_> {
                 Some((Val::BuiltinType(t), [])) if TYPES[*t as usize] == "StringBuilder" => {
                     Ok(Val::StringBuilder(Rc::new(RefCell::new(String::new()))))
                 }
+                Some((Val::BuiltinType(t), [])) if TYPES[*t as usize] == "BytesBuilder" => {
+                    Ok(Val::BytesBuilder(Rc::default()))
+                }
                 Some((Val::BuiltinType(t), [Val::List(pairs)])) if TYPES[*t as usize] == "Map" => {
                     Ok(Val::Map(Rc::new(maps::Entries::from_pairs(pairs)?)))
                 }
@@ -1017,6 +1023,10 @@ impl Interp<'_> {
             (Index, [Val::List(items), Val::Int(i)]) => list_get(items, *i),
             (Index, [Val::ListBuilder(items), Val::Int(i)]) => list_get(&items.borrow(), *i),
             (Index, [Val::Str(text), Val::StringIndex(i)]) => strings::get(text, *i),
+            (Index, [Val::Bytes(b), index @ Val::Int(_)]) => {
+                (bytes::bytes_method(b, "get", std::slice::from_ref(index)))
+                    .unwrap_or_else(|| Err(fail("Bytes index isn't an Int")))
+            }
             (Index, [map @ (Val::Map(_) | Val::MapBuilder(_)), key]) => maps::get(map, key),
             (Char, parts) => strings::char_tag(parts),
             (Raw, [Val::List(parts), Val::List(values)]) => {
@@ -1030,6 +1040,16 @@ impl Interp<'_> {
                 Ok(Val::Str(text.into()))
             }
             (Ignore, [_]) => Ok(Val::Void),
+            (FromValidUtf8, [Val::Bytes(b), Val::Int(begin), Val::Int(end)]) => {
+                let range = usize::try_from(*begin).ok().zip(usize::try_from(*end).ok());
+                match range.and_then(|(begin, end)| b.get(begin..end)) {
+                    Some(part) => bytes::from_utf8(part, false),
+                    None if *begin < 0 || begin > end => {
+                        Err(out_of_bounds(i64::from(*begin), b.len()))
+                    }
+                    None => Err(out_of_bounds(i64::from(*end), b.len())),
+                }
+            }
             (Empty, []) => Ok(Val::Empty),
             (DoneResult, []) => Ok(Val::DoneResult),
             // Every console logs alike here, whatever its name.
@@ -1092,7 +1112,11 @@ impl Interp<'_> {
                     _ => a % b,
                 }))
             }
+            (Panic, [Val::Str(message)]) => Err(Abrupt::Panic(message.to_string())),
             (Panic, _) => Err(Abrupt::Panic("panic()".into())),
+            (Hex, [Val::Str(digits)]) => temper_tmpl::schema::hex_bytes(digits)
+                .map(|bytes| Val::Bytes(bytes.into()))
+                .map_err(|_| fail("Malformed hex literal")),
             _ => Err(fail(format!(
                 "Can't apply {} to these arguments",
                 Builtin::Function(f).name()
@@ -1108,6 +1132,18 @@ impl Interp<'_> {
             }
             (Val::StringBuilder(builder), _, _) => strings::builder_method(builder, name, &args)
                 .unwrap_or_else(|| no_method(object, name)),
+            (Val::Bytes(b), _, _) => {
+                bytes::bytes_method(b, name, &args).unwrap_or_else(|| no_method(object, name))
+            }
+            (Val::BytesBuilder(builder), _, _) => bytes::builder_method(builder, name, &args)
+                .unwrap_or_else(|| no_method(object, name)),
+            (Val::BuiltinType(t), "concat", [parts]) if TYPES[*t as usize] == "Bytes" => {
+                with_items(parts, bytes::concat)
+            }
+            (Val::BuiltinType(t), _, _) if TYPES[*t as usize] == "Float64" => {
+                numbers::float_static(name, &args).unwrap_or_else(|| no_method(object, name))
+            }
+            (Val::Str(text), "toUtf8", []) => Ok(Val::Bytes(text.as_bytes().into())),
             (_, "toString", []) => Ok(Val::Str(to_string(object).into())),
             (Val::Int(n), "toString", [radix]) => {
                 strings::int_to_string(*n as i64, radix_or_10(radix)?)
@@ -1249,6 +1285,8 @@ fn is_builtin_type(value: &Val, ty: &str) -> bool {
         "NoStringIndex" => matches!(value, Val::NoStringIndex),
         "StringIndexOption" => matches!(value, Val::StringIndex(_) | Val::NoStringIndex),
         "StringBuilder" => matches!(value, Val::StringBuilder(_)),
+        "Bytes" => matches!(value, Val::Bytes(_)),
+        "BytesBuilder" => matches!(value, Val::BytesBuilder(_)),
         "Empty" => matches!(value, Val::Empty),
         "Map" => matches!(value, Val::Map(_)),
         "MapBuilder" => matches!(value, Val::MapBuilder(_)),
@@ -2046,6 +2084,8 @@ fn property(object: Val, name: NameId, text: &str) -> R {
         (Val::List(items), "length") => Ok(Val::Int(items.len() as i32)),
         (Val::ListBuilder(items), "isEmpty") => Ok(Val::Bool(items.borrow().is_empty())),
         (Val::ListBuilder(items), "length") => Ok(Val::Int(items.borrow().len() as i32)),
+        (Val::Bytes(bytes), "length") => Ok(Val::Int(bytes.len() as i32)),
+        (Val::BytesBuilder(bytes), "length") => Ok(Val::Int(bytes.borrow().len() as i32)),
         (Val::Map(entries), "length") => Ok(Val::Int(entries.len() as i32)),
         (Val::MapBuilder(entries), "length") => Ok(Val::Int(entries.borrow().len() as i32)),
         (Val::Pair(pair), "key") => Ok(pair.0.clone()),
@@ -2141,6 +2181,8 @@ fn equal(a: &Val, b: &Val) -> bool {
         (Val::StringIndex(a), Val::StringIndex(b)) => a == b,
         (Val::NoStringIndex, Val::NoStringIndex) => true,
         (Val::StringBuilder(a), Val::StringBuilder(b)) => Rc::ptr_eq(a, b),
+        (Val::Bytes(a), Val::Bytes(b)) => a == b,
+        (Val::BytesBuilder(a), Val::BytesBuilder(b)) => Rc::ptr_eq(a, b),
         (Val::Fn(a), Val::Fn(b)) => Rc::ptr_eq(a, b),
         (Val::Object(a), Val::Object(b)) => Rc::ptr_eq(a, b),
         (Val::ListBuilder(a), Val::ListBuilder(b)) => Rc::ptr_eq(a, b),
@@ -2194,6 +2236,8 @@ fn type_name(value: &Val) -> &'static str {
         Val::StringIndex(_) => "StringIndex",
         Val::NoStringIndex => "NoStringIndex",
         Val::StringBuilder(_) => "StringBuilder",
+        Val::Bytes(_) => "Bytes",
+        Val::BytesBuilder(_) => "BytesBuilder",
         Val::List(_) => "List",
         Val::ListBuilder(_) => "ListBuilder",
         Val::Map(_) => "Map",

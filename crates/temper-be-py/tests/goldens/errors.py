@@ -75,6 +75,10 @@ class _Box:
         return self._value
 
 
+def _stop(why: str, /) -> int:
+    raise BaseException(f'stopped: {why}')
+
+
 _console: _LoggingConsole = _LoggingConsole(__name__)
 _a: int
 try:
@@ -130,3 +134,4 @@ try:
 except Exception:
     _j = 'dropped'
 _console.log(f'{_g} {_h} {_i} {_j}')
+_console.log(str(_stop(f'{good(2)} reasons')))

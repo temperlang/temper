@@ -2,7 +2,9 @@
 
 Nullable types, null checks that narrow, `??`, `==` with a side that may
 be null, and `orelse` with `bubble()` and `panic()`: nullable
-parameters, results, locals, and fields, a nullable class type, and a
+parameters, results, locals, and fields, a nullable class type, a
+nullable core generic type (`Pair`) whose getters are read after a null
+check, and a
 failure caught where it's a value and where it stands alone, and a
 fallback with `??` as a function's last value. The log is what
 the interpreter gives.
@@ -73,10 +75,32 @@ the interpreter gives.
     if (tail != null) {
       console.log(tail.value.toString());
     }
+    let pairIf(present: Boolean): Pair<String, Int>? {
+      if (present) { new Pair("k", 1) } else { null }
+    }
+    let pair = pairIf(true);
+    if (pair != null) {
+      console.log("${pair.key} ${pair.value}");
+    }
     positive(-1) orelse console.log("negative");
     let fallback = positive(-2) orelse 0;
     console.log(fallback.toString());
     console.log("${reason(1, null)} ${reason(-1, null)} ${reason(-1, "bad")}");
+
+An `orelse` inside a string template runs in its place, after the parts
+before it, which read what it changes:
+
+    class Reader(public var position: Int) {
+      public read(n: Int): Int throws Bubble {
+        position += 1;
+        positive(n)
+      }
+    }
+
+    let reader = new Reader(0);
+    console.log(
+      "${reader.position} ${reader.read(-1) orelse -1} ${reader.position} ${reader.read(4) orelse -1} ${reader.position}"
+    );
 
 ```log
 none
@@ -93,7 +117,9 @@ true
 true
 3
 2
+k 1
 negative
 0
 ok fails bad
+0 -1 1 4 2
 ```

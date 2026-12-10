@@ -15,6 +15,7 @@ module, as host code in the C++, C#, Java, and Rust tests does.
     let limit = 3;
     export var total = 10;
     export var ticks = 0;
+    export var stored = 0;
     var local = 1;
     let prefixes = ["p-"];
 
@@ -35,6 +36,10 @@ module, as host code in the C++, C#, Java, and Rust tests does.
       ticks = ticks + 1;
     }
 
+    export let store(n: Int): Void {
+      stored = n;
+    }
+
     export let report(): String {
       "${greeting} ${bump().toString()} of ${limit.toString()} ${total.toString()}"
     }
@@ -44,6 +49,8 @@ module, as host code in the C++, C#, Java, and Rust tests does.
     console.log(report());
     console.log("local ${local.toString()}");
     console.log("${Palette.warm.name} ${favorite.name}");
+    store(5);
+    console.log("stored ${stored.toString()}");
 
 Expected output:
 
@@ -52,4 +59,5 @@ hi 1 of 3 11
 hi 2 of 3 13
 local 4
 p-warm p-warm
+stored 5
 ```

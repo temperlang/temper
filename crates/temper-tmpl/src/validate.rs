@@ -1948,7 +1948,30 @@ impl Validator {
                 // Nothing after it runs.
                 flow.live = false;
             }
-            Node::Panic {} => flow.live = false,
+            Node::BytesLit { hex } => {
+                let text = p.strings.get(hex);
+                if text.len() % 2 != 0 || !text.bytes().all(|b| b.is_ascii_hexdigit()) {
+                    let message = format!("bytes(\"{text}\") isn't pairs of hex digits");
+                    self.node_problem(Rule::T2, id, message);
+                }
+                let is_bytes = match p.types.get(ty) {
+                    TypeData::Nominal { decl, .. } => {
+                        p.name(decl) == "Bytes" && library_of(p, decl) == "core"
+                    }
+                    _ => false,
+                };
+                if !is_bytes {
+                    let message = format!("bytes(…) is {}, not core's Bytes", p.show_type(ty));
+                    self.node_problem(Rule::T2, id, message);
+                }
+            }
+            Node::Panic { message } => {
+                if let Some(message) = message {
+                    self.expr(p, message, flow);
+                    self.fits(p, message, TypeId::STRING, "the message");
+                }
+                flow.live = false;
+            }
             Node::Await {
                 may_bubble,
                 promise,

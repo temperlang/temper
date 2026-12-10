@@ -31,6 +31,7 @@ let n = 0;
       let str = `row ${i3} =`;
       let j = 0;
       while (true) {
+        const t$1 = str;
         /** @type {number} */
         let t$0;
         {
@@ -38,7 +39,7 @@ let n = 0;
           n = (t + 1) | 0;
           t$0 = t;
         }
-        str = `${str} ${t$0}`;
+        str = `${t$1} ${t$0}`;
         if (i3 <= j) {
           console.log(str);
           {
@@ -110,14 +111,15 @@ let val = 0;
       let str2 = `row ${i5} =`;
       let j3 = 0;
       while (true) {
+        const t$3 = str2;
         /** @type {number} */
-        let t$1;
+        let t$2;
         {
           const t2 = val;
           val = (t2 + 1) | 0;
-          t$1 = t2;
+          t$2 = t2;
         }
-        str2 = `${str2} ${t$1}`;
+        str2 = `${t$3} ${t$2}`;
         if (i5 === 4) {
           console.log("break");
           break outer4;
