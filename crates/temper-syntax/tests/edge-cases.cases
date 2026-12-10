@@ -639,6 +639,28 @@ QuotedString	143	145	-	-	\\\n
 Punctuation	145	145	sb	-	}
 RightDelimiter	145	145	sb	-	"
 
+=== semicolon runs
+a;b;;c;;;d;;;;e;;;;;f;;;;;;g
+--- tokens
+Word	0	1	-	-	a
+Punctuation	1	2	-	-	;
+Word	2	3	-	-	b
+Punctuation	3	4	-	-	;
+Punctuation	4	5	-	-	;
+Word	5	6	-	-	c
+Punctuation	6	9	-	-	;;;
+Word	9	10	-	-	d
+Punctuation	10	13	-	-	;;;
+Punctuation	13	14	-	-	;
+Word	14	15	-	-	e
+Punctuation	15	18	-	-	;;;
+Punctuation	18	19	-	-	;
+Punctuation	19	20	-	-	;
+Word	20	21	-	-	f
+Punctuation	21	24	-	-	;;;
+Punctuation	24	27	-	-	;;;
+Word	27	28	-	-	g
+
 === unclosed delimiters
 let s = "unclosed
 let t = `multi

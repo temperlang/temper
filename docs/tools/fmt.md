@@ -19,8 +19,9 @@ index's `[` (`f(a)(b)`, `x[0]`, `f { x }(y)`, which call and index with
 space too), except after `if`, `while`, `for`, `when`, `catch`, and
 `fn`, which take one (`if (ok)`, but `f(ok)`), whatever they name. After
 a `.` or `?.`, a word is a member's name, so its call hugs as any call
-does (`x.if(y)`). `;;;`, `;;`, a marker's `:`, and empty braces (`{}`)
-keep their space as written, a run of spaces and tabs becoming one.
+does (`x.if(y)`). `;;;`, a marker's `:`, empty braces (`{}`), and
+the space between two `;`s (as `; ; ;` mustn't become `;;;`) stay as
+written, a run of spaces and tabs becoming one.
 
 Space next to a comment stays as written, but at least one space goes
 before a `//` comment after code (`a(); // c`). Extra space before a
@@ -53,7 +54,7 @@ decides whether `<` may be an angle bracket.
 | One space around, after, or inside | `=>`, `->`, `given`, `return`, `throw`, `yield`, `of`, `case`, `=`, `+=`, `-=`, `*=`, `/=`, `%=`, `&=`, `^=`, `\|=`, `&&=`, `\|\|=`, `<<=`, `>>=`, `>>>=`, `orelse`, `extends`, `implements`, `forbids`, `supports`, `throws`, `??`, `\|\|`, `&&`, `==`, `!=`, `===`, `!==`, `=~`, `!~`, `<`, `<=`, `>`, `>=`, `in`, `instanceof`, `is`, `as`, `\|`, `^`, `&` (infix), `<<`, `>>`, `>>>`, `+` (infix), `-` (infix), `*` (infix), `/`, `%`, `~` (infix), `**`, `await`, `{ }`, `\{ }`, `new` |
 | None around, after, or inside | `@`, `< >`, `::`, `++`, `--`, `+` (prefix), `-` (prefix), `!`, `~` (prefix), `&` (prefix), `*` (prefix), `...`, `?`, `.`, `?.`, `..`, `( )`, `[ ]`, `\`, `\( )`, `${ }` |
 | None before, one after | `;`, `,`, `:` (label), `:` (type) |
-| As written (a run of spaces and tabs becomes one) | `;;;`, `;;`, `:` (marker) |
+| As written (a run of spaces and tabs becomes one) | `;;;`, `:` (marker) |
 
 No space goes just inside a string's `${ }`, as in Kotlin, Python's
 f-strings, and JavaScript's template literals; one over several lines

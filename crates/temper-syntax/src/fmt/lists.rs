@@ -298,14 +298,12 @@ impl Formatter<'_> {
             if object || in_string[open] || lines[close] == lines[open] {
                 continue;
             }
-            // A function literal's statements follow its header's `=>`
-            // (or a block's signature's `;;`).
+            // A function literal's statements follow its header's `=>`.
             let (mut header, mut body) = (open, items.to_vec());
-            let head = (items.first())
-                .filter(|&&c| matches!(tree.kind(c), NodeKind::Op(Arrow | SemiSemi)));
+            let head = (items.first()).filter(|&&c| matches!(tree.kind(c), NodeKind::Op(Arrow)));
             if let Some(&head) = head {
                 let parts = tree.children(head);
-                let ends = |&c: &NodeId| matches!(at(c), Some((_, "=>" | ";;")));
+                let ends = |&c: &NodeId| matches!(at(c), Some((_, "=>")));
                 if let Some(a) = parts.iter().position(ends) {
                     header = at(parts[a]).map_or(open, |(i, _)| i);
                     body = parts[a + 1..].iter().chain(&items[1..]).copied().collect();
