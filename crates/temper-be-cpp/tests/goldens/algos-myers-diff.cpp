@@ -31,7 +31,7 @@ struct Patch;
 struct DiffPath;
 
 template <class T>
-using Equivalence = std::function<bool(T, T)>;
+using Equivalence = std::function<bool(T a, T b)>;
 
 template <class T>
 struct Change : public std::enable_shared_from_this<Change<T>> {

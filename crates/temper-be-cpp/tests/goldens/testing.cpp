@@ -15,7 +15,7 @@ namespace testing {
 // optional.
 void global_init_init();
 
-using Step = std::function<int32_t(int32_t)>;
+using Step = std::function<int32_t(int32_t n)>;
 
 int32_t twice(int32_t n);
 

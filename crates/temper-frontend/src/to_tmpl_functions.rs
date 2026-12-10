@@ -140,9 +140,10 @@ impl Translator<'_> {
     /// as `fn (Int?): Int` for an `IntOp(x: Int): Int`, through an adapter
     /// that calls it ([`Self::adapter`]), as hosts without variance need.
     /// So is a generic one, with the type arguments typing solved for it
-    /// from that type (F5), as `id<String>` for a `Mapper<String,
-    /// String>`, so no function value is itself generic, as hosts' can't
-    /// be (Java's and C#'s lambdas, C++'s `std::function`).
+    /// from that type (F5 `target-typed-values`), as `id<String>` for a
+    /// `Mapper<String, String>`, so no function value is itself generic,
+    /// as hosts' can't be (Java's and C#'s lambdas, C++'s
+    /// `std::function`).
     pub(super) fn function_ref(&mut self, decl: DeclId, node: FNode) -> Tx<NodeId> {
         let ty = self.expr_ty(node)?;
         let type_args = self.call_type_args(node, decl)?;

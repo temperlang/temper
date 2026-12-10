@@ -3,7 +3,7 @@ tmpl 1 model 1 library `zero-advance` 0.0.0
 uses std#1 0.0.0-alpha.0.0 {
   module regex#2 {
     class Regex#3 {
-      method replace#38(text: String, format: Replacer#35): String;
+      method replace#38(text: String, replacer: Replacer#35): String;
     }
     interface RegexNode#6 {
       method compiled#7(): Regex#3;

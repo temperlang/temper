@@ -28,6 +28,7 @@ public static class FunctionsGlobal
     internal static volatile int voided;
     private static readonly object moduleLock = new();
 
+    /// <returns><c>int Counter()</c></returns>
     internal static Counter MakeCounter(int start)
     {
         int count = start;
@@ -40,6 +41,7 @@ public static class FunctionsGlobal
     }
 
     /// <param name="f"><c>int IntOp(int x)</c></param>
+    /// <returns><c>int IntOp(int x)</c></returns>
     internal static IntOp Twice(IntOp f)
     {
         return (int x) => f(f(x));
@@ -320,6 +322,7 @@ public static class FunctionsGlobal
         return f(f(x));
     }
 
+    /// <returns><c>double Mapper&lt;double, double&gt;(double item)</c></returns>
     internal static Func<double, double> Scaler(double k)
     {
         return (double x) => x * k;
@@ -333,6 +336,7 @@ public static class FunctionsGlobal
     }
 
     /// <param name="maybe"><c>bool Predicate&lt;double&gt;(double item)</c></param>
+    /// <returns><c>bool Predicate&lt;double&gt;(double item)</c></returns>
     internal static Func<double, bool> OrNever(Func<double, bool>? maybe)
     {
         {
@@ -523,6 +527,7 @@ public static class FunctionsGlobal
     }
 
     /// <param name="maybe"><c>bool Predicate&lt;int&gt;(int item)</c></param>
+    /// <returns><c>bool IntCheck(int n)</c></returns>
     internal static IntCheck CheckOf(Func<int, bool>? maybe)
     {
         return maybe == null ? ((int n) => n > 5) : maybe;
@@ -952,7 +957,9 @@ public static class FunctionsGlobal
         IReadOnlyList<object> mixed = Listed.CreateReadOnlyList<object>(positive, 1, "two", doubler);
         IReadOnlyDictionary<string, object> anyMap = Mapped.ConstructMap(Listed.CreateReadOnlyList<KeyValuePair<string, object>>(new KeyValuePair<string, object>("p", anyPositive)));
         object? maybeAny = maybeDouble;
-        console.Log(string.Create(CultureInfo.InvariantCulture, $"any {mixed.Count} {anyMap.Count} {(maybeAny != null ? "true" : "false")}"));
+        int? maybeInt = positive(2) ? (int?)3 : null;
+        object? maybeAnyInt = maybeInt;
+        console.Log(string.Create(CultureInfo.InvariantCulture, $"any {mixed.Count} {anyMap.Count} {(maybeAny != null ? "true" : "false")} {(maybeAnyInt != null ? "true" : "false")}"));
         int fn48(string s)
         {
             if (s == "abc")

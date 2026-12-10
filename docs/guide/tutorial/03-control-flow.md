@@ -70,15 +70,15 @@ $ shapes.map(fn (shape): String { shape.toString() })
 interactive#6: ["Rectangle of size 1.5 x 0.5","Circle of radius 2.0"]
 ```
 
-And top-level `let` function definitions are also shorthand for `fn` assignment:
+And a `let` function definition is the same as a `let` of an untyped `fn`
+literal:
 
-<!-- repl: skip -->
+<!-- repl: paste -->
 ```temper
-// These two forms are roughly equivalent.
+// These two forms both declare a function named `areaPerPerimeter`.
 let areaPerPerimeter(shape: Shape): Float64 {
   shape.area() / shape.perimeter() orelse panic()
 }
-// This version just doesn't carry the name metadata on the function object.
 let areaPerPerimeter = fn (shape: Shape): Float64 {
   shape.area() / shape.perimeter() orelse panic()
 }
@@ -102,7 +102,7 @@ here from context and can omit the parens around `(area) =>` because of that:
 
 ```console
 $ mapAreas(shapes) { area => 2.0 * area }
-interactive#8: [1.5,25.132741228718345]
+interactive#10: [1.5,25.132741228718345]
 ```
 
 Or in other words, `fn` is very versatile in Temper, even though the `fn`
@@ -137,7 +137,7 @@ Here's the output, given our earlier list of shapes:
 ```
 Rectangle of size 1.5 x 0.5
 Circle of radius 2.0
-interactive#9: void
+interactive#11: void
 ```
 
 First, yes Temper has C-style `for` loops at present, and they might stay. We're
@@ -281,12 +281,12 @@ manifests in the REPL with a simple `fail` message:
 
 ```temper
 $ shapes[0]
-interactive#16: {class: Rectangle, width: 1.5, height: 0.5}
+interactive#18: {class: Rectangle, width: 1.5, height: 0.5}
 $ shapes[1]
-interactive#17: {class: Circle, radius: 2.0}
+interactive#19: {class: Circle, radius: 2.0}
 $ shapes[2]
 Panicked: index 2 out of bounds for length 2
-interactive#18: fail
+interactive#20: fail
 ```
 
 That last one failed because there are only 2 shapes in our array. And using bad
@@ -301,7 +301,7 @@ efficiently checked in advance:
 ```temper
 // The value after `orelse` is used when the lefthand side is `Bubble`.
 $ shapes[0] as Circle orelse ({ radius: 1.0 })
-interactive#19: {class: Circle, radius: 1.0}
+interactive#21: {class: Circle, radius: 1.0}
 ```
 
 We can use this in our own functions as well. For example, we adjust our length
@@ -327,7 +327,7 @@ it. Let's handle that case:
 
 ```console
 $ [0, 1, 2, -1].map { (n): String => lengthSuffix(n) orelse "s???" }
-interactive#22: ["s","","s","s???"]
+interactive#24: ["s","","s","s???"]
 ```
 
 Some details on `Bubble` propagation still need to be worked out on backends,

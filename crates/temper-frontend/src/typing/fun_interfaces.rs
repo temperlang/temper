@@ -2,10 +2,12 @@
 //! interfaces"): a function literal, or a reference to a declared
 //! function or method, takes the interface its place wants, as Java types
 //! a lambda or a method reference, and one where no interface is wanted
-//! is an error (F5); a value of one `@fun` interface where another is
-//! wanted is an error that suggests the conversion, `Check(p)` (F4, F7);
-//! and a `@fun` interface's declaration keeps to the rules Kotlin Temper
-//! documents for one (its `FunDecorator.kt`), as is and as checks do.
+//! is an error (F5 `target-typed-values`); a value of one `@fun`
+//! interface where another is wanted is an error that suggests the
+//! conversion, `Check(p)` (F4 `strictly-nominal`, F7
+//! `explicit-conversion`); and a `@fun` interface's declaration keeps to
+//! the rules Kotlin Temper documents for one (its `FunDecorator.kt`), as
+//! is and as checks do.
 
 use crate::builtins::{Builtin, Function};
 use crate::core::{self, CLASS_FUN, MEMBER_STATIC, ROLE_GETTER, ROLE_MASK, ROLE_METHOD};
@@ -75,9 +77,10 @@ impl Settle {
         Ok(if fits { wanted } else { t })
     }
 
-    /// A reference to a generic function or method as a value (F5), as
-    /// `id`, `C.make`, `c.pick`, or `id<Int>`, its type arguments given,
-    /// but not a callee, nor the `id` in `id<Int>`.
+    /// A reference to a generic function or method as a value (F5
+    /// `target-typed-values`), as `id`, `C.make`, `c.pick`, or
+    /// `id<Int>`, its type arguments given, but not a callee, nor the
+    /// `id` in `id<Int>`.
     pub(super) fn generic_reference(
         &mut self,
         node: NodeId,
@@ -138,13 +141,14 @@ impl Settle {
     }
 
     /// The type of `r`, a generic function's reference at `node`,
-    /// specialized (F5) as [`Settle::reference_type_args`] says, which is
-    /// kept for tmpl. It's the `@fun` interface wanted if the function so
-    /// specialized fits it, else the function's type, which the place
-    /// reports. With nothing wanted, or a type parameter left unsolved,
-    /// which [`Settle::check_generic_reference`] reports, its type
-    /// parameters are unknown, as an unsolved call's are, so it reports
-    /// nothing more.
+    /// specialized (F5 `target-typed-values`) as
+    /// [`Settle::reference_type_args`] says, which is kept for tmpl. It's
+    /// the `@fun` interface wanted if the function so specialized fits
+    /// it, else the function's type, which the place reports. With
+    /// nothing wanted, or a type parameter left unsolved, which
+    /// [`Settle::check_generic_reference`] reports, its type parameters
+    /// are unknown, as an unsolved call's are, so it reports nothing
+    /// more.
     fn target_generic(
         &mut self,
         node: NodeId,
@@ -356,8 +360,8 @@ impl Settle {
     }
 
     /// Reports a member of a `@fun` interface's value other than a call
-    /// of `apply` (F2), as `p.toString()`, or `p.apply` not called, which
-    /// is `p` itself.
+    /// of `apply` (F2 `only-apply`), as `p.toString()`, or `p.apply` not
+    /// called, which is `p` itself.
     pub(super) fn check_fun_member(&mut self, node: NodeId) {
         let Some((object, key)) = self.dot_parts(node) else {
             return;
@@ -407,8 +411,9 @@ impl Settle {
     /// to a declared function or method that initializes a `let` or `var`
     /// without one: no type is wanted there, so nothing gives it its
     /// interface. An untyped `let` of a literal declares a function, as
-    /// `let f(…) { … }` does (F6; [`core::declared_fn`]). Not an import's
-    /// binding, `let { f } = import(…)`, whose value is the name it binds.
+    /// `let f(…) { … }` does (F6 `literals-in-lets`;
+    /// [`core::declared_fn`]). Not an import's binding, `let { f } =
+    /// import(…)`, whose value is the name it binds.
     pub(super) fn check_untyped_fun_literal(&mut self, decl: NodeId, init: NodeId) {
         let tree = &self.lib.tree;
         let what = if tree.kind(init) == NodeKind::Fn {
@@ -429,19 +434,20 @@ impl Settle {
         self.lib.report(Level::Error, message, span);
     }
 
-    /// Reports a generic function literal, `fn<T> (…) { … }`, anywhere
+    /// Reports a generic function literal, `fn<T>(…) { … }`, anywhere
     /// but as an untyped `let`'s value, where it declares a generic
-    /// function (F6), since no function value is generic. Reports a
-    /// function literal, or a reference to a declared function
-    /// or method, where no `@fun` interface is wanted, which would give it
-    /// its type (F5): where `AnyValue` is wanted, in an untyped list
-    /// literal, or for a type parameter nothing else solves, as `keep(f)`
-    /// for `keep<T>(x: T)`. Not a conversion's argument, a callee, a
-    /// builtin's block, as `doPure { … }`, a test's body, a declared
-    /// function, a generator's factory, an untyped `let`'s or `var`'s
-    /// value, which [`Settle::check_untyped_fun_literal`] reports by name,
-    /// nor where an interface or another type it can't be is wanted, as a
-    /// mismatch there is reported as one.
+    /// function (F6 `literals-in-lets`), since no function value is
+    /// generic. Reports a function literal, or a reference to a declared
+    /// function or method, where no `@fun` interface is wanted, which
+    /// would give it its type (F5 `target-typed-values`): where
+    /// `AnyValue` is wanted, in an untyped list literal, or for a type
+    /// parameter nothing else solves, as `keep(f)` for `keep<T>(x: T)`.
+    /// Not a conversion's argument, a callee, a builtin's block, as
+    /// `doPure { … }`, a test's body, a declared function, a generator's
+    /// factory, an untyped `let`'s or `var`'s value, which
+    /// [`Settle::check_untyped_fun_literal`] reports by name, nor where
+    /// an interface or another type it can't be is wanted, as a mismatch
+    /// there is reported as one.
     pub(super) fn check_fun_wanted(&mut self, node: NodeId) {
         let parent = self.typing.parent(node);
         let what = match self.lib.tree.kind(node) {
@@ -526,8 +532,8 @@ impl Settle {
             Some(w) if types.is_fun_interface(w) || types.is_subtype(t, w) == Some(false) => {
                 return;
             }
-            // A bare function type written, an error already (F1), as a
-            // result's `fn (Int): Int`.
+            // A bare function type written, an error already (F1
+            // `only-fun-interfaces`), as a result's `fn (Int): Int`.
             Some(w) if matches!(types.get(w), TypeData::Fn { .. }) => return,
             Some(w) if types.is_known(w) && !matches!(types.get(w), TypeData::Fn { .. }) => {
                 Some(self.show(w))
@@ -582,8 +588,9 @@ impl Settle {
     }
 
     /// Reports a bare function type, as `fn (Int): Boolean`, which isn't
-    /// a type, as function types are named (F1). It's still typed as the
-    /// function type it would be, so checking goes on.
+    /// a type, as function types are named (F1 `only-fun-interfaces`).
+    /// It's still typed as the function type it would be, so checking
+    /// goes on.
     pub(super) fn check_bare_fn_type(&mut self, call: NodeId) {
         let tree = &self.lib.tree;
         let Some(&callee) = tree.children(call).first() else {
@@ -729,7 +736,7 @@ impl Settle {
 
 impl Settled {
     /// `p` in a call `p.apply(…)` of a `@fun` interface's value, which is
-    /// the call `p(…)` (F2), for tmpl and the interpreter.
+    /// the call `p(…)` (F2 `only-apply`), for tmpl and the interpreter.
     pub fn applied_fun(&self, call: NodeId) -> Option<NodeId> {
         let tree = &self.library.tree;
         let &callee = tree.children(call).first()?;

@@ -408,8 +408,8 @@ fn std_library() {
 /// before anything else runs, so a step that fails stays failed: stepped
 /// again, it reads `-1` and says it's done, rather than running again.
 /// No Temper program can show it, since a generator's body can't bubble
-/// (rule F4) and `panic()` ends the program on every backend; host code
-/// stepping it again could.
+/// (tmpl's rule F4) and `panic()` ends the program on every backend;
+/// host code stepping it again could.
 #[test]
 fn failed_steps_are_done() {
     with_stack(|| {

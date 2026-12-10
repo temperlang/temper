@@ -49,7 +49,6 @@ pub(crate) fn nest_block<T: Clone + Send + Sync + 'static>(
     b()
 }
 
-#[allow(dead_code)]
 pub(crate) type BlockBody = Arc<dyn Fn() + Send + Sync>;
 
 pub(crate) fn nest_block_void(b: BlockBody) {
@@ -230,7 +229,7 @@ pub(crate) fn mutual_recursion(x: impl temper_core::ToList<i32>) {
     println!("mutualRecursion = {}", show(out.clone()));
 }
 
-#[allow(dead_code)]
+/// Parameters: `item`.
 pub(crate) type Handler<T> = Arc<dyn Fn(T) + Send + Sync>;
 
 struct HubStruct<T: Clone + Send + Sync + 'static> {

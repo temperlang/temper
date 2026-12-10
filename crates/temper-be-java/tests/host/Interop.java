@@ -86,7 +86,8 @@ public final class Interop {
             + " " + aboveOne.test(2) + " " + aboveOne.test(1));
 
         // An `orelse` around a callback that may bubble also catches what
-        // the host's function throws, as its own failure (RFC 667's F10).
+        // the host's function throws, as its own failure (RFC 667's F10
+        // `host-function-types`).
         Risky fails = n -> {
             throw new IllegalStateException("host");
         };

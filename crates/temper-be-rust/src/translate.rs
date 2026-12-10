@@ -195,6 +195,11 @@ pub struct Translator<'a> {
     /// The group of local functions whose method is being translated
     /// ([`groups`]).
     group: Option<groups::GroupHere>,
+    /// The module's `@fun` aliases that a type names, outside tests and
+    /// in them, so a private one only conversions use (none named) is
+    /// `#[allow(dead_code)]`.
+    named_aliases: HashSet<DeclId>,
+    named_aliases_in_tests: HashSet<DeclId>,
 }
 
 impl<'a> Translator<'a> {
@@ -243,6 +248,8 @@ impl<'a> Translator<'a> {
             host_dirs: BTreeSet::new(),
             limits: crate::tree::LIMITS,
             group: None,
+            named_aliases: HashSet::new(),
+            named_aliases_in_tests: HashSet::new(),
         }
     }
 
@@ -445,6 +452,10 @@ impl<'a> Translator<'a> {
             .to_string(),
             // A `@fun` interface is its alias of its function type.
             TypeData::Nominal { decl, args } if self.fun_alias(decl) => {
+                match self.in_tests || self.for_tests {
+                    true => self.named_aliases_in_tests.insert(decl),
+                    false => self.named_aliases.insert(decl),
+                };
                 let mut texts = Vec::new();
                 for &a in self.p.types.list(args) {
                     texts.push(self.ty(a)?);
@@ -721,14 +732,25 @@ impl<'a> Translator<'a> {
             }
         }
 
+        self.named_aliases.clear();
+        self.named_aliases_in_tests.clear();
         let init = self.init(module.init, module.test_init)?;
-        let mut items = vec![init];
+        let mut made = Vec::new();
         for item in module.all_items() {
             let tests = module.test_items.contains(&item);
-            let made = match tests {
-                true => self.for_tests(|t| t.item(module, item, &host))?,
-                false => self.item(module, item, &host)?,
-            };
+            made.push(match tests {
+                true => (
+                    item,
+                    tests,
+                    self.for_tests(|t| t.item(module, item, &host))?,
+                ),
+                false => (item, tests, self.item(module, item, &host)?),
+            });
+        }
+        // The tests first, as the attributes need every alias they name.
+        let tests = self.tests(module)?;
+        let mut items = vec![init];
+        for (item, tests, made) in made {
             let attrs = self.item_attrs(item, tests);
             items.extend(made.into_iter().map(|made| attributed(&attrs, made)));
         }
@@ -746,7 +768,6 @@ impl<'a> Translator<'a> {
         let test_uses = use_items(&self.test_uses.difference(&self.uses).copied().collect());
         uses.extend(test_uses.into_iter().map(|u| attributed(&[CFG_TEST], u)));
         uses.extend(items);
-        let tests = self.tests(module)?;
         uses.extend(tests);
         Ok(uses)
     }
@@ -774,7 +795,8 @@ impl<'a> Translator<'a> {
                 let names: Vec<&str> = (self.p.decls.type_params(decl).iter())
                     .map(|&t| self.p.name(t))
                     .collect();
-                let alias = Item::TypeAlias {
+                vec![Item::TypeAlias {
+                    doc: fun_alias_doc(self.p, apply),
                     vis: self.vis(decl),
                     name: self.name(decl),
                     generics: match names.is_empty() {
@@ -782,15 +804,7 @@ impl<'a> Translator<'a> {
                         false => format!("<{}>", names.join(", ")),
                     },
                     ty,
-                };
-                // A private one that only conversions use goes unnamed.
-                match self.p.decls.get(decl).facts.contains(Facts::EXPORTED) {
-                    true => vec![alias],
-                    false => vec![Item::Attributed {
-                        attrs: vec!["#[allow(dead_code)]"],
-                        item: Box::new(alias),
-                    }],
-                }
+                }]
             }
             Node::Interface { decl, .. } if self.p.decls.get(decl).facts.contains(Facts::FUN) => {
                 Vec::new()
@@ -825,7 +839,8 @@ impl<'a> Translator<'a> {
     /// what only tests reach (`temper_tmpl::reach`), and
     /// `#[allow(dead_code)]` for what's kept for host code (`@keep`, and
     /// `@keepTest` for the tests'), which Temper code may not use, unless
-    /// it's exported.
+    /// it's exported, and for a private `@fun` alias no type names, as
+    /// where only conversions use it.
     fn item_attrs(&self, item: NodeId, tests: bool) -> Vec<&'static str> {
         let decl = match self.p.nodes.get(item) {
             Node::Function { decl, .. }
@@ -841,7 +856,11 @@ impl<'a> Translator<'a> {
             attrs.push(CFG_TEST);
         }
         let kept = facts.contains(Facts::KEEP) || facts.contains(Facts::KEEP_TEST);
-        if kept && !facts.contains(Facts::EXPORTED) {
+        let unnamed_alias = facts.contains(Facts::FUN)
+            && self.fun_alias(decl)
+            && !self.named_aliases.contains(&decl)
+            && !(tests && self.named_aliases_in_tests.contains(&decl));
+        if (kept || unnamed_alias) && !facts.contains(Facts::EXPORTED) {
             attrs.push("#[allow(dead_code)]");
         }
         attrs
@@ -2778,6 +2797,19 @@ pub fn rust_name(name: &str, metadata: &temper_tmpl::Metadata) -> String {
 
 /// `item` after `attrs`, but a macro's after `#[cfg(test)]` alone: its
 /// expansion isn't linted as dead code.
+/// A `@fun` alias's doc comment, naming its parameters, which Rust's
+/// function types can't: "Parameters: `left`, `right`.", or none.
+fn fun_alias_doc(p: &Program, apply: DeclId) -> Vec<String> {
+    let names = temper_tmpl::analysis::param_names(p, apply);
+    match names.is_empty() {
+        true => Vec::new(),
+        false => {
+            let names: Vec<String> = names.iter().map(|n| format!("`{n}`")).collect();
+            vec![format!("Parameters: {}.", names.join(", "))]
+        }
+    }
+}
+
 fn attributed(attrs: &[&'static str], item: Item) -> Item {
     let attrs: Vec<&'static str> = match item {
         Item::Macro(_) => attrs.iter().copied().filter(|&a| a == CFG_TEST).collect(),

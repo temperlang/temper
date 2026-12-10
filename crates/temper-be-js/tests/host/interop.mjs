@@ -26,7 +26,8 @@ console.log(`for…of ${seen.join(",")}`);
 console.log(`passing ${passing([1, 2, 3], (i) => i > 1).join(",")}`);
 
 // An `orelse` around a callback that may bubble also catches what the
-// host's function throws, as its own failure (RFC 667's F10).
+// host's function throws, as its own failure (RFC 667's F10
+// `host-function-types`).
 const failed = guarded(() => { throw new Error("host"); }, 2);
 console.log(`guarded ${guarded((n) => n * 3, 2)} ${failed}`);
 

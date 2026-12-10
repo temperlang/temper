@@ -243,8 +243,10 @@ impl Propagator {
 
 temper_core::impl_any_value_trait!(Propagator, []);
 
+/// Parameters: `problem`, `isError`.
 pub type Callout = Arc<dyn Fn(Arc<String>, bool) + Send + Sync>;
 
+/// Parameters: `a`, `b`.
 pub type SameState = Arc<dyn Fn(bool, bool) -> bool + Send + Sync>;
 
 pub(crate) fn ignore(problem: impl ToArcString, is_error: bool) {

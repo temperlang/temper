@@ -138,7 +138,7 @@ impl Settle {
         // = id<Int>("a")` passes, as the value is a `String`. It doesn't
         // fold a constructor's call.
         // Not one given a function value, which its type arguments
-        // target (F5), as `keep<Pred>(isPos)`.
+        // target (F5 `target-typed-values`), as `keep<Pred>(isPos)`.
         let mut folds = foldable && self.may_fold(call, 0);
         for &arg in &args {
             if folds
@@ -202,10 +202,10 @@ impl Settle {
                         continue;
                     }
                 }
-                // A function value has no type of its own (F5): where the
-                // call has a type wanted, that binds a bare type parameter,
-                // as `T` in `keep<T>(x: T)`, as it does for `[]` and
-                // `null`, not the value.
+                // A function value has no type of its own (F5
+                // `target-typed-values`): where the call has a type wanted,
+                // that binds a bare type parameter, as `T` in `keep<T>(x:
+                // T)`, as it does for `[]` and `null`, not the value.
                 let bare = matches!(
                     self.typing.types.get(self.non_null(param.ty)),
                     TypeData::Param(_)
@@ -409,17 +409,17 @@ impl Settle {
         Ok(self.solved_result(solved))
     }
 
-    /// Binds each type parameter still unknown that only a function
-    /// literal argument without a declared result gives, as its
-    /// parameter's result: to the literal's body's type, with its
-    /// parameters typed from the rest of the call, so `ls.map { x =>
-    /// x.toString() }` is a `List<String>` (F5); else, where the body's
-    /// type isn't a value's, to its bound, as Kotlin Temper does, so `ls.map
-    /// { x => console.log(x) }` maps to `AnyValue`s (notes/typing.md,
-    /// "Function literals and target typing"). A literal's body is typed
-    /// with the call marked as solving ([`Typing::solving_literals`]), so
-    /// its parameters' types, which ask for the call's solution, see the
-    /// rest of it.
+    /// Binds each type parameter still unknown that only a function literal
+    /// argument without a declared result gives, as its parameter's result:
+    /// to the literal's body's type, with its parameters typed from the
+    /// rest of the call, so `ls.map { x => x.toString() }` is a
+    /// `List<String>` (F5 `target-typed-values`); else, where the body's
+    /// type isn't a value's, to its bound, as Kotlin Temper does, so
+    /// `ls.map { x => console.log(x) }` maps to `AnyValue`s
+    /// (notes/typing.md, "Function literals and target typing"). A
+    /// literal's body is typed with the call marked as solving
+    /// ([`Typing::solving_literals`]), so its parameters' types, which ask
+    /// for the call's solution, see the rest of it.
     fn literal_results(&mut self, solved: &mut Solved, forced: bool) -> Result<(), Fact> {
         if solved.has_type_args {
             return Ok(());

@@ -146,10 +146,10 @@ pub fn nothing<T: Clone + Send + Sync + 'static>() -> temper_core::List<T> {
     Arc::new(vec![])
 }
 
-#[allow(dead_code)]
+/// Parameters: `x`.
 pub(crate) type Same<T> = Arc<dyn Fn(T) -> T + Send + Sync>;
 
-#[allow(dead_code)]
+/// Parameters: `x`.
 pub(crate) type IntOp = Arc<dyn Fn(i32) -> i32 + Send + Sync>;
 
 struct BoxStruct<T: Clone + Send + Sync + 'static> {
@@ -352,6 +352,7 @@ impl<T: Clone + Send + Sync + 'static> Cell<T> {
 temper_core::impl_any_value_trait!(Cell<T>, []);
 
 #[allow(dead_code)]
+/// Parameters: `f`.
 pub(crate) type IntLift = Arc<dyn Fn(Arc<dyn Fn(i32) -> i32 + Send + Sync>) -> i32 + Send + Sync>;
 
 pub(crate) fn nested_roles() {

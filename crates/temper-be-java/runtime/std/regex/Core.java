@@ -101,7 +101,7 @@ class Core {
     }
 
     static String regexCompiledReplace(
-        Regex regex, Object compiled, String sourceText, Replacer replaceText, RegexRefs refs
+        Regex regex, Object compiled, String sourceText, Replacer replacer, RegexRefs refs
     ) {
         InternalPattern internal = ((InternalPattern) compiled);
         Matcher matcher = internal.pattern.matcher(sourceText);
@@ -114,7 +114,7 @@ class Core {
             Match match = converter.convertGroups(matcher);
             String replacement = null;
             try {
-                replacement = replaceText.apply(match);
+                replacement = replacer.apply(match);
             } catch (RuntimeException ignored) {
             }
             if (replacement != null) {

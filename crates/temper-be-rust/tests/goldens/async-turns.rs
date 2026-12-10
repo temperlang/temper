@@ -261,6 +261,7 @@ pub fn later(n: i32) -> temper_core::Promise<i32> {
     pb.promise()
 }
 
+/// Parameters: `i`.
 pub type Tick = Arc<dyn Fn(i32) + Send + Sync>;
 
 pub(crate) fn generated<T: Clone + Send + Sync + 'static>(
@@ -353,12 +354,14 @@ pub fn above(n: i32) -> Arc<dyn Fn(i32) -> bool + Send + Sync> {
     Arc::new(move |i: i32| i > n)
 }
 
+/// Parameters: `n`.
 pub type Risky = Arc<dyn Fn(i32) -> temper_core::Result<i32> + Send + Sync>;
 
 pub fn guarded(f: Risky, n: i32) -> i32 {
     f(n).unwrap_or(-1)
 }
 
+/// Parameters: `a1`, `a2`, `a3`, `a4`, `a5`, `a6`, `a7`, `a8`, `a9`, `a10`, `a11`, `a12`, `a13`, `a14`, `a15`, `a16`, `a17`.
 pub type Wide = Arc<
     dyn Fn(
             i32,

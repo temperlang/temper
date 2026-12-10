@@ -28,6 +28,7 @@ pub fn base() -> i32 {
     *crate::support::initialized(|| BASE.get())
 }
 
+/// Parameters: `x`.
 pub type Rule = Arc<dyn Fn(i32) -> i32 + Send + Sync>;
 
 pub fn applied(rule: Rule, x: i32) -> i32 {

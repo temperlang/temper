@@ -22,9 +22,9 @@ void global_init_init();
 
 struct Counter;
 
-using Tick = std::function<void(int32_t)>;
-using Risky = std::function<int32_t(int32_t)>;
-using Wide = std::function<int32_t(int32_t, int32_t, int32_t, int32_t, int32_t, int32_t, int32_t, int32_t, int32_t, int32_t, int32_t, int32_t, int32_t, int32_t, int32_t, int32_t, int32_t)>;
+using Tick = std::function<void(int32_t i)>;
+using Risky = std::function<int32_t(int32_t n)>;
+using Wide = std::function<int32_t(int32_t a1, int32_t a2, int32_t a3, int32_t a4, int32_t a5, int32_t a6, int32_t a7, int32_t a8, int32_t a9, int32_t a10, int32_t a11, int32_t a12, int32_t a13, int32_t a14, int32_t a15, int32_t a16, int32_t a17)>;
 
 struct Counter : public std::enable_shared_from_this<Counter> {
   int32_t n;

@@ -1636,7 +1636,9 @@ const mixed = Object.freeze([positive, 1, "two", doubler]);
 /** @type {Map<string, unknown>} */
 const anyMap = mapConstructor(/** @type {any} */ (Object.freeze([pairConstructor("p", anyPositive)])));
 const maybeAny = maybeDouble;
-console.log(`any ${mixed.length} ${anyMap.size} ${maybeAny != null}`);
+const maybeInt = positive(2) ? 3 : null;
+const maybeAnyInt = maybeInt;
+console.log(`any ${mixed.length} ${anyMap.size} ${maybeAny != null} ${maybeAnyInt != null}`);
 
 /**
  * @param {string} s

@@ -834,8 +834,8 @@ module regex#1 in "regex" {
       let begin#624: StringIndex#156 = (coalesce(begin#623, begin#454)): StringIndex#156;
       return this.compiledFind#206(this.compiled#204, text#622, begin#624, regexRefs#514)^;
     }
-    method replace#202(text#625: String, format#626: Replacer#23): String {
-      return this.compiledReplace#207(this.compiled#204, text#625, format#626, regexRefs#514);
+    method replace#202(text#625: String, replacer#626: Replacer#23): String {
+      return this.compiledReplace#207(this.compiled#204, text#625, replacer#626, regexRefs#514);
     }
     method split#203(text#627: String): List#76<String> {
       return this.compiledSplit#208(this.compiled#204, text#627, regexRefs#514);
@@ -843,7 +843,7 @@ module regex#1 in "regex" {
     private let compiled#204: AnyValue;
     connected private abstract method compiledFound#205(compiled#628: AnyValue, text#629: String): Boolean;
     connected private abstract method compiledFind#206(compiled#630: AnyValue, text#631: String, begin#632: StringIndex#156, regexRefs#633: RegexRefs#21): Match#20 throws Bubble;
-    connected private abstract method compiledReplace#207(compiled#634: AnyValue, text#635: String, format#636: Replacer#23, regexRefs#637: RegexRefs#21): String;
+    connected private abstract method compiledReplace#207(compiled#634: AnyValue, text#635: String, replacer#636: Replacer#23, regexRefs#637: RegexRefs#21): String;
     connected private abstract method compiledSplit#208(compiled#638: AnyValue, text#639: String, regexRefs#640: RegexRefs#21): List#76<String>;
   }
 
@@ -857,8 +857,8 @@ module regex#1 in "regex" {
     method find#212(text#642: String): Match#20 throws Bubble {
       return this.compiled#210().find#201(text#642, omitted)^;
     }
-    method replace#213(text#643: String, format#644: Replacer#23): String {
-      return this.compiled#210().replace#202(text#643, format#644);
+    method replace#213(text#643: String, replacer#644: Replacer#23): String {
+      return this.compiled#210().replace#202(text#643, replacer#644);
     }
     method split#214(text#645: String): List#76<String> {
       return this.compiled#210().split#203(text#645);

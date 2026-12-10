@@ -575,23 +575,29 @@ impl<'a> Translator<'a> {
     }
 
     /// A `@fun` interface's `TypeAlias`, quoted where its `Callable` names
-    /// a class not yet defined.
-    fn fun_alias_stmt(&mut self, decl: DeclId) -> R<Stmt> {
-        let Some(sig) =
-            (temper_tmpl::analysis::fun_apply(self.p, decl)).map(|a| self.p.decls.get(a).ty)
-        else {
+    /// a class not yet defined, then its docstring naming its parameters,
+    /// which a `Callable` can't: "Parameters: `left`, `right`.", or none.
+    fn fun_alias_stmts(&mut self, decl: DeclId) -> R<Vec<Stmt>> {
+        let Some(apply) = temper_tmpl::analysis::fun_apply(self.p, decl) else {
             return not_yet("a @fun interface without its apply");
         };
-        let (text, quote) = self.callable(sig)?;
+        let (text, quote) = self.callable(self.p.decls.get(apply).ty)?;
         let alias = self.import("typing", "TypeAlias");
-        Ok(Stmt::Assign {
+        let mut out = vec![Stmt::Assign {
             target: Expr::name(self.name(decl)),
             ann: Some(alias),
             value: match quote {
                 true => Expr::Str(text),
                 false => Expr::name(text),
             },
-        })
+        }];
+        let names = temper_tmpl::analysis::param_names(self.p, apply);
+        if !names.is_empty() {
+            let names: Vec<String> = names.iter().map(|n| format!("`{n}`")).collect();
+            let doc = format!("Parameters: {}.", names.join(", "));
+            out.push(Stmt::Expr(Expr::Str(doc)));
+        }
+        Ok(out)
     }
 
     /// Items' type parameters as `TypeVar`s, which Python declares
@@ -777,7 +783,7 @@ impl<'a> Translator<'a> {
                 // A `@fun` interface is a `TypeAlias` of its function type,
                 // or where it can't be, only its function type.
                 Node::Interface { decl, .. } if self.fun_alias(decl) => {
-                    body.push(self.fun_alias_stmt(decl)?);
+                    body.extend(self.fun_alias_stmts(decl)?);
                     self.defined.insert(decl);
                     done.insert(decl);
                 }

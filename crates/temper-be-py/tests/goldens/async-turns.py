@@ -64,6 +64,7 @@ def later(n: int, /) -> _TemperFuture[int]:
 
 
 Tick: _TypeAlias = _Callable[[int], None]
+'Parameters: `i`.'
 
 
 def _generated(make: _Callable[[], _Generator[_Any, _Any, None]], /) -> _Generator[_Any, _Any, None]:
@@ -105,6 +106,7 @@ def above(n: int, /) -> _Callable[[int], bool]:
 
 
 Risky: _TypeAlias = _Callable[[int], int]
+'Parameters: `n`.'
 
 
 def guarded(f: Risky, n: int, /) -> int:
@@ -115,6 +117,7 @@ def guarded(f: Risky, n: int, /) -> int:
 
 
 Wide: _TypeAlias = _Callable[[int, int, int, int, int, int, int, int, int, int, int, int, int, int, int, int, int], int]
+'Parameters: `a1`, `a2`, `a3`, `a4`, `a5`, `a6`, `a7`, `a8`, `a9`, `a10`, `a11`, `a12`, `a13`, `a14`, `a15`, `a16`, `a17`.'
 
 
 def wide_applied(f: Wide, /) -> int:

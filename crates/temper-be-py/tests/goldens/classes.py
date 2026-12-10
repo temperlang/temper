@@ -313,6 +313,7 @@ def _shape(x: Shape, /) -> Shape:
 
 
 _LooseEq: _TypeAlias = _Callable[[_Loose | None, _Loose | None], bool]
+'Parameters: `a`, `b`.'
 
 
 def _compared(eq: _LooseEq, /) -> str:

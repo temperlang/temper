@@ -71,7 +71,8 @@ print("passing", list(passing([1, 2, 3], lambda i: i > 1)))
 
 
 # An `orelse` around a callback that may bubble also catches what the
-# host's function raises, as its own failure (RFC 667's F10).
+# host's function raises, as its own failure (RFC 667's F10
+# `host-function-types`).
 def fails(n: int) -> int:
     raise ValueError("host")
 

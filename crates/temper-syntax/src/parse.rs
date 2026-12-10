@@ -264,7 +264,7 @@ impl Parser {
     }
 
     /// Whether the stack element at `i` is a closed `fn (…)` or
-    /// `fn<T> (…)`: a function literal's or type's head.
+    /// `fn<T>(…)`: a function literal's or type's head.
     fn is_fn_group(&self, i: usize) -> bool {
         let el = &self.stack[i];
         if el.op != Operator::Paren || self.element_needs_close(i) {

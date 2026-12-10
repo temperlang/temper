@@ -92,6 +92,7 @@ public static class AsyncTurnsGlobal
         return Listed.ToReadOnlyList(Enumerable.Select(items, f));
     }
 
+    /// <returns><c>bool Predicate&lt;int&gt;(int item)</c></returns>
     public static Func<int, bool> Above(int n)
     {
         return (int i) => i > n;

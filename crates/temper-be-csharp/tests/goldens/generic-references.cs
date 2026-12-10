@@ -50,6 +50,7 @@ public static class GenericReferencesGlobal
         return f(f(x));
     }
 
+    /// <returns><c>T Mapper&lt;T, T&gt;(T item)</c></returns>
     internal static Func<T, T> SameOf<T>()
     {
         return (T item) => Identity(item);
@@ -85,6 +86,7 @@ public static class GenericReferencesGlobal
         return f(x);
     }
 
+    /// <returns><c>T Mapper&lt;T, T&gt;(T item)</c></returns>
     internal static Func<T, T>? MaybeOf<T>(bool keep)
     {
         if (keep)

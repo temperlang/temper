@@ -132,7 +132,9 @@ class Propagator:
 
 
 Callout: _TypeAlias = _Callable[[str, bool], None]
+'Parameters: `problem`, `isError`.'
 SameState: _TypeAlias = _Callable[[bool, bool], bool]
+'Parameters: `a`, `b`.'
 
 
 def _ignore(problem: str, is_error: bool, /) -> None:

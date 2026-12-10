@@ -100,6 +100,7 @@ def format_patch(patch: Patch[str], /) -> str:
 
 
 Equivalence: _TypeAlias = _Callable[[_T, _T], bool]
+'Parameters: `a`, `b`.'
 
 
 class _DiffPath:

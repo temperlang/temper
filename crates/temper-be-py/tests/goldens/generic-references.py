@@ -47,7 +47,9 @@ def nothing() -> _Sequence[_T]:  # pyright: ignore[reportInvalidTypeVarUse]
 
 
 _Same: _TypeAlias = _Callable[[_T], _T]
+'Parameters: `x`.'
 _IntOp: _TypeAlias = _Callable[[int], int]
+'Parameters: `x`.'
 
 
 class _Box(_Generic[_T]):
@@ -195,6 +197,7 @@ class _Cell(_Generic[_T]):
 
 
 _IntLift: _TypeAlias = _Callable[[_Callable[[int], int]], int]
+'Parameters: `f`.'
 
 
 def _nested_roles() -> None:

@@ -495,11 +495,14 @@ pub(crate) fn init() -> temper_core::Result<()> {
                     any_positive.clone(),
                 )]));
             let maybe_any = maybe_double.clone().map(temper_core::fun_any_value);
+            let maybe_int = if positive(2) { Some(3) } else { None };
+            let maybe_any_int = maybe_int.map(|it| it.as_any_value());
             println!(
-                "any {} {} {}",
+                "any {} {} {} {}",
                 temper_core::ListedTrait::len(&mixed),
                 temper_core::MappedTrait::len(&any_map),
-                maybe_any.is_some()
+                maybe_any.is_some(),
+                maybe_any_int.is_some()
             );
             let flip: Flip<i32, Arc<String>> = Arc::new(move |s: Arc<String>| {
                 if s.as_str() == "abc" {
@@ -527,10 +530,9 @@ pub(crate) fn init() -> temper_core::Result<()> {
         .clone()
 }
 
-#[allow(dead_code)]
 pub(crate) type Counter = Arc<dyn Fn() -> i32 + Send + Sync>;
 
-#[allow(dead_code)]
+/// Parameters: `x`.
 pub(crate) type IntOp = Arc<dyn Fn(i32) -> i32 + Send + Sync>;
 
 pub(crate) fn make_counter(start: i32) -> Counter {
@@ -813,9 +815,10 @@ pub(crate) fn list_first_through<
 }
 
 #[allow(dead_code)]
+/// Parameters: `n`.
 pub(crate) type Step = Arc<dyn Fn(i32) -> i32 + Send + Sync>;
 
-#[allow(dead_code)]
+/// Parameters: `a`.
 pub(crate) type Mapping<A, B> = Arc<dyn Fn(A) -> B + Send + Sync>;
 
 pub(crate) fn kept(
@@ -857,13 +860,14 @@ pub(crate) fn visited(
 }
 
 #[allow(dead_code)]
+/// Parameters: `a`, `b`.
 pub(crate) type IntOrder = Arc<dyn Fn(i32, i32) -> i32 + Send + Sync>;
 
 pub(crate) fn backwards(a: i32, b: i32) -> i32 {
     b.wrapping_sub(a)
 }
 
-#[allow(dead_code)]
+/// Parameters: `n`.
 pub(crate) type MaybeInt = Arc<dyn Fn(i32) -> Option<i32> + Send + Sync>;
 
 pub(crate) fn or_zero(n: Option<i32>) -> i32 {
@@ -1064,6 +1068,7 @@ pub(crate) fn primitive_roles() {
 }
 
 #[allow(dead_code)]
+/// Parameters: `x`.
 pub(crate) type Pred = Arc<dyn Fn(i32) -> bool + Send + Sync>;
 
 static CONSUMED: RwLock<Option<i32>> = RwLock::new(None);
@@ -1249,7 +1254,7 @@ pub(crate) fn self_referring() -> Arc<String> {
     ))
 }
 
-#[allow(dead_code)]
+/// Parameters: `n`.
 pub(crate) type IntCheck = Arc<dyn Fn(i32) -> bool + Send + Sync>;
 
 pub(crate) fn check_of(maybe: Option<Arc<dyn Fn(i32) -> bool + Send + Sync>>) -> IntCheck {
@@ -1450,10 +1455,10 @@ impl NamedTrait for Dog {
 
 temper_core::impl_any_value_trait!(Dog, [Named]);
 
-#[allow(dead_code)]
+/// Parameters: `b`.
 pub(crate) type Flip<A, B> = Arc<dyn Fn(B) -> A + Send + Sync>;
 
-#[allow(dead_code)]
+/// Parameters: `x`.
 pub(crate) type Namer<T> = Arc<dyn Fn(T) -> Arc<String> + Send + Sync>;
 
 pub(crate) fn flipped(f: Flip<i32, Arc<String>>) -> i32 {

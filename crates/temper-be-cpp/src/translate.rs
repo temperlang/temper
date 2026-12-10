@@ -159,13 +159,14 @@ impl Translator<'_> {
     }
 
     /// A `@fun` interface's alias, as the header has it, `using IntOp =
-    /// std::function<int32_t(int32_t)>;`, after its `template` line if
-    /// it's generic.
+    /// std::function<int32_t(int32_t x)>;`, its `apply`'s parameters
+    /// named, after its `template` line if it's generic.
     fn fun_alias_line(&self, decl: DeclId) -> R<String> {
         let Some(apply) = temper_tmpl::analysis::fun_apply(self.p, decl) else {
             return not_yet("a @fun interface without its apply");
         };
-        let ty = self.function_type(self.p.decls.get(apply).ty)?;
+        let params = temper_tmpl::analysis::param_names(self.p, apply);
+        let ty = self.named_function_type(self.p.decls.get(apply).ty, &params)?;
         let names: Vec<String> = (self.p.decls.type_params(decl).iter())
             .map(|&t| format!("class {}", self.p.name(t)))
             .collect();

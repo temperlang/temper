@@ -1293,7 +1293,9 @@ module.anyPositive = positive
 module.mixed = { positive, 1, "two", doubler }
 module.anyMap = temper.map_constructor({ temper.pair_constructor("p", module.anyPositive) })
 module.maybeAny = maybeDouble
-temper.log("any " .. temper.list_length(module.mixed) .. " " .. temper.mapped_length(module.anyMap) .. " " .. tostring(not temper.is_null(module.maybeAny)))
+module.maybeInt = positive(2) and 3 or temper.null
+module.maybeAnyInt = module.maybeInt
+temper.log("any " .. temper.list_length(module.mixed) .. " " .. temper.mapped_length(module.anyMap) .. " " .. tostring(not temper.is_null(module.maybeAny)) .. " " .. tostring(not temper.is_null(module.maybeAnyInt)))
 
 ---@param s string
 ---@return integer

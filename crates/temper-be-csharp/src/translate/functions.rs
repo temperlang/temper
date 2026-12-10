@@ -195,9 +195,10 @@ impl Translator<'_> {
 
     /// The XML doc comment of a function, method, or constructor `decl`
     /// whose parameters are `params`, written as `written` names them:
-    /// its Temper doc comment as its summary, where it has one, and for
-    /// each parameter of a `@fun` interface's type a `<param>` with its
-    /// signature ([`Self::fun_shape`]).
+    /// its Temper doc comment as its summary, where it has one, for each
+    /// parameter of a `@fun` interface's type a `<param>` with its
+    /// signature ([`Self::fun_shape`]), and a `<returns>` with it where
+    /// the result is of one.
     pub(crate) fn fun_docs(
         &mut self,
         decl: DeclId,
@@ -216,6 +217,9 @@ impl Translator<'_> {
                 let name = name.trim_start_matches('@');
                 out.push(format!("<param name=\"{name}\">{shape}</param>"));
             }
+        }
+        if let Some(shape) = p.signature(decl).and_then(|s| self.fun_shape(s.result)) {
+            out.push(format!("<returns>{shape}</returns>"));
         }
         out
     }

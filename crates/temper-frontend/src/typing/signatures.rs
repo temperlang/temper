@@ -314,7 +314,7 @@ impl Settle {
 
     /// Reports an operator with a `@fun` interface's value as an operand,
     /// other than a null check, as `p == q`: hosts' functions have none
-    /// to share (F2). Returns whether it did.
+    /// to share (F2 `only-apply`). Returns whether it did.
     fn check_fun_operator(&mut self, f: Function, args: &[NodeId]) -> bool {
         use Function::*;
         if !matches!(f, Eq | Ne | Cmp | Lt | Le | Gt | Ge) {

@@ -20,6 +20,15 @@ use temper_tmpl::analysis::walk;
 impl Translator<'_> {
     /// A `std::function` from a signature: `std::function<int32_t(int32_t)>`.
     pub(crate) fn function_type(&self, ty: TypeId) -> R<String> {
+        self.named_function_type(ty, &[])
+    }
+
+    /// [`Self::function_type`], with its parameters named `names`, where
+    /// there's a name for each and each is a C++ name that names nothing
+    /// else in the type, as a `@fun` alias names its `apply`'s:
+    /// `std::function<bool(int32_t x)>`. A keyword or macro's name takes
+    /// `_` after it, as [`names::RULES`] escapes it.
+    pub(crate) fn named_function_type(&self, ty: TypeId, names: &[String]) -> R<String> {
         let Some(sig) = temper_tmpl::analysis::fun_signature(self.p, ty) else {
             return not_yet("a std::function for another type");
         };
@@ -33,11 +42,14 @@ impl Translator<'_> {
         for &t in s.params {
             texts.push(self.ty(t)?);
         }
-        Ok(format!(
-            "std::function<{}({})>",
-            self.ty(s.result)?,
-            texts.join(", ")
-        ))
+        let result = self.ty(s.result)?;
+        if let Some(names) = cpp_param_names(names, &texts, &result) {
+            for (text, name) in texts.iter_mut().zip(names) {
+                text.push(' ');
+                text.push_str(&name);
+            }
+        }
+        Ok(format!("std::function<{result}({})>", texts.join(", ")))
     }
 
     /// Whether a local is a cell: captured by a lambda and assigned.
@@ -177,4 +189,70 @@ pub(crate) fn uses_this(p: &Program, body: NodeId) -> bool {
         found |= matches!(p.nodes.get(id), Node::This {})
     });
     found
+}
+
+/// Parameters' names as C++ writes them in a function type whose
+/// parameters' and result's types are `params` and `result`, escaped as
+/// [`names::RULES`] escapes reserved names; `None` unless there's one
+/// for each parameter, or where one isn't a C++ name, is reserved for
+/// the implementation, is given twice, or is a name in the types, which
+/// a parameter's name would hide from the parameters after it.
+fn cpp_param_names(names: &[String], params: &[String], result: &str) -> Option<Vec<String>> {
+    if names.len() != params.len() || names.is_empty() {
+        return None;
+    }
+    let in_types: HashSet<&str> = (params.iter().map(String::as_str).chain([result]))
+        .flat_map(|t| t.split(|c: char| !(c == '_' || c.is_alphanumeric())))
+        .collect();
+    let mut out: Vec<String> = Vec::new();
+    for name in names {
+        let mut chars = name.chars();
+        let first = chars.next()?;
+        if !(names::RULES.identifier)(first, true)
+            || !chars.all(|c| (names::RULES.identifier)(c, false))
+            || names::reserved_for_implementation(name)
+        {
+            return None;
+        }
+        let reserved = (names::RULES.reserved.iter()).any(|list| list.contains(&name.as_str()));
+        let name = match reserved {
+            true => format!("{name}_"),
+            false => name.clone(),
+        };
+        if in_types.contains(name.as_str()) || out.contains(&name) {
+            return None;
+        }
+        out.push(name);
+    }
+    Some(out)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::cpp_param_names;
+
+    fn names(names: &[&str], params: &[&str]) -> Option<Vec<String>> {
+        let names: Vec<String> = names.iter().map(|n| n.to_string()).collect();
+        let params: Vec<String> = params.iter().map(|p| p.to_string()).collect();
+        cpp_param_names(&names, &params, "bool")
+    }
+
+    /// A `@fun` alias's parameters keep their names where C++ can have
+    /// them: a keyword or macro's escaped, and none where one would be
+    /// reserved, given twice, or hide a type the others are written with.
+    #[test]
+    fn fun_alias_param_names() {
+        let ok = |v: &[&str]| Some(v.iter().map(|n| n.to_string()).collect());
+        assert_eq!(names(&["a", "b"], &["T", "T"]), ok(&["a", "b"]));
+        assert_eq!(
+            names(&["class", "NULL"], &["T", "T"]),
+            ok(&["class_", "NULL_"])
+        );
+        assert_eq!(names(&["T", "b"], &["T", "T"]), None);
+        assert_eq!(names(&["a", "a"], &["T", "T"]), None);
+        assert_eq!(names(&["__a", "b"], &["T", "T"]), None);
+        assert_eq!(names(&["a"], &["T", "T"]), None);
+        assert_eq!(names(&["shared_ptr"], &["std::shared_ptr<P>"]), None);
+        assert_eq!(names(&[], &[]), None);
+    }
 }

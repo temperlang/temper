@@ -176,8 +176,9 @@ fn core_connects_only_builtins() {
 }
 
 /// An imported function passed where a `@fun` interface is wanted, as
-/// `filter`'s `Predicate<Int>`, is a reference like a local one (F5), so
-/// it takes that interface; held untyped, it's an import's binding.
+/// `filter`'s `Predicate<Int>`, is a reference like a local one (F5
+/// `target-typed-values`), so it takes that interface; held untyped,
+/// it's an import's binding.
 #[test]
 fn imported_function_passed_to_filter() {
     with_stack(|| {

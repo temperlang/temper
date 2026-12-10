@@ -29,9 +29,9 @@ template <class T>
 struct Cell;
 
 template <class T>
-using Same = std::function<T(T)>;
-using IntOp = std::function<int32_t(int32_t)>;
-using IntLift = std::function<int32_t(std::function<int32_t(int32_t)>)>;
+using Same = std::function<T(T x)>;
+using IntOp = std::function<int32_t(int32_t x)>;
+using IntLift = std::function<int32_t(std::function<int32_t(int32_t)> f)>;
 
 template <class T>
 struct Box : public std::enable_shared_from_this<Box<T>> {

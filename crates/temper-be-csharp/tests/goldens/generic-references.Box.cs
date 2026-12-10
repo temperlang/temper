@@ -31,11 +31,13 @@ internal class Box<T>
         return new Box<R>(f(this.value));
     }
 
+    /// <returns><c>T Mapper&lt;T, T&gt;(T item)</c></returns>
     public Func<T, T> SelfMapper()
     {
         return (T item) => GenericReferencesGlobal.Identity(item);
     }
 
+    /// <returns><c>KeyValuePair&lt;T, U&gt; Mapper&lt;U, KeyValuePair&lt;T, U&gt;&gt;(U item)</c></returns>
     public Func<U, KeyValuePair<T, U>> Pairer<U>()
     {
         return (U item) => this.PairWith(item);

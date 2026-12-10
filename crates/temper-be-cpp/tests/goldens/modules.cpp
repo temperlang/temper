@@ -44,7 +44,7 @@ namespace modules {
 // optional.
 void global_init_helpers();
 
-using Rule = std::function<int32_t(int32_t)>;
+using Rule = std::function<int32_t(int32_t x)>;
 
 // Storage, which the library reads and its init sets; read values
 // through the accessors below.

@@ -21,7 +21,7 @@ struct Hub;
 
 using BlockBody = std::function<void()>;
 template <class T>
-using Handler = std::function<void(T)>;
+using Handler = std::function<void(T item)>;
 
 template <class T>
 struct Hub : public std::enable_shared_from_this<Hub<T>> {

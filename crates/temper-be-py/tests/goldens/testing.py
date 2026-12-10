@@ -10,6 +10,7 @@ def twice(n: int, /) -> int:
 
 
 _Step: _TypeAlias = _Callable[[int], int]
+'Parameters: `n`.'
 
 
 def _stepped(f: _Step, n: int, /) -> int:

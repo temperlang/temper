@@ -51,6 +51,7 @@ _B = _TypeVar('_B')
 _T_2 = _TypeVar('_T_2', bound='_Named')
 _Counter: _TypeAlias = _Callable[[], int]
 _IntOp: _TypeAlias = _Callable[[int], int]
+'Parameters: `x`.'
 
 
 def _make_counter(start: int, /) -> _Counter:
@@ -236,7 +237,9 @@ def _list_first_through(ls: _Sequence[_T], f: _Callable[[_T], _O], /) -> _O:
 
 
 _Step: _TypeAlias = _Callable[[int], int]
+'Parameters: `n`.'
 _Mapping: _TypeAlias = _Callable[[_A], _B]
+'Parameters: `a`.'
 
 
 def _kept(xs: _Sequence[int], keep: _Callable[[int], bool], /) -> _Sequence[int]:
@@ -260,6 +263,7 @@ def _visited(m: _MappingProxyType[str, int], see: _Callable[[str, int], None], /
 
 
 _IntOrder: _TypeAlias = _Callable[[int, int], int]
+'Parameters: `a`, `b`.'
 
 
 def _backwards(a: int, b: int, /) -> int:
@@ -267,6 +271,7 @@ def _backwards(a: int, b: int, /) -> int:
 
 
 _MaybeInt: _TypeAlias = _Callable[[int], int | None]
+'Parameters: `n`.'
 
 
 def _or_zero(n: int | None, /) -> int:
@@ -377,6 +382,7 @@ def _primitive_roles() -> None:
 
 
 _Pred: _TypeAlias = _Callable[[int], bool]
+'Parameters: `x`.'
 
 
 def _applied(f: _Callable[[_T], _T], x: _T, /) -> _T:
@@ -469,6 +475,7 @@ def _self_referring() -> str:
 
 
 _IntCheck: _TypeAlias = _Callable[[int], bool]
+'Parameters: `n`.'
 
 
 def _check_of(maybe: _Callable[[int], bool] | None, /) -> _IntCheck:
@@ -553,6 +560,7 @@ class _Dog(_Named):
 
 
 _Namer: _TypeAlias = _Callable[[_T_2], str]
+'Parameters: `x`.'
 
 
 def _flipped(f: _Callable[[str], int], /) -> int:
@@ -928,7 +936,9 @@ _any_positive: object = _positive
 _mixed: _Sequence[object] = (_positive, 1, 'two', _doubler)
 _any_map: _MappingProxyType[str, object] = _map_constructor((_Pair('p', _any_positive),))
 _maybe_any: object | None = _maybe_double
-_console.log(f'any {len(_mixed)} {len(_any_map)} {_boolean_to_string(_maybe_any is not None)}')
+_maybe_int: int | None = 3 if _positive(2) else None
+_maybe_any_int: object | None = _maybe_int
+_console.log(f'any {len(_mixed)} {len(_any_map)} {_boolean_to_string(_maybe_any is not None)} {_boolean_to_string(_maybe_any_int is not None)}')
 
 
 def _fn48(s: str, /) -> int:

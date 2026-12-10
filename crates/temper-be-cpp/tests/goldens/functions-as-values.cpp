@@ -14,7 +14,7 @@ void global_init_init();
 
 struct DelayedFunction;
 
-using StringSink = std::function<void(temper::core::Str)>;
+using StringSink = std::function<void(temper::core::Str s)>;
 
 struct DelayedFunction : public std::enable_shared_from_this<DelayedFunction> {
   StringSink f;

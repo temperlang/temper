@@ -76,6 +76,7 @@ class Test:
 
 
 TestFun: _TypeAlias = _Callable[[Test], None]
+'Parameters: `test`.'
 
 
 def process_test_cases(test_cases: _Sequence[_Pair[str, TestFun]], /) -> _Sequence[_Pair[str, _Sequence[str]]]:

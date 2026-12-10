@@ -304,16 +304,17 @@ pub enum Message {
     /// `reference`.
     UntypedFunLiteral(String, &'static str),
     /// Ours: a function literal or reference where no `@fun` interface is
-    /// wanted (F5): "A function literal" or the reference as written, and
-    /// the type wanted instead, if one is.
+    /// wanted (F5 `target-typed-values`): "A function literal" or the
+    /// reference as written, and the type wanted instead, if one is.
     FunUnwanted(String, Option<String>),
-    /// Ours: a generic function literal, `fn<T> (…) { … }`, anywhere but
+    /// Ours: a generic function literal, `fn<T>(…) { … }`, anywhere but
     /// as an untyped `let`'s value, where it declares a generic function
-    /// (F6): no function value is generic.
+    /// (F6 `literals-in-lets`): no function value is generic.
     FunGenericLiteral,
     /// Ours: a reference to a generic function as a value whose type
-    /// parameter the `@fun` interface wanted doesn't solve (F5): the
-    /// interface, the reference as written, and the type parameter.
+    /// parameter the `@fun` interface wanted doesn't solve (F5
+    /// `target-typed-values`): the interface, the reference as written,
+    /// and the type parameter.
     FunRefUnsolved(String, String, String),
     /// Ours: a bare function type, as `fn (Int): Boolean`, which isn't a
     /// type, as function types are named (`@fun` interfaces): the type as
@@ -323,13 +324,15 @@ pub enum Message {
     /// rules for one: the interface, and how.
     FunInterfaceRule(String, FunRule),
     /// Ours: a member of a `@fun` interface's value other than `apply`,
-    /// which hosts' functions don't share (F2): the type and the member.
+    /// which hosts' functions don't share (F2 `only-apply`): the type
+    /// and the member.
     FunMember(String, String),
-    /// Ours: `p.apply` not called, which is `p` itself (F2): `p` as
-    /// written.
+    /// Ours: `p.apply` not called, which is `p` itself (F2
+    /// `only-apply`): `p` as written.
     FunApplyUncalled(String),
     /// Ours: an operator on a `@fun` interface's value, which hosts'
-    /// functions don't share (F2): the type and the operator.
+    /// functions don't share (F2 `only-apply`): the type and the
+    /// operator.
     FunOperator(String, String),
     /// A user's `@connected` class's method with a default argument,
     /// which host code can't share: the method's name.

@@ -441,8 +441,10 @@ pub enum Item {
         items: Vec<Item>,
     },
     /// `pub type Name<A> = Ty;`, a `@fun` interface's alias of its
-    /// function type, with its type parameters' names.
+    /// function type, with its type parameters' names, after its `///`
+    /// doc comment's lines.
     TypeAlias {
+        doc: Vec<String>,
         vis: &'static str,
         name: String,
         generics: String,
@@ -747,13 +749,19 @@ fn item_at(item: &Item, indent: usize) -> String {
             out
         }
         Item::TypeAlias {
+            doc,
             vis,
             name,
             generics,
             ty,
         } => {
+            let mut out = String::new();
+            for line in doc {
+                out.push_str(&format!("{pad}/// {line}\n"));
+            }
             let head = format!("{pad}{}type {name}{generics} =", vis_text(vis));
-            fun_alias(&head, ty, indent)
+            out.push_str(&fun_alias(&head, ty, indent));
+            out
         }
         Item::Static {
             vis,
@@ -2201,6 +2209,7 @@ mod tests {
         let nested = "Arc<dyn Fn(Arc<String>, i32) -> temper_core::Result<Option<Arc<String>>> + Send + Sync>";
         let alias = |vis, name: &str, generics: &str, params: Vec<&str>, result: Option<&str>| {
             Item::TypeAlias {
+                doc: Vec::new(),
                 vis,
                 name: name.into(),
                 generics: generics.into(),

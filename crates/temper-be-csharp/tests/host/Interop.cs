@@ -98,7 +98,8 @@ static class Interop
         Console.WriteLine($"shapes {string.Join(",", ordered)} {string.Join(",", tagged)} {kept.Count} {AsyncTurnsGlobal.WideApplied(ends)} {summed} {aboveOne(2)}");
 
         // An `orelse` around a callback that may bubble also catches what
-        // the host's function throws, as its own failure (RFC 667's F10).
+        // the host's function throws, as its own failure (RFC 667's F10
+        // `host-function-types`).
         var guarded = AsyncTurnsGlobal.Guarded(n => n * 3, 2);
         var failed = AsyncTurnsGlobal.Guarded(n => throw new InvalidOperationException("host"), 2);
         Console.WriteLine($"guarded {guarded} {failed}");

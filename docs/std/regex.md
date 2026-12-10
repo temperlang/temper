@@ -30,7 +30,7 @@ through the dialect and the data model. A named group is `(?name=…)`.
 |---|---|
 | `found(text)` | Whether the pattern matches anywhere in `text` |
 | `find(text, begin)` | The first `Match` from `begin`, or bubbles if none |
-| `replace(text, format)` | Replaces each match with `format(match)` |
+| `replace(text, replacer)` | Replaces each match with `replacer(match)` |
 | `split(text)` | The parts between matches |
 | `Match.full`, `Match.groups` | The whole match, and named groups, each a `Group` |
 | `Group.name`, `value`, `begin`, `end` | A group's name, text, and where it is |

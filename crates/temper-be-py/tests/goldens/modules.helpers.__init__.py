@@ -28,6 +28,7 @@ def int_doubled(x: int, /) -> int:
 
 
 Rule: _TypeAlias = _Callable[[int], int]
+'Parameters: `x`.'
 
 
 def applied(rule: Rule, x: int, /) -> int:

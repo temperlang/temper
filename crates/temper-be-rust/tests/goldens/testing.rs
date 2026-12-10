@@ -22,7 +22,7 @@ pub fn twice(n: i32) -> i32 {
     n.wrapping_mul(2)
 }
 
-#[allow(dead_code)]
+/// Parameters: `n`.
 pub(crate) type Step = Arc<dyn Fn(i32) -> i32 + Send + Sync>;
 
 pub(crate) fn stepped(f: Step, n: i32) -> i32 {

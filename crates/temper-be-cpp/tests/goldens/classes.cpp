@@ -38,7 +38,7 @@ struct IntFailing;
 template <class T>
 struct AnyFailing;
 
-using LooseEq = std::function<bool(std::shared_ptr<Loose>, std::shared_ptr<Loose>)>;
+using LooseEq = std::function<bool(std::shared_ptr<Loose> a, std::shared_ptr<Loose> b)>;
 
 struct Shape : public virtual temper::core::AnyValueBase {
   virtual int32_t get_area() const = 0;

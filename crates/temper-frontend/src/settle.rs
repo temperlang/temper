@@ -657,8 +657,9 @@ impl Settle {
     /// Expands the `fn` literal that initializes a `let`, before its name
     /// is declared. An untyped one, `let f = fn (…) { … }`, then has the
     /// form `let f(…) { … }` gives and declares a function as that does
-    /// ([`core::declared_fn`], F6), visible all through its block; a
-    /// typed one's name is visible from its literal on ([`Self::declare`]).
+    /// ([`core::declared_fn`], F6 `literals-in-lets`), visible all through
+    /// its block; a typed one's name is visible from its literal on
+    /// ([`Self::declare`]).
     fn expand_fn_init(
         &mut self,
         let_node: NodeId,

@@ -2831,10 +2831,11 @@ log true true false
 
 === an untyped let of a literal declares a function
 // An untyped `let f = fn (…) { … }` declares a function, exactly as `let
-// f(…) { … }` does (F1): hoisted (used before it), recursive by its own
-// name, callable, and passed by reference where a @fun interface is
-// wanted, at top level (f, fact) and inside a function (g). It needs the
-// same types: `bad` and `badDecl` both lack a return type.
+// f(…) { … }` does (F6 `literals-in-lets`): hoisted (used before it),
+// recursive by its own name, callable, and passed by reference where a
+// @fun interface is wanted, at top level (f, fact) and inside a function
+// (g). It needs the same types: `bad` and `badDecl` both lack a return
+// type.
 @fun interface Pred(x: Int): Boolean;
 @fun interface Step(n: Int): Int;
 let check(p: Pred, x: Int): Boolean { p(x) }
@@ -2896,8 +2897,8 @@ console.log("${early} ${f(1)} ${outer()} ${check(f, -1)}");
       " "
       (Call check:2 f:4 (Call - 1))))
   #void)
-error 629..629: Explicit return type required
 error 651..651: Explicit return type required
+error 673..673: Explicit return type required
 log 24 true true false
 
 === a typed literal calls itself by its let's name
@@ -3597,17 +3598,17 @@ error 3552..3577: Cannot assign to Consumer<String> (apply(item: String): Void) 
 log true true true false
 
 === a generic function as a value takes the interface's type arguments
-// F5: a reference to a generic function is specialized, its type
-// parameters solved from the `@fun` interface wanted as a call's are
-// from its arguments, so `id` where a `Mapper<String, String>` is wanted
-// is `id<String>`, at each place a reference goes: a typed `let`, an
-// argument, a result, a field, a list's element, and a conversion (c);
-// written type arguments say it outright (explicit). A parameter may
-// take a wider type than `apply`'s (`T?` for `Int`, p). A generic
-// static (w) or instance method (pr) is the same; inside generic code
-// an outer type parameter may solve one (keep); and as a generic call's
-// argument, it's solved with the call, from the other arguments (ids,
-// twice).
+// F5 `target-typed-values`: a reference to a generic function is
+// specialized, its type parameters solved from the `@fun` interface
+// wanted as a call's are from its arguments, so `id` where a
+// `Mapper<String, String>` is wanted is `id<String>`, at each place a
+// reference goes: a typed `let`, an argument, a result, a field, a
+// list's element, and a conversion (c); written type arguments say it
+// outright (explicit). A parameter may take a wider type than `apply`'s
+// (`T?` for `Int`, p). A generic static (w) or instance method (pr) is
+// the same; inside generic code an outer type parameter may solve one
+// (keep); and as a generic call's argument, it's solved with the call,
+// from the other arguments (ids, twice).
 let id<T>(x: T): T { x }
 let isSome<T>(x: T?): Boolean { x != null }
 let first<A, B>(a: A, b: B): A { a }
@@ -4932,11 +4933,11 @@ error 50..54: Actual arguments do not match signature: (Int32) -> Int32 expected
 Failed: Actual arguments do not match signature: (Int32, Int32) -> Int32 expected [Int32, Int32], but got [Int32?, Int32]
 
 === bare function types are errors
-// F1: function types are named, so `fn (A): R` isn't a type anywhere a
-// type goes (a to n, Alias, a result, o, and a bound, q and B). It's
-// still typed as the function type it would be, so checking goes on
-// (z1), with no other error for a literal it wants (o). Function
-// literals, typed by the type wanted, stay (ok).
+// F1 `only-fun-interfaces`: function types are named, so `fn (A): R`
+// isn't a type anywhere a type goes (a to n, Alias, a result, o, and a
+// bound, q and B). It's still typed as the function type it would be,
+// so checking goes on (z1), with no other error for a literal it wants
+// (o). Function literals, typed by the type wanted, stay (ok).
 let a(f: fn (Int): Boolean): Void {}
 let b(f: fn (String): Void): Void {}
 let c(f: fn (Int): String): Void {}
@@ -4988,33 +4989,34 @@ let lit = ok(fn (x: Int): Int { x + 1 });
     (Fn (Let ^f:38 (Call <> Mapper Int Int)) Int (Block (Call f:38 1))))
   (Let ^lit:19 (Call ok:18 (Fn (Let ^x:39 Int) Int (Block (Call + x:39 1)))))
   #void)
-error 336..353: `fn (Int): Boolean` isn't a type; use a @fun interface
-error 373..390: `fn (String): Void` isn't a type; use a @fun interface
-error 410..426: `fn (Int): String` isn't a type; use a @fun interface
-error 446..456: `fn (): Int` isn't a type; use a @fun interface
-error 476..494: `fn (Int, Int): Int` isn't a type; use a @fun interface
-error 514..535: `fn (Int, String): Int` isn't a type; use a @fun interface
-error 555..577: `fn (String, Int): Void` isn't a type; use a @fun interface
-error 597..622: `fn (String, Int): Boolean` isn't a type; use a @fun interface
-error 642..653: `fn (): Void` isn't a type; use a @fun interface
-error 673..700: `fn (Int): Int throws Bubble` isn't a type; use a @fun interface
-error 720..743: `fn (Int, Int, Int): Int` isn't a type; use a @fun interface
-error 766..779: `fn (Int): Int` isn't a type; use a @fun interface
-error 797..810: `fn (Int): Int` isn't a type; use a @fun interface
-error 835..848: `fn (Int): Int` isn't a type; use a @fun interface
-error 858..871: `fn (Int): Int` isn't a type; use a @fun interface
-error 874..875: Cannot assign to a function of Int32 returning Int32 from Int32
-error 886..899: `fn (Int): Int` isn't a type; use a @fun interface
-error 943..956: `fn (Int): Int` isn't a type; use a @fun interface
-error 991..1004: `fn (Int): Int` isn't a type; use a @fun interface
+error 358..375: `fn (Int): Boolean` isn't a type; use a @fun interface
+error 395..412: `fn (String): Void` isn't a type; use a @fun interface
+error 432..448: `fn (Int): String` isn't a type; use a @fun interface
+error 468..478: `fn (): Int` isn't a type; use a @fun interface
+error 498..516: `fn (Int, Int): Int` isn't a type; use a @fun interface
+error 536..557: `fn (Int, String): Int` isn't a type; use a @fun interface
+error 577..599: `fn (String, Int): Void` isn't a type; use a @fun interface
+error 619..644: `fn (String, Int): Boolean` isn't a type; use a @fun interface
+error 664..675: `fn (): Void` isn't a type; use a @fun interface
+error 695..722: `fn (Int): Int throws Bubble` isn't a type; use a @fun interface
+error 742..765: `fn (Int, Int, Int): Int` isn't a type; use a @fun interface
+error 788..801: `fn (Int): Int` isn't a type; use a @fun interface
+error 819..832: `fn (Int): Int` isn't a type; use a @fun interface
+error 857..870: `fn (Int): Int` isn't a type; use a @fun interface
+error 880..893: `fn (Int): Int` isn't a type; use a @fun interface
+error 896..897: Cannot assign to a function of Int32 returning Int32 from Int32
+error 908..921: `fn (Int): Int` isn't a type; use a @fun interface
+error 965..978: `fn (Int): Int` isn't a type; use a @fun interface
+error 1013..1026: `fn (Int): Int` isn't a type; use a @fun interface
 
 === a function literal after an operator
 // `fn (…): R { … }` is a function literal wherever a value goes, as an
 // operator's right operand too (a, b, c, d, e), where the `: R` once went
 // with the whole operation. A function type still goes where a type does
 // (t, u), and is an error there. `==` of a function (c) is an error
-// (F2), and `!` of one a type error (d); b's literal has no @fun
-// interface wanted (F5); c fails first when run.
+// (F2 `only-apply`), and `!` of one a type error (d); b's literal has no
+// @fun interface wanted (F5 `target-typed-values`); c fails first when
+// run.
 @fun interface Pred(x: Int): Boolean;
 let m: Pred? = null;
 let a: Pred = m ?? fn (x: Int): Boolean { x > 0 };
@@ -5051,19 +5053,20 @@ let u: List<fn (Int): Boolean> = [];
   (Let ^t:7 (Call FnType Int (Call ? Boolean)) null)
   (Let ^u:8 (Call <> List (Call FnType Int Boolean)) (Call list))
   #void)
-error 560..590: A function literal needs a @fun interface type here: give it one, as in `let p: Predicate<Int> = …`
-error 600..635: Pred is a @fun interface, whose values don't support infix `==`
-error 646..676: Expected subtype of Boolean, but got a function of Int32 returning Boolean
-error 743..761: `fn (Int): Boolean?` isn't a type; use a @fun interface
-error 764..768: Expected subtype of a function of Int32 returning Boolean?, but got a function of Int32 returning Boolean?, or null
-error 782..799: `fn (Int): Boolean` isn't a type; use a @fun interface
+error 598..628: A function literal needs a @fun interface type here: give it one, as in `let p: Predicate<Int> = …`
+error 638..673: Pred is a @fun interface, whose values don't support infix `==`
+error 684..714: Expected subtype of Boolean, but got a function of Int32 returning Boolean
+error 781..799: `fn (Int): Boolean?` isn't a type; use a @fun interface
+error 802..806: Expected subtype of a function of Int32 returning Boolean?, but got a function of Int32 returning Boolean?, or null
+error 820..837: `fn (Int): Boolean` isn't a type; use a @fun interface
 log true
 Failed: Pred is a @fun interface, whose values don't support infix `==`
 
 === apply has no optional parameters
 // A host's function type has no optional parameters, so a `@fun`
-// interface's `apply` has none (F1), short form or long. Kotlin Temper
-// accepts them, and tmpl stopped at a call that left one out.
+// interface's `apply` has none (F1 `only-fun-interfaces`), short form
+// or long. Kotlin Temper accepts them, and tmpl stopped at a call that
+// left one out.
 @fun interface Opt(x: Int, y: Int = 1): Int;
 @fun interface Long { apply(x: Int, y: Int = 2): Int; }
 --- settled
@@ -5074,15 +5077,15 @@ Failed: Pred is a @fun interface, whose values don't support infix `==`
   (Interface
     ^Long:1
     (Method ^apply:7 (Signature (Let ^x:8 Int) (Let ^y:9 Int 2) Int))))
-error 228..229: @fun interface Opt's apply may not have an optional parameter, y
-error 282..283: @fun interface Long's apply may not have an optional parameter, y
+error 253..254: @fun interface Opt's apply may not have an optional parameter, y
+error 307..308: @fun interface Long's apply may not have an optional parameter, y
 
 === a @fun interface's signature never reaches itself
 // Hosts' function type aliases can't recurse, so a `@fun` interface's
-// signature never names the interface (F1): directly (Rec, Back),
-// through other `@fun` interfaces (A and B, each reported), or through
-// type arguments (Listed, Mapped); through a class it's fine
-// (ThroughClass).
+// signature never names the interface (F1 `only-fun-interfaces`):
+// directly (Rec, Back), through other `@fun` interfaces (A and B, each
+// reported), or through type arguments (Listed, Mapped); through a
+// class it's fine (ThroughClass).
 @fun interface Rec(r: Rec): Int;
 @fun interface Back(x: Int): Back?;
 @fun interface A(b: B): Int;
@@ -5110,17 +5113,18 @@ class Box(public r: ThroughClass) {}
     (Method ^apply:29 (Signature (Let ^b:30 Box:6) Int)))
   (Class ^Box:6 (Param ^r:27 ThroughClass:7))
   #void)
-error 306..309: @fun interface Rec's signature may not name Rec itself
-error 339..343: @fun interface Back's signature may not name Back itself
-error 375..376: @fun interface A's signature may not name A itself through B
-error 404..405: @fun interface B's signature may not name B itself through A
-error 433..439: @fun interface Listed's signature may not name Listed itself
-error 478..484: @fun interface Mapped's signature may not name Mapped itself
+error 328..331: @fun interface Rec's signature may not name Rec itself
+error 361..365: @fun interface Back's signature may not name Back itself
+error 397..398: @fun interface A's signature may not name A itself through B
+error 426..427: @fun interface B's signature may not name B itself through A
+error 455..461: @fun interface Listed's signature may not name Listed itself
+error 500..506: @fun interface Mapped's signature may not name Mapped itself
 
 === p.apply(x) is p(x)
 // A `@fun` value's only member is `apply`, and calling it is calling the
-// value (F2): a parameter's, a narrowed nullable's, a generic role's, a
-// `Void` one's in statement position, and a module-level literal's.
+// value (F2 `only-apply`): a parameter's, a narrowed nullable's, a
+// generic role's, a `Void` one's in statement position, and a
+// module-level literal's.
 @fun interface Pred(x: Int): Boolean;
 let check(p: Pred, x: Int): Boolean { p.apply(x) }
 let maybe(p: Pred?): String {
@@ -5189,11 +5193,11 @@ log true false true none a 3
 
 === a @fun value has no other members
 // Hosts' functions share no members, so a `@fun` value has none but
-// `apply` (F2), and `apply` only called: `p.apply` uncalled is `p`.
-// `==` is no member either, and its error suggests no `@operator`
-// method. A core role's value (k) is the same. A string template shows
-// a part by its `toString()`, so a `@fun` value there is the same error,
-// nullable or not.
+// `apply` (F2 `only-apply`), and `apply` only called: `p.apply` uncalled
+// is `p`. `==` is no member either, and its error suggests no
+// `@operator` method. A core role's value (k) is the same. A string
+// template shows a part by its `toString()`, so a `@fun` value there is
+// the same error, nullable or not.
 @fun interface Pred(x: Int): Boolean;
 let run(p: Pred, q: Pred, k: Predicate<Int>, m: Pred?): Void {
   let r: Pred = p.apply;
@@ -5224,15 +5228,15 @@ let run(p: Pred, q: Pred, k: Predicate<Int>, m: Pred?): Void {
         (Call (Call . k:7 \test) 1)
         (Call (Call . console \log) (Call cat p:5 " and " k:7 " and " m:8))
         #void))))
-error 539..545: Pred is a @fun interface, whose values don't support infix `==`
-error 560..566: Predicate<Int32> is a @fun interface, whose values don't support infix `==`
-error 488..495: p.apply is only called, as p.apply(…); for the function itself, use `p`
-error 511..521: Pred is a @fun interface, whose only member is apply, not toString
-error 578..584: Pred is a @fun interface, whose only member is apply, not size
-error 588..594: Predicate<Int32> is a @fun interface, whose only member is apply, not test
-error 616..617: Pred is a @fun interface, whose only member is apply, not toString
-error 625..626: Predicate<Int32> is a @fun interface, whose only member is apply, not toString
-error 634..635: Pred is a @fun interface, whose only member is apply, not toString
+error 552..558: Pred is a @fun interface, whose values don't support infix `==`
+error 573..579: Predicate<Int32> is a @fun interface, whose values don't support infix `==`
+error 501..508: p.apply is only called, as p.apply(…); for the function itself, use `p`
+error 524..534: Pred is a @fun interface, whose only member is apply, not toString
+error 591..597: Pred is a @fun interface, whose only member is apply, not size
+error 601..607: Predicate<Int32> is a @fun interface, whose only member is apply, not test
+error 629..630: Pred is a @fun interface, whose only member is apply, not toString
+error 638..639: Predicate<Int32> is a @fun interface, whose only member is apply, not toString
+error 647..648: Pred is a @fun interface, whose only member is apply, not toString
 
 === a template's part shows by its toString, as a call of it does
 // A string template shows each part by its `toString()`, so a part whose
@@ -5283,10 +5287,10 @@ error 471..474: No member toString in List<Int32>
 
 === method references bind early
 // A method reference evaluates its receiver once, where it stands
-// (F5): a module `var` reassigned later (early), a local `var`
-// reassigned (g), and a receiver with a side effect (fromMade), made
-// once. Top-level statements run in dependency order (crate::order), so
-// the module `var` is reassigned in a function.
+// (F5 `target-typed-values`): a module `var` reassigned later (early),
+// a local `var` reassigned (g), and a receiver with a side effect
+// (fromMade), made once. Top-level statements run in dependency order
+// (crate::order), so the module `var` is reassigned in a function.
 class C(public n: Int) { public get(): Int { n } }
 @fun interface Sup(): Int;
 var c = new C(1);
@@ -5351,13 +5355,13 @@ log 1 2 3 4 1 10 10 1
 
 === a function value takes its @fun interface from where it stands
 // A function literal or reference takes the @fun interface its place
-// wants (F5), so one where none is wanted is an error: where AnyValue is
-// wanted (a, b), in an untyped list literal (c), and as an argument for
-// a bare type parameter that nothing else solves (d, e); an untyped
-// `var`'s is "a function literal needs a type wanted". A typed list (ok1), explicit type arguments (ok2,
-// ok3), a call's other arguments (ok4), and a call's own type wanted
-// (ok5, ok6), as for `[]` and `null`, give one. Kotlin Temper accepts all
-// of these.
+// wants (F5 `target-typed-values`), so one where none is wanted is an
+// error: where AnyValue is wanted (a, b), in an untyped list literal
+// (c), and as an argument for a bare type parameter that nothing else
+// solves (d, e); an untyped `var`'s is "a function literal needs a type
+// wanted". A typed list (ok1), explicit type arguments (ok2, ok3), a
+// call's other arguments (ok4), and a call's own type wanted (ok5, ok6),
+// as for `[]` and `null`, give one. Kotlin Temper accepts all of these.
 @fun interface Step(n: Int): Int;
 let inc(x: Int): Int { x + 1 }
 let keep<T>(x: T): T { x }
@@ -5440,18 +5444,19 @@ let bad(): Void {
         (Let ^d:27 (Call keep:2 inc:1))
         (Let ^e:28 (Call keep:2 (Fn (Let ^x:31 Int) Int (Block x:31))))
         #void))))
-error 1070..1092: A function literal needs a @fun interface type here, not AnyValue
-error 1114..1117: inc needs a @fun interface type here, not AnyValue
-error 1130..1152: A function literal needs a @fun interface type here: give it one, as in `let p: Predicate<Int> = …`
-error 1154..1157: inc needs a @fun interface type here: give it one, as in `let p: Predicate<Int> = …`
+error 1092..1114: A function literal needs a @fun interface type here, not AnyValue
+error 1136..1139: inc needs a @fun interface type here, not AnyValue
+error 1152..1174: A function literal needs a @fun interface type here: give it one, as in `let p: Predicate<Int> = …`
+error 1176..1179: inc needs a @fun interface type here: give it one, as in `let p: Predicate<Int> = …`
 log 3 2 22 3 3 2
 
 === R solved from a literal's body and a reference's result
 // A generic call's type parameter that only a function literal's
 // result binds is solved from the literal's body, its parameters typed
-// by the rest of the call (F5): `map`'s result type here, at module
-// level and in a function, as a reference's declared result solves it
-// (s3). So each list's elements have that type, and `bad` is an error.
+// by the rest of the call (F5 `target-typed-values`): `map`'s result
+// type here, at module level and in a function, as a reference's
+// declared result solves it (s3). So each list's elements have that
+// type, and `bad` is an error.
 let ls = [1, 2, 3];
 let show(x: Int): String { "<${x}>" }
 let s1 = ls.map { x => x.toString() };
@@ -5490,7 +5495,7 @@ console.log("${first} ${third} ${outer()}");
   (Let ^third:6 String (Call [] s3:3 2))
   (Call (Call . console \log) (Call cat first:5 " " third:6 " " (Call outer:4)))
   #void)
-error 565..570: Cannot assign to String from Int32
+error 590..595: Cannot assign to String from Int32
 log 1 <3> 6
 
 === targets through when, Pred?, and ??
@@ -5643,9 +5648,10 @@ log true
 
 === a generic function literal is only an untyped let's value
 // An untyped `let`'s generic literal declares a generic function (id),
-// as `let id<T>(…) { … }` does (F1). Anywhere else it would be a generic
-// function value, which hosts don't have, so it's an error: a typed
-// `let`'s value (g, k, bounded too), an operand (n), or an argument (u).
+// as `let id<T>(…) { … }` does (F6 `literals-in-lets`). Anywhere else it
+// would be a generic function value, which hosts don't have, so it's an
+// error: a typed `let`'s value (g, k, bounded too), an operand (n), or
+// an argument (u).
 @fun interface IntOp(x: Int): Int;
 let id = fn<T> (x: T): T { x };
 let use(f: IntOp): Int { f(1) }
@@ -5690,10 +5696,10 @@ console.log("${id(1)} ${id("a")}");
         #void)))
   (Call (Call . console \log) (Call cat (Call id:1 1) " " (Call id:1 "a")))
   #void)
-error 460..481: A generic function literal can't be a value; give apply's types instead
-error 500..536: A generic function literal can't be a value; give apply's types instead
-error 571..592: A generic function literal can't be a value; give apply's types instead
-error 608..629: A generic function literal can't be a value; give apply's types instead
+error 482..503: A generic function literal can't be a value; give apply's types instead
+error 522..558: A generic function literal can't be a value; give apply's types instead
+error 593..614: A generic function literal can't be a value; give apply's types instead
+error 630..651: A generic function literal can't be a value; give apply's types instead
 log 1 a
 
 === a conversion's argument takes the type wanted through branches

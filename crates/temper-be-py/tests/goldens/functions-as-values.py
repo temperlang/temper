@@ -14,6 +14,7 @@ def _hello(how: str, /) -> None:
 
 
 _StringSink: _TypeAlias = _Callable[[str], None]
+'Parameters: `s`.'
 
 
 def _call_it(f: _StringSink, /) -> None:

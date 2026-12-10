@@ -2003,7 +2003,7 @@ as `let p: Pred = fn …`, it holds a function value instead, which may
 call itself by `p` too. A `var` of a function needs a declared type, a
 [`@fun` interface](types.md#function-types), and its literal can't name
 the `var`, which may hold another function by then. Only an untyped
-`let` may hold a generic literal, `fn<T> (x: T): T { x }`, which
+`let` may hold a generic literal, `fn<T>(x: T): T { x }`, which
 declares a generic function; no function value is generic.
 
 ```temper

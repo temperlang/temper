@@ -43,7 +43,8 @@ end)
 print("passing " .. table.concat(passed, ","))
 
 -- An `orelse` around a callback that may bubble also catches what the
--- host's function raises, as its own failure (RFC 667's F10).
+-- host's function raises, as its own failure (RFC 667's F10
+-- `host-function-types`).
 print("guarded " .. turns.guarded(function(n)
   return n * 3
 end, 2) .. " " .. turns.guarded(function(n)

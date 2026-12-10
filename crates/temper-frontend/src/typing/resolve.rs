@@ -232,7 +232,8 @@ impl Settle {
                             // from may have changed since. So is a typed
                             // name for a generic function, `let m:
                             // Mapper<String, String> = id`, whose value
-                            // is `id` specialized, not `id` (F5).
+                            // is `id` specialized, not `id` (F5
+                            // `target-typed-values`).
                             Some((other, NodeKind::RightName)) if !symbol.mutable && depth < 8 => {
                                 let typed = core::let_parts(tree, decl).1.is_some();
                                 let found = self.resolve_callee_in(other, depth + 1);
@@ -357,7 +358,7 @@ impl Settle {
             _ => None,
         };
         // Mismatched final builtin types are an error already, and a
-        // `@fun` interface's values have no `==` (F2).
+        // `@fun` interface's values have no `==` (F2 `only-apply`).
         if (final_name(a).is_some() && final_name(b).is_some())
             || types.is_fun_interface(a)
             || types.is_fun_interface(b)

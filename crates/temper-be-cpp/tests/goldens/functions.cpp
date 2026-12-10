@@ -25,20 +25,20 @@ struct Dog;
 struct TagBox;
 
 using Counter = std::function<int32_t()>;
-using IntOp = std::function<int32_t(int32_t)>;
-using Step = std::function<int32_t(int32_t)>;
+using IntOp = std::function<int32_t(int32_t x)>;
+using Step = std::function<int32_t(int32_t n)>;
 template <class A, class B>
-using Mapping = std::function<B(A)>;
-using IntOrder = std::function<int32_t(int32_t, int32_t)>;
-using MaybeInt = std::function<temper::core::NullableParam<int32_t>(int32_t)>;
-using Pred = std::function<bool(int32_t)>;
-using IntCheck = std::function<bool(int32_t)>;
+using Mapping = std::function<B(A a)>;
+using IntOrder = std::function<int32_t(int32_t a, int32_t b)>;
+using MaybeInt = std::function<temper::core::NullableParam<int32_t>(int32_t n)>;
+using Pred = std::function<bool(int32_t x)>;
+using IntCheck = std::function<bool(int32_t n)>;
 template <class A, class B>
-using Flip = std::function<A(B)>;
+using Flip = std::function<A(B b)>;
 template <class T>
-using Tagged = std::function<int32_t(int32_t)>;
+using Tagged = std::function<int32_t(int32_t x)>;
 template <class T>
-using Namer = std::function<temper::core::Str(T)>;
+using Namer = std::function<temper::core::Str(T x)>;
 
 struct Scaler : public std::enable_shared_from_this<Scaler> {
   static std::shared_ptr<Scaler> make();
@@ -1199,7 +1199,9 @@ void global_init_init() {
     std::shared_ptr<std::vector<std::shared_ptr<core::AnyValueBase>>> mixed = core::List::make<std::shared_ptr<core::AnyValueBase>>(core::any_box(positive), core::any_box(1), core::any_box(TEMPER_STR("two")), core::any_box(doubler));
     std::shared_ptr<core::Mapped::Ordered<core::Str, std::shared_ptr<core::AnyValueBase>>> anyMap = core::Map::make<core::Str, std::shared_ptr<core::AnyValueBase>>(core::List::make<std::shared_ptr<core::Pair<core::Str, std::shared_ptr<core::AnyValueBase>>>>(core::PairFactory::make<core::Str, std::shared_ptr<core::AnyValueBase>>(TEMPER_STR("p"), anyPositive)));
     std::shared_ptr<core::AnyValueBase> maybeAny = core::any_box(maybeDouble);
-    core::Console::log(temper_globals::console.value, "any " + std::to_string(core::List::length<std::shared_ptr<core::AnyValueBase>>(mixed)) + " " + std::to_string(core::Mapped::length<core::Str, std::shared_ptr<core::AnyValueBase>>(anyMap)) + " " + core::Boolean::toString(maybeAny != nullptr));
+    core::NullableParam<int32_t> maybeInt = positive(2) ? core::NullableParam<int32_t>(3) : nullptr;
+    std::shared_ptr<core::AnyValueBase> maybeAnyInt = core::any_box(maybeInt);
+    core::Console::log(temper_globals::console.value, "any " + std::to_string(core::List::length<std::shared_ptr<core::AnyValueBase>>(mixed)) + " " + std::to_string(core::Mapped::length<core::Str, std::shared_ptr<core::AnyValueBase>>(anyMap)) + " " + core::Boolean::toString(maybeAny != nullptr) + " " + core::Boolean::toString(maybeAnyInt != nullptr));
     Flip<int32_t, core::Str> flip = [](core::Str s) -> int32_t { if (s == TEMPER_STR("abc")) { return 3; } else { return 0; } };
     Tagged<bool> tag = [](int32_t x) -> int32_t { return core::Int::add(x, 1); };
     Namer<std::shared_ptr<Dog>> namer = [](std::shared_ptr<Dog> d) -> core::Str { return "<" + d->name + ">"; };

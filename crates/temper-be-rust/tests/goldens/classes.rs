@@ -627,7 +627,7 @@ pub(crate) fn shape(x: Shape) -> Shape {
     x.clone()
 }
 
-#[allow(dead_code)]
+/// Parameters: `a`, `b`.
 pub(crate) type LooseEq = Arc<dyn Fn(Option<Loose>, Option<Loose>) -> bool + Send + Sync>;
 
 pub(crate) fn compared(eq: LooseEq) -> Arc<String> {

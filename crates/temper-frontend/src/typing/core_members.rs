@@ -1208,10 +1208,10 @@ mod tests {
     }
 
     /// Core's `@fun` interfaces are the builtin types its declarations
-    /// mark `@fun`, F3's role names, each generic with an `apply`, read
-    /// from the short form, `@fun export interface Mapper<T, R extends
-    /// AnyValue>(item: T): R;`, with its parameters' names and its
-    /// type parameters' bounds.
+    /// mark `@fun`, the role names of F3 `core-role-names`, each generic
+    /// with an `apply`, read from the short form, `@fun export interface
+    /// Mapper<T, R extends AnyValue>(item: T): R;`, with its parameters'
+    /// names and its type parameters' bounds.
     #[test]
     fn fun_interfaces_are_cores_marked_fun() {
         let funs: Vec<&str> = TYPES

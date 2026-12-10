@@ -26,6 +26,7 @@ public static class HelpersGlobal
         return rule(x);
     }
 
+    /// <returns><c>int Rule(int x)</c></returns>
     public static Rule RuleOf(int k)
     {
         return (int x) => x + k;

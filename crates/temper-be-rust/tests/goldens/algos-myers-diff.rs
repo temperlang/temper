@@ -137,6 +137,7 @@ pub fn format_patch(patch: Patch<Arc<String>>) -> temper_core::Result<Arc<String
     Ok(formatted.clone())
 }
 
+/// Parameters: `a`, `b`.
 pub type Equivalence<T> = Arc<dyn Fn(T, T) -> bool + Send + Sync>;
 
 static CHANGE_TYPE_UNCHANGED: OnceLock<Arc<String>> = OnceLock::new();

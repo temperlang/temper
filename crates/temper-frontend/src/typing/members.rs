@@ -309,8 +309,9 @@ impl Settle {
         Some((made, self.scopes.type_builtin(tree, base)?, given))
     }
 
-    /// The type a call `new Mapper(f)`, as `Mapper(f)` becomes, converts
-    /// `f` to, for core's `@fun` interface `Mapper`: given its type
+    /// The type a conversion `Mapper(f)` (internally the call `new
+    /// Mapper(f)`, which a user can't write) converts `f` to, for core's
+    /// `@fun` interface `Mapper`: given its type
     /// arguments, as `Mapper<Int, String>(f)`; else the type wanted there,
     /// if it's a `Mapper`, so `f` need only fit it, as for a library's
     /// ([`Settle::converted_type_args`]); else with each type parameter
@@ -401,7 +402,8 @@ impl Settle {
     }
 
     /// The one parameter of a conversion to core's `@fun` interface, as
-    /// `new Mapper(f)` ([`Settle::builtin_conversion_type`]): the function
+    /// `Mapper(f)`, internally `new Mapper(f)`
+    /// ([`Settle::builtin_conversion_type`]): the function
     /// type its `apply` has for that type, which `f` must fit.
     pub(super) fn builtin_conversion_params(
         &mut self,
@@ -443,9 +445,10 @@ impl Settle {
         }
     }
 
-    /// The parameters of a class's constructor. A `@fun` interface's,
-    /// as `Check(p)` becomes `new Check(p)`, takes one function value whose signature fits
-    /// its `apply`'s, naming its own type parameters.
+    /// The parameters of a class's constructor. A `@fun` interface's, for
+    /// a conversion `Check(p)`, internally `new Check(p)` (which a user
+    /// can't write), takes one function value whose signature fits its
+    /// `apply`'s, naming its own type parameters.
     pub(super) fn constructor_type(&mut self, class: NodeId) -> Vec<Param> {
         if self.lib.tree.data(class) & CLASS_FUN != 0 {
             return match self.fun_interface_sig(class) {

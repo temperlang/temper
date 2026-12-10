@@ -74,8 +74,8 @@ Replace and split functions are also available. Both apply to all matches in
 the string, replacing all or splitting at all.
 
 ```
-  public replace(text: String, format: Replacer): String {
-    compiled().replace(text, format)
+  public replace(text: String, replacer: Replacer): String {
+    compiled().replace(text, replacer)
   }
 
   public split(text: String): List<String> {
@@ -436,8 +436,8 @@ are more efficient to use repeatedly.
     compiledFind(compiled, text, begin, regexRefs)
   }
 
-  public replace(text: String, format: Replacer): String {
-    compiledReplace(compiled, text, format, regexRefs)
+  public replace(text: String, replacer: Replacer): String {
+    compiledReplace(compiled, text, replacer, regexRefs)
   }
 
   public split(text: String): List<String> {
@@ -466,7 +466,7 @@ TODO(tjp, regex): Any static checking for stable frontend regex values?
   private compiledReplace(
     compiled: AnyValue,
     text: String,
-    format: Replacer,
+    replacer: Replacer,
     regexRefs: RegexRefs,
   ): String;
 

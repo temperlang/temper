@@ -498,12 +498,12 @@ namespace temper {
                 return result.second;
             }
 
-            template<class T, class FormatFn, class RegexRefsT>
+            template<class T, class ReplacerFn, class RegexRefsT>
             Str compiledReplace(
             std::shared_ptr<T> self,
             std::shared_ptr<AnyValueBase> compiled,
             const Str& text,
-            FormatFn formatFn,
+            ReplacerFn replacer,
             std::shared_ptr<RegexRefsT> regexRefs
             ) {
                 std::shared_ptr<CompiledRegex> cr = std::dynamic_pointer_cast<CompiledRegex>(compiled);
@@ -530,7 +530,7 @@ namespace temper {
                     int32_t mBegin = fullGroup->get_begin();
                     int32_t mEnd = fullGroup->get_end();
                     result.append(text.data() + keepBegin, static_cast<size_t>(mBegin - keepBegin));
-                    Str replacement = formatFn(match);
+                    Str replacement = replacer(match);
                     result.append(replacement.data(), replacement.size());
                     keepBegin = mEnd;
                     if (mEnd > begin_pos) {

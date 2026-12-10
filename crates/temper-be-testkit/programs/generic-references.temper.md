@@ -1,29 +1,29 @@
 # Generic references
 
-Generic functions and methods as values (RFC 667's F5): each reference
-takes its type arguments from the `@fun` interface its place wants, so
-`identity` where a `Mapper<String, String>` is wanted is
-`identity<String>`, and no function value is itself generic, as hosts'
-lambdas, delegates, closures, and `std::function`s can't be. References
-are kept in lets, a nullable let, fields, and a list; passed to plain
-functions and to generic ones, which solve them with the call
-(`ns.map(identity)`); returned; converted between interfaces; given
-type arguments outright; and solved by a type parameter of the generic
-code around them. Generic statics are used as values and called
-directly (a class's that isn't generic, as C# and C++ don't call a
-generic class's statics yet), and instance methods are used as values,
-bound to their receivers, from outside their class and by bare name
-inside it. A reference whose parameter is wider than the interface's
-(`T?` for `Int`) goes through an adapter. Generic results and fields
-of role types, as `Mapper<T, T>`, are used at primitive type arguments,
-`Int` and `Float64`, which Java's interfaces for them differ by
-(`Function<Integer, Integer>` and `IntUnaryOperator`). Roles at `Int`
+Generic functions and methods as values (RFC 667's F5
+`target-typed-values`): each reference takes its type arguments from the
+`@fun` interface its place wants, so `identity` where a `Mapper<String,
+String>` is wanted is `identity<String>`, and no function value is
+itself generic, as hosts' lambdas, delegates, closures, and
+`std::function`s can't be. References are kept in lets, a nullable let,
+fields, and a list; passed to plain functions and to generic ones, which
+solve them with the call (`ns.map(identity)`); returned; converted
+between interfaces; given type arguments outright; and solved by a type
+parameter of the generic code around them. Generic statics are used as
+values and called directly (a class's that isn't generic, as C# and C++
+don't call a generic class's statics yet), and instance methods are used
+as values, bound to their receivers, from outside their class and by
+bare name inside it. A reference whose parameter is wider than the
+interface's (`T?` for `Int`) goes through an adapter. Generic results
+and fields of role types, as `Mapper<T, T>`, are used at primitive type
+arguments, `Int` and `Float64`, which Java's interfaces for them differ
+by (`Function<Integer, Integer>` and `IntUnaryOperator`). Roles at `Int`
 are also held inside other types (in a list, a map, a generic class's
-fields, one assigned, a role's parameter and result), nullable, from a generic
-function's nullable result, and read back out: called, passed to an
-`Int`-typed role parameter, and looped over. The exported generic functions keep
-their generic signatures (C#'s analyzers want an exported type
-parameter's name to start with `T`, so the others aren't exported).
+fields, one assigned, a role's parameter and result), nullable, from a
+generic function's nullable result, and read back out: called, passed to
+an `Int`-typed role parameter, and looped over. The exported generic
+functions keep their generic signatures (C#'s analyzers want an exported
+type parameter's name to start with `T`, so the others aren't exported).
 The log is what the interpreter gives.
 
     export let identity<T>(x: T): T { x }

@@ -20,7 +20,7 @@ pub(crate) fn hello(how: impl ToArcString) {
     println!("Called {how}!");
 }
 
-#[allow(dead_code)]
+/// Parameters: `s`.
 pub(crate) type StringSink = Arc<dyn Fn(Arc<String>) + Send + Sync>;
 
 pub(crate) fn call_it(f: StringSink) {

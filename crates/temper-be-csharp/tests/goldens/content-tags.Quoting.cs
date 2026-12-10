@@ -30,6 +30,7 @@ public class Quoting : IContextualAutoescapingAccumulator
         return new Picker(false);
     }
 
+    /// <returns><c>bool SameState(bool a, bool b)</c></returns>
     public static SameState SameStatePredicate()
     {
         return (bool a, bool b) => a == b;

@@ -130,6 +130,7 @@ def _mutual_recursion(x: _Sequence[int], /) -> None:
 
 
 _Handler: _TypeAlias = _Callable[[_T], None]
+'Parameters: `item`.'
 
 
 class _Hub(_Generic[_T]):

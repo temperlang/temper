@@ -469,8 +469,8 @@ fn hover_shows_fun_interface_shape() {
 }
 
 /// An untyped `let f = fn (…) { … }` declares a function, as `let g(…)
-/// { … }` does (F6): hover on a use shows the same, doc comment and
-/// all, and definition goes to its name.
+/// { … }` does (F6 `literals-in-lets`): hover on a use shows the same,
+/// doc comment and all, and definition goes to its name.
 #[test]
 fn hover_and_definition_of_let_of_literal() {
     let dir = std::env::temp_dir().join(format!("tempest-lsp-{}-letfn", std::process::id()));

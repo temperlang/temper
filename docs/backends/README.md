@@ -131,9 +131,10 @@ library, and a CMake project. Objects are `std::shared_ptr`s, and a
 library's namespace is its name. A class's static properties are read
 through accessor functions (`Rect::unit()`), read-only.
 
-A `@fun` interface is a `using` alias of its `std::function`, `using
-Tick = std::function<void(int32_t)>;`, so C++ code passes any lambda
-that fits; core's role names are the `std::function` itself.
+A `@fun` interface is a `using` alias of its `std::function`, its
+parameters named, `using Tick = std::function<void(int32_t i)>;`, so C++
+code passes any lambda that fits; core's role names are the
+`std::function` itself.
 
 Generated code compiles without warnings under `-Wall -Wextra
 -Wpedantic -Werror`, and is tested under AddressSanitizer, UBSan, and
@@ -193,8 +194,9 @@ non-generic one by a `using` alias, `using IntOp = System.Func<int,
 int>;`, unless another name clashes with it; aliases are only the
 file's, so callers see `Func<int, int>`, and a generic one stays its
 delegate, as C#'s aliases take no type parameters. `Func` and
-`Action` take at most 16 parameters, so a function type with more is
-an error ("not yet").
+`Action` take at most 16 parameters, so an interface with more is a
+`delegate` of its own name, `public delegate int Wide(int a1, …, int
+a17);`.
 
 [Temper nullable types][CsOrNull], such as `A?`, translate to nullable
 value types or nullable reference types. Nullable reference types need
@@ -334,8 +336,8 @@ JavaScript debugger shows the Temper code it came from.
 
 A `@fun` interface is a JSDoc `@callback` with its parameters' names,
 which the module's public file declares again as a `@typedef`, so
-TypeScript users name it (`import("lib/mod.js").Tick`) and pass any
-function that fits. Core's role names are written as function types.
+TypeScript users name it (`import("lib/mod").Tick` from another
+library) and pass any function that fits. Core's role names are written as function types.
 
 ### Tooling notes
 
@@ -388,8 +390,10 @@ returning Python's `None`.
 A `@fun` interface is a `TypeAlias` of its `Callable`, `Tick:
 TypeAlias = Callable[[int], None]`, so Python code passes any function
 that fits. Core's role names, and a generic interface whose signature
-names its type parameters out of order (a generic alias takes its type
-arguments in that order), are the `Callable` itself.
+leaves out a type parameter or names them out of order (a generic alias
+takes its type arguments in the order its signature names them), are
+the `Callable` itself. Since a `Callable` has no parameter names, the
+alias's docstring lists them.
 
 Temper default expressions are evaluated as needed, so they don't
 suffer the [singly evaluated default expression pitfall][default-pitfall].
@@ -422,9 +426,9 @@ threads. Generated code passes clippy.
 
 A `@fun` interface is a `type` alias of its function type, `pub type
 Tick = Arc<dyn Fn(i32) + Send + Sync>;`, so Rust code passes any
-closure in an `Arc`. One with a type parameter its signature doesn't
-name, which a Rust alias can't have, and core's role names are the
-function type itself.
+closure in an `Arc`; its doc comment names its parameters. One with a
+type parameter its signature doesn't name, which a Rust alias can't
+have, and core's role names are the function type itself.
 
 A generic class's statics are in an `impl` of their own, its type
 parameters given types that meet their bounds, `impl Box<()>`, so host

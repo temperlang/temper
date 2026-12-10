@@ -32,8 +32,8 @@ struct Picker;
 struct ContextualAutoescapingAccumulator;
 struct Quoting;
 
-using Callout = std::function<void(temper::core::Str, bool)>;
-using SameState = std::function<bool(bool, bool)>;
+using Callout = std::function<void(temper::core::Str problem, bool isError)>;
+using SameState = std::function<bool(bool a, bool b)>;
 
 struct Mark : public std::enable_shared_from_this<Mark> {
   temper::core::Str label;

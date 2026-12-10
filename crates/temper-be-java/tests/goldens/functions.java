@@ -882,7 +882,9 @@ public final class FunctionsGlobal {
         List<Object> mixed = List.<Object>of(positive, 1, "two", doubler);
         Map<String, Object> anyMap = Core.mapConstructor(List.<Entry<String, Object>>of(new SimpleImmutableEntry<String, Object>("p", anyPositive)));
         @Nullable Object maybeAny = maybeDouble;
-        console.log("any " + mixed.size() + " " + anyMap.size() + " " + (maybeAny != null));
+        @Nullable Integer maybeInt = positive.apply(2) ? Integer.valueOf(3) : null;
+        @Nullable Object maybeAnyInt = maybeInt;
+        console.log("any " + mixed.size() + " " + anyMap.size() + " " + (maybeAny != null) + " " + (maybeAnyInt != null));
         Flip<Integer, String> fn48 = s -> {
             if (s.equals("abc")) {
                 return 3;

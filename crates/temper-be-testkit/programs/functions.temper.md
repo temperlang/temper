@@ -357,10 +357,10 @@ listed true 1 3
 
 Module-level function values: literals in typed `let`s (an untyped
 parameter's literal, a typed one, a `Consumer<Int>`), and a nullable one
-called after a null check; and `p.apply(x)`, which is `p(x)` (F2): of a
-library's interface, of core's roles at primitive types (which Java
-calls as `test`, `applyAsInt`, `accept`, `apply`, and `compare`), of a
-generic role, and of a narrowed nullable.
+called after a null check; and `p.apply(x)`, which is `p(x)` (F2
+`only-apply`): of a library's interface, of core's roles at primitive
+types (which Java calls as `test`, `applyAsInt`, `accept`, `apply`, and
+`compare`), of a generic role, and of a narrowed nullable.
 
     @fun interface Pred(x: Int): Boolean;
     let positive: Pred = fn (x) { x > 0 };
@@ -387,9 +387,9 @@ module true 6 8 10
 applied false 12 3 n7 9 10 -1 true
 ```
 
-Method references bind their receivers early (F5): a module `var`
-reassigned later by a function, a local `var` reassigned, and a receiver
-with a side effect, made once.
+Method references bind their receivers early (F5 `target-typed-values`):
+a module `var` reassigned later by a function, a local `var` reassigned,
+and a receiver with a side effect, made once.
 
     class Tally(public n: Int) { public get(): Int { n } }
     var tallyNow = new Tally(1);
@@ -411,10 +411,10 @@ with a side effect, made once.
 bound 1 2 3 4 1 10 10 1
 ```
 
-Untyped `let`s of function literals declare functions as `let f(…)`
-does (F6): exported, called before their declaration (hoisted),
-recursive by name, at module level and in a function, and passed by
-reference where a `@fun` interface is wanted.
+Untyped `let`s of function literals declare functions as `let f(…)` does
+(F6 `literals-in-lets`): exported, called before their declaration
+(hoisted), recursive by name, at module level and in a function, and
+passed by reference where a `@fun` interface is wanted.
 
     let earlyFactorial = factorialOf(5);
     export let halfOf = fn (x: Int): Int { x / 2 };
@@ -430,8 +430,9 @@ reference where a `@fun` interface is wanted.
 declared 120 4 3 720 19
 ```
 
-A generic call's result type solved from a literal's body (F5), and a
-literal typed by a call's explicit type arguments.
+A generic call's result type solved from a literal's body (F5
+`target-typed-values`), and a literal typed by a call's explicit type
+arguments.
 
     let solvedShown = [1, 22].map { n => n.toString() };
     let solvedLocal(): Int {
@@ -543,16 +544,19 @@ voided 21111
 ```
 
 A `@fun` value is an `AnyValue`, alone, nullable, and in a list and a
-map, though no `is` or `as` gets it back (F1).
+map, though no `is` or `as` gets it back (F1 `only-fun-interfaces`), as
+a nullable `Int` is too.
 
     let anyPositive: AnyValue = positive;
     let mixed: List<AnyValue> = [positive, 1, "two", doubler];
     let anyMap = new Map<String, AnyValue>([new Pair("p", anyPositive)]);
     let maybeAny: AnyValue? = maybeDouble;
-    console.log("any ${mixed.length} ${anyMap.length} ${maybeAny != null}");
+    let maybeInt: Int? = if (positive(2)) { 3 } else { null };
+    let maybeAnyInt: AnyValue? = maybeInt;
+    console.log("any ${mixed.length} ${anyMap.length} ${maybeAny != null} ${maybeAnyInt != null}");
 
 ```log
-any 4 1 true
+any 4 1 true true
 ```
 
 Generic `@fun` interfaces whose `apply` takes their type parameters out
