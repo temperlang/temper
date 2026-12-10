@@ -31,7 +31,7 @@ local function makeCounter(start)
   local count = start
   ---@return integer
   local function fn()
-    count = temper.int32_add(count, 1)
+    count = count + 1 > 2147483647 and count + 1 - 4294967296 or count + 1
     return count
   end
   return fn
@@ -53,7 +53,7 @@ end
 ---@param x integer
 ---@return integer
 local function addOne(x)
-  return temper.int32_add(x, 1)
+  return x + 1 > 2147483647 and x + 1 - 4294967296 or x + 1
 end
 
 ---@class functions.Scaler
@@ -103,7 +103,7 @@ local function drive(steps, body)
     local s = 0
     while s < steps do
       temper.generator_next(g)
-      s = temper.int32_add(s, 1)
+      s = s + 1 > 2147483647 and s + 1 - 4294967296 or s + 1
     end
   end
 end
@@ -119,11 +119,11 @@ local function sumFrom(xs, least)
     while i < length do
       repeat
         local x = temper.list_get(xs, i)
-        i = temper.int32_add(i, 1)
+        i = i + 1 > 2147483647 and i + 1 - 4294967296 or i + 1
         if x < least then
           break
         end
-        sum = temper.int32_add(sum, x)
+        sum = sum + x < -2147483648 and sum + x + 4294967296 or (sum + x > 2147483647 and sum + x - 4294967296 or sum + x)
       until true
     end
   end
@@ -140,7 +140,7 @@ local function doubles(s)
     local prev = i
     while i - end_ < 0 do
       if prev - i < 0 and temper.string_get(s, prev) == temper.string_get(s, i) then
-        n = temper.int32_add(n, 1)
+        n = n + 1 > 2147483647 and n + 1 - 4294967296 or n + 1
       end
       prev = i
       i = temper.string_next(s, i)
@@ -161,23 +161,23 @@ local function climb(x)
       if n <= x then
         return 0
       else
-        return temper.int32_add(down(temper.int32_sub(n, 1)), 1)
+        return temper.int32_add(down(n - 1 < -2147483648 and n - 1 + 4294967296 or n - 1), 1)
       end
     end
     d = down(3)
   else
     return -1
   end
-  d = temper.int32_add(d, 1)
+  d = d + 1 > 2147483647 and d + 1 - 4294967296 or d + 1
   if d == 4 then
-    local top = temper.int32_add(d, 1)
+    local top = d + 1 > 2147483647 and d + 1 - 4294967296 or d + 1
     ---@param n integer
     ---@return integer
     local function up(n)
       if n >= top then
         return n
       else
-        return up(temper.int32_add(n, 1))
+        return up(n + 1 > 2147483647 and n + 1 - 4294967296 or n + 1)
       end
     end
     return up(d)
@@ -275,7 +275,7 @@ local function stringPadded(s, n, fill)
     local i = 0
     while i < n do
       out = out .. fill
-      i = temper.int32_add(i, 1)
+      i = i + 1 > 2147483647 and i + 1 - 4294967296 or i + 1
     end
   end
   return out
@@ -341,7 +341,7 @@ end
 ---@param b integer
 ---@return integer
 local function backwards(a, b)
-  return temper.int32_sub(b, a)
+  return b - a < -2147483648 and b - a + 4294967296 or (b - a > 2147483647 and b - a - 4294967296 or b - a)
 end
 
 ---@alias functions.MaybeInt fun(n: integer): integer|temper.Null
@@ -461,7 +461,7 @@ local function primitiveRoles()
   local tally = 0
   ---@param n2 integer
   local function count(n2)
-    tally = temper.int32_add(tally, n2)
+    tally = tally + n2 < -2147483648 and tally + n2 + 4294967296 or (tally + n2 > 2147483647 and tally + n2 - 4294967296 or tally + n2)
   end
   ---@param a number
   ---@param x2 number
@@ -487,7 +487,7 @@ local function primitiveRoles()
     local i = 0
     while i < length do
       local item = temper.list_get(ns, i)
-      i = temper.int32_add(i, 1)
+      i = i + 1 > 2147483647 and i + 1 - 4294967296 or i + 1
       count(item)
     end
   end
@@ -513,7 +513,7 @@ local function primitiveRoles()
   local kept = temper.listed_filter(floats, temper.is_null(maybeTiny) and function(x3) return true end or (maybeTiny --[[@as fun(arg0: number): boolean]]))
   temper.log("held " .. temper.float64_tostring(temper.list_get(scalers, 1)(2.0)) .. " " .. temper.float64_tostring(temper.list_get(scaleAll(floats, temper.list_get(scalers, 0)), 1)) .. " " .. bumpWith(1) .. " " .. bumpWith(2, incr) .. " " .. tostring(tinyAgain(0.5)) .. " " .. temper.list_length(temper.listed_filter(floats, tinyAgain)) .. " " .. tostring(orNever(temper.null)(0.5)) .. " " .. temper.list_length(kept))
   local checks = { temper.is_null(maybeTiny) and function(x4) return true end or (maybeTiny --[[@as fun(arg0: number): boolean]]), tiny }
-  local bumps = { function(x5) return temper.int32_add(x5, 1) end }
+  local bumps = { function(x5) return x5 + 1 > 2147483647 and x5 + 1 - 4294967296 or x5 + 1 end }
   temper.log("listed " .. tostring(temper.list_get(checks, 0)(0.5)) .. " " .. temper.list_length(temper.listed_filter(floats, temper.list_get(checks, 1))) .. " " .. temper.list_get(bumps, 0)(2))
 end
 
@@ -563,7 +563,7 @@ end
 
 ---@return functions.Tally
 local function nextTally()
-  tallies = temper.int32_add(tallies, 1)
+  tallies = tallies + 1 > 2147483647 and tallies + 1 - 4294967296 or tallies + 1
   return Tally(temper.int32_mul(tallies, 10))
 end
 
@@ -582,7 +582,7 @@ local function factorialOf(n)
   if n <= 1 then
     return 1
   else
-    return temper.int32_mul(n, factorialOf(temper.int32_sub(n, 1)))
+    return temper.int32_mul(n, factorialOf(n - 1 < -2147483648 and n - 1 + 4294967296 or n - 1))
   end
 end
 
@@ -605,7 +605,7 @@ local function untypedLocal()
     if n <= 0 then
       return 0
     else
-      return temper.int32_add(countDown(temper.int32_sub(n, 1)), 2)
+      return temper.int32_add(countDown(n - 1 < -2147483648 and n - 1 + 4294967296 or n - 1), 2)
     end
   end
   return temper.int32_add(temper.int32_add(thrice(2), applyTo(thrice, 3)), countDown(2))
@@ -623,7 +623,7 @@ function module.selfReferring()
   ---@param n integer
   ---@return boolean
   local function evenly(n)
-    return n == 0 or n > 0 and evenly(temper.int32_sub(n, step))
+    return n == 0 or n > 0 and evenly(n - step < -2147483648 and n - step + 4294967296 or (n - step > 2147483647 and n - step - 4294967296 or n - step))
   end
   ---@param n2 integer
   ---@return string
@@ -631,7 +631,7 @@ function module.selfReferring()
     if n2 <= 0 then
       return "."
     else
-      return n2 .. sizes(temper.int32_sub(n2, 1))
+      return n2 .. sizes(n2 - 1 < -2147483648 and n2 - 1 + 4294967296 or n2 - 1)
     end
   end
   ---@param x integer
@@ -640,7 +640,7 @@ function module.selfReferring()
     if x <= 1 then
       return x
     else
-      return applyTo(passed, temper.int32_sub(x, 2))
+      return applyTo(passed, x - 2 < -2147483648 and x - 2 + 4294967296 or x - 2)
     end
   end
   return tostring(evenly(6)) .. " " .. tostring(evenly(3)) .. " " .. sizes(3) .. " " .. passed(7)
@@ -701,7 +701,7 @@ function module.Climber.methods.evens(this)
     if n <= this.limit then
       return 0
     else
-      return temper.int32_add(descend(temper.int32_sub(n, 2)), 1)
+      return temper.int32_add(descend(n - 2 < -2147483648 and n - 2 + 4294967296 or n - 2), 1)
     end
   end
   return descend(10) .. " " .. temper.listed_join(temper.listed_map({ 5, 7 }, descend), ",", function(n2) return tostring(n2) end)
@@ -717,7 +717,7 @@ function module.Climber.methods.odds(this, from)
     if n >= this.limit then
       return n
     else
-      return ascend(temper.int32_add(n, 2))
+      return ascend(n + 2 > 2147483647 and n + 2 - 4294967296 or n + 2)
     end
   end
   return ascend(from)
@@ -735,13 +735,13 @@ function module.Climber.methods.ping(this, k)
     if j <= 0 then
       return this.limit
     else
-      return ponged(temper.int32_sub(j, 1))
+      return ponged(j - 1 < -2147483648 and j - 1 + 4294967296 or j - 1)
     end
   end
   ---@param j2 integer
   ---@return integer
   function ponged(j2)
-    return temper.int32_add(pinged(temper.int32_sub(j2, 1)), temper.list_get(temper.listed_map({ 1 }, function(x) return this:scaled(x) end), 0))
+    return temper.int32_add(pinged(j2 - 1 < -2147483648 and j2 - 1 + 4294967296 or j2 - 1), temper.list_get(temper.listed_map({ 1 }, function(x) return this:scaled(x) end), 0))
   end
   return pinged(k)
 end
@@ -834,7 +834,7 @@ function module.specialized()
   ---@param x2 integer
   ---@return integer
   local function addI(a2, x2)
-    return temper.int32_add(a2, x2)
+    return a2 + x2 < -2147483648 and a2 + x2 + 4294967296 or (a2 + x2 > 2147483647 and a2 + x2 - 4294967296 or a2 + x2)
   end
   ---@param a3 integer
   ---@param x3 integer
@@ -888,7 +888,7 @@ function module.specialized()
     local i = 0
     while i < length do
       local item = temper.list_get(halves, i)
-      i = temper.int32_add(i, 1)
+      i = i + 1 > 2147483647 and i + 1 - 4294967296 or i + 1
       sinkD(item)
     end
   end
@@ -897,7 +897,7 @@ function module.specialized()
     local i = 0
     while i < length do
       local item = temper.list_get(counts, i)
-      i = temper.int32_add(i, 1)
+      i = i + 1 > 2147483647 and i + 1 - 4294967296 or i + 1
       sinkI(item)
     end
   end
@@ -906,7 +906,7 @@ function module.specialized()
     local i = 0
     while i < length do
       local item = temper.list_get(longs, i)
-      i = temper.int32_add(i, 1)
+      i = i + 1 > 2147483647 and i + 1 - 4294967296 or i + 1
       sinkL(item)
     end
   end
@@ -930,7 +930,7 @@ function module.specialized()
   ---@param v5 integer
   ---@return integer
   local function mixI(k5, v5)
-    return temper.int32_add(k5, v5)
+    return k5 + v5 < -2147483648 and k5 + v5 + 4294967296 or (k5 + v5 > 2147483647 and k5 + v5 - 4294967296 or k5 + v5)
   end
   ---@param k6 integer
   ---@param v6 integer
@@ -1087,7 +1087,7 @@ ns = { 5, 2, 8, 1, 4 }
 local doubled = temper.listed_map(ns, function(n) return temper.int32_mul(n, 2) end)
 local big = temper.listed_filter(doubled, function(n) return n > 4 end)
 temper.log(temper.listed_join(big, ", ", function(n) return tostring(n) end))
-local order = temper.listed_sorted(ns, function(a, b) return temper.int32_sub(a, b) end)
+local order = temper.listed_sorted(ns, function(a, b) return a - b < -2147483648 and a - b + 4294967296 or (a - b > 2147483647 and a - b - 4294967296 or a - b) end)
 temper.log(temper.listed_join(order, " ", function(n) return tostring(n) end))
 local total = 0
 do
@@ -1095,8 +1095,8 @@ do
   local i2 = 0
   while i2 < length do
     local n = temper.list_get(ns, i2)
-    i2 = temper.int32_add(i2, 1)
-    total = temper.int32_add(total, n)
+    i2 = i2 + 1 > 2147483647 and i2 + 1 - 4294967296 or i2 + 1
+    total = total + n < -2147483648 and total + n + 4294967296 or (total + n > 2147483647 and total + n - 4294967296 or total + n)
   end
 end
 temper.log("total " .. total)
@@ -1109,7 +1109,7 @@ do
   while i < 3 do
     local k = temper.int32_mul(i, 10)
     temper.listbuilder_add(makers, function() return k end)
-    i = temper.int32_add(i, 1)
+    i = i + 1 > 2147483647 and i + 1 - 4294967296 or i + 1
   end
 end
 temper.log(temper.listed_join(makers, " ", function(c) return tostring(c()) end))
@@ -1122,8 +1122,8 @@ local function fn8()
       local j = temper.int32_mul(i, 10)
       temper.listbuilder_add(fs, function() return j end)
       temper.yield()
-      temper.listbuilder_add(fs, function() return temper.int32_add(j, 1) end)
-      i = temper.int32_add(i, 1)
+      temper.listbuilder_add(fs, function() return j + 1 > 2147483647 and j + 1 - 4294967296 or j + 1 end)
+      i = i + 1 > 2147483647 and i + 1 - 4294967296 or i + 1
     end
   end
   temper.log(temper.listed_join(fs, " ", function(c) return tostring(c()) end))
@@ -1135,7 +1135,7 @@ temper.log("sum " .. sumFrom(ns, 4) .. " doubles " .. doubles("bookkeeper"))
 temper.log("climb " .. climb(0) .. " " .. climb(1))
 local gate = Gate()
 temper.log("gate " .. tostring(gate:allows(0)) .. " " .. gate:passed(4))
-gate.check = function(x) return temper.int32_sub(x, 1) end
+gate.check = function(x) return x - 1 < -2147483648 and x - 1 + 4294967296 or x - 1 end
 temper.log("gate " .. tostring(gate:allows(1)) .. " " .. tostring(gate:allows(2)) .. " " .. gate:passed(4))
 local none = gate:allows(0) and 3 or temper.null
 temper.log(tostring(stringIsPalindrome("step on no pets")) .. " " .. tostring(stringIsPalindrome("steps")))
@@ -1148,7 +1148,7 @@ named = temper.map_constructor({ temper.pair_constructor("a", 1), temper.pair_co
 local entries = temper.mapped_tolistwith(named, function(k, v) return k .. "=" .. v end)
 temper.log(temper.list_get(tags, 0) .. temper.list_get(tags, 4) .. " " .. digits .. " " .. temper.listed_join(entries, ",", function(e) return e end))
 local hashed = listFirstThrough({ 3 }, function(n) return "#" .. n end)
-local bumped = listFirstThrough({ 3 }, function(n) return temper.int32_add(n, 1) end)
+local bumped = listFirstThrough({ 3 }, function(n) return n + 1 > 2147483647 and n + 1 - 4294967296 or n + 1 end)
 temper.log(hashed .. " " .. bumped .. " " .. listFirstOr({ 4, 5 }, 0))
 local viaStep = addTwo
 local backToOp = viaStep
@@ -1157,8 +1157,8 @@ local mapping = stepRef
 local explicit = viaStep
 temper.log("converted " .. viaStep(1) .. " " .. backToOp(2) .. " " .. applyTo(stepRef, 4) .. " " .. mapping(5) .. " " .. explicit(6))
 local odd = kept(ns, function(n) return temper.int32_mod(n, 2) == 1 end)
-local down = ordered(ns, function(a, b) return temper.int32_sub(b, a) end)
-local sum = summed(ns, function(a, n) return temper.int32_add(a, n) end)
+local down = ordered(ns, function(a, b) return b - a < -2147483648 and b - a + 4294967296 or (b - a > 2147483647 and b - a - 4294967296 or b - a) end)
+local sum = summed(ns, function(a, n) return a + n < -2147483648 and a + n + 4294967296 or (a + n > 2147483647 and a + n - 4294967296 or a + n) end)
 local pairs_ = shown(named, function(k, v) return k .. v end)
 local reversed = backwards
 local viaOrder = reversed
@@ -1185,7 +1185,7 @@ consumed = 0
 
 ---@param n integer
 local function fn28(n)
-  consumed = temper.int32_add(consumed, n)
+  consumed = consumed + n < -2147483648 and consumed + n + 4294967296 or (consumed + n > 2147483647 and consumed + n - 4294967296 or consumed + n)
 end
 
 local consume = fn28
@@ -1197,7 +1197,7 @@ consume(1)
 consume(2)
 local shownAs = function(n) return "n" .. n end
 local plusOne = addOne
-local cmp = function(a, b) return temper.int32_sub(a, b) end
+local cmp = function(a, b) return a - b < -2147483648 and a - b + 4294967296 or (a - b > 2147483647 and a - b - 4294967296 or a - b) end
 temper.log("applied " .. tostring(positive(-1)) .. " " .. doubler(6) .. " " .. consumed .. " " .. shownAs(7) .. " " .. applied(plusOne, 8) .. " " .. plusOne(9) .. " " .. cmp(1, 2) .. " " .. tostring(tinyOrNot(function(x) return temper.float_cmp(x, 1.0) < 0 end)))
 tallyNow = Tally(1)
 local receiver = tallyNow
@@ -1212,12 +1212,12 @@ temper.log("declared " .. earlyFactorial .. " " .. halfOf(9) .. " " .. applyTo(h
 local solvedShown = temper.listed_map({ 1, 22 }, function(n) return tostring(n) end)
 local marked = temper.listed_map({ 3, 4 }, function(x) return x .. "!" end)
 temper.log("solved " .. temper.list_get(solvedShown, 1) .. " " .. solvedLocal() .. " " .. temper.list_get(marked, 0))
-module.selfCalled = function(n) return n <= 0 or not module.selfCalled(temper.int32_sub(n, 1)) end
-module.oddAtTop = function(n) return n ~= 0 and module.evenAtTop(temper.int32_sub(n, 1)) end
-module.evenAtTop = function(n) return n == 0 or module.oddAtTop(temper.int32_sub(n, 1)) end
+module.selfCalled = function(n) return n <= 0 or not module.selfCalled(n - 1 < -2147483648 and n - 1 + 4294967296 or n - 1) end
+module.oddAtTop = function(n) return n ~= 0 and module.evenAtTop(n - 1 < -2147483648 and n - 1 + 4294967296 or n - 1) end
+module.evenAtTop = function(n) return n == 0 or module.oddAtTop(n - 1 < -2147483648 and n - 1 + 4294967296 or n - 1) end
 temper.log("itself " .. tostring(module.selfCalled(4)) .. " " .. tostring(module.selfCalled(3)) .. " " .. tostring(module.evenAtTop(4)) .. " " .. tostring(module.oddAtTop(3)) .. " " .. module.selfReferring())
 module.picked = module.checkOf(temper.null)(6) and function(n) return n < 0 end or function(n) return n > 0 end
-module.sameLiteral = module.same(function(x) return temper.int32_add(x, 2) end)
+module.sameLiteral = module.same(function(x) return x + 2 > 2147483647 and x + 2 - 4294967296 or x + 2 end)
 module.sameRef = module.same(addOne)
 temper.log("branches " .. tostring(module.checkOf(temper.null)(6)) .. " " .. tostring(module.checkOf(module.selfCalled)(3)) .. " " .. tostring(module.picked(-1)) .. " " .. module.sameLiteral(1) .. " " .. module.sameRef(1) .. " " .. tostring(module.pickedHere(false)))
 module.climber = module.Climber(3)
@@ -1275,7 +1275,7 @@ do
   local i3 = 0
   while i3 < length2 do
     local n2 = temper.list_get(list, i3)
-    i3 = temper.int32_add(i3, 1)
+    i3 = i3 + 1 > 2147483647 and i3 + 1 - 4294967296 or i3 + 1
   end
 end
 do
@@ -1284,7 +1284,7 @@ do
   local i4 = 0
   while i4 < length3 do
     local n3 = temper.list_get(list2, i4)
-    i4 = temper.int32_add(i4, 1)
+    i4 = i4 + 1 > 2147483647 and i4 + 1 - 4294967296 or i4 + 1
     module.bumpedBy(n3)
   end
 end
@@ -1308,7 +1308,7 @@ local function fn48(s)
 end
 
 module.flip = fn48
-module.tag = function(x) return temper.int32_add(x, 1) end
+module.tag = function(x) return x + 1 > 2147483647 and x + 1 - 4294967296 or x + 1 end
 module.namer = function(d) return "<" .. d.name .. ">" end
 module.shownInt = function(i) return tostring(i) end
 temper.log("shapes " .. module.flipped(module.flip) .. " " .. module.tagged(module.tag) .. " " .. module.tagged(function(x) return temper.int32_mul(x, 5) end) .. " " .. module.TagBox():run(module.tag) .. " " .. module.nameWith(module.namer, module.Dog("rex")) .. " " .. module.shownInt(5))

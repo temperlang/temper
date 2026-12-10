@@ -180,7 +180,7 @@ end
 ---@param n integer
 ---@return integer
 local function incr(n)
-  return temper.int32_add(n, 1)
+  return n + 1 > 2147483647 and n + 1 - 4294967296 or n + 1
 end
 
 ---@param f fun(arg0: integer): integer
@@ -274,7 +274,7 @@ local function nestedRoles()
     local i = 0
     while i < length do
       local f4 = temper.list_get(ops, i)
-      i = temper.int32_add(i, 1)
+      i = i + 1 > 2147483647 and i + 1 - 4294967296 or i + 1
       total = temper.int32_add(total, f4(2))
     end
   end

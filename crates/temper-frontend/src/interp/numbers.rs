@@ -151,6 +151,12 @@ pub(super) fn float_method(f: f64, name: &str, args: &[Val]) -> Option<R> {
             Err(bubble())
         }),
         ("toInt64Unsafe", []) => Some(Ok(Val::Int64(f as i64))),
+        ("toBits", []) if f.is_nan() => Some(Ok(Val::Int64(0x7FF8_0000_0000_0000))),
+        ("toBits", []) => Some(Ok(Val::Int64(f.to_bits() as i64))),
+        ("toFloat32Bits", []) if f.is_nan() => Some(Ok(Val::Int(0x7FC0_0000))),
+        ("toFloat32Bits", []) => Some(Ok(Val::Int((f as f32).to_bits() as i32))),
+        ("roundToFloat32", []) if f.is_nan() => float(f64::NAN),
+        ("roundToFloat32", []) => float(f as f32 as f64),
         ("abs", []) => float(f.abs()),
         ("acos", []) => float(f.acos()),
         ("asin", []) => float(f.asin()),
@@ -209,6 +215,15 @@ pub(super) fn float_method(f: f64, name: &str, args: &[Val]) -> Option<R> {
         ("tanh", []) => float(f.tanh()),
         _ => None,
     }
+}
+
+pub(super) fn float_static(name: &str, args: &[Val]) -> Option<R> {
+    let float = match (name, args) {
+        ("fromBits", [Val::Int64(bits)]) => f64::from_bits(*bits as u64),
+        ("fromFloat32Bits", [Val::Int(bits)]) => f32::from_bits(*bits as u32) as f64,
+        _ => return None,
+    };
+    Some(Ok(Val::Float(float)))
 }
 
 /// An `Int` (32-bit) or `Int64` method, or `None` if there's no such

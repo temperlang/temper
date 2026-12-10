@@ -25,7 +25,7 @@ local core = greet("a module named core")
 temper.log(core)
 temper.log("shares " .. share(7, 2) .. " " .. share(1, 0))
 local builtins = 1
-builtins = temper.int32_add(builtins, 1)
+builtins = builtins + 1 > 2147483647 and builtins + 1 - 4294967296 or builtins + 1
 temper.log("builtins is " .. builtins)
 local s = "core's String"
 local mine = String(3)

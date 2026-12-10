@@ -39,6 +39,8 @@
 - [🚨Breaking change: `;` between statements](#breaking-change--between-statements)
 - [🆕 `temper fmt`](#-temper-fmt)
 - [🚨Breaking change: `\x` escapes are ASCII](#breaking-change-x-escapes-are-ascii)
+- [🆕 `Bytes`, `hex` literals, and `std/binary`](#-bytes-hex-literals-and-stdbinary)
+- [🆕 `panic` takes a message](#-panic-takes-a-message)
 
 ## 🚨Breaking change: map walks are a `Map`'s; list walks see changes
 
@@ -878,3 +880,68 @@ Bad escapes are also reported where they are, with what's wrong: an
 unknown one, as `\q`; one cut short; or a UTF-16 surrogate, which a
 string can't hold, where the error for `\uD83D\uDE00` suggests
 `\u{1F600}`. They were errors before, reported only as malformed code.
+
+## 🆕 `Bytes`, `hex` literals, and `std/binary`
+
+A library can read and write binary data, the same bytes on every
+backend. Core has [`Bytes`](../language/types.md#class-bytes), an
+immutable byte sequence that each backend holds as its language's own
+bytes type (`byte[]`, `Uint8Array`, Python's `bytes`, a Lua string, …),
+so host code passes and gets what it already uses, and
+[`BytesBuilder`](../language/types.md#class-bytesbuilder), its builder.
+Reads, appends, and sets name their width and byte order, and give
+their values as `Int`, `Int64`, and `Float64`:
+
+```temper inert
+let out = new BytesBuilder();
+out.append(hex"54 4d 50 31"); // "TMP1"
+out.appendU16Be(0); // The length, set below.
+out.appendUtf8(name);
+out.appendI32Le(score);
+out.setU16Be(4, out.length - 6);
+let bytes = out.toBytes();
+let length = bytes.getU16Be(4);
+```
+
+- `hex"de ad 01"` is constant `Bytes`, checked when compiling.
+- `text.toUtf8()`, `String.fromUtf8(bytes)`, which bubbles on invalid
+  UTF-8, and `String.fromUtf8Lossy(bytes)`, which replaces it with
+  U+FFFD, give the same result on every backend.
+- `Float64` has `toBits()` and `Float64.fromBits(bits)`, and for 32-bit
+  floats `toFloat32Bits()`, `Float64.fromFloat32Bits(bits)`, and
+  `roundToFloat32()`.
+- `Bytes`' `==` compares contents. `Bytes` isn't a map key, and `x is
+  Bytes` from `AnyValue` is an error, as for `String`.
+- Misuse panics, as a read past the end ("index 4 out of bounds for
+  length 4") or a value its width can't hold ("value 300 out of range
+  for u8").
+- Where host code could change bytes a library keeps, as a Java
+  `byte[]` or a JavaScript `Uint8Array` passed to an exported function
+  that stores it, the library gets a copy, and so does host code that's
+  given them back. An export that only reads its bytes copies nothing.
+
+[`std/binary`](../std/binary.md), a new std module, has a
+`BytesReader`, whose reads bubble on short input, hex, base64, LEB128
+and zigzag varints, and unsigned arithmetic on `Int64`s. It also has
+layouts: decorators that declare a fixed binary record on a class once,
+from which Temper generates its encoder and decoder.
+
+```temper inert
+let { layout, le, count, u32 } = import("std/binary");
+
+@layout @le @data class WasmPreamble(
+  @count(4) public magic: Bytes,
+  @u32 public version: Int64,
+) {}
+
+let preamble = WasmPreamble.decode(bytes, 0) orelse panic();
+```
+
+A library that declares its own `hex`, `Bytes`, or `BytesBuilder`
+still gets its own.
+
+## 🆕 `panic` takes a message
+
+`panic("no such shape")` panics with a message, which each backend's
+panic carries in its own form, as Java's `AssertionError`'s message.
+`panic()` works as before.

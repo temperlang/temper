@@ -4,7 +4,7 @@
 #include <temper-core/str.hpp>
 #include <cstdint>
 #include <memory>
-#include <sstream>
+#include <string>
 
 namespace build {
 
@@ -17,18 +17,18 @@ struct StringBuilderOwner;
 struct Joiner;
 
 struct StringBuilderOwner : public std::enable_shared_from_this<StringBuilderOwner> {
-  std::shared_ptr<std::ostringstream> builder;
-  static std::shared_ptr<StringBuilderOwner> make(std::shared_ptr<std::ostringstream> const & builder);
-  std::shared_ptr<std::ostringstream> get_builder() const;
+  std::shared_ptr<std::string> builder;
+  static std::shared_ptr<StringBuilderOwner> make(std::shared_ptr<std::string> const & builder);
+  std::shared_ptr<std::string> get_builder() const;
 };
 
 struct Joiner : public std::enable_shared_from_this<Joiner> {
-  std::shared_ptr<std::ostringstream> parts;
+  std::shared_ptr<std::string> parts;
   int32_t count;
-  static std::shared_ptr<Joiner> make(std::shared_ptr<std::ostringstream> const & parts);
+  static std::shared_ptr<Joiner> make(std::shared_ptr<std::string> const & parts);
   temper::core::Str separated(temper::core::Str const & s);
   void add(temper::core::Str const & s);
-  std::shared_ptr<std::ostringstream> get_parts() const;
+  std::shared_ptr<std::string> get_parts() const;
 };
 
 }  // namespace build
@@ -48,22 +48,22 @@ namespace build {
 
 namespace core = temper::core;
 
-std::shared_ptr<StringBuilderOwner> StringBuilderOwner::make(std::shared_ptr<std::ostringstream> const & builder) {
+std::shared_ptr<StringBuilderOwner> StringBuilderOwner::make(std::shared_ptr<std::string> const & builder) {
   std::shared_ptr<StringBuilderOwner> self = std::make_shared<StringBuilderOwner>();
   self->builder = builder;
   return self;
 }
 
-std::shared_ptr<std::ostringstream> StringBuilderOwner::get_builder() const {
+std::shared_ptr<std::string> StringBuilderOwner::get_builder() const {
   return this->builder;
 }
 
-static core::Str spaced(std::shared_ptr<std::ostringstream> const & b, core::Str const & s) {
+static core::Str spaced(std::shared_ptr<std::string> const & b, core::Str const & s) {
   core::StringBuilder::append(b, TEMPER_STR(" "));
   return s;
 }
 
-std::shared_ptr<Joiner> Joiner::make(std::shared_ptr<std::ostringstream> const & parts) {
+std::shared_ptr<Joiner> Joiner::make(std::shared_ptr<std::string> const & parts) {
   std::shared_ptr<Joiner> self = std::make_shared<Joiner>();
   self->parts = parts;
   self->count = 0;
@@ -83,14 +83,14 @@ void Joiner::add(core::Str const & s) {
   core::StringBuilder::append(self->parts, self->separated(s));
 }
 
-std::shared_ptr<std::ostringstream> Joiner::get_parts() const {
+std::shared_ptr<std::string> Joiner::get_parts() const {
   return this->parts;
 }
 
 void global_init_init() {
   core::init_once([] {
     std::shared_ptr<core::Console::Type> console = core::Console::get_console();
-    std::shared_ptr<std::ostringstream> builder = core::StringBuilder::make();
+    std::shared_ptr<std::string> builder = core::StringBuilder::make();
     core::StringBuilder::append(builder, TEMPER_STR("Hi "));
     core::StringBuilder::appendCodepoint(builder, 127759);
     core::Str source = TEMPER_STR("Wow!! Neato!");

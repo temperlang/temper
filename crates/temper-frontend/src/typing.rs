@@ -729,7 +729,7 @@ impl Settle {
         Ok(match f {
             Lt | Le | Gt | Ge | Eq | Ne | Same | NotSame | Not | Is => BOOLEAN,
             Cmp => INT32,
-            Cat => STRING,
+            Cat | FromValidUtf8 => STRING,
             Panic => NEVER,
             // `async { … }` runs its block later, giving nothing now, as
             // in Kotlin Temper.
@@ -746,8 +746,12 @@ impl Settle {
                 }
                 _ => UNKNOWN,
             },
-            Empty | GetConsole => {
-                let name = if f == Empty { "Empty" } else { "Console" };
+            Empty | GetConsole | Hex => {
+                let name = match f {
+                    Empty => "Empty",
+                    GetConsole => "Console",
+                    _ => "Bytes",
+                };
                 match crate::builtins::TYPES.iter().position(|&t| t == name) {
                     Some(i) => self.typing.types.builtin(i as u8),
                     None => UNKNOWN,
@@ -1892,6 +1896,7 @@ impl Settle {
             Some(Builtin::Function(f @ (Function::Same | Function::NotSame))) => {
                 return self.check_reference_identity(node, f, args);
             }
+            Some(Builtin::Function(Function::Panic)) => return self.check_panic_call(node, args),
             Some(Builtin::Function(f)) => return self.check_builtin_call(node, f, args),
             Some(_) => return,
             None if self.check_tie(node, callee, args) => return,

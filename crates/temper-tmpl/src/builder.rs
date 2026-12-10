@@ -65,6 +65,7 @@ impl Builder {
                 host: Default::default(),
                 interfaces: Vec::new(),
                 metadata: Vec::new(),
+                core_bodies: None,
             },
         }
     }
@@ -645,6 +646,11 @@ impl Builder {
         self.expr(Kind::StringLit, TypeId::STRING, (id.0, 0), &[])
     }
 
+    pub fn bytes_lit(&mut self, ty: TypeId, hex: &str) -> NodeId {
+        let id = self.p.strings.intern(hex);
+        self.expr(Kind::BytesLit, ty, (id.0, 0), &[])
+    }
+
     pub fn void(&mut self) -> NodeId {
         self.expr(Kind::VoidLit, TypeId::VOID, (0, 0), &[])
     }
@@ -932,8 +938,9 @@ impl Builder {
     }
 
     /// `panic()`, typed as its place wants.
-    pub fn panic(&mut self, ty: TypeId) -> NodeId {
-        self.expr(Kind::Panic, ty, (0, 0), &[])
+    pub fn panic(&mut self, ty: TypeId, message: Option<NodeId>) -> NodeId {
+        let kids: Vec<_> = message.into_iter().collect();
+        self.expr(Kind::Panic, ty, (0, 0), &kids)
     }
 
     /// Calls an operator, marked if it may bubble.

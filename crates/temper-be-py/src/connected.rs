@@ -37,10 +37,21 @@ pub enum Connection {
     Translate(fn(Vec<Option<Expr>>, Import) -> Translated),
 }
 
+pub const BOUNDARY: &[temper_tmpl::boundary::HostMutable] = &[temper_tmpl::boundary::HostMutable {
+    ty: "core.type Bytes",
+    copy_in: "core.bytesFromHost()",
+    copy_out: None,
+}];
+
 /// Sorted by qname.
 pub const TABLE: &[(&str, Connection)] = &[
     ("core.async()", Connection::Runtime("async_launch")),
+    ("core.bytesFromHost()", Connection::Builtin("bytes")),
     ("core.empty()", Connection::Translate(empty)),
+    (
+        "core.fromValidUtf8()",
+        Connection::Runtime("from_valid_utf8"),
+    ),
     ("core.getConsole()", Connection::Translate(get_console)),
     ("core.listedMap()", Connection::Runtime("list_map")),
     (
@@ -58,6 +69,253 @@ pub const TABLE: &[(&str, Connection)] = &[
     (
         "core.type Boolean.toString()",
         Connection::Translate(boolean_to_string),
+    ),
+    (
+        "core.type Bytes.concat()",
+        Connection::Runtime("bytes_concat"),
+    ),
+    ("core.type Bytes.eq()", Connection::Translate(equals)),
+    ("core.type Bytes.get length()", Connection::Builtin("len")),
+    ("core.type Bytes.get()", Connection::Runtime("bytes_get")),
+    (
+        "core.type Bytes.getF32Be()",
+        Connection::Runtime("bytes_get_f32_be"),
+    ),
+    (
+        "core.type Bytes.getF32Le()",
+        Connection::Runtime("bytes_get_f32_le"),
+    ),
+    (
+        "core.type Bytes.getF64Be()",
+        Connection::Runtime("bytes_get_f64_be"),
+    ),
+    (
+        "core.type Bytes.getF64Le()",
+        Connection::Runtime("bytes_get_f64_le"),
+    ),
+    (
+        "core.type Bytes.getI16Be()",
+        Connection::Runtime("bytes_get_i16_be"),
+    ),
+    (
+        "core.type Bytes.getI16Le()",
+        Connection::Runtime("bytes_get_i16_le"),
+    ),
+    (
+        "core.type Bytes.getI32Be()",
+        Connection::Runtime("bytes_get_i32_be"),
+    ),
+    (
+        "core.type Bytes.getI32Le()",
+        Connection::Runtime("bytes_get_i32_le"),
+    ),
+    (
+        "core.type Bytes.getI64Be()",
+        Connection::Runtime("bytes_get_i64_be"),
+    ),
+    (
+        "core.type Bytes.getI64Le()",
+        Connection::Runtime("bytes_get_i64_le"),
+    ),
+    (
+        "core.type Bytes.getI8()",
+        Connection::Runtime("bytes_get_i8"),
+    ),
+    (
+        "core.type Bytes.getU16Be()",
+        Connection::Runtime("bytes_get_u16_be"),
+    ),
+    (
+        "core.type Bytes.getU16Le()",
+        Connection::Runtime("bytes_get_u16_le"),
+    ),
+    (
+        "core.type Bytes.getU32Be()",
+        Connection::Runtime("bytes_get_u32_be"),
+    ),
+    (
+        "core.type Bytes.getU32Le()",
+        Connection::Runtime("bytes_get_u32_le"),
+    ),
+    (
+        "core.type Bytes.getU64BitsBe()",
+        Connection::Runtime("bytes_get_u64_bits_be"),
+    ),
+    (
+        "core.type Bytes.getU64BitsLe()",
+        Connection::Runtime("bytes_get_u64_bits_le"),
+    ),
+    (
+        "core.type Bytes.getU8()",
+        Connection::Runtime("bytes_get_u8"),
+    ),
+    (
+        "core.type Bytes.slice()",
+        Connection::Runtime("bytes_slice"),
+    ),
+    (
+        "core.type BytesBuilder.append()",
+        Connection::Method("extend"),
+    ),
+    (
+        "core.type BytesBuilder.appendF32Be()",
+        Connection::Runtime("bytes_builder_append_f32_be"),
+    ),
+    (
+        "core.type BytesBuilder.appendF32Le()",
+        Connection::Runtime("bytes_builder_append_f32_le"),
+    ),
+    (
+        "core.type BytesBuilder.appendF64Be()",
+        Connection::Runtime("bytes_builder_append_f64_be"),
+    ),
+    (
+        "core.type BytesBuilder.appendF64Le()",
+        Connection::Runtime("bytes_builder_append_f64_le"),
+    ),
+    (
+        "core.type BytesBuilder.appendI16Be()",
+        Connection::Runtime("bytes_builder_append_i16_be"),
+    ),
+    (
+        "core.type BytesBuilder.appendI16Le()",
+        Connection::Runtime("bytes_builder_append_i16_le"),
+    ),
+    (
+        "core.type BytesBuilder.appendI32Be()",
+        Connection::Runtime("bytes_builder_append_i32_be"),
+    ),
+    (
+        "core.type BytesBuilder.appendI32Le()",
+        Connection::Runtime("bytes_builder_append_i32_le"),
+    ),
+    (
+        "core.type BytesBuilder.appendI64Be()",
+        Connection::Runtime("bytes_builder_append_i64_be"),
+    ),
+    (
+        "core.type BytesBuilder.appendI64Le()",
+        Connection::Runtime("bytes_builder_append_i64_le"),
+    ),
+    (
+        "core.type BytesBuilder.appendI8()",
+        Connection::Runtime("bytes_builder_append_i8"),
+    ),
+    (
+        "core.type BytesBuilder.appendU16Be()",
+        Connection::Runtime("bytes_builder_append_u16_be"),
+    ),
+    (
+        "core.type BytesBuilder.appendU16Le()",
+        Connection::Runtime("bytes_builder_append_u16_le"),
+    ),
+    (
+        "core.type BytesBuilder.appendU32Be()",
+        Connection::Runtime("bytes_builder_append_u32_be"),
+    ),
+    (
+        "core.type BytesBuilder.appendU32Le()",
+        Connection::Runtime("bytes_builder_append_u32_le"),
+    ),
+    (
+        "core.type BytesBuilder.appendU64BitsBe()",
+        Connection::Runtime("bytes_builder_append_u64_bits_be"),
+    ),
+    (
+        "core.type BytesBuilder.appendU64BitsLe()",
+        Connection::Runtime("bytes_builder_append_u64_bits_le"),
+    ),
+    (
+        "core.type BytesBuilder.appendU8()",
+        Connection::Runtime("bytes_builder_append_u8"),
+    ),
+    (
+        "core.type BytesBuilder.appendUtf8()",
+        Connection::Runtime("bytes_builder_append_utf8"),
+    ),
+    (
+        "core.type BytesBuilder.constructor()",
+        Connection::Builtin("bytearray"),
+    ),
+    (
+        "core.type BytesBuilder.get length()",
+        Connection::Builtin("len"),
+    ),
+    (
+        "core.type BytesBuilder.setF32Be()",
+        Connection::Runtime("bytes_builder_set_f32_be"),
+    ),
+    (
+        "core.type BytesBuilder.setF32Le()",
+        Connection::Runtime("bytes_builder_set_f32_le"),
+    ),
+    (
+        "core.type BytesBuilder.setF64Be()",
+        Connection::Runtime("bytes_builder_set_f64_be"),
+    ),
+    (
+        "core.type BytesBuilder.setF64Le()",
+        Connection::Runtime("bytes_builder_set_f64_le"),
+    ),
+    (
+        "core.type BytesBuilder.setI16Be()",
+        Connection::Runtime("bytes_builder_set_i16_be"),
+    ),
+    (
+        "core.type BytesBuilder.setI16Le()",
+        Connection::Runtime("bytes_builder_set_i16_le"),
+    ),
+    (
+        "core.type BytesBuilder.setI32Be()",
+        Connection::Runtime("bytes_builder_set_i32_be"),
+    ),
+    (
+        "core.type BytesBuilder.setI32Le()",
+        Connection::Runtime("bytes_builder_set_i32_le"),
+    ),
+    (
+        "core.type BytesBuilder.setI64Be()",
+        Connection::Runtime("bytes_builder_set_i64_be"),
+    ),
+    (
+        "core.type BytesBuilder.setI64Le()",
+        Connection::Runtime("bytes_builder_set_i64_le"),
+    ),
+    (
+        "core.type BytesBuilder.setI8()",
+        Connection::Runtime("bytes_builder_set_i8"),
+    ),
+    (
+        "core.type BytesBuilder.setU16Be()",
+        Connection::Runtime("bytes_builder_set_u16_be"),
+    ),
+    (
+        "core.type BytesBuilder.setU16Le()",
+        Connection::Runtime("bytes_builder_set_u16_le"),
+    ),
+    (
+        "core.type BytesBuilder.setU32Be()",
+        Connection::Runtime("bytes_builder_set_u32_be"),
+    ),
+    (
+        "core.type BytesBuilder.setU32Le()",
+        Connection::Runtime("bytes_builder_set_u32_le"),
+    ),
+    (
+        "core.type BytesBuilder.setU64BitsBe()",
+        Connection::Runtime("bytes_builder_set_u64_bits_be"),
+    ),
+    (
+        "core.type BytesBuilder.setU64BitsLe()",
+        Connection::Runtime("bytes_builder_set_u64_bits_le"),
+    ),
+    (
+        "core.type BytesBuilder.setU8()",
+        Connection::Runtime("bytes_builder_set_u8"),
+    ),
+    (
+        "core.type BytesBuilder.toBytes()",
+        Connection::Builtin("bytes"),
     ),
     ("core.type Console.log()", Connection::Method("log")),
     ("core.type Float64.abs()", Connection::Builtin("abs")),
@@ -96,6 +354,14 @@ pub const TABLE: &[(&str, Connection)] = &[
         "core.type Float64.floor()",
         Connection::Import("math", "floor"),
     ),
+    (
+        "core.type Float64.fromBits()",
+        Connection::Runtime("float64_from_bits"),
+    ),
+    (
+        "core.type Float64.fromFloat32Bits()",
+        Connection::Runtime("float64_from_float32_bits"),
+    ),
     ("core.type Float64.log()", Connection::Import("math", "log")),
     (
         "core.type Float64.log10()",
@@ -120,6 +386,10 @@ pub const TABLE: &[(&str, Connection)] = &[
     ("core.type Float64.pi", Connection::Translate(float64_pi)),
     ("core.type Float64.round()", Connection::Builtin("round")),
     (
+        "core.type Float64.roundToFloat32()",
+        Connection::Runtime("float64_round_to_float32"),
+    ),
+    (
         "core.type Float64.sign()",
         Connection::Runtime("float64_sign"),
     ),
@@ -136,6 +406,14 @@ pub const TABLE: &[(&str, Connection)] = &[
     (
         "core.type Float64.tanh()",
         Connection::Import("math", "tanh"),
+    ),
+    (
+        "core.type Float64.toBits()",
+        Connection::Runtime("float64_to_bits"),
+    ),
+    (
+        "core.type Float64.toFloat32Bits()",
+        Connection::Runtime("float64_to_float32_bits"),
     ),
     (
         "core.type Float64.toInt32()",
@@ -361,6 +639,14 @@ pub const TABLE: &[(&str, Connection)] = &[
         "core.type String.fromCodePoints()",
         Connection::Runtime("string_from_code_points"),
     ),
+    (
+        "core.type String.fromUtf8()",
+        Connection::Runtime("string_from_utf8"),
+    ),
+    (
+        "core.type String.fromUtf8Lossy()",
+        Connection::Runtime("string_from_utf8_lossy"),
+    ),
     ("core.type String.get end()", Connection::Builtin("len")),
     (
         "core.type String.get isEmpty()",
@@ -410,6 +696,10 @@ pub const TABLE: &[(&str, Connection)] = &[
     ),
     ("core.type String.toString()", Connection::Identity),
     (
+        "core.type String.toUtf8()",
+        Connection::Runtime("string_to_utf8"),
+    ),
+    (
         "core.type StringBuilder.append()",
         Connection::Method("append"),
     ),
@@ -447,7 +737,7 @@ pub const TABLE: &[(&str, Connection)] = &[
     ),
     (
         "core.type StringIndexOption.eq()",
-        Connection::Translate(string_index_eq),
+        Connection::Translate(equals),
     ),
     (
         "std/collections.type BitVector.constructor()",
@@ -752,7 +1042,7 @@ fn string_index_compare_to(mut args: Vec<Option<Expr>>, _: Import) -> Translated
 }
 
 /// `a == b`.
-fn string_index_eq(mut args: Vec<Option<Expr>>, _: Import) -> Translated {
+fn equals(mut args: Vec<Option<Expr>>, _: Import) -> Translated {
     let a = arg(&mut args, 0).unwrap_or(Expr::None);
     let b = arg(&mut args, 1).unwrap_or(Expr::None);
     Expr::bin(Bin::Eq, a, b)

@@ -39,7 +39,7 @@ do
       local subject2 = temper.queue_removefirst(numbers)
       sum = temper.int32_add(value, temper.is_null(subject2) and 1 or (subject2 --[[@as integer]]))
     end
-    i = temper.int32_add(i, 1)
+    i = i + 1 > 2147483647 and i + 1 - 4294967296 or i + 1
   end
 end
 local order = true
@@ -50,7 +50,7 @@ while not temper.queue_isempty(numbers) do
     if (n --[[@as integer]]) ~= expected then
       order = false
     end
-    expected = temper.int32_add(expected, 1)
+    expected = expected + 1 > 2147483647 and expected + 1 - 4294967296 or expected + 1
   end
 end
 temper.log("sum " .. sum .. ", in order " .. tostring(order) .. ", through " .. expected)

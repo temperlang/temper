@@ -38,6 +38,7 @@ pub struct Host {
     /// path; each backend picks those with its extensions ([`files`]).
     pub files: Vec<HostFile>,
     pub no_connected: bool,
+    pub core_bodies: Vec<String>,
 }
 
 /// Whether `decl` is a user's connected function or class: connected,

@@ -234,6 +234,8 @@ pub fn translate_with_source_maps(
 }
 
 fn generate(p: &Program, variant: &Variant, maps: Option<&str>) -> Result<Vec<OutFile>, NotYet> {
+    let bodied = temper_tmpl::core_bodies::apply(p, |q| connected::lookup(q).is_some());
+    let p = bodied.as_ref().unwrap_or(p);
     // Type-only errors run as written, or fail where they are
     // (`temper_tmpl::errors`), by the profile.
     let settled = temper_tmpl::errors::settle(p, &variant.profile);
@@ -247,6 +249,8 @@ fn generate(p: &Program, variant: &Variant, maps: Option<&str>) -> Result<Vec<Ou
         .then(|| temper_tmpl::switches::to_if_chains(p))
         .flatten();
     let p = chained.as_ref().unwrap_or(p);
+    let copied = temper_tmpl::boundary::lower(p, connected::BOUNDARY);
+    let p = copied.as_ref().unwrap_or(p);
     // What only tests reach apart, in the tests files, and what nothing
     // reaches left out (`temper_tmpl::reach`), as the lowerings left it:
     // errors' may drop a call.

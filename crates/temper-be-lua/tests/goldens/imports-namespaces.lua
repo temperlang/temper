@@ -28,7 +28,7 @@ end
 ---@param shapes integer
 ---@return integer
 local function bump(shapes)
-  return temper.int32_add(shapes, 1)
+  return shapes + 1 > 2147483647 and shapes + 1 - 4294967296 or shapes + 1
 end
 
 temper.log(tostring(unit))
@@ -40,7 +40,7 @@ do
   local i = 0
   while i < length do
     local s = temper.list_get(squares, i)
-    i = temper.int32_add(i, 1)
+    i = i + 1 > 2147483647 and i + 1 - 4294967296 or i + 1
     temper.log("area " .. s:area())
   end
 end
@@ -50,7 +50,7 @@ do
   local i2 = 0
   while i2 < length2 do
     local s2 = temper.list_get(mixed, i2)
-    i2 = temper.int32_add(i2, 1)
+    i2 = i2 + 1 > 2147483647 and i2 + 1 - 4294967296 or i2 + 1
     if temper.instance_of(s2, Square) then
       temper.log("a square of " .. (s2 --[[@as namespaces.shapes.Square]]):area())
     else

@@ -466,11 +466,46 @@ Like Python's *math.isclose*, except NaN is near NaN, since Temper's
 
 `this - 1.0`, the predecessor value used by [`--` operator: decrement](builtins.md#---operator-decrement).
 
+#### `Float64.toBits`
+
+`:` `fn(`[*Float64*](#class-float64)`):` [*Int64*](#class-int64)
+
+This value's IEEE 754 binary64 bits. Every NaN gives
+`7FF8000000000000`.
+
+#### `Float64.toFloat32Bits`
+
+`:` `fn(`[*Float64*](#class-float64)`):` [*Int32*](#class-int32)
+
+The IEEE 754 binary32 bits of the nearest binary32 value, ties to
+even; beyond binary32's range, an infinity's of the same sign.
+Every NaN gives `7FC00000`.
+
+#### `Float64.roundToFloat32`
+
+`:` `fn(`[*Float64*](#class-float64)`):` [*Float64*](#class-float64)
+
+The nearest IEEE 754 binary32 value, ties to even; beyond
+binary32's range, an infinity of the same sign.
+
 #### `Float64.eq`
 
 `:` `fn(`[*Float64*](#class-float64), [*Float64*](#class-float64)`):` [*Boolean*](#class-boolean)
 
 ### statics
+
+#### `Float64.fromBits`
+
+`static` `:` `fn(`[*Int64*](#class-int64)`):` [*Float64*](#class-float64)
+
+The value whose IEEE 754 binary64 bits are *bits*.
+
+#### `Float64.fromFloat32Bits`
+
+`static` `:` `fn(`[*Int32*](#class-int32)`):` [*Float64*](#class-float64)
+
+The value whose IEEE 754 binary32 bits are *bits*, which every
+*Float64* holds exactly.
 
 #### `Float64.e`
 
@@ -1024,11 +1059,37 @@ Supports integer JSON format, plus any radix 2 through 36.
 
 `:` `fn(`[*String*](#class-string)`):` [*String*](#class-string)
 
+#### `String.toUtf8`
+
+`:` `fn(`[*String*](#class-string)`):` [*Bytes*](#class-bytes)
+
+This string as UTF-8, a lone surrogate as U+FFFD (`EF BF BD`).
+
 #### `String.eq`
 
 `:` `fn(`[*String*](#class-string), [*String*](#class-string)`):` [*Boolean*](#class-boolean)
 
 ### statics
+
+#### `String.fromUtf8`
+
+`static` `:` `fn(`[*Bytes*](#class-bytes)`):` [*String*](#class-string) `throws` [*Bubble*](#class-bubble)
+
+Bubbles unless *bytes* are valid UTF-8, as RFC 3629 defines it.
+
+```temper
+let bytes = "h\u{E9}".toUtf8();
+console.log(bytes.length.toString()); //!outputs "3"
+console.log(String.fromUtf8(bytes) orelse "invalid"); //!outputs "hé"
+console.log(String.fromUtf8(bytes.slice(0, 2)) orelse "invalid"); //!outputs "invalid"
+// ✅
+```
+
+#### `String.fromUtf8Lossy`
+
+`static` `:` `fn(`[*Bytes*](#class-bytes)`):` [*String*](#class-string)
+
+One U+FFFD for each maximal subpart of an ill-formed sequence.
 
 #### `String.fromCodePoint`
 
@@ -1136,6 +1197,160 @@ This *StringBuilder* may be reused after clearing.
 #### `StringBuilder.toString`
 
 `:` `fn(`[*StringBuilder*](#class-stringbuilder)`):` [*String*](#class-string)
+
+## *class Bytes*
+
+*Bytes* is an immutable sequence of bytes, each an [*Int32*](#class-int32)
+from 0 to 255. Each backend holds it as its language's own bytes type,
+as a `byte[]`, a `Uint8Array`, or Python's `bytes`.
+
+A `hex` literal is constant *Bytes*: pairs of hexadecimal digits,
+either case, with spaces between pairs. Anything else in one is an
+error when compiling.
+
+```temper
+let magic = hex"89 50 4e 47";
+console.log("${magic.length} ${magic[0]} ${magic == hex"89504E47"}"); //!outputs "4 137 true"
+// ✅
+```
+
+Offsets are *Int32*s from 0. A multi-byte read names its width and its
+byte order, `Be` for big endian or `Le` for little endian, and gives
+its value as an existing numeric type: [*Int32*](#class-int32) for
+widths that fit it, [*Int64*](#class-int64) for u32, i64, and u64
+(whose values above *Int64*'s range read as the negative *Int64* with
+the same bits), and [*Float64*](#class-float64) for f32 and f64. A
+read past the end panics, "index 4 out of bounds for length 4".
+
+```temper
+let b = hex"01 02 03 04";
+console.log("${b.getU16Be(0)} ${b.getU16Le(0)} ${b.getI32Be(0)}"); //!outputs "258 513 16909060"
+// ✅
+```
+
+`==` compares contents. *Bytes* isn't a [*MapKey*](#interface-mapkey).
+[`String.toUtf8`](#stringtoutf8) and [`String.fromUtf8`](#stringfromutf8)
+convert to and from text, and [`std/binary`](../std/binary.md) has a
+reader, hex, base64, and more.
+
+*Bytes* `extends` [*AnyValue*](#interface-anyvalue), [*Equatable*](#interface-equatable)&lt;[*Bytes*](#class-bytes)&gt;
+
+### properties
+
+#### `Bytes.length`
+
+`:` [*Int32*](#class-int32)
+
+How many bytes.
+
+### methods
+
+#### `Bytes.get`
+
+`:` `fn(`[*Bytes*](#class-bytes), [*Int32*](#class-int32)`):` [*Int32*](#class-int32)
+
+The byte at *index*, from 0 to 255; panics past the end.
+
+#### `Bytes.slice`
+
+`:` `fn(`[*Bytes*](#class-bytes), [*Int32*](#class-int32), [*Int32*](#class-int32)`):` [*Bytes*](#class-bytes)
+
+The bytes from *begin* inclusive to *end* exclusive, each
+clamped to `0` through `length`, as for `List.slice`. So a
+slice past the end has fewer bytes, and is no failure;
+[`std/binary`](../std/binary.md)'s `BytesReader.readBytes` is the read
+that fails.
+
+#### `Bytes.eq`
+
+`:` `fn(`[*Bytes*](#class-bytes), [*Bytes*](#class-bytes)`):` [*Boolean*](#class-boolean)
+
+True when both have the same length and bytes.
+
+#### Typed reads
+
+Each takes an offset, `fn(`[*Bytes*](#class-bytes), [*Int32*](#class-int32)`)`.
+
+| Width | Methods | Value |
+|---|---|---|
+| u8, i8 | `getU8`, `getI8` | [*Int32*](#class-int32) |
+| u16, i16 | `getU16Be`, `getU16Le`, `getI16Be`, `getI16Le` | [*Int32*](#class-int32) |
+| i32 | `getI32Be`, `getI32Le` | [*Int32*](#class-int32) |
+| u32 | `getU32Be`, `getU32Le` | [*Int64*](#class-int64), 0 to 2<sup>32</sup> - 1 |
+| i64 | `getI64Be`, `getI64Le` | [*Int64*](#class-int64) |
+| u64 | `getU64BitsBe`, `getU64BitsLe` | [*Int64*](#class-int64), the same 64 bits |
+| f32 | `getF32Be`, `getF32Le` | [*Float64*](#class-float64), exactly |
+| f64 | `getF64Be`, `getF64Le` | [*Float64*](#class-float64) |
+
+### statics
+
+#### `Bytes.concat`
+
+`static` `:` `fn(`[*Listed*](#interface-listed)&lt;[*Bytes*](#class-bytes)&gt;`):` [*Bytes*](#class-bytes)
+
+The parts' bytes, one after another.
+
+## *class BytesBuilder*
+
+*BytesBuilder* appends bytes, and overwrites those it has, as for a
+length or checksum known only later.
+
+```temper
+let b = new BytesBuilder();
+b.appendU16Be(0);
+b.appendUtf8("hi");
+b.setU16Be(0, b.length - 2);
+let bytes = b.toBytes();
+console.log("${bytes.length} ${bytes.getU16Be(0)}"); //!outputs "4 2"
+// ✅
+```
+
+A value outside its width's range panics, "value 300 out of range for
+u8", as does a set whose bytes aren't all within `length`.
+
+*BytesBuilder* `extends` [*AnyValue*](#interface-anyvalue)
+
+### properties
+
+#### `BytesBuilder.length`
+
+`:` [*Int32*](#class-int32)
+
+How many bytes so far.
+
+### methods
+
+#### `BytesBuilder.constructor`
+
+`:` `fn(`[*BytesBuilder*](#class-bytesbuilder)`):` [*Void*](#class-void)
+
+#### `BytesBuilder.append`
+
+`:` `fn(`[*BytesBuilder*](#class-bytesbuilder), [*Bytes*](#class-bytes)`):` [*Void*](#class-void)
+
+#### `BytesBuilder.appendUtf8`
+
+`:` `fn(`[*BytesBuilder*](#class-bytesbuilder), [*String*](#class-string)`):` [*Void*](#class-void)
+
+*text* as UTF-8, a lone surrogate as U+FFFD.
+
+#### `BytesBuilder.toBytes`
+
+`:` `fn(`[*BytesBuilder*](#class-bytesbuilder)`):` [*Bytes*](#class-bytes)
+
+The bytes so far, which later changes to this builder don't
+change; the builder stays usable.
+
+#### Typed appends and sets
+
+For each width and byte order [*Bytes*](#class-bytes) reads
+([typed reads](#typed-reads)), an append takes the value, as
+`appendU16Be(value)`, and a set an offset and the value, as
+`setU16Be(offset, value)`: `appendU8`, `setI32Le`, `appendU64BitsBe`,
+`setF64Le`, and so on. An f32 append or set rounds to the nearest
+binary32 value, ties to even, and beyond its range to an infinity of
+the same sign. NaN is written as `7FC00000` (f32) and
+`7FF8000000000000` (f64).
 
 ## *interface StringIndexOption*
 

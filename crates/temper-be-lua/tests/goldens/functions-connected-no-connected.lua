@@ -39,7 +39,7 @@ end
 ---@param c integer
 ---@return integer
 function sumOf3(a, b, c)
-  return temper.int32_add(temper.int32_add(a, b), c)
+  return temper.int32_add(a + b < -2147483648 and a + b + 4294967296 or (a + b > 2147483647 and a + b - 4294967296 or a + b), c)
 end
 
 ---@param i integer

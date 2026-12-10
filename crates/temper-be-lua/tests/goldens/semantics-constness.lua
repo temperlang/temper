@@ -21,7 +21,7 @@ do
       ncl = i
       local _ = nil
       temper.log("ncl = " .. ncl)
-      i = temper.int32_add(i, 1)
+      i = i + 1 > 2147483647 and i + 1 - 4294967296 or i + 1
     end
   end
   local ci = 1
@@ -42,7 +42,7 @@ do
       cl = i2
       local _ = nil
       temper.log("cl = " .. cl)
-      i2 = temper.int32_add(i2, 1)
+      i2 = i2 + 1 > 2147483647 and i2 + 1 - 4294967296 or i2 + 1
     end
   end
 end

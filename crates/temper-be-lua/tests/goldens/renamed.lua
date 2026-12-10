@@ -6,7 +6,7 @@ local native
 ---@param n integer
 ---@return integer
 local function lambda(n)
-  return temper.int32_add(n, 1)
+  return n + 1 > 2147483647 and n + 1 - 4294967296 or n + 1
 end
 
 ---@class renamed.Checked
@@ -75,7 +75,7 @@ end
 ---@param i integer
 ---@return integer
 function Builtins.methods.map(this, i)
-  return temper.int32_add(i, 1)
+  return i + 1 > 2147483647 and i + 1 - 4294967296 or i + 1
 end
 
 ---@param this renamed.Builtins

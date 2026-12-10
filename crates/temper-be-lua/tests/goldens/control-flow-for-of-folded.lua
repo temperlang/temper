@@ -9,8 +9,8 @@ local function total(xs)
     local i = 0
     while i < length do
       local x = temper.list_get(xs, i)
-      i = temper.int32_add(i, 1)
-      t = temper.int32_add(t, x)
+      i = i + 1 > 2147483647 and i + 1 - 4294967296 or i + 1
+      t = t + x < -2147483648 and t + x + 4294967296 or (t + x > 2147483647 and t + x - 4294967296 or t + x)
     end
   end
   return t
@@ -25,8 +25,8 @@ local function totalForEach(xs)
     local i = 0
     while i < length do
       local x = temper.list_get(xs, i)
-      i = temper.int32_add(i, 1)
-      t = temper.int32_add(t, x)
+      i = i + 1 > 2147483647 and i + 1 - 4294967296 or i + 1
+      t = t + x < -2147483648 and t + x + 4294967296 or (t + x > 2147483647 and t + x - 4294967296 or t + x)
     end
   end
   return t
@@ -39,7 +39,7 @@ local function totalFiltered(xs)
   ---@param x integer
   ---@return boolean
   local function fn(x)
-    t = temper.int32_add(t, x)
+    t = t + x < -2147483648 and t + x + 4294967296 or (t + x > 2147483647 and t + x - 4294967296 or t + x)
     return true
   end
   temper.listed_filter(xs, fn)
@@ -55,14 +55,14 @@ local function totalNested(xss)
     local i = 0
     while i < length do
       local xs = temper.list_get(xss, i)
-      i = temper.int32_add(i, 1)
+      i = i + 1 > 2147483647 and i + 1 - 4294967296 or i + 1
       do
         local length2 = temper.list_length(xs)
         local i2 = 0
         while i2 < length2 do
           local x = temper.list_get(xs, i2)
-          i2 = temper.int32_add(i2, 1)
-          t = temper.int32_add(t, x)
+          i2 = i2 + 1 > 2147483647 and i2 + 1 - 4294967296 or i2 + 1
+          t = t + x < -2147483648 and t + x + 4294967296 or (t + x > 2147483647 and t + x - 4294967296 or t + x)
         end
       end
     end
@@ -79,7 +79,7 @@ local function firstOver(xs, n)
     local i = 0
     while i < length do
       local x = temper.list_get(xs, i)
-      i = temper.int32_add(i, 1)
+      i = i + 1 > 2147483647 and i + 1 - 4294967296 or i + 1
       if x > n then
         return x
       end

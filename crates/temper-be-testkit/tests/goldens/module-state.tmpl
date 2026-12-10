@@ -27,6 +27,8 @@ module `module-state` {
 
   export var ticks: Int32;
 
+  export var stored: Int32;
+
   var local: Int32;
 
   let prefixes: List<String>;
@@ -54,6 +56,10 @@ module `module-state` {
     ticks = %Int32.add(ticks, 1);
   }
 
+  export fn store(n~2: Int32): Void {
+    stored = n~2;
+  }
+
   export fn report(): String {
     return %String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(greeting, " "), bump().toString(omitted)), " of "), limit.toString(omitted)), " "), total.toString(omitted));
   }
@@ -65,6 +71,7 @@ module `module-state` {
     init limit = 3;
     init total = 10;
     init ticks = 0;
+    init stored = 0;
     init local = 1;
     init prefixes = (list("p-")): List<String>;
     init warm = named("warm");
@@ -74,5 +81,7 @@ module `module-state` {
     ~console.log(report());
     ~console.log(%String.cat("local ", local.toString(omitted)));
     ~console.log(%String.cat(%String.cat(warm.name, " "), favorite.name));
+    store(5);
+    ~console.log(%String.cat("stored ", stored.toString(omitted)));
   }
 }

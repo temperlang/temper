@@ -23,6 +23,43 @@ namespace TemperLang.Core
                     );
         }
 
+        /// <summary>
+        /// The binary64 bits of <paramref name="x"/>, every NaN as
+        /// <c>0x7FF8000000000000</c>, as Temper's f64 writes give it.
+        /// </summary>
+        public static long ToBits(double x)
+        {
+            if (double.IsNaN(x))
+            {
+                return 0x7FF8_0000_0000_0000;
+            }
+            return BitConverter.DoubleToInt64Bits(x);
+        }
+
+        public static int ToFloat32Bits(double x)
+        {
+            if (double.IsNaN(x))
+            {
+                return 0x7FC0_0000;
+            }
+#if NETCOREAPP2_0_OR_GREATER
+            return BitConverter.SingleToInt32Bits((float)x);
+#else
+            return BitConverter.ToInt32(BitConverter.GetBytes((float)x), 0);
+#endif
+        }
+
+        public static double FromFloat32Bits(int bits)
+        {
+#if NETCOREAPP2_0_OR_GREATER
+            return BitConverter.Int32BitsToSingle(bits);
+#else
+            return BitConverter.ToSingle(BitConverter.GetBytes(bits), 0);
+#endif
+        }
+
+        public static double RoundToFloat32(double x) => (float)x;
+
         public static double ExpM1(this double x)
         {
 #if NET7_0_OR_GREATER

@@ -104,6 +104,10 @@ int32_t Box::get_value() const {
   return this->value;
 }
 
+static int32_t stop(core::Str const & why) {
+  core::panic("stopped: " + why);
+}
+
 void global_init_init() {
   core::init_once([] {
     std::shared_ptr<core::Console::Type> console = core::Console::get_console();
@@ -171,6 +175,7 @@ void global_init_init() {
       j = TEMPER_STR("dropped");
     }
     core::Console::log(console, g + " " + std::to_string(h) + " " + std::to_string(i) + " " + j);
+    core::Console::log(console, std::to_string(errors::stop(std::to_string(good(2)) + " reasons")));
   });
 }
 

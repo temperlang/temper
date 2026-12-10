@@ -123,6 +123,33 @@ has a whole config file.
 |  |  | `dependencies` | `List<String>` | Crates that the library's host code uses, each `"name@version"`, for exactly that version. |
 <!-- End of generated table. -->
 
+## Binary data
+
+Each backend holds [`Bytes`](../language/types.md#class-bytes) as its
+language's own bytes type, so host code passes and gets what it already
+uses:
+
+| Backend | `Bytes` | `BytesBuilder` |
+|---|---|---|
+| C++ | `std::shared_ptr<std::vector<uint8_t> const>` | `std::shared_ptr<std::vector<uint8_t>>` |
+| C# | `byte[]` | the runtime's `BytesBuilder` |
+| Java | `byte[]` | the runtime's `BytesBuilder` |
+| JavaScript | `Uint8Array` | the runtime's `BytesBuilder` |
+| Lua | a string | the runtime's |
+| Python | `bytes` | `bytearray` |
+| Rust | `Arc<[u8]>` | `Arc<RwLock<Vec<u8>>>` |
+
+`Bytes` never change, but a `byte[]`, a `Uint8Array`, a `bytearray`, or
+a C++ vector can. So where an exported function, a public method, or a
+constructor may keep bytes it's given, it copies them first, and where
+it returns bytes the library keeps, JavaScript, Java, and C# code gets
+a copy. A function that only reads its bytes copies nothing. Changing
+an array during the call it's passed to is the host code's bug.
+
+In JavaScript, u32, i64, and u64 values are `bigint`s, as every
+`Int64` is, which are much slower than numbers: code doing bulk 32-bit
+work should read `getI32Be` or `getI32Le`.
+
 ## C++ (`cpp`)
 
 Translates Temper to C++14: a header and a source file per module

@@ -37,4 +37,5 @@ _console.log(f"{_boolean_to_string(is_null(None))} {_boolean_to_string(is_null('
 _console.log(f'{_boolean_to_string(is_null(None))} {_boolean_to_string(is_null(1))} {_boolean_to_string(is_null(1))}')
 _console.log(f"{_boolean_to_string(is_null(None))} {_boolean_to_string(is_null(Named('n')))}")
 _console.log('null' if (_subject := or_else(None, 'y')) is None else _subject)
-_console.log(f"{or_else('x', 'y')} {-1 if (_subject2 := or_else(None, 2)) is None else _subject2}")
+_string = f"{or_else('x', 'y')} "
+_console.log(_string + str(-1 if (_subject2 := or_else(None, 2)) is None else _subject2))

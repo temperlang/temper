@@ -1117,6 +1117,7 @@ pub(crate) fn tally_now() -> Tally {
 }
 
 pub(crate) fn retally() {
+    crate::support::initialized(|| Some(()));
     *TALLY_NOW.write().unwrap() = Some(Tally::new(2));
 }
 

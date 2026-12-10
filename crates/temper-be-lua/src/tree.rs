@@ -93,6 +93,7 @@ impl Bin {
 pub enum Unary {
     Not,
     Neg,
+    Len,
 }
 
 // Precedences, loosest first, as Lua's manual lists them (Lua's bitwise
@@ -121,6 +122,9 @@ pub enum Expr {
     /// an integer in Lua 5.3 and later.
     Float(f64),
     Str(String),
+    /// A string of any bytes, as a `Bytes` literal is: printable ASCII as
+    /// it is, and every other byte a decimal escape.
+    Bytes(Vec<u8>),
     Bool(bool),
     Nil,
     Call(Box<Expr>, Vec<Expr>),
@@ -159,7 +163,12 @@ impl Expr {
             Expr::Name(n) => {
                 out.insert(n);
             }
-            Expr::Int(_) | Expr::Float(_) | Expr::Str(_) | Expr::Bool(_) | Expr::Nil => {}
+            Expr::Int(_)
+            | Expr::Float(_)
+            | Expr::Str(_)
+            | Expr::Bytes(_)
+            | Expr::Bool(_)
+            | Expr::Nil => {}
             Expr::Call(f, args) => {
                 f.names_into(out);
                 args.iter().for_each(|a| a.names_into(out));
@@ -235,6 +244,7 @@ impl Expr {
             | Expr::Int(_)
             | Expr::Float(_)
             | Expr::Str(_)
+            | Expr::Bytes(_)
             | Expr::Bool(_)
             | Expr::Nil
             | Expr::Table(_)
@@ -399,6 +409,27 @@ pub fn string_literal(text: &str) -> String {
     out
 }
 
+/// A string literal of any bytes, in double quotes: printable ASCII as it
+/// is, but `"` and `\`, and every other byte a three-digit decimal
+/// escape.
+fn bytes_literal(bytes: &[u8]) -> String {
+    let mut out = String::from('"');
+    for &b in bytes {
+        match b {
+            b'"' | b'\\' => {
+                out.push('\\');
+                out.push(char::from(b));
+            }
+            0x20..=0x7e => out.push(char::from(b)),
+            _ => {
+                let _ = write!(out, "\\{b:03}");
+            }
+        }
+    }
+    out.push('"');
+    out
+}
+
 /// A string literal in single quotes, as rockspecs have them, escaped as
 /// [`string_literal`] escapes one.
 pub fn single_quoted(text: &str) -> String {
@@ -457,6 +488,13 @@ pub fn expr(e: &Expr, min: u8) -> String {
             format!("table.concat({{\n{}}})", pieces.concat())
         }
         Expr::Str(s) => string_literal(s),
+        Expr::Bytes(b) if b.len() > LONG_LINE / 4 => {
+            let pieces: Vec<String> = (b.chunks(LONG_LINE / 4))
+                .map(|p| format!("{},\n", bytes_literal(p)))
+                .collect();
+            format!("table.concat({{\n{}}})", pieces.concat())
+        }
+        Expr::Bytes(b) => bytes_literal(b),
         Expr::Bool(b) => b.to_string(),
         Expr::Nil => "nil".into(),
         Expr::Call(f, args) => {
@@ -527,6 +565,7 @@ pub fn expr(e: &Expr, min: u8) -> String {
                 // `--` starts a comment.
                 Unary::Neg if inner.starts_with('-') => format!("-({inner})"),
                 Unary::Neg => format!("-{inner}"),
+                Unary::Len => format!("#{inner}"),
             }
         }
         Expr::Concat(parts) => {
@@ -996,6 +1035,15 @@ mod tests {
         assert_eq!(string_literal("a\n\\"), "\"a\\n\\\\\"");
         assert_eq!(string_literal("a\u{0}1"), "\"a\\0001\"");
         assert_eq!(string_literal("\u{202e}é"), "\"\\226\\128\\174é\"");
+    }
+
+    #[test]
+    fn bytes() {
+        let short = Expr::Bytes(b"a\"\\\x00\xff1".to_vec());
+        assert_eq!(expr(&short, 0), "\"a\\\"\\\\\\000\\2551\"");
+        let long = expr(&Expr::Bytes(vec![0; LONG_LINE / 4 + 1]), 0);
+        assert!(long.starts_with("table.concat({\n"), "{long}");
+        assert_eq!(long.matches(",\n").count(), 2, "{long}");
     }
 
     /// A statement that starts with `(` would continue the call before

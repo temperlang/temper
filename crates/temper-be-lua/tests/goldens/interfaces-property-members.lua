@@ -266,7 +266,7 @@ do
   local i2 = 0
   while i2 < length do
     local pair = temper.list_get(pairs_, i2)
-    i2 = temper.int32_add(i2, 1)
+    i2 = i2 + 1 > 2147483647 and i2 + 1 - 4294967296 or i2 + 1
     temper.log(pair.key:toString() .. " == " .. pair.value:toString() .. ": " .. tostring(pair.key:eq(pair.value)))
   end
 end

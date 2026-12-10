@@ -24,7 +24,7 @@ void global_init_init();
 #include <temper-core/string_builder.hpp>
 #include <cstdint>
 #include <memory>
-#include <sstream>
+#include <string>
 #include <vector>
 
 namespace indices {
@@ -57,14 +57,13 @@ static void comparePositions(core::Str const & s, int32_t a, int32_t b) {
   } catch (core::TemperBubble const &) {
     value = TEMPER_STR("?");
   }
-  core::Str string = value;
   core::Str value2;
   try {
     value2 = core::String::fromCodepoint(b);
   } catch (core::TemperBubble const &) {
     value2 = TEMPER_STR("?");
   }
-  core::Console::log(temper_globals::console.value, "'" + string + "' is " + relPos + " '" + value2 + "' in \"" + s + "\".");
+  core::Console::log(temper_globals::console.value, "'" + value + "' is " + relPos + " '" + value2 + "' in \"" + s + "\".");
 }
 
 static bool has0(core::Str const & s, int32_t c) {
@@ -125,12 +124,11 @@ void global_init_init() {
         } catch (core::TemperBubble const &) {
           value = TEMPER_STR("?");
         }
-        core::Str string = value;
-        core::Console::log(temper_globals::console.value, "'" + string + "' in \"" + s + "\": " + (indices::has0(s, c) ? TEMPER_STR("y") : TEMPER_STR("n")) + ", " + (indices::has1(s, c) ? TEMPER_STR("y") : TEMPER_STR("n")) + ", " + (indices::has2(s, c) ? TEMPER_STR("y") : TEMPER_STR("n")) + ", " + (indices::has3(s, c) ? TEMPER_STR("y") : TEMPER_STR("n")) + ", " + (indices::has4(s, c) ? TEMPER_STR("y") : TEMPER_STR("n")));
+        core::Console::log(temper_globals::console.value, "'" + value + "' in \"" + s + "\": " + (indices::has0(s, c) ? TEMPER_STR("y") : TEMPER_STR("n")) + ", " + (indices::has1(s, c) ? TEMPER_STR("y") : TEMPER_STR("n")) + ", " + (indices::has2(s, c) ? TEMPER_STR("y") : TEMPER_STR("n")) + ", " + (indices::has3(s, c) ? TEMPER_STR("y") : TEMPER_STR("n")) + ", " + (indices::has4(s, c) ? TEMPER_STR("y") : TEMPER_STR("n")));
       }
     }
     {
-      std::shared_ptr<std::ostringstream> stringBuilder = core::StringBuilder::make();
+      std::shared_ptr<std::string> stringBuilder = core::StringBuilder::make();
       core::StringBuilder::append(stringBuilder, TEMPER_STR("Hello"));
       core::StringBuilder::append(stringBuilder, TEMPER_STR(","));
       int32_t afterComma = core::StringBuilder::end(stringBuilder);

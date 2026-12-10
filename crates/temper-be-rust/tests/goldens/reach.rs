@@ -201,6 +201,7 @@ mod tests {
                 }),
             );
         }
+        crate::support::initialized(|| Some(()));
         *super::SHOWN_COUNT.write().unwrap() = Some(0);
         super::shown(0);
         {

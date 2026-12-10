@@ -1,5 +1,6 @@
 export * from "./async.js";
 export * from "./bitvector.js";
+export * from "./bytes.js";
 export * from "./check-type.js";
 export * from "./core.js";
 export * from "./date.js";

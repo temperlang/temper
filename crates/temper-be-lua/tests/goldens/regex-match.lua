@@ -41,7 +41,7 @@ do
   local i = 0
   while i < length do
     local string_ = temper.list_get(strings, i)
-    i = temper.int32_add(i, 1)
+    i = i + 1 > 2147483647 and i + 1 - 4294967296 or i + 1
     temper.log("found " .. string_ .. ": " .. tostring(regex:found(string_)))
     temper.log("matches " .. string_ .. ": " .. tostring(full:found(string_)))
   end
@@ -144,7 +144,7 @@ do
   local i2 = 0
   while i2 < length2 do
     local line = temper.list_get(list, i2)
-    i2 = temper.int32_add(i2, 1)
+    i2 = i2 + 1 > 2147483647 and i2 + 1 - 4294967296 or i2 + 1
     temper.log(line .. ";")
   end
 end

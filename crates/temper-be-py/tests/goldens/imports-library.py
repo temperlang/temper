@@ -36,7 +36,9 @@ def via_rule(rule: _Rule, /) -> int:
 _console: _LoggingConsole = _LoggingConsole(__name__)
 _console.log(f'both {both(2)}')
 _third: _Ratio = _Ratio(1, 3)
-_console.log(f'ratio {_boolean_to_string(_third == _Ratio(3, 9))} {_boolean_to_string(False if (_left := _ratio_of(2, 6)) is None else _left == _third)} {_boolean_to_string(False if (_left2 := _ratio_of(1, 0)) is None else _left2 == _third)}')
+_value = f'ratio {_boolean_to_string(_third == _Ratio(3, 9))} '
+_string = f'{_value}{_boolean_to_string(False if (_left := _ratio_of(2, 6)) is None else _left == _third)} '
+_console.log(_string + _boolean_to_string(False if (_left2 := _ratio_of(1, 0)) is None else _left2 == _third))
 _ruled_by: int = via_rule(lambda x: _int_mul(x, 5))
 _console.log(f'viaRule {_ruled_by}')
 _added: _Rule = _rule_of(2)

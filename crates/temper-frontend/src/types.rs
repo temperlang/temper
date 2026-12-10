@@ -119,8 +119,9 @@ pub struct Types {
 /// String extends MapKey<String>`; and `StringIndex` and `NoStringIndex`,
 /// which extend `StringIndexOption`. Each extends one, as core declares
 /// (`core_capabilities.rs`'s `builtin_supertypes_are_cores` checks).
-pub const BUILTIN_SUPERTYPES: [(&str, &str); 17] = [
+pub const BUILTIN_SUPERTYPES: [(&str, &str); 18] = [
     ("Boolean", "Equatable"),
+    ("Bytes", "Equatable"),
     ("Int64", "Equatable"),
     ("Float64", "Equatable"),
     ("Empty", "Equatable"),
@@ -152,7 +153,9 @@ pub fn builtin_supertype(name: &str) -> Option<&'static str> {
 /// and nothing else extends any of them, so each is a subtype of only
 /// itself and what core says it extends ([`Types::is_subtype`]). `Type`
 /// is what a type named as a value is.
-const CORE_NOMINAL: [&str; 5] = [
+const CORE_NOMINAL: [&str; 7] = [
+    "Bytes",
+    "BytesBuilder",
     "NoStringIndex",
     "StringBuilder",
     "StringIndex",

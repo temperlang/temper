@@ -23,13 +23,13 @@ end
 ---@param j integer
 ---@return constructor-callbacks.Hi
 local function newIntHi(j)
-  return Hi(function(i) return temper.int32_add(i, j) end)
+  return Hi(function(i) return i + j < -2147483648 and i + j + 4294967296 or (i + j > 2147483647 and i + j - 4294967296 or i + j) end)
 end
 
 ---@param j integer
 ---@return constructor-callbacks.Hi
 local function makeIntHi(j)
-  return makeHi(function(i) return temper.int32_add(i, j) end)
+  return makeHi(function(i) return i + j < -2147483648 and i + j + 4294967296 or (i + j > 2147483647 and i + j - 4294967296 or i + j) end)
 end
 
 return { Hi = Hi, makeHi = makeHi, newIntHi = newIntHi, makeIntHi = makeIntHi }

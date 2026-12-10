@@ -9,7 +9,7 @@ end
 
 ---@param i integer
 local function enclose(i)
-  local result = callIt(2, function(j) return temper.int32_add(i, j) end)
+  local result = callIt(2, function(j) return i + j < -2147483648 and i + j + 4294967296 or (i + j > 2147483647 and i + j - 4294967296 or i + j) end)
   temper.log(tostring(result))
 end
 

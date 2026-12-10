@@ -75,7 +75,7 @@ end
 ---@param item integer
 ---@return integer
 function IntWrapper.methods.wrap(this, item)
-  return temper.int32_add(item, 1)
+  return item + 1 > 2147483647 and item + 1 - 4294967296 or item + 1
 end
 
 local greeter = HiGreeter()

@@ -51,6 +51,10 @@ public final class ErrorsGlobal {
         throw Core.bubble();
     }
 
+    static int stop(String why) {
+        throw new AssertionError("stopped: " + why);
+    }
+
     static {
         Console console = Core.getConsole(Logger.getLogger("errors"));
         int a;
@@ -117,5 +121,6 @@ public final class ErrorsGlobal {
             j = "dropped";
         }
         console.log(g + " " + h + " " + i + " " + j);
+        console.log(Integer.toString(stop(good(2) + " reasons")));
     }
 }

@@ -1,0 +1,323 @@
+tmpl 1 model 1 library bytes 0.0.0
+
+uses `temper-core` 0.0.0-alpha.0.0 {
+  class Bytes {
+    connected get length(): Int32;
+    connected method get(index: Int32): Int32;
+    connected static concat(parts: Listed<Bytes>): Bytes;
+    connected method slice(begin: Int32, end: Int32): Bytes;
+    connected operator("==") method eq(other: Bytes): Boolean;
+    connected method getU8(offset: Int32): Int32;
+    connected method getI8(offset: Int32): Int32;
+    connected method getU16Le(offset: Int32): Int32;
+    connected method getI16Le(offset: Int32): Int32;
+    connected method getU16Be(offset: Int32): Int32;
+    connected method getU32Be(offset: Int32): Int64;
+    connected method getI32Be(offset: Int32): Int32;
+    connected method getU32Le(offset: Int32): Int64;
+    connected method getI64Le(offset: Int32): Int64;
+    connected method getI64Be(offset: Int32): Int64;
+    connected method getU64BitsBe(offset: Int32): Int64;
+    connected method getU64BitsLe(offset: Int32): Int64;
+    connected method getF32Be(offset: Int32): Float64;
+    connected method getF32Le(offset: Int32): Float64;
+    connected method getF64Be(offset: Int32): Float64;
+    connected method getF64Le(offset: Int32): Float64;
+  }
+  fun interface Consumer<T> {
+    method apply(item: T): Void;
+  }
+  class BytesBuilder {
+    connected constructor constructor(): BytesBuilder;
+    connected method toBytes(): Bytes;
+    connected method appendU8(value: Int32): Void;
+    connected method appendUtf8(text: String): Void;
+    connected method setU8(offset: Int32, value: Int32): Void;
+    connected method appendU16Be(value: Int32): Void;
+    connected method setU16Be(offset: Int32, value: Int32): Void;
+    connected get length~2(): Int32;
+    connected method appendI8(value: Int32): Void;
+    connected method appendU16Le(value: Int32): Void;
+    connected method appendI16Be(value: Int32): Void;
+    connected method appendI16Le(value: Int32): Void;
+    connected method appendI32Be(value: Int32): Void;
+    connected method appendI32Le(value: Int32): Void;
+    connected method appendU32Be(value: Int64): Void;
+    connected method appendU32Le(value: Int64): Void;
+    connected method appendI64Be(value: Int64): Void;
+    connected method appendI64Le(value: Int64): Void;
+    connected method appendU64BitsBe(value: Int64): Void;
+    connected method appendU64BitsLe(value: Int64): Void;
+    connected method appendF32Be(value: Float64): Void;
+    connected method appendF32Le(value: Float64): Void;
+    connected method appendF64Be(value: Float64): Void;
+    connected method appendF64Le(value: Float64): Void;
+  }
+  class List<T~2> extends Listed<T~2> {
+    connected get length~3(): Int32;
+    connected method get~2(index: Int32): T~2;
+  }
+  interface Listed<T~3> {}
+  class StringBuilder {
+    connected constructor constructor~2(): StringBuilder;
+    connected method append(substring: String): Void;
+    connected method toString(): String;
+  }
+  class Int32 {
+    connected method toString~2(radix?: Int32): String;
+  }
+  interface Console {
+    connected method log(message: String): Void;
+  }
+  class Boolean {
+    connected method toString~3(): String;
+  }
+  class Int64 {
+    connected method toString~4(radix?: Int32): String;
+  }
+  class Float64 {
+    connected method toString~5(): String;
+  }
+  class String {
+    connected method toUtf8(): Bytes;
+    connected static fromUtf8(bytes: Bytes): String throws Bubble;
+    connected method hasIndex(index: StringIndex): Boolean;
+    connected method get~3(index: StringIndex): Int32;
+    connected static let begin: StringIndex;
+    connected method next(index: StringIndex): StringIndex;
+    connected static fromUtf8Lossy(bytes: Bytes): String;
+  }
+  class StringIndex extends StringIndexOption {}
+  interface StringIndexOption {}
+  connected fn getConsole(name?: String): Console;
+}
+
+module bytes {
+  let ~console: Console;
+
+  let ~bytes: Bytes;
+
+  let ~bytes~2: Bytes;
+
+  let ~bytes~3: Bytes;
+
+  fn toHex(b: Bytes): String {
+    let out: StringBuilder = new constructor~2();
+    {
+      var i: Int32 = 0;
+      ~loop: while (%Int32.lt(i, b.length())) {
+        let v: Int32 = b.get(i);
+        if (%Int32.lt(v, 16)) {
+          out.append("0");
+        }
+        out.append(v.toString~2(16));
+        i = %Int32.add(i, 1);
+      }
+    }
+    return out.toString();
+  }
+
+  fn built(f: Consumer<BytesBuilder>): Bytes {
+    let b~2: BytesBuilder = new constructor();
+    f(b~2);
+    return b~2.toBytes();
+  }
+
+  let abc: Bytes;
+
+  let same: Bytes;
+
+  let joined: Bytes;
+
+  let literal: Bytes;
+
+  let every: Bytes;
+
+  let b~3: BytesBuilder;
+
+  let first: Bytes;
+
+  let int32Min: Int32;
+
+  let int64Min: Int64;
+
+  let w: Bytes;
+
+  let two: Float64;
+
+  let largest: Float64;
+
+  let f32s: Bytes;
+
+  let f64s: Bytes;
+
+  let text: String;
+
+  let utf8: Bytes;
+
+  fn codes(s: String): String {
+    let out~2: StringBuilder = new constructor~2();
+    {
+      var ~i: StringIndex = begin;
+      ~loop~2: while (s.hasIndex(~i)) {
+        let c: Int32 = s.get~3(~i);
+        ~i = s.next(~i);
+        out~2.append(%String.cat(" ", c.toString~2(16)));
+      }
+    }
+    return out~2.toString();
+  }
+
+  fn bad(values: List<Int32>): Bytes {
+    return built((fn ~fn(b~4: BytesBuilder): Void [values] {
+      {
+        let ~length: Int32 = values.length~3();
+        var ~i~2: Int32 = 0;
+        ~loop~3: while (%Int32.lt(~i~2, ~length)) {
+          let v~2: Int32 = values.get~2(~i~2);
+          ~i~2 = %Int32.add(~i~2, 1);
+          b~4.appendU8(v~2);
+        }
+      }
+    }): Consumer<BytesBuilder>);
+  }
+
+  let lossy: String;
+
+  let bothBad: BytesBuilder;
+
+  init {
+    init ~console = getConsole(omitted);
+    init ~bytes = (bytes("00ff7f")): Bytes;
+    init ~bytes~2 = (bytes("cafe")): Bytes;
+    init ~bytes~3 = (bytes("000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff")): Bytes;
+    init abc = built((fn ~fn~2(b~5: BytesBuilder): Void {
+      b~5.appendU8(97);
+      b~5.appendU8(98);
+      b~5.appendU8(99);
+    }): Consumer<BytesBuilder>);
+    init same = built((fn ~fn~3(b~6: BytesBuilder): Void {
+      b~6.appendUtf8("abc");
+    }): Consumer<BytesBuilder>);
+    init joined = concat((upcast((list(abc.slice(0, 1), abc.slice(1, 3))): List<Bytes>)): Listed<Bytes>);
+    ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(abc.length().toString~2(omitted), " "), abc.get(0).toString~2(omitted)), " "), abc.get(2).toString~2(omitted)), " "), toHex(abc.slice(1, 9))), " ["), toHex(abc.slice(2, 1))), "]"));
+    ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(abc.eq(same).toString~3(), " "), abc.eq(joined).toString~3()), " "), abc.eq(abc.slice(0, 2)).toString~3()), " "), %Boolean.not(abc.eq(same)).toString~3()));
+    init literal = ~bytes;
+    ~console.log(%String.cat(%String.cat(literal.eq(built((fn ~fn~4(b~7: BytesBuilder): Void {
+      b~7.appendU8(0);
+      b~7.appendU8(255);
+      b~7.appendU8(127);
+    }): Consumer<BytesBuilder>)).toString~3(), " "), toHex(~bytes~2)));
+    init every = ~bytes~3;
+    ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(every.length().toString~2(omitted), " "), every.get(0).toString~2(omitted)), " "), every.get(127).toString~2(omitted)), " "), every.get(255).toString~2(omitted)), " "), every.eq(built((fn ~fn~5(b~8: BytesBuilder): Void {
+      {
+        var i~2: Int32 = 0;
+        ~loop~4: while (%Int32.lt(i~2, 256)) {
+          b~8.appendU8(i~2);
+          i~2 = %Int32.add(i~2, 1);
+        }
+      }
+    }): Consumer<BytesBuilder>)).toString~3()));
+    init b~3 = new constructor();
+    b~3.appendU8(1);
+    init first = b~3.toBytes();
+    b~3.setU8(0, 2);
+    b~3.appendU16Be(0);
+    b~3.appendUtf8("hi");
+    b~3.setU16Be(1, %Int32.sub(b~3.length~2(), 3));
+    ~console.log(%String.cat(%String.cat(toHex(first), " "), toHex(b~3.toBytes())));
+    ~console.log(toHex(built((fn ~fn~6(b~9: BytesBuilder): Void {
+      b~9.appendU8(0);
+      b~9.appendU8(255);
+      b~9.appendI8(%Int32.neg(128));
+      b~9.appendI8(127);
+    }): Consumer<BytesBuilder>)));
+    ~console.log(toHex(built((fn ~fn~7(b~10: BytesBuilder): Void {
+      b~10.appendU16Be(4660);
+      b~10.appendU16Le(4660);
+      b~10.appendU16Le(65535);
+    }): Consumer<BytesBuilder>)));
+    ~console.log(toHex(built((fn ~fn~8(b~11: BytesBuilder): Void {
+      b~11.appendI16Be(%Int32.neg(2));
+      b~11.appendI16Le(%Int32.neg(32768));
+      b~11.appendI16Be(32767);
+    }): Consumer<BytesBuilder>)));
+    init int32Min = %Int32.sub(%Int32.neg(2147483647), 1);
+    ~console.log(toHex(built((fn ~fn~9(b~12: BytesBuilder): Void {
+      b~12.appendI32Be(int32Min);
+      b~12.appendI32Le(int32Min);
+      b~12.appendI32Be(2147483647);
+    }): Consumer<BytesBuilder>)));
+    ~console.log(toHex(built((fn ~fn~10(b~13: BytesBuilder): Void {
+      b~13.appendU32Be(4294967295i64);
+      b~13.appendU32Le(16909060i64);
+    }): Consumer<BytesBuilder>)));
+    init int64Min = %Int64.sub(%Int64.neg(9223372036854775807i64), 1i64);
+    ~console.log(toHex(built((fn ~fn~11(b~14: BytesBuilder): Void {
+      b~14.appendI64Be(int64Min);
+      b~14.appendI64Le(9223372036854775807i64);
+    }): Consumer<BytesBuilder>)));
+    ~console.log(toHex(built((fn ~fn~12(b~15: BytesBuilder): Void {
+      b~15.appendU64BitsBe(%Int64.neg(1i64));
+      b~15.appendU64BitsLe(72623859790382856i64);
+    }): Consumer<BytesBuilder>)));
+    init w = built((fn ~fn~13(b~16: BytesBuilder): Void {
+      b~16.appendU8(128);
+      b~16.appendU16Le(65534);
+      b~16.appendU32Be(4294967295i64);
+      b~16.appendI64Le(int64Min);
+      b~16.appendU64BitsBe(%Int64.neg(1i64));
+    }): Consumer<BytesBuilder>);
+    ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(w.getU8(0).toString~2(omitted), " "), w.getI8(0).toString~2(omitted)), " "), w.getU16Le(1).toString~2(omitted)), " "), w.getI16Le(1).toString~2(omitted)), " "), w.getU16Be(1).toString~2(omitted)));
+    ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(w.getU32Be(3).toString~4(omitted), " "), w.getI32Be(3).toString~2(omitted)), " "), w.getU32Le(3).toString~4(omitted)));
+    ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(w.getI64Le(7).toString~4(omitted), " "), w.getI64Be(7).toString~4(omitted)), " "), w.getU64BitsBe(15).toString~4(omitted)), " "), w.getU64BitsLe(15).toString~4(omitted)));
+    init two = 2.0;
+    init largest = %Float64.mul(%Float64.sub(two, %Float64.pow(two, %Float64.neg(23.0))), %Float64.pow(two, 127.0));
+    init f32s = built((fn ~fn~14(b~17: BytesBuilder): Void {
+      b~17.appendF32Be(0.3333333333333333);
+      b~17.appendF32Be(%Float64.add(1.0, %Float64.pow(two, %Float64.neg(24.0))));
+      b~17.appendF32Be(%Float64.add(1.0, %Float64.mul(3.0, %Float64.pow(two, %Float64.neg(24.0)))));
+      b~17.appendF32Be(largest);
+      b~17.appendF32Be(%Float64.add(largest, %Float64.pow(two, 102.0)));
+      b~17.appendF32Be(%Float64.add(largest, %Float64.pow(two, 103.0)));
+      b~17.appendF32Le(%Float64.neg(0.0));
+      b~17.appendF32Be(inf);
+      b~17.appendF32Be(%Float64.neg(inf));
+      b~17.appendF32Be(nan);
+    }): Consumer<BytesBuilder>);
+    {
+      var i~3: Int32 = 0;
+      ~loop~5: while (%Int32.lt(i~3, f32s.length())) {
+        ~console.log(toHex(f32s.slice(i~3, %Int32.add(i~3, 4))));
+        i~3 = %Int32.add(i~3, 4);
+      }
+    }
+    ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(f32s.getF32Be(0).toString~5(), " "), %Float64.eq(f32s.getF32Be(12), largest).toString~3()), " "), f32s.getF32Le(24).toString~5()), " "), f32s.getF32Be(36).toString~5()));
+    init f64s = built((fn ~fn~15(b~18: BytesBuilder): Void {
+      b~18.appendF64Be(1.5);
+      b~18.appendF64Le(%Float64.neg(0.0));
+      b~18.appendF64Be(nan);
+    }): Consumer<BytesBuilder>);
+    ~console.log(toHex(f64s));
+    ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(f64s.getF64Be(0).toString~5(), " "), f64s.getF64Le(8).toString~5()), " "), f64s.getF64Be(16).toString~5()));
+    init text = "Aé€😀";
+    init utf8 = text.toUtf8();
+    ~console.log(%String.cat(%String.cat(toHex(utf8), " "), %String.eq((orelse(fromUtf8(utf8)^, "invalid")): String, text).toString~3()));
+    {
+      let ~list: List<List<Int32>> = (list((list(192, 175)): List<Int32>, (list(237, 160, 128)): List<Int32>, (list(244, 144, 128, 128)): List<Int32>, (list(226, 130)): List<Int32>)): List<List<Int32>>;
+      let ~length~2: Int32 = ~list.length~3();
+      var ~i~3: Int32 = 0;
+      ~loop~6: while (%Int32.lt(~i~3, ~length~2)) {
+        let input: List<Int32> = ~list.get~2(~i~3);
+        ~i~3 = %Int32.add(~i~3, 1);
+        let bytes~2: Bytes = bad(input);
+        ~console.log(%String.cat(%String.cat(%String.cat(toHex(bytes~2), ": "), (orelse(fromUtf8(bytes~2)^, "invalid")): String), codes(fromUtf8Lossy(bytes~2))));
+      }
+    }
+    init lossy = fromUtf8Lossy(bad((list(225, 128, 226, 240, 145, 146, 241, 191, 65)): List<Int32>));
+    ~console.log(%String.cat("lossy:", codes(lossy)));
+    init bothBad = new constructor();
+    bothBad.appendU8(0);
+    bothBad.setU8(5, 300);
+  }
+}

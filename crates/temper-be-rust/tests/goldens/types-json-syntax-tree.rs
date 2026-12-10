@@ -23,9 +23,10 @@ pub(crate) fn init() -> temper_core::Result<()> {
                     .unwrap_or(None);
                     println!(
                         "`{s}` is empty array: {}",
-                        json_value.is_some() && temper_core::is::<temper_std::json::JsonArray>(
-                            json_value.clone().unwrap(),
-                        ) && temper_core::ListedTrait::is_empty(
+                        json_value.is_some()
+                            && temper_core::is::<temper_std::json::JsonArray>(
+                                json_value.clone().unwrap(),
+                            ) && temper_core::ListedTrait::is_empty(
                             &temper_core::cast::<temper_std::json::JsonArray>(
                                 json_value.clone().unwrap(),
                             )

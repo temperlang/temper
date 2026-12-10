@@ -102,6 +102,10 @@ module errors {
 
   let j: String;
 
+  fn stop(why: String): Int32 {
+    (panic(%String.cat("stopped: ", why))): Void;
+  }
+
   init {
     init ~console = getConsole(omitted);
     init a = (orelse(mismatched(1)^, %Int32.neg(1))): Int32;
@@ -118,5 +122,6 @@ module errors {
     init i = (orelse(passedOn((error("Expected subtype of Int32, but got String", "in")): Int32)^, %Int32.neg(1))): Int32;
     init j = (orelse(dropped(1)^, "dropped")): String;
     ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(g, " "), h.toString(omitted)), " "), i.toString(omitted)), " "), j));
+    ~console.log(stop(%String.cat(good(2).toString(omitted), " reasons")).toString(omitted));
   }
 }

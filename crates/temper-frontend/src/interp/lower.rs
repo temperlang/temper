@@ -801,7 +801,7 @@ impl Lowering {
                 self.emit(Op::Fail(Some(message)));
                 self.dead(base, keep);
             }
-            None if keep && s.library.constant_regexes.contains(&node) => {
+            None if keep && s.library.constant_calls.contains(&node) => {
                 let next = self.cached.len() as u32;
                 let index = *self.cached.entry(node).or_insert(next);
                 let skip = self.emit(Op::Cached { index, skip: 0 });

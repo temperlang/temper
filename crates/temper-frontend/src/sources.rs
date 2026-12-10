@@ -287,6 +287,7 @@ mod tests {
         assert_eq!(
             names(&sources, "-std-"),
             [
+                "binary/",
                 "collections/",
                 "config.temper.md",
                 "json/",

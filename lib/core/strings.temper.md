@@ -297,9 +297,118 @@ multi-line strings with interpolation, use triple-quotes: `"""` for multi-line s
       @connected
       public toString(): String { this }
 
+      /** This string as UTF-8, a lone surrogate as U+FFFD (`EF BF BD`). */
+      @connected
+      public toUtf8(): Bytes;
+
+      /** Bubbles unless *bytes* are valid UTF-8, as RFC 3629 defines it. */
+      @connected
+      public static fromUtf8(bytes: Bytes): String throws Bubble {
+        let end = bytes.length;
+        if (utf8ValidUntil(bytes, 0) < end) {
+          bubble();
+        }
+        fromValidUtf8(bytes, 0, end)
+      }
+
+      /** One U+FFFD for each maximal subpart of an ill-formed sequence. */
+      @connected
+      public static fromUtf8Lossy(bytes: Bytes): String {
+        let end = bytes.length;
+        var bad = utf8ValidUntil(bytes, 0);
+        if (bad == end) {
+          return fromValidUtf8(bytes, 0, end);
+        }
+        let out = new StringBuilder();
+        var at = 0;
+        while (bad < end) {
+          out.append(fromValidUtf8(bytes, at, bad));
+          out.append("\u{FFFD}");
+          at = bad - utf8SequenceLength(bytes, bad);
+          bad = utf8ValidUntil(bytes, at);
+        }
+        out.append(fromValidUtf8(bytes, at, end));
+        out.toString()
+      }
+
       @connected
       @operator("==")
       public eq(other: String): Boolean;
+    }
+
+    let utf8SequenceLength(bytes: Bytes, at: Int): Int {
+      let lead = bytes[at];
+      if (lead < 0x80) {
+        return 1;
+      }
+      var length: Int;
+      var low = 0x80;
+      var high = 0xBF;
+      if (0xC2 <= lead && lead <= 0xDF) {
+        length = 2;
+      } else if (0xE0 <= lead && lead <= 0xEF) {
+        length = 3;
+        if (lead == 0xE0) {
+          low = 0xA0;
+        } else if (lead == 0xED) {
+          high = 0x9F;
+        }
+      } else if (0xF0 <= lead && lead <= 0xF4) {
+        length = 4;
+        if (lead == 0xF0) {
+          low = 0x90;
+        } else if (lead == 0xF4) {
+          high = 0x8F;
+        }
+      } else {
+        return -1;
+      }
+      let available = bytes.length - at;
+      if (available < 2) {
+        return -1;
+      }
+      let second = bytes[at + 1];
+      if (second < low || second > high) {
+        return -1;
+      }
+      if (length == 2) {
+        return 2;
+      }
+      if (available < 3) {
+        return -2;
+      }
+      let third = bytes[at + 2];
+      if (third < 0x80 || third > 0xBF) {
+        return -2;
+      }
+      if (length == 3) {
+        return 3;
+      }
+      if (available < 4) {
+        return -3;
+      }
+      let fourth = bytes[at + 3];
+      if (fourth < 0x80 || fourth > 0xBF) {
+        return -3;
+      }
+      4
+    }
+
+    let utf8ValidUntil(bytes: Bytes, begin: Int): Int {
+      let end = bytes.length;
+      var at = begin;
+      while (at < end) {
+        if (bytes[at] < 0x80) {
+          at += 1;
+        } else {
+          let length = utf8SequenceLength(bytes, at);
+          if (length < 0) {
+            return at;
+          }
+          at += length;
+        }
+      }
+      end
     }
 
 ## StringIndexOption

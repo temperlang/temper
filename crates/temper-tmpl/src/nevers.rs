@@ -89,7 +89,7 @@ pub fn lower_where(p: &Program, keep: &dyn Fn(&Program, DeclId) -> bool) -> Opti
         };
         let mut stmts = b.program().nodes.list(stmts).to_vec();
         let span = b.program().nodes.span(block);
-        let panic = b.panic(TypeId::VOID);
+        let panic = b.panic(TypeId::VOID, None);
         let stmt = b.expr_statement(panic);
         for made in [panic, stmt] {
             b.set_span(made, span, true);

@@ -803,6 +803,12 @@ impl Writer {
             }
             Node::Float64Lit { value } => self.out.push_str(&float(value)),
             Node::StringLit { value } => quote(p.strings.get(value), &mut self.out),
+            Node::BytesLit { hex } => {
+                self.out.push_str("(bytes(");
+                quote(p.strings.get(hex), &mut self.out);
+                self.out.push(')');
+                self.written_type(p, id);
+            }
             Node::VoidLit {} => self.out.push_str("void"),
             Node::TypeValue { of } => {
                 self.out.push_str("typeValue(");
@@ -988,8 +994,12 @@ impl Writer {
                 }
                 self.written_type(p, id);
             }
-            Node::Panic {} => {
-                self.out.push_str("(panic()");
+            Node::Panic { message } => {
+                self.out.push_str("(panic(");
+                if let Some(message) = message {
+                    self.expr(p, message);
+                }
+                self.out.push(')');
                 self.written_type(p, id);
             }
             Node::Await {

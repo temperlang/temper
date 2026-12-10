@@ -5,11 +5,11 @@ do
   while i < 5 do
     repeat
       if i == 1 or i == 3 then
-        i = temper.int32_add(i, 1)
+        i = i + 1 > 2147483647 and i + 1 - 4294967296 or i + 1
         break
       end
       temper.log(tostring(i))
-      i = temper.int32_add(i, 1)
+      i = i + 1 > 2147483647 and i + 1 - 4294967296 or i + 1
     until true
   end
 end
@@ -20,7 +20,7 @@ do
       break
     end
     temper.log(tostring(i2))
-    i2 = temper.int32_add(i2, 1)
+    i2 = i2 + 1 > 2147483647 and i2 + 1 - 4294967296 or i2 + 1
   end
 end
 local n = 0
@@ -33,15 +33,15 @@ do
       local j = 0
       while true do
         local t = n
-        n = temper.int32_add(t, 1)
+        n = t + 1 > 2147483647 and t + 1 - 4294967296 or t + 1
         str = str .. " " .. t
         if i3 <= j then
           temper.log(str)
-          i3 = temper.int32_add(i3, 1)
+          i3 = i3 + 1 > 2147483647 and i3 + 1 - 4294967296 or i3 + 1
           jump = "continue"
           break
         end
-        j = temper.int32_add(j, 1)
+        j = j + 1 > 2147483647 and j + 1 - 4294967296 or j + 1
       end
       if jump then
         break
@@ -64,27 +64,27 @@ do
               local k = 0
               while k < 25 do
                 repeat
-                  prime = temper.int32_add(prime, 1)
+                  prime = prime + 1 > 2147483647 and prime + 1 - 4294967296 or prime + 1
                   if prime ~= 2 and temper.int32_mod(prime, 2) == 0 then
-                    i4 = temper.int32_add(i4, 1)
+                    i4 = i4 + 1 > 2147483647 and i4 + 1 - 4294967296 or i4 + 1
                     jump2 = "continue"
                     break
                   end
                   if prime ~= 3 and temper.int32_mod(prime, 3) == 0 then
-                    j2 = temper.int32_add(j2, 1)
+                    j2 = j2 + 1 > 2147483647 and j2 + 1 - 4294967296 or j2 + 1
                     jump3 = "continue"
                     break
                   end
                   if prime ~= 5 and temper.int32_mod(prime, 5) == 0 then
-                    k = temper.int32_add(k, 1)
+                    k = k + 1 > 2147483647 and k + 1 - 4294967296 or k + 1
                     break
                   end
                   if prime ~= 7 and temper.int32_mod(prime, 7) == 0 then
-                    k = temper.int32_add(k, 1)
+                    k = k + 1 > 2147483647 and k + 1 - 4294967296 or k + 1
                     break
                   end
                   temper.log(tostring(prime))
-                  k = temper.int32_add(k, 1)
+                  k = k + 1 > 2147483647 and k + 1 - 4294967296 or k + 1
                 until true
                 if jump2 or jump3 then
                   break
@@ -94,7 +94,7 @@ do
                 break
               end
             end
-            j2 = temper.int32_add(j2, 1)
+            j2 = j2 + 1 > 2147483647 and j2 + 1 - 4294967296 or j2 + 1
           until true
           if jump2 then
             break
@@ -104,7 +104,7 @@ do
           break
         end
       end
-      i4 = temper.int32_add(i4, 1)
+      i4 = i4 + 1 > 2147483647 and i4 + 1 - 4294967296 or i4 + 1
     until true
   end
 end
@@ -118,7 +118,7 @@ do
       local j3 = 0
       while true do
         local t2 = val
-        val = temper.int32_add(t2, 1)
+        val = t2 + 1 > 2147483647 and t2 + 1 - 4294967296 or t2 + 1
         str2 = str2 .. " " .. t2
         if i5 == 4 then
           temper.log("break")
@@ -127,11 +127,11 @@ do
         end
         if i5 <= j3 then
           temper.log(str2)
-          i5 = temper.int32_add(i5, 1)
+          i5 = i5 + 1 > 2147483647 and i5 + 1 - 4294967296 or i5 + 1
           jump4 = "continue"
           break
         end
-        j3 = temper.int32_add(j3, 1)
+        j3 = j3 + 1 > 2147483647 and j3 + 1 - 4294967296 or j3 + 1
       end
       if jump4 then
         break

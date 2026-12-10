@@ -99,14 +99,17 @@ impl Settle {
             Some(false) => this.rtti_subtype(t, s_judged).is_none(),
         };
         let is_up = self.rtti_subtype(s_inner, t);
-        if unknown(self, is_up)
-            && !self.typing.types.no_downcast(t)
-            && self.connected_apart(s_judged, t)
-        {
-            let problem = RttiProblem::Connected;
-            let message = Message::IllegalRttiCheck(problem, self.show(t), self.show(s));
-            self.lib.report(Level::Error, message, span);
-            return;
+        if unknown(self, is_up) {
+            let problem = match self.typing.types.no_downcast(t) {
+                true => Some(RttiProblem::MayDowncast),
+                false if self.connected_apart(s_judged, t) => Some(RttiProblem::Connected),
+                false => None,
+            };
+            if let Some(problem) = problem {
+                let message = Message::IllegalRttiCheck(problem, self.show(t), self.show(s));
+                self.lib.report(Level::Error, message, span);
+                return;
+            }
         }
         let Some(is_up) = is_up else {
             return;

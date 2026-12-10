@@ -177,6 +177,26 @@ const NULLABLE_TYPE_ARGS: &str = "# Nullable type arguments
     console.log(\"${halfNull.key} ${shownOr(halfNull.value)} ${wrappedNull.length} ${shownOr(wrappedNone[0])} ${lost.shown}\");
 ";
 
+/// Nullable connected types that are C# structs, `Pair`'s `KeyValuePair`
+/// and `Date`'s `DateTime`, whose nullable type is `Nullable<T>`, so a
+/// value known not to be null is read through `.Value`.
+const STRUCTS: &str = "# Structs
+
+    let { Date } = import(\"std/temporal\");
+    let pairIf(present: Boolean): Pair<String, Int>? {
+      if (present) { new Pair(\"k\", 1) } else { null }
+    }
+    let dateIf(present: Boolean): Date? {
+      if (present) { new Date(2024, 2, 29) orelse panic() } else { null }
+    }
+    let p = pairIf(true);
+    let d = dateIf(true);
+    if (p != null && d != null) {
+      console.log(\"${p.key} ${p.value.toString()} ${d.toString()}\");
+    }
+    console.log((pairIf(false) ?? new Pair(\"none\", 0)).key);
+";
+
 /// The .NET analyzers' rules allowed in generated code, each with why;
 /// every other rule is an error (`AnalysisMode` `All`, as warnings, and
 /// warnings as errors), in the libraries' sources, Kotlin's `Logging.cs`
@@ -258,6 +278,12 @@ fn cases() -> Vec<Case> {
         "nullable-type-args.temper.md",
         NULLABLE_TYPE_ARGS,
         vec!["t - u 2".into(), "k absent".into(), "4 - 1 - lost".into()],
+    ));
+    cases.push(Case::inline(
+        "structs",
+        "structs.temper.md",
+        STRUCTS,
+        vec!["k 1 2024-02-29".into(), "none".into()],
     ));
     cases
 }
@@ -520,6 +546,27 @@ fn nested_nullable_type_args() {
         }
         let case = Case::inline("nested", "nested.temper", &fine, Vec::new());
         translate(&kit::program_for(&case, &CSHARP.rules), &CSHARP).unwrap();
+    });
+}
+
+#[test]
+fn renamed_locals_are_declared_once() {
+    kit::with_stack(|| {
+        let case = (cases().into_iter())
+            .find(|c| c.key == "control-flow-bubble")
+            .unwrap();
+        let files = generate(&case);
+        let global = (files.iter())
+            .find(|f| f.path.ends_with("/BubbleGlobal.cs"))
+            .unwrap();
+        let (_, init) = global.text.split_once("static BubbleGlobal()").unwrap();
+        let mut seen = std::collections::HashSet::new();
+        for line in init.lines() {
+            let mut words = line.split_whitespace();
+            if let (Some(_), Some(name), Some("=")) = (words.next(), words.next(), words.next()) {
+                assert!(seen.insert(name), "{name} declared twice:\n{init}");
+            }
+        }
     });
 }
 

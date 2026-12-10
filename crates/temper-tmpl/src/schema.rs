@@ -183,6 +183,45 @@ pub(crate) fn split_bits(bits: u64) -> (u32, u32) {
     (bits as u32, (bits >> 32) as u32)
 }
 
+/// Why a hex literal's text isn't pairs of hex digits.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum HexProblem {
+    /// A digit left without its pair, at the end.
+    OddDigits,
+    /// A space between a pair's two digits.
+    SplitPair,
+    /// A character that's neither a hex digit nor a space.
+    BadCharacter(char),
+}
+
+/// A hex literal's bytes: pairs of hex digits, either case, with spaces
+/// between pairs, as `hex"de ad"` and a `BytesLit`'s digits are; else
+/// its first problem, and the byte offset where it is.
+pub fn hex_bytes(text: &str) -> Result<Vec<u8>, (HexProblem, usize)> {
+    let mut bytes = Vec::with_capacity(text.len() / 2);
+    let mut pending: Option<(u32, usize)> = None;
+    let mut problem = None;
+    for (at, c) in text.char_indices() {
+        match (c.to_digit(16), pending) {
+            (Some(low), Some((high, _))) => {
+                bytes.push((high * 16 + low) as u8);
+                pending = None;
+            }
+            (Some(high), None) => pending = Some((high, at)),
+            (None, None) if c == ' ' => {}
+            (None, Some(_)) if c == ' ' => problem = problem.or(Some((HexProblem::SplitPair, at))),
+            (None, _) => problem = problem.or(Some((HexProblem::BadCharacter(c), at))),
+        }
+    }
+    if let Some((_, at)) = pending {
+        problem = problem.or(Some((HexProblem::OddDigits, at)));
+    }
+    match problem {
+        Some(problem) => Err(problem),
+        None => Ok(bytes),
+    }
+}
+
 /// Where a field of type `$t` is stored, from its slot in the table.
 macro_rules! slot {
     ($t:ty, a) => {
@@ -443,6 +482,9 @@ schema! {
     Int64Lit(Expr, Fixed(TypeId::INT64)) { value: i64 = ab }
     Float64Lit(Expr, Fixed(TypeId::FLOAT64)) { value: f64 = ab }
     StringLit(Expr, Fixed(TypeId::STRING)) { value: StrId = a }
+    /// A constant of core's `Bytes`, as pairs of hex digits without
+    /// spaces ([`hex_bytes`]).
+    BytesLit(Expr, Written) { hex: StrId = a }
     VoidLit(Expr, Fixed(TypeId::VOID)) {}
     /// A type as a value, as `Void` where a `Type` is wanted: each
     /// backend's own value for it (notes/tmpl/types.md, "Types as
@@ -542,7 +584,7 @@ schema! {
     Bubble(Expr, Written) { may_bubble: bool = flag }
     /// `panic()`: stops the program, which no `orelse` handles; typed as
     /// its place wants.
-    Panic(Expr, Written) {}
+    Panic(Expr, Written) { message: Option<NodeId> = opt Expr }
     And(Expr, Fixed(TypeId::BOOLEAN)) { left: NodeId = one Expr, right: NodeId = one Expr }
     Or(Expr, Fixed(TypeId::BOOLEAN)) { left: NodeId = one Expr, right: NodeId = one Expr }
     IfValue(Expr, Written) {

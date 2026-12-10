@@ -26,7 +26,7 @@ end
 ---@param k integer
 ---@return modules.helpers.Rule
 local function ruleOf(k)
-  return function(x) return temper.int32_add(x, k) end
+  return function(x) return x + k < -2147483648 and x + k + 4294967296 or (x + k > 2147483647 and x + k - 4294967296 or x + k) end
 end
 
 ---@return integer

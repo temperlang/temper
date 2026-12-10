@@ -133,7 +133,7 @@ namespace temper {
 
         template<class T = void>
         [[noreturn]] T panic() {
-            std::terminate();
+            panic<T>("panic");
         }
 
         // Panics for an index out of bounds of a list or string of `length`,

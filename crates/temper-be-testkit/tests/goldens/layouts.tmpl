@@ -1,0 +1,1042 @@
+tmpl 1 model 1 library layouts 0.0.0
+
+uses `temper-core` 0.0.0-alpha.0.0 {
+  class BytesBuilder {
+    connected constructor constructor(): BytesBuilder;
+    connected method appendU8(value: Int32): Void;
+    connected method toBytes(): Bytes;
+    connected method appendI8(value: Int32): Void;
+    connected method appendU16Be(value: Int32): Void;
+    connected method appendI16Le(value: Int32): Void;
+    connected method appendI32Be(value: Int32): Void;
+    connected method appendI32Le(value: Int32): Void;
+    connected method appendU32Be(value: Int64): Void;
+    connected method appendU32Le(value: Int64): Void;
+    connected method appendI64Le(value: Int64): Void;
+    connected method appendU64BitsLe(value: Int64): Void;
+    connected method appendF32Le(value: Float64): Void;
+    connected method appendF64Be(value: Float64): Void;
+    connected method appendF32Be(value: Float64): Void;
+    connected method appendU64BitsBe(value: Int64): Void;
+    connected method append(bytes: Bytes): Void;
+    connected method appendU16Le(value: Int32): Void;
+    connected method setU8(offset: Int32, value: Int32): Void;
+  }
+  class Bytes {
+    connected get length(): Int32;
+    connected method get(index: Int32): Int32;
+    connected method getU8(offset: Int32): Int32;
+    connected method getI8(offset: Int32): Int32;
+    connected method getU16Be(offset: Int32): Int32;
+    connected method getI16Le(offset: Int32): Int32;
+    connected method getI32Be(offset: Int32): Int32;
+    connected method getI32Le(offset: Int32): Int32;
+    connected method getU32Be(offset: Int32): Int64;
+    connected method getU32Le(offset: Int32): Int64;
+    connected method getI64Le(offset: Int32): Int64;
+    connected method getU64BitsLe(offset: Int32): Int64;
+    connected method getF32Le(offset: Int32): Float64;
+    connected method getF64Be(offset: Int32): Float64;
+    connected method getF32Be(offset: Int32): Float64;
+    connected method slice(begin: Int32, end: Int32): Bytes;
+    connected method getU16Le(offset: Int32): Int32;
+    connected operator("==") method eq(other: Bytes): Boolean;
+  }
+  class List<T> extends Listed<T> {
+    connected get length~2(): Int32;
+    connected method get~2(index: Int32): T;
+  }
+  interface Listed<T~2> {}
+  class StringBuilder {
+    connected constructor constructor~2(): StringBuilder;
+    connected method append~2(substring: String): Void;
+    connected method toString(): String;
+  }
+  class Int32 {
+    connected method toString~2(radix?: Int32): String;
+  }
+  class Int64 {
+    connected method toString~3(radix?: Int32): String;
+  }
+  interface Console {
+    connected method log(message: String): Void;
+  }
+  class Float64 {
+    connected method roundToFloat32(): Float64;
+    connected method toString~4(): String;
+  }
+  connected fn listedMap<T~3, O>(listed: Listed<T~3>, transform: Mapper<T~3, O>): List<O>;
+  fun interface Mapper<T~4, R> {
+    method apply(item: T~4): R;
+  }
+  class ListBuilder<T~5> extends Listed<T~5> {
+    connected constructor constructor~3(): ListBuilder<T~5>;
+    connected method add(newValue: T~5, at?: Int32): Void;
+    connected method toList(): List<T~5>;
+  }
+  class Boolean {
+    connected method toString~5(): String;
+  }
+  connected fn getConsole(name?: String): Console;
+}
+
+module layouts {
+  let ~console: Console;
+
+  fn hex(b: Bytes): String {
+    let out: StringBuilder = new constructor~2();
+    {
+      var i: Int32 = 0;
+      ~loop: while (%Int32.lt(i, b.length())) {
+        let v: Int32 = b.get(i);
+        if (%Int32.lt(v, 16)) {
+          out.append~2("0");
+        }
+        out.append~2(v.toString~2(16));
+        i = %Int32.add(i, 1);
+      }
+    }
+    return out.toString();
+  }
+
+  fn bytesOf(values: List<Int32>): Bytes {
+    let b~2: BytesBuilder = new constructor();
+    {
+      let ~length: Int32 = values.length~2();
+      var ~i: Int32 = 0;
+      ~loop~2: while (%Int32.lt(~i, ~length)) {
+        let v~2: Int32 = values.get~2(~i);
+        ~i = %Int32.add(~i, 1);
+        b~2.appendU8(v~2);
+      }
+    }
+    return b~2.toBytes();
+  }
+
+  class Ints {
+    let a: Int32;
+    let b~3: Int32;
+    let c: Int32;
+    let d: Int32;
+    let e: Int32;
+    let f: Int32;
+    let g: Int64;
+    let h: Int64;
+    static let byteSize: Int32;
+    constructor constructor~4(a~2: Int32, b~4: Int32, c~2: Int32, d~2: Int32, e~2: Int32, f~2: Int32, g~2: Int64, h~2: Int64): Ints {
+      if (%Int32.lt(a~2, 0) || %Int32.gt(a~2, 255)) {
+        (panic(%String.cat(%String.cat("value ", a~2.toString~2(omitted)), " out of range for u8"))): Void;
+      }
+      this.a = a~2;
+      if (%Int32.lt(b~4, %Int32.neg(128)) || %Int32.gt(b~4, 127)) {
+        (panic(%String.cat(%String.cat("value ", b~4.toString~2(omitted)), " out of range for i8"))): Void;
+      }
+      this.b~3 = b~4;
+      if (%Int32.lt(c~2, 0) || %Int32.gt(c~2, 65535)) {
+        (panic(%String.cat(%String.cat("value ", c~2.toString~2(omitted)), " out of range for u16"))): Void;
+      }
+      this.c = c~2;
+      if (%Int32.lt(d~2, %Int32.neg(32768)) || %Int32.gt(d~2, 32767)) {
+        (panic(%String.cat(%String.cat("value ", d~2.toString~2(omitted)), " out of range for i16"))): Void;
+      }
+      this.d = d~2;
+      this.e = e~2;
+      this.f = f~2;
+      if (%Int64.lt(g~2, 0i64) || %Int64.gt(g~2, 4294967295i64)) {
+        (panic(%String.cat(%String.cat("value ", g~2.toString~3(omitted)), " out of range for u32"))): Void;
+      }
+      this.g = g~2;
+      if (%Int64.lt(h~2, 0i64) || %Int64.gt(h~2, 4294967295i64)) {
+        (panic(%String.cat(%String.cat("value ", h~2.toString~3(omitted)), " out of range for u32"))): Void;
+      }
+      this.h = h~2;
+    }
+    static fn encodeTo(value: Ints, out~2: BytesBuilder): Void {
+      out~2.appendU8(value.a);
+      out~2.appendI8(value.b~3);
+      out~2.appendU16Be(value.c);
+      out~2.appendI16Le(value.d);
+      out~2.appendI32Be(value.e);
+      out~2.appendI32Le(value.f);
+      out~2.appendU32Be(value.g);
+      out~2.appendU32Le(value.h);
+    }
+    static fn decode(bytes: Bytes, offset: Int32): Ints throws Bubble {
+      if (%Int32.lt(offset, 0)) {
+        (panic(%String.cat(%String.cat(%String.cat("index ", offset.toString~2(omitted)), " out of bounds for length "), bytes.length().toString~2(omitted)))): Void;
+      }
+      if (%Int32.lt(%Int32.sub(bytes.length(), offset), 22)) {
+        truncated()^;
+      }
+      let a2: Int32 = bytes.getU8(offset);
+      let b2: Int32 = bytes.getI8(%Int32.add(offset, 1));
+      let c2: Int32 = bytes.getU16Be(%Int32.add(offset, 2));
+      let d2: Int32 = bytes.getI16Le(%Int32.add(offset, 4));
+      let e2: Int32 = bytes.getI32Be(%Int32.add(offset, 6));
+      let f2: Int32 = bytes.getI32Le(%Int32.add(offset, 10));
+      let g2: Int64 = bytes.getU32Be(%Int32.add(offset, 14));
+      let h2: Int64 = bytes.getU32Le(%Int32.add(offset, 18));
+      return new constructor~4(a2, b2, c2, d2, e2, f2, g2, h2);
+    }
+    static fn decodeExact(bytes~2: Bytes): Ints throws Bubble {
+      if (%Int32.gt(bytes~2.length(), 22)) {
+        extraBytes()^;
+      }
+      return decode(bytes~2, 0)^;
+    }
+    method encode(): Bytes {
+      let out~3: BytesBuilder = new constructor();
+      encodeTo(this, out~3);
+      return out~3.toBytes();
+    }
+    private static fn truncated(): Void throws Bubble {
+      (bubble()^): Void;
+    }
+    private static fn extraBytes(): Void throws Bubble {
+      (bubble()^): Void;
+    }
+  }
+
+  let ints: Ints;
+
+  let intBytes: Bytes;
+
+  let intsBack: Ints;
+
+  class Wide {
+    let a~3: Int64;
+    let b~5: Int64;
+    let c~3: Float64;
+    let d~3: Float64;
+    let e~3: List<Float64>;
+    static let byteSize~2: Int32;
+    constructor constructor~5(a~4: Int64, b~6: Int64, c~4: Float64, d~4: Float64, e~4: List<Float64>): Wide {
+      this.a~3 = a~4;
+      this.b~5 = b~6;
+      let rounded: Float64 = c~4.roundToFloat32();
+      if (%Float64.gt(rounded, 3.4028234663852886e38) && %Float64.lt(c~4, rounded)) {
+        (panic(%String.cat(%String.cat("value ", c~4.toString~4()), " out of range for f32"))): Void;
+      }
+      if (%Float64.lt(rounded, %Float64.neg(3.4028234663852886e38)) && %Float64.gt(c~4, rounded)) {
+        (panic(%String.cat(%String.cat("value ", c~4.toString~4()), " out of range for f32"))): Void;
+      }
+      this.c~3 = rounded;
+      this.d~3 = d~4;
+      if (%Boolean.not(%Int32.eq(e~4.length~2(), 2))) {
+        (panic(%String.cat("Wide.e needs length 2, not ", e~4.length~2().toString~2(omitted)))): Void;
+      }
+      {
+        let ~length~2: Int32 = e~4.length~2();
+        var ~i~2: Int32 = 0;
+        ~loop~3: while (%Int32.lt(~i~2, ~length~2)) {
+          let e2~2: Float64 = e~4.get~2(~i~2);
+          ~i~2 = %Int32.add(~i~2, 1);
+          let rounded2: Float64 = e2~2.roundToFloat32();
+          if (%Float64.gt(rounded2, 3.4028234663852886e38) && %Float64.lt(e2~2, rounded2)) {
+            (panic(%String.cat(%String.cat("value ", e2~2.toString~4()), " out of range for f32"))): Void;
+          }
+          if (%Float64.lt(rounded2, %Float64.neg(3.4028234663852886e38)) && %Float64.gt(e2~2, rounded2)) {
+            (panic(%String.cat(%String.cat("value ", e2~2.toString~4()), " out of range for f32"))): Void;
+          }
+        }
+      }
+      this.e~3 = listedMap<Float64, Float64>((upcast(e~4)): Listed<Float64>, (fn ~fn(e2~3: Float64): Float64 {
+        return e2~3.roundToFloat32();
+      }): Mapper<Float64, Float64>);
+    }
+    static fn encodeTo~2(value~2: Wide, out~4: BytesBuilder): Void {
+      out~4.appendI64Le(value~2.a~3);
+      out~4.appendU64BitsLe(value~2.b~5);
+      out~4.appendF32Le(value~2.c~3);
+      out~4.appendF64Be(value~2.d~3);
+      {
+        let ~list: List<Float64> = value~2.e~3;
+        let ~length~3: Int32 = ~list.length~2();
+        var ~i~3: Int32 = 0;
+        ~loop~4: while (%Int32.lt(~i~3, ~length~3)) {
+          let e2~4: Float64 = ~list.get~2(~i~3);
+          ~i~3 = %Int32.add(~i~3, 1);
+          out~4.appendF32Be(e2~4);
+        }
+      }
+    }
+    static fn decode~2(bytes~3: Bytes, offset~2: Int32): Wide throws Bubble {
+      if (%Int32.lt(offset~2, 0)) {
+        (panic(%String.cat(%String.cat(%String.cat("index ", offset~2.toString~2(omitted)), " out of bounds for length "), bytes~3.length().toString~2(omitted)))): Void;
+      }
+      if (%Int32.lt(%Int32.sub(bytes~3.length(), offset~2), 36)) {
+        truncated~2()^;
+      }
+      let a2~2: Int64 = bytes~3.getI64Le(offset~2);
+      let b2~2: Int64 = bytes~3.getU64BitsLe(%Int32.add(offset~2, 8));
+      let c2~2: Float64 = bytes~3.getF32Le(%Int32.add(offset~2, 16));
+      let d2~2: Float64 = bytes~3.getF64Be(%Int32.add(offset~2, 20));
+      let eBuilder: ListBuilder<Float64> = new constructor~3<Float64>();
+      {
+        var i2: Int32 = 0;
+        ~loop~5: while (%Int32.lt(i2, 2)) {
+          let item: Float64 = bytes~3.getF32Be(%Int32.add(%Int32.add(offset~2, 28), %Int32.mul(i2, 4)));
+          eBuilder.add(item, omitted);
+          i2 = %Int32.add(i2, 1);
+        }
+      }
+      let e2~5: List<Float64> = eBuilder.toList();
+      return new constructor~5(a2~2, b2~2, c2~2, d2~2, e2~5);
+    }
+    static fn decodeExact~2(bytes~4: Bytes): Wide throws Bubble {
+      if (%Int32.gt(bytes~4.length(), 36)) {
+        extraBytes~2()^;
+      }
+      return decode~2(bytes~4, 0)^;
+    }
+    method encode~2(): Bytes {
+      let out~5: BytesBuilder = new constructor();
+      encodeTo~2(this, out~5);
+      return out~5.toBytes();
+    }
+    private static fn truncated~2(): Void throws Bubble {
+      (bubble()^): Void;
+    }
+    private static fn extraBytes~2(): Void throws Bubble {
+      (bubble()^): Void;
+    }
+  }
+
+  let two: Float64;
+
+  let largest: Float64;
+
+  let int64Min: Int64;
+
+  let wide: Wide;
+
+  let wideBytes: Bytes;
+
+  let top: Float64;
+
+  let wideBack: Wide;
+
+  let nans: BytesBuilder;
+
+  let nanBytes: Bytes;
+
+  let nanWide: Wide;
+
+  class Point {
+    let x: Int32;
+    let y: Int32;
+    static let byteSize~3: Int32;
+    constructor constructor~6(x~2: Int32, y~2: Int32): Point {
+      if (%Int32.lt(x~2, %Int32.neg(32768)) || %Int32.gt(x~2, 32767)) {
+        (panic(%String.cat(%String.cat("value ", x~2.toString~2(omitted)), " out of range for i16"))): Void;
+      }
+      this.x = x~2;
+      if (%Int32.lt(y~2, %Int32.neg(32768)) || %Int32.gt(y~2, 32767)) {
+        (panic(%String.cat(%String.cat("value ", y~2.toString~2(omitted)), " out of range for i16"))): Void;
+      }
+      this.y = y~2;
+    }
+    static fn encodeTo~3(value~3: Point, out~6: BytesBuilder): Void {
+      out~6.appendI16Le(value~3.x);
+      out~6.appendI16Le(value~3.y);
+    }
+    static fn decode~3(bytes~5: Bytes, offset~3: Int32): Point throws Bubble {
+      if (%Int32.lt(offset~3, 0)) {
+        (panic(%String.cat(%String.cat(%String.cat("index ", offset~3.toString~2(omitted)), " out of bounds for length "), bytes~5.length().toString~2(omitted)))): Void;
+      }
+      if (%Int32.lt(%Int32.sub(bytes~5.length(), offset~3), 4)) {
+        truncated~3()^;
+      }
+      let x2: Int32 = bytes~5.getI16Le(offset~3);
+      let y2: Int32 = bytes~5.getI16Le(%Int32.add(offset~3, 2));
+      return new constructor~6(x2, y2);
+    }
+    static fn decodeExact~3(bytes~6: Bytes): Point throws Bubble {
+      if (%Int32.gt(bytes~6.length(), 4)) {
+        extraBytes~3()^;
+      }
+      return decode~3(bytes~6, 0)^;
+    }
+    method encode~3(): Bytes {
+      let out~7: BytesBuilder = new constructor();
+      encodeTo~3(this, out~7);
+      return out~7.toBytes();
+    }
+    private static fn truncated~3(): Void throws Bubble {
+      (bubble()^): Void;
+    }
+    private static fn extraBytes~3(): Void throws Bubble {
+      (bubble()^): Void;
+    }
+  }
+
+  class Shape {
+    let closed: Boolean;
+    let id: Int32;
+    let origin: Point;
+    let corners: List<Point>;
+    let tag: Bytes;
+    let weights: List<Int32>;
+    let flags: List<Boolean>;
+    static let byteSize~4: Int32;
+    constructor constructor~7(closed~2: Boolean, id~2: Int32, origin~2: Point, corners~2: List<Point>, tag~2: Bytes, weights~2: List<Int32>, flags~2: List<Boolean>): Shape {
+      this.closed = closed~2;
+      if (%Int32.lt(id~2, 0) || %Int32.gt(id~2, 65535)) {
+        (panic(%String.cat(%String.cat("value ", id~2.toString~2(omitted)), " out of range for u16"))): Void;
+      }
+      this.id = id~2;
+      this.origin = origin~2;
+      if (%Boolean.not(%Int32.eq(corners~2.length~2(), 2))) {
+        (panic(%String.cat("Shape.corners needs length 2, not ", corners~2.length~2().toString~2(omitted)))): Void;
+      }
+      this.corners = corners~2;
+      if (%Boolean.not(%Int32.eq(tag~2.length(), 3))) {
+        (panic(%String.cat("Shape.tag needs length 3, not ", tag~2.length().toString~2(omitted)))): Void;
+      }
+      this.tag = tag~2;
+      if (%Boolean.not(%Int32.eq(weights~2.length~2(), 3))) {
+        (panic(%String.cat("Shape.weights needs length 3, not ", weights~2.length~2().toString~2(omitted)))): Void;
+      }
+      {
+        let ~length~4: Int32 = weights~2.length~2();
+        var ~i~4: Int32 = 0;
+        ~loop~6: while (%Int32.lt(~i~4, ~length~4)) {
+          let e2~6: Int32 = weights~2.get~2(~i~4);
+          ~i~4 = %Int32.add(~i~4, 1);
+          if (%Int32.lt(e2~6, 0) || %Int32.gt(e2~6, 65535)) {
+            (panic(%String.cat(%String.cat("value ", e2~6.toString~2(omitted)), " out of range for u16"))): Void;
+          }
+        }
+      }
+      this.weights = weights~2;
+      if (%Boolean.not(%Int32.eq(flags~2.length~2(), 2))) {
+        (panic(%String.cat("Shape.flags needs length 2, not ", flags~2.length~2().toString~2(omitted)))): Void;
+      }
+      this.flags = flags~2;
+    }
+    static fn encodeTo~4(value~4: Shape, out~8: BytesBuilder): Void {
+      out~8.appendU8((if (value~4.closed) 1 else 0): Int32);
+      {
+        var i~2: Int32 = 0;
+        ~loop~7: while (%Int32.lt(i~2, 2)) {
+          out~8.appendU8(0);
+          i~2 = %Int32.add(i~2, 1);
+        }
+      }
+      out~8.appendU16Be(value~4.id);
+      out~8.appendU8(0);
+      encodeTo~3(value~4.origin, out~8);
+      {
+        let ~list~2: List<Point> = value~4.corners;
+        let ~length~5: Int32 = ~list~2.length~2();
+        var ~i~5: Int32 = 0;
+        ~loop~8: while (%Int32.lt(~i~5, ~length~5)) {
+          let e~5: Point = ~list~2.get~2(~i~5);
+          ~i~5 = %Int32.add(~i~5, 1);
+          encodeTo~3(e~5, out~8);
+        }
+      }
+      out~8.append(value~4.tag);
+      {
+        let ~list~3: List<Int32> = value~4.weights;
+        let ~length~6: Int32 = ~list~3.length~2();
+        var ~i~6: Int32 = 0;
+        ~loop~9: while (%Int32.lt(~i~6, ~length~6)) {
+          let e2~7: Int32 = ~list~3.get~2(~i~6);
+          ~i~6 = %Int32.add(~i~6, 1);
+          out~8.appendU16Le(e2~7);
+        }
+      }
+      {
+        let ~list~4: List<Boolean> = value~4.flags;
+        let ~length~7: Int32 = ~list~4.length~2();
+        var ~i~7: Int32 = 0;
+        ~loop~10: while (%Int32.lt(~i~7, ~length~7)) {
+          let e3: Boolean = ~list~4.get~2(~i~7);
+          ~i~7 = %Int32.add(~i~7, 1);
+          out~8.appendU8((if (e3) 1 else 0): Int32);
+        }
+      }
+      out~8.appendU8(0);
+    }
+    static fn decode~4(bytes~7: Bytes, offset~4: Int32): Shape throws Bubble {
+      if (%Int32.lt(offset~4, 0)) {
+        (panic(%String.cat(%String.cat(%String.cat("index ", offset~4.toString~2(omitted)), " out of bounds for length "), bytes~7.length().toString~2(omitted)))): Void;
+      }
+      if (%Int32.lt(%Int32.sub(bytes~7.length(), offset~4), byteSize~4)) {
+        truncated~4()^;
+      }
+      let byte: Int32 = bytes~7.getU8(offset~4);
+      if (%Int32.gt(byte, 1)) {
+        badBoolean()^;
+      }
+      let closed2: Boolean = %Int32.eq(byte, 1);
+      let id2: Int32 = bytes~7.getU16Be(%Int32.add(offset~4, 3));
+      if (%Boolean.not(%Int32.eq(bytes~7.getU8(%Int32.add(offset~4, 5)), 0))) {
+        badPadding()^;
+      }
+      let origin2: Point = decode~3(bytes~7, %Int32.add(offset~4, 6))^;
+      let cornersBuilder: ListBuilder<Point> = new constructor~3<Point>();
+      {
+        var i2~2: Int32 = 0;
+        ~loop~11: while (%Int32.lt(i2~2, 2)) {
+          let item~2: Point = decode~3(bytes~7, %Int32.add(%Int32.add(%Int32.add(offset~4, 6), byteSize~3), %Int32.mul(i2~2, byteSize~3)))^;
+          cornersBuilder.add(item~2, omitted);
+          i2~2 = %Int32.add(i2~2, 1);
+        }
+      }
+      let corners2: List<Point> = cornersBuilder.toList();
+      let tag2: Bytes = bytes~7.slice(%Int32.add(%Int32.add(offset~4, 6), %Int32.mul(byteSize~3, 3)), %Int32.add(%Int32.add(%Int32.add(offset~4, 6), %Int32.mul(byteSize~3, 3)), 3));
+      let weightsBuilder: ListBuilder<Int32> = new constructor~3<Int32>();
+      {
+        var i3: Int32 = 0;
+        ~loop~12: while (%Int32.lt(i3, 3)) {
+          let item2: Int32 = bytes~7.getU16Le(%Int32.add(%Int32.add(%Int32.add(offset~4, 9), %Int32.mul(byteSize~3, 3)), %Int32.mul(i3, 2)));
+          weightsBuilder.add(item2, omitted);
+          i3 = %Int32.add(i3, 1);
+        }
+      }
+      let weights2: List<Int32> = weightsBuilder.toList();
+      let flagsBuilder: ListBuilder<Boolean> = new constructor~3<Boolean>();
+      {
+        var i4: Int32 = 0;
+        ~loop~13: while (%Int32.lt(i4, 2)) {
+          let byte2: Int32 = bytes~7.getU8(%Int32.add(%Int32.add(%Int32.add(offset~4, 15), %Int32.mul(byteSize~3, 3)), %Int32.mul(i4, 1)));
+          if (%Int32.gt(byte2, 1)) {
+            badBoolean()^;
+          }
+          let item3: Boolean = %Int32.eq(byte2, 1);
+          flagsBuilder.add(item3, omitted);
+          i4 = %Int32.add(i4, 1);
+        }
+      }
+      let flags2: List<Boolean> = flagsBuilder.toList();
+      if (%Boolean.not(%Int32.eq(bytes~7.getU8(%Int32.add(%Int32.add(offset~4, 17), %Int32.mul(byteSize~3, 3))), 0))) {
+        badPadding()^;
+      }
+      return new constructor~7(closed2, id2, origin2, corners2, tag2, weights2, flags2);
+    }
+    static fn decodeExact~4(bytes~8: Bytes): Shape throws Bubble {
+      if (%Int32.gt(bytes~8.length(), byteSize~4)) {
+        extraBytes~4()^;
+      }
+      return decode~4(bytes~8, 0)^;
+    }
+    method encode~4(): Bytes {
+      let out~9: BytesBuilder = new constructor();
+      encodeTo~4(this, out~9);
+      return out~9.toBytes();
+    }
+    private static fn truncated~4(): Void throws Bubble {
+      (bubble()^): Void;
+    }
+    private static fn extraBytes~4(): Void throws Bubble {
+      (bubble()^): Void;
+    }
+    private static fn badBoolean(): Void throws Bubble {
+      (bubble()^): Void;
+    }
+    private static fn badPadding(): Void throws Bubble {
+      (bubble()^): Void;
+    }
+  }
+
+  let shape: Shape;
+
+  let shapeBytes: Bytes;
+
+  let shapeBack: Shape;
+
+  fn tryShape(b~7: Bytes): String {
+    let decoded: Shape? = (orelse((asNullable(decode~4(b~7, 0)^)): Shape?, (null): Shape?)): Shape?;
+    if (isNull(decoded)) {
+      return "failed";
+    } else {
+      return hex(((nonNull(decoded)): Shape).encode~4());
+    }
+  }
+
+  fn changed(at: Int32, value~5: Int32): Bytes {
+    let b~8: BytesBuilder = new constructor();
+    b~8.append(shapeBytes);
+    b~8.setU8(at, value~5);
+    return b~8.toBytes();
+  }
+
+  let point: Point;
+
+  let longer: Bytes;
+
+  class Marker {
+    static let byteSize~5: Int32;
+    constructor constructor~8(): Marker {}
+    static fn encodeTo~5(value~6: Marker, out~10: BytesBuilder): Void {}
+    static fn decode~5(bytes~9: Bytes, offset~5: Int32): Marker throws Bubble {
+      if (%Int32.lt(offset~5, 0)) {
+        (panic(%String.cat(%String.cat(%String.cat("index ", offset~5.toString~2(omitted)), " out of bounds for length "), bytes~9.length().toString~2(omitted)))): Void;
+      }
+      if (%Int32.lt(%Int32.sub(bytes~9.length(), offset~5), 0)) {
+        truncated~5()^;
+      }
+      return new constructor~8();
+    }
+    static fn decodeExact~5(bytes~10: Bytes): Marker throws Bubble {
+      if (%Int32.gt(bytes~10.length(), 0)) {
+        extraBytes~5()^;
+      }
+      return decode~5(bytes~10, 0)^;
+    }
+    method encode~5(): Bytes {
+      let out~11: BytesBuilder = new constructor();
+      encodeTo~5(this, out~11);
+      return out~11.toBytes();
+    }
+    private static fn truncated~5(): Void throws Bubble {
+      (bubble()^): Void;
+    }
+    private static fn extraBytes~5(): Void throws Bubble {
+      (bubble()^): Void;
+    }
+  }
+
+  class Ihdr {
+    let width: Int64;
+    let height: Int64;
+    let bitDepth: Int32;
+    let colorType: Int32;
+    let compressionMethod: Int32;
+    let filterMethod: Int32;
+    let interlaceMethod: Int32;
+    static let byteSize~6: Int32;
+    constructor constructor~9(width~2: Int64, height~2: Int64, bitDepth~2: Int32, colorType~2: Int32, compressionMethod~2: Int32, filterMethod~2: Int32, interlaceMethod~2: Int32): Ihdr {
+      if (%Int64.lt(width~2, 0i64) || %Int64.gt(width~2, 4294967295i64)) {
+        (panic(%String.cat(%String.cat("value ", width~2.toString~3(omitted)), " out of range for u32"))): Void;
+      }
+      this.width = width~2;
+      if (%Int64.lt(height~2, 0i64) || %Int64.gt(height~2, 4294967295i64)) {
+        (panic(%String.cat(%String.cat("value ", height~2.toString~3(omitted)), " out of range for u32"))): Void;
+      }
+      this.height = height~2;
+      if (%Int32.lt(bitDepth~2, 0) || %Int32.gt(bitDepth~2, 255)) {
+        (panic(%String.cat(%String.cat("value ", bitDepth~2.toString~2(omitted)), " out of range for u8"))): Void;
+      }
+      this.bitDepth = bitDepth~2;
+      if (%Int32.lt(colorType~2, 0) || %Int32.gt(colorType~2, 255)) {
+        (panic(%String.cat(%String.cat("value ", colorType~2.toString~2(omitted)), " out of range for u8"))): Void;
+      }
+      this.colorType = colorType~2;
+      if (%Int32.lt(compressionMethod~2, 0) || %Int32.gt(compressionMethod~2, 255)) {
+        (panic(%String.cat(%String.cat("value ", compressionMethod~2.toString~2(omitted)), " out of range for u8"))): Void;
+      }
+      this.compressionMethod = compressionMethod~2;
+      if (%Int32.lt(filterMethod~2, 0) || %Int32.gt(filterMethod~2, 255)) {
+        (panic(%String.cat(%String.cat("value ", filterMethod~2.toString~2(omitted)), " out of range for u8"))): Void;
+      }
+      this.filterMethod = filterMethod~2;
+      if (%Int32.lt(interlaceMethod~2, 0) || %Int32.gt(interlaceMethod~2, 255)) {
+        (panic(%String.cat(%String.cat("value ", interlaceMethod~2.toString~2(omitted)), " out of range for u8"))): Void;
+      }
+      this.interlaceMethod = interlaceMethod~2;
+    }
+    static fn encodeTo~6(value~7: Ihdr, out~12: BytesBuilder): Void {
+      out~12.appendU32Be(value~7.width);
+      out~12.appendU32Be(value~7.height);
+      out~12.appendU8(value~7.bitDepth);
+      out~12.appendU8(value~7.colorType);
+      out~12.appendU8(value~7.compressionMethod);
+      out~12.appendU8(value~7.filterMethod);
+      out~12.appendU8(value~7.interlaceMethod);
+    }
+    static fn decode~6(bytes~11: Bytes, offset~6: Int32): Ihdr throws Bubble {
+      if (%Int32.lt(offset~6, 0)) {
+        (panic(%String.cat(%String.cat(%String.cat("index ", offset~6.toString~2(omitted)), " out of bounds for length "), bytes~11.length().toString~2(omitted)))): Void;
+      }
+      if (%Int32.lt(%Int32.sub(bytes~11.length(), offset~6), 13)) {
+        truncated~6()^;
+      }
+      let width2: Int64 = bytes~11.getU32Be(offset~6);
+      let height2: Int64 = bytes~11.getU32Be(%Int32.add(offset~6, 4));
+      let bitDepth2: Int32 = bytes~11.getU8(%Int32.add(offset~6, 8));
+      let colorType2: Int32 = bytes~11.getU8(%Int32.add(offset~6, 9));
+      let compressionMethod2: Int32 = bytes~11.getU8(%Int32.add(offset~6, 10));
+      let filterMethod2: Int32 = bytes~11.getU8(%Int32.add(offset~6, 11));
+      let interlaceMethod2: Int32 = bytes~11.getU8(%Int32.add(offset~6, 12));
+      return new constructor~9(width2, height2, bitDepth2, colorType2, compressionMethod2, filterMethod2, interlaceMethod2);
+    }
+    static fn decodeExact~6(bytes~12: Bytes): Ihdr throws Bubble {
+      if (%Int32.gt(bytes~12.length(), 13)) {
+        extraBytes~6()^;
+      }
+      return decode~6(bytes~12, 0)^;
+    }
+    method encode~6(): Bytes {
+      let out~13: BytesBuilder = new constructor();
+      encodeTo~6(this, out~13);
+      return out~13.toBytes();
+    }
+    private static fn truncated~6(): Void throws Bubble {
+      (bubble()^): Void;
+    }
+    private static fn extraBytes~6(): Void throws Bubble {
+      (bubble()^): Void;
+    }
+  }
+
+  fn ihdrByHand(h~3: Ihdr): Bytes {
+    let out~14: BytesBuilder = new constructor();
+    out~14.appendU32Be(h~3.width);
+    out~14.appendU32Be(h~3.height);
+    out~14.appendU8(h~3.bitDepth);
+    out~14.appendU8(h~3.colorType);
+    out~14.appendU8(h~3.compressionMethod);
+    out~14.appendU8(h~3.filterMethod);
+    out~14.appendU8(h~3.interlaceMethod);
+    return out~14.toBytes();
+  }
+
+  let chunk: Bytes;
+
+  let ihdr: Ihdr;
+
+  class WasmPreamble {
+    let magic: Bytes;
+    let version: Int64;
+    static let byteSize~7: Int32;
+    constructor constructor~10(magic~2: Bytes, version~2: Int64): WasmPreamble {
+      if (%Boolean.not(%Int32.eq(magic~2.length(), 4))) {
+        (panic(%String.cat("WasmPreamble.magic needs length 4, not ", magic~2.length().toString~2(omitted)))): Void;
+      }
+      this.magic = magic~2;
+      if (%Int64.lt(version~2, 0i64) || %Int64.gt(version~2, 4294967295i64)) {
+        (panic(%String.cat(%String.cat("value ", version~2.toString~3(omitted)), " out of range for u32"))): Void;
+      }
+      this.version = version~2;
+    }
+    static fn encodeTo~7(value~8: WasmPreamble, out~15: BytesBuilder): Void {
+      out~15.append(value~8.magic);
+      out~15.appendU32Le(value~8.version);
+    }
+    static fn decode~7(bytes~13: Bytes, offset~7: Int32): WasmPreamble throws Bubble {
+      if (%Int32.lt(offset~7, 0)) {
+        (panic(%String.cat(%String.cat(%String.cat("index ", offset~7.toString~2(omitted)), " out of bounds for length "), bytes~13.length().toString~2(omitted)))): Void;
+      }
+      if (%Int32.lt(%Int32.sub(bytes~13.length(), offset~7), 8)) {
+        truncated~7()^;
+      }
+      let magic2: Bytes = bytes~13.slice(offset~7, %Int32.add(offset~7, 4));
+      let version2: Int64 = bytes~13.getU32Le(%Int32.add(offset~7, 4));
+      return new constructor~10(magic2, version2);
+    }
+    static fn decodeExact~7(bytes~14: Bytes): WasmPreamble throws Bubble {
+      if (%Int32.gt(bytes~14.length(), 8)) {
+        extraBytes~7()^;
+      }
+      return decode~7(bytes~14, 0)^;
+    }
+    method encode~7(): Bytes {
+      let out~16: BytesBuilder = new constructor();
+      encodeTo~7(this, out~16);
+      return out~16.toBytes();
+    }
+    private static fn truncated~7(): Void throws Bubble {
+      (bubble()^): Void;
+    }
+    private static fn extraBytes~7(): Void throws Bubble {
+      (bubble()^): Void;
+    }
+  }
+
+  let wasmMagic: Bytes;
+
+  fn isWasm(b~9: Bytes): Boolean {
+    if (%Int32.ge(b~9.length(), byteSize~7)) {
+      return ((orelse(decode~7(b~9, 0)^, (panic()): WasmPreamble)): WasmPreamble).magic.eq(wasmMagic);
+    } else {
+      return false;
+    }
+  }
+
+  let module: Bytes;
+
+  let preamble: WasmPreamble;
+
+  class After {
+    let n: Int32;
+    static let byteSize~8: Int32;
+    constructor constructor~11(n~2: Int32): After {
+      if (%Int32.lt(n~2, 0) || %Int32.gt(n~2, 65535)) {
+        (panic(%String.cat(%String.cat("value ", n~2.toString~2(omitted)), " out of range for u16"))): Void;
+      }
+      this.n = n~2;
+    }
+    static fn encodeTo~8(value~9: After, out~17: BytesBuilder): Void {
+      out~17.appendU16Be(value~9.n);
+    }
+    static fn decode~8(bytes~15: Bytes, offset~8: Int32): After throws Bubble {
+      if (%Int32.lt(offset~8, 0)) {
+        (panic(%String.cat(%String.cat(%String.cat("index ", offset~8.toString~2(omitted)), " out of bounds for length "), bytes~15.length().toString~2(omitted)))): Void;
+      }
+      if (%Int32.lt(%Int32.sub(bytes~15.length(), offset~8), 2)) {
+        truncated~8()^;
+      }
+      let n2: Int32 = bytes~15.getU16Be(offset~8);
+      return new constructor~11(n2);
+    }
+    static fn decodeExact~8(bytes~16: Bytes): After throws Bubble {
+      if (%Int32.gt(bytes~16.length(), 2)) {
+        extraBytes~8()^;
+      }
+      return decode~8(bytes~16, 0)^;
+    }
+    method encode~8(): Bytes {
+      let out~18: BytesBuilder = new constructor();
+      encodeTo~8(this, out~18);
+      return out~18.toBytes();
+    }
+    private static fn truncated~8(): Void throws Bubble {
+      (bubble()^): Void;
+    }
+    private static fn extraBytes~8(): Void throws Bubble {
+      (bubble()^): Void;
+    }
+  }
+
+  class Before {
+    let tag~3: Int32;
+    let after: After;
+    static let byteSize~9: Int32;
+    constructor constructor~12(tag~4: Int32, after~2: After): Before {
+      if (%Int32.lt(tag~4, 0) || %Int32.gt(tag~4, 255)) {
+        (panic(%String.cat(%String.cat("value ", tag~4.toString~2(omitted)), " out of range for u8"))): Void;
+      }
+      this.tag~3 = tag~4;
+      this.after = after~2;
+    }
+    static fn encodeTo~9(value~10: Before, out~19: BytesBuilder): Void {
+      out~19.appendU8(value~10.tag~3);
+      encodeTo~8(value~10.after, out~19);
+    }
+    static fn decode~9(bytes~17: Bytes, offset~9: Int32): Before throws Bubble {
+      if (%Int32.lt(offset~9, 0)) {
+        (panic(%String.cat(%String.cat(%String.cat("index ", offset~9.toString~2(omitted)), " out of bounds for length "), bytes~17.length().toString~2(omitted)))): Void;
+      }
+      if (%Int32.lt(%Int32.sub(bytes~17.length(), offset~9), byteSize~9)) {
+        truncated~9()^;
+      }
+      let tag2~2: Int32 = bytes~17.getU8(offset~9);
+      let after2: After = decode~8(bytes~17, %Int32.add(offset~9, 1))^;
+      return new constructor~12(tag2~2, after2);
+    }
+    static fn decodeExact~9(bytes~18: Bytes): Before throws Bubble {
+      if (%Int32.gt(bytes~18.length(), byteSize~9)) {
+        extraBytes~9()^;
+      }
+      return decode~9(bytes~18, 0)^;
+    }
+    method encode~9(): Bytes {
+      let out~20: BytesBuilder = new constructor();
+      encodeTo~9(this, out~20);
+      return out~20.toBytes();
+    }
+    private static fn truncated~9(): Void throws Bubble {
+      (bubble()^): Void;
+    }
+    private static fn extraBytes~9(): Void throws Bubble {
+      (bubble()^): Void;
+    }
+  }
+
+  let before: Before;
+
+  let beforeBack: Before;
+
+  class Padded {
+    let flags~3: List<Boolean>;
+    static let byteSize~10: Int32;
+    constructor constructor~13(flags~4: List<Boolean>): Padded {
+      if (%Boolean.not(%Int32.eq(flags~4.length~2(), 2))) {
+        (panic(%String.cat("Padded.flags needs length 2, not ", flags~4.length~2().toString~2(omitted)))): Void;
+      }
+      this.flags~3 = flags~4;
+    }
+    static fn encodeTo~10(value~11: Padded, out~21: BytesBuilder): Void {
+      {
+        var i~3: Int32 = 0;
+        ~loop~14: while (%Int32.lt(i~3, 3)) {
+          out~21.appendU8(0);
+          i~3 = %Int32.add(i~3, 1);
+        }
+      }
+      {
+        let ~list~5: List<Boolean> = value~11.flags~3;
+        let ~length~8: Int32 = ~list~5.length~2();
+        var ~i~8: Int32 = 0;
+        ~loop~15: while (%Int32.lt(~i~8, ~length~8)) {
+          let e~6: Boolean = ~list~5.get~2(~i~8);
+          ~i~8 = %Int32.add(~i~8, 1);
+          out~21.appendU8((if (e~6) 1 else 0): Int32);
+        }
+      }
+      {
+        var i~4: Int32 = 0;
+        ~loop~16: while (%Int32.lt(i~4, 2)) {
+          out~21.appendU8(0);
+          i~4 = %Int32.add(i~4, 1);
+        }
+      }
+    }
+    static fn decode~10(bytes~19: Bytes, offset~10: Int32): Padded throws Bubble {
+      if (%Int32.lt(offset~10, 0)) {
+        (panic(%String.cat(%String.cat(%String.cat("index ", offset~10.toString~2(omitted)), " out of bounds for length "), bytes~19.length().toString~2(omitted)))): Void;
+      }
+      if (%Int32.lt(%Int32.sub(bytes~19.length(), offset~10), 7)) {
+        truncated~10()^;
+      }
+      {
+        var i2~3: Int32 = 0;
+        ~loop~17: while (%Int32.lt(i2~3, 3)) {
+          if (%Boolean.not(%Int32.eq(bytes~19.getU8(%Int32.add(offset~10, i2~3)), 0))) {
+            badPadding~2()^;
+          }
+          i2~3 = %Int32.add(i2~3, 1);
+        }
+      }
+      let flagsBuilder~2: ListBuilder<Boolean> = new constructor~3<Boolean>();
+      {
+        var i3~2: Int32 = 0;
+        ~loop~18: while (%Int32.lt(i3~2, 2)) {
+          let byte~2: Int32 = bytes~19.getU8(%Int32.add(%Int32.add(offset~10, 3), %Int32.mul(i3~2, 1)));
+          if (%Int32.gt(byte~2, 1)) {
+            badBoolean~2()^;
+          }
+          let item~3: Boolean = %Int32.eq(byte~2, 1);
+          flagsBuilder~2.add(item~3, omitted);
+          i3~2 = %Int32.add(i3~2, 1);
+        }
+      }
+      let flags2~2: List<Boolean> = flagsBuilder~2.toList();
+      return new constructor~13(flags2~2);
+    }
+    static fn decodeExact~10(bytes~20: Bytes): Padded throws Bubble {
+      if (%Int32.gt(bytes~20.length(), 7)) {
+        extraBytes~10()^;
+      }
+      return decode~10(bytes~20, 0)^;
+    }
+    method encode~10(): Bytes {
+      let out~22: BytesBuilder = new constructor();
+      encodeTo~10(this, out~22);
+      return out~22.toBytes();
+    }
+    private static fn truncated~10(): Void throws Bubble {
+      (bubble()^): Void;
+    }
+    private static fn extraBytes~10(): Void throws Bubble {
+      (bubble()^): Void;
+    }
+    private static fn badBoolean~2(): Void throws Bubble {
+      (bubble()^): Void;
+    }
+    private static fn badPadding~2(): Void throws Bubble {
+      (bubble()^): Void;
+    }
+  }
+
+  let padded: Padded;
+
+  let paddedBytes: Bytes;
+
+  fn paddedChanged(at~2: Int32): String {
+    let b~10: BytesBuilder = new constructor();
+    b~10.append(paddedBytes);
+    b~10.setU8(at~2, 9);
+    let decoded~2: Padded? = (orelse((asNullable(decode~10(b~10.toBytes(), 0)^)): Padded?, (null): Padded?)): Padded?;
+    if (isNull(decoded~2)) {
+      return "failed";
+    } else {
+      return hex(((nonNull(decoded~2)): Padded).encode~10());
+    }
+  }
+
+  let tooWide: Ihdr;
+
+  init {
+    init ~console = getConsole(omitted);
+    init byteSize = 22;
+    init ints = new constructor~4(255, %Int32.neg(128), 65535, %Int32.neg(2), %Int32.neg(1), 258, 4294967295i64, 16909060i64);
+    init intBytes = ints.encode();
+    ~console.log(%String.cat(%String.cat(%String.cat("Ints ", byteSize.toString~2(omitted)), ": "), hex(intBytes)));
+    init intsBack = (orelse(decodeExact(intBytes)^, (panic()): Ints)): Ints;
+    ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(intsBack.a.toString~2(omitted), " "), intsBack.b~3.toString~2(omitted)), " "), intsBack.c.toString~2(omitted)), " "), intsBack.d.toString~2(omitted)), " "), intsBack.e.toString~2(omitted)), " "), intsBack.f.toString~2(omitted)), " "), intsBack.g.toString~3(omitted)), " "), intsBack.h.toString~3(omitted)));
+    init byteSize~2 = 36;
+    init two = 2.0;
+    init largest = %Float64.mul(%Float64.sub(two, %Float64.pow(two, %Float64.neg(23.0))), %Float64.pow(two, 127.0));
+    init int64Min = %Int64.sub(%Int64.neg(9223372036854775807i64), 1i64);
+    init wide = new constructor~5(int64Min, %Int64.neg(1i64), 0.3333333333333333, 1.5, (list(%Float64.add(largest, %Float64.pow(two, 102.0)), %Float64.neg(0.0))): List<Float64>);
+    init wideBytes = wide.encode~2();
+    ~console.log(%String.cat(%String.cat(%String.cat("Wide ", byteSize~2.toString~2(omitted)), ": "), hex(wideBytes)));
+    init top = wide.e~3.get~2(0);
+    ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(wide.a~3.toString~3(omitted), " "), wide.b~5.toString~3(omitted)), " "), wide.c~3.toString~4()), " "), %Float64.eq(wide.c~3, 0.3333333333333333).toString~5()), " "), %Float64.eq(top, largest).toString~5()));
+    init wideBack = (orelse(decodeExact~2(wideBytes)^, (panic()): Wide)): Wide;
+    ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%Int64.eq(wideBack.a~3, wide.a~3).toString~5(), " "), wideBack.b~5.toString~3(omitted)), " "), %Float64.eq(wideBack.c~3, wide.c~3).toString~5()), " "), wideBack.d~3.toString~4()), " "), %Float64.eq(wideBack.e~3.get~2(0), wide.e~3.get~2(0)).toString~5()), " "), wideBack.e~3.get~2(1).toString~4()));
+    init nans = new constructor();
+    nans.appendI64Le(0i64);
+    nans.appendU64BitsLe(0i64);
+    nans.appendU32Le(2143289345i64);
+    nans.appendU64BitsBe(9218868437227405313i64);
+    nans.appendU32Be(2143289345i64);
+    nans.appendU32Be(0i64);
+    init nanBytes = nans.toBytes();
+    init nanWide = (orelse(decodeExact~2(nanBytes)^, (panic()): Wide)): Wide;
+    ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(nanWide.c~3.toString~4(), " "), nanWide.d~3.toString~4()), " "), nanWide.e~3.get~2(0).toString~4()));
+    ~console.log(hex(nanBytes));
+    ~console.log(hex(nanWide.encode~2()));
+    ~console.log(hex(new constructor~5(0i64, 0i64, nan, nan, (list(nan, 0.0)): List<Float64>).encode~2()));
+    init byteSize~3 = 4;
+    init byteSize~4 = %Int32.add(18, %Int32.mul(byteSize~3, 3));
+    init shape = new constructor~7(true, 258, new constructor~6(%Int32.neg(1), 2), (list(new constructor~6(1, 0), new constructor~6(0, %Int32.neg(2)))): List<Point>, bytesOf((list(65, 66, 67)): List<Int32>), (list(1, 256, 65535)): List<Int32>, (list(false, true)): List<Boolean>);
+    init shapeBytes = shape.encode~4();
+    ~console.log(%String.cat(%String.cat(%String.cat("Shape ", byteSize~4.toString~2(omitted)), ": "), hex(shapeBytes)));
+    init shapeBack = (orelse(decode~4(shapeBytes, 0)^, (panic()): Shape)): Shape;
+    ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(shapeBack.closed.toString~5(), " "), shapeBack.id.toString~2(omitted)), " "), shapeBack.origin.x.toString~2(omitted)), ","), shapeBack.origin.y.toString~2(omitted)), " "), shapeBack.corners.get~2(1).y.toString~2(omitted)), " "), hex(shapeBack.tag)), " "), shapeBack.weights.get~2(2).toString~2(omitted)), " "), shapeBack.flags.get~2(1).toString~5()));
+    ~console.log(%String.cat("again: ", shapeBack.encode~4().eq(shapeBytes).toString~5()));
+    init point = (orelse(decode~3(bytesOf((list(9, 9, 1, 0, 2, 0)): List<Int32>), 2)^, (panic()): Point)): Point;
+    ~console.log(%String.cat(%String.cat(%String.cat("point at 2: ", point.x.toString~2(omitted)), ","), point.y.toString~2(omitted)));
+    ~console.log(%String.cat("short: ", tryShape(shapeBytes.slice(0, 29))));
+    ~console.log(%String.cat("at the end: ", (orelse((value { decode~3(intBytes, intBytes.length())^; "decoded" }): String, "failed")): String));
+    ~console.log(%String.cat("bad Boolean: ", tryShape(changed(0, 2))));
+    ~console.log(%String.cat("checked padding: ", tryShape(changed(5, 1))));
+    ~console.log(%String.cat("checked trailing padding: ", tryShape(changed(29, 1))));
+    ~console.log(%String.cat("unchecked padding: ", tryShape(changed(1, 7))));
+    init longer = bytesOf((list(1, 2, 3, 4, 5)): List<Int32>);
+    ~console.log(%String.cat("exact, extra byte: ", (orelse((value { decodeExact~3(longer)^; "decoded" }): String, "failed")): String));
+    ~console.log(%String.cat("prefix of longer: ", ((orelse(decode~3(longer, 0)^, (panic()): Point)): Point).y.toString~2(omitted)));
+    init byteSize~5 = 0;
+    ~console.log(%String.cat(%String.cat(%String.cat("no bytes, at the end: ", byteSize~5.toString~2(omitted)), " "), (orelse((value { decode~5(intBytes, intBytes.length())^; "decoded" }): String, "failed")): String));
+    init byteSize~6 = 13;
+    init chunk = bytesOf((list(0, 0, 0, 64, 0, 0, 0, 78, 8, 6, 0, 0, 0)): List<Int32>);
+    init ihdr = (orelse(decodeExact~6(chunk)^, (panic()): Ihdr)): Ihdr;
+    ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat("IHDR ", byteSize~6.toString~2(omitted)), ": "), ihdr.width.toString~3(omitted)), " x "), ihdr.height.toString~3(omitted)), ", depth "), ihdr.bitDepth.toString~2(omitted)), ", color type "), ihdr.colorType.toString~2(omitted)), ", interlace "), ihdr.interlaceMethod.toString~2(omitted)));
+    ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(hex(ihdr.encode~6()), " "), ihdr.encode~6().eq(ihdrByHand(ihdr)).toString~5()), " "), ihdr.encode~6().eq(chunk).toString~5()));
+    init byteSize~7 = 8;
+    init wasmMagic = bytesOf((list(0, 97, 115, 109)): List<Int32>);
+    init module = bytesOf((list(0, 97, 115, 109, 1, 0, 0, 0, 1, 4)): List<Int32>);
+    init preamble = (orelse(decode~7(module, 0)^, (panic()): WasmPreamble)): WasmPreamble;
+    ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat("wasm ", isWasm(module).toString~5()), " "), isWasm(chunk).toString~5()), " version "), preamble.version.toString~3(omitted)));
+    ~console.log(hex(new constructor~10(preamble.magic, 1i64).encode~7()));
+    init byteSize~8 = 2;
+    init byteSize~9 = %Int32.add(1, byteSize~8);
+    init before = new constructor~12(1, new constructor~11(2));
+    init beforeBack = (orelse(decodeExact~9(before.encode~9())^, (panic()): Before)): Before;
+    ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat("Before ", byteSize~9.toString~2(omitted)), ": "), hex(before.encode~9())), " "), beforeBack.after.n.toString~2(omitted)));
+    init byteSize~10 = 7;
+    init padded = new constructor~13((list(true, false)): List<Boolean>);
+    init paddedBytes = padded.encode~10();
+    ~console.log(%String.cat(%String.cat(%String.cat("Padded ", byteSize~10.toString~2(omitted)), ": "), hex(paddedBytes)));
+    ~console.log(%String.cat("wide checked padding: ", paddedChanged(2)));
+    ~console.log(%String.cat("bad Boolean in a list: ", paddedChanged(4)));
+    ~console.log(%String.cat("unchecked trailing padding: ", paddedChanged(6)));
+    init tooWide = new constructor~9(4294967296i64, 78i64, 8, 6, 0, 0, 0);
+    ~console.log(%String.cat("made ", tooWide.width.toString~3(omitted)));
+  }
+}

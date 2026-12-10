@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Globalization;
 using TemperLang.Core;
 
@@ -126,6 +127,18 @@ public static class NullablesGlobal
         console.Log(maybe != null ? "true" : "false");
     }
 
+    internal static KeyValuePair<string, int>? PairIf(bool present)
+    {
+        if (present)
+        {
+            return new KeyValuePair<string, int>("k", 1);
+        }
+        else
+        {
+            return null;
+        }
+    }
+
     static NullablesGlobal()
     {
         console = Support.Logging.LoggingConsoleFactory.CreateConsole("Nullables");
@@ -149,6 +162,11 @@ public static class NullablesGlobal
         {
             console.Log(tail.Value.ToString(CultureInfo.InvariantCulture));
         }
+        KeyValuePair<string, int>? pair = PairIf(true);
+        if (pair != null)
+        {
+            console.Log(pair.Value.Key + " " + pair.Value.Value.ToString(CultureInfo.InvariantCulture));
+        }
         try
         {
             Positive(-1);
@@ -168,5 +186,27 @@ public static class NullablesGlobal
         }
         console.Log(fallback.ToString(CultureInfo.InvariantCulture));
         console.Log(Reason(1, null) + " " + Reason(-1, null) + " " + Reason(-1, "bad"));
+        Reader reader = new Reader(0);
+        string value1 = reader.Position.ToString(CultureInfo.InvariantCulture) + " ";
+        int t1;
+        try
+        {
+            t1 = reader.Read(-1);
+        }
+        catch
+        {
+            t1 = -1;
+        }
+        string @string = string.Create(CultureInfo.InvariantCulture, $"{value1}{t1} {reader.Position} ");
+        int t2;
+        try
+        {
+            t2 = reader.Read(4);
+        }
+        catch
+        {
+            t2 = -1;
+        }
+        console.Log(string.Create(CultureInfo.InvariantCulture, $"{@string}{t2} {reader.Position}"));
     }
 }

@@ -1,4 +1,4 @@
-import { bubble, type } from "@temperlang/core";
+import { bubble, panic, type } from "@temperlang/core";
 
 /**
  * @param {number} x
@@ -87,6 +87,14 @@ function returned() {
  */
 function passedOn(x) {
   return x;
+}
+
+/**
+ * @param {string} why
+ * @returns {number}
+ */
+function stop(why) {
+  panic(`stopped: ${why}`);
 }
 
 class Box extends type() {
@@ -189,3 +197,4 @@ try {
   j = "dropped";
 }
 console.log(`${g} ${h} ${i} ${j}`);
+console.log(stop(`${good(2)} reasons`).toString());

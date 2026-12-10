@@ -17,12 +17,12 @@ local function search(n)
         jump = "break"
         break
       end
-      j = temper.int32_add(j, 1)
+      j = j + 1 > 2147483647 and j + 1 - 4294967296 or j + 1
     end
     if jump then
       break
     end
-    i = temper.int32_add(i, 1)
+    i = i + 1 > 2147483647 and i + 1 - 4294967296 or i + 1
   end
   return found
 end
@@ -34,11 +34,11 @@ local function odds(n)
   local sum = 0
   repeat
     repeat
-      k = temper.int32_add(k, 1)
+      k = k + 1 > 2147483647 and k + 1 - 4294967296 or k + 1
       if temper.band(k, 1) == 0 then
         break
       end
-      sum = temper.int32_add(sum, k)
+      sum = sum + k < -2147483648 and sum + k + 4294967296 or (sum + k > 2147483647 and sum + k - 4294967296 or sum + k)
     until true
   until k >= n
   return sum

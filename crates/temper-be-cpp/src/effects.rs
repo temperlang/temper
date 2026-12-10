@@ -279,7 +279,7 @@ impl Effects {
             Node::Error { .. } | Node::Bubble { .. } => bubbles(true),
             // Stopping the program shows before or after anything
             // else that shows.
-            Node::Panic {} => Effect {
+            Node::Panic { .. } => Effect {
                 writes: true,
                 ..Effect::default()
             },

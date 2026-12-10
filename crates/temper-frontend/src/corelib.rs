@@ -47,6 +47,7 @@ macro_rules! core_sources {
 // (`crate::project::load_library`).
 core_sources!(
     "any.temper.md",
+    "bytes.temper.md",
     "console.temper.md",
     "functions.temper.md",
     "generators.temper.md",

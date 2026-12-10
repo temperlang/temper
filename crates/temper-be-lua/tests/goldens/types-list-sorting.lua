@@ -49,8 +49,8 @@ with_tostring(Entry)
 ---@param ints integer[]
 local function mungeInts(ints)
   local builder = temper.list_tolistbuilder(ints)
-  temper.listbuilder_sort(builder, function(a, b) return temper.int32_sub(a, b) end)
-  temper.log(temper.listed_join(temper.listed_sorted(ints, function(a2, b2) return temper.int32_sub(a2, b2) end), ", ", function(a3) return tostring(a3) end))
+  temper.listbuilder_sort(builder, function(a, b) return a - b < -2147483648 and a - b + 4294967296 or (a - b > 2147483647 and a - b - 4294967296 or a - b) end)
+  temper.log(temper.listed_join(temper.listed_sorted(ints, function(a2, b2) return a2 - b2 < -2147483648 and a2 - b2 + 4294967296 or (a2 - b2 > 2147483647 and a2 - b2 - 4294967296 or a2 - b2) end), ", ", function(a3) return tostring(a3) end))
   temper.log(temper.listed_join(builder, ", ", function(a4) return tostring(a4) end))
 end
 

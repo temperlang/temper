@@ -258,6 +258,7 @@ pub(crate) fn init() -> temper_core::Result<()> {
                             }
                             3 => {
                                 {
+                                    crate::support::initialized(|| Some(()));
                                     *CURRENT.write().unwrap() = Some(fresh());
                                 }
                                 *case_index.write().unwrap() = 4;

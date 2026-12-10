@@ -37,7 +37,7 @@ local function ticks(n, each)
       while i < n do
         each(i)
         temper.yield()
-        i = temper.int32_add(i, 1)
+        i = i + 1 > 2147483647 and i + 1 - 4294967296 or i + 1
       end
     end
   end
@@ -123,7 +123,7 @@ local function fibonacci()
     local b = 1
     while true do
       temper.yield(a)
-      local next_ = temper.int32_add(a, b)
+      local next_ = a + b < -2147483648 and a + b + 4294967296 or (a + b > 2147483647 and a + b - 4294967296 or a + b)
       a = b
       b = next_
     end
@@ -196,8 +196,8 @@ function Counter.methods.bump(this, tag, times)
     local i = 0
     while i < times do
       local before = this.n
-      this.n = temper.int32_add(before, 1)
-      i = temper.int32_add(i, 1)
+      this.n = before + 1 > 2147483647 and before + 1 - 4294967296 or before + 1
+      i = i + 1 > 2147483647 and i + 1 - 4294967296 or i + 1
     end
   end
   temper.log(tag .. " done n=" .. this.n)
@@ -209,7 +209,7 @@ temper.generator_next(t)
 temper.generator_next(t)
 local passed = passing({ 1, 2, 3 }, function(i) return i ~= 2 end)
 temper.log("passing " .. temper.list_length(passed))
-local wideSum = function(a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13, a14, a15, a16, a17) return temper.int32_add(temper.int32_add(temper.int32_add(temper.int32_add(temper.int32_add(temper.int32_add(temper.int32_add(temper.int32_add(temper.int32_add(temper.int32_add(temper.int32_add(temper.int32_add(temper.int32_add(temper.int32_add(temper.int32_add(temper.int32_add(a1, a2), a3), a4), a5), a6), a7), a8), a9), a10), a11), a12), a13), a14), a15), a16), a17) end
+local wideSum = function(a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13, a14, a15, a16, a17) return temper.int32_add(temper.int32_add(temper.int32_add(temper.int32_add(temper.int32_add(temper.int32_add(temper.int32_add(temper.int32_add(temper.int32_add(temper.int32_add(temper.int32_add(temper.int32_add(temper.int32_add(temper.int32_add(temper.int32_add(a1 + a2 < -2147483648 and a1 + a2 + 4294967296 or (a1 + a2 > 2147483647 and a1 + a2 - 4294967296 or a1 + a2), a3), a4), a5), a6), a7), a8), a9), a10), a11), a12), a13), a14), a15), a16), a17) end
 
 ---@param n integer
 ---@return integer
@@ -222,7 +222,7 @@ local function fn4(n)
 end
 
 local risky = fn4
-local down = orderedBy({ 2, 3, 1 }, function(a, b) return temper.int32_sub(b, a) end)
+local down = orderedBy({ 2, 3, 1 }, function(a, b) return b - a < -2147483648 and b - a + 4294967296 or (b - a > 2147483647 and b - a - 4294967296 or b - a) end)
 local tagged = mappedAll({ 1, 2 }, function(i) return "#" .. i end)
 temper.log("shapes " .. temper.list_length(keptOr({ 1, 2, 3 }, temper.null)) .. " " .. temper.list_length(keptOr({ 1, 2, 3 }, above(1))) .. " " .. temper.list_get(down, 0) .. " " .. temper.list_get(tagged, 1) .. " " .. guarded(risky, 0) .. " " .. guarded(risky, 4) .. " " .. wideApplied(wideSum))
 temper.log("fibonacci " .. shown(take(fibonacci(), 10)))

@@ -1,5 +1,7 @@
 package nullables;
 
+import java.util.AbstractMap.SimpleImmutableEntry;
+import java.util.Map.Entry;
 import java.util.Objects;
 import java.util.logging.Logger;
 import temper.core.Core;
@@ -93,6 +95,14 @@ public final class NullablesGlobal {
         console.log(Boolean.toString(maybe != null));
     }
 
+    static @Nullable Entry<String, Integer> pairIf(boolean present) {
+        if (present) {
+            return new SimpleImmutableEntry<String, Integer>("k", 1);
+        } else {
+            return null;
+        }
+    }
+
     static {
         console = Core.getConsole(Logger.getLogger("nullables"));
         console.log(describe(null));
@@ -114,6 +124,10 @@ public final class NullablesGlobal {
         if (tail != null) {
             console.log(Integer.toString(tail.value));
         }
+        @Nullable Entry<String, Integer> pair = pairIf(true);
+        if (pair != null) {
+            console.log(pair.getKey() + " " + pair.getValue());
+        }
         try {
             positive(-1);
         } catch (RuntimeException ignored) {
@@ -127,5 +141,21 @@ public final class NullablesGlobal {
         }
         console.log(Integer.toString(fallback));
         console.log(reason(1, null) + " " + reason(-1, null) + " " + reason(-1, "bad"));
+        Reader reader = new Reader(0);
+        String t = reader.position + " ";
+        int t2;
+        try {
+            t2 = reader.read(-1);
+        } catch (RuntimeException ignored3) {
+            t2 = -1;
+        }
+        String t3 = t + t2 + " " + reader.position + " ";
+        int t4;
+        try {
+            t4 = reader.read(4);
+        } catch (RuntimeException ignored4) {
+            t4 = -1;
+        }
+        console.log(t3 + t4 + " " + reader.position);
     }
 }

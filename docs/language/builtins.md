@@ -1715,6 +1715,24 @@ for (x of ["a", "b", "c") {
 // ❌ Expected a TopLevel here!
 ```
 
+### *hex*
+A tag for constant [*Bytes*](types.md#class-bytes): pairs of hexadecimal
+digits, either case, with spaces between pairs.
+
+```temper
+let magic = hex"de AD 01";
+console.log("${magic.length} ${magic[1]}"); //!outputs "3 173"
+// ✅
+```
+
+A digit without its pair, a space inside a pair, any other character,
+or an interpolation is an error when compiling.
+
+```temper
+hex"de a"
+// ❌ Hex literal ends with a digit without its pair!
+```
+
 ### `if`
 `if` allows branching on a [*Boolean*](#boolean) predicate.
 
@@ -2065,6 +2083,21 @@ console.log("f(6, 2)=${f(6, 2).toString()}"); //!outputs "f(6, 2)=3"
 When you find that you're on a track that cannot produce a usable result, use
 `orelse` to switch to a track that may yet succeed or allow a client to
 try something else, or recover gracefully.
+
+### `panic`
+`panic()` immediately panics, which is unrecoverable inside Temper:
+[`orelse`](#orelse) doesn't catch it. It might be recoverable in backend
+code. It takes an optional [*String*](types.md#class-string) message,
+which the backend's panic carries.
+
+```temper
+let half(n: Int): Int {
+  if (n % 2 != 0) { panic("${n} is odd"); }
+  n / 2
+}
+console.log(half(4).toString()); //!outputs "2"
+// ✅
+```
 
 ### *raw*
 A tag for raw strings; escape sequences are not expanded.

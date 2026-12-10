@@ -142,7 +142,7 @@ local function calc(n, transform, options)
   ---@cast options named-args.CalcOptions
   local origin = options.origin
   local scale = options.scale
-  return transform(temper.int32_mul(temper.int32_sub(n, origin), scale))
+  return transform(temper.int32_mul(n - origin < -2147483648 and n - origin + 4294967296 or (n - origin > 2147483647 and n - origin - 4294967296 or n - origin), scale))
 end
 
 Greet()

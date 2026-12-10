@@ -55,14 +55,14 @@ function Pad.methods.apply(this, text, fill)
     local i = 0
     while i < this.left do
       out = fill .. out
-      i = temper.int32_add(i, 1)
+      i = i + 1 > 2147483647 and i + 1 - 4294967296 or i + 1
     end
   end
   do
     local i = 0
     while i < this.right do
       out = out .. fill
-      i = temper.int32_add(i, 1)
+      i = i + 1 > 2147483647 and i + 1 - 4294967296 or i + 1
     end
   end
   return out

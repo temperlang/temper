@@ -33,7 +33,7 @@ local function insertUnderscores(hexString)
       local i = 0
       while i < nFirstGroup do
         idx = temper.string_next(hexString, idx)
-        i = temper.int32_add(i, 1)
+        i = i + 1 > 2147483647 and i + 1 - 4294967296 or i + 1
       end
     end
     temper.stringbuilder_appendbetween(sb, hexString, groupStart, idx)

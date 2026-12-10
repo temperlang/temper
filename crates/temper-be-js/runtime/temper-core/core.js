@@ -251,7 +251,9 @@ export const bubble = () => {
  *
  * @returns {never}
  */
-export const panic = bubble;
+export const panic = (message = "panic") => {
+  throw Error(message);
+};
 
 /**
  * Panics for an index out of bounds of a list or string of `length`, as
@@ -264,9 +266,8 @@ export const panic = bubble;
  * @param {number} length
  * @returns {never}
  */
-export const indexOutOfBounds = (index, length) => {
-  throw new Error(`index ${index} out of bounds for length ${length}`);
-};
+export const indexOutOfBounds = (index, length) =>
+  panic(`index ${index} out of bounds for length ${length}`);
 
 /**
  * @template T

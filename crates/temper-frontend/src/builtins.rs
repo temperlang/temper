@@ -118,6 +118,9 @@ pub enum Function {
     Char,
     /// `raw"a\b"`, a tag for strings whose escapes aren't decoded.
     Raw,
+    /// `hex"de ad"`, a tag for constant `Bytes`, which settling rewrites
+    /// (`Settle::hex_literal`).
+    Hex,
     /// `empty()`, the `Empty` value.
     Empty,
     /// `doPure { … }`: calls the block, whose result has no side effects.
@@ -132,6 +135,10 @@ pub enum Function {
     /// `rgx(list(parts), list(values))`, a regex literal, `/a+/` or
     /// `rgx"a${b}"`, which settling rewrites (`regex`).
     Rgx,
+    /// `fromValidUtf8(bytes, begin, end)`, core's own: the string the
+    /// bytes from `begin` to `end` spell, which its caller has checked
+    /// are valid UTF-8.
+    FromValidUtf8,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -155,6 +162,8 @@ pub const TYPES: &[&str] = &[
     "AnyValue",
     "Boolean",
     "Bubble",
+    "Bytes",
+    "BytesBuilder",
     "Comparator",
     "Console",
     "Consumer",
@@ -258,6 +267,7 @@ pub const BUILTINS: &[(&str, Builtin)] = {
         ("ignore", F(Function::Ignore)),
         ("char", F(Function::Char)),
         ("raw", F(Function::Raw)),
+        ("hex", F(Function::Hex)),
         ("empty", F(Function::Empty)),
         ("doPure", F(Function::DoPure)),
         ("doneResult", F(Function::DoneResult)),
@@ -277,7 +287,10 @@ pub const BUILTINS: &[(&str, Builtin)] = {
 /// Names only core's own text has, as Kotlin Temper binds them in
 /// core's environment, after its own declarations and the builtins:
 /// `_listify`, the list-making function `List.of` is.
-pub const CORE_ONLY: &[(&str, Builtin)] = &[("_listify", Builtin::Function(Function::List))];
+pub const CORE_ONLY: &[(&str, Builtin)] = &[
+    ("_listify", Builtin::Function(Function::List)),
+    ("fromValidUtf8", Builtin::Function(Function::FromValidUtf8)),
+];
 
 impl Builtin {
     /// The builtin with a name, if any.
@@ -299,6 +312,7 @@ impl Builtin {
             Builtin::Function(Function::FnType) => "FnType",
             Builtin::Function(Function::Angle) => "<>",
             Builtin::Function(Function::List) => "list",
+            Builtin::Function(Function::FromValidUtf8) => "fromValidUtf8",
             Builtin::Value(Constant::TestServerPort(_)) => "testServerPort",
             b => BUILTINS
                 .iter()

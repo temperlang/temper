@@ -31,17 +31,18 @@
 //! `Date`, whose backends that connect it would need its other members
 //! as module functions, as Kotlin's.
 //!
-//! The code is generated as text with placeholders, `__json3`, parsed
-//! ([`crate::library::Library::add_fragment`]), and the placeholders
-//! replaced by resolved names, values, and copies of the type's own type
-//! expressions, then lowered as written code is.
+//! The code is generated as text with placeholders ([`crate::fragment`]),
+//! parsed, and the placeholders replaced by resolved names, values, and
+//! copies of the type's own type expressions, then lowered as written
+//! code is.
 
 use crate::core::{
     CLASS_INTERFACE, CLASS_SEALED, MEMBER_NO_PROPERTY, MEMBER_PRIVATE, MEMBER_PROTECTED,
     MEMBER_STATIC, ROLE_CONSTRUCTOR, ROLE_MASK, ROLE_METHOD, ROLE_PARAM, class_parts, fn_parts,
     let_parts,
 };
-use crate::library::{Library, Message, ModuleId};
+use crate::fragment::{Gen, Sub};
+use crate::library::{Message, ModuleId};
 use crate::settle::{Fact, Settle};
 use std::collections::HashMap;
 use std::fmt::Write;
@@ -83,32 +84,13 @@ pub(crate) struct SealedBody {
     module: ModuleId,
 }
 
-/// What stands in for a placeholder in generated code.
-enum Sub {
-    /// A copy of the type's own node, as a field's type.
-    Copy(NodeId),
-    Name(NameId),
-    /// An export of `std/json`.
-    Std(&'static str),
-    Value(Value),
-    Sealed(SealedBody),
-}
-
-/// Generated source, with its placeholders.
-#[derive(Default)]
-struct Gen {
-    subs: Vec<Sub>,
-}
+/// The module whose exports the generated code names.
+const JSON: &str = "std/json";
 
 impl Gen {
-    /// A placeholder for `sub`.
-    fn ph(&mut self, sub: Sub) -> String {
-        self.subs.push(sub);
-        format!("__json{}", self.subs.len() - 1)
-    }
-
+    /// A placeholder for an export of `std/json`.
     fn std(&mut self, name: &'static str) -> String {
-        self.ph(Sub::Std(name))
+        self.ph(Sub::Std(JSON, name))
     }
 
     fn string(&mut self, s: &str) -> String {
@@ -474,7 +456,7 @@ impl Settle {
             start: pos,
             end: pos,
         };
-        let Some(root) = self.adopt(g, &source, at, call) else {
+        let Some(root) = self.adopt_json(g, &source, at, call) else {
             return Vec::new();
         };
         let statements = self.lib.tree.children(root).to_vec();
@@ -601,7 +583,7 @@ impl Settle {
     }
 
     /// A local's name for `base`, or with a number, if that's taken.
-    fn fresh(taken: &mut Vec<String>, base: &str) -> String {
+    pub(crate) fn fresh(taken: &mut Vec<String>, base: &str) -> String {
         let mut name = base.to_string();
         let mut n = 1;
         while taken.contains(&name) {
@@ -779,39 +761,15 @@ impl Settle {
         )
     }
 
-    /// Parses generated code, replacing its placeholders, and returns its
-    /// root block, or reports the bug. Its nodes are spanned at `span`,
-    /// which is empty, as all of them are at one position, where each
-    /// local declared there is visible.
-    fn adopt(&mut self, g: Gen, source: &str, span: Span, like: NodeId) -> Option<NodeId> {
-        let mut std_nodes = Vec::new();
-        let mut sealed_nodes = Vec::new();
-        let subs = g.subs;
-        let mut subst = |lib: &mut Library, kind: NodeKind, text: &str| -> Option<NodeId> {
-            let i: usize = text.strip_prefix("__json")?.parse().ok()?;
-            Some(match &subs[i] {
-                Sub::Copy(node) => lib.copy(*node),
-                &Sub::Name(name) if kind == NodeKind::Value => {
-                    lib.add_value(Value::Symbol(name), span, like)
-                }
-                &Sub::Name(name) => lib.add_name(kind, name, span, like),
-                Sub::Std(export) => {
-                    let name = lib.names.intern(export);
-                    let node = lib.add_name(NodeKind::RightName, name, span, like);
-                    std_nodes.push(node);
-                    node
-                }
-                Sub::Value(value) => lib.add_value(value.clone(), span, like),
-                Sub::Sealed(body) => {
-                    let name = lib.names.intern("jsonSealed");
-                    let node = lib.add_name(NodeKind::RightName, name, span, like);
-                    sealed_nodes.push((node, *body));
-                    node
-                }
-            })
-        };
-        let root = match self.lib.add_fragment(source, span, like, &mut subst) {
-            Ok(root) => root,
+    /// Adopts generated code ([`Settle::adopt`]), returning its root
+    /// block, or reports the bug.
+    fn adopt_json(&mut self, g: Gen, source: &str, span: Span, like: NodeId) -> Option<NodeId> {
+        match self.adopt(g, source, span, like) {
+            Ok(adopted) => {
+                self.json.std_refs.extend(adopted.std_refs);
+                self.json.sealed.extend(adopted.sealed);
+                Some(adopted.root)
+            }
             Err(why) => {
                 let text = format!("generated JSON code doesn't parse ({why}): {source}");
                 self.lib.report(
@@ -819,14 +777,9 @@ impl Settle {
                     Message::JsonInterop(text),
                     span,
                 );
-                return None;
+                None
             }
-        };
-        for node in std_nodes {
-            self.json.std_refs.insert(node, "std/json");
         }
-        self.json.sealed.extend(sealed_nodes);
-        Some(root)
     }
 
     /// Resolves a name in a std module's exports
@@ -919,7 +872,7 @@ impl Settle {
                 "do { bubble() }".into()
             }
         };
-        let Some(root) = self.adopt(g, &source, span, call) else {
+        let Some(root) = self.adopt_json(g, &source, span, call) else {
             self.become_error(call);
             return Ok(true);
         };

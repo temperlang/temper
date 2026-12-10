@@ -100,11 +100,13 @@ pub(crate) fn repeat() -> bool {
 }
 
 pub(crate) fn change_repeat() -> Arc<String> {
+    crate::support::initialized(|| Some(()));
     *REPEAT.write().unwrap() = Some(true);
     message()
 }
 
 pub(crate) fn change_message() -> bool {
+    crate::support::initialized(|| Some(()));
     *MESSAGE.write().unwrap() = Some(Arc::new("Namaste!".to_string()));
     repeat()
 }

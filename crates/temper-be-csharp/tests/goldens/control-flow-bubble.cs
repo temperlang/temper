@@ -147,6 +147,7 @@ public static class BubbleGlobal
         {
             t2 = -1;
         }
+        string value1 = t2.ToString(CultureInfo.InvariantCulture) + " ";
         int t3;
         try
         {
@@ -156,6 +157,7 @@ public static class BubbleGlobal
         {
             t3 = -1;
         }
+        string @string1 = value1 + t3.ToString(CultureInfo.InvariantCulture) + " ";
         int t4;
         try
         {
@@ -165,7 +167,7 @@ public static class BubbleGlobal
         {
             t4 = -1;
         }
-        return string.Create(CultureInfo.InvariantCulture, $"{t2} {t3} {t4}");
+        return @string1 + t4.ToString(CultureInfo.InvariantCulture);
     }
 
     internal static int UnreachableInt()
@@ -297,6 +299,7 @@ public static class BubbleGlobal
         {
             t6 = -1;
         }
+        string @string5 = t6.ToString(CultureInfo.InvariantCulture) + " ";
         int? t7;
         try
         {
@@ -306,13 +309,14 @@ public static class BubbleGlobal
         {
             t7 = null;
         }
-        console.Log(t6.ToString(CultureInfo.InvariantCulture) + " " + (IsNone(t7) ? "true" : "false"));
+        console.Log(@string5 + (IsNone(t7) ? "true" : "false"));
         console.Log(ViaOrElse(2));
         console.Log(ViaOrElse(12));
-        string @string = Pick(true).ToString(CultureInfo.InvariantCulture) + " ";
+        string @string2 = Pick(true).ToString(CultureInfo.InvariantCulture) + " ";
         string? subject = Named(true);
+        string value2 = @string2 + (subject == null ? "-" : subject) + " ";
         string? subject2 = Named(false);
-        console.Log(@string + (subject == null ? "-" : subject) + " " + (subject2 == null ? "null" : subject2));
+        console.Log(value2 + (subject2 == null ? "null" : subject2));
         int t8;
         try
         {
@@ -322,6 +326,7 @@ public static class BubbleGlobal
         {
             t8 = -1;
         }
+        string @string4 = t8.ToString(CultureInfo.InvariantCulture) + " ";
         int t9;
         try
         {
@@ -331,6 +336,7 @@ public static class BubbleGlobal
         {
             t9 = -1;
         }
+        string @string3 = @string4 + t9.ToString(CultureInfo.InvariantCulture) + " ";
         int t10;
         try
         {
@@ -340,7 +346,7 @@ public static class BubbleGlobal
         {
             t10 = -1;
         }
-        console.Log(string.Create(CultureInfo.InvariantCulture, $"{t8} {t9} {t10}"));
+        console.Log(@string3 + t10.ToString(CultureInfo.InvariantCulture));
         console.Log(Chosen(true).ToString(CultureInfo.InvariantCulture) + " " + Shout("hey"));
         Branch(0, 2);
         Branch(2, 0);

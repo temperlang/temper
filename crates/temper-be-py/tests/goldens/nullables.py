@@ -1,5 +1,6 @@
 from temper_core import (
     LoggingConsole as _LoggingConsole,
+    Pair as _Pair,
     boolean_to_string as _boolean_to_string,
     int_add as _int_add,
     int_div as _int_div,
@@ -109,6 +110,33 @@ def _varying() -> None:
     _console.log(_boolean_to_string(maybe is not None))  # pyright: ignore[reportUnnecessaryComparison]
 
 
+def _pair_if(present: bool, /) -> _Pair[str, int] | None:
+    if present:
+        return _Pair('k', 1)
+    else:
+        return None
+
+
+class _Reader:
+    __slots__ = ('_position',)
+    _position: int
+
+    def __init__(self, /, position: int) -> None:
+        self._position = position
+
+    @property
+    def position(self, /) -> int:
+        return self._position
+
+    @position.setter
+    def position(self, value: int, /) -> None:
+        self._position = value
+
+    def read(self, n: int, /) -> int:
+        self._position = _int_add(self._position, 1)
+        return _positive(n)
+
+
 _console: _LoggingConsole = _LoggingConsole(__name__)
 _console.log(describe(None))
 _console.log(describe(41))
@@ -126,6 +154,9 @@ _console.log(str(_list.last()))
 _tail: Node | None = _list.next
 if _tail is not None:
     _console.log(str(_tail.value))
+_pair: _Pair[str, int] | None = _pair_if(True)
+if _pair is not None:
+    _console.log(f'{_pair.key} {_pair.value}')
 try:
     _positive(-1)
 except Exception:
@@ -137,3 +168,17 @@ except Exception:
     _fallback = 0
 _console.log(str(_fallback))
 _console.log(f"{_reason(1, None)} {_reason(-1, None)} {_reason(-1, 'bad')}")
+_reader: _Reader = _Reader(0)
+_value = f'{_reader.position} '
+_t_0: int
+try:
+    _t_0 = _reader.read(-1)
+except Exception:
+    _t_0 = -1
+_string = f'{_value}{_t_0} {_reader.position} '
+_t_1: int
+try:
+    _t_1 = _reader.read(4)
+except Exception:
+    _t_1 = -1
+_console.log(f'{_string}{_t_1} {_reader.position}')

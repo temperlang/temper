@@ -4,6 +4,7 @@ use std::fmt;
 use std::mem::forget;
 use std::sync::{Arc, RwLock};
 
+pub mod bytes;
 pub mod float64;
 pub mod generator;
 pub use generator::{SafeGenerator, SafeGeneratorTrait};

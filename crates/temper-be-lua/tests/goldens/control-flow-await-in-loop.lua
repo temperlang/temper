@@ -21,7 +21,7 @@ local function fn()
         s = "?"
       end
       temper.log(s .. " " .. i)
-      i = temper.int32_add(i, 1)
+      i = i + 1 > 2147483647 and i + 1 - 4294967296 or i + 1
     end
   end
   local j = 0
@@ -34,7 +34,7 @@ local function fn()
       s = "?"
     end
     temper.log(s .. " " .. j)
-    j = temper.int32_add(j, 1)
+    j = j + 1 > 2147483647 and j + 1 - 4294967296 or j + 1
   end
   ---@type string
   local t

@@ -14,6 +14,7 @@ namespace nullables {
 void global_init_init();
 
 struct Node;
+struct Reader;
 
 struct Node : public std::enable_shared_from_this<Node> {
   int32_t value;
@@ -22,6 +23,13 @@ struct Node : public std::enable_shared_from_this<Node> {
   int32_t last() const;
   int32_t get_value() const;
   std::shared_ptr<Node> get_next() const;
+};
+
+struct Reader : public std::enable_shared_from_this<Reader> {
+  int32_t position;
+  static std::shared_ptr<Reader> make(int32_t position);
+  int32_t read(int32_t n);
+  int32_t get_position();
 };
 
 temper::core::Str describe(temper::core::NullableParam<int32_t> x);
@@ -34,6 +42,7 @@ int32_t stops();
 #include <nullables/init.hpp>
 
 #include <temper-core/temper_bubble.hpp>
+#include <temper-core/pair.hpp>
 #include <temper-core/base_types.hpp>
 #include <temper-core/module_init.hpp>
 #include <temper-core/boolean.hpp>
@@ -165,6 +174,30 @@ static void varying() {
   core::Console::log(temper_globals::console.value, core::Boolean::toString(maybe != nullptr));
 }
 
+static std::shared_ptr<core::Pair<core::Str, int32_t>> pairIf(bool present) {
+  if (present) {
+    return core::PairFactory::make<core::Str, int32_t>(TEMPER_STR("k"), 1);
+  } else {
+    return nullptr;
+  }
+}
+
+std::shared_ptr<Reader> Reader::make(int32_t position) {
+  std::shared_ptr<Reader> self = std::make_shared<Reader>();
+  self->position = position;
+  return self;
+}
+
+int32_t Reader::read(int32_t n) {
+  std::shared_ptr<Reader> self = shared_from_this();
+  self->position = core::Int::add(self->position, 1);
+  return positive(n);
+}
+
+int32_t Reader::get_position() {
+  return this->position;
+}
+
 void global_init_init() {
   core::init_once([] {
     temper_globals::console.construct();
@@ -191,6 +224,10 @@ void global_init_init() {
     if (tail != nullptr) {
       core::Console::log(temper_globals::console.value, std::to_string(tail->value));
     }
+    std::shared_ptr<core::Pair<core::Str, int32_t>> pair = pairIf(true);
+    if (pair != nullptr) {
+      core::Console::log(temper_globals::console.value, pair->key + " " + std::to_string(pair->value));
+    }
     try {
       positive(-1);
     } catch (core::TemperBubble const &) {
@@ -204,6 +241,22 @@ void global_init_init() {
     }
     core::Console::log(temper_globals::console.value, std::to_string(fallback));
     core::Console::log(temper_globals::console.value, nullables::reason(1, nullptr) + " " + nullables::reason(-1, nullptr) + " " + nullables::reason(-1, TEMPER_STR("bad")));
+    std::shared_ptr<Reader> reader = Reader::make(0);
+    core::Str value = std::to_string(reader->position) + " ";
+    int32_t value4;
+    try {
+      value4 = reader->read(-1);
+    } catch (core::TemperBubble const &) {
+      value4 = -1;
+    }
+    core::Str string = value + std::to_string(value4) + " " + std::to_string(reader->position) + " ";
+    int32_t value5;
+    try {
+      value5 = reader->read(4);
+    } catch (core::TemperBubble const &) {
+      value5 = -1;
+    }
+    core::Console::log(temper_globals::console.value, string + std::to_string(value5) + " " + std::to_string(reader->position));
   });
 }
 

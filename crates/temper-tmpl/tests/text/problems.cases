@@ -32,6 +32,48 @@ T3 @21: argument 2 is Int32, but should be String
 T3 @25: f#1 takes 2 arguments, not 1
 T3 @28: the returned value is String, but should be Int32
 
+=== a panic's message is a String (T3)
+tmpl 1 model 1 library panics 0.1.0
+
+module panics#0 {
+  fn f#1(a#2: Int32): Int32 {
+    if (%Int32.lt(a#2, 0)) {
+      (panic(a#2)): Void;
+    }
+    (panic(%String.cat("a is ", "big"))): Void;
+  }
+
+  init {}
+}
+--- problems
+T3 @10: the message is Int32, but should be String
+
+=== bytes literals (T2)
+tmpl 1 model 1 library hexes 0.1.0
+
+uses `temper-core`#1 0.1.0 {
+  class Bytes#2 {}
+}
+
+module hexes#0 {
+  class Bytes#3 {}
+
+  fn f#4(): Void {
+    let good#5: Bytes#2 = (bytes("0aFF")): Bytes#2;
+    let odd#6: Bytes#2 = (bytes("0a1")): Bytes#2;
+    let bad#7: Bytes#2 = (bytes("0g")): Bytes#2;
+    let text#8: String = (bytes("01")): String;
+    let own#9: Bytes#3 = (bytes("01")): Bytes#3;
+  }
+
+  init {}
+}
+--- problems
+T2 @6: bytes("0a1") isn't pairs of hex digits
+T2 @8: bytes("0g") isn't pairs of hex digits
+T2 @10: bytes(…) is String, not core's Bytes
+T2 @12: bytes(…) is Bytes#3, not core's Bytes
+
 === scopes and labels (R2, R3, R4)
 tmpl 1 model 1 library scopes 0.1.0
 

@@ -22,6 +22,7 @@
 #include "console.hpp"
 #include "string.hpp"
 #include "string_builder.hpp"
+#include "bytes.hpp"
 #include "list_builder.hpp"
 #include "mapped.hpp"
 #include "map_builder.hpp"

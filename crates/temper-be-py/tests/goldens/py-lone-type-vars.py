@@ -42,12 +42,11 @@ _none: str | None = _cast('str | None', nothing())
 _half: _Pair[int, _Sequence[str]] = _cast('_Pair[int, _Sequence[str]]', _halved(2))
 _pair: _Pair[int, _Sequence[str]] = _cast('_Pair[int, _Sequence[str]]', Maker().pair_of(3))
 _made: _Sequence[int] = _cast('_Sequence[int]', Maker.none())
-_t_2 = len(_ints)
-_t_1 = '-' if _none is None else _none
+_string = f"{len(_ints)} {'-' if _none is None else _none} "
 _t_0: int
 try:
     _t_0 = _cast('int', failing())
 except Exception:
     _t_0 = 4
-_console.log(f'{_t_2} {_t_1} {_t_0}')
+_console.log(_string + str(_t_0))
 _console.log(f'{_half.key} {_pair.key} {len(_pair.value)} {len(_made)}')

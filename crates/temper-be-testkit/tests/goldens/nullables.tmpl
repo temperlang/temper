@@ -1,6 +1,11 @@
 tmpl 1 model 1 library nullables 0.0.0
 
 uses `temper-core` 0.0.0-alpha.0.0 {
+  class Pair<K, V> {
+    connected constructor constructor(key: K, value: V): Pair<K, V>;
+    let key: K;
+    let value: V;
+  }
   class Int32 {
     connected method toString(radix?: Int32): String;
   }
@@ -20,16 +25,16 @@ module nullables {
   let ~console: Console;
 
   export class Node {
-    let value: Int32;
+    let value~2: Int32;
     let next: Node?;
-    constructor constructor(value~2: Int32, next~2: Node?): Node {
-      this.value = value~2;
+    constructor constructor~2(value~3: Int32, next~2: Node?): Node {
+      this.value~2 = value~3;
       this.next = next~2;
     }
     method last(): Int32 {
       let n: Node? = this.next;
       if (isNull(n)) {
-        return this.value;
+        return this.value~2;
       } else {
         return ((nonNull(n)): Node).last();
       }
@@ -107,7 +112,30 @@ module nullables {
 
   let tail: Node?;
 
+  fn pairIf(present: Boolean): Pair<String, Int32>? {
+    if (present) {
+      return (asNullable(new constructor<String, Int32>("k", 1))): Pair<String, Int32>?;
+    } else {
+      return (null): Pair<String, Int32>?;
+    }
+  }
+
+  let pair: Pair<String, Int32>?;
+
   let fallback: Int32;
+
+  class Reader {
+    var position: Int32;
+    constructor constructor~3(position~2: Int32): Reader {
+      this.position = position~2;
+    }
+    method read(n~5: Int32): Int32 throws Bubble {
+      this.position = %Int32.add(this.position, 1);
+      return positive(n~5)^;
+    }
+  }
+
+  let reader: Reader;
 
   init {
     init ~console = getConsole(omitted);
@@ -122,15 +150,21 @@ module nullables {
     ~console.log(checked(7).toString(omitted));
     ~console.log(%String.cat(%String.cat(orZero((null): Int32?).toString(omitted), " "), orZero((asNullable(5)): Int32?).toString(omitted)));
     varying();
-    init list = new constructor(1, (asNullable(new constructor(2, (asNullable(new constructor(3, (null): Node?))): Node?))): Node?);
+    init list = new constructor~2(1, (asNullable(new constructor~2(2, (asNullable(new constructor~2(3, (null): Node?))): Node?))): Node?);
     ~console.log(list.last().toString(omitted));
     init tail = list.next;
     if (%Boolean.not(isNull(tail))) {
-      ~console.log(((nonNull(tail)): Node).value.toString(omitted));
+      ~console.log(((nonNull(tail)): Node).value~2.toString(omitted));
+    }
+    init pair = pairIf(true);
+    if (%Boolean.not(isNull(pair))) {
+      ~console.log(%String.cat(%String.cat(((nonNull(pair)): Pair<String, Int32>).key, " "), ((nonNull(pair)): Pair<String, Int32>).value.toString(omitted)));
     }
     (orelse(positive(%Int32.neg(1))^, ~console.log("negative"))): Void;
     init fallback = (orelse(positive(%Int32.neg(2))^, 0)): Int32;
     ~console.log(fallback.toString(omitted));
     ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(reason(1, (null): String?), " "), reason(%Int32.neg(1), (null): String?)), " "), reason(%Int32.neg(1), (asNullable("bad")): String?)));
+    init reader = new constructor~3(0);
+    ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(reader.position.toString(omitted), " "), ((orelse(reader.read(%Int32.neg(1))^, %Int32.neg(1))): Int32).toString(omitted)), " "), reader.position.toString(omitted)), " "), ((orelse(reader.read(4)^, %Int32.neg(1))): Int32).toString(omitted)), " "), reader.position.toString(omitted)));
   }
 }

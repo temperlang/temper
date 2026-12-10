@@ -1,0 +1,2173 @@
+# Binary layouts (RFC 664): `@layout` classes' checks and generated
+# members, one case per rule and per error.
+=== layout-shape: a layout needs @data
+@layout @be class P(@u8 public a: Int) {}
+--- settled
+(Block (Class ^P (Param ^a Int)))
+error `P`: Layout P needs @data: a layout encodes a @data class's properties
+
+=== layout-shape: a layout needs a byte order
+@layout @data class P(@u8 public a: Int) {}
+--- settled
+(Block (Class ^P (Param ^a Int)))
+error `P`: Layout P needs a byte order, @be or @le
+
+=== layout-shape: a property without a field layout is an error naming it
+@layout @be @data class P(@u8 public a: Int, public b: Int, public c: Int64, public d: Float64) {}
+--- settled
+(Block
+  (Class ^P (Param ^a Int) (Param ^b Int) (Param ^c Int64) (Param ^d Float64)))
+error `b`: Layout P's property b of type Int needs a field layout: @u8, @i8, @u16, @i16, or @i32
+error `c`: Layout P's property c of type Int64 needs a field layout: @u32, @i64, or @u64
+error `d`: Layout P's property d of type Float64 needs a field layout: @f32 or @f64
+
+=== field-layouts: each width fits its type, and nothing else
+@layout @le @data class P(@u32 public a: Int, @f64 public b: Int64, @u8 public c: Float64, @u8 public d: Boolean) {}
+--- settled
+(Block
+  (Class
+    ^P
+    (Param ^a Int)
+    (Param ^b Int64)
+    (Param ^c Float64)
+    (Param ^d Boolean)))
+error `a`: @u32 doesn't fit property a of type Int in layout P; @u32 needs Int64
+error `b`: @f64 doesn't fit property b of type Int64 in layout P; @f64 needs Float64
+error `c`: @u8 doesn't fit property c of type Float64 in layout P; @u8 needs Int
+error `d`: @u8 doesn't fit property d of type Boolean in layout P; Boolean needs no field layout
+
+=== field-layouts: two widths on one property
+@layout @be @data class P(@u8 @u16 public a: Int) {}
+--- settled
+(Block (Class ^P (Param ^a Int)))
+error `a`: Layout P's property a has more than one field layout
+
+=== field-layouts: @count and @pad need a non-negative constant
+let n = 2;
+@layout @be @data class P(@count(-1) public a: Bytes, @count(n) @u8 public b: List<Int>, @pad(1.5) @u8 public c: Int) {}
+--- settled
+(Block
+  (Let ^n 2)
+  (Class ^P (Param ^a Bytes) (Param ^b (Call <> List Int)) (Param ^c Int)))
+error `count(-1)`: @count in layout P takes one non-negative Int literal, as @count(4)
+error `count(n)`: @count in layout P takes one non-negative Int literal, as @count(4)
+error `pad(1.5)`: @pad in layout P takes one non-negative Int literal, as @pad(4)
+
+=== field-layouts: Bytes and List need @count, and List its elements' width
+@layout @be @data class P(public a: Bytes, @u8 public b: List<Int>, @count(2) public c: List<Int>, @count(2) @u8 public d: Int) {}
+--- settled
+(Block
+  (Class
+    ^P
+    (Param ^a Bytes)
+    (Param ^b (Call <> List Int))
+    (Param ^c (Call <> List Int))
+    (Param ^d Int)))
+error `a`: Layout P's property a of type Bytes needs a field layout: @count(n)
+error `b`: Layout P's property b of type List<Int> needs a field layout: @count(n) and its elements' field layout
+error `c`: Layout P's property c of type List<Int> needs a field layout: @u8, @i8, @u16, @i16, or @i32
+error `d`: @count doesn't fit property d of type Int in layout P; Int takes @u8, @i8, @u16, @i16, or @i32
+
+=== field-layouts: a property typed through an alias is an error
+let I = Int;
+@layout @be @data class P(@u8 public a: I) {}
+--- settled
+(Block (Let ^I Int) (Class ^P (Param ^a I)))
+error `a`: @u8 doesn't fit property a of type I in layout P; @u8 needs Int
+
+=== field-layouts: a property whose type is named like core's must be core's
+class Int64(public n: Int) {}
+@layout @be @data class P(@u32 public a: Int64) {}
+--- settled
+(Block
+  (Class ^Int64 (Param ^n Int))
+  (Class
+    ^P
+    (Let ^a (Error))
+    (Let static ^byteSize Int 4)
+    (Constructor
+      ^constructor
+      (Fn
+        (Let ^a~2 (Error))
+        (Block
+          (If
+            (If (Call < a~2 0i64) #true (Call > a~2 4294967295i64))
+            (Block
+              (Call panic (Call cat "value " a~2 " out of range for u32"))
+              #void)
+            (Block))
+          (Assign (Call . this#1 \a) a~2)
+          #void)))
+    (Method static
+      ^encodeTo
+      (Fn
+        (Let ^value P)
+        (Let ^out BytesBuilder)
+        Void
+        (Block (Call (Call . out \appendU32Be) (Call . value \a)) #void)))
+    (Method static
+      ^decode
+      (Fn
+        (Let ^bytes Bytes)
+        (Let ^offset Int)
+        (Call throws P Bubble)
+        (Block
+          (If
+            (Call < offset 0)
+            (Block
+              (Call
+                panic
+                (Call
+                  cat
+                  "index "
+                  offset
+                  " out of bounds for length "
+                  (Call . bytes \length)))
+              #void)
+            (Block))
+          (If
+            (Call < (Call - (Call . bytes \length) offset) 4)
+            (Block (Call (Call . P \truncated)) #void)
+            (Block))
+          (Let ^a2 (Call (Call . bytes \getU32Be) offset))
+          (Call new P a2))))
+    (Method static
+      ^decodeExact
+      (Fn
+        (Let ^bytes~2 Bytes)
+        (Call throws P Bubble)
+        (Block
+          (If
+            (Call > (Call . bytes~2 \length) 4)
+            (Block (Call (Call . P \extraBytes)) #void)
+            (Block))
+          (Call (Call . P \decode) bytes~2 0))))
+    (Method
+      ^encode
+      (Fn
+        Bytes
+        (Block
+          (Let ^out~2 (Call new BytesBuilder))
+          (Call (Call . P \encodeTo) this#1 out~2)
+          (Call (Call . out~2 \toBytes)))))
+    (Method private static
+      ^truncated
+      (Fn (Call throws Void Bubble) (Block (Fail) #void)))
+    (Method private static
+      ^extraBytes
+      (Fn (Call throws Void Bubble) (Block (Fail) #void)))))
+error `Int64`#2: Layout P's property a is of type Int64, which here isn't core's Int64
+
+=== byte-order: one byte order, and none on a nested layout's property or one byte
+@layout @be @data class Q(@u8 public a: Int) {}
+@layout @be @le @data class P(@le public q: Q, @u8 @be public b: Int, @u16 @le @be public c: Int) {}
+--- settled
+(Block
+  (Class
+    ^Q
+    (Let ^a Int)
+    (Let static ^byteSize Int 1)
+    (Constructor
+      ^constructor
+      (Fn
+        (Let ^a~2 Int)
+        (Block
+          (If
+            (If (Call < a~2 0) #true (Call > a~2 255))
+            (Block
+              (Call panic (Call cat "value " a~2 " out of range for u8"))
+              #void)
+            (Block))
+          (Assign (Call . this#1 \a) a~2)
+          #void)))
+    (Method static
+      ^encodeTo
+      (Fn
+        (Let ^value Q)
+        (Let ^out BytesBuilder)
+        Void
+        (Block (Call (Call . out \appendU8) (Call . value \a)) #void)))
+    (Method static
+      ^decode
+      (Fn
+        (Let ^bytes Bytes)
+        (Let ^offset Int)
+        (Call throws Q Bubble)
+        (Block
+          (If
+            (Call < offset 0)
+            (Block
+              (Call
+                panic
+                (Call
+                  cat
+                  "index "
+                  offset
+                  " out of bounds for length "
+                  (Call . bytes \length)))
+              #void)
+            (Block))
+          (If
+            (Call < (Call - (Call . bytes \length) offset) 1)
+            (Block (Call (Call . Q \truncated)) #void)
+            (Block))
+          (Let ^a2 (Call (Call . bytes \getU8) offset))
+          (Call new Q a2))))
+    (Method static
+      ^decodeExact
+      (Fn
+        (Let ^bytes~2 Bytes)
+        (Call throws Q Bubble)
+        (Block
+          (If
+            (Call > (Call . bytes~2 \length) 1)
+            (Block (Call (Call . Q \extraBytes)) #void)
+            (Block))
+          (Call (Call . Q \decode) bytes~2 0))))
+    (Method
+      ^encode
+      (Fn
+        Bytes
+        (Block
+          (Let ^out~2 (Call new BytesBuilder))
+          (Call (Call . Q \encodeTo) this#1 out~2)
+          (Call (Call . out~2 \toBytes)))))
+    (Method private static
+      ^truncated
+      (Fn (Call throws Void Bubble) (Block (Fail) #void)))
+    (Method private static
+      ^extraBytes
+      (Fn (Call throws Void Bubble) (Block (Fail) #void))))
+  (Class ^P (Param ^q Q) (Param ^b Int) (Param ^c Int)))
+error `P`: Layout P takes one byte order, @be or @le, not both
+error `q`: @le doesn't fit property q of type Q in layout P; a nested layout keeps its own byte order
+error `b`: @be doesn't fit property b of type Int in layout P; @u8 is one byte, which has no byte order
+error `c`: Layout P's property c has more than one byte order
+
+=== byte-order: a field's byte order overrides the layout's
+@layout @be @data class P(@u16 public a: Int, @u16 @le public b: Int, @count(2) @f32 @le public c: List<Float64>) {}
+--- settled
+(Block
+  (Class
+    ^P
+    (Let ^a Int)
+    (Let ^b Int)
+    (Let ^c (Call <> List Float64))
+    (Let static ^byteSize Int 12)
+    (Constructor
+      ^constructor
+      (Fn
+        (Let ^a~2 Int)
+        (Let ^b~2 Int)
+        (Let ^c~2 (Call <> List Float64))
+        (Block
+          (If
+            (If (Call < a~2 0) #true (Call > a~2 65535))
+            (Block
+              (Call panic (Call cat "value " a~2 " out of range for u16"))
+              #void)
+            (Block))
+          (Assign (Call . this#1 \a) a~2)
+          (If
+            (If (Call < b~2 0) #true (Call > b~2 65535))
+            (Block
+              (Call panic (Call cat "value " b~2 " out of range for u16"))
+              #void)
+            (Block))
+          (Assign (Call . this#1 \b) b~2)
+          (If
+            (Call != (Call . c~2 \length) 2)
+            (Block
+              (Call
+                panic
+                (Call cat "P.c needs length 2, not " (Call . c~2 \length)))
+              #void)
+            (Block))
+          (Loop
+            (Block
+              (Call
+                (Call . c~2 \forEach)
+                (Fn
+                  (Let ^e)
+                  (Block
+                    (Let ^rounded (Call (Call . e \roundToFloat32)))
+                    (If
+                      (If
+                        (Call > rounded 3.4028234663852886e38)
+                        (Call < e rounded)
+                        #false)
+                      (Block
+                        (Call
+                          panic
+                          (Call cat "value " e " out of range for f32"))
+                        #void)
+                      (Block))
+                    (If
+                      (If
+                        (Call < rounded (Call - 3.4028234663852886e38))
+                        (Call > e rounded)
+                        #false)
+                      (Block
+                        (Call
+                          panic
+                          (Call cat "value " e " out of range for f32"))
+                        #void)
+                      (Block)))))
+              (Break @before `@layout @be @data class …Float64>) {}`)))
+          (Assign
+            (Call . this#1 \c)
+            (Call
+              (Call . c~2 \map)
+              (Fn
+                (Let ^e~2)
+                Float64
+                (Block (Call (Call . e~2 \roundToFloat32))))))
+          #void)))
+    (Method static
+      ^encodeTo
+      (Fn
+        (Let ^value P)
+        (Let ^out BytesBuilder)
+        Void
+        (Block
+          (Call (Call . out \appendU16Be) (Call . value \a))
+          (Call (Call . out \appendU16Le) (Call . value \b))
+          (Loop
+            (Block
+              (Call
+                (Call . (Call . value \c) \forEach)
+                (Fn
+                  (Let ^e~3)
+                  (Block (Call (Call . out \appendF32Le) e~3) #void)))
+              (Break @before `@layout @be @data class …Float64>) {}`))))))
+    (Method static
+      ^decode
+      (Fn
+        (Let ^bytes Bytes)
+        (Let ^offset Int)
+        (Call throws P Bubble)
+        (Block
+          (If
+            (Call < offset 0)
+            (Block
+              (Call
+                panic
+                (Call
+                  cat
+                  "index "
+                  offset
+                  " out of bounds for length "
+                  (Call . bytes \length)))
+              #void)
+            (Block))
+          (If
+            (Call < (Call - (Call . bytes \length) offset) 12)
+            (Block (Call (Call . P \truncated)) #void)
+            (Block))
+          (Let ^a2 (Call (Call . bytes \getU16Be) offset))
+          (Let ^b2 (Call (Call . bytes \getU16Le) (Call + offset 2)))
+          (Let ^cBuilder (Call new (Call <> ListBuilder Float64)))
+          (Block
+            (Var ^i2 0)
+            (Loop
+              (If
+                (Call < i2 2)
+                (Block
+                  (Let
+                    ^item
+                    (Call
+                      (Call . bytes \getF32Le)
+                      (Call + (Call + offset 4) (Call * i2 4))))
+                  (Call (Call . cBuilder \add) item)
+                  #void)
+                (Break @before `@layout @be @data class …Float64>) {}`))
+              (Assign i2 (Call + i2 1))))
+          (Let ^c2 (Call (Call . cBuilder \toList)))
+          (Call new P a2 b2 c2))))
+    (Method static
+      ^decodeExact
+      (Fn
+        (Let ^bytes~2 Bytes)
+        (Call throws P Bubble)
+        (Block
+          (If
+            (Call > (Call . bytes~2 \length) 12)
+            (Block (Call (Call . P \extraBytes)) #void)
+            (Block))
+          (Call (Call . P \decode) bytes~2 0))))
+    (Method
+      ^encode
+      (Fn
+        Bytes
+        (Block
+          (Let ^out~2 (Call new BytesBuilder))
+          (Call (Call . P \encodeTo) this#1 out~2)
+          (Call (Call . out~2 \toBytes)))))
+    (Method private static
+      ^truncated
+      (Fn (Call throws Void Bubble) (Block (Fail) #void)))
+    (Method private static
+      ^extraBytes
+      (Fn (Call throws Void Bubble) (Block (Fail) #void)))))
+
+=== generated-members: a member named like a generated one
+@layout @be @data class P(@u8 public a: Int) {
+  public static decode(x: Int): Int { x }
+  public encode(): String { "" }
+  public truncated(): Void {}
+}
+--- settled
+(Block
+  (Class
+    ^P
+    (Param ^a Int)
+    (Method static ^decode (Fn (Let ^x Int) Int (Block x)))
+    (Method ^encode (Fn String (Block "")))
+    (Method ^truncated (Fn Void (Block)))))
+error `decode`: Layout P's member decode has the name of a member its layout generates, static decode(bytes: Bytes, offset: Int): P throws Bubble
+error `encode`: Layout P's member encode has the name of a member its layout generates, encode(): Bytes
+error `truncated`: Layout P's member truncated has the name of a member its layout generates, private static truncated(): Void throws Bubble
+
+=== not-in-v1: nullable, var, String, and other variable-length properties
+@layout @be @data class P(@u8 public a: Int?, @u8 public var b: Int, public c: String, public d: Map<Int, Int>) {}
+--- settled
+(Block
+  (Class
+    ^P
+    (Param ^a (Call ? Int))
+    (Param var ^b Int)
+    (Param ^c String)
+    (Param ^d (Call <> Map Int Int))))
+error `a`: Layout P's property a can't be nullable, as a layout's fields have fixed sizes
+error `b`: Layout P's property b can't be a var, which would skip its range check
+error `c`: Layout P's property c of type String has no fixed size
+error `d`: Layout P's property d of type Map<Int, Int> has no fixed size
+
+=== not-in-v1: type parameters, an interface, a constructor, and other properties
+@layout @be @data class P<T>(@u8 public a: Int) {
+  public b: Int = 1;
+}
+@layout @be interface I {}
+@layout @be @data class Q {
+  public constructor() {}
+}
+--- settled
+(Block
+  (Class ^P (TypeParam ^T) (Param ^a Int) (Let ^b Int 1))
+  (Interface ^I)
+  (Class ^Q (Constructor ^constructor (Fn (Block)))))
+error `P`: Layout P can't have type parameters, as its size is fixed
+error `b: Int`: Layout P may declare only its constructor's properties, not property b
+error `I`: @layout applies to @data classes, not interface I
+error `constructor`: Layout Q can't declare a constructor: its properties are its constructor's, which checks their ranges
+
+=== not-in-v1: a layout containing itself, directly or not
+@layout @be @data class A(@u8 public x: Int, public b: B) {}
+@layout @be @data class B(public a: A) {}
+@layout @be @data class C(@count(2) public cs: List<C>) {}
+--- settled
+(Block
+  (Class
+    ^B
+    (Let ^a A)
+    (Let static ^byteSize Int (Call . A \byteSize))
+    (Constructor
+      ^constructor
+      (Fn (Let ^a~2 A) (Block (Assign (Call . this#1 \a) a~2) #void)))
+    (Method static
+      ^encodeTo
+      (Fn
+        (Let ^value B)
+        (Let ^out BytesBuilder)
+        Void
+        (Block (Call (Call . A \encodeTo) (Call . value \a) out) #void)))
+    (Method static
+      ^decode
+      (Fn
+        (Let ^bytes Bytes)
+        (Let ^offset Int)
+        (Call throws B Bubble)
+        (Block
+          (If
+            (Call < offset 0)
+            (Block
+              (Call
+                panic
+                (Call
+                  cat
+                  "index "
+                  offset
+                  " out of bounds for length "
+                  (Call . bytes \length)))
+              #void)
+            (Block))
+          (If
+            (Call < (Call - (Call . bytes \length) offset) (Call . B \byteSize))
+            (Block (Call (Call . B \truncated)) #void)
+            (Block))
+          (Let ^a2 (Call (Call . A \decode) bytes offset))
+          (Call new B a2))))
+    (Method static
+      ^decodeExact
+      (Fn
+        (Let ^bytes~2 Bytes)
+        (Call throws B Bubble)
+        (Block
+          (If
+            (Call > (Call . bytes~2 \length) (Call . B \byteSize))
+            (Block (Call (Call . B \extraBytes)) #void)
+            (Block))
+          (Call (Call . B \decode) bytes~2 0))))
+    (Method
+      ^encode
+      (Fn
+        Bytes
+        (Block
+          (Let ^out~2 (Call new BytesBuilder))
+          (Call (Call . B \encodeTo) this#1 out~2)
+          (Call (Call . out~2 \toBytes)))))
+    (Method private static
+      ^truncated
+      (Fn (Call throws Void Bubble) (Block (Fail) #void)))
+    (Method private static
+      ^extraBytes
+      (Fn (Call throws Void Bubble) (Block (Fail) #void))))
+  (Class
+    ^A
+    (Let ^x Int)
+    (Let ^b B)
+    (Let static ^byteSize~2 Int (Call + 1 (Call . B \byteSize)))
+    (Constructor
+      ^constructor~2
+      (Fn
+        (Let ^x~2 Int)
+        (Let ^b~2 B)
+        (Block
+          (If
+            (If (Call < x~2 0) #true (Call > x~2 255))
+            (Block
+              (Call panic (Call cat "value " x~2 " out of range for u8"))
+              #void)
+            (Block))
+          (Assign (Call . this#2 \x) x~2)
+          (Assign (Call . this#2 \b) b~2)
+          #void)))
+    (Method static
+      ^encodeTo~2
+      (Fn
+        (Let ^value~2 A)
+        (Let ^out~3 BytesBuilder)
+        Void
+        (Block
+          (Call (Call . out~3 \appendU8) (Call . value~2 \x))
+          (Call (Call . B \encodeTo) (Call . value~2 \b) out~3)
+          #void)))
+    (Method static
+      ^decode~2
+      (Fn
+        (Let ^bytes~3 Bytes)
+        (Let ^offset~2 Int)
+        (Call throws A Bubble)
+        (Block
+          (If
+            (Call < offset~2 0)
+            (Block
+              (Call
+                panic
+                (Call
+                  cat
+                  "index "
+                  offset~2
+                  " out of bounds for length "
+                  (Call . bytes~3 \length)))
+              #void)
+            (Block))
+          (If
+            (Call
+              <
+              (Call - (Call . bytes~3 \length) offset~2)
+              (Call . A \byteSize))
+            (Block (Call (Call . A \truncated)) #void)
+            (Block))
+          (Let ^x2 (Call (Call . bytes~3 \getU8) offset~2))
+          (Let ^b2 (Call (Call . B \decode) bytes~3 (Call + offset~2 1)))
+          (Call new A x2 b2))))
+    (Method static
+      ^decodeExact~2
+      (Fn
+        (Let ^bytes~4 Bytes)
+        (Call throws A Bubble)
+        (Block
+          (If
+            (Call > (Call . bytes~4 \length) (Call . A \byteSize))
+            (Block (Call (Call . A \extraBytes)) #void)
+            (Block))
+          (Call (Call . A \decode) bytes~4 0))))
+    (Method
+      ^encode~2
+      (Fn
+        Bytes
+        (Block
+          (Let ^out~4 (Call new BytesBuilder))
+          (Call (Call . A \encodeTo) this#2 out~4)
+          (Call (Call . out~4 \toBytes)))))
+    (Method private static
+      ^truncated~2
+      (Fn (Call throws Void Bubble) (Block (Fail) #void)))
+    (Method private static
+      ^extraBytes~2
+      (Fn (Call throws Void Bubble) (Block (Fail) #void))))
+  (Class
+    ^C
+    (Let ^cs (Call <> List C))
+    (Let static ^byteSize~3 Int (Call * (Call . C \byteSize) 2))
+    (Constructor
+      ^constructor~3
+      (Fn
+        (Let ^cs~2 (Call <> List C))
+        (Block
+          (If
+            (Call != (Call . cs~2 \length) 2)
+            (Block
+              (Call
+                panic
+                (Call cat "C.cs needs length 2, not " (Call . cs~2 \length)))
+              #void)
+            (Block))
+          (Assign (Call . this#3 \cs) cs~2)
+          #void)))
+    (Method static
+      ^encodeTo~3
+      (Fn
+        (Let ^value~3 C)
+        (Let ^out~5 BytesBuilder)
+        Void
+        (Block
+          (Loop
+            (Block
+              (Call
+                (Call . (Call . value~3 \cs) \forEach)
+                (Fn (Let ^e) (Block (Call (Call . C \encodeTo) e out~5) #void)))
+              (Break @before `@layout @be @data class … List<C>) {}`))))))
+    (Method static
+      ^decode~3
+      (Fn
+        (Let ^bytes~5 Bytes)
+        (Let ^offset~3 Int)
+        (Call throws C Bubble)
+        (Block
+          (If
+            (Call < offset~3 0)
+            (Block
+              (Call
+                panic
+                (Call
+                  cat
+                  "index "
+                  offset~3
+                  " out of bounds for length "
+                  (Call . bytes~5 \length)))
+              #void)
+            (Block))
+          (If
+            (Call
+              <
+              (Call - (Call . bytes~5 \length) offset~3)
+              (Call . C \byteSize))
+            (Block (Call (Call . C \truncated)) #void)
+            (Block))
+          (Let ^csBuilder (Call new (Call <> ListBuilder C)))
+          (Block
+            (Var ^i2 0)
+            (Loop
+              (If
+                (Call < i2 2)
+                (Block
+                  (Let
+                    ^item
+                    (Call
+                      (Call . C \decode)
+                      bytes~5
+                      (Call + offset~3 (Call * i2 (Call . C \byteSize)))))
+                  (Call (Call . csBuilder \add) item)
+                  #void)
+                (Break @before `@layout @be @data class … List<C>) {}`))
+              (Assign i2 (Call + i2 1))))
+          (Let ^cs2 (Call (Call . csBuilder \toList)))
+          (Call new C cs2))))
+    (Method static
+      ^decodeExact~3
+      (Fn
+        (Let ^bytes~6 Bytes)
+        (Call throws C Bubble)
+        (Block
+          (If
+            (Call > (Call . bytes~6 \length) (Call . C \byteSize))
+            (Block (Call (Call . C \extraBytes)) #void)
+            (Block))
+          (Call (Call . C \decode) bytes~6 0))))
+    (Method
+      ^encode~3
+      (Fn
+        Bytes
+        (Block
+          (Let ^out~6 (Call new BytesBuilder))
+          (Call (Call . C \encodeTo) this#3 out~6)
+          (Call (Call . out~6 \toBytes)))))
+    (Method private static
+      ^truncated~3
+      (Fn (Call throws Void Bubble) (Block (Fail) #void)))
+    (Method private static
+      ^extraBytes~3
+      (Fn (Call throws Void Bubble) (Block (Fail) #void)))))
+error `A`#2: Layout A contains itself: A.b is B, B.a is A
+error `C`#2: Layout C contains itself: C.cs is C
+Failed: Layout A contains itself: A.b is B, B.a is A
+
+=== a nested property's type must be a layout
+class D(public n: Int) {}
+@layout @be @data class P(public d: D, public e: Undeclared) {}
+--- settled
+(Block
+  (Class ^D (Param ^n Int))
+  (Class
+    ^P
+    (Let ^d D)
+    (Let ^e (Error))
+    (Let static
+      ^byteSize
+      Int
+      (Call + (Call . (Error) \byteSize) (Call . (Error) \byteSize)))
+    (Constructor
+      ^constructor
+      (Fn
+        (Let ^d~2 (Error))
+        (Let ^e~2 (Error))
+        (Block
+          (Assign (Call . this#1 \d) d~2)
+          (Assign (Call . this#1 \e) e~2)
+          #void)))
+    (Method static
+      ^encodeTo
+      (Fn
+        (Let ^value P)
+        (Let ^out BytesBuilder)
+        Void
+        (Block
+          (Call (Call . (Error) \encodeTo) (Call . value \d) out)
+          (Call (Call . (Error) \encodeTo) (Call . value \e) out)
+          #void)))
+    (Method static
+      ^decode
+      (Fn
+        (Let ^bytes Bytes)
+        (Let ^offset Int)
+        (Call throws P Bubble)
+        (Block
+          (If
+            (Call < offset 0)
+            (Block
+              (Call
+                panic
+                (Call
+                  cat
+                  "index "
+                  offset
+                  " out of bounds for length "
+                  (Call . bytes \length)))
+              #void)
+            (Block))
+          (If
+            (Call < (Call - (Call . bytes \length) offset) (Call . P \byteSize))
+            (Block (Call (Call . P \truncated)) #void)
+            (Block))
+          (Let ^d2 (Call (Call . (Error) \decode) bytes offset))
+          (Let
+            ^e2
+            (Call
+              (Call . (Error) \decode)
+              bytes
+              (Call + offset (Call . (Error) \byteSize))))
+          (Call new P d2 e2))))
+    (Method static
+      ^decodeExact
+      (Fn
+        (Let ^bytes~2 Bytes)
+        (Call throws P Bubble)
+        (Block
+          (If
+            (Call > (Call . bytes~2 \length) (Call . P \byteSize))
+            (Block (Call (Call . P \extraBytes)) #void)
+            (Block))
+          (Call (Call . P \decode) bytes~2 0))))
+    (Method
+      ^encode
+      (Fn
+        Bytes
+        (Block
+          (Let ^out~2 (Call new BytesBuilder))
+          (Call (Call . P \encodeTo) this#1 out~2)
+          (Call (Call . out~2 \toBytes)))))
+    (Method private static
+      ^truncated
+      (Fn (Call throws Void Bubble) (Block (Fail) #void)))
+    (Method private static
+      ^extraBytes
+      (Fn (Call throws Void Bubble) (Block (Fail) #void)))))
+error `Undeclared`: Undeclared has not been declared
+error `D`#2: Layout P's property d of type D needs a field layout, and D is no layout of this library
+Failed: Layout P's property d of type D needs a field layout, and D is no layout of this library
+
+=== not-in-v1: a nested layout with an error of its own adds no other
+@layout @be @data class Q(@u8 public a: String) {}
+@layout @be @data class P(public q: Q) {}
+--- settled
+(Block
+  (Class ^Q (Param ^a String))
+  (Class
+    ^P
+    (Let ^q Q)
+    (Let static ^byteSize Int (Call . (Error) \byteSize))
+    (Constructor
+      ^constructor
+      (Fn (Let ^q~2 (Error)) (Block (Assign (Call . this#1 \q) q~2) #void)))
+    (Method static
+      ^encodeTo
+      (Fn
+        (Let ^value P)
+        (Let ^out BytesBuilder)
+        Void
+        (Block (Call (Call . (Error) \encodeTo) (Call . value \q) out) #void)))
+    (Method static
+      ^decode
+      (Fn
+        (Let ^bytes Bytes)
+        (Let ^offset Int)
+        (Call throws P Bubble)
+        (Block
+          (If
+            (Call < offset 0)
+            (Block
+              (Call
+                panic
+                (Call
+                  cat
+                  "index "
+                  offset
+                  " out of bounds for length "
+                  (Call . bytes \length)))
+              #void)
+            (Block))
+          (If
+            (Call < (Call - (Call . bytes \length) offset) (Call . P \byteSize))
+            (Block (Call (Call . P \truncated)) #void)
+            (Block))
+          (Let ^q2 (Call (Call . (Error) \decode) bytes offset))
+          (Call new P q2))))
+    (Method static
+      ^decodeExact
+      (Fn
+        (Let ^bytes~2 Bytes)
+        (Call throws P Bubble)
+        (Block
+          (If
+            (Call > (Call . bytes~2 \length) (Call . P \byteSize))
+            (Block (Call (Call . P \extraBytes)) #void)
+            (Block))
+          (Call (Call . P \decode) bytes~2 0))))
+    (Method
+      ^encode
+      (Fn
+        Bytes
+        (Block
+          (Let ^out~2 (Call new BytesBuilder))
+          (Call (Call . P \encodeTo) this#1 out~2)
+          (Call (Call . out~2 \toBytes)))))
+    (Method private static
+      ^truncated
+      (Fn (Call throws Void Bubble) (Block (Fail) #void)))
+    (Method private static
+      ^extraBytes
+      (Fn (Call throws Void Bubble) (Block (Fail) #void)))))
+error `a`: Layout Q's property a of type String has no fixed size
+Failed: Layout Q's property a of type String has no fixed size
+
+=== not-in-v1: a layout containing itself through two properties is reported once
+@layout @be @data class A(public b: A, public c: A) {}
+--- settled
+(Block
+  (Class
+    ^A
+    (Let ^b A)
+    (Let ^c A)
+    (Let static ^byteSize Int (Call * (Call . A \byteSize) 2))
+    (Constructor
+      ^constructor
+      (Fn
+        (Let ^b~2 A)
+        (Let ^c~2 A)
+        (Block
+          (Assign (Call . this#1 \b) b~2)
+          (Assign (Call . this#1 \c) c~2)
+          #void)))
+    (Method static
+      ^encodeTo
+      (Fn
+        (Let ^value A)
+        (Let ^out BytesBuilder)
+        Void
+        (Block
+          (Call (Call . A \encodeTo) (Call . value \b) out)
+          (Call (Call . A \encodeTo) (Call . value \c) out)
+          #void)))
+    (Method static
+      ^decode
+      (Fn
+        (Let ^bytes Bytes)
+        (Let ^offset Int)
+        (Call throws A Bubble)
+        (Block
+          (If
+            (Call < offset 0)
+            (Block
+              (Call
+                panic
+                (Call
+                  cat
+                  "index "
+                  offset
+                  " out of bounds for length "
+                  (Call . bytes \length)))
+              #void)
+            (Block))
+          (If
+            (Call < (Call - (Call . bytes \length) offset) (Call . A \byteSize))
+            (Block (Call (Call . A \truncated)) #void)
+            (Block))
+          (Let ^b2 (Call (Call . A \decode) bytes offset))
+          (Let
+            ^c2
+            (Call (Call . A \decode) bytes (Call + offset (Call . A \byteSize))))
+          (Call new A b2 c2))))
+    (Method static
+      ^decodeExact
+      (Fn
+        (Let ^bytes~2 Bytes)
+        (Call throws A Bubble)
+        (Block
+          (If
+            (Call > (Call . bytes~2 \length) (Call . A \byteSize))
+            (Block (Call (Call . A \extraBytes)) #void)
+            (Block))
+          (Call (Call . A \decode) bytes~2 0))))
+    (Method
+      ^encode
+      (Fn
+        Bytes
+        (Block
+          (Let ^out~2 (Call new BytesBuilder))
+          (Call (Call . A \encodeTo) this#1 out~2)
+          (Call (Call . out~2 \toBytes)))))
+    (Method private static
+      ^truncated
+      (Fn (Call throws Void Bubble) (Block (Fail) #void)))
+    (Method private static
+      ^extraBytes
+      (Fn (Call throws Void Bubble) (Block (Fail) #void)))))
+error `A`#2: Layout A contains itself: A.b is A
+Failed: Layout A contains itself: A.b is A
+
+=== not-in-v1: a byteSize past Int's range
+@layout @be @data class P(@count(1000000000) @i64 public xs: List<Int64>) {}
+--- settled
+(Block (Class ^P (Param ^xs (Call <> List Int64))))
+error `P`: Layout P is 8000000000 bytes, more than an Int can count
+
+=== not-in-v1: a byteSize past Int's range through nested layouts, and one containing it
+@layout @be @data class A(@count(2147483647) public b: Bytes) {}
+@layout @be @data class B(public a: A, public c: A) {}
+@layout @be @data class C(public b: B) {}
+@layout @be @data class D(@count(2147483647) public a: List<A>, @count(2147483647) public b: List<A>, @count(2147483647) public c: List<A>, @count(2147483647) public d: List<A>, @count(2147483647) public e: List<A>) {}
+--- settled
+(Block
+  (Class
+    ^A
+    (Let ^b Bytes)
+    (Let static ^byteSize Int 2147483647)
+    (Constructor
+      ^constructor
+      (Fn
+        (Let ^b~2 Bytes)
+        (Block
+          (If
+            (Call != (Call . b~2 \length) 2147483647)
+            (Block
+              (Call
+                panic
+                (Call
+                  cat
+                  "A.b needs length 2147483647, not "
+                  (Call . b~2 \length)))
+              #void)
+            (Block))
+          (Assign (Call . this#1 \b) b~2)
+          #void)))
+    (Method static
+      ^encodeTo
+      (Fn
+        (Let ^value A)
+        (Let ^out BytesBuilder)
+        Void
+        (Block (Call (Call . out \append) (Call . value \b)) #void)))
+    (Method static
+      ^decode
+      (Fn
+        (Let ^bytes Bytes)
+        (Let ^offset Int)
+        (Call throws A Bubble)
+        (Block
+          (If
+            (Call < offset 0)
+            (Block
+              (Call
+                panic
+                (Call
+                  cat
+                  "index "
+                  offset
+                  " out of bounds for length "
+                  (Call . bytes \length)))
+              #void)
+            (Block))
+          (If
+            (Call < (Call - (Call . bytes \length) offset) 2147483647)
+            (Block (Call (Call . A \truncated)) #void)
+            (Block))
+          (Let
+            ^b2
+            (Call (Call . bytes \slice) offset (Call + offset 2147483647)))
+          (Call new A b2))))
+    (Method static
+      ^decodeExact
+      (Fn
+        (Let ^bytes~2 Bytes)
+        (Call throws A Bubble)
+        (Block
+          (If
+            (Call > (Call . bytes~2 \length) 2147483647)
+            (Block (Call (Call . A \extraBytes)) #void)
+            (Block))
+          (Call (Call . A \decode) bytes~2 0))))
+    (Method
+      ^encode
+      (Fn
+        Bytes
+        (Block
+          (Let ^out~2 (Call new BytesBuilder))
+          (Call (Call . A \encodeTo) this#1 out~2)
+          (Call (Call . out~2 \toBytes)))))
+    (Method private static
+      ^truncated
+      (Fn (Call throws Void Bubble) (Block (Fail) #void)))
+    (Method private static
+      ^extraBytes
+      (Fn (Call throws Void Bubble) (Block (Fail) #void))))
+  (Class
+    ^B
+    (Let ^a A)
+    (Let ^c A)
+    (Let static ^byteSize~2 Int (Call * (Call . A \byteSize) 2))
+    (Constructor
+      ^constructor~2
+      (Fn
+        (Let ^a~2 A)
+        (Let ^c~2 A)
+        (Block
+          (Assign (Call . this#2 \a) a~2)
+          (Assign (Call . this#2 \c) c~2)
+          #void)))
+    (Method static
+      ^encodeTo~2
+      (Fn
+        (Let ^value~2 B)
+        (Let ^out~3 BytesBuilder)
+        Void
+        (Block
+          (Call (Call . A \encodeTo) (Call . value~2 \a) out~3)
+          (Call (Call . A \encodeTo) (Call . value~2 \c) out~3)
+          #void)))
+    (Method static
+      ^decode~2
+      (Fn
+        (Let ^bytes~3 Bytes)
+        (Let ^offset~2 Int)
+        (Call throws B Bubble)
+        (Block
+          (If
+            (Call < offset~2 0)
+            (Block
+              (Call
+                panic
+                (Call
+                  cat
+                  "index "
+                  offset~2
+                  " out of bounds for length "
+                  (Call . bytes~3 \length)))
+              #void)
+            (Block))
+          (If
+            (Call
+              <
+              (Call - (Call . bytes~3 \length) offset~2)
+              (Call . B \byteSize))
+            (Block (Call (Call . B \truncated)) #void)
+            (Block))
+          (Let ^a2 (Call (Call . A \decode) bytes~3 offset~2))
+          (Let
+            ^c2
+            (Call
+              (Call . A \decode)
+              bytes~3
+              (Call + offset~2 (Call . A \byteSize))))
+          (Call new B a2 c2))))
+    (Method static
+      ^decodeExact~2
+      (Fn
+        (Let ^bytes~4 Bytes)
+        (Call throws B Bubble)
+        (Block
+          (If
+            (Call > (Call . bytes~4 \length) (Call . B \byteSize))
+            (Block (Call (Call . B \extraBytes)) #void)
+            (Block))
+          (Call (Call . B \decode) bytes~4 0))))
+    (Method
+      ^encode~2
+      (Fn
+        Bytes
+        (Block
+          (Let ^out~4 (Call new BytesBuilder))
+          (Call (Call . B \encodeTo) this#2 out~4)
+          (Call (Call . out~4 \toBytes)))))
+    (Method private static
+      ^truncated~2
+      (Fn (Call throws Void Bubble) (Block (Fail) #void)))
+    (Method private static
+      ^extraBytes~2
+      (Fn (Call throws Void Bubble) (Block (Fail) #void))))
+  (Class
+    ^C
+    (Let ^b~3 B)
+    (Let static ^byteSize~3 Int (Call . B \byteSize))
+    (Constructor
+      ^constructor~3
+      (Fn (Let ^b~4 B) (Block (Assign (Call . this#3 \b) b~4) #void)))
+    (Method static
+      ^encodeTo~3
+      (Fn
+        (Let ^value~3 C)
+        (Let ^out~5 BytesBuilder)
+        Void
+        (Block (Call (Call . B \encodeTo) (Call . value~3 \b) out~5) #void)))
+    (Method static
+      ^decode~3
+      (Fn
+        (Let ^bytes~5 Bytes)
+        (Let ^offset~3 Int)
+        (Call throws C Bubble)
+        (Block
+          (If
+            (Call < offset~3 0)
+            (Block
+              (Call
+                panic
+                (Call
+                  cat
+                  "index "
+                  offset~3
+                  " out of bounds for length "
+                  (Call . bytes~5 \length)))
+              #void)
+            (Block))
+          (If
+            (Call
+              <
+              (Call - (Call . bytes~5 \length) offset~3)
+              (Call . C \byteSize))
+            (Block (Call (Call . C \truncated)) #void)
+            (Block))
+          (Let ^b2~2 (Call (Call . B \decode) bytes~5 offset~3))
+          (Call new C b2~2))))
+    (Method static
+      ^decodeExact~3
+      (Fn
+        (Let ^bytes~6 Bytes)
+        (Call throws C Bubble)
+        (Block
+          (If
+            (Call > (Call . bytes~6 \length) (Call . C \byteSize))
+            (Block (Call (Call . C \extraBytes)) #void)
+            (Block))
+          (Call (Call . C \decode) bytes~6 0))))
+    (Method
+      ^encode~3
+      (Fn
+        Bytes
+        (Block
+          (Let ^out~6 (Call new BytesBuilder))
+          (Call (Call . C \encodeTo) this#3 out~6)
+          (Call (Call . out~6 \toBytes)))))
+    (Method private static
+      ^truncated~3
+      (Fn (Call throws Void Bubble) (Block (Fail) #void)))
+    (Method private static
+      ^extraBytes~3
+      (Fn (Call throws Void Bubble) (Block (Fail) #void))))
+  (Class
+    ^D
+    (Let ^a~3 (Call <> List A))
+    (Let ^b~5 (Call <> List A))
+    (Let ^c~3 (Call <> List A))
+    (Let ^d (Call <> List A))
+    (Let ^e (Call <> List A))
+    (Let static
+      ^byteSize~4
+      Int
+      (Call
+        +
+        (Call
+          +
+          (Call
+            +
+            (Call
+              +
+              (Call * (Call . A \byteSize) 2147483647)
+              (Call * (Call . A \byteSize) 2147483647))
+            (Call * (Call . A \byteSize) 2147483647))
+          (Call * (Call . A \byteSize) 2147483647))
+        (Call * (Call . A \byteSize) 2147483647)))
+    (Constructor
+      ^constructor~4
+      (Fn
+        (Let ^a~4 (Call <> List A))
+        (Let ^b~6 (Call <> List A))
+        (Let ^c~4 (Call <> List A))
+        (Let ^d~2 (Call <> List A))
+        (Let ^e~2 (Call <> List A))
+        (Block
+          (If
+            (Call != (Call . a~4 \length) 2147483647)
+            (Block
+              (Call
+                panic
+                (Call
+                  cat
+                  "D.a needs length 2147483647, not "
+                  (Call . a~4 \length)))
+              #void)
+            (Block))
+          (Assign (Call . this#4 \a) a~4)
+          (If
+            (Call != (Call . b~6 \length) 2147483647)
+            (Block
+              (Call
+                panic
+                (Call
+                  cat
+                  "D.b needs length 2147483647, not "
+                  (Call . b~6 \length)))
+              #void)
+            (Block))
+          (Assign (Call . this#4 \b) b~6)
+          (If
+            (Call != (Call . c~4 \length) 2147483647)
+            (Block
+              (Call
+                panic
+                (Call
+                  cat
+                  "D.c needs length 2147483647, not "
+                  (Call . c~4 \length)))
+              #void)
+            (Block))
+          (Assign (Call . this#4 \c) c~4)
+          (If
+            (Call != (Call . d~2 \length) 2147483647)
+            (Block
+              (Call
+                panic
+                (Call
+                  cat
+                  "D.d needs length 2147483647, not "
+                  (Call . d~2 \length)))
+              #void)
+            (Block))
+          (Assign (Call . this#4 \d) d~2)
+          (If
+            (Call != (Call . e~2 \length) 2147483647)
+            (Block
+              (Call
+                panic
+                (Call
+                  cat
+                  "D.e needs length 2147483647, not "
+                  (Call . e~2 \length)))
+              #void)
+            (Block))
+          (Assign (Call . this#4 \e) e~2)
+          #void)))
+    (Method static
+      ^encodeTo~4
+      (Fn
+        (Let ^value~4 D)
+        (Let ^out~7 BytesBuilder)
+        Void
+        (Block
+          (Loop
+            (Block
+              (Call
+                (Call . (Call . value~4 \a) \forEach)
+                (Fn
+                  (Let ^e2)
+                  (Block (Call (Call . A \encodeTo) e2 out~7) #void)))
+              (Break @before `@layout @be @data class … List<A>) {}`)))
+          (Loop
+            (Block
+              (Call
+                (Call . (Call . value~4 \b) \forEach)
+                (Fn
+                  (Let ^e3)
+                  (Block (Call (Call . A \encodeTo) e3 out~7) #void)))
+              (Break @before `@layout @be @data class … List<A>) {}`)))
+          (Loop
+            (Block
+              (Call
+                (Call . (Call . value~4 \c) \forEach)
+                (Fn
+                  (Let ^e4)
+                  (Block (Call (Call . A \encodeTo) e4 out~7) #void)))
+              (Break @before `@layout @be @data class … List<A>) {}`)))
+          (Loop
+            (Block
+              (Call
+                (Call . (Call . value~4 \d) \forEach)
+                (Fn
+                  (Let ^e5)
+                  (Block (Call (Call . A \encodeTo) e5 out~7) #void)))
+              (Break @before `@layout @be @data class … List<A>) {}`)))
+          (Loop
+            (Block
+              (Call
+                (Call . (Call . value~4 \e) \forEach)
+                (Fn
+                  (Let ^e6)
+                  (Block (Call (Call . A \encodeTo) e6 out~7) #void)))
+              (Break @before `@layout @be @data class … List<A>) {}`))))))
+    (Method static
+      ^decode~4
+      (Fn
+        (Let ^bytes~7 Bytes)
+        (Let ^offset~4 Int)
+        (Call throws D Bubble)
+        (Block
+          (If
+            (Call < offset~4 0)
+            (Block
+              (Call
+                panic
+                (Call
+                  cat
+                  "index "
+                  offset~4
+                  " out of bounds for length "
+                  (Call . bytes~7 \length)))
+              #void)
+            (Block))
+          (If
+            (Call
+              <
+              (Call - (Call . bytes~7 \length) offset~4)
+              (Call . D \byteSize))
+            (Block (Call (Call . D \truncated)) #void)
+            (Block))
+          (Let ^aBuilder (Call new (Call <> ListBuilder A)))
+          (Block
+            (Var ^i2 0)
+            (Loop
+              (If
+                (Call < i2 2147483647)
+                (Block
+                  (Let
+                    ^item
+                    (Call
+                      (Call . A \decode)
+                      bytes~7
+                      (Call + offset~4 (Call * i2 (Call . A \byteSize)))))
+                  (Call (Call . aBuilder \add) item)
+                  #void)
+                (Break @before `@layout @be @data class … List<A>) {}`))
+              (Assign i2 (Call + i2 1))))
+          (Let ^a2~2 (Call (Call . aBuilder \toList)))
+          (Let ^bBuilder (Call new (Call <> ListBuilder A)))
+          (Block
+            (Var ^i3 0)
+            (Loop
+              (If
+                (Call < i3 2147483647)
+                (Block
+                  (Let
+                    ^item2
+                    (Call
+                      (Call . A \decode)
+                      bytes~7
+                      (Call
+                        +
+                        (Call
+                          +
+                          offset~4
+                          (Call * (Call . A \byteSize) 2147483647))
+                        (Call * i3 (Call . A \byteSize)))))
+                  (Call (Call . bBuilder \add) item2)
+                  #void)
+                (Break @before `@layout @be @data class … List<A>) {}`))
+              (Assign i3 (Call + i3 1))))
+          (Let ^b2~3 (Call (Call . bBuilder \toList)))
+          (Let ^cBuilder (Call new (Call <> ListBuilder A)))
+          (Block
+            (Var ^i4 0)
+            (Loop
+              (If
+                (Call < i4 2147483647)
+                (Block
+                  (Let
+                    ^item3
+                    (Call
+                      (Call . A \decode)
+                      bytes~7
+                      (Call
+                        +
+                        (Call
+                          +
+                          (Call
+                            +
+                            offset~4
+                            (Call * (Call . A \byteSize) 2147483647))
+                          (Call * (Call . A \byteSize) 2147483647))
+                        (Call * i4 (Call . A \byteSize)))))
+                  (Call (Call . cBuilder \add) item3)
+                  #void)
+                (Break @before `@layout @be @data class … List<A>) {}`))
+              (Assign i4 (Call + i4 1))))
+          (Let ^c2~2 (Call (Call . cBuilder \toList)))
+          (Let ^dBuilder (Call new (Call <> ListBuilder A)))
+          (Block
+            (Var ^i5 0)
+            (Loop
+              (If
+                (Call < i5 2147483647)
+                (Block
+                  (Let
+                    ^item4
+                    (Call
+                      (Call . A \decode)
+                      bytes~7
+                      (Call
+                        +
+                        (Call
+                          +
+                          (Call
+                            +
+                            (Call
+                              +
+                              offset~4
+                              (Call * (Call . A \byteSize) 2147483647))
+                            (Call * (Call . A \byteSize) 2147483647))
+                          (Call * (Call . A \byteSize) 2147483647))
+                        (Call * i5 (Call . A \byteSize)))))
+                  (Call (Call . dBuilder \add) item4)
+                  #void)
+                (Break @before `@layout @be @data class … List<A>) {}`))
+              (Assign i5 (Call + i5 1))))
+          (Let ^d2 (Call (Call . dBuilder \toList)))
+          (Let ^eBuilder (Call new (Call <> ListBuilder A)))
+          (Block
+            (Var ^i6 0)
+            (Loop
+              (If
+                (Call < i6 2147483647)
+                (Block
+                  (Let
+                    ^item5
+                    (Call
+                      (Call . A \decode)
+                      bytes~7
+                      (Call
+                        +
+                        (Call
+                          +
+                          (Call
+                            +
+                            (Call
+                              +
+                              (Call
+                                +
+                                offset~4
+                                (Call * (Call . A \byteSize) 2147483647))
+                              (Call * (Call . A \byteSize) 2147483647))
+                            (Call * (Call . A \byteSize) 2147483647))
+                          (Call * (Call . A \byteSize) 2147483647))
+                        (Call * i6 (Call . A \byteSize)))))
+                  (Call (Call . eBuilder \add) item5)
+                  #void)
+                (Break @before `@layout @be @data class … List<A>) {}`))
+              (Assign i6 (Call + i6 1))))
+          (Let ^e2~2 (Call (Call . eBuilder \toList)))
+          (Call new D a2~2 b2~3 c2~2 d2 e2~2))))
+    (Method static
+      ^decodeExact~4
+      (Fn
+        (Let ^bytes~8 Bytes)
+        (Call throws D Bubble)
+        (Block
+          (If
+            (Call > (Call . bytes~8 \length) (Call . D \byteSize))
+            (Block (Call (Call . D \extraBytes)) #void)
+            (Block))
+          (Call (Call . D \decode) bytes~8 0))))
+    (Method
+      ^encode~4
+      (Fn
+        Bytes
+        (Block
+          (Let ^out~8 (Call new BytesBuilder))
+          (Call (Call . D \encodeTo) this#4 out~8)
+          (Call (Call . out~8 \toBytes)))))
+    (Method private static
+      ^truncated~4
+      (Fn (Call throws Void Bubble) (Block (Fail) #void)))
+    (Method private static
+      ^extraBytes~4
+      (Fn (Call throws Void Bubble) (Block (Fail) #void)))))
+error `B`#1: Layout B is 4294967294 bytes, more than an Int can count
+error `D`: Layout D is more bytes than an Int can count
+
+=== field-layouts: a decorator twice, and a property's on the class
+@layout @be @pad(1) @pad(2) @u8 @count(2) @data class P(@pad(1) @checkedPad(2) @u8 public a: Int, @count(2) @count(3) @u8 public b: List<Int>) {}
+--- settled
+(Block (Class ^P (Param ^a Int) (Param ^b (Call <> List Int))))
+error `u8`#1: @u8 on layout P goes on a property, not the class
+error `count(2)`#1: @count on layout P goes on a property, not the class
+error `P`: Layout P has more than one trailing padding
+error `a`: Layout P's property a has more than one padding
+error `b`: Layout P's property b has more than one @count
+
+=== byte-order: no byte order on a Boolean, Bytes, or a list of Booleans
+@layout @be @data class P(@le public a: Boolean, @count(2) @le public b: Bytes, @count(2) @be public c: List<Boolean>) {}
+--- settled
+(Block
+  (Class
+    ^P
+    (Param ^a Boolean)
+    (Param ^b Bytes)
+    (Param ^c (Call <> List Boolean))))
+error `a`: @le doesn't fit property a of type Boolean in layout P; a Boolean is one byte, which has no byte order
+error `b`: @le doesn't fit property b of type Bytes in layout P; Bytes have no byte order
+error `c`: @be doesn't fit property c of type List<Boolean> in layout P; a Boolean is one byte, which has no byte order
+
+=== generated-members: generated code names builtins, whatever the user's names
+class Bytes(public n: Int) {}
+@layout @be @data class P(@u8 public panic: Int, @count(1) public bubble: List<Boolean>) {}
+--- settled
+(Block
+  (Class ^Bytes~2 (Param ^n Int))
+  (Class
+    ^P
+    (Let ^panic~2 Int)
+    (Let ^bubble (Call <> List Boolean))
+    (Let static ^byteSize Int 2)
+    (Constructor
+      ^constructor
+      (Fn
+        (Let ^panic~3 Int)
+        (Let ^bubble~2 (Call <> List Boolean))
+        (Block
+          (If
+            (If (Call < panic~3 0) #true (Call > panic~3 255))
+            (Block
+              (Call panic (Call cat "value " panic~3 " out of range for u8"))
+              #void)
+            (Block))
+          (Assign (Call . this#1 \panic) panic~3)
+          (If
+            (Call != (Call . bubble~2 \length) 1)
+            (Block
+              (Call
+                panic
+                (Call
+                  cat
+                  "P.bubble needs length 1, not "
+                  (Call . bubble~2 \length)))
+              #void)
+            (Block))
+          (Assign (Call . this#1 \bubble) bubble~2)
+          #void)))
+    (Method static
+      ^encodeTo
+      (Fn
+        (Let ^value P)
+        (Let ^out BytesBuilder)
+        Void
+        (Block
+          (Call (Call . out \appendU8) (Call . value \panic))
+          (Loop
+            (Block
+              (Call
+                (Call . (Call . value \bubble) \forEach)
+                (Fn
+                  (Let ^e)
+                  (Block
+                    (Call (Call . out \appendU8) (If e (Block 1) (Block 0)))
+                    #void)))
+              (Break @before `@layout @be @data class …Boolean>) {}`))))))
+    (Method static
+      ^decode
+      (Fn
+        (Let ^bytes Bytes)
+        (Let ^offset Int)
+        (Call throws P Bubble)
+        (Block
+          (If
+            (Call < offset 0)
+            (Block
+              (Call
+                panic
+                (Call
+                  cat
+                  "index "
+                  offset
+                  " out of bounds for length "
+                  (Call . bytes \length)))
+              #void)
+            (Block))
+          (If
+            (Call < (Call - (Call . bytes \length) offset) 2)
+            (Block (Call (Call . P \truncated)) #void)
+            (Block))
+          (Let ^panic2 (Call (Call . bytes \getU8) offset))
+          (Let ^bubbleBuilder (Call new (Call <> ListBuilder Boolean)))
+          (Block
+            (Var ^i2 0)
+            (Loop
+              (If
+                (Call < i2 1)
+                (Block
+                  (Let
+                    ^byte
+                    (Call
+                      (Call . bytes \getU8)
+                      (Call + (Call + offset 1) (Call * i2 1))))
+                  (If
+                    (Call > byte 1)
+                    (Block (Call (Call . P \badBoolean)) #void)
+                    (Block))
+                  (Let ^item (Call == byte 1))
+                  (Call (Call . bubbleBuilder \add) item)
+                  #void)
+                (Break @before `@layout @be @data class …Boolean>) {}`))
+              (Assign i2 (Call + i2 1))))
+          (Let ^bubble2 (Call (Call . bubbleBuilder \toList)))
+          (Call new P panic2 bubble2))))
+    (Method static
+      ^decodeExact
+      (Fn
+        (Let ^bytes~2 Bytes)
+        (Call throws P Bubble)
+        (Block
+          (If
+            (Call > (Call . bytes~2 \length) 2)
+            (Block (Call (Call . P \extraBytes)) #void)
+            (Block))
+          (Call (Call . P \decode) bytes~2 0))))
+    (Method
+      ^encode
+      (Fn
+        Bytes
+        (Block
+          (Let ^out~2 (Call new BytesBuilder))
+          (Call (Call . P \encodeTo) this#1 out~2)
+          (Call (Call . out~2 \toBytes)))))
+    (Method private static
+      ^truncated
+      (Fn (Call throws Void Bubble) (Block (Fail) #void)))
+    (Method private static
+      ^extraBytes
+      (Fn (Call throws Void Bubble) (Block (Fail) #void)))
+    (Method private static
+      ^badBoolean
+      (Fn (Call throws Void Bubble) (Block (Fail) #void)))))
+
+=== generated-members: a Boolean list, checked padding of more than a byte, and unchecked trailing padding
+@layout @le @pad(2) @data class P(@checkedPad(3) @count(2) public flags: List<Boolean>) {}
+--- settled
+(Block
+  (Class
+    ^P
+    (Let ^flags (Call <> List Boolean))
+    (Let static ^byteSize Int 7)
+    (Constructor
+      ^constructor
+      (Fn
+        (Let ^flags~2 (Call <> List Boolean))
+        (Block
+          (If
+            (Call != (Call . flags~2 \length) 2)
+            (Block
+              (Call
+                panic
+                (Call
+                  cat
+                  "P.flags needs length 2, not "
+                  (Call . flags~2 \length)))
+              #void)
+            (Block))
+          (Assign (Call . this#1 \flags) flags~2)
+          #void)))
+    (Method static
+      ^encodeTo
+      (Fn
+        (Let ^value P)
+        (Let ^out BytesBuilder)
+        Void
+        (Block
+          (Block
+            (Var ^i 0)
+            (Loop
+              (If
+                (Call < i 3)
+                (Block (Call (Call . out \appendU8) 0) #void)
+                (Break @before `@layout @le @pad(2) @dat…Boolean>) {}`))
+              (Assign i (Call + i 1))))
+          (Loop
+            (Block
+              (Call
+                (Call . (Call . value \flags) \forEach)
+                (Fn
+                  (Let ^e)
+                  (Block
+                    (Call (Call . out \appendU8) (If e (Block 1) (Block 0)))
+                    #void)))
+              (Break @before `@layout @le @pad(2) @dat…Boolean>) {}`)))
+          (Block
+            (Var ^i~2 0)
+            (Loop
+              (If
+                (Call < i~2 2)
+                (Block (Call (Call . out \appendU8) 0) #void)
+                (Break @before `@layout @le @pad(2) @dat…Boolean>) {}`))
+              (Assign i~2 (Call + i~2 1)))))))
+    (Method static
+      ^decode
+      (Fn
+        (Let ^bytes Bytes)
+        (Let ^offset Int)
+        (Call throws P Bubble)
+        (Block
+          (If
+            (Call < offset 0)
+            (Block
+              (Call
+                panic
+                (Call
+                  cat
+                  "index "
+                  offset
+                  " out of bounds for length "
+                  (Call . bytes \length)))
+              #void)
+            (Block))
+          (If
+            (Call < (Call - (Call . bytes \length) offset) 7)
+            (Block (Call (Call . P \truncated)) #void)
+            (Block))
+          (Block
+            (Var ^i2 0)
+            (Loop
+              (If
+                (Call < i2 3)
+                (Block
+                  (If
+                    (Call != (Call (Call . bytes \getU8) (Call + offset i2)) 0)
+                    (Block (Call (Call . P \badPadding)) #void)
+                    (Block)))
+                (Break @before `@layout @le @pad(2) @dat…Boolean>) {}`))
+              (Assign i2 (Call + i2 1))))
+          (Let ^flagsBuilder (Call new (Call <> ListBuilder Boolean)))
+          (Block
+            (Var ^i3 0)
+            (Loop
+              (If
+                (Call < i3 2)
+                (Block
+                  (Let
+                    ^byte
+                    (Call
+                      (Call . bytes \getU8)
+                      (Call + (Call + offset 3) (Call * i3 1))))
+                  (If
+                    (Call > byte 1)
+                    (Block (Call (Call . P \badBoolean)) #void)
+                    (Block))
+                  (Let ^item (Call == byte 1))
+                  (Call (Call . flagsBuilder \add) item)
+                  #void)
+                (Break @before `@layout @le @pad(2) @dat…Boolean>) {}`))
+              (Assign i3 (Call + i3 1))))
+          (Let ^flags2 (Call (Call . flagsBuilder \toList)))
+          (Call new P flags2))))
+    (Method static
+      ^decodeExact
+      (Fn
+        (Let ^bytes~2 Bytes)
+        (Call throws P Bubble)
+        (Block
+          (If
+            (Call > (Call . bytes~2 \length) 7)
+            (Block (Call (Call . P \extraBytes)) #void)
+            (Block))
+          (Call (Call . P \decode) bytes~2 0))))
+    (Method
+      ^encode
+      (Fn
+        Bytes
+        (Block
+          (Let ^out~2 (Call new BytesBuilder))
+          (Call (Call . P \encodeTo) this#1 out~2)
+          (Call (Call . out~2 \toBytes)))))
+    (Method private static
+      ^truncated
+      (Fn (Call throws Void Bubble) (Block (Fail) #void)))
+    (Method private static
+      ^extraBytes
+      (Fn (Call throws Void Bubble) (Block (Fail) #void)))
+    (Method private static
+      ^badBoolean
+      (Fn (Call throws Void Bubble) (Block (Fail) #void)))
+    (Method private static
+      ^badPadding
+      (Fn (Call throws Void Bubble) (Block (Fail) #void)))))
+
+=== field decorators outside a layout are left alone
+class D(@u8 public n: Int) {}
+@pad(2) @be class E(@count(3) public n: Int) {}
+--- settled
+(Block (Class ^D (Param ^n Int)) (Class ^E (Param ^n~2 Int)))
+
+=== generated-members: the generated members, with sizes and offsets in place
+@layout @le @data class Inner(@u16 public a: Int) {}
+@layout @be @checkedPad(1) @data class P(@pad(2) public flag: Boolean, @u32 @le public n: Int64, public inner: Inner, @count(2) public inners: List<Inner>, @checkedPad(1) @count(3) public tag: Bytes, @f32 public f: Float64) {}
+--- settled
+(Block
+  (Class
+    ^Inner
+    (Let ^a Int)
+    (Let static ^byteSize Int 2)
+    (Constructor
+      ^constructor
+      (Fn
+        (Let ^a~2 Int)
+        (Block
+          (If
+            (If (Call < a~2 0) #true (Call > a~2 65535))
+            (Block
+              (Call panic (Call cat "value " a~2 " out of range for u16"))
+              #void)
+            (Block))
+          (Assign (Call . this#1 \a) a~2)
+          #void)))
+    (Method static
+      ^encodeTo
+      (Fn
+        (Let ^value Inner)
+        (Let ^out BytesBuilder)
+        Void
+        (Block (Call (Call . out \appendU16Le) (Call . value \a)) #void)))
+    (Method static
+      ^decode
+      (Fn
+        (Let ^bytes Bytes)
+        (Let ^offset Int)
+        (Call throws Inner Bubble)
+        (Block
+          (If
+            (Call < offset 0)
+            (Block
+              (Call
+                panic
+                (Call
+                  cat
+                  "index "
+                  offset
+                  " out of bounds for length "
+                  (Call . bytes \length)))
+              #void)
+            (Block))
+          (If
+            (Call < (Call - (Call . bytes \length) offset) 2)
+            (Block (Call (Call . Inner \truncated)) #void)
+            (Block))
+          (Let ^a2 (Call (Call . bytes \getU16Le) offset))
+          (Call new Inner a2))))
+    (Method static
+      ^decodeExact
+      (Fn
+        (Let ^bytes~2 Bytes)
+        (Call throws Inner Bubble)
+        (Block
+          (If
+            (Call > (Call . bytes~2 \length) 2)
+            (Block (Call (Call . Inner \extraBytes)) #void)
+            (Block))
+          (Call (Call . Inner \decode) bytes~2 0))))
+    (Method
+      ^encode
+      (Fn
+        Bytes
+        (Block
+          (Let ^out~2 (Call new BytesBuilder))
+          (Call (Call . Inner \encodeTo) this#1 out~2)
+          (Call (Call . out~2 \toBytes)))))
+    (Method private static
+      ^truncated
+      (Fn (Call throws Void Bubble) (Block (Fail) #void)))
+    (Method private static
+      ^extraBytes
+      (Fn (Call throws Void Bubble) (Block (Fail) #void))))
+  (Class
+    ^P
+    (Let ^flag Boolean)
+    (Let ^n Int64)
+    (Let ^inner Inner)
+    (Let ^inners (Call <> List Inner))
+    (Let ^tag Bytes)
+    (Let ^f Float64)
+    (Let static ^byteSize~2 Int (Call + 16 (Call * (Call . Inner \byteSize) 3)))
+    (Constructor
+      ^constructor~2
+      (Fn
+        (Let ^flag~2 Boolean)
+        (Let ^n~2 Int64)
+        (Let ^inner~2 Inner)
+        (Let ^inners~2 (Call <> List Inner))
+        (Let ^tag~2 Bytes)
+        (Let ^f~2 Float64)
+        (Block
+          (Assign (Call . this#2 \flag) flag~2)
+          (If
+            (If (Call < n~2 0i64) #true (Call > n~2 4294967295i64))
+            (Block
+              (Call panic (Call cat "value " n~2 " out of range for u32"))
+              #void)
+            (Block))
+          (Assign (Call . this#2 \n) n~2)
+          (Assign (Call . this#2 \inner) inner~2)
+          (If
+            (Call != (Call . inners~2 \length) 2)
+            (Block
+              (Call
+                panic
+                (Call
+                  cat
+                  "P.inners needs length 2, not "
+                  (Call . inners~2 \length)))
+              #void)
+            (Block))
+          (Assign (Call . this#2 \inners) inners~2)
+          (If
+            (Call != (Call . tag~2 \length) 3)
+            (Block
+              (Call
+                panic
+                (Call cat "P.tag needs length 3, not " (Call . tag~2 \length)))
+              #void)
+            (Block))
+          (Assign (Call . this#2 \tag) tag~2)
+          (Let ^rounded (Call (Call . f~2 \roundToFloat32)))
+          (If
+            (If
+              (Call > rounded 3.4028234663852886e38)
+              (Call < f~2 rounded)
+              #false)
+            (Block
+              (Call panic (Call cat "value " f~2 " out of range for f32"))
+              #void)
+            (Block))
+          (If
+            (If
+              (Call < rounded (Call - 3.4028234663852886e38))
+              (Call > f~2 rounded)
+              #false)
+            (Block
+              (Call panic (Call cat "value " f~2 " out of range for f32"))
+              #void)
+            (Block))
+          (Assign (Call . this#2 \f) rounded)
+          #void)))
+    (Method static
+      ^encodeTo~2
+      (Fn
+        (Let ^value~2 P)
+        (Let ^out~3 BytesBuilder)
+        Void
+        (Block
+          (Block
+            (Var ^i 0)
+            (Loop
+              (If
+                (Call < i 2)
+                (Block (Call (Call . out~3 \appendU8) 0) #void)
+                (Break @before `@layout @be @checkedPad(… Float64) {}`))
+              (Assign i (Call + i 1))))
+          (Call
+            (Call . out~3 \appendU8)
+            (If (Call . value~2 \flag) (Block 1) (Block 0)))
+          (Call (Call . out~3 \appendU32Le) (Call . value~2 \n))
+          (Call (Call . Inner \encodeTo) (Call . value~2 \inner) out~3)
+          (Loop
+            (Block
+              (Call
+                (Call . (Call . value~2 \inners) \forEach)
+                (Fn
+                  (Let ^e)
+                  (Block (Call (Call . Inner \encodeTo) e out~3) #void)))
+              (Break @before `@layout @be @checkedPad(… Float64) {}`)))
+          (Call (Call . out~3 \appendU8) 0)
+          (Call (Call . out~3 \append) (Call . value~2 \tag))
+          (Call (Call . out~3 \appendF32Be) (Call . value~2 \f))
+          (Call (Call . out~3 \appendU8) 0)
+          #void)))
+    (Method static
+      ^decode~2
+      (Fn
+        (Let ^bytes~3 Bytes)
+        (Let ^offset~2 Int)
+        (Call throws P Bubble)
+        (Block
+          (If
+            (Call < offset~2 0)
+            (Block
+              (Call
+                panic
+                (Call
+                  cat
+                  "index "
+                  offset~2
+                  " out of bounds for length "
+                  (Call . bytes~3 \length)))
+              #void)
+            (Block))
+          (If
+            (Call
+              <
+              (Call - (Call . bytes~3 \length) offset~2)
+              (Call . P \byteSize))
+            (Block (Call (Call . P \truncated)) #void)
+            (Block))
+          (Let ^byte (Call (Call . bytes~3 \getU8) (Call + offset~2 2)))
+          (If
+            (Call > byte 1)
+            (Block (Call (Call . P \badBoolean)) #void)
+            (Block))
+          (Let ^flag2 (Call == byte 1))
+          (Let ^n2 (Call (Call . bytes~3 \getU32Le) (Call + offset~2 3)))
+          (Let
+            ^inner2
+            (Call (Call . Inner \decode) bytes~3 (Call + offset~2 7)))
+          (Let ^innersBuilder (Call new (Call <> ListBuilder Inner)))
+          (Block
+            (Var ^i2 0)
+            (Loop
+              (If
+                (Call < i2 2)
+                (Block
+                  (Let
+                    ^item
+                    (Call
+                      (Call . Inner \decode)
+                      bytes~3
+                      (Call
+                        +
+                        (Call + (Call + offset~2 7) (Call . Inner \byteSize))
+                        (Call * i2 (Call . Inner \byteSize)))))
+                  (Call (Call . innersBuilder \add) item)
+                  #void)
+                (Break @before `@layout @be @checkedPad(… Float64) {}`))
+              (Assign i2 (Call + i2 1))))
+          (Let ^inners2 (Call (Call . innersBuilder \toList)))
+          (If
+            (Call
+              !=
+              (Call
+                (Call . bytes~3 \getU8)
+                (Call + (Call + offset~2 7) (Call * (Call . Inner \byteSize) 3)))
+              0)
+            (Block (Call (Call . P \badPadding)) #void)
+            (Block))
+          (Let
+            ^tag2
+            (Call
+              (Call . bytes~3 \slice)
+              (Call + (Call + offset~2 8) (Call * (Call . Inner \byteSize) 3))
+              (Call
+                +
+                (Call + (Call + offset~2 8) (Call * (Call . Inner \byteSize) 3))
+                3)))
+          (Let
+            ^f2
+            (Call
+              (Call . bytes~3 \getF32Be)
+              (Call + (Call + offset~2 11) (Call * (Call . Inner \byteSize) 3))))
+          (If
+            (Call
+              !=
+              (Call
+                (Call . bytes~3 \getU8)
+                (Call
+                  +
+                  (Call + offset~2 15)
+                  (Call * (Call . Inner \byteSize) 3)))
+              0)
+            (Block (Call (Call . P \badPadding)) #void)
+            (Block))
+          (Call new P flag2 n2 inner2 inners2 tag2 f2))))
+    (Method static
+      ^decodeExact~2
+      (Fn
+        (Let ^bytes~4 Bytes)
+        (Call throws P Bubble)
+        (Block
+          (If
+            (Call > (Call . bytes~4 \length) (Call . P \byteSize))
+            (Block (Call (Call . P \extraBytes)) #void)
+            (Block))
+          (Call (Call . P \decode) bytes~4 0))))
+    (Method
+      ^encode~2
+      (Fn
+        Bytes
+        (Block
+          (Let ^out~4 (Call new BytesBuilder))
+          (Call (Call . P \encodeTo) this#2 out~4)
+          (Call (Call . out~4 \toBytes)))))
+    (Method private static
+      ^truncated~2
+      (Fn (Call throws Void Bubble) (Block (Fail) #void)))
+    (Method private static
+      ^extraBytes~2
+      (Fn (Call throws Void Bubble) (Block (Fail) #void)))
+    (Method private static
+      ^badBoolean
+      (Fn (Call throws Void Bubble) (Block (Fail) #void)))
+    (Method private static
+      ^badPadding
+      (Fn (Call throws Void Bubble) (Block (Fail) #void)))))

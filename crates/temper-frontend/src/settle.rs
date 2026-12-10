@@ -194,6 +194,7 @@ impl Settle {
             sealed: HashSet::new(),
             json_decorated: HashSet::new(),
             json: crate::json::JsonState::default(),
+            layouts: crate::layouts::LayoutState::default(),
             static_extension_marks: HashMap::new(),
             static_extensions: Vec::new(),
             extension_marks: HashMap::new(),
@@ -260,6 +261,7 @@ impl Settle {
         let mut typed = false;
         if self.timed_run("expand") {
             let timer = Timer::start();
+            self.settle_layouts();
             self.drop_dead_branches();
             self.scopes.end_aliases(&self.lib.tree);
             self.queue_typing();
@@ -386,6 +388,7 @@ pub(crate) struct Settle {
     pub(crate) json_decorated: HashSet<NodeId>,
     /// What `@json` generates, and keeps between steps.
     pub(crate) json: crate::json::JsonState,
+    pub(crate) layouts: crate::layouts::LayoutState,
     /// Declarations marked `@staticExtension(T, "name")`, until they're
     /// declared: `T` and the name.
     pub(crate) static_extension_marks: HashMap<NodeId, (NodeId, NameId)>,
@@ -1122,11 +1125,23 @@ impl Settle {
                 Some(b) => self.scopes.resolve(node, b),
                 None => {
                     let text = self.lib.names.get(name).to_string();
-                    self.error(node, Message::UndeclaredName(text));
+                    self.undeclared(node, Message::UndeclaredName(text));
                 }
             },
         }
         Ok(())
+    }
+
+    /// Makes an undeclared name an error, reporting it once per place in
+    /// the source: copies of a name, as generated code makes, share it.
+    fn undeclared(&mut self, node: NodeId, message: Message) {
+        let span = self.lib.tree.span(node);
+        let reported =
+            (self.lib.diagnostics.iter()).position(|d| d.span == span && d.message == message);
+        match reported {
+            Some(index) => self.rewrite(node, NodeKind::Error, index as u32, &[]),
+            None => self.error(node, message),
+        }
     }
 
     /// What a name means in core's own text alone, read as a library
@@ -1194,6 +1209,13 @@ impl Settle {
                     }
                     Some(Builtin::Function(crate::builtins::Function::Rgx)) => {
                         return self.regex_literal(node, forced);
+                    }
+                    Some(Builtin::Function(crate::builtins::Function::Hex)) => {
+                        if self.hex_digits(node).is_none() {
+                            self.hex_literal(node);
+                            return Ok(true);
+                        }
+                        self.lib.constant_calls.insert(node);
                     }
                     Some(Builtin::Function(crate::builtins::Function::New)) => {
                         if self.object_literal(node, scope, forced)? {

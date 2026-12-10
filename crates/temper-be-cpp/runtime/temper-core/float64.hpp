@@ -5,6 +5,7 @@
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
+#include <cstring>
 #include <limits>
 #include <string>
 #include "base_types.hpp"
@@ -27,6 +28,21 @@ namespace temper {
             }
             inline double abs(double f) {
                 return std::abs(f);
+            }
+            // Every NaN as 0x7FF8000000000000, as Temper's f64 writes
+            // give it.
+            inline int64_t toBits(double f) {
+                if (std::isnan(f)) {
+                    return INT64_C(0x7FF8000000000000);
+                }
+                int64_t bits;
+                std::memcpy(&bits, &f, sizeof bits);
+                return bits;
+            }
+            inline double fromBits(int64_t bits) {
+                double f;
+                std::memcpy(&f, &bits, sizeof f);
+                return f;
             }
             inline double acos(double f) {
                 return std::acos(f);
@@ -248,35 +264,16 @@ namespace temper {
             }
 
             inline int32_t cmp(double a, double b) {
-                bool a_nan = std::isnan(a);
-                bool b_nan = std::isnan(b);
-                if (a_nan && b_nan) {
-                    return 0;
-                }
-                if (a_nan) {
-                    return 1;
-                }
-                if (b_nan) {
-                    return -1;
-                }
-                if (a == 0.0 && b == 0.0) {
-                    bool a_neg = std::signbit(a);
-                    bool b_neg = std::signbit(b);
-                    if (a_neg && !b_neg) {
-                        return -1;
-                    }
-                    if (!a_neg && b_neg) {
-                        return 1;
-                    }
-                    return 0;
-                }
                 if (a < b) {
                     return -1;
                 }
                 if (a > b) {
                     return 1;
                 }
-                return 0;
+                if (a == b) {
+                    return static_cast<int32_t>(std::signbit(b)) - static_cast<int32_t>(std::signbit(a));
+                }
+                return static_cast<int32_t>(std::isnan(a)) - static_cast<int32_t>(std::isnan(b));
             }
 
             inline bool lt(double a, double b) {

@@ -1274,3 +1274,21 @@ console.log("${+x == -(-x)} ${y} ${+1.5} ${+(-2.0)} ${+x.toInt64()}");
       (Call + (Call (Call . x \toInt64)))))
   #void)
 log true 3 1.5 -2.0 1
+
+=== panic takes an optional String message
+let a1(): Int { panic() }
+let a2(): Int { panic("why") }
+let a3(x: Int): Int { panic(x) }
+let a4(): Int { panic("a", "b") }
+console.log("ok");
+--- settled
+(Block
+  (Let ^a1 (Fn Int (Block (Call panic))))
+  (Let ^a2 (Fn Int (Block (Call panic "why"))))
+  (Let ^a3 (Fn (Let ^x Int) Int (Block (Call panic x))))
+  (Let ^a4 (Fn Int (Block (Call panic "a" "b"))))
+  (Call (Call . console \log) "ok")
+  #void)
+error `x`#2: Expected subtype of String, but got Int32
+error `panic("a", "b")`: Wrong number of arguments.  Expected 1
+log ok

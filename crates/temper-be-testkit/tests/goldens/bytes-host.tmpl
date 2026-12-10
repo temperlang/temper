@@ -1,0 +1,166 @@
+tmpl 1 model 1 library `bytes-host` 0.0.0
+
+uses `temper-core` 0.0.0-alpha.0.0 {
+  class Bytes {
+    connected get length(): Int32;
+    connected method get(index: Int32): Int32;
+  }
+  class List<T> extends Listed<T> {}
+  interface Listed<T~2> {
+    connected method join(separator: String, stringify: Mapper<T~2, String>): String;
+  }
+  class StringBuilder {
+    connected constructor constructor(): StringBuilder;
+    connected method append(substring: String): Void;
+    connected method toString(): String;
+  }
+  class Int32 {
+    connected method toString~2(radix?: Int32): String;
+  }
+  class BytesBuilder {
+    connected method toBytes(): Bytes;
+    connected constructor constructor~2(): BytesBuilder;
+  }
+  class String {
+    connected static fromUtf8(bytes: Bytes): String throws Bubble;
+    connected static fromUtf8Lossy(bytes: Bytes): String;
+  }
+  fun interface Mapper<T~3, R> {
+    method apply(item: T~3): R;
+  }
+  interface Console {
+    connected method log(message: String): Void;
+  }
+  connected fn getConsole(name?: String): Console;
+}
+
+module `bytes-host` {
+  let ~console: Console;
+
+  let ~bytes: Bytes;
+
+  fn toHex(b: Bytes): String {
+    let out: StringBuilder = new constructor();
+    {
+      var i: Int32 = 0;
+      ~loop: while (%Int32.lt(i, b.length())) {
+        let v: Int32 = b.get(i);
+        if (%Int32.lt(v, 16)) {
+          out.append("0");
+        }
+        out.append(v.toString~2(16));
+        i = %Int32.add(i, 1);
+      }
+    }
+    return out.toString();
+  }
+
+  var kept: Bytes;
+
+  export fn keep(data: Bytes): Void {
+    kept = data;
+  }
+
+  export fn keepMaybe(data~2: Bytes?): Void {
+    if (%Boolean.not(isNull(data~2))) {
+      kept = (nonNull(data~2)): Bytes;
+    }
+  }
+
+  export fn held(): Bytes {
+    return kept;
+  }
+
+  export fn heldIf(present: Boolean): Bytes? {
+    if (present) {
+      return (asNullable(kept)): Bytes?;
+    } else {
+      return (null): Bytes?;
+    }
+  }
+
+  export fn heldHex(): String {
+    return toHex(kept);
+  }
+
+  export class Box {
+    private let stored: Bytes;
+    constructor constructor~3(data~3: Bytes): Box {
+      this.stored = data~3;
+    }
+    get bytes(): Bytes {
+      return this.stored;
+    }
+    method hex(): String {
+      return toHex(this.stored);
+    }
+  }
+
+  export fn same(data~4: Bytes): Bytes {
+    return data~4;
+  }
+
+  export fn decoded(data~5: Bytes): String {
+    let strict: String = (orelse(fromUtf8(data~5)^, "invalid")): String;
+    return %String.cat(%String.cat(strict, " "), fromUtf8Lossy(data~5));
+  }
+
+  var keptList: List<Bytes>;
+
+  export fn keepAll(parts: List<Bytes>): Void {
+    keptList = parts;
+  }
+
+  export fn keptAllHex(): String {
+    return keptList.join(",", (fn ~fn(b~2: Bytes): String {
+      return toHex(b~2);
+    }): Mapper<Bytes, String>);
+  }
+
+  export class Packet {
+    let payload: Bytes;
+    constructor constructor~4(payload~2: Bytes): Packet {
+      this.payload = payload~2;
+    }
+  }
+
+  export interface Sink {
+    abstract method take(data~6: Bytes): Void;
+  }
+
+  export fn feed(sink: Sink): Void {
+    sink.take(kept);
+  }
+
+  let box: Box;
+
+  fn counted(one: Int32): Int32 {
+    var n: Int32 = 0;
+    let next: fn (): Int32 = (fn ~fn~2(): Int32 [n] {
+      n = %Int32.add(n, 1);
+      return n;
+    }): fn (): Int32;
+    return %Int32.add(n, (orelse(%Int32.div(next(), one)^, 0)): Int32);
+  }
+
+  fn thrown(): Int32 {
+    var n~2: Int32 = 0;
+    let next~2: fn (): Int32 throws Bubble = (fn ~fn~3(): Int32 throws Bubble [n~2] {
+      n~2 = %Int32.add(n~2, 1);
+      return n~2;
+    }): fn (): Int32 throws Bubble;
+    return %Int32.add(n~2, (orelse(next~2()^, 0)): Int32);
+  }
+
+  init {
+    init ~console = getConsole(omitted);
+    init ~bytes = (bytes("0102")): Bytes;
+    init kept = new constructor~2().toBytes();
+    init keptList = (list()): List<Bytes>;
+    keep(~bytes);
+    init box = new constructor~3(held());
+    ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(heldHex(), " "), box.hex()), " "), ((value { let subject: Bytes? = heldIf(true); (if (isNull(subject)) box.bytes() else (nonNull(subject)): Bytes): Bytes }): Bytes).length().toString~2(omitted)));
+    ~console.log(counted(1).toString~2(omitted));
+    ~console.log(thrown().toString~2(omitted));
+  }
+}

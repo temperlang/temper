@@ -321,9 +321,12 @@ fn fixture_members(p: &Program) -> HashMap<String, Member> {
 /// Builtins the compiler gives, which core doesn't declare:
 /// `async`, Kotlin's `BuiltinOperatorId.Async`, and the state machines'
 /// helpers (Kotlin's `SafeAdaptGeneratorFn` and `CoroHelperSpecials`).
-const COMPILER_BUILTINS: [&str; 4] = [
+const COMPILER_BUILTINS: [&str; 7] = [
     "async",
     "awakeUpon",
+    "bytesFromHost",
+    "bytesToHost",
+    "fromValidUtf8",
     "getPromiseResultSync",
     "safeAdaptGeneratorFn",
 ];
@@ -346,7 +349,7 @@ fn the_fixture_matches_core_temper() {
     // `Int32.signum` and `listedReduceFromIndex`, which core writes in
     // Temper, and the `apply`s of core's `@fun` interfaces, which name
     // callbacks' roles, as `Mapper`.
-    assert_eq!(fixture.len(), 133);
+    assert_eq!(fixture.len(), 207);
     let core = core_members();
     let mut names: Vec<&String> = fixture.keys().collect();
     names.sort();

@@ -478,7 +478,8 @@ try:
     _record = _decode(_Record.json_adapter(), '{"name": "Bo", "is-active": false, "score": 2, "big": 7, "nickname": "B", "points": []}')
 except Exception:
     raise BaseException('panic')
-_console.log(f"{_record.name} {_boolean_to_string(_record.active)} {'none' if (_subject := _record.nickname) is None else _subject} {len(_record.points)}")
+_string = f'{_record.name} {_boolean_to_string(_record.active)} '
+_console.log(f"{_string}{'none' if (_subject := _record.nickname) is None else _subject} {len(_record.points)}")
 _t_0: str
 try:
     _decode(_Point.json_adapter(), '{"x": 1}')

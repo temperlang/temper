@@ -79,6 +79,8 @@ core, so a type core adds needs a row.
 | `AnyValue` | no, interface | yes | yes | no |
 | `Boolean` | no, private | no, class | no, `@mayDowncastTo(false)` | no |
 | `Bubble` | no, private | no | no, not an `AnyValue` | no |
+| `Bytes` | no, private (`hex"…"`, `BytesBuilder`) | no | no, `@mayDowncastTo(false)` | no |
+| `BytesBuilder` | `()` | no | no, `@mayDowncastTo(false)` | no |
 | `Console` | no, interface (`getConsole(name)`, `console`) | yes | no, connected | no |
 | `DoneResult<T>` | no, private (`doneResult()`) | no | no, type arguments | no |
 | `Empty` | no, private (`empty()`) | no | no, connected | no |
@@ -119,11 +121,12 @@ a bound may be `T extends Equatable<T>` (the builtin types that are
 `Null` is gone: null has no type of its own ([typing.md](typing.md),
 "Null").
 
-Statics: `String.fromCodePoint`, `.fromCodePoints` and `.begin`,
-`StringIndex.none`, `Float64.e` and `.pi`, and `List.of`.
+Statics: `String.fromCodePoint`, `.fromCodePoints`, `.fromUtf8`,
+`.fromUtf8Lossy` and `.begin`, `StringIndex.none`, `Float64.e`, `.pi`,
+`.fromBits` and `.fromFloat32Bits`, `Bytes.concat`, and `List.of`.
 
 The host supplies `Boolean`, `Int32`, `Int64`, `Float64`, `String`,
-`List`, `ListBuilder`, `Listed`, `Map`, `MapBuilder`, `Mapped`, `Pair`,
+`Bytes`, `BytesBuilder`, `List`, `ListBuilder`, `Listed`, `Map`, `MapBuilder`, `Mapped`, `Pair`,
 `StringBuilder`, the string indices, `Empty`,
 the generators and their results, `Promise`, `PromiseBuilder`, and
 `Console`, each `@connected` in core. That refuses `is` and `as` for

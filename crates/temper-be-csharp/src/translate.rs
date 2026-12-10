@@ -103,6 +103,7 @@ const NAMESPACES: &[(&str, &str)] = &[
         "Microsoft.VisualStudio.TestTools.UnitTesting",
     ),
     ("Async", "TemperLang.Core"),
+    ("BytesSupport", "TemperLang.Core"),
     ("Core", "TemperLang.Core"),
     ("CultureInfo", "System.Globalization"),
     ("Enumerable", "System.Linq"),
@@ -2299,8 +2300,13 @@ impl<'a> Translator<'a> {
                 }
                 return self.sink(value, place, out);
             }
-            Node::Panic {} => {
-                out.extend(self.panic());
+            Node::Panic { message } => {
+                let message = match message {
+                    Some(message) => self.value_after(message, out)?,
+                    None => Expr::Str("panic".into()),
+                };
+                let panic = self.panic(message);
+                out.extend(panic);
                 return Ok(());
             }
             Node::Bubble { .. } | Node::Error { .. } if matches!(place, Sink::Drop) => {
@@ -2456,9 +2462,9 @@ impl<'a> Translator<'a> {
     /// `panic()`: the process ends at once, as no `catch` can stop it;
     /// Kotlin's throws, which an `orelse` catches. The `throw` after it
     /// tells C# that nothing after it runs.
-    fn panic(&mut self) -> Vec<Stmt> {
+    fn panic(&mut self, message: Expr) -> Vec<Stmt> {
         let env = self.class("Environment");
-        let fail = env.method("FailFast", vec![Expr::Str("panic".into())]);
+        let fail = env.method("FailFast", vec![message]);
         let unreachable = self.construct("InvalidOperationException", Vec::new());
         vec![Stmt::Expr(fail), Stmt::Throw(unreachable)]
     }
@@ -2468,7 +2474,8 @@ impl<'a> Translator<'a> {
         let mut n = 1;
         loop {
             let name = format!("{base}{n}");
-            if !self.whole.taken.contains(&name) && self.taken.insert(name.clone()) {
+            let bare = name.trim_start_matches('@').to_string();
+            if !self.whole.taken.contains(&bare) && self.taken.insert(bare) {
                 return name;
             }
             n += 1;
@@ -2480,7 +2487,7 @@ impl<'a> Translator<'a> {
     /// branch.
     fn needs_statements(&self, id: NodeId) -> bool {
         match self.p.nodes.get(id) {
-            Node::OrElse { .. } | Node::BlockValue { .. } | Node::Panic {} => true,
+            Node::OrElse { .. } | Node::BlockValue { .. } | Node::Panic { .. } => true,
             Node::IfValue { then, els, .. } => {
                 self.needs_statements(then) || self.needs_statements(els)
             }
@@ -3037,6 +3044,10 @@ impl<'a> Translator<'a> {
             Node::Int64Lit { value } => Expr::Long(value),
             Node::Float64Lit { value } => Expr::Float(value),
             Node::StringLit { value } => Expr::Str(p.strings.get(value).to_string()),
+            Node::BytesLit { hex } => {
+                let hex = Expr::Str(p.strings.get(hex).to_string());
+                self.class("Convert").method("FromHexString", vec![hex])
+            }
             Node::TypeValue { of } => Expr::name(match p.types.get(of) {
                 TypeData::Scalar(s) => match s {
                     Scalar::Void => "typeof(void)",
@@ -3588,9 +3599,8 @@ impl<'a> Translator<'a> {
                 s,
                 Scalar::Boolean | Scalar::Int32 | Scalar::Int64 | Scalar::Float64
             ),
-            // String indices are ints.
             TypeData::Nominal { decl, .. } => {
-                connected::lookup_type(&self.qname(decl)).is_some_and(|c| c.namespace.is_empty())
+                connected::lookup_type(&self.qname(decl)).is_some_and(|c| c.value)
             }
             _ => false,
         }
