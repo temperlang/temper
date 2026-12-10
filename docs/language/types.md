@@ -1751,16 +1751,14 @@ in std: see [`std/collections`](../std/collections.md).
 
 ## Function Types
 
-The keyword `fn` is used to denote function values and types.
-
-| Example | Means |
-| ------- | ----- |
-| `fn (): Void` | Type for a function that takes no arguments and returns no value |
-| `fn (Int): Int` | Type for a function that takes one integer and returns an integer |
-| `fn<T> (T): List<T>` | Type for a generic function with a type parameter `<T>` |
-| `fn (...Int): Boolean` | Type for a function that takes any number of integers |
-
-Source: [*Types.kt*](https://github.com/temperlang/temper/blob/kotlin-final/fundamentals/src/commonMain/kotlin/lang/temper/type/Types.kt), in Temper's previous compiler.
+The keyword `fn` denotes function values, as `fn (x: Int): Int { x + 1 }`.
+Function types are named: each is a
+[functional interface](#functional-interface), as core's `Mapper<Int,
+Int>` for a function that takes an *Int* and returns an *Int*. A bare
+function type, as `fn (Int): Int`, is an error: name it with core's
+`@fun` interface or your own. A function literal or a function's name
+takes the interface its place wants, as `let f: Mapper<Int, Int> = fn
+(x) { x + 1 };`, and one where no interface is wanted is an error.
 
 ## *interface Function*
 
@@ -1882,13 +1880,34 @@ interface InterfaceName<
 
 Functional interfaces, aka `@fun` interfaces, have the following restrictions:
 
+- Only an interface may be `@fun`, not a class.
 - Their only allowed supertype is [type/AnyValue].
-- They may declare only one method, named *apply*.
+- They may declare only one method, named *apply*, which is abstract
+  (no body) and has no optional parameters.
 - The interface may declare type parameters but the method may not.
 - They may not declare properties, getters, setters, or statics.
   This includes members implicitly added by macros like `@json`.
 - A functional interface may not be used with runtime type operators:
-  [builtin/is] or [builtin/as].
+  [builtin/is] or [builtin/as], nor a `when` branch's `is`. Its values
+  are still *AnyValue*s, but none gets one back from an *AnyValue*.
+- Its values have no member but *apply*: no `toString`, so `"${p}"` is
+  an error too, and no `==`.
+- No class or interface may extend one.
+
+A function literal, or a reference to a declared function or method,
+takes the functional interface its place wants, if it fits *apply*:
+each parameter takes at least what *apply*'s does, the result is at
+most what *apply*'s is, and it may fail only if *apply* may. Two
+functional interfaces are different types even where their methods
+match, so `Check(p)` converts a `Pred` value `p` to a `Check`, as it
+does any function value that fits `Check`'s *apply*; `new Check(p)` is
+an error.
+
+Core names the roles its callbacks play, so its members take
+`Mapper<T, R>`, `Predicate<T>`, `Comparator<T>`, `Accumulator<A, T>`,
+`Consumer<T>`, `Supplier<T>`, `EntryMapper<K, V, R>`, and
+`EntryConsumer<K, V>`; `ls.filter { x => x > 0 }` passes a
+`Predicate<Int>`.
 
 > [!NOTE]
 > These restrictions allow translating functional interface types to
@@ -2228,7 +2247,7 @@ and parameters.  *NominalTypes* include all these:
 Boolean         // A builtin type
 List<T?>        // A parameterized type
 C               // A nominal type, assuming a definition like `class C` is in scope.
-fn (Int): Int   // A type for functions that take an Int and return an Int
+Mapper<Int, Int> // A @fun interface's type, for functions that take an Int and return an Int
 // ⏸️
 ```
 
@@ -2242,7 +2261,7 @@ Static types have more nuance than type tags.
 | `C`          | `C`          |
 | `Boolean`    | `Boolean`    |
 | `List<Int>`  | `List`       |
-| `fn(): Void` | `Function`   |
+| `Mapper<Int, Int>` | `Function` |
 
 As you can see, all function values have the same type tag, *Function*, and a generic class's
 corresponding type tag has the type parameters erased.

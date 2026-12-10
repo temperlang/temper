@@ -1,12 +1,15 @@
 package async_turns;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Function;
-import java.util.function.IntConsumer;
+import java.util.function.IntBinaryOperator;
 import java.util.function.IntFunction;
+import java.util.function.IntPredicate;
+import java.util.function.Predicate;
 import java.util.function.Supplier;
 import java.util.logging.Logger;
 import temper.core.Core;
@@ -21,6 +24,7 @@ public final class AsyncTurnsGlobal {
     private AsyncTurnsGlobal() {}
 
     static final Console console;
+    public static final Wide wideSum;
     static final Counter c;
     static final CompletableFuture<Integer> gateA;
     static final CompletableFuture<Integer> gateB;
@@ -54,7 +58,7 @@ public final class AsyncTurnsGlobal {
         return make.get();
     }
 
-    public static Generator<Optional<? super Object>> ticks(int n, IntConsumer each) {
+    public static Generator<Optional<? super Object>> ticks(int n, Tick each) {
         Supplier<Generator<Optional<? super Object>>> fn = () -> {
             class CaseIndexCell {
                 int value;
@@ -83,7 +87,7 @@ public final class AsyncTurnsGlobal {
                             }
                             break;
                         case 2:
-                            each.accept(i.value);
+                            each.apply(i.value);
                             caseIndex.value = 3;
                             return new ValueResult<>(Optional.empty());
                         case 3:
@@ -98,6 +102,42 @@ public final class AsyncTurnsGlobal {
             return Core.safeAdaptGeneratorFn(convertedCoroutine::apply);
         };
         return generated(fn);
+    }
+
+    public static List<Integer> passing(List<Integer> items, IntPredicate test) {
+        return Core.listFilterInt(items, test);
+    }
+
+    public static List<Integer> keptOr(List<Integer> items, @Nullable Predicate<Integer> test) {
+        if (test != null) {
+            return Core.listFilterInt(items, test::test);
+        } else {
+            return items;
+        }
+    }
+
+    public static List<Integer> orderedBy(List<Integer> items, Comparator<Integer> order) {
+        return Core.listSortedInt(items, order::compare);
+    }
+
+    public static <TIn, TOut> List<TOut> mappedAll(List<TIn> items, Function<TIn, TOut> f) {
+        return Core.listMapObjToObj(items, f);
+    }
+
+    public static IntPredicate above(int n) {
+        return i -> i > n;
+    }
+
+    public static int guarded(Risky f, int n) {
+        try {
+            return f.apply(n);
+        } catch (RuntimeException ignored) {
+            return -1;
+        }
+    }
+
+    public static int wideApplied(Wide f) {
+        return f.apply(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17);
     }
 
     static <T> Generator<T> startedAt(int start, IntFunction<Generator<T>> make) {
@@ -224,6 +264,20 @@ public final class AsyncTurnsGlobal {
         t.get();
         t.get();
         t.get();
+        List<Integer> passed = passing(List.<Integer>of(1, 2, 3), i -> i != 2);
+        console.log("passing " + passed.size());
+        wideSum = (a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13, a14, a15, a16, a17) -> a1 + a2 + a3 + a4 + a5 + a6 + a7 + a8 + a9 + a10 + a11 + a12 + a13 + a14 + a15 + a16 + a17;
+        Risky fn4 = n -> {
+            if (n > 0) {
+                return n * 2;
+            } else {
+                throw Core.bubble();
+            }
+        };
+        Risky risky = fn4;
+        List<Integer> down = orderedBy(List.<Integer>of(2, 3, 1), (a, b) -> b - a);
+        List<String> tagged = mappedAll(List.<Integer>of(1, 2), i -> "#" + i);
+        console.log("shapes " + keptOr(List.<Integer>of(1, 2, 3), null).size() + " " + keptOr(List.<Integer>of(1, 2, 3), above(1)::test).size() + " " + Core.listGet(down, 0) + " " + Core.listGet(tagged, 1) + " " + guarded(risky, 0) + " " + guarded(risky, 4) + " " + wideApplied(wideSum));
         console.log("fibonacci " + shown(take(fibonacci(), 10)));
         console.log("collatz " + shown(take(collatz(6), 100)));
         Generator<Integer> fib = fibonacci();
@@ -232,7 +286,7 @@ public final class AsyncTurnsGlobal {
         c = new Counter();
         gateA = new CompletableFuture<>();
         gateB = new CompletableFuture<>();
-        Supplier<Generator<Optional<? super Object>>> fn2 = () -> {
+        Supplier<Generator<Optional<? super Object>>> fn7 = () -> {
             class CaseIndexCell {
                 int value;
             }
@@ -289,8 +343,8 @@ public final class AsyncTurnsGlobal {
             };
             return Core.safeAdaptGeneratorFn(convertedCoroutine::apply);
         };
-        Core.runAsync(fn2);
-        Supplier<Generator<Optional<? super Object>>> fn3 = () -> {
+        Core.runAsync(fn7);
+        Supplier<Generator<Optional<? super Object>>> fn8 = () -> {
             class CaseIndexCell {
                 int value;
             }
@@ -347,8 +401,8 @@ public final class AsyncTurnsGlobal {
             };
             return Core.safeAdaptGeneratorFn(convertedCoroutine::apply);
         };
-        Core.runAsync(fn3);
-        Supplier<Generator<Optional<? super Object>>> fn4 = () -> {
+        Core.runAsync(fn8);
+        Supplier<Generator<Optional<? super Object>>> fn9 = () -> {
             class CaseIndexCell {
                 int value;
             }
@@ -370,6 +424,6 @@ public final class AsyncTurnsGlobal {
             };
             return Core.safeAdaptGeneratorFn(convertedCoroutine::apply);
         };
-        Core.runAsync(fn4);
+        Core.runAsync(fn9);
     }
 }

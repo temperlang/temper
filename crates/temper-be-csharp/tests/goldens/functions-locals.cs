@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using TemperLang.Core;
+using BlockBody = System.Action;
 
 namespace Locals;
 
@@ -29,12 +30,14 @@ public static class LocalsGlobal
         return Listed.Join(s, "", (string v) => v);
     }
 
+    /// <param name="b"><c>T Supplier&lt;T&gt;()</c></param>
     internal static T NestBlock<T>(Func<T> b)
     {
         return b();
     }
 
-    internal static void NestBlockVoid(Action b)
+    /// <param name="b"><c>void BlockBody()</c></param>
+    internal static void NestBlockVoid(BlockBody b)
     {
         b();
     }

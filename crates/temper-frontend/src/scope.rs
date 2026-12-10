@@ -20,7 +20,7 @@ use crate::builtins::{Builtin, Constant, Function};
 use crate::core::{ROLE_MASK, let_parts};
 use std::collections::HashMap;
 use temper_syntax::names::{NameId, Names};
-use temper_syntax::tree::{NodeId, NodeKind, Tree};
+use temper_syntax::tree::{NodeId, NodeKind, Span, Tree};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub struct ScopeId(pub u32);
@@ -109,14 +109,22 @@ pub struct Symbol {
     /// Declared `var`, so it may be assigned.
     pub mutable: bool,
     pub exported: bool,
-    /// Where it's visible from: a block's locals other than functions and
-    /// classes, only after their declaration; everything else, everywhere
-    /// in its scope (0).
-    pub visible_from: u32,
+    /// Where in its scope it isn't visible: a block's locals other than
+    /// functions and classes, before their declaration ends; a module's
+    /// `var`, in its own initializer, as a local `var` is there; nothing
+    /// else, anywhere (empty).
+    pub hidden: Span,
     /// A class header's `@noProperty` input, which its class's
     /// initializers read by name, ahead of a member of the same name, and
     /// its methods don't see ([`Scopes::lookup`]).
     pub input: bool,
+}
+
+impl Symbol {
+    /// Whether it's visible at source position `pos` in its scope.
+    pub fn visible_at(&self, pos: u32) -> bool {
+        !(self.hidden.start..self.hidden.end).contains(&pos)
+    }
 }
 
 /// The result of a lookup.
@@ -193,7 +201,7 @@ impl Scopes {
                 decl,
                 mutable,
                 exported,
-                visible_from: 0,
+                hidden: Span::default(),
                 input: false,
             });
             scopes.hidden.insert(builtin, id);
@@ -262,7 +270,7 @@ impl Scopes {
             decl,
             mutable,
             exported,
-            visible_from: 0,
+            hidden: Span::default(),
             input: false,
         });
         id
@@ -280,7 +288,7 @@ impl Scopes {
             decl: None,
             mutable: false,
             exported: false,
-            visible_from: 0,
+            hidden: Span::default(),
             input: false,
         });
         id
@@ -291,8 +299,9 @@ impl Scopes {
         self.symbols[id.0 as usize].input = true;
     }
 
-    pub fn set_visible_from(&mut self, id: SymbolId, at: u32) {
-        self.symbols[id.0 as usize].visible_from = at;
+    /// Hides a symbol in part of its scope ([`Symbol::hidden`]).
+    pub fn hide(&mut self, id: SymbolId, hidden: Span) {
+        self.symbols[id.0 as usize].hidden = hidden;
     }
 
     /// Gives a symbol another name, as a pass that changes what a
@@ -341,7 +350,7 @@ impl Scopes {
             let scope = self.get(id);
             // Later declarations shadow earlier ones in the same scope.
             let visible =
-                |&&(n, b): &&(NameId, SymbolId)| n == name && self.symbol(b).visible_from <= pos;
+                |&&(n, b): &&(NameId, SymbolId)| n == name && self.symbol(b).visible_at(pos);
             let mut named = scope.names.iter().rev().filter(visible).map(|&(_, b)| b);
             let mut found = named.next();
             // A `@noProperty` input is what initializers read, ahead of a

@@ -8,6 +8,7 @@ namespace Reduce;
 
 public static class ReduceGlobal
 {
+    /// <param name="check"><c>bool Predicate&lt;T&gt;(T item)</c></param>
     internal static bool All<T>(IReadOnlyList<T> items, Func<T, bool> check)
     {
         bool fn(bool result, T it)

@@ -333,6 +333,16 @@ pub enum Stmt {
         extends: Option<Expr>,
         members: Vec<Member>,
     },
+    /// A `@fun` interface's JSDoc `@callback`, its type parameters'
+    /// `@template`s first, then its parameters' names and types, and its
+    /// result's unless it's `void`: a type, not a value, so only the
+    /// comment.
+    Callback {
+        name: String,
+        templates: Vec<String>,
+        params: Vec<(String, String)>,
+        result: Option<String>,
+    },
     /// A test, as Mocha runs it: `it(name, function () { … })`, making
     /// `test`, a new `class`, and running `body`, then, even if it threw,
     /// `test.softFailToHard()`.
@@ -645,7 +655,7 @@ pub fn module_mapped(m: &Module) -> MappedText {
     for (i, s) in m.body.iter().enumerate() {
         let function = matches!(
             s.bare(),
-            Stmt::Function { .. } | Stmt::Test { .. } | Stmt::Class { .. }
+            Stmt::Function { .. } | Stmt::Test { .. } | Stmt::Class { .. } | Stmt::Callback { .. }
         );
         let blank = if i == 0 {
             imported
@@ -814,6 +824,25 @@ fn stmt_at(out: &mut MappedText, s: &Stmt, depth: usize, span: Option<Span>) {
         Stmt::Return(None) => out.push_str("return;\n"),
         Stmt::Return(Some(e)) => {
             let _ = writeln!(out, "return {};", expr(e, TOP));
+        }
+        Stmt::Callback {
+            name,
+            templates,
+            params,
+            result,
+        } => {
+            out.push_str("/**\n");
+            let tags = (templates.iter())
+                .map(|t| format!("@template {t}"))
+                .chain([format!("@callback {name}")])
+                .chain(params.iter().map(|(n, t)| format!("@param {{{t}}} {n}")))
+                .chain(result.iter().map(|r| format!("@returns {{{r}}}")));
+            for t in tags {
+                indent(out, depth);
+                let _ = writeln!(out, " * {t}");
+            }
+            indent(out, depth);
+            out.push_str(" */\n");
         }
         Stmt::Function {
             export,

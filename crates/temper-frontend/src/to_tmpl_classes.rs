@@ -790,6 +790,12 @@ impl Translator<'_> {
             self.b.set_span(made, span, true);
             return made;
         }
+        // A function value whose signature only fits: an adapter.
+        if have_sig.is_some() && want_sig.is_some() {
+            let made = self.adapter(super::functions::Callee::Value(value), want, span);
+            self.b.set_span(made, span, true);
+            return made;
+        }
         let made = if is_subtype(self.b.program(), have, want) {
             self.b.upcast(want, value)
         } else if is_subtype(self.b.program(), want, have) {
@@ -1036,7 +1042,8 @@ impl Translator<'_> {
     }
 
     /// Reads a member of `object` (or of `this`, if `None`): a field, a
-    /// getter's value, or a static field.
+    /// getter's value, or a static field; or a method or static method as
+    /// a value.
     pub(super) fn read_member(&mut self, m: FNode, object: Option<FNode>, at: FNode) -> Tx<NodeId> {
         let m = self.accessor(m, false);
         let member = self.member(m, at)?;
@@ -1057,7 +1064,10 @@ impl Translator<'_> {
                 self.b.call_method(get, object, &[])
             }
             Member::Static(d) => return self.function_ref(d, at),
-            _ => return self.not_yet(at, "a method as a value"),
+            Member::Method(d) => {
+                let receiver = self.receiver(object, d, at)?;
+                return self.method_ref(d, receiver, at);
+            }
         };
         Ok(self.own(made, at))
     }
@@ -1199,6 +1209,9 @@ impl Translator<'_> {
 
     /// `new C(args)`.
     pub(super) fn new_object(&mut self, class: FNode, args: &[FNode], at: FNode) -> Tx<NodeId> {
+        if self.data(class) & crate::core::CLASS_FUN != 0 {
+            return self.fun_conversion(args, at);
+        }
         let decl = match self.classes.get(&class) {
             Some(&decl) => decl,
             None => match self.external_class(class, at)? {
@@ -1222,6 +1235,28 @@ impl Translator<'_> {
         values.extend(rest);
         let made = self.b.new_generic(ctor, &type_args, &values);
         Ok(self.own(made, at))
+    }
+
+    /// `Check(f)`, a `@fun` interface's conversion, which settling makes
+    /// `new Check(f)`: `f` as a `Check`, as [`fit`] makes it, which a
+    /// literal or reference takes as its own type, another function
+    /// value whose signature is the same gets by `FromFun` and `ToFun`,
+    /// which most backends write as nothing, and one whose signature
+    /// only fits, as `fn (Int32): Boolean` for a `fn (Int32): AnyValue`,
+    /// through an adapter, as hosts without variance need.
+    ///
+    /// [`fit`]: Self::fit
+    pub(super) fn fun_conversion(&mut self, args: &[FNode], at: FNode) -> Tx<NodeId> {
+        let &[f] = args else {
+            return self.not_yet(at, "a conversion's arguments");
+        };
+        let want = self.expr_ty(at)?;
+        let value = self.expr(f)?;
+        let made = self.fit(value, want);
+        if self.b.program().nodes.ty(made) != want {
+            return self.not_yet(at, "a conversion of another type");
+        }
+        Ok(made)
     }
 
     /// `a == b` (or `!=`, or a comparison) by a class's `@operator`

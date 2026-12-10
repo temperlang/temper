@@ -1,31 +1,34 @@
 tmpl 1 model 1 library `simple-locals` 0.0.0
 
-uses `temper-core`#9 0.0.0-alpha.0.0 {
-  interface Console#10 {
-    connected method log#11(message: String): Void;
+uses `temper-core`#2 0.0.0-alpha.0.0 {
+  fun interface Mapper#3<T#4, R#5> {
+    method apply#6(item: T#4): R#5;
   }
-  class Int32#13 {
-    connected method toString#14(radix?: Int32): String;
+  interface Console#14 {
+    connected method log#15(message: String): Void;
   }
-  connected fn getConsole#15(name?: String): Console#10;
+  class Int32#17 {
+    connected method toString#18(radix?: Int32): String;
+  }
+  connected fn getConsole#19(name?: String): Console#14;
 }
 
 module `simple-locals`#0 {
-  let ~console#12: Console#10;
+  let ~console#16: Console#14;
 
-  fn callIt#1(i#3: Int32, f#4: fn (Int32): Int32): Int32 {
-    return %Int32.mul(3, f#4(i#3));
+  fn callIt#1(i#8: Int32, f#9: Mapper#3<Int32, Int32>): Int32 {
+    return %Int32.mul(3, f#9(i#8));
   }
 
-  fn enclose#2(i#5: Int32): Void {
-    let result#6: Int32 = callIt#1(2, (fn ~fn#7(j#8: Int32): Int32 [i#5] {
-      return %Int32.add(i#5, j#8);
-    }): fn (Int32): Int32);
-    ~console#12.log#11(result#6.toString#14(omitted));
+  fn enclose#7(i#10: Int32): Void {
+    let result#11: Int32 = callIt#1(2, (fn ~fn#12(j#13: Int32): Int32 [i#10] {
+      return %Int32.add(i#10, j#13);
+    }): Mapper#3<Int32, Int32>);
+    ~console#16.log#15(result#11.toString#18(omitted));
   }
 
   init {
-    init ~console#12 = getConsole#15(omitted);
-    enclose#2(1);
+    init ~console#16 = getConsole#19(omitted);
+    enclose#7(1);
   }
 }

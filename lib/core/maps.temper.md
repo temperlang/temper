@@ -147,7 +147,7 @@ Key-value collections: `Pair`, the read-only view `Mapped`, the read-only
        * This method is more likely to change or be removed before Temper 1.0 than most
        */
       @connected
-      public forEach(func: fn (K, V): Void): Void;
+      public forEach(func: EntryConsumer<K, V>): Void;
     }
 
 ## Mapped extensions
@@ -160,7 +160,7 @@ Calls [func] on each key and value in the [snippet/type/Mapped].
 
     @extension("toListWith")
     @connected
-    export let mappedToListWith<K extends MapKey<K>, V, T>(mapped: Mapped<K, V>, func: fn (K, V): T): List<T> {
+    export let mappedToListWith<K extends MapKey<K>, V, T>(mapped: Mapped<K, V>, func: EntryMapper<K, V, T>): List<T> {
       mappedToListBuilderWith(mapped, func).toList()
     }
 
@@ -170,7 +170,7 @@ Calls [func] on each key and value in the [snippet/type/Mapped].
 
     @extension("toListBuilderWith")
     @connected
-    export let mappedToListBuilderWith<K extends MapKey<K>, V, T>(mapped: Mapped<K, V>, func: fn (K, V): T): ListBuilder<T> {
+    export let mappedToListBuilderWith<K extends MapKey<K>, V, T>(mapped: Mapped<K, V>, func: EntryMapper<K, V, T>): ListBuilder<T> {
       var builder = new ListBuilder<T>();
       mapped.forEach { key, value =>
         builder.add(func(key, value));

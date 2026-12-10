@@ -134,7 +134,9 @@ impl Settle {
                         self.subject(a, "subject", call)
                     };
                     let null_check = self.null_check(name, span, call);
-                    let reread = self.lib.add_name(NodeKind::RightName, name, span, a);
+                    // `a` again, where errors about it point.
+                    let a_span = self.lib.tree.span(a);
+                    let reread = self.lib.add_name(NodeKind::RightName, name, a_span, a);
                     statements.push(self.lib.add(
                         NodeKind::If,
                         span,
@@ -1943,7 +1945,12 @@ impl Settle {
                     },
                     "else_if" => {
                         let parts = self.if_parts(&passed)?;
-                        let span = self.lib.tree.span(*delegate);
+                        // From `else if` on, as the delegate starts at
+                        // the condition.
+                        let span = Span {
+                            start: self.lib.tree.span(*key).start,
+                            end: self.lib.tree.span(*delegate).end,
+                        };
                         self.lib.add(NodeKind::If, span, 0, &parts, *delegate)
                     }
                     _ => return None,

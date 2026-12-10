@@ -1,7 +1,6 @@
 // init.hpp
 #pragma once
 
-#include <temper-core/any_value.hpp>
 #include <temper-core/str.hpp>
 #include <functional>
 #include <memory>
@@ -13,16 +12,13 @@ namespace as_values {
 // optional.
 void global_init_init();
 
-struct StringSink;
 struct DelayedFunction;
 
-struct StringSink : public virtual temper::core::AnyValueBase {
-  virtual void apply(temper::core::Str const & s) const = 0;
-};
+using StringSink = std::function<void(temper::core::Str s)>;
 
 struct DelayedFunction : public std::enable_shared_from_this<DelayedFunction> {
-  std::function<void(temper::core::Str)> f;
-  static std::shared_ptr<DelayedFunction> make(std::function<void(temper::core::Str)> const & f);
+  StringSink f;
+  static std::shared_ptr<DelayedFunction> make(StringSink const & f);
   void callIt() const;
 };
 
@@ -53,11 +49,11 @@ static void hello(core::Str const & how) {
   core::Console::log(temper_globals::console.value, "Called " + how + "!");
 }
 
-static void callIt(std::function<void(core::Str)> const & f) {
+static void callIt(StringSink const & f) {
   f(TEMPER_STR("by a function"));
 }
 
-std::shared_ptr<DelayedFunction> DelayedFunction::make(std::function<void(core::Str)> const & f) {
+std::shared_ptr<DelayedFunction> DelayedFunction::make(StringSink const & f) {
   std::shared_ptr<DelayedFunction> self = std::make_shared<DelayedFunction>();
   self->f = f;
   return self;

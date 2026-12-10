@@ -5,7 +5,6 @@ import java.util.Formatter;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.function.Function;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -102,7 +101,7 @@ class Core {
     }
 
     static String regexCompiledReplace(
-        Regex regex, Object compiled, String sourceText, Function<Match, String> replaceText, RegexRefs refs
+        Regex regex, Object compiled, String sourceText, Replacer replacer, RegexRefs refs
     ) {
         InternalPattern internal = ((InternalPattern) compiled);
         Matcher matcher = internal.pattern.matcher(sourceText);
@@ -115,7 +114,7 @@ class Core {
             Match match = converter.convertGroups(matcher);
             String replacement = null;
             try {
-                replacement = replaceText.apply(match);
+                replacement = replacer.apply(match);
             } catch (RuntimeException ignored) {
             }
             if (replacement != null) {

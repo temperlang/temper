@@ -7,19 +7,15 @@ local function hello(how)
   temper.log("Called " .. how .. "!")
 end
 
----@class as-values.StringSink
----@field apply fun(self: as-values.StringSink, s: string)
+---@alias as-values.StringSink fun(s: string)
 
----@class as-values.StringSink.type: temper.Type
-local StringSink = temper.type("as-values.StringSink")
-
----@param f fun(arg0: string)
+---@param f as-values.StringSink
 local function callIt(f)
   f("by a function")
 end
 
 ---@class as-values.DelayedFunction
----@field f fun(arg0: string)
+---@field f as-values.StringSink
 ---@field callIt fun(self: as-values.DelayedFunction)
 
 ---@class as-values.DelayedFunction.type: temper.Type
@@ -27,7 +23,7 @@ end
 local DelayedFunction = temper.type("as-values.DelayedFunction")
 
 ---@param this as-values.DelayedFunction
----@param f fun(arg0: string)
+---@param f as-values.StringSink
 function DelayedFunction.constructor(this, f)
   this.f = f
 end

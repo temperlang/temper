@@ -230,15 +230,17 @@ x__2 * 10;
 interactive#5: void
 $ translate(3, "py")
 # interactive/interactive/interactive.py
-from temper_core import int_add as _int_add, int_mul as _int_mul
+from temper_core import int_add as _int_add
 
 __all__ = ()
 
 _x: int = 1
 _x2: int = _int_add(_x, 1)
-_int_mul(_x2, 10)
 interactive#6: void
 ```
+
+A value alone, as `x * 10`, runs only what of it may do something, so
+here it's gone from the translation.
 
 What they show is printed when they run, so an input's other output
 comes before or after it as the calls are. A failed call, as

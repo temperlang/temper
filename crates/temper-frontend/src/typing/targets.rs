@@ -302,7 +302,27 @@ impl Settle {
             let wanted = self.wanted_type(call, forced)?;
             return Ok(wanted.and_then(|t| self.wanted_element(t)));
         }
-        let is_literal = self.lib.tree.kind(args[index]) == NodeKind::Fn;
+        // A generic call given type arguments, as `ls.map<String> { x =>
+        // … }` or `keep<Pred>(isPos)`, wants what they make its
+        // parameters, for any argument.
+        if let Some((type_args, values)) = self.split_type_args(args) {
+            if !type_args.is_empty() {
+                let Some(at) = values.iter().position(|&v| v == args[index]) else {
+                    return Ok(None);
+                };
+                let Some(params) = self.wanted_literal_arg(call, forced)? else {
+                    return Ok(None);
+                };
+                let placed = self.placed_params(&params, &values);
+                let t = params.get(placed[at]).map(|p| p.ty);
+                return Ok(t.filter(|&t| self.typing.types.is_known(t)));
+            }
+        }
+        // A function's reference, as `id` or `show` in `ns.map(id)`, is
+        // solved with the call, as a literal is.
+        let is_literal = self.lib.tree.kind(args[index]) == NodeKind::Fn
+            || (self.generic_reference(args[index], forced)?).is_some_and(|r| r.given.is_empty())
+            || self.is_fn_reference(args[index], forced)?;
         // A list literal, as `[]` or `[new Sub()]` where a `List<Super<T>>`
         // is wanted, takes a generic function's type parameters as solved
         // from all the arguments, as a function literal does.
@@ -353,7 +373,11 @@ impl Settle {
             // type given its type arguments.
             Some(Builtin::Function(Function::New)) => match self.new_class(args) {
                 Some(class) => Some((self.constructor_type(class), 1)),
-                None => match self.builtin_new_params(args) {
+                // A conversion to core's `@fun` interface, as `Mapper(f)`,
+                // or a builtin type's constructor.
+                None => match (self.builtin_conversion_params(call, forced)?)
+                    .or_else(|| self.builtin_new_params(args))
+                {
                     Some(params) => Some((params, 1)),
                     // A generic class's, solved, for a literal.
                     None if literal => (self.wanted_literal_arg(call, forced)?).map(|p| (p, 1)),

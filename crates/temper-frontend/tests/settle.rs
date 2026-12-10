@@ -175,6 +175,34 @@ fn core_connects_only_builtins() {
     });
 }
 
+/// An imported function passed where a `@fun` interface is wanted, as
+/// `filter`'s `Predicate<Int>`, is a reference like a local one (F5
+/// `target-typed-values`), so it takes that interface; held untyped,
+/// it's an import's binding.
+#[test]
+fn imported_function_passed_to_filter() {
+    with_stack(|| {
+        let mut library = Library::new();
+        let main = "let { isPos } = import(\"./lib/\");\n\
+                    let kept = [1, -2, 3].filter(isPos);\n\
+                    let p: Predicate<Int> = isPos;\n\
+                    console.log(\"${kept.length} ${p(-1)}\");";
+        library.add_file("app/main.temper", main, SourceKind::Standalone);
+        let lib = "export let isPos(x: Int): Boolean { x > 0 }";
+        library.add_file("app/lib/lib.temper", lib, SourceKind::Standalone);
+        let settled = settle(library);
+        let messages: Vec<String> = (settled.library.diagnostics.iter())
+            .map(|d| d.message.text())
+            .collect();
+        assert_eq!(messages, Vec::<String>::new());
+        let run = run(&settled, Some(1_000_000));
+        assert_eq!(
+            (run.output, run.failure),
+            (vec!["2 false".to_string()], None)
+        );
+    });
+}
+
 /// Imports between modules, which the cases' single files can't show.
 #[test]
 fn imports_across_modules() {
@@ -318,7 +346,7 @@ fn bodiless_generic_functions_across_modules() {
             let std = format!("@connected\nexport let firstOf<T>(xs: List<T>): T{body}");
             let lib = format!(
                 "export interface Animal {{}}\nexport class Dog extends Animal {{}}\n\
-                 @connected\nexport let mapAll<T, O>(xs: List<T>, transform: fn (T): O): List<O>{body}\n\
+                 @connected\nexport let mapAll<T, O>(xs: List<T>, transform: Mapper<T, O>): List<O>{body}\n\
                  @connected\nexport let pick<T extends Animal>(x: T): T{body}"
             );
             let std = [("gen/gen.temper", std.as_str())];
@@ -411,10 +439,11 @@ fn tests_and_asserts() {
         library.add_file("main.temper", main, SourceKind::Standalone);
         assert_eq!(library.missing_imports(), ["-std-/testing"]);
         let testing = "export class Test {\n\
-                         public assert(ok: Boolean, message: fn (): String): Void { if (!ok) { messages.add(message()) } }\n\
+                         public assert(ok: Boolean, message: Supplier<String>): Void { if (!ok) { messages.add(message()) } }\n\
                          public messages: ListBuilder<String> = new ListBuilder<String>();\n}\n\
-                       export let runTestCases(cases: List<Pair<String, fn (Test): Void>>): String {\n\
-                         cases.map { (c): String => let t = new Test(); let f = c.value; f(t); \"${c.key}: ${t.messages.join(\", \") { it => it }}\" }\n\
+                       @fun export interface TestFun(test: Test): Void throws Bubble;\n\
+                       export let runTestCases(cases: List<Pair<String, TestFun>>): String {\n\
+                         cases.map { (c): String => let t = new Test(); let f = c.value; f(t) orelse void; \"${c.key}: ${t.messages.join(\", \") { it => it }}\" }\n\
                            .join(\"\\n\") { it => it }\n}";
         library.add_file(
             "-std-/testing/testing.temper",
@@ -488,9 +517,8 @@ fn regex_literals() {
 
 /// A function literal, and a reference to a declared function or method,
 /// takes the `@fun` interface its place wants as its type, where it fits,
-/// as tmpl will need; a value of a bare function type, or with no
-/// interface wanted, keeps its function type (notes/typing.md, "Fun
-/// interfaces").
+/// as tmpl will need; a declared function keeps its function type
+/// (notes/typing.md, "Fun interfaces").
 #[test]
 fn fun_values_take_their_interface() {
     with_stack(|| {
@@ -502,10 +530,7 @@ fn fun_values_take_their_interface() {
                     let p: Pred = isPos;\n\
                     let q: Pred? = fn (x) { x > 1 };\n\
                     let r = keep(isPos) && keep { x => x > 2 };\n\
-                    let s: Pred = new K().big;\n\
-                    let f: fn (Int): Boolean = isPos;\n\
-                    let g: Pred = f;\n\
-                    let h: fn (String): Boolean = fn (x) { x == \"\" };";
+                    let s: Pred = new K().big;";
         library.add_file("main.temper", main, SourceKind::Standalone);
         let settled = settle(library);
         let messages: Vec<String> = (settled.library.diagnostics.iter())
@@ -520,7 +545,7 @@ fn fun_values_take_their_interface() {
             let kind = lib.tree.kind(node);
             let is_fn_value = kind == NodeKind::Fn
                 || (kind == NodeKind::RightName
-                    && matches!(lib.source_text(lib.tree.span(node)), "isPos" | "big" | "f"));
+                    && matches!(lib.source_text(lib.tree.span(node)), "isPos" | "big"));
             if let Some(t) = typing.expr(node).filter(|_| is_fn_value) {
                 let text = lib.source_text(lib.tree.span(node));
                 let text = text.split_whitespace().collect::<Vec<_>>().join(" ");
@@ -535,12 +560,9 @@ fn fun_values_take_their_interface() {
                 "@fun interface Pred(x: Int): Boolean: fn (Int32): Boolean",
                 "big(x: Int): Boolean { x > 9 }: fn (Int32): Boolean",
                 "big: Pred",
-                "f: fn (Int32): Boolean",
-                "fn (x) { x == \"\" }: fn (String): Boolean",
                 "fn (x) { x > 1 }: Pred",
                 "isPos: Pred",
                 "isPos: Pred",
-                "isPos: fn (Int32): Boolean",
                 "let isPos(x: Int): Boolean { x > 0 }: fn (Int32): Boolean",
                 "let keep(p: Pred): Boolean { p(1) }: fn (Pred): Boolean",
                 "pick(): Pred { big }: fn: Pred",
@@ -571,7 +593,7 @@ fn calls_resolve_to_what_they_call() {
                     class Dog(public name: String) extends Named {}\n\
                     @auto(\"==\") class P(public x: Int) {}\n\
                     let same<T>(a: T, b: T): Boolean { a == b }\n\
-                    let apply(f: fn (Int): Int): Int { f(1) }\n\
+                    let apply(f: Mapper<Int, Int>): Int { f(1) }\n\
                     let a = new Loose(1);\n\
                     let s: String? = \"s\";\n\
                     let ls = [1, 2];\n\

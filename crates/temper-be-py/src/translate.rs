@@ -439,8 +439,22 @@ impl<'a> Translator<'a> {
                     quote |= q;
                     texts.push(t);
                 }
+                if self.fun_alias(decl) {
+                    // A `@fun` interface is its `TypeAlias`, quoted before
+                    // it's defined.
+                    let Expr::Name(name) = self.top(decl) else {
+                        return not_yet("a @fun interface's alias");
+                    };
+                    quote |= self.is_here(decl) && !self.defined.contains(&decl);
+                    return Ok(match texts.is_empty() {
+                        true => (name, quote),
+                        false => (format!("{name}[{}]", texts.join(", ")), quote),
+                    });
+                }
                 if self.p.decls.get(decl).facts.contains(Facts::FUN) {
-                    // A `@fun` interface is its function type, as Kotlin's.
+                    // Core's, or one whose alias can't take its type
+                    // arguments in order, is its function type, as
+                    // Kotlin's.
                     let Some(sig) = temper_tmpl::analysis::fun_signature(self.p, ty) else {
                         return not_yet("a @fun interface's signature");
                     };
@@ -535,6 +549,55 @@ impl<'a> Translator<'a> {
             format!("{callable}[[{}], {result}]", texts.join(", ")),
             quote | q,
         ))
+    }
+
+    /// Whether a `@fun` interface is a `TypeAlias` of its `Callable`,
+    /// `IntOp: TypeAlias = Callable[[int], int]`: all but core's, and a
+    /// generic one's only where its `apply`'s signature names its type
+    /// parameters first in their order, as a generic alias takes its
+    /// type arguments in the order its `TypeVar`s first appear.
+    fn fun_alias(&self, decl: DeclId) -> bool {
+        let p = self.p;
+        if !p.decls.get(decl).facts.contains(Facts::FUN)
+            || (is_external(p, decl) && library_of(p, decl) == "core")
+        {
+            return false;
+        }
+        let Some(s) = (temper_tmpl::analysis::fun_apply(p, decl)).and_then(|a| p.signature(a))
+        else {
+            return false;
+        };
+        let mut seen = Vec::new();
+        for &t in s.params.iter().chain([&s.result]) {
+            type_params_in(p, t, &mut seen);
+        }
+        seen == p.decls.type_params(decl)
+    }
+
+    /// A `@fun` interface's `TypeAlias`, quoted where its `Callable` names
+    /// a class not yet defined, then its docstring naming its parameters,
+    /// which a `Callable` can't: "Parameters: `left`, `right`.", or none.
+    fn fun_alias_stmts(&mut self, decl: DeclId) -> R<Vec<Stmt>> {
+        let Some(apply) = temper_tmpl::analysis::fun_apply(self.p, decl) else {
+            return not_yet("a @fun interface without its apply");
+        };
+        let (text, quote) = self.callable(self.p.decls.get(apply).ty)?;
+        let alias = self.import("typing", "TypeAlias");
+        let mut out = vec![Stmt::Assign {
+            target: Expr::name(self.name(decl)),
+            ann: Some(alias),
+            value: match quote {
+                true => Expr::Str(text),
+                false => Expr::name(text),
+            },
+        }];
+        let names = temper_tmpl::analysis::param_names(self.p, apply);
+        if !names.is_empty() {
+            let names: Vec<String> = names.iter().map(|n| format!("`{n}`")).collect();
+            let doc = format!("Parameters: {}.", names.join(", "));
+            out.push(Stmt::Expr(Expr::Str(doc)));
+        }
+        Ok(out)
     }
 
     /// Items' type parameters as `TypeVar`s, which Python declares
@@ -717,7 +780,13 @@ impl<'a> Translator<'a> {
                     self.defined.insert(decl);
                     done.insert(decl);
                 }
-                // A `@fun` interface is only its function type.
+                // A `@fun` interface is a `TypeAlias` of its function type,
+                // or where it can't be, only its function type.
+                Node::Interface { decl, .. } if self.fun_alias(decl) => {
+                    body.extend(self.fun_alias_stmts(decl)?);
+                    self.defined.insert(decl);
+                    done.insert(decl);
+                }
                 Node::Interface { decl, .. }
                     if self.p.decls.get(decl).facts.contains(Facts::FUN) => {}
                 // A std class connected to a Python type (`Date`, as
@@ -747,9 +816,9 @@ impl<'a> Translator<'a> {
     }
 
     /// The names a module exports, for `__all__`, in order: its exported
-    /// functions, classes, interfaces, and `let`s, but not a `@fun`
-    /// interface, which is only its function type, nor a std class
-    /// connected to a Python type, which isn't declared.
+    /// functions, classes, interfaces (a `@fun` interface's alias), and
+    /// `let`s, but not a `@fun` interface that's only its function type,
+    /// nor a std class connected to a Python type, which isn't declared.
     fn exports(&self, module: &Module) -> Vec<String> {
         let p = self.p;
         (module.items.iter())
@@ -764,7 +833,7 @@ impl<'a> Translator<'a> {
             .filter(|&decl| {
                 let facts = p.decls.get(decl).facts;
                 facts.contains(Facts::EXPORTED)
-                    && !facts.contains(Facts::FUN)
+                    && (!facts.contains(Facts::FUN) || self.fun_alias(decl))
                     && !self.connected_type(decl)
             })
             .map(|decl| self.name(decl))
@@ -959,6 +1028,17 @@ impl<'a> Translator<'a> {
         self.bindings.rebound.get(&self.name(local)).copied()
     }
 
+    /// Whether a value is a function literal, or may be one as an `if`'s
+    /// branch, a lambda whose parameters only an annotation types.
+    fn holds_literal(&self, value: NodeId) -> bool {
+        match self.p.nodes.get(value) {
+            Node::FunctionLiteral { .. } => true,
+            Node::IfValue { then, els, .. } => self.holds_literal(then) || self.holds_literal(els),
+            Node::ToFun { value } | Node::FromFun { value } => self.holds_literal(value),
+            _ => false,
+        }
+    }
+
     /// Whether a type is core's `ListBuilder`'s or `MapBuilder`'s, or
     /// std's `Queue`'s, whose element types are invariant.
     fn mutable_collection(&self, ty: TypeId) -> bool {
@@ -1092,7 +1172,7 @@ impl<'a> Translator<'a> {
         };
         let writes = module_writes(p, id);
         // One passed where core's method wants a function that gives back
-        // its receiver's type parameter, as `reduce`'s `fn (T, T): T`, is a
+        // its receiver's type parameter, as `reduce`'s `Accumulator<T, T>`, is a
         // `def`, as Kotlin's always are: a lambda's parameters take the
         // type pyright solves from the receiver, which it may narrow to
         // literals (`Literal[2, 3, 4]`) that the result then doesn't fit,
@@ -1765,7 +1845,8 @@ impl<'a> Translator<'a> {
                         // that leaves them to where it goes, as std's
                         // `Queue`'s (else `with_type_args` casts it), and
                         // casts, as `cast_by_type` gives its argument's type
-                        // where that's a supertype, also under `orelse`.
+                        // where that's a supertype, also under `orelse`, and
+                        // list literals of function literals.
                         let ty = p.decls.get(local).ty;
                         let mut value = init;
                         while let Node::OrElse { body, .. } = p.nodes.get(value) {
@@ -1782,6 +1863,18 @@ impl<'a> Translator<'a> {
                                     )
                             }
                             Node::As { .. } => true,
+                            // A list literal of function literals, whose
+                            // parameters' types only an annotation gives.
+                            Node::ListLit { items } => (p.nodes.list(items).iter())
+                                .any(|&k| matches!(p.nodes.get(k), Node::FunctionLiteral { .. })),
+                            // Or a block's function literal, as a method
+                            // reference's adapter after its receiver, a
+                            // lambda that only an annotation types.
+                            Node::BlockValue { value, .. } => {
+                                matches!(p.nodes.get(value), Node::FunctionLiteral { .. })
+                            }
+                            // Or an `if`'s branch's, as a conversion's.
+                            Node::IfValue { .. } | Node::ToFun { .. } => self.holds_literal(value),
                             // Or a builder made from a list literal, which
                             // pyright may take for a list of its items'
                             // literal types (`list[Literal[0]]`).
@@ -2314,7 +2407,10 @@ impl<'a> Translator<'a> {
                 ids.extend_from_slice(p.nodes.list(args));
                 if let Some(sig) = p.types.signature(p.decls.get(method).ty) {
                     for (&arg, &want) in p.nodes.list(args).iter().zip(sig.params) {
-                        let want = p.types.signature(p.types.non_null(want));
+                        // A function type, or a `@fun` interface's, as
+                        // `Accumulator<T, T>`'s.
+                        let want = temper_tmpl::analysis::fun_signature(p, p.types.non_null(want))
+                            .and_then(|f| p.types.signature(f));
                         // The receiver's type parameter, not the method's own.
                         let solved = |t: TypeId| match p.types.get(t) {
                             TypeData::TypeParam { decl } => p.decls.get(decl).owner != method,
@@ -3004,4 +3100,28 @@ fn result_only(p: &Program, decl: DeclId) -> Vec<usize> {
         .map(|t| count(p, sig.result, t))
         .filter(|&n| n > 0)
         .collect()
+}
+
+/// The type parameters a type names, each once, in the order they first
+/// appear, added to `seen`.
+fn type_params_in(p: &temper_tmpl::Program, ty: TypeId, seen: &mut Vec<DeclId>) {
+    match p.types.get(ty) {
+        TypeData::TypeParam { decl } => {
+            if !seen.contains(&decl) {
+                seen.push(decl);
+            }
+        }
+        TypeData::Never(t) | TypeData::Nullable(t) => type_params_in(p, t, seen),
+        TypeData::Nominal { args, .. } => {
+            for &a in p.types.list(args) {
+                type_params_in(p, a, seen);
+            }
+        }
+        TypeData::Function { params, result, .. } => {
+            for &a in p.types.list(params).iter().chain([&result]) {
+                type_params_in(p, a, seen);
+            }
+        }
+        TypeData::Scalar(_) => {}
+    }
 }

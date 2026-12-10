@@ -72,6 +72,8 @@ local function formatPatch(patch)
   return formatted
 end
 
+---@alias myers-diff.Equivalence<T> fun(a: T, b: T): boolean
+
 ---@class myers-diff.DiffPath
 ---@field leftIndex integer
 ---@field rightIndex integer
@@ -97,7 +99,7 @@ end
 ---@generic T
 ---@param left T[]
 ---@param right T[]
----@param eq fun(arg0: T, arg1: T): boolean
+---@param eq myers-diff.Equivalence<T>
 ---@return myers-diff.Patch
 local function diff(left, right, eq)
   local leftLength = temper.list_length(left)

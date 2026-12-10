@@ -2,8 +2,10 @@
 //! own is `@connected` in core, as core says where it reads its
 //! declarations (`temper_frontend::typing::core_shape`), so `is` and `as`
 //! can't target one that several Temper types may share the host type
-//! of (notes/core-capabilities.md). Those types are what each backend's
-//! sources name, as `"core.type StringBuilder"`, found by scanning them,
+//! of (notes/core-capabilities.md), or `@fun`, which they never target,
+//! as Java's `Mapper`, the JDK's `Function`, or C#'s `Comparator`,
+//! `Comparison`. Those types are what each backend's sources name, as
+//! `"core.type StringBuilder"`, found by scanning them,
 //! so no list is kept by hand and a type a backend starts translating
 //! can't be missed; and tmpl's value scalars, as `Int32`, which every
 //! backend translates as its host's. The same holds for std's types that
@@ -123,8 +125,11 @@ fn host_types_are_connected_in_core() {
         let host_types = named.filter(|n| !NOT_HOST_TYPES.contains(n));
         for name in host_types.chain(scalars.iter().copied()) {
             match core_shape(name) {
-                Some(shape) if shape.connected => {}
-                Some(_) => wrong.push(format!("{name} ({}): not @connected", backend.name)),
+                Some(shape) if shape.connected || shape.fun => {}
+                Some(_) => wrong.push(format!(
+                    "{name} ({}): neither @connected nor @fun",
+                    backend.name
+                )),
                 None => wrong.push(format!(
                     "{name} ({}): not a type core exports",
                     backend.name

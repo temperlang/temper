@@ -134,19 +134,89 @@ Language and frontend:
 - **Named `@fun` interfaces are nominal** (decided 2026-10-29, done;
   [typing.md](typing.md), "Fun interfaces"): a `Pred` isn't a `Check`,
   even where their `apply`s' signatures match, and the error suggests
-  the adapter: "A Pred isn't a Check; to adapt it, wrap it: `fn (y) {
-  p(y) }`". Kotlin accepts it, as it compares them as function types.
-  Function literals and references to declared functions and methods
-  take the interface wanted, so no adapter is needed there; bare
-  function types stay structural. A function literal that initializes a
-  `let` without a type is an error too ("f needs a declared type, such
-  as a @fun interface, …"), which Kotlin accepts. And Kotlin's
-  documented rules for declaring one (only `AnyValue` as a supertype,
-  one `apply`, no other members, no `@json`, no `is` or `as`) are
-  checked, where Kotlin checks none but `apply`'s type parameters.
+  the conversion: "A Pred isn't a Check; to convert it, write
+  `Check(p)`". Kotlin accepts it, as it compares them as function types,
+  and rejects calling an interface's name; `new Check(p)` is Kotlin's
+  "Cannot instantiate abstract type Check" with that fix. Function
+  literals and references to declared functions and methods take the
+  interface wanted, so no conversion is needed there. Bare function
+  types, `fn (Int): Boolean` as a type, are gone (F1, 2026-12-02): each
+  is an error ("`fn (Int): Boolean` isn't a type; use a @fun
+  interface"), where Kotlin accepts them; messages show the compiler's
+  function types in words. A reference to a generic function takes its
+  type arguments from the interface wanted (F5), `id<String>` for a
+  `Mapper<String, String>`, where Kotlin leaves them unsolved. A function fits only soundly (2026-12-02): `fn
+  (String): Boolean` isn't a `fn (AnyValue): Boolean`, which Kotlin
+  accepts as an `AnyValue` may hold a `String`. A function literal that
+  initializes an untyped `var`, or a reference that initializes an
+  untyped `let` or `var`, is an error too ("f needs a declared @fun
+  interface type, …"), which Kotlin accepts; an untyped `let`
+  of a literal declares a function, as in Kotlin. Kotlin's documented rules for declaring one (only an
+  interface, only `AnyValue` as a supertype, one `apply`, no other
+  members, no `@json`, no `is` or `as`) are checked, where Kotlin checks
+  none but `apply`'s type parameters, and nothing may extend one
+  (2026-12-02), which Kotlin allows. Ours too (2026-12-04): `apply` has
+  no body and no optional parameters, its signature never names the interface
+  itself, and a `@fun` value's only member is `apply`, `p.apply(x)`
+  being `p(x)`, so `p.apply` uncalled, `p.toString()`, and `p == q` are
+  errors. Core declares `@fun` interfaces
+  for its callbacks' roles (`Mapper`, `Predicate`, and six more), which
+  Kotlin's core doesn't have, so a library naming them builds only with
+  tempest.
   Test: settle/types.cases, "named @fun interfaces are nominal", "@fun
-  interfaces keep Kotlin Temper's rules for them", and "a function
-  literal needs a type wanted".
+  interfaces keep Kotlin Temper's rules for them", "only an interface
+  may be @fun", "nothing extends a @fun interface", "a function literal
+  needs a type wanted", "a function reference needs a type wanted", "a
+  @fun interface's name converts a function value to it", "@fun
+  interfaces are invariant, and their names convert between their
+  instances", "a function fits a @fun interface only soundly", "core's
+  role names are @fun interfaces", "apply has no optional parameters",
+  "a @fun interface's signature never reaches itself", "p.apply(x) is
+  p(x)", and "a @fun value has no other members"; core_capabilities.rs.
+- **`@fun` interfaces' names reach Java, and C#'s docs** (F10,
+  2026-12-03): a `@fun` interface is a `@FunctionalInterface` Java
+  interface of its name, its method `apply` with the parameters' names;
+  core's role names are the JDK's of the same meaning (`Function`,
+  `Predicate`, `java.util.Comparator`, …). Kotlin's Java picks a
+  `java.util.function` interface by its signature's kinds or synthesizes
+  one (`StringStringStringProcedure`), so host code sees no names. Java
+  adapts a value passed to core's helpers, which take interfaces by
+  kind, by a method reference (`keep::test`). C# keeps Kotlin's `Func`
+  and `Action`, as .NET's design guidelines advise, but core's
+  `Comparator` is `Comparison<T>`, which .NET's sorts take, and what
+  takes a `@fun` interface has an XML doc `<param>` (or a property's
+  `<value>`) naming it and its shape, where Kotlin's C# writes no docs.
+  Test: programs/functions.temper.md ("core's role names as
+  parameters' types", a `Comparator` converted both ways) and
+  async-turns.temper.md (`Tick`, `passing`); tests/host/Interop.java
+  and Interop.cs pass a library's interface and a core role name from
+  host code.
+- **`@fun` interfaces' names reach structural hosts as aliases** (F10,
+  2026-12-03): JS declares a JSDoc `@callback` per interface, with its
+  parameters' names, which its public module `@typedef`s again and
+  other modules and libraries name as `import("…").Tick`; Python a
+  `TypeAlias` of its `Callable` (where a generic alias would take its
+  type arguments in order); Rust a `type` alias of its `Arc<dyn Fn…>`
+  (where it names every type parameter, as a Rust alias must); and C++
+  a `using` alias of its `std::function`, where it declared an unused
+  struct with a pure virtual `apply`. Kotlin's write the function type
+  inline everywhere, so host code sees no names. Core's role names stay
+  inline, as their hosts have no declarations of them. Lua's
+  `@alias` (chunk 3) is the same, now generic too and named across
+  modules and libraries, and no longer `require`d, as it has no value.
+  Test: programs/functions.temper.md, modules.temper.md and
+  imports-library.temper.md (`Rule` from another module and library);
+  each backend's host interop names `Tick` (Python's checked by mypy
+  and pyright, Rust's compiled).
+- **References and conversions that only fit get adapters**
+  (2026-12-03): `let widened: IntOp = orZero` for `orZero(n: Int?)`, or
+  `MaybeInt(op)` for an `IntOp`, becomes a literal of the wanted
+  signature that calls the function (or the value, kept in a local
+  first), widening what it passes and gives back, so hosts without
+  variance (C#, Rust, C++) compile it. Kotlin passes the function as it
+  is, leaving each host's own conversion rules to decide.
+  Test: to_tmpl.rs, `fun_interface_conversions`; programs/functions.temper.md
+  ("adapted") on every backend.
 - **Fields first** (decided by the Temper team 2026-11-02, done;
   [typing.md](typing.md), "Fields first"): a constructor, and the field
   initializers before it, may use `this` only to set fields and read
@@ -389,7 +459,8 @@ so Python and Lua skip 32-bit wrapping helpers ([typing.md](typing.md),
 - **A trailing block placed past a skipped optional parameter** crashes
   Kotlin's typer (a `NullPointerException` in `Typer.typeCallByParts2`,
   on the null put in for the skipped parameter): `h(1) { … }`, for `let
-  h(n: Int, s: String = "d", g: (fn (): Void)? = null)`, a method's
+  h(n: Int, s: String = "d", g: Done? = null)`, for `@fun interface
+  Done(): Void`, a method's
   too. Tempest passes the block as `g`, and `s` takes its default
   ([typing.md](typing.md), "Function literals and target typing";
   `tests/settle/run.cases`).
@@ -453,8 +524,8 @@ so Python and Lua skip 32-bit wrapping helpers ([typing.md](typing.md),
 - **Type checks depend on constant folding:** `take(maybe(1))` is
   accepted, `take(maybe(y))` isn't. Tempest matches, reporting no more
   than Kotlin (`may_fold`; [milestone-4.md](history/milestone-4.md), flow facts).
-- **A nullable function folded to null,** `let g: fn (Int): Boolean =
-  h` for `let h: (fn (Int): Boolean)? = null`, is reported with internal
+- **A nullable function folded to null,** `let g: Predicate<Int> = h`
+  for `let h: Predicate<Int>? = null`, is reported with internal
   names: "Expected subtype of Fn__1006<Int32, Boolean>, but got
   Fn__1006<Int32, Boolean>?". Tempest doesn't report it yet, as for any
   nullable name Kotlin might fold ([milestone-4.md](history/milestone-4.md),
@@ -714,11 +785,11 @@ so Python and Lua skip 32-bit wrapping helpers ([typing.md](typing.md),
   "but got Top", so tempest doesn't report those yet. Some say "No type
   for expr" instead of what's wrong, as a literal whose declared result
   isn't the one wanted where that's a `String` or nullable (`chk5(true) {
-  (x): Int => 1 }`, for `chk5(c: Boolean, m: fn (Int): String)`), a list
-  literal result that doesn't fit, or `wiI { x => "" }`, for `wiI(m: fn
-  (Int): Int): Int { 1 }`; tempest says what's wrong. And valid code
+  (x): Int => 1 }`, for `chk5(c: Boolean, m: Mapper<Int, String>)`), a
+  list literal result that doesn't fit, or `wiI { x => "" }`, for
+  `wiI(m: Mapper<Int, Int>): Int { 1 }`; tempest says what's wrong. And valid code
   fails: `opts(fn (x: Int): Int { x }) { x => x.length }`, for `opts(f:
-  fn (Int): Int, g: fn (String): String)`, is "No type for expr" and "No
+  Mapper<Int, Int>, g: Mapper<String, String>)`, is "No type for expr" and "No
   type for subject of .length"; tempest accepts it. A `return panic()`
   in a literal is "but got Top", and `return null` "but got
   Never<Empty>?"; tempest accepts the first and says "but got Int32?"
@@ -850,7 +921,7 @@ so Python and Lua skip 32-bit wrapping helpers ([typing.md](typing.md),
   only those the receiver's
   parameter's type doesn't name, as a method's own:
   `[3].firstThrough<String> { … }` for `listFirstThrough<T, O>(ls:
-  List<T>, f: fn (T): O): O`. Core's generic list and map methods are
+  List<T>, f: Mapper<T, O>): O`. Core's generic list and map methods are
   such extensions (above, "Core's generic interface methods").
   Test: programs/functions (`firstThrough<String>`, `firstOr<Int>`), on
   every backend.
@@ -1264,6 +1335,15 @@ to report those inputs as expected.
   `MissingOperator` error ("Missing operators", above). `deviations.py`
   excuses inputs whose output shows one where Kotlin's has an error, as
   `missing-operator`.
+- **A `:` right after `fn (…)` is its return type** (`fn-colon`), after
+  an operator too: `m ?? fn (x: Int): R { … }` is `m ?? (fn (x: Int): R
+  { … })`. Kotlin, by precedence, makes it `(m ?? fn (x: Int)): R { … }`,
+  a call of the operation with a block, which reads `fn (x: Int)` as a
+  bare function type, so the literal had to be parenthesized. Only a
+  `:` after `fn (…)` or `fn<T> (…)` changes. `deviations.py` excuses inputs whose first difference
+  overlaps one, as `fn-colon` (test: parse/edge-cases.cases, "a `:`
+  right after `fn (...)`"; settle/types.cases, "a function literal after
+  an operator").
 - **`${` nests inside a hole,** as anywhere else in code. Kotlin makes the
   `$` an error and the `{` a block.
 - **Spans cover all of a node's parts.** Kotlin leaves operands adopted by a
@@ -1289,8 +1369,12 @@ to report those inputs as expected.
   Kotlin fails at run time.
 - **Named `@fun` interfaces are nominal** (`tests/settle/types.cases`):
   a `Pred` isn't a `Check` even where their signatures match, with an
-  error suggesting the adapter; a function literal that initializes a
-  `let` without a type is an error; and Kotlin's documented rules for
+  error suggesting the conversion, `Check(p)`; a function literal or
+  reference where no `@fun` interface is wanted (`AnyValue`, an untyped
+  list or `var`, a bare `T` nothing else solves) is an error, as is a
+  generic literal anywhere but an untyped `let`'s value, and
+  `@overload`s differing only in `@fun` interfaces are too (F4, F5);
+  and Kotlin's documented rules for
   declaring one, and against `is` and `as` on one, are checked. Kotlin
   accepts all of these. Newly rejected in the sources scanned: only the
   stage test `syntax-macro/let-of-fn` (two literals), already an error
@@ -3170,6 +3254,12 @@ copied Kotlin's:
     `Arc::new(Scaler::triple)`, `Scaler::triple` (a method reference), and
     `Scaler::triple`.
     Test: programs/functions.temper.md (`Scaler.triple`).
+  - **Rust: a generic class's statics** are in an `impl` of their own,
+    its type parameters given types that meet their bounds, `impl
+    Box<()>`, so `Box::wrap(14)` compiles, where `impl<T> Box<T>` would
+    leave `T` unknown (E0283). Host code that wrote `Box::<i32>::wrap`
+    now writes `Box::wrap`.
+    Test: programs/class-edges.temper.md (a bounded generic's statics).
   - **Java:** a function value whose interface differs from the
     parameter's (`Float64Float64Int32` where `ToIntBiFunction<Double,
     Double>` is wanted) is adapted by a method reference, as Kotlin's,

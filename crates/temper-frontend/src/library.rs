@@ -284,17 +284,56 @@ pub enum Message {
     /// Information: `x is T` or `x as T` where `x` is a `T` already: `T`,
     /// and `x`'s type. Kotlin's `UnnecessaryRttiCheck`.
     UnnecessaryRttiCheck(String, String),
-    /// Ours: a `@fun` interface's value where another `@fun` interface is
-    /// wanted, whose function type it would fit, as named function types
-    /// are nominal: its type, the type wanted, and a function literal
-    /// that adapts it.
+    /// Ours: a `@fun` interface's value where another `@fun` interface,
+    /// or the same one with other type arguments, is wanted, whose
+    /// function type it would fit, as named function types are nominal
+    /// and invariant: its type, the type wanted, and the call of the
+    /// wanted interface's name that converts it, as `Check(p)`.
     FunNotOther(String, String, String),
-    /// Ours: a function literal that initializes a `let` without a
-    /// declared type, so nothing gives it its interface: the `let`'s name.
-    UntypedFunLiteral(String),
+    /// Ours: `new` of a `@fun` interface, which converts nothing: Kotlin's
+    /// "Cannot instantiate abstract type", with the call of its name that
+    /// converts the arguments instead, as `Check(p)`.
+    FunNew(String, String),
+    /// Ours: a class or interface that extends a `@fun` interface, which
+    /// hosts' function types can't express: `Class` or `Interface`, its
+    /// name, and the `@fun` interface's.
+    FunSupertype(&'static str, String, String),
+    /// Ours: a function literal, or a reference to a declared function or
+    /// method, that initializes a `let` without a declared type, so
+    /// nothing gives it its interface: the `let`'s name, and `literal` or
+    /// `reference`.
+    UntypedFunLiteral(String, &'static str),
+    /// Ours: a function literal or reference where no `@fun` interface is
+    /// wanted (F5 `target-typed-values`): "A function literal" or the
+    /// reference as written, and the type wanted instead, if one is.
+    FunUnwanted(String, Option<String>),
+    /// Ours: a generic function literal, `fn<T>(…) { … }`, anywhere but
+    /// as an untyped `let`'s value, where it declares a generic function
+    /// (F6 `literals-in-lets`): no function value is generic.
+    FunGenericLiteral,
+    /// Ours: a reference to a generic function as a value whose type
+    /// parameter the `@fun` interface wanted doesn't solve (F5
+    /// `target-typed-values`): the interface, the reference as written,
+    /// and the type parameter.
+    FunRefUnsolved(String, String, String),
+    /// Ours: a bare function type, as `fn (Int): Boolean`, which isn't a
+    /// type, as function types are named (`@fun` interfaces): the type as
+    /// written.
+    BareFnType(String),
     /// Ours: a `@fun` interface that breaks Kotlin Temper's documented
     /// rules for one: the interface, and how.
     FunInterfaceRule(String, FunRule),
+    /// Ours: a member of a `@fun` interface's value other than `apply`,
+    /// which hosts' functions don't share (F2 `only-apply`): the type
+    /// and the member.
+    FunMember(String, String),
+    /// Ours: `p.apply` not called, which is `p` itself (F2
+    /// `only-apply`): `p` as written.
+    FunApplyUncalled(String),
+    /// Ours: an operator on a `@fun` interface's value, which hosts'
+    /// functions don't share (F2 `only-apply`): the type and the
+    /// operator.
+    FunOperator(String, String),
     /// A user's `@connected` class's method with a default argument,
     /// which host code can't share: the method's name.
     ConnectedMethodDefaults(String),
@@ -360,6 +399,18 @@ pub enum FunRule {
     NoApply,
     /// `@json`, which adds members.
     Json,
+    /// `@fun` on a class, not an interface.
+    NotInterface,
+    /// Ours: an optional parameter of `apply`, which hosts' function
+    /// types can't have: its name.
+    Optional(String),
+    /// Ours: a body on `apply`, which is abstract, as a host's function
+    /// type has no default.
+    Body,
+    /// Ours: `apply`'s signature names the interface itself, which hosts'
+    /// type aliases can't: the other `@fun` interface it does so through,
+    /// if one.
+    Recursive(Option<String>),
 }
 
 impl Message {
@@ -379,6 +430,7 @@ impl Message {
             Message::CannotAssign(..)
                 | Message::BareNever
                 | Message::VoidTypeNotValue
+                | Message::BareFnType(..)
                 | Message::ExportNeedsNonExported(..)
                 | Message::ExpectedSubType(..)
                 | Message::ExpectedValueOfType(..)
@@ -556,7 +608,7 @@ impl Message {
             }
             Message::VoidAsValue => "Void expressions cannot be used as values".into(),
             Message::VoidTypeNotValue => "Void is only what a function returns, \
-                 as f(): Void or fn (): Void; it is never a value's type"
+                 as f(): Void; it is never a value's type"
                 .into(),
             Message::BareNever => {
                 "Never needs the type it stands for, as Never<Int> or Never<Void>".into()
@@ -617,15 +669,40 @@ impl Message {
             Message::UnnecessaryRttiCheck(to, from) => format!(
                 "Unnecessary type check to {to} from expression with type {from} which is a subtype"
             ),
-            Message::FunNotOther(from, to, adapter) => format!(
-                "{} {from} isn't {} {to}; to adapt it, wrap it: `{adapter}`",
+            Message::FunNotOther(from, to, conversion) => format!(
+                "{} {from} isn't {} {to}; to convert it, write `{conversion}`",
                 article(from, true),
                 article(to, false)
             ),
-            Message::UntypedFunLiteral(name) => format!(
-                "{name} needs a declared type, such as a @fun interface, since a function \
-                 literal takes its type from the type wanted"
+            Message::FunNew(name, conversion) => format!(
+                "Cannot instantiate abstract type {name}; to convert a function to it, write \
+                 `{conversion}`"
             ),
+            Message::FunSupertype(kind, name, fun) => {
+                format!("{kind} {name} may not extend @fun interface {fun}, a function type")
+            }
+            Message::UntypedFunLiteral(name, what) => format!(
+                "{name} needs a declared @fun interface type, since a function {what} has no \
+                 type of its own"
+            ),
+            Message::FunGenericLiteral => {
+                "A generic function literal can't be a value; give apply's types instead"
+                    .to_string()
+            }
+            Message::FunUnwanted(what, wanted) => match wanted {
+                Some(wanted) => format!("{what} needs a @fun interface type here, not {wanted}"),
+                None => format!(
+                    "{what} needs a @fun interface type here: give it one, as in `let p: \
+                     Predicate<Int> = …`"
+                ),
+            },
+            Message::FunRefUnsolved(wanted, name, param) => format!(
+                "{wanted} doesn't determine {name}'s type parameter {param}; give its type \
+                 arguments, as `{name}<…>`"
+            ),
+            Message::BareFnType(written) => {
+                format!("`{written}` isn't a type; use a @fun interface")
+            }
             Message::FunInterfaceRule(name, rule) => match rule {
                 FunRule::Supertype(t) => {
                     format!("@fun interface {name} may extend only AnyValue, not {t}")
@@ -637,7 +714,35 @@ impl Message {
                 FunRule::Json => {
                     format!("@fun interface {name} may not be @json, which adds members")
                 }
+                FunRule::NotInterface => {
+                    format!("@fun may mark only an interface, not class {name}")
+                }
+                FunRule::Optional(param) => {
+                    format!(
+                        "@fun interface {name}'s apply may not have an optional parameter, {param}"
+                    )
+                }
+                FunRule::Body => {
+                    format!("@fun interface {name}'s apply is abstract, so it can't have a body")
+                }
+                FunRule::Recursive(via) => {
+                    let through = via
+                        .as_ref()
+                        .map_or(String::new(), |v| format!(" through {v}"));
+                    format!("@fun interface {name}'s signature may not name {name} itself{through}")
+                }
             },
+            Message::FunMember(t, member) => {
+                format!("{t} is a @fun interface, whose only member is apply, not {member}")
+            }
+            Message::FunApplyUncalled(p) => {
+                format!(
+                    "{p}.apply is only called, as {p}.apply(…); for the function itself, use `{p}`"
+                )
+            }
+            Message::FunOperator(t, op) => {
+                format!("{t} is a @fun interface, whose values don't support infix `{op}`")
+            }
             Message::ConnectedMethodDefaults(name) => format!(
                 "Method {name} of a connected class can't have default arguments, since host \
                  code implements it directly"

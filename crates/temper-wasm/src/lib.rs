@@ -54,7 +54,7 @@
 use std::cell::{OnceCell, RefCell};
 use std::fmt::Write;
 use std::sync::OnceLock;
-use temper_analysis::{Analysis, DeclKind, Position, byte_offset};
+use temper_analysis::{Analysis, Position, byte_offset};
 use temper_driver::Registry;
 use temper_frontend::library::FileId;
 use temper_frontend::library_tests::{Tally, run_settled_tests};
@@ -355,8 +355,9 @@ thread_local! {
 }
 
 /// What hovering at UTF-16 offset `at` of the kept source shows, as
-/// `{"from": 4, "to": 9, "name": "x", "kind": "let", "type": "Int32",
-/// "doc": null}`, with `name` and `kind` null if it's not a name, or
+/// [`Hover::json`](temper_analysis::Hover::json) gives it: `{"from": 4,
+/// "to": 9, "name": "x", "kind": "let", "type": "Int32", "doc": null,
+/// "shape": null}`, with `name` and `kind` null if it's not a name, or
 /// `null` if there's nothing there.
 #[allow(unsafe_code)]
 #[unsafe(no_mangle)]
@@ -366,16 +367,8 @@ pub extern "C" fn hover(at: u32) {
         let Some(h) = kept.analysis.hover(FileId(0), offset) else {
             return out.push_str("null");
         };
-        let opt = |s: Option<&str>| s.map_or("null".into(), json_string);
         let (from, to) = utf16_span(&kept.source, h.span);
-        let _ = write!(
-            out,
-            "{{\"from\":{from},\"to\":{to},\"name\":{},\"kind\":{},\"type\":{},\"doc\":{}}}",
-            opt(h.name.as_deref()),
-            opt(h.kind.map(DeclKind::label)),
-            opt(h.ty.as_deref()),
-            opt(h.doc.as_deref()),
-        );
+        out.push_str(&h.json(from, to));
     });
 }
 
@@ -952,13 +945,15 @@ mod tests {
     fn answers_queries_in_utf16() {
         const SOURCE: &str = "let s = \"\u{1F600}\"; let n: Int = \"no\";\n\
                               /** Twice. */\nlet twice(x: Int): Int { x * 2 }\n\
-                              let y = twice(3);\nclass C { public m(): Int { 1 } }\n\
+                              let y = twice(3);\n@fun interface IntOp(x: Int): Int;\n\
+                              class C { public m(): Int { 1 } }\n\
                               let c = new C();\nc.";
         let utf16 = |needle: &str| {
             let byte = SOURCE.find(needle).unwrap();
             Position::of(SOURCE, byte).utf16 as u32
         };
         let (call, decl, y) = (utf16("twice(3)"), utf16("twice(x"), utf16("y ="));
+        let op = utf16("IntOp");
         let end = SOURCE.encode_utf16().count() as u32;
         let answers = std::thread::Builder::new()
             .stack_size(64 << 20)
@@ -971,6 +966,7 @@ mod tests {
                     (definition, call + 1),
                     (completions, y),
                     (completions, end),
+                    (hover, op + 1),
                 ] {
                     f(at);
                     answers.push(OUTPUT.with_borrow(|out| out.clone()));
@@ -990,7 +986,7 @@ mod tests {
             answers[1],
             format!(
                 "{{\"from\":{call},\"to\":{},\"name\":\"twice\",\"kind\":\"function\",\
-                 \"type\":\"twice(x: Int32): Int32\",\"doc\":\"Twice.\"}}",
+                 \"type\":\"twice(x: Int32): Int32\",\"doc\":\"Twice.\",\"shape\":null}}",
                 call + 5
             )
         );
@@ -1006,6 +1002,15 @@ mod tests {
         assert_eq!(
             answers[4],
             "[{\"name\":\"m\",\"kind\":\"method\",\"type\":\"m(): Int32\"}]"
+        );
+        // A `@fun` interface's shows its `apply`'s shape.
+        assert_eq!(
+            answers[5],
+            format!(
+                "{{\"from\":{op},\"to\":{},\"name\":\"IntOp\",\"kind\":\"interface\",\
+                 \"type\":\"IntOp\",\"doc\":null,\"shape\":\"IntOp = fn (x: Int32): Int32\"}}",
+                op + 5
+            )
         );
     }
 

@@ -87,10 +87,10 @@ uses `temper-core`#0 0.1.0 {
     connected method slice#63(begin: Int32, end: Int32): List#64<T#58>;
     connected method toList#65(): List#64<T#58>;
     connected method toListBuilder#66(): ListBuilder#67<T#58>;
-    connected method filter#119(predicate: fn (T#58): Boolean): List#64<T#58>;
-    connected method reduce#120(accumulate: fn (T#58, T#58): T#58): T#58;
-    connected method join#123(separator: String, stringify: fn (T#58): String): String;
-    connected method sorted#124(compare: fn (T#58, T#58): Int32): List#64<T#58>;
+    connected method filter#119(predicate: Predicate#214<T#58>): List#64<T#58>;
+    connected method reduce#120(accumulate: Accumulator#220<T#58, T#58>): T#58;
+    connected method join#123(separator: String, stringify: Mapper#210<T#58, String>): String;
+    connected method sorted#124(compare: Comparator#217<T#58>): List#64<T#58>;
   }
   class List#64<T#68> extends Listed#57<T#68> {
     connected get length#69(): Int32;
@@ -109,7 +109,7 @@ uses `temper-core`#0 0.1.0 {
     connected get length#81(): Int32;
     connected method toList#82(): List#64<T#73>;
     connected method toListBuilder#83(): ListBuilder#67<T#73>;
-    connected method sort#125(compare: fn (T#73, T#73): Int32): Void;
+    connected method sort#125(compare: Comparator#217<T#73>): Void;
     connected method splice#171(index?: Int32, removeCount?: Int32, newValues?: Listed#57<T#73>): List#64<T#73>;
   }
   class Pair#84<K#85, V#86> {
@@ -129,7 +129,7 @@ uses `temper-core`#0 0.1.0 {
     connected method toMapBuilder#103(): MapBuilder#104<K#93, V#94>;
     connected method toList#105(): List#64<Pair#84<K#93, V#94>>;
     connected method toListBuilder#106(): ListBuilder#67<Pair#84<K#93, V#94>>;
-    connected method forEach#126(func: fn (K#93, V#94): Void): Void;
+    connected method forEach#126(func: EntryConsumer#235<K#93, V#94>): Void;
   }
   class Map#102<K#107 extends MapKey#90<K#107>, V#108> extends Mapped#92<K#107, V#108> {
     connected constructor constructor#109(entries: List#64<Pair#84<K#107, V#108>>): Map#102<K#107, V#108>;
@@ -140,8 +140,8 @@ uses `temper-core`#0 0.1.0 {
     connected method remove#114(key: K#110): V#111 throws Bubble;
     connected method set#115(key: K#110, newValue: V#111): Void;
   }
-  connected fn listedMap#117<T#202, O#118>(listed: Listed#57<T#202>, transform: fn (T#202): O#118): List#64<O#118>;
-  connected fn listedReduceFrom#121<T#203, O#122>(listed: Listed#57<T#203>, initial: O#122, accumulate: fn (O#122, T#203): O#122): O#122;
+  connected fn listedMap#117<T#202, O#118>(listed: Listed#57<T#202>, transform: Mapper#210<T#202, O#118>): List#64<O#118>;
+  connected fn listedReduceFrom#121<T#203, O#122>(listed: Listed#57<T#203>, initial: O#122, accumulate: Accumulator#220<O#122, T#203>): O#122;
   class StringIndex#128 extends StringIndexOption#140 {
     connected static let none#144: NoStringIndex#143;
   }
@@ -161,7 +161,7 @@ uses `temper-core`#0 0.1.0 {
   }
   class Empty#153 {}
   connected fn empty#154(): Empty#153;
-  connected fn mappedToListWith#156<K#204 extends MapKey#90<K#204>, V#205, T#157>(mapped: Mapped#92<K#204, V#205>, func: fn (K#204, V#205): T#157): List#64<T#157>;
+  connected fn mappedToListWith#156<K#204 extends MapKey#90<K#204>, V#205, T#157>(mapped: Mapped#92<K#204, V#205>, func: EntryMapper#230<K#204, V#205, T#157>): List#64<T#157>;
   interface GeneratorResult#172<YIELD#173> {}
   class ValueResult#174<YIELD#175> extends GeneratorResult#172<YIELD#175> {
     let value#176: YIELD#175;
@@ -184,7 +184,31 @@ uses `temper-core`#0 0.1.0 {
   connected fn safeAdaptGeneratorFn#196<YIELD#197>(step: fn (SafeGenerator#184<YIELD#197>): GeneratorResult#172<YIELD#197>): SafeGenerator#184<YIELD#197>;
   connected fn awakeUpon#198<T#199>(promise: Promise#187<T#199>, generator: SafeGenerator#184<Empty#153>): Void;
   connected fn getPromiseResultSync#200<T#201>(promise: Promise#187<T#201>): T#201 throws Bubble;
-  connected fn listedReduceFromIndex#207<T#208, O#209>(listed: Listed#57<T#208>, initial: O#209, index: Int32, accumulate: fn (O#209, T#208): O#209): O#209;
+  connected fn listedReduceFromIndex#207<T#208, O#209>(listed: Listed#57<T#208>, initial: O#209, index: Int32, accumulate: Accumulator#220<O#209, T#208>): O#209;
+  fun interface Mapper#210<T#211, R#212> {
+    method apply#213(item: T#211): R#212;
+  }
+  fun interface Predicate#214<T#215> {
+    method apply#216(item: T#215): Boolean;
+  }
+  fun interface Comparator#217<T#218> {
+    method apply#219(left: T#218, right: T#218): Int32;
+  }
+  fun interface Accumulator#220<A#221, T#222> {
+    method apply#223(accumulated: A#221, item: T#222): A#221;
+  }
+  fun interface Consumer#224<T#225> {
+    method apply#226(item: T#225): Void;
+  }
+  fun interface Supplier#227<T#228> {
+    method apply#229(): T#228;
+  }
+  fun interface EntryMapper#230<K#231, V#232, R#233> {
+    method apply#234(key: K#231, value: V#232): R#233;
+  }
+  fun interface EntryConsumer#235<K#236, V#237> {
+    method apply#238(key: K#236, value: V#237): Void;
+  }
 }
 
 module fixture#116 {

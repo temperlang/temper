@@ -1,7 +1,5 @@
 package content_tags;
 
-import java.util.function.BiConsumer;
-
 public final class Picker {
     public final boolean strict;
 
@@ -9,9 +7,9 @@ public final class Picker {
         this.strict = strict;
     }
 
-    public Escaper escaperFor(boolean inQuote, BiConsumer<String, Boolean> callout) {
+    public Escaper escaperFor(boolean inQuote, Callout callout) {
         if (this.strict && inQuote) {
-            callout.accept("a value in quotes", false);
+            callout.apply("a value in quotes", false);
         }
         if (inQuote) {
             return new Both(TextEscaper.getInstance(), QuoteEscaper.getInstance());

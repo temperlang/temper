@@ -86,3 +86,70 @@ new (a.b)(c);
 x = new { k: v }.k
 --- tree
 (Eq x = (New new (Dot (CurlyGroup { (LowColon k : v) }) . k)))
+
+=== a `:` right after `fn (...)` is its return type, even after an operator
+m ?? fn (x: Int): Boolean { false };
+a == fn (x: Int): Boolean { x > 0 };
+!fn (x: Int): Boolean { false };
+a ?? fn (x: Int): Boolean;
+a ?? fn<T>(x: T): T { x };
+let f: fn (Int): Boolean | Null = g;
+let l: List<fn (Int): Boolean> = h;
+a ?? f(x): T { y };
+--- tree
+(Semi
+  (Coalesce
+    m
+    ??
+    (Curly
+      (HighColon (Paren fn "(" (HighColon x : Int) ")") : Boolean)
+      {
+      false
+      }))
+  ;
+  (EqEq
+    a
+    ==
+    (Curly
+      (HighColon (Paren fn "(" (HighColon x : Int) ")") : Boolean)
+      {
+      (Gt x > 0)
+      }))
+  ;
+  (Bang
+    !
+    (Curly
+      (HighColon (Paren fn "(" (HighColon x : Int) ")") : Boolean)
+      {
+      false
+      }))
+  ;
+  (Coalesce a ?? (HighColon (Paren fn "(" (HighColon x : Int) ")") : Boolean))
+  ;
+  (Coalesce
+    a
+    ??
+    (Curly
+      (HighColon (Paren (Angle fn < T >) "(" (HighColon x : T) ")") : T)
+      {
+      x
+      }))
+  ;
+  (Eq
+    (HighColon
+      [let f]
+      :
+      (HighColon (Paren fn "(" Int ")") : (Bar Boolean | Null)))
+    =
+    g)
+  ;
+  (Eq
+    (HighColon
+      [let l]
+      :
+      (Angle List < (HighColon (Paren fn "(" Int ")") : Boolean) >))
+    =
+    h)
+  ;
+  (Curly (HighColon (Coalesce a ?? (Paren f "(" x ")")) : T) { y })
+  ;)

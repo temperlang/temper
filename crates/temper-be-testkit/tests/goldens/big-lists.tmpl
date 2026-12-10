@@ -11,11 +11,11 @@ uses `temper-core`#2 0.0.0-alpha.0.0 {
   }
   interface Listed#5<T#6> {
     connected method get#36(index: Int32): T#6;
-    connected method filter#39(predicate: fn (T#6): Boolean): List#8<T#6>;
+    connected method filter#39(predicate: Predicate#40<T#6>): List#8<T#6>;
   }
   class List#8<T#9> extends Listed#5<T#9> {
     connected get length#38(): Int32;
-    connected method get#42(index: Int32): T#9;
+    connected method get#45(index: Int32): T#9;
   }
   class StringIndex#21 extends StringIndexOption#22 {}
   interface StringIndexOption#22 {}
@@ -25,15 +25,18 @@ uses `temper-core`#2 0.0.0-alpha.0.0 {
   class Int32#34 {
     connected method toString#35(radix?: Int32): String;
   }
-  class String#45 {
-    connected static fromCodePoints#46(codePoints: Listed#5<Int32>): String throws Bubble;
-    connected method next#47(index: StringIndex#21): StringIndex#21;
-    connected static let begin#48: StringIndex#21;
-    connected method countBetween#49(begin: StringIndex#21, end: StringIndex#21): Int32;
-    connected get end#50(): StringIndex#21;
-    connected method slice#51(begin: StringIndex#21, end: StringIndex#21): String;
+  fun interface Predicate#40<T#41> {
+    method apply#42(item: T#41): Boolean;
   }
-  connected fn getConsole#52(name?: String): Console#30;
+  class String#48 {
+    connected static fromCodePoints#49(codePoints: Listed#5<Int32>): String throws Bubble;
+    connected method next#50(index: StringIndex#21): StringIndex#21;
+    connected static let begin#51: StringIndex#21;
+    connected method countBetween#52(begin: StringIndex#21, end: StringIndex#21): Int32;
+    connected get end#53(): StringIndex#21;
+    connected method slice#54(begin: StringIndex#21, end: StringIndex#21): String;
+  }
+  connected fn getConsole#55(name?: String): Console#30;
 }
 
 module `big-lists`#0 {
@@ -68,7 +71,7 @@ module `big-lists`#0 {
   let four#23: StringIndex#21;
 
   init {
-    init ~console#32 = getConsole#52(omitted);
+    init ~console#32 = getConsole#55(omitted);
     init n#1 = 200000;
     init source#7 = new constructor#24<Int32>();
     {
@@ -104,20 +107,20 @@ module `big-lists`#0 {
     own#16.addAll#29((upcast(values#10)): Listed#5<Int32>, omitted);
     init gone#17 = own#16.splice#37(0, 1, (upcast(own#16)): Listed#5<Int32>);
     ~console#32.log#31(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(own#16.length#33().toString#35(omitted), " "), gone#17.length#38().toString#35(omitted)), " "), own#16.get#36(0).toString#35(omitted)), " "), own#16.get#36(%Int32.sub(n#1, 1)).toString#35(omitted)), " "), own#16.get#36(n#1).toString#35(omitted)), " "), own#16.get#36(%Int32.sub(%Int32.mul(2, n#1), 2)).toString#35(omitted)));
-    init kept#18 = values#10.filter#39((fn ~fn#40(x#41: Int32): Boolean {
-      return %Boolean.not(%Int32.eq(x#41, 5));
-    }): fn (Int32): Boolean);
-    ~console#32.log#31(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(kept#18.length#38().toString#35(omitted), " "), kept#18.get#42(4).toString#35(omitted)), " "), kept#18.get#42(5).toString#35(omitted)), " "), kept#18.get#42(%Int32.sub(n#1, 2)).toString#35(omitted)));
+    init kept#18 = values#10.filter#39((fn ~fn#43(x#44: Int32): Boolean {
+      return %Boolean.not(%Int32.eq(x#44, 5));
+    }): Predicate#40<Int32>);
+    ~console#32.log#31(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(kept#18.length#38().toString#35(omitted), " "), kept#18.get#45(4).toString#35(omitted)), " "), kept#18.get#45(5).toString#35(omitted)), " "), kept#18.get#45(%Int32.sub(n#1, 2)).toString#35(omitted)));
     init codes#19 = new constructor#24<Int32>();
     {
-      var i#43: Int32 = 0;
-      ~loop#44: while (%Int32.lt(i#43, n#1)) {
-        codes#19.add#27(%Int32.add(97, %Int32.modSafe(i#43, 3)), omitted);
-        i#43 = %Int32.add(i#43, 1);
+      var i#46: Int32 = 0;
+      ~loop#47: while (%Int32.lt(i#46, n#1)) {
+        codes#19.add#27(%Int32.add(97, %Int32.modSafe(i#46, 3)), omitted);
+        i#46 = %Int32.add(i#46, 1);
       }
     }
-    init text#20 = (orelse(fromCodePoints#46((upcast(codes#19.toList#28())): Listed#5<Int32>)^, "")): String;
-    init four#23 = text#20.next#47(text#20.next#47(text#20.next#47(text#20.next#47(begin#48))));
-    ~console#32.log#31(%String.cat(%String.cat(text#20.countBetween#49(begin#48, text#20.end#50()).toString#35(omitted), " "), text#20.slice#51(begin#48, four#23)));
+    init text#20 = (orelse(fromCodePoints#49((upcast(codes#19.toList#28())): Listed#5<Int32>)^, "")): String;
+    init four#23 = text#20.next#50(text#20.next#50(text#20.next#50(text#20.next#50(begin#51))));
+    ~console#32.log#31(%String.cat(%String.cat(text#20.countBetween#52(begin#51, text#20.end#53()).toString#35(omitted), " "), text#20.slice#54(begin#51, four#23)));
   }
 }

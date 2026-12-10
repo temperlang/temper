@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using TemperLang.Core;
+using LooseEq = System.Func<Classes.Loose?, Classes.Loose?, bool>;
 
 namespace Classes;
 
@@ -26,7 +27,8 @@ public static class ClassesGlobal
         return x;
     }
 
-    internal static string Compared(Func<Loose?, Loose?, bool> eq)
+    /// <param name="eq"><c>bool LooseEq(Loose? a, Loose? b)</c></param>
+    internal static string Compared(LooseEq eq)
     {
         IReadOnlyList<int> ns = Listed.CreateReadOnlyList<int>(0, 1, -1, 2);
         IList<string> @out = new List<string>();

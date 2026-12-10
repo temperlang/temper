@@ -168,7 +168,7 @@ parentheses around its operand are optional: `yield (x);` is
 //!outputs "S: After calls"
 
 // scheduleTwice manually schedules execution of the generator/coroutine.
-let scheduleTwice(generatorFactory: fn (): SafeGenerator<Empty>): Void {
+let scheduleTwice(generatorFactory: Supplier<SafeGenerator<Empty>>): Void {
   let generator: SafeGenerator<Empty> = generatorFactory();
   console.log("S: Before first call");
   generator.nextSafe();
@@ -191,7 +191,7 @@ scheduleTwice { (): GeneratorResult<Empty> extends GeneratorFn =>
 Above, the generator function has type `(): Empty extends GeneratorFn`
 which specifies what the block lambda does.  But generator functions
 are received by their receiver function as a factory for generator instances:
-For example, `scheduleTwice` receives a `(fn (): Generator<Empty, Nothing>) & GeneratorFn`.
+For example, `scheduleTwice` receives a `Supplier<SafeGenerator<Empty>>`.
 
 ### assignment (`=`) builtin
 The assignment operator allows assigning to local variables, and properties of objects.
@@ -1994,6 +1994,23 @@ To define a function, use `let`, but with an argument list and body.
 let f(): String { "foo" }
 // and call it
 console.log(f()); //!outputs "foo"
+// ✅
+```
+
+An untyped `let` of a function literal declares a function just the
+same, with the same name, so it may call itself. With a declared type,
+as `let p: Pred = fn …`, it holds a function value instead, which may
+call itself by `p` too. A `var` of a function needs a declared type, a
+[`@fun` interface](types.md#function-types), and its literal can't name
+the `var`, which may hold another function by then. Only an untyped
+`let` may hold a generic literal, `fn<T>(x: T): T { x }`, which
+declares a generic function; no function value is generic.
+
+```temper
+let countdown = fn (n: Int): String {
+  if (n <= 0) { "go" } else { "${n} ${countdown(n - 1)}" }
+};
+console.log(countdown(2)); //!outputs "2 1 go"
 // ✅
 ```
 

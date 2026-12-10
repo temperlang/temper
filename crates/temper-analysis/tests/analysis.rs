@@ -906,7 +906,7 @@ class Box<T> {
   public get size(): Int { 1 }
 }
 let greet(name: String, box: Box<String>): String { name }
-let each(f: fn (Int): Void): Void { f(1) }
+let each(f: Consumer<Int>): Void { f(1) }
 each { (n: Int): Void => console.log(n.toString()) }
 let keyed(m: Map<String, Int>): Boolean { m.isEmpty }
 "#;
@@ -931,9 +931,10 @@ fn hover_on_types_in_signatures() {
     assert_eq!(shown("Int { 1", 0, 0), "builtin Int: Int32");
     let int = a.hover(MAIN, at(TYPED, "Int { 1", 0, 0)).unwrap();
     assert!(int.doc.is_some_and(|d| d.contains("*Int32*")));
-    // A function type's, and a block's parameters and result.
-    assert_eq!(shown("Int): Void):", 0, 0), "builtin Int: Int32");
-    assert_eq!(shown("Void): Void", 0, 7), "builtin Void");
+    // A `@fun` interface's type and its argument, and a block's
+    // parameters and result.
+    assert_eq!(shown("Consumer<Int>", 0, 0), "builtin Consumer<T>");
+    assert_eq!(shown("Int>): Void", 0, 0), "builtin Int: Int32");
     assert_eq!(shown("Int): Void =>", 0, 0), "builtin Int: Int32");
     assert_eq!(shown("Void =>", 0, 0), "builtin Void");
     // A generic builtin, with core's type parameters.
@@ -1339,5 +1340,113 @@ fn signature_help_shows_prose_docs() {
     assert_eq!(
         help.doc.as_deref(),
         Some("`area` is the area of a square.\n\nIt's side times side.")
+    );
+}
+
+const FUNS: &str = r#"
+@fun interface IntOp(x: Int): Int;
+let twice(f: IntOp, keep: Predicate<Int>): Int { if (keep(1)) { f(f(1)) } else { 0 } }
+"#;
+
+/// Hovering a `@fun` interface's name, a library's or core's, or a value
+/// of one shows its `apply`'s shape too, with its parameters' names:
+/// `IntOp = fn (x: Int32): Int32`, `Predicate<Int32> = fn (item: Int32):
+/// Boolean`.
+#[test]
+fn hover_shows_fun_interface_shapes() {
+    let a = analyze(FUNS);
+    let shape = |needle: &str, nth: usize| {
+        let h = a.hover(MAIN, at(FUNS, needle, nth, 1)).unwrap();
+        (h.headline(), h.shape)
+    };
+    let (headline, s) = shape("IntOp", 0);
+    assert_eq!(
+        s.as_deref(),
+        Some("IntOp = fn (x: Int32): Int32"),
+        "{headline}"
+    );
+    let (headline, s) = shape("IntOp", 1);
+    assert_eq!(
+        s.as_deref(),
+        Some("IntOp = fn (x: Int32): Int32"),
+        "{headline}"
+    );
+    let (headline, s) = shape("(f: IntOp", 0);
+    assert_eq!(
+        s.as_deref(),
+        Some("IntOp = fn (x: Int32): Int32"),
+        "{headline}"
+    );
+    let (headline, s) = shape("keep:", 0);
+    assert_eq!(
+        s.as_deref(),
+        Some("Predicate<Int32> = fn (item: Int32): Boolean"),
+        "{headline}"
+    );
+    let (headline, s) = shape("Predicate", 0);
+    assert_eq!(
+        s.as_deref(),
+        Some("Predicate<T> = fn (item: T): Boolean"),
+        "{headline}"
+    );
+    // Another type has none.
+    let (_, s) = shape("twice", 0);
+    assert_eq!(s, None);
+}
+
+/// A `let` whose value is a function literal, with a `@fun` interface's
+/// type, is a value of that type, not a function: `let inc: IntOp`.
+#[test]
+fn hover_on_a_fun_interface_valued_let() {
+    const INC: &str = r#"
+@fun interface IntOp(x: Int): Int;
+let inc: IntOp = fn (x: Int): Int { x + 1 };
+let two = inc(1);
+"#;
+    let a = analyze(INC);
+    for nth in [0, 1] {
+        let h = a.hover(MAIN, at(INC, "inc", nth, 1)).unwrap();
+        assert_eq!(h.headline(), "let inc: IntOp", "{nth}");
+        assert_eq!(h.shape.as_deref(), Some("IntOp = fn (x: Int32): Int32"));
+    }
+}
+
+/// A method's parameter has its declared type, even in an interface
+/// that nothing uses.
+#[test]
+fn hover_on_a_parameter_of_an_unused_interface() {
+    const UNUSED: &str = r#"
+interface Shape { area(z: Int): Int; }
+"#;
+    let a = analyze(UNUSED);
+    let h = a.hover(MAIN, at(UNUSED, "z:", 0, 0)).unwrap();
+    assert_eq!(h.headline(), "parameter z: Int32");
+}
+
+/// Every client shows a hover from one place: the LSP its Markdown, a
+/// code block with the headline and the shape, then the doc; the
+/// playground its JSON, every field, with the span the client counts.
+#[test]
+fn hover_renders_markdown_and_json() {
+    const DOCUMENTED: &str =
+        "/** Ops on \"ints\". */\n@fun interface IntOp(x: Int): Int;\nlet n: Int = 1;\n";
+    let a = analyze(DOCUMENTED);
+    let h = a.hover(MAIN, at(DOCUMENTED, "IntOp", 0, 1)).unwrap();
+    assert_eq!(
+        h.markdown(),
+        "```temper\ninterface IntOp\nIntOp = fn (x: Int32): Int32\n```\n\nOps on \"ints\"."
+    );
+    assert_eq!(
+        h.json(3, 8),
+        "{\"from\":3,\"to\":8,\"name\":\"IntOp\",\"kind\":\"interface\",\"type\":\"IntOp\",\
+         \"doc\":\"Ops on \\\"ints\\\".\",\"shape\":\"IntOp = fn (x: Int32): Int32\"}"
+    );
+    // Without a shape or a doc, just the headline, and nulls.
+    let h = a.hover(MAIN, at(DOCUMENTED, "n:", 0, 0)).unwrap();
+    assert_eq!(h.markdown(), "```temper\nlet n: Int32\n```");
+    assert_eq!(
+        h.json(0, 1),
+        "{\"from\":0,\"to\":1,\"name\":\"n\",\"kind\":\"let\",\"type\":\"Int32\",\
+         \"doc\":null,\"shape\":null}"
     );
 }

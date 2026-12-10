@@ -22,7 +22,7 @@ fails, the generator is done.
 
     @fun export interface Tick(i: Int): Void;
 
-    let generated<T>(make: fn (): SafeGenerator<T>): SafeGenerator<T> { make() }
+    let generated<T>(make: Supplier<SafeGenerator<T>>): SafeGenerator<T> { make() }
 
     export let ticks(n: Int, each: Tick): SafeGenerator<Empty> {
       generated { (): GeneratorResult<Empty> extends GeneratorFn =>
@@ -43,12 +43,59 @@ tick 0
 tick 1
 ```
 
+`passing` takes a core role name, a *Predicate*, which host code gives as
+its own language's function: a lambda, or a value of the type the name
+reaches its language as.
+
+    export let passing(items: List<Int>, test: Predicate<Int>): List<Int> {
+      items.filter(test)
+    }
+
+    let passed = passing([1, 2, 3]) { (i: Int): Boolean => i != 2 };
+    console.log("passing ${passed.length.toString()}");
+
+```log
+passing 2
+```
+
+More shapes host code calls with its own functions, as each language
+writes them: a nullable role, a `Comparator`, a generic `Mapper`, a role
+that Temper makes and host code calls, one that may bubble, whose `orelse`
+also catches what a host's function throws, as its own failure, and one
+of 17 parameters, past C#'s `Func`, which C# declares as a `delegate`
+and Rust lays out on many lines.
+
+    export let keptOr(items: List<Int>, test: Predicate<Int>?): List<Int> {
+      if (test != null) { items.filter(test) } else { items }
+    }
+    export let orderedBy(items: List<Int>, order: Comparator<Int>): List<Int> {
+      items.sorted(order)
+    }
+    export let mappedAll<TIn, TOut>(items: List<TIn>, f: Mapper<TIn, TOut>): List<TOut> { items.map(f) }
+    export let above(n: Int): Predicate<Int> { fn (i) { i > n } }
+    export @fun interface Risky(n: Int): Int throws Bubble;
+    export let guarded(f: Risky, n: Int): Int { f(n) orelse -1 }
+    export @fun interface Wide(a1: Int, a2: Int, a3: Int, a4: Int, a5: Int, a6: Int, a7: Int, a8: Int, a9: Int, a10: Int, a11: Int, a12: Int, a13: Int, a14: Int, a15: Int, a16: Int, a17: Int): Int;
+    export let wideSum: Wide = fn (a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13, a14, a15, a16, a17) {
+      a1 + a2 + a3 + a4 + a5 + a6 + a7 + a8 + a9 + a10 + a11 + a12 + a13 + a14 + a15 + a16 + a17
+    };
+    export let wideApplied(f: Wide): Int { f(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17) }
+
+    let risky: Risky = fn (n: Int): Int throws Bubble { if (n > 0) { n * 2 } else { bubble() } };
+    let down = orderedBy([2, 3, 1]) { (a: Int, b: Int): Int => b - a };
+    let tagged = mappedAll([1, 2]) { (i: Int): String => "#${i.toString()}" };
+    console.log("shapes ${keptOr([1, 2, 3], null).length.toString()} ${keptOr([1, 2, 3], above(1)).length.toString()} ${down[0].toString()} ${tagged[1]} ${guarded(risky, 0).toString()} ${guarded(risky, 4).toString()} ${wideApplied(wideSum).toString()}");
+
+```log
+shapes 3 2 3 #2 -1 8 153
+```
+
 Generators also yield values, lazily: `fibonacci` never ends, so its
 callers take what they need, and `collatz` gets its start as its
 literal's parameter and yields from a loop that it leaves early. Host
 code loops over both with its own language's loop.
 
-    let startedAt<T>(start: Int, make: fn (Int): SafeGenerator<T>): SafeGenerator<T> {
+    let startedAt<T>(start: Int, make: Mapper<Int, SafeGenerator<T>>): SafeGenerator<T> {
       make(start)
     }
 

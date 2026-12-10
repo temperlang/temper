@@ -195,6 +195,11 @@ pub struct Translator<'a> {
     /// The group of local functions whose method is being translated
     /// ([`groups`]).
     group: Option<groups::GroupHere>,
+    /// The module's `@fun` aliases that a type names, outside tests and
+    /// in them, so a private one only conversions use (none named) is
+    /// `#[allow(dead_code)]`.
+    named_aliases: HashSet<DeclId>,
+    named_aliases_in_tests: HashSet<DeclId>,
 }
 
 impl<'a> Translator<'a> {
@@ -243,6 +248,8 @@ impl<'a> Translator<'a> {
             host_dirs: BTreeSet::new(),
             limits: crate::tree::LIMITS,
             group: None,
+            named_aliases: HashSet::new(),
+            named_aliases_in_tests: HashSet::new(),
         }
     }
 
@@ -443,8 +450,25 @@ impl<'a> Translator<'a> {
                 Scalar::Type => "std::any::TypeId",
             }
             .to_string(),
+            // A `@fun` interface is its alias of its function type.
+            TypeData::Nominal { decl, args } if self.fun_alias(decl) => {
+                match self.in_tests || self.for_tests {
+                    true => self.named_aliases_in_tests.insert(decl),
+                    false => self.named_aliases.insert(decl),
+                };
+                let mut texts = Vec::new();
+                for &a in self.p.types.list(args) {
+                    texts.push(self.ty(a)?);
+                }
+                let path = self.top_path(decl)?;
+                match texts.is_empty() {
+                    true => path,
+                    false => format!("{path}<{}>", texts.join(", ")),
+                }
+            }
             TypeData::Nominal { decl, .. } if self.p.decls.get(decl).facts.contains(Facts::FUN) => {
-                // A `@fun` interface is its function type, as Kotlin's.
+                // Core's, or one with a type parameter its function type
+                // doesn't name, is its function type, as Kotlin's.
                 match self.fun_sig(ty) {
                     Some(sig) => self.fn_type(sig)?,
                     None => return not_yet("a @fun interface's signature"),
@@ -600,6 +624,25 @@ impl<'a> Translator<'a> {
         })
     }
 
+    /// Whether a value is an `if` with a function literal for a branch,
+    /// whose closures differ in type unless the `let` gives the one
+    /// they coerce to, `Arc<dyn Fn…>`.
+    fn branch_literals(&self, value: NodeId) -> bool {
+        let p = self.p;
+        let literal = |id: NodeId| match p.nodes.get(id) {
+            Node::FunctionLiteral { .. } => true,
+            Node::IfValue { .. } | Node::ToFun { .. } | Node::FromFun { .. } => {
+                self.branch_literals(id)
+            }
+            _ => false,
+        };
+        match p.nodes.get(value) {
+            Node::IfValue { then, els, .. } => literal(then) || literal(els),
+            Node::ToFun { value } | Node::FromFun { value } => self.branch_literals(value),
+            _ => false,
+        }
+    }
+
     /// Whether a type is one of core's with type arguments, or a generic
     /// class's or interface's, whose `let`s Rust may need annotated.
     pub(crate) fn has_args(&self, ty: TypeId) -> bool {
@@ -689,14 +732,25 @@ impl<'a> Translator<'a> {
             }
         }
 
+        self.named_aliases.clear();
+        self.named_aliases_in_tests.clear();
         let init = self.init(module.init, module.test_init)?;
-        let mut items = vec![init];
+        let mut made = Vec::new();
         for item in module.all_items() {
             let tests = module.test_items.contains(&item);
-            let made = match tests {
-                true => self.for_tests(|t| t.item(module, item, &host))?,
-                false => self.item(module, item, &host)?,
-            };
+            made.push(match tests {
+                true => (
+                    item,
+                    tests,
+                    self.for_tests(|t| t.item(module, item, &host))?,
+                ),
+                false => (item, tests, self.item(module, item, &host)?),
+            });
+        }
+        // The tests first, as the attributes need every alias they name.
+        let tests = self.tests(module)?;
+        let mut items = vec![init];
+        for (item, tests, made) in made {
             let attrs = self.item_attrs(item, tests);
             items.extend(made.into_iter().map(|made| attributed(&attrs, made)));
         }
@@ -714,7 +768,6 @@ impl<'a> Translator<'a> {
         let test_uses = use_items(&self.test_uses.difference(&self.uses).copied().collect());
         uses.extend(test_uses.into_iter().map(|u| attributed(&[CFG_TEST], u)));
         uses.extend(items);
-        let tests = self.tests(module)?;
         uses.extend(tests);
         Ok(uses)
     }
@@ -732,7 +785,27 @@ impl<'a> Translator<'a> {
             }
             Node::Function { .. } => vec![self.function(item)?],
             Node::ModuleLet { decl } if self.statics.contains(&decl) => self.static_items(decl)?,
-            // A `@fun` interface is only its function type.
+            // A `@fun` interface is an alias of its function type, or where
+            // it can't be, only its function type.
+            Node::Interface { decl, .. } if self.fun_alias(decl) => {
+                let Some(apply) = temper_tmpl::analysis::fun_apply(self.p, decl) else {
+                    return not_yet("a @fun interface without its apply");
+                };
+                let ty = self.fn_parts(self.p.decls.get(apply).ty)?;
+                let names: Vec<&str> = (self.p.decls.type_params(decl).iter())
+                    .map(|&t| self.p.name(t))
+                    .collect();
+                vec![Item::TypeAlias {
+                    doc: fun_alias_doc(self.p, apply),
+                    vis: self.vis(decl),
+                    name: self.name(decl),
+                    generics: match names.is_empty() {
+                        true => String::new(),
+                        false => format!("<{}>", names.join(", ")),
+                    },
+                    ty,
+                }]
+            }
             Node::Interface { decl, .. } if self.p.decls.get(decl).facts.contains(Facts::FUN) => {
                 Vec::new()
             }
@@ -766,7 +839,8 @@ impl<'a> Translator<'a> {
     /// what only tests reach (`temper_tmpl::reach`), and
     /// `#[allow(dead_code)]` for what's kept for host code (`@keep`, and
     /// `@keepTest` for the tests'), which Temper code may not use, unless
-    /// it's exported.
+    /// it's exported, and for a private `@fun` alias no type names, as
+    /// where only conversions use it.
     fn item_attrs(&self, item: NodeId, tests: bool) -> Vec<&'static str> {
         let decl = match self.p.nodes.get(item) {
             Node::Function { decl, .. }
@@ -782,7 +856,11 @@ impl<'a> Translator<'a> {
             attrs.push(CFG_TEST);
         }
         let kept = facts.contains(Facts::KEEP) || facts.contains(Facts::KEEP_TEST);
-        if kept && !facts.contains(Facts::EXPORTED) {
+        let unnamed_alias = facts.contains(Facts::FUN)
+            && self.fun_alias(decl)
+            && !self.named_aliases.contains(&decl)
+            && !(tests && self.named_aliases_in_tests.contains(&decl));
+        if (kept || unnamed_alias) && !facts.contains(Facts::EXPORTED) {
             attrs.push("#[allow(dead_code)]");
         }
         attrs
@@ -853,6 +931,27 @@ impl<'a> Translator<'a> {
         }))
     }
 
+    /// Whether a `@fun` interface is a `type` alias of its function type,
+    /// `pub type IntOp = Arc<dyn Fn(i32) -> i32 + Send + Sync>;`, so host
+    /// code passes any closure in an `Arc`: all but core's, and one with
+    /// a type parameter its `apply` doesn't name, which an alias can't
+    /// have.
+    pub(crate) fn fun_alias(&self, decl: DeclId) -> bool {
+        let p = self.p;
+        if !p.decls.get(decl).facts.contains(Facts::FUN)
+            || (is_external(p, decl) && library_of(p, decl) == "core")
+        {
+            return false;
+        }
+        let Some(s) = (temper_tmpl::analysis::fun_apply(p, decl)).and_then(|a| p.signature(a))
+        else {
+            return false;
+        };
+        (temper_tmpl::analysis::type_param_types(p, decl).iter()).all(|&t| {
+            p.types.mentions(s.result, t) || s.params.iter().any(|&x| p.types.mentions(x, t))
+        })
+    }
+
     fn vis(&self, decl: DeclId) -> &'static str {
         if self.p.decls.get(decl).facts.contains(Facts::EXPORTED) {
             "pub"
@@ -863,7 +962,8 @@ impl<'a> Translator<'a> {
 
     /// `vis`, with clippy's `extra_unused_type_parameters` allowed where
     /// a type parameter of function or method `decl` appears in neither
-    /// its parameters' types nor its result's, as Temper allows
+    /// its parameters' types nor its result's as Rust writes them, as
+    /// Temper allows
     /// (`CONTEXT` in `combine<CONTEXT extends Context, T>(x: T): T`),
     /// which its calls spell out ([`Translator::turbofish`]).
     pub(crate) fn allow_unused_type_params(&self, decl: DeclId, vis: &'static str) -> &'static str {
@@ -871,8 +971,11 @@ impl<'a> Translator<'a> {
         let Some(sig) = p.signature(decl) else {
             return vis;
         };
+        // As hosts see them: a `@fun` interface's alias only by its
+        // `apply`, which needn't use its type parameters (`Tagged<T>`).
         let unused = (temper_tmpl::analysis::type_param_types(p, decl).iter()).any(|&f| {
-            !p.types.mentions(sig.result, f) && !sig.params.iter().any(|&t| p.types.mentions(t, f))
+            let host = |t| temper_tmpl::analysis::host_mentions(p, t, f);
+            !host(sig.result) && !sig.params.iter().any(|&t| host(t))
         });
         match (unused, vis) {
             (true, "pub") => "#[allow(clippy::extra_unused_type_parameters)]\npub",
@@ -1522,7 +1625,13 @@ impl<'a> Translator<'a> {
             Node::Let { local, init } => {
                 let value = init.map(|v| self.expr(v, Want::Owned)).transpose()?;
                 let ty = p.decls.get(local).ty;
+                // A `var` of a `@fun` interface holds any closure, so its
+                // type is the interface's, not its first value's.
+                let fun_var = self.is_mut(local, init.is_some())
+                    && temper_tmpl::analysis::fun_signature(p, ty).is_some();
                 let annotate = self.has_args(ty)
+                    || fun_var
+                    || init.is_some_and(|v| self.branch_literals(v))
                     || value
                         .as_ref()
                         .is_none_or(|v| numeric_value(v) || open_option(v));
@@ -1563,7 +1672,10 @@ impl<'a> Translator<'a> {
                     }
                 } else if !self.statics.contains(&target) {
                     let v = self.expr(value, Want::Owned)?;
-                    let ty = if numeric_value(&v) || self.has_args(p.decls.get(target).ty) {
+                    let ty = if numeric_value(&v)
+                        || self.has_args(p.decls.get(target).ty)
+                        || self.branch_literals(value)
+                    {
                         Some(self.ty(p.decls.get(target).ty)?)
                     } else {
                         None
@@ -2003,7 +2115,7 @@ impl<'a> Translator<'a> {
     /// trait.
     /// Whether a value is a local an `if let` bound by reference, so a
     /// reference already.
-    fn bound_ref(&self, id: NodeId) -> bool {
+    pub(crate) fn bound_ref(&self, id: NodeId) -> bool {
         match self.p.nodes.get(id) {
             Node::NonNull { value } => matches!(
                 self.p.nodes.get(value),
@@ -2066,8 +2178,8 @@ impl<'a> Translator<'a> {
                 Expr::path(format!("std::any::TypeId::of::<{of}>")).call(Vec::new())
             }
             Node::Local { local } if self.group_member(local) => {
-                let access = self.group.as_ref().unwrap().access.clone();
-                self.member_closure(local, &access, true)?
+                let here = self.group.clone().unwrap();
+                self.member_closure(local, &here, true)?
             }
             Node::Local { local } => self.read(local, ty, want),
             Node::GetModuleLet { target } => {
@@ -2685,6 +2797,19 @@ pub fn rust_name(name: &str, metadata: &temper_tmpl::Metadata) -> String {
 
 /// `item` after `attrs`, but a macro's after `#[cfg(test)]` alone: its
 /// expansion isn't linted as dead code.
+/// A `@fun` alias's doc comment, naming its parameters, which Rust's
+/// function types can't: "Parameters: `left`, `right`.", or none.
+fn fun_alias_doc(p: &Program, apply: DeclId) -> Vec<String> {
+    let names = temper_tmpl::analysis::param_names(p, apply);
+    match names.is_empty() {
+        true => Vec::new(),
+        false => {
+            let names: Vec<String> = names.iter().map(|n| format!("`{n}`")).collect();
+            vec![format!("Parameters: {}.", names.join(", "))]
+        }
+    }
+}
+
 fn attributed(attrs: &[&'static str], item: Item) -> Item {
     let attrs: Vec<&'static str> = match item {
         Item::Macro(_) => attrs.iter().copied().filter(|&a| a == CFG_TEST).collect(),

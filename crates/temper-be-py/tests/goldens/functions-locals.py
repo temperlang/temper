@@ -12,7 +12,11 @@ from temper_core import (
     list_join as _list_join,
     list_map as _list_map,
 )
-from typing import Generic as _Generic, TypeVar as _TypeVar
+from typing import (
+    Generic as _Generic,
+    TypeAlias as _TypeAlias,
+    TypeVar as _TypeVar,
+)
 
 __all__ = ('thresh', 'thresh2')
 
@@ -37,7 +41,10 @@ def _nest_block(b: _Callable[[], _T], /) -> _T:
     return b()
 
 
-def _nest_block_void(b: _Callable[[], None], /) -> None:
+_BlockBody: _TypeAlias = _Callable[[], None]
+
+
+def _nest_block_void(b: _BlockBody, /) -> None:
     b()
 
 
@@ -122,14 +129,18 @@ def _mutual_recursion(x: _Sequence[int], /) -> None:
     _console.log(f'mutualRecursion = {_show(out)}')
 
 
+_Handler: _TypeAlias = _Callable[[_T], None]
+'Parameters: `item`.'
+
+
 class _Hub(_Generic[_T]):
     __slots__ = ('_handlers',)
-    _handlers: _MutableSequence[_Callable[[_T], None]]
+    _handlers: _MutableSequence[_Handler[_T]]
 
     def __init__(self, /) -> None:
         self._handlers = []
 
-    def on_action(self, handler: _Callable[[_T], None], /) -> None:
+    def on_action(self, handler: _Handler[_T], /) -> None:
         self._handlers.append(handler)
 
     def action_performed(self, item: _T, /) -> None:
@@ -144,7 +155,7 @@ def _gather_handlers(hub: _Hub[int], /) -> _MutableSequence[int]:
     i = 0
     while i < 3:
         i2 = i
-        def make_fn(i2: int, /) -> _Callable[[int], None]:
+        def make_fn(i2: int, /) -> _Handler[int]:
             def fn(item: int, /) -> None:
                 items.append(_int_add(item, i2))
             return fn

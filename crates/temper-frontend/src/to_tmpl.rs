@@ -269,6 +269,7 @@ fn translate(
         type_params: HashMap::new(),
         gaps: gaps.is_some().then(Vec::new),
         catching: Vec::new(),
+        pure_core: Default::default(),
     };
     let result = translate_with(&mut t);
     if let (Some(out), Some(found)) = (gaps, t.gaps.take()) {
@@ -421,6 +422,8 @@ struct Translator<'a> {
     /// `orelse` bodies the translation is, where what may bubble is
     /// caught, so a division that may fail is fine in one that can't.
     catching: Vec<DeclId>,
+    /// Core's pure declarations, for values whose results are dropped.
+    pure_core: temper_tmpl::analysis::PureCore,
 }
 
 impl Translator<'_> {
@@ -908,6 +911,12 @@ impl Translator<'_> {
             self.b.set_connected(d, &backends);
         }
         self.externals.insert(c, d);
+        // A `@fun` interface's `apply`, which its type stands for.
+        if decl.facts.contains(Facts::FUN) {
+            if let Some(apply) = temper_tmpl::analysis::fun_apply(cat, c) {
+                self.external(apply);
+            }
+        }
         d
     }
 
@@ -1045,10 +1054,10 @@ impl Translator<'_> {
             return Ok(None);
         };
         let owner = self.external_module(&library, &path);
-        let (name, _, init) = core::let_parts(&self.s.library.tree, decl);
+        let (name, ..) = core::let_parts(&self.s.library.tree, decl);
         let name = self.name_of(name).to_string();
         let var = self.data(decl) & LET_VAR != 0;
-        let d = match init.filter(|&i| self.kind(i) == NodeKind::Fn) {
+        let d = match core::declared_fn(&self.s.library.tree, decl) {
             Some(f) => {
                 // A generic one's type parameters first, which its
                 // signature names, as std's `listJsonAdapter<T>`.
@@ -1541,13 +1550,8 @@ impl Translator<'_> {
             self.bodiless.insert(node);
             return Ok(());
         }
-        let is_fn = init.is_some_and(|i| self.kind(i) == NodeKind::Fn);
         let name = self.name_of(name).to_string();
-        let decl = if is_fn {
-            if var {
-                return self.not_yet(node, "a function in a var");
-            }
-            let f = init.unwrap();
+        let decl = if let Some(f) = core::declared_fn(&self.s.library.tree, node) {
             let decl = self
                 .b
                 .declare(DeclKind::Function, &name, self.module, TypeId::NONE);
@@ -1873,6 +1877,17 @@ impl Translator<'_> {
             }
             NodeKind::Call => {
                 let call = self.expr(node)?;
+                // A value alone runs only what may do something, as a `Void`
+                // literal's last value (`fn (n) { f(n) * 2 }` runs `f(n)`).
+                let ran =
+                    temper_tmpl::analysis::discarded(self.b.program(), &mut self.pure_core, call);
+                if ran != [call] {
+                    for value in ran {
+                        let stmt = self.b.expr_statement(value);
+                        out.push(self.made(stmt, node));
+                    }
+                    return Ok(());
+                }
                 // `panic()` alone, typed by its place.
                 let call = self.fit(call, TypeId::VOID);
                 self.b.expr_statement(call)
@@ -1928,13 +1943,7 @@ impl Translator<'_> {
     /// lets a run of function `let`s use each other, as a group
     /// ([`temper_tmpl::analysis::function_groups`]).
     fn predeclare_functions(&mut self, children: &[FNode]) -> Tx<()> {
-        let is_fn_let = |t: &Self, c: FNode| {
-            t.kind(c) == NodeKind::Let
-                && t.data(c) & LET_VAR == 0
-                && core::let_parts(&t.s.library.tree, c)
-                    .2
-                    .is_some_and(|i| t.kind(i) == NodeKind::Fn)
-        };
+        let is_fn_let = |t: &Self, c: FNode| core::declared_fn(&t.s.library.tree, c).is_some();
         let mut i = 0;
         while i < children.len() {
             let mut end = i;
@@ -1972,8 +1981,7 @@ impl Translator<'_> {
 
     fn let_stmt(&mut self, node: FNode) -> Tx<NodeId> {
         let init = core::let_parts(&self.s.library.tree, node).2;
-        if init.is_some_and(|i| self.kind(i) == NodeKind::Fn)
-            && self.refers_to(init.unwrap(), node)
+        if (core::declared_fn(&self.s.library.tree, node)).is_some_and(|f| self.refers_to(f, node))
             && !self.decls.contains_key(&node)
         {
             return self.not_yet(node, "a local function that calls itself here");
@@ -2746,17 +2754,16 @@ impl Translator<'_> {
                 let Some(decl) = decl else {
                     return self.not_yet(node, "a name not declared here");
                 };
-                let made = match self.b.program().decls.get(decl).kind {
-                    DeclKind::Local | DeclKind::Param => {
-                        let read = self.b.local(decl);
-                        let read = self.own(read, node);
-                        return self.narrowed(read, node);
-                    }
+                // A null or `is` check may have narrowed a local's or a
+                // module `let`'s value.
+                let read = match self.b.program().decls.get(decl).kind {
+                    DeclKind::Local | DeclKind::Param => self.b.local(decl),
                     DeclKind::ModuleLet => self.b.get_module_let(decl),
                     DeclKind::Function => return self.function_ref(decl, node),
                     _ => return self.not_yet(node, "a function as a value"),
                 };
-                Ok(self.own(made, node))
+                let read = self.own(read, node);
+                self.narrowed(read, node)
             }
             NodeKind::Call => self.call(node),
             NodeKind::If => self.if_value(node),
@@ -3085,6 +3092,13 @@ impl Translator<'_> {
         if f == Some(Function::As) {
             return self.as_cast(node, args);
         }
+        if let (Some(Function::Angle), Some(&base)) = (f, args.first()) {
+            return self.given_type_args(node, base);
+        }
+        // `p.apply(…)` of a `@fun` interface's value is `p(…)`.
+        if let Some(value) = self.s.applied_fun(node) {
+            return self.call_value(node, value, args);
+        }
         match self.s.typing.resolved(node) {
             Some(&Resolved::Decl(d)) if self.is_member(d) || self.kind(d) == NodeKind::Class => {
                 let d = self.chase(d);
@@ -3162,6 +3176,13 @@ impl Translator<'_> {
                 // A local function, or a local holding a function value.
                 self.call_value(node, callee, args)
             }
+            // A local function not declared yet: one after a statement
+            // that isn't one, which isn't in a run with the caller
+            // ([`Self::predeclare_functions`]).
+            Some(&Resolved::Decl(d)) if core::declared_fn(&self.s.library.tree, d).is_some() => {
+                let what = "a call of a local function declared after a statement between them";
+                self.not_yet(node, what)
+            }
             Some(Resolved::Decl(_)) => self.not_yet(node, "a call of a member or constructor"),
             Some(Resolved::NullCheck) => self.null_check(node, f, args),
             // A bodiless `@connected` function, which typing calls as a
@@ -3213,9 +3234,7 @@ impl Translator<'_> {
         let top = self
             .let_symbol(decl)
             .is_some_and(|s| self.module_of(s).is_some());
-        let init = core::let_parts(&self.s.library.tree, decl).2;
-        top && self.kind(decl) == NodeKind::Let
-            && init.is_some_and(|i| self.kind(i) == NodeKind::Fn)
+        top && core::declared_fn(&self.s.library.tree, decl).is_some()
     }
 
     /// `object` in a callee `object.name`, if it's one.
@@ -3243,6 +3262,14 @@ impl Translator<'_> {
         };
         if key == "String.cat" {
             return self.cat(node, &args);
+        }
+        // A conversion to core's `@fun` interface, as `Mapper(f)`, after
+        // the type `new` names.
+        let converts = key
+            .strip_suffix(".constructor")
+            .is_some_and(crate::typing::is_core_fun_name);
+        if converts {
+            return self.fun_conversion(args.get(1..).unwrap_or(&[]), node);
         }
         if key == "doPure" {
             return self.do_pure(node, &args);

@@ -1,17 +1,18 @@
-using System;
+using IntOp = System.Func<int, int>;
 
 namespace Functions;
 
 internal class Gate
 {
-    private Func<int, int>? check;
+    private IntOp? check;
 
     public Gate()
     {
         this.check = null;
     }
 
-    public Func<int, int>? Check
+    /// <value><c>int IntOp(int x)</c></value>
+    public IntOp? Check
     {
         get
         {
@@ -25,7 +26,7 @@ internal class Gate
 
     public bool Allows(int n)
     {
-        Func<int, int>? c = this.check;
+        IntOp? c = this.check;
         if (c == null)
         {
             return true;
@@ -38,7 +39,7 @@ internal class Gate
 
     public int Passed(int n)
     {
-        Func<int, int>? c = this.check;
+        IntOp? c = this.check;
         if (c != null)
         {
             return c(n);

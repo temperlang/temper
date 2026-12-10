@@ -13,7 +13,7 @@ var f: String = "f";
 f = 3;
 let g: Boolean;
 g = true;
-let h: fn (Int): Int = 1;
+let h: Mapper<Int, Int> = 1;
 --- settled
 (Block
   (Let ^a:0 Int "a")
@@ -25,14 +25,14 @@ let h: fn (Int): Int = 1;
   (Assign f:5 3)
   (Let ^g:6 Boolean)
   (Assign g:6 true)
-  (Let ^h:7 (Call FnType Int Int) 1)
+  (Let ^h:7 (Call <> Mapper Int Int) 1)
   #void)
 error 13..16: Cannot assign to Int32 from String
 error 31..34: Cannot assign to Int32 from Float64
 error 53..54: Cannot assign to Float64 from Int32
 error 71..72: Cannot assign to Int64 from Int32
 error 113..118: Cannot assign to String from Int32
-error 169..170: Cannot assign to fn (Int32): Int32 from Int32
+error 172..173: Cannot assign to Mapper<Int32, Int32> from Int32
 
 === inferred types of locals
 var a = 1;
@@ -597,7 +597,7 @@ f(1, "x", 3);
 f();
 f("1", 2);
 f(1, null);
-let apply(g: fn (Int): Int): Int { g("s") }
+let apply(g: Mapper<Int, Int>): Int { g("s") }
 apply(fn (x: Int): Int { x + 1 });
 apply { (x: Int): Int => x + 1 };
 let h(x: Int): Int { x }
@@ -613,7 +613,7 @@ let j: String = h(1);
   (Call f:0 1 null)
   (Let
     ^apply:1
-    (Fn (Let ^g:7 (Call FnType Int Int)) Int (Block (Call g:7 "s"))))
+    (Fn (Let ^g:7 (Call <> Mapper Int Int)) Int (Block (Call g:7 "s"))))
   (Call apply:1 (Fn (Let ^x:8 Int) Int (Block (Call + x:8 1))))
   (Call apply:1 (Fn (Let ^x:9 Int) Int (Block (Call + x:9 1))))
   (Let ^h:2 (Fn (Let ^x:10 Int) Int (Block x:10)))
@@ -624,9 +624,9 @@ error 46..58: Wrong number of arguments.  Expected 2
 error 60..63: Wrong number of arguments.  Expected 2
 error 67..70: Expected subtype of Int32, but got String
 error 72..73: Expected subtype of String, but got Int32
-error 125..128: Expected subtype of Int32, but got String
-error 239..240: Cannot assign to Int32 from fn (Int32): Int32
-error 258..262: Cannot assign to String from Int32
+error 128..131: Expected subtype of Int32, but got String
+error 242..243: Cannot assign to Int32 from a function of Int32 returning Int32
+error 261..265: Cannot assign to String from Int32
 Failed: Wrong number of arguments.  Expected 2
 
 === explicit return types required
@@ -636,13 +636,13 @@ let outer(): Int {
   local(1)
 }
 let lambda = fn (x: Int) { x };
-let typed: fn (Int): Int = fn (x: Int) { x };
+let typed: Mapper<Int, Int> = fn (x: Int) { x };
 class C {
   public method() { 1 }
   public get getter() { 2 }
   public typed(): Int { 3 }
 }
-let apply(g: fn (Int): Int): Int { g(1) }
+let apply(g: Mapper<Int, Int>): Int { g(1) }
 apply(fn (x: Int) { x });
 apply { (x: Int) => x };
 for (let x of [1, 2]) { console.log(x.toString()) }
@@ -655,7 +655,7 @@ for (let x of [1, 2]) { console.log(x.toString()) }
       Int
       (Block (Let ^local:7 (Fn (Let ^x:8 Int) (Block x:8))) (Call local:7 1))))
   (Let ^lambda:2 (Fn (Let ^x:9 Int) (Block x:9)))
-  (Let ^typed:3 (Call FnType Int Int) (Fn (Let ^x:10 Int) (Block x:10)))
+  (Let ^typed:3 (Call <> Mapper Int Int) (Fn (Let ^x:10 Int) (Block x:10)))
   (Class
     ^C:4
     (Method ^method:12 (Fn (Block 1)))
@@ -663,7 +663,7 @@ for (let x of [1, 2]) { console.log(x.toString()) }
     (Method ^typed:14 (Fn Int (Block 3))))
   (Let
     ^apply:5
-    (Fn (Let ^g:15 (Call FnType Int Int)) Int (Block (Call g:15 1))))
+    (Fn (Let ^g:15 (Call <> Mapper Int Int)) Int (Block (Call g:15 1))))
   (Call apply:5 (Fn (Let ^x:16 Int) (Block x:16)))
   (Call apply:5 (Fn (Let ^x:17 Int) (Block x:17)))
   (Loop
@@ -673,13 +673,12 @@ for (let x of [1, 2]) { console.log(x.toString()) }
         (Fn
           (Let ^x:18)
           (Block (Call (Call . console \log) (Call (Call . x:18 \toString))))))
-      (Break @343))))
+      (Break @349))))
 error 16..16: Explicit return type required
 error 61..61: Explicit return type required
 error 105..105: Explicit return type required
-error 93..110: lambda needs a declared type, such as a @fun interface, since a function literal takes its type from the type wanted
-error 186..186: Explicit return type required
-error 214..214: Explicit return type required
+error 189..189: Explicit return type required
+error 217..217: Explicit return type required
 log 1
 log 2
 
@@ -722,26 +721,28 @@ error 57..58: Cannot assign to String from Int32
 === types that may bubble are written as Temper writes them
 // Kotlin Temper writes `fn (Int32): (Int32 | Bubble)` and
 // `fn: (Int32 | Bubble)` here.
+@fun interface IntThrower(x: Int): Int throws Bubble;
 let g(x: Int): Int throws Bubble { x }
 let k(): Int throws Bubble { 1 }
 let a: Int = g;
 let b: Int = k;
-let h(f: fn (Int): Int throws Bubble): Void {}
+let h(f: IntThrower): Void {}
 h(1);
 --- settled
 (Block
-  (Let ^g:0 (Fn (Let ^x:5 Int) (Call throws Int Bubble) (Block x:5)))
-  (Let ^k:1 (Fn (Call throws Int Bubble) (Block 1)))
-  (Let ^a:2 Int g:0)
-  (Let ^b:3 Int k:1)
-  (Let
-    ^h:4
-    (Fn (Let ^f:6 (Call FnType Int (Call throws Int Bubble))) Void (Block)))
-  (Call h:4 1)
+  (Interface
+    ^IntThrower:0
+    (Method ^apply:7 (Signature (Let ^x:8 Int) (Call throws Int Bubble))))
+  (Let ^g:1 (Fn (Let ^x:9 Int) (Call throws Int Bubble) (Block x:9)))
+  (Let ^k:2 (Fn (Call throws Int Bubble) (Block 1)))
+  (Let ^a:3 Int g:1)
+  (Let ^b:4 Int k:2)
+  (Let ^h:5 (Fn (Let ^f:10 IntThrower:0) Void (Block)))
+  (Call h:5 1)
   #void)
-error 176..177: Cannot assign to Int32 from fn (Int32): Int32 throws Bubble
-error 192..193: Cannot assign to Int32 from fn: Int32 throws Bubble
-error 244..245: Expected subtype of fn (Int32): Int32 throws Bubble, but got Int32
+error 230..231: Cannot assign to Int32 from a function of Int32 returning Int32 or bubbling
+error 246..247: Cannot assign to Int32 from a function of nothing returning Int32 or bubbling
+error 281..282: Expected subtype of IntThrower, but got Int32
 
 === Void expressions as values, as Kotlin Temper reports them
 let a = [b()];
@@ -846,19 +847,19 @@ let q2(x: Int): Void { let v = when (x) { 1 -> b(); else -> b() }; }
         (Let ^v:37 (Block (If (Call == x:36 1) (Call b:1) (Call b:1))))
         #void))))
 error 9..12: Void expressions cannot be used as values
-error 61..65: Void is only what a function returns, as f(): Void or fn (): Void; it is never a value's type
+error 61..65: Void is only what a function returns, as f(): Void; it is never a value's type
 error 89..96: Void expressions cannot be used as values
 error 100..104: Void expressions cannot be used as values
 error 133..136: Void expressions cannot be used as values
 error 166..193: Void expressions cannot be used as values
 error 226..229: Expected subtype of Int32, but got Void
-error 243..247: Void is only what a function returns, as f(): Void or fn (): Void; it is never a value's type
+error 243..247: Void is only what a function returns, as f(): Void; it is never a value's type
 error 260..261: Expected subtype of AnyValue?, but got Void
 error 260..268: Runtime type check from Void to Int32 can never succeed
-error 345..349: Void is only what a function returns, as f(): Void or fn (): Void; it is never a value's type
+error 345..349: Void is only what a function returns, as f(): Void; it is never a value's type
 error 352..355: Void expressions cannot be used as values
 error 441..471: Void expressions cannot be used as values
-error 521..525: Void is only what a function returns, as f(): Void or fn (): Void; it is never a value's type
+error 521..525: Void is only what a function returns, as f(): Void; it is never a value's type
 error 528..532: Void expressions cannot be used as values
 error 536..543: Void expressions cannot be used as values
 error 559..562: Expected subtype of String, but got Void
@@ -867,7 +868,7 @@ error 583..586: Void expressions cannot be used as values
 error 602..605: Void expressions cannot be used as values
 error 624..627: Actual arguments do not match signature: (Int32, Int32) -> Int32 expected [Int32, Int32], but got [Int32, Void]
 error 647..657: Cannot assign to Int32 from Void
-error 685..689: Void is only what a function returns, as f(): Void or fn (): Void; it is never a value's type
+error 685..689: Void is only what a function returns, as f(): Void; it is never a value's type
 error 692..696: Void expressions cannot be used as values
 error 784..812: Void expressions cannot be used as values
 error 847..881: Void expressions cannot be used as values
@@ -1238,7 +1239,7 @@ Failed: Actual arguments do not match signature: <T extends AnyValue>(T) -> List
 export interface Animal {}
 export class Dog extends Animal {}
 @connected
-export let mapAll<T, O>(xs: List<T>, transform: fn (T): O): List<O>;
+export let mapAll<T, O>(xs: List<T>, transform: Mapper<T, O>): List<O>;
 @connected
 export let pick<T extends Animal>(x: T): T;
 @connected
@@ -1261,7 +1262,7 @@ console.log("ok");
       (TypeParam ^T:8)
       (TypeParam ^O:9)
       (Let ^xs:10 (Call <> List T:8))
-      (Let ^transform:11 (Call FnType T:8 O:9))
+      (Let ^transform:11 (Call <> Mapper T:8 O:9))
       (Call <> List O:9)))
   (Let connected
     ^pick:3
@@ -1300,8 +1301,8 @@ console.log("ok");
         #void)))
   (Call (Call . console \log) "ok")
   #void)
-error 668..704: Actual arguments do not match signature: <T extends AnyValue, O extends AnyValue>(List<T>, fn (T): O) -> List<O> expected [List<Int32>, fn (Int32): Int32], but got [List<Int32>, fn (Int32): String]
-error 741..748: Type formal <T extends Animal> cannot bind to Int32 which does not fit upper bounds [Animal]
+error 671..707: Actual arguments do not match signature: <T extends AnyValue, O extends AnyValue>(List<T>, Mapper<T, O>) -> List<O> expected [List<Int32>, Mapper<Int32, Int32>], but got [List<Int32>, a function of Int32 returning String]
+error 744..751: Type formal <T extends Animal> cannot bind to Int32 which does not fit upper bounds [Animal]
 log ok
 
 === generic classes and methods, as Kotlin Temper reports them
@@ -1671,135 +1672,11 @@ error 1670..1672: Actual arguments do not match signature: <T extends AnyValue>(
 error 1695..1712: Cannot assign to Sup<Int32> from Sub<String>
 error 1746..1747: Actual arguments do not match signature: <T extends AnyValue>(T) -> Wrap<T> expected [String], but got [Int32]
 
-=== function types compared part by part, as Kotlin Temper reports them
-// Parameters are compared contravariantly and results covariantly, as
-// Kotlin does, but only what that rejects is reported, until it's settled
-// whether function types are invariant too: `f3` and `f5` pass. A
-// function that may bubble isn't one that doesn't, though the reverse
-// passes (`f8`), and one with an optional parameter is one that takes it
-// (`f10`), but not one that leaves it out (`f9`).
-interface Animal {}
-class Dog extends Animal {}
-let isEven(x: Int): Boolean { x % 2 == 0 }
-let isShort(s: String): Boolean { s == "" }
-let toDog(x: Int): Dog { new Dog() }
-let toAnimal(x: Int): Animal { new Dog() }
-let takesAnimal(a: Animal): Int { 1 }
-let takesDog(d: Dog): Int { 1 }
-let idInt(x: Int): Int { x }
-let mayFail(x: Int): Int throws Bubble { x / 0 }
-let opt(x: Int, y: Int = 2): Int { x + y }
-let wrapList(x: Int): List<Int> { [x] }
-let f1: fn (Int): Boolean = isShort;
-let f2: fn (Int): Dog = toAnimal;
-let f3: fn (Int): Animal = toDog;
-let f4: fn (Animal): Int = takesDog;
-let f5: fn (Dog): Int = takesAnimal;
-let f6: fn (Int): Int = mayFail;
-let f7: fn (Int): Int throws Bubble = takesDog;
-let f8: fn (Int): Int throws Bubble = idInt;
-let f9: fn (Int): Int = opt;
-let f10: fn (Int, Int): Int = opt;
-let f11: fn (Int, Int, Int): Int = opt;
-let f12: fn (Int): List<String> = wrapList;
-let f13: fn (Int?): Boolean = isEven;
-let f14: fn (Int): Void = isEven;
-let f15: fn (): Int = idInt;
-let f16: (fn (Int): Boolean)? = isShort;
-let f17: fn (Int): Boolean = fn (s: String): Boolean { true };
-let f18: fn (Int): Boolean = fn (x: Int): Boolean throws Bubble { bubble() };
-let useF(f: fn (Int): Boolean): Boolean { f(1) }
-let pass(g: fn (String): Boolean): Boolean { useF(g) }
-let mk(): fn (Int): Boolean { isShort }
-var f19: fn (Int): Boolean = isEven;
-f19 = isShort;
-let ls: List<Int> = [1, 2];
-let evens = ls.filter(isShort);
---- settled
-(Block
-  (Interface ^Animal:0)
-  (Class ^Dog:1 Animal:0)
-  (Let
-    ^isEven:2
-    (Fn (Let ^x:38 Int) Boolean (Block (Call == (Call % x:38 2) 0))))
-  (Let ^isShort:3 (Fn (Let ^s:39 String) Boolean (Block (Call == s:39 ""))))
-  (Let ^toDog:4 (Fn (Let ^x:40 Int) Dog:1 (Block (Call new Dog:1))))
-  (Let ^toAnimal:5 (Fn (Let ^x:41 Int) Animal:0 (Block (Call new Dog:1))))
-  (Let ^takesAnimal:6 (Fn (Let ^a:42 Animal:0) Int (Block 1)))
-  (Let ^takesDog:7 (Fn (Let ^d:43 Dog:1) Int (Block 1)))
-  (Let ^idInt:8 (Fn (Let ^x:44 Int) Int (Block x:44)))
-  (Let
-    ^mayFail:9
-    (Fn (Let ^x:45 Int) (Call throws Int Bubble) (Block (Call / x:45 0))))
-  (Let
-    ^opt:10
-    (Fn (Let ^x:46 Int) (Let ^y:47 Int 2) Int (Block (Call + x:46 y:47))))
-  (Let
-    ^wrapList:11
-    (Fn (Let ^x:48 Int) (Call <> List Int) (Block (Call list x:48))))
-  (Let ^f1:12 (Call FnType Int Boolean) isShort:3)
-  (Let ^f2:13 (Call FnType Int Dog:1) toAnimal:5)
-  (Let ^f3:14 (Call FnType Int Animal:0) toDog:4)
-  (Let ^f4:15 (Call FnType Animal:0 Int) takesDog:7)
-  (Let ^f5:16 (Call FnType Dog:1 Int) takesAnimal:6)
-  (Let ^f6:17 (Call FnType Int Int) mayFail:9)
-  (Let ^f7:18 (Call FnType Int (Call throws Int Bubble)) takesDog:7)
-  (Let ^f8:19 (Call FnType Int (Call throws Int Bubble)) idInt:8)
-  (Let ^f9:20 (Call FnType Int Int) opt:10)
-  (Let ^f10:21 (Call FnType Int Int Int) opt:10)
-  (Let ^f11:22 (Call FnType Int Int Int Int) opt:10)
-  (Let ^f12:23 (Call FnType Int (Call <> List String)) wrapList:11)
-  (Let ^f13:24 (Call FnType (Call ? Int) Boolean) isEven:2)
-  (Let ^f14:25 (Call FnType Int Void) isEven:2)
-  (Let ^f15:26 (Call FnType Int) idInt:8)
-  (Let ^f16:27 (Call ? (Call FnType Int Boolean)) isShort:3)
-  (Let
-    ^f17:28
-    (Call FnType Int Boolean)
-    (Fn (Let ^s:49 String) Boolean (Block true)))
-  (Let
-    ^f18:29
-    (Call FnType Int Boolean)
-    (Fn (Let ^x:50 Int) (Call throws Boolean Bubble) (Block (Fail))))
-  (Let
-    ^useF:30
-    (Fn (Let ^f:51 (Call FnType Int Boolean)) Boolean (Block (Call f:51 1))))
-  (Let
-    ^pass:31
-    (Fn
-      (Let ^g:52 (Call FnType String Boolean))
-      Boolean
-      (Block (Call useF:30 g:52))))
-  (Let ^mk:32 (Fn (Call FnType Int Boolean) (Block isShort:3)))
-  (Var ^f19:33 (Call FnType Int Boolean) isEven:2)
-  (Assign f19:33 isShort:3)
-  (Let ^ls:34 (Call <> List Int) (Call list 1 2))
-  (Let ^evens:35 (Call (Call . ls:34 \filter) isShort:3))
-  #void)
-error 883..890: Cannot assign to fn (Int32): Boolean from fn (String): Boolean
-error 916..924: Cannot assign to fn (Int32): Dog from fn (Int32): Animal
-error 987..995: Cannot assign to fn (Animal): Int32 from fn (Dog): Int32
-error 1058..1065: Cannot assign to fn (Int32): Int32 from fn (Int32): Int32 throws Bubble
-error 1105..1113: Cannot assign to fn (Int32): Int32 throws Bubble from fn (Dog): Int32
-error 1184..1187: Cannot assign to fn (Int32): Int32 from fn (Int32, _?: Int32): Int32
-error 1259..1262: Cannot assign to fn (Int32, Int32, Int32): Int32 from fn (Int32, _?: Int32): Int32
-error 1298..1306: Cannot assign to fn (Int32): List<String> from fn (Int32): List<Int32>
-error 1338..1344: Cannot assign to fn (Int32?): Boolean from fn (Int32): Boolean
-error 1372..1378: Cannot assign to fn (Int32): Void from fn (Int32): Boolean
-error 1402..1407: Cannot assign to fn: Int32 from fn (Int32): Int32
-error 1441..1448: Cannot assign to (fn (Int32): Boolean)? from fn (String): Boolean
-error 1479..1511: Cannot assign to fn (Int32): Boolean from fn (String): Boolean
-error 1542..1589: Cannot assign to fn (Int32): Boolean from fn (Int32): Boolean throws Bubble
-error 1690..1691: Expected subtype of fn (Int32): Boolean, but got fn (String): Boolean
-error 1725..1732: Cannot assign to fn (Int32): Boolean from fn (String): Boolean
-error 1772..1785: Cannot assign to fn (Int32): Boolean from fn (String): Boolean
-error 1837..1844: Expected subtype of fn (Int32): Boolean, but got fn (String): Boolean
-
 === a type parameter no argument binds is checked as its bound
 // As Kotlin Temper's solver binds it, apart from names. Kotlin also says
 // "Expected subtype of AnyValue, but got AnyValue?" for `id(null)` (a).
-let ap<T>(f: fn (T): T): Int { 1 }
-let two<T>(x: Int, f: fn (T): T): Int { 1 }
+let ap<T>(f: Mapper<T, T>): Int { 1 }
+let two<T>(x: Int, f: Mapper<T, T>): Int { 1 }
 let id<T>(x: T): T { x }
 let f(n: Int?): Void {
   ap(1);
@@ -1812,13 +1689,13 @@ let f(n: Int?): Void {
 (Block
   (Let
     ^ap:0
-    (Fn (TypeParam ^T:4) (Let ^f:5 (Call FnType T:4 T:4)) Int (Block 1)))
+    (Fn (TypeParam ^T:4) (Let ^f:5 (Call <> Mapper T:4 T:4)) Int (Block 1)))
   (Let
     ^two:1
     (Fn
       (TypeParam ^T:6)
       (Let ^x:7 Int)
-      (Let ^f:8 (Call FnType T:6 T:6))
+      (Let ^f:8 (Call <> Mapper T:6 T:6))
       Int
       (Block 1)))
   (Let ^id:2 (Fn (TypeParam ^T:9) (Let ^x:10 T:9) T:9 (Block x:10)))
@@ -1834,9 +1711,9 @@ let f(n: Int?): Void {
         (Let ^a:12 (Call id:2 null))
         (Let ^b:13 (Call id:2 n:11))
         #void))))
-error 279..280: Actual arguments do not match signature: <T extends AnyValue>(fn (T): T) -> Int32 expected [fn (AnyValue): AnyValue], but got [Int32]
-error 292..293: Actual arguments do not match signature: <T extends AnyValue>(Int32, fn (T): T) -> Int32 expected [Int32, fn (AnyValue): AnyValue], but got [Int32, Int32]
-error 302..306: Actual arguments do not match signature: <T extends AnyValue>(Int32, fn (T): T) -> Int32 expected [Int32, fn (AnyValue): AnyValue], but got [Int32?, Int32]
+error 285..286: Actual arguments do not match signature: <T extends AnyValue>(Mapper<T, T>) -> Int32 expected [Mapper<AnyValue, AnyValue>], but got [Int32]
+error 298..299: Actual arguments do not match signature: <T extends AnyValue>(Int32, Mapper<T, T>) -> Int32 expected [Int32, Mapper<AnyValue, AnyValue>], but got [Int32, Int32]
+error 308..312: Actual arguments do not match signature: <T extends AnyValue>(Int32, Mapper<T, T>) -> Int32 expected [Int32, Mapper<AnyValue, AnyValue>], but got [Int32?, Int32]
 
 === a bound naming its own type parameter is checked with it put in
 // As Kotlin Temper reports them, apart from names: `T extends Ord<T>` and
@@ -2223,16 +2100,16 @@ error 1252..1255: Expected subtype of List<String>, but got List<Int32>
 // was also built with Kotlin Temper: every error matches in message and
 // position, except that Kotlin reports a result at an empty position at
 // the start of the body, and says "No type for expr" for b4.
-let apply(f: fn (Int): Int): Int { f(1) }
-let pred(f: fn (Int): Boolean): Boolean { f(1) }
-let maybe(f: fn (Int): Int, n: Int = 1): Int { f(n) }
-let late(n: Int, f: fn (String): Int): Int { f("") }
-let gen<T>(x: T, f: fn (T): T): T { f(x) }
-let lists(f: fn (Int): List<String>): Int { 1 }
+let apply(f: Mapper<Int, Int>): Int { f(1) }
+let pred(f: Predicate<Int>): Boolean { f(1) }
+let maybe(f: Mapper<Int, Int>, n: Int = 1): Int { f(n) }
+let late(n: Int, f: Mapper<String, Int>): Int { f("") }
+let gen<T>(x: T, f: Mapper<T, T>): T { f(x) }
+let lists(f: Mapper<Int, List<String>>): Int { 1 }
 class C {
-  public conv<T>(f: fn (Int): T): T { f(1) }
+  public conv<T>(f: Mapper<Int, T>): T { f(1) }
 }
-let maker(): fn (Int): Int { fn (x) { "b" } }
+let maker(): Mapper<Int, Int> { fn (x) { "b" } }
 let f(ls: List<Int>, c: C): Void {
   let a1 = apply { x => x + 1 };
   let a2 = apply { x => "a" };
@@ -2255,18 +2132,20 @@ let f(ls: List<Int>, c: C): Void {
   ls.forEach { x => x + 1 };
   let d1 = gen(1) { x => "a" };
   let d2: String = c.conv { x => x };
-  let g1: fn (Int): Int = fn (x) { "a" };
+  let g1: Mapper<Int, Int> = fn (x) { "a" };
 }
 --- settled
 (Block
-  (Let ^apply:0 (Fn (Let ^f:9 (Call FnType Int Int)) Int (Block (Call f:9 1))))
+  (Let
+    ^apply:0
+    (Fn (Let ^f:9 (Call <> Mapper Int Int)) Int (Block (Call f:9 1))))
   (Let
     ^pred:1
-    (Fn (Let ^f:10 (Call FnType Int Boolean)) Boolean (Block (Call f:10 1))))
+    (Fn (Let ^f:10 (Call <> Predicate Int)) Boolean (Block (Call f:10 1))))
   (Let
     ^maybe:2
     (Fn
-      (Let ^f:11 (Call FnType Int Int))
+      (Let ^f:11 (Call <> Mapper Int Int))
       (Let ^n:12 Int 1)
       Int
       (Block (Call f:11 n:12))))
@@ -2274,7 +2153,7 @@ let f(ls: List<Int>, c: C): Void {
     ^late:3
     (Fn
       (Let ^n:13 Int)
-      (Let ^f:14 (Call FnType String Int))
+      (Let ^f:14 (Call <> Mapper String Int))
       Int
       (Block (Call f:14 ""))))
   (Let
@@ -2282,22 +2161,24 @@ let f(ls: List<Int>, c: C): Void {
     (Fn
       (TypeParam ^T:15)
       (Let ^x:16 T:15)
-      (Let ^f:17 (Call FnType T:15 T:15))
+      (Let ^f:17 (Call <> Mapper T:15 T:15))
       T:15
       (Block (Call f:17 x:16))))
   (Let
     ^lists:5
-    (Fn (Let ^f:18 (Call FnType Int (Call <> List String))) Int (Block 1)))
+    (Fn (Let ^f:18 (Call <> Mapper Int (Call <> List String))) Int (Block 1)))
   (Class
     ^C:6
     (Method
       ^conv:20
       (Fn
         (TypeParam ^T:21)
-        (Let ^f:22 (Call FnType Int T:21))
+        (Let ^f:22 (Call <> Mapper Int T:21))
         T:21
         (Block (Call f:22 1)))))
-  (Let ^maker:7 (Fn (Call FnType Int Int) (Block (Fn (Let ^x:23) (Block "b")))))
+  (Let
+    ^maker:7
+    (Fn (Call <> Mapper Int Int) (Block (Fn (Let ^x:23) (Block "b")))))
   (Let
     ^f:8
     (Fn
@@ -2354,39 +2235,39 @@ let f(ls: List<Int>, c: C): Void {
           ^d2:45
           String
           (Call (Call . c:25 \conv) (Fn (Let ^x:71) (Block x:71))))
-        (Let ^g1:46 (Call FnType Int Int) (Fn (Let ^x:72) (Block "a")))
+        (Let ^g1:46 (Call <> Mapper Int Int) (Fn (Let ^x:72) (Block "a")))
         #void))))
-error 1084..1087: Expected subtype of Int32, but got String
-error 1184..1187: Expected subtype of Int32, but got String
-error 1214..1215: Expected subtype of Boolean, but got Int32
-error 1243..1274: Expected subtype of Int32, but got String
-error 1295..1320: Expected subtype of fn (Int32): Int32, but got fn (String): Int32
-error 1340..1365: Expected subtype of fn (Int32): Int32, but got fn (String): Int32
-error 1384..1397: Expected subtype of fn (Int32): Int32, but got fn (Int32, AnyValue): Int32
-error 1416..1442: Expected subtype of fn (Int32): Int32, but got fn (Int32): String
-error 1484..1487: Actual arguments do not match signature: (Int32, Int32) -> Int32 expected [Int32, Int32], but got [Int32, String]
-error 1515..1518: Expected subtype of Int32, but got String
-error 1549..1552: Expected subtype of Int32, but got String
-error 1582..1583: Expected subtype of Int32, but got String
-error 1611..1614: Expected subtype of List<String>, but got List<Int32>
-error 1649..1650: Expected subtype of String, but got Int32
-error 1682..1683: Expected subtype of Boolean, but got Int32
-error 1726..1731: Expected subtype of String, but got Int32
-error 1773..1776: Expected subtype of Int32, but got String
-error 1819..1820: Actual arguments do not match signature: (Int32, Int32) -> Int32 expected [Int32, Int32], but got [String, Int32]
-error 1819..1824: Expected subtype of String, but got Int32
-error 1882..1885: Expected subtype of Int32, but got String
-error 1922..1923: Expected subtype of String, but got Int32
-error 1962..1965: Expected subtype of Int32, but got String
+error 1102..1105: Expected subtype of Int32, but got String
+error 1202..1205: Expected subtype of Int32, but got String
+error 1232..1233: Expected subtype of Boolean, but got Int32
+error 1261..1292: Expected subtype of Int32, but got String
+error 1313..1338: Expected subtype of Mapper<Int32, Int32> (apply(item: Int32): Int32), but got a function of String returning Int32
+error 1358..1383: Expected subtype of Mapper<Int32, Int32> (apply(item: Int32): Int32), but got a function of String returning Int32
+error 1402..1415: Expected subtype of Mapper<Int32, Int32> (apply(item: Int32): Int32), but got a function of Int32 and AnyValue returning Int32
+error 1434..1460: Expected subtype of Mapper<Int32, Int32> (apply(item: Int32): Int32), but got a function of Int32 returning String
+error 1502..1505: Actual arguments do not match signature: (Int32, Int32) -> Int32 expected [Int32, Int32], but got [Int32, String]
+error 1533..1536: Expected subtype of Int32, but got String
+error 1567..1570: Expected subtype of Int32, but got String
+error 1600..1601: Expected subtype of Int32, but got String
+error 1629..1632: Expected subtype of List<String>, but got List<Int32>
+error 1667..1668: Expected subtype of String, but got Int32
+error 1700..1701: Expected subtype of Boolean, but got Int32
+error 1744..1749: Expected subtype of String, but got Int32
+error 1791..1794: Expected subtype of Int32, but got String
+error 1837..1838: Actual arguments do not match signature: (Int32, Int32) -> Int32 expected [Int32, Int32], but got [String, Int32]
+error 1837..1842: Expected subtype of String, but got Int32
+error 1900..1903: Expected subtype of Int32, but got String
+error 1940..1941: Expected subtype of String, but got Int32
+error 1983..1986: Expected subtype of Int32, but got String
 
 === a trailing block past the other arguments is typed at its parameter
 // `h(1) { … }` passes the block as `g`, past `s`, which takes its
 // default, as Kotlin's applicationOrderForActuals places it, so `x` is an
 // Int32 and the literal's result is checked against `g`'s. Kotlin's typer
 // crashes on these calls (a NullPointerException in typeCallByParts2).
-let h(n: Int, s: String = "d", g: (fn (Int): Int)? = null): Int { n }
+let h(n: Int, s: String = "d", g: Mapper<Int, Int>? = null): Int { n }
 class C {
-  public m(n: Int, s: String = "d", g: (fn (Int): Int)? = null): Int { n }
+  public m(n: Int, s: String = "d", g: Mapper<Int, Int>? = null): Int { n }
 }
 h(1) { x => x + 1 };
 h(1) { x => "a" };
@@ -2398,7 +2279,7 @@ new C().m(1) { x => "a" };
     (Fn
       (Let ^n:2 Int)
       (Let ^s:3 String "d")
-      (Let ^g:4 (Call ? (Call FnType Int Int)) null)
+      (Let ^g:4 (Call ? (Call <> Mapper Int Int)) null)
       Int
       (Block n:2)))
   (Class
@@ -2408,15 +2289,15 @@ new C().m(1) { x => "a" };
       (Fn
         (Let ^n:7 Int)
         (Let ^s:8 String "d")
-        (Let ^g:9 (Call ? (Call FnType Int Int)) null)
+        (Let ^g:9 (Call ? (Call <> Mapper Int Int)) null)
         Int
         (Block n:7))))
   (Call h:0 1 (Fn (Let ^x:10) (Block (Call + x:10 1))))
   (Call h:0 1 (Fn (Let ^x:11) (Block "a")))
   (Call (Call . (Call new C:1) \m) 1 (Fn (Let ^x:12) (Block "a")))
   #void)
-error 481..484: Expected subtype of Int32, but got String
-error 508..511: Expected subtype of Int32, but got String
+error 483..486: Expected subtype of Int32, but got String
+error 510..513: Expected subtype of Int32, but got String
 
 === returns and bubbling in function literals, as Kotlin Temper reports them
 // A function literal without a return type takes its result, and whether
@@ -2430,9 +2311,10 @@ error 508..511: Expected subtype of Int32, but got String
 // those positions and a2's, and Kotlin's "but got Top" for a literal
 // whose result never returns (a7, b1, b5, b6), which tempest doesn't
 // report.
-let apply(f: fn (Int): Int): Int { f(1) }
-let applyB(f: fn (Int): Int throws Bubble): Int throws Bubble { f(1) }
-let eat(f: fn (Int): Void): Void { f(1) }
+@fun interface IntThrower(x: Int): Int throws Bubble;
+let apply(f: Mapper<Int, Int>): Int { f(1) }
+let applyB(f: IntThrower): Int throws Bubble { f(1) }
+let eat(f: Consumer<Int>): Void { f(1) }
 let f(ls: List<Int>): Void {
   let a1 = apply(fn (x) { return "a"; });
   let a2 = apply(fn (x) {
@@ -2442,7 +2324,7 @@ let f(ls: List<Int>): Void {
   let a3 = apply(fn (x) { return; });
   eat(fn (x) { return x; });
   let a4 = apply(fn (x) { return x + 1; });
-  let a5: fn (Int): Int = fn (x) { return "b"; };
+  let a5: Mapper<Int, Int> = fn (x) { return "b"; };
   let a6: List<String> = ls.map(fn (x) { return x; });
   let a7 = apply(fn (x) { return panic(); });
   let b1 = apply { x => bubble() };
@@ -2452,103 +2334,107 @@ let f(ls: List<Int>): Void {
   let b5 = applyB { x => bubble() } orelse 0;
   let b6 = ls.filter { x => bubble() };
   eat { x => bubble(); };
-  let b7: fn (Int): Int = fn (x) { x / 0 };
+  let b7: Mapper<Int, Int> = fn (x) { x / 0 };
 }
 --- settled
 (Block
-  (Let ^apply:0 (Fn (Let ^f:4 (Call FnType Int Int)) Int (Block (Call f:4 1))))
+  (Interface
+    ^IntThrower:0
+    (Method ^apply:6 (Signature (Let ^x:7 Int) (Call throws Int Bubble))))
   (Let
-    ^applyB:1
-    (Fn
-      (Let ^f:5 (Call FnType Int (Call throws Int Bubble)))
-      (Call throws Int Bubble)
-      (Block (Call f:5 1))))
-  (Let ^eat:2 (Fn (Let ^f:6 (Call FnType Int Void)) Void (Block (Call f:6 1))))
+    ^apply:1
+    (Fn (Let ^f:8 (Call <> Mapper Int Int)) Int (Block (Call f:8 1))))
   (Let
-    ^f:3
+    ^applyB:2
+    (Fn (Let ^f:9 IntThrower:0) (Call throws Int Bubble) (Block (Call f:9 1))))
+  (Let
+    ^eat:3
+    (Fn (Let ^f:10 (Call <> Consumer Int)) Void (Block (Call f:10 1))))
+  (Let
+    ^f:4
     (Fn
-      (Let ^ls:7 (Call <> List Int))
+      (Let ^ls:11 (Call <> List Int))
       Void
       (Block
         (Let
-          ^a1:8
-          (Call apply:0 (Fn (Let ^x:22) (Block (Return @932 "a") #void))))
+          ^a1:12
+          (Call apply:1 (Fn (Let ^x:26) (Block (Return @971 "a") #void))))
         (Let
-          ^a2:9
+          ^a2:13
           (Call
-            apply:0
+            apply:1
             (Fn
-              (Let ^x:23)
+              (Let ^x:27)
               (Block
-                (If (Call > x:23 0) (Block (Return @974 x:23) #void) (Block))
-                (Return @974 null)
+                (If (Call > x:27 0) (Block (Return @1013 x:27) #void) (Block))
+                (Return @1013 null)
                 #void))))
         (Let
-          ^a3:10
-          (Call apply:0 (Fn (Let ^x:24) (Block (Return @1052 #void) #void))))
-        (Call eat:2 (Fn (Let ^x:25) (Block (Return @1079 x:25) #void)))
+          ^a3:14
+          (Call apply:1 (Fn (Let ^x:28) (Block (Return @1091 #void) #void))))
+        (Call eat:3 (Fn (Let ^x:29) (Block (Return @1118 x:29) #void)))
         (Let
-          ^a4:11
+          ^a4:15
           (Call
-            apply:0
-            (Fn (Let ^x:26) (Block (Return @1119 (Call + x:26 1)) #void))))
+            apply:1
+            (Fn (Let ^x:30) (Block (Return @1158 (Call + x:30 1)) #void))))
         (Let
-          ^a5:12
-          (Call FnType Int Int)
-          (Fn (Let ^x:27) (Block (Return @1172 "b") #void)))
+          ^a5:16
+          (Call <> Mapper Int Int)
+          (Fn (Let ^x:31) (Block (Return @1214 "b") #void)))
         (Let
-          ^a6:13
+          ^a6:17
           (Call <> List String)
           (Call
-            (Call . ls:7 \map)
-            (Fn (Let ^x:28) (Block (Return @1228 x:28) #void))))
+            (Call . ls:11 \map)
+            (Fn (Let ^x:32) (Block (Return @1270 x:32) #void))))
         (Let
-          ^a7:14
+          ^a7:18
           (Call
-            apply:0
-            (Fn (Let ^x:29) (Block (Return @1268 (Call panic)) #void))))
-        (Let ^b1:15 (Call apply:0 (Fn (Let ^x:30) (Block (Fail)))))
+            apply:1
+            (Fn (Let ^x:33) (Block (Return @1310 (Call panic)) #void))))
+        (Let ^b1:19 (Call apply:1 (Fn (Let ^x:34) (Block (Fail)))))
         (Let
-          ^b2:16
-          (Call apply:0 (Fn (Let ^x:31) (Block (Call (Call . "1" \toInt32))))))
-        (Let ^b3:17 (Call apply:0 (Fn (Let ^x:32) (Block (Call / x:32 0)))))
+          ^b2:20
+          (Call apply:1 (Fn (Let ^x:35) (Block (Call (Call . "1" \toInt32))))))
+        (Let ^b3:21 (Call apply:1 (Fn (Let ^x:36) (Block (Call / x:36 0)))))
         (Let
-          ^b4:18
+          ^b4:22
           (Call
-            apply:0
-            (Fn (Let ^x:33) (Block (Orelse (Call (Call . "1" \toInt32)) 0)))))
-        (Let ^b5:19 (Orelse (Call applyB:1 (Fn (Let ^x:34) (Block (Fail)))) 0))
+            apply:1
+            (Fn (Let ^x:37) (Block (Orelse (Call (Call . "1" \toInt32)) 0)))))
+        (Let ^b5:23 (Orelse (Call applyB:2 (Fn (Let ^x:38) (Block (Fail)))) 0))
         (Let
-          ^b6:20
-          (Call (Call . ls:7 \filter) (Fn (Let ^x:35) (Block (Fail)))))
-        (Call eat:2 (Fn (Let ^x:36) (Block (Fail) #void)))
+          ^b6:24
+          (Call (Call . ls:11 \filter) (Fn (Let ^x:39) (Block (Fail)))))
+        (Call eat:3 (Fn (Let ^x:40) (Block (Fail) #void)))
         (Let
-          ^b7:21
-          (Call FnType Int Int)
-          (Fn (Let ^x:37) (Block (Call / x:37 0))))
+          ^b7:25
+          (Call <> Mapper Int Int)
+          (Fn (Let ^x:41) (Block (Call / x:41 0))))
         #void))))
-error 948..951: Expected subtype of Int32, but got String
-error 1023..1027: Expected subtype of Int32, but got Int32?
-error 1061..1067: Expected subtype of Int32, but got Void
-error 1095..1096: Expected subtype of Void, but got Int32
-error 1188..1191: Expected subtype of Int32, but got String
-error 1244..1245: Expected subtype of String, but got Int32
-error 1321..1329: Cannot bubble from a function without Bubble in its return type
-error 1357..1370: Cannot bubble from a function without Bubble in its return type
-error 1398..1403: Cannot bubble from a function without Bubble in its return type
-error 1531..1539: Cannot bubble from a function without Bubble in its return type
-error 1556..1564: Cannot bubble from a function without Bubble in its return type
-error 1604..1609: Cannot bubble from a function without Bubble in its return type
+error 987..990: Expected subtype of Int32, but got String
+error 1062..1066: Expected subtype of Int32, but got Int32?
+error 1100..1106: Expected subtype of Int32, but got Void
+error 1134..1135: Expected subtype of Void, but got Int32
+error 1230..1233: Expected subtype of Int32, but got String
+error 1286..1287: Expected subtype of String, but got Int32
+error 1363..1371: Cannot bubble from a function without Bubble in its return type
+error 1399..1412: Cannot bubble from a function without Bubble in its return type
+error 1440..1445: Cannot bubble from a function without Bubble in its return type
+error 1573..1581: Cannot bubble from a function without Bubble in its return type
+error 1598..1606: Cannot bubble from a function without Bubble in its return type
+error 1649..1654: Cannot bubble from a function without Bubble in its return type
 
 === @fun interfaces as the function types they stand for, as Kotlin Temper reports them
 // A `@fun` interface's type stands for its `apply`'s signature: a
 // function is one of its values where that function type fits, compared
-// part by part, and such a value is a function, called as one; two
-// `@fun` interfaces' types are never each other's, even where they stand
-// for the same function type (q1, q3, q4), a deliberate difference from
-// Kotlin, which accepts those; a function is no other class's or
+// part by part, and such a value is a function, called as one (two
+// interfaces' values are never each other's: "named @fun interfaces are
+// nominal"); a function is no other class's or
 // interface's value (`Plain` isn't `@fun`), nor a class's value a
-// function, even one that extends a `@fun` interface (f3). A function
+// `@fun` interface's, even one that extends it (p6), which is an error
+// of its own. A function
 // literal takes its types from one, and a trailing block goes to a
 // parameter of one (t6). The input was also built with Kotlin Temper:
 // every other error matches but for names (Kotlin: `Pred__0`), the positions of
@@ -2556,7 +2442,6 @@ error 1604..1609: Cannot bubble from a function without Bubble in its return typ
 // start of the body or just after the `return`), and Kotlin's "but got
 // Top" for p8's result, which tempest doesn't report.
 @fun interface Pred(x: String): Boolean;
-@fun interface Pred2(y: String): Boolean;
 @fun interface IntPred(x: Int): Boolean;
 @fun interface Mapper<A, B>(a: A): B;
 @fun interface Thrower(x: Int): Int throws Bubble;
@@ -2576,16 +2461,9 @@ let p5: Pred = fn (x: Int): Boolean { true };
 let p6: Pred = new C();
 let p7: Pred = fn (x) { return 1; };
 let p8: Pred = fn (x) { bubble() };
-let q1: Pred2 = p1;
 let q2: IntPred = p1;
-let q3: Mapper<String, Boolean> = p1;
-let q4: Pred = q3;
 let q5: Mapper<String, Int> = p1;
-let f1: fn (String): Boolean = p1;
-let f2: fn (Int): Boolean = p1;
-let f3: fn (String): Boolean = new C();
 let th: Thrower = fn (x: Int): Int throws Bubble { 1 };
-let f4: fn (Int): Int = th;
 let pl: Plain = isShort;
 let m1: Mapper<Int, String> = fn (x) { x.toString() };
 let m2: Mapper<Int, String> = fn (x) { x };
@@ -2606,126 +2484,113 @@ let c3 = p1(1);
 let c4: String = m1(2);
 --- settled
 (Block
-  (Interface ^Pred:0 (Method ^apply:50 (Signature (Let ^x:51 String) Boolean)))
-  (Interface ^Pred2:1 (Method ^apply:53 (Signature (Let ^y:54 String) Boolean)))
-  (Interface ^IntPred:2 (Method ^apply:56 (Signature (Let ^x:57 Int) Boolean)))
+  (Interface ^Pred:0 (Method ^apply:42 (Signature (Let ^x:43 String) Boolean)))
+  (Interface ^IntPred:1 (Method ^apply:45 (Signature (Let ^x:46 Int) Boolean)))
   (Interface
-    ^Mapper:3
-    (TypeParam ^A:58)
-    (TypeParam ^B:59)
-    (Method ^apply:61 (Signature (Let ^a:62 A:58) B:59)))
+    ^Mapper:2
+    (TypeParam ^A:47)
+    (TypeParam ^B:48)
+    (Method ^apply:50 (Signature (Let ^a:51 A:47) B:48)))
   (Interface
-    ^Thrower:4
-    (Method ^apply:64 (Signature (Let ^x:65 Int) (Call throws Int Bubble))))
-  (Interface ^Plain:5 (Method ^apply:67 (Signature (Let ^x:68 Int) Int)))
+    ^Thrower:3
+    (Method ^apply:53 (Signature (Let ^x:54 Int) (Call throws Int Bubble))))
+  (Interface ^Plain:4 (Method ^apply:56 (Signature (Let ^x:57 Int) Int)))
   (Class
-    ^C:6
+    ^C:5
     Pred:0
-    (Method ^apply:70 (Fn (Let ^x:71 String) Boolean (Block true))))
+    (Method ^apply:59 (Fn (Let ^x:60 String) Boolean (Block true))))
   (Let
-    ^isShort:7
-    (Fn (Let ^s:72 String) Boolean (Block (Call . s:72 \isEmpty))))
-  (Let ^isPos:8 (Fn (Let ^n:73 Int) Boolean (Block (Call > n:73 0))))
-  (Let ^takeP:9 (Fn (Let ^p:74 Pred:0) Boolean (Block (Call p:74 "abc"))))
+    ^isShort:6
+    (Fn (Let ^s:61 String) Boolean (Block (Call . s:61 \isEmpty))))
+  (Let ^isPos:7 (Fn (Let ^n:62 Int) Boolean (Block (Call > n:62 0))))
+  (Let ^takeP:8 (Fn (Let ^p:63 Pred:0) Boolean (Block (Call p:63 "abc"))))
   (Let
-    ^takeTwo:10
-    (Fn (Let ^p:75 Pred:0) (Let ^n:76 Int) Boolean (Block (Call p:75 ""))))
+    ^takeTwo:9
+    (Fn (Let ^p:64 Pred:0) (Let ^n:65 Int) Boolean (Block (Call p:64 ""))))
   (Let
-    ^takeOpt:11
-    (Fn (Let ^n:77 Int) (Let ^p:78 (Call ? Pred:0) null) Boolean (Block true)))
+    ^takeOpt:10
+    (Fn (Let ^n:66 Int) (Let ^p:67 (Call ? Pred:0) null) Boolean (Block true)))
   (Let
-    ^applyM:12
+    ^applyM:11
     (Fn
-      (TypeParam ^A:79)
-      (TypeParam ^B:80)
-      (Let ^x:81 A:79)
-      (Let ^m:82 (Call <> Mapper:3 A:79 B:80))
-      B:80
-      (Block (Call m:82 x:81))))
-  (Let ^p1:13 Pred:0 isShort:7)
-  (Let ^p2:14 Pred:0 isPos:8)
-  (Let ^p3:15 Pred:0 (Fn (Let ^x:83) (Block (Call . x:83 \isEmpty))))
-  (Let ^p4:16 Pred:0 (Fn (Let ^x:84) (Block 1)))
-  (Let ^p5:17 Pred:0 (Fn (Let ^x:85 Int) Boolean (Block true)))
-  (Let ^p6:18 Pred:0 (Call new C:6))
-  (Let ^p7:19 Pred:0 (Fn (Let ^x:86) (Block (Return @1764 1) #void)))
-  (Let ^p8:20 Pred:0 (Fn (Let ^x:87) (Block (Fail))))
-  (Let ^q1:21 Pred2:1 p1:13)
-  (Let ^q2:22 IntPred:2 p1:13)
-  (Let ^q3:23 (Call <> Mapper:3 String Boolean) p1:13)
-  (Let ^q4:24 Pred:0 q3:23)
-  (Let ^q5:25 (Call <> Mapper:3 String Int) p1:13)
-  (Let ^f1:26 (Call FnType String Boolean) p1:13)
-  (Let ^f2:27 (Call FnType Int Boolean) p1:13)
-  (Let ^f3:28 (Call FnType String Boolean) (Call new C:6))
-  (Let ^th:29 Thrower:4 (Fn (Let ^x:88 Int) (Call throws Int Bubble) (Block 1)))
-  (Let ^f4:30 (Call FnType Int Int) th:29)
-  (Let ^pl:31 Plain:5 isShort:7)
+      (TypeParam ^A:68)
+      (TypeParam ^B:69)
+      (Let ^x:70 A:68)
+      (Let ^m:71 (Call <> Mapper:2 A:68 B:69))
+      B:69
+      (Block (Call m:71 x:70))))
+  (Let ^p1:12 Pred:0 isShort:6)
+  (Let ^p2:13 Pred:0 isPos:7)
+  (Let ^p3:14 Pred:0 (Fn (Let ^x:72) (Block (Call . x:72 \isEmpty))))
+  (Let ^p4:15 Pred:0 (Fn (Let ^x:73) (Block 1)))
+  (Let ^p5:16 Pred:0 (Fn (Let ^x:74 Int) Boolean (Block true)))
+  (Let ^p6:17 Pred:0 (Call new C:5))
+  (Let ^p7:18 Pred:0 (Fn (Let ^x:75) (Block (Return @1657 1) #void)))
+  (Let ^p8:19 Pred:0 (Fn (Let ^x:76) (Block (Fail))))
+  (Let ^q2:20 IntPred:1 p1:12)
+  (Let ^q5:21 (Call <> Mapper:2 String Int) p1:12)
+  (Let ^th:22 Thrower:3 (Fn (Let ^x:77 Int) (Call throws Int Bubble) (Block 1)))
+  (Let ^pl:23 Plain:4 isShort:6)
   (Let
-    ^m1:32
-    (Call <> Mapper:3 Int String)
-    (Fn (Let ^x:89) (Block (Call (Call . x:89 \toString)))))
-  (Let ^m2:33 (Call <> Mapper:3 Int String) (Fn (Let ^x:90) (Block x:90)))
-  (Let ^m3:34 (Call <> Mapper:3 Int String) isPos:8)
-  (Let ^t1:35 (Call takeP:9 isShort:7))
-  (Let ^t2:36 (Call takeP:9 isPos:8))
-  (Let ^t3:37 (Call takeP:9 (Fn (Let ^x:91) (Block (Call . x:91 \isEmpty)))))
-  (Let ^t4:38 (Call takeP:9 (Fn (Let ^x:92) (Block 2))))
-  (Let ^t5:39 (Call takeP:9 (Fn (Let ^x:93) (Block (Call + x:93 1)))))
-  (Let ^t6:40 (Call takeTwo:10 2 (Fn (Let ^x:94) (Block 3))))
+    ^m1:24
+    (Call <> Mapper:2 Int String)
+    (Fn (Let ^x:78) (Block (Call (Call . x:78 \toString)))))
+  (Let ^m2:25 (Call <> Mapper:2 Int String) (Fn (Let ^x:79) (Block x:79)))
+  (Let ^m3:26 (Call <> Mapper:2 Int String) isPos:7)
+  (Let ^t1:27 (Call takeP:8 isShort:6))
+  (Let ^t2:28 (Call takeP:8 isPos:7))
+  (Let ^t3:29 (Call takeP:8 (Fn (Let ^x:80) (Block (Call . x:80 \isEmpty)))))
+  (Let ^t4:30 (Call takeP:8 (Fn (Let ^x:81) (Block 2))))
+  (Let ^t5:31 (Call takeP:8 (Fn (Let ^x:82) (Block (Call + x:82 1)))))
+  (Let ^t6:32 (Call takeTwo:9 2 (Fn (Let ^x:83) (Block 3))))
   (Let
-    ^t7:41
-    (Call takeOpt:11 1 (Fn (Let ^x:95) (Block (Call . x:95 \isEmpty)))))
-  (Let ^t8:42 (Call takeOpt:11 1 (Fn (Let ^x:96) (Block (Call + x:96 1)))))
+    ^t7:33
+    (Call takeOpt:10 1 (Fn (Let ^x:84) (Block (Call . x:84 \isEmpty)))))
+  (Let ^t8:34 (Call takeOpt:10 1 (Fn (Let ^x:85) (Block (Call + x:85 1)))))
   (Let
-    ^g1:43
+    ^g1:35
     String
-    (Call applyM:12 1 (Fn (Let ^x:97) (Block (Call (Call . x:97 \toString))))))
+    (Call applyM:11 1 (Fn (Let ^x:86) (Block (Call (Call . x:86 \toString))))))
   (Let
-    ^g2:44
+    ^g2:36
     Int
-    (Call applyM:12 1 (Fn (Let ^x:98) (Block (Call (Call . x:98 \toString))))))
-  (Let ^c1:45 Boolean (Call p1:13 "a"))
-  (Let ^c2:46 Int (Call p1:13 "a"))
-  (Let ^c3:47 (Call p1:13 1))
-  (Let ^c4:48 String (Call m1:32 2))
+    (Call applyM:11 1 (Fn (Let ^x:87) (Block (Call (Call . x:87 \toString))))))
+  (Let ^c1:37 Boolean (Call p1:12 "a"))
+  (Let ^c2:38 Int (Call p1:12 "a"))
+  (Let ^c3:39 (Call p1:12 1))
+  (Let ^c4:40 String (Call m1:24 2))
   #void)
-error 1606..1611: Cannot assign to Pred from fn (Int32): Boolean
-error 1674..1675: Expected subtype of Boolean, but got Int32
-error 1694..1723: Cannot assign to Pred from fn (Int32): Boolean
-error 1780..1781: Expected subtype of Boolean, but got Int32
-error 1810..1818: Cannot bubble from a function without Bubble in its return type
-error 1838..1840: A Pred isn't a Pred2; to adapt it, wrap it: `fn (y) { p1(y) }`
-error 1860..1862: Cannot assign to IntPred from Pred
-error 1898..1900: A Pred isn't a Mapper<String, Boolean>; to adapt it, wrap it: `fn (a) { p1(a) }`
-error 1917..1919: A Mapper<String, Boolean> isn't a Pred; to adapt it, wrap it: `fn (x) { q3(x) }`
-error 1951..1953: Cannot assign to Mapper<String, Int32> from Pred
-error 2018..2020: Cannot assign to fn (Int32): Boolean from Pred
-error 2053..2060: Cannot assign to fn (String): Boolean from C
-error 2142..2144: Cannot assign to fn (Int32): Int32 from Thrower
-error 2162..2169: Cannot assign to Plain from fn (String): Boolean
-error 2265..2266: Expected subtype of String, but got Int32
-error 2300..2305: Cannot assign to Mapper<Int32, String> from fn (Int32): Boolean
-error 2347..2352: Expected subtype of Pred, but got fn (Int32): Boolean
-error 2412..2413: Expected subtype of Boolean, but got Int32
-error 2439..2440: Actual arguments do not match signature: (Int32, Int32) -> Int32 expected [Int32, Int32], but got [String, Int32]
-error 2439..2444: Expected subtype of Boolean, but got Int32
-error 2475..2476: Expected subtype of Boolean, but got Int32
-error 2547..2548: Actual arguments do not match signature: (Int32, Int32) -> Int32 expected [Int32, Int32], but got [String, Int32]
-error 2547..2552: Expected subtype of Boolean, but got Int32
-error 2637..2649: Expected subtype of Int32, but got String
-error 2694..2701: Cannot assign to Int32 from Boolean
-error 2715..2716: Expected subtype of String, but got Int32
-Failed: A Pred isn't a Pred2; to adapt it, wrap it: `fn (y) { p1(y) }`
+error 1130..1134: Class C may not extend @fun interface Pred, a function type
+error 1499..1504: Cannot assign to Pred (apply(x: String): Boolean) from a function of Int32 returning Boolean
+error 1567..1568: Expected subtype of Boolean, but got Int32
+error 1587..1616: Cannot assign to Pred (apply(x: String): Boolean) from a function of Int32 returning Boolean
+error 1673..1674: Expected subtype of Boolean, but got Int32
+error 1703..1711: Cannot bubble from a function without Bubble in its return type
+error 1733..1735: Cannot assign to IntPred (apply(x: Int32): Boolean) from Pred (apply(x: String): Boolean)
+error 1767..1769: Cannot assign to Mapper<String, Int32> (apply(a: String): Int32) from Pred (apply(x: String): Boolean)
+error 1843..1850: Cannot assign to Plain from a function of String returning Boolean
+error 1946..1947: Expected subtype of String, but got Int32
+error 1981..1986: Cannot assign to Mapper<Int32, String> (apply(a: Int32): String) from a function of Int32 returning Boolean
+error 2028..2033: Expected subtype of Pred (apply(x: String): Boolean), but got a function of Int32 returning Boolean
+error 2093..2094: Expected subtype of Boolean, but got Int32
+error 2120..2121: Actual arguments do not match signature: (Int32, Int32) -> Int32 expected [Int32, Int32], but got [String, Int32]
+error 2120..2125: Expected subtype of Boolean, but got Int32
+error 2156..2157: Expected subtype of Boolean, but got Int32
+error 2228..2229: Actual arguments do not match signature: (Int32, Int32) -> Int32 expected [Int32, Int32], but got [String, Int32]
+error 2228..2233: Expected subtype of Boolean, but got Int32
+error 2318..2330: Expected subtype of Int32, but got String
+error 2375..2382: Cannot assign to Int32 from Boolean
+error 2396..2397: Expected subtype of String, but got Int32
+Failed: Can't compare these
 
 === named @fun interfaces are nominal
 // A value of one `@fun` interface isn't another's, even where their
 // `apply`s' signatures match (c, l2, p2, r2, r6, ret, mapped), and the
-// error suggests the function literal that adapts it (c2, r3). A
+// error suggests the conversion, `Check(p)` (c2, r3). A
 // function literal or a trailing block takes its interface from the type
 // wanted, as does a reference to a declared function or method (p, l,
-// r1, r5, pick, p4), as Java's method references do. Bare function types
-// stay structural (f2, p3). `Long` is declared in the long form, and
+// r1, r5, pick, p4), as Java's method references do. `Long` is declared
+// in the long form, and
 // works as the short form does. Kotlin Temper reports none of these
 // errors, and rejects the method references ("Member isBig defined in K
 // incompatible with usage").
@@ -2757,64 +2622,60 @@ let r6: Boolean = applyM(6, p);
 let r7 = keepL(7) { x => x > 8 };
 let ret(): Check { p }
 let mapped: Mapper<Int, Boolean> = l;
-let f2: fn (Int): Boolean = p;
-let p3: Pred = f2;
 let k = new K();
 let p4: Pred = k.isBig;
 console.log("${r1} ${r3} ${r4} ${r5} ${r7} ${l(1)} ${c2(-1)}");
-console.log("${k.pick()(10)} ${p4(3)} ${p3(1)}");
+console.log("${k.pick()(10)} ${p4(3)}");
 --- settled
 (Block
-  (Interface ^Pred:0 (Method ^apply:30 (Signature (Let ^x:31 Int) Boolean)))
-  (Interface ^Check:1 (Method ^apply:33 (Signature (Let ^y:34 Int) Boolean)))
-  (Interface ^Long:2 (Method ^apply:36 (Signature (Let ^x:37 Int) Boolean)))
+  (Interface ^Pred:0 (Method ^apply:28 (Signature (Let ^x:29 Int) Boolean)))
+  (Interface ^Check:1 (Method ^apply:31 (Signature (Let ^y:32 Int) Boolean)))
+  (Interface ^Long:2 (Method ^apply:34 (Signature (Let ^x:35 Int) Boolean)))
   (Interface
     ^Mapper:3
-    (TypeParam ^A:38)
-    (TypeParam ^B:39)
-    (Method ^apply:41 (Signature (Let ^a:42 A:38) B:39)))
-  (Let ^isPos:4 (Fn (Let ^x:43 Int) Boolean (Block (Call > x:43 0))))
+    (TypeParam ^A:36)
+    (TypeParam ^B:37)
+    (Method ^apply:39 (Signature (Let ^a:40 A:36) B:37)))
+  (Let ^isPos:4 (Fn (Let ^x:41 Int) Boolean (Block (Call > x:41 0))))
   (Let
     ^keep:5
-    (Fn (Let ^p:44 Pred:0) (Let ^n:45 Int) Boolean (Block (Call p:44 n:45))))
+    (Fn (Let ^p:42 Pred:0) (Let ^n:43 Int) Boolean (Block (Call p:42 n:43))))
   (Let
     ^keepC:6
-    (Fn (Let ^c:46 Check:1) (Let ^n:47 Int) Boolean (Block (Call c:46 n:47))))
+    (Fn (Let ^c:44 Check:1) (Let ^n:45 Int) Boolean (Block (Call c:44 n:45))))
   (Let
     ^keepL:7
-    (Fn (Let ^n:48 Int) (Let ^l:49 Long:2) Boolean (Block (Call l:49 n:48))))
+    (Fn (Let ^n:46 Int) (Let ^l:47 Long:2) Boolean (Block (Call l:47 n:46))))
   (Let
     ^applyM:8
     (Fn
-      (TypeParam ^A:50)
-      (TypeParam ^B:51)
-      (Let ^x:52 A:50)
-      (Let ^m:53 (Call <> Mapper:3 A:50 B:51))
-      B:51
-      (Block (Call m:53 x:52))))
+      (TypeParam ^A:48)
+      (TypeParam ^B:49)
+      (Let ^x:50 A:48)
+      (Let ^m:51 (Call <> Mapper:3 A:48 B:49))
+      B:49
+      (Block (Call m:51 x:50))))
   (Class
     ^K:9
-    (Method ^isBig:55 (Fn (Let ^x:57 Int) Boolean (Block (Call > x:57 9))))
-    (Method ^pick:56 (Fn Pred:0 (Block isBig:55))))
+    (Method ^isBig:53 (Fn (Let ^x:55 Int) Boolean (Block (Call > x:55 9))))
+    (Method ^pick:54 (Fn Pred:0 (Block isBig:53))))
   (Let ^p:10 Pred:0 isPos:4)
   (Let ^c:11 Check:1 p:10)
-  (Let ^c2:12 Check:1 (Fn (Let ^y:58) (Block (Call p:10 y:58))))
+  (Let ^c2:12 Check:1 (Fn (Let ^y:56) (Block (Call p:10 y:56))))
   (Let ^l:13 Long:2 isPos:4)
   (Let ^l2:14 Long:2 p:10)
   (Let ^p2:15 (Call ? Pred:0) c2:12)
   (Let ^r1:16 (Call keep:5 isPos:4 1))
   (Let ^r2:17 (Call keepC:6 p:10 2))
-  (Let ^r3:18 (Call keepC:6 (Fn (Let ^y:59) (Block (Call p:10 y:59))) 3))
-  (Let ^r4:19 (Call keep:5 4 (Fn (Let ^x:60) (Block (Call > x:60 1)))))
+  (Let ^r3:18 (Call keepC:6 (Fn (Let ^y:57) (Block (Call p:10 y:57))) 3))
+  (Let ^r4:19 (Call keep:5 4 (Fn (Let ^x:58) (Block (Call > x:58 1)))))
   (Let ^r5:20 Boolean (Call applyM:8 5 isPos:4))
   (Let ^r6:21 Boolean (Call applyM:8 6 p:10))
-  (Let ^r7:22 (Call keepL:7 7 (Fn (Let ^x:61) (Block (Call > x:61 8)))))
+  (Let ^r7:22 (Call keepL:7 7 (Fn (Let ^x:59) (Block (Call > x:59 8)))))
   (Let ^ret:23 (Fn Check:1 (Block p:10)))
   (Let ^mapped:24 (Call <> Mapper:3 Int Boolean) l:13)
-  (Let ^f2:25 (Call FnType Int Boolean) p:10)
-  (Let ^p3:26 Pred:0 f2:25)
-  (Let ^k:27 (Call new K:9))
-  (Let ^p4:28 Pred:0 (Call . k:27 \isBig))
+  (Let ^k:25 (Call new K:9))
+  (Let ^p4:26 Pred:0 (Call . k:25 \isBig))
   (Call
     (Call . console \log)
     (Call
@@ -2834,27 +2695,22 @@ console.log("${k.pick()(10)} ${p4(3)} ${p3(1)}");
       (Call c2:12 (Call - 1))))
   (Call
     (Call . console \log)
-    (Call
-      cat
-      (Call (Call (Call . k:27 \pick)) 10)
-      " "
-      (Call p4:28 3)
-      " "
-      (Call p3:26 1)))
+    (Call cat (Call (Call (Call . k:25 \pick)) 10) " " (Call p4:26 3)))
   #void)
-error 1177..1178: A Pred isn't a Check; to adapt it, wrap it: `fn (y) { p(y) }`
-error 1249..1250: A Pred isn't a Long; to adapt it, wrap it: `fn (x) { p(x) }`
-error 1268..1270: A Check isn't a Pred; to adapt it, wrap it: `fn (x) { c2(x) }`
-error 1312..1313: A Pred isn't a Check; to adapt it, wrap it: `fn (y) { p(y) }`
-error 1452..1453: A Pred isn't a Mapper<Int32, Boolean>; to adapt it, wrap it: `fn (a) { p(a) }`
-error 1509..1510: A Pred isn't a Check; to adapt it, wrap it: `fn (y) { p(y) }`
-error 1548..1549: A Long isn't a Mapper<Int32, Boolean>; to adapt it, wrap it: `fn (a) { l(a) }`
-Failed: A Pred isn't a Check; to adapt it, wrap it: `fn (y) { p(y) }`
+error 1122..1123: A Pred isn't a Check; to convert it, write `Check(p)`
+error 1194..1195: A Pred isn't a Long; to convert it, write `Long(p)`
+error 1213..1215: A Check isn't a Pred; to convert it, write `Pred(c2)`
+error 1257..1258: A Pred isn't a Check; to convert it, write `Check(p)`
+error 1397..1398: A Pred isn't a Mapper<Int32, Boolean>; to convert it, write `Mapper(p)`
+error 1454..1455: A Pred isn't a Check; to convert it, write `Check(p)`
+error 1493..1494: A Long isn't a Mapper<Int32, Boolean>; to convert it, write `Mapper(l)`
+Failed: A Pred isn't a Check; to convert it, write `Check(p)`
 
 === @fun interfaces keep Kotlin Temper's rules for them
 // Kotlin Temper documents these rules (its `FunDecorator.kt`) but
 // checks only the type parameter of `apply` (Gen), as for any
-// interface's method, and accepts `is` and `as` checks of one.
+// interface's method, and accepts `is` and `as` checks of one. `apply`
+// is abstract, so it has no body (Body).
 interface Other {}
 @fun interface Sup extends Other { apply(x: Int): Boolean; }
 @fun interface Any2 extends AnyValue { apply(x: Int): Boolean; }
@@ -2865,6 +2721,7 @@ interface Other {}
 @fun interface Gen { apply<T>(x: T): Boolean; }
 @fun interface NoApply { run(x: Int): Boolean; }
 @json @fun interface Js(x: Int): Boolean;
+@fun interface Body { apply(x: Int): Boolean { x > 0 } }
 @fun interface Pred(x: Int): Boolean;
 let b1(a: AnyValue): Boolean { a is Pred }
 let b2(a: AnyValue): Boolean { a is Pred? }
@@ -2875,61 +2732,65 @@ let b3(a: AnyValue): Pred throws Bubble { a as Pred }
   (Interface
     ^Sup:1
     Other:0
-    (Method ^apply:16 (Signature (Let ^x:17 Int) Boolean)))
+    (Method ^apply:17 (Signature (Let ^x:18 Int) Boolean)))
   (Interface
     ^Any2:2
     AnyValue
-    (Method ^apply:19 (Signature (Let ^x:20 Int) Boolean)))
+    (Method ^apply:20 (Signature (Let ^x:21 Int) Boolean)))
   (Interface
     ^Two:3
-    (Method ^apply:22 (Signature (Let ^x:24 Int) Boolean))
-    (Method ^other:23 (Signature (Let ^x:25 Int) Int)))
+    (Method ^apply:23 (Signature (Let ^x:25 Int) Boolean))
+    (Method ^other:24 (Signature (Let ^x:26 Int) Int)))
   (Interface
     ^Prop:4
-    (Method ^apply:27 (Signature (Let ^x:29 Int) Boolean))
-    (Let ^n:28 Int))
+    (Method ^apply:28 (Signature (Let ^x:30 Int) Boolean))
+    (Let ^n:29 Int))
   (Interface
     ^St:5
-    (Method ^apply:31 (Signature (Let ^x:33 Int) Boolean))
-    (Let static ^k:32 Int 1))
+    (Method ^apply:32 (Signature (Let ^x:34 Int) Boolean))
+    (Let static ^k:33 Int 1))
   (Interface
     ^Getter:6
-    (Method ^apply:35 (Signature (Let ^x:37 Int) Boolean))
-    (Get ^g:36 (Signature Int)))
+    (Method ^apply:36 (Signature (Let ^x:38 Int) Boolean))
+    (Get ^g:37 (Signature Int)))
   (Interface
     ^Gen:7
-    (Method ^apply:39 (Signature (TypeParam ^T:40) (Let ^x:41 T:40) Boolean)))
-  (Interface ^NoApply:8 (Method ^run:43 (Signature (Let ^x:44 Int) Boolean)))
-  (Interface ^Js:9 (Method ^apply:46 (Signature (Let ^x:47 Int) Boolean)))
-  (Interface ^Pred:10 (Method ^apply:49 (Signature (Let ^x:50 Int) Boolean)))
-  (Let ^b1:11 (Fn (Let ^a:51 AnyValue) Boolean (Block (Call is a:51 Pred:10))))
+    (Method ^apply:40 (Signature (TypeParam ^T:41) (Let ^x:42 T:41) Boolean)))
+  (Interface ^NoApply:8 (Method ^run:44 (Signature (Let ^x:45 Int) Boolean)))
+  (Interface ^Js:9 (Method ^apply:47 (Signature (Let ^x:48 Int) Boolean)))
+  (Interface
+    ^Body:10
+    (Method ^apply:50 (Fn (Let ^x:51 Int) Boolean (Block (Call > x:51 0)))))
+  (Interface ^Pred:11 (Method ^apply:53 (Signature (Let ^x:54 Int) Boolean)))
+  (Let ^b1:12 (Fn (Let ^a:55 AnyValue) Boolean (Block (Call is a:55 Pred:11))))
   (Let
-    ^b2:12
-    (Fn (Let ^a:52 AnyValue) Boolean (Block (Call is a:52 (Call ? Pred:10)))))
+    ^b2:13
+    (Fn (Let ^a:56 AnyValue) Boolean (Block (Call is a:56 (Call ? Pred:11)))))
   (Let
-    ^b3:13
+    ^b3:14
     (Fn
-      (Let ^a:53 AnyValue)
-      (Call throws Pred:10 Bubble)
-      (Block (Call as a:53 Pred:10)))))
-error 618..618: Illegal type parameter T. Overridable methods don't allow generics
-error 709..711: @fun interface Js may not be @json, which adds members
-error 240..245: @fun interface Sup may extend only AnyValue, not Other
-error 384..389: @fun interface Two may declare only an apply method, not method other
-error 452..453: @fun interface Prop may declare only an apply method, not property n
-error 513..519: @fun interface St may declare only an apply method, not static k
-error 579..580: @fun interface Getter may declare only an apply method, not getter g
-error 664..667: @fun interface NoApply may declare only an apply method, not method run
-error 654..661: @fun interface NoApply must declare an apply method
-error 799..808: @fun interfaces cannot be targeted with is or as runtime type checks, because backends may make them plain function types: <[Pred]> from AnyValue
-error 842..852: @fun interfaces cannot be targeted with is or as runtime type checks, because backends may make them plain function types: <[Pred]> from AnyValue
-error 897..906: @fun interfaces cannot be targeted with is or as runtime type checks, because backends may make them plain function types: <[Pred]> from AnyValue
+      (Let ^a:57 AnyValue)
+      (Call throws Pred:11 Bubble)
+      (Block (Call as a:57 Pred:11)))))
+error 668..668: Illegal type parameter T. Overridable methods don't allow generics
+error 759..761: @fun interface Js may not be @json, which adds members
+error 290..295: @fun interface Sup may extend only AnyValue, not Other
+error 434..439: @fun interface Two may declare only an apply method, not method other
+error 502..503: @fun interface Prop may declare only an apply method, not property n
+error 563..569: @fun interface St may declare only an apply method, not static k
+error 629..630: @fun interface Getter may declare only an apply method, not getter g
+error 714..717: @fun interface NoApply may declare only an apply method, not method run
+error 704..711: @fun interface NoApply must declare an apply method
+error 802..807: @fun interface Body's apply is abstract, so it can't have a body
+error 906..915: @fun interfaces cannot be targeted with is or as runtime type checks, because backends may make them plain function types: <[Pred]> from AnyValue
+error 949..959: @fun interfaces cannot be targeted with is or as runtime type checks, because backends may make them plain function types: <[Pred]> from AnyValue
+error 1004..1013: @fun interfaces cannot be targeted with is or as runtime type checks, because backends may make them plain function types: <[Pred]> from AnyValue
 
 === a function literal needs a type wanted
 // A function literal takes its type from the type wanted, so one that
-// initializes a `let` or `var` without a declared type is an error (f,
-// g, h); Kotlin Temper accepts these. A declared function (isPos, inner)
-// isn't a literal.
+// initializes a `var` without a declared type is an error (g); Kotlin
+// Temper accepts it. An untyped `let` of one (f, h) declares a function,
+// as `let isPos(…)` and `let inner(…)` do.
 @fun interface Pred(x: Int): Boolean;
 let isPos(x: Int): Boolean { x > 0 }
 let f = fn (x: Int): Boolean { x > 0 };
@@ -2965,10 +2826,1094 @@ console.log("${f(1)} ${p(1)} ${outer()}");
     (Call . console \log)
     (Call cat (Call f:2 1) " " (Call p:3 1) " " (Call outer:4)))
   #void)
-error 320..350: f needs a declared type, such as a @fun interface, since a function literal takes its type from the type wanted
-error 431..461: g needs a declared type, such as a @fun interface, since a function literal takes its type from the type wanted
-error 473..503: h needs a declared type, such as a @fun interface, since a function literal takes its type from the type wanted
+error 458..488: g needs a declared @fun interface type, since a function literal has no type of its own
 log true true false
+
+=== an untyped let of a literal declares a function
+// An untyped `let f = fn (…) { … }` declares a function, exactly as `let
+// f(…) { … }` does (F6 `literals-in-lets`): hoisted (used before it),
+// recursive by its own name, callable, and passed by reference where a
+// @fun interface is wanted, at top level (f, fact) and inside a function
+// (g). It needs the same types: `bad` and `badDecl` both lack a return
+// type.
+@fun interface Pred(x: Int): Boolean;
+@fun interface Step(n: Int): Int;
+let check(p: Pred, x: Int): Boolean { p(x) }
+let early = fact(4);
+let f = fn (x: Int): Boolean { x > 0 };
+let fact = fn (n: Int): Int { if (n <= 1) { 1 } else { n * fact(n - 1) } };
+let bad = fn (x) { x };
+let badDecl(x) { x }
+let outer(): Boolean {
+  let g = fn (x: Int): Boolean { x > 1 };
+  let s: Step = fact;
+  check(f, 1) && check(g, 2) && g(3) && s(3) == 6
+}
+console.log("${early} ${f(1)} ${outer()} ${check(f, -1)}");
+--- settled
+(Block
+  (Interface ^Pred:0 (Method ^apply:10 (Signature (Let ^x:11 Int) Boolean)))
+  (Interface ^Step:1 (Method ^apply:13 (Signature (Let ^n:14 Int) Int)))
+  (Let
+    ^check:2
+    (Fn (Let ^p:15 Pred:0) (Let ^x:16 Int) Boolean (Block (Call p:15 x:16))))
+  (Let
+    ^fact:5
+    (Fn
+      (Let ^n:18 Int)
+      Int
+      (Block
+        (If
+          (Call <= n:18 1)
+          (Block 1)
+          (Block (Call * n:18 (Call fact:5 (Call - n:18 1))))))))
+  (Let ^early:3 (Call fact:5 4))
+  (Let ^f:4 (Fn (Let ^x:17 Int) Boolean (Block (Call > x:17 0))))
+  (Let ^bad:6 (Fn (Let ^x:19) (Block x:19)))
+  (Let ^badDecl:7 (Fn (Let ^x:20) (Block x:20)))
+  (Let
+    ^outer:8
+    (Fn
+      Boolean
+      (Block
+        (Let ^g:21 (Fn (Let ^x:23 Int) Boolean (Block (Call > x:23 1))))
+        (Let ^s:22 Step:1 fact:5)
+        (If
+          (Call check:2 f:4 1)
+          (If
+            (Call check:2 g:21 2)
+            (If (Call g:21 3) (Call == (Call s:22 3) 6) #false)
+            #false)
+          #false))))
+  (Call
+    (Call . console \log)
+    (Call
+      cat
+      early:3
+      " "
+      (Call f:4 1)
+      " "
+      (Call outer:8)
+      " "
+      (Call check:2 f:4 (Call - 1))))
+  #void)
+error 651..651: Explicit return type required
+error 673..673: Explicit return type required
+log 24 true true false
+
+=== a typed literal calls itself by its let's name
+// A typed `let`'s literal sees the `let`'s own name, so it may call
+// itself, locally (r, b) and at top level (m), and pass itself on (r);
+// nothing before the `let` sees it (z's use). A `var`'s literal doesn't
+// (v, and w at top level), since the `var` may hold another value by
+// then, nor does an earlier `let`'s literal (a's use of c). In a generic
+// function, its interface may name the function's type parameters (from).
+@fun interface Pred(x: Int): Boolean;
+let check(p: Pred, x: Int): Boolean { p(x) }
+let m: Pred = fn (x: Int): Boolean { x <= 0 || m(x - 1) };
+let lengthOf<T>(xs: List<T>): Int {
+  let from: EntryMapper<List<T>, Int, Int> = fn (ys, i) { if (i >= ys.length) { i } else { from(ys, i + 1) } };
+  from(xs, 0)
+}
+let outer(): String {
+  let r: Pred = fn (x) { x <= 0 || check(r, x - 2) };
+  let b: Pred = fn (x) { x == 0 || !b(x - 1) };
+  "${m(2)} ${r(3)} ${b(3)} ${lengthOf(["a", "b"])}"
+}
+let errors(): Void {
+  console.log("${z(1)}");
+  let z: Pred = fn (x) { x > 0 };
+  var v: Pred = fn (x) { x <= 0 || v(x - 1) };
+  let a: Pred = fn (x) { x <= 0 || c(x - 1) };
+  let c: Pred = fn (x) { a(x) };
+}
+console.log(outer());
+var w: Pred = fn (x) { x <= 0 || w(x - 1) };
+--- settled
+(Block
+  (Interface ^Pred:0 (Method ^apply:8 (Signature (Let ^x:9 Int) Boolean)))
+  (Let
+    ^check:1
+    (Fn (Let ^p:10 Pred:0) (Let ^x:11 Int) Boolean (Block (Call p:10 x:11))))
+  (Let
+    ^m:2
+    Pred:0
+    (Fn
+      (Let ^x:12 Int)
+      Boolean
+      (Block (If (Call <= x:12 0) #true (Call m:2 (Call - x:12 1))))))
+  (Let
+    ^lengthOf:3
+    (Fn
+      (TypeParam ^T:13)
+      (Let ^xs:14 (Call <> List T:13))
+      Int
+      (Block
+        (Let
+          ^from:15
+          (Call <> EntryMapper (Call <> List T:13) Int Int)
+          (Fn
+            (Let ^ys:16)
+            (Let ^i:17)
+            (Block
+              (If
+                (Call >= i:17 (Call . ys:16 \length))
+                (Block i:17)
+                (Block (Call from:15 ys:16 (Call + i:17 1)))))))
+        (Call from:15 xs:14 0))))
+  (Let
+    ^outer:4
+    (Fn
+      String
+      (Block
+        (Let
+          ^r:18
+          Pred:0
+          (Fn
+            (Let ^x:20)
+            (Block
+              (If (Call <= x:20 0) #true (Call check:1 r:18 (Call - x:20 2))))))
+        (Let
+          ^b:19
+          Pred:0
+          (Fn
+            (Let ^x:21)
+            (Block
+              (If (Call == x:21 0) #true (Call ! (Call b:19 (Call - x:21 1)))))))
+        (Call
+          cat
+          (Call m:2 2)
+          " "
+          (Call r:18 3)
+          " "
+          (Call b:19 3)
+          " "
+          (Call lengthOf:3 (Call list "a" "b"))))))
+  (Let
+    ^errors:5
+    (Fn
+      Void
+      (Block
+        (Call (Call . console \log) (Call cat (Call (Error) 1)))
+        (Let ^z:22 Pred:0 (Fn (Let ^x:26) (Block (Call > x:26 0))))
+        (Var
+          ^v:23
+          Pred:0
+          (Fn
+            (Let ^x:27)
+            (Block (If (Call <= x:27 0) #true (Call (Error) (Call - x:27 1))))))
+        (Let
+          ^a:24
+          Pred:0
+          (Fn
+            (Let ^x:28)
+            (Block (If (Call <= x:28 0) #true (Call (Error) (Call - x:28 1))))))
+        (Let ^c:25 Pred:0 (Fn (Let ^x:29) (Block (Call a:24 x:29))))
+        #void)))
+  (Call (Call . console \log) (Call outer:4))
+  (Var
+    ^w:6
+    Pred:0
+    (Fn
+      (Let ^x:30)
+      (Block (If (Call <= x:30 0) #true (Call (Error) (Call - x:30 1))))))
+  #void)
+error 955..956: z has not been declared
+error 1033..1034: v has not been declared
+error 1080..1081: c has not been declared
+error 1182..1183: w has not been declared
+log true true false 2
+
+=== only an interface may be @fun
+// A function type is a `@fun interface`; `@fun` on a class is an error,
+// and the class is no function type. Kotlin Temper accepts it.
+@fun class Fc { public apply(x: Int): Boolean { true } }
+@fun interface Pred(x: Int): Boolean;
+let p: Pred = new Fc();
+--- settled
+(Block
+  (Class ^Fc:0 (Method ^apply:4 (Fn (Let ^x:5 Int) Boolean (Block true))))
+  (Interface ^Pred:1 (Method ^apply:7 (Signature (Let ^x:8 Int) Boolean)))
+  (Let ^p:2 Pred:1 (Call new Fc:0))
+  #void)
+error 148..150: @fun may mark only an interface, not class Fc
+error 246..254: Cannot assign to Pred from Fc
+
+=== nothing extends a @fun interface
+// A `@fun` interface is a function type, which hosts' function types
+// can't be extended as, so no class or interface may extend one. Kotlin
+// Temper accepts both.
+@fun interface Pred(x: Int): Boolean;
+class C extends Pred { public apply(x: Int): Boolean { true } }
+interface I extends Pred {}
+--- settled
+(Block
+  (Interface ^Pred:0 (Method ^apply:4 (Signature (Let ^x:5 Int) Boolean)))
+  (Class ^C:1 Pred:0 (Method ^apply:7 (Fn (Let ^x:8 Int) Boolean (Block true))))
+  (Interface ^I:2 Pred:0))
+error 221..225: Class C may not extend @fun interface Pred, a function type
+error 289..293: Interface I may not extend @fun interface Pred, a function type
+
+=== a function reference needs a type wanted
+// A reference to a declared function or method takes its type from the
+// type wanted, as a function literal does, so one that initializes a
+// `let` or `var` without a declared type is an error (f, g, h, i). An
+// import's binding, `let { isPos } = import(…)`, isn't a reference.
+// Kotlin Temper accepts these.
+@fun interface Pred(x: Int): Boolean;
+let isPos(x: Int): Boolean { x > 0 }
+class K { public isBig(x: Int): Boolean { x > 9 } }
+let k = new K();
+let f = isPos;
+var g = isPos;
+let h = k.isBig;
+let p: Pred = isPos;
+let q: Pred = k.isBig;
+let outer(): Boolean {
+  let i = isPos;
+  let j: Pred = isPos;
+  i(1) || j(2)
+}
+console.log("${p(1)} ${q(10)} ${outer()}");
+--- settled
+(Block
+  (Interface ^Pred:0 (Method ^apply:11 (Signature (Let ^x:12 Int) Boolean)))
+  (Let ^isPos:1 (Fn (Let ^x:13 Int) Boolean (Block (Call > x:13 0))))
+  (Class
+    ^K:2
+    (Method ^isBig:15 (Fn (Let ^x:16 Int) Boolean (Block (Call > x:16 9)))))
+  (Let ^k:3 (Call new K:2))
+  (Let ^f:4 isPos:1)
+  (Var ^g:5 isPos:1)
+  (Let ^h:6 (Call . k:3 \isBig))
+  (Let ^p:7 Pred:0 isPos:1)
+  (Let ^q:8 Pred:0 (Call . k:3 \isBig))
+  (Let
+    ^outer:9
+    (Fn
+      Boolean
+      (Block
+        (Let ^i:17 isPos:1)
+        (Let ^j:18 Pred:0 isPos:1)
+        (If (Call i:17 1) #true (Call j:18 2)))))
+  (Call
+    (Call . console \log)
+    (Call cat (Call p:7 1) " " (Call q:8 10) " " (Call outer:9)))
+  #void)
+error 468..473: f needs a declared @fun interface type, since a function reference has no type of its own
+error 483..488: g needs a declared @fun interface type, since a function reference has no type of its own
+error 498..505: h needs a declared @fun interface type, since a function reference has no type of its own
+error 584..589: i needs a declared @fun interface type, since a function reference has no type of its own
+Failed: f needs a declared @fun interface type, since a function reference has no type of its own
+
+=== function literals and references take the @fun interface each place wants
+// An argument, a typed `let` (above), a result or `return`, a
+// constructor's argument, a field's initializer, an object literal's
+// property, and an assignment each give a literal or reference its
+// interface; one that doesn't fit is an error there (bad1 to bad4).
+@fun interface Pred(x: Int): Boolean;
+let isPos(x: Int): Boolean { x > 0 }
+let isEmptyS(s: String): Boolean { s.isEmpty }
+class Box(public p: Pred) {}
+class Holder {
+  public var p: Pred = isPos;
+  public q: Pred = fn (x) { x > 5 };
+}
+let mk1(): Pred { fn (x) { x > 1 } }
+let mk2(): Pred { return isPos; }
+let mk3(b: Boolean): Pred { if (b) { isPos } else { fn (x) { x < 0 } } }
+let b1 = new Box(isPos);
+let b2 = new Box(fn (x) { x > 2 });
+let b3: Box = { p: fn (x) { x > 3 } };
+let h = new Holder();
+h.p = fn (x) { x > 4 };
+let r1 = h.p(5);
+h.p = isPos;
+console.log("${r1} ${h.p(1)} ${h.q(6)}");
+let bad1(): Pred { isEmptyS }
+let bad2 = new Box(isEmptyS);
+let bad3: Box = { p: fn (x: String): Boolean { true } };
+h.p = isEmptyS;
+console.log("${mk1()(2)} ${mk2()(1)} ${mk3(false)(-1)} ${b1.p(1)} ${b2.p(3)} ${b3.p(4)}");
+--- settled
+(Block
+  (Interface ^Pred:0 (Method ^apply:17 (Signature (Let ^x:18 Int) Boolean)))
+  (Let ^isPos:1 (Fn (Let ^x:19 Int) Boolean (Block (Call > x:19 0))))
+  (Let
+    ^isEmptyS:2
+    (Fn (Let ^s:20 String) Boolean (Block (Call . s:20 \isEmpty))))
+  (Class ^Box:3 (Param ^p:22 Pred:0))
+  (Class
+    ^Holder:4
+    (Var ^p:24 Pred:0 isPos:1)
+    (Let ^q:25 Pred:0 (Fn (Let ^x:26) (Block (Call > x:26 5)))))
+  (Let ^mk1:5 (Fn Pred:0 (Block (Fn (Let ^x:27) (Block (Call > x:27 1))))))
+  (Let ^mk2:6 (Fn Pred:0 (Block (Return @542 isPos:1) #void)))
+  (Let
+    ^mk3:7
+    (Fn
+      (Let ^b:28 Boolean)
+      Pred:0
+      (Block
+        (If
+          b:28
+          (Block isPos:1)
+          (Block (Fn (Let ^x:29) (Block (Call < x:29 0))))))))
+  (Let ^b1:8 (Call new Box:3 isPos:1))
+  (Let ^b2:9 (Call new Box:3 (Fn (Let ^x:30) (Block (Call > x:30 2)))))
+  (Let ^b3:10 Box:3 (Call new Box:3 (Fn (Let ^x:31) (Block (Call > x:31 3)))))
+  (Let ^h:11 (Call new Holder:4))
+  (Assign (Call . h:11 \p) (Fn (Let ^x:32) (Block (Call > x:32 4))))
+  (Let ^r1:12 (Call (Call . h:11 \p) 5))
+  (Assign (Call . h:11 \p) isPos:1)
+  (Call
+    (Call . console \log)
+    (Call cat r1:12 " " (Call (Call . h:11 \p) 1) " " (Call (Call . h:11 \q) 6)))
+  (Let ^bad1:13 (Fn Pred:0 (Block isEmptyS:2)))
+  (Let ^bad2:14 (Call new Box:3 isEmptyS:2))
+  (Let
+    ^bad3:15
+    Box:3
+    (Call new Box:3 (Fn (Let ^x:33 String) Boolean (Block true))))
+  (Assign (Call . h:11 \p) isEmptyS:2)
+  (Call
+    (Call . console \log)
+    (Call
+      cat
+      (Call (Call mk1:5) 2)
+      " "
+      (Call (Call mk2:6) 1)
+      " "
+      (Call (Call mk3:7 false) (Call - 1))
+      " "
+      (Call (Call . b1:8 \p) 1)
+      " "
+      (Call (Call . b2:9 \p) 3)
+      " "
+      (Call (Call . b3:10 \p) 4)))
+  #void)
+error 886..894: Cannot assign to Pred (apply(x: Int32): Boolean) from a function of String returning Boolean
+error 916..924: Expected subtype of Pred (apply(x: Int32): Boolean), but got a function of String returning Boolean
+error 948..980: Expected subtype of Pred (apply(x: Int32): Boolean), but got a function of String returning Boolean
+error 990..998: Expected subtype of Pred (apply(x: Int32): Boolean), but got a function of String returning Boolean
+log true true true
+log true true true true true true
+
+=== a @fun interface's name converts a function value to it
+// `Check(p)` makes a `Check` of any function value whose signature fits
+// `Check`'s `apply`: another interface's value, a reference, or a
+// literal (c1 to c6, p2), and a generic interface's type arguments come
+// from the type wanted, are given, or come from the value (m1 to m3).
+// It's the only way between names (bad5). One that doesn't fit, or isn't
+// a function, is an error (bad1, bad2), as is any other number of
+// arguments (bad3, bad4); `new` can't make one, and its error suggests
+// the conversion (bad6, bad7). It takes a trailing block (c6), but never
+// a value that may be null (bad8). Kotlin Temper rejects calling an
+// interface, and `new` of one.
+@fun interface Pred(x: Int): Boolean;
+@fun interface Check(y: Int): Boolean;
+@fun interface Sized(s: String): Int;
+@fun interface Mapper<A, B>(a: A): B;
+let isPos(x: Int): Boolean { x > 0 }
+let p: Pred = isPos;
+let sized: Sized = fn (s) { 1 };
+let c1: Check = Check(p);
+let c2 = Check(p);
+let c3: Check = c2;
+let c4: Check = Check(isPos);
+let c5: Check = Check(fn (y) { y > 1 });
+let c6: Check = Check { y => y > 2 };
+let p2: Pred = Pred(p);
+let m1: Mapper<Int, Boolean> = Mapper(p);
+let m2 = Mapper<Int, Boolean>(c1);
+let m3 = Mapper(p);
+let m4: Mapper<Int, Boolean> = m3;
+console.log("${c1(1)} ${c2(-1)} ${c4(2)} ${c5(2)} ${c6(2)} ${p2(3)} ${m1(1)} ${m2(0)} ${m3(5)}");
+let bad1 = Check(sized);
+let bad2 = Check(1);
+let bad3 = Check();
+let bad4 = Check(p, p);
+let bad5: Pred = Check(p);
+let bad6 = new Check(p);
+let bad7 = new Mapper<Int, Boolean>(p);
+let bad8(pn: Pred?): Check { Check(pn) }
+--- settled
+(Block
+  (Interface ^Pred:0 (Method ^apply:27 (Signature (Let ^x:28 Int) Boolean)))
+  (Interface ^Check:1 (Method ^apply:30 (Signature (Let ^y:31 Int) Boolean)))
+  (Interface ^Sized:2 (Method ^apply:33 (Signature (Let ^s:34 String) Int)))
+  (Interface
+    ^Mapper:3
+    (TypeParam ^A:35)
+    (TypeParam ^B:36)
+    (Method ^apply:38 (Signature (Let ^a:39 A:35) B:36)))
+  (Let ^isPos:4 (Fn (Let ^x:40 Int) Boolean (Block (Call > x:40 0))))
+  (Let ^p:5 Pred:0 isPos:4)
+  (Let ^sized:6 Sized:2 (Fn (Let ^s:41) (Block 1)))
+  (Let ^c1:7 Check:1 (Call new Check:1 p:5))
+  (Let ^c2:8 (Call new Check:1 p:5))
+  (Let ^c3:9 Check:1 c2:8)
+  (Let ^c4:10 Check:1 (Call new Check:1 isPos:4))
+  (Let
+    ^c5:11
+    Check:1
+    (Call new Check:1 (Fn (Let ^y:42) (Block (Call > y:42 1)))))
+  (Let
+    ^c6:12
+    Check:1
+    (Call new Check:1 (Fn (Let ^y:43) (Block (Call > y:43 2)))))
+  (Let ^p2:13 Pred:0 (Call new Pred:0 p:5))
+  (Let ^m1:14 (Call <> Mapper:3 Int Boolean) (Call new Mapper:3 p:5))
+  (Let ^m2:15 (Call new (Call <> Mapper:3 Int Boolean) c1:7))
+  (Let ^m3:16 (Call new Mapper:3 p:5))
+  (Let ^m4:17 (Call <> Mapper:3 Int Boolean) m3:16)
+  (Call
+    (Call . console \log)
+    (Call
+      cat
+      (Call c1:7 1)
+      " "
+      (Call c2:8 (Call - 1))
+      " "
+      (Call c4:10 2)
+      " "
+      (Call c5:11 2)
+      " "
+      (Call c6:12 2)
+      " "
+      (Call p2:13 3)
+      " "
+      (Call m1:14 1)
+      " "
+      (Call m2:15 0)
+      " "
+      (Call m3:16 5)))
+  (Let ^bad1:18 (Call new Check:1 sized:6))
+  (Let ^bad2:19 (Call new Check:1 1))
+  (Let ^bad3:20 (Call new Check:1))
+  (Let ^bad4:21 (Call new Check:1 p:5 p:5))
+  (Let ^bad5:22 Pred:0 (Call new Check:1 p:5))
+  (Let ^bad6:23 (Call new (Error) p:5))
+  (Let ^bad7:24 (Call new (Error) p:5))
+  (Let
+    ^bad8:25
+    (Fn (Let ^pn:44 (Call ? Pred:0)) Check:1 (Block (Call new Check:1 pn:44)))))
+error 1476..1481: Cannot instantiate abstract type Check; to convert a function to it, write `Check(p)`
+error 1501..1521: Cannot instantiate abstract type Mapper; to convert a function to it, write `Mapper<Int, Boolean>(p)`
+error 1361..1366: Expected subtype of a function of Int32 returning Boolean, but got Sized (apply(s: String): Int32)
+error 1386..1387: Expected subtype of a function of Int32 returning Boolean, but got Int32
+error 1401..1408: Wrong number of arguments.  Expected 1
+error 1421..1432: Wrong number of arguments.  Expected 1
+error 1451..1459: A Check isn't a Pred; to convert it, write `Pred(Check(p))`
+error 1561..1563: Expected subtype of a function of Int32 returning Boolean, but got Pred? (apply(x: Int32): Boolean)
+log true false true true false true true false true
+Failed: Wrong number of arguments.  Expected 1
+
+=== @fun interfaces are invariant, and their names convert between their instances
+// A `Mapper<AnyValue, Boolean>` isn't a `Mapper<String, Boolean>`, though
+// its function would fit, as generic types don't vary (m2, t1);
+// `Mapper(m1)` converts it (m3, t2), where the function fits (not m5).
+@fun interface Mapper<A, B>(a: A): B;
+let m1: Mapper<AnyValue, Boolean> = fn (a) { true };
+let m3: Mapper<String, Boolean> = Mapper(m1);
+let m4: Mapper<String, AnyValue> = Mapper(m3);
+let take(m: Mapper<String, Boolean>): Boolean { m("a") }
+let t2 = take(Mapper(m1));
+console.log("${m3("x")} ${m4("y")} ${t2}");
+let m2: Mapper<String, Boolean> = m1;
+let m5: Mapper<Int, Boolean> = Mapper(m3);
+let t1 = take(m1);
+--- settled
+(Block
+  (Interface
+    ^Mapper:0
+    (TypeParam ^A:9)
+    (TypeParam ^B:10)
+    (Method ^apply:12 (Signature (Let ^a:13 A:9) B:10)))
+  (Let ^m1:1 (Call <> Mapper:0 AnyValue Boolean) (Fn (Let ^a:14) (Block true)))
+  (Let ^m3:2 (Call <> Mapper:0 String Boolean) (Call new Mapper:0 m1:1))
+  (Let ^m4:3 (Call <> Mapper:0 String AnyValue) (Call new Mapper:0 m3:2))
+  (Let
+    ^take:4
+    (Fn
+      (Let ^m:15 (Call <> Mapper:0 String Boolean))
+      Boolean
+      (Block (Call m:15 "a"))))
+  (Let ^t2:5 (Call take:4 (Call new Mapper:0 m1:1)))
+  (Call
+    (Call . console \log)
+    (Call cat (Call m3:2 "x") " " (Call m4:3 "y") " " t2:5))
+  (Let ^m2:6 (Call <> Mapper:0 String Boolean) m1:1)
+  (Let ^m5:7 (Call <> Mapper:0 Int Boolean) (Call new Mapper:0 m3:2))
+  (Let ^t1:8 (Call take:4 m1:1))
+  #void)
+error 558..560: A Mapper<AnyValue, Boolean> isn't a Mapper<String, Boolean>; to convert it, write `Mapper(m1)`
+error 600..602: Expected subtype of a function of Int32 returning Boolean, but got Mapper<String, Boolean> (apply(a: String): Boolean)
+error 619..621: A Mapper<AnyValue, Boolean> isn't a Mapper<String, Boolean>; to convert it, write `Mapper(m1)`
+log true true true
+Failed: A Mapper<AnyValue, Boolean> isn't a Mapper<String, Boolean>; to convert it, write `Mapper(m1)`
+
+=== a function fits a @fun interface only soundly
+// A function fits a `@fun` interface's `apply`, as a literal, as a
+// reference, or converted, only where each of its parameters takes at
+// least what `apply`'s does (f5 fits, f4 doesn't), its result is at most
+// what `apply`'s is (f3 fits, f2 doesn't), and it may bubble only if
+// `apply` may (f8 fits; f6 and f18 don't): so a function of a
+// `String` isn't an `Any1`, whose `apply` takes any value (bad1 to
+// bad4), nor one giving an `AnyValue` a `Str1` (bad5), nor one that may
+// bubble one that can't (bad6); the other way, each fits (ok1 to ok5),
+// but `ok5` isn't an `Any1` (bad7). The number of parameters must match
+// (bad8, f11, f15), and an optional parameter fits only where it's
+// taken (f10 fits, f9 doesn't). Only a `Void` function fits a `Void`
+// `apply` (bad9, f14), though a literal for one drops its last value, as
+// any `Void` function body does (ok6). Elsewhere too: other parameters
+// (f1, f7, f17), a type argument (f12, f13), a nullable interface (f16),
+// a `var` assigned (f19), an argument (pass, evens), and a result (mk).
+// Kotlin Temper accepts bad1 to bad5, as an `AnyValue` may hold a
+// `String`.
+@fun interface IntThrower(x: Int): Int throws Bubble;
+@fun interface IntOp2(x: Int, y: Int): Int;
+@fun interface IntOp3(x: Int, y: Int, z: Int): Int;
+interface Animal {}
+class Dog extends Animal {}
+let isEven(x: Int): Boolean { x % 2 == 0 }
+let isShort(s: String): Boolean { s == "" }
+let toDog(x: Int): Dog { new Dog() }
+let toAnimal(x: Int): Animal { new Dog() }
+let takesAnimal(a: Animal): Int { 1 }
+let takesDog(d: Dog): Int { 1 }
+let idInt(x: Int): Int { x }
+let mayFail(x: Int): Int throws Bubble { x / 0 }
+let opt(x: Int, y: Int = 2): Int { x + y }
+let wrapList(x: Int): List<Int> { [x] }
+let f1: Predicate<Int> = isShort;
+let f2: Mapper<Int, Dog> = toAnimal;
+let f3: Mapper<Int, Animal> = toDog;
+let f4: Mapper<Animal, Int> = takesDog;
+let f5: Mapper<Dog, Int> = takesAnimal;
+let f6: Mapper<Int, Int> = mayFail;
+let f7: IntThrower = takesDog;
+let f8: IntThrower = idInt;
+let f9: Mapper<Int, Int> = opt;
+let f10: IntOp2 = opt;
+let f11: IntOp3 = opt;
+let f12: Mapper<Int, List<String>> = wrapList;
+let f13: Predicate<Int?> = isEven;
+let f14: Consumer<Int> = isEven;
+let f15: Supplier<Int> = idInt;
+let f16: Predicate<Int>? = isShort;
+let f17: Predicate<Int> = fn (s: String): Boolean { true };
+let f18: Predicate<Int> = fn (x: Int): Boolean throws Bubble { bubble() };
+let useF(f: Predicate<Int>): Boolean { f(1) }
+let pass(g: Predicate<String>): Boolean { useF(g) }
+let mk(): Predicate<Int> { isShort }
+var f19: Predicate<Int> = isEven;
+f19 = isShort;
+let ls: List<Int> = [1, 2];
+let evens = ls.filter(isShort);
+@fun interface Any1(x: AnyValue): Boolean;
+@fun interface Str1(x: String): Boolean;
+@fun interface StrAny(x: String): AnyValue;
+@fun interface Thrower(x: String): Boolean throws Bubble;
+let isS(s: String): Boolean { s.isEmpty }
+let anyS(a: AnyValue): Boolean { true }
+let give(s: String): AnyValue { s }
+let take(a: Any1): Boolean { a(1) }
+let s1: Str1 = isS;
+let a1: Any1 = anyS;
+let ok1: Str1 = anyS;
+let ok2: Str1 = fn (a: AnyValue): Boolean { true };
+let ok3: Str1 = Str1(a1);
+let ok4: StrAny = isS;
+let ok5: Thrower = isS;
+console.log("${ok1("a")} ${ok2("b")} ${ok3("c")} ${ok4("d")}");
+let bad1: Any1 = isS;
+let bad2: Any1 = fn (s: String): Boolean { s.isEmpty };
+let bad3: Any1 = Any1(s1);
+let bad4 = take(isS);
+let bad5: Str1 = give;
+let bad6: Str1 = Str1(ok5);
+let bad7: Any1 = s1;
+let two(s: String, t: String): Boolean { true }
+let bad8: Str1 = two;
+let bad9: Consumer<String> = fn (s: String): Int { 1 };
+let ok6: Consumer<String> = fn (s) { s.isEmpty };
+ok6("e");
+--- settled
+(Block
+  (Interface
+    ^IntThrower:0
+    (Method ^apply:66 (Signature (Let ^x:67 Int) (Call throws Int Bubble))))
+  (Interface
+    ^IntOp2:1
+    (Method ^apply:69 (Signature (Let ^x:70 Int) (Let ^y:71 Int) Int)))
+  (Interface
+    ^IntOp3:2
+    (Method
+      ^apply:73
+      (Signature (Let ^x:74 Int) (Let ^y:75 Int) (Let ^z:76 Int) Int)))
+  (Interface ^Animal:3)
+  (Class ^Dog:4 Animal:3)
+  (Let
+    ^isEven:5
+    (Fn (Let ^x:79 Int) Boolean (Block (Call == (Call % x:79 2) 0))))
+  (Let ^isShort:6 (Fn (Let ^s:80 String) Boolean (Block (Call == s:80 ""))))
+  (Let ^toDog:7 (Fn (Let ^x:81 Int) Dog:4 (Block (Call new Dog:4))))
+  (Let ^toAnimal:8 (Fn (Let ^x:82 Int) Animal:3 (Block (Call new Dog:4))))
+  (Let ^takesAnimal:9 (Fn (Let ^a:83 Animal:3) Int (Block 1)))
+  (Let ^takesDog:10 (Fn (Let ^d:84 Dog:4) Int (Block 1)))
+  (Let ^idInt:11 (Fn (Let ^x:85 Int) Int (Block x:85)))
+  (Let
+    ^mayFail:12
+    (Fn (Let ^x:86 Int) (Call throws Int Bubble) (Block (Call / x:86 0))))
+  (Let
+    ^opt:13
+    (Fn (Let ^x:87 Int) (Let ^y:88 Int 2) Int (Block (Call + x:87 y:88))))
+  (Let
+    ^wrapList:14
+    (Fn (Let ^x:89 Int) (Call <> List Int) (Block (Call list x:89))))
+  (Let ^f1:15 (Call <> Predicate Int) isShort:6)
+  (Let ^f2:16 (Call <> Mapper Int Dog:4) toAnimal:8)
+  (Let ^f3:17 (Call <> Mapper Int Animal:3) toDog:7)
+  (Let ^f4:18 (Call <> Mapper Animal:3 Int) takesDog:10)
+  (Let ^f5:19 (Call <> Mapper Dog:4 Int) takesAnimal:9)
+  (Let ^f6:20 (Call <> Mapper Int Int) mayFail:12)
+  (Let ^f7:21 IntThrower:0 takesDog:10)
+  (Let ^f8:22 IntThrower:0 idInt:11)
+  (Let ^f9:23 (Call <> Mapper Int Int) opt:13)
+  (Let ^f10:24 IntOp2:1 opt:13)
+  (Let ^f11:25 IntOp3:2 opt:13)
+  (Let ^f12:26 (Call <> Mapper Int (Call <> List String)) wrapList:14)
+  (Let ^f13:27 (Call <> Predicate (Call ? Int)) isEven:5)
+  (Let ^f14:28 (Call <> Consumer Int) isEven:5)
+  (Let ^f15:29 (Call <> Supplier Int) idInt:11)
+  (Let ^f16:30 (Call ? (Call <> Predicate Int)) isShort:6)
+  (Let
+    ^f17:31
+    (Call <> Predicate Int)
+    (Fn (Let ^s:90 String) Boolean (Block true)))
+  (Let
+    ^f18:32
+    (Call <> Predicate Int)
+    (Fn (Let ^x:91 Int) (Call throws Boolean Bubble) (Block (Fail))))
+  (Let
+    ^useF:33
+    (Fn (Let ^f:92 (Call <> Predicate Int)) Boolean (Block (Call f:92 1))))
+  (Let
+    ^pass:34
+    (Fn
+      (Let ^g:93 (Call <> Predicate String))
+      Boolean
+      (Block (Call useF:33 g:93))))
+  (Let ^mk:35 (Fn (Call <> Predicate Int) (Block isShort:6)))
+  (Var ^f19:36 (Call <> Predicate Int) isEven:5)
+  (Assign f19:36 isShort:6)
+  (Let ^ls:37 (Call <> List Int) (Call list 1 2))
+  (Let ^evens:38 (Call (Call . ls:37 \filter) isShort:6))
+  (Interface
+    ^Any1:39
+    (Method ^apply:95 (Signature (Let ^x:96 AnyValue) Boolean)))
+  (Interface ^Str1:40 (Method ^apply:98 (Signature (Let ^x:99 String) Boolean)))
+  (Interface
+    ^StrAny:41
+    (Method ^apply:101 (Signature (Let ^x:102 String) AnyValue)))
+  (Interface
+    ^Thrower:42
+    (Method
+      ^apply:104
+      (Signature (Let ^x:105 String) (Call throws Boolean Bubble))))
+  (Let ^isS:43 (Fn (Let ^s:106 String) Boolean (Block (Call . s:106 \isEmpty))))
+  (Let ^anyS:44 (Fn (Let ^a:107 AnyValue) Boolean (Block true)))
+  (Let ^give:45 (Fn (Let ^s:108 String) AnyValue (Block s:108)))
+  (Let ^take:46 (Fn (Let ^a:109 Any1:39) Boolean (Block (Call a:109 1))))
+  (Let ^s1:47 Str1:40 isS:43)
+  (Let ^a1:48 Any1:39 anyS:44)
+  (Let ^ok1:49 Str1:40 anyS:44)
+  (Let ^ok2:50 Str1:40 (Fn (Let ^a:110 AnyValue) Boolean (Block true)))
+  (Let ^ok3:51 Str1:40 (Call new Str1:40 a1:48))
+  (Let ^ok4:52 StrAny:41 isS:43)
+  (Let ^ok5:53 Thrower:42 isS:43)
+  (Call
+    (Call . console \log)
+    (Call
+      cat
+      (Call ok1:49 "a")
+      " "
+      (Call ok2:50 "b")
+      " "
+      (Call ok3:51 "c")
+      " "
+      (Call ok4:52 "d")))
+  (Let ^bad1:54 Any1:39 isS:43)
+  (Let
+    ^bad2:55
+    Any1:39
+    (Fn (Let ^s:111 String) Boolean (Block (Call . s:111 \isEmpty))))
+  (Let ^bad3:56 Any1:39 (Call new Any1:39 s1:47))
+  (Let ^bad4:57 (Call take:46 isS:43))
+  (Let ^bad5:58 Str1:40 give:45)
+  (Let ^bad6:59 Str1:40 (Call new Str1:40 ok5:53))
+  (Let ^bad7:60 Any1:39 s1:47)
+  (Let
+    ^two:61
+    (Fn (Let ^s:112 String) (Let ^t:113 String) Boolean (Block true)))
+  (Let ^bad8:62 Str1:40 two:61)
+  (Let
+    ^bad9:63
+    (Call <> Consumer String)
+    (Fn (Let ^s:114 String) Int (Block 1)))
+  (Let
+    ^ok6:64
+    (Call <> Consumer String)
+    (Fn (Let ^s:115) (Block (Call . s:115 \isEmpty))))
+  (Call ok6:64 "e")
+  #void)
+error 1764..1771: Cannot assign to Predicate<Int32> (apply(item: Int32): Boolean) from a function of String returning Boolean
+error 1800..1808: Cannot assign to Mapper<Int32, Dog> (apply(item: Int32): Dog) from a function of Int32 returning Animal
+error 1877..1885: Cannot assign to Mapper<Animal, Int32> (apply(item: Animal): Int32) from a function of Dog returning Int32
+error 1954..1961: Cannot assign to Mapper<Int32, Int32> (apply(item: Int32): Int32) from a function of Int32 returning Int32 or bubbling
+error 1984..1992: Cannot assign to IntThrower (apply(x: Int32): Int32 throws Bubble) from a function of Dog returning Int32
+error 2049..2052: Cannot assign to Mapper<Int32, Int32> (apply(item: Int32): Int32) from a function of Int32 and an optional Int32 returning Int32
+error 2095..2098: Cannot assign to IntOp3 (apply(x: Int32, y: Int32, z: Int32): Int32) from a function of Int32 and an optional Int32 returning Int32
+error 2137..2145: Cannot assign to Mapper<Int32, List<String>> (apply(item: Int32): List<String>) from a function of Int32 returning List<Int32>
+error 2174..2180: Cannot assign to Predicate<Int32?> (apply(item: Int32?): Boolean) from a function of Int32 returning Boolean
+error 2207..2213: Cannot assign to Consumer<Int32> (apply(item: Int32): Void) from a function of Int32 returning Boolean
+error 2240..2245: Cannot assign to Supplier<Int32> (apply(): Int32) from a function of Int32 returning Int32
+error 2274..2281: Cannot assign to Predicate<Int32>? (apply(item: Int32): Boolean) from a function of String returning Boolean
+error 2309..2341: Cannot assign to Predicate<Int32> (apply(item: Int32): Boolean) from a function of String returning Boolean
+error 2369..2416: Cannot assign to Predicate<Int32> (apply(item: Int32): Boolean) from a function of Int32 returning Boolean or bubbling
+error 2511..2512: Expected subtype of Predicate<Int32> (apply(item: Int32): Boolean), but got Predicate<String> (apply(item: String): Boolean)
+error 2543..2550: Cannot assign to Predicate<Int32> (apply(item: Int32): Boolean) from a function of String returning Boolean
+error 2587..2600: Cannot assign to Predicate<Int32> (apply(item: Int32): Boolean) from a function of String returning Boolean
+error 2652..2659: Expected subtype of Predicate<Int32> (apply(item: Int32): Boolean), but got a function of String returning Boolean
+error 3271..3274: Cannot assign to Any1 (apply(x: AnyValue): Boolean) from a function of String returning Boolean
+error 3293..3330: Cannot assign to Any1 (apply(x: AnyValue): Boolean) from a function of String returning Boolean
+error 3354..3356: Expected subtype of a function of AnyValue returning Boolean, but got Str1 (apply(x: String): Boolean)
+error 3375..3378: Expected subtype of Any1 (apply(x: AnyValue): Boolean), but got a function of String returning Boolean
+error 3398..3402: Cannot assign to Str1 (apply(x: String): Boolean) from a function of String returning AnyValue
+error 3426..3429: Expected subtype of a function of String returning Boolean, but got Thrower (apply(x: String): Boolean throws Bubble)
+error 3449..3451: Cannot assign to Any1 (apply(x: AnyValue): Boolean) from Str1 (apply(x: String): Boolean)
+error 3518..3521: Cannot assign to Str1 (apply(x: String): Boolean) from a function of String and String returning Boolean
+error 3552..3577: Cannot assign to Consumer<String> (apply(item: String): Void) from a function of String returning Int32
+log true true true false
+
+=== a generic function as a value takes the interface's type arguments
+// F5 `target-typed-values`: a reference to a generic function is
+// specialized, its type parameters solved from the `@fun` interface
+// wanted as a call's are from its arguments, so `id` where a
+// `Mapper<String, String>` is wanted is `id<String>`, at each place a
+// reference goes: a typed `let`, an argument, a result, a field, a
+// list's element, and a conversion (c); written type arguments say it
+// outright (explicit). A parameter may take a wider type than `apply`'s
+// (`T?` for `Int`, p). A generic static (w) or instance method (pr) is
+// the same; inside generic code an outer type parameter may solve one
+// (keep); and as a generic call's argument, it's solved with the call,
+// from the other arguments (ids, twice).
+let id<T>(x: T): T { x }
+let isSome<T>(x: T?): Boolean { x != null }
+let first<A, B>(a: A, b: B): A { a }
+let listOf<T>(x: T): List<T> { [x] }
+class Wrap<T>(public value: T) {
+  public static make<U>(x: U): Wrap<U> { new Wrap(x) }
+  public paired<U>(x: U): Pair<T, U> { new Pair(value, x) }
+}
+class Holder(public f: Mapper<Int, Int>) {}
+let apply(f: Mapper<Int, Int>, x: Int): Int { f(x) }
+let flip(): Mapper<Boolean, Boolean> { id }
+let keep<T>(xs: List<T>): List<T> {
+  let f: Mapper<T, T> = id;
+  xs.map(f)
+}
+let m: Mapper<String, String> = id;
+let p: Predicate<Int> = isSome;
+let e: EntryMapper<String, Int, String> = first;
+let l: Mapper<Int, List<Int>> = listOf;
+let explicit: Mapper<Int, Int> = id<Int>;
+let h = new Holder(id);
+let fs: List<Mapper<Int, Int>> = [id, explicit];
+let c = Mapper<String, String>(id);
+let w: Mapper<Int, Wrap<Int>> = Wrap.make;
+let pr: Mapper<Int, Pair<String, Int>> = new Wrap("a").paired;
+console.log("${m("a")} ${p(1)} ${e("k", 1)} ${l(2)[0]} ${explicit(3)} ${apply(id, 4)}");
+console.log("${flip()(true)} ${h.f(5)} ${fs[0](6)} ${c("c")} ${w(7).value} ${pr(8).key}${pr(8).value}");
+let twice<T>(f: Mapper<T, T>, x: T): T { f(f(x)) }
+let ids: List<Int> = [3, 4].map(id);
+console.log("${keep([1, 2]).join(",") { (n: Int): String => n.toString() }} ${ids[1]} ${twice(id, 9)}");
+--- settled
+(Block
+  (Let ^id:0 (Fn (TypeParam ^T:21) (Let ^x:22 T:21) T:21 (Block x:22)))
+  (Let
+    ^isSome:1
+    (Fn
+      (TypeParam ^T:23)
+      (Let ^x:24 (Call ? T:23))
+      Boolean
+      (Block (Call != x:24 null))))
+  (Let
+    ^first:2
+    (Fn
+      (TypeParam ^A:25)
+      (TypeParam ^B:26)
+      (Let ^a:27 A:25)
+      (Let ^b:28 B:26)
+      A:25
+      (Block a:27)))
+  (Let
+    ^listOf:3
+    (Fn
+      (TypeParam ^T:29)
+      (Let ^x:30 T:29)
+      (Call <> List T:29)
+      (Block (Call list x:30))))
+  (Class
+    ^Wrap:4
+    (TypeParam ^T:31)
+    (Param ^value:33 T:31)
+    (Method static
+      ^make:34
+      (Fn
+        (TypeParam ^U:36)
+        (Let ^x:37 U:36)
+        (Call <> Wrap:4 U:36)
+        (Block (Call new Wrap:4 x:37))))
+    (Method
+      ^paired:35
+      (Fn
+        (TypeParam ^U:38)
+        (Let ^x:39 U:38)
+        (Call <> Pair T:31 U:38)
+        (Block (Call new Pair value:33 x:39)))))
+  (Class ^Holder:5 (Param ^f:41 (Call <> Mapper Int Int)))
+  (Let
+    ^apply:6
+    (Fn
+      (Let ^f:42 (Call <> Mapper Int Int))
+      (Let ^x:43 Int)
+      Int
+      (Block (Call f:42 x:43))))
+  (Let ^flip:7 (Fn (Call <> Mapper Boolean Boolean) (Block id:0)))
+  (Let
+    ^keep:8
+    (Fn
+      (TypeParam ^T:44)
+      (Let ^xs:45 (Call <> List T:44))
+      (Call <> List T:44)
+      (Block
+        (Let ^f:46 (Call <> Mapper T:44 T:44) id:0)
+        (Call (Call . xs:45 \map) f:46))))
+  (Let ^m:9 (Call <> Mapper String String) id:0)
+  (Let ^p:10 (Call <> Predicate Int) isSome:1)
+  (Let ^e:11 (Call <> EntryMapper String Int String) first:2)
+  (Let ^l:12 (Call <> Mapper Int (Call <> List Int)) listOf:3)
+  (Let ^explicit:13 (Call <> Mapper Int Int) (Call <> id:0 Int))
+  (Let ^h:14 (Call new Holder:5 id:0))
+  (Let
+    ^fs:15
+    (Call <> List (Call <> Mapper Int Int))
+    (Call list id:0 explicit:13))
+  (Let ^c:16 (Call new (Call <> Mapper String String) id:0))
+  (Let ^w:17 (Call <> Mapper Int (Call <> Wrap:4 Int)) (Call . Wrap:4 \make))
+  (Let
+    ^pr:18
+    (Call <> Mapper Int (Call <> Pair String Int))
+    (Call . (Call new Wrap:4 "a") \paired))
+  (Call
+    (Call . console \log)
+    (Call
+      cat
+      (Call m:9 "a")
+      " "
+      (Call p:10 1)
+      " "
+      (Call e:11 "k" 1)
+      " "
+      (Call [] (Call l:12 2) 0)
+      " "
+      (Call explicit:13 3)
+      " "
+      (Call apply:6 id:0 4)))
+  (Call
+    (Call . console \log)
+    (Call
+      cat
+      (Call (Call flip:7) true)
+      " "
+      (Call (Call . h:14 \f) 5)
+      " "
+      (Call (Call [] fs:15 0) 6)
+      " "
+      (Call c:16 "c")
+      " "
+      (Call . (Call w:17 7) \value)
+      " "
+      (Call . (Call pr:18 8) \key)
+      (Call . (Call pr:18 8) \value)))
+  (Let
+    ^twice:19
+    (Fn
+      (TypeParam ^T:47)
+      (Let ^f:48 (Call <> Mapper T:47 T:47))
+      (Let ^x:49 T:47)
+      T:47
+      (Block (Call f:48 (Call f:48 x:49)))))
+  (Let ^ids:20 (Call <> List Int) (Call (Call . (Call list 3 4) \map) id:0))
+  (Call
+    (Call . console \log)
+    (Call
+      cat
+      (Call
+        (Call . (Call keep:8 (Call list 1 2)) \join)
+        ","
+        (Fn (Let ^n:50 Int) String (Block (Call (Call . n:50 \toString)))))
+      " "
+      (Call [] ids:20 1)
+      " "
+      (Call twice:19 id:0 9)))
+  #void)
+log a true k 2 3 4
+log true 5 6 c 7 a8
+log 1,2 4 9
+
+=== a generic function as a value needs its type parameters solved
+// Each type parameter must be bound by the interface wanted, or given:
+// nothing binds `U` (bad1), so the error asks for type arguments. The
+// parameters bind first, as what the function is given, so `id` for a
+// `Mapper<Int, String>` is `id<Int>`, which doesn't fit (bad2). A
+// reference given type arguments is checked as any other function
+// (bad3); a solution outside a bound is an error as for a call (bad4);
+// and with no interface wanted it's the error any reference gets (bad5).
+interface Animal {}
+let id<T>(x: T): T { x }
+let nop<T, U>(x: T): Void {}
+let pet<T extends Animal>(x: T): T { x }
+let bad1: Consumer<Int> = nop;
+let bad2: Mapper<Int, String> = id;
+let bad3: Mapper<Int, Int> = id<String>;
+let bad4: Mapper<Int, Int> = pet;
+let bad5 = id;
+let ok: Consumer<Int> = nop<Int, String>;
+--- settled
+(Block
+  (Interface ^Animal:0)
+  (Let ^id:1 (Fn (TypeParam ^T:11) (Let ^x:12 T:11) T:11 (Block x:12)))
+  (Let
+    ^nop:2
+    (Fn (TypeParam ^T:13) (TypeParam ^U:14) (Let ^x:15 T:13) Void (Block)))
+  (Let
+    ^pet:3
+    (Fn (TypeParam ^T:16 Animal:0) (Let ^x:17 T:16) T:16 (Block x:17)))
+  (Let ^bad1:4 (Call <> Consumer Int) nop:2)
+  (Let ^bad2:5 (Call <> Mapper Int String) id:1)
+  (Let ^bad3:6 (Call <> Mapper Int Int) (Call <> id:1 String))
+  (Let ^bad4:7 (Call <> Mapper Int Int) pet:3)
+  (Let ^bad5:8 id:1)
+  (Let ^ok:9 (Call <> Consumer Int) (Call <> nop:2 Int String))
+  #void)
+error 635..638: Consumer<Int32> doesn't determine nop's type parameter U; give its type arguments, as `nop<…>`
+error 672..674: Cannot assign to Mapper<Int32, String> (apply(item: Int32): String) from a function of Int32 returning Int32
+error 705..715: Cannot assign to Mapper<Int32, Int32> (apply(item: Int32): Int32) from a function of String returning String
+error 746..749: Type formal <T extends Animal> cannot bind to Int32 which does not fit upper bounds [Animal]
+error 762..764: bad5 needs a declared @fun interface type, since a function reference has no type of its own
+Failed: Consumer<Int32> doesn't determine nop's type parameter U; give its type arguments, as `nop<…>`
+
+=== core's role names are @fun interfaces
+// Core names the roles its callbacks play, as `@fun` interfaces its
+// members take: `Mapper`, `Predicate`, `Comparator`, `Accumulator`,
+// `Consumer`, `Supplier`, `EntryMapper`, and `EntryConsumer`. A literal
+// or reference takes one (p1, m1, `ls.filter(isPos)`), and its name
+// converts another interface's value to it (p2). As any `@fun`
+// interface, each is nominal (bad1, whose error suggests p2's
+// conversion), has no subtypes (C), and isn't made by `new` (bad3) or
+// checked by `is` (bad4). A `Void` result has a name of its own
+// (`Consumer`), so `Mapper`'s result is a value (bad5). Kotlin Temper's
+// core has none of these names.
+@fun interface IsBig(x: Int): Boolean;
+let isBig: IsBig = fn (x) { x > 9 };
+let isPos(x: Int): Boolean { x > 0 }
+let ls: List<Int> = [1, 20, -3];
+let p1: Predicate<Int> = isPos;
+let p2: Predicate<Int> = Predicate(isBig);
+let m1: Mapper<Int, String> = fn (x) { "<${x}>" };
+let c: Comparator<Int> = fn (a, b) { b - a };
+var total = 0;
+let add: Consumer<Int> = fn (x) { total += x; };
+ls.forEach(add);
+let words = ls.filter(p1).map(m1);
+let big = ls.filter(isPos).filter(p2);
+let sum = ls.reduceFrom(0) { s, x => s + x };
+console.log("${words.join(",") { w => w }} ${big.length} ${ls.sorted(c)[0]} ${total} ${sum}");
+let bad1 = ls.filter(isBig);
+class C extends Predicate<Int> { public apply(x: Int): Boolean { true } }
+let bad3 = new Predicate<Int>(isPos);
+let av: AnyValue = 1;
+let bad4 = av is Predicate<Int>;
+let bad5: Mapper<Int, Void> = fn (x) { console.log("x"); };
+--- settled
+(Block
+  (Interface ^IsBig:0 (Method ^apply:20 (Signature (Let ^x:21 Int) Boolean)))
+  (Let ^isBig:1 IsBig:0 (Fn (Let ^x:22) (Block (Call > x:22 9))))
+  (Let ^isPos:2 (Fn (Let ^x:23 Int) Boolean (Block (Call > x:23 0))))
+  (Let ^ls:3 (Call <> List Int) (Call list 1 20 (Call - 3)))
+  (Let ^p1:4 (Call <> Predicate Int) isPos:2)
+  (Let ^p2:5 (Call <> Predicate Int) (Call new Predicate isBig:1))
+  (Let
+    ^m1:6
+    (Call <> Mapper Int String)
+    (Fn (Let ^x:24) (Block (Call cat "<" x:24 ">"))))
+  (Let
+    ^c:7
+    (Call <> Comparator Int)
+    (Fn (Let ^a:25) (Let ^b:26) (Block (Call - b:26 a:25))))
+  (Var ^total:8 0)
+  (Let
+    ^add:9
+    (Call <> Consumer Int)
+    (Fn (Let ^x:27) (Block (Assign total:8 (Call + total:8 x:27)) #void)))
+  (Call (Call . ls:3 \forEach) add:9)
+  (Let ^words:10 (Call (Call . (Call (Call . ls:3 \filter) p1:4) \map) m1:6))
+  (Let
+    ^big:11
+    (Call (Call . (Call (Call . ls:3 \filter) isPos:2) \filter) p2:5))
+  (Let
+    ^sum:12
+    (Call
+      (Call . ls:3 \reduceFrom)
+      0
+      (Fn (Let ^s:28) (Let ^x:29) (Block (Call + s:28 x:29)))))
+  (Call
+    (Call . console \log)
+    (Call
+      cat
+      (Call (Call . words:10 \join) "," (Fn (Let ^w:30) (Block w:30)))
+      " "
+      (Call . big:11 \length)
+      " "
+      (Call [] (Call (Call . ls:3 \sorted) c:7) 0)
+      " "
+      total:8
+      " "
+      sum:12))
+  (Let ^bad1:13 (Call (Call . ls:3 \filter) isBig:1))
+  (Class
+    ^C:14
+    (Call <> Predicate Int)
+    (Method ^apply:32 (Fn (Let ^x:33 Int) Boolean (Block true))))
+  (Let ^bad3:15 (Call new (Error) isPos:2))
+  (Let ^av:16 AnyValue 1)
+  (Let ^bad4:17 (Call is av:16 (Call <> Predicate Int)))
+  (Let
+    ^bad5:18
+    (Call <> Mapper Int Void)
+    (Fn (Let ^x:34) (Block (Call (Call . console \log) "x") #void)))
+  #void)
+error 1381..1395: Cannot instantiate abstract type Predicate; to convert a function to it, write `Predicate<Int>(isPos)`
+error 1284..1289: An IsBig isn't a Predicate<Int32>; to convert it, write `Predicate(isBig)`
+error 1308..1322: Class C may not extend @fun interface Predicate, a function type
+error 1437..1457: @fun interfaces cannot be targeted with is or as runtime type checks, because backends may make them plain function types: <[Predicate<Int32>]> from Int32
+error 1481..1485: Void is only what a function returns, as f(): Void; it is never a value's type
+error 1469..1486: Type formal <R extends AnyValue> cannot bind to Void which does not fit upper bounds [AnyValue]
+log <1>,<20> 1 20 18 18
+Failed: An IsBig isn't a Predicate<Int32>; to convert it, write `Predicate(isBig)`
 
 === object literals take their class from the type wanted
 // Target typing: where a class is wanted, an object literal makes it, if
@@ -3141,9 +4086,9 @@ Failed: Point has no property `yy`; did you mean `y`?
 interface I {}
 interface J {}
 class D extends I {}
-let wiI(m: fn (Int): Int): Int { 1 }
-let opts(f: fn (Int): Int, g: fn (String): Boolean): Int { if (g("")) { f(1) } else { 0 } }
-let chk5(c: Boolean, m: fn (Int): String): String { m(1) }
+let wiI(m: Mapper<Int, Int>): Int { 1 }
+let opts(f: Mapper<Int, Int>, g: Predicate<String>): Int { if (g("")) { f(1) } else { 0 } }
+let chk5(c: Boolean, m: Mapper<Int, String>): String { m(1) }
 let s1(c: Boolean): Int {
   let s: String = if (c) { 1 } else { return -1; };
   0
@@ -3161,19 +4106,19 @@ console.log(chk5(true) { (x): Int => 1 });
   (Interface ^I:0)
   (Interface ^J:1)
   (Class ^D:2 I:0)
-  (Let ^wiI:3 (Fn (Let ^m:11 (Call FnType Int Int)) Int (Block 1)))
+  (Let ^wiI:3 (Fn (Let ^m:11 (Call <> Mapper Int Int)) Int (Block 1)))
   (Let
     ^opts:4
     (Fn
-      (Let ^f:12 (Call FnType Int Int))
-      (Let ^g:13 (Call FnType String Boolean))
+      (Let ^f:12 (Call <> Mapper Int Int))
+      (Let ^g:13 (Call <> Predicate String))
       Int
       (Block (If (Call g:13 "") (Block (Call f:12 1)) (Block 0)))))
   (Let
     ^chk5:5
     (Fn
       (Let ^c:14 Boolean)
-      (Let ^m:15 (Call FnType Int String))
+      (Let ^m:15 (Call <> Mapper Int String))
       String
       (Block (Call m:15 1))))
   (Let
@@ -3185,7 +4130,7 @@ console.log(chk5(true) { (x): Int => 1 });
         (Let
           ^s:17
           String
-          (If c:16 (Block 1) (Block (Return @850 (Call - 1)) #void)))
+          (If c:16 (Block 1) (Block (Return @856 (Call - 1)) #void)))
         0)))
   (Let
     ^n1:7
@@ -3209,10 +4154,10 @@ console.log(chk5(true) { (x): Int => 1 });
         \toString)))
   (Call (Call . console \log) (Call chk5:5 true (Fn (Let ^x:23) Int (Block 1))))
   #void)
-error 894..926: Cannot assign to String from Int32
-error 986..987: Cannot assign to J from D
-error 1011..1037: Expected subtype of fn (Int32): Int32, but got fn (Int32): String
-error 1148..1165: Expected subtype of fn (Int32): String, but got fn (Int32): Int32
+error 900..932: Cannot assign to String from Int32
+error 992..993: Cannot assign to J from D
+error 1017..1043: Expected subtype of Mapper<Int32, Int32> (apply(item: Int32): Int32), but got a function of Int32 returning String
+error 1154..1171: Expected subtype of Mapper<Int32, String> (apply(item: Int32): String), but got a function of Int32 returning Int32
 log 1
 log 1
 log 1
@@ -3451,8 +4396,8 @@ let g = 84.half("extra");
   (Let ^g:12 (Call intHalf:0 84 "extra"))
   #void)
 error 581..584: Expected subtype of Int32, but got String
-error 601..606: No callee matches inputs [Int32] among [fn (Int32): String, fn (Int32): String]
-error 616..624: No callee matches inputs [Boolean] among [fn (Int32): String, fn (String): String]
+error 601..606: No callee matches inputs [Int32] among [(Int32) -> String, (Int32) -> String]
+error 616..624: No callee matches inputs [Boolean] among [(Int32) -> String, (String) -> String]
 error 666..682: Wrong number of arguments.  Expected 1
 error 634..641: No member half in Int32
 error 651..654: No member f in I
@@ -3533,7 +4478,7 @@ error 206..210: Expected subtype of StringBuilder, but got StringBuilder?
 log 4
 
 === calling a function value that may be null, as Kotlin Temper reports it
-export let hi(i: Int, act: (fn (Int): Void)?): Void {
+export let hi(i: Int, act: Consumer<Int>?): Void {
   if (i == 0 || act != null) {
     // `||` means act could be null here.
     act(i);
@@ -3555,7 +4500,7 @@ hi(0, null);
     ^hi:0
     (Fn
       (Let ^i:3 Int)
-      (Let ^act:4 (Call ? (Call FnType Int Void)))
+      (Let ^act:4 (Call ? (Call <> Consumer Int)))
       Void
       (Block
         (If
@@ -3582,8 +4527,8 @@ hi(0, null);
       (Block (Call (Call . console \log) (Call cat "hi " i:9)) #void)))
   (Call hi:0 0 null)
   #void)
-error 131..134: Expected subtype of fn (Int32): Void, but got (fn (Int32): Void)?
-error 244..247: Expected subtype of Act, but got Act?
+error 128..131: Expected subtype of Consumer<Int32>, but got Consumer<Int32>?
+error 241..244: Expected subtype of Act, but got Act?
 log hi 1
 log hi 1
 Failed: null is not a function
@@ -3826,7 +4771,7 @@ let f(): Void {
   let r: MapBuilder<AnyValue, Int>? = null;
 }
 let keys(m: Mapped<Boolean, Int>): Void {}
-let maker(): fn (): Map<Int64, Int> { fn (): Map<Int64, Int> { new Map<Int64, Int>([]) } }
+let maker(): Supplier<Map<Int64, Int>> { fn (): Map<Int64, Int> { new Map<Int64, Int>([]) } }
 --- settled
 (Block
   (Class ^Key:0 (Call <> MapKey Key:0) (Param ^k:6 Int))
@@ -3859,7 +4804,7 @@ let maker(): fn (): Map<Int64, Int> { fn (): Map<Int64, Int> { new Map<Int64, In
   (Let
     ^maker:4
     (Fn
-      (Call FnType (Call <> Map Int64 Int))
+      (Call <> Supplier (Call <> Map Int64 Int))
       (Block
         (Fn
           (Call <> Map Int64 Int)
@@ -3874,13 +4819,16 @@ error 778..795: Type formal <K extends MapKey<K>> cannot bind to Float64 which d
 error 812..824: Type formal <T extends MapKey<T>> cannot bind to Boolean which does not fit upper bounds [MapKey<T>]
 error 870..895: Type formal <K extends MapKey<K>> cannot bind to AnyValue which does not fit upper bounds [MapKey<K>]
 error 919..939: Type formal <K extends MapKey<K>> cannot bind to Boolean which does not fit upper bounds [MapKey<K>]
-error 970..985: Type formal <K extends MapKey<K>> cannot bind to Int64 which does not fit upper bounds [MapKey<K>]
-error 995..1010: Type formal <K extends MapKey<K>> cannot bind to Int64 which does not fit upper bounds [MapKey<K>]
-error 1013..1036: Type formal <K extends MapKey<K>> cannot bind to Int64 which does not fit upper bounds [MapKey<K>]
+error 972..987: Type formal <K extends MapKey<K>> cannot bind to Int64 which does not fit upper bounds [MapKey<K>]
+error 998..1013: Type formal <K extends MapKey<K>> cannot bind to Int64 which does not fit upper bounds [MapKey<K>]
+error 1016..1039: Type formal <K extends MapKey<K>> cannot bind to Int64 which does not fit upper bounds [MapKey<K>]
 
 === Void is never a value
 // Tom decided (t854): wherever a value goes, `Void` isn't one. A function
 // may return `Void`, and a function type may, as statements produce it.
+@fun interface Action(): Void;
+@fun interface FromVoid(v: Void): Int;
+@fun interface MayFail(): Void throws Bubble;
 let f(x: Void): AnyValue { x }
 let g(): Void {}
 let h(): AnyValue { g() }
@@ -3890,85 +4838,84 @@ let j(): List<Void> { [] }
 let k(): Boolean { g() == g() }
 let l(): List<AnyValue> { [g()] }
 let m(xs: ListBuilder<Int>): Void { xs.add(1); }
-let n(): fn (): Void { fn (): Void { g() } }
+let n(): Action { fn (): Void { g() } }
 let o(): Void { g(); return g(); }
 let p(b: Boolean): Void { if (b) { g() } else { g() } }
 let q(): String { "${g()}" }
 let r<T>(x: T): T { x }
 let s(): Void { r(g()); r<Void>(g()); }
-let t(f: fn (Void): Int, u: Void?): Void {}
+let t(f: FromVoid, u: Void?): Void {}
 let w<T extends Void>(): Void {}
 let bail(): Never<Void> throws Bubble { bubble() }
 let v(): Void throws Bubble {}
-let y(f: fn (): Void throws Bubble, z: fn (Int, String): Void): Void { f() orelse void; }
+let y(f: MayFail, z: EntryConsumer<Int, String>): Void { f() orelse void; }
 --- settled
 (Block
-  (Let ^f:0 (Fn (Let ^x:20 Void) AnyValue (Block x:20)))
-  (Let ^g:1 (Fn Void (Block)))
-  (Let ^h:2 (Fn AnyValue (Block (Call g:1))))
+  (Interface ^Action:0 (Method ^apply:24 (Signature Void)))
+  (Interface ^FromVoid:1 (Method ^apply:26 (Signature (Let ^v:27 Void) Int)))
+  (Interface
+    ^MayFail:2
+    (Method ^apply:29 (Signature (Call throws Void Bubble))))
+  (Let ^f:3 (Fn (Let ^x:30 Void) AnyValue (Block x:30)))
+  (Let ^g:4 (Fn Void (Block)))
+  (Let ^h:5 (Fn AnyValue (Block (Call g:4))))
   (Let
-    ^i:3
-    (Fn Void (Block (Let ^v:21 Void (Call g:1)) (Let ^w:22 (Call g:1)) #void)))
-  (Class ^C:4 (Param ^v:24 Void))
-  (Let ^j:5 (Fn (Call <> List Void) (Block (Call list))))
-  (Let ^k:6 (Fn Boolean (Block (Call == (Call g:1) (Call g:1)))))
-  (Let ^l:7 (Fn (Call <> List AnyValue) (Block (Call list (Call g:1)))))
+    ^i:6
+    (Fn Void (Block (Let ^v:31 Void (Call g:4)) (Let ^w:32 (Call g:4)) #void)))
+  (Class ^C:7 (Param ^v:34 Void))
+  (Let ^j:8 (Fn (Call <> List Void) (Block (Call list))))
+  (Let ^k:9 (Fn Boolean (Block (Call == (Call g:4) (Call g:4)))))
+  (Let ^l:10 (Fn (Call <> List AnyValue) (Block (Call list (Call g:4)))))
   (Let
-    ^m:8
+    ^m:11
     (Fn
-      (Let ^xs:25 (Call <> ListBuilder Int))
+      (Let ^xs:35 (Call <> ListBuilder Int))
       Void
-      (Block (Call (Call . xs:25 \add) 1) #void)))
-  (Let ^n:9 (Fn (Call FnType Void) (Block (Fn Void (Block (Call g:1))))))
-  (Let ^o:10 (Fn Void (Block (Call g:1) (Return @486 (Call g:1)) #void)))
+      (Block (Call (Call . xs:35 \add) 1) #void)))
+  (Let ^n:12 (Fn Action:0 (Block (Fn Void (Block (Call g:4))))))
+  (Let ^o:13 (Fn Void (Block (Call g:4) (Return @597 (Call g:4)) #void)))
   (Let
-    ^p:11
+    ^p:14
     (Fn
-      (Let ^b:26 Boolean)
+      (Let ^b:36 Boolean)
       Void
-      (Block (If b:26 (Block (Call g:1)) (Block (Call g:1))))))
-  (Let ^q:12 (Fn String (Block (Call cat (Call g:1)))))
-  (Let ^r:13 (Fn (TypeParam ^T:27) (Let ^x:28 T:27) T:27 (Block x:28)))
+      (Block (If b:36 (Block (Call g:4)) (Block (Call g:4))))))
+  (Let ^q:15 (Fn String (Block (Call cat (Call g:4)))))
+  (Let ^r:16 (Fn (TypeParam ^T:37) (Let ^x:38 T:37) T:37 (Block x:38)))
   (Let
-    ^s:14
+    ^s:17
     (Fn
       Void
-      (Block (Call r:13 (Call g:1)) (Call r:13 \typeArg Void (Call g:1)) #void)))
+      (Block (Call r:16 (Call g:4)) (Call r:16 \typeArg Void (Call g:4)) #void)))
+  (Let ^t:18 (Fn (Let ^f:39 FromVoid:1) (Let ^u:40 (Call ? Void)) Void (Block)))
+  (Let ^w:19 (Fn (TypeParam ^T:41 Void) Void (Block)))
+  (Let ^bail:20 (Fn (Call throws (Call <> Never Void) Bubble) (Block (Fail))))
+  (Let ^v:21 (Fn (Call throws Void Bubble) (Block)))
   (Let
-    ^t:15
+    ^y:22
     (Fn
-      (Let ^f:29 (Call FnType Void Int))
-      (Let ^u:30 (Call ? Void))
+      (Let ^f:42 MayFail:2)
+      (Let ^z:43 (Call <> EntryConsumer Int String))
       Void
-      (Block)))
-  (Let ^w:16 (Fn (TypeParam ^T:31 Void) Void (Block)))
-  (Let ^bail:17 (Fn (Call throws (Call <> Never Void) Bubble) (Block (Fail))))
-  (Let ^v:18 (Fn (Call throws Void Bubble) (Block)))
-  (Let
-    ^y:19
-    (Fn
-      (Let ^f:32 (Call FnType (Call throws Void Bubble)))
-      (Let ^z:33 (Call FnType Int String Void))
-      Void
-      (Block (Orelse (Call f:32) void) #void))))
-error 157..161: Void is only what a function returns, as f(): Void or fn (): Void; it is never a value's type
-error 175..176: Void expressions cannot be used as values
-error 216..219: Void expressions cannot be used as values
-error 245..249: Void is only what a function returns, as f(): Void or fn (): Void; it is never a value's type
-error 252..255: Void expressions cannot be used as values
-error 265..268: Void expressions cannot be used as values
-error 290..294: Void is only what a function returns, as f(): Void or fn (): Void; it is never a value's type
-error 313..317: Void is only what a function returns, as f(): Void or fn (): Void; it is never a value's type
-error 345..348: Void expressions cannot be used as values
-error 352..355: Void expressions cannot be used as values
-error 385..388: Void expressions cannot be used as values
-error 598..601: Void expressions cannot be used as values
-error 648..651: Void expressions cannot be used as values
-error 656..660: Void is only what a function returns, as f(): Void or fn (): Void; it is never a value's type
-error 662..665: Void expressions cannot be used as values
-error 683..687: Void is only what a function returns, as f(): Void or fn (): Void; it is never a value's type
-error 698..702: Void is only what a function returns, as f(): Void or fn (): Void; it is never a value's type
-error 730..734: Void is only what a function returns, as f(): Void or fn (): Void; it is never a value's type
+      (Block (Orelse (Call f:42) void) #void))))
+error 206..210: Void is only what a function returns, as f(): Void; it is never a value's type
+error 273..277: Void is only what a function returns, as f(): Void; it is never a value's type
+error 291..292: Void expressions cannot be used as values
+error 332..335: Void expressions cannot be used as values
+error 361..365: Void is only what a function returns, as f(): Void; it is never a value's type
+error 368..371: Void expressions cannot be used as values
+error 381..384: Void expressions cannot be used as values
+error 406..410: Void is only what a function returns, as f(): Void; it is never a value's type
+error 429..433: Void is only what a function returns, as f(): Void; it is never a value's type
+error 461..464: Void expressions cannot be used as values
+error 468..471: Void expressions cannot be used as values
+error 501..504: Void expressions cannot be used as values
+error 709..712: Void expressions cannot be used as values
+error 759..762: Void expressions cannot be used as values
+error 767..771: Void is only what a function returns, as f(): Void; it is never a value's type
+error 773..776: Void expressions cannot be used as values
+error 803..807: Void is only what a function returns, as f(): Void; it is never a value's type
+error 835..839: Void is only what a function returns, as f(): Void; it is never a value's type
 
 === an operator's operand that's only null fits none of its variants, with Kotlin Temper's message for `null + 1`
 let d = null + 1;
@@ -3984,3 +4931,937 @@ error 8..12: Actual arguments do not match signature: (Int32, Int32) -> Int32 ex
 error 35..39: Actual arguments do not match signature: (Int32, Int32) -> Int32 expected [Int32, Int32], but got [Int32, Int32?]
 error 50..54: Actual arguments do not match signature: (Int32) -> Int32 expected [Int32], but got [Int32?]
 Failed: Actual arguments do not match signature: (Int32, Int32) -> Int32 expected [Int32, Int32], but got [Int32?, Int32]
+
+=== bare function types are errors
+// F1 `only-fun-interfaces`: function types are named, so `fn (A): R`
+// isn't a type anywhere a type goes (a to n, Alias, a result, o, and a
+// bound, q and B). It's still typed as the function type it would be,
+// so checking goes on (z1), with no other error for a literal it wants
+// (o). Function literals, typed by the type wanted, stay (ok).
+let a(f: fn (Int): Boolean): Void {}
+let b(f: fn (String): Void): Void {}
+let c(f: fn (Int): String): Void {}
+let d(f: fn (): Int): Void {}
+let e(f: fn (Int, Int): Int): Void {}
+let g(f: fn (Int, String): Int): Void {}
+let h(f: fn (String, Int): Void): Void {}
+let i(f: fn (String, Int): Boolean): Void {}
+let j(f: fn (): Void): Void {}
+let k(f: fn (Int): Int throws Bubble): Void {}
+let l(f: fn (Int, Int, Int): Int): Void {}
+let m: List<fn (Int): Int> = [];
+let n(f: (fn (Int): Int)?): Void {}
+let Alias = fn (Int): Int;
+let z1: fn (Int): Int = 1;
+let o(): fn (Int): Int { fn (x: Int): Int { x } }
+let q<T extends fn (Int): Int>(x: T): Void {}
+class B<T extends fn (Int): Int>(public t: T) {}
+let ok(f: Mapper<Int, Int>): Int { f(1) }
+let lit = ok(fn (x: Int): Int { x + 1 });
+--- settled
+(Block
+  (Let ^a:0 (Fn (Let ^f:20 (Call FnType Int Boolean)) Void (Block)))
+  (Let ^b:1 (Fn (Let ^f:21 (Call FnType String Void)) Void (Block)))
+  (Let ^c:2 (Fn (Let ^f:22 (Call FnType Int String)) Void (Block)))
+  (Let ^d:3 (Fn (Let ^f:23 (Call FnType Int)) Void (Block)))
+  (Let ^e:4 (Fn (Let ^f:24 (Call FnType Int Int Int)) Void (Block)))
+  (Let ^g:5 (Fn (Let ^f:25 (Call FnType Int String Int)) Void (Block)))
+  (Let ^h:6 (Fn (Let ^f:26 (Call FnType String Int Void)) Void (Block)))
+  (Let ^i:7 (Fn (Let ^f:27 (Call FnType String Int Boolean)) Void (Block)))
+  (Let ^j:8 (Fn (Let ^f:28 (Call FnType Void)) Void (Block)))
+  (Let
+    ^k:9
+    (Fn (Let ^f:29 (Call FnType Int (Call throws Int Bubble))) Void (Block)))
+  (Let ^l:10 (Fn (Let ^f:30 (Call FnType Int Int Int Int)) Void (Block)))
+  (Let ^m:11 (Call <> List (Call FnType Int Int)) (Call list))
+  (Let ^n:12 (Fn (Let ^f:31 (Call ? (Call FnType Int Int))) Void (Block)))
+  (Let ^Alias:13 (Call FnType Int Int))
+  (Let ^z1:14 (Call FnType Int Int) 1)
+  (Let
+    ^o:15
+    (Fn (Call FnType Int Int) (Block (Fn (Let ^x:32 Int) Int (Block x:32)))))
+  (Let
+    ^q:16
+    (Fn (TypeParam ^T:33 (Call FnType Int Int)) (Let ^x:34 T:33) Void (Block)))
+  (Class ^B:17 (TypeParam ^T:35 (Call FnType Int Int)) (Param ^t:37 T:35))
+  (Let
+    ^ok:18
+    (Fn (Let ^f:38 (Call <> Mapper Int Int)) Int (Block (Call f:38 1))))
+  (Let ^lit:19 (Call ok:18 (Fn (Let ^x:39 Int) Int (Block (Call + x:39 1)))))
+  #void)
+error 358..375: `fn (Int): Boolean` isn't a type; use a @fun interface
+error 395..412: `fn (String): Void` isn't a type; use a @fun interface
+error 432..448: `fn (Int): String` isn't a type; use a @fun interface
+error 468..478: `fn (): Int` isn't a type; use a @fun interface
+error 498..516: `fn (Int, Int): Int` isn't a type; use a @fun interface
+error 536..557: `fn (Int, String): Int` isn't a type; use a @fun interface
+error 577..599: `fn (String, Int): Void` isn't a type; use a @fun interface
+error 619..644: `fn (String, Int): Boolean` isn't a type; use a @fun interface
+error 664..675: `fn (): Void` isn't a type; use a @fun interface
+error 695..722: `fn (Int): Int throws Bubble` isn't a type; use a @fun interface
+error 742..765: `fn (Int, Int, Int): Int` isn't a type; use a @fun interface
+error 788..801: `fn (Int): Int` isn't a type; use a @fun interface
+error 819..832: `fn (Int): Int` isn't a type; use a @fun interface
+error 857..870: `fn (Int): Int` isn't a type; use a @fun interface
+error 880..893: `fn (Int): Int` isn't a type; use a @fun interface
+error 896..897: Cannot assign to a function of Int32 returning Int32 from Int32
+error 908..921: `fn (Int): Int` isn't a type; use a @fun interface
+error 965..978: `fn (Int): Int` isn't a type; use a @fun interface
+error 1013..1026: `fn (Int): Int` isn't a type; use a @fun interface
+
+=== a function literal after an operator
+// `fn (…): R { … }` is a function literal wherever a value goes, as an
+// operator's right operand too (a, b, c, d, e), where the `: R` once went
+// with the whole operation. A function type still goes where a type does
+// (t, u), and is an error there. `==` of a function (c) is an error
+// (F2 `only-apply`), and `!` of one a type error (d); b's literal has no
+// @fun interface wanted (F5 `target-typed-values`); c fails first when
+// run.
+@fun interface Pred(x: Int): Boolean;
+let m: Pred? = null;
+let a: Pred = m ?? fn (x: Int): Boolean { x > 0 };
+console.log("${a(1)}");
+let b = true || fn (x: Int): Boolean { false };
+let c = m == fn (x: Int): Boolean { false };
+let d = !fn (x: Int): Boolean { false };
+let e: List<Pred> = [m ?? fn (x: Int): Boolean { true }];
+let t: fn (Int): Boolean? = null;
+let u: List<fn (Int): Boolean> = [];
+--- settled
+(Block
+  (Interface ^Pred:0 (Method ^apply:10 (Signature (Let ^x:11 Int) Boolean)))
+  (Let ^m:1 (Call ? Pred:0) null)
+  (Let
+    ^a:2
+    Pred:0
+    (Block
+      (If
+        (Call == m:1 #null)
+        (Fn (Let ^x:12 Int) Boolean (Block (Call > x:12 0)))
+        m:1)))
+  (Call (Call . console \log) (Call cat (Call a:2 1)))
+  (Let ^b:3 (If true #true (Fn (Let ^x:13 Int) Boolean (Block false))))
+  (Let ^c:4 (Call == m:1 (Fn (Let ^x:14 Int) Boolean (Block false))))
+  (Let ^d:5 (Call ! (Fn (Let ^x:15 Int) Boolean (Block false))))
+  (Let
+    ^e:6
+    (Call <> List Pred:0)
+    (Call
+      list
+      (Block
+        (If (Call == m:1 #null) (Fn (Let ^x:16 Int) Boolean (Block true)) m:1))))
+  (Let ^t:7 (Call FnType Int (Call ? Boolean)) null)
+  (Let ^u:8 (Call <> List (Call FnType Int Boolean)) (Call list))
+  #void)
+error 598..628: A function literal needs a @fun interface type here: give it one, as in `let p: Predicate<Int> = …`
+error 638..673: Pred is a @fun interface, whose values don't support infix `==`
+error 684..714: Expected subtype of Boolean, but got a function of Int32 returning Boolean
+error 781..799: `fn (Int): Boolean?` isn't a type; use a @fun interface
+error 802..806: Expected subtype of a function of Int32 returning Boolean?, but got a function of Int32 returning Boolean?, or null
+error 820..837: `fn (Int): Boolean` isn't a type; use a @fun interface
+log true
+Failed: Pred is a @fun interface, whose values don't support infix `==`
+
+=== apply has no optional parameters
+// A host's function type has no optional parameters, so a `@fun`
+// interface's `apply` has none (F1 `only-fun-interfaces`), short form
+// or long. Kotlin Temper accepts them, and tmpl stopped at a call that
+// left one out.
+@fun interface Opt(x: Int, y: Int = 1): Int;
+@fun interface Long { apply(x: Int, y: Int = 2): Int; }
+--- settled
+(Block
+  (Interface
+    ^Opt:0
+    (Method ^apply:3 (Signature (Let ^x:4 Int) (Let ^y:5 Int 1) Int)))
+  (Interface
+    ^Long:1
+    (Method ^apply:7 (Signature (Let ^x:8 Int) (Let ^y:9 Int 2) Int))))
+error 253..254: @fun interface Opt's apply may not have an optional parameter, y
+error 307..308: @fun interface Long's apply may not have an optional parameter, y
+
+=== a @fun interface's signature never reaches itself
+// Hosts' function type aliases can't recurse, so a `@fun` interface's
+// signature never names the interface (F1 `only-fun-interfaces`):
+// directly (Rec, Back), through other `@fun` interfaces (A and B, each
+// reported), or through type arguments (Listed, Mapped); through a
+// class it's fine (ThroughClass).
+@fun interface Rec(r: Rec): Int;
+@fun interface Back(x: Int): Back?;
+@fun interface A(b: B): Int;
+@fun interface B(a: A): Int;
+@fun interface Listed(r: List<Listed>): Int;
+@fun interface Mapped(m: Mapper<Int, Mapped>): Int;
+class Box(public r: ThroughClass) {}
+@fun interface ThroughClass(b: Box): Int;
+--- settled
+(Block
+  (Interface ^Rec:0 (Method ^apply:9 (Signature (Let ^r:10 Rec:0) Int)))
+  (Interface
+    ^Back:1
+    (Method ^apply:12 (Signature (Let ^x:13 Int) (Call ? Back:1))))
+  (Interface ^B:3 (Method ^apply:18 (Signature (Let ^a:19 A:2) Int)))
+  (Interface ^A:2 (Method ^apply:15 (Signature (Let ^b:16 B:3) Int)))
+  (Interface
+    ^Listed:4
+    (Method ^apply:21 (Signature (Let ^r:22 (Call <> List Listed:4)) Int)))
+  (Interface
+    ^Mapped:5
+    (Method ^apply:24 (Signature (Let ^m:25 (Call <> Mapper Int Mapped:5)) Int)))
+  (Interface
+    ^ThroughClass:7
+    (Method ^apply:29 (Signature (Let ^b:30 Box:6) Int)))
+  (Class ^Box:6 (Param ^r:27 ThroughClass:7))
+  #void)
+error 328..331: @fun interface Rec's signature may not name Rec itself
+error 361..365: @fun interface Back's signature may not name Back itself
+error 397..398: @fun interface A's signature may not name A itself through B
+error 426..427: @fun interface B's signature may not name B itself through A
+error 455..461: @fun interface Listed's signature may not name Listed itself
+error 500..506: @fun interface Mapped's signature may not name Mapped itself
+
+=== p.apply(x) is p(x)
+// A `@fun` value's only member is `apply`, and calling it is calling the
+// value (F2 `only-apply`): a parameter's, a narrowed nullable's, a
+// generic role's, a `Void` one's in statement position, and a
+// module-level literal's.
+@fun interface Pred(x: Int): Boolean;
+let check(p: Pred, x: Int): Boolean { p.apply(x) }
+let maybe(p: Pred?): String {
+  if (p != null) { p.apply(2).toString() } else { "none" }
+}
+let firstOf<T>(f: Mapper<T, T>, x: T): T { f.apply(x) }
+let positive: Pred = fn (x) { x > 0 };
+let same: Mapper<String, String> = fn (s) { s };
+var seen = 0;
+let count: Consumer<Int> = fn (n) { seen += n; };
+count.apply(3);
+console.log("${check(positive, 1)} ${positive.apply(-1)} ${maybe(positive)} ${maybe(null)} ${firstOf(same, "a")} ${seen}");
+--- settled
+(Block
+  (Interface ^Pred:0 (Method ^apply:9 (Signature (Let ^x:10 Int) Boolean)))
+  (Let
+    ^check:1
+    (Fn
+      (Let ^p:11 Pred:0)
+      (Let ^x:12 Int)
+      Boolean
+      (Block (Call (Call . p:11 \apply) x:12))))
+  (Let
+    ^maybe:2
+    (Fn
+      (Let ^p:13 (Call ? Pred:0))
+      String
+      (Block
+        (If
+          (Call != p:13 null)
+          (Block (Call (Call . (Call (Call . p:13 \apply) 2) \toString)))
+          (Block "none")))))
+  (Let
+    ^firstOf:3
+    (Fn
+      (TypeParam ^T:14)
+      (Let ^f:15 (Call <> Mapper T:14 T:14))
+      (Let ^x:16 T:14)
+      T:14
+      (Block (Call (Call . f:15 \apply) x:16))))
+  (Let ^positive:4 Pred:0 (Fn (Let ^x:17) (Block (Call > x:17 0))))
+  (Let ^same:5 (Call <> Mapper String String) (Fn (Let ^s:18) (Block s:18)))
+  (Var ^seen:6 0)
+  (Let
+    ^count:7
+    (Call <> Consumer Int)
+    (Fn (Let ^n:19) (Block (Assign seen:6 (Call + seen:6 n:19)) #void)))
+  (Call (Call . count:7 \apply) 3)
+  (Call
+    (Call . console \log)
+    (Call
+      cat
+      (Call check:1 positive:4 1)
+      " "
+      (Call (Call . positive:4 \apply) (Call - 1))
+      " "
+      (Call maybe:2 positive:4)
+      " "
+      (Call maybe:2 null)
+      " "
+      (Call firstOf:3 same:5 "a")
+      " "
+      seen:6))
+  #void)
+log true false true none a 3
+
+=== a @fun value has no other members
+// Hosts' functions share no members, so a `@fun` value has none but
+// `apply` (F2 `only-apply`), and `apply` only called: `p.apply` uncalled
+// is `p`. `==` is no member either, and its error suggests no
+// `@operator` method. A core role's value (k) is the same. A string
+// template shows a part by its `toString()`, so a `@fun` value there is
+// the same error, nullable or not.
+@fun interface Pred(x: Int): Boolean;
+let run(p: Pred, q: Pred, k: Predicate<Int>, m: Pred?): Void {
+  let r: Pred = p.apply;
+  console.log(p.toString());
+  let same = p == q;
+  let also = k == k;
+  let n = p.size;
+  k.test(1);
+  console.log("${p} and ${k} and ${m}");
+}
+--- settled
+(Block
+  (Interface ^Pred:0 (Method ^apply:3 (Signature (Let ^x:4 Int) Boolean)))
+  (Let
+    ^run:1
+    (Fn
+      (Let ^p:5 Pred:0)
+      (Let ^q:6 Pred:0)
+      (Let ^k:7 (Call <> Predicate Int))
+      (Let ^m:8 (Call ? Pred:0))
+      Void
+      (Block
+        (Let ^r:9 Pred:0 (Call . p:5 \apply))
+        (Call (Call . console \log) (Call (Call . p:5 \toString)))
+        (Let ^same:10 (Call == p:5 q:6))
+        (Let ^also:11 (Call == k:7 k:7))
+        (Let ^n:12 (Call . p:5 \size))
+        (Call (Call . k:7 \test) 1)
+        (Call (Call . console \log) (Call cat p:5 " and " k:7 " and " m:8))
+        #void))))
+error 552..558: Pred is a @fun interface, whose values don't support infix `==`
+error 573..579: Predicate<Int32> is a @fun interface, whose values don't support infix `==`
+error 501..508: p.apply is only called, as p.apply(…); for the function itself, use `p`
+error 524..534: Pred is a @fun interface, whose only member is apply, not toString
+error 591..597: Pred is a @fun interface, whose only member is apply, not size
+error 601..607: Predicate<Int32> is a @fun interface, whose only member is apply, not test
+error 629..630: Pred is a @fun interface, whose only member is apply, not toString
+error 638..639: Predicate<Int32> is a @fun interface, whose only member is apply, not toString
+error 647..648: Pred is a @fun interface, whose only member is apply, not toString
+
+=== a template's part shows by its toString, as a call of it does
+// A string template shows each part by its `toString()`, so a part whose
+// type has none is the error its call would be: a class without one (C),
+// and a list. A class with one, builtins, strings, and an interface's
+// value, which Kotlin lets have one, are fine, as is a nullable part,
+// shown as `null` where it's null.
+class C {}
+class D { public toString(): String { "d" } }
+interface I {}
+let shown(c: C, d: D, i: I, s: String, n: Int?): String {
+  "${c} ${d} ${[1]} ${i} ${s} ${n} ${1} ${true}"
+}
+--- settled
+(Block
+  (Class ^C:0)
+  (Class ^D:1 (Method ^toString:6 (Fn String (Block "d"))))
+  (Interface ^I:2)
+  (Let
+    ^shown:3
+    (Fn
+      (Let ^c:8 C:0)
+      (Let ^d:9 D:1)
+      (Let ^i:10 I:2)
+      (Let ^s:11 String)
+      (Let ^n:12 (Call ? Int))
+      String
+      (Block
+        (Call
+          cat
+          c:8
+          " "
+          d:9
+          " "
+          (Call list 1)
+          " "
+          i:10
+          " "
+          s:11
+          " "
+          n:12
+          " "
+          1
+          " "
+          true)))))
+error 461..462: No member toString in C
+error 471..474: No member toString in List<Int32>
+
+=== method references bind early
+// A method reference evaluates its receiver once, where it stands
+// (F5 `target-typed-values`): a module `var` reassigned later (early),
+// a local `var` reassigned (g), and a receiver with a side effect
+// (fromMade), made once. Top-level statements run in dependency order
+// (crate::order), so the module `var` is reassigned in a function.
+class C(public n: Int) { public get(): Int { n } }
+@fun interface Sup(): Int;
+var c = new C(1);
+let early: Sup = c.get;
+let reassign(): Void { c = new C(2); }
+let local(): String {
+  var d = new C(3);
+  let g: Sup = d.get;
+  d = new C(4);
+  "${g()} ${d.get()}"
+}
+var made = 0;
+let make(): C { made += 1; new C(made * 10) }
+let fromMade: Sup = make().get;
+reassign();
+console.log("${early()} ${c.get()} ${local()} ${made} ${fromMade()} ${fromMade()} ${made}");
+--- settled
+(Block
+  (Class ^C:0 (Param ^n:10 Int) (Method ^get:11 (Fn Int (Block n:10))))
+  (Interface ^Sup:1 (Method ^apply:13 (Signature Int)))
+  (Var ^c:2 (Call new C:0 1))
+  (Let ^reassign:4 (Fn Void (Block (Assign c:2 (Call new C:0 2)) #void)))
+  (Let ^early:3 Sup:1 (Call . c:2 \get))
+  (Let
+    ^local:5
+    (Fn
+      String
+      (Block
+        (Var ^d:14 (Call new C:0 3))
+        (Let ^g:15 Sup:1 (Call . d:14 \get))
+        (Assign d:14 (Call new C:0 4))
+        (Call cat (Call g:15) " " (Call (Call . d:14 \get))))))
+  (Var ^made:6 0)
+  (Let
+    ^make:7
+    (Fn
+      C:0
+      (Block
+        (Assign made:6 (Call + made:6 1))
+        (Call new C:0 (Call * made:6 10)))))
+  (Let ^fromMade:8 Sup:1 (Call . (Call make:7) \get))
+  (Call reassign:4)
+  (Call
+    (Call . console \log)
+    (Call
+      cat
+      (Call early:3)
+      " "
+      (Call (Call . c:2 \get))
+      " "
+      (Call local:5)
+      " "
+      made:6
+      " "
+      (Call fromMade:8)
+      " "
+      (Call fromMade:8)
+      " "
+      made:6))
+  #void)
+log 1 2 3 4 1 10 10 1
+
+=== a function value takes its @fun interface from where it stands
+// A function literal or reference takes the @fun interface its place
+// wants (F5 `target-typed-values`), so one where none is wanted is an
+// error: where AnyValue is wanted (a, b), in an untyped list literal
+// (c), and as an argument for a bare type parameter that nothing else
+// solves (d, e); an untyped `var`'s is "a function literal needs a type
+// wanted". A typed list (ok1), explicit type arguments (ok2, ok3), a
+// call's other arguments (ok4), and a call's own type wanted (ok5, ok6),
+// as for `[]` and `null`, give one. Kotlin Temper accepts all of these.
+@fun interface Step(n: Int): Int;
+let inc(x: Int): Int { x + 1 }
+let keep<T>(x: T): T { x }
+let twice<T>(f: Mapper<T, T>, x: T): T { f(f(x)) }
+let good(): String {
+  let ok1: List<Step> = [fn (x) { x * 3 }, inc];
+  let ok2 = keep<Step>(inc);
+  let ok3 = [1, 22].map<String> { x => x.toString() };
+  let ok4 = twice(inc, 1);
+  let ok5: Step = keep(fn (n) { n + 2 });
+  let ok6: Step = keep(inc);
+  "${ok1[0](1)} ${ok2(1)} ${ok3[1]} ${ok4} ${ok5(1)} ${ok6(1)}"
+}
+console.log(good());
+let bad(): Void {
+  let a: AnyValue = fn (x: Int): Int { x };
+  let b: AnyValue = inc;
+  let c = [fn (x: Int): Int { x }, inc];
+  let d = keep(inc);
+  let e = keep(fn (x: Int): Int { x });
+}
+--- settled
+(Block
+  (Interface ^Step:0 (Method ^apply:7 (Signature (Let ^n:8 Int) Int)))
+  (Let ^inc:1 (Fn (Let ^x:9 Int) Int (Block (Call + x:9 1))))
+  (Let ^keep:2 (Fn (TypeParam ^T:10) (Let ^x:11 T:10) T:10 (Block x:11)))
+  (Let
+    ^twice:3
+    (Fn
+      (TypeParam ^T:12)
+      (Let ^f:13 (Call <> Mapper T:12 T:12))
+      (Let ^x:14 T:12)
+      T:12
+      (Block (Call f:13 (Call f:13 x:14)))))
+  (Let
+    ^good:4
+    (Fn
+      String
+      (Block
+        (Let
+          ^ok1:15
+          (Call <> List Step:0)
+          (Call list (Fn (Let ^x:21) (Block (Call * x:21 3))) inc:1))
+        (Let ^ok2:16 (Call keep:2 \typeArg Step:0 inc:1))
+        (Let
+          ^ok3:17
+          (Call
+            (Call . (Call list 1 22) \map)
+            \typeArg
+            String
+            (Fn (Let ^x:22) (Block (Call (Call . x:22 \toString))))))
+        (Let ^ok4:18 (Call twice:3 inc:1 1))
+        (Let
+          ^ok5:19
+          Step:0
+          (Call keep:2 (Fn (Let ^n:23) (Block (Call + n:23 2)))))
+        (Let ^ok6:20 Step:0 (Call keep:2 inc:1))
+        (Call
+          cat
+          (Call (Call [] ok1:15 0) 1)
+          " "
+          (Call ok2:16 1)
+          " "
+          (Call [] ok3:17 1)
+          " "
+          ok4:18
+          " "
+          (Call ok5:19 1)
+          " "
+          (Call ok6:20 1)))))
+  (Call (Call . console \log) (Call good:4))
+  (Let
+    ^bad:5
+    (Fn
+      Void
+      (Block
+        (Let ^a:24 AnyValue (Fn (Let ^x:29 Int) Int (Block x:29)))
+        (Let ^b:25 AnyValue inc:1)
+        (Let ^c:26 (Call list (Fn (Let ^x:30 Int) Int (Block x:30)) inc:1))
+        (Let ^d:27 (Call keep:2 inc:1))
+        (Let ^e:28 (Call keep:2 (Fn (Let ^x:31 Int) Int (Block x:31))))
+        #void))))
+error 1092..1114: A function literal needs a @fun interface type here, not AnyValue
+error 1136..1139: inc needs a @fun interface type here, not AnyValue
+error 1152..1174: A function literal needs a @fun interface type here: give it one, as in `let p: Predicate<Int> = …`
+error 1176..1179: inc needs a @fun interface type here: give it one, as in `let p: Predicate<Int> = …`
+log 3 2 22 3 3 2
+
+=== R solved from a literal's body and a reference's result
+// A generic call's type parameter that only a function literal's
+// result binds is solved from the literal's body, its parameters typed
+// by the rest of the call (F5 `target-typed-values`): `map`'s result
+// type here, at module level and in a function, as a reference's
+// declared result solves it (s3). So each list's elements have that
+// type, and `bad` is an error.
+let ls = [1, 2, 3];
+let show(x: Int): String { "<${x}>" }
+let s1 = ls.map { x => x.toString() };
+let s3 = ls.map(show);
+let outer(): Int {
+  let s2 = ls.map { x => x * 2 };
+  let n: Int = s2[2];
+  let bad: String = s2[0];
+  n
+}
+let first: String = s1[0];
+let third: String = s3[2];
+console.log("${first} ${third} ${outer()}");
+--- settled
+(Block
+  (Let ^ls:0 (Call list 1 2 3))
+  (Let ^show:1 (Fn (Let ^x:7 Int) String (Block (Call cat "<" x:7 ">"))))
+  (Let
+    ^s1:2
+    (Call
+      (Call . ls:0 \map)
+      (Fn (Let ^x:8) (Block (Call (Call . x:8 \toString))))))
+  (Let ^s3:3 (Call (Call . ls:0 \map) show:1))
+  (Let
+    ^outer:4
+    (Fn
+      Int
+      (Block
+        (Let
+          ^s2:9
+          (Call (Call . ls:0 \map) (Fn (Let ^x:12) (Block (Call * x:12 2)))))
+        (Let ^n:10 Int (Call [] s2:9 2))
+        (Let ^bad:11 String (Call [] s2:9 0))
+        n:10)))
+  (Let ^first:5 String (Call [] s1:2 0))
+  (Let ^third:6 String (Call [] s3:3 2))
+  (Call (Call . console \log) (Call cat first:5 " " third:6 " " (Call outer:4)))
+  #void)
+error 590..595: Cannot assign to String from Int32
+log 1 <3> 6
+
+=== targets through when, Pred?, and ??
+// A function literal or reference takes the @fun interface wanted
+// through `when`'s branches (w1), where a `Step?` is wanted (opt), and
+// as either operand of `??` (w1's else, w3, w4). Each operand of `??` is
+// checked against the interface wanted: a `Pred?` where a `Step` is
+// wanted is an error beside a literal (bad1) or a reference (bad2) as it
+// is beside another `Pred` (bad3).
+@fun interface Pred(x: Int): Boolean;
+@fun interface Step(n: Int): Int;
+let inc(x: Int): Int { x + 1 }
+let pick(k: Int, s: Step?): Step {
+  let w1: Step = when (k) { 0 -> inc; 1 -> fn (x) { x * 2 }; else -> s ?? inc };
+  w1
+}
+let opt(k: Int): Step? { if (k > 0) { fn (x) { x - k } } else { null } }
+let run(p: Pred?, q: Pred): Int {
+  let bad1: Step = p ?? fn (x: Int): Int { x };
+  let bad2: Step = p ?? inc;
+  let bad3: Step = p ?? q;
+  1
+}
+let w3: Step = opt(0) ?? fn (x) { x + 10 };
+let w4: Step = opt(5) ?? inc;
+console.log("${pick(0, null)(1)} ${pick(1, null)(1)} ${pick(2, w3)(1)} ${w3(1)} ${w4(1)}");
+--- settled
+(Block
+  (Interface ^Pred:0 (Method ^apply:9 (Signature (Let ^x:10 Int) Boolean)))
+  (Interface ^Step:1 (Method ^apply:12 (Signature (Let ^n:13 Int) Int)))
+  (Let ^inc:2 (Fn (Let ^x:14 Int) Int (Block (Call + x:14 1))))
+  (Let
+    ^pick:3
+    (Fn
+      (Let ^k:15 Int)
+      (Let ^s:16 (Call ? Step:1))
+      Step:1
+      (Block
+        (Let
+          ^w1:17
+          Step:1
+          (Block
+            (If
+              (Call == k:15 0)
+              inc:2
+              (If
+                (Call == k:15 1)
+                (Fn (Let ^x:18) (Block (Call * x:18 2)))
+                (Block (If (Call == s:16 #null) inc:2 s:16))))))
+        w1:17)))
+  (Let
+    ^opt:4
+    (Fn
+      (Let ^k:19 Int)
+      (Call ? Step:1)
+      (Block
+        (If
+          (Call > k:19 0)
+          (Block (Fn (Let ^x:20) (Block (Call - x:20 k:19))))
+          (Block null)))))
+  (Let
+    ^run:5
+    (Fn
+      (Let ^p:21 (Call ? Pred:0))
+      (Let ^q:22 Pred:0)
+      Int
+      (Block
+        (Let
+          ^bad1:23
+          Step:1
+          (Block
+            (If (Call == p:21 #null) (Fn (Let ^x:26 Int) Int (Block x:26)) p:21)))
+        (Let ^bad2:24 Step:1 (Block (If (Call == p:21 #null) inc:2 p:21)))
+        (Let ^bad3:25 Step:1 (Block (If (Call == p:21 #null) q:22 p:21)))
+        1)))
+  (Let
+    ^w3:6
+    Step:1
+    (Block
+      (Let ^subject#27 (Call opt:4 0))
+      (If
+        (Call == subject#27 #null)
+        (Fn (Let ^x:28) (Block (Call + x:28 10)))
+        subject#27)))
+  (Let
+    ^w4:7
+    Step:1
+    (Block
+      (Let ^subject#29 (Call opt:4 5))
+      (If (Call == subject#29 #null) inc:2 subject#29)))
+  (Call
+    (Call . console \log)
+    (Call
+      cat
+      (Call (Call pick:3 0 null) 1)
+      " "
+      (Call (Call pick:3 1 null) 1)
+      " "
+      (Call (Call pick:3 2 w3:6) 1)
+      " "
+      (Call w3:6 1)
+      " "
+      (Call w4:7 1)))
+  #void)
+error 744..745: Cannot assign to Step (apply(n: Int32): Int32) from Pred (apply(x: Int32): Boolean)
+error 792..793: Cannot assign to Step (apply(n: Int32): Int32) from Pred (apply(x: Int32): Boolean)
+error 821..827: Cannot assign to Step (apply(n: Int32): Int32) from Pred (apply(x: Int32): Boolean)
+log 2 2 11 11 -4
+
+=== no as from Pred? to Pred
+// No `is` or `as` names a @fun interface, not even to make a `Pred?` a
+// `Pred` (a, b), nor a `when`'s `is` (c), so none gets one back from
+// an `AnyValue`; `!= null` does that (ok).
+@fun interface Pred(x: Int): Boolean;
+let a(p: Pred?): Pred throws Bubble { p as Pred }
+let b(p: Pred?): Boolean { p is Pred }
+let c(v: AnyValue): Int { when (v) { is Pred -> 1; else -> 2 } }
+let ok(p: Pred?): Boolean { if (p != null) { p(1) } else { false } }
+console.log(ok(fn (x) { x > 0 }).toString());
+--- settled
+(Block
+  (Interface ^Pred:0 (Method ^apply:6 (Signature (Let ^x:7 Int) Boolean)))
+  (Let
+    ^a:1
+    (Fn
+      (Let ^p:8 (Call ? Pred:0))
+      (Call throws Pred:0 Bubble)
+      (Block (Call as p:8 Pred:0))))
+  (Let
+    ^b:2
+    (Fn (Let ^p:9 (Call ? Pred:0)) Boolean (Block (Call is p:9 Pred:0))))
+  (Let
+    ^c:3
+    (Fn (Let ^v:10 AnyValue) Int (Block (Block (If (Call is v:10 Pred:0) 1 2)))))
+  (Let
+    ^ok:4
+    (Fn
+      (Let ^p:11 (Call ? Pred:0))
+      Boolean
+      (Block (If (Call != p:11 null) (Block (Call p:11 1)) (Block false)))))
+  (Call
+    (Call . console \log)
+    (Call
+      (Call . (Call ok:4 (Fn (Let ^x:12) (Block (Call > x:12 0)))) \toString)))
+  #void)
+error 262..271: @fun interfaces cannot be targeted with is or as runtime type checks, because backends may make them plain function types: <[Pred]> from Pred?
+error 301..310: @fun interfaces cannot be targeted with is or as runtime type checks, because backends may make them plain function types: <[Pred]> from Pred?
+error 353..357: @fun interfaces cannot be targeted with is or as runtime type checks, because backends may make them plain function types: <[Pred]> from AnyValue
+log true
+
+=== a generic function literal is only an untyped let's value
+// An untyped `let`'s generic literal declares a generic function (id),
+// as `let id<T>(…) { … }` does (F6 `literals-in-lets`). Anywhere else it
+// would be a generic function value, which hosts don't have, so it's an
+// error: a typed `let`'s value (g, k, bounded too), an operand (n), or
+// an argument (u).
+@fun interface IntOp(x: Int): Int;
+let id = fn<T> (x: T): T { x };
+let use(f: IntOp): Int { f(1) }
+let m: Mapper<Int, Int>? = null;
+let bad(): Void {
+  let g: IntOp = fn<T> (x: T): T { x };
+  let k: IntOp = fn<T extends String> (x: T): T { x };
+  let n: Mapper<Int, Int> = m ?? fn<T> (x: T): T { x };
+  let u = use(fn<T> (x: T): T { x });
+}
+console.log("${id(1)} ${id("a")}");
+--- settled
+(Block
+  (Interface ^IntOp:0 (Method ^apply:6 (Signature (Let ^x:7 Int) Int)))
+  (Let ^id:1 (Fn (TypeParam ^T:8) (Let ^x:9 T:8) T:8 (Block x:9)))
+  (Let ^use:2 (Fn (Let ^f:10 IntOp:0) Int (Block (Call f:10 1))))
+  (Let ^m:3 (Call ? (Call <> Mapper Int Int)) null)
+  (Let
+    ^bad:4
+    (Fn
+      Void
+      (Block
+        (Let
+          ^g:11
+          IntOp:0
+          (Fn (TypeParam ^T:15) (Let ^x:16 T:15) T:15 (Block x:16)))
+        (Let
+          ^k:12
+          IntOp:0
+          (Fn (TypeParam ^T:17 String) (Let ^x:18 T:17) T:17 (Block x:18)))
+        (Let
+          ^n:13
+          (Call <> Mapper Int Int)
+          (Block
+            (If
+              (Call == m:3 #null)
+              (Fn (TypeParam ^T:19) (Let ^x:20 T:19) T:19 (Block x:20))
+              m:3)))
+        (Let
+          ^u:14
+          (Call use:2 (Fn (TypeParam ^T:21) (Let ^x:22 T:21) T:21 (Block x:22))))
+        #void)))
+  (Call (Call . console \log) (Call cat (Call id:1 1) " " (Call id:1 "a")))
+  #void)
+error 482..503: A generic function literal can't be a value; give apply's types instead
+error 522..558: A generic function literal can't be a value; give apply's types instead
+error 593..614: A generic function literal can't be a value; give apply's types instead
+error 630..651: A generic function literal can't be a value; give apply's types instead
+log 1 a
+
+=== a conversion's argument takes the type wanted through branches
+// A conversion's argument wants the function its interface stands for,
+// as any other place wants a type, so a literal there takes `apply`'s
+// types through `if` and `when` branches (a, b) and either operand of
+// `??` (g). Where a `Check` is wanted, a `Pred` operand of `??` is the
+// usual error, which suggests the conversion (e), as it would be alone;
+// a `Check?` is fine (ok).
+@fun interface Pred(x: Int): Boolean;
+@fun interface Check(y: Int): Boolean;
+let use(c: Check): Boolean { c(1) }
+let a = Check(if (true) { fn (x: Int): Boolean { false } } else { fn (x) { true } });
+let b = Check(when (2) { 1 -> fn (x) { x > 1 }; else -> fn (x) { x > 0 } });
+let g(pn: Pred?): Check { Check(pn ?? fn (x) { x > 5 }) }
+let e(q: Pred?): Boolean { use(q ?? fn (x) { true }) }
+let ok(q: Check?): Boolean { use(q ?? fn (x) { x > 3 }) }
+console.log("${a(1)} ${b(1)} ${g(null)(6)} ${ok(null)}");
+--- settled
+(Block
+  (Interface ^Pred:0 (Method ^apply:9 (Signature (Let ^x:10 Int) Boolean)))
+  (Interface ^Check:1 (Method ^apply:12 (Signature (Let ^y:13 Int) Boolean)))
+  (Let ^use:2 (Fn (Let ^c:14 Check:1) Boolean (Block (Call c:14 1))))
+  (Let
+    ^a:3
+    (Call
+      new
+      Check:1
+      (If
+        true
+        (Block (Fn (Let ^x:15 Int) Boolean (Block false)))
+        (Block (Fn (Let ^x:16) (Block true))))))
+  (Let
+    ^b:4
+    (Call
+      new
+      Check:1
+      (Block
+        (Let ^subject#17 2)
+        (If
+          (Call == subject#17 1)
+          (Fn (Let ^x:18) (Block (Call > x:18 1)))
+          (Fn (Let ^x:19) (Block (Call > x:19 0)))))))
+  (Let
+    ^g:5
+    (Fn
+      (Let ^pn:20 (Call ? Pred:0))
+      Check:1
+      (Block
+        (Call
+          new
+          Check:1
+          (Block
+            (If
+              (Call == pn:20 #null)
+              (Fn (Let ^x:21) (Block (Call > x:21 5)))
+              pn:20))))))
+  (Let
+    ^e:6
+    (Fn
+      (Let ^q:22 (Call ? Pred:0))
+      Boolean
+      (Block
+        (Call
+          use:2
+          (Block (If (Call == q:22 #null) (Fn (Let ^x:23) (Block true)) q:22))))))
+  (Let
+    ^ok:7
+    (Fn
+      (Let ^q:24 (Call ? Check:1))
+      Boolean
+      (Block
+        (Call
+          use:2
+          (Block
+            (If
+              (Call == q:24 #null)
+              (Fn (Let ^x:25) (Block (Call > x:25 3)))
+              q:24))))))
+  (Call
+    (Call . console \log)
+    (Call
+      cat
+      (Call a:3 1)
+      " "
+      (Call b:4 1)
+      " "
+      (Call (Call g:5 null) 6)
+      " "
+      (Call ok:7 null)))
+  #void)
+error 752..753: A Pred isn't a Check; to convert it, write `Check(q)`
+log false true true false
+
+=== overloads resolve by Temper's types, which hosts never see
+// A call of an `@overload` name is a call of the member that fits best,
+// by its own name, so hosts see only members of distinct names: members
+// may differ only in type arguments, which some hosts erase (cInts,
+// cStrs; fPreds, fChecks), only in `@fun` interfaces (dPred, dCheck), or
+// in arity (eInt, eTwo). A literal that fits two members alike picks
+// neither.
+@fun interface Pred(x: Int): Boolean;
+@fun interface Check(y: Int): Boolean;
+class K {
+  @overload("c") public cInts(p: List<Int>): Int { 1 }
+  @overload("c") public cStrs(c: List<String>): Int { 2 }
+  @overload("d") public dPred(p: Pred): Int { 3 }
+  @overload("d") public dCheck(c: Check): Int { 4 }
+  @overload("e") public eInt(x: Int): Int { 5 }
+  @overload("e") public eTwo(x: Int, y: Int): Int { 6 }
+  @overload("f") public fPreds(p: List<Pred>): Int { 7 }
+  @overload("f") public fChecks(c: List<Check>): Int { 8 }
+}
+let k = new K();
+let p: Pred = fn (x) { true };
+let q: Check = fn (x) { true };
+let ps: List<Pred> = [p];
+let qs: List<Check> = [q];
+console.log("${k.c([1])} ${k.c(["a"])} ${k.d(p)} ${k.d(q)} ${k.e(1)} ${k.e(1, 2)} ${k.f(ps)} ${k.f(qs)}");
+let either = k.d(fn (x) { x > 0 });
+--- settled
+(Block
+  (Interface ^Pred:0 (Method ^apply:10 (Signature (Let ^x:11 Int) Boolean)))
+  (Interface ^Check:1 (Method ^apply:13 (Signature (Let ^y:14 Int) Boolean)))
+  (Class
+    ^K:2
+    (Method ^cInts:16 (Fn (Let ^p:24 (Call <> List Int)) Int (Block 1)))
+    (Method ^cStrs:17 (Fn (Let ^c:25 (Call <> List String)) Int (Block 2)))
+    (Method ^dPred:18 (Fn (Let ^p:26 Pred:0) Int (Block 3)))
+    (Method ^dCheck:19 (Fn (Let ^c:27 Check:1) Int (Block 4)))
+    (Method ^eInt:20 (Fn (Let ^x:28 Int) Int (Block 5)))
+    (Method ^eTwo:21 (Fn (Let ^x:29 Int) (Let ^y:30 Int) Int (Block 6)))
+    (Method ^fPreds:22 (Fn (Let ^p:31 (Call <> List Pred:0)) Int (Block 7)))
+    (Method ^fChecks:23 (Fn (Let ^c:32 (Call <> List Check:1)) Int (Block 8))))
+  (Let ^k:3 (Call new K:2))
+  (Let ^p:4 Pred:0 (Fn (Let ^x:33) (Block true)))
+  (Let ^q:5 Check:1 (Fn (Let ^x:34) (Block true)))
+  (Let ^ps:6 (Call <> List Pred:0) (Call list p:4))
+  (Let ^qs:7 (Call <> List Check:1) (Call list q:5))
+  (Call
+    (Call . console \log)
+    (Call
+      cat
+      (Call (Call . k:3 \cInts) (Call list 1))
+      " "
+      (Call (Call . k:3 \cStrs) (Call list "a"))
+      " "
+      (Call (Call . k:3 \dPred) p:4)
+      " "
+      (Call (Call . k:3 \dCheck) q:5)
+      " "
+      (Call (Call . k:3 \eInt) 1)
+      " "
+      (Call (Call . k:3 \eTwo) 1 2)
+      " "
+      (Call (Call . k:3 \fPreds) ps:6)
+      " "
+      (Call (Call . k:3 \fChecks) qs:7)))
+  (Let
+    ^either:8
+    (Call (Call . k:3 \d) (Fn (Let ^x:35) (Block (Call > x:35 0)))))
+  #void)
+error 1148..1151: No member d in K
+log 1 2 3 4 5 6 7 8
+Failed: No member d in K

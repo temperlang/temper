@@ -133,14 +133,19 @@ the only way to make one.
 
 ## GeneratorFnWrapper
 
+*GeneratorStep* is what a *GeneratorFnWrapper* calls for each result:
+its generator's body, run to its next pause, which may bubble.
+
+    @fun interface GeneratorStep<YIELD extends AnyValue>(): GeneratorResult<YIELD> throws Bubble;
+
 *GeneratorFnWrapper* wraps a [snippet/type/GeneratorFn] as a [snippet/type/Generator].
 
     class GeneratorFnWrapper<@out YIELD extends AnyValue>
         extends Generator<YIELD> {
-      private let generatorFn: fn (): GeneratorResult<YIELD> throws Bubble;
+      private let generatorFn: GeneratorStep<YIELD>;
       private var _done: Boolean = false;
 
-      public constructor(generatorFn: fn (): GeneratorResult<YIELD> throws Bubble) {
+      public constructor(generatorFn: GeneratorStep<YIELD>) {
         this.generatorFn = generatorFn;
       }
 
@@ -171,10 +176,10 @@ the only way to make one.
 
     class SafeGeneratorFnWrapper<@out YIELD extends AnyValue>
         extends SafeGenerator<YIELD> {
-      private let generatorFn: fn (): GeneratorResult<YIELD>;
+      private let generatorFn: Supplier<GeneratorResult<YIELD>>;
       private var _done: Boolean = false;
 
-      public constructor(generatorFn: fn (): GeneratorResult<YIELD>) {
+      public constructor(generatorFn: Supplier<GeneratorResult<YIELD>>) {
         this.generatorFn = generatorFn;
       }
 

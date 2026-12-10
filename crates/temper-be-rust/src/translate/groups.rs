@@ -24,7 +24,9 @@
 //! A method starts with copies of the captures it uses, so its body is
 //! translated as a closure's; it calls the group's functions as methods,
 //! and a closure in it that uses one gets a closure of its own calling
-//! it, from a clone of the group. Readabler than Kotlin's
+//! it, from a clone of the group. A function that captures nothing but
+//! itself is an associated function, without `self`, called as
+//! `WalkerGroup::walker(…)`. Readabler than Kotlin's
 //! (`ClosureGroup___0`, every literal a group): only groups are structs.
 
 use super::{R, Stmt, Translator, not_yet};
@@ -39,6 +41,13 @@ use temper_tmpl::{DeclId, Node, NodeId, TypeData, TypeId};
 pub(crate) struct GroupHere {
     pub members: Vec<DeclId>,
     pub access: String,
+    /// Its struct's name.
+    pub name: String,
+    /// Its functions that capture nothing but themselves, associated
+    /// functions without `self`, called as `Name::f(…)`: one that took
+    /// `self` only to call itself, clippy's `only_used_in_recursion`,
+    /// which Rust 1.85's clippy reports even where allowed.
+    pub assoc: Vec<DeclId>,
 }
 
 impl Translator<'_> {
@@ -93,11 +102,52 @@ impl Translator<'_> {
             };
             inits.push((field, value));
         }
+        // The method's instance, if its functions use it: a field,
+        // `this`, which their bodies read as a closure's do.
+        let mut this_ty = None;
+        for &l in &group.lets {
+            walk(p, l, &mut |id| {
+                if matches!(p.nodes.get(id), Node::This {}) {
+                    this_ty = Some(p.nodes.ty(id));
+                }
+            });
+        }
+        if let Some(ty) = this_ty {
+            let value = match self.this.clone() {
+                super::This::Class => Expr::path("self"),
+                super::This::Local(name) => Expr::path(name),
+                super::This::Group => Expr::path("self.this"),
+                _ => return not_yet("`this` in a group of local functions in an interface"),
+            };
+            if self.mentions_type_param(ty) {
+                return not_yet("a group of local functions capturing a generic value");
+            }
+            fields.push(("", "this".to_string(), self.ty(ty)?));
+            inits.push(("this".to_string(), Some(value.method("clone", Vec::new()))));
+        }
         // Its methods.
-        let saved = self.group.replace(GroupHere {
+        let assoc: Vec<DeclId> = (group.lets.iter())
+            .filter_map(|&l| match p.nodes.get(l) {
+                Node::Let {
+                    local,
+                    init: Some(init),
+                } => match p.nodes.get(init) {
+                    Node::FunctionLiteral { decl, body, .. } => ((p.decls.captures(decl).iter())
+                        .all(|&c| c == local)
+                        && !self.uses_this(body))
+                    .then_some(local),
+                    _ => None,
+                },
+                _ => None,
+            })
+            .collect();
+        let here = GroupHere {
             members: group.members.clone(),
             access: "self".into(),
-        });
+            name: name.clone(),
+            assoc,
+        };
+        let saved = self.group.replace(here.clone());
         let methods = (|| -> R<Vec<Member>> {
             let mut methods = Vec::new();
             for &l in &group.lets {
@@ -111,9 +161,6 @@ impl Translator<'_> {
                 let Node::FunctionLiteral { decl, params, body } = p.nodes.get(init) else {
                     unreachable!()
                 };
-                if self.uses_this(body) {
-                    return not_yet("`this` in a group of local functions");
-                }
                 let sig = p.signature(decl);
                 if sig.is_none_or(|s| {
                     s.params
@@ -123,7 +170,12 @@ impl Translator<'_> {
                 }) {
                     return not_yet("a generic group of local functions");
                 }
-                let (ps, result, block) = self.closure_parts(init, decl, params, body)?;
+                // It reads `this` from its struct, a closure in it from a
+                // copy.
+                let saved_this = std::mem::replace(&mut self.this, super::This::Group);
+                let parts = self.closure_parts(init, decl, params, body);
+                self.this = saved_this;
+                let (ps, result, block) = parts?;
                 // Copies of what it captures, as a closure's.
                 let mut stmts = Vec::new();
                 for &c in p.decls.captures(decl) {
@@ -145,7 +197,10 @@ impl Translator<'_> {
                     });
                 }
                 stmts.extend(block.stmts);
-                let mut params = vec!["&self".to_string()];
+                let mut params = Vec::new();
+                if !here.assoc.contains(&local) {
+                    params.push("&self".to_string());
+                }
                 params.extend(ps);
                 methods.push(Member::Fn {
                     vis: "",
@@ -185,18 +240,25 @@ impl Translator<'_> {
         }
         used.sort_by_key(|m| group.members.iter().position(|x| x == m));
         let instance = Expr::Struct(name, inits);
-        if used.is_empty() {
-            return Ok(());
+        let here = GroupHere {
+            access: var,
+            ..here
+        };
+        let with_self: Vec<DeclId> = (used.iter().copied())
+            .filter(|m| !here.assoc.contains(m))
+            .collect();
+        if !with_self.is_empty() {
+            out.push(Stmt::Let {
+                name: here.access.clone(),
+                mutable: false,
+                ty: None,
+                value: Some(instance),
+            });
         }
-        out.push(Stmt::Let {
-            name: var.clone(),
-            mutable: false,
-            ty: None,
-            value: Some(instance),
-        });
-        for (i, &m) in used.iter().enumerate() {
-            // The last takes the instance; the others clone it.
-            let value = self.member_closure(m, &var, i + 1 < used.len())?;
+        for &m in &used {
+            // The last with `self` takes the instance; the others clone it.
+            let clone = with_self.last().is_some_and(|&last| last != m);
+            let value = self.member_closure(m, &here, clone)?;
             out.push(Stmt::Let {
                 name: self.name(m),
                 mutable: false,
@@ -207,10 +269,32 @@ impl Translator<'_> {
         Ok(())
     }
 
+    /// A call of a group's function: its method on `holder`, which
+    /// reaches the group, or its associated function, `Name::f(…)`.
+    pub(crate) fn member_call(
+        &self,
+        here: &GroupHere,
+        holder: &str,
+        member: DeclId,
+        args: Vec<Expr>,
+    ) -> Expr {
+        let name = self.name(member);
+        match here.assoc.contains(&member) {
+            true => Expr::path(format!("{}::{name}", here.name)).call(args),
+            false => Expr::path(holder).method(name, args),
+        }
+    }
+
     /// A group's function as a value: a closure calling its method on
-    /// `access`, or on a clone of it, `{ let group = self.clone();
-    /// Arc::new(move |i: i32| group.f(i)) }`.
-    pub(crate) fn member_closure(&mut self, member: DeclId, access: &str, clone: bool) -> R<Expr> {
+    /// the group's `access`, or on a clone of it, `{ let group =
+    /// self.clone(); Arc::new(move |i: i32| group.f(i)) }`, or its
+    /// associated function, which needs neither.
+    pub(crate) fn member_closure(
+        &mut self,
+        member: DeclId,
+        here: &GroupHere,
+        clone: bool,
+    ) -> R<Expr> {
         let p = self.p;
         let sig = self.fun_sig(p.decls.get(member).ty);
         let Some(sig) = sig.and_then(|s| p.types.signature(s)) else {
@@ -223,11 +307,12 @@ impl Translator<'_> {
             ps.push(format!("{a}: {}", self.ty(t)?));
             args.push(Expr::path(a));
         }
+        let clone = clone && !here.assoc.contains(&member);
         let holder = match clone {
             true => "group",
-            false => access,
+            false => &here.access,
         };
-        let call = Expr::path(holder).method(self.name(member), args);
+        let call = self.member_call(here, holder, member, args);
         let closure = Expr::Move(Box::new(Expr::Closure(ps, Block::of(call))));
         let closure = self.arc(closure);
         Ok(match clone {
@@ -237,7 +322,7 @@ impl Translator<'_> {
                     name: "group".into(),
                     mutable: false,
                     ty: None,
-                    value: Some(Expr::path(access).method("clone", Vec::new())),
+                    value: Some(Expr::path(&here.access).method("clone", Vec::new())),
                 }],
                 Some(closure),
             )),
@@ -266,7 +351,7 @@ impl Translator<'_> {
     }
 
     /// Whether a type is or has a type parameter.
-    fn mentions_type_param(&self, ty: TypeId) -> bool {
+    pub(crate) fn mentions_type_param(&self, ty: TypeId) -> bool {
         let p = self.p;
         match p.types.get(ty) {
             TypeData::Never(t) => self.mentions_type_param(t),

@@ -34,6 +34,7 @@ void global_init_deep() {}
 
 #include <temper-core/module_init.hpp>
 #include <cstdint>
+#include <functional>
 #include <modules/helpers/deep.hpp>
 
 namespace modules {
@@ -42,6 +43,8 @@ namespace modules {
 // static functions, and accessors run it first, so calling it is
 // optional.
 void global_init_helpers();
+
+using Rule = std::function<int32_t(int32_t x)>;
 
 // Storage, which the library reads and its init sets; read values
 // through the accessors below.
@@ -57,6 +60,8 @@ int32_t calls();
 
 int32_t twice(int32_t x);
 int32_t intDoubled(int32_t x);
+int32_t applied(Rule const & rule, int32_t x);
+Rule ruleOf(int32_t k);
 int32_t bump();
 
 }  // namespace modules
@@ -108,6 +113,16 @@ int32_t twice(int32_t x) {
 int32_t intDoubled(int32_t x) {
   global_init_helpers();
   return twice(x);
+}
+
+int32_t applied(Rule const & rule, int32_t x) {
+  global_init_helpers();
+  return rule(x);
+}
+
+Rule ruleOf(int32_t k) {
+  global_init_helpers();
+  return [=](int32_t x) -> int32_t { return core::Int::add(x, k); };
 }
 
 int32_t bump() {
@@ -423,6 +438,7 @@ struct Engine2 : public std::enable_shared_from_this<Engine2> {
 };
 
 int32_t sum(int32_t n);
+int32_t ruled(int32_t n);
 
 }  // namespace modules
 
@@ -460,6 +476,12 @@ int32_t sum(int32_t n) {
   return core::Int::add(core::Int::add(twice(n), temper_globals::base.value), temper_globals::base2.value);
 }
 
+int32_t ruled(int32_t n) {
+  global_init_init();
+  Rule rule = [](int32_t x) -> int32_t { return core::Int::add(x, 3); };
+  return modules::applied(rule, n);
+}
+
 void global_init_init() {
   core::init_once([] {
     temper_globals::base2.construct();
@@ -478,6 +500,7 @@ void global_init_init() {
     bump();
     core::Console::log(console2, "calls " + std::to_string(calls2));
     core::Console::log(console2, "calls now " + std::to_string(bump()));
+    core::Console::log(console2, "ruled " + std::to_string(ruled(4)));
     std::shared_ptr<Ratio> half = Ratio::make(1, 2);
     core::Str string = core::Boolean::toString(half->eq(Ratio::make(2, 4))) + " ";
     std::shared_ptr<Ratio> left = ratioOf(3, 6);

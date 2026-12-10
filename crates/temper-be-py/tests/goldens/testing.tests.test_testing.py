@@ -1,6 +1,6 @@
 from temper_core import int_add
 from temper_std.testing import Test
-from testing.testing import twice
+from testing.testing import _stepped, twice
 from unittest import TestCase
 
 _runs: int = 0
@@ -20,9 +20,12 @@ class TestTesting(TestCase):
 
     def test_names_punctuation_quotes_and_ünïcode(self, /) -> None:
         "names: punctuation, 'quotes', and ünïcode"
+        global _runs
         t: Test = Test()
         try:
             twice(_runs)
+            step = twice
+            _runs = _stepped(step, _runs)
         finally:
             t.soft_fail_to_hard()
 

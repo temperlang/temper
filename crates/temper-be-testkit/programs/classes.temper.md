@@ -156,7 +156,8 @@ A table of `==` and `!=` on `Loose`, whose `@operator("==")` method
 counts `n` and `-n` the same, for each pair of `null`, 1, -1, and 2,
 through function literals: `T` where they're equal.
 
-    let compared(eq: fn (Loose?, Loose?): Boolean): String {
+    @fun interface LooseEq(a: Loose?, b: Loose?): Boolean;
+    let compared(eq: LooseEq): String {
       let ns = [0, 1, -1, 2];
       let out = new ListBuilder<String>();
       for (let a of ns) {

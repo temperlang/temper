@@ -140,7 +140,7 @@ error 7..9: if is declared after a use that it would shadow
 log macro
 
 === parameters and closures
-let adder(n: Int): fn (Int): Int { fn (x: Int): Int { x + n } }
+let adder(n: Int): Mapper<Int, Int> { fn (x: Int): Int { x + n } }
 let add2 = adder(2);
 console.log(add2(3).toString());
 --- settled
@@ -149,7 +149,7 @@ console.log(add2(3).toString());
     ^adder:0
     (Fn
       (Let ^n:2 Int)
-      (Call FnType Int Int)
+      (Call <> Mapper Int Int)
       (Block (Fn (Let ^x:3 Int) Int (Block (Call + x:3 n:2))))))
   (Let ^add2:1 (Call adder:0 2))
   (Call (Call . console \log) (Call (Call . (Call add2:1 3) \toString)))

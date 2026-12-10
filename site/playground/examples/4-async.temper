@@ -10,7 +10,7 @@ export let later(value: Int): Promise<Int> {
 }
 
 /** Awaits each value in turn, and passes on their sum. */
-export let sumLater(values: List<Int>, done: fn (Int): Void): Void {
+export let sumLater(values: List<Int>, done: Consumer<Int>): Void {
   async { (): GeneratorResult<Empty> extends GeneratorFn =>
     var total = 0;
     for (var i = 0; i < values.length; i += 1) {

@@ -68,7 +68,7 @@ let sampleBuilder(): MapBuilder<String, Int> {
   m
 }
 let safeCounter(n: Int): SafeGenerator<Int> {
-  let make(body: fn (): SafeGenerator<Int>): SafeGenerator<Int> { body() }
+  let make(body: Supplier<SafeGenerator<Int>>): SafeGenerator<Int> { body() }
   make { (): GeneratorResult<Int> extends GeneratorFn =>
     for (var i = 0; i < n; i += 1) { yield(i); }
   }

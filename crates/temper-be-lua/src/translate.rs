@@ -321,7 +321,8 @@ pub struct TestAccess {
 
 impl TestAccess {
     /// What a module's tests file uses of it: what its test parts
-    /// (`analysis::test_parts`) name, and the types they cast to.
+    /// (`analysis::test_parts`) name, and the types they cast to, but
+    /// `@fun` interfaces, which have no value.
     pub fn of(p: &Program, module: &Module) -> TestAccess {
         let parts = temper_tmpl::analysis::test_parts(p, module);
         let mut used = parts.used;
@@ -334,6 +335,8 @@ impl TestAccess {
                 }
             });
         }
+        // A `@fun` interface is only a LuaCATS alias, with no value.
+        used.retain(|&d| !is_fun_interface(p, d));
         used.sort();
         used.dedup();
         let vars = (used.iter().copied()).filter(|&d| is_var(p, d)).collect();
@@ -349,12 +352,20 @@ fn importable(p: &Program, decl: DeclId) -> bool {
         DeclKind::Function => true,
         DeclKind::ModuleLet => !is_var(p, decl),
         // std's `Test`, which the runtime gives a test as a table, isn't;
-        // std's other classes, as regex's `Sequence`, are.
+        // std's other classes, as regex's `Sequence`, are; a `@fun`
+        // interface, only a LuaCATS alias, isn't.
+        DeclKind::Interface if is_fun_interface(p, decl) => false,
         DeclKind::Class | DeclKind::Interface => {
             !temper_tmpl::qname::std_key(p, decl).is_some_and(|k| k.starts_with("std/testing."))
         }
         _ => false,
     }
+}
+
+/// Whether a declaration is a `@fun` interface, only a type on Lua.
+fn is_fun_interface(p: &Program, decl: DeclId) -> bool {
+    let d = p.decls.get(decl);
+    d.kind == DeclKind::Interface && d.facts.contains(Facts::FUN)
 }
 
 fn is_var(p: &Program, decl: DeclId) -> bool {
@@ -561,9 +572,24 @@ impl<'a> Translator<'a> {
                 Scalar::Type => "string",
             }
             .to_string(),
-            // A `@fun` interface is its function type, as Kotlin's.
-            TypeData::Nominal { decl, .. } if self.p.decls.get(decl).facts.contains(Facts::FUN) => {
-                self.function_type(ty)?
+            // A `@fun` interface is the alias its module declares, by its
+            // qualified name, which LuaLS knows across modules and
+            // libraries, with its type arguments; core's is its function
+            // type, as Kotlin's.
+            TypeData::Nominal { decl, args }
+                if self.p.decls.get(decl).facts.contains(Facts::FUN) =>
+            {
+                if is_external(self.p, decl) && library_of(self.p, decl) == "core" {
+                    return self.function_type(ty);
+                }
+                let mut texts = Vec::new();
+                for &a in self.p.types.list(args) {
+                    texts.push(self.ty(a)?);
+                }
+                match texts.is_empty() {
+                    true => self.lua_type(decl),
+                    false => format!("{}<{}>", self.lua_type(decl), texts.join(", ")),
+                }
             }
             // A generic class's own, without its type arguments, which
             // LuaLS's classes don't take.
@@ -574,8 +600,11 @@ impl<'a> Translator<'a> {
                     texts.push(self.ty(a)?);
                 }
                 match (self.qname(decl).as_str(), texts.as_slice()) {
+                    // A union's or function type's items in parentheses,
+                    // as `(fun(arg0: T): T)[]`, which would else be a
+                    // function of a list.
                     ("core.type List" | "core.type Listed" | "core.type ListBuilder", [t]) => {
-                        match t.contains('|') {
+                        match t.contains('|') || t.starts_with("fun(") {
                             true => format!("({t})[]"),
                             false => format!("{t}[]"),
                         }
@@ -641,6 +670,10 @@ impl<'a> Translator<'a> {
                 let owner = self.p.decls.get(decl).owner;
                 match self.p.decls.get(owner).kind {
                     DeclKind::Function if !self.local_types.get() => self.p.name(decl).to_string(),
+                    // A generic `@fun` interface's, in its alias.
+                    DeclKind::Interface if self.p.decls.get(owner).facts.contains(Facts::FUN) => {
+                        self.p.name(decl).to_string()
+                    }
                     _ => "any".to_string(),
                 }
             }
@@ -658,8 +691,11 @@ impl<'a> Translator<'a> {
         out
     }
 
+    /// Whether a declaration is exported as a value: not a `@fun`
+    /// interface, which is only a LuaCATS alias.
     fn exported(&self, decl: DeclId) -> bool {
-        self.p.decls.get(decl).facts.contains(Facts::EXPORTED)
+        let facts = self.p.decls.get(decl).facts;
+        facts.contains(Facts::EXPORTED) && !facts.contains(Facts::FUN)
     }
 
     /// Translates the module into a chunk; `access` is what its tests use
@@ -1050,6 +1086,8 @@ impl<'a> Translator<'a> {
                 }
             }
         }
+        // A `@fun` interface is only an alias, with no value to declare.
+        forward.retain(|&d| !p.decls.get(d).facts.contains(Facts::FUN));
         let mut defs = Vec::new();
         for &(item, decl) in &defined {
             let local = !forward.contains(&decl) && !self.fields.contains_key(&decl);

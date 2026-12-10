@@ -443,15 +443,11 @@ The `extends` clause may be left off entirely if no super-types
 are desired, or multiple super-types may be specified:
 `extends First & Second`.
 
-Unlike in a function type, when a name is specified for a
-block lambda argument, it is the name of the argument,
-not its type.
+When a name is specified for a block lambda argument, it is
+the name of the argument, not its type.
 
 ```temper
-let f: fn (Int): Void;
-//         ⇧⇧⇧ word is a type
-
-let g(myLambda: fn (Int): Void): Void { myLambda(1); }
+let g(myLambda: Consumer<Int>): Void { myLambda(1); }
 
 g { (x): Void =>
   // ⇧ word is an argument name.

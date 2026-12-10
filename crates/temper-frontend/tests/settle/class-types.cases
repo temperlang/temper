@@ -222,7 +222,7 @@ error 446..455: Cannot bubble from a function without Bubble in its return type
 
 === a function in a field, called as a method
 class Holder {
-  public f: fn (Int): Int = fn (n: Int): Int { n * 2 };
+  public f: Mapper<Int, Int> = fn (n: Int): Int { n * 2 };
 }
 let h = new Holder();
 let hv: String = h.f(3);
@@ -233,7 +233,7 @@ console.log(h.f(4).toString());
     ^Holder:0
     (Let
       ^f:4
-      (Call FnType Int Int)
+      (Call <> Mapper Int Int)
       (Fn (Let ^n:5 Int) Int (Block (Call * n:5 2)))))
   (Let ^h:1 (Call new Holder:0))
   (Let ^hv:2 String (Call (Call . h:1 \f) 3))
@@ -241,7 +241,7 @@ console.log(h.f(4).toString());
     (Call . console \log)
     (Call (Call . (Call (Call . h:1 \f) 4) \toString)))
   #void)
-error 112..118: Cannot assign to String from Int32
+error 115..121: Cannot assign to String from Int32
 log 8
 
 === methods inherited more than once
@@ -921,7 +921,7 @@ let b4(x: Int): Boolean { x is I }
 let b5(i: I): Boolean { i is Int }
 let b6(i: I?): Boolean { i is J? }
 let b7(x: AnyValue): Boolean { x is Void }
-let b8(f: fn (Int): Int): Boolean { f is Int }
+let b8(f: Mapper<Int, Int>): Boolean { f is Int }
 let b9(i: I): Boolean { when (i) { is D -> true; is J -> false; else -> false } }
 // Final builtin types are @mayDowncastTo(false) in core.
 let c1(x: AnyValue): Boolean { x is String }
@@ -995,7 +995,7 @@ let h1(i: I): Void { if (i is J) { takeI(i); } }
   (Let ^b7:20 (Fn (Let ^x:73 AnyValue) Boolean (Block (Call is x:73 Void))))
   (Let
     ^b8:21
-    (Fn (Let ^f:74 (Call FnType Int Int)) Boolean (Block (Call is f:74 Int))))
+    (Fn (Let ^f:74 (Call <> Mapper Int Int)) Boolean (Block (Call is f:74 Int))))
   (Let
     ^b9:22
     (Fn
@@ -1083,7 +1083,7 @@ error 308..315: Runtime type check from C to D can never succeed
 error 343..354: Runtime type check from Int32 to String can never succeed
 error 384..392: Runtime type check from Float64 to Int32 can never succeed
 error 431..441: Runtime type check from Int32 to Int64 can never succeed
-error 454..458: Void is only what a function returns, as f(): Void or fn (): Void; it is never a value's type
+error 454..458: Void is only what a function returns, as f(): Void; it is never a value's type
 error 471..472: Expected subtype of AnyValue?, but got Void
 error 471..479: Runtime type check from Void to Int32 can never succeed
 error 520..526: Unrelated types cannot be targeted with is or as runtime type checks: <[J]> from I
@@ -1093,25 +1093,25 @@ error 621..627: Unrelated types cannot be targeted with is or as runtime type ch
 error 654..662: Unrelated types cannot be targeted with is or as runtime type checks: <[Int32]> from I
 error 690..697: Unrelated types cannot be targeted with is or as runtime type checks: <[J]> from I?
 error 731..740: Unrelated types cannot be targeted with is or as runtime type checks: <[Void]> from AnyValue
-error 779..787: Unrelated types cannot be targeted with is or as runtime type checks: <[Int32]> from fn (Int32): Int32
-error 842..843: Unrelated types cannot be targeted with is or as runtime type checks: <[J]> from I
-error 961..972: Types marked @mayDowncastTo(false) cannot be targeted with is or as runtime type checks because they may not be distinct on all backends: <[String]> from AnyValue
-error 1007..1015: Types marked @mayDowncastTo(false) cannot be targeted with is or as runtime type checks because they may not be distinct on all backends: <[Int32]> from AnyValue?
-error 1049..1060: Types marked @mayDowncastTo(false) cannot be targeted with is or as runtime type checks because they may not be distinct on all backends: <[String]> from AnyValue
-error 1128..1134: Type parameters cannot be targeted with is or as runtime type checks, because a type argument's run-time type can't be checked: <[T]> from AnyValue
-error 1164..1170: Unrelated types cannot be targeted with is or as runtime type checks: <[T]> from I
-error 1210..1216: Type parameters cannot be targeted with is or as runtime type checks, because a type argument's run-time type can't be checked: <[T]> from I
-error 1268..1274: Type parameters cannot be targeted with is or as runtime type checks, because a type argument's run-time type can't be checked: <[T]> from AnyValue?
-hint 1362..1370: Unnecessary type check to Int32 from expression with type Int32 which is a subtype
-hint 1397..1403: Unnecessary type check to I from expression with type D which is a subtype
-hint 1424..1430: Unnecessary type check to D from expression with type D which is a subtype
-hint 1462..1474: Unnecessary type check to String? from expression with type String which is a subtype
-hint 1508..1521: Unnecessary type check to AnyValue from expression with type AnyValue which is a subtype
-hint 1634..1646: Unnecessary type check to String? from expression with type String? which is a subtype
-hint 1989..2000: Unnecessary type check to String from expression with type String which is a subtype
-error 2023..2031: Runtime type check from String to Int32 can never succeed
-error 2054..2062: Types marked @mayDowncastTo(false) cannot be targeted with is or as runtime type checks because they may not be distinct on all backends: <[Int32]> from AnyValue
-error 2189..2195: Unrelated types cannot be targeted with is or as runtime type checks: <[J]> from I
+error 782..790: Unrelated types cannot be targeted with is or as runtime type checks: <[Int32]> from Mapper<Int32, Int32>
+error 845..846: Unrelated types cannot be targeted with is or as runtime type checks: <[J]> from I
+error 964..975: Types marked @mayDowncastTo(false) cannot be targeted with is or as runtime type checks because they may not be distinct on all backends: <[String]> from AnyValue
+error 1010..1018: Types marked @mayDowncastTo(false) cannot be targeted with is or as runtime type checks because they may not be distinct on all backends: <[Int32]> from AnyValue?
+error 1052..1063: Types marked @mayDowncastTo(false) cannot be targeted with is or as runtime type checks because they may not be distinct on all backends: <[String]> from AnyValue
+error 1131..1137: Type parameters cannot be targeted with is or as runtime type checks, because a type argument's run-time type can't be checked: <[T]> from AnyValue
+error 1167..1173: Unrelated types cannot be targeted with is or as runtime type checks: <[T]> from I
+error 1213..1219: Type parameters cannot be targeted with is or as runtime type checks, because a type argument's run-time type can't be checked: <[T]> from I
+error 1271..1277: Type parameters cannot be targeted with is or as runtime type checks, because a type argument's run-time type can't be checked: <[T]> from AnyValue?
+hint 1365..1373: Unnecessary type check to Int32 from expression with type Int32 which is a subtype
+hint 1400..1406: Unnecessary type check to I from expression with type D which is a subtype
+hint 1427..1433: Unnecessary type check to D from expression with type D which is a subtype
+hint 1465..1477: Unnecessary type check to String? from expression with type String which is a subtype
+hint 1511..1524: Unnecessary type check to AnyValue from expression with type AnyValue which is a subtype
+hint 1637..1649: Unnecessary type check to String? from expression with type String? which is a subtype
+hint 1992..2003: Unnecessary type check to String from expression with type String which is a subtype
+error 2026..2034: Runtime type check from String to Int32 can never succeed
+error 2057..2065: Types marked @mayDowncastTo(false) cannot be targeted with is or as runtime type checks because they may not be distinct on all backends: <[Int32]> from AnyValue
+error 2192..2198: Unrelated types cannot be targeted with is or as runtime type checks: <[J]> from I
 
 === as may bubble
 interface I {}

@@ -263,6 +263,26 @@ impl Parser {
             && self.node_text(callee_children[0]) == Some("mixin")
     }
 
+    /// Whether the stack element at `i` is a closed `fn (…)` or
+    /// `fn<T>(…)`: a function literal's or type's head.
+    fn is_fn_group(&self, i: usize) -> bool {
+        let el = &self.stack[i];
+        if el.op != Operator::Paren || self.element_needs_close(i) {
+            return false;
+        }
+        let Some(&(mut callee)) = el.children.first() else {
+            return false;
+        };
+        let angle = self.tree.op(callee) == Some(Operator::Angle);
+        if let (true, Some(&head)) = (angle, self.tree.children(callee).first()) {
+            callee = head;
+        }
+        let words = self.tree.children(callee);
+        self.tree.op(callee) == Some(Operator::Leaf)
+            && words.len() == 1
+            && self.node_text(words[0]) == Some("fn")
+    }
+
     fn shape(&self, op: Operator, children: &[NodeId], eventual: usize) -> Shape {
         Shape {
             op,
@@ -705,6 +725,12 @@ impl Parser {
             if token.may_bracket != op.closer() {
                 // Like `<` as less-than rather than an angle bracket.
                 continue;
+            }
+            // `fn (x: Int): R` keeps its `: R`, after an operator too, so
+            // `m ?? fn (x: Int): R { … }` is `m ?? (fn (x: Int): R { … })`.
+            if op == Operator::HighColon && self.is_fn_group(self.stack.len() - 1) {
+                self.swap_top_into_new(op, 0);
+                return true;
             }
             let candidate = self.candidate(op, None);
             let mut left = None;

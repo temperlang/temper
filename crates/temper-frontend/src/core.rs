@@ -35,7 +35,7 @@
 //! A type parameter is a `Let` with the role [`ROLE_TYPE_PARAM`], whose
 //! type, if any, is its bound (`T extends Bound`).
 
-use temper_syntax::tree::{NodeId, Tree};
+use temper_syntax::tree::{NodeId, NodeKind, Tree};
 
 /// A `Let` that may be assigned again.
 pub const LET_VAR: u32 = 1;
@@ -168,6 +168,18 @@ pub fn let_parts(tree: &Tree, node: NodeId) -> (NodeId, Option<NodeId>, Option<N
     let ty = next(flags & LET_TYPE != 0);
     let init = next(flags & LET_INIT != 0);
     (children[0], ty, init)
+}
+
+/// The `Fn` of a `Let` that declares a function, as `let f(…) { … }` or
+/// a method: one initialized by a `Fn`, neither `var` nor typed, as `let
+/// p: Pred = fn (x) { … }` holds a value of its `@fun` interface.
+pub fn declared_fn(tree: &Tree, node: NodeId) -> Option<NodeId> {
+    if tree.kind(node) != NodeKind::Let || tree.data(node) & (LET_VAR | LET_TYPE) != 0 {
+        return None;
+    }
+    let_parts(tree, node)
+        .2
+        .filter(|&f| tree.kind(f) == NodeKind::Fn)
 }
 
 /// A `Fn`'s parameters, return type and body, if it has one.

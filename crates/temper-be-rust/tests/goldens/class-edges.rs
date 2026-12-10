@@ -24,6 +24,9 @@ pub(crate) fn init() -> temper_core::Result<()> {
             println!("{} {}", b.count(), b.0.twice);
             let q = temper_core::cast::<Person>(n.clone()).ok_or_else(temper_core::Error::new)?;
             println!("{}", q.0.title);
+            DUO__NONE
+                .set(Arc::new("nobody".to_string()))
+                .unwrap_or_else(|_| panic!());
             println!("{}", Duo::new(p.clone(), None, None::<Arc<String>>).names());
             println!(
                 "{}",
@@ -37,6 +40,11 @@ pub(crate) fn init() -> temper_core::Result<()> {
             println!(
                 "{}",
                 Duo::new(p.clone(), Some(q.clone()), Some(" + ")).names()
+            );
+            println!(
+                "{} {}",
+                Duo::none(),
+                Duo::pair_up(p.clone(), Person::new("Di", "Ms")).names()
             );
             Ok(())
         })
@@ -277,6 +285,8 @@ struct DuoStruct<T: NamedTrait + Clone + Send + Sync + 'static> {
 #[derive(Clone)]
 pub struct Duo<T: NamedTrait + Clone + Send + Sync + 'static>(Arc<DuoStruct<T>>);
 
+static DUO__NONE: OnceLock<Arc<String>> = OnceLock::new();
+
 impl<T: NamedTrait + Clone + Send + Sync + 'static> Duo<T> {
     pub fn new(first: T, second: Option<T>, joiner: Option<impl ToArcString>) -> Duo<T> {
         let joiner = joiner.map(|x| x.to_arc_string());
@@ -312,6 +322,16 @@ impl<T: NamedTrait + Clone + Send + Sync + 'static> Duo<T> {
 
     pub fn joiner(&self) -> Arc<String> {
         self.0.joiner.clone()
+    }
+}
+
+impl Duo<Named> {
+    pub fn none() -> Arc<String> {
+        crate::support::initialized(|| DUO__NONE.get()).clone()
+    }
+
+    pub fn pair_up<U: NamedTrait + Clone + Send + Sync + 'static>(a: U, b: U) -> Duo<U> {
+        Duo::new(a.clone(), Some(b.clone()), None::<Arc<String>>)
     }
 }
 

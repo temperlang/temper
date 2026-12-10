@@ -31,6 +31,9 @@ struct Patch;
 struct DiffPath;
 
 template <class T>
+using Equivalence = std::function<bool(T a, T b)>;
+
+template <class T>
 struct Change : public std::enable_shared_from_this<Change<T>> {
   temper::core::Str type;
   int32_t leftIndex;
@@ -121,7 +124,7 @@ std::shared_ptr<std::vector<std::shared_ptr<Change<T>>>> Patch<T>::get_changes()
 }
 
 template <class T>
-std::shared_ptr<Patch<T>> diff(std::shared_ptr<std::vector<T>> const & left, std::shared_ptr<std::vector<T>> const & right, std::function<bool(T, T)> const & eq) {
+std::shared_ptr<Patch<T>> diff(std::shared_ptr<std::vector<T>> const & left, std::shared_ptr<std::vector<T>> const & right, Equivalence<T> const & eq) {
   global_init_init();
   int32_t leftLength = temper::core::List::length<T>(left);
   int32_t rightLength = temper::core::List::length<T>(right);

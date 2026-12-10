@@ -68,9 +68,10 @@ impl Translator<'_> {
                 let saved = (
                     std::mem::take(&mut self.loops),
                     std::mem::take(&mut self.labels),
+                    self.returns.take(),
                 );
                 let stmts = self.stmts(body);
-                (self.loops, self.labels) = saved;
+                (self.loops, self.labels, self.returns) = saved;
                 let mut stmts = stmts?;
                 if result == TypeId::VOID && stmts.last() == Some(&Stmt::Return(None)) {
                     stmts.pop();

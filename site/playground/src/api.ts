@@ -166,6 +166,8 @@ export interface HoverInfo {
   kind: string | null;
   type: string | null;
   doc: string | null;
+  /** A `@fun` interface's, or a value of one's: its `apply`'s shape, as `IntOp = fn (x: Int32): Int32`. */
+  shape: string | null;
 }
 
 /** A span in the source, as UTF-16 offsets. */
@@ -191,6 +193,7 @@ export function toHover(value: Json): HoverInfo | null {
     kind: strOrNull(value.kind, "kind"),
     type: strOrNull(value.type, "type"),
     doc: strOrNull(value.doc, "doc"),
+    shape: strOrNull(value.shape, "shape"),
   };
 }
 

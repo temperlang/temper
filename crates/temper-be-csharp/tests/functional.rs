@@ -363,6 +363,68 @@ fn test_class_helpers_once() {
     });
 }
 
+/// A non-generic `@fun` interface is a file's `using` alias of its
+/// delegate, but not where its name is another declaration's too (a
+/// function `shown`'s `Shown`, core's `Listed`), whose alias would hide
+/// it, nor a generic one, as C#'s aliases take no type parameters.
+#[test]
+fn fun_aliases_only_unclashed() {
+    kit::with_stack(|| {
+        let text = "# Aliased\n\n    @fun interface IntOp(x: Int): Int;\n    @fun interface Shown(x: Int): String;\n    @fun interface Listed(x: Int): Int;\n    @fun interface Pick<T>(a: T, b: T): T;\n    let shown(x: Int): String { x.toString() }\n    export let all(f: IntOp, g: Shown, h: Listed, p: Pick<Int>): String { \"${g(p(f(1), h(2)))}${shown(3)}\" }\n";
+        let case = Case::inline("aliased", "aliased.temper.md", text, Vec::new());
+        let files = generate(&case);
+        let global = (files.iter())
+            .find(|f| f.path.ends_with("/AliasedGlobal.cs"))
+            .unwrap();
+        let text = &global.text;
+        let aliases: Vec<&str> = (text.lines())
+            .filter(|l| l.starts_with("using ") && l.contains(" = "))
+            .collect();
+        assert_eq!(aliases, ["using IntOp = System.Func<int, int>;"], "{text}");
+        let all = "All(IntOp f, Func<int, string> g, Func<int, int> h, Func<int, int, int> p)";
+        assert!(text.contains(all), "{text}");
+    });
+}
+
+/// What takes a `@fun` interface has an XML doc `<param>` (a property,
+/// `<value>`; what returns one, `<returns>`) with the interface's signature as C# writes a delegate's:
+/// its C# result (`void` for an `Action`), its name, with a generic
+/// one's type arguments as this use binds them, and its parameters' C#
+/// types and names, escaped for XML.
+#[test]
+fn fun_docs_read_as_signatures() {
+    kit::with_stack(|| {
+        let text = "# Documented\n\n    export @fun interface IntOp(x: Int): Int;\n    export @fun interface Sink(text: String): Void;\n    export @fun interface Pick<T>(a: T, b: T): T;\n    export @fun interface Lister(code: String, base: Int): List<String>?;\n    export let all(f: IntOp, s: Sink, p: Pick<Int>, l: Lister): Void { s(\"${f(p(1, 2))}\"); l(\"\", 3); }\n    export let picked<T>(p: Pick<T>, x: T): T { p(x, x) }\n    export let twice(g: IntOp): IntOp { fn (x) { g(g(x)) } }\n    export class Holder(public op: IntOp) {}\n";
+        let case = Case::inline("documented", "documented.temper.md", text, Vec::new());
+        let files = generate(&case);
+        let docs: Vec<&str> = (files.iter())
+            .filter(|f| f.path.ends_with(".cs"))
+            .flat_map(|f| f.text.lines())
+            .map(str::trim)
+            .filter(|l| {
+                ["/// <param", "/// <value", "/// <returns"]
+                    .iter()
+                    .any(|s| l.starts_with(s))
+            })
+            .collect();
+        let want = [
+            "/// <param name=\"f\"><c>int IntOp(int x)</c></param>",
+            "/// <param name=\"s\"><c>void Sink(string text)</c></param>",
+            "/// <param name=\"p\"><c>int Pick&lt;int&gt;(int a, int b)</c></param>",
+            "/// <param name=\"l\"><c>IReadOnlyList&lt;string&gt;? Lister(string code, int @base)</c></param>",
+            "/// <param name=\"p\"><c>T Pick&lt;T&gt;(T a, T b)</c></param>",
+            "/// <param name=\"g\"><c>int IntOp(int x)</c></param>",
+            "/// <returns><c>int IntOp(int x)</c></returns>",
+            "/// <param name=\"op\"><c>int IntOp(int x)</c></param>",
+            "/// <value><c>int IntOp(int x)</c></value>",
+        ];
+        for line in want {
+            assert!(docs.contains(&line), "{line} not in {docs:#?}");
+        }
+        assert_eq!(docs.len(), want.len(), "{docs:#?}");
+    });
+}
+
 /// Host code a library needs but lacks fails its translation, naming the
 /// file, rather than C#'s compiler.
 #[test]
@@ -963,8 +1025,12 @@ fn runs() {
         // standard way: it `await`s generated promises, resuming outside
         // any turn, also with a runner of its own, blocks on one inside a
         // turn, which fails clearly, and
-        // loops over a generated generator with `foreach`, which a failed
-        // step leaves done.
+        // loops over a generated generator with `foreach`, passing an
+        // `Action<int>` for the library's fun interface, passes a
+        // `Func<int, bool>` for core's `Predicate`, a `Comparison<int>`,
+        // a lambda for a 17-parameter delegate, calls a role Temper made,
+        // shows that `orelse` catches a host callback's exception, and a
+        // failed step leaves a generator done.
         if let Some(case) = cases.iter().find(|c| c.key == "async-turns") {
             let source = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/host/Interop.cs");
             let interop = bin.join("Interop.dll");
@@ -982,20 +1048,21 @@ fn runs() {
                 String::from_utf8_lossy(&build.stdout)
             );
             fs::write(bin.join("Interop.runtimeconfig.json"), RUNTIME_CONFIG).unwrap();
+            let host = [
+                "await 2, in a turn False",
+                "runner 6 True",
+                "in a turn: True",
+                "foreach 0,1,2",
+                "passing 2,3 2",
+                "shapes 3,2,1 #1,#2 3 18 17 True",
+                "guarded 6 -1",
+                "failed step",
+                "then done True",
+                "fibonacci 0,1,1,2,3,5,8,13",
+                "collatz 7,22,11,34,17,52,26,13,40,20,10,5,16,8,4,2,1",
+            ];
             let expected: Vec<String> = (case.expected.iter().cloned())
-                .chain(
-                    [
-                        "await 2, in a turn False",
-                        "runner 6 True",
-                        "in a turn: True",
-                        "foreach 0,1,2",
-                        "failed step",
-                        "then done True",
-                        "fibonacci 0,1,1,2,3,5,8,13",
-                        "collatz 7,22,11,34,17,52,26,13,40,20,10,5,16,8,4,2,1",
-                    ]
-                    .map(String::from),
-                )
+                .chain(host.map(String::from))
                 .collect();
             run("host interop", &interop, &[], &expected);
         }

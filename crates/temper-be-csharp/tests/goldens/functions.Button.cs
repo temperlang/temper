@@ -1,14 +1,15 @@
-using System;
 using System.Globalization;
+using Counter = System.Func<int>;
 
 namespace Functions;
 
 internal class Button
 {
     private readonly string label;
-    private readonly Func<int> onPress;
+    private readonly Counter onPress;
 
-    public Button(string label, Func<int> onPress)
+    /// <param name="onPress"><c>int Counter()</c></param>
+    public Button(string label, Counter onPress)
     {
         this.label = label;
         this.onPress = onPress;
@@ -22,7 +23,8 @@ internal class Button
         }
     }
 
-    public Func<int> OnPress
+    /// <value><c>int Counter()</c></value>
+    public Counter OnPress
     {
         get
         {

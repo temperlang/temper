@@ -152,6 +152,41 @@ pub(crate) fn indirect(ty: &str) -> bool {
     ty.starts_with("std::shared_ptr<") || ty.starts_with("std::function<") || ty == "core::Str"
 }
 
+impl Translator<'_> {
+    /// [`indirect`], or one of the `@fun` interfaces' aliases.
+    pub(crate) fn indirect(&self, ty: &str) -> bool {
+        indirect(ty) || self.fun_aliases.borrow().contains(ty)
+    }
+
+    /// A `@fun` interface's alias, as the header has it, `using IntOp =
+    /// std::function<int32_t(int32_t x)>;`, its `apply`'s parameters
+    /// named, after its `template` line if it's generic.
+    fn fun_alias_line(&self, decl: DeclId) -> R<String> {
+        let Some(apply) = temper_tmpl::analysis::fun_apply(self.p, decl) else {
+            return not_yet("a @fun interface without its apply");
+        };
+        let params = temper_tmpl::analysis::param_names(self.p, apply);
+        let ty = self.named_function_type(self.p.decls.get(apply).ty, &params)?;
+        let names: Vec<String> = (self.p.decls.type_params(decl).iter())
+            .map(|&t| format!("class {}", self.p.name(t)))
+            .collect();
+        let template = match names.is_empty() {
+            true => String::new(),
+            false => format!("template <{}>\n", names.join(", ")),
+        };
+        let line = format!("{template}using {} = {ty};\n", self.name(decl));
+        Ok(crate::tree::spell_core(&line))
+    }
+
+    /// Whether a `@fun` interface is a `using` alias of its function
+    /// type's `std::function`, as host code names it: all but core's.
+    pub(crate) fn fun_alias(&self, decl: DeclId) -> bool {
+        let p = self.p;
+        p.decls.get(decl).facts.contains(Facts::FUN)
+            && !(is_external(p, decl) && library_of(p, decl) == "core")
+    }
+}
+
 /// A module translated: its `.cpp`, and what its header declares.
 pub struct Translated {
     pub source: tree::Source,
@@ -228,6 +263,10 @@ pub struct Exported {
 
 pub struct Translator<'a> {
     p: &'a Program,
+    /// The `@fun` interfaces' aliases as [`Translator::ty`] wrote them,
+    /// `IntOp`, `ns::Mapping<int32_t, int32_t>`, each a `std::function`,
+    /// which [`Translator::indirect`] passes by `const &`.
+    fun_aliases: std::cell::RefCell<HashSet<String>>,
     /// For a method that overrides one taking a type parameter's value,
     /// as `doEvent(e: EVENT)`, the parameters, by index, that it takes by
     /// value too, as the method it overrides must (`EVENT e`, where
@@ -292,6 +331,9 @@ pub struct Translator<'a> {
     /// What `this` is in the member being translated: `this`, or the
     /// `shared_ptr` that holds it, `self`.
     this_expr: Option<Expr>,
+    /// Its type where it's a local `shared_ptr`, as a group's field
+    /// holding it is declared.
+    this_ty: Option<String>,
     /// Whether translating a constructor, which returns `self`.
     in_ctor: bool,
     /// Parameters and locals renamed so as not to shadow a field.
@@ -359,6 +401,7 @@ impl<'a> Translator<'a> {
         }
         Translator {
             p,
+            fun_aliases: Default::default(),
             names,
             qnames: QNames::derive(p),
             // Calls reach other modules' functions, so effects are the
@@ -390,6 +433,7 @@ impl<'a> Translator<'a> {
             class_nodes,
             class: None,
             this_expr: None,
+            this_ty: None,
             in_ctor: false,
             renamed: HashMap::new(),
             read_locals: None,
@@ -577,7 +621,14 @@ impl<'a> Translator<'a> {
                 Scalar::Type => "std::type_index",
             }
             .to_string(),
-            // A `@fun` interface is its function type's `std::function`.
+            // A `@fun` interface is its alias of its function type's
+            // `std::function`; core's is that `std::function`.
+            TypeData::Nominal { decl, args } if self.fun_alias(decl) => {
+                let args = self.template_args(self.p.types.list(args))?;
+                let text = format!("{}{args}", self.top_name(decl));
+                self.fun_aliases.borrow_mut().insert(text.clone());
+                text
+            }
             TypeData::Nominal { decl, .. } if self.p.decls.get(decl).facts.contains(Facts::FUN) => {
                 self.function_type(ty)?
             }
@@ -780,6 +831,7 @@ impl<'a> Translator<'a> {
         // Classes' and interfaces' structs, the library's and the tests'.
         let mut structs = Vec::new();
         let mut test_structs = Vec::new();
+        let (mut aliases, mut test_aliases) = (Vec::new(), Vec::new());
         // Exported templates and generic classes' members, defined in the
         // header, where others may instantiate them, each with whether
         // only tests reach it.
@@ -951,6 +1003,15 @@ impl<'a> Translator<'a> {
                             exported_functions.push(header_signature(&f));
                         }
                         functions.push(tests_only(Item::Function(f), only || tests));
+                    }
+                }
+                // A `@fun` interface is a `using` alias of its function
+                // type's `std::function`, after the structs' declarations.
+                Node::Interface { decl, .. } if self.fun_alias(decl) => {
+                    let alias = self.fun_alias_line(decl)?;
+                    match tests {
+                        true => test_aliases.push(alias),
+                        false => aliases.push(alias),
                     }
                 }
                 Node::Class { decl, .. } | Node::Interface { decl, .. } => {
@@ -1213,10 +1274,10 @@ impl<'a> Translator<'a> {
             test_includes,
             test_prototypes,
             kept_for_tests,
-            classes: host_class_names(&host_classes) + &classes::structs(p, structs),
+            classes: host_class_names(&host_classes) + &classes::structs(p, structs, &aliases),
             templates,
             tests: TestHeader {
-                classes: classes::structs(p, test_structs),
+                classes: classes::structs(p, test_structs, &test_aliases),
                 template_storage: test_template_storage,
                 functions: test_header_functions,
                 templates: test_templates,
@@ -1385,7 +1446,7 @@ impl<'a> Translator<'a> {
                 // `const &`, as Kotlin passes one that's never assigned;
                 // callers name what a call could change
                 // ([`operands`](Self::operands)).
-                let by_ref = indirect(&ty) && !self.by_value.get(i).copied().unwrap_or(false);
+                let by_ref = self.indirect(&ty) && !self.by_value.get(i).copied().unwrap_or(false);
                 if by_ref && !assigned.contains(&decl) {
                     ty.push_str(" const &");
                 }
@@ -1413,18 +1474,21 @@ impl<'a> Translator<'a> {
         let mut prelude = Vec::new();
         self.in_ctor = ctor;
         self.this_expr = None;
+        self.this_ty = None;
         let constant = method && !self.mutating.contains(&self.name(decl));
         if let Some(class) = self.class.as_ref().map(|c| c.decl) {
             let class_name = self.class_ref(class);
             let generic = !p.decls.type_params(class).is_empty();
             if ctor {
                 let name = self.fresh_local("self");
+                let ty = format!("std::shared_ptr<{class_name}>");
                 prelude.push(Stmt::Local {
-                    ty: format!("std::shared_ptr<{class_name}>"),
+                    ty: ty.clone(),
                     name: name.clone(),
                     value: Some(Expr::name(format!("std::make_shared<{class_name}>")).call(vec![])),
                 });
                 self.this_expr = Some(Expr::name(name));
+                self.this_ty = Some(ty);
             } else if method && uses_this {
                 if classes::holds_this(p, body) {
                     let name = self.fresh_local("self");
@@ -1451,6 +1515,7 @@ impl<'a> Translator<'a> {
                         }),
                     });
                     self.this_expr = Some(Expr::name(name));
+                    self.this_ty = Some(format!("std::shared_ptr<{pointee}>"));
                 } else {
                     self.this_expr = Some(Expr::name("this"));
                 }
@@ -1566,7 +1631,7 @@ impl<'a> Translator<'a> {
         for &param in p.nodes.list(params) {
             if let Node::Param { decl: param } = p.nodes.get(param) {
                 let mut ty = self.ty(p.decls.get(param).ty)?;
-                if indirect(&ty) {
+                if self.indirect(&ty) {
                     ty.push_str(" const &");
                 }
                 ps.push((ty, self.name(param)));
@@ -1649,7 +1714,7 @@ impl<'a> Translator<'a> {
         for &param in p.nodes.list(params) {
             if let Node::Param { decl: param } = p.nodes.get(param) {
                 let mut ty = self.ty(p.decls.get(param).ty)?;
-                if indirect(&ty) {
+                if self.indirect(&ty) {
                     ty.push_str(" const &");
                 }
                 ps.push((ty, self.name(param)));
@@ -2556,7 +2621,7 @@ impl<'a> Translator<'a> {
             }
         }
         matches!(p.nodes.get(id), Node::GetField { .. })
-            && self.ty(p.nodes.ty(id)).is_ok_and(|t| indirect(&t))
+            && self.ty(p.nodes.ty(id)).is_ok_and(|t| self.indirect(&t))
             && changes(p, id)
     }
 
@@ -2850,11 +2915,18 @@ impl<'a> Translator<'a> {
             // A class's `shared_ptr` converts to its interfaces' through
             // the runtime's `to_base` where it's never null (`base_of`),
             // and itself where it may be. A builtin value as an
-            // `AnyValue`, boxed, as Kotlin's; a string as the `core::Str`
-            // it is.
+            // `AnyValue`, boxed, as Kotlin's, as is a function value; a
+            // string as the `core::Str` it is.
             Node::Upcast { value }
                 if p.types.non_null(p.nodes.ty(id)) == TypeId::ANY_VALUE
-                    && matches!(p.types.get(p.nodes.ty(value)), TypeData::Scalar(_)) =>
+                    && (matches!(
+                        p.types.get(p.types.non_null(p.nodes.ty(value))),
+                        TypeData::Scalar(_)
+                    ) || temper_tmpl::analysis::fun_signature(
+                        p,
+                        p.types.non_null(p.nodes.ty(value)),
+                    )
+                    .is_some()) =>
             {
                 let v = self.expr(value)?.str_value();
                 self.core("any_box").call(vec![v])

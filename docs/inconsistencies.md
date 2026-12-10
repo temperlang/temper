@@ -35,7 +35,7 @@ page doesn't repeat those.
 | [I21](#i21-dateyearsbetween-with-the-later-date-first) | std/temporal | Negative, off by one | Fix std, or document |
 | [I22](#i22-named-groups-in-regular-expressions) | std/regex | `(?<name>…)` | Pick one syntax, or both |
 | [I23](#i23-integer-literals-too-big-for-int32) | builtins | Four bit examples wrap | Decide literal typing, then fix |
-| [I24](#i24-tutorial-examples-that-dont-run) | tutorial 3 | `fn` without a declared type; `do(fn …)` | Fix the examples, or the compiler |
+| [I24](#i24-tutorial-examples-that-dont-run) | tutorial 3 | `do(fn …)` | Fix the examples, or the compiler |
 | [I25](#i25-a-multi-quoted-strings-last-line-feed) | builtins, types | A `"` line's line feed at the string's end | Check Kotlin's rule, then fix one |
 
 ## Licensing and community
@@ -284,18 +284,14 @@ remove its `known` comment and its row here.
 ### I24: Tutorial examples that don't run
 
 The tutorial's REPL transcripts run as a test
-(`crates/temper-frontend/tests/repl_docs.rs`); two of
-[control flow](guide/tutorial/03-control-flow.md)'s examples are left
-out of it, as this compiler rejects them:
+(`crates/temper-frontend/tests/repl_docs.rs`); one of
+[control flow](guide/tutorial/03-control-flow.md)'s examples is left
+out of it, as this compiler rejects it:
 
-- `let areaPerPerimeter = fn (shape: Shape): Float64 { … }`: "needs a
-  declared type, such as a @fun interface, since a function literal
-  takes its type from the type wanted"
-  ([language.md](../notes/language.md), fun interfaces).
 - `do(fn () { … while(i < n, fn { … }); })`: "Use of builtin do is
   malformed".
 
-**Suggested:** decide whether the compiler should accept them, or show
+**Suggested:** decide whether the compiler should accept it, or show
 what it accepts in the tutorial.
 
 ### I25: A multi-quoted string's last line feed

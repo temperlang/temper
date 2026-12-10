@@ -326,7 +326,7 @@ function `<T>(T) -> Box<T>` of the constructor's parameters; and a
 generic method, `o.first(xs)` for `first<T>(items: List<T>): T`, its
 signature with the receiver's type arguments put in for its class's type
 parameters; and a builtin generic type's generic method, as `ls.map(f)`
-for core's `Listed.map<O>(transform: fn (T): O): List<O>`, likewise,
+for core's `Listed.map<O>(transform: Mapper<T, O>): List<O>`, likewise,
 with the method inherited as the receiver's type sees it ("Builtin
 types' members", below); status in [milestone-4.md](history/milestone-4.md).
 
@@ -517,10 +517,11 @@ milestone 4's target typing slice; status in
   place on move up one. Only a required parameter takes it, unless the
   other arguments cover all the required ones, and none does where there
   are more arguments than parameters. So `maybe(2) { x => … }`, for
-  `let maybe(f: fn (Int): Int, n: Int = 1)`, passes the block as `f` and
+  `let maybe(f: Mapper<Int, Int>, n: Int = 1)`, passes the block as `f` and
   `2` as `n`. Where that parameter is past the other arguments, those
   between take their defaults: `h(1) { … }`, for `let h(n: Int, s:
-  String = "d", g: (fn (): Void)? = null)`, passes the block as `g`
+  String = "d", g: Done? = null)`, for `@fun interface Done(): Void`,
+  passes the block as `g`
   (Kotlin crashes on this, a bug:
   [kotlin-differences.md](kotlin-differences.md#bugs-in-kotlin-temper)).
   Any function literal last counts, in parentheses too, as in Kotlin.
@@ -560,15 +561,16 @@ milestone 4's target typing slice; status in
   (Int32): Int32` is wanted is "Actual arguments do not match signature:
   (Int32, Int32) -> Int32 expected [Int32, Int32], but got [Int32,
   String]", as for any `+`.
-- **A literal's result never binds** a generic callee's type parameter:
-  as Kotlin, one that nothing else binds (other arguments, type
-  arguments, or the type the call's place wants) binds to its bound, so
-  `let m = ls.map { x => x * 2 }` is a `List<AnyValue>`, the literal a
-  `fn (Int32): AnyValue`, and `.filter { n => n > 2 }` after it an
-  error (2026-11-06; before, tempest left it unknown). Binding it from
-  the literal's result, as Kotlin's comments plan, would reject
-  programs Kotlin accepts, as type parameters are invariant (`let ys:
-  List<AnyValue> = m`), so it waits for Kotlin.
+- **A literal's result binds** a generic callee's type parameter that
+  only it gives (F5, 2026-12-04): its body is typed, its parameters
+  from the rest of the call, and its type binds the parameter's result,
+  so `let s = ls.map { x => x.toString() }` is a `List<String>`
+  (`literal_results`, with `Typing::solving_literals` against the
+  cycle). Not one its parameters name too, nor where the body gives no
+  value's type (`Void`, `null`, a jump): that one binds to its bound, as
+  Kotlin binds every one, so `ls.map { x => console.log(x) }` maps to
+  `AnyValue`s. Kotlin's `let m = ls.map { x => x * 2 }` is a
+  `List<AnyValue>`; tempest's a `List<Int32>`.
 - **Errors,** in Kotlin's words and at its positions: a literal without
   a declared return type whose result isn't the one wanted is "Expected
   subtype of Int32, but got String", at the result, where Kotlin's
@@ -584,8 +586,8 @@ milestone 4's target typing slice; status in
   Never<Empty>?", "but got Top"). A literal with a declared return type
   is checked as other functions are. A literal argument is checked
   against the parameter it's placed at, as other arguments are, at the
-  literal: `apply { (s: String): Int => 1 }`, for `apply(f: fn (Int):
-  Int)`, is "Expected subtype of fn (Int32): Int32, but got fn (String):
+  literal: `apply { (s: String): Int => 1 }`, for `apply(f: Mapper<Int,
+  Int>)`, is "Expected subtype of fn (Int32): Int32, but got fn (String):
   Int32", and `apply { x, y => x }` "… but got fn (Int32, AnyValue):
   Int32". The other arguments of a call with a trailing block are
   checked too, each at the parameter it's placed at. A generic call's
@@ -616,9 +618,10 @@ milestone 4's target typing slice; status in
   body is "Cannot bubble from a function without Bubble in its return
   type", as for a function that declares its return type ("What may
   bubble", below), so `apply { x => bubble() }`, `apply { x => x / 0
-  }`, and `eat { x => s.toInt32(); }`, for `eat(f: fn (Int): Void)`, are
+  }`, and `eat { x => s.toInt32(); }`, for `eat(f: Consumer<Int>)`, are
   reported, wherever the call is, even in a function that may bubble;
-  where it does, as for `applyB(f: fn (Int): Int throws Bubble)`, they
+  where it does, as for `applyB(f: IntThrower)`, with `@fun interface
+  IntThrower(x: Int): Int throws Bubble`, they
   aren't. A literal with no function type wanted isn't checked.
   Core's `forEach` takes its block at an `@inlineUnrealizedGoal`
   parameter, whose type tempest reads, but `ls.forEach { x => bubble();
@@ -678,6 +681,13 @@ the names together (language.md, "Object literals, not named arguments"):
 
 ## Function types
 
+Since bare function types are gone from the language ("Fun interfaces",
+below), function types are the compiler's: declared functions' and
+literals' signatures, and what a `@fun` interface stands for. Notes
+here write them as `fn (A): R`, as only the compiler sees them, and
+quote some messages from before 2026-12-02, which now show them in
+words.
+
 What tempest does today (`fn_subtype` in `types.rs`); status in
 [milestone-4.md](history/milestone-4.md). Kotlin Temper compares function types
 part by part, its parameters contravariant and its result covariant, as
@@ -705,15 +715,27 @@ Kotlin's words and at its positions, wherever a value's type is checked
   isn't a `fn (Int32): Dog`, nor `fn (Int32): Boolean` a `fn (Int32):
   Void`), judged as anywhere else, so `fn (Int32): List<Int32>` isn't a
   `fn (Int32): List<String>`.
+- **Fits soundly** (decided 2026-12-02, stricter than Kotlin): a part
+  fits only where it's known to be a subtype (`part_fits`), so not where
+  it only may be: `fn (String): Boolean` isn't a `fn (AnyValue):
+  Boolean`, though an `AnyValue` may hold a `String`, nor `fn (String):
+  AnyValue` a `fn (String): String`, nor `fn (List<Animal>): Int32` a
+  `fn (List<Dog>): Int32`, as type parameters are invariant. Kotlin
+  accepts these. Parts that are function types fit as function types;
+  unknown parts aren't reported here.
 
-What only that variance accepts, as `fn (Animal): Dog` for a `fn (Dog):
+What fits only by that variance, as `fn (Animal): Dog` for a `fn (Dog):
 Animal`, or `fn (Int32): Int32` for a `fn (Int32): Int32 throws Bubble`,
-isn't reported, but isn't known to be a subtype either, as for generic
-types ("Type parameters are invariant", above), until it's settled
-whether function types are invariant too; adapters could keep it working
-there (above, "To explore later"). As function types are interned, equal
+isn't reported, but isn't a subtype either: types don't vary ("Type
+parameters are invariant", above), so Rust and C++ needn't. A function
+literal takes the parameters of the type wanted, so tmpl gives it no
+adapter (its body widens what it reads); a reference or a conversion
+that only fits gets one in tmpl: a literal of the wanted signature that
+calls the function, or the value kept in a local first, widening what
+it passes and gives back (`to_tmpl_functions.rs`, `adapter`), which
+every backend writes as its own lambda. As function types are interned, equal
 ones are the same type. Function literals are checked as other values
-are, stored, returned (`let f: fn (Int): Boolean = fn (s: String):
+are, stored, returned (`let f: Predicate<Int> = fn (s: String):
 Boolean { … }`), or passed, but not yet as a generic call's arguments
 ("Function literals and target typing", below). A `@fun` interface's
 type is compared with a function type as the function type it stands
@@ -721,6 +743,17 @@ for, but never with another `@fun` interface's that way ("Fun
 interfaces", below).
 
 ## Fun interfaces
+
+Function types are named (F1, decided 2026-12-02): a bare function
+type, `fn (Int): Boolean`, written where a type goes, is an error,
+"`fn (Int): Boolean` isn't a type; use a @fun interface"
+(`check_bare_fn_type`); it's still typed as the function type it would
+be, so checking goes on.
+Function types stay inside the compiler, as declared functions' and
+literals' signatures; messages show one in words, "a function of
+Int32 returning Boolean", and where a mismatch is between functions
+and `@fun` interfaces, each interface with its `apply`'s shape,
+"Predicate<Int32> (apply(item: Int32): Boolean)" (`show_mismatch`).
 
 What tempest does today (`fun_subtype` in `types.rs`,
 `typing/fun_interfaces.rs`, and `typing/targets.rs`); status in
@@ -735,45 +768,165 @@ P(x: Int): Boolean;`: `@fun` is metadata plus the `apply` convention.
 - **Nominal** (decided 2026-10-29, a deliberate difference from Kotlin,
   which compares them as function types): a value of one `@fun`
   interface is never another's, even where their `apply`s' signatures
-  match. Where it would fit but for the names, the error suggests the
-  adapter, "A Pred isn't a Check; to adapt it, wrap it: `fn (y) { p(y)
-  }`", with the wanted `apply`'s parameter names, and the value's name
-  if it's a name (else `f`), at any site a value is checked, a generic
-  call's arguments included. Otherwise it's Kotlin's "Cannot assign to
-  IntPred from Pred". Of one declaration, they're compared as generic
-  types are. Backends may later collapse adapters where identity isn't
-  observed.
-- **Functions:** a function is a `@fun` interface's value, and such a
-  value a function, where the function types fit, compared part by part
-  ("Function types", above), as bare function types stay structural
-  until they're removed: `let p: Pred = isPos`, for `@fun interface
-  Pred(x: String): Boolean` and `isPos(n: Int): Boolean`, is "Cannot
-  assign to Pred from fn (Int32): Boolean", and `let f: fn (Int):
-  Boolean = p` "Cannot assign to fn (Int32): Boolean from Pred".
+  match. Of one declaration, they're compared as generic types are,
+  invariantly, so a `Mapper<AnyValue, Boolean>` isn't a `Mapper<String,
+  Boolean>`. Where it would fit but for the names or the type arguments,
+  the error suggests the conversion, "A Pred isn't a Check; to convert
+  it, write `Check(p)`", with the value as written, at any site a
+  value is checked, a generic call's arguments included. Otherwise it's
+  Kotlin's "Cannot assign to IntPred from Pred".
+- **Conversion** (spelled `Check(f)`, decided 2026-12-02, as Go
+  converts with `T(x)`): `Check(f)` makes a `Check` of any function
+  value whose function type fits `Check`'s `apply`: another interface's
+  value, a reference, or a literal, which takes the `apply`'s function
+  type as its type wanted. Settling makes it `new Check(f)`
+  (`fun_conversion_call`), typed as a constructor whose one parameter is
+  that function type (`constructor_type`), so a generic interface's type
+  arguments are given (`Mapper<Int, Boolean>(f)`, which settling makes
+  `new Mapper<Int, Boolean>(f)`) or solved as a generic class's are,
+  except that where the same interface is wanted, as in `let m:
+  Mapper<String, Boolean> = Mapper(m1)`, the type wanted gives them all,
+  and the value need only fit (`converted_type_args`). A mismatch is
+  "Expected subtype of a function of Int32 returning Boolean, but
+  got Sized (apply(s: String): Int32)", for a generic
+  interface too, not the compiler's signature. `new Check(f)` written out
+  is "Cannot instantiate abstract type Check; to convert a function to
+  it, write `Check(f)`", as Kotlin's for an interface with the fix. The
+  interpreter gives the value itself; tmpl gives a literal or reference
+  the interface as its type and another value `toFun(fromFun(f))`, which
+  backends write as nothing but Java's method reference and C#'s
+  wrapping; a value whose signature only fits gets an adapter (above,
+  "Function types"). Kotlin
+  rejects calling an interface's name.
+- **Core's names:** core declares `Mapper<T, R>`, `Predicate<T>`,
+  `Comparator<T>`, `Accumulator<A, T>`, `Consumer<T>`, `Supplier<T>`,
+  `EntryMapper<K, V, R>`, and `EntryConsumer<K, V>`
+  (`lib/core/functions.temper.md`, in the short form), which its members
+  take. As builtin types marked `@fun` in core
+  (`is_core_fun_interface`, read from core's text), each stands for its `apply`'s
+  signature, read from core (`builtin_fun_sig`), and is nominal,
+  invariant, and converted (`Predicate(p)`, `builtin_conversion_type`,
+  which binds a type parameter `apply` takes or gives as is from the
+  value's function type, or else to `AnyValue`) as a library's are.
+  Results that may be `Void` have their own names, so `R`, `A`, and
+  `Supplier`'s `T` are bounded by `AnyValue`. Without RFC 164's error
+  parameters none may bubble, so core's bubbling generator step and
+  std's test function have their own, `throws Bubble`: core's private
+  `GeneratorStep<YIELD>` and std's `TestFun`. A test's literal keeps its
+  function type, as the runner's call isn't typed. Kotlin's core has
+  none of these names.
+- **Functions:** a function is a `@fun` interface's value where its
+  function type fits, compared part by part ("Function types", above):
+  `let p: Pred = isPos`, for `@fun interface Pred(x: String): Boolean`
+  and `isPos(n: Int): Boolean`, is "Cannot assign to Pred (apply(x:
+  String): Boolean) from a function of Int32 returning Boolean".
 - **Target typed:** a function literal, `fn (…) { … }` or a trailing
   block, and a reference to a declared function or method (`isPos`,
   `k.isBig`, or a bare `isBig` in its class, but not a `var` or a
   parameter), takes the `@fun` interface its place wants as its type,
   where its function type fits, as Java types lambdas and method
   references: `keep(isPos)`, for `keep(p: Pred)`, passes `isPos` as a
-  `Pred`. A value already typed as one interface needs the adapter to
-  become another.
-- **A function literal with no type wanted** is an error for now: one
-  that initializes a `let` or `var` without a declared type, as `let f =
-  fn (x: Int): Boolean { x > 0 };`, is "f needs a declared type, such as
-  a @fun interface, since a function literal takes its type from the
-  type wanted". A declared function, `let f(x: Int): Boolean { … }`,
-  gives the same tree and is told apart by its source text. Only one
-  stage test in Kotlin's repo has one (`syntax-macro/let-of-fn`, twice),
-  none of the functional tests or libraries (2026-10-29).
+  `Pred`. A value already typed as one interface needs a conversion,
+  `Check(p)`, to become another.
+- **Generic references** (F5): a reference to a generic function or
+  method is specialized, its type parameters solved from the interface
+  wanted as a call's are from its arguments, `apply`'s parameters
+  first and its result for what they leave, so `id` where a
+  `Mapper<String, String>` is wanted is `id<String>`, and no function
+  value is itself generic (`typing/fun_interfaces.rs`,
+  `target_generic`). Type arguments may be given, `id<Int>`. One the
+  interface leaves unsolved is "Consumer<Int32> doesn't determine nop's
+  type parameter U; give its type arguments, as `nop<…>`"; a solution
+  outside a bound is reported as for a call. As a generic call's
+  argument, `ns.map(id)`, it's solved with the call: from what the
+  other arguments bind, then binding the rest by its specialized type
+  (`bind_references`). A typed `let` of one, `let m: Mapper<String,
+  String> = id`, is a value, so `m(x)` calls it as one, not `id`. tmpl
+  makes each an adapter, `fn (x) { id<String>(x) }`, and a method's
+  binds its receiver, computed once (`to_tmpl_functions.rs`).
+- **Typed `let`s hold values:** `let p: Pred = fn (x) { x > 0 };` is a
+  `Pred` value, not a declared function, at any level: it isn't
+  hoisted, and calls of it are calls of a value (`core::declared_fn`
+  tells a declared function, untyped and not `var`, from it). Its
+  literal sees the `let`'s name, so `let r: Pred = fn (x) { … r(x - 1)
+  … }` calls itself (`Settle::declare` makes a local visible from its
+  literal on, not only after its `let`); nothing before the `let` does,
+  nor a `var`'s literal, since the `var` may hold another value by then:
+  a local `var` is hidden until its declaration ends, and a module's in
+  its own initializer (`Symbol::hidden`), so either is "v has not been
+  declared" there.
+  tmpl needs nothing new: a non-`var` `let` of a literal is a local
+  function there, whatever its type, and one naming itself is a group
+  (`analysis::function_groups`), which Java and Rust write as a local
+  class or struct and C# as a local function. At module level, Java
+  reads a `final` static its initializer hasn't assigned yet through
+  the class, `Global.r`, since javac checks only simple names.
+- **An untyped `let` of a literal declares a function,** `let f = fn
+  (x: Int): Boolean { x > 0 };` exactly as `let f(x: Int): Boolean { …
+  }` does (F6, decided 2026-12-04, the short form's original intent):
+  settling expands its `fn` before declaring `f`, so both give one tree
+  (`Settle::expand_fn_init`), and it's visible through its block,
+  hoisted, exported, named `f` in hosts, needs the same types, and is a
+  value only by reference where a `@fun` interface is wanted. Kotlin's
+  `isFunctionDeclaration` treats it alike. Only there may a literal be
+  generic, `let id = fn<T> (x: T): T { x }`, as no function value is;
+  anywhere else, "A generic function literal can't be a value; give
+  apply's types instead" (`check_fun_wanted`).
+- **A function literal or reference with no interface wanted** is an
+  error (F5): a literal that initializes a `var` without a declared
+  type, as `var f = fn (x: Int): Boolean { x > 0 };`, or a reference that
+  initializes a `let` or `var` without one, as `let f = isPos;`, is "f
+  needs a declared @fun interface type, since a function literal (or
+  reference) has no type of its own". A `var
+  f(…) { … }` isn't a literal, told apart by its source text; an
+  import's binding, `let { isPos } = import(…)`, whose value is written
+  where its name is, isn't a reference. Elsewhere (`check_fun_wanted`),
+  one where `AnyValue` is wanted, in an untyped list literal, or for a
+  generic call's bare `T` that nothing else solves, as `keep(isPos)`, is
+  "A function literal (or isPos) needs a @fun interface type here, not
+  AnyValue" (or, where nothing is wanted, "…here: give it one, as in
+  `let p: Predicate<Int> = …`"). A call's own type wanted binds a bare
+  `T` before a function value would, so `let p: Pred = keep(isPos)`
+  passes `isPos` as a `Pred`, as `[]` and `null` take theirs
+  (`solve_call`). Not a builtin's block (`doPure { … }`), a test's body,
+  a conversion's argument, through branches too (`value_place`), a call
+  already in error, nor where another type is wanted, which reports the
+  mismatch. A generic call given type arguments, `ls.map<String> { x =>
+  … }` or `keep<Pred>(isPos)`, wants what they make its parameters for
+  every argument, and isn't folded (`solve_call`). Kotlin accepts these.
+- **`??` and branches:** a value whose branches have no common type is
+  checked branch by branch, through the block `p ?? q` makes, so `let w:
+  Step = p ?? inc` for `p: Pred?` is "Cannot assign to Step … from
+  Pred …" at `p` (t1496), and where another interface's value would
+  convert, as a `Pred` where a `Check` is wanted, its error suggests the
+  conversion there (`check_branch_adapters`). Where a conversion wants
+  its function type, branches with no common type that each fit it are
+  that type, so `Check(p ?? fn (x) { … })` converts either branch.
+- **Overloads** (F4): `@overload` methods of one name whose parameters
+  differ only in `@fun` interfaces' types, alike nullable, are an error
+  at the later one, "countC and countP, both @overload("count"), differ
+  only in @fun interfaces' types, which a host may see as one function
+  type" (`check_fun_overloads`), as a literal fits either.
 - **Other classes:** a function is no other class's or interface's
-  value, nor theirs a function, even a class's that extends a `@fun`
-  interface: `let f: fn (String): Boolean = new C()`, for `class C
-  extends Pred`, is "Cannot assign to fn (String): Boolean from C". An
+  value, nor theirs a function. No class or interface may extend a
+  `@fun` interface, as hosts' function types have no subtypes (decided
+  2026-12-02): `class C extends Pred` is "Class C may not extend @fun
+  interface Pred, a function type", and `C` is still no `Pred`. Kotlin
+  accepts the class. An
   interface written `interface Plain(x: Int): Int;` without `@fun` is an
   interface with an `apply` method, and no function's type.
 - **Calls:** a `@fun` interface's value is called as the function it
   stands for, so `p(1)` is "Expected subtype of String, but got Int32".
+  `p.apply(1)` is the same call (F2): tmpl and the interpreter make it
+  `p(1)` (`Settled::applied_fun`), so Java calls the interface's own
+  method (`test`, `applyAsInt`, …) and others call the function.
+- **No other members** (F2), as hosts' functions share none: `p.toString()`
+  is "Pred is a @fun interface, whose only member is apply, not
+  toString"; `p.apply` not called is "p.apply is only called, as
+  p.apply(…); for the function itself, use `p`"; and `p == q` (or
+  another comparison) is "Pred is a @fun interface, whose values don't
+  support infix `==`", not an identity comparison
+  (`check_fun_member`, `check_fun_operator`).
 - **Function literals and trailing blocks:** where a `@fun` interface is
   wanted, a function literal takes its types from the function type it
   stands for, as from a function type ("Function literals and target
@@ -787,11 +940,19 @@ P(x: Int): Boolean;`: `@fun` is metadata plus the `apply` convention.
   there ([kotlin-differences.md](kotlin-differences.md#bugs-in-kotlin-temper)).
 - **Declaration rules,** as Kotlin documents them (its `FunDecorator.kt`)
   but doesn't check, so backends may make one a named interface or a
-  plain function type: "@fun interface Sup may extend only AnyValue, not
+  plain function type: "@fun may mark only an interface, not class C";
+  "@fun interface Sup may extend only AnyValue, not
   Other"; "@fun interface Two may declare only an apply method, not
   method other" (or `property n`, `getter g`, `setter s`, `static k`);
   "@fun interface NoApply must declare an apply method"; and "@fun
-  interface Js may not be @json, which adds members". A type parameter
+  interface Js may not be @json, which adds members". Ours too, as
+  hosts' function types have no defaults or optional parameters and
+  their type aliases can't recurse: "@fun interface Body's apply is
+  abstract, so it can't have a body", "@fun interface Opt's apply may
+  not have an optional parameter, y", and "@fun interface A's signature may not name
+  A itself through B", directly, through other `@fun` interfaces, or
+  through type arguments (`List<Rec>`), but not through a class's
+  members (`fun_path`). A type parameter
   of `apply` is Kotlin's error for any interface's method, "Illegal type
   parameter T. Overridable methods don't allow generics".
 - **No `is` or `as`:** `x is Pred` and `x as Pred` are "@fun interfaces

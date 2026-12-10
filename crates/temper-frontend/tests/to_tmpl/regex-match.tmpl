@@ -6,8 +6,8 @@ uses std#1 0.0.0-alpha.0.0 {
       let data#67: RegexNode#26;
       method found#77(text: String): Boolean;
       method find#93(text: String, begin?: StringIndex#91?): Match#14 throws Bubble;
-      method replace#125(text: String, format: fn (Match#14): String): String;
-      method split#139(text: String): List#7<String>;
+      method replace#127(text: String, replacer: Replacer#125): String;
+      method split#141(text: String): List#7<String>;
     }
     class Match#14 {
       let full#110: Group#17;
@@ -21,7 +21,7 @@ uses std#1 0.0.0-alpha.0.0 {
     }
     interface RegexNode#26 {
       method compiled#52(): Regex#3;
-      method found#134(text: String): Boolean;
+      method found#136(text: String): Boolean;
     }
     class Or#40 extends RegexNode#26 {
       let items#89: List#7<RegexNode#26>;
@@ -60,10 +60,13 @@ uses std#1 0.0.0-alpha.0.0 {
       let max#123: Int32;
       constructor constructor#124(min: Int32, max: Int32): CodeRange#121;
     }
-    interface Special#135 extends RegexNode#26 {}
-    let Begin#136: Special#135;
-    let WordBoundary#137: Special#135;
-    let Dot#138: Special#135;
+    fun interface Replacer#125 {
+      method apply#126(match: Match#14): String;
+    }
+    interface Special#137 extends RegexNode#26 {}
+    let Begin#138: Special#137;
+    let WordBoundary#139: Special#137;
+    let Dot#140: Special#137;
   }
 }
 
@@ -93,7 +96,7 @@ uses `temper-core`#6 0.0.0-alpha.0.0 {
   }
   interface MapKey#114<EQ#115> {}
   class Map#117<K#118 extends MapKey#114<K#118>, V#119> extends Mapped#111<K#118, V#119> {}
-  connected fn getConsole#145(name?: String): Console#74;
+  connected fn getConsole#147(name?: String): Console#74;
 }
 
 module match#0 {
@@ -186,7 +189,7 @@ module match#0 {
   let comboLines#51: String;
 
   init {
-    init ~console#76 = getConsole#145(omitted);
+    init ~console#76 = getConsole#147(omitted);
     init regex#4 = ((upcast(new constructor#55((list((upcast(oneOrMore#57((upcast(new constructor#62((list((upcast(new constructor#65("ab"))): CodePart#59)): List#7<CodePart#59>, omitted))): RegexNode#26, omitted))): RegexNode#26, (upcast(new constructor#65("c"))): RegexNode#26)): List#7<RegexNode#26>))): RegexNode#26).compiled#52();
     init full#5 = entire#66(regex#4.data#67).compiled#52();
     init strings#11 = (list("abc", "ac", "bbabac", "ab", "dc", "acc", "cbc")): List#7<String>;
@@ -212,17 +215,17 @@ module match#0 {
     init second#21 = thing#18.find#93(multiText#19, (asNullable(first#20.full#110.end#102)): StringIndex#91?)^;
     ~console#76.log#75(%String.cat(%String.cat(%String.cat(%String.cat("Found both ", first#20.full#110.value#98), " and "), second#21.full#110.value#98), "."));
     init moreText#22 = "🌍aaabbcee🌎abcd🌏";
-    init replaced#23 = catcher#12.replace#125(moreText#22, (fn ~fn#126(match#127: Match#14): String {
-      let groups#128: Map#117<String, Group#17> = match#127.groups#120;
-      let option1#129: String = (orelse(groups#128.get#116("option1")^.value#98, "")): String;
-      let alphaOption2#130: String = (orelse(groups#128.get#116("alphaOption2")^.value#98, "")): String;
-      let begin#131: Int32 = moreText#22.countBetween#107(begin#109, match#127.full#110.begin#100);
-      return %String.cat(%String.cat(%String.cat(%String.cat("-", option1#129), alphaOption2#130), begin#131.toString#105(omitted)), "-");
-    }): fn (Match#14): String);
+    init replaced#23 = catcher#12.replace#127(moreText#22, (fn ~fn#128(match#129: Match#14): String {
+      let groups#130: Map#117<String, Group#17> = match#129.groups#120;
+      let option1#131: String = (orelse(groups#130.get#116("option1")^.value#98, "")): String;
+      let alphaOption2#132: String = (orelse(groups#130.get#116("alphaOption2")^.value#98, "")): String;
+      let begin#133: Int32 = moreText#22.countBetween#107(begin#109, match#129.full#110.begin#100);
+      return %String.cat(%String.cat(%String.cat(%String.cat("-", option1#131), alphaOption2#132), begin#133.toString#105(omitted)), "-");
+    }): Replacer#125);
     ~console#76.log#75(%String.cat("replaced: ", replaced#23));
-    init notReplaced#24 = catcher#12.replace#125("nope", (fn ~fn#132(match#133: Match#14): String {
+    init notReplaced#24 = catcher#12.replace#127("nope", (fn ~fn#134(match#135: Match#14): String {
       return "hi";
-    }): fn (Match#14): String);
+    }): Replacer#125);
     ~console#76.log#75(%String.cat("not replaced: ", notReplaced#24));
     init noMatch#25 = (orelse(catcher#12.find#93("not here", omitted)^.full#110.value#98, "sorry")): String;
     ~console#76.log#75(%String.cat("No match says ", noMatch#25));
@@ -230,10 +233,10 @@ module match#0 {
     init option1#28 = "ab";
     init option2#29 = "bc";
     init optionNone#30 = "cb";
-    ~console#76.log#75(%String.cat("or option 1: ", or#27.found#134(option1#28).toString#79()));
-    ~console#76.log#75(%String.cat("or option 2: ", or#27.found#134(option2#29).toString#79()));
-    ~console#76.log#75(%String.cat("or option none: ", or#27.found#134(optionNone#30).toString#79()));
-    init begin#31 = ((upcast(new constructor#55((list((upcast(Begin#136)): RegexNode#26, (upcast(new constructor#65("a"))): RegexNode#26)): List#7<RegexNode#26>))): RegexNode#26).compiled#52();
+    ~console#76.log#75(%String.cat("or option 1: ", or#27.found#136(option1#28).toString#79()));
+    ~console#76.log#75(%String.cat("or option 2: ", or#27.found#136(option2#29).toString#79()));
+    ~console#76.log#75(%String.cat("or option none: ", or#27.found#136(optionNone#30).toString#79()));
+    init begin#31 = ((upcast(new constructor#55((list((upcast(Begin#138)): RegexNode#26, (upcast(new constructor#65("a"))): RegexNode#26)): List#7<RegexNode#26>))): RegexNode#26).compiled#52();
     init beginsWithATrue#32 = "ab";
     init beginsWithAFalse#33 = "bab";
     ~console#76.log#75(%String.cat("begin true: ", begin#31.found#77(beginsWithATrue#32).toString#79()));
@@ -251,27 +254,27 @@ module match#0 {
     ~console#76.log#75(%String.cat("not space or >: ", ((upcast(new constructor#84((upcast(new constructor#62((list((upcast(new constructor#65("\t"))): CodePart#59, (upcast(new constructor#65("\n"))): CodePart#59, (upcast(new constructor#65(" "))): CodePart#59, (upcast(new constructor#65(">"))): CodePart#59)): List#7<CodePart#59>, (asNullable(true)): Boolean?))): RegexNode#26, 1, (null): Int32?, (asNullable(false)): Boolean?))): RegexNode#26).compiled#52().find#93("ab>c", omitted)^.full#110.value#98));
     init idStart#39 = ((upcast(new constructor#62((list((upcast(new constructor#124(97, 122))): CodePart#59, (upcast(new constructor#124(65, 90))): CodePart#59, (upcast(new constructor#65("_"))): CodePart#59)): List#7<CodePart#59>, (asNullable(false)): Boolean?))): RegexNode#26).compiled#52().data#67;
     init idContinue#41 = new constructor#90((list(idStart#39, ((upcast(new constructor#62((list((upcast(new constructor#124(48, 57))): CodePart#59)): List#7<CodePart#59>, (asNullable(false)): Boolean?))): RegexNode#26).compiled#52().data#67)): List#7<RegexNode#26>);
-    init word#42 = ((upcast(new constructor#55((list((upcast(WordBoundary#137)): RegexNode#26, idStart#39, (upcast(new constructor#84((upcast(idContinue#41)): RegexNode#26, 0, (null): Int32?, omitted))): RegexNode#26, (upcast(WordBoundary#137)): RegexNode#26)): List#7<RegexNode#26>))): RegexNode#26).compiled#52();
+    init word#42 = ((upcast(new constructor#55((list((upcast(WordBoundary#139)): RegexNode#26, idStart#39, (upcast(new constructor#84((upcast(idContinue#41)): RegexNode#26, 0, (null): Int32?, omitted))): RegexNode#26, (upcast(WordBoundary#139)): RegexNode#26)): List#7<RegexNode#26>))): RegexNode#26).compiled#52();
     init expected#43 = "def_456";
     init found#44 = word#42.find#93(%String.cat(%String.cat("123_abc ", expected#43), " ghi_789"), omitted)^.full#110.value#98;
     ~console#76.log#75(%String.cat("Found id: ", found#44));
     init stringToEscape#45 = "$(*^";
-    init regexWithInterpolatedString#46 = ((upcast(new constructor#55((list((upcast(Dot#138)): RegexNode#26, (upcast(new constructor#84((upcast(new constructor#65(stringToEscape#45))): RegexNode#26, 1, (null): Int32?, (asNullable(false)): Boolean?))): RegexNode#26, (upcast(Dot#138)): RegexNode#26)): List#7<RegexNode#26>))): RegexNode#26).compiled#52();
+    init regexWithInterpolatedString#46 = ((upcast(new constructor#55((list((upcast(Dot#140)): RegexNode#26, (upcast(new constructor#84((upcast(new constructor#65(stringToEscape#45))): RegexNode#26, 1, (null): Int32?, (asNullable(false)): Boolean?))): RegexNode#26, (upcast(Dot#140)): RegexNode#26)): List#7<RegexNode#26>))): RegexNode#26).compiled#52();
     init stringToEscapeAndMore#47 = %String.cat(%String.cat(%String.cat("a", stringToEscape#45), stringToEscape#45), "b");
     init escapedMatch#48 = regexWithInterpolatedString#46.find#93(stringToEscapeAndMore#47, omitted)^;
     ~console#76.log#75(escapedMatch#48.full#110.value#98);
-    init ownFullMatch#49 = ((upcast(new constructor#55((list((upcast(Dot#138)): RegexNode#26, (upcast(new constructor#88("full", (upcast(Dot#138)): RegexNode#26))): RegexNode#26)): List#7<RegexNode#26>))): RegexNode#26).compiled#52().find#93("ab", omitted)^;
+    init ownFullMatch#49 = ((upcast(new constructor#55((list((upcast(Dot#140)): RegexNode#26, (upcast(new constructor#88("full", (upcast(Dot#140)): RegexNode#26))): RegexNode#26)): List#7<RegexNode#26>))): RegexNode#26).compiled#52().find#93("ab", omitted)^;
     init ownFull#50 = ownFullMatch#49.groups#120.get#116("full")^.value#98;
     ~console#76.log#75(%String.cat(%String.cat(%String.cat("Own full: ", ownFull#50), " vs "), ownFullMatch#49.full#110.value#98));
     init comboLines#51 = "It was the best\nof times.\r\n\rIt was the worst of times.";
     {
-      let ~list#140: List#7<String> = ((upcast(new constructor#90((list((upcast(new constructor#65("\n"))): RegexNode#26, (upcast(new constructor#55((list((upcast(new constructor#65("\r"))): RegexNode#26, (upcast(new constructor#84((upcast(new constructor#65("\n"))): RegexNode#26, 0, (asNullable(1)): Int32?, (asNullable(false)): Boolean?))): RegexNode#26)): List#7<RegexNode#26>))): RegexNode#26)): List#7<RegexNode#26>))): RegexNode#26).compiled#52().split#139(comboLines#51);
-      let ~length#141: Int32 = ~list#140.length#68();
-      var ~i#142: Int32 = 0;
-      ~loop#143: while (%Int32.lt(~i#142, ~length#141)) {
-        let line#144: String = ~list#140.get#69(~i#142);
-        ~i#142 = %Int32.add(~i#142, 1);
-        ~console#76.log#75(%String.cat(line#144, ";"));
+      let ~list#142: List#7<String> = ((upcast(new constructor#90((list((upcast(new constructor#65("\n"))): RegexNode#26, (upcast(new constructor#55((list((upcast(new constructor#65("\r"))): RegexNode#26, (upcast(new constructor#84((upcast(new constructor#65("\n"))): RegexNode#26, 0, (asNullable(1)): Int32?, (asNullable(false)): Boolean?))): RegexNode#26)): List#7<RegexNode#26>))): RegexNode#26)): List#7<RegexNode#26>))): RegexNode#26).compiled#52().split#141(comboLines#51);
+      let ~length#143: Int32 = ~list#142.length#68();
+      var ~i#144: Int32 = 0;
+      ~loop#145: while (%Int32.lt(~i#144, ~length#143)) {
+        let line#146: String = ~list#142.get#69(~i#144);
+        ~i#144 = %Int32.add(~i#144, 1);
+        ~console#76.log#75(%String.cat(line#146, ";"));
       }
     }
   }

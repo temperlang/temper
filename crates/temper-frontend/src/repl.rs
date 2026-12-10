@@ -283,6 +283,7 @@ impl ReplSession {
         }
         let round = self.settle.settle_input(file);
         let scope = round.input.scope;
+        self.settle.set_repl_prelude(scope);
         let runner = &mut self.runner;
         self.settle.view(|s| {
             runner.add_module(s, scope);

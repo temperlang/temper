@@ -14,6 +14,7 @@ REASONS = {
     "join-spans": "spans of what rewriting a call join makes cover what it wraps",
     "brackets": "brackets that don't balance are recovered from locally",
     "missing-operator": "operands side by side with no operator keep their statement",
+    "fn-colon": "a `:` right after `fn (...)` is its return type, after an operator too",
     "quoted-name": "only `nym` quotes a name, also before space and a backtick",
 }
 
@@ -51,6 +52,7 @@ KNOWN = {
     "kotlin-token-adapter-tests.cases: stringTemplateWithEmbeddedStatementFragments": ("multi-quoted", "parse"),
     "kotlin-token-adapter-tests.cases: stringsOnStringTemplateLine": "multi-quoted",
     "multi-quoted.cases: *": "multi-quoted",
+    "edge-cases.cases: a `:` right after `fn (...)` is its return type, even after an operator": "fn-colon",
     "edge-cases.cases: nym and identifiers, where a longer word before a backtick is a string's tag, which Kotlin joins to it": "quoted-name",
     "edge-cases.cases: nym quotes a name after spaces too, its text compact, but not after a line break, with holes, or unclosed": "quoted-name",
     "edge-cases.cases: a quoted name after spaces is the compact one": "quoted-name",
@@ -111,6 +113,8 @@ def classify(text: str, markdown: bool, kotlin: list[str], rust: list[str]) -> s
         return "quoted-code"
     if overlaps(multi_quoted_regions(text)):
         return "multi-quoted"
+    if overlaps(fn_colon_regions(text)):
+        return "fn-colon"
     return None
 
 
@@ -195,6 +199,25 @@ def multi_quoted_regions(text: str) -> list[tuple[int, int]]:
             rest = text.encode("utf-8")[end:]
             end += len(rest) - len(rest.lstrip())
         regions.append((start, end))
+    return regions
+
+
+def fn_colon_regions(text: str) -> list[tuple[int, int]]:
+    """Byte ranges of `fn (...)` or `fn<...> (...)` followed by `:`, whose
+    `:` we bind to the `fn` after an operator too. Parentheses are matched
+    by counting, ignoring strings, which is enough for fuzzed inputs."""
+    data = text.encode("utf-8")
+    regions = []
+    for m in re.finditer(rb"\bfn\s*(<[^<>]*>\s*)?\(", data):
+        depth, i = 0, m.end() - 1
+        while i < len(data):
+            depth += {ord("("): 1, ord(")"): -1}.get(data[i], 0)
+            if depth == 0:
+                break
+            i += 1
+        colon = re.match(rb"\)\s*:", data[i:])
+        if colon:
+            regions.append((m.start(), i + colon.end()))
     return regions
 
 

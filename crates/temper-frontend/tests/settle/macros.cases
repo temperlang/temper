@@ -347,7 +347,7 @@ console.log("Hello, ${name}! ${n + 1} ${true}");
 log Hello, World! 4 true
 
 === block arguments with parameters
-let twice(x: Int, f: fn (Int): Int): Int { f(f(x)) }
+let twice(x: Int, f: Mapper<Int, Int>): Int { f(f(x)) }
 console.log(twice(2) { (y: Int): Int => y * 3 }.toString());
 console.log(twice(2, fn (y: Int): Int { y + 1 }).toString());
 --- settled
@@ -356,7 +356,7 @@ console.log(twice(2, fn (y: Int): Int { y + 1 }).toString());
     ^twice:0
     (Fn
       (Let ^x:1 Int)
-      (Let ^f:2 (Call FnType Int Int))
+      (Let ^f:2 (Call <> Mapper Int Int))
       Int
       (Block (Call f:2 (Call f:2 x:1)))))
   (Call

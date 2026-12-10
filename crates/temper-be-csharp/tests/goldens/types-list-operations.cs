@@ -22,6 +22,7 @@ public static class OperationsGlobal
         console.Log("Split " + Listed.Join(strings, ", ", (string x) => x) + " - " + len);
     }
 
+    /// <param name="callback"><c>void Consumer&lt;IReadOnlyList&lt;string&gt;&gt;(IReadOnlyList&lt;string&gt; item)</c></param>
     internal static void Something(Action<IReadOnlyList<string>> callback)
     {
         callback(Listed.CreateReadOnlyList<string>("Called", "with", "listed."));

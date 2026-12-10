@@ -464,6 +464,9 @@ types&mdash;no awkward native or foreign function interface.
 ```temper
 // Temper
 
+/** Whether two items are the same. */
+@fun export interface Equivalence<T>(a: T, b: T): Boolean;
+
 /**
  * The diff function compares two inputs,
  * and computes a [Patch]: the changes
@@ -473,7 +476,7 @@ export let diff<T …>(
   left: List<T>,
   right: List<T>,
   /** Are two items the same? */
-  eq: fn (T, T): Boolean =
+  eq: Equivalence<T> =
       fn (a: T, b: T): Boolean { a == b }
 ): Patch<T> {…}
 ```

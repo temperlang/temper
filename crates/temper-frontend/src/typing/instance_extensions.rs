@@ -148,7 +148,7 @@ impl Settle {
                 let known = arg_types.iter().all(|&t| self.typing.types.is_known(t));
                 if report && !forced && known {
                     let inputs: Vec<String> = arg_types.iter().map(|&t| self.show(t)).collect();
-                    let among: Vec<String> = sigs.iter().map(|&t| self.show(t)).collect();
+                    let among: Vec<String> = sigs.iter().map(|&t| self.show_signature(t)).collect();
                     let message = Message::NoCalleeMatches(inputs.join(", "), among.join(", "));
                     let span = self.lib.tree.span(call);
                     self.lib.report(Level::Error, message, span);
