@@ -374,7 +374,7 @@ jobs:
           git -C "$RUNNER_TEMP/luajit-src" checkout -q 63c8f1a9
           make -C "$RUNNER_TEMP/luajit-src" -j4 -s PREFIX="$RUNNER_TEMP/luajit"
           make -C "$RUNNER_TEMP/luajit-src" -s install PREFIX="$RUNNER_TEMP/luajit"
-          LUA="$RUNNER_TEMP/luajit/bin/luajit" cargo test --locked -p temper-be-lua --test functional runs
+          LUA="$RUNNER_TEMP/luajit/bin/luajit" cargo test --locked -p temper-be-lua --test functional -- runs runtime_sorts
       # And under PUC Lua 5.1, Ubuntu's 5.1.5 (the matrix's `apt`), with
       # lua-socket's 5.1 build, so std `net`'s client runs on 5.1 too,
       # where a request can't yield through LuaSocket and so blocks.
@@ -383,7 +383,7 @@ jobs:
         run: |
           lua5.1 -v 2>&1 | grep -F "Lua 5.1.5"
           lua5.1 -e "require('socket.http')"
-          LUA=lua5.1 cargo test --locked -p temper-be-lua --test functional runs
+          LUA=lua5.1 cargo test --locked -p temper-be-lua --test functional -- runs runtime_sorts
       # With the Rust runtime's own unit tests, which the workspace
       # (excluding crates/temper-be-rust/runtime/) leaves out.
       - name: Rust

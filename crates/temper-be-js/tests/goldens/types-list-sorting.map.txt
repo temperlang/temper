@@ -1,54 +1,257 @@
 # generated line:column -> source:line:column, and the text at each
-11:1 -> ../sorting.temper.md:87:5  /** @param {readonly number[ <- let mungeInts(ints: List<Int
-12:1 -> ../sorting.temper.md:87:5  function mungeInts(ints) { <- let mungeInts(ints: List<Int
-12:10 -> ../sorting.temper.md:87:9 (mungeInts)  mungeInts(ints) { <- mungeInts(ints: List<Int>):
-12:19 -> ../sorting.temper.md:87:5  (ints) { <- let mungeInts(ints: List<Int
-13:3 -> ../sorting.temper.md:88:7  /** @type {number[]} */ <- let builder = ints.toListBui
-14:3 -> ../sorting.temper.md:88:7  const builder = ints.slice() <- let builder = ints.toListBui
-15:3 -> ../sorting.temper.md:89:7  listBuilderSort(builder, (a, <- builder.sort { a, b => a - b
-16:3 -> ../sorting.temper.md:90:7  console.log(listedJoin(/** @ <- console.log(ints.sorted { a,
-17:3 -> ../sorting.temper.md:91:7  console.log(listedJoin(build <- console.log(builder.join(",
-20:1 -> ../sorting.temper.md:102:5  /** @param {readonly number[ <- let mungeFloats(floats: List
-21:1 -> ../sorting.temper.md:102:5  function mungeFloats(floats) <- let mungeFloats(floats: List
-21:10 -> ../sorting.temper.md:102:9 (mungeFloats)  mungeFloats(floats) { <- mungeFloats(floats: List<Flo
-21:21 -> ../sorting.temper.md:102:5  (floats) { <- let mungeFloats(floats: List
-22:3 -> ../sorting.temper.md:103:7  /** @type {number[]} */ <- let builder = floats.toListB
-23:3 -> ../sorting.temper.md:103:7  const builder = floats.slice <- let builder = floats.toListB
-24:3 -> ../sorting.temper.md:104:7  /** <- let compareFloats(a: Float64
-29:3 -> ../sorting.temper.md:104:7  function compareFloats(a, b) <- let compareFloats(a: Float64
-29:12 -> ../sorting.temper.md:104:11 (compareFloats)  compareFloats(a, b) { <- compareFloats(a: Float64, b:
-29:25 -> ../sorting.temper.md:104:7  (a, b) { <- let compareFloats(a: Float64
-30:5 -> ../sorting.temper.md:105:9  return float64ToInt32Unsafe( <- (a - b).sign().toInt32Unsafe
-32:3 -> ../sorting.temper.md:107:7  listBuilderSort(builder, com <- builder.sort(compareFloats);
-33:3 -> ../sorting.temper.md:108:7  console.log(listedJoin(/** @ <- console.log(floats.sorted(co
-34:3 -> ../sorting.temper.md:109:7  console.log(listedJoin(build <- console.log(builder.join(",
-37:1 -> ../sorting.temper.md:10:5  class Entry extends type() { <- class Entry(
-37:7 -> ../sorting.temper.md:10:11 (Entry)  Entry extends type() { <- Entry(
-37:12 -> ../sorting.temper.md:10:5   extends type() { <- class Entry(
-38:3 -> ../sorting.temper.md:11:14  /** @type {number} */ <- id: Int,
-39:3 -> ../sorting.temper.md:11:14  #id; <- id: Int,
-40:3 -> ../sorting.temper.md:12:14  /** @type {number} */ <- group: Int,
-41:3 -> ../sorting.temper.md:12:14  #group; <- group: Int,
-51:3 -> ../sorting.temper.md:10:5  /** <- class Entry(
-55:3 -> ../sorting.temper.md:10:5  constructor(id, group) { <- class Entry(
-57:5 -> ../sorting.temper.md:11:14  this.#id = id; <- id: Int,
-58:5 -> ../sorting.temper.md:12:14  this.#group = group; <- group: Int,
-61:3 -> ../sorting.temper.md:11:14  /** @returns {number} */ <- id: Int,
-62:3 -> ../sorting.temper.md:11:14  get id() { <- id: Int,
-62:7 -> ../sorting.temper.md:11:14 (id)  id() { <- id: Int,
-66:3 -> ../sorting.temper.md:12:14  /** @returns {number} */ <- group: Int,
-67:3 -> ../sorting.temper.md:12:14  get group() { <- group: Int,
-67:7 -> ../sorting.temper.md:12:14 (group)  group() { <- group: Int,
-71:3 -> ../sorting.temper.md:14:14  /** @returns {string} */ <- toString(): String {
-72:3 -> ../sorting.temper.md:14:14 (toString)  toString() { <- toString(): String {
-73:5 -> ../sorting.temper.md:15:9  return `{ id: ${this.#id}, g <- "{ id: ${id}, group: ${group
-77:1 -> ../sorting.temper.md:25:5  /** @type {Entry[]} */ <- let entries = [
-78:1 -> ../sorting.temper.md:25:5  const entries = Object.freez <- let entries = [
-79:1 -> ../sorting.temper.md:39:5  /** @type {readonly Entry[]} <- let sortedEntries = entries.
-80:1 -> ../sorting.temper.md:39:5  const sortedEntries = listed <- let sortedEntries = entries.
-81:1 -> ../sorting.temper.md:40:5  console.log(listedJoin(/** @ <- console.log(sortedEntries.jo
-82:1 -> ../sorting.temper.md:59:5  console.log(listedGet(entrie <- console.log(entries[1].toStr
-83:1 -> ../sorting.temper.md:67:5  listBuilderSort(entries, (a, <- entries.sort { a, b => a.gro
-84:1 -> ../sorting.temper.md:68:5  console.log(listedJoin(entri <- console.log(entries.join("\n
-85:1 -> ../sorting.temper.md:93:5  mungeInts(Object.freeze([2, <- mungeInts([2, 1]);
-86:1 -> ../sorting.temper.md:111:5  mungeFloats(Object.freeze([3 <- mungeFloats([3.4, 1.2]);
+18:1 -> ../sorting.temper.md:87:5  /** @param {readonly number[ <- let mungeInts(ints: List<Int
+19:1 -> ../sorting.temper.md:87:5  function mungeInts(ints) { <- let mungeInts(ints: List<Int
+19:10 -> ../sorting.temper.md:87:9 (mungeInts)  mungeInts(ints) { <- mungeInts(ints: List<Int>):
+19:19 -> ../sorting.temper.md:87:5  (ints) { <- let mungeInts(ints: List<Int
+20:3 -> ../sorting.temper.md:88:7  /** @type {number[]} */ <- let builder = ints.toListBui
+21:3 -> ../sorting.temper.md:88:7  const builder = ints.slice() <- let builder = ints.toListBui
+22:3 -> ../sorting.temper.md:89:7  listBuilderSort(builder, (a, <- builder.sort { a, b => a - b
+23:3 -> ../sorting.temper.md:90:7  console.log(listedJoin(/** @ <- console.log(ints.sorted { a,
+24:3 -> ../sorting.temper.md:91:7  console.log(listedJoin(build <- console.log(builder.join(",
+27:1 -> ../sorting.temper.md:102:5  /** @param {readonly number[ <- let mungeFloats(floats: List
+28:1 -> ../sorting.temper.md:102:5  function mungeFloats(floats) <- let mungeFloats(floats: List
+28:10 -> ../sorting.temper.md:102:9 (mungeFloats)  mungeFloats(floats) { <- mungeFloats(floats: List<Flo
+28:21 -> ../sorting.temper.md:102:5  (floats) { <- let mungeFloats(floats: List
+29:3 -> ../sorting.temper.md:103:7  /** @type {number[]} */ <- let builder = floats.toListB
+30:3 -> ../sorting.temper.md:103:7  const builder = floats.slice <- let builder = floats.toListB
+31:3 -> ../sorting.temper.md:104:7  /** <- let compareFloats(a: Float64
+36:3 -> ../sorting.temper.md:104:7  function compareFloats(a, b) <- let compareFloats(a: Float64
+36:12 -> ../sorting.temper.md:104:11 (compareFloats)  compareFloats(a, b) { <- compareFloats(a: Float64, b:
+36:25 -> ../sorting.temper.md:104:7  (a, b) { <- let compareFloats(a: Float64
+37:5 -> ../sorting.temper.md:105:9  return float64ToInt32Unsafe( <- (a - b).sign().toInt32Unsafe
+39:3 -> ../sorting.temper.md:107:7  listBuilderSort(builder, com <- builder.sort(compareFloats);
+40:3 -> ../sorting.temper.md:108:7  console.log(listedJoin(/** @ <- console.log(floats.sorted(co
+41:3 -> ../sorting.temper.md:109:7  console.log(listedJoin(build <- console.log(builder.join(",
+44:1 -> ../sorting.temper.md:165:5  /** <- let shapeKey(name: String, n
+51:1 -> ../sorting.temper.md:165:5  function shapeKey(name, n, i <- let shapeKey(name: String, n
+51:10 -> ../sorting.temper.md:165:9 (shapeKey)  shapeKey(name, n, i, random) <- shapeKey(name: String, n: In
+51:18 -> ../sorting.temper.md:165:5  (name, n, i, random) { <- let shapeKey(name: String, n
+52:3 -> ../sorting.temper.md:166:7  const key = name === "descen <- let key = when (name) {
+53:3 -> ../sorting.temper.md:187:7  return key; <- key
+56:1 -> ../sorting.temper.md:190:5  /** <- let shapeItems(name: String,
+62:1 -> ../sorting.temper.md:190:5  function shapeItems(name, n, <- let shapeItems(name: String,
+62:10 -> ../sorting.temper.md:190:9 (shapeItems)  shapeItems(name, n, random) <- shapeItems(name: String, n:
+62:20 -> ../sorting.temper.md:190:5  (name, n, random) { <- let shapeItems(name: String,
+63:3 -> ../sorting.temper.md:191:7  /** @type {Item[]} */ <- let items = new ListBuilder<
+64:3 -> ../sorting.temper.md:191:7  const items = []; <- let items = new ListBuilder<
+65:3 -> ../sorting.temper.md:192:7  { <- for (var i = 0; i < n; ++i)
+66:5 -> ../sorting.temper.md:192:12  let i = 0; <- var i = 0; i < n; ++i) {
+67:5 -> ../sorting.temper.md:192:7  while (i < n) { <- for (var i = 0; i < n; ++i)
+68:7 -> ../sorting.temper.md:193:9  items.push(new Item(shapeKey <- items.add(new Item(shapeKey(
+69:7 -> ../sorting.temper.md:192:30  i = (i + 1) | 0; <- ++i) {
+72:3 -> ../sorting.temper.md:195:7  return listBuilderToList(ite <- items.toList()
+75:1 -> ../sorting.temper.md:201:5  /** <- let reference(items: List<It
+79:1 -> ../sorting.temper.md:201:5  function reference(items) { <- let reference(items: List<It
+79:10 -> ../sorting.temper.md:201:9 (reference)  reference(items) { <- reference(items: List<Item>)
+79:19 -> ../sorting.temper.md:201:5  (items) { <- let reference(items: List<It
+80:3 -> ../sorting.temper.md:202:7  let most = 0; <- var most = 0;
+81:3 -> ../sorting.temper.md:203:7  { <- for (let item of items) {
+82:5 -> ../sorting.temper.md:203:7  const length = items.length; <- for (let item of items) {
+83:5 -> ../sorting.temper.md:203:7  let i = 0; <- for (let item of items) {
+84:5 -> ../sorting.temper.md:203:7  while (i < length) { <- for (let item of items) {
+85:7 -> ../sorting.temper.md:203:7  const item = listedGet(/** @ <- for (let item of items) {
+86:7 -> ../sorting.temper.md:203:7  i = (i + 1) | 0; <- for (let item of items) {
+87:7 -> ../sorting.temper.md:204:9  most = Math.max(most, item.k <- most = most.max(item.key);
+90:3 -> ../sorting.temper.md:207:7  /** @type {number[]} */ <- let starts = new ListBuilder
+91:3 -> ../sorting.temper.md:207:7  const starts = []; <- let starts = new ListBuilder
+92:3 -> ../sorting.temper.md:208:7  { <- for (var k = 0; k <= most +
+93:5 -> ../sorting.temper.md:208:12  let k = 0; <- var k = 0; k <= most + 1; ++
+94:5 -> ../sorting.temper.md:208:7  while (k <= ((most + 1) | 0) <- for (var k = 0; k <= most +
+95:7 -> ../sorting.temper.md:209:9  starts.push(0); <- starts.add(0);
+96:7 -> ../sorting.temper.md:208:38  k = (k + 1) | 0; <- ++k) {
+99:3 -> ../sorting.temper.md:211:7  { <- for (let item of items) {
+100:5 -> ../sorting.temper.md:211:7  const length = items.length; <- for (let item of items) {
+101:5 -> ../sorting.temper.md:211:7  let i = 0; <- for (let item of items) {
+102:5 -> ../sorting.temper.md:211:7  while (i < length) { <- for (let item of items) {
+103:7 -> ../sorting.temper.md:211:7  const item = listedGet(/** @ <- for (let item of items) {
+104:7 -> ../sorting.temper.md:211:7  i = (i + 1) | 0; <- for (let item of items) {
+105:7 -> ../sorting.temper.md:212:9  listBuilderSet(starts, (item <- starts.set(item.key + 1, sta
+108:3 -> ../sorting.temper.md:214:7  { <- for (var k = 1; k <= most +
+109:5 -> ../sorting.temper.md:214:12  let k = 1; <- var k = 1; k <= most + 1; ++
+110:5 -> ../sorting.temper.md:214:7  while (k <= ((most + 1) | 0) <- for (var k = 1; k <= most +
+111:7 -> ../sorting.temper.md:215:9  listBuilderSet(starts, k, (l <- starts.set(k, starts[k] + st
+112:7 -> ../sorting.temper.md:214:38  k = (k + 1) | 0; <- ++k) {
+115:3 -> ../sorting.temper.md:217:7  /** @type {Item[]} */ <- let out = items.toListBuilde
+116:3 -> ../sorting.temper.md:217:7  const out = items.slice(); <- let out = items.toListBuilde
+117:3 -> ../sorting.temper.md:218:7  { <- for (let item of items) {
+118:5 -> ../sorting.temper.md:218:7  const length = items.length; <- for (let item of items) {
+119:5 -> ../sorting.temper.md:218:7  let i = 0; <- for (let item of items) {
+120:5 -> ../sorting.temper.md:218:7  while (i < length) { <- for (let item of items) {
+121:7 -> ../sorting.temper.md:218:7  const item = listedGet(/** @ <- for (let item of items) {
+122:7 -> ../sorting.temper.md:218:7  i = (i + 1) | 0; <- for (let item of items) {
+123:7 -> ../sorting.temper.md:219:9  listBuilderSet(out, listedGe <- out.set(starts[item.key], it
+124:7 -> ../sorting.temper.md:220:9  listBuilderSet(starts, item. <- starts.set(item.key, starts[
+127:3 -> ../sorting.temper.md:222:7  return listBuilderToList(out <- out.toList()
+130:1 -> ../sorting.temper.md:225:5  /** <- let sameOrder(got: Listed<It
+135:1 -> ../sorting.temper.md:225:5  function sameOrder(got, want <- let sameOrder(got: Listed<It
+135:10 -> ../sorting.temper.md:225:9 (sameOrder)  sameOrder(got, want) { <- sameOrder(got: Listed<Item>,
+135:19 -> ../sorting.temper.md:225:5  (got, want) { <- let sameOrder(got: Listed<It
+136:3 -> ../sorting.temper.md:226:7  if (got.length !== want.leng <- if (got.length != want.lengt
+137:5 -> ../sorting.temper.md:227:9  return false; <- return false;
+139:3 -> ../sorting.temper.md:229:7  { <- for (var i = 0; i < want.len
+140:5 -> ../sorting.temper.md:229:12  let i = 0; <- var i = 0; i < want.length;
+141:5 -> ../sorting.temper.md:229:7  while (i < want.length) { <- for (var i = 0; i < want.len
+142:7 -> ../sorting.temper.md:230:9  if (listedGet(/** @type {Ite <- if (got[i].index != want[i].
+143:9 -> ../sorting.temper.md:231:11  return false; <- return false;
+145:7 -> ../sorting.temper.md:229:40  i = (i + 1) | 0; <- ++i) {
+148:3 -> ../sorting.temper.md:234:7  return true; <- true
+151:1 -> ../sorting.temper.md:240:5  /** <- let checkSorts(what: String,
+157:1 -> ../sorting.temper.md:240:5  function checkSorts(what, it <- let checkSorts(what: String,
+157:10 -> ../sorting.temper.md:240:9 (checkSorts)  checkSorts(what, items, comp <- checkSorts(what: String, ite
+157:20 -> ../sorting.temper.md:240:5  (what, items, compare) { <- let checkSorts(what: String,
+158:3 -> ../sorting.temper.md:241:7  /** @type {readonly Item[]} <- let want = reference(items);
+159:3 -> ../sorting.temper.md:241:7  const want = reference(items <- let want = reference(items);
+160:3 -> ../sorting.temper.md:242:7  /** @type {Item[]} */ <- let builder = items.toListBu
+161:3 -> ../sorting.temper.md:242:7  const builder = items.slice( <- let builder = items.toListBu
+162:3 -> ../sorting.temper.md:243:7  let ok = true; <- var ok = true;
+163:3 -> ../sorting.temper.md:244:7  if (!sameOrder(listedSorted( <- if (!sameOrder(items.sorted(
+164:5 -> ../sorting.temper.md:245:9  console.log(`${what}: List s <- console.log("${what}: List s
+165:5 -> ../sorting.temper.md:246:9  ok = false; <- ok = false;
+167:3 -> ../sorting.temper.md:248:7  if (!sameOrder(listedSorted( <- if (!sameOrder(builder.sorte
+168:5 -> ../sorting.temper.md:249:9  console.log(`${what}: ListBu <- console.log("${what}: ListBu
+169:5 -> ../sorting.temper.md:250:9  ok = false; <- ok = false;
+171:3 -> ../sorting.temper.md:252:7  if (!sameOrder(builder, item <- if (!sameOrder(builder, item
+172:5 -> ../sorting.temper.md:253:9  console.log(`${what}: sorted <- console.log("${what}: sorted
+173:5 -> ../sorting.temper.md:254:9  ok = false; <- ok = false;
+175:3 -> ../sorting.temper.md:256:7  listBuilderSort(builder, com <- builder.sort(compare);
+176:3 -> ../sorting.temper.md:257:7  if (!sameOrder(builder, want <- if (!sameOrder(builder, want
+177:5 -> ../sorting.temper.md:258:9  console.log(`${what}: ListBu <- console.log("${what}: ListBu
+178:5 -> ../sorting.temper.md:259:9  ok = false; <- ok = false;
+180:3 -> ../sorting.temper.md:261:7  return ok; <- ok
+183:1 -> ../sorting.temper.md:299:5  /** <- let bySign(label: String, co
+187:1 -> ../sorting.temper.md:299:5  function bySign(label, compa <- let bySign(label: String, co
+187:10 -> ../sorting.temper.md:299:9 (bySign)  bySign(label, compare) { <- bySign(label: String, compar
+187:16 -> ../sorting.temper.md:299:5  (label, compare) { <- let bySign(label: String, co
+188:3 -> ../sorting.temper.md:300:7  let ok = true; <- var ok = true;
+189:3 -> ../sorting.temper.md:301:7  { <- for (let name of shapeNames)
+190:5 -> ../sorting.temper.md:301:7  const length = shapeNames.le <- for (let name of shapeNames)
+191:5 -> ../sorting.temper.md:301:7  let i = 0; <- for (let name of shapeNames)
+192:5 -> ../sorting.temper.md:301:7  while (i < length) { <- for (let name of shapeNames)
+193:7 -> ../sorting.temper.md:301:7  const name = listedGet(/** @ <- for (let name of shapeNames)
+194:7 -> ../sorting.temper.md:301:7  i = (i + 1) | 0; <- for (let name of shapeNames)
+195:7 -> ../sorting.temper.md:302:9  { <- for (let n of [2, 13, 100, 1
+196:9 -> ../sorting.temper.md:302:23  /** @type {readonly number[] <- [2, 13, 100, 1000]) {
+197:9 -> ../sorting.temper.md:302:23  const list = Object.freeze([ <- [2, 13, 100, 1000]) {
+198:9 -> ../sorting.temper.md:302:9  const length2 = list.length; <- for (let n of [2, 13, 100, 1
+199:9 -> ../sorting.temper.md:302:9  let i2 = 0; <- for (let n of [2, 13, 100, 1
+200:9 -> ../sorting.temper.md:302:9  while (i2 < length2) { <- for (let n of [2, 13, 100, 1
+201:11 -> ../sorting.temper.md:302:9  const n = listedGet(/** @typ <- for (let n of [2, 13, 100, 1
+202:11 -> ../sorting.temper.md:302:9  i2 = (i2 + 1) | 0; <- for (let n of [2, 13, 100, 1
+203:11 -> ../sorting.temper.md:303:11  if (!checkSorts(`${name} ${n <- if (!checkSorts("${name} ${n
+204:13 -> ../sorting.temper.md:304:13  ok = false; <- ok = false;
+210:3 -> ../sorting.temper.md:308:7  if (ok) { <- if (ok) {
+211:5 -> ../sorting.temper.md:309:9  console.log(`by ${label} ok` <- console.log("by ${label} ok"
+215:1 -> ../sorting.temper.md:312:5  /** <- let millionsApart(a: Item, b
+220:1 -> ../sorting.temper.md:312:5  function millionsApart(a, b) <- let millionsApart(a: Item, b
+220:10 -> ../sorting.temper.md:312:9 (millionsApart)  millionsApart(a, b) { <- millionsApart(a: Item, b: It
+220:23 -> ../sorting.temper.md:312:5  (a, b) { <- let millionsApart(a: Item, b
+221:3 -> ../sorting.temper.md:312:48  return Math.imul((a.key - b. <- (a.key - b.key) * 1000000 }
+224:1 -> ../sorting.temper.md:10:5  class Entry extends type() { <- class Entry(
+224:7 -> ../sorting.temper.md:10:11 (Entry)  Entry extends type() { <- Entry(
+224:12 -> ../sorting.temper.md:10:5   extends type() { <- class Entry(
+225:3 -> ../sorting.temper.md:11:14  /** @type {number} */ <- id: Int,
+226:3 -> ../sorting.temper.md:11:14  #id; <- id: Int,
+227:3 -> ../sorting.temper.md:12:14  /** @type {number} */ <- group: Int,
+228:3 -> ../sorting.temper.md:12:14  #group; <- group: Int,
+238:3 -> ../sorting.temper.md:10:5  /** <- class Entry(
+242:3 -> ../sorting.temper.md:10:5  constructor(id, group) { <- class Entry(
+244:5 -> ../sorting.temper.md:11:14  this.#id = id; <- id: Int,
+245:5 -> ../sorting.temper.md:12:14  this.#group = group; <- group: Int,
+248:3 -> ../sorting.temper.md:11:14  /** @returns {number} */ <- id: Int,
+249:3 -> ../sorting.temper.md:11:14  get id() { <- id: Int,
+249:7 -> ../sorting.temper.md:11:14 (id)  id() { <- id: Int,
+253:3 -> ../sorting.temper.md:12:14  /** @returns {number} */ <- group: Int,
+254:3 -> ../sorting.temper.md:12:14  get group() { <- group: Int,
+254:7 -> ../sorting.temper.md:12:14 (group)  group() { <- group: Int,
+258:3 -> ../sorting.temper.md:14:14  /** @returns {string} */ <- toString(): String {
+259:3 -> ../sorting.temper.md:14:14 (toString)  toString() { <- toString(): String {
+260:5 -> ../sorting.temper.md:15:9  return `{ id: ${this.#id}, g <- "{ id: ${id}, group: ${group
+264:1 -> ../sorting.temper.md:126:5  class Item extends type() { <- class Item(
+264:7 -> ../sorting.temper.md:126:11 (Item)  Item extends type() { <- Item(
+264:11 -> ../sorting.temper.md:126:5   extends type() { <- class Item(
+265:3 -> ../sorting.temper.md:127:14  /** @type {number} */ <- key: Int,
+266:3 -> ../sorting.temper.md:127:14  #key; <- key: Int,
+267:3 -> ../sorting.temper.md:128:14  /** @type {number} */ <- index: Int,
+268:3 -> ../sorting.temper.md:128:14  #index; <- index: Int,
+278:3 -> ../sorting.temper.md:126:5  /** <- class Item(
+282:3 -> ../sorting.temper.md:126:5  constructor(key, index) { <- class Item(
+284:5 -> ../sorting.temper.md:127:14  this.#key = key; <- key: Int,
+285:5 -> ../sorting.temper.md:128:14  this.#index = index; <- index: Int,
+288:3 -> ../sorting.temper.md:127:14  /** @returns {number} */ <- key: Int,
+289:3 -> ../sorting.temper.md:127:14  get key() { <- key: Int,
+289:7 -> ../sorting.temper.md:127:14 (key)  key() { <- key: Int,
+293:3 -> ../sorting.temper.md:128:14  /** @returns {number} */ <- index: Int,
+294:3 -> ../sorting.temper.md:128:14  get index() { <- index: Int,
+294:7 -> ../sorting.temper.md:128:14 (index)  index() { <- index: Int,
+299:1 -> ../sorting.temper.md:134:5  class Random extends type() <- class Random(private var see
+299:7 -> ../sorting.temper.md:134:11 (Random)  Random extends type() { <- Random(private var seed: Int
+299:13 -> ../sorting.temper.md:134:5   extends type() { <- class Random(private var see
+300:3 -> ../sorting.temper.md:134:29  /** @type {bigint} */ <-  seed: Int64) {
+301:3 -> ../sorting.temper.md:134:29  #seed; <-  seed: Int64) {
+303:3 -> ../sorting.temper.md:134:5  /** @param {bigint} seed */ <- class Random(private var see
+304:3 -> ../sorting.temper.md:134:5  constructor(seed) { <- class Random(private var see
+306:5 -> ../sorting.temper.md:134:29  this.#seed = seed; <-  seed: Int64) {
+309:3 -> ../sorting.temper.md:135:14  /** <- next(limit: Int): Int {
+313:3 -> ../sorting.temper.md:135:14 (next)  next(limit) { <- next(limit: Int): Int {
+314:5 -> ../sorting.temper.md:136:9  this.#seed = clampInt64(this <- seed = seed * 16807i64 % 214
+315:5 -> ../sorting.temper.md:138:9  /** @type {bigint} */ <- let value = seed % limit.toI
+316:5 -> ../sorting.temper.md:138:9  let value; <- let value = seed % limit.toI
+317:5 -> ../sorting.temper.md:138:9  try { <- let value = seed % limit.toI
+322:5 -> ../sorting.temper.md:139:9  return int64ToInt32Unsafe(va <- value.toInt32Unsafe()
+325:3 -> ../sorting.temper.md:142:14  /** @returns {bigint} */ <- get state(): Int64 { seed }
+326:3 -> ../sorting.temper.md:142:14  get state() { <- get state(): Int64 { seed }
+326:7 -> ../sorting.temper.md:142:18 (state)  state() { <- state(): Int64 { seed }
+327:5 -> ../sorting.temper.md:142:35  return this.#seed; <- seed }
+331:1 -> ../sorting.temper.md:25:5  /** @type {Entry[]} */ <- let entries = [
+332:1 -> ../sorting.temper.md:25:5  const entries = Object.freez <- let entries = [
+333:1 -> ../sorting.temper.md:39:5  /** @type {readonly Entry[]} <- let sortedEntries = entries.
+334:1 -> ../sorting.temper.md:39:5  const sortedEntries = listed <- let sortedEntries = entries.
+335:1 -> ../sorting.temper.md:40:5  console.log(listedJoin(/** @ <- console.log(sortedEntries.jo
+336:1 -> ../sorting.temper.md:59:5  console.log(listedGet(entrie <- console.log(entries[1].toStr
+337:1 -> ../sorting.temper.md:67:5  listBuilderSort(entries, (a, <- entries.sort { a, b => a.gro
+338:1 -> ../sorting.temper.md:68:5  console.log(listedJoin(entri <- console.log(entries.join("\n
+339:1 -> ../sorting.temper.md:93:5  mungeInts(Object.freeze([2, <- mungeInts([2, 1]);
+340:1 -> ../sorting.temper.md:111:5  mungeFloats(Object.freeze([3 <- mungeFloats([3.4, 1.2]);
+341:1 -> ../sorting.temper.md:145:5  const first = new Random(117 <- let first = new Random(1172i
+342:1 -> ../sorting.temper.md:146:5  /** @type {number[]} */ <- let firstValues = new ListBu
+343:1 -> ../sorting.temper.md:146:5  const firstValues = []; <- let firstValues = new ListBu
+344:1 -> ../sorting.temper.md:147:5  { <- for (var i = 0; i < 5; ++i)
+345:3 -> ../sorting.temper.md:147:10  let i = 0; <- var i = 0; i < 5; ++i) {
+346:3 -> ../sorting.temper.md:147:5  while (i < 5) { <- for (var i = 0; i < 5; ++i)
+347:5 -> ../sorting.temper.md:148:7  firstValues.push(first.next( <- firstValues.add(first.next(1
+348:5 -> ../sorting.temper.md:147:28  i = (i + 1) | 0; <- ++i) {
+351:1 -> ../sorting.temper.md:150:5  console.log(`prng ${listedJo <- console.log("prng ${firstVal
+352:1 -> ../sorting.temper.md:159:5  /** @type {readonly string[] <- let shapeNames = [
+353:1 -> ../sorting.temper.md:159:5  const shapeNames = Object.fr <- let shapeNames = [
+354:1 -> ../sorting.temper.md:264:5  /** @type {number[]} */ <- let sizes = new ListBuilder<
+355:1 -> ../sorting.temper.md:264:5  const sizes = []; <- let sizes = new ListBuilder<
+356:1 -> ../sorting.temper.md:265:5  { <- for (var n = 0; n <= 40; ++n
+357:3 -> ../sorting.temper.md:265:10  let n = 0; <- var n = 0; n <= 40; ++n) {
+358:3 -> ../sorting.temper.md:265:5  while (n <= 40) { <- for (var n = 0; n <= 40; ++n
+359:5 -> ../sorting.temper.md:266:7  sizes.push(n); <- sizes.add(n);
+360:5 -> ../sorting.temper.md:265:30  n = (n + 1) | 0; <- ++n) {
+363:1 -> ../sorting.temper.md:268:5  listBuilderAddAll(sizes, /** <- sizes.addAll([63, 64, 65, 10
+364:1 -> ../sorting.temper.md:269:5  const random = new Random(11 <- let random = new Random(1172
+365:1 -> ../sorting.temper.md:270:5  { <- for (let name of shapeNames)
+366:3 -> ../sorting.temper.md:270:5  const length = shapeNames.le <- for (let name of shapeNames)
+367:3 -> ../sorting.temper.md:270:5  let i2 = 0; <- for (let name of shapeNames)
+368:3 -> ../sorting.temper.md:270:5  while (i2 < length) { <- for (let name of shapeNames)
+369:5 -> ../sorting.temper.md:270:5  const name = listedGet(/** @ <- for (let name of shapeNames)
+370:5 -> ../sorting.temper.md:270:5  i2 = (i2 + 1) | 0; <- for (let name of shapeNames)
+371:5 -> ../sorting.temper.md:271:7  let passed = 0; <- var passed = 0;
+372:5 -> ../sorting.temper.md:272:7  { <- for (let n of sizes.toList()
+373:7 -> ../sorting.temper.md:272:21  /** @type {readonly number[] <- sizes.toList()) {
+374:7 -> ../sorting.temper.md:272:21  const list = listBuilderToLi <- sizes.toList()) {
+375:7 -> ../sorting.temper.md:272:7  const length2 = list.length; <- for (let n of sizes.toList()
+376:7 -> ../sorting.temper.md:272:7  let i3 = 0; <- for (let n of sizes.toList()
+377:7 -> ../sorting.temper.md:272:7  while (i3 < length2) { <- for (let n of sizes.toList()
+378:9 -> ../sorting.temper.md:272:7  const n2 = listedGet(/** @ty <- for (let n of sizes.toList()
+379:9 -> ../sorting.temper.md:272:7  i3 = (i3 + 1) | 0; <- for (let n of sizes.toList()
+380:9 -> ../sorting.temper.md:273:9  const ok = checkSorts(`${nam <- let ok = checkSorts("${name}
+381:9 -> ../sorting.temper.md:274:9  if (ok) { <- if (ok) {
+382:11 -> ../sorting.temper.md:275:11  passed = (passed + 1) | 0; <- passed += 1;
+386:5 -> ../sorting.temper.md:278:7  console.log(`${name}: ${pass <- console.log("${name}: ${pass
+389:1 -> ../sorting.temper.md:313:5  bySign("Int difference * 1", <- bySign("Int difference * 1")
+390:1 -> ../sorting.temper.md:314:5  bySign("Int difference * 100 <- bySign("Int difference * 100
+391:1 -> ../sorting.temper.md:315:5  bySign("Float64 difference * <- bySign("Float64 difference *
+392:1 -> ../sorting.temper.md:321:5  console.log(`prng ends at ${ <- console.log("prng ends at ${
