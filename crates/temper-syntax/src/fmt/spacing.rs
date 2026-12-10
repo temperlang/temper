@@ -132,6 +132,8 @@ impl Formatter<'_> {
                     },
                 ),
             ),
+            // A prefix operator hugs a `{` too: `...{ a }`, `-{ 1 }`.
+            (is(sa, Prefix, Tight), Some("")),
             // `{ a }`, `f {`, but `{}` as written.
             (
                 !empty && (is(sa, Open, Spaced) || is(sb, Open, Spaced) || is(sb, Close, Spaced)),

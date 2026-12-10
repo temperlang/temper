@@ -281,7 +281,8 @@ pub fn without_net(cases: &mut [Case]) {
 /// `imports-library` imports `modules`, and `renamed`, whose exports'
 /// names backends' namings change. `testing` has tests, which need
 /// std's `testing` to run, so backends check only their form for now.
-/// `classes` has classes and interfaces, beyond what [`CLASSES`] covers.
+/// `classes` has classes and interfaces, beyond what [`CLASSES`] covers;
+/// `spreads` spreads of `@data` objects in each place a value goes.
 /// `nullables` has nullable types, null checks, `??`, and `orelse` with
 /// `bubble()` and `panic()`; `generics` generic functions, classes, and
 /// interfaces, and core's lists, pairs, and maps; `functions` function
@@ -316,8 +317,9 @@ pub fn without_net(cases: &mut [Case]) {
 /// ending with a sort whose comparison grows its builder, which panics,
 /// so the run fails (`expectRunFailure = true`, as functional tests say
 /// it), with the message its ` ```panic ` block gives ([`check_case`]).
-pub const PROGRAMS: [&str; 25] = [
+pub const PROGRAMS: [&str; 26] = [
     "classes",
+    "spreads",
     "nullables",
     "generics",
     "functions",

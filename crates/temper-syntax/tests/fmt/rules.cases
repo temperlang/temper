@@ -85,10 +85,12 @@ while (a) { f() }
 when (x) { 1 -> f(); else -> g() }
 catch (e)
 
-=== no space around `..` and `::`, after `...`, or before a postfix operator
+=== no space around `..` and `::`, after `...` or another prefix operator (before `{` too), or before a postfix operator
 let r = x  ..  y;
 let t = A :: B;
 f(a, ... b);
+let n = { ... { ...a, w: 7 }, h: 8 };
+let m = - { 1 };
 let u = x !;
 let v: String ? = null;
 i ++;
@@ -96,6 +98,8 @@ i ++;
 let r = x..y;
 let t = A::B;
 f(a, ...b);
+let n = { ...{ ...a, w: 7 }, h: 8 };
+let m = -{ 1 };
 let u = x!;
 let v: String? = null;
 i++;
