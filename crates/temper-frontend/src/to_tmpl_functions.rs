@@ -39,9 +39,10 @@ impl Translator<'_> {
     /// as typing gives it (`fn (T): Generator<Y>` where the body may
     /// throw), marked [`Facts::GENERATOR`], whose body may `await` and
     /// `yield`. A body that may fail is in a `catch` that throws core's
-    /// `BrokenGenerator` with what it caught as its cause (S15), so
-    /// `next()` wraps only what the body declares, on every target, and
-    /// a panic or a host's exception passes.
+    /// `BrokenGenerator` with what it caught as its cause (RFC 164's
+    /// `boundary-wrapping`), so `next()` wraps only what the body
+    /// declares, on every target, and a panic or a host's exception
+    /// passes.
     pub(super) fn generator_literal(&mut self, f: FNode) -> Tx<NodeId> {
         let ty = self.expr_ty(f)?;
         let made = self.b.program().types.signature(ty).map(|s| s.pass);

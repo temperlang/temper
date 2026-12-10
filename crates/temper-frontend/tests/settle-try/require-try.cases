@@ -150,9 +150,10 @@ line 29: lookup(k): This call may fail with NotFound; write try before it (or ha
 
 === try can't follow an operator or start an assignment, and says what to write
 // `try` covers all to its right and binds tighter than assignment, so
-// `x + try f()` and `try m[k] -= 1` are errors (RFC 164, S5), each
-// naming what works: `try` first, or parenthesized, or after `=`, or
-// `try do { … }`. Each still checks what it marks.
+// `x + try f()` and `try m[k] -= 1` are errors (RFC 164's
+// `try-marks-propagation`), each naming what works: `try` first, or
+// parenthesized, or after `=`, or `try do { … }`. Each still checks
+// what it marks.
 sealed interface AppError extends Error {}
 class NotFound(public key: String) extends AppError {}
 class C { public var n: Int = 0; }
@@ -180,14 +181,14 @@ let longer(m: MapBuilder<String, Int>, k: String): Void throws MissingKey {
   m[k] += k.length + k.length + k.length + 1;
 }
 --- settled
-line 12: try: `try` can't follow `+`: it covers all to its right, so write it before the whole expression, as in `try a + f()`, or put it in parentheses, as in `a + (try f())`
-line 13: try: `try` can't follow `-`: it covers all to its right, so write it before the whole expression, as in `try -f()`, or put it in parentheses, as in `-(try f())`
-line 16: try x = lookup("a"): try binds tighter than =, so it can't start an assignment; write x = try lookup("a"), or try do { x = lookup("a"); }
-line 17: try x += lookup("a"): try binds tighter than +=, so it can't start an assignment; write x = try x + lookup("a"), or try do { x += lookup("a"); }
-line 18: try m[k] -= 1: try binds tighter than -=, so it can't start an assignment; write m[k] = try m[k] - 1, or try do { m[k] -= 1; }
-line 19: try m.length += 1: try binds tighter than +=, so it can't start an assignment; write m.length = try m.length + 1, or try do { m.length += 1; }
-line 20: try c.n *= a + b: try binds tighter than *=, so it can't start an assignment; write c.n = try c.n * (a + b), or try do { c.n *= a + b; }
-line 25: m[k] -= 1: This assignment may fail with MissingKey; write try do { m[k] -= 1; } (or handle it with orelse or catch after do { … })
-line 26: m[k]++: This assignment may fail with MissingKey; write try do { m[k]++; } (or handle it with orelse or catch after do { … })
-line 27: try: `try` can't follow `++`: it covers all to its right, so write it before the whole expression, as in `try ++f()`, or put it in parentheses, as in `++(try f())`
-line 29: m[k] += k.length + k.length + k.length + 1: This assignment may fail with MissingKey; write try do { … } around it (or handle it with orelse or catch after do { … })
+line 13: try: `try` can't follow `+`: it covers all to its right, so write it before the whole expression, as in `try a + f()`, or put it in parentheses, as in `a + (try f())`
+line 14: try: `try` can't follow `-`: it covers all to its right, so write it before the whole expression, as in `try -f()`, or put it in parentheses, as in `-(try f())`
+line 17: try x = lookup("a"): try binds tighter than =, so it can't start an assignment; write x = try lookup("a"), or try do { x = lookup("a"); }
+line 18: try x += lookup("a"): try binds tighter than +=, so it can't start an assignment; write x = try x + lookup("a"), or try do { x += lookup("a"); }
+line 19: try m[k] -= 1: try binds tighter than -=, so it can't start an assignment; write m[k] = try m[k] - 1, or try do { m[k] -= 1; }
+line 20: try m.length += 1: try binds tighter than +=, so it can't start an assignment; write m.length = try m.length + 1, or try do { m.length += 1; }
+line 21: try c.n *= a + b: try binds tighter than *=, so it can't start an assignment; write c.n = try c.n * (a + b), or try do { c.n *= a + b; }
+line 26: m[k] -= 1: This assignment may fail with MissingKey; write try do { m[k] -= 1; } (or handle it with orelse or catch after do { … })
+line 27: m[k]++: This assignment may fail with MissingKey; write try do { m[k]++; } (or handle it with orelse or catch after do { … })
+line 28: try: `try` can't follow `++`: it covers all to its right, so write it before the whole expression, as in `try ++f()`, or put it in parentheses, as in `++(try f())`
+line 30: m[k] += k.length + k.length + k.length + 1: This assignment may fail with MissingKey; write try do { … } around it (or handle it with orelse or catch after do { … })
