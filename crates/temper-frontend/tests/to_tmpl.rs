@@ -704,6 +704,7 @@ fn copyable_classes_and_spread_copies() {
     @data class Mutable(public a: Int, public var b: Int) {}
     @data class Two<T>(public a: T, public b: T) {}
     @data class Open(public s: String?) {}
+    @data class Counted(public a: Int) { public static var made: Int = 0; }
     @data class Broken(public a: Int) { public get twice(): Int { a * 2 } }
     class Undecorated(public a: Int) {}
     let p: Plain = { a: 1, b: 3 };
@@ -719,14 +720,15 @@ fn copyable_classes_and_spread_copies() {
         assert_eq!(
             errors,
             [
-                "@data class Broken may declare only its constructor's properties and methods, not getter twice"
+                "@data class Broken may declare only its constructor's properties, methods, and statics, not getter twice"
             ]
         );
         let mut names: Vec<&str> = (copyable_classes(&program).into_iter())
             .map(|d| program.name(d))
             .collect();
         names.sort();
-        assert_eq!(names, ["Open", "Plain", "Two"]);
+        // A static `var` is the class's, which a copy doesn't touch.
+        assert_eq!(names, ["Counted", "Open", "Plain", "Two"]);
         // Without ids, which other changes renumber.
         let written = without_ids(&text::write(&program));
         assert!(written.contains("data class Plain {"), "{written}");

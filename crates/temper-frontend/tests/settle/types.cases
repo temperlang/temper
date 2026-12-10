@@ -3104,12 +3104,12 @@ Failed: Only one spread, written first, is supported in an object literal for no
 
 === @data classes keep to their rules
 // `@data` promises a class is plain data: each constructor parameter a
-// public property, no other property (field, getter, or setter, static
-// fields too), no constructor of its own, no default but null where a
+// public property, no other instance property (field, getter, or
+// setter), no constructor of its own, no default but null where a
 // property can hold null (below), no `var` if it's also `@imu`, and not
-// `@connected`. Methods, static methods, supertypes, and `var`s are
-// fine. Each rule broken is an error, and a class that breaks one but
-// the default rule isn't `@data` to a spread.
+// `@connected`. Methods, statics, supertypes, and `var`s are fine.
+// Each rule broken is an error, and a class that breaks one but the
+// default rule isn't `@data` to a spread.
 interface Named { public name(): String; }
 @data class Fine(public n: Int, public var m: Int, public note: String? = null) extends Named {
   public name(): String { "fine ${n} ${m} ${note ?? "-"}" }
@@ -3184,21 +3184,59 @@ let field = { ...new Field(1) };
       (Call new Fine:1 (Call . spread#54 \n) 5 (Call . spread#54 \note))))
   (Let ^field:14 (Error))
   #void)
-error 740..744: @data applies only to classes, not interface Face
-error 778..779: @data class Input's constructor parameter n must be a property
-error 846..856: @data class Field may declare only its constructor's properties and methods, not property twice
-error 918..927: @data class Static may declare only its constructor's properties and methods, not static zero
-error 982..987: @data class Getter may declare only its constructor's properties and methods, not getter twice
-error 1058..1063: @data class Setter may declare only its constructor's properties and methods, not setter twice
-error 1115..1116: @data class Made may declare only its constructor's properties and methods, not property n
-error 1130..1141: @data class Made may declare only its constructor's properties and methods, not a constructor
-error 1195..1196: @data class Hidden's property n must be public
-error 1213..1214: @data class Hidden's property m must be public
-error 1308..1309: @data class Frozen's property n can't be a var, as the class is @imu
-error 1342..1348: @data class Hosted can't be @connected
-error 1416..1435: Spreads need a @data class; Field isn't one
-error 1257..1258: @data class Defaulted's property n can hold null, so any default must be null: rebuilding a Defaulted from its properties would turn its null into the default
+error 723..727: @data applies only to classes, not interface Face
+error 761..762: @data class Input's constructor parameter n must be a property
+error 829..839: @data class Field may declare only its constructor's properties, methods, and statics, not property twice
+error 965..970: @data class Getter may declare only its constructor's properties, methods, and statics, not getter twice
+error 1041..1046: @data class Setter may declare only its constructor's properties, methods, and statics, not setter twice
+error 1098..1099: @data class Made may declare only its constructor's properties, methods, and statics, not property n
+error 1113..1124: @data class Made may declare only its constructor's properties, methods, and statics, not a constructor
+error 1178..1179: @data class Hidden's property n must be public
+error 1196..1197: @data class Hidden's property m must be public
+error 1291..1292: @data class Frozen's property n can't be a var, as the class is @imu
+error 1325..1331: @data class Hosted can't be @connected
+error 1399..1418: Spreads need a @data class; Field isn't one
+error 1240..1241: @data class Defaulted's property n can hold null, so any default must be null: rebuilding a Defaulted from its properties would turn its null into the default
 Failed: Spreads need a @data class; Field isn't one
+
+=== a @data class's statics are the class's, not its objects'
+// Static properties, `let` or `var`, and static methods are fine on a
+// `@data` class: they belong to the class, so a spread, which copies an
+// object by its constructor's parameters, never touches them.
+@data class Counted(public n: Int, public tag: String) {
+  public static zero: Int = 0;
+  public static var label: String = "c";
+  public static one(): Counted { { n: 1, tag: Counted.label } }
+}
+let copied = { ...Counted.one(), n: Counted.zero };
+console.log("${copied.n} ${copied.tag} ${Counted.label}");
+--- settled
+(Block
+  (Class
+    ^Counted:0
+    (Param ^n:3 Int)
+    (Param ^tag:4 String)
+    (Let static ^zero:5 Int 0)
+    (Var static ^label:6 String "c")
+    (Method static
+      ^one:7
+      (Fn Counted:0 (Block (Call new Counted:0 1 (Call . Counted:0 \label))))))
+  (Let
+    ^copied:1
+    (Block
+      (Let ^spread#8 (Call (Call . Counted:0 \one)))
+      (Call new Counted:0 (Call . Counted:0 \zero) (Call . spread#8 \tag))))
+  (Call
+    (Call . console \log)
+    (Call
+      cat
+      (Call . copied:1 \n)
+      " "
+      (Call . copied:1 \tag)
+      " "
+      (Call . Counted:0 \label)))
+  #void)
+log 0 c c
 
 === a @data property that can hold null has no default but null
 // A `@data` object round-trips: made again from its own properties, it

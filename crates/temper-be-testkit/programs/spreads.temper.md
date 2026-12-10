@@ -135,6 +135,22 @@ C++ can, for a class without a `var`:
 4 m 2 n 3
 ```
 
+Statics, a `let`, a `var`, and a method, are the class's, not its
+objects', so a spread, which copies an object by its constructor's
+parameters, never touches them:
+
+    @data class Counted(n: Int, tag: String) {
+      public static zero: Int = 0;
+      public static var label: String = "c";
+      public static one(): Counted { { n: 1, tag: Counted.label } }
+    }
+    let counted = { ...Counted.one(), n: Counted.zero };
+    console.log("${counted.n} ${counted.tag} ${Counted.label} ${Counted.one().n}");
+
+```log
+0 c c 1
+```
+
 Given values that may fail: caught by `orelse`, bare or in parentheses,
 and bubbling out of a function that `throws`, which leaves no object:
 

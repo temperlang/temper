@@ -186,8 +186,8 @@ public final class SpreadsGlobal {
         console.log(size(doubled(new Circle(3))) + " " + size(doubled(new Square(5))));
         IntFunction<Box> fn = n -> {
             {
-                Box spread12 = a;
-                return new Box(spread12.w, n, spread12.label);
+                Box spread13 = a;
+                return new Box(spread13.w, n, spread13.label);
             }
         };
         Box made = applied(fn);
@@ -204,7 +204,10 @@ public final class SpreadsGlobal {
         String t6 = t5 + (subject == null ? "-" : subject) + " " + turned.twice + " ";
         @Nullable String subject2 = bigger.note;
         console.log(t6 + (subject2 == null ? "-" : subject2) + " " + bigger.size);
-        Box spread11 = a;
+        Counted spread11 = Counted.one();
+        Counted counted = new Counted(Counted.zero, spread11.tag);
+        console.log(counted.n + " " + counted.tag + " " + Counted.label + " " + Counted.one().n);
+        Box spread12 = a;
         int t7;
         try {
             t7 = positive(-1);
@@ -218,7 +221,7 @@ public final class SpreadsGlobal {
         } catch (RuntimeException ignored2) {
             t9 = -1;
         }
-        Box caught = new Box(t8, t9, spread11.label);
+        Box caught = new Box(t8, t9, spread12.label);
         String t10 = caught.toString() + " ";
         String t11;
         try {
@@ -247,11 +250,11 @@ public final class SpreadsGlobal {
             }
             final LaterCell later = new LaterCell();
             later.value = null;
-            class Spread12Cell {
+            class Spread13Cell {
                 @Nullable Box value;
             }
-            final Spread12Cell spread12 = new Spread12Cell();
-            spread12.value = null;
+            final Spread13Cell spread13 = new Spread13Cell();
+            spread13.value = null;
             class ArgCell {
                 int value;
             }
@@ -273,8 +276,8 @@ public final class SpreadsGlobal {
                     caseIndex.value = -1;
                     switch (caseIndexLocal) {
                         case 0:
-                            spread12.value = a;
-                            arg.value = spread12.value.w;
+                            spread13.value = a;
+                            arg.value = spread13.value.w;
                             caseIndex.value = 3;
                             break;
                         case 1:

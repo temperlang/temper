@@ -328,6 +328,29 @@ function Mark.constructor(this, note, size)
   this.size = size
 end
 
+---@class spreads.Counted
+---@field n integer
+---@field tag string
+
+---@class spreads.Counted.type: temper.Type
+---@field zero integer
+---@field label string
+---@operator call: spreads.Counted
+local Counted = temper.type("spreads.Counted")
+
+---@param this spreads.Counted
+---@param n integer
+---@param tag string
+function Counted.constructor(this, n, tag)
+  this.n = n
+  this.tag = tag
+end
+
+---@return spreads.Counted
+function Counted.one()
+  return Counted(1, Counted.label)
+end
+
 ---@param n integer
 ---@return integer
 local function positive(n)
@@ -406,7 +429,12 @@ local string_2 = turned.level .. " "
 local subject = turned.note
 local subject2 = bigger.note
 temper.log(string_2 .. (temper.is_null(subject) and "-" or (subject --[[@as string]])) .. " " .. turned.twice .. " " .. (temper.is_null(subject2) and "-" or (subject2 --[[@as string]])) .. " " .. bigger.size)
-local spread11 = a
+Counted.zero = 0
+Counted.label = "c"
+local spread11 = Counted.one()
+local counted = Counted(Counted.zero, spread11.tag)
+temper.log(counted.n .. " " .. counted.tag .. " " .. Counted.label .. " " .. Counted.one().n)
+local spread12 = a
 ---@type integer
 local t_1
 if not temper.pcall(function()
@@ -421,7 +449,7 @@ if not temper.pcall(function()
 end) then
   t_2 = -1
 end
-local caught = Box(t_1, t_2, spread11.label)
+local caught = Box(t_1, t_2, spread12.label)
 local string_3 = caught:toString() .. " "
 ---@type string
 local t_3

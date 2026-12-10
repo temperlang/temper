@@ -943,8 +943,8 @@ impl Settle {
     /// one broken (notes/typing.md, "`@data` classes"): it's a class, not
     /// `@connected`; each constructor parameter is a property, public,
     /// and no `var` if the class is `@imu`; and it declares no other
-    /// property (a field, getter, or setter, static or not) and no
-    /// constructor. Methods, static or not, are fine. Its defaults need
+    /// instance property (a field, getter, or setter) and no
+    /// constructor. Methods and statics are fine. Its defaults need
     /// types, so typing checks them ([`Settle::check_data_defaults`]).
     fn check_data(
         &mut self,
@@ -973,7 +973,8 @@ impl Settle {
                 }
                 ROLE_PARAM if imu && data & LET_VAR != 0 => DataRule::ImuVar(member),
                 ROLE_PARAM => continue,
-                _ if data & MEMBER_STATIC != 0 => DataRule::Member(format!("static {member}")),
+                // The class's, not its objects', so no copy touches them.
+                _ if data & MEMBER_STATIC != 0 => continue,
                 ROLE_GETTER => DataRule::Member(format!("getter {member}")),
                 ROLE_SETTER => DataRule::Member(format!("setter {member}")),
                 ROLE_CONSTRUCTOR => DataRule::Member("a constructor".into()),

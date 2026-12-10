@@ -703,7 +703,8 @@ impl Message {
                     )
                 }
                 DataRule::Member(m) => format!(
-                    "@data class {name} may declare only its constructor's properties and methods, not {m}"
+                    "@data class {name} may declare only its constructor's properties, methods, \
+                     and statics, not {m}"
                 ),
             },
             Message::FunInterfaceRule(name, rule) => match rule {

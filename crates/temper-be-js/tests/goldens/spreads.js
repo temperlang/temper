@@ -478,6 +478,61 @@ class Mark extends type() {
   }
 }
 
+/** @type {number} */
+let Counted$zero;
+/** @type {string} */
+let Counted$label;
+
+class Counted extends type() {
+  /** @type {number} */
+  #n;
+  /** @type {string} */
+  #tag;
+
+  /** @returns {number} */
+  static get zero() {
+    return Counted$zero;
+  }
+
+  /** @returns {string} */
+  static get label() {
+    return Counted$label;
+  }
+
+  /**
+   * @param {{ n: number, tag: string }} props
+   * @returns {Counted}
+   */
+  static new(props) {
+    return new Counted(props.n, props.tag);
+  }
+
+  /**
+   * @param {number} n
+   * @param {string} tag
+   */
+  constructor(n, tag) {
+    super();
+    this.#n = n;
+    this.#tag = tag;
+  }
+
+  /** @returns {number} */
+  get n() {
+    return this.#n;
+  }
+
+  /** @returns {string} */
+  get tag() {
+    return this.#tag;
+  }
+
+  /** @returns {Counted} */
+  static one() {
+    return new Counted(1, Counted.label);
+  }
+}
+
 const a = new Box(2, 3);
 const b = grown(a);
 console.log(`${a.toString()} ${b.toString()} ${areaOf(b)}`);
@@ -592,45 +647,55 @@ let t$21;
 }
 const bigger = t$21;
 console.log(`${turned.level} ${turned.note ?? "-"} ${turned.twice} ${bigger.note ?? "-"} ${bigger.size}`);
-/** @type {Box} */
+Counted$zero = 0;
+Counted$label = "c";
+/** @type {Counted} */
 let t$22;
 {
-  const spread11 = a;
-  /** @type {number} */
-  let t$23;
-  try {
-    t$23 = positive(-1);
-  } catch {
-    t$23 = 0;
-  }
-  const t$25 = t$23;
+  const spread11 = Counted.one();
+  t$22 = new Counted(Counted.zero, spread11.tag);
+}
+const counted = t$22;
+console.log(`${counted.n} ${counted.tag} ${Counted.label} ${Counted.one().n}`);
+/** @type {Box} */
+let t$23;
+{
+  const spread12 = a;
   /** @type {number} */
   let t$24;
   try {
-    t$24 = positive(5);
+    t$24 = positive(-1);
   } catch {
-    t$24 = -1;
+    t$24 = 0;
   }
-  t$22 = new Box(t$25, t$24, spread11.label);
+  const t$26 = t$24;
+  /** @type {number} */
+  let t$25;
+  try {
+    t$25 = positive(5);
+  } catch {
+    t$25 = -1;
+  }
+  t$23 = new Box(t$26, t$25, spread12.label);
 }
-const caught = t$22;
-/** @type {string} */
-let t$26;
-try {
-  t$26 = sized(a, 4).toString();
-} catch {
-  t$26 = "-";
-}
-console.log(`${caught.toString()} ${t$26}`);
+const caught = t$23;
 /** @type {string} */
 let t$27;
 try {
-  sized(a, -1);
-  t$27 = "sized";
+  t$27 = sized(a, 4).toString();
 } catch {
-  t$27 = "bubbled";
+  t$27 = "-";
 }
-console.log(t$27);
+console.log(`${caught.toString()} ${t$27}`);
+/** @type {string} */
+let t$28;
+try {
+  sized(a, -1);
+  t$28 = "sized";
+} catch {
+  t$28 = "bubbled";
+}
+console.log(t$28);
 /** @type {import("@temperlang/core/async.js").PromiseBuilder<number>} */
 const gate = new PromiseBuilder();
 
@@ -640,7 +705,7 @@ const gate = new PromiseBuilder();
  */
 function* fn2(doAwait) {
   /** @type {Box} */
-  let t$28;
+  let t$29;
   {
     const spread = a;
     const arg = spread.w;
@@ -651,9 +716,9 @@ function* fn2(doAwait) {
     } catch {
       arg2 = -1;
     }
-    t$28 = new Box(arg, arg2, "later");
+    t$29 = new Box(arg, arg2, "later");
   }
-  const later = t$28;
+  const later = t$29;
   console.log(later.toString());
 }
 

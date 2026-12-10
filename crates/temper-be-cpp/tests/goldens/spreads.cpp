@@ -4,6 +4,7 @@
 #include <temper-core/any_value.hpp>
 #include <temper-core/nullable_param.hpp>
 #include <temper-core/str.hpp>
+#include <temper-core/module_init.hpp>
 #include <cstdint>
 #include <memory>
 
@@ -24,6 +25,7 @@ struct Circle;
 struct Square;
 struct Dial;
 struct Mark;
+struct Counted;
 
 struct Sized : public virtual temper::core::AnyValueBase {
   virtual int32_t area() const = 0;
@@ -97,6 +99,25 @@ struct Mark : public std::enable_shared_from_this<Mark> {
   int32_t get_size() const;
 };
 
+struct Counted : public std::enable_shared_from_this<Counted> {
+ private:
+  struct temper_statics {
+    static temper::core::GlobalSlot<int32_t> zero;
+    static temper::core::GlobalSlot<temper::core::Str> label;
+  };
+  friend void global_init_init();
+
+ public:
+  int32_t n;
+  temper::core::Str tag;
+  static int32_t const & zero();
+  static temper::core::Str const & label();
+  static std::shared_ptr<Counted> make(int32_t n, temper::core::Str const & tag);
+  static std::shared_ptr<Counted> one();
+  int32_t get_n() const;
+  temper::core::Str get_tag() const;
+};
+
 template <class T>
 std::shared_ptr<Two<T>> Two<T>::make(T first, T second) {
   std::shared_ptr<Two<T>> self = std::make_shared<Two<T>>();
@@ -122,7 +143,6 @@ T Two<T>::get_second() const {
 
 #include <temper-core/temper_bubble.hpp>
 #include <temper-core/base_types.hpp>
-#include <temper-core/module_init.hpp>
 #include <temper-core/casting.hpp>
 #include <temper-core/boolean.hpp>
 #include <temper-core/int.hpp>
@@ -204,8 +224,8 @@ static int32_t widths(std::shared_ptr<Box> const & b, int32_t n) {
   {
     int32_t i = 0;
     while (i < n) {
-      std::shared_ptr<Box> spread12 = t;
-      std::shared_ptr<Box> box = std::make_shared<Box>(*spread12);
+      std::shared_ptr<Box> spread13 = t;
+      std::shared_ptr<Box> box = std::make_shared<Box>(*spread13);
       box->w = t->h;
       box->h = core::Int::add(t->w, 1);
       t = box;
@@ -213,8 +233,8 @@ static int32_t widths(std::shared_ptr<Box> const & b, int32_t n) {
     }
   }
   while (true) {
-    std::shared_ptr<Box> spread13 = t;
-    std::shared_ptr<Box> box2 = std::make_shared<Box>(*spread13);
+    std::shared_ptr<Box> spread14 = t;
+    std::shared_ptr<Box> box2 = std::make_shared<Box>(*spread14);
     box2->h = 1;
     if (box2->area() >= 9) {
       break;
@@ -227,17 +247,17 @@ static int32_t widths(std::shared_ptr<Box> const & b, int32_t n) {
   {
     int32_t i = 0;
     while (i < 2) {
-      std::shared_ptr<Box> spread14 = t;
+      std::shared_ptr<Box> spread15 = t;
       int32_t arg = spreads::said(TEMPER_STR("h"), t->w);
       int32_t arg2 = spreads::said(TEMPER_STR("w"), t->h);
-      core::NullableParam<core::Str> arg3 = spread14->label;
+      core::NullableParam<core::Str> arg3 = spread15->label;
       t = Box::make(arg2, arg, arg3);
       i = core::Int::add(i, 1);
     }
   }
   if (t->w > 0) {
-    std::shared_ptr<Box> spread15 = b;
-    std::shared_ptr<Box> b2 = std::make_shared<Box>(*spread15);
+    std::shared_ptr<Box> spread16 = b;
+    std::shared_ptr<Box> b2 = std::make_shared<Box>(*spread16);
     b2->label = TEMPER_STR("inner");
     core::Console::log(temper_globals::console.value, b2->toString());
   }
@@ -300,12 +320,12 @@ int32_t Square::get_side() const {
 static std::shared_ptr<Shape> doubled(std::shared_ptr<Shape> const & x) {
   std::shared_ptr<Shape> shape;
   if (dynamic_cast<Circle const *>(x.get()) != nullptr) {
-    std::shared_ptr<Circle> spread12 = core::checked_cast<Circle>(x);
+    std::shared_ptr<Circle> spread13 = core::checked_cast<Circle>(x);
     shape = core::to_base<Shape>(Circle::make(core::Int::mul(core::checked_cast<Circle>(x)->r, 2)));
   } else {
     std::shared_ptr<Square> square;
     if (dynamic_cast<Square const *>(x.get()) != nullptr) {
-      std::shared_ptr<Square> spread13 = core::checked_cast<Square>(x);
+      std::shared_ptr<Square> spread14 = core::checked_cast<Square>(x);
       square = Square::make(core::Int::mul(core::checked_cast<Square>(x)->side, 2));
     } else {
       square = core::panic<std::shared_ptr<Square>>();
@@ -398,6 +418,39 @@ int32_t Mark::get_size() const {
   return this->size;
 }
 
+core::GlobalSlot<int32_t> Counted::temper_statics::zero;
+
+int32_t const & Counted::zero() {
+  global_init_init();
+  return Counted::temper_statics::zero.value;
+}
+
+core::GlobalSlot<core::Str> Counted::temper_statics::label;
+
+core::Str const & Counted::label() {
+  global_init_init();
+  return Counted::temper_statics::label.value;
+}
+
+std::shared_ptr<Counted> Counted::make(int32_t n, core::Str const & tag) {
+  std::shared_ptr<Counted> self = std::make_shared<Counted>();
+  self->n = n;
+  self->tag = tag;
+  return self;
+}
+
+std::shared_ptr<Counted> Counted::one() {
+  return Counted::make(1, Counted::temper_statics::label.value);
+}
+
+int32_t Counted::get_n() const {
+  return this->n;
+}
+
+core::Str Counted::get_tag() const {
+  return this->tag;
+}
+
 static int32_t positive(int32_t n) {
   if (n < 0) {
     core::bubble();
@@ -419,6 +472,8 @@ void global_init_init() {
     temper_globals::console.construct();
     temper_globals::a.construct();
     temper_globals::gate.construct();
+    Counted::temper_statics::zero.construct();
+    Counted::temper_statics::label.construct();
     temper_globals::console.value = core::Console::get_console();
     temper_globals::a.value = Box::make(2, 3);
     std::shared_ptr<Box> b = spreads::grown(temper_globals::a.value);
@@ -483,8 +538,14 @@ void global_init_init() {
     core::NullableParam<core::Str> subject = turned->note;
     core::NullableParam<core::Str> subject2 = bigger->note;
     core::Console::log(temper_globals::console.value, string2 + (subject == nullptr ? TEMPER_STR("-") : subject.value) + " " + std::to_string(turned->twice) + " " + (subject2 == nullptr ? TEMPER_STR("-") : subject2.value) + " " + std::to_string(bigger->size));
-    std::shared_ptr<Box> spread11 = temper_globals::a.value;
-    std::shared_ptr<Box> caught = std::make_shared<Box>(*spread11);
+    Counted::temper_statics::zero.value = 0;
+    Counted::temper_statics::label.value = TEMPER_STR("c");
+    std::shared_ptr<Counted> spread11 = Counted::one();
+    std::shared_ptr<Counted> counted = std::make_shared<Counted>(*spread11);
+    counted->n = Counted::temper_statics::zero.value;
+    core::Console::log(temper_globals::console.value, std::to_string(counted->n) + " " + counted->tag + " " + Counted::temper_statics::label.value + " " + std::to_string(Counted::one()->n));
+    std::shared_ptr<Box> spread12 = temper_globals::a.value;
+    std::shared_ptr<Box> caught = std::make_shared<Box>(*spread12);
     int32_t value4;
     try {
       value4 = positive(-1);

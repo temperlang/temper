@@ -120,12 +120,30 @@ pub(crate) fn init() -> temper_core::Result<()> {
                 },
                 bigger.0.size
             );
+            COUNTED__ZERO.set(0).unwrap_or_else(|_| panic!());
+            COUNTED__LABEL
+                .set(Arc::new("c".to_string()))
+                .unwrap_or_else(|_| panic!());
+            let counted = {
+                let spread11 = Counted::one();
+                Counted(Arc::new(CountedStruct {
+                    n: Counted::zero(),
+                    ..(*spread11.0).clone()
+                }))
+            };
+            println!(
+                "{} {} {} {}",
+                counted.0.n,
+                counted.0.tag,
+                Counted::label(),
+                Counted::one().0.n
+            );
             let caught = {
-                let spread11 = a();
+                let spread12 = a();
                 Box(Arc::new(BoxStruct {
                     w: positive(-1).unwrap_or(0),
                     h: positive(5).unwrap_or(-1),
-                    ..(*spread11.0).clone()
+                    ..(*spread12.0).clone()
                 }))
             };
             println!(
@@ -621,6 +639,40 @@ impl Mark {
 }
 
 temper_core::impl_any_value_trait!(Mark, []);
+
+#[derive(Clone)]
+struct CountedStruct {
+    n: i32,
+    tag: Arc<String>,
+}
+
+#[derive(Clone)]
+pub(crate) struct Counted(Arc<CountedStruct>);
+
+static COUNTED__ZERO: OnceLock<i32> = OnceLock::new();
+
+static COUNTED__LABEL: OnceLock<Arc<String>> = OnceLock::new();
+
+impl Counted {
+    pub fn new(n: i32, tag: impl ToArcString) -> Counted {
+        let tag = tag.to_arc_string();
+        Counted(Arc::new(CountedStruct { n, tag }))
+    }
+
+    pub fn zero() -> i32 {
+        *crate::support::initialized(|| COUNTED__ZERO.get())
+    }
+
+    pub fn label() -> Arc<String> {
+        crate::support::initialized(|| COUNTED__LABEL.get()).clone()
+    }
+
+    pub fn one() -> Counted {
+        Counted::new(1, Counted::label())
+    }
+}
+
+temper_core::impl_any_value_trait!(Counted, []);
 
 pub(crate) fn positive(n: i32) -> temper_core::Result<i32> {
     if n < 0 {

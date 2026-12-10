@@ -2360,9 +2360,10 @@ Contrast `@const` with [`@var`](#var-decorator).
 ### `@data` decorator
 `@data` marks a class as plain data, a promise the compiler checks:
 each constructor parameter is a public property; the class has no other
-properties (fields, getters, or setters) and no constructor of its own;
-and if it's also [`@imu`](#imu-decorator), no `var` properties. Methods
-are fine.
+instance properties (fields, getters, or setters) and no constructor of
+its own; and if it's also [`@imu`](#imu-decorator), no `var` properties.
+Methods and statics are fine: statics are the class's, so spreads never
+touch them.
 
 A `@data` object round-trips: constructing it from its own properties
 gives the same values. Passing `null` to a parameter with a default

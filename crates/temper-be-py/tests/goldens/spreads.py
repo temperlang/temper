@@ -14,6 +14,7 @@ from temper_core import (
 )
 from typing import (
     Any as _Any,
+    ClassVar as _ClassVar,
     Generator as _Generator,
     Generic as _Generic,
     TypeVar as _TypeVar,
@@ -284,6 +285,30 @@ class _Mark:
         return self._size
 
 
+class _Counted:
+    __slots__ = ('_n', '_tag')
+    _n: int
+    _tag: str
+    zero: _ClassVar[int]
+    label: _ClassVar[str]
+
+    def __init__(self, /, n: int, tag: str) -> None:
+        self._n = n
+        self._tag = tag
+
+    @property
+    def n(self, /) -> int:
+        return self._n
+
+    @property
+    def tag(self, /) -> str:
+        return self._tag
+
+    @staticmethod
+    def one() -> '_Counted':
+        return _Counted(1, _Counted.label)
+
+
 def _positive(n: int, /) -> int:
     if n < 0:
         raise RuntimeError()
@@ -349,7 +374,12 @@ _mark: _Mark = _Mark(None)
 _spread10 = _mark
 _bigger: _Mark = _Mark(_spread10.note, 3)
 _console.log(f"{_turned.level} {'-' if (_subject := _turned.note) is None else _subject} {_turned.twice} {'-' if (_subject2 := _bigger.note) is None else _subject2} {_bigger.size}")
-_spread11 = _a
+_Counted.zero = 0
+_Counted.label = 'c'
+_spread11 = _Counted.one()
+_counted: _Counted = _Counted(_Counted.zero, _spread11.tag)
+_console.log(f'{_counted.n} {_counted.tag} {_Counted.label} {_Counted.one().n}')
+_spread12 = _a
 _t_4: int
 try:
     _t_4 = _positive(-1)
@@ -360,7 +390,7 @@ try:
     _t_5 = _positive(5)
 except Exception:
     _t_5 = -1
-_caught: _Box = _Box(_t_4, _t_5, _spread11.label)
+_caught: _Box = _Box(_t_4, _t_5, _spread12.label)
 _t_7 = _caught.to_string()
 _t_6: str
 try:

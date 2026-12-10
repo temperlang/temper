@@ -450,8 +450,8 @@ that same class.
 
 `@data` is new too: a checked promise that a class is plain data. Each
 constructor parameter is a public property, and the class has no other
-properties and no constructor of its own (and no `var` properties if
-it's `@imu`); methods are fine. A `@data` object round-trips, built
+instance properties and no constructor of its own (and no `var`
+properties if it's `@imu`); methods and statics are fine. A `@data` object round-trips, built
 again from its own properties with the same values, so for a property
 that can hold null (a nullable `var`, or one whose default may give
 null), any default must be `null`. Its

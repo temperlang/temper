@@ -10,6 +10,8 @@ public static class SpreadsGlobal
 {
     internal static readonly ILoggingConsole console;
     internal static readonly Box a;
+    internal static readonly int countedZero;
+    internal static readonly string countedLabel;
     internal static readonly TaskCompletionSource<int> gate;
 
     internal static Box Grown(Box b)
@@ -185,8 +187,8 @@ public static class SpreadsGlobal
         a = new Box(2, 3);
         Box b = Grown(a);
         console.Log(a.ToString() + " " + b.ToString() + " " + AreaOf(b).ToString(CultureInfo.InvariantCulture));
-        Box spread12 = b;
-        console.Log(new Box(spread12.W, spread12.H, "named").ToString());
+        Box spread13 = b;
+        console.Log(new Box(spread13.W, spread13.H, "named").ToString());
         bool wide;
         bool boolean = a.W > 1;
         if (boolean)
@@ -247,8 +249,14 @@ public static class SpreadsGlobal
         string? subject3 = turned.Note;
         string? subject2 = bigger.Note;
         console.Log(string.Create(CultureInfo.InvariantCulture, $"{@string2}{(subject3 == null ? "-" : subject3)} {turned.Twice} {(subject2 == null ? "-" : subject2)} {bigger.Size}"));
+        countedZero = 0;
+        countedLabel = "c";
+        Counted counted;
+        Counted spread11 = Counted.One();
+        counted = new Counted(countedZero, spread11.Tag);
+        console.Log(string.Create(CultureInfo.InvariantCulture, $"{counted.N} {counted.Tag} {countedLabel} {Counted.One().N}"));
         Box caught;
-        Box spread11 = a;
+        Box spread12 = a;
         int t1;
         try
         {
@@ -267,7 +275,7 @@ public static class SpreadsGlobal
         {
             t2 = -1;
         }
-        caught = new Box(t1, t2, spread11.Label);
+        caught = new Box(t1, t2, spread12.Label);
         string @string3 = caught.ToString() + " ";
         string t3;
         try
