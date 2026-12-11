@@ -450,6 +450,15 @@ impl Lexer {
         i == 0 || is_line_break(self.byte(i - 1))
     }
 
+    /// The length of the line break at `i`: 2 for `\r\n`, which is one,
+    /// as a `\n` is; 1 for a `\n` or a lone `\r`.
+    fn line_break_len(&self, i: usize) -> usize {
+        match (self.byte(i), self.byte(i + 1)) {
+            (b'\r', b'\n') => 2,
+            _ => 1,
+        }
+    }
+
     fn fail(&mut self, error: LexError) {
         self.kind = Some(TokenKind::Error);
         self.error = Some(error);
@@ -837,10 +846,14 @@ impl Lexer {
             if is_line_break(c) {
                 if multi {
                     self.mode = Mode::Continuation;
-                    self.end += 1;
+                    self.end += self.line_break_len(self.end);
                 } else if self.start == self.end {
                     // Unclosed single-line string: the cluster closes it.
-                    self.cluster(self.end, self.end + 1, Chunk::LineBreak);
+                    self.cluster(
+                        self.end,
+                        self.end + self.line_break_len(self.end),
+                        Chunk::LineBreak,
+                    );
                     if self.mode == Mode::String {
                         return true;
                     }
@@ -886,7 +899,10 @@ impl Lexer {
                     self.fail(LexError::UnrecognizedStringEscape);
                 } else {
                     let escaped = self.byte(self.end);
-                    self.end += self.char_at(self.end).len_utf8();
+                    self.end += match is_line_break(escaped) {
+                        true => self.line_break_len(self.end),
+                        false => self.char_at(self.end).len_utf8(),
+                    };
                     match escaped {
                         b'u' => self.hex_end(4),
                         b'x' => self.hex_end(2),

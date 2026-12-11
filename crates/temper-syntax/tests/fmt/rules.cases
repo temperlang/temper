@@ -310,6 +310,18 @@ if (a) {
   , b);
 }
 
+=== a list item ending in a string: what follows joins it, the closing quote outside the string
+f("a"
+  , b);
+--- formatted
+f("a", b);
+
+=== a list item ending in a string with a hole: what follows joins it too
+f("a${b}"
+ , c);
+--- formatted
+f("a${b}", c);
+
 === a multi-quoted string whose `:` line ends in a string: what follows stays off that line
 let t = f(q"""
 "a

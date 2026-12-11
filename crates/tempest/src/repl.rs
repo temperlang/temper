@@ -383,3 +383,31 @@ fn run(session: &mut ReplSession, input: &str, interrupt: &AtomicBool) {
     interrupt.store(false, Ordering::Relaxed);
     temper_os::interrupt::reset();
 }
+
+#[cfg(test)]
+mod tests {
+    use super::help_footer;
+    use std::path::Path;
+
+    /// `help()` names the history file as the CLI shows paths: with `/`
+    /// between its parts, on Windows too.
+    #[test]
+    fn help_names_the_history_file_with_slashes() {
+        let (history, shown) = match cfg!(windows) {
+            true => (
+                r"C:\Users\Zoë\AppData\Roaming\temper\repl-history.txt",
+                "C:/Users/Zoë/AppData/Roaming/temper/repl-history.txt",
+            ),
+            false => (
+                "/home/zoë/.local/share/temper/repl-history.txt",
+                "/home/zoë/.local/share/temper/repl-history.txt",
+            ),
+        };
+        let footer = help_footer(true, Some(Path::new(history)));
+        assert!(
+            footer.contains(&format!("\nHistory: {shown}\n")),
+            "{footer}"
+        );
+        assert!(help_footer(false, None).contains("\nHistory: none\n"));
+    }
+}

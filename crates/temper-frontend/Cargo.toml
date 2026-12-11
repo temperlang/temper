@@ -23,7 +23,8 @@ net = ["dep:ureq"]
 core-bodies = []
 
 [dependencies]
-# The clock: the page's, on wasm (`host`), for std's `temporal`.
+# The clock: the page's, on wasm (`host`), for std's `temporal`; and
+# paths as diagnostics name them (`path`).
 temper-os = { path = "../temper-os" }
 temper-syntax = { path = "../temper-syntax" }
 temper-tmpl = { path = "../temper-tmpl" }

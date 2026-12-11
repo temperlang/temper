@@ -231,8 +231,13 @@ jobs:
       - uses: ./.github/actions/toolchains
         with:
           backends: py js java csharp rust
+      # A registry turning a request away for a while (Maven Central's
+      # HTTP 429, after its tools' own retries) is retried once, minutes
+      # later; a real failure fails both runs.
       - name: Tests
-        run: cargo test --locked -p tempest --test cli connecteds_
+        run: >-
+          cargo test --locked -p tempest --test cli connecteds_
+          || { sleep 180; cargo test --locked -p tempest --test cli connecteds_; }
         env:
           TEMPER_NETWORK_TESTS: "1"
           TEMPER_REQUIRE_CHECKERS: "1"
@@ -505,11 +510,14 @@ jobs:
       - name: REPL sessions
         if: ${{ !cancelled() }}
         run: bash .github/ci-tools/tests-ran.sh 2 cargo test --locked -p temper-frontend --test repl --test repl_docs
-      # Time limits, and on Unix, a command's process group killed.
+      # Time limits, and on Unix, a command's process group killed; and
+      # the tools' own helpers (finding tools as Windows does, installs,
+      # removals, and their messages' paths), at least 7, as one is Unix's.
       - name: Child processes
         if: ${{ !cancelled() }}
-        # Quoted: a plain YAML value can't end in a colon.
-        run: 'bash .github/ci-tools/tests-ran.sh 2 cargo test --locked -p temper-tmpl --lib children::'
+        run: |
+          bash .github/ci-tools/tests-ran.sh 2 cargo test --locked -p temper-tmpl --lib children::
+          bash .github/ci-tools/tests-ran.sh 7 cargo test --locked -p temper-tmpl --lib tools::
       # What `temper build` writes and removes in `temper.out`: on macOS
       # and Windows, a module renamed only in case; on Unix, links.
       - name: Generated files
@@ -557,17 +565,17 @@ jobs:
             cpp: cargo test --locked --no-fail-fast -p temper-be-cpp
           # C++ by Apple's clang through CMake (the CLI's tests); the C++
           # backend's own runs use g++'s options and sanitizers, so are
-          # skipped here and on Windows, by name. Lua 5.1 and LuaRocks,
-          # which two Lua tests need, are set up on Linux only:
-          # Homebrew no longer has Lua 5.1.
+          # skipped here and on Windows, by name. Lua 5.1, which a Lua
+          # test needs, is set up on Linux only: Homebrew no longer has
+          # it. LuaRocks is Homebrew's (the toolchains action).
           - os: macos-15
             backends: py js lua java csharp cpp rust
-            allow-missing: LuaLS, Lua 5.1, LuaRocks
+            allow-missing: LuaLS, Lua 5.1
             cpp: >-
               cargo test --locked --no-fail-fast -p temper-be-cpp -- --exact
               --skip runs --skip strict --skip co_await_interop --skip net_client_from_host
               --skip statics_private --skip list_builder_self
-          # C++ by MSVC through CMake. Lua 5.1 and LuaRocks as on macOS.
+          # C++ by MSVC through CMake. No Lua 5.1 or LuaRocks.
           - os: windows-2025
             backends: py js lua java csharp cpp rust
             allow-missing: LuaLS, Lua 5.1, LuaRocks
@@ -645,11 +653,14 @@ jobs:
       - name: REPL sessions
         if: ${{ !cancelled() }}
         run: bash .github/ci-tools/tests-ran.sh 2 cargo test --locked -p temper-frontend --test repl --test repl_docs
-      # Time limits, and on Unix, a command's process group killed.
+      # Time limits, and on Unix, a command's process group killed; and
+      # the tools' own helpers (finding tools as Windows does, installs,
+      # removals, and their messages' paths), at least 7, as one is Unix's.
       - name: Child processes
         if: ${{ !cancelled() }}
-        # Quoted: a plain YAML value can't end in a colon.
-        run: 'bash .github/ci-tools/tests-ran.sh 2 cargo test --locked -p temper-tmpl --lib children::'
+        run: |
+          bash .github/ci-tools/tests-ran.sh 2 cargo test --locked -p temper-tmpl --lib children::
+          bash .github/ci-tools/tests-ran.sh 7 cargo test --locked -p temper-tmpl --lib tools::
       # What `temper build` writes and removes in `temper.out`: on macOS
       # and Windows, a module renamed only in case; on Unix, links.
       - name: Generated files

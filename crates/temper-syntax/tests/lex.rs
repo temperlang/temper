@@ -38,6 +38,9 @@ fn mutated_cases_keep_lexer_properties() {
         for case in cases {
             let context = format!("{} case {:?}", path.display(), case.name);
             check_both(&case.input, &context);
+            // With CRLF line breaks too, which lex as LF's do.
+            let crlf = case.input.replace("\r\n", "\n").replace('\n', "\r\n");
+            check_both(&crlf, &format!("{context}, CRLF"));
             for round in 0..rounds {
                 let text = mutate(&case.input, common::PIECES, &mut rng);
                 check_both(&text, &format!("{context}, seed {seed} round {round}"));
@@ -65,7 +68,9 @@ fn check_both(text: &str, context: &str) {
 
 /// Tokens from the source tile it exactly, in order, none empty. Synthetic
 /// tokens are zero-width at the current position, except paragraph
-/// comments, which lie within the prose comment before them.
+/// comments, which lie within the prose comment before them. A `\r\n` is
+/// one line break: only space splits it, as a string's line ends with
+/// it whole, as with a `\n`.
 fn check_properties(text: &str, tokens: &[Token]) -> Result<(), String> {
     let mut pos = 0;
     let mut last_source: Option<Token> = None;
@@ -99,6 +104,13 @@ fn check_properties(text: &str, tokens: &[Token]) -> Result<(), String> {
         }
         if text.get(token.range()).is_none() {
             return Err(format!("{} doesn't span whole characters", at()));
+        }
+        let end = token.end as usize;
+        if token.kind != TokenKind::Space
+            && text[..end].ends_with('\r')
+            && text[end..].starts_with('\n')
+        {
+            return Err(format!("{} ends inside a \\r\\n", at()));
         }
         pos = token.end;
         last_source = Some(token);

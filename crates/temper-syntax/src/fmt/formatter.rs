@@ -436,17 +436,7 @@ impl<'a> Formatter<'a> {
         let actual = (next.start - line_start) as i32 - range.margin;
         let breaks_end = line_start.max(start) as usize;
         if both_code && previous.is_some() {
-            let mut breaks = &gap[..breaks_end - start as usize];
-            // A `\r` ending the token before (as a multi-quoted string's
-            // first line's lexes) ends its line with this `\n`, as a
-            // `\n` ending the token would.
-            if source[..start as usize].ends_with('\r') {
-                if let Some(rest) = breaks.strip_prefix('\n') {
-                    self.out.push('\n');
-                    breaks = rest;
-                }
-            }
-            let breaks = breaks.matches('\n').count();
+            let breaks = gap[..breaks_end - start as usize].matches('\n').count();
             // Blank lines are the author's; a run counts as one.
             let blank = breaks.saturating_sub(1).min(1);
             let newline = newline_of(gap);
