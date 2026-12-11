@@ -127,8 +127,14 @@ fn cases() -> Vec<Case> {
 /// This crate's own programs, in `tests/programs/`: `py-builtin-params`,
 /// parameters named like Python's builtins, which keep their names
 /// (`host_interop` passes one by name), and names a function binds more
-/// than once, annotated once.
-const PY_PROGRAMS: [&str; 2] = ["py-builtin-params", "py-unpinned-type-args"];
+/// than once, annotated once; `py-lone-type-vars`, type parameters
+/// that a signature names only once, in its result; and
+/// `py-unpinned-type-args`.
+const PY_PROGRAMS: [&str; 3] = [
+    "py-builtin-params",
+    "py-lone-type-vars",
+    "py-unpinned-type-args",
+];
 
 /// The lines of a program's log blocks, in order.
 fn log_blocks(text: &str) -> Vec<String> {

@@ -1882,12 +1882,18 @@ fn test_a_library_in_rust() {
         assert!(out.ends_with("Tests passed: 3 of 5\n"), "{out}{err}");
         assert_eq!(code, 1);
         // One library file for each crate: a crate built again for
-        // another library has another hash.
-        let deps = Path::new(dir).join("temper.out/rust/target/debug/deps");
+        // another library has another hash. Searched anywhere under
+        // `target`, as cargo's layout differs by version (`debug/deps`,
+        // or newer cargo's `debug/build/<crate>/<hash>/out`).
+        let target = Path::new(dir).join("temper.out/rust/target");
+        let rlibs = stamps(&target, ".rlib");
         let count = |name: &str| {
-            let entries = fs::read_dir(&deps).into_iter().flatten().flatten();
-            (entries.map(|e| e.file_name().to_string_lossy().into_owned()))
-                .filter(|f| f.starts_with(&format!("lib{name}-")) && f.ends_with(".rlib"))
+            let prefix = format!("lib{name}-");
+            (rlibs.keys())
+                .filter(|p| {
+                    (Path::new(p).file_name())
+                        .is_some_and(|f| f.to_string_lossy().starts_with(&prefix))
+                })
                 .count()
         };
         // Where it could link: on Windows, not every user can, and each
@@ -1895,7 +1901,7 @@ fn test_a_library_in_rust() {
         let workspace = Path::new(dir).join("temper.out/rust/.build/Cargo.toml");
         if cfg!(unix) || workspace.is_file() {
             let counts = ["a", "temper_std", "temper_core"].map(count);
-            assert_eq!(counts, [1, 1, 1], "{deps:?}");
+            assert_eq!(counts, [1, 1, 1], "{rlibs:?}");
         }
         reuses_its_build(
             "rust",

@@ -1,6 +1,9 @@
 package nullable_generics;
 
+import java.util.AbstractMap.SimpleImmutableEntry;
 import java.util.List;
+import java.util.Map.Entry;
+import java.util.Objects;
 import java.util.logging.Logger;
 import temper.core.Core;
 import temper.core.Core.Console;
@@ -24,6 +27,22 @@ public final class NullableGenericsGlobal {
 
     public static <T> T withDefault(T x) {
         return withDefault(x, null);
+    }
+
+    static <A, B extends Named> Entry<A, @Nullable B> halfNamed(A a) {
+        return new SimpleImmutableEntry<A, @Nullable B>(a, null);
+    }
+
+    static <T> T known(@Nullable T x) {
+        return Objects.requireNonNull(x);
+    }
+
+    static @Nullable Integer positive(int n) {
+        if (n > 0) {
+            return n;
+        } else {
+            return null;
+        }
     }
 
     static {
@@ -64,5 +83,21 @@ public final class NullableGenericsGlobal {
         @Nullable Integer subject11 = withDefault(1, null);
         console.log(Integer.toString(subject11 == null ? -1 : subject11));
         console.log(withDefault("c") + " " + withDefault(4, 5));
+        Entry<Integer, @Nullable Named> halfThree = halfNamed(3);
+        Entry<Integer, @Nullable Named> halfMade = halfNamed(9);
+        console.log(halfThree.getKey() + " " + (halfThree.getValue() == null) + " " + (halfMade.getValue() == null));
+        Named got;
+        try {
+            got = known(halfThree.getValue());
+        } catch (RuntimeException ignored) {
+            got = new Named("bubbled");
+        }
+        int minus;
+        try {
+            minus = known(positive(0));
+        } catch (RuntimeException ignored2) {
+            minus = -1;
+        }
+        console.log(known(new Named("n")).name + " " + got.name + " " + known(2) + " " + minus);
     }
 }

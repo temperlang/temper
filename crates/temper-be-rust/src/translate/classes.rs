@@ -1861,8 +1861,8 @@ impl<'a> Translator<'a> {
         }
         // A narrowed local bound by reference (`if let Some(x) = &x`).
         let by_ref = match p.nodes.get(recv_node) {
-            Node::NonNull { value } => matches!(p.nodes.get(value),
-                Node::Local { local } if self.narrowed.get(&local) == Some(&false)),
+            Node::NonNull { value } => (self.plain_local(value))
+                .is_some_and(|local| self.narrowed.get(&local) == Some(&false)),
             _ => false,
         };
         let recv = match recv {

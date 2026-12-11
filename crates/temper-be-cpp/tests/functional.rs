@@ -86,6 +86,9 @@
 //! - `list_builder_self`: `host/list_builder.cpp` adds a list to itself
 //!   with the runtime's `addAll` and `splice`, under libstdc++'s checked
 //!   debug mode.
+//! - `nullable_value_of_temporary`: `host/nullable_value.cpp` keeps the
+//!   runtime's `value_of` of a temporary `Nullable` by reference, under
+//!   AddressSanitizer.
 
 use std::fmt::Write;
 use std::path::{Path, PathBuf};
@@ -172,6 +175,22 @@ const FLOAT_FORMAT: &str = "# Float format
     show([0.1, 1.0 / 3.0, 0.1 + 0.2, 123456789012345680.0, 9999999.999999998]);
     show([5e-324, 2.2250738585072014e-308, 7.120236347223045e-307]);
     show([1.7976931348623157e308, -0.0, NaN, 1e999, -1e999]);
+";
+
+/// A type parameter's `B?` in a generic call's result, `B` unconstrained,
+/// a class's `shared_ptr` (its bound, `AnyValue`, or given) or a value:
+/// the runtime's `core::Nullable<B>`, the type the caller's local names
+/// (`Pair<int32_t, std::shared_ptr<Named>>`, not a `NullableParam` of
+/// it). Not yet in C# (t1321), so not in the shared `nullable-generics`
+/// program, which has a class's bound and `x as T`.
+const NULLABLE_TYPE_ARGS: &str = "# Nullable type arguments
+
+    class Named(public name: String) {}
+    let halfPair<A, B>(a: A): Pair<A, B?> { new Pair<A, B?>(a, null) }
+    let half = halfPair<Int>(8);
+    let halfMade = halfPair<Int, Named>(9);
+    let halfInt = halfPair<Int, Int>(1);
+    console.log(\"${half.key} ${half.value == null} ${halfMade.value == null} ${halfInt.value ?? -1}\");
 ";
 
 /// Objects that a call frees while it runs, which C++ must keep alive:
@@ -411,6 +430,12 @@ fn cases() -> Vec<Case> {
         "bit-growth.temper.md",
         BIT_VECTOR,
         vec!["false true false false".into()],
+    ));
+    cases.push(Case::inline(
+        "nullable-type-args",
+        "nullable-type-args.temper.md",
+        NULLABLE_TYPE_ARGS,
+        vec!["8 true true -1".into()],
     ));
     cases.push(Case::inline(
         "lifetimes",
@@ -2051,6 +2076,39 @@ fn list_builder_self() {
     // its items 1 and 2 replaced by the whole list as it was.
     let expected = vec!["1 1 1 2 1 2 2 1 2 1 2 2 1 2 ".to_string()];
     run(&mut failures, "list builder (debug)", &exe, &[], &expected);
+    kit::assert_none(&failures);
+}
+
+/// `tests/host/nullable_value.cpp`: the runtime's `value_of` of a
+/// temporary `Nullable`, kept by reference past its statement, under
+/// AddressSanitizer, which reports a reference into the temporary; and of
+/// a variable, read in place.
+#[test]
+fn nullable_value_of_temporary() {
+    let Some((gxx, _)) = find_gxx() else {
+        kit::missing("no g++ (on PATH, or named by CXX)");
+        return;
+    };
+    let out = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join("be-cpp-nullable-value");
+    fs::create_dir_all(&out).unwrap();
+    let exe = out.join("nullable_value");
+    let mut command = Command::new(&gxx);
+    command
+        .args(STRICT)
+        .args([
+            "-O1",
+            "-fsanitize=address,undefined",
+            "-fno-sanitize-recover=all",
+        ])
+        .arg("-isystem")
+        .arg(runtime_dir())
+        .arg(PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/host/nullable_value.cpp"))
+        .arg("-o")
+        .arg(&exe);
+    check("g++, host/nullable_value.cpp", command);
+    let mut failures = Vec::new();
+    let expected = vec!["40 40 40 1".to_string()];
+    run(&mut failures, "nullable value", &exe, &[], &expected);
     kit::assert_none(&failures);
 }
 

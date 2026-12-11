@@ -219,9 +219,13 @@ pub enum Message {
     /// A value of the wrong type stored: the target's type, the value's.
     /// Kotlin's `IllegalAssignment`.
     CannotAssign(String, String),
-    /// A value of the wrong type passed, or null where it can't be: the
-    /// expected type, the value's.
+    /// A value of the wrong type passed: the expected type, the value's.
     ExpectedSubType(String, String),
+    /// Ours: null where a non-null type is wanted, or a name whose value
+    /// is null there, as Kotlin Temper works it out ("Expected subtype of
+    /// Int32, but got Int32?" in Kotlin): the name, if it's one, and the
+    /// type wanted.
+    NullHere(Option<String>, String),
     /// A condition that isn't a `Boolean`: the expected type, the value's.
     ExpectedValueOfType(String, String),
     /// A `Void` value stored or passed. Kotlin's `ExpectedNonVoid`.
@@ -233,8 +237,17 @@ pub enum Message {
     /// rejects only where it's used, with odd messages ("Cannot translate
     /// Never").
     BareNever,
+    /// Ours: Temper 0.6.0's variance marker on a type parameter, `@out` or
+    /// `@in`: which one. Type parameters are invariant now.
+    VarianceGone(String),
     /// A call with too few or too many arguments: how many parameters.
     ArityMismatch(usize),
+    /// A generic type or call with too few or too many type arguments, or
+    /// a generic type named without them: the type's or function's name,
+    /// its type parameters' names, and, where the checked type of `is` or
+    /// `as` says, what they are, as `Pair<Int32, String>`. Kotlin Temper
+    /// reports nothing.
+    TypeArityMismatch(String, Vec<String>, Option<String>),
     /// `object.key` where `object`'s type has no member `key`: the key
     /// and the type. Kotlin's `BecauseNoSuchMember`.
     NoMember(String, String),
@@ -258,6 +271,18 @@ pub enum Message {
     /// picks: the variant, the types it wants, and the arguments'. Kotlin's
     /// `SignatureInputMismatch`.
     SignatureMismatch(String, String, String),
+    /// Ours: an operator no variant of which takes its operands' types,
+    /// none of them a class's, as `x * 2` for `x: AnyValue`, `1 + f` for
+    /// a function `f`, or `s++` for a `String`: the operator as written,
+    /// and the types. Kotlin Temper reports "Actual arguments do not
+    /// match signature" against `Int32`'s variant.
+    NoOperatorFor(String, Vec<String>),
+    /// Ours: an expression whose type typing couldn't work out, or a call
+    /// it couldn't resolve, in a library with no other error, where
+    /// translation would fail without saying why: what it is, as "this
+    /// `*`" or "the call of `f`", and whether only what it calls is
+    /// unknown, not its type.
+    NotWorkedOut(String, bool),
     /// An operator with no meaning for its first operand's class or
     /// interface, which has no method marked `@operator` for it: the
     /// type, the operator as written, and the one to mark, `==` or
@@ -272,6 +297,15 @@ pub enum Message {
     /// A generic call's type parameter, written with its bound, solved to
     /// a type that doesn't fit the bound.
     TypeFormalBound(String, String, String),
+    /// A generic call whose arguments bind a type parameter two ways that
+    /// joining would blur, one of a type marked `@mayDowncastTo(false)`:
+    /// the type parameter and the two types. Kotlin Temper accepts it.
+    JoinedApart(String, String, String),
+    /// A generic call with a type parameter nothing binds and that can't
+    /// take its bound, which names it: the signature, the arguments'
+    /// types, and the type wanted, or "unknown". Kotlin's
+    /// `TypeActualsUnavailable`.
+    CouldNotInfer(String, String, String),
     /// What may bubble, in a function whose return type doesn't say it
     /// may. Kotlin's `ExpectedNoBubble`.
     ExpectedNoBubble,
@@ -381,6 +415,7 @@ impl Message {
                 | Message::VoidTypeNotValue
                 | Message::ExportNeedsNonExported(..)
                 | Message::ExpectedSubType(..)
+                | Message::NullHere(..)
                 | Message::ExpectedValueOfType(..)
                 | Message::IncompatibleSignature(..)
                 | Message::IncompatibleVisibility(..)
@@ -551,6 +586,13 @@ impl Message {
             Message::ExpectedSubType(expected, got) => {
                 format!("Expected subtype of {expected}, but got {got}")
             }
+            Message::NullHere(name, wanted) => {
+                let a = article(wanted, false);
+                match name {
+                    Some(name) => format!("{name} is null here, but {a} {wanted} is wanted"),
+                    None => format!("null where {a} {wanted} is wanted"),
+                }
+            }
             Message::ExpectedValueOfType(expected, got) => {
                 format!("Expected value of type {expected} not {got}")
             }
@@ -561,7 +603,24 @@ impl Message {
             Message::BareNever => {
                 "Never needs the type it stands for, as Never<Int> or Never<Void>".into()
             }
+            Message::VarianceGone(marker) => {
+                format!("Type parameter variance is gone; remove @{marker}")
+            }
             Message::ArityMismatch(n) => format!("Wrong number of arguments.  Expected {n}"),
+            Message::TypeArityMismatch(name, params, here) => {
+                let takes = match params.len() {
+                    0 => format!("{name} takes no type arguments"),
+                    1 => format!("{name} takes 1 type argument, as {name}<{}>", params[0]),
+                    n => format!(
+                        "{name} takes {n} type arguments, as {name}<{}>",
+                        params.join(", ")
+                    ),
+                };
+                match here {
+                    Some(here) => format!("{takes}; here, {here}"),
+                    None => takes,
+                }
+            }
             Message::NoMember(key, t) => format!("No member {key} in {t}"),
             Message::NotPubliclyAccessible(key, class) => {
                 format!("Member {key} defined in {class} not publicly accessible")
@@ -577,12 +636,30 @@ impl Message {
             Message::SignatureMismatch(sig, expected, got) => format!(
                 "Actual arguments do not match signature: {sig} expected {expected}, but got {got}"
             ),
+            Message::NoOperatorFor(op, types) => {
+                format!(
+                    "Operator `{op}` cannot be applied to {}",
+                    types.join(" and ")
+                )
+            }
+            Message::NotWorkedOut(what, false) => {
+                format!("Temper couldn't work out the type of {what}")
+            }
+            Message::NotWorkedOut(what, true) => {
+                format!("Temper couldn't work out what to call for {what}")
+            }
             Message::NoSuchOperator(ty, op, method) => format!(
                 "{ty} does not support infix `{op}`; give it a method marked `@operator(\"{method}\")`"
             ),
             Message::TypeFormalBound(formal, actual, bound) => format!(
                 "Type formal <{formal}> cannot bind to {actual} which does not fit upper bounds [{bound}]"
             ),
+            Message::JoinedApart(formal, a, b) => format!(
+                "{formal} is bound to both {a} and {b}, which can't be told apart once joined; give {formal} explicitly"
+            ),
+            Message::CouldNotInfer(sig, given, context) => {
+                format!("Could not infer type actuals for {sig} given {given} in context {context}")
+            }
             Message::NoCalleeMatches(inputs, among) => {
                 format!("No callee matches inputs [{inputs}] among [{among}]")
             }

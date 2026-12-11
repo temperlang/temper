@@ -575,6 +575,7 @@ jobs:
               cargo test --locked --no-fail-fast -p temper-be-cpp -- --exact
               --skip runs --skip strict --skip co_await_interop --skip net_client_from_host
               --skip statics_private --skip list_builder_self
+              --skip nullable_value_of_temporary
           # C++ by MSVC through CMake. No Lua 5.1 or LuaRocks.
           - os: windows-2025
             backends: py js lua java csharp cpp rust
@@ -583,6 +584,7 @@ jobs:
               cargo test --locked --no-fail-fast -p temper-be-cpp -- --exact
               --skip runs --skip strict --skip co_await_interop --skip net_client_from_host
               --skip statics_private --skip list_builder_self
+              --skip nullable_value_of_temporary
           # No Lua: the image has no MSYS2, and LuaLS has no Windows
           # Arm64 build.
           - os: windows-11-arm
@@ -592,6 +594,7 @@ jobs:
               cargo test --locked --no-fail-fast -p temper-be-cpp -- --exact
               --skip runs --skip strict --skip co_await_interop --skip net_client_from_host
               --skip statics_private --skip list_builder_self
+              --skip nullable_value_of_temporary
     runs-on: ${{ matrix.os }}
     timeout-minutes: 120
     env:
