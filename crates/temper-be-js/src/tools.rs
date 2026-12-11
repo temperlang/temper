@@ -151,7 +151,12 @@ fn test(dir: &Path, library: &Tested, _: &[Tested]) -> TestResults {
             .current_dir(&here),
         "node",
     )?;
-    junit_file(&results, &run, str::to_string)
+    // Node names a tests file that fails as it loads by its path, with
+    // `\` on Windows: given with `/`, as the CLI gives paths.
+    junit_file(&results, &run, |name| match here.join(name).is_file() {
+        true => name.replace(std::path::MAIN_SEPARATOR, "/"),
+        false => name.to_string(),
+    })
 }
 
 /// The flag running every tests file in one process under the Node that

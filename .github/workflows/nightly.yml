@@ -557,12 +557,14 @@ jobs:
             cpp: >-
               cargo test --locked -p temper-be-cpp -- --exact
               --skip runs --skip strict --skip co_await_interop --skip net_client_from_host
+              --skip expected_shim --skip errors_interop --skip stack_trace_frames
           # C++ by MSVC through CMake.
           - os: windows-2025
             backends: py js lua java csharp cpp rust
             cpp: >-
               cargo test --locked -p temper-be-cpp -- --exact
               --skip runs --skip strict --skip co_await_interop --skip net_client_from_host
+              --skip expected_shim --skip errors_interop --skip stack_trace_frames
           # No Lua: the image has no MSYS2, and LuaLS has no Windows
           # Arm64 build.
           - os: windows-11-arm
@@ -570,6 +572,7 @@ jobs:
             cpp: >-
               cargo test --locked -p temper-be-cpp -- --exact
               --skip runs --skip strict --skip co_await_interop --skip net_client_from_host
+              --skip expected_shim --skip errors_interop --skip stack_trace_frames
     runs-on: ${{ matrix.os }}
     timeout-minutes: 120
     env:

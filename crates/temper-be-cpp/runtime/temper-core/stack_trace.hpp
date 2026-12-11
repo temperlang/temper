@@ -188,8 +188,7 @@ namespace temper {
             }
             std::string function = stack_frame_function(frame.name);
             static const char* const prefixes[] = {
-                "temper::core::", "std::", "invoke_main", "BaseThreadInitThunk",
-                "RtlUserThreadStart",
+                "temper::core::", "std::", "BaseThreadInitThunk", "RtlUserThreadStart",
             };
             for (const char* prefix : prefixes) {
                 if (function.compare(0, std::string(prefix).size(), prefix) == 0) {
@@ -200,20 +199,26 @@ namespace temper {
         }
 
         // Whether a frame is the harness's, below the code it runs:
-        // `main`, or one of its lambdas, by name or none.
+        // one of `main`'s lambdas (MSVC names one for itself alone,
+        // `<lambda_HASH>`), by name or none.
         inline bool stack_frame_harness(const StackFrame& frame) {
             std::string function = stack_frame_function(frame.name);
-            return function.empty() || function == "main" || function.compare(0, 6, "main::") == 0
-                || function == "operator" || function == "_FUN";
+            return function.empty() || function.compare(0, 6, "main::") == 0
+                || function.compare(0, 8, "<lambda_") == 0 || function == "operator"
+                || function == "_FUN";
         }
 
         // A stack's frames, one `  at NAME (WHERE)` line a frame,
         // innermost first, without the runtime's frames, C++'s, or the
-        // harness's below the program's code; empty where there's no way
-        // to find them.
+        // harness's below the program's code: `main` and all below it
+        // (the C runtime's start, the system's), then the harness's
+        // lambdas; empty where there's no way to find them.
         inline std::string stack_trace(const StackCapture& capture) {
             std::vector<StackFrame> frames;
             for (const StackFrame& frame : capture()) {
+                if (stack_frame_function(frame.name) == "main") {
+                    break;
+                }
                 if (!stack_frame_hidden(frame)) {
                     frames.push_back(frame);
                 }

@@ -4,7 +4,7 @@
 //! fails.
 
 use std::sync::{Arc, RwLock};
-use temper_core::{BrokenGenerator, Failure, Generator, SafeGenerator};
+use temper_core::{BrokenGenerator, Generator, SafeGenerator};
 
 #[test]
 fn a_failing_step_leaves_it_done() {

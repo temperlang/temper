@@ -265,7 +265,10 @@ pub fn without_net(cases: &mut [Case]) {
         match case.key.as_str() {
             "types-netresponse" => case.expected = vec!["failed".into()],
             "types-netresponse-not-found" => {
-                case.expected = vec!["broken promise".into(), "no response from port 1".into()]
+                case.expected = vec![
+                    "broken promise".into(),
+                    "no response from port 1: broken promise".into(),
+                ]
             }
             _ => {}
         }

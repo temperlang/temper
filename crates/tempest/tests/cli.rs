@@ -2821,11 +2821,13 @@ fn cpp_stack_traces() {
 }
 
 /// A C++ stack frame's function, `NAME (WHERE)`, by its own name, without
-/// its namespaces or parameters, as `boom` for `a::boom(int) (…)`.
+/// its namespaces or parameters, as `boom` for `a::boom(int) (…)`, or
+/// MSVC's module and offset, as for `a_test!a::boom+0x15 (…)`.
 #[cfg(feature = "cpp")]
 fn function(frame: &str) -> &str {
     let name = frame.split(" (").next().unwrap_or(frame);
-    let name = name.split('(').next().unwrap_or(name);
+    let name = name.split(['(', '+']).next().unwrap_or(name);
+    let name = name.rsplit('!').next().unwrap_or(name);
     name.rsplit("::").next().unwrap_or(name)
 }
 

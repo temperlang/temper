@@ -388,12 +388,14 @@ jobs:
           lua5.1 -e "require('socket.http')"
           LUA=lua5.1 cargo test --locked -p temper-be-lua --test functional runs
       # With the Rust runtime's own unit tests, which the workspace
-      # (excluding crates/temper-be-rust/runtime/) leaves out.
+      # (excluding crates/temper-be-rust/runtime/) leaves out, so the
+      # lint job's clippy doesn't see them: their warnings are errors
+      # here, as in nightly.yml's platforms jobs.
       - name: Rust
         if: ${{ !cancelled() && contains(matrix.backends, 'rust') }}
         run: |
           cargo test --locked -p temper-be-rust
-          cargo test --locked --features test-work --manifest-path crates/temper-be-rust/runtime/temper-core/Cargo.toml --target-dir target/rust-runtime
+          RUSTFLAGS="-D warnings" cargo test --locked --features test-work --manifest-path crates/temper-be-rust/runtime/temper-core/Cargo.toml --target-dir target/rust-runtime
       # Each ecosystem's own comparator sorts temper_tmpl::version's
       # spellings (crates/temper-tmpl/tests/version_order.rs), required
       # here: PEP 440's `packaging` and node-semver at exact versions,

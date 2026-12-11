@@ -2326,6 +2326,52 @@ fn expected_shim() {
     let _ = fs::remove_dir_all(&out);
 }
 
+/// `tests/stack_trace.cpp`: the runtime's traces of stacks as each
+/// platform's unwinder names their frames keep only the program's code,
+/// above `main` and the harness's lambda, whatever the C runtime or the
+/// system has below them.
+#[test]
+fn stack_trace_frames() {
+    let Some((gxx, _)) = find_gxx() else {
+        kit::missing("no g++ (on PATH, or named by CXX)");
+        return;
+    };
+    let out = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join("be-cpp-stack-trace");
+    let _ = fs::remove_dir_all(&out);
+    fs::create_dir_all(&out).unwrap();
+    let exe = out.join("stack-trace");
+    let mut command = Command::new(&gxx);
+    command
+        .args(STRICT)
+        .arg("-isystem")
+        .arg(runtime_dir())
+        .arg(PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/stack_trace.cpp"))
+        .arg("-o")
+        .arg(&exe);
+    check("g++, stack_trace.cpp", command);
+    let expected = [
+        "glibc:",
+        "  at b::global_init_init()::{lambda()#1}::operator()() const (b-main+0x20)",
+        "  at b::global_init_init() (b-main+0x30)",
+        "macOS:",
+        "  at b::global_init_init()::$_0::operator()() const (b-main+0xd9f7)",
+        "  at b::global_init_init() (b-main+0xa6cf)",
+        "test:",
+        "  at a::boom() (a_test+0x10)",
+        "  at a::panics() (a_test+0x20)",
+        "MSVC:",
+        "  at a_test!a::boom+0x15 (C:\\a\\a.temper.md:4)",
+        "  at a_test!a::panics+0x42 (C:\\a\\a.temper.md:9)",
+        "thread:",
+        "  at a::work() (a-main+0x10)",
+    ]
+    .map(String::from);
+    let mut failures = Vec::new();
+    run(&mut failures, "stack traces", &exe, &[], &expected);
+    kit::assert_none(&failures);
+    let _ = fs::remove_dir_all(&out);
+}
+
 /// `tests/host/errors.cpp`, host code using the testkit's
 /// `errors-interop` program's declared errors, built with its generated library, all
 /// strictly, under the sanitizers, as C++14 (the runtime's shim) and
