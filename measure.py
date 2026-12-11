@@ -174,8 +174,8 @@ def is_test_file(rel: PurePosixPath) -> bool:
     directory, is its tests' code, as the backends lay them out: a top
     `test/` or `tests/` (JS, Python, Lua, C#), Maven's `src/test/` (Java),
     or a top `test.*`, C++'s test program. Rust's tests are `#[cfg(test)]`
-    items in `src/`, so they count as code (noted in the summary, as for
-    any backend whose output has no tests by this rule), as do C++'s test
+    items in `src/`, so they count as code (said in the README; any other
+    backend whose output has no tests by this rule gets a note), as do C++'s test
     functions, which its modules' `.cpp`s define under `TEMPER_TESTS`
     (C++ isn't a default backend, so it has no rows here).
     """
@@ -343,12 +343,13 @@ def measure_build(
                 report.rows.append(Row(f"{name}: {backend} {kind}", b, h, "B"))
     # A backend with no test files where others have some lays its tests out
     # some other way (or is_test_file is stale): say so. std has none at all.
+    # Rust always does (`#[cfg(test)]` items in `src/`), as the README says,
+    # so it needs no note in every section.
     if found:
-        for backend in sorted(set(backends) - found):
+        for backend in sorted(set(backends) - found - {"rust"}):
             report.notes.append(
                 f"`{name}`: no test files found in its libraries' {backend} output, so their tests there count"
-                f" in its {backend} code row"
-                + (" (Rust's are `#[cfg(test)]` items in `src/`)." if backend == "rust" else ".")
+                f" in its {backend} code row."
             )
     for backend in backends:
         if backend in report.runtimes:

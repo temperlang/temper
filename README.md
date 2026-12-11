@@ -30,8 +30,9 @@ stacked branch can name its base branch instead (below). It measures:
   libraries (those under a `test/` or `tests/` directory, as Kelpto's
   `tests/commonmark`); and `maps`, JS's source maps, which grow with the
   code they map, so they're kept out of both. Rust's tests are
-  `#[cfg(test)]` items in `src/`, so they count as code, noted under
-  the table;
+  `#[cfg(test)]` items in `src/`, so they count in `rust code` (Rust's
+  `tests` row has only whole test libraries); a note under the table
+  flags any other backend whose tests aren't found;
 - the core runtime's size per backend (the `temper-core/` temper copies
   into every output), once, since it's the same for every library;
 - `temper test -b py` on Argmas, wall time.
