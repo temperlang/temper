@@ -86,7 +86,7 @@ fn main() -> ExitCode {
                 lines.push('\n');
                 let ast = build_any(&parse(text, kind_of(path)), genre);
                 if pretty {
-                    write_ast(&ast, 100, &mut lines);
+                    write_ast(&ast, text, 100, &mut lines);
                 } else {
                     write_ast_lines(&ast, &mut lines);
                 }

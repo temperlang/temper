@@ -29,12 +29,12 @@ console.log("${rx}");
 let back(): AnyValue { rx }
 let x: rx = 1;
 --- settled
-error 66..68: rx names a module, not a value; use rx.name for one of its exports
-error 82..84: rx names a module, not a value; use rx.name for one of its exports
-error 88..90: rx names a module, not a value; use rx.name for one of its exports
-error 107..109: rx names a module, not a value; use rx.name for one of its exports
-error 137..139: rx names a module, not a value; use rx.name for one of its exports
-error 149..151: rx names a module, not a value; use rx.name for one of its exports
+error `rx`#2: rx names a module, not a value; use rx.name for one of its exports
+error `rx`#3: rx names a module, not a value; use rx.name for one of its exports
+error `rx`#4: rx names a module, not a value; use rx.name for one of its exports
+error `rx`#5: rx names a module, not a value; use rx.name for one of its exports
+error `rx`#6: rx names a module, not a value; use rx.name for one of its exports
+error `rx`#7: rx names a module, not a value; use rx.name for one of its exports
 Failed: rx names a module, not a value; use rx.name for one of its exports
 
 === a namespace's members are its exports, and not vars
@@ -44,10 +44,10 @@ let b = rx.regexRefs;
 let c = rx.nothingLikeIt;
 rx.Dot = rx.Begin;
 --- settled
-error 41..45: std/regex does not export symbol Regx; did you mean Regex?
-error 58..67: std/regex does not export symbol regexRefs
-error 80..93: std/regex does not export symbol nothingLikeIt
-error 98..101: Cannot assign to Dot, which is not a var
+error `Regx`: std/regex does not export symbol Regx; did you mean Regex?
+error `regexRefs`: std/regex does not export symbol regexRefs
+error `nothingLikeIt`: std/regex does not export symbol nothingLikeIt
+error `Dot`: Cannot assign to Dot, which is not a var
 Failed: std/regex does not export symbol Regx; did you mean Regex?
 
 === a namespace is a plain top-level let, not exported yet
@@ -56,10 +56,10 @@ var t = import("std/temporal");
 let j: Int = import("std/json");
 let f(): Void { let n = import("std/json"); }
 --- settled
-error 0..35: Not supported yet: exporting a module namespace
-error 37..67: Use of builtin import is malformed
-error 69..100: Use of builtin import is malformed
-error 118..144: Use of builtin import is malformed
+error `export let rx = import("std/regex")`: Not supported yet: exporting a module namespace
+error `var t = import("std/temporal")`: Use of builtin import is malformed
+error `let j: Int = import("std/json")`: Use of builtin import is malformed
+error `let n = import("std/json")`: Use of builtin import is malformed
 Failed: Not supported yet: exporting a module namespace
 
 === core as a namespace and by destructuring
@@ -86,11 +86,11 @@ let { ... } = import("core");
 let c = builtins.String;
 let d = core._listify;
 --- settled
-error 64..92: Not supported yet: importing every name of core, which are in scope already
-error 40..45: core does not export symbol Strin; did you mean String?
-error 60..62: core does not export symbol if; did you mean is?
-error 102..110: builtins has not been declared
-error 132..140: core does not export symbol _listify
+error `let { ... } = import("core")`: Not supported yet: importing every name of core, which are in scope already
+error `Strin`: core does not export symbol Strin; did you mean String?
+error `if`: core does not export symbol if; did you mean is?
+error `builtins`: builtins has not been declared
+error `_listify`: core does not export symbol _listify
 Failed: core does not export symbol Strin; did you mean String?
 
 === core and builtins are ordinary names
@@ -125,8 +125,8 @@ let f(o: Outer): Void { let c = new o.Box(3); }
 let d = new Outer.Box(4);
 let e = new (outer.box)(5);
 --- settled
-error 107..116: new takes a class, or a module namespace's, as `new ns.C()`; outer is not a module namespace
-error 157..162: new takes a class, or a module namespace's, as `new ns.C()`; o is not a module namespace
-error 181..190: new takes a class, or a module namespace's, as `new ns.C()`; Outer is not a module namespace
-error 208..217: new takes a class, or a module namespace's, as `new ns.C()`; outer is not a module namespace
+error `outer.Box`: new takes a class, or a module namespace's, as `new ns.C()`; outer is not a module namespace
+error `o.Box`: new takes a class, or a module namespace's, as `new ns.C()`; o is not a module namespace
+error `Outer.Box`: new takes a class, or a module namespace's, as `new ns.C()`; Outer is not a module namespace
+error `outer.box`: new takes a class, or a module namespace's, as `new ns.C()`; outer is not a module namespace
 Failed: new takes a class, or a module namespace's, as `new ns.C()`; outer is not a module namespace

@@ -83,13 +83,13 @@ let { Queue, BitVector } = import("std/collections");
 let f(x: AnyValue): Boolean { x is BitVector }
 let g(x: AnyValue): Boolean { x is Queue<Int> }
 --- settled
-error 84..98: Connected types cannot be targeted with is or as runtime type checks because multiple Temper types are allowed to connect to the same backend type: <[BitVector]> from AnyValue
-error 131..146: Type arguments cannot be introduced with is or as runtime type checks, because a type argument's run-time type can't be checked: <[Queue<Int32>]> from AnyValue
+error `x is BitVector`: Connected types cannot be targeted with is or as runtime type checks because multiple Temper types are allowed to connect to the same backend type: <[BitVector]> from AnyValue
+error `x is Queue<Int>`: Type arguments cannot be introduced with is or as runtime type checks, because a type argument's run-time type can't be checked: <[Queue<Int32>]> from AnyValue
 
 === core's old names say the import to add, with std loaded too
 let d = new Deque<Int>();
 --- settled
-error 12..17: Deque has not been declared; it's std's Queue now: add `let { Queue } = import("std/collections");`
+error `Deque`: Deque has not been declared; it's std's Queue now: add `let { Queue } = import("std/collections");`
 Failed: Deque has not been declared; it's std's Queue now: add `let { Queue } = import("std/collections");`
 
 === neither may be extended or be a map key
@@ -104,10 +104,10 @@ let m = new Map<BitVector, Int>([]);
 let f<T>(x: AnyValue): Boolean { x is Queue<T> }
 let g(x: Queue<Int>?): Boolean { x is Queue<Int> }
 --- settled
-error 335..345: Cannot extend concrete type(s) Queue
-error 365..374: Cannot extend concrete type(s) BitVector
-error 386..413: Type formal <K extends MapKey<K>> cannot bind to BitVector which does not fit upper bounds [MapKey<K>]
-error 448..461: Type arguments cannot be introduced with is or as runtime type checks, because a type argument's run-time type can't be checked: <[Queue<T>]> from AnyValue
+error `Queue<Int>`#1: Cannot extend concrete type(s) Queue
+error `BitVector`#2: Cannot extend concrete type(s) BitVector
+error `new Map<BitVector, Int>([])`: Type formal <K extends MapKey<K>> cannot bind to BitVector which does not fit upper bounds [MapKey<K>]
+error `x is Queue<T>`: Type arguments cannot be introduced with is or as runtime type checks, because a type argument's run-time type can't be checked: <[Queue<T>]> from AnyValue
 Failed: Type formal <K extends MapKey<K>> cannot bind to BitVector which does not fit upper bounds [MapKey<K>]
 
 === their state is private
@@ -116,14 +116,14 @@ let q = new Queue<Int>();
 let v = new BitVector(1);
 console.log("${q.items.length} ${q.head} ${v.bits.length}");
 --- settled
-error 121..128: Member items defined in Queue not publicly accessible
-error 139..145: Member head defined in Queue not publicly accessible
-error 149..155: Member bits defined in BitVector not publicly accessible
+error `q.items`: Member items defined in Queue not publicly accessible
+error `q.head`: Member head defined in Queue not publicly accessible
+error `v.bits`: Member bits defined in BitVector not publicly accessible
 Failed: Member items defined in Queue not publicly accessible
 
 === core's old names in a destructuring import of std/collections
 let { Deque, DenseBitVector } = import("std/collections");
 --- settled
-error 6..11: std/collections does not export symbol Deque; did you mean Queue?
-error 13..27: std/collections does not export symbol DenseBitVector; did you mean BitVector?
+error `Deque`: std/collections does not export symbol Deque; did you mean Queue?
+error `DenseBitVector`: std/collections does not export symbol DenseBitVector; did you mean BitVector?
 Failed: std/collections does not export symbol Deque; did you mean Queue?

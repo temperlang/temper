@@ -59,7 +59,7 @@ console.log("after");
   (Call (Call . console \log) (Error))
   (Call (Call . console \log) "after")
   #void)
-error 35..42: missing has not been declared
+error `missing`: missing has not been declared
 log before
 Failed: missing has not been declared
 
@@ -75,12 +75,12 @@ let b: BitVector = new BitVector(1);
   (Let ^r:2 (Call new (Call <> (Error) Int)))
   (Let ^b:3 (Error) (Call new (Error) 1))
   #void)
-error 7..12: Deque has not been declared; it's std's Queue now: add `let { Queue } = import("std/collections");`
-error 24..29: Deque has not been declared; it's std's Queue now: add `let { Queue } = import("std/collections");`
-error 50..64: DenseBitVector has not been declared; it's std's BitVector now: add `let { BitVector } = import("std/collections");`
-error 81..86: Queue has not been declared; it's in std: add `let { Queue } = import("std/collections");`
-error 102..111: BitVector has not been declared; it's in std: add `let { BitVector } = import("std/collections");`
-error 118..127: BitVector has not been declared; it's in std: add `let { BitVector } = import("std/collections");`
+error `Deque`#1: Deque has not been declared; it's std's Queue now: add `let { Queue } = import("std/collections");`
+error `Deque`#2: Deque has not been declared; it's std's Queue now: add `let { Queue } = import("std/collections");`
+error `DenseBitVector`: DenseBitVector has not been declared; it's std's BitVector now: add `let { BitVector } = import("std/collections");`
+error `Queue`: Queue has not been declared; it's in std: add `let { Queue } = import("std/collections");`
+error `BitVector`#1: BitVector has not been declared; it's in std: add `let { BitVector } = import("std/collections");`
+error `BitVector`#2: BitVector has not been declared; it's in std: add `let { BitVector } = import("std/collections");`
 Failed: Deque has not been declared; it's std's Queue now: add `let { Queue } = import("std/collections");`
 
 === a class of one's own may be named Deque, which no builtin shadows
@@ -105,7 +105,7 @@ do { console.log(missing) } orelse console.log("caught");
     (Block (Call (Call . console \log) (Error)))
     (Call (Call . console \log) "caught"))
   #void)
-error 17..24: missing has not been declared
+error `missing`: missing has not been declared
 log caught
 
 === a local named like a macro shadows it for later statements
@@ -136,7 +136,7 @@ do {
   (Block
     (If true (Block (Call (Call . console \log) "macro")) (Block))
     (Let ^if:0 (Fn Int (Block 3)))))
-error 7..9: if is declared after a use that it would shadow
+error `if`#1: if is declared after a use that it would shadow
 log macro
 
 === parameters and closures
@@ -210,7 +210,7 @@ console.log("${x} ${y}");
   (Assign y:1 3)
   (Call (Call . console \log) (Call cat x:0 " " y:1))
   #void)
-error 11..12: Cannot assign to x, which is not a var
+error `x`#2: Cannot assign to x, which is not a var
 log 1 3
 
 === builtins are found, and names in types too
@@ -219,4 +219,4 @@ let s: String = "s";
 let n: Nope = 1;
 --- settled
 (Block (Let ^b:0 Boolean true) (Let ^s:1 String "s") (Let ^n:2 (Error) 1) #void)
-error 51..55: Nope has not been declared
+error `Nope`: Nope has not been declared

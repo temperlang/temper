@@ -29,7 +29,12 @@ use temper_syntax::tree::{NodeKind, Span};
 fn cases_build_as_expected() {
     check_cases("tests/ast", "ast", |case| {
         let mut actual = String::new();
-        write_ast(&build(&parse(&case.input, case.kind)), 80, &mut actual);
+        write_ast(
+            &build(&parse(&case.input, case.kind)),
+            &case.input,
+            80,
+            &mut actual,
+        );
         actual
     });
 }

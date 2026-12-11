@@ -26,7 +26,7 @@
 1 +
 --- tree
 (Plus 1 +)
-error 0..3: Operator Plus expects at least 2 operands but got 1
+error `1 +`: Operator Plus expects at least 2 operands but got 1
 
 === positionInfo
 x += y
@@ -185,9 +185,9 @@ raw"hi\u{${}2${/*hi*/}0,${"t"}${}}here";
       "\"")
     ")")
   ;)
-comment Block 71..77
-comment Line 128..134
-comment Block 152..158
+comment Block `/*hi*/`#1
+comment Line `// hi\n`
+comment Block `/*hi*/`#2
 
 === stringOnlyEmbed
 "${a}"
@@ -223,7 +223,7 @@ comment Block 152..158
       "\"\"\"")
     ")")
   ;)
-comment Block 36..49
+comment Block `/* Comment */`
 
 === angleBracketsAfterColon
 f(d: a<b, c>)
@@ -402,7 +402,7 @@ throw e || new Error();
 throw;
 --- tree
 (Semi (Throw throw) ;)
-error 0..5: Operator Throw expects at least 1 operands but got 0
+error `throw`: Operator Throw expects at least 1 operands but got 0
 
 === simpleFunctionApplication
 f(actual0,actual1,actual2);
@@ -448,7 +448,7 @@ for (; ;) {}
     +
     (ParenGroup "(" (QuotedGroup "\"" str "\"") ")"))
   ;)
-comment Line 57..221
+comment Line `//                   ^  …ext\n        `
 
 === nonStandardOperators
 for (val a = 1; a + b <=> c * d +. e; ++a) { doTheThing(a) }
@@ -903,28 +903,28 @@ foo: {} // ASI wanted here
 (x)
 --- tree
 (Semi (LowColon foo : (CurlyGroup { })) ; (ParenGroup "(" x ")"))
-comment Line 8..27
+comment Line `// ASI wanted here\n`
 
 === asiBeforeSquares
 foo: {} // ASI wanted here
 [x]
 --- tree
 (Semi (LowColon foo : (CurlyGroup { })) ; (SquareGroup "[" x "]"))
-comment Line 8..27
+comment Line `// ASI wanted here\n`
 
 === asiBeforeAmbiguousInfixPrefixOperator
 foo: {} // ASI wanted here
 + x
 --- tree
 (Semi (LowColon foo : (CurlyGroup { })) ; (PrePlus + x))
-comment Line 8..27
+comment Line `// ASI wanted here\n`
 
 === asiBeforePrefixOperator
 foo: {} // ASI wanted here
 ~ x
 --- tree
 (Semi (LowColon foo : (CurlyGroup { })) ; (PreTilde ~ x))
-comment Line 8..27
+comment Line `// ASI wanted here\n`
 
 === noAsiBeforeOnlyInfixOperator
 foo {}
@@ -938,7 +938,7 @@ foo {} // ASI wanted here
 x
 --- tree
 (Semi (Curly foo { }) ; (PreIncr ++ x))
-comment Line 7..26
+comment Line `// ASI wanted here\n`
 
 === colonInColon
 let f: fn (): Int
@@ -984,8 +984,8 @@ new(x);
   ;
   (New new (ParenGroup "(" x ")"))
   ;)
-comment Line 0..83
-comment Line 106..448
+comment Line `// Type expressions can …enthesized.\n`
+comment Line `// Is \`x\` a type express…ed *Array*.\n`
 
 === orelseAssociativity
 f() orelse g() orelse h()
@@ -1072,7 +1072,7 @@ return yearDelta -
           &&
           (Lt (Dot end . day) < (Dot start . day))))
       ")")))
-comment Line 22..109
+comment Line `// If the end month/day …ll year.\n   `
 
 === colonLeftOfAnd
 fn (Int): A & B

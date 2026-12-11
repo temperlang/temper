@@ -51,7 +51,7 @@ new Ok(1);
     (Method ^sum:12 (Fn Int (Block a:9))))
   (Call new Ok:0 1)
   #void)
-error 266..274: Calling this.sum() before b is set
+error `this.sum`#2: Calling this.sum() before b is set
 log 3
 
 === branches
@@ -122,7 +122,7 @@ new Ok(2);
         (Block (Call (Call . console \log) (Call (Call . a:8 \toString))) #void))))
   (Call new Ok:0 2)
   #void)
-error 307..311: Calling this.show() before a is set
+error `show`#3: Calling this.show() before a is set
 log 2
 
 === loops
@@ -160,9 +160,9 @@ new Ok([3]);
               true
               (Block
                 (Assign (Call . this#2 \a) (Orelse (Call [] xs:6 i:7) 0))
-                (Break @85)
+                (Break @`while (true) { this.a = … 0; break; }`)
                 #void)
-              (Break @85)))
+              (Break @`while (true) { this.a = … 0; break; }`)))
           (Call
             (Call . console \log)
             (Call (Call . (Call (Call . this#2 \twice)) \toString)))
@@ -181,7 +181,7 @@ new Ok([3]);
               (Call
                 (Call . xs:12 \forEach)
                 (Fn (Let ^x:13) (Block (Assign (Call . this#8 \a) x:13) #void)))
-              (Break @285)))
+              (Break @`for (let x of xs) { this.a = x; }`)))
           (Call
             (Call . console \log)
             (Call (Call . (Call (Call . this#8 \twice)) \toString)))
@@ -189,8 +189,8 @@ new Ok([3]);
     (Method ^twice:11 (Fn Int (Block (Call * a:9 2)))))
   (Call new Ok:0 (Call list 3))
   #void)
-error 252..263: Property a not initialized in constructor
-error 335..345: Calling this.twice() before a is set
+error `constructor`#2: Property a not initialized in constructor
+error `this.twice`#2: Calling this.twice() before a is set
 log 6
 
 === a closure capturing this
@@ -236,7 +236,7 @@ console.log(new Ok().f().toString());
     (Call . console \log)
     (Call (Call . (Call (Call . (Call new Ok:1) \f)) \toString)))
   #void)
-error 257..258: Capturing this in a function before a and f are set
+error `a`#4: Capturing this in a function before a and f are set
 log 2
 
 === a method call
@@ -273,7 +273,7 @@ new Ok();
     (Method ^check:9 (Fn Void (Block))))
   (Call new Ok:0)
   #void)
-error 183..188: Calling this.check() before a is set
+error `check`#3: Calling this.check() before a is set
 log checked 1
 
 === a getter
@@ -318,7 +318,7 @@ new Ok();
     (Get ^twice:10 (Fn Int (Block (Call * a:7 2)))))
   (Call new Ok:0)
   #void)
-error 233..243: Calling getter this.twice before b is set
+error `this.twice`#2: Calling getter this.twice before b is set
 log 2
 
 === passing this along
@@ -363,7 +363,7 @@ new Ok();
           #void))))
   (Call new Ok:1)
   #void)
-error 217..221: Using this before a and b are set
+error `this`#3: Using this before a and b are set
 log 4
 
 === reading a field that's already set
@@ -423,8 +423,8 @@ class BadInit {
           (Assign b:4 1)
           #void))))
   (Class ^BadInit:1 (Let ^a:7 Int b:8) (Let ^b:8 Int 1)))
-error 80..86: Reading this.b before b is set
-error 133..134: Reading this.b before b is set
+error `this.b`: Reading this.b before b is set
+error `b`#4: Reading this.b before b is set
 
 === a bubbling path
 class Ok {
@@ -487,7 +487,7 @@ console.log(new Ok(5).a.toString());
     (Call . console \log)
     (Call (Call . (Call . (Call new Ok:0 5) \a) \toString)))
   #void)
-error 372..381: Calling this.text() before a is set
+error `this.text`#2: Calling this.text() before a is set
 log 5
 log 5
 
@@ -530,7 +530,10 @@ new Ok(1);
         (Block
           (If
             (Call > x:6 0)
-            (Block (Assign (Call . this#3 \a) 1) (Return @37 #void) #void)
+            (Block
+              (Assign (Call . this#3 \a) 1)
+              (Return @`constructor(x: Int) {\n  …s.a = 2;\n  }` #void)
+              #void)
             (Block))
           (Assign (Call . this#3 \a) 2)
           #void))))
@@ -546,13 +549,16 @@ new Ok(1);
           (Assign (Call . this#7 \a) 1)
           (If
             (Call > x:11 0)
-            (Block (Assign (Call . this#7 \b) 1) (Return @191 #void) #void)
+            (Block
+              (Assign (Call . this#7 \b) 1)
+              (Return @`constructor(x: Int) {\n  …n;\n    }\n  }` #void)
+              #void)
             (Block))))))
   (Class ^NoConstructor:2 (Let ^a:13 Int) (Let ^b:14 Int 1))
   (Call new Ok:0 1)
   #void)
-error 191..202: Property b not initialized in constructor
-error 321..322: Property a not initialized in constructor
+error `constructor`#2: Property b not initialized in constructor
+error `a`#6: Property a not initialized in constructor
 
 === only core's content fields are exempt
 // Kotlin exempts core's `content` fields, which backends' own code
@@ -562,4 +568,4 @@ class Wrapper {
 }
 --- settled
 (Block (Class ^Wrapper:0 (Let private ^content:2 Int)))
-error 148..155: Property content not initialized in constructor
+error `content`#2: Property content not initialized in constructor

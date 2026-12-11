@@ -25,13 +25,13 @@
   (Error)
   1
   #void)
-warn 34..44: Int32 value, 2147483648, out of representable bounds; add i64 at the end for an Int64
-warn 46..59: Int32 value, 4294967296, out of representable bounds; add i64 at the end for an Int64
-warn 61..81: Int32 value, 99999999999999999999, out of representable bounds
-warn 89..111: Int64 value, 9223372036854775808, out of representable bounds
-error 160..163: Malformed number
-error 175..177: Expected a TopLevel here
-error 179..181: Malformed number
+warn `2147483648`: Int32 value, 2147483648, out of representable bounds; add i64 at the end for an Int64
+warn `0x1_0000_0000`: Int32 value, 4294967296, out of representable bounds; add i64 at the end for an Int64
+warn `99999999999999999999`: Int32 value, 99999999999999999999, out of representable bounds
+warn `9223372036854775808i64`: Int64 value, 9223372036854775808, out of representable bounds
+error `010`: Malformed number
+error `1e`: Expected a TopLevel here
+error `0x`: Malformed number
 
 === strings and escapes
 "a\nb"; "\u{41,42}"; "\x41\u0042"; "\q"; "\u{110000}"; 'c'; ""; "a${b}c";
@@ -70,7 +70,7 @@ f"a${ b }\u{41, ${c}}d"; raw"x\n"; "\u{}"; "\u{41,}";
   (Call #stringExpr #null #false)
   (Error)
   #void)
-error 43..52: Expected a Expression here
+error `"\\u{41,}"`: Expected a Expression here
 
 === regex literals
 let r = /a+b/; let s = /x/gi; f(/y/);
@@ -286,8 +286,8 @@ do { a: b }
   (Decl ^q \init (Call new #void \a 1 (Error) D))
   (Decl ^e \init (Call new #void))
   (Call do (Fun (Block (Call : a b)))))
-error 19..24: In {...} object syntax, any `class` property must appear first
-error 75..80: In {...} object syntax, any `class` property must appear first
+error `class`#1: In {...} object syntax, any `class` property must appear first
+error `class`#3: In {...} object syntax, any `class` property must appear first
 
 === labels and jumps
 outer: for (;;) { inner: do { break outer; continue; } }
@@ -348,7 +348,7 @@ builtins.console; builtins.nym`+`; this.x; super.y; this;
   (Call %. (Error) \y)
   (Call #this)
   #void)
-error 43..48: Expected a Word (not "super") here
+error `super`: Expected a Word (not "super") here
 
 === types
 let f(x: List<Int>?, y: Map<String, T> | Null): R throws Bubble | E {}
@@ -468,8 +468,8 @@ x;;; { a: 1 } ;;; extra
 --- ast
 x
 metadata (Error)
-error 14..17: Extraneous module content
-error 5..13: Expected a Json here
+error `;;;`#2: Extraneous module content
+error `{ a: 1 }`: Expected a Json here
 
 === garbage
 f(,); (a, b); [a; b]; let = 1; x += (y * ) + 3; @; let @ x;
@@ -484,21 +484,21 @@ f(,); (a, b); [a; b]; let = 1; x += (y * ) + 3; @; let @ x;
   let
   (Call #desugarOperation @ x)
   #void)
-error 7..11: `(...,...)` syntax is reserved for tuples.  Use `do {...}` to group statements
-error 37..40: Expected a Expression here
-error 48..49: Expected a TopLevel here
+error `a, b`: `(...,...)` syntax is reserved for tuples.  Use `do {...}` to group statements
+error `y *`: Expected a Expression here
+error `@`#1: Expected a TopLevel here
 
 === tuple syntax is reserved
 (a, b)
 --- ast
 (Error)
-error 1..5: `(...,...)` syntax is reserved for tuples.  Use `do {...}` to group statements
+error `a, b`: `(...,...)` syntax is reserved for tuples.  Use `do {...}` to group statements
 
 === class property must come first
 { a: 1, class: C }
 --- ast
 (Call new #void \a 1 (Error) C)
-error 8..13: In {...} object syntax, any `class` property must appear first
+error `class`: In {...} object syntax, any `class` property must appear first
 
 === empty
 --- ast
@@ -519,51 +519,51 @@ error 8..13: In {...} object syntax, any `class` property must appear first
 let part = cents  100; part;
 --- ast
 (Block (Decl ^part \init (Block (Error) cents)) part #void)
-error 18..21: Expected an operator or `;` before `100`
+error `100`: Expected an operator or `;` before `100`
 
 === missing operator between words
 let c = a b c;
 --- ast
 (Block (Decl ^c \init (Block (Error) a)) #void)
-error 10..13: Expected an operator or `;` before `b`
+error `b c`: Expected an operator or `;` before `b`
 
 === missing operator between calls
 let c = f() g();
 --- ast
 (Block (Decl ^c \init (Block (Error) (Call f))) #void)
-error 12..15: Expected an operator or `;` before `g`
+error `g()`: Expected an operator or `;` before `g`
 
 === missing operator in an assignment
 x = a 1;
 --- ast
 (Block (Call #desugarOperation = x (Block (Error) a)) #void)
-error 6..7: Expected an operator or `;` before `1`
+error `1`: Expected an operator or `;` before `1`
 
 === missing operator in arguments
 f(x, a 1, g() h(), y);
 --- ast
 (Block (Call f x (Block (Error) a) (Block (Error) (Call g)) y) #void)
-error 7..8: Expected an operator or `,` before `1`
-error 14..17: Expected an operator or `,` before `h`
+error `1`: Expected an operator or `,` before `1`
+error `h()`: Expected an operator or `,` before `h`
 
 === missing operator after return
 let f() { return a 1; }
 --- ast
 (Call let \word ^f (Fun (Block (Call return (Block (Error) a)) #void)))
-error 19..20: Expected an operator or `;` before `1`
+error `1`: Expected an operator or `;` before `1`
 
 === missing operator in a condition
 if (a b) { c }
 --- ast
 (Call if (Block (Error) a) (Fun (Block c)))
-error 6..7: Expected an operator or `,` before `b`
+error `b`: Expected an operator or `,` before `b`
 
 === missing operator: not recovered after `a<b, c>` or in a let's name
 or(a< 2, a > 0); f(let x y);
 --- ast
 (Block (Error) (Call f (Error)) #void)
-error 0..15: Expected a TopLevel here
-error 19..26: Expected a Argument here
+error `or(a< 2, a > 0)`: Expected a TopLevel here
+error `let x y`: Expected a Argument here
 
 === qualified new: the dots name the type
 new a.b(c); new ns.Box<Int>().m(); new ns.C(1) { x => x }; new (a.b)(c);
@@ -579,7 +579,7 @@ new a.b(c); new ns.Box<Int>().m(); new ns.C(1) { x => x }; new (a.b)(c);
 x = new { k: v };
 --- ast
 (Block (Call #desugarOperation = x (Error)) #void)
-error 4..16: `new` takes a class then arguments, as `new C(x)`
+error `new { k: v }`: `new` takes a class then arguments, as `new C(x)`
 
 === new with a trailing block
 new C(1) { x => x };
@@ -590,8 +590,8 @@ new C(1) { x => x };
 let c = new C; let d = new ns.C;
 --- ast
 (Block (Decl ^c \init (Error)) (Decl ^d \init (Error)) #void)
-error 8..13: `new` takes a class then arguments, as `new C(x)`
-error 23..31: `new` takes a class then arguments, as `new C(x)`
+error `new C`: `new` takes a class then arguments, as `new C(x)`
+error `new ns.C`: `new` takes a class then arguments, as `new C(x)`
 
 === a quoted name after spaces is the compact one
 let nym `a b` = nym	`c`; nym`a b` + nym `c`.nym `d`;

@@ -3,7 +3,8 @@
 //! with what they resolved to. A local's symbol is its number after the
 //! builtins' symbols, as `x:3`, declared `^x:3`; builtins are bare; an
 //! unresolved name ends in `?`; temporaries are `t#3`. Jumps show their
-//! target's position, `(Break @12)`. Then diagnostics, one per line.
+//! target's [quoted span](quote_span), `` (Break @`while (b) { f() }`) ``.
+//! Then diagnostics, one per line.
 
 use crate::core::{self, LET_VAR};
 use crate::scope::SymbolKind;
@@ -11,9 +12,11 @@ use crate::settle::Settled;
 use std::fmt::Write;
 use temper_syntax::ast::Value;
 use temper_syntax::lex::escape_into;
+use temper_syntax::print::quote_span;
 use temper_syntax::tree::{NodeId, NodeKind};
 
-/// Appends each file's settled tree, then all diagnostics.
+/// Appends each file's settled tree, then all diagnostics, as
+/// [`write_quoted_diagnostics`] writes them.
 pub fn write_settled(s: &Settled, width: usize, out: &mut String) {
     let first_local = s
         .scopes
@@ -29,7 +32,7 @@ pub fn write_settled(s: &Settled, width: usize, out: &mut String) {
         printer.node(file.root, 0, width, out);
         out.push('\n');
     }
-    write_diagnostics(s, out);
+    write_quoted_diagnostics(s, out);
 }
 
 /// Appends one node's settled tree, as [`write_settled`] writes each
@@ -54,6 +57,25 @@ pub fn write_diagnostics(s: &Settled, out: &mut String) {
         let (_, start) = s.library.locate(d.span.start);
         let end = start + (d.span.end - d.span.start);
         let _ = writeln!(out, "{level} {start}..{end}: {}", d.message.text());
+    }
+}
+
+/// Appends diagnostics as `level span: message`, for tests, whose
+/// expectations shouldn't shift with unrelated edits: each span
+/// [quoted](temper_syntax::print::quote_span) in its file, after the
+/// file's path where that isn't the first file.
+pub fn write_quoted_diagnostics(s: &Settled, out: &mut String) {
+    for d in &s.library.diagnostics {
+        let level = format!("{:?}", d.level).to_lowercase();
+        let (id, start) = s.library.locate(d.span.start);
+        let end = start + (d.span.end - d.span.start);
+        let file = &s.library.files[id.0 as usize];
+        let at = quote_span(file.parsed.source(), start as usize, end as usize);
+        let path = match id.0 {
+            0 => String::new(),
+            _ => format!("{} ", file.path),
+        };
+        let _ = writeln!(out, "{level} {path}{at}: {}", d.message.text());
     }
 }
 
@@ -134,8 +156,11 @@ impl Printer<'_> {
             | NodeKind::Return
             | NodeKind::Yield
             | NodeKind::Await => {
-                let target = NodeId(tree.data(id));
-                let (_, at) = self.s.library.locate(tree.span(target).start);
+                let target = tree.span(NodeId(tree.data(id)));
+                let (file, start) = self.s.library.locate(target.start);
+                let source = self.s.library.files[file.0 as usize].parsed.source();
+                let end = start + (target.end - target.start);
+                let at = quote_span(source, start as usize, end as usize);
                 format!("{:?} @{at}", tree.kind(id))
             }
             kind => format!("{kind:?}"),

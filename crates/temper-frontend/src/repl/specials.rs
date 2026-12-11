@@ -245,7 +245,7 @@ impl Specials {
                 let source = s.library.files[file.0 as usize].parsed.source();
                 let parsed = temper_syntax::parse::parse(source, SourceKind::Standalone);
                 let ast = temper_syntax::ast::build(&parsed);
-                temper_syntax::print::write_ast(&ast, 80, &mut out);
+                temper_syntax::print::write_ast(&ast, source, 80, &mut out);
             }
             "settled" => crate::print::write_node(s, root, 80, &mut out),
             "types" => types(s, root, &mut out),

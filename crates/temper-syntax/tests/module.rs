@@ -29,6 +29,7 @@ fn cases_build_as_expected() {
         let mut actual = String::new();
         write_ast(
             &build_module(&parse(&case.input, case.kind), genre),
+            &case.input,
             80,
             &mut actual,
         );

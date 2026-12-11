@@ -22,8 +22,8 @@ if (a) { b } else if (c) { d } else { e }
 "
 --- tree
 (Root)
-comment Semilit 0..7
-comment SemilitParagraph 6..7
+comment Semilit `[i]:h\n"`
+comment SemilitParagraph `"`
 
 === multi-quoted string closed in a later code block, which crashes Kotlin (markdown)
     """
@@ -32,9 +32,9 @@ a
     ""
 --- tree
 (QuotedGroup "\"\"\"" (Paren "\n" "(" ")") (QuotedGroup "\"" "\"" "\"\"\""))
-bracket 15..15: Unclosed { open: "(", close: ")", line: 4 }
-comment Semilit 8..11
-comment SemilitParagraph 8..10
+bracket before `""`#3: Unclosed { open: "(", close: ")", line: 4 }
+comment Semilit `a\n\n`
+comment SemilitParagraph `a\n`
 
 === unbalanced scriptlet with a comment, which crashes Kotlin
 """
@@ -46,7 +46,7 @@ comment SemilitParagraph 8..10
   "("
   (QuotedGroup ` `)
   ")")
-comment Line 6..9
+comment Line `//\n`
 
 === unbalanced scriptlet then content, which crashes Kotlin
 """

@@ -46,8 +46,8 @@ json {"a":1,"a":2}
 (Block)
 metadata (Call "[]" 1i64 (Call - 2i64) 3)
 json [null,null,3]
-error 5..9: Module metadata is not well-formed JSON
-error 11..16: Module metadata is not well-formed JSON
+error `1i64`: Module metadata is not well-formed JSON
+error `-2i64`: Module metadata is not well-formed JSON
 
 === Int32 bounds
 ;;; [2147483648, -2147483648]
@@ -55,8 +55,8 @@ error 11..16: Module metadata is not well-formed JSON
 (Block)
 metadata (Call "[]" -2147483648 (Call - -2147483648))
 json [-2147483648,2147483648]
-warn 5..15: Int32 value, 2147483648, out of representable bounds; add i64 at the end for an Int64
-warn 18..28: Int32 value, 2147483648, out of representable bounds; add i64 at the end for an Int64
+warn `2147483648`#1: Int32 value, 2147483648, out of representable bounds; add i64 at the end for an Int64
+warn `2147483648`#2: Int32 value, 2147483648, out of representable bounds; add i64 at the end for an Int64
 
 === not JSON at all
 ;;; garbage
@@ -64,8 +64,8 @@ warn 18..28: Int32 value, 2147483648, out of representable bounds; add i64 at th
 (Block)
 metadata (Error)
 json null
-error 4..11: Expected a Json here
-error 4..11: Module metadata is not well-formed JSON
+error `garbage`: Expected a Json here
+error `garbage`: Module metadata is not well-formed JSON
 
 === a property that isn't JSON
 ;;; {"a": 1i64}
@@ -73,7 +73,7 @@ error 4..11: Module metadata is not well-formed JSON
 (Block)
 metadata (Call {} "a" 1i64)
 json {"a":null}
-error 10..14: Module metadata is not well-formed JSON
+error `1i64`: Module metadata is not well-formed JSON
 
 === no metadata after the separator
 x ;;;
@@ -86,7 +86,7 @@ x ;;;
 (Block)
 metadata 1
 json 1
-error 6..9: Extraneous module content
+error `;;;`#2: Extraneous module content
 
 === in markdown (markdown)
     a()

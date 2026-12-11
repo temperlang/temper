@@ -136,14 +136,14 @@ class C extends I { public f(): String { super.f() } }
 (Block
   (Interface ^I:0 (Method ^f:3 (Fn String (Block "I"))))
   (Class ^C:1 I:0 (Method ^f:5 (Fn String (Block (Call (Call . (Error) \f)))))))
-error 84..89: Expected a Word (not "super") here
+error `super`: Expected a Word (not "super") here
 
 === a class extends only interfaces
 class A {}
 class B extends A {}
 --- settled
 (Block (Class ^A:0) (Class ^B:1 A:0))
-error 27..28: Cannot extend concrete type(s) A
+error `A`#2: Cannot extend concrete type(s) A
 
 === interfaces have no constructor parameters or backed properties
 interface I(x: Int) {}
@@ -152,8 +152,8 @@ interface J { public x: Int = 1; public var y: Int; public static z = 2; }
 (Block
   (Interface ^I:0)
   (Interface ^J:1 (Let ^x:4 Int 1) (Var ^y:5 Int) (Let static ^z:6 2)))
-error 12..18: Constructor parameters are not allowed on interface types
-error 44..54: Interfaces may not define backed properties like x
+error `x: Int`#1: Constructor parameters are not allowed on interface types
+error `x: Int = 1`: Interfaces may not define backed properties like x
 
 === a concrete class implements what its supertypes leave abstract
 interface J {
@@ -193,12 +193,12 @@ console.log("${new M().f(1, "")}");
   (Let ^j:6 (Call new (Error)))
   (Call (Call . console \log) (Call cat (Call (Call . (Call new M:3) \f) 1 "")))
   #void)
-error 199..210: Type K must implement f from J.  Maybe add `public f(a: Int, b: String): Int`
-error 199..210: Type K must implement get g from J.  Maybe add `public get g(): Int`
-error 199..210: Type K must implement set g from J.  Maybe add `public set g(v: Int): Void`
-error 199..210: Type K must implement get h from J.  Maybe add `public get h(): Int`
-error 392..403: Type P must implement set g from J.  Maybe add `public set g(v: Int): Void`
-error 501..502: Cannot instantiate abstract type J
+error `K extends J`: Type K must implement f from J.  Maybe add `public f(a: Int, b: String): Int`
+error `K extends J`: Type K must implement get g from J.  Maybe add `public get g(): Int`
+error `K extends J`: Type K must implement set g from J.  Maybe add `public set g(v: Int): Void`
+error `K extends J`: Type K must implement get h from J.  Maybe add `public get h(): Int`
+error `P extends L`: Type P must implement set g from J.  Maybe add `public set g(v: Int): Void`
+error `J`#5: Cannot instantiate abstract type J
 Failed: Cannot instantiate abstract type J
 
 === an override may not narrow its visibility
@@ -215,8 +215,8 @@ class M extends L {
     L:0
     (Method private ^f:6 (Fn Int (Block 1)))
     (Method ^g:7 (Fn Int (Block 2)))))
-error 80..94: Type M has method f but its visibility is private which is narrower than the method it overrides in L
-error 107..121: Type M has method g but its visibility is protected which is narrower than the method it overrides in L
+error `f(): Int { 1 }`: Type M has method f but its visibility is private which is narrower than the method it overrides in L
+error `g(): Int { 2 }`: Type M has method g but its visibility is protected which is narrower than the method it overrides in L
 
 === class members need a visibility, but interface members don't
 interface I { f(): Int; }
@@ -246,7 +246,7 @@ class Q(x: Int, @noProperty y: Int, public z: Int) {
     (Let ^y:13 Int 2)
     (Let ^w:14 Int 3)
     (Method ^f:15 (Fn Int (Block 1)))))
-error 34..40: Members of class Q require explicit visibility: [.x, .w, get.g(...), set.g(...), .f(...), static.s, static.t(...)]
+error `x: Int`: Members of class Q require explicit visibility: [.x, .w, get.g(...), set.g(...), .f(...), static.s, static.t(...)]
 
 === assigning a member that isn't a var
 class P(public x: Int) {
@@ -277,8 +277,8 @@ console.log("${p.x} ${p.v}");
   (Call (Call . p:1 \c))
   (Call (Call . console \log) (Call cat (Call . p:1 \x) " " (Call . p:1 \v)))
   #void)
-error 71..72: Member x defined in P incompatible with usage
-error 101..107: Member x defined in P incompatible with usage
+error `x`#2: Member x defined in P incompatible with usage
+error `this.x`: Member x defined in P incompatible with usage
 log 1 5
 
 === private members are readable on any instance of their class
@@ -325,7 +325,7 @@ console.log(C.secret.toString());
     (Call (Call . (Call (Call . a:1 \plus) b:2) \toString)))
   (Call (Call . console \log) (Call (Call . (Call . C:0 \secret) \toString)))
   #void)
-error 321..329: Member secret defined in C not publicly accessible
+error `C.secret`#2: Member secret defined in C not publicly accessible
 log 14
 log 38
 Failed: Member secret defined in C not publicly accessible
@@ -350,7 +350,7 @@ console.log(new D().peek(new C(3)).toString());
     (Call
       (Call . (Call (Call . (Call new D:2) \peek) (Call new C:0 3)) \toString)))
   #void)
-error 98..105: Member twice defined in C not publicly accessible
+error `c.twice`: Member twice defined in C not publicly accessible
 Failed: Member twice defined in C not publicly accessible
 
 === private and static members outside their class are errors, as Kotlin's typer reports them
@@ -396,10 +396,10 @@ console.log(aPrivate.b.toString());
     (Call (Call . (Call . Private:0 \nope) \toString)))
   (Call (Call . console \log) (Call (Call . (Call . aPrivate:1 \b) \toString)))
   #void)
-error 350..358: Member b defined in Private not publicly accessible
-error 391..405: Member hidden defined in Private not publicly accessible
-error 422..434: No member nope in Private
-error 460..470: Member b defined in Private not publicly accessible
+error `victim.b`: Member b defined in Private not publicly accessible
+error `Private.hidden`#2: Member hidden defined in Private not publicly accessible
+error `Private.nope`: No member nope in Private
+error `aPrivate.b`: Member b defined in Private not publicly accessible
 log 18
 log 2
 Failed: No member nope in Private
@@ -414,7 +414,7 @@ something.b();
   (Let ^something:1 (Call new Something:0 9))
   (Call (Call . something:1 \b))
   #void)
-error 69..80: Member b defined in Something incompatible with usage
+error `something.b`: Member b defined in Something incompatible with usage
 Failed: Member b defined in Something incompatible with usage
 
 === static members need their type's name, as Kotlin's static-access-good-and-bad
@@ -450,9 +450,9 @@ console.log("${C.f(1)} ${new C().h(1)} ${C.a}");
       " "
       (Call . C:0 \a)))
   #void)
-error 65..67: Type name required for accessing static member
-error 113..114: Type name required for accessing static member
-error 153..154: Type name required for accessing static member
+error `ap`#2: Type name required for accessing static member
+error `a`#2: Type name required for accessing static member
+error `f`#2: Type name required for accessing static member
 Failed: Type name required for accessing static member
 
 === static members can't be assigned, even a `var`, as Kotlin reports
@@ -499,13 +499,13 @@ console.log("after ${C.count}");
   (Call (Call . (Call new C:0) \bump))
   (Call (Call . console \log) (Call cat "after " (Call . C:0 \count)))
   #void)
-error 70..82: Cannot assign to static member count of C; static members are only initialized at their declaration
-error 84..93: Cannot assign to static member count of C; static members are only initialized at their declaration
-error 129..140: Cannot assign to static member count of C; static members are only initialized at their declaration
-error 142..151: Cannot assign to static member count of C; static members are only initialized at their declaration
-error 175..186: Cannot assign to static member count of C; static members are only initialized at their declaration
-error 188..197: Cannot assign to static member count of C; static members are only initialized at their declaration
-error 142..147: Type name required for accessing static member
+error `C.count += 1`: Cannot assign to static member count of C; static members are only initialized at their declaration
+error `C.count++`: Cannot assign to static member count of C; static members are only initialized at their declaration
+error `C.count = 0`: Cannot assign to static member count of C; static members are only initialized at their declaration
+error `count = 1`: Cannot assign to static member count of C; static members are only initialized at their declaration
+error `C.count = 2`: Cannot assign to static member count of C; static members are only initialized at their declaration
+error `C.count--`: Cannot assign to static member count of C; static members are only initialized at their declaration
+error `count`#5: Type name required for accessing static member
 log before 0
 Failed: Cannot assign to static member count of C; static members are only initialized at their declaration
 
@@ -513,7 +513,7 @@ Failed: Cannot assign to static member count of C; static members are only initi
 let f(): Int { this.x }
 --- settled
 (Block (Let ^f:0 (Fn Int (Block (Call . (Error) \x)))))
-error 15..19: `this` may only appear inside a type definition
+error `this`: `this` may only appear inside a type definition
 
 === a connected class's Temper implementation must be complete
 @connected
@@ -573,9 +573,9 @@ console.log("${new Whole().bump()} ${new Listed().twice(2)} ${new Defaulted().sc
       " "
       (Call (Call . (Call new Defaulted:5) \scale) 3)))
   #void)
-error 329..332: Method two of a @connected class needs a Temper body, since other methods have one, and a Temper fallback must be complete
-error 396..400: Method four of a @connected class that lists backends needs a Temper body for the backends not listed
-error 456..461: Method scale of a connected class can't have default arguments, since host code implements it directly
+error `two`: Method two of a @connected class needs a Temper body, since other methods have one, and a Temper fallback must be complete
+error `four`: Method four of a @connected class that lists backends needs a Temper body for the backends not listed
+error `scale`#1: Method scale of a connected class can't have default arguments, since host code implements it directly
 log 1 4 3
 
 === a connected class without a Temper implementation runs only host code
@@ -610,8 +610,8 @@ export class Scaler(
       ^scale:3
       (Signature (Let ^x:5 Float64) (Let ^by:6 Float64 1.0) Float64))
     (Method ^plain:4 (Signature (Let ^x:7 Float64) Float64))))
-error 77..82: Method scale of a connected class can't have default arguments, since host code implements it directly
-error 41..47: Method constructor of a connected class can't have default arguments, since host code implements it directly
+error `scale`: Method scale of a connected class can't have default arguments, since host code implements it directly
+error `factor`: Method constructor of a connected class can't have default arguments, since host code implements it directly
 
 === core's connected classes, which connect members, aren't checked as a user's
 @connected
@@ -666,8 +666,8 @@ let wrong(): Void {
         (Assign (Call . c:1 \p) "x")
         (Call (Call . console \log) (Call (Call . (Call . c:1 \p) \toString)))
         #void))))
-error 221..224: Expected subtype of Int32, but got String
-error 240..243: No member p in C
+error `"x"`: Expected subtype of Int32, but got String
+error `c.p`#5: No member p in C
 log Assigned 123
 log Assigned 123
 log Assigned 5
@@ -738,19 +738,19 @@ console.log("runs");
         (Block (Call new (Call <> Map String Int) (Call list))))))
   (Call (Call . console \log) "runs")
   #void)
-error 53..59: Export depends publicly on non-exported symbol Hidden
-error 72..78: Export depends publicly on non-exported symbol Hidden
-error 88..94: Export depends publicly on non-exported symbol Hidden
-error 117..123: Export depends publicly on non-exported symbol Hidden
-error 159..165: Export depends publicly on non-exported symbol Hidden
-error 225..231: Export depends publicly on non-exported symbol Hidden
-error 348..354: Export depends publicly on non-exported symbol Hidden
-error 357..363: Export depends publicly on non-exported symbol Hidden
-error 399..405: Export depends publicly on non-exported symbol Hidden
-error 435..439: Export depends publicly on non-exported symbol Hidden
-error 512..516: Export depends publicly on non-exported symbol Fine
-error 637..641: Export depends publicly on non-exported symbol Fine
-error 694..700: Export depends publicly on non-exported symbol Hidden
+error `Hidden`#2: Export depends publicly on non-exported symbol Hidden
+error `Hidden`#3: Export depends publicly on non-exported symbol Hidden
+error `Hidden`#4: Export depends publicly on non-exported symbol Hidden
+error `Hidden`#5: Export depends publicly on non-exported symbol Hidden
+error `Hidden`#6: Export depends publicly on non-exported symbol Hidden
+error `Hidden`#7: Export depends publicly on non-exported symbol Hidden
+error `Hidden`#9: Export depends publicly on non-exported symbol Hidden
+error `Hidden`#10: Export depends publicly on non-exported symbol Hidden
+error `Hidden`#11: Export depends publicly on non-exported symbol Hidden
+error `more`#2: Export depends publicly on non-exported symbol Hidden
+error `Fine`#2: Export depends publicly on non-exported symbol Fine
+error `Fine`#3: Export depends publicly on non-exported symbol Fine
+error `Hidden`#13: Export depends publicly on non-exported symbol Hidden
 log runs
 
 === static getters and setters are rejected, as Kotlin's static-getters-and-setters-rejected
@@ -772,8 +772,8 @@ console.log("${C.twice(2)} ${new C().age}");
     (Call . console \log)
     (Call cat (Call (Call . C:0 \twice) 2) " " (Call . (Call new C:0) \age)))
   #void)
-error 76..114: `static get answer` is not supported; use a static method instead
-error 117..157: `static set count` is not supported; use a static method instead
+error `public static get answer(): Int { 42 }`: `static get answer` is not supported; use a static method instead
+error `public static set count(v: Int): Void {}`: `static set count` is not supported; use a static method instead
 log 4 1
 
 === constructors beside header parameters or initializers, as Kotlin's constructors-and-property-initialization
@@ -863,9 +863,9 @@ console.log("${new NeedsConstructor(1).k} ${new HasConstructorAndInitializedProp
       " "
       (Call (Call . (Call new HasConstructorAndInitializedProperty:1 2) \f))))
   #void)
-error 622..633: A class can have only one constructor; for other ways to make instances, use a static method or an object literal
-error 805..814: Constructor input s specified but there is already a constructor
-error 830..839: Constructor input t specified but there is already a constructor
+error `constructor`#6: A class can have only one constructor; for other ways to make instances, use a static method or an object literal
+error `s: String`: Constructor input s specified but there is already a constructor
+error `t: String`: Constructor input t specified but there is already a constructor
 log 2 3
 
 === a class has one constructor, by a team decision; Kotlin accepts several
@@ -941,10 +941,10 @@ console.log("${new One(1).n} ${new Header(2).n} ${new TwoBare().n} ${new TwoWith
       " "
       (Call . (Call new Three:4) \n)))
   #void)
-error 302..313: A class can have only one constructor; for other ways to make instances, use a static method or an object literal
-error 411..422: A class can have only one constructor; for other ways to make instances, use a static method or an object literal
-error 520..531: A class can have only one constructor; for other ways to make instances, use a static method or an object literal
-error 552..563: A class can have only one constructor; for other ways to make instances, use a static method or an object literal
+error `constructor`#5: A class can have only one constructor; for other ways to make instances, use a static method or an object literal
+error `constructor`#7: A class can have only one constructor; for other ways to make instances, use a static method or an object literal
+error `constructor`#9: A class can have only one constructor; for other ways to make instances, use a static method or an object literal
+error `constructor`#10: A class can have only one constructor; for other ways to make instances, use a static method or an object literal
 log 1 2 1 4 5 3
 
 === connected functions that list backends need a body, as Kotlin's connected-backends
@@ -984,9 +984,9 @@ console.log("${withBody(1)} ${nowhere(1)} ${notAList(1)}");
       " "
       (Call notAList:4 1)))
   #void)
-error 412..418: A @connected function that lists backends needs a Temper body for the backends not listed
-error 508..513: @connected expects a list of backend names, like ["cpp", "rust"], not "cpp"
-error 569..579: @connected expects a list of backend names, like ["cpp", "rust"], not ["cpp", 1]
+error `noBody`: A @connected function that lists backends needs a Temper body for the backends not listed
+error `"cpp"`#3: @connected expects a list of backend names, like ["cpp", "rust"], not "cpp"
+error `["cpp", 1]`: @connected expects a list of backend names, like ["cpp", "rust"], not ["cpp", 1]
 log 2 4 3
 
 === a bare member's ?? is held, as checking it for null doesn't narrow it
@@ -1058,9 +1058,9 @@ console.log("${wrap<Int>(1).copy().x}");
     (Call . console \log)
     (Call cat (Call . (Call (Call . (Call wrap:5 \typeArg Int 1) \copy)) \x)))
   #void)
-error 23..24: Cannot extend type parameter T
-error 53..54: Cannot extend type parameter T
-error 79..80: Cannot instantiate type parameter T
+error `T`#2: Cannot extend type parameter T
+error `T`#5: Cannot extend type parameter T
+error `T`#8: Cannot instantiate type parameter T
 log 1
 
 === private constructors are their class's own, as private methods are, which Kotlin doesn't check
@@ -1135,11 +1135,11 @@ console.log(Box.make(1).t.toString());
     (Call . console \log)
     (Call (Call . (Call . (Call (Call . Box:1 \make) 1) \t) \toString)))
   #void)
-error 537..542: Token is not a concrete type with a public constructor
-error 561..563: Token is not a concrete type with a public constructor
-error 607..609: Token is not a concrete type with a public constructor
-error 641..649: Box is not a concrete type with a public constructor
-error 672..685: Token is not a concrete type with a public constructor
+error `Token`#8: Token is not a concrete type with a public constructor
+error `T2`#2: Token is not a concrete type with a public constructor
+error `T3`#2: Token is not a concrete type with a public constructor
+error `Box<Int>`#2: Box is not a concrete type with a public constructor
+error `{ text: "d" }`: Token is not a concrete type with a public constructor
 Failed: Token is not a concrete type with a public constructor
 
 === a static member and an instance member can't share a name, as Java can't (t922)
@@ -1177,11 +1177,11 @@ interface I {
     ^I:1
     (Method ^i:14 (Signature Int))
     (Method static ^i:15 (Fn Int (Block 9)))))
-error 47..48: Static property x and property x of C share a name; a static and an instance member need different names
-error 99..100: Static method f and method f of C share a name; a static and an instance member need different names
-error 158..159: Static property g and getter g of C share a name; a static and an instance member need different names
-error 210..211: Static method h and property h of C share a name; a static and an instance member need different names
-error 329..330: Static method i and method i of I share a name; a static and an instance member need different names
+error `x`#2: Static property x and property x of C share a name; a static and an instance member need different names
+error `f`#2: Static method f and method f of C share a name; a static and an instance member need different names
+error `g`#2: Static property g and getter g of C share a name; a static and an instance member need different names
+error `h`#2: Static method h and property h of C share a name; a static and an instance member need different names
+error `i`#2: Static method i and method i of I share a name; a static and an instance member need different names
 
 === a static member can't share a name with an inherited instance member, as Java can't hide one (t922); an interface's static beside a class's instance member is fine, as Java allows
 interface I {
@@ -1213,8 +1213,8 @@ class C extends J {
     (Let static ^g:13 Int 6)
     (Method ^y:14 (Fn Int (Block 7)))
     (Method static ^p:15 (Fn Int (Block 8)))))
-error 185..186: Static method x of C and method x of I share a name; a static and an instance member need different names
-error 216..217: Static property g of C and getter g of I share a name; a static and an instance member need different names
+error `x`#2: Static method x of C and method x of I share a name; a static and an instance member need different names
+error `g`#2: Static property g of C and getter g of I share a name; a static and an instance member need different names
 
 === a private constructor is its class's own: a static field's initializer may call it, and another class in its module may not
 class Token {
@@ -1241,6 +1241,6 @@ class Other {
     ^Other:1
     (Method ^mk:8 (Fn Token:0 (Block (Call new Token:0 "x"))))
     (Let static ^made:9 Token:0 (Call new Token:0 "y"))))
-error 184..189: Token is not a concrete type with a public constructor
-error 231..236: Token is not a concrete type with a public constructor
+error `Token`#5: Token is not a concrete type with a public constructor
+error `Token`#7: Token is not a concrete type with a public constructor
 Failed: Token is not a concrete type with a public constructor

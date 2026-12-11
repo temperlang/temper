@@ -87,7 +87,7 @@ x=   ` .. ${ ( y +   ` .. ${ 0 } .. `   ) } .. `
     })
   +
   1)
-comment Line 96..150
+comment Line `// Some trailing content…ons with ASI`
 
 === embeddedStatementExample
 """
@@ -241,10 +241,10 @@ foo: {}
   ;
   (PrePlus + baz)
   ;)
-comment Line 0..18
-comment Line 32..96
-comment Line 117..177
-comment Line 195..232
+comment Line `// From issue #72\n`
+comment Line `// <-- should probably s…d expression`
+comment Line `// <-- should probably s…on on a list`
+comment Line `// <-- I could go either way on this.`
 
 === asiInBrackets
 x = [
@@ -303,8 +303,8 @@ boo()
     })
   ;
   (Paren boo "(" ")"))
-comment Line 21..56
-comment Line 67..102
+comment Line `// Semicolon not inserted here\n    `
+comment Line `// Semicolon inserted here though.\n`
 
 === infixOperatorsDoNotCallJoin
 { 0 / 0 } orelse 0;
@@ -358,7 +358,7 @@ comment Line 67..102
 // III
 --- tree
 (Root)
-comment Line 0..32
-comment Line 37..88
-comment Line 91..119
-comment Line 121..176
+comment Line `//   A\n//  A A\n// AAAAA\n// A   A`
+comment Line `//  SSSS\n   // SS\n   // …S\n   // SSSS`
+comment Line `// CCCC\n// CC\n// CC\n//  CCCC`
+comment Line `// III\n//  I \n//  I\n// I…//  I\n// III`

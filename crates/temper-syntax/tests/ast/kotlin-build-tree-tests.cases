@@ -175,31 +175,31 @@ for (x = 0; x < 10; ++x) { f(x); }
 do { ! /* MISSING OPERAND */ } while (cond)
 --- ast
 (Call do (Fun (Block (Error))) \callJoin: \while cond)
-error 5..6: Expected a TopLevel here
+error `!`: Expected a TopLevel here
 
 === infixOperatorMissingRightOperand
 x += (y * ) + 3
 --- ast
 (Call #desugarOperation += x (Call #desugarOperation + (Error) 3))
-error 6..9: Expected a Expression here
+error `y *`: Expected a Expression here
 
 === errorDoesNotEscapeFunctionBody
 function f(x) { return x + ; }
 --- ast
 (Call function \word ^f x (Fun (Block (Call return (Error)) #void)))
-error 23..26: Expected a Argument here
+error `x +`: Expected a Argument here
 
 === errorDoesNotEscapeActualArgument
 f(x, y +, z)
 --- ast
 (Call f x (Error) z)
-error 5..8: Expected a Argument here
+error `y +`: Expected a Argument here
 
 === statementLevelErrorStopsAtSemi
 do { ++; f(); }
 --- ast
 (Call do (Fun (Block (Error) (Call f) #void)))
-error 5..7: Expected a TopLevel here
+error `++`: Expected a TopLevel here
 
 === declarationNoFluff
 let x;
@@ -504,7 +504,7 @@ tag$${"\"\"\""}
       foo)
     (Call f))
   (Call #stringExpr #null #false "bar" x "baz"))
-error 0..4: Expected a TopLevel here
+error `tag$`: Expected a TopLevel here
 
 === longerTaggedTemplateString (from Expr)
 f"foo${ x() }bar" 
@@ -689,7 +689,7 @@ do{ do { } while (b) } while (a)
 { Ajg : nagEm = { } }
 --- ast
 (Error)
-error 0..21: Expected a TopLevel here
+error `{ Ajg : nagEm = { } }`: Expected a TopLevel here
 
 === generatedTest7
 if ( x , y ) { }
@@ -705,7 +705,7 @@ if ( x , y ) { }
 0xD48f0F134
 --- ast
 1223749940
-warn 0..11: Int32 value, 57058324788, out of representable bounds; add i64 at the end for an Int64
+warn `0xD48f0F134`: Int32 value, 57058324788, out of representable bounds; add i64 at the end for an Int64
 
 === orElse
 do { f() } orelse do { if (x) { g(); } }
@@ -1080,7 +1080,7 @@ macroCall(),
 (a, b, c)
 --- ast
 (Error)
-error 1..8: `(...,...)` syntax is reserved for tuples.  Use `do {...}` to group statements
+error `a, b, c`: `(...,...)` syntax is reserved for tuples.  Use `do {...}` to group statements
 
 === usesOfThis
 this.foo, this, nym`this`
@@ -1100,7 +1100,7 @@ builtins.foo, builtins.nym`bar-baz`, nym`builtins`.boo
 super.f(nym`super`)
 --- ast
 (Call (Call %. (Error) \f) super)
-error 0..5: Expected a Word (not "super") here
+error `super`#1: Expected a Word (not "super") here
 
 === slashIdMeansSymbolEvenWhenItIsAlsoAUnicodeEscapeSequence
  \u0061 
@@ -1161,7 +1161,7 @@ new Thing<T>(x)
 { x: y, class: C }
 --- ast
 (Call new #void \x y (Error) C)
-error 8..13: In {...} object syntax, any `class` property must appear first
+error `class`: In {...} object syntax, any `class` property must appear first
 
 === newViaObjectSyntaxWithOnlyExplicitType
 { class: C<T> }
@@ -1277,8 +1277,8 @@ label : do { a = b } while ( c = d )
     "Fifth line
 --- ast
 (Block (Error) (Error))
-error 17..18: Expected a TopLevel here
-error 18..233: Expected a TopLevel here
+error `$`#1: Expected a TopLevel here
+error `${"\\"\\"\\""}\n    "First l… "Fifth line`: Expected a TopLevel here
 
 === untaggedComplexStringExpression
 $${"\"\"\""}
@@ -1300,8 +1300,8 @@ $${"\"\"\""}
     (Call for (Call %of (Decl ^item) items))
     (Fun (Block (Error))))
   "</ul>")
-error 0..1: Expected a TopLevel here
-error 53..76: Expected a TopLevel here
+error `$`#1: Expected a TopLevel here
+error `"  <li>${item}</li>\n  :`: Expected a TopLevel here
 
 === runOfQuotesInQuadrupleQuotedString
 $q3
@@ -1309,7 +1309,7 @@ $q3
 "a run of 3 embedded quotes( $q3 )
 --- ast
 (Error)
-error 0..66: Expected a TopLevel here
+error `$q3\n"A multi-quoted stri…uotes( $q3 )`: Expected a TopLevel here
 
 === json (from Json)
 {
@@ -1322,7 +1322,7 @@ error 0..66: Expected a TopLevel here
 }
 --- ast
 (Error)
-error 0..175: Expected a TopLevel here
+error `{\n  "array": [1, -2, 3.0…lse, true]\n}`: Expected a TopLevel here
 
 === typeParamWithAnnotationAndBound
 let f<@imu T extends Foo>() {}
@@ -1440,7 +1440,7 @@ public /*annotations*/ f()
 or(a< 2, a > 0)
 --- ast
 (Error)
-error 0..15: Expected a TopLevel here
+error `or(a< 2, a > 0)`: Expected a TopLevel here
 
 === decoratedLetOfParameter
 for (@D let x of elements) {}

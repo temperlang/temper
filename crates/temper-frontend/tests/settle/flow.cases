@@ -106,7 +106,7 @@ let a11(a: String?): Void { if (a != null) { take(a) } else { take(a) } }
           (Call != a:26 null)
           (Block (Call take:0 a:26))
           (Block (Call take:0 a:26)))))))
-error 774..775: Expected subtype of String, but got String?
+error `a`#29: Expected subtype of String, but got String?
 
 === nullable values where a non-null one is wanted
 let take(s: String): Void {}
@@ -129,7 +129,12 @@ let b9(a: Int?): String { a }
   (Let
     ^b3:4
     (Fn (Let ^a:15 (Call ? String)) Void (Block (Let ^b:16 String a:15) #void)))
-  (Let ^b4:5 (Fn (Let ^a:17 (Call ? String)) String (Block (Return @186 a:17))))
+  (Let
+    ^b4:5
+    (Fn
+      (Let ^a:17 (Call ? String))
+      String
+      (Block (Return @`let b4(a: String?): String { return a }` a:17))))
   (Let
     ^b5:6
     (Fn
@@ -152,15 +157,15 @@ let b9(a: Int?): String { a }
       Void
       (Block (Let ^g:24 (Call FnType String Void) take:0) (Call g:24 a:23))))
   (Let ^b9:10 (Fn (Let ^a:25 (Call ? Int)) String (Block a:25))))
-error 97..98: Cannot assign to String from String?
-error 133..134: Expected subtype of String, but got String?
-error 181..182: Cannot assign to String from String?
-error 215..223: Cannot assign to String from String?
-error 273..278: Cannot assign to String from String?
-error 325..326: Expected subtype of String, but got String?
-error 366..367: Expected subtype of String, but got String?
-error 433..434: Expected subtype of String, but got String?
-error 464..465: Cannot assign to String from Int32?
+error `a`#2: Cannot assign to String from String?
+error `a`#4: Expected subtype of String, but got String?
+error `a`#6: Cannot assign to String from String?
+error `return a`: Cannot assign to String from String?
+error `b = a`#1: Cannot assign to String from String?
+error `b`#5: Expected subtype of String, but got String?
+error `a`#14: Expected subtype of String, but got String?
+error `a`#16: Expected subtype of String, but got String?
+error `a`#18: Cannot assign to String from Int32?
 
 === what isn't narrowed
 let take(s: String): Void {}
@@ -223,7 +228,10 @@ let c8(a: String?): Void { while (a == null) { return; }; take(a) }
       (Block
         (Block
           (Block
-            (If (Call == a:17 null) (Block (Break @332) #void) (Block))
+            (If
+              (Call == a:17 null)
+              (Block (Break @`label: do { if (a == nul…; take(a); }`) #void)
+              (Block))
             (Call take:0 a:17)
             #void))
         (Call take:0 a:17)
@@ -243,7 +251,11 @@ let c8(a: String?): Void { while (a == null) { return; }; take(a) }
       (Let ^a:19 (Call ? String))
       Void
       (Block
-        (Loop (If (Call == a:19 null) (Block (Call take:0 a:19)) (Break @518))))))
+        (Loop
+          (If
+            (Call == a:19 null)
+            (Block (Call take:0 a:19))
+            (Break @`while (a == null) { take(a) }`))))))
   (Let
     ^c8:8
     (Fn
@@ -253,18 +265,20 @@ let c8(a: String?): Void { while (a == null) { return; }; take(a) }
         (Loop
           (If
             (Call == a:20 null)
-            (Block (Return @550 #void) #void)
-            (Break @577)))
+            (Block
+              (Return @`let c8(a: String?): Void…}; take(a) }` #void)
+              #void)
+            (Break @`while (a == null) { return; }`)))
         (Call take:0 a:20)))))
-error 89..90: Expected subtype of String, but got String?
-error 156..157: Expected subtype of String, but got String?
-hint 194..206: Unnecessary type check to String? from expression with type String? which is a subtype
-error 215..216: Expected subtype of String, but got String?
-error 296..297: Expected subtype of String, but got String?
-error 395..396: Expected subtype of String, but got String?
-error 485..486: Expected subtype of String, but got String?
-error 543..544: Expected subtype of String, but got String?
-error 613..614: Expected subtype of String, but got String?
+error `b`#3: Expected subtype of String, but got String?
+error `a`#5: Expected subtype of String, but got String?
+hint `a is String?`: Unnecessary type check to String? from expression with type String? which is a subtype
+error `a`#8: Expected subtype of String, but got String?
+error `a`#11: Expected subtype of String, but got String?
+error `a`#15: Expected subtype of String, but got String?
+error `a`#18: Expected subtype of String, but got String?
+error `a`#21: Expected subtype of String, but got String?
+error `a`#24: Expected subtype of String, but got String?
 
 === narrowed beyond Kotlin Temper
 let take(s: String): Void {}
@@ -308,7 +322,9 @@ let d8(a: String?): Void { if (a == null) { panic() } else { take(a) } }
       (Block
         (If
           (Call ! (Call != a:13 null))
-          (Block (Return @186 #void) #void)
+          (Block
+            (Return @`let d3(a: String?): Void…}; take(a) }` #void)
+            #void)
           (Block))
         (Call take:0 a:13))))
   (Let
@@ -317,7 +333,12 @@ let d8(a: String?): Void { if (a == null) { panic() } else { take(a) } }
       (Let ^a:14 (Call ? String))
       Void
       (Block
-        (If (Call == a:14 null) (Block (Return @254 #void) #void) (Block))
+        (If
+          (Call == a:14 null)
+          (Block
+            (Return @`let d4(a: String?): Void…}; take(a) }` #void)
+            #void)
+          (Block))
         (Call take:0 a:14))))
   (Let
     ^d5:5
@@ -327,7 +348,9 @@ let d8(a: String?): Void { if (a == null) { panic() } else { take(a) } }
       (Block
         (If
           (If (Call == a:15 null) #true (Call == a:15 ""))
-          (Block (Return @319 #void) #void)
+          (Block
+            (Return @`let d5(a: String?): Void…}; take(a) }` #void)
+            #void)
           (Block))
         (Call take:0 a:15))))
   (Let
@@ -339,8 +362,11 @@ let d8(a: String?): Void { if (a == null) { panic() } else { take(a) } }
         (Loop
           (If
             (Call != a:16 null)
-            (Block (Call take:0 a:16) (Break @422) #void)
-            (Break @422))))))
+            (Block
+              (Call take:0 a:16)
+              (Break @`while (a != null) { take(a); break; }`)
+              #void)
+            (Break @`while (a != null) { take(a); break; }`))))))
   (Let
     ^d7:7
     (Fn
@@ -396,8 +422,8 @@ let e6(): Void { var c: String? = "q"; c = "r"; take(c) }
         (Var ^c:16 (Call ? String) "q")
         (Assign c:16 "r")
         (Call take:0 c:16)))))
-error 283..291: Expected subtype of String, but got String?
-error 391..392: Expected subtype of String, but got String?
+error `maybe(y)`: Expected subtype of String, but got String?
+error `c`#7: Expected subtype of String, but got String?
 
 === null checks let a nullable value's members be used
 // Kotlin Temper accepts each of these but `a3`, the `return` after a
@@ -448,7 +474,10 @@ console.log("${a1(null) ?? -1} ${a2(new Counter(2))} ${a7(null)} ${a12("", [])}"
       (Let ^c:20 (Call ? Counter:0))
       Int
       (Block
-        (If (Call == c:20 null) (Block (Return @351 0)) (Block))
+        (If
+          (Call == c:20 null)
+          (Block (Return @`let a3(c: Counter?): Int…n 0 }; c.n }` 0))
+          (Block))
         (Call . c:20 \n))))
   (Let
     ^a4:4
@@ -529,7 +558,7 @@ console.log("${a1(null) ?? -1} ${a2(new Counter(2))} ${a7(null)} ${a12("", [])}"
       (Block
         (If
           (If (Call == s:31 null) #true (Call == ls:32 null))
-          (Block (Return @857 false))
+          (Block (Return @`let a12(s: String?, ls: …ength == 0\n}` false))
           (Block))
         (If (Call . s:31 \isEmpty) (Call == (Call . ls:32 \length) 0) #false))))
   (Let
@@ -541,8 +570,10 @@ console.log("${a1(null) ?? -1} ${a2(new Counter(2))} ${a7(null)} ${a12("", [])}"
         (Loop
           (If
             (Call != c:33 null)
-            (Block (Return @985 (Call . c:33 \n)))
-            (Break @1013)))
+            (Block
+              (Return @`let a13(c: Counter?): In…n c.n }; 0 }`
+                (Call . c:33 \n)))
+            (Break @`while (c != null) { return c.n }`)))
         0)))
   (Call
     (Call . console \log)
@@ -579,12 +610,17 @@ let f1(a: String?): Void {
       (Let ^a:5 (Call ? String))
       Void
       (Block
-        (If (Call == a:5 null) (Block (Return @71 #void) #void) (Block))
+        (If
+          (Call == a:5 null)
+          (Block
+            (Return @`let f1(a: String?): Void…g { a }));\n}` #void)
+            #void)
+          (Block))
         (Let ^g:6 (Fn String (Block a:5)))
         (Call take:0 (Call g:6))
         (Call take:0 (Call run:1 (Fn String (Block a:5))))
         #void))))
-error 148..149: Cannot assign to String from String?
+error `a`#3: Cannot assign to String from String?
 
 === is checks narrow to types
 interface I {}
@@ -753,7 +789,9 @@ let e5(i: I?, b: Boolean): Void {
       (Block
         (If
           (Call ! (Call is i:51 D:1))
-          (Block (Return @1157 #void) #void)
+          (Block
+            (Return @`let e3(i: I): Void { if … takeD(i); }` #void)
+            #void)
           (Block))
         (Call takeD:2 i:51)
         #void)))
@@ -769,12 +807,16 @@ let e5(i: I?, b: Boolean): Void {
           (Block
             (If
               (Call ! (Call is i:52 D:1))
-              (Block (Return @1218 #void) #void)
+              (Block
+                (Return @`let e4(i: I, b: Boolean)… takeD(i);\n}` #void)
+                #void)
               (Block)))
           (Block
             (If
               (Call ! (Call is i:52 D:1))
-              (Block (Return @1218 #void) #void)
+              (Block
+                (Return @`let e4(i: I, b: Boolean)… takeD(i);\n}` #void)
+                #void)
               (Block))))
         (Call takeD:2 i:52)
         #void)))
@@ -788,24 +830,31 @@ let e5(i: I?, b: Boolean): Void {
         (If
           b:55
           (Block
-            (If (Call == i:54 null) (Block (Return @1342 #void) #void) (Block)))
+            (If
+              (Call == i:54 null)
+              (Block
+                (Return @`let e5(i: I?, b: Boolean… takeD(i);\n}` #void)
+                #void)
+              (Block)))
           (Block
             (If
               (Call ! (Call is i:54 D:1))
-              (Block (Return @1342 #void) #void)
+              (Block
+                (Return @`let e5(i: I?, b: Boolean… takeD(i);\n}` #void)
+                #void)
               (Block))))
         (Call takeI:3 i:54)
         (Call takeD:2 i:54)
         #void))))
-error 574..598: k needs a declared type, such as a @fun interface, since a function literal takes its type from the type wanted
-error 769..770: Expected subtype of D, but got I
-error 832..833: Expected subtype of D, but got I
-error 889..890: Expected subtype of D, but got I
-error 942..943: Expected subtype of D, but got I
-error 968..969: Cannot assign to D from I
-error 996..1002: I does not support infix `==`; give it a method marked `@operator("==")`
-hint 1063..1069: Unnecessary type check to I from expression with type D which is a subtype
-error 1473..1474: Expected subtype of D, but got I
+error `fn (): Void { takeD(i) }`: k needs a declared type, such as a @fun interface, since a function literal takes its type from the type wanted
+error `v`#3: Expected subtype of D, but got I
+error `i`#32: Expected subtype of D, but got I
+error `i`#35: Expected subtype of D, but got I
+error `j`#2: Expected subtype of D, but got I
+error `i`#39: Cannot assign to D from I
+error `i == i`: I does not support infix `==`; give it a method marked `@operator("==")`
+hint `d is I`: Unnecessary type check to I from expression with type D which is a subtype
+error `i`#58: Expected subtype of D, but got I
 
 === locals read before they're assigned on some path, as Kotlin Temper's UseBeforeInit reports them
 // Kotlin also says where the paths that miss it are. An orelse's
@@ -888,14 +937,18 @@ console.log("after");
       Int
       (Block
         (Var ^w:12)
-        (Loop (If b:10 (Block (Assign w:12 1) #void) (Break @418)))
+        (Loop
+          (If
+            b:10
+            (Block (Assign w:12 1) #void)
+            (Break @`while (b) { w = 1; }`)))
         (Let ^y:13)
         (Loop
           (Block
             (Call
               (Call . xs:11 \forEach)
               (Fn (Let ^x:15) (Block (Assign y:13 x:15) #void)))
-            (Break @450)))
+            (Break @`for (let x of xs) { y = x; }`)))
         (Var ^z:14)
         (Assign z:14 (Call + z:14 1))
         (Call + (Call + w:12 y:13) z:14))))
@@ -927,16 +980,16 @@ console.log("after");
   (Call (Call . console \log) (Call (Call . (Call maybe:0 true) \toString)))
   (Call (Call . console \log) "after")
   #void)
-error 253..254: a is not initialized along branches
-error 257..258: c is not initialized along branches
-error 346..347: x is not initialized along branches
-error 490..491: z is not initialized along branches
-error 500..501: w is not initialized along branches
-error 504..505: y is not initialized along branches
-error 683..684: q is not initialized along branches
-error 695..696: t is not initialized along branches
-error 927..928: v is not initialized along branches
-error 934..935: u is not initialized along branches
+error `a`#3: a is not initialized along branches
+error `c`#3: c is not initialized along branches
+error `x`#3: x is not initialized along branches
+error `z`#2: z is not initialized along branches
+error `w`#3: w is not initialized along branches
+error `y`#3: y is not initialized along branches
+error `q`#3: q is not initialized along branches
+error `t`#3: t is not initialized along branches
+error `v`#2: v is not initialized along branches
+error `u`#4: u is not initialized along branches
 Failed: a is not initialized along branches
 
 === locals assigned on every path, as Kotlin Temper's UseBeforeInit accepts them
@@ -1000,7 +1053,10 @@ console.log("${x} ${branches(true)} ${loops(true)} ${failing(0)} ${later()} ${bu
         (Let ^x:7)
         (If b:6 (Block (Assign x:7 1) #void) (Block (Assign x:7 2) #void))
         (Let ^y:8)
-        (If b:6 (Block (Assign y:8 1) #void) (Block (Return @0 0) #void))
+        (If
+          b:6
+          (Block (Assign y:8 1) #void)
+          (Block (Return @`let branches(b: Boolean)… y + z + u\n}` 0) #void))
         (Let ^z:9)
         (Block (If (Call == b:6 true) (Assign z:9 1) (Assign z:9 2)))
         (Let ^u:10)
@@ -1024,13 +1080,27 @@ console.log("${x} ${branches(true)} ${loops(true)} ${failing(0)} ${later()} ${bu
         (Let ^x:14)
         (Loop
           (Block (Assign x:14 3) #void)
-          (If (Call < x:14 2) (Block) (Break @393)))
+          (If (Call < x:14 2) (Block) (Break @`do { x = 3; } while (x < 2)`)))
         (Var ^w:15)
-        (Loop (If true (Block (Assign w:15 1) (Break @433) #void) (Break @433)))
+        (Loop
+          (If
+            true
+            (Block
+              (Assign w:15 1)
+              (Break @`while (true) { w = 1; break; }`)
+              #void)
+            (Break @`while (true) { w = 1; break; }`)))
         (Var ^n:16)
         (Block
           (Loop
-            (Block (If b:13 (Block (Assign n:16 1) (Break @475) #void) (Block)))))
+            (Block
+              (If
+                b:13
+                (Block
+                  (Assign n:16 1)
+                  (Break @`for (;;) { if (b) { n = 1; break; } }`)
+                  #void)
+                (Block)))))
         (Let ^k:17)
         (Block
           (Var ^i:18 0)
@@ -1038,8 +1108,13 @@ console.log("${x} ${branches(true)} ${loops(true)} ${failing(0)} ${later()} ${bu
             (If
               (Call < i:18 3)
               (Block
-                (If (Call == i:18 1) (Block (Continue @524) #void) (Block)))
-              (Break @524))
+                (If
+                  (Call == i:18 1)
+                  (Block
+                    (Continue @`for (var i = 0; i < 3; i…tinue; }\n  }`)
+                    #void)
+                  (Block)))
+              (Break @`for (var i = 0; i < 3; i…tinue; }\n  }`))
             (Assign i:18 (Call + i:18 1))))
         (Assign k:17 4)
         (Call + (Call + (Call + x:14 w:15) n:16) k:17))))
@@ -1213,7 +1288,12 @@ console.log("${endsInt(true)} ${orElseInt("4")} ${coalesced("c")} ${whenInt(1)} 
     (Fn
       (Let ^b:30 Boolean)
       Int
-      (Block (If b:30 (Block (Return @1178 1)) (Block)) (Call stopInt:1))))
+      (Block
+        (If
+          b:30
+          (Block (Return @`let endsInt(b: Boolean):… stopInt()\n}` 1))
+          (Block))
+        (Call stopInt:1))))
   (Let
     ^orElseInt:11
     (Fn
@@ -1247,14 +1327,19 @@ console.log("${endsInt(true)} ${orElseInt("4")} ${coalesced("c")} ${whenInt(1)} 
               (If (Call > i:35 3) (Block (Call stop:0)) (Block))
               (Assign i:35 (Call + i:35 1))
               #void)
-            (Break @1498)))
+            (Break @`while (i < n) {\n    if (… i += 1;\n  }`)))
         i:35)))
   (Let
     ^endsVoid:16
     (Fn
       (Let ^b:36 Boolean)
       Int
-      (Block (If b:36 (Block (Return @1562 1)) (Block)) (Call stop:0))))
+      (Block
+        (If
+          b:36
+          (Block (Return @`let endsVoid(b: Boolean)…}\n  stop()\n}` 1))
+          (Block))
+        (Call stop:0))))
   (Let
     ^orElseVoid:17
     (Fn (Let ^s:37 String) Int (Block (Orelse (Call p:3 s:37) (Call stop:0)))))
@@ -1295,10 +1380,10 @@ console.log("${endsInt(true)} ${orElseInt("4")} ${coalesced("c")} ${whenInt(1)} 
       " "
       (Call inLoop:15 2)))
   #void)
-error 1618..1624: Cannot assign to Int32 from Void
-error 1672..1678: Cannot assign to Int32 from Void
-error 1726..1732: Cannot assign to String from Void
-error 1790..1796: Cannot assign to Int32 from Void
-error 1007..1008: x is not initialized along branches
+error `stop()`#6: Cannot assign to Int32 from Void
+error `stop()`#7: Cannot assign to Int32 from Void
+error `stop()`#8: Cannot assign to String from Void
+error `stop()`#9: Cannot assign to Int32 from Void
+error `x`#9: x is not initialized along branches
 log 1 1 n p
 log 1 4 c 2 2

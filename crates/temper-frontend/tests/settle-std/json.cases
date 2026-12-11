@@ -173,7 +173,7 @@ log 6 a true
 let { Date } = import("std/temporal");
 Date.jsonAdapter();
 --- settled
-error 39..55: No member jsonAdapter in Date
+error `Date.jsonAdapter`: No member jsonAdapter in Date
 Failed: No member jsonAdapter in Date
 
 === what @json can't derive
@@ -192,14 +192,14 @@ class N(public y: Int) extends S {}
 @json @jsonExtra("k") class X {}
 @json class Q(@jsonName(1) public q: Int) {}
 --- settled
-error 16..17: Cannot auto-derive JSON adapter for un-sealed interface I
-error 33..34: Temper doesn't yet derive JSON adapters for generic type G
-error 66..67: Missing type info for JSON adapter for property D.x
-error 97..98: No JsonAdapter for property m with type Map<String, Int>
-error 142..143: E declared encodeToJson but has no corresponding decodeFromJson
-error 409..423: @jsonExtra takes a property name and a literal value
-error 450..461: @jsonName takes a string
-error 277..278: No @json decoration on [N] which is a sub-type of @json type S
-error 277..278: Ambiguous @json: decoder for sealed type S cannot distinguish [A, B]
-error 372..398: Type N must implement encodeToJson from S.  Maybe add `public encodeToJson(other: JsonProducer): Boolean`
-error 130..130: No member decodeFromJson in E
+error `I`: Cannot auto-derive JSON adapter for un-sealed interface I
+error `G`: Temper doesn't yet derive JSON adapters for generic type G
+error `D`: Missing type info for JSON adapter for property D.x
+error `M`: No JsonAdapter for property m with type Map<String, Int>
+error `E`: E declared encodeToJson but has no corresponding decodeFromJson
+error `jsonExtra("k")`: @jsonExtra takes a property name and a literal value
+error `jsonName(1)`: @jsonName takes a string
+error `S`#1: No @json decoration on [N] which is a sub-type of @json type S
+error `S`#1: Ambiguous @json: decoder for sealed type S cannot distinguish [A, B]
+error `N(public y: Int) extends S`: Type N must implement encodeToJson from S.  Maybe add `public encodeToJson(other: JsonProducer): Boolean`
+error before `@json class E(public x: Int) {`: No member decodeFromJson in E

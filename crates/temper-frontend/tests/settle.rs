@@ -84,7 +84,7 @@ fn settled_with_std(input: &str, kind: SourceKind) -> String {
     load_imports(&Sources::standard(), &mut library);
     let settled = settle(library);
     let mut text = String::new();
-    temper_frontend::print::write_diagnostics(&settled, &mut text);
+    temper_frontend::print::write_quoted_diagnostics(&settled, &mut text);
     let run = run(&settled, Some(1_000_000));
     for line in run.output {
         text.push_str(&format!("log {line}\n"));

@@ -14,7 +14,7 @@ console.log((-5 % 3).toString());
     (Call (Call . (Call / (Call - -2147483648) (Call - 1)) \toString)))
   (Call (Call . console \log) (Call (Call . (Call % (Call - 5) 3) \toString)))
   #void)
-warn 72..82: Int32 value, 2147483648, out of representable bounds; add i64 at the end for an Int64
+warn `2147483648`: Int32 value, 2147483648, out of representable bounds; add i64 at the end for an Int64
 log -2147483648
 log -2147483648
 log -2
@@ -38,7 +38,7 @@ Failed
 if (1) { console.log("no") }
 --- settled
 (Block (If 1 (Block (Call (Call . console \log) "no")) (Block)))
-error 4..5: Expected value of type Boolean not Int32
+error `1`: Expected value of type Boolean not Int32
 Failed: Expected a Boolean, not Int
 
 === deep recursion stops
@@ -73,7 +73,7 @@ log 1500
 === loops that never end stop
 while (true) {}
 --- settled
-(Block (Loop (If true (Block) (Break @0))))
+(Block (Loop (If true (Block) (Break @`while (true) {}`))))
 Panicked: ran out of steps (the top-level code may take 1000000)
 
 === reading a let before it's set
@@ -89,7 +89,7 @@ do {
     (Call f:0)
     (Let ^x:1 "x")
     #void))
-error 35..36: x has not been declared
+error `x`#1: x has not been declared
 Failed: x has not been declared
 
 === top-level statements run in dependency order
@@ -114,7 +114,7 @@ let a = b + 1;
 let b = a + 1;
 --- settled
 (Block (Let ^b:1 (Call + a:0 1)) (Let ^a:0 (Call + b:1 1)) #void)
-error 23..24: a is not initialized along branches
+error `a`#2: a is not initialized along branches
 Failed: a is not initialized along branches
 
 === top-level assignments order what reads the variable
@@ -219,9 +219,9 @@ console.log(((q as P) orelse p).name);
   (Call (Call . console \log) (Call (Call . (Call is q:4 P:1) \toString)))
   (Call (Call . console \log) (Call . (Orelse (Call as q:4 P:1) p:3) \name))
   #void)
-hint 710..720: Unnecessary type check to Named from expression with type Q which is a subtype
-error 748..754: Runtime type check from Q to P can never succeed
-error 783..789: Runtime type check from Q to P can never succeed
+hint `q is Named`: Unnecessary type check to Named from expression with type Q which is a subtype
+error `q is P`: Runtime type check from Q to P can never succeed
+error `q as P`: Runtime type check from Q to P can never succeed
 log Hi, Ann
 log Bo
 log 20
@@ -287,7 +287,7 @@ console.log("fixed is still ${d.fixed}");
   (Call (Call . d:4 \bad))
   (Call (Call . console \log) (Call cat "fixed is still " (Call . d:4 \fixed)))
   #void)
-error 328..333: Member fixed defined in D incompatible with usage
+error `fixed`#3: Member fixed defined in D incompatible with usage
 log C 2 3 1
 log fixed is still 0
 
@@ -387,22 +387,28 @@ console.log(f());
                             (Block
                               (If
                                 (Call == x:3 2)
-                                (Block (Continue @90) #void)
+                                (Block
+                                  (Continue @`for (let x of xs) {\n    …${x}";\n    }`)
+                                  #void)
                                 (Block))
                               (If
                                 (Call == x:3 4)
-                                (Block (Continue @43) #void)
+                                (Block
+                                  (Continue @`for (let xs of [[1, 2, 3…{out};";\n  }`)
+                                  #void)
                                 (Block))
                               (If
                                 (Call == x:3 6)
-                                (Block (Break @36) #void)
+                                (Block
+                                  (Break @`outer: for (let xs of [[…{out};";\n  }`)
+                                  #void)
                                 (Block))
                               (Assign out:1 (Call cat out:1 x:3))
                               #void)))
-                        (Break @90)))
+                        (Break @`for (let x of xs) {\n    …${x}";\n    }`)))
                     (Assign out:1 (Call cat out:1 ";"))
                     #void)))
-              (Break @43))))
+              (Break @`for (let xs of [[1, 2, 3…{out};";\n  }`))))
         (Loop
           (Block
             (Call
@@ -410,10 +416,15 @@ console.log(f());
               (Fn
                 (Let ^y:4)
                 (Block
-                  (If (Call == y:4 8) (Block (Break @274) #void) (Block))
+                  (If
+                    (Call == y:4 8)
+                    (Block
+                      (Break @`for (let y of [7, 8, 9])…t}${y}";\n  }`)
+                      #void)
+                    (Block))
                   (Assign out:1 (Call cat out:1 y:4))
                   #void)))
-            (Break @274)))
+            (Break @`for (let y of [7, 8, 9])…t}${y}";\n  }`)))
         out:1)))
   (Call (Call . console \log) (Call f:0))
   #void)
@@ -475,7 +486,7 @@ for (let x of b.toList()) { console.log(x); }
       (Call
         (Call . (Call (Call . b:0 \toList)) \forEach)
         (Fn (Let ^x:10) (Block (Call (Call . console \log) x:10) #void)))
-      (Break @453))))
+      (Break @`for (let x of b.toList()…le.log(x); }`))))
 log z,b,c
 log b
 log z,c
@@ -546,7 +557,7 @@ console.log("${name(0)} ${name(2)} ${name(9)} ${kind(new A())} ${kind(1)} ${kind
       " "
       (Call kind:2 "s")))
   #void)
-error 178..181: Types marked @mayDowncastTo(false) cannot be targeted with is or as runtime type checks because they may not be distinct on all backends: <[Int32]> from AnyValue
+error `Int`#2: Types marked @mayDowncastTo(false) cannot be targeted with is or as runtime type checks because they may not be distinct on all backends: <[Int32]> from AnyValue
 Failed: Types marked @mayDowncastTo(false) cannot be targeted with is or as runtime type checks because they may not be distinct on all backends: <[Int32]> from AnyValue
 
 === ?? and ?. evaluate their subject once
@@ -1008,9 +1019,9 @@ f();
   (Error)
   (Error)
   #void)
-error 406..414: Multiple types have matching constructors: A, B
-error 416..424: No signature matches
-error 426..434: No value passed for x
+error `{ x: 1 }`: Multiple types have matching constructors: A, B
+error `{ q: 1 }`: No signature matches
+error `{ y: 1 }`: No value passed for x
 log B 1 5
 log 8
 log B 2 0
@@ -1040,7 +1051,7 @@ nest();
         #void)))
   (Call nest:1)
   #void)
-error 167..176: Multiple types have matching constructors: Apple, Banana
+error `{ hi: 5 }`: Multiple types have matching constructors: Apple, Banana
 Failed: Multiple types have matching constructors: Apple, Banana
 
 === object literal values run in the order written
@@ -1377,8 +1388,8 @@ console.log("${e == empty()} ${e is Empty}");
     (Call . console \log)
     (Call cat (Call == e:2 (Call empty)) " " (Call is e:2 Empty)))
   #void)
-error 155..175: R does not support infix `==`; give it a method marked `@operator("==")`
-hint 228..238: Unnecessary type check to Empty from expression with type Empty which is a subtype
+error `new R(1) == new R(1)`: R does not support infix `==`; give it a method marked `@operator("==")`
+hint `e is Empty`: Unnecessary type check to Empty from expression with type Empty which is a subtype
 Failed: R does not support infix `==`; give it a method marked `@operator("==")`
 
 === auto equality from a sealed supertype
@@ -1415,7 +1426,7 @@ console.log("${new L(1) == new L(1)} ${new L(1) == new L(2)} ${new M(1) == new M
       " "
       (Call == (Call new M:2 1) (Call new M:2 1))))
   #void)
-error 159..179: M does not support infix `==`; give it a method marked `@operator("==")`
+error `new M(1) == new M(1)`: M does not support infix `==`; give it a method marked `@operator("==")`
 Failed: M does not support infix `==`; give it a method marked `@operator("==")`
 
 === auto equality calls each field's own ==
@@ -1568,10 +1579,10 @@ console.log("${p.key} ${p.value} ${p is Pair} ${b is Mapped} ${m is MapBuilder}"
       " "
       (Call is m:0 MapBuilder)))
   #void)
-error 326..329: Expected subtype of Int32, but got String
-error 543..552: Connected types cannot be targeted with is or as runtime type checks because multiple Temper types are allowed to connect to the same backend type: <[Pair]> from Pair<Int32, String>
-error 556..567: Connected types cannot be targeted with is or as runtime type checks because multiple Temper types are allowed to connect to the same backend type: <[Mapped]> from MapBuilder<Int32, String>
-error 571..586: Runtime type check from Map<Int32, String> to MapBuilder can never succeed
+error `"a"`: Expected subtype of Int32, but got String
+error `p is Pair`: Connected types cannot be targeted with is or as runtime type checks because multiple Temper types are allowed to connect to the same backend type: <[Pair]> from Pair<Int32, String>
+error `b is Mapped`: Connected types cannot be targeted with is or as runtime type checks because multiple Temper types are allowed to connect to the same backend type: <[Mapped]> from MapBuilder<Int32, String>
+error `m is MapBuilder`: Runtime type check from Map<Int32, String> to MapBuilder can never succeed
 log 2 deux false none ?
 log 2,1
 log 2=deux 1=one
@@ -1609,7 +1620,7 @@ do {
       " "
       (Call stringEight:3)))
   (Block (Let ^stringEight:6 0) (Call (Call . String \eight)) #void))
-error 313..325: No member eight in String
+error `String.eight`#2: No member eight in String
 log 7 70 8
 Failed: No member eight in String
 
@@ -1788,8 +1799,8 @@ console.log("${raw"a\tb${x}\n"} ${x} ${void == void}");
       " "
       (Call == void void)))
   #void)
-error 66..70: Void expressions cannot be used as values
-error 74..78: Void expressions cannot be used as values
+error `void`#1: Void expressions cannot be used as values
+error `void`#2: Void expressions cannot be used as values
 Failed: Void expressions cannot be used as values
 
 === a bodiless connected method runs only if the interpreter has it
@@ -1823,7 +1834,7 @@ Panicked: No connected implementation of sum
 let more(): Int;
 --- settled
 (Block (Error) #void)
-error 0..15: Not supported yet: a function without a body
+error `let more(): Int`: Not supported yet: a function without a body
 Failed: Not supported yet: a function without a body
 
 === closures capture variables, each pass of a loop its own
@@ -1865,7 +1876,7 @@ console.log("box ${makeBox(3)}");
         (Call (Call . fs:0 \add) (Fn Int (Block (Call * j:6 10))))
         (Assign i:1 (Call + i:1 1))
         #void)
-      (Break @51)))
+      (Break @`while (i < 3) {\n  let j …\n  i += 1;\n}`)))
   (Call
     (Call . console \log)
     (Call
@@ -1918,7 +1929,7 @@ console.log("box ${makeBox(3)}");
         (Call + (Call * (Call (Call . b:15 \get)) 100) (Call (Call . b:15 \f))))))
   (Call (Call . console \log) (Call cat "box " (Call makeBox:5 3)))
   #void)
-error 600..606: Capturing this in a function before f is set
+error `this.w`: Capturing this in a function before f is set
 log 0 10 20
 log 7 1
 log 3 2
@@ -1962,15 +1973,24 @@ console.log("fails ${fails}");
       (If
         (Call < k:4 10)
         (Block
-          (If (Call == k:4 2) (Block (Continue @15) #void) (Block))
+          (If
+            (Call == k:4 2)
+            (Block (Continue @`for (var k = 0; k < 10; …se { 0 });\n}`) #void)
+            (Block))
           (Assign
             total:0
             (Call
               +
               total:0
-              (Call + k:4 (If (Call == k:4 5) (Block (Break @15)) (Block 0)))))
+              (Call
+                +
+                k:4
+                (If
+                  (Call == k:4 5)
+                  (Block (Break @`for (var k = 0; k < 10; …se { 0 });\n}`))
+                  (Block 0)))))
           #void)
-        (Break @15))
+        (Break @`for (var k = 0; k < 10; …se { 0 });\n}`))
       (Assign k:4 (Call + k:4 1))))
   (Call (Call . console \log) (Call cat "total " total:0))
   (Let
@@ -1997,14 +2017,19 @@ console.log("fails ${fails}");
                           (Block
                             (If
                               (Call == x:7 2)
-                              (Block (Continue @198) #void)
+                              (Block
+                                (Continue @`for (let xs of [[1, 2], … }\n    }\n  }`)
+                                #void)
                               (Block))
                             (If
                               (Call == x:7 4)
-                              (Block (Assign r:5 x:7) (Break @191) #void)
+                              (Block
+                                (Assign r:5 x:7)
+                                (Break @`outer: for (let xs of [[… }\n    }\n  }`)
+                                #void)
                               (Block)))))
-                      (Break @242))))))
-            (Break @198))))
+                      (Break @`for (let x of xs) {\n    …ter; }\n    }`))))))
+            (Break @`for (let xs of [[1, 2], … }\n    }\n  }`))))
       r:5))
   (Call (Call . console \log) (Call cat "found " found:1))
   (Let
@@ -2020,8 +2045,13 @@ console.log("fails ${fails}");
               (Fn
                 (Let ^x:9)
                 (Block
-                  (If (Call > x:9 1) (Block (Return @390 x:9) #void) (Block)))))
-            (Break @424)))
+                  (If
+                    (Call > x:9 1)
+                    (Block
+                      (Return @`let first(xs: List<Int>)…; } }\n  -1\n}` x:9)
+                      #void)
+                    (Block)))))
+            (Break @`for (let x of xs) { if (…eturn x; } }`)))
         (Call - 1))))
   (Call
     (Call . console \log)
@@ -2044,10 +2074,13 @@ console.log("fails ${fails}");
               (Call / 10 (Call - m:10 2))
               (Block
                 (Assign fails:3 (Call + fails:3 1))
-                (If (Call == m:10 3) (Block 0) (Block (Break @548))))))
+                (If
+                  (Call == m:10 3)
+                  (Block 0)
+                  (Block (Break @`for (var m = 3; m >= 0; …"q ${q}");\n}`))))))
           (Call (Call . console \log) (Call cat "q " q:11))
           #void)
-        (Break @548))
+        (Break @`for (var m = 3; m >= 0; …"q ${q}");\n}`))
       (Assign m:10 (Call - m:10 1))))
   (Call (Call . console \log) (Call cat "fails " fails:3))
   #void)
@@ -2102,9 +2135,9 @@ f { (): GeneratorResult<Empty> extends GeneratorFn =>
             (Block
               (Call (Call . console \log) (Call cat "generated " i:3))
               (Assign i:3 (Call + i:3 1))
-              (Yield @208 #null)
+              (Yield @`{ (): GeneratorResult<Em…eld();\n  }\n}` #null)
               #void)
-            (Break @275)))))))
+            (Break @`while (true) {\n    conso…yield();\n  }`)))))))
 log f0
 log generated 0
 log f1
@@ -2166,10 +2199,15 @@ console.log(show(it.nextSafe()));
               (If
                 (Call < i:6 n:5)
                 (Block
-                  (If (Call == i:6 1) (Block (Continue @279) #void) (Block))
-                  (Yield @221 i:6)
+                  (If
+                    (Call == i:6 1)
+                    (Block
+                      (Continue @`for (var i = 0; i < n; i…yield i;\n  }`)
+                      #void)
+                    (Block))
+                  (Yield @`{ (n: Int): GeneratorRes…eld i;\n  }\n}` i:6)
                   #void)
-                (Break @279))
+                (Break @`for (var i = 0; i < n; i…yield i;\n  }`))
               (Assign i:6 (Call + i:6 1))))))))
   (Call
     (Call . console \log)
@@ -2185,7 +2223,7 @@ console.log(show(it.nextSafe()));
   (Call (Call . console \log) (Call cat (Call . it:2 \done)))
   (Call (Call . console \log) (Call show:1 (Call (Call . it:2 \nextSafe))))
   #void)
-hint 377..401: Unnecessary type check to SafeGenerator<Int32> from expression with type SafeGenerator<Int32> which is a subtype
+hint `it is SafeGenerator<Int>`: Unnecessary type check to SafeGenerator<Int32> from expression with type SafeGenerator<Int32> which is a subtype
 log true false
 log value 0
 log value 2
@@ -2230,9 +2268,14 @@ for (var n = 0; n < 4; n += 1) {
                 (Call < i:3 4)
                 (Block
                   (Call (Call . console \log) (Call cat "i " i:3))
-                  (Yield @90 #null)
-                  (If (Call == i:3 1) (Block (Break @144) #void) (Block)))
-                (Break @144))
+                  (Yield @`{ (): GeneratorResult<Em…er loop");\n}` #null)
+                  (If
+                    (Call == i:3 1)
+                    (Block
+                      (Break @`for (var i = 0; i < 4; i…break; }\n  }`)
+                      #void)
+                    (Block)))
+                (Break @`for (var i = 0; i < 4; i…break; }\n  }`))
               (Assign i:3 (Call + i:3 1))))
           (Call (Call . console \log) "after loop")
           #void))))
@@ -2256,7 +2299,7 @@ for (var n = 0; n < 4; n += 1) {
               " done "
               (Call . g:1 \done)))
           #void)
-        (Break @278))
+        (Break @`for (var n = 0; n < 4; n…g.done}");\n}`))
       (Assign n:4 (Call + n:4 1)))))
 log i 0
 log step 0 true done false
@@ -2317,13 +2360,13 @@ console.log("r2 ${r2 is ValueResult<Boolean>} done ${g.done}");
                   (Call
                     (Call . console \log)
                     (Call cat "x / (y - 2) = " (Call / x:5 (Call - y:6 2))))
-                  (Yield @98 true)
+                  (Yield @`{ (x: Int, y: Int): Gene…lse");\n  }\n}` true)
                   #void)
                 (Block
                   (Call
                     (Call . console \log)
                     (Call cat "cannot divide by " (Call - y:6 2)))
-                  (Yield @98 false)
+                  (Yield @`{ (x: Int, y: Int): Gene…lse");\n  }\n}` false)
                   #void))
               (Call (Call . console \log) "after")
               (Call / x:5 (Call - y:6 2))
@@ -2383,7 +2426,11 @@ g.nextSafe();
       (Fn
         (Call throws (Call <> GeneratorResult Int) Bubble)
         GeneratorFn
-        (Block (Yield @78 1) (Fail) (Yield @78 2) #void))))
+        (Block
+          (Yield @`{ (): GeneratorResult<In…  yield 2;\n}` 1)
+          (Fail)
+          (Yield @`{ (): GeneratorResult<In…  yield 2;\n}` 2)
+          #void))))
   (Call
     (Call . console \log)
     (Call
@@ -2405,8 +2452,8 @@ g.nextSafe();
       (Call is (Call (Call . g:1 \next)) (Call <> DoneResult Int))))
   (Call (Call . g:1 \nextSafe))
   #void)
-error 194..217: Connected types cannot be targeted with is or as runtime type checks because multiple Temper types are allowed to connect to the same backend type: <[SafeGenerator<Int32>]> from Generator<Int32>
-error 266..311: Expected subtype of String, but got AnyValue
+error `g is SafeGenerator<Int>`: Connected types cannot be targeted with is or as runtime type checks because multiple Temper types are allowed to connect to the same backend type: <[SafeGenerator<Int32>]> from Generator<Int32>
+error `g.next() is ValueResult<…se "bubbled"`: Expected subtype of String, but got AnyValue
 Failed: Connected types cannot be targeted with is or as runtime type checks because multiple Temper types are allowed to connect to the same backend type: <[SafeGenerator<Int32>]> from Generator<Int32>
 
 === return ends a generator, and closures keep its locals
@@ -2448,10 +2495,15 @@ console.log("done ${g.done}");
               (Let ^n:6 Int)
               Int
               (Block (Assign total:4 (Call + total:4 n:6)) total:4)))
-          (Yield @86 (Call add:5 3))
-          (Yield @86 (Call add:5 4))
-          (If (Call > total:4 0) (Block (Return @86 #void) #void) (Block))
-          (Yield @86 (Call add:5 5))
+          (Yield @`{ (): GeneratorResult<In…ld add(5);\n}` (Call add:5 3))
+          (Yield @`{ (): GeneratorResult<In…ld add(5);\n}` (Call add:5 4))
+          (If
+            (Call > total:4 0)
+            (Block
+              (Return @`{ (): GeneratorResult<In…ld add(5);\n}` #void)
+              #void)
+            (Block))
+          (Yield @`{ (): GeneratorResult<In…ld add(5);\n}` (Call add:5 5))
           #void))))
   (Var ^r:2 (Call (Call . g:1 \nextSafe)))
   (Loop
@@ -2467,7 +2519,7 @@ console.log("done ${g.done}");
               \toString)))
         (Assign r:2 (Call (Call . g:1 \nextSafe)))
         #void)
-      (Break @300)))
+      (Break @`while (r is ValueResult<…extSafe();\n}`)))
   (Call (Call . console \log) (Call cat "done " (Call . g:1 \done)))
   #void)
 log 3
@@ -2515,12 +2567,15 @@ console.log("not reached");
         (Let ^m:5 Int (Call + n:4 1))
         (Call <> GeneratorResult Int)
         GeneratorFn
-        (Block (Call (Call . console \log) "body") (Yield @204 m:5) #void))))
+        (Block
+          (Call (Call . console \log) "body")
+          (Yield @`{ (n: Int, m: Int = n + …  yield m;\n}` m:5)
+          #void))))
   (Call again:1)
   (Call (Call . console \log) "not reached")
   #void)
-error 180..184: Cannot assign to fn: SafeGenerator<Int32> from fn (Int32): SafeGenerator<Int32>
-error 134..166: Cannot bubble from a function without Bubble in its return type
+error `body`#3: Cannot assign to fn: SafeGenerator<Int32> from fn (Int32): SafeGenerator<Int32>
+error `g.nextSafe() as ValueResult<Int>`: Cannot bubble from a function without Bubble in its return type
 log made
 Failed: Cannot bubble from a function without Bubble in its return type
 
@@ -2577,8 +2632,8 @@ run();
                           #null
                           (Call (Call . subject#5 \nextSafe))))
                       (Call <> DoneResult Int))))
-                (Yield @259 1)
-                (Yield @259 2)
+                (Yield @`{ (): GeneratorResult<In…yield 2;\n  }` 1)
+                (Yield @`{ (): GeneratorResult<In…yield 2;\n  }` 2)
                 #void))))
         (Assign g:3 h:4)
         (Call
@@ -2624,7 +2679,7 @@ console.log("${first(count(1))} ${first(g)} ${first(g)} ${g.nextSafe() is DoneRe
       (Let ^n:4 Int)
       (Call <> GeneratorResult Int)
       GeneratorFn
-      (Block (Yield @0 n:4) #void)))
+      (Block (Yield @`let count(n: Int): Gener…  yield n;\n}` n:4) #void)))
   (Class
     ^C:1
     (Param ^n:6 Int)
@@ -2633,7 +2688,10 @@ console.log("${first(count(1))} ${first(g)} ${first(g)} ${g.nextSafe() is DoneRe
       (Fn
         (Call <> GeneratorResult Int)
         GeneratorFn
-        (Block (Yield @109 n:6) (Yield @109 (Call + n:6 1)) #void))))
+        (Block
+          (Yield @`gen(): GeneratorResult<I…d n + 1;\n  }` n:6)
+          (Yield @`gen(): GeneratorResult<I…d n + 1;\n  }` (Call + n:6 1))
+          #void))))
   (Let ^g:2 (Call (Call . (Call new C:1 5) \gen)))
   (Let
     ^first:3
@@ -2659,7 +2717,7 @@ console.log("${first(count(1))} ${first(g)} ${first(g)} ${g.nextSafe() is DoneRe
       " "
       (Call is (Call (Call . g:2 \nextSafe)) (Call <> DoneResult Int))))
   #void)
-error 266..298: Cannot bubble from a function without Bubble in its return type
+error `g.nextSafe() as ValueResult<Int>`: Cannot bubble from a function without Bubble in its return type
 Failed: Cannot bubble from a function without Bubble in its return type
 
 === yield outside a generator
@@ -2669,12 +2727,12 @@ console.log("start");
 f();
 --- settled
 (Block
-  (Let ^f:0 (Fn Int (Block (Yield @0 1) 2)))
+  (Let ^f:0 (Fn Int (Block (Yield @`let f(): Int { yield 1; 2 }` 1) 2)))
   (Block)
   (Call (Call . console \log) "start")
   (Call f:0)
   #void)
-error 41..48: yield outside generator function body
+error `yield 3`: yield outside generator function body
 log start
 Failed: yield outside generator function body
 
@@ -2707,10 +2765,10 @@ g.nextSafe();
               (Call
                 (Call . (Call list 1 2) \forEach)
                 (Fn (Let ^x:3) (Block (Error) #void)))
-              (Break @138)))))))
+              (Break @`for (let x of [1, 2]) {\n    yield x;\n  }`)))))))
   (Call (Call . g:1 \nextSafe))
   #void)
-error 166..173: Not supported yet: yield in a for … of body
+error `yield x`: Not supported yet: yield in a for … of body
 Failed: Not supported yet: yield in a for … of body
 
 === async blocks run after the top level, in order
@@ -2738,8 +2796,14 @@ console.log("top level");
         (Call (Call . console \log) "first block")
         (Call (Call . b:0 \complete) "done")
         (Call (Call . b:0 \complete) "ignored")
-        (Call (Call . console \log) (Await @44 (Call . b:0 \promise)))
-        (Call (Call . console \log) (Await @44 (Call . b:0 \promise)))
+        (Call
+          (Call . console \log)
+          (Await @`{ (): GeneratorResult<Em….promise);\n}`
+            (Call . b:0 \promise)))
+        (Call
+          (Call . console \log)
+          (Await @`{ (): GeneratorResult<Em….promise);\n}`
+            (Call . b:0 \promise)))
         #void)))
   (Call
     async
@@ -2781,7 +2845,12 @@ async { (): GeneratorResult<Empty> extends GeneratorFn =>
       GeneratorFn
       (Block
         (Call (Call . console \log) "waiting for a")
-        (Let ^x:2 (Orelse (Await @76 (Call . a:0 \promise)) (Call - 1)))
+        (Let
+          ^x:2
+          (Orelse
+            (Await @`{ (): GeneratorResult<Em…te(x + 1);\n}`
+              (Call . a:0 \promise))
+            (Call - 1)))
         (Call
           (Call . console \log)
           (Call cat "got " (Call (Call . x:2 \toString))))
@@ -2804,7 +2873,10 @@ async { (): GeneratorResult<Empty> extends GeneratorFn =>
             (Call
               (Call
                 .
-                (Orelse (Await @264 (Call . b:1 \promise)) (Call - 1))
+                (Orelse
+                  (Await @`{ (): GeneratorResult<Em…ring()}");\n}`
+                    (Call . b:1 \promise))
+                  (Call - 1))
                 \toString))))
         #void))))
 log waiting for a
@@ -2842,10 +2914,16 @@ async { (): GeneratorResult<Empty> extends GeneratorFn =>
         (Call (Call . p:0 \complete) "too late")
         (Call
           (Call . console \log)
-          (Orelse (Await @82 (Call . p:0 \promise)) "broken"))
+          (Orelse
+            (Await @`{ (): GeneratorResult<Em… broken");\n}`
+              (Call . p:0 \promise))
+            "broken"))
         (Orelse
           (Block
-            (Call (Call . console \log) (Await @82 (Call . q:1 \promise)))
+            (Call
+              (Call . console \log)
+              (Await @`{ (): GeneratorResult<Em… broken");\n}`
+                (Call . q:1 \promise)))
             (Call (Call . console \log) "not here")
             #void)
           (Call (Call . console \log) "q broken"))
@@ -2889,7 +2967,12 @@ wait("three");
             (Call <> GeneratorResult Empty)
             GeneratorFn
             (Block
-              (Let ^v:3 (Orelse (Await @74 (Call . b:0 \promise)) (Call - 1)))
+              (Let
+                ^v:3
+                (Orelse
+                  (Await @`{ (): GeneratorResult<Em…ng()}");\n  }`
+                    (Call . b:0 \promise))
+                  (Call - 1)))
               (Call
                 (Call . console \log)
                 (Call cat name:2 " got " (Call (Call . v:3 \toString))))
@@ -2933,7 +3016,10 @@ async { (): GeneratorResult<Empty> extends GeneratorFn =>
       (Call <> GeneratorResult Empty)
       GeneratorFn
       (Block
-        (Orelse (Await @43 (Call . b:0 \promise)) (Call panic))
+        (Orelse
+          (Await @`{ (): GeneratorResult<Em…ot here");\n}`
+            (Call . b:0 \promise))
+          (Call panic))
         (Call (Call . console \log) "not here")
         #void)))
   (Call
@@ -2972,7 +3058,12 @@ async { (): GeneratorResult<Empty> extends GeneratorFn =>
 --- settled
 (Block
   (Block)
-  (Let ^f:0 (Fn (Let ^p:4 (Call <> Promise Int)) Int (Block (Await @56 p:4))))
+  (Let
+    ^f:0
+    (Fn
+      (Let ^p:4 (Call <> Promise Int))
+      Int
+      (Block (Await @`let f(p: Promise<Int>): Int { await p }` p:4))))
   (Let
     ^g:1
     (Fn
@@ -2989,7 +3080,7 @@ async { (): GeneratorResult<Empty> extends GeneratorFn =>
                   (Call
                     (Call . (Call list 1) \forEach)
                     (Fn (Let ^x:5) (Block (Error) #void)))
-                  (Break @176)))))))))
+                  (Break @`for (let x of [1]) { awa…).promise; }`)))))))))
   (Let
     ^make:2
     (Fn
@@ -3004,7 +3095,8 @@ async { (): GeneratorResult<Empty> extends GeneratorFn =>
         (Call <> GeneratorResult Int)
         GeneratorFn
         (Block
-          (Await @334 (Call . (Call new (Call <> PromiseBuilder Int)) \promise))
+          (Await @`{ (): GeneratorResult<In…).promise;\n}`
+            (Call . (Call new (Call <> PromiseBuilder Int)) \promise))
           #void))))
   (Call
     async
@@ -3013,7 +3105,13 @@ async { (): GeneratorResult<Empty> extends GeneratorFn =>
       GeneratorFn
       (Block
         (Orelse
-          (Call (Call . console \log) (Call (Call . (Await @436 1) \toString)))
+          (Call
+            (Call . console \log)
+            (Call
+              (Call
+                .
+                (Await @`{ (): GeneratorResult<Em…ot here");\n}` 1)
+                \toString)))
           (Call (Call . console \log) "not a promise"))
         (Orelse
           (Call f:0 (Call . (Call new (Call <> PromiseBuilder Int)) \promise))
@@ -3021,8 +3119,8 @@ async { (): GeneratorResult<Empty> extends GeneratorFn =>
         (Call (Call . gen:3 \nextSafe))
         (Call (Call . console \log) "not here")
         #void))))
-error 13..52: await outside generator function body
-error 197..236: Not supported yet: await in a for … of body
+error `await new PromiseBuilder<Int>().promise`#1: await outside generator function body
+error `await new PromiseBuilder<Int>().promise`#2: Not supported yet: await in a for … of body
 log not a promise
 log f failed
 Panicked: await of an unresolved promise outside an async block
@@ -3183,7 +3281,7 @@ drive(4) { (): GeneratorResult<Empty> extends GeneratorFn =>
                 (Let ^j:4 (Call * i:3 10))
                 (Call (Call . fs:2 \add) (Fn Int (Block j:4)))
                 #void)
-              (Break @66))
+              (Break @`for (var i = 0; i < 3; i… { j });\n  }`#1))
             (Assign i:3 (Call + i:3 1))))
         (Call
           (Call
@@ -3209,7 +3307,7 @@ drive(4) { (): GeneratorResult<Empty> extends GeneratorFn =>
             (If
               (Call < k:10 steps:7)
               (Block (Call (Call . g:9 \nextSafe)) #void)
-              (Break @342))
+              (Break @`for (var k = 0; k < step…extSafe(); }`))
             (Assign k:10 (Call + k:10 1)))))))
   (Call
     drive:1
@@ -3227,9 +3325,9 @@ drive(4) { (): GeneratorResult<Empty> extends GeneratorFn =>
               (Block
                 (Let ^j:13 (Call * i:12 10))
                 (Call (Call . fs:11 \add) (Fn Int (Block j:13)))
-                (Yield @406 #null)
+                (Yield @`{ (): GeneratorResult<Em…  yield();\n}` #null)
                 #void)
-              (Break @502))
+              (Break @`for (var i = 0; i < 3; i…yield();\n  }`))
             (Assign i:12 (Call + i:12 1))))
         (Call
           (Call . console \log)
@@ -3245,7 +3343,7 @@ drive(4) { (): GeneratorResult<Empty> extends GeneratorFn =>
                 \join)
               " "
               (Fn (Let ^it:15) (Block it:15)))))
-        (Yield @406 #null)
+        (Yield @`{ (): GeneratorResult<Em…  yield();\n}` #null)
         #void)))
   (Call
     drive:1
@@ -3264,9 +3362,9 @@ drive(4) { (): GeneratorResult<Empty> extends GeneratorFn =>
                 (Let ^j:18 (Call * i:17 10))
                 (Call (Call . fs:16 \add) (Fn Int (Block j:18)))
                 #void)
-              (Break @822))
+              (Break @`for (var i = 0; i < 3; i… { j });\n  }`#2))
             (Assign i:17 (Call + i:17 1))))
-        (Yield @726 #null)
+        (Yield @`{ (): GeneratorResult<Em…  yield();\n}` #null)
         (Call
           (Call . console \log)
           (Call
@@ -3281,7 +3379,7 @@ drive(4) { (): GeneratorResult<Empty> extends GeneratorFn =>
                 \join)
               " "
               (Fn (Let ^it:20) (Block it:20)))))
-        (Yield @726 #null)
+        (Yield @`{ (): GeneratorResult<Em…  yield();\n}` #null)
         #void)))
   (Call
     drive:1
@@ -3299,10 +3397,10 @@ drive(4) { (): GeneratorResult<Empty> extends GeneratorFn =>
               (Block
                 (Let ^j:23 (Call * i:22 10))
                 (Call (Call . fs:21 \add) (Fn Int (Block j:23)))
-                (Yield @1047 #null)
+                (Yield @`{ (): GeneratorResult<Em…  yield();\n}` #null)
                 (Call (Call . fs:21 \add) (Fn Int (Block (Call + j:23 1))))
                 #void)
-              (Break @1143))
+              (Break @`for (var i = 0; i < 3; i… + 1 });\n  }`))
             (Assign i:22 (Call + i:22 1))))
         (Call
           (Call . console \log)
@@ -3318,7 +3416,7 @@ drive(4) { (): GeneratorResult<Empty> extends GeneratorFn =>
                 \join)
               " "
               (Fn (Let ^it:25) (Block it:25)))))
-        (Yield @1047 #null)
+        (Yield @`{ (): GeneratorResult<Em…  yield();\n}` #null)
         #void))))
 log plain 0 10 20
 log yield in loop 0 10 20
@@ -3349,7 +3447,7 @@ let DEBUG = false;
         1)))
   (Call (Call . console \log) (Call (Call . (Call f:0) \toString)))
   #void)
-error 45..52: missing has not been declared
+error `missing`: missing has not been declared
 log live
 log 1
 
@@ -3360,8 +3458,8 @@ if (null == missing) { console.log("null"); }
 (Block
   (If #true (Block (Call (Call . console \log) "not null") #void) (Block))
   (If #false (Block (Call (Call . console \log) "null") #void) (Block)))
-error 4..11: missing has not been declared
-error 62..69: missing has not been declared
+error `missing`#1: missing has not been declared
+error `missing`#2: missing has not been declared
 log not null
 
 === list literals passed to generic calls nested in each other

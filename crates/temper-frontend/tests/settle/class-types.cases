@@ -45,15 +45,15 @@ let p: D = i;
   (Let ^q:11 J:1 i:4)
   (Let ^p:12 D:3 i:4)
   #void)
-error 124..128: Cannot assign to String from C
-error 208..216: Cannot assign to I from C
-error 229..236: Cannot assign to C from D
-error 254..262: Cannot assign to String from C
-error 275..278: Cannot assign to C from String
-error 291..295: Expected subtype of C, but got C?
-error 326..334: Expected subtype of I, but got C
-error 363..364: Cannot assign to J from I
-error 377..378: Cannot assign to D from I
+error `this`#2: Cannot assign to String from C
+error `new C(1)`#1: Cannot assign to I from C
+error `new D()`#2: Cannot assign to C from D
+error `new C(1)`#2: Cannot assign to String from C
+error `"s"`: Cannot assign to C from String
+error `null`: Expected subtype of C, but got C?
+error `new C(2)`: Expected subtype of I, but got C
+error `i`#2: Cannot assign to J from I
+error `i`#3: Cannot assign to D from I
 
 === members read, called and assigned
 class C(public x: Int, public var s: String) {
@@ -106,21 +106,21 @@ let wrong(): Void { c.add(); }
   (Assign (Call . c:1 \s) 3)
   (Let ^mk:6 String (Call (Call . C:0 \make)))
   (Let ^wrong:7 (Fn Void (Block (Call (Call . c:1 \add)) #void))))
-error 207..210: Expected subtype of Int32, but got String
-error 203..211: Cannot assign to String from Int32
-error 239..250: Cannot assign to String from Int32
-error 275..287: Wrong number of arguments.  Expected 2
-error 325..326: Expected subtype of String, but got Int32
-error 332..333: Expected subtype of String, but got Int32
-error 378..381: Cannot assign to String from Int32
-error 396..399: Cannot assign to Int32 from String
-error 417..424: Cannot assign to String from Int32
-error 442..450: Cannot assign to String from Int32
-error 458..461: Expected subtype of Int32, but got String
-error 473..476: Expected subtype of Int32?, but got String
-error 485..486: Expected subtype of String, but got Int32
-error 505..513: Cannot assign to String from C
-error 535..542: Wrong number of arguments.  Expected 2
+error `"a"`#2: Expected subtype of Int32, but got String
+error `add("a")`: Cannot assign to String from Int32
+error `this.add(1)`: Cannot assign to String from Int32
+error `add(1, 2, 3)`: Wrong number of arguments.  Expected 2
+error `4`: Expected subtype of String, but got Int32
+error `5`: Expected subtype of String, but got Int32
+error `c.x`: Cannot assign to String from Int32
+error `c.s`#1: Cannot assign to Int32 from String
+error `c.twice`: Cannot assign to String from Int32
+error `c.add(1)`: Cannot assign to String from Int32
+error `"q"`: Expected subtype of Int32, but got String
+error `"m"`: Expected subtype of Int32?, but got String
+error `3`#2: Expected subtype of String, but got Int32
+error `C.make()`: Cannot assign to String from C
+error `c.add()`: Wrong number of arguments.  Expected 2
 Failed: Can't apply + to these arguments
 
 === constructors and field initializers
@@ -165,14 +165,14 @@ let make(): Void {
         (Call new Q:2 "1" 2)
         (Call new Q:2 1 "y" 3)
         #void))))
-error 28..31: Expected subtype of Int32, but got String
-error 58..59: Expected subtype of String, but got Int32
-error 262..266: Cannot assign to String from Int32
-error 298..299: Expected subtype of String?, but got Int32
-error 304..311: Wrong number of arguments.  Expected 2
-error 321..324: Expected subtype of Int32, but got String
-error 326..327: Expected subtype of String?, but got Int32
-error 332..348: Wrong number of arguments.  Expected 2
+error `"k"`: Expected subtype of Int32, but got String
+error `1`#1: Expected subtype of String, but got Int32
+error `E.st`: Cannot assign to String from Int32
+error `2`#2: Expected subtype of String?, but got Int32
+error `new P()`: Wrong number of arguments.  Expected 2
+error `"1"`: Expected subtype of Int32, but got String
+error `2`#3: Expected subtype of String?, but got Int32
+error `new Q(1, "y", 3)`: Wrong number of arguments.  Expected 2
 
 === members of interfaces, and methods that bubble
 interface Shape {
@@ -214,11 +214,11 @@ let g(p: P): Int { p.risky() }
     (Method ^bad:17 (Fn Int (Block (Call risky:16))))
     (Method ^safe:18 (Fn Int (Block (Orelse (Call risky:16) 0)))))
   (Let ^g:5 (Fn (Let ^p:19 P:4) Int (Block (Call (Call . p:19 \risky))))))
-error 162..170: Cannot assign to Int32 from Float64
-error 197..203: Cannot assign to Int32 from String
-error 243..246: Expected subtype of Float64, but got String
-error 373..380: Cannot bubble from a function without Bubble in its return type
-error 446..455: Cannot bubble from a function without Bubble in its return type
+error `s.area()`: Cannot assign to Int32 from Float64
+error `s.name`: Cannot assign to Int32 from String
+error `"x"`: Expected subtype of Float64, but got String
+error `risky()`#2: Cannot bubble from a function without Bubble in its return type
+error `p.risky()`: Cannot bubble from a function without Bubble in its return type
 
 === a function in a field, called as a method
 class Holder {
@@ -241,7 +241,7 @@ console.log(h.f(4).toString());
     (Call . console \log)
     (Call (Call . (Call (Call . h:1 \f) 4) \toString)))
   #void)
-error 112..118: Cannot assign to String from Int32
+error `h.f(3)`: Cannot assign to String from Int32
 log 8
 
 === methods inherited more than once
@@ -285,10 +285,10 @@ new V().a();
     (Call (Call . (Call (Call . (Call new T:6) \a) 1) \toString)))
   (Call (Call . (Call new V:8) \a))
   #void)
-error 359..371: No callee matches inputs [T, Int32] among [(A, Int32) -> Int32, (B, Int32) -> Int32]
-error 373..384: No callee matches inputs [U] among [(A1) -> Void, (C1) -> String]
-error 425..431: No callee matches inputs [W, Int32] among [(A, Int32) -> Int32, (B, Int32) -> Int32]
-error 447..459: No callee matches inputs [T, Int32] among [(A, Int32) -> Int32, (B, Int32) -> Int32]
+error `new T().a(1)`#1: No callee matches inputs [T, Int32] among [(A, Int32) -> Int32, (B, Int32) -> Int32]
+error `new U().a()`: No callee matches inputs [U] among [(A1) -> Void, (C1) -> String]
+error `w.a(1)`: No callee matches inputs [W, Int32] among [(A, Int32) -> Int32, (B, Int32) -> Int32]
+error `new T().a(1)`#2: No callee matches inputs [T, Int32] among [(A, Int32) -> Int32, (B, Int32) -> Int32]
 Failed: No callee matches inputs [T, Int32] among [(A, Int32) -> Int32, (B, Int32) -> Int32]
 
 === operators defined by methods
@@ -440,21 +440,21 @@ console.log("${new K() == new K()} ${new P(1) == new P(1)}");
       " "
       (Call == (Call new P:6 1) (Call new P:6 1))))
   #void)
-error 471..472: Actual arguments do not match signature: (H, H) -> Boolean expected [H, H], but got [H, G]
-error 504..507: Actual arguments do not match signature: (H, H) -> Boolean expected [H, H], but got [H, String]
-error 534..540: K does not support infix `==`; give it a method marked `@operator("==")`
-error 580..581: Actual arguments do not match signature: (Int32, Int32) -> Boolean expected [Int32, Int32], but got [Int32, H]
-error 682..683: Actual arguments do not match signature: (C, C) -> Int32 expected [C, C], but got [C, Int32]
-error 691..692: Actual arguments do not match signature: (C, C) -> Int32 expected [C, C], but got [C, C?]
-error 701..705: Actual arguments do not match signature: (C, C) -> Int32 expected [C, C], but got [C, C?]
-error 713..714: Actual arguments do not match signature: (Int32, Int32) -> Int32 expected [Int32, Int32], but got [Int32, C]
-error 741..746: H does not support infix `<`; give it a method marked `@operator("<=>")`
-error 775..778: Actual arguments do not match signature: (C, C) -> Int32 expected [C, C], but got [C, String]
-error 841..847: I does not support infix `==`; give it a method marked `@operator("==")`
-error 881..882: Actual arguments do not match signature: (P, P) -> Boolean expected [P, P], but got [P, Int32]
-error 1031..1032: K does not support infix `==`; give it a method marked `@operator("==")`
-error 1092..1093: K does not support infix `==`; give it a method marked `@operator("==")`
-error 1337..1355: K does not support infix `==`; give it a method marked `@operator("==")`
+error `g`#2: Actual arguments do not match signature: (H, H) -> Boolean expected [H, H], but got [H, G]
+error `"x"`: Actual arguments do not match signature: (H, H) -> Boolean expected [H, H], but got [H, String]
+error `k == k`: K does not support infix `==`; give it a method marked `@operator("==")`
+error `h`#6: Actual arguments do not match signature: (Int32, Int32) -> Boolean expected [Int32, Int32], but got [Int32, H]
+error `1`#1: Actual arguments do not match signature: (C, C) -> Int32 expected [C, C], but got [C, Int32]
+error `m`#2: Actual arguments do not match signature: (C, C) -> Int32 expected [C, C], but got [C, C?]
+error `null`#2: Actual arguments do not match signature: (C, C) -> Int32 expected [C, C], but got [C, C?]
+error `c`#5: Actual arguments do not match signature: (Int32, Int32) -> Int32 expected [Int32, Int32], but got [Int32, C]
+error `h < h`: H does not support infix `<`; give it a method marked `@operator("<=>")`
+error `"a"`#1: Actual arguments do not match signature: (C, C) -> Int32 expected [C, C], but got [C, String]
+error `i == i`: I does not support infix `==`; give it a method marked `@operator("==")`
+error `1`#3: Actual arguments do not match signature: (P, P) -> Boolean expected [P, P], but got [P, Int32]
+error `k`#6: K does not support infix `==`; give it a method marked `@operator("==")`
+error `4`: K does not support infix `==`; give it a method marked `@operator("==")`
+error `new K() == new K()`: K does not support infix `==`; give it a method marked `@operator("==")`
 log true false false
 log true false 1
 Failed: K does not support infix `==`; give it a method marked `@operator("==")`
@@ -507,17 +507,17 @@ let b2(c: C?, d: C): Boolean { c < d }
       (Let ^d:32 C:1)
       Boolean
       (Block (Call < c:31 d:32)))))
-error 117..118: Actual arguments do not match signature: (Int32, Int32) -> Int32 expected [Int32, Int32], but got [C, Int32]
-error 149..150: Actual arguments do not match signature: (Int32, Int32) -> Int32 expected [Int32, Int32], but got [Int32, I]
-error 174..175: Actual arguments do not match signature: (Int32) -> Int32 expected [Int32], but got [C]
-error 204..209: Actual arguments do not match signature: (Int32, Int32) -> Int32 expected [Int32, Int32], but got [C, I]
-error 237..238: Expected subtype of Boolean, but got C
-error 261..262: Actual arguments do not match signature: (Int32, Int32) -> Int32 expected [Int32, Int32], but got [I, Int32]
-error 294..295: Expected subtype of Float64, but got C
-error 326..327: Actual arguments do not match signature: (Int32, Int32) -> Int32 expected [Int32, Int32], but got [C?, Int32]
-error 363..364: Actual arguments do not match signature: (Int32, Int32) -> Int32 expected [Int32, Int32], but got [Int32, C?]
-error 398..403: Actual arguments do not match signature: (Int32, Int32) -> Int32 expected [Int32, Int32], but got [H?, H]
-error 437..442: Actual arguments do not match signature: (Int32, Int32) -> Int32 expected [Int32, Int32], but got [C?, C]
+error `c`#2: Actual arguments do not match signature: (Int32, Int32) -> Int32 expected [Int32, Int32], but got [C, Int32]
+error `i`#2: Actual arguments do not match signature: (Int32, Int32) -> Int32 expected [Int32, Int32], but got [Int32, I]
+error `c`#4: Actual arguments do not match signature: (Int32) -> Int32 expected [Int32], but got [C]
+error `c * i`: Actual arguments do not match signature: (Int32, Int32) -> Int32 expected [Int32, Int32], but got [C, I]
+error `c`#8: Expected subtype of Boolean, but got C
+error `i`#6: Actual arguments do not match signature: (Int32, Int32) -> Int32 expected [Int32, Int32], but got [I, Int32]
+error `c`#10: Expected subtype of Float64, but got C
+error `c`#12: Actual arguments do not match signature: (Int32, Int32) -> Int32 expected [Int32, Int32], but got [C?, Int32]
+error `c`#14: Actual arguments do not match signature: (Int32, Int32) -> Int32 expected [Int32, Int32], but got [Int32, C?]
+error `h < g`: Actual arguments do not match signature: (Int32, Int32) -> Int32 expected [Int32, Int32], but got [H?, H]
+error `c < d`: Actual arguments do not match signature: (Int32, Int32) -> Int32 expected [Int32, Int32], but got [C?, C]
 
 === abstract and functional interfaces' members, called and assigned
 interface I {
@@ -570,14 +570,14 @@ let callF(f: F): String { f.apply("x") }
   (Let
     ^callF:5
     (Fn (Let ^f:32 F:4) String (Block (Call (Call . f:32 \apply) "x")))))
-error 246..249: Expected subtype of Int32, but got String
-error 261..262: Expected subtype of String?, but got Int32
-error 267..272: Wrong number of arguments.  Expected 2
-error 282..285: Expected subtype of Int32, but got String
-error 305..311: Cannot assign to String from Int32
-error 328..329: Actual arguments do not match signature: (I, I) -> Boolean expected [I, I], but got [D, H]
-error 333..338: Cannot bubble from a function without Bubble in its return type
-error 404..407: Expected subtype of Int32, but got String
+error `"a"`: Expected subtype of Int32, but got String
+error `2`: Expected subtype of String?, but got Int32
+error `i.f()`: Wrong number of arguments.  Expected 2
+error `"s"`: Expected subtype of Int32, but got String
+error `i.f(1)`: Cannot assign to String from Int32
+error `h`#2: Actual arguments do not match signature: (I, I) -> Boolean expected [I, I], but got [D, H]
+error `i.g()`: Cannot bubble from a function without Bubble in its return type
+error `"x"`: Expected subtype of Int32, but got String
 
 === overrides' signatures
 interface I { f(x: String): Void; get p(): Int; set p(v: Int): Void; }
@@ -685,21 +685,21 @@ interface P extends G, I { f(x: Boolean): Void; }
     L:10
     (Method private ^n:74 (Fn (Let ^x:75 String) Int (Block 1))))
   (Interface ^P:13 G:7 I:0 (Method ^f:77 (Signature (Let ^x:80 Boolean) Void))))
-error 1058..1081: Type N has method n but its visibility is private which is narrower than the method it overrides in L
-error 213..231: Type B has method f with signature f(x: Int32): Void, but it should be f(x: String): Void to correctly override from I
-error 241..263: Type B has method get p with signature p(): String, but it should be p(): Int32 to correctly override from I
-error 273..298: Type B has method set p with signature p(v: String): Void, but it should be p(v: Int32): Void to correctly override from I
-error 319..329: Type C has method get p with signature p(): String, but it should be p(): Int32 to correctly override from I
-error 350..372: Type C has method f with signature f(x: String?): Void, but it should be f(x: String): Void to correctly override from I
-error 404..430: Type D has method f with signature f(x: String): String, but it should be f(x: String): Void to correctly override from I
-error 487..499: Type E has method f with signature f(): Void, but it should be f(x: String): Void to correctly override from I
-error 556..588: Type F has method f with signature f(x: String, y: String): Void, but it should be f(x: String): Void to correctly override from I
-error 640..655: Type G has method f with signature f(x: Int32): Void, but it should be f(x: String): Void to correctly override from I
-error 797..811: Type K has method h with signature h(): Int32, but it should be h(): Int32 throws Bubble to correctly override from J
-error 821..849: Type K has method m with signature m(): Int32 throws Bubble, but it should be m(): Int32 to correctly override from J
-error 859..874: Type K has method n with signature n(): K, but it should be n(): J to correctly override from J
-error 969..992: Type M has method n with signature n(x: String): Int32, but it should be n(x: Int32): Int32 to correctly override from L
-error 1111..1130: Type P has method f with signature f(x: Boolean): Void, but it should be f(x: Int32): Void to correctly override from G
+error `n(x: String): Int { 1 }`#2: Type N has method n but its visibility is private which is narrower than the method it overrides in L
+error `f(x: Int): Void {}`: Type B has method f with signature f(x: Int32): Void, but it should be f(x: String): Void to correctly override from I
+error `get p(): String { "" }`: Type B has method get p with signature p(): String, but it should be p(): Int32 to correctly override from I
+error `set p(v: String): Void {}`: Type B has method set p with signature p(v: String): Void, but it should be p(v: Int32): Void to correctly override from I
+error ` p: String`: Type C has method get p with signature p(): String, but it should be p(): Int32 to correctly override from I
+error `f(x: String?): Void {}`: Type C has method f with signature f(x: String?): Void, but it should be f(x: String): Void to correctly override from I
+error `f(x: String): String { x }`: Type D has method f with signature f(x: String): String, but it should be f(x: String): Void to correctly override from I
+error `f(): Void {}`: Type E has method f with signature f(): Void, but it should be f(x: String): Void to correctly override from I
+error `f(x: String, y: String): Void {}`: Type F has method f with signature f(x: String, y: String): Void, but it should be f(x: String): Void to correctly override from I
+error `f(x: Int): Void`#2: Type G has method f with signature f(x: Int32): Void, but it should be f(x: String): Void to correctly override from I
+error `h(): Int { 1 }`: Type K has method h with signature h(): Int32, but it should be h(): Int32 throws Bubble to correctly override from J
+error `m(): Int throws Bubble { 1 }`: Type K has method m with signature m(): Int32 throws Bubble, but it should be m(): Int32 to correctly override from J
+error `n(): K { this }`: Type K has method n with signature n(): K, but it should be n(): J to correctly override from J
+error `n(x: String): Int { 1 }`#1: Type M has method n with signature n(x: String): Int32, but it should be n(x: Int32): Int32 to correctly override from L
+error `f(x: Boolean): Void`: Type P has method f with signature f(x: Boolean): Void, but it should be f(x: Int32): Void to correctly override from G
 
 === overrides of generic supertypes' members, as Kotlin Temper reports them
 // A supertype's member as the class sees it, with the arguments it gives
@@ -832,16 +832,16 @@ class W1 extends W<Int> {
     (Call <> W:19 Int)
     (Set ^w:95 (Fn (Let ^x:97 String) Void (Block)))
     (Get ^w:96 (Fn Int (Block 1)))))
-error 254..274: Type B has method f with signature f(x: Int32): Void, but it should be f(x: String): Void to correctly override from I
-error 312..334: Type C has method f with signature f(x: String?): Void, but it should be f(x: String): Void to correctly override from I
-error 501..528: Type L has method g with signature g(x: String): U, but it should be g(x: U): U to correctly override from J
-error 538..560: Type L has method get p with signature p(): String, but it should be p(): U to correctly override from J
-error 714..753: Type N has method g with signature g(x: List<String>): List<U>, but it should be g(x: List<U>): List<U> to correctly override from J
-error 763..785: Type N has method get p with signature p(): U, but it should be p(): List<U> to correctly override from J
-error 897..911: Type S has method get v with signature v(): String, but it should be v(): Int32 to correctly override from Q
-error 995..1015: Type T2 has method t with signature t(x: Int32): Int32, but it should be t(x: Int32): Int32 throws Bubble to correctly override from T1
-error 1258..1285: Type Z4 has method z with signature z(x: List<String>): Void, but it should be z(x: List<Int32>): Void to correctly override from Z1
-error 1373..1398: Type W1 has method set w with signature w(x: String): Void, but it should be w(x: Int32): Void to correctly override from W
+error `f(x: Int32): Void {}`: Type B has method f with signature f(x: Int32): Void, but it should be f(x: String): Void to correctly override from I
+error `f(x: String?): Void {}`: Type C has method f with signature f(x: String?): Void, but it should be f(x: String): Void to correctly override from I
+error `g(x: String): U { panic() }`: Type L has method g with signature g(x: String): U, but it should be g(x: U): U to correctly override from J
+error `get p(): String { "" }`: Type L has method get p with signature p(): String, but it should be p(): U to correctly override from J
+error `g(x: List<String>): List<U> { panic() }`: Type N has method g with signature g(x: List<String>): List<U>, but it should be g(x: List<U>): List<U> to correctly override from J
+error `get p(): U { panic() }`#2: Type N has method get p with signature p(): U, but it should be p(): List<U> to correctly override from J
+error `v: String = ""`: Type S has method get v with signature v(): String, but it should be v(): Int32 to correctly override from Q
+error `t(x: Int): Int { x }`: Type T2 has method t with signature t(x: Int32): Int32, but it should be t(x: Int32): Int32 throws Bubble to correctly override from T1
+error `z(x: List<String>): Void {}`: Type Z4 has method z with signature z(x: List<String>): Void, but it should be z(x: List<Int32>): Void to correctly override from Z1
+error `set w(x: String): Void {}`: Type W1 has method set w with signature w(x: String): Void, but it should be w(x: Int32): Void to correctly override from W
 
 === interfaces' generic methods, which Kotlin Temper doesn't allow
 // Overrides match a generic method's type parameters by position.
@@ -892,10 +892,10 @@ class O3 extends N2<Int> { public k<U>(x: Int, y: Int): U { panic() } }
         (Let ^y:40 Int)
         U:38
         (Block (Call panic))))))
-error 83..83: Illegal type parameter T. Overridable methods don't allow generics
-error 298..298: Illegal type parameter U. Overridable methods don't allow generics
-error 251..275: Type P2 has method h with signature h(x: Int32): Int32, but it should be h(x: T): T to correctly override from N
-error 417..452: Type O3 has method k with signature k(x: Int32, y: Int32): U, but it should be k(x: Int32, y: U): U to correctly override from N2
+error before `T>(x: T): T; static s<T>…): T { x } }`: Illegal type parameter T. Overridable methods don't allow generics
+error before `U>(x: T, y: U): U; }`: Illegal type parameter U. Overridable methods don't allow generics
+error `h(x: Int32): Int32 { x }`: Type P2 has method h with signature h(x: Int32): Int32, but it should be h(x: T): T to correctly override from N
+error `k<U>(x: Int, y: Int): U { panic() }`: Type O3 has method k with signature k(x: Int32, y: Int32): U, but it should be k(x: Int32, y: U): U to correctly override from N2
 
 === is and as checks, as Kotlin Temper reports them
 interface I {}
@@ -1076,42 +1076,42 @@ let h1(i: I): Void { if (i is J) { takeI(i); } }
       Void
       (Block
         (If (Call is i:103 J:1) (Block (Call takeI:51 i:103) #void) (Block))))))
-error 195..206: Runtime type check from Int32 to String can never succeed
-error 233..239: Runtime type check from C to D can never succeed
-error 269..280: Runtime type check from Int32 to String can never succeed
-error 308..315: Runtime type check from C to D can never succeed
-error 343..354: Runtime type check from Int32 to String can never succeed
-error 384..392: Runtime type check from Float64 to Int32 can never succeed
-error 431..441: Runtime type check from Int32 to Int64 can never succeed
-error 454..458: Void is only what a function returns, as f(): Void or fn (): Void; it is never a value's type
-error 471..472: Expected subtype of AnyValue?, but got Void
-error 471..479: Runtime type check from Void to Int32 can never succeed
-error 520..526: Unrelated types cannot be targeted with is or as runtime type checks: <[J]> from I
-error 553..559: Unrelated types cannot be targeted with is or as runtime type checks: <[I]> from C
-error 586..592: Unrelated types cannot be targeted with is or as runtime type checks: <[C]> from I
-error 621..627: Unrelated types cannot be targeted with is or as runtime type checks: <[I]> from Int32
-error 654..662: Unrelated types cannot be targeted with is or as runtime type checks: <[Int32]> from I
-error 690..697: Unrelated types cannot be targeted with is or as runtime type checks: <[J]> from I?
-error 731..740: Unrelated types cannot be targeted with is or as runtime type checks: <[Void]> from AnyValue
-error 779..787: Unrelated types cannot be targeted with is or as runtime type checks: <[Int32]> from fn (Int32): Int32
-error 842..843: Unrelated types cannot be targeted with is or as runtime type checks: <[J]> from I
-error 961..972: Types marked @mayDowncastTo(false) cannot be targeted with is or as runtime type checks because they may not be distinct on all backends: <[String]> from AnyValue
-error 1007..1015: Types marked @mayDowncastTo(false) cannot be targeted with is or as runtime type checks because they may not be distinct on all backends: <[Int32]> from AnyValue?
-error 1049..1060: Types marked @mayDowncastTo(false) cannot be targeted with is or as runtime type checks because they may not be distinct on all backends: <[String]> from AnyValue
-error 1128..1134: Type parameters cannot be targeted with is or as runtime type checks, because a type argument's run-time type can't be checked: <[T]> from AnyValue
-error 1164..1170: Unrelated types cannot be targeted with is or as runtime type checks: <[T]> from I
-error 1210..1216: Type parameters cannot be targeted with is or as runtime type checks, because a type argument's run-time type can't be checked: <[T]> from I
-error 1268..1274: Type parameters cannot be targeted with is or as runtime type checks, because a type argument's run-time type can't be checked: <[T]> from AnyValue?
-hint 1362..1370: Unnecessary type check to Int32 from expression with type Int32 which is a subtype
-hint 1397..1403: Unnecessary type check to I from expression with type D which is a subtype
-hint 1424..1430: Unnecessary type check to D from expression with type D which is a subtype
-hint 1462..1474: Unnecessary type check to String? from expression with type String which is a subtype
-hint 1508..1521: Unnecessary type check to AnyValue from expression with type AnyValue which is a subtype
-hint 1634..1646: Unnecessary type check to String? from expression with type String? which is a subtype
-hint 1989..2000: Unnecessary type check to String from expression with type String which is a subtype
-error 2023..2031: Runtime type check from String to Int32 can never succeed
-error 2054..2062: Types marked @mayDowncastTo(false) cannot be targeted with is or as runtime type checks because they may not be distinct on all backends: <[Int32]> from AnyValue
-error 2189..2195: Unrelated types cannot be targeted with is or as runtime type checks: <[J]> from I
+error `x is String`#1: Runtime type check from Int32 to String can never succeed
+error `c is D`#1: Runtime type check from C to D can never succeed
+error `x is String`#2: Runtime type check from Int32 to String can never succeed
+error `c is D?`: Runtime type check from C to D can never succeed
+error `x as String`#1: Runtime type check from Int32 to String can never succeed
+error `x as Int`: Runtime type check from Float64 to Int32 can never succeed
+error `x is Int64`: Runtime type check from Int32 to Int64 can never succeed
+error `Void`#1: Void is only what a function returns, as f(): Void or fn (): Void; it is never a value's type
+error `x`#12: Expected subtype of AnyValue?, but got Void
+error `x is Int`#1: Runtime type check from Void to Int32 can never succeed
+error `i is J`#1: Unrelated types cannot be targeted with is or as runtime type checks: <[J]> from I
+error `c is I`: Unrelated types cannot be targeted with is or as runtime type checks: <[I]> from C
+error `i is C`: Unrelated types cannot be targeted with is or as runtime type checks: <[C]> from I
+error `x is I`: Unrelated types cannot be targeted with is or as runtime type checks: <[I]> from Int32
+error `i is Int`: Unrelated types cannot be targeted with is or as runtime type checks: <[Int32]> from I
+error `i is J?`: Unrelated types cannot be targeted with is or as runtime type checks: <[J]> from I?
+error `x is Void`: Unrelated types cannot be targeted with is or as runtime type checks: <[Void]> from AnyValue
+error `f is Int`: Unrelated types cannot be targeted with is or as runtime type checks: <[Int32]> from fn (Int32): Int32
+error `J`#5: Unrelated types cannot be targeted with is or as runtime type checks: <[J]> from I
+error `x is String`#3: Types marked @mayDowncastTo(false) cannot be targeted with is or as runtime type checks because they may not be distinct on all backends: <[String]> from AnyValue
+error `x is Int`#2: Types marked @mayDowncastTo(false) cannot be targeted with is or as runtime type checks because they may not be distinct on all backends: <[Int32]> from AnyValue?
+error `x as String`#2: Types marked @mayDowncastTo(false) cannot be targeted with is or as runtime type checks because they may not be distinct on all backends: <[String]> from AnyValue
+error `x is T`#1: Type parameters cannot be targeted with is or as runtime type checks, because a type argument's run-time type can't be checked: <[T]> from AnyValue
+error `i is T`#1: Unrelated types cannot be targeted with is or as runtime type checks: <[T]> from I
+error `i is T`#2: Type parameters cannot be targeted with is or as runtime type checks, because a type argument's run-time type can't be checked: <[T]> from I
+error `x is T`#2: Type parameters cannot be targeted with is or as runtime type checks, because a type argument's run-time type can't be checked: <[T]> from AnyValue?
+hint `x is Int`#3: Unnecessary type check to Int32 from expression with type Int32 which is a subtype
+hint `d is I`: Unnecessary type check to I from expression with type D which is a subtype
+hint `d as D`: Unnecessary type check to D from expression with type D which is a subtype
+hint `s is String?`#1: Unnecessary type check to String? from expression with type String which is a subtype
+hint `x is AnyValue`#1: Unnecessary type check to AnyValue from expression with type AnyValue which is a subtype
+hint `s is String?`#2: Unnecessary type check to String? from expression with type String? which is a subtype
+hint `g is String`: Unnecessary type check to String from expression with type String which is a subtype
+error `h is Int`: Runtime type check from String to Int32 can never succeed
+error `v is Int`: Types marked @mayDowncastTo(false) cannot be targeted with is or as runtime type checks because they may not be distinct on all backends: <[Int32]> from AnyValue
+error `i is J`#3: Unrelated types cannot be targeted with is or as runtime type checks: <[J]> from I
 
 === as may bubble
 interface I {}
@@ -1184,19 +1184,19 @@ let b8(i: I?): I? { i as I? }
       (Let ^i:41 (Call ? I:0))
       (Call ? I:0)
       (Block (Call as i:41 (Call ? I:0))))))
-error 65..71: Cannot bubble from a function without Bubble in its return type
-error 97..105: Cannot bubble from a function without Bubble in its return type
-error 127..133: Cannot bubble from a function without Bubble in its return type
-error 155..161: Cannot bubble from a function without Bubble in its return type
-error 189..195: Cannot bubble from a function without Bubble in its return type
-error 226..234: Types marked @mayDowncastTo(false) cannot be targeted with is or as runtime type checks because they may not be distinct on all backends: <[Int32]> from AnyValue
-hint 269..277: Unnecessary type check to Int32 from expression with type Int32 which is a subtype
-error 332..343: Runtime type check from Int32 to String can never succeed
-error 364..370: Runtime type check from C to D can never succeed
-error 562..568: Cannot bubble from a function without Bubble in its return type
-error 605..611: Type parameters cannot be targeted with is or as runtime type checks, because a type argument's run-time type can't be checked: <[T]> from AnyValue
-error 636..642: Unrelated types cannot be targeted with is or as runtime type checks: <[C]> from I
-hint 666..673: Unnecessary type check to I? from expression with type I? which is a subtype
+error `i as D`#1: Cannot bubble from a function without Bubble in its return type
+error `x as Int`#1: Cannot bubble from a function without Bubble in its return type
+error `i as I`#1: Cannot bubble from a function without Bubble in its return type
+error `i as D`#2: Cannot bubble from a function without Bubble in its return type
+error `x as D`: Cannot bubble from a function without Bubble in its return type
+error `x as Int`#2: Types marked @mayDowncastTo(false) cannot be targeted with is or as runtime type checks because they may not be distinct on all backends: <[Int32]> from AnyValue
+hint `x as Int`#3: Unnecessary type check to Int32 from expression with type Int32 which is a subtype
+error `x as String`: Runtime type check from Int32 to String can never succeed
+error `c as D`: Runtime type check from C to D can never succeed
+error `i as D`#6: Cannot bubble from a function without Bubble in its return type
+error `x as T`: Type parameters cannot be targeted with is or as runtime type checks, because a type argument's run-time type can't be checked: <[T]> from AnyValue
+error `i as C`: Unrelated types cannot be targeted with is or as runtime type checks: <[C]> from I
+hint `i as I?`: Unnecessary type check to I? from expression with type I? which is a subtype
 
 === is and as checks with nullable targets, which null passes
 interface I {}
@@ -1308,14 +1308,14 @@ console.log((do { g(new E()) } orelse "failed"));
     (Call . console \log)
     (Orelse (Block (Call g:17 (Call new E:3))) "failed"))
   #void)
-hint 151..158: Unnecessary type check to D? from expression with type D which is a subtype
-hint 186..193: Unnecessary type check to D? from expression with type D? which is a subtype
-hint 216..223: Unnecessary type check to D? from expression with type D? which is a subtype
-error 275..282: Cannot bubble from a function without Bubble in its return type
-error 354..361: Runtime type check from C to D can never succeed
-error 448..460: Types marked @mayDowncastTo(false) cannot be targeted with is or as runtime type checks because they may not be distinct on all backends: <[String]> from AnyValue?
-hint 487..496: Unnecessary type check to Int32? from expression with type Int32? which is a subtype
-error 589..596: Cannot bubble from a function without Bubble in its return type
+hint `x is D?`#2: Unnecessary type check to D? from expression with type D which is a subtype
+hint `x is D?`#3: Unnecessary type check to D? from expression with type D? which is a subtype
+hint `x as D?`#1: Unnecessary type check to D? from expression with type D? which is a subtype
+error `x as D?`#3: Cannot bubble from a function without Bubble in its return type
+error `c is D?`: Runtime type check from C to D can never succeed
+error `x is String?`: Types marked @mayDowncastTo(false) cannot be targeted with is or as runtime type checks because they may not be distinct on all backends: <[String]> from AnyValue?
+hint `x as Int?`: Unnecessary type check to Int32? from expression with type Int32? which is a subtype
+error `x as D?`#5: Cannot bubble from a function without Bubble in its return type
 log yes
 log yes
 log no
@@ -1480,23 +1480,23 @@ console.log(pet(new Dog()));
       (Block (If (Call is x:66 Dog:1) (Block "dog") (Block "other")))))
   (Call (Call . console \log) (Call pet:26 (Call new Dog:1)))
   #void)
-error 571..579: Types marked @mayDowncastTo(false) cannot be targeted with is or as runtime type checks because they may not be distinct on all backends: <[Int32]> from T
-error 624..632: Unrelated types cannot be targeted with is or as runtime type checks: <[Cat]> from T
-hint 677..688: Unnecessary type check to Animal from expression with type T which is a subtype
-error 783..791: Cannot bubble from a function without Bubble in its return type
-hint 821..827: Unnecessary type check to T from expression with type T which is a subtype
-error 861..875: Types marked @mayDowncastTo(false) cannot be targeted with is or as runtime type checks because they may not be distinct on all backends: <[List<Int32>]> from AnyValue
-error 909..922: Type arguments cannot be introduced with is or as runtime type checks, because a type argument's run-time type can't be checked: <[Box<Int32>]> from AnyValue
-error 956..973: Type arguments cannot be introduced with is or as runtime type checks, because a type argument's run-time type can't be checked: <[Box<String>]> from AnyValue
-hint 1008..1019: Unnecessary type check to Box<T> from expression with type Box<T> which is a subtype
-error 1056..1067: Type arguments cannot be introduced with is or as runtime type checks, because a type argument's run-time type can't be checked: <[Box<T>]> from AnyValue
-error 1104..1118: Types marked @mayDowncastTo(false) cannot be targeted with is or as runtime type checks because they may not be distinct on all backends: <[List<Int32>]> from Listed<Int32>
-error 1167..1180: Type arguments cannot be introduced with is or as runtime type checks, because a type argument's run-time type can't be checked: <[Box<Int32>]> from AnyValue
-error 1262..1275: Cannot bubble from a function without Bubble in its return type
-error 1309..1325: Unrelated types cannot be targeted with is or as runtime type checks: <[Box<String>]> from Box<Int32>
-error 1357..1373: Runtime type check from String to Box<String> can never succeed
-error 1410..1418: Types marked @mayDowncastTo(false) cannot be targeted with is or as runtime type checks because they may not be distinct on all backends: <[Int32]> from MapKey<Int32>
-error 1455..1466: Unrelated types cannot be targeted with is or as runtime type checks: <[String]> from MapKey<Int32>
+error `x is Int`: Types marked @mayDowncastTo(false) cannot be targeted with is or as runtime type checks because they may not be distinct on all backends: <[Int32]> from T
+error `x is Cat`: Unrelated types cannot be targeted with is or as runtime type checks: <[Cat]> from T
+hint `x is Animal`: Unnecessary type check to Animal from expression with type T which is a subtype
+error `x as Dog`: Cannot bubble from a function without Bubble in its return type
+hint `x is T`: Unnecessary type check to T from expression with type T which is a subtype
+error `x is List<Int>`#1: Types marked @mayDowncastTo(false) cannot be targeted with is or as runtime type checks because they may not be distinct on all backends: <[List<Int32>]> from AnyValue
+error `x is Box<Int>`: Type arguments cannot be introduced with is or as runtime type checks, because a type argument's run-time type can't be checked: <[Box<Int32>]> from AnyValue
+error `x is Box<String>?`: Type arguments cannot be introduced with is or as runtime type checks, because a type argument's run-time type can't be checked: <[Box<String>]> from AnyValue
+hint `x is Box<T>`#1: Unnecessary type check to Box<T> from expression with type Box<T> which is a subtype
+error `x is Box<T>`#2: Type arguments cannot be introduced with is or as runtime type checks, because a type argument's run-time type can't be checked: <[Box<T>]> from AnyValue
+error `x is List<Int>`#2: Types marked @mayDowncastTo(false) cannot be targeted with is or as runtime type checks because they may not be distinct on all backends: <[List<Int32>]> from Listed<Int32>
+error `x as Box<Int>`: Type arguments cannot be introduced with is or as runtime type checks, because a type argument's run-time type can't be checked: <[Box<Int32>]> from AnyValue
+error `x as Out<Int>`: Cannot bubble from a function without Bubble in its return type
+error `x is Box<String>`#2: Unrelated types cannot be targeted with is or as runtime type checks: <[Box<String>]> from Box<Int32>
+error `x is Box<String>`#3: Runtime type check from String to Box<String> can never succeed
+error `k is Int`: Types marked @mayDowncastTo(false) cannot be targeted with is or as runtime type checks because they may not be distinct on all backends: <[Int32]> from MapKey<Int32>
+error `k is String`: Unrelated types cannot be targeted with is or as runtime type checks: <[String]> from MapKey<Int32>
 log dog
 
 === is and as checks through users' generic supertypes
@@ -1615,11 +1615,11 @@ let badNonGeneric<T>(value: Sup<T>): Sub4 throws Bubble {
       (Let ^value:43 (Call <> Sup:0 T:42))
       (Call throws Sub4:5 Bubble)
       (Block (Call as value:43 Sub4:5)))))
-error 529..549: Type arguments cannot be introduced with is or as runtime type checks, because a type argument's run-time type can't be checked: <[Sub<String>]> from AnyValue
-error 649..669: Unrelated types cannot be targeted with is or as runtime type checks: <[Sub<String>]> from Sup<T>
-error 1070..1086: Unrelated types cannot be targeted with is or as runtime type checks: <[Sub2<T>]> from Sup<T>
-error 1183..1202: Type arguments cannot be introduced with is or as runtime type checks, because a type argument's run-time type can't be checked: <[Sup2<T, U>]> from Sup<U>
-error 1626..1639: Unrelated types cannot be targeted with is or as runtime type checks: <[Sub4]> from Sup<T>
+error `value as Sub<String>`#1: Type arguments cannot be introduced with is or as runtime type checks, because a type argument's run-time type can't be checked: <[Sub<String>]> from AnyValue
+error `value as Sub<String>`#2: Unrelated types cannot be targeted with is or as runtime type checks: <[Sub<String>]> from Sup<T>
+error `value as Sub2<T>`: Unrelated types cannot be targeted with is or as runtime type checks: <[Sub2<T>]> from Sup<T>
+error `value as Sup2<T, U>`: Type arguments cannot be introduced with is or as runtime type checks, because a type argument's run-time type can't be checked: <[Sup2<T, U>]> from Sup<U>
+error `value as Sub4`: Unrelated types cannot be targeted with is or as runtime type checks: <[Sub4]> from Sup<T>
 
 === a property narrower than what it overrides, as Kotlin's hide-override-property
 // Kotlin's TypeChecker words it otherwise than for methods. A field is a
@@ -1661,9 +1661,9 @@ console.log(new D(1, 2).z.toString());
     (Call . console \log)
     (Call (Call . (Call . (Call new D:3 1 2) \z) \toString)))
   #void)
-error 244..250: Override has lower visibility than in I
-error 274..284: Override has lower visibility than in I
-error 298..316: Override has lower visibility than in I
+error `x: Int`#2: Override has lower visibility than in I
+error `y: Int = 1`: Override has lower visibility than in I
+error `get z(): Int { 1 }`: Override has lower visibility than in I
 log 3
 
 === sealed subtypes can't add type parameters, as Kotlin's sealed-subtypes-reject-new-type-params
@@ -1704,7 +1704,7 @@ console.log("runs");
   (Class ^Neither:7 (Call <> Two:4 String Int))
   (Call (Call . console \log) "runs")
   #void)
-error 176..177: Cannot introduce type parameters in sealed subtype Subversive
+error `U`#1: Cannot introduce type parameters in sealed subtype Subversive
 log runs
 
 === operators a class doesn't define name its type and the method to mark
@@ -1762,13 +1762,13 @@ let a8(e: Eq<Int>, f: Eq<String>): Boolean { e == e && e.eq(e) && e == f }
           (Call == e:30 e:30)
           (If (Call (Call . e:30 \eq) e:30) (Call == e:30 f:31) #false)
           #false)))))
-error 50..56: K does not support infix `!=`; give it a method marked `@operator("==")`
-error 83..89: K does not support infix `>=`; give it a method marked `@operator("<=>")`
-error 118..125: I does not support infix `<=>`; give it a method marked `@operator("<=>")`
-error 162..163: K does not support infix `==`; give it a method marked `@operator("==")`
-error 256..257: Actual arguments do not match signature: (Int32, Int32) -> Boolean expected [Int32, Int32], but got [Int32, K]
-error 411..417: Box<Int32> does not support infix `==`; give it a method marked `@operator("==")`
-error 491..492: Actual arguments do not match signature: (Eq<Int32>, Eq<Int32>) -> Boolean expected [Eq<Int32>, Eq<Int32>], but got [Eq<Int32>, Eq<String>]
+error `k != k`: K does not support infix `!=`; give it a method marked `@operator("==")`
+error `k >= k`: K does not support infix `>=`; give it a method marked `@operator("<=>")`
+error `i <=> j`: I does not support infix `<=>`; give it a method marked `@operator("<=>")`
+error `k`#9: K does not support infix `==`; give it a method marked `@operator("==")`
+error `k`#14: Actual arguments do not match signature: (Int32, Int32) -> Boolean expected [Int32, Int32], but got [Int32, K]
+error `b == b`: Box<Int32> does not support infix `==`; give it a method marked `@operator("==")`
+error `f`#2: Actual arguments do not match signature: (Eq<Int32>, Eq<Int32>) -> Boolean expected [Eq<Int32>, Eq<Int32>], but got [Eq<Int32>, Eq<String>]
 
 === a class's or interface's values don't fit core's MapKey bound
 // Beyond types.cases's "a bound naming its own type parameter is checked
@@ -1803,8 +1803,8 @@ keyed(1);
   (Call keyed:3 (Call new K:0 1))
   (Call keyed:3 1)
   #void)
-error 321..346: Type formal <K extends MapKey<K>> cannot bind to I? which does not fit upper bounds [MapKey<K>]
-error 434..449: Type formal <T extends MapKey<T>> cannot bind to K which does not fit upper bounds [MapKey<T>]
+error `new MapBuilder<I?, Int>()`: Type formal <K extends MapKey<K>> cannot bind to I? which does not fit upper bounds [MapKey<K>]
+error `keyed(new K(1))`: Type formal <T extends MapKey<T>> cannot bind to K which does not fit upper bounds [MapKey<T>]
 Failed: Type formal <K extends MapKey<K>> cannot bind to I? which does not fit upper bounds [MapKey<K>]
 
 === connected types are targeted only through sealed supertypes, as Kotlin's sealed-connected-casts
@@ -1875,9 +1875,9 @@ let g(a: AnyValue, i: StringIndexOption, r: GeneratorResult<Int>): Void throws B
         (Call as r:16 (Call <> ValueResult Int))
         (Block (If (Call is i:15 StringIndex) void void))
         (Block (If (Call is a:14 (Call <> DoneResult Int)) void void))))))
-error 520..526: Connected types cannot be targeted with is or as runtime type checks because multiple Temper types are allowed to connect to the same backend type: <[C]> from AnyValue
-error 540..546: Connected types cannot be targeted with is or as runtime type checks because multiple Temper types are allowed to connect to the same backend type: <[E]> from S
-error 640..656: Connected types cannot be targeted with is or as runtime type checks because multiple Temper types are allowed to connect to the same backend type: <[StringIndex]> from AnyValue
-error 660..678: Connected types cannot be targeted with is or as runtime type checks because multiple Temper types are allowed to connect to the same backend type: <[StringBuilder]> from AnyValue
-error 682..692: Connected types cannot be targeted with is or as runtime type checks because multiple Temper types are allowed to connect to the same backend type: <[Empty]> from AnyValue
-error 868..883: Connected types cannot be targeted with is or as runtime type checks because multiple Temper types are allowed to connect to the same backend type: <[DoneResult<Int32>]> from AnyValue
+error `a as C`: Connected types cannot be targeted with is or as runtime type checks because multiple Temper types are allowed to connect to the same backend type: <[C]> from AnyValue
+error `s as E`: Connected types cannot be targeted with is or as runtime type checks because multiple Temper types are allowed to connect to the same backend type: <[E]> from S
+error `a is StringIndex`: Connected types cannot be targeted with is or as runtime type checks because multiple Temper types are allowed to connect to the same backend type: <[StringIndex]> from AnyValue
+error `a is StringBuilder`: Connected types cannot be targeted with is or as runtime type checks because multiple Temper types are allowed to connect to the same backend type: <[StringBuilder]> from AnyValue
+error `a is Empty`: Connected types cannot be targeted with is or as runtime type checks because multiple Temper types are allowed to connect to the same backend type: <[Empty]> from AnyValue
+error `DoneResult<Int>`#2: Connected types cannot be targeted with is or as runtime type checks because multiple Temper types are allowed to connect to the same backend type: <[DoneResult<Int32>]> from AnyValue

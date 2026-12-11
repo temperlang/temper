@@ -186,12 +186,15 @@ console.log(each(["c", "d"]));
       (Block
         (If
           (Call == known:43 null)
-          (Block (Return @776 (Call new After:4 (Call list) before:42)) #void)
+          (Block
+            (Return @`export let propagateOver… before })\n}`
+              (Call new After:4 (Call list) before:42))
+            #void)
           (Block))
         (If
           (Call == known:43 "!")
           (Block
-            (Return @776
+            (Return @`export let propagateOver… before })\n}`
               (Call
                 new
                 After:4
@@ -364,7 +367,7 @@ console.log(each(["c", "d"]));
                 (Fn
                   (Let ^e:105)
                   (Block (Call (Call . e:105 \enactOn) collector:89) #void)))
-              (Break @3816))))))
+              (Break @`for (let e of after.effe…ollector); }`))))))
     (Method
       ^append:91
       (Fn
@@ -493,12 +496,12 @@ console.log(each(["c", "d"]));
                           x:116))
                       (Call (Call . collector#115 \append) ";")
                       #void)))
-                (Break @4683)))
+                (Break @`for (let x of xs) {\n    …{x};\n    : }`)))
             #void)
           (Call (Call . Quoting:16 \fromCollector) collector#115)))))
   (Call (Call . console \log) (Call each:20 (Call list "c" "d")))
   #void)
-warn 4447..4448: content tag reported:angle bracket in fixed text
+warn `<`#3: content tag reported:angle bracket in fixed text
 log say 'hi ([Ann])' to [Bob]{bang}
 log <[a]
 ''
@@ -814,12 +817,15 @@ console.log("undone ${texting"n=${3}"}");
       (Block
         (If
           (Call == known:52 null)
-          (Block (Return @776 (Call new After:4 (Call list) before:51)) #void)
+          (Block
+            (Return @`export let propagateOver… before })\n}`
+              (Call new After:4 (Call list) before:51))
+            #void)
           (Block))
         (If
           (Call == known:52 "!")
           (Block
-            (Return @776
+            (Return @`export let propagateOver… before })\n}`
               (Call
                 new
                 After:4
@@ -992,7 +998,7 @@ console.log("undone ${texting"n=${3}"}");
                 (Fn
                   (Let ^e:114)
                   (Block (Call (Call . e:114 \enactOn) collector:98) #void)))
-              (Break @3816))))))
+              (Break @`for (let e of after.effe…ollector); }`#1))))))
     (Method
       ^append:100
       (Fn
@@ -1123,7 +1129,7 @@ console.log("undone ${texting"n=${3}"}");
                 (Fn
                   (Let ^e:151)
                   (Block (Call (Call . e:151 \enactOn) collector:135) #void)))
-              (Break @5758))))))
+              (Break @`for (let e of after.effe…ollector); }`#2))))))
     (Method
       ^append:137
       (Fn
@@ -1267,7 +1273,7 @@ console.log("undone ${texting"n=${3}"}");
                 (Fn
                   (Let ^e:198)
                   (Block (Call (Call . e:198 \enactOn) collector:181) #void)))
-              (Break @7723))))))
+              (Break @`for (let e of after.effe…ollector); }`#3))))))
     (Method
       ^appendStr:183
       (Fn
@@ -1385,7 +1391,7 @@ console.log("undone ${texting"n=${3}"}");
                 (Fn
                   (Let ^e:231)
                   (Block (Call (Call . e:231 \enactOn) collector:215) #void)))
-              (Break @9292))))))
+              (Break @`for (let e of after.effe…ollector); }`#4))))))
     (Method
       ^appendInt:217
       (Fn
@@ -1421,7 +1427,7 @@ console.log("undone ${texting"n=${3}"}");
           (Call (Call . accumulator#234 \appendInt) 3))
         (Call . accumulator#234 \accumulated))))
   #void)
-error 4452..4452: content tag reported:branches end in different contexts
+error before `\n    ~${x}`#1: content tag reported:branches end in different contexts
 log mixed [e] [e]
 log under a[f] a[f]
 log settings 'quoted:k'
@@ -1987,12 +1993,15 @@ console.log("passed ${passed(2, "s")} ${passedRt(2, "s")}");
       (Block
         (If
           (Call == known:72 null)
-          (Block (Return @776 (Call new After:4 (Call list) before:71)) #void)
+          (Block
+            (Return @`export let propagateOver… before })\n}`
+              (Call new After:4 (Call list) before:71))
+            #void)
           (Block))
         (If
           (Call == known:72 "!")
           (Block
-            (Return @776
+            (Return @`export let propagateOver… before })\n}`
               (Call
                 new
                 After:4
@@ -2169,7 +2178,7 @@ console.log("passed ${passed(2, "s")} ${passedRt(2, "s")}");
                 (Fn
                   (Let ^e:134)
                   (Block (Call (Call . e:134 \enactOn) collector:118) #void)))
-              (Break @3816))))))
+              (Break @`for (let e of after.effe…ollector); }`))))))
     (Method
       ^append:120
       (Fn
@@ -2234,7 +2243,7 @@ console.log("passed ${passed(2, "s")} ${passedRt(2, "s")}");
                             \applyString)
                           x:139))
                       #void)))
-                (Break @4450)))
+                (Break @`for (let x of xs) {\n    …${x}\n    : }`)))
             (Call (Call . collector#138 \append) ")")
             #void)
           (Call (Call . Quoting:16 \fromCollector) collector#138)))))
@@ -2259,7 +2268,7 @@ console.log("passed ${passed(2, "s")} ${passedRt(2, "s")}");
                     (Call (Call . t:141 \appendSafe) "' ")
                     (Call (Call . t:141 \append) x:143)
                     #void)))
-              (Break @4607)))
+              (Break @`for (let x of xs) { t.ap…append(x); }`)))
           (Call (Call . t:141 \appendSafe) ")")
           (Let ^u:142 t:141)
           (Call . t:141 \accumulated)))))
@@ -2287,7 +2296,12 @@ console.log("passed ${passed(2, "s")} ${passedRt(2, "s")}");
                 (Call < i:147 n:144)
                 (Block
                   (Assign i:147 (Call + i:147 1))
-                  (If (Call == i:147 2) (Block (Continue @4958) #void) (Block))
+                  (If
+                    (Call == i:147 2)
+                    (Block
+                      (Continue @`while (i < n) {\n    : i …{x},\n    : }`)
+                      #void)
+                    (Block))
                   (Call (Call . collector#146 \append) "'")
                   (Call
                     (Call . collector#146 \append)
@@ -2297,7 +2311,12 @@ console.log("passed ${passed(2, "s")} ${passedRt(2, "s")}");
                         (Call . (Call . TextEscaper:10 \instance) \applyString)
                         x:145)))
                   (Call (Call . collector#146 \append) "'")
-                  (If (Call == i:147 4) (Block (Break @4958) #void) (Block))
+                  (If
+                    (Call == i:147 4)
+                    (Block
+                      (Break @`while (i < n) {\n    : i …{x},\n    : }`)
+                      #void)
+                    (Block))
                   (Call
                     (Call . collector#146 \append)
                     (Call
@@ -2305,7 +2324,7 @@ console.log("passed ${passed(2, "s")} ${passedRt(2, "s")}");
                       x:145))
                   (Call (Call . collector#146 \append) ",")
                   #void)
-                (Break @4958)))
+                (Break @`while (i < n) {\n    : i …{x},\n    : }`)))
             (Call (Call . collector#146 \append) ".")
             #void)
           (Call (Call . Quoting:16 \fromCollector) collector#146)))))
@@ -2324,15 +2343,25 @@ console.log("passed ${passed(2, "s")} ${passedRt(2, "s")}");
               (Call < i:151 n:148)
               (Block
                 (Assign i:151 (Call + i:151 1))
-                (If (Call == i:151 2) (Block (Continue @5185) #void) (Block))
+                (If
+                  (Call == i:151 2)
+                  (Block
+                    (Continue @`while (i < n) {\n      i …(",");\n    }`)
+                    #void)
+                  (Block))
                 (Call (Call . t:150 \appendSafe) "'")
                 (Call (Call . t:150 \append) x:149)
                 (Call (Call . t:150 \appendSafe) "'")
-                (If (Call == i:151 4) (Block (Break @5185) #void) (Block))
+                (If
+                  (Call == i:151 4)
+                  (Block
+                    (Break @`while (i < n) {\n      i …(",");\n    }`)
+                    #void)
+                  (Block))
                 (Call (Call . t:150 \append) x:149)
                 (Call (Call . t:150 \appendSafe) ",")
                 #void)
-              (Break @5185)))
+              (Break @`while (i < n) {\n      i …(",");\n    }`)))
           (Call (Call . t:150 \appendSafe) ".")
           (Let ^u:152 t:150)
           (Call . t:150 \accumulated)))))
@@ -2363,7 +2392,7 @@ console.log("passed ${passed(2, "s")} ${passedRt(2, "s")}");
                         x:154))
                     (Call (Call . collector#155 \append) ")")
                     #void)
-                  (Break @5555))
+                  (Break @`for (var i = 0; i < n; i…{x})\n    : }`))
                 (Block (Let ^t#158 i:157) (Assign i:157 (Call + t#158 1)) t#158)))
             (Var ^j:156 0)
             (Loop
@@ -2379,7 +2408,10 @@ console.log("passed ${passed(2, "s")} ${passedRt(2, "s")}");
                 (Call (Call . collector#155 \append) "';")
                 (Assign j:156 (Call + j:156 1))
                 #void)
-              (If (Call < j:156 n:153) (Block) (Break @5628)))
+              (If
+                (Call < j:156 n:153)
+                (Block)
+                (Break @`do {\n    ~'${x}';\n    : …hile (j < n)`)))
             #void)
           (Call (Call . Quoting:16 \fromCollector) collector#155)))))
   (Let
@@ -2401,7 +2433,7 @@ console.log("passed ${passed(2, "s")} ${passedRt(2, "s")}");
                   (Call (Call . t:161 \append) x:160)
                   (Call (Call . t:161 \appendSafe) ")")
                   #void)
-                (Break @5766))
+                (Break @`for (var i = 0; i < n; i…Safe(")"); }`))
               (Block (Let ^t#165 i:164) (Assign i:164 (Call + t#165 1)) t#165)))
           (Var ^j:162 0)
           (Loop
@@ -2411,7 +2443,10 @@ console.log("passed ${passed(2, "s")} ${passedRt(2, "s")}");
               (Call (Call . t:161 \appendSafe) "';")
               (Assign j:162 (Call + j:162 1))
               #void)
-            (If (Call < j:162 n:159) (Block) (Break @5868)))
+            (If
+              (Call < j:162 n:159)
+              (Block)
+              (Break @`do { t.appendSafe("'"); …hile (j < n)`)))
           (Let ^u:163 t:161)
           (Call . t:161 \accumulated)))))
   (Call
@@ -2450,11 +2485,15 @@ console.log("passed ${passed(2, "s")} ${passedRt(2, "s")}");
                           (Block
                             (If
                               (Call > j:171 i:169)
-                              (Block (Continue @6334) #void)
+                              (Block
+                                (Continue @`for (var i = 0; i < n; i…(";");\n    }`#1)
+                                #void)
                               (Block))
                             (If
                               (Call == i:169 2)
-                              (Block (Break @6327) #void)
+                              (Block
+                                (Break @`outer: for (var i = 0; i…(";");\n    }`#1)
+                                #void)
                               (Block))
                             (Call (Call . collector#168 \append) "'")
                             (Call
@@ -2480,14 +2519,14 @@ console.log("passed ${passed(2, "s")} ${passedRt(2, "s")}");
                                   \applyString)
                                 (Call (Call . j:171 \toString))))
                             #void)
-                          (Break @6370))
+                          (Break @`for (var j = 0; j < n; j…());\n      }`#1))
                         (Block
                           (Let ^t#172 j:171)
                           (Assign j:171 (Call + t#172 1))
                           t#172)))
                     (Call (Call . collector#168 \append) ";")
                     #void)
-                  (Break @6334))
+                  (Break @`for (var i = 0; i < n; i…(";");\n    }`#1))
                 (Block (Let ^t#170 i:169) (Assign i:169 (Call + t#170 1)) t#170))))
           (Call (Call . Quoting:16 \fromCollector) collector#168)))))
   (Let
@@ -2514,11 +2553,15 @@ console.log("passed ${passed(2, "s")} ${passedRt(2, "s")}");
                           (Block
                             (If
                               (Call > j:179 i:177)
-                              (Block (Continue @6707) #void)
+                              (Block
+                                (Continue @`for (var i = 0; i < n; i…(";");\n    }`#2)
+                                #void)
                               (Block))
                             (If
                               (Call == i:177 2)
-                              (Block (Break @6700) #void)
+                              (Block
+                                (Break @`outer: for (var i = 0; i…(";");\n    }`#2)
+                                #void)
                               (Block))
                             (Call (Call . t:175 \appendSafe) "'")
                             (Call (Call . t:175 \append) x:174)
@@ -2527,14 +2570,14 @@ console.log("passed ${passed(2, "s")} ${passedRt(2, "s")}");
                               (Call . t:175 \append)
                               (Call (Call . j:179 \toString)))
                             #void)
-                          (Break @6743))
+                          (Break @`for (var j = 0; j < n; j…());\n      }`#2))
                         (Block
                           (Let ^t#180 j:179)
                           (Assign j:179 (Call + t#180 1))
                           t#180)))
                     (Call (Call . t:175 \appendSafe) ";")
                     #void)
-                  (Break @6707))
+                  (Break @`for (var i = 0; i < n; i…(";");\n    }`#2))
                 (Block (Let ^t#178 i:177) (Assign i:177 (Call + t#178 1)) t#178))))
           (Let ^u:176 t:175)
           (Call . t:175 \accumulated)))))
@@ -2552,7 +2595,12 @@ console.log("passed ${passed(2, "s")} ${passedRt(2, "s")}");
           (Let ^collector#183 (Call (Call . Quoting:16 \newCollector)))
           (Block
             (Call (Call . collector#183 \append) "a='")
-            (If c:181 (Block (Return @7267 "none") #void) (Block))
+            (If
+              c:181
+              (Block
+                (Return @`let attribute(c: Boolean…    ~${x}'\n}` "none")
+                #void)
+              (Block))
             (Call
               (Call . collector#183 \append)
               (Call
@@ -2573,7 +2621,12 @@ console.log("passed ${passed(2, "s")} ${passedRt(2, "s")}");
         (Block
           (Let ^t:186 (Call new Quoting:16))
           (Call (Call . t:186 \appendSafe) "a='")
-          (If c:184 (Block (Return @7375 "none") #void) (Block))
+          (If
+            c:184
+            (Block
+              (Return @`let attributeRt(c: Boole…ulated\n  }\n}` "none")
+              #void)
+            (Block))
           (Call (Call . t:186 \append) x:185)
           (Call (Call . t:186 \appendSafe) "'")
           (Let ^u:187 t:186)
@@ -2661,9 +2714,16 @@ console.log("passed ${passed(2, "s")} ${passedRt(2, "s")}");
                       (Call (Call . collector#201 \append) "'")
                       (If
                         (Call == i:198 0)
-                        (Block (Continue @8233) #void)
+                        (Block
+                          (Continue @`for (var i = 0; i < n; i…r}${s}";\n  }`)
+                          #void)
                         (Block))
-                      (If (Call == i:198 2) (Block (Break @8233) #void) (Block))
+                      (If
+                        (Call == i:198 2)
+                        (Block
+                          (Break @`for (var i = 0; i < n; i…r}${s}";\n  }`)
+                          #void)
+                        (Block))
                       (Call
                         (Call . collector#201 \append)
                         (Call
@@ -2682,7 +2742,7 @@ console.log("passed ${passed(2, "s")} ${passedRt(2, "s")}");
                     (Call (Call . Quoting:16 \fromCollector) collector#201)))
                 (Assign r:197 (Call cat r:197 s:200))
                 #void)
-              (Break @8233))
+              (Break @`for (var i = 0; i < n; i…r}${s}";\n  }`))
             (Block (Let ^t#199 i:198) (Assign i:198 (Call + t#199 1)) t#199)))
         r:197)))
   (Let
@@ -2706,16 +2766,23 @@ console.log("passed ${passed(2, "s")} ${passedRt(2, "s")}");
                     (Call (Call . t:208 \appendSafe) "'")
                     (If
                       (Call == i:205 0)
-                      (Block (Continue @8461) #void)
+                      (Block
+                        (Continue @`for (var i = 0; i < n; i…r}${s}";\n  }`)
+                        #void)
                       (Block))
-                    (If (Call == i:205 2) (Block (Break @8461) #void) (Block))
+                    (If
+                      (Call == i:205 2)
+                      (Block
+                        (Break @`for (var i = 0; i < n; i…r}${s}";\n  }`)
+                        #void)
+                      (Block))
                     (Call (Call . t:208 \append) x:203)
                     (Call (Call . t:208 \appendSafe) "'")
                     (Let ^u:209 t:208)
                     (Call . t:208 \accumulated)))
                 (Assign r:204 (Call cat r:204 s:207))
                 #void)
-              (Break @8461))
+              (Break @`for (var i = 0; i < n; i…r}${s}";\n  }`))
             (Block (Let ^t#206 i:205) (Assign i:205 (Call + t#206 1)) t#206)))
         r:204)))
   (Call
@@ -2740,7 +2807,7 @@ console.log("passed ${passed(2, "s")} ${passedRt(2, "s")}");
                       (Call (Call . accumulator#211 \appendSafe) "'")
                       (Call (Call . accumulator#211 \append) x:212)
                       #void)))
-                (Break @8981)))
+                (Break @`for (let x of xs) {\n    ~'${x}\n    : }`)))
             #void)
           (Call . accumulator#211 \accumulated)))))
   (Let
@@ -2761,7 +2828,7 @@ console.log("passed ${passed(2, "s")} ${passedRt(2, "s")}");
                     (Call (Call . t:214 \appendSafe) "'")
                     (Call (Call . t:214 \append) x:216)
                     #void)))
-              (Break @9101)))
+              (Break @`for (let x of xs) { t.ap…append(x); }`)))
           (Let ^u:215 t:214)
           (Call . t:214 \accumulated)))))
   (Call
@@ -2792,11 +2859,13 @@ console.log("passed ${passed(2, "s")} ${passedRt(2, "s")}");
                     (Call (Call . accumulator#219 \append) x:218)
                     (If
                       (Call == i:220 0)
-                      (Block (Continue @9327) #void)
+                      (Block
+                        (Continue @`for (var i = 0; i < n; i…  ~'\n    : }`)
+                        #void)
                       (Block))
                     (Call (Call . accumulator#219 \appendSafe) "'")
                     #void)
-                  (Break @9327))
+                  (Break @`for (var i = 0; i < n; i…  ~'\n    : }`))
                 (Block (Let ^t#221 i:220) (Assign i:220 (Call + t#221 1)) t#221)))
             (Call (Call . accumulator#219 \append) x:218)
             #void)
@@ -2818,10 +2887,15 @@ console.log("passed ${passed(2, "s")} ${passedRt(2, "s")}");
                 (Block
                   (Call (Call . t:224 \appendSafe) "'")
                   (Call (Call . t:224 \append) x:223)
-                  (If (Call == i:226 0) (Block (Continue @9508) #void) (Block))
+                  (If
+                    (Call == i:226 0)
+                    (Block
+                      (Continue @`for (var i = 0; i < n; i…("'");\n    }`)
+                      #void)
+                    (Block))
                   (Call (Call . t:224 \appendSafe) "'")
                   #void)
-                (Break @9508))
+                (Break @`for (var i = 0; i < n; i…("'");\n    }`))
               (Block (Let ^t#227 i:226) (Assign i:226 (Call + t#227 1)) t#227)))
           (Call (Call . t:224 \append) x:223)
           (Let ^u:225 t:224)
@@ -2854,14 +2928,14 @@ console.log("passed ${passed(2, "s")} ${passedRt(2, "s")}");
                             (Call (Call . accumulator#230 \appendSafe) "'")
                             (Call (Call . accumulator#230 \append) x:229)
                             #void)
-                          (Break @9894))
+                          (Break @`for (var j = 0; j < i; j…${x}\n    : }`))
                         (Block
                           (Let ^t#234 j:233)
                           (Assign j:233 (Call + t#234 1))
                           t#234)))
                     (Call (Call . accumulator#230 \appendSafe) ";")
                     #void)
-                  (Break @9858))
+                  (Break @`for (var i = 0; i < n; i…  ~;\n    : }`))
                 (Block (Let ^t#232 i:231) (Assign i:231 (Call + t#232 1)) t#232)))
             #void)
           (Call . accumulator#230 \accumulated)))))
@@ -2889,14 +2963,14 @@ console.log("passed ${passed(2, "s")} ${passedRt(2, "s")}");
                           (Call (Call . t:237 \appendSafe) "'")
                           (Call (Call . t:237 \append) x:236)
                           #void)
-                        (Break @10076))
+                        (Break @`for (var j = 0; j < i; j…append(x); }`))
                       (Block
                         (Let ^t#242 j:241)
                         (Assign j:241 (Call + t#242 1))
                         t#242)))
                   (Call (Call . t:237 \appendSafe) ";")
                   #void)
-                (Break @10040))
+                (Break @`for (var i = 0; i < n; i…(";");\n    }`))
               (Block (Let ^t#240 i:239) (Assign i:239 (Call + t#240 1)) t#240)))
           (Let ^u:238 t:237)
           (Call . t:237 \accumulated)))))
@@ -2928,17 +3002,19 @@ console.log("passed ${passed(2, "s")} ${passedRt(2, "s")}");
                             (Call (Call . t:245 \appendSafe) "'")
                             (If
                               (Call == j:248 1)
-                              (Block (Continue @10396) #void)
+                              (Block
+                                (Continue @`for (var i = 0; i < n; i…     }\n    }`#1)
+                                #void)
                               (Block))
                             (Call (Call . t:245 \append) x:244)
                             (Call (Call . t:245 \appendSafe) "'")
                             #void)
-                          (Break @10432))
+                          (Break @`for (var j = 0; j < n; j…'");\n      }`#1))
                         (Block
                           (Let ^t#249 j:248)
                           (Assign j:248 (Call + t#249 1))
                           t#249))))
-                  (Break @10396))
+                  (Break @`for (var i = 0; i < n; i…     }\n    }`#1))
                 (Block (Let ^t#247 i:246) (Assign i:246 (Call + t#247 1)) t#247))))
           (Call (Call . t:245 \append) x:244)
           (Call . t:245 \accumulated)))))
@@ -2967,17 +3043,19 @@ console.log("passed ${passed(2, "s")} ${passedRt(2, "s")}");
                             (Call (Call . t:252 \appendSafe) "'")
                             (If
                               (Call == j:256 1)
-                              (Block (Continue @10712) #void)
+                              (Block
+                                (Continue @`for (var i = 0; i < n; i…     }\n    }`#2)
+                                #void)
                               (Block))
                             (Call (Call . t:252 \append) x:251)
                             (Call (Call . t:252 \appendSafe) "'")
                             #void)
-                          (Break @10748))
+                          (Break @`for (var j = 0; j < n; j…'");\n      }`#2))
                         (Block
                           (Let ^t#257 j:256)
                           (Assign j:256 (Call + t#257 1))
                           t#257))))
-                  (Break @10712))
+                  (Break @`for (var i = 0; i < n; i…     }\n    }`#2))
                 (Block (Let ^t#255 i:254) (Assign i:254 (Call + t#255 1)) t#255))))
           (Call (Call . t:252 \append) x:251)
           (Let ^u:253 t:252)
@@ -3003,10 +3081,15 @@ console.log("passed ${passed(2, "s")} ${passedRt(2, "s")}");
                   (Block
                     (Call (Call . accumulator#260 \appendSafe) "'")
                     (Call (Call . accumulator#260 \append) x:259)
-                    (If (Call == i:261 1) (Block (Break @11187) #void) (Block))
+                    (If
+                      (Call == i:261 1)
+                      (Block
+                        (Break @`for (var i = 0; i < n; i…  ~'\n    : }`)
+                        #void)
+                      (Block))
                     (Call (Call . accumulator#260 \appendSafe) "'")
                     #void)
-                  (Break @11187))
+                  (Break @`for (var i = 0; i < n; i…  ~'\n    : }`))
                 (Block (Let ^t#262 i:261) (Assign i:261 (Call + t#262 1)) t#262)))
             (Call (Call . accumulator#260 \append) x:259)
             #void)
@@ -3028,10 +3111,15 @@ console.log("passed ${passed(2, "s")} ${passedRt(2, "s")}");
                 (Block
                   (Call (Call . t:265 \appendSafe) "'")
                   (Call (Call . t:265 \append) x:264)
-                  (If (Call == i:267 1) (Block (Break @11361) #void) (Block))
+                  (If
+                    (Call == i:267 1)
+                    (Block
+                      (Break @`for (var i = 0; i < n; i…("'");\n    }`)
+                      #void)
+                    (Block))
                   (Call (Call . t:265 \appendSafe) "'")
                   #void)
-                (Break @11361))
+                (Break @`for (var i = 0; i < n; i…("'");\n    }`))
               (Block (Let ^t#268 i:267) (Assign i:267 (Call + t#268 1)) t#268)))
           (Call (Call . t:265 \append) x:264)
           (Let ^u:266 t:265)
@@ -3073,17 +3161,19 @@ console.log("passed ${passed(2, "s")} ${passedRt(2, "s")}");
                             (Call (Call . t:271 \appendSafe) "'")
                             (If
                               (Call == j:274 1)
-                              (Block (Break @11705) #void)
+                              (Block
+                                (Break @`outer: for (var i = 0; i…     }\n    }`#1)
+                                #void)
                               (Block))
                             (Call (Call . t:271 \append) x:270)
                             (Call (Call . t:271 \appendSafe) "'")
                             #void)
-                          (Break @11748))
+                          (Break @`for (var j = 0; j < n; j…'");\n      }`#1))
                         (Block
                           (Let ^t#275 j:274)
                           (Assign j:274 (Call + t#275 1))
                           t#275))))
-                  (Break @11712))
+                  (Break @`for (var i = 0; i < n; i…     }\n    }`#1))
                 (Block (Let ^t#273 i:272) (Assign i:272 (Call + t#273 1)) t#273))))
           (Call (Call . t:271 \append) x:270)
           (Call . t:271 \accumulated)))))
@@ -3112,17 +3202,19 @@ console.log("passed ${passed(2, "s")} ${passedRt(2, "s")}");
                             (Call (Call . t:278 \appendSafe) "'")
                             (If
                               (Call == j:282 1)
-                              (Block (Break @12015) #void)
+                              (Block
+                                (Break @`outer: for (var i = 0; i…     }\n    }`#2)
+                                #void)
                               (Block))
                             (Call (Call . t:278 \append) x:277)
                             (Call (Call . t:278 \appendSafe) "'")
                             #void)
-                          (Break @12058))
+                          (Break @`for (var j = 0; j < n; j…'");\n      }`#2))
                         (Block
                           (Let ^t#283 j:282)
                           (Assign j:282 (Call + t#283 1))
                           t#283))))
-                  (Break @12022))
+                  (Break @`for (var i = 0; i < n; i…     }\n    }`#2))
                 (Block (Let ^t#281 i:280) (Assign i:280 (Call + t#281 1)) t#281))))
           (Call (Call . t:278 \append) x:277)
           (Let ^u:279 t:278)
@@ -3149,7 +3241,7 @@ console.log("passed ${passed(2, "s")} ${passedRt(2, "s")}");
               (Call
                 (Call . xs:285 \forEach)
                 (Fn (Let ^x:290) (Block (Call f:289 x:290) #void)))
-              (Break @12577)))))))
+              (Break @`for (let x of xs) { f(x); }`)))))))
   (Let
     ^later:45
     (Fn
@@ -3170,7 +3262,7 @@ console.log("passed ${passed(2, "s")} ${passedRt(2, "s")}");
                       (Call (Call . accumulator#292 \append) x:293)
                       (Call (Call . accumulator#292 \appendSafe) "'")
                       #void)))
-                (Break @12660)))
+                (Break @`for (let x of new Later(…{x}'\n    : }`)))
             #void)
           (Call . accumulator#292 \accumulated)))))
   (Call
@@ -3190,7 +3282,12 @@ console.log("passed ${passed(2, "s")} ${passedRt(2, "s")}");
               (Call (Call . t:296 \appendSafe) "'")
               (Call
                 (Call . t:296 \append)
-                (If c:294 (Block (Break @13043) #void) (Block x:295)))
+                (If
+                  c:294
+                  (Block
+                    (Break @`lbl: do {\n      t.append…("'");\n    }`#1)
+                    #void)
+                  (Block x:295)))
               (Call (Call . t:296 \appendSafe) "'")
               #void))
           (Call (Call . t:296 \append) x:295)
@@ -3209,7 +3306,12 @@ console.log("passed ${passed(2, "s")} ${passedRt(2, "s")}");
               (Call (Call . t:299 \appendSafe) "'")
               (Call
                 (Call . t:299 \append)
-                (If c:297 (Block (Break @13284) #void) (Block x:298)))
+                (If
+                  c:297
+                  (Block
+                    (Break @`lbl: do {\n      t.append…("'");\n    }`#2)
+                    #void)
+                  (Block x:298)))
               (Call (Call . t:299 \appendSafe) "'")
               #void))
           (Call (Call . t:299 \append) x:298)
@@ -3247,11 +3349,13 @@ console.log("passed ${passed(2, "s")} ${passedRt(2, "s")}");
                     (Call . t:303 \append)
                     (If
                       (Call == i:304 0)
-                      (Block (Continue @13647) #void)
+                      (Block
+                        (Continue @`for (var i = 0; i < n; i…("'");\n    }`#1)
+                        #void)
                       (Block x:302)))
                   (Call (Call . t:303 \appendSafe) "'")
                   #void)
-                (Break @13647))
+                (Break @`for (var i = 0; i < n; i…("'");\n    }`#1))
               (Block (Let ^t#305 i:304) (Assign i:304 (Call + t#305 1)) t#305)))
           (Call (Call . t:303 \append) x:302)
           (Call . t:303 \accumulated)))))
@@ -3275,11 +3379,13 @@ console.log("passed ${passed(2, "s")} ${passedRt(2, "s")}");
                     (Call . t:308 \append)
                     (If
                       (Call == i:310 0)
-                      (Block (Continue @13908) #void)
+                      (Block
+                        (Continue @`for (var i = 0; i < n; i…("'");\n    }`#2)
+                        #void)
                       (Block x:307)))
                   (Call (Call . t:308 \appendSafe) "'")
                   #void)
-                (Break @13908))
+                (Break @`for (var i = 0; i < n; i…("'");\n    }`#2))
               (Block (Let ^t#311 i:310) (Assign i:310 (Call + t#311 1)) t#311)))
           (Call (Call . t:308 \append) x:307)
           (Let ^u:309 t:308)
@@ -3288,9 +3394,9 @@ console.log("passed ${passed(2, "s")} ${passedRt(2, "s")}");
     (Call . console \log)
     (Call cat "passed " (Call passed:48 2 "s") " " (Call passedRt:49 2 "s")))
   #void)
-error 11895..11895: content tag reported:branches end in different contexts
-error 13158..13158: content tag reported:branches end in different contexts
-error 11271..11271: content tag reported:branches end in different contexts
+error before `\n    t.append(x);`#7: content tag reported:branches end in different contexts
+error before `\n    t.append(x);`#9: content tag reported:branches end in different contexts
+error before `\n    ~${x}`#5: content tag reported:branches end in different contexts
 log for of ( '([a])' [a] '([b])' [b]) ( '([a])' [a] '([b])' [b])
 log while '([c])'[c],'([c])'[c],'([c])'. '([c])'[c],'([c])'[c],'([c])'.
 log for, do ([d])([d])'([d])';'([d])'; ([d])([d])'([d])';'([d])'; '([d])'; '([d])';
