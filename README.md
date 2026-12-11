@@ -21,16 +21,24 @@ stacked branch can name its base branch instead (below). It measures:
 - the binary's size;
 - `temper build` of all of std (through a tiny library that uses it), of
   [Kelpto](https://github.com/temperlang/kelpto), and of
-  [Argmas](https://github.com/temperlang/argmas) (their default
-  branches): wall time, CPU time, and peak memory, as median and range,
-  and the generated code's size per backend (each library's own code:
-  std's rows count `std/`, the others' leave it out);
+  [Argmas](https://github.com/temperlang/argmas): wall time, CPU time,
+  and peak memory, as median and range, and the generated code's size
+  per backend (each library's own code: std's rows count `std/`, the
+  others' leave it out);
 - the core runtime's size per backend (the `temper-core/` temper copies
   into every output), once, since it's the same for every library;
 - `temper test -b py` on Argmas, wall time.
 
-A library that fails to build with either binary is skipped, and the job
-summary says why. Each job's summary has its table (metric, the
+Each library is at the ref the branch's `.github/nightly-libraries.json`
+pins, as Temper's nightly libraries job uses, so a branch whose language
+changes break a library's `main` can pin its migration branch there.
+Both binaries build that same source, so the rows compare compilers
+only. If the merge-base can't build it (the migration uses the new
+language), the merge-base builds the ref its own file pins instead, and
+the summary says in bold that the rows then compare different sources
+too. Where a side has no such file (older commits), the library is at
+its default branch, noted. A library that still fails to build with
+either binary is skipped, and the job summary says why. Each job's summary has its table (metric, the
 merge-base, the branch, and the change in percent), and also says, for
 information, how many commits the branch is behind `main`.
 
@@ -51,5 +59,9 @@ information, how many commits the branch is behind `main`.
 
     python3 measure.py --base path/to/temper-main --head path/to/temper-branch \
         --lib argmas=path/to/argmas --test-lib argmas --repeats 2
+
+`--repo-lib argmas=temperlang/argmas`, with `--base-src` and
+`--head-src` (the two Temper checkouts), clones the library at each
+side's pinned ref instead, as CI does.
 
 `python3 measure.py --help` lists the options.

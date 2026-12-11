@@ -6,7 +6,8 @@
 
     python3 measure.py --base BIN --head BIN [--base-name NAME] [--head-name NAME]
         [--title TEXT] [--base-src DIR] [--head-src DIR] [--main-ref REF]
-        [--lib NAME=DIR]... [--test-lib NAME] [--repeats N] [--timeout S]
+        [--lib NAME=DIR]... [--repo-lib NAME=OWNER/REPO]... [--test-lib NAME]
+        [--repeats N] [--timeout S]
 
 Stdlib only, so it runs on a bare runner's python3 (3.11 or later).
 
@@ -16,11 +17,12 @@ even ones) so drift on the machine falls on both alike:
 - the binary's size;
 - `temper build` (default backends) of `std`, a generated one-file library
   that uses std/json, which makes temper build and emit all of std and
-  temper-core, and of each `--lib` work root: wall time, CPU time (user +
-  system), and peak RSS, each the median of `--repeats` runs with the range;
-  and, per backend, the size of the generated code (from the first run; the
-  output is expected to be the same each run): for `std`, its `std/`; for a
-  `--lib`, all its libraries but `std/` (already counted by std's rows);
+  temper-core, and of each `--lib` or `--repo-lib` work root: wall time, CPU
+  time (user + system), and peak RSS, each the median of `--repeats` runs
+  with the range; and, per backend, the size of the generated code (from the
+  first run; the output is expected to be the same each run): for `std`, its
+  `std/`; for a library, all its libraries but `std/` (already counted by
+  std's rows);
 - per backend, the size of the core runtime, which temper copies into each
   output as `temper-core/` (the same for every workload, so reported once,
   from the first; a backend without one gets a note, not a row);
@@ -29,6 +31,17 @@ even ones) so drift on the machine falls on both alike:
 Each build or test runs once with each binary first; a workload that fails
 with either is skipped, with the reason under the table. Every run writes a
 fresh output directory, so nothing is incremental.
+
+A `--lib` is one directory for both binaries. A `--repo-lib` is cloned from
+GitHub at the ref its entry (by name) in `.github/nightly-libraries.json`
+pins, read from each side's checkout (`--base-src`, `--head-src`), as
+Temper's nightly libraries job does, so a branch whose language changes need
+a library's migration branch builds that branch; where a side has no such
+file or entry (older commits), at the repository's default branch, noted.
+When the two sides pin different commits, both build the head's, so the
+rows compare compilers on the same source; only if the base can't build it
+does each build its own pin, and the notes say the rows then compare
+different sources too.
 
 Peak RSS comes from `wait4`, which on Linux also counts the image the child
 had before `exec` (a sliver of this Python process), so it has a floor of
@@ -45,6 +58,7 @@ $GITHUB_STEP_SUMMARY when that is set.
 """
 
 import argparse
+import json
 import os
 import shutil
 import statistics
@@ -149,6 +163,72 @@ def tail(log: str, lines: int = 3) -> str:
     return " / ".join(kept) or "(no output)"
 
 
+def short(ref: str) -> str:
+    return ref[:10] if len(ref) == 40 and all(c in "0123456789abcdef" for c in ref) else ref
+
+
+@dataclass
+class Source:
+    """A library checkout: where it came from, and any note on why."""
+
+    repository: str
+    ref: str  # as pinned, or "HEAD" for the default branch
+    root: Path
+    sha: str
+    note: str | None = None
+
+    def describe(self) -> str:
+        ref = "its default branch" if self.ref == "HEAD" else f"`{short(self.ref)}`"
+        return f"{self.repository} at {ref} (`{self.sha[:10]}`)"
+
+
+PINS = Path(".github/nightly-libraries.json")
+# Where --repo-lib repositories come from: public ones, so no token.
+GITHUB = "https://github.com"
+
+
+def pinned(src: Path, name: str, repository: str) -> tuple[str, str, str | None]:
+    """The repository and ref src's nightly-libraries.json pins for name.
+
+    Falls back to repository's default branch ("HEAD"), with a note, when the
+    file or its entry is missing.
+    """
+    path = src / PINS
+    if not path.is_file():
+        return repository, "HEAD", f"no `{PINS}`"
+    for entry in json.loads(path.read_text()):
+        if entry.get("name") == name:
+            return entry["repository"], entry.get("ref") or "HEAD", None
+    return repository, "HEAD", f"`{PINS}` doesn't list `{name}`"
+
+
+def clone(repository: str, ref: str, dest: Path) -> str:
+    """Fetch repository at ref (a branch, tag, or commit) into dest; its commit."""
+    def git_in(*args: str) -> str:
+        return subprocess.run(["git", "-C", str(dest), *args], check=True, capture_output=True, text=True).stdout.strip()
+
+    dest.mkdir(parents=True)
+    git_in("init", "--quiet")
+    git_in("fetch", "--quiet", "--depth", "1", f"{GITHUB}/{repository}", ref)
+    git_in("checkout", "--quiet", "--detach", "FETCH_HEAD")
+    return git_in("rev-parse", "HEAD")
+
+
+def checkout_lib(name: str, repository: str, srcs: dict[str, Path], work: Path) -> dict[str, Source]:
+    """Each side's checkout of library name, cloning each distinct pin once."""
+    clones: dict[tuple[str, str], tuple[Path, str]] = {}
+    sources = {}
+    for side, src in srcs.items():
+        repo, ref, why = pinned(src, name, repository)
+        if (repo, ref) not in clones:
+            dest = work / f"lib-{name}-{len(clones)}"
+            clones[repo, ref] = dest, clone(repo, ref, dest)
+        root, sha = clones[repo, ref]
+        note = f"{why} in {side}, so {name} is at its default branch" if why else None
+        sources[side] = Source(repo, ref, root, sha, note)
+    return sources
+
+
 def orders(repeats: int) -> list[tuple[str, str]]:
     return [("base", "head") if i % 2 == 0 else ("head", "base") for i in range(repeats)]
 
@@ -156,27 +236,31 @@ def orders(repeats: int) -> list[tuple[str, str]]:
 def measure_build(
     report: Report,
     name: str,
-    root: Path,
+    roots: dict[str, Path],
     bins: dict[str, Path],
     work: Path,
     repeats: int,
     timeout: float,
     code: Callable[[str], bool],
-) -> None:
-    """Time `temper build` of the work root at root, and size its output.
+) -> tuple[str, str] | None:
+    """Time `temper build` of each side's work root, and size its output.
 
     Sizes, per backend, the libraries for which `code` is true, and the core
-    runtime, unless an earlier workload already did.
+    runtime, unless an earlier workload already did. Adds no rows and returns
+    the side that failed and why if a build fails.
     """
     runs: dict[str, list[Run]] = {"base": [], "head": []}
     outputs: dict[str, Path] = {}
     for i, order in enumerate(orders(repeats)):
         for side in order:
             out = work / f"out-{name}-{side}-{i}"
+            shutil.rmtree(out, ignore_errors=True)
+            root = roots[side]
             r = run([str(bins[side]), "build", "-w", str(root), "-o", str(out)], root, timeout)
             if not r.ok:
-                report.notes.append(f"`{name}` skipped: `temper build` failed with {side}: {tail(r.log)}")
-                return
+                for o in outputs.values():
+                    shutil.rmtree(o, ignore_errors=True)
+                return side, tail(r.log)
             runs[side].append(r)
             if i == 0:
                 outputs[side] = out
@@ -205,17 +289,65 @@ def measure_build(
         report.runtimes.add(backend)
     for out in outputs.values():
         shutil.rmtree(out, ignore_errors=True)
+    return None
+
+
+def skip_note(name: str, failure: tuple[str, str]) -> str:
+    side, why = failure
+    return f"`{name}` skipped: `temper build` failed with {side}: {why}"
+
+
+def measure_lib(
+    report: Report,
+    name: str,
+    sources: dict[str, Source],
+    bins: dict[str, Path],
+    work: Path,
+    repeats: int,
+    timeout: float,
+) -> dict[str, Path] | None:
+    """Measure a --repo-lib's build; the roots measured, or None if skipped.
+
+    Both sides build the head's pin if they can, else each its own.
+    """
+    base, head = sources["base"], sources["head"]
+    report.notes += [s.note for s in (base, head) if s.note]
+    code: Callable[[str], bool] = lambda lib: lib != "std"
+    same = {"base": head.root, "head": head.root}
+    if base.sha == head.sha:
+        failure = measure_build(report, name, same, bins, work, repeats, timeout, code)
+        report.notes.append(f"`{name}`: {head.describe()} for both." if not failure else skip_note(name, failure))
+        return None if failure else same
+    failure = measure_build(report, name, same, bins, work, repeats, timeout, code)
+    if not failure:
+        report.notes.append(
+            f"`{name}`: both built the head's pin, {head.describe()}; the base's own pin is {base.describe()}."
+        )
+        return same
+    if failure[0] == "head":
+        report.notes.append(skip_note(name, failure))
+        return None
+    own = {"base": base.root, "head": head.root}
+    failure2 = measure_build(report, name, own, bins, work, repeats, timeout, code)
+    if failure2:
+        report.notes.append(skip_note(name, failure2))
+        return None
+    report.notes.append(
+        f"**`{name}`: different sources.** The base can't build the head's pin ({failure[1]}), so each built its own:"
+        f" base {base.describe()}, head {head.describe()}. Its rows compare those sources as well as the compilers."
+    )
+    return own
 
 
 def measure_test(
-    report: Report, name: str, root: Path, bins: dict[str, Path], work: Path, repeats: int, timeout: float
+    report: Report, name: str, roots: dict[str, Path], bins: dict[str, Path], work: Path, repeats: int, timeout: float
 ) -> None:
-    """Time `temper test -b py` on a fresh copy of the work root each run."""
+    """Time `temper test -b py` on a fresh copy of each side's work root each run."""
     runs: dict[str, list[Run]] = {"base": [], "head": []}
     for i, order in enumerate(orders(repeats)):
         for side in order:
             copy = work / f"test-{name}-{side}-{i}"
-            shutil.copytree(root, copy, ignore=shutil.ignore_patterns(".git", "temper.out"))
+            shutil.copytree(roots[side], copy, ignore=shutil.ignore_patterns(".git", "temper.out"))
             r = run([str(bins[side]), "test", "-b", "py"], copy, timeout)
             shutil.rmtree(copy, ignore_errors=True)
             if not r.ok:
@@ -306,6 +438,13 @@ def markdown(report: Report, args: argparse.Namespace) -> str:
     return "\n".join(lines) + "\n"
 
 
+def parse_repo_lib(spec: str) -> tuple[str, str]:
+    name, sep, repository = spec.partition("=")
+    if not sep or not name or repository.count("/") != 1:
+        raise argparse.ArgumentTypeError(f"expected NAME=OWNER/REPO, got {spec!r}")
+    return name, repository
+
+
 def parse_lib(spec: str) -> tuple[str, Path]:
     name, sep, path = spec.partition("=")
     if not sep or not name or not path:
@@ -325,7 +464,11 @@ def main() -> int:
     parser.add_argument("--main-ref", metavar="REF", help="a ref in --head-src to say how far behind it head is")
     parser.add_argument("--lib", type=parse_lib, action="append", default=[], metavar="NAME=DIR",
                         help="a work root to build (may repeat)")
-    parser.add_argument("--test-lib", metavar="NAME", help="a --lib whose `temper test -b py` to time")
+    parser.add_argument("--repo-lib", type=parse_repo_lib, action="append", default=[], metavar="NAME=OWNER/REPO",
+                        help="a library on GitHub to build, at the ref the head's .github/nightly-libraries.json"
+                             " pins for NAME (the base's own pin if the base can't build that), else at"
+                             " OWNER/REPO's default branch (may repeat; needs --base-src and --head-src)")
+    parser.add_argument("--test-lib", metavar="NAME", help="a library whose `temper test -b py` to time")
     parser.add_argument("--no-std", action="store_true", help="skip the std build")
     parser.add_argument("--repeats", type=int, default=5)
     parser.add_argument("--timeout", type=float, default=900, help="seconds per command")
@@ -335,8 +478,13 @@ def main() -> int:
     for name, root in libs.items():
         if not root.is_dir():
             parser.error(f"--lib {name}: no directory {root}")
-    if args.test_lib and args.test_lib not in libs:
-        parser.error(f"--test-lib {args.test_lib} isn't a --lib")
+    repo_libs = dict(args.repo_lib)
+    if repo_libs and not (args.base_src and args.head_src):
+        parser.error("--repo-lib needs --base-src and --head-src")
+    if set(libs) & set(repo_libs):
+        parser.error(f"both --lib and --repo-lib: {', '.join(sorted(set(libs) & set(repo_libs)))}")
+    if args.test_lib and args.test_lib not in libs | repo_libs:
+        parser.error(f"--test-lib {args.test_lib} isn't a --lib or --repo-lib")
 
     report = Report()
     report.rows.append(Row("temper binary size", [bins["base"].stat().st_size], [bins["head"].stat().st_size], "B"))
@@ -348,13 +496,31 @@ def main() -> int:
             (std / "config.temper.md").write_text(STD_CONFIG)
             (std / "uses.temper.md").write_text(STD_USES)
             print("measuring std", file=sys.stderr)
-            measure_build(report, "std", std, bins, work, args.repeats, args.timeout, lambda lib: lib == "std")
+            failure = measure_build(
+                report, "std", {"base": std, "head": std}, bins, work, args.repeats, args.timeout, lambda lib: lib == "std"
+            )
+            if failure:
+                report.notes.append(skip_note("std", failure))
+        measured: dict[str, dict[str, Path]] = {}
         for name, root in libs.items():
             print(f"measuring {name}", file=sys.stderr)
-            measure_build(report, name, root, bins, work, args.repeats, args.timeout, lambda lib: lib != "std")
-        if args.test_lib:
+            roots = {"base": root, "head": root}
+            failure = measure_build(report, name, roots, bins, work, args.repeats, args.timeout, lambda lib: lib != "std")
+            if failure:
+                report.notes.append(skip_note(name, failure))
+            else:
+                measured[name] = roots
+        srcs = {"base": args.base_src, "head": args.head_src}
+        for name, repository in repo_libs.items():
+            print(f"measuring {name}", file=sys.stderr)
+            roots = measure_lib(report, name, checkout_lib(name, repository, srcs, work), bins, work, args.repeats, args.timeout)
+            if roots:
+                measured[name] = roots
+        if args.test_lib in measured:
             print(f"testing {args.test_lib}", file=sys.stderr)
-            measure_test(report, args.test_lib, libs[args.test_lib], bins, work, args.repeats, args.timeout)
+            measure_test(report, args.test_lib, measured[args.test_lib], bins, work, args.repeats, args.timeout)
+        elif args.test_lib:
+            report.notes.append(f"`{args.test_lib}` tests skipped: its build was.")
 
     text = markdown(report, args)
     print(text)

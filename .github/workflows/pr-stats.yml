@@ -116,16 +116,6 @@ jobs:
           fi
           echo "merge-base with $BASE: $sha"
           git -C head worktree add --detach ../base "$sha"
-      # The showcase libraries, at their default branches, the same
-      # checkout for both binaries.
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          repository: temperlang/kelpto
-          path: libs/kelpto
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          repository: temperlang/argmas
-          path: libs/argmas
       - uses: dtolnay/rust-toolchain@cfcaf53ba4c621917ec7f78a66bff7a8848ddad4 # 1.85.0 branch, 2026-10-16
       # Separate target directories for base and head: cargo identifies a
       # workspace's own crates by their path within the workspace, so in a
@@ -149,6 +139,13 @@ jobs:
             cp "target-$side/$PROFILE/temper" "bin/temper-$side"
             "bin/temper-$side" --version
           done
+      # The showcase libraries: measure.py clones each at the ref head's
+      # .github/nightly-libraries.json pins (as Temper's nightly libraries
+      # job does; a branch whose language changes break a library's main
+      # pins its migration branch there), for both binaries; only if the
+      # merge-base can't build that does it build its own file's pin, and
+      # the summary says the sources differ. A side without the file
+      # (older commits) uses the library's default branch, noted.
       - name: Measure
         env:
           BRANCH: ${{ matrix.branch }}
@@ -159,6 +156,6 @@ jobs:
           --base-name "merge-base" --head-name "$BRANCH"
           --title "\`$BRANCH\` against its merge-base with \`$BASE\`"
           --base-src base --head-src head --main-ref origin/main
-          --lib kelpto=libs/kelpto --lib argmas=libs/argmas
+          --repo-lib kelpto=temperlang/kelpto --repo-lib argmas=temperlang/argmas
           --test-lib argmas
           --repeats 5
