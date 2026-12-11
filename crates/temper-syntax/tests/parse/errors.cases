@@ -225,11 +225,10 @@ for (let x of xs) {
     ;)
   })
 
-=== try and catch read as names where a name goes, for the grammar to report
-// After a word a declared name follows (`let`, `class`, `get`, or a
-// modifier), and, for `try`, before what only follows an operand, as
-// `:`, `=`, `=>`, `,`, or `>`. `try;` stays an operator missing its
-// operand.
+=== try and catch are reserved: always operators, never names
+// Where a name goes, they're operators missing operands, and a `catch`
+// with nothing before it, which stays a leaf, is one too. After a dot
+// they're member names.
 let catch = 1;
 var try = 2;
 let f(try: Int, catch: Int): Int { 1 }
@@ -240,16 +239,16 @@ let g<try>(): Int { 1 }
 f { try => 1 };
 --- tree
 (Semi
-  (Eq [let catch] = 1)
+  (Eq (Catch let catch) = 1)
   ;
-  (At @ var (Eq [let try] = 2))
+  (At @ var let (Eq (Try try) = 2))
   ;
   (Curly
     (HighColon
       (Paren
         [let f]
         "("
-        (Comma (HighColon try : Int) , (HighColon catch : Int))
+        (Comma (HighColon (Try try) : Int) , (HighColon catch : Int))
         ")")
       :
       Int)
@@ -257,21 +256,35 @@ f { try => 1 };
     1
     })
   ;
-  (Eq try = 3)
+  (Eq (Try try) = 3)
   ;
   (Eq (Dot x . try) = 4)
   ;
-  (Curly
-    [class try]
-    {
-    (At @ public (Curly (HighColon (Paren catch "(" ")") : Int) { 1 }))
-    })
+  class
+  (Try
+    try
+    (CurlyGroup
+      {
+      (At
+        @
+        (Catch
+          public
+          catch
+          (Curly (HighColon (ParenGroup "(" ")") : Int) { 1 })))
+      }))
   ;
-  (Curly (HighColon (Paren (Angle [let g] < try >) "(" ")") : Int) { 1 })
+  (Curly (HighColon (Paren (Angle [let g] < (Try try) >) "(" ")") : Int) { 1 })
   ;
-  (Curly f { (Arrow try => 1) })
+  (Curly f { (Arrow (Try try) => 1) })
   ;)
-comment Line 0..220
+error 168..177: Operator Catch expects at least 2 operands but got 1
+error 187..190: Expected an operand after `try`
+error 202..205: Expected an operand after `try`
+error 212..217: Expected an operand before `catch`
+error 235..238: Expected an operand after `try`
+error 301..304: Expected an operand after `try`
+error 323..326: Expected an operand after `try`
+comment Line 0..168
 
 === member names after a dot may be the new words
 x.try; x.catch; x.throw;
@@ -290,7 +303,7 @@ f() catch (e);
   ;
   (Catch (Paren f "(" ")") catch (ParenGroup "(" e ")"))
   ;)
-error 0..3: Operator Try expects at least 1 operands but got 0
+error 0..3: Expected an operand after `try`
 error 5..14: Operator Catch expects at least 2 operands but got 1
 
 === try follows an operator as any prefix does

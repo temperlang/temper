@@ -5,13 +5,13 @@
 //! An error type is a class or interface below core's `Error`, the root,
 //! which a program has as an external interface where it uses errors.
 
-use crate::Program;
 use crate::analysis::{ancestors, bindings, nominal_decl, walk};
 use crate::decls::DeclKind;
 use crate::ids::{DeclId, NodeId, TypeId};
 use crate::qname::{is_external, library_of};
 use crate::schema::{Kind, Node, Payload, Slot};
 use crate::types::{TypeArgs, TypeData};
+use crate::{Lowering, Program};
 
 /// Core's `Error`, the root of error types, if the program has it.
 pub fn root(p: &Program) -> Option<DeclId> {
@@ -317,6 +317,12 @@ pub fn may_fail(p: &Program, id: NodeId) -> bool {
 /// handler's body has its type, but in a `Void` one, whose place drops
 /// any value.
 pub fn drop_dead_handlers(p: &Program) -> Option<Program> {
+    Lowering::run(p, drop_dead_handlers_in)
+}
+
+/// [`drop_dead_handlers`], as a step of a [`Lowering`].
+pub fn drop_dead_handlers_in(l: &mut Lowering) {
+    let p = l.program();
     let mut dead = Vec::new();
     for root in p.modules.iter().flat_map(|m| m.roots()) {
         walk(p, root, &mut |n| match p.nodes.get(n) {
@@ -327,15 +333,13 @@ pub fn drop_dead_handlers(p: &Program) -> Option<Program> {
         });
     }
     if dead.is_empty() {
-        return None;
+        return;
     }
-    let mut b = crate::Builder::from_program(p.clone());
+    let b = l.builder();
     // Inner ones first, so an outer one copies its body as it ends up.
     for &(handler, body) in dead.iter().rev() {
         b.replace_with(handler, body);
     }
-    b.renumber();
-    Some(b.finish())
 }
 
 /// The program with each `orelse panic()`'s panic caused by the error
@@ -346,6 +350,12 @@ pub fn drop_dead_handlers(p: &Program) -> Option<Program> {
 /// reads as its `cause`. `None` where there's none. Targets whose errors
 /// are results (Rust, C++) read the error from the result.
 pub fn cause_panics(p: &Program) -> Option<Program> {
+    Lowering::run(p, cause_panics_in)
+}
+
+/// [`cause_panics`], as a step of a [`Lowering`].
+pub fn cause_panics_in(l: &mut Lowering) {
+    let p = l.program();
     let mut found = Vec::new();
     for m in &p.modules {
         for root in m.roots() {
@@ -353,10 +363,11 @@ pub fn cause_panics(p: &Program) -> Option<Program> {
         }
     }
     if found.is_empty() {
-        return None;
+        return;
     }
-    let mut b = crate::Builder::from_program(p.clone());
+    let b = l.builder();
     for (handler, owner) in found {
+        let p = b.program();
         let (body, fallback, local) = match p.nodes.get(handler) {
             Node::Catch {
                 local,
@@ -367,24 +378,31 @@ pub fn cause_panics(p: &Program) -> Option<Program> {
             _ => continue,
         };
         let span = p.nodes.span(fallback);
-        let local = local.unwrap_or_else(|| {
-            let ty = handled_type(p, body).unwrap_or(TypeId::NONE);
-            let local = b.declare_made(DeclKind::Local, &["failure"], owner, ty);
-            b.set_decl_spans(local, span, span);
-            local
-        });
+        let (fallback_ty, fallback_flags) = (p.nodes.ty(fallback), p.nodes.flags(fallback));
+        let (handler_ty, handler_flags) = (p.nodes.ty(handler), p.nodes.flags(handler));
+        let local = match local {
+            Some(local) => local,
+            None => {
+                let ty = handled_type(p, body).unwrap_or(TypeId::NONE);
+                let local = b.declare_made(DeclKind::Local, &["failure"], owner, ty);
+                b.set_decl_spans(local, span, span);
+                local
+            }
+        };
         // Each in place of what it replaces, keeping its span and flags.
         let cause = b.local(local);
         b.set_span(cause, span, true);
-        let (ty, flags) = (p.nodes.ty(fallback), p.nodes.flags(fallback));
-        let panic = b.raw(Kind::Panic, ty, (0, 0), flags, &[cause]);
+        let panic = b.raw(Kind::Panic, fallback_ty, (0, 0), fallback_flags, &[cause]);
         b.replace_with(fallback, panic);
-        let (ty, flags) = (p.nodes.ty(handler), p.nodes.flags(handler));
-        let caught = b.raw(Kind::Catch, ty, (local.0, 0), flags, &[body, fallback]);
+        let caught = b.raw(
+            Kind::Catch,
+            handler_ty,
+            (local.0, 0),
+            handler_flags,
+            &[body, fallback],
+        );
         b.replace_with(handler, caught);
     }
-    b.renumber();
-    Some(b.finish())
 }
 
 /// Finds, under `id`, the handlers whose whole fallback is a `panic()`
@@ -534,8 +552,14 @@ pub fn jumps_out(p: &Program, body: NodeId) -> bool {
 /// signature that names one other than as what something fails with, as
 /// `e: E`, which a host would need it for.
 pub fn erase_params(p: &Program) -> Result<Option<Program>, String> {
+    Lowering::try_run(p, erase_params_in)
+}
+
+/// [`erase_params`], as a step of a [`Lowering`].
+pub fn erase_params_in(l: &mut Lowering) -> Result<(), String> {
+    let p = l.program();
     let Some(root) = root(p) else {
-        return Ok(None);
+        return Ok(());
     };
     let (mut from, mut to) = (Vec::new(), Vec::new());
     for d in p.decls.ids().filter(|&d| is_error_param(p, d)) {
@@ -544,7 +568,7 @@ pub fn erase_params(p: &Program) -> Result<Option<Program>, String> {
         to.push(bound.unwrap_or(p.decls.get(root).ty));
     }
     if from.is_empty() {
-        return Ok(None);
+        return Ok(());
     }
     let signature = |d: DeclId| {
         p.decls.contains(d)
@@ -569,24 +593,26 @@ pub fn erase_params(p: &Program) -> Result<Option<Program>, String> {
             p.name(d)
         ));
     }
-    let mut b = crate::Builder::from_program(p.clone());
     let in_code = |d: DeclId| match p.decls.get(d).kind {
         DeclKind::Local | DeclKind::Lambda => true,
         DeclKind::Param => p.decls.get(p.decls.get(d).owner).kind == DeclKind::Lambda,
         _ => false,
     };
-    for d in p.decls.ids().filter(|&d| p.decls.contains(d) && in_code(d)) {
-        let ty = b
-            .program_mut()
-            .types
-            .substitute(p.decls.get(d).ty, &from, &to);
+    let in_code: Vec<(DeclId, TypeId)> = (p.decls.ids())
+        .filter(|&d| p.decls.contains(d) && in_code(d))
+        .map(|d| (d, p.decls.get(d).ty))
+        .collect();
+    let nodes = p.nodes.len();
+    let b = l.builder();
+    for (d, ty) in in_code {
+        let ty = b.program_mut().types.substitute(ty, &from, &to);
         b.set_decl_type(d, ty);
     }
-    for id in (0..p.nodes.len()).map(|i| NodeId(i as u32)) {
+    for id in (0..nodes).map(|i| NodeId(i as u32)) {
+        let p = b.program();
+        let (ty, kind, (mut a, mut c)) = (p.nodes.ty(id), p.nodes.kind(id), p.nodes.slots(id));
         let types = &mut b.program_mut().types;
-        let ty = types.substitute(p.nodes.ty(id), &from, &to);
-        let kind = p.nodes.kind(id);
-        let (mut a, mut c) = p.nodes.slots(id);
+        let ty = types.substitute(ty, &from, &to);
         for field in kind.fields() {
             let erased = |types: &mut crate::TypeTable, slot: u32, payload: Payload| match payload {
                 Payload::Type => types.substitute(TypeId(slot), &from, &to).0,
@@ -608,7 +634,7 @@ pub fn erase_params(p: &Program) -> Result<Option<Program>, String> {
         }
         b.retype_lowered(id, ty, (a, c));
     }
-    Ok(Some(b.finish()))
+    Ok(())
 }
 
 /// Whether a type names an error parameter other than as what something

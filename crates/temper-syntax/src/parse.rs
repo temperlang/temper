@@ -109,10 +109,14 @@ pub enum ParseErrorKind {
     /// jump ends before the comma instead, as if in parentheses, and the
     /// span is the comma's.
     JumpBeforeComma,
+    /// Ours: a reserved word with nothing to operate on, as `try;`, or
+    /// `catch` where an operand goes, which stays a leaf so the rest
+    /// parses.
+    MissingOperand,
 }
 
-/// An operator with the wrong number of operands, or a comma after a
-/// jump's operand.
+/// An operator with the wrong number of operands, a comma after a jump's
+/// operand, or a reserved word missing its operand.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct ParseError {
     pub kind: ParseErrorKind,
@@ -135,7 +139,18 @@ impl ParseError {
                 format!("Operator {op:?} expects at most {bound} operands but got {got}")
             }
             ParseErrorKind::JumpBeforeComma => jump_before_comma(op),
+            ParseErrorKind::MissingOperand => missing_operand(op),
         }
+    }
+}
+
+/// What [`ParseErrorKind::MissingOperand`] says for a reserved word's
+/// operator: where its operand goes.
+pub fn missing_operand(op: Operator) -> String {
+    let text = op.info().text;
+    match op.op_type() {
+        OpType::Prefix => format!("Expected an operand after `{text}`"),
+        _ => format!("Expected an operand before `{text}`"),
     }
 }
 
@@ -457,7 +472,16 @@ impl Parser {
     fn check_arity(&mut self, el: &Element) {
         let arity = self.arity(el);
         let info = el.op.info();
-        let (kind, bound) = if arity < info.min_arity {
+        // A reserved word with nothing to operate on, where `()`, which
+        // lifts to nothing, is nothing too: `try()` is no call.
+        let empty = |&c: &NodeId| {
+            self.is_token(c)
+                || (self.tree.op(c) == Some(Operator::ParenGroup)
+                    && self.tree.children(c).iter().all(|&g| self.is_token(g)))
+        };
+        let (kind, bound) = if info.reserved && el.children.iter().all(empty) {
+            (ParseErrorKind::MissingOperand, info.min_arity)
+        } else if arity < info.min_arity {
             (ParseErrorKind::TooFewOperands, info.min_arity)
         } else if arity > info.max_arity {
             (ParseErrorKind::TooManyOperands, info.max_arity)
@@ -564,6 +588,24 @@ impl Parser {
             && self.try_prefix(i, std::iter::once(Operator::QuotedGroup), bracket)
         {
             return;
+        }
+        // A reserved word is never a name, so where none of its operators
+        // fits, it's one missing its operand, though a leaf so the rest
+        // parses. After a dot, it's a member's name, as any word is.
+        if token.may_prefix || token.may_infix {
+            let reserved = (prefixes.iter().chain(infixes.iter())).find(|op| op.info().reserved);
+            if let Some(op) = reserved {
+                self.errors.push(ParseError {
+                    kind: ParseErrorKind::MissingOperand,
+                    op,
+                    bound: 0,
+                    operands: 0,
+                    span: Span {
+                        start: token.start,
+                        end: token.end,
+                    },
+                });
+            }
         }
         self.place_leaf(i, bracket);
     }

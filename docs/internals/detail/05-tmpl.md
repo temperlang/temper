@@ -135,11 +135,12 @@ grammar file, as Kotlin's `tmpL.out-grammar`.
 binary form; one place to add a kind, which text, validator, and
 decoder all follow.
 
-**Cons:** passes don't edit in place easily. Each one clones the
-program into a [`Builder`](../../../crates/temper-tmpl/src/builder.rs)
-(`from_program`), replaces nodes, and renumbers so children still come
-first. That's a whole-program copy per pass that fires, cheap so far.
-And decoding panics on a malformed node, which only the validator's S1
+**Cons:** passes don't edit in place easily. A pass edits a copy in a
+[`Builder`](../../../crates/temper-tmpl/src/builder.rs)
+(`from_program`), replacing nodes, then renumbers so children still come
+first. A profile's shared lowerings share one copy (`Lowering`), made
+when the first of them fires and renumbered once after the last, so
+each backend copies the program once for them. And decoding panics on a malformed node, which only the validator's S1
 rule rules out.
 
 ### A text form that reads back exactly

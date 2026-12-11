@@ -1348,13 +1348,18 @@ impl Grammar {
     ///   opt(Expr / Garbage("Argument", stopBefore closeBrackets + ";")) y ))
     ///
     /// The Expr recovers from a missing operator ([`operand`](Self::operand)).
-    /// `try` is ours (RFC 164).
+    /// `try` is ours (RFC 164), a reserved word, so unlike the jumps it
+    /// needs its operand: a bare one is an error, which the parse step
+    /// reports.
     fn await_return_throw_yield(&mut self, p: usize) -> R {
         let p = self.check(
             p,
             self.is_any(p, &[O::Await, O::Return, O::Throw, O::Try, O::Yield]),
         )?;
-        self.tree(p, Fin::Call, |g, p| {
+        let reserved = self.parts[p].op.info().reserved;
+        let (mark, reserved_at) = (self.events.len(), reserved.then_some(p));
+        let mut bare = false;
+        let q = self.tree(p, Fin::Call, |g, p| {
             let p = g.open(p)?;
             let p = first!(
                 g,
@@ -1365,6 +1370,7 @@ impl Grammar {
                 |g, p| g.name_text(p, "try"),
                 |g, p| g.name_text(p, "yield"),
             )?;
+            let operand = g.events.len();
             let p = g.opt(p, |g, p| {
                 first!(g, p, |g, p| g.operand(p, ";"), |g, p| g.garbage(
                     p,
@@ -1374,8 +1380,17 @@ impl Grammar {
                     true
                 ))
             });
+            // Nothing, or only what lifts to nothing, like `()`.
+            bare = g.events.len() == operand;
             g.close(p)
-        })
+        })?;
+        if let Some(at) = reserved_at.filter(|_| bare) {
+            self.events.truncate(mark);
+            let message = Message::MissingOperand(self.parts[at].op);
+            self.events
+                .push(Event::Error(message, at as u32, q as u32 - 1));
+        }
+        Some(q)
     }
 
     /// Jump := callTree(( y (name("break") / name("continue")) y opt(LabelOrHole) y ))

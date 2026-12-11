@@ -20,14 +20,19 @@ use crate::decls::DeclKind;
 use crate::ids::{DeclId, NodeId, TypeId};
 use crate::schema::{Kind, Node, Payload, Slot};
 use crate::types::{TypeArgs, TypeData};
-use crate::{Builder, Features, Profile, Program};
+use crate::{Builder, Features, Lowering, Profile, Program};
 
 /// The program with `Never<T>` as `T` but where the profile keeps it
 /// ([`may_keep`]), or `None` where it has none to change.
 pub fn lower(p: &Program, profile: &Profile) -> Option<Program> {
+    Lowering::run(p, |l| lower_in(l, profile))
+}
+
+/// [`lower`], as a step of a [`Lowering`].
+pub fn lower_in(l: &mut Lowering, profile: &Profile) {
     match profile.native.contains(Features::NEVER) {
-        true => lower_where(p, &may_keep),
-        false => lower_where(p, &|_, _| false),
+        true => lower_where_in(l, &may_keep),
+        false => lower_where_in(l, &|_, _| false),
     }
 }
 
@@ -36,54 +41,81 @@ pub fn lower(p: &Program, profile: &Profile) -> Option<Program> {
 /// does, as a target whose bottom type fits fewer places (Rust's `!`,
 /// not in a `Result`).
 pub fn lower_where(p: &Program, keep: &dyn Fn(&Program, DeclId) -> bool) -> Option<Program> {
+    Lowering::run(p, |l| lower_where_in(l, keep))
+}
+
+/// [`lower_where`], as a step of a [`Lowering`].
+pub fn lower_where_in(l: &mut Lowering, keep: &dyn Fn(&Program, DeclId) -> bool) {
+    let p = l.program();
     let decls = p.decls.ids().filter(|&d| p.decls.contains(d));
     let nodes = (0..p.nodes.len()).map(|i| p.nodes.ty(NodeId(i as u32)));
     if !(decls.map(|d| p.decls.get(d).ty).chain(nodes)).any(|t| has_never(p, t)) {
-        return None;
+        return;
     }
     let kept: HashSet<DeclId> = (p.decls.ids())
         .filter(|&d| p.decls.contains(d) && returns_never(p, d) && keep(p, d))
         .collect();
-    let mut b = Builder::from_program(p.clone());
+    // Blocks whose last statement's call never returns, before any type
+    // here is lowered.
+    let ends: Vec<NodeId> = (0..p.nodes.len())
+        .map(|i| NodeId(i as u32))
+        .filter(|&id| match p.nodes.get(id) {
+            Node::Block { stmts } => {
+                let last = p.nodes.list(stmts).last().copied();
+                last.is_some_and(|s| match p.nodes.get(s) {
+                    Node::ExprStatement { expr } => {
+                        p.types.is_never(p.nodes.ty(expr)) && !calls_kept(p, expr, &kept)
+                    }
+                    _ => false,
+                })
+            }
+            _ => false,
+        })
+        .collect();
+    // For each generic declaration, which of its type parameters are
+    // error parameters ([`lowered_list`]).
+    let error_params: HashMap<DeclId, Vec<bool>> = (p.decls.ids())
+        .filter(|&d| p.decls.contains(d) && !p.decls.type_params(d).is_empty())
+        .map(|d| {
+            let params = p.decls.type_params(d).iter();
+            let errors = params.map(|&t| crate::declared_errors::is_error_param(p, t));
+            (d, errors.collect())
+        })
+        .collect();
+    let (decls, nodes) = (
+        p.decls.ids().filter(|&d| p.decls.contains(d)),
+        p.nodes.len(),
+    );
+    let decls: Vec<DeclId> = decls.collect();
+    let b = l.builder();
     let mut lowered = Lowered {
-        p,
+        error_params,
         done: HashMap::new(),
     };
-    for d in p.decls.ids().filter(|&d| p.decls.contains(d)) {
-        let decl = p.decls.get(d);
+    for d in decls {
+        let p = b.program();
+        let (ty, supers) = (p.decls.get(d).ty, p.decls.supers(d).to_vec());
         let types = &mut b.program_mut().types;
         let ty = match kept.contains(&d) {
-            true => keep_result(types, decl.ty, &mut lowered),
-            false => fallback(types, decl.ty, &mut lowered),
+            true => keep_result(types, ty, &mut lowered),
+            false => fallback(types, ty, &mut lowered),
         };
-        let supers: Vec<TypeId> = (p.decls.supers(d).iter())
+        let supers: Vec<TypeId> = (supers.iter())
             .map(|&s| fallback(types, s, &mut lowered))
             .collect();
         b.set_decl_type(d, ty);
         b.set_bounds(d, &supers);
     }
-    let mut ends = Vec::new();
-    for id in (0..p.nodes.len()).map(|i| NodeId(i as u32)) {
-        let ty = p.nodes.ty(id);
+    for id in (0..nodes).map(|i| NodeId(i as u32)) {
+        let p = b.program();
+        let (ty, kept_call) = (p.nodes.ty(id), calls_kept(p, id, &kept));
         let types = &mut b.program_mut().types;
-        let new_ty = match calls_kept(p, id, &kept) {
+        let new_ty = match kept_call {
             true => keep_result(types, ty, &mut lowered),
             false => fallback(types, ty, &mut lowered),
         };
-        let slots = payload_types(&mut b, id, &mut lowered);
+        let slots = payload_types(b, id, &mut lowered);
         b.retype_lowered(id, new_ty, slots);
-        if let Node::Block { stmts } = p.nodes.get(id) {
-            let last = p.nodes.list(stmts).last().copied();
-            let ends_never = last.is_some_and(|s| match p.nodes.get(s) {
-                Node::ExprStatement { expr } => {
-                    p.types.is_never(p.nodes.ty(expr)) && !calls_kept(p, expr, &kept)
-                }
-                _ => false,
-            });
-            if ends_never {
-                ends.push(id);
-            }
-        }
     }
     // What told the target that control stops is gone, so a `panic()`
     // says it.
@@ -102,8 +134,6 @@ pub fn lower_where(p: &Program, keep: &dyn Fn(&Program, DeclId) -> bool) -> Opti
         let made = b.block(&stmts);
         b.replace_with(block, made);
     }
-    b.renumber();
-    Some(b.finish())
 }
 
 /// Whether a target with a bottom type may keep a declaration's
@@ -171,7 +201,7 @@ fn calls_kept(p: &Program, expr: NodeId, kept: &HashSet<DeclId>) -> bool {
 }
 
 /// `ty` with each `Never<T>` in it as `T`.
-fn fallback(types: &mut crate::TypeTable, ty: TypeId, done: &mut Lowered<'_>) -> TypeId {
+fn fallback(types: &mut crate::TypeTable, ty: TypeId, done: &mut Lowered) -> TypeId {
     if !types.contains(ty) {
         return ty;
     }
@@ -210,7 +240,7 @@ fn fallback(types: &mut crate::TypeTable, ty: TypeId, done: &mut Lowered<'_>) ->
 
 /// A kept call's type, or a kept declaration's signature: `Never<T>` at
 /// its top, and only there, as [`fallback`] leaves the rest.
-fn keep_result(types: &mut crate::TypeTable, ty: TypeId, done: &mut Lowered<'_>) -> TypeId {
+fn keep_result(types: &mut crate::TypeTable, ty: TypeId, done: &mut Lowered) -> TypeId {
     match types.get(ty) {
         TypeData::Never(inner) => {
             let inner = fallback(types, inner, done);
@@ -236,10 +266,10 @@ fn keep_result(types: &mut crate::TypeTable, ty: TypeId, done: &mut Lowered<'_>)
 /// A node's payload slots, with the types and type arguments in them
 /// lowered: a call's type arguments as its callee's type parameters'
 /// ([`lowered_list`]).
-fn payload_types(b: &mut Builder, id: NodeId, done: &mut Lowered<'_>) -> (u32, u32) {
+fn payload_types(b: &mut Builder, id: NodeId, done: &mut Lowered) -> (u32, u32) {
     let kind: Kind = b.program().nodes.kind(id);
     let (mut a, mut c) = b.program().nodes.slots(id);
-    let generic = crate::declared_errors::call_generic(done.p, id).map(|(g, _)| g);
+    let generic = crate::declared_errors::call_generic(b.program(), id).map(|(g, _)| g);
     for field in kind.fields() {
         let types = &mut b.program_mut().types;
         match field.slot {
@@ -257,7 +287,7 @@ fn lowered_args(
     types: &mut crate::TypeTable,
     generic: Option<DeclId>,
     args: TypeArgs,
-    done: &mut Lowered<'_>,
+    done: &mut Lowered,
 ) -> TypeArgs {
     let list: Vec<TypeId> = types.args_of(args).to_vec();
     if list.is_empty() {
@@ -279,24 +309,21 @@ fn lowered_list(
     types: &mut crate::TypeTable,
     generic: DeclId,
     args: &[TypeId],
-    done: &mut Lowered<'_>,
+    done: &mut Lowered,
 ) -> Vec<TypeId> {
-    let p = done.p;
-    let params = p.decls.type_params(generic);
-    let is_error = |i: usize| {
-        params.len() == args.len() && crate::declared_errors::is_error_param(p, params[i])
-    };
-    (args.iter().enumerate())
-        .map(|(i, &t)| match is_error(i) && types.is_never(t) {
+    let errors = (done.error_params.get(&generic)).filter(|e| e.len() == args.len());
+    let errors = errors.cloned().unwrap_or_else(|| vec![false; args.len()]);
+    (args.iter().zip(errors))
+        .map(|(&t, error)| match error && types.is_never(t) {
             true => t,
             false => fallback(types, t, done),
         })
         .collect()
 }
 
-/// What lowering needs as it goes: the program, for type parameters, and
-/// the types lowered so far.
-struct Lowered<'p> {
-    p: &'p Program,
+/// What lowering needs as it goes: which of each generic declaration's
+/// type parameters are error parameters, and the types lowered so far.
+struct Lowered {
+    error_params: HashMap<DeclId, Vec<bool>>,
     done: HashMap<TypeId, TypeId>,
 }

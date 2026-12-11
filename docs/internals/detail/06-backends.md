@@ -426,7 +426,7 @@ CI and locally.
 Every backend's `translate` starts the same way: the shared lowerings
 its profile picks, in one order (`Profile::lower`: errors, error
 parameters, `Never`, dead handlers, coroutines, panics' causes,
-switches), then its own lowerings, the naming pass, and its own
+switches, on one copy of the program), then its own lowerings, the naming pass, and its own
 translator, module by module.
 
 | Backend | Profile: native | Generators | Lowerings, in order |

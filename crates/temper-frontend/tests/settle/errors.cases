@@ -682,9 +682,67 @@ log x,k
 catch (e) { 1 };
 --- settled
 (Block (Error) #void)
-error 0..5: `catch` is reserved, so it can't be a name; choose another
+error 0..5: Expected an operand before `catch` (`catch` is reserved; as a name, write nym`catch`)
 error 0..15: Use of builtin catch is malformed
 Panicked: Use of builtin catch is malformed
+
+=== nym`try` and nym`catch` are names anywhere, and after a dot try and catch are members' names
+class nym`catch`(public nym`try`: Int) { public get twice(): Int { nym`try` * 2 } }
+class Pair<nym`try`>(public first: nym`try`) { public nym`catch`(): nym`try` { first } }
+interface Getter { get nym`try`(): Int; }
+class G extends Getter { public get nym`try`(): Int { 7 } }
+let pick(nym`try`: Int): Int { nym`try` + 1 }
+var nym`try` = 4;
+nym`try` = 5;
+let c = new nym`catch`(2);
+let g: Getter = new G();
+let ns = [1, 2].map { nym`try` => nym`try` * 10 };
+console.log("${c.try} ${c.twice} ${new Pair<String>("p").catch()} ${g.try} ${pick(3)} ${nym`try`} ${ns.join(",") { n => n.toString() }}");
+--- settled
+(Block
+  (Class
+    ^catch:0
+    (Param ^try:10 Int)
+    (Get ^twice:11 (Fn Int (Block (Call * try:10 2)))))
+  (Class
+    ^Pair:1
+    (TypeParam ^try:12)
+    (Param ^first:14 try:12)
+    (Method ^catch:15 (Fn try:12 (Block first:14))))
+  (Interface ^Getter:2 (Get ^try:17 (Signature Int)))
+  (Class ^G:3 Getter:2 (Get ^try:19 (Fn Int (Block 7))))
+  (Let ^pick:4 (Fn (Let ^try:20 Int) Int (Block (Call + try:20 1))))
+  (Var ^try:5 4)
+  (Assign try:5 5)
+  (Let ^c:6 (Call new catch:0 2))
+  (Let ^g:7 Getter:2 (Call new G:3))
+  (Let
+    ^ns:8
+    (Call
+      (Call . (Call list 1 2) \map)
+      (Fn (Let ^try:21) (Block (Call * try:21 10)))))
+  (Call
+    (Call . console \log)
+    (Call
+      cat
+      (Call . c:6 \try)
+      " "
+      (Call . c:6 \twice)
+      " "
+      (Call (Call . (Call new (Call <> Pair:1 String) "p") \catch))
+      " "
+      (Call . g:7 \try)
+      " "
+      (Call pick:4 3)
+      " "
+      try:5
+      " "
+      (Call
+        (Call . ns:8 \join)
+        ","
+        (Fn (Let ^n:22) (Block (Call (Call . n:22 \toString)))))))
+  #void)
+log 2 4 p 7 4 5 10,20
 
 === an error's message: its type's words and public fields, or its own
 sealed interface AppError extends Error {}

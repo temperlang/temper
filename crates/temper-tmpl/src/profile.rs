@@ -3,7 +3,7 @@
 //! A backend's profile picks the shared lowerings it gets: the features
 //! it keeps natively, and how it writes generators.
 
-use crate::Program;
+use crate::{Builder, Program};
 
 /// A set of features a target keeps natively.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
@@ -63,8 +63,9 @@ impl Profile {
     }
 
     /// The program as the shared lowerings this profile picks leave it,
-    /// in their one order, or `None` where none changes it; each backend
-    /// then runs its own (cells, spilling, naming):
+    /// in their one order, on one copy renumbered once ([`Lowering`]), or
+    /// `None` where none changes it; each backend then runs its own
+    /// (cells, spilling, naming):
     ///
     /// 1. type-only errors run as written, or fail where they are
     ///    ([`crate::errors::settle`]);
@@ -84,23 +85,75 @@ impl Profile {
         use crate::declared_errors as errors;
         let exceptions = !self.native.contains(Features::ERROR_RESULTS);
         let switches = !self.native.contains(Features::SWITCH);
-        let mut lowered: Option<Program> = None;
-        // Each step on what the last left, where it's picked.
-        let mut step = |run: bool, lower: &dyn Fn(&Program) -> Result<Option<Program>, String>| {
-            if run {
-                if let Some(next) = lower(lowered.as_ref().unwrap_or(p))? {
-                    lowered = Some(next);
-                }
-            }
-            Ok::<(), String>(())
-        };
-        step(true, &|p| Ok(crate::errors::settle(p, self)))?;
-        step(exceptions, &errors::erase_params)?;
-        step(true, &|p| Ok(crate::nevers::lower(p, self)))?;
-        step(true, &|p| Ok(errors::drop_dead_handlers(p)))?;
-        step(true, &|p| crate::coroutines::lower(p, self.coroutines))?;
-        step(exceptions, &|p| Ok(errors::cause_panics(p)))?;
-        step(switches, &|p| Ok(crate::switches::to_if_chains(p)))?;
-        Ok(lowered)
+        let mut l = Lowering::new(p);
+        crate::errors::settle_in(&mut l, self);
+        if exceptions {
+            errors::erase_params_in(&mut l)?;
+        }
+        crate::nevers::lower_in(&mut l, self);
+        errors::drop_dead_handlers_in(&mut l);
+        crate::coroutines::lower_in(&mut l, self.coroutines)?;
+        if exceptions {
+            errors::cause_panics_in(&mut l);
+        }
+        if switches {
+            crate::switches::to_if_chains_in(&mut l, &|_| true);
+        }
+        Ok(l.finish())
+    }
+}
+
+/// A program as lowering steps leave it: the input until a step changes
+/// it, then one copy, which each later step edits in place, so a profile's
+/// steps copy and renumber the program once between them. A step reads
+/// the program as the last left it ([`Lowering::program`]), and takes
+/// [`Lowering::builder`] only to change it.
+pub struct Lowering<'a> {
+    input: &'a Program,
+    copy: Option<Builder>,
+}
+
+impl<'a> Lowering<'a> {
+    pub fn new(input: &'a Program) -> Lowering<'a> {
+        Lowering { input, copy: None }
+    }
+
+    /// Runs one step alone, as its own lowering.
+    pub fn run(input: &Program, step: impl FnOnce(&mut Lowering)) -> Option<Program> {
+        let mut l = Lowering::new(input);
+        step(&mut l);
+        l.finish()
+    }
+
+    /// Runs one step that may fail alone, as its own lowering.
+    pub fn try_run(
+        input: &Program,
+        step: impl FnOnce(&mut Lowering) -> Result<(), String>,
+    ) -> Result<Option<Program>, String> {
+        let mut l = Lowering::new(input);
+        step(&mut l)?;
+        Ok(l.finish())
+    }
+
+    /// The program as the steps so far left it.
+    pub fn program(&self) -> &Program {
+        self.copy.as_ref().map_or(self.input, Builder::program)
+    }
+
+    /// A builder on the program as the steps so far left it, copying the
+    /// input the first time.
+    pub fn builder(&mut self) -> &mut Builder {
+        let input = self.input;
+        self.copy
+            .get_or_insert_with(|| Builder::from_program(input.clone()))
+    }
+
+    /// The lowered program, its nodes renumbered, or `None` where no step
+    /// changed it.
+    pub fn finish(self) -> Option<Program> {
+        self.copy.map(|mut b| {
+            b.renumber();
+            b.finish()
+        })
     }
 }

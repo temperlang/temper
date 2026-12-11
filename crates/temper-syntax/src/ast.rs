@@ -19,7 +19,7 @@ use crate::lex::TokenKind;
 use crate::module::Json;
 use crate::names::{NameId, Names};
 use crate::operator::Operator;
-use crate::parse::{ParseErrorKind, Parsed, jump_before_comma};
+use crate::parse::{ParseErrorKind, Parsed, jump_before_comma, missing_operand};
 use crate::tree::{NodeId, NodeKind, Span, Tree};
 use crate::unpack::{Number, NumberWarning, decode_name, unpack_number, unpack_string};
 
@@ -204,9 +204,9 @@ pub enum Message {
     /// Ours: a comma after the operand of a `return`, `throw`, or `yield`,
     /// that jump, which ends before it, where Kotlin finds no argument.
     JumpBeforeComma(Operator),
-    /// Ours: `try` or `catch` as a name, which RFC 164 reserves, by its
-    /// operator.
-    ReservedWord(Operator),
+    /// Ours: a reserved word's operator missing its operand, as `try;`, or
+    /// `catch` where an operand goes.
+    MissingOperand(Operator),
     /// Ours: what follows `catch` isn't a block, or a name in parentheses
     /// and a block.
     CatchWithoutBlock,
@@ -220,6 +220,9 @@ pub enum Message {
     MissingSemicolon,
     /// Ours: `new` without arguments, as in `new C` or `new { k: v }`.
     NewWithoutArguments,
+    /// Ours: another message, at a reserved word or about its operator's
+    /// form, with a hint on spelling the word as a name, as nym`try`.
+    NymHint(Box<Message>, Operator),
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -247,12 +250,13 @@ impl Message {
             Message::UnclosedAngle(_) => "UnclosedAngle",
             Message::MissingOperator(..) => "MissingOperator",
             Message::JumpBeforeComma(_) => "JumpBeforeComma",
-            Message::ReservedWord(_) => "ReservedWord",
+            Message::MissingOperand(_) => "MissingOperand",
             Message::CatchWithoutBlock => "CatchWithoutBlock",
             Message::CatchWithoutName => "CatchWithoutName",
             Message::CatchBlockNotLast => "CatchBlockNotLast",
             Message::MissingSemicolon => "MissingSemicolon",
             Message::NewWithoutArguments => "NewWithoutArguments",
+            Message::NymHint(message, _) => message.template(),
         }
     }
 
@@ -262,6 +266,7 @@ impl Message {
             Message::Unparsable(production) => Some(production),
             Message::Int32OutOfBounds(n, _) | Message::Int64OutOfBounds(n) => Some(n),
             Message::MissingOperator(stray, _) => Some(stray),
+            Message::NymHint(message, _) => message.argument(),
             _ => None,
         }
     }
@@ -302,10 +307,7 @@ impl Message {
                 format!("Expected an operator or `{separator}` before `{stray}`")
             }
             Message::JumpBeforeComma(op) => jump_before_comma(*op),
-            Message::ReservedWord(op) => format!(
-                "`{}` is reserved, so it can't be a name; choose another",
-                op.info().text
-            ),
+            Message::MissingOperand(op) => missing_operand(*op),
             Message::CatchWithoutBlock => {
                 "Expected a block after `catch`, or a name in parentheses and a block, as in `catch (e) { … }`".into()
             }
@@ -318,6 +320,13 @@ impl Message {
             Message::MissingSemicolon => "Expected `;` between statements".into(),
             Message::NewWithoutArguments => {
                 "`new` takes a class then arguments, as `new C(x)`".into()
+            }
+            Message::NymHint(message, op) => {
+                let word = op.info().text;
+                format!(
+                    "{} (`{word}` is reserved; as a name, write nym`{word}`)",
+                    message.text()
+                )
             }
         }
     }
@@ -345,6 +354,7 @@ pub fn build(parsed: &Parsed) -> Ast {
     diagnostics.extend((parsed.errors().iter()).filter_map(|e| {
         let message = match e.kind {
             ParseErrorKind::JumpBeforeComma => Message::JumpBeforeComma(e.op),
+            ParseErrorKind::MissingOperand => Message::MissingOperand(e.op),
             _ => return None,
         };
         Some(Diagnostic {
@@ -363,6 +373,9 @@ pub fn build(parsed: &Parsed) -> Ast {
     };
     let root = run(&mut g, &mut lift, parsed, code, top, false);
     let metadata = metadata.map(|node| run(&mut g, &mut lift, parsed, Some(node), top, true));
+    for d in &mut lift.diagnostics {
+        add_nym_hint(parsed, d);
+    }
     Ast {
         tree: lift.tree,
         root,
@@ -372,6 +385,33 @@ pub fn build(parsed: &Parsed) -> Ast {
         values: lift.values,
         names: g.names,
         diagnostics: lift.diagnostics,
+    }
+}
+
+/// Adds the hint on writing a reserved word as a name, nym`try`, to an
+/// error at a bare `try` or `catch`, where a name may have been meant, or
+/// about one's form: `try` missing its operand, or `catch` its handler.
+fn add_nym_hint(parsed: &Parsed, d: &mut Diagnostic) {
+    if d.level != Level::Error {
+        return;
+    }
+    let about = match &d.message {
+        Message::MissingOperand(op) => Some(*op),
+        Message::CatchWithoutBlock | Message::CatchWithoutName => Some(Operator::Catch),
+        _ => None,
+    };
+    let tokens = parsed.tokens();
+    let first = tokens.partition_point(|t| t.start < d.span.start);
+    // Not a member's name after a dot, which may be neither operator.
+    let at = (tokens[first..].iter())
+        .take_while(|t| t.start == d.span.start)
+        .filter(|t| t.kind == TokenKind::Word && !t.synthetic && (t.may_prefix || t.may_infix))
+        .find_map(|&t| {
+            let ops = Operator::matching_all(parsed.token_text(t), t.kind);
+            (ops.prefix.iter().chain(ops.infix.iter())).find(|op| op.info().reserved)
+        });
+    if let Some(op) = about.or(at) {
+        d.message = Message::NymHint(Box::new(d.message.clone()), op);
     }
 }
 
@@ -694,10 +734,17 @@ impl Lift {
                     end: last.span.end,
                 };
                 let origin = first.node;
-                let index = self.diagnostics.len() as u32;
+                // The parse step may have said the same, as for `try;`.
+                let same = |d: &Diagnostic| d.message == *message && d.span == span;
+                let index = match self.diagnostics.iter().position(same) {
+                    Some(index) => index as u32,
+                    None => {
+                        self.report(Level::Error, message.clone(), span);
+                        self.diagnostics.len() as u32 - 1
+                    }
+                };
                 self.add(NodeKind::Error, span, index, &[], origin);
                 items.push(NodeId(self.tree.len() as u32 - 1));
-                self.report(Level::Error, message.clone(), span);
                 Some(i + 1)
             }
         }
@@ -732,22 +779,6 @@ impl Lift {
                     }
                     Leaf::Token(part) => {
                         let text = g.part_text(&g.parts[*part as usize]);
-                        // RFC 164 reserves `try` and `catch`, which the
-                        // adapter reads as names where a name goes, so
-                        // the rest parses, in a leaf rather than their
-                        // operators; a member's after a dot is a symbol,
-                        // not a name.
-                        let reserved = match text {
-                            "try" => Some(Operator::Try),
-                            "catch" => Some(Operator::Catch),
-                            _ => None,
-                        };
-                        let in_leaf = (g.parts[..*part as usize].iter().rev())
-                            .find(|p| p.kind != PartKind::Token)
-                            .is_some_and(|p| p.kind == PartKind::Open && p.op == Operator::Leaf);
-                        if let Some(op) = reserved.filter(|_| in_leaf) {
-                            self.report(Level::Error, Message::ReservedWord(op), at);
-                        }
                         match decode_name(text) {
                             Some(name) => {
                                 let name = g.names.intern(&name);

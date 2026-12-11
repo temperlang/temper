@@ -19,7 +19,7 @@ use crate::decls::{DeclKind, Facts};
 use crate::ids::{DeclId, NodeId, Span, TypeId};
 use crate::nodes::Flags;
 use crate::schema::{Kind, Node};
-use crate::{Builder, Program};
+use crate::{Builder, Lowering, Program};
 use std::collections::HashMap;
 
 /// How a backend writes generator literals, as Kotlin's
@@ -60,9 +60,15 @@ pub enum CoroutineStrategy {
 /// `None` where nothing changes. Fails, saying why, on what it doesn't
 /// cover yet.
 pub fn lower(p: &Program, strategy: CoroutineStrategy) -> Result<Option<Program>, String> {
+    Lowering::try_run(p, |l| lower_in(l, strategy))
+}
+
+/// [`lower`], as a step of a [`Lowering`].
+pub fn lower_in(l: &mut Lowering, strategy: CoroutineStrategy) -> Result<(), String> {
     if strategy == CoroutineStrategy::TranslateToGenerator {
-        return Ok(None);
+        return Ok(());
     }
+    let p = l.program();
     let mut literals = Vec::new();
     for m in &p.modules {
         for root in m.roots() {
@@ -76,12 +82,12 @@ pub fn lower(p: &Program, strategy: CoroutineStrategy) -> Result<Option<Program>
         }
     }
     if literals.is_empty() {
-        return Ok(None);
+        return Ok(());
     }
-    let mut b = Builder::from_program(p.clone());
-    let helpers = Helpers::find(b.program())?;
+    let helpers = Helpers::find(p)?;
+    let b = l.builder();
     for literal in literals {
-        to_state_machine(&mut b, &helpers, literal)?;
+        to_state_machine(b, &helpers, literal)?;
     }
     // Every literal's captures, which moving code into steps changes.
     let mut all = Vec::new();
@@ -99,8 +105,7 @@ pub fn lower(p: &Program, strategy: CoroutineStrategy) -> Result<Option<Program>
         let captures = crate::analysis::captures(b.program(), id);
         b.set_captures(decl, &captures);
     }
-    b.renumber();
-    Ok(Some(b.finish()))
+    Ok(())
 }
 
 /// Visits children before parents, so inner literals come first.

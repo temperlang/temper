@@ -679,9 +679,10 @@ one per CPU, four at most, by default.
 ## 🚨Breaking change: `try` and `catch` are reserved
 
 `try` and `catch` are now operators, as `throw` already was, for the
-declared errors RFC 164 proposes, so they can't name a variable,
-function, parameter, or member, though a name after a `.`, as in
-`promise.catch`, still reads as one. A `try` whose errors an `orelse`
+declared errors RFC 164 proposes, and reserved words, so they can't
+name a variable, function, type, parameter, or member: that's a syntax
+error, whose message suggests nym`try` or nym`catch`, which can. After
+a `.`, as in `promise.catch`, they're still members' names. A `try` whose errors an `orelse`
 or `catch` around it all handle marks nothing that propagates, so it's
 an error, as in `try f() orelse 0` (`try` binds tighter) or `do { try
 f() } orelse 0`; write `try (f() orelse g())` to cover the fallback. A

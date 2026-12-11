@@ -154,7 +154,7 @@ pub fn level_name(level: Level) -> &'static str {
 /// or the grammar's message's for a syntax error.
 pub fn template(message: &Message) -> String {
     let debug = match message {
-        Message::Syntax(m) => format!("{m:?}"),
+        Message::Syntax(m) => return m.template().to_string(),
         m => format!("{m:?}"),
     };
     debug

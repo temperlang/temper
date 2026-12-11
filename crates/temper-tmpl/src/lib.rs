@@ -81,7 +81,7 @@ pub use ids::{DeclId, FileId, NodeId, SourceFile, Span, StrId, TypeId};
 #[cfg(feature = "work-count")]
 pub use nodes::kids_read;
 pub use nodes::{Flags, Kids, Nodes};
-pub use profile::{Features, Profile};
+pub use profile::{Features, Lowering, Profile};
 pub use qname::{QName, QNames};
 pub use same::difference;
 pub use schema::{Kind, Node};

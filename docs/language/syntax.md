@@ -433,10 +433,11 @@ Catch := Expr "catch" "(" LeftName ")" StmtBlock
 ```
 
 `try`, `throw`, and `catch` are operators. `try` and `catch` are
-reserved: either where a name goes is an error, as a declaration's,
-member's, type parameter's, or parameter's name (a block's, as `{ try
-=> … }`, too), or an assignment's target, though after a `.`, as in
-`promise.catch`, either reads as a member's name.
+reserved words: they're never names, so spelling a declaration,
+member, type parameter, parameter (a block's too, as `{ try => … }`),
+or assignment target `try` or `catch` is a syntax error, whose message
+suggests nym`try` or nym`catch`, the name spelled so. After a `.`
+they're members' names, as `promise.catch`, with no escape needed.
 
 How they're typed, for now:
 
@@ -1172,7 +1173,7 @@ RegularDot := Expr ("." | "?.") SymbolValue?
 #### Syntax for *ReservedWord*
 
 ```ebnf
-ReservedWord := "nym" | "this" | "super"
+ReservedWord := "nym" | "this" | "super" | "try" | "catch"
 ```
 
 #### Syntax for *SpecialDot*

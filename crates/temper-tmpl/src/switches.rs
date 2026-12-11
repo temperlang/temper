@@ -12,7 +12,7 @@ use crate::decls::DeclKind;
 use crate::ids::{DeclId, NodeId, Span, TypeId};
 use crate::ops::Op;
 use crate::schema::Node;
-use crate::{Builder, Program};
+use crate::{Builder, Lowering, Program};
 
 /// The program with each `Switch` made `if`s, or `None` where it has
 /// none.
@@ -23,6 +23,12 @@ pub fn to_if_chains(p: &Program) -> Option<Program> {
 /// [`to_if_chains`] for the `Switch`es that `which` picks, as a backend
 /// whose own `switch` takes only some scrutinees (Java's, no `long`).
 pub fn to_if_chains_where(p: &Program, which: &dyn Fn(NodeId) -> bool) -> Option<Program> {
+    Lowering::run(p, |l| to_if_chains_in(l, which))
+}
+
+/// [`to_if_chains_where`], as a step of a [`Lowering`].
+pub fn to_if_chains_in(l: &mut Lowering, which: &dyn Fn(NodeId) -> bool) {
+    let p = l.program();
     let mut found = Vec::new();
     for m in &p.modules {
         for &root in (m.items.iter().chain(&m.test_items).chain(&m.tests))
@@ -34,14 +40,12 @@ pub fn to_if_chains_where(p: &Program, which: &dyn Fn(NodeId) -> bool) -> Option
     }
     found.retain(|&(switch, _)| which(switch));
     if found.is_empty() {
-        return None;
+        return;
     }
-    let mut b = Builder::from_program(p.clone());
+    let b = l.builder();
     for (switch, owner) in found {
-        lower(&mut b, switch, owner);
+        lower(b, switch, owner);
     }
-    b.renumber();
-    Some(b.finish())
 }
 
 /// Finds the `Switch`es under `id`, each with the function (or module)
