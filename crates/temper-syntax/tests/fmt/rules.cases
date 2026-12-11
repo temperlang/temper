@@ -310,6 +310,17 @@ if (a) {
   , b);
 }
 
+=== a multi-quoted string whose `:` line ends in a string: what follows stays off that line
+let t = f(q"""
+"a
+      :c"a ${ b } c"
+  , b);
+--- formatted
+let t = f(q"""
+  "a
+  :c"a ${b} c"
+, b);
+
 === a multi-quoted string starting its line, as a list item: its lines under the quotes
 let s = f(
   """

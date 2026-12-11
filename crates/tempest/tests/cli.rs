@@ -7,8 +7,14 @@ use std::process::Command;
 
 /// Runs `temper`, giving its exit code, stdout and stderr.
 fn tempest(args: &[&str]) -> (i32, String, String) {
+    tempest_with(args, &[])
+}
+
+/// [`tempest`] with more environment variables.
+fn tempest_with(args: &[&str], vars: &[(&str, &str)]) -> (i32, String, String) {
     let output = Command::new(env!("CARGO_BIN_EXE_temper"))
         .args(args)
+        .envs(vars.iter().copied())
         .output()
         .unwrap();
     let text = |b: Vec<u8>| String::from_utf8(b).unwrap();
@@ -265,6 +271,19 @@ fn with_library(test: &str, files: &[(&str, &str)], f: impl FnOnce(&str)) {
     }
     f(&dir.to_string_lossy());
     let _ = fs::remove_dir_all(&dir);
+}
+
+/// `name`, `/`-separated, under `dir`, as diagnostics name it: with `/`
+/// between all its parts, on Windows too.
+fn slashed_path(dir: &str, name: &str) -> String {
+    format!("{}/{name}", dir.replace('\\', "/"))
+}
+
+/// `name`, `/`-separated, under `dir`, as `temper fmt` lists it: with the
+/// platform's separators (on Windows, `dir.join("a/b")` would keep the `/`).
+fn native_path(dir: &Path, name: &str) -> String {
+    let path = (name.split('/')).fold(dir.to_path_buf(), |path, part| path.join(part));
+    path.to_string_lossy().to_string()
 }
 
 #[test]
@@ -831,7 +850,10 @@ fn build_writes_only_what_changed() {
             .map(|(p, _)| p)
             .collect();
         let manifest = py.join(".temper-manifest");
-        let expected = [&manifest, &generated].map(|p| p.to_string_lossy().into_owned());
+        let expected = [
+            manifest.to_string_lossy().into_owned(),
+            native_path(&py, "a/a/a.py"),
+        ];
         assert_eq!(changed, expected.iter().collect::<Vec<_>>());
         assert_eq!(after.len(), before.len());
         let text = fs::read_to_string(&generated).unwrap();
@@ -1031,7 +1053,7 @@ fn typed_config_errors() {
         ("a.temper", "export let a = 1;\n"),
     ];
     with_library("typed-config-errors", &files, |dir| {
-        let path = format!("{dir}/config.temper.md");
+        let path = slashed_path(dir, "config.temper.md");
         let expected = [
             format!(
                 "{path}:2:44: error: JavaConfig has no property `pacakge`; did you mean \
@@ -1111,7 +1133,7 @@ fn hostile_config_names_are_errors() {
         ("a.temper", "export let a = 1;\n"),
     ];
     with_library("hostile-config-names", &files, |dir| {
-        let path = format!("{dir}/config.temper.md");
+        let path = slashed_path(dir, "config.temper.md");
         let expected = [
             "2:56: error: CSharpConfig's `rootNamespace` is a C# namespace, as \
              `Example.Geometry`, not `../../../escape`",
@@ -1180,7 +1202,7 @@ fn hostile_versions_and_metadata_are_errors() {
         ("a.temper", "export let a = 1;\n"),
     ];
     with_library("hostile-versions", &files, |dir| {
-        let path = format!("{dir}/config.temper.md");
+        let path = slashed_path(dir, "config.temper.md");
         let expected = [
             format!(
                 "{path}:2:16: error: `version` is a version, as `1.2.3` or `1.2.3-beta.1`, \
@@ -1202,14 +1224,15 @@ fn hostile_versions_and_metadata_are_errors() {
     });
 }
 
-/// Every file's path under a directory, if it's there.
+/// Every file's path under a directory, if it's there, with `/` between
+/// its parts, on Windows too, so a test can look for `a/b` in them.
 #[allow(dead_code)] // Unless every backend is left out.
 fn files_under(dir: &Path, out: &mut Vec<String>) {
     for entry in fs::read_dir(dir).into_iter().flatten().flatten() {
         let path = entry.path();
         match path.is_dir() {
             true => files_under(&path, out),
-            false => out.push(path.to_string_lossy().into_owned()),
+            false => out.push(path.to_string_lossy().replace('\\', "/")),
         }
     }
 }
@@ -1938,7 +1961,9 @@ fn test_a_library_in_java() {
 /// `TEMPER_REQUIRE_CHECKERS`), with a second library, `b`, using `a`:
 /// both libraries' tests build in one MSBuild run over one solution, so
 /// each project, `a`'s, std's, and temper-core's among them, builds
-/// once, and run in one `dotnet test`.
+/// once, and run in one `dotnet test`, even from a shell that sets
+/// `Platform`, as Visual Studio's developer prompts do (`x64`), which
+/// MSBuild would take for the solution's platform.
 #[test]
 #[cfg(feature = "csharp")]
 fn test_a_library_in_csharp() {
@@ -1951,7 +1976,7 @@ fn test_a_library_in_csharp() {
         B_TEMPER,
     ];
     with_library("csharp-tests", &files, |dir| {
-        let (code, out, err) = tempest(&["test", "-b", "csharp", dir]);
+        let (code, out, err) = tempest_with(&["test", "-b", "csharp", dir], &[("Platform", "x64")]);
         if tools_missing("csharp", &format!("{out}{err}")) {
             return;
         }
@@ -2942,7 +2967,7 @@ fn fmt() {
     fs::write(dir.join("sub/.gitignore"), "build/\n").unwrap();
     fs::write(dir.join("sub/build/f.temper"), messy).unwrap();
     fs::write(dir.join("notes.txt"), messy).unwrap();
-    let path = |name: &str| dir.join(name).to_string_lossy().to_string();
+    let path = |name: &str| native_path(&dir, name);
     let read = |name: &str| fs::read_to_string(dir.join(name)).unwrap();
 
     let (code, out, err) = tempest(&["fmt", "--check", &path("")]);
@@ -3122,7 +3147,7 @@ fn fmt_files() {
     let dir = std::env::temp_dir().join(format!("tempest-cli-{}-fmt-files", std::process::id()));
     let _ = fs::remove_dir_all(&dir);
     fs::create_dir_all(&dir).unwrap();
-    let path = |name: &str| dir.join(name).to_string_lossy().to_string();
+    let path = |name: &str| native_path(&dir, name);
     let read = |name: &str| fs::read(dir.join(name)).unwrap();
     fs::write(dir.join("crlf.temper"), "let x=1;\r\nf(a,b,);").unwrap();
     fs::write(dir.join("binary.temper"), b"let x = \"\xff\";\n").unwrap();
@@ -3239,7 +3264,7 @@ fn fmt_ignorefile() {
     ] {
         fs::write(dir.join(name), text).unwrap();
     }
-    let path = |name: &str| dir.join(name).to_string_lossy().to_string();
+    let path = |name: &str| native_path(&dir, name);
     let ignorefile = path(".fmtignore");
 
     let (code, out, err) = tempest(&["fmt", "--check", "--ignorefile", &ignorefile, &path("")]);
@@ -3514,7 +3539,7 @@ fn fmt_ignores_and_named_directories() {
     }
     fs::write(dir.join("proj/.fmtignore"), "/a/\n").unwrap();
     fs::write(dir.join("proj/.gitignore"), "src/gen/\n").unwrap();
-    let path = |name: &str| dir.join(name).to_string_lossy().to_string();
+    let path = |name: &str| native_path(&dir, name);
     let ignorefile = path("proj/.fmtignore");
 
     let (code, out, err) = tempest(&[

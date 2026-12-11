@@ -16,7 +16,9 @@ use std::collections::{HashMap, HashSet};
 /// The tokens to lay out (not space or synthetic tokens), and for each,
 /// whether the space before it is code's, which the formatter may change,
 /// or a string's (including a `\u{...}` escape's), which it keeps, and
-/// whether it's in a string (as in a `${...}` hole).
+/// whether a string is still open after it (as in a `${...}` hole, or a
+/// multi-quoted string's `:` line, where even a string's closing quote is
+/// inside the multi-quoted one).
 pub(super) fn code_gaps(source: &str, lexed: &[Token]) -> (Vec<Token>, Vec<bool>, Vec<bool>) {
     #[derive(PartialEq)]
     enum Frame {
@@ -32,7 +34,6 @@ pub(super) fn code_gaps(source: &str, lexed: &[Token]) -> (Vec<Token>, Vec<bool>
         if t.synthetic.is_none() {
             tokens.push(t);
             gaps.push(frames.last() == Some(&Frame::Code));
-            in_string.push(strings > 0);
         }
         let text = t.text(source);
         match t.kind {
@@ -64,6 +65,9 @@ pub(super) fn code_gaps(source: &str, lexed: &[Token]) -> (Vec<Token>, Vec<bool>
                 frames.pop();
             }
             _ => {}
+        }
+        if t.synthetic.is_none() {
+            in_string.push(strings > 0);
         }
     }
     (tokens, gaps, in_string)
@@ -432,7 +436,17 @@ impl<'a> Formatter<'a> {
         let actual = (next.start - line_start) as i32 - range.margin;
         let breaks_end = line_start.max(start) as usize;
         if both_code && previous.is_some() {
-            let breaks = gap[..breaks_end - start as usize].matches('\n').count();
+            let mut breaks = &gap[..breaks_end - start as usize];
+            // A `\r` ending the token before (as a multi-quoted string's
+            // first line's lexes) ends its line with this `\n`, as a
+            // `\n` ending the token would.
+            if source[..start as usize].ends_with('\r') {
+                if let Some(rest) = breaks.strip_prefix('\n') {
+                    self.out.push('\n');
+                    breaks = rest;
+                }
+            }
+            let breaks = breaks.matches('\n').count();
             // Blank lines are the author's; a run counts as one.
             let blank = breaks.saturating_sub(1).min(1);
             let newline = newline_of(gap);

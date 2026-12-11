@@ -39,11 +39,15 @@ pub const TOOLS: Tools = Tools {
 const BUILD: &str = ".build";
 
 /// A `dotnet` command, quiet about telemetry and its logo, in `dir`.
+/// Without `Platform`, which Visual Studio's developer prompts set (as
+/// `x64`), and which MSBuild would take as the platform to build, which
+/// `Tests.sln`'s projects, `Any CPU`, don't have.
 fn dotnet(dir: &Path) -> Command {
     let mut command = Command::new(tool("DOTNET", "dotnet"));
     command
         .env("DOTNET_CLI_TELEMETRY_OPTOUT", "1")
         .env("DOTNET_NOLOGO", "1")
+        .env_remove("Platform")
         .current_dir(dir);
     command
 }

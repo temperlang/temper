@@ -122,6 +122,13 @@ fn crlf_files_keep_their_line_breaks() {
         // CRLF if the file has any.
         ("a=1;\r\nb=2;\nc=3;\n", "a = 1;\r\nb = 2;\nc = 3;\r\n"),
         ("a=1;\nb=2;\r\n", "a = 1;\nb = 2;\r\n"),
+        // A blank line after a multi-quoted string's first line, whose
+        // `\r` lexes as the string's, as a `\n` would.
+        (
+            "let s = \"\"\"\r\n\r\n  \"a\r\n;\r\n",
+            "let s = \"\"\"\r\n\r\n  \"a\r\n;\r\n",
+        ),
+        ("\"\"\"\r\n\r\n\n\"f", "\"\"\"\r\n\r\n\r\n\"f"),
     ];
     for (input, expected) in standalone {
         assert_eq!(
