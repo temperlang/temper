@@ -47,7 +47,7 @@ public final class MyersDiffGlobal {
         return formatted;
     }
 
-    public static <T> Patch<T> diff(List<T> left, List<T> right, BiPredicate<T, T> eq) {
+    public static <T extends @Nullable Object> Patch<T> diff(List<T> left, List<T> right, BiPredicate<T, T> eq) {
         int leftLength = left.size();
         int rightLength = right.size();
         int reachedRowLength = leftLength + 1;

@@ -349,7 +349,9 @@ qname their variant's table's ([above](#level-3-connected-declarations)).
    function-scoped target may **share** the name of a local of the same
    function whose live range doesn't overlap its own, if neither is
    captured. Otherwise the first candidate takes the **shortest
-   suffix** that's free: `x2`, `x3`, ….
+   suffix** that's free: `x2`, `x3`, …. Module-level numbering resumes
+   where the last declaration of that name left off, so many of one
+   name take linear time.
 6. **Exports are never suffixed:** two exports with one output name are
    one error, reported once. The same holds for user code's connected
    and `@keep` declarations, since host code calls them by name

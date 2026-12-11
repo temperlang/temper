@@ -11,9 +11,16 @@
 //! A run expected to fail (`expectRunFailure = true`) may say, in a
 //! ```` ```panic ```` block, the message it must panic with
 //! ([`Test::expected_panic`]), which tempest's backend tests check.
+//! A test whose build reports errors fails unless its metadata's
+//! `allowedErrors = setOf(…)` names each one's template
+//! ([`Test::allowed_errors`], [`unexpected_errors`]), as Kotlin's
+//! `checkStaticErrors`: tempest translates past errors, so output alone
+//! could pass with broken code. A named template the build doesn't
+//! report fails it too, so the list doesn't go stale.
 //!
 //! No dependencies, so the frontend and every backend can use it.
 
+use std::collections::HashSet;
 use std::fs;
 use std::path::{Path, PathBuf};
 
@@ -221,6 +228,12 @@ impl Test {
         self.main_text().contains("runAsTest = true")
     }
 
+    /// The error templates its build may report, from its metadata's
+    /// `allowedErrors` ([`allowed_errors`]).
+    pub fn allowed_errors(&self) -> Vec<String> {
+        allowed_errors(&self.main_text())
+    }
+
     /// The tests a run as tests expects to fail, each its name and text
     /// its failure's cause contains, from its metadata's
     /// `expectedFailures = mapOf("name" to """cause""", …)`.
@@ -261,6 +274,56 @@ pub fn expected_failures(main: &str) -> Vec<(String, String)> {
             found.push((unquote(name), unquote(cause)));
         }
     }
+    found
+}
+
+/// The error templates a main file's metadata allows its build to
+/// report, as Kotlin's `allowedErrors = setOf(…)` names them, a quoted
+/// name or `MessageTemplate.Name.name` each, on `@meta:arg` lines.
+pub fn allowed_errors(main: &str) -> Vec<String> {
+    let args: Vec<&str> = (main.lines())
+        .filter_map(|l| l.trim().strip_prefix("@meta:arg"))
+        .collect();
+    let args = args.join("\n");
+    let Some(at) = args.find("allowedErrors") else {
+        return Vec::new();
+    };
+    let rest = &args[at..];
+    let Some(open) = rest.find("setOf(") else {
+        return Vec::new();
+    };
+    let rest = &rest[open + "setOf(".len()..];
+    let set = &rest[..rest.find(')').unwrap_or(rest.len())];
+    (set.split(','))
+        .map(|s| s.trim().trim_matches('"'))
+        .map(|s| s.strip_prefix("MessageTemplate.").unwrap_or(s))
+        .map(|s| s.strip_suffix(".name").unwrap_or(s))
+        .filter(|s| !s.is_empty())
+        .map(str::to_string)
+        .collect()
+}
+
+/// The errors of a build, each its template and its text, that
+/// `allowed` doesn't name, each as `Template: text`, then the templates
+/// `allowed` names that it doesn't report, which are stale, for a
+/// harness to fail on.
+pub fn unexpected_errors(
+    allowed: &[String],
+    errors: impl IntoIterator<Item = (String, String)>,
+) -> Vec<String> {
+    let mut reported = HashSet::new();
+    let mut found = Vec::new();
+    for (template, text) in errors {
+        match allowed.contains(&template) {
+            true => _ = reported.insert(template),
+            false => found.push(format!("{template}: {text}")),
+        }
+    }
+    found.extend(
+        (allowed.iter())
+            .filter(|a| !reported.contains(*a))
+            .map(|a| format!("{a}: allowed, but not reported")),
+    );
     found
 }
 
@@ -406,6 +469,37 @@ mod tests {
                     .to_string()
             )]
         );
+    }
+
+    #[test]
+    fn allowed_errors_of_metadata() {
+        let main = "@meta:arg allowedErrors = setOf(\n@meta:arg     \"BecauseNameUndeclared\",\n\
+                    @meta:arg     MessageTemplate.IllegalAssignment.name,\n@meta:arg ),\n\
+                    @meta:arg expectRunFailure = true,\n";
+        let allowed = allowed_errors(main);
+        assert_eq!(allowed, ["BecauseNameUndeclared", "IllegalAssignment"]);
+        assert!(allowed_errors("@meta:arg runAsTest = true\n").is_empty());
+        let errors = [
+            (
+                "IllegalAssignment".to_string(),
+                "x is not a var".to_string(),
+            ),
+            (
+                "UndeclaredName".to_string(),
+                "y has not been declared".to_string(),
+            ),
+        ];
+        // An error not allowed, and an allowance the build doesn't use,
+        // which is stale.
+        assert_eq!(
+            unexpected_errors(&allowed, errors),
+            [
+                "UndeclaredName: y has not been declared",
+                "BecauseNameUndeclared: allowed, but not reported",
+            ]
+        );
+        let broken = test("semantics/broken").unwrap();
+        assert_eq!(broken.allowed_errors(), ["CannotAssign", "UndeclaredName"]);
     }
 
     #[test]

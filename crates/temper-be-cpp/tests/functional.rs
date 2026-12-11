@@ -13,7 +13,8 @@
 //! shared programs (`crates/temper-be-testkit/programs/`), which cover
 //! operators, jumps, module state, string order, nullables, and classes beyond
 //! those tests, and on programs of C++'s own: names C++ takes
-//! ([`HIDING`]), a nullable result discarded ([`DISCARDED`]),
+//! ([`HIDING`]), a nullable result discarded ([`DISCARDED`]), writes
+//! to module state under one lock ([`LOCK_RUNS`]),
 //! `Float64.toString` across its range ([`FLOAT_FORMAT`]), and objects
 //! a call frees while it runs ([`LIFETIMES`]).
 //!
@@ -122,6 +123,16 @@ const HIDING: &str = "# Hiding
     let xs = [\"x\"];
     let ys = [\"y\"];
     console.log(\"${quoted(std)} ${swap(xs, ys)} ${move(xs)}\");
+";
+
+/// A write to module state, then a local whose initializer calls: the
+/// write takes the lock alone, once, and the call runs outside it.
+const LOCK_RUNS: &str = "# Lock runs
+
+    var count = 0;
+    let g(): Int { count }
+    export let f(): Int { count = count + 1; let x = g(); x }
+    console.log(f().toString());
 ";
 
 /// A nullable result discarded where tmpl knows it isn't null (Wherewith's
@@ -391,6 +402,12 @@ fn cases() -> Vec<Case> {
         "discarded.temper.md",
         DISCARDED,
         vec!["ok 3".into()],
+    ));
+    cases.push(Case::inline(
+        "lock-runs",
+        "lock-runs.temper.md",
+        LOCK_RUNS,
+        vec!["1".into()],
     ));
     cases.push(Case::inline(
         "float-format",
@@ -1970,14 +1987,18 @@ fn co_await_interop() {
 
 /// A static's accessor and an instance method of its name don't clash:
 /// the method takes another name (`unit2()`), as the naming pass gives
-/// it, so the class compiles.
+/// it, so the class compiles. The frontend rejects such a class
+/// (`StaticAndInstanceMember`), but the build goes on past that.
 #[test]
 fn static_accessor_and_method_of_its_name() {
     kit::with_stack(|| {
         let text = "    export class Rect {\n      public static unit = 1;\n      \
                     public unit(): Int { 2 }\n    }\n"
             .to_string();
-        let case = Case::inline("clash", "clash.temper.md", text, Vec::new());
+        let case = Case {
+            allowed_errors: vec!["StaticAndInstanceMember".into()],
+            ..Case::inline("clash", "clash.temper.md", text, Vec::new())
+        };
         let files = generate(&case);
         let header = (files.iter())
             .find(|f| f.path.ends_with("init.hpp"))

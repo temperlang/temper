@@ -340,7 +340,7 @@ impl Translator<'_> {
         let lineage = ancestors(p, decl);
         let mut inherited: Vec<(DeclId, DeclId, bool)> = Vec::new();
         for &a in &lineage {
-            let Some(&node) = self.class_nodes.get(&a) else {
+            let Some(&node) = self.whole.class_nodes.get(&a) else {
                 // Another library's: its members as its `uses` section
                 // declares them, taken as abstract, since nothing here
                 // forwards to their bodies, which C++ inherits as they are.
@@ -615,7 +615,7 @@ impl Translator<'_> {
                     let f = tree::Function {
                         result: self.ty(result)?,
                         params: ps,
-                        constant: !self.mutating.contains(&name),
+                        constant: !self.whole.mutating.contains(&name),
                         ..tree::Function::default()
                     };
                     let bare = bare(p, self.names, d);
@@ -663,7 +663,7 @@ impl Translator<'_> {
                     exported: true,
                     result: ty.clone(),
                     name: format!("{class_name}::get_{name}"),
-                    constant: !self.mutating.contains(&name),
+                    constant: !self.whole.mutating.contains(&name),
                     body: vec![Stmt::Return(Some(field.clone()))],
                     ..tree::Function::default()
                 };
@@ -738,7 +738,7 @@ impl Translator<'_> {
             if defs.iter().all(|e| e.1 == winner || above.contains(&e.0)) {
                 continue;
             }
-            let Some(&node) = self.class_nodes.get(&owner) else {
+            let Some(&node) = self.whole.class_nodes.get(&owner) else {
                 continue;
             };
             let (Node::Class { members, .. } | Node::Interface { members, .. }) = p.nodes.get(node)
@@ -777,7 +777,7 @@ impl Translator<'_> {
                 result: self.ty(result)?,
                 name: format!("{class_name}::{bare}"),
                 params: ps,
-                constant: !self.mutating.contains(&k.0),
+                constant: !self.whole.mutating.contains(&k.0),
                 body: vec![match result == TypeId::VOID {
                     true => Stmt::Expr(call),
                     false => Stmt::Return(Some(call)),

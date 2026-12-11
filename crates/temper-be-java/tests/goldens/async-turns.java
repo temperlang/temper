@@ -15,6 +15,7 @@ import temper.core.Generator;
 import temper.core.Generator.DoneResult;
 import temper.core.Generator.Result;
 import temper.core.Generator.ValueResult;
+import temper.core.LateInit;
 import temper.core.Nullable;
 
 public final class AsyncTurnsGlobal {
@@ -50,7 +51,7 @@ public final class AsyncTurnsGlobal {
         return pb;
     }
 
-    static <T> Generator<T> generated(Supplier<Generator<T>> make) {
+    static <T extends @Nullable Object> Generator<T> generated(Supplier<Generator<T>> make) {
         return make.get();
     }
 
@@ -100,7 +101,7 @@ public final class AsyncTurnsGlobal {
         return generated(fn);
     }
 
-    static <T> Generator<T> startedAt(int start, IntFunction<Generator<T>> make) {
+    static <T extends @Nullable Object> Generator<T> startedAt(int start, IntFunction<Generator<T>> make) {
         return make.apply(start);
     }
 
@@ -244,10 +245,9 @@ public final class AsyncTurnsGlobal {
             final KCell k = new KCell();
             k.value = 0;
             class AwaitedCell {
-                @Nullable CompletableFuture<Integer> value;
+                @LateInit CompletableFuture<Integer> value;
             }
             final AwaitedCell awaited = new AwaitedCell();
-            awaited.value = null;
             Function<Generator<Optional<? super Object>>, Result<Optional<? super Object>>> convertedCoroutine = generator -> {
                 while (true) {
                     int caseIndexLocal = caseIndex.value;
@@ -302,10 +302,9 @@ public final class AsyncTurnsGlobal {
             final KCell k = new KCell();
             k.value = 0;
             class AwaitedCell {
-                @Nullable CompletableFuture<Integer> value;
+                @LateInit CompletableFuture<Integer> value;
             }
             final AwaitedCell awaited = new AwaitedCell();
-            awaited.value = null;
             Function<Generator<Optional<? super Object>>, Result<Optional<? super Object>>> convertedCoroutine = generator -> {
                 while (true) {
                     int caseIndexLocal = caseIndex.value;

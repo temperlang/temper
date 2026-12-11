@@ -143,6 +143,7 @@ pub fn parse(source: &str, kind: SourceKind) -> Parsed {
             span: None,
             open: 0,
             tokens: 0,
+            same_below: 0,
         }],
         tree: Tree::new(),
         adapted,
@@ -186,6 +187,11 @@ struct Element {
     /// How many of its children are tokens, so a long list's commas
     /// needn't count them again each time.
     tokens: u32,
+    /// How many elements right below it look the same to [`can_nest`],
+    /// set once another element is pushed on it, after which it doesn't
+    /// change. Scans down the stack skip such runs, as in a long chain of
+    /// `&&` or `else if`, which nests to the right, a level each.
+    same_below: u32,
 }
 
 /// What [`can_nest`] needs to know about a node, built or not.
@@ -324,10 +330,15 @@ impl Parser {
 
     /// The innermost open bracket on the stack.
     fn bracket(&self) -> Option<Shape> {
-        (0..self.stack.len())
-            .rev()
-            .find(|&i| self.stack[i].op.is_bracket() && self.element_needs_close(i))
-            .map(|i| self.at(i))
+        let mut j = self.stack.len();
+        while j > 0 {
+            j -= 1;
+            if self.stack[j].op.is_bracket() && self.element_needs_close(j) {
+                return Some(self.at(j));
+            }
+            j = self.run_start(j);
+        }
+        None
     }
 
     // Stack changes.
@@ -353,12 +364,13 @@ impl Parser {
             start: token.start,
             end: token.end,
         };
-        self.stack.push(Element {
+        self.push_element(Element {
             op,
             children: Vec::new(),
             span: Some(span),
             open: 0,
             tokens: 0,
+            same_below: 0,
         });
     }
 
@@ -393,13 +405,47 @@ impl Parser {
         // still counts its own.
         debug_assert!(children.iter().all(|&c| !self.is_token(c)));
         children.push(node);
-        self.stack.push(Element {
+        self.push_element(Element {
             op,
             children,
             span,
             open: 0,
             tokens: 0,
+            same_below: 0,
         });
+    }
+
+    /// Pushes `el` on the stack. The old top, below it, won't change
+    /// from now on, so its run is counted now.
+    fn push_element(&mut self, el: Element) {
+        let top = self.stack.len() - 1;
+        let same = top > 0 && self.looks_the_same(top - 1, top);
+        self.stack[top].same_below = if same {
+            self.stack[top - 1].same_below + 1
+        } else {
+            0
+        };
+        self.stack.push(el);
+    }
+
+    /// Whether the elements at `i` and `j` have the same shape, so once
+    /// neither is the top, [`can_nest`] treats them alike.
+    fn looks_the_same(&self, i: usize, j: usize) -> bool {
+        let (a, b) = (&self.stack[i], &self.stack[j]);
+        a.op == b.op
+            && a.children.len() == b.children.len()
+            && self.element_needs_close(i) == self.element_needs_close(j)
+            && self.is_mixin(a.op, &a.children) == self.is_mixin(b.op, &b.children)
+    }
+
+    /// The lowest index of the run of elements that look the same as the
+    /// one at `j`, down the stack from it.
+    fn run_start(&self, j: usize) -> usize {
+        if j + 1 == self.stack.len() {
+            j
+        } else {
+            j - self.stack[j].same_below as usize
+        }
     }
 
     /// Writes an element to the tree, after checking its operand count and
@@ -465,15 +511,20 @@ impl Parser {
 
         if text == "=" {
             // `name: Type = value` in a class body: the `:` can't be a label.
-            for j in (0..self.stack.len()).rev() {
+            let mut j = self.stack.len();
+            while j > 0 {
+                j -= 1;
                 let op = self.stack[j].op;
                 if op.info().precedence < Operator::LowColon.info().precedence || op.closer() {
                     break;
                 }
                 if op == Operator::LowColon {
+                    // The top of its run, so no run above includes it.
                     self.stack[j].op = Operator::HighColon;
+                    self.stack[j].same_below = 0;
                     break;
                 }
+                j = self.run_start(j);
             }
         }
 
@@ -708,18 +759,23 @@ impl Parser {
             }
             let candidate = self.candidate(op, None);
             let mut left = None;
-            for j in (1..self.stack.len()).rev() {
+            let mut j = self.stack.len() - 1;
+            while j >= 1 {
                 if self.element_needs_close(j) {
                     break;
                 }
                 let el = self.at(j);
                 let parent = self.at(j - 1);
                 let grand = self.at_opt(j.checked_sub(2));
+                // Down to `low`, each element and the two below it look
+                // the same, so they get the same answer.
+                let low = (self.run_start(j) + 2).min(j);
                 if can_nest(bracket, Some(parent), candidate, el)
                     && can_nest(bracket, grand, parent, candidate)
                 {
-                    left = Some(j);
+                    left = Some(low);
                 }
+                j = low - 1;
             }
             if let Some(left) = left {
                 self.commit_to(left + 1);

@@ -11,7 +11,7 @@ import temper.core.Generator;
 import temper.core.Generator.DoneResult;
 import temper.core.Generator.Result;
 import temper.core.Generator.ValueResult;
-import temper.core.Nullable;
+import temper.core.LateInit;
 
 public final class AwaitInLoopGlobal {
     private AwaitInLoopGlobal() {}
@@ -37,7 +37,7 @@ public final class AwaitInLoopGlobal {
             final ICell i = new ICell();
             i.value = 0;
             class SCell {
-                String value;
+                @LateInit String value;
             }
             final SCell s = new SCell();
             s.value = "";
@@ -47,30 +47,27 @@ public final class AwaitInLoopGlobal {
             final JCell j = new JCell();
             j.value = 0;
             class S2Cell {
-                String value;
+                @LateInit String value;
             }
             final S2Cell s2 = new S2Cell();
             s2.value = "";
             class TCell {
-                String value;
+                @LateInit String value;
             }
             final TCell t = new TCell();
             t.value = "";
             class AwaitedCell {
-                @Nullable CompletableFuture<String> value;
+                @LateInit CompletableFuture<String> value;
             }
             final AwaitedCell awaited = new AwaitedCell();
-            awaited.value = null;
             class Awaited2Cell {
-                @Nullable CompletableFuture<String> value;
+                @LateInit CompletableFuture<String> value;
             }
             final Awaited2Cell awaited2 = new Awaited2Cell();
-            awaited2.value = null;
             class Awaited3Cell {
-                @Nullable CompletableFuture<String> value;
+                @LateInit CompletableFuture<String> value;
             }
             final Awaited3Cell awaited3 = new Awaited3Cell();
-            awaited3.value = null;
             Function<Generator<Optional<? super Object>>, Result<Optional<? super Object>>> convertedCoroutine = generator -> {
                 while (true) {
                     int caseIndexLocal = caseIndex.value;

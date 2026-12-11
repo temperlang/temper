@@ -196,7 +196,7 @@ public final class LibrariesGlobal {
         return i;
     }
 
-    public static <T> int sizeWith(List<T> items) {
+    public static <T extends @Nullable Object> int sizeWith(List<T> items) {
         return items.size() + extras.size();
     }
 
@@ -247,7 +247,7 @@ public final class LibrariesGlobal {
         }
     }
 
-    static <T> int joinEffects(List<Effect<T>> into, List<Effect<T>> more) {
+    static <T extends @Nullable Object> int joinEffects(List<Effect<T>> into, List<Effect<T>> more) {
         {
             int length = more.size();
             int i = 0;
@@ -260,7 +260,7 @@ public final class LibrariesGlobal {
         return into.size();
     }
 
-    public static <T> String effectsOf(String text, T event, T other) {
+    public static <T extends @Nullable Object> String effectsOf(String text, T event, T other) {
         List<Effect<T>> into = new ArrayList<>();
         joinEffects(into, List.<Effect<T>>of());
         joinEffects(into, List.<Effect<T>>of(new Plain<T>(text)));

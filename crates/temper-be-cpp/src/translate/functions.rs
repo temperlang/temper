@@ -42,7 +42,7 @@ impl Translator<'_> {
 
     /// Whether a local is a cell: captured by a lambda and assigned.
     pub(crate) fn is_cell(&self, decl: DeclId) -> bool {
-        self.cells.contains(&decl)
+        self.whole.effects.cells.contains(&decl)
     }
 
     /// A function literal: a one-line lambda where its body is one

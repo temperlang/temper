@@ -2,8 +2,9 @@ package generics;
 
 import java.util.AbstractMap.SimpleImmutableEntry;
 import java.util.Map.Entry;
+import temper.core.Nullable;
 
-public final class Box<T> implements Holder<T> {
+public final class Box<T extends @Nullable Object> implements Holder<T> {
     public final T value;
 
     public Box(T value) {

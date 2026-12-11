@@ -2,6 +2,7 @@ package angle_call;
 
 import java.util.List;
 import temper.core.Core;
+import temper.core.Nullable;
 
 final class Classy {
     public final int index;
@@ -10,12 +11,12 @@ final class Classy {
         this.index = index;
     }
 
-    public static <T> T first(List<T> things) {
+    public static <T extends @Nullable Object> T first(List<T> things) {
         T thing = Core.listGet(things, 0);
         return thing;
     }
 
-    public <T> T indexed(List<T> things) {
+    public <T extends @Nullable Object> T indexed(List<T> things) {
         T thing = Core.listGet(things, this.index);
         return thing;
     }

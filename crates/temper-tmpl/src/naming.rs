@@ -772,12 +772,21 @@ fn escape(rules: &NamingRules, reserved: &HashSet<&str>, mut name: String) -> St
     name
 }
 
+/// Where numbering resumes for each first candidate, so that many
+/// declarations of one name take linear time, not quadratic: every
+/// number below it was taken when last tried. Valid only across calls
+/// whose `free` only ever turns names down that it turned down before,
+/// as when names are only added to what's taken.
+type Resume = HashMap<String, u32>;
+
 /// The first of `candidates` that `free` accepts, else the first with the
-/// shortest numbered suffix that it accepts, and whether it's suffixed.
+/// shortest numbered suffix that it accepts, and whether it's suffixed;
+/// numbering starts where `resume` says, and it records where it ended.
 fn choose(
     rules: &NamingRules,
     reserved: &HashSet<&str>,
     candidates: &[String],
+    resume: Option<&mut Resume>,
     free: impl Fn(&str) -> bool,
 ) -> (String, bool) {
     for c in candidates {
@@ -792,11 +801,15 @@ fn choose(
     } else {
         ""
     };
-    (2..)
-        .map(|n| escape(rules, reserved, format!("{first}{sep}{n}")))
-        .find(|c| free(c))
-        .map(|c| (c, true))
-        .unwrap_or_default()
+    let start = resume.as_ref().and_then(|r| r.get(&first)).copied();
+    let (n, name) = (start.unwrap_or(2)..)
+        .map(|n| (n, escape(rules, reserved, format!("{first}{sep}{n}"))))
+        .find(|(_, c)| free(c))
+        .unwrap_or_default();
+    if let Some(resume) = resume {
+        resume.insert(first, n);
+    }
+    (name, true)
 }
 
 fn name_module(
@@ -867,15 +880,20 @@ fn name_module(
     // with them; its tests and the init's locals are its own.
     let items: HashSet<DeclId> = module_level(p, module).into_iter().collect();
     let (mut types, mut values) = (HashSet::new(), HashSet::new());
+    // Where numbering resumes, for each way `free` can go: a type or not,
+    // an item or not. What's taken only grows.
+    let mut resume: [Resume; 4] = Default::default();
     for d in level {
         let cands = candidates(p, rules, d, true);
         let own = if is_type(d) { &types } else { &values };
-        let elsewhere = |c: &str| items.contains(&d) && shared.contains(c);
+        let item = items.contains(&d);
+        let elsewhere = |c: &str| item && shared.contains(c);
         let free = |c: &str| match rules.types_apart {
             true => !imported.contains(c) && !own.contains(c) && !elsewhere(c),
             false => !taken.contains(c) && !elsewhere(c),
         };
-        let (name, suffixed) = choose(rules, reserved, &cands, free);
+        let resume = &mut resume[usize::from(is_type(d)) * 2 + usize::from(item)];
+        let (name, suffixed) = choose(rules, reserved, &cands, Some(resume), free);
         if suffixed {
             map.suffixed.push(d);
             if rank(d) == 0 {
@@ -1036,7 +1054,7 @@ fn name_members(
                 false => (true, true),
             }
         };
-        let (name, suffixed) = choose(rules, reserved, &cands, |c| {
+        let (name, suffixed) = choose(rules, reserved, &cands, None, |c| {
             !named.iter().any(|&(other, ref n)| {
                 let (a, b) = (sides(decl), sides(other));
                 let other_kind = p.decls.get(other).kind;
@@ -1260,7 +1278,7 @@ fn name_function(
         let range = ranges.get(&d).copied().unwrap_or((0, u32::MAX));
         let cands = candidates(p, rules, d, false);
         let reserved = if made(d) { reserved } else { local_reserved };
-        let (name, suffixed) = choose(rules, reserved, &cands, |c| {
+        let (name, suffixed) = choose(rules, reserved, &cands, None, |c| {
             !outer.contains(c)
                 && !named.iter().any(|(other, n)| {
                     if n != c {

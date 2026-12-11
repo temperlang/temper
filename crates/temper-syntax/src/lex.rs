@@ -1319,9 +1319,8 @@ impl Lexer {
     /// Adds a synthetic doc comment for each paragraph in the prose token at
     /// `start..end`.
     fn paragraph_comments(&mut self, start: usize, end: usize) {
-        let Some(first) = self.blocks.iter().position(|b| b.begin.start >= start) else {
-            return;
-        };
+        // Blocks are in order, so a binary search finds the first.
+        let first = self.blocks.partition_point(|b| b.begin.start < start);
         for i in first..self.blocks.len() {
             let block = &self.blocks[i];
             if block.end.end > end {

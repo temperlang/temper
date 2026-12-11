@@ -121,7 +121,7 @@ pub struct Effects {
     by_name: HashMap<(String, DeclKind), Vec<DeclId>>,
     /// Locals that function literals capture and that are assigned,
     /// which a call of a function value may write.
-    cells: HashSet<DeclId>,
+    pub(crate) cells: HashSet<DeclId>,
 }
 
 impl Effects {

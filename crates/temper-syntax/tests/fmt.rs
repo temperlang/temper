@@ -236,9 +236,14 @@ fn formatting_time_grows_linearly() {
         "an infix chain over lines" => {
             format!("let x = a{};\n", items(n, |i| format!("\n+ b{i}"), ""))
         }
-        // The parser is quadratic in the number of code blocks, so a
-        // quarter as many, where formatting's own pass dominates.
-        "markdown code blocks" => "Prose  .\n\n```temper\nlet x=1;\n```\n".repeat(n / 4),
+        // Chains that nest to the right, a level each (parsing alone:
+        // tests/linear_time.rs).
+        "an else-if chain" => format!("if (a) {{}}{}\n", " else if (a) {}".repeat(n)),
+        "an && chain" => format!("let x = {};\n", items(n, |i| format!("b{i}"), " && ")),
+        "an && chain of comparisons" => {
+            format!("let x = {};\n", items(n, |i| format!("a < b{i}"), " && "))
+        }
+        "markdown code blocks" => "Prose  .\n\n```temper\nlet x=1;\n```\n".repeat(n),
         _ => "// c\n".repeat(4 * n) + "x;\n",
     };
     let inputs = [
@@ -260,6 +265,9 @@ fn formatting_time_grows_linearly() {
         "a list split by its trailing comma",
         "a hugged list over lines",
         "an infix chain over lines",
+        "an else-if chain",
+        "an && chain",
+        "an && chain of comparisons",
         "markdown code blocks",
         "comment lines",
     ];
