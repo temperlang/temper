@@ -28,6 +28,12 @@ where
         }
     }
 
+    /// The value at `index`, or `None` out of bounds: a walk's one read
+    /// of each item, so one lock of a builder.
+    fn get_or_null(&self, index: i32) -> Option<T> {
+        (index >= 0 && index < self.len()).then(|| self.get(index))
+    }
+
     fn is_empty(&self) -> bool;
 
     fn len(&self) -> i32;
@@ -91,10 +97,11 @@ pub use listed::*;
 
 // TODO Just switch to using <ListedTrait<_>>::whatever calls where needed?
 //
-// Those that call back walk a snapshot of the items (`to_list`, which
-// copies only a builder's), as the interpreter does, holding no lock
-// while the callback runs, so a callback may read or change a builder it
-// walks without deadlocking or reading past its end.
+// Walks, which call back, read item 0, 1, 2, … while the index is less
+// than the length at that moment (`get_or_null`, one lock per item), so
+// a callback that changes the builder it walks sees its changes as they
+// happen. Each holds no lock while the callback runs, so a callback may
+// read or change the builder without deadlocking.
 mod listed {
     use super::{List, ListedTrait};
     use crate::ToArcString;
@@ -104,12 +111,13 @@ mod listed {
     where
         T: Clone + Sync + Send,
     {
-        let items = listed.to_list();
         let mut result = vec![];
-        for value in items.iter() {
+        let mut i = 0;
+        while let Some(value) = listed.get_or_null(i) {
             if predicate(value.clone()) {
-                result.push(value.clone());
+                result.push(value);
             }
+            i += 1;
         }
         Arc::new(result)
     }
@@ -118,8 +126,10 @@ mod listed {
     where
         T: Clone + Sync + Send,
     {
-        for value in listed.to_list().iter() {
-            action(value.clone());
+        let mut i = 0;
+        while let Some(value) = listed.get_or_null(i) {
+            action(value);
+            i += 1;
         }
     }
 
@@ -133,11 +143,13 @@ mod listed {
     {
         let separator = separator.to_arc_string();
         let mut result = String::new();
-        for (i, value) in listed.to_list().iter().enumerate() {
+        let mut i = 0;
+        while let Some(value) = listed.get_or_null(i) {
             if i > 0 {
                 result.push_str(separator.as_str());
             }
-            result.push_str(&stringify(value.clone()));
+            result.push_str(&stringify(value));
+            i += 1;
         }
         result.to_arc_string()
     }
@@ -146,10 +158,11 @@ mod listed {
     where
         T: Clone + Sync + Send,
     {
-        let items = listed.to_list();
-        let mut result = Vec::with_capacity(items.as_slice().len());
-        for value in items.iter() {
-            result.push(transform(value.clone()));
+        let mut result = Vec::with_capacity(listed.len() as usize);
+        let mut i = 0;
+        while let Some(value) = listed.get_or_null(i) {
+            result.push(transform(value));
+            i += 1;
         }
         Arc::new(result)
     }
@@ -188,10 +201,11 @@ mod listed {
         if index < 0 {
             listed.get(index);
         }
-        let items = listed.to_list();
         let mut result = initial;
-        for value in items.iter().skip(index as usize) {
-            result = accumulate(result, value.clone());
+        let mut i = index;
+        while let Some(value) = listed.get_or_null(i) {
+            result = accumulate(result, value);
+            i += 1;
         }
         result
     }
@@ -353,6 +367,13 @@ where
 
     fn get(&self, index: i32) -> T {
         item(self, index)
+    }
+
+    fn get_or_null(&self, index: i32) -> Option<T> {
+        usize::try_from(index)
+            .ok()
+            .and_then(|i| self.as_slice().get(i))
+            .cloned()
     }
 
     fn is_empty(&self) -> bool {
@@ -531,6 +552,11 @@ where
 
     fn get(&self, index: i32) -> T {
         item(&self.read().unwrap(), index)
+    }
+
+    fn get_or_null(&self, index: i32) -> Option<T> {
+        let i = usize::try_from(index).ok()?;
+        self.read().unwrap().get(i).cloned()
     }
 
     fn is_empty(&self) -> bool {

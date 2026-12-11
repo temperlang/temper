@@ -1,25 +1,44 @@
 package callback_changes;
 
-import callback_changes.function.StringInt32Int32;
-import callback_changes.function.StringInt32Procedure;
+import java.util.AbstractMap.SimpleImmutableEntry;
 import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Map.Entry;
 import java.util.function.BiFunction;
 import java.util.function.Function;
 import java.util.function.IntBinaryOperator;
 import java.util.function.IntFunction;
 import java.util.function.IntPredicate;
+import java.util.function.IntUnaryOperator;
+import java.util.function.Predicate;
+import java.util.function.Supplier;
 import java.util.logging.Logger;
 import temper.core.Core;
 import temper.core.Core.Console;
+import temper.core.Generator;
+import temper.core.Generator.DoneResult;
+import temper.core.Generator.Result;
+import temper.core.Generator.ValueResult;
 
 public final class CallbackChangesGlobal {
     private CallbackChangesGlobal() {}
 
     static final List<Integer> f;
     static int peeks;
+    static final List<Integer> g;
+    static final List<String> w;
+    static final List<String> v;
+    static final List<Integer> h;
+    static final List<Integer> j;
+    static final List<Integer> k;
+    static final List<Integer> r;
+    static final List<String> x;
+    static final List<String> y;
+    static final List<String> z;
+    static final List<String> jw;
+    static final List<Integer> nest;
+    static Generator<String> current;
     static final List<Integer> t;
     static final List<Integer> u;
     static final List<Integer> s;
@@ -28,11 +47,11 @@ public final class CallbackChangesGlobal {
         return Core.listJoinInt(ls, ",", n -> Integer.toString(n));
     }
 
-    static List<String> words() {
+    static List<String> words(int n) {
         List<String> w = new ArrayList<>();
         {
             int i = 0;
-            while (i < 3) {
+            while (i < n) {
                 w.add("w" + i);
                 i = i + 1;
             }
@@ -40,128 +59,78 @@ public final class CallbackChangesGlobal {
         return w;
     }
 
-    static int reduceFromGrowing() {
-        List<Integer> g = new ArrayList<>(List.<Integer>of(1, 2));
-        IntBinaryOperator fn = (sum, n) -> {
-            if (g.size() < 4) {
-                g.add(9);
+    static String showWords(List<String> ls) {
+        return Core.listJoinObj(ls, ",", s -> s);
+    }
+
+    static <L extends List<Integer>> int total(L ls) {
+        return Core.listedReduceIntToInt(ls, 0, (sum, n) -> sum + n);
+    }
+
+    static <M extends Map<String, Integer>> int totalValues(M m) {
+        return Core.listedReduceObjToInt(Core.mappedToList(m), 0, (sum, e) -> sum + e.getValue());
+    }
+
+    static <T> Generator<T> generated(Supplier<Generator<T>> make) {
+        return make.get();
+    }
+
+    static Generator<String> fresh() {
+        Supplier<Generator<String>> fn = () -> {
+            class CaseIndexCell {
+                int value;
             }
-            return sum * 10 + n;
-        };
-        return Core.listedReduceIntToInt(g, 0, fn);
-    }
-
-    static int mapShrinking() {
-        List<String> w = words();
-        Function<String, String> fn = s -> {
-            if (w.size() > 1) {
-                Core.listRemoveLast(w);
+            final CaseIndexCell caseIndex = new CaseIndexCell();
+            caseIndex.value = 0;
+            class ICell {
+                int value;
             }
-            return s;
-        };
-        return Core.listMapObjToObj(w, fn).size();
-    }
-
-    static int reduceShrinking() {
-        List<String> w = words();
-        BiFunction<String, String, String> fn = (all, s) -> {
-            if (w.size() > 1) {
-                Core.listRemoveLast(w);
-            }
-            return all;
-        };
-        String all2 = Core.listedReduceObj(w, fn::apply);
-        if (all2.isEmpty()) {
-            return 0;
-        } else {
-            return 1;
-        }
-    }
-
-    static int filterGrowing() {
-        List<Integer> g = new ArrayList<>(List.<Integer>of(1, 2));
-        IntPredicate fn = n -> {
-            if (g.size() < 4) {
-                g.add(9);
-            }
-            return true;
-        };
-        return Core.listFilterInt(g, fn).size();
-    }
-
-    static int joinGrowing() {
-        List<Integer> g = new ArrayList<>(List.<Integer>of(1, 2));
-        IntFunction<String> fn = n -> {
-            if (g.size() < 4) {
-                g.add(9);
-            }
-            return Integer.toString(n);
-        };
-        String joined = Core.listJoinInt(g, ",", fn);
-        if (joined.isEmpty()) {
-            return 0;
-        } else {
-            return 1;
-        }
-    }
-
-    static Map<String, Integer> letters() {
-        Map<String, Integer> m = new LinkedHashMap<>();
-        m.put("a" + 1, 1);
-        m.put("b" + 2, 2);
-        m.put("c" + 3, 3);
-        return m;
-    }
-
-    static int forEachRemoving() {
-        Map<String, Integer> m = letters();
-        class SumCell {
-            int value;
-        }
-        final SumCell sum = new SumCell();
-        sum.value = 0;
-        StringInt32Procedure fn = (k, v) -> {
-            if (m.containsKey("c3")) {
-                try {
-                    Core.mapBuilderRemove(m, "c3");
-                } catch (RuntimeException ignored) {
+            final ICell i = new ICell();
+            i.value = 0;
+            Function<Generator<String>, Result<String>> convertedCoroutine = generator -> {
+                while (true) {
+                    int caseIndexLocal = caseIndex.value;
+                    caseIndex.value = -1;
+                    switch (caseIndexLocal) {
+                        case 0:
+                            i.value = 0;
+                            caseIndex.value = 1;
+                            break;
+                        case 1:
+                            if (i.value < 1) {
+                                caseIndex.value = 2;
+                            } else {
+                                caseIndex.value = -1;
+                            }
+                            break;
+                        case 2:
+                            caseIndex.value = 3;
+                            return new ValueResult<>(showWords(words(1)));
+                        case 3:
+                            i.value = i.value + 1;
+                            caseIndex.value = 1;
+                            break;
+                        default:
+                            return DoneResult.get();
+                    }
                 }
-            }
-            sum.value = sum.value + v;
+            };
+            return Core.safeAdaptGeneratorFn(convertedCoroutine::apply);
         };
-        Core.mappedForEach(m, fn::accept);
-        return sum.value;
+        return generated(fn);
     }
 
-    static int forEachAdding() {
-        Map<String, Integer> m = letters();
-        class CountCell {
-            int value;
+    static String stepped(Generator<String> g) {
+        List<String> got = new ArrayList<>();
+        Result<String> r = g.get();
+        if (r instanceof ValueResult) {
+            got.add(((ValueResult<String>) r).value);
         }
-        final CountCell count = new CountCell();
-        count.value = 0;
-        StringInt32Procedure fn = (k, v) -> {
-            count.value = count.value + 1;
-            if (m.size() < 30) {
-                m.put("k" + m.size(), 1);
-            }
-        };
-        Core.mappedForEach(m, fn::accept);
-        return count.value;
-    }
-
-    static int toListWithRemoving() {
-        Map<String, Integer> m = letters();
-        StringInt32Int32 fn = (k, v) -> {
-            if (m.containsKey("c3")) {
-                try {
-                    Core.mapBuilderRemove(m, "c3");
-                } catch (RuntimeException ignored) {
-                }
-            }
-            return v;
-        };
-        return Core.mappedToListWith(m, fn::applyAsInt).size();
+        if (got.isEmpty()) {
+            return "done";
+        } else {
+            return Core.listGet(got, 0);
+        }
     }
 
     static {
@@ -179,91 +148,200 @@ public final class CallbackChangesGlobal {
         console.log("filter " + show(kept) + " " + show(e));
         f = new ArrayList<>(List.<Integer>of(3, 1, 2));
         peeks = 0;
-        IntBinaryOperator fn2 = (a, z) -> {
+        IntBinaryOperator fn2 = (a, z2) -> {
             peeks = peeks + f.size();
-            return a - z;
+            return a - z2;
         };
         Core.listSortInt(f, fn2);
         console.log("peeking " + show(f));
-        int t2;
-        try {
-            t2 = reduceFromGrowing();
-        } catch (RuntimeException ignored) {
-            t2 = -1;
-        }
-        int t3 = t2;
-        int t4;
-        try {
-            t4 = mapShrinking();
-        } catch (RuntimeException ignored2) {
-            t4 = -1;
-        }
-        int t5 = t4;
-        int t6;
-        try {
-            t6 = reduceShrinking();
-        } catch (RuntimeException ignored3) {
-            t6 = -1;
-        }
-        int t7 = t6;
-        int t8;
-        try {
-            t8 = filterGrowing();
-        } catch (RuntimeException ignored4) {
-            t8 = -1;
-        }
-        int t9 = t8;
-        int t10;
-        try {
-            t10 = joinGrowing();
-        } catch (RuntimeException ignored5) {
-            t10 = -1;
-        }
-        int t11 = t10;
-        int t12;
-        try {
-            t12 = forEachRemoving();
-        } catch (RuntimeException ignored6) {
-            t12 = -1;
-        }
-        int t13 = t12;
-        int t14;
-        try {
-            t14 = forEachAdding();
-        } catch (RuntimeException ignored7) {
-            t14 = -1;
-        }
-        int t15 = t14;
-        int t16;
-        try {
-            t16 = toListWithRemoving();
-        } catch (RuntimeException ignored8) {
-            t16 = -1;
-        }
-        List<Integer> walked = List.<Integer>of(t3, t5, t7, t9, t11, t13, t15, t16);
-        console.log("walks " + show(walked));
-        t = new ArrayList<>(List.<Integer>of(3, 1, 2));
-        IntBinaryOperator fn3 = (a, z) -> {
-            Core.listSet(t, 0, 99);
-            return a - z;
+        g = new ArrayList<>(List.<Integer>of(1, 2));
+        IntBinaryOperator fn3 = (sum, n) -> {
+            if (g.size() < 4) {
+                g.add(9);
+            }
+            return sum * 10 + n;
         };
-        Core.listSortInt(t, fn3);
+        int grown = Core.listedReduceIntToInt(g, 0, fn3);
+        console.log("reduceFrom growing " + grown);
+        w = words(3);
+        Function<String, String> fn4 = s2 -> {
+            if (w.size() > 1) {
+                Core.listRemoveLast(w);
+            }
+            return s2;
+        };
+        List<String> shrunk = Core.listMapObjToObj(w, fn4);
+        console.log("map shrinking " + showWords(shrunk));
+        v = words(3);
+        BiFunction<String, String, String> fn5 = (acc, s2) -> {
+            if (v.size() > 1) {
+                Core.listRemoveLast(v);
+            }
+            return acc + s2;
+        };
+        String all = Core.listedReduceObj(v, fn5::apply);
+        console.log("reduce shrinking " + all);
+        h = new ArrayList<>(List.<Integer>of(1, 2));
+        IntPredicate fn6 = n -> {
+            if (h.size() < 4) {
+                h.add(9);
+            }
+            return true;
+        };
+        List<Integer> filtered = Core.listFilterInt(h, fn6);
+        console.log("filter growing " + show(filtered));
+        j = new ArrayList<>(List.<Integer>of(1, 2));
+        IntFunction<String> fn7 = n -> {
+            if (j.size() < 4) {
+                j.add(9);
+            }
+            return Integer.toString(n);
+        };
+        String joined = Core.listJoinInt(j, ",", fn7);
+        console.log("join growing " + joined);
+        k = new ArrayList<>(List.<Integer>of(1, 2, 3));
+        IntUnaryOperator fn8 = n -> {
+            if (n == 1) {
+                Core.listSet(k, 1, 7);
+            }
+            return n;
+        };
+        List<Integer> seen = Core.listMapIntToInt(k, fn8);
+        console.log("map setting " + show(seen));
+        r = new ArrayList<>(List.<Integer>of(1, 2, 3, 4));
+        IntBinaryOperator fn9 = (sum, n) -> {
+            Core.listRemoveLast(r);
+            return sum * 10 + n;
+        };
+        int fromIndex = Core.listedReduceIntToInt(Core.listFrom(r, 1), 0, fn9);
+        console.log("reduceFromIndex shrinking " + fromIndex);
+        x = words(4);
+        Function<String, String> fn10 = s2 -> {
+            if (s2.equals("w1")) {
+                Core.listSplice(x, 0, 1);
+            }
+            return s2;
+        };
+        List<String> skipping = Core.listMapObjToObj(x, fn10);
+        console.log("map removing before " + showWords(skipping) + " " + showWords(x));
+        y = words(3);
+        Function<String, String> fn11 = s2 -> {
+            y.clear();
+            return s2;
+        };
+        List<String> cleared = Core.listMapObjToObj(y, fn11);
+        console.log("map clearing " + showWords(cleared) + " " + y.size());
+        z = words(3);
+        Predicate<String> fn12 = s2 -> {
+            if (z.size() > 1) {
+                Core.listRemoveLast(z);
+            }
+            return true;
+        };
+        List<String> fewer = Core.listFilterObj(z, fn12);
+        console.log("filter shrinking " + showWords(fewer));
+        jw = words(2);
+        Function<String, String> fn13 = s2 -> {
+            if (jw.size() < 4) {
+                jw.add("x" + jw.size());
+            }
+            return s2;
+        };
+        String joinedWords = Core.listJoinObj(jw, ",", fn13);
+        console.log("join growing words " + joinedWords);
+        nest = new ArrayList<>(List.<Integer>of(1, 2));
+        IntFunction<String> fn14 = n -> {
+            IntFunction<String> fn15 = m -> {
+                if (nest.size() < 5) {
+                    nest.add(m * 10);
+                }
+                return Integer.toString(m);
+            };
+            return Core.listJoinInt(nest, "", fn15);
+        };
+        List<String> outer = Core.listMapIntToObj(nest, fn14);
+        console.log("nested " + showWords(outer) + " " + show(nest));
+        Map<String, Integer> counts = Core.mapConstructor(List.<Entry<String, Integer>>of(new SimpleImmutableEntry<String, Integer>("a", 1), new SimpleImmutableEntry<String, Integer>("b", 2)));
+        console.log("type parameters " + total(List.<Integer>of(1, 2, 3)) + " " + totalValues(counts));
+        current = fresh();
+        Supplier<Generator<String>> fn15 = () -> {
+            class CaseIndexCell {
+                int value;
+            }
+            final CaseIndexCell caseIndex = new CaseIndexCell();
+            caseIndex.value = 0;
+            class ICell {
+                int value;
+            }
+            final ICell i = new ICell();
+            i.value = 0;
+            Function<Generator<String>, Result<String>> convertedCoroutine = generator -> {
+                while (true) {
+                    int caseIndexLocal = caseIndex.value;
+                    caseIndex.value = -1;
+                    switch (caseIndexLocal) {
+                        case 0:
+                            i.value = 0;
+                            caseIndex.value = 1;
+                            break;
+                        case 1:
+                            if (i.value < 2) {
+                                caseIndex.value = 2;
+                            } else {
+                                caseIndex.value = -1;
+                            }
+                            break;
+                        case 2:
+                            if (i.value == 1) {
+                                caseIndex.value = 3;
+                            } else {
+                                caseIndex.value = 5;
+                            }
+                            break;
+                        case 3:
+                            current = fresh();
+                            caseIndex.value = 4;
+                            break;
+                        case 4:
+                            i.value = i.value + 1;
+                            caseIndex.value = 1;
+                            break;
+                        case 5:
+                            caseIndex.value = 4;
+                            return new ValueResult<>("first");
+                        default:
+                            return DoneResult.get();
+                    }
+                }
+            };
+            return Core.safeAdaptGeneratorFn(convertedCoroutine::apply);
+        };
+        current = generated(fn15);
+        String firstStep = stepped(current);
+        String lastStep = stepped(current);
+        console.log("generator reassigning " + firstStep + " " + lastStep + " " + stepped(current));
+        t = new ArrayList<>(List.<Integer>of(3, 1, 2));
+        IntBinaryOperator fn16 = (a, z2) -> {
+            Core.listSet(t, 0, 99);
+            return a - z2;
+        };
+        Core.listSortInt(t, fn16);
         u = new ArrayList<>(List.<Integer>of(3, 1, 2));
-        IntBinaryOperator fn4 = (a, z) -> {
+        IntBinaryOperator fn17 = (a, z2) -> {
             int last = Core.listRemoveLast(u);
             u.add(last + 10);
-            return a - z;
+            return a - z2;
         };
-        Core.listSortInt(u, fn4);
+        Core.listSortInt(u, fn17);
         console.log("same length " + show(t) + " " + show(u));
         s = new ArrayList<>(List.<Integer>of(3, 1, 2));
-        IntBinaryOperator fn5 = (a, z) -> {
+        IntBinaryOperator fn18 = (a, z2) -> {
             if (s.size() < 40) {
                 s.add(0);
             }
-            return a - z;
+            return a - z2;
         };
-        Core.listSortInt(s, fn5);
+        Core.listSortInt(s, fn18);
         console.log("sorted " + s.size());
     }
 }

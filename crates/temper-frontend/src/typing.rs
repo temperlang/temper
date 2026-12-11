@@ -47,7 +47,7 @@ use temper_syntax::tree::{NodeId, NodeKind, Span};
 
 /// Builtin types whose members core's table has in full, and whose values
 /// are never functions.
-const FULL_TYPES: [&str; 10] = [
+const FULL_TYPES: [&str; 12] = [
     "Boolean",
     "Float64",
     "Int",
@@ -55,8 +55,10 @@ const FULL_TYPES: [&str; 10] = [
     "Int64",
     "List",
     "ListBuilder",
+    "Listed",
     "Map",
     "MapBuilder",
+    "Mapped",
     "String",
 ];
 
@@ -1707,10 +1709,11 @@ impl Settle {
     /// member key in T"), so a misspelled member is an error that fails
     /// where it runs (tmpl's `Error`), not code that can't be translated.
     /// Only where typing knows every member: of a class's value, or of a
-    /// builtin type whose members core's table has in full ([`FULL_TYPES`]);
-    /// not of an interface's value, as Kotlin lets `this.toString()` be
-    /// in one, nor of a nullable value or a type parameter's (Kotlin's
-    /// messages there are odd; kotlin-differences.md), nor a static
+    /// builtin type whose members core's table has in full ([`FULL_TYPES`]),
+    /// or of a type parameter's bounded by one, whose members are its
+    /// bound's; not of an interface's value, as Kotlin lets
+    /// `this.toString()` be in one, nor of a nullable value (Kotlin's
+    /// message there is odd; kotlin-differences.md), nor a static
     /// member, as `C.key`, nor a destructuring's, nor a call where an
     /// `@extension("key")` is visible, declared or imported, that typing
     /// left a method call after reporting why ([`instance_extensions`]),
@@ -1732,9 +1735,11 @@ impl Settle {
             return;
         }
         let t = self.known_type(object);
-        let base = match self.typing.types.get(t) {
+        // A type parameter's value has its bound's members.
+        let judged = self.typing.types.upper(t);
+        let base = match self.typing.types.get(judged) {
             TypeData::Applied { base, .. } => *base,
-            _ => t,
+            _ => judged,
         };
         let known = match *self.typing.types.get(base) {
             TypeData::Class(symbol) => (self.scopes.symbol(symbol).decl).is_some_and(|c| {
@@ -1753,10 +1758,23 @@ impl Settle {
         let tree = &self.lib.tree;
         let callee = (self.typing.parent(node))
             .is_some_and(|p| tree.kind(p) == NodeKind::Call && tree.children(p)[0] == node);
-        if !known
-            || self.lib.diagnostics.iter().any(overlaps)
-            || (callee && self.extension_visible(scope, name, node))
-        {
+        if self.lib.diagnostics.iter().any(overlaps) {
+            return;
+        }
+        // A map's walks are a `Map`'s alone (core's `Map`): a builder's,
+        // or a `Mapped`'s that may be one, are its `toList()`'s or
+        // `toMap()`'s.
+        let text = self.lib.names.get(name);
+        let builder = matches!(
+            self.typing.types.builtin_name(base),
+            Some("MapBuilder" | "Mapped")
+        );
+        if builder && (core_members::core_class("Map").members.iter()).any(|m| m.name == text) {
+            let message = Message::MapWalkOfBuilder(text.to_string(), self.show(t));
+            self.lib.report(Level::Error, message, span);
+            return;
+        }
+        if !known || (callee && self.extension_visible(scope, name, node)) {
             return;
         }
         // A setter-only property assigned, as `c.p = 5` for `set p(v: Int)`.

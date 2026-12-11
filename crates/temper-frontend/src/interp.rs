@@ -1283,8 +1283,9 @@ fn no_method(object: &Val, name: &str) -> R {
 }
 
 impl Interp<'_> {
-    /// `List` and `ListBuilder` methods, which may call back. Callbacks
-    /// get a snapshot of a builder's items, so they may change it.
+    /// `List` and `ListBuilder` methods, which may call back. Walks hold
+    /// no borrow of a builder's items while a callback runs, so it may
+    /// change them.
     fn list_method(&mut self, s: &Settled, this: &Val, name: &str, args: Vec<Val>) -> R {
         if let Val::ListBuilder(builder) = this {
             if BUILDER_METHODS.contains(&name) {
@@ -1334,33 +1335,40 @@ impl Interp<'_> {
             }
             _ => {}
         }
-        let items = snapshot(this);
+        // Walks read item 0, 1, 2, … while the index is less than the
+        // list's length at that moment, so a callback that changes a
+        // builder it walks sees its changes as they happen.
+        let item = |i: usize| with_items(this, |items| items.get(i).cloned());
         match name {
             "map" | "filter" => {
                 let f = arg()?;
-                let mut out = Vec::with_capacity(items.len());
-                for item in items.iter() {
+                let mut out = Vec::new();
+                let mut i = 0;
+                while let Some(item) = item(i) {
                     let result = self.apply(s, f.clone(), vec![item.clone()])?;
                     match (name, result) {
                         ("map", result) => out.push(result),
-                        (_, Val::Bool(true)) => out.push(item.clone()),
+                        (_, Val::Bool(true)) => out.push(item),
                         (_, Val::Bool(false)) => {}
                         _ => return Err(fail("filter's predicate didn't return a Boolean")),
                     }
+                    i += 1;
                 }
                 Ok(Val::List(out.into()))
             }
             // Only `List` has `forEach` so far, as in Kotlin Temper's core.
             "forEach" if matches!(this, Val::List(_)) => {
                 let f = arg()?;
-                for item in items.iter() {
-                    self.apply(s, f.clone(), vec![item.clone()])?;
+                let mut i = 0;
+                while let Some(item) = item(i) {
+                    self.apply(s, f.clone(), vec![item])?;
+                    i += 1;
                 }
                 Ok(Val::Void)
             }
             "reduce" | "reduceFrom" | "reduceFromIndex" => {
-                let (mut result, start) = match name {
-                    "reduce" => (list_get(&items, 0)?, 1),
+                let (mut result, mut i) = match name {
+                    "reduce" => (with_items(this, |items| list_get(items, 0))?, 1),
                     "reduceFrom" => (arg()?, 0),
                     // Past the end gives the initial value, and a negative
                     // index fails, as core's body reads `listed[-1]`.
@@ -1371,14 +1379,15 @@ impl Interp<'_> {
                             _ => return Err(fail("reduceFromIndex's index isn't an Int")),
                         };
                         if index < 0 {
-                            list_get(&items, index)?;
+                            with_items(this, |items| list_get(items, index))?;
                         }
-                        (initial, (index as usize).min(items.len()))
+                        (initial, index as usize)
                     }
                 };
                 let f = arg()?;
-                for item in &items[start..] {
-                    result = self.apply(s, f.clone(), vec![result, item.clone()])?;
+                while let Some(item) = item(i) {
+                    result = self.apply(s, f.clone(), vec![result, item])?;
+                    i += 1;
                 }
                 Ok(result)
             }
@@ -1388,20 +1397,23 @@ impl Interp<'_> {
                     return Err(fail("join's separator isn't a String"));
                 };
                 let mut text = String::new();
-                for (i, item) in items.iter().enumerate() {
+                let mut i = 0;
+                while let Some(item) = item(i) {
                     if i > 0 {
                         text.push_str(separator);
                     }
-                    match self.apply(s, f.clone(), vec![item.clone()])? {
+                    match self.apply(s, f.clone(), vec![item])? {
                         Val::Str(ref part) => text.push_str(part),
                         _ => return Err(fail("join's stringify didn't return a String")),
                     }
+                    i += 1;
                 }
                 Ok(Val::Str(text.into()))
             }
             "sorted" => {
                 let f = arg()?;
-                Ok(Val::List(self.sort(s, items.to_vec(), &f)?.into()))
+                let items = with_items(this, <[Val]>::to_vec);
+                Ok(Val::List(self.sort(s, items, &f)?.into()))
             }
             _ => self.method(this, name, args.collect()),
         }

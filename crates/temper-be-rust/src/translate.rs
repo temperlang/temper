@@ -525,7 +525,8 @@ impl<'a> Translator<'a> {
     /// used (`<T>`); both empty if it has none. A bound that's an
     /// interface is its trait; one that's a class (whose only instances
     /// are its own, since classes aren't extended) converts `Into` it;
-    /// `MapKey` is `Eq + Hash`.
+    /// `MapKey` is `Eq + Hash`, and core's `Listed` and `Mapped` are their
+    /// traits (`ListedTrait<T>`), which lists and maps implement.
     pub(crate) fn type_params(&mut self, decl: DeclId) -> R<(String, String)> {
         let p = self.p;
         let params = p.decls.type_params(decl).to_vec();
@@ -551,7 +552,12 @@ impl<'a> Translator<'a> {
                     bounds.push("std::hash::Hash".into());
                     continue;
                 }
-                if !self.own(bd) && !self.elsewhere(bd) {
+                // Core's `Listed` and `Mapped` are traits, as interfaces are.
+                let traits = matches!(
+                    self.qname(bd).as_str(),
+                    "core.type Listed" | "core.type Mapped"
+                );
+                if !traits && !self.own(bd) && !self.elsewhere(bd) {
                     return not_yet(format!("a type parameter bounded by {}", self.qname(bd)));
                 }
                 let ty = self.ty(b)?;

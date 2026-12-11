@@ -3398,7 +3398,7 @@ impl Translator<'_> {
         let kind = self.b.program().decls.get(member).kind;
         match (kind, method) {
             (DeclKind::Field, false) => {
-                let receiver = self.expr(object)?;
+                let receiver = self.core_receiver(object)?;
                 let made = self.b.get_field(member, receiver);
                 Ok(self.own(made, node))
             }
@@ -3408,12 +3408,12 @@ impl Translator<'_> {
                 Ok(self.own(made, node))
             }
             (DeclKind::Getter, false) => {
-                let receiver = self.expr(object)?;
+                let receiver = self.core_receiver(object)?;
                 let made = self.b.call_method(member, receiver, &[]);
                 Ok(self.own(made, node))
             }
             (DeclKind::Method, true) => {
-                let receiver = self.expr(object)?;
+                let receiver = self.core_receiver(object)?;
                 let values = self.args_for(node, member, &args)?;
                 let made = self.b.call_method(member, receiver, &values);
                 Ok(self.own(made, node))
@@ -3504,6 +3504,20 @@ impl Translator<'_> {
         Ok(self.own(made, node))
     }
 
+    /// The receiver of a builtin type's member: `object`, or a type
+    /// parameter's value upcast to its bound, whose member it is, as
+    /// backends translate a builtin member by its receiver's type.
+    fn core_receiver(&mut self, object: FNode) -> Tx<NodeId> {
+        let value = self.expr(object)?;
+        let p = self.b.program();
+        if let TypeData::TypeParam { decl } = p.types.get(p.nodes.ty(value)) {
+            if let Some(&bound) = p.decls.supers(decl).first() {
+                return Ok(self.fit(value, bound));
+            }
+        }
+        Ok(value)
+    }
+
     /// A call of core's method `key` on `object`, with the type arguments
     /// typing solved, or of a static function of its type, or of an
     /// instance extension, a top-level function, with `object` first.
@@ -3519,7 +3533,7 @@ impl Translator<'_> {
         }
         match decl.kind {
             DeclKind::Method => {
-                let mut receiver = self.expr(object)?;
+                let mut receiver = self.core_receiver(object)?;
                 // A non-generic owner's type, a supertype's method as
                 // `StringIndex`'s `compareTo`, `StringIndexOption`'s.
                 let owner = self.b.program().decls.get(member).owner;

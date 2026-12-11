@@ -3267,6 +3267,64 @@ error 483..492: No member lengthy in String
 log -1
 Failed: No member lengthy in String
 
+=== a member a type parameter's bound doesn't have is an error
+// A type parameter's value has its bound's members, as a value of the
+// bound's type has, so one it doesn't have is "No member … in T", where
+// typing knows all of the bound's members: a class's, or a builtin
+// type's whose members core has in full, `Listed` and `Mapped` too.
+class P(public x: Int) {}
+let f<T extends P>(t: T): Int { t.x + t.y }
+let g<L extends ListBuilder<Int>>(ls: L): Int { ls.length + ls.size }
+let h<M extends Mapped<String, Int>>(m: M, md: Mapped<String, Int>): Int { m.length + m.frob() + md.frob() }
+let i<E extends Listed<Int>>(ls: E): Int { ls.length + ls.size }
+console.log(f(new P(1)).toString());
+--- settled
+(Block
+  (Class ^P:0 (Param ^x:6 Int))
+  (Let
+    ^f:1
+    (Fn
+      (TypeParam ^T:7 P:0)
+      (Let ^t:8 T:7)
+      Int
+      (Block (Call + (Call . t:8 \x) (Call . t:8 \y)))))
+  (Let
+    ^g:2
+    (Fn
+      (TypeParam ^L:9 (Call <> ListBuilder Int))
+      (Let ^ls:10 L:9)
+      Int
+      (Block (Call + (Call . ls:10 \length) (Call . ls:10 \size)))))
+  (Let
+    ^h:3
+    (Fn
+      (TypeParam ^M:11 (Call <> Mapped String Int))
+      (Let ^m:12 M:11)
+      (Let ^md:13 (Call <> Mapped String Int))
+      Int
+      (Block
+        (Call
+          +
+          (Call + (Call . m:12 \length) (Call (Call . m:12 \frob)))
+          (Call (Call . md:13 \frob))))))
+  (Let
+    ^i:4
+    (Fn
+      (TypeParam ^E:14 (Call <> Listed Int))
+      (Let ^ls:15 E:14)
+      Int
+      (Block (Call + (Call . ls:15 \length) (Call . ls:15 \size)))))
+  (Call
+    (Call . console \log)
+    (Call (Call . (Call f:1 (Call new P:0 1)) \toString)))
+  #void)
+error 347..350: No member y in T
+error 413..420: No member size in L
+error 509..515: No member frob in M
+error 520..527: No member frob in Mapped<String, Int32>
+error 587..594: No member size in E
+Failed: No member y in T
+
 === a member of a nullable value is an error that fails where it runs
 // As Kotlin's "No member n in AnyValue", with no null check that narrows
 // the value (flow.cases has the accepted forms): a property's read or

@@ -311,8 +311,11 @@ pub fn without_net(cases: &mut [Case]) {
 /// Rust refuses; `core-numbers` core's number members where hosts
 /// differ, `succ`, `pred`, `signum`, `Float64.near` on NaN and
 /// infinities, and `reduceFromIndex`; `callback-changes` builders added
-/// to and spliced into themselves, and callbacks that change the builder
-/// or map they walk, which must stay memory safe and never deadlock,
+/// to and spliced into themselves, callbacks that change the builder
+/// they walk (growing, shrinking, clearing, removing before the index,
+/// and walking it again), type parameters' values walked by their
+/// bounds' members, and a generator's step that reassigns the variable
+/// holding it, which must stay memory safe and never deadlock,
 /// ending with a sort whose comparison grows its builder, which panics,
 /// so the run fails (`expectRunFailure = true`, as functional tests say
 /// it), with the message its ` ```panic ` block gives ([`check_case`]).

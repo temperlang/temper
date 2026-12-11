@@ -238,6 +238,9 @@ pub enum Message {
     /// `object.key` where `object`'s type has no member `key`: the key
     /// and the type. Kotlin's `BecauseNoSuchMember`.
     NoMember(String, String),
+    /// A walk, as `forEach`, of a `MapBuilder` or a `Mapped`: a member and
+    /// the type shown.
+    MapWalkOfBuilder(String, String),
     /// A private member used outside its class: the member and the class.
     /// Kotlin's `MemberNotPubliclyAccessible`.
     NotPubliclyAccessible(String, String),
@@ -563,6 +566,9 @@ impl Message {
             }
             Message::ArityMismatch(n) => format!("Wrong number of arguments.  Expected {n}"),
             Message::NoMember(key, t) => format!("No member {key} in {t}"),
+            Message::MapWalkOfBuilder(key, t) => {
+                format!("No member {key} in {t}; walk `toList()` or `toMap()` instead")
+            }
             Message::NotPubliclyAccessible(key, class) => {
                 format!("Member {key} defined in {class} not publicly accessible")
             }

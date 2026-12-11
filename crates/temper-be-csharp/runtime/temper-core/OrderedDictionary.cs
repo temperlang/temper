@@ -32,6 +32,18 @@ namespace TemperLang.Core
                 new OrderedDictionary<TKey, TValue>(dictionary.ToList())
             );
 
+        /// The entries in order, in one pass into a list of the right
+        /// size: a copy (<c>CopyTo</c>) where they're a collection.
+        static List<KeyValuePair<TKey, TValue>> Entries<TKey, TValue>(
+            IEnumerable<KeyValuePair<TKey, TValue>> entries,
+            int count
+        )
+        {
+            var list = new List<KeyValuePair<TKey, TValue>>(count);
+            list.AddRange(entries);
+            return list;
+        }
+
         /// Duplicated for IDictionary below.
         #region Static Methods for IReadOnlyDictionary
         public static int Count<TKey, TValue>(
@@ -65,11 +77,11 @@ namespace TemperLang.Core
 
         public static IReadOnlyList<KeyValuePair<TKey, TValue>> ToList<TKey, TValue>(
             this IReadOnlyDictionary<TKey, TValue> dictionary
-        ) => dictionary.Select(entry => new KeyValuePair<TKey, TValue>(entry.Key, entry.Value)).ToList();
+        ) => Entries(dictionary, dictionary.Count);
 
         public static IList<KeyValuePair<TKey, TValue>> ToListBuilder<TKey, TValue>(
             this IReadOnlyDictionary<TKey, TValue> dictionary
-        ) => dictionary.Select(entry => new KeyValuePair<TKey, TValue>(entry.Key, entry.Value)).ToList();
+        ) => Entries(dictionary, dictionary.Count);
 
         public static IReadOnlyList<TReturn> ToListWith<TKey, TValue, TReturn>(
             this IReadOnlyDictionary<TKey, TValue> dictionary,
@@ -128,11 +140,11 @@ namespace TemperLang.Core
 
         public static IReadOnlyList<KeyValuePair<TKey, TValue>> ToList<TKey, TValue>(
             this IDictionary<TKey, TValue> dictionary
-        ) => dictionary.Select(entry => new KeyValuePair<TKey, TValue>(entry.Key, entry.Value)).ToList();
+        ) => Entries(dictionary, dictionary.Count);
 
         public static IList<KeyValuePair<TKey, TValue>> ToListBuilder<TKey, TValue>(
             this IDictionary<TKey, TValue> dictionary
-        ) => dictionary.Select(entry => new KeyValuePair<TKey, TValue>(entry.Key, entry.Value)).ToList();
+        ) => Entries(dictionary, dictionary.Count);
 
         public static IReadOnlyList<TReturn> ToListWith<TKey, TValue, TReturn>(
             this IDictionary<TKey, TValue> dictionary,
