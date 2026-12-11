@@ -1068,9 +1068,7 @@ fn is_block_like(op: Option<Operator>) -> bool {
     use Operator as O;
     matches!(
         op,
-        None | Some(
-            O::Root | O::Semi | O::SemiSemi | O::SemiSemiSemi | O::Arrow | O::Curly | O::CurlyGroup
-        )
+        None | Some(O::Root | O::Semi | O::SemiSemiSemi | O::Arrow | O::Curly | O::CurlyGroup)
     )
 }
 

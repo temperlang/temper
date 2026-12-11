@@ -339,8 +339,10 @@ and stays small. Kotlin's exact behavior, quirks included, where a crate
 would differ.
 
 **Cons:** two specs' worth of edge cases to keep right by hand. Code in
-a block quote is prose here (Kotlin agreed in #632); NFKC is checked
-only past Latin-1, as in Kotlin, which looks accidental.
+a block quote is prose here (Kotlin agreed in #632), and fenced code
+that its list item or block quote ends keeps its last line, which Kotlin
+takes as the closing fence; NFKC is checked only past Latin-1, as in
+Kotlin, which looks accidental.
 
 ## The steps, type by type
 

@@ -14,9 +14,9 @@ Then use a call to `f` as the default parameter value of a function `g`.
     let g(x: Int = f()): Int {
       x
     }
-    console.log("fCalls=${ fCalls }");
-    console.log("g(   )=${ g(   ) }");
-    console.log("fCalls=${ fCalls }");
+    console.log("fCalls=${fCalls}");
+    console.log("g(   )=${g()}");
+    console.log("fCalls=${fCalls}");
 
 ```log
 fCalls=0
@@ -28,8 +28,8 @@ The above call to `g` uses the default argument, so `fCalls` increments. But
 now call `g` with an explicit value, so `f` *doesn't* get called, and `fCalls`
 remains unchanged.
 
-    console.log("g(123)=${ g(123) }");
-    console.log("fCalls=${ fCalls }");
+    console.log("g(123)=${g(123)}");
+    console.log("fCalls=${fCalls}");
 
 ```log
 g(123)=123
@@ -121,8 +121,8 @@ And use null and non-null in further chaining to ensure we don't double-call.
       (maybeLength(a)?.max(0) ?? -1).toString()
     }
 
-    console.log("lengthish \"ab\": ${chainMore("ab")}")
-    console.log("lengthish null: ${chainMore(null)}")
+    console.log("lengthish \"ab\": ${chainMore("ab")}");
+    console.log("lengthish null: ${chainMore(null)}");
     console.log("inked: ${inked}");
 
 ```log

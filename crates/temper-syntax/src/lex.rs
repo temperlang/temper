@@ -131,15 +131,28 @@ impl Token {
         self.start as usize..self.end as usize
     }
 
-    /// The token's text, given the source it was lexed from.
+    /// The token's text, given the source it was lexed from, a quoted
+    /// name's in its compact form ([`compact_name`]).
     pub fn text(self, source: &str) -> Cow<'_, str> {
         match self.synthetic {
+            None if self.kind == TokenKind::Word => compact_name(&source[self.range()]),
             None => Cow::Borrowed(&source[self.range()]),
             Some(Synthetic::Paragraph) => {
                 Cow::Owned(doc_comment(&source[self.range()]).unwrap_or_default())
             }
             Some(synthetic) => Cow::Borrowed(synthetic.text()),
         }
+    }
+}
+
+/// A word's text with no space between `nym` and the backtick of its
+/// quoted name: ``nym `a` `` as ``nym`a` ``.
+pub fn compact_name(word: &str) -> Cow<'_, str> {
+    match word.strip_prefix("nym") {
+        Some(quoted) if quoted.starts_with([' ', '\t']) => {
+            Cow::Owned(format!("nym{}", quoted.trim_start_matches([' ', '\t'])))
+        }
+        _ => Cow::Borrowed(word),
     }
 }
 
@@ -685,8 +698,13 @@ impl Lexer {
                 }
             }
             CharKind::Semi => {
+                // `;;;` (before module metadata) or a lone `;`.
                 self.kind = Some(TokenKind::Punctuation);
-                self.run_end(CharKind::Semi);
+                self.end += if self.text[self.end..].starts_with(";;;") {
+                    3
+                } else {
+                    1
+                };
             }
             CharKind::Quote => self.open_quote(c as u8),
         }
@@ -694,12 +712,21 @@ impl Lexer {
     }
 
     /// Lexes `nym` followed by a backquoted name, like ``nym`a b` ``, as one
-    /// word, if closed and without `${` holes.
+    /// word, if closed and without `${` holes. Space before the backtick
+    /// joins too, though not a line break: ``nym `a b` `` is the same
+    /// word ([`Token::text`] drops the space).
     fn quoted_name(&mut self) {
-        if self.byte(self.end) != b'`' || !self.text[self.start..].starts_with("nym") {
+        if &self.text[self.start..self.end] != "nym" {
             return;
         }
-        let mut i = self.end + 1;
+        let mut i = self.end;
+        while matches!(self.byte(i), b' ' | b'\t') {
+            i += 1;
+        }
+        if self.byte(i) != b'`' {
+            return;
+        }
+        i += 1;
         while i < self.text.len() {
             let b = self.byte(i);
             i += 1;
@@ -1018,7 +1045,9 @@ impl Lexer {
                     _ => false,
                 },
                 CharKind::Dot => after.is_ascii_digit(),
-                CharKind::Slash if self.end + 1 < len => {
+                // As at a line's end, so a line break added after it
+                // can't change how it lexes.
+                CharKind::Slash => {
                     if after == b'*' || after == b'/' {
                         true
                     } else if self.byte(self.start) == b'<' {
@@ -1031,7 +1060,6 @@ impl Lexer {
                         false
                     }
                 }
-                CharKind::Slash => false,
                 _ => true,
             };
             if stop {
