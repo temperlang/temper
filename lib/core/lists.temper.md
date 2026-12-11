@@ -166,7 +166,7 @@ See also `Listed` for recommendations on `List` vs `Listed` use.
     @connected
     @partialImu
     @mayDowncastTo(false) // Just use Listed::toList if immutable wanted.
-    export class List<@out T> extends Listed<T> {
+    export class List<T> extends Listed<T> {
       private constructor();
 
       /** Same as `[...]` syntax but provides an explicit type argument. */

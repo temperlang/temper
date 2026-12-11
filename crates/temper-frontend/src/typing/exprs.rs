@@ -19,11 +19,11 @@
 
 use crate::builtins::{Builtin, Constant, Function};
 use crate::core;
-use crate::library::Library;
+use crate::library::{Level, Library, Message};
 use crate::scope::{Scopes, SymbolKind};
 use crate::settle::{Settle, Settled};
 use temper_syntax::ast::Value;
-use temper_syntax::tree::{NodeId, NodeKind};
+use temper_syntax::tree::{NodeId, NodeKind, Span};
 
 /// An expression found by [`Exprs`]: whether it's a call that typing
 /// resolves to what it calls ([`super::resolve`]).
@@ -210,6 +210,16 @@ impl<'a> Exprs<'a> {
                 }
                 return;
             }
+            // Unary `+`, which tmpl translates as its operand, calls
+            // nothing.
+            Some(Function::Add) if args.len() == 1 => {
+                out.push(Expr {
+                    node,
+                    resolves: false,
+                });
+                self.value(args[0], out);
+                return;
+            }
             Some(Function::Dot) => {
                 out.push(Expr {
                     node,
@@ -325,6 +335,43 @@ impl<'a> Exprs<'a> {
             .is_some_and(|b| self.scopes.symbol(b).kind == SymbolKind::Member)
     }
 
+    /// What an expression is, for a message: "`x`", "this `*`", "`.name`",
+    /// "the call of `f`" or "the call of `.m`", or "this `if`".
+    fn what(&self, node: NodeId) -> String {
+        let name_of = |n: NodeId| {
+            self.lib
+                .name(n)
+                .or_else(|| self.lib.symbol(n))
+                .map_or("?", |n| self.lib.names.get(n))
+        };
+        match self.kind(node) {
+            NodeKind::RightName => format!("`{}`", name_of(node)),
+            NodeKind::Call => {
+                let children = self.children(node);
+                let callee = children[0];
+                match (self.scopes.resolved_builtin(callee), children) {
+                    (Some(Builtin::Function(Function::Dot)), &[_, _, key]) => {
+                        format!("`.{}`", name_of(key))
+                    }
+                    (Some(b @ Builtin::Function(_)), _) => format!("this `{}`", b.name()),
+                    _ => match (self.kind(callee), self.children(callee)) {
+                        (NodeKind::RightName, _) => format!("the call of `{}`", name_of(callee)),
+                        (NodeKind::Call, &[_, _, key]) if self.is_dot(callee) => {
+                            format!("the call of `.{}`", name_of(key))
+                        }
+                        _ => "this call".into(),
+                    },
+                }
+            }
+            NodeKind::If => "this `if`".into(),
+            NodeKind::Orelse => "this `orelse`".into(),
+            NodeKind::Await => "this `await`".into(),
+            NodeKind::Fn => "this function".into(),
+            NodeKind::Block => "this block".into(),
+            _ => "this expression".into(),
+        }
+    }
+
     /// What an expression is, for [`coverage`]'s report: its kind and
     /// what it names or calls.
     fn describe(&self, node: NodeId) -> String {
@@ -373,7 +420,8 @@ impl<'a> Exprs<'a> {
 impl Settle {
     /// Works out every expression's type, once checking is done, so that
     /// [`super::Typing::expr`] gives it, and resolves each call
-    /// ([`super::resolve`]).
+    /// ([`super::resolve`]), then reports what's left of either
+    /// ([`Settle::report_not_worked_out`]).
     pub(super) fn type_all_exprs(&mut self) {
         // Missing `else`s never reached, where the `if` is a statement
         // too, which panic, as Kotlin's ([`super::sealed`]).
@@ -384,6 +432,7 @@ impl Settle {
                 let _ = self.unreachable_else(node, false);
             }
         }
+        let mut missed = Vec::new();
         for root in self.round_roots() {
             let exprs = Exprs::new(&self.lib, &self.scopes).under(root);
             for expr in exprs {
@@ -395,12 +444,18 @@ impl Settle {
                     let t = self.fn_signature(node);
                     self.typing.set_expr(node, t);
                 }
-                self.known_type(node);
-                if expr.resolves {
-                    self.resolve_call(expr.node);
+                let t = self.known_type(node);
+                let typed = self.typing.types.is_known(t);
+                let resolved = !expr.resolves || {
+                    self.resolve_call(node);
+                    self.typing.resolved(node).is_some() || self.typing.identity_eq(node).is_some()
+                };
+                if !typed || !resolved {
+                    missed.push((node, typed));
                 }
             }
         }
+        self.report_not_worked_out(&missed);
         // Each class member's type, for tmpl: a field's, a getter's
         // result, or a method's signature without `this`.
         for i in self.round_nodes()..self.lib.tree.len() as u32 {
@@ -436,6 +491,71 @@ impl Settle {
                     }
                 }
             }
+        }
+    }
+}
+
+impl Settle {
+    /// A guard for gaps in typing (t1679): in a library with no other
+    /// error, an expression whose type typing couldn't work out, or a
+    /// call it couldn't resolve, would stop translation with no message,
+    /// so each is an error, naming what it is. With other errors, those
+    /// explain it, as an undeclared name's unknown type. Only the
+    /// innermost of nested ones, as `x * 2` in `(x * 2).toString()`. Not
+    /// in the REPL, whose inputs the interpreter runs untranslated; not in
+    /// core, whose own builtin types typing doesn't see as a library's;
+    /// nor a generic function named as a value, as an import
+    /// gives it another name, whose own type parameters are unknown there
+    /// (notes/typing.md, "Generic calls"). Each is `(node, typed)`:
+    /// whether only what it calls is unknown.
+    fn report_not_worked_out(&mut self, missed: &[(NodeId, bool)]) {
+        let has_errors = (self.lib.diagnostics.iter()).any(|d| d.level == Level::Error);
+        if missed.is_empty() || has_errors || !self.repl_scopes.is_empty() {
+            return;
+        }
+        let missed: Vec<(NodeId, bool)> = (missed.iter().copied())
+            .filter(|&(n, _)| {
+                !self.lib.in_core(self.lib.tree.span(n).start) && !self.names_generic_fn(n, 0)
+            })
+            .collect();
+        let spans: Vec<Span> = missed.iter().map(|&(n, _)| self.lib.tree.span(n)).collect();
+        let exprs = Exprs::new(&self.lib, &self.scopes);
+        let mut found = Vec::new();
+        for (i, &(node, typed)) in missed.iter().enumerate() {
+            let span = spans[i];
+            let inner = |(j, s): (usize, &Span)| {
+                j != i && span.start <= s.start && s.end <= span.end && *s != span
+            };
+            if spans.iter().enumerate().any(inner) {
+                continue;
+            }
+            found.push((span, Message::NotWorkedOut(exprs.what(node), typed)));
+        }
+        for (span, message) in found {
+            self.lib.report(Level::Error, message, span);
+        }
+    }
+}
+
+impl Settle {
+    /// Whether a name names a generic function, directly or through
+    /// other names for it, as `let { listJsonAdapter } = import(…)` makes.
+    fn names_generic_fn(&self, node: NodeId, depth: u32) -> bool {
+        let tree = &self.lib.tree;
+        if depth > 8 || tree.kind(node) != NodeKind::RightName {
+            return false;
+        }
+        let Some(decl) = (self.scopes.resolved(node)).and_then(|b| self.scopes.symbol(b).decl)
+        else {
+            return false;
+        };
+        if tree.kind(decl) != NodeKind::Let {
+            return false;
+        }
+        match core::let_parts(tree, decl).2 {
+            Some(f) if tree.kind(f) == NodeKind::Fn => !core::type_params(tree, f).is_empty(),
+            Some(other) => self.names_generic_fn(other, depth + 1),
+            None => false,
         }
     }
 }

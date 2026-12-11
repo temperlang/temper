@@ -1244,3 +1244,37 @@ class Other {
 error 184..189: Token is not a concrete type with a public constructor
 error 231..236: Token is not a concrete type with a public constructor
 Failed: Token is not a concrete type with a public constructor
+
+=== a setter's assignment as a block's value gives the value assigned
+class C {
+  public var q: String = "";
+  public get p(): String { q }
+  public set p(newValue: String) { q = newValue; }
+}
+let c = new C();
+let e = do { c.p = "a" };
+let f = do { let x = 1; do { c.p = "b${x}" } };
+var n = 0;
+let g = do { n = 2 };
+console.log("${e} ${f} ${c.p} ${g}");
+--- settled
+(Block
+  (Class
+    ^C:0
+    (Var ^q:7 String "")
+    (Get ^p:8 (Fn String (Block q:7)))
+    (Set
+      ^p:9
+      (Fn (Let ^newValue:10 String) (Block (Assign q:7 newValue:10) #void))))
+  (Let ^c:1 (Call new C:0))
+  (Let ^e:2 (Block (Assign (Call . c:1 \p) "a")))
+  (Let
+    ^f:3
+    (Block (Let ^x:11 1) (Block (Assign (Call . c:1 \p) (Call cat "b" x:11)))))
+  (Var ^n:4 0)
+  (Let ^g:5 (Block (Assign n:4 2)))
+  (Call
+    (Call . console \log)
+    (Call cat e:2 " " f:3 " " (Call . c:1 \p) " " g:5))
+  #void)
+log a b1 b1 2

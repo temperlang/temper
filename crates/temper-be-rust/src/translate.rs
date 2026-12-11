@@ -400,10 +400,11 @@ impl<'a> Translator<'a> {
     }
 
     /// `::<A, B>`, a generic call's type arguments, all of them, where
-    /// Rust can't infer them from the arguments, as when a type parameter
-    /// appears in no parameter's type, or only in those given `null`
-    /// (`analysis::infers_type_args_at`); otherwise nothing, leaving them
-    /// to Rust.
+    /// Rust can't infer them from the arguments `args`, as when a type
+    /// parameter appears in no parameter's type, or only where the
+    /// argument is `None` or left out, or a `None` is given where one
+    /// appears (`analysis::infers_type_args_at`); otherwise nothing,
+    /// leaving them to Rust.
     fn turbofish(
         &mut self,
         callee: DeclId,

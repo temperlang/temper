@@ -30,7 +30,9 @@ would enable nothing; every one has a declaration, which a test checks
   argument would need a run-time check, as before. A `@connected` type,
   core's or a user's, may be checked for only from a sealed supertype
   that reaches it through sealed supertypes, as Kotlin's rule has it
-  ("Connected types cannot be targeted …"): `r is DoneResult<T>` from
+  ("Connected types cannot be targeted …"; for a generic one from
+  `AnyValue`, its type arguments are said first, as type parameters are
+  invariant): `r is DoneResult<T>` from
   `GeneratorResult<T>` and `i is StringIndex` from `StringIndexOption`,
   but not `x is StringIndex` from `AnyValue`, which JS translated as
   `x >= 0` for any value. `@mayDowncastTo` on a type decides for it. Refused too where
@@ -71,13 +73,13 @@ core, so a type core adds needs a row.
 | `Boolean` | no, private | no, class | no, `@mayDowncastTo(false)` | no |
 | `Bubble` | no, private | no | no, not an `AnyValue` | no |
 | `Console` | no, interface (`getConsole(name)`, `console`) | yes | no, connected | no |
-| `DoneResult<T>` | no, private (`doneResult()`) | no | no, connected | no |
+| `DoneResult<T>` | no, private (`doneResult()`) | no | no, type arguments | no |
 | `Empty` | no, private (`empty()`) | no | no, connected | no |
 | `Equatable<T>` | no, interface | no, sealed | no, type arguments | no |
 | `Float64` | no, private | no | no | no |
-| `Generator<T>` | no, interface | yes | no, connected | no |
+| `Generator<T>` | no, interface | yes | no, type arguments | no |
 | `GeneratorFn` | no, interface | yes | yes | no |
-| `GeneratorResult<T>` | no, interface | no, sealed | no, connected | no |
+| `GeneratorResult<T>` | no, interface | no, sealed | no, type arguments | no |
 | `Int`, `Int32` | no, private | no | no | yes |
 | `Int64` | no, private | no | no | no |
 | `List<T>` | no, private (`[…]`, `List.of`) | no | no | no |
@@ -89,16 +91,16 @@ core, so a type core adds needs a row.
 | `Mapped<K, V>` | no, interface | no, sealed | no, type arguments | no |
 | `Never<T>` | no, interface | no, sealed | no, it has no values | no |
 | `NoStringIndex` | no, private (`StringIndex.none`) | no | no, connected | no |
-| `Pair<K, V>` | `(key, value)` | no | no, connected | no |
-| `Promise<T>` | no, private (`PromiseBuilder`) | no | no, connected | no |
+| `Pair<K, V>` | `(key, value)` | no | no, type arguments | no |
+| `Promise<T>` | no, private (`PromiseBuilder`) | no | no, type arguments | no |
 | `PromiseBuilder<T>` | `()` | no | no, type arguments | no |
-| `SafeGenerator<T>` | no, interface | yes | no, connected | no |
+| `SafeGenerator<T>` | no, interface | yes | no, type arguments | no |
 | `String` | no, private | no | no | yes |
 | `StringBuilder` | `()` | no | no, connected | no |
 | `StringIndex` | no, private (`String.begin`, methods) | no | no, connected | no |
 | `StringIndexOption` | no, interface | no, sealed | no, connected | no |
 | `Type` | no, private | no | yes | no |
-| `ValueResult<T>` | `(value)` | no | no, connected | no |
+| `ValueResult<T>` | `(value)` | no | no, type arguments | no |
 | `Void` | no, private | no | no, not an `AnyValue` | no |
 
 Core also exports `Function`, `Invalid` and `Problem`, which libraries

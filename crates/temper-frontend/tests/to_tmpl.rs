@@ -404,6 +404,25 @@ fn std_library() {
     });
 }
 
+/// std, with core, settles without errors, as type parameters are
+/// invariant: nothing in it relies on a `List<Sub>` being a
+/// `List<Super>`.
+#[test]
+fn std_settles_without_errors() {
+    with_stack(|| {
+        let library = temper_frontend::stdlib::library(
+            &Sources::standard(),
+            &temper_frontend::stdlib::MODULES,
+        );
+        let settled = settle(library);
+        let errors: Vec<String> = (settled.library.diagnostics.iter())
+            .filter(|d| d.level == temper_frontend::library::Level::Error)
+            .map(|d| format!("{:?}: {}", d.span, d.message.text()))
+            .collect();
+        assert!(errors.is_empty(), "{errors:#?}");
+    });
+}
+
 /// Each state machine's step reads its state, then sets it to `-1`
 /// before anything else runs, so a step that fails stays failed: stepped
 /// again, it reads `-1` and says it's done, rather than running again.
@@ -554,12 +573,14 @@ fn constant_divisors_fold_as_typing_does() {
 #[test]
 fn gaps_lists_every_gap() {
     with_stack(|| {
-        // Two locals whose types typing leaves unknown, in two functions,
-        // and a function between them that translates.
+        // Two generic functions as values, which tmpl has no form for
+        // yet, in two functions, and a function between them that
+        // translates.
         let source = "
-    export let a(): Void { let x = [].get(0) orelse panic(); }
+    export let a(): Void { let x = same; }
     export let b(): Int { 1 }
-    export let c(): Void { let y = [].get(0) orelse panic(); }
+    export let c(): Void { let y = same; }
+    export let same<T>(t: T): T { t }
 ";
         let mut library = Library::new();
         library.add_file("gaps.temper.md", source, SourceKind::Markdown);
@@ -599,7 +620,8 @@ fn gaps_go_past_a_class_not_declared() {
       @connected public f(): Int;
     }
     export let a(): Int { new C(1).x }
-    export let c(): Void { let y = [].get(0) orelse panic(); }
+    export let c(): Void { let y = same; }
+    export let same<T>(t: T): T { t }
 ";
         let mut library = Library::new();
         library.add_file("half.temper.md", source, SourceKind::Markdown);
@@ -684,6 +706,81 @@ fn joins_and_sealed_whens() {
         assert!(written.contains(": E#"), "{written}");
         // `next` held first, then called.
         assert!(written.contains("let subject#"), "{written}");
+    });
+}
+
+/// Generic calls typing reports errors for still translate to tmpl the
+/// validator accepts, as backends run what they can: null alone where a
+/// bare `T` is wanted, which binds `T` to its bound, made nullable (but
+/// for a bound other than `AnyValue`, which a nullable type doesn't fit); a
+/// type parameter bound two ways inside a function type or a `List`,
+/// which isn't joined; and list literals whose elements can't be told
+/// apart once joined, or that are only null, which are `List<AnyValue>`
+/// and `List<AnyValue?>`. And `[]` with nothing wanted is a
+/// `List<AnyValue>`, with no error. Calls that bind a type parameter two
+/// ways that can't be told apart, that have too many type arguments, or
+/// whose type parameter can't be inferred fail where they run, in
+/// functions that are still declared.
+#[test]
+fn generic_call_errors_still_translate() {
+    with_stack(|| {
+        let source = "
+    export interface Animal {}
+    export class Dog extends Animal {}
+    export class Cat extends Animal {}
+    export class Box<T>(public item: T) {}
+    export let id<T>(x: T): T { x }
+    export let fnj<T>(a: fn (): T, b: fn (): T): T { a() }
+    export let lst<T>(a: List<T>, b: List<T>): T { a[0] }
+    export let fd(): Dog { new Dog() }
+    export let fc(): Cat { new Cat() }
+    export let f(dogs: List<Dog>, cats: List<Cat>): Void {
+      id(null);
+      let a = id(null);
+      let c: Int? = id(null);
+      let d = new Box(null);
+      fnj(fd, fc);
+      lst(dogs, cats);
+      let e = [1, \"s\"];
+      let g = new Box([\"a\", 3]);
+      let h = [null];
+      let i = [];
+      let j: List = [];
+    }
+    export class Two<T>(public a: T, public b: T) {}
+    export let pick<T>(a: T, b: T): T { a }
+    export let none<T extends MapKey<T>>(): List<T> { [] }
+    export let g1(i: Int, s: String): Int { let t = new Two(i, s); 1 }
+    export let g2(i: Int, s: String): Int { let t = pick(i, s); 2 }
+    export let g3(i: Int): Int { let t = id<Int, Int>(i); 3 }
+    export let g4(i: Int): Int { let t = new Two<Int, Int>(i, i); 4 }
+    export let g5(): Int { let t = none(); 5 }
+    export let g6(): Int { let t = fnj(fn { 1 }, fn { \"s\" }); 6 }
+";
+        let (program, errors) = translate_with_errors("generic_errors", source);
+        let expected = [
+            "null where an AnyValue is wanted",
+            "null where an AnyValue is wanted",
+            "null where an Int32 is wanted",
+            "null where an AnyValue is wanted",
+            "Actual arguments do not match signature: <T extends AnyValue>(fn: T, fn: T) -> T expected [fn: Dog, fn: Dog], but got [fn: Dog, fn: Cat]",
+            "Actual arguments do not match signature: <T extends AnyValue>(List<T>, List<T>) -> T expected [List<Dog>, List<Dog>], but got [List<Dog>, List<Cat>]",
+            "listT is bound to both Int32 and String, which can't be told apart once joined; give listT explicitly",
+            "T is bound to both List<String> and List<Int32>, which can't be told apart once joined; give T explicitly",
+            "null where an AnyValue is wanted",
+            "T is bound to both Int32 and String, which can't be told apart once joined; give T explicitly",
+            "T is bound to both Int32 and String, which can't be told apart once joined; give T explicitly",
+            "id takes 1 type argument, as id<T>",
+            "Two takes 1 type argument, as Two<T>",
+            "Could not infer type actuals for <T extends MapKey<T>>() -> List<T> given [] in context unknown",
+            "T is bound to both Int32 and String, which can't be told apart once joined; give T explicitly",
+        ];
+        assert_eq!(errors, expected);
+        // Each function with a call error is declared, failing at it.
+        let written = text::write(&program);
+        for g in ["g1", "g2", "g3", "g4", "g5", "g6"] {
+            assert!(written.contains(&format!("{g}#")), "{g}: {written}");
+        }
     });
 }
 

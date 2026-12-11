@@ -672,6 +672,15 @@ impl Translator<'_> {
             self.uses_temper = true;
             return Ok(ops::temper().method(helper, vec![value]));
         }
+        // `x as T` for `x: T?` and a type parameter `T`: not null.
+        if matches!(
+            self.p.types.get(ty),
+            temper_tmpl::TypeData::TypeParam { .. }
+        ) {
+            let value = self.expr(value)?;
+            self.uses_temper = true;
+            return Ok(ops::temper().method("cast_to_not_null", vec![value]));
+        }
         let Some(decl) = nominal_decl(self.p, ty) else {
             return Err(NotYet {
                 what: "`as` to a type that isn't a class or interface".into(),

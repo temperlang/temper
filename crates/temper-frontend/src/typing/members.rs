@@ -9,7 +9,7 @@
 //! for `T`, as do those it inherits from a type it extends with `T`, as
 //! `Sup<T>` (notes/typing.md, "Users' supertypes").
 
-use super::core_members::{CoreMember, CoreMemberKind, CoreType, core_class};
+use super::core_members::{CoreMember, CoreMemberKind, CoreType, core_class, declared_class};
 use super::signatures::OperatorMethod;
 use crate::builtins::{Builtin, Function, TYPES};
 use crate::core::{
@@ -71,22 +71,20 @@ impl Settle {
         // Known first, as the types it extends may name it, as in `class
         // C extends Equatable<C>`.
         self.typing.types.set_class(symbol, ClassInfo::default());
-        let ancestors = (self.ancestors(class).into_iter())
-            .filter_map(|c| self.scopes.resolved(class_parts(&self.lib.tree, c).0))
+        let ancestor_decls = self.ancestors(class);
+        let ancestors = (ancestor_decls.iter())
+            .filter_map(|&c| self.scopes.resolved(class_parts(&self.lib.tree, c).0))
             .collect();
         let formals = self.own_formals(class);
         let supers = class_parts(&self.lib.tree, class).1.to_vec();
         let supers = supers.into_iter().map(|s| self.eval_type(s)).collect();
-        let tree = &self.lib.tree;
-        let variant = (core::type_params(tree, class).iter())
-            .map(|&p| tree.data(p) & core::TYPE_PARAM_VARIANT != 0)
-            .collect();
+        let builtin_ancestors = self.builtin_ancestors(class, &ancestor_decls);
         let info = ClassInfo {
             ancestors,
+            builtin_ancestors,
             formals,
             supers,
             fun_sig: None,
-            variant,
         };
         self.typing.types.set_class(symbol, info.clone());
         // Once the rest is known, as `apply`'s signature may name the
@@ -96,6 +94,22 @@ impl Settle {
             (self.typing.types).set_class(symbol, ClassInfo { fun_sig, ..info });
         }
         Some(symbol)
+    }
+
+    /// The non-generic builtin types a class or interface extends, as
+    /// core's `Console`, itself or through its ancestors.
+    fn builtin_ancestors(&mut self, class: NodeId, ancestors: &[NodeId]) -> Vec<TypeId> {
+        let mut found = Vec::new();
+        for &c in std::iter::once(&class).chain(ancestors) {
+            let supers = class_parts(&self.lib.tree, c).1.to_vec();
+            for s in supers {
+                let t = self.eval_type(s);
+                if matches!(self.typing.types.get(t), TypeData::Builtin(_)) && !found.contains(&t) {
+                    found.push(t);
+                }
+            }
+        }
+        found
     }
 
     /// A `@fun` interface's `apply`'s signature, naming the interface's
@@ -661,7 +675,7 @@ impl Settle {
     /// their bounds as core declares them, as `MapKey<K>` for `Map`'s `K`,
     /// and unknown where it declares none. `None` for a type without.
     pub(super) fn core_type_formals(&mut self, type_name: &'static str) -> Option<Vec<SymbolId>> {
-        let class = core_class(type_name);
+        let class = declared_class(type_name)?;
         if class.type_params == 0 {
             return None;
         }

@@ -806,7 +806,7 @@ impl<'a> Translator<'a> {
         let host = snake_case(p.name(decl));
         let callee = Expr::Attr(Box::new(Expr::Name(CONNECTED.into())), host);
         stmts.push(Stmt::Return(Some(Expr::Call(Box::new(callee), args))));
-        if let Stmt::Def { body, .. } = &mut def {
+        if let Stmt::Def { body, .. } = def.uncommented_mut() {
             *body = stmts;
         }
         Ok(def)
@@ -907,13 +907,17 @@ impl<'a> Translator<'a> {
             }
             None => stmts.push(Stmt::Expr(Expr::Ellipsis)),
         }
-        Ok(Stmt::Def {
+        let def = Stmt::Def {
             decorators,
             name,
             params: ps,
             positional,
             result,
             body: stmts,
+        };
+        Ok(match lone_result_type_var(self.p, decl) {
+            Some(rule) => tree::commented(def, rule),
+            None => def,
         })
     }
 
@@ -1146,7 +1150,7 @@ impl<'a> Translator<'a> {
     ) -> R<Stmt> {
         let (nonlocal, global) = self.captures_assigned(decl, body);
         let mut def = self.def(id, decl, params, Some(body), name, Vec::new())?;
-        if let Stmt::Def { body, .. } = &mut def {
+        if let Stmt::Def { body, .. } = def.uncommented_mut() {
             if !nonlocal.is_empty() {
                 body.insert(0, Stmt::Nonlocal(nonlocal));
             }
@@ -1196,7 +1200,7 @@ impl<'a> Translator<'a> {
             positional,
             body: stmts,
             ..
-        } = &mut def
+        } = def.uncommented_mut()
         {
             decorators.push(adapt);
             ps.insert(
@@ -1351,21 +1355,7 @@ impl<'a> Translator<'a> {
         else {
             return not_yet("a function that isn't one");
         };
-        let def = self.def(item, decl, params, Some(body), name, decorators)?;
-        Ok(self.result_only_def(decl, def))
-    }
-
-    /// A generic function's `def` whose signature names a type parameter
-    /// once, in its result (`def _empty() -> deque[_T]`), which pyright's
-    /// strict `reportInvalidTypeVarUse` flags; Temper means it, as each
-    /// call names it ([`Translator::result_only_call`]).
-    pub(crate) fn result_only_def(&self, decl: DeclId, def: Stmt) -> Stmt {
-        if result_only(self.p, decl).contains(&1) {
-            let rule = "pyright: ignore[reportInvalidTypeVarUse]".to_string();
-            Stmt::Commented(Box::new(def), rule)
-        } else {
-            def
-        }
+        self.def(item, decl, params, Some(body), name, decorators)
     }
 
     /// A call, `call`, of a generic function whose result alone names a
@@ -2988,6 +2978,27 @@ fn only_as_a_parameter(p: &Program, decl: DeclId, param: TypeId) -> bool {
     };
     let bare = (sig.params.iter()).any(|&t| p.types.non_null(t) == param);
     bare && count(p, p.decls.get(decl).ty, param) == 1
+}
+
+/// The ignore comment a function's `def` needs for an own type parameter
+/// that its signature names only once, in its result (`List<B>`, `B?`):
+/// a `TypeVar` all the same, which a call's expected type solves, as its
+/// bound wouldn't fit a call's explicit type argument. pyright's strict
+/// `reportInvalidTypeVarUse` reports it, and mypy's `type-var` too where
+/// the result is just `B`.
+fn lone_result_type_var(p: &Program, decl: DeclId) -> Option<&'static str> {
+    let sig = p.signature(decl)?;
+    let lone: Vec<TypeId> = (p.decls.type_params(decl).iter())
+        .map(|&tp| p.decls.get(tp).ty)
+        .filter(|&t| {
+            count(p, sig.result, t) == 1 && sig.params.iter().all(|&a| count(p, a, t) == 0)
+        })
+        .collect();
+    match lone.first() {
+        None => None,
+        _ if lone.contains(&sig.result) => Some("type: ignore[type-var]"),
+        _ => Some("pyright: ignore[reportInvalidTypeVarUse]"),
+    }
 }
 
 /// A generic function's own type parameters that its result names and
