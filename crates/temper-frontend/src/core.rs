@@ -75,7 +75,8 @@ pub const CLASS_SEALED: u32 = 1 << 29;
 /// A `@data` class that keeps to `@data`'s rules: plain data, whose
 /// properties are its constructor's parameters, all public, with no
 /// other properties, no constructor of its own, and no default but null
-/// (notes/typing.md, "`@data` classes"). Spreads need one.
+/// (docs/internals/detail/03-typing.md, "`@data` classes"). Spreads need
+/// one.
 pub const CLASS_DATA: u32 = 1 << 30;
 
 /// A member `Let`'s role: a field (0) or one of these.

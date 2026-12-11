@@ -10,7 +10,8 @@
 //! type, and the types its values' places want, wait for that fact. A
 //! spread, `{ ...old, b }`, waits instead for `old`'s type, which gives
 //! its class, and becomes the literal that gives every property
-//! ([`Settle::place_spread`]; notes/typing.md, "Object spread").
+//! ([`Settle::place_spread`]; docs/internals/detail/03-typing.md, "Object
+//! spread").
 
 use crate::builtins::{Builtin, Function};
 use crate::classes::Placed;
@@ -26,9 +27,10 @@ use temper_syntax::names::NameId;
 use temper_syntax::tree::{NodeId, NodeKind};
 
 impl Settle {
-    /// A `@data` class's defaults, once typed (notes/typing.md, "`@data`
-    /// classes"). A `@data` object round-trips: made again from its own
-    /// properties, it has the same values. Passing null gives a
+    /// A `@data` class's defaults, once typed
+    /// (docs/internals/detail/03-typing.md, "`@data` classes"). A `@data`
+    /// object round-trips: made again from its own properties, it has the
+    /// same values. Passing null gives a
     /// parameter's default, so for a property that can hold null, any
     /// default must be null: a `var` whose type may hold null (a type parameter may be
     /// bound to a nullable type), or one whose default may give null.

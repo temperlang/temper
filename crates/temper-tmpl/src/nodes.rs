@@ -33,7 +33,7 @@ impl Flags {
     /// A spread's copy, `copy(x.f)` in text: a `GetField` reading, from a
     /// local, the field named as the constructor parameter it's passed to
     /// (rule C4), which a target's own copy form may leave out
-    /// (notes/tmpl/nodes.md, "Spreads").
+    /// (docs/internals/detail/05-tmpl.md, "Spreads").
     pub const SPREAD_COPY: Flags = Flags(4);
 
     pub fn contains(self, other: Flags) -> bool {

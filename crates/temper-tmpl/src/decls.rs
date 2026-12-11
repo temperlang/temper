@@ -158,7 +158,7 @@ impl Facts {
     /// A `@data` class: plain data, whose fields are its constructor's
     /// parameters, all public, which its constructor only stores, with no
     /// accessors, and defaults a copy never runs, as the frontend checks and
-    /// rule C5 validates (notes/tmpl/nodes.md, "Spreads").
+    /// rule C5 validates (docs/internals/detail/05-tmpl.md, "Spreads").
     pub const DATA: Facts = Facts(16384);
 
     pub fn contains(self, other: Facts) -> bool {

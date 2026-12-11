@@ -504,3 +504,14 @@ output, to be reviewed as a diff.
 - **Deviations to keep tracking:** multi-quoted strings, spans that
   cover all of a node's parts, and the nesting limit differ from Kotlin
   on purpose, each with cases and an entry in `compat/deviations.py`.
+  So do two that object spreads need (#694):
+  - **An object literal may start with a spread,** `{ ...old, a: 1 }`,
+    a property `\... old` ([typing, object spread](03-typing.md#object-spread));
+    Kotlin's grammar has no spread there. Listed as `object-spread`.
+  - **Each property's `:` binds as the first's does**
+    ([`can_nest`](../../../crates/temper-syntax/src/parse.rs)): in
+    `{ a: b, c: d }`, a `:` after a comma in `{ }` is a `LowColon`, as
+    the first is, so a value may hold looser operators:
+    `{ ...p, x: f() orelse -1 }`. Kotlin makes later ones `HighColon`,
+    so `(x: f()) orelse -1` isn't a property and fails to parse. Listed
+    as `property-colons`.

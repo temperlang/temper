@@ -940,11 +940,11 @@ impl Settle {
     }
 
     /// Whether a class marked `@data` keeps to its rules, reporting each
-    /// one broken (notes/typing.md, "`@data` classes"): it's a class, not
-    /// `@connected`; each constructor parameter is a property, public,
-    /// and no `var` if the class is `@imu`; and it declares no other
-    /// instance property (a field, getter, or setter) and no
-    /// constructor. Methods and statics are fine. Its defaults need
+    /// one broken (docs/internals/detail/03-typing.md, "`@data` classes"):
+    /// it's a class, not `@connected`; each constructor parameter is a
+    /// property, public, and no `var` if the class is `@imu`; and it
+    /// declares no other instance property (a field, getter, or setter)
+    /// and no constructor. Methods and statics are fine. Its defaults need
     /// types, so typing checks them ([`Settle::check_data_defaults`]).
     fn check_data(
         &mut self,

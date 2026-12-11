@@ -1412,9 +1412,9 @@ fn param_decls(p: &Program, params: crate::nodes::Kids) -> Vec<DeclId> {
 
 /// The program's own classes that a spread, `{ ...old, a: e }`, may copy
 /// with a target's own copy form, skipping the constructor, by their
-/// declarations (notes/tmpl/nodes.md, "Spreads"): the `data` ones, whose
-/// constructor only stores its parameters, with no `var` field, so the
-/// given values, which run first, can't change what a copy then reads,
+/// declarations (docs/internals/detail/05-tmpl.md, "Spreads"): the `data`
+/// ones, whose constructor only stores its parameters, with no `var`
+/// field, so the given values, which run first, can't change what a copy then reads,
 /// and each constructor parameter has its field ([`spread_fields`]).
 pub fn copyable_classes(p: &Program) -> HashSet<DeclId> {
     let mut found = HashSet::new();
