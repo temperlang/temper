@@ -18,8 +18,12 @@ even ones) so drift on the machine falls on both alike:
   that uses std/json, which makes temper build and emit all of std and
   temper-core, and of each `--lib` work root: wall time, CPU time (user +
   system), and peak RSS, each the median of `--repeats` runs with the range;
-  and the generated output's size per backend (from the first run; the
-  output is expected to be the same each run);
+  and, per backend, the size of the generated code (from the first run; the
+  output is expected to be the same each run): for `std`, its `std/`; for a
+  `--lib`, all its libraries but `std/` (already counted by std's rows);
+- per backend, the size of the core runtime, which temper copies into each
+  output as `temper-core/` (the same for every workload, so reported once,
+  from the first; a backend without one gets a note, not a row);
 - `temper test -b py` of `--test-lib`, wall time, on a fresh copy each run.
 
 Each build or test runs once with each binary first; a workload that fails
@@ -48,6 +52,7 @@ import subprocess
 import sys
 import tempfile
 import time
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -93,6 +98,13 @@ class Row:
 class Report:
     rows: list[Row] = field(default_factory=list)
     notes: list[str] = field(default_factory=list)
+    runtimes: set[str] = field(default_factory=set)  # backends whose runtime has a row
+
+
+# The directory, within each backend's output, holding the core runtime that
+# temper copies in beside the generated libraries (`write_runtime` in
+# temper-driver); every other directory there is one generated library.
+RUNTIME = "temper-core"
 
 
 def run(cmd: list[str], cwd: Path, timeout: float) -> Run:
@@ -125,6 +137,13 @@ def tree_size(path: Path) -> int:
     return sum(p.stat().st_size for p in path.rglob("*") if p.is_file() and not p.is_symlink())
 
 
+def libraries(backend_dir: Path) -> list[Path]:
+    """The generated libraries' directories in a backend's output, if any."""
+    if not backend_dir.is_dir():
+        return []
+    return [p for p in backend_dir.iterdir() if p.is_dir() and p.name != RUNTIME]
+
+
 def tail(log: str, lines: int = 3) -> str:
     kept = [line for line in log.strip().splitlines() if line.strip()][-lines:]
     return " / ".join(kept) or "(no output)"
@@ -135,9 +154,20 @@ def orders(repeats: int) -> list[tuple[str, str]]:
 
 
 def measure_build(
-    report: Report, name: str, root: Path, bins: dict[str, Path], work: Path, repeats: int, timeout: float
+    report: Report,
+    name: str,
+    root: Path,
+    bins: dict[str, Path],
+    work: Path,
+    repeats: int,
+    timeout: float,
+    code: Callable[[str], bool],
 ) -> None:
-    """Time `temper build` of the work root at root, and size its output."""
+    """Time `temper build` of the work root at root, and size its output.
+
+    Sizes, per backend, the libraries for which `code` is true, and the core
+    runtime, unless an earlier workload already did.
+    """
     runs: dict[str, list[Run]] = {"base": [], "head": []}
     outputs: dict[str, Path] = {}
     for i, order in enumerate(orders(repeats)):
@@ -157,8 +187,22 @@ def measure_build(
     add_run_rows(report, f"{name}: build", runs)
     backends = sorted({p.name for side in outputs.values() for p in side.iterdir() if p.is_dir()})
     for backend in backends:
-        sizes = {s: [tree_size(o / backend)] if (o / backend).is_dir() else [0.0] for s, o in outputs.items()}
-        report.rows.append(Row(f"{name}: {backend} output", sizes["base"], sizes["head"], "B"))
+        libs = {s: [p for p in libraries(o / backend) if code(p.name)] for s, o in outputs.items()}
+        sizes = {s: [float(sum(tree_size(p) for p in ps))] for s, ps in libs.items()}
+        report.rows.append(Row(f"{name}: {backend} code", sizes["base"], sizes["head"], "B"))
+    for backend in backends:
+        if backend in report.runtimes:
+            continue
+        missing = [s for s, o in outputs.items() if (o / backend).is_dir() and not (o / backend / RUNTIME).is_dir()]
+        if missing:
+            report.notes.append(
+                f"`{name}`: the {backend} output of {' and '.join(missing)} has no `{RUNTIME}/`,"
+                " so its core runtime is unknown (not counted in any row)."
+            )
+            continue
+        sizes = {s: [float(tree_size(o / backend / RUNTIME))] if (o / backend).is_dir() else [0.0] for s, o in outputs.items()}
+        report.rows.append(Row(f"core runtime: {backend}", sizes["base"], sizes["head"], "B"))
+        report.runtimes.add(backend)
     for out in outputs.values():
         shutil.rmtree(out, ignore_errors=True)
 
@@ -304,10 +348,10 @@ def main() -> int:
             (std / "config.temper.md").write_text(STD_CONFIG)
             (std / "uses.temper.md").write_text(STD_USES)
             print("measuring std", file=sys.stderr)
-            measure_build(report, "std", std, bins, work, args.repeats, args.timeout)
+            measure_build(report, "std", std, bins, work, args.repeats, args.timeout, lambda lib: lib == "std")
         for name, root in libs.items():
             print(f"measuring {name}", file=sys.stderr)
-            measure_build(report, name, root, bins, work, args.repeats, args.timeout)
+            measure_build(report, name, root, bins, work, args.repeats, args.timeout, lambda lib: lib != "std")
         if args.test_lib:
             print(f"testing {args.test_lib}", file=sys.stderr)
             measure_test(report, args.test_lib, libs[args.test_lib], bins, work, args.repeats, args.timeout)

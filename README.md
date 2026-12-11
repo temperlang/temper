@@ -23,7 +23,10 @@ stacked branch can name its base branch instead (below). It measures:
   [Kelpto](https://github.com/temperlang/kelpto), and of
   [Argmas](https://github.com/temperlang/argmas) (their default
   branches): wall time, CPU time, and peak memory, as median and range,
-  and the generated code's size per backend;
+  and the generated code's size per backend (each library's own code:
+  std's rows count `std/`, the others' leave it out);
+- the core runtime's size per backend (the `temper-core/` temper copies
+  into every output), once, since it's the same for every library;
 - `temper test -b py` on Argmas, wall time.
 
 A library that fails to build with either binary is skipped, and the job
