@@ -1098,7 +1098,6 @@ Setext
 
     #[test]
     fn find_blocks_keeps_only_paragraphs_and_code() {
-        // As Kotlin Temper's scan, for compat/check_literate.py.
         let text = "# T\n\n- a\n\n> b\n\n<div>\n\n[x]: /x\n\n---\n";
         let found: Vec<String> = kinds(text).into_iter().map(|(k, _)| k).collect();
         assert_eq!(found, ["para", "para"]);

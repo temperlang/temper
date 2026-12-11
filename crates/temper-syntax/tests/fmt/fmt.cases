@@ -419,7 +419,7 @@ let c = """
 let f(x: Int {
   x
 --- formatted
-error: doesn't parse (line 2: `{` from line 1 is never closed); left as written
+error: doesn't parse (line 1: `(` from line 1 is never closed); left as written
 
 === literate files change only Temper code (markdown)
 # Title  

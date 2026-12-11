@@ -57,9 +57,7 @@
 # Arm64, and Windows x64 and Arm64) are tested by nightly.yml. The
 # checkers of generated code are at exact versions (.github/ci-tools/);
 # nightly.yml also tries each one's latest release. Every action is
-# pinned by commit SHA (docs/contributing/ci.md). The checks against
-# Kotlin Temper's own lexer and parser need a Kotlin Temper install, so
-# they run locally, not here.
+# pinned by commit SHA (docs/contributing/ci.md).
 #
 # Each job is pinned to ubuntu-24.04, not ubuntu-latest, so the packages
 # from Ubuntu's archive can't change underneath the tests: noble's
@@ -268,8 +266,8 @@ jobs:
 
   # `temper`'s own tests with every backend built in, and so every
   # backend's toolchain: `temper test -b`, `build`, and `run` on small
-  # libraries, CMake's build of generated C++, and Kotlin's layout of
-  # `temper.out`.
+  # libraries, CMake's build of generated C++, and the layout of
+  # `temper.out` (tests/layout.rs).
   cli:
     needs: changes
     if: ${{ !cancelled() && needs.changes.outputs.code != 'false' }}

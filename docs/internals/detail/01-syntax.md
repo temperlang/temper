@@ -79,20 +79,20 @@ comment ([`Grammar`](../../../crates/temper-syntax/src/grammar.rs)).
 - A parser generator (lalrpop, tree-sitter) or a lossless-tree library
   (rowan).
 
-**Pros:** every step can be compared with Kotlin's on every input, so
-"the same program" is checkable, not hoped for: the `compat/check_*.py`
-scripts and `compat/fuzz_*.py` fuzzers diff tokens, parse trees, and
-grammar trees against Kotlin on all of Temper's, Chromarite's, and
-Ordable's sources, and on random edits of them. Error messages match
+**Pros:** every step could be compared with Kotlin's on every input, so
+"the same program" was checked, not hoped for: scripts and fuzzers
+diffed tokens, parse trees, and grammar trees against Kotlin on all of
+Temper's, Chromarite's, and Ordable's sources, and on random edits of
+them, until Kotlin Temper was replaced (2026-12-07). Error messages match
 Kotlin's word for word ("Expected a TopLevel here"). Kotlin's language
 quirks (call joins, multi-quoted strings, modifier words) come along
 without being rediscovered.
 
 **Cons:** size. The crate is about 12.7k lines against the 4–6k
 planned, and the grammar step alone is a third of it. It parses twice,
-operator tree then grammar, as Kotlin does. And it copies Kotlin's
-decisions along with its bugs, so two of those are kept on purpose until
-the comparisons end ([below](#known-weaknesses-and-planned-changes)).
+operator tree then grammar, as Kotlin does. And it copied Kotlin's
+decisions along with its bugs; the two kept on purpose for the
+comparisons were fixed once those ended.
 
 **Why:** compatibility is the first requirement, and a faithful port is
 the cheapest way to prove it. The grammar can be simplified later, once
@@ -202,10 +202,15 @@ adapter step of this compiler's own. Only when brackets don't balance, it
 closes an unclosed `(` or `[` at the nearest plausible place (a line at
 or left of the opener's, a `{` that starts a body, a `;` outside
 `for (...)`), drops an unmatched closer, matches a `}` by indentation
-when an inner one is missing, and reads a `<` still open at a close
-bracket, `;`, or `{` as less-than. Each fix is a
+when an inner one is missing, and closes a `<` or `</` still open at a
+close bracket (real or added), `;`, `{`, or the end with a `>`. A `<`
+touching the word on its left opens an angle bracket, never less-than.
+The lexer marks a `>` as a closer when a `<` is open inside the
+innermost other bracket, so the `>` in `List<f(a > b)>` is greater-than
+and `>=` there stays whole. Each fix is a
 [`BracketError`](../../../crates/temper-syntax/src/balance.rs), which the
-grammar step turns into a diagnostic at the gap.
+grammar step turns into a diagnostic: at the `<` for an angle,
+suggesting `a < b` for `a<b`, and at the gap otherwise.
 
 **Alternatives:** none, as in Kotlin, where one missing `)` makes the
 rest of the file one "Expected a TopLevel here"; or error productions
@@ -214,7 +219,7 @@ in the grammar.
 **Pros:** one bad bracket stays one local error, so the rest of the
 file still parses, types, and runs, which matters most while typing in
 an editor. Balanced input is untouched, so it can't change a correct
-program, and the compat checks still match exactly.
+program.
 
 **Cons:** heuristics. A guess can be wrong (the closer goes in the wrong
 place), and then the follow-on errors are odd. There's no fuzzer
@@ -295,8 +300,8 @@ never interned, so no source name can clash with it. For documentation
 ([`Genre`](../../../crates/temper-syntax/src/module.rs)), the join is
 just dropped.
 
-**Pros:** the tree matches Kotlin's after its parse stage, so
-`check_ast.py --module` can compare it.
+**Pros:** the tree matches Kotlin's after its parse stage, so macros
+see what they always have.
 
 **Cons:** the delegating function is overhead for every macro that reads
 it: `if` and the others read the arguments it passes on rather than
@@ -331,8 +336,11 @@ settling added for 818 files when last measured.
 **Chosen:** [`find_blocks`](../../../crates/temper-syntax/src/literate.rs)
 is a small CommonMark block scanner of this compiler's own, giving the same
 ranges as Kotlin's commonmark-java. [`nfkc`](../../../crates/temper-syntax/src/nfkc.rs)
-checks identifiers against tables generated from the JDK
-(`compat/gen_nfkc.py`, Unicode 15.0.0 for Java 21).
+checks identifiers against tables generated from the JDK (Unicode
+15.0.0 for Java 21), now kept as source. A word that isn't in NFKC stays
+a word, so what's around it parses, with an error at it naming, as
+U+XXXX, the code point from which it isn't NFKC: no table of NFKC forms
+to suggest one, which would cost about 30 KB.
 
 **Pros:** no dependencies, so the crate builds anywhere, wasm included,
 and stays small. Kotlin's exact behavior, quirks included, where a crate
@@ -341,8 +349,8 @@ would differ.
 **Cons:** two specs' worth of edge cases to keep right by hand. Code in
 a block quote is prose here (Kotlin agreed in #632), and fenced code
 that its list item or block quote ends keeps its last line, which Kotlin
-takes as the closing fence; NFKC is checked only past Latin-1, as in
-Kotlin, which looks accidental.
+takes as the closing fence; NFKC is checked for every word past ASCII,
+where Kotlin skips Latin-1 ones.
 
 ## The steps, type by type
 
@@ -452,50 +460,40 @@ what documents each declaration, as Kotlin Temper does.
 
 | What | Where | Covers |
 |---|---|---|
-| Lexer cases | `tests/kotlin-lexer-tests.cases` (98), `kotlin-token-cluster-tests.cases` (62), `edge-cases.cases` (19) | Tokens, many taken from Kotlin's own tests |
-| Parser cases | `tests/parse/*.cases` (177) | Operator trees, adapters, multi-quoted strings |
-| Grammar cases | `tests/ast/*.cases` (231) | Grammar trees and diagnostics, 194 from Kotlin's `BuildTreeTest` |
-| Module cases | `tests/module/*.cases` (21) | Call joins, metadata, documentation genre |
+| Lexer cases | `tests/kotlin-lexer-tests.cases` (98), `kotlin-token-cluster-tests.cases` (62), `edge-cases.cases` (23) | Tokens, many taken from Kotlin's own tests |
+| Parser cases | `tests/parse/*.cases` (200) | Operator trees, adapters, multi-quoted strings |
+| Grammar cases | `tests/ast/*.cases` (263) | Grammar trees and diagnostics, 194 from Kotlin's `BuildTreeTest` |
+| Module cases | `tests/module/*.cases` (22) | Call joins, metadata, documentation genre |
 | Property fuzzers | [`lex.rs`](../../../crates/temper-syntax/tests/lex.rs), [`parse.rs`](../../../crates/temper-syntax/tests/parse.rs), [`ast.rs`](../../../crates/temper-syntax/tests/ast.rs) | Random edits of every case: spans in bounds and covering children, every token in the tree once and in order, origins valid, no node reached twice, parsing twice gives the same tree |
 | Deep input | `deep_and_nested_inputs_parse` in [`parse.rs`](../../../crates/temper-syntax/tests/parse.rs) | 400 nested calls, a 1000-term sum, and Kotlin's exponential cases, on a normal stack |
-| NFKC | `matches_the_jdk` in [`nfkc.rs`](../../../crates/temper-syntax/tests/nfkc.rs) | The tables against the JDK's answers |
+| NFKC | `matches_the_jdk` in [`nfkc.rs`](../../../crates/temper-syntax/tests/nfkc.rs); `first_unnormalized_code_points` in [`nfkc`](../../../crates/temper-syntax/src/nfkc.rs) | The tables against the JDK's answers; the code point errors name |
 | Missing operators | "missing operator" cases in `tests/ast/edge-cases.cases`; `missing_operator_keeps_the_statement` in [`settle.rs`](../../../crates/temper-frontend/tests/settle.rs); `compiles_with_a_missing_operator` in [`temper-wasm`](../../../crates/temper-wasm/src/lib.rs) | One error at the stray operand; the declaration kept and typed, its later uses no errors |
 | Bracket recovery | `balance` unit tests; `bracket_recovery_stays_local` in [`settle.rs`](../../../crates/temper-frontend/tests/settle.rs); `compiles_with_narrow_syntax_errors` in [`temper-wasm`](../../../crates/temper-wasm/src/lib.rs) | Each fix's error and place; later declarations still typed and run |
-| Against Kotlin | `compat/check_lex.py`, `check_parse.py`, `check_ast.py` (`--module`), `check_literate.py`, and `fuzz_lex.py`, `fuzz_parse.py`, `fuzz_ast.py` | Every corpus file and case, and fuzzed edits, diffed against Kotlin's output, except deliberate differences listed in `compat/deviations.py` |
 
 Cases are snapshot tests: `UPDATE_SNAPSHOTS=1` rewrites the expected
 output, to be reviewed as a diff.
 
 **What they don't cover:**
 
-- The Kotlin comparisons need a Kotlin Temper install and a JDK, so CI
-  doesn't run them. They're run by hand when the syntax changes; CI
-  runs only the in-tree cases and property fuzzers.
 - The property fuzzers check structure, not meaning: a wrong but
-  well-formed tree passes. Only the cases and the Kotlin comparisons
-  catch that.
+  well-formed tree passes. Only the cases catch that. (The comparisons
+  with Kotlin Temper's lexer, parser, and grammar step were dropped
+  with Kotlin Temper, on 2026-12-07.)
 - Nothing checks that bracket recovery guesses the place a person would
   fix.
 
 ## Known weaknesses and planned changes
 
-- **Two Kotlin bugs copied on purpose,** only for broken input, to keep
-  the comparisons quiet: a close bracket closes only the innermost open
-  bracket, and semicolon insertion counts a `{` twice when it inserts a
-  `;` before it ([`insert_semicolons`](../../../crates/temper-syntax/src/adapt.rs)
-  says so). Both go once the comparisons with Kotlin end
-  ([notes/kotlin-differences.md](../../../notes/kotlin-differences.md),
-  "Kotlin bugs found").
 - **Speed is untuned.** The grammar step is a straight port of Kotlin's
   combinators, trying alternatives in turn, and costs about as much as
   the parser. Ideas, in notes/size-and-speed.md: dispatch on the next
   part's operator, keep values out of events until lifting, one
   streaming adapter pass, and building straight into the library's
   arena.
-- **Size against the plan:** about 12.7k lines against 4–6k. Once Kotlin
-  isn't the reference, the parse tree and the grammar step could merge
-  into one parser that builds the working tree, with the trees the
-  compat scripts print as the check.
+- **Size against the plan:** about 12.7k lines against 4–6k. With Kotlin
+  no longer the reference, the parse tree and the grammar step could
+  merge into one parser that builds the working tree, with the cases
+  as the check.
 - **Names interned three times** per word, and each file's tree copied
   once more into the library ([above](#a-files-tree-copied-into-the-library)).
 - **Strings in the grammar's output:** symbols such as `\else` and
@@ -503,6 +501,6 @@ output, to be reviewed as a diff.
   (`self.lib.names.get(n) == "label"` and the like). That's how
   decorators come to be matched by name in the settle loop
   ([settle loop, decorators](02-settle-loop.md#decorators-matched-by-name)).
-- **Deviations to keep tracking:** multi-quoted strings, spans that
-  cover all of a node's parts, and the nesting limit differ from Kotlin
-  on purpose, each with cases and an entry in `compat/deviations.py`.
+- **Deliberate differences from Kotlin:** multi-quoted strings, spans
+  that cover all of a node's parts, and the nesting limit, each with
+  cases and described in notes/kotlin-differences.md.

@@ -7,9 +7,6 @@
 //! `print::write_ast`. To accept new or changed output, run with
 //! `UPDATE_SNAPSHOTS=1` and review the diff. `tests/ast.rs` also checks
 //! properties of `build_module` on randomly edited inputs.
-//!
-//! `compat/check_ast.py --module` and `--docs` check the same inputs
-//! against Kotlin Temper.
 
 mod common;
 

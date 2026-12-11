@@ -1,54 +1,38 @@
 # Testing, milestones and risks
 
+> **Frozen.** Don't add to this file. Anything worth keeping belongs in
+> `docs/` (or in code comments); this file's useful parts will be merged
+> there and the file deleted.
+
 Part of the [rewrite plan](README.md).
 
 ## 14. Testing and checking compatibility
 
 - **What must match:** behavior, error messages and generated public APIs.
-  Internal representations, like tokens and trees, needn't. Comparing them
-  with Kotlin is a cheap way to find behavior differences early, so we match
-  them while that's easy, but a later stage may change them where nothing
-  observable changes, noting why.
+  Internal representations, like tokens and trees, needn't.
 - **Where Kotlin is flaky, do better.** Tempest has one behavior, ours.
   Each deliberate difference from Kotlin is listed with its reason in
-  [kotlin-differences.md](kotlin-differences.md#lexer-and-parser), and in
-  `compat/deviations.py`, which the comparison scripts use to report
-  those inputs as expected rather than failing. That list goes away when the
-  comparisons do. Some Kotlin bugs are copied for now, where they only affect
-  broken input, to keep comparisons quiet; they're listed too.
+  [kotlin-differences.md](kotlin-differences.md#lexer-and-parser).
+- **No more comparing with Kotlin** (2026-12-07): with Kotlin Temper
+  being replaced, the scripts that diffed our lexer, parser, grammar
+  step, literate blocks, and `temper.out` layout against Kotlin's, and
+  the fuzzers and benchmarks against it, were dropped, along with their
+  Java oracles and the list of deliberate deviations they excused. The
+  cases they checked stay, as our own tests.
 - **Our own tests,** run by `cargo test` without Kotlin Temper, so they last
   past the rewrite: per stage, a few `.cases` files of inputs with expected
   output (for the lexer, inputs from Kotlin's lexer tests plus our own edge
   cases), and properties checked on randomly edited copies of them. Fewer,
   denser files rather than one per case.
-- **Fuzzing against Kotlin:** `compat/fuzz_lex.py`, `fuzz_parse.py` and
-  `fuzz_ast.py` edit inputs randomly and compare both sides, shrinking any
-  difference to a small input to add as a case, and saving the original.
-  Real source rarely exercises error paths, so this finds what the corpus
-  doesn't. A difference counts as a listed deviation only where it starts
-  (`compat/deviations.py`): the first output lines that disagree must be
-  about a block quote, a multi-quoted string (to the end of the input if it
-  has scriptlet lines, whose blocks may stay open), or what follows a `$`
-  error before `{`, or the outputs must match apart from positions. So a
-  bug elsewhere in an input with those features is still found. The parse
-  and grammar fuzzers also set apart inputs that crash Kotlin and those
-  that already differ a step earlier.
-- **Benchmarks:** each stage gets a `--bench` mode on both sides and a
-  script that alternates them; results go as rows in
+- **Benchmarks:** each stage's tool has a `--bench` mode; results go as
+  rows in
   [size-and-speed.csv](https://github.com/temperlang/temper/blob/stats/size-and-speed.csv)
   on the `stats` branch (`compat/measure_size.py --record` for sizes
   and memory; nightly, the Stats workflow), and
   [size-and-speed.md](size-and-speed.md) explains only what rows can't.
-- **Oracles:** small Java programs that call Kotlin Temper's jars give
-  reference results per file: literate blocks, tokens, and parse trees
-  (`compat/oracle/*.java`). Each layer is diffed on every Temper source file
-  in the Temper, Chromarite and Ordable repos, and on our test cases' inputs.
-- **Functional tests:** the 72 markdown tests, run in-process (interpreter)
-  and on every backend, comparing `log` output, with the same per-backend
-  skips as Kotlin's `FunctionalTestStatus.kt` to start with. In-process,
-  `compat/check_functional.py`'s `KNOWN_GAPS` lists the tests not passed
-  yet, each with why (now none: all 72 pass, since 2026-11-02); one
-  that starts passing fails the check until it's taken out.
+- **Functional tests:** the 72 markdown tests, run in-process
+  (interpreter, `compat/check_functional.py`, all passing since
+  2026-11-02) and on every backend, comparing `log` output.
 - **Source maps:** the JS backend's maps, as decoded goldens, and read
   by Node's own source map support and stack traces against the Temper
   sources ([tmpl/testing.md](tmpl/testing.md), "JS source maps").
@@ -67,10 +51,6 @@ Part of the [rewrite plan](README.md).
   functional tests that translate to tmpl with no validator problems,
   and groups the rest by what they first need that the translation
   doesn't cover yet.
-- **API diffs:** for each backend, extract the public surface from Kotlin's
-  and the new output for the same libraries (functional tests, std,
-  Chromarite), and diff them. Every intended change is listed in an allowlist
-  with its reason.
 - **Library tests:** `tempest test` (crate `tempest`, logic in
   temper-frontend's `project` and `library_tests`) runs a library's
   `test` blocks on the interpreter, finding libraries as Kotlin's `temper
@@ -95,7 +75,7 @@ Part of the [rewrite plan](README.md).
   (temper-frontend's `stdlib`, from `lib/std/`), for the wasm
   build too; `--std DIR` mounts its directory at std's root instead
   (`Sources::with_std_dir`). `run-temper` stays in
-  temper-frontend for the compat scripts, sharing import loading
+  temper-frontend for the compat/ scripts, sharing import loading
   (`project::load_imports`); moving it into `tempest` (maybe as `tempest
   run`) is a separate change.
 - **`temper.out` as Kotlin's:** `tempest build [-w DIR] [-b
@@ -104,15 +84,9 @@ Part of the [rewrite plan](README.md).
   backend's runtime beside them, as `temper-core`, as Kotlin copies it
   (built into the backend crates' `runtime::FILES`, checked against the
   crates' `runtime/temper-core`), and a `CMakeLists.txt` per C++ library, which a test
-  builds with CMake and runs. `crates/tempest/tests/kotlin_layout.rs`
-  compares the tree (every path, and the package files' names and
-  versions) with Kotlin's for the functional tests tmpl translated after
-  nullable types (24; the 3 that generics added aren't recorded yet), as
-  `crates/tempest/tests/kotlin-out.txt` records it (last with Kotlin's
-  CLI built from main 0db80cc8, 2026-10-31, which added the C++
-  runtime's `module_init.hpp`)
-  (`compat/kotlin_out.py` writes it from Kotlin's own output), with the
-  intended differences allowed, each with its reason. Dependencies
+  builds with CMake and runs. Until 2026-12-07, a test compared the
+  tree with a record of Kotlin's for the functional tests, each
+  intended difference listed with its reason. Dependencies
   between libraries go in every package file as Kotlin writes them, from
   tmpl's `uses` sections (`tests/dependencies.rs`, on hand-written
   tmpl, and, since 2026-10-30, from the frontend's imports too, with
@@ -174,8 +148,7 @@ Part of the [rewrite plan](README.md).
   both texts as files beside it, since it has no command line; revisit
   later (exported functions returning the texts, say) as wasm use
   takes shape. Record the size the texts add to the binary.
-- **Semantics and error messages,** compared against Kotlin Temper from
-  several sources:
+- **Semantics and error messages,** from Kotlin Temper's tests:
   - **Frontend stage tests** (`frontend/src/commonTest/.../stage-tests/` and
     the frontend unit tests): inputs with expected diagnostics and results.
     Use them for what the language does and what errors say, not for their
@@ -183,62 +156,8 @@ Part of the [rewrite plan](README.md).
   - **Backend tests** (`JsBackendTest`, `RustBackendTest` and the rest):
     expected generated code, which pins down public API and behavior.
   - **REPL tests** in the CLI module: expected REPL output and error text.
-  - **Running Kotlin Temper itself,** including `temper repl` scripted
-    through stdin, on the same inputs as the new implementation. That makes a
-    differential oracle for values, types and messages on any snippet, not
-    just existing tests. Small differences in wording are allowed where
-    deliberate and listed.
 - **Unit tests** in Rust for each crate, written from behavior, borrowing
   cases from Kotlin's tests where they pin down semantics.
-
-### What the parse comparison compares
-
-`compat/check_parse.py` compares what decides behavior: how tokens group
-into operators, which tokens the adapters insert or drop, string content
-after trimming and joining, the parser's errors, and comments. Both sides
-print the same normalized form (`compat/oracle/ParseTree.java`): one line
-per node in pre-order, with the operator's name, or a token's kind, byte
-span, synthetic flag and text; then errors as message template, operator,
-bound, count and byte span; then comments as kind and span. Normalized
-away:
-
-- Kotlin's internal objects (stack elements, CST classes) and node spans,
-  which are internal; error spans are compared.
-- UTF-16 positions, converted to UTF-8 byte offsets.
-- The root: Kotlin returns the root's only child when there is one, so we
-  print that too.
-
-Tokens are kept in the tree, so the comparison also covers the adapters.
-
-### What the grammar comparison compares
-
-`compat/check_ast.py` compares the grammar step's output
-(`compat/oracle/AstTree.java`), on the same inputs plus
-`tests/ast/*.cases`: one line per node in pre-order with its kind and byte
-span, names with their kind (declared, used, builtin) and text, values with
-their type and content, and error nodes; then the grammar step's
-diagnostics (level, template, values, span), not the parser's, which
-`check_parse.py` covers. As in Kotlin's `ParseStage`, the parse tree is
-first split at `;;;` into code and JSON metadata. Normalized away:
-
-- Kotlin's classes (`CallTree`, `ValueLeaf`, ...) and value objects: a value
-  is its type name and content, a float its bits in hex, a function its
-  name.
-- What's inside error trees: Kotlin makes them calls to `error` with the
-  unparsable parts as strings; we compare their spans.
-- Empty trees' ends: Kotlin may end an empty tree before its start; both
-  sides print the end as at least the start, and our spans never invert.
-- Positions, where the trees match apart from them: they come from parse
-  node spans, which differ by the "spans cover all parts" deviation
-  (kotlin-differences.md, "Lexer and parser").
-  Exact positions are compared for everything else.
-
-With `--module` (or `--docs`), both sides also do the rest of Kotlin's
-`ParseStage` for a library (or documentation): the code wrapped in a block,
-call joins rewritten (`rewriteCallJoins`), and the metadata converted to
-JSON (`toJsonValue`, called by reflection), printed as one more line, with
-the inputs in `tests/module/*.cases` too. Temporary names print as their
-hint and their index in order of first appearance, `f#0`.
 
 ## 15. Milestones
 

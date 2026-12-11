@@ -970,22 +970,22 @@ fn bracket_recovery_stays_local() {
         (
             "let f(xs: List<Int): Int { 1 }\n",
             (1, 1),
-            "Expected `>` to close `<`",
+            "`<` isn't closed: add `>`",
         ),
         (
             "let f(a: Int, b: Int): Boolean { a<b }\n",
             (1, 1),
-            "Expected `>` to close `<`, or did you mean `a < b`?",
+            "`<` isn't closed: add `>`, or write `a < b` with spaces for less-than",
         ),
         (
             "let f(a: Int, b: Int): Int { if (a<b) { 1 } else { 2 } }\n",
             (1, 1),
-            "Expected `>` to close `<`, or did you mean `a < b`?",
+            "`<` isn't closed: add `>`, or write `a < b` with spaces for less-than",
         ),
         (
             "let a = 1; let b = 2;\nlet x = a<b;\nlet y = a > b;\n",
             (2, 2),
-            "Expected `>` to close `<`, or did you mean `a < b`?",
+            "`<` isn't closed: add `>`, or write `a < b` with spaces for less-than",
         ),
     ];
     for &(broken, (first, last), expected) in cases {

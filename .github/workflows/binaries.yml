@@ -8,8 +8,8 @@
 # to the commit built. release.yml calls it for a `v` tag, and makes
 # the release from its artifacts. Linux builds run on Ubuntu 22.04,
 # so they need only glibc 2.35, which Debian 12 (and the Raspberry Pi OS
-# based on it) has. `run-temper` and the other tools that the compat
-# checks use are built from source, so they aren't released.
+# based on it) has. `run-temper` and the other tools that the compat/
+# scripts use are built from source, so they aren't released.
 #
 # The builds check out the whole history and its tags, so `temper` names
 # its version from git: `0.7.0-alpha.0.123` nightly, the tag's for a

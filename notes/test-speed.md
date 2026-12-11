@@ -1,5 +1,9 @@
 # Test speed: `tempest test` on every backend
 
+> **Frozen.** Don't add to this file. Anything worth keeping belongs in
+> `docs/` (or in code comments); this file's useful parts will be merged
+> there and the file deleted.
+
 Part of the [rewrite plan](README.md). A proposal (2026-10-30), not a
 decision.
 

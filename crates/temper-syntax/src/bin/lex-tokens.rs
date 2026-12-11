@@ -1,5 +1,5 @@
-//! Prints the tokens `temper_syntax::lex` finds, in the same format as
-//! `compat/oracle/LexTokens.java`, for comparison with Kotlin Temper.
+//! Prints the tokens `temper_syntax::lex` finds, as lines
+//! (`lex::write_token_lines`).
 //!
 //!     lex-tokens FILE...
 //!     lex-tokens --bench ROUNDS FILE...

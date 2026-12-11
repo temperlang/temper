@@ -3,8 +3,7 @@
 //! so one missing or extra bracket stays one local error instead of
 //! swallowing the rest of the file.
 //!
-//! Tokens that already balance are left alone, so code that's well formed
-//! parses exactly as in Kotlin. Otherwise:
+//! Tokens that already balance are left alone. Otherwise:
 //!
 //! - An unclosed `(` or `[` gets a synthetic closer at the nearest
 //!   plausible place among its own tokens: before a line indented at or
@@ -17,9 +16,11 @@
 //!   its `}`, which goes before its first line at or left of its own.
 //! - Brackets left open at the end close where they should, as above,
 //!   replacing the lexer's closers at the end.
-//! - Angle brackets are weaker: a `<` still open at a real close bracket,
-//!   `;`, `{` or the end is less-than, and a `>` with no `<` is
-//!   greater-than.
+//! - A `<` or `</` still open at a close bracket, real or added, at `;`
+//!   or `{`, or at the end gets a synthetic `>` too, at the same kind of
+//!   place, with its error at the `<`. The lexer marks a `>` as a closer
+//!   when a `<` is open inside the innermost other bracket, counting as
+//!   this does; other `>`s are greater-than.
 //!
 //! Quotes and string holes are kept as the lexer paired them: `)` and `]`
 //! never close past them.
@@ -45,8 +46,8 @@ pub enum BracketErrorKind {
     },
     /// A close bracket matches no open bracket.
     Unmatched,
-    /// A `<` with no `>`, and maybe what was likely meant, like `a < b`.
-    UnclosedAngle(Option<String>),
+    /// A `<` with no `>`, and maybe the comparison it could be, like `a < b`.
+    UnclosedAngle { less_than: Option<String> },
 }
 
 /// What [`balance`] changes.
@@ -55,7 +56,8 @@ pub(crate) struct Fixes {
     /// Synthetic closers to put after the token at an index, in order.
     pub inserts: Vec<(usize, &'static str)>,
     pub deleted: Vec<bool>,
-    /// `<` and `>` to treat as comparisons.
+    /// `>`s to treat as greater-than: ones the lexer took for closers
+    /// where recovery leaves no `<` open.
     pub demoted: Vec<bool>,
     pub errors: Vec<BracketError>,
 }
@@ -152,7 +154,7 @@ impl<'a> Balancer<'a> {
                 "[" => Class::Open(Kind::Square, false),
                 "{" => Class::Open(Kind::Curly, false),
                 "${" | "\\{" | "\\u{" => Class::Open(Kind::Curly, true),
-                "<" if token.may_bracket => Class::Open(Kind::Angle, false),
+                "<" | "</" if token.may_bracket => Class::Open(Kind::Angle, false),
                 ")" => Class::Close(Kind::Paren),
                 "]" => Class::Close(Kind::Square),
                 "}" if token.synthetic && token.start == self.source_len => Class::EndCurly,
@@ -222,7 +224,7 @@ impl<'a> Balancer<'a> {
             }
             match self.class(i) {
                 Class::Open(Kind::Curly, strict) => {
-                    self.close_angles();
+                    self.close_angles(i);
                     self.push(Kind::Curly, strict, i);
                 }
                 Class::Open(kind, strict) => self.push(kind, strict, i),
@@ -235,7 +237,7 @@ impl<'a> Balancer<'a> {
                     }
                 }
                 Class::Close(kind) => self.close(kind, i),
-                Class::Semi => self.close_angles(),
+                Class::Semi => self.close_angles(i),
                 // Closing a multi-quoted string's scriptlet blocks or its
                 // synthetic `{`, or else missing.
                 Class::EndCurly if !self.missing_at_end() => self.close(Kind::Curly, i),
@@ -244,14 +246,14 @@ impl<'a> Balancer<'a> {
                 Class::Other => {}
             }
         }
-        // Angles still open at the end swallow nothing, so they stay, as
-        // in Kotlin.
+        // A `<` still open at the end gets a `>`, as at any closer.
         let end = self.tokens.len();
         while let Some(e) = self.stack.pop() {
             self.unclosed(e, end);
         }
         // Stable, so inner closers stay first.
         self.fixes.inserts.sort_by_key(|&(after, _)| after);
+        self.fixes.errors.sort_by_key(|e| e.span.start);
         self.fixes
     }
 
@@ -273,25 +275,19 @@ impl<'a> Balancer<'a> {
         });
     }
 
-    /// Treats `<` still open on top as less-than.
-    fn close_angles(&mut self) {
+    /// Closes `<`s still open on top, before token `i`.
+    fn close_angles(&mut self, i: usize) {
         while self.stack.last().is_some_and(|e| e.kind == Kind::Angle) {
             let e = self.stack.pop().unwrap();
-            self.fixes.demoted[e.token] = true;
-            let hint = self.comparison_hint(e.token);
-            let t = self.tokens[e.token];
-            self.fixes.errors.push(BracketError {
-                kind: BracketErrorKind::UnclosedAngle(hint),
-                span: Span {
-                    start: t.start,
-                    end: t.end,
-                },
-            });
+            self.unclosed(e, i);
         }
     }
 
     /// `a < b` for `a<b` between a value and an operand, with no spaces.
     fn comparison_hint(&self, lt: usize) -> Option<String> {
+        if self.text_of(lt) != "<" {
+            return None;
+        }
         let (before, after) = (self.prev(lt)?, self.next(lt + 1)?);
         let (b, a) = (self.tokens[before], self.tokens[after]);
         let t = self.tokens[lt];
@@ -322,7 +318,7 @@ impl<'a> Balancer<'a> {
 
     /// A close bracket of `kind` at token `i`.
     fn close(&mut self, kind: Kind, i: usize) {
-        self.close_angles();
+        self.close_angles(i);
         let mut target = None;
         for (j, e) in self.stack.iter().enumerate().rev() {
             if e.kind == kind {
@@ -380,12 +376,12 @@ impl<'a> Balancer<'a> {
             (Kind::Curly, "${") => ("${", "}"),
             (Kind::Curly, "\\{") => ("\\{", "}"),
             (Kind::Curly, _) => ("\\u{", "}"),
-            // The lexer closes every quote, and an angle open at the end
-            // stays one, as in Kotlin.
-            (Kind::Quote | Kind::Angle, _) => {
+            // The lexer closes every quote.
+            (Kind::Quote, _) => {
                 self.after[e.token] = end;
                 return;
             }
+            (Kind::Angle, _) => ("<", ">"),
         };
         let spot = if e.strict { end } else { self.spot(e, end) };
         self.after[e.token] = spot;
@@ -401,14 +397,21 @@ impl<'a> Balancer<'a> {
             .position(|&b| b == b'\n')
             .map_or(stop, |n| start + n as u32);
         self.fixes.inserts.push((prev, close));
-        self.fixes.errors.push(BracketError {
-            kind: BracketErrorKind::Unclosed {
-                open,
-                close,
-                line: self.line_of(self.tokens[e.token].start),
-            },
-            span: Span { start, end: stop },
-        });
+        // An angle's error is at its `<`, the gap being hard to see.
+        let (kind, span) = if e.kind == Kind::Angle {
+            let t = self.tokens[e.token];
+            let less_than = self.comparison_hint(e.token);
+            let span = Span {
+                start: t.start,
+                end: t.end,
+            };
+            (BracketErrorKind::UnclosedAngle { less_than }, span)
+        } else {
+            let line = self.line_of(self.tokens[e.token].start);
+            let kind = BracketErrorKind::Unclosed { open, close, line };
+            (kind, Span { start, end: stop })
+        };
+        self.fixes.errors.push(BracketError { kind, span });
     }
 
     /// Where the closer for `e` goes: the token it goes before.
@@ -494,8 +497,11 @@ mod tests {
     #[test]
     fn balanced_brackets_are_left_alone() {
         assert!(errors("let f(a: List<Int>): Int { g(a[0], fn { 1 }) }").is_empty());
-        // As in Kotlin, which makes an angle of it at the end.
-        assert!(errors("a<b").is_empty());
+        // A `<` open at the end gets a `>`, as before `;`.
+        assert_eq!(
+            errors("a<b"),
+            [r#"UnclosedAngle { less_than: Some("a < b") } at 1..2"#]
+        );
     }
 
     #[test]
@@ -514,7 +520,7 @@ mod tests {
         assert_eq!(errors("f(1));"), ["Unmatched at 4..5"]);
         assert_eq!(
             errors("if (a<b) { c }"),
-            [r#"UnclosedAngle(Some("a < b")) at 5..6"#]
+            [r#"UnclosedAngle { less_than: Some("a < b") } at 5..6"#]
         );
     }
 }

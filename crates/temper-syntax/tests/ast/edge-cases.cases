@@ -1,5 +1,5 @@
 # Edge cases of our own for the grammar step: input, then the tree in the
-# form of print::write_ast. compat/check_ast.py checks these against Kotlin.
+# form of print::write_ast.
 === numbers
 0; 1_000; 0x7fffffff; 0xFFFFFFFF; 2147483648; 0x1_0000_0000; 99999999999999999999; 1i64; 9223372036854775808i64; 0xffffffffffffffffi64; 1.5; 1e3; 2f64; 0b1f64; 010; 00; 1.5f; 1e; 0x; 1i32;
 --- ast
@@ -742,8 +742,8 @@ let attribute(c: Boolean, x: String): String {
             #void))))))
 
 === no semicolon needed after a block's close in a quote, where none is inserted (markdown)
-The `${` holes in the first quote make the token adapter skip the `;` after
-the `}` of `if (c)`.
+The token adapter inserts no `;` after the `}` of `if (c)`, before a hole,
+and none is needed.
 
     let counted(n: Int, x: String): String {
       q"""
@@ -769,7 +769,7 @@ the `}` of `if (c)`.
 (Block
   (Call
     #REM
-    "The `${` holes in the first quote make the token adapter skip the `;` after\nthe `}` of `if (c)`."
+    "The token adapter inserts no `;` after the `}` of `if (c)`, before a hole,\nand none is needed."
     #true
     #true)
   (Call
@@ -816,7 +816,8 @@ the `}` of `if (c)`.
                     x
                     \safeStringPart
                     ","
-                    #void)))))))))
+                    #void)))
+              #void))))))
   (Call (Call %. console \log) (Call counted 5 "e"))
   (Call
     #REM
@@ -986,4 +987,60 @@ let nym `a b` = nym	`c`; nym`a b` + nym `c`.nym `d`;
 (Block
   (Decl ^"a b" \init c)
   (Call #desugarOperation + "a b" (Call %. c \d))
+  #void)
+
+=== a `<` left open in unclosed brackets gets its `>` there, one error at the `<`, as when they're closed
+f(a<b, c
+--- ast
+(Call f (Call #<> a b c))
+error 3..4: `<` isn't closed: add `>`, or write `a < b` with spaces for less-than
+error 8..8: Expected `)` to close the `(` on line 1
+
+=== a `<` left open in an unclosed list gets its `>` there too
+[a<b, c
+--- ast
+(Call #list (Call #<> a b c))
+error 2..3: `<` isn't closed: add `>`, or write `a < b` with spaces for less-than
+error 7..7: Expected `]` to close the `[` on line 1
+
+=== a `<` and `(` left open in a block: two errors, and the next line its own statement
+if (x) {
+  f(a<b, c
+}
+g(d);
+--- ast
+(Block (Call if x (Fun (Block (Call f (Call #<> a b c))))) (Call g d) #void)
+error 14..15: `<` isn't closed: add `>`, or write `a < b` with spaces for less-than
+error 19..19: Expected `)` to close the `(` on line 2
+
+=== an open `</` is closed too, its error at the `</`, with no less-than to suggest
+f(a</b);
+--- ast
+(Block (Call f (Error)) #void)
+error 3..5: `</` isn't closed: add `>`
+error 2..6: Expected a Argument here
+
+=== a combining mark after a letter it could compose with is named by code point
+let café = 1;
+--- ast
+(Block (Decl ^café \init 1) #void)
+error 4..10: `café` isn't in NFKC form from U+0301 on
+
+=== a word not in NFKC is an error at the word, naming the code point where NFKC stops; the rest parses
+let µs = 1; let ﬁx = 2; let xµ = ºx;
+--- ast
+(Block (Decl ^µs \init 1) (Decl ^ﬁx \init 2) (Decl ^xµ \init ºx) #void)
+error 4..7: `µs` isn't in NFKC form from U+00B5 on
+error 17..21: `ﬁx` isn't in NFKC form from U+FB01 on
+error 31..34: `xµ` isn't in NFKC form from U+00B5 on
+error 37..40: `ºx` isn't in NFKC form from U+00BA on
+
+=== words in NFKC past ASCII, and strings and comments, are fine
+let ß = 1; let ñÄ = 2; let ÿ = 3; let aé1 = "µs ª"; // µs ºx
+--- ast
+(Block
+  (Decl ^ß \init 1)
+  (Decl ^ñÄ \init 2)
+  (Decl ^ÿ \init 3)
+  (Decl ^aé1 \init "µs ª")
   #void)

@@ -1,5 +1,5 @@
-//! `nfkc::is_nfkc` against the JDK's answers in nfkc.txt, which
-//! compat/gen_nfkc.py writes along with the tables.
+//! `nfkc::is_nfkc` against the JDK's answers in nfkc.txt, generated
+//! along with the tables (see `nfkc`).
 
 use temper_syntax::nfkc::is_nfkc;
 

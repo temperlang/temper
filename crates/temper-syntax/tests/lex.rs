@@ -11,9 +11,6 @@
 //! - `mutated_cases_keep_lexer_properties` lexes randomly edited copies of
 //!   the cases and checks properties that hold for any text. Set
 //!   `LEX_FUZZ_SEED` and `LEX_FUZZ_ROUNDS` (edits per case) to vary it.
-//!
-//! `compat/check_lex.py` checks the same cases against Kotlin Temper, and
-//! `compat/fuzz_lex.py` compares edited copies against it.
 
 mod common;
 

@@ -92,13 +92,11 @@ too, install the languages' tools: a C++ compiler and CMake, the .NET 6
 SDK or later, a JDK 17 or later with Maven, Node.js with npm, Lua 5.4
 or LuaJIT with LuaRocks, Python 3.11 or later, and Rust.
 
-On the functional tests in `crates/temper-funtests/cases/` (or, with
-`--temper DIR`, a Kotlin Temper checkout's):
+On the functional tests in `crates/temper-funtests/cases/`:
 
     uv run compat/check_functional.py   # the functional tests, in-process
     uv run compat/count_tmpl.py         # which tests translate, and why not
 
-and `compat/check_*.py`, `fuzz_*.py`, and `bench_*.py` for each stage.
 For the docs:
 
     uv run compat/check_anchors.py        # every link leads somewhere

@@ -818,13 +818,13 @@ What has to change first, found while writing this:
   `errors_fail_only_where_they_run`.
 - **`licenses`' currency**, [`licenses.rs`](../../../crates/tempest/tests/licenses.rs):
   the list against `cargo metadata`.
+- **The layout of `temper.out`**, [`layout.rs`](../../../crates/tempest/tests/layout.rs):
+  every file's path, each backend's runtime, and the package files'
+  names and versions for the functional tests, against `layout.txt`
+  (`UPDATE_SNAPSHOTS=1` rewrites it).
 - **Unsafe code**, [`unsafe_inventory.rs`](../../../crates/temper-os/tests/unsafe_inventory.rs):
   where it is, and how much, against its list; every crate but two on
   the workspace's lints.
-- **Kotlin's layout**, [`kotlin_layout.rs`](../../../crates/tempest/tests/kotlin_layout.rs):
-  `temper.out` for the functional tests against a record of Kotlin's
-  (`kotlin-out.txt`), with every allowed difference listed with its
-  reason, and a check that each allowance is still used.
 - **The driver**, [`dependencies.rs`](../../../crates/temper-driver/tests/dependencies.rs):
   a dependency on another library in each backend's package files;
   [`runtimes.rs`](../../../crates/temper-driver/tests/runtimes.rs): each

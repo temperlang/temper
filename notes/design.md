@@ -1,5 +1,9 @@
 # Design
 
+> **Frozen.** Don't add to this file. Anything worth keeping belongs in
+> `docs/` (or in code comments); this file's useful parts will be merged
+> there and the file deleted.
+
 Part of the [rewrite plan](README.md).
 
 ## 3. The tree and its memory layout
@@ -109,7 +113,7 @@ operator tree into the tree the settle loop works on, as Kotlin's
   and values from tokens and reporting malformed numbers. Matching Kotlin
   production by production keeps its exact structure and error messages
   (`Expected a TopLevel here` and the like), checked against Kotlin on all
-  inputs (`compat/check_ast.py`).
+  inputs until Kotlin Temper was replaced.
 - **Errors are values:** unparsable parts become an `Error` node with a
   diagnostic, and the rest still builds. Operands nested more than 1000
   deep become errors too, where Kotlin runs out of stack (at about 300

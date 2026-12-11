@@ -1,5 +1,9 @@
 # Actors and isolation: a brainstorm
 
+> **Frozen.** Don't add to this file. Anything worth keeping belongs in
+> `docs/` (or in code comments); this file's useful parts will be merged
+> there and the file deleted.
+
 Nothing here is decided (2026-11-05). It gathers thinking so the team can
 settle the philosophy later.
 

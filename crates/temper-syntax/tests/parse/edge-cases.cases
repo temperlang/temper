@@ -134,3 +134,155 @@ new (a.b)(c);
 x = new { k: v }.k
 --- tree
 (Eq x = (New new (Dot (CurlyGroup { (LowColon k : v) }) . k)))
+
+=== an open `</` gets a `>` before the `}`, with its error at the `</`
+if (a) { b </ } c
+--- tree
+(CallJoin (Curly (Paren if "(" a ")") { (Angle b </ >) }) callJoin: c)
+bracket 11..13: UnclosedAngle { less_than: None }
+
+=== an open `</` in parentheses gets a `>` before the `)`
+f(a </ b);
+--- tree
+(Semi (Paren f "(" (Angle a </ b >) ")") ;)
+bracket 4..6: UnclosedAngle { less_than: None }
+
+=== a `>` closes a `</`
+f(a </ b > c)
+--- tree
+(Paren f "(" (Angle a </ b >) c ")")
+
+=== a closer added at the end closes a `<` left open with a `>` first, as `)` does
+f(a<b, c
+--- tree
+(Paren f "(" (Angle a < (Comma b , c) >) ")")
+bracket 3..4: UnclosedAngle { less_than: Some("a < b") }
+bracket 8..8: Unclosed { open: "(", close: ")", line: 1 }
+
+=== a `]` added at the end closes a `<` left open too
+[a<b, c
+--- tree
+(SquareGroup "[" (Angle a < (Comma b , c) >) "]")
+bracket 2..3: UnclosedAngle { less_than: Some("a < b") }
+bracket 7..7: Unclosed { open: "[", close: "]", line: 1 }
+
+=== a closer closing past a `[` left open also closes the `<` under it
+f(a<[b)
+--- tree
+(Paren f "(" (Angle a < (SquareGroup "[" b "]") >) ")")
+bracket 3..4: UnclosedAngle { less_than: None }
+bracket 6..6: Unclosed { open: "[", close: "]", line: 1 }
+
+=== a `<` open at the end gets a `>`, as before `;`
+a<b
+--- tree
+(Angle a < b >)
+bracket 1..2: UnclosedAngle { less_than: Some("a < b") }
+
+=== a `)` left out in a block closes before the `}`, and the next line stays apart
+if (x) {
+  f(a<b, c
+}
+g(d)
+--- tree
+(Semi
+  (Curly (Paren if "(" x ")") { (Paren f "(" (Angle a < (Comma b , c) >) ")") })
+  ;
+  (Paren g "(" d ")"))
+bracket 14..15: UnclosedAngle { less_than: Some("a < b") }
+bracket 19..19: Unclosed { open: "(", close: ")", line: 2 }
+
+=== a `>` in parentheses doesn't close the `<` around them
+Class<T where (T > U)>
+--- tree
+(Angle Class < (Paren [T where] "(" (Gt T > U) ")") >)
+
+=== a `>` in a call's arguments doesn't close the `<` around them
+x = List<f(a > b)>
+--- tree
+(Eq x = (Angle List < (Paren f "(" (Gt a > b) ")") >))
+
+=== `>`s in a call's arguments don't close the `<`, spaced or not
+List<f(a>b, c > d)>
+--- tree
+(Angle List < (Paren f "(" (Comma (Gt a > b) , (Gt c > d)) ")") >)
+
+=== operators starting with `>` stay whole in brackets inside a `<`
+x = List<f(a >= b, c >> d, e -> g, [h >>= i], { j => k })>
+--- tree
+(Eq
+  x
+  =
+  (Angle
+    List
+    <
+    (Paren
+      f
+      "("
+      (ThinArrow
+        (Comma (Ge a >= b) , (GtGt c >> d) , e)
+        ->
+        (Comma
+          g
+          ,
+          (SquareGroup "[" (GtGtEq h >>= i) "]")
+          ,
+          (CurlyGroup { (Arrow j => k) })))
+      ")")
+    >))
+
+=== a `<` closed by recovery at `;` leaves the `>=` after it whole
+a<b; c >= d
+--- tree
+(Semi (Angle a < b >) ; (Ge c >= d))
+bracket 1..2: UnclosedAngle { less_than: Some("a < b") }
+
+=== a `>` in a string's hole doesn't close the `<` outside
+f<T>("${a > b}", "${c >= d}")
+--- tree
+(Paren
+  (Angle f < T >)
+  "("
+  (Comma
+    (ParenGroup "(" (QuotedGroup "\"" (DollarCurly ${ (Gt a > b) }) "\"") ")")
+    ,
+    (ParenGroup "(" (QuotedGroup "\"" (DollarCurly ${ (Ge c >= d) }) "\"") ")"))
+  ")")
+
+=== a `>>` closes two `<`s, and a `>>=` after them stays whole
+let b: A<B<C>> = d; e >>= 1
+--- tree
+(Semi
+  (Eq (HighColon [let b] : (Angle A < (Angle B < C >) >)) = d)
+  ;
+  (GtGtEq e >>= 1))
+
+=== spaced `<` and `>` are comparisons
+a < b > c
+--- tree
+(Gt (Lt a < b) > c)
+
+=== a `${` after a line break is counted once by semicolon insertion, which Kotlin counts twice
+if (a) {
+  if (b) {
+  }
+  ${ c }
+}
+d()
+--- tree
+(Semi
+  (Curly
+    (Paren if "(" a ")")
+    {
+    (Semi (Curly (Paren if "(" b ")") { }) ; (DollarCurly ${ c }))
+    })
+  ;
+  (Paren d "(" ")"))
+
+=== a `{` on its own line in a `${` is counted once, so the last `}` ends the hole
+${ a
+{ b }
+}
+c
+--- tree
+(CallJoin (DollarCurly ${ (Semi a ; (CurlyGroup { b })) }) callJoin: c)
