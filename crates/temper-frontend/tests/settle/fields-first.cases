@@ -20,36 +20,36 @@ new Ok(1);
 --- settled
 (Block
   (Class
-    ^Ok:0
-    (Let ^a:3 Int)
-    (Let ^b:4 Int)
+    ^Ok
+    (Let ^a Int)
+    (Let ^b Int)
     (Constructor
-      ^constructor:5
+      ^constructor
       (Fn
-        (Let ^x:7 Int)
+        (Let ^x Int)
         (Block
-          (Assign (Call . this#2 \a) x:7)
-          (Assign b:4 (Call + x:7 1))
+          (Assign (Call . this#1 \a) x)
+          (Assign b (Call + x 1))
           (Call
             (Call . console \log)
-            (Call (Call . (Call (Call . this#2 \sum)) \toString)))
+            (Call (Call . (Call (Call . this#1 \sum)) \toString)))
           #void)))
-    (Method ^sum:6 (Fn Int (Block (Call + a:3 b:4)))))
+    (Method ^sum (Fn Int (Block (Call + a b)))))
   (Class
-    ^Bad:1
-    (Let ^a:9 Int)
-    (Let ^b:10 Int)
+    ^Bad
+    (Let ^a~2 Int)
+    (Let ^b~2 Int)
     (Constructor
-      ^constructor:11
+      ^constructor~2
       (Fn
-        (Let ^x:13 Int)
+        (Let ^x~2 Int)
         (Block
-          (Assign (Call . this#8 \a) x:13)
-          (Let ^s:14 (Call (Call . this#8 \sum)))
-          (Assign (Call . this#8 \b) (Call + s:14 1))
+          (Assign (Call . this#2 \a) x~2)
+          (Let ^s (Call (Call . this#2 \sum)))
+          (Assign (Call . this#2 \b) (Call + s 1))
           #void)))
-    (Method ^sum:12 (Fn Int (Block a:9))))
-  (Call new Ok:0 1)
+    (Method ^sum~2 (Fn Int (Block a~2))))
+  (Call new Ok 1)
   #void)
 error `this.sum`#2: Calling this.sum() before b is set
 log 3
@@ -82,45 +82,45 @@ new Ok(2);
 --- settled
 (Block
   (Class
-    ^Ok:0
-    (Let ^a:3 Int)
+    ^Ok
+    (Let ^a Int)
     (Constructor
-      ^constructor:4
+      ^constructor
       (Fn
-        (Let ^x:6 Int)
+        (Let ^x Int)
         (Block
           (If
-            (Call > x:6 0)
-            (Block (Assign (Call . this#2 \a) x:6) #void)
-            (Block (Assign (Call . this#2 \a) 0) #void))
-          (Call show:5)
+            (Call > x 0)
+            (Block (Assign (Call . this#1 \a) x) #void)
+            (Block (Assign (Call . this#1 \a) 0) #void))
+          (Call show)
           #void)))
     (Method
-      ^show:5
+      ^show
       (Fn
         Void
-        (Block (Call (Call . console \log) (Call (Call . a:3 \toString))) #void))))
+        (Block (Call (Call . console \log) (Call (Call . a \toString))) #void))))
   (Class
-    ^Bad:1
-    (Let ^a:8 Int)
+    ^Bad
+    (Let ^a~2 Int)
     (Constructor
-      ^constructor:9
+      ^constructor~2
       (Fn
-        (Let ^x:11 Int)
+        (Let ^x~2 Int)
         (Block
           (If
-            (Call > x:11 0)
-            (Block (Assign (Call . this#7 \a) x:11) #void)
+            (Call > x~2 0)
+            (Block (Assign (Call . this#2 \a) x~2) #void)
             (Block))
-          (Call show:10)
-          (Assign (Call . this#7 \a) 0)
+          (Call show~2)
+          (Assign (Call . this#2 \a) 0)
           #void)))
     (Method
-      ^show:10
+      ^show~2
       (Fn
         Void
-        (Block (Call (Call . console \log) (Call (Call . a:8 \toString))) #void))))
-  (Call new Ok:0 2)
+        (Block (Call (Call . console \log) (Call (Call . a~2 \toString))) #void))))
+  (Call new Ok 2)
   #void)
 error `show`#3: Calling this.show() before a is set
 log 2
@@ -147,47 +147,47 @@ new Ok([3]);
 --- settled
 (Block
   (Class
-    ^Ok:0
-    (Let ^a:3 Int)
+    ^Ok
+    (Let ^a Int)
     (Constructor
-      ^constructor:4
+      ^constructor
       (Fn
-        (Let ^xs:6 (Call <> List Int))
+        (Let ^xs (Call <> List Int))
         (Block
-          (Var ^i:7 0)
+          (Var ^i 0)
           (Loop
             (If
               true
               (Block
-                (Assign (Call . this#2 \a) (Orelse (Call [] xs:6 i:7) 0))
+                (Assign (Call . this#1 \a) (Orelse (Call [] xs i) 0))
                 (Break @`while (true) { this.a = … 0; break; }`)
                 #void)
               (Break @`while (true) { this.a = … 0; break; }`)))
           (Call
             (Call . console \log)
-            (Call (Call . (Call (Call . this#2 \twice)) \toString)))
+            (Call (Call . (Call (Call . this#1 \twice)) \toString)))
           #void)))
-    (Method ^twice:5 (Fn Int (Block (Call * a:3 2)))))
+    (Method ^twice (Fn Int (Block (Call * a 2)))))
   (Class
-    ^Bad:1
-    (Let ^a:9 Int)
+    ^Bad
+    (Let ^a~2 Int)
     (Constructor
-      ^constructor:10
+      ^constructor~2
       (Fn
-        (Let ^xs:12 (Call <> List Int))
+        (Let ^xs~2 (Call <> List Int))
         (Block
           (Loop
             (Block
               (Call
-                (Call . xs:12 \forEach)
-                (Fn (Let ^x:13) (Block (Assign (Call . this#8 \a) x:13) #void)))
+                (Call . xs~2 \forEach)
+                (Fn (Let ^x) (Block (Assign (Call . this#2 \a) x) #void)))
               (Break @`for (let x of xs) { this.a = x; }`)))
           (Call
             (Call . console \log)
-            (Call (Call . (Call (Call . this#8 \twice)) \toString)))
+            (Call (Call . (Call (Call . this#2 \twice)) \toString)))
           #void)))
-    (Method ^twice:11 (Fn Int (Block (Call * a:9 2)))))
-  (Call new Ok:0 (Call list 3))
+    (Method ^twice~2 (Fn Int (Block (Call * a~2 2)))))
+  (Call new Ok (Call list 3))
   #void)
 error `constructor`#2: Property a not initialized in constructor
 error `this.twice`#2: Calling this.twice() before a is set
@@ -208,33 +208,33 @@ class Bad {
 console.log(new Ok().f().toString());
 --- settled
 (Block
-  (Interface ^Thunk:0 (Method ^apply:4 (Signature Int)))
+  (Interface ^Thunk (Method ^apply (Signature Int)))
   (Class
-    ^Ok:1
-    (Let ^a:6 Int)
-    (Let ^f:7 Thunk:0)
+    ^Ok
+    (Let ^a Int)
+    (Let ^f Thunk)
     (Constructor
-      ^constructor:8
+      ^constructor
       (Fn
         (Block
-          (Assign (Call . this#5 \a) 1)
-          (Let ^g:9 Thunk:0 (Fn Int (Block 2)))
-          (Assign (Call . this#5 \f) g:9)
+          (Assign (Call . this#1 \a) 1)
+          (Let ^g Thunk (Fn Int (Block 2)))
+          (Assign (Call . this#1 \f) g)
           #void))))
   (Class
-    ^Bad:2
-    (Let ^a:11 Int)
-    (Let ^f:12 Thunk:0)
+    ^Bad
+    (Let ^a~2 Int)
+    (Let ^f~2 Thunk)
     (Constructor
-      ^constructor:13
+      ^constructor~2
       (Fn
         (Block
-          (Assign (Call . this#10 \f) (Fn Int (Block a:11)))
-          (Assign (Call . this#10 \a) 1)
+          (Assign (Call . this#2 \f) (Fn Int (Block a~2)))
+          (Assign (Call . this#2 \a) 1)
           #void))))
   (Call
     (Call . console \log)
-    (Call (Call . (Call (Call . (Call new Ok:1) \f)) \toString)))
+    (Call (Call . (Call (Call . (Call new Ok) \f)) \toString)))
   #void)
 error `a`#4: Capturing this in a function before a and f are set
 log 2
@@ -254,24 +254,22 @@ new Ok();
 --- settled
 (Block
   (Class
-    ^Ok:0
-    (Let ^a:3 Int)
-    (Constructor
-      ^constructor:4
-      (Fn (Block (Assign a:3 1) (Call check:5) #void)))
+    ^Ok
+    (Let ^a Int)
+    (Constructor ^constructor (Fn (Block (Assign a 1) (Call check) #void)))
     (Method
-      ^check:5
+      ^check
       (Fn
         Void
-        (Block (Call (Call . console \log) (Call cat "checked " a:3)) #void))))
+        (Block (Call (Call . console \log) (Call cat "checked " a)) #void))))
   (Class
-    ^Bad:1
-    (Let ^a:7 Int)
+    ^Bad
+    (Let ^a~2 Int)
     (Constructor
-      ^constructor:8
-      (Fn (Block (Call check:9) (Assign a:7 1) #void)))
-    (Method ^check:9 (Fn Void (Block))))
-  (Call new Ok:0)
+      ^constructor~2
+      (Fn (Block (Call check~2) (Assign a~2 1) #void)))
+    (Method ^check~2 (Fn Void (Block))))
+  (Call new Ok)
   #void)
 error `check`#3: Calling this.check() before a is set
 log checked 1
@@ -292,31 +290,31 @@ new Ok();
 --- settled
 (Block
   (Class
-    ^Ok:0
-    (Let ^a:3 Int)
+    ^Ok
+    (Let ^a Int)
     (Constructor
-      ^constructor:4
+      ^constructor
+      (Fn
+        (Block
+          (Assign (Call . this#1 \a) 1)
+          (Call
+            (Call . console \log)
+            (Call (Call . (Call . this#1 \twice) \toString)))
+          #void)))
+    (Get ^twice (Fn Int (Block (Call * a 2)))))
+  (Class
+    ^Bad
+    (Let ^a~2 Int)
+    (Let ^b Int)
+    (Constructor
+      ^constructor~2
       (Fn
         (Block
           (Assign (Call . this#2 \a) 1)
-          (Call
-            (Call . console \log)
-            (Call (Call . (Call . this#2 \twice) \toString)))
+          (Assign (Call . this#2 \b) (Call . this#2 \twice))
           #void)))
-    (Get ^twice:5 (Fn Int (Block (Call * a:3 2)))))
-  (Class
-    ^Bad:1
-    (Let ^a:7 Int)
-    (Let ^b:8 Int)
-    (Constructor
-      ^constructor:9
-      (Fn
-        (Block
-          (Assign (Call . this#6 \a) 1)
-          (Assign (Call . this#6 \b) (Call . this#6 \twice))
-          #void)))
-    (Get ^twice:10 (Fn Int (Block (Call * a:7 2)))))
-  (Call new Ok:0)
+    (Get ^twice~2 (Fn Int (Block (Call * a~2 2)))))
+  (Call new Ok)
   #void)
 error `this.twice`#2: Calling getter this.twice before b is set
 log 2
@@ -336,32 +334,32 @@ new Ok();
 --- settled
 (Block
   (Class
-    ^Ok:1
-    (Let ^a:5 Int)
+    ^Ok
+    (Let ^a Int)
     (Constructor
-      ^constructor:6
-      (Fn (Block (Assign (Call . this#4 \a) 4) (Call show:0 this#4) #void))))
+      ^constructor
+      (Fn (Block (Assign (Call . this#1 \a) 4) (Call show this#1) #void))))
   (Let
-    ^show:0
+    ^show
     (Fn
-      (Let ^o:3 Ok:1)
+      (Let ^o Ok)
       Void
       (Block
-        (Call (Call . console \log) (Call (Call . (Call . o:3 \a) \toString)))
+        (Call (Call . console \log) (Call (Call . (Call . o \a) \toString)))
         #void)))
   (Class
-    ^Bad:2
-    (Let ^a:8 Int)
-    (Let ^b:9 (Call ? Bad:2))
+    ^Bad
+    (Let ^a~2 Int)
+    (Let ^b (Call ? Bad))
     (Constructor
-      ^constructor:10
+      ^constructor~2
       (Fn
         (Block
-          (Let ^me:11 this#7)
-          (Assign (Call . this#7 \b) null)
-          (Assign (Call . this#7 \a) 1)
+          (Let ^me this#2)
+          (Assign (Call . this#2 \b) null)
+          (Assign (Call . this#2 \a) 1)
           #void))))
-  (Call new Ok:1)
+  (Call new Ok)
   #void)
 error `this`#3: Using this before a and b are set
 log 4
@@ -379,23 +377,23 @@ console.log("${o.a} ${o.b}");
 --- settled
 (Block
   (Class
-    ^Ok:0
-    (Let ^a:3 Int)
-    (Var ^b:4 Int)
-    (Let ^c:5 Int 3)
-    (Let ^d:6 Int (Call + c:5 1))
+    ^Ok
+    (Let ^a Int)
+    (Var ^b Int)
+    (Let ^c Int 3)
+    (Let ^d Int (Call + c 1))
     (Constructor
-      ^constructor:7
+      ^constructor
       (Fn
         (Block
-          (Assign (Call . this#2 \a) c:5)
-          (Assign b:4 (Call + (Call . this#2 \a) d:6))
+          (Assign (Call . this#1 \a) c)
+          (Assign b (Call + (Call . this#1 \a) d))
           (Block
-            (Let ^o#8 this#2)
-            (Assign (Call . o#8 \b) (Call + (Call . o#8 \b) 1)))
+            (Let ^o#1 this#1)
+            (Assign (Call . o#1 \b) (Call + (Call . o#1 \b) 1)))
           #void))))
-  (Let ^o:1 (Call new Ok:0))
-  (Call (Call . console \log) (Call cat (Call . o:1 \a) " " (Call . o:1 \b)))
+  (Let ^o (Call new Ok))
+  (Call (Call . console \log) (Call cat (Call . o \a) " " (Call . o \b)))
   #void)
 log 3 8
 
@@ -412,17 +410,17 @@ class BadInit {
 --- settled
 (Block
   (Class
-    ^Bad:0
-    (Let ^a:3 Int)
-    (Let ^b:4 Int)
+    ^Bad
+    (Let ^a Int)
+    (Let ^b Int)
     (Constructor
-      ^constructor:5
+      ^constructor
       (Fn
         (Block
-          (Assign (Call . this#2 \a) (Call . this#2 \b))
-          (Assign b:4 1)
+          (Assign (Call . this#1 \a) (Call . this#1 \b))
+          (Assign b 1)
           #void))))
-  (Class ^BadInit:1 (Let ^a:7 Int b:8) (Let ^b:8 Int 1)))
+  (Class ^BadInit (Let ^a~2 Int b~2) (Let ^b~2 Int 1)))
 error `this.b`: Reading this.b before b is set
 error `b`#4: Reading this.b before b is set
 
@@ -453,39 +451,39 @@ console.log(new Ok(5).a.toString());
 --- settled
 (Block
   (Class
-    ^Ok:0
-    (Let ^a:3 Int)
+    ^Ok
+    (Let ^a Int)
     (Constructor
-      ^constructor:4
+      ^constructor
       (Fn
-        (Let ^x:6 Int)
+        (Let ^x Int)
         (Call throws Void Bubble)
         (Block
-          (If (Call < x:6 0) (Block (Fail) #void) (Block))
+          (If (Call < x 0) (Block (Fail) #void) (Block))
           (If
-            (Call > x:6 9)
+            (Call > x 9)
             (Block (Call panic) #void)
-            (Block (Assign (Call . this#2 \a) x:6) #void))
-          (Call (Call . console \log) (Call (Call . this#2 \text)))
+            (Block (Assign (Call . this#1 \a) x) #void))
+          (Call (Call . console \log) (Call (Call . this#1 \text)))
           #void)))
-    (Method ^text:5 (Fn String (Block (Call (Call . a:3 \toString))))))
+    (Method ^text (Fn String (Block (Call (Call . a \toString))))))
   (Class
-    ^Bad:1
-    (Let ^a:8 Int)
+    ^Bad
+    (Let ^a~2 Int)
     (Constructor
-      ^constructor:9
+      ^constructor~2
       (Fn
-        (Let ^x:11 Int)
+        (Let ^x~2 Int)
         (Call throws Void Bubble)
         (Block
           (Assign
-            (Call . this#7 \a)
-            (Orelse (Call / x:11 2) (Call . (Call (Call . this#7 \text)) \size)))
+            (Call . this#2 \a)
+            (Orelse (Call / x~2 2) (Call . (Call (Call . this#2 \text)) \size)))
           #void)))
-    (Method ^text:10 (Fn String (Block ""))))
+    (Method ^text~2 (Fn String (Block ""))))
   (Call
     (Call . console \log)
-    (Call (Call . (Call . (Call new Ok:0 5) \a) \toString)))
+    (Call (Call . (Call . (Call new Ok 5) \a) \toString)))
   #void)
 error `this.text`#2: Calling this.text() before a is set
 log 5
@@ -521,41 +519,41 @@ new Ok(1);
 --- settled
 (Block
   (Class
-    ^Ok:0
-    (Let ^a:4 Int)
+    ^Ok
+    (Let ^a Int)
     (Constructor
-      ^constructor:5
+      ^constructor
       (Fn
-        (Let ^x:6 Int)
+        (Let ^x Int)
         (Block
           (If
-            (Call > x:6 0)
+            (Call > x 0)
             (Block
-              (Assign (Call . this#3 \a) 1)
+              (Assign (Call . this#1 \a) 1)
               (Return @`constructor(x: Int) {\n  …s.a = 2;\n  }` #void)
               #void)
             (Block))
-          (Assign (Call . this#3 \a) 2)
+          (Assign (Call . this#1 \a) 2)
           #void))))
   (Class
-    ^Bad:1
-    (Let ^a:8 Int)
-    (Let ^b:9 Int)
+    ^Bad
+    (Let ^a~2 Int)
+    (Let ^b Int)
     (Constructor
-      ^constructor:10
+      ^constructor~2
       (Fn
-        (Let ^x:11 Int)
+        (Let ^x~2 Int)
         (Block
-          (Assign (Call . this#7 \a) 1)
+          (Assign (Call . this#2 \a) 1)
           (If
-            (Call > x:11 0)
+            (Call > x~2 0)
             (Block
-              (Assign (Call . this#7 \b) 1)
+              (Assign (Call . this#2 \b) 1)
               (Return @`constructor(x: Int) {\n  …n;\n    }\n  }` #void)
               #void)
             (Block))))))
-  (Class ^NoConstructor:2 (Let ^a:13 Int) (Let ^b:14 Int 1))
-  (Call new Ok:0 1)
+  (Class ^NoConstructor (Let ^a~3 Int) (Let ^b~2 Int 1))
+  (Call new Ok 1)
   #void)
 error `constructor`#2: Property b not initialized in constructor
 error `a`#6: Property a not initialized in constructor
@@ -567,5 +565,5 @@ class Wrapper {
   private let content: Int;
 }
 --- settled
-(Block (Class ^Wrapper:0 (Let private ^content:2 Int)))
+(Block (Class ^Wrapper (Let private ^content Int)))
 error `content`#2: Property content not initialized in constructor

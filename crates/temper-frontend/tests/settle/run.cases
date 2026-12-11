@@ -7,8 +7,8 @@ console.log((-2147483648 / -1).toString());
 console.log((-5 % 3).toString());
 --- settled
 (Block
-  (Let ^big:0 2147483647)
-  (Call (Call . console \log) (Call (Call . (Call + big:0 1) \toString)))
+  (Let ^big 2147483647)
+  (Call (Call . console \log) (Call (Call . (Call + big 1) \toString)))
   (Call
     (Call . console \log)
     (Call (Call . (Call / (Call - -2147483648) (Call - 1)) \toString)))
@@ -25,11 +25,11 @@ console.log((1 / zero orelse -1).toString());
 console.log((1 / zero).toString());
 --- settled
 (Block
-  (Let ^zero:0 0)
+  (Let ^zero 0)
   (Call
     (Call . console \log)
-    (Call (Call . (Orelse (Call / 1 zero:0) (Call - 1)) \toString)))
-  (Call (Call . console \log) (Call (Call . (Call / 1 zero:0) \toString)))
+    (Call (Call . (Orelse (Call / 1 zero) (Call - 1)) \toString)))
+  (Call (Call . console \log) (Call (Call . (Call / 1 zero) \toString)))
   #void)
 log -1
 Failed
@@ -46,8 +46,8 @@ let f(n: Int): Int { f(n + 1) }
 f(0);
 --- settled
 (Block
-  (Let ^f:0 (Fn (Let ^n:1 Int) Int (Block (Call f:0 (Call + n:1 1)))))
-  (Call f:0 0)
+  (Let ^f (Fn (Let ^n Int) Int (Block (Call f (Call + n 1)))))
+  (Call f 0)
   #void)
 Panicked: calls nested too deeply
 
@@ -57,16 +57,13 @@ console.log("${f(1500)}");
 --- settled
 (Block
   (Let
-    ^f:0
+    ^f
     (Fn
-      (Let ^n:1 Int)
+      (Let ^n Int)
       Int
       (Block
-        (If
-          (Call == n:1 0)
-          (Block 0)
-          (Block (Call + (Call f:0 (Call - n:1 1)) 1))))))
-  (Call (Call . console \log) (Call cat (Call f:0 1500)))
+        (If (Call == n 0) (Block 0) (Block (Call + (Call f (Call - n 1)) 1))))))
+  (Call (Call . console \log) (Call cat (Call f 1500)))
   #void)
 log 1500
 
@@ -85,9 +82,9 @@ do {
 --- settled
 (Block
   (Block
-    (Let ^f:0 (Fn Void (Block (Call (Call . console \log) (Error)))))
-    (Call f:0)
-    (Let ^x:1 "x")
+    (Let ^f (Fn Void (Block (Call (Call . console \log) (Error)))))
+    (Call f)
+    (Let ^x "x")
     #void))
 error `x`#1: x has not been declared
 Failed: x has not been declared
@@ -101,10 +98,10 @@ let g(): String { console.log("in g"); "x" }
 --- settled
 (Block
   (Call (Call . console \log) "first")
-  (Let ^g:2 (Fn String (Block (Call (Call . console \log) "in g") "x")))
-  (Let ^x:1 (Call g:2))
-  (Let ^f:0 (Fn Void (Block (Call (Call . console \log) x:1))))
-  (Call f:0))
+  (Let ^g (Fn String (Block (Call (Call . console \log) "in g") "x")))
+  (Let ^x (Call g))
+  (Let ^f (Fn Void (Block (Call (Call . console \log) x))))
+  (Call f))
 log first
 log in g
 log x
@@ -113,7 +110,7 @@ log x
 let a = b + 1;
 let b = a + 1;
 --- settled
-(Block (Let ^b:1 (Call + a:0 1)) (Let ^a:0 (Call + b:1 1)) #void)
+(Block (Let ^b (Call + a 1)) (Let ^a (Call + b 1)) #void)
 error `a`#2: a is not initialized along branches
 Failed: a is not initialized along branches
 
@@ -126,14 +123,14 @@ n *= 3;
 console.log("c ${n}");
 --- settled
 (Block
-  (Var ^n:0 5)
-  (Assign n:0 (Call * n:0 3))
-  (Assign n:0 (Call - n:0 2))
-  (Call (Call . console \log) (Call cat "b " (Assign n:0 (Call + n:0 1))))
+  (Var ^n 5)
+  (Assign n (Call * n 3))
+  (Assign n (Call - n 2))
+  (Call (Call . console \log) (Call cat "b " (Assign n (Call + n 1))))
   (Call
     (Call . console \log)
-    (Call cat "a " (Block (Let ^t#1 n:0) (Assign n:0 (Call + t#1 1)) t#1)))
-  (Call (Call . console \log) (Call cat "c " n:0))
+    (Call cat "a " (Block (Let ^t#1 n) (Assign n (Call + t#1 1)) t#1)))
+  (Call (Call . console \log) (Call cat "c " n))
   #void)
 log b 14
 log a 14
@@ -169,55 +166,48 @@ console.log(((q as P) orelse p).name);
 --- settled
 (Block
   (Interface
-    ^Named:0
-    (Get ^name:6 (Signature String))
-    (Method
-      ^greet:7
-      (Fn String (Block (Call cat "Hi, " (Call . this#5 \name))))))
+    ^Named
+    (Get ^name (Signature String))
+    (Method ^greet (Fn String (Block (Call cat "Hi, " (Call . this#1 \name))))))
   (Class
-    ^P:1
-    Named:0
-    (Param var ^first:9 String)
-    (Param var private ^count:10 Int 0)
-    (Get ^name:11 (Fn String (Block first:9)))
+    ^P
+    Named
+    (Param var ^first String)
+    (Param var private ^count Int 0)
+    (Get ^name~2 (Fn String (Block first)))
     (Set
-      ^name:12
+      ^name~3
       (Fn
-        (Let ^n:16 String)
+        (Let ^n String)
         Void
-        (Block
-          (Assign first:9 n:16)
-          (Assign count:10 (Call + count:10 1))
-          #void)))
+        (Block (Assign first n) (Assign count (Call + count 1)) #void)))
     (Method
-      ^bump:13
+      ^bump
       (Fn
         Int
         (Block
-          (Assign (Call . this#8 \count) (Call + (Call . this#8 \count) 1))
-          (Call helper:14))))
-    (Method private ^helper:14 (Fn Int (Block (Call * count:10 10)))))
+          (Assign (Call . this#2 \count) (Call + (Call . this#2 \count) 1))
+          (Call helper))))
+    (Method private ^helper (Fn Int (Block (Call * count 10)))))
   (Class
-    ^Q:2
-    Named:0
-    (Var ^x:18 Int 5)
-    (Get ^name:19 (Fn String (Block "q")))
+    ^Q
+    Named
+    (Var ^x Int 5)
+    (Get ^name~4 (Fn String (Block "q")))
     (Constructor
-      ^constructor:20
-      (Fn (Let ^a:22 Int) (Block (Assign x:18 (Call + x:18 a:22)) #void))))
-  (Let ^p:3 (Call new P:1 "Ann"))
-  (Call (Call . console \log) (Call (Call . p:3 \greet)))
-  (Assign (Call . p:3 \name) "Bo")
-  (Call (Call . console \log) (Call . p:3 \name))
-  (Call
-    (Call . console \log)
-    (Call (Call . (Call (Call . p:3 \bump)) \toString)))
-  (Let ^q:4 (Call new Q:2 2))
-  (Call (Call . console \log) (Call (Call . (Call . q:4 \x) \toString)))
-  (Call (Call . console \log) (Call (Call . q:4 \greet)))
-  (Call (Call . console \log) (Call (Call . (Call is q:4 Named:0) \toString)))
-  (Call (Call . console \log) (Call (Call . (Call is q:4 P:1) \toString)))
-  (Call (Call . console \log) (Call . (Orelse (Call as q:4 P:1) p:3) \name))
+      ^constructor
+      (Fn (Let ^a Int) (Block (Assign x (Call + x a)) #void))))
+  (Let ^p (Call new P "Ann"))
+  (Call (Call . console \log) (Call (Call . p \greet)))
+  (Assign (Call . p \name) "Bo")
+  (Call (Call . console \log) (Call . p \name))
+  (Call (Call . console \log) (Call (Call . (Call (Call . p \bump)) \toString)))
+  (Let ^q (Call new Q 2))
+  (Call (Call . console \log) (Call (Call . (Call . q \x) \toString)))
+  (Call (Call . console \log) (Call (Call . q \greet)))
+  (Call (Call . console \log) (Call (Call . (Call is q Named) \toString)))
+  (Call (Call . console \log) (Call (Call . (Call is q P) \toString)))
+  (Call (Call . console \log) (Call . (Orelse (Call as q P) p) \name))
   #void)
 hint `q is Named`: Unnecessary type check to Named from expression with type Q which is a subtype
 error `q is P`: Runtime type check from Q to P can never succeed
@@ -249,43 +239,40 @@ d.bad();
 console.log("fixed is still ${d.fixed}");
 --- settled
 (Block
-  (Interface ^A:0 (Method ^a:6 (Fn String (Block "A"))))
-  (Interface ^B:1 A:0)
-  (Interface ^C:2 A:0 (Method ^a:10 (Fn String (Block "C"))))
+  (Interface ^A (Method ^a (Fn String (Block "A"))))
+  (Interface ^B A)
+  (Interface ^C A (Method ^a~2 (Fn String (Block "C"))))
   (Class
-    ^D:3
-    B:1
-    C:2
-    (Let static ^count:12 1)
+    ^D
+    B
+    C
+    (Let static ^count 1)
     (Method static
-      ^make:13
-      (Fn D:3 (Block (Call new D:3 (Call - (Call . D:3 \count) 1)))))
-    (Var ^n:14 Int)
-    (Let ^fixed:15 Int)
+      ^make
+      (Fn D (Block (Call new D (Call - (Call . D \count) 1)))))
+    (Var ^n Int)
+    (Let ^fixed Int)
     (Constructor
-      ^constructor:16
+      ^constructor
       (Fn
-        (Let ^n:19 Int)
-        (Block (Assign (Call . this#11 \n) n:19) (Assign fixed:15 n:19) #void)))
-    (Method ^bad:17 (Fn Void (Block 2 #void))))
-  (Let ^d:4 (Call (Call . D:3 \make)))
-  (Block (Assign (Call . d:4 \n) (Call + (Call . d:4 \n) 2)))
+        (Let ^n~2 Int)
+        (Block (Assign (Call . this#1 \n) n~2) (Assign fixed n~2) #void)))
+    (Method ^bad (Fn Void (Block 2 #void))))
+  (Let ^d (Call (Call . D \make)))
+  (Block (Assign (Call . d \n) (Call + (Call . d \n) 2)))
   (Call
     (Call . console \log)
     (Call
       cat
-      (Call (Call . d:4 \a))
+      (Call (Call . d \a))
       " "
-      (Block
-        (Let ^t#20 (Call . d:4 \n))
-        (Assign (Call . d:4 \n) (Call + t#20 1))
-        t#20)
+      (Block (Let ^t#1 (Call . d \n)) (Assign (Call . d \n) (Call + t#1 1)) t#1)
       " "
-      (Call . d:4 \n)
+      (Call . d \n)
       " "
-      (Call . D:3 \count)))
-  (Call (Call . d:4 \bad))
-  (Call (Call . console \log) (Call cat "fixed is still " (Call . d:4 \fixed)))
+      (Call . D \count)))
+  (Call (Call . d \bad))
+  (Call (Call . console \log) (Call cat "fixed is still " (Call . d \fixed)))
   #void)
 error `fixed`#3: Member fixed defined in D incompatible with usage
 log C 2 3 1
@@ -299,42 +286,40 @@ console.log("${ls.reduce { a, b => a + b }} ${ls.map { n => n * 2 }.filter { n =
 ls[3];
 --- settled
 (Block
-  (Let ^ls:0 (Call <> List Int) (Call list 3 1 2))
-  (Let ^words:1 (Call (Call . "a b" \split) " "))
+  (Let ^ls (Call <> List Int) (Call list 3 1 2))
+  (Let ^words (Call (Call . "a b" \split) " "))
   (Call
     (Call . console \log)
     (Call
       cat
-      (Call [] ls:0 0)
+      (Call [] ls 0)
       " "
-      (Call . ls:0 \length)
+      (Call . ls \length)
       " "
       (Call . (Call list) \isEmpty)
       " "
       (Call
-        (Call . (Call (Call . ls:0 \slice) 1 9) \join)
+        (Call . (Call (Call . ls \slice) 1 9) \join)
         "+"
-        (Fn (Let ^n:2) (Block (Call (Call . n:2 \toString)))))))
+        (Fn (Let ^n) (Block (Call (Call . n \toString)))))))
   (Call
     (Call . console \log)
     (Call
       cat
-      (Call
-        (Call . ls:0 \reduce)
-        (Fn (Let ^a:3) (Let ^b:4) (Block (Call + a:3 b:4))))
+      (Call (Call . ls \reduce) (Fn (Let ^a) (Let ^b) (Block (Call + a b))))
       " "
       (Call
         .
         (Call
           (Call
             .
-            (Call (Call . ls:0 \map) (Fn (Let ^n:5) (Block (Call * n:5 2))))
+            (Call (Call . ls \map) (Fn (Let ^n~2) (Block (Call * n~2 2))))
             \filter)
-          (Fn (Let ^n:6) (Block (Call > n:6 2))))
+          (Fn (Let ^n~3) (Block (Call > n~3 2))))
         \length)
       " "
-      (Call (Call . words:1 \get) 1)))
-  (Call [] ls:0 3)
+      (Call (Call . words \get) 1)))
+  (Call [] ls 3)
   #void)
 log 3 3 true 1+2
 log 6 2 b
@@ -362,11 +347,11 @@ console.log(f());
 --- settled
 (Block
   (Let
-    ^f:0
+    ^f
     (Fn
       String
       (Block
-        (Var ^out:1 "")
+        (Var ^out "")
         (Block
           (Loop
             (Block
@@ -376,37 +361,37 @@ console.log(f());
                   (Call list (Call list 1 2 3) (Call list 4 5) (Call list 6))
                   \forEach)
                 (Fn
-                  (Let ^xs:2)
+                  (Let ^xs)
                   (Block
                     (Loop
                       (Block
                         (Call
-                          (Call . xs:2 \forEach)
+                          (Call . xs \forEach)
                           (Fn
-                            (Let ^x:3)
+                            (Let ^x)
                             (Block
                               (If
-                                (Call == x:3 2)
+                                (Call == x 2)
                                 (Block
                                   (Continue @`for (let x of xs) {\n    …${x}";\n    }`)
                                   #void)
                                 (Block))
                               (If
-                                (Call == x:3 4)
+                                (Call == x 4)
                                 (Block
                                   (Continue @`for (let xs of [[1, 2, 3…{out};";\n  }`)
                                   #void)
                                 (Block))
                               (If
-                                (Call == x:3 6)
+                                (Call == x 6)
                                 (Block
                                   (Break @`outer: for (let xs of [[…{out};";\n  }`)
                                   #void)
                                 (Block))
-                              (Assign out:1 (Call cat out:1 x:3))
+                              (Assign out (Call cat out x))
                               #void)))
                         (Break @`for (let x of xs) {\n    …${x}";\n    }`)))
-                    (Assign out:1 (Call cat out:1 ";"))
+                    (Assign out (Call cat out ";"))
                     #void)))
               (Break @`for (let xs of [[1, 2, 3…{out};";\n  }`))))
         (Loop
@@ -414,19 +399,19 @@ console.log(f());
             (Call
               (Call . (Call list 7 8 9) \forEach)
               (Fn
-                (Let ^y:4)
+                (Let ^y)
                 (Block
                   (If
-                    (Call == y:4 8)
+                    (Call == y 8)
                     (Block
                       (Break @`for (let y of [7, 8, 9])…t}${y}";\n  }`)
                       #void)
                     (Block))
-                  (Assign out:1 (Call cat out:1 y:4))
+                  (Assign out (Call cat out y))
                   #void)))
             (Break @`for (let y of [7, 8, 9])…t}${y}";\n  }`)))
-        out:1)))
-  (Call (Call . console \log) (Call f:0))
+        out)))
+  (Call (Call . console \log) (Call f))
   #void)
 log 13;7
 
@@ -446,46 +431,44 @@ console.log("${b.removeLast()} ${b.length}");
 for (let x of b.toList()) { console.log(x); }
 --- settled
 (Block
-  (Let ^b:0 (Call new (Call <> ListBuilder String)))
-  (Call (Call . b:0 \add) "a")
-  (Call (Call . b:0 \add) "c")
-  (Call (Call . b:0 \add) "b" 1)
-  (Call (Call . b:0 \set) 0 "z")
+  (Let ^b (Call new (Call <> ListBuilder String)))
+  (Call (Call . b \add) "a")
+  (Call (Call . b \add) "c")
+  (Call (Call . b \add) "b" 1)
+  (Call (Call . b \set) 0 "z")
   (Call
     (Call . console \log)
-    (Call (Call . b:0 \join) "," (Fn (Let ^x:2) (Block x:2))))
+    (Call (Call . b \join) "," (Fn (Let ^x) (Block x))))
   (Call
     (Call . console \log)
     (Call
-      (Call . (Call (Call . b:0 \splice) 1 1) \join)
+      (Call . (Call (Call . b \splice) 1 1) \join)
       ","
-      (Fn (Let ^x:3) (Block x:3))))
+      (Fn (Let ^x~2) (Block x~2))))
   (Call
     (Call . console \log)
-    (Call (Call . b:0 \join) "," (Fn (Let ^x:4) (Block x:4))))
+    (Call (Call . b \join) "," (Fn (Let ^x~3) (Block x~3))))
   (Call
     (Call . console \log)
     (Call cat (Call <=> "a" "b") " " (Call <=> "b" "b") " " (Call <=> 2 1)))
   (Let
-    ^sorted:1
+    ^sorted
     (Call
       (Call . (Call list 3 1 2 1) \sorted)
-      (Fn (Let ^a:5) (Let ^b:6) (Block (Call - a:5 b:6)))))
+      (Fn (Let ^a) (Let ^b~2) (Block (Call - a b~2)))))
   (Call
     (Call . console \log)
-    (Call (Call . sorted:1 \join) "," (Fn (Let ^x:7) (Block (Call cat x:7)))))
-  (Call
-    (Call . b:0 \sort)
-    (Fn (Let ^a:8) (Let ^b:9) (Block (Call <=> b:9 a:8))))
-  (Call (Call . b:0 \reverse))
+    (Call (Call . sorted \join) "," (Fn (Let ^x~4) (Block (Call cat x~4)))))
+  (Call (Call . b \sort) (Fn (Let ^a~2) (Let ^b~3) (Block (Call <=> b~3 a~2))))
+  (Call (Call . b \reverse))
   (Call
     (Call . console \log)
-    (Call cat (Call (Call . b:0 \removeLast)) " " (Call . b:0 \length)))
+    (Call cat (Call (Call . b \removeLast)) " " (Call . b \length)))
   (Loop
     (Block
       (Call
-        (Call . (Call (Call . b:0 \toList)) \forEach)
-        (Fn (Let ^x:10) (Block (Call (Call . console \log) x:10) #void)))
+        (Call . (Call (Call . b \toList)) \forEach)
+        (Fn (Let ^x~5) (Block (Call (Call . console \log) x~5) #void)))
       (Break @`for (let x of b.toList()…le.log(x); }`))))
 log z,b,c
 log b
@@ -511,51 +494,50 @@ console.log("${name(0)} ${name(2)} ${name(9)} ${kind(new A())} ${kind(1)} ${kind
 --- settled
 (Block
   (Let
-    ^name:0
+    ^name
     (Fn
-      (Let ^x:4 Int)
+      (Let ^x Int)
       String
       (Block
         (Block
-          (Let ^subject#5 (Call * x:4 1))
+          (Let ^subject#1 (Call * x 1))
           (If
-            (Call == subject#5 0)
+            (Call == subject#1 0)
             "zero"
             (If
-              (If (Call == subject#5 1) #true (Call == subject#5 2))
+              (If (Call == subject#1 1) #true (Call == subject#1 2))
               "small"
               "lots"))))))
-  (Class ^A:1)
+  (Class ^A)
   (Let
-    ^kind:2
+    ^kind
     (Fn
-      (Let ^x:7 AnyValue)
+      (Let ^x~2 AnyValue)
       String
-      (Block
-        (Block (If (Call is x:7 A:1) "A" (If (Call is x:7 Int) "Int" "?"))))))
+      (Block (Block (If (Call is x~2 A) "A" (If (Call is x~2 Int) "Int" "?"))))))
   (Let
-    ^nothing:3
+    ^nothing
     (Fn
-      (Let ^x:8 Int)
+      (Let ^x~3 Int)
       Void
       (Block
-        (Block (If (Call == x:8 0) (Call (Call . console \log) "zero") (Block))))))
-  (Call nothing:3 1)
+        (Block (If (Call == x~3 0) (Call (Call . console \log) "zero") (Block))))))
+  (Call nothing 1)
   (Call
     (Call . console \log)
     (Call
       cat
-      (Call name:0 0)
+      (Call name 0)
       " "
-      (Call name:0 2)
+      (Call name 2)
       " "
-      (Call name:0 9)
+      (Call name 9)
       " "
-      (Call kind:2 (Call new A:1))
+      (Call kind (Call new A))
       " "
-      (Call kind:2 1)
+      (Call kind 1)
       " "
-      (Call kind:2 "s")))
+      (Call kind "s")))
   #void)
 error `Int`#2: Types marked @mayDowncastTo(false) cannot be targeted with is or as runtime type checks because they may not be distinct on all backends: <[Int32]> from AnyValue
 Failed: Types marked @mayDowncastTo(false) cannot be targeted with is or as runtime type checks because they may not be distinct on all backends: <[Int32]> from AnyValue
@@ -569,63 +551,63 @@ console.log("${maybe(1) ?? -1} ${maybe(null) ?? -1} ${b(2)?.n ?? -1} ${b(null)?.
 console.log(calls.toString());
 --- settled
 (Block
-  (Var ^calls:0 0)
+  (Var ^calls 0)
   (Class
-    ^B:2
-    (Param ^n:6 Int)
-    (Method ^plus:7 (Fn (Let ^k:8 Int) Int (Block (Call + n:6 k:8)))))
+    ^B
+    (Param ^n Int)
+    (Method ^plus (Fn (Let ^k Int) Int (Block (Call + n k)))))
   (Let
-    ^b:3
+    ^b
     (Fn
-      (Let ^n:9 (Call ? Int))
-      (Call ? B:2)
+      (Let ^n~2 (Call ? Int))
+      (Call ? B)
       (Block
-        (Assign calls:0 (Call + calls:0 1))
+        (Assign calls (Call + calls 1))
         (If
-          (Call == n:9 null)
+          (Call == n~2 null)
           (Block null)
-          (Block (Call new B:2 (Call as n:9 Int)))))))
+          (Block (Call new B (Call as n~2 Int)))))))
   (Let
-    ^maybe:1
+    ^maybe
     (Fn
-      (Let ^n:4 (Call ? Int))
+      (Let ^n~3 (Call ? Int))
       (Call ? Int)
-      (Block (Assign calls:0 (Call + calls:0 1)) n:4)))
+      (Block (Assign calls (Call + calls 1)) n~3)))
   (Call
     (Call . console \log)
     (Call
       cat
       (Block
-        (Let ^subject#10 (Call maybe:1 1))
-        (If (Call == subject#10 #null) (Call - 1) subject#10))
+        (Let ^subject#1 (Call maybe 1))
+        (If (Call == subject#1 #null) (Call - 1) subject#1))
       " "
       (Block
-        (Let ^subject#11 (Call maybe:1 null))
-        (If (Call == subject#11 #null) (Call - 1) subject#11))
-      " "
-      (Block
-        (Let
-          ^subject#12
-          (Block
-            (Let ^subject#13 (Call b:3 2))
-            (If (Call == subject#13 #null) #null (Call . subject#13 \n))))
-        (If (Call == subject#12 #null) (Call - 1) subject#12))
+        (Let ^subject#2 (Call maybe null))
+        (If (Call == subject#2 #null) (Call - 1) subject#2))
       " "
       (Block
         (Let
-          ^subject#14
+          ^subject#3
           (Block
-            (Let ^subject#15 (Call b:3 null))
+            (Let ^subject#4 (Call b 2))
+            (If (Call == subject#4 #null) #null (Call . subject#4 \n))))
+        (If (Call == subject#3 #null) (Call - 1) subject#3))
+      " "
+      (Block
+        (Let
+          ^subject#5
+          (Block
+            (Let ^subject#6 (Call b null))
             (If
-              (Call == subject#15 #null)
+              (Call == subject#6 #null)
               #null
-              (Call (Call . subject#15 \plus) 1))))
-        (If (Call == subject#14 #null) (Call - 1) subject#14))
+              (Call (Call . subject#6 \plus) 1))))
+        (If (Call == subject#5 #null) (Call - 1) subject#5))
       " "
       (Block
-        (Let ^subject#16 (Call b:3 3))
-        (If (Call == subject#16 #null) #null (Call (Call . subject#16 \plus) 1)))))
-  (Call (Call . console \log) (Call (Call . calls:0 \toString)))
+        (Let ^subject#7 (Call b 3))
+        (If (Call == subject#7 #null) #null (Call (Call . subject#7 \plus) 1)))))
+  (Call (Call . console \log) (Call (Call . calls \toString)))
   #void)
 log 1 -1 2 -1 4
 log 5
@@ -636,23 +618,23 @@ console.log("${f()} ${f(5)} ${f(null, 7)} ${f(null, null)}");
 --- settled
 (Block
   (Let
-    ^f:0
+    ^f
     (Fn
-      (Let ^a:1 Int 1)
-      (Let ^b:2 Int (Call + a:1 1))
+      (Let ^a Int 1)
+      (Let ^b Int (Call + a 1))
       String
-      (Block (Call cat a:1 " " b:2))))
+      (Block (Call cat a " " b))))
   (Call
     (Call . console \log)
     (Call
       cat
-      (Call f:0)
+      (Call f)
       " "
-      (Call f:0 5)
+      (Call f 5)
       " "
-      (Call f:0 null 7)
+      (Call f null 7)
       " "
-      (Call f:0 null null)))
+      (Call f null null)))
   #void)
 log 1 2 5 6 1 7 1 2
 
@@ -667,7 +649,7 @@ console.log("${"1f".toFloat64() orelse -1.0} ${"-.5".toFloat64() orelse -1.0} ${
 --- settled
 (Block
   (Let
-    ^xs:0
+    ^xs
     (Call
       list
       0.0
@@ -684,9 +666,9 @@ console.log("${"1f".toFloat64() orelse -1.0} ${"-.5".toFloat64() orelse -1.0} ${
   (Call
     (Call . console \log)
     (Call
-      (Call . xs:0 \join)
+      (Call . xs \join)
       " "
-      (Fn (Let ^x:1) (Block (Call (Call . x:1 \toString))))))
+      (Fn (Let ^x) (Block (Call (Call . x \toString))))))
   (Call
     (Call . console \log)
     (Call
@@ -770,56 +752,56 @@ b.appendBetween(s, i1, "a much longer string".end);
 console.log(b.toString());
 --- settled
 (Block
-  (Let ^s:0 "aé𐆊b")
-  (Let ^i1:1 (Call (Call . s:0 \next) (Call . String \begin)))
-  (Let ^i2:2 (Call (Call . s:0 \next) i1:1))
-  (Let ^e:3 (Call . s:0 \end))
+  (Let ^s "aé𐆊b")
+  (Let ^i1 (Call (Call . s \next) (Call . String \begin)))
+  (Let ^i2 (Call (Call . s \next) i1))
+  (Let ^e (Call . s \end))
   (Call
     (Call . console \log)
     (Call
       cat
-      (Call (Call . s:0 \countBetween) (Call . String \begin) e:3)
+      (Call (Call . s \countBetween) (Call . String \begin) e)
       " "
-      (Call (Call . s:0 \countBetween) e:3 (Call . String \begin))
+      (Call (Call . s \countBetween) e (Call . String \begin))
       " "
-      (Call (Call . s:0 \slice) i1:1 (Call (Call . s:0 \prev) e:3))
+      (Call (Call . s \slice) i1 (Call (Call . s \prev) e))
       " "
-      (Call (Call . (Call [] s:0 i2:2) \toString) 16)))
+      (Call (Call . (Call [] s i2) \toString) 16)))
   (Call
     (Call . console \log)
     (Call
       cat
-      (Call (Call . s:0 \hasAtLeast) (Call . String \begin) e:3 4)
+      (Call (Call . s \hasAtLeast) (Call . String \begin) e 4)
       " "
-      (Call (Call . s:0 \hasAtLeast) (Call . String \begin) e:3 5)
+      (Call (Call . s \hasAtLeast) (Call . String \begin) e 5)
       " "
-      (Call (Call . s:0 \hasAtLeast) e:3 (Call . String \begin) 0)))
+      (Call (Call . s \hasAtLeast) e (Call . String \begin) 0)))
   (Call
     (Call . console \log)
     (Call
       cat
       (Call
-        (Call . s:0 \slice)
-        (Call (Call . s:0 \step) e:3 (Call - 100))
-        (Call (Call . s:0 \step) (Call . String \begin) 100))
+        (Call . s \slice)
+        (Call (Call . s \step) e (Call - 100))
+        (Call (Call . s \step) (Call . String \begin) 100))
       " "
-      (Call == (Call (Call . s:0 \next) e:3) e:3)
+      (Call == (Call (Call . s \next) e) e)
       " "
       (Call
         ==
-        (Call (Call . s:0 \prev) (Call . String \begin))
+        (Call (Call . s \prev) (Call . String \begin))
         (Call . String \begin))
       " "
-      (Call (Call . s:0 \hasIndex) e:3)))
+      (Call (Call . s \hasIndex) e)))
   (Call
     (Call . console \log)
     (Call
       cat
-      (Call is (Call (Call . s:0 \indexOf) "b") StringIndex)
+      (Call is (Call (Call . s \indexOf) "b") StringIndex)
       " "
-      (Call is (Call (Call . s:0 \indexOf) "x") NoStringIndex)
+      (Call is (Call (Call . s \indexOf) "x") NoStringIndex)
       " "
-      (Call == (Call (Call . s:0 \indexOf) "" e:3) e:3)
+      (Call == (Call (Call . s \indexOf) "" e) e)
       " "
       (Call < (Call . StringIndex \none) (Call . String \begin))))
   (Call
@@ -865,31 +847,24 @@ console.log(b.toString());
       " "
       (Orelse (Call char (Call list "") (Call list)) (Call - 1))))
   (Let
-    ^tag:4
+    ^tag
     (Fn
-      (Let ^parts:6 (Call <> List String))
-      (Let ^values:7 (Call <> List Int))
+      (Let ^parts (Call <> List String))
+      (Let ^values (Call <> List Int))
       String
       (Block
         (Call
           cat
-          (Call
-            (Call . parts:6 \join)
-            "|"
-            (Fn (Let ^x:8 String) String (Block x:8)))
+          (Call (Call . parts \join) "|" (Fn (Let ^x String) String (Block x)))
           " "
-          (Call . values:7 \length)))))
+          (Call . values \length)))))
   (Call
     (Call . console \log)
-    (Call tag:4 (Call list "a" "" "b\\n") (Call list 1 2)))
-  (Let ^b:5 (Call new StringBuilder))
-  (Call (Call . b:5 \append) "x")
-  (Call
-    (Call . b:5 \appendBetween)
-    s:0
-    i1:1
-    (Call . "a much longer string" \end))
-  (Call (Call . console \log) (Call (Call . b:5 \toString)))
+    (Call tag (Call list "a" "" "b\\n") (Call list 1 2)))
+  (Let ^b (Call new StringBuilder))
+  (Call (Call . b \append) "x")
+  (Call (Call . b \appendBetween) s i1 (Call . "a much longer string" \end))
+  (Call (Call . console \log) (Call (Call . b \toString)))
   #void)
 log 4 0 é𐆊 1018a
 log true false true
@@ -908,12 +883,9 @@ console.log(f(3).toString());
 --- settled
 (Block
   (Let
-    ^f:0
-    (Fn
-      (Let ^v:1 Int)
-      Int
-      (Block (Var ^v:2 v:1) (Assign v:2 (Call + v:2 1)) v:2)))
-  (Call (Call . console \log) (Call (Call . (Call f:0 3) \toString)))
+    ^f
+    (Fn (Let ^v Int) Int (Block (Var ^v~2 v) (Assign v~2 (Call + v~2 1)) v~2)))
+  (Call (Call . console \log) (Call (Call . (Call f 3) \toString)))
   #void)
 log 4
 
@@ -930,36 +902,36 @@ hub.send(1);
 --- settled
 (Block
   (Interface
-    ^Sink:0
-    (TypeParam ^T:3)
-    (Method ^apply:5 (Signature (Let ^item:6 T:3) Void)))
+    ^Sink
+    (TypeParam ^T)
+    (Method ^apply (Signature (Let ^item T) Void)))
   (Class
-    ^Hub:1
-    (TypeParam ^T:7)
+    ^Hub
+    (TypeParam ^T~2)
     (Let private
-      ^sinks:9
-      (Call <> ListBuilder (Call <> Sink:0 T:7))
-      (Call new (Call <> ListBuilder (Call <> Sink:0 T:7))))
+      ^sinks
+      (Call <> ListBuilder (Call <> Sink T~2))
+      (Call new (Call <> ListBuilder (Call <> Sink T~2))))
     (Method
-      ^on:10
+      ^on
       (Fn
-        (Let ^sink:12 (Call <> Sink:0 T:7))
+        (Let ^sink (Call <> Sink T~2))
         Void
-        (Block (Call (Call . sinks:9 \add) sink:12) #void)))
+        (Block (Call (Call . sinks \add) sink) #void)))
     (Method
-      ^send:11
-      (Fn (Let ^item:13 T:7) Void (Block (Call (Call [] sinks:9 0) item:13)))))
-  (Let ^hub:2 (Call new (Call <> Hub:1 Int)))
+      ^send
+      (Fn (Let ^item~2 T~2) Void (Block (Call (Call [] sinks 0) item~2)))))
+  (Let ^hub (Call new (Call <> Hub Int)))
   (Call
-    (Call . hub:2 \on)
+    (Call . hub \on)
     (Fn
-      (Let ^item:14)
+      (Let ^item~3)
       (Block
         (Call
           (Call . console \log)
-          (Call cat "got " (Call (Call . item:14 \toString))))
+          (Call cat "got " (Call (Call . item~3 \toString))))
         #void)))
-  (Call (Call . hub:2 \send) 1)
+  (Call (Call . hub \send) 1)
   #void)
 log got 1
 
@@ -986,35 +958,35 @@ f();
 { y: 1 };
 --- settled
 (Block
-  (Class ^A:0 (Param ^x:6 Int))
+  (Class ^A (Param ^x Int))
   (Class
-    ^B:1
-    (Param ^x:8 Int)
-    (Param ^y:9 Int 0)
-    (Method ^toString:10 (Fn String (Block (Call cat "B " x:8 " " y:9)))))
+    ^B
+    (Param ^x~2 Int)
+    (Param ^y Int 0)
+    (Method ^toString (Fn String (Block (Call cat "B " x~2 " " y)))))
   (Class
-    ^C:2
-    (Let ^z:12 Int)
+    ^C
+    (Let ^z Int)
     (Constructor
-      ^constructor:13
-      (Fn (Let ^w:14 Int) (Block (Assign z:12 (Call * w:14 2)) #void))))
-  (Let ^y:3 5)
-  (Call (Call . console \log) (Call cat (Call new B:1 1 y:3)))
+      ^constructor
+      (Fn (Let ^w Int) (Block (Assign z (Call * w 2)) #void))))
+  (Let ^y~2 5)
+  (Call (Call . console \log) (Call cat (Call new B 1 y~2)))
   (Call
     (Call . console \log)
-    (Call (Call . (Call . (Call new C:2 4) \z) \toString)))
-  (Call (Call . console \log) (Call cat (Call new B:1 2)))
+    (Call (Call . (Call . (Call new C 4) \z) \toString)))
+  (Call (Call . console \log) (Call cat (Call new B 2)))
   (Let
-    ^f:4
+    ^f
     (Fn
       Void
       (Block
-        (Class ^D:15 (Param ^x:17 Int))
+        (Class ^D (Param ^x~3 Int))
         (Call
           (Call . console \log)
-          (Call (Call . (Call . (Call new A:0 3) \x) \toString)))
+          (Call (Call . (Call . (Call new A 3) \x) \toString)))
         #void)))
-  (Call f:4)
+  (Call f)
   (Error)
   (Error)
   (Error)
@@ -1039,17 +1011,17 @@ let nest(): Void {
 nest();
 --- settled
 (Block
-  (Class ^Apple:0 (Param private ^hi:3 Int))
+  (Class ^Apple (Param private ^hi Int))
   (Let
-    ^nest:1
+    ^nest
     (Fn
       Void
       (Block
-        (Class ^Banana:4 (Param private ^hi:6 Int) (Param ^ha:7 Int 0))
+        (Class ^Banana (Param private ^hi~2 Int) (Param ^ha Int 0))
         (Error)
         (Call (Call . console \log) "unreached")
         #void)))
-  (Call nest:1)
+  (Call nest)
   #void)
 error `{ hi: 5 }`: Multiple types have matching constructors: Apple, Banana
 Failed: Multiple types have matching constructors: Apple, Banana
@@ -1065,23 +1037,23 @@ console.log("${new P(null, "d")}");
 --- settled
 (Block
   (Class
-    ^P:0
-    (Param ^a:3 String "a")
-    (Param ^b:4 String "b")
-    (Method ^toString:5 (Fn String (Block (Call cat a:3 b:4)))))
+    ^P
+    (Param ^a String "a")
+    (Param ^b String "b")
+    (Method ^toString (Fn String (Block (Call cat a b)))))
   (Let
-    ^say:1
-    (Fn (Let ^s:6 String) String (Block (Call (Call . console \log) s:6) s:6)))
+    ^say
+    (Fn (Let ^s String) String (Block (Call (Call . console \log) s) s)))
   (Call
     (Call . console \log)
     (Call
       cat
       (Block
-        (Let ^arg#7 (Call say:1 "1"))
-        (Let ^arg#8 (Call say:1 "2"))
-        (Call new P:0 arg#8 arg#7))))
-  (Call (Call . console \log) (Call cat (Call new P:0 #null "c")))
-  (Call (Call . console \log) (Call cat (Call new P:0 null "d")))
+        (Let ^arg#1 (Call say "1"))
+        (Let ^arg#2 (Call say "2"))
+        (Call new P arg#2 arg#1))))
+  (Call (Call . console \log) (Call cat (Call new P #null "c")))
+  (Call (Call . console \log) (Call cat (Call new P null "d")))
   #void)
 log 1
 log 2
@@ -1101,41 +1073,41 @@ console.log(opt(1, fn (n: Int): Int { n + 1 }) { (n): Int => n * 10 }.toString()
 --- settled
 (Block
   (Let
-    ^calc:0
+    ^calc
     (Fn
-      (Let ^n:2 Int)
-      (Let ^f:3 (Call FnType Int Int))
-      (Let ^scale:4 Int 1)
+      (Let ^n Int)
+      (Let ^f (Call FnType Int Int))
+      (Let ^scale Int 1)
       Int
-      (Block (Call * (Call f:3 n:2) scale:4))))
+      (Block (Call * (Call f n) scale))))
   (Call
     (Call . console \log)
     (Call
       (Call
         .
-        (Call calc:0 2 (Fn (Let ^n:5) Int (Block (Call + n:5 1))))
+        (Call calc 2 (Fn (Let ^n~2) Int (Block (Call + n~2 1))))
         \toString)))
   (Call
     (Call . console \log)
     (Call
       (Call
         .
-        (Call calc:0 2 3 (Fn (Let ^n:6) Int (Block (Call + n:6 1))))
+        (Call calc 2 3 (Fn (Let ^n~3) Int (Block (Call + n~3 1))))
         \toString)))
   (Let
-    ^opt:1
+    ^opt
     (Fn
-      (Let ^n:7 Int)
-      (Let ^f:8 (Call FnType Int Int) (Fn (Let ^m:10 Int) Int (Block m:10)))
-      (Let ^g:9 (Call FnType Int Int) (Fn (Let ^m:11 Int) Int (Block m:11)))
+      (Let ^n~4 Int)
+      (Let ^f~2 (Call FnType Int Int) (Fn (Let ^m Int) Int (Block m)))
+      (Let ^g (Call FnType Int Int) (Fn (Let ^m~2 Int) Int (Block m~2)))
       Int
-      (Block (Call g:9 (Call f:8 n:7)))))
+      (Block (Call g (Call f~2 n~4)))))
   (Call
     (Call . console \log)
     (Call
       (Call
         .
-        (Call opt:1 1 (Fn (Let ^n:12) Int (Block (Call * n:12 10))))
+        (Call opt 1 (Fn (Let ^n~5) Int (Block (Call * n~5 10))))
         \toString)))
   (Call
     (Call . console \log)
@@ -1143,10 +1115,10 @@ console.log(opt(1, fn (n: Int): Int { n + 1 }) { (n): Int => n * 10 }.toString()
       (Call
         .
         (Call
-          opt:1
+          opt
           1
-          (Fn (Let ^n:13 Int) Int (Block (Call + n:13 1)))
-          (Fn (Let ^n:14) Int (Block (Call * n:14 10))))
+          (Fn (Let ^n~6 Int) Int (Block (Call + n~6 1)))
+          (Fn (Let ^n~7) Int (Block (Call * n~7 10))))
         \toString)))
   #void)
 log 3
@@ -1187,82 +1159,70 @@ g();
 --- settled
 (Block
   (Class
-    ^Runner:0
+    ^Runner
     (Method
-      ^m:7
+      ^m
       (Fn
-        (Let ^f:10 (Call FnType Void))
-        (Let ^n:11 Int 0)
+        (Let ^f (Call FnType Void))
+        (Let ^n Int 0)
         Void
         (Block
           (Call
             (Call . console \log)
-            (Call cat "m " (Call (Call . n:11 \toString))))
-          (Call f:10)
+            (Call cat "m " (Call (Call . n \toString))))
+          (Call f)
           #void)))
     (Method
-      ^h:8
+      ^h
       (Fn
-        (Let ^n:12 Int)
-        (Let ^s:13 String "d")
-        (Let ^g:14 (Call ? (Call FnType Void)) null)
+        (Let ^n~2 Int)
+        (Let ^s String "d")
+        (Let ^g (Call ? (Call FnType Void)) null)
         Void
         (Block
           (Call
             (Call . console \log)
-            (Call cat "h " (Call (Call . n:12 \toString)) " " s:13))
-          (If (Call != g:14 null) (Block (Call g:14) #void) (Block)))))
+            (Call cat "h " (Call (Call . n~2 \toString)) " " s))
+          (If (Call != g null) (Block (Call g) #void) (Block)))))
     (Method static
-      ^k:9
+      ^k
       (Fn
-        (TypeParam ^T:15)
-        (Let ^x:16 T:15)
-        (Let ^f:17 (Call FnType T:15 String))
-        (Let ^n:18 Int 0)
+        (TypeParam ^T)
+        (Let ^x T)
+        (Let ^f~2 (Call FnType T String))
+        (Let ^n~3 Int 0)
         Void
         (Block
           (Call
             (Call . console \log)
-            (Call cat "k " (Call f:17 x:16) " " (Call (Call . n:18 \toString))))
+            (Call cat "k " (Call f~2 x) " " (Call (Call . n~3 \toString))))
           #void))))
-  (Let ^o:1 (Call new Runner:0))
-  (Call (Call . o:1 \m) 1 (Fn (Block (Call (Call . console \log) "block 1"))))
-  (Call (Call . o:1 \m) (Fn (Block (Call (Call . console \log) "block 2"))))
-  (Call (Call . o:1 \h) 3 (Fn (Block (Call (Call . console \log) "block 3"))))
-  (Call
-    (Call . o:1 \h)
-    4
-    "e"
-    (Fn (Block (Call (Call . console \log) "block 4"))))
-  (Call
-    (Call . Runner:0 \k)
-    "x"
-    5
-    (Fn (Let ^s:19) (Block (Call cat s:19 s:19))))
+  (Let ^o (Call new Runner))
+  (Call (Call . o \m) 1 (Fn (Block (Call (Call . console \log) "block 1"))))
+  (Call (Call . o \m) (Fn (Block (Call (Call . console \log) "block 2"))))
+  (Call (Call . o \h) 3 (Fn (Block (Call (Call . console \log) "block 3"))))
+  (Call (Call . o \h) 4 "e" (Fn (Block (Call (Call . console \log) "block 4"))))
+  (Call (Call . Runner \k) "x" 5 (Fn (Let ^s~2) (Block (Call cat s~2 s~2))))
   (Let
-    ^top:2
+    ^top
     (Fn
-      (Let ^n:20 Int)
-      (Let ^s:21 String "d")
-      (Let ^g:22 (Call ? (Call FnType Void)) null)
+      (Let ^n~4 Int)
+      (Let ^s~3 String "d")
+      (Let ^g~2 (Call ? (Call FnType Void)) null)
       Void
       (Block
         (Call
           (Call . console \log)
-          (Call cat "top " (Call (Call . n:20 \toString)) " " s:21))
-        (If (Call != g:22 null) (Block (Call g:22) #void) (Block)))))
-  (Call top:2 6 (Fn (Block (Call (Call . console \log) "block 6"))))
-  (Class ^Holder:3 (Param ^f:24 (Call FnType Void)) (Param ^n:25 Int 0))
+          (Call cat "top " (Call (Call . n~4 \toString)) " " s~3))
+        (If (Call != g~2 null) (Block (Call g~2) #void) (Block)))))
+  (Call top 6 (Fn (Block (Call (Call . console \log) "block 6"))))
+  (Class ^Holder (Param ^f~3 (Call FnType Void)) (Param ^n~5 Int 0))
   (Let
-    ^held:4
-    (Call
-      new
-      Holder:3
-      7
-      (Fn Void (Block (Call (Call . console \log) "block 7")))))
-  (Call (Call . console \log) (Call (Call . (Call . held:4 \n) \toString)))
-  (Let ^g:5 (Call . held:4 \f))
-  (Call g:5)
+    ^held
+    (Call new Holder 7 (Fn Void (Block (Call (Call . console \log) "block 7")))))
+  (Call (Call . console \log) (Call (Call . (Call . held \n) \toString)))
+  (Let ^g~3 (Call . held \f))
+  (Call g~3)
   #void)
 log m 1
 log block 1
@@ -1299,55 +1259,50 @@ let held = new Holder(fn (x) { x == "y" });
 console.log(held.run("y").toString());
 --- settled
 (Block
-  (Interface ^Pred:0 (Method ^apply:8 (Signature (Let ^x:9 String) Boolean)))
+  (Interface ^Pred (Method ^apply (Signature (Let ^x String) Boolean)))
   (Interface
-    ^Mapper:1
-    (TypeParam ^A:10)
-    (TypeParam ^B:11)
-    (Method ^apply:13 (Signature (Let ^a:14 A:10) B:11)))
+    ^Mapper
+    (TypeParam ^A)
+    (TypeParam ^B)
+    (Method ^apply~2 (Signature (Let ^a A) B)))
   (Let
-    ^check:2
+    ^check
     (Fn
-      (Let ^p:15 Pred:0)
-      (Let ^s:16 String "abc")
+      (Let ^p Pred)
+      (Let ^s String "abc")
       Void
       (Block
         (Call
           (Call . console \log)
-          (Call
-            cat
-            "check "
-            s:16
-            " "
-            (Call (Call . (Call p:15 s:16) \toString))))
+          (Call cat "check " s " " (Call (Call . (Call p s) \toString))))
         #void)))
-  (Call check:2 "" (Fn (Let ^x:17) (Block (Call . x:17 \isEmpty))))
-  (Call check:2 (Fn (Let ^x:18) (Block (Call . x:18 \isEmpty))))
+  (Call check "" (Fn (Let ^x~2) (Block (Call . x~2 \isEmpty))))
+  (Call check (Fn (Let ^x~3) (Block (Call . x~3 \isEmpty))))
   (Let
-    ^applyM:3
+    ^applyM
     (Fn
-      (TypeParam ^A:19)
-      (TypeParam ^B:20)
-      (Let ^x:21 A:19)
-      (Let ^m:22 (Call <> Mapper:1 A:19 B:20))
-      B:20
-      (Block (Call m:22 x:21))))
+      (TypeParam ^A~2)
+      (TypeParam ^B~2)
+      (Let ^x~4 A~2)
+      (Let ^m (Call <> Mapper A~2 B~2))
+      B~2
+      (Block (Call m x~4))))
   (Let
-    ^doubled:4
+    ^doubled
     String
     (Call
-      applyM:3
+      applyM
       4
-      (Fn (Let ^x:23) (Block (Call (Call . (Call * x:23 2) \toString))))))
-  (Call (Call . console \log) doubled:4)
+      (Fn (Let ^x~5) (Block (Call (Call . (Call * x~5 2) \toString))))))
+  (Call (Call . console \log) doubled)
   (Class
-    ^Holder:5
-    (Param ^p:25 Pred:0)
-    (Method ^run:26 (Fn (Let ^s:27 String) Boolean (Block (Call p:25 s:27)))))
-  (Let ^held:6 (Call new Holder:5 (Fn (Let ^x:28) (Block (Call == x:28 "y")))))
+    ^Holder
+    (Param ^p~2 Pred)
+    (Method ^run (Fn (Let ^s~2 String) Boolean (Block (Call p~2 s~2)))))
+  (Let ^held (Call new Holder (Fn (Let ^x~6) (Block (Call == x~6 "y")))))
   (Call
     (Call . console \log)
-    (Call (Call . (Call (Call . held:6 \run) "y") \toString)))
+    (Call (Call . (Call (Call . held \run) "y") \toString)))
   #void)
 log check  true
 log check abc false
@@ -1364,29 +1319,29 @@ console.log("${e == empty()} ${e is Empty}");
 --- settled
 (Block
   (Class
-    ^Q:0
-    (Param ^a:4 Int)
-    (Param private ^b:5 Int)
+    ^Q
+    (Param ^a Int)
+    (Param private ^b Int)
     (Method
-      ^eq:6
+      ^eq
       (Fn
-        (Let ^other:7 Q:0)
+        (Let ^other Q)
         Boolean
-        (Block (Call == (Call . this#3 \a) (Call . other:7 \a))))))
-  (Class ^R:1 (Param ^a:9 Int))
+        (Block (Call == (Call . this#1 \a) (Call . other \a))))))
+  (Class ^R (Param ^a~2 Int))
   (Call
     (Call . console \log)
     (Call
       cat
-      (Call == (Call new Q:0 1 2) (Call new Q:0 1 3))
+      (Call == (Call new Q 1 2) (Call new Q 1 3))
       " "
-      (Call == (Call new Q:0 1 2) (Call new Q:0 2 2))
+      (Call == (Call new Q 1 2) (Call new Q 2 2))
       " "
-      (Call == (Call new R:1 1) (Call new R:1 1))))
-  (Let ^e:2 (Call empty))
+      (Call == (Call new R 1) (Call new R 1))))
+  (Let ^e (Call empty))
   (Call
     (Call . console \log)
-    (Call cat (Call == e:2 (Call empty)) " " (Call is e:2 Empty)))
+    (Call cat (Call == e (Call empty)) " " (Call is e Empty)))
   #void)
 error `new R(1) == new R(1)`: R does not support infix `==`; give it a method marked `@operator("==")`
 hint `e is Empty`: Unnecessary type check to Empty from expression with type Empty which is a subtype
@@ -1400,31 +1355,31 @@ class M(public i: Int) {}
 console.log("${new L(1) == new L(1)} ${new L(1) == new L(2)} ${new M(1) == new M(1)}");
 --- settled
 (Block
-  (Interface ^H:0 (Method ^eq:4 (Signature (Let ^other:5 H:0) Boolean)))
+  (Interface ^H (Method ^eq (Signature (Let ^other H) Boolean)))
   (Class
-    ^L:1
-    H:0
-    (Param ^i:7 Int)
+    ^L
+    H
+    (Param ^i Int)
     (Method
-      ^eq:8
+      ^eq~2
       (Fn
-        (Let ^other:9 H:0)
+        (Let ^other~2 H)
         Boolean
         (Block
           (If
-            (Call is other:9 L:1)
-            (Call == (Call . this#6 \i) (Call . other:9 \i))
+            (Call is other~2 L)
+            (Call == (Call . this#1 \i) (Call . other~2 \i))
             #false)))))
-  (Class ^M:2 (Param ^i:11 Int))
+  (Class ^M (Param ^i~2 Int))
   (Call
     (Call . console \log)
     (Call
       cat
-      (Call == (Call new L:1 1) (Call new L:1 1))
+      (Call == (Call new L 1) (Call new L 1))
       " "
-      (Call == (Call new L:1 1) (Call new L:1 2))
+      (Call == (Call new L 1) (Call new L 2))
       " "
-      (Call == (Call new M:2 1) (Call new M:2 1))))
+      (Call == (Call new M 1) (Call new M 1))))
   #void)
 error `new M(1) == new M(1)`: M does not support infix `==`; give it a method marked `@operator("==")`
 Failed: M does not support infix `==`; give it a method marked `@operator("==")`
@@ -1442,51 +1397,51 @@ console.log("${x == y} ${x == z} ${x != y} ${new Nested(x) == new Nested(y)}");
 --- settled
 (Block
   (Class
-    ^Loose:0
-    (Param ^n:7 Int)
+    ^Loose
+    (Param ^n Int)
     (Method
-      ^eq:8
+      ^eq
       (Fn
-        (Let ^other:9 Loose:0)
+        (Let ^other Loose)
         Boolean
-        (Block (Call == (Call % n:7 10) (Call % (Call . other:9 \n) 10))))))
+        (Block (Call == (Call % n 10) (Call % (Call . other \n) 10))))))
   (Class
-    ^Tagged:1
-    (Param ^loose:11 Loose:0)
-    (Param ^tag:12 String)
+    ^Tagged
+    (Param ^loose Loose)
+    (Param ^tag String)
     (Method
-      ^eq:13
+      ^eq~2
       (Fn
-        (Let ^other:14 Tagged:1)
+        (Let ^other~2 Tagged)
         Boolean
         (Block
           (If
-            (Call == (Call . this#10 \loose) (Call . other:14 \loose))
-            (Call == (Call . this#10 \tag) (Call . other:14 \tag))
+            (Call == (Call . this#1 \loose) (Call . other~2 \loose))
+            (Call == (Call . this#1 \tag) (Call . other~2 \tag))
             #false)))))
   (Class
-    ^Nested:2
-    (Param ^inner:16 Tagged:1)
+    ^Nested
+    (Param ^inner Tagged)
     (Method
-      ^eq:17
+      ^eq~3
       (Fn
-        (Let ^other:18 Nested:2)
+        (Let ^other~3 Nested)
         Boolean
-        (Block (Call == (Call . this#15 \inner) (Call . other:18 \inner))))))
-  (Let ^x:3 (Call new Tagged:1 (Call new Loose:0 3) "a"))
-  (Let ^y:4 (Call new Tagged:1 (Call new Loose:0 13) "a"))
-  (Let ^z:5 (Call new Tagged:1 (Call new Loose:0 4) "a"))
+        (Block (Call == (Call . this#2 \inner) (Call . other~3 \inner))))))
+  (Let ^x (Call new Tagged (Call new Loose 3) "a"))
+  (Let ^y (Call new Tagged (Call new Loose 13) "a"))
+  (Let ^z (Call new Tagged (Call new Loose 4) "a"))
   (Call
     (Call . console \log)
     (Call
       cat
-      (Call == x:3 y:4)
+      (Call == x y)
       " "
-      (Call == x:3 z:5)
+      (Call == x z)
       " "
-      (Call != x:3 y:4)
+      (Call != x y)
       " "
-      (Call == (Call new Nested:2 x:3) (Call new Nested:2 y:4))))
+      (Call == (Call new Nested x) (Call new Nested y))))
   #void)
 log true false false true
 
@@ -1505,7 +1460,7 @@ console.log("${p.key} ${p.value} ${p is Pair} ${b is Mapped} ${m is MapBuilder}"
 --- settled
 (Block
   (Let
-    ^m:0
+    ^m
     (Call
       new
       Map
@@ -1518,66 +1473,66 @@ console.log("${p.key} ${p.value} ${p is Pair} ${b is Mapped} ${m is MapBuilder}"
     (Call . console \log)
     (Call
       cat
-      (Call . m:0 \length)
+      (Call . m \length)
       " "
-      (Call [] m:0 2)
+      (Call [] m 2)
       " "
-      (Call (Call . m:0 \has) 3)
+      (Call (Call . m \has) 3)
       " "
-      (Orelse (Call [] m:0 3) "none")
+      (Orelse (Call [] m 3) "none")
       " "
-      (Call (Call . m:0 \getOr) 3 "?")))
+      (Call (Call . m \getOr) 3 "?")))
   (Call
     (Call . console \log)
     (Call
-      (Call . (Call (Call . m:0 \keys)) \join)
+      (Call . (Call (Call . m \keys)) \join)
       ","
-      (Fn (Let ^k:3) (Block (Call (Call . k:3 \toString))))))
+      (Fn (Let ^k) (Block (Call (Call . k \toString))))))
   (Call
     (Call . console \log)
     (Call
       (Call
         .
         (Call
-          (Call . m:0 \toListWith)
-          (Fn (Let ^k:4) (Let ^v:5) (Block (Call cat k:4 "=" v:5))))
+          (Call . m \toListWith)
+          (Fn (Let ^k~2) (Let ^v) (Block (Call cat k~2 "=" v))))
         \join)
       " "
-      (Fn (Let ^it:6) (Block it:6))))
-  (Let ^b:1 (Call (Call . m:0 \toMapBuilder)))
-  (Call (Call . b:1 \set) "a" "x")
-  (Call (Call . b:1 \set) 1 "uno")
+      (Fn (Let ^it) (Block it))))
+  (Let ^b (Call (Call . m \toMapBuilder)))
+  (Call (Call . b \set) "a" "x")
+  (Call (Call . b \set) 1 "uno")
   (Call
     (Call . console \log)
     (Call
       cat
-      (Call (Call . b:1 \remove) 2)
+      (Call (Call . b \remove) 2)
       " "
-      (Orelse (Call (Call . b:1 \remove) 2) "gone")
+      (Orelse (Call (Call . b \remove) 2) "gone")
       " "
-      (Call . b:1 \length)
+      (Call . b \length)
       " "
-      (Call . m:0 \length)))
+      (Call . m \length)))
   (Call
-    (Call . b:1 \forEach)
+    (Call . b \forEach)
     (Fn
-      (Let ^k:7)
-      (Let ^v:8)
-      (Block (Call (Call . console \log) (Call cat k:7 ": " v:8)))))
-  (Let ^p:2 (Call [] (Call (Call . b:1 \toList)) 0))
+      (Let ^k~3)
+      (Let ^v~2)
+      (Block (Call (Call . console \log) (Call cat k~3 ": " v~2)))))
+  (Let ^p (Call [] (Call (Call . b \toList)) 0))
   (Call
     (Call . console \log)
     (Call
       cat
-      (Call . p:2 \key)
+      (Call . p \key)
       " "
-      (Call . p:2 \value)
+      (Call . p \value)
       " "
-      (Call is p:2 Pair)
+      (Call is p Pair)
       " "
-      (Call is b:1 Mapped)
+      (Call is b Mapped)
       " "
-      (Call is m:0 MapBuilder)))
+      (Call is m MapBuilder)))
   #void)
 error `"a"`: Expected subtype of Int32, but got String
 error `p is Pair`: Connected types cannot be targeted with is or as runtime type checks because multiple Temper types are allowed to connect to the same backend type: <[Pair]> from Pair<Int32, String>
@@ -1606,20 +1561,20 @@ do {
 }
 --- settled
 (Block
-  (Let ^intSeven:0 (Fn Int (Block 7)))
-  (Class ^C:1 (Method static ^seven:5 (Fn Int (Block 70))))
-  (Let ^cSeven:2 (Fn Int (Block 700)))
-  (Let ^stringEight:3 (Fn Int (Block 8)))
+  (Let ^intSeven (Fn Int (Block 7)))
+  (Class ^C (Method static ^seven (Fn Int (Block 70))))
+  (Let ^cSeven (Fn Int (Block 700)))
+  (Let ^stringEight (Fn Int (Block 8)))
   (Call
     (Call . console \log)
     (Call
       cat
-      (Call intSeven:0)
+      (Call intSeven)
       " "
-      (Call (Call . C:1 \seven))
+      (Call (Call . C \seven))
       " "
-      (Call stringEight:3)))
-  (Block (Let ^stringEight:6 0) (Call (Call . String \eight)) #void))
+      (Call stringEight)))
+  (Block (Let ^stringEight~2 0) (Call (Call . String \eight)) #void))
 error `String.eight`#2: No member eight in String
 log 7 70 8
 Failed: No member eight in String
@@ -1665,117 +1620,112 @@ let local(): Int {
 console.log(local().toString());
 --- settled
 (Block
-  (Let ^isZero:0 (Fn (Let ^x:19 Int) Boolean (Block (Call == x:19 0))))
-  (Class ^Zero:1 (Method ^isZero:21 (Fn Boolean (Block true))))
-  (Let ^cFoo:3 (Fn (Let ^c:28 C:2) (Let ^s:29 String) String (Block s:29)))
+  (Let ^isZero (Fn (Let ^x Int) Boolean (Block (Call == x 0))))
+  (Class ^Zero (Method ^isZero~2 (Fn Boolean (Block true))))
+  (Let ^cFoo (Fn (Let ^c C) (Let ^s String) String (Block s)))
   (Class
-    ^C:2
-    (Method ^foo:23 (Fn (Let ^i:26 Int) Int (Block i:26)))
-    (Method ^both:24 (Fn (Let ^i:27 Int) String (Block "member")))
+    ^C
+    (Method ^foo (Fn (Let ^i Int) Int (Block i)))
+    (Method ^both (Fn (Let ^i~2 Int) String (Block "member")))
     (Method
-      ^twice:25
+      ^twice
       (Fn
         String
         (Block
-          (Call
-            cat
-            (Call cFoo:3 this#22 "me")
-            " "
-            (Call (Call . this#22 \foo) 2))))))
-  (Let ^cBoth:4 (Fn (Let ^c:30 C:2) (Let ^i:31 Int) String (Block "extension")))
+          (Call cat (Call cFoo this#1 "me") " " (Call (Call . this#1 \foo) 2))))))
+  (Let ^cBoth (Fn (Let ^c~2 C) (Let ^i~3 Int) String (Block "extension")))
   (Let
-    ^orZero:5
+    ^orZero
     (Fn
-      (Let ^x:32 (Call ? Int))
+      (Let ^x~2 (Call ? Int))
       Int
-      (Block (Block (If (Call == x:32 #null) 0 x:32)))))
-  (Let ^intHalf:6 (Fn (Let ^x:33 Int) Int (Block (Call / x:33 2))))
+      (Block (Block (If (Call == x~2 #null) 0 x~2)))))
+  (Let ^intHalf (Fn (Let ^x~3 Int) Int (Block (Call / x~3 2))))
   (Let
-    ^firstOr:7
+    ^firstOr
     (Fn
-      (TypeParam ^T:34)
-      (Let ^ls:35 (Call <> List T:34))
-      (Let ^d:36 T:34)
-      T:34
-      (Block
-        (If (Call . ls:35 \isEmpty) (Block d:36) (Block (Call [] ls:35 0))))))
+      (TypeParam ^T)
+      (Let ^ls (Call <> List T))
+      (Let ^d T)
+      T
+      (Block (If (Call . ls \isEmpty) (Block d) (Block (Call [] ls 0))))))
   (Let
-    ^shout:8
+    ^shout
     (Fn
-      (Let ^s:37 String)
-      (Let ^n:38 Int)
-      (Let ^bang:39 String "!")
+      (Let ^s~2 String)
+      (Let ^n Int)
+      (Let ^bang String "!")
       String
-      (Block (Call cat s:37 n:38 bang:39))))
-  (Let ^describeAny:9 (Fn (Let ^x:40 AnyValue) String (Block "any")))
-  (Let ^describeInt:10 (Fn (Let ^x:41 Int) String (Block "int")))
-  (Interface ^I:11)
-  (Class ^D:12 I:11)
-  (Let ^iF:13 (Fn (Let ^i:44 (Call ? I:11)) String (Block "Hello")))
-  (Let ^staticIF:14 (Fn Int (Block 42)))
-  (Let ^c:15 (Call new C:2))
-  (Var ^n:16 (Call ? Int) null)
-  (Assign n:16 n:16)
-  (Var ^i:17 (Call ? I:11) null)
-  (Assign i:17 i:17)
+      (Block (Call cat s~2 n bang))))
+  (Let ^describeAny (Fn (Let ^x~4 AnyValue) String (Block "any")))
+  (Let ^describeInt (Fn (Let ^x~5 Int) String (Block "int")))
+  (Interface ^I)
+  (Class ^D I)
+  (Let ^iF (Fn (Let ^i~4 (Call ? I)) String (Block "Hello")))
+  (Let ^staticIF (Fn Int (Block 42)))
+  (Let ^c~3 (Call new C))
+  (Var ^n~2 (Call ? Int) null)
+  (Assign n~2 n~2)
+  (Var ^i~5 (Call ? I) null)
+  (Assign i~5 i~5)
   (Call
     (Call . console \log)
     (Call
       cat
-      (If (Call isZero:0 0) (Call (Call . (Call new Zero:1) \isZero)) #false)
+      (If (Call isZero 0) (Call (Call . (Call new Zero) \isZero)) #false)
       " "
-      (Call (Call . c:15 \foo) 1234)
+      (Call (Call . c~3 \foo) 1234)
       " "
-      (Call cFoo:3 c:15 "hi")))
+      (Call cFoo c~3 "hi")))
   (Call
     (Call . console \log)
     (Call
       cat
-      (Call (Call . c:15 \both) 1)
+      (Call (Call . c~3 \both) 1)
       " "
-      (Call (Call . c:15 \twice))
+      (Call (Call . c~3 \twice))
       " "
-      (Call intHalf:6 84)
+      (Call intHalf 84)
       " "
-      (Call orZero:5 n:16)
+      (Call orZero n~2)
       " "
       (Block
         (Let
-          ^subject#45
+          ^subject#1
           (Block
-            (Let ^subject#46 n:16)
-            (If (Call == subject#46 #null) #null (Call intHalf:6 subject#46))))
-        (If (Call == subject#45 #null) (Call - 1) subject#45))))
+            (Let ^subject#2 n~2)
+            (If (Call == subject#2 #null) #null (Call intHalf subject#2))))
+        (If (Call == subject#1 #null) (Call - 1) subject#1))))
   (Call
     (Call . console \log)
     (Call
       cat
-      (Call firstOr:7 (Call list 5 6) 0)
+      (Call firstOr (Call list 5 6) 0)
       " "
-      (Call shout:8 "x" 3)
+      (Call shout "x" 3)
       " "
-      (Call shout:8 "x" 3 "?")))
+      (Call shout "x" 3 "?")))
   (Call
     (Call . console \log)
     (Call
       cat
-      (Call describeInt:10 1)
+      (Call describeInt 1)
       " "
-      (Call describeAny:9 "s")
+      (Call describeAny "s")
       " "
-      (Call iF:13 i:17)
+      (Call iF i~5)
       " "
-      (Call iF:13 (Call new D:12))
+      (Call iF (Call new D))
       " "
-      (Call staticIF:14)))
+      (Call staticIF)))
   (Let
-    ^local:18
+    ^local
     (Fn
       Int
       (Block
-        (Let ^intThird:47 (Fn (Let ^x:48 Int) Int (Block (Call / x:48 3))))
-        (Call intThird:47 9))))
-  (Call (Call . console \log) (Call (Call . (Call local:18) \toString)))
+        (Let ^intThird (Fn (Let ^x~6 Int) Int (Block (Call / x~6 3))))
+        (Call intThird 9))))
+  (Call (Call . console \log) (Call (Call . (Call local) \toString)))
   #void)
 log true 1234 hi
 log member me 2 42 0 -1
@@ -1788,14 +1738,14 @@ let x = doPure { "pure" };
 console.log("${raw"a\tb${x}\n"} ${x} ${void == void}");
 --- settled
 (Block
-  (Let ^x:0 (Call doPure (Fn (Block "pure"))))
+  (Let ^x (Call doPure (Fn (Block "pure"))))
   (Call
     (Call . console \log)
     (Call
       cat
-      (Call raw (Call list "a\\tb" "\\n") (Call list x:0))
+      (Call raw (Call list "a\\tb" "\\n") (Call list x))
       " "
-      x:0
+      x
       " "
       (Call == void void)))
   #void)
@@ -1811,8 +1761,8 @@ class Date {
 Date.today();
 --- settled
 (Block
-  (Class ^Date:0 (Method static connected ^today:2 (Signature Date:0)))
-  (Call (Call . Date:0 \today))
+  (Class ^Date (Method static connected ^today (Signature Date)))
+  (Call (Call . Date \today))
   #void)
 Panicked: No connected implementation of Date.today
 
@@ -1823,9 +1773,9 @@ console.log("before");
 console.log(sum(1, 2).toString());
 --- settled
 (Block
-  (Let connected ^sum:0 (Signature (Let ^i:1 Int) (Let ^j:2 Int 0) Int))
+  (Let connected ^sum (Signature (Let ^i Int) (Let ^j Int 0) Int))
   (Call (Call . console \log) "before")
-  (Call (Call . console \log) (Call (Call . (Call sum:0 1 2) \toString)))
+  (Call (Call . console \log) (Call (Call . (Call sum 1 2) \toString)))
   #void)
 log before
 Panicked: No connected implementation of sum
@@ -1866,15 +1816,15 @@ let makeBox(v: Int): Int {
 console.log("box ${makeBox(3)}");
 --- settled
 (Block
-  (Let ^fs:0 (Call new (Call <> ListBuilder (Call FnType Int))))
-  (Var ^i:1 0)
+  (Let ^fs (Call new (Call <> ListBuilder (Call FnType Int))))
+  (Var ^i 0)
   (Loop
     (If
-      (Call < i:1 3)
+      (Call < i 3)
       (Block
-        (Let ^j:6 i:1)
-        (Call (Call . fs:0 \add) (Fn Int (Block (Call * j:6 10))))
-        (Assign i:1 (Call + i:1 1))
+        (Let ^j i)
+        (Call (Call . fs \add) (Fn Int (Block (Call * j 10))))
+        (Assign i (Call + i 1))
         #void)
       (Break @`while (i < 3) {\n  let j …\n  i += 1;\n}`)))
   (Call
@@ -1883,51 +1833,47 @@ console.log("box ${makeBox(3)}");
       (Call
         .
         (Call
-          (Call . (Call (Call . fs:0 \toList)) \map)
-          (Fn (Let ^f:7) String (Block (Call cat (Call f:7)))))
+          (Call . (Call (Call . fs \toList)) \map)
+          (Fn (Let ^f) String (Block (Call cat (Call f)))))
         \join)
       " "
-      (Fn (Let ^it:8) (Block it:8))))
+      (Fn (Let ^it) (Block it))))
   (Let
-    ^counter:2
+    ^counter
     (Fn
-      (Let ^start:9 Int)
+      (Let ^start Int)
       (Call FnType Int)
-      (Block
-        (Var ^n:10 start:9)
-        (Fn Int (Block (Assign n:10 (Call + n:10 1)) n:10)))))
-  (Let ^c:3 (Call counter:2 5))
-  (Call c:3)
+      (Block (Var ^n start) (Fn Int (Block (Assign n (Call + n 1)) n)))))
+  (Let ^c (Call counter 5))
+  (Call c)
+  (Call (Call . console \log) (Call cat (Call c) " " (Call (Call counter 0))))
+  (Let
+    ^adder
+    (Fn
+      (Let ^x Int)
+      (Let ^y Int (Call * x 2))
+      (Call FnType Int)
+      (Block (Fn Int (Block (Call + x y))))))
   (Call
     (Call . console \log)
-    (Call cat (Call c:3) " " (Call (Call counter:2 0))))
+    (Call cat (Call (Call adder 1)) " " (Call (Call adder 1 1))))
   (Let
-    ^adder:4
+    ^makeBox
     (Fn
-      (Let ^x:11 Int)
-      (Let ^y:12 Int (Call * x:11 2))
-      (Call FnType Int)
-      (Block (Fn Int (Block (Call + x:11 y:12))))))
-  (Call
-    (Call . console \log)
-    (Call cat (Call (Call adder:4 1)) " " (Call (Call adder:4 1 1))))
-  (Let
-    ^makeBox:5
-    (Fn
-      (Let ^v:13 Int)
+      (Let ^v Int)
       Int
       (Block
         (Class
-          ^Box:14
-          (Param ^w:17 Int)
-          (Method ^get:18 (Fn Int (Block (Call + w:17 v:13))))
+          ^Box
+          (Param ^w Int)
+          (Method ^get (Fn Int (Block (Call + w v))))
           (Let
-            ^f:19
+            ^f~2
             (Call FnType Int)
-            (Fn Int (Block (Call * (Call . this#16 \w) v:13)))))
-        (Let ^b:15 (Call new Box:14 2))
-        (Call + (Call * (Call (Call . b:15 \get)) 100) (Call (Call . b:15 \f))))))
-  (Call (Call . console \log) (Call cat "box " (Call makeBox:5 3)))
+            (Fn Int (Block (Call * (Call . this#1 \w) v)))))
+        (Let ^b (Call new Box 2))
+        (Call + (Call * (Call (Call . b \get)) 100) (Call (Call . b \f))))))
+  (Call (Call . console \log) (Call cat "box " (Call makeBox 3)))
   #void)
 error `this.w`: Capturing this in a function before f is set
 log 0 10 20
@@ -1966,37 +1912,37 @@ for (var m = 3; m >= 0; --m) {
 console.log("fails ${fails}");
 --- settled
 (Block
-  (Var ^total:0 0)
+  (Var ^total 0)
   (Block
-    (Var ^k:4 0)
+    (Var ^k 0)
     (Loop
       (If
-        (Call < k:4 10)
+        (Call < k 10)
         (Block
           (If
-            (Call == k:4 2)
+            (Call == k 2)
             (Block (Continue @`for (var k = 0; k < 10; …se { 0 });\n}`) #void)
             (Block))
           (Assign
-            total:0
+            total
             (Call
               +
-              total:0
+              total
               (Call
                 +
-                k:4
+                k
                 (If
-                  (Call == k:4 5)
+                  (Call == k 5)
                   (Block (Break @`for (var k = 0; k < 10; …se { 0 });\n}`))
                   (Block 0)))))
           #void)
         (Break @`for (var k = 0; k < 10; …se { 0 });\n}`))
-      (Assign k:4 (Call + k:4 1))))
-  (Call (Call . console \log) (Call cat "total " total:0))
+      (Assign k (Call + k 1))))
+  (Call (Call . console \log) (Call cat "total " total))
   (Let
-    ^found:1
+    ^found
     (Block
-      (Var ^r:5 (Call - 1))
+      (Var ^r (Call - 1))
       (Block
         (Loop
           (Block
@@ -2006,49 +1952,49 @@ console.log("fails ${fails}");
                 (Call list (Call list 1 2) (Call list 3 4) (Call list 5))
                 \forEach)
               (Fn
-                (Let ^xs:6)
+                (Let ^xs)
                 (Block
                   (Loop
                     (Block
                       (Call
-                        (Call . xs:6 \forEach)
+                        (Call . xs \forEach)
                         (Fn
-                          (Let ^x:7)
+                          (Let ^x)
                           (Block
                             (If
-                              (Call == x:7 2)
+                              (Call == x 2)
                               (Block
                                 (Continue @`for (let xs of [[1, 2], … }\n    }\n  }`)
                                 #void)
                               (Block))
                             (If
-                              (Call == x:7 4)
+                              (Call == x 4)
                               (Block
-                                (Assign r:5 x:7)
+                                (Assign r x)
                                 (Break @`outer: for (let xs of [[… }\n    }\n  }`)
                                 #void)
                               (Block)))))
                       (Break @`for (let x of xs) {\n    …ter; }\n    }`))))))
             (Break @`for (let xs of [[1, 2], … }\n    }\n  }`))))
-      r:5))
-  (Call (Call . console \log) (Call cat "found " found:1))
+      r))
+  (Call (Call . console \log) (Call cat "found " found))
   (Let
-    ^first:2
+    ^first
     (Fn
-      (Let ^xs:8 (Call <> List Int))
+      (Let ^xs~2 (Call <> List Int))
       Int
       (Block
         (Loop
           (Block
             (Call
-              (Call . xs:8 \forEach)
+              (Call . xs~2 \forEach)
               (Fn
-                (Let ^x:9)
+                (Let ^x~2)
                 (Block
                   (If
-                    (Call > x:9 1)
+                    (Call > x~2 1)
                     (Block
-                      (Return @`let first(xs: List<Int>)…; } }\n  -1\n}` x:9)
+                      (Return @`let first(xs: List<Int>)…; } }\n  -1\n}` x~2)
                       #void)
                     (Block)))))
             (Break @`for (let x of xs) { if (…eturn x; } }`)))
@@ -2058,31 +2004,31 @@ console.log("fails ${fails}");
     (Call
       cat
       "first "
-      (Call first:2 (Call list 1 5 7))
+      (Call first (Call list 1 5 7))
       " "
-      (Call first:2 (Call list))))
-  (Var ^fails:3 0)
+      (Call first (Call list))))
+  (Var ^fails 0)
   (Block
-    (Var ^m:10 3)
+    (Var ^m 3)
     (Loop
       (If
-        (Call >= m:10 0)
+        (Call >= m 0)
         (Block
           (Let
-            ^q:11
+            ^q
             (Orelse
-              (Call / 10 (Call - m:10 2))
+              (Call / 10 (Call - m 2))
               (Block
-                (Assign fails:3 (Call + fails:3 1))
+                (Assign fails (Call + fails 1))
                 (If
-                  (Call == m:10 3)
+                  (Call == m 3)
                   (Block 0)
                   (Block (Break @`for (var m = 3; m >= 0; …"q ${q}");\n}`))))))
-          (Call (Call . console \log) (Call cat "q " q:11))
+          (Call (Call . console \log) (Call cat "q " q))
           #void)
         (Break @`for (var m = 3; m >= 0; …"q ${q}");\n}`))
-      (Assign m:10 (Call - m:10 1))))
-  (Call (Call . console \log) (Call cat "fails " fails:3))
+      (Assign m (Call - m 1))))
+  (Call (Call . console \log) (Call cat "fails " fails))
   #void)
 log total 8
 log found 4
@@ -2110,31 +2056,31 @@ f { (): GeneratorResult<Empty> extends GeneratorFn =>
 --- settled
 (Block
   (Let
-    ^f:0
+    ^f
     (Fn
-      (Let ^body:1 (Call FnType (Call <> SafeGenerator Empty)))
+      (Let ^body (Call FnType (Call <> SafeGenerator Empty)))
       Void
       (Block
-        (Let ^generator:2 (Call body:1))
+        (Let ^generator (Call body))
         (Call (Call . console \log) "f0")
-        (Call (Call . generator:2 \nextSafe))
+        (Call (Call . generator \nextSafe))
         (Call (Call . console \log) "f1")
-        (Call (Call . generator:2 \nextSafe))
-        (Call (Call . console \log) (Call cat "f2 " (Call . generator:2 \done)))
+        (Call (Call . generator \nextSafe))
+        (Call (Call . console \log) (Call cat "f2 " (Call . generator \done)))
         #void)))
   (Call
-    f:0
+    f
     (Fn
       (Call <> GeneratorResult Empty)
       GeneratorFn
       (Block
-        (Var ^i:3 0)
+        (Var ^i 0)
         (Loop
           (If
             true
             (Block
-              (Call (Call . console \log) (Call cat "generated " i:3))
-              (Assign i:3 (Call + i:3 1))
+              (Call (Call . console \log) (Call cat "generated " i))
+              (Assign i (Call + i 1))
               (Yield @`{ (): GeneratorResult<Em…eld();\n  }\n}` #null)
               #void)
             (Break @`while (true) {\n    conso…yield();\n  }`)))))))
@@ -2168,60 +2114,56 @@ console.log(show(it.nextSafe()));
 --- settled
 (Block
   (Let
-    ^make:0
+    ^make
     (Fn
-      (Let ^body:3 (Call FnType Int (Call <> SafeGenerator Int)))
+      (Let ^body (Call FnType Int (Call <> SafeGenerator Int)))
       (Call <> SafeGenerator Int)
-      (Block (Call body:3 3))))
+      (Block (Call body 3))))
   (Let
-    ^show:1
+    ^show
     (Fn
-      (Let ^r:4 (Call <> GeneratorResult Int))
+      (Let ^r (Call <> GeneratorResult Int))
       String
       (Block
         (Block
           (If
-            (Call is r:4 (Call <> ValueResult Int))
-            (Call cat "value " (Call . r:4 \value))
+            (Call is r (Call <> ValueResult Int))
+            (Call cat "value " (Call . r \value))
             "done")))))
   (Let
-    ^it:2
+    ^it
     (Call
-      make:0
+      make
       (Fn
-        (Let ^n:5 Int)
+        (Let ^n Int)
         (Call <> GeneratorResult Int)
         GeneratorFn
         (Block
           (Block
-            (Var ^i:6 0)
+            (Var ^i 0)
             (Loop
               (If
-                (Call < i:6 n:5)
+                (Call < i n)
                 (Block
                   (If
-                    (Call == i:6 1)
+                    (Call == i 1)
                     (Block
                       (Continue @`for (var i = 0; i < n; i…yield i;\n  }`)
                       #void)
                     (Block))
-                  (Yield @`{ (n: Int): GeneratorRes…eld i;\n  }\n}` i:6)
+                  (Yield @`{ (n: Int): GeneratorRes…eld i;\n  }\n}` i)
                   #void)
                 (Break @`for (var i = 0; i < n; i…yield i;\n  }`))
-              (Assign i:6 (Call + i:6 1))))))))
+              (Assign i (Call + i 1))))))))
   (Call
     (Call . console \log)
-    (Call
-      cat
-      (Call is it:2 (Call <> SafeGenerator Int))
-      " "
-      (Call . it:2 \done)))
-  (Call (Call . console \log) (Call show:1 (Call (Call . it:2 \nextSafe))))
-  (Call (Call . console \log) (Call show:1 (Call (Call . it:2 \next))))
-  (Call (Call . console \log) (Call cat (Call . it:2 \done)))
-  (Call (Call . console \log) (Call show:1 (Call (Call . it:2 \nextSafe))))
-  (Call (Call . console \log) (Call cat (Call . it:2 \done)))
-  (Call (Call . console \log) (Call show:1 (Call (Call . it:2 \nextSafe))))
+    (Call cat (Call is it (Call <> SafeGenerator Int)) " " (Call . it \done)))
+  (Call (Call . console \log) (Call show (Call (Call . it \nextSafe))))
+  (Call (Call . console \log) (Call show (Call (Call . it \next))))
+  (Call (Call . console \log) (Call cat (Call . it \done)))
+  (Call (Call . console \log) (Call show (Call (Call . it \nextSafe))))
+  (Call (Call . console \log) (Call cat (Call . it \done)))
+  (Call (Call . console \log) (Call show (Call (Call . it \nextSafe))))
   #void)
 hint `it is SafeGenerator<Int>`: Unnecessary type check to SafeGenerator<Int32> from expression with type SafeGenerator<Int32> which is a subtype
 log true false
@@ -2248,59 +2190,56 @@ for (var n = 0; n < 4; n += 1) {
 --- settled
 (Block
   (Let
-    ^make:0
+    ^make
     (Fn
-      (Let ^body:2 (Call FnType (Call <> SafeGenerator Empty)))
+      (Let ^body (Call FnType (Call <> SafeGenerator Empty)))
       (Call <> SafeGenerator Empty)
-      (Block (Call body:2))))
+      (Block (Call body))))
   (Let
-    ^g:1
+    ^g
     (Call
-      make:0
+      make
       (Fn
         (Call <> GeneratorResult Empty)
         GeneratorFn
         (Block
           (Block
-            (Var ^i:3 0)
+            (Var ^i 0)
             (Loop
               (If
-                (Call < i:3 4)
+                (Call < i 4)
                 (Block
-                  (Call (Call . console \log) (Call cat "i " i:3))
+                  (Call (Call . console \log) (Call cat "i " i))
                   (Yield @`{ (): GeneratorResult<Em…er loop");\n}` #null)
                   (If
-                    (Call == i:3 1)
+                    (Call == i 1)
                     (Block
                       (Break @`for (var i = 0; i < 4; i…break; }\n  }`)
                       #void)
                     (Block)))
                 (Break @`for (var i = 0; i < 4; i…break; }\n  }`))
-              (Assign i:3 (Call + i:3 1))))
+              (Assign i (Call + i 1))))
           (Call (Call . console \log) "after loop")
           #void))))
   (Block
-    (Var ^n:4 0)
+    (Var ^n 0)
     (Loop
       (If
-        (Call < n:4 4)
+        (Call < n 4)
         (Block
           (Call
             (Call . console \log)
             (Call
               cat
               "step "
-              n:4
+              n
               " "
-              (Call
-                is
-                (Call (Call . g:1 \nextSafe))
-                (Call <> ValueResult Empty))
+              (Call is (Call (Call . g \nextSafe)) (Call <> ValueResult Empty))
               " done "
-              (Call . g:1 \done)))
+              (Call . g \done)))
           #void)
         (Break @`for (var n = 0; n < 4; n…g.done}");\n}`))
-      (Assign n:4 (Call + n:4 1)))))
+      (Assign n (Call + n 1)))))
 log i 0
 log step 0 true done false
 log i 1
@@ -2335,18 +2274,18 @@ console.log("r2 ${r2 is ValueResult<Boolean>} done ${g.done}");
 --- settled
 (Block
   (Let
-    ^make:0
+    ^make
     (Fn
-      (Let ^body:4 (Call FnType Int Int (Call <> Generator Boolean)))
+      (Let ^body (Call FnType Int Int (Call <> Generator Boolean)))
       (Call <> Generator Boolean)
-      (Block (Call body:4 6 2))))
+      (Block (Call body 6 2))))
   (Let
-    ^g:1
+    ^g
     (Call
-      make:0
+      make
       (Fn
-        (Let ^x:5 Int)
-        (Let ^y:6 Int)
+        (Let ^x Int)
+        (Let ^y Int)
         (Call throws (Call <> GeneratorResult Boolean) Bubble)
         GeneratorFn
         (Block
@@ -2354,43 +2293,43 @@ console.log("r2 ${r2 is ValueResult<Boolean>} done ${g.done}");
             (Block
               (Call
                 (Call . console \log)
-                (Call cat "x / (y + 1) = " (Call / x:5 (Call + y:6 1))))
+                (Call cat "x / (y + 1) = " (Call / x (Call + y 1))))
               (Orelse
                 (Block
                   (Call
                     (Call . console \log)
-                    (Call cat "x / (y - 2) = " (Call / x:5 (Call - y:6 2))))
+                    (Call cat "x / (y - 2) = " (Call / x (Call - y 2))))
                   (Yield @`{ (x: Int, y: Int): Gene…lse");\n  }\n}` true)
                   #void)
                 (Block
                   (Call
                     (Call . console \log)
-                    (Call cat "cannot divide by " (Call - y:6 2)))
+                    (Call cat "cannot divide by " (Call - y 2)))
                   (Yield @`{ (x: Int, y: Int): Gene…lse");\n  }\n}` false)
                   #void))
               (Call (Call . console \log) "after")
-              (Call / x:5 (Call - y:6 2))
+              (Call / x (Call - y 2))
               #void)
             (Block (Call (Call . console \log) "outer orelse") #void))))))
   (Call (Call . console \log) "made")
-  (Let ^r1:2 (Call (Call . g:1 \next)))
+  (Let ^r1 (Call (Call . g \next)))
   (Call
     (Call . console \log)
     (Call
       cat
       "r1 "
-      (Call is r1:2 (Call <> ValueResult Boolean))
+      (Call is r1 (Call <> ValueResult Boolean))
       " done "
-      (Call . g:1 \done)))
-  (Let ^r2:3 (Call (Call . g:1 \next)))
+      (Call . g \done)))
+  (Let ^r2 (Call (Call . g \next)))
   (Call
     (Call . console \log)
     (Call
       cat
       "r2 "
-      (Call is r2:3 (Call <> ValueResult Boolean))
+      (Call is r2 (Call <> ValueResult Boolean))
       " done "
-      (Call . g:1 \done)))
+      (Call . g \done)))
   #void)
 log made
 log x / (y + 1) = 2
@@ -2414,15 +2353,15 @@ g.nextSafe();
 --- settled
 (Block
   (Let
-    ^make:0
+    ^make
     (Fn
-      (Let ^body:2 (Call FnType (Call <> Generator Int)))
+      (Let ^body (Call FnType (Call <> Generator Int)))
       (Call <> Generator Int)
-      (Block (Call body:2))))
+      (Block (Call body))))
   (Let
-    ^g:1
+    ^g
     (Call
-      make:0
+      make
       (Fn
         (Call throws (Call <> GeneratorResult Int) Bubble)
         GeneratorFn
@@ -2435,22 +2374,22 @@ g.nextSafe();
     (Call . console \log)
     (Call
       cat
-      (Call is g:1 (Call <> SafeGenerator Int))
+      (Call is g (Call <> SafeGenerator Int))
       " "
-      (Call is (Call (Call . g:1 \next)) (Call <> ValueResult Int))))
+      (Call is (Call (Call . g \next)) (Call <> ValueResult Int))))
   (Call
     (Call . console \log)
     (Orelse
-      (Call is (Call (Call . g:1 \next)) (Call <> ValueResult Int))
+      (Call is (Call (Call . g \next)) (Call <> ValueResult Int))
       "bubbled"))
   (Call
     (Call . console \log)
     (Call
       cat
-      (Call . g:1 \done)
+      (Call . g \done)
       " "
-      (Call is (Call (Call . g:1 \next)) (Call <> DoneResult Int))))
-  (Call (Call . g:1 \nextSafe))
+      (Call is (Call (Call . g \next)) (Call <> DoneResult Int))))
+  (Call (Call . g \nextSafe))
   #void)
 error `g is SafeGenerator<Int>`: Connected types cannot be targeted with is or as runtime type checks because multiple Temper types are allowed to connect to the same backend type: <[SafeGenerator<Int32>]> from Generator<Int32>
 error `g.next() is ValueResult<…se "bubbled"`: Expected subtype of String, but got AnyValue
@@ -2475,52 +2414,49 @@ console.log("done ${g.done}");
 --- settled
 (Block
   (Let
-    ^make:0
+    ^make
     (Fn
-      (Let ^body:3 (Call FnType (Call <> SafeGenerator Int)))
+      (Let ^body (Call FnType (Call <> SafeGenerator Int)))
       (Call <> SafeGenerator Int)
-      (Block (Call body:3))))
+      (Block (Call body))))
   (Let
-    ^g:1
+    ^g
     (Call
-      make:0
+      make
       (Fn
         (Call <> GeneratorResult Int)
         GeneratorFn
         (Block
-          (Var ^total:4 0)
+          (Var ^total 0)
           (Let
-            ^add:5
-            (Fn
-              (Let ^n:6 Int)
-              Int
-              (Block (Assign total:4 (Call + total:4 n:6)) total:4)))
-          (Yield @`{ (): GeneratorResult<In…ld add(5);\n}` (Call add:5 3))
-          (Yield @`{ (): GeneratorResult<In…ld add(5);\n}` (Call add:5 4))
+            ^add
+            (Fn (Let ^n Int) Int (Block (Assign total (Call + total n)) total)))
+          (Yield @`{ (): GeneratorResult<In…ld add(5);\n}` (Call add 3))
+          (Yield @`{ (): GeneratorResult<In…ld add(5);\n}` (Call add 4))
           (If
-            (Call > total:4 0)
+            (Call > total 0)
             (Block
               (Return @`{ (): GeneratorResult<In…ld add(5);\n}` #void)
               #void)
             (Block))
-          (Yield @`{ (): GeneratorResult<In…ld add(5);\n}` (Call add:5 5))
+          (Yield @`{ (): GeneratorResult<In…ld add(5);\n}` (Call add 5))
           #void))))
-  (Var ^r:2 (Call (Call . g:1 \nextSafe)))
+  (Var ^r (Call (Call . g \nextSafe)))
   (Loop
     (If
-      (Call is r:2 (Call <> ValueResult Int))
+      (Call is r (Call <> ValueResult Int))
       (Block
         (Call
           (Call . console \log)
           (Call
             (Call
               .
-              (Call . (Call as r:2 (Call <> ValueResult Int)) \value)
+              (Call . (Call as r (Call <> ValueResult Int)) \value)
               \toString)))
-        (Assign r:2 (Call (Call . g:1 \nextSafe)))
+        (Assign r (Call (Call . g \nextSafe)))
         #void)
       (Break @`while (r is ValueResult<…extSafe();\n}`)))
-  (Call (Call . console \log) (Call cat "done " (Call . g:1 \done)))
+  (Call (Call . console \log) (Call cat "done " (Call . g \done)))
   #void)
 log 3
 log 7
@@ -2542,12 +2478,12 @@ console.log("not reached");
 --- settled
 (Block
   (Let
-    ^make:0
+    ^make
     (Fn
-      (Let ^body:2 (Call FnType Int (Call <> SafeGenerator Int)))
+      (Let ^body (Call FnType Int (Call <> SafeGenerator Int)))
       (Call FnType (Call <> SafeGenerator Int))
       (Block
-        (Let ^g:3 (Call body:2 1))
+        (Let ^g (Call body 1))
         (Call (Call . console \log) "made")
         (Call
           (Call . console \log)
@@ -2555,23 +2491,23 @@ console.log("not reached");
             cat
             (Call
               .
-              (Call as (Call (Call . g:3 \nextSafe)) (Call <> ValueResult Int))
+              (Call as (Call (Call . g \nextSafe)) (Call <> ValueResult Int))
               \value)))
-        body:2)))
+        body)))
   (Let
-    ^again:1
+    ^again
     (Call
-      make:0
+      make
       (Fn
-        (Let ^n:4 Int)
-        (Let ^m:5 Int (Call + n:4 1))
+        (Let ^n Int)
+        (Let ^m Int (Call + n 1))
         (Call <> GeneratorResult Int)
         GeneratorFn
         (Block
           (Call (Call . console \log) "body")
-          (Yield @`{ (n: Int, m: Int = n + …  yield m;\n}` m:5)
+          (Yield @`{ (n: Int, m: Int = n + …  yield m;\n}` m)
           #void))))
-  (Call again:1)
+  (Call again)
   (Call (Call . console \log) "not reached")
   #void)
 error `body`#3: Cannot assign to fn: SafeGenerator<Int32> from fn (Int32): SafeGenerator<Int32>
@@ -2599,21 +2535,21 @@ run();
 --- settled
 (Block
   (Let
-    ^make:0
+    ^make
     (Fn
-      (Let ^body:2 (Call FnType (Call <> SafeGenerator Int)))
+      (Let ^body (Call FnType (Call <> SafeGenerator Int)))
       (Call <> SafeGenerator Int)
-      (Block (Call body:2))))
+      (Block (Call body))))
   (Let
-    ^run:1
+    ^run
     (Fn
       Void
       (Block
-        (Var ^g:3 (Call ? (Call <> SafeGenerator Int)) null)
+        (Var ^g (Call ? (Call <> SafeGenerator Int)) null)
         (Let
-          ^h:4
+          ^h
           (Call
-            make:0
+            make
             (Fn
               (Call <> GeneratorResult Int)
               GeneratorFn
@@ -2626,33 +2562,33 @@ run();
                     (Call
                       is
                       (Block
-                        (Let ^subject#5 g:3)
+                        (Let ^subject#1 g)
                         (If
-                          (Call == subject#5 #null)
+                          (Call == subject#1 #null)
                           #null
-                          (Call (Call . subject#5 \nextSafe))))
+                          (Call (Call . subject#1 \nextSafe))))
                       (Call <> DoneResult Int))))
                 (Yield @`{ (): GeneratorResult<In…yield 2;\n  }` 1)
                 (Yield @`{ (): GeneratorResult<In…yield 2;\n  }` 2)
                 #void))))
-        (Assign g:3 h:4)
+        (Assign g h)
         (Call
           (Call . console \log)
           (Call
             cat
-            (Call is (Call (Call . h:4 \nextSafe)) (Call <> ValueResult Int))
+            (Call is (Call (Call . h \nextSafe)) (Call <> ValueResult Int))
             " "
-            (Call . h:4 \done)))
-        (Call (Call . h:4 \close))
+            (Call . h \done)))
+        (Call (Call . h \close))
         (Call
           (Call . console \log)
           (Call
             cat
-            (Call . h:4 \done)
+            (Call . h \done)
             " "
-            (Call is (Call (Call . h:4 \nextSafe)) (Call <> DoneResult Int))))
+            (Call is (Call (Call . h \nextSafe)) (Call <> DoneResult Int))))
         #void)))
-  (Call run:1)
+  (Call run)
   #void)
 log inner true
 log true false
@@ -2674,48 +2610,48 @@ console.log("${first(count(1))} ${first(g)} ${first(g)} ${g.nextSafe() is DoneRe
 --- settled
 (Block
   (Let
-    ^count:0
+    ^count
     (Fn
-      (Let ^n:4 Int)
+      (Let ^n Int)
       (Call <> GeneratorResult Int)
       GeneratorFn
-      (Block (Yield @`let count(n: Int): Gener…  yield n;\n}` n:4) #void)))
+      (Block (Yield @`let count(n: Int): Gener…  yield n;\n}` n) #void)))
   (Class
-    ^C:1
-    (Param ^n:6 Int)
+    ^C
+    (Param ^n~2 Int)
     (Method
-      ^gen:7
+      ^gen
       (Fn
         (Call <> GeneratorResult Int)
         GeneratorFn
         (Block
-          (Yield @`gen(): GeneratorResult<I…d n + 1;\n  }` n:6)
-          (Yield @`gen(): GeneratorResult<I…d n + 1;\n  }` (Call + n:6 1))
+          (Yield @`gen(): GeneratorResult<I…d n + 1;\n  }` n~2)
+          (Yield @`gen(): GeneratorResult<I…d n + 1;\n  }` (Call + n~2 1))
           #void))))
-  (Let ^g:2 (Call (Call . (Call new C:1 5) \gen)))
+  (Let ^g (Call (Call . (Call new C 5) \gen)))
   (Let
-    ^first:3
+    ^first
     (Fn
-      (Let ^g:8 (Call <> SafeGenerator Int))
+      (Let ^g~2 (Call <> SafeGenerator Int))
       String
       (Block
         (Call
           cat
           (Call
             .
-            (Call as (Call (Call . g:8 \nextSafe)) (Call <> ValueResult Int))
+            (Call as (Call (Call . g~2 \nextSafe)) (Call <> ValueResult Int))
             \value)))))
   (Call
     (Call . console \log)
     (Call
       cat
-      (Call first:3 (Call count:0 1))
+      (Call first (Call count 1))
       " "
-      (Call first:3 g:2)
+      (Call first g)
       " "
-      (Call first:3 g:2)
+      (Call first g)
       " "
-      (Call is (Call (Call . g:2 \nextSafe)) (Call <> DoneResult Int))))
+      (Call is (Call (Call . g \nextSafe)) (Call <> DoneResult Int))))
   #void)
 error `g.nextSafe() as ValueResult<Int>`: Cannot bubble from a function without Bubble in its return type
 Failed: Cannot bubble from a function without Bubble in its return type
@@ -2727,10 +2663,10 @@ console.log("start");
 f();
 --- settled
 (Block
-  (Let ^f:0 (Fn Int (Block (Yield @`let f(): Int { yield 1; 2 }` 1) 2)))
+  (Let ^f (Fn Int (Block (Yield @`let f(): Int { yield 1; 2 }` 1) 2)))
   (Block)
   (Call (Call . console \log) "start")
-  (Call f:0)
+  (Call f)
   #void)
 error `yield 3`: yield outside generator function body
 log start
@@ -2747,15 +2683,15 @@ g.nextSafe();
 --- settled
 (Block
   (Let
-    ^make:0
+    ^make
     (Fn
-      (Let ^body:2 (Call FnType (Call <> SafeGenerator Int)))
+      (Let ^body (Call FnType (Call <> SafeGenerator Int)))
       (Call <> SafeGenerator Int)
-      (Block (Call body:2))))
+      (Block (Call body))))
   (Let
-    ^g:1
+    ^g
     (Call
-      make:0
+      make
       (Fn
         (Call <> GeneratorResult Int)
         GeneratorFn
@@ -2764,9 +2700,9 @@ g.nextSafe();
             (Block
               (Call
                 (Call . (Call list 1 2) \forEach)
-                (Fn (Let ^x:3) (Block (Error) #void)))
+                (Fn (Let ^x) (Block (Error) #void)))
               (Break @`for (let x of [1, 2]) {\n    yield x;\n  }`)))))))
-  (Call (Call . g:1 \nextSafe))
+  (Call (Call . g \nextSafe))
   #void)
 error `yield x`: Not supported yet: yield in a for … of body
 Failed: Not supported yet: yield in a for … of body
@@ -2786,7 +2722,7 @@ async { (): GeneratorResult<Empty> extends GeneratorFn =>
 console.log("top level");
 --- settled
 (Block
-  (Let ^b:0 (Call new (Call <> PromiseBuilder String)))
+  (Let ^b (Call new (Call <> PromiseBuilder String)))
   (Call
     async
     (Fn
@@ -2794,16 +2730,16 @@ console.log("top level");
       GeneratorFn
       (Block
         (Call (Call . console \log) "first block")
-        (Call (Call . b:0 \complete) "done")
-        (Call (Call . b:0 \complete) "ignored")
+        (Call (Call . b \complete) "done")
+        (Call (Call . b \complete) "ignored")
         (Call
           (Call . console \log)
           (Await @`{ (): GeneratorResult<Em….promise);\n}`
-            (Call . b:0 \promise)))
+            (Call . b \promise)))
         (Call
           (Call . console \log)
           (Await @`{ (): GeneratorResult<Em….promise);\n}`
-            (Call . b:0 \promise)))
+            (Call . b \promise)))
         #void)))
   (Call
     async
@@ -2836,8 +2772,8 @@ async { (): GeneratorResult<Empty> extends GeneratorFn =>
 }
 --- settled
 (Block
-  (Let ^a:0 (Call new (Call <> PromiseBuilder Int)))
-  (Let ^b:1 (Call new (Call <> PromiseBuilder Int)))
+  (Let ^a (Call new (Call <> PromiseBuilder Int)))
+  (Let ^b (Call new (Call <> PromiseBuilder Int)))
   (Call
     async
     (Fn
@@ -2846,15 +2782,15 @@ async { (): GeneratorResult<Empty> extends GeneratorFn =>
       (Block
         (Call (Call . console \log) "waiting for a")
         (Let
-          ^x:2
+          ^x
           (Orelse
             (Await @`{ (): GeneratorResult<Em…te(x + 1);\n}`
-              (Call . a:0 \promise))
+              (Call . a \promise))
             (Call - 1)))
         (Call
           (Call . console \log)
-          (Call cat "got " (Call (Call . x:2 \toString))))
-        (Call (Call . b:1 \complete) (Call + x:2 1))
+          (Call cat "got " (Call (Call . x \toString))))
+        (Call (Call . b \complete) (Call + x 1))
         #void)))
   (Call
     async
@@ -2863,7 +2799,7 @@ async { (): GeneratorResult<Empty> extends GeneratorFn =>
       GeneratorFn
       (Block
         (Call (Call . console \log) "completing a")
-        (Call (Call . a:0 \complete) 1)
+        (Call (Call . a \complete) 1)
         (Call (Call . console \log) "completed a")
         (Call
           (Call . console \log)
@@ -2875,7 +2811,7 @@ async { (): GeneratorResult<Empty> extends GeneratorFn =>
                 .
                 (Orelse
                   (Await @`{ (): GeneratorResult<Em…ring()}");\n}`
-                    (Call . b:1 \promise))
+                    (Call . b \promise))
                   (Call - 1))
                 \toString))))
         #void))))
@@ -2902,28 +2838,28 @@ async { (): GeneratorResult<Empty> extends GeneratorFn =>
 }
 --- settled
 (Block
-  (Let ^p:0 (Call new (Call <> PromiseBuilder String)))
-  (Let ^q:1 (Call new (Call <> PromiseBuilder String)))
+  (Let ^p (Call new (Call <> PromiseBuilder String)))
+  (Let ^q (Call new (Call <> PromiseBuilder String)))
   (Call
     async
     (Fn
       (Call <> GeneratorResult Empty)
       GeneratorFn
       (Block
-        (Call (Call . p:0 \breakPromise))
-        (Call (Call . p:0 \complete) "too late")
+        (Call (Call . p \breakPromise))
+        (Call (Call . p \complete) "too late")
         (Call
           (Call . console \log)
           (Orelse
             (Await @`{ (): GeneratorResult<Em… broken");\n}`
-              (Call . p:0 \promise))
+              (Call . p \promise))
             "broken"))
         (Orelse
           (Block
             (Call
               (Call . console \log)
               (Await @`{ (): GeneratorResult<Em… broken");\n}`
-                (Call . q:1 \promise)))
+                (Call . q \promise)))
             (Call (Call . console \log) "not here")
             #void)
           (Call (Call . console \log) "q broken"))
@@ -2933,7 +2869,7 @@ async { (): GeneratorResult<Empty> extends GeneratorFn =>
     (Fn
       (Call <> GeneratorResult Empty)
       GeneratorFn
-      (Block (Call (Call . q:1 \breakPromise)) #void))))
+      (Block (Call (Call . q \breakPromise)) #void))))
 log broken
 log q broken
 
@@ -2954,11 +2890,11 @@ async { (): GeneratorResult<Empty> extends GeneratorFn =>
 wait("three");
 --- settled
 (Block
-  (Let ^b:0 (Call new (Call <> PromiseBuilder Int)))
+  (Let ^b (Call new (Call <> PromiseBuilder Int)))
   (Let
-    ^wait:1
+    ^wait
     (Fn
-      (Let ^name:2 String)
+      (Let ^name String)
       Void
       (Block
         (Call
@@ -2968,27 +2904,27 @@ wait("three");
             GeneratorFn
             (Block
               (Let
-                ^v:3
+                ^v
                 (Orelse
                   (Await @`{ (): GeneratorResult<Em…ng()}");\n  }`
-                    (Call . b:0 \promise))
+                    (Call . b \promise))
                   (Call - 1)))
               (Call
                 (Call . console \log)
-                (Call cat name:2 " got " (Call (Call . v:3 \toString))))
+                (Call cat name " got " (Call (Call . v \toString))))
               #void))))))
-  (Call wait:1 "one")
-  (Call wait:1 "two")
+  (Call wait "one")
+  (Call wait "two")
   (Call
     async
     (Fn
       (Call <> GeneratorResult Empty)
       GeneratorFn
       (Block
-        (Call (Call . b:0 \complete) 7)
+        (Call (Call . b \complete) 7)
         (Call (Call . console \log) "completed")
         #void)))
-  (Call wait:1 "three")
+  (Call wait "three")
   #void)
 log completed
 log three got 7
@@ -3009,7 +2945,7 @@ async { (): GeneratorResult<Empty> extends GeneratorFn =>
 }
 --- settled
 (Block
-  (Let ^b:0 (Call new (Call <> PromiseBuilder Empty)))
+  (Let ^b (Call new (Call <> PromiseBuilder Empty)))
   (Call
     async
     (Fn
@@ -3018,7 +2954,7 @@ async { (): GeneratorResult<Empty> extends GeneratorFn =>
       (Block
         (Orelse
           (Await @`{ (): GeneratorResult<Em…ot here");\n}`
-            (Call . b:0 \promise))
+            (Call . b \promise))
           (Call panic))
         (Call (Call . console \log) "not here")
         #void)))
@@ -3027,7 +2963,7 @@ async { (): GeneratorResult<Empty> extends GeneratorFn =>
     (Fn
       (Call <> GeneratorResult Empty)
       GeneratorFn
-      (Block (Call (Call . b:0 \breakPromise)) #void)))
+      (Block (Call (Call . b \breakPromise)) #void)))
   (Call
     async
     (Fn
@@ -3059,13 +2995,13 @@ async { (): GeneratorResult<Empty> extends GeneratorFn =>
 (Block
   (Block)
   (Let
-    ^f:0
+    ^f
     (Fn
-      (Let ^p:4 (Call <> Promise Int))
+      (Let ^p (Call <> Promise Int))
       Int
-      (Block (Await @`let f(p: Promise<Int>): Int { await p }` p:4))))
+      (Block (Await @`let f(p: Promise<Int>): Int { await p }` p))))
   (Let
-    ^g:1
+    ^g
     (Fn
       Void
       (Block
@@ -3079,18 +3015,18 @@ async { (): GeneratorResult<Empty> extends GeneratorFn =>
                 (Block
                   (Call
                     (Call . (Call list 1) \forEach)
-                    (Fn (Let ^x:5) (Block (Error) #void)))
+                    (Fn (Let ^x) (Block (Error) #void)))
                   (Break @`for (let x of [1]) { awa…).promise; }`)))))))))
   (Let
-    ^make:2
+    ^make
     (Fn
-      (Let ^body:6 (Call FnType (Call <> SafeGenerator Int)))
+      (Let ^body (Call FnType (Call <> SafeGenerator Int)))
       (Call <> SafeGenerator Int)
-      (Block (Call body:6))))
+      (Block (Call body))))
   (Let
-    ^gen:3
+    ^gen
     (Call
-      make:2
+      make
       (Fn
         (Call <> GeneratorResult Int)
         GeneratorFn
@@ -3114,9 +3050,9 @@ async { (): GeneratorResult<Empty> extends GeneratorFn =>
                 \toString)))
           (Call (Call . console \log) "not a promise"))
         (Orelse
-          (Call f:0 (Call . (Call new (Call <> PromiseBuilder Int)) \promise))
+          (Call f (Call . (Call new (Call <> PromiseBuilder Int)) \promise))
           (Call (Call . console \log) "f failed"))
-        (Call (Call . gen:3 \nextSafe))
+        (Call (Call . gen \nextSafe))
         (Call (Call . console \log) "not here")
         #void))))
 error `await new PromiseBuilder<Int>().promise`#1: await outside generator function body
@@ -3130,17 +3066,13 @@ let apply(f: fn (x: Int, y: Int): Int): Int { f(1, 2) }
 console.log(apply(fn (a: Int, b: Int): Int { a + b }).toString());
 --- settled
 (Block
-  (Let
-    ^apply:0
-    (Fn (Let ^f:1 (Call FnType Int Int Int)) Int (Block (Call f:1 1 2))))
+  (Let ^apply (Fn (Let ^f (Call FnType Int Int Int)) Int (Block (Call f 1 2))))
   (Call
     (Call . console \log)
     (Call
       (Call
         .
-        (Call
-          apply:0
-          (Fn (Let ^a:2 Int) (Let ^b:3 Int) Int (Block (Call + a:2 b:3))))
+        (Call apply (Fn (Let ^a Int) (Let ^b Int) Int (Block (Call + a b))))
         \toString)))
   #void)
 log 3
@@ -3158,25 +3090,25 @@ console.log((g[0, 2] orelse -1).toString());
 --- settled
 (Block
   (Class
-    ^Grid:0
-    (Param ^ncols:3 Int)
-    (Param private ^values:4 (Call <> List Int))
+    ^Grid
+    (Param ^ncols Int)
+    (Param private ^values (Call <> List Int))
     (Method
-      ^get:5
+      ^get
       (Fn
-        (Let ^i:6 Int)
-        (Let ^j:7 Int)
+        (Let ^i Int)
+        (Let ^j Int)
         (Call throws Int Bubble)
         (Block
-          (If (Call >= j:7 ncols:3) (Block (Fail)) (Block))
-          (Call [] values:4 (Call + (Call * i:6 ncols:3) j:7))))))
-  (Let ^g:1 (Call new Grid:0 2 (Call list 1 2 3 4)))
+          (If (Call >= j ncols) (Block (Fail)) (Block))
+          (Call [] values (Call + (Call * i ncols) j))))))
+  (Let ^g (Call new Grid 2 (Call list 1 2 3 4)))
   (Call
     (Call . console \log)
-    (Call (Call . (Orelse (Call [] g:1 1 0) (Call - 1)) \toString)))
+    (Call (Call . (Orelse (Call [] g 1 0) (Call - 1)) \toString)))
   (Call
     (Call . console \log)
-    (Call (Call . (Orelse (Call [] g:1 0 2) (Call - 1)) \toString)))
+    (Call (Call . (Orelse (Call [] g 0 2) (Call - 1)) \toString)))
   #void)
 log 3
 log -1
@@ -3188,10 +3120,10 @@ class X extends I1 & I2 {}
 console.log(new X().a());
 --- settled
 (Block
-  (Interface ^I1:0 (Method ^a:4 (Signature String)))
-  (Interface ^I2:1 I1:0 (Method ^a:6 (Fn String (Block "I2"))))
-  (Class ^X:2 I1:0 I2:1)
-  (Call (Call . console \log) (Call (Call . (Call new X:2) \a)))
+  (Interface ^I1 (Method ^a (Signature String)))
+  (Interface ^I2 I1 (Method ^a~2 (Fn String (Block "I2"))))
+  (Class ^X I1 I2)
+  (Call (Call . console \log) (Call (Call . (Call new X) \a)))
   #void)
 log I2
 
@@ -3202,19 +3134,18 @@ console.log(s[s.next(String.begin)].toString(16));
 console.log((s[s.end] orelse -1).toString());
 --- settled
 (Block
-  (Let ^s:0 "ab")
+  (Let ^s "ab")
   (Call
     (Call . console \log)
     (Call
       (Call
         .
-        (Call [] s:0 (Call (Call . s:0 \next) (Call . String \begin)))
+        (Call [] s (Call (Call . s \next) (Call . String \begin)))
         \toString)
       16))
   (Call
     (Call . console \log)
-    (Call
-      (Call . (Orelse (Call [] s:0 (Call . s:0 \end)) (Call - 1)) \toString)))
+    (Call (Call . (Orelse (Call [] s (Call . s \end)) (Call - 1)) \toString)))
   #void)
 log 62
 Panicked: index 2 out of bounds for length 2
@@ -3267,68 +3198,68 @@ drive(4) { (): GeneratorResult<Empty> extends GeneratorFn =>
 --- settled
 (Block
   (Let
-    ^plain:0
+    ^plain
     (Fn
       String
       (Block
-        (Let ^fs:2 (Call new (Call <> ListBuilder (Call FnType Int))))
+        (Let ^fs (Call new (Call <> ListBuilder (Call FnType Int))))
         (Block
-          (Var ^i:3 0)
+          (Var ^i 0)
           (Loop
             (If
-              (Call < i:3 3)
+              (Call < i 3)
               (Block
-                (Let ^j:4 (Call * i:3 10))
-                (Call (Call . fs:2 \add) (Fn Int (Block j:4)))
+                (Let ^j (Call * i 10))
+                (Call (Call . fs \add) (Fn Int (Block j)))
                 #void)
               (Break @`for (var i = 0; i < 3; i… { j });\n  }`#1))
-            (Assign i:3 (Call + i:3 1))))
+            (Assign i (Call + i 1))))
         (Call
           (Call
             .
             (Call
-              (Call . (Call (Call . fs:2 \toList)) \map)
-              (Fn (Let ^f:5) String (Block (Call cat (Call f:5)))))
+              (Call . (Call (Call . fs \toList)) \map)
+              (Fn (Let ^f) String (Block (Call cat (Call f)))))
             \join)
           " "
-          (Fn (Let ^it:6) (Block it:6))))))
-  (Call (Call . console \log) (Call cat "plain " (Call plain:0)))
+          (Fn (Let ^it) (Block it))))))
+  (Call (Call . console \log) (Call cat "plain " (Call plain)))
   (Let
-    ^drive:1
+    ^drive
     (Fn
-      (Let ^steps:7 Int)
-      (Let ^body:8 (Call FnType (Call <> SafeGenerator Empty)))
+      (Let ^steps Int)
+      (Let ^body (Call FnType (Call <> SafeGenerator Empty)))
       Void
       (Block
-        (Let ^g:9 (Call body:8))
+        (Let ^g (Call body))
         (Block
-          (Var ^k:10 0)
+          (Var ^k 0)
           (Loop
             (If
-              (Call < k:10 steps:7)
-              (Block (Call (Call . g:9 \nextSafe)) #void)
+              (Call < k steps)
+              (Block (Call (Call . g \nextSafe)) #void)
               (Break @`for (var k = 0; k < step…extSafe(); }`))
-            (Assign k:10 (Call + k:10 1)))))))
+            (Assign k (Call + k 1)))))))
   (Call
-    drive:1
+    drive
     4
     (Fn
       (Call <> GeneratorResult Empty)
       GeneratorFn
       (Block
-        (Let ^fs:11 (Call new (Call <> ListBuilder (Call FnType Int))))
+        (Let ^fs~2 (Call new (Call <> ListBuilder (Call FnType Int))))
         (Block
-          (Var ^i:12 0)
+          (Var ^i~2 0)
           (Loop
             (If
-              (Call < i:12 3)
+              (Call < i~2 3)
               (Block
-                (Let ^j:13 (Call * i:12 10))
-                (Call (Call . fs:11 \add) (Fn Int (Block j:13)))
+                (Let ^j~2 (Call * i~2 10))
+                (Call (Call . fs~2 \add) (Fn Int (Block j~2)))
                 (Yield @`{ (): GeneratorResult<Em…  yield();\n}` #null)
                 #void)
               (Break @`for (var i = 0; i < 3; i…yield();\n  }`))
-            (Assign i:12 (Call + i:12 1))))
+            (Assign i~2 (Call + i~2 1))))
         (Call
           (Call . console \log)
           (Call
@@ -3338,32 +3269,32 @@ drive(4) { (): GeneratorResult<Empty> extends GeneratorFn =>
               (Call
                 .
                 (Call
-                  (Call . (Call (Call . fs:11 \toList)) \map)
-                  (Fn (Let ^f:14) String (Block (Call cat (Call f:14)))))
+                  (Call . (Call (Call . fs~2 \toList)) \map)
+                  (Fn (Let ^f~2) String (Block (Call cat (Call f~2)))))
                 \join)
               " "
-              (Fn (Let ^it:15) (Block it:15)))))
+              (Fn (Let ^it~2) (Block it~2)))))
         (Yield @`{ (): GeneratorResult<Em…  yield();\n}` #null)
         #void)))
   (Call
-    drive:1
+    drive
     2
     (Fn
       (Call <> GeneratorResult Empty)
       GeneratorFn
       (Block
-        (Let ^fs:16 (Call new (Call <> ListBuilder (Call FnType Int))))
+        (Let ^fs~3 (Call new (Call <> ListBuilder (Call FnType Int))))
         (Block
-          (Var ^i:17 0)
+          (Var ^i~3 0)
           (Loop
             (If
-              (Call < i:17 3)
+              (Call < i~3 3)
               (Block
-                (Let ^j:18 (Call * i:17 10))
-                (Call (Call . fs:16 \add) (Fn Int (Block j:18)))
+                (Let ^j~3 (Call * i~3 10))
+                (Call (Call . fs~3 \add) (Fn Int (Block j~3)))
                 #void)
               (Break @`for (var i = 0; i < 3; i… { j });\n  }`#2))
-            (Assign i:17 (Call + i:17 1))))
+            (Assign i~3 (Call + i~3 1))))
         (Yield @`{ (): GeneratorResult<Em…  yield();\n}` #null)
         (Call
           (Call . console \log)
@@ -3374,34 +3305,34 @@ drive(4) { (): GeneratorResult<Empty> extends GeneratorFn =>
               (Call
                 .
                 (Call
-                  (Call . (Call (Call . fs:16 \toList)) \map)
-                  (Fn (Let ^f:19) String (Block (Call cat (Call f:19)))))
+                  (Call . (Call (Call . fs~3 \toList)) \map)
+                  (Fn (Let ^f~3) String (Block (Call cat (Call f~3)))))
                 \join)
               " "
-              (Fn (Let ^it:20) (Block it:20)))))
+              (Fn (Let ^it~3) (Block it~3)))))
         (Yield @`{ (): GeneratorResult<Em…  yield();\n}` #null)
         #void)))
   (Call
-    drive:1
+    drive
     4
     (Fn
       (Call <> GeneratorResult Empty)
       GeneratorFn
       (Block
-        (Let ^fs:21 (Call new (Call <> ListBuilder (Call FnType Int))))
+        (Let ^fs~4 (Call new (Call <> ListBuilder (Call FnType Int))))
         (Block
-          (Var ^i:22 0)
+          (Var ^i~4 0)
           (Loop
             (If
-              (Call < i:22 3)
+              (Call < i~4 3)
               (Block
-                (Let ^j:23 (Call * i:22 10))
-                (Call (Call . fs:21 \add) (Fn Int (Block j:23)))
+                (Let ^j~4 (Call * i~4 10))
+                (Call (Call . fs~4 \add) (Fn Int (Block j~4)))
                 (Yield @`{ (): GeneratorResult<Em…  yield();\n}` #null)
-                (Call (Call . fs:21 \add) (Fn Int (Block (Call + j:23 1))))
+                (Call (Call . fs~4 \add) (Fn Int (Block (Call + j~4 1))))
                 #void)
               (Break @`for (var i = 0; i < 3; i… + 1 });\n  }`))
-            (Assign i:22 (Call + i:22 1))))
+            (Assign i~4 (Call + i~4 1))))
         (Call
           (Call . console \log)
           (Call
@@ -3411,11 +3342,11 @@ drive(4) { (): GeneratorResult<Empty> extends GeneratorFn =>
               (Call
                 .
                 (Call
-                  (Call . (Call (Call . fs:21 \toList)) \map)
-                  (Fn (Let ^f:24) String (Block (Call cat (Call f:24)))))
+                  (Call . (Call (Call . fs~4 \toList)) \map)
+                  (Fn (Let ^f~4) String (Block (Call cat (Call f~4)))))
                 \join)
               " "
-              (Fn (Let ^it:25) (Block it:25)))))
+              (Fn (Let ^it~4) (Block it~4)))))
         (Yield @`{ (): GeneratorResult<Em…  yield();\n}` #null)
         #void))))
 log plain 0 10 20
@@ -3433,19 +3364,19 @@ console.log(f().toString());
 let DEBUG = false;
 --- settled
 (Block
-  (Let ^DEBUG:1 false)
+  (Let ^DEBUG false)
   (Let
-    ^f:0
+    ^f
     (Fn
       Int
       (Block
         (Block)
         (If
-          (Call ! DEBUG:1)
+          (Call ! DEBUG)
           (Block (Call (Call . console \log) "live") #void)
           (Block))
         1)))
-  (Call (Call . console \log) (Call (Call . (Call f:0) \toString)))
+  (Call (Call . console \log) (Call (Call . (Call f) \toString)))
   #void)
 error `missing`: missing has not been declared
 log live
@@ -3471,31 +3402,29 @@ console.log(ys.length.toString());
 --- settled
 (Block
   (Let
-    ^f:0
+    ^f
     (Fn
-      (TypeParam ^T:3)
-      (Let ^xs:4 (Call <> List T:3))
-      (Let ^x:5 T:3)
-      (Call <> List T:3)
-      (Block xs:4)))
+      (TypeParam ^T)
+      (Let ^xs (Call <> List T))
+      (Let ^x T)
+      (Call <> List T)
+      (Block xs)))
   (Let
-    ^g:1
+    ^g
     (Fn
-      (TypeParam ^T:6)
-      (Let ^xss:7 (Call <> List (Call <> List T:6)))
+      (TypeParam ^T~2)
+      (Let ^xss (Call <> List (Call <> List T~2)))
       Int
-      (Block (Call . xss:7 \length))))
+      (Block (Call . xss \length))))
   (Call
     (Call . console \log)
     (Call
       (Call
         .
-        (Call
-          g:1
-          (Call list (Call f:0 (Call list) 1) (Call f:0 (Call list 2) 3)))
+        (Call g (Call list (Call f (Call list) 1) (Call f (Call list 2) 3)))
         \toString)))
-  (Let ^ys:2 List (Call list (Call g:1 (Call list (Call list 1)))))
-  (Call (Call . console \log) (Call (Call . (Call . ys:2 \length) \toString)))
+  (Let ^ys List (Call list (Call g (Call list (Call list 1)))))
+  (Call (Call . console \log) (Call (Call . (Call . ys \length) \toString)))
   #void)
 log 2
 log 1

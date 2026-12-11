@@ -17,24 +17,20 @@ console.log(new C("a").go());
 --- settled
 (Block
   (Interface
-    ^I:0
-    (Let ^x:4 String)
-    (Get ^y:5 (Fn String (Block (Call cat "y" x:4))))
-    (Method ^hi:6 (Fn String (Block (Call cat "hi " x:4 " " y:5)))))
+    ^I
+    (Let ^x String)
+    (Get ^y (Fn String (Block (Call cat "y" x))))
+    (Method ^hi (Fn String (Block (Call cat "hi " x " " y)))))
   (Interface
-    ^J:1
-    I:0
-    (Method
-      ^twice:8
-      (Fn String (Block (Call cat (Call hi:11) " " (Call hi:11))))))
+    ^J
+    I
+    (Method ^twice (Fn String (Block (Call cat (Call hi~2) " " (Call hi~2))))))
   (Class
-    ^C:2
-    J:1
-    (Param ^x:13 String)
-    (Method
-      ^go:14
-      (Fn String (Block (Call cat (Call twice:15) " " y:16 " " x:13)))))
-  (Call (Call . console \log) (Call (Call . (Call new C:2 "a") \go)))
+    ^C
+    J
+    (Param ^x~2 String)
+    (Method ^go (Fn String (Block (Call cat (Call twice~2) " " y~2 " " x~2)))))
+  (Call (Call . console \log) (Call (Call . (Call new C "a") \go)))
   #void)
 log hi a ya hi a ya ya a
 
@@ -53,18 +49,18 @@ console.log(new D().go());
 --- settled
 (Block
   (Interface
-    ^A:0
-    (Method ^a:5 (Fn String (Block "A")))
-    (Method ^b:6 (Fn String (Block "Ab"))))
-  (Interface ^B:1 A:0)
-  (Interface ^C:2 A:0 (Method ^a:11 (Fn String (Block "C"))))
+    ^A
+    (Method ^a (Fn String (Block "A")))
+    (Method ^b (Fn String (Block "Ab"))))
+  (Interface ^B A)
+  (Interface ^C A (Method ^a~2 (Fn String (Block "C"))))
   (Class
-    ^D:3
-    B:1
-    C:2
-    (Method ^b:14 (Fn String (Block "Db")))
-    (Method ^go:15 (Fn String (Block (Call cat (Call a:16) " " (Call b:14))))))
-  (Call (Call . console \log) (Call (Call . (Call new D:3) \go)))
+    ^D
+    B
+    C
+    (Method ^b~2 (Fn String (Block "Db")))
+    (Method ^go (Fn String (Block (Call cat (Call a~3) " " (Call b~2))))))
+  (Call (Call . console \log) (Call (Call . (Call new D) \go)))
   #void)
 log C Db
 
@@ -81,23 +77,23 @@ console.log(new K(1).go());
 --- settled
 (Block
   (Interface
-    ^Counted:0
-    (Var ^count:3 Int)
-    (Get ^doubled:4 (Fn Int (Block (Call * count:3 2))))
-    (Method ^bump:5 (Fn Void (Block (Assign count:3 (Call + count:3 1)) #void))))
+    ^Counted
+    (Var ^count Int)
+    (Get ^doubled (Fn Int (Block (Call * count 2))))
+    (Method ^bump (Fn Void (Block (Assign count (Call + count 1)) #void))))
   (Class
-    ^K:1
-    Counted:0
-    (Param var ^count:7 Int)
+    ^K
+    Counted
+    (Param var ^count~2 Int)
     (Method
-      ^go:8
+      ^go
       (Fn
         String
         (Block
-          (Call bump:10)
-          (Assign count:7 (Call + count:7 10))
-          (Call cat count:7 " " doubled:9)))))
-  (Call (Call . console \log) (Call (Call . (Call new K:1 1) \go)))
+          (Call bump~2)
+          (Assign count~2 (Call + count~2 10))
+          (Call cat count~2 " " doubled~2)))))
+  (Call (Call . console \log) (Call (Call . (Call new K 1) \go)))
   #void)
 log 12 24
 
@@ -112,19 +108,19 @@ console.log(new C().go());
 console.log(new Z().go().toString());
 --- settled
 (Block
-  (Interface ^A:2 (Method ^f:12 (Fn String (Block "f"))))
-  (Interface ^B:1 (TypeParam ^T:8) A:2 (Method ^g:10 (Fn String (Block "g"))))
+  (Interface ^A (Method ^f (Fn String (Block "f"))))
+  (Interface ^B (TypeParam ^T) A (Method ^g (Fn String (Block "g"))))
   (Class
-    ^C:0
-    (Call <> B:1 String)
-    (Method ^go:7 (Fn String (Block (Call cat (Call f:15) " " (Call g:14))))))
-  (Interface ^Y:4 X:3 (Method ^y:18 (Fn Int (Block 1))))
-  (Interface ^X:3 Y:4)
-  (Class ^Z:5 X:3 (Method ^go:20 (Fn Int (Block (Call y:22)))))
-  (Call (Call . console \log) (Call (Call . (Call new C:0) \go)))
+    ^C
+    (Call <> B String)
+    (Method ^go (Fn String (Block (Call cat (Call f~2) " " (Call g~2))))))
+  (Interface ^Y X (Method ^y (Fn Int (Block 1))))
+  (Interface ^X Y)
+  (Class ^Z X (Method ^go~2 (Fn Int (Block (Call y~2)))))
+  (Call (Call . console \log) (Call (Call . (Call new C) \go)))
   (Call
     (Call . console \log)
-    (Call (Call . (Call (Call . (Call new Z:5) \go)) \toString)))
+    (Call (Call . (Call (Call . (Call new Z) \go)) \toString)))
   #void)
 log f g
 log 1
@@ -134,15 +130,15 @@ interface I { public f(): String { "I" } }
 class C extends I { public f(): String { super.f() } }
 --- settled
 (Block
-  (Interface ^I:0 (Method ^f:3 (Fn String (Block "I"))))
-  (Class ^C:1 I:0 (Method ^f:5 (Fn String (Block (Call (Call . (Error) \f)))))))
+  (Interface ^I (Method ^f (Fn String (Block "I"))))
+  (Class ^C I (Method ^f~2 (Fn String (Block (Call (Call . (Error) \f)))))))
 error `super`: Expected a Word (not "super") here
 
 === a class extends only interfaces
 class A {}
 class B extends A {}
 --- settled
-(Block (Class ^A:0) (Class ^B:1 A:0))
+(Block (Class ^A) (Class ^B A))
 error `A`#2: Cannot extend concrete type(s) A
 
 === interfaces have no constructor parameters or backed properties
@@ -150,8 +146,8 @@ interface I(x: Int) {}
 interface J { public x: Int = 1; public var y: Int; public static z = 2; }
 --- settled
 (Block
-  (Interface ^I:0)
-  (Interface ^J:1 (Let ^x:4 Int 1) (Var ^y:5 Int) (Let static ^z:6 2)))
+  (Interface ^I)
+  (Interface ^J (Let ^x Int 1) (Var ^y Int) (Let static ^z 2)))
 error `x: Int`#1: Constructor parameters are not allowed on interface types
 error `x: Int = 1`: Interfaces may not define backed properties like x
 
@@ -177,21 +173,21 @@ console.log("${new M().f(1, "")}");
 --- settled
 (Block
   (Interface
-    ^J:0
-    (Method ^f:8 (Signature (Let ^a:12 Int) (Let ^b:13 String) Int))
-    (Get ^g:9 (Signature Int))
-    (Set ^g:10 (Signature (Let ^v:14 Int) Void))
-    (Get ^h:11 (Signature Int)))
+    ^J
+    (Method ^f (Signature (Let ^a Int) (Let ^b String) Int))
+    (Get ^g (Signature Int))
+    (Set ^g~2 (Signature (Let ^v Int) Void))
+    (Get ^h (Signature Int)))
   (Interface
-    ^L:1
-    J:0
-    (Method ^f:16 (Fn (Let ^a:20 Int) (Let ^b:21 String) Int (Block a:20))))
-  (Class ^K:2 J:0)
-  (Class ^M:3 L:1 (Let ^h:28 Int 1) (Var ^g:29 Int 2))
-  (Class ^P:4 L:1 (Get ^g:32 (Fn Int (Block 1))) (Get ^h:33 (Fn Int (Block 2))))
-  (Interface ^N:5 J:0)
-  (Let ^j:6 (Call new (Error)))
-  (Call (Call . console \log) (Call cat (Call (Call . (Call new M:3) \f) 1 "")))
+    ^L
+    J
+    (Method ^f~2 (Fn (Let ^a~2 Int) (Let ^b~2 String) Int (Block a~2))))
+  (Class ^K J)
+  (Class ^M L (Let ^h~2 Int 1) (Var ^g~3 Int 2))
+  (Class ^P L (Get ^g~4 (Fn Int (Block 1))) (Get ^h~3 (Fn Int (Block 2))))
+  (Interface ^N J)
+  (Let ^j (Call new (Error)))
+  (Call (Call . console \log) (Call cat (Call (Call . (Call new M) \f) 1 "")))
   #void)
 error `K extends J`: Type K must implement f from J.  Maybe add `public f(a: Int, b: String): Int`
 error `K extends J`: Type K must implement get g from J.  Maybe add `public get g(): Int`
@@ -209,12 +205,12 @@ class M extends L {
 }
 --- settled
 (Block
-  (Interface ^L:0 (Method ^f:3 (Signature Int)) (Method ^g:4 (Signature Int)))
+  (Interface ^L (Method ^f (Signature Int)) (Method ^g (Signature Int)))
   (Class
-    ^M:1
-    L:0
-    (Method private ^f:6 (Fn Int (Block 1)))
-    (Method ^g:7 (Fn Int (Block 2)))))
+    ^M
+    L
+    (Method private ^f~2 (Fn Int (Block 1)))
+    (Method ^g~2 (Fn Int (Block 2)))))
 error `f(): Int { 1 }`: Type M has method f but its visibility is private which is narrower than the method it overrides in L
 error `g(): Int { 2 }`: Type M has method g but its visibility is protected which is narrower than the method it overrides in L
 
@@ -232,20 +228,20 @@ class Q(x: Int, @noProperty y: Int, public z: Int) {
 }
 --- settled
 (Block
-  (Interface ^I:0 (Method ^f:3 (Signature Int)))
+  (Interface ^I (Method ^f (Signature Int)))
   (Class
-    ^Q:1
-    (Param ^x:5 Int)
-    (Param private ^y:6 Int)
-    (Param ^z:7 Int)
-    (Get ^g:8 (Fn Int (Block 1)))
-    (Set ^g:9 (Fn (Let ^v:16 Int) Void (Block)))
-    (Let static ^s:10 1)
-    (Method static ^t:11 (Fn Int (Block 1)))
-    (Let private ^p:12 1)
-    (Let ^y:13 Int 2)
-    (Let ^w:14 Int 3)
-    (Method ^f:15 (Fn Int (Block 1)))))
+    ^Q
+    (Param ^x Int)
+    (Param private ^y Int)
+    (Param ^z Int)
+    (Get ^g (Fn Int (Block 1)))
+    (Set ^g~2 (Fn (Let ^v Int) Void (Block)))
+    (Let static ^s 1)
+    (Method static ^t (Fn Int (Block 1)))
+    (Let private ^p 1)
+    (Let ^y~2 Int 2)
+    (Let ^w Int 3)
+    (Method ^f~2 (Fn Int (Block 1)))))
 error `x: Int`: Members of class Q require explicit visibility: [.x, .w, get.g(...), set.g(...), .f(...), static.s, static.t(...)]
 
 === assigning a member that isn't a var
@@ -263,19 +259,19 @@ console.log("${p.x} ${p.v}");
 --- settled
 (Block
   (Class
-    ^P:0
-    (Param ^x:3 Int)
-    (Var ^v:4 Int 0)
-    (Method ^a:5 (Fn Void (Block 2 #void)))
-    (Method ^b:6 (Fn Void (Block 3 #void)))
+    ^P
+    (Param ^x Int)
+    (Var ^v Int 0)
+    (Method ^a (Fn Void (Block 2 #void)))
+    (Method ^b (Fn Void (Block 3 #void)))
     (Method
-      ^c:7
-      (Fn Void (Block (Assign (Call . this#2 \v) 4) (Assign v:4 5) #void))))
-  (Let ^p:1 (Call new P:0 1))
-  (Call (Call . p:1 \a))
-  (Call (Call . p:1 \b))
-  (Call (Call . p:1 \c))
-  (Call (Call . console \log) (Call cat (Call . p:1 \x) " " (Call . p:1 \v)))
+      ^c
+      (Fn Void (Block (Assign (Call . this#1 \v) 4) (Assign v 5) #void))))
+  (Let ^p (Call new P 1))
+  (Call (Call . p \a))
+  (Call (Call . p \b))
+  (Call (Call . p \c))
+  (Call (Call . console \log) (Call cat (Call . p \x) " " (Call . p \v)))
   #void)
 error `x`#2: Member x defined in P incompatible with usage
 error `this.x`: Member x defined in P incompatible with usage
@@ -297,33 +293,33 @@ console.log(C.secret.toString());
 --- settled
 (Block
   (Class
-    ^C:0
-    (Param var private ^x:4 Int)
-    (Let private static ^secret:5 7)
-    (Method private ^twice:6 (Fn Int (Block (Call * x:4 2))))
+    ^C
+    (Param var private ^x Int)
+    (Let private static ^secret 7)
+    (Method private ^twice (Fn Int (Block (Call * x 2))))
     (Method
-      ^plus:7
+      ^plus
       (Fn
-        (Let ^o:9 C:0)
+        (Let ^o C)
         Int
         (Block
           (Call
             +
-            (Call + (Call + (Call . o:9 \x) x:4) (Call (Call . o:9 \twice)))
-            (Call . C:0 \secret)))))
+            (Call + (Call + (Call . o \x) x) (Call (Call . o \twice)))
+            (Call . C \secret)))))
     (Method
-      ^set:8
-      (Fn (Let ^o:10 C:0) Void (Block (Assign (Call . o:10 \x) 10) #void))))
-  (Let ^a:1 (Call new C:0 1))
-  (Let ^b:2 (Call new C:0 2))
+      ^set
+      (Fn (Let ^o~2 C) Void (Block (Assign (Call . o~2 \x) 10) #void))))
+  (Let ^a (Call new C 1))
+  (Let ^b (Call new C 2))
   (Call
     (Call . console \log)
-    (Call (Call . (Call (Call . a:1 \plus) b:2) \toString)))
-  (Call (Call . a:1 \set) b:2)
+    (Call (Call . (Call (Call . a \plus) b) \toString)))
+  (Call (Call . a \set) b)
   (Call
     (Call . console \log)
-    (Call (Call . (Call (Call . a:1 \plus) b:2) \toString)))
-  (Call (Call . console \log) (Call (Call . (Call . C:0 \secret) \toString)))
+    (Call (Call . (Call (Call . a \plus) b) \toString)))
+  (Call (Call . console \log) (Call (Call . (Call . C \secret) \toString)))
   #void)
 error `C.secret`#2: Member secret defined in C not publicly accessible
 log 14
@@ -338,17 +334,16 @@ console.log(new D().peek(new C(3)).toString());
 --- settled
 (Block
   (Class
-    ^C:0
-    (Param private ^x:4 Int)
-    (Method private ^twice:5 (Fn Int (Block (Call * x:4 2)))))
+    ^C
+    (Param private ^x Int)
+    (Method private ^twice (Fn Int (Block (Call * x 2)))))
   (Interface
-    ^I:1
-    (Method ^peek:7 (Fn (Let ^c:8 C:0) Int (Block (Call (Call . c:8 \twice))))))
-  (Class ^D:2 I:1)
+    ^I
+    (Method ^peek (Fn (Let ^c C) Int (Block (Call (Call . c \twice))))))
+  (Class ^D I)
   (Call
     (Call . console \log)
-    (Call
-      (Call . (Call (Call . (Call new D:2) \peek) (Call new C:0 3)) \toString)))
+    (Call (Call . (Call (Call . (Call new D) \peek) (Call new C 3)) \toString)))
   #void)
 error `c.twice`: Member twice defined in C not publicly accessible
 Failed: Member twice defined in C not publicly accessible
@@ -371,30 +366,24 @@ console.log(aPrivate.b.toString());
 --- settled
 (Block
   (Class
-    ^Private:0
-    (Param private ^b:4 Int)
+    ^Private
+    (Param private ^b Int)
     (Method
-      ^sharing:5
-      (Fn (Let ^other:8 Private:0) Int (Block (Call + b:4 (Call . other:8 \b)))))
-    (Let private static ^hidden:6 Int 1)
-    (Let static ^shown:7 Int (Call + (Call . Private:0 \hidden) 1)))
-  (Let ^aPrivate:1 (Call new Private:0 9))
+      ^sharing
+      (Fn (Let ^other Private) Int (Block (Call + b (Call . other \b)))))
+    (Let private static ^hidden Int 1)
+    (Let static ^shown Int (Call + (Call . Private \hidden) 1)))
+  (Let ^aPrivate (Call new Private 9))
   (Call
     (Call . console \log)
-    (Call (Call . (Call (Call . aPrivate:1 \sharing) aPrivate:1) \toString)))
-  (Call
-    (Call . console \log)
-    (Call (Call . (Call . Private:0 \shown) \toString)))
+    (Call (Call . (Call (Call . aPrivate \sharing) aPrivate) \toString)))
+  (Call (Call . console \log) (Call (Call . (Call . Private \shown) \toString)))
   (Class
-    ^Outsider:2
-    (Method
-      ^burgle:10
-      (Fn (Let ^victim:12 Private:0) Int (Block (Call . victim:12 \b))))
-    (Method static ^peek:11 (Fn Int (Block (Call . Private:0 \hidden)))))
-  (Call
-    (Call . console \log)
-    (Call (Call . (Call . Private:0 \nope) \toString)))
-  (Call (Call . console \log) (Call (Call . (Call . aPrivate:1 \b) \toString)))
+    ^Outsider
+    (Method ^burgle (Fn (Let ^victim Private) Int (Block (Call . victim \b))))
+    (Method static ^peek (Fn Int (Block (Call . Private \hidden)))))
+  (Call (Call . console \log) (Call (Call . (Call . Private \nope) \toString)))
+  (Call (Call . console \log) (Call (Call . (Call . aPrivate \b) \toString)))
   #void)
 error `victim.b`: Member b defined in Private not publicly accessible
 error `Private.hidden`#2: Member hidden defined in Private not publicly accessible
@@ -410,9 +399,9 @@ let something = new Something(9);
 something.b();
 --- settled
 (Block
-  (Class ^Something:0 (Param private ^b:3 Int))
-  (Let ^something:1 (Call new Something:0 9))
-  (Call (Call . something:1 \b))
+  (Class ^Something (Param private ^b Int))
+  (Let ^something (Call new Something 9))
+  (Call (Call . something \b))
   #void)
 error `something.b`: Member b defined in Something incompatible with usage
 Failed: Member b defined in Something incompatible with usage
@@ -428,27 +417,27 @@ console.log("${C.f(1)} ${new C().h(1)} ${C.a}");
 --- settled
 (Block
   (Class
-    ^C:0
-    (Let private static ^ap:2 Int 1)
-    (Let static ^a:3 Int (Call + ap:2 (Call . C:0 \ap)))
+    ^C
+    (Let private static ^ap Int 1)
+    (Let static ^a Int (Call + ap (Call . C \ap)))
     (Method static
-      ^f:4
-      (Fn (Let ^i:6 Int) Int (Block (Call + (Call + i:6 a:3) (Call . C:0 \a)))))
+      ^f
+      (Fn (Let ^i Int) Int (Block (Call + (Call + i a) (Call . C \a)))))
     (Method
-      ^h:5
+      ^h
       (Fn
-        (Let ^i:7 Int)
+        (Let ^i~2 Int)
         Int
-        (Block (Call * (Call * 2 (Call f:4 i:7)) (Call (Call . C:0 \f) i:7))))))
+        (Block (Call * (Call * 2 (Call f i~2)) (Call (Call . C \f) i~2))))))
   (Call
     (Call . console \log)
     (Call
       cat
-      (Call (Call . C:0 \f) 1)
+      (Call (Call . C \f) 1)
       " "
-      (Call (Call . (Call new C:0) \h) 1)
+      (Call (Call . (Call new C) \h) 1)
       " "
-      (Call . C:0 \a)))
+      (Call . C \a)))
   #void)
 error `ap`#2: Type name required for accessing static member
 error `a`#2: Type name required for accessing static member
@@ -468,36 +457,36 @@ console.log("after ${C.count}");
 --- settled
 (Block
   (Class
-    ^C:0
-    (Var static ^count:3 Int 0)
+    ^C
+    (Var static ^count Int 0)
     (Method
-      ^bump:4
+      ^bump
       (Fn
         Void
         (Block
-          (Block (Assign (Call . C:0 \count) (Call + (Call . C:0 \count) 1)))
+          (Block (Assign (Call . C \count) (Call + (Call . C \count) 1)))
           (Block
-            (Let ^t#6 (Call . C:0 \count))
-            (Assign (Call . C:0 \count) (Call + t#6 1))
-            t#6)
+            (Let ^t#1 (Call . C \count))
+            (Assign (Call . C \count) (Call + t#1 1))
+            t#1)
           #void)))
     (Method static
-      ^reset:5
-      (Fn Void (Block (Assign (Call . C:0 \count) 0) (Assign count:3 1) #void))))
+      ^reset
+      (Fn Void (Block (Assign (Call . C \count) 0) (Assign count 1) #void))))
   (Let
-    ^set:1
+    ^set
     (Fn
       Void
       (Block
-        (Assign (Call . C:0 \count) 2)
+        (Assign (Call . C \count) 2)
         (Block
-          (Let ^t#7 (Call . C:0 \count))
-          (Assign (Call . C:0 \count) (Call - t#7 1))
-          t#7)
+          (Let ^t#2 (Call . C \count))
+          (Assign (Call . C \count) (Call - t#2 1))
+          t#2)
         #void)))
-  (Call (Call . console \log) (Call cat "before " (Call . C:0 \count)))
-  (Call (Call . (Call new C:0) \bump))
-  (Call (Call . console \log) (Call cat "after " (Call . C:0 \count)))
+  (Call (Call . console \log) (Call cat "before " (Call . C \count)))
+  (Call (Call . (Call new C) \bump))
+  (Call (Call . console \log) (Call cat "after " (Call . C \count)))
   #void)
 error `C.count += 1`: Cannot assign to static member count of C; static members are only initialized at their declaration
 error `C.count++`: Cannot assign to static member count of C; static members are only initialized at their declaration
@@ -512,7 +501,7 @@ Failed: Cannot assign to static member count of C; static members are only initi
 === this outside a class
 let f(): Int { this.x }
 --- settled
-(Block (Let ^f:0 (Fn Int (Block (Call . (Error) \x)))))
+(Block (Let ^f (Fn Int (Block (Call . (Error) \x)))))
 error `this`: `this` may only appear inside a type definition
 
 === a connected class's Temper implementation must be complete
@@ -546,32 +535,30 @@ console.log("${new Whole().bump()} ${new Listed().twice(2)} ${new Defaulted().sc
 --- settled
 (Block
   (Class
-    ^Whole:0
-    (Var private ^n:7 Int 0)
-    (Method ^bump:8 (Fn Int (Block (Assign n:7 (Call + n:7 1)) n:7))))
+    ^Whole
+    (Var private ^n Int 0)
+    (Method ^bump (Fn Int (Block (Assign n (Call + n 1)) n))))
+  (Class ^Listed (Method ^twice (Fn (Let ^i Int) Int (Block (Call * i 2)))))
+  (Class ^Bodiless (Param ^x Int) (Method ^three (Signature Int)))
   (Class
-    ^Listed:1
-    (Method ^twice:10 (Fn (Let ^i:11 Int) Int (Block (Call * i:11 2)))))
-  (Class ^Bodiless:2 (Param ^x:13 Int) (Method ^three:14 (Signature Int)))
+    ^Partial
+    (Method ^one (Fn Int (Block 1)))
+    (Method ^two (Signature Int)))
+  (Class ^Unlisted (Method ^four (Signature Int)))
   (Class
-    ^Partial:3
-    (Method ^one:16 (Fn Int (Block 1)))
-    (Method ^two:17 (Signature Int)))
-  (Class ^Unlisted:4 (Method ^four:19 (Signature Int)))
-  (Class
-    ^Defaulted:5
+    ^Defaulted
     (Method
-      ^scale:21
-      (Fn (Let ^x:22 Int) (Let ^by:23 Int 1) Int (Block (Call * x:22 by:23)))))
+      ^scale
+      (Fn (Let ^x~2 Int) (Let ^by Int 1) Int (Block (Call * x~2 by)))))
   (Call
     (Call . console \log)
     (Call
       cat
-      (Call (Call . (Call new Whole:0) \bump))
+      (Call (Call . (Call new Whole) \bump))
       " "
-      (Call (Call . (Call new Listed:1) \twice) 2)
+      (Call (Call . (Call new Listed) \twice) 2)
       " "
-      (Call (Call . (Call new Defaulted:5) \scale) 3)))
+      (Call (Call . (Call new Defaulted) \scale) 3)))
   #void)
 error `two`: Method two of a @connected class needs a Temper body, since other methods have one, and a Temper fallback must be complete
 error `four`: Method four of a @connected class that lists backends needs a Temper body for the backends not listed
@@ -586,10 +573,10 @@ class Counter {
 console.log(new Counter().total().toString());
 --- settled
 (Block
-  (Class ^Counter:0 (Method ^total:2 (Signature Int)))
+  (Class ^Counter (Method ^total (Signature Int)))
   (Call
     (Call . console \log)
-    (Call (Call . (Call (Call . (Call new Counter:0) \total)) \toString)))
+    (Call (Call . (Call (Call . (Call new Counter) \total)) \toString)))
   #void)
 Panicked: No connected implementation of Counter.total
 
@@ -604,12 +591,10 @@ export class Scaler(
 --- settled
 (Block
   (Class
-    ^Scaler:0
-    (Param ^factor:2 Float64 2.0)
-    (Method
-      ^scale:3
-      (Signature (Let ^x:5 Float64) (Let ^by:6 Float64 1.0) Float64))
-    (Method ^plain:4 (Signature (Let ^x:7 Float64) Float64))))
+    ^Scaler
+    (Param ^factor Float64 2.0)
+    (Method ^scale (Signature (Let ^x Float64) (Let ^by Float64 1.0) Float64))
+    (Method ^plain (Signature (Let ^x~2 Float64) Float64))))
 error `scale`: Method scale of a connected class can't have default arguments, since host code implements it directly
 error `factor`: Method constructor of a connected class can't have default arguments, since host code implements it directly
 
@@ -624,9 +609,9 @@ export class Builder {
 --- settled
 (Block
   (Class
-    ^Builder:0
-    (Get connected ^size:2 (Fn Int (Block 0)))
-    (Method connected ^complete:3 (Signature Void))))
+    ^Builder
+    (Get connected ^size (Fn Int (Block 0)))
+    (Method connected ^complete (Signature Void))))
 
 === a setter without a getter is assigned, also as a value, as Kotlin's nested-setter-invocations-in-result-position
 class C {
@@ -645,26 +630,26 @@ let wrong(): Void {
 --- settled
 (Block
   (Class
-    ^C:0
+    ^C
     (Set
-      ^p:4
+      ^p
       (Fn
-        (Let ^newValue:5 Int)
+        (Let ^newValue Int)
         (Block
           (Call
             (Call . console \log)
-            (Call cat "Assigned " (Call (Call . newValue:5 \toString) 10)))
+            (Call cat "Assigned " (Call (Call . newValue \toString) 10)))
           #void))))
-  (Let ^c:1 (Call new C:0))
-  (Assign (Call . c:1 \p) (Assign (Call . c:1 \p) 123))
-  (Assign (Call . c:1 \p) 5)
+  (Let ^c (Call new C))
+  (Assign (Call . c \p) (Assign (Call . c \p) 123))
+  (Assign (Call . c \p) 5)
   (Let
-    ^wrong:2
+    ^wrong
     (Fn
       Void
       (Block
-        (Assign (Call . c:1 \p) "x")
-        (Call (Call . console \log) (Call (Call . (Call . c:1 \p) \toString)))
+        (Assign (Call . c \p) "x")
+        (Call (Call . console \log) (Call (Call . (Call . c \p) \toString)))
         #void))))
 error `"x"`: Expected subtype of Int32, but got String
 error `c.p`#5: No member p in C
@@ -701,38 +686,30 @@ export class Open {
 console.log("runs");
 --- settled
 (Block
-  (Interface ^Hidden:0)
-  (Let ^more:4 (Call new (Call <> Map String Hidden:0) (Call list)))
+  (Interface ^Hidden)
+  (Let ^more (Call new (Call <> Map String Hidden) (Call list)))
   (Class
-    ^Exported:1
-    (TypeParam ^HI:12 Hidden:0)
-    Hidden:0
-    (Param ^hi:14 Hidden:0)
-    (Method ^attempt:15 (Fn Hidden:0 (Block hi:14)))
+    ^Exported
+    (TypeParam ^HI Hidden)
+    Hidden
+    (Param ^hi Hidden)
+    (Method ^attempt (Fn Hidden (Block hi)))
+    (Method ^attempt2 (Fn (TypeParam ^H Hidden) (Let ^hmm H) H (Block hmm)))
+    (Method static ^subvert (Fn (Call <> Map String Hidden) (Block more)))
+    (Let private ^ha Hidden hi))
+  (Let ^consider (Fn (Let ^hu Hidden) (Call ? Hidden) (Block hu)))
+  (Let ^sneak (Fn (TypeParam ^H~2 Hidden) (Let ^he H~2) H~2 (Block he)))
+  (Class ^Fine)
+  (Let ^callback (Fn (Let ^f (Call FnType Fine Void)) Void (Block)))
+  (Class ^Holder (Param private ^held Fine))
+  (Class ^Made (Constructor ^constructor (Fn (Let ^other Hidden) (Block))))
+  (Let ^local (Fn (Let ^h Hidden) Hidden (Block h)))
+  (Class
+    ^Open
+    (Method private ^hidden (Fn (Let ^h~2 Hidden) Hidden (Block h~2)))
+    (Constructor private ^constructor~2 (Fn (Let ^f~2 Fine) (Block)))
     (Method
-      ^attempt2:16
-      (Fn (TypeParam ^H:19 Hidden:0) (Let ^hmm:20 H:19) H:19 (Block hmm:20)))
-    (Method static
-      ^subvert:17
-      (Fn (Call <> Map String Hidden:0) (Block more:4)))
-    (Let private ^ha:18 Hidden:0 hi:14))
-  (Let ^consider:2 (Fn (Let ^hu:21 Hidden:0) (Call ? Hidden:0) (Block hu:21)))
-  (Let
-    ^sneak:3
-    (Fn (TypeParam ^H:22 Hidden:0) (Let ^he:23 H:22) H:22 (Block he:23)))
-  (Class ^Fine:5)
-  (Let ^callback:6 (Fn (Let ^f:25 (Call FnType Fine:5 Void)) Void (Block)))
-  (Class ^Holder:7 (Param private ^held:27 Fine:5))
-  (Class
-    ^Made:8
-    (Constructor ^constructor:29 (Fn (Let ^other:30 Hidden:0) (Block))))
-  (Let ^local:9 (Fn (Let ^h:31 Hidden:0) Hidden:0 (Block h:31)))
-  (Class
-    ^Open:10
-    (Method private ^hidden:33 (Fn (Let ^h:36 Hidden:0) Hidden:0 (Block h:36)))
-    (Constructor private ^constructor:34 (Fn (Let ^f:37 Fine:5) (Block)))
-    (Method
-      ^map:35
+      ^map
       (Fn
         (Call <> Map String Int)
         (Block (Call new (Call <> Map String Int) (Call list))))))
@@ -765,12 +742,12 @@ console.log("${C.twice(2)} ${new C().age}");
 --- settled
 (Block
   (Class
-    ^C:0
-    (Get ^age:2 (Fn Int (Block 1)))
-    (Method static ^twice:3 (Fn (Let ^x:4 Int) Int (Block (Call * x:4 2)))))
+    ^C
+    (Get ^age (Fn Int (Block 1)))
+    (Method static ^twice (Fn (Let ^x Int) Int (Block (Call * x 2)))))
   (Call
     (Call . console \log)
-    (Call cat (Call (Call . C:0 \twice) 2) " " (Call . (Call new C:0) \age)))
+    (Call cat (Call (Call . C \twice) 2) " " (Call . (Call new C) \age)))
   #void)
 error `public static get answer(): Int { 42 }`: `static get answer` is not supported; use a static method instead
 error `public static set count(v: Int): Void {}`: `static set count` is not supported; use a static method instead
@@ -816,52 +793,50 @@ console.log("${new NeedsConstructor(1).k} ${new HasConstructorAndInitializedProp
 --- settled
 (Block
   (Class
-    ^NeedsConstructor:0
-    (Param private ^i:5 Int32)
-    (Param ^j:6 Int32 1)
-    (Let ^k:7 Int32 (Call + i:5 1)))
+    ^NeedsConstructor
+    (Param private ^i Int32)
+    (Param ^j Int32 1)
+    (Let ^k Int32 (Call + i 1)))
   (Class
-    ^HasConstructorAndInitializedProperty:1
-    (Var private ^b:9 Boolean false)
-    (Let private ^i:10 Int32)
+    ^HasConstructorAndInitializedProperty
+    (Var private ^b Boolean false)
+    (Let private ^i~2 Int32)
     (Constructor
-      ^constructor:11
-      (Fn (Let ^i:13 Int32) (Block (Assign (Call . this#8 \i) i:13) #void)))
+      ^constructor
+      (Fn (Let ^i~3 Int32) (Block (Assign (Call . this#1 \i) i~3) #void)))
     (Method
-      ^f:12
+      ^f
       (Fn
         Int32
-        (Block
-          (Assign b:9 (Call ! b:9))
-          (Call + i:10 (If b:9 (Block 1) (Block 0)))))))
+        (Block (Assign b (Call ! b)) (Call + i~2 (If b (Block 1) (Block 0)))))))
   (Class
-    ^HasTooManyConstructors:2
-    (Var private ^b:15 Boolean false)
-    (Let static ^s:16 Int 1)
-    (Constructor ^constructor:17 (Fn (Block)))
+    ^HasTooManyConstructors
+    (Var private ^b~2 Boolean false)
+    (Let static ^s Int 1)
+    (Constructor ^constructor~2 (Fn (Block)))
     (Constructor
-      ^constructor:18
+      ^constructor~3
       (Fn
-        (Let ^c:19 Boolean)
+        (Let ^c Boolean)
         (Block
           (If
-            c:19
+            c
             (Block
-              (Assign (Call . this#14 \b) (Call ! (Call . this#14 \b)))
+              (Assign (Call . this#2 \b) (Call ! (Call . this#2 \b)))
               #void)
             (Block))))))
   (Class
-    ^HasConstructorAndParenthesizedArguments:3
-    (Param ^s:21 String)
-    (Param private ^t:22 String)
-    (Constructor ^constructor:23 (Fn (Block))))
+    ^HasConstructorAndParenthesizedArguments
+    (Param ^s~2 String)
+    (Param private ^t String)
+    (Constructor ^constructor~4 (Fn (Block))))
   (Call
     (Call . console \log)
     (Call
       cat
-      (Call . (Call new NeedsConstructor:0 1) \k)
+      (Call . (Call new NeedsConstructor 1) \k)
       " "
-      (Call (Call . (Call new HasConstructorAndInitializedProperty:1 2) \f))))
+      (Call (Call . (Call new HasConstructorAndInitializedProperty 2) \f))))
   #void)
 error `constructor`#6: A class can have only one constructor; for other ways to make instances, use a static method or an object literal
 error `s: String`: Constructor input s specified but there is already a constructor
@@ -898,48 +873,48 @@ console.log("${new One(1).n} ${new Header(2).n} ${new TwoBare().n} ${new TwoWith
 --- settled
 (Block
   (Class
-    ^One:0
-    (Let ^n:7 Int)
+    ^One
+    (Let ^n Int)
     (Constructor
-      ^constructor:8
-      (Fn (Let ^n:9 Int) (Block (Assign (Call . this#6 \n) n:9) #void))))
-  (Class ^Header:1 (Param ^n:11 Int))
+      ^constructor
+      (Fn (Let ^n~2 Int) (Block (Assign (Call . this#1 \n) n~2) #void))))
+  (Class ^Header (Param ^n~3 Int))
   (Class
-    ^TwoBare:2
-    (Let ^n:13 Int 1)
-    (Constructor ^constructor:14 (Fn (Block)))
-    (Constructor ^constructor:15 (Fn (Block))))
+    ^TwoBare
+    (Let ^n~4 Int 1)
+    (Constructor ^constructor~2 (Fn (Block)))
+    (Constructor ^constructor~3 (Fn (Block))))
   (Class
-    ^TwoWithParams:3
-    (Let ^n:17 Int)
+    ^TwoWithParams
+    (Let ^n~5 Int)
     (Constructor
-      ^constructor:18
-      (Fn (Let ^hi:20 Int) (Block (Assign n:17 hi:20) #void)))
+      ^constructor~4
+      (Fn (Let ^hi Int) (Block (Assign n~5 hi) #void)))
     (Constructor
-      ^constructor:19
-      (Fn (Let ^lo:21 Int) (Block (Assign n:17 (Call + lo:21 1)) #void))))
+      ^constructor~5
+      (Fn (Let ^lo Int) (Block (Assign n~5 (Call + lo 1)) #void))))
   (Class
-    ^Three:4
-    (Let ^n:23 Int 3)
-    (Constructor ^constructor:24 (Fn (Block)))
-    (Constructor ^constructor:25 (Fn (Let ^a:27 Int) (Block)))
-    (Constructor ^constructor:26 (Fn (Let ^a:28 Int) (Let ^b:29 Int) (Block))))
-  (Let ^literal:5 TwoWithParams:3 (Call new TwoWithParams:3 5))
+    ^Three
+    (Let ^n~6 Int 3)
+    (Constructor ^constructor~6 (Fn (Block)))
+    (Constructor ^constructor~7 (Fn (Let ^a Int) (Block)))
+    (Constructor ^constructor~8 (Fn (Let ^a~2 Int) (Let ^b Int) (Block))))
+  (Let ^literal TwoWithParams (Call new TwoWithParams 5))
   (Call
     (Call . console \log)
     (Call
       cat
-      (Call . (Call new One:0 1) \n)
+      (Call . (Call new One 1) \n)
       " "
-      (Call . (Call new Header:1 2) \n)
+      (Call . (Call new Header 2) \n)
       " "
-      (Call . (Call new TwoBare:2) \n)
+      (Call . (Call new TwoBare) \n)
       " "
-      (Call . (Call new TwoWithParams:3 4) \n)
+      (Call . (Call new TwoWithParams 4) \n)
       " "
-      (Call . literal:5 \n)
+      (Call . literal \n)
       " "
-      (Call . (Call new Three:4) \n)))
+      (Call . (Call new Three) \n)))
   #void)
 error `constructor`#5: A class can have only one constructor; for other ways to make instances, use a static method or an object literal
 error `constructor`#7: A class can have only one constructor; for other ways to make instances, use a static method or an object literal
@@ -968,21 +943,15 @@ export let notNames(i: Int): Int { i + 4 }
 console.log("${withBody(1)} ${nowhere(1)} ${notAList(1)}");
 --- settled
 (Block
-  (Let ^withBody:0 (Fn (Let ^i:6 Int) Int (Block (Call + i:6 1))))
-  (Let connected ^everywhere:1 (Signature (Let ^i:7 Int) Int))
-  (Let ^nowhere:2 (Fn (Let ^i:8 Int) Int (Block (Call + i:8 3))))
-  (Let connected ^noBody:3 (Signature (Let ^i:9 Int) Int))
-  (Let ^notAList:4 (Fn (Let ^i:10 Int) Int (Block (Call + i:10 2))))
-  (Let ^notNames:5 (Fn (Let ^i:11 Int) Int (Block (Call + i:11 4))))
+  (Let ^withBody (Fn (Let ^i Int) Int (Block (Call + i 1))))
+  (Let connected ^everywhere (Signature (Let ^i~2 Int) Int))
+  (Let ^nowhere (Fn (Let ^i~3 Int) Int (Block (Call + i~3 3))))
+  (Let connected ^noBody (Signature (Let ^i~4 Int) Int))
+  (Let ^notAList (Fn (Let ^i~5 Int) Int (Block (Call + i~5 2))))
+  (Let ^notNames (Fn (Let ^i~6 Int) Int (Block (Call + i~6 4))))
   (Call
     (Call . console \log)
-    (Call
-      cat
-      (Call withBody:0 1)
-      " "
-      (Call nowhere:2 1)
-      " "
-      (Call notAList:4 1)))
+    (Call cat (Call withBody 1) " " (Call nowhere 1) " " (Call notAList 1)))
   #void)
 error `noBody`: A @connected function that lists backends needs a Temper body for the backends not listed
 error `"cpp"`#3: @connected expects a list of backend names, like ["cpp", "rust"], not "cpp"
@@ -1000,26 +969,26 @@ console.log(q.k());
 --- settled
 (Block
   (Class
-    ^Q:0
-    (Param ^problem:3 (Call ? String))
+    ^Q
+    (Param ^problem (Call ? String))
     (Method
-      ^k:4
+      ^k
       (Fn
         String
         (Block
           (Block
-            (Let ^subject#6 problem:3)
-            (If (Call == subject#6 #null) "ok" subject#6)))))
+            (Let ^subject#1 problem)
+            (If (Call == subject#1 #null) "ok" subject#1)))))
     (Method
-      ^k2:5
+      ^k2
       (Fn
         String
         (Block
           (Block
-            (Let ^subject#7 (Call . this#2 \problem))
-            (If (Call == subject#7 #null) "ok" subject#7))))))
-  (Let ^q:1 (Call new Q:0 null))
-  (Call (Call . console \log) (Call (Call . q:1 \k)))
+            (Let ^subject#2 (Call . this#1 \problem))
+            (If (Call == subject#2 #null) "ok" subject#2))))))
+  (Let ^q (Call new Q null))
+  (Call (Call . console \log) (Call (Call . q \k)))
   #void)
 log ok
 
@@ -1035,28 +1004,26 @@ let wrap<T>(x: T): Box<T> { new Box<T>(x) }
 console.log("${wrap<Int>(1).copy().x}");
 --- settled
 (Block
-  (Interface ^I:0 (TypeParam ^T:6) T:6)
-  (Class ^C:1 (TypeParam ^T:8) (Call <> I:0 T:8) T:8)
-  (Let ^mk:2 (Fn (TypeParam ^T:10) T:10 (Block (Call new (Error)))))
-  (Interface ^J:3 (TypeParam ^T:11))
+  (Interface ^I (TypeParam ^T) T)
+  (Class ^C (TypeParam ^T~2) (Call <> I T~2) T~2)
+  (Let ^mk (Fn (TypeParam ^T~3) T~3 (Block (Call new (Error)))))
+  (Interface ^J (TypeParam ^T~4))
   (Class
-    ^Box:4
-    (TypeParam ^T:13)
-    (Call <> J:3 T:13)
-    (Param ^x:15 T:13)
-    (Method
-      ^copy:16
-      (Fn (Call <> Box:4 T:13) (Block (Call new (Call <> Box:4 T:13) x:15)))))
+    ^Box
+    (TypeParam ^T~5)
+    (Call <> J T~5)
+    (Param ^x T~5)
+    (Method ^copy (Fn (Call <> Box T~5) (Block (Call new (Call <> Box T~5) x)))))
   (Let
-    ^wrap:5
+    ^wrap
     (Fn
-      (TypeParam ^T:17)
-      (Let ^x:18 T:17)
-      (Call <> Box:4 T:17)
-      (Block (Call new (Call <> Box:4 T:17) x:18))))
+      (TypeParam ^T~6)
+      (Let ^x~2 T~6)
+      (Call <> Box T~6)
+      (Block (Call new (Call <> Box T~6) x~2))))
   (Call
     (Call . console \log)
-    (Call cat (Call . (Call (Call . (Call wrap:5 \typeArg Int 1) \copy)) \x)))
+    (Call cat (Call . (Call (Call . (Call wrap \typeArg Int 1) \copy)) \x)))
   #void)
 error `T`#2: Cannot extend type parameter T
 error `T`#5: Cannot extend type parameter T
@@ -1091,49 +1058,49 @@ console.log(Box.make(1).t.toString());
 --- settled
 (Block
   (Class
-    ^Token:0
-    (Let ^text:9 String)
+    ^Token
+    (Let ^text String)
     (Constructor private
-      ^constructor:10
+      ^constructor
       (Fn
-        (Let ^text:13 String)
-        (Block (Assign (Call . this#8 \text) text:13) #void)))
+        (Let ^text~2 String)
+        (Block (Assign (Call . this#1 \text) text~2) #void)))
     (Method static
-      ^make:11
-      (Fn (Let ^text:14 String) Token:0 (Block (Call new Token:0 text:14))))
+      ^make
+      (Fn (Let ^text~3 String) Token (Block (Call new Token text~3))))
     (Method
-      ^again:12
+      ^again
       (Fn
-        Token:0
+        Token
         (Block
-          (Let ^make:15 (Fn Token:0 (Block (Call new Token:0 text:9))))
-          (Call make:15)))))
+          (Let ^make~2 (Fn Token (Block (Call new Token text))))
+          (Call make~2)))))
   (Class
-    ^Box:1
-    (TypeParam ^T:16)
-    (Let ^t:18 T:16)
+    ^Box
+    (TypeParam ^T)
+    (Let ^t T)
     (Constructor private
-      ^constructor:19
-      (Fn (Let ^t:21 T:16) (Block (Assign (Call . this#17 \t) t:21) #void)))
+      ^constructor~2
+      (Fn (Let ^t~2 T) (Block (Assign (Call . this#2 \t) t~2) #void)))
     (Method static
-      ^make:20
+      ^make~3
       (Fn
-        (TypeParam ^U:22)
-        (Let ^u:23 U:22)
-        (Call <> Box:1 U:22)
-        (Block (Call new (Call <> Box:1 U:22) u:23)))))
-  (Let ^T2:2 Token:0)
-  (Let ^a:3 (Call new Token:0 "a"))
-  (Let ^b:4 (Call new T2:2 "b"))
-  (Let ^f:5 (Fn Token:0 (Block (Let ^T3:24 Token:0) (Call new T3:24 "c"))))
-  (Let ^g:6 (Fn (Call <> Box:1 Int) (Block (Call new (Call <> Box:1 Int) 1))))
-  (Let ^h:7 (Fn Token:0 (Block (Call new T2:2 "d"))))
+        (TypeParam ^U)
+        (Let ^u U)
+        (Call <> Box U)
+        (Block (Call new (Call <> Box U) u)))))
+  (Let ^T2 Token)
+  (Let ^a (Call new Token "a"))
+  (Let ^b (Call new T2 "b"))
+  (Let ^f (Fn Token (Block (Let ^T3 Token) (Call new T3 "c"))))
+  (Let ^g (Fn (Call <> Box Int) (Block (Call new (Call <> Box Int) 1))))
+  (Let ^h (Fn Token (Block (Call new T2 "d"))))
   (Call
     (Call . console \log)
-    (Call . (Call (Call . (Call (Call . Token:0 \make) "x") \again)) \text))
+    (Call . (Call (Call . (Call (Call . Token \make) "x") \again)) \text))
   (Call
     (Call . console \log)
-    (Call (Call . (Call . (Call (Call . Box:1 \make) 1) \t) \toString)))
+    (Call (Call . (Call . (Call (Call . Box \make) 1) \t) \toString)))
   #void)
 error `Token`#8: Token is not a concrete type with a public constructor
 error `T2`#2: Token is not a concrete type with a public constructor
@@ -1162,21 +1129,21 @@ interface I {
 --- settled
 (Block
   (Class
-    ^C:0
-    (Let ^x:3 Int 1)
-    (Let static ^x:4 Int 2)
-    (Method ^f:5 (Fn Int (Block 1)))
-    (Method static ^f:6 (Fn Int (Block 2)))
-    (Get ^g:7 (Fn Int (Block 3)))
-    (Let static ^g:8 Int 4)
-    (Method static ^h:9 (Fn Int (Block 5)))
-    (Let ^h:10 Int 6)
-    (Let static ^ok:11 Int 7)
-    (Method ^okay:12 (Fn Int (Block 8))))
+    ^C
+    (Let ^x Int 1)
+    (Let static ^x~2 Int 2)
+    (Method ^f (Fn Int (Block 1)))
+    (Method static ^f~2 (Fn Int (Block 2)))
+    (Get ^g (Fn Int (Block 3)))
+    (Let static ^g~2 Int 4)
+    (Method static ^h (Fn Int (Block 5)))
+    (Let ^h~2 Int 6)
+    (Let static ^ok Int 7)
+    (Method ^okay (Fn Int (Block 8))))
   (Interface
-    ^I:1
-    (Method ^i:14 (Signature Int))
-    (Method static ^i:15 (Fn Int (Block 9)))))
+    ^I
+    (Method ^i (Signature Int))
+    (Method static ^i~2 (Fn Int (Block 9)))))
 error `x`#2: Static property x and property x of C share a name; a static and an instance member need different names
 error `f`#2: Static method f and method f of C share a name; a static and an instance member need different names
 error `g`#2: Static property g and getter g of C share a name; a static and an instance member need different names
@@ -1200,19 +1167,19 @@ class C extends J {
 --- settled
 (Block
   (Interface
-    ^I:0
-    (Method ^x:4 (Fn Int (Block 1)))
-    (Get ^g:5 (Fn Int (Block 2)))
-    (Method static ^y:6 (Fn Int (Block 3)))
-    (Method private ^p:7 (Fn Int (Block 4))))
-  (Interface ^J:1 I:0)
+    ^I
+    (Method ^x (Fn Int (Block 1)))
+    (Get ^g (Fn Int (Block 2)))
+    (Method static ^y (Fn Int (Block 3)))
+    (Method private ^p (Fn Int (Block 4))))
+  (Interface ^J I)
   (Class
-    ^C:2
-    J:1
-    (Method static ^x:12 (Fn Int (Block 5)))
-    (Let static ^g:13 Int 6)
-    (Method ^y:14 (Fn Int (Block 7)))
-    (Method static ^p:15 (Fn Int (Block 8)))))
+    ^C
+    J
+    (Method static ^x~2 (Fn Int (Block 5)))
+    (Let static ^g~2 Int 6)
+    (Method ^y~2 (Fn Int (Block 7)))
+    (Method static ^p~2 (Fn Int (Block 8)))))
 error `x`#2: Static method x of C and method x of I share a name; a static and an instance member need different names
 error `g`#2: Static property g of C and getter g of I share a name; a static and an instance member need different names
 
@@ -1229,18 +1196,18 @@ class Other {
 --- settled
 (Block
   (Class
-    ^Token:0
-    (Let ^text:3 String)
+    ^Token
+    (Let ^text String)
     (Constructor private
-      ^constructor:4
+      ^constructor
       (Fn
-        (Let ^text:6 String)
-        (Block (Assign (Call . this#2 \text) text:6) #void)))
-    (Let static ^empty:5 Token:0 (Call new Token:0 "")))
+        (Let ^text~2 String)
+        (Block (Assign (Call . this#1 \text) text~2) #void)))
+    (Let static ^empty Token (Call new Token "")))
   (Class
-    ^Other:1
-    (Method ^mk:8 (Fn Token:0 (Block (Call new Token:0 "x"))))
-    (Let static ^made:9 Token:0 (Call new Token:0 "y"))))
+    ^Other
+    (Method ^mk (Fn Token (Block (Call new Token "x"))))
+    (Let static ^made Token (Call new Token "y"))))
 error `Token`#5: Token is not a concrete type with a public constructor
 error `Token`#7: Token is not a concrete type with a public constructor
 Failed: Token is not a concrete type with a public constructor

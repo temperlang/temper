@@ -1,0 +1,81 @@
+# How settled trees name locals: bare when no other symbol in the case
+# has the name, else `~2`, `~3`, ... in the order the tree defines them;
+# temporaries count apart, `t#1`, `t#2`, ... by name.
+=== a name no other symbol has goes bare
+let x = 1;
+let f(n: Int): Int { n + x }
+--- settled
+(Block (Let ^x 1) (Let ^f (Fn (Let ^n Int) Int (Block (Call + n x)))))
+
+=== same-named locals in other functions take suffixes in order of definition
+let f(a: Int): Int { a }
+let g(a: Int): Int { a + 1 }
+let h(b: Int, a: Int): Int { a + b }
+--- settled
+(Block
+  (Let ^f (Fn (Let ^a Int) Int (Block a)))
+  (Let ^g (Fn (Let ^a~2 Int) Int (Block (Call + a~2 1))))
+  (Let ^h (Fn (Let ^b Int) (Let ^a~3 Int) Int (Block (Call + a~3 b)))))
+
+=== an inner declaration shadowing an outer one
+let x = 1;
+let f(): Int { let x = 2; x }
+let g(x: Int): Int { x }
+console.log(x.toString());
+--- settled
+(Block
+  (Let ^x 1)
+  (Let ^f (Fn Int (Block (Let ^x~2 2) x~2)))
+  (Let ^g (Fn (Let ^x~3 Int) Int (Block x~3)))
+  (Call (Call . console \log) (Call (Call . x \toString)))
+  #void)
+log 1
+
+=== temporaries count apart from locals, by name
+let f(t: Int): Int { var y = t; y++; y++; y }
+--- settled
+(Block
+  (Let
+    ^f
+    (Fn
+      (Let ^t Int)
+      Int
+      (Block
+        (Var ^y t)
+        (Block (Let ^t#1 y) (Assign y (Call + t#1 1)) t#1)
+        (Block (Let ^t#2 y) (Assign y (Call + t#2 1)) t#2)
+        y))))
+
+=== closures name captures as their definitions do
+let adder(n: Int): fn (Int): Int { fn (x: Int): Int { x + n } }
+let twice(f: fn (Int): Int): fn (Int): Int { fn (x: Int): Int { f(f(x)) } }
+let same(n: Int): fn (Int): Int { fn (n: Int): Int { n } }
+--- settled
+(Block
+  (Let
+    ^adder
+    (Fn
+      (Let ^n Int)
+      (Call FnType Int Int)
+      (Block (Fn (Let ^x Int) Int (Block (Call + x n))))))
+  (Let
+    ^twice
+    (Fn
+      (Let ^f (Call FnType Int Int))
+      (Call FnType Int Int)
+      (Block (Fn (Let ^x~2 Int) Int (Block (Call f (Call f x~2)))))))
+  (Let
+    ^same
+    (Fn
+      (Let ^n~2 Int)
+      (Call FnType Int Int)
+      (Block (Fn (Let ^n~3 Int) Int (Block n~3))))))
+
+=== a local named like a builtin takes a suffix, as builtins are bare
+console.log("hi");
+do { let console = 1; console + 1 }
+--- settled
+(Block
+  (Call (Call . console \log) "hi")
+  (Block (Let ^console~2 1) (Call + console~2 1)))
+log hi

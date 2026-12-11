@@ -76,8 +76,7 @@ fn cases_settle_as_expected() {
 }
 
 /// The diagnostics and run of a source with std loaded, as `@json` needs
-/// `std/json`: not the settled trees, which would show all of std's,
-/// numbered as std's declarations are.
+/// `std/json`: not the settled trees, which would show all of std's.
 fn settled_with_std(input: &str, kind: SourceKind) -> String {
     let mut library = Library::new();
     library.add_file("test.temper", input, kind);
@@ -288,8 +287,9 @@ fn imported_extensions_called_where_imported() {
         );
         let mut text = String::new();
         write_settled(&settled, 80, &mut text);
-        assert!(text.contains("(Call stringIsPal:"), "{text}");
-        assert!(text.contains("(Call pal:"), "{text}");
+        // Main's import is a second `stringIsPal`, after lib's export.
+        assert!(text.contains("(Call stringIsPal~2 "), "{text}");
+        assert!(text.contains("(Call pal "), "{text}");
         let run = run(&settled, Some(1_000_000));
         assert!(run.output.contains(&"true".to_string()), "{:?}", run.output);
     });
@@ -1266,10 +1266,10 @@ fn content_tags_out_of_steps() {
         let (_, settled) = toy_settled(hook, &[]);
         let mut tree = String::new();
         write_settled(&settled, 100, &mut tree);
-        let slow = &tree[tree.find("^slow:").unwrap()..];
+        let slow = &tree[tree.find("^slow").unwrap()..];
         let slow = &slow[..slow.find("\n  (Let").unwrap_or(slow.len())];
         assert!(slow.contains("accumulator#"), "slow folded:\n{slow}");
-        let greet = &tree[tree.find("^greet:").unwrap()..];
+        let greet = &tree[tree.find("^greet").unwrap()..];
         let greet = &greet[..greet.find("\n  (Let").unwrap_or(greet.len())];
         assert!(greet.contains("collector#"), "greet didn't fold:\n{greet}");
     });
@@ -1290,10 +1290,10 @@ fn content_tags_renew_after_failure() {
         let (_, settled) = toy_settled(hook, &[]);
         let mut tree = String::new();
         write_settled(&settled, 100, &mut tree);
-        let bad = &tree[tree.find("^bad:").unwrap()..];
+        let bad = &tree[tree.find("^bad").unwrap()..];
         let bad = &bad[..bad.find("\n  (Let").unwrap_or(bad.len())];
         assert!(bad.contains("accumulator#"), "bad folded:\n{bad}");
-        let greet = &tree[tree.find("^greet:").unwrap()..];
+        let greet = &tree[tree.find("^greet").unwrap()..];
         let greet = &greet[..greet.find("\n  (Let").unwrap_or(greet.len())];
         assert!(greet.contains("collector#"), "greet didn't fold:\n{greet}");
     });

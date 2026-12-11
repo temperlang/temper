@@ -1,33 +1,30 @@
 //! Settled trees as text, for tests: nested lists as in
 //! `temper_syntax::print::write_ast`, with core constructs, and names
-//! with what they resolved to. A local's symbol is its number after the
-//! builtins' symbols, as `x:3`, declared `^x:3`; builtins are bare; an
-//! unresolved name ends in `?`; temporaries are `t#3`. Jumps show their
-//! target's [quoted span](quote_span), `` (Break @`while (b) { f() }`) ``.
-//! Then diagnostics, one per line.
+//! with what they resolved to. Builtins are bare; an unresolved name ends
+//! in `?`. A local goes bare too unless another symbol in the same text
+//! has its name: then the second and later, in the order the text
+//! defines them, end in `~2`, `~3`, …, declared `^x~2`; a builtin of
+//! that name, being bare, comes first. Temporaries count apart, `t#1`,
+//! `t#2`, … by name. So an edit renumbers only the names it shares. Jumps
+//! show their target's [quoted span](quote_span),
+//! `` (Break @`while (b) { f() }`) ``. Then diagnostics, one per line.
 
 use crate::core::{self, LET_VAR};
-use crate::scope::SymbolKind;
+use crate::scope::{SymbolId, SymbolKind};
 use crate::settle::Settled;
+use std::collections::HashMap;
 use std::fmt::Write;
 use temper_syntax::ast::Value;
 use temper_syntax::lex::escape_into;
+use temper_syntax::names::NameId;
 use temper_syntax::print::quote_span;
 use temper_syntax::tree::{NodeId, NodeKind};
 
 /// Appends each file's settled tree, then all diagnostics, as
 /// [`write_quoted_diagnostics`] writes them.
 pub fn write_settled(s: &Settled, width: usize, out: &mut String) {
-    let first_local = s
-        .scopes
-        .symbols
-        .iter()
-        .take_while(|b| matches!(b.kind, SymbolKind::Builtin(_)))
-        .count();
-    let printer = Printer {
-        s,
-        first_local: first_local as u32,
-    };
+    let roots: Vec<NodeId> = s.library.files.iter().map(|f| f.root).collect();
+    let printer = Printer::new(s, &roots);
     for file in &s.library.files {
         printer.node(file.root, 0, width, out);
         out.push('\n');
@@ -38,13 +35,7 @@ pub fn write_settled(s: &Settled, width: usize, out: &mut String) {
 /// Appends one node's settled tree, as [`write_settled`] writes each
 /// file's, without diagnostics.
 pub fn write_node(s: &Settled, node: NodeId, width: usize, out: &mut String) {
-    let first_local = (s.scopes.symbols.iter())
-        .take_while(|b| matches!(b.kind, SymbolKind::Builtin(_)))
-        .count();
-    let printer = Printer {
-        s,
-        first_local: first_local as u32,
-    };
+    let printer = Printer::new(s, &[node]);
     printer.node(node, 0, width, out);
     out.push('\n');
 }
@@ -81,10 +72,46 @@ pub fn write_quoted_diagnostics(s: &Settled, out: &mut String) {
 
 struct Printer<'a> {
     s: &'a Settled,
-    first_local: u32,
+    /// Each local's place among the symbols printed with its name, from 1.
+    ordinals: HashMap<(SymbolId, NameId), u32>,
 }
 
-impl Printer<'_> {
+impl<'a> Printer<'a> {
+    /// A printer for the trees under `roots`, numbering the locals they
+    /// name: those they define, in the order they're written, then any
+    /// others in the order they're used.
+    fn new(s: &'a Settled, roots: &[NodeId]) -> Printer<'a> {
+        let lib = &s.library;
+        let mut names = Vec::new();
+        let mut stack: Vec<NodeId> = roots.iter().rev().copied().collect();
+        while let Some(id) = stack.pop() {
+            if let (Some(name), Some(b)) = (lib.name(id), s.scopes.resolved(id)) {
+                names.push((id, name, b));
+            }
+            stack.extend(lib.tree.children(id).iter().rev());
+        }
+        let mut counts: HashMap<(bool, &str), u32> = HashMap::new();
+        let mut ordinals = HashMap::new();
+        let builtin = |b| matches!(s.scopes.symbol(b).kind, SymbolKind::Builtin(_));
+        for &(_, name, b) in &names {
+            if builtin(b) {
+                counts.insert((false, lib.names.get(name)), 1);
+            }
+        }
+        let defined = names
+            .iter()
+            .filter(|n| lib.tree.kind(n.0) == NodeKind::LeftName);
+        for &(_, name, b) in defined.chain(&names) {
+            if !builtin(b) && !ordinals.contains_key(&(b, name)) {
+                let key = (lib.names.is_temporary(name), lib.names.get(name));
+                let count = counts.entry(key).or_insert(0);
+                *count += 1;
+                ordinals.insert((b, name), *count);
+            }
+        }
+        Printer { s, ordinals }
+    }
+
     fn node(&self, id: NodeId, indent: usize, width: usize, out: &mut String) {
         let mut flat = String::new();
         self.flat(id, &mut flat);
@@ -180,14 +207,11 @@ impl Printer<'_> {
                 out.push_str(lib.names.get(name));
                 match self.s.scopes.resolved(id) {
                     Some(b) if matches!(self.s.scopes.symbol(b).kind, SymbolKind::Builtin(_)) => {}
-                    Some(b) => {
-                        let _ = write!(
-                            out,
-                            "{}{}",
-                            if temporary { '#' } else { ':' },
-                            b.0 - self.first_local
-                        );
-                    }
+                    Some(b) => match self.ordinals[&(b, name)] {
+                        n if temporary => _ = write!(out, "#{n}"),
+                        1 => {}
+                        n => _ = write!(out, "~{n}"),
+                    },
                     None => out.push_str(if temporary { "#?" } else { "?" }),
                 }
             }

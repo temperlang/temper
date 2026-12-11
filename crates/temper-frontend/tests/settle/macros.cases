@@ -11,18 +11,18 @@ console.log(sign(5));
 --- settled
 (Block
   (Let
-    ^sign:0
+    ^sign
     (Fn
-      (Let ^n:1 Int)
+      (Let ^n Int)
       String
       (Block
         (If
-          (Call < n:1 0)
+          (Call < n 0)
           (Block "negative")
-          (If (Call == n:1 0) (Block "zero") (Block "positive"))))))
-  (Call (Call . console \log) (Call sign:0 (Call - 5)))
-  (Call (Call . console \log) (Call sign:0 0))
-  (Call (Call . console \log) (Call sign:0 5))
+          (If (Call == n 0) (Block "zero") (Block "positive"))))))
+  (Call (Call . console \log) (Call sign (Call - 5)))
+  (Call (Call . console \log) (Call sign 0))
+  (Call (Call . console \log) (Call sign 5))
   #void)
 log negative
 log zero
@@ -31,7 +31,7 @@ log positive
 === if without else is void
 let x = if (false) { 1 };
 --- settled
-(Block (Let ^x:0 (If false (Block 1) (Block))) #void)
+(Block (Let ^x (If false (Block 1) (Block))) #void)
 
 === while, with continue and break
 var i = 0;
@@ -43,21 +43,21 @@ while (true) {
 }
 --- settled
 (Block
-  (Var ^i:0 0)
+  (Var ^i 0)
   (Loop
     (If
       true
       (Block
-        (Assign i:0 (Call + i:0 1))
+        (Assign i (Call + i 1))
         (If
-          (Call == i:0 2)
+          (Call == i 2)
           (Block (Continue @`while (true) {\n  i += 1;…String());\n}`) #void)
           (Block))
         (If
-          (Call > i:0 3)
+          (Call > i 3)
           (Block (Break @`while (true) {\n  i += 1;…String());\n}`) #void)
           (Block))
-        (Call (Call . console \log) (Call (Call . i:0 \toString)))
+        (Call (Call . console \log) (Call (Call . i \toString)))
         #void)
       (Break @`while (true) {\n  i += 1;…String());\n}`))))
 log 1
@@ -75,35 +75,35 @@ outer: for (var i = 0; i < 3; i++) {
 (Block
   (Block
     (Block
-      (Var ^i:0 0)
+      (Var ^i 0)
       (Loop
         (If
-          (Call < i:0 3)
+          (Call < i 3)
           (Block
             (Block
-              (Var ^j:2 0)
+              (Var ^j 0)
               (Loop
                 (If
-                  (Call < j:2 3)
+                  (Call < j 3)
                   (Block
                     (If
-                      (Call == j:2 1)
+                      (Call == j 1)
                       (Block
                         (Continue @`for (var i = 0; i < 3; i…{j}");\n  }\n}`)
                         #void)
                       (Block))
                     (If
-                      (Call == i:0 2)
+                      (Call == i 2)
                       (Block
                         (Break @`outer: for (var i = 0; i…{j}");\n  }\n}`)
                         #void)
                       (Block))
-                    (Call (Call . console \log) (Call cat i:0 " " j:2))
+                    (Call (Call . console \log) (Call cat i " " j))
                     #void)
                   (Break @`for (var j = 0; j < 3; j… ${j}");\n  }`))
-                (Block (Let ^t#3 j:2) (Assign j:2 (Call + t#3 1)) t#3))))
+                (Block (Let ^t#1 j) (Assign j (Call + t#1 1)) t#1))))
           (Break @`for (var i = 0; i < 3; i…{j}");\n  }\n}`))
-        (Block (Let ^t#1 i:0) (Assign i:0 (Call + t#1 1)) t#1)))))
+        (Block (Let ^t#2 i) (Assign i (Call + t#2 1)) t#2)))))
 log 0 0
 log 1 0
 
@@ -133,20 +133,20 @@ console.log(f(0));
 --- settled
 (Block
   (Let
-    ^f:0
+    ^f
     (Fn
-      (Let ^n:1 Int)
+      (Let ^n Int)
       String
       (Block
         (If
-          (Call > n:1 0)
+          (Call > n 0)
           (Block
             (Return @`let f(n: Int): String {\n… }\n  "not"\n}` "positive")
             #void)
           (Block))
         "not")))
-  (Call (Call . console \log) (Call f:0 1))
-  (Call (Call . console \log) (Call f:0 0))
+  (Call (Call . console \log) (Call f 1))
+  (Call (Call . console \log) (Call f 0))
   #void)
 log positive
 log not
@@ -158,17 +158,17 @@ console.log((check(-1) orelse -1).toString());
 --- settled
 (Block
   (Let
-    ^check:0
+    ^check
     (Fn
-      (Let ^n:1 Int)
+      (Let ^n Int)
       (Call throws Int Bubble)
-      (Block (If (Call < n:1 0) (Block (Fail)) (Block n:1)))))
+      (Block (If (Call < n 0) (Block (Fail)) (Block n)))))
   (Call
     (Call . console \log)
-    (Call (Call . (Orelse (Call check:0 1) (Call - 1)) \toString)))
+    (Call (Call . (Orelse (Call check 1) (Call - 1)) \toString)))
   (Call
     (Call . console \log)
-    (Call (Call . (Orelse (Call check:0 (Call - 1)) (Call - 1)) \toString)))
+    (Call (Call . (Orelse (Call check (Call - 1)) (Call - 1)) \toString)))
   #void)
 log 1
 log -1
@@ -180,17 +180,17 @@ console.log((loud(true) || loud(false)).toString());
 --- settled
 (Block
   (Let
-    ^loud:0
+    ^loud
     (Fn
-      (Let ^b:1 Boolean)
+      (Let ^b Boolean)
       Boolean
-      (Block (Call (Call . console \log) (Call (Call . b:1 \toString))) b:1)))
+      (Block (Call (Call . console \log) (Call (Call . b \toString))) b)))
   (Call
     (Call . console \log)
-    (Call (Call . (If (Call loud:0 false) (Call loud:0 true) #false) \toString)))
+    (Call (Call . (If (Call loud false) (Call loud true) #false) \toString)))
   (Call
     (Call . console \log)
-    (Call (Call . (If (Call loud:0 true) #true (Call loud:0 false)) \toString)))
+    (Call (Call . (If (Call loud true) #true (Call loud false)) \toString)))
   #void)
 log false
 log false
@@ -209,20 +209,17 @@ do {
 --- settled
 (Block
   (Block
-    (Var ^n:0 5)
+    (Var ^n 5)
     (Call
       (Call . console \log)
       (Call
-        (Call
-          .
-          (Block (Let ^t#1 n:0) (Assign n:0 (Call + t#1 1)) t#1)
-          \toString)))
+        (Call . (Block (Let ^t#1 n) (Assign n (Call + t#1 1)) t#1) \toString)))
     (Call
       (Call . console \log)
-      (Call (Call . (Assign n:0 (Call + n:0 1)) \toString)))
-    (Assign n:0 (Call - n:0 2))
-    (Assign n:0 (Call * n:0 3))
-    (Call (Call . console \log) (Call (Call . n:0 \toString)))
+      (Call (Call . (Assign n (Call + n 1)) \toString)))
+    (Assign n (Call - n 2))
+    (Assign n (Call * n 3))
+    (Call (Call . console \log) (Call (Call . n \toString)))
     #void))
 log 5
 log 7
@@ -251,38 +248,34 @@ m["a"]++;
 console.log("${ls[0]} ${ls[1]} ${m["a"]} ${calls}");
 --- settled
 (Block
-  (Let ^ls:0 (Call new (Call <> ListBuilder Int)))
-  (Call (Call . ls:0 \add) 1)
-  (Call (Call . ls:0 \add) 10)
+  (Let ^ls (Call new (Call <> ListBuilder Int)))
+  (Call (Call . ls \add) 1)
+  (Call (Call . ls \add) 10)
   (Let
-    ^m:1
+    ^m
     (Call
       (Call
         .
         (Call new (Call <> Map String Int) (Call list (Call new Pair "a" 3)))
         \toMapBuilder)))
-  (Var ^calls:2 0)
+  (Var ^calls 0)
   (Let
-    ^pick:5
-    (Fn
-      (Call <> ListBuilder Int)
-      (Block (Assign calls:2 (Call + calls:2 1)) ls:0)))
-  (Let
-    ^at:3
-    (Fn (Let ^i:6 Int) Int (Block (Assign calls:2 (Call + calls:2 1)) i:6)))
-  (Block (Call (Call . ls:0 \set) 0 (Call + (Call [] ls:0 0) 4)))
+    ^pick
+    (Fn (Call <> ListBuilder Int) (Block (Assign calls (Call + calls 1)) ls)))
+  (Let ^at (Fn (Let ^i Int) Int (Block (Assign calls (Call + calls 1)) i)))
+  (Block (Call (Call . ls \set) 0 (Call + (Call [] ls 0) 4)))
   (Block
-    (Let ^k#7 (Call at:3 1))
-    (Call (Call . ls:0 \set) k#7 (Call * (Call [] ls:0 k#7) 2)))
+    (Let ^k#1 (Call at 1))
+    (Call (Call . ls \set) k#1 (Call * (Call [] ls k#1) 2)))
   (Call
     (Call . console \log)
     (Call
       (Call
         .
         (Block
-          (Let ^t#8 (Call [] ls:0 0))
-          (Call (Call . ls:0 \set) 0 (Call + t#8 1))
-          t#8)
+          (Let ^t#1 (Call [] ls 0))
+          (Call (Call . ls \set) 0 (Call + t#1 1))
+          t#1)
         \toString)))
   (Call
     (Call . console \log)
@@ -290,10 +283,10 @@ console.log("${ls[0]} ${ls[1]} ${m["a"]} ${calls}");
       (Call
         .
         (Block
-          (Let ^k#9 (Call at:3 0))
-          (Let ^t#10 (Call + (Call [] ls:0 k#9) 1))
-          (Call (Call . ls:0 \set) k#9 t#10)
-          t#10)
+          (Let ^k#2 (Call at 0))
+          (Let ^t#2 (Call + (Call [] ls k#2) 1))
+          (Call (Call . ls \set) k#2 t#2)
+          t#2)
         \toString)))
   (Call
     (Call . console \log)
@@ -301,41 +294,27 @@ console.log("${ls[0]} ${ls[1]} ${m["a"]} ${calls}");
       (Call
         .
         (Block
-          (Let ^t#11 (Call [] ls:0 1))
-          (Call (Call . ls:0 \set) 1 (Call - t#11 1))
-          t#11)
+          (Let ^t#3 (Call [] ls 1))
+          (Call (Call . ls \set) 1 (Call - t#3 1))
+          t#3)
         \toString)))
+  (Block (Let ^t#4 (Call - (Call [] ls 1) 1)) (Call (Call . ls \set) 1 t#4) t#4)
+  (Var ^j 1)
   (Block
-    (Let ^t#12 (Call - (Call [] ls:0 1) 1))
-    (Call (Call . ls:0 \set) 1 t#12)
-    t#12)
-  (Var ^j:4 1)
+    (Let ^k#3 j)
+    (Call (Call . ls \set) k#3 (Call - (Call [] ls k#3) (Block (Assign j 0) 1))))
   (Block
-    (Let ^k#13 j:4)
-    (Call
-      (Call . ls:0 \set)
-      k#13
-      (Call - (Call [] ls:0 k#13) (Block (Assign j:4 0) 1))))
+    (Let ^o#1 (Call pick))
+    (Let ^k#4 j)
+    (Call (Call . o#1 \set) k#4 (Call + (Call [] o#1 k#4) 3)))
+  (Block (Call (Call . m \set) "a" (Call - (Call [] m "a") 1)))
   (Block
-    (Let ^o#14 (Call pick:5))
-    (Let ^k#15 j:4)
-    (Call (Call . o#14 \set) k#15 (Call + (Call [] o#14 k#15) 3)))
-  (Block (Call (Call . m:1 \set) "a" (Call - (Call [] m:1 "a") 1)))
-  (Block
-    (Let ^t#16 (Call [] m:1 "a"))
-    (Call (Call . m:1 \set) "a" (Call + t#16 1))
-    t#16)
+    (Let ^t#5 (Call [] m "a"))
+    (Call (Call . m \set) "a" (Call + t#5 1))
+    t#5)
   (Call
     (Call . console \log)
-    (Call
-      cat
-      (Call [] ls:0 0)
-      " "
-      (Call [] ls:0 1)
-      " "
-      (Call [] m:1 "a")
-      " "
-      calls:2))
+    (Call cat (Call [] ls 0) " " (Call [] ls 1) " " (Call [] m "a") " " calls))
   #void)
 log 5
 log 7
@@ -347,8 +326,8 @@ let ls = [1, 2];
 ls[0] += 1;
 --- settled
 (Block
-  (Let ^ls:0 (Call list 1 2))
-  (Block (Call (Call . ls:0 \set) 0 (Call + (Call [] ls:0 0) 1)))
+  (Let ^ls (Call list 1 2))
+  (Block (Call (Call . ls \set) 0 (Call + (Call [] ls 0) 1)))
   #void)
 error `ls[0] += 1`: No member set in List<Int32>
 Failed: No member set in List<Int32>
@@ -359,11 +338,11 @@ let n = 3;
 console.log("Hello, ${name}! ${n + 1} ${true}");
 --- settled
 (Block
-  (Let ^name:0 "World")
-  (Let ^n:1 3)
+  (Let ^name "World")
+  (Let ^n 3)
   (Call
     (Call . console \log)
-    (Call cat "Hello, " name:0 "! " (Call + n:1 1) " " true))
+    (Call cat "Hello, " name "! " (Call + n 1) " " true))
   #void)
 log Hello, World! 4 true
 
@@ -374,25 +353,25 @@ console.log(twice(2, fn (y: Int): Int { y + 1 }).toString());
 --- settled
 (Block
   (Let
-    ^twice:0
+    ^twice
     (Fn
-      (Let ^x:1 Int)
-      (Let ^f:2 (Call FnType Int Int))
+      (Let ^x Int)
+      (Let ^f (Call FnType Int Int))
       Int
-      (Block (Call f:2 (Call f:2 x:1)))))
+      (Block (Call f (Call f x)))))
   (Call
     (Call . console \log)
     (Call
       (Call
         .
-        (Call twice:0 2 (Fn (Let ^y:3 Int) Int (Block (Call * y:3 3))))
+        (Call twice 2 (Fn (Let ^y Int) Int (Block (Call * y 3))))
         \toString)))
   (Call
     (Call . console \log)
     (Call
       (Call
         .
-        (Call twice:0 2 (Fn (Let ^y:4 Int) Int (Block (Call + y:4 1))))
+        (Call twice 2 (Fn (Let ^y~2 Int) Int (Block (Call + y~2 1))))
         \toString)))
   #void)
 log 18
@@ -410,8 +389,8 @@ let f(
 console.log(f(1).toString());
 --- settled
 (Block
-  (Let ^f:0 (Fn (Let ^x:1 Int) Int (Block x:1)))
-  (Call (Call . console \log) (Call (Call . (Call f:0 1) \toString)))
+  (Let ^f (Fn (Let ^x Int) Int (Block x)))
+  (Call (Call . console \log) (Call (Call . (Call f 1) \toString)))
   #void)
 log 1
 
@@ -438,27 +417,27 @@ let c = new C<Int, R>(1);
 console.log("${f<String>("a")} ${c.pick<Int>(2)} ${c is C<Int, R>}");
 --- settled
 (Block
-  (Interface ^I:0 (TypeParam ^T:5) (Method ^get:7 (Signature T:5)))
+  (Interface ^I (TypeParam ^T) (Method ^get (Signature T)))
   (Class
-    ^C:1
-    (TypeParam ^T:8)
-    (TypeParam ^U:9 (Call <> I:0 U:9))
-    (Call <> I:0 T:8)
-    (Param ^x:11 T:8)
-    (Method ^get:12 (Fn T:8 (Block x:11)))
-    (Method ^pick:13 (Fn (TypeParam ^V:14) (Let ^v:15 V:14) V:14 (Block v:15))))
-  (Class ^R:2 (Call <> I:0 R:2) (Method ^get:17 (Fn R:2 (Block this#16))))
-  (Let ^f:3 (Fn (TypeParam ^T:18) (Let ^x:19 T:18) T:18 (Block x:19)))
-  (Let ^c:4 (Call new (Call <> C:1 Int R:2) 1))
+    ^C
+    (TypeParam ^T~2)
+    (TypeParam ^U (Call <> I U))
+    (Call <> I T~2)
+    (Param ^x T~2)
+    (Method ^get~2 (Fn T~2 (Block x)))
+    (Method ^pick (Fn (TypeParam ^V) (Let ^v V) V (Block v))))
+  (Class ^R (Call <> I R) (Method ^get~3 (Fn R (Block this#1))))
+  (Let ^f (Fn (TypeParam ^T~3) (Let ^x~2 T~3) T~3 (Block x~2)))
+  (Let ^c (Call new (Call <> C Int R) 1))
   (Call
     (Call . console \log)
     (Call
       cat
-      (Call f:3 \typeArg String "a")
+      (Call f \typeArg String "a")
       " "
-      (Call (Call . c:4 \pick) \typeArg Int 2)
+      (Call (Call . c \pick) \typeArg Int 2)
       " "
-      (Call is c:4 (Call <> C:1 Int R:2))))
+      (Call is c (Call <> C Int R))))
   #void)
 hint `c is C<Int, R>`: Unnecessary type check to C<Int32, R> from expression with type C<Int32, R> which is a subtype
 log a 2 true
@@ -483,25 +462,23 @@ c.greet();
 --- settled
 (Block
   (Interface
-    ^Greeter:0
-    (Method ^greet:4 (Signature Void))
-    (Get ^name:5 (Signature String)))
+    ^Greeter
+    (Method ^greet (Signature Void))
+    (Get ^name (Signature String)))
   (Class
-    ^C:1
-    Greeter:0
-    (Param var ^x:7 String)
-    (Param var private ^y:8 Int 1)
-    (Var ^z:9 Int 2)
-    (Method private
-      ^helper:10
-      (Fn (Let ^i:14 Int) Int (Block (Call + i:14 y:8))))
+    ^C
+    Greeter
+    (Param var ^x String)
+    (Param var private ^y Int 1)
+    (Var ^z Int 2)
+    (Method private ^helper (Fn (Let ^i Int) Int (Block (Call + i y))))
     (Method
-      ^greet:11
-      (Fn Void (Block (Assign (Call . this#6 \z) (Call helper:10 z:9)) #void)))
-    (Get ^name:12 (Fn String (Block x:7)))
-    (Set ^name:13 (Fn (Let ^v:15 String) Void (Block (Assign x:7 v:15)))))
-  (Let ^c:2 (Call new C:1 "Hello"))
-  (Call (Call . c:2 \greet))
+      ^greet~2
+      (Fn Void (Block (Assign (Call . this#1 \z) (Call helper z)) #void)))
+    (Get ^name~2 (Fn String (Block x)))
+    (Set ^name~3 (Fn (Let ^v String) Void (Block (Assign x v)))))
+  (Let ^c (Call new C "Hello"))
+  (Call (Call . c \greet))
   #void)
 
 === destructuring let, as Kotlin's flattenMultiInit
@@ -513,16 +490,16 @@ let { x as y as z } = 1;
 let { f, ... } = 1;
 --- settled
 (Block
-  (Class ^C:0 (Param ^a:10 Int) (Param ^b:11 String))
-  (Let ^destructured#1 (Call new C:0 1 "two"))
-  (Let ^a:2 (Call . destructured#1 \a))
-  (Let ^c:3 String (Call . destructured#1 \b))
-  (Let ^e:4 (Call . Float64 \e))
-  (Call (Call . console \log) (Call cat a:2 " " c:3 " " e:4))
-  (Let ^destructured#5 1)
-  (Let ^y:6 (Call . destructured#5 \x))
-  (Let ^destructured#7 1)
-  (Let ^f:8 (Call . destructured#7 \f))
+  (Class ^C (Param ^a Int) (Param ^b String))
+  (Let ^destructured#1 (Call new C 1 "two"))
+  (Let ^a~2 (Call . destructured#1 \a))
+  (Let ^c String (Call . destructured#1 \b))
+  (Let ^e (Call . Float64 \e))
+  (Call (Call . console \log) (Call cat a~2 " " c " " e))
+  (Let ^destructured#2 1)
+  (Let ^y (Call . destructured#2 \x))
+  (Let ^destructured#3 1)
+  (Let ^f (Call . destructured#3 \f))
   #void)
 error `as`#3: Extra rename not allowed
 error `...`: Wildcard destructure allowed only for import
@@ -534,20 +511,18 @@ end = 3;
 for (var j = 0, k = 2; j < k; ++j) { console.log("${i} ${end} ${j}"); }
 --- settled
 (Block
-  (Var ^i:0 Int 0)
-  (Var ^end:1 Int)
-  (Assign end:1 3)
+  (Var ^i Int 0)
+  (Var ^end Int)
+  (Assign end 3)
   (Block
-    (Var ^j:2 0)
-    (Var ^k:3 2)
+    (Var ^j 0)
+    (Var ^k 2)
     (Loop
       (If
-        (Call < j:2 k:3)
-        (Block
-          (Call (Call . console \log) (Call cat i:0 " " end:1 " " j:2))
-          #void)
+        (Call < j k)
+        (Block (Call (Call . console \log) (Call cat i " " end " " j)) #void)
         (Break @`for (var j = 0, k = 2; j…d} ${j}"); }`))
-      (Assign j:2 (Call + j:2 1)))))
+      (Assign j (Call + j 1)))))
 log 0 3 0
 log 0 3 1
 
@@ -565,22 +540,22 @@ f(new C(3, "four"));
 var { a as d } = new C(5, "six");
 --- settled
 (Block
-  (Class ^C:0 (Param ^a:6 Int) (Param ^b:7 String))
-  (Var ^destructured#1 (Call new C:0 1 "two"))
-  (Var ^a:2 (Call . destructured#1 \a))
-  (Var ^c:3 (Call . destructured#1 \b))
-  (Assign a:2 (Call + a:2 1))
+  (Class ^C (Param ^a Int) (Param ^b String))
+  (Var ^destructured#1 (Call new C 1 "two"))
+  (Var ^a~2 (Call . destructured#1 \a))
+  (Var ^c (Call . destructured#1 \b))
+  (Assign a~2 (Call + a~2 1))
   (Let
-    ^f:4
+    ^f
     (Fn
-      (Let ^x:8 C:0)
+      (Let ^x C)
       Void
       (Block
-        (Var ^b:9 (Call . x:8 \b))
-        (Assign b:9 (Call cat b:9 "!"))
-        (Call (Call . console \log) (Call cat a:2 " " c:3 " " b:9))
+        (Var ^b~2 (Call . x \b))
+        (Assign b~2 (Call cat b~2 "!"))
+        (Call (Call . console \log) (Call cat a~2 " " c " " b~2))
         #void)))
-  (Call f:4 (Call new C:0 3 "four"))
+  (Call f (Call new C 3 "four"))
   (Error)
   #void)
 error `var { a as d } = new C(5, "six")`: Malformed assignment
@@ -610,11 +585,11 @@ let v = do { 1 } while (false);
 console.log("${v}");
 --- settled
 (Block
-  (Var ^i:0 1)
+  (Var ^i 1)
   (Loop
-    (Block (Call (Call . console \log) (Call cat "Done " i:0)) #void)
+    (Block (Call (Call . console \log) (Call cat "Done " i)) #void)
     (If
-      (Call >= (Block (Let ^t#3 i:0) (Assign i:0 (Call - t#3 1)) t#3) 0)
+      (Call >= (Block (Let ^t#1 i) (Assign i (Call - t#1 1)) t#1) 0)
       (Block)
       (Break @`do {\n  console.log("Done…e (i-- >= 0)`)))
   (Loop
@@ -624,32 +599,30 @@ console.log("${v}");
       (Call (Call . console \log) "Not done")
       #void)
     (If false (Block) (Break @`do {\n  console.log("Done…hile (false)`)))
-  (Var ^n:1 0)
+  (Var ^n 0)
   (Block
     (Loop
       (Block
-        (Assign n:1 (Call + n:1 1))
+        (Assign n (Call + n 1))
         (Loop
           (Block
             (If
-              (Call == n:1 2)
+              (Call == n 2)
               (Block
                 (Continue @`do {\n  n += 1;\n  do {\n  …while (true)`)
                 #void)
               (Block))
             (If
-              (Call == n:1 4)
+              (Call == n 4)
               (Block (Break @`outer: do {\n  n += 1;\n  …while (true)`) #void)
               (Block))
-            (Call (Call . console \log) (Call cat "n " n:1))
+            (Call (Call . console \log) (Call cat "n " n))
             #void)
           (If false (Block) (Break @`do {\n    if (n == 2) { c…hile (false)`)))
         #void)
       (If true (Block) (Break @`do {\n  n += 1;\n  do {\n  …while (true)`))))
-  (Let
-    ^v:2
-    (Loop (Block 1) (If false (Block) (Break @`do { 1 } while (false)`))))
-  (Call (Call . console \log) (Call cat v:2))
+  (Let ^v (Loop (Block 1) (If false (Block) (Break @`do { 1 } while (false)`))))
+  (Call (Call . console \log) (Call cat v))
   #void)
 error `do { 1 } while (false)`: Void expressions cannot be used as values
 error `v`#2: Void expressions cannot be used as values
@@ -674,18 +647,18 @@ console.log(f(1));
 --- settled
 (Block
   (Let
-    ^f:0
+    ^f
     (Fn
-      (Let ^x:1 Int)
+      (Let ^x Int)
       String
       (Block
         (Block
           (If
-            (Call == x:1 0)
+            (Call == x 0)
             "zero"
-            (If (If (Error) #true (Call == x:1 2)) "pattern" "other"))))))
-  (Call (Call . console \log) (Call f:0 0))
-  (Call (Call . console \log) (Call f:0 1))
+            (If (If (Error) #true (Call == x 2)) "pattern" "other"))))))
+  (Call (Call . console \log) (Call f 0))
+  (Call (Call . console \log) (Call f 1))
   #void)
 error `case word(1)`: Not supported yet: case patterns, which need types
 log zero
@@ -713,7 +686,7 @@ console.log("""
   );
 --- settled
 (Block
-  (Let ^guests:0 (Call list "Hilo, HI" "you"))
+  (Let ^guests (Call list "Hilo, HI" "you"))
   (Call
     (Call . console \log)
     (Block
@@ -723,12 +696,12 @@ console.log("""
         (Loop
           (Block
             (Call
-              (Call . guests:0 \forEach)
+              (Call . guests \forEach)
               (Fn
-                (Let ^guest:2)
+                (Let ^guest)
                 (Block
                   (Call (Call . accumulator#1 \append) ", and ")
-                  (Call (Call . accumulator#1 \append) (Call cat guest:2))
+                  (Call (Call . accumulator#1 \append) (Call cat guest))
                   #void)))
             (Break @`for (let guest of guests…ontent.\n  :}`)))
         (Call (Call . accumulator#1 \append) "!")
@@ -737,25 +710,25 @@ console.log("""
   (Call
     (Call . console \log)
     (Block
-      (Let ^accumulator#3 (Call new StringBuilder))
+      (Let ^accumulator#2 (Call new StringBuilder))
       (Block
-        (Call (Call . accumulator#3 \append) "a ")
-        (Call (Call . accumulator#3 \append) (Call cat null))
-        (Call (Call . accumulator#3 \append) " ")
-        (Call (Call . accumulator#3 \append) (Call cat 1.5))
-        (Call (Call . accumulator#3 \append) " \n")
-        (Let ^y:4 2)
+        (Call (Call . accumulator#2 \append) "a ")
+        (Call (Call . accumulator#2 \append) (Call cat null))
+        (Call (Call . accumulator#2 \append) " ")
+        (Call (Call . accumulator#2 \append) (Call cat 1.5))
+        (Call (Call . accumulator#2 \append) " \n")
+        (Let ^y 2)
         (If
-          (Call > y:4 1)
+          (Call > y 1)
           (Block
-            (Call (Call . accumulator#3 \append) "yes ")
-            (Call (Call . accumulator#3 \append) (Call cat y:4))
-            (Call (Call . accumulator#3 \append) "\n")
+            (Call (Call . accumulator#2 \append) "yes ")
+            (Call (Call . accumulator#2 \append) (Call cat y))
+            (Call (Call . accumulator#2 \append) "\n")
             #void)
-          (Block (Call (Call . accumulator#3 \append) "no\n") #void))
-        (Call (Call . accumulator#3 \append) "done")
+          (Block (Call (Call . accumulator#2 \append) "no\n") #void))
+        (Call (Call . accumulator#2 \append) "done")
         #void)
-      (Call (Call . accumulator#3 \toString))))
+      (Call (Call . accumulator#2 \toString))))
   #void)
 log Hello, World, and Hilo, HI, and you!
 log a null 1.5 
@@ -790,69 +763,69 @@ console.log(tag"""
 --- settled
 (Block
   (Class
-    ^Counted:0
-    (Var private ^n:4 Int 0)
+    ^Counted
+    (Var private ^n Int 0)
     (Method
-      ^append:5
-      (Fn (Let ^i:8 Int) Void (Block (Assign n:4 (Call + n:4 i:8)) #void)))
+      ^append
+      (Fn (Let ^i Int) Void (Block (Assign n (Call + n i)) #void)))
     (Method
-      ^appendSafe:6
+      ^appendSafe
       (Fn
-        (Let ^s:9 String)
+        (Let ^s String)
         Void
-        (Block (Call (Call . console \log) (Call cat "safe " s:9)) #void)))
-    (Get ^accumulated:7 (Fn Int (Block n:4))))
-  (Let ^counted:1 Counted:0)
+        (Block (Call (Call . console \log) (Call cat "safe " s)) #void)))
+    (Get ^accumulated (Fn Int (Block n))))
+  (Let ^counted Counted)
   (Call
     (Call . console \log)
     (Call
       cat
       (Block
-        (Let ^accumulator#10 (Call new Counted:0))
+        (Let ^accumulator#1 (Call new Counted))
         (Block
-          (Call (Call . accumulator#10 \appendSafe) "a")
-          (Call (Call . accumulator#10 \append) 6)
-          (Call (Call . accumulator#10 \appendSafe) ", ")
-          (Call (Call . accumulator#10 \append) 7)
-          (Call (Call . accumulator#10 \appendSafe) "\\n"))
-        (Call . accumulator#10 \accumulated))))
+          (Call (Call . accumulator#1 \appendSafe) "a")
+          (Call (Call . accumulator#1 \append) 6)
+          (Call (Call . accumulator#1 \appendSafe) ", ")
+          (Call (Call . accumulator#1 \append) 7)
+          (Call (Call . accumulator#1 \appendSafe) "\\n"))
+        (Call . accumulator#1 \accumulated))))
   (Call
     (Call . console \log)
     (Call
       cat
       (Block
-        (Let ^accumulator#11 (Call new counted:1))
+        (Let ^accumulator#2 (Call new counted))
         (Block
-          (Call (Call . accumulator#11 \appendSafe) "Zero: ")
-          (Call (Call . accumulator#11 \append) 0)
-          (Call (Call . accumulator#11 \appendSafe) "\n")
+          (Call (Call . accumulator#2 \appendSafe) "Zero: ")
+          (Call (Call . accumulator#2 \append) 0)
+          (Call (Call . accumulator#2 \appendSafe) "\n")
           (Loop
             (Block
               (Call
                 (Call . (Call list 2 3) \forEach)
                 (Fn
-                  (Let ^n:12)
+                  (Let ^n~2)
                   (Block
-                    (Call (Call . accumulator#11 \appendSafe) " ")
-                    (Call (Call . accumulator#11 \append) n:12)
+                    (Call (Call . accumulator#2 \appendSafe) " ")
+                    (Call (Call . accumulator#2 \append) n~2)
                     #void)))
               (Break @`for (let n of [2, 3]) {\n    ~ ${n}\n  : }`)))
-          (Call (Call . accumulator#11 \appendSafe) "F\\our: ")
-          (Call (Call . accumulator#11 \append) 5)
+          (Call (Call . accumulator#2 \appendSafe) "F\\our: ")
+          (Call (Call . accumulator#2 \append) 5)
           #void)
-        (Call . accumulator#11 \accumulated))))
+        (Call . accumulator#2 \accumulated))))
   (Let
-    ^tag:2
+    ^tag
     (Fn
-      (Let ^parts:13 (Call <> List String))
-      (Let ^values:14 (Call <> List Int))
+      (Let ^parts (Call <> List String))
+      (Let ^values (Call <> List Int))
       String
       (Block
         (Call
-          (Call . parts:13 \join)
+          (Call . parts \join)
           "|"
-          (Fn (Let ^s:15 String) String (Block s:15))))))
-  (Call (Call . console \log) (Call tag:2 (Call list "a" "b") (Call list 1)))
+          (Fn (Let ^s~2 String) String (Block s~2))))))
+  (Call (Call . console \log) (Call tag (Call list "a" "b") (Call list 1)))
   (Call (Call . console \log) (Error))
   #void)
 error `tag"""\n  : if (true) {\n …1}b\n  : }\n  `: Not supported yet: statements in strings with a function tag

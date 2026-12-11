@@ -6,9 +6,9 @@ let f(x: Int): Int { g(x) + 1 }
 let g(x: Int): Int { x * 2 }
 --- settled
 (Block
-  (Let ^g:1 (Fn (Let ^x:3 Int) Int (Block (Call * x:3 2))))
-  (Let ^f:0 (Fn (Let ^x:2 Int) Int (Block (Call + (Call g:1 x:2) 1))))
-  (Call (Call . console \log) (Call (Call . (Call f:0 1) \toString))))
+  (Let ^g (Fn (Let ^x Int) Int (Block (Call * x 2))))
+  (Let ^f (Fn (Let ^x~2 Int) Int (Block (Call + (Call g x~2) 1))))
+  (Call (Call . console \log) (Call (Call . (Call f 1) \toString))))
 log 3
 
 === inner declarations shadow outer ones
@@ -20,9 +20,9 @@ do {
 console.log(x.toString());
 --- settled
 (Block
-  (Let ^x:0 1)
-  (Block (Let ^x:1 "inner") (Call (Call . console \log) x:1) #void)
-  (Call (Call . console \log) (Call (Call . x:0 \toString)))
+  (Let ^x 1)
+  (Block (Let ^x~2 "inner") (Call (Call . console \log) x~2) #void)
+  (Call (Call . console \log) (Call (Call . x \toString)))
   #void)
 log inner
 log 1
@@ -36,16 +36,16 @@ let f(): Void {
 f();
 --- settled
 (Block
-  (Let ^x:0 1)
+  (Let ^x 1)
   (Let
-    ^f:1
+    ^f
     (Fn
       Void
       (Block
-        (Call (Call . console \log) (Call (Call . x:0 \toString)))
-        (Let ^x:2 2)
+        (Call (Call . console \log) (Call (Call . x \toString)))
+        (Let ^x~2 2)
         #void)))
-  (Call f:1)
+  (Call f)
   #void)
 log 1
 
@@ -70,10 +70,10 @@ let r = new Queue<Int>();
 let b: BitVector = new BitVector(1);
 --- settled
 (Block
-  (Let ^q:0 (Call <> (Error) Int) (Call new (Call <> (Error) Int)))
-  (Let ^v:1 (Call new (Error) 8))
-  (Let ^r:2 (Call new (Call <> (Error) Int)))
-  (Let ^b:3 (Error) (Call new (Error) 1))
+  (Let ^q (Call <> (Error) Int) (Call new (Call <> (Error) Int)))
+  (Let ^v (Call new (Error) 8))
+  (Let ^r (Call new (Call <> (Error) Int)))
+  (Let ^b (Error) (Call new (Error) 1))
   #void)
 error `Deque`#1: Deque has not been declared; it's std's Queue now: add `let { Queue } = import("std/collections");`
 error `Deque`#2: Deque has not been declared; it's std's Queue now: add `let { Queue } = import("std/collections");`
@@ -89,11 +89,11 @@ let BitVector = "bits";
 console.log("${new Deque().n} ${BitVector}");
 --- settled
 (Block
-  (Class ^Deque:0 (Let ^n:3 Int 1))
-  (Let ^BitVector:1 "bits")
+  (Class ^Deque (Let ^n Int 1))
+  (Let ^BitVector "bits")
   (Call
     (Call . console \log)
-    (Call cat (Call . (Call new Deque:0) \n) " " BitVector:1))
+    (Call cat (Call . (Call new Deque) \n) " " BitVector))
   #void)
 log 1 bits
 
@@ -113,8 +113,8 @@ let f(if: Int): Int { if + 1 }
 console.log(f(1).toString());
 --- settled
 (Block
-  (Let ^f:0 (Fn (Let ^if:1 Int) Int (Block (Call + if:1 1))))
-  (Call (Call . console \log) (Call (Call . (Call f:0 1) \toString)))
+  (Let ^f (Fn (Let ^if Int) Int (Block (Call + if 1))))
+  (Call (Call . console \log) (Call (Call . (Call f 1) \toString)))
   #void)
 log 2
 
@@ -124,7 +124,7 @@ do {
   let if = 3;
 }
 --- settled
-(Block (Block (Let ^x:0 (If true (Block 1) (Block 2))) (Let ^if:1 3) #void))
+(Block (Block (Let ^x (If true (Block 1) (Block 2))) (Let ^if 3) #void))
 
 === a function declared after a statement whose macro name it would shadow
 do {
@@ -135,7 +135,7 @@ do {
 (Block
   (Block
     (If true (Block (Call (Call . console \log) "macro")) (Block))
-    (Let ^if:0 (Fn Int (Block 3)))))
+    (Let ^if (Fn Int (Block 3)))))
 error `if`#1: if is declared after a use that it would shadow
 log macro
 
@@ -146,13 +146,13 @@ console.log(add2(3).toString());
 --- settled
 (Block
   (Let
-    ^adder:0
+    ^adder
     (Fn
-      (Let ^n:2 Int)
+      (Let ^n Int)
       (Call FnType Int Int)
-      (Block (Fn (Let ^x:3 Int) Int (Block (Call + x:3 n:2))))))
-  (Let ^add2:1 (Call adder:0 2))
-  (Call (Call . console \log) (Call (Call . (Call add2:1 3) \toString)))
+      (Block (Fn (Let ^x Int) Int (Block (Call + x n))))))
+  (Let ^add2 (Call adder 2))
+  (Call (Call . console \log) (Call (Call . (Call add2 3) \toString)))
   #void)
 log 5
 
@@ -166,33 +166,30 @@ f();
 --- settled
 (Block
   (Let
-    ^f:0
+    ^f
     (Fn
       Void
       (Block
         (Let
-          ^even:1
+          ^even
           (Fn
-            (Let ^n:3 Int)
+            (Let ^n Int)
             Boolean
             (Block
-              (If
-                (Call == n:3 0)
-                (Block true)
-                (Block (Call odd:2 (Call - n:3 1)))))))
+              (If (Call == n 0) (Block true) (Block (Call odd (Call - n 1)))))))
         (Let
-          ^odd:2
+          ^odd
           (Fn
-            (Let ^n:4 Int)
+            (Let ^n~2 Int)
             Boolean
             (Block
               (If
-                (Call == n:4 0)
+                (Call == n~2 0)
                 (Block false)
-                (Block (Call even:1 (Call - n:4 1)))))))
-        (Call (Call . console \log) (Call (Call . (Call even:1 10) \toString)))
+                (Block (Call even (Call - n~2 1)))))))
+        (Call (Call . console \log) (Call (Call . (Call even 10) \toString)))
         #void)))
-  (Call f:0)
+  (Call f)
   #void)
 log true
 
@@ -204,11 +201,11 @@ y = 3;
 console.log("${x} ${y}");
 --- settled
 (Block
-  (Let ^x:0 1)
+  (Let ^x 1)
   2
-  (Let ^y:1 Int)
-  (Assign y:1 3)
-  (Call (Call . console \log) (Call cat x:0 " " y:1))
+  (Let ^y Int)
+  (Assign y 3)
+  (Call (Call . console \log) (Call cat x " " y))
   #void)
 error `x`#2: Cannot assign to x, which is not a var
 log 1 3
@@ -218,5 +215,5 @@ let b: Boolean = true;
 let s: String = "s";
 let n: Nope = 1;
 --- settled
-(Block (Let ^b:0 Boolean true) (Let ^s:1 String "s") (Let ^n:2 (Error) 1) #void)
+(Block (Let ^b Boolean true) (Let ^s String "s") (Let ^n (Error) 1) #void)
 error `Nope`: Nope has not been declared
