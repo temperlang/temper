@@ -1146,3 +1146,44 @@ console.log("${same(1, 1)} ${same("a", "b")}");
 log hi
 log there
 log true false
+
+=== `===` and `!==` are reference identity, which no type supports yet
+// Not Kotlin Temper's, which read `a === b` as `a = a == b`, as `a += b`
+// is `a = a + b`. Each use is an error naming the operand's type, the
+// other operand's for `null === x`, and suggesting `==` or `!=`.
+class C(public x: Int) {}
+let f(xs: List<String>, c: C, d: C, s: String?): Boolean {
+  var b = true;
+  let e = false;
+  b === e;
+  if (xs.length === 0) { return true }
+  if (c !== d) { return true }
+  if (null === s) { return true }
+  b
+}
+--- settled
+(Block
+  (Class ^C:0 (Param ^x:3 Int))
+  (Let
+    ^f:1
+    (Fn
+      (Let ^xs:4 (Call <> List String))
+      (Let ^c:5 C:0)
+      (Let ^d:6 C:0)
+      (Let ^s:7 (Call ? String))
+      Boolean
+      (Block
+        (Var ^b:8 true)
+        (Let ^e:9 false)
+        (Call === b:8 e:9)
+        (If
+          (Call === (Call . xs:4 \length) 0)
+          (Block (Return @237 true))
+          (Block))
+        (If (Call !== c:5 d:6) (Block (Return @237 true)) (Block))
+        (If (Call === null s:7) (Block (Return @237 true)) (Block))
+        b:8))))
+error 331..338: Boolean does not support `===`, which compares references; use `==` to compare values
+error 346..361: Int32 does not support `===`, which compares references; use `==` to compare values
+error 385..392: C does not support `!==`, which compares references; use `!=` to compare values
+error 416..426: String? does not support `===`, which compares references; use `==` to compare values

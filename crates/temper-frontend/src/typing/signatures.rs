@@ -397,6 +397,33 @@ impl Settle {
         }
     }
 
+    /// Reports `a === b` or `a !== b`. They're for reference identity,
+    /// which no type supports yet, so the message suggests `==` or `!=`,
+    /// which is likely what was meant. Once types can opt into reference
+    /// identity, this is where an operand's type would be checked for it.
+    pub(super) fn check_reference_identity(
+        &mut self,
+        call: NodeId,
+        f: Function,
+        args: &[NodeId],
+    ) {
+        let (op, instead) = match f {
+            Function::NotSame => ("!==", "!="),
+            _ => ("===", "=="),
+        };
+        // The first operand's type, or the second's for `null === x`.
+        let mut ty = None;
+        for &arg in args {
+            let t = self.known_type(arg);
+            if t != UNKNOWN && t != NULL {
+                ty = Some(self.show(t));
+                break;
+            }
+        }
+        let span = self.lib.tree.span(call);
+        self.lib.report(Level::Error, Message::NoReferenceIdentity(ty, op, instead), span);
+    }
+
     /// Whether a callee is `console.log`.
     pub(super) fn is_console_log(&self, callee: NodeId) -> bool {
         let tree = &self.lib.tree;

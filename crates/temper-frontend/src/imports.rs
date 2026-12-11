@@ -129,7 +129,7 @@ impl Settle {
         };
         let target = self.lib.module_at(&dir);
         let Some(target) = target.filter(|&t| t != from) else {
-            self.error(decl, Message::ImportFailed(path));
+            self.error(decl, self.import_failed(&dir, path));
             return Ok(None);
         };
         let target_scope = self.modules[target.0 as usize];
@@ -342,6 +342,16 @@ impl Settle {
 
     /// Expands a bare `import(path)` call, giving whether `path` was a
     /// string, and reporting a module that didn't load.
+    /// Why an import of `path`, from `dir`, failed: through a link, or
+    /// for want of a module there.
+    fn import_failed(&self, dir: &str, path: String) -> Message {
+        if self.lib.linked_imports.iter().any(|d| d == dir) {
+            Message::ImportThroughLink(path)
+        } else {
+            Message::ImportFailed(path)
+        }
+    }
+
     pub(crate) fn bare_import(&mut self, call: NodeId, path: NodeId) -> bool {
         let Some(Value::String(path)) = self.lib.value(path) else {
             return false;
@@ -354,7 +364,8 @@ impl Settle {
             return true;
         };
         if self.lib.module_at(&dir).is_none_or(|m| m == from) {
-            self.error(call, Message::ImportFailed(path));
+            let message = self.import_failed(&dir, path);
+            self.error(call, message);
             return true;
         }
         self.rewrite(call, NodeKind::Block, 0, &[]);

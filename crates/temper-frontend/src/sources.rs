@@ -130,16 +130,14 @@ impl Sources {
         Ok(entries)
     }
 
-    /// A directory's path with links resolved, from the first layer on
-    /// disk that has it, or `None` from other layers, whose paths are
-    /// already their own. Scans use it to see a directory again through
-    /// a link, so a link to an ancestor doesn't loop.
-    pub fn real_dir(&self, dir: &str) -> Option<String> {
-        (self.layers_for(dir).into_iter()).find_map(|(source, start)| match source {
-            Source::Disk(base) => fs::canonicalize(on_disk(base, &dir[start..]))
-                .ok()
-                .map(|p| p.to_string_lossy().into_owned()),
-            _ => None,
+    /// Whether a path is a symbolic link in a layer on disk. The
+    /// compiler doesn't follow links ([`Source::list`]), so a caller
+    /// that reaches a path other than by listing checks with this.
+    pub fn is_link(&self, path: &str) -> bool {
+        (self.layers_for(path).into_iter()).any(|(source, start)| match source {
+            Source::Disk(base) => fs::symlink_metadata(on_disk(base, &path[start..]))
+                .is_ok_and(|m| m.file_type().is_symlink()),
+            _ => false,
         })
     }
 
@@ -191,19 +189,23 @@ impl Source {
 
     fn list(&self, dir: &str) -> io::Result<Vec<Entry>> {
         match self {
-            // A symlink to a directory is one, as a library linked into a
-            // work root is: `fs::metadata` follows links, where the entry's
-            // own type doesn't. A broken link is neither.
+            // Symbolic links aren't listed, whether to files or to
+            // directories, so the compiler never follows one: a link in a
+            // cloned library could otherwise lead it anywhere on disk,
+            // outside the work root. An entry's own type is the link's,
+            // where `fs::metadata` would follow it. Libraries from
+            // elsewhere come into a work root as directories, for example
+            // as Git submodules.
             Source::Disk(base) => Ok(fs::read_dir(on_disk(base, dir))?
                 .filter_map(|e| {
                     let e = e.ok()?;
                     let file_type = e.file_type().ok()?;
-                    let is_dir = file_type.is_dir()
-                        || (file_type.is_symlink()
-                            && fs::metadata(e.path()).is_ok_and(|m| m.is_dir()));
+                    if file_type.is_symlink() {
+                        return None;
+                    }
                     Some(Entry {
                         name: e.file_name().into_string().ok()?,
-                        is_dir,
+                        is_dir: file_type.is_dir(),
                     })
                 })
                 .collect()),

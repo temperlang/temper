@@ -941,6 +941,32 @@ fn build_needs_libraries_with_names_of_their_own() {
     let _ = fs::remove_dir_all(&empty);
 }
 
+/// The compiler doesn't follow symbolic links: a library linked into
+/// the work root isn't built, and importing it, by a relative path
+/// through the link, fails saying why.
+#[test]
+#[cfg(unix)]
+fn build_does_not_follow_links() {
+    let files = [("src/app.temper", "let { x } = import(\"../lib/shared\");\nexport let y = x;\n")];
+    with_library("build-links", &files, |dir| {
+        let shared = format!("{dir}-shared");
+        fs::create_dir_all(&shared).unwrap();
+        fs::write(
+            format!("{shared}/config.temper.md"),
+            "    export let name = \"shared\";\n",
+        )
+        .unwrap();
+        fs::write(format!("{shared}/shared.temper"), "export let x = 1;\n").unwrap();
+        fs::create_dir_all(format!("{dir}/lib")).unwrap();
+        std::os::unix::fs::symlink(&shared, format!("{dir}/lib/shared")).unwrap();
+        let (code, _, err) = tempest(&["build", "-w", dir, "-b", "py"]);
+        let _ = fs::remove_dir_all(&shared);
+        assert_eq!(code, 1, "{err}");
+        assert!(err.contains("Import of ../lib/shared failed: it goes through a symbolic link"), "{err}");
+        assert!(!Path::new(&format!("{dir}/temper.out/py/shared")).exists());
+    });
+}
+
 /// Each backend's config class names its packages, whichever backends
 /// a build is for; flat keys (`pyName`) are ordinary values.
 #[test]

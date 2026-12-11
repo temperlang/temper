@@ -53,7 +53,6 @@
 use crate::ignore::{self, IgnoreFile};
 use crate::library::{Library, normalize};
 use crate::sources::{Entry, Sources};
-use std::collections::HashSet;
 use std::path::Path;
 use temper_syntax::lex::SourceKind;
 
@@ -377,19 +376,11 @@ pub fn find_libraries_ignoring(
     let root = normalize(&slashed(root));
     let mut libraries = Vec::new();
     let mut ignores = ignores_above(sources, &root);
-    // A link to a directory the work root is in, as `..`, `~`, or `/`,
-    // would scan everything around the root, so the root's ancestors
-    // count as seen. A link to a library elsewhere is still followed.
-    let seen = (sources.real_dir(&root).iter())
-        .flat_map(|real| std::path::Path::new(real).ancestors().skip(1))
-        .map(|p| p.to_string_lossy().into_owned())
-        .collect();
     let mut scanning = Scan {
         sources,
         libraries: &mut libraries,
         ignores: &mut ignores,
         extra,
-        seen,
     };
     scanning.scan(&root, None);
     for library in &mut libraries {
@@ -522,9 +513,6 @@ struct Scan<'a> {
     libraries: &'a mut Vec<LibrarySources>,
     ignores: &'a mut Vec<IgnoreFile>,
     extra: Option<&'a IgnoreFile>,
-    /// The directories scanned, with links resolved, so that a link to
-    /// one already scanned, such as an ancestor, isn't followed again.
-    seen: HashSet<String>,
 }
 
 impl Scan<'_> {
@@ -534,11 +522,6 @@ impl Scan<'_> {
     /// list.
     fn scan(&mut self, dir: &str, library: Option<usize>) {
         let sources = self.sources;
-        if let Some(real) = sources.real_dir(dir) {
-            if !self.seen.insert(real) {
-                return;
-            }
-        }
         let mut entries = sources.list(dir).unwrap_or_default();
         let mut own = 0;
         for name in IGNORE_FILES {
@@ -696,6 +679,11 @@ pub fn load_imports(sources: &Sources, library: &mut Library) {
             return;
         }
         for dir in missing {
+            if through_link(sources, library, &dir) {
+                library.linked_imports.push(dir.clone());
+                tried.push(dir);
+                continue;
+            }
             // The module's files, sorted, leaving out those that can't
             // be read.
             let entries = sources.list(&dir).unwrap_or_default();
@@ -708,6 +696,28 @@ pub fn load_imports(sources: &Sources, library: &mut Library) {
             tried.push(dir);
         }
     }
+}
+
+/// Whether an import's directory is reached through a symbolic link,
+/// which the compiler doesn't follow ([`Sources::list`]'s disk layers
+/// leave links out). Directories already loaded, and libraries' roots,
+/// were found without following any, so only the parts of `dir` below
+/// the deepest of them that it shares are checked: `../lib/x` from
+/// `app/src` checks `app/lib` and `app/lib/x`, whatever is above `app`.
+fn through_link(sources: &Sources, library: &Library, dir: &str) -> bool {
+    let parts: Vec<&str> = dir.split('/').collect();
+    let shared = |known: &str| {
+        (known.split('/').zip(&parts))
+            .take_while(|(a, b)| a == *b)
+            .count()
+    };
+    let known = (library.modules.iter().map(|m| m.dir.as_str()))
+        .chain(library.libraries.iter().map(|(_, root)| root.as_str()));
+    let from = known.map(shared).max().unwrap_or(0);
+    (from.max(1)..=parts.len()).any(|n| {
+        let path = parts[..n].join("/");
+        !path.is_empty() && sources.is_link(&path)
+    })
 }
 
 /// Whether a file name is a Temper source's.
@@ -755,13 +765,13 @@ pub fn slashed(path: &str) -> String {
 mod tests {
     use super::*;
 
-    /// A library linked into a work root is one of its libraries, as a
-    /// directory is, and a link back to the root, or to a directory the
-    /// root is in, isn't followed, so a library beside the root isn't
-    /// found through it.
+    /// The compiler doesn't follow symbolic links: a link to a library,
+    /// to a source file, to the work root, or to a directory the root is
+    /// in, isn't scanned, so only the libraries really under the root are
+    /// found, with only their own files.
     #[test]
     #[cfg(unix)]
-    fn finds_libraries_through_links() {
+    fn does_not_follow_links() {
         use std::os::unix::fs::symlink;
         let dir = std::env::temp_dir().join(format!("tempest-links-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
@@ -771,21 +781,18 @@ mod tests {
         std::fs::create_dir_all(&shared).unwrap();
         let config = |name: &str| format!("    export let name = \"{name}\";\n");
         std::fs::write(app.join("src/config.temper.md"), config("app")).unwrap();
+        std::fs::write(app.join("src/app.temper"), "export let y = 2;").unwrap();
         std::fs::write(shared.join("config.temper.md"), config("shared")).unwrap();
         std::fs::write(shared.join("shared.temper"), "export let x = 1;").unwrap();
-        let beside = dir.join("beside");
-        std::fs::create_dir_all(&beside).unwrap();
-        std::fs::write(beside.join("config.temper.md"), config("beside")).unwrap();
         symlink(&shared, app.join("lib/shared")).unwrap();
+        symlink(shared.join("shared.temper"), app.join("src/linked.temper")).unwrap();
         symlink(&app, app.join("src/loop")).unwrap();
         symlink(&dir, app.join("src/up")).unwrap();
         let root = app.to_string_lossy().into_owned();
         let found = find_libraries(&Sources::standard(), &root, &Default::default());
         let roots: Vec<&str> = found.iter().map(|l| l.root.as_str()).collect();
-        assert_eq!(roots, [format!("{root}/lib/shared"), format!("{root}/src")]);
-        let names: Vec<&str> = found.iter().map(|l| l.config.name.as_str()).collect();
-        assert_eq!(names, ["shared", "app"]);
-        assert_eq!(found[0].files, [format!("{root}/lib/shared/shared.temper")]);
+        assert_eq!(roots, [format!("{root}/src")]);
+        assert_eq!(found[0].files, [format!("{root}/src/app.temper")]);
         let _ = std::fs::remove_dir_all(&dir);
     }
 

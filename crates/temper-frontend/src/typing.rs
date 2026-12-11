@@ -621,7 +621,7 @@ impl Settle {
     ) -> Result<TypeId, Fact> {
         use Function::*;
         Ok(match f {
-            Lt | Le | Gt | Ge | Eq | Ne | Not | Is => BOOLEAN,
+            Lt | Le | Gt | Ge | Eq | Ne | Same | NotSame | Not | Is => BOOLEAN,
             Cmp => INT32,
             Cat => STRING,
             Panic => NEVER,
@@ -1603,6 +1603,9 @@ impl Settle {
                     TypeData::Fn { params, .. } => params.clone(),
                     _ => return,
                 }
+            }
+            Some(Builtin::Function(f @ (Function::Same | Function::NotSame))) => {
+                return self.check_reference_identity(node, f, args);
             }
             Some(Builtin::Function(f)) => return self.check_builtin_call(f, args),
             Some(_) => return,

@@ -20,8 +20,13 @@
 //! Where Kotlin's grammar parses a whole operand only to fail after it,
 //! which takes exponential time with nesting, some productions check the
 //! failing condition first, with the same results: `prefix`, `infix`,
-//! `tagged_string` and `decoration`. `Expr`s nest at most [`MAX_DEPTH`]
-//! deep, to stay within the stack.
+//! `tagged_string` and `decoration`. Those checks don't help when the
+//! failure is deep inside the operand, as in `f<>"a""b""c"`, where `f<>`
+//! can't be an `Expr` and each string nests the call around it once more,
+//! so `Expr` also remembers the positions where it failed and fails there
+//! again at once (except near [`MAX_DEPTH`], where failing depends on the
+//! depth too). `Expr`s nest at most [`MAX_DEPTH`] deep, to stay within the
+//! stack.
 
 use crate::adapt::CommentKind;
 use crate::ast::{Builtin, Message, Value};
@@ -192,6 +197,13 @@ pub(crate) struct Grammar {
     counters: Vec<u32>,
     /// How many `Expr`s are being matched, to stay within the stack.
     depth: u32,
+    /// Positions where `Expr` failed, so that alternatives that each try
+    /// the same operand, like `TaggedString` and `Call` on a callee, don't
+    /// take exponential time when it can't be an `Expr`.
+    pub expr_failed: std::collections::HashSet<usize>,
+    /// Times `too_deep` ran, since a failure near the depth limit depends
+    /// on the depth, not only the position.
+    too_deep_count: u32,
     sym: Symbols,
 }
 
@@ -261,6 +273,8 @@ impl Grammar {
             names,
             comments,
             counters: Vec::new(),
+            expr_failed: Default::default(),
+            too_deep_count: 0,
             depth: 0,
             sym,
         }
@@ -2044,15 +2058,23 @@ impl Grammar {
         if self.depth >= MAX_DEPTH {
             return self.too_deep(p);
         }
+        if self.expr_failed.contains(&p) {
+            return None;
+        }
+        let deep = self.too_deep_count;
         self.depth += 1;
         let result = self.expr_alternatives(p);
         self.depth -= 1;
+        if result.is_none() && self.too_deep_count == deep {
+            self.expr_failed.insert(p);
+        }
         result
     }
 
     /// An operand nested too deeply to parse without running out of stack,
     /// as an error. Kotlin overflows its stack well before this depth.
     fn too_deep(&mut self, p: usize) -> R {
+        self.too_deep_count += 1;
         if self.part(p).is_none_or(|part| part.kind == PartKind::Close) {
             return None;
         }

@@ -388,6 +388,7 @@ fn run(
     json: bool,
 ) -> NodeId {
     g.parts.clear();
+    g.expr_failed.clear();
     g.events.clear();
     match node {
         Some(node) => flatten(parsed, node, &mut g.parts),

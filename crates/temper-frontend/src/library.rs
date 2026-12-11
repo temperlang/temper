@@ -108,6 +108,9 @@ pub enum Message {
     WildcardWithoutImport,
     /// `import` of a module that isn't there, or isn't supported yet.
     ImportFailed(String),
+    /// `import` of a module through a symbolic link, which the compiler
+    /// doesn't follow.
+    ImportThroughLink(String),
     /// Importing a name the module doesn't export: the module, the name,
     /// and an export of a similar name, if there's one.
     NotExported(String, String, Option<String>),
@@ -265,6 +268,10 @@ pub enum Message {
     /// signature" against `Int32`'s variant; this is the wording of
     /// temperlang/temper#515.
     NoSuchOperator(String, String, &'static str),
+    /// `===` or `!==`, reference identity, which no type supports yet: the
+    /// first operand's type, if typing knows it, the operator as written,
+    /// and the value comparison to use instead, `==` or `!=`.
+    NoReferenceIdentity(Option<String>, &'static str, &'static str),
     /// A method a class inherits from more than one supertype, none
     /// overriding the others: the inputs, `this` first, and each one's
     /// signature. Kotlin's `NoCalleeMatching`.
@@ -419,6 +426,11 @@ impl Message {
             Message::MultipleRenames => "Extra rename not allowed".into(),
             Message::WildcardWithoutImport => "Wildcard destructure allowed only for import".into(),
             Message::ImportFailed(path) => format!("Import of {path} failed"),
+            Message::ImportThroughLink(path) => format!(
+                "Import of {path} failed: it goes through a symbolic link, which Temper \
+                 doesn't follow; put the library in the work root as a directory, such as \
+                 a Git submodule"
+            ),
             Message::NotExported(module, name, similar) => match similar {
                 Some(similar) => {
                     format!("{module} does not export symbol {name}; did you mean {similar}?")
@@ -580,6 +592,13 @@ impl Message {
             Message::NoSuchOperator(ty, op, method) => format!(
                 "{ty} does not support infix `{op}`; give it a method marked `@operator(\"{method}\")`"
             ),
+            Message::NoReferenceIdentity(Some(ty), op, instead) => format!(
+                "{ty} does not support `{op}`, which compares references; \
+                 use `{instead}` to compare values"
+            ),
+            Message::NoReferenceIdentity(None, op, instead) => format!(
+                "Temper has no `{op}` for comparing references; use `{instead}` to compare values"
+            ),
             Message::TypeFormalBound(formal, actual, bound) => format!(
                 "Type formal <{formal}> cannot bind to {actual} which does not fit upper bounds [{bound}]"
             ),
@@ -714,6 +733,10 @@ pub struct Library {
     /// Temper checkout's `lib/std` or a copy of the built-in std
     /// ([`crate::project::load_library`]): [`Library::std_root`].
     pub std_dir: Option<String>,
+    /// Directories that imports name but that weren't loaded because
+    /// they're reached through a symbolic link
+    /// ([`crate::project::load_imports`]).
+    pub linked_imports: Vec<String>,
     /// A module, by its directory, whose relative imports resolve from
     /// another directory: the REPL's inputs', from the current one.
     pub relative_from: Option<(String, String)>,
