@@ -1,13 +1,16 @@
 //! `temper fmt`: lays out Temper source in one canonical way.
 //!
-//! The formatter keeps every token as written, and every line break
-//! outside bracketed lists and blocks, and rewrites only the space
-//! between tokens: indentation, spacing on a line, trailing space and
-//! blank lines. The rules, with examples, are in `docs/tools/fmt.md`; the
-//! design and its history, in `notes/fmt.md`.
+//! The formatter keeps every token as written, but for the `;`s that
+//! end no statement, which it removes (#698's `no-empty-statements`), and
+//! every line break outside bracketed lists and blocks, and rewrites only
+//! the space between tokens: indentation, spacing on a line, trailing
+//! space and blank lines. The rules, with examples, are in
+//! `docs/tools/fmt.md`; the design and its history, in `notes/fmt.md`.
 //!
 //! How it works:
 //!
+//! - `without_extra_semicolons` removes the `;`s that the grammar step
+//!   reports as extra, checking that its tree stays the same.
 //! - `code_ranges` finds the code to format: the whole of a `.temper`
 //!   file, or a `.temper.md` file's Temper code blocks, with their margins.
 //! - `Formatter::new` finds per-token facts in a few passes over the
@@ -20,8 +23,9 @@
 //!   indentation. Multi-line block comments move as units
 //!   (`comment_move`); doc comments get their gutter (`doc_frame`).
 //! - [`check_same`] parses the result again, and it must have the same
-//!   tokens, comments (`comment_shape`), parse tree and markdown prose;
-//!   if not, the formatter refuses rather than change meaning.
+//!   tokens, comments (`comment_shape`), parse tree and markdown prose,
+//!   extra `;`s removed on both sides; if not, the formatter refuses
+//!   rather than change meaning.
 //!
 //! Files: `facts` (per-token facts from the parse tree), `formatter`
 //! (state and the main pass), `lists` (lists' and blocks' layouts),
@@ -38,9 +42,11 @@
 //! that constant per token (tested by `formatting_time_grows_linearly`
 //! and `indentation_stops_at_the_cap`).
 
+use crate::ast::{self, Message};
 use crate::lex::{SourceKind, Synthetic, Token, TokenKind};
 use crate::literate::{self, Kind};
 use crate::parse::{Parsed, parse};
+use crate::print::write_ast_trees;
 use std::fmt;
 
 use formatter::Formatter;
@@ -124,10 +130,49 @@ fn format_capped(parsed: &Parsed, kind: SourceKind, max_level: usize) -> Result<
     if let Some(why) = first_error(parsed) {
         return Err(FmtError::Unparseable(why));
     }
+    let stripped = without_extra_semicolons(parsed, kind)?;
+    let parsed = stripped.as_ref().unwrap_or(parsed);
     let ranges = code_ranges(parsed.source(), kind);
     let text = Formatter::new(parsed, &ranges, kind, max_level).run()?;
-    check_same(parsed, &text, kind)?;
+    check::same_parse(parsed, &parse(&text, kind), kind)?;
     Ok(text)
+}
+
+/// `parsed` without the `;`s that end no statement, which the grammar
+/// step reports as extra (#698's `no-empty-statements`), parsed again; or
+/// `None` if it has none. The grammar step's tree must stay the same.
+fn without_extra_semicolons(parsed: &Parsed, kind: SourceKind) -> Result<Option<Parsed>, FmtError> {
+    let before = ast::build(parsed);
+    let mut extra: Vec<usize> = (before.diagnostics().iter())
+        .filter(|d| d.message == Message::ExtraSemicolon)
+        .map(|d| d.span.start as usize)
+        .collect();
+    if extra.is_empty() {
+        return Ok(None);
+    }
+    extra.sort_unstable();
+    let unsafe_ = |why: &str| FmtError::Unsafe(why.to_string());
+    let source = parsed.source();
+    let mut text = String::with_capacity(source.len());
+    let mut at = 0;
+    for i in extra {
+        if source.get(i..i + 1) != Some(";") {
+            return Err(unsafe_("an extra `;` isn't one"));
+        }
+        text.push_str(&source[at..i]);
+        at = i + 1;
+    }
+    text.push_str(&source[at..]);
+    let again = parse(&text, kind);
+    let trees = |ast: &ast::Ast| {
+        let mut out = String::new();
+        write_ast_trees(ast, 80, &mut out);
+        out
+    };
+    if trees(&before) != trees(&ast::build(&again)) {
+        return Err(unsafe_("removing extra `;`s changes the tree"));
+    }
+    Ok(Some(again))
 }
 
 /// Where the first `\r` not followed by `\n` is, if any. Editors and

@@ -532,12 +532,15 @@ f"foo\bar"
 === blockOfNop
 do {;}
 --- ast
-(Call do (Fun (Block #void)))
+(Call do (Fun (Block)))
+error 4..5: Extra `;`: remove it
 
 === blockOfNopNop
 do {; ;}
 --- ast
-(Call do (Fun (Block #void)))
+(Call do (Fun (Block)))
+error 4..5: Extra `;`: remove it
+error 6..7: Extra `;`: remove it
 
 === minimalWhileLoop
 while (b) {}
@@ -650,12 +653,14 @@ let gpp3co : D7
 === generatedTest2
 do { do { ; } ; }
 --- ast
-(Call do (Fun (Block (Call do (Fun (Block #void))) #void)))
+(Call do (Fun (Block (Call do (Fun (Block))) #void)))
+error 10..11: Extra `;`: remove it
 
 === generatedTest3
 ; 1
 --- ast
 1
+error 0..1: Extra `;`: remove it
 
 === generatedTest4
 let DMdS : vZ< hkKNZ9x , dzW , YrMi >
@@ -1447,6 +1452,7 @@ f();
 // Baz
 --- ast
 (Block (Call #REM "Foo" #null #false) (Call f) #void)
+error 19..20: Extra `;`: remove it
 
 === commentsDoNotInterruptTopLevels
 public /*annotations*/ f()

@@ -1237,7 +1237,6 @@ or *Float64*, then we use the lossless numeric syntax tree variant.
           doubleValue = numericTokenString.toFloat64();
         } orelse do {
           // Fall back to numeric token below
-          ;
         }
       }
 

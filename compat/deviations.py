@@ -19,6 +19,7 @@ REASONS = {
     "unclosed-fence": "fenced code that its container ends keeps its last line as code",
     "quoted-name": "only `nym` quotes a name, also before space and a backtick",
     "assignment-value": "a bare `=` as a value is an error, and an argument's is an assignment, not a named argument",
+    "extra-semicolon": "a `;` with no statement before it is an error, makes no `void`, and keeps no comment from the statement after it",
 }
 
 # What our parse and grammar step outputs show for bracket recovery.
@@ -66,6 +67,17 @@ def assignment_value(rust: list[str]) -> bool:
     return any(ASSIGNMENT_VALUE.match(line) for line in rust)
 
 
+# What our grammar step output shows for a `;` with no statement before it
+# (#698's `no-empty-statements`).
+EXTRA_SEMICOLON = re.compile(r"E\t\w+\tExtraSemicolon\t")
+
+
+def extra_semicolon(rust: list[str]) -> bool:
+    """Whether our output reports a `;` with no statement before it, which
+    Kotlin accepts as an empty statement."""
+    return any(EXTRA_SEMICOLON.match(line) for line in rust)
+
+
 def recovered(rust: list[str]) -> bool:
     """Whether our output shows bracket recovery, which Kotlin lacks."""
     return any(BRACKET_RECOVERY.match(line) for line in rust)
@@ -87,7 +99,16 @@ KNOWN = {
     "kotlin-lexer-tests.cases: multiSemis": "semi-semi",
     "kotlin-parse-tests.cases: colonsAroundFor": "semi-semi",
     "edge-cases.cases: semicolon runs": "semi-semi",
-    "edge-cases.cases: two semicolons side by side": "semi-semi",
+    "edge-cases.cases: two semicolons side by side: an extra `;` between statements, but not in for headers": "semi-semi",
+    "edge-cases.cases: an extra semicolon before a first statement, after a last, or alone in a block": "extra-semicolon",
+    "edge-cases.cases: a semicolon after a block statement ends it, and isn't extra": "extra-semicolon",
+    "edge-cases.cases: an extra semicolon starting a code block, the prose before it kept, but none across blocks ending in one (markdown)": "extra-semicolon",
+    "edge-cases.cases: no extra semicolon error after a statement that doesn't parse, and a comment before an extra one stays": "extra-semicolon",
+    "kotlin-build-tree-tests.cases: blockOfNop": "extra-semicolon",
+    "kotlin-build-tree-tests.cases: blockOfNopNop": "extra-semicolon",
+    "kotlin-build-tree-tests.cases: generatedTest2": "extra-semicolon",
+    "kotlin-build-tree-tests.cases: generatedTest3": "extra-semicolon",
+    "kotlin-build-tree-tests.cases: commentsDoNotCrossOverNopToOccupyResultPosition": "extra-semicolon",
     "metadata.cases: two semicolons before metadata": "semi-semi",
     # Kotlin reports a block lambda's second statement as garbage.
     "edge-cases.cases: missing semicolon inside a block and a block lambda": "missing-semicolon",
@@ -141,6 +162,8 @@ def classify(text: str, markdown: bool, kotlin: list[str], rust: list[str]) -> s
         return "missing-semicolon"
     if assignment_value(rust):
         return "assignment-value"
+    if extra_semicolon(rust):
+        return "extra-semicolon"
     if strip_spans(kotlin) == strip_spans(rust):
         return "spans"
     if strip_spans(without_comments(kotlin)) == strip_spans(without_comments(rust)):

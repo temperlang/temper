@@ -655,6 +655,18 @@ doesn't run:
 +if (c) { x = 1; } else { x = 2; }
 ```
 
+A `;` with no statement before it, first in a block or module or right
+after another `;`, is an error too: "Extra `;`: remove it". `temper fmt`
+removes it. A `for` header's `;`s aren't statements' (`for (;;)`), and a
+`;` after a block ends that statement (`if (c) { f() };`):
+
+```diff
+-f();;
++f();
+-do { ; }
++do { }
+```
+
 ## 🆕 `temper fmt`
 
 `temper fmt` lays out `.temper` and `.temper.md` files in one standard

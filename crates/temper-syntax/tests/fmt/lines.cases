@@ -505,18 +505,20 @@ for (;;) {
   while (true) { break outer; }
 }
 
-=== space between `;`s stays as written, as `; ; ;` would lex as one `;;;`
-{ ; ; ; }
+=== extra `;`s go, and space between other `;`s stays as written, as `; ; ;` would lex as one `;;;`
+do { ; ; ; }
 let f(): Void {
   a();  ;
   b();;
 }
+for (; ;) {}
 --- formatted
-{; ; ; }
+do { }
 let f(): Void {
-  a(); ;
-  b();;
+  a();
+  b();
 }
+for (; ;) {}
 
 === brackets opened on a condition's continuation line indent from that line
 class C {

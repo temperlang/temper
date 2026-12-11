@@ -2,7 +2,7 @@
 //! comments, tree and prose.
 
 use super::comments::{common_prefix, indentation, is_doc};
-use super::{FmtError, code_ranges, first_error};
+use super::{FmtError, code_ranges, first_error, without_extra_semicolons};
 use crate::lex::{SourceKind, Synthetic, TokenKind};
 use crate::parse::{Parsed, parse};
 use crate::tree::NodeId;
@@ -38,12 +38,31 @@ fn comment_shape(comment: &str) -> String {
 
 /// Checks that `text`, the formatted `original`, has the same tokens,
 /// comments (as [`comment_shape`] has them), parse tree and markdown
-/// prose, as formatting does before it answers, and the language server
-/// after clipping formatting to a range's lines.
+/// prose, with the `;`s that end no statement removed from each, as the
+/// language server does after clipping formatting to a range's lines.
 pub fn check_same(original: &Parsed, text: &str, kind: SourceKind) -> Result<(), FmtError> {
-    let unsafe_ = |why: &str| Err(FmtError::Unsafe(why.to_string()));
     let again = parse(text, kind);
-    if first_error(&again).is_some() {
+    let (stripped, again_stripped) = (
+        without_extra_semicolons(original, kind)?,
+        without_extra_semicolons(&again, kind)?,
+    );
+    same_parse(
+        stripped.as_ref().unwrap_or(original),
+        again_stripped.as_ref().unwrap_or(&again),
+        kind,
+    )
+}
+
+/// Checks that `again`, the formatted `original` parsed again, has the
+/// same tokens, comments, parse tree and markdown prose, as formatting
+/// does before it answers.
+pub(super) fn same_parse(
+    original: &Parsed,
+    again: &Parsed,
+    kind: SourceKind,
+) -> Result<(), FmtError> {
+    let unsafe_ = |why: &str| Err(FmtError::Unsafe(why.to_string()));
+    if first_error(again).is_some() {
         return unsafe_("the result doesn't parse");
     }
     let tokens = |p: &Parsed| -> Vec<(TokenKind, Option<Synthetic>, String)> {
@@ -61,7 +80,7 @@ pub fn check_same(original: &Parsed, text: &str, kind: SourceKind) -> Result<(),
             })
             .collect()
     };
-    let (before, after) = (tokens(original), tokens(&again));
+    let (before, after) = (tokens(original), tokens(again));
     if before != after {
         let i = before
             .iter()
@@ -77,7 +96,7 @@ pub fn check_same(original: &Parsed, text: &str, kind: SourceKind) -> Result<(),
             show(after.get(i))
         )));
     }
-    if !same_tree(original, original.root(), &again, again.root()) {
+    if !same_tree(original, original.root(), again, again.root()) {
         return unsafe_("the parse tree differs");
     }
     if kind == SourceKind::Markdown {
@@ -91,7 +110,7 @@ pub fn check_same(original: &Parsed, text: &str, kind: SourceKind) -> Result<(),
             pieces.push(source[at..].to_string());
             pieces
         };
-        if prose(original.source()) != prose(text) {
+        if prose(original.source()) != prose(again.source()) {
             return unsafe_("markdown outside Temper code differs");
         }
     }

@@ -759,3 +759,28 @@ let y =
     b;
     c) {
 }
+
+=== extra `;`s go: first in a block or module, or after another `;`
+; a();
+let f(): Void {
+  b();;
+  c();
+  ;
+  d();
+}
+f { ; };
+for (;;) { break; }
+if (c) { g() };
+class C { ; x: Int;; }
+--- formatted
+a();
+let f(): Void {
+  b();
+  c();
+
+  d();
+}
+f { };
+for (;;) { break; }
+if (c) { g() };
+class C { x: Int; }

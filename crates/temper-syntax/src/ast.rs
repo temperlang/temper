@@ -207,6 +207,9 @@ pub enum Message {
     /// a written `;` after it, which RFC 698 requires, last in a block
     /// and after a `}` too. Its template is `MissingSemicolon`'s.
     MissingSemicolonAfterAssignment,
+    /// Ours (#698's `no-empty-statements`): a `;` with no statement
+    /// before it, first in a block or module or after another `;`.
+    ExtraSemicolon,
     /// Ours: `new` without arguments, as in `new C` or `new { k: v }`.
     NewWithoutArguments,
     /// Ours (#698's R7): a bare `=` as a value, as in `ls[i = 2]`.
@@ -243,6 +246,7 @@ impl Message {
             Message::MissingSemicolon | Message::MissingSemicolonAfterAssignment => {
                 "MissingSemicolon"
             }
+            Message::ExtraSemicolon => "ExtraSemicolon",
             Message::NewWithoutArguments => "NewWithoutArguments",
             Message::AssignmentAsValue => "AssignmentAsValue",
             Message::NoNamedArguments => "NoNamedArguments",
@@ -298,6 +302,7 @@ impl Message {
             Message::MissingSemicolonAfterAssignment => {
                 "Expected `;` after an assignment or an initialized declaration".into()
             }
+            Message::ExtraSemicolon => "Extra `;`: remove it".into(),
             Message::NewWithoutArguments => {
                 "`new` takes a class then arguments, as `new C(x)`".into()
             }

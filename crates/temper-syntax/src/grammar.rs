@@ -686,17 +686,26 @@ impl Grammar {
     }
 
     /// Comments with content between the token before `p` and the part at
-    /// `p`, by index.
+    /// `p`, by index. Extra `;`s just reported, which make nothing
+    /// ([`nops`](Self::nops)), don't count as tokens before `p`, so comments
+    /// before them are `p`'s too.
     fn comments_at(&self, p: usize) -> std::ops::Range<usize> {
         let Some(part) = self.part(p) else {
             return 0..0;
         };
         let right = part.span.start;
-        let left = self.parts[..p]
-            .iter()
+        let extra = |i: usize| {
+            (self.events.iter().rev())
+                .map_while(|e| match e {
+                    Event::Report(Message::ExtraSemicolon, at, _) => Some(*at as usize),
+                    _ => None,
+                })
+                .any(|at| at == i)
+        };
+        let left = (0..p)
             .rev()
-            .find(|part| part.kind == PartKind::Token)
-            .map_or(0, |part| part.span.end);
+            .find(|&i| self.parts[i].kind == PartKind::Token && !extra(i))
+            .map_or(0, |i| self.parts[i].span.end);
         if left > right {
             return 0..0;
         }
@@ -849,14 +858,14 @@ impl Grammar {
     fn top_levels_in_semi(&mut self, p: usize) -> usize {
         let start = p;
         let p = self.any(p, |g, p| {
-            let p = g.any(p, Grammar::nop);
+            let p = g.nops(start, p);
             let mark = g.events.len();
             let q = g.top_level(p)?;
             g.semicolon_before(start, p, mark);
             g.semicolon_after(p, q, mark);
             Some(q)
         });
-        self.trailing_semi(p)
+        self.trailing_semi(start, p)
     }
 
     /// Tempest's own, for RFC 698: an error unless the statement from `p`
@@ -987,9 +996,37 @@ impl Grammar {
     }
 
     /// TrailingSemi := opt(";".revalue(void)) y any(Nop)
-    fn trailing_semi(&mut self, p: usize) -> usize {
-        let p = self.opt(p, |g, p| g.revalue(p, ";", Value::Void));
-        self.any(p, Grammar::nop)
+    ///
+    /// The `;` ending the statements since `start` makes the value void; with
+    /// no statement before it, it's extra, and makes nothing.
+    fn trailing_semi(&mut self, start: usize, p: usize) -> usize {
+        let p = match p > start {
+            true => self.opt(p, |g, p| g.revalue(p, ";", Value::Void)),
+            false => p,
+        };
+        self.nops(start, p)
+    }
+
+    /// any(Nop), with an error at each written `;` that ends no statement
+    /// (#698's `no-empty-statements`): the first since `start`, or one
+    /// right after another `;`. One after an inserted `;` ends the
+    /// statement before that, as after a `}` that ends a line. As with a
+    /// missing `;`, after a statement that doesn't parse, its error says
+    /// enough.
+    fn nops(&mut self, start: usize, p: usize) -> usize {
+        self.any(p, |g, p| {
+            let q = g.nop(p)?;
+            let before = (start..p)
+                .rev()
+                .find(|&i| g.parts[i].kind == PartKind::Token && !g.parts[i].synthetic);
+            let unparsable = matches!(g.events.last(), Some(Event::Error(..)));
+            if !g.is_synthetic(p) && !unparsable && before.is_none_or(|i| g.tok(i, ";").is_some()) {
+                let at = p as u32;
+                g.events
+                    .push(Event::Report(Message::ExtraSemicolon, at, at));
+            }
+            Some(q)
+        })
     }
 
     /// Nop := ";"

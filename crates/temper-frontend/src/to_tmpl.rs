@@ -2954,6 +2954,11 @@ impl Translator<'_> {
         }
         let children = self.children(node).to_vec();
         let Some((&last, rest)) = children.split_last() else {
+            // A `Void` one's is `void`, as `… orelse do { }`'s.
+            if ty == TypeId::VOID {
+                let value = self.b.void();
+                return Ok(self.made(value, node));
+            }
             return self.not_yet(node, "an empty block's value");
         };
         if ty == TypeId::VOID && self.s.typing.expr(last).is_none() {

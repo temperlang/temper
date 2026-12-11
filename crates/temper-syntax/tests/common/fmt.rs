@@ -1,8 +1,10 @@
 //! Checks of the formatter's results apart from its own, and pieces for
 //! fuzzing it, shared by the formatter's and the language server's tests.
 
+use temper_syntax::ast::{Message, build};
 use temper_syntax::lex::{SourceKind, TokenKind, lex};
 use temper_syntax::literate::find_blocks;
+use temper_syntax::parse::parse;
 use temper_syntax::unpack::block_comment_content;
 
 /// Checks that formatting `input` as `output` changed only space, by
@@ -13,7 +15,13 @@ use temper_syntax::unpack::block_comment_content;
 /// so that lines inside a comment keep their indentation relative to each
 /// other, and doc comments' as the compiler reads them
 /// ([`comment_lines`]); and lines in `// fmt: off` regions are as written.
+/// Each side's extra `;`s, which formatting removes, `fmt: off` or not,
+/// are left out first ([`without_extra_semicolons`]).
 pub fn only_space_changed(input: &str, output: &str, kind: SourceKind) -> Result<(), String> {
+    let (input, output) = (
+        &without_extra_semicolons(input, kind),
+        &without_extra_semicolons(output, kind),
+    );
     let squeeze = |s: &str| s.replace([' ', '\t', '\r', '\n', '*'], "");
     if squeeze(input) != squeeze(output) {
         return Err("more than space changed".to_string());
@@ -46,6 +54,19 @@ pub fn only_space_changed(input: &str, output: &str, kind: SourceKind) -> Result
         }
     }
     Ok(())
+}
+
+/// `text` without the `;`s the grammar step reports as extra.
+fn without_extra_semicolons(text: &str, kind: SourceKind) -> String {
+    let ast = build(&parse(text, kind));
+    let extra: Vec<usize> = (ast.diagnostics().iter())
+        .filter(|d| d.message == Message::ExtraSemicolon)
+        .map(|d| d.span.start as usize)
+        .collect();
+    (text.char_indices())
+        .filter(|(i, _)| !extra.contains(i))
+        .map(|(_, c)| c)
+        .collect()
 }
 
 /// A comment's lines without trailing space or the indentation (spaces

@@ -77,6 +77,11 @@ next, are an error: "Expected `;` between statements". In a
 `.temper.md` file, the prose between code blocks doesn't end a
 statement either.
 
+A `;` with no statement before it is an error too: "Extra `;`: remove
+it", as in `a;; b;` or `do { ; a; }`. A `;` after a `}` ends the
+statement before it, as in `if (c) { f() };`, and a `for` header's `;`s
+aren't statements' (`for (;;)`).
+
 Anything with `=` ends in a written `;`: an assignment (`x = 1`, `i +=
 1`, `i++`, `_ = f()`) or a declaration with an initializer (`let x =
 1`, or a property's), also as a block's or module's last statement,
@@ -115,7 +120,7 @@ TopLevelNoGarbage := EmbeddedComment? TopLevelNoGarbageNoComment
 TrailingSemi := ";"? Nop*
 ```
 
-Semicolons (`;`) are allowed at the end of a block or module body.
+A semicolon (`;`) is allowed at the end of a block or module body.
 An expression followed by a semicolon is not implicitly the result of
 the containing block or module.
 
@@ -142,7 +147,8 @@ Besides those, any expression may appear in statement position.
 Nop := ";"
 ```
 
-A semicolon used to separate statements.
+A semicolon used to separate statements; one with no statement before
+it is an error (see [TopLevels](#syntax-for-toplevels)).
 Since our parser is built around an operator precedence parser, and semicolon is a
 low-precedence operator, this grammar consumes semicolons without requiring them,
 but Temper reports a missing one between statements (see [TopLevels](#syntax-for-toplevels)).

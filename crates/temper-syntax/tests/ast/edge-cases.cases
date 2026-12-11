@@ -223,7 +223,7 @@ for (;;) {}
   (Call for (Call %of (Decl ^x) xs) (Fun (Block)))
   (Call for (Fun (Block))))
 
-=== two semicolons side by side
+=== two semicolons side by side: an extra `;` between statements, but not in for headers
 a;; b;
 for (var i = 0;; ++i) {}
 for (;;) {}
@@ -239,6 +239,90 @@ for (;;) {}
     (Call #desugarOperation ++ i)
     (Fun (Block)))
   (Call for (Fun (Block))))
+error 2..3: Extra `;`: remove it
+
+=== an extra semicolon before a first statement, after a last, or alone in a block
+; a;
+do { ; b; }
+c;;
+f { ; };
+class C { ; x: Int;; }
+--- ast
+(Block
+  a
+  (Call do (Fun (Block b #void)))
+  c
+  (Call f (Fun (Block)))
+  (Call class \word ^C (Fun (Block (Call : x Int) #void))))
+error 0..1: Extra `;`: remove it
+error 10..11: Extra `;`: remove it
+error 19..20: Extra `;`: remove it
+error 25..26: Extra `;`: remove it
+error 40..41: Extra `;`: remove it
+error 49..50: Extra `;`: remove it
+
+=== a semicolon after a block statement ends it, and isn't extra
+if (c) { f() };
+while (c) { g() };
+let h(): Void {};
+if (c) {
+}
+;
+k();
+if (c) {};;
+--- ast
+(Block
+  (Call if c (Fun (Block (Call f))))
+  (Call while c (Fun (Block (Call g))))
+  (Call let \word ^h \outType Void (Fun (Block)))
+  (Call if c (Fun (Block)))
+  (Call k)
+  (Call if c (Fun (Block)))
+  #void)
+error 81..82: Extra `;`: remove it
+
+=== an extra semicolon starting a code block, the prose before it kept, but none across blocks ending in one (markdown)
+Prose.
+
+```temper
+f();
+```
+
+More prose.
+
+```temper
+g();
+```
+
+Still more.
+
+```temper
+;h();
+```
+--- ast
+(Block
+  (Call #REM "Prose." #true #true)
+  (Call f)
+  (Call #REM "More prose." #true #true)
+  (Call g)
+  (Call #REM "Still more." #true #true)
+  (Call h)
+  #void)
+error 84..85: Extra `;`: remove it
+
+=== no extra semicolon error after a statement that doesn't parse, and a comment before an extra one stays
+let 1;; f();
+g(); /** Doc. */ ; let x = 1;
+--- ast
+(Block
+  (Error)
+  (Call f)
+  (Call g)
+  (Call #REM "Doc." #true #false)
+  (Decl ^x \init 1)
+  #void)
+error 0..5: Expected a TopLevel here
+error 30..31: Extra `;`: remove it
 
 === block lambdas
 f { (x: Int): Int => x + 1 }

@@ -848,6 +848,26 @@ fn a_used_orelse_assignment_is_its_value() {
     });
 }
 
+/// An empty block's value is `void` where `Void` is wanted, as a dropped
+/// `orelse`'s fallback `do { }`, which once needed a `;` in it, now an
+/// error (#698's `no-empty-statements`).
+#[test]
+fn an_empty_void_block_is_void() {
+    with_stack(|| {
+        let source = "
+    var g = 0.0;
+    export let k(s: String): Void {
+      do { g = s.toFloat64(); } orelse do {
+        // Keep g.
+      }
+    }
+";
+        let program = translate_source("empty_block", source);
+        let written = text::write(&program);
+        assert!(written.contains("orelse("), "{written}");
+    });
+}
+
 /// A string's runs of text and escapes are one literal each, so a
 /// template joins only its interpolations: the backends fold `String.cat`
 /// chains a level at a time, and one link per escape made translating long

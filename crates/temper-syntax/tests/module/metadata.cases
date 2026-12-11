@@ -105,3 +105,4 @@ x;;
 (Block x #void)
 metadata (Call "[]" 1)
 json [1]
+error 2..3: Extra `;`: remove it

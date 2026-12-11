@@ -321,6 +321,22 @@ fn kotlin_name(name: &str) -> String {
 /// `#null`, `#void`, builtins like `#list`, and doc comment lists `["a"]`;
 /// errors are `(Error)`.
 pub fn write_ast(ast: &Ast, width: usize, out: &mut String) {
+    write_ast_trees(ast, width, out);
+    for d in ast.diagnostics() {
+        let level = format!("{:?}", d.level).to_lowercase();
+        let _ = writeln!(
+            out,
+            "{level} {}..{}: {}",
+            d.span.start,
+            d.span.end,
+            d.message.text()
+        );
+    }
+}
+
+/// Appends what [`write_ast`] does but the diagnostics: the trees of the
+/// code and metadata, and the metadata's JSON.
+pub fn write_ast_trees(ast: &Ast, width: usize, out: &mut String) {
     let mut temporaries = Vec::new();
     write_ast_node(ast, ast.root(), 0, width, &mut temporaries, out);
     out.push('\n');
@@ -333,16 +349,6 @@ pub fn write_ast(ast: &Ast, width: usize, out: &mut String) {
         out.push_str("json ");
         write_json(json, out);
         out.push('\n');
-    }
-    for d in ast.diagnostics() {
-        let level = format!("{:?}", d.level).to_lowercase();
-        let _ = writeln!(
-            out,
-            "{level} {}..{}: {}",
-            d.span.start,
-            d.span.end,
-            d.message.text()
-        );
     }
 }
 
