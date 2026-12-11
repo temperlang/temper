@@ -23,6 +23,7 @@
 
 use std::collections::{BTreeMap, HashSet};
 use std::path::{Path, PathBuf};
+use temper_frontend::project::slashed_path;
 use temper_tmpl::files::{fnv64, write_if_changed};
 
 /// The manifest's name in `temper.out/BACKEND`.
@@ -96,7 +97,7 @@ impl Writer {
                 self.kept.push(path);
                 continue;
             }
-            std::fs::remove_file(&path).map_err(|e| format!("{}: {e}", path.display()))?;
+            std::fs::remove_file(&path).map_err(|e| format!("{}: {e}", slashed_path(&path)))?;
             // Directories it leaves empty, up to the library's own.
             let top = self.dir.join(library);
             let mut parent = path.parent();
@@ -119,7 +120,7 @@ impl Writer {
                     }
                 }
                 write_if_changed(&path, text.as_bytes())
-                    .map_err(|e| format!("{}: {e}", path.display()))?;
+                    .map_err(|e| format!("{}: {e}", slashed_path(&path)))?;
             }
             self.new.insert(file.clone(), hash);
         }
@@ -141,7 +142,7 @@ impl Writer {
         let check = |path: &Path| match std::fs::symlink_metadata(path) {
             Ok(meta) if meta.file_type().is_symlink() => Err(format!(
                 "{} is a symbolic link, which Temper won't write through",
-                path.display()
+                slashed_path(path)
             )),
             _ => Ok(()),
         };

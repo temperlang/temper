@@ -33,7 +33,7 @@ use std::io::{self, BufRead, IsTerminal, Write};
 use std::path::PathBuf;
 use std::rc::Rc;
 use std::sync::atomic::{AtomicBool, Ordering};
-use temper_frontend::project::{CONFIG_FILE, find_libraries_ignoring, work_root};
+use temper_frontend::project::{CONFIG_FILE, find_libraries_ignoring, slashed_path, work_root};
 use temper_frontend::repl::{
     Chunker, ReplEvent, ReplOptions, ReplSession, ReplTools, Separator, escape_controls,
 };
@@ -189,7 +189,7 @@ fn help_footer(editing: bool, history: Option<&std::path::Path>) -> String {
         out = "Input isn't from a terminal, so lines aren't edited.\n".into();
     }
     out.push_str(&match history {
-        Some(path) => format!("History: {}\n", path.display()),
+        Some(path) => format!("History: {}\n", slashed_path(path)),
         None => "History: none\n".into(),
     });
     out.push_str(
@@ -243,7 +243,7 @@ impl Editing {
         // rustyline's is in memory only.
         let opened = (self.history.as_deref()).map(|path| match History::open(path) {
             Ok(history) => Ok(history),
-            Err(why) => Err(format!("no history in {}: {why}", path.display())),
+            Err(why) => Err(format!("no history in {}: {why}", slashed_path(path))),
         });
         let mut history = match opened {
             Some(Ok(mut history)) => match history.read(HISTORY_SIZE) {

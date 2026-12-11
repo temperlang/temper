@@ -911,6 +911,23 @@ Number	29	30	-	-	2
 Punctuation	30	31	-	-	;
 Space	31	34	-	-	\n\n\n
 
+=== a quoted name stops at its code block's end, not taking a backtick from the prose after it; the backtick string it leaves open goes on, as any does (markdown)
+```temper
+nym `a
+```
+b` c
+--- tokens
+Comment	0	9	-	-	```temper
+Space	9	10	-	-	\n
+Word	10	13	-	-	nym
+Space	13	14	-	-	 
+LeftDelimiter	14	15	b	-	`
+QuotedString	15	16	-	-	a
+QuotedString	16	17	-	-	\n
+Comment	17	25	-	-	```\nb` c
+Comment	21	25	s	-	/**?\n * b` c\n?*/
+RightDelimiter	25	25	sb	-	`
+
 === a backslash before a character past the BMP escapes it whole, where Kotlin splits its surrogate pair
 "\😀"
 --- tokens

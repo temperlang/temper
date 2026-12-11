@@ -214,7 +214,8 @@ memory without temporary directories.
 
 **Cons:** paths are `/`-joined strings, not `Path`s, so Windows paths
 are converted at the edges
-([`slashed`](../../../crates/temper-frontend/src/project.rs)), and
+([`slashed`](../../../crates/temper-frontend/src/project.rs), and
+`slashed_path` for the paths the CLI prints, so its output agrees), and
 `work_root` still calls `std::path::absolute` on what it's given, which
 means little for a memory layer.
 

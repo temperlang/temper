@@ -787,6 +787,12 @@ pub fn slashed(path: &str) -> String {
     }
 }
 
+/// A path as the CLI shows it, in its messages and lists alike:
+/// [`slashed`], as diagnostics name files.
+pub fn slashed_path(path: &Path) -> String {
+    slashed(&path.to_string_lossy())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -811,5 +817,7 @@ mod tests {
         assert_eq!(slashed(r"\\?\C:\x\y"), "C:/x/y");
         assert_eq!(slashed(r"\\?\UNC\server\share\x"), "//server/share/x");
         assert_eq!(slashed(r"\\server\share\x"), "//server/share/x");
+        // A path joined from parts with either separator, as the CLI shows it.
+        assert_eq!(slashed_path(&Path::new(r"c:\x").join("a/b")), "C:/x/a/b");
     }
 }

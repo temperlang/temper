@@ -53,7 +53,7 @@ use std::path::Path;
 use temper_frontend::ignore::IgnoreFile;
 use temper_frontend::library_tests::{Reported, libraries_to_test, problem};
 use temper_frontend::log::{LogFormat, record};
-use temper_frontend::project::{LibrarySources, library_of, load_library};
+use temper_frontend::project::{LibrarySources, library_of, load_library, slashed_path};
 use temper_frontend::settle::settle;
 use temper_frontend::sources::Sources;
 use temper_frontend::to_tmpl::gaps;
@@ -251,7 +251,7 @@ pub fn build(
             let result = translate(program, backend, Some(&maps))
                 .and_then(|files| writer.library(name, &files));
             if result.is_ok() && options.verbose {
-                let _ = writeln!(out, "Wrote {}", dir.join(name).display());
+                let _ = writeln!(out, "Wrote {}", slashed_path(&dir.join(name)));
             }
             results.push((name.clone(), backend.name, result));
         }
@@ -262,8 +262,8 @@ pub fn build(
         let kept = (writer.kept.iter())
             .map(|p| (p, "kept, though no longer generated", "GeneratedFileKept"));
         for (path, what, kind) in edited.chain(kept) {
-            let text = format!("{} was edited; {what}", path.display());
-            let path = path.display().to_string();
+            let path = slashed_path(path);
+            let text = format!("{path} was edited; {what}");
             let _ = match options.log {
                 LogFormat::Text => writeln!(err, "{text}"),
                 LogFormat::Json => writeln!(

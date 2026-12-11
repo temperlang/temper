@@ -273,17 +273,12 @@ fn with_library(test: &str, files: &[(&str, &str)], f: impl FnOnce(&str)) {
     let _ = fs::remove_dir_all(&dir);
 }
 
-/// `name`, `/`-separated, under `dir`, as diagnostics name it: with `/`
+/// `name`, `/`-separated, under `dir`, as the CLI shows it, in
+/// diagnostics, `temper fmt`'s lists and build messages alike: with `/`
 /// between all its parts, on Windows too.
-fn slashed_path(dir: &str, name: &str) -> String {
-    format!("{}/{name}", dir.replace('\\', "/"))
-}
-
-/// `name`, `/`-separated, under `dir`, as `temper fmt` lists it: with the
-/// platform's separators (on Windows, `dir.join("a/b")` would keep the `/`).
-fn native_path(dir: &Path, name: &str) -> String {
-    let path = (name.split('/')).fold(dir.to_path_buf(), |path, part| path.join(part));
-    path.to_string_lossy().to_string()
+fn slashed_path(dir: impl AsRef<Path>, name: &str) -> String {
+    let dir = dir.as_ref().to_string_lossy().replace('\\', "/");
+    format!("{dir}/{name}")
 }
 
 #[test]
@@ -773,8 +768,9 @@ fn build_writes_temper_out() {
     });
 }
 
-/// Each file's modification time under `dir`, by its path there, for
-/// files whose paths end with `suffix`.
+/// Each file's modification time under `dir`, by its path there (with `/`
+/// between its parts, as [`slashed_path`] gives), for files whose paths
+/// end with `suffix`.
 #[allow(dead_code)] // Unless every backend is left out.
 fn stamps(dir: &Path, suffix: &str) -> std::collections::BTreeMap<String, std::time::SystemTime> {
     fn walk(
@@ -790,10 +786,8 @@ fn stamps(dir: &Path, suffix: &str) -> std::collections::BTreeMap<String, std::t
             if meta.is_dir() {
                 walk(&path, suffix, out);
             } else if meta.is_file() && path.to_string_lossy().ends_with(suffix) {
-                out.insert(
-                    path.to_string_lossy().into_owned(),
-                    meta.modified().unwrap(),
-                );
+                let path = path.to_string_lossy().replace('\\', "/");
+                out.insert(path, meta.modified().unwrap());
             }
         }
     }
@@ -849,10 +843,9 @@ fn build_writes_only_what_changed() {
             .filter(|(p, t)| before.get(*p) != Some(t))
             .map(|(p, _)| p)
             .collect();
-        let manifest = py.join(".temper-manifest");
         let expected = [
-            manifest.to_string_lossy().into_owned(),
-            native_path(&py, "a/a/a.py"),
+            slashed_path(&py, ".temper-manifest"),
+            slashed_path(&py, "a/a/a.py"),
         ];
         assert_eq!(changed, expected.iter().collect::<Vec<_>>());
         assert_eq!(after.len(), before.len());
@@ -2396,12 +2389,13 @@ fn init_writes_kotlins_skeleton() {
     let dir = base.join("my-Proj");
     let (code, out, err) = tempest(&["init", "-o", &dir.to_string_lossy()]);
     assert_eq!((code, err.as_str()), (0, ""));
+    // Canonical, so on Windows `\\?\C:\…`, which it shows as `C:/…`.
     let real = fs::canonicalize(&dir).unwrap();
     assert_eq!(
         out,
         format!(
             "Initialized new Temper project \"my-proj\" in {}\n",
-            real.display()
+            temper_frontend::project::slashed_path(&real)
         )
     );
     // As Kotlin's `temper init -o my-Proj` writes them (2026-11-09), but
@@ -2745,7 +2739,7 @@ fn reuses_its_build(
     let out_dir = Path::new(dir).join("temper.out").join(backend);
     let pick = |all: &std::collections::BTreeMap<String, std::time::SystemTime>, part: &str| {
         let picked: Vec<_> = (all.iter())
-            .filter(|(p, _)| p.replace('\\', "/").contains(part))
+            .filter(|(p, _)| p.contains(part))
             .map(|(p, t)| (p.clone(), *t))
             .collect();
         assert!(
@@ -2967,7 +2961,7 @@ fn fmt() {
     fs::write(dir.join("sub/.gitignore"), "build/\n").unwrap();
     fs::write(dir.join("sub/build/f.temper"), messy).unwrap();
     fs::write(dir.join("notes.txt"), messy).unwrap();
-    let path = |name: &str| native_path(&dir, name);
+    let path = |name: &str| slashed_path(&dir, name);
     let read = |name: &str| fs::read_to_string(dir.join(name)).unwrap();
 
     let (code, out, err) = tempest(&["fmt", "--check", &path("")]);
@@ -3147,7 +3141,7 @@ fn fmt_files() {
     let dir = std::env::temp_dir().join(format!("tempest-cli-{}-fmt-files", std::process::id()));
     let _ = fs::remove_dir_all(&dir);
     fs::create_dir_all(&dir).unwrap();
-    let path = |name: &str| native_path(&dir, name);
+    let path = |name: &str| slashed_path(&dir, name);
     let read = |name: &str| fs::read(dir.join(name)).unwrap();
     fs::write(dir.join("crlf.temper"), "let x=1;\r\nf(a,b,);").unwrap();
     fs::write(dir.join("binary.temper"), b"let x = \"\xff\";\n").unwrap();
@@ -3264,7 +3258,7 @@ fn fmt_ignorefile() {
     ] {
         fs::write(dir.join(name), text).unwrap();
     }
-    let path = |name: &str| native_path(&dir, name);
+    let path = |name: &str| slashed_path(&dir, name);
     let ignorefile = path(".fmtignore");
 
     let (code, out, err) = tempest(&["fmt", "--check", "--ignorefile", &ignorefile, &path("")]);
@@ -3353,7 +3347,7 @@ fn fmt_survives_a_panic() {
     assert_eq!(read("b.temper"), "let x=1; // BOOM\n");
     assert_eq!(read("c.temper"), "let x = 1;\n");
     assert_eq!(read("u.temper"), "x;\n/*\n\u{3000}a\n b */\ny;\n");
-    let b = dir.join("b.temper").to_string_lossy().to_string();
+    let b = slashed_path(&dir, "b.temper");
     assert!(
         err.contains(&format!("temper fmt: {b}: internal error")),
         "{err}"
@@ -3539,7 +3533,7 @@ fn fmt_ignores_and_named_directories() {
     }
     fs::write(dir.join("proj/.fmtignore"), "/a/\n").unwrap();
     fs::write(dir.join("proj/.gitignore"), "src/gen/\n").unwrap();
-    let path = |name: &str| native_path(&dir, name);
+    let path = |name: &str| slashed_path(&dir, name);
     let ignorefile = path("proj/.fmtignore");
 
     let (code, out, err) = tempest(&[

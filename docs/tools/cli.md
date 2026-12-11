@@ -319,7 +319,8 @@ so a script can tell them from a failure:
 ## Diagnostics
 
 Each problem is reported as `path:line:column: level: message`, at one
-of three levels:
+of three levels (paths, here and in `fmt`'s lists and the build's
+messages, have `/` between their parts, on Windows too):
 
 - **error**: the code is wrong. The library doesn't build, its tests
   count as failed, and the command exits with 1.

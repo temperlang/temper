@@ -714,7 +714,8 @@ impl Lexer {
     /// Lexes `nym` followed by a backquoted name, like ``nym`a b` ``, as one
     /// word, if closed and without `${` holes. Space before the backtick
     /// joins too, though not a line break: ``nym `a b` `` is the same
-    /// word ([`Token::text`] drops the space).
+    /// word ([`Token::text`] drops the space). In a literate file, the name
+    /// must close within its code block.
     fn quoted_name(&mut self) {
         if &self.text[self.start..self.end] != "nym" {
             return;
@@ -728,6 +729,9 @@ impl Lexer {
         }
         i += 1;
         while i < self.text.len() {
+            if self.at_line_start(i) && self.code_end_at(i).is_some() {
+                return;
+            }
             let b = self.byte(i);
             i += 1;
             match b {
