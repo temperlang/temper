@@ -15,7 +15,8 @@
 //! has a `src` directory or a `config.temper.md`, and writes nothing then.
 
 use std::path::Path;
-use temper_frontend::project::{CONFIG_FILE, dashed_from, slashed_path};
+use temper_frontend::project::{CONFIG_FILE, dashed_from};
+use temper_os::path::slashed_path;
 use temper_tmpl::naming::{dash_case, dashed_title};
 
 /// What `init` made: the library's name, and its directory, as the file

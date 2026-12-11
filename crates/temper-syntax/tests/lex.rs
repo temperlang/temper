@@ -52,7 +52,11 @@ fn mutated_cases_keep_lexer_properties() {
 fn check_both(text: &str, context: &str) {
     for kind in [SourceKind::Standalone, SourceKind::Markdown] {
         let tokens = lex(text, kind);
-        if let Err(problem) = check_properties(text, &tokens) {
+        let mut checked = check_properties(text, &tokens);
+        if kind == SourceKind::Markdown {
+            checked = checked.and_then(|()| check_code_bounds(text, &tokens));
+        }
+        if let Err(problem) = checked {
             panic!("{context} as {kind:?}: {problem}\ninput: {text:?}");
         }
         assert!(lex(text, kind) == tokens, "{context}: lexing again differs");
@@ -101,6 +105,24 @@ fn check_properties(text: &str, tokens: &[Token]) -> Result<(), String> {
     }
     if pos as usize != text.len() {
         return Err(format!("tokens end at {pos} of {}", text.len()));
+    }
+    Ok(())
+}
+
+/// No token runs into or out of a Temper code block in a literate file:
+/// each block's code starts and ends where tokens do, so what's open at a
+/// block's end (a string, a comment, a quoted name, …) takes no prose.
+fn check_code_bounds(text: &str, tokens: &[Token]) -> Result<(), String> {
+    let blocks = temper_syntax::literate::find_blocks(text);
+    for block in blocks.iter().filter(|b| b.is_temper_code()) {
+        for at in [block.begin.end, block.end.start] {
+            let inside = (tokens.iter())
+                .filter(|t| t.synthetic.is_none())
+                .find(|t| (t.start as usize) < at && at < t.end as usize);
+            if let Some(token) = inside {
+                return Err(format!("{token:?} crosses code block bound {at}"));
+            }
+        }
     }
     Ok(())
 }

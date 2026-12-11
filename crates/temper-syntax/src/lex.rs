@@ -461,6 +461,13 @@ impl Lexer {
         (block.end.start == pos).then_some(block.end.end)
     }
 
+    /// Whether a temper code block ends at `pos`, which a token scanning
+    /// ahead mustn't pass: what's left open there goes on in the next
+    /// block, after the prose between.
+    fn at_code_end(&self, pos: usize) -> bool {
+        self.at_line_start(pos) && self.code_end_at(pos).is_some()
+    }
+
     /// If a temper code block starts at `pos`, the end of its opening fence.
     /// Moves forward through the blocks as positions increase.
     fn code_start_at(&mut self, pos: usize) -> Option<usize> {
@@ -729,7 +736,7 @@ impl Lexer {
         }
         i += 1;
         while i < self.text.len() {
-            if self.at_line_start(i) && self.code_end_at(i).is_some() {
+            if self.at_code_end(i) {
                 return;
             }
             let b = self.byte(i);
@@ -996,7 +1003,8 @@ impl Lexer {
         false
     }
 
-    /// Inside `\u{...}`: commas, a closing `}`, holes, and runs of other text.
+    /// Inside `\u{...}`: commas, a closing `}`, holes, and runs of other
+    /// text, which may span lines but not a code block's end.
     fn unicode(&mut self) {
         let c = self.char_at(self.end);
         match c {
@@ -1018,7 +1026,7 @@ impl Lexer {
                     if matches!(classify(c), CharKind::Digit | CharKind::WordStart) {
                         self.word_end();
                     } else {
-                        while self.end < self.text.len() {
+                        while self.end < self.text.len() && !self.at_code_end(self.end) {
                             let c = self.char_at(self.end);
                             if matches!(c, '$' | '{' | ',' | '}')
                                 || matches!(classify(c), CharKind::Digit | CharKind::WordStart)
@@ -1078,9 +1086,7 @@ impl Lexer {
     fn run_end(&mut self, kind: CharKind) {
         while self.end < self.text.len() {
             let c = self.char_at(self.end);
-            if classify(c) != kind
-                || (self.at_line_start(self.end) && self.code_end_at(self.end).is_some())
-            {
+            if classify(c) != kind || self.at_code_end(self.end) {
                 break;
             }
             self.end += c.len_utf8();

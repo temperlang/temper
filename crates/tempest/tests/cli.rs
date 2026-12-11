@@ -277,8 +277,12 @@ fn with_library(test: &str, files: &[(&str, &str)], f: impl FnOnce(&str)) {
 /// diagnostics, `temper fmt`'s lists and build messages alike: with `/`
 /// between all its parts, on Windows too.
 fn slashed_path(dir: impl AsRef<Path>, name: &str) -> String {
-    let dir = dir.as_ref().to_string_lossy().replace('\\', "/");
-    format!("{dir}/{name}")
+    format!("{}/{name}", slashed(dir))
+}
+
+/// `dir` as the CLI shows it, with `/` between its parts.
+fn slashed(dir: impl AsRef<Path>) -> String {
+    dir.as_ref().to_string_lossy().replace('\\', "/")
 }
 
 #[test]
@@ -947,7 +951,10 @@ fn build_needs_libraries_with_names_of_their_own() {
     with_library("build-names", &files, |dir| {
         let (code, _, err) = tempest(&["build", "-w", dir]);
         assert_eq!(code, 1);
-        assert_eq!(err, format!("Two libraries are named a under {dir}\n"));
+        assert_eq!(
+            err,
+            format!("Two libraries are named a under {}\n", slashed(dir))
+        );
     });
     let empty = std::env::temp_dir().join(format!("tempest-cli-{}-empty", std::process::id()));
     fs::create_dir_all(&empty).unwrap();
@@ -2395,7 +2402,7 @@ fn init_writes_kotlins_skeleton() {
         out,
         format!(
             "Initialized new Temper project \"my-proj\" in {}\n",
-            temper_frontend::project::slashed_path(&real)
+            temper_os::path::slashed_path(&real)
         )
     );
     // As Kotlin's `temper init -o my-Proj` writes them (2026-11-09), but
@@ -2531,7 +2538,7 @@ fn test_flags() {
         assert_eq!((code, out.as_str()), (0, "Tests passed: 1 of 1\n"));
         let (code, _, err) = tempest(&["test", "-w", dir, "--library", "c"]);
         assert_eq!(code, 1);
-        assert_eq!(err, format!("No library named c under {dir}\n"));
+        assert_eq!(err, format!("No library named c under {}\n", slashed(dir)));
         // Each backend in turn, then the total.
         if built_in("py") && Command::new("python3").arg("--version").output().is_ok() {
             let (code, out, err) = tempest(&[

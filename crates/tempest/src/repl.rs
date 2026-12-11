@@ -33,11 +33,12 @@ use std::io::{self, BufRead, IsTerminal, Write};
 use std::path::PathBuf;
 use std::rc::Rc;
 use std::sync::atomic::{AtomicBool, Ordering};
-use temper_frontend::project::{CONFIG_FILE, find_libraries_ignoring, slashed_path, work_root};
+use temper_frontend::project::{CONFIG_FILE, find_libraries_ignoring, work_root};
 use temper_frontend::repl::{
     Chunker, ReplEvent, ReplOptions, ReplSession, ReplTools, Separator, escape_controls,
 };
 use temper_frontend::sources::Sources;
+use temper_os::path::slashed_path;
 
 /// The most history entries kept.
 const HISTORY_SIZE: usize = 1000;

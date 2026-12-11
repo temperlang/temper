@@ -23,7 +23,7 @@
 
 use std::collections::{BTreeMap, HashSet};
 use std::path::{Path, PathBuf};
-use temper_frontend::project::slashed_path;
+use temper_os::path::slashed_path;
 use temper_tmpl::files::{fnv64, write_if_changed};
 
 /// The manifest's name in `temper.out/BACKEND`.

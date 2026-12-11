@@ -33,6 +33,7 @@ temper-be-lua = { path = "../temper-be-lua", optional = true }
 temper-be-py = { path = "../temper-be-py", optional = true }
 temper-be-rust = { path = "../temper-be-rust", optional = true }
 temper-frontend = { path = "../temper-frontend", default-features = false }
+temper-os = { path = "../temper-os" }
 temper-tmpl = { path = "../temper-tmpl" }
 
 [dev-dependencies]

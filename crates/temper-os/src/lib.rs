@@ -12,6 +12,8 @@
 //!   descriptor, and the effective user ID.
 //! - [`host`]: on wasm, the web page's functions the module imports, a
 //!   log line's stream and the clock.
+//! - [`path`]: OS paths as tempest prints them, `/` between parts on
+//!   Windows too, without its `\\?\` and `\\?\UNC\` prefixes; safe code.
 //!
 //! It calls the platforms through `libc` on Unix and `windows-sys` on
 //! Windows, and on wasm the page's imports, declared by hand. Elsewhere,
@@ -30,4 +32,5 @@ pub mod console;
 pub mod fs;
 pub mod host;
 pub mod interrupt;
+pub mod path;
 pub mod process;
