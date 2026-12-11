@@ -4,7 +4,7 @@
 # needs none. The output is each diagnostic, as `line N: TEXT: MESSAGE`,
 # TEXT the source it covers. A `try` right before `orelse` or `catch`,
 # which covers nothing, is an error too (tests/settle/errors.cases).
-=== a call that propagates needs try; one try covers all to its right
+=== a call that propagates needs try; a try covers its operand, a postfix chain
 sealed interface AppError extends Error {}
 class NotFound(public key: String) extends AppError {}
 let lookup(key: String): Int throws NotFound {
@@ -14,6 +14,9 @@ let lookup(key: String): Int throws NotFound {
 let bare(a: String): Int throws NotFound { lookup(a) }
 let marked(a: String): Int throws NotFound { try lookup(a) }
 let both(a: String, b: String): Int throws NotFound { try lookup(a) + lookup(b) }
+let each(a: String, b: String): Int throws NotFound { try lookup(a) + try lookup(b) }
+let whole(a: String, b: String): Int throws NotFound { try (lookup(a) + lookup(b)) }
+let chain(a: String): String throws NotFound { try lookup(a).toString() }
 let half(a: String, b: String): Int throws NotFound { lookup(a) + (try lookup(b)) }
 let nested(a: String): Int throws NotFound { try lookup(lookup(a).toString()) }
 let add(x: Int, y: Int): Int { x + y }
@@ -25,9 +28,10 @@ let local(a: String): Int throws NotFound {
 }
 --- settled
 line 7: lookup(a): This call may fail with NotFound; write try before it (or handle it with orelse or catch)
-line 10: lookup(a): This call may fail with NotFound; write try before it (or handle it with orelse or catch)
-line 13: lookup(b): This call may fail with NotFound; write try before it (or handle it with orelse or catch)
-line 16: lookup(a): This call may fail with NotFound; write try before it (or handle it with orelse or catch)
+line 9: lookup(b): This call may fail with NotFound; write try before it (or handle it with orelse or catch)
+line 13: lookup(a): This call may fail with NotFound; write try before it (or handle it with orelse or catch)
+line 16: lookup(b): This call may fail with NotFound; write try before it (or handle it with orelse or catch)
+line 19: lookup(a): This call may fail with NotFound; write try before it (or handle it with orelse or catch)
 
 === orelse and catch handle what they cover; their fallbacks need try
 sealed interface AppError extends Error {}
@@ -148,12 +152,12 @@ let safeTry(a: String): Int { try do { if (a == "") { 0 } else { 1 } } }
 line 27: lookup(k): This call may fail with NotFound; write try before it (or handle it with orelse or catch)
 line 29: lookup(k): This call may fail with NotFound; write try before it (or handle it with orelse or catch)
 
-=== try can't follow an operator or start an assignment, and says what to write
-// `try` covers all to its right and binds tighter than assignment, so
-// `x + try f()` and `try m[k] -= 1` are errors (RFC 164's
-// `try-marks-propagation`), each naming what works: `try` first, or
-// parenthesized, or after `=`, or `try do { … }`. Each still checks
-// what it marks.
+=== try follows an operator as a prefix does, but can't start an assignment
+// `try` is a prefix operator like `await` (RFC 164's
+// `try-marks-propagation`), so `x + try f()` is fine and `try x + f()`
+// marks only `x`. It binds tighter than assignment, so `try m[k] -= 1`
+// is an error, naming what works: `try` after `=`, or `try do { … }`.
+// Each still checks what it marks.
 sealed interface AppError extends Error {}
 class NotFound(public key: String) extends AppError {}
 class C { public var n: Int = 0; }
@@ -180,15 +184,16 @@ let pre(): Int { var x = 0; ++try x }
 let longer(m: MapBuilder<String, Int>, k: String): Void throws MissingKey {
   m[k] += k.length + k.length + k.length + 1;
 }
+let sum(a: String): Int throws NotFound { var x = 0; try x = 1 + lookup(a); x }
 --- settled
-line 13: try: `try` can't follow `+`: it covers all to its right, so write it before the whole expression, as in `try a + f()`, or put it in parentheses, as in `a + (try f())`
-line 14: try: `try` can't follow `-`: it covers all to its right, so write it before the whole expression, as in `try -f()`, or put it in parentheses, as in `-(try f())`
-line 17: try x = lookup("a"): try binds tighter than =, so it can't start an assignment; write x = try lookup("a"), or try do { x = lookup("a"); }
-line 18: try x += lookup("a"): try binds tighter than +=, so it can't start an assignment; write x = try x + lookup("a"), or try do { x += lookup("a"); }
-line 19: try m[k] -= 1: try binds tighter than -=, so it can't start an assignment; write m[k] = try m[k] - 1, or try do { m[k] -= 1; }
-line 20: try m.length += 1: try binds tighter than +=, so it can't start an assignment; write m.length = try m.length + 1, or try do { m.length += 1; }
-line 21: try c.n *= a + b: try binds tighter than *=, so it can't start an assignment; write c.n = try c.n * (a + b), or try do { c.n *= a + b; }
+line 16: lookup("a"): This call may fail with NotFound; write try before it (or handle it with orelse or catch)
+line 17: try x = lookup("a"): An assignment's target can't be a try, which binds tighter than =; write x = try lookup("a"), or try do { x = lookup("a"); }
+line 18: try x += lookup("a"): An assignment's target can't be a try, which binds tighter than +=; write try do { x += lookup("a"); }
+line 19: try m[k] -= 1: An assignment's target can't be a try, which binds tighter than -=; write m[k] = try m[k] - 1, or try do { m[k] -= 1; }
+line 20: try m.length += 1: An assignment's target can't be a try, which binds tighter than +=; write m.length = try m.length + 1, or try do { m.length += 1; }
+line 21: try c.n *= a + b: An assignment's target can't be a try, which binds tighter than *=; write try do { c.n *= a + b; }
 line 26: m[k] -= 1: This assignment may fail with MissingKey; write try do { m[k] -= 1; } (or handle it with orelse or catch after do { … })
 line 27: m[k]++: This assignment may fail with MissingKey; write try do { m[k]++; } (or handle it with orelse or catch after do { … })
-line 28: try: `try` can't follow `++`: it covers all to its right, so write it before the whole expression, as in `try ++f()`, or put it in parentheses, as in `++(try f())`
+line 28: ++try x: An assignment's target can't be a try, which binds tighter than ++; write try do { ++x; }
 line 30: m[k] += k.length + k.length + k.length + 1: This assignment may fail with MissingKey; write try do { … } around it (or handle it with orelse or catch after do { … })
+line 32: try x = 1 + lookup(a): An assignment's target can't be a try, which binds tighter than =; write x = try (1 + lookup(a)), or try do { x = 1 + lookup(a); }

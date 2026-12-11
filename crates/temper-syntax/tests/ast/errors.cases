@@ -43,11 +43,10 @@ let n = f() orelse g() catch (e) { 1 };
       (Call catch (Call g) ^e (Fun (Block 1)))))
   #void)
 
-=== try after an operator is its operand, with an error
+=== try after an operator is its operand, as any prefix's
 let n = x + try f();
 --- ast
 (Block (Decl ^n \init (Call #desugarOperation + x (Call try (Call f)))) #void)
-error 12..15: `try` can't follow `+`: it covers all to its right, so write it before the whole expression, as in `try a + f()`, or put it in parentheses, as in `a + (try f())`
 
 === try and catch as names are errors, and stay names
 let catch = 1;

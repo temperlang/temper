@@ -41,7 +41,7 @@
 83:10 -> ../errors.temper.md:68:9 (countBelow)  countBelow(s) { <- countBelow(s: String): Int t
 83:20 -> ../errors.temper.md:68:5  (s) { <- let countBelow(s: String): I
 84:3 -> ../errors.temper.md:69:7  let i = 0; <- var i = 0;
-85:3 -> ../errors.temper.md:70:7  while (i < parsed(s)) { <- while (try i < parsed(s)) {
+85:3 -> ../errors.temper.md:70:7  while (i < parsed(s)) { <- while (i < try parsed(s)) {
 86:5 -> ../errors.temper.md:70:35  i = (i + 1) | 0; <- i += 1; }
 88:3 -> ../errors.temper.md:71:7  return i; <- i
 91:1 -> ../errors.temper.md:86:5  /** <- let firstOver(n: Int): Int t

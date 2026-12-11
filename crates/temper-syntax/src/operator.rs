@@ -197,9 +197,6 @@ operators! {
     OrElse = op(4, "orelse", Infix).right(),
     // Between a call ending in a block and a word continuing it: `} else {`.
     CallJoin = op(5, "callJoin:", Infix).right(),
-    // `try f()` marks errors propagating from all of `f()` to the end of
-    // the expression; a comma or `orelse` ends it.
-    Try = op(5, "try", Prefix),
     // `f() catch (e) { … }`: a little above `orelse`, and left-associative,
     // so a handler's block ends it and `catch` chains like `else`.
     Catch = op(5, "catch", Infix),
@@ -258,6 +255,9 @@ operators! {
     PreStar = op(22, "*", Prefix).min(0),
     Ellipsis = op(22, "...", Prefix).min(0),
     Await = op(22, "await", Prefix),
+    // `try a.b(c)` marks errors propagating from its operand, a postfix
+    // chain, as `await` takes one: `try a() + b()` marks only `a()`.
+    Try = op(22, "try", Prefix),
     PostIncr = op(23, "++", Postfix),
     PostDecr = op(23, "--", Postfix),
     PostBang = op(23, "!", Postfix),

@@ -51,7 +51,7 @@ decides whether `<` may be an angle bracket.
 
 | Spacing | Operators |
 |---|---|
-| One space around, after, or inside | `=>`, `->`, `given`, `return`, `throw`, `yield`, `of`, `case`, `=`, `+=`, `-=`, `*=`, `/=`, `%=`, `&=`, `^=`, `\|=`, `&&=`, `\|\|=`, `<<=`, `>>=`, `>>>=`, `orelse`, `try`, `catch`, `extends`, `implements`, `forbids`, `supports`, `throws`, `??`, `\|\|`, `&&`, `==`, `!=`, `===`, `!==`, `=~`, `!~`, `<`, `<=`, `>`, `>=`, `in`, `instanceof`, `is`, `as`, `\|`, `^`, `&` (infix), `<<`, `>>`, `>>>`, `+` (infix), `-` (infix), `*` (infix), `/`, `%`, `~` (infix), `**`, `await`, `{ }`, `\{ }`, `new` |
+| One space around, after, or inside | `=>`, `->`, `given`, `return`, `throw`, `yield`, `of`, `case`, `=`, `+=`, `-=`, `*=`, `/=`, `%=`, `&=`, `^=`, `\|=`, `&&=`, `\|\|=`, `<<=`, `>>=`, `>>>=`, `orelse`, `catch`, `extends`, `implements`, `forbids`, `supports`, `throws`, `??`, `\|\|`, `&&`, `==`, `!=`, `===`, `!==`, `=~`, `!~`, `<`, `<=`, `>`, `>=`, `in`, `instanceof`, `is`, `as`, `\|`, `^`, `&` (infix), `<<`, `>>`, `>>>`, `+` (infix), `-` (infix), `*` (infix), `/`, `%`, `~` (infix), `**`, `await`, `try`, `{ }`, `\{ }`, `new` |
 | None around, after, or inside | `@`, `< >`, `::`, `++`, `--`, `+` (prefix), `-` (prefix), `!`, `~` (prefix), `&` (prefix), `*` (prefix), `...`, `?`, `.`, `?.`, `..`, `( )`, `[ ]`, `\`, `\( )`, `${ }` |
 | None before, one after | `;`, `,`, `:` (label), `:` (type) |
 | As written (a run of spaces and tabs becomes one) | `;;;`, `:` (marker) |

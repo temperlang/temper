@@ -4090,7 +4090,7 @@ let mapAll<T, R, E>(xs: List<T>, f: Mapper<T, R, E>): List<R> throws E {
   out.toList()
 }
 let both<E>(a: fn (Int): Int throws E, b: fn (Int): Int throws E, n: Int): Int throws E {
-  try a(n) + b(n)
+  try a(n) + try b(n)
 }
 let a1(n: Int): Int { apply(n, fn (x: Int): Int { x + 1 }) }
 let a2(n: Int): Int { apply(n) { x => x + 1 } }
@@ -4490,14 +4490,14 @@ console.log("${show(f1([1, 2]))} ${show(f2([0]))} ${show(f2([5]))} ${k1(2)} ${k2
       " "
       (Call k2:26 5)))
   #void)
-error 1175..1229: This call may fail with Oops, but this function can't; handle it with orelse or catch, or declare `throws Oops`
-error 1254..1284: This call may fail with Oops, but this function can't; handle it with orelse or catch, or declare `throws Oops`
-error 1563..1634: This call may fail with Oops, but this function can't; handle it with orelse or catch, or declare `throws Oops`
-error 1832..1860: This call may fail with Oops, but this function can't; handle it with orelse or catch, or declare `throws Oops`
-error 2176..2223: This call may fail with Oops, but this function can't; handle it with orelse or catch, or declare `throws Oops`
-error 2449..2506: This call may fail with Oops, but this function can't; handle it with orelse or catch, or declare `throws Oops`
-error 2724..2802: This call may fail with Oops, but this function can't; handle it with orelse or catch, or declare `throws Oops`
-error 2840..2875: This call may fail with Oops, but this function can't; handle it with orelse or catch, or declare `throws Oops`
+error 1179..1233: This call may fail with Oops, but this function can't; handle it with orelse or catch, or declare `throws Oops`
+error 1258..1288: This call may fail with Oops, but this function can't; handle it with orelse or catch, or declare `throws Oops`
+error 1567..1638: This call may fail with Oops, but this function can't; handle it with orelse or catch, or declare `throws Oops`
+error 1836..1864: This call may fail with Oops, but this function can't; handle it with orelse or catch, or declare `throws Oops`
+error 2180..2227: This call may fail with Oops, but this function can't; handle it with orelse or catch, or declare `throws Oops`
+error 2453..2510: This call may fail with Oops, but this function can't; handle it with orelse or catch, or declare `throws Oops`
+error 2728..2806: This call may fail with Oops, but this function can't; handle it with orelse or catch, or declare `throws Oops`
+error 2844..2879: This call may fail with Oops, but this function can't; handle it with orelse or catch, or declare `throws Oops`
 log 2 3 -1 2 -2 7 0
 log 2,3 10,5 -1  2,4
 log 3,6  2 4 -1 7
@@ -4518,7 +4518,7 @@ let d(a: Int, b: Int): Int throws Oops { if (b == 0) { throw new Oops() } else {
 @fun interface Thunk<E>(): Int throws E;
 let apply<T, R, E>(x: T, f: fn (T): R throws E): R throws E { try f(x) }
 let both<E>(a: fn (Int): Int throws E, b: fn (Int): Int throws E, n: Int): Int throws E {
-  try a(n) + b(n)
+  try a(n) + try b(n)
 }
 let retry<E>(f: fn (Thunk<E>): Int throws E): Int throws E { try f { 1 } }
 let size<L extends Listed<Int>>(f: fn (Int): L): Int { f(1).length }
@@ -4687,7 +4687,7 @@ console.log("${g1(2) orelse -1} ${g1(0) orelse -1} ${show(g2([1, 2]))} ${g3(3)} 
           (Fn
             (Let ^x:75)
             (Block
-              (If (Call > x:75 1) (Block (Return @1714 x:75) #void) (Block))
+              (If (Call > x:75 1) (Block (Return @1718 x:75) #void) (Block))
               (Call - 0 x:75)))))))
   (Let
     ^n1:16
@@ -4986,16 +4986,16 @@ console.log("${g1(2) orelse -1} ${g1(0) orelse -1} ${show(g2([1, 2]))} ${g3(3)} 
       " "
       (Call u2:36 1)))
   #void)
-error 1323..1351: This call may fail with Oops, but this function can't; handle it with orelse or catch, or declare `throws Oops`
-error 1988..2035: This call may fail with Oops, but this function can't; handle it with orelse or catch, or declare `throws Oops`
-error 2404..2456: This call may fail with Oops, but this function can't; handle it with orelse or catch, or declare `throws Oops`
-error 2562..2608: This call may fail with Oops, but this function can't; handle it with orelse or catch, or declare `throws Oops`
-error 2727..2732: Expected subtype of String, but got Int32
-error 2810..2818: This call may fail with Oops, but this function can't; handle it with orelse or catch, or declare `throws Oops`
-error 2880..2888: This call may fail with Oops, but this function can't; handle it with orelse or catch, or declare `throws Oops`
-error 2991..2994: Expected subtype of Listed<Int32>, but got String
-error 3196..3197: Cannot assign to List<String> from List<Int32>
-error 3238..3269: Cannot infer E from this function literal, as its parameters' types need it; declare its result type, with throws if it may fail
+error 1327..1355: This call may fail with Oops, but this function can't; handle it with orelse or catch, or declare `throws Oops`
+error 1992..2039: This call may fail with Oops, but this function can't; handle it with orelse or catch, or declare `throws Oops`
+error 2408..2460: This call may fail with Oops, but this function can't; handle it with orelse or catch, or declare `throws Oops`
+error 2566..2612: This call may fail with Oops, but this function can't; handle it with orelse or catch, or declare `throws Oops`
+error 2731..2736: Expected subtype of String, but got Int32
+error 2814..2822: This call may fail with Oops, but this function can't; handle it with orelse or catch, or declare `throws Oops`
+error 2884..2892: This call may fail with Oops, but this function can't; handle it with orelse or catch, or declare `throws Oops`
+error 2995..2998: Expected subtype of Listed<Int32>, but got String
+error 3200..3201: Cannot assign to List<String> from List<Int32>
+error 3242..3273: Cannot infer E from this function literal, as its parameters' types need it; declare its result type, with throws if it may fail
 log 10,5 -1  2 1 <1><2>
 log -1,2 2 -1 0
 log 5 -1 2,4 4,4 -1 7 3 2 2
@@ -5017,7 +5017,7 @@ let d(a: Int, b: Int): Int throws Oops { if (b == 0) { throw new Oops() } else {
 class Holder<T>(public f: fn (T): T) {}
 let apply<T, R, E>(x: T, f: fn (T): R throws E): R throws E { try f(x) }
 let both<E>(a: fn (Int): Int throws E, b: fn (Int): Int throws E, n: Int): Int throws E {
-  try a(n) + b(n)
+  try a(n) + try b(n)
 }
 let retry<E>(f: fn (Thunk<E>): Int throws E): Int throws E { try f { 1 } }
 let maybe<T>(f: fn (T): T, n: T): T { f(n) }
@@ -5031,7 +5031,7 @@ let x7(n: Int): Int throws Oops { apply<Int, Int, Oops>(n) { x => try apply(x) {
 let x8(n: Int): Int { both<Never<Oops>>(fn (x) { x }, fn (x) { d(10, x) }, n) }
 let x9(n: Int): Int { apply<Int, Int, Never<Oops>>(n) { x => apply(x) { y => try d(10, y) } } }
 let x10(n: Int): Int { retry<Never<Oops>> { again => again() + n } }
-let x11(n: Int): Int { retry<Oops> { again => try again() + d(10, n) } orelse -1 }
+let x11(n: Int): Int { retry<Oops> { again => try again() + try d(10, n) } orelse -1 }
 let x12(n: Int): Int { apply(n) { x => apply<Int, Int, Never<Oops>>(x) { y => y + 1 } } }
 let x13(n: Int): Int { apply<Int, Int, Never<Oops>>(n, fn (x) { return "a"; }) }
 let x14(ls: List<Int>): List<Int> { ls.map<Int, Never<Oops>> { x => d(10, x) } }
@@ -5304,7 +5304,7 @@ console.log("${x10(1)} ${x11(0)} ${x11(5)} ${x12(1)} ${x15([1, 2]).join(",") { s
           \typeArg
           (Call <> Never Oops:1)
           n:78
-          (Fn (Let ^x:79) (Block (Return @2168 "a") #void))))))
+          (Fn (Let ^x:79) (Block (Return @2176 "a") #void))))))
   (Let
     ^x14:22
     (Fn
@@ -5382,13 +5382,13 @@ console.log("${x10(1)} ${x11(0)} ${x11(5)} ${x12(1)} ${x15([1, 2]).join(",") { s
       " "
       (Call x16:24 2)))
   #void)
-error 1184..1201: This function literal may fail, but its call gives E as Never<Oops>; give E an error type, or handle the error in the literal
-error 1425..1430: Expected subtype of String, but got Int32
-error 1502..1503: Actual arguments do not match signature: (Int32, Int32) -> Int32 expected [Int32, Int32], but got [String, Int32]
-error 1749..1768: This function literal may fail, but its call gives E as Never<Oops>; give E an error type, or handle the error in the literal
-error 1829..1868: This function literal may fail, but its call gives E as Never<Oops>; give E an error type, or handle the error in the literal
-error 2184..2187: Expected subtype of Int32, but got String
-error 2255..2272: This function literal may fail, but its call gives E as Never<Oops>; give E an error type, or handle the error in the literal
+error 1188..1205: This function literal may fail, but its call gives E as Never<Oops>; give E an error type, or handle the error in the literal
+error 1429..1434: Expected subtype of String, but got Int32
+error 1506..1507: Actual arguments do not match signature: (Int32, Int32) -> Int32 expected [Int32, Int32], but got [String, Int32]
+error 1753..1772: This function literal may fail, but its call gives E as Never<Oops>; give E an error type, or handle the error in the literal
+error 1833..1872: This function literal may fail, but its call gives E as Never<Oops>; give E an error type, or handle the error in the literal
+error 2192..2195: Expected subtype of Int32, but got String
+error 2263..2280: This function literal may fail, but its call gives E as Never<Oops>; give E an error type, or handle the error in the literal
 log 2 -1 2 6 2 -1
 log 2 -1 3 2 1,2 3 6
 

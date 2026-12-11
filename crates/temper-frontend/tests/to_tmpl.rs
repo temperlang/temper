@@ -1712,13 +1712,13 @@ fn joined_errors_keep_their_roots() {
     export class Missing(public key: String) extends AppError {}
     let find(key: String): Int throws Missing { throw new Missing(key) }
     export let mapped(ks: List<String>): List<Int> {
-      ks.map { k => try find(k) + k.toInt32() } orelse []
+      ks.map { k => try find(k) + try k.toInt32() } orelse []
     }
     export let caught(ks: List<String>): Int {
-      ks.map { k => try find(k) + k.toInt32() }.length catch (e) { if (e.message.isEmpty) { 0 } else { 1 } }
+      ks.map { k => try find(k) + try k.toInt32() }.length catch (e) { if (e.message.isEmpty) { 0 } else { 1 } }
     }
     export let rethrown(ks: List<String>): Int {
-      do { ks.map { k => try find(k) + k.toInt32() }.length catch (e) { throw e } } orelse -1
+      do { ks.map { k => try find(k) + try k.toInt32() }.length catch (e) { throw e } } orelse -1
     }
 ";
         let mut library = Library::new();

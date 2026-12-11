@@ -54,7 +54,7 @@
 120:1 -> ../error-params.temper.md:88:5  function both(a, b, key) { <- let both<E extends Error>(a:
 120:10 -> ../error-params.temper.md:88:9 (both)  both(a, b, key) { <- both<E extends Error>(a: Map
 120:14 -> ../error-params.temper.md:88:5  (a, b, key) { <- let both<E extends Error>(a:
-121:3 -> ../error-params.temper.md:89:7  return (a(key) + b(key)) | 0 <- (try a(key)) + (try b(key))
+121:3 -> ../error-params.temper.md:89:7  return (a(key) + b(key)) | 0 <- try a(key) + try b(key)
 124:1 -> ../error-params.temper.md:107:5  /** <- let word(key: String): Int t
 129:1 -> ../error-params.temper.md:107:5  function word(key) { <- let word(key: String): Int t
 129:10 -> ../error-params.temper.md:107:9 (word)  word(key) { <- word(key: String): Int throw

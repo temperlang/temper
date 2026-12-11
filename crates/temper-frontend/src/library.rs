@@ -333,10 +333,11 @@ pub enum Message {
     /// What may fail, a call (`true`) or an `await` (`false`), with the
     /// error type named, propagating without `try`.
     TryRequired(bool, String),
-    /// An assignment, of its operator, whose target follows `try`, which
+    /// An assignment, of its operator, whose target is a `try`, which
     /// binds tighter (`try m[k] -= 1`): the same assignment with `try`
-    /// after the `=`, then as written in `try do { … }`.
-    TryBeforeAssignment(String, String, String),
+    /// after the `=`, where that marks all it should, then as written in
+    /// `try do { … }`.
+    TryBeforeAssignment(String, Option<String>, String),
     /// A compound assignment, as `+=` or `++`, of something it can't
     /// change, as `f() += 1`.
     NotAssignable(String),
@@ -735,10 +736,16 @@ impl Message {
                  catch)",
                 if *call { "call" } else { "await" }
             ),
-            Message::TryBeforeAssignment(op, after, whole) => format!(
-                "try binds tighter than {op}, so it can't start an assignment; write {after}, or \
-                 try do {{ {whole}; }}"
-            ),
+            Message::TryBeforeAssignment(op, after, whole) => {
+                let after = after
+                    .as_ref()
+                    .map(|a| format!("{a}, or "))
+                    .unwrap_or_default();
+                format!(
+                    "An assignment's target can't be a try, which binds tighter than {op}; \
+                     write {after}try do {{ {whole}; }}"
+                )
+            }
             Message::NotAssignable(op) => {
                 format!("{op} can only change a name, a member like a.b, or an index like a[i]")
             }

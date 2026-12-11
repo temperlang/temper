@@ -686,11 +686,13 @@ and `catch`, so `try f() orelse 0`, whose `try` covers nothing, is an
 error; write `try (f() orelse g())` to cover the fallback. A call,
 `new`, or `await` whose error propagates out of a function, not handled
 by an `orelse` or `catch` around it, must be marked `try`, as `let n =
-try s.toInt32();`; one `try` covers its whole expression, and `try do {
-… }` a whole block, but not the function literals in it. It can't
-follow an operator, as `x + try f()`, nor start an assignment, as `try
-m[k] -= 1`: write `try x + f()` or `x + (try f())`, and `m[k] = try
-m[k] - 1` or `try do { m[k] -= 1; }`. The syntax parses, is type
+try s.toInt32();`. `try` is a prefix operator, as `await` is: it
+covers its operand's chain of members, calls, and indexes, so `try a()
++ b()` marks only `a()`; write `try a() + try b()` or `try (a() +
+b())`. `try do { … }` covers a whole block, but not the function
+literals in it. An assignment's target can't be a `try`, as in `try
+m[k] -= 1`: write `m[k] = try m[k] - 1` or `try do { m[k] -= 1; }`.
+The syntax parses, is type
 checked, and runs on the interpreter (`temper run -b interp`) and on
 every backend; `try` and `catch` are reserved, so neither can name
 anything. A constructor's `throws` covers its class's field
@@ -901,7 +903,7 @@ Each call solves `E` from its arguments, a function literal's body too,
 so `ports` may fail with `ParseError` and `lengths` can't fail; two
 callbacks of one `E` give their closest common error type. Errors of
 several libraries keep their roots, so `ks.map { k => try find(k) +
-k.toInt32() } orelse []` catches `find`'s library's errors and core's,
+try k.toInt32() } orelse []` catches `find`'s library's errors and core's,
 and nothing else, never a panic or a host's exception, on every
 backend; a function can't throw them on, as it throws one type: "Cannot
 throw errors of several libraries, AppError and CoreError, from a

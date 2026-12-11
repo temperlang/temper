@@ -1379,7 +1379,7 @@ sealed interface AppError extends Error {}
 class Missing(public key: String) extends AppError {}
 let find(key: String): Int throws Missing { throw new Missing(key) }
 let r1(e: Error): Int { do { throw e } orelse 0 }
-let both<E>(a: fn (String): Int throws E, b: fn (String): Int throws E): Int throws E { try a("k") + b("k") }
+let both<E>(a: fn (String): Int throws E, b: fn (String): Int throws E): Int throws E { try a("k") + try b("k") }
 let r2<E>(f: fn (String): Int throws E): Int { both(f, find) orelse 0 }
 --- settled
 (Block
@@ -1408,7 +1408,7 @@ let r2<E>(f: fn (String): Int throws E): Int { both(f, find) orelse 0 }
       Int
       (Block (Orelse (Call both:4 f:15 find:2) 0)))))
 error 389..396: Can't handle Error itself, as a handler checks the types it catches; throw an error of a declared type
-error 567..580: Can't handle Error itself, as a handler checks the types it catches; throw an error of a declared type
+error 571..584: Can't handle Error itself, as a handler checks the types it catches; throw an error of a declared type
 
 === an error parameter solved two ways is their join
 // Two arguments that fail differently solve one error parameter as
@@ -1434,7 +1434,7 @@ let check(key: String): Int throws Bad {
 }
 let other(key: String): Int throws Other { throw new Other() }
 let both<E>(a: fn (String): Int throws E, b: fn (String): Int throws E, key: String): Int throws E {
-  try a(key) + b(key)
+  try a(key) + try b(key)
 }
 let j1(key: String): Int throws AppError { try both(find, check, key) }
 let j2(key: String): Int throws Missing { both(find, check, key) }
@@ -1607,9 +1607,9 @@ console.log("${mapped(["one", "2"]).length} ${mapped(["one", "x"]).length} ${whi
       " "
       (Call rethrown:17 "two")))
   #void)
-error 1227..1249: This call may fail with AppError, but this function throws Missing; handle it with orelse or catch, and throw a Missing there if need be
-error 1387..1409: Cannot throw errors of several libraries, AppError and OtherError, from a function, which throws one type; handle them with orelse or catch, and throw one of its own there if need be
-error 1536..1558: Cannot throw errors of several libraries, AppError and OtherError, from a function, which throws one type; handle them with orelse or catch, and throw one of its own there if need be
+error 1231..1253: This call may fail with AppError, but this function throws Missing; handle it with orelse or catch, and throw a Missing there if need be
+error 1391..1413: Cannot throw errors of several libraries, AppError and OtherError, from a function, which throws one type; handle them with orelse or catch, and throw one of its own there if need be
+error 1540..1562: Cannot throw errors of several libraries, AppError and OtherError, from a function, which throws one type; handle them with orelse or catch, and throw one of its own there if need be
 log 2 -5 -1 -2 3
 log 2 0 bad other -4
 
@@ -1626,14 +1626,14 @@ let find(key: String): Int throws Missing {
 let ks = ["a", "bb", "x"];
 let filtered(): List<String> throws Missing { try ks.filter { k => try find(k) > 1 } }
 let reduced(): String throws Missing { try ks.reduce { a, b => if (try find(b) > 0) { "${a}${b}" } else { a } } }
-let reducedFrom(): Int throws Missing { try ks.reduceFrom(0) { n, k => try n + find(k) } }
+let reducedFrom(): Int throws Missing { try ks.reduceFrom(0) { n, k => n + try find(k) } }
 let joined(): String throws Missing { try ks.join("+") { k => try find(k).toString() } }
-let sorted(): List<String> throws Missing { try ks.sorted { a, b => try find(a) - find(b) } }
+let sorted(): List<String> throws Missing { try ks.sorted { a, b => try find(a) - try find(b) } }
 let sortedSafe(): List<Int> { [2, 1].sorted { a, b => a - b } }
 let sortedHere(): Void throws Missing {
   let b = new ListBuilder<String>();
   b.addAll(ks);
-  try b.sort { x, y => try find(y) - find(x) }
+  try b.sort { x, y => try find(y) - try find(x) }
 }
 let each(): Void throws Missing { try ks.forEach { k => console.log("each ${try find(k)}"); } }
 let codes(): Void throws Missing {
@@ -2170,7 +2170,7 @@ error 316..335: This throw fails with TooBig, but this function can't; declare `
 error 389..397: This call may fail with BrokenGenerator, but this function can't; handle it with orelse or catch, or declare `throws BrokenGenerator`
 error 463..475: This call may fail with BrokenGenerator, but this function throws TooBig; handle it with orelse or catch, and throw a TooBig there if need be
 error 611..619: This call may fail with BrokenGenerator, but this function can't; handle it with orelse or catch, or declare `throws BrokenGenerator`
-error 806..814: This call may fail with BrokenGenerator, but this function can't; handle it with orelse or catch, or declare `throws BrokenGenerator`
+error 802..814: This call may fail with BrokenGenerator, but this function can't; handle it with orelse or catch, or declare `throws BrokenGenerator`
 error 875..880: Error is the root of error types; throws takes a class or sealed interface that extends it
 error 1011..1016: Error is the root of error types; throws takes a class or sealed interface that extends it
 

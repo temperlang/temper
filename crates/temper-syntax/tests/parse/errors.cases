@@ -9,9 +9,15 @@ let x = y ?? throw e;
 --- tree
 (Semi (Throw throw e) ; (Eq [let x] = (Coalesce y ?? (Throw throw e))) ;)
 
-=== try covers the whole expression to its right
+=== try is a prefix operator like await: it covers its operand's postfix chain
 let c = try lookup(s).column();
 try a() + b();
+try (a() + b());
+x + try f();
+try a.b(c)[d].e;
+try new C() + 1;
+try f() as T;
+try f() ?? g();
 --- tree
 (Semi
   (Eq
@@ -19,7 +25,19 @@ try a() + b();
     =
     (Try try (Paren (Dot (Paren lookup "(" s ")") . column) "(" ")")))
   ;
-  (Try try (Plus (Paren a "(" ")") + (Paren b "(" ")")))
+  (Plus (Try try (Paren a "(" ")")) + (Paren b "(" ")"))
+  ;
+  (Try try (ParenGroup "(" (Plus (Paren a "(" ")") + (Paren b "(" ")")) ")"))
+  ;
+  (Plus x + (Try try (Paren f "(" ")")))
+  ;
+  (Try try (Dot (Square (Paren (Dot a . b) "(" c ")") "[" d "]") . e))
+  ;
+  (Plus (Try try (Paren (New new C) "(" ")")) + 1)
+  ;
+  (As (Try try (Paren f "(" ")")) as T)
+  ;
+  (Coalesce (Try try (Paren f "(" ")")) ?? (Paren g "(" ")"))
   ;)
 
 === try ends at a comma, so arguments each take one
@@ -266,13 +284,15 @@ f() catch (e);
 error 0..3: Operator Try expects at least 1 operands but got 0
 error 5..14: Operator Catch expects at least 2 operands but got 1
 
-=== try can't follow an operator: it takes the operand's place, with an error
+=== try follows an operator as any prefix does
 x + try f();
 a && try f();
 -try f();
 await try p;
 x = try f() + y;
-x ?? (try f());
+m[k] = try m[k] - 1;
+return try f() + 1;
+throw try f();
 --- tree
 (Semi
   (Plus x + (Try try (Paren f "(" ")")))
@@ -283,11 +303,16 @@ x ?? (try f());
   ;
   (Await await (Try try p))
   ;
-  (Eq x = (Try try (Plus (Paren f "(" ")") + y)))
+  (Eq x = (Plus (Try try (Paren f "(" ")")) + y))
   ;
-  (Coalesce x ?? (ParenGroup "(" (Try try (Paren f "(" ")")) ")"))
+  (Eq (Square m "[" k "]") = (Dash (Try try (Square m "[" k "]")) - 1))
+  ;
+  (Return return (Plus (Try try (Paren f "(" ")")) + 1))
+  ;
+  (Throw throw (Try try (Paren f "(" ")")))
   ;)
-error 4..7: `try` can't follow `+`: it covers all to its right, so write it before the whole expression, as in `try a + f()`, or put it in parentheses, as in `a + (try f())`
-error 18..21: `try` can't follow `&&`: it covers all to its right, so write it before the whole expression, as in `try a && f()`, or put it in parentheses, as in `a && (try f())`
-error 28..31: `try` can't follow `-`: it covers all to its right, so write it before the whole expression, as in `try -f()`, or put it in parentheses, as in `-(try f())`
-error 43..46: `try` can't follow `await`: it covers all to its right, so write it before the whole expression, as in `try await f()`, or put it in parentheses, as in `await (try f())`
+
+=== try before an assignment covers only its target
+try m[k] -= 1;
+--- tree
+(Semi (DashEq (Try try (Square m "[" k "]")) -= 1) ;)

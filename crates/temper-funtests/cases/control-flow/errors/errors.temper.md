@@ -67,7 +67,7 @@ the build crashed with an IndexOutOfBoundsException instead of using the
     let parsed(s: String): Int throws ParseError { try s.toInt32() }
     let countBelow(s: String): Int throws ParseError {
       var i = 0;
-      while (try i < parsed(s)) { i += 1; }
+      while (i < try parsed(s)) { i += 1; }
       i
     }
     console.log((countBelow("abc") orelse -1).toString());

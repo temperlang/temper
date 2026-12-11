@@ -86,7 +86,7 @@ Two callbacks share `E`: one that can't fail fits beside one that may,
 and `E` is the one that may's:
 
     let both<E extends Error>(a: Mapper<String, Int, E>, b: Mapper<String, Int, E>, key: String): Int throws E {
-      (try a(key)) + (try b(key))
+      try a(key) + try b(key)
     }
 
     let twelve = both(find, fn (k: String): Int { 10 }, "two") orelse -1;
@@ -131,7 +131,7 @@ callbacks do, and can't where those can't:
 
     let parts(keys: List<String>): String throws Missing {
       let found = try keys.filter { k => try find(k) > 1 };
-      let total = try keys.reduceFrom(0) { n, k => try n + find(k) };
+      let total = try keys.reduceFrom(0) { n, k => n + try find(k) };
       "${found.join(",") { k => k }} ${total} ${try keys.join("+") { k => try find(k).toString() }}"
     }
     console.log(parts(["one", "two"]) orelse "?");
@@ -149,11 +149,11 @@ having run it on what came before:
 
     let ks = ["one", "two", "six"];
     let reduced(): String throws Missing { try ks.reduce { a, b => if (try find(b) > 0) { "${a}${b}" } else { a } } }
-    let sortedByKey(): List<String> throws Missing { try ks.sorted { a, b => try find(a) - find(b) } }
+    let sortedByKey(): List<String> throws Missing { try ks.sorted { a, b => try find(a) - try find(b) } }
     let sortedHere(): Void throws Missing {
       let b = new ListBuilder<String>();
       b.addAll(ks);
-      try b.sort { x, y => try find(y) - find(x) }
+      try b.sort { x, y => try find(y) - try find(x) }
     }
     let each(): Void throws Missing { try ks.forEach { k => console.log("each ${try find(k)}"); } }
     let codes(): Void throws Missing {

@@ -109,12 +109,6 @@ pub enum ParseErrorKind {
     /// jump ends before the comma instead, as if in parentheses, and the
     /// span is the comma's.
     JumpBeforeComma,
-    /// Ours: `try` where an operator lacks an operand, as in `x + try f()`
-    /// or `-try f()`, which RFC 164 rules out: `try` covers all to its
-    /// right, so it goes first or in parentheses. It takes the operand's
-    /// place anyway, so what it marks is still checked; `op` is the
-    /// operator and the span is the `try`'s.
-    TryAfterOperator,
     /// Ours: `try` or `catch` where a name goes, as `let catch = 1` or
     /// `f(try: Int)`, which RFC 164 reserves. It's read as a plain name,
     /// so the rest parses; `op` is the word's operator and the span is
@@ -123,7 +117,7 @@ pub enum ParseErrorKind {
 }
 
 /// An operator with the wrong number of operands, a comma after a jump's
-/// operand, or `try` after an operator.
+/// operand, or a reserved word as a name.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct ParseError {
     pub kind: ParseErrorKind,
@@ -146,7 +140,6 @@ impl ParseError {
                 format!("Operator {op:?} expects at most {bound} operands but got {got}")
             }
             ParseErrorKind::JumpBeforeComma => jump_before_comma(op),
-            ParseErrorKind::TryAfterOperator => try_after_operator(op),
             ParseErrorKind::ReservedWord => reserved_word(op),
         }
     }
@@ -158,23 +151,6 @@ pub fn reserved_word(op: Operator) -> String {
     format!(
         "`{}` is reserved, so it can't be a name; choose another",
         op.info().text
-    )
-}
-
-/// What [`ParseErrorKind::TryAfterOperator`] says for the operator `try`
-/// follows, with examples of the two ways to write it.
-pub fn try_after_operator(op: Operator) -> String {
-    let text = op.info().text;
-    let (first, parenthesized) = match op.op_type() {
-        OpType::Prefix if text.starts_with(|c: char| c.is_ascii_alphabetic()) => {
-            (format!("try {text} f()"), format!("{text} (try f())"))
-        }
-        OpType::Prefix => (format!("try {text}f()"), format!("{text}(try f())")),
-        _ => (format!("try a {text} f()"), format!("a {text} (try f())")),
-    };
-    format!(
-        "`try` can't follow `{text}`: it covers all to its right, so write it before the whole \
-         expression, as in `{first}`, or put it in parentheses, as in `{parenthesized}`"
     )
 }
 
@@ -916,14 +892,8 @@ impl Parser {
     /// what it takes anywhere else: what follows to the end of the
     /// statement or bracket, commas included, so `x ?? return a ?? b`
     /// returns `a ?? b` ([`Element::operand`]).
-    ///
-    /// `try` there is an error ([`ParseErrorKind::TryAfterOperator`]), but
-    /// it takes the operand's place the same way.
     fn try_operand_jump(&mut self, i: u32, op: Operator, bracket: Option<Shape>) -> bool {
-        if !matches!(
-            op,
-            Operator::Return | Operator::Throw | Operator::Yield | Operator::Try
-        ) {
+        if !matches!(op, Operator::Return | Operator::Throw | Operator::Yield) {
             return false;
         }
         let top = self.stack.len() - 1;
@@ -943,19 +913,6 @@ impl Parser {
         let grand = self.at_opt(top.checked_sub(1));
         if !lacks || can_nest(bracket, grand, parent, self.candidate(op, Some(i))) {
             return false;
-        }
-        if op == Operator::Try {
-            let token = self.token(i);
-            self.errors.push(ParseError {
-                kind: ParseErrorKind::TryAfterOperator,
-                op: parent.op,
-                bound: 0,
-                operands: 0,
-                span: Span {
-                    start: token.start,
-                    end: token.end,
-                },
-            });
         }
         self.push(op, i);
         self.stack.last_mut().unwrap().operand = true;
@@ -1295,6 +1252,14 @@ fn can_nest(bracket: Option<Shape>, grand: Option<Shape>, parent: Shape, child: 
     // `new`, so `new a.b(c)` means `new (a.b)(c)`.
     if matches!(p, O::Angle | O::Dot) && c == O::New && parent.count == 0 && child.count != 0 {
         return false;
+    }
+    // A joined call, as `if (c) { a() } else { b() }`, is one call, so
+    // `try` covers all of it. (Kotlin's other prefixes, as `-` and
+    // `await`, stop before `else`.)
+    match (p, c) {
+        (O::Try, O::CallJoin) => return true,
+        (O::CallJoin, O::Try) => return false,
+        _ => {}
     }
     let (pp, cp) = (p.info().precedence, c.info().precedence);
     pp < cp

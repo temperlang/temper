@@ -19,7 +19,7 @@ use crate::lex::TokenKind;
 use crate::module::Json;
 use crate::names::{NameId, Names};
 use crate::operator::Operator;
-use crate::parse::{ParseErrorKind, Parsed, jump_before_comma, reserved_word, try_after_operator};
+use crate::parse::{ParseErrorKind, Parsed, jump_before_comma, reserved_word};
 use crate::tree::{NodeId, NodeKind, Span, Tree};
 use crate::unpack::{Number, NumberWarning, decode_name, unpack_number, unpack_string};
 
@@ -204,9 +204,6 @@ pub enum Message {
     /// Ours: a comma after the operand of a `return`, `throw`, or `yield`,
     /// that jump, which ends before it, where Kotlin finds no argument.
     JumpBeforeComma(Operator),
-    /// Ours: `try` after an operator, which it follows, as in `x + try
-    /// f()`, where RFC 164 has it first or in parentheses.
-    TryAfterOperator(Operator),
     /// Ours: `try` or `catch` as a name, which RFC 164 reserves.
     ReservedWord(Operator),
     /// Ours: what follows `catch` isn't a block, or a name in parentheses
@@ -249,7 +246,6 @@ impl Message {
             Message::UnclosedAngle(_) => "UnclosedAngle",
             Message::MissingOperator(..) => "MissingOperator",
             Message::JumpBeforeComma(_) => "JumpBeforeComma",
-            Message::TryAfterOperator(_) => "TryAfterOperator",
             Message::ReservedWord(_) => "ReservedWord",
             Message::CatchWithoutBlock => "CatchWithoutBlock",
             Message::CatchWithoutName => "CatchWithoutName",
@@ -305,7 +301,6 @@ impl Message {
                 format!("Expected an operator or `{separator}` before `{stray}`")
             }
             Message::JumpBeforeComma(op) => jump_before_comma(*op),
-            Message::TryAfterOperator(op) => try_after_operator(*op),
             Message::ReservedWord(op) => reserved_word(*op),
             Message::CatchWithoutBlock => {
                 "Expected a block after `catch`, or a name in parentheses and a block, as in `catch (e) { … }`".into()
@@ -346,7 +341,6 @@ pub fn build(parsed: &Parsed) -> Ast {
     diagnostics.extend((parsed.errors().iter()).filter_map(|e| {
         let message = match e.kind {
             ParseErrorKind::JumpBeforeComma => Message::JumpBeforeComma(e.op),
-            ParseErrorKind::TryAfterOperator => Message::TryAfterOperator(e.op),
             ParseErrorKind::ReservedWord => Message::ReservedWord(e.op),
             _ => return None,
         };

@@ -385,21 +385,21 @@ with `throw`, marked with `try` where they propagate, and handled with
 `orelse` or `catch`:
 
 - `throw x` throws an error, and is a value like `return x`.
-- `try` marks errors propagating from all of the expression to its
-  right, as Swift's does: `let c = try lookup(s).column();`. It binds
-  looser than any binary operator but `orelse`, `catch`, and assignment,
-  so a comma, `orelse`, or `catch` ends it: `f(try a(), try b())`.
-  `try` right before `orelse` or `catch`, as `try f() orelse 0`, is an
-  error, as they handle all it marks: write `f() orelse 0`, or `try
-  (f() orelse g())` to cover the fallback too. It's required: each
+- `try` marks errors propagating from its operand, a prefix operator
+  like `await` or `-`: it covers a postfix chain of members, calls, and
+  indexes, `let c = try lookup(s).column();`, and nothing beyond it, so
+  `try a() + b()` marks only `a()`. Write `try a() + try b()`, or `try
+  (a() + b())` for the whole sum. A joined call is one call, so `try if
+  (c) { a() } else { b() }` covers both branches. It's required: each
   call, `new`, or `await` whose error leaves the function, not handled
   by an `orelse` or `catch` around it, needs a `try` before it or
   before an expression holding it, in the same function, so `try do {
-  … }` covers a whole block, though not the functions in it. As in
-  Swift, it can't follow an operator: write `try x + f()` or `x + (try
-  f())`, not `x + try f()`. It can't start an assignment either, which
-  it would bind tighter than: write `x = try f()`, and `m[k] = try
-  m[k] - 1` or `try do { m[k] -= 1; }`, not `try m[k] -= 1`.
+  … }` covers a whole block, though not the functions in it. `try`
+  right before `orelse` or `catch`, as `try f() orelse 0`, is an
+  error, as they handle all it marks: write `f() orelse 0`, or `try
+  (f() orelse g())` to cover the fallback too. An assignment's target
+  can't be a `try`: write `x = try f()`, and `m[k] = try m[k] - 1` or
+  `try do { m[k] -= 1; }`, not `try m[k] -= 1`.
 - `catch (e)` handles errors of the expression on its left with a
   block, binding the error as `e`. `do { … } catch (e)` is `catch`
   after a `do` block. Without a binding, use `orelse`: `f() orelse 0`.
@@ -412,7 +412,7 @@ let parse(s: String): Int throws WordError {
 }
 let n = parse("4") catch (e) { console.log(e.message); 0 };
 let m = parse("x") orelse 0;
-let total(a: String, b: String): Int throws WordError { try parse(a) + parse(b) }
+let total(a: String, b: String): Int throws WordError { try parse(a) + try parse(b) }
 let v = do { try parse("1"); try parse("y") } catch (e) { -1 };
 ```
 

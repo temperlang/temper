@@ -280,7 +280,7 @@ fn tests_may_throw_any_error() {
                 "a.temper",
                 "let { Date } = import(\"std/temporal\");\n\
                  let parse(s: String): Int throws ParseError { try s.toInt32() }\n\
-                 test(\"parses\") { assert(try parse(\"12\") + new Date(2024, 3, 5).year == 2036) }\n\
+                 test(\"parses\") { assert(try parse(\"12\") + try new Date(2024, 3, 5).year == 2036) }\n\
                  test(\"throws\") { assert(false) { \"soft\" }; assert(try parse(\"x\") == 0) }\n\
                  test(\"block panics\") { test => test.assertPanics { parse(\"x\") orelse panic(); } }\n",
             ),
@@ -331,8 +331,8 @@ fn try_is_required() {
     assert!(!passed);
 }
 
-/// `assert(try a == b)` still shows both values when it fails, as
-/// `assert(a == b)` does.
+/// `assert(try a == b)`, which is `(try a) == b`, shows both values
+/// when it fails and names `a`, as `assert(a == b)` does.
 #[test]
 fn assert_sees_through_try() {
     let tree = write_tree(

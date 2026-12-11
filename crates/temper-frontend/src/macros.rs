@@ -72,7 +72,7 @@ impl Settle {
             Macro::Continue => self.expand_jump(call, scope, &args, false),
             Macro::Assign => match *args {
                 [target, value] if self.tried_operand(target).is_some() => {
-                    self.try_before_assignment(call, "=", None, target, value);
+                    self.try_before_assignment(call, "=", None, target, Some(value));
                     true
                 }
                 [target, value] if self.lib.tree.kind(target) == NodeKind::RightName => {
@@ -197,7 +197,7 @@ impl Settle {
     /// `catch`, as `try f() orelse 0`, where `x` is their left operand,
     /// before it's expanded: it binds tighter, so it marks only what they
     /// handle. Decided from syntax, so it holds however `f`'s errors
-    /// change; assert's `try a == b` marks its sides apart from this.
+    /// change.
     fn check_useless_try(&mut self, x: NodeId, caught: bool) {
         if self.tried_operand(x).is_some() {
             let span = self.lib.tree.span(x);
@@ -664,16 +664,14 @@ impl Settle {
         };
         let mut target = operands[0];
         if let Some(x) = self.tried_operand(target) {
-            match *operands {
-                [_, value] => {
-                    return self.try_before_assignment(call, &text, Some(simple), target, value);
-                }
-                // `++try x`, which parsing reports: read as `try ++x`.
-                _ => {
-                    self.lib.tried.insert(call);
-                    target = x;
-                }
+            let value = operands.get(1).copied();
+            self.try_before_assignment(call, &text, Some(simple), target, value);
+            if value.is_some() {
+                return;
             }
+            // `++try x` reads on as `try ++x`, so the rest is checked.
+            self.lib.tried.insert(call);
+            target = x;
         }
         self.lib.compound_assignments.insert(call);
         if self.is_dot_call(target) {
@@ -749,28 +747,43 @@ impl Settle {
         }
     }
 
-    /// Reports `try x = v` or `try x op= v`, `target` being `try x`, which
-    /// would mark only `x`, as `try` binds tighter than assignment (RFC
-    /// 164): what to write instead, `x = try v` or `x = try x op v`, or
-    /// `try do { … }` around it.
+    /// Reports `try x = v`, `try x op= v`, or `++try x`, `target` being
+    /// `try x`, whose `try` marks only `x`, as it binds tighter than
+    /// assignment (RFC 164): what to write instead, `try do { … }` around
+    /// it, and first `x = try v`, or `x = try x op v` where `v` is a name
+    /// or a value, which can't fail.
     fn try_before_assignment(
         &mut self,
         call: NodeId,
         op: &str,
         simple: Option<&str>,
         target: NodeId,
-        value: NodeId,
+        value: Option<NodeId>,
     ) {
         let code = |s: &Self, node: NodeId| s.lib.source_snippet(s.lib.tree.span(node));
         let x = code(self, self.tried_operand(target).unwrap_or(target));
+        let Some(value) = value else {
+            // `++try x` or `(try x)++`, `op` being `++` or `_++`.
+            let whole = match op.strip_prefix('_') {
+                Some(op) => format!("{x}{op}"),
+                None => format!("{op}{x}"),
+            };
+            let op = op.trim_start_matches('_').to_string();
+            return self.error(call, Message::TryBeforeAssignment(op, None, whole));
+        };
         let v = code(self, value);
         let after = match simple {
-            // Parenthesized unless a single word, as `a + b` in `x *= a + b`.
-            Some(simple) if v.contains(char::is_whitespace) => {
-                format!("{x} = try {x} {simple} ({v})")
+            None if v.contains(char::is_whitespace) => Some(format!("{x} = try ({v})")),
+            None => Some(format!("{x} = try {v}")),
+            Some(simple)
+                if matches!(
+                    self.lib.tree.kind(value),
+                    NodeKind::Value | NodeKind::RightName
+                ) =>
+            {
+                Some(format!("{x} = try {x} {simple} {v}"))
             }
-            Some(simple) => format!("{x} = try {x} {simple} {v}"),
-            None => format!("{x} = try {v}"),
+            Some(_) => None,
         };
         let whole = format!("{x} {op} {v}");
         self.error(

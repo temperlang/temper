@@ -86,7 +86,7 @@ fails saying the host's message, never "caught":
     test("generic call handler") { test =>
       let all = "${counted(["0", "1"])} ${counted(["0", "x"])} ${counted(["0", "9"])}";
       test.assert(all == "[0,1] [] []") { all };
-      let h = ["0"].map { t => try t.toInt32() + hostFails(1) } orelse [-1];
+      let h = ["0"].map { t => try t.toInt32() + try hostFails(1) } orelse [-1];
       assert(h[0] != -1) { "caught" };
     }
 

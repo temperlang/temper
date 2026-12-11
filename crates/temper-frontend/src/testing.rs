@@ -189,9 +189,7 @@ impl Settle {
         let text = |s: &Self, node: NodeId| s.lib.source_text(s.lib.tree.span(node)).to_string();
         let cat = self.scopes.hidden(Builtin::Function(Function::Cat));
         let cat = self.builtin_name(cat, span, call);
-        // `try a == b` is `a == b` whose errors propagate, marked so.
-        let tried = self.tried_operand(condition);
-        let Some([actual, expected]) = self.equality(tried.unwrap_or(condition)) else {
+        let Some([actual, expected]) = self.equality(condition) else {
             let text = Value::String(format!("expected {}", text(self, condition)));
             let text = self.lib.add_value(text, span, call);
             let message = self.constant_fn(text, span, call);
@@ -201,13 +199,11 @@ impl Settle {
         // Kotlin's message names the left side and shows both values;
         // where one can't be shown, it's the plain one instead
         // ([`Settle::settle_assert_messages`]).
-        if tried.is_some() {
-            self.lib.tried.extend([actual, expected]);
-        }
-        let shown = tried.unwrap_or(condition);
-        let plain = Value::String(format!("expected {}", text(self, shown)));
+        let plain = Value::String(format!("expected {}", text(self, condition)));
         let plain = self.lib.add_value(plain, span, call);
-        let before = Value::String(format!("expected {} == (", text(self, actual)));
+        // `try a == b` names `a`, as `a == b` does.
+        let named = self.tried_operand(actual).unwrap_or(actual);
+        let before = Value::String(format!("expected {} == (", text(self, named)));
         let mut statements = Vec::new();
         let mut temporary = |s: &mut Self, value: NodeId, hint: &str| {
             let t = s.lib.names.temporary(hint);
