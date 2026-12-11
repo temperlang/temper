@@ -23,6 +23,7 @@
 
 use std::collections::{BTreeMap, HashSet};
 use std::path::{Path, PathBuf};
+use temper_os::path::slashed_path;
 use temper_tmpl::files::{fnv64, write_if_changed};
 
 /// The manifest's name in `temper.out/BACKEND`.
@@ -96,7 +97,7 @@ impl Writer {
                 self.kept.push(path);
                 continue;
             }
-            std::fs::remove_file(&path).map_err(|e| format!("{}: {e}", path.display()))?;
+            std::fs::remove_file(&path).map_err(|e| format!("{}: {e}", slashed_path(&path)))?;
             // Directories it leaves empty, up to the library's own.
             let top = self.dir.join(library);
             let mut parent = path.parent();
@@ -119,7 +120,7 @@ impl Writer {
                     }
                 }
                 write_if_changed(&path, text.as_bytes())
-                    .map_err(|e| format!("{}: {e}", path.display()))?;
+                    .map_err(|e| format!("{}: {e}", slashed_path(&path)))?;
             }
             self.new.insert(file.clone(), hash);
         }
@@ -141,7 +142,7 @@ impl Writer {
         let check = |path: &Path| match std::fs::symlink_metadata(path) {
             Ok(meta) if meta.file_type().is_symlink() => Err(format!(
                 "{} is a symbolic link, which Temper won't write through",
-                path.display()
+                slashed_path(path)
             )),
             _ => Ok(()),
         };
@@ -348,10 +349,20 @@ mod tests {
     /// Nothing is written or removed through a symbolic link in
     /// `temper.out`, as a file, a directory on the way, or the backend's
     /// directory: the build fails, saying so, and what's outside stays.
+    /// On Windows too, where making links needs a privilege, which CI's
+    /// runners have.
     #[test]
-    #[cfg(unix)]
+    #[cfg(any(unix, windows))]
     fn links_are_not_followed() {
-        use std::os::unix::fs::symlink;
+        let symlink = |target: &Path, link: &Path| {
+            #[cfg(unix)]
+            return std::os::unix::fs::symlink(target, link);
+            #[cfg(windows)]
+            return match target.is_dir() {
+                true => std::os::windows::fs::symlink_dir(target, link),
+                false => std::os::windows::fs::symlink_file(target, link),
+            };
+        };
         let (root, py) = scratch("links");
         let outside = root.join("outside");
         write(&outside.join("precious.txt"), "precious");
@@ -360,18 +371,30 @@ mod tests {
             let why = writer.unwrap_err();
             assert!(why.contains("is a symbolic link"), "{why}");
         };
-        // A generated file's path.
-        symlink(outside.join("precious.txt"), py.join("a.py")).unwrap();
-        linked(Writer::open(&py).library("a", &[("a.py".into(), "new".into())]));
+        // A generated file's path, named with `/`, as the CLI shows paths.
+        if let Err(why) = symlink(&outside.join("precious.txt"), &py.join("a.py")) {
+            eprintln!("skipped: can't make a symbolic link here: {why}");
+            return;
+        }
+        let why = Writer::open(&py)
+            .library("a", &[("a.py".into(), "new".into())])
+            .unwrap_err();
+        assert_eq!(
+            why,
+            format!(
+                "{} is a symbolic link, which Temper won't write through",
+                temper_os::path::slashed_path(&py.join("a.py"))
+            )
+        );
         // A directory on the way to one.
         fs::create_dir_all(py.join("b")).unwrap();
-        symlink(&outside, py.join("b/b")).unwrap();
+        symlink(&outside, &py.join("b/b")).unwrap();
         let files = [("b/b/precious.txt".into(), "new".into())];
         linked(Writer::open(&py).library("b", &files));
         // A directory on the way to one no longer generated.
         manifest(&py, &[("c/sub/gone.py", "old")]);
         fs::create_dir_all(py.join("c")).unwrap();
-        symlink(&outside, py.join("c/sub")).unwrap();
+        symlink(&outside, &py.join("c/sub")).unwrap();
         linked(Writer::open(&py).library("c", &[]));
         // The backend's directory.
         let java = root.join("temper.out/java");

@@ -26,8 +26,8 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 use temper_tmpl::files::{fnv64, write_if_changed};
 use temper_tmpl::tools::{
-    files_with, install_once, output, program, reuse_or_clear, step, strict_warnings, tool,
-    tool_identity, tool_output, write_stamp,
+    files_with, install_once, output, program, reuse_or_clear, slashed_path, step, strict_warnings,
+    tool, tool_identity, tool_output, write_stamp,
 };
 use temper_tmpl::{TestResults, Tested, Tools};
 
@@ -76,7 +76,7 @@ fn build(dir: &Path, all: &[Tested]) -> Result<(), String> {
     let strict = strict_warnings();
     let source = root.join("temper/RunTests.java");
     let written = write_if_changed(&source, RUN_TESTS.as_bytes());
-    written.map_err(|e| format!("{}: {e}", source.display()))?;
+    written.map_err(|e| format!("{}: {e}", slashed_path(&source)))?;
     let classpath = std::env::join_paths(&jars).map_err(|e| e.to_string())?;
     let runner = root.join("runner");
     let runner_key = compile_key(&classpath, std::slice::from_ref(&source), strict, &[]);
@@ -156,7 +156,7 @@ fn junit() -> Result<Vec<PathBuf>, String> {
     junit_jars().map_err(|missing| {
         format!(
             "no {} (JUnit, as the generated pom.xml names it)",
-            missing.display()
+            slashed_path(&missing)
         )
     })
 }
@@ -316,7 +316,7 @@ fn javac(
     let sources = (list.parent())
         .map_or(Ok(()), std::fs::create_dir_all)
         .and_then(|()| argfile(&list, files))
-        .map_err(|e| format!("{}: {e}", list.display()))?;
+        .map_err(|e| format!("{}: {e}", slashed_path(&list)))?;
     let built = output(
         Command::new(tool("JAVAC", "javac"))
             .arg(ARGFILE_ENCODING)
@@ -453,7 +453,7 @@ fn run(dir: &Path, library: &Tested, all: &[Tested]) -> Result<bool, String> {
                 .to_string_lossy()
                 .replace(['/', '\\'], ".")
         })
-        .ok_or_else(|| format!("no main class in {}", here.display()))?;
+        .ok_or_else(|| format!("no main class in {}", slashed_path(&here)))?;
     let mut units = Vec::new();
     compile_main(dir, all, &library.name, false, &mut units, 0)?;
     let path = &units.last().unwrap().path;

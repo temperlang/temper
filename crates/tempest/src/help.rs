@@ -224,8 +224,9 @@ pub fn command(name: &str) -> Option<String> {
              temper.out, temper.keep, hidden directories, symbolic links and\n\
              other entries that aren't regular files, and what .gitignore and\n\
              .temperignore files (those above it too, up to its git repository's\n\
-             root), and --ignorefile's, list; no PATH means the current directory. Files and links named are formatted all the\n\
-             same. Each file is written whole or not at all.\n\
+             root), and --ignorefile's, list; no PATH means the current\n\
+             directory. Files and links named are formatted all the same.\n\
+             Each file is written whole or not at all.\n\
              \n\
              It sets spacing, indentation, and blank lines, and keeps line breaks\n\
              as written except in bracketed lists, which its trailing commas and\n\

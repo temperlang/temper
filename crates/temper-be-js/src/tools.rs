@@ -12,7 +12,7 @@
 use std::path::Path;
 use std::process::Command;
 use temper_tmpl::tools::{
-    identity, install_once, junit_file, output, program, remove_within, step, tool,
+    identity, install_once, junit_file, output, program, remove_within, slashed_path, step, tool,
 };
 use temper_tmpl::{TestResults, Tested, Tools};
 
@@ -102,11 +102,12 @@ fn link(dir: &Path, all: &[Tested]) -> Result<(), String> {
     for (name, target) in links {
         let link = modules.join(&name);
         if let Some(parent) = link.parent() {
-            std::fs::create_dir_all(parent).map_err(|e| format!("{}: {e}", parent.display()))?;
+            let made = std::fs::create_dir_all(parent);
+            made.map_err(|e| format!("{}: {e}", slashed_path(parent)))?;
         }
         remove_within(&modules, &link)?;
         let target = std::path::absolute(&target).unwrap_or(target);
-        link_dir(&target, &link).map_err(|e| format!("{}: {e}", link.display()))?;
+        link_dir(&target, &link).map_err(|e| format!("{}: {e}", slashed_path(&link)))?;
     }
     Ok(())
 }
@@ -139,4 +140,25 @@ fn test(dir: &Path, library: &Tested, _: &[Tested]) -> TestResults {
         "mocha",
     )?;
     junit_file(&results, &run, str::to_string)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{link, slashed_path};
+
+    /// A directory `node_modules` can't be made in is named as the CLI
+    /// names paths (`/` on Windows too).
+    #[test]
+    fn link_errors_name_slashed_paths() {
+        let dir = std::env::temp_dir().join(format!("temper-js-link-{}", std::process::id()));
+        // A file, so nothing can be made under it.
+        std::fs::write(&dir, "").unwrap();
+        let why = link(&dir, &[]).unwrap_err();
+        let scope = dir.join("node_modules/@temperlang");
+        assert!(
+            why.starts_with(&format!("{}: ", slashed_path(&scope))),
+            "{why}"
+        );
+        let _ = std::fs::remove_file(&dir);
+    }
 }

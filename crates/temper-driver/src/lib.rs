@@ -193,7 +193,7 @@ pub fn sources_prefix(package: &Path, first: &str) -> String {
     let common = from.iter().zip(&to).take_while(|(a, b)| a == b).count();
     if common == 0 {
         let dir: std::path::PathBuf = to.iter().collect();
-        return dir_url(&temper_frontend::project::slashed(&dir.to_string_lossy()));
+        return dir_url(&temper_os::path::slashed_path(&dir));
     }
     let mut prefix = "../".repeat(from.len() - common);
     for part in &to[common..] {

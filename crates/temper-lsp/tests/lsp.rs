@@ -1128,8 +1128,12 @@ fn definition_and_hover_within_core() {
 /// can't otherwise claim to be core.
 #[test]
 fn core_source_in_a_checkout_is_core() {
-    let repo = concat!(env!("CARGO_MANIFEST_DIR"), "/../..");
-    let repo = std::fs::canonicalize(repo).unwrap();
+    // Not canonicalized: on Windows that's a `\\?\` path, which no
+    // editor sends, and whose URI's path isn't the checkout's.
+    let repo = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .ancestors()
+        .nth(2)
+        .unwrap();
     let mut client = Client::start();
     let root = path_to_uri(&repo.to_string_lossy());
     client.request("initialize", json!({"capabilities": {}, "rootUri": root}));

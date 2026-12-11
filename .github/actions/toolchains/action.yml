@@ -102,7 +102,8 @@ runs:
       shell: bash
       run: uv run .github/ci-tools/install.py
 
-    # Lua off Linux: Homebrew's on macOS, whatever 5.4 or later it has;
+    # Lua off Linux: Homebrew's on macOS, whatever 5.4 or later it has,
+    # with its LuaRocks, for the test installing rocks;
     # MSYS2's (UCRT) on Windows x64, named by LUA and LUAC, so its other
     # tools stay off PATH. Without LuaSocket, so std `net`'s requests
     # fail there as Kotlin's suite expects of a Lua without a client.
@@ -111,8 +112,9 @@ runs:
       if: runner.os == 'macOS' && contains(inputs.backends, 'lua')
       shell: bash
       run: |
-        brew install lua
+        brew install lua luarocks
         lua -v
+        luarocks --version
     - name: Lua on Windows
       if: runner.os == 'Windows' && contains(inputs.backends, 'lua')
       shell: bash

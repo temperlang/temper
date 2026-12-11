@@ -9,7 +9,9 @@
 
 use std::path::{Path, PathBuf};
 use std::process::Command;
-use temper_tmpl::tools::{files_with, junit_file, limit_memory, output, program, tool};
+use temper_tmpl::tools::{
+    files_with, junit_file, limit_memory, output, program, slashed_path, tool,
+};
 use temper_tmpl::{TestResults, Tested, Tools};
 
 pub const TOOLS: Tools = Tools {
@@ -39,7 +41,7 @@ fn write_luaunit(dir: &Path, _: &[Tested]) -> Result<(), String> {
         path.parent()
             .map_or(Ok(()), std::fs::create_dir_all)
             .and_then(|()| std::fs::write(&path, text))
-            .map_err(|e| format!("{}: {e}", path.display()))?;
+            .map_err(|e| format!("{}: {e}", slashed_path(&path)))?;
     }
     Ok(())
 }
@@ -60,7 +62,7 @@ fn test(dir: &Path, library: &Tested, _: &[Tested]) -> TestResults {
         let test = file.strip_prefix(dir).unwrap_or(file);
         match test_file(dir, test) {
             Ok(found) => results.extend(found),
-            Err(why) => errors.push((test.to_string_lossy().replace('\\', "/"), why)),
+            Err(why) => errors.push((slashed_path(test), why)),
         }
     }
     if results.is_empty() && !errors.is_empty() {
@@ -106,4 +108,25 @@ fn test_file(dir: &Path, test: &Path) -> TestResults {
         };
         n.to_string()
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{slashed_path, write_luaunit};
+
+    /// A file LuaUnit's can't be written to is named as the CLI names
+    /// paths (`/` on Windows too).
+    #[test]
+    fn luaunit_errors_name_slashed_paths() {
+        let dir = std::env::temp_dir().join(format!("temper-lua-luaunit-{}", std::process::id()));
+        // A file, so nothing can be made under it.
+        std::fs::write(&dir, "").unwrap();
+        let why = write_luaunit(&dir, &[]).unwrap_err();
+        let first = dir.join("luaunit").join(crate::runtime::LUAUNIT[0].0);
+        assert!(
+            why.starts_with(&format!("{}: ", slashed_path(&first))),
+            "{why}"
+        );
+        let _ = std::fs::remove_file(&dir);
+    }
 }

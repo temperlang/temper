@@ -62,21 +62,12 @@ pub(crate) fn init() -> temper_core::Result<()> {
             );
             let opt_none = opt::<temper_core::AnyValue>(None);
             let opt_some = opt(Some(6));
-            println!(
-                "{} {} {}",
-                opt_none.is_none(),
-                if opt_some.is_none() {
-                    0i32
-                } else {
-                    opt_some.unwrap()
-                },
-                {
-                    let subject3 = opt::<Arc<String>>(None);
-                    subject3
-                        .clone()
-                        .unwrap_or_else(|| Arc::new("-".to_string()))
-                }
-            );
+            println!("{} {} {}", opt_none.is_none(), opt_some.unwrap_or(0), {
+                let subject3 = opt::<Arc<String>>(None);
+                subject3
+                    .clone()
+                    .unwrap_or_else(|| Arc::new("-".to_string()))
+            });
             let one = scaled(2, Arc::new(move |y: i32| y.wrapping_add(1)), None);
             let two = scaled(2, Arc::new(move |y: i32| y.wrapping_mul(2)), Some(10));
             let three = joined(

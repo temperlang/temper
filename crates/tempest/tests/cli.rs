@@ -7,8 +7,14 @@ use std::process::Command;
 
 /// Runs `temper`, giving its exit code, stdout and stderr.
 fn tempest(args: &[&str]) -> (i32, String, String) {
+    tempest_with(args, &[])
+}
+
+/// [`tempest`] with more environment variables.
+fn tempest_with(args: &[&str], vars: &[(&str, &str)]) -> (i32, String, String) {
     let output = Command::new(env!("CARGO_BIN_EXE_temper"))
         .args(args)
+        .envs(vars.iter().copied())
         .output()
         .unwrap();
     let text = |b: Vec<u8>| String::from_utf8(b).unwrap();
@@ -267,6 +273,19 @@ fn with_library(test: &str, files: &[(&str, &str)], f: impl FnOnce(&str)) {
     let _ = fs::remove_dir_all(&dir);
 }
 
+/// `name`, `/`-separated, under `dir`, as the CLI shows it, in
+/// diagnostics, `temper fmt`'s lists and build messages alike: with `/`
+/// between all its parts, on Windows too.
+fn slashed_path(dir: impl AsRef<Path>, name: &str) -> String {
+    format!("{}/{name}", slashed(dir))
+}
+
+/// `dir` as the CLI shows it, with `/` between its parts: by the CLI's
+/// own function, so the two can't differ.
+fn slashed(dir: impl AsRef<Path>) -> String {
+    temper_os::path::slashed_path(dir.as_ref())
+}
+
 #[test]
 fn test_a_library() {
     let files = [("a.temper", "test(\"a\") { assert(1 + 1 == 2) }\n")];
@@ -422,7 +441,7 @@ fn imported_errors_are_reported_once() {
     }
     let root = dir.to_string_lossy().to_string();
     // Diagnostics name files with `/`, on Windows too.
-    let shown = root.replace('\\', "/");
+    let shown = slashed(&root);
     let error = format!("{shown}/a/a.temper:2:19: error: Cannot assign to String from Int32\n");
     let error = error.as_str();
     for args in [
@@ -754,8 +773,9 @@ fn build_writes_temper_out() {
     });
 }
 
-/// Each file's modification time under `dir`, by its path there, for
-/// files whose paths end with `suffix`.
+/// Each file's modification time under `dir`, by its path there (with `/`
+/// between its parts, as [`slashed_path`] gives), for files whose paths
+/// end with `suffix`.
 #[allow(dead_code)] // Unless every backend is left out.
 fn stamps(dir: &Path, suffix: &str) -> std::collections::BTreeMap<String, std::time::SystemTime> {
     fn walk(
@@ -771,16 +791,33 @@ fn stamps(dir: &Path, suffix: &str) -> std::collections::BTreeMap<String, std::t
             if meta.is_dir() {
                 walk(&path, suffix, out);
             } else if meta.is_file() && path.to_string_lossy().ends_with(suffix) {
-                out.insert(
-                    path.to_string_lossy().into_owned(),
-                    meta.modified().unwrap(),
-                );
+                let path = slashed(&path);
+                out.insert(path, meta.modified().unwrap());
             }
         }
     }
     let mut out = std::collections::BTreeMap::new();
     walk(dir, suffix, &mut out);
     out
+}
+
+/// A work root given canonically, as `fs::canonicalize` gives it
+/// (`\\?\C:\…` on Windows), loads as any, its files named as the CLI
+/// shows paths (`C:/…`).
+#[test]
+fn canonical_work_root() {
+    let files = [("a.temper", "export let a: String = 1;\n")];
+    with_library("canonical-root", &files, |dir| {
+        let real = fs::canonicalize(dir).unwrap();
+        let (code, out, err) = tempest(&["test", "-w", &real.to_string_lossy()]);
+        assert_eq!(code, 1, "{out}{err}");
+        let error = format!(
+            "{}/a.temper:1:24: error: Cannot assign to String from Int32\n",
+            slashed(&real)
+        );
+        assert!(err.starts_with(&error), "{error}{err}");
+        assert!(!err.contains('?'), "{err}");
+    });
 }
 
 /// `temper build` writes only files whose text changed, so unchanged
@@ -817,10 +854,28 @@ fn build_writes_only_what_changed() {
         let text = fs::read_to_string(&generated).unwrap();
         fs::write(&generated, format!("{text}# edited\n")).unwrap();
         let err = build();
-        assert_eq!(err.matches("was edited; regenerated").count(), 1, "{err}");
-        assert!(err.contains("a.py was edited; regenerated"), "{err}");
+        let edited = format!("{} was edited; regenerated", slashed(&generated));
+        assert_eq!(err, format!("{edited}\n"));
         assert_eq!(fs::read_to_string(&generated).unwrap(), text);
         assert_eq!(build(), "");
+        // As a JSON record, the path a value of its own; and `-v` says
+        // where each library went.
+        fs::write(&generated, format!("{text}# edited\n")).unwrap();
+        let (code, out, err) =
+            tempest(&["build", "-w", dir, "-b", "py", "-v", "--logformat", "json"]);
+        assert_eq!(code, 0, "{out}{err}");
+        assert!(
+            err.starts_with(&format!(
+                "{{ \"level\": \"warning\", \"template\": \"GeneratedFileEdited\", \"values\": \
+                 [ \"{}\" ], \"message\": \"{edited}\" }}\n",
+                slashed(&generated)
+            )),
+            "{err}"
+        );
+        assert!(
+            out.contains(&format!("Wrote {}\n", slashed(py.join("a")))),
+            "{out}"
+        );
         // A change to one module rewrites only its file.
         let before = stamps(&py, "");
         fs::write(Path::new(dir).join("a.temper"), "export let x = 4;\n").unwrap();
@@ -830,8 +885,10 @@ fn build_writes_only_what_changed() {
             .filter(|(p, t)| before.get(*p) != Some(t))
             .map(|(p, _)| p)
             .collect();
-        let manifest = py.join(".temper-manifest");
-        let expected = [&manifest, &generated].map(|p| p.to_string_lossy().into_owned());
+        let expected = [
+            slashed_path(&py, ".temper-manifest"),
+            slashed_path(&py, "a/a/a.py"),
+        ];
         assert_eq!(changed, expected.iter().collect::<Vec<_>>());
         assert_eq!(after.len(), before.len());
         let text = fs::read_to_string(&generated).unwrap();
@@ -842,10 +899,12 @@ fn build_writes_only_what_changed() {
         fs::remove_dir_all(Path::new(dir).join("gone")).unwrap();
         fs::remove_dir_all(Path::new(dir).join("kept")).unwrap();
         let err = build();
-        assert_eq!(err.matches("was edited").count(), 1, "{err}");
-        assert!(
-            err.contains("kept.py was edited; kept, though no longer generated"),
-            "{err}"
+        assert_eq!(
+            err,
+            format!(
+                "{} was edited; kept, though no longer generated\n",
+                slashed(&kept)
+            )
         );
         assert_eq!(fs::read_to_string(&kept).unwrap(), "# mine now\n");
         assert_eq!(build(), "");
@@ -932,7 +991,10 @@ fn build_needs_libraries_with_names_of_their_own() {
     with_library("build-names", &files, |dir| {
         let (code, _, err) = tempest(&["build", "-w", dir]);
         assert_eq!(code, 1);
-        assert_eq!(err, format!("Two libraries are named a under {dir}\n"));
+        assert_eq!(
+            err,
+            format!("Two libraries are named a under {}\n", slashed(dir))
+        );
     });
     let empty = std::env::temp_dir().join(format!("tempest-cli-{}-empty", std::process::id()));
     fs::create_dir_all(&empty).unwrap();
@@ -1002,6 +1064,7 @@ The group and artifact, for Maven:
 /// its place in the config file, for `build` and `test` alike.
 // Config classes come from the backends, so these need them built in.
 #[cfg(all(
+    feature = "cpp",
     feature = "csharp",
     feature = "java",
     feature = "js",
@@ -1031,8 +1094,8 @@ fn typed_config_errors() {
         ("a.temper", "export let a = 1;\n"),
     ];
     with_library("typed-config-errors", &files, |dir| {
-        let path = format!("{dir}/config.temper.md");
-        let expected = [
+        let path = slashed_path(dir, "config.temper.md");
+        let mut expected = vec![
             format!(
                 "{path}:2:44: error: JavaConfig has no property `pacakge`; did you mean \
                  `package`?\n"
@@ -1044,8 +1107,6 @@ fn typed_config_errors() {
                 "{path}:6:16: error: `csharp` is for CSharpConfig, as \
                  `export let csharp: CSharpConfig = {{ … }}`\n"
             ),
-            format!("{path}:7:16: error: CppConfig goes in `export let cpp`, not `lua`\n"),
-            format!("{path}:8:33: error: Cannot assign to CppConfig from LuaConfig\n"),
             format!(
                 "{path}:9:52: error: RustConfig's `dependencies` are each `name@version`, \
                  not `roaring`\n"
@@ -1073,12 +1134,26 @@ fn typed_config_errors() {
                  not `x@1\", path = \"/x`\n"
             ),
         ];
+        // A build without Lua drops the `lua` export unchecked, as a
+        // left-out backend's, and has no LuaConfig.
+        let lua = cfg!(feature = "lua");
+        if lua {
+            expected.extend([
+                format!("{path}:7:16: error: CppConfig goes in `export let cpp`, not `lua`\n"),
+                format!("{path}:8:33: error: Cannot assign to CppConfig from LuaConfig\n"),
+            ]);
+        } else {
+            expected.push(format!(
+                "{path}:8:42: error: LuaConfig has not been declared\n"
+            ));
+        }
         for command in ["build", "test"] {
             let (code, _, err) = tempest(&[command, "-w", dir]);
             assert_eq!(code, 1, "{command}: {err}");
             for line in &expected {
                 assert!(err.contains(line.as_str()), "{command}: {line}{err}");
             }
+            assert_eq!(err.contains(&format!("{path}:7:")), lua, "{command}: {err}");
         }
     });
 }
@@ -1111,7 +1186,7 @@ fn hostile_config_names_are_errors() {
         ("a.temper", "export let a = 1;\n"),
     ];
     with_library("hostile-config-names", &files, |dir| {
-        let path = format!("{dir}/config.temper.md");
+        let path = slashed_path(dir, "config.temper.md");
         let expected = [
             "2:56: error: CSharpConfig's `rootNamespace` is a C# namespace, as \
              `Example.Geometry`, not `../../../escape`",
@@ -1180,7 +1255,7 @@ fn hostile_versions_and_metadata_are_errors() {
         ("a.temper", "export let a = 1;\n"),
     ];
     with_library("hostile-versions", &files, |dir| {
-        let path = format!("{dir}/config.temper.md");
+        let path = slashed_path(dir, "config.temper.md");
         let expected = [
             format!(
                 "{path}:2:16: error: `version` is a version, as `1.2.3` or `1.2.3-beta.1`, \
@@ -1202,14 +1277,15 @@ fn hostile_versions_and_metadata_are_errors() {
     });
 }
 
-/// Every file's path under a directory, if it's there.
+/// Every file's path under a directory, if it's there, with `/` between
+/// its parts, on Windows too, so a test can look for `a/b` in them.
 #[allow(dead_code)] // Unless every backend is left out.
 fn files_under(dir: &Path, out: &mut Vec<String>) {
     for entry in fs::read_dir(dir).into_iter().flatten().flatten() {
         let path = entry.path();
         match path.is_dir() {
             true => files_under(&path, out),
-            false => out.push(path.to_string_lossy().into_owned()),
+            false => out.push(slashed(&path)),
         }
     }
 }
@@ -1944,7 +2020,11 @@ fn test_a_library_in_java() {
 /// `TEMPER_REQUIRE_CHECKERS`), with a second library, `b`, using `a`:
 /// both libraries' tests build in one MSBuild run over one solution, so
 /// each project, `a`'s, std's, and temper-core's among them, builds
-/// once, and run in one `dotnet test`.
+/// once, and run in one `dotnet test`, even from a shell that sets
+/// `Platform`, as Visual Studio's developer prompts do (`x64`), which
+/// MSBuild would take for the solution's platform: spelled `PLATFORM`
+/// here, which is the same variable on Windows, and one MSBuild reads
+/// as the same property elsewhere.
 #[test]
 #[cfg(feature = "csharp")]
 fn test_a_library_in_csharp() {
@@ -1957,7 +2037,7 @@ fn test_a_library_in_csharp() {
         B_TEMPER,
     ];
     with_library("csharp-tests", &files, |dir| {
-        let (code, out, err) = tempest(&["test", "-b", "csharp", dir]);
+        let (code, out, err) = tempest_with(&["test", "-b", "csharp", dir], &[("PLATFORM", "x64")]);
         if tools_missing("csharp", &format!("{out}{err}")) {
             return;
         }
@@ -2318,7 +2398,7 @@ fn logformat_json() {
     )];
     with_library("json", &files, |dir| {
         // Records name files with `/`, on Windows too, as JSON wants.
-        let shown = dir.replace('\\', "/");
+        let shown = slashed(dir);
         let undeclared = format!(
             "{{ \"level\": \"error\", \"template\": \"UndeclaredName\", \"pos\": {{ \"loc\": \
              \"{shown}/a.temper\", \"left\": 51, \"right\": 57 }}, \"values\": [], \"message\": \
@@ -2377,12 +2457,13 @@ fn init_writes_kotlins_skeleton() {
     let dir = base.join("my-Proj");
     let (code, out, err) = tempest(&["init", "-o", &dir.to_string_lossy()]);
     assert_eq!((code, err.as_str()), (0, ""));
+    // Canonical, so on Windows `\\?\C:\…`, which it shows as `C:/…`.
     let real = fs::canonicalize(&dir).unwrap();
     assert_eq!(
         out,
         format!(
             "Initialized new Temper project \"my-proj\" in {}\n",
-            real.display()
+            temper_os::path::slashed_path(&real)
         )
     );
     // As Kotlin's `temper init -o my-Proj` writes them (2026-11-09), but
@@ -2464,7 +2545,13 @@ fn run_a_library() {
             if !built_in(backend) {
                 continue;
             }
-            let (code, out, err) = tempest(&["run", "-w", dir, "--library", "b", "-b", backend]);
+            // C#'s, from a shell that sets `Platform`, as for its tests.
+            let vars: &[_] = match backend {
+                "csharp" => &[("PLATFORM", "x64")],
+                _ => &[],
+            };
+            let args = ["run", "-w", dir, "--library", "b", "-b", backend];
+            let (code, out, err) = tempest_with(&args, vars);
             if err.contains("couldn't run") {
                 assert!(
                     std::env::var_os("TEMPER_REQUIRE_CHECKERS").is_none(),
@@ -2518,7 +2605,7 @@ fn test_flags() {
         assert_eq!((code, out.as_str()), (0, "Tests passed: 1 of 1\n"));
         let (code, _, err) = tempest(&["test", "-w", dir, "--library", "c"]);
         assert_eq!(code, 1);
-        assert_eq!(err, format!("No library named c under {dir}\n"));
+        assert_eq!(err, format!("No library named c under {}\n", slashed(dir)));
         // Each backend in turn, then the total.
         if built_in("py") && Command::new("python3").arg("--version").output().is_ok() {
             let (code, out, err) = tempest(&[
@@ -2726,7 +2813,7 @@ fn reuses_its_build(
     let out_dir = Path::new(dir).join("temper.out").join(backend);
     let pick = |all: &std::collections::BTreeMap<String, std::time::SystemTime>, part: &str| {
         let picked: Vec<_> = (all.iter())
-            .filter(|(p, _)| p.replace('\\', "/").contains(part))
+            .filter(|(p, _)| p.contains(part))
             .map(|(p, t)| (p.clone(), *t))
             .collect();
         assert!(
@@ -2948,7 +3035,7 @@ fn fmt() {
     fs::write(dir.join("sub/.gitignore"), "build/\n").unwrap();
     fs::write(dir.join("sub/build/f.temper"), messy).unwrap();
     fs::write(dir.join("notes.txt"), messy).unwrap();
-    let path = |name: &str| dir.join(name).to_string_lossy().to_string();
+    let path = |name: &str| slashed_path(&dir, name);
     let read = |name: &str| fs::read_to_string(dir.join(name)).unwrap();
 
     let (code, out, err) = tempest(&["fmt", "--check", &path("")]);
@@ -3128,7 +3215,7 @@ fn fmt_files() {
     let dir = std::env::temp_dir().join(format!("tempest-cli-{}-fmt-files", std::process::id()));
     let _ = fs::remove_dir_all(&dir);
     fs::create_dir_all(&dir).unwrap();
-    let path = |name: &str| dir.join(name).to_string_lossy().to_string();
+    let path = |name: &str| slashed_path(&dir, name);
     let read = |name: &str| fs::read(dir.join(name)).unwrap();
     fs::write(dir.join("crlf.temper"), "let x=1;\r\nf(a,b,);").unwrap();
     fs::write(dir.join("binary.temper"), b"let x = \"\xff\";\n").unwrap();
@@ -3183,6 +3270,15 @@ fn fmt_files() {
     #[allow(clippy::permissions_set_readonly_false)]
     unlocked.set_readonly(false);
     fs::set_permissions(dir.join("locked.temper"), unlocked).unwrap();
+    // A file named that isn't Temper's, by its path as given (`\` on
+    // Windows), shown with `/`.
+    fs::write(dir.join("notes.txt"), "notes\n").unwrap();
+    let (code, _, err) = tempest(&["fmt", &dir.join("notes.txt").to_string_lossy()]);
+    let expected = format!(
+        "temper fmt: {} isn't a .temper or .temper.md file\n",
+        path("notes.txt")
+    );
+    assert_eq!((code, err), (2, expected));
     let _ = fs::remove_dir_all(&dir);
 }
 
@@ -3245,7 +3341,7 @@ fn fmt_ignorefile() {
     ] {
         fs::write(dir.join(name), text).unwrap();
     }
-    let path = |name: &str| dir.join(name).to_string_lossy().to_string();
+    let path = |name: &str| slashed_path(&dir, name);
     let ignorefile = path(".fmtignore");
 
     let (code, out, err) = tempest(&["fmt", "--check", "--ignorefile", &ignorefile, &path("")]);
@@ -3334,7 +3430,7 @@ fn fmt_survives_a_panic() {
     assert_eq!(read("b.temper"), "let x=1; // BOOM\n");
     assert_eq!(read("c.temper"), "let x = 1;\n");
     assert_eq!(read("u.temper"), "x;\n/*\n\u{3000}a\n b */\ny;\n");
-    let b = dir.join("b.temper").to_string_lossy().to_string();
+    let b = slashed_path(&dir, "b.temper");
     assert!(
         err.contains(&format!("temper fmt: {b}: internal error")),
         "{err}"
@@ -3520,7 +3616,7 @@ fn fmt_ignores_and_named_directories() {
     }
     fs::write(dir.join("proj/.fmtignore"), "/a/\n").unwrap();
     fs::write(dir.join("proj/.gitignore"), "src/gen/\n").unwrap();
-    let path = |name: &str| dir.join(name).to_string_lossy().to_string();
+    let path = |name: &str| slashed_path(&dir, name);
     let ignorefile = path("proj/.fmtignore");
 
     let (code, out, err) = tempest(&[
