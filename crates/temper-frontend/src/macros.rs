@@ -229,7 +229,12 @@ impl Settle {
         let mut statements = vec![bind];
         statements.extend_from_slice(self.lib.tree.children(block));
         self.set_children(block, &statements);
-        self.rewrite(call, NodeKind::Orelse, 0, &[x, block]);
+        self.rewrite(
+            call,
+            NodeKind::Orelse,
+            crate::core::ORELSE_CATCH,
+            &[x, block],
+        );
         true
     }
 

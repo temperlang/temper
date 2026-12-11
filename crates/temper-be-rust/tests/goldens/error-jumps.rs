@@ -14,6 +14,7 @@ pub(crate) fn init() -> temper_core::Result<()> {
                     Arc::new("a".to_string()),
                 ]))
             );
+            println!("{} {}", found("x"), found("a"));
             println!(
                 "{}",
                 skim(Arc::new(vec![
@@ -1109,6 +1110,25 @@ pub fn scan(keys: impl temper_core::ToList<Arc<String>>) -> Arc<String> {
         }
     }
     out.clone()
+}
+
+pub(crate) fn found(k: impl ToArcString) -> i32 {
+    let k = k.to_arc_string();
+    'ok: {
+        'orelse: {
+            if (if let Ok(v) = lookup(k.clone()) {
+                v
+            } else {
+                break 'orelse;
+            }) == 1
+            {
+                return 10;
+            }
+            break 'ok;
+        }
+        println!("no {k}");
+    }
+    0
 }
 
 pub(crate) fn noisy(k: impl ToArcString) -> Arc<String> {

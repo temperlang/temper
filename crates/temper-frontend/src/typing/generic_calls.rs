@@ -634,11 +634,21 @@ impl Settle {
     /// that don't fit the solved signature, "Actual arguments do not match
     /// signature: <T extends AnyValue>(T, Int32) -> T expected [String,
     /// Int32], but got [Int32, String]", from the first that doesn't to
-    /// the last. Returns whether the call was of a generic function.
+    /// the last. The number of arguments is checked first, as an error
+    /// parameter they don't solve is `Never<…>`, which may be outside its
+    /// bound. Returns whether the call was of a generic function.
     pub(super) fn check_generic_call(&mut self, call: NodeId) -> bool {
         let Ok(Some(solved)) = self.solve_call(call, false) else {
             return false;
         };
+        let TypeData::Fn { params, .. } = self.typing.types.get(solved.sig) else {
+            return false;
+        };
+        let required = params.iter().filter(|p| !p.optional).count();
+        if !(required..=params.len()).contains(&solved.args.len()) {
+            self.check_generic_args(&solved);
+            return true;
+        }
         let span = self.lib.tree.span(call);
         for (&formal, &actual) in solved.formals.iter().zip(&solved.actuals) {
             let types = &mut self.typing.types;

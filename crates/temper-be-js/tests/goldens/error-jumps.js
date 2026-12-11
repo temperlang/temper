@@ -51,6 +51,22 @@ export function scan(keys) {
 
 /**
  * @param {string} k
+ * @returns {number}
+ */
+function found(k) {
+  try {
+    if (lookup(k) === 1) {
+      return 10;
+    }
+  } catch (e$) {
+    if (!(e$ instanceof NotFound)) throw e$;
+    console.log(`no ${k}`);
+  }
+  return 0;
+}
+
+/**
+ * @param {string} k
  * @returns {string}
  */
 function noisy(k) {
@@ -186,6 +202,7 @@ class TooBig extends ErrorJumpsError {
 }
 
 console.log(scan(Object.freeze(["a", "x", "stop", "a"])));
+console.log(`${found("x")} ${found("a")}`);
 console.log(skim(Object.freeze(["a", "z", "y", "skip", "b", "stop", "c"])));
 
 /**

@@ -77,6 +77,15 @@ def scan(keys: _Sequence[str], /) -> str:
     return out
 
 
+def _found(k: str, /) -> int:
+    try:
+        if lookup(k) == 1:
+            return 10
+    except NotFound:
+        _console.log(f'no {k}')
+    return 0
+
+
 def _noisy(k: str, /) -> str:
     _console.log(f'made {k}')
     return k
@@ -147,6 +156,7 @@ def _broken() -> _TemperFuture[int]:
 
 _console: _LoggingConsole = _LoggingConsole(__name__)
 _console.log(scan(('a', 'x', 'stop', 'a')))
+_console.log(f"{_found('x')} {_found('a')}")
 _console.log(_skim(('a', 'z', 'y', 'skip', 'b', 'stop', 'c')))
 
 

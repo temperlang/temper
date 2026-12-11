@@ -120,6 +120,27 @@ core::Str scan(std::shared_ptr<std::vector<core::Str>> const & keys) {
   return out;
 }
 
+static int32_t found(core::Str const & k) {
+  std::shared_ptr<NotFound> failure3;
+  {
+    auto lookupResult = error_jumps::lookup(k);
+    if (!lookupResult.has_value()) {
+      failure3 = lookupResult.error();
+      goto caught3;
+    }
+    if (*lookupResult == 1) {
+      return 10;
+    }
+  }
+  goto handled;
+  caught3:;
+  {
+    core::Console::log(temper_globals::console.value, "no " + k);
+  }
+  handled:;
+  return 0;
+}
+
 static core::Str noisy(core::Str const & k) {
   core::Console::log(temper_globals::console.value, "made " + k);
   return k;
@@ -215,6 +236,8 @@ void global_init_init() {
     temper_globals::console.construct();
     temper_globals::console.value = core::Console::get_console();
     core::Console::log(temper_globals::console.value, error_jumps::scan(core::List::make<core::Str>(TEMPER_STR("a"), TEMPER_STR("x"), TEMPER_STR("stop"), TEMPER_STR("a"))));
+    int32_t int32 = error_jumps::found(TEMPER_STR("x"));
+    core::Console::log(temper_globals::console.value, std::to_string(int32) + " " + std::to_string(error_jumps::found(TEMPER_STR("a"))));
     core::Console::log(temper_globals::console.value, error_jumps::skim(core::List::make<core::Str>(TEMPER_STR("a"), TEMPER_STR("z"), TEMPER_STR("y"), TEMPER_STR("skip"), TEMPER_STR("b"), TEMPER_STR("stop"), TEMPER_STR("c"))));
     auto fn = []() -> std::shared_ptr<core::Generator<int32_t>> {
       std::shared_ptr<int32_t> caseIndex = std::make_shared<int32_t>(0);

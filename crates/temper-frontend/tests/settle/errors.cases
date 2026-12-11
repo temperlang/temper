@@ -682,6 +682,7 @@ log x,k
 catch (e) { 1 };
 --- settled
 (Block (Error) #void)
+error 0..5: `catch` is reserved, so it can't be a name; choose another
 error 0..15: Use of builtin catch is malformed
 Panicked: Use of builtin catch is malformed
 
@@ -2466,8 +2467,9 @@ Panicked: This try marks nothing that propagates, as the orelse around it handle
 // A member Temper calls with no call written can't declare throws, so
 // try marks every place that may fail: a getter (a property read), a
 // setter (a property assignment), and toString() (string
-// interpolation), in a class or an interface. A method may, as
-// setPercent(v), and so may a toString that takes arguments.
+// interpolation, which calls a toString whose parameters are all
+// optional), in a class or an interface. A method may, as setPercent(v),
+// and so may a toString that needs arguments.
 sealed interface GaugeError extends Error {}
 class OutOfRange(public value: Int) extends GaugeError {}
 class Gauge {
@@ -2493,76 +2495,179 @@ class Padded {
 let g = new Gauge();
 g.setPercent(150) catch (e) { console.log(e.message); };
 console.log(new Padded().toString(-1) catch (e) { e.message });
+interface Settable {
+  public set level(v: Int): Void throws OutOfRange;
+  public toString(): String throws OutOfRange;
+}
+class Radix {
+  public toString(radix: Int = 10): String throws OutOfRange { "radix" }
+}
 --- settled
 (Block
   (Interface ^GaugeError:0 Error)
-  (Class ^OutOfRange:1 GaugeError:0 (Param ^value:8 Int))
+  (Class ^OutOfRange:1 GaugeError:0 (Param ^value:10 Int))
   (Class
     ^Gauge:2
-    (Var private ^held:10 Int 0)
-    (Get ^percent:11 (Fn (Call throws Int OutOfRange:1) (Block held:10)))
+    (Var private ^held:12 Int 0)
+    (Get ^percent:13 (Fn (Call throws Int OutOfRange:1) (Block held:12)))
     (Set
-      ^percent:12
+      ^percent:14
       (Fn
-        (Let ^v:16 Int)
+        (Let ^v:18 Int)
         (Call throws Void OutOfRange:1)
-        (Block (Assign held:10 v:16) #void)))
-    (Method ^toString:13 (Fn (Call throws String OutOfRange:1) (Block "gauge")))
+        (Block (Assign held:12 v:18) #void)))
+    (Method ^toString:15 (Fn (Call throws String OutOfRange:1) (Block "gauge")))
     (Method
-      ^setPercent:14
+      ^setPercent:16
       (Fn
-        (Let ^v:17 Int)
+        (Let ^v:19 Int)
         (Call throws Void OutOfRange:1)
         (Block
           (If
-            (Call > v:17 100)
-            (Block (Fail (Call new OutOfRange:1 v:17)) #void)
+            (Call > v:19 100)
+            (Block (Fail (Call new OutOfRange:1 v:19)) #void)
             (Block))
-          (Assign held:10 v:17)
+          (Assign held:12 v:19)
           #void)))
-    (Get ^level:15 (Fn Int (Block held:10))))
+    (Get ^level:17 (Fn Int (Block held:12))))
   (Interface
     ^Reading:3
-    (Get ^level:19 (Signature (Call throws Int OutOfRange:1))))
+    (Get ^level:21 (Signature (Call throws Int OutOfRange:1))))
   (Class
     ^Padded:4
     (Method
-      ^toString:21
+      ^toString:23
       (Fn
-        (Let ^width:22 Int)
+        (Let ^width:24 Int)
         (Call throws String OutOfRange:1)
         (Block
           (If
-            (Call < width:22 0)
-            (Block (Fail (Call new OutOfRange:1 width:22)) #void)
+            (Call < width:24 0)
+            (Block (Fail (Call new OutOfRange:1 width:24)) #void)
             (Block))
           "padded"))))
   (Let ^g:5 (Call new Gauge:2))
   (Orelse
     (Call (Call . g:5 \setPercent) 150)
     (Block
-      (Let ^e:23 (Call caught))
-      (Call (Call . console \log) (Call . e:23 \message))
+      (Let ^e:25 (Call caught))
+      (Call (Call . console \log) (Call . e:25 \message))
       #void))
   (Call
     (Call . console \log)
     (Orelse
       (Call (Call . (Call new Padded:4) \toString) (Call - 1))
-      (Block (Let ^e:24 (Call caught)) (Call . e:24 \message))))
-  #void)
-error 495..516: A getter can't declare throws, as a property read has no call to mark with try; use a method, as getPercent()
-error 556..578: A setter can't declare throws, as a property assignment has no call to mark with try; use a method, as setPercent(v)
-error 614..638: toString() can't declare throws, as string interpolation calls it with no call to mark with try; use a method of another name
-error 848..869: A getter can't declare throws, as a property read has no call to mark with try; use a method, as getLevel()
+      (Block (Let ^e:26 (Call caught)) (Call . e:26 \message))))
+  (Interface
+    ^Settable:6
+    (Set ^level:28 (Signature (Let ^v:30 Int) (Call throws Void OutOfRange:1)))
+    (Method ^toString:29 (Signature (Call throws String OutOfRange:1))))
+  (Class
+    ^Radix:7
+    (Method
+      ^toString:32
+      (Fn
+        (Let ^radix:33 Int 10)
+        (Call throws String OutOfRange:1)
+        (Block "radix")))))
+error 556..577: A getter can't declare throws, as a property read has no call to mark with try; use a method, as getPercent()
+error 617..639: A setter can't declare throws, as a property assignment has no call to mark with try; use a method, as setPercent(v)
+error 675..699: toString() can't declare throws, as string interpolation calls it with no call to mark with try; use a method of another name
+error 909..930: A getter can't declare throws, as a property read has no call to mark with try; use a method, as getLevel()
+error 1269..1291: A setter can't declare throws, as a property assignment has no call to mark with try; use a method, as setLevel(v)
+error 1314..1338: toString() can't declare throws, as string interpolation calls it with no call to mark with try; use a method of another name
+error 1392..1416: toString() can't declare throws, as string interpolation calls it with no call to mark with try; use a method of another name
 log out of range (value: 150)
 log out of range (value: -1)
+
+=== a getter's, setter's, or toString's body handles what may fail there
+// A member Temper calls with no call written can't declare throws, so
+// what may fail in its body is handled there, or the member becomes a
+// method, as getPercent(); a toString whose parameters are all optional
+// is one interpolation calls.
+sealed interface GaugeError extends Error {}
+class OutOfRange(public value: Int) extends GaugeError {}
+let checked(v: Int): Int throws OutOfRange {
+  if (v > 100) { throw new OutOfRange(v); }
+  v
+}
+class Gauge {
+  private var held: Int = 0;
+  public get percent(): Int { checked(held) }
+  public set percent(v: Int): Void { held = checked(v); }
+  public set level(v: Int) { held = checked(v); }
+  public toString(): String { checked(held).toString() }
+  public get safe(): Int { checked(held) orelse -1 }
+}
+class Thrown {
+  public get value(): Int { throw new OutOfRange(0) }
+}
+class Shown {
+  public toString(width: Int = 0): String { checked(width).toString() }
+}
+console.log(new Gauge().safe.toString());
+--- settled
+(Block
+  (Interface ^GaugeError:0 Error)
+  (Class ^OutOfRange:1 GaugeError:0 (Param ^value:8 Int))
+  (Let
+    ^checked:2
+    (Fn
+      (Let ^v:9 Int)
+      (Call throws Int OutOfRange:1)
+      (Block
+        (If
+          (Call > v:9 100)
+          (Block (Fail (Call new OutOfRange:1 v:9)) #void)
+          (Block))
+        v:9)))
+  (Class
+    ^Gauge:3
+    (Var private ^held:11 Int 0)
+    (Get ^percent:12 (Fn Int (Block (Call checked:2 held:11))))
+    (Set
+      ^percent:13
+      (Fn
+        (Let ^v:17 Int)
+        Void
+        (Block (Assign held:11 (Call checked:2 v:17)) #void)))
+    (Set
+      ^level:14
+      (Fn (Let ^v:18 Int) (Block (Assign held:11 (Call checked:2 v:18)) #void)))
+    (Method
+      ^toString:15
+      (Fn String (Block (Call (Call . (Call checked:2 held:11) \toString)))))
+    (Get ^safe:16 (Fn Int (Block (Orelse (Call checked:2 held:11) (Call - 1))))))
+  (Class
+    ^Thrown:4
+    (Get ^value:20 (Fn Int (Block (Fail (Call new OutOfRange:1 0))))))
+  (Class
+    ^Shown:5
+    (Method
+      ^toString:22
+      (Fn
+        (Let ^width:23 Int 0)
+        String
+        (Block (Call (Call . (Call checked:2 width:23) \toString))))))
+  (Call
+    (Call . console \log)
+    (Call (Call . (Call . (Call new Gauge:3) \safe) \toString)))
+  #void)
+error 517..530: This call may fail with OutOfRange, but this getter can't; handle it here with orelse or catch, or make it a method, as getPercent()
+error 577..587: This call may fail with OutOfRange, but this setter can't; handle it here with orelse or catch, or make it a method, as setPercent(v)
+error 627..637: This call may fail with OutOfRange, but this setter can't; handle it here with orelse or catch, or make it a method, as setLevel(v)
+error 671..684: This call may fail with OutOfRange, but toString() can't; handle it here with orelse or catch, or make it a method of another name
+error 796..819: This throw fails with OutOfRange, but this getter can't; make it a method, as getValue()
+error 882..896: This call may fail with OutOfRange, but toString() can't; handle it here with orelse or catch, or make it a method of another name
+log 0
 
 === instance fields' initializers are part of the constructor, which its throws governs
 // A class's implied constructor can't fail, so neither may its
 // fields' initializers nor its parameters' defaults; an explicit
 // constructor's throws covers its class's field initializers, which
-// need try as its body does. A function's parameters' defaults are
-// its own, as its body is.
+// need try as its body does, and one without throws can't fail in
+// them, nor in its parameters' defaults. A function's parameters'
+// defaults are its own, as its body is.
 sealed interface AppError extends Error {}
 class Bad extends AppError {}
 class Other extends AppError {}
@@ -2593,6 +2698,14 @@ let defaultUntried(n: Int = risky(9)): Int throws Bad { n }
 let made = new Declared() catch (e) { console.log(e.message); null };
 console.log("${made?.n ?? -1} ${defaultTried() catch (e) { -2 }}");
 console.log(new Implied().m.toString());
+class Explicit {
+  public n: Int = risky(10);
+  public constructor() {}
+}
+class DefaultParam {
+  public n: Int;
+  public constructor(n: Int = risky(11)): Void { this.n = n; }
+}
 --- settled
 (Block
   (Interface ^AppError:0 Error)
@@ -2601,43 +2714,43 @@ console.log(new Implied().m.toString());
   (Let
     ^risky:3
     (Fn
-      (Let ^n:16 Int)
+      (Let ^n:18 Int)
       (Call throws Int Bad:1)
       (Block
-        (If (Call < n:16 0) (Block (Fail (Call new Bad:1)) #void) (Block))
-        n:16)))
+        (If (Call < n:18 0) (Block (Fail (Call new Bad:1)) #void) (Block))
+        n:18)))
   (Class
     ^Implied:4
-    (Let ^n:18 Int (Call risky:3 1))
-    (Let ^m:19 Int (Orelse (Call risky:3 2) 0)))
-  (Class ^Header:5 (Param ^n:21 Int (Call risky:3 3)))
+    (Let ^n:20 Int (Call risky:3 1))
+    (Let ^m:21 Int (Orelse (Call risky:3 2) 0)))
+  (Class ^Header:5 (Param ^n:23 Int (Call risky:3 3)))
   (Class
     ^Declared:6
-    (Let ^n:23 Int (Call risky:3 (Call - 1)))
-    (Let ^m:24 Int (Call risky:3 4))
-    (Constructor ^constructor:25 (Fn (Call throws Void Bad:1) (Block))))
+    (Let ^n:25 Int (Call risky:3 (Call - 1)))
+    (Let ^m:26 Int (Call risky:3 4))
+    (Constructor ^constructor:27 (Fn (Call throws Void Bad:1) (Block))))
   (Class
     ^Mismatched:7
-    (Let ^n:27 Int (Call risky:3 5))
-    (Constructor ^constructor:28 (Fn (Call throws Void Other:2) (Block))))
-  (Class ^Static:8 (Let static ^n:30 Int (Orelse (Call risky:3 6) 0)))
-  (Let ^defaulted:9 (Fn (Let ^n:31 Int (Call risky:3 7)) Int (Block n:31)))
+    (Let ^n:29 Int (Call risky:3 5))
+    (Constructor ^constructor:30 (Fn (Call throws Void Other:2) (Block))))
+  (Class ^Static:8 (Let static ^n:32 Int (Orelse (Call risky:3 6) 0)))
+  (Let ^defaulted:9 (Fn (Let ^n:33 Int (Call risky:3 7)) Int (Block n:33)))
   (Let
     ^defaultTried:10
     (Fn
-      (Let ^n:32 Int (Call risky:3 (Call - 8)))
+      (Let ^n:34 Int (Call risky:3 (Call - 8)))
       (Call throws Int Bad:1)
-      (Block n:32)))
+      (Block n:34)))
   (Let
     ^defaultUntried:11
-    (Fn (Let ^n:33 Int (Call risky:3 9)) (Call throws Int Bad:1) (Block n:33)))
+    (Fn (Let ^n:35 Int (Call risky:3 9)) (Call throws Int Bad:1) (Block n:35)))
   (Let
     ^made:12
     (Orelse
       (Call new Declared:6)
       (Block
-        (Let ^e:34 (Call caught))
-        (Call (Call . console \log) (Call . e:34 \message))
+        (Let ^e:36 (Call caught))
+        (Call (Call . console \log) (Call . e:36 \message))
         null)))
   (Call
     (Call . console \log)
@@ -2645,30 +2758,46 @@ console.log(new Implied().m.toString());
       cat
       (Block
         (Let
-          ^subject#35
+          ^subject#37
           (Block (If (Call == made:12 #null) #null (Call . made:12 \n))))
-        (If (Call == subject#35 #null) (Call - 1) subject#35))
+        (If (Call == subject#37 #null) (Call - 1) subject#37))
       " "
       (Orelse
         (Call defaultTried:10)
-        (Block (Let ^e:36 (Call caught)) (Call - 2)))))
+        (Block (Let ^e:38 (Call caught)) (Call - 2)))))
   (Call
     (Call . console \log)
     (Call (Call . (Call . (Call new Implied:4) \m) \toString)))
-  #void)
-error 510..518: This call may fail with Bad, but this class's implied constructor can't; handle it with orelse or catch, or write a constructor that declares `throws Bad`
-error 588..596: This call may fail with Bad, but this class's implied constructor can't; handle it with orelse or catch, or write a constructor that declares `throws Bad`
-error 669..677: This call may fail with Bad; write try before it (or handle it with orelse or catch)
-error 761..773: This call may fail with Bad, but this function throws Other; handle it with orelse or catch, and throw an Other there if need be
-error 906..914: This call may fail with Bad, but this function can't; handle it with orelse or catch, or declare `throws Bad`
-error 1018..1026: This call may fail with Bad; write try before it (or handle it with orelse or catch)
+  (Class
+    ^Explicit:13
+    (Let ^n:40 Int (Call risky:3 10))
+    (Constructor ^constructor:41 (Fn (Block))))
+  (Class
+    ^DefaultParam:14
+    (Let ^n:43 Int)
+    (Constructor
+      ^constructor:44
+      (Fn
+        (Let ^n:45 Int (Call risky:3 11))
+        Void
+        (Block (Assign (Call . this#42 \n) n:45) #void)))))
+error 589..597: This call may fail with Bad, but this class's implied constructor can't; handle it with orelse or catch, or write a constructor that declares `throws Bad`
+error 667..675: This call may fail with Bad, but this class's implied constructor can't; handle it with orelse or catch, or write a constructor that declares `throws Bad`
+error 748..756: This call may fail with Bad; write try before it (or handle it with orelse or catch)
+error 840..852: This call may fail with Bad, but this function throws Other; handle it with orelse or catch, and throw an Other there if need be
+error 985..993: This call may fail with Bad, but this function can't; handle it with orelse or catch, or declare `throws Bad`
+error 1097..1105: This call may fail with Bad; write try before it (or handle it with orelse or catch)
+error 1343..1352: This call may fail with Bad, but this class's constructor can't; handle it with orelse or catch, or declare `throws Bad` on it
+error 1450..1459: This call may fail with Bad, but this class's constructor can't; handle it with orelse or catch, or declare `throws Bad` on it
 log bad
 log -1 -2
 Panicked: This call may fail with Bad, but this class's implied constructor can't; handle it with orelse or catch, or write a constructor that declares `throws Bad`
 
 === a generic class's constructor fails as its new call solves it
 // As a generic function's call: Never<Error> can't fail, and a callback
-// that throws Bad makes the call throw Bad, with no placeholder E.
+// that throws Bad makes the call throw Bad, with no placeholder E; that
+// needs try where it propagates, and an explicit Never<Error> takes no
+// callback that fails.
 sealed interface AppError extends Error {}
 class Bad extends AppError {}
 class Holder<E> {
@@ -2684,20 +2813,22 @@ let explicit(): Holder<Bad> throws Bad { try new Holder<Bad>(bad) }
 let unhandled(): Int { new Holder(bad).n }
 console.log("${safe().n} ${inferred()}");
 console.log((tried() catch (e) { console.log(e.message); new Holder<Bad>(fn (): Int throws Bad { 2 }) }).n.toString());
+let missing(): Holder<Bad> throws Bad { new Holder(bad) }
+let mismatched(): Holder<Never<Error>> { new Holder<Never<Error>>(bad) }
 --- settled
 (Block
   (Interface ^AppError:0 Error)
   (Class ^Bad:1 AppError:0)
   (Class
     ^Holder:2
-    (TypeParam ^E:12)
-    (Let ^n:14 Int)
+    (TypeParam ^E:14)
+    (Let ^n:16 Int)
     (Constructor
-      ^constructor:15
+      ^constructor:17
       (Fn
-        (Let ^f:16 (Call FnType (Call throws Int E:12)))
-        (Call throws Void E:12)
-        (Block (Assign n:14 (Call f:16)) #void))))
+        (Let ^f:18 (Call FnType (Call throws Int E:14)))
+        (Call throws Void E:14)
+        (Block (Assign n:16 (Call f:18)) #void))))
   (Let ^one:3 (Fn Int (Block 1)))
   (Let ^bad:4 (Fn (Call throws Int Bad:1) (Block (Fail (Call new Bad:1)))))
   (Let
@@ -2730,16 +2861,109 @@ console.log((tried() catch (e) { console.log(e.message); new Holder<Bad>(fn (): 
           (Orelse
             (Call tried:7)
             (Block
-              (Let ^e:17 (Call caught))
-              (Call (Call . console \log) (Call . e:17 \message))
+              (Let ^e:19 (Call caught))
+              (Call (Call . console \log) (Call . e:19 \message))
               (Call
                 new
                 (Call <> Holder:2 Bad:1)
                 (Fn (Call throws Int Bad:1) (Block 2)))))
           \n)
         \toString)))
-  #void)
-error 655..670: This call may fail with Bad, but this function can't; handle it with orelse or catch, or declare `throws Bad`
+  (Let
+    ^missing:10
+    (Fn
+      (Call throws (Call <> Holder:2 Bad:1) Bad:1)
+      (Block (Call new Holder:2 bad:4))))
+  (Let
+    ^mismatched:11
+    (Fn
+      (Call <> Holder:2 (Call <> Never Error))
+      (Block (Call new (Call <> Holder:2 (Call <> Never Error)) bad:4)))))
+error 756..771: This call may fail with Bad, but this function can't; handle it with orelse or catch, or declare `throws Bad`
+error 978..993: This call may fail with Bad; write try before it (or handle it with orelse or catch)
+error 1062..1065: Actual arguments do not match signature: <E extends Error>(fn: Int32 throws E) -> Holder<E> throws E expected [fn: Int32], but got [fn: Int32 throws Bad]
 log 1 1
 log bad
 log 2
+
+=== a static initializer runs as module-level code, so an unhandled failure ends the run
+// Static fields' initializers run once, as module-level code does, so
+// they need no try, and what they don't handle ends the run.
+sealed interface AppError extends Error {}
+class NotFound(public key: String) extends AppError {}
+let lookup(key: String): Int throws NotFound {
+  if (key == "a") { return 1; }
+  throw new NotFound(key);
+}
+class Settings {
+  public static ok: Int = lookup("a");
+  public static missing: Int = lookup("b");
+}
+console.log(Settings.ok.toString());
+--- settled
+(Block
+  (Interface ^AppError:0 Error)
+  (Class ^NotFound:1 AppError:0 (Param ^key:6 String))
+  (Let
+    ^lookup:2
+    (Fn
+      (Let ^key:7 String)
+      (Call throws Int NotFound:1)
+      (Block
+        (If (Call == key:7 "a") (Block (Return @231 1) #void) (Block))
+        (Fail (Call new NotFound:1 key:7))
+        #void)))
+  (Class
+    ^Settings:3
+    (Let static ^ok:9 Int (Call lookup:2 "a"))
+    (Let static ^missing:10 Int (Call lookup:2 "b")))
+  (Call (Call . console \log) (Call (Call . (Call . Settings:3 \ok) \toString)))
+  #void)
+Failed with NotFound: not found (key: b), at test.temper:7:3
+
+=== a generic call with the wrong number of arguments says so before checking bounds
+// The arguments' count is checked first, so the call isn't reported as
+// binding its error parameter to Never<Error>, outside its bound.
+sealed interface AppError extends Error {}
+class Bad extends AppError {}
+class Box<E extends AppError> {
+  public constructor(f: fn (): Int throws E): Void throws E {}
+}
+let apply<E extends AppError>(f: fn (): Int throws E): Int throws E { try f() }
+let bad(): Int throws Bad { throw new Bad() }
+let made(): Box<Bad> throws Bad { try new Box(bad) }
+let none(): Int { new Box(); 1 }
+let extra(): Int throws Bad { try apply(bad, 2) }
+let empty(): Int { apply() }
+--- settled
+(Block
+  (Interface ^AppError:0 Error)
+  (Class ^Bad:1 AppError:0)
+  (Class
+    ^Box:2
+    (TypeParam ^E:11 AppError:0)
+    (Constructor
+      ^constructor:13
+      (Fn
+        (Let ^f:14 (Call FnType (Call throws Int E:11)))
+        (Call throws Void E:11)
+        (Block))))
+  (Let
+    ^apply:3
+    (Fn
+      (TypeParam ^E:15 AppError:0)
+      (Let ^f:16 (Call FnType (Call throws Int E:15)))
+      (Call throws Int E:15)
+      (Block (Call f:16))))
+  (Let ^bad:4 (Fn (Call throws Int Bad:1) (Block (Fail (Call new Bad:1)))))
+  (Let
+    ^made:5
+    (Fn
+      (Call throws (Call <> Box:2 Bad:1) Bad:1)
+      (Block (Call new Box:2 bad:4))))
+  (Let ^none:6 (Fn Int (Block (Call new Box:2) 1)))
+  (Let ^extra:7 (Fn (Call throws Int Bad:1) (Block (Call apply:3 bad:4 2))))
+  (Let ^empty:8 (Fn Int (Block (Call apply:3)))))
+error 506..515: No callee matches inputs [] among [<E extends AppError>(fn: Int32 throws E) -> Box<E> throws E]
+error 551..568: No callee matches inputs [fn: Int32 throws Bad, Int32] among [<E extends AppError>(fn: Int32 throws E) -> Int32 throws E]
+error 590..597: No callee matches inputs [] among [<E extends AppError>(fn: Int32 throws E) -> Int32 throws E]

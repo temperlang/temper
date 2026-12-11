@@ -64,6 +64,22 @@ local function scan(keys)
 end
 
 ---@param k string
+---@return integer
+local function found(k)
+  local t, t_1, t_2 = temper.catch(function()
+    if lookup(k) == 1 then
+      return 10, "return"
+    end
+  end, NotFound)
+  if not t then
+    temper.log("no " .. k)
+  elseif t_2 == "return" then
+    return t_1
+  end
+  return 0
+end
+
+---@param k string
 ---@return string
 local function noisy(k)
   temper.log("made " .. k)
@@ -172,6 +188,7 @@ local function broken()
 end
 
 temper.log(scan({ "a", "x", "stop", "a" }))
+temper.log(found("x") .. " " .. found("a"))
 temper.log(skim({ "a", "z", "y", "skip", "b", "stop", "c" }))
 
 local function fn()

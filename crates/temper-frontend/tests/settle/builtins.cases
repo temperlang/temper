@@ -369,9 +369,9 @@ error 1010..1017: This call may fail with Oops, but this function can't; handle 
 error 997..1019: f needs a declared type, such as a @fun interface, since a function literal takes its type from the type wanted
 error 1064..1071: This call may fail with Oops, but this function can't; handle it with orelse or catch, or declare `throws Oops`
 error 1125..1132: This call may fail with Oops, but this function can't; handle it with orelse or catch, or declare `throws Oops`
-error 1219..1226: This call may fail with Oops, but this function can't; handle it with orelse or catch, or declare `throws Oops`
-error 1288..1295: This call may fail with Oops, but this function can't; handle it with orelse or catch, or declare `throws Oops`
-error 1333..1340: This call may fail with Oops, but this function can't; handle it with orelse or catch, or declare `throws Oops`
+error 1219..1226: This call may fail with Oops, but this class's constructor can't; handle it with orelse or catch, or declare `throws Oops` on it
+error 1288..1295: This call may fail with Oops, but this getter can't; handle it here with orelse or catch, or make it a method, as getP()
+error 1333..1340: This call may fail with Oops, but this setter can't; handle it here with orelse or catch, or make it a method, as setP(v)
 
 === what may fail where it can
 sealed interface Problem extends Error {}

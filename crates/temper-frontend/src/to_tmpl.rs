@@ -718,6 +718,16 @@ impl Translator<'_> {
             return Ok(self.b.function_type_with(&types, &optional, result));
         }
         if let FTypeData::Result { pass, fail } = *self.s.typing.types.get(t) {
+            // What fails with what isn't an error type, as `throws Bubble`
+            // where `Bubble` is undeclared, which typing reports, can't
+            // fail here, so translation goes on past the error.
+            let types = &self.s.typing.types;
+            let error = fail == ft::ERROR
+                || types.is_error(fail)
+                || matches!(types.get(fail), FTypeData::Join(_) | FTypeData::Param(_));
+            if !error {
+                return self.ty(pass, at);
+            }
             let pass = self.ty(pass, at)?;
             let fail = self.ty(fail, at)?;
             return Ok(self.b.result(pass, fail));

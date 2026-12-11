@@ -47,6 +47,22 @@ public static class ErrorJumpsGlobal
         return @out;
     }
 
+    internal static int Found(string k)
+    {
+        try
+        {
+            if (Lookup(k) == 1)
+            {
+                return 10;
+            }
+        }
+        catch (NotFound)
+        {
+            console.Log("no " + k);
+        }
+        return 0;
+    }
+
     internal static string Noisy(string k)
     {
         console.Log("made " + k);
@@ -134,6 +150,7 @@ public static class ErrorJumpsGlobal
     {
         console = Support.Logging.LoggingConsoleFactory.CreateConsole("ErrorJumps");
         console.Log(Scan(Listed.CreateReadOnlyList<string>("a", "x", "stop", "a")));
+        console.Log(string.Create(CultureInfo.InvariantCulture, $"{Found("x")} {Found("a")}"));
         console.Log(Skim(Listed.CreateReadOnlyList<string>("a", "z", "y", "skip", "b", "stop", "c")));
         IEnumerable<int> fn()
         {

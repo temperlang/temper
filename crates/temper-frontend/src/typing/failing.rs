@@ -16,7 +16,7 @@
 
 use crate::builtins::{Builtin, Constant, Function};
 use crate::core;
-use crate::library::{FailingPlace, HiddenCall, Level, Library, Message};
+use crate::library::{FailingOwner, FailingPlace, HiddenCall, Level, Library, Message};
 use crate::scope::{Scopes, SymbolKind};
 use crate::settle::{Fact, Settle};
 use crate::types::{ERROR, STRING, TypeData, TypeId, UNKNOWN};
@@ -279,9 +279,15 @@ impl Settle {
         let marks = (self.errors_under(tried).into_iter())
             .any(|(node, fail)| fail != UNKNOWN && self.lib.tree.kind(node) != NodeKind::Fail);
         if marks {
-            let message = Message::UselessTry(self.is_catch(handler));
-            let span = self.lib.tree.span(tried);
-            self.lib.report(Level::Error, message, span);
+            // `try (x orelse y)` would do only where the `try` is the
+            // handler's operand and no other handler is around it.
+            let tree = &self.lib.tree;
+            let wrap = tree.children(handler).first() == Some(&tried)
+                && self.handler_around(handler).is_none();
+            let caught = tree.data(handler) & core::ORELSE_CATCH != 0;
+            let span = tree.span(tried);
+            self.lib
+                .report(Level::Error, Message::UselessTry(caught, wrap), span);
         }
     }
 
@@ -301,26 +307,6 @@ impl Settle {
             }
         }
         None
-    }
-
-    /// Whether an `Orelse` is a `catch`, whose block starts by binding
-    /// the hidden `caught()` ([`Settle::caught_from`]).
-    fn is_catch(&self, handler: NodeId) -> bool {
-        let tree = &self.lib.tree;
-        let Some(&block) = tree.children(handler).get(1) else {
-            return false;
-        };
-        let bind = (tree.kind(block) == NodeKind::Block)
-            .then(|| tree.children(block).first().copied())
-            .flatten()
-            .filter(|&b| tree.kind(b) == NodeKind::Let);
-        let value = bind.and_then(|b| core::let_parts(tree, b).2);
-        value.is_some_and(|v| {
-            tree.kind(v) == NodeKind::Call
-                && tree.children(v).first().is_some_and(|&c| {
-                    self.scopes.resolved_builtin(c) == Some(Builtin::Function(Function::Caught))
-                })
-        })
     }
 
     /// Reports each place in a handler's body, or a generator's, that
@@ -348,21 +334,47 @@ impl Settle {
     /// isn't an error, or a callee's `throws` of what isn't one.
     pub(super) fn check_no_errors(&mut self, f: NodeId) {
         let fails = self.fails_in(f);
-        self.report_undeclared(&fails, false);
+        let owner = self.failing_owner(f);
+        self.report_undeclared(&fails, &owner);
     }
 
-    /// Reports each of `fails`, places that may fail where nothing may:
-    /// in a function that can't fail, or in a class's implied
-    /// constructor (`implied`), in its fields' initializers or its
-    /// parameters' defaults.
-    fn report_undeclared(&mut self, fails: &[(NodeId, TypeId)], implied: bool) {
+    /// What a message says can't fail, for function `f`: a member Temper
+    /// calls with no call written, whose body can't fail as it can't
+    /// declare `throws` (`no-hidden-failures`); a class's own
+    /// constructor, which runs its fields' initializers too; or a
+    /// function.
+    fn failing_owner(&self, f: NodeId) -> FailingOwner {
+        let tree = &self.lib.tree;
+        let member = self.typing.parent(f);
+        let in_class = |m: NodeId| {
+            self.typing
+                .parent(m)
+                .is_some_and(|c| tree.kind(c) == NodeKind::Class)
+        };
+        if let Some(hidden) = member
+            .filter(|&m| in_class(m))
+            .and_then(|m| self.hidden_call(m))
+        {
+            return FailingOwner::Hidden(hidden);
+        }
+        match self.constructor_class(f) {
+            Some(_) => FailingOwner::Constructor,
+            None => FailingOwner::Function,
+        }
+    }
+
+    /// Reports each of `fails`, places that may fail where nothing may,
+    /// in what `owner` says.
+    fn report_undeclared(&mut self, fails: &[(NodeId, TypeId)], owner: &FailingOwner) {
         for &(node, fail) in fails {
             let message = match fail {
                 UNKNOWN => continue,
                 ERROR => Message::UnhandledRootError,
                 _ => match self.join_passed(fail) {
                     Some(message) => message,
-                    None => Message::UndeclaredError(self.place(node), self.show(fail), implied),
+                    None => {
+                        Message::UndeclaredError(self.place(node), self.show(fail), owner.clone())
+                    }
                 },
             };
             let span = self.lib.tree.span(node);
@@ -383,7 +395,7 @@ impl Settle {
         for init in self.constructor_parts(class) {
             self.find_errors(init, &mut fails);
         }
-        self.report_undeclared(&fails, true);
+        self.report_undeclared(&fails, &FailingOwner::ImpliedConstructor);
     }
 
     /// The expressions a class's constructor runs before its body: its
@@ -688,49 +700,70 @@ impl Settle {
     }
 
     /// Reports each member of a class or interface that Temper calls with
-    /// no call written but that declares `throws`, which no `try` could
-    /// mark (`no-hidden-failures`): a getter (a property read), a setter
-    /// (a property assignment), and `toString()` with no arguments
-    /// (string interpolation), which hosts' own string conversions can't
-    /// declare to fail.
+    /// no call written ([`Settle::hidden_call`]) but that declares
+    /// `throws`, which no `try` could mark (`no-hidden-failures`).
     pub(super) fn check_hidden_failures(&mut self, class: NodeId) {
         let members = core::class_parts(&self.lib.tree, class).2.to_vec();
         for member in members {
-            let tree = &self.lib.tree;
-            let data = tree.data(member);
-            let Some(f) = core::let_parts(tree, member)
-                .2
-                .filter(|&f| tree.kind(f) == NodeKind::Fn)
-            else {
+            let Some(hidden) = self.hidden_call(member) else {
                 continue;
             };
-            let (params, out_type, _) = core::fn_parts(tree, f);
+            let tree = &self.lib.tree;
+            let f = core::let_parts(tree, member).2;
+            let out_type = f.and_then(|f| core::fn_parts(tree, f).1);
             let Some(out_type) = out_type.filter(|&t| self.is_throws(t)) else {
                 continue;
-            };
-            let name = self.member_text(member);
-            let hidden = match data & core::ROLE_MASK {
-                core::ROLE_GETTER => HiddenCall::Getter(name.to_string()),
-                core::ROLE_SETTER => {
-                    let param = params.first().map(|&p| core::let_parts(tree, p).0);
-                    let param = param
-                        .and_then(|p| self.lib.name(p))
-                        .map(|p| self.lib.names.get(p));
-                    HiddenCall::Setter(name.to_string(), param.unwrap_or("value").to_string())
-                }
-                core::ROLE_METHOD
-                    if name == "toString"
-                        && params.is_empty()
-                        && data & core::MEMBER_STATIC == 0 =>
-                {
-                    HiddenCall::ToString
-                }
-                _ => continue,
             };
             let span = self.lib.tree.span(out_type);
             self.lib
                 .report(Level::Error, Message::HiddenFailure(hidden), span);
         }
+    }
+
+    /// How Temper calls a class's or interface's member with no call
+    /// written, if it does (`no-hidden-failures`): a getter, for a
+    /// property read; a setter, for a property assignment; and a
+    /// `toString` that string interpolation calls
+    /// ([`Settle::is_shown_to_string`]), which hosts' own string
+    /// conversions can't declare to fail.
+    pub(super) fn hidden_call(&self, member: NodeId) -> Option<HiddenCall> {
+        let tree = &self.lib.tree;
+        let f = (core::let_parts(tree, member).2).filter(|&f| tree.kind(f) == NodeKind::Fn)?;
+        let name = self.member_text(member);
+        match tree.data(member) & core::ROLE_MASK {
+            core::ROLE_GETTER => Some(HiddenCall::Getter(name.to_string())),
+            core::ROLE_SETTER => {
+                let param = core::fn_parts(tree, f)
+                    .0
+                    .first()
+                    .map(|&p| core::let_parts(tree, p).0);
+                let param = param
+                    .and_then(|p| self.lib.name(p))
+                    .map(|p| self.lib.names.get(p));
+                Some(HiddenCall::Setter(
+                    name.to_string(),
+                    param.unwrap_or("value").to_string(),
+                ))
+            }
+            _ if self.is_shown_to_string(member) => Some(HiddenCall::ToString),
+            _ => None,
+        }
+    }
+
+    /// Whether a class's or interface's member is a `toString` that string
+    /// interpolation calls: a method, not static, named `toString`, that
+    /// takes no arguments, as each of its parameters is optional.
+    pub(crate) fn is_shown_to_string(&self, member: NodeId) -> bool {
+        let tree = &self.lib.tree;
+        let data = tree.data(member);
+        let method = tree.kind(member) == NodeKind::Let
+            && data & core::ROLE_MASK == core::ROLE_METHOD
+            && data & core::MEMBER_STATIC == 0
+            && self.member_text(member) == "toString";
+        let f = (core::let_parts(tree, member).2).filter(|&f| tree.kind(f) == NodeKind::Fn);
+        let optional =
+            |p: &NodeId| tree.kind(*p) != NodeKind::Let || core::let_parts(tree, *p).2.is_some();
+        method && f.is_none_or(|f| core::fn_parts(tree, f).0.iter().all(optional))
     }
 
     /// Whether a type expression is `T throws E`.
@@ -791,8 +824,9 @@ impl Settle {
         let children = self.lib.tree.children(call).to_vec();
         let (&callee, args) = children.split_first()?;
         match self.scopes.resolved_builtin(callee) {
-            // A generic class's as the call solves it, as a generic
-            // function's below.
+            // `new` of a generic class fails as the call solves the
+            // class's error parameters, as a generic function's call does
+            // below; of another class, as its constructor declares.
             Some(Builtin::Function(Function::New)) => match self.solve_fully(call, false) {
                 Ok(Some(solved)) => {
                     let t = self.solved_sig(&solved);

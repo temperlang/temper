@@ -698,8 +698,10 @@ checked, and runs on the interpreter (`temper run -b interp`) and on
 every backend; `try` and `catch` are reserved, so neither can name
 anything. A constructor's `throws` covers its class's field
 initializers too, and a class without one of its own can't fail; a
-getter, a setter, and `toString()` can't declare `throws`, as nothing
-marks where Temper calls them. An
+getter, a setter, and `toString()` (one whose parameters are all
+optional, which string interpolation calls) can't declare `throws`, as
+nothing marks where Temper calls them, so their bodies handle what may
+fail there, or they become methods, as `getLevel()`. An
 error type is under one of its library's roots, sealed interfaces
 that extend core's `Error` (`export sealed interface WherewithError
 extends Error {}`), which each backend makes the host's own exception

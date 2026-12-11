@@ -18,6 +18,9 @@
 //!    word that isn't an infix operator, so `} else {` continues a call.
 //! 6. **Word pairing** turns modifier words like `public` into `@public`
 //!    when a word follows, and `var x` or `const x` into `@var let x`.
+//!    It also marks where a word can't be an operator: after a dot, and,
+//!    for the reserved `try` and `catch`, where a name goes
+//!    ([`Adapter::reserved_as_name`]), for the grammar to report.
 
 use crate::balance::{BracketError, balance};
 use crate::lex::{Synthetic, Token, TokenKind};
@@ -606,6 +609,7 @@ impl Adapter {
         let mut out = Vec::with_capacity(tokens.len());
         let mut after_at = false;
         let mut after_dot = false;
+        let mut after_declarer = false;
         // The synthetic `let` to go after a modifier, if any.
         let mut pending_let: Option<PToken> = None;
         let mut i = 0;
@@ -621,11 +625,17 @@ impl Adapter {
             } else {
                 break;
             };
-            let (was_at, was_dot) = (after_at, after_dot);
+            let (was_at, was_dot, was_declarer) = (after_at, after_dot, after_declarer);
             after_at = false;
             after_dot = false;
+            after_declarer = false;
             let text = self.text(token);
-            if was_dot && token.kind == TokenKind::Word {
+            let next = tokens
+                .get(i)
+                .filter(|_| modifier.is_none() && pending_let.is_none());
+            let named = token.kind == TokenKind::Word
+                && (was_dot || self.reserved_as_name(text, was_declarer, next.copied()));
+            if named {
                 // A word after a dot is a member name, never an operator.
                 out.push(PToken {
                     may_prefix: false,
@@ -655,9 +665,34 @@ impl Adapter {
             }
             after_at = token.kind == TokenKind::Punctuation && text == "@";
             after_dot = token.kind == TokenKind::Punctuation && text == ".";
+            after_declarer = token.kind == TokenKind::Word
+                && (DECLARERS.contains(&text) || MODIFIERS.contains(&text));
             out.push(token);
         }
         out
+    }
+
+    /// Whether a reserved word, `try` or `catch` (RFC 164), is where a
+    /// name goes, so it's read as one, for the grammar to report: after a
+    /// word that a declared name follows, as in `let try` or `public
+    /// catch`, or for the prefix `try`, before what can only follow an
+    /// operand, as in `try: Int`, `{ try => … }`, or `<try>`, which no
+    /// prefix operator takes. `try;` stays an operator missing its
+    /// operand.
+    fn reserved_as_name(&self, text: &str, after_declarer: bool, next: Option<PToken>) -> bool {
+        if !RESERVED.contains(&text) {
+            return false;
+        }
+        if after_declarer {
+            return true;
+        }
+        let Some(next) = next.filter(|_| text == "try") else {
+            return false;
+        };
+        let next_text = self.text(next);
+        let (prefix, infix, _) = positions(next_text, next.kind);
+        let operand = matches!(next.kind, TokenKind::Number | TokenKind::LeftDelimiter);
+        infix && !prefix && !operand && next_text != ";"
     }
 }
 
@@ -692,6 +727,14 @@ impl Depth {
         self.holes.get(self.depth).copied().unwrap_or(false)
     }
 }
+
+/// Words reserved where a name goes (RFC 164), which are operators
+/// elsewhere.
+const RESERVED: [&str; 2] = ["catch", "try"];
+
+/// Words a declared name follows, as in `let x`, `class C`, or `get x`;
+/// modifiers too, as in `public x`.
+const DECLARERS: [&str; 5] = ["class", "get", "interface", "let", "set"];
 
 /// Words that become decorators before another word: `public x` is
 /// `@public x`.

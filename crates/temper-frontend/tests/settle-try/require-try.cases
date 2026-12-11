@@ -173,7 +173,7 @@ let first(x: Int): Int throws NotFound { try x + lookup("a") }
 let assign(): Int throws NotFound { var x = 0; try x = lookup("a"); x }
 let plusEq(): Int throws NotFound { var x = 0; try x += lookup("a"); x }
 let index(m: MapBuilder<String, Int>, k: String): Void throws MissingKey { try m[k] -= 1; }
-let member(m: MapBuilder<String, Int>): Void { try m.length += 1; }
+let member(c: C): Void { try c.n += 1; }
 let long(c: C, a: Int, b: Int): Void { try c.n *= a + b; }
 let fine(m: MapBuilder<String, Int>, k: String): Void throws MissingKey {
   m[k] = try m[k] - 1;
@@ -191,13 +191,56 @@ line 16: lookup("a"): This call may fail with NotFound; write try before it (or 
 line 17: try x = lookup("a"): An assignment's target can't be a try, which binds tighter than =; write x = try lookup("a"), or try do { x = lookup("a"); }
 line 18: try x += lookup("a"): An assignment's target can't be a try, which binds tighter than +=; write try do { x += lookup("a"); }
 line 19: try m[k] -= 1: An assignment's target can't be a try, which binds tighter than -=; write m[k] = try m[k] - 1, or try do { m[k] -= 1; }
-line 20: try m.length += 1: An assignment's target can't be a try, which binds tighter than +=; write m.length = try m.length + 1, or try do { m.length += 1; }
+line 20: try c.n += 1: An assignment's target can't be a try, which binds tighter than +=; write c.n = try c.n + 1, or try do { c.n += 1; }
 line 21: try c.n *= a + b: An assignment's target can't be a try, which binds tighter than *=; write try do { c.n *= a + b; }
 line 26: m[k] -= 1: This assignment may fail with MissingKey; write try do { m[k] -= 1; } (or handle it with orelse or catch after do { … })
 line 27: m[k]++: This assignment may fail with MissingKey; write try do { m[k]++; } (or handle it with orelse or catch after do { … })
 line 28: ++try x: An assignment's target can't be a try, which binds tighter than ++; write try do { ++x; }
 line 30: m[k] += k.length + k.length + k.length + 1: This assignment may fail with MissingKey; write try do { … } around it (or handle it with orelse or catch after do { … })
 line 32: try x = 1 + lookup(a): An assignment's target can't be a try, which binds tighter than =; write x = try (1 + lookup(a)), or try do { x = 1 + lookup(a); }
+
+=== try settles at its operand: joined calls, templates, and other operators
+// A joined call is one call, so `try if … else …` and `try when` cover
+// every branch. Elsewhere `try` covers its operand only: one hole of a
+// template, the left of `??` or `is`, and the first operand of `+`,
+// after `return` or `await` too; `!try` and `try new C(1).m()` mark
+// what they hold. `++` binds tighter than `try`, so `try m[k]++` and
+// `try ++m[k]` cover the whole increment, unlike `try m[k] -= 1`.
+sealed interface AppError extends Error {}
+class NotFound(public key: String) extends AppError {}
+let lookup(key: String): Int throws NotFound {
+  if (key == "a") { return 1; }
+  throw new NotFound(key);
+}
+let check(key: String): Boolean throws NotFound { try lookup(key) == 1 }
+sealed interface Shape {}
+class Circle extends Shape {}
+let found(key: String): Shape throws NotFound { try lookup(key); new Circle() }
+let maybe(key: String): Int? throws NotFound { try lookup(key) }
+class C {
+  public n: Int;
+  public constructor(n: Int): Void throws NotFound { this.n = n + try lookup("a"); }
+  public m(): Int throws NotFound { try lookup("a") + n }
+}
+let branches(c: Boolean, a: String, b: String): Int throws NotFound { try if (c) { lookup(a) } else { lookup(b) } }
+let cases(n: Int, a: String, b: String): Int throws NotFound { try when (n) { 1 -> lookup(a); else -> lookup(b) } }
+let shown(a: String): String throws NotFound { "${try lookup(a)} ${lookup(a)}" }
+let negated(a: String): Boolean throws NotFound { !try check(a) }
+let typed(a: String): Boolean throws NotFound { try found(a) is Circle }
+let nulled(a: String, b: String): Int throws NotFound { try maybe(a) ?? lookup(b) }
+let returned(a: String, b: String): Int throws NotFound { return try lookup(a) + lookup(b); }
+let made(): Int throws NotFound { try new C(1).m() }
+let post(m: MapBuilder<String, Int>, k: String): Void throws MissingKey { try m[k]++; }
+let pre(m: MapBuilder<String, Int>, k: String): Void throws MissingKey { try ++m[k]; }
+let p = new PromiseBuilder<String>();
+async { (): GeneratorResult<Empty> throws BrokenPromise extends GeneratorFn =>
+  console.log(await try p.promise);
+}
+--- settled
+line 25: lookup(a): This call may fail with NotFound; write try before it (or handle it with orelse or catch)
+line 28: lookup(b): This call may fail with NotFound; write try before it (or handle it with orelse or catch)
+line 29: lookup(b): This call may fail with NotFound; write try before it (or handle it with orelse or catch)
+line 35: await try p.promise: This await may fail with BrokenPromise; write try before it (or handle it with orelse or catch)
 
 === a try is an error where an orelse or catch around it handles all it marks
 // RFC 164's `try-marks-propagation`: a `try` whose operand may fail,
@@ -234,12 +277,27 @@ let fallback(a: String, b: String): Int throws NotFound { lookup(a) orelse try l
 let handler(a: String): Int throws NotFound { lookup(a) catch (e) { try lookup(e.key) } }
 let mixed(a: String, b: String): Int throws NotFound { try ((lookup(a) orelse 0) + lookup(b)) }
 let literal(ks: List<String>): List<Int> { ks.map { k => try lookup(k) } orelse [] }
+let wrapped(a: String): Int { do { try (lookup(a) orelse 0) } orelse 1 }
+let wrappedSum(a: String, b: String): Int { do { try ((lookup(a) orelse 0) + lookup(b)) } orelse 1 }
+let mappedOr(ks: List<String>): List<Int> { ks.map { k => try lookup(k) orelse 0 } }
+let whiled(a: String): Int {
+  var n = 0;
+  do { while (n < 2) { n += try lookup(a); } } orelse console.log("missing");
+  n
+}
+let parenPlus(a: String): Int { (try lookup(a)) + 1 orelse 0 }
+let twice(a: String): Int { (try lookup(a) orelse 1) orelse 0 }
 --- settled
 line 14: try lookup(a): This try marks nothing that propagates, as the orelse around it handles its errors; remove try, or write try (x orelse y) to cover the fallback
-line 15: try lookup(a): This try marks nothing that propagates, as the orelse around it handles its errors; remove try, or write try (x orelse y) to cover the fallback
-line 16: try lookup(a): This try marks nothing that propagates, as the orelse around it handles its errors; remove try, or write try (x orelse y) to cover the fallback
-line 17: try lookup(a): This try marks nothing that propagates, as the catch around it handles its errors; remove try, or write try (x catch (e) { … }) to cover the handler
-line 18: try do { lookup(a) }: This try marks nothing that propagates, as the orelse around it handles its errors; remove try, or write try (x orelse y) to cover the fallback
-line 19: try lookup(b): This try marks nothing that propagates, as the orelse around it handles its errors; remove try, or write try (x orelse y) to cover the fallback
-line 22: try lookup(k): This try marks nothing that propagates, as the orelse around it handles its errors; remove try, or write try (x orelse y) to cover the fallback
-line 27: try await p.promise: This try marks nothing that propagates, as the orelse around it handles its errors; remove try, or write try (x orelse y) to cover the fallback
+line 15: try lookup(a): This try marks nothing that propagates, as the orelse around it handles its errors; remove try
+line 16: try lookup(a): This try marks nothing that propagates, as the orelse around it handles its errors; remove try
+line 17: try lookup(a): This try marks nothing that propagates, as the catch around it handles its errors; remove try
+line 18: try do { lookup(a) }: This try marks nothing that propagates, as the orelse around it handles its errors; remove try
+line 19: try lookup(b): This try marks nothing that propagates, as the orelse around it handles its errors; remove try
+line 22: try lookup(k): This try marks nothing that propagates, as the orelse around it handles its errors; remove try
+line 27: try await p.promise: This try marks nothing that propagates, as the orelse around it handles its errors; remove try
+line 36: try ((lookup(a) orelse 0) + lookup(b)): This try marks nothing that propagates, as the orelse around it handles its errors; remove try
+line 37: try lookup(k): This try marks nothing that propagates, as the orelse around it handles its errors; remove try, or write try (x orelse y) to cover the fallback
+line 40: try lookup(a): This try marks nothing that propagates, as the orelse around it handles its errors; remove try
+line 43: try lookup(a): This try marks nothing that propagates, as the orelse around it handles its errors; remove try
+line 44: try lookup(a): This try marks nothing that propagates, as the orelse around it handles its errors; remove try

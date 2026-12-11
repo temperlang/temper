@@ -225,15 +225,19 @@ for (let x of xs) {
     ;)
   })
 
-=== try and catch are reserved, so they can't be names
-// A declaration's name, a parameter's, or an assignment's target that
-// is `try` or `catch` is an error, read as a plain name so the rest
-// parses; after a dot they're member names.
+=== try and catch read as names where a name goes, for the grammar to report
+// After a word a declared name follows (`let`, `class`, `get`, or a
+// modifier), and, for `try`, before what only follows an operand, as
+// `:`, `=`, `=>`, `,`, or `>`. `try;` stays an operator missing its
+// operand.
 let catch = 1;
 var try = 2;
 let f(try: Int, catch: Int): Int { 1 }
 try = 3;
 x.try = 4;
+class try { public catch(): Int { 1 } }
+let g<try>(): Int { 1 }
+f { try => 1 };
 --- tree
 (Semi
   (Eq [let catch] = 1)
@@ -256,13 +260,18 @@ x.try = 4;
   (Eq try = 3)
   ;
   (Eq (Dot x . try) = 4)
+  ;
+  (Curly
+    [class try]
+    {
+    (At @ public (Curly (HighColon (Paren catch "(" ")") : Int) { 1 }))
+    })
+  ;
+  (Curly (HighColon (Paren (Angle [let g] < try >) "(" ")") : Int) { 1 })
+  ;
+  (Curly f { (Arrow try => 1) })
   ;)
-error 189..194: `catch` is reserved, so it can't be a name; choose another
-error 204..207: `try` is reserved, so it can't be a name; choose another
-error 219..222: `try` is reserved, so it can't be a name; choose another
-error 229..234: `catch` is reserved, so it can't be a name; choose another
-error 252..255: `try` is reserved, so it can't be a name; choose another
-comment Line 0..185
+comment Line 0..220
 
 === member names after a dot may be the new words
 x.try; x.catch; x.throw;

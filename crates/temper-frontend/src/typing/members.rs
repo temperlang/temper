@@ -1157,7 +1157,8 @@ impl Settle {
 
     /// Whether a string template can show a value of type `t`, not null:
     /// one of a builtin type or class with a `toString()` method, its own
-    /// or inherited; a type parameter's by its bound. True where typing
+    /// or inherited, that takes no arguments
+    /// ([`Settle::is_shown_to_string`]); a type parameter's by its bound. True where typing
     /// doesn't know, so only a known lack is reported.
     pub(crate) fn has_to_string(&mut self, t: TypeId) -> bool {
         let mut t = t;
@@ -1200,9 +1201,7 @@ impl Settle {
                 let Some(name) = self.lib.names.find("toString") else {
                     return false;
                 };
-                let tree = &self.lib.tree;
-                (self.members_named(class, name, false).iter())
-                    .any(|&m| tree.data(m) & ROLE_MASK == ROLE_METHOD)
+                (self.members_named(class, name, false).iter()).any(|&m| self.is_shown_to_string(m))
             }
             TypeData::Fn { .. } => false,
             _ => true,

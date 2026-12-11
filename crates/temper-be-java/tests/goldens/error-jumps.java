@@ -50,6 +50,17 @@ public final class ErrorJumpsGlobal {
         return out;
     }
 
+    static int found(String k) {
+        try {
+            if (lookup(k) == 1) {
+                return 10;
+            }
+        } catch (NotFound ignored) {
+            console.log("no " + k);
+        }
+        return 0;
+    }
+
     static String noisy(String k) {
         console.log("made " + k);
         return k;
@@ -115,6 +126,7 @@ public final class ErrorJumpsGlobal {
     static {
         console = Core.getConsole(Logger.getLogger("error_jumps"));
         console.log(scan(List.<String>of("a", "x", "stop", "a")));
+        console.log(found("x") + " " + found("a"));
         console.log(skim(List.<String>of("a", "z", "y", "skip", "b", "stop", "c")));
         Supplier<Generator<Integer>> fn = () -> {
             class CaseIndexCell {

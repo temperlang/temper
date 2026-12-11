@@ -19,7 +19,7 @@ use crate::lex::TokenKind;
 use crate::module::Json;
 use crate::names::{NameId, Names};
 use crate::operator::Operator;
-use crate::parse::{ParseErrorKind, Parsed, jump_before_comma, reserved_word};
+use crate::parse::{ParseErrorKind, Parsed, jump_before_comma};
 use crate::tree::{NodeId, NodeKind, Span, Tree};
 use crate::unpack::{Number, NumberWarning, decode_name, unpack_number, unpack_string};
 
@@ -204,7 +204,8 @@ pub enum Message {
     /// Ours: a comma after the operand of a `return`, `throw`, or `yield`,
     /// that jump, which ends before it, where Kotlin finds no argument.
     JumpBeforeComma(Operator),
-    /// Ours: `try` or `catch` as a name, which RFC 164 reserves.
+    /// Ours: `try` or `catch` as a name, which RFC 164 reserves, by its
+    /// operator.
     ReservedWord(Operator),
     /// Ours: what follows `catch` isn't a block, or a name in parentheses
     /// and a block.
@@ -301,7 +302,10 @@ impl Message {
                 format!("Expected an operator or `{separator}` before `{stray}`")
             }
             Message::JumpBeforeComma(op) => jump_before_comma(*op),
-            Message::ReservedWord(op) => reserved_word(*op),
+            Message::ReservedWord(op) => format!(
+                "`{}` is reserved, so it can't be a name; choose another",
+                op.info().text
+            ),
             Message::CatchWithoutBlock => {
                 "Expected a block after `catch`, or a name in parentheses and a block, as in `catch (e) { … }`".into()
             }
@@ -341,7 +345,6 @@ pub fn build(parsed: &Parsed) -> Ast {
     diagnostics.extend((parsed.errors().iter()).filter_map(|e| {
         let message = match e.kind {
             ParseErrorKind::JumpBeforeComma => Message::JumpBeforeComma(e.op),
-            ParseErrorKind::ReservedWord => Message::ReservedWord(e.op),
             _ => return None,
         };
         Some(Diagnostic {
@@ -729,6 +732,22 @@ impl Lift {
                     }
                     Leaf::Token(part) => {
                         let text = g.part_text(&g.parts[*part as usize]);
+                        // RFC 164 reserves `try` and `catch`, which the
+                        // adapter reads as names where a name goes, so
+                        // the rest parses, in a leaf rather than their
+                        // operators; a member's after a dot is a symbol,
+                        // not a name.
+                        let reserved = match text {
+                            "try" => Some(Operator::Try),
+                            "catch" => Some(Operator::Catch),
+                            _ => None,
+                        };
+                        let in_leaf = (g.parts[..*part as usize].iter().rev())
+                            .find(|p| p.kind != PartKind::Token)
+                            .is_some_and(|p| p.kind == PartKind::Open && p.op == Operator::Leaf);
+                        if let Some(op) = reserved.filter(|_| in_leaf) {
+                            self.report(Level::Error, Message::ReservedWord(op), at);
+                        }
                         match decode_name(text) {
                             Some(name) => {
                                 let name = g.names.intern(&name);

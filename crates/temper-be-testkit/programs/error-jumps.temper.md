@@ -1,9 +1,9 @@
 # Error jumps
 
-Handlers whose bodies jump: a `catch` whose body jumps out of its loop,
-and generator and `async` bodies that yield and await inside handlers'
-operands and blocks, nested, and in loops, which a state machine makes
-jumps of too.
+Handlers whose bodies jump: a `catch` whose body jumps out of its loop
+or returns from its function, and generator and `async` bodies that
+yield and await inside handlers' operands and blocks, nested, and in
+loops, which a state machine makes jumps of too.
 
     export sealed interface ErrorJumpsError extends Error {}
     export class NotFound(public key: String) extends ErrorJumpsError {}
@@ -30,6 +30,22 @@ jumps of too.
 
 ```log
 1!x
+```
+
+A body that may `return` from its function, and fails by a call rather
+than a `throw`, runs in place too:
+
+    let found(k: String): Int {
+      do {
+        if (lookup(k) == 1) { return 10; }
+      } orelse console.log("no ${k}");
+      0
+    }
+    console.log("${found("x")} ${found("a")}");
+
+```log
+no x
+0 10
 ```
 
 A `throw` in such a body makes its error first, as anywhere, whether

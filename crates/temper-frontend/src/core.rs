@@ -42,6 +42,10 @@ pub const LET_VAR: u32 = 1;
 pub const LET_TYPE: u32 = 2;
 pub const LET_INIT: u32 = 4;
 
+/// An `Orelse` written as `x catch (e) { … }`, whose fallback block
+/// starts by binding the hidden `caught()` to `e`.
+pub const ORELSE_CATCH: u32 = 1;
+
 /// A `Loop` with a part to run after each pass.
 pub const LOOP_NEXT: u32 = 1;
 /// A `for (let x of xs) { body }` loop, which Kotlin Temper lowers to

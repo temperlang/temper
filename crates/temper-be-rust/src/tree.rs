@@ -1411,7 +1411,6 @@ fn bracketed(
                     (at, end)
                 };
                 let laid = flat_closure.unwrap_or_else(|| broken(last, indent, start, last_end));
-
                 // A closure's header leaves room for what closes it, and a
                 // column to spare, as rustfmt's for one parameter's comma,
                 // or two for none; but not a chain's link's, unknown here.

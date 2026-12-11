@@ -855,6 +855,32 @@ fn translate_with_errors(name: &str, source: &str) -> (Program, Vec<String>) {
     (program, errors)
 }
 
+/// A `throws` of what isn't an error type, as an undeclared `Bubble` in
+/// code from before RFC 164, is typing's error to report; translation
+/// goes on past it, with tmpl the validator accepts, so no backend
+/// reports an internal error too (Argmas from before its migration had
+/// 24 "fails with AnyValue, not an error type").
+#[test]
+fn undeclared_error_types_translate_past_their_errors() {
+    with_stack(|| {
+        let source = "
+    export let parse(s: String): Int throws Bubble { s.toInt32() orelse bubble() }
+    export let shown(s: String): String throws Int { \"${parse(s) orelse 0}\" }
+    export let safe(s: String): Int { parse(s) orelse -1 }
+";
+        let (_, errors) = translate_with_errors("undeclared", source);
+        assert!(
+            errors
+                .iter()
+                .any(|e| e.starts_with("Bubble has not been declared"))
+        );
+        assert!(
+            errors.iter().any(|e| e.contains("isn't an error type")),
+            "{errors:?}"
+        );
+    });
+}
+
 /// What Kelpto needed of typing, as Kotlin Temper types it: a `when`
 /// whose `is` checks cover a sealed interface's subtypes needs no `else`,
 /// its value the join of its branches' and its missing `else` a panic; two

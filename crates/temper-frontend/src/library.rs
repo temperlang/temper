@@ -102,6 +102,46 @@ pub enum HiddenCall {
     ToString,
 }
 
+impl HiddenCall {
+    /// The member a message names: "this getter", "this setter", or
+    /// "toString()".
+    fn member(&self) -> &'static str {
+        match self {
+            HiddenCall::Getter(_) => "this getter",
+            HiddenCall::Setter(..) => "this setter",
+            HiddenCall::ToString => "toString()",
+        }
+    }
+
+    /// The method it could be instead: "a method, as getLevel()".
+    fn method(&self) -> String {
+        match self {
+            HiddenCall::Getter(name) => format!("a method, as get{}()", capitalized(name)),
+            HiddenCall::Setter(name, param) => {
+                format!("a method, as set{}({param})", capitalized(name))
+            }
+            HiddenCall::ToString => "a method of another name".to_string(),
+        }
+    }
+}
+
+/// What a place that may fail where nothing may is part of, as a message
+/// names it.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum FailingOwner {
+    /// A function that can't fail.
+    Function,
+    /// A class's own constructor that can't fail, which runs its
+    /// instance fields' initializers and its parameters' defaults too.
+    Constructor,
+    /// The constructor a class without one of its own implies, in its
+    /// fields' initializers or its parameters' defaults.
+    ImpliedConstructor,
+    /// The body of a member Temper calls with no call written, which
+    /// can't declare `throws` (`no-hidden-failures`).
+    Hidden(HiddenCall),
+}
+
 /// What a diagnostic says, named as Kotlin Temper's message templates
 /// where there's one.
 #[derive(Clone, Debug, PartialEq)]
@@ -320,10 +360,9 @@ pub enum Message {
     /// `throws Error`, the error root, which isn't one a function may
     /// throw.
     ThrowsRoot,
-    /// A declared error, of the type named, at a failing place in a
-    /// function that can't fail, or in a class's implied constructor
-    /// (`true`), which its fields' initializers are part of.
-    UndeclaredError(FailingPlace, String, bool),
+    /// A declared error, of the type named, at a failing place in what
+    /// can't fail: a function, a constructor, or a hidden call's body.
+    UndeclaredError(FailingPlace, String, FailingOwner),
     /// Core's `Error` itself, an error of no declared type, which no
     /// function but a test may throw, in one that can't fail.
     UnhandledRootError,
@@ -346,8 +385,10 @@ pub enum Message {
     /// `try`, which can only go around it.
     TryRequiredAssignment(String, String),
     /// A `try` whose operand may fail, with all it marks handled by the
-    /// `orelse` (`false`) or `catch` (`true`) around it.
-    UselessTry(bool),
+    /// `orelse` (`false`) or `catch` (`true`) around it; then whether
+    /// wrapping that handler in the `try` would do, as the `try` is its
+    /// operand and no handler is around it.
+    UselessTry(bool, bool),
     /// A handler whose body may fail with core's `Error` itself, which it
     /// can't check (`true` for a generator's body, whose `next()` wraps
     /// what it throws).
@@ -714,19 +755,32 @@ impl Message {
                 "{ERROR_ROOT} is the root of error types; throws takes a class or sealed \
                  interface that extends it"
             ),
-            Message::UndeclaredError(place, t, implied) => {
-                let (owner, declare) = match implied {
-                    false => ("this function", format!("declare `throws {t}`")),
-                    true => (
+            Message::UndeclaredError(place, t, owner) => {
+                let (name, handle, declare) = match owner {
+                    FailingOwner::Function => {
+                        ("this function", "", format!("declare `throws {t}`"))
+                    }
+                    FailingOwner::Constructor => (
+                        "this class's constructor",
+                        "",
+                        format!("declare `throws {t}` on it"),
+                    ),
+                    FailingOwner::ImpliedConstructor => (
                         "this class's implied constructor",
+                        "",
                         format!("write a constructor that declares `throws {t}`"),
+                    ),
+                    FailingOwner::Hidden(hidden) => (
+                        hidden.member(),
+                        " here",
+                        format!("make it {}", hidden.method()),
                     ),
                 };
                 let fix = match place {
                     FailingPlace::Throw => declare,
-                    _ => format!("handle it with orelse or catch, or {declare}"),
+                    _ => format!("handle it{handle} with orelse or catch, or {declare}"),
                 };
-                format!("{}, but {owner} can't; {fix}", place.fails_with(t))
+                format!("{}, but {name} can't; {fix}", place.fails_with(t))
             }
             Message::UnhandledRootError => format!(
                 "Cannot throw {ERROR_ROOT} itself from a function; throw an error of a declared type"
@@ -759,14 +813,18 @@ impl Message {
                      or catch after do {{ … }})"
                 )
             }
-            Message::UselessTry(caught) => {
+            Message::UselessTry(caught, wrap) => {
                 let (handler, whole, part) = match caught {
                     false => ("orelse", "x orelse y", "fallback"),
                     true => ("catch", "x catch (e) { … }", "handler"),
                 };
+                let wrap = match wrap {
+                    true => format!(", or write try ({whole}) to cover the {part}"),
+                    false => String::new(),
+                };
                 format!(
                     "This try marks nothing that propagates, as the {handler} around it \
-                     handles its errors; remove try, or write try ({whole}) to cover the {part}"
+                     handles its errors; remove try{wrap}"
                 )
             }
             Message::JoinPassed(roots) => format!(
@@ -796,27 +854,14 @@ impl Message {
                 )
             }
             Message::HiddenFailure(hidden) => {
-                let (what, read, method) = match hidden {
-                    HiddenCall::Getter(name) => (
-                        "A getter",
-                        "a property read",
-                        format!("a method, as get{}()", capitalized(name)),
-                    ),
-                    HiddenCall::Setter(name, param) => (
-                        "A setter",
-                        "a property assignment",
-                        format!("a method, as set{}({param})", capitalized(name)),
-                    ),
-                    HiddenCall::ToString => (
-                        "toString()",
-                        "string interpolation calls it with",
-                        "a method of another name".to_string(),
-                    ),
+                let (what, read) = match hidden {
+                    HiddenCall::Getter(_) => ("A getter", "a property read has no call"),
+                    HiddenCall::Setter(..) => ("A setter", "a property assignment has no call"),
+                    HiddenCall::ToString => {
+                        ("toString()", "string interpolation calls it with no call")
+                    }
                 };
-                let read = match hidden {
-                    HiddenCall::ToString => format!("{read} no call"),
-                    _ => format!("{read} has no call"),
-                };
+                let method = hidden.method();
                 format!("{what} can't declare throws, as {read} to mark with try; use {method}")
             }
             Message::GenericErrorType(name) => {

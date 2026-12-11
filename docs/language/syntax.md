@@ -390,12 +390,13 @@ with `throw`, marked with `try` where they propagate, and handled with
   indexes, `let c = try lookup(s).column();`, and nothing beyond it, so
   `try a() + b()` marks only `a()`. Write `try a() + try b()`, or `try
   (a() + b())` for the whole sum. A joined call is one call, so `try if
-  (c) { a() } else { b() }` covers both branches. It's required: each
-  call, `new`, or `await` whose error leaves the function, not handled
-  by an `orelse` or `catch` around it, needs a `try` before it or
-  before an expression holding it, in the same function, so `try do {
-  … }` covers a whole block, though not the functions in it. `try`
-  right before `orelse` or `catch`, as `try f() orelse 0`, is an
+  (c) { a() } else { b() }` covers both branches, where `await` stops
+  before `else` (write `await (if (c) { p } else { q })`). `try` is
+  required: each call, `new`, or `await` whose error leaves the
+  function, not handled by an `orelse` or `catch` around it, needs a
+  `try` before it or before an expression holding it, in the same
+  function, so `try do { … }` covers a whole block, though not the
+  functions in it. `try` right before `orelse` or `catch`, as `try f() orelse 0`, is an
   error, as they handle all it marks: write `f() orelse 0`, or `try
   (f() orelse g())` to cover the fallback too. An assignment's target
   can't be a `try`: write `x = try f()`, and `m[k] = try m[k] - 1` or
@@ -432,9 +433,10 @@ Catch := Expr "catch" "(" LeftName ")" StmtBlock
 ```
 
 `try`, `throw`, and `catch` are operators. `try` and `catch` are
-reserved: naming a declaration, a parameter, or an assignment's target
-with either is an error, though after a `.`, as in `promise.catch`,
-either reads as a member's name.
+reserved: either where a name goes is an error, as a declaration's,
+member's, type parameter's, or parameter's name (a block's, as `{ try
+=> … }`, too), or an assignment's target, though after a `.`, as in
+`promise.catch`, either reads as a member's name.
 
 How they're typed, for now:
 
