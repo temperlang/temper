@@ -6,8 +6,7 @@ pub(crate) fn init() -> temper_core::Result<()> {
     INIT_ONCE
         .get_or_init(|| {
             println!("Int32");
-            let mut one: i32 = 1;
-            one = one;
+            let one: i32 = 1;
             let big = 2147483647i32.wrapping_mul(one);
             let small = (-2147483648i32).wrapping_neg().wrapping_mul(one);
             println!("{big} + 1 == {}", big.wrapping_add(1));

@@ -2321,8 +2321,9 @@ copied Kotlin's:
   and a class `var`'s, `count += n` (2026-11-21).
   Kotlin's Rust output also fails clippy's deny-level
   `self_assignment` on `zero = zero` despite its `#![allow(warnings)]`,
-  which allows only warn-level lints; tempest's too, being faithful,
-  so its test allows that lint.
+  which allows only warn-level lints. Tempest's leaves a local's
+  self-assignment out (2026-12-04), which newer rustc's `dead_code`
+  flags too.
   Test: temper-be-rust/tests/functional.rs, `runs_and_lints`
   (`THREADS`, and `host-interop`'s tally).
 - **JS source maps that tools don't find:** Kotlin writes a `.js.map`
