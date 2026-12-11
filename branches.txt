@@ -4,6 +4,6 @@
 # after it, and it's measured against its merge-base with that instead:
 #
 #     error-custom-kinds error-common-ground
-error-common-ground
 error-custom-kinds
-error-option-zero
+checked-results
+when-commas checked-results
