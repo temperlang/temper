@@ -1319,8 +1319,7 @@ impl Settle {
             (NodeKind::RightName, ..) => {
                 self.check_bare_never(node);
                 self.check_void_type(node);
-                self.check_generic_reference(node);
-                self.check_fun_wanted(node);
+                self.check_reference(node);
             }
             (NodeKind::Let, ..) => self.check_let(node),
             (NodeKind::Assign, Some(target), Some(value)) if count == 2 => {
@@ -1369,15 +1368,14 @@ impl Settle {
                     }
                 }
                 self.check_literal_result(node);
-                self.check_fun_wanted(node);
+                self.check_fun_wanted(node, false);
                 if self.may_not_bubble(node) {
                     self.check_bubbles(node);
                 }
             }
             (NodeKind::Call, ..) => {
                 self.check_call(node);
-                self.check_generic_reference(node);
-                self.check_fun_wanted(node);
+                self.check_reference(node);
                 self.check_bare_fn_type(node);
                 self.check_type_args(node);
                 self.record_trailing_block(node);

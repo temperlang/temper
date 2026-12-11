@@ -41,7 +41,8 @@ impl Settle {
         if tree.kind(class) != NodeKind::Class || !core::type_params(tree, class).is_empty() {
             return UNKNOWN;
         }
-        let builtin = TYPES.iter().position(|&t| t == self.member_text(class));
+        let name = self.member_text(class);
+        let builtin = TYPES.iter().position(|&t| t == name);
         if let Some(i) = builtin.filter(|_| self.declares_builtin(class)) {
             return self.typing.types.builtin(i as u8);
         }

@@ -250,12 +250,48 @@ impl Settle {
         actuals
     }
 
+    /// A name's or member's checks as a function's reference
+    /// ([`Settle::check_generic_reference`], [`Settle::check_fun_wanted`]),
+    /// which find whether it's a generic one once, and only for what may
+    /// be one ([`Settle::may_reference`]).
+    pub(super) fn check_reference(&mut self, node: NodeId) {
+        if !self.may_reference(node) {
+            return;
+        }
+        let r = self.generic_reference(node, true).ok().flatten();
+        let generic = r.is_some();
+        self.check_generic_reference(node, r);
+        self.check_fun_wanted(node, generic);
+    }
+
+    /// Whether `node` may be a function's reference: a name of a
+    /// top-level or local declaration or of a member, a member's read
+    /// (`c.m`), or one given type arguments (`id<Int>`). This rules out
+    /// most names and calls more cheaply than [`Settle::generic_reference`]
+    /// and [`Settle::is_fn_reference`] do.
+    fn may_reference(&self, node: NodeId) -> bool {
+        use Function::{Angle, Dot};
+        use SymbolKind::{Local, Member, TopLevel};
+        match self.lib.tree.kind(node) {
+            NodeKind::RightName => {
+                let kind = (self.scopes.resolved(node)).map(|b| self.scopes.symbol(b).kind);
+                matches!(kind, Some(TopLevel | Local | Member))
+            }
+            NodeKind::Call => {
+                let callee = self.lib.tree.children(node).first();
+                let builtin = callee.and_then(|&c| self.scopes.resolved_builtin(c));
+                matches!(builtin, Some(Builtin::Function(Dot | Angle)))
+            }
+            _ => false,
+        }
+    }
+
     /// Reports a generic function's reference whose type parameters the
     /// interface wanted doesn't solve, asking for type arguments, or
     /// solves outside a bound, as a call's are reported
     /// ([`Settle::check_generic_call`]).
-    pub(super) fn check_generic_reference(&mut self, node: NodeId) {
-        let Ok(Some(r)) = self.generic_reference(node, true) else {
+    fn check_generic_reference(&mut self, node: NodeId, r: Option<GenericRef>) {
+        let Some(r) = r else {
             return;
         };
         let Ok(Some(Specialized {
@@ -448,7 +484,7 @@ impl Settle {
     /// [`Settle::check_untyped_fun_literal`] reports by name, nor where
     /// an interface or another type it can't be is wanted, as a mismatch
     /// there is reported as one.
-    pub(super) fn check_fun_wanted(&mut self, node: NodeId) {
+    pub(super) fn check_fun_wanted(&mut self, node: NodeId, generic: bool) {
         let parent = self.typing.parent(node);
         let what = match self.lib.tree.kind(node) {
             NodeKind::Fn => {
@@ -470,7 +506,6 @@ impl Settle {
                 "A function literal".to_string()
             }
             NodeKind::RightName | NodeKind::Call => {
-                let generic = matches!(self.generic_reference(node, true), Ok(Some(_)));
                 if !generic && !self.is_fn_reference(node, true).unwrap_or(false) {
                     return;
                 }

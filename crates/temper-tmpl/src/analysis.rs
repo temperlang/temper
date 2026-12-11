@@ -705,9 +705,13 @@ pub struct PureCore {
 }
 
 impl PureCore {
-    /// Whether `d` is one of [`PURE_CORE`]'s.
+    /// Whether `d` is one of [`PURE_CORE`]'s. Finding them derives every
+    /// qname, so it's done again only for a new declaration named as one
+    /// of them: another's qname ends with its own name, as only tmpl text
+    /// stores qnames, so it can't be one.
     pub fn contains(&mut self, p: &Program, d: DeclId) -> bool {
-        if d.index() >= self.seen {
+        let named = || PURE_CORE.iter().any(|&q| pure_core_name(q) == p.name(d));
+        if d.index() >= self.seen && named() {
             self.pure = pure_core(p);
             self.seen = p.decls.len();
         }
@@ -728,6 +732,13 @@ pub const PURE_CORE: &[&str] = &[
     "core.type Int64.toString()",
     "core.type String.get isEmpty()",
 ];
+
+/// A [`PURE_CORE`] qname's declaration's name, as `isEmpty` for
+/// `core.type String.get isEmpty()`.
+fn pure_core_name(q: &str) -> &str {
+    let last = q.rsplit(['.', ' ']).next().unwrap_or(q);
+    last.trim_end_matches("()")
+}
 
 /// The declarations of core's that [`PURE_CORE`] names.
 pub(crate) fn pure_core(p: &Program) -> HashSet<DeclId> {
@@ -1513,6 +1524,20 @@ pub fn most_sets(p: &Program, id: NodeId, field: DeclId) -> usize {
                 );
             });
             count
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn pure_core_names_are_their_last_parts() {
+        for &q in PURE_CORE {
+            let parsed = crate::qname::QName::parse(q).unwrap();
+            assert_eq!(parsed.index, None, "{q}");
+            assert_eq!(parsed.parts.last().unwrap().name, pure_core_name(q), "{q}");
         }
     }
 }

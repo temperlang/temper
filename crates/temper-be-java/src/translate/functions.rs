@@ -460,15 +460,17 @@ impl Translator<'_> {
     /// `Global.<Integer>sameOf()`, which javac infers only from where a
     /// value goes, and a receiver goes nowhere.
     pub(crate) fn declared_sam(&mut self, id: NodeId) -> R<Option<Sam>> {
+        // Most values aren't functions: no probe, which copies the imports.
+        if !self.is_fun(self.p.nodes.ty(id)) {
+            return Ok(None);
+        }
         self.probe(|t| t.held_of(id))
     }
 
+    /// [`Self::declared_sam`] of a function value.
     fn held_of(&mut self, id: NodeId) -> R<Option<Sam>> {
         let p = self.p;
         let ty = p.nodes.ty(id);
-        if !self.is_fun(ty) {
-            return Ok(None);
-        }
         let have = match p.nodes.get(id) {
             Node::CallFunction { callee: d, .. } | Node::CallMethod { method: d, .. } => {
                 match p.signature(d) {
