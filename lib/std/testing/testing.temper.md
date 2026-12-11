@@ -162,7 +162,7 @@ implementation of testing within the interpreter.
         } else {
           writeLine("    <testcase ${basics}>");
           let message = escapeXml(failureMessages.join(", ") { it => it });
-          writeLine("      <failure message='${message}' />")
+          writeLine("      <failure message='${message}' />");
           writeLine("    </testcase>");
         }
       }

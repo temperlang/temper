@@ -1462,8 +1462,15 @@ impl Translator<'_> {
         let ids: Vec<DeclId> = made.iter().map(|m| m.0).collect();
         self.b.set_type_params(owner, &ids);
         for (d, symbol, tp) in made {
-            match self.s.typing.types.bound_of(symbol) {
-                Some(b) if b != ft::ANY_VALUE && self.s.typing.types.is_known(b) => {
+            // Not another type parameter, as `T` in `<T, U extends T>`,
+            // which not every backend can say.
+            let types = &self.s.typing.types;
+            match types.bound_of(symbol) {
+                Some(b)
+                    if b != ft::ANY_VALUE
+                        && types.is_known(b)
+                        && !matches!(types.get(b), FTypeData::Param(_)) =>
+                {
                     let b = self.ty(b, tp)?;
                     self.b.set_bounds(d, &[b]);
                 }
@@ -2927,6 +2934,11 @@ impl Translator<'_> {
 
     /// A block's value: its last part's, after its statements.
     fn block_value(&mut self, node: FNode, ty: TypeId) -> Tx<NodeId> {
+        // One whose value is wanted, as `do { c.p = v }`'s: the value
+        // assigned ([`Self::expr`]).
+        if self.kind(node) == NodeKind::Assign && ty != TypeId::VOID {
+            return self.expr(node);
+        }
         if self.kind(node) == NodeKind::Assign {
             // An assignment's value, as `(x = 1) orelse …`'s: the
             // assignment, then `void`.
@@ -3066,16 +3078,37 @@ impl Translator<'_> {
         Ok(values)
     }
 
+    /// Where a call's `at`th value is among its children, its callee
+    /// first, past type arguments' `\typeArg T` pairs, if it has one.
+    fn value_place(&self, children: &[FNode], at: usize) -> Option<usize> {
+        let mut values = 0;
+        let mut place = 1;
+        while place < children.len() {
+            let name = self.s.library.symbol(children[place]);
+            if name.is_some_and(|n| self.s.library.names.get(n) == "typeArg") {
+                place += 2;
+                continue;
+            }
+            if values == at {
+                return Some(place);
+            }
+            values += 1;
+            place += 1;
+        }
+        None
+    }
+
     fn call(&mut self, node: FNode) -> Tx<NodeId> {
         let mut children = self.children(node).to_vec();
-        // A trailing block goes where typing placed it: before arguments
-        // for parameters after it, which are optional.
+        // A trailing block goes where typing placed it, among the values
+        // passed, past any type arguments: before arguments for
+        // parameters after it, which are optional.
         if let Some(&at) = self.s.typing.trailing_blocks.get(&node) {
-            if at + 2 > children.len() {
-                return self.not_yet(node, "a trailing block after parameters left out");
-            }
             let block = children.pop().unwrap();
-            children.insert(1 + at, block);
+            let Some(place) = self.value_place(&children, at) else {
+                return self.not_yet(node, "a trailing block after parameters left out");
+            };
+            children.insert(place, block);
         }
         let (callee, args) = (children[0], &children[1..]);
         let f = self.function_of(callee);
@@ -3084,6 +3117,11 @@ impl Translator<'_> {
         }
         if f == Some(Function::As) {
             return self.as_cast(node, args);
+        }
+        // Unary `+`, which typing lets only numbers take, is its operand,
+        // as in Kotlin Temper.
+        if let (Some(Function::Add), [operand]) = (f, args) {
+            return self.expr(*operand);
         }
         match self.s.typing.resolved(node) {
             Some(&Resolved::Decl(d)) if self.is_member(d) || self.kind(d) == NodeKind::Class => {

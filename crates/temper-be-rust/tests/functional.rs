@@ -47,10 +47,10 @@
 //!   (`testing/asserts`, and the shared `reach`) runs by `cargo test`, its failures
 //!   compared with its `expectedFailures`, as Kotlin's `RunRust` reads
 //!   them ([`cargo_test_failures`]). Skipped, with a message, without cargo
-//!   or clippy, or if `temper-core`'s one dependency, `indexmap`, isn't
-//!   in cargo's cache (`cargo fetch` in `temper-core` puts
-//!   it there); with `TEMPER_REQUIRE_CHECKERS` set, as in CI, any of
-//!   those fails it instead.
+//!   or clippy, or if the crates they need aren't in cargo's cache:
+//!   `temper-core`'s `indexmap`, and std's `regex` and `ureq` ([`FETCH`]
+//!   puts them there); with `TEMPER_REQUIRE_CHECKERS` set, as in CI, any
+//!   of those fails it instead.
 
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
@@ -59,8 +59,7 @@ use temper_be_rust::{OutFile, RUST, translate};
 use temper_be_testkit::{self as kit, Case, Goldens};
 
 /// Clippy's lints that fire on what the functional tests do on purpose:
-/// `zero = zero` (`self_assignment`), `1.min(3)`
-/// (`unnecessary_min_or_max`), and `infinity - infinity` (`eq_op`), as in
+/// `1.min(3)` (`unnecessary_min_or_max`), and `infinity - infinity` (`eq_op`), as in
 /// Kotlin's output too; a local named `foo` (`disallowed_names`),
 /// which Kotlin's output avoids only by numbering every name (`foo__3`);
 /// `if d < 0 { … } else if d == 0 { … }` on a `compareTo`'s result
@@ -69,9 +68,10 @@ use temper_be_testkit::{self as kit, Case, Goldens};
 /// function (`type_complexity`), which Kotlin's `#![allow(warnings)]`
 /// hides; `casts/as-expr`'s `3.14` (`approx_constant`); and
 /// `semantics/type-checked-locals`' `if` whose branches do the same
-/// (`if_same_then_else`).
+/// (`if_same_then_else`); and `types-float-basics`' `biggest * -1.0`
+/// (`neg_multiply`, which newer clippy finds). A local's `zero = zero`
+/// isn't written (`Translator::self_assignment`).
 const ALLOWED_LINTS: [&str; 8] = [
-    "clippy::self_assignment",
     "clippy::unnecessary_min_or_max",
     "clippy::eq_op",
     "clippy::disallowed_names",
@@ -79,6 +79,7 @@ const ALLOWED_LINTS: [&str; 8] = [
     "clippy::type_complexity",
     "clippy::approx_constant",
     "clippy::if_same_then_else",
+    "clippy::neg_multiply",
 ];
 
 /// The tests that declare what they never use, on purpose: a default
@@ -128,7 +129,7 @@ const LAYOUT_GAPS: [&str; 7] = [
 
 /// This crate's own programs, in `tests/programs/`, which test what's
 /// particular to Rust.
-const OWN: [&str; 2] = ["class-edges", "nullable-edges"];
+const OWN: [&str; 3] = ["class-edges", "local-edges", "nullable-edges"];
 
 fn cases() -> Vec<Case> {
     let tests = [
@@ -613,6 +614,14 @@ fn cargo_test_failures(stdout: &str) -> Option<Vec<kit::TestFailure>> {
     ran.then_some(found)
 }
 
+/// What puts the crates that generated crates need in cargo's cache, from
+/// the repository's root, as CI's toolchains action does: `temper-core`'s
+/// (`indexmap`), std's `regex` (compat/rust-std-deps), and std `net`'s
+/// `ureq`, an optional dependency of the workspace's.
+const FETCH: &str = "`cargo fetch --locked`, then with `--manifest-path` \
+    crates/temper-be-rust/runtime/temper-core/Cargo.toml and \
+    compat/rust-std-deps/Cargo.toml";
+
 /// Cargo, in the workspace, offline, with its own target directory.
 fn cargo(root: &Path, args: &[&str]) -> Output {
     let (command, rest) = args.split_first().unwrap();
@@ -710,8 +719,8 @@ fn runs_and_lints() {
         };
         if !fetch.status.success() {
             kit::missing(&format!(
-                "temper-core's dependencies aren't in cargo's cache (`cargo fetch` in \
-                 crates/temper-be-rust/runtime/temper-core gets them):\n{}",
+                "generated crates' dependencies aren't in cargo's cache ({FETCH} gets \
+                 them):\n{}",
                 String::from_utf8_lossy(&fetch.stderr)
             ));
             return;
@@ -841,6 +850,36 @@ fn split_shape() {
         let mut goldens = Goldens::new(env!("CARGO_MANIFEST_DIR"));
         goldens.check("split-shape.rs", &source.text);
         goldens.finish();
+    });
+}
+
+/// A local that a long `else if` chain initializes, declared with the
+/// chain's value (`Translator::late_init`), takes work linear in its
+/// branches, counted, not timed: checking each level's whole rest of the
+/// chain again made it quadratic.
+#[test]
+fn late_if_work_is_linear() {
+    kit::with_stack(|| {
+        let source = |n: usize| {
+            let mut chain = String::new();
+            for i in 0..n {
+                chain.push_str(&format!(" else if (n == {i}) {{ s = {i}; }}"));
+            }
+            format!(
+                "    export let f(n: Int): Int {{\n      let s: Int;\n      \
+                 if (n < 0) {{ s = -1; }}{chain} else {{ s = 0; }}\n      s\n    }}\n"
+            )
+        };
+        let growth = kit::work_growth(
+            source,
+            |case| kit::program_for(case, &RUST.rules),
+            |program| {
+                let files = translate(program, &RUST).unwrap();
+                let text: String = files.iter().map(|f| f.text.as_str()).collect();
+                assert!(!text.contains("s = "), "{text}");
+            },
+        );
+        assert!(growth < 3.0, "work grew {growth:.2} times per doubling");
     });
 }
 

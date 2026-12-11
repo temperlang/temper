@@ -15,7 +15,7 @@ As part of its object model Temper has property setters
 
 So getting works like
 
-    console.log(new Foo("initial").bar)
+    console.log(new Foo("initial").bar);
 
 printing
 

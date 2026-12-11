@@ -347,8 +347,10 @@ and stays small. Kotlin's exact behavior, quirks included, where a crate
 would differ.
 
 **Cons:** two specs' worth of edge cases to keep right by hand. Code in
-a block quote is prose here (Kotlin agreed in #632); NFKC is checked
-for every word past ASCII, where Kotlin skips Latin-1 ones.
+a block quote is prose here (Kotlin agreed in #632), and fenced code
+that its list item or block quote ends keeps its last line, which Kotlin
+takes as the closing fence; NFKC is checked for every word past ASCII,
+where Kotlin skips Latin-1 ones.
 
 ## The steps, type by type
 
@@ -458,10 +460,10 @@ what documents each declaration, as Kotlin Temper does.
 
 | What | Where | Covers |
 |---|---|---|
-| Lexer cases | `tests/kotlin-lexer-tests.cases` (98), `kotlin-token-cluster-tests.cases` (62), `edge-cases.cases` (22) | Tokens, many taken from Kotlin's own tests |
-| Parser cases | `tests/parse/*.cases` (191) | Operator trees, adapters, multi-quoted strings |
-| Grammar cases | `tests/ast/*.cases` (240) | Grammar trees and diagnostics, 194 from Kotlin's `BuildTreeTest` |
-| Module cases | `tests/module/*.cases` (21) | Call joins, metadata, documentation genre |
+| Lexer cases | `tests/kotlin-lexer-tests.cases` (98), `kotlin-token-cluster-tests.cases` (62), `edge-cases.cases` (23) | Tokens, many taken from Kotlin's own tests |
+| Parser cases | `tests/parse/*.cases` (200) | Operator trees, adapters, multi-quoted strings |
+| Grammar cases | `tests/ast/*.cases` (263) | Grammar trees and diagnostics, 194 from Kotlin's `BuildTreeTest` |
+| Module cases | `tests/module/*.cases` (22) | Call joins, metadata, documentation genre |
 | Property fuzzers | [`lex.rs`](../../../crates/temper-syntax/tests/lex.rs), [`parse.rs`](../../../crates/temper-syntax/tests/parse.rs), [`ast.rs`](../../../crates/temper-syntax/tests/ast.rs) | Random edits of every case: spans in bounds and covering children, every token in the tree once and in order, origins valid, no node reached twice, parsing twice gives the same tree |
 | Deep input | `deep_and_nested_inputs_parse` in [`parse.rs`](../../../crates/temper-syntax/tests/parse.rs) | 400 nested calls, a 1000-term sum, and Kotlin's exponential cases, on a normal stack |
 | NFKC | `matches_the_jdk` in [`nfkc.rs`](../../../crates/temper-syntax/tests/nfkc.rs); `first_unnormalized_code_points` in [`nfkc`](../../../crates/temper-syntax/src/nfkc.rs) | The tables against the JDK's answers; the code point errors name |

@@ -1,6 +1,8 @@
-# Every push to main and every pull request, on Linux x64, in four
-# parallel jobs after a quick `changes` job, so the run takes about as
-# long as its slowest job, not the sum. Each job builds the workspace's crates
+# Every push to main and every pull request, on Linux x64, in parallel
+# jobs after a quick `changes` job, so the run takes about as
+# long as its slowest job, not the sum; then `all`, which passes only if
+# they all did (skipped counts as passed), so it's the one check `main`
+# requires. Each job builds the workspace's crates
 # from scratch (the cache keeps only third-party crates), so there are
 # few jobs, each running many checks, a step each:
 #
@@ -22,7 +24,8 @@
 #   by mypy and pyright, strict; generated JS run under Node and type
 #   checked by TypeScript, strict; generated Lua run by Lua 5.4.6, Lua
 #   5.1.5, and LuaJIT, parsed by luac, and type checked by LuaLS; and
-#   generated Rust built, run, and linted by clippy; then generated
+#   generated Rust built, run, and linted by clippy, and the Rust
+#   runtime's tests and clippy; then generated
 #   Java compiled by javac with every lint an error, and run; generated
 #   C# compiled by csc with nullable reference types and every warning
 #   and .NET analyzer an error, and run; and generated C++ compiled by
@@ -32,6 +35,11 @@
 #   at -O2, and 14 at -O3); and the version's spellings, sorted by
 #   each ecosystem's own comparator (npm's, PEP 440's, Maven's,
 #   NuGet's, and LuaRocks');
+# - `newer-lints`: clippy at a newer Rust than the workspace's 1.85.0,
+#   pinned, 1.100.1, as a contributor or user on a current toolchain
+#   would run it: on the workspace, with and without default features,
+#   on generated Rust (the Rust backend's `runs_and_lints`), and on the
+#   Rust runtime, which it also checks on its declared floor, 1.71.1;
 # - `release`: `temper`'s release build, the VS Code extension (type
 #   checked, bundled, packaged, and tested in a real VS Code against
 #   that build), the docs' examples on it, and the docs site (built,
@@ -382,13 +390,14 @@ jobs:
           lua5.1 -v 2>&1 | grep -F "Lua 5.1.5"
           lua5.1 -e "require('socket.http')"
           LUA=lua5.1 cargo test --locked -p temper-be-lua --test functional runs
-      # With the Rust runtime's own unit tests, which the workspace
-      # (excluding crates/temper-be-rust/runtime/) leaves out.
+      # With the Rust runtime's own unit tests and clippy, which the
+      # workspace (excluding crates/temper-be-rust/runtime/) leaves out.
       - name: Rust
         if: ${{ !cancelled() && contains(matrix.backends, 'rust') }}
         run: |
           cargo test --locked -p temper-be-rust
           cargo test --locked --manifest-path crates/temper-be-rust/runtime/temper-core/Cargo.toml --target-dir target/rust-runtime
+          cargo clippy --locked --manifest-path crates/temper-be-rust/runtime/temper-core/Cargo.toml --target-dir target/rust-runtime --all-targets -- -D warnings
       # Each ecosystem's own comparator sorts temper_tmpl::version's
       # spellings (crates/temper-tmpl/tests/version_order.rs), required
       # here: PEP 440's `packaging` and node-semver at exact versions,
@@ -437,6 +446,67 @@ jobs:
         with:
           name: ${{ matrix.id }}
           stage: end
+
+  # Clippy on a newer Rust, pinned to 1.100.1 and bumped on purpose,
+  # never floating `stable`, so a new release's lints can't fail a
+  # change that didn't cause them (docs/contributing/ci.md: three
+  # versions). The other jobs build on 1.85.0, the workspace's
+  # `rust-version`. Generated Rust and the runtime are linted on both.
+  newer-lints:
+    name: lints, Rust 1.100.1
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.code != 'false' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      TEMPER_REQUIRE_CHECKERS: "1"
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      # The runtime's declared floor, for `Rust runtime on 1.71.1`;
+      # installed first, so the next makes 1.100.1 the default. A
+      # version's branch installs the version it's named for and takes
+      # no `toolchain:`.
+      - uses: dtolnay/rust-toolchain@977b123586fd31dc79c17933e4090199c9dfbe8c # 1.71.1 branch, 2026-12-07
+      # The action has no 1.100.1 branch (its 1.100 branch installs
+      # 1.100.0, whatever `toolchain:` says), so master, which installs
+      # the `toolchain:` given.
+      - uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # master, 2026-12-07
+        with:
+          toolchain: 1.100.1
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      # Crates for generated Rust, which `runs_and_lints` builds offline.
+      - uses: ./.github/actions/toolchains
+        with:
+          backends: rust
+      # After the setup, so a wrong default fails here, not as missing
+      # crates in the steps that run anyway.
+      - name: Toolchain
+        run: rustc --version | grep -F 1.100.1
+      - name: Lints
+        run: cargo clippy --locked --workspace --all-targets -- -D warnings
+      - name: Lints without default features
+        if: ${{ !cancelled() }}
+        run: cargo clippy --locked --workspace --all-targets --no-default-features -- -D warnings
+      # Generated crates and std's built, run, and linted, as the Rust
+      # backend's step in `backends` does on 1.85.0.
+      - name: Generated Rust
+        if: ${{ !cancelled() }}
+        run: cargo test --locked -p temper-be-rust --test functional runs_and_lints
+      - name: Rust runtime
+        if: ${{ !cancelled() }}
+        run: cargo clippy --locked --manifest-path crates/temper-be-rust/runtime/temper-core/Cargo.toml --target-dir target/rust-runtime --all-targets -- -D warnings
+      # The runtime's `rust-version`, which generated crates declare too.
+      # Checked in a copy outside the repository, as users get it: in
+      # place, cargo 1.71.1 would read the repository's workspace above
+      # it, whose `resolver = "3"` it can't parse.
+      - name: Rust runtime on 1.71.1
+        if: ${{ !cancelled() }}
+        run: |
+          cp -r crates/temper-be-rust/runtime/temper-core "$RUNNER_TEMP/"
+          cargo +1.71.1 check --locked --manifest-path "$RUNNER_TEMP/temper-core/Cargo.toml" --target-dir target/rust-runtime
 
   # `temper`'s release build (the small profile, as released), and what
   # runs on it; and the wasm build, with every backend, as released, and
@@ -556,3 +626,24 @@ jobs:
         env:
           SITE: ${{ steps.docs.outcome == 'success' && format('{0}/site', runner.temp) || '' }}
         run: node site/playground/smoke.mjs ${SITE:+--site "$SITE"}
+
+  # Passes only if every job after `changes` passed or was skipped (as
+  # `changes` skips them), and fails on any failure or cancellation, so
+  # `main`'s ruleset requires just this (and DCO), whatever jobs come and
+  # go. Not `changes` itself, whose failure only runs everything.
+  all:
+    needs: [lint, cli, backends, newer-lints, release]
+    if: ${{ always() }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "Jobs: $RESULTS"
+          for result in $RESULTS; do
+            case "$result" in
+              success | skipped) ;;
+              *) exit 1 ;;
+            esac
+          done

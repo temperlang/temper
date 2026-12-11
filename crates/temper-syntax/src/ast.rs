@@ -206,6 +206,8 @@ pub enum Message {
     /// `cents 100`; the text of the first one that's stray, and what else
     /// could have gone before it, `;` or `,`.
     MissingOperator(String, &'static str),
+    /// Ours: statements side by side with no `;` between them.
+    MissingSemicolon,
     /// Ours: `new` without arguments, as in `new C` or `new { k: v }`.
     NewWithoutArguments,
     /// A word not in Unicode NFKC, and the first code point that keeps it
@@ -237,6 +239,7 @@ impl Message {
             Message::UnmatchedCloseBracket => "UnmatchedCloseBracket",
             Message::UnclosedAngle { .. } => "UnclosedAngle",
             Message::MissingOperator(..) => "MissingOperator",
+            Message::MissingSemicolon => "MissingSemicolon",
             Message::NewWithoutArguments => "NewWithoutArguments",
             Message::UnnormalizedIdentifier(..) => "UnnormalizedIdentifier",
         }
@@ -296,6 +299,7 @@ impl Message {
             Message::MissingOperator(stray, separator) => {
                 format!("Expected an operator or `{separator}` before `{stray}`")
             }
+            Message::MissingSemicolon => "Expected `;` between statements".into(),
             Message::NewWithoutArguments => {
                 "`new` takes a class then arguments, as `new C(x)`".into()
             }

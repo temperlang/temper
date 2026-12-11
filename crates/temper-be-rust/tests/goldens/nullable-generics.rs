@@ -52,11 +52,7 @@ pub(crate) fn init() -> temper_core::Result<()> {
                 first_or_null(nameds.clone()).flatten().is_none(),
                 first_or_null(no_nameds.clone()).is_none(),
                 {
-                    let subject5 = if n.is_none() {
-                        None
-                    } else {
-                        Some(n.as_ref().unwrap().0.name.clone())
-                    };
+                    let subject5 = n.as_ref().map(|n| n.0.name.clone());
                     subject5
                         .clone()
                         .unwrap_or_else(|| Arc::new("none".to_string()))
@@ -102,6 +98,22 @@ pub(crate) fn init() -> temper_core::Result<()> {
                 "{} {}",
                 with_default(Arc::new("c".to_string()), None),
                 with_default(4, Some(5))
+            );
+            let half_three: (i32, Option<Named>) = half_named::<i32, Named>(3);
+            let half_made: (i32, Option<Named>) = half_named::<i32, Named>(9);
+            println!(
+                "{} {} {}",
+                half_three.0,
+                half_three.1.is_none(),
+                half_made.1.is_none()
+            );
+            let got = known(half_three.1.clone()).unwrap_or_else(|_| Named::new("bubbled"));
+            let minus = known(positive(0)).unwrap_or(-1);
+            println!(
+                "{} {} {} {minus}",
+                known(Some(Named::new("n")))?.0.name,
+                got.0.name,
+                known(Some(2))?
             );
             Ok(())
         })
@@ -169,4 +181,25 @@ temper_core::impl_any_value_trait!(Named, []);
 pub fn with_default<T: Clone + Send + Sync + 'static>(x: T, y: Option<T>) -> T {
     let y = y.unwrap_or_else(|| x.clone());
     y.clone()
+}
+
+pub(crate) fn half_named<
+    A: Clone + Send + Sync + 'static,
+    B: Clone + Send + Sync + 'static + Into<Named>,
+>(
+    a: A,
+) -> (A, Option<B>) {
+    (a.clone(), None)
+}
+
+pub(crate) fn known<T: Clone + Send + Sync + 'static>(x: Option<T>) -> temper_core::Result<T> {
+    x.clone().ok_or_else(temper_core::Error::new)
+}
+
+pub(crate) fn positive(n: i32) -> Option<i32> {
+    if n > 0 {
+        Some(n)
+    } else {
+        None
+    }
 }

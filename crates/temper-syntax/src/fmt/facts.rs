@@ -79,7 +79,7 @@ pub(super) fn roles(parsed: &Parsed) -> HashMap<u32, (Role, Operator)> {
             } else if text == ","
                 || matches!(
                     op,
-                    Operator::Comma | Operator::Semi | Operator::SemiSemi | Operator::SemiSemiSemi
+                    Operator::Comma | Operator::Semi | Operator::SemiSemiSemi
                 )
             {
                 // A comma always separates, as after `extends`.
