@@ -6,9 +6,9 @@
 # (the `small` profile, which is what's released; set PROFILE to
 # `release` for the plain release profile), and measures the two back to
 # back on the same runner: build times, each library's generated code
-# size per backend, and, separately, each backend's core runtime (the
-# temper-core/ copied into every output). Results go to each job's
-# summary only.
+# size per backend (shipped code, tests, and source maps apart), and,
+# separately, each backend's core runtime (the temper-core/ copied into
+# every output). Results go to each job's summary only.
 #
 # This workflow lives on the orphan `pr-stats` branch, so it runs on a
 # push to that branch (workflow_dispatch only works for workflows on the

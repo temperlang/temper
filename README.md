@@ -24,7 +24,14 @@ stacked branch can name its base branch instead (below). It measures:
   [Argmas](https://github.com/temperlang/argmas): wall time, CPU time,
   and peak memory, as median and range, and the generated code's size
   per backend (each library's own code: std's rows count `std/`, the
-  others' leave it out);
+  others' leave it out). A library's size is in up to three rows per
+  backend: `code`, what ships; `tests`, its test files (a top `test/` or
+  `tests/`, Java's `src/test/`, C++'s `test.cpp`) and whole test
+  libraries (those under a `test/` or `tests/` directory, as Kelpto's
+  `tests/commonmark`); and `maps`, JS's source maps, which grow with the
+  code they map, so they're kept out of both. Rust's tests are
+  `#[cfg(test)]` items in `src/`, so they count as code, noted under
+  the table;
 - the core runtime's size per backend (the `temper-core/` temper copies
   into every output), once, since it's the same for every library;
 - `temper test -b py` on Argmas, wall time.

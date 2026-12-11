@@ -22,7 +22,10 @@ even ones) so drift on the machine falls on both alike:
   with the range; and, per backend, the size of the generated code (from the
   first run; the output is expected to be the same each run): for `std`, its
   `std/`; for a library, all its libraries but `std/` (already counted by
-  std's rows);
+  std's rows), split into rows for what ships (`code`), its tests (`tests`,
+  by `is_test_file`, plus whole test libraries, by `test_libraries`), and
+  source maps (`maps`, `*.map`, which follow the code they map, so apart
+  from both); a tests or maps row only where either side has some;
 - per backend, the size of the core runtime, which temper copies into each
   output as `temper-core/` (the same for every workload, so reported once,
   from the first; a backend without one gets a note, not a row);
@@ -60,6 +63,7 @@ $GITHUB_STEP_SUMMARY when that is set.
 import argparse
 import json
 import os
+import re
 import shutil
 import statistics
 import subprocess
@@ -68,7 +72,7 @@ import tempfile
 import time
 from collections.abc import Callable
 from dataclasses import dataclass, field
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 
 STD_CONFIG = """\
 # Std user
@@ -158,6 +162,56 @@ def libraries(backend_dir: Path) -> list[Path]:
     return [p for p in backend_dir.iterdir() if p.is_dir() and p.name != RUNTIME]
 
 
+# Directories whose libraries are tests, in a work root, and tests' output
+# directories, in a library's output.
+TEST_DIRS = {"test", "tests"}
+# What a library's output is sized as, each its own row.
+KINDS = ("code", "tests", "maps")
+
+
+def is_test_file(rel: PurePosixPath) -> bool:
+    """Whether a file of a library's output, by its path in the library's
+    directory, is its tests' code, as the backends lay them out: a top
+    `test/` or `tests/` (JS, Python, Lua, C#), Maven's `src/test/` (Java),
+    or a top `test.*`, C++'s test program. Rust's tests are `#[cfg(test)]`
+    items in `src/`, so they count as code (noted in the summary, as for
+    any backend whose output has no tests by this rule), as do C++'s test
+    functions, which its modules' `.cpp`s define under `TEMPER_TESTS`
+    (C++ isn't a default backend, so it has no rows here).
+    """
+    parts = rel.parts
+    return (
+        parts[0] in TEST_DIRS
+        or parts[:2] == ("src", "test")
+        or (len(parts) == 1 and rel.stem == "test")
+    )
+
+
+def test_libraries(root: Path) -> set[str]:
+    """The libraries under root that are only tests: those whose
+    config.temper.md is under a `test/` or `tests/` directory, as Kelpto's
+    tests/commonmark (unpublished, with test data of its own), by the name
+    the config exports (else its directory's).
+    """
+    names = set()
+    for config in root.rglob("config.temper.md"):
+        if TEST_DIRS & set(config.relative_to(root).parts[:-1]):
+            m = re.search(r'\blet\s+name\s*=\s*"([^"]+)"', config.read_text(errors="replace"))
+            names.add(m[1] if m else config.parent.name)
+    return names
+
+
+def split_sizes(lib: Path, tests_only: bool) -> dict[str, int]:
+    """A library output's size as shipped code, tests, and source maps."""
+    sizes = dict.fromkeys(KINDS, 0)
+    for p in lib.rglob("*"):
+        if p.is_file() and not p.is_symlink():
+            rel = PurePosixPath(p.relative_to(lib).as_posix())
+            kind = "maps" if p.suffix == ".map" else "tests" if tests_only or is_test_file(rel) else "code"
+            sizes[kind] += p.stat().st_size
+    return sizes
+
+
 def tail(log: str, lines: int = 3) -> str:
     kept = [line for line in log.strip().splitlines() if line.strip()][-lines:]
     return " / ".join(kept) or "(no output)"
@@ -245,9 +299,10 @@ def measure_build(
 ) -> tuple[str, str] | None:
     """Time `temper build` of each side's work root, and size its output.
 
-    Sizes, per backend, the libraries for which `code` is true, and the core
-    runtime, unless an earlier workload already did. Adds no rows and returns
-    the side that failed and why if a build fails.
+    Sizes, per backend, the libraries for which `code` is true (as code,
+    tests, and maps), and the core runtime, unless an earlier workload
+    already did. Adds no rows and returns the side that failed and why if a
+    build fails.
     """
     runs: dict[str, list[Run]] = {"base": [], "head": []}
     outputs: dict[str, Path] = {}
@@ -270,10 +325,31 @@ def measure_build(
             print(f"  {name}: builds with both", file=sys.stderr)
     add_run_rows(report, f"{name}: build", runs)
     backends = sorted({p.name for side in outputs.values() for p in side.iterdir() if p.is_dir()})
+    tests_only = {s: test_libraries(roots[s]) for s in outputs}
+    found = set()  # backends where is_test_file found tests in a library's own output
     for backend in backends:
-        libs = {s: [p for p in libraries(o / backend) if code(p.name)] for s, o in outputs.items()}
-        sizes = {s: [float(sum(tree_size(p) for p in ps))] for s, ps in libs.items()}
-        report.rows.append(Row(f"{name}: {backend} code", sizes["base"], sizes["head"], "B"))
+        sizes = {s: dict.fromkeys(KINDS, 0) for s in outputs}
+        for s, o in outputs.items():
+            for lib in libraries(o / backend):
+                if code(lib.name):
+                    lib_sizes = split_sizes(lib, lib.name in tests_only[s])
+                    if lib_sizes["tests"] and lib.name not in tests_only[s]:
+                        found.add(backend)
+                    for kind, size in lib_sizes.items():
+                        sizes[s][kind] += size
+        for kind in KINDS:
+            b, h = [float(sizes["base"][kind])], [float(sizes["head"][kind])]
+            if kind == "code" or b[0] or h[0]:
+                report.rows.append(Row(f"{name}: {backend} {kind}", b, h, "B"))
+    # A backend with no test files where others have some lays its tests out
+    # some other way (or is_test_file is stale): say so. std has none at all.
+    if found:
+        for backend in sorted(set(backends) - found):
+            report.notes.append(
+                f"`{name}`: no test files found in its libraries' {backend} output, so their tests there count"
+                f" in its {backend} code row"
+                + (" (Rust's are `#[cfg(test)]` items in `src/`)." if backend == "rust" else ".")
+            )
     for backend in backends:
         if backend in report.runtimes:
             continue
