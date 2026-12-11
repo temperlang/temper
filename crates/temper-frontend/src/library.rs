@@ -345,8 +345,8 @@ pub enum Message {
     /// target may fail, with the error type named, propagating without
     /// `try`, which can only go around it.
     TryRequiredAssignment(String, String),
-    /// A user-written `try` that is the left operand of `orelse`
-    /// (`false`) or `catch` (`true`), which handles all it marks.
+    /// A `try` whose operand may fail, with all it marks handled by the
+    /// `orelse` (`false`) or `catch` (`true`) around it.
     UselessTry(bool),
     /// A handler whose body may fail with core's `Error` itself, which it
     /// can't check (`true` for a generator's body, whose `next()` wraps
@@ -765,8 +765,8 @@ impl Message {
                     true => ("catch", "x catch (e) { … }", "handler"),
                 };
                 format!(
-                    "This try covers nothing that propagates, as the {handler} handles its \
-                     errors; remove try, or write try ({whole}) to cover the {part}"
+                    "This try marks nothing that propagates, as the {handler} around it \
+                     handles its errors; remove try, or write try ({whole}) to cover the {part}"
                 )
             }
             Message::JoinPassed(roots) => format!(

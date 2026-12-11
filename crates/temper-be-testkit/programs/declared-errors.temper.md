@@ -220,13 +220,13 @@ function in either branch takes the other's `@fun` interface:
 
 ## Blocks and loops
 
-`do { … } catch (e) { … }` handles what any `try` in its block passes
-on, as a value; a handler inside it handles its own operand first. In
+`do { … } catch (e) { … }` handles what fails in its block, needing no
+`try` there; a handler inside it handles its own operand first. In
 a loop, a handler's block may `break` or `continue`:
 
     let pair(a: String, b: String): String {
       do {
-        let x = try lookup(a);
+        let x = lookup(a);
         let y = lookup(b) orelse 0;
         "${x}+${y}"
       } catch (e) {

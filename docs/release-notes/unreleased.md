@@ -681,10 +681,11 @@ one per CPU, four at most, by default.
 `try` and `catch` are now operators, as `throw` already was, for the
 declared errors RFC 164 proposes, so they can't name a variable,
 function, parameter, or member, though a name after a `.`, as in
-`promise.catch`, still reads as one. `try` binds tighter than `orelse`
-and `catch`, so `try f() orelse 0`, whose `try` covers nothing, is an
-error; write `try (f() orelse g())` to cover the fallback. A call,
-`new`, or `await` whose error propagates out of a function, not handled
+`promise.catch`, still reads as one. A `try` whose errors an `orelse`
+or `catch` around it all handle marks nothing that propagates, so it's
+an error, as in `try f() orelse 0` (`try` binds tighter) or `do { try
+f() } orelse 0`; write `try (f() orelse g())` to cover the fallback. A
+call, `new`, or `await` whose error propagates out of a function, not handled
 by an `orelse` or `catch` around it, must be marked `try`, as `let n =
 try s.toInt32();`. `try` is a prefix operator, as `await` is: it
 covers its operand's chain of members, calls, and indexes, so `try a()

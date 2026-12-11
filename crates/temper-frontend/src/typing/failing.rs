@@ -265,6 +265,64 @@ impl Settle {
         }
     }
 
+    /// Reports a `try` whose operand may fail, with every error it marks
+    /// handled by an `orelse` or `catch` around it in the same function
+    /// (`try-marks-propagation`), as `try f() orelse 0` or `do { try f()
+    /// } orelse 0`: it marks nothing that leaves. One over nothing that
+    /// may fail is fine, so a callee may stop failing without breaking
+    /// its callers. A handler takes every error its operand throws, so
+    /// the innermost one around the `try` takes all it marks.
+    pub(super) fn check_useless_try(&mut self, tried: NodeId) {
+        let Some(handler) = self.handler_around(tried) else {
+            return;
+        };
+        let marks = (self.errors_under(tried).into_iter())
+            .any(|(node, fail)| fail != UNKNOWN && self.lib.tree.kind(node) != NodeKind::Fail);
+        if marks {
+            let message = Message::UselessTry(self.is_catch(handler));
+            let span = self.lib.tree.span(tried);
+            self.lib.report(Level::Error, message, span);
+        }
+    }
+
+    /// The innermost `orelse` or `catch` whose operand holds `node`, in
+    /// the same function: a `for … of` body is part of the function
+    /// around it, but no other function is.
+    fn handler_around(&self, node: NodeId) -> Option<NodeId> {
+        let tree = &self.lib.tree;
+        let mut at = node;
+        while let Some(parent) = self.typing.parent(at) {
+            match tree.kind(parent) {
+                NodeKind::Orelse if tree.children(parent).first() == Some(&at) => {
+                    return Some(parent);
+                }
+                NodeKind::Fn if tree.data(parent) & core::FN_LOOP_BODY == 0 => return None,
+                _ => at = parent,
+            }
+        }
+        None
+    }
+
+    /// Whether an `Orelse` is a `catch`, whose block starts by binding
+    /// the hidden `caught()` ([`Settle::caught_from`]).
+    fn is_catch(&self, handler: NodeId) -> bool {
+        let tree = &self.lib.tree;
+        let Some(&block) = tree.children(handler).get(1) else {
+            return false;
+        };
+        let bind = (tree.kind(block) == NodeKind::Block)
+            .then(|| tree.children(block).first().copied())
+            .flatten()
+            .filter(|&b| tree.kind(b) == NodeKind::Let);
+        let value = bind.and_then(|b| core::let_parts(tree, b).2);
+        value.is_some_and(|v| {
+            tree.kind(v) == NodeKind::Call
+                && tree.children(v).first().is_some_and(|&c| {
+                    self.scopes.resolved_builtin(c) == Some(Builtin::Function(Function::Caught))
+                })
+        })
+    }
+
     /// Reports each place in a handler's body, or a generator's, that
     /// may fail with an error parameter, which hosts that erase it can't
     /// check, so neither a handler nor a generator's `next()`, which

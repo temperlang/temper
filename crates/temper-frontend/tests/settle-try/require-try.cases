@@ -2,8 +2,9 @@
 # and propagates out of a function, a call, `new`, or `await`, is under
 # a `try`, unless an `orelse` or `catch` around it handles it. `throw`
 # needs none. The output is each diagnostic, as `line N: TEXT: MESSAGE`,
-# TEXT the source it covers. A `try` right before `orelse` or `catch`,
-# which covers nothing, is an error too (tests/settle/errors.cases).
+# TEXT the source it covers. A `try` whose operand may fail, with every
+# error it marks handled by an `orelse` or `catch` around it in the same
+# function, is an error too.
 === a call that propagates needs try; a try covers its operand, a postfix chain
 sealed interface AppError extends Error {}
 class NotFound(public key: String) extends AppError {}
@@ -197,3 +198,48 @@ line 27: m[k]++: This assignment may fail with MissingKey; write try do { m[k]++
 line 28: ++try x: An assignment's target can't be a try, which binds tighter than ++; write try do { ++x; }
 line 30: m[k] += k.length + k.length + k.length + 1: This assignment may fail with MissingKey; write try do { … } around it (or handle it with orelse or catch after do { … })
 line 32: try x = 1 + lookup(a): An assignment's target can't be a try, which binds tighter than =; write x = try (1 + lookup(a)), or try do { x = 1 + lookup(a); }
+
+=== a try is an error where an orelse or catch around it handles all it marks
+// RFC 164's `try-marks-propagation`: a `try` whose operand may fail,
+// with every error it marks handled in the same function, marks nothing
+// that leaves, however the handler is written. A `try` whose operand
+// can't fail is fine, as is one whose errors leave: in a fallback or a
+// handler, through a function literal, or past what its own operand
+// handles.
+sealed interface AppError extends Error {}
+class NotFound(public key: String) extends AppError {}
+let lookup(key: String): Int throws NotFound {
+  if (key == "a") { return 1; }
+  throw new NotFound(key);
+}
+let safe(a: String): Int { if (a == "") { 0 } else { 1 } }
+let right(a: String): Int { try lookup(a) orelse 0 }
+let sum(a: String, b: String): Int { try lookup(a) + lookup(b) orelse 0 }
+let inBlock(a: String): Int { do { try lookup(a) } orelse 0 }
+let caught(a: String): Int { do { let x = try lookup(a); x + 1 } catch (e) { console.log(e.key); 0 } }
+let tryBlock(a: String): Int { do { try do { lookup(a) } } orelse 0 }
+let nested(a: String, b: String): Int { do { lookup(a) orelse try lookup(b) } orelse 0 }
+let looped(ks: List<String>): Int {
+  var n = 0;
+  do { for (let k of ks) { n += try lookup(k); } } orelse console.log("missing");
+  n
+}
+let p = new PromiseBuilder<String>();
+async { (): GeneratorResult<Empty> extends GeneratorFn =>
+  console.log(do { try await p.promise } orelse "broken");
+}
+let wide(a: String): Int { try (lookup(a) orelse 0) }
+let unfailing(a: String): Int { try safe(a) orelse 0 }
+let fallback(a: String, b: String): Int throws NotFound { lookup(a) orelse try lookup(b) }
+let handler(a: String): Int throws NotFound { lookup(a) catch (e) { try lookup(e.key) } }
+let mixed(a: String, b: String): Int throws NotFound { try ((lookup(a) orelse 0) + lookup(b)) }
+let literal(ks: List<String>): List<Int> { ks.map { k => try lookup(k) } orelse [] }
+--- settled
+line 14: try lookup(a): This try marks nothing that propagates, as the orelse around it handles its errors; remove try, or write try (x orelse y) to cover the fallback
+line 15: try lookup(a): This try marks nothing that propagates, as the orelse around it handles its errors; remove try, or write try (x orelse y) to cover the fallback
+line 16: try lookup(a): This try marks nothing that propagates, as the orelse around it handles its errors; remove try, or write try (x orelse y) to cover the fallback
+line 17: try lookup(a): This try marks nothing that propagates, as the catch around it handles its errors; remove try, or write try (x catch (e) { … }) to cover the handler
+line 18: try do { lookup(a) }: This try marks nothing that propagates, as the orelse around it handles its errors; remove try, or write try (x orelse y) to cover the fallback
+line 19: try lookup(b): This try marks nothing that propagates, as the orelse around it handles its errors; remove try, or write try (x orelse y) to cover the fallback
+line 22: try lookup(k): This try marks nothing that propagates, as the orelse around it handles its errors; remove try, or write try (x orelse y) to cover the fallback
+line 27: try await p.promise: This try marks nothing that propagates, as the orelse around it handles its errors; remove try, or write try (x orelse y) to cover the fallback

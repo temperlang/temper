@@ -1416,6 +1416,9 @@ impl Settle {
 
     /// Checks a node, its children already checked.
     fn check_node(&mut self, node: NodeId) {
+        if self.lib.tried.contains(&node) {
+            self.check_useless_try(node);
+        }
         let count = self.lib.tree.children(node).len();
         let first = self.lib.tree.children(node).first().copied();
         let last = self.lib.tree.children(node).last().copied();

@@ -109,7 +109,7 @@
 200:10 -> ../declared-errors.temper.md:227:9 (pair)  pair(a, b) { <- pair(a: String, b: String):
 200:14 -> ../declared-errors.temper.md:227:5  (a, b) { <- let pair(a: String, b: Strin
 201:3 -> ../declared-errors.temper.md:228:7  try { <- do {
-202:5 -> ../declared-errors.temper.md:229:9  const x = lookup(a); <- let x = try lookup(a);
+202:5 -> ../declared-errors.temper.md:229:9  const x = lookup(a); <- let x = lookup(a);
 203:5 -> ../declared-errors.temper.md:230:9  /** @type {number} */ <- let y = lookup(b) orelse 0;
 204:5 -> ../declared-errors.temper.md:230:9  let y; <- let y = lookup(b) orelse 0;
 205:5 -> ../declared-errors.temper.md:230:9  try { <- let y = lookup(b) orelse 0;

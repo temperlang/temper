@@ -2375,8 +2375,8 @@ log 3 4 70 9
 
 === a try right before orelse or catch covers nothing that propagates
 // `try` binds tighter than `orelse` and `catch`, so a try that is
-// their left operand marks only what they handle: an error in every
-// library, decided from syntax alone. A try over the whole handled
+// their left operand marks only what they handle, which is an error
+// (tests/settle-try has the general rule). A try over the whole handled
 // expression, or in a fallback or handler, is fine.
 sealed interface AppError extends Error {}
 class Oops extends AppError {}
@@ -2456,11 +2456,11 @@ console.log("${a()} ${b()} ${c()} ${d()} ${e() orelse 0} ${f() orelse 0} ${g() o
       " "
       (Orelse (Call g:9) 0)))
   #void)
-error 422..433: This try covers nothing that propagates, as the orelse handles its errors; remove try, or write try (x orelse y) to cover the fallback
-error 461..472: This try covers nothing that propagates, as the orelse handles its errors; remove try, or write try (x orelse y) to cover the fallback
-error 500..511: This try covers nothing that propagates, as the catch handles its errors; remove try, or write try (x catch (e) { … }) to cover the handler
-error 545..563: This try covers nothing that propagates, as the catch handles its errors; remove try, or write try (x catch (e) { … }) to cover the handler
-Panicked: This try covers nothing that propagates, as the orelse handles its errors; remove try, or write try (x orelse y) to cover the fallback
+error 427..438: This try marks nothing that propagates, as the orelse around it handles its errors; remove try, or write try (x orelse y) to cover the fallback
+error 466..477: This try marks nothing that propagates, as the orelse around it handles its errors; remove try, or write try (x orelse y) to cover the fallback
+error 505..516: This try marks nothing that propagates, as the catch around it handles its errors; remove try, or write try (x catch (e) { … }) to cover the handler
+error 550..568: This try marks nothing that propagates, as the catch around it handles its errors; remove try, or write try (x catch (e) { … }) to cover the handler
+Panicked: This try marks nothing that propagates, as the orelse around it handles its errors; remove try, or write try (x orelse y) to cover the fallback
 
 === getters, setters, and toString can't declare throws
 // A member Temper calls with no call written can't declare throws, so
