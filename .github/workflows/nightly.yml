@@ -15,10 +15,11 @@
 #
 # Also real libraries' tests, as `temper test -b` runs them, on each
 # backend each passes on: the libraries are data, listed in
-# .github/nightly-libraries.json (name, repository, ref, and backends),
-# one job each, so adding one is a line there, not a step here, with
-# C#'s and Java's compiler warnings on generated code as failures
-# (`TEMPER_STRICT_WARNINGS`), and each library's generated Python
+# .github/nightly-libraries.json (name, repository, ref, and backends;
+# the ref is `main`, or a commit while Temper's main needs a library's
+# unmerged changes), one job each, so adding one is a line there, not a
+# step here, with C#'s and Java's compiler warnings on generated code as
+# failures (`TEMPER_STRICT_WARNINGS`), and each library's generated Python
 # type-checked, as the Python backend's tests check theirs (mypy and
 # pyright, strict, at ci.yml's pins), against a ratchet: a count over
 # its allowance in .github/ci-tools/library-py-baseline.json (0 if
@@ -73,8 +74,8 @@ jobs:
   # and `platforms-quick`; and `week`, under 8 days, for `platforms`. The
   # jobs check for "false", so if this fails they run. `libraries`,
   # `latest-checkers`, and `fmt-fuzz` run every night regardless: they
-  # test other repositories' main branches, the checkers' latest
-  # releases, and a new seed's inputs.
+  # test other repositories' refs (usually `main`), the checkers'
+  # latest releases, and a new seed's inputs.
   recent:
     runs-on: ubuntu-latest
     timeout-minutes: 5

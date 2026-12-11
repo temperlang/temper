@@ -108,8 +108,8 @@ run only if it's under 26 hours old (a day, with room for GitHub's
 delays in starting scheduled runs), and the weekly `platforms` only if
 it's under 8 days.
 `libraries` and `latest-checkers` run every night regardless, since
-they test other repositories' `main` and the checkers' latest
-releases. Run by hand, everything runs.
+they test other repositories' refs (usually `main`) and the checkers'
+latest releases. Run by hand, everything runs.
 
 Besides its Linux jobs (more C++ compilers, `strict` by g++ 12 and 14
 and clang++ at -O2 and g++ 14 at -O3, the huge program on every
@@ -415,6 +415,12 @@ baseline says.
 - **macOS and Windows images:** the matrices of `platforms` and
   `platforms-quick` in nightly.yml, once GitHub offers the newer image;
   its cache starts afresh.
+- **Real libraries:** each `ref` in
+  [nightly-libraries.json](../../.github/nightly-libraries.json) is
+  `main`, or a commit pushed to GitHub while Temper's `main` needs a
+  library's unmerged branch (a breaking language change); move it back
+  to `main` once that branch merges. The docs site's Kelpto is pinned
+  separately, in site/docs' `kelpto-ref`.
 - **VS Code:** `VSCODE_VERSION` in build.py; CI's cache key follows it.
 - **The Rust toolchain:** take the SHA of the new version's branch
   (`git ls-remote https://github.com/dtolnay/rust-toolchain
