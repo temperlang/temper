@@ -141,8 +141,10 @@ fn calls_nothing_and_hints() {
 }
 
 /// A `data` class is copied natively only where each constructor
-/// parameter has the field of its name, so its fields line up with the
-/// arguments: not `Renamed`, which the validator rejects too (C5).
+/// parameter maps to the field of its name, which a native copy sets
+/// from that parameter's argument: not `Renamed`, whose parameter `b`
+/// has no field `b`. The validator rejects it too (C5), but analysis
+/// doesn't assume a program was validated.
 #[test]
 fn copyable_classes_need_a_field_per_parameter() {
     let p = text::read(

@@ -466,6 +466,7 @@ fn runs() {
         let mut mains = Vec::new();
         let mut interop = None;
         let mut statics = None;
+        let mut copies = None;
         // std's main sources, for each batch with a case that imports
         // std's modules.
         let mut std_sources = Vec::new();
@@ -520,6 +521,16 @@ fn runs() {
                 fs::copy(source, &host).unwrap();
                 batches[at].1.push(host);
                 statics = Some((case, at));
+            }
+            // Host code that copies `modules`' `@data` class.
+            if case.key == "modules" {
+                let host = out.join("src/copies/Copies.java");
+                fs::create_dir_all(host.parent().unwrap()).unwrap();
+                let source =
+                    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/host/Copies.java");
+                fs::copy(source, &host).unwrap();
+                batches[at].1.push(host);
+                copies = Some(at);
             }
         }
         let threads = out.join("src/threads/ModuleStateThreads.java");
@@ -602,6 +613,12 @@ fn runs() {
                 )
                 .collect();
             run("host statics", at, "statics.Statics", &expected);
+        }
+        // `tests/host/Copies.java`: `toBuilder()` copies `modules`' `Spot`
+        // with `y` changed, and as it is, leaving the original.
+        if let Some(at) = copies {
+            let expected = ["toBuilder 1 5 2 12".to_string()];
+            run("host copies", at, "copies.Copies", &expected);
         }
         // Init logs as `module-state` does, then the threads tick.
         run(

@@ -12,10 +12,7 @@ import {
  * @returns {Box}
  */
 function grown(b) {
-  {
-    const spread = b;
-    return new Box((b.w + 1) | 0, spread.h, spread.label);
-  }
+  return new Box((b.w + 1) | 0, b.h, b.label);
 }
 
 /**
@@ -100,13 +97,7 @@ function widths(b, n) {
     }
   }
   if (t.w > 0) {
-    /** @type {Box} */
-    let t$4;
-    {
-      const spread = b;
-      t$4 = new Box(spread.w, spread.h, "inner");
-    }
-    const b2 = t$4;
+    const b2 = new Box(b.w, b.h, "inner");
     console.log(b2.toString());
   }
   return t.w;
@@ -118,11 +109,7 @@ function widths(b, n) {
  * @returns {Two<T>}
  */
 function swapped(t) {
-  {
-    /** @type {Two<T>} */
-    const spread = t;
-    return new Two(t.second, t.first);
-  }
+  return new Two(t.second, t.first);
 }
 
 /**
@@ -131,32 +118,32 @@ function swapped(t) {
  */
 function doubled(x) {
   /** @type {Shape} */
-  let t$8;
+  let t$7;
   if (x instanceof Circle) {
     /** @type {Shape} */
-    let t$5;
+    let t$4;
     {
       const spread = /** @type {Circle} */ (/** @type {unknown} */ (x));
-      t$5 = new Circle(Math.imul(/** @type {Circle} */ (/** @type {unknown} */ (x)).r, 2));
+      t$4 = new Circle(Math.imul(/** @type {Circle} */ (/** @type {unknown} */ (x)).r, 2));
     }
-    t$8 = t$5;
+    t$7 = t$4;
   } else {
     /** @type {Square} */
-    let t$7;
+    let t$6;
     if (x instanceof Square) {
       /** @type {Square} */
-      let t$6;
+      let t$5;
       {
         const spread2 = /** @type {Square} */ (/** @type {unknown} */ (x));
-        t$6 = new Square(Math.imul(/** @type {Square} */ (/** @type {unknown} */ (x)).side, 2));
+        t$5 = new Square(Math.imul(/** @type {Square} */ (/** @type {unknown} */ (x)).side, 2));
       }
-      t$7 = t$6;
+      t$6 = t$5;
     } else {
-      t$7 = panic();
+      t$6 = panic();
     }
-    t$8 = t$7;
+    t$7 = t$6;
   }
-  const made = t$8;
+  const made = t$7;
   return made;
 }
 
@@ -175,10 +162,7 @@ function size(x) {
  */
 function picked(c) {
   if (c) {
-    {
-      const spread = a;
-      return new Box(9, spread.h, spread.label);
-    }
+    return new Box(9, a.h, a.label);
   } else {
     return a;
   }
@@ -209,10 +193,7 @@ function positive(n) {
  * @returns {Box}
  */
 function sized(b, n) {
-  {
-    const spread = b;
-    return new Box(positive(n), spread.h, spread.label);
-  }
+  return new Box(positive(n), b.h, b.label);
 }
 
 class Sized extends type() {
@@ -234,6 +215,14 @@ class Box extends type(Sized) {
    */
   static new(props) {
     return new Box(props.w, props.h, props.label);
+  }
+
+  /**
+   * @param {{ w?: number, h?: number, label?: string | null }} changes
+   * @returns {Box}
+   */
+  with(changes) {
+    return new Box(changes.w === undefined ? this.w : changes.w, changes.h === undefined ? this.h : changes.h, changes.label === undefined ? this.label : changes.label);
   }
 
   /**
@@ -292,6 +281,14 @@ class Two extends type() {
   }
 
   /**
+   * @param {{ first?: T, second?: T }} changes
+   * @returns {Two<T>}
+   */
+  with(changes) {
+    return new Two(changes.first === undefined ? this.first : changes.first, changes.second === undefined ? this.second : changes.second);
+  }
+
+  /**
    * @param {T} first
    * @param {T} second
    */
@@ -327,6 +324,14 @@ class Step extends type() {
   }
 
   /**
+   * @param {{ n?: number, tag?: string }} changes
+   * @returns {Step}
+   */
+  with(changes) {
+    return new Step(changes.n === undefined ? this.n : changes.n, changes.tag === undefined ? this.tag : changes.tag);
+  }
+
+  /**
    * @param {number} n
    * @param {string} tag
    */
@@ -348,10 +353,7 @@ class Step extends type() {
 
   /** @returns {Step} */
   next() {
-    {
-      const spread = this;
-      return new Step((this.#n + 1) | 0, spread.#tag);
-    }
+    return new Step((this.#n + 1) | 0, this.#tag);
   }
 }
 
@@ -406,6 +408,14 @@ class Dial extends type() {
   }
 
   /**
+   * @param {{ level?: number | null, note?: string | null, twice?: number | null }} changes
+   * @returns {Dial}
+   */
+  with(changes) {
+    return new Dial(changes.level === undefined ? this.level : changes.level, changes.note === undefined ? this.note : changes.note, changes.twice === undefined ? this.twice : changes.twice);
+  }
+
+  /**
    * @param {number | null} [level]
    * @param {string | null} [note]
    * @param {number | null} [twice]
@@ -453,6 +463,14 @@ class Mark extends type() {
    */
   static new(props) {
     return new Mark(props.note, props.size);
+  }
+
+  /**
+   * @param {{ note?: string | null, size?: number | null }} changes
+   * @returns {Mark}
+   */
+  with(changes) {
+    return new Mark(changes.note === undefined ? this.note : changes.note, changes.size === undefined ? this.size : changes.size);
   }
 
   /**
@@ -508,6 +526,14 @@ class Counted extends type() {
   }
 
   /**
+   * @param {{ n?: number, tag?: string }} changes
+   * @returns {Counted}
+   */
+  with(changes) {
+    return new Counted(changes.n === undefined ? this.n : changes.n, changes.tag === undefined ? this.tag : changes.tag);
+  }
+
+  /**
    * @param {number} n
    * @param {string} tag
    */
@@ -536,166 +562,83 @@ class Counted extends type() {
 const a = new Box(2, 3);
 const b = grown(a);
 console.log(`${a.toString()} ${b.toString()} ${areaOf(b)}`);
-/** @type {Box} */
-let t$9;
-{
-  const spread = b;
-  t$9 = new Box(spread.w, spread.h, "named");
-}
-console.log(t$9.toString());
-let t$11 = a.w > 1;
-if (t$11) {
-  /** @type {Box} */
-  let t$10;
-  {
-    const spread2 = a;
-    t$10 = new Box(10, spread2.h, spread2.label);
-  }
-  t$11 = t$10.area() > 20;
-}
-const wide = t$11;
+console.log(new Box(b.w, b.h, "named").toString());
+const wide = a.w > 1 && new Box(10, a.h, a.label).area() > 20;
 /** @type {Two<number>} */
 const p = new Two(1, 2);
 /** @type {Two<number>} */
-let t$12;
-{
-  /** @type {Two<number>} */
-  const spread3 = p;
-  t$12 = new Two(spread3.first, 5);
-}
-/** @type {Two<number>} */
-const q = t$12;
+const q = new Two(p.first, 5);
 console.log(`${wide} ${q.first} ${q.second}`);
 /** @type {Box} */
-let t$13;
+let t$8;
 {
-  /** @type {Box} */
-  let t$14;
-  {
-    const spread5 = a;
-    t$14 = new Box(7, spread5.h, spread5.label);
-  }
-  const spread4 = t$14;
-  t$13 = new Box(spread4.w, 8, spread4.label);
+  const spread = new Box(7, a.h, a.label);
+  t$8 = new Box(spread.w, 8, spread.label);
 }
-const nested = t$13;
-const t$16 = said("one", 1);
-/** @type {Box} */
-let t$15;
-{
-  const spread6 = a;
-  t$15 = new Box(spread6.w, said("two", 2), spread6.label);
-}
-console.log(both(t$16, t$15));
-let t$18 = a.w > 5;
-if (!t$18) {
-  /** @type {Box} */
-  let t$17;
-  {
-    const spread7 = a;
-    t$17 = new Box(said("three", 3), spread7.h, spread7.label);
-  }
-  t$18 = t$17.w === 3;
-}
-console.log(`${nested.toString()} ${t$18}`);
+const nested = t$8;
+console.log(both(said("one", 1), new Box(a.w, said("two", 2), a.label)));
+console.log(`${nested.toString()} ${a.w > 5 || new Box(said("three", 3), a.h, a.label).w === 3}`);
 console.log(widths(a, 3).toString());
 const s = new Step(1, "s").next().next();
 /** @type {Two<number>} */
-let t$19;
-{
-  /** @type {Two<number>} */
-  const spread8 = q;
-  t$19 = new Two(spread8.first, spread8.second);
-}
-/** @type {Two<number>} */
-const same = t$19;
+const same = new Two(q.first, q.second);
 /** @type {Two<string>} */
 const words = new Two("a", "b");
 /** @type {Two<string>} */
 const flipped = swapped(words);
 console.log(`${s.n} ${s.tag} ${same.first}${same.second} ${flipped.first}${flipped.second}`);
 console.log(`${size(doubled(new Circle(3)))} ${size(doubled(new Square(5)))}`);
-
-/**
- * @param {number} n
- * @returns {Box}
- */
-function fn(n) {
-  {
-    const spread = a;
-    return new Box(spread.w, n, spread.label);
-  }
-}
-
-const made = applied(fn);
+const made = applied((n) => new Box(a.w, n, a.label));
 console.log(`${picked(true).toString()} ${picked(false).toString()} ${made.toString()}`);
 const dial = new Dial(1, null);
 dial.level = 4;
-/** @type {Dial} */
-let t$20;
-{
-  const spread9 = dial;
-  t$20 = new Dial(spread9.level, "m", spread9.twice);
-}
-const turned = t$20;
+const turned = new Dial(dial.level, "m", dial.twice);
 const mark = new Mark(null);
-/** @type {Mark} */
-let t$21;
-{
-  const spread10 = mark;
-  t$21 = new Mark(spread10.note, 3);
-}
-const bigger = t$21;
+const bigger = new Mark(mark.note, 3);
 console.log(`${turned.level} ${turned.note ?? "-"} ${turned.twice} ${bigger.note ?? "-"} ${bigger.size}`);
 Counted$zero = 0;
 Counted$label = "c";
 /** @type {Counted} */
-let t$22;
+let t$9;
 {
-  const spread11 = Counted.one();
-  t$22 = new Counted(Counted.zero, spread11.tag);
+  const spread2 = Counted.one();
+  t$9 = new Counted(Counted.zero, spread2.tag);
 }
-const counted = t$22;
+const counted = t$9;
 console.log(`${counted.n} ${counted.tag} ${Counted.label} ${Counted.one().n}`);
-/** @type {Box} */
-let t$23;
-{
-  const spread12 = a;
-  /** @type {number} */
-  let t$24;
-  try {
-    t$24 = positive(-1);
-  } catch {
-    t$24 = 0;
-  }
-  const t$26 = t$24;
-  /** @type {number} */
-  let t$25;
-  try {
-    t$25 = positive(5);
-  } catch {
-    t$25 = -1;
-  }
-  t$23 = new Box(t$26, t$25, spread12.label);
-}
-const caught = t$23;
-/** @type {string} */
-let t$27;
+/** @type {number} */
+let t$10;
 try {
-  t$27 = sized(a, 4).toString();
+  t$10 = positive(-1);
 } catch {
-  t$27 = "-";
+  t$10 = 0;
 }
-console.log(`${caught.toString()} ${t$27}`);
+const t$12 = t$10;
+/** @type {number} */
+let t$11;
+try {
+  t$11 = positive(5);
+} catch {
+  t$11 = -1;
+}
+const caught = new Box(t$12, t$11, a.label);
 /** @type {string} */
-let t$28;
+let t$13;
+try {
+  t$13 = sized(a, 4).toString();
+} catch {
+  t$13 = "-";
+}
+console.log(`${caught.toString()} ${t$13}`);
+/** @type {string} */
+let t$14;
 try {
   sized(a, -1);
-  t$28 = "sized";
+  t$14 = "sized";
 } catch {
-  t$28 = "bubbled";
+  t$14 = "bubbled";
 }
-console.log(t$28);
+console.log(t$14);
 /** @type {import("@temperlang/core/async.js").PromiseBuilder<number>} */
 const gate = new PromiseBuilder();
 
@@ -705,10 +648,9 @@ const gate = new PromiseBuilder();
  */
 function* fn2(doAwait) {
   /** @type {Box} */
-  let t$29;
+  let t$15;
   {
-    const spread = a;
-    const arg = spread.w;
+    const arg = a.w;
     /** @type {number} */
     let arg2;
     try {
@@ -716,9 +658,9 @@ function* fn2(doAwait) {
     } catch {
       arg2 = -1;
     }
-    t$29 = new Box(arg, arg2, "later");
+    t$15 = new Box(arg, arg2, "later");
   }
-  const later = t$29;
+  const later = t$15;
   console.log(later.toString());
 }
 

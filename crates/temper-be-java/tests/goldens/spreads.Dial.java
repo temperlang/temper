@@ -28,6 +28,10 @@ final class Dial {
         this(null, null, null);
     }
 
+    public Builder toBuilder() {
+        return new Builder().level(this.level).note(this.note).twice(this.twice);
+    }
+
     public int getLevel() {
         return this.level;
     }

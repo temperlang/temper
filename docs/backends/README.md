@@ -260,7 +260,11 @@ Translates Temper to Java 17 source, and a Maven project
 get a `Builder`, since Java has no named arguments. A class's public
 static properties are read through static getters
 (`Policy.getStandard()`, `isX()` for a `Boolean`), never fields, so host
-code can't reassign them.
+code can't reassign them. A `@data` class with a `Builder` also gets
+`toBuilder()`, a builder set to the object's properties, Java's form of
+a spread: `p.toBuilder().x(3).build()`. A member of its own named
+`toBuilder` is an error. This form is provisional, to be revisited with
+host-facing names ([#676]), and other backends' forms are to follow.
 
 Still to write up: how function types translate to single-method
 interfaces, how nullable types translate, primitive and boxed types,
@@ -269,6 +273,7 @@ identifiers (`JavaConfig`, [Configuration](#configuration)), and the
 generated POM.
 
 [Java 17]: https://docs.oracle.com/javase/specs/jls/se17/html/index.html
+[#676]: https://github.com/temperlang/temper/issues/676
 
 ## JavaScript (`js`)
 
@@ -281,6 +286,12 @@ Temper `interface` types translate to names that work with JavaScript's
 `instanceof` operator. Your JavaScript code may use
 [*InterfaceType.implementedBy*][temperlang-core-code] to make classes
 that implement Temper interfaces.
+
+A `@data` class with a `static new(props)` also gets `with(changes)`,
+JavaScript's form of a spread: `p.with({ x: 3 })` makes it again from
+the properties given and `p`'s others (`undefined` leaves one out, and
+`null` is null). This form is provisional, to be revisited with
+host-facing names ([#676]), and other backends' forms are to follow.
 
 `temper.out/js` has a [source map] for each generated file, so a
 JavaScript debugger shows the Temper code it came from.

@@ -9,6 +9,10 @@ public final class Spot {
         this.y = y;
     }
 
+    public Builder toBuilder() {
+        return new Builder().x(this.x).y(this.y);
+    }
+
     public int getX() {
         return this.x;
     }

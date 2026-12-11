@@ -454,11 +454,13 @@ instance properties and no constructor of its own (and no `var`
 properties if it's `@imu`); methods and statics are fine. A `@data` object round-trips, built
 again from its own properties with the same values, so for a property
 that can hold null (a nullable `var`, or one whose default may give
-null), any default must be `null`. Its
+null) may default only to `null`. Its
 properties are public by default, as interface members are, so they
 need no `public`; its methods still need a visibility. Some
 backends may copy a `@data` object natively for a spread, as an
-optimization.
+optimization. Java and JavaScript host code can copy one too, with
+`toBuilder()` and `with(changes)`; these forms are provisional
+([backends](../backends/README.md)).
 
 Any property's value in an object literal may now use `orelse`, as in
 `{ ...p, x: f() orelse -1 }`; before, only the first property's could,

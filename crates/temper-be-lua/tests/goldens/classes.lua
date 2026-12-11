@@ -707,24 +707,21 @@ local st = Stock({ 4, 5 })
 st.items = { 1, 2, 3 }
 temper.log(st.count .. " " .. st.size .. " " .. st:sizeNow() .. " " .. temper.list_length(st.items))
 local plain = Theme("black", "white", 12, false)
-local spread = plain
-local loud = Theme(spread.fg, spread.bg, 20, true, "!")
-local spread2 = loud
-local dark = Theme(plain.bg, plain.fg, spread2.size, spread2.bold, spread2.note)
+local loud = Theme(plain.fg, plain.bg, 20, true, "!")
+local dark = Theme(plain.bg, plain.fg, loud.size, loud.bold, loud.note)
 temper.log(plain:toString() .. " | " .. loud:toString() .. " | " .. dark:toString())
-local spread3 = picked(dark, "old")
-local arg = spread3.bg
+local spread = picked(dark, "old")
+local arg = spread.bg
 local arg2 = noted("red")
-local arg3 = spread3.bold
-local arg4 = spread3.note
+local arg3 = spread.bold
+local arg4 = spread.note
 local mixed = Theme(arg2, arg, 9, arg3, arg4)
 temper.log(mixed:toString())
-local spread4 = picked(plain, "first")
-local ordered = Theme(noted("second"), noted("third"), spread4.size, spread4.bold, spread4.note)
+local spread2 = picked(plain, "first")
+local ordered = Theme(noted("second"), noted("third"), spread2.size, spread2.bold, spread2.note)
 temper.log(ordered:toString())
 local first = Tally(1, "a")
-local spread5 = first
-local second = Tally(spread5.count, renamed(first, "b"))
+local second = Tally(first.count, renamed(first, "b"))
 temper.log(first.count .. " " .. second.count .. " " .. second.name)
 temper.log(compared(function(a, b) return temper.is_null(a) and temper.is_null(b) or not temper.is_null(a) and (not temper.is_null(b) and (a --[[@as classes.Loose]]):eq(b --[[@as classes.Loose]])) end))
 temper.log(compared(function(a, b) return not (temper.is_null(a) and temper.is_null(b) or not temper.is_null(a) and (not temper.is_null(b) and (a --[[@as classes.Loose]]):eq(b --[[@as classes.Loose]]))) end))

@@ -140,6 +140,7 @@ pub const RULES: NamingRules = NamingRules {
     fields_apart: false,
     types_apart: true,
     modules_share_names: false,
+    data_members: &[],
 };
 
 /// A library's root namespace, as Kotlin's `dashToPascal` makes it from

@@ -9,70 +9,53 @@ pub(crate) fn init() -> temper_core::Result<()> {
                 .unwrap_or_else(|_| panic!());
             let b = grown(a());
             println!("{} {b} {}", a(), area_of(Sized::new(b.clone())));
-            println!("{}", {
-                let spread = b.clone();
+            println!(
+                "{}",
                 Box(Arc::new(BoxStruct {
                     label: Some(Arc::new("named".to_string())),
-                    ..(*spread.0).clone()
+                    ..(*b.0).clone()
                 }))
-            });
-            let wide = a().0.w > 1 && {
-                let spread2 = a();
-                Box(Arc::new(BoxStruct {
-                    w: 10,
-                    ..(*spread2.0).clone()
-                }))
-            }
+            );
+            let wide = a().0.w > 1 && Box(Arc::new(BoxStruct {
+                w: 10,
+                ..(*a().0).clone()
+            }))
             .area() > 20;
             let p: Two<i32> = Two::new(1, 2);
-            let q: Two<i32> = {
-                let spread3: Two<i32> = p.clone();
-                Two::new(spread3.0.first, 5)
-            };
+            let q: Two<i32> = Two::new(p.0.first, 5);
             println!("{wide} {} {}", q.0.first, q.0.second);
             let nested = {
-                let spread4 = {
-                    let spread5 = a();
-                    Box(Arc::new(BoxStruct {
-                        w: 7,
-                        ..(*spread5.0).clone()
-                    }))
-                };
+                let spread = Box(Arc::new(BoxStruct {
+                    w: 7,
+                    ..(*a().0).clone()
+                }));
                 Box(Arc::new(BoxStruct {
                     h: 8,
-                    ..(*spread4.0).clone()
+                    ..(*spread.0).clone()
                 }))
             };
             println!(
                 "{}",
-                both(said("one", 1), {
-                    let spread6 = a();
+                both(
+                    said("one", 1),
                     Box(Arc::new(BoxStruct {
                         h: said("two", 2),
-                        ..(*spread6.0).clone()
-                    }))
-                })
+                        ..(*a().0).clone()
+                    })),
+                )
             );
             println!(
                 "{nested} {}",
-                a().0.w > 5 || {
-                    let spread7 = a();
-                    Box(Arc::new(BoxStruct {
-                        w: said("three", 3),
-                        ..(*spread7.0).clone()
-                    }))
-                }
+                a().0.w > 5 || Box(Arc::new(BoxStruct {
+                    w: said("three", 3),
+                    ..(*a().0).clone()
+                }))
                 .0
                 .w == 3
             );
             println!("{}", widths(a(), 3));
             let s = Step::new(1, "s").next().next();
-            let same: Two<i32> = {
-                let spread8: Two<i32> = q.clone();
-                Two(Arc::new(TwoStruct {
-                    ..(*spread8.0).clone()
-                }))
-            };
+            let same: Two<i32> = Two(Arc::new(TwoStruct { ..(*q.0).clone() }));
             let words: Two<Arc<String>> =
                 Two::new(Arc::new("a".to_string()), Arc::new("b".to_string()));
             let flipped: Two<Arc<String>> = swapped(words.clone());
@@ -86,24 +69,17 @@ pub(crate) fn init() -> temper_core::Result<()> {
                 size(doubled(Shape::new(Square::new(5))))
             );
             let made = applied(Arc::new(move |n: i32| {
-                let spread = a();
                 Box(Arc::new(BoxStruct {
                     h: n,
-                    ..(*spread.0).clone()
+                    ..(*a().0).clone()
                 }))
             }));
             println!("{} {} {made}", picked(true), picked(false));
             let dial = Dial::new(Some(1), None::<Arc<String>>, None);
             *dial.0.level.write().unwrap() = 4;
-            let turned = {
-                let spread9 = dial.clone();
-                Dial::new(Some(spread9.level()), Some("m"), Some(spread9.0.twice))
-            };
+            let turned = Dial::new(Some(dial.level()), Some("m"), Some(dial.0.twice));
             let mark = Mark::new(None::<Arc<String>>, None);
-            let bigger = {
-                let spread10 = mark.clone();
-                Mark::new(spread10.0.note.clone(), Some(3))
-            };
+            let bigger = Mark::new(mark.0.note.clone(), Some(3));
             println!(
                 "{} {} {} {} {}",
                 turned.level(),
@@ -125,10 +101,10 @@ pub(crate) fn init() -> temper_core::Result<()> {
                 .set(Arc::new("c".to_string()))
                 .unwrap_or_else(|_| panic!());
             let counted = {
-                let spread11 = Counted::one();
+                let spread2 = Counted::one();
                 Counted(Arc::new(CountedStruct {
                     n: Counted::zero(),
-                    ..(*spread11.0).clone()
+                    ..(*spread2.0).clone()
                 }))
             };
             println!(
@@ -138,14 +114,11 @@ pub(crate) fn init() -> temper_core::Result<()> {
                 Counted::label(),
                 Counted::one().0.n
             );
-            let caught = {
-                let spread12 = a();
-                Box(Arc::new(BoxStruct {
-                    w: positive(-1).unwrap_or(0),
-                    h: positive(5).unwrap_or(-1),
-                    ..(*spread12.0).clone()
-                }))
-            };
+            let caught = Box(Arc::new(BoxStruct {
+                w: positive(-1).unwrap_or(0),
+                h: positive(5).unwrap_or(-1),
+                ..(*a().0).clone()
+            }));
             println!(
                 "{caught} {}",
                 (|| Ok::<_, temper_core::Error>(sized(a(), 4)?.to_string()))()
@@ -164,14 +137,12 @@ pub(crate) fn init() -> temper_core::Result<()> {
             crate::support::run_async(Arc::new(move || {
                 let case_index: Arc<RwLock<i32>> = Arc::new(RwLock::new(0));
                 let later: Arc<RwLock<Option<Box>>> = Arc::new(RwLock::new(None));
-                let spread: Arc<RwLock<Option<Box>>> = Arc::new(RwLock::new(None));
                 let arg: Arc<RwLock<i32>> = Arc::new(RwLock::new(0));
                 let arg2: Arc<RwLock<i32>> = Arc::new(RwLock::new(0));
                 let awaited: Arc<RwLock<Option<temper_core::Promise<i32>>>> =
                     Arc::new(RwLock::new(None));
                 temper_core::SafeGenerator::from_fn({
                     let later = later.clone();
-                    let spread = spread.clone();
                     let arg = arg.clone();
                     let arg2 = arg2.clone();
                     let case_index = case_index.clone();
@@ -181,9 +152,7 @@ pub(crate) fn init() -> temper_core::Result<()> {
                         *case_index.write().unwrap() = -1;
                         match case_index_local {
                             0 => {
-                                *spread.write().unwrap() = Some(a());
-                                *arg.write().unwrap() =
-                                    temper_core::read_locked(&spread).as_ref().unwrap().0.w;
+                                *arg.write().unwrap() = a().0.w;
                                 *case_index.write().unwrap() = 3;
                             }
                             1 => {
@@ -346,10 +315,9 @@ impl<T: Clone + Send + Sync + 'static> Two<T> {
 temper_core::impl_any_value_trait!(Two<T>, []);
 
 pub(crate) fn grown(b: Box) -> Box {
-    let spread = b.clone();
     Box(Arc::new(BoxStruct {
         w: b.0.w.wrapping_add(1),
-        ..(*spread.0).clone()
+        ..(*b.0).clone()
     }))
 }
 
@@ -420,13 +388,10 @@ pub(crate) fn widths(b: Box, n: i32) -> i32 {
         }
     }
     if t.0.w > 0 {
-        let b = {
-            let spread = b.clone();
-            Box(Arc::new(BoxStruct {
-                label: Some(Arc::new("inner".to_string())),
-                ..(*spread.0).clone()
-            }))
-        };
+        let b = Box(Arc::new(BoxStruct {
+            label: Some(Arc::new("inner".to_string())),
+            ..(*b.0).clone()
+        }));
         println!("{b}");
     }
     t.0.w
@@ -448,10 +413,9 @@ impl Step {
     }
 
     pub fn next(&self) -> Step {
-        let spread = self.clone();
         Step(Arc::new(StepStruct {
             n: self.0.n.wrapping_add(1),
-            ..(*spread.0).clone()
+            ..(*self.0).clone()
         }))
     }
 }
@@ -459,7 +423,6 @@ impl Step {
 temper_core::impl_any_value_trait!(Step, []);
 
 pub(crate) fn swapped<T: Clone + Send + Sync + 'static>(t: Two<T>) -> Two<T> {
-    let _spread: Two<T> = t.clone();
     Two::new(t.0.second.clone(), t.0.first.clone())
 }
 
@@ -578,10 +541,9 @@ pub(crate) fn size(x: Shape) -> i32 {
 
 pub(crate) fn picked(c: bool) -> Box {
     if c {
-        let spread = a();
         Box(Arc::new(BoxStruct {
             w: 9,
-            ..(*spread.0).clone()
+            ..(*a().0).clone()
         }))
     } else {
         a()
@@ -682,10 +644,9 @@ pub(crate) fn positive(n: i32) -> temper_core::Result<i32> {
 }
 
 pub(crate) fn sized(b: Box, n: i32) -> temper_core::Result<Box> {
-    let spread = b.clone();
     Ok(Box(Arc::new(BoxStruct {
         w: positive(n)?,
-        ..(*spread.0).clone()
+        ..(*b.0).clone()
     })))
 }
 

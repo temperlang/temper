@@ -570,24 +570,21 @@ _st: _Stock = _Stock((4, 5))
 _st.items = (1, 2, 3)
 _console.log(f'{_st.count} {_st.size} {_st.size_now()} {len(_st.items)}')
 _plain: _Theme = _Theme('black', 'white', 12, False)
-_spread = _plain
-_loud: _Theme = _Theme(_spread.fg, _spread.bg, 20, True, '!')
-_spread2 = _loud
-_dark: _Theme = _Theme(_plain.bg, _plain.fg, _spread2.size, _spread2.bold, _spread2.note)
+_loud: _Theme = _Theme(_plain.fg, _plain.bg, 20, True, '!')
+_dark: _Theme = _Theme(_plain.bg, _plain.fg, _loud.size, _loud.bold, _loud.note)
 _console.log(f'{_plain.to_string()} | {_loud.to_string()} | {_dark.to_string()}')
-_spread3 = _picked(_dark, 'old')
-_arg = _spread3.bg
+_spread = _picked(_dark, 'old')
+_arg = _spread.bg
 _arg2 = _noted('red')
-_arg3 = _spread3.bold
-_arg4: str | None = _spread3.note
+_arg3 = _spread.bold
+_arg4: str | None = _spread.note
 _mixed: _Theme = _Theme(_arg2, _arg, 9, _arg3, _arg4)
 _console.log(_mixed.to_string())
-_spread4 = _picked(_plain, 'first')
-_ordered: _Theme = _Theme(_noted('second'), _noted('third'), _spread4.size, _spread4.bold, _spread4.note)
+_spread2 = _picked(_plain, 'first')
+_ordered: _Theme = _Theme(_noted('second'), _noted('third'), _spread2.size, _spread2.bold, _spread2.note)
 _console.log(_ordered.to_string())
 _first: _Tally = _Tally(1, 'a')
-_spread5 = _first
-_second: _Tally = _Tally(_spread5.count, _renamed(_first, 'b'))
+_second: _Tally = _Tally(_first.count, _renamed(_first, 'b'))
 _console.log(f'{_first.count} {_second.count} {_second.name}')
 _console.log(_compared(lambda a, b: b is None if a is None else False if b is None else a == b))
 _console.log(_compared(lambda a, b: not (b is None if a is None else False if b is None else a == b)))

@@ -593,6 +593,14 @@ class Theme extends type() {
   }
 
   /**
+   * @param {{ fg?: string, bg?: string, size?: number, bold?: boolean, note?: string | null }} changes
+   * @returns {Theme}
+   */
+  with(changes) {
+    return new Theme(changes.fg === undefined ? this.fg : changes.fg, changes.bg === undefined ? this.bg : changes.bg, changes.size === undefined ? this.size : changes.size, changes.bold === undefined ? this.bold : changes.bold, changes.note === undefined ? this.note : changes.note);
+  }
+
+  /**
    * @param {string} fg
    * @param {string} bg
    * @param {number} size
@@ -661,6 +669,14 @@ class Tally extends type() {
    */
   static new(props) {
     return new Tally(props.count, props.name);
+  }
+
+  /**
+   * @param {{ count?: number, name?: string }} changes
+   * @returns {Tally}
+   */
+  with(changes) {
+    return new Tally(changes.count === undefined ? this.count : changes.count, changes.name === undefined ? this.name : changes.name);
   }
 
   /**
@@ -871,49 +887,31 @@ const st = new Stock(Object.freeze([4, 5]));
 st.items = Object.freeze([1, 2, 3]);
 console.log(`${st.count} ${st.size} ${st.sizeNow()} ${st.items.length}`);
 const plain = new Theme("black", "white", 12, false);
+const loud = new Theme(plain.fg, plain.bg, 20, true, "!");
+const dark = new Theme(plain.bg, plain.fg, loud.size, loud.bold, loud.note);
+console.log(`${plain.toString()} | ${loud.toString()} | ${dark.toString()}`);
 /** @type {Theme} */
 let t$6;
 {
-  const spread = plain;
-  t$6 = new Theme(spread.fg, spread.bg, 20, true, "!");
+  const spread = picked(dark, "old");
+  const arg = spread.bg;
+  const arg2 = noted("red");
+  const arg3 = spread.bold;
+  const arg4 = spread.note;
+  t$6 = new Theme(arg2, arg, 9, arg3, arg4);
 }
-const loud = t$6;
+const mixed = t$6;
+console.log(mixed.toString());
 /** @type {Theme} */
 let t$7;
 {
-  const spread2 = loud;
-  t$7 = new Theme(plain.bg, plain.fg, spread2.size, spread2.bold, spread2.note);
+  const spread2 = picked(plain, "first");
+  t$7 = new Theme(noted("second"), noted("third"), spread2.size, spread2.bold, spread2.note);
 }
-const dark = t$7;
-console.log(`${plain.toString()} | ${loud.toString()} | ${dark.toString()}`);
-/** @type {Theme} */
-let t$8;
-{
-  const spread3 = picked(dark, "old");
-  const arg = spread3.bg;
-  const arg2 = noted("red");
-  const arg3 = spread3.bold;
-  const arg4 = spread3.note;
-  t$8 = new Theme(arg2, arg, 9, arg3, arg4);
-}
-const mixed = t$8;
-console.log(mixed.toString());
-/** @type {Theme} */
-let t$9;
-{
-  const spread4 = picked(plain, "first");
-  t$9 = new Theme(noted("second"), noted("third"), spread4.size, spread4.bold, spread4.note);
-}
-const ordered = t$9;
+const ordered = t$7;
 console.log(ordered.toString());
 const first = new Tally(1, "a");
-/** @type {Tally} */
-let t$10;
-{
-  const spread5 = first;
-  t$10 = new Tally(spread5.count, renamed(first, "b"));
-}
-const second = t$10;
+const second = new Tally(first.count, renamed(first, "b"));
 console.log(`${first.count} ${second.count} ${second.name}`);
 console.log(compared((a, b) => a == null ? b == null : b == null ? false : a.eq(b)));
 console.log(compared((a, b) => !(a == null ? b == null : b == null ? false : a.eq(b))));
@@ -955,7 +953,7 @@ sql.appendRect(new Rect(1, 2));
 console.log(sql.accumulated);
 const seven = 7;
 /** @type {string} */
-let t$11;
+let t$8;
 {
   const accumulator = new Sql();
   {
@@ -966,9 +964,9 @@ let t$11;
     accumulator.appendSafe(" FROM ");
     accumulator.appendRect(new Rect(2, 2));
   }
-  t$11 = accumulator.accumulated;
+  t$8 = accumulator.accumulated;
 }
-console.log(t$11);
+console.log(t$8);
 const stepper = new Stepper(3);
 console.log(`next ${stepper.next(1)}`);
 console.log(`${orFail(true, 4, new IntFailing())} ${orFail(true, "s", new AnyFailing())}`);

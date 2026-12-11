@@ -20,7 +20,8 @@
 //!   Kotlin's: a setter per parameter, then `build()`, which throws
 //!   `IllegalStateException` naming those not set. Kotlin's checks only
 //!   primitive ones; this checks every one, a nullable one by a flag, as
-//!   null is a value it may be given.
+//!   null is a value it may be given. A `@data` class's also has
+//!   `toBuilder()` ([`Translator::to_builder`]), a spread's host form.
 //! - Static fields are `static final` with their values given by the
 //!   class's own initializer, as Kotlin's, where the value can't tell
 //!   when it runs: it reads no module state, calls nothing that could,
@@ -637,6 +638,7 @@ impl Translator<'_> {
                     let result_ty = format!("{}{result_ty}", self.type_params(m)?);
                     let body = self.body(node, body, result)?;
                     let constructor = d.kind == DeclKind::Constructor;
+                    let mut to_builder = None;
                     if constructor && !private && ps.len() > 1 {
                         // A generic class's builder takes its type
                         // parameters: `Builder<T>`, building `Change<T>`.
@@ -650,6 +652,9 @@ impl Translator<'_> {
                         };
                         let optional = self.optional(params);
                         builder = Some(builder_class(&name, (&generics, &uses), &ps, &optional));
+                        if p.decls.get(decl).facts.contains(Facts::DATA) {
+                            to_builder = self.to_builder(decl, m, &uses, &ps);
+                        }
                     }
                     let k = self.trailing_optional(params);
                     let (mut ps, mut result_ty, mut body) = (ps, result_ty, body);
@@ -718,6 +723,7 @@ impl Translator<'_> {
                     });
                     let made = members.last().unwrap().clone();
                     members.extend(member_overloads(&made, k));
+                    members.extend(to_builder);
                 }
                 Node::AbstractMethod { params, .. } => {
                     let ps = self.params(params)?;
@@ -971,6 +977,41 @@ impl Translator<'_> {
             } else {
                 Stmt::Return(Some(call))
             }],
+        })
+    }
+}
+
+impl Translator<'_> {
+    /// A `@data` class's copy, a spread's host form, for a constructor
+    /// `ctor` with a `Builder`: `toBuilder()`, a builder set to the
+    /// object's properties, by the fields its parameters store
+    /// (`spread_fields`), so host code changes some and builds, `new
+    /// Builder<T>().first(this.first).second(this.second)`. `uses` is the
+    /// class's type arguments, `<T>`, and `params` the constructor's.
+    /// Provisional: host-facing forms are to be revisited (RFC 676). A
+    /// member of the class named `toBuilder` is a clash
+    /// (`names::RULES.data_members`).
+    fn to_builder(
+        &self,
+        class: DeclId,
+        ctor: DeclId,
+        uses: &str,
+        params: &[(String, String)],
+    ) -> Option<Member> {
+        let p = self.p;
+        let nodes: Vec<NodeId> = members(p, class).into_iter().map(|(_, n)| n).collect();
+        let fields = temper_tmpl::analysis::spread_fields(p, &nodes, ctor)?;
+        let mut built = Expr::New(format!("Builder{uses}"), Vec::new());
+        for ((_, param), field) in params.iter().zip(fields) {
+            built = built.method(param.clone(), vec![Expr::This.member(self.name(field))]);
+        }
+        Some(Member {
+            vis: Vis::Public,
+            kind: MemberKind::Instance,
+            result: format!("Builder{uses}"),
+            name: "toBuilder".into(),
+            params: Vec::new(),
+            body: vec![Stmt::Return(Some(built))],
         })
     }
 }

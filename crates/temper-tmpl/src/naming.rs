@@ -129,6 +129,11 @@ pub struct NamingRules {
     /// `class Engine` of one doesn't redefine another's exported
     /// `Engine`, and only exports can clash.
     pub modules_share_names: bool,
+    /// Names the backend gives members it makes for `data` classes
+    /// (`Facts::DATA`), as Java's `toBuilder()`: a member of such a
+    /// class named one of them is a clash, an error naming both, not a
+    /// silent rename of the class's API.
+    pub data_members: &'static [&'static str],
 }
 
 /// Output names, by [`DeclId`].
@@ -579,7 +584,7 @@ pub fn hints(p: &Program, expr: NodeId) -> Vec<String> {
 pub fn assign_checked(p: &Program, rules: &NamingRules) -> Result<NameMap, String> {
     let names = assign(p, rules);
     if let Some(clash) = names.clashes().first() {
-        return Err(format!("renaming an export: {clash}"));
+        return Err(clash.clone());
     }
     if let Some(missing) = names.missing().first() {
         return Err(format!("another library's name: {missing}"));
@@ -973,7 +978,19 @@ fn name_module(
                 name_function(p, rules, reserved, item, &HashSet::new(), map)
             }
             Node::Class { members, .. } | Node::Interface { members, .. } => {
-                name_members(p, rules, member_reserved, p.nodes.list(members), map);
+                let made = match p.nodes.get(item) {
+                    Node::Class { decl, .. } if p.decls.get(decl).facts.contains(Facts::DATA) => {
+                        rules.data_members
+                    }
+                    _ => &[],
+                };
+                name_members(
+                    p,
+                    rules,
+                    (member_reserved, made),
+                    p.nodes.list(members),
+                    map,
+                );
                 for &member in p.nodes.list(members) {
                     if let Node::Method { .. }
                     | Node::AbstractMethod { .. }
@@ -993,11 +1010,14 @@ fn name_module(
 /// Names a class's or interface's members, in their own namespace: each
 /// its source name, styled; a getter and setter of one property share it,
 /// and so may a field and the property it implements; anything else that
-/// would clash is suffixed. `reserved` is the rules' `member_reserved`.
+/// would clash is suffixed. `reserved` is the rules' `member_reserved`,
+/// and `made` the names of members the backend makes for the class
+/// ([`NamingRules::data_members`]), which one of its own wanting is a
+/// clash.
 fn name_members(
     p: &Program,
     rules: &NamingRules,
-    reserved: &HashSet<&str>,
+    (reserved, made): (&HashSet<&str>, &[&str]),
     members: &[NodeId],
     map: &mut NameMap,
 ) {
@@ -1036,15 +1056,25 @@ fn name_members(
                 false => (true, true),
             }
         };
+        let wanted = escape(rules, reserved, cands[0].clone());
+        if made.contains(&wanted.as_str()) {
+            map.clashes.push(format!(
+                "@data class `{}`'s member `{}` clashes with the `{wanted}` this backend \
+                 makes to copy @data objects",
+                p.name(p.decls.get(decl).owner),
+                p.name(decl),
+            ));
+        }
         let (name, suffixed) = choose(rules, reserved, &cands, |c| {
-            !named.iter().any(|&(other, ref n)| {
-                let (a, b) = (sides(decl), sides(other));
-                let other_kind = p.decls.get(other).kind;
-                let apart = rules.fields_apart
-                    && ((kind == DeclKind::Field) != (other_kind == DeclKind::Field));
-                let shares = property(kind) && property(other_kind);
-                n == c && ((a.0 && b.0) || (a.1 && b.1)) && !shares && !apart
-            })
+            !made.contains(&c)
+                && !named.iter().any(|&(other, ref n)| {
+                    let (a, b) = (sides(decl), sides(other));
+                    let other_kind = p.decls.get(other).kind;
+                    let apart = rules.fields_apart
+                        && ((kind == DeclKind::Field) != (other_kind == DeclKind::Field));
+                    let shares = property(kind) && property(other_kind);
+                    n == c && ((a.0 && b.0) || (a.1 && b.1)) && !shares && !apart
+                })
         });
         if suffixed {
             map.suffixed.push(decl);

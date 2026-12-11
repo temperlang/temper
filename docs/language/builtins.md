@@ -2367,8 +2367,8 @@ touch them.
 
 A `@data` object round-trips: constructing it from its own properties
 gives the same values. Passing `null` to a parameter with a default
-gives the default, so for a property that can hold null, any default
-must be `null`. A `var` can hold null if its type may (nullable, or a type
+gives the default, so a property that can hold null may default only
+to `null`. A `var` can hold null if its type may (nullable, or a type
 parameter); any other property, only if its default may give null.
 
 ```temper
@@ -2382,6 +2382,14 @@ console.log("${e.level} ${e.note ?? "-"}"); //!outputs "4 n"
 
 Its properties are public by default, as interface members are; its
 methods need an explicit visibility, as every class's do.
+
+Adding a property to a `@data` class adds a constructor parameter,
+which host code may pass by position. A new last property with a
+default keeps those calls working, except in Rust, whose constructors
+take every parameter (`None` for a default); Java and C++ get an
+overload without it. A new property anywhere else, or without a
+default, breaks them; Python's and C#'s named arguments, JavaScript's
+`.new`, and Java's `Builder` still cope with a new optional one.
 
 Object spreads, `{ ...old, a: e }`, need a `@data` class. A spread
 means the constructor call with each property not given read from

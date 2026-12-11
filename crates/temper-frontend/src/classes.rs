@@ -1577,6 +1577,9 @@ impl Settle {
     }
 
     /// Whether an object literal's property name is a spread's, `\...`.
+    /// By text: the parser's interned id for it (`sym.surprise_me`) stays
+    /// in the parser, and comparing three bytes costs no more than
+    /// looking the name up.
     pub(crate) fn is_spread(&self, name: NameId) -> bool {
         self.lib.names.get(name) == "..."
     }

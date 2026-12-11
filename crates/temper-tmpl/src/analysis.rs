@@ -1437,7 +1437,8 @@ pub fn copyable_classes(p: &Program) -> HashSet<DeclId> {
 }
 
 /// What a spread's copy, `copy(spread#1.a)`, as it is or made nullable,
-/// reads from: the local holding `old` (rule C4).
+/// reads from: `old` itself, a local, module let, or `this`, or the
+/// local holding it (rule C4).
 pub fn spread_copy_of(p: &Program, arg: NodeId) -> Option<NodeId> {
     let read = match p.nodes.get(arg) {
         Node::AsNullable { value } => value,

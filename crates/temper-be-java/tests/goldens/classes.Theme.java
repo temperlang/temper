@@ -21,6 +21,10 @@ final class Theme {
         this(fg, bg, size, bold, null);
     }
 
+    public Builder toBuilder() {
+        return new Builder().fg(this.fg).bg(this.bg).size(this.size).bold(this.bold).note(this.note);
+    }
+
     public String weight() {
         if (this.bold) {
             return "bold";

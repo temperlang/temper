@@ -77,6 +77,7 @@ const RULES: NamingRules = NamingRules {
     fields_apart: false,
     types_apart: false,
     modules_share_names: false,
+    data_members: &[],
 };
 
 const PROGRAM: &str = "tmpl 1 model 1 library t 0.0.0
@@ -461,4 +462,51 @@ module t#0 {
     let name = |d: u32| names.get(DeclId(d));
     assert_eq!((name(2), name(1)), ("_foo_bar", "_foo_bar2"));
     assert_eq!((name(4), name(3)), ("_baz_qux", "_baz_qux2"));
+}
+
+/// A `data` class's member named as one the backend makes for such
+/// classes (`data_members`, as Java's `toBuilder`) is a clash, an error
+/// naming both, and is suffixed so output stays valid; another class's
+/// keeps its name.
+#[test]
+fn data_members_clash_only_in_data_classes() {
+    let rules = NamingRules {
+        data_members: &["copied"],
+        ..RULES
+    };
+    let p = text::read(
+        "tmpl 1 model 1 library t 0.0.0
+
+module t#0 {
+  data class D#1 {
+    let a#2: Int32;
+    constructor constructor#3(a#4: Int32): D#1 {
+      this.a#2 = a#4;
+    }
+    method copied#5(): Int32 {
+      return 1;
+    }
+  }
+
+  class E#6 {
+    method copied#7(): Int32 {
+      return 2;
+    }
+  }
+
+  init {
+  }
+}
+",
+    )
+    .unwrap_or_else(|e| panic!("{e}"));
+    let names = assign(&p, &rules);
+    assert_eq!(names.get(DeclId(5)), "copied2");
+    assert_eq!(names.get(DeclId(7)), "copied");
+    assert_eq!(
+        names.clashes(),
+        [
+            "@data class `D`'s member `copied` clashes with the `copied` this backend makes to copy @data objects"
+        ]
+    );
 }

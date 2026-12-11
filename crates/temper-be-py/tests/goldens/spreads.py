@@ -85,8 +85,7 @@ class _Two(_Generic[_T]):
 
 
 def _grown(b: _Box, /) -> _Box:
-    spread = b
-    return _Box(_int_add(b.w, 1), spread.h, spread.label)
+    return _Box(_int_add(b.w, 1), b.h, b.label)
 
 
 def _area_of(s: _Sized, /) -> int:
@@ -124,8 +123,7 @@ def _widths(b: _Box, n: int, /) -> int:
         t = _Box(arg2, arg, arg3)
         i = _int_add(i, 1)
     if t.w > 0:
-        spread = b
-        b = _Box(spread.w, spread.h, 'inner')
+        b = _Box(b.w, b.h, 'inner')
         _console.log(b.to_string())
     return t.w
 
@@ -148,12 +146,10 @@ class _Step:
         return self._tag
 
     def next(self, /) -> '_Step':
-        spread = self
-        return _Step(_int_add(self._n, 1), spread._tag)
+        return _Step(_int_add(self._n, 1), self._tag)
 
 
 def _swapped(t: _Two[_T], /) -> _Two[_T]:
-    spread = t  # pyright: ignore[reportUnusedVariable]
     return _Two(t.second, t.first)
 
 
@@ -219,8 +215,7 @@ def _size(x: _Shape, /) -> int:
 
 def _picked(c: bool, /) -> _Box:
     if c:
-        spread = _a
-        return _Box(9, spread.h, spread.label)
+        return _Box(9, _a.h, _a.label)
     else:
         return _a
 
@@ -316,102 +311,73 @@ def _positive(n: int, /) -> int:
 
 
 def _sized(b: _Box, n: int, /) -> _Box:
-    spread = b
-    return _Box(_positive(n), spread.h, spread.label)
+    return _Box(_positive(n), b.h, b.label)
 
 
 _console: _LoggingConsole = _LoggingConsole(__name__)
 _a: _Box = _Box(2, 3)
 _b: _Box = _grown(_a)
 _console.log(f'{_a.to_string()} {_b.to_string()} {_area_of(_b)}')
-_spread = _b
-_console.log(_Box(_spread.w, _spread.h, 'named').to_string())
-_t_0: bool
-_t_0 = _a.w > 1
-if _t_0:
-    _spread2 = _a
-    _t_0 = _Box(10, _spread2.h, _spread2.label).area() > 20
-_wide: bool = _t_0
+_console.log(_Box(_b.w, _b.h, 'named').to_string())
+_wide: bool = _a.w > 1 and _Box(10, _a.h, _a.label).area() > 20
 _p: _Two[int] = _Two(1, 2)
-_spread3 = _p
-_q: _Two[int] = _Two(_spread3.first, 5)
+_q: _Two[int] = _Two(_p.first, 5)
 _console.log(f'{_boolean_to_string(_wide)} {_q.first} {_q.second}')
-_spread5 = _a
-_spread4 = _Box(7, _spread5.h, _spread5.label)
-_nested: _Box = _Box(_spread4.w, 8, _spread4.label)
-_t_1 = _said('one', 1)
-_spread6 = _a
-_console.log(_both(_t_1, _Box(_spread6.w, _said('two', 2), _spread6.label)))
-_t_3 = _nested.to_string()
-_t_2: bool
-_t_2 = _a.w > 5
-if not _t_2:
-    _spread7 = _a
-    _t_2 = _Box(_said('three', 3), _spread7.h, _spread7.label).w == 3
-_console.log(f'{_t_3} {_boolean_to_string(_t_2)}')
+_spread = _Box(7, _a.h, _a.label)
+_nested: _Box = _Box(_spread.w, 8, _spread.label)
+_console.log(_both(_said('one', 1), _Box(_a.w, _said('two', 2), _a.label)))
+_console.log(f"{_nested.to_string()} {_boolean_to_string(_a.w > 5 or _Box(_said('three', 3), _a.h, _a.label).w == 3)}")
 _console.log(str(_widths(_a, 3)))
 _s: _Step = _Step(1, 's').next().next()
-_spread8 = _q
-_same: _Two[int] = _Two(_spread8.first, _spread8.second)
+_same: _Two[int] = _Two(_q.first, _q.second)
 _words: _Two[str] = _Two('a', 'b')
 _flipped: _Two[str] = _swapped(_words)
 _console.log(f'{_s.n} {_s.tag} {_same.first}{_same.second} {_flipped.first}{_flipped.second}')
 _console.log(f'{_size(_doubled(_Circle(3)))} {_size(_doubled(_Square(5)))}')
-
-
-def _fn(n: int, /) -> _Box:
-    spread = _a
-    return _Box(spread.w, n, spread.label)
-
-
-_made: _Box = _applied(_fn)
+_made: _Box = _applied(lambda n: _Box(_a.w, n, _a.label))
 _console.log(f'{_picked(True).to_string()} {_picked(False).to_string()} {_made.to_string()}')
 _dial: _Dial = _Dial(1, None)
 _dial.level = 4
-_spread9 = _dial
-_turned: _Dial = _Dial(_spread9.level, 'm', _spread9.twice)
+_turned: _Dial = _Dial(_dial.level, 'm', _dial.twice)
 _mark: _Mark = _Mark(None)
-_spread10 = _mark
-_bigger: _Mark = _Mark(_spread10.note, 3)
+_bigger: _Mark = _Mark(_mark.note, 3)
 _console.log(f"{_turned.level} {'-' if (_subject := _turned.note) is None else _subject} {_turned.twice} {'-' if (_subject2 := _bigger.note) is None else _subject2} {_bigger.size}")
 _Counted.zero = 0
 _Counted.label = 'c'
-_spread11 = _Counted.one()
-_counted: _Counted = _Counted(_Counted.zero, _spread11.tag)
+_spread2 = _Counted.one()
+_counted: _Counted = _Counted(_Counted.zero, _spread2.tag)
 _console.log(f'{_counted.n} {_counted.tag} {_Counted.label} {_Counted.one().n}')
-_spread12 = _a
-_t_4: int
+_t_0: int
 try:
-    _t_4 = _positive(-1)
+    _t_0 = _positive(-1)
 except Exception:
-    _t_4 = 0
-_t_5: int
+    _t_0 = 0
+_t_1: int
 try:
-    _t_5 = _positive(5)
+    _t_1 = _positive(5)
 except Exception:
-    _t_5 = -1
-_caught: _Box = _Box(_t_4, _t_5, _spread12.label)
-_t_7 = _caught.to_string()
-_t_6: str
+    _t_1 = -1
+_caught: _Box = _Box(_t_0, _t_1, _a.label)
+_t_3 = _caught.to_string()
+_t_2: str
 try:
-    _t_6 = _sized(_a, 4).to_string()
+    _t_2 = _sized(_a, 4).to_string()
 except Exception:
-    _t_6 = '-'
-_console.log(f'{_t_7} {_t_6}')
-_t_8: str
+    _t_2 = '-'
+_console.log(f'{_t_3} {_t_2}')
+_t_4: str
 try:
     _sized(_a, -1)
-    _t_8 = 'sized'
+    _t_4 = 'sized'
 except Exception:
-    _t_8 = 'bubbled'
-_console.log(_t_8)
+    _t_4 = 'bubbled'
+_console.log(_t_4)
 _gate: _TemperFuture[int] = _new_unbound_promise()
 
 
 @_adapt_generator_factory
 def _fn2(do_await: _Callable[[_Future[_Any]], _Any], /) -> _Generator[_Any, _Any, None]:
-    spread = _a
-    arg = spread.w
+    arg = _a.w
     try:
         arg2 = yield do_await(_gate)
     except Exception:

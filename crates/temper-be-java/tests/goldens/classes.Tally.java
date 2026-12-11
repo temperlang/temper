@@ -9,6 +9,10 @@ final class Tally {
         this.name = name;
     }
 
+    public Builder toBuilder() {
+        return new Builder().count(this.count).name(this.name);
+    }
+
     public int getCount() {
         return this.count;
     }

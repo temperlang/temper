@@ -63,6 +63,14 @@ export class Spot extends type() {
   }
 
   /**
+   * @param {{ x?: number, y?: number }} changes
+   * @returns {Spot}
+   */
+  with(changes) {
+    return new Spot(changes.x === undefined ? this.x : changes.x, changes.y === undefined ? this.y : changes.y);
+  }
+
+  /**
    * @param {number} x
    * @param {number} y
    */

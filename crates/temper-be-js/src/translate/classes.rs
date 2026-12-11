@@ -28,6 +28,9 @@
 //! TypeScript doesn't see what the mixin copies, so an upcast or downcast
 //! to a type with members the value's type doesn't declare is cast
 //! through `unknown`.
+//!
+//! A `@data` class with a factory, `static new(props)`, has
+//! `with(changes)` too ([`Translator::with_copy`]), a spread's host form.
 
 use super::*;
 use crate::names;
@@ -686,6 +689,7 @@ impl Translator<'_> {
                         }
                         if !self.hidden(decl) {
                             constructor.extend(self.factory(class, kids)?);
+                            constructor.extend(self.with_copy(class, members, decl, kids)?);
                         }
                         constructor.push(member);
                     } else {
@@ -734,18 +738,8 @@ impl Translator<'_> {
         let mut args = Vec::new();
         let mut types = Vec::new();
         for &param in params {
-            let Node::Param { decl } = p.nodes.get(param) else {
-                return not_yet("a constructor's parameter");
-            };
+            let (decl, key) = self.prop_key(param)?;
             let d = p.decls.get(decl);
-            let source = p.name(decl);
-            let key = if !source.is_empty()
-                && (source.chars().enumerate()).all(|(i, c)| (names::RULES.identifier)(c, i == 0))
-            {
-                source.to_string()
-            } else {
-                self.name(decl)
-            };
             let optional = if d.facts.contains(Facts::OPTIONAL) {
                 "?"
             } else {
@@ -776,6 +770,85 @@ impl Translator<'_> {
             name_span: Span::UNKNOWN,
             source_name: String::new(),
             params: ps,
+            result: Some(result),
+            body: vec![Stmt::Return(Some(Expr::New(
+                Box::new(Expr::name(name)),
+                args,
+            )))],
+        }))
+    }
+
+    /// A constructor parameter's declaration, and its key in a factory's
+    /// `props`: its source name, where that's a JS name, else its own.
+    fn prop_key(&self, param: NodeId) -> R<(DeclId, String)> {
+        let p = self.p;
+        let Node::Param { decl } = p.nodes.get(param) else {
+            return not_yet("a constructor's parameter");
+        };
+        let source = p.name(decl);
+        let key = if !source.is_empty()
+            && (source.chars().enumerate()).all(|(i, c)| (names::RULES.identifier)(c, i == 0))
+        {
+            source.to_string()
+        } else {
+            self.name(decl)
+        };
+        Ok((decl, key))
+    }
+
+    /// A `@data` class's copy, a spread's host form, beside its factory
+    /// (two or more parameters): `with(changes)`, which makes the class
+    /// again from `changes`, keyed as the factory's `props`, and the
+    /// object's properties for the keys left out (`undefined`, so a
+    /// `null` given is null): `new C(changes.a === undefined ? this.a :
+    /// changes.a, …)`. Provisional: host-facing forms are to be revisited
+    /// (RFC 676). A member of the class named `with` is `with_`, a
+    /// keyword's escape, so it doesn't clash (`names::RULES.data_members`).
+    fn with_copy(
+        &mut self,
+        class: DeclId,
+        members: temper_tmpl::Kids,
+        ctor: DeclId,
+        params: temper_tmpl::Kids,
+    ) -> R<Option<Member>> {
+        let p = self.p;
+        let params = p.nodes.list(params);
+        let fields = temper_tmpl::analysis::spread_fields(p, p.nodes.list(members), ctor);
+        let (true, Some(fields)) = (p.decls.get(class).facts.contains(Facts::DATA), fields) else {
+            return Ok(None);
+        };
+        if params.len() < 2 {
+            return Ok(None);
+        }
+        let changes = Expr::name("changes");
+        let mut args = Vec::new();
+        let mut types = Vec::new();
+        for (&param, field) in params.iter().zip(fields) {
+            let (decl, key) = self.prop_key(param)?;
+            types.push(format!("{key}?: {}", self.ty(p.decls.get(decl).ty)?));
+            let given = changes.clone().member(key);
+            args.push(Expr::Cond {
+                cond: Box::new(Expr::bin(Bin::Eq, given.clone(), Expr::Undefined)),
+                then: Box::new(Expr::This.member(self.name(field))),
+                els: Box::new(given),
+            });
+        }
+        let name = self.name(class);
+        let uses: Vec<String> = (p.decls.type_params(class).iter())
+            .map(|&t| p.name(t).to_string())
+            .collect();
+        let result = match uses.as_slice() {
+            [] => name.clone(),
+            _ => format!("{name}<{}>", uses.join(", ")),
+        };
+        Ok(Some(Member::Method {
+            span: Span::UNKNOWN,
+            is_static: false,
+            kind: MethodKind::Method,
+            name: "with".into(),
+            name_span: Span::UNKNOWN,
+            source_name: String::new(),
+            params: vec![("changes".into(), format!("{{ {} }}", types.join(", ")))],
             result: Some(result),
             body: vec![Stmt::Return(Some(Expr::New(
                 Box::new(Expr::name(name)),

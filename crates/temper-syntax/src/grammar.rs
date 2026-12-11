@@ -1502,8 +1502,9 @@ impl Grammar {
     ///   / (Ellipsis y ( y "...".asSymbol(surpriseMe) y Expr y ))
     ///   / (PropName y callTree(impliedValue(desugarPun, Left)))
     ///
-    /// A spread, `...old`, is ours: `\... old`, which settling allows
-    /// only first.
+    /// A spread, `...old`, parses as the pair `\... old` (not in Kotlin
+    /// Temper's grammar). It parses anywhere among the properties;
+    /// settling reports one that isn't first (`SpreadNotFirst`).
     fn prop(&mut self, p: usize) -> R {
         first!(
             self,

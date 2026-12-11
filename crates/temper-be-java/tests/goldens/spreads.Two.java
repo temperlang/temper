@@ -9,6 +9,10 @@ final class Two<T> {
         this.second = second;
     }
 
+    public Builder<T> toBuilder() {
+        return new Builder<T>().first(this.first).second(this.second);
+    }
+
     public T getFirst() {
         return this.first;
     }

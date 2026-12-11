@@ -16,10 +16,7 @@ public static class SpreadsGlobal
 
     internal static Box Grown(Box b)
     {
-        {
-            Box spread = b;
-            return new Box(b.W + 1, spread.H, spread.Label);
-        }
+        return new Box(b.W + 1, b.H, b.Label);
     }
 
     internal static int AreaOf(ISized s)
@@ -74,9 +71,7 @@ public static class SpreadsGlobal
         }
         if (t.W > 0)
         {
-            Box b2;
-            Box spread = b;
-            b2 = new Box(spread.W, spread.H, "inner");
+            Box b2 = new Box(b.W, b.H, "inner");
             console.Log(b2.ToString());
         }
         return t.W;
@@ -84,10 +79,7 @@ public static class SpreadsGlobal
 
     internal static Two<T> Swapped<T>(Two<T> t)
     {
-        {
-            Two<T> spread = t;
-            return new Two<T>(t.Second, t.First);
-        }
+        return new Two<T>(t.Second, t.First);
     }
 
     internal static IShape Doubled(IShape x)
@@ -148,10 +140,7 @@ public static class SpreadsGlobal
     {
         if (c)
         {
-            {
-                Box spread = a;
-                return new Box(9, spread.H, spread.Label);
-            }
+            return new Box(9, a.H, a.Label);
         }
         else
         {
@@ -175,10 +164,7 @@ public static class SpreadsGlobal
 
     internal static Box Sized(Box b, int n)
     {
-        {
-            Box spread = b;
-            return new Box(Positive(n), spread.H, spread.Label);
-        }
+        return new Box(Positive(n), b.H, b.Label);
     }
 
     static SpreadsGlobal()
@@ -187,76 +173,40 @@ public static class SpreadsGlobal
         a = new Box(2, 3);
         Box b = Grown(a);
         console.Log(a.ToString() + " " + b.ToString() + " " + AreaOf(b).ToString(CultureInfo.InvariantCulture));
-        Box spread13 = b;
-        console.Log(new Box(spread13.W, spread13.H, "named").ToString());
-        bool wide;
-        bool boolean = a.W > 1;
-        if (boolean)
-        {
-            Box spread21 = a;
-            boolean = new Box(10, spread21.H, spread21.Label).Area() > 20;
-        }
-        wide = boolean;
+        console.Log(new Box(b.W, b.H, "named").ToString());
+        bool wide = a.W > 1 && new Box(10, a.H, a.Label).Area() > 20;
         Two<int> p = new Two<int>(1, 2);
-        Two<int> q;
-        Two<int> spread3 = p;
-        q = new Two<int>(spread3.First, 5);
+        Two<int> q = new Two<int>(p.First, 5);
         console.Log(string.Create(CultureInfo.InvariantCulture, $"{(wide ? "true" : "false")} {q.First} {q.Second}"));
         Box nested;
-        Box spread4;
-        Box spread5 = a;
-        spread4 = new Box(7, spread5.H, spread5.Label);
-        nested = new Box(spread4.W, 8, spread4.Label);
-        int said = Said("one", 1);
-        Box spread6 = a;
-        console.Log(Both(said, new Box(spread6.W, Said("two", 2), spread6.Label)));
-        string @string = nested.ToString() + " ";
-        bool value1 = a.W > 5;
-        if (!value1)
-        {
-            Box spread7 = a;
-            value1 = new Box(Said("three", 3), spread7.H, spread7.Label).W == 3;
-        }
-        console.Log(@string + (value1 ? "true" : "false"));
+        Box spread = new Box(7, a.H, a.Label);
+        nested = new Box(spread.W, 8, spread.Label);
+        console.Log(Both(Said("one", 1), new Box(a.W, Said("two", 2), a.Label)));
+        console.Log(nested.ToString() + " " + (a.W > 5 || new Box(Said("three", 3), a.H, a.Label).W == 3 ? "true" : "false"));
         console.Log(Widths(a, 3).ToString(CultureInfo.InvariantCulture));
         Step s = new Step(1, "s").Next().Next();
-        Two<int> same;
-        Two<int> spread8 = q;
-        same = new Two<int>(spread8.First, spread8.Second);
+        Two<int> same = new Two<int>(q.First, q.Second);
         Two<string> words = new Two<string>("a", "b");
         Two<string> flipped = Swapped(words);
         console.Log(string.Create(CultureInfo.InvariantCulture, $"{s.N} {s.Tag} {same.First}{same.Second} {flipped.First}{flipped.Second}"));
         console.Log(string.Create(CultureInfo.InvariantCulture, $"{Size(Doubled(new Circle(3)))} {Size(Doubled(new Square(5)))}"));
-        Box fn(int n)
-        {
-            {
-                Box spread = a;
-                return new Box(spread.W, n, spread.Label);
-            }
-        }
-        Box made = Applied(fn);
+        Box made = Applied((int n) => new Box(a.W, n, a.Label));
         console.Log(Picked(true).ToString() + " " + Picked(false).ToString() + " " + made.ToString());
         Dial dial = new Dial(1, null);
         dial.Level = 4;
-        Dial turned;
-        Dial spread9 = dial;
-        turned = new Dial(spread9.Level, "m", spread9.Twice);
+        Dial turned = new Dial(dial.Level, "m", dial.Twice);
         Mark mark = new Mark(null);
-        Mark bigger;
-        Mark spread10 = mark;
-        bigger = new Mark(spread10.Note, 3);
-        string @string2 = turned.Level.ToString(CultureInfo.InvariantCulture) + " ";
+        Mark bigger = new Mark(mark.Note, 3);
+        string @string = turned.Level.ToString(CultureInfo.InvariantCulture) + " ";
         string? subject3 = turned.Note;
         string? subject2 = bigger.Note;
-        console.Log(string.Create(CultureInfo.InvariantCulture, $"{@string2}{(subject3 == null ? "-" : subject3)} {turned.Twice} {(subject2 == null ? "-" : subject2)} {bigger.Size}"));
+        console.Log(string.Create(CultureInfo.InvariantCulture, $"{@string}{(subject3 == null ? "-" : subject3)} {turned.Twice} {(subject2 == null ? "-" : subject2)} {bigger.Size}"));
         countedZero = 0;
         countedLabel = "c";
         Counted counted;
-        Counted spread11 = Counted.One();
-        counted = new Counted(countedZero, spread11.Tag);
+        Counted spread2 = Counted.One();
+        counted = new Counted(countedZero, spread2.Tag);
         console.Log(string.Create(CultureInfo.InvariantCulture, $"{counted.N} {counted.Tag} {countedLabel} {Counted.One().N}"));
-        Box caught;
-        Box spread12 = a;
         int t1;
         try
         {
@@ -275,8 +225,8 @@ public static class SpreadsGlobal
         {
             t2 = -1;
         }
-        caught = new Box(t1, t2, spread12.Label);
-        string @string3 = caught.ToString() + " ";
+        Box caught = new Box(t1, t2, a.Label);
+        string value1 = caught.ToString() + " ";
         string t3;
         try
         {
@@ -286,7 +236,7 @@ public static class SpreadsGlobal
         {
             t3 = "-";
         }
-        console.Log(@string3 + t3);
+        console.Log(value1 + t3);
         string t4;
         try
         {
@@ -302,8 +252,7 @@ public static class SpreadsGlobal
         IEnumerable<Tuple<object?>> fn2Steps1()
         {
             Box later;
-            Box spread = a;
-            int arg = spread.W;
+            int arg = a.W;
             int arg2;
             {
                 Task<int> promise1;

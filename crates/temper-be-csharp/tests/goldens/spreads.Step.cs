@@ -29,9 +29,6 @@ internal class Step
 
     public Step Next()
     {
-        {
-            Step spread = this;
-            return new Step(this.n + 1, spread.tag);
-        }
+        return new Step(this.n + 1, this.tag);
     }
 }

@@ -67,10 +67,11 @@
 //!   block, and conversions only up or down the supertypes (`Upcast`,
 //!   `Downcast`), with `Is` and `Identical` only on classes and
 //!   interfaces (`Is` also of an `AnyValue`, as `As` is); **C4** a
-//!   spread's copy (`Flags::SPREAD_COPY`) reads a field from a local, and
-//!   as a `New`'s argument, as it is or made nullable, the field named as
-//!   its parameter, of the class constructed, one `New`'s copies all from
-//!   one local of that class; **C5** a `data` class (`Facts::DATA`) is
+//!   spread's copy (`Flags::SPREAD_COPY`) reads a field from a local,
+//!   module let, or `this`, and as a `New`'s argument, as it is or made
+//!   nullable, the field named as its parameter, of the class
+//!   constructed, one `New`'s copies all from one of those, of that
+//!   class; **C5** a `data` class (`Facts::DATA`) is
 //!   plain data, as C++ and Rust copy it without its constructor: no
 //!   getters or setters, and one constructor that only stores each
 //!   parameter, in order, in the field of its name, an optional one after
@@ -2032,10 +2033,14 @@ impl Validator {
             }
             Node::GetField { field, object } => {
                 self.expr(p, object, flow);
-                let local = matches!(p.nodes.get(object), Node::Local { .. });
+                let local = matches!(
+                    p.nodes.get(object),
+                    Node::Local { .. } | Node::GetModuleLet { .. } | Node::This {}
+                );
                 if p.nodes.flags(id).contains(Flags::SPREAD_COPY) && !local {
                     let kind = p.nodes.kind(object).name();
-                    let message = format!("a spread copies from a local, not {kind}");
+                    let message =
+                        format!("a spread copies from a local, module let, or this, not {kind}");
                     self.node_problem(Rule::C4, id, message);
                 }
                 if self.reference(p, id, field, &[DeclKind::Field]) {
@@ -2195,7 +2200,8 @@ impl Validator {
 
     /// C4: a `New`'s arguments that are a spread's copies, as they are or
     /// made nullable, each read the field named as its parameter, of the
-    /// class constructed, all from one local of that class.
+    /// class constructed, all from one local, module let, or `this`, of
+    /// that class.
     fn spread_copies(&mut self, p: &Program, ctor: DeclId, args: Kids) {
         let class = p.decls.get(ctor).owner;
         let mut from = None;
@@ -2210,8 +2216,11 @@ impl Validator {
             let Node::GetField { field, object } = p.nodes.get(read) else {
                 continue;
             };
-            let Node::Local { local } = p.nodes.get(object) else {
-                continue;
+            // A local's or module let's declaration, or none for `this`.
+            let source = match p.nodes.get(object) {
+                Node::Local { local } | Node::GetModuleLet { target: local } => Some(local),
+                Node::This {} => None,
+                _ => continue,
             };
             if p.decls.get(field).owner != class {
                 let message = format!(
@@ -2221,12 +2230,9 @@ impl Validator {
                 );
                 self.node_problem(Rule::C4, read, message);
             }
-            if analysis::nominal_decl(p, p.decls.get(local).ty) != Some(class) {
-                let message = format!(
-                    "a spread copies from {}, not a {}",
-                    show(p, local),
-                    show(p, class)
-                );
+            if analysis::nominal_decl(p, p.nodes.ty(object)) != Some(class) {
+                let from = source.map_or("this".into(), |local| show(p, local));
+                let message = format!("a spread copies from {from}, not a {}", show(p, class));
                 self.node_problem(Rule::C4, read, message);
             }
             let params = (self.ctor_params).get_or_insert_with(|| analysis::constructor_params(p));
@@ -2240,13 +2246,14 @@ impl Validator {
                 self.node_problem(Rule::C4, read, message);
             }
             match from {
-                Some(first) if first != local => {
-                    let (first, local) = (show(p, first), show(p, local));
+                Some(first) if first != source => {
+                    let show = |s: Option<DeclId>| s.map_or("this".into(), |d| show(p, d));
+                    let (first, source) = (show(first), show(source));
                     let message =
-                        format!("a spread copies from {first} and {local}, not one local");
+                        format!("a spread copies from {first} and {source}, not one value");
                     self.node_problem(Rule::C4, read, message);
                 }
-                _ => from = Some(local),
+                _ => from = Some(source),
             }
         }
     }

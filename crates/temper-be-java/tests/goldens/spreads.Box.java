@@ -17,6 +17,10 @@ final class Box implements Sized {
         this(w, h, null);
     }
 
+    public Builder toBuilder() {
+        return new Builder().w(this.w).h(this.h).label(this.label);
+    }
+
     public int area() {
         return this.w * this.h;
     }

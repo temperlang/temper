@@ -780,6 +780,24 @@ fn host_interop(node: &str, root: &Path, logged: &[String], failures: &mut Vec<S
     script
 }
 
+/// `tests/host/copies.mjs`, host code that copies `modules`' `@data`
+/// class `Spot` with `with(changes)`, beside its package in `root`: with
+/// `y` changed, and as it is, leaving the original. Gives its path, for
+/// tsc to check.
+fn host_copies(node: &str, root: &Path, failures: &mut Vec<String>) -> PathBuf {
+    let script = root.join("copies.mjs");
+    let source = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/host/copies.mjs");
+    fs::copy(source, &script).unwrap();
+    let run = Command::new(node).arg(&script).output().unwrap();
+    kit::check_log(
+        failures,
+        "host copies",
+        &run,
+        &["with 1 5 2 12".to_string()],
+    );
+    script
+}
+
 /// What std's JS uses of Node's `assert`, as `@types/node` declares it.
 const ASSERT_TYPES: &str = "declare module \"assert\" {
     export namespace strict {
@@ -929,6 +947,9 @@ fn runs() {
             );
             if case.key == "async-turns" {
                 checked.push(host_interop(&node, &root, &case.expected, &mut failures));
+            }
+            if case.key == "modules" {
+                checked.push(host_copies(&node, &root, &mut failures));
             }
         }
         failures.extend(stack_trace(&node, &out));

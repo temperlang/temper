@@ -21,6 +21,10 @@ final class Mark {
         this(null, null);
     }
 
+    public Builder toBuilder() {
+        return new Builder().note(this.note).size(this.size);
+    }
+
     public @Nullable String getNote() {
         return this.note;
     }

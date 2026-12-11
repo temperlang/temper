@@ -31,7 +31,7 @@ impl Flags {
     /// The span points at what caused the node, not at its own source.
     pub const DERIVED: Flags = Flags(2);
     /// A spread's copy, `copy(x.f)` in text: a `GetField` reading, from a
-    /// local, the field named as the constructor parameter it's passed to
+    /// local, module let, or `this`, the field named as the constructor parameter it's passed to
     /// (rule C4), which a target's own copy form may leave out
     /// (docs/internals/detail/05-tmpl.md, "Spreads").
     pub const SPREAD_COPY: Flags = Flags(4);

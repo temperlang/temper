@@ -120,47 +120,38 @@ pub(crate) fn init() -> temper_core::Result<()> {
                 temper_core::ListedTrait::len(&st.items())
             );
             let plain = Theme::new("black", "white", 12, false, None::<Arc<String>>);
-            let loud = {
-                let spread = plain.clone();
-                Theme(Arc::new(ThemeStruct {
-                    size: 20,
-                    bold: true,
-                    note: Some(Arc::new("!".to_string())),
-                    ..(*spread.0).clone()
-                }))
-            };
-            let dark = {
-                let spread2 = loud.clone();
-                Theme(Arc::new(ThemeStruct {
-                    fg: plain.0.bg.clone(),
-                    bg: plain.0.fg.clone(),
-                    ..(*spread2.0).clone()
-                }))
-            };
+            let loud = Theme(Arc::new(ThemeStruct {
+                size: 20,
+                bold: true,
+                note: Some(Arc::new("!".to_string())),
+                ..(*plain.0).clone()
+            }));
+            let dark = Theme(Arc::new(ThemeStruct {
+                fg: plain.0.bg.clone(),
+                bg: plain.0.fg.clone(),
+                ..(*loud.0).clone()
+            }));
             println!("{plain} | {loud} | {dark}");
             let mixed = {
-                let spread3 = picked(dark.clone(), "old");
-                let arg = spread3.0.bg.clone();
+                let spread = picked(dark.clone(), "old");
+                let arg = spread.0.bg.clone();
                 let arg2 = noted("red");
-                let arg3 = spread3.0.bold;
-                let arg4 = spread3.0.note.clone();
+                let arg3 = spread.0.bold;
+                let arg4 = spread.0.note.clone();
                 Theme::new(arg2.clone(), arg.clone(), 9, arg3, arg4.clone())
             };
             println!("{mixed}");
             let ordered = {
-                let spread4 = picked(plain.clone(), "first");
+                let spread2 = picked(plain.clone(), "first");
                 Theme(Arc::new(ThemeStruct {
                     fg: noted("second"),
                     bg: noted("third"),
-                    ..(*spread4.0).clone()
+                    ..(*spread2.0).clone()
                 }))
             };
             println!("{ordered}");
             let first = Tally::new(1, "a");
-            let second = {
-                let spread5 = first.clone();
-                Tally::new(spread5.count(), renamed(first.clone(), "b"))
-            };
+            let second = Tally::new(first.count(), renamed(first.clone(), "b"));
             println!("{} {} {}", first.count(), second.count(), second.0.name);
             println!(
                 "{}",

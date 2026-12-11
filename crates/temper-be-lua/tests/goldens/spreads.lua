@@ -90,10 +90,7 @@ end
 ---@param b spreads.Box
 ---@return spreads.Box
 local function grown(b)
-  do
-    local spread = b
-    return Box(temper.int32_add(b.w, 1), spread.h, spread.label)
-  end
+  return Box(temper.int32_add(b.w, 1), b.h, b.label)
 end
 
 ---@param s spreads.Sized
@@ -150,8 +147,7 @@ local function widths(b, n)
     end
   end
   if t.w > 0 then
-    local spread = b
-    local b2 = Box(spread.w, spread.h, "inner")
+    local b2 = Box(b.w, b.h, "inner")
     temper.log(b2:toString())
   end
   return t.w
@@ -177,20 +173,14 @@ end
 ---@param this spreads.Step
 ---@return spreads.Step
 function Step.methods.next(this)
-  do
-    local spread = this
-    return Step(temper.int32_add(this.n, 1), spread.tag)
-  end
+  return Step(temper.int32_add(this.n, 1), this.tag)
 end
 
 ---@generic T
 ---@param t spreads.Two
 ---@return spreads.Two
 local function swapped(t)
-  do
-    local spread = t
-    return Two(t.second, t.first)
-  end
+  return Two(t.second, t.first)
 end
 
 ---@class spreads.Shape
@@ -258,10 +248,7 @@ end
 ---@return spreads.Box
 local function picked(c)
   if c then
-    do
-      local spread = a
-      return Box(9, spread.h, spread.label)
-    end
+    return Box(9, a.h, a.label)
   else
     return a
   end
@@ -364,77 +351,44 @@ end
 ---@param n integer
 ---@return spreads.Box
 local function sized(b, n)
-  do
-    local spread = b
-    return Box(positive(n), spread.h, spread.label)
-  end
+  return Box(positive(n), b.h, b.label)
 end
 
 a = Box(2, 3)
 local b = grown(a)
 temper.log(a:toString() .. " " .. b:toString() .. " " .. areaOf(b))
-local spread = b
-temper.log(Box(spread.w, spread.h, "named"):toString())
-local boolean = a.w > 1
-if boolean then
-  local spread2 = a
-  boolean = Box(10, spread2.h, spread2.label):area() > 20
-end
-local wide = boolean
+temper.log(Box(b.w, b.h, "named"):toString())
+local wide = a.w > 1 and Box(10, a.h, a.label):area() > 20
 local p = Two(1, 2)
-local spread3 = p
-local q = Two(spread3.first, 5)
+local q = Two(p.first, 5)
 temper.log(tostring(wide) .. " " .. q.first .. " " .. q.second)
-local spread5 = a
-local spread4 = Box(7, spread5.h, spread5.label)
-local nested = Box(spread4.w, 8, spread4.label)
-local int32 = said("one", 1)
-local spread6 = a
-temper.log(both(int32, Box(spread6.w, said("two", 2), spread6.label)))
-local string_ = nested:toString() .. " "
-local value = a.w > 5
-if not value then
-  local spread7 = a
-  value = Box(said("three", 3), spread7.h, spread7.label).w == 3
-end
-temper.log(string_ .. tostring(value))
+local spread = Box(7, a.h, a.label)
+local nested = Box(spread.w, 8, spread.label)
+temper.log(both(said("one", 1), Box(a.w, said("two", 2), a.label)))
+temper.log(nested:toString() .. " " .. tostring(a.w > 5 or Box(said("three", 3), a.h, a.label).w == 3))
 temper.log(tostring(widths(a, 3)))
 local s = Step(1, "s"):next():next()
-local spread8 = q
-local same = Two(spread8.first, spread8.second)
+local same = Two(q.first, q.second)
 local words = Two("a", "b")
 local flipped = swapped(words)
 temper.log(s.n .. " " .. s.tag .. " " .. same.first .. same.second .. " " .. flipped.first .. flipped.second)
 temper.log(size(doubled(Circle(3))) .. " " .. size(doubled(Square(5))))
-
----@param n integer
----@return spreads.Box
-local function fn(n)
-  do
-    local spread = a
-    return Box(spread.w, n, spread.label)
-  end
-end
-
-local made = applied(fn)
+local made = applied(function(n) return Box(a.w, n, a.label) end)
 temper.log(picked(true):toString() .. " " .. picked(false):toString() .. " " .. made:toString())
 local dial = Dial(1, temper.null)
 dial.level = 4
-local spread9 = dial
-local turned = Dial(spread9.level, "m", spread9.twice)
+local turned = Dial(dial.level, "m", dial.twice)
 local mark = Mark(temper.null)
-local spread10 = mark
-local bigger = Mark(spread10.note, 3)
-local string_2 = turned.level .. " "
+local bigger = Mark(mark.note, 3)
+local string_ = turned.level .. " "
 local subject = turned.note
 local subject2 = bigger.note
-temper.log(string_2 .. (temper.is_null(subject) and "-" or (subject --[[@as string]])) .. " " .. turned.twice .. " " .. (temper.is_null(subject2) and "-" or (subject2 --[[@as string]])) .. " " .. bigger.size)
+temper.log(string_ .. (temper.is_null(subject) and "-" or (subject --[[@as string]])) .. " " .. turned.twice .. " " .. (temper.is_null(subject2) and "-" or (subject2 --[[@as string]])) .. " " .. bigger.size)
 Counted.zero = 0
 Counted.label = "c"
-local spread11 = Counted.one()
-local counted = Counted(Counted.zero, spread11.tag)
+local spread2 = Counted.one()
+local counted = Counted(Counted.zero, spread2.tag)
 temper.log(counted.n .. " " .. counted.tag .. " " .. Counted.label .. " " .. Counted.one().n)
-local spread12 = a
 ---@type integer
 local t_1
 if not temper.pcall(function()
@@ -449,8 +403,8 @@ if not temper.pcall(function()
 end) then
   t_2 = -1
 end
-local caught = Box(t_1, t_2, spread12.label)
-local string_3 = caught:toString() .. " "
+local caught = Box(t_1, t_2, a.label)
+local value = caught:toString() .. " "
 ---@type string
 local t_3
 if not temper.pcall(function()
@@ -458,7 +412,7 @@ if not temper.pcall(function()
 end) then
   t_3 = "-"
 end
-temper.log(string_3 .. t_3)
+temper.log(value .. t_3)
 ---@type string
 local t_4
 if not temper.pcall(function()
@@ -471,8 +425,7 @@ temper.log(t_4)
 gate = temper.promisebuilder_constructor()
 
 local function fn2()
-  local spread = a
-  local arg = spread.w
+  local arg = a.w
   ---@type integer
   local arg2
   if not temper.pcall(function()

@@ -411,6 +411,10 @@ module spread#0 {
       this.a#2 = a#5;
       this.b#3 = b#7;
     }
+    method moved#22(r#23: P#1): P#1 {
+      let mine#24: P#1 = new constructor#4(copy(this.a#2), omitted);
+      return new constructor#4(copy(this.a#2), copy(r#23.b#3));
+    }
   }
 
   fn copies#8(p#9: P#1, q#10: P#1): P#1 {
@@ -434,13 +438,14 @@ module spread#0 {
   init {}
 }
 --- problems
-C4 @32: a spread copies b#3 for parameter a
-T3 @32: argument 1 is Int32?, but should be Int32
-C4 @39: a spread copies from p#9 and q#10, not one local
-C4 @43: a spread copies from a local, not New
-C4 @53: a spread copies a#2 for parameter b
-C4 @57: a spread copies a#2, not Q#18's
-C4 @57: a spread copies from p#9, not a Q#18
+C4 @29: a spread copies from this and r#23, not one value
+C4 @46: a spread copies b#3 for parameter a
+T3 @46: argument 1 is Int32?, but should be Int32
+C4 @53: a spread copies from p#9 and q#10, not one value
+C4 @57: a spread copies from a local, module let, or this, not New
+C4 @67: a spread copies a#2 for parameter b
+C4 @71: a spread copies a#2, not Q#18's
+C4 @71: a spread copies from p#9, not a Q#18
 
 === data classes only store their parameters (C5)
 tmpl 1 model 1 library data 0.1.0

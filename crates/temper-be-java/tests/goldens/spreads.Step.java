@@ -9,11 +9,12 @@ final class Step {
         this.tag = tag;
     }
 
+    public Builder toBuilder() {
+        return new Builder().n(this.n).tag(this.tag);
+    }
+
     public Step next() {
-        {
-            Step spread = this;
-            return new Step(this.n + 1, spread.tag);
-        }
+        return new Step(this.n + 1, this.tag);
     }
 
     public int getN() {

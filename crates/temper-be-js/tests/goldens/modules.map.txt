@@ -102,17 +102,17 @@
 53:3 -> ../state/state.temper:5:25  #x; <- x: Int, y: Int) {}
 54:3 -> ../state/state.temper:5:33  /** @type {number} */ <- y: Int) {}
 55:3 -> ../state/state.temper:5:33  #y; <- y: Int) {}
-65:3 -> ../state/state.temper:5:1  /** <- @data export class Spot(x: I
-69:3 -> ../state/state.temper:5:1  constructor(x, y) { <- @data export class Spot(x: I
-71:5 -> ../state/state.temper:5:25  this.#x = x; <- x: Int, y: Int) {}
-72:5 -> ../state/state.temper:5:33  this.#y = y; <- y: Int) {}
-75:3 -> ../state/state.temper:5:25  /** @returns {number} */ <- x: Int, y: Int) {}
-76:3 -> ../state/state.temper:5:25  get x() { <- x: Int, y: Int) {}
-76:7 -> ../state/state.temper:5:25 (x)  x() { <- x: Int, y: Int) {}
-80:3 -> ../state/state.temper:5:33  /** @returns {number} */ <- y: Int) {}
-81:3 -> ../state/state.temper:5:33  get y() { <- y: Int) {}
-81:7 -> ../state/state.temper:5:33 (y)  y() { <- y: Int) {}
-86:1 -> ../state/state.temper:4:1  export const firstId = 1; <- export let firstId = 1;
+73:3 -> ../state/state.temper:5:1  /** <- @data export class Spot(x: I
+77:3 -> ../state/state.temper:5:1  constructor(x, y) { <- @data export class Spot(x: I
+79:5 -> ../state/state.temper:5:25  this.#x = x; <- x: Int, y: Int) {}
+80:5 -> ../state/state.temper:5:33  this.#y = y; <- y: Int) {}
+83:3 -> ../state/state.temper:5:25  /** @returns {number} */ <- x: Int, y: Int) {}
+84:3 -> ../state/state.temper:5:25  get x() { <- x: Int, y: Int) {}
+84:7 -> ../state/state.temper:5:25 (x)  x() { <- x: Int, y: Int) {}
+88:3 -> ../state/state.temper:5:33  /** @returns {number} */ <- y: Int) {}
+89:3 -> ../state/state.temper:5:33  get y() { <- y: Int) {}
+89:7 -> ../state/state.temper:5:33 (y)  y() { <- y: Int) {}
+94:1 -> ../state/state.temper:4:1  export const firstId = 1; <- export let firstId = 1;
 # modules/parts/regex.internal.js
 # generated line:column -> source:line:column, and the text at each
 1:1 -> ../../parts/regex/regex.temper:1:1  /** @returns {number} */ <- export let wheels(): Int { 4

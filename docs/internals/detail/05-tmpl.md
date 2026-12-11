@@ -410,14 +410,16 @@ with its [state-machine form](../../../crates/temper-frontend/tests/to_tmpl/cont
 
 A spread, `{ ...old, a: e }`
 ([typing, object spread](03-typing.md#object-spread)), arrives as the
-frontend lowers it: `value { let spread#1 = old; new C(copy(spread#1.a), e) }`.
+frontend lowers it: `value { let spread#1 = old; new C(copy(spread#1.a), e) }`,
+or `new C(copy(old.a), e)` where `old` is a name nothing can reassign.
 Each argument that copies `old`'s property as it is, or made nullable,
 is a `GetField` marked `SPREAD_COPY` (`copy(x.f)` in text); copies held
 in temporaries, where given values come out of order, aren't marked; a
 marked copy held in a temporary is allowed, and backends ignore it.
-Rule **C4**: a copy reads a field from a local, and as a `New`'s
-argument the field named as its parameter, of the class constructed,
-one `New`'s copies all from one local of that class.
+Rule **C4**: a copy reads a field from a local, module `let`, or
+`this`, and as a `New`'s argument the field named as its parameter, of
+the class constructed, one `New`'s copies all from one of those, of
+that class.
 
 So a target with its own copy form (Rust's `..old`, C#'s `with`,
 Python's `dataclasses.replace`) may pass only the other arguments, where
@@ -430,7 +432,7 @@ rule **C5** checks the tmpl, as C++ and Rust copy on its word) with no
 `var` field and a field for each parameter, as a copy form reads the
 fields after the given values run, which then can't change them.
 [`spread_copy_of`](../../../crates/temper-tmpl/src/analysis.rs) gives
-the local a spread's copy reads, and
+the local, module `let`, or `this` a spread's copy reads, and
 [`spread_fields`](../../../crates/temper-tmpl/src/analysis.rs) the
 fields its arguments set, for writing one. Spreads need `@data`, so a
 class's own copy form is only an optimization; the meaning stays the

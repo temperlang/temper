@@ -318,6 +318,7 @@ pub const RULES: NamingRules = NamingRules {
     fields_apart: false,
     types_apart: false,
     modules_share_names: false,
+    data_members: &[],
 };
 
 /// The standard library's top-level modules (`sys.stdlib_module_names`,

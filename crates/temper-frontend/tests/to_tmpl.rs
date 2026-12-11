@@ -735,9 +735,14 @@ fn copyable_classes_and_spread_copies() {
         assert!(written.contains("data class Mutable {"), "{written}");
         assert!(written.contains("\n  class Broken {"), "{written}");
         assert!(written.contains("\n  class Undecorated {"), "{written}");
-        let marked = "(2, copy(spread.b), copy(spread.c))";
+        // `p`, a name nothing reassigns, is read directly; a call is
+        // held first.
+        let marked = "init q = new constructor(2, copy(p.b), copy(p.c));";
         assert!(written.contains(marked), "{written}");
-        assert!(written.contains("= spread.b;"), "{written}");
+        assert!(written.contains("let arg: Int32 = p.b;"), "{written}");
+        let held =
+            "let spread: Mutable = new constructor(1, 2); new constructor(3, copy(spread.b))";
+        assert!(written.contains(held), "{written}");
     });
 }
 

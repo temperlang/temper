@@ -19,7 +19,7 @@ use crate::core::{
     CLASS_DATA, CLASS_INTERFACE, LET_VAR, class_parts, constructor_params, let_parts,
 };
 use crate::library::{DataRule, Level, Message};
-use crate::scope::{ScopeId, ScopeKind, SymbolId};
+use crate::scope::{ScopeId, ScopeKind, SymbolId, SymbolKind};
 use crate::settle::{Fact, Settle};
 use crate::types::{NULL, TypeData, TypeId, UNKNOWN};
 use temper_syntax::ast::Value;
@@ -164,12 +164,15 @@ impl Settle {
     /// Makes a spread, `{ ...old, b: e }`, whose value `old` has type `t`,
     /// the object literal that gives every property, those not given read
     /// from `old`, held in a temporary that runs first: `do { let spread#1
-    /// = old; new C(spread#1.a, e) }`. So the class's constructor runs, as
-    /// for any object literal ([`Settle::place_literal`]), and a parameter
-    /// with a default takes `old`'s value. The class is `old`'s, which must
-    /// be a `@data` class, whose constructor's parameters are all public
-    /// properties; `class: C`, if given, must name it. Copied properties go
-    /// among the given ones in the parameters' order. Given ones out of
+    /// = old; new C(spread#1.a, e) }`; or, if `old` is a name nothing can
+    /// reassign ([`Settle::fixed_name`]), read from it directly, `new
+    /// C(old.a, e)`, which given values can't make another object. So the
+    /// class's constructor runs, as for any object literal
+    /// ([`Settle::place_literal`]), and a parameter with a default takes
+    /// `old`'s value. The class is `old`'s, which must be a `@data` class,
+    /// whose constructor's parameters are all public properties; `class:
+    /// C`, if given, must name it. Copied properties go among the given
+    /// ones in the parameters' order, each read there. Given ones out of
     /// order put every argument but literals in a temporary, copies too,
     /// so no target copies natively there.
     fn place_spread(&mut self, call: NodeId, scope: ScopeId, t: TypeId) -> Result<(), Message> {
@@ -213,10 +216,21 @@ impl Settle {
                 copied.push((i, name));
             }
         }
-        let held = self.lib.names.temporary("spread");
         let old_span = self.lib.tree.span(old);
-        let left = self.lib.add_name(NodeKind::LeftName, held, old_span, old);
-        let decl = self.make_let(left, None, Some(old), 0, old_span, old);
+        // A name nothing can reassign holds the same object wherever it's
+        // read, so the copies read it directly; anything else, as a call
+        // or a `var`, goes in a temporary first.
+        let (held, decl) = match self.fixed_name(old) {
+            Some(name) => (name, None),
+            None => {
+                let held = self.lib.names.temporary("spread");
+                let left = self.lib.add_name(NodeKind::LeftName, held, old_span, old);
+                (
+                    held,
+                    Some(self.make_let(left, None, Some(old), 0, old_span, old)),
+                )
+            }
+        };
         let dot = self.scopes.hidden(Builtin::Function(Function::Dot));
         let at = |name: Option<NameId>| param_names.iter().position(|&n| n == name);
         let mut given = given.chunks(2).peekable();
@@ -238,24 +252,52 @@ impl Settle {
         }
         args.extend(given.flatten());
         self.set_children(call, &args);
-        let temporaries = match self.place_literal(call, class_name, class) {
+        if decl.is_none() {
+            if let Some(b) = self.scopes.resolved(old) {
+                for &used in &uses {
+                    self.scopes.resolve(used, b);
+                }
+            }
+        }
+        let temporaries = match (self.place_literal(call, class_name, class), decl) {
             // Reported already.
-            Placed::Error => return Ok(()),
-            Placed::InPlace => {
+            (Placed::Error, _) => return Ok(()),
+            (Placed::InPlace, None) => return Ok(()),
+            (Placed::InPlace, Some(_)) => {
                 let made = self.lib.tree.children(call).to_vec();
                 let made = self.lib.add(NodeKind::Call, span, 0, &made, call);
                 self.rewrite(call, NodeKind::Block, 0, &[made]);
                 Vec::new()
             }
-            Placed::Block(temporaries) => temporaries,
+            (Placed::Block(temporaries), _) => temporaries,
         };
-        let mut statements = vec![decl];
-        statements.extend_from_slice(self.lib.tree.children(call));
-        self.set_children(call, &statements);
         let block_scope = self.scopes.add(scope, ScopeKind::Block, call, true);
-        self.declare_temporary(block_scope, decl, &uses);
+        if let Some(decl) = decl {
+            let mut statements = vec![decl];
+            statements.extend_from_slice(self.lib.tree.children(call));
+            self.set_children(call, &statements);
+            self.declare_temporary(block_scope, decl, &uses);
+        }
         self.declare_temporaries(block_scope, &temporaries);
         Ok(())
+    }
+
+    /// The name `node` is, if it reads the same wherever it's read: a
+    /// parameter, `this`, or a local or top-level `let`, not a `var`, and
+    /// not narrowed by a check, so its type is its declaration's.
+    fn fixed_name(&self, node: NodeId) -> Option<NameId> {
+        if self.lib.tree.kind(node) != NodeKind::RightName || self.typing.non_null.contains(&node) {
+            return None;
+        }
+        let symbol = self.scopes.symbol(self.scopes.resolved(node)?);
+        let fixed = matches!(
+            symbol.kind,
+            SymbolKind::TopLevel
+                | SymbolKind::Local
+                | SymbolKind::Parameter
+                | SymbolKind::Synthetic
+        ) && !symbol.mutable;
+        fixed.then(|| self.lib.name(node)).flatten()
     }
 
     /// Decides the object literals left undecided, as when the step budget

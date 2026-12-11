@@ -402,12 +402,21 @@ so it goes through the same constructor call. Kotlin doesn't parse it.
   `old` once, first, then the given values in the order written, the
   copies among them in the parameters' order, placed as for any object
   literal (temporaries only where the given values aren't in order).
-  The copies passed as they are reach tmpl marked, `copy(spread#1.a)`,
+  Where `old` is a name nothing can reassign (a parameter, `this`, or a
+  non-`var` local or top-level name, not narrowed by a check), there's
+  no `spread#1`: the copies read it directly, `new C(old.a, e)`, which
+  given values can't change, so the order holds and output reads as
+  written by hand. The copies passed as they are reach tmpl marked, `copy(spread#1.a)`,
   for targets with their own copy forms
   ([tmpl, spreads](05-tmpl.md#spreads)).
 
+Each copy is read at its parameter's place, as the written-out literal
+reads it, so a given value that sets a `var` of `old` is seen by the
+copies after it.
+
 Tests: settle/types.cases, "a spread copies the properties it doesn't
-give" and "spreads report what they can't copy".
+give", "a spread reads each copy at its parameter's place", and
+"spreads report what they can't copy".
 
 ### `@data` classes
 
@@ -432,9 +441,9 @@ conservative, as loosening later is compatible and tightening isn't:
   once typed): a `@data` object round-trips, constructed from its own
   properties with the same values, a promise of `@data`'s own that
   spreads rely on. Passing null gives a parameter's default, so for a
-  property that can hold null, any default must be null ("@data class
-  C's property x can hold null, so any default must be null: rebuilding a C
-  from its properties would turn its null into the default", at the
+  property that can hold null may default only to null ("@data class
+  C's property x can hold null, so it may default only to null: rebuilding
+  a C from its properties would turn its null into the default", at the
   property's name). A `var` can hold null if its type may (nullable,
   `Null`, or a type parameter, which may be bound to a nullable type);
   any other property, only if its default's type may. Other defaults,
@@ -453,7 +462,7 @@ the class stays `@data`. `@imu` is read only for this check; this
 compiler doesn't otherwise check it yet.
 
 Tests: settle/types.cases, "@data classes keep to their rules", "a
-@data property that can hold null has no default but null", and "@data
+@data property that can hold null may default only to null", and "@data
 properties are public by default".
 
 ## The main types and functions

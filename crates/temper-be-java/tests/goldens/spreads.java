@@ -22,10 +22,7 @@ public final class SpreadsGlobal {
     static final CompletableFuture<Integer> gate;
 
     static Box grown(Box b) {
-        {
-            Box spread = b;
-            return new Box(b.w + 1, spread.h, spread.label);
-        }
+        return new Box(b.w + 1, b.h, b.label);
     }
 
     static int areaOf(Sized s) {
@@ -77,21 +74,14 @@ public final class SpreadsGlobal {
             }
         }
         if (t.w > 0) {
-            Box b2;
-            {
-                Box spread = b;
-                b2 = new Box(spread.w, spread.h, "inner");
-            }
+            Box b2 = new Box(b.w, b.h, "inner");
             console.log(b2.toString());
         }
         return t.w;
     }
 
     static <T> Two<T> swapped(Two<T> t) {
-        {
-            Two<T> spread = t;
-            return new Two<T>(t.second, t.first);
-        }
+        return new Two<T>(t.second, t.first);
     }
 
     static Shape doubled(Shape x) {
@@ -119,10 +109,7 @@ public final class SpreadsGlobal {
 
     static Box picked(boolean c) {
         if (c) {
-            {
-                Box spread = a;
-                return new Box(9, spread.h, spread.label);
-            }
+            return new Box(9, a.h, a.label);
         } else {
             return a;
         }
@@ -140,10 +127,7 @@ public final class SpreadsGlobal {
     }
 
     static Box sized(Box b, int n) {
-        {
-            Box spread = b;
-            return new Box(positive(n), spread.h, spread.label);
-        }
+        return new Box(positive(n), b.h, b.label);
     }
 
     static {
@@ -151,93 +135,67 @@ public final class SpreadsGlobal {
         a = new Box(2, 3);
         Box b = grown(a);
         console.log(a.toString() + " " + b.toString() + " " + areaOf(b));
-        Box spread = b;
-        console.log(new Box(spread.w, spread.h, "named").toString());
-        boolean t = a.w > 1;
-        if (t) {
-            Box spread2 = a;
-            t = new Box(10, spread2.h, spread2.label).area() > 20;
-        }
-        boolean wide = t;
+        console.log(new Box(b.w, b.h, "named").toString());
+        boolean wide = a.w > 1 && new Box(10, a.h, a.label).area() > 20;
         Two<Integer> p = new Two<Integer>(1, 2);
-        Two<Integer> spread3 = p;
-        Two<Integer> q = new Two<Integer>(spread3.first, 5);
+        Two<Integer> q = new Two<Integer>(p.first, 5);
         console.log(wide + " " + q.first + " " + q.second);
-        Box spread5 = a;
-        Box spread4 = new Box(7, spread5.h, spread5.label);
-        Box nested = new Box(spread4.w, 8, spread4.label);
-        int t2 = said("one", 1);
-        Box spread6 = a;
-        console.log(both(t2, new Box(spread6.w, said("two", 2), spread6.label)));
-        String t3 = nested.toString() + " ";
-        boolean t4 = a.w > 5;
-        if (!t4) {
-            Box spread7 = a;
-            t4 = new Box(said("three", 3), spread7.h, spread7.label).w == 3;
-        }
-        console.log(t3 + t4);
+        Box spread = new Box(7, a.h, a.label);
+        Box nested = new Box(spread.w, 8, spread.label);
+        console.log(both(said("one", 1), new Box(a.w, said("two", 2), a.label)));
+        console.log(nested.toString() + " " + (a.w > 5 || new Box(said("three", 3), a.h, a.label).w == 3));
         console.log(Integer.toString(widths(a, 3)));
         Step s = new Step(1, "s").next().next();
-        Two<Integer> spread8 = q;
-        Two<Integer> same = new Two<Integer>(spread8.first, spread8.second);
+        Two<Integer> same = new Two<Integer>(q.first, q.second);
         Two<String> words = new Two<String>("a", "b");
         Two<String> flipped = swapped(words);
         console.log(s.n + " " + s.tag + " " + same.first + same.second + " " + flipped.first + flipped.second);
         console.log(size(doubled(new Circle(3))) + " " + size(doubled(new Square(5))));
-        IntFunction<Box> fn = n -> {
-            {
-                Box spread13 = a;
-                return new Box(spread13.w, n, spread13.label);
-            }
-        };
-        Box made = applied(fn);
+        Box made = applied(n -> new Box(a.w, n, a.label));
         console.log(picked(true).toString() + " " + picked(false).toString() + " " + made.toString());
         Dial dial = new Dial(1, null);
         dial.level = 4;
-        Dial spread9 = dial;
-        Dial turned = new Dial(spread9.level, "m", spread9.twice);
+        Dial turned = new Dial(dial.level, "m", dial.twice);
         Mark mark = new Mark(null);
-        Mark spread10 = mark;
-        Mark bigger = new Mark(spread10.note, 3);
-        String t5 = turned.level + " ";
+        Mark bigger = new Mark(mark.note, 3);
+        String t = turned.level + " ";
         @Nullable String subject = turned.note;
-        String t6 = t5 + (subject == null ? "-" : subject) + " " + turned.twice + " ";
+        String t2 = t + (subject == null ? "-" : subject) + " " + turned.twice + " ";
         @Nullable String subject2 = bigger.note;
-        console.log(t6 + (subject2 == null ? "-" : subject2) + " " + bigger.size);
-        Counted spread11 = Counted.one();
-        Counted counted = new Counted(Counted.zero, spread11.tag);
+        console.log(t2 + (subject2 == null ? "-" : subject2) + " " + bigger.size);
+        Counted spread2 = Counted.one();
+        Counted counted = new Counted(Counted.zero, spread2.tag);
         console.log(counted.n + " " + counted.tag + " " + Counted.label + " " + Counted.one().n);
-        Box spread12 = a;
-        int t7;
+        int t3;
         try {
-            t7 = positive(-1);
+            t3 = positive(-1);
         } catch (RuntimeException ignored) {
-            t7 = 0;
+            t3 = 0;
         }
-        int t8 = t7;
-        int t9;
+        int t4 = t3;
+        int t5;
         try {
-            t9 = positive(5);
+            t5 = positive(5);
         } catch (RuntimeException ignored2) {
-            t9 = -1;
+            t5 = -1;
         }
-        Box caught = new Box(t8, t9, spread12.label);
-        String t10 = caught.toString() + " ";
-        String t11;
+        Box caught = new Box(t4, t5, a.label);
+        String t6 = caught.toString() + " ";
+        String t7;
         try {
-            t11 = sized(a, 4).toString();
+            t7 = sized(a, 4).toString();
         } catch (RuntimeException ignored3) {
-            t11 = "-";
+            t7 = "-";
         }
-        console.log(t10 + t11);
-        String t12;
+        console.log(t6 + t7);
+        String t8;
         try {
             sized(a, -1);
-            t12 = "sized";
+            t8 = "sized";
         } catch (RuntimeException ignored4) {
-            t12 = "bubbled";
+            t8 = "bubbled";
         }
-        console.log(t12);
+        console.log(t8);
         gate = new CompletableFuture<>();
         Supplier<Generator<Optional<? super Object>>> fn2 = () -> {
             class CaseIndexCell {
@@ -250,11 +208,6 @@ public final class SpreadsGlobal {
             }
             final LaterCell later = new LaterCell();
             later.value = null;
-            class Spread13Cell {
-                @Nullable Box value;
-            }
-            final Spread13Cell spread13 = new Spread13Cell();
-            spread13.value = null;
             class ArgCell {
                 int value;
             }
@@ -276,8 +229,7 @@ public final class SpreadsGlobal {
                     caseIndex.value = -1;
                     switch (caseIndexLocal) {
                         case 0:
-                            spread13.value = a;
-                            arg.value = spread13.value.w;
+                            arg.value = a.w;
                             caseIndex.value = 3;
                             break;
                         case 1:

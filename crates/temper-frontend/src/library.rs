@@ -693,8 +693,8 @@ impl Message {
                     format!("@data class {name}'s property {p} must be public")
                 }
                 DataRule::NullDefault(p) => format!(
-                    "@data class {name}'s property {p} can hold null, so any default must \
-                     be null: rebuilding a {name} from its properties would turn its null into the \
+                    "@data class {name}'s property {p} can hold null, so it may default \
+                     only to null: rebuilding a {name} from its properties would turn its null into the \
                      default"
                 ),
                 DataRule::ImuVar(p) => {

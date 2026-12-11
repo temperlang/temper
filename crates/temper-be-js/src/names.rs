@@ -220,6 +220,11 @@ pub const RULES: NamingRules = NamingRules {
     fields_apart: false,
     types_apart: false,
     modules_share_names: false,
+    // A `@data` class's copy, `with(changes)` (`translate::classes`).
+    // `with` is a keyword, so a member of the class named `with` is
+    // `with_` and doesn't clash; once keyword member names go unescaped
+    // (t1741), it's a clash, an error, as Java's `toBuilder` is.
+    data_members: &["with"],
 };
 
 /// A module's file name, without `.js`: the library's name with `_` for
