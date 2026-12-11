@@ -347,6 +347,10 @@ Literate source:
   in Kotlin anyway. Done.
   Test: temper-syntax/tests/edge-cases.cases, "blockquote with indented
   code then a lazy line, which crashed Kotlin".
+- **Fenced code that its container ends keeps its last line.** Done
+  ("Lexer and parser", below).
+  Test: temper-syntax/tests/parse/edge-cases.cases, "fenced code that a
+  list item ends ...".
 - **Multi-quoted strings** follow clearer rules of our own. Done
   ("Lexer and parser", below, "Multi-quoted strings").
   Test: temper-syntax/tests/kotlin-lexer-tests.cases (the multi-quoted
@@ -1325,6 +1329,14 @@ to report those inputs as expected.
   longer listed (2026-10-31); `deviations.py` still excuses fuzzed
   inputs whose differences start in a block quote, until a fuzz run
   shows Kotlin agrees there too.
+- **Fenced code that its list item or block quote ends** (with no
+  closing fence) runs to the end of its last line, as unclosed code at the
+  end of the file does. Kotlin takes that last line as the closing fence,
+  so it was silently skipped, and an empty such fence gave an end before
+  its start, which made the rest of the file prose and lost the next code
+  block. Kotlin did the same for a lone opening fence line at the end of
+  the file. `deviations.py` excuses fuzzed inputs whose differences start
+  at or after a fence in a container, as `unclosed-fence`.
 - **Multi-quoted strings** (`tests/parse/multi-quoted.cases`):
   - Blocks a scriptlet line leaves open are kept per string, and come back
     in order at the next scriptlet line. Kotlin reverses them, and its stash
@@ -1364,6 +1376,30 @@ to report those inputs as expected.
   `MissingOperator` error ("Missing operators", above). `deviations.py`
   excuses inputs whose output shows one where Kotlin's has an error, as
   `missing-operator`.
+- **`;;` is two `;` tokens** (decided by Tom 2026-11-28). Kotlin lexes a
+  run of `;` as one token, kept for the `;;` block lambda separator that
+  Temper 0.6.0 replaced with `=>`; `for (init;; incr)` was a grammar
+  alternative only because of it. We lex `;;;` (before module metadata)
+  and otherwise single `;`, so `;;;;` is `;;;` then `;`. `deviations.py`
+  excuses inputs whose first difference is at two or four or more `;` in
+  a row, as `semi-semi`.
+- **Statements side by side need a `;`** (decided by Tom 2026-11-30):
+  `f()` then `g()` on the next line, or on one line, is a
+  `MissingSemicolon` error, "Expected `;` between statements", where
+  Kotlin's grammar makes the `;` optional (`TopLevelsInSemi`). Any `}`
+  that ends a statement (a block's or an object literal's) still needs
+  none, whether or not the token adapter inserted one, and the prose
+  between `.temper.md` code blocks doesn't end a statement. Each
+  statement still parses, and a statement next to one that doesn't
+  parse, or after a bracket that recovery inserted (not the synthetic
+  `)` around a string), gets no second error. A block lambda's body
+  without a `;` (`{ x => a()` then `b() }`) parses as statements
+  too, so it gets the same error, not "Expected a TopLevel here".
+  `deviations.py` excuses inputs whose output, without these errors and
+  the `Error` nodes at their spans, equals Kotlin's, as
+  `missing-semicolon`. Our funtests differ from Kotlin's copies by the
+  `;`s this added (in `limits`, `defaulting`, `sorting`, and seven
+  more), which Kotlin accepts too, as it does those in `lib/std`.
 - **`${` nests inside a hole,** as anywhere else in code. Kotlin makes the
   `$` an error and the `{` a block.
 - **Spans cover all of a node's parts.** Kotlin leaves operands adopted by a

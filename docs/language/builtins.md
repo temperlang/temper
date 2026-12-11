@@ -1618,7 +1618,7 @@ Unlike in some other languages, curly brackets (`{...}`) are **required** around
 ```temper
 for (var i = 0; i < 3; ++i)
   console.log(i.toString()) // Curly brackets missing
-// ❌ Expected function type, but got Function!, __flowInit has not been declared!, No type for subject of .toString!, Expected subtype of String, but got Invalid!
+// ❌ Expected `;` between statements!, Use of builtin for is malformed!
 ```
 
 So a `for` loop is roughly equivalent to
@@ -1776,7 +1776,7 @@ You can't do that in Temper; always put `{`...`}` around the bodies.
 <!-- fmt: off -->
 ```temper
 if (true) console.log("Runs"); else console.log("Does not run");
-// ❌ Expected a TopLevel here!, Expected function type, but got Function!
+// ❌ Expected `;` between statements!, Expected a TopLevel here!, Use of builtin if is malformed!
 ```
 
 > [!NOTE]
@@ -2204,7 +2204,7 @@ Unlike in some other languages, curly brackets (`{...}`) are **required** around
 var i = 0;
 while (i < 3)
   console.log((i++).toString()) // Curly brackets missing
-// ❌ Expected function type, but got Function!
+// ❌ Expected `;` between statements!, Use of builtin while is malformed!
 ```
 
 ### `&&`

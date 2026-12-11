@@ -34,6 +34,7 @@
 - [C#: a bounded type parameter's `T?` is `T?`](#c-a-bounded-type-parameters-t-is-t)
 - [`temper` and its `TEMPER_*` settings](#temper-and-its-temper_-settings)
 - [Fixes on Windows](#fixes-on-windows)
+- [🚨Breaking change: `;` between statements](#breaking-change--between-statements)
 - [🆕 `temper fmt`](#-temper-fmt)
 
 ## 🚨Breaking change: backend settings are typed config values
@@ -707,6 +708,9 @@ A generic method's or function's type parameter keeps its bound in
 every backend, as `where TName : Named` in C#, even where no parameter's
 type names it. `[]` with no element type wanted is a `List<AnyValue>`,
 as in Temper 0.6.0, where the backends failed on it.
+- In a `.temper.md` file, fenced code that a list item or block quote
+  ends without a closing fence keeps its last line as code; that line
+  was silently skipped.
 
 ## Classes' `==`
 
@@ -787,6 +791,15 @@ one per CPU, four at most, by default.
   code page.
 - `temper build`'s JavaScript source maps name sources on another drive
   than `temper.out` by `file:` URL.
+
+## 🚨Breaking change: `;` between statements
+
+A missing `;` between two statements is now an error, "Expected `;`
+between statements", where Temper 0.6.0 accepted `f()` on one line and
+`g()` on the next. A line break is still enough after a `}`, as in
+`if (c) { … }` or `let o = { a: 1 }` then `g()`. In a `.temper.md`
+file, the prose between code blocks doesn't end a statement, so the
+last statement before it needs its `;` too.
 
 ## 🆕 `temper fmt`
 
