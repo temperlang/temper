@@ -692,6 +692,25 @@ impl Settle {
                 _ => SymbolKind::Local,
             }
         };
+        // A module's top levels are reordered, and merged across its
+        // files, so unlike a block's, there's no order to say which of two
+        // declarations of a name a use means. A REPL input's segment is
+        // its own scope, so redeclaring an earlier input's name is fine.
+        if kind == SymbolKind::TopLevel
+            && !self.repl_scopes.contains(&scope)
+            && (self.scopes.get(scope).names.iter()).any(|&(n, b)| {
+                n == name
+                    && matches!(
+                        self.scopes.symbol(b).kind,
+                        SymbolKind::TopLevel | SymbolKind::Namespace
+                    )
+            })
+        {
+            let text = self.lib.names.get(name).to_string();
+            let span = self.lib.tree.span(name_node);
+            self.lib
+                .report(Level::Error, Message::Redeclared(text), span);
+        }
         let b = self
             .scopes
             .declare(scope, name, kind, Some(let_node), mutable);

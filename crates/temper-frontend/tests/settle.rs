@@ -399,6 +399,70 @@ fn std_imports_and_spread() {
     });
 }
 
+/// The errors a library settles with, each with the source text it
+/// points at.
+fn errors_at(library: Library) -> Vec<(String, String)> {
+    let settled = settle(library);
+    let library = &settled.library;
+    (library.diagnostics.iter())
+        .filter(|d| d.level == Level::Error)
+        .map(|d| (d.message.text(), library.source_text(d.span).to_string()))
+        .collect()
+}
+
+/// A module's top level is one scope, but not ordered like a block:
+/// declarations are reordered, and merged across the module's files, so
+/// unlike a block's `let x = f(x)`, there's no rule a reader could follow
+/// for which `x` a use means. So a second declaration of a name there is
+/// an error. (In a block or function body, a redeclaration is fine, and
+/// visible after its initializer: `names.cases`. In the REPL, each input
+/// may mask an earlier one's: `repl/basics.cases`.)
+#[test]
+fn top_level_names_declared_twice_are_errors() {
+    with_stack(|| {
+        let mut library = Library::new();
+        let main = "let x = 1;\nlet f(): Int { x }\nlet x = 2;\nconsole.log(f().toString());";
+        library.add_file("main.temper", main, SourceKind::Standalone);
+        let errors = errors_at(library);
+        assert_eq!(errors.len(), 1, "{errors:?}");
+        assert_eq!(errors[0].1, "x", "{errors:?}");
+    });
+}
+
+/// [`top_level_names_declared_twice_are_errors`], across a directory
+/// module's files, `.temper` and `.temper.md`, as when a test file
+/// declares a helper with the name of one in the code it tests.
+#[test]
+fn top_level_names_declared_twice_across_files_are_errors() {
+    with_stack(|| {
+        let mut library = Library::new();
+        let code = "export let greeting = \"hi\";\nexport let greet(): String { greeting }";
+        library.add_file("app/lib/greet.temper", code, SourceKind::Standalone);
+        let doc = "# Greeting\n\nA friendlier greeting.\n\n    let greeting = \"hello\";\n";
+        library.add_file("app/lib/friendly.temper.md", doc, SourceKind::Markdown);
+        let errors = errors_at(library);
+        assert_eq!(errors.len(), 1, "{errors:?}");
+        assert_eq!(errors[0].1, "greeting", "{errors:?}");
+    });
+}
+
+/// [`top_level_names_declared_twice_are_errors`], where one of the two
+/// is an import: an imported name is declared in the module's scope too.
+#[test]
+fn top_level_names_that_redeclare_imports_are_errors() {
+    with_stack(|| {
+        let mut library = Library::new();
+        let main = "let { twice } = import(\"./lib\");\nlet twice(x: Int): Int { x + x }\n\
+                    console.log(twice(2).toString());";
+        library.add_file("app/main.temper", main, SourceKind::Standalone);
+        let lib = "export let twice(x: Int): Int { x * 2 }";
+        library.add_file("app/lib/lib.temper", lib, SourceKind::Standalone);
+        let errors = errors_at(library);
+        assert_eq!(errors.len(), 1, "{errors:?}");
+        assert_eq!(errors[0].1, "twice", "{errors:?}");
+    });
+}
+
 /// `test` and `assert`, over a small stand-in for std's `testing`, and
 /// running the tests after the program.
 #[test]
