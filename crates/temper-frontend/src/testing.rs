@@ -334,25 +334,33 @@ impl Settle {
         None
     }
 
-    /// A module's tests' `let`s, in source order, of those declared
-    /// from the `from`th test on (as a REPL round's own).
-    pub(crate) fn test_cases(&self, module: ModuleId, from: usize) -> Vec<NodeId> {
-        (self.tests[from..].iter())
+    /// A module's tests, by their `let`s' names, of those declared from
+    /// the `from`th test on (as a REPL round's own), in source order: by
+    /// position, files' in the order the module has them, not the order
+    /// they expanded in, which depends on what settled before.
+    fn module_tests(&self, module: ModuleId, from: usize) -> Vec<NodeId> {
+        let mut tests: Vec<NodeId> = (self.tests[from..].iter())
             .filter(|&&(m, _)| m == module)
-            .filter_map(|&(_, t)| self.scopes.symbol(self.scopes.resolved(t)?).decl)
+            .map(|&(_, t)| t)
+            .collect();
+        tests.sort_by_key(|&t| self.lib.tree.span(t).start);
+        tests
+    }
+
+    /// A module's tests' `let`s, in source order, of those declared
+    /// from the `from`th test on ([`Settle::module_tests`]).
+    pub(crate) fn test_cases(&self, module: ModuleId, from: usize) -> Vec<NodeId> {
+        (self.module_tests(module, from).into_iter())
+            .filter_map(|t| self.scopes.symbol(self.scopes.resolved(t)?).decl)
             .collect()
     }
 
     /// For a module with tests, `r#([t#test, …])`, which runs them: of
-    /// those declared from the `from`th test on.
+    /// those declared from the `from`th test on, in source order.
     pub(crate) fn test_run(&mut self, module: ModuleId, from: usize) -> Option<NodeId> {
         let &(_, runner) = self.test_runners.iter().find(|&&(m, _)| m == module)?;
         let runner = self.scopes.resolved(runner)?;
-        let tests: Vec<NodeId> = self.tests[from..]
-            .iter()
-            .filter(|&&(m, _)| m == module)
-            .map(|&(_, t)| t)
-            .collect();
+        let tests = self.module_tests(module, from);
         let span = self.lib.tree.span(*tests.first()?);
         let list = self.scopes.hidden(Builtin::Function(Function::List));
         let mut items = vec![self.builtin_name(list, span, tests[0])];

@@ -44,7 +44,7 @@
 //! std's modules come from.
 
 use crate::ignore::{self, IgnoreFile};
-use crate::library::{Library, normalize};
+use crate::library::{FileId, Library, normalize};
 use crate::sources::{Entry, Sources};
 use std::path::Path;
 use temper_syntax::lex::SourceKind;
@@ -626,7 +626,26 @@ pub fn load_library(
     library: &LibrarySources,
     all: &[LibrarySources],
 ) -> Result<Library, String> {
-    let mut loaded = Library::new();
+    let mut loaded = arena_for(sources, library, all)?;
+    for path in &library.files {
+        let text = sources.read(path).map_err(|e| format!("{path}: {e}"))?;
+        loaded.add_file(path, &text, source_kind(path));
+    }
+    load_imports(sources, &mut loaded);
+    Ok(loaded)
+}
+
+/// An empty arena for loading a library, as [`load_library`] makes:
+/// naming the libraries in `all`, and core's or std's root when it's
+/// that library, which changes how core's and std's files are read. The
+/// error is [`load_library`]'s for a library that takes core's or std's
+/// name.
+pub fn arena_for(
+    sources: &Sources,
+    library: &LibrarySources,
+    all: &[LibrarySources],
+) -> Result<Library, String> {
+    let mut loaded = arena_naming(all);
     let root = &library.root;
     let reserved =
         |name: &str, what: &str| format!("{root}: {name} is reserved for Temper's {what}");
@@ -646,15 +665,16 @@ pub fn load_library(
         }
         loaded.std_dir = Some(root.clone());
     }
-    loaded.libraries = (all.iter())
+    Ok(loaded)
+}
+
+/// An empty arena naming the libraries in `all`, which imports can name.
+pub fn arena_naming(all: &[LibrarySources]) -> Library {
+    let mut arena = Library::new();
+    arena.libraries = (all.iter())
         .map(|l| (l.config.name.clone(), l.root.clone()))
         .collect();
-    for path in &library.files {
-        let text = sources.read(path).map_err(|e| format!("{path}: {e}"))?;
-        loaded.add_file(path, &text, source_kind(path));
-    }
-    load_imports(sources, &mut loaded);
-    Ok(loaded)
+    arena
 }
 
 /// std's name, which only std may take ([`load_library`]).
@@ -706,15 +726,33 @@ fn is_copy(sources: &Sources, library: &LibrarySources, files: &[(&str, &str)]) 
 /// they import in turn. A directory that can't be read is left out, so
 /// the import fails when settled.
 pub fn load_imports(sources: &Sources, library: &mut Library) {
-    let mut tried = Vec::new();
+    load_imports_from(sources, library, 0);
+}
+
+/// [`load_imports`] for the imports among the nodes from `first` on, and
+/// those of the files it adds, giving each directory those imports name
+/// with the file naming it ([`Library::import_dirs`]).
+pub fn load_imports_from(
+    sources: &Sources,
+    library: &mut Library,
+    first: u32,
+) -> Vec<(FileId, String)> {
+    let mut scanned = first;
+    let mut tried: Vec<String> = Vec::new();
+    let mut found = Vec::new();
     loop {
-        let missing: Vec<String> = library
-            .missing_imports()
-            .into_iter()
-            .filter(|d| !tried.contains(d))
-            .collect();
+        let end = library.tree.len() as u32;
+        let dirs = library.import_dirs(scanned..end);
+        scanned = end;
+        let mut missing: Vec<String> = Vec::new();
+        for (_, dir) in &dirs {
+            if library.module_at(dir).is_none() && !tried.contains(dir) && !missing.contains(dir) {
+                missing.push(dir.clone());
+            }
+        }
+        found.extend(dirs);
         if missing.is_empty() {
-            return;
+            return found;
         }
         for dir in missing {
             // Leaving out files that can't be read.
@@ -732,7 +770,7 @@ pub fn load_imports(sources: &Sources, library: &mut Library) {
 /// sorted, as listed, without a config, which is a module of its own, as
 /// a library's own files leave it out ([`find_libraries`]); none if it
 /// can't be listed.
-fn module_files(sources: &Sources, dir: &str) -> Vec<String> {
+pub fn module_files(sources: &Sources, dir: &str) -> Vec<String> {
     let entries = sources.list(dir).unwrap_or_default();
     (entries.iter())
         .filter(|e| !e.is_dir && is_source(&e.name) && e.name != CONFIG_FILE)

@@ -780,6 +780,9 @@ builds before this used other names for both, so scripts written for
 them need the new ones.
 `TEMPER_CXX_JOBS` sets how many compiles a C++ build runs at once,
 one per CPU, four at most, by default.
+`--timings`, for `build`, `test`, and `run`, prints how long each of
+the compiler's phases took, per library
+([the command line](../tools/cli.md#timings)).
 
 ## Fixes on Windows
 

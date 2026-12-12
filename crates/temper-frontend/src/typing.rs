@@ -36,6 +36,7 @@ use crate::core::{self, ROLE_MASK, ROLE_TYPE_PARAM};
 use crate::library::{Level, Message};
 use crate::scope::{ScopeId, SymbolId, SymbolKind};
 use crate::settle::{Fact, Settle};
+use crate::timings::Timer;
 use crate::types::{
     ANY_VALUE, BOOLEAN, FLOAT64, INT32, INT64, NEVER, NULL, Param, STRING, TypeData, TypeId, Types,
     UNKNOWN, VOID,
@@ -932,11 +933,16 @@ impl Settle {
 
     /// The type a type alias names, as `TestCase` in `export let TestCase
     /// = Pair<TestName, TestFun>` ([`Settle::alias_init`]). Not one that
-    /// names itself, even through others.
+    /// names itself, even through others: `symbol` is where a chain of
+    /// aliases ends ([`crate::scope::Scopes::type_symbol`]), so an alias
+    /// of a name here is in a cycle.
     fn alias_type(&mut self, symbol: SymbolId) -> TypeId {
         let Some(init) = self.alias_init(symbol) else {
             return UNKNOWN;
         };
+        if self.lib.tree.kind(init) == NodeKind::RightName {
+            return UNKNOWN;
+        }
         let decl = self.scopes.symbol(symbol).decl.unwrap();
         if self.typing.aliases.contains(&decl) {
             return UNKNOWN;
@@ -1098,9 +1104,12 @@ impl Settle {
     /// Reports type errors in each file, once declarations' types are
     /// known.
     pub(crate) fn check_types(&mut self) {
+        let timer = Timer::start();
         for root in self.round_roots() {
             self.check(root);
         }
+        timer.stop("check");
+        let timer = Timer::start();
         self.check_fields_first();
         self.check_definite_assignment();
         self.check_exports();
@@ -1116,7 +1125,10 @@ impl Settle {
                 self.check_members_exist(root, scope, &mut Vec::new());
             }
         }
+        timer.stop("later checks");
+        let timer = Timer::start();
         self.type_all_exprs();
+        timer.stop("record types");
     }
 
     /// Types and checks nodes a pass made once typing was done, those

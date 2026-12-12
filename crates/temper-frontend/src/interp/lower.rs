@@ -768,7 +768,7 @@ impl Lowering {
         let errors = self.errors.get_or_insert_with(|| {
             // Not type-only ones: ill-typed code runs on as written, as
             // in Kotlin's interpreter and dynamically typed backends.
-            (lib.diagnostics.iter())
+            (s.diagnostics())
                 .filter(|d| d.level == crate::library::Level::Error && !d.message.type_only())
                 .map(|d| ((d.span.start, d.span.end), d.message.text().into()))
                 .collect()

@@ -3,10 +3,17 @@
 //! or from a directory.
 
 use std::fs;
-use temper_frontend::library_tests::{TestOptions, parse_junit, test_dir, test_libraries};
+use temper_frontend::library::FileId;
+use temper_frontend::library_cache::LibraryCache;
+use temper_frontend::library_tests::{
+    Reported, TestOptions, own_tests_only, parse_junit, run_settled_tests, test_dir, test_libraries,
+};
+use temper_frontend::log::LogFormat;
 use temper_frontend::project::{Config, LibrarySources, find_libraries, load_library, work_root};
+use temper_frontend::settle::{Settled, settle};
 use temper_frontend::sources::Sources;
 use temper_frontend::stdlib;
+use temper_frontend::to_tmpl::to_tmpl;
 use temper_syntax::lex::SourceKind;
 
 /// A temporary directory, removed when dropped.
@@ -487,6 +494,475 @@ fn configs_are_not_imported() {
     let error = "/b/b.temper:1:12: error: ../a does not export symbol name\n";
     assert!(err.ends_with(error), "{err}");
     assert!(!err.contains("config.temper.md"), "{err}");
+}
+
+/// The library cache: `a` and `b` import `shared`, which has an error, a
+/// test, and a module of its own, and `b` imports `a`; `alone` imports
+/// nothing. Settled through one cache, in any order, each library's view
+/// gives the tmpl, modules, diagnostics, and test results it gets settled
+/// alone; without `alone`, each file is parsed (and so settled) once,
+/// and `alone`, which shares nothing, starts a new arena.
+#[test]
+fn shared_libraries_settle_once() {
+    let library = |name: &str| format!("    export let name = \"{name}\";\n");
+    let tree = write_tree(
+        "cache",
+        &[
+            ("a/config.temper.md", &library("a")),
+            (
+                "a/a.temper",
+                "let { one } = import(\"shared\");\n\
+                 let { JsonNull } = import(\"std/json\");\n\
+                 export let two(): Int { one() + 1 }\n",
+            ),
+            ("alone/config.temper.md", &library("alone")),
+            ("alone/alone.temper", "export let four = 4;\n"),
+            ("b/config.temper.md", &library("b")),
+            (
+                "b/b.temper",
+                "let { one } = import(\"shared\");\n\
+                 let { two } = import(\"a\");\n\
+                 export let three(): Int { one() + two() }\n\
+                 test(\"three\") { assert(three() == 3) }\n",
+            ),
+            ("shared/config.temper.md", &library("shared")),
+            (
+                "shared/shared.temper",
+                "let { half } = import(\"./more\");\n\
+                 export let one(): Int { half(2) }\n\
+                 let bad: String = 5;\n\
+                 test(\"one\") { assert(one() == 1) }\n",
+            ),
+            (
+                "shared/more/more.temper",
+                "export let half(x: Int): Int { x / 2 }\n",
+            ),
+        ],
+    );
+    let sources = Sources::standard();
+    let all = find_libraries(&sources, &tree.root, &Default::default());
+    let names: Vec<&str> = all.iter().map(|l| l.config.name.as_str()).collect();
+    assert_eq!(names, ["a", "alone", "b", "shared"]);
+    let ours = |paths: &[String]| -> Vec<String> {
+        (paths.iter())
+            .filter_map(|p| p.strip_prefix(&tree.root).map(String::from))
+            .collect()
+    };
+    let (a, alone, b, shared) = (&all[0], &all[1], &all[2], &all[3]);
+    let (rounds, paths) = settle_in_order(&sources, &all, &[a, b, shared]);
+    assert_eq!(
+        ours(&paths),
+        [
+            "/a/a.temper",
+            "/b/b.temper",
+            "/shared/more/more.temper",
+            "/shared/shared.temper",
+        ]
+    );
+    // a's round loaded shared's two modules, and b's round a's, so
+    // shared's had nothing left to add or settle.
+    let added = |name: &str| added_by(&rounds, name);
+    assert!(added("a").0 > 3, "{rounds:?}");
+    assert_eq!(added("b").0, 1, "{rounds:?}");
+    assert_eq!(added("shared"), (0, 0), "{rounds:?}");
+    // The other way round, the views are still as alone, rebuilt from
+    // the imports recorded as each file was loaded, `./more`'s among
+    // them: shared's round loads its two files and std's testing, for
+    // its test, and b's loads a, so a's has nothing left.
+    let (rounds, _) = settle_in_order(&sources, &all, &[shared, b, a]);
+    assert_eq!(added_by(&rounds, "shared").0, 3, "{rounds:?}");
+    assert_eq!(added_by(&rounds, "a"), (0, 0), "{rounds:?}");
+    // `alone` reuses nothing, so its arena holds only its own file; b,
+    // whose own files import nothing that arena holds, starts another.
+    let (rounds, paths) = settle_in_order(&sources, &all, &[a, alone, b]);
+    assert_eq!(rounds[1].1, 1, "{rounds:?}");
+    assert_eq!(
+        ours(&paths),
+        [
+            "/a/a.temper",
+            "/b/b.temper",
+            "/shared/more/more.temper",
+            "/shared/shared.temper",
+        ]
+    );
+    settle_as_alone(&sources, &all);
+}
+
+/// A library's round as [`settle_in_order`] records it: its name, and
+/// the files its view's arena holds and the steps its session has taken
+/// once it's settled.
+type Round = (String, usize, u64);
+
+/// The files and steps a library's round added, where every library
+/// shares the shared session.
+fn added_by(rounds: &[Round], name: &str) -> (usize, u64) {
+    let i = (rounds.iter()).position(|(n, _, _)| n == name).unwrap();
+    let (_, files, steps) = rounds[i];
+    match i.checked_sub(1) {
+        Some(before) => (files - rounds[before].1, steps - rounds[before].2),
+        None => (files, steps),
+    }
+}
+
+/// Settles each of `all` through one cache, in order, checking its view
+/// gives what settling it alone gives ([`summary`]); gives each one's
+/// round, and the paths of the files the last one's arena holds
+/// ([`arena_paths`]).
+fn settle_as_alone(sources: &Sources, all: &[LibrarySources]) -> (Vec<Round>, Vec<String>) {
+    let order: Vec<&LibrarySources> = all.iter().collect();
+    settle_in_order(sources, all, &order)
+}
+
+/// [`settle_as_alone`], settling the libraries in `order`.
+fn settle_in_order(
+    sources: &Sources,
+    all: &[LibrarySources],
+    order: &[&LibrarySources],
+) -> (Vec<Round>, Vec<String>) {
+    let mut cache = LibraryCache::new();
+    let mut rounds = Vec::new();
+    let mut paths = Vec::new();
+    for &library in order {
+        let name = &library.config.name;
+        let mut alone = settle(load_library(sources, library, all).unwrap());
+        own_tests_only(&mut alone.modules, &alone.library, library, all);
+        let (shared, steps, arena) = cache
+            .with_settled(sources, library, all, |s| {
+                (summary(s, name), s.steps, arena_paths(&s.library))
+            })
+            .unwrap();
+        assert_eq!(shared, summary(&alone, name), "{name}");
+        rounds.push((name.clone(), arena.len(), steps));
+        paths = arena;
+    }
+    (rounds, paths)
+}
+
+/// The paths of the files an arena holds, each once, sorted.
+fn arena_paths(lib: &temper_frontend::library::Library) -> Vec<String> {
+    let mut paths: Vec<String> = lib.files.iter().map(|f| f.path.clone()).collect();
+    let count = paths.len();
+    paths.sort();
+    paths.dedup();
+    assert_eq!(paths.len(), count, "{paths:?}");
+    paths
+}
+
+/// A library's diagnostics, as commands report them, unsorted: `b`,
+/// with an expansion error and a type error in each of two files,
+/// imports `a`, and gives the same text from the cache, after `a`'s
+/// round, as settled alone, each through a fresh [`Reported`].
+#[test]
+fn shared_diagnostics_in_order() {
+    let library = |name: &str| format!("    export let name = \"{name}\";\n");
+    let tree = write_tree(
+        "cache-diagnostics",
+        &[
+            ("a/config.temper.md", &library("a")),
+            ("a/a.temper", "export let one(): Int { 1 }\n"),
+            ("b/config.temper.md", &library("b")),
+            (
+                "b/b.temper",
+                "let { one } = import(\"a\");\n\
+                 let x: String = one();\n\
+                 export let y = missing;\n",
+            ),
+            (
+                "b/c.temper",
+                "export let z: Boolean = 2;\nlet w = alsoMissing + 1;\n",
+            ),
+        ],
+    );
+    let sources = Sources::standard();
+    let all = find_libraries(&sources, &tree.root, &Default::default());
+    let b = &all[1];
+    let text = |s: &Settled| Reported::new(false).new_diagnostics(s, b, &all, LogFormat::Text);
+    let alone = text(&settle(load_library(&sources, b, &all).unwrap()));
+    let mut cache = LibraryCache::new();
+    cache.with_settled(&sources, &all[0], &all, |_| ()).unwrap();
+    let shared = cache.with_settled(&sources, b, &all, text).unwrap();
+    assert_eq!(alone.matches(": error: ").count(), 4, "{alone}");
+    assert_eq!(shared, alone);
+}
+
+/// A library whose first files import nothing, but a later one imports a
+/// library settled before, still shares its arena; one that imports only
+/// std starts another.
+#[test]
+fn later_imports_share_the_arena() {
+    let library = |name: &str| format!("    export let name = \"{name}\";\n");
+    let tree = write_tree(
+        "later-imports",
+        &[
+            ("a/config.temper.md", &library("a")),
+            ("a/a.temper", "export let one = 1;\n"),
+            ("b/config.temper.md", &library("b")),
+            ("b/b1.temper", "export let two = 2;\n"),
+            (
+                "b/b2.temper",
+                "let { one } = import(\"../a\");\nexport let three = one + two;\n",
+            ),
+            ("c/config.temper.md", &library("c")),
+            (
+                "c/c.temper",
+                "let { JsonNull } = import(\"std/json\");\nexport let n = new JsonNull();\n",
+            ),
+        ],
+    );
+    let sources = Sources::standard();
+    let all = find_libraries(&sources, &tree.root, &Default::default());
+    let (rounds, _) = settle_in_order(&sources, &all, &[&all[0], &all[1]]);
+    assert_eq!(added_by(&rounds, "b").0, 2, "{rounds:?}");
+    let (_, paths) = settle_as_alone(&sources, &all);
+    let ours: Vec<&str> = (paths.iter())
+        .filter_map(|p| p.strip_prefix(&tree.root))
+        .collect();
+    assert_eq!(ours, ["/c/c.temper"]);
+}
+
+/// A library's view gives only its modules' diagnostics, not those of
+/// another library settled before it in the same arena: `b` imports
+/// nothing, and a fresh [`Reported`] finds nothing in its view after
+/// `a`'s round found an error.
+#[test]
+fn views_give_their_own_diagnostics() {
+    let library = |name: &str| format!("    export let name = \"{name}\";\n");
+    let tree = write_tree(
+        "view-diagnostics",
+        &[
+            ("a/config.temper.md", &library("a")),
+            ("a/a.temper", "export let x: String = 1;\n"),
+            ("b/config.temper.md", &library("b")),
+            ("b/b.temper", "export let y = 2;\n"),
+        ],
+    );
+    let sources = Sources::standard();
+    let all = find_libraries(&sources, &tree.root, &Default::default());
+    let mut cache = LibraryCache::new();
+    let text = |s: &Settled, library| {
+        Reported::new(false).new_diagnostics(s, library, &all, LogFormat::Text)
+    };
+    let a = cache.with_settled(&sources, &all[0], &all, |s| text(s, &all[0]));
+    assert_eq!(a.unwrap().matches(": error: ").count(), 1);
+    let b = cache.with_settled(&sources, &all[1], &all, |s| {
+        (text(s, &all[1]), s.diagnostics().count())
+    });
+    assert_eq!(b.unwrap(), (String::new(), 0));
+}
+
+/// A module's tests run in source order, by file then position, however
+/// its rounds go: `md`'s `a.temper` imports `core`, which waits on it
+/// alone but not once `core`'s round settled it, while `b.temper` and
+/// `c.temper` import nothing, and `c.temper`'s test needs `a.temper`'s
+/// export. Settled after `core` or alone, `md` gives the same view.
+#[test]
+fn tests_in_source_order() {
+    let library = |name: &str| format!("    export let name = \"{name}\";\n");
+    let tree = write_tree(
+        "test-order",
+        &[
+            ("core/config.temper.md", &library("core")),
+            ("core/core.temper", "export let one(): Int { 1 }\n"),
+            ("md/config.temper.md", &library("md")),
+            (
+                "md/a.temper",
+                "let { one } = import(\"../core\");\n\
+                 export let two(): Int { one() + 1 }\n\
+                 test(\"a1\") { assert(two() == 2) }\n\
+                 test(\"a2\") { assert(one() == 1) }\n",
+            ),
+            ("md/b.temper", "test(\"b\") { assert(true) }\n"),
+            (
+                "md/c.temper",
+                "export let four(): Int { two() + two() }\n\
+                 test(\"c\") { assert(four() == 4) }\n",
+            ),
+        ],
+    );
+    let sources = Sources::standard();
+    let all = find_libraries(&sources, &tree.root, &Default::default());
+    let names: Vec<&str> = all.iter().map(|l| l.config.name.as_str()).collect();
+    assert_eq!(names, ["core", "md"]);
+    settle_as_alone(&sources, &all);
+    let mut cache = LibraryCache::new();
+    let results = cache
+        .with_settled(&sources, &all[1], &all, |s| run_settled_tests(s, None))
+        .unwrap();
+    let order: Vec<&str> = (results.results.iter()).map(|(n, _)| n.as_str()).collect();
+    assert_eq!(order, ["a1", "a2", "b", "c"]);
+}
+
+/// On a thread with room for settling std's and core's sources.
+fn with_room<R: Send + 'static>(f: impl FnOnce() -> R + Send + 'static) -> R {
+    std::thread::Builder::new()
+        .stack_size(64 << 20)
+        .spawn(f)
+        .unwrap()
+        .join()
+        .unwrap()
+}
+
+/// Core and std, as the libraries built (copies of the built-in ones, as
+/// editors write), go through the cache as other libraries do, and
+/// settle as they do alone; a library beside them still imports the
+/// built-in std, not the copy.
+#[test]
+fn core_and_std_settle_as_alone() {
+    with_room(|| {
+        let mut files: Vec<(String, String)> = vec![
+            ("w/core/config.temper.md".into(), CORE_CONFIG.into()),
+            (
+                "w/user/config.temper.md".into(),
+                "    export let name = \"user\";\n".into(),
+            ),
+            (
+                "w/user/user.temper".into(),
+                "let { JsonNull } = import(\"std/json\");\n\
+                 export let n: JsonNull = new JsonNull();\n\
+                 test(\"n\") { assert(true) }\n"
+                    .into(),
+            ),
+        ];
+        for (path, text) in temper_frontend::corelib::SOURCES {
+            files.push((format!("w/core/{path}"), text.to_string()));
+        }
+        for (path, text) in stdlib::FILES {
+            files.push((format!("w/std/{path}"), text.to_string()));
+        }
+        let files: Vec<(&str, &str)> = (files.iter())
+            .map(|(p, t)| (p.as_str(), t.as_str()))
+            .collect();
+        let sources = Sources::memory(&files);
+        let all = find_libraries(&sources, "w", &Default::default());
+        let names: Vec<&str> = all.iter().map(|l| l.config.name.as_str()).collect();
+        assert_eq!(names, ["temper-core", "std", "user"]);
+        let (_, paths) = settle_as_alone(&sources, &all);
+        assert!(paths.iter().any(|p| p == "-std-/json/json.temper.md"));
+        assert!(
+            paths
+                .iter()
+                .all(|p| p.starts_with("-std-/") || p.starts_with("w/user/")),
+            "{paths:?}"
+        );
+    });
+}
+
+/// A library whose directory has a file its ignore file leaves out
+/// settles as it does alone, without that file, while a library that
+/// imports it gets the whole directory, as an import loads it.
+#[test]
+fn ignored_files_settle_as_alone() {
+    let library = |name: &str| format!("    export let name = \"{name}\";\n");
+    let tree = write_tree(
+        "ignored",
+        &[
+            (".git/HEAD", ""),
+            (".gitignore", "/a/skip.temper\n"),
+            ("a/config.temper.md", &library("a")),
+            ("a/a.temper", "export let one = 1;\n"),
+            ("a/skip.temper", "export let two = 2;\n"),
+            ("user/config.temper.md", &library("user")),
+            (
+                "user/user.temper",
+                "let { one, two } = import(\"a\");\n\
+                 export let three = one + two;\n\
+                 test(\"three\") { assert(three == 3) }\n",
+            ),
+        ],
+    );
+    let sources = Sources::standard();
+    let all = find_libraries(&sources, &tree.root, &Default::default());
+    let names: Vec<&str> = all.iter().map(|l| l.config.name.as_str()).collect();
+    assert_eq!(names, ["a", "user"]);
+    assert_eq!(all[0].files.len(), 1, "{:?}", all[0].files);
+    settle_as_alone(&sources, &all);
+    let (passed, out, err) = test(&tree.root);
+    assert_eq!(err, "", "{out}");
+    assert!(passed, "{out}");
+}
+
+/// std's own program, settled after a library's round loaded some of
+/// its modules, is the one its modules settled alone give; so is
+/// [`stdlib::program`]'s; and each std file is loaded once.
+#[test]
+fn std_program_shares_the_cache() {
+    let library = |name: &str| format!("    export let name = \"{name}\";\n");
+    let tree = write_tree(
+        "std-program",
+        &[
+            ("a/config.temper.md", &library("a")),
+            (
+                "a/a.temper",
+                "let { JsonNull } = import(\"std/json\");\nexport let n = new JsonNull();\n",
+            ),
+        ],
+    );
+    let root = tree.root.clone();
+    with_room(move || {
+        let sources = Sources::standard();
+        // As std's program was settled before it shared the cache.
+        let mut library = temper_frontend::library::Library::new();
+        for module in stdlib::MODULES {
+            let path = format!("{}/{module}/{module}.temper.md", stdlib::DIR);
+            let text = sources.read(&path).unwrap();
+            library.add_file(&path, &text, SourceKind::Markdown);
+        }
+        temper_frontend::project::load_imports(&sources, &mut library);
+        let mut alone = to_tmpl(&settle(library), "std").unwrap();
+        let all = find_libraries(&sources, &root, &Default::default());
+        let mut cache = LibraryCache::new();
+        cache.with_settled(&sources, &all[0], &all, |_| ()).unwrap();
+        let shared = stdlib::program_in(&mut cache, &sources, &all)
+            .unwrap()
+            .unwrap();
+        alone.library.version = shared.library.version.clone();
+        alone.metadata = shared.metadata.clone();
+        let text = temper_tmpl::text::write;
+        assert_eq!(text(&shared), text(&alone));
+        assert_eq!(text(&stdlib::program(&sources).unwrap()), text(&alone));
+        // In the session the library's round grew, as its view, which
+        // adds nothing now, shows.
+        let paths = cache.with_settled(&sources, &all[0], &all, |s| arena_paths(&s.library));
+        let paths = paths.unwrap();
+        assert!(
+            paths.iter().any(|p| p.ends_with("/a/a.temper")),
+            "{paths:?}"
+        );
+        let json = (paths.iter())
+            .filter(|p| p.starts_with("-std-/json/"))
+            .count();
+        assert_eq!(json, 1, "{paths:?}");
+    });
+}
+
+/// What a library's settled view gives: its tmpl, its modules in the
+/// order they run, the diagnostics in its modules' files, sorted, and
+/// its tests' results on the interpreter.
+fn summary(s: &Settled, name: &str) -> (String, Vec<String>, Vec<String>, String) {
+    let lib = &s.library;
+    let program = match to_tmpl(s, name) {
+        Ok(program) => temper_tmpl::text::write(&program),
+        Err(e) => e.to_string(),
+    };
+    let dirs = (s.modules.iter())
+        .map(|m| lib.modules[m.id.0 as usize].dir.clone())
+        .collect();
+    let files: Vec<FileId> = (s.modules.iter())
+        .flat_map(|m| lib.modules[m.id.0 as usize].files.clone())
+        .collect();
+    let mut diagnostics: Vec<String> = (lib.diagnostics.iter())
+        .filter_map(|d| {
+            let (file, start) = lib.locate(d.span.start);
+            files.contains(&file).then(|| {
+                let path = &lib.files[file.0 as usize].path;
+                format!("{path}:{start}: {}", d.message.text())
+            })
+        })
+        .collect();
+    diagnostics.sort();
+    let tests = run_settled_tests(s, None);
+    let results = format!("{:?} {:?}", tests.results, tests.failure);
+    (program, dirs, diagnostics, results)
 }
 
 /// `import("..")` and `import(".")` are relative, as `../` and `./`

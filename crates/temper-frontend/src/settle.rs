@@ -35,8 +35,9 @@ use crate::builtins::Builtin;
 use crate::core;
 use crate::engine::{Engine, ItemId, Next};
 use crate::extensions::StaticExtension;
-use crate::library::{Level, Library, Message, ModuleId};
+use crate::library::{Diagnostic, Level, Library, Message, ModuleId};
 use crate::scope::{BUILTINS, Lookup, ScopeId, ScopeKind, Scopes, SymbolId, SymbolKind};
+use crate::timings::Timer;
 use crate::typing::Typing;
 use std::collections::{BTreeMap, HashMap, HashSet};
 use temper_syntax::ast::{Builtin as SyntaxBuiltin, Value};
@@ -100,10 +101,31 @@ pub struct Settled {
     pub scopes: Scopes,
     /// Its modules in the order they run, each after those it imports.
     pub modules: Vec<SettledModule>,
-    /// Steps the loop took.
+    /// Steps the loop took: in a view of a session that grows
+    /// ([`Incremental`](incremental::Incremental)), all its rounds' so
+    /// far, not only the view's.
     pub steps: u64,
     /// Declarations' and expressions' types, as far as they're known.
     pub typing: Typing,
+}
+
+impl Settled {
+    /// The diagnostics in its modules' files, or in none, in the order
+    /// found: in an arena several libraries share
+    /// ([`crate::library_cache`]), not those of other modules.
+    pub fn diagnostics(&self) -> impl Iterator<Item = &Diagnostic> {
+        let lib = &self.library;
+        let mut in_view = vec![false; lib.files.len()];
+        for m in &self.modules {
+            for file in &lib.modules[m.id.0 as usize].files {
+                in_view[file.0 as usize] = true;
+            }
+        }
+        (lib.diagnostics.iter()).filter(move |d| {
+            let file = lib.locate(d.span.start).0;
+            in_view.get(file.0 as usize).is_none_or(|&v| v)
+        })
+    }
 }
 
 /// A module's scope, and its top-level statements in the order they run
@@ -124,16 +146,22 @@ pub struct SettledModule {
 
 /// Settles a library's files.
 pub fn settle(library: Library) -> Settled {
+    let timer = Timer::start();
     let mut s = Settle::new(library);
     for m in 0..s.lib.modules.len() {
         s.queue_module(ModuleId(m as u32));
     }
+    timer.stop("set up");
     let typed = s.settle_round();
+    let timer = Timer::start();
     let mut modules = s.settled_modules();
+    timer.stop("order");
     // Tagged strings' contexts worked out at compile time, once the tree
     // is typed and ordered so it can run.
     if typed {
+        let timer = Timer::start();
         s.optimize_autoescaping(&mut modules);
+        timer.stop("autoescape");
     }
     Settled {
         steps: s.engine.steps(),
@@ -175,7 +203,7 @@ impl Settle {
             tests: Vec::new(),
             test_runners: Vec::new(),
             assert_messages: Vec::new(),
-            passed: Vec::new(),
+            passed: HashMap::new(),
             removed: HashSet::new(),
             object_literals: BTreeMap::new(),
             typing: Typing::default(),
@@ -229,12 +257,17 @@ impl Settle {
     /// the step budget ran out.
     fn settle_round(&mut self) -> bool {
         let mut typed = false;
-        if self.run() {
+        if self.timed_run("expand") {
+            let timer = Timer::start();
             self.drop_dead_branches();
+            self.scopes.end_aliases(&self.lib.tree);
             self.queue_typing();
-            if self.run() {
+            timer.stop("between rounds");
+            if self.timed_run("type") {
                 self.check_types();
+                let timer = Timer::start();
                 self.settle_assert_messages();
+                timer.stop("assert messages");
                 typed = true;
             }
         }
@@ -242,7 +275,31 @@ impl Settle {
         self.decide_object_literals_left();
         #[cfg(debug_assertions)]
         self.check_reads();
+        debug_assert!(self.scopes.alias_ends_hold(&self.lib.tree));
         typed
+    }
+
+    /// [`Settle::run`], timed as a phase with its steps and the items it
+    /// forced.
+    fn timed_run(&mut self, phase: &str) -> bool {
+        let timer = Timer::start();
+        let (steps, forced) = (self.engine.steps(), self.engine.forced());
+        let settled = self.run();
+        timer.stop_counting(phase, || {
+            vec![
+                ("steps", self.engine.steps() - steps),
+                ("forced", self.engine.forced() - forced),
+            ]
+        });
+        settled
+    }
+
+    /// Frees a finished round's items, keeping what they settled, so a
+    /// session that grows holds no more than one round's.
+    pub(crate) fn forget_done(&mut self) {
+        if self.engine.forget_done() {
+            self.work = Vec::new();
+        }
     }
 
     /// The roots of the files this round settles: all of them, but for
@@ -353,8 +410,8 @@ pub(crate) struct Settle {
     /// shown ([`Settle::settle_assert_messages`]).
     pub(crate) assert_messages: Vec<(NodeId, NodeId)>,
     /// Lookups that resolved past a scope that wasn't complete yet, as a
-    /// statement's macro name or when forced: the scope, name and use.
-    passed: Vec<(ScopeId, NameId, Span)>,
+    /// statement's macro name or when forced: the uses, by scope and name.
+    passed: HashMap<(ScopeId, NameId), Vec<Span>>,
     /// Statements to drop from their blocks, like comments.
     removed: HashSet<NodeId>,
     /// Object literals without `class: C` whose class isn't decided yet,
@@ -445,7 +502,7 @@ impl Settle {
                         | Work::Type { decl: node }
                         | Work::ObjectLiteral { call: node, .. } => node,
                     };
-                    let steps = self.engine.steps();
+                    let steps = self.engine.round_steps();
                     self.lib.report(
                         Level::Error,
                         Message::OutOfSteps(steps),
@@ -722,12 +779,7 @@ impl Settle {
         if self.exports.remove(&let_node) && kind == SymbolKind::TopLevel {
             self.scopes.export(b);
         }
-        let uses: Vec<Span> = self
-            .passed
-            .iter()
-            .filter(|(s, n, _)| *s == scope && *n == name)
-            .map(|&(_, _, span)| span)
-            .collect();
+        let uses = self.passed.get(&(scope, name)).cloned().unwrap_or_default();
         let visible_from = self.scopes.symbol(b).visible_from;
         let uses = uses.into_iter().filter(|span| span.start >= visible_from);
         for span in uses {
@@ -741,11 +793,20 @@ impl Settle {
     /// and otherwise in the order they were loaded. A cycle breaks where it's
     /// entered, as for top-level statements.
     fn run_order(&self) -> Vec<ModuleId> {
+        self.run_order_from((0..self.modules.len() as u32).map(ModuleId))
+    }
+
+    /// [`Settle::run_order`] for the modules `starts` gives, in that
+    /// order, with those they import.
+    pub(crate) fn run_order_from(
+        &self,
+        starts: impl IntoIterator<Item = ModuleId>,
+    ) -> Vec<ModuleId> {
         let count = self.modules.len();
         let mut entered = vec![false; count];
         let mut order = Vec::with_capacity(count);
         let mut walk: Vec<(ModuleId, usize)> = Vec::new();
-        for start in 0..count as u32 {
+        for ModuleId(start) in starts {
             if entered[start as usize] {
                 continue;
             }
@@ -821,7 +882,7 @@ impl Settle {
         let span = self.lib.tree.span(node);
         for s in skipped {
             if found_in != Some(s) {
-                self.passed.push((s, name, span));
+                self.passed.entry((s, name)).or_default().push(span);
             }
         }
         if let Lookup::Found(b) = result {

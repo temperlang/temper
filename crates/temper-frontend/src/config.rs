@@ -156,6 +156,7 @@ pub fn settle_configs(texts: &[&str], classes: &Classes) -> Vec<Said> {
 fn settle_anew(texts: &[&str], classes: &Classes) -> Vec<Said> {
     #[cfg(test)]
     RUNS.with(|runs| runs.set(runs.get() + 1));
+    let _configs = crate::timings::library("configs");
     let mut lib = Library::new();
     let names: Vec<&str> = classes.types.iter().map(|t| t.class).collect();
     let prelude = (!names.is_empty()).then(|| {
@@ -227,7 +228,7 @@ fn settle_anew(texts: &[&str], classes: &Classes) -> Vec<Said> {
         let span = s.library.tree.span(node);
         errors().any(|d| span.start <= d.span.start && d.span.end <= span.end)
     };
-    let (session, failed) = Session::new_each(&s, CONFIG_FUEL);
+    let (session, failed) = crate::timings::time("run", || Session::new_each(&s, CONFIG_FUEL));
     let reader = Reader {
         s: &s,
         classes,

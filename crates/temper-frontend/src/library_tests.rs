@@ -15,14 +15,13 @@
 use crate::config::Classes;
 use crate::ignore::IgnoreFile;
 use crate::interp::{TEST_FUEL, run_tests};
-use crate::library::Diagnostic;
-use crate::library::Level;
-use crate::log::{LogFormat, Pos, Value, record, write_json_diagnostic, write_json_diagnostics};
+use crate::library::{Diagnostic, Level, Library};
+use crate::library_cache::LibraryCache;
+use crate::log::{LogFormat, Pos, Value, record, write_json_diagnostic};
 use crate::project::{
-    CONFIG_FILE, LibrarySources, duplicate_names, find_libraries_ignoring, library_of,
-    load_library, work_root,
+    CONFIG_FILE, LibrarySources, duplicate_names, find_libraries_ignoring, library_of, work_root,
 };
-use crate::settle::{Settled, settle};
+use crate::settle::{Settled, SettledModule};
 use crate::sources::Sources;
 use std::collections::HashSet;
 use std::io::Write;
@@ -98,6 +97,7 @@ pub fn test_libraries(
     )?;
     let mut ok = true;
     let mut reported = Reported::new(options.verbose);
+    let mut cache = LibraryCache::new();
     for library in &libraries {
         if options
             .library
@@ -105,7 +105,13 @@ pub fn test_libraries(
         {
             continue;
         }
-        let (tests, settled) = match test_library(sources, library, &libraries, options.fuel) {
+        let _name = crate::timings::library(&library.config.name);
+        let tested = cache.with_settled(sources, library, &libraries, |settled| {
+            let tests = run_settled_tests(settled, options.fuel);
+            let diagnostics = reported.new_diagnostics(settled, library, &libraries, options.log);
+            (tests, diagnostics)
+        });
+        let (tests, diagnostics) = match tested {
             Ok(tested) => tested,
             Err(message) => {
                 problem(options.log, err, "LibraryUnreadable", &message, &[]);
@@ -113,7 +119,6 @@ pub fn test_libraries(
                 continue;
             }
         };
-        let diagnostics = reported.new_diagnostics(&settled, library, &libraries, options.log);
         let _ = err.write_all(diagnostics.as_bytes());
         let failed = tests.failure.is_some() || tests.results.iter().any(|(_, f)| f.is_some());
         if json {
@@ -260,47 +265,29 @@ pub struct LibraryTests {
     pub steps: Vec<(String, u64)>,
     /// How the run failed, if it stopped before the tests finished.
     pub failure: Option<String>,
-    /// The library's diagnostics, a line each, with file, line and column.
-    pub diagnostics: String,
-    /// The same as JSON records ([`crate::log`]).
-    pub json_diagnostics: String,
-    /// How many of those are errors.
-    pub errors: usize,
 }
 
-/// Settles a library, with the modules it imports from the libraries in
-/// `all`, and runs its tests, each with `fuel` steps if given, giving
-/// them and the settled library. The error names a file that can't be
-/// read.
-pub fn test_library(
-    sources: &Sources,
+/// Leaves a library's settled modules only its own tests, not those of
+/// libraries it imports, for running them.
+pub fn own_tests_only(
+    modules: &mut [SettledModule],
+    settled: &Library,
     library: &LibrarySources,
     all: &[LibrarySources],
-    fuel: Option<u64>,
-) -> Result<(LibraryTests, Settled), String> {
-    let mut settled = settle(load_library(sources, library, all)?);
-    // Only the library's own tests, not those of libraries it imports.
-    for module in &mut settled.modules {
-        let dir = &settled.library.modules[module.id.0 as usize].dir;
+) {
+    for module in modules {
+        let dir = &settled.modules[module.id.0 as usize].dir;
         if library_of(all, dir).is_some_and(|l| l.root != library.root) {
             module.tests = None;
         }
     }
-    Ok((run_settled_tests(&settled, fuel), settled))
 }
 
 /// Runs a settled library's tests, those of its modules that still have
-/// them, as [`test_library`] and the web playground do. With `fuel`, the
+/// them, as [`test_libraries`] and the web playground do. With `fuel`, the
 /// top-level code and each test may take that many evaluation steps; a
 /// test that runs out fails alone.
 pub fn run_settled_tests(settled: &Settled, fuel: Option<u64>) -> LibraryTests {
-    let mut diagnostics = String::new();
-    write_located_diagnostics(settled, &mut diagnostics);
-    let mut json_diagnostics = String::new();
-    write_json_diagnostics(settled, &mut json_diagnostics);
-    let errors = (settled.library.diagnostics.iter())
-        .filter(|d| d.level == Level::Error)
-        .count();
     let defined = settled
         .modules
         .iter()
@@ -329,9 +316,6 @@ pub fn run_settled_tests(settled: &Settled, fuel: Option<u64>) -> LibraryTests {
         output,
         steps: run.test_steps,
         failure: run.failure,
-        diagnostics,
-        json_diagnostics,
-        errors,
     }
 }
 
@@ -378,7 +362,7 @@ fn attribute(tag: &str, name: &str) -> Option<String> {
 /// Diagnostics as `path:line:column: level: message`, a line each, with
 /// the column in characters, both from 1.
 pub fn write_located_diagnostics(s: &Settled, out: &mut String) {
-    for d in &s.library.diagnostics {
+    for d in s.diagnostics() {
         write_located_diagnostic(s, d, out);
     }
 }
@@ -438,7 +422,7 @@ impl Reported {
     ) -> String {
         let mut text = self.config_problems(library, log);
         let lib = &settled.library;
-        for d in &lib.diagnostics {
+        for d in settled.diagnostics() {
             if d.level == Level::Hint && !self.hints {
                 continue;
             }

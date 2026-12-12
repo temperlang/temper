@@ -4,13 +4,13 @@
 //! (docs/tools/cli.md):
 //!
 //!     temper build [-w DIR] [-ign FILE] [-o DIR] [-b BACKEND]... [--no-connected]
-//!                   [-v] [--logformat text|json] [--std DIR]
+//!                   [-v] [--logformat text|json] [--std DIR] [--timings]
 //!     temper test [-w DIR | DIR] [-ign FILE] [--library NAME] [-b interp|BACKEND]...
 //!                  [--fuel N|none] [--timeout S|none] [--no-connected] [--clean] [-v]
-//!                  [--logformat text|json] [--std DIR]
+//!                  [--logformat text|json] [--std DIR] [--timings]
 //!     temper run --library NAME -b interp|BACKEND [-w DIR] [-ign FILE] [-o DIR]
 //!                 [--timeout S|none] [--no-connected] [--clean] [-v] [--logformat text|json]
-//!                 [--std DIR]
+//!                 [--std DIR] [--timings]
 //!     temper repl [-w DIR] [-ign FILE] [-e CODE]... [--separator newline|semisemi|eof]
 //!                  [--prompt normal|hide] [--fuel N|none] [-v] [--std DIR]
 //!     temper init [-o DIR]
@@ -49,6 +49,8 @@
 //!   ([`temper_syntax::fmt`]).
 //! - `serve`, or `lsp`, serves an editor over stdio as a language server
 //!   ([`temper_lsp`]); Kotlin's `--port` says that it's stdio only.
+//! - `--timings`, for `build`, `test`, and `run`, prints each phase's
+//!   time per library to stderr at the end ([`temper_frontend::timings`]).
 //! - `version`, `license`, and `licenses` are about tempest itself; the
 //!   last lists the crates built into it, from a file that a test keeps
 //!   current (`tests/licenses.rs`).
@@ -133,7 +135,7 @@ fn run_command(args: &[String]) -> u8 {
         print!("{}", help::command(name).unwrap_or_default());
         return 0;
     }
-    match name.as_str() {
+    let code = match name.as_str() {
         "build" => build_command(rest),
         "test" => test_command(rest),
         "run" => run_library(rest),
@@ -161,7 +163,12 @@ fn run_command(args: &[String]) -> u8 {
             eprint!("{}", help::overview());
             USAGE
         }
+    };
+    // `--timings`' table, once the command's done.
+    if let Some(table) = temper_frontend::timings::report() {
+        eprint!("{table}");
     }
+    code
 }
 
 /// What a command that isn't in tempest yet says, with what to do
@@ -204,7 +211,7 @@ struct Flags {
 
 /// Each option: its long name, its short one if any, and whether it
 /// takes a value.
-const OPTIONS: [(&str, Option<&str>, bool); 21] = [
+const OPTIONS: [(&str, Option<&str>, bool); 22] = [
     ("std", None, true),
     ("workroot", Some("w"), true),
     ("ignorefile", Some("ign"), true),
@@ -225,6 +232,7 @@ const OPTIONS: [(&str, Option<&str>, bool); 21] = [
     ("color", None, true),
     ("no-history", None, false),
     ("no-workroot", None, false),
+    ("timings", None, false),
     ("check", None, false),
 ];
 
@@ -297,6 +305,9 @@ fn parse(command: &str, args: &[String], allowed: &[&str], positional: usize) ->
             "clean" => flags.clean = true,
             "no-history" => flags.no_history = true,
             "no-workroot" => flags.no_workroot = true,
+            // Phases are timed from here on, on this thread, and the
+            // table printed when the command's done (`run_command`).
+            "timings" => temper_frontend::timings::enable(),
             "check" => flags.check = true,
             "verbose" => flags.verbose = true,
             "logformat" => match LogFormat::named(&value) {
@@ -394,6 +405,7 @@ fn build_command(args: &[String]) -> u8 {
         "output-directory",
         "backend",
         "no-connected",
+        "timings",
         "verbose",
         "logformat",
     ];
@@ -446,6 +458,7 @@ fn test_command(args: &[String]) -> u8 {
         "library",
         "backend",
         "no-connected",
+        "timings",
         "clean",
         "verbose",
         "logformat",
@@ -597,6 +610,7 @@ fn run_library(args: &[String]) -> u8 {
         "ignorefile",
         "output-directory",
         "no-connected",
+        "timings",
         "clean",
         "verbose",
         "logformat",

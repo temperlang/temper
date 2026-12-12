@@ -87,41 +87,34 @@ pub fn renamed(path: &str, name: &str) -> Option<&'static str> {
     found.map(|&(_, export, _)| export)
 }
 
-/// std as a library of its own, its modules named in `modules` (as
-/// [`MODULES`] names them) loaded from `sources`, with what they import,
-/// ready to settle and translate as the library `std`.
-pub fn library(sources: &crate::sources::Sources, modules: &[&str]) -> crate::library::Library {
-    let mut library = crate::library::Library::new();
-    for module in modules {
-        let path = format!("{DIR}/{module}/{module}.temper.md");
-        if let Ok(text) = sources.read(&path) {
-            library.add_file(&path, &text, crate::project::source_kind(&path));
-        }
-    }
-    crate::project::load_imports(sources, &mut library);
-    library
-}
-
 /// std's [`MODULES`] as one tmpl program, the library `std`, at the
-/// version its config gives; or what isn't covered yet. Its `@connected`
-/// members keep their Temper bodies: each backend connects those its own
-/// table has and translates the rest (notes/tmpl/open-questions.md, 48).
-pub fn program(
-    sources: &crate::sources::Sources,
-) -> Result<temper_tmpl::Program, crate::to_tmpl::NotYet> {
-    program_of(sources, &MODULES)
+/// version its config gives; or a file that can't be read, or what isn't
+/// covered yet. Its `@connected` members keep their Temper bodies: each
+/// backend connects those its own table has and translates the rest
+/// (notes/tmpl/open-questions.md, 48).
+pub fn program(sources: &crate::sources::Sources) -> Result<temper_tmpl::Program, String> {
+    let cache = &mut crate::library_cache::LibraryCache::new();
+    let program = program_in(cache, sources, &[])?;
+    program.map_err(|e| e.to_string())
 }
 
-/// [`program`] with only some of std's modules (and what they import),
-/// for a backend that translates only those so far; its declarations'
-/// names are those [`program`]'s naming gives, since naming is by module
-/// and class.
-pub fn program_of(
+/// [`program`], settled in `cache`, which the libraries in `all` share,
+/// so std's modules they import already settled aren't again
+/// ([`LibraryCache::with_std`](crate::library_cache::LibraryCache::with_std)).
+/// The error names a file that can't be read; the program, or what
+/// isn't covered yet, is inside.
+pub fn program_in(
+    cache: &mut crate::library_cache::LibraryCache,
     sources: &crate::sources::Sources,
-    modules: &[&str],
-) -> Result<temper_tmpl::Program, crate::to_tmpl::NotYet> {
-    let settled = crate::settle::settle(library(sources, modules));
-    let mut program = crate::to_tmpl::to_tmpl(&settled, "std")?;
+    all: &[crate::project::LibrarySources],
+) -> Result<Result<temper_tmpl::Program, crate::to_tmpl::NotYet>, String> {
+    let _std = crate::timings::library("std");
+    let program = cache.with_std(sources, all, |settled| {
+        crate::to_tmpl::to_tmpl(settled, "std")
+    })?;
+    let Ok(mut program) = program else {
+        return Ok(program);
+    };
     program.library.version = crate::to_tmpl::std_version();
     // Its config's metadata, for its package files, as Kotlin's.
     if let Ok(text) = sources.read(&format!("{DIR}/config.temper.md")) {
@@ -132,7 +125,7 @@ pub fn program_of(
         };
         program.metadata = vec![("std".to_string(), metadata)];
     }
-    Ok(program)
+    Ok(Ok(program))
 }
 
 #[cfg(test)]

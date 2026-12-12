@@ -191,10 +191,10 @@ to `'static`).
 
 **Cons:** the source's own imports of std's modules are loaded into its
 library and settled with it on every compile (`load_imports` in
-`analyze_into`), as in every other tool: the same root as imported
-libraries settling again in each importer
-([page 7's detail](07-cli.md#each-library-settled-on-its-own-with-what-it-imports)).
-The library cache would fix both.
+`analyze_into`), as `run` and the language server do. `build` and
+`test` share one arena across libraries
+([page 7's detail](07-cli.md#each-library-settled-once-shared-with-what-imports-it)); the playground compiles one source,
+so it would gain only from keeping std settled between compiles.
 
 ### Limits: fuel, a stale timer, a fresh instance
 

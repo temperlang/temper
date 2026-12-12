@@ -7,19 +7,23 @@
 //! - A step that can't go on waits on one fact ([`Engine::wait`]); publishing
 //!   that fact ([`Engine::publish`]) makes exactly its waiters ready again.
 //!   Facts are only ever added.
-//! - When nothing is ready but items still wait, the earliest item whose
-//!   wait can't end is forced ([`Next::Force`]): one waiting on a fact that
-//!   nothing will produce, or on a cycle of waits. Its step must go on
-//!   without the fact, usually by making an error node, which may let
-//!   others go on. Forcing the earliest one first keeps follow-on errors
-//!   down and the result deterministic.
+//! - When nothing is ready but items still wait, the earliest waiting
+//!   item is forced ([`Next::Force`]). Every waiting item's wait then
+//!   can't end: it waits on a fact that nothing will produce, or on a
+//!   cycle of waits, since a step always ends done, ready, or waiting, so
+//!   with none ready, no chain of waits reaches an item that can run. Its
+//!   step must go on without the fact, usually by making an error node,
+//!   which may let others go on. Forcing the earliest one first keeps
+//!   follow-on errors down and the result deterministic. The waiting
+//!   items are kept in order, so finding it costs no more than taking
+//!   the first, and forcing many stays linear (RFC 675, S5).
 //! - A step budget stops runaway work ([`Next::OutOfBudget`]).
 //!
 //! [`Engine::chain`] answers "why is this waiting?", for errors and
 //! debugging: the facts and items an item's wait leads through.
 
 use std::cmp::Reverse;
-use std::collections::{BinaryHeap, HashMap, HashSet};
+use std::collections::{BTreeSet, BinaryHeap, HashMap, HashSet};
 use std::hash::Hash;
 
 /// A work item's id, in order of creation.
@@ -54,11 +58,19 @@ struct Item<F> {
 pub struct Engine<F> {
     items: Vec<Item<F>>,
     ready: BinaryHeap<Reverse<(u8, u32, ItemId)>>,
+    /// The items waiting on a fact, in the order they'd run.
+    waiting: BTreeSet<(u8, u32, ItemId)>,
+    /// Each fact's waiters, and items that waited on it before, which
+    /// publishing skips.
     waiters: HashMap<F, Vec<ItemId>>,
     producers: HashMap<F, ItemId>,
     published: HashSet<F>,
     steps: u64,
+    /// Steps that forced an item.
+    forced: u64,
     budget: u64,
+    /// The steps taken before this round's budget was set.
+    round_start: u64,
 }
 
 impl<F: Copy + Eq + Hash> Engine<F> {
@@ -66,11 +78,14 @@ impl<F: Copy + Eq + Hash> Engine<F> {
         Engine {
             items: Vec::new(),
             ready: BinaryHeap::new(),
+            waiting: BTreeSet::new(),
             waiters: HashMap::new(),
             producers: HashMap::new(),
             published: HashSet::new(),
             steps: 0,
+            forced: 0,
             budget,
+            round_start: 0,
         }
     }
 
@@ -96,10 +111,31 @@ impl<F: Copy + Eq + Hash> Engine<F> {
         }
     }
 
-    /// Allows `extra` more steps, as for each round of a session that
-    /// grows ([`crate::settle::Incremental`]).
-    pub fn grow_budget(&mut self, extra: u64) {
-        self.budget = self.budget.saturating_add(extra);
+    /// Starts a round of a session that grows
+    /// ([`crate::settle::Incremental`]) with `budget` steps from now: what
+    /// earlier rounds left unused doesn't carry over, so a round runs out
+    /// as settling what it adds alone would.
+    pub fn start_round(&mut self, budget: u64) {
+        self.round_start = self.steps;
+        self.budget = self.steps.saturating_add(budget);
+    }
+
+    /// Steps run since the round started.
+    pub fn round_steps(&self) -> u64 {
+        self.steps - self.round_start
+    }
+
+    /// Frees the items once every one is done, as after a round of a
+    /// session that grows, keeping only the facts published; later
+    /// items' ids start again at 0. False, keeping them, if any isn't.
+    pub fn forget_done(&mut self) -> bool {
+        if self.is_busy() {
+            return false;
+        }
+        self.items = Vec::new();
+        self.waiters = HashMap::new();
+        self.producers = HashMap::new();
+        true
     }
 
     /// Drops every item not done, as if done, after a round that
@@ -111,6 +147,7 @@ impl<F: Copy + Eq + Hash> Engine<F> {
             item.waiting = None;
         }
         self.ready.clear();
+        self.waiting.clear();
         self.waiters.clear();
         self.producers.clear();
     }
@@ -118,6 +155,11 @@ impl<F: Copy + Eq + Hash> Engine<F> {
     /// Steps run so far.
     pub fn steps(&self) -> u64 {
         self.steps
+    }
+
+    /// Items forced so far.
+    pub fn forced(&self) -> u64 {
+        self.forced
     }
 
     /// The next item to run, if any.
@@ -136,6 +178,7 @@ impl<F: Copy + Eq + Hash> Engine<F> {
                     return Next::OutOfBudget(id);
                 }
                 self.steps += 1;
+                self.forced += 1;
                 self.unwait(id);
                 Next::Force(id, fact)
             }
@@ -143,46 +186,17 @@ impl<F: Copy + Eq + Hash> Engine<F> {
         }
     }
 
-    /// The earliest waiting item whose wait can't end: its chain of waits
-    /// reaches a fact nobody will produce, or loops.
+    /// The earliest waiting item, once none is ready: its wait can't end,
+    /// as its chain of waits reaches a fact nobody will produce, or loops.
     fn stuck(&self) -> Option<(ItemId, F)> {
-        let mut best: Option<(u8, u32, ItemId, F)> = None;
-        for (i, item) in self.items.iter().enumerate() {
-            let (Some(fact), false) = (item.waiting, item.done) else {
-                continue;
-            };
-            let id = ItemId(i as u32);
-            if !self.can_end(id)
-                && best
-                    .is_none_or(|(phase, pos, b, _)| (item.phase, item.pos, id) < (phase, pos, b))
-            {
-                best = Some((item.phase, item.pos, id, fact));
-            }
-        }
-        best.map(|(_, _, id, fact)| (id, fact))
+        let &(_, _, id) = self.waiting.first()?;
+        Some((id, self.items[id.0 as usize].waiting?))
     }
 
-    /// Whether an item's chain of waits ends at a producer that can still
-    /// run: one that is ready.
-    fn can_end(&self, id: ItemId) -> bool {
-        let mut seen = HashSet::new();
-        let mut at = id;
-        loop {
-            if !seen.insert(at) {
-                return false;
-            }
-            let item = &self.items[at.0 as usize];
-            if item.done {
-                return false;
-            }
-            let Some(fact) = item.waiting else {
-                return true;
-            };
-            match self.producers.get(&fact) {
-                Some(&producer) => at = producer,
-                None => return false,
-            }
-        }
+    /// The order an item runs in.
+    fn key(&self, id: ItemId) -> (u8, u32, ItemId) {
+        let item = &self.items[id.0 as usize];
+        (item.phase, item.pos, id)
     }
 
     /// Makes an item wait on a fact, or ready again if it's known already.
@@ -192,14 +206,15 @@ impl<F: Copy + Eq + Hash> Engine<F> {
             return;
         }
         self.items[id.0 as usize].waiting = Some(fact);
+        self.waiting.insert(self.key(id));
         self.waiters.entry(fact).or_default().push(id);
     }
 
+    /// Stops an item's wait. It stays among the fact's waiters, which
+    /// publishing skips, so forcing many waiters of one fact stays linear.
     fn unwait(&mut self, id: ItemId) {
-        if let Some(fact) = self.items[id.0 as usize].waiting.take() {
-            if let Some(waiters) = self.waiters.get_mut(&fact) {
-                waiters.retain(|&w| w != id);
-            }
+        if self.items[id.0 as usize].waiting.take().is_some() {
+            self.waiting.remove(&self.key(id));
         }
     }
 
@@ -229,7 +244,11 @@ impl<F: Copy + Eq + Hash> Engine<F> {
         }
         self.producers.remove(&fact);
         for id in self.waiters.remove(&fact).unwrap_or_default() {
+            if self.items[id.0 as usize].waiting != Some(fact) {
+                continue;
+            }
             self.items[id.0 as usize].waiting = None;
+            self.waiting.remove(&self.key(id));
             self.enqueue(id);
         }
     }
@@ -390,5 +409,57 @@ mod tests {
     fn budget_stops_work() {
         let log = simulate(&[(0, 0, &[], None), (0, 1, &[], None)], 1);
         assert_eq!(log, ["0 done", "budget at 1"]);
+    }
+
+    /// A round's budget counts from its start: what an earlier round
+    /// left unused doesn't carry over.
+    #[test]
+    fn rounds_budget_from_their_start() {
+        let mut engine: Engine<u32> = Engine::new(100);
+        let a = engine.add(0, 0);
+        assert_eq!(engine.next_step(), Next::Run(a));
+        engine.done(a);
+        engine.start_round(1);
+        let (b, c) = (engine.add(0, 1), engine.add(0, 2));
+        assert_eq!(engine.next_step(), Next::Run(b));
+        engine.done(b);
+        assert_eq!(engine.next_step(), Next::OutOfBudget(c));
+        assert_eq!(engine.round_steps(), 1);
+    }
+
+    /// Done items are freed only once none is left, keeping the facts
+    /// published, and later ids start again at 0.
+    #[test]
+    fn forget_done_keeps_facts() {
+        let mut engine: Engine<u32> = Engine::new(100);
+        let a = engine.add(0, 0);
+        assert!(!engine.forget_done());
+        assert_eq!(engine.next_step(), Next::Run(a));
+        engine.done(a);
+        engine.publish(7);
+        assert!(engine.forget_done());
+        let b = engine.add(0, 1);
+        assert_eq!(b, ItemId(0));
+        assert_eq!(engine.next_step(), Next::Run(b));
+        engine.wait(b, 7);
+        assert_eq!(engine.next_step(), Next::Run(b));
+        engine.done(b);
+        assert_eq!(engine.next_step(), Next::Settled);
+    }
+
+    /// A forced item that waits on the same fact again is among its
+    /// waiters twice, but runs once when it's published.
+    #[test]
+    fn forced_twice_runs_once() {
+        let mut engine: Engine<u32> = Engine::new(100);
+        let a = engine.add(0, 0);
+        assert_eq!(engine.next_step(), Next::Run(a));
+        engine.wait(a, 7);
+        assert_eq!(engine.next_step(), Next::Force(a, 7));
+        engine.wait(a, 7);
+        engine.publish(7);
+        assert_eq!(engine.next_step(), Next::Run(a));
+        engine.done(a);
+        assert_eq!(engine.next_step(), Next::Settled);
     }
 }
