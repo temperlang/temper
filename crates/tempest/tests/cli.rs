@@ -1083,10 +1083,10 @@ fn typed_config_errors() {
         52,
         "JavaConfig's `dependencies` are each `group:artifact:version`, not `g:a:1</version>`",
     )];
-    let cases: [(&str, &[(u32, u32, &str)]); 3] = [
-        (first, &first_problems),
-        (second, &second_problems),
-        (third, &third_problems),
+    let cases = [
+        (first, &first_problems[..]),
+        (second, &second_problems[..]),
+        (third, &third_problems[..]),
     ];
     for (i, (config, problems)) in cases.into_iter().enumerate() {
         let files = [
@@ -1152,7 +1152,7 @@ fn hostile_config_names_are_errors() {
         "2:56: error: CSharpConfig's `rootNamespace` is a C# namespace, as \
          `Example.Geometry`, not `A</RootNamespace><Import Project=x/>`",
     ];
-    let cases: [(&str, &[&str]); 2] = [(first, &first_problems), (second, &second_problems)];
+    let cases = [(first, &first_problems[..]), (second, &second_problems[..])];
     for (i, (config, expected)) in cases.into_iter().enumerate() {
         let files = [
             ("config.temper.md", config),
