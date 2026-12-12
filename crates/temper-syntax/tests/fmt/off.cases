@@ -1,0 +1,239 @@
+# `temper fmt` cases for `// fmt: off` regions, which keep their lines
+# as written up to a `// fmt: on`, the end of the brackets around them,
+# or the end of their file or code block.
+# Format and updating: see tests/fmt.rs.
+
+=== fmt: off keeps lines as written up to fmt: on
+let a=1;
+    // fmt: off
+let table = [
+  1,   0,   0,
+  0,   1,   0 ,
+];   
+  let  b=2;
+
+        // fmt: on
+let c=3;
+--- formatted
+let a = 1;
+// fmt: off
+let table = [
+  1,   0,   0,
+  0,   1,   0 ,
+];   
+  let  b=2;
+
+// fmt: on
+let c = 3;
+
+=== fmt: off without fmt: on ends where its block does
+class C {
+    // fmt: off
+    let x  =  [1,
+               2];
+      let y:Int;
+}
+let z=1;
+// fmt: off
+let w  =  2;
+--- formatted
+class C {
+  // fmt: off
+    let x  =  [1,
+               2];
+      let y:Int;
+}
+let z = 1;
+// fmt: off
+let w  =  2;
+
+=== fmt: off keeps lists in it as written, and lists around it follow it
+f(a,
+  // fmt: off
+  g( b ,c ),
+  // fmt: on
+  d)
+--- formatted
+f(a,
+  // fmt: off
+  g( b ,c ),
+  // fmt: on
+  d)
+
+=== fmt: off after code on its line is an ordinary comment
+let a=1; // fmt: off
+let b=2;
+--- formatted
+let a = 1; // fmt: off
+let b = 2;
+
+=== fmt: off keeps a doc comment's framing too
+// fmt: off
+  /**
+       * Odd.
+   */
+let x=1;
+--- formatted
+// fmt: off
+  /**
+       * Odd.
+   */
+let x=1;
+
+=== fmt: off in a literate file ends with its code block (markdown)
+Kept:
+
+    // fmt: off
+    let a  =  1;
+
+Formatted:
+
+    let b  =  2;
+
+--- formatted
+Kept:
+
+    // fmt: off
+    let a  =  1;
+
+Formatted:
+
+    let b = 2;
+
+=== statements on one line stay in a fmt: off region
+let f(): Void {
+  // fmt: off
+  a(); b();
+  // fmt: on
+  c(); d();
+}
+let g(): Void {
+  // fmt: off
+  a(); b(); }
+--- formatted
+let f(): Void {
+  // fmt: off
+  a(); b();
+  // fmt: on
+  c();
+  d();
+}
+let g(): Void {
+  // fmt: off
+  a(); b(); }
+
+=== trailing space in a fmt: off region stays
+// fmt: off
+let x = 1; // c   
+// fmt: on
+--- formatted
+// fmt: off
+let x = 1; // c   
+// fmt: on
+
+=== a fmt: off region without code keeps its lines too
+// fmt: off
+   
+
+// fmt: on
+let x=1;
+--- formatted
+// fmt: off
+   
+
+// fmt: on
+let x = 1;
+
+=== trailing space on a fmt: off region's last line stays at the end of the file
+// fmt: off
+let x  = 1;   
+
+
+--- formatted
+// fmt: off
+let x  = 1;   
+
+=== fmt: off in an argument list without fmt: on ends at its `)`
+f(a,
+  // fmt: off
+  g( b ,c ),
+  d )
+let x=1;
+--- formatted
+f(a,
+  // fmt: off
+  g( b ,c ),
+  d)
+let x = 1;
+
+=== fmt: on with no fmt: off before it is an ordinary comment
+// fmt: on
+let x=1;
+--- formatted
+// fmt: on
+let x = 1;
+
+=== a second fmt: off in a region changes nothing; its fmt: on ends it
+// fmt: off
+let x=1;
+// fmt: off
+let y=2;
+// fmt: on
+let z=3;
+--- formatted
+// fmt: off
+let x=1;
+// fmt: off
+let y=2;
+// fmt: on
+let z = 3;
+
+=== only `// fmt: off` itself is a marker, not `//fmt: off` or a block comment
+//fmt: off
+let x=1;
+/* fmt: off */
+let y=2;
+//  fmt: off
+let z=3;
+--- formatted
+//fmt: off
+let x = 1;
+/* fmt: off */
+let y = 2;
+//  fmt: off
+let z = 3;
+
+=== fmt: off in a fenced block ends with it (markdown)
+```temper
+// fmt: off
+let x=1;
+```
+
+```temper
+let y=2;
+```
+
+--- formatted
+```temper
+// fmt: off
+let x=1;
+```
+
+```temper
+let y = 2;
+```
+
+=== a statement started in a fmt: off region continues from its line as written, and the `// fmt: on` indents with the code after it, as comments do
+class C {
+  // fmt: off
+    let
+  // fmt: on
+  x = 1;
+}
+--- formatted
+class C {
+  // fmt: off
+    let
+      // fmt: on
+      x = 1;
+}

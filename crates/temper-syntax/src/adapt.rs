@@ -20,8 +20,9 @@
 //!    when a word follows, and `var x` or `const x` into `@var let x`.
 
 use crate::balance::{BracketError, balance};
-use crate::lex::{Synthetic, Token, TokenKind, doc_comment};
+use crate::lex::{Synthetic, Token, TokenKind};
 use crate::operator::{OpType, Operator, is_close_bracket, is_open_bracket};
+use std::borrow::Cow;
 
 /// A token as the parser sees it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -191,11 +192,10 @@ impl Adapter {
 
     fn lexer_token(&mut self, token: Token) -> PToken {
         let (text_start, text_end) = match token.synthetic {
-            None => (token.start, token.end),
-            Some(Synthetic::Paragraph) => {
-                let text = doc_comment(&self.text[token.range()]).unwrap_or_default();
-                self.add_text(&text)
-            }
+            None | Some(Synthetic::Paragraph) => match token.text(&self.text) {
+                Cow::Borrowed(_) => (token.start, token.end),
+                Cow::Owned(text) => self.add_text(&text),
+            },
             Some(synthetic) => self.fixed_text(synthetic.text()),
         };
         PToken {

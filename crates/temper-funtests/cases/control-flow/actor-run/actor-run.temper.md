@@ -21,7 +21,7 @@ Tests a yielding function.
       while (true) {
         console.log("generated ${i}");
         i += 1;
-        yield();
+        yield;
       }
     }
 

@@ -30,9 +30,11 @@ use temper_frontend::print::write_settled;
 use temper_frontend::project::{load_imports, source_kind};
 use temper_frontend::settle::settle;
 use temper_frontend::sources::{Source, Sources};
+use temper_frontend::to_tmpl::to_tmpl;
 use temper_frontend::typing::{Resolved, coverage};
 use temper_syntax::lex::SourceKind;
 use temper_syntax::tree::{NodeId, NodeKind};
+use temper_tmpl::{Profile, validate};
 
 /// The settled tree, diagnostics and run of a source.
 fn settled(input: &str, kind: SourceKind, fuel: u64) -> (String, bool) {
@@ -103,6 +105,64 @@ fn cases_with_std_settle_as_expected() {
         check_cases("tests/settle-std", "settled", |case| {
             settled_with_std(&case.input, case.kind)
         })
+    });
+}
+
+/// Cases that settle without errors but whose tmpl the validator rejects,
+/// each a gap still open: a local assigned on every path but not a `var`
+/// in tmpl (R6), a bodiless `@connected` function's optional parameter
+/// (T1), and an `await` in an async block whose function can't bubble
+/// (F4).
+const KNOWN_TMPL_PROBLEMS: [&str; 3] = [
+    "locals assigned on every path, as Kotlin Temper's UseBeforeInit accepts them",
+    "a bodiless connected function runs only if the interpreter has it",
+    "async blocks run after the top level, in order",
+];
+
+/// What tmpl's translation stops at where typing left a type or a call
+/// unknown.
+const UNTYPED: [&str; 2] = [
+    "an expression of unknown type",
+    "a call typing didn't resolve",
+];
+
+/// A backstop for checks that give up: each case in `tests/settle/` that
+/// settles without errors and translates gives tmpl the validator
+/// accepts, so a type error the frontend misses, which tmpl's checks
+/// find, fails here, not in a backend; and none stops translation where
+/// typing left something unknown.
+#[test]
+fn accepted_cases_validate_in_tmpl() {
+    with_stack(|| {
+        let (mut checked, mut failures) = (0, Vec::new());
+        for (_, cases) in case_files("tests/settle", "settled") {
+            for case in cases {
+                let mut library = Library::new();
+                library.add_file("test.temper", &case.input, case.kind);
+                let settled = settle(library);
+                let diagnostics = &settled.library.diagnostics;
+                if diagnostics.iter().any(|d| d.level == Level::Error) {
+                    continue;
+                }
+                let program = match to_tmpl(&settled, "test") {
+                    Ok(program) => program,
+                    // What typing left unknown, which the frontend reports
+                    // in an error-free library (t1679), never stops it.
+                    Err(e) if UNTYPED.contains(&e.what.as_str()) => {
+                        failures.push(format!("{}: {}: {e:?}", case.file, case.name));
+                        continue;
+                    }
+                    Err(_) => continue,
+                };
+                checked += 1;
+                let problems = validate(&program, &Profile::full());
+                if !problems.is_empty() && !KNOWN_TMPL_PROBLEMS.contains(&case.name.as_str()) {
+                    failures.push(format!("{}: {}: {problems:?}", case.file, case.name));
+                }
+            }
+        }
+        assert!(checked >= 50, "only {checked} cases checked");
+        assert!(failures.is_empty(), "{}", failures.join("\n"));
     });
 }
 
