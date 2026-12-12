@@ -401,12 +401,7 @@ impl Settle {
     /// which no type supports yet, so the message suggests `==` or `!=`,
     /// which is likely what was meant. Once types can opt into reference
     /// identity, this is where an operand's type would be checked for it.
-    pub(super) fn check_reference_identity(
-        &mut self,
-        call: NodeId,
-        f: Function,
-        args: &[NodeId],
-    ) {
+    pub(super) fn check_reference_identity(&mut self, call: NodeId, f: Function, args: &[NodeId]) {
         let (op, instead) = match f {
             Function::NotSame => ("!==", "!="),
             _ => ("===", "=="),
@@ -421,7 +416,11 @@ impl Settle {
             }
         }
         let span = self.lib.tree.span(call);
-        self.lib.report(Level::Error, Message::NoReferenceIdentity(ty, op, instead), span);
+        self.lib.report(
+            Level::Error,
+            Message::NoReferenceIdentity(ty, op, instead),
+            span,
+        );
     }
 
     /// Whether a callee is `console.log`.

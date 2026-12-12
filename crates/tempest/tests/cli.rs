@@ -945,9 +945,13 @@ fn build_needs_libraries_with_names_of_their_own() {
 /// the work root isn't built, and importing it, by a relative path
 /// through the link, fails saying why.
 #[test]
-#[cfg(unix)]
+// It builds for Python, so it needs that backend built in.
+#[cfg(all(unix, feature = "py"))]
 fn build_does_not_follow_links() {
-    let files = [("src/app.temper", "let { x } = import(\"../lib/shared\");\nexport let y = x;\n")];
+    let files = [(
+        "src/app.temper",
+        "let { x } = import(\"../lib/shared\");\nexport let y = x;\n",
+    )];
     with_library("build-links", &files, |dir| {
         let shared = format!("{dir}-shared");
         fs::create_dir_all(&shared).unwrap();
@@ -962,7 +966,10 @@ fn build_does_not_follow_links() {
         let (code, _, err) = tempest(&["build", "-w", dir, "-b", "py"]);
         let _ = fs::remove_dir_all(&shared);
         assert_eq!(code, 1, "{err}");
-        assert!(err.contains("Import of ../lib/shared failed: it goes through a symbolic link"), "{err}");
+        assert!(
+            err.contains("Import of ../lib/shared failed: it goes through a symbolic link"),
+            "{err}"
+        );
         assert!(!Path::new(&format!("{dir}/temper.out/py/shared")).exists());
     });
 }

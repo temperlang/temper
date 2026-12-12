@@ -47,7 +47,11 @@ fn failing_nested_operands_build_quickly() {
     let start = std::time::Instant::now();
     for text in [&strings, &calls] {
         let ast = build(&parse(text, SourceKind::Standalone));
-        assert!(!ast.diagnostics().is_empty(), "no error for {}", &text[..20]);
+        assert!(
+            !ast.diagnostics().is_empty(),
+            "no error for {}",
+            &text[..20]
+        );
         check_all(text, "failing nested operands");
     }
     let took = start.elapsed();
