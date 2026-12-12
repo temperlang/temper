@@ -480,11 +480,12 @@ Types gain type arguments and type parameters ([types.md](types.md)).
   parameter's type nor the result's (`CONTEXT` in `combine<CONTEXT
   extends Context, T>(x: T): T`), its bound, `AnyValue` if it has none,
   as Kotlin binds it. Backends whose target infers only from arguments
-  (Rust, C#) write them where `analysis::infers_type_args` says it
+  (Rust, C#) write them where `analysis::infers_type_args_at` says it
   can't, all of them, as neither allows some; C++ writes them always.
-  They also write them where a parameter whose type mentions a type
-  parameter is given `null`, which tells them nothing, or misleads them
-  (`orElse<Int?>(null, 2)`; `analysis::infers_type_args_at`).
+  That includes where only a `null` or left-out argument would tell, and
+  where a parameter whose type mentions a type parameter is given
+  `null`, which tells them nothing, or misleads them (`orElse<Int?>(null,
+  2)`).
 - **Nullable type parameters:** a type parameter may be bound to a
   nullable type (`firstOrNull<String?>`), and tmpl's types never nest,
   so the call's `T?` is `String?`. Where a backend's `T?` wraps a `T`

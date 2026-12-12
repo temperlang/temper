@@ -78,7 +78,7 @@ Temper *Never* types can translate to bottom types in languages that support tha
 
 [bottom type]: https://en.wikipedia.org/wiki/Bottom_type
 
-    export sealed interface Never<@out T> {}
+    export sealed interface Never<T> {}
 
 ## Empty
 

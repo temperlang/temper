@@ -6,6 +6,8 @@ use std::{
     sync::{Arc, RwLock},
 };
 
+// `len` is Temper's `length`; an `is_empty` would be API Temper lacks.
+#[allow(clippy::len_without_is_empty)]
 pub trait MappedTrait<K, V>: Sync + Send
 where
     K: Clone + Sync + Send + Eq + Hash,
@@ -43,7 +45,7 @@ where
     V: Clone + Sync + Send,
 {
     let result: RefCell<Vec<T>> = RefCell::new(vec![]);
-    mapped.for_each(&mut |key, value| {
+    mapped.for_each(&|key, value| {
         result.borrow_mut().push(action(key, value));
     });
     result.into_inner().to_list()
@@ -143,6 +145,16 @@ where
 
 #[derive(Clone)]
 pub struct MapBuilder<K, V>(Arc<RwLock<IndexMap<K, V>>>);
+
+impl<K, V> Default for MapBuilder<K, V>
+where
+    K: Clone + Eq + Hash,
+    V: Clone,
+{
+    fn default() -> Self {
+        Self::new()
+    }
+}
 
 impl<K, V> MapBuilder<K, V>
 where

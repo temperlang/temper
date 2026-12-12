@@ -37,7 +37,7 @@ future. But we want enough cases to make accidental stability very unlikely.
 Now get them sorted by `group`.
 
     let sortedEntries = entries.sorted { a, b => a.group - b.group };
-    console.log(sortedEntries.join("\n") { a => a.toString() })
+    console.log(sortedEntries.join("\n") { a => a.toString() });
 
 ```log
 { id: 0, group: 0 }
@@ -65,7 +65,7 @@ and check one entry.
 But then also sort the existing `ListBuilder` instance to verify that works too.
 
     entries.sort { a, b => a.group - b.group };
-    console.log(entries.join("\n") { a => a.toString() })
+    console.log(entries.join("\n") { a => a.toString() });
 
 ```log
 { id: 0, group: 0 }

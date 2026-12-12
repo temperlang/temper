@@ -1,0 +1,460 @@
+# `temper fmt` cases for comments that change formatting: doc comments
+# over several lines, whose framing (star gutter) fmt owns, and other
+# block comments, which move as units (`// fmt: off` regions: off.cases).
+# Format and updating: see tests/fmt.rs.
+
+=== doc comments already framed stay as they are
+/**
+ * Adds.
+ *
+ *     sum(1, 2)
+ */
+let sum(a: Int, b: Int): Int { a + b }
+--- formatted
+/**
+ * Adds.
+ *
+ *     sum(1, 2)
+ */
+let sum(a: Int, b: Int): Int { a + b }
+
+=== a box of stars keeps its bottom edge
+/*********
+ * box   *
+ * two   *
+ *********/
+let x = 1;
+--- formatted
+/*********
+ * box   *
+ * two   *
+ *********/
+let x = 1;
+
+=== doc comments' stars line up one column past the slash
+  /**
+     *   Adds,
+     *  with two spaces kept after the star.
+       */
+let sum(a: Int, b: Int): Int { a + b }
+--- formatted
+/**
+ *   Adds,
+ *  with two spaces kept after the star.
+ */
+let sum(a: Int, b: Int): Int { a + b }
+
+=== stars not lined up are text, as the compiler reads them, and gain a gutter
+  /**
+     * Adds,
+  *  with one star further left.
+       */
+let sum(a: Int, b: Int): Int { a + b }
+--- formatted
+/**
+ *    * Adds,
+ * *  with one star further left.
+ */
+let sum(a: Int, b: Int): Int { a + b }
+
+=== a doc comment without a gutter gains one, keeping its lines' relative indentation
+/**
+  Adds two numbers.
+
+  For example:
+      sum(1, 2)
+*/
+let sum(a: Int, b: Int): Int { a + b }
+--- formatted
+/**
+ * Adds two numbers.
+ *
+ * For example:
+ *     sum(1, 2)
+ */
+let sum(a: Int, b: Int): Int { a + b }
+
+=== a star that not every line has is text, so a partial gutter is text too
+  /**
+   * Adds two
+     numbers,
+       indented more.
+   * Stars kept.
+   */
+let x = 1;
+--- formatted
+/**
+ * * Adds two
+ *   numbers,
+ *     indented more.
+ * * Stars kept.
+ */
+let x = 1;
+
+=== a star left of lines without one is text too
+    /**
+       Two lines
+         without stars,
+     * and one with.
+    */
+let x = 1;
+--- formatted
+/**
+ *   Two lines
+ *     without stars,
+ * * and one with.
+ */
+let x = 1;
+
+=== bullets at the text's indentation in a doc comment without a gutter stay bullets
+/**
+  Options:
+  * fast
+  * slow
+*/
+let x = 1;
+--- formatted
+/**
+ * Options:
+ * * fast
+ * * slow
+ */
+let x = 1;
+
+=== bullets in a doc comment without a gutter keep their indentation
+class C {
+/**
+  Items:
+    * one
+      * nested
+ */
+let x = 1;
+}
+--- formatted
+class C {
+  /**
+   * Items:
+   *   * one
+   *     * nested
+   */
+  let x = 1;
+}
+
+=== text on a doc comment's first and last lines stays there
+  /** Adds
+      two
+        numbers. */
+let x = 1;
+--- formatted
+/** Adds
+ * two
+ *   numbers. */
+let x = 1;
+
+=== a doc comment that a gutter or a move would change stays where it is
+class C {
+/** Adds
+   two. */
+let x = 1;
+}
+--- formatted
+class C {
+/** Adds
+   two. */
+  let x = 1;
+}
+
+=== a doc comment's star gutter lines up across blank lines
+  /**
+     * a
+
+     * b
+     */
+let x = 1;
+--- formatted
+/**
+ * a
+ *
+ * b
+ */
+let x = 1;
+
+=== doc comments move right and left with their code
+class C {
+/**
+  A field,
+    indented.
+*/
+let x: Int;
+}
+        /**
+          Top level.
+        */
+let y = 1;
+--- formatted
+class C {
+  /**
+   * A field,
+   *   indented.
+   */
+  let x: Int;
+}
+/**
+ * Top level.
+ */
+let y = 1;
+
+=== comment lines starting with other whitespace than spaces and tabs move as text
+x;
+/*
+　a
+ b */
+class C {
+/*
+ a
+　b
+ c
+*/
+let y = 1;
+}
+--- formatted
+x;
+/*
+　a
+ b */
+class C {
+  /*
+   a
+  　b
+   c
+  */
+  let y = 1;
+}
+
+=== a doc comment's gutter after a tab on its line keeps the tab (markdown)
+Code:
+
+	let a = 1;
+	/**
+	   * Doc.
+	   * more
+	 */
+	let w = 2;
+
+--- formatted
+Code:
+
+	let a = 1;
+	/**
+	 * Doc.
+	 * more
+	 */
+	let w = 2;
+
+=== block comments indented with tabs move as units, tabs and all
+if (a) {
+	/* x
+	   y */
+	let z = 1;
+	/**
+	 * Doc.
+	 */
+	let w = 2;
+}
+class C {
+/* moved right,
+	a tab kept after the space added */
+let v = 3;
+}
+--- formatted
+if (a) {
+  /* x
+     y */
+  let z = 1;
+  /**
+   * Doc.
+   */
+  let w = 2;
+}
+class C {
+  /* moved right,
+  	a tab kept after the space added */
+  let v = 3;
+}
+
+=== block comments move as units, right and left, keeping their layout
+class C {
+/* moved
+   right */
+let x = 1;
+}
+    /* moved
+         left,
+       keeping layout */
+let y = 2;
+--- formatted
+class C {
+  /* moved
+     right */
+  let x = 1;
+}
+/* moved
+     left,
+   keeping layout */
+let y = 2;
+
+=== block comments stay where moving left would cut into a line or its prefixes differ
+  /* stays:
+ a line with less */
+let z = 3;
+    /* stays:
+	  a tab where the first line has spaces */
+let w = 4;
+--- formatted
+  /* stays:
+ a line with less */
+let z = 3;
+    /* stays:
+	  a tab where the first line has spaces */
+let w = 4;
+
+=== block comments after code on their line move as units too, by their own move
+let f() {
+g(); /* right
+     with it */
+}
+let g() {
+      h(); /* left
+           with it */
+}
+let x=1;   /* right,
+           spaced as written */
+let  y  =  2;   /* left,
+                   after respacing */
+--- formatted
+let f() {
+  g(); /* right
+       with it */
+}
+let g() {
+  h(); /* left
+       with it */
+}
+let x = 1;   /* right,
+             spaced as written */
+let y = 2;   /* left,
+                after respacing */
+
+=== block comments after code stay where moving left would cut into a line
+let g() {
+    h(); /* stays:
+ a line with less */
+}
+--- formatted
+let g() {
+  h(); /* stays:
+ a line with less */
+}
+
+=== commented-out code keeps its layout
+class C {
+    /*
+    let old = f(
+        a,
+    );
+    */
+    // let older = g(
+    //     b,
+    // );
+    let x = 1;
+}
+--- formatted
+class C {
+  /*
+  let old = f(
+      a,
+  );
+  */
+  // let older = g(
+  //     b,
+  // );
+  let x = 1;
+}
+
+=== doc comments in a class follow its indentation
+class C {
+      /**
+   * A field.
+        */
+      let x: Int;
+}
+--- formatted
+class C {
+  /**
+   * A field.
+   */
+  let x: Int;
+}
+
+=== one-line and plain block comments keep their framing
+/** One line. */
+let x = 1;
+  /*
+     * Not a doc comment.
+   */
+let y = 2;
+--- formatted
+/** One line. */
+let x = 1;
+/*
+   * Not a doc comment.
+ */
+let y = 2;
+
+=== doc comments in literate code (markdown)
+Code:
+
+    class C {
+          /**
+           * A field.
+        */
+      let x: Int;
+    }
+
+--- formatted
+Code:
+
+    class C {
+      /**
+       * A field.
+       */
+      let x: Int;
+    }
+
+=== a comment line never moves to where it would close its fence (markdown)
+```temper
+class C {
+      /*
+      ```
+      */
+  let x = 1;
+      /**
+      ```
+      */
+  let y = 2;
+}
+```
+
+--- formatted
+```temper
+class C {
+      /*
+      ```
+      */
+  let x = 1;
+  /**
+   * ```
+   */
+  let y = 2;
+}
+```

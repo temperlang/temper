@@ -738,7 +738,8 @@ a;;;b;;c;
 Word	0	1	-	-	a
 Punctuation	1	4	-	-	;;;
 Word	4	5	-	-	b
-Punctuation	5	7	-	-	;;
+Punctuation	5	6	-	-	;
+Punctuation	6	7	-	-	;
 Word	7	8	-	-	c
 Punctuation	8	9	-	-	;
 
