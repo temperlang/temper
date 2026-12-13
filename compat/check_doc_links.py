@@ -1,0 +1,363 @@
+# /// script
+# requires-python = ">=3.11"
+# ///
+"""Checks that code and the docs that describe it change together (RFC 689's
+code-to-docs links).
+
+    uv run compat/check_doc_links.py [--base REV]
+
+The docs name sections with HTML anchors, best in a heading:
+
+    ### <a id="string-escapes"></a>Escapes
+
+A heading's anchor names its section, to the next heading at the same or a
+higher level. An anchor on a line of its own names from there to the next
+heading at the same or a higher level as the heading it's under. Either
+ends sooner at `<!-- docs:end string-escapes -->`; an anchor with no
+heading above it needs one. An id is lowercase letters, digits, and `-`,
+unique on its page, and not one its headings already get.
+
+Code names the sections that describe it, each as `path#id` from the
+repository's root, around a region of Rust or Temper:
+
+    // docs: if-change
+    fn escape_sequence(&mut self) -> Token { … }
+    // docs: then-change(docs/language/syntax.md#string-escapes)
+
+Always, it checks that every region is closed, and names sections that
+exist, and that the docs' anchors are well formed. With `--base REV`, it
+also checks the changes since REV's merge base with the working tree: a
+change that touches a region must touch each section it names, unless a
+commit since then has a `Docs-Unaffected: <reason>` trailer, as for a
+refactoring that changes nothing the docs say. Docs may change alone.
+
+Warns of a docs section without an end marker longer than DOC_LINES lines,
+and of a code region longer than CODE_LINES, since a large region fires on
+every change. Exits with 1 on any error or unreviewed change.
+"""
+
+import argparse
+import re
+import subprocess
+import sys
+from dataclasses import dataclass, field
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+# Where regions may be: the compiler, and core's and std's sources.
+CODE = ["crates/**/*.rs", "lib/**/*.temper", "lib/**/*.temper.md"]
+# Where anchors are checked even when nothing names them.
+DOCS = ["docs/**/*.md"]
+DOC_LINES = 200
+CODE_LINES = 150
+
+FENCE = re.compile(r"^ {0,3}(`{3,}|~{3,})")
+HEADING = re.compile(r"^ {0,3}(#{1,6})[ \t]+(.*?)[ \t#]*$")
+ANCHOR = re.compile(r'<a id="([^"]*)"></a>')
+ALONE = re.compile(r'^ {0,3}<a id="([^"]*)"></a>[ \t]*$')
+END = re.compile(r"^ {0,3}<!-- docs:end (\S+) -->[ \t]*$")
+ID = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
+IF_CHANGE = re.compile(r"^[ \t]*//[ \t]*docs:[ \t]*if-change[ \t]*$")
+THEN_CHANGE = re.compile(r"^[ \t]*//[ \t]*docs:[ \t]*then-change\((.*)\)[ \t]*$")
+WAIVER = re.compile(r"^Docs-Unaffected:[ \t]*\S", re.M)
+
+
+@dataclass
+class Section:
+    """An anchored section of a page: lines `start` through `end`."""
+
+    id: str
+    start: int
+    end: int
+    marked: bool  # ends at a `docs:end` marker
+
+
+@dataclass
+class Page:
+    sections: dict[str, Section] = field(default_factory=dict)
+    problems: list[str] = field(default_factory=list)
+    warnings: list[str] = field(default_factory=list)
+
+
+@dataclass
+class Region:
+    """A code region: lines `start` (its `if-change`) through `end` (its
+    `then-change`), and the sections it names."""
+
+    start: int
+    end: int
+    targets: list[str]
+
+
+def is_code(path: str) -> bool:
+    """Whether a path matches CODE's patterns, all `dir/**/*suffix`."""
+    for pattern in CODE:
+        top, _, rest = pattern.partition("/**/*")
+        if path.startswith(top + "/") and path.endswith(rest):
+            return True
+    return False
+
+
+def heading_id(text: str) -> str:
+    """A heading's id, as GitHub makes it, from its text without HTML."""
+    text = re.sub(r"</?a\b[^>]*>", "", text)
+    text = re.sub(r"\[([^\]]*)\]\([^)]*\)", r"\1", text.strip().lower())
+    return re.sub(r"[^\w\- ]", "", text).replace(" ", "-")
+
+
+def parse_page(text: str, where: str) -> Page:
+    """A page's anchored sections, and what's wrong with them."""
+    page = Page()
+    lines = text.splitlines()
+    headings: list[tuple[int, int]] = []  # (line, level)
+    opened: list[tuple[str, int, int | None]] = []  # (id, line, level that ends it)
+    ends: dict[str, int] = {}
+    heading_ids: set[str] = set()
+    repeats: dict[str, int] = {}
+    fenced = None
+    for n, line in enumerate(lines, 1):
+        if fence := FENCE.match(line):
+            run = fence.group(1)
+            if fenced is None:
+                fenced = run
+            elif run[0] == fenced[0] and len(run) >= len(fenced) and not line.strip().strip(run[0]):
+                fenced = None
+            continue
+        if fenced:
+            continue
+        if h := HEADING.match(line):
+            level = len(h.group(1))
+            headings.append((n, level))
+            base = heading_id(h.group(2))
+            count = repeats.get(base, 0)
+            repeats[base] = count + 1
+            heading_ids.add(base if count == 0 else f"{base}-{count}")
+            for a in ANCHOR.findall(h.group(2)):
+                opened.append((a, n, level))
+        elif a := ALONE.match(line):
+            above = headings[-1][1] if headings else None
+            opened.append((a.group(1), n, above))
+        elif e := END.match(line):
+            if e.group(1) in ends:
+                page.problems.append(f"{where}:{n}: a second end marker for {e.group(1)}")
+            ends[e.group(1)] = n
+    seen: set[str] = set()
+    for id, start, level in opened:
+        if not ID.fullmatch(id):
+            page.problems.append(f"{where}:{start}: anchor id {id!r} isn't lowercase letters, digits, and -")
+            continue
+        if id in seen:
+            page.problems.append(f"{where}:{start}: anchor id {id} is on this page twice")
+            continue
+        seen.add(id)
+        if id in heading_ids:
+            page.problems.append(f"{where}:{start}: anchor id {id} is also a heading's id on this page")
+        end_marker = ends.get(id)
+        if end_marker is not None and end_marker < start:
+            page.problems.append(f"{where}:{end_marker}: end marker for {id} comes before its anchor")
+            end_marker = None
+        stop = next((h for h, lv in headings if h > start and level is not None and lv <= level), None)
+        if end_marker is not None and (stop is None or end_marker < stop):
+            page.sections[id] = Section(id, start, end_marker, True)
+            continue
+        if level is None:
+            page.problems.append(f"{where}:{start}: anchor {id} has no heading above it, so it needs "
+                                 f"<!-- docs:end {id} -->")
+            continue
+        end = (stop - 1) if stop is not None else len(lines)
+        page.sections[id] = Section(id, start, end, False)
+        if end - start + 1 > DOC_LINES:
+            page.warnings.append(f"{where}:{start}: section {id} is {end - start + 1} lines; "
+                                 f"consider <!-- docs:end {id} --> where the code it describes ends")
+    for id, n in ends.items():
+        if id not in seen:
+            page.problems.append(f"{where}:{n}: end marker for {id}, which no anchor on this page names")
+    return page
+
+
+def parse_regions(text: str, where: str) -> tuple[list[Region], list[str], list[str]]:
+    """A source file's regions, and its problems and warnings."""
+    regions: list[Region] = []
+    problems: list[str] = []
+    warnings: list[str] = []
+    start = None
+    for n, line in enumerate(text.splitlines(), 1):
+        if IF_CHANGE.match(line):
+            if start is not None:
+                problems.append(f"{where}:{n}: docs: if-change inside the region from line {start}")
+            start = n
+        elif m := THEN_CHANGE.match(line):
+            targets = [t.strip() for t in m.group(1).split(",") if t.strip()]
+            if start is None:
+                problems.append(f"{where}:{n}: docs: then-change without an if-change before it")
+            elif not targets:
+                problems.append(f"{where}:{n}: docs: then-change names no section")
+            else:
+                regions.append(Region(start, n, targets))
+                if n - start + 1 > CODE_LINES:
+                    warnings.append(f"{where}:{start}: region is {n - start + 1} lines; smaller regions "
+                                    "fire only on changes their docs describe")
+            start = None
+    if start is not None:
+        problems.append(f"{where}:{start}: docs: if-change with no then-change after it")
+    return regions, problems, warnings
+
+
+# -- Git ---------------------------------------------------------------
+
+
+def git(root: Path, *args: str, check: bool = True) -> str:
+    r = subprocess.run(["git", *args], cwd=root, capture_output=True, text=True, check=False)
+    if check and r.returncode != 0:
+        sys.exit(f"check_doc_links.py: git {' '.join(args)} failed: {r.stderr.strip()}")
+    return r.stdout
+
+
+def files(root: Path, patterns: list[str]) -> list[str]:
+    """Tracked and untracked, unignored files matching the patterns."""
+    out = git(root, "ls-files", "--cached", "--others", "--exclude-standard", "--", *patterns)
+    return sorted({f for f in out.splitlines() if (root / f).is_file()})
+
+
+def old_text(root: Path, base: str, path: str) -> str | None:
+    r = subprocess.run(["git", "show", f"{base}:{path}"], cwd=root, capture_output=True, text=True, check=False)
+    return r.stdout if r.returncode == 0 else None
+
+
+@dataclass
+class Changes:
+    """Lines changed, per file: deleted lines of the old version, and added
+    lines of the new."""
+
+    old: dict[str, list[tuple[int, int]]] = field(default_factory=dict)
+    new: dict[str, list[tuple[int, int]]] = field(default_factory=dict)
+
+    def touches(self, path: str, side: str, start: int, end: int) -> bool:
+        spans = (self.old if side == "old" else self.new).get(path, [])
+        return any(a <= end and b >= start for a, b in spans)
+
+
+def changes(root: Path, base: str) -> Changes:
+    """What changed from `base` to the working tree."""
+    out = git(root, "diff", "-U0", "--no-renames", "--no-color", "--no-ext-diff", base, "--")
+    found = Changes()
+    old_path = new_path = None
+    for line in out.splitlines():
+        if line.startswith("--- "):
+            old_path = None if line[4:] == "/dev/null" else line[6:]
+        elif line.startswith("+++ "):
+            new_path = None if line[4:] == "/dev/null" else line[6:]
+        elif m := re.match(r"@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@", line):
+            a, b = int(m.group(1)), int(m.group(2) or 1)
+            c, d = int(m.group(3)), int(m.group(4) or 1)
+            if b and old_path:
+                found.old.setdefault(old_path, []).append((a, a + b - 1))
+            if d and new_path:
+                found.new.setdefault(new_path, []).append((c, c + d - 1))
+    return found
+
+
+# -- Checks ------------------------------------------------------------
+
+
+def check(root: Path, base: str | None) -> tuple[list[str], list[str], list[str]]:
+    """Problems, unreviewed changes, and warnings."""
+    problems: list[str] = []
+    warnings: list[str] = []
+    pages: dict[str, Page | None] = {}
+
+    def page(path: str) -> Page | None:
+        if path not in pages:
+            file = root / path
+            pages[path] = parse_page(file.read_text(errors="replace"), path) if file.is_file() else None
+        return pages[path]
+
+    for path in files(root, DOCS):
+        p = page(path)
+        problems += p.problems
+        warnings += p.warnings
+    regions: dict[str, list[Region]] = {}
+    for path in files(root, CODE):
+        text = (root / path).read_text(errors="replace")
+        if "docs:" not in text:
+            continue
+        found, ps, ws = parse_regions(text, path)
+        regions[path] = found
+        problems += ps
+        warnings += ws
+        for r in found:
+            for target in r.targets:
+                file, _, id = target.partition("#")
+                p = page(file) if file.endswith(".md") and id else None
+                if p is None:
+                    problems.append(f"{path}:{r.end}: {target}: no such page, or no #id")
+                elif id not in p.sections:
+                    problems.append(f"{path}:{r.end}: {target}: no section with that id")
+                elif not file.startswith("docs/"):
+                    problems += [f"{x} (named from {path})" for x in p.problems]
+    for path, p in pages.items():
+        if p and not path.startswith("docs/"):
+            warnings += p.warnings
+    if base is None:
+        return problems, [], warnings
+
+    merge_base = git(root, "merge-base", base, "HEAD").strip()
+    changed = changes(root, merge_base)
+    old_pages: dict[str, Page | None] = {}
+
+    def old_page(path: str) -> Page | None:
+        if path not in old_pages:
+            text = old_text(root, merge_base, path)
+            old_pages[path] = parse_page(text, path) if text is not None else None
+        return old_pages[path]
+
+    def section_touched(target: str) -> bool:
+        file, _, id = target.partition("#")
+        for side, p in (("new", page(file)), ("old", old_page(file))):
+            s = p.sections.get(id) if p else None
+            if s and changed.touches(file, side, s.start, s.end):
+                return True
+        return False
+
+    touched: dict[tuple[str, tuple[str, ...]], str] = {}
+    for path in sorted(set(changed.old) | set(changed.new)):
+        if not is_code(path):
+            continue
+        sides = [("new", regions.get(path, []))]
+        text = old_text(root, merge_base, path)
+        if text is not None and "docs:" in text:
+            sides.append(("old", parse_regions(text, path)[0]))
+        for side, rs in sides:
+            for r in rs:
+                if changed.touches(path, side, r.start, r.end):
+                    key = (path, tuple(r.targets))
+                    touched.setdefault(key, f"{path}:{r.start}-{r.end}" + (" (before the change)" if side == "old" else ""))
+    unreviewed = []
+    if touched and not WAIVER.search(git(root, "log", "--format=%B", f"{merge_base}..HEAD")):
+        for (path, targets), where in touched.items():
+            for target in targets:
+                if not section_touched(target):
+                    unreviewed.append(f"{where} changed; review {target}, or add a "
+                                      "'Docs-Unaffected: <reason>' trailer to a commit")
+    return problems, unreviewed, warnings
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--base", help="check the changes since this revision's merge base with HEAD")
+    parser.add_argument("--root", type=Path, default=ROOT, help=argparse.SUPPRESS)
+    args = parser.parse_args()
+    problems, unreviewed, warnings = check(args.root.resolve(), args.base)
+    for w in warnings:
+        print(f"warning: {w}")
+    for p in problems:
+        print(f"error: {p}")
+    for u in unreviewed:
+        print(f"unreviewed: {u}")
+    if not problems and not unreviewed:
+        print("Every region names sections that exist" + (", and changed with them." if args.base else "."))
+    return 1 if problems or unreviewed else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

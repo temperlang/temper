@@ -53,25 +53,38 @@ const fn bubbly(params: &'static [TypeId], ret: TypeId) -> Sig {
     }
 }
 
+// docs: if-change
 const ARITH: &[Sig] = &[
     sig(&[INT32, INT32], INT32),
     sig(&[INT64, INT64], INT64),
     sig(&[FLOAT64, FLOAT64], FLOAT64),
 ];
+// docs: then-change(docs/language/builtins.md#op-add, docs/language/builtins.md#op-sub, docs/language/builtins.md#op-mul)
+// docs: if-change
 const NEGATE: &[Sig] = &[
     sig(&[INT32], INT32),
     sig(&[INT64], INT64),
     sig(&[FLOAT64], FLOAT64),
 ];
+// docs: then-change(docs/language/builtins.md#op-add, docs/language/builtins.md#op-sub)
+// docs: if-change
 const DIVIDE: &[Sig] = &[
     bubbly(&[INT32, INT32], INT32),
     bubbly(&[INT64, INT64], INT64),
     bubbly(&[FLOAT64, FLOAT64], FLOAT64),
 ];
+// docs: then-change(docs/language/builtins.md#op-div, docs/language/builtins.md#op-rem)
+// docs: if-change
 // `&` has a third variant, for intersection types, which no value fits.
 const BITS: &[Sig] = &[sig(&[INT32, INT32], INT32), sig(&[INT64, INT64], INT64)];
+// docs: then-change(docs/language/builtins.md#op-bitand, docs/language/builtins.md#op-bitor, docs/language/builtins.md#op-bitxor)
+// docs: if-change
 const BIT_NOT: &[Sig] = &[sig(&[INT32], INT32), sig(&[INT64], INT64)];
+// docs: then-change(docs/language/builtins.md#op-bitnot)
+// docs: if-change
 const SHIFT: &[Sig] = &[sig(&[INT32, INT32], INT32), sig(&[INT64, INT32], INT64)];
+// docs: then-change(docs/language/builtins.md#op-shl, docs/language/builtins.md#op-shr, docs/language/builtins.md#op-ushr)
+// docs: if-change
 const COMPARE: &[Sig] = &[
     sig(&[INT32, INT32], INT32),
     sig(&[INT64, INT64], INT32),
@@ -79,6 +92,8 @@ const COMPARE: &[Sig] = &[
     sig(&[STRING, STRING], INT32),
     sig(&[BOOLEAN, BOOLEAN], INT32),
 ];
+// docs: then-change(docs/language/builtins.md#op-cmp)
+// docs: if-change
 const EQUAL: &[Sig] = &[
     sig(&[INT32, INT32], BOOLEAN),
     sig(&[INT64, INT64], BOOLEAN),
@@ -86,8 +101,13 @@ const EQUAL: &[Sig] = &[
     sig(&[STRING, STRING], BOOLEAN),
     sig(&[BOOLEAN, BOOLEAN], BOOLEAN),
 ];
+// docs: then-change(docs/language/builtins.md#op-eq)
+// docs: if-change
 const NOT: &[Sig] = &[sig(&[BOOLEAN], BOOLEAN)];
+// docs: then-change(docs/language/builtins.md#op-not)
+// docs: if-change
 const POW: &[Sig] = &[sig(&[FLOAT64, FLOAT64], FLOAT64)];
+// docs: then-change(docs/language/builtins.md#op-pow)
 /// `Console.log`'s, without `this`.
 const LOG: Sig = sig(&[STRING], VOID);
 

@@ -2816,16 +2816,51 @@ impl Grammar {
                     return None;
                 }
                 let span = part.span;
+                // The pieces of a UTF-16 surrogate pair, `\u{D83D,DE00}`, are
+                // decoded together, so that the error names the pair.
                 let leaf = match code_point(text) {
                     Some(c) => Leaf::Value(Value::String(c.to_string())),
                     // Malformed, so an error when lifted.
-                    None => Leaf::Quoted(format!("\\u{{{text}}}")),
+                    None => match g
+                        .run_neighbor(p, true)
+                        .filter(|next| is_high(text) && is_low(next))
+                    {
+                        Some(next) => Leaf::Quoted(format!("\\u{{{text},{next}}}")),
+                        // The low half of a pair, which the high half reports.
+                        None if is_low(text)
+                            && g.run_neighbor(p, false).is_some_and(|prev| is_high(&prev)) =>
+                        {
+                            Leaf::Value(Value::String(String::new()))
+                        }
+                        None => Leaf::Quoted(format!("\\u{{{text}}}")),
+                    },
                 };
                 g.events.push(Event::Leaf(leaf, span, p as u32));
                 Some(p + 1)
             })
         })?;
         self.close(p)
+    }
+
+    /// The piece of a `\u{…}` run after or before the one at `p`, across
+    /// a comma, past brackets and space.
+    fn run_neighbor(&self, p: usize, forward: bool) -> Option<String> {
+        let step = |q: usize| -> Option<usize> {
+            let mut q = q;
+            loop {
+                q = if forward { q + 1 } else { q.checked_sub(1)? };
+                let part = self.parts.get(q)?;
+                if part.kind == PartKind::Token && !part.token.is_ignorable() {
+                    return Some(q);
+                }
+            }
+        };
+        let comma = step(p)?;
+        if self.part_text(&self.parts[comma]) != "," {
+            return None;
+        }
+        let piece = &self.parts[step(comma)?];
+        (piece.token == TokenKind::QuotedString).then(|| self.part_text(piece).to_string())
     }
 
     /// UnicodeRunRaw := UnicodeRun y ( y "\u{".asValue() y ((Comma y ( y any(UnicodeRunPartRaw) y ))
@@ -3431,6 +3466,15 @@ fn edge(at: u32) -> Span {
 
 /// A code point from hex digits, as Kotlin's `TokenToCodePoint`, whose
 /// 32-bit arithmetic wraps for long runs of digits.
+/// Whether hex digits are a UTF-16 high surrogate, or a low one.
+fn is_high(hex: &str) -> bool {
+    u32::from_str_radix(hex, 16).is_ok_and(|c| (0xD800..0xDC00).contains(&c))
+}
+
+fn is_low(hex: &str) -> bool {
+    u32::from_str_radix(hex, 16).is_ok_and(|c| (0xDC00..0xE000).contains(&c))
+}
+
 fn code_point(hex: &str) -> Option<char> {
     let mut code: u32 = 0;
     for c in hex.chars() {

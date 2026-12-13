@@ -86,12 +86,14 @@ use temper_frontend::sources::{Entry, Sources};
 use temper_tmpl::Backend;
 use temper_tmpl::tools;
 
+// docs: if-change
 /// Exit codes.
 const FAILED: u8 = 1;
 const USAGE: u8 = 2;
 const NOT_YET_CODE: u8 = 3;
 /// A panic, a bug in tempest, as Rust's own panics exit.
 const PANICKED: u8 = 101;
+// docs: then-change(docs/tools/cli.md#exit-code-table)
 
 fn main() -> ExitCode {
     // Runtimes, std, and core name this build's version, from git.
@@ -133,6 +135,7 @@ fn run_command(args: &[String]) -> u8 {
         print!("{}", help::command(name).unwrap_or_default());
         return 0;
     }
+    // docs: if-change
     match name.as_str() {
         "build" => build_command(rest),
         "test" => test_command(rest),
@@ -162,6 +165,7 @@ fn run_command(args: &[String]) -> u8 {
             USAGE
         }
     }
+    // docs: then-change(docs/tools/cli.md#command-table)
 }
 
 /// What a command that isn't in tempest yet says, with what to do
@@ -202,8 +206,9 @@ struct Flags {
     positional: Vec<String>,
 }
 
+// docs: if-change
 /// Each option: its long name, its short one if any, and whether it
-/// takes a value.
+/// takes a value; the REPL's own last.
 const OPTIONS: [(&str, Option<&str>, bool); 21] = [
     ("std", None, true),
     ("workroot", Some("w"), true),
@@ -219,13 +224,16 @@ const OPTIONS: [(&str, Option<&str>, bool); 21] = [
     ("tokens", None, true),
     ("fuel", None, true),
     ("timeout", None, true),
+    ("check", None, false),
+    // docs: then-change(docs/tools/cli.md#option-table)
+    // docs: if-change
+    ("no-workroot", None, false),
     ("exec-before", Some("e"), true),
     ("separator", None, true),
     ("prompt", None, true),
     ("color", None, true),
     ("no-history", None, false),
-    ("no-workroot", None, false),
-    ("check", None, false),
+    // docs: then-change(docs/tools/repl.md#repl-options)
 ];
 
 /// Parses a command's arguments, allowing the options in `allowed` (by

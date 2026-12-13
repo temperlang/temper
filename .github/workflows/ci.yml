@@ -201,6 +201,23 @@ jobs:
       - name: Docs' links
         if: ${{ !cancelled() }}
         run: uv run compat/check_anchors.py
+      # Code marked `// docs: if-change` … `then-change(docs/page.md#id)`
+      # names sections that exist, and, on a pull request, changes with
+      # them or has a `Docs-Unaffected:` trailer (RFC 689). A pull
+      # request's checkout is its merge commit, whose first parent is the
+      # base; its own commits are fetched for their trailers.
+      - name: Code-to-docs links
+        if: ${{ !cancelled() }}
+        env:
+          COMMITS: ${{ github.event.pull_request.commits }}
+        run: |
+          uv run compat/test_check_doc_links.py
+          if [ "${{ github.event_name }}" = pull_request ]; then
+            git fetch -q --no-tags --deepen="$((COMMITS + 1))" origin "$GITHUB_REF"
+            uv run compat/check_doc_links.py --base HEAD^1
+          else
+            uv run compat/check_doc_links.py
+          fi
       - name: Functional tests
         if: ${{ !cancelled() }}
         run: uv run compat/check_functional.py

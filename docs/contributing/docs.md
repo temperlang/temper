@@ -114,6 +114,45 @@ before its fence (above any `<!-- known: … -->`, which must come right
 before it). Blocks that don't parse, as REPL transcripts, are left as
 written.
 
+### Code that docs describe
+
+Code can name the sections of the docs that describe it, so a change to
+the code prompts a look at them. In the docs, a section gets an anchor
+in its heading:
+
+    ### <a id="string-escapes"></a>Escapes
+
+It runs to the next heading at the same or a higher level, or ends
+sooner at `<!-- docs:end string-escapes -->`. An anchor on a line of
+its own starts a section in the middle of one, but prefer headings. An
+id is lowercase letters, digits, and `-`, and mustn't be an id the
+page's headings already get.
+
+In Rust or Temper, a region of code names one or more sections, each
+by its file from the repository's root and its id:
+
+    // docs: if-change
+    fn escape_sequence(&mut self) -> Token { … }
+    // docs: then-change(docs/language/syntax.md#string-escapes)
+
+On a pull request, CI fails if a region changed and one of its
+sections didn't, saying which to review. If the change doesn't affect
+what the docs say, as for most refactorings, add a trailer to any of
+the pull request's commits, with the reason:
+
+    Docs-Unaffected: only renames locals
+
+Keep regions small, about a function or a table of cases: a large one
+fires on every change, and gets waived out of habit. The checker warns
+of a region over 150 lines, and of a section over 200 without an end
+marker. Changing docs never needs a change to code.
+
+    uv run compat/check_doc_links.py [--base REV]
+
+Without `--base`, it checks that every region is closed and names a
+section that exists, which CI checks on every push. See
+[RFC 689](https://github.com/temperlang/temper/issues/689).
+
 ## Where they came from
 
 Most of the guide, reference, and release notes were Temper's mkdocs

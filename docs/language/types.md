@@ -605,14 +605,11 @@ a == b
 // ✅
 ```
 
-### Escape Sequences
+### <a id="escape-table"></a>Escape Sequences
 Escape sequences in Temper are roughly like those in C, Java, JavaScript, JSON, etc.
 
-```ebnf
-EscapeSequence Syntax
-```
-
-The following escape sequences are recognized in strings:
+The following escape sequences are recognized in strings
+([grammar](syntax.md#escape-sequences)):
 
 | Escape                      | Meaning                                             |
 | --------------------------- | --------------------------------------------------- |
@@ -631,9 +628,14 @@ The following escape sequences are recognized in strings:
 | `\v`                        | A vertical tab                                      |
 | `\f`                        | A form-feed                                         |
 | `\r`                        | A carriage-return                                   |
+| `\x` *xx*                   | A two-digit hex escape sequence, ASCII only, up to `7F` |
 | `\u` *xxxx*                 | A four-digit hex escape sequence                    |
 | `\u{` *xxxxx* `,` *xxx* `}` | One or more comma-separated hex code-points         |
-| `\`                         | Broken escape                                       |
+
+A backslash before anything else is an error. So is `\x80` or more,
+which looks like a byte of UTF-8, as in `\xC3\xA9`, but isn't one: write
+`\u{E9}` for `é`. And so is a UTF-16 surrogate, `\uD800` through
+`\uDFFF`, even in a pair: write `\u{1F600}`, not `\uD83D\uDE00`.
 
 ### Incidental spaces in multi-line strings
 
@@ -2253,7 +2255,7 @@ corresponding type tag has the type parameters erased.
 
 When calling a function method, overloaded methods are filtered based on type and argument list compatibility.
 
-For example, [`+`](builtins.md#-2) has variants that operate on [*Int32*](#class-int32) and
+For example, [`+`](builtins.md#op-add) has variants that operate on [*Int32*](#class-int32) and
 [*Float64*](#class-float64).
 
 During type checking, the Temper compiler filters out unusable variants.

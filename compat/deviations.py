@@ -18,6 +18,7 @@ REASONS = {
     "missing-semicolon": "statements side by side need a `;`, except after a `}`",
     "unclosed-fence": "fenced code that its container ends keeps its last line as code",
     "quoted-name": "only `nym` quotes a name, also before space and a backtick",
+    "escapes": "`\\x` escapes are ASCII, and bad escapes are reported where they are",
 }
 
 # What our parse and grammar step outputs show for bracket recovery.
@@ -53,6 +54,10 @@ def missing_semicolon(kotlin: list[str], rust: list[str]) -> bool:
         if not ((m := MISSING_SEMICOLON.match(line) or ERROR_NODE.match(line)) and m[1] in spans)
     ]
     return bool(spans) and strip_spans(rest) == strip_spans(kotlin)
+
+
+# What our grammar step output shows for a bad escape in a string.
+BAD_ESCAPE = re.compile(r"E\t\w+\tBadEscape")
 
 
 def recovered(rust: list[str]) -> bool:
@@ -128,6 +133,8 @@ def classify(text: str, markdown: bool, kotlin: list[str], rust: list[str]) -> s
         return "missing-operator"
     if missing_semicolon(kotlin, rust):
         return "missing-semicolon"
+    if any(BAD_ESCAPE.match(line) for line in rust):
+        return "escapes"
     if strip_spans(kotlin) == strip_spans(rust):
         return "spans"
     if strip_spans(without_comments(kotlin)) == strip_spans(without_comments(rust)):
