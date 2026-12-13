@@ -43,11 +43,11 @@ Numbers.
 LEX = """\
 fn lex() {}
 
-// docs: if-change
+// docs: if-change(docs/syntax.md#string-escapes)
 fn escape() {
     // \\n and \\t
 }
-// docs: then-change(docs/syntax.md#string-escapes)
+// docs: end
 
 fn other() {}
 """
@@ -122,11 +122,25 @@ expect("large marked section isn't", parse_page(big + "<!-- docs:end big -->\n",
 
 regions, problems, _ = parse_regions(LEX, "lex.rs")
 expect("region", [(r.start, r.end, r.targets) for r in regions], [(3, 7, ["docs/syntax.md#string-escapes"])])
-expect("unclosed region", len(parse_regions("// docs: if-change\nfn f() {}\n", "x.rs")[1]), 1)
-expect("then without if", len(parse_regions("// docs: then-change(docs/a.md#b)\n", "x.rs")[1]), 1)
-expect("nested if", len(parse_regions("// docs: if-change\n// docs: if-change\n// docs: then-change(docs/a.md#b)\n",
+expect("unclosed region", len(parse_regions("// docs: if-change(docs/a.md#b)\nfn f() {}\n", "x.rs")[1]), 1)
+expect("same page", parse_regions("// docs: if-change(docs/a.md#b, #c, docs/d.md#e, #f)\nx\n// docs: end\n", "x.rs")[0][0].targets,
+       ["docs/a.md#b", "docs/a.md#c", "docs/d.md#e", "docs/d.md#f"])
+expect("same page needs a page first", len(parse_regions("// docs: if-change(#b)\nx\n// docs: end\n", "x.rs")[1]), 2)
+expect("end without if", len(parse_regions("// docs: end\n", "x.rs")[1]), 1)
+expect("no sections", len(parse_regions("// docs: if-change()\nfn f() {}\n// docs: end\n", "x.rs")[1]), 1)
+expect("old form", len(parse_regions("// docs: if-change\nfn f() {}\n// docs: then-change(docs/a.md#b)\n", "x.rs")[1]), 2)
+expect("misindented end", len(parse_regions(
+    "// docs: if-change(docs/a.md#b)\nfn f() {\n    g();\n    // docs: end\n}\n", "x.rs")[1]), 1)
+expect("unbalanced region", len(parse_regions(
+    "if a {\n    // docs: if-change(docs/a.md#b)\n    f();\n} else {\n    g();\n    // docs: end\n}\n", "x.rs")[1]), 1)
+expect("brackets in strings and comments don't count", parse_regions(
+    "// docs: if-change(docs/a.md#b)\nf(\"(\", '['); // {\n// docs: end\n", "x.rs")[1], [])
+expect("whole arms are fine", parse_regions(
+    "match x {\n    // docs: if-change(docs/a.md#b)\n    A => {\n        f()\n    }\n    B => g(),\n    // docs: end\n}\n",
+    "x.rs")[1], [])
+expect("nested if", len(parse_regions("// docs: if-change(docs/a.md#b)\n// docs: if-change(docs/a.md#b)\n// docs: end\n",
                                       "x.rs")[1]), 1)
-_, _, warnings = parse_regions("// docs: if-change\n" + "x\n" * 200 + "// docs: then-change(docs/a.md#b)\n", "x.rs")
+_, _, warnings = parse_regions("// docs: if-change(docs/a.md#b)\n" + "x\n" * 200 + "// docs: end\n", "x.rs")
 expect("large region warned of", len(warnings), 1)
 
 # -- Whole tree --------------------------------------------------------
@@ -186,7 +200,7 @@ with tempfile.TemporaryDirectory() as tmp:
 with tempfile.TemporaryDirectory() as tmp:
     root = repo(tmp)
     edit(root, "crates/lex/src/lex.rs",
-         "// docs: if-change\nfn escape() {\n    // \\n and \\t\n}\n// docs: then-change(docs/syntax.md#string-escapes)\n\n",
+         "// docs: if-change(docs/syntax.md#string-escapes)\nfn escape() {\n    // \\n and \\t\n}\n// docs: end\n\n",
          "")
     commit(root)
     expect("deleting a region with its markers counts", run(root), (0, 1, 0))

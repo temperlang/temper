@@ -70,13 +70,13 @@ impl Settle {
             Macro::Await => self.expand_pause(call, scope, &args, NodeKind::Await),
             Macro::Break => self.expand_jump(call, scope, &args, true),
             Macro::Continue => self.expand_jump(call, scope, &args, false),
-            // docs: if-change
+            // docs: if-change(docs/language/builtins.md#fn-bubble)
             Macro::Bubble => {
                 self.rewrite(call, NodeKind::Fail, 0, &[]);
                 true
             }
-            // docs: then-change(docs/language/builtins.md#fn-bubble)
-            // docs: if-change
+            // docs: end
+            // docs: if-change(docs/language/builtins.md#op-assign)
             Macro::Assign => match *args {
                 [target, value] if self.lib.tree.kind(target) == NodeKind::RightName => {
                     self.rewrite(call, NodeKind::Assign, 0, &[target, value]);
@@ -110,8 +110,8 @@ impl Settle {
                 }
                 _ => false,
             },
-            // docs: then-change(docs/language/builtins.md#op-assign)
-            // docs: if-change
+            // docs: end
+            // docs: if-change(docs/language/builtins.md#op-and, #op-or)
             Macro::And | Macro::Or => match *args {
                 [a, b] => {
                     let span = self.lib.tree.span(call);
@@ -126,10 +126,10 @@ impl Settle {
                 }
                 _ => false,
             },
-            // docs: then-change(docs/language/builtins.md#op-and, docs/language/builtins.md#op-or)
+            // docs: end
             Macro::Class | Macro::Interface => self.expand_class(call, &args, m),
             Macro::When => self.expand_when(call, &args),
-            // docs: if-change
+            // docs: if-change(docs/language/builtins.md#op-coalesce)
             Macro::Coalesce => match *args {
                 [a, b] => {
                     let span = self.lib.tree.span(call);
@@ -154,7 +154,7 @@ impl Settle {
                 }
                 _ => false,
             },
-            // docs: then-change(docs/language/builtins.md#op-coalesce)
+            // docs: end
             // Expanded by `expand_chain_null`, as its callee isn't a name.
             Macro::ChainNull => false,
             // `let { … } = import(…)` is `Settle::import`'s; this is a
@@ -165,7 +165,7 @@ impl Settle {
             },
             Macro::Test => self.expand_test(call, scope, &args),
             Macro::Assert => self.expand_assert(call, scope, &args),
-            // docs: if-change
+            // docs: if-change(docs/language/builtins.md#op-orelse)
             Macro::Orelse => match *args {
                 [a, b] => {
                     self.rewrite(call, NodeKind::Orelse, 0, &[a, b]);
@@ -173,7 +173,7 @@ impl Settle {
                 }
                 _ => false,
             },
-            // docs: then-change(docs/language/builtins.md#op-orelse)
+            // docs: end
         };
         if !ok && self.lib.tree.kind(call) == NodeKind::Call {
             self.error(
@@ -582,7 +582,7 @@ impl Settle {
         };
         let text = self.lib.names.get(name).to_string();
         let span = self.lib.tree.span(call);
-        // docs: if-change
+        // docs: if-change(docs/language/builtins.md#op-increment, #op-decrement, #op-assign)
         let simple = match (text.as_str(), operands) {
             ("++" | "_++", [_]) => Some("+"),
             ("--" | "_--", [_]) => Some("-"),
@@ -593,7 +593,7 @@ impl Settle {
             }
             _ => None,
         };
-        // docs: then-change(docs/language/builtins.md#op-increment, docs/language/builtins.md#op-decrement, docs/language/builtins.md#op-assign)
+        // docs: end
         let Some(simple) = simple else {
             let mut children = vec![op];
             children.extend_from_slice(operands);

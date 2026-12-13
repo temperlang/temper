@@ -3491,7 +3491,7 @@ impl Translator<'_> {
         Ok(Some(self.own(made, node)))
     }
 
-    // docs: if-change
+    // docs: if-change(docs/language/builtins.md#fn-char)
     /// `char'a'`, the code point of a single character, as an `Int32`
     /// constant, as Kotlin makes it.
     fn char_tag(&mut self, node: FNode, args: &[FNode]) -> Tx<NodeId> {
@@ -3520,7 +3520,7 @@ impl Translator<'_> {
         let made = self.b.int32(code);
         Ok(self.own(made, node))
     }
-    // docs: then-change(docs/language/builtins.md#fn-char)
+    // docs: end
 
     /// `raw"…"`: its text as written, escapes and all, as a constant;
     /// with no interpolations so far.

@@ -325,7 +325,7 @@ pub fn unpack_string_checked(text: &str, delimited: bool) -> Result<String, Esca
             return Err(problem(i, EscapeProblemKind::Malformed));
         };
         i += 1;
-        // docs: if-change
+        // docs: if-change(docs/language/syntax.md#escape-sequences, docs/language/types.md#escape-table)
         match next {
             '\\' | '"' | '\'' | '`' | '$' | '{' | '}' | '/' => out.push(next),
             '0' => out.push('\0'),
@@ -438,7 +438,7 @@ pub fn unpack_string_checked(text: &str, delimited: bool) -> Result<String, Esca
             }
             _ => return Err(problem(i, EscapeProblemKind::Unknown)),
         }
-        // docs: then-change(docs/language/syntax.md#escape-sequences, docs/language/types.md#escape-table)
+        // docs: end
     }
     Ok(out)
 }

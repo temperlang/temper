@@ -128,12 +128,19 @@ its own starts a section in the middle of one, but prefer headings. An
 id is lowercase letters, digits, and `-`, and mustn't be an id the
 page's headings already get.
 
-In Rust or Temper, a region of code names one or more sections, each
-by its file from the repository's root and its id:
+In Rust or Temper, a region of code names one or more sections at its
+start, each by its file from the repository's root and its id, so
+whoever reads the code sees which docs describe it:
 
-    // docs: if-change
+    // docs: if-change(docs/language/syntax.md#string-escapes)
     fn escape_sequence(&mut self) -> Token { … }
-    // docs: then-change(docs/language/syntax.md#string-escapes)
+    // docs: end
+
+Later sections on the same page can be just `#id`, as in
+`if-change(docs/language/builtins.md#op-lt, #op-le)`. A region is
+whole items, statements, or arms: its markers are indented
+alike, and the brackets between them balance. To cover some of a
+function's cases, start the region among them, not before the function.
 
 On a pull request, CI fails if a region changed and one of its
 sections didn't, saying which to review. If the change doesn't affect
@@ -149,8 +156,8 @@ marker. Changing docs never needs a change to code.
 
     uv run compat/check_doc_links.py [--base REV]
 
-Without `--base`, it checks that every region is closed and names a
-section that exists, which CI checks on every push. See
+Without `--base`, it checks that every region is closed, well nested,
+and names a section that exists, which CI checks on every push. See
 [RFC 689](https://github.com/temperlang/temper/issues/689).
 
 ## Where they came from

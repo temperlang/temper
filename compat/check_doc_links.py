@@ -18,14 +18,21 @@ heading above it needs one. An id is lowercase letters, digits, and `-`,
 unique on its page, and not one its headings already get.
 
 Code names the sections that describe it, each as `path#id` from the
-repository's root, around a region of Rust or Temper:
+repository's root, at the start of a region of Rust or Temper:
 
-    // docs: if-change
+    // docs: if-change(docs/language/syntax.md#string-escapes)
     fn escape_sequence(&mut self) -> Token { … }
-    // docs: then-change(docs/language/syntax.md#string-escapes)
+    // docs: end
 
-Always, it checks that every region is closed, and names sections that
-exist, and that the docs' anchors are well formed. With `--base REV`, it
+After the first, a section on the same page can be just `#id`:
+`if-change(docs/language/builtins.md#op-lt, #op-le)`.
+
+A region's markers are indented alike, and the brackets between them
+balance, so a region is a run of whole items, statements, or arms: it
+doesn't start outside a function and end inside one of its blocks.
+
+Always, it checks that every region is closed and well nested, and names
+sections that exist, and that the docs' anchors are well formed. With `--base REV`, it
 also checks the changes since REV's merge base with the working tree: a
 change that touches a region must touch each section it names, unless a
 commit since then has a `Docs-Unaffected: <reason>` trailer, as for a
@@ -57,8 +64,14 @@ ANCHOR = re.compile(r'<a id="([^"]*)"></a>')
 ALONE = re.compile(r'^ {0,3}<a id="([^"]*)"></a>[ \t]*$')
 END = re.compile(r"^ {0,3}<!-- docs:end (\S+) -->[ \t]*$")
 ID = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
-IF_CHANGE = re.compile(r"^[ \t]*//[ \t]*docs:[ \t]*if-change[ \t]*$")
-THEN_CHANGE = re.compile(r"^[ \t]*//[ \t]*docs:[ \t]*then-change\((.*)\)[ \t]*$")
+IF_CHANGE = re.compile(r"^([ \t]*)//[ \t]*docs:[ \t]*if-change\((.*)\)[ \t]*$")
+CODE_END = re.compile(r"^([ \t]*)//[ \t]*docs:[ \t]*end[ \t]*$")
+# The form before targets moved to the start: a bare `if-change`, and
+# `then-change(…)` at the end.
+OLD_FORM = re.compile(r"^[ \t]*//[ \t]*docs:[ \t]*(?:if-change[ \t]*$|then-change\b)")
+# Strings, character literals, and line comments, which may hold brackets.
+NOT_CODE = re.compile(r'"(?:\\.|[^"\\])*"|\'(?:\\.|[^\'\\])\'|//.*$')
+CLOSERS = {")": "(", "]": "[", "}": "{"}
 WAIVER = re.compile(r"^Docs-Unaffected:[ \t]*\S", re.M)
 
 
@@ -82,7 +95,7 @@ class Page:
 @dataclass
 class Region:
     """A code region: lines `start` (its `if-change`) through `end` (its
-    `then-change`), and the sections it names."""
+    `docs: end`), and the sections it names."""
 
     start: int
     end: int
@@ -175,31 +188,65 @@ def parse_page(text: str, where: str) -> Page:
     return page
 
 
+def balanced(lines: list[str]) -> bool:
+    """Whether the brackets in some lines of code balance, roughly: outside
+    strings, character literals, and line comments."""
+    stack: list[str] = []
+    for line in lines:
+        for c in NOT_CODE.sub("", line):
+            if c in "([{":
+                stack.append(c)
+            elif c in CLOSERS:
+                if not stack or stack.pop() != CLOSERS[c]:
+                    return False
+    return not stack
+
+
 def parse_regions(text: str, where: str) -> tuple[list[Region], list[str], list[str]]:
     """A source file's regions, and its problems and warnings."""
     regions: list[Region] = []
     problems: list[str] = []
     warnings: list[str] = []
-    start = None
-    for n, line in enumerate(text.splitlines(), 1):
-        if IF_CHANGE.match(line):
+    lines = text.splitlines()
+    start: tuple[int, str, list[str]] | None = None  # line, indent, targets
+    for n, line in enumerate(lines, 1):
+        if m := IF_CHANGE.match(line):
+            targets = []
+            for t in (t.strip() for t in m.group(2).split(",")):
+                if t.startswith("#"):
+                    if not targets:
+                        problems.append(f"{where}:{n}: {t} needs a page; only later sections can omit it")
+                        continue
+                    t = targets[-1].partition("#")[0] + t
+                if t:
+                    targets.append(t)
             if start is not None:
-                problems.append(f"{where}:{n}: docs: if-change inside the region from line {start}")
-            start = n
-        elif m := THEN_CHANGE.match(line):
-            targets = [t.strip() for t in m.group(1).split(",") if t.strip()]
+                problems.append(f"{where}:{n}: docs: if-change inside the region from line {start[0]}")
+            if not targets:
+                problems.append(f"{where}:{n}: docs: if-change names no section")
+            start = (n, m.group(1), targets)
+        elif m := CODE_END.match(line):
             if start is None:
-                problems.append(f"{where}:{n}: docs: then-change without an if-change before it")
-            elif not targets:
-                problems.append(f"{where}:{n}: docs: then-change names no section")
-            else:
-                regions.append(Region(start, n, targets))
-                if n - start + 1 > CODE_LINES:
-                    warnings.append(f"{where}:{start}: region is {n - start + 1} lines; smaller regions "
-                                    "fire only on changes their docs describe")
+                problems.append(f"{where}:{n}: docs: end without an if-change before it")
+                continue
+            first, indent, targets = start
             start = None
+            if m.group(1) != indent:
+                problems.append(f"{where}:{n}: docs: end is indented unlike its if-change on line {first}; "
+                                "a region should be whole items, statements, or arms")
+            elif not balanced(lines[first:n - 1]):
+                problems.append(f"{where}:{first}-{n}: the region's brackets don't balance; "
+                                "a region should be whole items, statements, or arms")
+            if targets:
+                regions.append(Region(first, n, targets))
+            if n - first + 1 > CODE_LINES:
+                warnings.append(f"{where}:{first}: region is {n - first + 1} lines; smaller regions "
+                                "fire only on changes their docs describe")
+        elif OLD_FORM.match(line):
+            problems.append(f"{where}:{n}: the sections go at the start now, "
+                            "`// docs: if-change(path#id, …)`, and the region ends at `// docs: end`")
     if start is not None:
-        problems.append(f"{where}:{start}: docs: if-change with no then-change after it")
+        problems.append(f"{where}:{start[0]}: docs: if-change with no docs: end after it")
     return regions, problems, warnings
 
 
