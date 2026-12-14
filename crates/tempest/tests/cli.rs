@@ -2500,6 +2500,63 @@ fn run_a_library() {
     });
 }
 
+/// Where a backend's tool fails, its output captured, as a build's, what
+/// tempest says quotes the end of what it printed, after how it ended,
+/// so a CI log shows why. Every tool here is a fake one, named by its
+/// variable (`CARGO`, `DOTNET`, ...), that prints a line on each stream
+/// and exits 3; a run's program, whose output streams, isn't quoted.
+#[cfg(unix)]
+#[test]
+fn failing_tools_say_why() {
+    use std::os::unix::fs::PermissionsExt;
+    let files = [(
+        "a.temper",
+        "test(\"a\") { assert(true) }\nconsole.log(\"hi\");\n",
+    )];
+    with_library("failing-tools", &files, |dir| {
+        let fake = PathBuf::from(format!("{dir}-fake-tool"));
+        fs::write(
+            &fake,
+            "#!/bin/sh\necho out tail\necho err tail >&2\nexit 3\n",
+        )
+        .unwrap();
+        fs::set_permissions(&fake, fs::Permissions::from_mode(0o755)).unwrap();
+        let tools = [
+            "CARGO", "CMAKE", "DOTNET", "JAVA", "JAVAC", "LUA", "MOCHA", "MVN", "NODE", "NPM",
+            "PYTHON",
+        ];
+        let quoted = "(exit status: 3)\n    out tail\n    err tail\n";
+        let temper = |args: &[&str]| {
+            let mut command = Command::new(env!("CARGO_BIN_EXE_temper"));
+            command.args(args).env_remove("TEMPER_STRICT_WARNINGS");
+            for var in tools {
+                command.env(var, &fake);
+            }
+            let output = command.output().unwrap();
+            let text = |b: &[u8]| String::from_utf8_lossy(b).into_owned();
+            (
+                output.status.code(),
+                text(&output.stdout) + &text(&output.stderr),
+            )
+        };
+        for backend in ["py", "js", "lua", "rust", "java", "cpp", "csharp"] {
+            if !built_in(backend) {
+                continue;
+            }
+            let (code, said) = temper(&["test", "-b", backend, dir]);
+            assert_eq!(code, Some(1), "{backend}: {said}");
+            assert!(said.contains(quoted), "{backend} test:\n{said}");
+            // Those that build before running the program.
+            if ["rust", "java", "cpp", "csharp"].contains(&backend) {
+                let (code, said) = temper(&["run", "-w", dir, "--library", "a", "-b", backend]);
+                assert_eq!(code, Some(1), "{backend}: {said}");
+                assert!(said.contains(quoted), "{backend} run:\n{said}");
+            }
+        }
+        let _ = fs::remove_file(&fake);
+    });
+}
+
 /// `test`'s flags: `-w`, `--library`, several `-b` (each backend's
 /// summary, then the total, as Kotlin's), and `--ignorefile` and
 /// `.temperignore` beside `.gitignore`.

@@ -73,12 +73,17 @@ fn test(dir: &Path, library: &Tested, _: &[Tested]) -> TestResults {
     // one that timed out, is a failure by its name, as Python's unittest
     // reports a module that won't import, so the others' results still
     // count.
+    // Its first line, which is all some reports show, says what Lua
+    // first printed, under which it quotes the end of all of it.
     for (file, why) in errors {
-        let Some(why) = why.strip_prefix("no test results\n") else {
+        if !why.starts_with("no test results") {
             results.push((file, Some(why)));
             continue;
-        };
-        let first = why.lines().find(|l| !l.trim().is_empty()).unwrap_or("");
+        }
+        let mut printed = why.lines().skip(1).map(str::trim);
+        let first = printed
+            .find(|l| !l.is_empty() && *l != "[...]")
+            .unwrap_or("");
         results.push((file, Some(format!("no test results: {first}\n{why}"))));
     }
     Ok(results)

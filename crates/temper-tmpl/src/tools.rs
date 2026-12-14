@@ -83,7 +83,7 @@ pub fn step(command: &mut Command, what: &str) -> Result<(), String> {
     let run = output(command, what)?;
     match run.status.success() {
         true => Ok(()),
-        false => Err(format!("{what} failed\n{}", tool_output(&run))),
+        false => Err(tool_failed(&format!("{what} failed"), &run)),
     }
 }
 
@@ -178,15 +178,48 @@ pub fn remove_within(root: &Path, path: &Path) -> Result<(), String> {
     Ok(())
 }
 
-/// The end of what a tool printed, which says most, as a traceback's.
+/// How many lines, and bytes, of the end of a tool's output
+/// [`tool_output`] quotes.
+const TAIL_LINES: usize = 30;
+const TAIL_BYTES: usize = 8192;
+
+/// The end of what a tool printed, which says most, as a traceback's:
+/// its standard output, then its error (each read whole, so not
+/// interleaved), its last 30 lines, at most 8 KiB of them
+/// (`TAIL_LINES`, `TAIL_BYTES`), after `[...]` where more came before;
+/// each indented, so it reads as quoted under the message it follows;
+/// without blank lines around it or trailing space; empty if it printed
+/// nothing.
 pub fn tool_output(run: &Output) -> String {
-    let text = format!(
-        "{}{}",
-        String::from_utf8_lossy(&run.stdout),
-        String::from_utf8_lossy(&run.stderr)
-    );
-    let lines: Vec<&str> = text.lines().collect();
-    lines[lines.len().saturating_sub(40)..].join("\n")
+    let text = String::from_utf8_lossy(&run.stdout) + String::from_utf8_lossy(&run.stderr);
+    let text = text.trim_end();
+    let mut start = text.len().saturating_sub(TAIL_BYTES);
+    while !text.is_char_boundary(start) {
+        start += 1;
+    }
+    let mut cut = start > 0;
+    let lines: Vec<&str> = text[start..].lines().collect();
+    let skip = lines.len().saturating_sub(TAIL_LINES);
+    cut |= skip > 0;
+    let lines = lines[skip..].iter().skip_while(|l| l.trim().is_empty());
+    let quoted = (cut.then_some("[...]").into_iter())
+        .chain(lines.map(|l| l.trim_end()))
+        .map(|l| match l.is_empty() {
+            true => String::new(),
+            false => format!("    {l}"),
+        });
+    quoted.collect::<Vec<_>>().join("\n")
+}
+
+/// That a tool failed, as `said`, how it ended (its exit code or
+/// signal), and the end of what it printed ([`tool_output`]), if
+/// anything, for where its output was captured, and would else be lost.
+pub fn tool_failed(said: &str, run: &Output) -> String {
+    let printed = tool_output(run);
+    match printed.is_empty() {
+        true => format!("{said} ({})", run.status),
+        false => format!("{said} ({})\n{printed}", run.status),
+    }
 }
 
 /// Whether a build directory was built as `key` says (its tool, flags,
@@ -270,15 +303,15 @@ pub fn remove_build_dirs(dir: &Path, patterns: &[&str]) {
 }
 
 /// The tests in a JUnit XML file, each name through `name`, with why
-/// each failed ([`Failed::cause`]); or the tool's output where there's
-/// none.
+/// each failed ([`Case::cause`]); or, where there's none, how the tool
+/// ended and what it printed ([`tool_failed`]).
 pub fn junit_file(path: &Path, run: &Output, name: impl Fn(&str) -> String) -> TestResults {
     match std::fs::read_to_string(path) {
         Ok(xml) if xml.contains("<testsuite") => Ok(junit(&xml)
             .into_iter()
             .map(|c| (name(&c.name), c.cause()))
             .collect()),
-        _ => Err(format!("no test results\n{}", tool_output(run))),
+        _ => Err(tool_failed("no test results", run)),
     }
 }
 
@@ -467,11 +500,13 @@ pub fn unescape_xml(s: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::{
-        find_on_path, install_once, junit, remove_build_dirs, remove_within, tool_identity,
+        TAIL_BYTES, find_on_path, install_once, junit, remove_build_dirs, remove_within,
+        tool_failed, tool_identity, tool_output,
     };
     use std::cell::Cell;
     use std::fs;
     use std::path::{Path, PathBuf};
+    use std::process::{ExitStatus, Output};
 
     /// A fresh directory for a test.
     fn scratch(name: &str) -> PathBuf {
@@ -733,6 +768,73 @@ mod tests {
                 ),
                 ("e".to_string(), Some("x < y".to_string())),
             ]
+        );
+    }
+
+    /// A run that ended as `status` (success, which every platform
+    /// has), having printed `stdout` and `stderr`.
+    fn ran(stdout: &[u8], stderr: &[u8]) -> Output {
+        Output {
+            status: ExitStatus::default(),
+            stdout: stdout.to_vec(),
+            stderr: stderr.to_vec(),
+        }
+    }
+
+    /// The end of what a tool printed is quoted, indented, standard
+    /// output then error, without blank lines around it or trailing
+    /// space; nothing printed, or only blank lines, is nothing.
+    #[test]
+    fn quotes_what_a_tool_printed() {
+        assert_eq!(tool_output(&ran(b"", b"")), "");
+        assert_eq!(tool_output(&ran(b"\n  \r\n", b"\n")), "");
+        let run = ran(b"\nout 1  \r\n\nout 2\n", b"err 1\n\n");
+        assert_eq!(tool_output(&run), "    out 1\n\n    out 2\n    err 1");
+        // Bytes that aren't UTF-8 are shown as replacements.
+        assert_eq!(
+            tool_output(&ran(b"bad \xff byte", b"")),
+            "    bad \u{FFFD} byte"
+        );
+    }
+
+    /// Only the end of a long output is quoted: its last lines, at most
+    /// so many bytes of them, after a mark that more came before.
+    #[test]
+    fn quotes_only_the_end() {
+        let lines: Vec<String> = (1..=100).map(|n| format!("line {n}")).collect();
+        let quoted = tool_output(&ran(lines.join("\n").as_bytes(), b""));
+        let expected: Vec<String> = std::iter::once("    [...]".to_string())
+            .chain((71..=100).map(|n| format!("    line {n}")))
+            .collect();
+        assert_eq!(quoted, expected.join("\n"));
+        // One long line, of two-byte characters, is cut to its end, on a
+        // character's boundary.
+        let long = "é".repeat(10_000) + "end";
+        let quoted = tool_output(&ran(b"", long.as_bytes()));
+        let (mark, rest) = quoted.split_once('\n').unwrap();
+        assert_eq!(mark, "    [...]");
+        assert!(
+            rest.starts_with("    é") && rest.ends_with("éend"),
+            "{rest}"
+        );
+        assert!(rest.len() <= 4 + TAIL_BYTES, "{}", rest.len());
+        assert!(rest.len() >= TAIL_BYTES - 1, "{}", rest.len());
+    }
+
+    /// That a tool failed says how it ended, then quotes what it printed,
+    /// if anything.
+    #[test]
+    fn says_how_a_tool_failed() {
+        let run = ran(b"", b"");
+        let status = run.status;
+        assert_eq!(
+            tool_failed("x failed", &run),
+            format!("x failed ({status})")
+        );
+        let run = ran(b"why\n", b"");
+        assert_eq!(
+            tool_failed("x failed", &run),
+            format!("x failed ({status})\n    why")
         );
     }
 }

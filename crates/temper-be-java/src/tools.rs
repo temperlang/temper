@@ -27,7 +27,7 @@ use std::process::Command;
 use temper_tmpl::files::{fnv64, write_if_changed};
 use temper_tmpl::tools::{
     files_with, install_once, output, program, reuse_or_clear, step, strict_warnings, tool,
-    tool_identity, tool_output, write_stamp,
+    tool_failed, tool_identity, write_stamp,
 };
 use temper_tmpl::{TestResults, Tested, Tools};
 
@@ -201,7 +201,7 @@ const ERRORS: &str = "temper-javac-errors.txt";
 /// lint an error with `strict`. `done` holds the units compiled so far,
 /// so each compiles once, or fails once; the unit's is last. `depth` is
 /// how many units it's compiled for. The error is why the unit doesn't
-/// compile: javac's, or that it uses a unit that doesn't.
+/// compile: javac's, or that it uses a unit that doesn't, and why.
 fn compile_main(
     dir: &Path,
     all: &[Tested],
@@ -239,8 +239,8 @@ fn compile_main(
     let mut error = None;
     for used in &uses {
         let compiled = compile_main(dir, all, used, strict, done, depth + 1);
-        if compiled.is_err() && error.is_none() {
-            error = Some(format!("{unit} uses {used}, which doesn't compile"));
+        if let (Err(why), None) = (compiled, &error) {
+            error = Some(format!("{unit} uses {used}, which doesn't compile: {why}"));
         }
         let Some(used) = done.iter().find(|u| u.name == *used) else {
             continue;
@@ -331,7 +331,7 @@ fn javac(
     )?;
     match built.status.success() {
         true => Ok(()),
-        false => Err(format!("javac failed\n{}", tool_output(&built))),
+        false => Err(tool_failed("javac failed", &built)),
     }
 }
 
@@ -605,7 +605,7 @@ fn test(dir: &Path, library: &Tested, all: &[Tested]) -> TestResults {
     )?;
     let results = results(&String::from_utf8_lossy(&run.stdout));
     if results.is_empty() {
-        return Err(format!("no test results\n{}", tool_output(&run)));
+        return Err(tool_failed("no test results", &run));
     }
     Ok(results)
 }
