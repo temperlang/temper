@@ -41,3 +41,6 @@ core.[0-9]*
 vgcore.*
 *.stackdump
 *.profraw
+
+# Emacs droppings
+*~
