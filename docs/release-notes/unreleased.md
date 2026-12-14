@@ -44,16 +44,19 @@ forEach in MapBuilder<String, Int32>; walk `toList()` or `toMap()`
 instead"): walk `builder.toList()`, which needs no hashing and gives
 `Pair`s, or `builder.toMap()`.
 
-A list walk (`map`, `filter`, `join`, `reduce`, `reduceFrom`, and
-`reduceFromIndex`) reads item 0, 1, 2, … while the index is less than
-the list's length at that moment, on every backend
-([#671](https://github.com/temperlang/temper/issues/671)): a callback
-that changes the `ListBuilder` it walks sees its changes as they
-happen, an item it adds walked and one it removes not (so a callback
-that always adds walks forever), and nothing throws, where C#'s and Java's collections threw their own exceptions
-and other backends walked a copy or stopped at the first length. Java
-walks a list host code passes that isn't `RandomAccess`, as a
-`LinkedList`, with that list's own iterator.
+List walks now behave on every backend as core's own definitions
+always said ([#671](https://github.com/temperlang/temper/issues/671)).
+Core defines each walk (`map`, `filter`, `join`, `reduce`,
+`reduceFrom`, and `reduceFromIndex`) as reading item 0, 1, 2, … while
+the index is less than the list's length at that moment, but the
+backends' native versions didn't follow it: C#'s and Java's
+collections threw their own exceptions, and other backends walked a
+copy or stopped at the first length. Now a callback that changes the
+`ListBuilder` it walks sees its changes as they happen, an item it
+adds walked and one it removes not (so a callback that always adds
+walks forever), and nothing throws. Java walks a list host code
+passes that isn't `RandomAccess`, as a `LinkedList`, with that list's
+own iterator.
 
 A type parameter's value has its bound's members, builtin types' too:
 `m.toList()` for `m: M` and `M extends Mapped<String, Int>` now works
