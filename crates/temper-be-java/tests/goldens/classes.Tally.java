@@ -9,10 +9,6 @@ final class Tally {
         this.name = name;
     }
 
-    public Builder toBuilder() {
-        return new Builder().count(this.count).name(this.name);
-    }
-
     public int getCount() {
         return this.count;
     }
@@ -26,6 +22,10 @@ final class Tally {
     }
 
     public static final class Builder {
+        public static Builder from(Tally old) {
+            return new Builder().count(old.count).name(old.name);
+        }
+
         int count;
         boolean count__set;
 

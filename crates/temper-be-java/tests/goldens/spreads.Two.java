@@ -9,10 +9,6 @@ final class Two<T> {
         this.second = second;
     }
 
-    public Builder<T> toBuilder() {
-        return new Builder<T>().first(this.first).second(this.second);
-    }
-
     public T getFirst() {
         return this.first;
     }
@@ -22,27 +18,35 @@ final class Two<T> {
     }
 
     public static final class Builder<T> {
+        public static <T> Builder<T> from(Two<T> old) {
+            return new Builder<T>().first(old.first).second(old.second);
+        }
+
         T first;
+        boolean first__set;
 
         public Builder<T> first(T first) {
+            first__set = true;
             this.first = first;
             return this;
         }
 
         T second;
+        boolean second__set;
 
         public Builder<T> second(T second) {
+            second__set = true;
             this.second = second;
             return this;
         }
 
         public Two<T> build() {
-            if (first == null || second == null) {
+            if (!first__set || !second__set) {
                 StringBuilder _message = new StringBuilder("Missing required fields:");
-                if (first == null) {
+                if (!first__set) {
                     _message.append(" first");
                 }
-                if (second == null) {
+                if (!second__set) {
                     _message.append(" second");
                 }
                 throw new IllegalStateException(_message.toString());

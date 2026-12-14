@@ -91,4 +91,101 @@ export class Spot extends type() {
   }
 }
 
+export class Tag extends type() {
+  /** @type {string | null} */
+  #name;
+  /** @type {number} */
+  #size;
+
+  /**
+   * @param {{ name: string | null, size?: number | null }} props
+   * @returns {Tag}
+   */
+  static new(props) {
+    return new Tag(props.name, props.size);
+  }
+
+  /**
+   * @param {{ name?: string | null, size?: number | null }} changes
+   * @returns {Tag}
+   */
+  with(changes) {
+    return new Tag(changes.name === undefined ? this.name : changes.name, changes.size === undefined ? this.size : changes.size);
+  }
+
+  /**
+   * @param {string | null} name
+   * @param {number | null} [size]
+   */
+  constructor(name, size) {
+    super();
+    size ??= 1;
+    this.#name = name;
+    this.#size = size;
+  }
+
+  /** @returns {string | null} */
+  get name() {
+    return this.#name;
+  }
+
+  /** @returns {number} */
+  get size() {
+    return this.#size;
+  }
+
+  /**
+   * @param {number} n
+   * @returns {number}
+   */
+  with_(n) {
+    return (this.#size + n) | 0;
+  }
+}
+
+/** @template T */
+export class Both extends type() {
+  /** @type {T} */
+  #first;
+  /** @type {T} */
+  #second;
+
+  /**
+   * @template T
+   * @param {{ first: T, second: T }} props
+   * @returns {Both<T>}
+   */
+  static new(props) {
+    return new Both(props.first, props.second);
+  }
+
+  /**
+   * @param {{ first?: T, second?: T }} changes
+   * @returns {Both<T>}
+   */
+  with(changes) {
+    return new Both(changes.first === undefined ? this.first : changes.first, changes.second === undefined ? this.second : changes.second);
+  }
+
+  /**
+   * @param {T} first
+   * @param {T} second
+   */
+  constructor(first, second) {
+    super();
+    this.#first = first;
+    this.#second = second;
+  }
+
+  /** @returns {T} */
+  get first() {
+    return this.#first;
+  }
+
+  /** @returns {T} */
+  get second() {
+    return this.#second;
+  }
+}
+
 export const firstId = 1;

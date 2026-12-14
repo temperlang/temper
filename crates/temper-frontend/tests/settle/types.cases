@@ -3042,6 +3042,9 @@ log red 30 - true green 12 - false
 // as the written-out literal reads them: a given value that sets a `var`
 // of `old` first (`bump`) is seen by the copies after it, whether `old`
 // is a name read directly (`w`) or a call held in a temporary (`get`).
+// A spread evaluates `old` once, where `...old` is written, and copies
+// from that value: a `var` (`x`) is held in a temporary, so a given value
+// that assigns it another object (`swap`) doesn't change what's copied.
 @data class W(public m: Int, public var n: Int) {}
 let w = new W(1, 2);
 let bump(): Int { w.n = w.n + 3; 0 }
@@ -3049,9 +3052,13 @@ let get(): W { w }
 let v = { ...w, m: bump() };
 let u = { ...get(), m: bump() };
 console.log("${v.m} ${v.n} ${u.n}");
+var x = new W(7, 7);
+let swap(): Int { x = new W(9, 9); 0 }
+let y = { ...x, m: swap() };
+console.log("${y.m} ${y.n}");
 --- settled
 (Block
-  (Class ^W:0 (Param ^m:7 Int) (Param var ^n:8 Int))
+  (Class ^W:0 (Param ^m:10 Int) (Param var ^n:11 Int))
   (Let ^w:1 (Call new W:0 1 2))
   (Let
     ^bump:2
@@ -3061,13 +3068,102 @@ console.log("${v.m} ${v.n} ${u.n}");
   (Let
     ^u:5
     (Block
-      (Let ^spread#9 (Call get:3))
-      (Call new W:0 (Call bump:2) (Call . spread#9 \n))))
+      (Let ^spread#12 (Call get:3))
+      (Call new W:0 (Call bump:2) (Call . spread#12 \n))))
   (Call
     (Call . console \log)
     (Call cat (Call . v:4 \m) " " (Call . v:4 \n) " " (Call . u:5 \n)))
+  (Var ^x:6 (Call new W:0 7 7))
+  (Let ^swap:7 (Fn Int (Block (Assign x:6 (Call new W:0 9 9)) 0)))
+  (Let
+    ^y:8
+    (Block
+      (Let ^spread#13 x:6)
+      (Call new W:0 (Call swap:7) (Call . spread#13 \n))))
+  (Call (Call . console \log) (Call cat (Call . y:8 \m) " " (Call . y:8 \n)))
   #void)
 log 0 5 8
+log 0 7
+
+=== a spread of a checked name keeps a temporary
+// A name narrowed by a check, `!= null` or `is`, is held in a temporary
+// of the narrowed type, so its copies read it as that type.
+@data class P(public n: Int, public m: Int) {}
+let f(maybe: P?, any: AnyValue): Int {
+  var total = 0;
+  if (maybe != null) { total += { ...maybe, m: 1 }.n; }
+  if (any is P) { total += { ...any, n: 2 }.m; }
+  total
+}
+console.log(f(new P(1, 2), new P(3, 4)).toString());
+--- settled
+(Block
+  (Class ^P:0 (Param ^n:3 Int) (Param ^m:4 Int))
+  (Let
+    ^f:1
+    (Fn
+      (Let ^maybe:5 (Call ? P:0))
+      (Let ^any:6 AnyValue)
+      Int
+      (Block
+        (Var ^total:7 0)
+        (If
+          (Call != maybe:5 null)
+          (Block
+            (Assign
+              total:7
+              (Call
+                +
+                total:7
+                (Call
+                  .
+                  (Block
+                    (Let ^spread#8 maybe:5)
+                    (Call new P:0 (Call . spread#8 \n) 1))
+                  \n)))
+            #void)
+          (Block))
+        (If
+          (Call is any:6 P:0)
+          (Block
+            (Assign
+              total:7
+              (Call
+                +
+                total:7
+                (Call
+                  .
+                  (Block
+                    (Let ^spread#9 any:6)
+                    (Call new P:0 2 (Call . spread#9 \m)))
+                  \m)))
+            #void)
+          (Block))
+        total:7)))
+  (Call
+    (Call . console \log)
+    (Call (Call . (Call f:1 (Call new P:0 1 2) (Call new P:0 3 4)) \toString)))
+  #void)
+log 5
+
+=== a spread that gives every property still reads old
+// It's still read where `...old` is written, so an `old` that may not be
+// assigned yet is an error, as any read of it is.
+@data class P(public n: Int, public m: Int) {}
+let c(): Boolean { true }
+let x: P;
+if (c()) { x = new P(1, 2); }
+let y = { ...x, n: 3, m: 4 };
+--- settled
+(Block
+  (Class ^P:0 (Param ^n:5 Int) (Param ^m:6 Int))
+  (Let ^c:1 (Fn Boolean (Block true)))
+  (Let ^x:2 P:0)
+  (If (Call c:1) (Block (Assign x:2 (Call new P:0 1 2)) #void) (Block))
+  (Let ^y:3 (Block (Let ^spread#7 x:2) (Call new P:0 3 4)))
+  #void)
+error 251..252: x is not initialized along branches
+Failed: x is not initialized along branches
 
 === spreads report what they can't copy
 // Only one spread, written first; of a `@data` class, not an interface,
@@ -3261,8 +3357,8 @@ log 0 c c
 
 === a @data property that can hold null may default only to null
 // A `@data` object round-trips: made again from its own properties, it
-// has the same values. Passing null gives a parameter's default, so for
-// a property that can hold null may default only to null: a nullable `var`
+// has the same values. Passing null gives a parameter's default, so a
+// property that can hold null may default only to null: a nullable `var`
 // (`Reset`, which may be set to null) or a `var` of a type parameter
 // (`Twin`), or a property whose default may give null (`Maybe`, and
 // `Pair`, as `T` may be bound to a nullable type). Each is an error, at
@@ -3286,10 +3382,10 @@ log 0 c c
     (TypeParam ^T:13)
     (Param var ^a:15 (Call ? T:13) null)
     (Param var ^b:16 (Call ? T:13) a:15)))
-error 479..480: @data class Reset's property n can hold null, so it may default only to null: rebuilding a Reset from its properties would turn its null into the default
-error 520..521: @data class Maybe's property n can hold null, so it may default only to null: rebuilding a Maybe from its properties would turn its null into the default
-error 626..627: @data class Pair's property b can hold null, so it may default only to null: rebuilding a Pair from its properties would turn its null into the default
-error 695..696: @data class Twin's property b can hold null, so it may default only to null: rebuilding a Twin from its properties would turn its null into the default
+error 475..476: @data class Reset's property n can hold null, so it may default only to null: rebuilding a Reset from its properties would turn its null into the default
+error 516..517: @data class Maybe's property n can hold null, so it may default only to null: rebuilding a Maybe from its properties would turn its null into the default
+error 622..623: @data class Pair's property b can hold null, so it may default only to null: rebuilding a Pair from its properties would turn its null into the default
+error 691..692: @data class Twin's property b can hold null, so it may default only to null: rebuilding a Twin from its properties would turn its null into the default
 
 === @data defaults that can't give null are fine
 // A property that can't hold null may default to anything: one that
@@ -3519,24 +3615,27 @@ let d = { ...n, n: 3, n: 4 };
       (TypeParam ^T:26)
       (Let ^x:27 (Call <> Two:2 T:26))
       (Call <> Two:2 T:26)
-      (Block (Call new Two:2 (Call . x:27 \b) (Call . x:27 \a)))))
+      (Block
+        (Block
+          (Let ^spread#34 x:27)
+          (Call new Two:2 (Call . x:27 \b) (Call . x:27 \a))))))
   (Class ^E:4)
   (Class ^N:5 (Param ^s:30 (Call ? String)) (Param ^n:31 Int))
   (Let ^e:6 (Call new E:4))
-  (Let ^copy:7 (Call new E:4))
+  (Let ^copy:7 (Block (Let ^spread#35 e:6) (Call new E:4)))
   (Let ^t:8 (Call <> Two:2 Int) (Call new Two:2 1 2))
   (Let ^u:9 (Call new Two:2 (Call . t:8 \a) 5))
   (Let ^w:10 (Call swap:3 u:9))
   (Let
     ^n:11
     (Block
-      (Let ^spread#34 (Call new N:5 null 1))
-      (Call new N:5 (Call . spread#34 \s) 2)))
+      (Let ^spread#36 (Call new N:5 null 1))
+      (Call new N:5 (Call . spread#36 \s) 2)))
   (Let ^s:12 "set")
   (Let ^m:13 (Call new N:5 s:12 (Call . n:11 \n)))
   (Let
     ^late:14
-    (Block (Let ^spread#35 (Call new Late:1 1)) (Call new Late:1 2)))
+    (Block (Let ^spread#37 (Call new Late:1 1)) (Call new Late:1 2)))
   (Call
     (Call . console \log)
     (Call
@@ -3544,8 +3643,8 @@ let d = { ...n, n: 3, n: 4 };
       (Call
         ==
         (Block
-          (Let ^spread#36 (Call new Eq:0 1))
-          (Call new Eq:0 (Call . spread#36 \n)))
+          (Let ^spread#38 (Call new Eq:0 1))
+          (Call new Eq:0 (Call . spread#38 \n)))
         (Call new Eq:0 1))
       " "
       (Call . u:9 \a)

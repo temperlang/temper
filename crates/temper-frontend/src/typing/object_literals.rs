@@ -30,10 +30,10 @@ impl Settle {
     /// A `@data` class's defaults, once typed
     /// (docs/internals/detail/03-typing.md, "`@data` classes"). A `@data`
     /// object round-trips: made again from its own properties, it has the
-    /// same values. Passing null gives a
-    /// parameter's default, so for a property that can hold null, any
-    /// default must be null: a `var` whose type may hold null (a type parameter may be
-    /// bound to a nullable type), or one whose default may give null.
+    /// same values. Passing null gives a parameter's default, so a
+    /// property that can hold null may default only to null: a `var`
+    /// whose type may hold null (a type parameter may be bound to a
+    /// nullable type), or one whose default may give null.
     pub(super) fn check_data_defaults(&mut self, class: NodeId) {
         if self.lib.tree.data(class) & CLASS_DATA == 0 {
             return;
@@ -219,8 +219,10 @@ impl Settle {
         let old_span = self.lib.tree.span(old);
         // A name nothing can reassign holds the same object wherever it's
         // read, so the copies read it directly; anything else, as a call
-        // or a `var`, goes in a temporary first.
-        let (held, decl) = match self.fixed_name(old) {
+        // or a `var`, goes in a temporary first, as does any `old` with
+        // nothing to copy, so it's still read where it's written.
+        let fixed = self.fixed_name(old).filter(|_| !copied.is_empty());
+        let (held, decl) = match fixed {
             Some(name) => (name, None),
             None => {
                 let held = self.lib.names.temporary("spread");

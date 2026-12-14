@@ -9,10 +9,6 @@ final class Step {
         this.tag = tag;
     }
 
-    public Builder toBuilder() {
-        return new Builder().n(this.n).tag(this.tag);
-    }
-
     public Step next() {
         return new Step(this.n + 1, this.tag);
     }
@@ -26,6 +22,10 @@ final class Step {
     }
 
     public static final class Builder {
+        public static Builder from(Step old) {
+            return new Builder().n(old.n).tag(old.tag);
+        }
+
         int n;
         boolean n__set;
 

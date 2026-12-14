@@ -46,7 +46,7 @@ own, state 1 engine 4 parts 5
 calls 0
 calls now 3
 true true true
-spot 1 5
+spot 1 5 t - c 4
 both 29
 ratio true true false
 renamed 6 5 3

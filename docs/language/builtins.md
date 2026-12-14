@@ -2393,9 +2393,13 @@ default, breaks them; Python's and C#'s named arguments, JavaScript's
 
 Object spreads, `{ ...old, a: e }`, need a `@data` class. A spread
 means the constructor call with each property not given read from
-`old`; some backends may copy such an object natively instead, as an
-optimization. The copy is shallow, as that call is: a property holding
-a `ListBuilder` holds the same one in both objects.
+`old`, which it evaluates once, where `...old` is written, and copies
+from that value; some backends may copy such an object natively
+instead, as an optimization. Java and JavaScript host code copy one
+with `C.Builder.from(old)` and `old.with(changes)`, provisional forms
+described with each [backend](../backends/README.md). The copy is
+shallow, as that call is: a property holding a `ListBuilder` holds the
+same one in both objects.
 
 ```temper
 @data class Point(x: Int, y: Int, label: String? = null) {

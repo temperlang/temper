@@ -3,3 +3,10 @@ export class Engine(public n: Int) {}
 export class Parts(public count: Int) {}
 export let firstId = 1;
 @data export class Spot(x: Int, y: Int) {}
+// For host code's copies (be-java's and be-js's `tests/host`): a
+// nullable and a defaulted property, a member named `with`, and a
+// generic class.
+@data export class Tag(name: String?, size: Int = 1) {
+  public with(n: Int): Int { size + n }
+}
+@data export class Both<T>(first: T, second: T) {}

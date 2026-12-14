@@ -1,4 +1,5 @@
 use std::sync::{Arc, OnceLock, RwLock};
+use temper_core::AsAnyValue;
 use temper_core::ToArcString;
 
 pub(crate) fn init() -> temper_core::Result<()> {
@@ -113,6 +114,19 @@ pub(crate) fn init() -> temper_core::Result<()> {
                 counted.0.tag,
                 Counted::label(),
                 Counted::one().0.n
+            );
+            *U.write().unwrap() = Some(Box::new(1, 1, None::<Arc<String>>));
+            let kept = {
+                let spread3 = u();
+                Box(Arc::new(BoxStruct {
+                    w: moved(),
+                    ..(*spread3.0).clone()
+                }))
+            };
+            println!(
+                "{kept} {} {}",
+                u(),
+                checked(Some(a()), b.clone().as_any_value())
             );
             let caught = Box(Arc::new(BoxStruct {
                 w: positive(-1).unwrap_or(0),
@@ -423,6 +437,7 @@ impl Step {
 temper_core::impl_any_value_trait!(Step, []);
 
 pub(crate) fn swapped<T: Clone + Send + Sync + 'static>(t: Two<T>) -> Two<T> {
+    let _spread: Two<T> = t.clone();
     Two::new(t.0.second.clone(), t.0.first.clone())
 }
 
@@ -635,6 +650,48 @@ impl Counted {
 }
 
 temper_core::impl_any_value_trait!(Counted, []);
+
+static U: RwLock<Option<Box>> = RwLock::new(None);
+
+pub(crate) fn u() -> Box {
+    crate::support::initialized(|| U.read().unwrap().clone())
+}
+
+pub(crate) fn moved() -> i32 {
+    *U.write().unwrap() = Some(Box::new(7, 7, None::<Arc<String>>));
+    0
+}
+
+pub(crate) fn checked(maybe: Option<Box>, any: temper_core::AnyValue) -> i32 {
+    let mut n: i32 = 0;
+    if let Some(maybe) = &maybe {
+        n = n.wrapping_add(
+            {
+                let spread = maybe.clone();
+                Box(Arc::new(BoxStruct {
+                    w: 1,
+                    ..(*spread.0).clone()
+                }))
+            }
+            .0
+            .h,
+        );
+    }
+    if temper_core::is::<Box>(any.clone()) {
+        n = n.wrapping_add(
+            {
+                let spread = temper_core::cast::<Box>(any.clone()).unwrap();
+                Box(Arc::new(BoxStruct {
+                    h: 2,
+                    ..(*spread.0).clone()
+                }))
+            }
+            .0
+            .w,
+        );
+    }
+    n
+}
 
 pub(crate) fn positive(n: i32) -> temper_core::Result<i32> {
     if n < 0 {

@@ -198,7 +198,6 @@ pub const RULES: NamingRules = NamingRules {
     types_apart: false,
     // Every module's declarations are the library namespace's.
     modules_share_names: true,
-    data_members: &[],
 };
 
 /// Whether C++ reserves a name for its implementation: one with `__`, or

@@ -2,6 +2,8 @@ local temper = require("temper-core")
 
 ---@type spreads.Box
 local a
+---@type spreads.Box
+local u
 ---@type temper.PromiseBuilder
 local gate
 
@@ -180,7 +182,10 @@ end
 ---@param t spreads.Two
 ---@return spreads.Two
 local function swapped(t)
-  return Two(t.second, t.first)
+  do
+    local spread = t
+    return Two(t.second, t.first)
+  end
 end
 
 ---@class spreads.Shape
@@ -338,6 +343,28 @@ function Counted.one()
   return Counted(1, Counted.label)
 end
 
+---@return integer
+local function moved()
+  u = Box(7, 7)
+  return 0
+end
+
+---@param maybe spreads.Box|temper.Null
+---@param any any
+---@return integer
+local function checked(maybe, any)
+  local n = 0
+  if not temper.is_null(maybe) then
+    local spread = maybe --[[@as spreads.Box]]
+    n = temper.int32_add(n, Box(1, spread.h, spread.label).h)
+  end
+  if temper.instance_of(any, Box) then
+    local spread = any --[[@as spreads.Box]]
+    n = temper.int32_add(n, Box(spread.w, 2, spread.label).w)
+  end
+  return n
+end
+
 ---@param n integer
 ---@return integer
 local function positive(n)
@@ -389,6 +416,10 @@ Counted.label = "c"
 local spread2 = Counted.one()
 local counted = Counted(Counted.zero, spread2.tag)
 temper.log(counted.n .. " " .. counted.tag .. " " .. Counted.label .. " " .. Counted.one().n)
+u = Box(1, 1)
+local spread3 = u
+local kept = Box(moved(), spread3.h, spread3.label)
+temper.log(kept:toString() .. " " .. u:toString() .. " " .. checked(a, b))
 ---@type integer
 local t_1
 if not temper.pcall(function()

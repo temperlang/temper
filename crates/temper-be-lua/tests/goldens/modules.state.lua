@@ -55,6 +55,50 @@ function Spot.constructor(this, x, y)
   this.y = y
 end
 
+---@class modules.state.Tag
+---@field name string|temper.Null
+---@field size integer
+---@field with fun(self: modules.state.Tag, n: integer): integer
+
+---@class modules.state.Tag.type: temper.Type
+---@operator call: modules.state.Tag
+local Tag = temper.type("modules.state.Tag")
+
+---@param this modules.state.Tag
+---@param name string|temper.Null
+---@param size? integer|temper.Null
+function Tag.constructor(this, name, size)
+  if temper.is_null(size) then
+    size = 1
+  end
+  ---@cast size integer
+  this.name = name
+  this.size = size
+end
+
+---@param this modules.state.Tag
+---@param n integer
+---@return integer
+function Tag.methods.with(this, n)
+  return temper.int32_add(this.size, n)
+end
+
+---@class modules.state.Both
+---@field first any
+---@field second any
+
+---@class modules.state.Both.type: temper.Type
+---@operator call: modules.state.Both
+local Both = temper.type("modules.state.Both")
+
+---@param this modules.state.Both
+---@param first any
+---@param second any
+function Both.constructor(this, first, second)
+  this.first = first
+  this.second = second
+end
+
 local firstId = 1
 
 return {
@@ -63,4 +107,6 @@ return {
   Parts = Parts,
   firstId = firstId,
   Spot = Spot,
+  Tag = Tag,
+  Both = Both,
 }

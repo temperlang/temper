@@ -49,7 +49,35 @@ pub(crate) fn init() -> temper_core::Result<()> {
                 let spread = crate::state::Spot::new(1, 2);
                 crate::state::Spot::new(spread.x(), 5)
             };
-            println!("spot {} {}", moved.x(), moved.y());
+            let tag = {
+                let spread2 = crate::state::Tag::new(Some("t"), None);
+                crate::state::Tag::new(spread2.name(), Some(3))
+            };
+            let both: crate::state::Both<Option<Arc<String>>> = {
+                let spread3: crate::state::Both<Option<Arc<String>>> =
+                    crate::state::Both::new(None, Some(Arc::new("b".to_string())));
+                crate::state::Both::new(spread3.first(), Some(Arc::new("c".to_string())))
+            };
+            let names = Arc::new(format!(
+                "{} {} {}",
+                {
+                    let subject = tag.name();
+                    subject.clone().unwrap_or_else(|| Arc::new("-".to_string()))
+                },
+                {
+                    let subject2 = both.first();
+                    subject2
+                        .clone()
+                        .unwrap_or_else(|| Arc::new("-".to_string()))
+                },
+                {
+                    let subject3 = both.second();
+                    subject3
+                        .clone()
+                        .unwrap_or_else(|| Arc::new("-".to_string()))
+                }
+            ));
+            println!("spot {} {} {names} {}", moved.x(), moved.y(), tag.with(1));
             Ok(())
         })
         .clone()

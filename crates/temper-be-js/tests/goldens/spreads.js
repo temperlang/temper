@@ -109,7 +109,11 @@ function widths(b, n) {
  * @returns {Two<T>}
  */
 function swapped(t) {
-  return new Two(t.second, t.first);
+  {
+    /** @type {Two<T>} */
+    const spread = t;
+    return new Two(t.second, t.first);
+  }
 }
 
 /**
@@ -174,6 +178,42 @@ function picked(c) {
  */
 function applied(f) {
   return f(4);
+}
+
+/** @returns {number} */
+function moved() {
+  u = new Box(7, 7);
+  return 0;
+}
+
+/**
+ * @param {Box | null} maybe
+ * @param {unknown} any
+ * @returns {number}
+ */
+function checked(maybe, any) {
+  let n = 0;
+  if (maybe != null) {
+    const t$9 = n;
+    /** @type {Box} */
+    let t$8;
+    {
+      const spread = maybe;
+      t$8 = new Box(1, spread.h, spread.label);
+    }
+    n = (t$9 + t$8.h) | 0;
+  }
+  if (any instanceof Box) {
+    const t$11 = n;
+    /** @type {Box} */
+    let t$10;
+    {
+      const spread = /** @type {Box} */ (/** @type {unknown} */ (any));
+      t$10 = new Box(spread.w, 2, spread.label);
+    }
+    n = (t$11 + t$10.w) | 0;
+  }
+  return n;
 }
 
 /**
@@ -570,12 +610,12 @@ const p = new Two(1, 2);
 const q = new Two(p.first, 5);
 console.log(`${wide} ${q.first} ${q.second}`);
 /** @type {Box} */
-let t$8;
+let t$12;
 {
   const spread = new Box(7, a.h, a.label);
-  t$8 = new Box(spread.w, 8, spread.label);
+  t$12 = new Box(spread.w, 8, spread.label);
 }
-const nested = t$8;
+const nested = t$12;
 console.log(both(said("one", 1), new Box(a.w, said("two", 2), a.label)));
 console.log(`${nested.toString()} ${a.w > 5 || new Box(said("three", 3), a.h, a.label).w === 3}`);
 console.log(widths(a, 3).toString());
@@ -599,46 +639,55 @@ console.log(`${turned.level} ${turned.note ?? "-"} ${turned.twice} ${bigger.note
 Counted$zero = 0;
 Counted$label = "c";
 /** @type {Counted} */
-let t$9;
+let t$13;
 {
   const spread2 = Counted.one();
-  t$9 = new Counted(Counted.zero, spread2.tag);
+  t$13 = new Counted(Counted.zero, spread2.tag);
 }
-const counted = t$9;
+const counted = t$13;
 console.log(`${counted.n} ${counted.tag} ${Counted.label} ${Counted.one().n}`);
-/** @type {number} */
-let t$10;
-try {
-  t$10 = positive(-1);
-} catch {
-  t$10 = 0;
-}
-const t$12 = t$10;
-/** @type {number} */
-let t$11;
-try {
-  t$11 = positive(5);
-} catch {
-  t$11 = -1;
-}
-const caught = new Box(t$12, t$11, a.label);
-/** @type {string} */
-let t$13;
-try {
-  t$13 = sized(a, 4).toString();
-} catch {
-  t$13 = "-";
-}
-console.log(`${caught.toString()} ${t$13}`);
-/** @type {string} */
+let u = new Box(1, 1);
+/** @type {Box} */
 let t$14;
+{
+  const spread3 = u;
+  t$14 = new Box(moved(), spread3.h, spread3.label);
+}
+const kept = t$14;
+console.log(`${kept.toString()} ${u.toString()} ${checked(a, b)}`);
+/** @type {number} */
+let t$15;
+try {
+  t$15 = positive(-1);
+} catch {
+  t$15 = 0;
+}
+const t$17 = t$15;
+/** @type {number} */
+let t$16;
+try {
+  t$16 = positive(5);
+} catch {
+  t$16 = -1;
+}
+const caught = new Box(t$17, t$16, a.label);
+/** @type {string} */
+let t$18;
+try {
+  t$18 = sized(a, 4).toString();
+} catch {
+  t$18 = "-";
+}
+console.log(`${caught.toString()} ${t$18}`);
+/** @type {string} */
+let t$19;
 try {
   sized(a, -1);
-  t$14 = "sized";
+  t$19 = "sized";
 } catch {
-  t$14 = "bubbled";
+  t$19 = "bubbled";
 }
-console.log(t$14);
+console.log(t$19);
 /** @type {import("@temperlang/core/async.js").PromiseBuilder<number>} */
 const gate = new PromiseBuilder();
 
@@ -648,7 +697,7 @@ const gate = new PromiseBuilder();
  */
 function* fn2(doAwait) {
   /** @type {Box} */
-  let t$15;
+  let t$20;
   {
     const arg = a.w;
     /** @type {number} */
@@ -658,9 +707,9 @@ function* fn2(doAwait) {
     } catch {
       arg2 = -1;
     }
-    t$15 = new Box(arg, arg2, "later");
+    t$20 = new Box(arg, arg2, "later");
   }
-  const later = t$15;
+  const later = t$20;
   console.log(later.toString());
 }
 

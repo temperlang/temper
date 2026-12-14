@@ -28,10 +28,6 @@ final class Dial {
         this(null, null, null);
     }
 
-    public Builder toBuilder() {
-        return new Builder().level(this.level).note(this.note).twice(this.twice);
-    }
-
     public int getLevel() {
         return this.level;
     }
@@ -49,6 +45,10 @@ final class Dial {
     }
 
     public static final class Builder {
+        public static Builder from(Dial old) {
+            return new Builder().level(old.level).note(old.note).twice(old.twice);
+        }
+
         @Nullable Integer level;
 
         public Builder level(@Nullable Integer level) {

@@ -11,10 +11,6 @@ final class Counted {
         this.tag = tag;
     }
 
-    public Builder toBuilder() {
-        return new Builder().n(this.n).tag(this.tag);
-    }
-
     public static Counted one() {
         return new Counted(1, Counted.label);
     }
@@ -28,6 +24,10 @@ final class Counted {
     }
 
     public static final class Builder {
+        public static Builder from(Counted old) {
+            return new Builder().n(old.n).tag(old.tag);
+        }
+
         int n;
         boolean n__set;
 

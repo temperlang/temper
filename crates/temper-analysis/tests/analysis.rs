@@ -646,6 +646,48 @@ fn rename_reaches_object_literals() {
     assert!(renamed.contains("make(x: Int)"), "{renamed}");
 }
 
+/// A spread's `old`, `{ ...p }`, is a use of `p` once, whether its
+/// copies read it directly, it's held in a temporary (a `var`), or
+/// nothing is copied.
+#[test]
+fn spreads_reference_old_once() {
+    let source = r#"@data class P(public n: Int, public m: Int, public k: Int) {}
+let p = new P(1, 2, 3);
+var v = p;
+let q = { ...p, n: 0 };
+let r = { ...p, n: 1, m: 2, k: 3 };
+let s = { ...v, n: 4 };
+"#;
+    let a = analyze(source);
+    for (needle, name) in [("...p, n: 0", "p"), ("...p, n: 1", "p"), ("...v", "v")] {
+        let h = a.hover(MAIN, at(source, needle, 0, 3)).unwrap();
+        assert_eq!(h.name.as_deref(), Some(name), "{needle}");
+        assert_eq!(h.ty.as_deref(), Some("P"), "{needle}");
+    }
+    let refs = a.references(MAIN, at(source, "...p", 0, 3), true);
+    let starts: Vec<u32> = refs.iter().map(|r| r.span.start).collect();
+    assert_eq!(
+        starts,
+        [
+            at(source, "p =", 0, 0),
+            at(source, "p;", 0, 0),
+            at(source, "...p", 0, 3),
+            at(source, "...p", 1, 3)
+        ]
+    );
+    let refs = a.references(MAIN, at(source, "...v", 0, 3), true);
+    assert_eq!(refs.len(), 2);
+    let edits = a.rename(MAIN, at(source, "...p", 1, 3), "old").unwrap();
+    let renamed = edited(source, edits);
+    assert!(renamed.contains("let old = new P"), "{renamed}");
+    assert!(renamed.contains("var v = old;"), "{renamed}");
+    assert!(renamed.contains("{ ...old, n: 0 }"), "{renamed}");
+    assert!(
+        renamed.contains("{ ...old, n: 1, m: 2, k: 3 }"),
+        "{renamed}"
+    );
+}
+
 #[test]
 fn document_symbols() {
     let a = analyze(STACK);

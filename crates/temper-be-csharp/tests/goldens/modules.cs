@@ -39,6 +39,16 @@ public static class ModulesGlobal
         Spot moved;
         Spot spread = new Spot(1, 2);
         moved = new Spot(spread.X, 5);
-        console.Log(string.Create(CultureInfo.InvariantCulture, $"spot {moved.X} {moved.Y}"));
+        Tag tag;
+        Tag spread2 = new Tag("t");
+        tag = new Tag(spread2.Name, 3);
+        Both<string?> both;
+        Both<string?> spread3 = new Both<string?>(null, "b");
+        both = new Both<string?>(spread3.First, "c");
+        string? subject = tag.Name;
+        string? subject2 = both.First;
+        string? subject3 = both.Second;
+        string names = (subject == null ? "-" : subject) + " " + (subject2 == null ? "-" : subject2) + " " + (subject3 == null ? "-" : subject3);
+        console.Log(string.Create(CultureInfo.InvariantCulture, $"spot {moved.X} {moved.Y} {names} {tag.With(1)}"));
     }
 }

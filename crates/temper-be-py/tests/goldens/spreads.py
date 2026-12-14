@@ -150,6 +150,7 @@ class _Step:
 
 
 def _swapped(t: _Two[_T], /) -> _Two[_T]:
+    spread = t  # pyright: ignore[reportUnusedVariable]
     return _Two(t.second, t.first)
 
 
@@ -304,6 +305,23 @@ class _Counted:
         return _Counted(1, _Counted.label)
 
 
+def _moved() -> int:
+    global _u
+    _u = _Box(7, 7)
+    return 0
+
+
+def _checked(maybe: _Box | None, any: object, /) -> int:
+    n = 0
+    if maybe is not None:
+        spread = maybe
+        n = _int_add(n, _Box(1, spread.h, spread.label).h)
+    if isinstance(any, _Box):
+        spread = any
+        n = _int_add(n, _Box(spread.w, 2, spread.label).w)
+    return n
+
+
 def _positive(n: int, /) -> int:
     if n < 0:
         raise RuntimeError()
@@ -347,6 +365,10 @@ _Counted.label = 'c'
 _spread2 = _Counted.one()
 _counted: _Counted = _Counted(_Counted.zero, _spread2.tag)
 _console.log(f'{_counted.n} {_counted.tag} {_Counted.label} {_Counted.one().n}')
+_u: _Box = _Box(1, 1)
+_spread3 = _u
+_kept: _Box = _Box(_moved(), _spread3.h, _spread3.label)
+_console.log(f'{_kept.to_string()} {_u.to_string()} {_checked(_a, _b)}')
 _t_0: int
 try:
     _t_0 = _positive(-1)

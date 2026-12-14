@@ -21,10 +21,6 @@ final class Mark {
         this(null, null);
     }
 
-    public Builder toBuilder() {
-        return new Builder().note(this.note).size(this.size);
-    }
-
     public @Nullable String getNote() {
         return this.note;
     }
@@ -34,6 +30,10 @@ final class Mark {
     }
 
     public static final class Builder {
+        public static Builder from(Mark old) {
+            return new Builder().note(old.note).size(old.size);
+        }
+
         @Nullable String note;
 
         public Builder note(@Nullable String note) {

@@ -112,7 +112,45 @@
 88:3 -> ../state/state.temper:5:33  /** @returns {number} */ <- y: Int) {}
 89:3 -> ../state/state.temper:5:33  get y() { <- y: Int) {}
 89:7 -> ../state/state.temper:5:33 (y)  y() { <- y: Int) {}
-94:1 -> ../state/state.temper:4:1  export const firstId = 1; <- export let firstId = 1;
+94:1 -> ../state/state.temper:9:1  export class Tag extends typ <- @data export class Tag(name:
+94:14 -> ../state/state.temper:9:20 (Tag)  Tag extends type() { <- Tag(name: String?, size: Int
+94:17 -> ../state/state.temper:9:1   extends type() { <- @data export class Tag(name:
+95:3 -> ../state/state.temper:9:24  /** @type {string | null} */ <- name: String?, size: Int = 1
+96:3 -> ../state/state.temper:9:24  #name; <- name: String?, size: Int = 1
+97:3 -> ../state/state.temper:9:39  /** @type {number} */ <- size: Int = 1) {
+98:3 -> ../state/state.temper:9:39  #size; <- size: Int = 1) {
+116:3 -> ../state/state.temper:9:1  /** <- @data export class Tag(name:
+120:3 -> ../state/state.temper:9:1  constructor(name, size) { <- @data export class Tag(name:
+122:5 -> ../state/state.temper:9:39  size ??= 1; <- size: Int = 1) {
+123:5 -> ../state/state.temper:9:24  this.#name = name; <- name: String?, size: Int = 1
+124:5 -> ../state/state.temper:9:39  this.#size = size; <- size: Int = 1) {
+127:3 -> ../state/state.temper:9:24  /** @returns {string | null} <- name: String?, size: Int = 1
+128:3 -> ../state/state.temper:9:24  get name() { <- name: String?, size: Int = 1
+128:7 -> ../state/state.temper:9:24 (name)  name() { <- name: String?, size: Int = 1
+132:3 -> ../state/state.temper:9:39  /** @returns {number} */ <- size: Int = 1) {
+133:3 -> ../state/state.temper:9:39  get size() { <- size: Int = 1) {
+133:7 -> ../state/state.temper:9:39 (size)  size() { <- size: Int = 1) {
+137:3 -> ../state/state.temper:10:10  /** <- with(n: Int): Int { size + n
+141:3 -> ../state/state.temper:10:10 (with)  with_(n) { <- with(n: Int): Int { size + n
+142:5 -> ../state/state.temper:10:30  return (this.#size + n) | 0; <- size + n }
+146:1 -> ../state/state.temper:12:1  /** @template T */ <- @data export class Both<T>(f
+147:14 -> ../state/state.temper:12:20 (Both)  Both extends type() { <- Both<T>(first: T, second: T)
+147:18 -> ../state/state.temper:12:1   extends type() { <- @data export class Both<T>(f
+148:3 -> ../state/state.temper:12:28  /** @type {T} */ <- first: T, second: T) {}
+149:3 -> ../state/state.temper:12:28  #first; <- first: T, second: T) {}
+150:3 -> ../state/state.temper:12:38  /** @type {T} */ <- second: T) {}
+151:3 -> ../state/state.temper:12:38  #second; <- second: T) {}
+170:3 -> ../state/state.temper:12:1  /** <- @data export class Both<T>(f
+174:3 -> ../state/state.temper:12:1  constructor(first, second) { <- @data export class Both<T>(f
+176:5 -> ../state/state.temper:12:28  this.#first = first; <- first: T, second: T) {}
+177:5 -> ../state/state.temper:12:38  this.#second = second; <- second: T) {}
+180:3 -> ../state/state.temper:12:28  /** @returns {T} */ <- first: T, second: T) {}
+181:3 -> ../state/state.temper:12:28  get first() { <- first: T, second: T) {}
+181:7 -> ../state/state.temper:12:28 (first)  first() { <- first: T, second: T) {}
+185:3 -> ../state/state.temper:12:38  /** @returns {T} */ <- second: T) {}
+186:3 -> ../state/state.temper:12:38  get second() { <- second: T) {}
+186:7 -> ../state/state.temper:12:38 (second)  second() { <- second: T) {}
+191:1 -> ../state/state.temper:4:1  export const firstId = 1; <- export let firstId = 1;
 # modules/parts/regex.internal.js
 # generated line:column -> source:line:column, and the text at each
 1:1 -> ../../parts/regex/regex.temper:1:1  /** @returns {number} */ <- export let wheels(): Int { 4
@@ -170,12 +208,25 @@
 52:3 -> ../modules.temper.md:65:72  const left2 = half; <- half != ratioOf(1, 0)}");
 53:3 -> ../modules.temper.md:65:80  const right = ratioOf(1, 0); <- ratioOf(1, 0)}");
 56:1 -> ../modules.temper.md:65:5  console.log(`${half.eq(new R <- console.log("${half == new R
-57:1 -> ../modules.temper.md:75:5  /** @type {Spot} */ <- let moved = { ...new Spot(1,
-58:1 -> ../modules.temper.md:75:5  let t$2; <- let moved = { ...new Spot(1,
-59:1 -> ../modules.temper.md:75:5  { <- let moved = { ...new Spot(1,
-60:3 -> ../modules.temper.md:75:22  const spread = new Spot(1, 2 <- new Spot(1, 2), y: 5 };
-63:1 -> ../modules.temper.md:75:5  const moved = t$2; <- let moved = { ...new Spot(1,
-64:1 -> ../modules.temper.md:76:5  console.log(`spot ${moved.x} <- console.log("spot ${moved.x}
+57:1 -> ../modules.temper.md:76:5  /** @type {Spot} */ <- let moved = { ...new Spot(1,
+58:1 -> ../modules.temper.md:76:5  let t$2; <- let moved = { ...new Spot(1,
+59:1 -> ../modules.temper.md:76:5  { <- let moved = { ...new Spot(1,
+60:3 -> ../modules.temper.md:76:22  const spread = new Spot(1, 2 <- new Spot(1, 2), y: 5 };
+63:1 -> ../modules.temper.md:76:5  const moved = t$2; <- let moved = { ...new Spot(1,
+64:1 -> ../modules.temper.md:77:5  /** @type {Tag} */ <- let tag = { ...new Tag("t"),
+65:1 -> ../modules.temper.md:77:5  let t$3; <- let tag = { ...new Tag("t"),
+66:1 -> ../modules.temper.md:77:5  { <- let tag = { ...new Tag("t"),
+67:3 -> ../modules.temper.md:77:20  const spread2 = new Tag("t") <- new Tag("t"), size: 3 };
+70:1 -> ../modules.temper.md:77:5  const tag = t$3; <- let tag = { ...new Tag("t"),
+71:1 -> ../modules.temper.md:78:5  /** @type {Both<string | nul <- let both: Both<String?> = {
+72:1 -> ../modules.temper.md:78:5  let t$4; <- let both: Both<String?> = {
+73:1 -> ../modules.temper.md:78:5  { <- let both: Both<String?> = {
+74:3 -> ../modules.temper.md:78:36  /** @type {Both<string | nul <- new Both<String?>(null, "b")
+75:3 -> ../modules.temper.md:78:36  const spread3 = new Both(nul <- new Both<String?>(null, "b")
+78:1 -> ../modules.temper.md:78:5  /** @type {Both<string | nul <- let both: Both<String?> = {
+79:1 -> ../modules.temper.md:78:5  const both = t$4; <- let both: Both<String?> = {
+80:1 -> ../modules.temper.md:79:5  const names = `${tag.name ?? <- let names = "${tag.name ?? "
+81:1 -> ../modules.temper.md:80:5  console.log(`spot ${moved.x} <- console.log("spot ${moved.x}
 # modules/client.internal.js
 # generated line:column -> source:line:column, and the text at each
 3:1 -> ../client/client.temper:3:1  /** <- export let sumTwice(n: Int):

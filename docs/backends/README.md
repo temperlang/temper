@@ -260,11 +260,13 @@ Translates Temper to Java 17 source, and a Maven project
 get a `Builder`, since Java has no named arguments. A class's public
 static properties are read through static getters
 (`Policy.getStandard()`, `isX()` for a `Boolean`), never fields, so host
-code can't reassign them. A `@data` class with a `Builder` also gets
-`toBuilder()`, a builder set to the object's properties, Java's form of
-a spread: `p.toBuilder().x(3).build()`. A member of its own named
-`toBuilder` is an error. This form is provisional, to be revisited with
-host-facing names ([#676]), and other backends' forms are to follow.
+code can't reassign them. A `@data` class's `Builder` also has a static
+`from(old)`, a builder set to `old`'s properties, Java's form of a
+spread: `Point.Builder.from(p).x(3).build()`. A class with no `Builder`
+(one property, or a private constructor) has none, nor does one with a
+property named `from`, whose setter has that name. This form is
+provisional, to be revisited with host-facing names ([#676]), and other
+backends' forms are to follow.
 
 Still to write up: how function types translate to single-method
 interfaces, how nullable types translate, primitive and boxed types,
@@ -287,11 +289,15 @@ Temper `interface` types translate to names that work with JavaScript's
 [*InterfaceType.implementedBy*][temperlang-core-code] to make classes
 that implement Temper interfaces.
 
-A `@data` class with a `static new(props)` also gets `with(changes)`,
-JavaScript's form of a spread: `p.with({ x: 3 })` makes it again from
-the properties given and `p`'s others (`undefined` leaves one out, and
-`null` is null). This form is provisional, to be revisited with
-host-facing names ([#676]), and other backends' forms are to follow.
+A `@data` class with a `static new(props)` (two or more properties)
+also gets `with(changes)`, JavaScript's form of a spread: `p.with({ x:
+3 })` makes it again from the properties given and `p`'s others. A key
+left out or `undefined` keeps `p`'s property; `null` is passed on, as a
+spread's is, so it's null where the property can hold null, and gives a
+defaulted one's default where it can't, as `new` does. A member the
+class names `with` is `with_`, as for any reserved word. This form is
+provisional, to be revisited with host-facing names ([#676]), and other
+backends' forms are to follow.
 
 `temper.out/js` has a [source map] for each generated file, so a
 JavaScript debugger shows the Temper code it came from.

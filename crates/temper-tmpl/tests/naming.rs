@@ -2,7 +2,9 @@
 //! cases, and
 //! names shared, prefixed, escaped, and suffixed only on real conflicts.
 
-use temper_tmpl::naming::{Case, Interface, NamingRules, assign, pascal_case, snake_case};
+use temper_tmpl::naming::{
+    Case, Interface, NamingRules, assign, assign_checked, pascal_case, snake_case,
+};
 use temper_tmpl::{DeclId, DeclKind, text};
 
 #[test]
@@ -77,7 +79,6 @@ const RULES: NamingRules = NamingRules {
     fields_apart: false,
     types_apart: false,
     modules_share_names: false,
-    data_members: &[],
 };
 
 const PROGRAM: &str = "tmpl 1 model 1 library t 0.0.0
@@ -464,34 +465,20 @@ module t#0 {
     assert_eq!((name(4), name(3)), ("_baz_qux", "_baz_qux2"));
 }
 
-/// A `data` class's member named as one the backend makes for such
-/// classes (`data_members`, as Java's `toBuilder`) is a clash, an error
-/// naming both, and is suffixed so output stays valid; another class's
-/// keeps its name.
+/// Two exports wanting one name are a clash, which `assign_checked`
+/// reports as a backend not covering it yet: renaming an export.
 #[test]
-fn data_members_clash_only_in_data_classes() {
-    let rules = NamingRules {
-        data_members: &["copied"],
-        ..RULES
-    };
+fn export_clashes_are_renamings() {
     let p = text::read(
         "tmpl 1 model 1 library t 0.0.0
 
 module t#0 {
-  data class D#1 {
-    let a#2: Int32;
-    constructor constructor#3(a#4: Int32): D#1 {
-      this.a#2 = a#4;
-    }
-    method copied#5(): Int32 {
-      return 1;
-    }
+  export fn fooBar#1(): Int32 {
+    return 1;
   }
 
-  class E#6 {
-    method copied#7(): Int32 {
-      return 2;
-    }
+  export fn foo_bar#2(): Int32 {
+    return 2;
   }
 
   init {
@@ -500,13 +487,9 @@ module t#0 {
 ",
     )
     .unwrap_or_else(|e| panic!("{e}"));
-    let names = assign(&p, &rules);
-    assert_eq!(names.get(DeclId(5)), "copied2");
-    assert_eq!(names.get(DeclId(7)), "copied");
+    let why = assign_checked(&p, &RULES).unwrap_err();
     assert_eq!(
-        names.clashes(),
-        [
-            "@data class `D`'s member `copied` clashes with the `copied` this backend makes to copy @data objects"
-        ]
+        why,
+        "renaming an export: `foo_bar` can't be named `foo_bar`, which another declaration has"
     );
 }

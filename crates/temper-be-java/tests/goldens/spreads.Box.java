@@ -17,10 +17,6 @@ final class Box implements Sized {
         this(w, h, null);
     }
 
-    public Builder toBuilder() {
-        return new Builder().w(this.w).h(this.h).label(this.label);
-    }
-
     public int area() {
         return this.w * this.h;
     }
@@ -43,6 +39,10 @@ final class Box implements Sized {
     }
 
     public static final class Builder {
+        public static Builder from(Box old) {
+            return new Builder().w(old.w).h(old.h).label(old.label);
+        }
+
         int w;
         boolean w__set;
 

@@ -128,8 +128,6 @@ pub const RULES: NamingRules = NamingRules {
     fields_apart: false,
     types_apart: true,
     modules_share_names: false,
-    // A `@data` class's copy, `toBuilder()` (`translate::classes`).
-    data_members: &["toBuilder"],
 };
 
 /// A library's package, as Kotlin's `safeIdentifier` makes it from the

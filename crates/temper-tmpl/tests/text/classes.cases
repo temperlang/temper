@@ -425,8 +425,16 @@ module spread#0 {
     let made#15: P#1 = new constructor#4(copy(new constructor#4(1, omitted).a#2), omitted);
     let nullable#16: P#1 = new constructor#4(copy(p#9.a#2), (asNullable(copy(p#9.a#2))): Int32?);
     let other#17: Q#18 = new constructor#20(copy(p#9.a#2));
+    var v#25: P#1 = p#9;
+    let fromVar#26: P#1 = new constructor#4(copy(v#25.a#2), omitted);
+    let fromModuleLet#28: P#1 = new constructor#4(copy(fixed#29.a#2), omitted);
+    let fromModuleVar#30: P#1 = new constructor#4(copy(moving#27.a#2), omitted);
     return ok#11;
   }
+
+  let fixed#29: P#1;
+
+  var moving#27: P#1;
 
   class Q#18 {
     let a#19: Int32;
@@ -442,10 +450,12 @@ C4 @29: a spread copies from this and r#23, not one value
 C4 @46: a spread copies b#3 for parameter a
 T3 @46: argument 1 is Int32?, but should be Int32
 C4 @53: a spread copies from p#9 and q#10, not one value
-C4 @57: a spread copies from a local, module let, or this, not New
+C4 @57: a spread copies from a let, local or module, or this, not New
 C4 @67: a spread copies a#2 for parameter b
 C4 @71: a spread copies a#2, not Q#18's
 C4 @71: a spread copies from p#9, not a Q#18
+C4 @77: a spread copies from a let, local or module, or this, not var v#25
+C4 @87: a spread copies from a let, local or module, or this, not var moving#27
 
 === data classes only store their parameters (C5)
 tmpl 1 model 1 library data 0.1.0

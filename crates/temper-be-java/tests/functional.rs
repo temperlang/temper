@@ -522,7 +522,7 @@ fn runs() {
                 batches[at].1.push(host);
                 statics = Some((case, at));
             }
-            // Host code that copies `modules`' `@data` class.
+            // Host code that copies `modules`' `@data` classes.
             if case.key == "modules" {
                 let host = out.join("src/copies/Copies.java");
                 fs::create_dir_all(host.parent().unwrap()).unwrap();
@@ -614,10 +614,15 @@ fn runs() {
                 .collect();
             run("host statics", at, "statics.Statics", &expected);
         }
-        // `tests/host/Copies.java`: `toBuilder()` copies `modules`' `Spot`
-        // with `y` changed, and as it is, leaving the original.
+        // `tests/host/Copies.java`: `Builder.from(old)` copies `modules`'
+        // `@data` classes with some properties changed, or as they are,
+        // leaving the originals: nullable, defaulted, and generic ones.
         if let Some(at) = copies {
-            let expected = ["toBuilder 1 5 2 12".to_string()];
+            let expected = [
+                "from 1 5 2 12".to_string(),
+                "tag null 3 null 5 f 1 3".to_string(),
+                "both null c".to_string(),
+            ];
             run("host copies", at, "copies.Copies", &expected);
         }
         // Init logs as `module-state` does, then the threads tick.

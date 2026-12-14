@@ -19,6 +19,7 @@ public final class SpreadsGlobal {
 
     static final Console console;
     static final Box a;
+    static volatile Box u;
     static final CompletableFuture<Integer> gate;
 
     static Box grown(Box b) {
@@ -81,7 +82,10 @@ public final class SpreadsGlobal {
     }
 
     static <T> Two<T> swapped(Two<T> t) {
-        return new Two<T>(t.second, t.first);
+        {
+            Two<T> spread = t;
+            return new Two<T>(t.second, t.first);
+        }
     }
 
     static Shape doubled(Shape x) {
@@ -117,6 +121,34 @@ public final class SpreadsGlobal {
 
     static Box applied(IntFunction<Box> f) {
         return f.apply(4);
+    }
+
+    static int moved() {
+        u = new Box(7, 7);
+        return 0;
+    }
+
+    static int checked(@Nullable Box maybe, Object any) {
+        int n = 0;
+        if (maybe != null) {
+            int t = n;
+            Box t2;
+            {
+                Box spread = maybe;
+                t2 = new Box(1, spread.h, spread.label);
+            }
+            n = t + t2.h;
+        }
+        if (any instanceof Box) {
+            int t3 = n;
+            Box t4;
+            {
+                Box spread = (Box) any;
+                t4 = new Box(spread.w, 2, spread.label);
+            }
+            n = t3 + t4.w;
+        }
+        return n;
     }
 
     static int positive(int n) {
@@ -166,6 +198,10 @@ public final class SpreadsGlobal {
         Counted spread2 = Counted.one();
         Counted counted = new Counted(Counted.zero, spread2.tag);
         console.log(counted.n + " " + counted.tag + " " + Counted.label + " " + Counted.one().n);
+        u = new Box(1, 1);
+        Box spread3 = u;
+        Box kept = new Box(moved(), spread3.h, spread3.label);
+        console.log(kept.toString() + " " + u.toString() + " " + checked(a, b));
         int t3;
         try {
             t3 = positive(-1);

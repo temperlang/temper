@@ -28,19 +28,21 @@ public final class Bundle<T> {
         }
 
         T first;
+        boolean first__set;
 
         public Builder<T> first(T first) {
+            first__set = true;
             this.first = first;
             return this;
         }
 
         public Bundle<T> build() {
-            if (effects == null || first == null) {
+            if (effects == null || !first__set) {
                 StringBuilder _message = new StringBuilder("Missing required fields:");
                 if (effects == null) {
                     _message.append(" effects");
                 }
-                if (first == null) {
+                if (!first__set) {
                     _message.append(" first");
                 }
                 throw new IllegalStateException(_message.toString());

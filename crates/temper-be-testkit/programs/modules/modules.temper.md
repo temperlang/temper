@@ -68,13 +68,17 @@ here too, with a nullable side or not.
 true true true
 ```
 
-A spread of `state`'s `@data` class, which Rust builds by its
-constructor, as its struct is private to `state`, and C++ copies.
+A spread of `state`'s `@data` classes, which Rust builds by their
+constructors, as their structs are private to `state`, and C++ copies.
+Host code copies them too (be-java's and be-js's `tests/host`).
 
-    let { Spot } = import("./state");
+    let { Spot, Tag, Both } = import("./state");
     let moved = { ...new Spot(1, 2), y: 5 };
-    console.log("spot ${moved.x} ${moved.y}");
+    let tag = { ...new Tag("t"), size: 3 };
+    let both: Both<String?> = { ...new Both<String?>(null, "b"), second: "c" };
+    let names = "${tag.name ?? "-"} ${both.first ?? "-"} ${both.second ?? "-"}";
+    console.log("spot ${moved.x} ${moved.y} ${names} ${tag.with(1)}");
 
 ```log
-spot 1 5
+spot 1 5 t - c 4
 ```

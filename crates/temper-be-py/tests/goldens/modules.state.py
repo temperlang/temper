@@ -1,4 +1,9 @@
-__all__ = ('State', 'Engine', 'Parts', 'first_id', 'Spot')
+from temper_core import int_add as _int_add
+from typing import Generic as _Generic, TypeVar as _TypeVar
+
+__all__ = ('State', 'Engine', 'Parts', 'first_id', 'Spot', 'Tag', 'Both')
+
+_T = _TypeVar('_T')
 
 
 class State:
@@ -53,6 +58,47 @@ class Spot:
     @property
     def y(self, /) -> int:
         return self._y
+
+
+class Tag:
+    __slots__ = ('_name', '_size')
+    _name: str | None
+    _size: int
+
+    def __init__(self, /, name: str | None, size: int | None = None) -> None:
+        if size is None:
+            size = 1
+        self._name = name
+        self._size = size
+
+    @property
+    def name(self, /) -> str | None:
+        return self._name
+
+    @property
+    def size(self, /) -> int:
+        return self._size
+
+    def with_(self, n: int, /) -> int:
+        return _int_add(self._size, n)
+
+
+class Both(_Generic[_T]):
+    __slots__ = ('_first', '_second')
+    _first: _T
+    _second: _T
+
+    def __init__(self, /, first: _T, second: _T) -> None:
+        self._first = first
+        self._second = second
+
+    @property
+    def first(self, /) -> _T:
+        return self._first
+
+    @property
+    def second(self, /) -> _T:
+        return self._second
 
 
 first_id: int = 1

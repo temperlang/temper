@@ -1,13 +1,18 @@
 package copies;
 
+import modules.state.Both;
 import modules.state.Spot;
+import modules.state.Tag;
 
 /**
  * Host code using the generated {@code modules} package's {@code @data}
- * class {@code Spot}, for {@code functional.rs}'s {@code runs}: a copy
- * with some properties changed through {@code toBuilder()}, a spread's
- * host form (provisional, till host-facing names settle), which leaves
- * the original as it was.
+ * classes, for {@code functional.rs}'s {@code runs}: copies with some
+ * properties changed through {@code Builder.from(old)}, a spread's host
+ * form (provisional, till host-facing names settle), which leave the
+ * originals as they were. A nullable property copies its null, a
+ * defaulted one its value, and a generic class's builder infers its type
+ * argument, whose properties may hold null too. Its member {@code with}
+ * is {@code with_}, as {@code with} is a Java keyword in modules.
  */
 public final class Copies {
     private Copies() {}
@@ -19,10 +24,23 @@ public final class Copies {
      */
     public static void main(String[] args) {
         Spot spot = new Spot(1, 2);
-        Spot moved = spot.toBuilder().y(5).build();
-        Spot same = spot.toBuilder().build();
+        Spot moved = Spot.Builder.from(spot).y(5).build();
+        Spot same = Spot.Builder.from(spot).build();
         System.out.println(
-            "toBuilder " + moved.getX() + " " + moved.getY() + " " + spot.getY()
+            "from " + moved.getX() + " " + moved.getY() + " " + spot.getY()
                 + " " + same.getX() + same.getY());
+
+        Tag unnamed = new Tag(null, 2);
+        Tag resized = Tag.Builder.from(unnamed).size(3).build();
+        Tag renamed = Tag.Builder.from(new Tag("t", 5)).name(null).build();
+        Tag fresh = new Tag.Builder().name("f").build();
+        System.out.println(
+            "tag " + resized.getName() + " " + resized.getSize() + " "
+                + renamed.getName() + " " + renamed.getSize() + " "
+                + fresh.getName() + " " + fresh.getSize() + " " + unnamed.with_(1));
+
+        Both<String> both = new Both<>(null, "b");
+        Both<String> changed = Both.Builder.from(both).second("c").build();
+        System.out.println("both " + changed.getFirst() + " " + changed.getSecond());
     }
 }

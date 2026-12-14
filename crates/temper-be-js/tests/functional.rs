@@ -781,9 +781,9 @@ fn host_interop(node: &str, root: &Path, logged: &[String], failures: &mut Vec<S
 }
 
 /// `tests/host/copies.mjs`, host code that copies `modules`' `@data`
-/// class `Spot` with `with(changes)`, beside its package in `root`: with
-/// `y` changed, and as it is, leaving the original. Gives its path, for
-/// tsc to check.
+/// classes with `with(changes)`, beside its package in `root`: with some
+/// properties changed, `undefined` or `null`, and as they are, leaving
+/// the originals. Gives its path, for tsc to check.
 fn host_copies(node: &str, root: &Path, failures: &mut Vec<String>) -> PathBuf {
     let script = root.join("copies.mjs");
     let source = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/host/copies.mjs");
@@ -793,7 +793,11 @@ fn host_copies(node: &str, root: &Path, failures: &mut Vec<String>) -> PathBuf {
         failures,
         "host copies",
         &run,
-        &["with 1 5 2 12".to_string()],
+        &[
+            "with 1 5 2 12".to_string(),
+            "tag null 2 t 3 t 1 3".to_string(),
+            "both null c".to_string(),
+        ],
     );
     script
 }

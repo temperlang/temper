@@ -12,6 +12,7 @@ public static class SpreadsGlobal
     internal static readonly Box a;
     internal static readonly int countedZero;
     internal static readonly string countedLabel;
+    internal static volatile Box u;
     internal static readonly TaskCompletionSource<int> gate;
 
     internal static Box Grown(Box b)
@@ -79,7 +80,10 @@ public static class SpreadsGlobal
 
     internal static Two<T> Swapped<T>(Two<T> t)
     {
-        return new Two<T>(t.Second, t.First);
+        {
+            Two<T> spread = t;
+            return new Two<T>(t.Second, t.First);
+        }
     }
 
     internal static IShape Doubled(IShape x)
@@ -153,6 +157,28 @@ public static class SpreadsGlobal
         return f(4);
     }
 
+    internal static int Moved()
+    {
+        u = new Box(7, 7);
+        return 0;
+    }
+
+    internal static int Checked(Box? maybe, object any)
+    {
+        int n = 0;
+        if (maybe != null)
+        {
+            Box spread4 = maybe;
+            n = n + new Box(1, spread4.H, spread4.Label).H;
+        }
+        if (any is Box)
+        {
+            Box spread5 = (Box)any;
+            n = n + new Box(spread5.W, 2, spread5.Label).W;
+        }
+        return n;
+    }
+
     internal static int Positive(int n)
     {
         if (n < 0)
@@ -207,6 +233,11 @@ public static class SpreadsGlobal
         Counted spread2 = Counted.One();
         counted = new Counted(countedZero, spread2.Tag);
         console.Log(string.Create(CultureInfo.InvariantCulture, $"{counted.N} {counted.Tag} {countedLabel} {Counted.One().N}"));
+        u = new Box(1, 1);
+        Box kept;
+        Box spread3 = u;
+        kept = new Box(Moved(), spread3.H, spread3.Label);
+        console.Log(kept.ToString() + " " + u.ToString() + " " + Checked(a, b).ToString(CultureInfo.InvariantCulture));
         int t1;
         try
         {

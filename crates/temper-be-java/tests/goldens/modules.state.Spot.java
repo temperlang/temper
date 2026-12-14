@@ -9,10 +9,6 @@ public final class Spot {
         this.y = y;
     }
 
-    public Builder toBuilder() {
-        return new Builder().x(this.x).y(this.y);
-    }
-
     public int getX() {
         return this.x;
     }
@@ -22,6 +18,10 @@ public final class Spot {
     }
 
     public static final class Builder {
+        public static Builder from(Spot old) {
+            return new Builder().x(old.x).y(old.y);
+        }
+
         int x;
         boolean x__set;
 

@@ -748,19 +748,12 @@ impl Translator<'_> {
             types.push(format!("{key}{optional}: {}", self.ty(d.ty)?));
             args.push(props.clone().member(key));
         }
-        let name = self.name(class);
+        let (name, result) = self.own_type(class);
         // A generic class's factory is generic itself, since a static
         // member can't name the class's type parameters.
         let mut ps: Vec<(String, String)> = (self.templates(class)?.into_iter())
             .map(|t| ("@template".to_string(), t))
             .collect();
-        let uses: Vec<String> = (p.decls.type_params(class).iter())
-            .map(|&t| p.name(t).to_string())
-            .collect();
-        let result = match uses.as_slice() {
-            [] => name.clone(),
-            _ => format!("{name}<{}>", uses.join(", ")),
-        };
         ps.push(("props".into(), format!("{{ {} }}", types.join(", "))));
         Ok(Some(Member::Method {
             span: Span::UNKNOWN,
@@ -776,6 +769,21 @@ impl Translator<'_> {
                 args,
             )))],
         }))
+    }
+
+    /// A class's name, and its type as its own members name it: `C`, or
+    /// for a generic one, `C<T>`.
+    fn own_type(&self, class: DeclId) -> (String, String) {
+        let p = self.p;
+        let name = self.name(class);
+        let uses: Vec<&str> = (p.decls.type_params(class).iter())
+            .map(|&t| p.name(t))
+            .collect();
+        let ty = match uses.as_slice() {
+            [] => name.clone(),
+            _ => format!("{name}<{}>", uses.join(", ")),
+        };
+        (name, ty)
     }
 
     /// A constructor parameter's declaration, and its key in a factory's
@@ -799,11 +807,14 @@ impl Translator<'_> {
     /// A `@data` class's copy, a spread's host form, beside its factory
     /// (two or more parameters): `with(changes)`, which makes the class
     /// again from `changes`, keyed as the factory's `props`, and the
-    /// object's properties for the keys left out (`undefined`, so a
-    /// `null` given is null): `new C(changes.a === undefined ? this.a :
-    /// changes.a, …)`. Provisional: host-facing forms are to be revisited
-    /// (RFC 676). A member of the class named `with` is `with_`, a
-    /// keyword's escape, so it doesn't clash (`names::RULES.data_members`).
+    /// object's properties for the keys left out or `undefined`: `new
+    /// C(changes.a === undefined ? this.a : changes.a, …)`. A `null`
+    /// given is passed on, as a spread's is, so it's null where the
+    /// property can hold null. Provisional: host-facing forms are to be
+    /// revisited (RFC 676). A member of the class named `with` is
+    /// `with_`, as `with` is a reserved word (`names::KEYWORDS`), so
+    /// they don't clash; were reserved member names left unescaped, it
+    /// would.
     fn with_copy(
         &mut self,
         class: DeclId,
@@ -833,14 +844,7 @@ impl Translator<'_> {
                 els: Box::new(given),
             });
         }
-        let name = self.name(class);
-        let uses: Vec<String> = (p.decls.type_params(class).iter())
-            .map(|&t| p.name(t).to_string())
-            .collect();
-        let result = match uses.as_slice() {
-            [] => name.clone(),
-            _ => format!("{name}<{}>", uses.join(", ")),
-        };
+        let (name, result) = self.own_type(class);
         Ok(Some(Member::Method {
             span: Span::UNKNOWN,
             is_static: false,

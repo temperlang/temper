@@ -151,6 +151,26 @@ parameters, never touches them:
 0 c c 1
 ```
 
+A spread evaluates `old` once, where `...old` is written, and copies
+from that value: a given value that assigns a `var` another object
+doesn't change what's copied. A name narrowed by a null check or `is`
+copies as its narrowed type:
+
+    var u = new Box(1, 1);
+    let moved(): Int { u = new Box(7, 7); 0 }
+    let kept = { ...u, w: moved() };
+    let checked(maybe: Box?, any: AnyValue): Int {
+      var n = 0;
+      if (maybe != null) { n += { ...maybe, w: 1 }.h; }
+      if (any is Box) { n += { ...any, h: 2 }.w; }
+      n
+    }
+    console.log("${kept} ${u} ${checked(a, b).toString()}");
+
+```log
+box 0x1 box 7x7 6
+```
+
 Given values that may fail: caught by `orelse`, bare or in parentheses,
 and bubbling out of a function that `throws`, which leaves no object:
 
