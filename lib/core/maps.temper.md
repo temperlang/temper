@@ -8,7 +8,7 @@ Key-value collections: `Pair`, the read-only view `Mapped`, the read-only
 *Pair* holds a *key* and its *value*, as a map's entries do.
 
     @connected
-    export class Pair<@out K, @out V> {
+    export class Pair<K, V> {
       public key: K;
       public value: V;
 
@@ -25,7 +25,7 @@ Key-value collections: `Pair`, the read-only view `Mapped`, the read-only
 `MapBuilder`.
 
     @connected
-    export sealed interface Mapped<@in K extends MapKey<K>, V> {
+    export sealed interface Mapped<K extends MapKey<K>, V> {
       /**
        * The number of key value pairs in the [snippet/type/Mapped].
        */
@@ -185,7 +185,7 @@ Calls [func] on each key and value in the [snippet/type/Mapped].
     @connected
     @partialImu
     @mayDowncastTo(false) // Just use core.type Mapped.toMap() if immutable wanted.
-    export class Map<@in K extends MapKey<K>, @out V> extends Mapped<K, V> {
+    export class Map<K extends MapKey<K>, V> extends Mapped<K, V> {
 
       /**
        * Preserves entry order when accessed from Temper code.

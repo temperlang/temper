@@ -1,5 +1,9 @@
 # Core's Temper bodies
 
+> **Frozen.** Don't add to this file. Anything worth keeping belongs in
+> `docs/` (or in code comments); this file's useful parts will be merged
+> there and the file deleted.
+
 `lib/core/` gives many members Temper bodies, but until
 2026-11-19 nothing ran them: typing reads core's signatures, editors show
 its docs, the interpreter implements core natively in Rust, and every

@@ -83,6 +83,7 @@ use temper_frontend::library_tests::{Tally, TestOptions, test_libraries};
 use temper_frontend::log::{LogFormat, task};
 use temper_frontend::project::{self, ignore_file, work_root};
 use temper_frontend::sources::{Entry, Sources};
+use temper_os::path::{slashed, slashed_path};
 use temper_tmpl::Backend;
 use temper_tmpl::tools;
 
@@ -318,10 +319,11 @@ impl Flags {
     }
 
     /// The work root: `-w`'s, or else found from `from`, as Kotlin's
-    /// default is from the current directory.
+    /// default is from the current directory; `/`-separated either way,
+    /// as messages name it.
     fn root(&self, sources: &Sources, from: &str) -> String {
         match &self.workroot {
-            Some(root) => root.clone(),
+            Some(root) => slashed(root),
             None => work_root(sources, from),
         }
     }
@@ -667,7 +669,7 @@ fn init_command(args: &[String]) -> u8 {
             println!(
                 "Initialized new Temper project \"{}\" in {}",
                 made.name,
-                made.dir.display()
+                slashed_path(&made.dir)
             );
             0
         }
@@ -737,7 +739,7 @@ fn fmt_command(args: &[String]) -> u8 {
         } else {
             eprintln!(
                 "temper fmt: {} isn't a .temper or .temper.md file",
-                path.display()
+                slashed_path(path)
             );
             return USAGE;
         }
@@ -756,7 +758,7 @@ fn fmt_command(args: &[String]) -> u8 {
                     std::io::ErrorKind::InvalidData => "isn't UTF-8 text".to_string(),
                     _ => why.to_string(),
                 };
-                eprintln!("temper fmt: {}: {why}", file.display());
+                eprintln!("temper fmt: {}: {why}", slashed_path(file));
                 failed = true;
                 continue;
             }
@@ -784,7 +786,7 @@ fn fmt_command(args: &[String]) -> u8 {
                 eprintln!(
                     "temper fmt: {}: internal error (a bug in temper fmt, not in your code): \
                      {why}; left as written",
-                    file.display()
+                    slashed_path(file)
                 );
                 failed = true;
                 continue;
@@ -795,19 +797,19 @@ fn fmt_command(args: &[String]) -> u8 {
             Ok(_) if flags.check => {
                 unformatted += 1;
                 // A reader that stopped, as `head` does, needs no more.
-                if writeln!(stdout, "{}", file.display()).is_err() {
+                if writeln!(stdout, "{}", slashed_path(file)).is_err() {
                     return FAILED;
                 }
                 failed = true;
             }
             Ok(formatted) => {
                 if let Err(why) = replace_file(file, &formatted) {
-                    eprintln!("temper fmt: {}: {why}", file.display());
+                    eprintln!("temper fmt: {}: {why}", slashed_path(file));
                     failed = true;
                 }
             }
             Err(why) => {
-                eprintln!("temper fmt: {}: {why}", file.display());
+                eprintln!("temper fmt: {}: {why}", slashed_path(file));
                 failed = true;
             }
         }
@@ -929,7 +931,7 @@ impl Walk<'_> {
         let read = match std::fs::read_dir(dir) {
             Ok(entries) => entries,
             Err(why) => {
-                eprintln!("temper fmt: {}: {why}", dir.display());
+                eprintln!("temper fmt: {}: {why}", slashed_path(dir));
                 return false;
             }
         };
@@ -951,7 +953,10 @@ impl Walk<'_> {
                         };
                         if wanted {
                             let path = dir.join(&name);
-                            eprintln!("temper fmt: {}: a name that isn't UTF-8", path.display());
+                            eprintln!(
+                                "temper fmt: {}: a name that isn't UTF-8",
+                                slashed_path(&path)
+                            );
                             ok = false;
                         }
                         None

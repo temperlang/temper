@@ -639,6 +639,28 @@ QuotedString	143	145	-	-	\\\n
 Punctuation	145	145	sb	-	}
 RightDelimiter	145	145	sb	-	"
 
+=== semicolon runs
+a;b;;c;;;d;;;;e;;;;;f;;;;;;g
+--- tokens
+Word	0	1	-	-	a
+Punctuation	1	2	-	-	;
+Word	2	3	-	-	b
+Punctuation	3	4	-	-	;
+Punctuation	4	5	-	-	;
+Word	5	6	-	-	c
+Punctuation	6	9	-	-	;;;
+Word	9	10	-	-	d
+Punctuation	10	13	-	-	;;;
+Punctuation	13	14	-	-	;
+Word	14	15	-	-	e
+Punctuation	15	18	-	-	;;;
+Punctuation	18	19	-	-	;
+Punctuation	19	20	-	-	;
+Word	20	21	-	-	f
+Punctuation	21	24	-	-	;;;
+Punctuation	24	27	-	-	;;;
+Word	27	28	-	-	g
+
 === unclosed delimiters
 let s = "unclosed
 let t = `multi
@@ -821,12 +843,12 @@ Comment	0	14	-	-	1. a\n   b\n2. c
 Comment	3	10	s	-	/**?\n * a\n *    b\n?*/
 Comment	13	14	s	-	/**?\n * c\n?*/
 
-=== words not in NFKC are errors, unless all Latin-1
+=== words not in NFKC are errors, Latin-1 ones too
 let ﬁx = 1; let café = 2; let café = 3; let ªb = 4;
 --- tokens
 Word	0	3	-	-	let
 Space	3	4	-	-	 
-Error	4	8	-	UnnormalizedIdentifier	ﬁx
+Word	4	8	-	UnnormalizedIdentifier	ﬁx
 Space	8	9	-	-	 
 Punctuation	9	10	-	-	=
 Space	10	11	-	-	 
@@ -835,7 +857,7 @@ Punctuation	12	13	-	-	;
 Space	13	14	-	-	 
 Word	14	17	-	-	let
 Space	17	18	-	-	 
-Error	18	24	-	UnnormalizedIdentifier	café
+Word	18	24	-	UnnormalizedIdentifier	café
 Space	24	25	-	-	 
 Punctuation	25	26	-	-	=
 Space	26	27	-	-	 
@@ -853,12 +875,94 @@ Punctuation	43	44	-	-	;
 Space	44	45	-	-	 
 Word	45	48	-	-	let
 Space	48	49	-	-	 
-Word	49	52	-	-	ªb
+Word	49	52	-	UnnormalizedIdentifier	ªb
 Space	52	53	-	-	 
 Punctuation	53	54	-	-	=
 Space	54	55	-	-	 
 Number	55	56	-	-	4
 Punctuation	56	57	-	-	;
+
+=== NFKC in words past ASCII: not `µs`, `ºx`, or `xµ`; strings and comments as they are, but not holes; `½` and `²` no words at all
+let ß = 1; let ñÄ = 2; let ÿ = 3; let aé1 = 4; let µs = 5; let ºx = 6; let xµ = 7; ½ x²;
+"µs ª ${ªb}" // µs ºx
+--- tokens
+Word	0	3	-	-	let
+Space	3	4	-	-	 
+Word	4	6	-	-	ß
+Space	6	7	-	-	 
+Punctuation	7	8	-	-	=
+Space	8	9	-	-	 
+Number	9	10	-	-	1
+Punctuation	10	11	-	-	;
+Space	11	12	-	-	 
+Word	12	15	-	-	let
+Space	15	16	-	-	 
+Word	16	20	-	-	ñÄ
+Space	20	21	-	-	 
+Punctuation	21	22	-	-	=
+Space	22	23	-	-	 
+Number	23	24	-	-	2
+Punctuation	24	25	-	-	;
+Space	25	26	-	-	 
+Word	26	29	-	-	let
+Space	29	30	-	-	 
+Word	30	32	-	-	ÿ
+Space	32	33	-	-	 
+Punctuation	33	34	-	-	=
+Space	34	35	-	-	 
+Number	35	36	-	-	3
+Punctuation	36	37	-	-	;
+Space	37	38	-	-	 
+Word	38	41	-	-	let
+Space	41	42	-	-	 
+Word	42	46	-	-	aé1
+Space	46	47	-	-	 
+Punctuation	47	48	-	-	=
+Space	48	49	-	-	 
+Number	49	50	-	-	4
+Punctuation	50	51	-	-	;
+Space	51	52	-	-	 
+Word	52	55	-	-	let
+Space	55	56	-	-	 
+Word	56	59	-	UnnormalizedIdentifier	µs
+Space	59	60	-	-	 
+Punctuation	60	61	-	-	=
+Space	61	62	-	-	 
+Number	62	63	-	-	5
+Punctuation	63	64	-	-	;
+Space	64	65	-	-	 
+Word	65	68	-	-	let
+Space	68	69	-	-	 
+Word	69	72	-	UnnormalizedIdentifier	ºx
+Space	72	73	-	-	 
+Punctuation	73	74	-	-	=
+Space	74	75	-	-	 
+Number	75	76	-	-	6
+Punctuation	76	77	-	-	;
+Space	77	78	-	-	 
+Word	78	81	-	-	let
+Space	81	82	-	-	 
+Word	82	85	-	UnnormalizedIdentifier	xµ
+Space	85	86	-	-	 
+Punctuation	86	87	-	-	=
+Space	87	88	-	-	 
+Number	88	89	-	-	7
+Punctuation	89	90	-	-	;
+Space	90	91	-	-	 
+Error	91	93	-	UnrecognizedToken	½
+Space	93	94	-	-	 
+Word	94	95	-	-	x
+Error	95	97	-	UnrecognizedToken	²
+Punctuation	97	98	-	-	;
+Space	98	99	-	-	\n
+LeftDelimiter	99	100	b	-	"
+QuotedString	100	107	-	-	µs ª 
+Punctuation	107	109	b	-	${
+Word	109	112	-	UnnormalizedIdentifier	ªb
+Punctuation	112	113	b	-	}
+RightDelimiter	113	114	b	-	"
+Space	114	115	-	-	 
+Comment	115	125	-	-	// µs ºx
 
 === an unclosed fence before blank lines at the end keeps its last line as code, which Kotlin takes for the close (markdown)
 ```temper
@@ -888,6 +992,321 @@ Space	28	29	-	-
 Number	29	30	-	-	2
 Punctuation	30	31	-	-	;
 Space	31	34	-	-	\n\n\n
+
+=== a quoted name stops at its code block's end, not taking a backtick from the prose after it; the backtick string it leaves open goes on, as any does (markdown)
+```temper
+nym `a
+```
+b` c
+--- tokens
+Comment	0	9	-	-	```temper
+Space	9	10	-	-	\n
+Word	10	13	-	-	nym
+Space	13	14	-	-	 
+LeftDelimiter	14	15	b	-	`
+QuotedString	15	16	-	-	a
+QuotedString	16	17	-	-	\n
+Comment	17	25	-	-	```\nb` c
+Comment	21	25	s	-	/**?\n * b` c\n?*/
+RightDelimiter	25	25	sb	-	`
+
+=== a code block's end stops a double-quoted string (fenced) (markdown)
+```temper
+"a
+```
+b" c
+--- tokens
+Comment	0	9	-	-	```temper
+Space	9	10	-	-	\n
+LeftDelimiter	10	11	b	-	"
+QuotedString	11	12	-	-	a
+RightDelimiter	12	12	sb	-	"
+Space	12	13	-	-	\n
+Comment	13	21	-	-	```\nb" c
+Comment	17	21	s	-	/**?\n * b" c\n?*/
+
+=== a code block's end stops a double-quoted string (indented) (markdown)
+    "a
+b" c
+--- tokens
+Space	0	4	-	-	    
+LeftDelimiter	4	5	b	-	"
+QuotedString	5	6	-	-	a
+RightDelimiter	6	6	sb	-	"
+Space	6	7	-	-	\n
+Comment	7	11	-	-	b" c
+Comment	7	11	s	-	/**?\n * b" c\n?*/
+
+=== a code block's end stops a backtick string (fenced) (markdown)
+```temper
+`a
+```
+b` c
+--- tokens
+Comment	0	9	-	-	```temper
+Space	9	10	-	-	\n
+LeftDelimiter	10	11	b	-	`
+QuotedString	11	12	-	-	a
+QuotedString	12	13	-	-	\n
+Comment	13	21	-	-	```\nb` c
+Comment	17	21	s	-	/**?\n * b` c\n?*/
+RightDelimiter	21	21	sb	-	`
+
+=== a code block's end stops a backtick string (indented) (markdown)
+    `a
+b` c
+--- tokens
+Space	0	4	-	-	    
+LeftDelimiter	4	5	b	-	`
+QuotedString	5	6	-	-	a
+QuotedString	6	7	-	-	\n
+Comment	7	11	-	-	b` c
+Comment	7	11	s	-	/**?\n * b` c\n?*/
+RightDelimiter	11	11	sb	-	`
+
+=== a code block's end stops a multi-quoted string (fenced) (markdown)
+```temper
+"""
+"a
+```
+"b c
+--- tokens
+Comment	0	9	-	-	```temper
+Space	9	10	-	-	\n
+LeftDelimiter	10	13	b	-	"""
+QuotedString	13	14	-	-	\n
+Margin	14	15	-	-	"
+QuotedString	15	17	-	-	a\n
+Comment	17	25	-	-	```\n"b c
+Comment	21	25	s	-	/**?\n * "b c\n?*/
+RightDelimiter	25	25	sb	-	"""
+
+=== a code block's end stops a multi-quoted string (indented) (markdown)
+    """
+    "a
+"b c
+--- tokens
+Space	0	4	-	-	    
+LeftDelimiter	4	7	b	-	"""
+QuotedString	7	8	-	-	\n
+Space	8	12	-	-	    
+Margin	12	13	-	-	"
+QuotedString	13	15	-	-	a\n
+Comment	15	19	-	-	"b c
+Comment	15	19	s	-	/**?\n * "b c\n?*/
+RightDelimiter	19	19	sb	-	"""
+
+=== a code block's end stops an escape at a line end in a multi-quoted string (fenced) (markdown)
+```temper
+"""
+"a\
+```
+b c
+--- tokens
+Comment	0	9	-	-	```temper
+Space	9	10	-	-	\n
+LeftDelimiter	10	13	b	-	"""
+QuotedString	13	14	-	-	\n
+Margin	14	15	-	-	"
+QuotedString	15	16	-	-	a
+QuotedString	16	18	-	-	\\\n
+Comment	18	25	-	-	```\nb c
+Comment	22	25	s	-	/**?\n * b c\n?*/
+RightDelimiter	25	25	sb	-	"""
+
+=== a code block's end stops an escape at a line end in a multi-quoted string (indented) (markdown)
+    """
+    "a\
+b c
+--- tokens
+Space	0	4	-	-	    
+LeftDelimiter	4	7	b	-	"""
+QuotedString	7	8	-	-	\n
+Space	8	12	-	-	    
+Margin	12	13	-	-	"
+QuotedString	13	14	-	-	a
+QuotedString	14	16	-	-	\\\n
+Comment	16	19	-	-	b c
+Comment	16	19	s	-	/**?\n * b c\n?*/
+RightDelimiter	19	19	sb	-	"""
+
+=== a code block's end stops a line comment (fenced) (markdown)
+```temper
+// a
+```
+b c
+--- tokens
+Comment	0	9	-	-	```temper
+Space	9	10	-	-	\n
+Comment	10	14	-	-	// a
+Space	14	15	-	-	\n
+Comment	15	22	-	-	```\nb c
+Comment	19	22	s	-	/**?\n * b c\n?*/
+
+=== a code block's end stops a line comment (indented) (markdown)
+    // a
+b c
+--- tokens
+Space	0	4	-	-	    
+Comment	4	8	-	-	// a
+Space	8	9	-	-	\n
+Comment	9	12	-	-	b c
+Comment	9	12	s	-	/**?\n * b c\n?*/
+
+=== a code block's end stops a block comment (fenced) (markdown)
+```temper
+/* a
+```
+b */ c
+--- tokens
+Comment	0	9	-	-	```temper
+Space	9	10	-	-	\n
+Comment	10	15	-	-	/* a\n
+Comment	15	25	-	-	```\nb */ c
+Comment	19	25	s	-	/**?\n * b */ c\n?*/
+
+=== a code block's end stops a block comment (indented) (markdown)
+    /* a
+b */ c
+--- tokens
+Space	0	4	-	-	    
+Comment	4	9	-	-	/* a\n
+Comment	9	15	-	-	b */ c
+Comment	9	15	s	-	/**?\n * b */ c\n?*/
+
+=== a code block's end stops a number (fenced) (markdown)
+```temper
+1e
+```
+5 c
+--- tokens
+Comment	0	9	-	-	```temper
+Space	9	10	-	-	\n
+Error	10	12	-	MalformedNumber	1e
+Space	12	13	-	-	\n
+Comment	13	20	-	-	```\n5 c
+Comment	17	20	s	-	/**?\n * 5 c\n?*/
+
+=== a code block's end stops a number (indented) (markdown)
+    1e
+5 c
+--- tokens
+Space	0	4	-	-	    
+Error	4	6	-	MalformedNumber	1e
+Space	6	7	-	-	\n
+Comment	7	10	-	-	5 c
+Comment	7	10	s	-	/**?\n * 5 c\n?*/
+
+=== a code block's end stops a regex (fenced) (markdown)
+```temper
+x = /a[
+```
+/]/ c
+--- tokens
+Comment	0	9	-	-	```temper
+Space	9	10	-	-	\n
+Word	10	11	-	-	x
+Space	11	12	-	-	 
+Punctuation	12	13	-	-	=
+Space	13	14	-	-	 
+LeftDelimiter	14	15	b	-	/
+QuotedString	15	17	-	-	a[
+RightDelimiter	17	17	sb	-	/
+Space	17	18	-	-	\n
+Comment	18	27	-	-	```\n/]/ c
+Comment	22	27	s	-	/**?\n * /]/ c\n?*/
+
+=== a code block's end stops a regex (indented) (markdown)
+    x = /a[
+/]/ c
+--- tokens
+Space	0	4	-	-	    
+Word	4	5	-	-	x
+Space	5	6	-	-	 
+Punctuation	6	7	-	-	=
+Space	7	8	-	-	 
+LeftDelimiter	8	9	b	-	/
+QuotedString	9	11	-	-	a[
+RightDelimiter	11	11	sb	-	/
+Space	11	12	-	-	\n
+Comment	12	17	-	-	/]/ c
+Comment	12	17	s	-	/**?\n * /]/ c\n?*/
+
+=== a code block's end stops a hole (fenced) (markdown)
+```temper
+"${a
+```
+} b"
+--- tokens
+Comment	0	9	-	-	```temper
+Space	9	10	-	-	\n
+LeftDelimiter	10	11	b	-	"
+Punctuation	11	13	b	-	${
+Word	13	14	-	-	a
+Space	14	15	-	-	\n
+Comment	15	23	-	-	```\n} b"
+Comment	19	23	s	-	/**?\n * } b"\n?*/
+Punctuation	23	23	sb	-	}
+RightDelimiter	23	23	sb	-	"
+
+=== a code block's end stops a hole (indented) (markdown)
+    "${a
+} b"
+--- tokens
+Space	0	4	-	-	    
+LeftDelimiter	4	5	b	-	"
+Punctuation	5	7	b	-	${
+Word	7	8	-	-	a
+Space	8	9	-	-	\n
+Comment	9	13	-	-	} b"
+Comment	9	13	s	-	/**?\n * } b"\n?*/
+Punctuation	13	13	sb	-	}
+RightDelimiter	13	13	sb	-	"
+
+=== a code block's end stops a Unicode escape (fenced) (markdown)
+```temper
+"\u{41
+```
+(} b"
+--- tokens
+Comment	0	9	-	-	```temper
+Space	9	10	-	-	\n
+LeftDelimiter	10	11	b	-	"
+Punctuation	11	14	b	-	\\u{
+QuotedString	14	16	-	-	41
+QuotedString	16	17	-	-	\n
+Comment	17	26	-	-	```\n(} b"
+Comment	21	26	s	-	/**?\n * (} b"\n?*/
+Punctuation	26	26	sb	-	}
+RightDelimiter	26	26	sb	-	"
+
+=== a code block's end stops a Unicode escape (indented) (markdown)
+    "\u{41
+(} b"
+--- tokens
+Space	0	4	-	-	    
+LeftDelimiter	4	5	b	-	"
+Punctuation	5	8	b	-	\\u{
+QuotedString	8	10	-	-	41
+QuotedString	10	11	-	-	\n
+Comment	11	16	-	-	(} b"
+Comment	11	16	s	-	/**?\n * (} b"\n?*/
+Punctuation	16	16	sb	-	}
+RightDelimiter	16	16	sb	-	"
+
+=== a code block's end stops a quoted name (indented) (markdown)
+    nym `a
+b` c
+--- tokens
+Space	0	4	-	-	    
+Word	4	7	-	-	nym
+Space	7	8	-	-	 
+LeftDelimiter	8	9	b	-	`
+QuotedString	9	10	-	-	a
+QuotedString	10	11	-	-	\n
+Comment	11	15	-	-	b` c
+Comment	11	15	s	-	/**?\n * b` c\n?*/
+RightDelimiter	15	15	sb	-	`
 
 === a backslash before a character past the BMP escapes it whole, where Kotlin splits its surrogate pair
 "\😀"

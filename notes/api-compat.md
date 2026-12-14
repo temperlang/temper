@@ -1,5 +1,9 @@
 # Public API compatibility
 
+> **Frozen.** Don't add to this file. Anything worth keeping belongs in
+> `docs/` (or in code comments); this file's useful parts will be merged
+> there and the file deleted.
+
 Part of the [rewrite plan](README.md).
 
 Generated libraries must keep today's **public surface**, so existing users
@@ -213,7 +217,8 @@ sub-namespace and subdirectory; one file per type; module top levels in
 - Interfaces `IX : IBase`; default methods call a `protected static XDefault`
   helper.
 - Optional parameters `int? i = null`; generic nullable via
-  `TemperLang.Core.Optional<T>`.
+  `TemperLang.Core.Optional<T>`, but `T?` where `T` is bounded by a
+  non-core class or interface (`where T : class, IShown`).
 - Collections: `IReadOnlyList`, `IList`, `IReadOnlyDictionary`,
   `IDictionary`; `@fun` interfaces `Func`/`Action` (`Comparison<T>` for core's
   `Comparator`), their names and shapes in XML doc `<param>`s; `Task<T>`; failure is exceptions.

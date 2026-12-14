@@ -306,13 +306,13 @@ pub(crate) fn init() -> temper_core::Result<()> {
             } else {
                 None
             };
-            if maybe_double.is_some() {
+            if let Some(maybe_double) = &maybe_double {
                 println!(
                     "module {} {} {} {}",
                     positive(2),
                     doubler(3),
-                    maybe_double.as_ref().unwrap()(4),
-                    maybe_double.as_ref().unwrap()(5)
+                    maybe_double(4),
+                    maybe_double(5)
                 );
             }
             consume(1);
@@ -657,8 +657,7 @@ pub(crate) fn doubles(s: impl ToArcString) -> i32 {
 }
 
 pub(crate) fn climb(x: i32) -> i32 {
-    let mut d: i32;
-    if x == 0 {
+    let mut d = if x == 0 {
         #[derive(Clone)]
         struct DownGroup {
             x: i32,
@@ -675,10 +674,10 @@ pub(crate) fn climb(x: i32) -> i32 {
         }
         let down_group = DownGroup { x };
         let down = Arc::new(move |a0: i32| down_group.down(a0));
-        d = down(3);
+        down(3)
     } else {
         return -1;
-    }
+    };
     d = d.wrapping_add(1);
     if d == 4 {
         let top = d.wrapping_add(1);

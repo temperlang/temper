@@ -21,7 +21,7 @@ page doesn't repeat those.
 | [I6](#i6-the-temperout-layout) | getting started | Old output paths | Done here; check the site |
 | [I8](#i8-numbered-names-in-output-samples) | home page | `x__4` in samples | Done here |
 | [I9](#i9-the-command-line) | guide, tools | `temper` commands not available yet | CLI parity |
-| [I10](#i10-examples-that-dont-run-as-marked) | builtins | 10 examples | Fix the compiler, one by one |
+| [I10](#i10-examples-that-dont-run-as-marked) | builtins | 8 examples | Fix the compiler, one by one |
 | [I11](#i11-playground-addresses) | terms, previous README | Old playground addresses | Links done here; terms left |
 | [I12](#i12-the-functional-test-matrix) | `functional-test-matrix.md` | Failures this compiler doesn't have | Regenerate, or retire |
 | [I13](#i13-lua-versions) | target languages | "Lua 5.1" | Done here |
@@ -178,7 +178,7 @@ page doesn't repeat those.
 The reference's examples carry the result the previous compiler gave
 when its docs were generated, and `compat/check_doc_examples.py` runs
 them with this one ([writing these docs](contributing/docs.md#examples-that-are-checked)).
-These 10 disagree; each was checked on the previous compiler, which runs
+These 8 disagree; each was checked on the previous compiler, which runs
 them as marked. Each has a `<!-- known: I10 -->` comment before its
 fence, so the checker, which runs in CI, counts it as known.
 
@@ -189,7 +189,6 @@ fence, so the checker, which runs in CI, counts it as known.
 | [builtins](language/builtins.md#defining-functions) | A named function expression, `fn f(): String { … }` | "Use of builtin fn is malformed" |
 | [builtins](language/builtins.md#inlineunrealizedgoal-decorator) | `return` from a block lambda passed to `forEach`, inlined | "Expected subtype of Void, but got Boolean" |
 | [builtins](language/builtins.md#builtins-keyword) | Subclassing `Console`; `builtins.console` | "Console has not been declared" |
-| [builtins `+`](language/builtins.md), [Float64 ordering](language/builtins.md#float64-ordering-caveats) | Unary `+` on `Int64` and `Float64` (`+1i64`, `+0.0`) | "Can't apply + to these arguments", as it runs (t253) |
 | [builtins](language/builtins.md#assignment--builtin), [`++`](language/builtins.md#-operator-increment), and [`--`](language/builtins.md#---operator-decrement) | Logging a top-level `var` around assignments | See [I20](#i20-top-level-statements-run-out-of-order); both compilers agree |
 
 **Suggested:** fix the compiler for each, or record a deliberate difference

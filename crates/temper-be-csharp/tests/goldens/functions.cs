@@ -567,7 +567,7 @@ public static class FunctionsGlobal
 
     /// <param name="n"><c>string Namer&lt;T&gt;(T x)</c></param>
     internal static string NameWith<T>(Func<T, string> n, T x)
-        where T : INamed
+        where T : class, INamed
     {
         return n(x) + "/" + ((INamed)x).Name;
     }

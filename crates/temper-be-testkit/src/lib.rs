@@ -759,7 +759,7 @@ pub fn interpret(case: &Case) -> (Option<String>, Vec<String>) {
 /// A case's library, with the modules it imports, and the other
 /// libraries it may import by name.
 fn load(case: &Case) -> Library {
-    use temper_frontend::project::slashed;
+    use temper_os::path::slashed;
     let mut library = Library::new();
     library.libraries = (case.libraries.iter())
         .map(|(name, root)| (name.clone(), slashed(&root.to_string_lossy())))
@@ -923,20 +923,34 @@ pub fn with_stack(test: impl FnOnce() + Send + 'static) {
 }
 
 /// How a backend's work translating a template grows with its parts:
-/// `"${n}x"` repeated 250, 500, and 1,000 times, each library made by
-/// `program` and translated by `translate`, counting the kids lists read
-/// ([`temper_tmpl::kids_read`]) in `translate` alone. Gives the second
-/// doubling's added work over the first's: 2 where the work is linear in
-/// the parts, 4 where it's quadratic, as it was when a pass looked over
-/// each `String.cat`'s whole left side at every level of the chain.
+/// `"${n}x"` repeated 250, 500, and 1,000 times ([`work_growth`]), as it
+/// was quadratic when a pass looked over each `String.cat`'s whole left
+/// side at every level of the chain.
 pub fn template_work_growth(
     program: impl Fn(&Case) -> Program,
     translate: impl Fn(&Program),
 ) -> f64 {
-    let work = |n: usize| {
+    let source = |n: usize| {
         let body = "${n}x".repeat(n);
-        let text = format!("    export let f(n: Int): String {{ \"{body}\" }}\n");
-        let program = program(&Case::inline("joins", "joins.temper.md", text, Vec::new()));
+        format!("    export let f(n: Int): String {{ \"{body}\" }}\n")
+    };
+    work_growth(source, program, translate)
+}
+
+/// How a backend's work translating a library grows with its parts: the
+/// source `source` gives for 250, 500, and 1,000 parts, each library made
+/// by `program` and translated by `translate`, counting the kids lists
+/// read ([`temper_tmpl::kids_read`]) in `translate` alone. Gives the
+/// second doubling's added work over the first's: 2 where the work is
+/// linear in the parts, 4 where it's quadratic.
+pub fn work_growth(
+    source: impl Fn(usize) -> String,
+    program: impl Fn(&Case) -> Program,
+    translate: impl Fn(&Program),
+) -> f64 {
+    let work = |n: usize| {
+        let case = Case::inline("grows", "grows.temper.md", source(n), Vec::new());
+        let program = program(&case);
         let before = temper_tmpl::kids_read();
         translate(&program);
         temper_tmpl::kids_read() - before
@@ -1146,7 +1160,8 @@ impl Goldens {
                 fs::create_dir_all(&self.dir).unwrap();
                 fs::write(&golden, actual).unwrap();
             } else {
-                self.differ.push(format!("{}:\n{actual}", golden.display()));
+                let golden = temper_os::path::slashed_path(&golden);
+                self.differ.push(format!("{golden}:\n{actual}"));
             }
         }
     }

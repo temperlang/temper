@@ -33,7 +33,8 @@ pub fn reset() {
 /// What the handler does: sets the flag, and says whether it's the
 /// first press since the last was handled; if not, the platform's
 /// default takes over. It only touches atomics, so a signal handler may
-/// call it.
+/// call it. Only Unix's and Windows' handlers call it.
+#[cfg(any(unix, windows))]
 fn pressed() -> bool {
     if let Some(flag) = FLAG.get() {
         flag.store(true, Ordering::Relaxed);

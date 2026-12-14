@@ -91,7 +91,7 @@ T identity(T x) {
 }
 
 template <class T>
-bool isPresent(temper::core::NullableParam<T> x) {
+bool isPresent(temper::core::Nullable<T> x) {
   global_init_init();
   return x != nullptr;
 }

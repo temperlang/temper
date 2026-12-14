@@ -15,7 +15,7 @@ use crate::core::{ROLE_CONSTRUCTOR, ROLE_SETTER};
 use crate::library::{FunRule, Level, Message};
 use crate::scope::{SymbolId, SymbolKind};
 use crate::settle::{Fact, Settle, Settled};
-use crate::types::{ANY_VALUE, TypeData, TypeId, UNKNOWN};
+use crate::types::{ANY_VALUE, Solution, TypeData, TypeId, UNKNOWN};
 use std::collections::HashSet;
 use temper_syntax::tree::{NodeId, NodeKind, Span};
 
@@ -216,14 +216,17 @@ impl Settle {
 
     /// The type arguments of `r`, a generic function's reference, that
     /// fit it to `want`, a function type, as a call's are solved from its
-    /// arguments: from `want`'s parameters first, as what it's given, and
-    /// for those they leave unknown, from its result. Unknown where
-    /// neither binds one, or the parameters bind it two ways. So `id`
-    /// for a `Mapper<Int, String>` is `id<Int>`, which then doesn't fit.
+    /// arguments: from `want`'s parameters first, as what it's given, one
+    /// they bind two ways to the types' join, as for a call
+    /// ([`crate::types::Types::unify`]), and for those they leave unknown,
+    /// from its result. Unknown where neither binds one, or the
+    /// parameters bind it to types that can't be told apart once joined.
+    /// So `id` for a `Mapper<Int, String>` is `id<Int>`, which then
+    /// doesn't fit.
     pub(super) fn solve_reference(&mut self, r: &GenericRef, want: TypeId) -> Vec<TypeId> {
         let types = &mut self.typing.types;
         let n = r.formals.len();
-        let (mut actuals, mut conflicts) = (vec![UNKNOWN; n], vec![false; n]);
+        let mut given = Solution::new(n);
         let (
             TypeData::Fn { params, ret, .. },
             TypeData::Fn {
@@ -233,18 +236,19 @@ impl Settle {
             },
         ) = (types.get(r.sig).clone(), types.get(want).clone())
         else {
-            return actuals;
+            return given.actuals;
         };
         for (p, w) in params.iter().zip(&wanted) {
-            types.unify(p.ty, w.ty, &r.formals, &mut actuals, &mut conflicts);
+            types.unify(p.ty, w.ty, &r.formals, &mut given);
         }
-        let (mut late, mut late_conflicts) = (actuals.clone(), conflicts.clone());
-        types.unify(ret, result, &r.formals, &mut late, &mut late_conflicts);
-        for i in 0..n {
-            if conflicts[i] {
-                actuals[i] = UNKNOWN;
-            } else if actuals[i] == UNKNOWN && !late_conflicts[i] {
-                actuals[i] = late[i];
+        let mut late = Solution::new(n);
+        types.unify(ret, result, &r.formals, &mut late);
+        let mut actuals = given.actuals;
+        for (i, actual) in actuals.iter_mut().enumerate() {
+            if given.clash.is_some_and(|(k, ..)| k == i) {
+                *actual = UNKNOWN;
+            } else if *actual == UNKNOWN && late.clash.is_none_or(|(k, ..)| k != i) {
+                *actual = late.actuals[i];
             }
         }
         actuals
@@ -577,13 +581,13 @@ impl Settle {
         };
         // An argument whose parameter wants no interface: only a generic
         // call's, for a bare type parameter, as `keep(f)`; a function type
-        // there is an internal one, as a macro's call has.
-        if shown.is_none()
-            && in_call
-            && !self.is_list_literal(parent)
-            && !matches!(self.solve_call(parent, true), Ok(Some(_)))
-        {
-            return;
+        // there is an internal one, as a macro's call has. Not one past
+        // the parameters, which the call's arity error covers.
+        if shown.is_none() && in_call && !self.is_list_literal(parent) {
+            match self.solve_call(parent, true) {
+                Ok(Some(solved)) if self.has_param_for(&solved, node) => {}
+                _ => return,
+            }
         }
         let span = self.lib.tree.span(node);
         let message = Message::FunUnwanted(what, shown);
