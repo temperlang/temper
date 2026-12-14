@@ -886,6 +886,10 @@ impl Interp<'_> {
                     }
                     (_, Val::Class(_)) => false,
                     (_, Val::BuiltinType(t)) => is_builtin_type(&value, TYPES[*t as usize]),
+                    // A type parameter or a function type, not made
+                    // nullable, as `x as T` for an `x: T?`, which bubbles
+                    // for null as backends' checks do.
+                    (Val::Null, Val::Type) => false,
                     _ => true,
                 };
                 match f {
@@ -1049,7 +1053,8 @@ impl Interp<'_> {
             (Sub, [Val::Int(n)]) => Ok(Val::Int(n.wrapping_neg())),
             (Sub, [Val::Int64(n)]) => Ok(Val::Int64(n.wrapping_neg())),
             (Sub, [Val::Float(n)]) => Ok(Val::Float(-n)),
-            (Add, [Val::Int(n)]) => Ok(Val::Int(*n)),
+            // Unary `+`, which only numbers take, is its operand.
+            (Add, [n @ (Val::Int(_) | Val::Int64(_) | Val::Float(_))]) => Ok(n.clone()),
             (BitNot, [Val::Int(n)]) => Ok(Val::Int(!n)),
             (BitNot, [Val::Int64(n)]) => Ok(Val::Int64(!n)),
             // Shift distances wrap at the width, as in Java; an `Int64`'s is an `Int`.

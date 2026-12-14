@@ -6,7 +6,7 @@
 //! information, checks that are unnecessary.
 
 use crate::builtins::{Builtin, Function, TYPES};
-use crate::core::{self, CLASS_CONNECTED, CLASS_INTERFACE, CLASS_SEALED, TYPE_PARAM_VARIANT};
+use crate::core::{self, CLASS_CONNECTED, CLASS_INTERFACE, CLASS_SEALED};
 use crate::library::{Level, Message, RttiProblem};
 use crate::settle::Settle;
 use crate::types::{ANY_VALUE, NEVER, NULL, TypeData, TypeId, VOID};
@@ -146,24 +146,69 @@ impl Settle {
         self.lib.report(Level::Error, message, span);
     }
 
-    /// Whether checking for `t` would check a type argument that `s`
-    /// doesn't have, as `Box<Int>` from `AnyValue`, which erasure leaves
-    /// no way to: one of `t`'s arguments that isn't one of `s`'s, as
-    /// Kotlin Temper's `IllegalRttiCheckActuals` finds them. Not for a
-    /// type parameter marked `@out` or `@in`, which Kotlin leaves alone.
-    fn introduces_args(&self, s: TypeId, t: TypeId) -> bool {
-        let types = &self.typing.types;
-        let base = types.base(t);
-        let variant = |index: usize| match *types.get(base) {
-            TypeData::Class(symbol) => self.type_decl(symbol).is_none_or(|class| {
-                let tree = &self.lib.tree;
-                (core::type_params(tree, class).get(index))
-                    .is_none_or(|&p| tree.data(p) & TYPE_PARAM_VARIANT != 0)
-            }),
-            _ => types.is_builtin_variant(base, index),
+    /// Whether checking for `t`, a subtype of `s`, would check a type
+    /// argument that `s` doesn't give, which erasure leaves no way to, as
+    /// Kotlin Temper's `IllegalRttiCheckActuals` says: one of `t`'s type
+    /// parameters that [`Settle::checked_args`] doesn't find, as for
+    /// `Box<Int>` from `AnyValue`, or `C<Int>` from `I<Int>` for `class
+    /// C<X> extends I<Int>`, as a `C<String>` is an `I<Int>` too. Kotlin
+    /// asks only that each of `t`'s arguments be one of `s`'s, so accepts
+    /// that.
+    fn introduces_args(&mut self, s: TypeId, t: TypeId) -> bool {
+        let n = self.typing.types.args(t).len();
+        let checked = self.checked_args(s, self.typing.types.base(t));
+        checked.len() != n || checked.contains(&None)
+    }
+
+    /// The type a generic type named bare as the target of `subject is
+    /// target` or `subject as target` would be, if `subject`'s type gives
+    /// all its type arguments: as its supertype, as `Pair<Int32, String>`
+    /// for a `Pair<Int, String>`, or as its subtype that it may check
+    /// for, as `D<String, Int32>` for a `J<Int, String>` ([`Settle::checked_args`]).
+    pub(super) fn rtti_here(&mut self, subject: NodeId, target: NodeId) -> Option<TypeId> {
+        let b = self.scopes.resolved(target)?;
+        let base = self.named_base(b)?;
+        let s = self.known_type(subject);
+        let s = self.non_null(s);
+        let s = self.typing.types.upper(s);
+        if !self.typing.types.is_known(s) {
+            return None;
+        }
+        if let Some(up) = self.typing.types.supertype_as(s, base) {
+            return Some(up);
+        }
+        let args = self
+            .checked_args(s, base)
+            .into_iter()
+            .collect::<Option<Vec<_>>>()?;
+        Some(self.typing.types.intern(TypeData::Applied { base, args }))
+    }
+
+    /// What `s`'s type arguments say of each type parameter of the generic
+    /// type with base `base`, for a check from `s` for one: the argument
+    /// at the place the type puts it in `s`'s base, through the types it
+    /// extends, as `String` and `Int32` for `class D<X, Y> extends J<Y,
+    /// X>` from a `J<Int, String>`; `None` where `s`'s arguments don't
+    /// give it, as for `class E<X, Y> extends K<X>`'s `Y` from a `K<Int>`.
+    pub(super) fn checked_args(&mut self, s: TypeId, base: TypeId) -> Vec<Option<TypeId>> {
+        let formals = self.base_formals(base);
+        let types = &mut self.typing.types;
+        let own: Vec<TypeId> = formals.iter().map(|&f| types.param(f)).collect();
+        if own.is_empty() {
+            return Vec::new();
+        }
+        let target = types.intern(TypeData::Applied {
+            base,
+            args: own.clone(),
+        });
+        let at = match types.supertype_as(target, types.base(s)) {
+            Some(lifted) => types.args(lifted).to_vec(),
+            None => Vec::new(),
         };
         let have = types.args(s);
-        (types.args(t).iter().enumerate()).any(|(i, a)| !variant(i) && !have.contains(a))
+        (own.iter())
+            .map(|p| (at.iter().position(|a| a == p)).and_then(|i| have.get(i).copied()))
+            .collect()
     }
 
     /// Whether `subject as target` may bubble: when it's allowed and
@@ -307,7 +352,7 @@ impl Settle {
     }
 
     /// A type expression without its `?`, as `String` for `String?`.
-    fn strip_nullable(&self, node: NodeId) -> NodeId {
+    pub(super) fn strip_nullable(&self, node: NodeId) -> NodeId {
         let tree = &self.lib.tree;
         match tree.children(node) {
             &[callee, inner]

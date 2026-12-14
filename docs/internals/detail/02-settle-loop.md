@@ -482,7 +482,7 @@ behavior, copied.
 | Settle cases | [`names.cases`](../../../crates/temper-frontend/tests/settle/names.cases) (12), [`macros.cases`](../../../crates/temper-frontend/tests/settle/macros.cases) (23), [`builtins.cases`](../../../crates/temper-frontend/tests/settle/builtins.cases) (11), [`classes.cases`](../../../crates/temper-frontend/tests/settle/classes.cases) (18), [`run.cases`](../../../crates/temper-frontend/tests/settle/run.cases) (63) | The settled tree, diagnostics, and what running it logs, as snapshots |
 | Integration | [`settle.rs`](../../../crates/temper-frontend/tests/settle.rs): `imports_across_modules`, `std_imports_and_spread`, `tests_and_asserts`, `regex_literals`, `bracket_recovery_stays_local` | Multi-module libraries, std, tests, and recovery |
 | Property fuzzer | `mutated_inputs_settle` in [`settle.rs`](../../../crates/temper-frontend/tests/settle.rs) | Random edits of every settle and grammar case: no panic, the debug read check holds, within the step budget, the same output twice, and running it doesn't panic. `SETTLE_FUZZ_DIR` adds a directory of sources |
-| Functional tests | `compat/check_functional.py`, in CI | Kotlin's 72 functional tests built and run, logs compared |
+| Functional tests | `compat/check_functional.py`, in CI | The 72 functional tests built and run, logs compared |
 | Real libraries | the backends' tests and the nightly | Chromarite, Ordable, Hrefine, Kelpto, and Wherewith settled and run |
 
 **What they don't cover:**

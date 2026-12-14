@@ -452,6 +452,58 @@ impl<'a> Translator<'a> {
         }
     }
 
+    /// A generic call's type arguments, `<Integer>`, written where a
+    /// nullable value (not `null` itself) is given for a parameter of a
+    /// nullable type parameter of the callee's own (`T?`): there JSpecify's readers, as
+    /// NullAway, infer that `T` nullable, as `known(positive(0))` would
+    /// give an `@Nullable Integer` for `<T> T known(@Nullable T x)`,
+    /// where Temper bound it to `Int`. Otherwise, or where Java can't
+    /// write one, nothing, leaving them to javac. `args` are aligned with
+    /// the callee's last parameters, as a method's receiver isn't one.
+    pub(crate) fn nullness_type_args(
+        &mut self,
+        callee: DeclId,
+        type_args: temper_tmpl::TypeArgs,
+        args: &[NodeId],
+    ) -> String {
+        let p = self.p;
+        let own = p.decls.type_params(callee);
+        let bound = p.types.args_of(type_args).to_vec();
+        if own.is_empty() || bound.len() != own.len() {
+            return String::new();
+        }
+        let params = p.signature(callee).map_or(&[][..], |s| s.params);
+        let skip = params.len().saturating_sub(args.len());
+        let nullable_t = |t: TypeId| match p.types.get(t) {
+            TypeData::Nullable(inner) => {
+                matches!(p.types.get(inner), TypeData::TypeParam { decl } if own.contains(&decl))
+            }
+            _ => false,
+        };
+        // An argument's own type, before it's made the parameter's.
+        let own_ty = |mut a: NodeId| {
+            while let Node::Upcast { value } | Node::AsNullable { value } = p.nodes.get(a) {
+                a = value;
+            }
+            p.nodes.ty(a)
+        };
+        // Not a `null` or a left-out argument, which say nothing of `T`.
+        let said = |a: NodeId| !matches!(p.nodes.get(a), Node::Null {} | Node::Omitted {});
+        let needed = (params.iter().skip(skip).zip(args))
+            .any(|(&t, &a)| nullable_t(t) && said(a) && p.types.is_nullable(own_ty(a)));
+        if !needed {
+            return String::new();
+        }
+        let mut texts = Vec::new();
+        for a in bound {
+            match self.type_arg(a) {
+                Ok(text) => texts.push(text),
+                Err(_) => return String::new(),
+            }
+        }
+        format!("<{}>", texts.join(", "))
+    }
+
     /// A generic declaration's type parameters, `<T extends @Nullable
     /// Object>` or `<T extends Named>`, with a space after, or nothing.
     /// One without bounds takes nullable types, as Temper's do, so
@@ -1650,39 +1702,51 @@ impl<'a> Translator<'a> {
                 Some(class) => Expr::name(class).member(self.name(target)),
                 None => Expr::name(self.name(target)),
             },
-            Node::CallFunction { callee, args, .. } => {
+            Node::CallFunction {
+                callee,
+                type_args,
+                args,
+                ..
+            } => {
                 let args = p.nodes.list(args);
                 if by_connection(p, callee, crate::connected::connects_std) {
                     return self.connected(callee, args);
                 }
+                // Java writes type arguments only after a class.
+                let targs = self.nullness_type_args(callee, type_args, args);
+                let name = format!("{targs}{}", self.name(callee));
                 let exprs = self.args(args)?;
                 let args = self.adapted_args(callee, args, exprs)?;
                 let owner = p.decls.get(callee).owner;
                 if is_type(p, owner) {
                     // A static method: its class's own call needs no
                     // class before it; methods aren't hidden by locals.
-                    if owner == self.this_class {
-                        return Ok(Expr::name(self.name(callee)).call(args));
+                    if owner == self.this_class && targs.is_empty() {
+                        return Ok(Expr::name(name).call(args));
                     }
                     let class = self.class_name(owner);
-                    return Ok(Expr::name(class).method(self.name(callee), args));
+                    return Ok(Expr::name(class).method(name, args));
                 }
                 match self.owner_class(callee) {
-                    Some(class) => Expr::name(class).method(self.name(callee), args),
-                    None => Expr::name(self.name(callee)).call(args),
+                    Some(class) => Expr::name(class).method(name, args),
+                    None if targs.is_empty() => Expr::name(name).call(args),
+                    None => Expr::name(self.class.clone()).method(name, args),
                 }
             }
             Node::CallMethod {
                 method,
                 receiver,
+                type_args,
                 args,
                 ..
             } => {
                 if !by_connection(p, method, crate::connected::connects_std) {
+                    let targs = self.nullness_type_args(method, type_args, p.nodes.list(args));
                     let receiver = self.expr(receiver)?;
                     let exprs = self.member_args(p.nodes.list(args))?;
                     let args = self.adapted_args(method, p.nodes.list(args), exprs)?;
-                    return Ok(receiver.method(self.method_name(method), args));
+                    let name = format!("{targs}{}", self.method_name(method));
+                    return Ok(receiver.method(name, args));
                 }
                 let mut all = vec![receiver];
                 all.extend_from_slice(p.nodes.list(args));

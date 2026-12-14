@@ -60,6 +60,21 @@ That's what Temper's earlier releases do too. (Their `--help` says
 "farthest" and "closest" the other way around, but their code searches
 as above.)
 
+### Symbolic links not followed
+
+`temper` doesn't follow symbolic links under a work root, whether to
+directories or to files. A symlink isn't scanned for libraries or
+sources, and an `import` whose path goes through one fails, saying so.
+
+This is an intentional choice: Temper tools operate on a work root, so
+users might reasonably assume that if they download a file-tree
+containing Temper code, that running `temper` isn't going to leak
+information about other files on their system, but symlinks can point
+to ancestor directories like `/etc/`.
+
+Git submodules are a fine way to allow co-building multiple libraries
+that live in different revision control repositories.
+
 ### Ignore files
 
 Files that ignore files list aren't sources. `temper` reads every
@@ -326,7 +341,8 @@ so a script can tell them from a failure:
 ## Diagnostics
 
 Each problem is reported as `path:line:column: level: message`, at one
-of three levels:
+of three levels (paths, here and in `fmt`'s lists and the build's
+messages, have `/` between their parts, on Windows too):
 
 - **error**: the code is wrong. The library doesn't build, its tests
   count as failed, and the command exits with 1.

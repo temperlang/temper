@@ -74,13 +74,13 @@ const ROWS: &[(&str, New, Ext, Cast, Key)] = &[
     ("Boolean", New::Private, Ext::Concrete, Cast::No, Key::No),
     ("Bubble", New::Private, Ext::Concrete, Cast::Unrelated, Key::No),
     ("Console", New::Abstract, Ext::Yes, Cast::Connected, Key::No),
-    ("DoneResult<Int>", New::Private, Ext::Concrete, Cast::Connected, Key::No),
+    ("DoneResult<Int>", New::Private, Ext::Concrete, Cast::TypeArgs, Key::No),
     ("Empty", New::Private, Ext::Concrete, Cast::Connected, Key::No),
     ("Equatable<Int>", New::Abstract, Ext::Sealed, Cast::TypeArgs, Key::No),
     ("Float64", New::Private, Ext::Concrete, Cast::No, Key::No),
-    ("Generator<Int>", New::Abstract, Ext::Yes, Cast::Connected, Key::No),
+    ("Generator<Int>", New::Abstract, Ext::Yes, Cast::TypeArgs, Key::No),
     ("GeneratorFn", New::Abstract, Ext::Yes, Cast::Yes, Key::No),
-    ("GeneratorResult<Int>", New::Abstract, Ext::Sealed, Cast::Connected, Key::No),
+    ("GeneratorResult<Int>", New::Abstract, Ext::Sealed, Cast::TypeArgs, Key::No),
     ("Int", New::Private, Ext::Concrete, Cast::No, Key::Yes),
     ("Int32", New::Private, Ext::Concrete, Cast::No, Key::Yes),
     ("Int64", New::Private, Ext::Concrete, Cast::No, Key::No),
@@ -93,16 +93,16 @@ const ROWS: &[(&str, New, Ext, Cast, Key)] = &[
     ("Mapped<String, Int>", New::Abstract, Ext::Sealed, Cast::TypeArgs, Key::No),
     ("Never<Int>", New::Abstract, Ext::Sealed, Cast::Impossible, Key::No),
     ("NoStringIndex", New::Private, Ext::Concrete, Cast::Connected, Key::No),
-    ("Pair<Int, Int>", New::Args("1, 2"), Ext::Concrete, Cast::Connected, Key::No),
-    ("Promise<Int>", New::Private, Ext::Concrete, Cast::Connected, Key::No),
+    ("Pair<Int, Int>", New::Args("1, 2"), Ext::Concrete, Cast::TypeArgs, Key::No),
+    ("Promise<Int>", New::Private, Ext::Concrete, Cast::TypeArgs, Key::No),
     ("PromiseBuilder<Int>", New::Args(""), Ext::Concrete, Cast::TypeArgs, Key::No),
-    ("SafeGenerator<Int>", New::Abstract, Ext::Yes, Cast::Connected, Key::No),
+    ("SafeGenerator<Int>", New::Abstract, Ext::Yes, Cast::TypeArgs, Key::No),
     ("String", New::Private, Ext::Concrete, Cast::No, Key::Yes),
     ("StringBuilder", New::Args(""), Ext::Concrete, Cast::Connected, Key::No),
     ("StringIndex", New::Private, Ext::Concrete, Cast::Connected, Key::No),
     ("StringIndexOption", New::Abstract, Ext::Sealed, Cast::Connected, Key::No),
     ("Type", New::Private, Ext::Concrete, Cast::Yes, Key::No),
-    ("ValueResult<Int>", New::Args("1"), Ext::Concrete, Cast::Connected, Key::No),
+    ("ValueResult<Int>", New::Args("1"), Ext::Concrete, Cast::TypeArgs, Key::No),
     ("Void", New::Private, Ext::Concrete, Cast::Unrelated, Key::No),
 ];
 
@@ -697,7 +697,7 @@ fn module_types_keep_their_rules() {
 
 /// Each builtin type's supertypes among the builtin types, as core's
 /// `extends` clauses give them: `("List", "Listed")` for `export class
-/// List<@out T> extends Listed<T>`.
+/// List<T> extends Listed<T>`.
 fn core_extends() -> BTreeSet<(String, String)> {
     let builtins: BTreeSet<&str> = temper_frontend::builtins::TYPES.iter().copied().collect();
     let mut found = BTreeSet::new();

@@ -14,9 +14,6 @@
 //!
 //! `tests/linear_time.rs` times parsing, in a binary of its own, apart
 //! from these.
-//!
-//! `compat/check_parse.py` checks the same inputs against Kotlin Temper, and
-//! `compat/fuzz_parse.py` compares edited copies against it.
 
 mod common;
 
@@ -37,8 +34,7 @@ fn cases_parse_as_expected() {
     });
 }
 
-/// Pieces that matter to the parser, on top of the lexer's. Keep in sync
-/// with `PARSE_PIECES` in `compat/fuzz_parse.py`.
+/// Pieces that matter to the parser, on top of the lexer's.
 #[rustfmt::skip]
 const PARSE_PIECES: &[&str] = &[
     "\n{", "}\n", "} else {", ";", ",", ":", "=", "@", "var ", "const ", "public ", "let ",

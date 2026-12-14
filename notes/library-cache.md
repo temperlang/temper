@@ -1,5 +1,9 @@
 # Library cache: a stable format that skips the frontend
 
+> **Frozen.** Don't add to this file. Anything worth keeping belongs in
+> `docs/` (or in code comments); this file's useful parts will be merged
+> there and the file deleted.
+
 Part of the [rewrite plan](README.md). A preliminary assessment
 (2026-10-25), not a decision. Discussed for Kotlin Temper too, but never
 built there; its slow frontend is the main motivation.
