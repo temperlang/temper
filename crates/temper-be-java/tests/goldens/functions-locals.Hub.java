@@ -4,8 +4,9 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
 import temper.core.Core;
+import temper.core.Nullable;
 
-final class Hub<T> {
+final class Hub<T extends @Nullable Object> {
     private final List<Consumer<T>> handlers;
 
     public Hub() {

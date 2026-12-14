@@ -45,7 +45,7 @@ public final class Interop {
             Core.getPromiseResult(unsettled);
             System.out.println("in a turn: returned");
         } catch (IllegalStateException e) {
-            System.out.println("in a turn: " + e.getMessage().contains("would deadlock"));
+            System.out.println("in a turn: " + String.valueOf(e.getMessage()).contains("would deadlock"));
         } finally {
             Core.endTopLevel();
         }

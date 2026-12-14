@@ -17,6 +17,7 @@ import temper.core.Generator;
 import temper.core.Generator.DoneResult;
 import temper.core.Generator.Result;
 import temper.core.Generator.ValueResult;
+import temper.core.LateInit;
 import temper.core.Nullable;
 
 public final class FunctionsGlobal {
@@ -153,7 +154,7 @@ public final class FunctionsGlobal {
         }
     }
 
-    static <T> T listFirstOr(List<T> ls, T d) {
+    static <T extends @Nullable Object> T listFirstOr(List<T> ls, T d) {
         if (ls.isEmpty()) {
             return d;
         } else {
@@ -182,7 +183,7 @@ public final class FunctionsGlobal {
         return s + " " + g.allows(1);
     }
 
-    static <T, O> O listFirstThrough(List<T> ls, Function<T, O> f) {
+    static <T extends @Nullable Object, O extends @Nullable Object> O listFirstThrough(List<T> ls, Function<T, O> f) {
         return f.apply(Core.listGet(ls, 0));
     }
 
@@ -233,10 +234,9 @@ public final class FunctionsGlobal {
             final CaseIndexCell caseIndex = new CaseIndexCell();
             caseIndex.value = 0;
             class FsCell {
-                @Nullable List<IntSupplier> value;
+                @LateInit List<IntSupplier> value;
             }
             final FsCell fs = new FsCell();
-            fs.value = null;
             class ICell {
                 int value;
             }

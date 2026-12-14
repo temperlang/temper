@@ -6,11 +6,12 @@ import java.util.function.Predicate;
 import java.util.logging.Logger;
 import temper.core.Core;
 import temper.core.Core.Console;
+import temper.core.Nullable;
 
 public final class ReduceGlobal {
     private ReduceGlobal() {}
 
-    static <T> boolean all(List<T> items, Predicate<T> check) {
+    static <T extends @Nullable Object> boolean all(List<T> items, Predicate<T> check) {
         BiPredicate<Boolean, T> fn = (result, it) -> {
             if (result) {
                 return check.test(it);

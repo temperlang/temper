@@ -20,6 +20,7 @@ import temper.core.Generator;
 import temper.core.Generator.DoneResult;
 import temper.core.Generator.Result;
 import temper.core.Generator.ValueResult;
+import temper.core.Nullable;
 
 public final class CallbackChangesGlobal {
     private CallbackChangesGlobal() {}
@@ -71,7 +72,7 @@ public final class CallbackChangesGlobal {
         return Core.listedReduceObjToInt(Core.mappedToList(m), 0, (sum, e) -> sum + e.getValue());
     }
 
-    static <T> Generator<T> generated(Supplier<Generator<T>> make) {
+    static <T extends @Nullable Object> Generator<T> generated(Supplier<Generator<T>> make) {
         return make.get();
     }
 

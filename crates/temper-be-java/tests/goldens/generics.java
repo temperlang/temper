@@ -19,37 +19,37 @@ public final class GenericsGlobal {
     static final Console console;
     static final Map<String, Integer> tally;
 
-    static <S extends Scene, T> T tagged(T x) {
+    static <S extends Scene, T extends @Nullable Object> T tagged(T x) {
         return x;
     }
 
-    static <T> int countOf(int n) {
+    static <T extends @Nullable Object> int countOf(int n) {
         List<T> b = new ArrayList<>();
         return b.size() + n;
     }
 
-    static <S extends Scene, T> T relayed(T x) {
+    static <S extends Scene, T extends @Nullable Object> T relayed(T x) {
         return tagged(x);
     }
 
-    static <A, B> Entry<A, List<B>> halfPair(A a) {
+    static <A extends @Nullable Object, B extends @Nullable Object> Entry<A, List<B>> halfPair(A a) {
         return new SimpleImmutableEntry<A, List<B>>(a, Core.<B>listOf());
     }
 
-    static <T> @Nullable T opt(@Nullable T x) {
+    static <T extends @Nullable Object> @Nullable T opt(@Nullable T x) {
         return x;
     }
 
-    static <T> int scaled(T x, ToIntFunction<T> f, @Nullable Integer scale) {
+    static <T extends @Nullable Object> int scaled(T x, ToIntFunction<T> f, @Nullable Integer scale) {
         int scale2 = scale != null ? scale : 1;
         return f.applyAsInt(x) * scale2;
     }
 
-    static <T> int scaled(T x, ToIntFunction<T> f) {
-        return scaled(x, f, null);
+    static <T extends @Nullable Object> int scaled(T x, ToIntFunction<T> f) {
+        return GenericsGlobal.<T>scaled(x, f, null);
     }
 
-    static <A, B> String joined(A a, B b, BiFunction<A, B, String> f) {
+    static <A extends @Nullable Object, B extends @Nullable Object> String joined(A a, B b, BiFunction<A, B, String> f) {
         return f.apply(a, b);
     }
 
@@ -57,7 +57,7 @@ public final class GenericsGlobal {
         return length == 0;
     }
 
-    public static <T> T first(List<T> items, T fallback) {
+    public static <T extends @Nullable Object> T first(List<T> items, T fallback) {
         if (noneIn(items.size())) {
             return fallback;
         } else {
@@ -65,7 +65,7 @@ public final class GenericsGlobal {
         }
     }
 
-    static <T> T held(Holder<T> h) {
+    static <T extends @Nullable Object> T held(Holder<T> h) {
         return h.getHeld();
     }
 

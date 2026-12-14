@@ -400,6 +400,7 @@ csharp types/string/is-empty meta name IsEmpty
 java * temper-core/pom.xml
 java * temper-core/src/main/java/temper/core/Core.java
 java * temper-core/src/main/java/temper/core/Generator.java
+java * temper-core/src/main/java/temper/core/LateInit.java
 java * temper-core/src/main/java/temper/core/NonNull.java
 java * temper-core/src/main/java/temper/core/Nullable.java
 java * temper-core/src/main/java/temper/core/Stub.java

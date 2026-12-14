@@ -247,7 +247,7 @@ impl Translator<'_> {
 
     /// A field's key in its instances.
     pub(crate) fn field_key(&self, field: DeclId) -> String {
-        match self.types.field_keys.get(&field) {
+        match self.whole.types.field_keys.get(&field) {
             Some(key) => key.clone(),
             None => self.name(field),
         }
@@ -256,7 +256,7 @@ impl Translator<'_> {
     /// Whether a type is one this module defines, whose LuaCATS class it
     /// declares.
     pub(crate) fn is_program_type(&self, ty: DeclId) -> bool {
-        self.types.nodes.contains_key(&ty)
+        self.whole.types.nodes.contains_key(&ty)
     }
 
     /// A method's LuaCATS type, as a field of its type's class.
@@ -331,7 +331,7 @@ impl Translator<'_> {
             match p.nodes.get(m) {
                 Node::Field { decl: f } => {
                     let ty = self.ty(p.decls.get(f).ty)?;
-                    if self.types.accessed.contains(&f) {
+                    if self.whole.types.accessed.contains(&f) {
                         properties.insert(self.name(f));
                         doc.push(format!("@field {} {ty}", self.name(f)));
                     }
@@ -455,7 +455,7 @@ impl Translator<'_> {
             let Node::Field { decl: f } = p.nodes.get(m) else {
                 continue;
             };
-            if !self.types.accessed.contains(&f) {
+            if !self.whole.types.accessed.contains(&f) {
                 continue;
             }
             let (name, key) = (self.name(f), self.field_key(f));
@@ -520,13 +520,13 @@ impl Translator<'_> {
     /// holds its own after these.
     fn misplaced_defaults(&self, ty: DeclId) -> Vec<(Table, String, DeclId)> {
         let p = self.p;
-        let own: HashSet<(Table, String)> = defined(p, &self.types, ty)
+        let own: HashSet<(Table, String)> = defined(p, &self.whole.types, ty)
             .into_iter()
             .map(|(t, d)| (t, self.name(d)))
             .collect();
         let mut names: Vec<(Table, String)> = Vec::new();
         for up in ancestors(p, ty) {
-            for (t, d) in defined(p, &self.types, up) {
+            for (t, d) in defined(p, &self.whole.types, up) {
                 let key = (t, self.name(d));
                 if !own.contains(&key) && !names.contains(&key) {
                     names.push(key);
@@ -552,7 +552,7 @@ impl Translator<'_> {
     fn chosen(&self, ty: DeclId, table: Table, name: &str) -> Option<DeclId> {
         let p = self.p;
         std::iter::once(ty).chain(ancestors(p, ty)).find(|&t| {
-            (defined(p, &self.types, t).into_iter())
+            (defined(p, &self.whole.types, t).into_iter())
                 .any(|(k, d)| k == table && self.name(d) == name)
         })
     }

@@ -1,6 +1,7 @@
 package functions;
 
 import java.util.function.IntSupplier;
+import temper.core.Nullable;
 
 final class Button {
     public final String label;
@@ -24,14 +25,14 @@ final class Button {
     }
 
     public static final class Builder {
-        String label;
+        @Nullable String label;
 
         public Builder label(String label) {
             this.label = label;
             return this;
         }
 
-        IntSupplier onPress;
+        @Nullable IntSupplier onPress;
 
         public Builder onPress(IntSupplier onPress) {
             this.onPress = onPress;
