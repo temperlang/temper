@@ -89,11 +89,11 @@ As built with the Python backend (2026-10-30):
   missing checker with a message, except in CI, where
   `TEMPER_REQUIRE_CHECKERS` makes a missing one fail.
 - **Rust** (2026-10-30): the compiler, by building every generated
-  crate, and clippy, with `-D warnings` but for three lints that fire
-  on what the functional tests do on purpose (`self_assignment` for
-  `zero = zero` and `unnecessary_min_or_max` for `1.min(3)`, which
-  Kotlin's output trips too, and `disallowed_names` for a local named
-  `foo`, which Kotlin's output avoids only by numbering every name).
+  crate, and clippy, with `-D warnings` but for lints that fire on
+  what the functional tests do on purpose (`ALLOWED_LINTS`, such as
+  `unnecessary_min_or_max` for `1.min(3)`, which Kotlin's output trips
+  too, and `disallowed_names` for a local named `foo`, which Kotlin's
+  output avoids only by numbering every name).
   The crates build offline in one cargo workspace with one target
   directory, kept under `CARGO_TARGET_TMPDIR` so builds are
   incremental, against the runtime, `temper-core`, and its `Cargo.lock`;

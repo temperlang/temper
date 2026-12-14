@@ -31,7 +31,7 @@ Named functions can be stored in properties with a functional interface type.
       public callIt(): Void { f("from a method") }
     }
 
-    new DelayedFunction(hello).callIt()
+    new DelayedFunction(hello).callIt();
 
 ```log
 Called from a method!

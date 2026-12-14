@@ -112,6 +112,9 @@ jobs:
       - uses: ./.github/actions/toolchains
         with:
           backends: py js lua java csharp cpp rust
+          # Lua 5.1 (and its luac) and LuaRocks, which the Lua tests
+          # need, as in ci.yml's checked job.
+          apt: lua5.1 luarocks
       - name: Rows file
         run: echo "ROWS=$RUNNER_TEMP/stats/rows.csv" >> "$GITHUB_ENV"
       - name: Build and test times

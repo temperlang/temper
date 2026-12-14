@@ -9,6 +9,8 @@
 
 #![allow(dead_code)] // Each test crate uses some of these.
 
+pub mod fmt;
+
 use std::{
     env, fs,
     path::{Path, PathBuf},
@@ -114,12 +116,20 @@ pub fn write_cases(path: &Path, cases: &[Case], separator: &str) {
     fs::write(path, out).unwrap();
 }
 
-/// Checks each case's output, and with `UPDATE_SNAPSHOTS` set, saves new
-/// output for review instead of failing.
+/// Whether `UPDATE_SNAPSHOTS`'s value asks to update goldens: only `1`
+/// does, so a stray `UPDATE_SNAPSHOTS=0` can't.
+pub fn updating(value: Option<&str>) -> bool {
+    value == Some("1")
+}
+
+/// Checks each case's output, and with `UPDATE_SNAPSHOTS=1`, saves new
+/// output for review instead of failing, saying which files it rewrote.
 pub fn check_cases(dir: &str, separator: &str, output: impl Fn(&Case) -> String) {
-    let update = env::var_os("UPDATE_SNAPSHOTS").is_some();
+    let update = updating(env::var("UPDATE_SNAPSHOTS").ok().as_deref());
     let mut failures = Vec::new();
     let mut count = 0;
+    // Failures in the files before this one.
+    let mut earlier = 0;
     for (path, mut cases) in case_files(dir, separator) {
         for case in &mut cases {
             count += 1;
@@ -129,9 +139,11 @@ pub fn check_cases(dir: &str, separator: &str, output: impl Fn(&Case) -> String)
                 case.expected = actual;
             }
         }
-        if update {
+        if update && failures.len() > earlier {
             write_cases(&path, &cases, separator);
+            eprintln!("UPDATE_SNAPSHOTS=1: rewrote {}", path.display());
         }
+        earlier = failures.len();
     }
     assert!(count > 0, "no cases found");
     assert!(
@@ -211,6 +223,20 @@ fn boundary(text: &str, i: usize) -> usize {
 
 /// A small xorshift generator, so runs repeat for a given seed.
 pub struct Rng(pub u64);
+
+/// A generator for one mutant, from the run's seed and what the mutant
+/// is of (its file, case and round, say), so that each failure repeats
+/// alone, whatever else the run holds.
+pub fn rng_for(seed: u64, what: &[&str]) -> Rng {
+    // FNV-1a over the seed and the parts, each part ended by a 0.
+    let mut hash: u64 = 0xcbf2_9ce4_8422_2325;
+    for byte in
+        (seed.to_le_bytes().iter()).chain(what.iter().flat_map(|w| w.as_bytes().iter().chain(&[0])))
+    {
+        hash = (hash ^ u64::from(*byte)).wrapping_mul(0x100_0000_01b3);
+    }
+    Rng(hash.max(1))
+}
 
 impl Rng {
     pub fn below(&mut self, n: usize) -> usize {

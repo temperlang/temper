@@ -464,6 +464,31 @@ fn libraries_import_each_other() {
     assert!(passed);
 }
 
+/// A library's config is a module of its own, not part of its root
+/// module, so an import of the library doesn't see what the config
+/// declares, as its own modules don't, and as in Kotlin Temper.
+#[test]
+fn configs_are_not_imported() {
+    let tree = write_tree(
+        "configs",
+        &[
+            ("a/config.temper.md", "    export let name = \"a\";\n"),
+            ("a/a.temper", "export let one = 1;\n"),
+            ("b/config.temper.md", "    export let name = \"b\";\n"),
+            (
+                "b/b.temper",
+                "let { one, name } = import(\"../a\");\n\
+                 test(\"one\") { assert(one == 1) }\n",
+            ),
+        ],
+    );
+    let (passed, _, err) = test(&tree.root);
+    assert!(!passed);
+    let error = "/b/b.temper:1:12: error: ../a does not export symbol name\n";
+    assert!(err.ends_with(error), "{err}");
+    assert!(!err.contains("config.temper.md"), "{err}");
+}
+
 /// `import("..")` and `import(".")` are relative, as `../` and `./`
 /// are, and a bare `import("…")` statement makes a module part of the
 /// library without ordering it, so it may name a module that imports the

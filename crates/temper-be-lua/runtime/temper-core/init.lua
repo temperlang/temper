@@ -2515,6 +2515,13 @@ function temper.cast_to_map(thing)
     return thing
 end
 
+function temper.cast_to_not_null(thing)
+    if thing == temper.null or thing == nil then
+        return temper.bubble("cast to a non-null value")
+    end
+    return thing
+end
+
 function temper.cast_to_null(thing)
     if thing ~= temper.null then
         return temper.bubble("cast to null")

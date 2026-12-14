@@ -9,7 +9,7 @@ Using those we can diff lists of lines and format the resulting patch:
         diff(
           "Hello,\nWorld!".split("\n"),
           "Hello,\nCosmos!".split("\n"),
-          fn (a: String, b: String): Boolean { a == b }
+          fn (a: String, b: String): Boolean { a == b },
         )
       )
     );

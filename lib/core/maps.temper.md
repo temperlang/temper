@@ -8,7 +8,7 @@ Key-value collections: `Pair`, the read-only view `Mapped`, the read-only
 *Pair* holds a *key* and its *value*, as a map's entries do.
 
     @connected
-    export class Pair<@out K, @out V> {
+    export class Pair<K, V> {
       public key: K;
       public value: V;
 
@@ -25,7 +25,7 @@ Key-value collections: `Pair`, the read-only view `Mapped`, the read-only
 `MapBuilder`.
 
     @connected
-    export sealed interface Mapped<@in K extends MapKey<K>, V> {
+    export sealed interface Mapped<K extends MapKey<K>, V> {
       /**
        * The number of key value pairs in the [snippet/type/Mapped].
        */
@@ -147,7 +147,7 @@ Key-value collections: `Pair`, the read-only view `Mapped`, the read-only
        * This method is more likely to change or be removed before Temper 1.0 than most
        */
       @connected
-      public forEach(func: fn(K, V): Void): Void;
+      public forEach(func: fn (K, V): Void): Void;
     }
 
 ## Mapped extensions
@@ -160,7 +160,7 @@ Calls [func] on each key and value in the [snippet/type/Mapped].
 
     @extension("toListWith")
     @connected
-    export let mappedToListWith<K extends MapKey<K>, V, T>(mapped: Mapped<K, V>, func: fn(K, V): T): List<T> {
+    export let mappedToListWith<K extends MapKey<K>, V, T>(mapped: Mapped<K, V>, func: fn (K, V): T): List<T> {
       mappedToListBuilderWith(mapped, func).toList()
     }
 
@@ -170,7 +170,7 @@ Calls [func] on each key and value in the [snippet/type/Mapped].
 
     @extension("toListBuilderWith")
     @connected
-    export let mappedToListBuilderWith<K extends MapKey<K>, V, T>(mapped: Mapped<K, V>, func: fn(K, V): T): ListBuilder<T> {
+    export let mappedToListBuilderWith<K extends MapKey<K>, V, T>(mapped: Mapped<K, V>, func: fn (K, V): T): ListBuilder<T> {
       var builder = new ListBuilder<T>();
       mapped.forEach { key, value =>
         builder.add(func(key, value));
@@ -185,7 +185,7 @@ Calls [func] on each key and value in the [snippet/type/Mapped].
     @connected
     @partialImu
     @mayDowncastTo(false) // Just use core.type Mapped.toMap() if immutable wanted.
-    export class Map<@in K extends MapKey<K>, @out V> extends Mapped<K, V> {
+    export class Map<K extends MapKey<K>, V> extends Mapped<K, V> {
 
       /**
        * Preserves entry order when accessed from Temper code.
