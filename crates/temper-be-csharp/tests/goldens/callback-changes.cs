@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
-using System.Linq;
 using TemperLang.Core;
 
 namespace CallbackChanges;
@@ -10,6 +9,19 @@ public static class CallbackChangesGlobal
 {
     internal static readonly IList<int> f;
     internal static int peeks;
+    internal static readonly IList<int> g;
+    internal static readonly IList<string> w;
+    internal static readonly IList<string> v;
+    internal static readonly IList<int> h;
+    internal static readonly IList<int> j;
+    internal static readonly IList<int> k;
+    internal static readonly IList<int> r;
+    internal static readonly IList<string> x;
+    internal static readonly IList<string> y;
+    internal static readonly IList<string> z;
+    internal static readonly IList<string> jw;
+    internal static readonly IList<int> nest;
+    internal static IEnumerable<string> current;
     internal static readonly IList<int> t;
     internal static readonly IList<int> u;
     internal static readonly IList<int> s;
@@ -19,12 +31,12 @@ public static class CallbackChangesGlobal
         return Listed.Join(ls, ",", (int n) => n.ToString(CultureInfo.InvariantCulture));
     }
 
-    internal static IList<string> Words()
+    internal static IList<string> Words(int n)
     {
         IList<string> w = new List<string>();
         {
             int i = 0;
-            while (i < 3)
+            while (i < n)
             {
                 w.Add("w" + i.ToString(CultureInfo.InvariantCulture));
                 i = i + 1;
@@ -33,157 +45,64 @@ public static class CallbackChangesGlobal
         return w;
     }
 
-    internal static int ReduceFromGrowing()
+    internal static string ShowWords(IReadOnlyList<string> ls)
     {
-        IList<int> g = new List<int>(Listed.CreateReadOnlyList<int>(1, 2));
-        int fn(int sum, int n)
-        {
-            if (g.Count < 4)
-            {
-                g.Add(9);
-            }
-            return sum * 10 + n;
-        }
-        return Enumerable.Aggregate(Listed.AsReadOnly(g), 0, (Func<int, int, int>)fn);
+        return Listed.Join(ls, ",", (string s) => s);
     }
 
-    internal static int MapShrinking()
+    internal static int Total<L>(L ls)
+        where L : IReadOnlyList<int>
     {
-        IList<string> w = Words();
-        string fn(string s)
-        {
-            if (w.Count > 1)
-            {
-                Listed.RemoveLast(w);
-            }
-            return s;
-        }
-        return Listed.ToReadOnlyList(Enumerable.Select(Listed.AsReadOnly(w), (Func<string, string>)fn)).Count;
+        return Listed.ReduceFrom(ls, 0, (int sum, int n) => sum + n);
     }
 
-    internal static int ReduceShrinking()
+    internal static int TotalValues<M>(M m)
+        where M : IReadOnlyDictionary<string, int>
     {
-        IList<string> w = Words();
-        string fn(string all, string s)
+        return Listed.ReduceFrom(Mapped.ToList(m), 0, (int sum, KeyValuePair<string, int> e) => sum + e.Value);
+    }
+
+    internal static IEnumerable<T> Generated<T>(Func<IEnumerable<T>> make)
+    {
+        return make();
+    }
+
+    internal static IEnumerable<string> Fresh()
+    {
+        IEnumerable<string> fnSteps1()
         {
-            if (w.Count > 1)
             {
-                Listed.RemoveLast(w);
+                int i = 0;
+                while (i < 1)
+                {
+                    yield return ShowWords(Listed.AsReadOnly(Words(1)));
+                    i = i + 1;
+                }
             }
-            return all;
         }
-        string all2 = Listed.Reduce(w, (Func<string, string, string>)fn);
-        if (all2.Length == 0)
+        IGenerator<string> fn()
         {
-            return 0;
+            return Core.AdaptGenerator<string>(fnSteps1);
+        }
+        return Generated((Func<IEnumerable<string>>)fn);
+    }
+
+    internal static string Stepped(IEnumerable<string> g)
+    {
+        IList<string> got = new List<string>();
+        IGeneratorResult<string> r = Core.GeneratorNext(g);
+        if (r is ValueResult<string>)
+        {
+            got.Add(((ValueResult<string>)r).Value);
+        }
+        if (got.Count == 0)
+        {
+            return "done";
         }
         else
         {
-            return 1;
+            return Listed.Get(got, 0);
         }
-    }
-
-    internal static int FilterGrowing()
-    {
-        IList<int> g = new List<int>(Listed.CreateReadOnlyList<int>(1, 2));
-        bool fn(int n)
-        {
-            if (g.Count < 4)
-            {
-                g.Add(9);
-            }
-            return true;
-        }
-        return Listed.ToReadOnlyList(Enumerable.Where(g, (Func<int, bool>)fn)).Count;
-    }
-
-    internal static int JoinGrowing()
-    {
-        IList<int> g = new List<int>(Listed.CreateReadOnlyList<int>(1, 2));
-        string fn(int n)
-        {
-            if (g.Count < 4)
-            {
-                g.Add(9);
-            }
-            return n.ToString(CultureInfo.InvariantCulture);
-        }
-        string joined = Listed.Join(g, ",", (Func<int, string>)fn);
-        if (joined.Length == 0)
-        {
-            return 0;
-        }
-        else
-        {
-            return 1;
-        }
-    }
-
-    internal static IDictionary<string, int> Letters()
-    {
-        IDictionary<string, int> m = new TemperLang.Core.OrderedDictionary<string, int>();
-        m["a" + 1.ToString(CultureInfo.InvariantCulture)] = 1;
-        m["b" + 2.ToString(CultureInfo.InvariantCulture)] = 2;
-        m["c" + 3.ToString(CultureInfo.InvariantCulture)] = 3;
-        return m;
-    }
-
-    internal static int ForEachRemoving()
-    {
-        IDictionary<string, int> m = Letters();
-        int sum = 0;
-        void fn(string k, int v)
-        {
-            if (m.ContainsKey("c3"))
-            {
-                try
-                {
-                    Core.RemoveGet(m, "c3");
-                }
-                catch
-                {
-                }
-            }
-            sum = sum + v;
-        }
-        Mapped.ForEach(m, (Action<string, int>)fn);
-        return sum;
-    }
-
-    internal static int ForEachAdding()
-    {
-        IDictionary<string, int> m = Letters();
-        int count = 0;
-        void fn(string k, int v)
-        {
-            count = count + 1;
-            if (m.Count < 30)
-            {
-                m["k" + m.Count.ToString(CultureInfo.InvariantCulture)] = 1;
-            }
-        }
-        Mapped.ForEach(m, (Action<string, int>)fn);
-        return count;
-    }
-
-    internal static int ToListWithRemoving()
-    {
-        IDictionary<string, int> m = Letters();
-        int fn(string k, int v)
-        {
-            if (m.ContainsKey("c3"))
-            {
-                try
-                {
-                    Core.RemoveGet(m, "c3");
-                }
-                catch
-                {
-                }
-            }
-            return v;
-        }
-        return Mapped.ToListWith(Mapped.AsReadOnly(m), (Func<string, int, int>)fn).Count;
     }
 
     static CallbackChangesGlobal()
@@ -197,7 +116,7 @@ public static class CallbackChangesGlobal
         IReadOnlyList<int> removed = Listed.Splice(d, 1, 1, Listed.AsReadOnly(d));
         console.Log("self " + Show(Listed.AsReadOnly(b)) + " " + Show(Listed.AsReadOnly(c)) + " " + Show(Listed.AsReadOnly(d)) + " " + Show(removed));
         IList<int> e = new List<int>(Listed.CreateReadOnlyList<int>(1, 2));
-        IReadOnlyList<int> kept = Listed.ToReadOnlyList(Enumerable.Where(e, (int n) => n > 0));
+        IReadOnlyList<int> kept = Listed.Filter(e, (int n) => n > 0);
         e.Add(3);
         console.Log("filter " + Show(kept) + " " + Show(Listed.AsReadOnly(e)));
         f = new List<int>(Listed.CreateReadOnlyList<int>(3, 1, 2));
@@ -209,98 +128,183 @@ public static class CallbackChangesGlobal
         }
         Listed.Sort(f, (Func<int, int, int>)fn2);
         console.Log("peeking " + Show(Listed.AsReadOnly(f)));
-        int t1;
-        try
+        g = new List<int>(Listed.CreateReadOnlyList<int>(1, 2));
+        int fn3(int sum, int n)
         {
-            t1 = ReduceFromGrowing();
+            if (g.Count < 4)
+            {
+                g.Add(9);
+            }
+            return sum * 10 + n;
         }
-        catch
+        int grown = Listed.ReduceFrom(Listed.AsReadOnly(g), 0, (Func<int, int, int>)fn3);
+        console.Log("reduceFrom growing " + grown.ToString(CultureInfo.InvariantCulture));
+        w = Words(3);
+        string fn4(string s)
         {
-            t1 = -1;
+            if (w.Count > 1)
+            {
+                Listed.RemoveLast(w);
+            }
+            return s;
         }
-        int t2;
-        try
+        IReadOnlyList<string> shrunk = Listed.Map(Listed.AsReadOnly(w), (Func<string, string>)fn4);
+        console.Log("map shrinking " + ShowWords(shrunk));
+        v = Words(3);
+        string fn5(string acc, string s)
         {
-            t2 = MapShrinking();
+            if (v.Count > 1)
+            {
+                Listed.RemoveLast(v);
+            }
+            return acc + s;
         }
-        catch
+        string all = Listed.Reduce(v, (Func<string, string, string>)fn5);
+        console.Log("reduce shrinking " + all);
+        h = new List<int>(Listed.CreateReadOnlyList<int>(1, 2));
+        bool fn6(int n)
         {
-            t2 = -1;
+            if (h.Count < 4)
+            {
+                h.Add(9);
+            }
+            return true;
         }
-        int t3;
-        try
+        IReadOnlyList<int> filtered = Listed.Filter(h, (Func<int, bool>)fn6);
+        console.Log("filter growing " + Show(filtered));
+        j = new List<int>(Listed.CreateReadOnlyList<int>(1, 2));
+        string fn7(int n)
         {
-            t3 = ReduceShrinking();
+            if (j.Count < 4)
+            {
+                j.Add(9);
+            }
+            return n.ToString(CultureInfo.InvariantCulture);
         }
-        catch
+        string joined = Listed.Join(j, ",", (Func<int, string>)fn7);
+        console.Log("join growing " + joined);
+        k = new List<int>(Listed.CreateReadOnlyList<int>(1, 2, 3));
+        int fn8(int n)
         {
-            t3 = -1;
+            if (n == 1)
+            {
+                Listed.Set(k, 1, 7);
+            }
+            return n;
         }
-        int t4;
-        try
+        IReadOnlyList<int> seen = Listed.Map(Listed.AsReadOnly(k), (Func<int, int>)fn8);
+        console.Log("map setting " + Show(seen));
+        r = new List<int>(Listed.CreateReadOnlyList<int>(1, 2, 3, 4));
+        int fn9(int sum, int n)
         {
-            t4 = FilterGrowing();
+            Listed.RemoveLast(r);
+            return sum * 10 + n;
         }
-        catch
+        int fromIndex = Listed.ReduceFromIndex(Listed.AsReadOnly(r), 0, 1, (Func<int, int, int>)fn9);
+        console.Log("reduceFromIndex shrinking " + fromIndex.ToString(CultureInfo.InvariantCulture));
+        x = Words(4);
+        string fn10(string s)
         {
-            t4 = -1;
+            if (s == "w1")
+            {
+                Listed.Splice(x, 0, 1);
+            }
+            return s;
         }
-        int t5;
-        try
+        IReadOnlyList<string> skipping = Listed.Map(Listed.AsReadOnly(x), (Func<string, string>)fn10);
+        console.Log("map removing before " + ShowWords(skipping) + " " + ShowWords(Listed.AsReadOnly(x)));
+        y = Words(3);
+        string fn11(string s)
         {
-            t5 = JoinGrowing();
+            y.Clear();
+            return s;
         }
-        catch
+        IReadOnlyList<string> cleared = Listed.Map(Listed.AsReadOnly(y), (Func<string, string>)fn11);
+        console.Log("map clearing " + ShowWords(cleared) + " " + y.Count.ToString(CultureInfo.InvariantCulture));
+        z = Words(3);
+        bool fn12(string s)
         {
-            t5 = -1;
+            if (z.Count > 1)
+            {
+                Listed.RemoveLast(z);
+            }
+            return true;
         }
-        int t6;
-        try
+        IReadOnlyList<string> fewer = Listed.Filter(z, (Func<string, bool>)fn12);
+        console.Log("filter shrinking " + ShowWords(fewer));
+        jw = Words(2);
+        string fn13(string s)
         {
-            t6 = ForEachRemoving();
+            if (jw.Count < 4)
+            {
+                jw.Add("x" + jw.Count.ToString(CultureInfo.InvariantCulture));
+            }
+            return s;
         }
-        catch
+        string joinedWords = Listed.Join(jw, ",", (Func<string, string>)fn13);
+        console.Log("join growing words " + joinedWords);
+        nest = new List<int>(Listed.CreateReadOnlyList<int>(1, 2));
+        string fn14(int n)
         {
-            t6 = -1;
+            string fn15(int m)
+            {
+                if (nest.Count < 5)
+                {
+                    nest.Add(m * 10);
+                }
+                return m.ToString(CultureInfo.InvariantCulture);
+            }
+            return Listed.Join(nest, "", (Func<int, string>)fn15);
         }
-        int t7;
-        try
+        IReadOnlyList<string> outer = Listed.Map(Listed.AsReadOnly(nest), (Func<int, string>)fn14);
+        console.Log("nested " + ShowWords(outer) + " " + Show(Listed.AsReadOnly(nest)));
+        IReadOnlyDictionary<string, int> counts = Mapped.ConstructMap(Listed.CreateReadOnlyList<KeyValuePair<string, int>>(new KeyValuePair<string, int>("a", 1), new KeyValuePair<string, int>("b", 2)));
+        console.Log(string.Create(CultureInfo.InvariantCulture, $"type parameters {Total(Listed.CreateReadOnlyList<int>(1, 2, 3))} {TotalValues(counts)}"));
+        current = Fresh();
+        IEnumerable<string> fn15Steps1()
         {
-            t7 = ForEachAdding();
+            {
+                int i = 0;
+                while (i < 2)
+                {
+                    if (i == 1)
+                    {
+                        current = Fresh();
+                    }
+                    else
+                    {
+                        yield return "first";
+                    }
+                    i = i + 1;
+                }
+            }
         }
-        catch
+        IGenerator<string> fn15()
         {
-            t7 = -1;
+            return Core.AdaptGenerator<string>(fn15Steps1);
         }
-        int t8;
-        try
-        {
-            t8 = ToListWithRemoving();
-        }
-        catch
-        {
-            t8 = -1;
-        }
-        IReadOnlyList<int> walked = Listed.CreateReadOnlyList<int>(t1, t2, t3, t4, t5, t6, t7, t8);
-        console.Log("walks " + Show(walked));
+        current = Generated((Func<IEnumerable<string>>)fn15);
+        string firstStep = Stepped(current);
+        string lastStep = Stepped(current);
+        console.Log("generator reassigning " + firstStep + " " + lastStep + " " + Stepped(current));
         t = new List<int>(Listed.CreateReadOnlyList<int>(3, 1, 2));
-        int fn3(int a, int z)
+        int fn16(int a, int z)
         {
             Listed.Set(t, 0, 99);
             return a - z;
         }
-        Listed.Sort(t, (Func<int, int, int>)fn3);
+        Listed.Sort(t, (Func<int, int, int>)fn16);
         u = new List<int>(Listed.CreateReadOnlyList<int>(3, 1, 2));
-        int fn4(int a, int z)
+        int fn17(int a, int z)
         {
             int last = Listed.RemoveLast(u);
             u.Add(last + 10);
             return a - z;
         }
-        Listed.Sort(u, (Func<int, int, int>)fn4);
+        Listed.Sort(u, (Func<int, int, int>)fn17);
         console.Log("same length " + Show(Listed.AsReadOnly(t)) + " " + Show(Listed.AsReadOnly(u)));
         s = new List<int>(Listed.CreateReadOnlyList<int>(3, 1, 2));
-        int fn5(int a, int z)
+        int fn18(int a, int z)
         {
             if (s.Count < 40)
             {
@@ -308,7 +312,7 @@ public static class CallbackChangesGlobal
             }
             return a - z;
         }
-        Listed.Sort(s, (Func<int, int, int>)fn5);
+        Listed.Sort(s, (Func<int, int, int>)fn18);
         console.Log("sorted " + s.Count.ToString(CultureInfo.InvariantCulture));
     }
 }

@@ -122,6 +122,12 @@ can't be generic, in core as in any library. Code calls each as a
 method: the function names are core's own, which no other library can
 name.
 
+Those that call back walk the list (decided 2026-12-01, #671): they
+read item 0, 1, 2, … while the index is less than its length at that
+moment, so a callback that changes the `ListBuilder` it walks sees its
+changes as they happen, an item it adds walked and one it removes not,
+and none throws.
+
 `listedMap` (`listed.map { … }`) maps elements using [transform].
 
     @extension("map")
@@ -185,8 +191,7 @@ See also `Listed` for recommendations on `List` vs `Listed` use.
       @connected
       public toListBuilder(): ListBuilder<T>;
 
-      // TODO: Move this onto Listed once iterating while the body mutates the
-      // list has settled semantics.
+      // TODO: Move this onto Listed, a walk as `listedMap` is, if wanted.
       @connected
       public forEach(@inlineUnrealizedGoal let body: fn (T): Void): Void {
         let n = length;

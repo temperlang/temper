@@ -309,10 +309,17 @@ impl<'a> Translator<'a> {
 
     /// A list as a runtime helper takes it: cast to a mutable array
     /// where it's a read-only `List` or `Listed`, as the helpers'
-    /// declarations want, though they don't change it.
+    /// declarations want, though they don't change it; through `unknown`
+    /// for a type parameter's value upcast to its bound, which TypeScript
+    /// won't cast directly.
     pub(crate) fn list_arg(&mut self, id: NodeId) -> R<Expr> {
         let ty = self.p.nodes.ty(id);
-        let e = self.expr(id)?;
+        let mut e = self.expr(id)?;
+        if let Node::Upcast { value } = self.p.nodes.get(id) {
+            if let TypeData::TypeParam { .. } = self.p.types.get(self.p.nodes.ty(value)) {
+                e = Expr::Cast("unknown".into(), Box::new(e));
+            }
+        }
         Ok(match self.p.types.get(ty) {
             TypeData::Nominal { decl, args }
                 if matches!(
