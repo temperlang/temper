@@ -130,6 +130,17 @@ impl Sources {
         Ok(entries)
     }
 
+    /// Whether a path is a symbolic link in a layer on disk. The
+    /// compiler doesn't follow links ([`Source::list`]), so a caller
+    /// that reaches a path other than by listing checks with this.
+    pub fn is_link(&self, path: &str) -> bool {
+        (self.layers_for(path).into_iter()).any(|(source, start)| match source {
+            Source::Disk(base) => fs::symlink_metadata(on_disk(base, &path[start..]))
+                .is_ok_and(|m| m.file_type().is_symlink()),
+            _ => false,
+        })
+    }
+
     /// The layers a path goes to, those with the longest prefix it's
     /// under, each with where the path within it starts.
     fn layers_for(&self, path: &str) -> Vec<(&Source, usize)> {
@@ -178,12 +189,23 @@ impl Source {
 
     fn list(&self, dir: &str) -> io::Result<Vec<Entry>> {
         match self {
+            // Symbolic links aren't listed, whether to files or to
+            // directories, so the compiler never follows one: a link in a
+            // cloned library could otherwise lead it anywhere on disk,
+            // outside the work root. An entry's own type is the link's,
+            // where `fs::metadata` would follow it. Libraries from
+            // elsewhere come into a work root as directories, for example
+            // as Git submodules.
             Source::Disk(base) => Ok(fs::read_dir(on_disk(base, dir))?
                 .filter_map(|e| {
                     let e = e.ok()?;
+                    let file_type = e.file_type().ok()?;
+                    if file_type.is_symlink() {
+                        return None;
+                    }
                     Some(Entry {
                         name: e.file_name().into_string().ok()?,
-                        is_dir: e.file_type().ok()?.is_dir(),
+                        is_dir: file_type.is_dir(),
                     })
                 })
                 .collect()),

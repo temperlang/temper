@@ -37,6 +37,13 @@
 //!   as Kotlin takes one, has the last word everywhere
 //!   ([`find_libraries_ignoring`]). Kotlin also builds files outside any
 //!   library as one more, which we leave out.
+//! - Links to directories are followed, so a library linked into the work
+//!   root, from wherever it is, is one of its libraries. Each directory
+//!   is scanned once, however many links lead to it, and a link to the
+//!   work root, or to a directory it's in, such as `..`, `~`, or `/`,
+//!   isn't followed, so a link can't loop or pull in everything around
+//!   the work root. A link to anywhere else is, so a checkout's links
+//!   decide what else on disk a build reads.
 //!
 //! Paths are kept as given, joined with `/`, which every platform reads,
 //! so diagnostics show them relative to where the search started. Files
@@ -717,6 +724,11 @@ pub fn load_imports(sources: &Sources, library: &mut Library) {
             return;
         }
         for dir in missing {
+            if through_link(sources, library, &dir) {
+                library.linked_imports.push(dir.clone());
+                tried.push(dir);
+                continue;
+            }
             // Leaving out files that can't be read.
             for path in module_files(sources, &dir) {
                 if let Ok(text) = sources.read(&path) {
@@ -726,6 +738,28 @@ pub fn load_imports(sources: &Sources, library: &mut Library) {
             tried.push(dir);
         }
     }
+}
+
+/// Whether an import's directory is reached through a symbolic link,
+/// which the compiler doesn't follow ([`Sources::list`]'s disk layers
+/// leave links out). Directories already loaded, and libraries' roots,
+/// were found without following any, so only the parts of `dir` below
+/// the deepest of them that it shares are checked: `../lib/x` from
+/// `app/src` checks `app/lib` and `app/lib/x`, whatever is above `app`.
+fn through_link(sources: &Sources, library: &Library, dir: &str) -> bool {
+    let parts: Vec<&str> = dir.split('/').collect();
+    let shared = |known: &str| {
+        (known.split('/').zip(&parts))
+            .take_while(|(a, b)| a == *b)
+            .count()
+    };
+    let known = (library.modules.iter().map(|m| m.dir.as_str()))
+        .chain(library.libraries.iter().map(|(_, root)| root.as_str()));
+    let from = known.map(shared).max().unwrap_or(0);
+    (from.max(1)..=parts.len()).any(|n| {
+        let path = parts[..n].join("/");
+        !path.is_empty() && sources.is_link(&path)
+    })
 }
 
 /// The source files of a module's directory, as an import loads them:
@@ -790,6 +824,37 @@ pub fn slashed(path: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The compiler doesn't follow symbolic links: a link to a library,
+    /// to a source file, to the work root, or to a directory the root is
+    /// in, isn't scanned, so only the libraries really under the root are
+    /// found, with only their own files.
+    #[test]
+    #[cfg(unix)]
+    fn does_not_follow_links() {
+        use std::os::unix::fs::symlink;
+        let dir = std::env::temp_dir().join(format!("tempest-links-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let (app, shared) = (dir.join("app"), dir.join("shared/src"));
+        std::fs::create_dir_all(app.join("src")).unwrap();
+        std::fs::create_dir_all(app.join("lib")).unwrap();
+        std::fs::create_dir_all(&shared).unwrap();
+        let config = |name: &str| format!("    export let name = \"{name}\";\n");
+        std::fs::write(app.join("src/config.temper.md"), config("app")).unwrap();
+        std::fs::write(app.join("src/app.temper"), "export let y = 2;").unwrap();
+        std::fs::write(shared.join("config.temper.md"), config("shared")).unwrap();
+        std::fs::write(shared.join("shared.temper"), "export let x = 1;").unwrap();
+        symlink(&shared, app.join("lib/shared")).unwrap();
+        symlink(shared.join("shared.temper"), app.join("src/linked.temper")).unwrap();
+        symlink(&app, app.join("src/loop")).unwrap();
+        symlink(&dir, app.join("src/up")).unwrap();
+        let root = app.to_string_lossy().into_owned();
+        let found = find_libraries(&Sources::standard(), &root, &Default::default());
+        let roots: Vec<&str> = found.iter().map(|l| l.root.as_str()).collect();
+        assert_eq!(roots, [format!("{root}/src")]);
+        assert_eq!(found[0].files, [format!("{root}/src/app.temper")]);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
 
     #[test]
     fn drives_upper_case() {

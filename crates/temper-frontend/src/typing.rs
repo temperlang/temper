@@ -693,7 +693,7 @@ impl Settle {
     ) -> Result<TypeId, Fact> {
         use Function::*;
         Ok(match f {
-            Lt | Le | Gt | Ge | Eq | Ne | Not | Is => BOOLEAN,
+            Lt | Le | Gt | Ge | Eq | Ne | Same | NotSame | Not | Is => BOOLEAN,
             Cmp => INT32,
             Cat => STRING,
             Panic => NEVER,
@@ -1833,6 +1833,9 @@ impl Settle {
                     // for `k: Int`: "No member get in Int32".
                     _ => return self.check_no_get(node, args[0]),
                 }
+            }
+            Some(Builtin::Function(f @ (Function::Same | Function::NotSame))) => {
+                return self.check_reference_identity(node, f, args);
             }
             Some(Builtin::Function(f)) => return self.check_builtin_call(node, f, args),
             Some(_) => return,
