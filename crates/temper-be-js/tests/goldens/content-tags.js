@@ -206,7 +206,9 @@ export class Buffer extends type() {
 
   /** @param {Mark} m */
   mark(m) {
-    this.#sb[0] += `{${m.label}}`;
+    const t$0 = this.#sb;
+    const t$1 = `{${m.label}}`;
+    t$0[0] += t$1;
   }
 
   /** @returns {string} */

@@ -1,86 +1,126 @@
 tmpl 1 model 1 library build 0.0.0
 
-uses `temper-core`#2 0.0.0-alpha.0.0 {
-  class StringBuilder#3 {
-    connected constructor constructor#15(): StringBuilder#3;
-    connected method append#16(substring: String): Void;
-    connected method appendCodePoint#17(cp: Int32): Void throws Bubble;
-    connected method appendBetween#21(source: String, begin: StringIndex#8, end: StringIndex#8): Void;
-    connected method toString#22(): String;
-    connected method clear#26(): Void;
+uses `temper-core`#3 0.0.0-alpha.0.0 {
+  class StringBuilder#4 {
+    connected constructor constructor#24(): StringBuilder#4;
+    connected method append#25(substring: String): Void;
+    connected method appendCodePoint#26(cp: Int32): Void throws Bubble;
+    connected method appendBetween#30(source: String, begin: StringIndex#14, end: StringIndex#14): Void;
+    connected method toString#31(): String;
+    connected method clear#35(): Void;
   }
-  class StringIndex#8 extends StringIndexOption#9 {}
-  interface StringIndexOption#9 {}
-  class String#18 {
-    connected method step#19(index: StringIndex#8, by: Int32): StringIndex#8;
-    connected static let begin#20: StringIndex#8;
+  class StringIndex#14 extends StringIndexOption#15 {}
+  interface StringIndexOption#15 {}
+  class String#27 {
+    connected method step#28(index: StringIndex#14, by: Int32): StringIndex#14;
+    connected static let begin#29: StringIndex#14;
+    connected get end#41(): StringIndex#14;
   }
-  interface Console#23 {
-    connected method log#24(message: String): Void;
+  interface Console#32 {
+    connected method log#33(message: String): Void;
   }
-  class Boolean#27 {
-    connected method toString#28(): String;
+  class Boolean#36 {
+    connected method toString#37(): String;
   }
-  connected fn getConsole#30(name?: String): Console#23;
+  connected fn getConsole#45(name?: String): Console#32;
 }
 
 module build#0 {
-  let ~console#25: Console#23;
+  let ~console#34: Console#32;
 
-  let builder#6: StringBuilder#3;
+  let builder#12: StringBuilder#4;
 
-  let source#7: String;
+  let source#13: String;
 
-  let bangIndex#10: StringIndex#8;
+  let bangIndex#16: StringIndex#14;
 
-  let spaceIndex#11: StringIndex#8;
+  let spaceIndex#17: StringIndex#14;
 
-  let built#12: String;
+  let built#18: String;
 
-  let marks#13: String;
+  let marks#19: String;
 
   class StringBuilderOwner#1 {
-    let builder#4: StringBuilder#3;
-    constructor constructor#5(builder#29: StringBuilder#3): StringBuilderOwner#1 {
-      this.builder#4 = builder#29;
+    let builder#5: StringBuilder#4;
+    constructor constructor#6(builder#38: StringBuilder#4): StringBuilderOwner#1 {
+      this.builder#5 = builder#38;
     }
   }
 
-  let owner#14: StringBuilderOwner#1;
+  let owner#20: StringBuilderOwner#1;
+
+  fn spaced#21(b#39: StringBuilder#4, s#40: String): String {
+    b#39.append#25(" ");
+    return s#40;
+  }
+
+  let cd#22: String;
+
+  class Joiner#2 {
+    let parts#7: StringBuilder#4;
+    private var count#8: Int32;
+    constructor constructor#11(parts#44: StringBuilder#4): Joiner#2 {
+      this.parts#7 = parts#44;
+      this.count#8 = 0;
+    }
+    private method separated#9(s#42: String): String {
+      if (%Int32.gt(this.count#8, 0)) {
+        this.parts#7.append#25(", ");
+      }
+      this.count#8 = %Int32.add(this.count#8, 1);
+      return s#42;
+    }
+    method add#10(s#43: String): Void {
+      this.parts#7.append#25(this.separated#9(s#43));
+    }
+  }
+
+  let joiner#23: Joiner#2;
 
   init {
-    init ~console#25 = getConsole#30(omitted);
-    init builder#6 = new constructor#15();
-    builder#6.append#16("Hi ");
-    builder#6.appendCodePoint#17(127759)^;
-    init source#7 = "Wow!! Neato!";
-    init bangIndex#10 = source#7.step#19(begin#20, 3);
-    init spaceIndex#11 = source#7.step#19(bangIndex#10, 2);
-    builder#6.appendBetween#21(source#7, bangIndex#10, spaceIndex#11);
-    init built#12 = builder#6.toString#22();
-    builder#6.append#16("\n");
-    builder#6.append#16(built#12);
-    ~console#25.log#24(builder#6.toString#22());
-    (orelse(builder#6.appendCodePoint#17(1114112)^, ~console#25.log#24("High code blocked."))): Void;
-    (orelse(builder#6.appendCodePoint#17(55296)^, ~console#25.log#24("Surrogate blocked."))): Void;
-    ~console#25.log#24(builder#6.toString#22());
-    builder#6.clear#26();
-    builder#6.append#16("Back to square zero.");
-    ~console#25.log#24(builder#6.toString#22());
-    builder#6.clear#26();
-    builder#6.append#16("a??=b??/c??>d???e");
-    init marks#13 = builder#6.toString#22();
-    ~console#25.log#24(marks#13);
-    ~console#25.log#24(%String.cat("Same: ", %String.eq(marks#13, "a??=b??/c??>d???e").toString#28()));
-    builder#6.clear#26();
-    builder#6.append#16("??");
-    (orelse(builder#6.appendCodePoint#17(1)^, ~console#25.log#24("No U+1."))): Void;
-    builder#6.append#16("0");
-    (orelse(builder#6.appendCodePoint#17(8364)^, ~console#25.log#24("No euro."))): Void;
-    builder#6.append#16("1");
-    ~console#25.log#24(%String.cat("Digits after escapes: ", %String.eq(builder#6.toString#22(), "??\u{1}0€1").toString#28()));
-    init owner#14 = new constructor#5(new constructor#15());
-    owner#14.builder#4.append#16("Hi from inside.");
-    ~console#25.log#24(owner#14.builder#4.toString#22());
+    init ~console#34 = getConsole#45(omitted);
+    init builder#12 = new constructor#24();
+    builder#12.append#25("Hi ");
+    builder#12.appendCodePoint#26(127759)^;
+    init source#13 = "Wow!! Neato!";
+    init bangIndex#16 = source#13.step#28(begin#29, 3);
+    init spaceIndex#17 = source#13.step#28(bangIndex#16, 2);
+    builder#12.appendBetween#30(source#13, bangIndex#16, spaceIndex#17);
+    init built#18 = builder#12.toString#31();
+    builder#12.append#25("\n");
+    builder#12.append#25(built#18);
+    ~console#34.log#33(builder#12.toString#31());
+    (orelse(builder#12.appendCodePoint#26(1114112)^, ~console#34.log#33("High code blocked."))): Void;
+    (orelse(builder#12.appendCodePoint#26(55296)^, ~console#34.log#33("Surrogate blocked."))): Void;
+    ~console#34.log#33(builder#12.toString#31());
+    builder#12.clear#35();
+    builder#12.append#25("Back to square zero.");
+    ~console#34.log#33(builder#12.toString#31());
+    builder#12.clear#35();
+    builder#12.append#25("a??=b??/c??>d???e");
+    init marks#19 = builder#12.toString#31();
+    ~console#34.log#33(marks#19);
+    ~console#34.log#33(%String.cat("Same: ", %String.eq(marks#19, "a??=b??/c??>d???e").toString#37()));
+    builder#12.clear#35();
+    builder#12.append#25("??");
+    (orelse(builder#12.appendCodePoint#26(1)^, ~console#34.log#33("No U+1."))): Void;
+    builder#12.append#25("0");
+    (orelse(builder#12.appendCodePoint#26(8364)^, ~console#34.log#33("No euro."))): Void;
+    builder#12.append#25("1");
+    ~console#34.log#33(%String.cat("Digits after escapes: ", %String.eq(builder#12.toString#31(), "??\u{1}0€1").toString#37()));
+    init owner#20 = new constructor#6(new constructor#24());
+    owner#20.builder#5.append#25("Hi from inside.");
+    ~console#34.log#33(owner#20.builder#5.toString#31());
+    builder#12.clear#35();
+    builder#12.append#25("a");
+    builder#12.append#25(spaced#21(builder#12, "b"));
+    init cd#22 = "cd";
+    builder#12.appendBetween#30(spaced#21(builder#12, cd#22), begin#29, cd#22.end#41());
+    ~console#34.log#33(%String.cat(%String.cat("[", builder#12.toString#31()), "]"));
+    init joiner#23 = new constructor#11(new constructor#24());
+    joiner#23.add#10("x");
+    joiner#23.add#10("y");
+    joiner#23.add#10("z");
+    ~console#34.log#33(%String.cat(%String.cat("[", joiner#23.parts#7.toString#31()), "]"));
   }
 }
