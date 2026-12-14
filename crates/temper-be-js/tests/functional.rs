@@ -369,6 +369,10 @@ struct Start {
     block: Option<NodeId>,
 }
 
+/// The source positions JS's source maps must cover, which
+/// [`map_problems`] checks every program's maps against, so maps need
+/// no golden per program (only [`MAP_GOLDENS`] keep one, as examples).
+///
 /// Where each statement and declaration that JS writes starts in its
 /// source, and each declaration's name, in the program as JS translates
 /// it (errors settled, and what nothing reaches left out, as `generate`
