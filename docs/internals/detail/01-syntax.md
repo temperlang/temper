@@ -460,7 +460,7 @@ what documents each declaration, as Kotlin Temper does.
 
 | What | Where | Covers |
 |---|---|---|
-| Lexer cases | `tests/kotlin-lexer-tests.cases` (98), `kotlin-token-cluster-tests.cases` (62), `edge-cases.cases` (23) | Tokens, many taken from Kotlin's own tests |
+| Lexer cases | `tests/kotlin-lexer-tests.cases` (98), `kotlin-token-cluster-tests.cases` (62), `edge-cases.cases` (45) | Tokens, many taken from Kotlin's own tests |
 | Parser cases | `tests/parse/*.cases` (200) | Operator trees, adapters, multi-quoted strings |
 | Grammar cases | `tests/ast/*.cases` (263) | Grammar trees and diagnostics, 194 from Kotlin's `BuildTreeTest` |
 | Module cases | `tests/module/*.cases` (22) | Call joins, metadata, documentation genre |

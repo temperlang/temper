@@ -565,7 +565,9 @@ impl Settle {
     }
 
     /// `a + b` is `desugarOperation(+, a, b)`: a call of the operator's
-    /// name, or for `+=`, `++` and the like, an assignment.
+    /// name, or for `+=`, `++` and the like, an assignment. `===` and
+    /// `!==` are operators of their own, not assignments with `==` and
+    /// `!=`, so that `a === b` isn't `a = a == b`.
     fn desugar_operation(&mut self, call: NodeId, scope: ScopeId, op: NodeId, operands: &[NodeId]) {
         let Some(name) = self.lib.name(op) else {
             return self.error(call, Message::MalformedSpecial("desugarOperation".into()));
@@ -576,7 +578,9 @@ impl Settle {
             ("++" | "_++", [_]) => Some("+"),
             ("--" | "_--", [_]) => Some("-"),
             (t, [_, _])
-                if t.len() >= 2 && t.ends_with('=') && !matches!(t, "==" | "!=" | "<=" | ">=") =>
+                if t.len() >= 2
+                    && t.ends_with('=')
+                    && !matches!(t, "==" | "!=" | "<=" | ">=" | "===" | "!==") =>
             {
                 Some(&t[..t.len() - 1])
             }
