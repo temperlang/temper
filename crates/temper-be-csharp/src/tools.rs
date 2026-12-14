@@ -1,8 +1,8 @@
 //! How C# runs built libraries' tests, for `temper test -b csharp`, as
 //! Kotlin's `RunCSharp`: `dotnet test --logger:junit` on each library's
 //! `tests` project (`DOTNET`), its packages restored from NuGet's cache
-//! or feed, reading `TestResults/TestResults.xml`; then `dotnet
-//! build-server shutdown`, so nothing stays running. Every tested
+//! or feed, reading `TestResults/TestResults.xml`, with no build servers
+//! ([`dotnet`]), so nothing stays running. Every tested
 //! library's tests build and run together, once per run, through one
 //! solution in `temper.out/csharp/.build` ([`build`]): one restore, one
 //! MSBuild, and one `dotnet test`, not one of each per library; where a
@@ -38,22 +38,25 @@ pub const TOOLS: Tools = Tools {
 /// tests project, and `build.log`, what building it printed.
 const BUILD: &str = ".build";
 
-/// A `dotnet` command, quiet about telemetry and its logo, in `dir`.
+/// A `dotnet` command, quiet about telemetry and its logo, in `dir`,
+/// using no build servers: MSBuild's nodes, the MSBuild server, and the
+/// compiler server (`VBCSCompiler`, whose `UseSharedCompilation`
+/// MSBuild reads from the environment) live only as long as it does.
+/// They're shared by every build on the machine, so `dotnet build-server
+/// shutdown` after a run, as Kotlin does, also stops other builds' nodes,
+/// failing them (MSB4166: "Child node exited prematurely"), as when
+/// tests or users run `temper` at once. Each run's compiles start the
+/// compiler afresh, and runs shut servers down anyway.
 fn dotnet(dir: &Path) -> Command {
     let mut command = Command::new(tool("DOTNET", "dotnet"));
     command
         .env("DOTNET_CLI_TELEMETRY_OPTOUT", "1")
         .env("DOTNET_NOLOGO", "1")
+        .env("MSBUILDDISABLENODEREUSE", "1")
+        .env("DOTNET_CLI_USE_MSBUILD_SERVER", "0")
+        .env("UseSharedCompilation", "false")
         .current_dir(dir);
     command
-}
-
-/// `dotnet build-server shutdown`, so no build server stays running.
-fn shut_down_build_servers() {
-    let _ = output(
-        Command::new(tool("DOTNET", "dotnet")).args(["build-server", "shutdown"]),
-        "dotnet build-server shutdown",
-    );
 }
 
 /// The compiler's warning level: every warning when they're strict.
@@ -87,7 +90,7 @@ fn results_file(dir: &Path, library: &str) -> PathBuf {
 /// project once, a few at once, then `dotnet test --no-build` runs them,
 /// each library's results in its own `tests` project, as alone. Alone,
 /// each library paid for MSBuild, a restore, and a test run of its own,
-/// with the compiler server started again, most of a run's time. Each
+/// with the compiler started again, most of a run's time. Each
 /// project's `bin` and `obj` are kept from run to run, so MSBuild
 /// compiles only those whose files `temper build` rewrote; with strict
 /// warnings, everything compiles again, so every warning is seen. It
@@ -136,7 +139,6 @@ fn build(dir: &Path, all: &[Tested]) -> Result<(), String> {
             "dotnet test",
         );
     }
-    shut_down_build_servers();
     Ok(())
 }
 
@@ -181,10 +183,7 @@ fn run(dir: &Path, library: &Tested, _: &[Tested]) -> Result<bool, String> {
         ]),
         "dotnet build",
     );
-    let ran = built.and_then(|()| program(dotnet(&here).args(["run", "--no-build"]), "dotnet run"));
-    // No build server left running once the program is done.
-    shut_down_build_servers();
-    ran
+    built.and_then(|()| program(dotnet(&here).args(["run", "--no-build"]), "dotnet run"))
 }
 
 /// A library's test results, from [`build`]'s run, or else from `dotnet
@@ -214,8 +213,6 @@ fn test(dir: &Path, library: &Tested, all: &[Tested]) -> TestResults {
         ]),
         "dotnet",
     );
-    // No build server left running once the tests are done.
-    shut_down_build_servers();
     let run = run?;
     if strict {
         let runtime = dir.join("temper-core");
@@ -295,8 +292,27 @@ pub fn warnings(output: &str, runtime: &Path) -> Vec<String> {
 
 #[cfg(test)]
 mod tests {
-    use super::{warnings, warnings_of};
+    use super::{dotnet, warnings, warnings_of};
+    use std::ffi::OsStr;
     use std::path::Path;
+
+    /// Every `dotnet` runs without servers that outlive it or that other
+    /// runs share, so concurrent runs can't stop each other's.
+    #[test]
+    fn dotnet_shares_no_build_servers() {
+        let command = dotnet(Path::new("."));
+        let envs: Vec<_> = command.get_envs().collect();
+        for (name, value) in [
+            ("MSBUILDDISABLENODEREUSE", "1"),
+            ("UseSharedCompilation", "false"),
+            ("DOTNET_CLI_USE_MSBUILD_SERVER", "0"),
+        ] {
+            assert!(
+                envs.contains(&(OsStr::new(name), Some(OsStr::new(value)))),
+                "{name}: {envs:?}"
+            );
+        }
+    }
 
     #[test]
     fn warnings_but_the_runtimes() {
