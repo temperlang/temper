@@ -7,15 +7,18 @@
 //! none of those, NFKC is NFC, and NFC's quick check settles the rest
 //! unless a mark that may compose with what precedes it appears. Only then
 //! does it normalize, to NFC, and compare. The tables, in `nfkc_tables`,
-//! come from the JDK, as Kotlin Temper's answers do; see
-//! compat/gen_nfkc.py for regenerating them.
+//! were generated from the JDK, as Kotlin Temper's answers come from it,
+//! by a generator since removed with the Kotlin comparison tools; the
+//! tables and tests/nfkc.txt are now kept as source.
+//!
+//! [`first_unnormalized`] finds the code point to name in the error.
 //!
 //! Covered: all of Unicode as the JDK knows it ([`UNICODE_VERSION`]),
 //! checked against the JDK on the cases in tests/nfkc.txt (and once on
 //! 200,000 random ones). Like Kotlin, not covered: TR 31's NFKC
 //! modifications for identifiers, and code points newer than the JDK's
-//! Unicode, which count as unchanged. A newer JDK may answer differently;
-//! regenerate the tables when Kotlin Temper's JDK moves.
+//! Unicode, which count as unchanged. Moving to a newer Unicode needs a
+//! new generator, say from the Unicode Character Database.
 
 use crate::id_parts;
 use crate::nfkc_tables::{CCC_STARTS, CCC_VALUES, COMPOSITES, NOT_NFKC, SECONDS};
@@ -45,6 +48,17 @@ pub fn is_nfkc(text: &str) -> bool {
         last_ccc = ccc;
     }
     !maybe || nfc(text).eq(text.chars())
+}
+
+/// Where the first code point is, as a byte offset, that keeps `text`
+/// from being in NFKC: the end of its shortest prefix that isn't. For the
+/// error at a word, which names it.
+pub fn first_unnormalized(text: &str) -> Option<usize> {
+    // Every prefix of NFKC text is NFKC too, so a binary search finds the
+    // shortest that isn't, in O(n log n) rather than checking each.
+    let chars: Vec<(usize, char)> = text.char_indices().collect();
+    let n = chars.partition_point(|&(i, c)| is_nfkc(&text[..i + c.len_utf8()]));
+    chars.get(n).map(|&(i, _)| i)
 }
 
 /// The canonical combining class of `c`.
@@ -154,7 +168,7 @@ const S_COUNT: u32 = L_COUNT * V_COUNT * T_COUNT;
 
 #[cfg(test)]
 mod tests {
-    use super::is_nfkc;
+    use super::{first_unnormalized, is_nfkc};
 
     #[test]
     fn examples() {
@@ -171,5 +185,34 @@ mod tests {
         assert!(is_nfkc("\u{d55c}"));
         assert!(!is_nfkc("\u{1112}\u{1161}\u{11ab}"));
         assert!(!is_nfkc("\u{fb01}"));
+    }
+
+    #[test]
+    fn first_unnormalized_code_points() {
+        assert_eq!(first_unnormalized("\u{b5}s"), Some(0));
+        assert_eq!(first_unnormalized("x\u{b5}"), Some(1));
+        assert_eq!(first_unnormalized("ab\u{fb01}\u{aa}"), Some(2));
+        assert_eq!(first_unnormalized("cafe\u{301}"), Some(4));
+        assert_eq!(first_unnormalized("\u{1112}\u{1161}"), Some(3));
+        assert_eq!(first_unnormalized("caf\u{e9}"), None);
+    }
+
+    #[test]
+    fn first_unnormalized_in_long_words_is_quick() {
+        let started = std::time::Instant::now();
+        // Precomposed letters, then marks that may compose but don't.
+        let letters = "\u{e9}".repeat(20_000);
+        let marks = format!("\u{e1}{}", "\u{301}".repeat(20_000));
+        for word in [&letters, &marks] {
+            assert_eq!(first_unnormalized(word), None);
+            let bad = format!("{word}\u{b5}");
+            assert_eq!(first_unnormalized(&bad), Some(word.len()));
+        }
+        // Under a second unloaded; checking each prefix took minutes.
+        assert!(
+            started.elapsed().as_secs() < 10,
+            "took {:?}",
+            started.elapsed()
+        );
     }
 }

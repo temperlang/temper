@@ -122,6 +122,13 @@ fn crlf_files_keep_their_line_breaks() {
         // CRLF if the file has any.
         ("a=1;\r\nb=2;\nc=3;\n", "a = 1;\r\nb = 2;\nc = 3;\r\n"),
         ("a=1;\nb=2;\r\n", "a = 1;\nb = 2;\r\n"),
+        // A blank line after a multi-quoted string's first line, whose
+        // `\r` lexes as the string's, as a `\n` would.
+        (
+            "let s = \"\"\"\r\n\r\n  \"a\r\n;\r\n",
+            "let s = \"\"\"\r\n\r\n  \"a\r\n;\r\n",
+        ),
+        ("\"\"\"\r\n\r\n\n\"f", "\"\"\"\r\n\r\n\r\n\"f"),
     ];
     for (input, expected) in standalone {
         assert_eq!(
@@ -135,6 +142,41 @@ fn crlf_files_keep_their_line_breaks() {
         format_checked(markdown, SourceKind::Markdown).as_deref(),
         Ok("Prose.\r\n\r\n```temper\r\n\r\nlet x = 1;\r\nf(\r\n  a,\r\n  b,\r\n)\r\n\r\n```\r\n")
     );
+}
+
+/// A file formats the same with CRLF line breaks as with LF, but for
+/// the breaks: every case input of the formatter's, parser's and
+/// lexer's tests, each way, as standalone code and as Markdown.
+#[test]
+fn crlf_formats_as_lf() {
+    let mut differ = Vec::new();
+    for (dir, separator) in [
+        ("tests/fmt", "formatted"),
+        ("tests/parse", "tree"),
+        ("tests", "tokens"),
+    ] {
+        for (_, cases) in case_files(dir, separator) {
+            for case in cases {
+                let lf = case.input.replace("\r\n", "\n").replace('\r', "\n");
+                let crlf = lf.replace('\n', "\r\n");
+                for kind in [SourceKind::Standalone, SourceKind::Markdown] {
+                    let (a, b) = (format(&lf, kind), format(&crlf, kind));
+                    let same = match (&a, &b) {
+                        (Ok(a), Ok(b)) => *a == b.replace("\r\n", "\n"),
+                        (Err(a), Err(b)) => std::mem::discriminant(a) == std::mem::discriminant(b),
+                        _ => false,
+                    };
+                    if !same {
+                        differ.push(format!(
+                            "{dir}/{} {:?} as {kind:?}: {a:?} {b:?}",
+                            case.file, case.name
+                        ));
+                    }
+                }
+            }
+        }
+    }
+    assert!(differ.is_empty(), "{}", differ.join("\n"));
 }
 
 /// A doc comment's gutter keeps a file's CRLF line breaks.

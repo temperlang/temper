@@ -1,5 +1,9 @@
 # Code style and dependencies
 
+> **Frozen.** Don't add to this file. Anything worth keeping belongs in
+> `docs/` (or in code comments); this file's useful parts will be merged
+> there and the file deleted.
+
 Part of the [rewrite plan](README.md). The goal is code that people can read
 and change easily, so these rules favor clarity over cleverness.
 
@@ -69,7 +73,7 @@ projects.
 Helper and compatibility scripts are Python, run with `uv run`, with inline
 metadata declaring `requires-python = ">=3.11"` (the version Temper's Python
 backend targets), and no third-party packages unless needed. Example:
-`compat/check_literate.py`.
+`compat/check_anchors.py`.
 
 If scripts ever need third-party packages, the repo gets one uv project,
 shared by all its scripts, at the top level (`pyproject.toml` with

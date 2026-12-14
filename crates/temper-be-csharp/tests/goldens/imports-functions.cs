@@ -1,7 +1,6 @@
 using Functions.Exporter;
 using System;
 using System.Collections.Generic;
-using System.Linq;
 using TemperLang.Core;
 
 namespace Functions;
@@ -15,7 +14,7 @@ public static class FunctionsGlobal
 
     public static double Something(IReadOnlyList<double> vals)
     {
-        return Enumerable.Aggregate(vals, 0.0, (Func<double, double, double>)ExporterGlobal.NormSquared);
+        return Listed.ReduceFrom(vals, 0.0, (Func<double, double, double>)ExporterGlobal.NormSquared);
     }
 
     internal static string FormatFloat64(double d)

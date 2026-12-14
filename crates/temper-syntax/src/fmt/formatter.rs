@@ -16,7 +16,9 @@ use std::collections::{HashMap, HashSet};
 /// The tokens to lay out (not space or synthetic tokens), and for each,
 /// whether the space before it is code's, which the formatter may change,
 /// or a string's (including a `\u{...}` escape's), which it keeps, and
-/// whether it's in a string (as in a `${...}` hole).
+/// whether a string is still open after it (as in a `${...}` hole, or a
+/// multi-quoted string's `:` line, where even a string's closing quote is
+/// inside the multi-quoted one).
 pub(super) fn code_gaps(source: &str, lexed: &[Token]) -> (Vec<Token>, Vec<bool>, Vec<bool>) {
     #[derive(PartialEq)]
     enum Frame {
@@ -32,7 +34,6 @@ pub(super) fn code_gaps(source: &str, lexed: &[Token]) -> (Vec<Token>, Vec<bool>
         if t.synthetic.is_none() {
             tokens.push(t);
             gaps.push(frames.last() == Some(&Frame::Code));
-            in_string.push(strings > 0);
         }
         let text = t.text(source);
         match t.kind {
@@ -64,6 +65,9 @@ pub(super) fn code_gaps(source: &str, lexed: &[Token]) -> (Vec<Token>, Vec<bool>
                 frames.pop();
             }
             _ => {}
+        }
+        if t.synthetic.is_none() {
+            in_string.push(strings > 0);
         }
     }
     (tokens, gaps, in_string)

@@ -1,6 +1,6 @@
 [package]
 name = "temper-os"
-description = "The operating system calls Rust's std lacks, behind safe functions: the workspace's only unsafe code"
+description = "The operating system calls Rust's std lacks, behind safe functions (the workspace's only unsafe code), and paths as tempest prints them"
 edition.workspace = true
 rust-version.workspace = true
 version.workspace = true

@@ -54,7 +54,7 @@ This repository is Temper's compiler, written in Rust. Start with:
 | `temper-lsp` | The language server, `temper lsp` |
 | `tempest` | The command-line tool, `temper`: argument parsing and output |
 | `temper-wasm` | The compiler for the browser, the base of the playground |
-| `temper-os` | The OS calls std lacks, behind safe functions: the only crate with unsafe code |
+| `temper-os` | The OS calls std lacks, behind safe functions: the only crate with unsafe code; and paths as messages print them |
 
 Also: `lib/std/` and `lib/core/` (Temper's std library and core, in
 Temper, which the frontend builds in), `docs/` (these docs), `compat/`
@@ -92,13 +92,11 @@ too, install the languages' tools: a C++ compiler and CMake, the .NET 6
 SDK or later, a JDK 17 or later with Maven, Node.js with npm, Lua 5.4
 or LuaJIT with LuaRocks, Python 3.11 or later, and Rust.
 
-On the functional tests in `crates/temper-funtests/cases/` (or, with
-`--temper DIR`, a Kotlin Temper checkout's):
+On the functional tests in `crates/temper-funtests/cases/`:
 
     uv run compat/check_functional.py   # the functional tests, in-process
     uv run compat/count_tmpl.py         # which tests translate, and why not
 
-and `compat/check_*.py`, `fuzz_*.py`, and `bench_*.py` for each stage.
 For the docs:
 
     uv run compat/check_anchors.py        # every link leads somewhere

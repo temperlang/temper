@@ -311,8 +311,11 @@ pub fn without_net(cases: &mut [Case]) {
 /// Rust refuses; `core-numbers` core's number members where hosts
 /// differ, `succ`, `pred`, `signum`, `Float64.near` on NaN and
 /// infinities, and `reduceFromIndex`; `callback-changes` builders added
-/// to and spliced into themselves, and callbacks that change the builder
-/// or map they walk, which must stay memory safe and never deadlock,
+/// to and spliced into themselves, callbacks that change the builder
+/// they walk (growing, shrinking, clearing, removing before the index,
+/// and walking it again), type parameters' values walked by their
+/// bounds' members, and a generator's step that reassigns the variable
+/// holding it, which must stay memory safe and never deadlock,
 /// ending with a sort whose comparison grows its builder, which panics,
 /// so the run fails (`expectRunFailure = true`, as functional tests say
 /// it), with the message its ` ```panic ` block gives ([`check_case`]).
@@ -755,7 +758,7 @@ pub fn interpret(case: &Case) -> (Option<String>, Vec<String>) {
 /// A case's library, with the modules it imports, and the other
 /// libraries it may import by name.
 fn load(case: &Case) -> Library {
-    use temper_frontend::project::slashed;
+    use temper_os::path::slashed;
     let mut library = Library::new();
     library.libraries = (case.libraries.iter())
         .map(|(name, root)| (name.clone(), slashed(&root.to_string_lossy())))
@@ -1156,7 +1159,8 @@ impl Goldens {
                 fs::create_dir_all(&self.dir).unwrap();
                 fs::write(&golden, actual).unwrap();
             } else {
-                self.differ.push(format!("{}:\n{actual}", golden.display()));
+                let golden = temper_os::path::slashed_path(&golden);
+                self.differ.push(format!("{golden}:\n{actual}"));
             }
         }
     }

@@ -294,7 +294,7 @@ fn pairs_index() {
         .env("PYTHONPATH", runtime())
         .output()
         .unwrap();
-    let out = String::from_utf8_lossy(&run.stdout);
+    let out = kit::printed(&run.stdout);
     let err = String::from_utf8_lossy(&run.stderr);
     assert_eq!(out, "k 1 k 1 ['k', 1] IndexError IndexError\n", "{err}");
 }

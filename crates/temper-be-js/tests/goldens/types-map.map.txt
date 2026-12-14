@@ -34,10 +34,10 @@
 74:10 -> ../map.temper.md:164:9 (printMapBuilder)  printMapBuilder(name, map) { <- printMapBuilder(name: String
 74:25 -> ../map.temper.md:164:5  (name, map) { <- let printMapBuilder(name: St
 75:3 -> ../map.temper.md:165:7  console.log(`--- ${name} --- <- console.log("--- ${name} ---
-76:3 -> ../map.temper.md:166:19  /** <- { key, value =>
-80:3 -> ../map.temper.md:166:19  function fn(key, value) { <- { key, value =>
+76:3 -> ../map.temper.md:166:27  /** <- { key, value =>
+80:3 -> ../map.temper.md:166:27  function fn(key, value) { <- { key, value =>
 81:5 -> ../map.temper.md:167:9  console.log(`${key} = ${valu <- console.log("${key} = ${valu
-83:3 -> ../map.temper.md:166:7  mappedForEach(map, fn); <- map.forEach { key, value =>
+83:3 -> ../map.temper.md:166:7  mappedForEach(mappedToMap(ma <- map.toMap().forEach { key, v
 86:1 -> ../map.temper.md:25:5  /** @type {Map<number, strin <- let messages = new Map([
 87:1 -> ../map.temper.md:25:5  const messages = mapConstruc <- let messages = new Map([
 88:1 -> ../map.temper.md:31:5  const message = mappedGet(me <- let message = messages[200];
@@ -95,8 +95,8 @@
 153:1 -> ../map.temper.md:132:5  eightColors.set("purple", Ob <- eightColors["purple"] = [tru
 154:1 -> ../map.temper.md:133:5  eightColors.set("white", Obj <- eightColors["white"] = [true
 155:1 -> ../map.temper.md:134:5  console.log(`with 3 bits you <- console.log("with 3 bits you
-157:1 -> ../map.temper.md:135:25  /** <- { color, bits =>
-161:1 -> ../map.temper.md:135:25  function fn9(color, bits) { <- { color, bits =>
+157:1 -> ../map.temper.md:135:33  /** <- { color, bits =>
+161:1 -> ../map.temper.md:135:33  function fn9(color, bits) { <- { color, bits =>
 162:3 -> ../map.temper.md:136:7  /** @type {readonly boolean[ <- var foundByGetOr = eightColo
 163:3 -> ../map.temper.md:136:7  const foundByGetOr = mappedG <- var foundByGetOr = eightColo
 164:3 -> ../map.temper.md:137:7  if (foundByGetOr.length !== <- if (foundByGetOr.length != 3
@@ -105,7 +105,7 @@
 168:3 -> ../map.temper.md:141:7  const got = colorToHex(found <- var got = colorToHex(foundBy
 169:3 -> ../map.temper.md:142:7  if (want !== got) { <- if (want != got) {
 170:5 -> ../map.temper.md:143:9  console.log(`getOr("${color} <- console.log("getOr(\"${color
-174:1 -> ../map.temper.md:135:5  mappedForEach(eightColors, f <- eightColors.forEach { color,
+174:1 -> ../map.temper.md:135:5  mappedForEach(mappedToMap(ei <- eightColors.toMap().forEach
 175:1 -> ../map.temper.md:173:5  /** @type {Map<string, strin <- var map = new Map<String, St
 176:1 -> ../map.temper.md:173:5  let map = mapConstructor(/** <- var map = new Map<String, St
 177:1 -> ../map.temper.md:177:5  printMap("map", map); <- printMap("map", map);
