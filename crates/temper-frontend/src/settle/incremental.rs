@@ -25,7 +25,8 @@ pub struct Incremental {
     /// Every module settled so far, each input's segment among them, in
     /// the order they run ([`keep`]).
     modules: Vec<SettledModule>,
-    /// Where each module is in `modules`, its first if more than once.
+    /// Where each module is in `modules`: its first, for the REPL's
+    /// module, which is kept once per input, a segment each.
     kept: HashMap<ModuleId, usize>,
     /// The REPL's inputs' module, once there's one, and the latest
     /// input's scope.

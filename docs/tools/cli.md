@@ -362,8 +362,9 @@ in milliseconds. A library's phases are listed together, in the order
 they first ran, then its total; a phase that ran more than once is
 summed, saying how many runs. The settle loop's rounds, `expand` and
 `type`, also give their steps and the items they forced (a forced item
-waited on something that never came, as in a cycle). For a small
-library that imports std, its rows, among `configs` and `std`'s:
+waited on something that never came, as in a cycle). Times vary by
+machine and load. For a small library that imports std, its rows, among
+`configs` and `std`'s, on one machine:
 
 ```text
 timings, in milliseconds:
