@@ -193,7 +193,7 @@ as `class String`, it reaches core's through a namespace:
 
 ## 🚨Breaking change: `Void` is never a value; type arguments fit their bounds
 
-`Void` is only what a function returns, as `f(): Void` or `fn (): Void`.
+`Void` is only what a function returns, as `f(): Void`.
 A parameter, local, or field of type `Void`, a type argument like
 `List<Void>`, `Void?`, and a `Void` result where a value is wanted, as
 in `let f(): AnyValue { g() }` for `g(): Void`, are errors.
@@ -723,7 +723,7 @@ Code that relied on these going unchecked is now an error:
   error; to migrate, give the type wanted at the call, `let ys:
   List<AnyValue> = ls.map { x => x.toString() }`. Several literals'
   results join as other arguments' types do, so `fnj(fn { 1 }, fn { "s"
-  })` for `fnj<T>(a: fn (): T, b: fn (): T)` is "T is bound to both
+  })` for `fnj<T>(a: Supplier<T>, b: Supplier<T>)` is "T is bound to both
   Int32 and String, …".
 - Leading type arguments may be given with the rest inferred, as
   before: `pair<Int>(1, "s")`, `new P<Int>(1, "s")` (which Temper 0.6.0

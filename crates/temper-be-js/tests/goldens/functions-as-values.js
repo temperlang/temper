@@ -5,7 +5,7 @@ function hello(how) {
   console.log(`Called ${how}!`);
 }
 
-/** @param {(arg0: string) => void} f */
+/** @param {StringSink} f */
 function callIt(f) {
   f("by a function");
 }
@@ -34,11 +34,16 @@ function isEven(i) {
   }
 }
 
+/**
+ * @callback StringSink
+ * @param {string} s
+ */
+
 class DelayedFunction extends type() {
-  /** @type {(arg0: string) => void} */
+  /** @type {StringSink} */
   #f;
 
-  /** @param {(arg0: string) => void} f */
+  /** @param {StringSink} f */
   constructor(f) {
     super();
     this.#f = f;

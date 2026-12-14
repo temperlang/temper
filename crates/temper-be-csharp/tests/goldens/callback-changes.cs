@@ -62,6 +62,7 @@ public static class CallbackChangesGlobal
         return Listed.ReduceFrom(Mapped.ToList(m), 0, (int sum, KeyValuePair<string, int> e) => sum + e.Value);
     }
 
+    /// <param name="make"><c>IEnumerable&lt;T&gt; Supplier&lt;IEnumerable&lt;T&gt;&gt;()</c></param>
     internal static IEnumerable<T> Generated<T>(Func<IEnumerable<T>> make)
     {
         return make();
@@ -126,7 +127,7 @@ public static class CallbackChangesGlobal
             peeks = peeks + f.Count;
             return a - z;
         }
-        Listed.Sort(f, (Func<int, int, int>)fn2);
+        Listed.Sort(f, (Comparison<int>)fn2);
         console.Log("peeking " + Show(Listed.AsReadOnly(f)));
         g = new List<int>(Listed.CreateReadOnlyList<int>(1, 2));
         int fn3(int sum, int n)
@@ -293,7 +294,7 @@ public static class CallbackChangesGlobal
             Listed.Set(t, 0, 99);
             return a - z;
         }
-        Listed.Sort(t, (Func<int, int, int>)fn16);
+        Listed.Sort(t, (Comparison<int>)fn16);
         u = new List<int>(Listed.CreateReadOnlyList<int>(3, 1, 2));
         int fn17(int a, int z)
         {
@@ -301,7 +302,7 @@ public static class CallbackChangesGlobal
             u.Add(last + 10);
             return a - z;
         }
-        Listed.Sort(u, (Func<int, int, int>)fn17);
+        Listed.Sort(u, (Comparison<int>)fn17);
         console.Log("same length " + Show(Listed.AsReadOnly(t)) + " " + Show(Listed.AsReadOnly(u)));
         s = new List<int>(Listed.CreateReadOnlyList<int>(3, 1, 2));
         int fn18(int a, int z)
@@ -312,7 +313,7 @@ public static class CallbackChangesGlobal
             }
             return a - z;
         }
-        Listed.Sort(s, (Func<int, int, int>)fn18);
+        Listed.Sort(s, (Comparison<int>)fn18);
         console.Log("sorted " + s.Count.ToString(CultureInfo.InvariantCulture));
     }
 }

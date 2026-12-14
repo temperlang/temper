@@ -131,6 +131,11 @@ library, and a CMake project. Objects are `std::shared_ptr`s, and a
 library's namespace is its name. A class's static properties are read
 through accessor functions (`Rect::unit()`), read-only.
 
+A `@fun` interface is a `using` alias of its `std::function`, its
+parameters named, `using Tick = std::function<void(int32_t i)>;`, so C++
+code passes any lambda that fits; core's role names are the
+`std::function` itself.
+
 Generated code compiles without warnings under `-Wall -Wextra
 -Wpedantic -Werror`, and is tested under AddressSanitizer, UBSan, and
 TSan. C++ leaves the order of evaluation of arguments open, so the
@@ -174,11 +179,24 @@ Framework][CsDotNetFramework] 4.8 might be supported in the future.
 
 ### Translation notes
 
-[Temper function types][CsFn], such as `fn (Int): Int`, translate to
+[Temper function types][CsFn], `@fun` interfaces, translate to
 [`Func` delegates][CsFunc], or [`Action` delegates][CsAction] for a
-`Void` result. These have an upper limit of 16 parameters, which isn't
-accounted for yet. If demand arises, Temper will likely generate new
-delegate types for more parameters.
+`Void` result, as .NET's design guidelines advise, so two interfaces of
+one shape are one C# type and host code passes a lambda or method group.
+Core's `Comparator<T>` is `Comparison<T>`, which .NET's sorts take; its
+other role names, `Predicate<T>` included, are `Func` or `Action`. The
+interface's name and its parameters' names live on in an XML doc
+comment on what takes one, its signature as C# writes a delegate's:
+`/// <param name="f"><c>int IntOp(int x)</c></param>`, `void` for an
+`Action`, and a generic one with the type arguments that use binds,
+`<c>bool Predicate&lt;int&gt;(int item)</c>`. Inside the generated code, each file names a
+non-generic one by a `using` alias, `using IntOp = System.Func<int,
+int>;`, unless another name clashes with it; aliases are only the
+file's, so callers see `Func<int, int>`, and a generic one stays its
+delegate, as C#'s aliases take no type parameters. `Func` and
+`Action` take at most 16 parameters, so an interface with more is a
+`delegate` of its own name, `public delegate int Wide(int a1, …, int
+a17);`.
 
 [Temper nullable types][CsOrNull], such as `A?`, translate to nullable
 value types or nullable reference types. Nullable reference types need
@@ -262,13 +280,44 @@ static properties are read through static getters
 (`Policy.getStandard()`, `isX()` for a `Boolean`), never fields, so host
 code can't reassign them.
 
-Still to write up: how function types translate to single-method
-interfaces, how nullable types translate, primitive and boxed types,
+[Temper function types][JavaFn], `@fun` interfaces, translate to
+`@FunctionalInterface` interfaces of their own names, whose one method,
+`apply`, keeps their parameters' names: `@fun export interface Tick(i:
+Int): Void;` is `public interface Tick { void apply(int i); }`, so host
+code passes a lambda or a method reference. Core's role names are the
+JDK's interfaces of the same meaning: `Mapper<T, R>` is `Function<T,
+R>`, `Predicate<T>` `Predicate<T>`, `Comparator<T>`
+`java.util.Comparator<T>`, `Consumer<T>` `Consumer<T>`, `Supplier<T>`
+`Supplier<T>`, `Accumulator<A, T>` `BiFunction<A, T, A>`,
+`EntryMapper<K, V, R>` `BiFunction<K, V, R>`, and `EntryConsumer<K, V>`
+`BiConsumer<K, V>`. Of primitive type arguments (`Int`, `Int64`,
+`Float64`, and a `Supplier`'s `Boolean`), they're the JDK's primitive
+interfaces, as its own APIs use: `Mapper<Float64, Float64>` is
+`DoubleUnaryOperator`, `Mapper<T, Int>` `ToIntFunction<T>`,
+`Predicate<Int>` `IntPredicate`, `Supplier<Boolean>` `BooleanSupplier`,
+`Accumulator<Int, Int>` `IntBinaryOperator`, `EntryConsumer<K, Int>`
+`ObjIntConsumer<K>`; `Comparator` has none. Only a value typed so
+directly (a parameter, result, local, or field) has a primitive
+interface; inside another type's type arguments (`List<Mapper<Int,
+Int>>` is `List<Function<Integer, Integer>>`, also in a map, a
+`Promise`, a generic class, or a role's own parameter or result), and
+nullable (`Mapper<Int, Int>?` is `@Nullable Function<Integer,
+Integer>`, as an `Int?` is an `Integer`), a role is always its generic
+interface, so no list or map is ever copied to convert it. Converting
+between names, `Step(f)`, is a method reference, `f::apply`, as is a
+value going between the two forms: an item read from such a list, given
+where an `IntUnaryOperator` is wanted (`Core.listGet(ops, 0)::apply`), or
+put into one (`plus::applyAsInt`), and a generic function's result,
+`Mapper<T, T>`, at `Int` (`Global.<Integer>sameOf()::apply`). Calling
+one calls its own method, `Core.listGet(ops, 0).apply(1)`.
+
+Still to write up: how nullable types translate, primitive and boxed types,
 overloads for optional arguments, picking a Java package and Maven
 identifiers (`JavaConfig`, [Configuration](#configuration)), and the
 generated POM.
 
 [Java 17]: https://docs.oracle.com/javase/specs/jls/se17/html/index.html
+[JavaFn]: ../language/types.md#function-types
 
 ## JavaScript (`js`)
 
@@ -284,6 +333,11 @@ that implement Temper interfaces.
 
 `temper.out/js` has a [source map] for each generated file, so a
 JavaScript debugger shows the Temper code it came from.
+
+A `@fun` interface is a JSDoc `@callback` with its parameters' names,
+which the module's public file declares again as a `@typedef`, so
+TypeScript users name it (`import("lib/mod").Tick` from another
+library) and pass any function that fits. Core's role names are written as function types.
 
 ### Tooling notes
 
@@ -308,6 +362,13 @@ LuaCATS type annotations, checked with LuaLS. Generated code runs on
 Lua 5.1 and later, and on LuaJIT; it's tested on Lua 5.1, 5.4, and
 LuaJIT 2.1.
 
+A `@fun` interface is a LuaCATS `@alias` of its function type, generic
+too (`---@alias lib.Mapping<A, B> fun(a: A): B`), which annotations in
+other modules and libraries name by its qualified name, so Lua code
+passes any function that fits; core's role names are written as
+function types. Having no value, it's in no module's table, its tests'
+included.
+
 > **Note:** a few features need Lua 5.3 or later: std `regex` (Lua's
 > `utf8`), and on 5.1 and LuaJIT, `String.toInt32()` takes `"2.0"`, and
 > `Float64.max` and `min` miss a NaN first argument
@@ -325,6 +386,14 @@ later; for best support, use CPython.
 
 Temper's [*Void*](../language/types.md#class-void) type translates to
 returning Python's `None`.
+
+A `@fun` interface is a `TypeAlias` of its `Callable`, `Tick:
+TypeAlias = Callable[[int], None]`, so Python code passes any function
+that fits. Core's role names, and a generic interface whose signature
+leaves out a type parameter or names them out of order (a generic alias
+takes its type arguments in the order its signature names them), are
+the `Callable` itself. Since a `Callable` has no parameter names, the
+alias's docstring lists them.
 
 Temper default expressions are evaluated as needed, so they don't
 suffer the [singly evaluated default expression pitfall][default-pitfall].
@@ -354,4 +423,15 @@ Translates Temper to a Rust crate (edition 2021, `rust-version`
 1.71.1). Classes are reference-counted handles (`Arc`), strings are
 `Arc<String>`, failure is a `Result`, and module state is safe across
 threads. Generated code passes clippy.
+
+A `@fun` interface is a `type` alias of its function type, `pub type
+Tick = Arc<dyn Fn(i32) + Send + Sync>;`, so Rust code passes any
+closure in an `Arc`; its doc comment names its parameters. One with a
+type parameter its signature doesn't name, which a Rust alias can't
+have, and core's role names are the function type itself.
+
+A generic class's statics are in an `impl` of their own, its type
+parameters given types that meet their bounds, `impl Box<()>`, so host
+code calls `Box::wrap(14)` with no type arguments, which Rust couldn't
+infer (E0283); `Box::<i32>::wrap(14)` doesn't compile.
 

@@ -2,32 +2,35 @@ tmpl 1 model 1 library `reduce-empty` 0.0.0
 
 uses `temper-core`#2 0.0.0-alpha.0.0 {
   interface Listed#3<T#4> {
-    connected method reduce#6(accumulate: fn (T#4, T#4): T#4): T#4;
+    connected method reduce#6(accumulate: Accumulator#7<T#4, T#4>): T#4;
   }
-  interface Console#10 {
-    connected method log#11(message: String): Void;
+  fun interface Accumulator#7<A#8, T#9> {
+    method apply#10(accumulated: A#8, item: T#9): A#8;
   }
-  class Int32#13 {
-    connected method toString#14(radix?: Int32): String;
+  interface Console#14 {
+    connected method log#15(message: String): Void;
   }
-  class List#15<T#16> extends Listed#3<T#16> {}
-  connected fn getConsole#17(name?: String): Console#10;
+  class Int32#17 {
+    connected method toString#18(radix?: Int32): String;
+  }
+  class List#19<T#20> extends Listed#3<T#20> {}
+  connected fn getConsole#21(name?: String): Console#14;
 }
 
 module `reduce-empty`#0 {
-  let ~console#12: Console#10;
+  let ~console#16: Console#14;
 
   fn sum#1(values#5: Listed#3<Int32>): Int32 {
-    return values#5.reduce#6((fn ~fn#7(a#8: Int32, b#9: Int32): Int32 {
-      return %Int32.add(a#8, b#9);
-    }): fn (Int32, Int32): Int32);
+    return values#5.reduce#6((fn ~fn#11(a#12: Int32, b#13: Int32): Int32 {
+      return %Int32.add(a#12, b#13);
+    }): Accumulator#7<Int32, Int32>);
   }
 
   init {
-    init ~console#12 = getConsole#17(omitted);
-    ~console#12.log#11(sum#1((upcast((list(1, 2, 3)): List#15<Int32>)): Listed#3<Int32>).toString#14(omitted));
-    ~console#12.log#11("before");
-    ~console#12.log#11(sum#1((upcast((list()): List#15<Int32>)): Listed#3<Int32>).toString#14(omitted));
-    ~console#12.log#11("not reached");
+    init ~console#16 = getConsole#21(omitted);
+    ~console#16.log#15(sum#1((upcast((list(1, 2, 3)): List#19<Int32>)): Listed#3<Int32>).toString#18(omitted));
+    ~console#16.log#15("before");
+    ~console#16.log#15(sum#1((upcast((list()): List#19<Int32>)): Listed#3<Int32>).toString#18(omitted));
+    ~console#16.log#15("not reached");
   }
 }

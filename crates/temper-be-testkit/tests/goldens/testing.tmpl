@@ -1,57 +1,67 @@
 tmpl 1 model 1 library testing 0.0.0
 
-uses `temper-core`#5 0.0.0-alpha.0.0 {
-  interface Console#6 {
-    connected method log#7(message: String): Void;
+uses `temper-core`#11 0.0.0-alpha.0.0 {
+  interface Console#12 {
+    connected method log#13(message: String): Void;
   }
-  class Int32#9 {
-    connected method toString#10(radix?: Int32): String;
+  class Int32#15 {
+    connected method toString#16(radix?: Int32): String;
   }
-  connected fn getConsole#24(name?: String): Console#6;
+  connected fn getConsole#31(name?: String): Console#12;
 }
 
-uses std#11 0.0.0-alpha.0.0 {
-  module testing#12 {
-    class Test#13 {}
+uses std#17 0.0.0-alpha.0.0 {
+  module testing#18 {
+    class Test#19 {}
   }
 }
 
 module testing#0 {
-  let ~console#8: Console#6;
+  let ~console#14: Console#12;
 
-  export fn twice#1(n#4: Int32): Int32 {
-    return %Int32.mul(n#4, 2);
+  export fn twice#3(n#7: Int32): Int32 {
+    return %Int32.mul(n#7, 2);
   }
 
-  var runs#2: Int32;
+  var runs#4: Int32;
 
-  let base#3: Int32;
+  let base#5: Int32;
+
+  fun interface Step#1 {
+    abstract method apply#2(n#8: Int32): Int32;
+  }
+
+  fn stepped#6(f#9: Step#1, n#10: Int32): Int32 {
+    return f#9(n#10);
+  }
 
   init {
-    init ~console#8 = getConsole#24(omitted);
-    init runs#2 = 0;
-    init base#3 = 10;
-    ~console#8.log#7(%String.cat("init ", twice#1(1).toString#10(omitted)));
+    init ~console#14 = getConsole#31(omitted);
+    init runs#4 = 0;
+    init base#5 = 10;
+    ~console#14.log#13(%String.cat("init ", stepped#6((ref(twice#3)): Step#1, 1).toString#16(omitted)));
   }
 
-  test "twice works" ~test#14(test#15: Test#13): Void throws Bubble {
-    let x#16: Int32 = twice#1(2);
-    runs#2 = %Int32.add(%Int32.add(runs#2, x#16), base#3);
+  test "twice works" ~test#20(test#21: Test#19): Void throws Bubble {
+    let x#22: Int32 = twice#3(2);
+    runs#4 = %Int32.add(%Int32.add(runs#4, x#22), base#5);
   }
 
-  test "names: punctuation, 'quotes', and ünïcode" ~test#17(t#18: Test#13): Void throws Bubble {
-    twice#1(runs#2);
+  test "names: punctuation, 'quotes', and ünïcode" ~test#23(t#24: Test#19): Void throws Bubble {
+    twice#3(runs#4);
+    let step#25: Step#1 = (ref(twice#3)): Step#1;
+    runs#4 = stepped#6(step#25, runs#4);
   }
 
-  test "locals a test assigns" ~test#19(test#20: Test#13): Void throws Bubble {
-    var n#21: Int32 = 0;
+  test "locals a test assigns" ~test#26(test#27: Test#19): Void throws Bubble {
+    var n#28: Int32 = 0;
     {
-      var i#22: Int32 = 0;
-      ~loop#23: while (%Int32.lt(i#22, 3)) {
-        n#21 = %Int32.add(n#21, twice#1(i#22));
-        i#22 = %Int32.add(i#22, 1);
+      var i#29: Int32 = 0;
+      ~loop#30: while (%Int32.lt(i#29, 3)) {
+        n#28 = %Int32.add(n#28, twice#3(i#29));
+        i#29 = %Int32.add(i#29, 1);
       }
     }
-    runs#2 = n#21;
+    runs#4 = n#28;
   }
 }

@@ -190,8 +190,8 @@ initializer), one file per type, synthetic functional interfaces in
 - Generics `<T>`; tempest bounds an unbounded one `<T extends @Nullable
   Object>`, as Temper's take nullable types, for JSpecify's checkers;
   nullable via `@temper.core.Nullable` with boxed types;
-  function types use `java.util.function` where possible, else synthetic
-  interfaces; failure is unchecked `RuntimeException`; promises are
+  `@fun` interfaces are `@FunctionalInterface` interfaces of their names
+  (core's role names the JDK's of the same meaning); failure is unchecked `RuntimeException`; promises are
   `CompletableFuture`.
 
 **Naming.** camelCase kept, types PascalCase. Reserved words *and* contextual
@@ -222,7 +222,8 @@ sub-namespace and subdirectory; one file per type; module top levels in
   `TemperLang.Core.Optional<T>`, but `T?` where `T` is bounded by a
   non-core class or interface (`where T : class, IShown`).
 - Collections: `IReadOnlyList`, `IList`, `IReadOnlyDictionary`,
-  `IDictionary`; functions `Func`/`Action`; `Task<T>`; failure is exceptions.
+  `IDictionary`; `@fun` interfaces `Func`/`Action` (`Comparison<T>` for core's
+  `Comparator`), their names and shapes in XML doc `<param>`s; `Task<T>`; failure is exceptions.
 - Exported `let`s are `public static` fields.
 
 **Naming.** Types PascalCase with `I` on interfaces; members PascalCase;

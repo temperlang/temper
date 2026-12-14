@@ -1,7 +1,12 @@
 # generated line:column -> source:line:column, and the text at each
-1:1 -> ../testing.temper.md:10:5  /** <- export let twice(n: Int): In
-5:1 -> ../testing.temper.md:10:5  export function twice(n) { <- export let twice(n: Int): In
-5:17 -> ../testing.temper.md:10:16 (twice)  twice(n) { <- twice(n: Int): Int { n * 2 }
-5:22 -> ../testing.temper.md:10:5  (n) { <- export let twice(n: Int): In
-6:3 -> ../testing.temper.md:10:37  return Math.imul(n, 2); <- n * 2 }
-9:1 -> ../testing.temper.md:29:5  console.log(`init ${twice(1) <- console.log("init ${twice(1)
+1:1 -> ../testing.temper.md:12:5  /** <- export let twice(n: Int): In
+5:1 -> ../testing.temper.md:12:5  export function twice(n) { <- export let twice(n: Int): In
+5:17 -> ../testing.temper.md:12:16 (twice)  twice(n) { <- twice(n: Int): Int { n * 2 }
+5:22 -> ../testing.temper.md:12:5  (n) { <- export let twice(n: Int): In
+6:3 -> ../testing.temper.md:12:37  return Math.imul(n, 2); <- n * 2 }
+9:1 -> ../testing.temper.md:16:5  /** <- let stepped(f: Step, n: Int)
+14:1 -> ../testing.temper.md:16:5  export function stepped(f, n <- let stepped(f: Step, n: Int)
+14:17 -> ../testing.temper.md:16:9 (stepped)  stepped(f, n) { <- stepped(f: Step, n: Int): In
+14:24 -> ../testing.temper.md:16:5  (f, n) { <- let stepped(f: Step, n: Int)
+15:3 -> ../testing.temper.md:16:41  return f(n); <- f(n) }
+24:1 -> ../testing.temper.md:35:5  console.log(`init ${stepped( <- console.log("init ${stepped(

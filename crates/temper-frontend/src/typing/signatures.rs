@@ -316,7 +316,7 @@ impl Settle {
         if !unfit {
             return true;
         }
-        let expected = format!("{}, {}", self.show(sig.owner), self.show(sig.param));
+        let expected = format!("{}, {}", self.show(sig.owner), self.show_listed(sig.param));
         // Kotlin's solver gives `null` the type wanted, made nullable.
         let that = match self.known_type(args[1]) {
             NULL => self.typing.types.nullable(sig.param),
@@ -325,10 +325,42 @@ impl Settle {
         let message = Message::SignatureMismatch(
             format!("({expected}) -> {}", self.show(sig.ret)),
             format!("[{expected}]"),
-            format!("[{}, {}]", self.show(sig.this), self.show(that)),
+            format!("[{}, {}]", self.show(sig.this), self.show_listed(that)),
         );
         self.lib
             .report(Level::Error, message, self.lib.tree.span(args[1]));
+        true
+    }
+
+    /// Reports an operator with a `@fun` interface's value as an operand,
+    /// other than a null check, as `p == q`: hosts' functions have none
+    /// to share (F2 `only-apply`). Returns whether it did.
+    fn check_fun_operator(&mut self, f: Function, args: &[NodeId]) -> bool {
+        use Function::*;
+        if !matches!(f, Eq | Ne | Cmp | Lt | Le | Gt | Ge) {
+            return false;
+        }
+        let op = Builtin::Function(f).name();
+        let types: Vec<TypeId> = args.iter().map(|&a| self.known_type(a)).collect();
+        if types.contains(&NULL) {
+            return false;
+        }
+        let fun = types
+            .into_iter()
+            .map(|t| self.non_null(t))
+            .collect::<Vec<_>>();
+        let Some(t) = fun
+            .into_iter()
+            .find(|&t| self.typing.types.is_fun_interface(t))
+        else {
+            return false;
+        };
+        let message = Message::FunOperator(self.show(t), op.into());
+        let span = Span {
+            start: self.lib.tree.span(args[0]).start,
+            end: self.lib.tree.span(*args.last().unwrap()).end,
+        };
+        self.lib.report(Level::Error, message, span);
         true
     }
 
@@ -343,7 +375,7 @@ impl Settle {
 
     /// Checks a call of a builtin function against its signatures.
     pub(super) fn check_builtin_call(&mut self, call: NodeId, f: Function, args: &[NodeId]) {
-        if self.check_operator_method(f, args) {
+        if self.check_fun_operator(f, args) || self.check_operator_method(f, args) {
             return;
         }
         let variants = variants(f, args.len());
@@ -370,7 +402,7 @@ impl Settle {
         let got = (types.iter().zip(sig.params))
             .map(|(&t, &param)| match t {
                 NULL => format!("{}?", self.show(param)),
-                _ => self.show(t),
+                _ => self.show_listed(t),
             })
             .collect::<Vec<_>>();
         let message = match self.missing_operator(f, args) {
@@ -527,7 +559,7 @@ impl Settle {
     }
 
     fn show_list(&self, types: &[TypeId]) -> String {
-        let shown: Vec<String> = types.iter().map(|&t| self.show(t)).collect();
+        let shown: Vec<String> = types.iter().map(|&t| self.show_listed(t)).collect();
         shown.join(", ")
     }
 

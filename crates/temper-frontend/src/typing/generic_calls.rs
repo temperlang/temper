@@ -14,13 +14,14 @@
 //! them, as a call of `<listT>(listT, …) -> List<listT>`.
 
 use crate::builtins::{Builtin, Function};
-use crate::core::{self, CLASS_INTERFACE};
+use crate::core::{self, CLASS_FUN};
 use crate::library::{Level, Message};
 use crate::scope::{SymbolId, SymbolKind};
 use crate::settle::{Fact, Settle};
 use crate::types::{
     ANY_VALUE, NEVER, NULL, Param, Solution, TypeData, TypeId, UNKNOWN, VOID, show_result,
 };
+use temper_syntax::ast::{Builtin as SyntaxBuiltin, Value};
 use temper_syntax::tree::{NodeId, NodeKind, Span};
 
 /// A call of a generic function, solved.
@@ -107,6 +108,8 @@ impl Settle {
             return Ok(None);
         };
         let mut this = None;
+        // A `@fun` interface's `new`, which converts a function to it.
+        let mut converts = None;
         let (sig, formals, type_args, args) = match self.generic_fn(callee) {
             Some(f) => {
                 let Some((type_args, args)) = self.split_type_args(args) else {
@@ -128,6 +131,7 @@ impl Settle {
             }
             None => match self.generic_new(callee, args) {
                 Some((class, type_args)) => {
+                    converts = (self.lib.tree.data(class) & CLASS_FUN != 0).then_some(class);
                     let formals = self.own_formals(class);
                     let params = self.constructor_type(class);
                     let made = formals.iter().map(|&f| self.type_param_type(f)).collect();
@@ -187,12 +191,44 @@ impl Settle {
             }
         }
         let bare_count = bare.iter().flatten().count();
-        if given.len() - bare_count.min(given.len()) < formals.len() {
+        let converted = match given.is_empty() {
+            true => self.converted_type_args(call, converts, forced)?,
+            false => None,
+        };
+        if let Some(wanted) = converted {
+            // The function need only fit the interface wanted, so it binds
+            // nothing: the place does.
+            solution.actuals = wanted;
+        } else if given.len() - bare_count.min(given.len()) < formals.len() {
             let placed = self.placed_params(&params, &args);
+            let mut references = Vec::new();
             for (&arg, &i) in args.iter().zip(&placed) {
                 let Some(param) = params.get(i) else {
                     continue;
                 };
+                // A generic function's reference binds once the others
+                // have ([`Settle::bind_references`]).
+                if let Some(r) = self.generic_reference(arg, forced)? {
+                    if r.given.is_empty() {
+                        references.push((r, param.ty));
+                        continue;
+                    }
+                }
+                // A function value has no type of its own (F5
+                // `target-typed-values`): where the call has a type wanted,
+                // that binds a bare type parameter, as `T` in `keep<T>(x:
+                // T)`, as it does for `[]` and `null`, not the value.
+                let bare_param = matches!(
+                    self.typing.types.get(self.non_null(param.ty)),
+                    TypeData::Param(_)
+                );
+                if bare_param
+                    && (self.lib.tree.kind(arg) == NodeKind::Fn
+                        || self.is_fn_reference(arg, forced)?)
+                    && self.wanted_type(call, forced)?.is_some()
+                {
+                    continue;
+                }
                 // A function literal binds only by what it declares: its
                 // result, and its parameters' types, if any.
                 let mut apart = None;
@@ -215,6 +251,9 @@ impl Settle {
                         self.typing.types.list_of(element)
                     }
                     NodeKind::Fn => self.fn_type(arg),
+                    // A declared function's reference binds by its own
+                    // type, which the solution then targets.
+                    _ if self.is_fn_reference(arg, forced)? => self.reference_type(arg, forced)?,
                     _ => self.expr_type(arg, forced)?,
                 };
                 let types = &mut self.typing.types;
@@ -251,6 +290,7 @@ impl Settle {
                     }
                 }
             }
+            self.bind_references(&references, &formals, &mut solution);
             // Null alone doesn't bind one, which Kotlin reports where it's
             // passed for a bare `T` ([`Settle::check_generic_args`]).
             for (k, actual) in solution.actuals.iter_mut().enumerate() {
@@ -330,6 +370,97 @@ impl Settle {
         }
     }
 
+    /// Whether `call` converts a function value to a `@fun` interface,
+    /// as `new Check(p)` or `new Mapper<A, B>(f)`, as `Check(p)` becomes.
+    pub(super) fn is_conversion(&self, call: NodeId) -> bool {
+        let tree = &self.lib.tree;
+        let [callee, target, ..] = *tree.children(call) else {
+            return false;
+        };
+        if self.scopes.resolved_builtin(callee) != Some(Builtin::Function(Function::New)) {
+            return false;
+        }
+        let head = match *tree.children(target) {
+            [angle, head, ..]
+                if self.lib.value(angle) == Some(&Value::Builtin(SyntaxBuiltin::Angle))
+                    || self.scopes.resolved_builtin(angle)
+                        == Some(Builtin::Function(Function::Angle)) =>
+            {
+                head
+            }
+            _ => target,
+        };
+        let decl = self.scopes.resolved(head).and_then(|b| self.type_decl(b));
+        decl.is_some_and(|d| tree.data(d) & CLASS_FUN != 0)
+    }
+
+    /// The type arguments of the interface `call` converts to, if it's a
+    /// `@fun` interface `class`'s `new` without type arguments, as `new
+    /// Mapper(f)`, where the same interface is wanted, as a
+    /// `Mapper<String, Boolean>`: then `f` need only fit that type, as
+    /// interfaces don't vary.
+    fn converted_type_args(
+        &mut self,
+        call: NodeId,
+        class: Option<NodeId>,
+        forced: bool,
+    ) -> Result<Option<Vec<TypeId>>, Fact> {
+        let Some(class) = class else {
+            return Ok(None);
+        };
+        let Some(wanted) = self.wanted_type(call, forced)? else {
+            return Ok(None);
+        };
+        let wanted = self.non_null(wanted);
+        let types = &self.typing.types;
+        let same = match *types.get(types.base(wanted)) {
+            TypeData::Class(symbol) => self.type_decl(symbol) == Some(class),
+            _ => false,
+        };
+        let args = self.typing.types.args(wanted).to_vec();
+        Ok(same.then_some(args))
+    }
+
+    /// Binds a generic call's type parameters by its arguments that are
+    /// generic functions' references, each with its parameter's type, as
+    /// `id` in `ns.map(id)` for `map<O>(f: Mapper<T, O>)`: each reference
+    /// is solved from what the other arguments bound
+    /// ([`Settle::solve_reference`]), so `id<Int32>`, and then binds as
+    /// a function of that type would, so `O` is `Int32`.
+    fn bind_references(
+        &mut self,
+        references: &[(super::fun_interfaces::GenericRef, TypeId)],
+        formals: &[SymbolId],
+        solution: &mut Solution,
+    ) {
+        for (r, param) in references {
+            // A nullable parameter's interface, as `Mapper<Int, T>?`'s.
+            let param = self.non_null(*param);
+            let types = &mut self.typing.types;
+            let want = types.substitute(param, formals, &solution.actuals);
+            let Some(want) = types.as_fn(want) else {
+                continue;
+            };
+            let own = self.solve_reference(r, want);
+            let types = &mut self.typing.types;
+            if own.iter().all(|&a| types.is_known(a)) {
+                let t = types.substitute(r.sig, &r.formals, &own);
+                types.unify(param, t, formals, solution);
+            }
+        }
+    }
+
+    /// Whether `arg`, one of a solved call's arguments, has a parameter
+    /// to go to, where a trailing block moves it ([`Settle::placed_params`]),
+    /// as one past the last doesn't ("Wrong number of arguments").
+    pub(super) fn has_param_for(&mut self, solved: &Solved, arg: NodeId) -> bool {
+        let TypeData::Fn { params, .. } = self.typing.types.get(solved.sig).clone() else {
+            return true;
+        };
+        let placed = self.placed_params(&params, &solved.args);
+        (solved.args.iter().zip(&placed)).any(|(&a, &i)| a == arg && i < params.len())
+    }
+
     /// A solved call's type: its function's result with the solution
     /// put in, unknown where it isn't solved.
     pub(super) fn solved_result(&mut self, solved: &Solved) -> TypeId {
@@ -407,8 +538,12 @@ impl Settle {
             let Some(param) = params.get(i).filter(|_| literal) else {
                 continue;
             };
+            // A `@fun` interface's place as the function type it stands for.
             let ty = self.non_null(param.ty);
-            let TypeData::Fn { params, ret, .. } = self.typing.types.get(ty).clone() else {
+            let Some(f) = self.typing.types.as_fn(ty) else {
+                continue;
+            };
+            let TypeData::Fn { params, ret, .. } = self.typing.types.get(f).clone() else {
                 continue;
             };
             for (k, &formal) in solved.formals.iter().enumerate() {
@@ -623,7 +758,11 @@ impl Settle {
         }
         let this = solved.this.map(|(_, actual)| actual);
         let args: Vec<TypeId> = solved.args.iter().map(|&a| self.known_type(a)).collect();
-        let given: Vec<String> = this.iter().chain(&args).map(|&t| self.show(t)).collect();
+        let given: Vec<String> = this
+            .iter()
+            .chain(&args)
+            .map(|&t| self.show_listed(t))
+            .collect();
         let context = match self.wanted_type(solved.call, false) {
             Ok(Some(t)) => self.show(t),
             _ => "unknown".to_string(),
@@ -812,7 +951,7 @@ impl Settle {
                 true => {
                     let this = solved.this.map(|(_, actual)| actual);
                     let inputs: Vec<String> = (this.iter().chain(&arg_types))
-                        .map(|&t| self.show(t))
+                        .map(|&t| self.show_listed(t))
                         .collect();
                     let among = self.show_generic_sig(solved);
                     Message::NoCalleeMatches(inputs.join(", "), among)
@@ -902,6 +1041,17 @@ impl Settle {
                 return true;
             }
         }
+        // A conversion, `Mapper(f)`, as a non-generic one's is: its
+        // signature is the compiler's, not one written.
+        if self.is_conversion(solved.call) {
+            for i in unfit {
+                let (expected, got) = self.show_mismatch(wanted[i], arg_types[i]);
+                let message = Message::ExpectedSubType(expected, got);
+                let at = self.lib.tree.span(solved.args[i]);
+                self.lib.report(Level::Error, message, at);
+            }
+            return true;
+        }
         let span = Span {
             start: self.lib.tree.span(solved.args[first]).start,
             end: self.lib.tree.span(solved.args[last]).end,
@@ -915,9 +1065,9 @@ impl Settle {
             .chain(order.iter().map(|&i| match arg_types[i] {
                 NULL => {
                     let w = self.typing.types.nullable(wanted[i]);
-                    self.show(w)
+                    self.show_listed(w)
                 }
-                t => self.show(t),
+                t => self.show_listed(t),
             }))
             .collect();
         // It shows a type parameter it couldn't solve as its bound.
@@ -929,7 +1079,7 @@ impl Settle {
             .collect();
         let expected: Vec<String> = (solved.this.map(|(declared, _)| self.show(declared)))
             .into_iter()
-            .chain(shown.iter().map(|&t| self.show(t)))
+            .chain(shown.iter().map(|&t| self.show_listed(t)))
             .collect();
         let message = Message::SignatureMismatch(
             self.show_generic_sig(solved),
@@ -1017,7 +1167,7 @@ impl Settle {
 
     /// The generic function a callee names: one declared by `let` (not
     /// `var`), with type parameters and no declared type.
-    fn generic_fn(&self, callee: NodeId) -> Option<NodeId> {
+    pub(super) fn generic_fn(&self, callee: NodeId) -> Option<NodeId> {
         let tree = &self.lib.tree;
         let mut callee = callee;
         // Through another name for it, as an import makes
@@ -1108,7 +1258,7 @@ impl Settle {
         };
         let generic = !core::type_params(tree, class).is_empty();
         let builtin = self.declares_builtin(class);
-        (generic && !builtin && tree.data(class) & CLASS_INTERFACE == 0)
+        (generic && !builtin && super::members::is_newable(tree.data(class)))
             .then_some((class, type_args))
     }
 
@@ -1180,7 +1330,7 @@ impl Settle {
         };
         let params: Vec<String> = (solved.this.map(|(declared, _)| declared).into_iter())
             .chain(params.iter().map(|p| p.ty))
-            .map(|t| self.show(t))
+            .map(|t| self.show_listed(t))
             .collect();
         let ret = show_result(self.show(ret), throws);
         format!("<{}>({}) -> {ret}", formals.join(", "), params.join(", "))

@@ -36,8 +36,8 @@ public final class LocalsGlobal {
         return b.get();
     }
 
-    static void nestBlockVoid(Runnable b) {
-        b.run();
+    static void nestBlockVoid(BlockBody b) {
+        b.apply();
     }
 
     static void constantCapture(List<Integer> x, int a) {
@@ -124,7 +124,7 @@ public final class LocalsGlobal {
     static void selfRecursionNested(List<Integer> x) {
         class MapperGroup {
             void mapper(int i, List<Integer> out) {
-                Runnable fn2 = () -> {
+                BlockBody fn2 = () -> {
                     if (i < x.size()) {
                         out.add(Core.listGet(x, i) * 2);
                         mapper(i + 1, out);

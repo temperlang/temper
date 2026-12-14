@@ -46,8 +46,12 @@ impl Translator<'_> {
         let (Node::Class { decl, .. } | Node::Interface { decl, .. }) = p.nodes.get(item) else {
             return Ok(());
         };
-        // A `@fun` interface is only its function type.
+        // A `@fun` interface is a JSDoc `@callback`: its values are plain
+        // functions.
         if p.decls.get(decl).facts.contains(temper_tmpl::Facts::FUN) {
+            if done.insert(decl) {
+                body.push(self.callback(decl)?);
+            }
             return Ok(());
         }
         if !done.insert(decl) {
@@ -74,6 +78,33 @@ impl Translator<'_> {
             body.push(class?);
         }
         Ok(())
+    }
+
+    /// A `@fun` interface's `@callback`, named and typed as its `apply`
+    /// has its parameters, with its type parameters.
+    fn callback(&mut self, decl: DeclId) -> R<Stmt> {
+        let p = self.p;
+        let Some(apply) = temper_tmpl::analysis::fun_apply(p, decl) else {
+            return not_yet("a @fun interface without its apply");
+        };
+        let Some(s) = p.signature(apply) else {
+            return not_yet("a @fun interface's apply without a signature");
+        };
+        let names = temper_tmpl::analysis::param_names(p, apply);
+        let mut params = Vec::new();
+        for (name, &t) in names.into_iter().zip(s.params) {
+            params.push((name, self.ty(t)?));
+        }
+        let result = match s.result == temper_tmpl::TypeId::VOID {
+            true => None,
+            false => Some(self.ty(s.result)?),
+        };
+        Ok(Stmt::Callback {
+            name: self.name(decl),
+            templates: self.templates(decl)?,
+            params,
+            result,
+        })
     }
 
     fn home_is_here(&self, node: NodeId) -> bool {

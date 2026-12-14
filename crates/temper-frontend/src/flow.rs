@@ -333,9 +333,7 @@ impl Settle {
         let tree = &self.lib.tree;
         match tree.kind(node) {
             NodeKind::Class => true,
-            NodeKind::Let => core::let_parts(tree, node)
-                .2
-                .is_some_and(|init| tree.kind(init) == NodeKind::Fn),
+            NodeKind::Let => core::declared_fn(tree, node).is_some(),
             _ => false,
         }
     }

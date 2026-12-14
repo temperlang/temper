@@ -3,20 +3,26 @@ tmpl 1 model 1 library `minimal-repro` 0.0.0
 uses `temper-core`#1 0.0.0-alpha.0.0 {
   class List#2<T#3> extends Listed#4<T#3> {}
   interface Listed#4<T#5> {
-    connected method join#11(separator: String, stringify: fn (T#5): String): String;
-    connected method filter#16(predicate: fn (T#5): Boolean): List#2<T#5>;
+    connected method join#11(separator: String, stringify: Mapper#12<T#5, String>): String;
+    connected method filter#20(predicate: Predicate#21<T#5>): List#2<T#5>;
   }
   interface Console#8 {
     connected method log#9(message: String): Void;
   }
-  class Int32#14 {
-    connected method toString#15(radix?: Int32): String;
+  fun interface Mapper#12<T#13, R#14> {
+    method apply#15(item: T#13): R#14;
   }
-  connected fn listedMap#25<T#26, O#27>(listed: Listed#4<T#26>, transform: fn (T#26): O#27): List#2<O#27>;
-  class String#32 {
-    connected method split#33(separator: String): List#2<String>;
+  class Int32#18 {
+    connected method toString#19(radix?: Int32): String;
   }
-  connected fn getConsole#36(name?: String): Console#8;
+  fun interface Predicate#21<T#22> {
+    method apply#23(item: T#22): Boolean;
+  }
+  connected fn listedMap#32<T#33, O#34>(listed: Listed#4<T#33>, transform: Mapper#12<T#33, O#34>): List#2<O#34>;
+  class String#39 {
+    connected method split#40(separator: String): List#2<String>;
+  }
+  connected fn getConsole#43(name?: String): Console#8;
 }
 
 module `minimal-repro`#0 {
@@ -27,29 +33,29 @@ module `minimal-repro`#0 {
   let strs#7: List#2<String>;
 
   init {
-    init ~console#10 = getConsole#36(omitted);
+    init ~console#10 = getConsole#43(omitted);
     init ls#6 = (list(0, 1, 2, 3, 4, 5, 6, 7, 8, 9)): List#2<Int32>;
-    ~console#10.log#9(%String.cat("All  ", ls#6.join#11(", ", (fn ~fn#12(x#13: Int32): String {
-      return x#13.toString#15(omitted);
-    }): fn (Int32): String)));
-    ~console#10.log#9(%String.cat("Even ", ls#6.filter#16((fn ~fn#17(x#18: Int32): Boolean {
-      return %Int32.eq(%Int32.bitAnd(x#18, 1), 0);
-    }): fn (Int32): Boolean).join#11(", ", (fn ~fn#19(x#20: Int32): String {
-      return x#20.toString#15(omitted);
-    }): fn (Int32): String)));
-    ~console#10.log#9(%String.cat("Odd  ", ls#6.filter#16((fn ~fn#21(x#22: Int32): Boolean {
-      return %Boolean.not(%Int32.eq(%Int32.bitAnd(x#22, 1), 0));
-    }): fn (Int32): Boolean).join#11(", ", (fn ~fn#23(x#24: Int32): String {
-      return x#24.toString#15(omitted);
-    }): fn (Int32): String)));
-    ~console#10.log#9(%String.cat("Neg  ", listedMap#25<Int32, Int32>((upcast(ls#6)): Listed#4<Int32>, (fn ~fn#28(x#29: Int32): Int32 {
-      return %Int32.neg(x#29);
-    }): fn (Int32): Int32).join#11(", ", (fn ~fn#30(x#31: Int32): String {
-      return x#31.toString#15(omitted);
-    }): fn (Int32): String)));
-    init strs#7 = "1 ; 2 ; 3".split#33(" ; ");
-    ~console#10.log#9(%String.cat("Splt ", strs#7.join#11(", ", (fn ~fn#34(x#35: String): String {
-      return x#35;
-    }): fn (String): String)));
+    ~console#10.log#9(%String.cat("All  ", ls#6.join#11(", ", (fn ~fn#16(x#17: Int32): String {
+      return x#17.toString#19(omitted);
+    }): Mapper#12<Int32, String>)));
+    ~console#10.log#9(%String.cat("Even ", ls#6.filter#20((fn ~fn#24(x#25: Int32): Boolean {
+      return %Int32.eq(%Int32.bitAnd(x#25, 1), 0);
+    }): Predicate#21<Int32>).join#11(", ", (fn ~fn#26(x#27: Int32): String {
+      return x#27.toString#19(omitted);
+    }): Mapper#12<Int32, String>)));
+    ~console#10.log#9(%String.cat("Odd  ", ls#6.filter#20((fn ~fn#28(x#29: Int32): Boolean {
+      return %Boolean.not(%Int32.eq(%Int32.bitAnd(x#29, 1), 0));
+    }): Predicate#21<Int32>).join#11(", ", (fn ~fn#30(x#31: Int32): String {
+      return x#31.toString#19(omitted);
+    }): Mapper#12<Int32, String>)));
+    ~console#10.log#9(%String.cat("Neg  ", listedMap#32<Int32, Int32>((upcast(ls#6)): Listed#4<Int32>, (fn ~fn#35(x#36: Int32): Int32 {
+      return %Int32.neg(x#36);
+    }): Mapper#12<Int32, Int32>).join#11(", ", (fn ~fn#37(x#38: Int32): String {
+      return x#38.toString#19(omitted);
+    }): Mapper#12<Int32, String>)));
+    init strs#7 = "1 ; 2 ; 3".split#40(" ; ");
+    ~console#10.log#9(%String.cat("Splt ", strs#7.join#11(", ", (fn ~fn#41(x#42: String): String {
+      return x#42;
+    }): Mapper#12<String, String>)));
   }
 }

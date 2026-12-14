@@ -108,6 +108,7 @@ public static class LibrariesGlobal
         }
     }
 
+    /// <param name="f"><c>void Consumer&lt;double&gt;(double item)</c></param>
     internal static void Each(IReadOnlyList<double> values, Action<double> f)
     {
         {

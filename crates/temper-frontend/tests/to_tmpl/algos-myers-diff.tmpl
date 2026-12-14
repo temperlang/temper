@@ -1,204 +1,208 @@
 tmpl 1 model 1 library `myers-diff` 0.0.0
 
-uses `temper-core`#9 0.0.0-alpha.0.0 {
-  class List#10<T#11> extends Listed#12<T#11> {
-    connected get length#38(): Int32;
-    connected method get#42(index: Int32): T#11;
+uses `temper-core`#11 0.0.0-alpha.0.0 {
+  class List#12<T#13> extends Listed#14<T#13> {
+    connected get length#41(): Int32;
+    connected method get#45(index: Int32): T#13;
   }
-  interface Listed#12<T#13> {
-    connected method get#98(index: Int32): T#13;
-    connected method slice#104(begin: Int32, end: Int32): List#10<T#13>;
+  interface Listed#14<T#15> {
+    connected method get#103(index: Int32): T#15;
+    connected method slice#109(begin: Int32, end: Int32): List#12<T#15>;
   }
-  class ListBuilder#80<T#81> extends Listed#12<T#81> {
-    connected constructor constructor#83(): ListBuilder#80<T#81>;
-    connected method add#87(newValue: T#81, at?: Int32): Void;
-    connected method reverse#88(): Void;
-    connected get length#93(): Int32;
-    connected method toList#105(): List#10<T#81>;
+  class ListBuilder#85<T#86> extends Listed#14<T#86> {
+    connected constructor constructor#88(): ListBuilder#85<T#86>;
+    connected method add#92(newValue: T#86, at?: Int32): Void;
+    connected method reverse#93(): Void;
+    connected get length#98(): Int32;
+    connected method toList#110(): List#12<T#86>;
   }
-  interface Console#111 {
-    connected method log#112(message: String): Void;
+  interface Console#116 {
+    connected method log#117(message: String): Void;
   }
-  class String#114 {
-    connected method split#115(separator: String): List#10<String>;
+  class String#119 {
+    connected method split#120(separator: String): List#12<String>;
   }
-  connected fn getConsole#119(name?: String): Console#111;
+  connected fn getConsole#124(name?: String): Console#116;
 }
 
-uses std#61 0.0.0-alpha.0.0 {
-  module collections#62 {
-    connected class BitVector#63 {
-      connected constructor constructor#65(capacity: Int32): BitVector#63;
-      connected method get#107(index: Int32): Boolean;
-      connected method set#108(index: Int32, newValue: Boolean): Void;
+uses std#66 0.0.0-alpha.0.0 {
+  module collections#67 {
+    connected class BitVector#68 {
+      connected constructor constructor#70(capacity: Int32): BitVector#68;
+      connected method get#112(index: Int32): Boolean;
+      connected method set#113(index: Int32, newValue: Boolean): Void;
     }
-    connected class Queue#66<T#67> {
-      connected constructor constructor#69(): Queue#66<T#67>;
-      connected method add#70(element: T#67): Void;
-      connected get isEmpty#74(): Boolean;
-      connected method removeFirst#75(): T#67;
+    connected class Queue#71<T#72> {
+      connected constructor constructor#74(): Queue#71<T#72>;
+      connected method add#75(element: T#72): Void;
+      connected get isEmpty#79(): Boolean;
+      connected method removeFirst#80(): T#72;
     }
   }
 }
 
 module `myers-diff`#0 {
-  let ~console#113: Console#111;
+  let ~console#118: Console#116;
 
-  export class Change#1<T#4> {
-    let type#6: String;
-    let leftIndex#7: Int32;
-    let rightIndex#8: Int32;
-    let items#14: List#10<T#4>;
-    constructor constructor#15(type#29: String, leftIndex#30: Int32, rightIndex#31: Int32, items#32: List#10<T#4>): Change#1<T#4> {
-      this.type#6 = type#29;
-      this.leftIndex#7 = leftIndex#30;
-      this.rightIndex#8 = rightIndex#31;
-      this.items#14 = items#32;
+  export class Change#1<T#5> {
+    let type#8: String;
+    let leftIndex#9: Int32;
+    let rightIndex#10: Int32;
+    let items#16: List#12<T#5>;
+    constructor constructor#17(type#32: String, leftIndex#33: Int32, rightIndex#34: Int32, items#35: List#12<T#5>): Change#1<T#5> {
+      this.type#8 = type#32;
+      this.leftIndex#9 = leftIndex#33;
+      this.rightIndex#10 = rightIndex#34;
+      this.items#16 = items#35;
     }
   }
 
-  export class Patch#2<T#5> {
-    let changes#16: List#10<Change#1<T#5>>;
-    constructor constructor#17(changes#33: List#10<Change#1<T#5>>): Patch#2<T#5> {
-      this.changes#16 = changes#33;
+  export class Patch#2<T#6> {
+    let changes#18: List#12<Change#1<T#6>>;
+    constructor constructor#19(changes#36: List#12<Change#1<T#6>>): Patch#2<T#6> {
+      this.changes#18 = changes#36;
     }
   }
 
-  export let ChangeTypeAddition#23: String;
+  export let ChangeTypeAddition#26: String;
 
-  export let ChangeTypeDeletion#24: String;
+  export let ChangeTypeDeletion#27: String;
 
-  export fn formatPatch#25(patch#34: Patch#2<String>): String throws Bubble {
-    var formatted#35: String = "";
-    let changes#36: List#10<Change#1<String>> = patch#34.changes#16;
-    let n#37: Int32 = changes#36.length#38();
+  export fn formatPatch#28(patch#37: Patch#2<String>): String throws Bubble {
+    var formatted#38: String = "";
+    let changes#39: List#12<Change#1<String>> = patch#37.changes#18;
+    let n#40: Int32 = changes#39.length#41();
     {
-      var i#39: Int32 = 0;
-      ~loop#40: while (%Int32.lt(i#39, n#37)) {
-        let change#41: Change#1<String> = changes#36.get#42(i#39);
-        let changeType#43: String = change#41.type#6;
-        let items#44: List#10<String> = change#41.items#14;
-        let prefix#45: String = (if (%String.eq(changeType#43, ChangeTypeAddition#23)) "+" else (if (%String.eq(changeType#43, ChangeTypeDeletion#24)) "-" else " "): String): String;
-        let nItems#46: Int32 = items#44.length#38();
+      var i#42: Int32 = 0;
+      ~loop#43: while (%Int32.lt(i#42, n#40)) {
+        let change#44: Change#1<String> = changes#39.get#45(i#42);
+        let changeType#46: String = change#44.type#8;
+        let items#47: List#12<String> = change#44.items#16;
+        let prefix#48: String = (if (%String.eq(changeType#46, ChangeTypeAddition#26)) "+" else (if (%String.eq(changeType#46, ChangeTypeDeletion#27)) "-" else " "): String): String;
+        let nItems#49: Int32 = items#47.length#41();
         {
-          var j#47: Int32 = 0;
-          ~loop#48: while (%Int32.lt(j#47, nItems#46)) {
-            let item#49: String = items#44.get#42(j#47);
-            formatted#35 = %String.cat(%String.cat(%String.cat(formatted#35, prefix#45), item#49), "\n");
-            j#47 = %Int32.add(j#47, 1);
+          var j#50: Int32 = 0;
+          ~loop#51: while (%Int32.lt(j#50, nItems#49)) {
+            let item#52: String = items#47.get#45(j#50);
+            formatted#38 = %String.cat(%String.cat(%String.cat(formatted#38, prefix#48), item#52), "\n");
+            j#50 = %Int32.add(j#50, 1);
           }
         }
-        i#39 = %Int32.add(i#39, 1);
+        i#42 = %Int32.add(i#42, 1);
       }
     }
-    return formatted#35;
+    return formatted#38;
   }
 
-  export let ChangeTypeUnchanged#26: String;
+  export fun interface Equivalence#3<T#7> {
+    abstract method apply#20(a#53: T#7, b#54: T#7): Boolean;
+  }
 
-  class DiffPath#3 {
-    let leftIndex#18: Int32;
-    let rightIndex#19: Int32;
-    let changeType#20: String;
-    let previous#21: DiffPath#3?;
-    constructor constructor#22(leftIndex#50: Int32, rightIndex#51: Int32, changeType#52: String, previous#53: DiffPath#3?): DiffPath#3 {
-      this.leftIndex#18 = leftIndex#50;
-      this.rightIndex#19 = rightIndex#51;
-      this.changeType#20 = changeType#52;
-      this.previous#21 = previous#53;
+  export let ChangeTypeUnchanged#29: String;
+
+  class DiffPath#4 {
+    let leftIndex#21: Int32;
+    let rightIndex#22: Int32;
+    let changeType#23: String;
+    let previous#24: DiffPath#4?;
+    constructor constructor#25(leftIndex#55: Int32, rightIndex#56: Int32, changeType#57: String, previous#58: DiffPath#4?): DiffPath#4 {
+      this.leftIndex#21 = leftIndex#55;
+      this.rightIndex#22 = rightIndex#56;
+      this.changeType#23 = changeType#57;
+      this.previous#24 = previous#58;
     }
   }
 
-  export fn diff#27<T#28>(left#54: List#10<T#28>, right#55: List#10<T#28>, eq#56: fn (T#28, T#28): Boolean): Patch#2<T#28> throws Bubble {
-    let leftLength#57: Int32 = left#54.length#38();
-    let rightLength#58: Int32 = right#55.length#38();
-    let reachedRowLength#59: Int32 = %Int32.add(leftLength#57, 1);
-    let reachedColLength#60: Int32 = %Int32.add(rightLength#58, 1);
-    let reached#64: BitVector#63 = new constructor#65(%Int32.mul(reachedRowLength#59, reachedColLength#60));
-    let costZeroEdges#68: Queue#66<DiffPath#3?> = new constructor#69<DiffPath#3?>();
-    costZeroEdges#68.add#70((null): DiffPath#3?);
-    let costOneEdges#71: Queue#66<DiffPath#3> = new constructor#69<DiffPath#3>();
-    ~loop#72: while (true) {
-      let diffPath#73: DiffPath#3? = (if (%Boolean.not(costZeroEdges#68.isEmpty#74())) costZeroEdges#68.removeFirst#75() else (if (%Boolean.not(costOneEdges#71.isEmpty#74())) (asNullable(costOneEdges#71.removeFirst#75())): DiffPath#3? else (null): DiffPath#3?): DiffPath#3?): DiffPath#3?;
-      let leftIndex#76: Int32 = (value { let subject#77: Int32? = (if (isNull(diffPath#73)) (null): Int32? else (asNullable(((nonNull(diffPath#73)): DiffPath#3).leftIndex#18)): Int32?): Int32?; (if (isNull(subject#77)) 0 else (nonNull(subject#77)): Int32): Int32 }): Int32;
-      let rightIndex#78: Int32 = (value { let subject#79: Int32? = (if (isNull(diffPath#73)) (null): Int32? else (asNullable(((nonNull(diffPath#73)): DiffPath#3).rightIndex#19)): Int32?): Int32?; (if (isNull(subject#79)) 0 else (nonNull(subject#79)): Int32): Int32 }): Int32;
-      if (%Int32.eq(leftIndex#76, leftLength#57) && %Int32.eq(rightIndex#78, rightLength#58)) {
-        let pathElements#82: ListBuilder#80<DiffPath#3> = new constructor#83<DiffPath#3>();
+  export fn diff#30<T#31>(left#59: List#12<T#31>, right#60: List#12<T#31>, eq#61: Equivalence#3<T#31>): Patch#2<T#31> throws Bubble {
+    let leftLength#62: Int32 = left#59.length#41();
+    let rightLength#63: Int32 = right#60.length#41();
+    let reachedRowLength#64: Int32 = %Int32.add(leftLength#62, 1);
+    let reachedColLength#65: Int32 = %Int32.add(rightLength#63, 1);
+    let reached#69: BitVector#68 = new constructor#70(%Int32.mul(reachedRowLength#64, reachedColLength#65));
+    let costZeroEdges#73: Queue#71<DiffPath#4?> = new constructor#74<DiffPath#4?>();
+    costZeroEdges#73.add#75((null): DiffPath#4?);
+    let costOneEdges#76: Queue#71<DiffPath#4> = new constructor#74<DiffPath#4>();
+    ~loop#77: while (true) {
+      let diffPath#78: DiffPath#4? = (if (%Boolean.not(costZeroEdges#73.isEmpty#79())) costZeroEdges#73.removeFirst#80() else (if (%Boolean.not(costOneEdges#76.isEmpty#79())) (asNullable(costOneEdges#76.removeFirst#80())): DiffPath#4? else (null): DiffPath#4?): DiffPath#4?): DiffPath#4?;
+      let leftIndex#81: Int32 = (value { let subject#82: Int32? = (if (isNull(diffPath#78)) (null): Int32? else (asNullable(((nonNull(diffPath#78)): DiffPath#4).leftIndex#21)): Int32?): Int32?; (if (isNull(subject#82)) 0 else (nonNull(subject#82)): Int32): Int32 }): Int32;
+      let rightIndex#83: Int32 = (value { let subject#84: Int32? = (if (isNull(diffPath#78)) (null): Int32? else (asNullable(((nonNull(diffPath#78)): DiffPath#4).rightIndex#22)): Int32?): Int32?; (if (isNull(subject#84)) 0 else (nonNull(subject#84)): Int32): Int32 }): Int32;
+      if (%Int32.eq(leftIndex#81, leftLength#62) && %Int32.eq(rightIndex#83, rightLength#63)) {
+        let pathElements#87: ListBuilder#85<DiffPath#4> = new constructor#88<DiffPath#4>();
         {
-          var pathElement#84: DiffPath#3? = diffPath#73;
-          ~loop#85: while (%Boolean.not(isNull(pathElement#84))) {
-            let path#86: DiffPath#3 = (as(pathElement#84)^): DiffPath#3;
-            pathElements#82.add#87(path#86, omitted);
-            pathElement#84 = path#86.previous#21;
+          var pathElement#89: DiffPath#4? = diffPath#78;
+          ~loop#90: while (%Boolean.not(isNull(pathElement#89))) {
+            let path#91: DiffPath#4 = (as(pathElement#89)^): DiffPath#4;
+            pathElements#87.add#92(path#91, omitted);
+            pathElement#89 = path#91.previous#24;
           }
         }
-        pathElements#82.reverse#88();
-        var leftPatchIndex#89: Int32 = 0;
-        var rightPatchIndex#90: Int32 = 0;
-        let changes#91: ListBuilder#80<Change#1<T#28>> = new constructor#83<Change#1<T#28>>();
-        let n#92: Int32 = pathElements#82.length#93();
+        pathElements#87.reverse#93();
+        var leftPatchIndex#94: Int32 = 0;
+        var rightPatchIndex#95: Int32 = 0;
+        let changes#96: ListBuilder#85<Change#1<T#31>> = new constructor#88<Change#1<T#31>>();
+        let n#97: Int32 = pathElements#87.length#98();
         {
-          var i#94: Int32 = 0;
-          var end#95: Int32;
-          ~loop#96: while (%Int32.lt(i#94, n#92)) {
-            let changeType#97: String = pathElements#82.get#98(i#94).changeType#20;
-            end#95 = %Int32.add(i#94, 1);
-            ~loop#99: while (%Int32.lt(end#95, n#92) && %String.eq(changeType#97, pathElements#82.get#98(end#95).changeType#20)) {
-              end#95 = %Int32.add(end#95, 1);
+          var i#99: Int32 = 0;
+          var end#100: Int32;
+          ~loop#101: while (%Int32.lt(i#99, n#97)) {
+            let changeType#102: String = pathElements#87.get#103(i#99).changeType#23;
+            end#100 = %Int32.add(i#99, 1);
+            ~loop#104: while (%Int32.lt(end#100, n#97) && %String.eq(changeType#102, pathElements#87.get#103(end#100).changeType#23)) {
+              end#100 = %Int32.add(end#100, 1);
             }
-            let nItems#100: Int32 = %Int32.sub(end#95, i#94);
-            let items#101: List#10<T#28>;
-            var nLeftItems#102: Int32 = 0;
-            var nRightItems#103: Int32 = 0;
-            if (%String.eq(changeType#97, ChangeTypeAddition#23)) {
-              items#101 = right#55.slice#104(rightPatchIndex#90, %Int32.add(rightPatchIndex#90, nItems#100));
-              nRightItems#103 = nItems#100;
+            let nItems#105: Int32 = %Int32.sub(end#100, i#99);
+            let items#106: List#12<T#31>;
+            var nLeftItems#107: Int32 = 0;
+            var nRightItems#108: Int32 = 0;
+            if (%String.eq(changeType#102, ChangeTypeAddition#26)) {
+              items#106 = right#60.slice#109(rightPatchIndex#95, %Int32.add(rightPatchIndex#95, nItems#105));
+              nRightItems#108 = nItems#105;
             } else {
-              items#101 = left#54.slice#104(leftPatchIndex#89, %Int32.add(leftPatchIndex#89, nItems#100));
-              if (%String.eq(changeType#97, ChangeTypeUnchanged#26)) {
-                nRightItems#103 = nItems#100;
+              items#106 = left#59.slice#109(leftPatchIndex#94, %Int32.add(leftPatchIndex#94, nItems#105));
+              if (%String.eq(changeType#102, ChangeTypeUnchanged#29)) {
+                nRightItems#108 = nItems#105;
               }
-              nLeftItems#102 = nItems#100;
+              nLeftItems#107 = nItems#105;
             }
-            changes#91.add#87(new constructor#15<T#28>(changeType#97, leftPatchIndex#89, rightPatchIndex#90, items#101), omitted);
-            leftPatchIndex#89 = %Int32.add(leftPatchIndex#89, nLeftItems#102);
-            rightPatchIndex#90 = %Int32.add(rightPatchIndex#90, nRightItems#103);
-            i#94 = end#95;
+            changes#96.add#92(new constructor#17<T#31>(changeType#102, leftPatchIndex#94, rightPatchIndex#95, items#106), omitted);
+            leftPatchIndex#94 = %Int32.add(leftPatchIndex#94, nLeftItems#107);
+            rightPatchIndex#95 = %Int32.add(rightPatchIndex#95, nRightItems#108);
+            i#99 = end#100;
           }
         }
-        return new constructor#17<T#28>(changes#91.toList#105());
+        return new constructor#19<T#31>(changes#96.toList#110());
       }
-      if (%Int32.lt(leftIndex#76, leftLength#57)) {
-        if (%Int32.lt(rightIndex#78, rightLength#58)) {
-          let sameReachedIndex#106: Int32 = %Int32.add(%Int32.add(leftIndex#76, 1), %Int32.mul(%Int32.add(rightIndex#78, 1), reachedRowLength#59));
-          if (%Boolean.not(reached#64.get#107(sameReachedIndex#106)) && eq#56(left#54.get#42(leftIndex#76), right#55.get#42(rightIndex#78))) {
-            reached#64.set#108(sameReachedIndex#106, true);
-            costZeroEdges#68.add#70((asNullable(new constructor#22(%Int32.add(leftIndex#76, 1), %Int32.add(rightIndex#78, 1), ChangeTypeUnchanged#26, diffPath#73))): DiffPath#3?);
+      if (%Int32.lt(leftIndex#81, leftLength#62)) {
+        if (%Int32.lt(rightIndex#83, rightLength#63)) {
+          let sameReachedIndex#111: Int32 = %Int32.add(%Int32.add(leftIndex#81, 1), %Int32.mul(%Int32.add(rightIndex#83, 1), reachedRowLength#64));
+          if (%Boolean.not(reached#69.get#112(sameReachedIndex#111)) && eq#61(left#59.get#45(leftIndex#81), right#60.get#45(rightIndex#83))) {
+            reached#69.set#113(sameReachedIndex#111, true);
+            costZeroEdges#73.add#75((asNullable(new constructor#25(%Int32.add(leftIndex#81, 1), %Int32.add(rightIndex#83, 1), ChangeTypeUnchanged#29, diffPath#78))): DiffPath#4?);
           }
         }
-        let delReachedIndex#109: Int32 = %Int32.add(%Int32.add(leftIndex#76, 1), %Int32.mul(rightIndex#78, reachedRowLength#59));
-        if (%Boolean.not(reached#64.get#107(delReachedIndex#109))) {
-          reached#64.set#108(delReachedIndex#109, true);
-          costOneEdges#71.add#70(new constructor#22(%Int32.add(leftIndex#76, 1), rightIndex#78, ChangeTypeDeletion#24, diffPath#73));
+        let delReachedIndex#114: Int32 = %Int32.add(%Int32.add(leftIndex#81, 1), %Int32.mul(rightIndex#83, reachedRowLength#64));
+        if (%Boolean.not(reached#69.get#112(delReachedIndex#114))) {
+          reached#69.set#113(delReachedIndex#114, true);
+          costOneEdges#76.add#75(new constructor#25(%Int32.add(leftIndex#81, 1), rightIndex#83, ChangeTypeDeletion#27, diffPath#78));
         }
       }
-      if (%Int32.lt(rightIndex#78, rightLength#58)) {
-        let addReachedIndex#110: Int32 = %Int32.add(leftIndex#76, %Int32.mul(%Int32.add(rightIndex#78, 1), reachedRowLength#59));
-        if (%Boolean.not(reached#64.get#107(addReachedIndex#110))) {
-          reached#64.set#108(addReachedIndex#110, true);
-          costOneEdges#71.add#70(new constructor#22(leftIndex#76, %Int32.add(rightIndex#78, 1), ChangeTypeAddition#23, diffPath#73));
+      if (%Int32.lt(rightIndex#83, rightLength#63)) {
+        let addReachedIndex#115: Int32 = %Int32.add(leftIndex#81, %Int32.mul(%Int32.add(rightIndex#83, 1), reachedRowLength#64));
+        if (%Boolean.not(reached#69.get#112(addReachedIndex#115))) {
+          reached#69.set#113(addReachedIndex#115, true);
+          costOneEdges#76.add#75(new constructor#25(leftIndex#81, %Int32.add(rightIndex#83, 1), ChangeTypeAddition#26, diffPath#78));
         }
       }
     }
   }
 
   init {
-    init ~console#113 = getConsole#119(omitted);
-    init ChangeTypeAddition#23 = "Addition";
-    init ChangeTypeDeletion#24 = "Deletion";
-    init ChangeTypeUnchanged#26 = "Unchanged";
-    ~console#113.log#112(formatPatch#25(diff#27<String>("Hello,\nWorld!".split#115("\n"), "Hello,\nCosmos!".split#115("\n"), (fn ~fn#116(a#117: String, b#118: String): Boolean {
-      return %String.eq(a#117, b#118);
-    }): fn (String, String): Boolean)^)^);
+    init ~console#118 = getConsole#124(omitted);
+    init ChangeTypeAddition#26 = "Addition";
+    init ChangeTypeDeletion#27 = "Deletion";
+    init ChangeTypeUnchanged#29 = "Unchanged";
+    ~console#118.log#117(formatPatch#28(diff#30<String>("Hello,\nWorld!".split#120("\n"), "Hello,\nCosmos!".split#120("\n"), (fn ~fn#121(a#122: String, b#123: String): Boolean {
+      return %String.eq(a#122, b#123);
+    }): Equivalence#3<String>)^)^);
   }
 }

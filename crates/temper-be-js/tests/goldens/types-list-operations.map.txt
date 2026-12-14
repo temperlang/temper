@@ -12,10 +12,10 @@
 38:3 -> ../operations.temper.md:148:7  const strings = stringSplit( <- let strings = string.split(s
 39:3 -> ../operations.temper.md:149:7  const len = strings.length.t <- let len = strings.length.toS
 40:3 -> ../operations.temper.md:150:7  console.log(`Split ${listedJ <- console.log("Split ${(string
-43:1 -> ../operations.temper.md:419:5  /** @param {(arg0: readonly <- let something(callback: fn (
-44:1 -> ../operations.temper.md:419:5  function something(callback) <- let something(callback: fn (
-44:10 -> ../operations.temper.md:419:9 (something)  something(callback) { <- something(callback: fn (List
-44:19 -> ../operations.temper.md:419:5  (callback) { <- let something(callback: fn (
+43:1 -> ../operations.temper.md:419:5  /** @param {(arg0: readonly <- let something(callback: Cons
+44:1 -> ../operations.temper.md:419:5  function something(callback) <- let something(callback: Cons
+44:10 -> ../operations.temper.md:419:9 (something)  something(callback) { <- something(callback: Consumer
+44:19 -> ../operations.temper.md:419:5  (callback) { <- let something(callback: Cons
 45:3 -> ../operations.temper.md:420:7  callback(Object.freeze(["Cal <- callback(["Called", "with",
 48:1 -> ../operations.temper.md:422:5  function runSomething() { <- let runSomething(): Void {
 48:10 -> ../operations.temper.md:422:9 (runSomething)  runSomething() { <- runSomething(): Void {

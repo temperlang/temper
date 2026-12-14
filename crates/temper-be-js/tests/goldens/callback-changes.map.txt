@@ -31,11 +31,11 @@
 68:10 -> ../callback-changes.temper.md:152:9 (totalValues)  totalValues(m) { <- totalValues<M extends Mapped
 68:21 -> ../callback-changes.temper.md:152:5  (m) { <- let totalValues<M extends Ma
 69:3 -> ../callback-changes.temper.md:153:7  return listedReduceFrom(/** <- m.toList().reduceFrom(0) { (
-72:1 -> ../callback-changes.temper.md:162:5  /** <- let generated<T>(make: fn ()
-77:1 -> ../callback-changes.temper.md:162:5  function generated(make) { <- let generated<T>(make: fn ()
-77:10 -> ../callback-changes.temper.md:162:9 (generated)  generated(make) { <- generated<T>(make: fn (): Sa
-77:19 -> ../callback-changes.temper.md:162:5  (make) { <- let generated<T>(make: fn ()
-78:3 -> ../callback-changes.temper.md:162:73  return make(); <- make() }
+72:1 -> ../callback-changes.temper.md:162:5  /** <- let generated<T>(make: Suppl
+77:1 -> ../callback-changes.temper.md:162:5  function generated(make) { <- let generated<T>(make: Suppl
+77:10 -> ../callback-changes.temper.md:162:9 (generated)  generated(make) { <- generated<T>(make: Supplier<
+77:19 -> ../callback-changes.temper.md:162:5  (make) { <- let generated<T>(make: Suppl
+78:3 -> ../callback-changes.temper.md:162:76  return make(); <- make() }
 81:1 -> ../callback-changes.temper.md:163:5  /** @returns {Generator<stri <- let fresh(): SafeGenerator<S
 82:1 -> ../callback-changes.temper.md:163:5  function fresh() { <- let fresh(): SafeGenerator<S
 82:10 -> ../callback-changes.temper.md:163:9 (fresh)  fresh() { <- fresh(): SafeGenerator<Strin

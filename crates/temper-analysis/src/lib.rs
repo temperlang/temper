@@ -33,8 +33,8 @@ use std::cell::OnceCell;
 use std::collections::HashMap;
 use temper_frontend::builtins::Builtin;
 use temper_frontend::core::{
-    self, CLASS_INTERFACE, LET_VAR, ROLE_CONSTRUCTOR, ROLE_GETTER, ROLE_MASK, ROLE_METHOD,
-    ROLE_PARAM, ROLE_SETTER, ROLE_TYPE_PARAM,
+    self, CLASS_FUN, CLASS_INTERFACE, LET_VAR, ROLE_CONSTRUCTOR, ROLE_GETTER, ROLE_MASK,
+    ROLE_METHOD, ROLE_PARAM, ROLE_SETTER, ROLE_TYPE_PARAM,
 };
 use temper_frontend::library::{FileId, Level};
 use temper_frontend::scope::{BUILTINS, ScopeId, Scopes, SymbolId, SymbolKind};
@@ -44,6 +44,7 @@ use temper_frontend::typing::Resolved;
 use temper_syntax::adapt::CommentKind;
 use temper_syntax::ast::Value;
 use temper_syntax::tree::{NodeId, NodeKind, Span};
+use temper_tmpl::json_string;
 
 /// What a declaration is, as hover shows it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -114,6 +115,10 @@ pub struct Hover {
     pub ty: Option<String>,
     /// The declaration's doc comment, `/** … */`, without its markers.
     pub doc: Option<String>,
+    /// For a `@fun` interface, or a value of one, its `apply`'s shape
+    /// with its parameters' names, as a function literal writes them:
+    /// `Predicate<Int32> = fn (item: Int32): Boolean`.
+    pub shape: Option<String>,
 }
 
 impl Hover {
@@ -139,6 +144,35 @@ impl Hover {
             (Some(name), Some(kind)) => format!("{} {name}: {ty}", kind.label()),
             _ => ty.to_string(),
         }
+    }
+
+    /// As Markdown, as the LSP shows it: a code block with the
+    /// [headline](Hover::headline) and, on a line of its own, the
+    /// [shape](Hover::shape), then the doc comment.
+    pub fn markdown(&self) -> String {
+        let shape = (self.shape.as_deref()).map_or(String::new(), |s| format!("\n{s}"));
+        let mut out = format!("```temper\n{}{shape}\n```", self.headline());
+        if let Some(doc) = &self.doc {
+            out.push_str("\n\n");
+            out.push_str(doc);
+        }
+        out
+    }
+
+    /// As JSON, as the playground takes it: every field, null if
+    /// missing, with the span as the client counts it, `from` and `to`.
+    /// `{"from": 4, "to": 9, "name": "x", "kind": "let", "type": "Int32",
+    /// "doc": null, "shape": null}`.
+    pub fn json(&self, from: usize, to: usize) -> String {
+        let opt = |s: Option<&str>| s.map_or("null".into(), json_string);
+        format!(
+            "{{\"from\":{from},\"to\":{to},\"name\":{},\"kind\":{},\"type\":{},\"doc\":{},\"shape\":{}}}",
+            opt(self.name.as_deref()),
+            opt(self.kind.map(DeclKind::label)),
+            opt(self.ty.as_deref()),
+            opt(self.doc.as_deref()),
+            opt(self.shape.as_deref()),
+        )
     }
 }
 
@@ -321,6 +355,7 @@ impl Analysis<'_> {
                 name: Some(syntax.name),
                 kind: Some(DeclKind::Builtin),
                 doc: builtins::core_doc(syntax.at),
+                shape: None,
             });
         }
         let (node, target) = self.target(file, offset)?;
@@ -336,6 +371,7 @@ impl Analysis<'_> {
                 kind: None,
                 ty: Some(self.show(t)),
                 doc: None,
+                shape: self.value_shape(t),
             });
         };
         if let Target::Symbol(symbol) = target {
@@ -421,13 +457,102 @@ impl Analysis<'_> {
             None => (self.core_target(target))
                 .and_then(|(ats, _)| ats.into_iter().find_map(builtins::core_doc)),
         };
+        let shape = match target {
+            Target::Symbol(symbol) => self.symbol_shape(symbol, decl, ty.as_deref()),
+            Target::Member { .. } => decl
+                .and_then(|d| self.settled.typing.decls.get(&d).copied())
+                .and_then(|t| self.value_shape(t)),
+        };
         Some(Hover {
             span,
             name: Some(name),
             kind: Some(kind),
             ty,
             doc,
+            shape,
         })
+    }
+
+    /// The shape hover shows for a symbol ([`Hover::shape`]): a `@fun`
+    /// interface's own, by its type as hover shows it (`Predicate<T>`),
+    /// a library's or core's; or its value's, if that's a `@fun`
+    /// interface's.
+    fn symbol_shape(
+        &self,
+        symbol: SymbolId,
+        decl: Option<NodeId>,
+        ty: Option<&str>,
+    ) -> Option<String> {
+        let s = self.settled.scopes.symbol(symbol);
+        let name = self.settled.library.names.get(s.name);
+        // By its declaration, as typing knows only the classes it met.
+        let tree = &self.settled.library.tree;
+        let class =
+            decl.is_some_and(|d| tree.kind(d) == NodeKind::Class && tree.data(d) & CLASS_FUN != 0);
+        let core = (temper_frontend::builtins::TYPES.iter())
+            .position(|&t| t == name)
+            .is_some_and(|i| temper_frontend::typing::is_core_fun_interface(i as u8));
+        let receiver = match (class, decl) {
+            (true, Some(d)) => members::Receiver::Class {
+                decl: d,
+                subst: Subst::new(),
+            },
+            _ if core && s.decl.is_none() => {
+                // Its type parameters, as its type shows them.
+                let args = (ty?.strip_prefix(name)?.strip_prefix('<')?.strip_suffix('>'))
+                    .map(|a| a.split(", ").map(String::from).collect())
+                    .unwrap_or_default();
+                members::Receiver::Builtin {
+                    name: temper_frontend::builtins::TYPES
+                        .iter()
+                        .find(|&&t| t == name)?,
+                    args,
+                }
+            }
+            _ => {
+                let t = self.settled.typing.decls.get(&decl?).copied()?;
+                return self.value_shape(t);
+            }
+        };
+        Some(format!("{} = {}", ty?, self.apply_shape(&receiver)?))
+    }
+
+    /// The shape of a value of type `t`, if it's a `@fun` interface's,
+    /// as `IntOp = fn (x: Int32): Int32` ([`Hover::shape`]).
+    fn value_shape(&self, t: TypeId) -> Option<String> {
+        let types = &self.settled.typing.types;
+        let t = match types.get(t) {
+            TypeData::Nullable(inner) => *inner,
+            _ => t,
+        };
+        if !types.is_fun_interface(t) {
+            return None;
+        }
+        let receiver = self.receiver(t)?;
+        Some(format!(
+            "{} = {}",
+            self.show(t),
+            self.apply_shape(&receiver)?
+        ))
+    }
+
+    /// A `@fun` interface's `apply`'s parameters and result, as
+    /// `fn (x: Int32): Int32`, with its type parameters as `receiver` has
+    /// them.
+    fn apply_shape(&self, receiver: &members::Receiver) -> Option<String> {
+        let shown = match receiver {
+            members::Receiver::Class { .. } => {
+                let (m, subst) = self.find_member(receiver, "apply")?;
+                self.decl_type_in(m, "apply", m, &subst)?
+            }
+            members::Receiver::Builtin { name, args } => {
+                (temper_frontend::typing::builtin_members(name, args).into_iter())
+                    .find(|m| m.name == "apply")?
+                    .detail
+            }
+        };
+        // As a function literal's written, now that a type isn't.
+        shown.strip_prefix("apply").map(|s| format!("fn {s}"))
     }
 
     /// An expression's type as hover shows it, if typing knows it.
@@ -539,7 +664,7 @@ impl Analysis<'_> {
             for &(name, symbol) in s.names.iter().rev() {
                 let sym = scopes.symbol(symbol);
                 let text = self.settled.library.names.get(name);
-                let visible = sym.visible_from <= pos || id == BUILTINS;
+                let visible = sym.visible_at(pos) || id == BUILTINS;
                 if !visible
                     || self.settled.library.names.is_temporary(name)
                     || text.is_empty()
@@ -775,6 +900,7 @@ impl Analysis<'_> {
             kind: Some(DeclKind::Namespace),
             ty: Some(format!("import({:?})", ns.path)),
             doc: None,
+            shape: None,
         })
     }
 
@@ -884,8 +1010,11 @@ impl Analysis<'_> {
         if kind == Some(SymbolKind::Parameter) {
             return DeclKind::Parameter;
         }
-        let init = core::let_parts(tree, decl).2;
-        if data & LET_VAR == 0 && init.is_some_and(|i| tree.kind(i) == NodeKind::Fn) {
+        // A function, `let f(x: Int): Int { … }`; with a type of its own,
+        // as `let inc: IntOp = fn …`, it's a value of that type.
+        let (_, ty, init) = core::let_parts(tree, decl);
+        if data & LET_VAR == 0 && ty.is_none() && init.is_some_and(|i| tree.kind(i) == NodeKind::Fn)
+        {
             return DeclKind::Function;
         }
         match data & LET_VAR {
@@ -923,7 +1052,7 @@ impl Analysis<'_> {
             });
         }
         if tree.kind(decl) == NodeKind::Let {
-            let init = core::let_parts(tree, decl).2;
+            let (_, ty, init) = core::let_parts(tree, decl);
             let role = tree.data(decl) & ROLE_MASK;
             if let Some(f) = init.filter(|&i| tree.kind(i) == NodeKind::Fn) {
                 if role == ROLE_GETTER {
@@ -935,18 +1064,34 @@ impl Analysis<'_> {
                         None => typing.expr(use_site).map(|t| self.show(t)),
                     };
                 }
-                if tree.data(decl) & LET_VAR == 0 {
+                if tree.data(decl) & LET_VAR == 0 && ty.is_none() {
                     let t = typing.decls.get(&decl).copied();
                     return Some(self.signature(f, name, t, subst));
                 }
             }
         }
-        let t = typing
-            .decls
-            .get(&decl)
-            .copied()
+        let t = (typing.decls.get(&decl).copied())
+            .or_else(|| self.param_type(decl))
             .or_else(|| typing.expr(use_site))?;
         Some(self.show_in(t, subst))
+    }
+
+    /// A parameter's type as its function's type has it, for one typing
+    /// never met, as a method's without a body, in an interface nothing
+    /// uses.
+    fn param_type(&self, decl: NodeId) -> Option<TypeId> {
+        let tree = &self.settled.library.tree;
+        let typing = &self.settled.typing;
+        let f = self
+            .parent(decl)
+            .filter(|&f| tree.kind(f) == NodeKind::Fn)?;
+        let i = core::fn_parts(tree, f).0.iter().position(|&p| p == decl)?;
+        let t = (self.parent(f).and_then(|d| typing.decls.get(&d).copied()))
+            .or_else(|| typing.expr(f))?;
+        match typing.types.get(t) {
+            TypeData::Fn { params, .. } => params.get(i).map(|p| p.ty),
+            _ => None,
+        }
     }
 
     /// A function's signature, `name(a: Int32, b?: String): Boolean`.

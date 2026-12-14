@@ -34,6 +34,9 @@ pub(crate) struct GroupHere {
     pub captures: Vec<DeclId>,
     pub var: String,
     pub top: bool,
+    /// The field holding the method's instance, `self`, where its
+    /// functions use it: the local's own name.
+    pub this_field: Option<String>,
 }
 
 impl Translator<'_> {
@@ -63,11 +66,24 @@ impl Translator<'_> {
             };
             fields.push((ty, self.name(c)));
         }
+        // The method's instance, if its functions use it: a field of the
+        // `shared_ptr` local that holds it, of the same name, which their
+        // bodies then read as the method's do.
+        let uses_this = (group.lets.iter()).any(|&l| functions::uses_this(p, l));
+        let this_field = match (uses_this, &self.this_expr, &self.this_ty) {
+            (false, ..) => None,
+            (true, Some(Expr::Name(name)), Some(ty)) => {
+                fields.push((ty.clone(), name.clone()));
+                Some(name.clone())
+            }
+            (true, ..) => return not_yet("`this` in a group of local functions here"),
+        };
         let saved = self.group.replace(GroupHere {
             members: group.members.clone(),
             captures: group.captures.clone(),
             var: var.clone(),
             top: true,
+            this_field,
         });
         let methods = (|| -> R<Vec<GroupMethod>> {
             let mut methods = Vec::new();
@@ -82,9 +98,6 @@ impl Translator<'_> {
                 let Node::FunctionLiteral { decl, params, body } = p.nodes.get(init) else {
                     unreachable!()
                 };
-                if functions::uses_this(p, body) {
-                    return not_yet("`this` in a group of local functions");
-                }
                 if !p.decls.type_params(decl).is_empty() {
                     return not_yet("a generic local function in a group");
                 }

@@ -1,120 +1,120 @@
 # generated line:column -> source:line:column, and the text at each
-3:1 -> ../content-tags.temper.md:28:5  /** <- let ignore(problem: String,
-7:1 -> ../content-tags.temper.md:28:5  function ignore(problem, isE <- let ignore(problem: String,
-7:10 -> ../content-tags.temper.md:28:9 (ignore)  ignore(problem, isError) { <- ignore(problem: String, isEr
-7:16 -> ../content-tags.temper.md:28:5  (problem, isError) { <- let ignore(problem: String,
-8:3 -> ../content-tags.temper.md:28:59  if (isError) { <- if (isError) { console.log(p
-9:5 -> ../content-tags.temper.md:28:74  console.log(problem); <- console.log(problem); } }
-13:1 -> ../content-tags.temper.md:29:5  /** <- export let propagateOver(
-21:1 -> ../content-tags.temper.md:29:5  export function propagateOve <- export let propagateOver(
-21:17 -> ../content-tags.temper.md:29:16 (propagateOver)  propagateOver(p, before, kno <- propagateOver(
-21:30 -> ../content-tags.temper.md:29:5  (p, before, known, same, cal <- export let propagateOver(
-22:3 -> ../content-tags.temper.md:36:7  if (known == null) { <- if (known == null) { return
-23:5 -> ../content-tags.temper.md:36:28  return new After(Object.free <- return new After([], before)
-25:3 -> ../content-tags.temper.md:37:7  if (known === "!") { <- if (known == "!") { return n
-26:5 -> ../content-tags.temper.md:37:27  return new After(Object.free <- return new After([new EventP
-28:3 -> ../content-tags.temper.md:38:7  const angles = stringSplit(k <- let angles = known.split("<"
-29:3 -> ../content-tags.temper.md:39:7  if (angles > 1) { <- if (angles > 1) { callout("a
-30:5 -> ../content-tags.temper.md:39:25  callout("angle bracket in fi <- callout("angle bracket in fi
-32:3 -> ../content-tags.temper.md:40:7  if (!same(before, before)) { <- if (!same(before, before)) {
-33:5 -> ../content-tags.temper.md:40:36  callout("states differ from <- callout("states differ from
-35:3 -> ../content-tags.temper.md:41:7  const quotes = (stringSplit( <- let quotes = known.split(p.q
-36:3 -> ../content-tags.temper.md:42:7  return new After(Object.free <- new After([new AppendParseEf
-39:1 -> ../content-tags.temper.md:111:5  /** <- let greet(name: String, who:
-44:1 -> ../content-tags.temper.md:111:5  function greet(name, who) { <- let greet(name: String, who:
-44:10 -> ../content-tags.temper.md:111:9 (greet)  greet(name, who) { <- greet(name: String, who: Str
-44:15 -> ../content-tags.temper.md:111:5  (name, who) { <- let greet(name: String, who:
-45:3 -> ../content-tags.temper.md:111:52  { <- q"say 'hi ${name}' to ${who}
-46:5 -> ../content-tags.temper.md:111:52  const collector = Quoting.ne <- q"say 'hi ${name}' to ${who}
-47:5 -> ../content-tags.temper.md:111:52  { <- q"say 'hi ${name}' to ${who}
-48:7 -> ../content-tags.temper.md:111:54  collector.append("say 'hi ") <- say 'hi ${name}' to ${who}!"
-49:7 -> ../content-tags.temper.md:111:64  collector.append(QuoteEscape <- name}' to ${who}!" }
-50:7 -> ../content-tags.temper.md:111:69  collector.append("' to "); <- ' to ${who}!" }
-51:7 -> ../content-tags.temper.md:111:76  collector.append(TextEscaper <- who}!" }
-52:7 -> ../content-tags.temper.md:111:80  Quoting.enact(new Mark("bang <- !" }
-54:5 -> ../content-tags.temper.md:111:82  return Quoting.fromCollector <-  }
-58:1 -> ../content-tags.temper.md:114:5  /** <- let branch(c: Boolean, x: St
-63:1 -> ../content-tags.temper.md:114:5  function branch(c, x) { <- let branch(c: Boolean, x: St
-63:10 -> ../content-tags.temper.md:114:9 (branch)  branch(c, x) { <- branch(c: Boolean, x: String
-63:16 -> ../content-tags.temper.md:114:5  (c, x) { <- let branch(c: Boolean, x: St
-64:3 -> ../content-tags.temper.md:115:7  { <- q"""
-65:5 -> ../content-tags.temper.md:115:7  const collector = Quoting.ne <- q"""
-66:5 -> ../content-tags.temper.md:116:8  { <- ${x}
-67:7 -> ../content-tags.temper.md:116:10  collector.append(TextEscaper <- x}
-68:7 -> ../content-tags.temper.md:117:8  if (c) { <- if (c) {
-69:9 -> ../content-tags.temper.md:118:10  collector.append("''"); <- ''
-71:7 -> ../content-tags.temper.md:120:8  collector.append(" '"); <-  '${x}'
-72:7 -> ../content-tags.temper.md:120:12  collector.append(QuoteEscape <- x}'
-73:7 -> ../content-tags.temper.md:120:14  collector.append("'"); <- '
-75:5 -> ../content-tags.temper.md:121:5  return Quoting.fromCollector <- }
-79:1 -> ../content-tags.temper.md:125:5  /** <- let each(xs: List<String>):
-83:1 -> ../content-tags.temper.md:125:5  function each(xs) { <- let each(xs: List<String>):
-83:10 -> ../content-tags.temper.md:125:9 (each)  each(xs) { <- each(xs: List<String>): Stri
-83:14 -> ../content-tags.temper.md:125:5  (xs) { <- let each(xs: List<String>):
-84:3 -> ../content-tags.temper.md:126:7  { <- q"""
-85:5 -> ../content-tags.temper.md:126:7  const collector = Quoting.ne <- q"""
-86:5 -> ../content-tags.temper.md:127:8  { <- for (let x of xs) {
-87:7 -> ../content-tags.temper.md:127:8  { <- for (let x of xs) {
-88:9 -> ../content-tags.temper.md:127:8  const length = xs.length; <- for (let x of xs) {
-89:9 -> ../content-tags.temper.md:127:8  let i = 0; <- for (let x of xs) {
-90:9 -> ../content-tags.temper.md:127:8  while (i < length) { <- for (let x of xs) {
-91:11 -> ../content-tags.temper.md:127:8  const x = listedGet(/** @typ <- for (let x of xs) {
-92:11 -> ../content-tags.temper.md:127:8  i = (i + 1) | 0; <- for (let x of xs) {
-93:11 -> ../content-tags.temper.md:128:10  collector.append("'"); <- '${x}' ${x};
-94:11 -> ../content-tags.temper.md:128:13  collector.append(QuoteEscape <- x}' ${x};
-95:11 -> ../content-tags.temper.md:128:15  collector.append("' "); <- ' ${x};
-96:11 -> ../content-tags.temper.md:128:19  collector.append(TextEscaper <- x};
-97:11 -> ../content-tags.temper.md:128:21  collector.append(";"); <- ;
-101:5 -> ../content-tags.temper.md:130:5  return Quoting.fromCollector <- }
-105:1 -> ../content-tags.temper.md:132:5  /** <- let counted(n: Int, x: Strin
-110:1 -> ../content-tags.temper.md:132:5  function counted(n, x) { <- let counted(n: Int, x: Strin
-110:10 -> ../content-tags.temper.md:132:9 (counted)  counted(n, x) { <- counted(n: Int, x: String):
-110:17 -> ../content-tags.temper.md:132:5  (n, x) { <- let counted(n: Int, x: Strin
-111:3 -> ../content-tags.temper.md:133:7  { <- q"""
-112:5 -> ../content-tags.temper.md:133:7  const collector = Quoting.ne <- q"""
-113:5 -> ../content-tags.temper.md:134:8  { <- var i = 0;
-114:7 -> ../content-tags.temper.md:134:8  let i = 0; <- var i = 0;
-115:7 -> ../content-tags.temper.md:135:8  while (i < n) { <- while (i < n) {
-116:9 -> ../content-tags.temper.md:136:10  i = (i + 1) | 0; <- i += 1;
-117:9 -> ../content-tags.temper.md:137:10  if (i === 2) { <- if (i == 2) { continue; }
-118:11 -> ../content-tags.temper.md:137:24  continue; <- continue; }
-120:9 -> ../content-tags.temper.md:138:10  collector.append("'"); <- '${x}'
-121:9 -> ../content-tags.temper.md:138:13  collector.append(QuoteEscape <- x}'
-122:9 -> ../content-tags.temper.md:138:15  collector.append("'"); <- '
-123:9 -> ../content-tags.temper.md:139:10  if (i === 4) { <- if (i == 4) { break; }
-124:11 -> ../content-tags.temper.md:139:24  break; <- break; }
-126:9 -> ../content-tags.temper.md:140:12  collector.append(TextEscaper <- x},
-127:9 -> ../content-tags.temper.md:140:14  collector.append(","); <- ,
-130:5 -> ../content-tags.temper.md:142:5  return Quoting.fromCollector <- }
-134:1 -> ../content-tags.temper.md:145:5  /** <- let attribute(c: Boolean, x:
-139:1 -> ../content-tags.temper.md:145:5  function attribute(c, x) { <- let attribute(c: Boolean, x:
-139:10 -> ../content-tags.temper.md:145:9 (attribute)  attribute(c, x) { <- attribute(c: Boolean, x: Str
-139:19 -> ../content-tags.temper.md:145:5  (c, x) { <- let attribute(c: Boolean, x:
-140:3 -> ../content-tags.temper.md:146:7  { <- q"""
-141:5 -> ../content-tags.temper.md:146:7  const collector = Quoting.ne <- q"""
-142:5 -> ../content-tags.temper.md:147:8  { <- a='
-143:7 -> ../content-tags.temper.md:147:8  collector.append("a='"); <- a='
-144:7 -> ../content-tags.temper.md:148:8  if (c) { <- if (c) { return "none"; }
-145:9 -> ../content-tags.temper.md:148:17  return "none"; <- return "none"; }
-147:7 -> ../content-tags.temper.md:149:10  collector.append(QuoteEscape <- x}'
-148:7 -> ../content-tags.temper.md:149:12  collector.append("'"); <- '
-150:5 -> ../content-tags.temper.md:150:5  return Quoting.fromCollector <- }
-154:1 -> ../content-tags.temper.md:153:5  /** <- let opened(xs: List<String>)
-158:1 -> ../content-tags.temper.md:153:5  function opened(xs) { <- let opened(xs: List<String>)
-158:10 -> ../content-tags.temper.md:153:9 (opened)  opened(xs) { <- opened(xs: List<String>): St
-158:16 -> ../content-tags.temper.md:153:5  (xs) { <- let opened(xs: List<String>)
-159:3 -> ../content-tags.temper.md:154:7  { <- q"""
-160:5 -> ../content-tags.temper.md:154:7  const accumulator = new Quot <- q"""
-161:5 -> ../content-tags.temper.md:155:8  { <- for (let x of xs) {
-162:7 -> ../content-tags.temper.md:155:8  { <- for (let x of xs) {
-163:9 -> ../content-tags.temper.md:155:8  const length = xs.length; <- for (let x of xs) {
-164:9 -> ../content-tags.temper.md:155:8  let i = 0; <- for (let x of xs) {
-165:9 -> ../content-tags.temper.md:155:8  while (i < length) { <- for (let x of xs) {
-166:11 -> ../content-tags.temper.md:155:8  const x = listedGet(/** @typ <- for (let x of xs) {
-167:11 -> ../content-tags.temper.md:155:8  i = (i + 1) | 0; <- for (let x of xs) {
-168:11 -> ../content-tags.temper.md:156:10  accumulator.appendSafe("'"); <- '${x}
-169:11 -> ../content-tags.temper.md:156:13  accumulator.append(x); <- x}
-173:5 -> ../content-tags.temper.md:158:5  return accumulator.accumulat <- }
+3:1 -> ../content-tags.temper.md:29:5  /** <- let ignore(problem: String,
+7:1 -> ../content-tags.temper.md:29:5  function ignore(problem, isE <- let ignore(problem: String,
+7:10 -> ../content-tags.temper.md:29:9 (ignore)  ignore(problem, isError) { <- ignore(problem: String, isEr
+7:16 -> ../content-tags.temper.md:29:5  (problem, isError) { <- let ignore(problem: String,
+8:3 -> ../content-tags.temper.md:29:59  if (isError) { <- if (isError) { console.log(p
+9:5 -> ../content-tags.temper.md:29:74  console.log(problem); <- console.log(problem); } }
+13:1 -> ../content-tags.temper.md:30:5  /** <- export let propagateOver(
+21:1 -> ../content-tags.temper.md:30:5  export function propagateOve <- export let propagateOver(
+21:17 -> ../content-tags.temper.md:30:16 (propagateOver)  propagateOver(p, before, kno <- propagateOver(
+21:30 -> ../content-tags.temper.md:30:5  (p, before, known, same, cal <- export let propagateOver(
+22:3 -> ../content-tags.temper.md:37:7  if (known == null) { <- if (known == null) { return
+23:5 -> ../content-tags.temper.md:37:28  return new After(Object.free <- return new After([], before)
+25:3 -> ../content-tags.temper.md:38:7  if (known === "!") { <- if (known == "!") { return n
+26:5 -> ../content-tags.temper.md:38:27  return new After(Object.free <- return new After([new EventP
+28:3 -> ../content-tags.temper.md:39:7  const angles = stringSplit(k <- let angles = known.split("<"
+29:3 -> ../content-tags.temper.md:40:7  if (angles > 1) { <- if (angles > 1) { callout("a
+30:5 -> ../content-tags.temper.md:40:25  callout("angle bracket in fi <- callout("angle bracket in fi
+32:3 -> ../content-tags.temper.md:41:7  if (!same(before, before)) { <- if (!same(before, before)) {
+33:5 -> ../content-tags.temper.md:41:36  callout("states differ from <- callout("states differ from
+35:3 -> ../content-tags.temper.md:42:7  const quotes = (stringSplit( <- let quotes = known.split(p.q
+36:3 -> ../content-tags.temper.md:43:7  return new After(Object.free <- new After([new AppendParseEf
+39:1 -> ../content-tags.temper.md:112:5  /** <- let greet(name: String, who:
+44:1 -> ../content-tags.temper.md:112:5  function greet(name, who) { <- let greet(name: String, who:
+44:10 -> ../content-tags.temper.md:112:9 (greet)  greet(name, who) { <- greet(name: String, who: Str
+44:15 -> ../content-tags.temper.md:112:5  (name, who) { <- let greet(name: String, who:
+45:3 -> ../content-tags.temper.md:112:52  { <- q"say 'hi ${name}' to ${who}
+46:5 -> ../content-tags.temper.md:112:52  const collector = Quoting.ne <- q"say 'hi ${name}' to ${who}
+47:5 -> ../content-tags.temper.md:112:52  { <- q"say 'hi ${name}' to ${who}
+48:7 -> ../content-tags.temper.md:112:54  collector.append("say 'hi ") <- say 'hi ${name}' to ${who}!"
+49:7 -> ../content-tags.temper.md:112:64  collector.append(QuoteEscape <- name}' to ${who}!" }
+50:7 -> ../content-tags.temper.md:112:69  collector.append("' to "); <- ' to ${who}!" }
+51:7 -> ../content-tags.temper.md:112:76  collector.append(TextEscaper <- who}!" }
+52:7 -> ../content-tags.temper.md:112:80  Quoting.enact(new Mark("bang <- !" }
+54:5 -> ../content-tags.temper.md:112:82  return Quoting.fromCollector <-  }
+58:1 -> ../content-tags.temper.md:115:5  /** <- let branch(c: Boolean, x: St
+63:1 -> ../content-tags.temper.md:115:5  function branch(c, x) { <- let branch(c: Boolean, x: St
+63:10 -> ../content-tags.temper.md:115:9 (branch)  branch(c, x) { <- branch(c: Boolean, x: String
+63:16 -> ../content-tags.temper.md:115:5  (c, x) { <- let branch(c: Boolean, x: St
+64:3 -> ../content-tags.temper.md:116:7  { <- q"""
+65:5 -> ../content-tags.temper.md:116:7  const collector = Quoting.ne <- q"""
+66:5 -> ../content-tags.temper.md:117:8  { <- ${x}
+67:7 -> ../content-tags.temper.md:117:10  collector.append(TextEscaper <- x}
+68:7 -> ../content-tags.temper.md:118:8  if (c) { <- if (c) {
+69:9 -> ../content-tags.temper.md:119:10  collector.append("''"); <- ''
+71:7 -> ../content-tags.temper.md:121:8  collector.append(" '"); <-  '${x}'
+72:7 -> ../content-tags.temper.md:121:12  collector.append(QuoteEscape <- x}'
+73:7 -> ../content-tags.temper.md:121:14  collector.append("'"); <- '
+75:5 -> ../content-tags.temper.md:122:5  return Quoting.fromCollector <- }
+79:1 -> ../content-tags.temper.md:126:5  /** <- let each(xs: List<String>):
+83:1 -> ../content-tags.temper.md:126:5  function each(xs) { <- let each(xs: List<String>):
+83:10 -> ../content-tags.temper.md:126:9 (each)  each(xs) { <- each(xs: List<String>): Stri
+83:14 -> ../content-tags.temper.md:126:5  (xs) { <- let each(xs: List<String>):
+84:3 -> ../content-tags.temper.md:127:7  { <- q"""
+85:5 -> ../content-tags.temper.md:127:7  const collector = Quoting.ne <- q"""
+86:5 -> ../content-tags.temper.md:128:8  { <- for (let x of xs) {
+87:7 -> ../content-tags.temper.md:128:8  { <- for (let x of xs) {
+88:9 -> ../content-tags.temper.md:128:8  const length = xs.length; <- for (let x of xs) {
+89:9 -> ../content-tags.temper.md:128:8  let i = 0; <- for (let x of xs) {
+90:9 -> ../content-tags.temper.md:128:8  while (i < length) { <- for (let x of xs) {
+91:11 -> ../content-tags.temper.md:128:8  const x = listedGet(/** @typ <- for (let x of xs) {
+92:11 -> ../content-tags.temper.md:128:8  i = (i + 1) | 0; <- for (let x of xs) {
+93:11 -> ../content-tags.temper.md:129:10  collector.append("'"); <- '${x}' ${x};
+94:11 -> ../content-tags.temper.md:129:13  collector.append(QuoteEscape <- x}' ${x};
+95:11 -> ../content-tags.temper.md:129:15  collector.append("' "); <- ' ${x};
+96:11 -> ../content-tags.temper.md:129:19  collector.append(TextEscaper <- x};
+97:11 -> ../content-tags.temper.md:129:21  collector.append(";"); <- ;
+101:5 -> ../content-tags.temper.md:131:5  return Quoting.fromCollector <- }
+105:1 -> ../content-tags.temper.md:133:5  /** <- let counted(n: Int, x: Strin
+110:1 -> ../content-tags.temper.md:133:5  function counted(n, x) { <- let counted(n: Int, x: Strin
+110:10 -> ../content-tags.temper.md:133:9 (counted)  counted(n, x) { <- counted(n: Int, x: String):
+110:17 -> ../content-tags.temper.md:133:5  (n, x) { <- let counted(n: Int, x: Strin
+111:3 -> ../content-tags.temper.md:134:7  { <- q"""
+112:5 -> ../content-tags.temper.md:134:7  const collector = Quoting.ne <- q"""
+113:5 -> ../content-tags.temper.md:135:8  { <- var i = 0;
+114:7 -> ../content-tags.temper.md:135:8  let i = 0; <- var i = 0;
+115:7 -> ../content-tags.temper.md:136:8  while (i < n) { <- while (i < n) {
+116:9 -> ../content-tags.temper.md:137:10  i = (i + 1) | 0; <- i += 1;
+117:9 -> ../content-tags.temper.md:138:10  if (i === 2) { <- if (i == 2) { continue; }
+118:11 -> ../content-tags.temper.md:138:24  continue; <- continue; }
+120:9 -> ../content-tags.temper.md:139:10  collector.append("'"); <- '${x}'
+121:9 -> ../content-tags.temper.md:139:13  collector.append(QuoteEscape <- x}'
+122:9 -> ../content-tags.temper.md:139:15  collector.append("'"); <- '
+123:9 -> ../content-tags.temper.md:140:10  if (i === 4) { <- if (i == 4) { break; }
+124:11 -> ../content-tags.temper.md:140:24  break; <- break; }
+126:9 -> ../content-tags.temper.md:141:12  collector.append(TextEscaper <- x},
+127:9 -> ../content-tags.temper.md:141:14  collector.append(","); <- ,
+130:5 -> ../content-tags.temper.md:143:5  return Quoting.fromCollector <- }
+134:1 -> ../content-tags.temper.md:146:5  /** <- let attribute(c: Boolean, x:
+139:1 -> ../content-tags.temper.md:146:5  function attribute(c, x) { <- let attribute(c: Boolean, x:
+139:10 -> ../content-tags.temper.md:146:9 (attribute)  attribute(c, x) { <- attribute(c: Boolean, x: Str
+139:19 -> ../content-tags.temper.md:146:5  (c, x) { <- let attribute(c: Boolean, x:
+140:3 -> ../content-tags.temper.md:147:7  { <- q"""
+141:5 -> ../content-tags.temper.md:147:7  const collector = Quoting.ne <- q"""
+142:5 -> ../content-tags.temper.md:148:8  { <- a='
+143:7 -> ../content-tags.temper.md:148:8  collector.append("a='"); <- a='
+144:7 -> ../content-tags.temper.md:149:8  if (c) { <- if (c) { return "none"; }
+145:9 -> ../content-tags.temper.md:149:17  return "none"; <- return "none"; }
+147:7 -> ../content-tags.temper.md:150:10  collector.append(QuoteEscape <- x}'
+148:7 -> ../content-tags.temper.md:150:12  collector.append("'"); <- '
+150:5 -> ../content-tags.temper.md:151:5  return Quoting.fromCollector <- }
+154:1 -> ../content-tags.temper.md:154:5  /** <- let opened(xs: List<String>)
+158:1 -> ../content-tags.temper.md:154:5  function opened(xs) { <- let opened(xs: List<String>)
+158:10 -> ../content-tags.temper.md:154:9 (opened)  opened(xs) { <- opened(xs: List<String>): St
+158:16 -> ../content-tags.temper.md:154:5  (xs) { <- let opened(xs: List<String>)
+159:3 -> ../content-tags.temper.md:155:7  { <- q"""
+160:5 -> ../content-tags.temper.md:155:7  const accumulator = new Quot <- q"""
+161:5 -> ../content-tags.temper.md:156:8  { <- for (let x of xs) {
+162:7 -> ../content-tags.temper.md:156:8  { <- for (let x of xs) {
+163:9 -> ../content-tags.temper.md:156:8  const length = xs.length; <- for (let x of xs) {
+164:9 -> ../content-tags.temper.md:156:8  let i = 0; <- for (let x of xs) {
+165:9 -> ../content-tags.temper.md:156:8  while (i < length) { <- for (let x of xs) {
+166:11 -> ../content-tags.temper.md:156:8  const x = listedGet(/** @typ <- for (let x of xs) {
+167:11 -> ../content-tags.temper.md:156:8  i = (i + 1) | 0; <- for (let x of xs) {
+168:11 -> ../content-tags.temper.md:157:10  accumulator.appendSafe("'"); <- '${x}
+169:11 -> ../content-tags.temper.md:157:13  accumulator.append(x); <- x}
+173:5 -> ../content-tags.temper.md:159:5  return accumulator.accumulat <- }
 177:1 -> ../content-tags.temper.md:24:5  export class Mark extends ty <- export class Mark(public lab
 177:14 -> ../content-tags.temper.md:24:18 (Mark)  Mark extends type() { <- Mark(public label: String) {
 177:18 -> ../content-tags.temper.md:24:5   extends type() { <- export class Mark(public lab
@@ -126,22 +126,22 @@
 187:3 -> ../content-tags.temper.md:24:30  /** @returns {string} */ <- label: String) {}
 188:3 -> ../content-tags.temper.md:24:30  get label() { <- label: String) {}
 188:7 -> ../content-tags.temper.md:24:30 (label)  label() { <- label: String) {}
-193:1 -> ../content-tags.temper.md:67:5  export class Buffer extends <- export class Buffer {
-193:14 -> ../content-tags.temper.md:67:18 (Buffer)  Buffer extends type() { <- Buffer {
-193:20 -> ../content-tags.temper.md:67:5   extends type() { <- export class Buffer {
-194:3 -> ../content-tags.temper.md:68:15  /** @type {string[]} */ <- sb: StringBuilder = new Stri
-195:3 -> ../content-tags.temper.md:68:15  #sb; <- sb: StringBuilder = new Stri
-197:3 -> ../content-tags.temper.md:67:5  constructor() { <- export class Buffer {
-199:5 -> ../content-tags.temper.md:68:15  this.#sb = [""]; <- sb: StringBuilder = new Stri
-202:3 -> ../content-tags.temper.md:69:14  /** @param {string} x */ <- append(x: String): Void { sb
-203:3 -> ../content-tags.temper.md:69:14 (append)  append(x) { <- append(x: String): Void { sb
-204:5 -> ../content-tags.temper.md:69:40  this.#sb[0] += x; <- sb.append(x) }
-207:3 -> ../content-tags.temper.md:70:14  /** @param {Mark} m */ <- mark(m: Mark): Void { sb.app
-208:3 -> ../content-tags.temper.md:70:14 (mark)  mark(m) { <- mark(m: Mark): Void { sb.app
-209:5 -> ../content-tags.temper.md:70:36  this.#sb[0] += `{${m.label}} <- sb.append("{${m.label}}") }
-212:3 -> ../content-tags.temper.md:71:14  /** @returns {string} */ <- toString(): String { sb.toSt
-213:3 -> ../content-tags.temper.md:71:14 (toString)  toString() { <- toString(): String { sb.toSt
-214:5 -> ../content-tags.temper.md:71:35  return this.#sb[0]; <- sb.toString() }
+193:1 -> ../content-tags.temper.md:68:5  export class Buffer extends <- export class Buffer {
+193:14 -> ../content-tags.temper.md:68:18 (Buffer)  Buffer extends type() { <- Buffer {
+193:20 -> ../content-tags.temper.md:68:5   extends type() { <- export class Buffer {
+194:3 -> ../content-tags.temper.md:69:15  /** @type {string[]} */ <- sb: StringBuilder = new Stri
+195:3 -> ../content-tags.temper.md:69:15  #sb; <- sb: StringBuilder = new Stri
+197:3 -> ../content-tags.temper.md:68:5  constructor() { <- export class Buffer {
+199:5 -> ../content-tags.temper.md:69:15  this.#sb = [""]; <- sb: StringBuilder = new Stri
+202:3 -> ../content-tags.temper.md:70:14  /** @param {string} x */ <- append(x: String): Void { sb
+203:3 -> ../content-tags.temper.md:70:14 (append)  append(x) { <- append(x: String): Void { sb
+204:5 -> ../content-tags.temper.md:70:40  this.#sb[0] += x; <- sb.append(x) }
+207:3 -> ../content-tags.temper.md:71:14  /** @param {Mark} m */ <- mark(m: Mark): Void { sb.app
+208:3 -> ../content-tags.temper.md:71:14 (mark)  mark(m) { <- mark(m: Mark): Void { sb.app
+209:5 -> ../content-tags.temper.md:71:36  this.#sb[0] += `{${m.label}} <- sb.append("{${m.label}}") }
+212:3 -> ../content-tags.temper.md:72:14  /** @returns {string} */ <- toString(): String { sb.toSt
+213:3 -> ../content-tags.temper.md:72:14 (toString)  toString() { <- toString(): String { sb.toSt
+214:5 -> ../content-tags.temper.md:72:35  return this.#sb[0]; <- sb.toString() }
 218:1 -> ../content-tags.temper.md:17:5  export class Effect extends <- export interface Effect { en
 218:14 -> ../content-tags.temper.md:17:22 (Effect)  Effect extends type() { <- Effect { enactOn(c: Buffer):
 218:20 -> ../content-tags.temper.md:17:5   extends type() { <- export interface Effect { en
@@ -203,152 +203,152 @@
 310:3 -> ../content-tags.temper.md:26:36  /** @returns {string} */ <- quote: String) {}
 311:3 -> ../content-tags.temper.md:26:36  get quote() { <- quote: String) {}
 311:7 -> ../content-tags.temper.md:26:36 (quote)  quote() { <- quote: String) {}
-316:1 -> ../content-tags.temper.md:45:5  export class Escaper extends <- export interface Escaper {
-316:14 -> ../content-tags.temper.md:45:22 (Escaper)  Escaper extends type() { <- Escaper {
-316:21 -> ../content-tags.temper.md:45:5   extends type() { <- export interface Escaper {
-317:3 -> ../content-tags.temper.md:47:7  /** @type {(x: string) => st <- applyString(x: String): Stri
-318:3 -> ../content-tags.temper.md:47:7  applyString = /** @type {any <- applyString(x: String): Stri
-321:1 -> ../content-tags.temper.md:50:21  /** @type {TextEscaper} */ <- instance: TextEscaper = new
-322:1 -> ../content-tags.temper.md:50:21  let TextEscaper$instance; <- instance: TextEscaper = new
-324:1 -> ../content-tags.temper.md:49:5  export class TextEscaper ext <- export class TextEscaper ext
-324:14 -> ../content-tags.temper.md:49:18 (TextEscaper)  TextEscaper extends type(Esc <- TextEscaper extends Escaper
-324:25 -> ../content-tags.temper.md:49:5   extends type(Escaper) { <- export class TextEscaper ext
-325:3 -> ../content-tags.temper.md:50:21  /** @returns {TextEscaper} * <- instance: TextEscaper = new
-326:3 -> ../content-tags.temper.md:50:21  static get instance() { <- instance: TextEscaper = new
-326:14 -> ../content-tags.temper.md:50:21 (instance)  instance() { <- instance: TextEscaper = new
-330:3 -> ../content-tags.temper.md:51:14  /** <- applyString(x: String): Stri
-334:3 -> ../content-tags.temper.md:51:14 (applyString)  applyString(x) { <- applyString(x: String): Stri
-335:5 -> ../content-tags.temper.md:51:47  return `[${x}]`; <- "[${x}]" }
-339:1 -> ../content-tags.temper.md:54:21  /** @type {QuoteEscaper} */ <- instance: QuoteEscaper = new
-340:1 -> ../content-tags.temper.md:54:21  let QuoteEscaper$instance; <- instance: QuoteEscaper = new
-342:1 -> ../content-tags.temper.md:53:5  export class QuoteEscaper ex <- export class QuoteEscaper ex
-342:14 -> ../content-tags.temper.md:53:18 (QuoteEscaper)  QuoteEscaper extends type(Es <- QuoteEscaper extends Escaper
-342:26 -> ../content-tags.temper.md:53:5   extends type(Escaper) { <- export class QuoteEscaper ex
-343:3 -> ../content-tags.temper.md:54:21  /** @returns {QuoteEscaper} <- instance: QuoteEscaper = new
-344:3 -> ../content-tags.temper.md:54:21  static get instance() { <- instance: QuoteEscaper = new
-344:14 -> ../content-tags.temper.md:54:21 (instance)  instance() { <- instance: QuoteEscaper = new
-348:3 -> ../content-tags.temper.md:55:14  /** <- applyString(x: String): Stri
-352:3 -> ../content-tags.temper.md:55:14 (applyString)  applyString(x) { <- applyString(x: String): Stri
-353:5 -> ../content-tags.temper.md:55:47  return `(${x})`; <- "(${x})" }
-357:1 -> ../content-tags.temper.md:58:5  export class Both extends ty <- export class Both(public fir
-357:14 -> ../content-tags.temper.md:58:18 (Both)  Both extends type(Escaper) { <- Both(public first: Escaper,
-357:18 -> ../content-tags.temper.md:58:5   extends type(Escaper) { <- export class Both(public fir
-358:3 -> ../content-tags.temper.md:58:30  /** @type {Escaper} */ <- first: Escaper, public secon
-359:3 -> ../content-tags.temper.md:58:30  #first; <- first: Escaper, public secon
-360:3 -> ../content-tags.temper.md:58:53  /** @type {Escaper} */ <- second: Escaper) extends Esc
-361:3 -> ../content-tags.temper.md:58:53  #second; <- second: Escaper) extends Esc
-371:3 -> ../content-tags.temper.md:58:5  /** <- export class Both(public fir
-375:3 -> ../content-tags.temper.md:58:5  constructor(first, second) { <- export class Both(public fir
-377:5 -> ../content-tags.temper.md:58:30  this.#first = first; <- first: Escaper, public secon
-378:5 -> ../content-tags.temper.md:58:53  this.#second = second; <- second: Escaper) extends Esc
-381:3 -> ../content-tags.temper.md:58:30  /** @returns {Escaper} */ <- first: Escaper, public secon
-382:3 -> ../content-tags.temper.md:58:30  get first() { <- first: Escaper, public secon
-382:7 -> ../content-tags.temper.md:58:30 (first)  first() { <- first: Escaper, public secon
-386:3 -> ../content-tags.temper.md:58:53  /** @returns {Escaper} */ <- second: Escaper) extends Esc
-387:3 -> ../content-tags.temper.md:58:53  get second() { <- second: Escaper) extends Esc
-387:7 -> ../content-tags.temper.md:58:53 (second)  second() { <- second: Escaper) extends Esc
-391:3 -> ../content-tags.temper.md:59:14  /** <- applyString(x: String): Stri
-395:3 -> ../content-tags.temper.md:59:14 (applyString)  applyString(x) { <- applyString(x: String): Stri
-396:5 -> ../content-tags.temper.md:59:47  return this.#second.applyStr <- second.applyString(first.app
-400:1 -> ../content-tags.temper.md:61:5  export class Picker extends <- export class Picker(public s
-400:14 -> ../content-tags.temper.md:61:18 (Picker)  Picker extends type() { <- Picker(public strict: Boolea
-400:20 -> ../content-tags.temper.md:61:5   extends type() { <- export class Picker(public s
-401:3 -> ../content-tags.temper.md:61:32  /** @type {boolean} */ <- strict: Boolean) {
-402:3 -> ../content-tags.temper.md:61:32  #strict; <- strict: Boolean) {
-404:3 -> ../content-tags.temper.md:61:5  /** @param {boolean} strict <- export class Picker(public s
-405:3 -> ../content-tags.temper.md:61:5  constructor(strict) { <- export class Picker(public s
-407:5 -> ../content-tags.temper.md:61:32  this.#strict = strict; <- strict: Boolean) {
-410:3 -> ../content-tags.temper.md:61:32  /** @returns {boolean} */ <- strict: Boolean) {
-411:3 -> ../content-tags.temper.md:61:32  get strict() { <- strict: Boolean) {
-411:7 -> ../content-tags.temper.md:61:32 (strict)  strict() { <- strict: Boolean) {
-415:3 -> ../content-tags.temper.md:62:14  /** <- escaperFor(inQuote: Boolean,
-420:3 -> ../content-tags.temper.md:62:14 (escaperFor)  escaperFor(inQuote, callout) <- escaperFor(inQuote: Boolean,
-421:5 -> ../content-tags.temper.md:63:9  if (this.#strict && inQuote) <- if (strict && inQuote) { cal
-422:7 -> ../content-tags.temper.md:63:34  callout("a value in quotes", <- callout("a value in quotes",
-424:5 -> ../content-tags.temper.md:64:9  if (inQuote) { <- if (inQuote) { new Both(Text
-425:7 -> ../content-tags.temper.md:64:24  return new Both(TextEscaper. <- new Both(TextEscaper.instanc
-427:7 -> ../content-tags.temper.md:64:87  return TextEscaper.instance; <- TextEscaper.instance }
-432:1 -> ../content-tags.temper.md:73:5  export class ContextualAutoe <- export interface ContextualA
-432:14 -> ../content-tags.temper.md:73:22 (ContextualAutoescapingAccumulator)  ContextualAutoescapingAccumu <- ContextualAutoescapingAccumu
-432:47 -> ../content-tags.temper.md:73:5   extends type() { <- export interface ContextualA
-433:3 -> ../content-tags.temper.md:74:14  /** @type {string} */ <- get accumulated(): String;
-434:3 -> ../content-tags.temper.md:74:14  accumulated = /** @type {any <- get accumulated(): String;
-437:1 -> ../content-tags.temper.md:76:5  export class Quoting extends <- export class Quoting extends
-437:14 -> ../content-tags.temper.md:76:18 (Quoting)  Quoting extends type(Context <- Quoting extends ContextualAu
-437:21 -> ../content-tags.temper.md:76:5   extends type(ContextualAuto <- export class Quoting extends
-438:3 -> ../content-tags.temper.md:93:18  /** @type {boolean} */ <-  inQuote: Boolean = false;
-439:3 -> ../content-tags.temper.md:93:18  #inQuote; <-  inQuote: Boolean = false;
-440:3 -> ../content-tags.temper.md:94:15  /** @type {Buffer} */ <- collector: Buffer = new Buff
-441:3 -> ../content-tags.temper.md:94:15  #collector; <- collector: Buffer = new Buff
-443:3 -> ../content-tags.temper.md:76:5  constructor() { <- export class Quoting extends
-445:5 -> ../content-tags.temper.md:93:18  this.#inQuote = false; <-  inQuote: Boolean = false;
-446:5 -> ../content-tags.temper.md:94:15  this.#collector = new Buffer <- collector: Buffer = new Buff
-449:3 -> ../content-tags.temper.md:77:21  /** @returns {Buffer} */ <- newCollector(): Buffer { new
-450:3 -> ../content-tags.temper.md:77:21  static newCollector() { <- newCollector(): Buffer { new
-450:10 -> ../content-tags.temper.md:77:21 (newCollector)  newCollector() { <- newCollector(): Buffer { new
-451:5 -> ../content-tags.temper.md:77:46  return new Buffer(); <- new Buffer() }
-454:3 -> ../content-tags.temper.md:78:21  /** @returns {boolean} */ <- initialState(): Boolean { fa
-455:3 -> ../content-tags.temper.md:78:21  static initialState() { <- initialState(): Boolean { fa
-455:10 -> ../content-tags.temper.md:78:21 (initialState)  initialState() { <- initialState(): Boolean { fa
-456:5 -> ../content-tags.temper.md:78:47  return false; <- false }
-459:3 -> ../content-tags.temper.md:79:21  /** @returns {Propagator} */ <- propagator(): Propagator { n
-460:3 -> ../content-tags.temper.md:79:21  static propagator() { <- propagator(): Propagator { n
-460:10 -> ../content-tags.temper.md:79:21 (propagator)  propagator() { <- propagator(): Propagator { n
-461:5 -> ../content-tags.temper.md:79:48  return new Propagator("'"); <- new Propagator("'") }
-464:3 -> ../content-tags.temper.md:80:21  /** @returns {Picker} */ <- picker(): Picker { new Picke
-465:3 -> ../content-tags.temper.md:80:21  static picker() { <- picker(): Picker { new Picke
-465:10 -> ../content-tags.temper.md:80:21 (picker)  picker() { <- picker(): Picker { new Picke
-466:5 -> ../content-tags.temper.md:80:40  return new Picker(false); <- new Picker(false) }
-469:3 -> ../content-tags.temper.md:81:21  /** @returns {(arg0: boolean <- sameStatePredicate(): fn (Bo
-470:3 -> ../content-tags.temper.md:81:21  static sameStatePredicate() <- sameStatePredicate(): fn (Bo
-470:10 -> ../content-tags.temper.md:81:21 (sameStatePredicate)  sameStatePredicate() { <- sameStatePredicate(): fn (Bo
-471:5 -> ../content-tags.temper.md:82:9  return (a, b) => a === b; <- fn (a: Boolean, b: Boolean):
-474:3 -> ../content-tags.temper.md:84:21  /** <- mergeStates(a: Boolean, b: B
-480:3 -> ../content-tags.temper.md:84:21  static mergeStates(a, b, cal <- mergeStates(a: Boolean, b: B
-480:10 -> ../content-tags.temper.md:84:21 (mergeStates)  mergeStates(a, b, callout) { <- mergeStates(a: Boolean, b: B
-481:5 -> ../content-tags.temper.md:85:9  if (a !== b) { <- if (a != b) { callout("branc
-482:7 -> ../content-tags.temper.md:85:23  callout("branches end in dif <- callout("branches end in dif
-484:5 -> ../content-tags.temper.md:86:9  return a; <- a
-487:3 -> ../content-tags.temper.md:88:21  /** <- checkEndState(inQuote: Boole
-491:3 -> ../content-tags.temper.md:88:21  static checkEndState(inQuote <- checkEndState(inQuote: Boole
-491:10 -> ../content-tags.temper.md:88:21 (checkEndState)  checkEndState(inQuote, callo <- checkEndState(inQuote: Boole
-492:5 -> ../content-tags.temper.md:89:9  if (inQuote) { <- if (inQuote) { callout("ends
-493:7 -> ../content-tags.temper.md:89:24  callout("ends inside quotes" <- callout("ends inside quotes"
-497:3 -> ../content-tags.temper.md:91:21  /** <- fromCollector(c: Buffer): St
-501:3 -> ../content-tags.temper.md:91:21  static fromCollector(c) { <- fromCollector(c: Buffer): St
-501:10 -> ../content-tags.temper.md:91:21 (fromCollector)  fromCollector(c) { <- fromCollector(c: Buffer): St
-502:5 -> ../content-tags.temper.md:91:56  return c.toString(); <- c.toString() }
-505:3 -> ../content-tags.temper.md:92:21  /** <- enact(m: Mark, c: Buffer): V
-509:3 -> ../content-tags.temper.md:92:21  static enact(m, c) { <- enact(m: Mark, c: Buffer): V
-509:10 -> ../content-tags.temper.md:92:21 (enact)  enact(m, c) { <- enact(m: Mark, c: Buffer): V
-510:5 -> ../content-tags.temper.md:92:55  c.mark(m); <- c.mark(m) }
-513:3 -> ../content-tags.temper.md:95:14  /** @param {string} x */ <- appendSafe(x: String): Void
-514:3 -> ../content-tags.temper.md:95:14 (appendSafe)  appendSafe(x) { <- appendSafe(x: String): Void
-515:5 -> ../content-tags.temper.md:96:9  const after = propagateOver( <- let after = propagateOver(Qu
-516:5 -> ../content-tags.temper.md:97:9  this.#inQuote = after.stateA <- inQuote = after.stateAfter;
-517:5 -> ../content-tags.temper.md:98:9  { <- for (let e of after.effects)
-518:7 -> ../content-tags.temper.md:98:23  /** @type {readonly Effect[] <- after.effects) { e.enactOn(c
-519:7 -> ../content-tags.temper.md:98:23  const list = after.effects; <- after.effects) { e.enactOn(c
-520:7 -> ../content-tags.temper.md:98:9  const length = list.length; <- for (let e of after.effects)
-521:7 -> ../content-tags.temper.md:98:9  let i = 0; <- for (let e of after.effects)
-522:7 -> ../content-tags.temper.md:98:9  while (i < length) { <- for (let e of after.effects)
-523:9 -> ../content-tags.temper.md:98:9  const e = listedGet(/** @typ <- for (let e of after.effects)
-524:9 -> ../content-tags.temper.md:98:9  i = (i + 1) | 0; <- for (let e of after.effects)
-525:9 -> ../content-tags.temper.md:98:40  e.enactOn(this.#collector); <- e.enactOn(collector); }
-530:3 -> ../content-tags.temper.md:100:14  /** @param {string} x */ <- append(x: String): Void {
-531:3 -> ../content-tags.temper.md:100:14 (append)  append(x) { <- append(x: String): Void {
-532:5 -> ../content-tags.temper.md:101:9  const escaped = Quoting.pick <- let escaped = Quoting.picker
-533:5 -> ../content-tags.temper.md:102:9  this.#collector.append(escap <- collector.append(escaped);
-536:3 -> ../content-tags.temper.md:104:14  /** @returns {string} */ <- get accumulated(): String {
-537:3 -> ../content-tags.temper.md:104:14  get accumulated() { <- get accumulated(): String {
-537:7 -> ../content-tags.temper.md:104:18 (accumulated)  accumulated() { <- accumulated(): String { coll
-538:5 -> ../content-tags.temper.md:104:42  return this.#collector.toStr <- collector.toString() }
-542:1 -> ../content-tags.temper.md:50:21  TextEscaper$instance = new T <- instance: TextEscaper = new
-543:1 -> ../content-tags.temper.md:54:21  QuoteEscaper$instance = new <- instance: QuoteEscaper = new
-544:1 -> ../content-tags.temper.md:112:5  console.log(greet("Ann", "Bo <- console.log(greet("Ann", "Bo
-545:1 -> ../content-tags.temper.md:122:5  console.log(branch(true, "a" <- console.log(branch(true, "a"
-546:1 -> ../content-tags.temper.md:123:5  console.log(branch(false, "b <- console.log(branch(false, "b
-547:1 -> ../content-tags.temper.md:131:5  console.log(each(Object.free <- console.log(each(["c", "d"])
-548:1 -> ../content-tags.temper.md:143:5  console.log(counted(5, "e")) <- console.log(counted(5, "e"))
-549:1 -> ../content-tags.temper.md:151:5  console.log(`${attribute(fal <- console.log("${attribute(fal
-550:1 -> ../content-tags.temper.md:159:5  console.log(opened(Object.fr <- console.log(opened(["g", "h"
+329:1 -> ../content-tags.temper.md:46:5  export class Escaper extends <- export interface Escaper {
+329:14 -> ../content-tags.temper.md:46:22 (Escaper)  Escaper extends type() { <- Escaper {
+329:21 -> ../content-tags.temper.md:46:5   extends type() { <- export interface Escaper {
+330:3 -> ../content-tags.temper.md:48:7  /** @type {(x: string) => st <- applyString(x: String): Stri
+331:3 -> ../content-tags.temper.md:48:7  applyString = /** @type {any <- applyString(x: String): Stri
+334:1 -> ../content-tags.temper.md:51:21  /** @type {TextEscaper} */ <- instance: TextEscaper = new
+335:1 -> ../content-tags.temper.md:51:21  let TextEscaper$instance; <- instance: TextEscaper = new
+337:1 -> ../content-tags.temper.md:50:5  export class TextEscaper ext <- export class TextEscaper ext
+337:14 -> ../content-tags.temper.md:50:18 (TextEscaper)  TextEscaper extends type(Esc <- TextEscaper extends Escaper
+337:25 -> ../content-tags.temper.md:50:5   extends type(Escaper) { <- export class TextEscaper ext
+338:3 -> ../content-tags.temper.md:51:21  /** @returns {TextEscaper} * <- instance: TextEscaper = new
+339:3 -> ../content-tags.temper.md:51:21  static get instance() { <- instance: TextEscaper = new
+339:14 -> ../content-tags.temper.md:51:21 (instance)  instance() { <- instance: TextEscaper = new
+343:3 -> ../content-tags.temper.md:52:14  /** <- applyString(x: String): Stri
+347:3 -> ../content-tags.temper.md:52:14 (applyString)  applyString(x) { <- applyString(x: String): Stri
+348:5 -> ../content-tags.temper.md:52:47  return `[${x}]`; <- "[${x}]" }
+352:1 -> ../content-tags.temper.md:55:21  /** @type {QuoteEscaper} */ <- instance: QuoteEscaper = new
+353:1 -> ../content-tags.temper.md:55:21  let QuoteEscaper$instance; <- instance: QuoteEscaper = new
+355:1 -> ../content-tags.temper.md:54:5  export class QuoteEscaper ex <- export class QuoteEscaper ex
+355:14 -> ../content-tags.temper.md:54:18 (QuoteEscaper)  QuoteEscaper extends type(Es <- QuoteEscaper extends Escaper
+355:26 -> ../content-tags.temper.md:54:5   extends type(Escaper) { <- export class QuoteEscaper ex
+356:3 -> ../content-tags.temper.md:55:21  /** @returns {QuoteEscaper} <- instance: QuoteEscaper = new
+357:3 -> ../content-tags.temper.md:55:21  static get instance() { <- instance: QuoteEscaper = new
+357:14 -> ../content-tags.temper.md:55:21 (instance)  instance() { <- instance: QuoteEscaper = new
+361:3 -> ../content-tags.temper.md:56:14  /** <- applyString(x: String): Stri
+365:3 -> ../content-tags.temper.md:56:14 (applyString)  applyString(x) { <- applyString(x: String): Stri
+366:5 -> ../content-tags.temper.md:56:47  return `(${x})`; <- "(${x})" }
+370:1 -> ../content-tags.temper.md:59:5  export class Both extends ty <- export class Both(public fir
+370:14 -> ../content-tags.temper.md:59:18 (Both)  Both extends type(Escaper) { <- Both(public first: Escaper,
+370:18 -> ../content-tags.temper.md:59:5   extends type(Escaper) { <- export class Both(public fir
+371:3 -> ../content-tags.temper.md:59:30  /** @type {Escaper} */ <- first: Escaper, public secon
+372:3 -> ../content-tags.temper.md:59:30  #first; <- first: Escaper, public secon
+373:3 -> ../content-tags.temper.md:59:53  /** @type {Escaper} */ <- second: Escaper) extends Esc
+374:3 -> ../content-tags.temper.md:59:53  #second; <- second: Escaper) extends Esc
+384:3 -> ../content-tags.temper.md:59:5  /** <- export class Both(public fir
+388:3 -> ../content-tags.temper.md:59:5  constructor(first, second) { <- export class Both(public fir
+390:5 -> ../content-tags.temper.md:59:30  this.#first = first; <- first: Escaper, public secon
+391:5 -> ../content-tags.temper.md:59:53  this.#second = second; <- second: Escaper) extends Esc
+394:3 -> ../content-tags.temper.md:59:30  /** @returns {Escaper} */ <- first: Escaper, public secon
+395:3 -> ../content-tags.temper.md:59:30  get first() { <- first: Escaper, public secon
+395:7 -> ../content-tags.temper.md:59:30 (first)  first() { <- first: Escaper, public secon
+399:3 -> ../content-tags.temper.md:59:53  /** @returns {Escaper} */ <- second: Escaper) extends Esc
+400:3 -> ../content-tags.temper.md:59:53  get second() { <- second: Escaper) extends Esc
+400:7 -> ../content-tags.temper.md:59:53 (second)  second() { <- second: Escaper) extends Esc
+404:3 -> ../content-tags.temper.md:60:14  /** <- applyString(x: String): Stri
+408:3 -> ../content-tags.temper.md:60:14 (applyString)  applyString(x) { <- applyString(x: String): Stri
+409:5 -> ../content-tags.temper.md:60:47  return this.#second.applyStr <- second.applyString(first.app
+413:1 -> ../content-tags.temper.md:62:5  export class Picker extends <- export class Picker(public s
+413:14 -> ../content-tags.temper.md:62:18 (Picker)  Picker extends type() { <- Picker(public strict: Boolea
+413:20 -> ../content-tags.temper.md:62:5   extends type() { <- export class Picker(public s
+414:3 -> ../content-tags.temper.md:62:32  /** @type {boolean} */ <- strict: Boolean) {
+415:3 -> ../content-tags.temper.md:62:32  #strict; <- strict: Boolean) {
+417:3 -> ../content-tags.temper.md:62:5  /** @param {boolean} strict <- export class Picker(public s
+418:3 -> ../content-tags.temper.md:62:5  constructor(strict) { <- export class Picker(public s
+420:5 -> ../content-tags.temper.md:62:32  this.#strict = strict; <- strict: Boolean) {
+423:3 -> ../content-tags.temper.md:62:32  /** @returns {boolean} */ <- strict: Boolean) {
+424:3 -> ../content-tags.temper.md:62:32  get strict() { <- strict: Boolean) {
+424:7 -> ../content-tags.temper.md:62:32 (strict)  strict() { <- strict: Boolean) {
+428:3 -> ../content-tags.temper.md:63:14  /** <- escaperFor(inQuote: Boolean,
+433:3 -> ../content-tags.temper.md:63:14 (escaperFor)  escaperFor(inQuote, callout) <- escaperFor(inQuote: Boolean,
+434:5 -> ../content-tags.temper.md:64:9  if (this.#strict && inQuote) <- if (strict && inQuote) { cal
+435:7 -> ../content-tags.temper.md:64:34  callout("a value in quotes", <- callout("a value in quotes",
+437:5 -> ../content-tags.temper.md:65:9  if (inQuote) { <- if (inQuote) { new Both(Text
+438:7 -> ../content-tags.temper.md:65:24  return new Both(TextEscaper. <- new Both(TextEscaper.instanc
+440:7 -> ../content-tags.temper.md:65:87  return TextEscaper.instance; <- TextEscaper.instance }
+445:1 -> ../content-tags.temper.md:74:5  export class ContextualAutoe <- export interface ContextualA
+445:14 -> ../content-tags.temper.md:74:22 (ContextualAutoescapingAccumulator)  ContextualAutoescapingAccumu <- ContextualAutoescapingAccumu
+445:47 -> ../content-tags.temper.md:74:5   extends type() { <- export interface ContextualA
+446:3 -> ../content-tags.temper.md:75:14  /** @type {string} */ <- get accumulated(): String;
+447:3 -> ../content-tags.temper.md:75:14  accumulated = /** @type {any <- get accumulated(): String;
+450:1 -> ../content-tags.temper.md:77:5  export class Quoting extends <- export class Quoting extends
+450:14 -> ../content-tags.temper.md:77:18 (Quoting)  Quoting extends type(Context <- Quoting extends ContextualAu
+450:21 -> ../content-tags.temper.md:77:5   extends type(ContextualAuto <- export class Quoting extends
+451:3 -> ../content-tags.temper.md:94:18  /** @type {boolean} */ <-  inQuote: Boolean = false;
+452:3 -> ../content-tags.temper.md:94:18  #inQuote; <-  inQuote: Boolean = false;
+453:3 -> ../content-tags.temper.md:95:15  /** @type {Buffer} */ <- collector: Buffer = new Buff
+454:3 -> ../content-tags.temper.md:95:15  #collector; <- collector: Buffer = new Buff
+456:3 -> ../content-tags.temper.md:77:5  constructor() { <- export class Quoting extends
+458:5 -> ../content-tags.temper.md:94:18  this.#inQuote = false; <-  inQuote: Boolean = false;
+459:5 -> ../content-tags.temper.md:95:15  this.#collector = new Buffer <- collector: Buffer = new Buff
+462:3 -> ../content-tags.temper.md:78:21  /** @returns {Buffer} */ <- newCollector(): Buffer { new
+463:3 -> ../content-tags.temper.md:78:21  static newCollector() { <- newCollector(): Buffer { new
+463:10 -> ../content-tags.temper.md:78:21 (newCollector)  newCollector() { <- newCollector(): Buffer { new
+464:5 -> ../content-tags.temper.md:78:46  return new Buffer(); <- new Buffer() }
+467:3 -> ../content-tags.temper.md:79:21  /** @returns {boolean} */ <- initialState(): Boolean { fa
+468:3 -> ../content-tags.temper.md:79:21  static initialState() { <- initialState(): Boolean { fa
+468:10 -> ../content-tags.temper.md:79:21 (initialState)  initialState() { <- initialState(): Boolean { fa
+469:5 -> ../content-tags.temper.md:79:47  return false; <- false }
+472:3 -> ../content-tags.temper.md:80:21  /** @returns {Propagator} */ <- propagator(): Propagator { n
+473:3 -> ../content-tags.temper.md:80:21  static propagator() { <- propagator(): Propagator { n
+473:10 -> ../content-tags.temper.md:80:21 (propagator)  propagator() { <- propagator(): Propagator { n
+474:5 -> ../content-tags.temper.md:80:48  return new Propagator("'"); <- new Propagator("'") }
+477:3 -> ../content-tags.temper.md:81:21  /** @returns {Picker} */ <- picker(): Picker { new Picke
+478:3 -> ../content-tags.temper.md:81:21  static picker() { <- picker(): Picker { new Picke
+478:10 -> ../content-tags.temper.md:81:21 (picker)  picker() { <- picker(): Picker { new Picke
+479:5 -> ../content-tags.temper.md:81:40  return new Picker(false); <- new Picker(false) }
+482:3 -> ../content-tags.temper.md:82:21  /** @returns {SameState} */ <- sameStatePredicate(): SameSt
+483:3 -> ../content-tags.temper.md:82:21  static sameStatePredicate() <- sameStatePredicate(): SameSt
+483:10 -> ../content-tags.temper.md:82:21 (sameStatePredicate)  sameStatePredicate() { <- sameStatePredicate(): SameSt
+484:5 -> ../content-tags.temper.md:83:9  return (a, b) => a === b; <- fn (a: Boolean, b: Boolean):
+487:3 -> ../content-tags.temper.md:85:21  /** <- mergeStates(a: Boolean, b: B
+493:3 -> ../content-tags.temper.md:85:21  static mergeStates(a, b, cal <- mergeStates(a: Boolean, b: B
+493:10 -> ../content-tags.temper.md:85:21 (mergeStates)  mergeStates(a, b, callout) { <- mergeStates(a: Boolean, b: B
+494:5 -> ../content-tags.temper.md:86:9  if (a !== b) { <- if (a != b) { callout("branc
+495:7 -> ../content-tags.temper.md:86:23  callout("branches end in dif <- callout("branches end in dif
+497:5 -> ../content-tags.temper.md:87:9  return a; <- a
+500:3 -> ../content-tags.temper.md:89:21  /** <- checkEndState(inQuote: Boole
+504:3 -> ../content-tags.temper.md:89:21  static checkEndState(inQuote <- checkEndState(inQuote: Boole
+504:10 -> ../content-tags.temper.md:89:21 (checkEndState)  checkEndState(inQuote, callo <- checkEndState(inQuote: Boole
+505:5 -> ../content-tags.temper.md:90:9  if (inQuote) { <- if (inQuote) { callout("ends
+506:7 -> ../content-tags.temper.md:90:24  callout("ends inside quotes" <- callout("ends inside quotes"
+510:3 -> ../content-tags.temper.md:92:21  /** <- fromCollector(c: Buffer): St
+514:3 -> ../content-tags.temper.md:92:21  static fromCollector(c) { <- fromCollector(c: Buffer): St
+514:10 -> ../content-tags.temper.md:92:21 (fromCollector)  fromCollector(c) { <- fromCollector(c: Buffer): St
+515:5 -> ../content-tags.temper.md:92:56  return c.toString(); <- c.toString() }
+518:3 -> ../content-tags.temper.md:93:21  /** <- enact(m: Mark, c: Buffer): V
+522:3 -> ../content-tags.temper.md:93:21  static enact(m, c) { <- enact(m: Mark, c: Buffer): V
+522:10 -> ../content-tags.temper.md:93:21 (enact)  enact(m, c) { <- enact(m: Mark, c: Buffer): V
+523:5 -> ../content-tags.temper.md:93:55  c.mark(m); <- c.mark(m) }
+526:3 -> ../content-tags.temper.md:96:14  /** @param {string} x */ <- appendSafe(x: String): Void
+527:3 -> ../content-tags.temper.md:96:14 (appendSafe)  appendSafe(x) { <- appendSafe(x: String): Void
+528:5 -> ../content-tags.temper.md:97:9  const after = propagateOver( <- let after = propagateOver(Qu
+529:5 -> ../content-tags.temper.md:98:9  this.#inQuote = after.stateA <- inQuote = after.stateAfter;
+530:5 -> ../content-tags.temper.md:99:9  { <- for (let e of after.effects)
+531:7 -> ../content-tags.temper.md:99:23  /** @type {readonly Effect[] <- after.effects) { e.enactOn(c
+532:7 -> ../content-tags.temper.md:99:23  const list = after.effects; <- after.effects) { e.enactOn(c
+533:7 -> ../content-tags.temper.md:99:9  const length = list.length; <- for (let e of after.effects)
+534:7 -> ../content-tags.temper.md:99:9  let i = 0; <- for (let e of after.effects)
+535:7 -> ../content-tags.temper.md:99:9  while (i < length) { <- for (let e of after.effects)
+536:9 -> ../content-tags.temper.md:99:9  const e = listedGet(/** @typ <- for (let e of after.effects)
+537:9 -> ../content-tags.temper.md:99:9  i = (i + 1) | 0; <- for (let e of after.effects)
+538:9 -> ../content-tags.temper.md:99:40  e.enactOn(this.#collector); <- e.enactOn(collector); }
+543:3 -> ../content-tags.temper.md:101:14  /** @param {string} x */ <- append(x: String): Void {
+544:3 -> ../content-tags.temper.md:101:14 (append)  append(x) { <- append(x: String): Void {
+545:5 -> ../content-tags.temper.md:102:9  const escaped = Quoting.pick <- let escaped = Quoting.picker
+546:5 -> ../content-tags.temper.md:103:9  this.#collector.append(escap <- collector.append(escaped);
+549:3 -> ../content-tags.temper.md:105:14  /** @returns {string} */ <- get accumulated(): String {
+550:3 -> ../content-tags.temper.md:105:14  get accumulated() { <- get accumulated(): String {
+550:7 -> ../content-tags.temper.md:105:18 (accumulated)  accumulated() { <- accumulated(): String { coll
+551:5 -> ../content-tags.temper.md:105:42  return this.#collector.toStr <- collector.toString() }
+555:1 -> ../content-tags.temper.md:51:21  TextEscaper$instance = new T <- instance: TextEscaper = new
+556:1 -> ../content-tags.temper.md:55:21  QuoteEscaper$instance = new <- instance: QuoteEscaper = new
+557:1 -> ../content-tags.temper.md:113:5  console.log(greet("Ann", "Bo <- console.log(greet("Ann", "Bo
+558:1 -> ../content-tags.temper.md:123:5  console.log(branch(true, "a" <- console.log(branch(true, "a"
+559:1 -> ../content-tags.temper.md:124:5  console.log(branch(false, "b <- console.log(branch(false, "b
+560:1 -> ../content-tags.temper.md:132:5  console.log(each(Object.free <- console.log(each(["c", "d"])
+561:1 -> ../content-tags.temper.md:144:5  console.log(counted(5, "e")) <- console.log(counted(5, "e"))
+562:1 -> ../content-tags.temper.md:152:5  console.log(`${attribute(fal <- console.log("${attribute(fal
+563:1 -> ../content-tags.temper.md:160:5  console.log(opened(Object.fr <- console.log(opened(["g", "h"

@@ -1,27 +1,33 @@
 tmpl 1 model 1 library `constructor-callbacks` 0.0.0
 
+uses `temper-core`#3 0.0.0-alpha.0.0 {
+  fun interface Mapper#4<T#5, R#6> {
+    method apply#7(item: T#5): R#6;
+  }
+}
+
 module `constructor-callbacks`#0 {
   export class Hi#1<T#2> {
-    let ha#3: fn (T#2): T#2;
-    constructor constructor#4(ha#9: fn (T#2): T#2): Hi#1<T#2> {
-      this.ha#3 = ha#9;
+    let ha#8: Mapper#4<T#2, T#2>;
+    constructor constructor#9(ha#14: Mapper#4<T#2, T#2>): Hi#1<T#2> {
+      this.ha#8 = ha#14;
     }
   }
 
-  export fn makeHi#5<T#6>(ha#10: fn (T#6): T#6): Hi#1<T#6> {
-    return new constructor#4<T#6>(ha#10);
+  export fn makeHi#10<T#11>(ha#15: Mapper#4<T#11, T#11>): Hi#1<T#11> {
+    return new constructor#9<T#11>(ha#15);
   }
 
-  export fn newIntHi#7(j#11: Int32): Hi#1<Int32> {
-    return new constructor#4<Int32>((fn ~fn#12(i#13: Int32): Int32 [j#11] {
-      return %Int32.add(i#13, j#11);
-    }): fn (Int32): Int32);
+  export fn newIntHi#12(j#16: Int32): Hi#1<Int32> {
+    return new constructor#9<Int32>((fn ~fn#17(i#18: Int32): Int32 [j#16] {
+      return %Int32.add(i#18, j#16);
+    }): Mapper#4<Int32, Int32>);
   }
 
-  export fn makeIntHi#8(j#14: Int32): Hi#1<Int32> {
-    return makeHi#5<Int32>((fn ~fn#15(i#16: Int32): Int32 [j#14] {
-      return %Int32.add(i#16, j#14);
-    }): fn (Int32): Int32);
+  export fn makeIntHi#13(j#19: Int32): Hi#1<Int32> {
+    return makeHi#10<Int32>((fn ~fn#20(i#21: Int32): Int32 [j#19] {
+      return %Int32.add(i#21, j#19);
+    }): Mapper#4<Int32, Int32>);
   }
 
   init {}

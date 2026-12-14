@@ -461,8 +461,8 @@ fn std_settles_without_errors() {
 /// before anything else runs, so a step that fails stays failed: stepped
 /// again, it reads `-1` and says it's done, rather than running again.
 /// No Temper program can show it, since a generator's body can't bubble
-/// (rule F4) and `panic()` ends the program on every backend; host code
-/// stepping it again could.
+/// (tmpl's rule F4) and `panic()` ends the program on every backend;
+/// host code stepping it again could.
 #[test]
 fn failed_steps_are_done() {
     with_stack(|| {
@@ -531,7 +531,7 @@ fn reassigned_loop_captures_fail_clearly() {
     with_stack(|| {
         let source = "
     @fun interface Counter(): Int;
-    let drive(body: fn (): SafeGenerator<Empty>): Void { body().nextSafe(); }
+    let drive(body: Supplier<SafeGenerator<Empty>>): Void { body().nextSafe(); }
     drive { (): GeneratorResult<Empty> extends GeneratorFn =>
       let fs = new ListBuilder<Counter>();
       for (var i = 0; i < 2; i += 1) {
@@ -607,14 +607,23 @@ fn constant_divisors_fold_as_typing_does() {
 #[test]
 fn gaps_lists_every_gap() {
     with_stack(|| {
-        // Two generic functions as values, which tmpl has no form for
-        // yet, in two functions, and a function between them that
-        // translates.
+        // Two calls of a local function declared after a statement
+        // between them, which tmpl has no form for yet, in two functions,
+        // and a function between them that translates.
         let source = "
-    export let a(): Void { let x = same; }
+    export let a(): Int {
+      let p(n: Int): Int { q(n) }
+      console.log(\"x\");
+      let q(n: Int): Int { n }
+      p(1)
+    }
     export let b(): Int { 1 }
-    export let c(): Void { let y = same; }
-    export let same<T>(t: T): T { t }
+    export let c(): Int {
+      let p(n: Int): Int { q(n) }
+      console.log(\"x\");
+      let q(n: Int): Int { n }
+      p(1)
+    }
 ";
         let mut library = Library::new();
         library.add_file("gaps.temper.md", source, SourceKind::Markdown);
@@ -627,7 +636,7 @@ fn gaps_lists_every_gap() {
         assert!(
             found
                 .iter()
-                .any(|g| g.at.as_deref().is_some_and(|at| at.contains(":4:"))),
+                .any(|g| g.at.as_deref().is_some_and(|at| at.contains(":10:"))),
             "{found:?}"
         );
         let mut library = Library::new();
@@ -654,8 +663,12 @@ fn gaps_go_past_a_class_not_declared() {
       @connected public f(): Int;
     }
     export let a(): Int { new C(1).x }
-    export let c(): Void { let y = same; }
-    export let same<T>(t: T): T { t }
+    export let c(): Int {
+      let p(n: Int): Int { q(n) }
+      console.log(\"x\");
+      let q(n: Int): Int { n }
+      p(1)
+    }
 ";
         let mut library = Library::new();
         library.add_file("half.temper.md", source, SourceKind::Markdown);
@@ -666,7 +679,32 @@ fn gaps_go_past_a_class_not_declared() {
         let found = gaps(&settled, "half");
         assert_eq!(found[0], first);
         let lines: Vec<&str> = (found.iter()).filter_map(|g| g.at.as_deref()).collect();
-        assert!(lines.iter().any(|at| at.contains(":8:")), "{found:?}");
+        assert!(lines.iter().any(|at| at.contains(":9:")), "{found:?}");
+    });
+}
+
+/// Local functions that call each other with a statement between them,
+/// which tmpl doesn't group, say so, not that a member is called.
+#[test]
+fn local_functions_apart_say_so() {
+    with_stack(|| {
+        let source = "
+    export let f(k: Int): Int {
+      let a(n: Int): Int { if (n <= 0) { 0 } else { b(n - 1) + 1 } }
+      console.log(\"between\");
+      let b(n: Int): Int { a(n) }
+      a(k)
+    }
+";
+        let mut library = Library::new();
+        library.add_file("apart.temper.md", source, SourceKind::Markdown);
+        load_imports(&Sources::standard(), &mut library);
+        let settled = settle(library);
+        let error = to_tmpl(&settled, "apart").unwrap_err();
+        assert_eq!(
+            error.what, "a call of a local function declared after a statement between them",
+            "{error}"
+        );
     });
 }
 
@@ -743,6 +781,44 @@ fn joins_and_sealed_whens() {
     });
 }
 
+/// `@fun export interface` and `export @fun interface` mean the same, in
+/// the short form and the long, as Kotlin Temper takes decorators and
+/// `export` in either order: each an exported `@fun` interface whose
+/// `apply` takes an `Int32` named `x`.
+#[test]
+fn fun_interface_export_either_order() {
+    with_stack(|| {
+        let source = "
+    @fun export interface A(x: Int): Int;
+    export @fun interface B(x: Int): Int;
+    @fun export interface C {
+      apply(x: Int): Int;
+    }
+    export @fun interface D {
+      apply(x: Int): Int;
+    }
+";
+        let program = translate_source("order", source);
+        let written = text::write(&program);
+        for name in ["A", "B", "C", "D"] {
+            let head = format!("  export fun interface {name}#");
+            let at = written
+                .find(&head)
+                .unwrap_or_else(|| panic!("{name}: {written}"));
+            let body = &written[at..];
+            let line = body.lines().nth(1).unwrap_or_default();
+            assert!(
+                line.starts_with("    abstract method apply#"),
+                "{name}: {line}"
+            );
+            assert!(
+                line.contains("(x#") && line.ends_with(": Int32): Int32;"),
+                "{name}: {line}"
+            );
+        }
+    });
+}
+
 /// Generic calls typing reports errors for still translate to tmpl the
 /// validator accepts, as backends run what they can: null alone where a
 /// bare `T` is wanted, which binds `T` to its bound, made nullable (but
@@ -764,7 +840,7 @@ fn generic_call_errors_still_translate() {
     export class Cat extends Animal {}
     export class Box<T>(public item: T) {}
     export let id<T>(x: T): T { x }
-    export let fnj<T>(a: fn (): T, b: fn (): T): T { a() }
+    export let fnj<T>(a: Supplier<T>, b: Supplier<T>): T { a() }
     export let lst<T>(a: List<T>, b: List<T>): T { a[0] }
     export let fd(): Dog { new Dog() }
     export let fc(): Cat { new Cat() }
@@ -797,7 +873,7 @@ fn generic_call_errors_still_translate() {
             "null where an AnyValue is wanted",
             "null where an Int32 is wanted",
             "null where an AnyValue is wanted",
-            "Actual arguments do not match signature: <T extends AnyValue>(fn: T, fn: T) -> T expected [fn: Dog, fn: Dog], but got [fn: Dog, fn: Cat]",
+            "Actual arguments do not match signature: <T extends AnyValue>(Supplier<T>, Supplier<T>) -> T expected [Supplier<Dog>, Supplier<Dog>], but got [Supplier<Dog>, () -> Cat]",
             "Actual arguments do not match signature: <T extends AnyValue>(List<T>, List<T>) -> T expected [List<Dog>, List<Dog>], but got [List<Dog>, List<Cat>]",
             "listT is bound to both Int32 and String, which can't be told apart once joined; give listT explicitly",
             "T is bound to both List<String> and List<Int32>, which can't be told apart once joined; give T explicitly",
@@ -815,6 +891,133 @@ fn generic_call_errors_still_translate() {
         for g in ["g1", "g2", "g3", "g4", "g5", "g6"] {
             assert!(written.contains(&format!("{g}#")), "{g}: {written}");
         }
+    });
+}
+
+/// `Check(f)` converts a function value to the `@fun` interface
+/// `Check`: a value of another interface with the same signature through
+/// `fromFun` and `toFun`, a reference or literal by taking `Check` as its
+/// type, and a generic interface's with its type arguments solved, core's
+/// too, as `Predicate`. A literal wider than `apply` takes `apply`'s
+/// types, and a reference or value whose signature only fits gets an
+/// adapter literal.
+#[test]
+fn fun_interface_conversions() {
+    with_stack(|| {
+        let source = "
+    @fun export interface Pred(x: Int): Boolean;
+    @fun export interface Check(y: Int): Boolean;
+    @fun export interface Mapper<A, B>(a: A): B;
+    export let isPos(x: Int): Boolean { x > 0 }
+    export let p: Pred = isPos;
+    export let c1: Check = Check(p);
+    export let c2: Check = Check(isPos);
+    export let c3: Check = Check(fn (y) { y > 1 });
+    export let m1: Mapper<Int, Boolean> = Mapper(p);
+    export let m2 = Mapper<Int, Boolean>(c1);
+    export let q1: Predicate<Int> = Predicate(p);
+    export let q2 = Predicate(c1);
+";
+        let program = translate_source("conversions", source);
+        let written = text::write(&program);
+        assert!(written.contains("(toFun((fromFun(p#"), "{written}");
+        assert!(!written.contains("new"), "{written}");
+        assert_eq!(written.matches("toFun").count(), 5, "{written}");
+        // A literal whose parameter is wider than `apply`'s takes
+        // `apply`'s, so its body widens what it reads, with no adapter.
+        let source = "
+    @fun export interface Str1(x: String): Boolean;
+    export let anyS(a: AnyValue): Boolean { true }
+    export let take(s: Str1): Boolean { s(\"a\") }
+    export let t = take(fn (a: AnyValue): Boolean { anyS(a) });
+";
+        let program = translate_source("wide_literal", source);
+        let written = text::write(&program);
+        assert!(written.contains("fn#"), "{written}");
+        assert!(written.contains("(a#"), "{written}");
+        assert!(written.contains(": String)"), "{written}");
+        // A reference or another value whose signature only fits gets an
+        // adapter: a literal of the wanted signature that calls the
+        // function, or the value, kept in a local first, widening what it
+        // passes (`Int32` to `Int32?`) and what it gives back.
+        let source = "
+    @fun export interface Pred(x: Int): Boolean;
+    @fun export interface Wide(x: Int): AnyValue;
+    @fun export interface Loose(x: Int?): Int;
+    export let isPos(x: Int): Boolean { x > 0 }
+    export let orZero(x: Int?): Int { x ?? 0 }
+    export let p: Pred = isPos;
+    export let w: Wide = Wide(p);
+    export let r: Wide = isPos;
+    export let o: Pred = isPos;
+    export let l: Mapper<Int, Int> = orZero;
+";
+        let program = translate_source("adapters", source);
+        let written = text::write(&program);
+        // `w`: the value in a local, then a literal calling it.
+        assert!(written.contains("init w#"), "{written}");
+        let w = &written[written.find("init w#").unwrap()..];
+        let w = &w[..w.find("init r#").unwrap()];
+        assert!(
+            w.contains("let ~f#") && w.contains("fn ~fn#") && w.contains("(~f#"),
+            "{w}"
+        );
+        assert!(w.contains("upcast"), "{w}");
+        // `r`: a literal calling `isPos` itself, no local.
+        let r = &written[written.find("init r#").unwrap()..];
+        let r = &r[..r.find("init o#").unwrap()];
+        assert!(
+            r.contains("fn ~fn#") && r.contains("isPos#") && !r.contains("let ~f#"),
+            "{r}"
+        );
+        // `l`: its argument as an `Int32?`.
+        let l = &written[written.find("init l#").unwrap()..];
+        assert!(l.contains("orZero#") && l.contains("asNullable"), "{l}");
+        assert!(!written.contains("toFun"), "{written}");
+    });
+}
+
+/// A function literal where no function is wanted, typed or not, alone
+/// or as a branch joined with a `@fun` interface's value, is a mismatch
+/// error, and the build still translates and validates: no bare function
+/// type reaches tmpl as a value of another type.
+#[test]
+fn function_literals_where_no_function_is_wanted() {
+    with_stack(|| {
+        let source = "
+    export let f(v: Mapper<Int, Int>?, c: Boolean, g: Mapper<Int, Int>): Void {
+      let u1: Int = v ?? fn (x) { x };
+      let u2: Int = if (c) { g } else { fn (x) { x } };
+      let u3: Int = fn (x) { x };
+      let t1: Int = v ?? fn (x: Int): Int { x };
+      let t2: Int = if (c) { g } else { fn (x: Int): Int { x } };
+    }
+";
+        let (_, errors) = translate_with_errors("unwanted_literals", source);
+        let fun = "a function of AnyValue returning AnyValue";
+        let typed = "a function of Int32 returning Int32";
+        let expected = [
+            format!("Cannot assign to Int32 from {fun}"),
+            "Cannot assign to Int32 from Mapper<Int32, Int32>".to_string(),
+            "Cannot assign to Int32 from Mapper<Int32, Int32>".to_string(),
+            format!("Cannot assign to Int32 from {fun}"),
+            format!("Cannot assign to Int32 from {fun}"),
+            format!("Cannot assign to Int32 from {typed}"),
+            "Cannot assign to Int32 from Mapper<Int32, Int32>".to_string(),
+            "Cannot assign to Int32 from Mapper<Int32, Int32>".to_string(),
+            format!("Cannot assign to Int32 from {typed}"),
+        ];
+        assert_eq!(errors, expected);
+        // With no type wanted, the literal is asked for an interface.
+        let source = "
+    export let h(c: Boolean, g: Mapper<Int, Int>): Void {
+      let w = if (c) { g } else { fn (x) { x } };
+    }
+";
+        let (_, errors) = translate_with_errors("unwanted_literal_join", source);
+        let wanted = "A function literal needs a @fun interface type here: give it one, \
+                      as in `let p: Predicate<Int> = …`";
+        assert_eq!(errors, [wanted]);
     });
 }
 

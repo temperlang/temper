@@ -31,7 +31,7 @@
 //! [`settle`] settles a library at once; [`Incremental`] settles one that
 //! grows a round at a time, as a REPL session's does.
 
-use crate::builtins::Builtin;
+use crate::builtins::{Builtin, Macro};
 use crate::core;
 use crate::engine::{Engine, ItemId, Next};
 use crate::extensions::StaticExtension;
@@ -183,6 +183,7 @@ impl Settle {
             round_nodes: 0,
             repl_scopes: HashSet::new(),
             repl_tests: false,
+            repl_prelude: None,
             step: 0,
             #[cfg(debug_assertions)]
             reads: Vec::new(),
@@ -373,6 +374,8 @@ pub(crate) struct Settle {
     /// Whether the REPL input this round settles may declare tests
     /// ([`Incremental::allow_tests`]); else a test there is an error.
     pub(crate) repl_tests: bool,
+    /// The scope of the REPL's own functions ([`Incremental::set_repl_prelude`]).
+    pub(crate) repl_prelude: Option<ScopeId>,
     /// The current step, for the debug check.
     step: u64,
     #[cfg(debug_assertions)]
@@ -598,6 +601,7 @@ impl Settle {
                     return Ok(());
                 }
                 NodeKind::Let | NodeKind::Class => {
+                    self.expand_fn_init(statement, scope, forced)?;
                     self.declare(statement, scope);
                     self.visit(statement, scope);
                     return Ok(());
@@ -648,6 +652,49 @@ impl Settle {
                 }
             }
         }
+    }
+
+    /// Expands the `fn` literal that initializes a `let`, before its name
+    /// is declared. An untyped one, `let f = fn (…) { … }`, then has the
+    /// form `let f(…) { … }` gives and declares a function as that does
+    /// ([`core::declared_fn`], F6 `literals-in-lets`), visible all through
+    /// its block; a typed one's name is visible from its literal on
+    /// ([`Self::declare`]).
+    fn expand_fn_init(
+        &mut self,
+        let_node: NodeId,
+        scope: ScopeId,
+        forced: bool,
+    ) -> Result<(), Fact> {
+        let tree = &self.lib.tree;
+        if tree.kind(let_node) != NodeKind::Let || tree.data(let_node) & core::LET_VAR != 0 {
+            return Ok(());
+        }
+        let Some(init) = core::let_parts(tree, let_node).2 else {
+            return Ok(());
+        };
+        let callee = match tree.children(init).first() {
+            Some(&c)
+                if tree.kind(init) == NodeKind::Call && tree.kind(c) == NodeKind::RightName =>
+            {
+                c
+            }
+            _ => return Ok(()),
+        };
+        let fn_macro = Builtin::Macro(Macro::Fn);
+        let name = self.lib.name(callee).unwrap();
+        if self.lib.names.get(name) != fn_macro.name() {
+            return Ok(());
+        }
+        match self.lookup(scope, name, callee, true, forced) {
+            Lookup::Wait(s) => return Err(Fact::ScopeComplete(s)),
+            Lookup::Found(b) if self.scopes.symbol(b).kind == SymbolKind::Builtin(fn_macro) => {
+                self.scopes.resolve(callee, b);
+                self.expand(init, scope, Macro::Fn);
+            }
+            _ => {}
+        }
+        Ok(())
     }
 
     /// Whether a top-level `Let` is core's `@connected` declaration
@@ -710,12 +757,26 @@ impl Settle {
         let block_like = kind == SymbolKind::Local
             && self.scopes.get(scope).kind == ScopeKind::Block
             || kind == SymbolKind::TopLevel && self.repl_scopes.contains(&scope);
+        let tree = &self.lib.tree;
         if block_like && is_let {
-            let init = core::let_parts(&self.lib.tree, let_node).2;
-            if !init.is_some_and(|i| matches!(self.lib.tree.kind(i), NodeKind::Fn | NodeKind::Fun))
-            {
-                self.scopes
-                    .set_visible_from(b, self.lib.tree.span(let_node).end);
+            let (_, ty, init) = core::let_parts(tree, let_node);
+            let literal = init.filter(|&i| matches!(tree.kind(i), NodeKind::Fn | NodeKind::Fun));
+            // A typed `let`'s literal sees the `let`, so it may call itself
+            // (`let r: Pred = fn (x) { … r(x - 1) … }`), but nothing before
+            // it does; a `var`'s doesn't, since it may later hold another.
+            let from = match (literal, ty) {
+                (Some(_), None) => None,
+                (Some(literal), Some(_)) if !mutable => Some(tree.span(literal).start),
+                _ => Some(tree.span(let_node).end),
+            };
+            if let Some(end) = from {
+                self.scopes.hide(b, Span { start: 0, end });
+            }
+        } else if kind == SymbolKind::TopLevel && mutable {
+            // Nor does a module's `var`'s initializer, which runs before
+            // the `var` holds anything, as a local `var`'s doesn't.
+            if let Some(init) = core::let_parts(tree, let_node).2 {
+                self.scopes.hide(b, tree.span(init));
             }
         }
         self.scopes.resolve(name_node, b);
@@ -728,8 +789,10 @@ impl Settle {
             .filter(|(s, n, _)| *s == scope && *n == name)
             .map(|&(_, _, span)| span)
             .collect();
-        let visible_from = self.scopes.symbol(b).visible_from;
-        let uses = uses.into_iter().filter(|span| span.start >= visible_from);
+        let symbol = *self.scopes.symbol(b);
+        let uses = uses
+            .into_iter()
+            .filter(|span| symbol.visible_at(span.start));
         for span in uses {
             let text = self.lib.names.get(name).to_string();
             self.lib
@@ -1077,7 +1140,11 @@ impl Settle {
                         }
                         self.check_new(node, scope, forced)?;
                     }
-                    _ => {}
+                    _ => {
+                        // `Check(p)` becomes `new Check(p)`, whose
+                        // children are visited below.
+                        self.fun_conversion_call(node, scope, forced)?;
+                    }
                 }
             }
             NodeKind::Value => {
@@ -1099,6 +1166,8 @@ impl Settle {
                 }
                 self.visit(callee, scope);
             }
+            // `Mapper<A, B>(f)`, or `ns.Check(p)`, as `new` (above).
+            NodeKind::Call if self.fun_conversion_call(node, scope, forced)? => {}
             _ => self.visit(callee, scope),
         }
         let children = self.lib.tree.children(node).to_vec();

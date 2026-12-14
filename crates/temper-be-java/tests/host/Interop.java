@@ -1,10 +1,16 @@
 package interop;
 
 import async_turns.AsyncTurnsGlobal;
+import async_turns.Risky;
+import async_turns.Tick;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
+import java.util.function.Function;
+import java.util.function.IntPredicate;
+import java.util.function.Predicate;
 import temper.core.Core;
 import temper.core.Generator;
 
@@ -50,12 +56,43 @@ public final class Interop {
             Core.endTopLevel();
         }
 
-        // A for-each loop steps a generator.
+        // A for-each loop steps a generator. Its callback's type, a
+        // library's fun interface, is a Java interface of its name.
         List<Integer> seen = new ArrayList<>();
-        for (Optional<? super Object> ignored : AsyncTurnsGlobal.ticks(3, seen::add)) {
+        Tick each = seen::add;
+        for (Optional<? super Object> ignored : AsyncTurnsGlobal.ticks(3, each)) {
             // Each step reports through the callback.
         }
         System.out.println("for-each " + seen);
+
+        // A core role name is the JDK's interface of that meaning, and of
+        // primitive type arguments, its primitive one: `Predicate<Int>` is
+        // an `IntPredicate`.
+        IntPredicate big = i -> i > 1;
+        System.out.println("passing " + AsyncTurnsGlobal.passing(List.of(1, 2, 3), big)
+            + " " + AsyncTurnsGlobal.passing(List.of(1, 2, 3), i -> i == 2));
+
+        // A nullable role is the JDK's boxed interface, which may be null;
+        // `Comparator<Int>` is `java.util.Comparator`; a generic role is
+        // `Function<T, R>`; a role Temper makes is called as the JDK's.
+        Predicate<Integer> odd = i -> i % 2 == 1;
+        Comparator<Integer> down = Comparator.reverseOrder();
+        Function<Integer, String> tag = i -> "#" + i;
+        IntPredicate aboveOne = AsyncTurnsGlobal.above(1);
+        System.out.println("shapes " + AsyncTurnsGlobal.keptOr(List.of(1, 2, 3), odd)
+            + " " + AsyncTurnsGlobal.keptOr(List.of(1, 2, 3), null)
+            + " " + AsyncTurnsGlobal.orderedBy(List.of(2, 3, 1), down)
+            + " " + AsyncTurnsGlobal.mappedAll(List.of(1, 2), tag)
+            + " " + aboveOne.test(2) + " " + aboveOne.test(1));
+
+        // An `orelse` around a callback that may bubble also catches what
+        // the host's function throws, as its own failure (RFC 667's F10
+        // `host-function-types`).
+        Risky fails = n -> {
+            throw new IllegalStateException("host");
+        };
+        System.out.println("guarded " + AsyncTurnsGlobal.guarded(n -> n * 3, 2)
+            + " " + AsyncTurnsGlobal.guarded(fails, 2));
 
         // A generator stepped again after a failed step is done.
         Generator<Optional<? super Object>> g = AsyncTurnsGlobal.ticks(3, i -> {

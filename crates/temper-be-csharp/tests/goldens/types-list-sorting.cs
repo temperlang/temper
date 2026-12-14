@@ -21,8 +21,8 @@ public static class SortingGlobal
     {
         IList<double> builder = new List<double>(floats);
         Func<double, double, int> compareFloats = (double a, double b) => (int)Float64.Sign(a - b);
-        Listed.Sort(builder, compareFloats);
-        console.Log(Listed.Join(Listed.Sorted(floats, compareFloats), ", ", (double a2) => FormatFloat64(a2)));
+        Listed.Sort(builder, new Comparison<double>(compareFloats));
+        console.Log(Listed.Join(Listed.Sorted(floats, new Comparison<double>(compareFloats)), ", ", (double a2) => FormatFloat64(a2)));
         console.Log(Listed.Join(builder, ", ", (double a3) => FormatFloat64(a3)));
     }
 

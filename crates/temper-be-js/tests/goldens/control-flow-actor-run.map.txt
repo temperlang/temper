@@ -1,8 +1,8 @@
 # generated line:column -> source:line:column, and the text at each
-3:1 -> ../actor-run.temper.md:7:5  /** @param {() => Generator< <- let f(body: fn (): SafeGener
-4:1 -> ../actor-run.temper.md:7:5  function f(body) { <- let f(body: fn (): SafeGener
-4:10 -> ../actor-run.temper.md:7:9 (f)  f(body) { <- f(body: fn (): SafeGenerator
-4:11 -> ../actor-run.temper.md:7:5  (body) { <- let f(body: fn (): SafeGener
+3:1 -> ../actor-run.temper.md:7:5  /** @param {() => Generator< <- let f(body: Supplier<SafeGen
+4:1 -> ../actor-run.temper.md:7:5  function f(body) { <- let f(body: Supplier<SafeGen
+4:10 -> ../actor-run.temper.md:7:9 (f)  f(body) { <- f(body: Supplier<SafeGenerat
+4:11 -> ../actor-run.temper.md:7:5  (body) { <- let f(body: Supplier<SafeGen
 5:3 -> ../actor-run.temper.md:8:7  /** @type {Generator<{}>} */ <- let generator = body();
 6:3 -> ../actor-run.temper.md:8:7  const generator = body(); <- let generator = body();
 7:3 -> ../actor-run.temper.md:9:7  console.log("f0"); <- console.log("f0");

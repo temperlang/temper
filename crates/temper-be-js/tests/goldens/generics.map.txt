@@ -26,17 +26,17 @@
 64:10 -> ../generics.temper.md:50:9 (opt)  opt(x) { <- opt<T>(x: T?): T? { x }
 64:13 -> ../generics.temper.md:50:5  (x) { <- let opt<T>(x: T?): T? { x }
 65:3 -> ../generics.temper.md:50:29  return x; <- x }
-68:1 -> ../generics.temper.md:53:5  /** <- let scaled<T>(x: T, f: fn (T
-75:1 -> ../generics.temper.md:53:5  function scaled(x, f, scale) <- let scaled<T>(x: T, f: fn (T
-75:10 -> ../generics.temper.md:53:9 (scaled)  scaled(x, f, scale) { <- scaled<T>(x: T, f: fn (T): I
-75:16 -> ../generics.temper.md:53:5  (x, f, scale) { <- let scaled<T>(x: T, f: fn (T
-76:3 -> ../generics.temper.md:53:41  scale ??= 1; <- scale: Int = 1): Int { f(x)
-77:3 -> ../generics.temper.md:53:64  return Math.imul(f(x), scale <- f(x) * scale }
+68:1 -> ../generics.temper.md:53:5  /** <- let scaled<T>(x: T, f: Mappe
+75:1 -> ../generics.temper.md:53:5  function scaled(x, f, scale) <- let scaled<T>(x: T, f: Mappe
+75:10 -> ../generics.temper.md:53:9 (scaled)  scaled(x, f, scale) { <- scaled<T>(x: T, f: Mapper<T,
+75:16 -> ../generics.temper.md:53:5  (x, f, scale) { <- let scaled<T>(x: T, f: Mappe
+76:3 -> ../generics.temper.md:53:44  scale ??= 1; <- scale: Int = 1): Int { f(x)
+77:3 -> ../generics.temper.md:53:67  return Math.imul(f(x), scale <- f(x) * scale }
 80:1 -> ../generics.temper.md:54:5  /** <- let joined<A, B>(a: A, b: B,
 88:1 -> ../generics.temper.md:54:5  function joined(a, b, f) { <- let joined<A, B>(a: A, b: B,
 88:10 -> ../generics.temper.md:54:9 (joined)  joined(a, b, f) { <- joined<A, B>(a: A, b: B, f:
 88:16 -> ../generics.temper.md:54:5  (a, b, f) { <- let joined<A, B>(a: A, b: B,
-89:3 -> ../generics.temper.md:54:66  return f(a, b); <- f(a, b) }
+89:3 -> ../generics.temper.md:54:74  return f(a, b); <- f(a, b) }
 92:1 -> ../generics.temper.md:58:5  /** <- let noneIn(length: Int): Boo
 96:1 -> ../generics.temper.md:58:5  function noneIn(length) { <- let noneIn(length: Int): Boo
 96:10 -> ../generics.temper.md:58:9 (noneIn)  noneIn(length) { <- noneIn(length: Int): Boolean
@@ -227,9 +227,9 @@
 348:3 -> ../generics.temper.md:21:14  /** <- pairWith(other: Int): Pair<T
 352:3 -> ../generics.temper.md:21:14 (pairWith)  pairWith(other) { <- pairWith(other: Int): Pair<T
 353:5 -> ../generics.temper.md:21:51  return pairConstructor(this. <- new Pair(value, other) }
-356:3 -> ../generics.temper.md:22:14  /** <- applied<TOut>(f: fn (T): TOu
-361:3 -> ../generics.temper.md:22:14 (applied)  applied(f) { <- applied<TOut>(f: fn (T): TOu
-362:5 -> ../generics.temper.md:22:53  return f(this.#value); <- f(value) }
+356:3 -> ../generics.temper.md:22:14  /** <- applied<TOut>(f: Mapper<T, T
+361:3 -> ../generics.temper.md:22:14 (applied)  applied(f) { <- applied<TOut>(f: Mapper<T, T
+362:5 -> ../generics.temper.md:22:56  return f(this.#value); <- f(value) }
 366:1 -> ../generics.temper.md:25:5  export class Named extends t <- export class Named(public na
 366:14 -> ../generics.temper.md:25:18 (Named)  Named extends type() { <- Named(public name: String) {
 366:19 -> ../generics.temper.md:25:5   extends type() { <- export class Named(public na
