@@ -1185,7 +1185,7 @@ fn typed_config_errors() {
         (second, &second_problems[..]),
         (third, &third_problems[..]),
     ];
-    for (_i, (config, problems)) in cases.into_iter().enumerate() {
+    for (config, problems) in cases.into_iter() {
         let files = [
             ("config.temper.md", config),
             ("a.temper", "export let a = 1;\n"),
