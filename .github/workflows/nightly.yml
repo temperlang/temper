@@ -206,6 +206,9 @@ jobs:
       - uses: ./.github/actions/toolchains
         with:
           backends: ${{ matrix.backend }}
+          # Lua 5.1 (and its luac) and LuaRocks, which the Lua tests
+          # need, as in ci.yml's checked job.
+          apt: ${{ matrix.backend == 'lua' && 'lua5.1 luarocks' || '' }}
       - name: Tests
         run: cargo test --locked -p temper-be-${{ matrix.backend }} --test functional
       - name: The interpreter's run
@@ -228,8 +231,13 @@ jobs:
       - uses: ./.github/actions/toolchains
         with:
           backends: py js java csharp rust
+      # A registry turning a request away for a while (Maven Central's
+      # HTTP 429, after its tools' own retries) is retried once, minutes
+      # later; a real failure fails both runs.
       - name: Tests
-        run: cargo test --locked -p tempest --test cli connecteds_
+        run: >-
+          cargo test --locked -p tempest --test cli connecteds_
+          || { sleep 180; cargo test --locked -p tempest --test cli connecteds_; }
         env:
           TEMPER_NETWORK_TESTS: "1"
           TEMPER_REQUIRE_CHECKERS: "1"
@@ -379,11 +387,12 @@ jobs:
         with:
           node-version: 24
       # As in ci.yml: Lua 5.4.6 and LuaSocket 3.1.0 from Ubuntu's
-      # archive, for the Lua backend's tests.
+      # archive, for the Lua backend's tests, and Lua 5.1 (and its luac)
+      # and LuaRocks, as in ci.yml's checked job.
       - if: matrix.crate == 'temper-be-lua'
         name: Lua and LuaSocket
         run: |
-          bash .github/ci-tools/apt-install.sh lua5.4 lua-socket
+          bash .github/ci-tools/apt-install.sh lua5.4 lua-socket lua5.1 luarocks
           sudo update-alternatives --set lua-interpreter /usr/bin/lua5.4
           sudo update-alternatives --set lua-compiler /usr/bin/luac5.4
           lua -v | grep -F "Lua 5.4.6"
@@ -501,11 +510,14 @@ jobs:
       - name: REPL sessions
         if: ${{ !cancelled() }}
         run: bash .github/ci-tools/tests-ran.sh 2 cargo test --locked -p temper-frontend --test repl --test repl_docs
-      # Time limits, and on Unix, a command's process group killed.
+      # Time limits, and on Unix, a command's process group killed; and
+      # the tools' own helpers (finding tools as Windows does, installs,
+      # removals, and their messages' paths), at least 7, as one is Unix's.
       - name: Child processes
         if: ${{ !cancelled() }}
-        # Quoted: a plain YAML value can't end in a colon.
-        run: 'bash .github/ci-tools/tests-ran.sh 2 cargo test --locked -p temper-tmpl --lib children::'
+        run: |
+          bash .github/ci-tools/tests-ran.sh 2 cargo test --locked -p temper-tmpl --lib children::
+          bash .github/ci-tools/tests-ran.sh 7 cargo test --locked -p temper-tmpl --lib tools::
       # What `temper build` writes and removes in `temper.out`: on macOS
       # and Windows, a module renamed only in case; on Unix, links.
       - name: Generated files
@@ -542,33 +554,47 @@ jobs:
         # binaries.yml's targets.
         include:
           # As ci.yml and the nightly `cpp` jobs: generated C++ by g++,
-          # sanitized, and `strict` by g++ 12 and 14 and clang++.
+          # sanitized, and `strict` by g++ 12 and 14 and clang++; and as
+          # ci.yml's `checked` job, Lua 5.1's luac and LuaRocks, for the
+          # Lua tests that parse on 5.1 and install rocks.
           - os: ubuntu-24.04-arm
             backends: py js lua java csharp cpp rust
-            apt: g++-12 g++-14 clang
+            apt: g++-12 g++-14 clang lua5.1 luarocks
+            allow-missing: LuaLS
             strict-cxx: g++-12 g++-14 clang++
-            cpp: cargo test --locked -p temper-be-cpp
+            cpp: cargo test --locked --no-fail-fast -p temper-be-cpp
           # C++ by Apple's clang through CMake (the CLI's tests); the C++
           # backend's own runs use g++'s options and sanitizers, so are
-          # skipped here and on Windows, by name.
+          # skipped here and on Windows, by name. Lua 5.1, which a Lua
+          # test needs, is set up on Linux only: Homebrew no longer has
+          # it. LuaRocks is Homebrew's (the toolchains action).
           - os: macos-15
             backends: py js lua java csharp cpp rust
+            allow-missing: LuaLS, Lua 5.1
             cpp: >-
-              cargo test --locked -p temper-be-cpp -- --exact
+              cargo test --locked --no-fail-fast -p temper-be-cpp -- --exact
               --skip runs --skip strict --skip co_await_interop --skip net_client_from_host
-          # C++ by MSVC through CMake.
+              --skip statics_private --skip list_builder_self
+              --skip nullable_value_of_temporary
+          # C++ by MSVC through CMake. No Lua 5.1 or LuaRocks.
           - os: windows-2025
             backends: py js lua java csharp cpp rust
+            allow-missing: LuaLS, Lua 5.1, LuaRocks
             cpp: >-
-              cargo test --locked -p temper-be-cpp -- --exact
+              cargo test --locked --no-fail-fast -p temper-be-cpp -- --exact
               --skip runs --skip strict --skip co_await_interop --skip net_client_from_host
+              --skip statics_private --skip list_builder_self
+              --skip nullable_value_of_temporary
           # No Lua: the image has no MSYS2, and LuaLS has no Windows
           # Arm64 build.
           - os: windows-11-arm
             backends: py js java csharp cpp rust
+            allow-missing: LuaLS
             cpp: >-
-              cargo test --locked -p temper-be-cpp -- --exact
+              cargo test --locked --no-fail-fast -p temper-be-cpp -- --exact
               --skip runs --skip strict --skip co_await_interop --skip net_client_from_host
+              --skip statics_private --skip list_builder_self
+              --skip nullable_value_of_temporary
     runs-on: ${{ matrix.os }}
     timeout-minutes: 120
     env:
@@ -576,8 +602,9 @@ jobs:
       TEMPER_REQUIRE_CHECKERS: "1"
       # LuaLS is checked against a SHA-256 recorded for each platform
       # (.github/ci-tools/install.py), and only Linux x64's is recorded,
-      # so the Lua tests' type check is skipped here, with a message.
-      TEMPER_ALLOW_MISSING: LuaLS
+      # so the Lua tests' type check is skipped here, with a message;
+      # and what else the matrix names.
+      TEMPER_ALLOW_MISSING: ${{ matrix.allow-missing }}
       DOTNET_CLI_TELEMETRY_OPTOUT: "1"
     defaults:
       run:
@@ -629,11 +656,14 @@ jobs:
       - name: REPL sessions
         if: ${{ !cancelled() }}
         run: bash .github/ci-tools/tests-ran.sh 2 cargo test --locked -p temper-frontend --test repl --test repl_docs
-      # Time limits, and on Unix, a command's process group killed.
+      # Time limits, and on Unix, a command's process group killed; and
+      # the tools' own helpers (finding tools as Windows does, installs,
+      # removals, and their messages' paths), at least 7, as one is Unix's.
       - name: Child processes
         if: ${{ !cancelled() }}
-        # Quoted: a plain YAML value can't end in a colon.
-        run: 'bash .github/ci-tools/tests-ran.sh 2 cargo test --locked -p temper-tmpl --lib children::'
+        run: |
+          bash .github/ci-tools/tests-ran.sh 2 cargo test --locked -p temper-tmpl --lib children::
+          bash .github/ci-tools/tests-ran.sh 7 cargo test --locked -p temper-tmpl --lib tools::
       # What `temper build` writes and removes in `temper.out`: on macOS
       # and Windows, a module renamed only in case; on Unix, links.
       - name: Generated files
@@ -665,26 +695,27 @@ jobs:
           compilers: g++ g++-12 g++-14 clang++
           temp-builds: "true"
       # Each backend's tests, a step each, so a failure names its
-      # backend, and one failing doesn't stop the rest.
+      # backend, and one failing doesn't stop the rest; nor, in a step,
+      # does a failing test binary stop the others (`--no-fail-fast`).
       - name: Python
         if: ${{ !cancelled() && contains(matrix.backends, 'py') }}
-        run: cargo test --locked -p temper-be-py
+        run: cargo test --locked --no-fail-fast -p temper-be-py
       - name: JS
         if: ${{ !cancelled() && contains(matrix.backends, 'js') }}
-        run: cargo test --locked -p temper-be-js
+        run: cargo test --locked --no-fail-fast -p temper-be-js
       - name: Lua
         if: ${{ !cancelled() && contains(matrix.backends, 'lua') }}
-        run: cargo test --locked -p temper-be-lua
+        run: cargo test --locked --no-fail-fast -p temper-be-lua
       - name: Java
         if: ${{ !cancelled() && contains(matrix.backends, 'java') }}
-        run: cargo test --locked -p temper-be-java
+        run: cargo test --locked --no-fail-fast -p temper-be-java
       - name: C#
         if: ${{ !cancelled() && contains(matrix.backends, 'csharp') }}
-        run: cargo test --locked -p temper-be-csharp
+        run: cargo test --locked --no-fail-fast -p temper-be-csharp
       - name: Rust
         if: ${{ !cancelled() && contains(matrix.backends, 'rust') }}
         run: |
-          cargo test --locked -p temper-be-rust
+          cargo test --locked --no-fail-fast -p temper-be-rust
           cargo test --locked --manifest-path crates/temper-be-rust/runtime/temper-core/Cargo.toml --target-dir target/rust-runtime
       - name: C++
         if: ${{ !cancelled() && contains(matrix.backends, 'cpp') }}
@@ -698,7 +729,7 @@ jobs:
       # would take them too; so `temper` is built again here.
       - name: All of the CLI's tests, with this platform's backends
         if: ${{ !cancelled() }}
-        run: cargo test --locked -p tempest --no-default-features --features "net $BACKENDS"
+        run: cargo test --locked --no-fail-fast -p tempest --no-default-features --features "net $BACKENDS"
         env:
           BACKENDS: ${{ matrix.backends }}
           RUSTFLAGS: ""

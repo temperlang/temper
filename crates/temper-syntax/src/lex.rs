@@ -450,6 +450,15 @@ impl Lexer {
         i == 0 || is_line_break(self.byte(i - 1))
     }
 
+    /// The length of the line break at `i`: 2 for `\r\n`, which is one,
+    /// as a `\n` is; 1 for a `\n` or a lone `\r`.
+    fn line_break_len(&self, i: usize) -> usize {
+        match (self.byte(i), self.byte(i + 1)) {
+            (b'\r', b'\n') => 2,
+            _ => 1,
+        }
+    }
+
     fn fail(&mut self, error: LexError) {
         self.kind = Some(TokenKind::Error);
         self.error = Some(error);
@@ -459,6 +468,13 @@ impl Lexer {
     fn code_end_at(&self, pos: usize) -> Option<usize> {
         let block = self.blocks.get(self.block_index)?;
         (block.end.start == pos).then_some(block.end.end)
+    }
+
+    /// Whether a temper code block ends at `pos`, which a token scanning
+    /// ahead mustn't pass: what's left open there goes on in the next
+    /// block, after the prose between.
+    fn at_code_end(&self, pos: usize) -> bool {
+        self.at_line_start(pos) && self.code_end_at(pos).is_some()
     }
 
     /// If a temper code block starts at `pos`, the end of its opening fence.
@@ -714,7 +730,8 @@ impl Lexer {
     /// Lexes `nym` followed by a backquoted name, like ``nym`a b` ``, as one
     /// word, if closed and without `${` holes. Space before the backtick
     /// joins too, though not a line break: ``nym `a b` `` is the same
-    /// word ([`Token::text`] drops the space).
+    /// word ([`Token::text`] drops the space). In a literate file, the name
+    /// must close within its code block.
     fn quoted_name(&mut self) {
         if &self.text[self.start..self.end] != "nym" {
             return;
@@ -728,6 +745,9 @@ impl Lexer {
         }
         i += 1;
         while i < self.text.len() {
+            if self.at_code_end(i) {
+                return;
+            }
             let b = self.byte(i);
             i += 1;
             match b {
@@ -826,10 +846,14 @@ impl Lexer {
             if is_line_break(c) {
                 if multi {
                     self.mode = Mode::Continuation;
-                    self.end += 1;
+                    self.end += self.line_break_len(self.end);
                 } else if self.start == self.end {
                     // Unclosed single-line string: the cluster closes it.
-                    self.cluster(self.end, self.end + 1, Chunk::LineBreak);
+                    self.cluster(
+                        self.end,
+                        self.end + self.line_break_len(self.end),
+                        Chunk::LineBreak,
+                    );
                     if self.mode == Mode::String {
                         return true;
                     }
@@ -875,7 +899,10 @@ impl Lexer {
                     self.fail(LexError::UnrecognizedStringEscape);
                 } else {
                     let escaped = self.byte(self.end);
-                    self.end += self.char_at(self.end).len_utf8();
+                    self.end += match is_line_break(escaped) {
+                        true => self.line_break_len(self.end),
+                        false => self.char_at(self.end).len_utf8(),
+                    };
                     match escaped {
                         b'u' => self.hex_end(4),
                         b'x' => self.hex_end(2),
@@ -992,7 +1019,8 @@ impl Lexer {
         false
     }
 
-    /// Inside `\u{...}`: commas, a closing `}`, holes, and runs of other text.
+    /// Inside `\u{...}`: commas, a closing `}`, holes, and runs of other
+    /// text, which may span lines but not a code block's end.
     fn unicode(&mut self) {
         let c = self.char_at(self.end);
         match c {
@@ -1014,7 +1042,7 @@ impl Lexer {
                     if matches!(classify(c), CharKind::Digit | CharKind::WordStart) {
                         self.word_end();
                     } else {
-                        while self.end < self.text.len() {
+                        while self.end < self.text.len() && !self.at_code_end(self.end) {
                             let c = self.char_at(self.end);
                             if matches!(c, '$' | '{' | ',' | '}')
                                 || matches!(classify(c), CharKind::Digit | CharKind::WordStart)
@@ -1074,9 +1102,7 @@ impl Lexer {
     fn run_end(&mut self, kind: CharKind) {
         while self.end < self.text.len() {
             let c = self.char_at(self.end);
-            if classify(c) != kind
-                || (self.at_line_start(self.end) && self.code_end_at(self.end).is_some())
-            {
+            if classify(c) != kind || self.at_code_end(self.end) {
                 break;
             }
             self.end += c.len_utf8();

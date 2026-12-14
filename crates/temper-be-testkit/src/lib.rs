@@ -755,7 +755,7 @@ pub fn interpret(case: &Case) -> (Option<String>, Vec<String>) {
 /// A case's library, with the modules it imports, and the other
 /// libraries it may import by name.
 fn load(case: &Case) -> Library {
-    use temper_frontend::project::slashed;
+    use temper_os::path::slashed;
     let mut library = Library::new();
     library.libraries = (case.libraries.iter())
         .map(|(name, root)| (name.clone(), slashed(&root.to_string_lossy())))
@@ -1156,7 +1156,8 @@ impl Goldens {
                 fs::create_dir_all(&self.dir).unwrap();
                 fs::write(&golden, actual).unwrap();
             } else {
-                self.differ.push(format!("{}:\n{actual}", golden.display()));
+                let golden = temper_os::path::slashed_path(&golden);
+                self.differ.push(format!("{golden}:\n{actual}"));
             }
         }
     }
