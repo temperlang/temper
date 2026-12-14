@@ -1,5 +1,9 @@
 # What libraries may do with core's types
 
+> **Frozen.** Don't add to this file. Anything worth keeping belongs in
+> `docs/` (or in code comments); this file's useful parts will be merged
+> there and the file deleted.
+
 Only what core means to enable is enabled. Core's declarations in
 `lib/core/` say what that is, and the frontend reads them
 (`typing::core_shape`, parsed once from the built-in core, even while

@@ -1,5 +1,9 @@
 # Public API compatibility
 
+> **Frozen.** Don't add to this file. Anything worth keeping belongs in
+> `docs/` (or in code comments); this file's useful parts will be merged
+> there and the file deleted.
+
 Part of the [rewrite plan](README.md).
 
 Generated libraries must keep today's **public surface**, so existing users

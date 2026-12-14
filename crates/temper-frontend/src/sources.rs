@@ -24,11 +24,11 @@
 //! Paths are `/`-joined strings, as the rest of the frontend keeps them.
 
 use crate::library::normalize;
-use crate::project::slashed;
 use crate::stdlib;
 use std::borrow::Cow;
 use std::fs;
 use std::io::{self, ErrorKind::NotFound};
+use temper_os::path::slashed;
 
 /// Layers of sources, read as the module docs describe.
 #[derive(Debug, Default)]

@@ -177,6 +177,8 @@ last step, `temper`'s tests with backends, builds without, as
 | mypy, pyright, TypeScript, Mocha | pinned | pinned | pinned | pinned |
 | Node | 24 | 24 | 24 | 24 |
 | Lua | 5.4.6 and LuaSocket, Ubuntu's | Homebrew's, no LuaSocket | MSYS2's, no LuaSocket | **none** |
+| Lua 5.1's `luac` | Ubuntu's | **skipped** | **skipped** | **none** |
+| LuaRocks | Ubuntu's | Homebrew's | **skipped** | **none** |
 | LuaLS | **skipped** | **skipped** | **skipped** | **none** |
 | Java, JUnit | 21, 5.9.2 | 21, 5.9.2 | 21, 5.9.2 | 21, 5.9.2 |
 | .NET | 6 | 6 | 6 | 6 |
@@ -198,13 +200,20 @@ What's left out, and why:
   `tempest`'s).
 - **LuaSocket off Linux:** std `net`'s requests on Lua fail as Kotlin's
   suite expects of a Lua without a client, as the tests note.
+- **Lua 5.1's `luac` off Linux,** for `parses_on_lua51`: Homebrew no
+  longer has Lua 5.1, so the macOS and Windows jobs let it be missing
+  (`allow-missing` in the matrix), and the Windows job LuaRocks too,
+  for `rockspecs_install`.
 - **The C++ backend's own runs on macOS and Windows** (`runs`,
-  `strict`, `co_await_interop`, and `net_client_from_host`, skipped by
-  name): they build with g++'s options and sanitizers. C++ is tested
-  there through CMake, as users build it, by `temper`'s tests
+  `strict`, `co_await_interop`, `net_client_from_host`,
+  `statics_private`, `list_builder_self`, and
+  `nullable_value_of_temporary`, skipped by name): they
+  build with g++'s options, sanitizers, or libstdc++'s debug mode. C++
+  is tested there through CMake, as users build it, by `temper`'s tests
   (`temper test -b cpp` and CMake's build of `temper build`'s
   output); the C++ backend's goldens and other tests still run.
-- **LuaJIT** and **Lua 5.1** run on Linux x64 only, in `ci.yml`.
+- **LuaJIT** and **Lua 5.1** run generated code on Linux x64 only, in
+  `ci.yml`.
 
 `TEMPER_ALLOW_MISSING` takes comma-separated words, each matched in a
 missing tool's message; the test still says what it skipped.

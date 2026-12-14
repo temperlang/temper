@@ -5,16 +5,15 @@
 (notes/history/milestone-4.md), with the calls it leaves unresolved and the `==`
 uses that rely on identity, per file and in total.
 
-Covers Kotlin Temper's functional tests, each built as check_functional.py
-builds it (std's files it imports aren't counted there), std as one
-library, and the libraries under each LIBRARY directory given, found as
-`temper test` finds them (each directory with a config.temper.md). Uses
-`run-temper --untyped`. The tests and std come from this repository's
-crates/temper-funtests/cases/ and lib/std/, or, with --temper, from a Kotlin
-Temper checkout. Lists the functional tests with no expression of unknown type, then the most
-common kinds of what's left.
+Covers the functional tests (crates/temper-funtests/cases/), each built
+as check_functional.py builds it (std's files it imports aren't counted
+there), std as one library, and the libraries under each LIBRARY
+directory given, found as `temper test` finds them (each directory with
+a config.temper.md). Uses
+`run-temper --untyped`. Lists the functional tests with no expression of
+unknown type, then the most common kinds of what's left.
 
-    uv run compat/count_untyped.py [--verbose] [--causes N] [--temper DIR] [LIBRARY ...]
+    uv run compat/count_untyped.py [--verbose] [--causes N] [LIBRARY ...]
 
 --verbose lists each file and each expression of unknown type, call not
 resolved, and `==` relying on identity.
@@ -103,12 +102,7 @@ def main() -> int:
     parser.add_argument("libraries", nargs="*", type=Path)
     parser.add_argument("--verbose", action="store_true")
     parser.add_argument("--causes", type=int, default=15)
-    parser.add_argument("--temper", type=Path, help="use this Temper checkout's tests and std")
     args = parser.parse_args()
-    if args.temper:
-        global SUITE, STD
-        SUITE = args.temper / "functional-test-suite/src/commonMain/resources"
-        STD = args.temper / "frontend/src/commonMain/resources/std"
 
     subprocess.run(["cargo", "build", "-q", "--release", "-p", "temper-frontend"], cwd=ROOT, check=True)
     runner = ROOT / "target/release/run-temper"

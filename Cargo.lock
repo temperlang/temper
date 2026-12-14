@@ -440,6 +440,7 @@ version = "0.7.0"
 dependencies = [
  "temper-frontend",
  "temper-funtests",
+ "temper-os",
  "temper-tmpl",
 ]
 
@@ -456,6 +457,7 @@ dependencies = [
  "temper-be-py",
  "temper-be-rust",
  "temper-frontend",
+ "temper-os",
  "temper-syntax",
  "temper-tmpl",
 ]
@@ -485,6 +487,7 @@ dependencies = [
  "serde_json",
  "temper-analysis",
  "temper-frontend",
+ "temper-os",
  "temper-syntax",
  "temper-tmpl",
 ]
