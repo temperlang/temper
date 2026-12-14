@@ -8,16 +8,20 @@ import java.nio.charset.CharsetDecoder;
 import java.nio.charset.CharsetEncoder;
 import java.nio.charset.CoderResult;
 import java.nio.charset.StandardCharsets;
+import java.util.AbstractList;
 import java.util.AbstractMap.SimpleImmutableEntry;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.BitSet;
 import java.util.Collection;
 import java.util.Deque;
+import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.NoSuchElementException;
 import java.util.Optional;
+import java.util.RandomAccess;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.Executor;
@@ -974,14 +978,14 @@ public final class Core {
     /**
      * <p>Implements {@code core.type List.filter()}.
      * </p>
-     * @param source read once for its contents
+     * @param source walked as {@link #walk(List)} walks it
      * @param predicate result has values for which this returns true
      * @return the filtered list
      * @param <E> the element type
      */
     public static <E extends @Nullable Object> List<E> listFilterObj(List<E> source, Predicate<E> predicate) {
         ArrayList<E> result = new ArrayList<>(source.size());
-        for (E elem : source) {
+        for (E elem : walk(source)) {
             if (predicate.test(elem)) {
                 result.add(elem);
             }
@@ -993,13 +997,13 @@ public final class Core {
     /**
      * <p>Implements {@code core.type List.filter()}.
      * </p>
-     * @param source read once for its contents
+     * @param source walked as {@link #walk(List)} walks it
      * @param predicate result has values for which this returns true
      * @return the filtered list
      */
     public static List<Boolean> listFilterBool(List<Boolean> source, Predicate<Boolean> predicate) {
         ArrayList<Boolean> result = new ArrayList<>(source.size());
-        for (Boolean elem : source) {
+        for (Boolean elem : walk(source)) {
             if (predicate.test(elem)) {
                 result.add(elem);
             }
@@ -1012,13 +1016,13 @@ public final class Core {
     /**
      * <p>Implements {@code core.type List.filter()}.
      * </p>
-     * @param source read once for its contents
+     * @param source walked as {@link #walk(List)} walks it
      * @param predicate result has values for which this returns true
      * @return the filtered list
      */
     public static List<Integer> listFilterInt(List<Integer> source, IntPredicate predicate) {
         ArrayList<Integer> result = new ArrayList<>(source.size());
-        for (int elem : source) {
+        for (int elem : walk(source)) {
             if (predicate.test(elem)) {
                 result.add(elem);
             }
@@ -1030,13 +1034,13 @@ public final class Core {
     /**
      * <p>Implements {@code core.type List.filter()}.
      * </p>
-     * @param source read once for its contents
+     * @param source walked as {@link #walk(List)} walks it
      * @param predicate result has values for which this returns true
      * @return the filtered list
      */
     public static List<Double> listFilterDouble(List<Double> source, DoublePredicate predicate) {
         ArrayList<Double> result = new ArrayList<>(source.size());
-        for (double elem : source) {
+        for (double elem : walk(source)) {
             if (predicate.test(elem)) {
                 result.add(elem);
             }
@@ -1075,7 +1079,7 @@ public final class Core {
     /**
      * <p>Implements {@code core.type List.join()}.
      * </p>
-     * @param source read once for its contents
+     * @param source walked as {@link #walk(List)} walks it
      * @param delimiter the delimiter inserted between values
      * @param function a function to convert source values to strings
      * @return the combined string
@@ -1084,7 +1088,7 @@ public final class Core {
     public static <E extends @Nullable Object> String listJoinObj(List<E> source, String delimiter, Function<E, String> function) {
         StringBuilder sb = new StringBuilder();
         String before = "";
-        for (E elem : source) {
+        for (E elem : walk(source)) {
             sb.append(before);
             sb.append(function.apply(elem));
             before = delimiter;
@@ -1095,7 +1099,7 @@ public final class Core {
     /**
      * <p>Implements {@code core.type List.join()}.
      * </p>
-     * @param source read once for its contents
+     * @param source walked as {@link #walk(List)} walks it
      * @param delimiter the delimiter inserted between values
      * @param function a function to convert source values to strings
      * @return the combined string
@@ -1103,7 +1107,7 @@ public final class Core {
     public static String listJoinBool(List<Boolean> source, String delimiter, Function<Boolean, String> function) {
         StringBuilder sb = new StringBuilder();
         String before = "";
-        for (Boolean elem : source) {
+        for (Boolean elem : walk(source)) {
             sb.append(before);
             sb.append(function.apply(elem));
             before = delimiter;
@@ -1114,7 +1118,7 @@ public final class Core {
     /**
      * <p>Implements {@code core.type List.join()}.
      * </p>
-     * @param source read once for its contents
+     * @param source walked as {@link #walk(List)} walks it
      * @param delimiter the delimiter inserted between values
      * @param function a function to convert source values to strings
      * @return the combined string
@@ -1122,7 +1126,7 @@ public final class Core {
     public static String listJoinInt(List<Integer> source, String delimiter, IntFunction<String> function) {
         StringBuilder sb = new StringBuilder();
         String before = "";
-        for (int elem : source) {
+        for (int elem : walk(source)) {
             sb.append(before);
             sb.append(function.apply(elem));
             before = delimiter;
@@ -1133,7 +1137,7 @@ public final class Core {
     /**
      * <p>Implements {@code core.type List.join()}.
      * </p>
-     * @param source read once for its contents
+     * @param source walked as {@link #walk(List)} walks it
      * @param delimiter the delimiter inserted between values
      * @param function a function to convert source values to strings
      * @return the combined string
@@ -1141,7 +1145,7 @@ public final class Core {
     public static String listJoinDouble(List<Double> source, String delimiter, DoubleFunction<String> function) {
         StringBuilder sb = new StringBuilder();
         String before = "";
-        for (double elem : source) {
+        for (double elem : walk(source)) {
             sb.append(before);
             sb.append(function.apply(elem));
             before = delimiter;
@@ -1152,7 +1156,7 @@ public final class Core {
     /**
      * <p>Implements {@code core.type Listed.map()}.
      * </p>
-     * @param source read once for its contents
+     * @param source walked as {@link #walk(List)} walks it
      * @param function converts source values to result values
      * @return the remapped list, with the same length
      * @param <E> the source element type
@@ -1160,7 +1164,7 @@ public final class Core {
      */
     public static <E extends @Nullable Object, F extends @Nullable Object> List<F> listMapObjToObj(List<E> source, Function<E, F> function) {
         List<F> result = new ArrayList<>(source.size());
-        for (E elem : source) {
+        for (E elem : walk(source)) {
             result.add(function.apply(elem));
         }
         return unmodifiableList(result);
@@ -1169,14 +1173,14 @@ public final class Core {
     /**
      * <p>Implements {@code core.type Listed.map()}.
      * </p>
-     * @param source read once for its contents
+     * @param source walked as {@link #walk(List)} walks it
      * @param function converts source values to result values
      * @return the remapped list, with the same length
      * @param <F> the result element type
      */
     public static <F extends @Nullable Object> List<F> listMapIntToObj(List<Integer> source, IntFunction<F> function) {
         List<F> result = new ArrayList<>(source.size());
-        for (int elem : source) {
+        for (int elem : walk(source)) {
             result.add(function.apply(elem));
         }
         return unmodifiableList(result);
@@ -1185,14 +1189,14 @@ public final class Core {
     /**
      * <p>Implements {@code core.type Listed.map()}.
      * </p>
-     * @param source read once for its contents
+     * @param source walked as {@link #walk(List)} walks it
      * @param function converts source values to result values
      * @return the remapped list, with the same length
      * @param <F> the result element type
      */
     public static <F extends @Nullable Object> List<F> listMapDoubleToObj(List<Double> source, DoubleFunction<F> function) {
         List<F> result = new ArrayList<>(source.size());
-        for (double elem : source) {
+        for (double elem : walk(source)) {
             result.add(function.apply(elem));
         }
         return unmodifiableList(result);
@@ -1201,14 +1205,14 @@ public final class Core {
     /**
      * <p>Implements {@code core.type Listed.map()}.
      * </p>
-     * @param source read once for its contents
+     * @param source walked as {@link #walk(List)} walks it
      * @param function converts source values to result values
      * @return the remapped list, with the same length
      * @param <E> the source element type
      */
     public static <E extends @Nullable Object> List<Boolean> listMapObjToBool(List<E> source, Predicate<E> function) {
         List<Boolean> result = new ArrayList<>(source.size());
-        for (E elem : source) {
+        for (E elem : walk(source)) {
             result.add(function.test(elem));
         }
         return unmodifiableList(result);
@@ -1217,13 +1221,13 @@ public final class Core {
     /**
      * <p>Implements {@code core.type Listed.map()}.
      * </p>
-     * @param source read once for its contents
+     * @param source walked as {@link #walk(List)} walks it
      * @param function converts source values to result values
      * @return the remapped list, with the same length
      */
     public static List<Boolean> listMapIntToBool(List<Integer> source, IntPredicate function) {
         List<Boolean> result = new ArrayList<>(source.size());
-        for (int elem : source) {
+        for (int elem : walk(source)) {
             result.add(function.test(elem));
         }
         return unmodifiableList(result);
@@ -1232,13 +1236,13 @@ public final class Core {
     /**
      * <p>Implements {@code core.type Listed.map()}.
      * </p>
-     * @param source read once for its contents
+     * @param source walked as {@link #walk(List)} walks it
      * @param function converts source values to result values
      * @return the remapped list, with the same length
      */
     public static List<Boolean> listMapDoubleToBool(List<Double> source, DoublePredicate function) {
         List<Boolean> result = new ArrayList<>(source.size());
-        for (double elem : source) {
+        for (double elem : walk(source)) {
             result.add(function.test(elem));
         }
         return unmodifiableList(result);
@@ -1246,7 +1250,7 @@ public final class Core {
     /**
      * <p>Implements {@code core.type Listed.map()}.
      * </p>
-     * @param source read once for its contents
+     * @param source walked as {@link #walk(List)} walks it
      * @param function converts source values to result values
      * @return the remapped list, with the same length
      * @param <E> the source element type
@@ -1254,7 +1258,7 @@ public final class Core {
 
     public static <E extends @Nullable Object> List<Integer> listMapObjToInt(List<E> source, ToIntFunction<E> function) {
         List<Integer> result = new ArrayList<>(source.size());
-        for (E elem : source) {
+        for (E elem : walk(source)) {
             result.add(function.applyAsInt(elem));
         }
         return unmodifiableList(result);
@@ -1262,13 +1266,13 @@ public final class Core {
     /**
      * <p>Implements {@code core.type Listed.map()}.
      * </p>
-     * @param source read once for its contents
+     * @param source walked as {@link #walk(List)} walks it
      * @param function converts source values to result values
      * @return the remapped list, with the same length
      */
     public static List<Integer> listMapIntToInt(List<Integer> source, IntUnaryOperator function) {
         List<Integer> result = new ArrayList<>(source.size());
-        for (int elem : source) {
+        for (int elem : walk(source)) {
             result.add(function.applyAsInt(elem));
         }
         return unmodifiableList(result);
@@ -1276,13 +1280,13 @@ public final class Core {
     /**
      * <p>Implements {@code core.type Listed.map()}.
      * </p>
-     * @param source read once for its contents
+     * @param source walked as {@link #walk(List)} walks it
      * @param function converts source values to result values
      * @return the remapped list, with the same length
      */
     public static List<Integer> listMapDoubleToInt(List<Double> source, DoubleToIntFunction function) {
         List<Integer> result = new ArrayList<>(source.size());
-        for (double elem : source) {
+        for (double elem : walk(source)) {
             result.add(function.applyAsInt(elem));
         }
         return unmodifiableList(result);
@@ -1291,14 +1295,14 @@ public final class Core {
     /**
      * <p>Implements {@code core.type Listed.map()}.
      * </p>
-     * @param source read once for its contents
+     * @param source walked as {@link #walk(List)} walks it
      * @param function converts source values to result values
      * @return the remapped list, with the same length
      * @param <E> the source element type
      */
     public static <E extends @Nullable Object> List<Double> listMapObjToDouble(List<E> source, ToDoubleFunction<E> function) {
         List<Double> result = new ArrayList<>(source.size());
-        for (E elem : source) {
+        for (E elem : walk(source)) {
             result.add(function.applyAsDouble(elem));
         }
         return unmodifiableList(result);
@@ -1306,13 +1310,13 @@ public final class Core {
     /**
      * <p>Implements {@code core.type Listed.map()}.
      * </p>
-     * @param source read once for its contents
+     * @param source walked as {@link #walk(List)} walks it
      * @param function converts source values to result values
      * @return the remapped list, with the same length
      */
     public static List<Double> listMapIntToDouble(List<Integer> source, IntToDoubleFunction function) {
         List<Double> result = new ArrayList<>(source.size());
-        for (int elem : source) {
+        for (int elem : walk(source)) {
             result.add(function.applyAsDouble(elem));
         }
         return unmodifiableList(result);
@@ -1321,13 +1325,13 @@ public final class Core {
     /**
      * <p>Implements {@code core.type Listed.map()}.
      * </p>
-     * @param source read once for its contents
+     * @param source walked as {@link #walk(List)} walks it
      * @param function converts source values to result values
      * @return the remapped list, with the same length
      */
     public static List<Double> listMapDoubleToDouble(List<Double> source, DoubleUnaryOperator function) {
         List<Double> result = new ArrayList<>(source.size());
-        for (double elem : source) {
+        for (double elem : walk(source)) {
             result.add(function.applyAsDouble(elem));
         }
         return unmodifiableList(result);
@@ -1338,9 +1342,44 @@ public final class Core {
     }
 
     /**
+     * The items of a list, for a walk whose callback may change it:
+     * item 0, 1, 2, ... while the index is less than the list's size at
+     * that moment, for a {@code RandomAccess} list, as every list Temper
+     * makes is, so the callback's changes are seen as they happen; else
+     * the list's own iterator, whose own rules hold.
+     *
+     * @param list a Listed instance
+     * @return its items, for a walk
+     * @param <E> the element type
+     */
+    static <E extends @Nullable Object> Iterable<E> walk(List<E> list) {
+        if (!(list instanceof RandomAccess)) {
+            return list;
+        }
+        return () -> new Iterator<E>() {
+            private int index = 0;
+
+            @Override
+            public boolean hasNext() {
+                return index < list.size();
+            }
+
+            @Override
+            public E next() {
+                if (!hasNext()) {
+                    throw new NoSuchElementException();
+                }
+                return list.get(index++);
+            }
+        };
+    }
+
+    /**
      * The items from {@code index}, none past the end, for
-     * {@code core.listedReduceFromIndex()}. A negative index fails as
-     * {@code list.get(index)} does, with an
+     * {@code core.listedReduceFromIndex()}: a view of a
+     * {@code RandomAccess} list that follows its size, as
+     * {@link #walk(List)} does, else the list's own {@code subList}. A
+     * negative index fails as {@code list.get(index)} does, with an
      * {@code IndexOutOfBoundsException}.
      *
      * @param list a Listed instance
@@ -1349,77 +1388,85 @@ public final class Core {
      * @param <E> the element type
      */
     public static <E extends @Nullable Object> List<E> listFrom(List<E> list, int index) {
-        return list.subList(Math.min(index, list.size()), list.size());
+        if (index < 0 || !(list instanceof RandomAccess)) {
+            return list.subList(Math.min(index, list.size()), list.size());
+        }
+        return new ListFrom<>(list, index);
+    }
+
+    /** {@link #listFrom(List, int)}'s view of a {@code RandomAccess} list. */
+    private static final class ListFrom<E extends @Nullable Object> extends AbstractList<E> implements RandomAccess {
+        private final List<E> list;
+        private final int from;
+
+        ListFrom(List<E> list, int from) {
+            this.list = list;
+            this.from = from;
+        }
+
+        @Override
+        public E get(int index) {
+            return list.get(from + index);
+        }
+
+        @Override
+        public int size() {
+            return Math.max(0, list.size() - from);
+        }
     }
 
     /** <p>Implements {@code core.type Listed.reduce()}.</p> */
     public static boolean listedReduceBool(List<Boolean> source, BooleanBiPredicate reducer) {
-        return listedReduceBoolToBool(source, listGet(source, 0), 1, (reduction, item) -> reducer.test(reduction, item));
+        return listedReduceBoolToBool(listFrom(source, 1), listGet(source, 0), reducer);
     }
 
     /** <p>Implements {@code core.type Listed.reduceFrom()}.</p> */
     public static boolean listedReduceBoolToBool(List<Boolean> source, boolean initial, BooleanBiPredicate reducer) {
-        return listedReduceBoolToBool(source, initial, 0, reducer);
-    }
-
-    static boolean listedReduceBoolToBool(List<Boolean> source, boolean initial, int index, BooleanBiPredicate reducer) {
         boolean result = initial;
-        for (int i = index; i < source.size(); i += 1) {
-            result = reducer.test(result, source.get(i));
+        for (boolean item : walk(source)) {
+            result = reducer.test(result, item);
         }
         return result;
     }
 
     /** <p>Implements {@code core.type Listed.reduce()}.</p> */
     public static double listedReduceDouble(List<Double> source, DoubleBinaryOperator reducer) {
-        return listedReduceDoubleToDouble(source, listGet(source, 0), 1, (reduction, item) -> reducer.applyAsDouble(reduction, item));
+        return listedReduceDoubleToDouble(listFrom(source, 1), listGet(source, 0), reducer);
     }
 
     /** <p>Implements {@code core.type Listed.reduceFrom()}.</p> */
     public static double listedReduceDoubleToDouble(List<Double> source, double initial, DoubleBinaryOperator reducer) {
-        return listedReduceDoubleToDouble(source, initial, 0, reducer);
-    }
-
-    static double listedReduceDoubleToDouble(List<Double> source, double initial, int index, DoubleBinaryOperator reducer) {
         double result = initial;
-        for (int i = index; i < source.size(); i += 1) {
-            result = reducer.applyAsDouble(result, source.get(i));
+        for (double item : walk(source)) {
+            result = reducer.applyAsDouble(result, item);
         }
         return result;
     }
 
     /** <p>Implements {@code core.type Listed.reduce()}.</p> */
     public static int listedReduceInt(List<Integer> source, IntBinaryOperator reducer) {
-        return listedReduceIntToInt(source, listGet(source, 0), 1, (reduction, item) -> reducer.applyAsInt(reduction, item));
+        return listedReduceIntToInt(listFrom(source, 1), listGet(source, 0), reducer);
     }
 
     /** <p>Implements {@code core.type Listed.reduceFrom()}.</p> */
     public static int listedReduceIntToInt(List<Integer> source, int initial, IntBinaryOperator reducer) {
-        return listedReduceIntToInt(source, initial, 0, reducer);
-    }
-
-    static int listedReduceIntToInt(List<Integer> source, int initial, int index, IntBinaryOperator reducer) {
         int result = initial;
-        for (int i = index; i < source.size(); i += 1) {
-            result = reducer.applyAsInt(result, source.get(i));
+        for (int item : walk(source)) {
+            result = reducer.applyAsInt(result, item);
         }
         return result;
     }
 
     /** <p>Implements {@code core.type Listed.reduce()}.</p> */
     public static <R extends @Nullable Object> R listedReduceObj(List<R> source, BinaryOperator<R> reducer) {
-        return listedReduceObjToObj(source, listGet(source, 0), 1, (reduction, item) -> reducer.apply(reduction, item));
+        return listedReduceObjToObj(listFrom(source, 1), listGet(source, 0), reducer);
     }
 
     /** <p>Implements {@code core.type Listed.reduceFrom()}.</p> */
     public static <R extends @Nullable Object> R listedReduceObjToObj(List<R> source, R initial, BinaryOperator<R> reducer) {
-        return listedReduceObjToObj(source, initial, 0, reducer);
-    }
-
-    static <R extends @Nullable Object> R listedReduceObjToObj(List<R> source, R initial, int index, BinaryOperator<R> reducer) {
         R result = initial;
-        for (int i = index; i < source.size(); i += 1) {
-            result = reducer.apply(result, source.get(i));
+        for (R item : walk(source)) {
+            result = reducer.apply(result, item);
         }
         return result;
     }
@@ -1431,8 +1478,8 @@ public final class Core {
     /** <p>Implements {@code core.type Listed.reduceFrom()}.</p> */
     public static double listedReduceBoolToDouble(List<Boolean> source, double initial, BoolToDoubleReducer reducer) {
         double result = initial;
-        for (int i = 0; i < source.size(); i += 1) {
-            result = reducer.apply(result, source.get(i));
+        for (boolean item : walk(source)) {
+            result = reducer.apply(result, item);
         }
         return result;
     }
@@ -1444,8 +1491,8 @@ public final class Core {
     /** <p>Implements {@code core.type Listed.reduceFrom()}.</p> */
     public static int listedReduceBoolToInt(List<Boolean> source, int initial, BoolToIntReducer reducer) {
         int result = initial;
-        for (int i = 0; i < source.size(); i += 1) {
-            result = reducer.apply(result, source.get(i));
+        for (boolean item : walk(source)) {
+            result = reducer.apply(result, item);
         }
         return result;
     }
@@ -1457,8 +1504,8 @@ public final class Core {
     /** <p>Implements {@code core.type Listed.reduceFrom()}.</p> */
     public static <R extends @Nullable Object> R listedReduceBoolToObj(List<Boolean> source, R initial, BoolToObjReducer<R> reducer) {
         R result = initial;
-        for (int i = 0; i < source.size(); i += 1) {
-            result = reducer.apply(result, source.get(i));
+        for (boolean item : walk(source)) {
+            result = reducer.apply(result, item);
         }
         return result;
     }
@@ -1470,8 +1517,8 @@ public final class Core {
     /** <p>Implements {@code core.type Listed.reduceFrom()}.</p> */
     public static boolean listedReduceDoubleToBool(List<Double> source, boolean initial, DoubleToBoolReducer reducer) {
         boolean result = initial;
-        for (int i = 0; i < source.size(); i += 1) {
-            result = reducer.apply(result, source.get(i));
+        for (double item : walk(source)) {
+            result = reducer.apply(result, item);
         }
         return result;
     }
@@ -1483,8 +1530,8 @@ public final class Core {
     /** <p>Implements {@code core.type Listed.reduceFrom()}.</p> */
     public static int listedReduceDoubleToInt(List<Double> source, int initial, DoubleToIntReducer reducer) {
         int result = initial;
-        for (int i = 0; i < source.size(); i += 1) {
-            result = reducer.apply(result, source.get(i));
+        for (double item : walk(source)) {
+            result = reducer.apply(result, item);
         }
         return result;
     }
@@ -1496,8 +1543,8 @@ public final class Core {
     /** <p>Implements {@code core.type Listed.reduceFrom()}.</p> */
     public static <R extends @Nullable Object> R listedReduceDoubleToObj(List<Double> source, R initial, DoubleToObjReducer<R> reducer) {
         R result = initial;
-        for (int i = 0; i < source.size(); i += 1) {
-            result = reducer.apply(result, source.get(i));
+        for (double item : walk(source)) {
+            result = reducer.apply(result, item);
         }
         return result;
     }
@@ -1509,8 +1556,8 @@ public final class Core {
     /** <p>Implements {@code core.type Listed.reduceFrom()}.</p> */
     public static boolean listedReduceIntToBool(List<Integer> source, boolean initial, IntToBoolReducer reducer) {
         boolean result = initial;
-        for (int i = 0; i < source.size(); i += 1) {
-            result = reducer.apply(result, source.get(i));
+        for (int item : walk(source)) {
+            result = reducer.apply(result, item);
         }
         return result;
     }
@@ -1522,8 +1569,8 @@ public final class Core {
     /** <p>Implements {@code core.type Listed.reduceFrom()}.</p> */
     public static double listedReduceIntToDouble(List<Integer> source, double initial, IntToDoubleReducer reducer) {
         double result = initial;
-        for (int i = 0; i < source.size(); i += 1) {
-            result = reducer.apply(result, source.get(i));
+        for (int item : walk(source)) {
+            result = reducer.apply(result, item);
         }
         return result;
     }
@@ -1535,8 +1582,8 @@ public final class Core {
     /** <p>Implements {@code core.type Listed.reduceFrom()}.</p> */
     public static <R extends @Nullable Object> R listedReduceIntToObj(List<Integer> source, R initial, IntToObjReducer<R> reducer) {
         R result = initial;
-        for (int i = 0; i < source.size(); i += 1) {
-            result = reducer.apply(result, source.get(i));
+        for (int item : walk(source)) {
+            result = reducer.apply(result, item);
         }
         return result;
     }
@@ -1548,8 +1595,8 @@ public final class Core {
     /** <p>Implements {@code core.type Listed.reduceFrom()}.</p> */
     public static <R extends @Nullable Object> boolean listedReduceObjToBool(List<R> source, boolean initial, ObjToBoolReducer<R> reducer) {
         boolean result = initial;
-        for (int i = 0; i < source.size(); i += 1) {
-            result = reducer.apply(result, source.get(i));
+        for (R item : walk(source)) {
+            result = reducer.apply(result, item);
         }
         return result;
     }
@@ -1561,8 +1608,8 @@ public final class Core {
     /** <p>Implements {@code core.type Listed.reduceFrom()}.</p> */
     public static <R extends @Nullable Object> double listedReduceObjToDouble(List<R> source, double initial, ObjToDoubleReducer<R> reducer) {
         double result = initial;
-        for (int i = 0; i < source.size(); i += 1) {
-            result = reducer.apply(result, source.get(i));
+        for (R item : walk(source)) {
+            result = reducer.apply(result, item);
         }
         return result;
     }
@@ -1574,8 +1621,8 @@ public final class Core {
     /** <p>Implements {@code core.type Listed.reduceFrom()}.</p> */
     public static <R extends @Nullable Object> int listedReduceObjToInt(List<R> source, int initial, ObjToIntReducer<R> reducer) {
         int result = initial;
-        for (int i = 0; i < source.size(); i += 1) {
-            result = reducer.apply(result, source.get(i));
+        for (R item : walk(source)) {
+            result = reducer.apply(result, item);
         }
         return result;
     }
@@ -1583,7 +1630,7 @@ public final class Core {
     /**
      * <p>Extract a sublist from a source list. Per Temper semantics, this is a copy rather than a view.
      * </p>
-     * @param source read once for its contents
+     * @param source walked as {@link #walk(List)} walks it
      * @param startInclusive the starting index, clamped to valid indices
      * @param endExclusive the stopping index, clamped to valid indices
      * @return a slice of the source list
@@ -1751,7 +1798,6 @@ public final class Core {
         for (Map.Entry<K, V> entry : map.entrySet()) {
             list.add(new SimpleImmutableEntry<K, V>(entry));
         }
-        list.trimToSize();
         return listCopyOfTrusted(list);
     }
 
@@ -1782,7 +1828,6 @@ public final class Core {
         for (Map.Entry<K, V> entry : map.entrySet()) {
             list.add(fn.apply(entry.getKey(), entry.getValue()));
         }
-        list.trimToSize();
         return listCopyOfTrusted(list);
     }
 

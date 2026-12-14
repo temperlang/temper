@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
-using System.Linq;
 using TemperLang.Core;
 
 namespace Operations;
@@ -38,11 +37,11 @@ public static class OperationsGlobal
         ReportLength(Listed.CreateReadOnlyList<object>(4, 5, 6));
         IReadOnlyList<int> ls = Listed.Sorted(Listed.CreateReadOnlyList<int>(5, 6, 7, 8, 9, 0, 1, 2, 3, 4), (int i, int j) => i - j);
         console.Log("All  " + Listed.Join(ls, ", ", (int x) => x.ToString(CultureInfo.InvariantCulture)));
-        console.Log("Even " + Listed.Join(Listed.ToReadOnlyList(Enumerable.Where(ls, (int x) => (x & 1) == 0)), ", ", (int x) => x.ToString(CultureInfo.InvariantCulture)));
-        console.Log("Odd  " + Listed.Join(Listed.ToReadOnlyList(Enumerable.Where(ls, (int x) => (x & 1) != 0)), ", ", (int x) => x.ToString(CultureInfo.InvariantCulture)));
-        console.Log("Neg  " + Listed.Join(Listed.ToReadOnlyList(Enumerable.Select(ls, (int x) => -x)), ", ", (int x) => x.ToString(CultureInfo.InvariantCulture)));
+        console.Log("Even " + Listed.Join(Listed.Filter(ls, (int x) => (x & 1) == 0), ", ", (int x) => x.ToString(CultureInfo.InvariantCulture)));
+        console.Log("Odd  " + Listed.Join(Listed.Filter(ls, (int x) => (x & 1) != 0), ", ", (int x) => x.ToString(CultureInfo.InvariantCulture)));
+        console.Log("Neg  " + Listed.Join(Listed.Map(ls, (int x) => -x), ", ", (int x) => x.ToString(CultureInfo.InvariantCulture)));
         IReadOnlyList<int> listed = ls;
-        console.Log("Neg  " + Listed.Join(Listed.ToReadOnlyList(Enumerable.Select(listed, (int x) => -x)), ", ", (int x) => x.ToString(CultureInfo.InvariantCulture)));
+        console.Log("Neg  " + Listed.Join(Listed.Map(listed, (int x) => -x), ", ", (int x) => x.ToString(CultureInfo.InvariantCulture)));
         IReadOnlyList<int> listedList = Listed.ToReadOnlyList(listed);
         console.Log("Listed list length is " + listedList.Count.ToString(CultureInfo.InvariantCulture));
         console.Log("Looping");
@@ -68,7 +67,7 @@ public static class OperationsGlobal
             Listed.Sort(builder, (string a, string b) => StringUtil.CompareStringsByCodePoint(a, b));
             return builder;
         }
-        IList<IList<string>> triangleOfFooBar = new List<IList<string>>(Listed.ToReadOnlyList(Enumerable.Select(Listed.CreateReadOnlyList<IReadOnlyList<string>>(Listed.CreateReadOnlyList<string>(), Listed.CreateReadOnlyList<string>("bar"), Listed.CreateReadOnlyList<string>("bar", "baz"), Listed.CreateReadOnlyList<string>("bar", "baz", "boo"), Listed.CreateReadOnlyList<string>("bar", "baz", "boo", "far"), Listed.CreateReadOnlyList<string>("bar", "baz", "boo", "far", "faz"), Listed.CreateReadOnlyList<string>("far", "faz", "foo", "bar", "baz", "boo")), (Func<IReadOnlyList<string>, IList<string>>)fn11)));
+        IList<IList<string>> triangleOfFooBar = new List<IList<string>>(Listed.Map(Listed.CreateReadOnlyList<IReadOnlyList<string>>(Listed.CreateReadOnlyList<string>(), Listed.CreateReadOnlyList<string>("bar"), Listed.CreateReadOnlyList<string>("bar", "baz"), Listed.CreateReadOnlyList<string>("bar", "baz", "boo"), Listed.CreateReadOnlyList<string>("bar", "baz", "boo", "far"), Listed.CreateReadOnlyList<string>("bar", "baz", "boo", "far", "faz"), Listed.CreateReadOnlyList<string>("far", "faz", "foo", "bar", "baz", "boo")), (Func<IReadOnlyList<string>, IList<string>>)fn11));
         {
             int j = 0;
             while (j < triangleOfFooBar.Count)
@@ -125,7 +124,7 @@ public static class OperationsGlobal
             Func<bool, string> booleanToString = (bool b) => b ? "true" : "false";
             IReadOnlyList<bool> ls2 = Listed.CreateReadOnlyList<bool>(true, false);
             string joined = Listed.Join(ls2, ", ", booleanToString);
-            IReadOnlyList<bool> inverted = Listed.ToReadOnlyList(Enumerable.Select(ls2, (bool b) => !b));
+            IReadOnlyList<bool> inverted = Listed.Map(ls2, (bool b) => !b);
             string fn22(bool b)
             {
                 if (b)
@@ -140,8 +139,8 @@ public static class OperationsGlobal
             string joinedAndInverted = Listed.Join(inverted, ", ", (Func<bool, string>)fn22);
             console.Log("list = [" + joined + "]");
             console.Log("list (each inverted) = [" + joinedAndInverted + "]");
-            IReadOnlyList<bool> onlyTrue = Listed.ToReadOnlyList(Enumerable.Where(ls2, (bool b) => b));
-            IReadOnlyList<bool> onlyFalse = Listed.ToReadOnlyList(Enumerable.Where(ls2, (bool b) => !b));
+            IReadOnlyList<bool> onlyTrue = Listed.Filter(ls2, (bool b) => b);
+            IReadOnlyList<bool> onlyFalse = Listed.Filter(ls2, (bool b) => !b);
             console.Log("list (== true only) = [" + Listed.Join(onlyTrue, ", ", booleanToString) + "]");
             console.Log("list (== false only) = [" + Listed.Join(onlyFalse, ", ", booleanToString) + "]");
         }
@@ -158,7 +157,7 @@ public static class OperationsGlobal
                     return "big";
                 }
             }
-            IReadOnlyList<string> labels = Listed.ToReadOnlyList(Enumerable.Select(sizes, (Func<double, string>)fn12));
+            IReadOnlyList<string> labels = Listed.Map(sizes, (Func<double, string>)fn12);
             console.Log("sizes = [" + Listed.Join(labels, ", ", (string s) => s) + "]");
         }
         RunSomething();

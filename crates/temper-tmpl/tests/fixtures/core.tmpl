@@ -129,10 +129,10 @@ uses `temper-core`#0 0.1.0 {
     connected method toMapBuilder#103(): MapBuilder#104<K#93, V#94>;
     connected method toList#105(): List#64<Pair#84<K#93, V#94>>;
     connected method toListBuilder#106(): ListBuilder#67<Pair#84<K#93, V#94>>;
-    connected method forEach#126(func: fn (K#93, V#94): Void): Void;
   }
   class Map#102<K#107 extends MapKey#90<K#107>, V#108> extends Mapped#92<K#107, V#108> {
     connected constructor constructor#109(entries: List#64<Pair#84<K#107, V#108>>): Map#102<K#107, V#108>;
+    connected method forEach#126(func: fn (K#107, V#108): Void): Void;
   }
   class MapBuilder#104<K#110 extends MapKey#90<K#110>, V#111> extends Mapped#92<K#110, V#111> {
     connected constructor constructor#112(): MapBuilder#104<K#110, V#111>;
@@ -161,7 +161,7 @@ uses `temper-core`#0 0.1.0 {
   }
   class Empty#153 {}
   connected fn empty#154(): Empty#153;
-  connected fn mappedToListWith#156<K#204 extends MapKey#90<K#204>, V#205, T#157>(mapped: Mapped#92<K#204, V#205>, func: fn (K#204, V#205): T#157): List#64<T#157>;
+  connected fn mappedToListWith#156<K#204 extends MapKey#90<K#204>, V#205, T#157>(mapped: Map#102<K#204, V#205>, func: fn (K#204, V#205): T#157): List#64<T#157>;
   interface GeneratorResult#172<YIELD#173> {}
   class ValueResult#174<YIELD#175> extends GeneratorResult#172<YIELD#175> {
     let value#176: YIELD#175;

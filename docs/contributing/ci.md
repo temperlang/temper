@@ -206,8 +206,8 @@ What's left out, and why:
   for `rockspecs_install`.
 - **The C++ backend's own runs on macOS and Windows** (`runs`,
   `strict`, `co_await_interop`, `net_client_from_host`,
-  `statics_private`, `list_builder_self`, and
-  `nullable_value_of_temporary`, skipped by name): they
+  `statics_private`, `list_builder_self`,
+  `nullable_value_of_temporary`, and `host_walks`, skipped by name): they
   build with g++'s options, sanitizers, or libstdc++'s debug mode. C++
   is tested there through CMake, as users build it, by `temper`'s tests
   (`temper test -b cpp` and CMake's build of `temper build`'s
