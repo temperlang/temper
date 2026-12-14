@@ -1,5 +1,5 @@
-//! Prints the trees `temper_syntax::parse` builds, in the format of
-//! `compat/oracle/ParseTree.java`, for comparison with Kotlin Temper.
+//! Prints the trees `temper_syntax::parse` builds, as lines
+//! (`print::write_tree_lines`).
 //!
 //!     parse-tree [--pretty] FILE...
 //!     parse-tree --bench ROUNDS FILE...

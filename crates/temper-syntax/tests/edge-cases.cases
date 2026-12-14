@@ -843,12 +843,12 @@ Comment	0	14	-	-	1. a\n   b\n2. c
 Comment	3	10	s	-	/**?\n * a\n *    b\n?*/
 Comment	13	14	s	-	/**?\n * c\n?*/
 
-=== words not in NFKC are errors, unless all Latin-1
+=== words not in NFKC are errors, Latin-1 ones too
 let ﬁx = 1; let café = 2; let café = 3; let ªb = 4;
 --- tokens
 Word	0	3	-	-	let
 Space	3	4	-	-	 
-Error	4	8	-	UnnormalizedIdentifier	ﬁx
+Word	4	8	-	UnnormalizedIdentifier	ﬁx
 Space	8	9	-	-	 
 Punctuation	9	10	-	-	=
 Space	10	11	-	-	 
@@ -857,7 +857,7 @@ Punctuation	12	13	-	-	;
 Space	13	14	-	-	 
 Word	14	17	-	-	let
 Space	17	18	-	-	 
-Error	18	24	-	UnnormalizedIdentifier	café
+Word	18	24	-	UnnormalizedIdentifier	café
 Space	24	25	-	-	 
 Punctuation	25	26	-	-	=
 Space	26	27	-	-	 
@@ -875,12 +875,94 @@ Punctuation	43	44	-	-	;
 Space	44	45	-	-	 
 Word	45	48	-	-	let
 Space	48	49	-	-	 
-Word	49	52	-	-	ªb
+Word	49	52	-	UnnormalizedIdentifier	ªb
 Space	52	53	-	-	 
 Punctuation	53	54	-	-	=
 Space	54	55	-	-	 
 Number	55	56	-	-	4
 Punctuation	56	57	-	-	;
+
+=== NFKC in words past ASCII: not `µs`, `ºx`, or `xµ`; strings and comments as they are, but not holes; `½` and `²` no words at all
+let ß = 1; let ñÄ = 2; let ÿ = 3; let aé1 = 4; let µs = 5; let ºx = 6; let xµ = 7; ½ x²;
+"µs ª ${ªb}" // µs ºx
+--- tokens
+Word	0	3	-	-	let
+Space	3	4	-	-	 
+Word	4	6	-	-	ß
+Space	6	7	-	-	 
+Punctuation	7	8	-	-	=
+Space	8	9	-	-	 
+Number	9	10	-	-	1
+Punctuation	10	11	-	-	;
+Space	11	12	-	-	 
+Word	12	15	-	-	let
+Space	15	16	-	-	 
+Word	16	20	-	-	ñÄ
+Space	20	21	-	-	 
+Punctuation	21	22	-	-	=
+Space	22	23	-	-	 
+Number	23	24	-	-	2
+Punctuation	24	25	-	-	;
+Space	25	26	-	-	 
+Word	26	29	-	-	let
+Space	29	30	-	-	 
+Word	30	32	-	-	ÿ
+Space	32	33	-	-	 
+Punctuation	33	34	-	-	=
+Space	34	35	-	-	 
+Number	35	36	-	-	3
+Punctuation	36	37	-	-	;
+Space	37	38	-	-	 
+Word	38	41	-	-	let
+Space	41	42	-	-	 
+Word	42	46	-	-	aé1
+Space	46	47	-	-	 
+Punctuation	47	48	-	-	=
+Space	48	49	-	-	 
+Number	49	50	-	-	4
+Punctuation	50	51	-	-	;
+Space	51	52	-	-	 
+Word	52	55	-	-	let
+Space	55	56	-	-	 
+Word	56	59	-	UnnormalizedIdentifier	µs
+Space	59	60	-	-	 
+Punctuation	60	61	-	-	=
+Space	61	62	-	-	 
+Number	62	63	-	-	5
+Punctuation	63	64	-	-	;
+Space	64	65	-	-	 
+Word	65	68	-	-	let
+Space	68	69	-	-	 
+Word	69	72	-	UnnormalizedIdentifier	ºx
+Space	72	73	-	-	 
+Punctuation	73	74	-	-	=
+Space	74	75	-	-	 
+Number	75	76	-	-	6
+Punctuation	76	77	-	-	;
+Space	77	78	-	-	 
+Word	78	81	-	-	let
+Space	81	82	-	-	 
+Word	82	85	-	UnnormalizedIdentifier	xµ
+Space	85	86	-	-	 
+Punctuation	86	87	-	-	=
+Space	87	88	-	-	 
+Number	88	89	-	-	7
+Punctuation	89	90	-	-	;
+Space	90	91	-	-	 
+Error	91	93	-	UnrecognizedToken	½
+Space	93	94	-	-	 
+Word	94	95	-	-	x
+Error	95	97	-	UnrecognizedToken	²
+Punctuation	97	98	-	-	;
+Space	98	99	-	-	\n
+LeftDelimiter	99	100	b	-	"
+QuotedString	100	107	-	-	µs ª 
+Punctuation	107	109	b	-	${
+Word	109	112	-	UnnormalizedIdentifier	ªb
+Punctuation	112	113	b	-	}
+RightDelimiter	113	114	b	-	"
+Space	114	115	-	-	 
+Comment	115	125	-	-	// µs ºx
 
 === an unclosed fence before blank lines at the end keeps its last line as code, which Kotlin takes for the close (markdown)
 ```temper

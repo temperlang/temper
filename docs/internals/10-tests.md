@@ -8,7 +8,7 @@ output it should give, checked in beside it.
 
 | In Kotlin Temper | Here |
 |---|---|
-| Lexer and parser tests | `.cases` files in `temper-syntax`: `tests/*.cases` for tokens ([`lex.rs`](../../crates/temper-syntax/tests/lex.rs)), `tests/parse/` for trees, `tests/ast/` for the grammar step, and `tests/module/` for what comes after it. `compat/check_lex.py`, `check_parse.py`, and `check_ast.py` compare the same inputs with Kotlin Temper |
+| Lexer and parser tests | `.cases` files in `temper-syntax`: `tests/*.cases` for tokens ([`lex.rs`](../../crates/temper-syntax/tests/lex.rs)), `tests/parse/` for trees, `tests/ast/` for the grammar step, and `tests/module/` for what comes after it |
 | Stage tests (`frontend/src/commonTest/resources/.../stage-tests/`) | `.cases` files in `temper-frontend`'s `tests/settle/` ([`settle.rs`](../../crates/temper-frontend/tests/settle.rs)): names, macros, and builtins; typing in `types.cases`, `class-types.cases`, `flow.cases`, and `fields-first.cases`; the interpreter in `run.cases`. A new `.cases` file there is picked up as it is |
 | The functional test suite (`functional-test-suite/src/commonMain/resources/`) | The same tests, begun as Kotlin's, in [`temper-funtests`'s `cases/`](../../crates/temper-funtests/cases/config.temper.md), which that crate reads. `compat/check_functional.py` runs them all on the interpreter |
 | A backend's functional tests (`PyFunctionalTest` and the like) | The functional tests a backend covers, by the groups in [`temper-be-testkit`](../../crates/temper-be-testkit/src/lib.rs) (`CLASSES`, `NULLABLES`, …), with a golden per test in the backend crate's `tests/goldens/` |

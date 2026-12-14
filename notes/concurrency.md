@@ -1,5 +1,9 @@
 # Concurrency and parallelism: a recommendation
 
+> **Frozen.** Don't add to this file. Anything worth keeping belongs in
+> `docs/` (or in code comments); this file's useful parts will be merged
+> there and the file deleted.
+
 A recommendation for the team (2026-11-05), not a decision. The goal: Temper
 libraries for client and server code that host code in every backend can
 use naturally. [actors.md](actors.md) holds the actor brainstorm this

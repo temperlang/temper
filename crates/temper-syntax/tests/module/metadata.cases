@@ -1,7 +1,7 @@
 # Module metadata after `;;;`, converted to JSON as Kotlin's ParseStage
 # does, with InvalidMetadata errors for what isn't JSON. Input, then the
 # tree from module::build_module in the form of print::write_ast, with
-# the JSON. compat/check_ast.py --module checks these against Kotlin.
+# the JSON.
 === appendix, from Kotlin's stage test
 foo()
 ;;;
