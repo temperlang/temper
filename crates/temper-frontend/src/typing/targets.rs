@@ -552,12 +552,42 @@ impl Settle {
         Ok(self.typing.types.as_fn(wanted))
     }
 
+    /// The function type a function literal takes the types it doesn't
+    /// declare from: the one its place wants ([`Settle::wanted_fn`]), or,
+    /// where its place wants a known type that no function is, as `Int`
+    /// in `let u: Int = fn (x) { x }`, one taking and giving `AnyValue`s,
+    /// so the literal has a type that misfits there as a typed one's
+    /// would, not parameters whose types can't be worked out. Not where a
+    /// type parameter is wanted, which a generic call may yet solve.
+    fn literal_wanted(&mut self, f: NodeId, forced: bool) -> Result<Option<TypeId>, Fact> {
+        if let Some(t) = self.wanted_fn(f, forced)? {
+            return Ok(Some(t));
+        }
+        if !core::fn_supers(&self.lib.tree, f).is_empty() {
+            return Ok(None);
+        }
+        let Some(wanted) = self.wanted_type(f, forced)? else {
+            return Ok(None);
+        };
+        let wanted = self.non_null(wanted);
+        let types = &mut self.typing.types;
+        if !types.is_known(wanted) || matches!(types.get(wanted), TypeData::Param(_)) {
+            return Ok(None);
+        }
+        Ok(Some(types.intern(TypeData::Fn {
+            params: Vec::new(),
+            ret: ANY_VALUE,
+            throws: false,
+        })))
+    }
+
     /// A function's type, with what its place wants for what it doesn't
     /// declare, as Kotlin Temper types a function literal: a parameter
     /// without a type takes the wanted function type's parameter in its
     /// place, or `AnyValue` past its last, and a function without a
     /// return type takes the wanted one's result, and whether it may
-    /// bubble.
+    /// bubble. Where a type no function is wanted, its parameters and
+    /// result are `AnyValue`s ([`Settle::literal_wanted`]).
     pub(super) fn literal_type(&mut self, f: NodeId, forced: bool) -> Result<TypeId, Fact> {
         let t = self.fn_type(f);
         // `doPure { … }`'s block, without a result type, gives its result.
@@ -578,7 +608,7 @@ impl Settle {
                 }));
             }
         }
-        let Some(wanted) = self.wanted_fn(f, forced)? else {
+        let Some(wanted) = self.literal_wanted(f, forced)? else {
             return Ok(t);
         };
         let types = &self.typing.types;
@@ -644,7 +674,7 @@ impl Settle {
         else {
             return Ok(None);
         };
-        let Some(wanted) = self.wanted_fn(f, forced)? else {
+        let Some(wanted) = self.literal_wanted(f, forced)? else {
             return Ok(None);
         };
         Ok(match self.typing.types.get(wanted) {

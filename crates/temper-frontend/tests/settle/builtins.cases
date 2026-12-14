@@ -721,7 +721,7 @@ error 993..994: Expected subtype of Int32, but got Int32?
 error 1013..1017: Cannot assign to Int32 from String
 error 1035..1040: Cannot assign to Int32 from String
 error 1061..1075: Cannot assign to String from Int32
-error 1106..1142: Actual arguments do not match signature: <O extends AnyValue>(Listed<Int32>, Mapper<Int32, O>) -> List<O> expected [Listed<Int32>, Mapper<Int32, Int32>], but got [List<Int32>, a function of Int32 returning String]
+error 1106..1142: Actual arguments do not match signature: <O extends AnyValue>(Listed<Int32>, Mapper<Int32, O>) -> List<O> expected [Listed<Int32>, Mapper<Int32, Int32>], but got [List<Int32>, (Int32) -> String]
 error 1166..1172: Expected subtype of Predicate<Int32> (apply(item: Int32): Boolean), but got a function of String returning Boolean
 error 1298..1304: Cannot assign to String from Int32
 error 1325..1335: Cannot assign to String from Int32
@@ -829,22 +829,22 @@ let f(ls: List<Int>, lb: ListBuilder<Int>, ld: Listed<Int>, m: Map<String, Int>,
           (Call (Call . ls:18 \map) \typeArg String toStr:2))
         #void))))
 error 744..750: Cannot extend concrete type(s) Animal
-error 1104..1109: Actual arguments do not match signature: <O extends AnyValue>(Listed<Int32>, Mapper<Int32, O>) -> List<O> expected [Listed<Int32>, Mapper<Int32, Int32>], but got [List<Int32>, a function of Int32 returning String]
+error 1104..1109: Actual arguments do not match signature: <O extends AnyValue>(Listed<Int32>, Mapper<Int32, O>) -> List<O> expected [Listed<Int32>, Mapper<Int32, Int32>], but got [List<Int32>, (Int32) -> String]
 error 1128..1141: Cannot assign to Int32 from List<String>
 error 1191..1193: Cannot assign to List<Int32> from List<String>
 error 1211..1224: Cannot assign to Int32 from List<String>
-error 1257..1262: Actual arguments do not match signature: <O extends AnyValue>(Listed<Int32>, Mapper<Int32, O>) -> List<O> expected [Listed<Int32>, Mapper<Int32, Int32>], but got [Listed<Int32>, a function of Int32 returning String]
+error 1257..1262: Actual arguments do not match signature: <O extends AnyValue>(Listed<Int32>, Mapper<Int32, O>) -> List<O> expected [Listed<Int32>, Mapper<Int32, Int32>], but got [Listed<Int32>, (Int32) -> String]
 error 1284..1306: Cannot assign to String from Int32
 error 1324..1347: Cannot assign to Int32 from String
 error 1379..1380: Actual arguments do not match signature: <O extends AnyValue>(Listed<Int32>, O, Accumulator<O, Int32>) -> O expected [Listed<Int32>, String, Accumulator<String, Int32>], but got [List<Int32>, Int32, Accumulator<String, Int32>]
 error 1365..1387: Cannot assign to Int32 from String
 error 1405..1436: Cannot assign to Int32 from String
-error 1473..1475: Actual arguments do not match signature: <T extends AnyValue>(Map<String, Int32>, EntryMapper<String, Int32, T>) -> List<T> expected [Map<String, Int32>, EntryMapper<String, Int32, Int32>], but got [Map<String, Int32>, a function of String and Int32 returning String]
+error 1473..1475: Actual arguments do not match signature: <T extends AnyValue>(Map<String, Int32>, EntryMapper<String, Int32, T>) -> List<T> expected [Map<String, Int32>, EntryMapper<String, Int32, Int32>], but got [Map<String, Int32>, (String, Int32) -> String]
 error 1494..1517: Cannot assign to Int32 from ListBuilder<String>
-error 1548..1552: Actual arguments do not match signature: <O extends AnyValue>(Listed<Int32>, Mapper<Int32, O>) -> List<O> expected [Listed<Int32>, Mapper<Int32, Dog>], but got [List<Int32>, a function of Int32 returning Animal]
+error 1548..1552: Actual arguments do not match signature: <O extends AnyValue>(Listed<Int32>, Mapper<Int32, O>) -> List<O> expected [Listed<Int32>, Mapper<Int32, Dog>], but got [List<Int32>, (Int32) -> Animal]
 error 1564..1565: Actual arguments do not match signature: <O extends AnyValue>(Listed<Int32>, Mapper<Int32, O>) -> List<O> expected [Listed<Int32>, Mapper<Int32, AnyValue>], but got [List<Int32>, Int32]
 error 1570..1586: No callee matches inputs [List<Int32>, Mapper<Int32, String>, Int32] among [<O extends AnyValue>(Listed<Int32>, Mapper<Int32, O>) -> List<O>]
-error 1620..1624: Actual arguments do not match signature: <O extends AnyValue>(Listed<Int32>, Mapper<Int32, O>) -> List<O> expected [Listed<Int32>, Mapper<Int32, String>], but got [List<Int32>, a function of String and Int32 returning String]
+error 1620..1624: Actual arguments do not match signature: <O extends AnyValue>(Listed<Int32>, Mapper<Int32, O>) -> List<O> expected [Listed<Int32>, Mapper<Int32, String>], but got [List<Int32>, (String, Int32) -> String]
 error 1646..1694: Cannot assign to String from Int32
 error 1712..1746: Cannot assign to Int32 from List<String>
 

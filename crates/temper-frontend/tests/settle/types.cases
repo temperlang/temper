@@ -1424,7 +1424,7 @@ console.log("ok");
         #void)))
   (Call (Call . console \log) "ok")
   #void)
-error 671..707: Actual arguments do not match signature: <T extends AnyValue, O extends AnyValue>(List<T>, Mapper<T, O>) -> List<O> expected [List<Int32>, Mapper<Int32, Int32>], but got [List<Int32>, a function of Int32 returning String]
+error 671..707: Actual arguments do not match signature: <T extends AnyValue, O extends AnyValue>(List<T>, Mapper<T, O>) -> List<O> expected [List<Int32>, Mapper<Int32, Int32>], but got [List<Int32>, (Int32) -> String]
 error 744..751: Type formal <T extends Animal> cannot bind to Int32 which does not fit upper bounds [Animal]
 log ok
 
@@ -1798,10 +1798,11 @@ error 1746..1747: Actual arguments do not match signature: <T extends AnyValue>(
 === a type parameter no argument binds is checked as its bound
 // As Kotlin Temper's solver binds it, apart from names. Null alone binds
 // no type parameter, so a bare `T` that only null is passed for is its
-// bound, or what the type wanted binds, which null isn't: "Expected
-// subtype of AnyValue, but got AnyValue?" at the null (a, c to e, and
-// the last), as Kotlin reports it, and so where another argument binds
-// `T` inside a type, which isn't joined (i). A `T?` takes null (g), and
+// bound, or what the type wanted binds, which null isn't: "null where
+// an AnyValue is wanted" at the null (a, c to e, and the last), where
+// Kotlin reports "Expected subtype of AnyValue, but got AnyValue?", and
+// so where another argument binds `T` inside a type, which isn't joined
+// (i). A `T?` takes null (g), and
 // type arguments are checked as written (h).
 interface Animal {}
 class Two<A, B>(public a: A, public b: B) {}
@@ -1880,16 +1881,16 @@ let f(n: Int?, ns: List<Int>): Void {
         (Let ^i:38 (Call k:7 ns:30 null))
         (Call id:4 null)
         #void))))
-error 801..802: Actual arguments do not match signature: <T extends AnyValue>(Mapper<T, T>) -> Int32 expected [Mapper<AnyValue, AnyValue>], but got [Int32]
-error 814..815: Actual arguments do not match signature: <T extends AnyValue>(Int32, Mapper<T, T>) -> Int32 expected [Int32, Mapper<AnyValue, AnyValue>], but got [Int32, Int32]
-error 824..828: Actual arguments do not match signature: <T extends AnyValue>(Int32, Mapper<T, T>) -> Int32 expected [Int32, Mapper<AnyValue, AnyValue>], but got [Int32?, Int32]
-error 844..848: null where an AnyValue is wanted
-error 882..886: null where an Animal is wanted
-error 908..912: null where an Int32 is wanted
-error 933..937: null where an AnyValue is wanted
-error 984..988: Actual arguments do not match signature: <T extends AnyValue>(T) -> T expected [Int32], but got [Int32?]
-error 1007..1011: null where an Int32 is wanted
-error 1019..1023: null where an AnyValue is wanted
+error 839..840: Actual arguments do not match signature: <T extends AnyValue>(Mapper<T, T>) -> Int32 expected [Mapper<AnyValue, AnyValue>], but got [Int32]
+error 852..853: Actual arguments do not match signature: <T extends AnyValue>(Int32, Mapper<T, T>) -> Int32 expected [Int32, Mapper<AnyValue, AnyValue>], but got [Int32, Int32]
+error 862..866: Actual arguments do not match signature: <T extends AnyValue>(Int32, Mapper<T, T>) -> Int32 expected [Int32, Mapper<AnyValue, AnyValue>], but got [Int32?, Int32]
+error 882..886: null where an AnyValue is wanted
+error 920..924: null where an Animal is wanted
+error 946..950: null where an Int32 is wanted
+error 971..975: null where an AnyValue is wanted
+error 1022..1026: Actual arguments do not match signature: <T extends AnyValue>(T) -> T expected [Int32], but got [Int32?]
+error 1045..1049: null where an Int32 is wanted
+error 1057..1061: null where an AnyValue is wanted
 
 === a bound naming its own type parameter is checked with it put in
 // As Kotlin Temper reports them, apart from names: `T extends Ord<T>` and
@@ -3571,8 +3572,8 @@ let m3: Mapper<String, Boolean> = Mapper(m1);
 let m4: Mapper<String, AnyValue> = Mapper(m3);
 let take(m: Mapper<String, Boolean>): Boolean { m("a") }
 let t2 = take(Mapper(m1));
-m4("y");
-console.log("${m3("x")} ${t2}");
+let y = m4("y") == true;
+console.log("${m3("x")} ${t2} ${y}");
 let m2: Mapper<String, Boolean> = m1;
 let m5: Mapper<Int, Boolean> = Mapper(m3);
 let t1 = take(m1);
@@ -3580,29 +3581,29 @@ let t1 = take(m1);
 (Block
   (Interface
     ^Mapper:0
-    (TypeParam ^A:9)
-    (TypeParam ^B:10)
-    (Method ^apply:12 (Signature (Let ^a:13 A:9) B:10)))
-  (Let ^m1:1 (Call <> Mapper:0 AnyValue Boolean) (Fn (Let ^a:14) (Block true)))
+    (TypeParam ^A:10)
+    (TypeParam ^B:11)
+    (Method ^apply:13 (Signature (Let ^a:14 A:10) B:11)))
+  (Let ^m1:1 (Call <> Mapper:0 AnyValue Boolean) (Fn (Let ^a:15) (Block true)))
   (Let ^m3:2 (Call <> Mapper:0 String Boolean) (Call new Mapper:0 m1:1))
   (Let ^m4:3 (Call <> Mapper:0 String AnyValue) (Call new Mapper:0 m3:2))
   (Let
     ^take:4
     (Fn
-      (Let ^m:15 (Call <> Mapper:0 String Boolean))
+      (Let ^m:16 (Call <> Mapper:0 String Boolean))
       Boolean
-      (Block (Call m:15 "a"))))
+      (Block (Call m:16 "a"))))
   (Let ^t2:5 (Call take:4 (Call new Mapper:0 m1:1)))
-  (Call m4:3 "y")
-  (Call (Call . console \log) (Call cat (Call m3:2 "x") " " t2:5))
-  (Let ^m2:6 (Call <> Mapper:0 String Boolean) m1:1)
-  (Let ^m5:7 (Call <> Mapper:0 Int Boolean) (Call new Mapper:0 m3:2))
-  (Let ^t1:8 (Call take:4 m1:1))
+  (Let ^y:6 (Call == (Call m4:3 "y") true))
+  (Call (Call . console \log) (Call cat (Call m3:2 "x") " " t2:5 " " y:6))
+  (Let ^m2:7 (Call <> Mapper:0 String Boolean) m1:1)
+  (Let ^m5:8 (Call <> Mapper:0 Int Boolean) (Call new Mapper:0 m3:2))
+  (Let ^t1:9 (Call take:4 m1:1))
   #void)
-error 556..558: A Mapper<AnyValue, Boolean> isn't a Mapper<String, Boolean>; to convert it, write `Mapper(m1)`
-error 598..600: Expected subtype of a function of Int32 returning Boolean, but got Mapper<String, Boolean> (apply(a: String): Boolean)
-error 617..619: A Mapper<AnyValue, Boolean> isn't a Mapper<String, Boolean>; to convert it, write `Mapper(m1)`
-log true true
+error 577..579: A Mapper<AnyValue, Boolean> isn't a Mapper<String, Boolean>; to convert it, write `Mapper(m1)`
+error 619..621: Expected subtype of a function of Int32 returning Boolean, but got Mapper<String, Boolean> (apply(a: String): Boolean)
+error 638..640: A Mapper<AnyValue, Boolean> isn't a Mapper<String, Boolean>; to convert it, write `Mapper(m1)`
+log true true true
 Failed: A Mapper<AnyValue, Boolean> isn't a Mapper<String, Boolean>; to convert it, write `Mapper(m1)`
 
 === a function fits a @fun interface only soundly
@@ -3678,8 +3679,8 @@ let ok2: Str1 = fn (a: AnyValue): Boolean { true };
 let ok3: Str1 = Str1(a1);
 let ok4: StrAny = isS;
 let ok5: Thrower = isS;
-ok4("d");
-console.log("${ok1("a")} ${ok2("b")} ${ok3("c")}");
+let d = ok4("d") == true;
+console.log("${ok1("a")} ${ok2("b")} ${ok3("c")} ${d}");
 let bad1: Any1 = isS;
 let bad2: Any1 = fn (s: String): Boolean { s.isEmpty };
 let bad3: Any1 = Any1(s1);
@@ -3696,35 +3697,35 @@ ok6("e");
 (Block
   (Interface
     ^IntThrower:0
-    (Method ^apply:66 (Signature (Let ^x:67 Int) (Call throws Int Bubble))))
+    (Method ^apply:67 (Signature (Let ^x:68 Int) (Call throws Int Bubble))))
   (Interface
     ^IntOp2:1
-    (Method ^apply:69 (Signature (Let ^x:70 Int) (Let ^y:71 Int) Int)))
+    (Method ^apply:70 (Signature (Let ^x:71 Int) (Let ^y:72 Int) Int)))
   (Interface
     ^IntOp3:2
     (Method
-      ^apply:73
-      (Signature (Let ^x:74 Int) (Let ^y:75 Int) (Let ^z:76 Int) Int)))
+      ^apply:74
+      (Signature (Let ^x:75 Int) (Let ^y:76 Int) (Let ^z:77 Int) Int)))
   (Interface ^Animal:3)
   (Class ^Dog:4 Animal:3)
   (Let
     ^isEven:5
-    (Fn (Let ^x:79 Int) Boolean (Block (Call == (Call % x:79 2) 0))))
-  (Let ^isShort:6 (Fn (Let ^s:80 String) Boolean (Block (Call == s:80 ""))))
-  (Let ^toDog:7 (Fn (Let ^x:81 Int) Dog:4 (Block (Call new Dog:4))))
-  (Let ^toAnimal:8 (Fn (Let ^x:82 Int) Animal:3 (Block (Call new Dog:4))))
-  (Let ^takesAnimal:9 (Fn (Let ^a:83 Animal:3) Int (Block 1)))
-  (Let ^takesDog:10 (Fn (Let ^d:84 Dog:4) Int (Block 1)))
-  (Let ^idInt:11 (Fn (Let ^x:85 Int) Int (Block x:85)))
+    (Fn (Let ^x:80 Int) Boolean (Block (Call == (Call % x:80 2) 0))))
+  (Let ^isShort:6 (Fn (Let ^s:81 String) Boolean (Block (Call == s:81 ""))))
+  (Let ^toDog:7 (Fn (Let ^x:82 Int) Dog:4 (Block (Call new Dog:4))))
+  (Let ^toAnimal:8 (Fn (Let ^x:83 Int) Animal:3 (Block (Call new Dog:4))))
+  (Let ^takesAnimal:9 (Fn (Let ^a:84 Animal:3) Int (Block 1)))
+  (Let ^takesDog:10 (Fn (Let ^d:85 Dog:4) Int (Block 1)))
+  (Let ^idInt:11 (Fn (Let ^x:86 Int) Int (Block x:86)))
   (Let
     ^mayFail:12
-    (Fn (Let ^x:86 Int) (Call throws Int Bubble) (Block (Call / x:86 0))))
+    (Fn (Let ^x:87 Int) (Call throws Int Bubble) (Block (Call / x:87 0))))
   (Let
     ^opt:13
-    (Fn (Let ^x:87 Int) (Let ^y:88 Int 2) Int (Block (Call + x:87 y:88))))
+    (Fn (Let ^x:88 Int) (Let ^y:89 Int 2) Int (Block (Call + x:88 y:89))))
   (Let
     ^wrapList:14
-    (Fn (Let ^x:89 Int) (Call <> List Int) (Block (Call list x:89))))
+    (Fn (Let ^x:90 Int) (Call <> List Int) (Block (Call list x:90))))
   (Let ^f1:15 (Call <> Predicate Int) isShort:6)
   (Let ^f2:16 (Call <> Mapper Int Dog:4) toAnimal:8)
   (Let ^f3:17 (Call <> Mapper Int Animal:3) toDog:7)
@@ -3744,20 +3745,20 @@ ok6("e");
   (Let
     ^f17:31
     (Call <> Predicate Int)
-    (Fn (Let ^s:90 String) Boolean (Block true)))
+    (Fn (Let ^s:91 String) Boolean (Block true)))
   (Let
     ^f18:32
     (Call <> Predicate Int)
-    (Fn (Let ^x:91 Int) (Call throws Boolean Bubble) (Block (Fail))))
+    (Fn (Let ^x:92 Int) (Call throws Boolean Bubble) (Block (Fail))))
   (Let
     ^useF:33
-    (Fn (Let ^f:92 (Call <> Predicate Int)) Boolean (Block (Call f:92 1))))
+    (Fn (Let ^f:93 (Call <> Predicate Int)) Boolean (Block (Call f:93 1))))
   (Let
     ^pass:34
     (Fn
-      (Let ^g:93 (Call <> Predicate String))
+      (Let ^g:94 (Call <> Predicate String))
       Boolean
-      (Block (Call useF:33 g:93))))
+      (Block (Call useF:33 g:94))))
   (Let ^mk:35 (Fn (Call <> Predicate Int) (Block isShort:6)))
   (Var ^f19:36 (Call <> Predicate Int) isEven:5)
   (Assign f19:36 isShort:6)
@@ -3765,54 +3766,64 @@ ok6("e");
   (Let ^evens:38 (Call (Call . ls:37 \filter) isShort:6))
   (Interface
     ^Any1:39
-    (Method ^apply:95 (Signature (Let ^x:96 AnyValue) Boolean)))
-  (Interface ^Str1:40 (Method ^apply:98 (Signature (Let ^x:99 String) Boolean)))
+    (Method ^apply:96 (Signature (Let ^x:97 AnyValue) Boolean)))
+  (Interface
+    ^Str1:40
+    (Method ^apply:99 (Signature (Let ^x:100 String) Boolean)))
   (Interface
     ^StrAny:41
-    (Method ^apply:101 (Signature (Let ^x:102 String) AnyValue)))
+    (Method ^apply:102 (Signature (Let ^x:103 String) AnyValue)))
   (Interface
     ^Thrower:42
     (Method
-      ^apply:104
-      (Signature (Let ^x:105 String) (Call throws Boolean Bubble))))
-  (Let ^isS:43 (Fn (Let ^s:106 String) Boolean (Block (Call . s:106 \isEmpty))))
-  (Let ^anyS:44 (Fn (Let ^a:107 AnyValue) Boolean (Block true)))
-  (Let ^give:45 (Fn (Let ^s:108 String) AnyValue (Block s:108)))
-  (Let ^take:46 (Fn (Let ^a:109 Any1:39) Boolean (Block (Call a:109 1))))
+      ^apply:105
+      (Signature (Let ^x:106 String) (Call throws Boolean Bubble))))
+  (Let ^isS:43 (Fn (Let ^s:107 String) Boolean (Block (Call . s:107 \isEmpty))))
+  (Let ^anyS:44 (Fn (Let ^a:108 AnyValue) Boolean (Block true)))
+  (Let ^give:45 (Fn (Let ^s:109 String) AnyValue (Block s:109)))
+  (Let ^take:46 (Fn (Let ^a:110 Any1:39) Boolean (Block (Call a:110 1))))
   (Let ^s1:47 Str1:40 isS:43)
   (Let ^a1:48 Any1:39 anyS:44)
   (Let ^ok1:49 Str1:40 anyS:44)
-  (Let ^ok2:50 Str1:40 (Fn (Let ^a:110 AnyValue) Boolean (Block true)))
+  (Let ^ok2:50 Str1:40 (Fn (Let ^a:111 AnyValue) Boolean (Block true)))
   (Let ^ok3:51 Str1:40 (Call new Str1:40 a1:48))
   (Let ^ok4:52 StrAny:41 isS:43)
   (Let ^ok5:53 Thrower:42 isS:43)
-  (Call ok4:52 "d")
+  (Let ^d:54 (Call == (Call ok4:52 "d") true))
   (Call
     (Call . console \log)
-    (Call cat (Call ok1:49 "a") " " (Call ok2:50 "b") " " (Call ok3:51 "c")))
-  (Let ^bad1:54 Any1:39 isS:43)
+    (Call
+      cat
+      (Call ok1:49 "a")
+      " "
+      (Call ok2:50 "b")
+      " "
+      (Call ok3:51 "c")
+      " "
+      d:54))
+  (Let ^bad1:55 Any1:39 isS:43)
   (Let
-    ^bad2:55
+    ^bad2:56
     Any1:39
-    (Fn (Let ^s:111 String) Boolean (Block (Call . s:111 \isEmpty))))
-  (Let ^bad3:56 Any1:39 (Call new Any1:39 s1:47))
-  (Let ^bad4:57 (Call take:46 isS:43))
-  (Let ^bad5:58 Str1:40 give:45)
-  (Let ^bad6:59 Str1:40 (Call new Str1:40 ok5:53))
-  (Let ^bad7:60 Any1:39 s1:47)
+    (Fn (Let ^s:112 String) Boolean (Block (Call . s:112 \isEmpty))))
+  (Let ^bad3:57 Any1:39 (Call new Any1:39 s1:47))
+  (Let ^bad4:58 (Call take:46 isS:43))
+  (Let ^bad5:59 Str1:40 give:45)
+  (Let ^bad6:60 Str1:40 (Call new Str1:40 ok5:53))
+  (Let ^bad7:61 Any1:39 s1:47)
   (Let
-    ^two:61
-    (Fn (Let ^s:112 String) (Let ^t:113 String) Boolean (Block true)))
-  (Let ^bad8:62 Str1:40 two:61)
+    ^two:62
+    (Fn (Let ^s:113 String) (Let ^t:114 String) Boolean (Block true)))
+  (Let ^bad8:63 Str1:40 two:62)
   (Let
-    ^bad9:63
+    ^bad9:64
     (Call <> Consumer String)
-    (Fn (Let ^s:114 String) Int (Block 1)))
+    (Fn (Let ^s:115 String) Int (Block 1)))
   (Let
-    ^ok6:64
+    ^ok6:65
     (Call <> Consumer String)
-    (Fn (Let ^s:115) (Block (Call . s:115 \isEmpty))))
-  (Call ok6:64 "e")
+    (Fn (Let ^s:116) (Block (Call . s:116 \isEmpty))))
+  (Call ok6:65 "e")
   #void)
 error 1764..1771: Cannot assign to Predicate<Int32> (apply(item: Int32): Boolean) from a function of String returning Boolean
 error 1800..1808: Cannot assign to Mapper<Int32, Dog> (apply(item: Int32): Dog) from a function of Int32 returning Animal
@@ -3832,16 +3843,16 @@ error 2511..2512: Expected subtype of Predicate<Int32> (apply(item: Int32): Bool
 error 2543..2550: Cannot assign to Predicate<Int32> (apply(item: Int32): Boolean) from a function of String returning Boolean
 error 2587..2600: Cannot assign to Predicate<Int32> (apply(item: Int32): Boolean) from a function of String returning Boolean
 error 2652..2659: Expected subtype of Predicate<Int32> (apply(item: Int32): Boolean), but got a function of String returning Boolean
-error 3269..3272: Cannot assign to Any1 (apply(x: AnyValue): Boolean) from a function of String returning Boolean
-error 3291..3328: Cannot assign to Any1 (apply(x: AnyValue): Boolean) from a function of String returning Boolean
-error 3352..3354: Expected subtype of a function of AnyValue returning Boolean, but got Str1 (apply(x: String): Boolean)
-error 3373..3376: Expected subtype of Any1 (apply(x: AnyValue): Boolean), but got a function of String returning Boolean
-error 3396..3400: Cannot assign to Str1 (apply(x: String): Boolean) from a function of String returning AnyValue
-error 3424..3427: Expected subtype of a function of String returning Boolean, but got Thrower (apply(x: String): Boolean throws Bubble)
-error 3447..3449: Cannot assign to Any1 (apply(x: AnyValue): Boolean) from Str1 (apply(x: String): Boolean)
-error 3516..3519: Cannot assign to Str1 (apply(x: String): Boolean) from a function of String and String returning Boolean
-error 3550..3575: Cannot assign to Consumer<String> (apply(item: String): Void) from a function of String returning Int32
-log true true true
+error 3290..3293: Cannot assign to Any1 (apply(x: AnyValue): Boolean) from a function of String returning Boolean
+error 3312..3349: Cannot assign to Any1 (apply(x: AnyValue): Boolean) from a function of String returning Boolean
+error 3373..3375: Expected subtype of a function of AnyValue returning Boolean, but got Str1 (apply(x: String): Boolean)
+error 3394..3397: Expected subtype of Any1 (apply(x: AnyValue): Boolean), but got a function of String returning Boolean
+error 3417..3421: Cannot assign to Str1 (apply(x: String): Boolean) from a function of String returning AnyValue
+error 3445..3448: Expected subtype of a function of String returning Boolean, but got Thrower (apply(x: String): Boolean throws Bubble)
+error 3468..3470: Cannot assign to Any1 (apply(x: AnyValue): Boolean) from Str1 (apply(x: String): Boolean)
+error 3537..3540: Cannot assign to Str1 (apply(x: String): Boolean) from a function of String and String returning Boolean
+error 3571..3596: Cannot assign to Consumer<String> (apply(item: String): Void) from a function of String returning Int32
+log true true true false
 
 === a generic function as a value takes the interface's type arguments
 // F5 `target-typed-values`: a reference to a generic function is
@@ -4061,6 +4072,99 @@ error 705..715: Cannot assign to Mapper<Int32, Int32> (apply(item: Int32): Int32
 error 746..749: Type formal <T extends Animal> cannot bind to Int32 which does not fit upper bounds [Animal]
 error 762..764: bad5 needs a declared @fun interface type, since a function reference has no type of its own
 Failed: Consumer<Int32> doesn't determine nop's type parameter U; give its type arguments, as `nop<…>`
+
+=== a generic function as a value binds through a nullable @fun interface parameter
+// A reference's type parameters are solved from the interface its
+// parameter wants, nullable or not, so `r(1, id)` binds `T` to `Int32`
+// (z), and a mismatch names that (z2).
+let id<T>(x: T): T { x }
+let r<T>(n: Int, f: Mapper<Int, T>?): T? {
+  if (f != null) { f(n) } else { null }
+}
+let z = r(1, id);
+let z2: String? = z;
+console.log("${z ?? 0}");
+--- settled
+(Block
+  (Let ^id:0 (Fn (TypeParam ^T:4) (Let ^x:5 T:4) T:4 (Block x:5)))
+  (Let
+    ^r:1
+    (Fn
+      (TypeParam ^T:6)
+      (Let ^n:7 Int)
+      (Let ^f:8 (Call ? (Call <> Mapper Int T:6)))
+      (Call ? T:6)
+      (Block (If (Call != f:8 null) (Block (Call f:8 n:7)) (Block null)))))
+  (Let ^z:2 (Call r:1 1 id:0))
+  (Let ^z2:3 (Call ? String) z:2)
+  (Call (Call . console \log) (Call cat (Block (If (Call == z:2 #null) 0 z:2))))
+  #void)
+error 325..326: Cannot assign to String? from Int32?
+log 1
+
+=== an untyped function literal where no function is wanted is a mismatch
+// A literal declaring no types where the type wanted isn't a function,
+// alone or as a branch of an `orelse` or `if`, is the mismatch a typed
+// one is (u1 to u5, as t1 and t2), not a parameter whose type can't be
+// worked out.
+let f(v: Mapper<Int, Int>?, c: Boolean, g: Mapper<Int, Int>): Void {
+  let u1: Int = v ?? fn (x) { x };
+  let u2: Int = if (c) { g } else { fn (x) { x } };
+  let u3: Int = fn (x) { x };
+  let u4: Int = if (c) { fn (x) { x } } else { 1 };
+  let t1: Int = v ?? fn (x: Int): Int { x };
+  let t2: Int = if (c) { g } else { fn (x: Int): Int { x } };
+}
+let v: Mapper<Int, Int>? = null;
+let u5: Int = v ?? fn (x) { x };
+--- settled
+(Block
+  (Let
+    ^f:0
+    (Fn
+      (Let ^v:3 (Call ? (Call <> Mapper Int Int)))
+      (Let ^c:4 Boolean)
+      (Let ^g:5 (Call <> Mapper Int Int))
+      Void
+      (Block
+        (Let
+          ^u1:6
+          Int
+          (Block (If (Call == v:3 #null) (Fn (Let ^x:12) (Block x:12)) v:3)))
+        (Let
+          ^u2:7
+          Int
+          (If c:4 (Block g:5) (Block (Fn (Let ^x:13) (Block x:13)))))
+        (Let ^u3:8 Int (Fn (Let ^x:14) (Block x:14)))
+        (Let ^u4:9 Int (If c:4 (Block (Fn (Let ^x:15) (Block x:15))) (Block 1)))
+        (Let
+          ^t1:10
+          Int
+          (Block
+            (If (Call == v:3 #null) (Fn (Let ^x:16 Int) Int (Block x:16)) v:3)))
+        (Let
+          ^t2:11
+          Int
+          (If c:4 (Block g:5) (Block (Fn (Let ^x:17 Int) Int (Block x:17)))))
+        #void)))
+  (Let ^v:1 (Call ? (Call <> Mapper Int Int)) null)
+  (Let
+    ^u5:2
+    Int
+    (Block (If (Call == v:1 #null) (Fn (Let ^x:18) (Block x:18)) v:1)))
+  #void)
+error 321..333: Cannot assign to Int32 from a function of AnyValue returning AnyValue
+error 316..317: Cannot assign to Int32 from Mapper<Int32, Int32>
+error 358..363: Cannot assign to Int32 from Mapper<Int32, Int32>
+error 369..385: Cannot assign to Int32 from a function of AnyValue returning AnyValue
+error 403..415: Cannot assign to Int32 from a function of AnyValue returning AnyValue
+error 440..456: Cannot assign to Int32 from a function of AnyValue returning AnyValue
+error 490..512: Cannot assign to Int32 from a function of Int32 returning Int32
+error 485..486: Cannot assign to Int32 from Mapper<Int32, Int32>
+error 537..542: Cannot assign to Int32 from Mapper<Int32, Int32>
+error 548..574: Cannot assign to Int32 from a function of Int32 returning Int32
+error 630..642: Cannot assign to Int32 from a function of AnyValue returning AnyValue
+error 625..626: Cannot assign to Int32 from Mapper<Int32, Int32>
 
 === core's role names are @fun interfaces
 // Core names the roles its callbacks play, as `@fun` interfaces its
@@ -6921,7 +7025,7 @@ let f(dogs: List<Dog>, cats: List<Cat>, s: String): Void {
           (Call <> Box:3 (Call <> List AnyValue))
           (Call new Box:3 (Call list "a" 3)))
         #void))))
-error 1018..1020: Actual arguments do not match signature: <T extends AnyValue>(Supplier<T>, Supplier<T>) -> T expected [Supplier<Dog>, Supplier<Dog>], but got [Supplier<Dog>, a function of nothing returning Cat]
+error 1018..1020: Actual arguments do not match signature: <T extends AnyValue>(Supplier<T>, Supplier<T>) -> T expected [Supplier<Dog>, Supplier<Dog>], but got [Supplier<Dog>, () -> Cat]
 error 1035..1039: Actual arguments do not match signature: <T extends AnyValue>(List<T>, List<T>) -> T expected [List<Dog>, List<Dog>], but got [List<Dog>, List<Cat>]
 error 1067..1085: Actual arguments do not match signature: <T extends AnyValue>(Box<T>, Box<T>) -> T expected [Box<Dog>, Box<Dog>], but got [Box<Dog>, Box<Cat>]
 error 1098..1107: Actual arguments do not match signature: <T extends AnyValue>(List<T>, T) -> T expected [List<Dog>, Dog], but got [List<Dog>, Cat]
@@ -7355,7 +7459,7 @@ let f(dogs: ListBuilder<Dog>): Void {
         (Call k5:5 1 (Fn (Let ^c:32) (Block (Call (Call . console \log) "c"))))
         #void))))
 error 672..681: Actual arguments do not match signature: <T extends AnyValue>(T, ListBuilder<T>, Consumer<T>) -> Void expected [Dog, ListBuilder<Dog>, Consumer<Dog>], but got [Cat, ListBuilder<Dog>, Consumer<Dog>]
-error 738..770: Actual arguments do not match signature: <T extends AnyValue>(T, ListBuilder<T>, Consumer<T>) -> Void expected [Dog, ListBuilder<Dog>, Consumer<Dog>], but got [Dog, ListBuilder<Dog>, a function of Cat returning Void]
+error 738..770: Actual arguments do not match signature: <T extends AnyValue>(T, ListBuilder<T>, Consumer<T>) -> Void expected [Dog, ListBuilder<Dog>, Consumer<Dog>], but got [Dog, ListBuilder<Dog>, (Cat) -> Void]
 error 878..887: Actual arguments do not match signature: <T extends AnyValue>(Consumer<T>, T, ListBuilder<T>) -> Void expected [Consumer<Dog>, Dog, ListBuilder<Dog>], but got [Consumer<Dog>, Cat, ListBuilder<Dog>]
 error 976..979: Actual arguments do not match signature: <T extends AnyValue>(Int32, T, Consumer<T>) -> Void expected [Int32, Int32, Consumer<Int32>], but got [String, Int32, Consumer<Int32>]
 error 1051..1088: Wrong number of arguments.  Expected 3

@@ -873,7 +873,7 @@ fn generic_call_errors_still_translate() {
             "null where an AnyValue is wanted",
             "null where an Int32 is wanted",
             "null where an AnyValue is wanted",
-            "Actual arguments do not match signature: <T extends AnyValue>(Supplier<T>, Supplier<T>) -> T expected [Supplier<Dog>, Supplier<Dog>], but got [Supplier<Dog>, a function of nothing returning Cat]",
+            "Actual arguments do not match signature: <T extends AnyValue>(Supplier<T>, Supplier<T>) -> T expected [Supplier<Dog>, Supplier<Dog>], but got [Supplier<Dog>, () -> Cat]",
             "Actual arguments do not match signature: <T extends AnyValue>(List<T>, List<T>) -> T expected [List<Dog>, List<Dog>], but got [List<Dog>, List<Cat>]",
             "listT is bound to both Int32 and String, which can't be told apart once joined; give listT explicitly",
             "T is bound to both List<String> and List<Int32>, which can't be told apart once joined; give T explicitly",
@@ -974,6 +974,50 @@ fn fun_interface_conversions() {
         let l = &written[written.find("init l#").unwrap()..];
         assert!(l.contains("orZero#") && l.contains("asNullable"), "{l}");
         assert!(!written.contains("toFun"), "{written}");
+    });
+}
+
+/// A function literal where no function is wanted, typed or not, alone
+/// or as a branch joined with a `@fun` interface's value, is a mismatch
+/// error, and the build still translates and validates: no bare function
+/// type reaches tmpl as a value of another type.
+#[test]
+fn function_literals_where_no_function_is_wanted() {
+    with_stack(|| {
+        let source = "
+    export let f(v: Mapper<Int, Int>?, c: Boolean, g: Mapper<Int, Int>): Void {
+      let u1: Int = v ?? fn (x) { x };
+      let u2: Int = if (c) { g } else { fn (x) { x } };
+      let u3: Int = fn (x) { x };
+      let t1: Int = v ?? fn (x: Int): Int { x };
+      let t2: Int = if (c) { g } else { fn (x: Int): Int { x } };
+    }
+";
+        let (_, errors) = translate_with_errors("unwanted_literals", source);
+        let fun = "a function of AnyValue returning AnyValue";
+        let typed = "a function of Int32 returning Int32";
+        let expected = [
+            format!("Cannot assign to Int32 from {fun}"),
+            "Cannot assign to Int32 from Mapper<Int32, Int32>".to_string(),
+            "Cannot assign to Int32 from Mapper<Int32, Int32>".to_string(),
+            format!("Cannot assign to Int32 from {fun}"),
+            format!("Cannot assign to Int32 from {fun}"),
+            format!("Cannot assign to Int32 from {typed}"),
+            "Cannot assign to Int32 from Mapper<Int32, Int32>".to_string(),
+            "Cannot assign to Int32 from Mapper<Int32, Int32>".to_string(),
+            format!("Cannot assign to Int32 from {typed}"),
+        ];
+        assert_eq!(errors, expected);
+        // With no type wanted, the literal is asked for an interface.
+        let source = "
+    export let h(c: Boolean, g: Mapper<Int, Int>): Void {
+      let w = if (c) { g } else { fn (x) { x } };
+    }
+";
+        let (_, errors) = translate_with_errors("unwanted_literal_join", source);
+        let wanted = "A function literal needs a @fun interface type here: give it one, \
+                      as in `let p: Predicate<Int> = …`";
+        assert_eq!(errors, [wanted]);
     });
 }
 

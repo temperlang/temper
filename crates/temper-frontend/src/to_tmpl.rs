@@ -2939,8 +2939,23 @@ impl Translator<'_> {
         Ok(self.own(made, node))
     }
 
-    /// A block's value: its last part's, after its statements.
+    /// A block's value: its last part's, after its statements. A block
+    /// with a type-only error, as an `if`'s branch that doesn't fit the
+    /// type wanted, is in an `Error` with its value, as [`Self::expr`]
+    /// makes one, so no value of another type, as a function's, reaches
+    /// the branch's place.
     fn block_value(&mut self, node: FNode, ty: TypeId) -> Tx<NodeId> {
+        let span = self.s.library.tree.span(node);
+        let span = (span.start, span.end);
+        if self.kind(node) == NodeKind::Block && self.as_written != Some(span) {
+            if let Some(message) = self.type_errors.get(&span).cloned() {
+                let outer = self.as_written.replace(span);
+                let value = self.block_value(node, ty);
+                self.as_written = outer;
+                let made = self.b.type_error(TypeId::NONE, &message, value?);
+                return Ok(self.own(made, node));
+            }
+        }
         // One whose value is wanted, as `do { c.p = v }`'s: the value
         // assigned ([`Self::expr`]).
         if self.kind(node) == NodeKind::Assign && ty != TypeId::VOID {

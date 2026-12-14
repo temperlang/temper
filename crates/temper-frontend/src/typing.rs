@@ -2860,9 +2860,24 @@ impl Settle {
         else {
             return self.show(t);
         };
-        let params: Vec<String> = params.iter().map(|p| self.show(p.ty)).collect();
+        let params: Vec<String> = params.iter().map(|p| self.show_listed(p.ty)).collect();
         let ret = crate::types::show_result(self.show(*ret), *throws);
         format!("({}) -> {ret}", params.join(", "))
+    }
+
+    /// A type as messages list it among others, as a signature's
+    /// parameters or `expected [Supplier<Dog>, () -> Cat]`: as
+    /// [`Settle::show`] does, but a function type as a signature, as the
+    /// message shows its callee's, not in words beside names.
+    fn show_listed(&self, t: TypeId) -> String {
+        let types = &self.typing.types;
+        match *types.get(t) {
+            TypeData::Fn { .. } => self.show_signature(t),
+            TypeData::Nullable(f) if matches!(types.get(f), TypeData::Fn { .. }) => {
+                format!("({})?", self.show_signature(f))
+            }
+            _ => self.show(t),
+        }
     }
 
     /// The type wanted, `t`, and the one given, `s`, as a mismatch shows

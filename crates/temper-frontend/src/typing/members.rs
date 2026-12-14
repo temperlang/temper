@@ -1037,7 +1037,7 @@ impl Settle {
             return true;
         }
         let mut inputs = vec![self.show(this)];
-        inputs.extend(arg_types.iter().map(|&t| self.show(t)));
+        inputs.extend(arg_types.iter().map(|&t| self.show_listed(t)));
         let among: Vec<String> = (tied.iter().zip(&sigs))
             .map(|(&(owner, _), &sig)| {
                 let mut params = vec![self.member_text(owner).to_string()];
@@ -1047,7 +1047,7 @@ impl Settle {
                 else {
                     unreachable!("checked by fits");
                 };
-                params.extend(ps.iter().map(|p| self.show(p.ty)));
+                params.extend(ps.iter().map(|p| self.show_listed(p.ty)));
                 format!("({}) -> {}", params.join(", "), self.show(*ret))
             })
             .collect();

@@ -434,8 +434,10 @@ impl Settle {
         solution: &mut Solution,
     ) {
         for (r, param) in references {
+            // A nullable parameter's interface, as `Mapper<Int, T>?`'s.
+            let param = self.non_null(*param);
             let types = &mut self.typing.types;
-            let want = types.substitute(*param, formals, &solution.actuals);
+            let want = types.substitute(param, formals, &solution.actuals);
             let Some(want) = types.as_fn(want) else {
                 continue;
             };
@@ -443,7 +445,7 @@ impl Settle {
             let types = &mut self.typing.types;
             if own.iter().all(|&a| types.is_known(a)) {
                 let t = types.substitute(r.sig, &r.formals, &own);
-                types.unify(*param, t, formals, solution);
+                types.unify(param, t, formals, solution);
             }
         }
     }
@@ -756,7 +758,11 @@ impl Settle {
         }
         let this = solved.this.map(|(_, actual)| actual);
         let args: Vec<TypeId> = solved.args.iter().map(|&a| self.known_type(a)).collect();
-        let given: Vec<String> = this.iter().chain(&args).map(|&t| self.show(t)).collect();
+        let given: Vec<String> = this
+            .iter()
+            .chain(&args)
+            .map(|&t| self.show_listed(t))
+            .collect();
         let context = match self.wanted_type(solved.call, false) {
             Ok(Some(t)) => self.show(t),
             _ => "unknown".to_string(),
@@ -945,7 +951,7 @@ impl Settle {
                 true => {
                     let this = solved.this.map(|(_, actual)| actual);
                     let inputs: Vec<String> = (this.iter().chain(&arg_types))
-                        .map(|&t| self.show(t))
+                        .map(|&t| self.show_listed(t))
                         .collect();
                     let among = self.show_generic_sig(solved);
                     Message::NoCalleeMatches(inputs.join(", "), among)
@@ -1059,9 +1065,9 @@ impl Settle {
             .chain(order.iter().map(|&i| match arg_types[i] {
                 NULL => {
                     let w = self.typing.types.nullable(wanted[i]);
-                    self.show(w)
+                    self.show_listed(w)
                 }
-                t => self.show(t),
+                t => self.show_listed(t),
             }))
             .collect();
         // It shows a type parameter it couldn't solve as its bound.
@@ -1073,7 +1079,7 @@ impl Settle {
             .collect();
         let expected: Vec<String> = (solved.this.map(|(declared, _)| self.show(declared)))
             .into_iter()
-            .chain(shown.iter().map(|&t| self.show(t)))
+            .chain(shown.iter().map(|&t| self.show_listed(t)))
             .collect();
         let message = Message::SignatureMismatch(
             self.show_generic_sig(solved),
@@ -1324,7 +1330,7 @@ impl Settle {
         };
         let params: Vec<String> = (solved.this.map(|(declared, _)| declared).into_iter())
             .chain(params.iter().map(|p| p.ty))
-            .map(|t| self.show(t))
+            .map(|t| self.show_listed(t))
             .collect();
         let ret = show_result(self.show(ret), throws);
         format!("<{}>({}) -> {ret}", formals.join(", "), params.join(", "))

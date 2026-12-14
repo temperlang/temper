@@ -316,7 +316,7 @@ impl Settle {
         if !unfit {
             return true;
         }
-        let expected = format!("{}, {}", self.show(sig.owner), self.show(sig.param));
+        let expected = format!("{}, {}", self.show(sig.owner), self.show_listed(sig.param));
         // Kotlin's solver gives `null` the type wanted, made nullable.
         let that = match self.known_type(args[1]) {
             NULL => self.typing.types.nullable(sig.param),
@@ -325,7 +325,7 @@ impl Settle {
         let message = Message::SignatureMismatch(
             format!("({expected}) -> {}", self.show(sig.ret)),
             format!("[{expected}]"),
-            format!("[{}, {}]", self.show(sig.this), self.show(that)),
+            format!("[{}, {}]", self.show(sig.this), self.show_listed(that)),
         );
         self.lib
             .report(Level::Error, message, self.lib.tree.span(args[1]));
@@ -402,7 +402,7 @@ impl Settle {
         let got = (types.iter().zip(sig.params))
             .map(|(&t, &param)| match t {
                 NULL => format!("{}?", self.show(param)),
-                _ => self.show(t),
+                _ => self.show_listed(t),
             })
             .collect::<Vec<_>>();
         let message = match self.missing_operator(f, args) {
@@ -559,7 +559,7 @@ impl Settle {
     }
 
     fn show_list(&self, types: &[TypeId]) -> String {
-        let shown: Vec<String> = types.iter().map(|&t| self.show(t)).collect();
+        let shown: Vec<String> = types.iter().map(|&t| self.show_listed(t)).collect();
         shown.join(", ")
     }
 
