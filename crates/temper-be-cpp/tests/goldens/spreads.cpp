@@ -488,6 +488,54 @@ static std::shared_ptr<Box> sized(std::shared_ptr<Box> const & b, int32_t n) {
   return box;
 }
 
+static int32_t jumped(bool c, std::shared_ptr<Box> const & b) {
+  std::shared_ptr<Box> x;
+  if (c) {
+    x = b;
+  } else {
+    return 0;
+  }
+  std::shared_ptr<Box> y = std::make_shared<Box>(*x);
+  y->w = 5;
+  std::shared_ptr<Box> spread;
+  if (c) {
+    spread = b;
+  } else {
+    return 1;
+  }
+  std::shared_ptr<Box> z = std::make_shared<Box>(*spread);
+  z->h = 6;
+  return core::Int::add(y->area(), z->area());
+}
+
+static int32_t looped(int32_t n) {
+  int32_t sum = 0;
+  {
+    int32_t i = 0;
+    while (i < n) {
+      std::shared_ptr<Box> x;
+      if (i < 2) {
+        x = temper_globals::a.value;
+      } else {
+        break;
+      }
+      std::shared_ptr<Box> spread;
+      if (i < 2) {
+        spread = temper_globals::a.value;
+      } else {
+        break;
+      }
+      std::shared_ptr<Box> y = std::make_shared<Box>(*spread);
+      y->h = i;
+      std::shared_ptr<Box> box = std::make_shared<Box>(*x);
+      box->w = i;
+      sum = core::Int::add(sum, core::Int::add(box->area(), y->area()));
+      i = core::Int::add(i, 1);
+    }
+  }
+  return sum;
+}
+
 void global_init_init() {
   core::init_once([] {
     temper_globals::console.construct();
@@ -596,6 +644,7 @@ void global_init_init() {
       value6 = TEMPER_STR("bubbled");
     }
     core::Console::log(temper_globals::console.value, value6);
+    core::Console::log(temper_globals::console.value, std::to_string(spreads::jumped(true, temper_globals::a.value)) + " " + std::to_string(spreads::jumped(false, temper_globals::a.value)) + " " + std::to_string(looped(5)));
     temper_globals::gate.value = core::PromiseBuilderNs::make<int32_t>();
     auto fn2 = []() -> std::shared_ptr<core::SafeGenerator<std::shared_ptr<core::Empty>>> {
       std::shared_ptr<int32_t> caseIndex = std::make_shared<int32_t>(0);

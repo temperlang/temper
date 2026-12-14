@@ -262,9 +262,9 @@ static properties are read through static getters
 (`Policy.getStandard()`, `isX()` for a `Boolean`), never fields, so host
 code can't reassign them. A `@data` class's `Builder` also has a static
 `from(old)`, a builder set to `old`'s properties, Java's form of a
-spread: `Point.Builder.from(p).x(3).build()`. A class with no `Builder`
-(one property, or a private constructor) has none, nor does one with a
-property named `from`, whose setter has that name. This form is
+spread: `Point.Builder.from(p).x(3).build()`. A `@data` class with one
+property has no `Builder`, so no `from`, nor does one with a property
+named `from`, whose setter has that name. This form is
 provisional, to be revisited with host-facing names ([#676]), and other
 backends' forms are to follow.
 

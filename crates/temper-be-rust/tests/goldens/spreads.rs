@@ -146,6 +146,7 @@ pub(crate) fn init() -> temper_core::Result<()> {
                 })()
                 .unwrap_or_else(|_| Arc::new("bubbled".to_string()))
             );
+            println!("{} {} {}", jumped(true, a()), jumped(false, a()), looped(5));
             GATE.set(temper_core::PromiseBuilder::new())
                 .unwrap_or_else(|_| panic!());
             crate::support::run_async(Arc::new(move || {
@@ -705,6 +706,69 @@ pub(crate) fn sized(b: Box, n: i32) -> temper_core::Result<Box> {
         w: positive(n)?,
         ..(*b.0).clone()
     })))
+}
+
+pub(crate) fn jumped(c: bool, b: Box) -> i32 {
+    let x: Box;
+    if c {
+        x = b.clone();
+    } else {
+        return 0;
+    }
+    let y = Box(Arc::new(BoxStruct {
+        w: 5,
+        ..(*x.0).clone()
+    }));
+    let z = {
+        let spread: Box;
+        if c {
+            spread = b.clone();
+        } else {
+            return 1;
+        }
+        Box(Arc::new(BoxStruct {
+            h: 6,
+            ..(*spread.0).clone()
+        }))
+    };
+    y.area().wrapping_add(z.area())
+}
+
+pub(crate) fn looped(n: i32) -> i32 {
+    let mut sum: i32 = 0;
+    {
+        let mut i: i32 = 0;
+        while i < n {
+            let x: Box;
+            if i < 2 {
+                x = a();
+            } else {
+                break;
+            }
+            let y = {
+                let spread: Box;
+                if i < 2 {
+                    spread = a();
+                } else {
+                    break;
+                }
+                Box(Arc::new(BoxStruct {
+                    h: i,
+                    ..(*spread.0).clone()
+                }))
+            };
+            sum = sum.wrapping_add(
+                Box(Arc::new(BoxStruct {
+                    w: i,
+                    ..(*x.0).clone()
+                }))
+                .area()
+                .wrapping_add(y.area()),
+            );
+            i = i.wrapping_add(1);
+        }
+    }
+    sum
 }
 
 static GATE: OnceLock<temper_core::PromiseBuilder<i32>> = OnceLock::new();

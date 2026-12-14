@@ -122,6 +122,18 @@ pub(crate) fn walk_but(
     }
 }
 
+/// The locals and `var` parameters a subtree assigns (by `Assign`), its
+/// function literals' bodies included, in the order assigned.
+pub fn assigned_locals(p: &Program, id: NodeId) -> Vec<DeclId> {
+    let mut found = Vec::new();
+    walk(p, id, &mut |n| {
+        if let Node::Assign { local, .. } = p.nodes.get(n) {
+            found.push(local);
+        }
+    });
+    found
+}
+
 /// The module `var`s a function (or any subtree) assigns, in the order
 /// first assigned: what Python declares `global` in it.
 pub fn module_writes(p: &Program, function: NodeId) -> Vec<DeclId> {

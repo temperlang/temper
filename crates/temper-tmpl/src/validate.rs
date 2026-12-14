@@ -67,15 +67,16 @@
 //!   block, and conversions only up or down the supertypes (`Upcast`,
 //!   `Downcast`), with `Is` and `Identical` only on classes and
 //!   interfaces (`Is` also of an `AnyValue`, as `As` is); **C4** a
-//!   spread's copy (`Flags::SPREAD_COPY`) reads a field from a `let`,
-//!   local or module (not a `var`), or `this`, and as a `New`'s argument, as it is or made
-//!   nullable, the field named as its parameter, of the class
+//!   spread's copy (`Flags::SPREAD_COPY`) reads a field from a local,
+//!   module `let`, or `this`, and as a `New`'s argument, as it is or
+//!   made nullable, the field named as its parameter, of the class
 //!   constructed, one `New`'s copies all from one of those, of that
-//!   class; **C5** a `data` class (`Facts::DATA`) is
-//!   plain data, as C++ and Rust copy it without its constructor: no
-//!   getters or setters, and one constructor that only stores each
-//!   parameter, in order, in the field of its name, an optional one after
-//!   its default, with no other fields.
+//!   class, not a module `var` (a call could assign it), nor a local
+//!   that the `New`'s arguments assign; **C5** a `data` class
+//!   (`Facts::DATA`) is plain data, as C++ and Rust copy it without its
+//!   constructor: no getters or setters, and one constructor that only
+//!   stores each parameter, in order, in the field of its name, an
+//!   optional one after its default, with no other fields.
 //! - **N1** (nullable types, subset B) `Null` typed nullable; `IsNull`
 //!   and `NonNull` only on nullable values; `NonNull` from `T?` to `T`
 //!   and `AsNullable` from `T` to `T?`, exactly; `EqNullable` an
@@ -2033,23 +2034,14 @@ impl Validator {
             }
             Node::GetField { field, object } => {
                 self.expr(p, object, flow);
-                // Not a `var`, which a given value could reassign before
-                // a later copy reads it.
-                let source = match p.nodes.get(object) {
-                    Node::Local { local: d } | Node::GetModuleLet { target: d } => {
-                        match p.decls.get(d).facts.contains(Facts::VAR) {
-                            true => Some(format!("var {}", show(p, d))),
-                            false => None,
-                        }
-                    }
-                    Node::This {} => None,
-                    _ => Some(p.nodes.kind(object).name().to_string()),
-                };
-                if let Some(source) =
-                    source.filter(|_| p.nodes.flags(id).contains(Flags::SPREAD_COPY))
-                {
+                let named = matches!(
+                    p.nodes.kind(object),
+                    Kind::Local | Kind::GetModuleLet | Kind::This
+                );
+                if !named && p.nodes.flags(id).contains(Flags::SPREAD_COPY) {
                     let message = format!(
-                        "a spread copies from a let, local or module, or this, not {source}"
+                        "a spread copies from a local, module let, or this, not {}",
+                        p.nodes.kind(object).name()
                     );
                     self.node_problem(Rule::C4, id, message);
                 }
@@ -2210,8 +2202,14 @@ impl Validator {
 
     /// C4: a `New`'s arguments that are a spread's copies, as they are or
     /// made nullable, each read the field named as its parameter, of the
-    /// class constructed, all from one `let`, local or module, or `this`, of
-    /// that class.
+    /// class constructed, all from one local, module `let`, or `this`, of
+    /// that class, which nothing assigns while they're read and the
+    /// object is built: a local that the arguments don't assign (a copy
+    /// form reads it after them), and no module `var`, which a call could
+    /// assign. A call assigns a local only by a function literal that
+    /// captures it, which, as in spilling, isn't looked for: the frontend
+    /// copies only from a `let`, or its own temporary, which no literal
+    /// assigns.
     fn spread_copies(&mut self, p: &Program, ctor: DeclId, args: Kids) {
         let class = p.decls.get(ctor).owner;
         let mut from = None;
@@ -2256,16 +2254,36 @@ impl Validator {
                 self.node_problem(Rule::C4, read, message);
             }
             match from {
-                Some(first) if first != source => {
+                Some((first, _)) if first != source => {
                     let show = |s: Option<DeclId>| s.map_or("this".into(), |d| show(p, d));
                     let (first, source) = (show(first), show(source));
                     let message =
                         format!("a spread copies from {first} and {source}, not one value");
                     self.node_problem(Rule::C4, read, message);
                 }
-                _ => from = Some(source),
+                Some(_) => {}
+                None => from = Some((source, read)),
             }
         }
+        // A `var` nothing assigns meanwhile, as a `let` lowered to one is.
+        let Some((Some(source), read)) = from else {
+            return;
+        };
+        let decl = p.decls.get(source);
+        if !decl.facts.contains(Facts::VAR) {
+            return;
+        }
+        let shown = show(p, source);
+        let message = if decl.kind == DeclKind::ModuleLet {
+            format!("a spread copies from module var {shown}, which a call may assign")
+        } else if (p.nodes.list(args).iter())
+            .any(|&arg| analysis::assigned_locals(p, arg).contains(&source))
+        {
+            format!("a spread copies from var {shown}, which its new's arguments assign")
+        } else {
+            return;
+        };
+        self.node_problem(Rule::C4, read, message);
     }
 
     /// V1: a function value's type, a `@fun` interface or function type,

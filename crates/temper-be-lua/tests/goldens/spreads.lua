@@ -381,6 +381,58 @@ local function sized(b, n)
   return Box(positive(n), b.h, b.label)
 end
 
+---@param c boolean
+---@param b spreads.Box
+---@return integer
+local function jumped(c, b)
+  ---@type spreads.Box
+  local x
+  if c then
+    x = b
+  else
+    return 0
+  end
+  local y = Box(5, x.h, x.label)
+  ---@type spreads.Box
+  local spread
+  if c then
+    spread = b
+  else
+    return 1
+  end
+  local z = Box(spread.w, 6, spread.label)
+  return temper.int32_add(y:area(), z:area())
+end
+
+---@param n integer
+---@return integer
+local function looped(n)
+  local sum = 0
+  do
+    local i = 0
+    while i < n do
+      ---@type spreads.Box
+      local x
+      if i < 2 then
+        x = a
+      else
+        break
+      end
+      ---@type spreads.Box
+      local spread
+      if i < 2 then
+        spread = a
+      else
+        break
+      end
+      local y = Box(spread.w, i, spread.label)
+      sum = temper.int32_add(sum, temper.int32_add(Box(i, x.h, x.label):area(), y:area()))
+      i = temper.int32_add(i, 1)
+    end
+  end
+  return sum
+end
+
 a = Box(2, 3)
 local b = grown(a)
 temper.log(a:toString() .. " " .. b:toString() .. " " .. areaOf(b))
@@ -453,6 +505,7 @@ end) then
   t_4 = "bubbled"
 end
 temper.log(t_4)
+temper.log(jumped(true, a) .. " " .. jumped(false, a) .. " " .. looped(5))
 gate = temper.promisebuilder_constructor()
 
 local function fn2()

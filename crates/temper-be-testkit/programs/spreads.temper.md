@@ -188,6 +188,31 @@ box 0x5 box 4x3
 bubbled
 ```
 
+A `let` whose value may jump (`return`, `break`) is declared first and
+assigned where it doesn't, and so is `old` where it may jump, before a
+spread copies from them:
+
+    let jumped(c: Boolean, b: Box): Int {
+      let x = if (c) { b } else { return 0 };
+      let y = { ...x, w: 5 };
+      let z = { ...(if (c) { b } else { return 1 }), h: 6 };
+      y.area() + z.area()
+    }
+    let looped(n: Int): Int {
+      var sum = 0;
+      for (var i = 0; i < n; ++i) {
+        let x = if (i < 2) { a } else { break };
+        let y = { ...(if (i < 2) { a } else { break }), h: i };
+        sum += { ...x, w: i }.area() + y.area();
+      }
+      sum
+    }
+    console.log("${jumped(true, a)} ${jumped(false, a)} ${looped(5)}");
+
+```log
+27 0 5
+```
+
 In an `async` block, a spread's given value awaits, so `old`, held first,
 is kept across the `await`:
 

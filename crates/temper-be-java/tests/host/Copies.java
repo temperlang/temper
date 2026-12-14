@@ -12,7 +12,8 @@ import modules.state.Tag;
  * originals as they were. A nullable property copies its null, a
  * defaulted one its value, and a generic class's builder infers its type
  * argument, whose properties may hold null too. Its member {@code with}
- * is {@code with_}, as {@code with} is a Java keyword in modules.
+ * is {@code with_}: {@code with} is restricted only in
+ * {@code module-info.java}, but the escape is harmless.
  */
 public final class Copies {
     private Copies() {}

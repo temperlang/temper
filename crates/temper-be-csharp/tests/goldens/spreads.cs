@@ -193,6 +193,66 @@ public static class SpreadsGlobal
         return new Box(Positive(n), b.H, b.Label);
     }
 
+    internal static int Jumped(bool c, Box b)
+    {
+        Box x;
+        if (c)
+        {
+            x = b;
+        }
+        else
+        {
+            return 0;
+        }
+        Box y = new Box(5, x.H, x.Label);
+        Box z;
+        Box spread;
+        if (c)
+        {
+            spread = b;
+        }
+        else
+        {
+            return 1;
+        }
+        z = new Box(spread.W, 6, spread.Label);
+        return y.Area() + z.Area();
+    }
+
+    internal static int Looped(int n)
+    {
+        int sum = 0;
+        {
+            int i = 0;
+            while (i < n)
+            {
+                Box x;
+                if (i < 2)
+                {
+                    x = a;
+                }
+                else
+                {
+                    break;
+                }
+                Box y;
+                Box spread;
+                if (i < 2)
+                {
+                    spread = a;
+                }
+                else
+                {
+                    break;
+                }
+                y = new Box(spread.W, i, spread.Label);
+                sum = sum + (new Box(i, x.H, x.Label).Area() + y.Area());
+                i = i + 1;
+            }
+        }
+        return sum;
+    }
+
     static SpreadsGlobal()
     {
         console = Support.Logging.LoggingConsoleFactory.CreateConsole("Spreads");
@@ -279,6 +339,7 @@ public static class SpreadsGlobal
             t4 = "bubbled";
         }
         console.Log(t4);
+        console.Log(string.Create(CultureInfo.InvariantCulture, $"{Jumped(true, a)} {Jumped(false, a)} {Looped(5)}"));
         gate = new TaskCompletionSource<int>();
         IEnumerable<Tuple<object?>> fn2Steps1()
         {

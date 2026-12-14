@@ -417,11 +417,14 @@ Each argument that copies `old`'s property as it is, or made nullable,
 is a `GetField` marked `SPREAD_COPY` (`copy(x.f)` in text); copies held
 in temporaries, where given values come out of order, aren't marked; a
 marked copy held in a temporary is allowed, and backends ignore it.
-Rule **C4**: a copy reads a field from a `let`, local or module (not a
-`var`, which a given value could reassign before a later copy), or
+Rule **C4**: a copy reads a field from a local, module `let`, or
 `this`, and as a `New`'s argument the field named as its parameter, of
 the class constructed, one `New`'s copies all from one of those, of
-that class.
+that class, which nothing assigns between the copies' reads and the
+`New`: not a module `var`, which a call could assign, nor a local that
+the `New`'s arguments assign. A local `var` they don't assign is fine,
+as a `let` whose value may jump (`return`, `break`), lowered to a `var`
+assigned in each branch, is.
 
 So a target with its own copy form (Rust's `..old`, C#'s `with`,
 Python's `dataclasses.replace`) may pass only the other arguments, where

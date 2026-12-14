@@ -132,261 +132,307 @@
 235:10 -> ../spreads.temper.md:181:9 (sized)  sized(b, n) { <- sized(b: Box, n: Int): Box t
 235:15 -> ../spreads.temper.md:181:5  (b, n) { <- let sized(b: Box, n: Int): B
 236:3 -> ../spreads.temper.md:181:52  return new Box(positive(n), <- { ...b, w: positive(n) } }
-239:1 -> ../spreads.temper.md:13:5  class Sized extends type() { <- interface Sized { public are
-239:7 -> ../spreads.temper.md:13:15 (Sized)  Sized extends type() { <- Sized { public area(): Int;
-239:12 -> ../spreads.temper.md:13:5   extends type() { <- interface Sized { public are
-240:3 -> ../spreads.temper.md:13:30  /** @type {() => number} */ <- area(): Int; }
-241:3 -> ../spreads.temper.md:13:30  area = /** @type {any} */ (u <- area(): Int; }
-244:1 -> ../spreads.temper.md:14:5  class Box extends type(Sized <- @imu @data
-244:7 -> ../spreads.temper.md:15:11 (Box)  Box extends type(Sized) { <- Box(w: Int, h: Int, label: S
-244:10 -> ../spreads.temper.md:14:5   extends type(Sized) { <- @imu @data
-245:3 -> ../spreads.temper.md:15:15  /** @type {number} */ <- w: Int, h: Int, label: Strin
-246:3 -> ../spreads.temper.md:15:15  #w; <- w: Int, h: Int, label: Strin
-247:3 -> ../spreads.temper.md:15:23  /** @type {number} */ <- h: Int, label: String? = nul
-248:3 -> ../spreads.temper.md:15:23  #h; <- h: Int, label: String? = nul
-249:3 -> ../spreads.temper.md:15:31  /** @type {string | null} */ <- label: String? = null) exten
-250:3 -> ../spreads.temper.md:15:31  #label; <- label: String? = null) exten
-268:3 -> ../spreads.temper.md:14:5  /** <- @imu @data
-273:3 -> ../spreads.temper.md:14:5  constructor(w, h, label) { <- @imu @data
-275:5 -> ../spreads.temper.md:15:31  label ??= null; <- label: String? = null) exten
-276:5 -> ../spreads.temper.md:15:15  this.#w = w; <- w: Int, h: Int, label: Strin
-277:5 -> ../spreads.temper.md:15:23  this.#h = h; <- h: Int, label: String? = nul
-278:5 -> ../spreads.temper.md:15:31  this.#label = label; <- label: String? = null) exten
-281:3 -> ../spreads.temper.md:15:15  /** @returns {number} */ <- w: Int, h: Int, label: Strin
-282:3 -> ../spreads.temper.md:15:15  get w() { <- w: Int, h: Int, label: Strin
-282:7 -> ../spreads.temper.md:15:15 (w)  w() { <- w: Int, h: Int, label: Strin
-286:3 -> ../spreads.temper.md:15:23  /** @returns {number} */ <- h: Int, label: String? = nul
-287:3 -> ../spreads.temper.md:15:23  get h() { <- h: Int, label: String? = nul
-287:7 -> ../spreads.temper.md:15:23 (h)  h() { <- h: Int, label: String? = nul
-291:3 -> ../spreads.temper.md:15:31  /** @returns {string | null} <- label: String? = null) exten
-292:3 -> ../spreads.temper.md:15:31  get label() { <- label: String? = null) exten
-292:7 -> ../spreads.temper.md:15:31 (label)  label() { <- label: String? = null) exten
-296:3 -> ../spreads.temper.md:16:14  /** @returns {number} */ <- area(): Int { w * h }
-297:3 -> ../spreads.temper.md:16:14 (area)  area() { <- area(): Int { w * h }
-298:5 -> ../spreads.temper.md:16:28  return Math.imul(this.#w, th <- w * h }
-301:3 -> ../spreads.temper.md:17:14  /** @returns {string} */ <- toString(): String { "${labe
-302:3 -> ../spreads.temper.md:17:14 (toString)  toString() { <- toString(): String { "${labe
-303:5 -> ../spreads.temper.md:17:35  return `${this.#label ?? "bo <- "${label ?? "box"} ${w}x${h}
-307:1 -> ../spreads.temper.md:19:5  /** @template T */ <- @data
-308:7 -> ../spreads.temper.md:20:11 (Two)  Two extends type() { <- Two<T>(first: T, second: T)
-308:10 -> ../spreads.temper.md:19:5   extends type() { <- @data
-309:3 -> ../spreads.temper.md:20:18  /** @type {T} */ <- first: T, second: T) {}
-310:3 -> ../spreads.temper.md:20:18  #first; <- first: T, second: T) {}
-311:3 -> ../spreads.temper.md:20:28  /** @type {T} */ <- second: T) {}
-312:3 -> ../spreads.temper.md:20:28  #second; <- second: T) {}
-331:3 -> ../spreads.temper.md:19:5  /** <- @data
-335:3 -> ../spreads.temper.md:19:5  constructor(first, second) { <- @data
-337:5 -> ../spreads.temper.md:20:18  this.#first = first; <- first: T, second: T) {}
-338:5 -> ../spreads.temper.md:20:28  this.#second = second; <- second: T) {}
-341:3 -> ../spreads.temper.md:20:18  /** @returns {T} */ <- first: T, second: T) {}
-342:3 -> ../spreads.temper.md:20:18  get first() { <- first: T, second: T) {}
-342:7 -> ../spreads.temper.md:20:18 (first)  first() { <- first: T, second: T) {}
-346:3 -> ../spreads.temper.md:20:28  /** @returns {T} */ <- second: T) {}
-347:3 -> ../spreads.temper.md:20:28  get second() { <- second: T) {}
-347:7 -> ../spreads.temper.md:20:28 (second)  second() { <- second: T) {}
-352:1 -> ../spreads.temper.md:81:5  class Step extends type() { <- @data class Step(n: Int, tag
-352:7 -> ../spreads.temper.md:81:17 (Step)  Step extends type() { <- Step(n: Int, tag: String) {
-352:11 -> ../spreads.temper.md:81:5   extends type() { <- @data class Step(n: Int, tag
-353:3 -> ../spreads.temper.md:81:22  /** @type {number} */ <- n: Int, tag: String) {
-354:3 -> ../spreads.temper.md:81:22  #n; <- n: Int, tag: String) {
-355:3 -> ../spreads.temper.md:81:30  /** @type {string} */ <- tag: String) {
-356:3 -> ../spreads.temper.md:81:30  #tag; <- tag: String) {
-374:3 -> ../spreads.temper.md:81:5  /** <- @data class Step(n: Int, tag
-378:3 -> ../spreads.temper.md:81:5  constructor(n, tag) { <- @data class Step(n: Int, tag
-380:5 -> ../spreads.temper.md:81:22  this.#n = n; <- n: Int, tag: String) {
-381:5 -> ../spreads.temper.md:81:30  this.#tag = tag; <- tag: String) {
-384:3 -> ../spreads.temper.md:81:22  /** @returns {number} */ <- n: Int, tag: String) {
-385:3 -> ../spreads.temper.md:81:22  get n() { <- n: Int, tag: String) {
-385:7 -> ../spreads.temper.md:81:22 (n)  n() { <- n: Int, tag: String) {
-389:3 -> ../spreads.temper.md:81:30  /** @returns {string} */ <- tag: String) {
-390:3 -> ../spreads.temper.md:81:30  get tag() { <- tag: String) {
-390:7 -> ../spreads.temper.md:81:30 (tag)  tag() { <- tag: String) {
-394:3 -> ../spreads.temper.md:82:14  /** @returns {Step} */ <- next(): Step { { ...this, n:
-395:3 -> ../spreads.temper.md:82:14 (next)  next() { <- next(): Step { { ...this, n:
-396:5 -> ../spreads.temper.md:82:29  return new Step((this.#n + 1 <- { ...this, n: n + 1 } }
-400:1 -> ../spreads.temper.md:90:5  class Shape extends type() { <- sealed interface Shape {}
-400:7 -> ../spreads.temper.md:90:22 (Shape)  Shape extends type() {} <- Shape {}
-400:12 -> ../spreads.temper.md:90:5   extends type() {} <- sealed interface Shape {}
-402:1 -> ../spreads.temper.md:91:5  class Circle extends type(Sh <- @data class Circle(r: Int) e
-402:7 -> ../spreads.temper.md:91:17 (Circle)  Circle extends type(Shape) { <- Circle(r: Int) extends Shape
-402:13 -> ../spreads.temper.md:91:5   extends type(Shape) { <- @data class Circle(r: Int) e
-403:3 -> ../spreads.temper.md:91:24  /** @type {number} */ <- r: Int) extends Shape {}
-404:3 -> ../spreads.temper.md:91:24  #r; <- r: Int) extends Shape {}
-406:3 -> ../spreads.temper.md:91:5  /** @param {number} r */ <- @data class Circle(r: Int) e
-407:3 -> ../spreads.temper.md:91:5  constructor(r) { <- @data class Circle(r: Int) e
-409:5 -> ../spreads.temper.md:91:24  this.#r = r; <- r: Int) extends Shape {}
-412:3 -> ../spreads.temper.md:91:24  /** @returns {number} */ <- r: Int) extends Shape {}
-413:3 -> ../spreads.temper.md:91:24  get r() { <- r: Int) extends Shape {}
-413:7 -> ../spreads.temper.md:91:24 (r)  r() { <- r: Int) extends Shape {}
-418:1 -> ../spreads.temper.md:92:5  class Square extends type(Sh <- @data class Square(side: Int
-418:7 -> ../spreads.temper.md:92:17 (Square)  Square extends type(Shape) { <- Square(side: Int) extends Sh
-418:13 -> ../spreads.temper.md:92:5   extends type(Shape) { <- @data class Square(side: Int
-419:3 -> ../spreads.temper.md:92:24  /** @type {number} */ <- side: Int) extends Shape {}
-420:3 -> ../spreads.temper.md:92:24  #side; <- side: Int) extends Shape {}
-422:3 -> ../spreads.temper.md:92:5  /** @param {number} side */ <- @data class Square(side: Int
-423:3 -> ../spreads.temper.md:92:5  constructor(side) { <- @data class Square(side: Int
-425:5 -> ../spreads.temper.md:92:24  this.#side = side; <- side: Int) extends Shape {}
-428:3 -> ../spreads.temper.md:92:24  /** @returns {number} */ <- side: Int) extends Shape {}
-429:3 -> ../spreads.temper.md:92:24  get side() { <- side: Int) extends Shape {}
-429:7 -> ../spreads.temper.md:92:24 (side)  side() { <- side: Int) extends Shape {}
-434:1 -> ../spreads.temper.md:125:5  class Dial extends type() { <- @data class Dial(var level:
-434:7 -> ../spreads.temper.md:125:17 (Dial)  Dial extends type() { <- Dial(var level: Int = 5, not
-434:11 -> ../spreads.temper.md:125:5   extends type() { <- @data class Dial(var level:
-435:3 -> ../spreads.temper.md:125:25  /** @type {number} */ <-  level: Int = 5, note: Strin
-436:3 -> ../spreads.temper.md:125:25  #level; <-  level: Int = 5, note: Strin
-437:3 -> ../spreads.temper.md:125:42  /** @type {string | null} */ <- note: String? = "n", twice:
-438:3 -> ../spreads.temper.md:125:42  #note; <- note: String? = "n", twice:
-439:3 -> ../spreads.temper.md:125:63  /** @type {number} */ <- twice: Int = level * 2) {}
-440:3 -> ../spreads.temper.md:125:63  #twice; <- twice: Int = level * 2) {}
-458:3 -> ../spreads.temper.md:125:5  /** <- @data class Dial(var level:
-463:3 -> ../spreads.temper.md:125:5  constructor(level, note, twi <- @data class Dial(var level:
-465:5 -> ../spreads.temper.md:125:25  level ??= 5; <-  level: Int = 5, note: Strin
-466:5 -> ../spreads.temper.md:125:42  note ??= "n"; <- note: String? = "n", twice:
-467:5 -> ../spreads.temper.md:125:63  twice ??= Math.imul(level, 2 <- twice: Int = level * 2) {}
-468:5 -> ../spreads.temper.md:125:25  this.#level = level; <-  level: Int = 5, note: Strin
-469:5 -> ../spreads.temper.md:125:42  this.#note = note; <- note: String? = "n", twice:
-470:5 -> ../spreads.temper.md:125:63  this.#twice = twice; <- twice: Int = level * 2) {}
-473:3 -> ../spreads.temper.md:125:25  /** @returns {number} */ <-  level: Int = 5, note: Strin
-474:3 -> ../spreads.temper.md:125:25  get level() { <-  level: Int = 5, note: Strin
-474:7 -> ../spreads.temper.md:125:26 (level)  level() { <- level: Int = 5, note: String
-478:3 -> ../spreads.temper.md:125:25  /** @param {number} value */ <-  level: Int = 5, note: Strin
-479:3 -> ../spreads.temper.md:125:25  set level(value) { <-  level: Int = 5, note: Strin
-479:7 -> ../spreads.temper.md:125:26 (level)  level(value) { <- level: Int = 5, note: String
-483:3 -> ../spreads.temper.md:125:42  /** @returns {string | null} <- note: String? = "n", twice:
-484:3 -> ../spreads.temper.md:125:42  get note() { <- note: String? = "n", twice:
-484:7 -> ../spreads.temper.md:125:42 (note)  note() { <- note: String? = "n", twice:
-488:3 -> ../spreads.temper.md:125:63  /** @returns {number} */ <- twice: Int = level * 2) {}
-489:3 -> ../spreads.temper.md:125:63  get twice() { <- twice: Int = level * 2) {}
-489:7 -> ../spreads.temper.md:125:63 (twice)  twice() { <- twice: Int = level * 2) {}
-494:1 -> ../spreads.temper.md:126:5  class Mark extends type() { <- @data class Mark(note: Strin
-494:7 -> ../spreads.temper.md:126:17 (Mark)  Mark extends type() { <- Mark(note: String? = "n", si
-494:11 -> ../spreads.temper.md:126:5   extends type() { <- @data class Mark(note: Strin
-495:3 -> ../spreads.temper.md:126:22  /** @type {string | null} */ <- note: String? = "n", size: I
-496:3 -> ../spreads.temper.md:126:22  #note; <- note: String? = "n", size: I
-497:3 -> ../spreads.temper.md:126:43  /** @type {number} */ <- size: Int = 2) {}
-498:3 -> ../spreads.temper.md:126:43  #size; <- size: Int = 2) {}
-516:3 -> ../spreads.temper.md:126:5  /** <- @data class Mark(note: Strin
-520:3 -> ../spreads.temper.md:126:5  constructor(note, size) { <- @data class Mark(note: Strin
-522:5 -> ../spreads.temper.md:126:22  note ??= "n"; <- note: String? = "n", size: I
-523:5 -> ../spreads.temper.md:126:43  size ??= 2; <- size: Int = 2) {}
-524:5 -> ../spreads.temper.md:126:22  this.#note = note; <- note: String? = "n", size: I
-525:5 -> ../spreads.temper.md:126:43  this.#size = size; <- size: Int = 2) {}
-528:3 -> ../spreads.temper.md:126:22  /** @returns {string | null} <- note: String? = "n", size: I
-529:3 -> ../spreads.temper.md:126:22  get note() { <- note: String? = "n", size: I
-529:7 -> ../spreads.temper.md:126:22 (note)  note() { <- note: String? = "n", size: I
-533:3 -> ../spreads.temper.md:126:43  /** @returns {number} */ <- size: Int = 2) {}
-534:3 -> ../spreads.temper.md:126:43  get size() { <- size: Int = 2) {}
-534:7 -> ../spreads.temper.md:126:43 (size)  size() { <- size: Int = 2) {}
-539:1 -> ../spreads.temper.md:143:21  /** @type {number} */ <- zero: Int = 0;
-540:1 -> ../spreads.temper.md:143:21  let Counted$zero; <- zero: Int = 0;
-541:1 -> ../spreads.temper.md:144:24  /** @type {string} */ <-  label: String = "c";
-542:1 -> ../spreads.temper.md:144:24  let Counted$label; <-  label: String = "c";
-544:1 -> ../spreads.temper.md:142:5  class Counted extends type() <- @data class Counted(n: Int,
-544:7 -> ../spreads.temper.md:142:17 (Counted)  Counted extends type() { <- Counted(n: Int, tag: String)
-544:14 -> ../spreads.temper.md:142:5   extends type() { <- @data class Counted(n: Int,
-545:3 -> ../spreads.temper.md:142:25  /** @type {number} */ <- n: Int, tag: String) {
-546:3 -> ../spreads.temper.md:142:25  #n; <- n: Int, tag: String) {
-547:3 -> ../spreads.temper.md:142:33  /** @type {string} */ <- tag: String) {
-548:3 -> ../spreads.temper.md:142:33  #tag; <- tag: String) {
-550:3 -> ../spreads.temper.md:143:21  /** @returns {number} */ <- zero: Int = 0;
-551:3 -> ../spreads.temper.md:143:21  static get zero() { <- zero: Int = 0;
-551:14 -> ../spreads.temper.md:143:21 (zero)  zero() { <- zero: Int = 0;
-555:3 -> ../spreads.temper.md:144:24  /** @returns {string} */ <-  label: String = "c";
-556:3 -> ../spreads.temper.md:144:24  static get label() { <-  label: String = "c";
-556:14 -> ../spreads.temper.md:144:25 (label)  label() { <- label: String = "c";
-576:3 -> ../spreads.temper.md:142:5  /** <- @data class Counted(n: Int,
-580:3 -> ../spreads.temper.md:142:5  constructor(n, tag) { <- @data class Counted(n: Int,
-582:5 -> ../spreads.temper.md:142:25  this.#n = n; <- n: Int, tag: String) {
-583:5 -> ../spreads.temper.md:142:33  this.#tag = tag; <- tag: String) {
-586:3 -> ../spreads.temper.md:142:25  /** @returns {number} */ <- n: Int, tag: String) {
-587:3 -> ../spreads.temper.md:142:25  get n() { <- n: Int, tag: String) {
-587:7 -> ../spreads.temper.md:142:25 (n)  n() { <- n: Int, tag: String) {
-591:3 -> ../spreads.temper.md:142:33  /** @returns {string} */ <- tag: String) {
-592:3 -> ../spreads.temper.md:142:33  get tag() { <- tag: String) {
-592:7 -> ../spreads.temper.md:142:33 (tag)  tag() { <- tag: String) {
-596:3 -> ../spreads.temper.md:145:21  /** @returns {Counted} */ <- one(): Counted { { n: 1, tag
-597:3 -> ../spreads.temper.md:145:21  static one() { <- one(): Counted { { n: 1, tag
-597:10 -> ../spreads.temper.md:145:21 (one)  one() { <- one(): Counted { { n: 1, tag
-598:5 -> ../spreads.temper.md:145:38  return new Counted(1, Counte <- { n: 1, tag: Counted.label }
-602:1 -> ../spreads.temper.md:23:5  const a = new Box(2, 3); <- let a: Box = { w: 2, h: 3 };
-603:1 -> ../spreads.temper.md:24:5  const b = grown(a); <- let b = grown(a);
-604:1 -> ../spreads.temper.md:25:5  console.log(`${a.toString()} <- console.log("${a} ${b} ${are
-605:1 -> ../spreads.temper.md:26:5  console.log(new Box(b.w, b.h <- console.log({ ...b, label: "
-606:1 -> ../spreads.temper.md:27:5  const wide = a.w > 1 && new <- let wide = a.w > 1 && { ...a
-607:1 -> ../spreads.temper.md:28:5  /** @type {Two<number>} */ <- let p: Two<Int> = { first: 1
-608:1 -> ../spreads.temper.md:28:5  const p = new Two(1, 2); <- let p: Two<Int> = { first: 1
-609:1 -> ../spreads.temper.md:29:5  /** @type {Two<number>} */ <- let q = { ...p, second: 5 };
-610:1 -> ../spreads.temper.md:29:5  const q = new Two(p.first, 5 <- let q = { ...p, second: 5 };
-611:1 -> ../spreads.temper.md:30:5  console.log(`${wide} ${q.fir <- console.log("${wide.toString
-612:1 -> ../spreads.temper.md:31:5  /** @type {Box} */ <- let nested = { ...{ ...a, w:
-613:1 -> ../spreads.temper.md:31:5  let t$12; <- let nested = { ...{ ...a, w:
-614:1 -> ../spreads.temper.md:31:5  { <- let nested = { ...{ ...a, w:
-615:3 -> ../spreads.temper.md:31:23  const spread = new Box(7, a. <- { ...a, w: 7 }, h: 8 };
-618:1 -> ../spreads.temper.md:31:5  const nested = t$12; <- let nested = { ...{ ...a, w:
-619:1 -> ../spreads.temper.md:34:5  console.log(both(said("one", <- console.log(both(said("one",
-620:1 -> ../spreads.temper.md:35:5  console.log(`${nested.toStri <- console.log("${nested} ${(a.
-621:1 -> ../spreads.temper.md:66:5  console.log(widths(a, 3).toS <- console.log(widths(a, 3).toS
-622:1 -> ../spreads.temper.md:85:5  const s = new Step(1, "s").n <- let s = new Step(1, "s").nex
-623:1 -> ../spreads.temper.md:86:5  /** @type {Two<number>} */ <- let same = { ...q };
-624:1 -> ../spreads.temper.md:86:5  const same = new Two(q.first <- let same = { ...q };
-625:1 -> ../spreads.temper.md:87:5  /** @type {Two<string>} */ <- let words: Two<String> = { f
-626:1 -> ../spreads.temper.md:87:5  const words = new Two("a", " <- let words: Two<String> = { f
-627:1 -> ../spreads.temper.md:88:5  /** @type {Two<string>} */ <- let flipped = swapped(words)
-628:1 -> ../spreads.temper.md:88:5  const flipped = swapped(word <- let flipped = swapped(words)
-629:1 -> ../spreads.temper.md:89:5  console.log(`${s.n} ${s.tag} <- console.log("${s.n} ${s.tag}
-630:1 -> ../spreads.temper.md:107:5  console.log(`${size(doubled( <- console.log("${size(doubled(
-631:1 -> ../spreads.temper.md:110:5  const made = applied((n) => <- let made = applied { (n: Int
-632:1 -> ../spreads.temper.md:111:5  console.log(`${picked(true). <- console.log("${picked(true)}
-633:1 -> ../spreads.temper.md:127:5  const dial = new Dial(1, nul <- let dial = new Dial(1, null)
-634:1 -> ../spreads.temper.md:128:5  dial.level = 4; <- dial.level = 4;
-635:1 -> ../spreads.temper.md:129:5  const turned = new Dial(dial <- let turned = { ...dial, note
-636:1 -> ../spreads.temper.md:130:5  const mark = new Mark(null); <- let mark = new Mark(null);
-637:1 -> ../spreads.temper.md:131:5  const bigger = new Mark(mark <- let bigger = { ...mark, size
-638:1 -> ../spreads.temper.md:132:5  console.log(`${turned.level} <- console.log("${turned.level}
-639:1 -> ../spreads.temper.md:143:21  Counted$zero = 0; <- zero: Int = 0;
-640:1 -> ../spreads.temper.md:144:24  Counted$label = "c"; <-  label: String = "c";
-641:1 -> ../spreads.temper.md:147:5  /** @type {Counted} */ <- let counted = { ...Counted.o
-642:1 -> ../spreads.temper.md:147:5  let t$13; <- let counted = { ...Counted.o
-643:1 -> ../spreads.temper.md:147:5  { <- let counted = { ...Counted.o
-644:3 -> ../spreads.temper.md:147:24  const spread2 = Counted.one( <- Counted.one(), n: Counted.ze
-647:1 -> ../spreads.temper.md:147:5  const counted = t$13; <- let counted = { ...Counted.o
-648:1 -> ../spreads.temper.md:148:5  console.log(`${counted.n} ${ <- console.log("${counted.n} ${
-649:1 -> ../spreads.temper.md:159:5  let u = new Box(1, 1); <- var u = new Box(1, 1);
-650:1 -> ../spreads.temper.md:161:5  /** @type {Box} */ <- let kept = { ...u, w: moved(
-651:1 -> ../spreads.temper.md:161:5  let t$14; <- let kept = { ...u, w: moved(
-652:1 -> ../spreads.temper.md:161:5  { <- let kept = { ...u, w: moved(
-653:3 -> ../spreads.temper.md:161:21  const spread3 = u; <- u, w: moved() };
-656:1 -> ../spreads.temper.md:161:5  const kept = t$14; <- let kept = { ...u, w: moved(
-657:1 -> ../spreads.temper.md:168:5  console.log(`${kept.toString <- console.log("${kept} ${u} ${
-658:1 -> ../spreads.temper.md:182:5  /** @type {number} */ <- let caught = { ...a, w: posi
-659:1 -> ../spreads.temper.md:182:5  let t$15; <- let caught = { ...a, w: posi
-660:1 -> ../spreads.temper.md:182:5  try { <- let caught = { ...a, w: posi
-665:1 -> ../spreads.temper.md:182:5  const t$17 = t$15; <- let caught = { ...a, w: posi
-666:1 -> ../spreads.temper.md:182:5  /** @type {number} */ <- let caught = { ...a, w: posi
-667:1 -> ../spreads.temper.md:182:5  let t$16; <- let caught = { ...a, w: posi
-668:1 -> ../spreads.temper.md:182:5  try { <- let caught = { ...a, w: posi
-673:1 -> ../spreads.temper.md:182:5  const caught = new Box(t$17, <- let caught = { ...a, w: posi
-674:1 -> ../spreads.temper.md:183:5  /** @type {string} */ <- console.log("${caught} ${siz
-675:1 -> ../spreads.temper.md:183:5  let t$18; <- console.log("${caught} ${siz
-676:1 -> ../spreads.temper.md:183:5  try { <- console.log("${caught} ${siz
-681:1 -> ../spreads.temper.md:183:5  console.log(`${caught.toStri <- console.log("${caught} ${siz
-682:1 -> ../spreads.temper.md:184:5  /** @type {string} */ <- console.log(do { sized(a, -1
-683:1 -> ../spreads.temper.md:184:5  let t$19; <- console.log(do { sized(a, -1
-684:1 -> ../spreads.temper.md:184:5  try { <- console.log(do { sized(a, -1
-685:3 -> ../spreads.temper.md:184:22  sized(a, -1); <- sized(a, -1); "sized" } orel
-690:1 -> ../spreads.temper.md:184:5  console.log(t$19); <- console.log(do { sized(a, -1
-691:1 -> ../spreads.temper.md:194:5  /** @type {import("@temperla <- let gate = new PromiseBuilde
-692:1 -> ../spreads.temper.md:194:5  const gate = new PromiseBuil <- let gate = new PromiseBuilde
-694:1 -> ../spreads.temper.md:195:11  /** <- { (): GeneratorResult<Empty>
-698:1 -> ../spreads.temper.md:195:11  function* fn2(doAwait) { <- { (): GeneratorResult<Empty>
-699:3 -> ../spreads.temper.md:196:7  /** @type {Box} */ <- let later = { ...a, label: "
-700:3 -> ../spreads.temper.md:196:7  let t$20; <- let later = { ...a, label: "
-701:3 -> ../spreads.temper.md:196:7  { <- let later = { ...a, label: "
-702:5 -> ../spreads.temper.md:196:19  const arg = a.w; <- { ...a, label: "later", h: a
-703:5 -> ../spreads.temper.md:196:46  /** @type {number} */ <- await gate.promise orelse -1
-704:5 -> ../spreads.temper.md:196:46  let arg2; <- await gate.promise orelse -1
-705:5 -> ../spreads.temper.md:196:46  try { <- await gate.promise orelse -1
-712:3 -> ../spreads.temper.md:196:7  const later = t$20; <- let later = { ...a, label: "
-713:3 -> ../spreads.temper.md:197:7  console.log(later.toString() <- console.log(later.toString()
-716:1 -> ../spreads.temper.md:195:5  runAsync(adaptAwaiter(fn2)); <- async { (): GeneratorResult<
-717:1 -> ../spreads.temper.md:199:5  gate.complete(6); <- gate.complete(6);
+239:1 -> ../spreads.temper.md:195:5  /** <- let jumped(c: Boolean, b: Bo
+244:1 -> ../spreads.temper.md:195:5  function jumped(c, b) { <- let jumped(c: Boolean, b: Bo
+244:10 -> ../spreads.temper.md:195:9 (jumped)  jumped(c, b) { <- jumped(c: Boolean, b: Box):
+244:16 -> ../spreads.temper.md:195:5  (c, b) { <- let jumped(c: Boolean, b: Bo
+245:3 -> ../spreads.temper.md:196:7  /** @type {Box} */ <- let x = if (c) { b } else {
+246:3 -> ../spreads.temper.md:196:7  let x; <- let x = if (c) { b } else {
+247:3 -> ../spreads.temper.md:196:15  if (c) { <- if (c) { b } else { return 0
+248:5 -> ../spreads.temper.md:196:24  x = b; <- b } else { return 0 };
+250:5 -> ../spreads.temper.md:196:35  return 0; <- return 0 };
+252:3 -> ../spreads.temper.md:197:7  const y = new Box(5, x.h, x. <- let y = { ...x, w: 5 };
+253:3 -> ../spreads.temper.md:198:7  /** @type {Box} */ <- let z = { ...(if (c) { b } e
+254:3 -> ../spreads.temper.md:198:7  let t$12; <- let z = { ...(if (c) { b } e
+255:3 -> ../spreads.temper.md:198:7  { <- let z = { ...(if (c) { b } e
+256:5 -> ../spreads.temper.md:198:21  /** @type {Box} */ <- if (c) { b } else { return 1
+257:5 -> ../spreads.temper.md:198:21  let spread; <- if (c) { b } else { return 1
+258:5 -> ../spreads.temper.md:198:21  if (c) { <- if (c) { b } else { return 1
+259:7 -> ../spreads.temper.md:198:30  spread = b; <- b } else { return 1 }), h: 6
+261:7 -> ../spreads.temper.md:198:41  return 1; <- return 1 }), h: 6 };
+265:3 -> ../spreads.temper.md:198:7  const z = t$12; <- let z = { ...(if (c) { b } e
+266:3 -> ../spreads.temper.md:199:7  return (y.area() + z.area()) <- y.area() + z.area()
+269:1 -> ../spreads.temper.md:201:5  /** <- let looped(n: Int): Int {
+273:1 -> ../spreads.temper.md:201:5  function looped(n) { <- let looped(n: Int): Int {
+273:10 -> ../spreads.temper.md:201:9 (looped)  looped(n) { <- looped(n: Int): Int {
+273:16 -> ../spreads.temper.md:201:5  (n) { <- let looped(n: Int): Int {
+274:3 -> ../spreads.temper.md:202:7  let sum = 0; <- var sum = 0;
+275:3 -> ../spreads.temper.md:203:7  { <- for (var i = 0; i < n; ++i)
+276:5 -> ../spreads.temper.md:203:12  let i = 0; <- var i = 0; i < n; ++i) {
+277:5 -> ../spreads.temper.md:203:7  while (i < n) { <- for (var i = 0; i < n; ++i)
+278:7 -> ../spreads.temper.md:204:9  /** @type {Box} */ <- let x = if (i < 2) { a } els
+279:7 -> ../spreads.temper.md:204:9  let x; <- let x = if (i < 2) { a } els
+280:7 -> ../spreads.temper.md:204:17  if (i < 2) { <- if (i < 2) { a } else { brea
+281:9 -> ../spreads.temper.md:204:30  x = a; <- a } else { break };
+283:9 -> ../spreads.temper.md:204:41  break; <- break };
+285:7 -> ../spreads.temper.md:205:9  /** @type {Box} */ <- let y = { ...(if (i < 2) { a
+286:7 -> ../spreads.temper.md:205:9  let t$13; <- let y = { ...(if (i < 2) { a
+287:7 -> ../spreads.temper.md:205:9  { <- let y = { ...(if (i < 2) { a
+288:9 -> ../spreads.temper.md:205:23  /** @type {Box} */ <- if (i < 2) { a } else { brea
+289:9 -> ../spreads.temper.md:205:23  let spread; <- if (i < 2) { a } else { brea
+290:9 -> ../spreads.temper.md:205:23  if (i < 2) { <- if (i < 2) { a } else { brea
+291:11 -> ../spreads.temper.md:205:36  spread = a; <- a } else { break }), h: i };
+293:11 -> ../spreads.temper.md:205:47  break; <- break }), h: i };
+297:7 -> ../spreads.temper.md:205:9  const y = t$13; <- let y = { ...(if (i < 2) { a
+298:7 -> ../spreads.temper.md:206:9  sum = (sum + ((new Box(i, x. <- sum += { ...x, w: i }.area()
+299:7 -> ../spreads.temper.md:203:30  i = (i + 1) | 0; <- ++i) {
+302:3 -> ../spreads.temper.md:208:7  return sum; <- sum
+305:1 -> ../spreads.temper.md:13:5  class Sized extends type() { <- interface Sized { public are
+305:7 -> ../spreads.temper.md:13:15 (Sized)  Sized extends type() { <- Sized { public area(): Int;
+305:12 -> ../spreads.temper.md:13:5   extends type() { <- interface Sized { public are
+306:3 -> ../spreads.temper.md:13:30  /** @type {() => number} */ <- area(): Int; }
+307:3 -> ../spreads.temper.md:13:30  area = /** @type {any} */ (u <- area(): Int; }
+310:1 -> ../spreads.temper.md:14:5  class Box extends type(Sized <- @imu @data
+310:7 -> ../spreads.temper.md:15:11 (Box)  Box extends type(Sized) { <- Box(w: Int, h: Int, label: S
+310:10 -> ../spreads.temper.md:14:5   extends type(Sized) { <- @imu @data
+311:3 -> ../spreads.temper.md:15:15  /** @type {number} */ <- w: Int, h: Int, label: Strin
+312:3 -> ../spreads.temper.md:15:15  #w; <- w: Int, h: Int, label: Strin
+313:3 -> ../spreads.temper.md:15:23  /** @type {number} */ <- h: Int, label: String? = nul
+314:3 -> ../spreads.temper.md:15:23  #h; <- h: Int, label: String? = nul
+315:3 -> ../spreads.temper.md:15:31  /** @type {string | null} */ <- label: String? = null) exten
+316:3 -> ../spreads.temper.md:15:31  #label; <- label: String? = null) exten
+334:3 -> ../spreads.temper.md:14:5  /** <- @imu @data
+339:3 -> ../spreads.temper.md:14:5  constructor(w, h, label) { <- @imu @data
+341:5 -> ../spreads.temper.md:15:31  label ??= null; <- label: String? = null) exten
+342:5 -> ../spreads.temper.md:15:15  this.#w = w; <- w: Int, h: Int, label: Strin
+343:5 -> ../spreads.temper.md:15:23  this.#h = h; <- h: Int, label: String? = nul
+344:5 -> ../spreads.temper.md:15:31  this.#label = label; <- label: String? = null) exten
+347:3 -> ../spreads.temper.md:15:15  /** @returns {number} */ <- w: Int, h: Int, label: Strin
+348:3 -> ../spreads.temper.md:15:15  get w() { <- w: Int, h: Int, label: Strin
+348:7 -> ../spreads.temper.md:15:15 (w)  w() { <- w: Int, h: Int, label: Strin
+352:3 -> ../spreads.temper.md:15:23  /** @returns {number} */ <- h: Int, label: String? = nul
+353:3 -> ../spreads.temper.md:15:23  get h() { <- h: Int, label: String? = nul
+353:7 -> ../spreads.temper.md:15:23 (h)  h() { <- h: Int, label: String? = nul
+357:3 -> ../spreads.temper.md:15:31  /** @returns {string | null} <- label: String? = null) exten
+358:3 -> ../spreads.temper.md:15:31  get label() { <- label: String? = null) exten
+358:7 -> ../spreads.temper.md:15:31 (label)  label() { <- label: String? = null) exten
+362:3 -> ../spreads.temper.md:16:14  /** @returns {number} */ <- area(): Int { w * h }
+363:3 -> ../spreads.temper.md:16:14 (area)  area() { <- area(): Int { w * h }
+364:5 -> ../spreads.temper.md:16:28  return Math.imul(this.#w, th <- w * h }
+367:3 -> ../spreads.temper.md:17:14  /** @returns {string} */ <- toString(): String { "${labe
+368:3 -> ../spreads.temper.md:17:14 (toString)  toString() { <- toString(): String { "${labe
+369:5 -> ../spreads.temper.md:17:35  return `${this.#label ?? "bo <- "${label ?? "box"} ${w}x${h}
+373:1 -> ../spreads.temper.md:19:5  /** @template T */ <- @data
+374:7 -> ../spreads.temper.md:20:11 (Two)  Two extends type() { <- Two<T>(first: T, second: T)
+374:10 -> ../spreads.temper.md:19:5   extends type() { <- @data
+375:3 -> ../spreads.temper.md:20:18  /** @type {T} */ <- first: T, second: T) {}
+376:3 -> ../spreads.temper.md:20:18  #first; <- first: T, second: T) {}
+377:3 -> ../spreads.temper.md:20:28  /** @type {T} */ <- second: T) {}
+378:3 -> ../spreads.temper.md:20:28  #second; <- second: T) {}
+397:3 -> ../spreads.temper.md:19:5  /** <- @data
+401:3 -> ../spreads.temper.md:19:5  constructor(first, second) { <- @data
+403:5 -> ../spreads.temper.md:20:18  this.#first = first; <- first: T, second: T) {}
+404:5 -> ../spreads.temper.md:20:28  this.#second = second; <- second: T) {}
+407:3 -> ../spreads.temper.md:20:18  /** @returns {T} */ <- first: T, second: T) {}
+408:3 -> ../spreads.temper.md:20:18  get first() { <- first: T, second: T) {}
+408:7 -> ../spreads.temper.md:20:18 (first)  first() { <- first: T, second: T) {}
+412:3 -> ../spreads.temper.md:20:28  /** @returns {T} */ <- second: T) {}
+413:3 -> ../spreads.temper.md:20:28  get second() { <- second: T) {}
+413:7 -> ../spreads.temper.md:20:28 (second)  second() { <- second: T) {}
+418:1 -> ../spreads.temper.md:81:5  class Step extends type() { <- @data class Step(n: Int, tag
+418:7 -> ../spreads.temper.md:81:17 (Step)  Step extends type() { <- Step(n: Int, tag: String) {
+418:11 -> ../spreads.temper.md:81:5   extends type() { <- @data class Step(n: Int, tag
+419:3 -> ../spreads.temper.md:81:22  /** @type {number} */ <- n: Int, tag: String) {
+420:3 -> ../spreads.temper.md:81:22  #n; <- n: Int, tag: String) {
+421:3 -> ../spreads.temper.md:81:30  /** @type {string} */ <- tag: String) {
+422:3 -> ../spreads.temper.md:81:30  #tag; <- tag: String) {
+440:3 -> ../spreads.temper.md:81:5  /** <- @data class Step(n: Int, tag
+444:3 -> ../spreads.temper.md:81:5  constructor(n, tag) { <- @data class Step(n: Int, tag
+446:5 -> ../spreads.temper.md:81:22  this.#n = n; <- n: Int, tag: String) {
+447:5 -> ../spreads.temper.md:81:30  this.#tag = tag; <- tag: String) {
+450:3 -> ../spreads.temper.md:81:22  /** @returns {number} */ <- n: Int, tag: String) {
+451:3 -> ../spreads.temper.md:81:22  get n() { <- n: Int, tag: String) {
+451:7 -> ../spreads.temper.md:81:22 (n)  n() { <- n: Int, tag: String) {
+455:3 -> ../spreads.temper.md:81:30  /** @returns {string} */ <- tag: String) {
+456:3 -> ../spreads.temper.md:81:30  get tag() { <- tag: String) {
+456:7 -> ../spreads.temper.md:81:30 (tag)  tag() { <- tag: String) {
+460:3 -> ../spreads.temper.md:82:14  /** @returns {Step} */ <- next(): Step { { ...this, n:
+461:3 -> ../spreads.temper.md:82:14 (next)  next() { <- next(): Step { { ...this, n:
+462:5 -> ../spreads.temper.md:82:29  return new Step((this.#n + 1 <- { ...this, n: n + 1 } }
+466:1 -> ../spreads.temper.md:90:5  class Shape extends type() { <- sealed interface Shape {}
+466:7 -> ../spreads.temper.md:90:22 (Shape)  Shape extends type() {} <- Shape {}
+466:12 -> ../spreads.temper.md:90:5   extends type() {} <- sealed interface Shape {}
+468:1 -> ../spreads.temper.md:91:5  class Circle extends type(Sh <- @data class Circle(r: Int) e
+468:7 -> ../spreads.temper.md:91:17 (Circle)  Circle extends type(Shape) { <- Circle(r: Int) extends Shape
+468:13 -> ../spreads.temper.md:91:5   extends type(Shape) { <- @data class Circle(r: Int) e
+469:3 -> ../spreads.temper.md:91:24  /** @type {number} */ <- r: Int) extends Shape {}
+470:3 -> ../spreads.temper.md:91:24  #r; <- r: Int) extends Shape {}
+472:3 -> ../spreads.temper.md:91:5  /** @param {number} r */ <- @data class Circle(r: Int) e
+473:3 -> ../spreads.temper.md:91:5  constructor(r) { <- @data class Circle(r: Int) e
+475:5 -> ../spreads.temper.md:91:24  this.#r = r; <- r: Int) extends Shape {}
+478:3 -> ../spreads.temper.md:91:24  /** @returns {number} */ <- r: Int) extends Shape {}
+479:3 -> ../spreads.temper.md:91:24  get r() { <- r: Int) extends Shape {}
+479:7 -> ../spreads.temper.md:91:24 (r)  r() { <- r: Int) extends Shape {}
+484:1 -> ../spreads.temper.md:92:5  class Square extends type(Sh <- @data class Square(side: Int
+484:7 -> ../spreads.temper.md:92:17 (Square)  Square extends type(Shape) { <- Square(side: Int) extends Sh
+484:13 -> ../spreads.temper.md:92:5   extends type(Shape) { <- @data class Square(side: Int
+485:3 -> ../spreads.temper.md:92:24  /** @type {number} */ <- side: Int) extends Shape {}
+486:3 -> ../spreads.temper.md:92:24  #side; <- side: Int) extends Shape {}
+488:3 -> ../spreads.temper.md:92:5  /** @param {number} side */ <- @data class Square(side: Int
+489:3 -> ../spreads.temper.md:92:5  constructor(side) { <- @data class Square(side: Int
+491:5 -> ../spreads.temper.md:92:24  this.#side = side; <- side: Int) extends Shape {}
+494:3 -> ../spreads.temper.md:92:24  /** @returns {number} */ <- side: Int) extends Shape {}
+495:3 -> ../spreads.temper.md:92:24  get side() { <- side: Int) extends Shape {}
+495:7 -> ../spreads.temper.md:92:24 (side)  side() { <- side: Int) extends Shape {}
+500:1 -> ../spreads.temper.md:125:5  class Dial extends type() { <- @data class Dial(var level:
+500:7 -> ../spreads.temper.md:125:17 (Dial)  Dial extends type() { <- Dial(var level: Int = 5, not
+500:11 -> ../spreads.temper.md:125:5   extends type() { <- @data class Dial(var level:
+501:3 -> ../spreads.temper.md:125:25  /** @type {number} */ <-  level: Int = 5, note: Strin
+502:3 -> ../spreads.temper.md:125:25  #level; <-  level: Int = 5, note: Strin
+503:3 -> ../spreads.temper.md:125:42  /** @type {string | null} */ <- note: String? = "n", twice:
+504:3 -> ../spreads.temper.md:125:42  #note; <- note: String? = "n", twice:
+505:3 -> ../spreads.temper.md:125:63  /** @type {number} */ <- twice: Int = level * 2) {}
+506:3 -> ../spreads.temper.md:125:63  #twice; <- twice: Int = level * 2) {}
+524:3 -> ../spreads.temper.md:125:5  /** <- @data class Dial(var level:
+529:3 -> ../spreads.temper.md:125:5  constructor(level, note, twi <- @data class Dial(var level:
+531:5 -> ../spreads.temper.md:125:25  level ??= 5; <-  level: Int = 5, note: Strin
+532:5 -> ../spreads.temper.md:125:42  note ??= "n"; <- note: String? = "n", twice:
+533:5 -> ../spreads.temper.md:125:63  twice ??= Math.imul(level, 2 <- twice: Int = level * 2) {}
+534:5 -> ../spreads.temper.md:125:25  this.#level = level; <-  level: Int = 5, note: Strin
+535:5 -> ../spreads.temper.md:125:42  this.#note = note; <- note: String? = "n", twice:
+536:5 -> ../spreads.temper.md:125:63  this.#twice = twice; <- twice: Int = level * 2) {}
+539:3 -> ../spreads.temper.md:125:25  /** @returns {number} */ <-  level: Int = 5, note: Strin
+540:3 -> ../spreads.temper.md:125:25  get level() { <-  level: Int = 5, note: Strin
+540:7 -> ../spreads.temper.md:125:26 (level)  level() { <- level: Int = 5, note: String
+544:3 -> ../spreads.temper.md:125:25  /** @param {number} value */ <-  level: Int = 5, note: Strin
+545:3 -> ../spreads.temper.md:125:25  set level(value) { <-  level: Int = 5, note: Strin
+545:7 -> ../spreads.temper.md:125:26 (level)  level(value) { <- level: Int = 5, note: String
+549:3 -> ../spreads.temper.md:125:42  /** @returns {string | null} <- note: String? = "n", twice:
+550:3 -> ../spreads.temper.md:125:42  get note() { <- note: String? = "n", twice:
+550:7 -> ../spreads.temper.md:125:42 (note)  note() { <- note: String? = "n", twice:
+554:3 -> ../spreads.temper.md:125:63  /** @returns {number} */ <- twice: Int = level * 2) {}
+555:3 -> ../spreads.temper.md:125:63  get twice() { <- twice: Int = level * 2) {}
+555:7 -> ../spreads.temper.md:125:63 (twice)  twice() { <- twice: Int = level * 2) {}
+560:1 -> ../spreads.temper.md:126:5  class Mark extends type() { <- @data class Mark(note: Strin
+560:7 -> ../spreads.temper.md:126:17 (Mark)  Mark extends type() { <- Mark(note: String? = "n", si
+560:11 -> ../spreads.temper.md:126:5   extends type() { <- @data class Mark(note: Strin
+561:3 -> ../spreads.temper.md:126:22  /** @type {string | null} */ <- note: String? = "n", size: I
+562:3 -> ../spreads.temper.md:126:22  #note; <- note: String? = "n", size: I
+563:3 -> ../spreads.temper.md:126:43  /** @type {number} */ <- size: Int = 2) {}
+564:3 -> ../spreads.temper.md:126:43  #size; <- size: Int = 2) {}
+582:3 -> ../spreads.temper.md:126:5  /** <- @data class Mark(note: Strin
+586:3 -> ../spreads.temper.md:126:5  constructor(note, size) { <- @data class Mark(note: Strin
+588:5 -> ../spreads.temper.md:126:22  note ??= "n"; <- note: String? = "n", size: I
+589:5 -> ../spreads.temper.md:126:43  size ??= 2; <- size: Int = 2) {}
+590:5 -> ../spreads.temper.md:126:22  this.#note = note; <- note: String? = "n", size: I
+591:5 -> ../spreads.temper.md:126:43  this.#size = size; <- size: Int = 2) {}
+594:3 -> ../spreads.temper.md:126:22  /** @returns {string | null} <- note: String? = "n", size: I
+595:3 -> ../spreads.temper.md:126:22  get note() { <- note: String? = "n", size: I
+595:7 -> ../spreads.temper.md:126:22 (note)  note() { <- note: String? = "n", size: I
+599:3 -> ../spreads.temper.md:126:43  /** @returns {number} */ <- size: Int = 2) {}
+600:3 -> ../spreads.temper.md:126:43  get size() { <- size: Int = 2) {}
+600:7 -> ../spreads.temper.md:126:43 (size)  size() { <- size: Int = 2) {}
+605:1 -> ../spreads.temper.md:143:21  /** @type {number} */ <- zero: Int = 0;
+606:1 -> ../spreads.temper.md:143:21  let Counted$zero; <- zero: Int = 0;
+607:1 -> ../spreads.temper.md:144:24  /** @type {string} */ <-  label: String = "c";
+608:1 -> ../spreads.temper.md:144:24  let Counted$label; <-  label: String = "c";
+610:1 -> ../spreads.temper.md:142:5  class Counted extends type() <- @data class Counted(n: Int,
+610:7 -> ../spreads.temper.md:142:17 (Counted)  Counted extends type() { <- Counted(n: Int, tag: String)
+610:14 -> ../spreads.temper.md:142:5   extends type() { <- @data class Counted(n: Int,
+611:3 -> ../spreads.temper.md:142:25  /** @type {number} */ <- n: Int, tag: String) {
+612:3 -> ../spreads.temper.md:142:25  #n; <- n: Int, tag: String) {
+613:3 -> ../spreads.temper.md:142:33  /** @type {string} */ <- tag: String) {
+614:3 -> ../spreads.temper.md:142:33  #tag; <- tag: String) {
+616:3 -> ../spreads.temper.md:143:21  /** @returns {number} */ <- zero: Int = 0;
+617:3 -> ../spreads.temper.md:143:21  static get zero() { <- zero: Int = 0;
+617:14 -> ../spreads.temper.md:143:21 (zero)  zero() { <- zero: Int = 0;
+621:3 -> ../spreads.temper.md:144:24  /** @returns {string} */ <-  label: String = "c";
+622:3 -> ../spreads.temper.md:144:24  static get label() { <-  label: String = "c";
+622:14 -> ../spreads.temper.md:144:25 (label)  label() { <- label: String = "c";
+642:3 -> ../spreads.temper.md:142:5  /** <- @data class Counted(n: Int,
+646:3 -> ../spreads.temper.md:142:5  constructor(n, tag) { <- @data class Counted(n: Int,
+648:5 -> ../spreads.temper.md:142:25  this.#n = n; <- n: Int, tag: String) {
+649:5 -> ../spreads.temper.md:142:33  this.#tag = tag; <- tag: String) {
+652:3 -> ../spreads.temper.md:142:25  /** @returns {number} */ <- n: Int, tag: String) {
+653:3 -> ../spreads.temper.md:142:25  get n() { <- n: Int, tag: String) {
+653:7 -> ../spreads.temper.md:142:25 (n)  n() { <- n: Int, tag: String) {
+657:3 -> ../spreads.temper.md:142:33  /** @returns {string} */ <- tag: String) {
+658:3 -> ../spreads.temper.md:142:33  get tag() { <- tag: String) {
+658:7 -> ../spreads.temper.md:142:33 (tag)  tag() { <- tag: String) {
+662:3 -> ../spreads.temper.md:145:21  /** @returns {Counted} */ <- one(): Counted { { n: 1, tag
+663:3 -> ../spreads.temper.md:145:21  static one() { <- one(): Counted { { n: 1, tag
+663:10 -> ../spreads.temper.md:145:21 (one)  one() { <- one(): Counted { { n: 1, tag
+664:5 -> ../spreads.temper.md:145:38  return new Counted(1, Counte <- { n: 1, tag: Counted.label }
+668:1 -> ../spreads.temper.md:23:5  const a = new Box(2, 3); <- let a: Box = { w: 2, h: 3 };
+669:1 -> ../spreads.temper.md:24:5  const b = grown(a); <- let b = grown(a);
+670:1 -> ../spreads.temper.md:25:5  console.log(`${a.toString()} <- console.log("${a} ${b} ${are
+671:1 -> ../spreads.temper.md:26:5  console.log(new Box(b.w, b.h <- console.log({ ...b, label: "
+672:1 -> ../spreads.temper.md:27:5  const wide = a.w > 1 && new <- let wide = a.w > 1 && { ...a
+673:1 -> ../spreads.temper.md:28:5  /** @type {Two<number>} */ <- let p: Two<Int> = { first: 1
+674:1 -> ../spreads.temper.md:28:5  const p = new Two(1, 2); <- let p: Two<Int> = { first: 1
+675:1 -> ../spreads.temper.md:29:5  /** @type {Two<number>} */ <- let q = { ...p, second: 5 };
+676:1 -> ../spreads.temper.md:29:5  const q = new Two(p.first, 5 <- let q = { ...p, second: 5 };
+677:1 -> ../spreads.temper.md:30:5  console.log(`${wide} ${q.fir <- console.log("${wide.toString
+678:1 -> ../spreads.temper.md:31:5  /** @type {Box} */ <- let nested = { ...{ ...a, w:
+679:1 -> ../spreads.temper.md:31:5  let t$14; <- let nested = { ...{ ...a, w:
+680:1 -> ../spreads.temper.md:31:5  { <- let nested = { ...{ ...a, w:
+681:3 -> ../spreads.temper.md:31:23  const spread = new Box(7, a. <- { ...a, w: 7 }, h: 8 };
+684:1 -> ../spreads.temper.md:31:5  const nested = t$14; <- let nested = { ...{ ...a, w:
+685:1 -> ../spreads.temper.md:34:5  console.log(both(said("one", <- console.log(both(said("one",
+686:1 -> ../spreads.temper.md:35:5  console.log(`${nested.toStri <- console.log("${nested} ${(a.
+687:1 -> ../spreads.temper.md:66:5  console.log(widths(a, 3).toS <- console.log(widths(a, 3).toS
+688:1 -> ../spreads.temper.md:85:5  const s = new Step(1, "s").n <- let s = new Step(1, "s").nex
+689:1 -> ../spreads.temper.md:86:5  /** @type {Two<number>} */ <- let same = { ...q };
+690:1 -> ../spreads.temper.md:86:5  const same = new Two(q.first <- let same = { ...q };
+691:1 -> ../spreads.temper.md:87:5  /** @type {Two<string>} */ <- let words: Two<String> = { f
+692:1 -> ../spreads.temper.md:87:5  const words = new Two("a", " <- let words: Two<String> = { f
+693:1 -> ../spreads.temper.md:88:5  /** @type {Two<string>} */ <- let flipped = swapped(words)
+694:1 -> ../spreads.temper.md:88:5  const flipped = swapped(word <- let flipped = swapped(words)
+695:1 -> ../spreads.temper.md:89:5  console.log(`${s.n} ${s.tag} <- console.log("${s.n} ${s.tag}
+696:1 -> ../spreads.temper.md:107:5  console.log(`${size(doubled( <- console.log("${size(doubled(
+697:1 -> ../spreads.temper.md:110:5  const made = applied((n) => <- let made = applied { (n: Int
+698:1 -> ../spreads.temper.md:111:5  console.log(`${picked(true). <- console.log("${picked(true)}
+699:1 -> ../spreads.temper.md:127:5  const dial = new Dial(1, nul <- let dial = new Dial(1, null)
+700:1 -> ../spreads.temper.md:128:5  dial.level = 4; <- dial.level = 4;
+701:1 -> ../spreads.temper.md:129:5  const turned = new Dial(dial <- let turned = { ...dial, note
+702:1 -> ../spreads.temper.md:130:5  const mark = new Mark(null); <- let mark = new Mark(null);
+703:1 -> ../spreads.temper.md:131:5  const bigger = new Mark(mark <- let bigger = { ...mark, size
+704:1 -> ../spreads.temper.md:132:5  console.log(`${turned.level} <- console.log("${turned.level}
+705:1 -> ../spreads.temper.md:143:21  Counted$zero = 0; <- zero: Int = 0;
+706:1 -> ../spreads.temper.md:144:24  Counted$label = "c"; <-  label: String = "c";
+707:1 -> ../spreads.temper.md:147:5  /** @type {Counted} */ <- let counted = { ...Counted.o
+708:1 -> ../spreads.temper.md:147:5  let t$15; <- let counted = { ...Counted.o
+709:1 -> ../spreads.temper.md:147:5  { <- let counted = { ...Counted.o
+710:3 -> ../spreads.temper.md:147:24  const spread2 = Counted.one( <- Counted.one(), n: Counted.ze
+713:1 -> ../spreads.temper.md:147:5  const counted = t$15; <- let counted = { ...Counted.o
+714:1 -> ../spreads.temper.md:148:5  console.log(`${counted.n} ${ <- console.log("${counted.n} ${
+715:1 -> ../spreads.temper.md:159:5  let u = new Box(1, 1); <- var u = new Box(1, 1);
+716:1 -> ../spreads.temper.md:161:5  /** @type {Box} */ <- let kept = { ...u, w: moved(
+717:1 -> ../spreads.temper.md:161:5  let t$16; <- let kept = { ...u, w: moved(
+718:1 -> ../spreads.temper.md:161:5  { <- let kept = { ...u, w: moved(
+719:3 -> ../spreads.temper.md:161:21  const spread3 = u; <- u, w: moved() };
+722:1 -> ../spreads.temper.md:161:5  const kept = t$16; <- let kept = { ...u, w: moved(
+723:1 -> ../spreads.temper.md:168:5  console.log(`${kept.toString <- console.log("${kept} ${u} ${
+724:1 -> ../spreads.temper.md:182:5  /** @type {number} */ <- let caught = { ...a, w: posi
+725:1 -> ../spreads.temper.md:182:5  let t$17; <- let caught = { ...a, w: posi
+726:1 -> ../spreads.temper.md:182:5  try { <- let caught = { ...a, w: posi
+731:1 -> ../spreads.temper.md:182:5  const t$19 = t$17; <- let caught = { ...a, w: posi
+732:1 -> ../spreads.temper.md:182:5  /** @type {number} */ <- let caught = { ...a, w: posi
+733:1 -> ../spreads.temper.md:182:5  let t$18; <- let caught = { ...a, w: posi
+734:1 -> ../spreads.temper.md:182:5  try { <- let caught = { ...a, w: posi
+739:1 -> ../spreads.temper.md:182:5  const caught = new Box(t$19, <- let caught = { ...a, w: posi
+740:1 -> ../spreads.temper.md:183:5  /** @type {string} */ <- console.log("${caught} ${siz
+741:1 -> ../spreads.temper.md:183:5  let t$20; <- console.log("${caught} ${siz
+742:1 -> ../spreads.temper.md:183:5  try { <- console.log("${caught} ${siz
+747:1 -> ../spreads.temper.md:183:5  console.log(`${caught.toStri <- console.log("${caught} ${siz
+748:1 -> ../spreads.temper.md:184:5  /** @type {string} */ <- console.log(do { sized(a, -1
+749:1 -> ../spreads.temper.md:184:5  let t$21; <- console.log(do { sized(a, -1
+750:1 -> ../spreads.temper.md:184:5  try { <- console.log(do { sized(a, -1
+751:3 -> ../spreads.temper.md:184:22  sized(a, -1); <- sized(a, -1); "sized" } orel
+756:1 -> ../spreads.temper.md:184:5  console.log(t$21); <- console.log(do { sized(a, -1
+757:1 -> ../spreads.temper.md:210:5  console.log(`${jumped(true, <- console.log("${jumped(true,
+758:1 -> ../spreads.temper.md:219:5  /** @type {import("@temperla <- let gate = new PromiseBuilde
+759:1 -> ../spreads.temper.md:219:5  const gate = new PromiseBuil <- let gate = new PromiseBuilde
+761:1 -> ../spreads.temper.md:220:11  /** <- { (): GeneratorResult<Empty>
+765:1 -> ../spreads.temper.md:220:11  function* fn2(doAwait) { <- { (): GeneratorResult<Empty>
+766:3 -> ../spreads.temper.md:221:7  /** @type {Box} */ <- let later = { ...a, label: "
+767:3 -> ../spreads.temper.md:221:7  let t$22; <- let later = { ...a, label: "
+768:3 -> ../spreads.temper.md:221:7  { <- let later = { ...a, label: "
+769:5 -> ../spreads.temper.md:221:19  const arg = a.w; <- { ...a, label: "later", h: a
+770:5 -> ../spreads.temper.md:221:46  /** @type {number} */ <- await gate.promise orelse -1
+771:5 -> ../spreads.temper.md:221:46  let arg2; <- await gate.promise orelse -1
+772:5 -> ../spreads.temper.md:221:46  try { <- await gate.promise orelse -1
+779:3 -> ../spreads.temper.md:221:7  const later = t$22; <- let later = { ...a, label: "
+780:3 -> ../spreads.temper.md:222:7  console.log(later.toString() <- console.log(later.toString()
+783:1 -> ../spreads.temper.md:220:5  runAsync(adaptAwaiter(fn2)); <- async { (): GeneratorResult<
+784:1 -> ../spreads.temper.md:224:5  gate.complete(6); <- gate.complete(6);

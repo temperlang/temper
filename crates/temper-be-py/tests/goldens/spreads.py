@@ -332,6 +332,42 @@ def _sized(b: _Box, n: int, /) -> _Box:
     return _Box(_positive(n), b.h, b.label)
 
 
+def _jumped(c: bool, b: _Box, /) -> int:
+    x: _Box
+    if c:
+        x = b
+    else:
+        return 0
+    y = _Box(5, x.h, x.label)
+    spread: _Box
+    if c:
+        spread = b
+    else:
+        return 1
+    z = _Box(spread.w, 6, spread.label)
+    return _int_add(y.area(), z.area())
+
+
+def _looped(n: int, /) -> int:
+    sum = 0
+    i = 0
+    while i < n:
+        x: _Box
+        if i < 2:
+            x = _a
+        else:
+            break
+        spread: _Box
+        if i < 2:
+            spread = _a
+        else:
+            break
+        y = _Box(spread.w, i, spread.label)
+        sum = _int_add(sum, _int_add(_Box(i, x.h, x.label).area(), y.area()))
+        i = _int_add(i, 1)
+    return sum
+
+
 _console: _LoggingConsole = _LoggingConsole(__name__)
 _a: _Box = _Box(2, 3)
 _b: _Box = _grown(_a)
@@ -394,6 +430,7 @@ try:
 except Exception:
     _t_4 = 'bubbled'
 _console.log(_t_4)
+_console.log(f'{_jumped(True, _a)} {_jumped(False, _a)} {_looped(5)}')
 _gate: _TemperFuture[int] = _new_unbound_promise()
 
 

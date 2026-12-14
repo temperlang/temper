@@ -200,12 +200,7 @@ fn find(
         let first = operands.iter().position(|&k| hoists.of(k));
         if let Some(first) = first.filter(|&first| first > 0) {
             // A local that what's hoisted assigns isn't simple there.
-            let mut assigned = Vec::new();
-            crate::analysis::walk(p, operands[first], &mut |n| {
-                if let Node::Assign { local, .. } = p.nodes.get(n) {
-                    assigned.push(local);
-                }
-            });
+            let assigned = crate::analysis::assigned_locals(p, operands[first]);
             for &k in &operands[..first] {
                 if !simple(p, k, &assigned) {
                     sites.push((k, owner));

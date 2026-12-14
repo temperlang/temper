@@ -165,8 +165,10 @@ impl Settle {
     /// the object literal that gives every property, those not given read
     /// from `old`, held in a temporary that runs first: `do { let spread#1
     /// = old; new C(spread#1.a, e) }`; or, if `old` is a name nothing can
-    /// reassign ([`Settle::fixed_name`]), read from it directly, `new
-    /// C(old.a, e)`, which given values can't make another object. So the
+    /// reassign ([`Settle::fixed_name`]) and something is copied, read
+    /// from it directly, `new C(old.a, e)`, which given values can't make
+    /// another object (tmpl may hold such a `let`, or the temporary, in a
+    /// `var` assigned before, where its value may jump). So the
     /// class's constructor runs, as for any object literal
     /// ([`Settle::place_literal`]), and a parameter with a default takes
     /// `old`'s value. The class is `old`'s, which must be a `@data` class,

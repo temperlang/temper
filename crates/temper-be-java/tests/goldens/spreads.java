@@ -162,6 +162,49 @@ public final class SpreadsGlobal {
         return new Box(positive(n), b.h, b.label);
     }
 
+    static int jumped(boolean c, Box b) {
+        Box x;
+        if (c) {
+            x = b;
+        } else {
+            return 0;
+        }
+        Box y = new Box(5, x.h, x.label);
+        Box spread;
+        if (c) {
+            spread = b;
+        } else {
+            return 1;
+        }
+        Box z = new Box(spread.w, 6, spread.label);
+        return y.area() + z.area();
+    }
+
+    static int looped(int n) {
+        int sum = 0;
+        {
+            int i = 0;
+            while (i < n) {
+                Box x;
+                if (i < 2) {
+                    x = a;
+                } else {
+                    break;
+                }
+                Box spread;
+                if (i < 2) {
+                    spread = a;
+                } else {
+                    break;
+                }
+                Box y = new Box(spread.w, i, spread.label);
+                sum = sum + (new Box(i, x.h, x.label).area() + y.area());
+                i = i + 1;
+            }
+        }
+        return sum;
+    }
+
     static {
         console = Core.getConsole(Logger.getLogger("spreads"));
         a = new Box(2, 3);
@@ -232,6 +275,7 @@ public final class SpreadsGlobal {
             t8 = "bubbled";
         }
         console.log(t8);
+        console.log(jumped(true, a) + " " + jumped(false, a) + " " + looped(5));
         gate = new CompletableFuture<>();
         Supplier<Generator<Optional<? super Object>>> fn2 = () -> {
             class CaseIndexCell {

@@ -236,6 +236,72 @@ function sized(b, n) {
   return new Box(positive(n), b.h, b.label);
 }
 
+/**
+ * @param {boolean} c
+ * @param {Box} b
+ * @returns {number}
+ */
+function jumped(c, b) {
+  /** @type {Box} */
+  let x;
+  if (c) {
+    x = b;
+  } else {
+    return 0;
+  }
+  const y = new Box(5, x.h, x.label);
+  /** @type {Box} */
+  let t$12;
+  {
+    /** @type {Box} */
+    let spread;
+    if (c) {
+      spread = b;
+    } else {
+      return 1;
+    }
+    t$12 = new Box(spread.w, 6, spread.label);
+  }
+  const z = t$12;
+  return (y.area() + z.area()) | 0;
+}
+
+/**
+ * @param {number} n
+ * @returns {number}
+ */
+function looped(n) {
+  let sum = 0;
+  {
+    let i = 0;
+    while (i < n) {
+      /** @type {Box} */
+      let x;
+      if (i < 2) {
+        x = a;
+      } else {
+        break;
+      }
+      /** @type {Box} */
+      let t$13;
+      {
+        /** @type {Box} */
+        let spread;
+        if (i < 2) {
+          spread = a;
+        } else {
+          break;
+        }
+        t$13 = new Box(spread.w, i, spread.label);
+      }
+      const y = t$13;
+      sum = (sum + ((new Box(i, x.h, x.label).area() + y.area()) | 0)) | 0;
+      i = (i + 1) | 0;
+    }
+  }
+  return sum;
+}
+
 class Sized extends type() {
   /** @type {() => number} */
   area = /** @type {any} */ (undefined);
@@ -610,12 +676,12 @@ const p = new Two(1, 2);
 const q = new Two(p.first, 5);
 console.log(`${wide} ${q.first} ${q.second}`);
 /** @type {Box} */
-let t$12;
+let t$14;
 {
   const spread = new Box(7, a.h, a.label);
-  t$12 = new Box(spread.w, 8, spread.label);
+  t$14 = new Box(spread.w, 8, spread.label);
 }
-const nested = t$12;
+const nested = t$14;
 console.log(both(said("one", 1), new Box(a.w, said("two", 2), a.label)));
 console.log(`${nested.toString()} ${a.w > 5 || new Box(said("three", 3), a.h, a.label).w === 3}`);
 console.log(widths(a, 3).toString());
@@ -639,55 +705,56 @@ console.log(`${turned.level} ${turned.note ?? "-"} ${turned.twice} ${bigger.note
 Counted$zero = 0;
 Counted$label = "c";
 /** @type {Counted} */
-let t$13;
+let t$15;
 {
   const spread2 = Counted.one();
-  t$13 = new Counted(Counted.zero, spread2.tag);
+  t$15 = new Counted(Counted.zero, spread2.tag);
 }
-const counted = t$13;
+const counted = t$15;
 console.log(`${counted.n} ${counted.tag} ${Counted.label} ${Counted.one().n}`);
 let u = new Box(1, 1);
 /** @type {Box} */
-let t$14;
+let t$16;
 {
   const spread3 = u;
-  t$14 = new Box(moved(), spread3.h, spread3.label);
+  t$16 = new Box(moved(), spread3.h, spread3.label);
 }
-const kept = t$14;
+const kept = t$16;
 console.log(`${kept.toString()} ${u.toString()} ${checked(a, b)}`);
 /** @type {number} */
-let t$15;
+let t$17;
 try {
-  t$15 = positive(-1);
+  t$17 = positive(-1);
 } catch {
-  t$15 = 0;
+  t$17 = 0;
 }
-const t$17 = t$15;
+const t$19 = t$17;
 /** @type {number} */
-let t$16;
-try {
-  t$16 = positive(5);
-} catch {
-  t$16 = -1;
-}
-const caught = new Box(t$17, t$16, a.label);
-/** @type {string} */
 let t$18;
 try {
-  t$18 = sized(a, 4).toString();
+  t$18 = positive(5);
 } catch {
-  t$18 = "-";
+  t$18 = -1;
 }
-console.log(`${caught.toString()} ${t$18}`);
+const caught = new Box(t$19, t$18, a.label);
 /** @type {string} */
-let t$19;
+let t$20;
+try {
+  t$20 = sized(a, 4).toString();
+} catch {
+  t$20 = "-";
+}
+console.log(`${caught.toString()} ${t$20}`);
+/** @type {string} */
+let t$21;
 try {
   sized(a, -1);
-  t$19 = "sized";
+  t$21 = "sized";
 } catch {
-  t$19 = "bubbled";
+  t$21 = "bubbled";
 }
-console.log(t$19);
+console.log(t$21);
+console.log(`${jumped(true, a)} ${jumped(false, a)} ${looped(5)}`);
 /** @type {import("@temperlang/core/async.js").PromiseBuilder<number>} */
 const gate = new PromiseBuilder();
 
@@ -697,7 +764,7 @@ const gate = new PromiseBuilder();
  */
 function* fn2(doAwait) {
   /** @type {Box} */
-  let t$20;
+  let t$22;
   {
     const arg = a.w;
     /** @type {number} */
@@ -707,9 +774,9 @@ function* fn2(doAwait) {
     } catch {
       arg2 = -1;
     }
-    t$20 = new Box(arg, arg2, "later");
+    t$22 = new Box(arg, arg2, "later");
   }
-  const later = t$20;
+  const later = t$22;
   console.log(later.toString());
 }
 

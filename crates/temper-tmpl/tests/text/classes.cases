@@ -429,7 +429,20 @@ module spread#0 {
     let fromVar#26: P#1 = new constructor#4(copy(v#25.a#2), omitted);
     let fromModuleLet#28: P#1 = new constructor#4(copy(fixed#29.a#2), omitted);
     let fromModuleVar#30: P#1 = new constructor#4(copy(moving#27.a#2), omitted);
+    var w#31: P#1 = p#9;
+    let reassigned#32: P#1 = new constructor#4(copy(w#31.a#2), (value { w#31 = q#10; (null): Int32? }): Int32?);
+    let reassignedFirst#33: P#1 = new constructor#4((value { w#31 = q#10; 1 }): Int32, copy(w#31.b#3));
     return ok#11;
+  }
+
+  fn jumping#40(c#41: Boolean, p#42: P#1): P#1 {
+    var j#43: P#1;
+    if (c#41) {
+      j#43 = p#42;
+    } else {
+      return p#42;
+    }
+    return new constructor#4(copy(j#43.a#2), omitted);
   }
 
   let fixed#29: P#1;
@@ -450,12 +463,13 @@ C4 @29: a spread copies from this and r#23, not one value
 C4 @46: a spread copies b#3 for parameter a
 T3 @46: argument 1 is Int32?, but should be Int32
 C4 @53: a spread copies from p#9 and q#10, not one value
-C4 @57: a spread copies from a let, local or module, or this, not New
+C4 @57: a spread copies from a local, module let, or this, not New
 C4 @67: a spread copies a#2 for parameter b
 C4 @71: a spread copies a#2, not Q#18's
 C4 @71: a spread copies from p#9, not a Q#18
-C4 @77: a spread copies from a let, local or module, or this, not var v#25
-C4 @87: a spread copies from a let, local or module, or this, not var moving#27
+C4 @87: a spread copies from module var moving#27, which a call may assign
+C4 @94: a spread copies from var w#31, which its new's arguments assign
+C4 @106: a spread copies from var w#31, which its new's arguments assign
 
 === data classes only store their parameters (C5)
 tmpl 1 model 1 library data 0.1.0
