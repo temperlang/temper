@@ -498,11 +498,13 @@ namespace temper {
                 return result.second;
             }
 
+            // Takes `text` by value, as `formatFn` may reassign a variable
+            // that a reference would refer to, while its offsets are used.
             template<class T, class FormatFn, class RegexRefsT>
             Str compiledReplace(
             std::shared_ptr<T> self,
             std::shared_ptr<AnyValueBase> compiled,
-            const Str& text,
+            const Str text,
             FormatFn formatFn,
             std::shared_ptr<RegexRefsT> regexRefs
             ) {
