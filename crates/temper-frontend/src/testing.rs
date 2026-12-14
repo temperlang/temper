@@ -334,7 +334,8 @@ impl Settle {
         None
     }
 
-    /// A module's tests, by their `let`s' names, of those declared from
+    /// A module's tests, as the names of the `let`s that hold them (each
+    /// a `Pair` of the test's name and function), of those declared from
     /// the `from`th test on (as a REPL round's own), in source order: by
     /// position, files' in the order the module has them, not the order
     /// they expanded in, which depends on what settled before.

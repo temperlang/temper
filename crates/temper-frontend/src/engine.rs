@@ -7,16 +7,17 @@
 //! - A step that can't go on waits on one fact ([`Engine::wait`]); publishing
 //!   that fact ([`Engine::publish`]) makes exactly its waiters ready again.
 //!   Facts are only ever added.
-//! - When nothing is ready but items still wait, the earliest waiting
-//!   item is forced ([`Next::Force`]). Every waiting item's wait then
-//!   can't end: it waits on a fact that nothing will produce, or on a
-//!   cycle of waits, since a step always ends done, ready, or waiting, so
-//!   with none ready, no chain of waits reaches an item that can run. Its
-//!   step must go on without the fact, usually by making an error node,
-//!   which may let others go on. Forcing the earliest one first keeps
-//!   follow-on errors down and the result deterministic. The waiting
-//!   items are kept in order, so finding it costs no more than taking
-//!   the first, and forcing many stays linear (RFC 675, S5).
+//! - When nothing is ready but items still wait, the first waiting item
+//!   in run order (phase, then source position, then creation) is forced
+//!   ([`Next::Force`]). Every waiting item's wait then can't end: it
+//!   waits on a fact that nothing will produce, or on a cycle of waits,
+//!   since a step always ends done, ready, or waiting, so with none
+//!   ready, no chain of waits reaches an item that can run. Its step must
+//!   go on without the fact, usually by making an error node, which may
+//!   let others go on. Forcing the first one keeps follow-on errors down
+//!   and the result deterministic. The waiting items are kept in order,
+//!   so finding it costs no more than taking the first, and forcing many
+//!   stays linear (RFC 675, S5).
 //! - A step budget stops runaway work ([`Next::OutOfBudget`]).
 //!
 //! [`Engine::chain`] answers "why is this waiting?", for errors and
