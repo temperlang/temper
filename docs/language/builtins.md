@@ -243,6 +243,9 @@ The `as` operator allows safe type-casting.
   with `Type` then the result is `x`,
 - otherwise [`bubble()`](#bubble).
 
+For `x: T?`, `x as T` always means "not null", even where a generic call
+gives `T` a nullable type: in `f<Int?>(null)`, it bubbles.
+
 ```temper
 sealed interface I {
   let s: String;
@@ -500,7 +503,6 @@ The builtin `+` operator has six variants:
 - *Prefix* with one [*Float64*](types.md#class-float64): numeric identity
 
 <!-- fmt: off -->
-<!-- known: I10 -->
 ```temper
 1    + 2    == 3    &&
 1.0  + 2.0  == 3.0  &&
@@ -866,7 +868,6 @@ This differs from the [IEEE-754 comparison predicate] which treats `NaN` as inco
 [`Float64.near`](types.md#float64near) checks `==` by this order first, so `NaN` is near `NaN`.
 
 <!-- fmt: off -->
-<!-- known: I10 -->
 ```temper
 -Infinity < -1.0     &&
      -1.0 <  0.0     &&
@@ -1617,7 +1618,7 @@ Unlike in some other languages, curly brackets (`{...}`) are **required** around
 ```temper
 for (var i = 0; i < 3; ++i)
   console.log(i.toString()) // Curly brackets missing
-// ❌ Expected function type, but got Function!, __flowInit has not been declared!, No type for subject of .toString!, Expected subtype of String, but got Invalid!
+// ❌ Expected `;` between statements!, Use of builtin for is malformed!
 ```
 
 So a `for` loop is roughly equivalent to
@@ -1775,7 +1776,7 @@ You can't do that in Temper; always put `{`...`}` around the bodies.
 <!-- fmt: off -->
 ```temper
 if (true) console.log("Runs"); else console.log("Does not run");
-// ❌ Expected a TopLevel here!, Expected function type, but got Function!
+// ❌ Expected `;` between statements!, Expected a TopLevel here!, Use of builtin if is malformed!
 ```
 
 > [!NOTE]
@@ -2203,7 +2204,7 @@ Unlike in some other languages, curly brackets (`{...}`) are **required** around
 var i = 0;
 while (i < 3)
   console.log((i++).toString()) // Curly brackets missing
-// ❌ Expected function type, but got Function!
+// ❌ Expected `;` between statements!, Use of builtin while is malformed!
 ```
 
 ### `&&`
@@ -2442,11 +2443,6 @@ For example:
 
 ### `@imu` decorator
 Marker for types that must be deeply immutable.
-
-### `@in` deprecated variance notation
-`@in` may decorate a type formal declaration to specify covariant (input) variance.
-
-It is going away.
 
 ### `@inlineUnrealizedGoal` decorator
 `@inlineUnrealizedGoal` may decorate a function parameter declaration.
@@ -2846,11 +2842,6 @@ where `+` is the sample operator.
 - Prefix: `+_`, the operator appears before its operand, like `-` for negation.
 - Postfix: `_+`, the operator appears after its operand, like `++` for post-increment
   or superscript `T` for matrix transpose.
-
-### `@out` deprecated variance notation
-`@out` may decorate a type formal declaration to specify covariant (input) variance.
-
-It is going away.
 
 ### `@overload` decorator
 Gives an overload name to a function or class member. Temper respects

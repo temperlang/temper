@@ -310,7 +310,7 @@ gone
 ```
 
     messageBuilder.clear();
-    messageBuilder.add("Bye")
+    messageBuilder.add("Bye");
     console.log(messageBuilder.join(" ") { x => x });
 
 ```log

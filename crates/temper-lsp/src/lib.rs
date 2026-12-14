@@ -1301,7 +1301,7 @@ pub fn uri_to_path(uri: &str) -> String {
     // frontend keeps paths (VS Code sends it lower).
     let windows = path.len() > 2 && path.as_bytes()[2] == b':';
     let path = if windows {
-        temper_frontend::project::upper_drive(&path[1..])
+        temper_os::path::upper_drive(&path[1..])
     } else {
         path
     };

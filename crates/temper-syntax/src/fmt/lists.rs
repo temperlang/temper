@@ -156,9 +156,10 @@ impl Formatter<'_> {
         }
         // An item may span lines, its own interior following its own
         // rules, unless a comment comes before or after it, or its last
-        // token must end its line (a multi-quoted string's): then what
-        // follows can't join its last line. Nor may one starting with `<`
-        // move, as space before `<` decides whether it's a bracket.
+        // token must end its line (a multi-quoted string's, which leaves a
+        // string open, even a quote closing a string on its `:` line): then
+        // what follows can't join its last line. Nor may one starting with
+        // `<` move, as space before `<` decides whether it's a bracket.
         let item_fits = |first: usize, end: usize| {
             let Some(last) = end.checked_sub(1).filter(|&last| first <= last) else {
                 return true;
@@ -167,7 +168,7 @@ impl Formatter<'_> {
             a.kind != TokenKind::Comment
                 && &self.source[a.range()] != "<"
                 && z.kind != TokenKind::Comment
-                && !(in_string[last] && z.kind != TokenKind::RightDelimiter)
+                && !in_string[last]
         };
         // How many gaps before each token have prose before them, and how
         // many tokens before it are kept, so each list asks in one step.
@@ -298,14 +299,12 @@ impl Formatter<'_> {
             if object || in_string[open] || lines[close] == lines[open] {
                 continue;
             }
-            // A function literal's statements follow its header's `=>`
-            // (or a block's signature's `;;`).
+            // A function literal's statements follow its header's `=>`.
             let (mut header, mut body) = (open, items.to_vec());
-            let head = (items.first())
-                .filter(|&&c| matches!(tree.kind(c), NodeKind::Op(Arrow | SemiSemi)));
+            let head = (items.first()).filter(|&&c| matches!(tree.kind(c), NodeKind::Op(Arrow)));
             if let Some(&head) = head {
                 let parts = tree.children(head);
-                let ends = |&c: &NodeId| matches!(at(c), Some((_, "=>" | ";;")));
+                let ends = |&c: &NodeId| matches!(at(c), Some((_, "=>")));
                 if let Some(a) = parts.iter().position(ends) {
                     header = at(parts[a]).map_or(open, |(i, _)| i);
                     body = parts[a + 1..].iter().chain(&items[1..]).copied().collect();

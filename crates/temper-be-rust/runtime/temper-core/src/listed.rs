@@ -102,6 +102,9 @@ pub use listed::*;
 // a callback that changes the builder it walks sees its changes as they
 // happen. Each holds no lock while the callback runs, so a callback may
 // read or change the builder without deadlocking.
+//
+// Named as its file, which is fine: `pub use` above takes its content.
+#[allow(clippy::module_inception)]
 mod listed {
     use super::{List, ListedTrait};
     use crate::ToArcString;
@@ -408,7 +411,7 @@ where
 pub use list_builder::*;
 
 pub mod list_builder {
-    use super::{List, ListBuilder, ToListed, index_out_of_bounds};
+    use super::{index_out_of_bounds, List, ListBuilder, ToListed};
     use std::sync::{Arc, RwLock};
 
     /// `index` as a place to insert into `items` of `length`, from 0 to
@@ -420,7 +423,7 @@ pub mod list_builder {
         }
     }
 
-    pub fn add<T>(builder: &ListBuilder<T>, value: T, index: Option<i32>) -> () {
+    pub fn add<T>(builder: &ListBuilder<T>, value: T, index: Option<i32>) {
         let mut builder = builder.write().unwrap();
         match index {
             Some(index) => {
@@ -431,7 +434,7 @@ pub mod list_builder {
         }
     }
 
-    pub fn add_all<T>(builder: &ListBuilder<T>, values: impl ToListed<T>, index: Option<i32>) -> ()
+    pub fn add_all<T>(builder: &ListBuilder<T>, values: impl ToListed<T>, index: Option<i32>)
     where
         T: Clone + Sync + Send,
     {

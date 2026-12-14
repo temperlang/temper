@@ -97,9 +97,9 @@
 156:1 -> ../basics.temper.md:131:5  console.log(float64ToString( <- console.log("${4.0 ** -half}
 157:1 -> ../basics.temper.md:132:5  console.log(float64ToString( <- console.log("${third}");
 158:1 -> ../basics.temper.md:133:5  console.log(float64ToString( <- console.log("${twoThirds}");
-159:1 -> ../basics.temper.md:134:5  console.log(float64ToString( <- console.log("${one}")
+159:1 -> ../basics.temper.md:134:5  console.log(float64ToString( <- console.log("${one}");
 160:1 -> ../basics.temper.md:135:5  const almostBig = 1e25 * one <- let almostBig = 1e25 * one;
-161:1 -> ../basics.temper.md:136:5  console.log(float64ToString( <- console.log("${almostBig}")
+161:1 -> ../basics.temper.md:136:5  console.log(float64ToString( <- console.log("${almostBig}");
 162:1 -> ../basics.temper.md:137:5  let big = 99999999999999.0 * <- var big = 99999999999999.0 *
 163:1 -> ../basics.temper.md:138:5  big = big; <- big = big;
 164:1 -> ../basics.temper.md:139:5  console.log(float64ToString( <- console.log("${big}");

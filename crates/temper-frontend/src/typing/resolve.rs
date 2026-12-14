@@ -30,7 +30,8 @@ use crate::core::{self, MEMBER_STATIC, ROLE_CONSTRUCTOR, ROLE_MASK};
 use crate::scope::SymbolKind;
 use crate::settle::Settle;
 use crate::types::{
-    ANY_VALUE, BOOLEAN, FLOAT64, INT32, INT64, NULL, STRING, TypeData, TypeId, builtin_supertype,
+    ANY_VALUE, BOOLEAN, FLOAT64, INT32, INT64, NULL, STRING, TypeData, TypeId, UNKNOWN,
+    builtin_supertype,
 };
 use temper_syntax::tree::{NodeId, NodeKind};
 
@@ -364,8 +365,17 @@ impl Settle {
 
     /// A builtin operator other than `==`: its operands' type's key, or a
     /// class's `@operator("<=>")` method for a comparison.
+    /// Whether an operator other than `==` and `!=` resolves to what it
+    /// calls ([`Settle::resolve_operator`]).
+    pub(super) fn operator_resolves(&mut self, f: Function, args: &[NodeId]) -> bool {
+        operator_name(f, args.len())
+            .is_some_and(|name| self.resolve_operator(f, name, args).is_some())
+    }
+
     fn resolve_operator(&mut self, f: Function, name: &str, args: &[NodeId]) -> Option<Resolved> {
-        let types: Vec<TypeId> = args.iter().map(|&a| self.known_type(a)).collect();
+        let types: Vec<TypeId> = (args.iter())
+            .map(|&a| self.operand_type(a, f, false).unwrap_or(UNKNOWN))
+            .collect();
         if matches!(
             f,
             Function::Cmp | Function::Lt | Function::Le | Function::Gt | Function::Ge

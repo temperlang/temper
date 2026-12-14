@@ -68,6 +68,11 @@ pub enum Function {
     Ge,
     Eq,
     Ne,
+    /// `a === b`, reference identity. No type supports it yet, so typing
+    /// reports each use, suggesting `==`; types may opt into it later.
+    Same,
+    /// `a !== b`, as [`Function::Same`], negated.
+    NotSame,
     Not,
     BitAnd,
     BitOr,
@@ -223,6 +228,8 @@ pub const BUILTINS: &[(&str, Builtin)] = {
         (">=", F(Function::Ge)),
         ("==", F(Function::Eq)),
         ("!=", F(Function::Ne)),
+        ("===", F(Function::Same)),
+        ("!==", F(Function::NotSame)),
         ("!", F(Function::Not)),
         ("&", F(Function::BitAnd)),
         ("|", F(Function::BitOr)),

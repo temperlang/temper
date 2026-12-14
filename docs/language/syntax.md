@@ -70,7 +70,12 @@ The root of a Temper module is a sequence of top-levels followed by an end of fi
 TopLevels := (TopLevelsInSemi | TopLevel)*
 ```
 
-Top-levels are separated by semicolons in a module body or block.
+Top-levels are separated by semicolons in a module body or block,
+except after a `}` (a block's or an object literal's), where a line break is enough.
+Two statements side by side, like `f()` on one line and `g()` on the
+next, are an error: "Expected `;` between statements". In a
+`.temper.md` file, the prose between code blocks doesn't end a
+statement either.
 
 ### Syntax for *TopLevel*
 
@@ -129,7 +134,8 @@ Nop := ";"
 
 A semicolon used to separate statements.
 Since our parser is built around an operator precedence parser, and semicolon is a
-low-precedence operator, this grammar consumes semicolons but does not require them.
+low-precedence operator, this grammar consumes semicolons without requiring them,
+but Temper reports a missing one between statements (see [TopLevels](#syntax-for-toplevels)).
 
 Not all semicolons need to appear explicitly in the program text.
 
@@ -406,8 +412,7 @@ the function type wholly or partially.
 It may be followed by an `extends` clause that specifies marker interfaces
 that are super-types for the produced function value.
 
-The signature is followed by `=>`. (Before Temper 0.6.0 it was `;;`,
-which is now an error.)
+The signature is followed by `=>`.
 
 <!-- fmt: off -->
 ```temper
@@ -493,7 +498,7 @@ BlockLambdaSupers := ("extends" | "implements") Type ("," Type)* ","?
 ### Syntax for *BlockLambdaBody*
 
 ```ebnf
-BlockLambdaBody := TopLevelsInSemi | TopLevel | ()
+BlockLambdaBody := TopLevelsInSemi | TopLevels
 ```
 
 ### Uncategorized
@@ -732,7 +737,7 @@ EscapeSequence := "\\0" | "\\\\" | "\\/" | "\\\u0022" | "\\\" | "\\`" | "\\{" | 
 #### Syntax for *ForArgs*
 
 ```ebnf
-ForArgs := ForInit? ";" ForCond? ";" ForIncr? | ForInit? ";;" ForIncr?
+ForArgs := ForInit? ";" ForCond? ";" ForIncr?
 ```
 
 #### Syntax for *ForCond*

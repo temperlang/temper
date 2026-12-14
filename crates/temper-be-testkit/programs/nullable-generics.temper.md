@@ -67,3 +67,22 @@ a
 1
 c 5
 ```
+
+A type parameter that only a result's `B?` names, solved as its bound
+or given, and `x as T` from a `T?`, which bubbles for null, for a class
+and for a value.
+
+    let halfNamed<A, B extends Named>(a: A): Pair<A, B?> { new Pair<A, B?>(a, null) }
+    let known<T>(x: T?): T throws Bubble { x as T }
+    let positive(n: Int): Int? { if (n > 0) { n } else { null } }
+    let halfThree = halfNamed(3);
+    let halfMade = halfNamed<Int, Named>(9);
+    console.log("${halfThree.key} ${halfThree.value == null} ${halfMade.value == null}");
+    let got = known(halfThree.value) orelse new Named("bubbled");
+    let minus = known(positive(0)) orelse -1;
+    console.log("${known(new Named("n")).name} ${got.name} ${known<Int>(2)} ${minus}");
+
+```log
+3 true true
+n bubbled 2 -1
+```
