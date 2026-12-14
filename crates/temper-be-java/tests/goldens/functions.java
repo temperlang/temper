@@ -53,6 +53,7 @@ import temper.core.Generator;
 import temper.core.Generator.DoneResult;
 import temper.core.Generator.Result;
 import temper.core.Generator.ValueResult;
+import temper.core.LateInit;
 import temper.core.Nullable;
 
 public final class FunctionsGlobal {
@@ -199,7 +200,7 @@ public final class FunctionsGlobal {
         }
     }
 
-    static <T> T listFirstOr(List<T> ls, T d) {
+    static <T extends @Nullable Object> T listFirstOr(List<T> ls, T d) {
         if (ls.isEmpty()) {
             return d;
         } else {
@@ -228,7 +229,7 @@ public final class FunctionsGlobal {
         return s + " " + g.allows(1);
     }
 
-    static <T, O> O listFirstThrough(List<T> ls, Function<T, O> f) {
+    static <T extends @Nullable Object, O extends @Nullable Object> O listFirstThrough(List<T> ls, Function<T, O> f) {
         return f.apply(Core.listGet(ls, 0));
     }
 
@@ -291,7 +292,7 @@ public final class FunctionsGlobal {
         return Core.listMapIntToDouble(xs, f);
     }
 
-    static <T> T mapTwice(Function<T, T> f, T x) {
+    static <T extends @Nullable Object> T mapTwice(Function<T, T> f, T x) {
         return f.apply(f.apply(x));
     }
 
@@ -335,7 +336,7 @@ public final class FunctionsGlobal {
         DoubleBinaryOperator times = (a, x2) -> a * x2;
         ToIntBiFunction<String, Integer> keyed = (k, v) -> v * 10;
         class NotesCell {
-            String value;
+            @LateInit String value;
         }
         final NotesCell notes = new NotesCell();
         notes.value = "";
@@ -376,7 +377,7 @@ public final class FunctionsGlobal {
         console.log("listed " + Core.listGet(checks, 0).test(0.5) + " " + Core.listFilterDouble(floats, Core.listGet(checks, 1)::test).size() + " " + Core.listGet(bumps, 0).apply(2));
     }
 
-    static <T> T applied(Function<T, T> f, T x) {
+    static <T extends @Nullable Object> T applied(Function<T, T> f, T x) {
         return f.apply(x);
     }
 
@@ -478,7 +479,7 @@ public final class FunctionsGlobal {
         return maybe == null ? (n -> n > 5) : maybe::test;
     }
 
-    static <T> T same(T x) {
+    static <T extends @Nullable Object> T same(T x) {
         return x;
     }
 
@@ -498,7 +499,7 @@ public final class FunctionsGlobal {
         return f.apply("abc");
     }
 
-    static <T> int tagged(Tagged<T> t) {
+    static <T extends @Nullable Object> int tagged(Tagged<T> t) {
         return t.apply(1);
     }
 
@@ -527,7 +528,7 @@ public final class FunctionsGlobal {
         };
         console.log("accumulated " + Core.float64ToString(Core.listedReduceDoubleToDouble(halves, 1.0, addD)) + " " + Core.listedReduceIntToInt(counts, 0, addI) + " " + Long.toString(Core.listedReduceObj(longs, addL::applyAsLong)) + " " + Core.float64ToString(addD.applyAsDouble(1.0, 2.0)) + " " + addI.applyAsInt(1, 2) + " " + Long.toString(addL.applyAsLong(1L, 2L)) + " " + Long.toString(Core.listGet(Core.listSorted(longs, downL::compare), 0)) + " " + downL.compare(1L, 2L));
         class SunkCell {
-            String value;
+            @LateInit String value;
         }
         final SunkCell sunk = new SunkCell();
         sunk.value = "";
@@ -676,10 +677,9 @@ public final class FunctionsGlobal {
             final CaseIndexCell caseIndex = new CaseIndexCell();
             caseIndex.value = 0;
             class FsCell {
-                @Nullable List<Counter> value;
+                @LateInit List<Counter> value;
             }
             final FsCell fs = new FsCell();
-            fs.value = null;
             class ICell {
                 int value;
             }

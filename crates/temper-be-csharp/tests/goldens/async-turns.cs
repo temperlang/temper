@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
-using System.Linq;
 using System.Threading.Tasks;
 using TemperLang.Core;
 using Risky = System.Func<int, int>;
@@ -64,7 +63,7 @@ public static class AsyncTurnsGlobal
     /// <param name="test"><c>bool Predicate&lt;int&gt;(int item)</c></param>
     public static IReadOnlyList<int> Passing(IReadOnlyList<int> items, Func<int, bool> test)
     {
-        return Listed.ToReadOnlyList(Enumerable.Where(items, test));
+        return Listed.Filter(items, test);
     }
 
     /// <param name="test"><c>bool Predicate&lt;int&gt;(int item)</c></param>
@@ -72,7 +71,7 @@ public static class AsyncTurnsGlobal
     {
         if (test != null)
         {
-            return Listed.ToReadOnlyList(Enumerable.Where(items, test));
+            return Listed.Filter(items, test);
         }
         else
         {
@@ -89,7 +88,7 @@ public static class AsyncTurnsGlobal
     /// <param name="f"><c>TOut Mapper&lt;TIn, TOut&gt;(TIn item)</c></param>
     public static IReadOnlyList<TOut> MappedAll<TIn, TOut>(IReadOnlyList<TIn> items, Func<TIn, TOut> f)
     {
-        return Listed.ToReadOnlyList(Enumerable.Select(items, f));
+        return Listed.Map(items, f);
     }
 
     /// <returns><c>bool Predicate&lt;int&gt;(int item)</c></returns>

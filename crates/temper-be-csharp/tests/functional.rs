@@ -412,7 +412,7 @@ fn test_class_helpers_once() {
 #[test]
 fn fun_aliases_only_unclashed() {
     kit::with_stack(|| {
-        let text = "# Aliased\n\n    @fun interface IntOp(x: Int): Int;\n    @fun interface Shown(x: Int): String;\n    @fun interface Listed(x: Int): Int;\n    @fun interface Pick<T>(a: T, b: T): T;\n    let shown(x: Int): String { x.toString() }\n    export let all(f: IntOp, g: Shown, h: Listed, p: Pick<Int>): String { \"${g(p(f(1), h(2)))}${shown(3)}\" }\n";
+        let text = "# Aliased\n\n    @fun interface IntOp(x: Int): Int;\n    @fun interface Shown(x: Int): String;\n    @fun interface Listed(x: Int): Int;\n    @fun interface Pick<T>(a: T, b: T): T;\n    let shown(x: Int): String { x.toString() }\n    let all(f: IntOp, g: Shown, h: Listed, p: Pick<Int>): String { \"${g(p(f(1), h(2)))}${shown(3)}\" }\n    let inc(x: Int): Int { x + 1 }\n    let first(a: Int, b: Int): Int { a }\n    console.log(all(inc, shown, inc, first));\n";
         let case = Case::inline("aliased", "aliased.temper.md", text, Vec::new());
         let files = generate(&case);
         let global = (files.iter())

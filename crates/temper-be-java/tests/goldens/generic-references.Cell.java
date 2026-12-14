@@ -1,6 +1,8 @@
 package generic_references;
 
-final class Cell<T> {
+import temper.core.Nullable;
+
+final class Cell<T extends @Nullable Object> {
     public T value;
 
     public Cell(T value) {

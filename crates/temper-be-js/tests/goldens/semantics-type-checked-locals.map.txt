@@ -1,73 +1,73 @@
 # generated line:column -> source:line:column, and the text at each
-3:1 -> ../type-checked-locals.temper.md:19:5  function yay() { <- let yay(): Void { console.lo
-3:10 -> ../type-checked-locals.temper.md:19:9 (yay)  yay() { <- yay(): Void { console.log("y
-3:13 -> ../type-checked-locals.temper.md:19:5  () { <- let yay(): Void { console.lo
-4:3 -> ../type-checked-locals.temper.md:19:23  console.log("yay"); <- console.log("yay") };
-7:1 -> ../type-checked-locals.temper.md:20:5  function meh() { <- let meh(): Void { console.lo
-7:10 -> ../type-checked-locals.temper.md:20:9 (meh)  meh() { <- meh(): Void { console.log("m
-7:13 -> ../type-checked-locals.temper.md:20:5  () { <- let meh(): Void { console.lo
-8:3 -> ../type-checked-locals.temper.md:20:23  console.log("meh"); <- console.log("meh") };
-11:1 -> ../type-checked-locals.temper.md:21:5  function boo() { <- let boo(): Void { console.lo
-11:10 -> ../type-checked-locals.temper.md:21:9 (boo)  boo() { <- boo(): Void { console.log("b
-11:13 -> ../type-checked-locals.temper.md:21:5  () { <- let boo(): Void { console.lo
-12:3 -> ../type-checked-locals.temper.md:21:23  console.log("boo"); <- console.log("boo") };
-15:1 -> ../type-checked-locals.temper.md:90:5  /** <- let f(x: Int): (Int throws B
-19:1 -> ../type-checked-locals.temper.md:90:5  function f(x) { <- let f(x: Int): (Int throws B
-19:10 -> ../type-checked-locals.temper.md:90:9 (f)  f(x) { <- f(x: Int): (Int throws Bubbl
-19:11 -> ../type-checked-locals.temper.md:90:5  (x) { <- let f(x: Int): (Int throws B
-20:3 -> ../type-checked-locals.temper.md:90:42  return x; <- x }
-23:1 -> ../type-checked-locals.temper.md:103:5  /** <- let g(x: Int): (Int throws B
-27:1 -> ../type-checked-locals.temper.md:103:5  function g(x) { <- let g(x: Int): (Int throws B
-27:10 -> ../type-checked-locals.temper.md:103:9 (g)  g(x) { <- g(x: Int): (Int throws Bubbl
-27:11 -> ../type-checked-locals.temper.md:103:5  (x) { <- let g(x: Int): (Int throws B
-28:3 -> ../type-checked-locals.temper.md:103:42  return x; <- return x }
-31:1 -> ../type-checked-locals.temper.md:116:5  /** <- let i(x: Int): Int throws Bu
-35:1 -> ../type-checked-locals.temper.md:116:5  function i(x) { <- let i(x: Int): Int throws Bu
-35:10 -> ../type-checked-locals.temper.md:116:9 (i)  i(x) { <- i(x: Int): Int throws Bubble
-35:11 -> ../type-checked-locals.temper.md:116:5  (x) { <- let i(x: Int): Int throws Bu
-36:3 -> ../type-checked-locals.temper.md:116:40  return x; <- x }
-39:1 -> ../type-checked-locals.temper.md:25:5  console.log("Checkpoint 0"); <- console.log("Checkpoint 0");
-40:1 -> ../type-checked-locals.temper.md:26:5  try { <- do {
-41:3 -> ../type-checked-locals.temper.md:27:7  /** @type {number} */ <- let a: Int;
-42:3 -> ../type-checked-locals.temper.md:27:7  let a; <- let a: Int;
-43:3 -> ../type-checked-locals.temper.md:28:7  a = "1"; <- a = "1"; // Static error, bu
-44:3 -> ../type-checked-locals.temper.md:29:7  bubble(); <- bubble();
-48:1 -> ../type-checked-locals.temper.md:39:5  console.log("Checkpoint 1"); <- console.log("Checkpoint 1");
-49:1 -> ../type-checked-locals.temper.md:40:5  /** @type {void} */ <- do {
-50:1 -> ../type-checked-locals.temper.md:40:5  let t$0; <- do {
-51:1 -> ../type-checked-locals.temper.md:40:5  { <- do {
-52:3 -> ../type-checked-locals.temper.md:41:7  const a2 = 1; <- let a: Int = 1;
-53:3 -> ../type-checked-locals.temper.md:42:7  yay(); <- yay();
-56:1 -> ../type-checked-locals.temper.md:40:5  t$0; <- do {
-57:1 -> ../type-checked-locals.temper.md:52:5  console.log("Checkpoint 2"); <- console.log("Checkpoint 2");
-58:1 -> ../type-checked-locals.temper.md:53:5  { <- do {
-59:3 -> ../type-checked-locals.temper.md:54:7  let a3 = 1; <- var a: Int = 1;
-60:3 -> ../type-checked-locals.temper.md:55:7  try { <- do {
-61:5 -> ../type-checked-locals.temper.md:56:9  a3 = "2"; <- a = "2"; // Static error, bu
-62:5 -> ../type-checked-locals.temper.md:57:9  bubble(); <- bubble();
-63:5 -> ../type-checked-locals.temper.md:58:9  boo(); <- boo();
-67:3 -> ../type-checked-locals.temper.md:60:7  if (a3 === 1) { <- if (a == 1) {
-68:5 -> ../type-checked-locals.temper.md:61:9  meh(); <- meh();
-70:5 -> ../type-checked-locals.temper.md:63:9  meh(); <- meh();
-73:1 -> ../type-checked-locals.temper.md:75:5  console.log("Checkpoint 3"); <- console.log("Checkpoint 3");
-74:1 -> ../type-checked-locals.temper.md:76:5  /** @type {void} */ <- do {
-75:1 -> ../type-checked-locals.temper.md:76:5  let t$1; <- do {
-76:1 -> ../type-checked-locals.temper.md:76:5  { <- do {
-77:3 -> ../type-checked-locals.temper.md:77:7  let a4 = 1; <- var a: Int = 1;
-78:3 -> ../type-checked-locals.temper.md:78:7  a4 = 2; <- a = 2;
-81:1 -> ../type-checked-locals.temper.md:76:5  t$1; <- do {
-82:1 -> ../type-checked-locals.temper.md:89:5  console.log("Checkpoint 4"); <- console.log("Checkpoint 4");
-83:1 -> ../type-checked-locals.temper.md:91:5  try { <- do { f(0); yay() } orelse bo
-84:3 -> ../type-checked-locals.temper.md:91:10  f(0); <- f(0); yay() } orelse boo();
-89:1 -> ../type-checked-locals.temper.md:92:5  try { <- do { f("0"); meh() } orelse
-90:3 -> ../type-checked-locals.temper.md:92:10  f("0"); <- f("0"); meh() } orelse meh()
-95:1 -> ../type-checked-locals.temper.md:102:5  console.log("Checkpoint 5"); <- console.log("Checkpoint 5");
-96:1 -> ../type-checked-locals.temper.md:104:5  try { <- do { g(0); yay() } orelse bo
-97:3 -> ../type-checked-locals.temper.md:104:10  g(0); <- g(0); yay() } orelse boo();
-102:1 -> ../type-checked-locals.temper.md:105:5  try { <- do { g("0"); meh() } orelse
-103:3 -> ../type-checked-locals.temper.md:105:10  g("0"); <- g("0"); meh() } orelse meh()
-108:1 -> ../type-checked-locals.temper.md:115:5  console.log("Checkpoint 6"); <- console.log("Checkpoint 6");
-109:1 -> ../type-checked-locals.temper.md:117:5  try { <- do { i(0); yay() } orelse bo
-110:3 -> ../type-checked-locals.temper.md:117:10  i(0); <- i(0); yay() } orelse boo();
-115:1 -> ../type-checked-locals.temper.md:118:5  try { <- do { i("0"); meh() } orelse
-116:3 -> ../type-checked-locals.temper.md:118:10  i("0"); <- i("0"); meh() } orelse meh()
+3:1 -> ../type-checked-locals.temper.md:18:5  function yay() { <- let yay(): Void { console.lo
+3:10 -> ../type-checked-locals.temper.md:18:9 (yay)  yay() { <- yay(): Void { console.log("y
+3:13 -> ../type-checked-locals.temper.md:18:5  () { <- let yay(): Void { console.lo
+4:3 -> ../type-checked-locals.temper.md:18:23  console.log("yay"); <- console.log("yay") };
+7:1 -> ../type-checked-locals.temper.md:19:5  function meh() { <- let meh(): Void { console.lo
+7:10 -> ../type-checked-locals.temper.md:19:9 (meh)  meh() { <- meh(): Void { console.log("m
+7:13 -> ../type-checked-locals.temper.md:19:5  () { <- let meh(): Void { console.lo
+8:3 -> ../type-checked-locals.temper.md:19:23  console.log("meh"); <- console.log("meh") };
+11:1 -> ../type-checked-locals.temper.md:20:5  function boo() { <- let boo(): Void { console.lo
+11:10 -> ../type-checked-locals.temper.md:20:9 (boo)  boo() { <- boo(): Void { console.log("b
+11:13 -> ../type-checked-locals.temper.md:20:5  () { <- let boo(): Void { console.lo
+12:3 -> ../type-checked-locals.temper.md:20:23  console.log("boo"); <- console.log("boo") };
+15:1 -> ../type-checked-locals.temper.md:89:5  /** <- let f(x: Int): (Int throws B
+19:1 -> ../type-checked-locals.temper.md:89:5  function f(x) { <- let f(x: Int): (Int throws B
+19:10 -> ../type-checked-locals.temper.md:89:9 (f)  f(x) { <- f(x: Int): (Int throws Bubbl
+19:11 -> ../type-checked-locals.temper.md:89:5  (x) { <- let f(x: Int): (Int throws B
+20:3 -> ../type-checked-locals.temper.md:89:42  return x; <- x }
+23:1 -> ../type-checked-locals.temper.md:102:5  /** <- let g(x: Int): (Int throws B
+27:1 -> ../type-checked-locals.temper.md:102:5  function g(x) { <- let g(x: Int): (Int throws B
+27:10 -> ../type-checked-locals.temper.md:102:9 (g)  g(x) { <- g(x: Int): (Int throws Bubbl
+27:11 -> ../type-checked-locals.temper.md:102:5  (x) { <- let g(x: Int): (Int throws B
+28:3 -> ../type-checked-locals.temper.md:102:42  return x; <- return x }
+31:1 -> ../type-checked-locals.temper.md:115:5  /** <- let i(x: Int): Int throws Bu
+35:1 -> ../type-checked-locals.temper.md:115:5  function i(x) { <- let i(x: Int): Int throws Bu
+35:10 -> ../type-checked-locals.temper.md:115:9 (i)  i(x) { <- i(x: Int): Int throws Bubble
+35:11 -> ../type-checked-locals.temper.md:115:5  (x) { <- let i(x: Int): Int throws Bu
+36:3 -> ../type-checked-locals.temper.md:115:40  return x; <- x }
+39:1 -> ../type-checked-locals.temper.md:24:5  console.log("Checkpoint 0"); <- console.log("Checkpoint 0");
+40:1 -> ../type-checked-locals.temper.md:25:5  try { <- do {
+41:3 -> ../type-checked-locals.temper.md:26:7  /** @type {number} */ <- let a: Int;
+42:3 -> ../type-checked-locals.temper.md:26:7  let a; <- let a: Int;
+43:3 -> ../type-checked-locals.temper.md:27:7  a = "1"; <- a = "1"; // Static error, bu
+44:3 -> ../type-checked-locals.temper.md:28:7  bubble(); <- bubble();
+48:1 -> ../type-checked-locals.temper.md:38:5  console.log("Checkpoint 1"); <- console.log("Checkpoint 1");
+49:1 -> ../type-checked-locals.temper.md:39:5  /** @type {void} */ <- do {
+50:1 -> ../type-checked-locals.temper.md:39:5  let t$0; <- do {
+51:1 -> ../type-checked-locals.temper.md:39:5  { <- do {
+52:3 -> ../type-checked-locals.temper.md:40:7  const a2 = 1; <- let a: Int = 1;
+53:3 -> ../type-checked-locals.temper.md:41:7  yay(); <- yay();
+56:1 -> ../type-checked-locals.temper.md:39:5  t$0; <- do {
+57:1 -> ../type-checked-locals.temper.md:51:5  console.log("Checkpoint 2"); <- console.log("Checkpoint 2");
+58:1 -> ../type-checked-locals.temper.md:52:5  { <- do {
+59:3 -> ../type-checked-locals.temper.md:53:7  let a3 = 1; <- var a: Int = 1;
+60:3 -> ../type-checked-locals.temper.md:54:7  try { <- do {
+61:5 -> ../type-checked-locals.temper.md:55:9  a3 = "2"; <- a = "2"; // Static error, bu
+62:5 -> ../type-checked-locals.temper.md:56:9  bubble(); <- bubble();
+63:5 -> ../type-checked-locals.temper.md:57:9  boo(); <- boo();
+67:3 -> ../type-checked-locals.temper.md:59:7  if (a3 === 1) { <- if (a == 1) {
+68:5 -> ../type-checked-locals.temper.md:60:9  meh(); <- meh();
+70:5 -> ../type-checked-locals.temper.md:62:9  meh(); <- meh();
+73:1 -> ../type-checked-locals.temper.md:74:5  console.log("Checkpoint 3"); <- console.log("Checkpoint 3");
+74:1 -> ../type-checked-locals.temper.md:75:5  /** @type {void} */ <- do {
+75:1 -> ../type-checked-locals.temper.md:75:5  let t$1; <- do {
+76:1 -> ../type-checked-locals.temper.md:75:5  { <- do {
+77:3 -> ../type-checked-locals.temper.md:76:7  let a4 = 1; <- var a: Int = 1;
+78:3 -> ../type-checked-locals.temper.md:77:7  a4 = 2; <- a = 2;
+81:1 -> ../type-checked-locals.temper.md:75:5  t$1; <- do {
+82:1 -> ../type-checked-locals.temper.md:88:5  console.log("Checkpoint 4"); <- console.log("Checkpoint 4");
+83:1 -> ../type-checked-locals.temper.md:90:5  try { <- do { f(0); yay() } orelse bo
+84:3 -> ../type-checked-locals.temper.md:90:10  f(0); <- f(0); yay() } orelse boo();
+89:1 -> ../type-checked-locals.temper.md:91:5  try { <- do { f("0"); meh() } orelse
+90:3 -> ../type-checked-locals.temper.md:91:10  f("0"); <- f("0"); meh() } orelse meh()
+95:1 -> ../type-checked-locals.temper.md:101:5  console.log("Checkpoint 5"); <- console.log("Checkpoint 5");
+96:1 -> ../type-checked-locals.temper.md:103:5  try { <- do { g(0); yay() } orelse bo
+97:3 -> ../type-checked-locals.temper.md:103:10  g(0); <- g(0); yay() } orelse boo();
+102:1 -> ../type-checked-locals.temper.md:104:5  try { <- do { g("0"); meh() } orelse
+103:3 -> ../type-checked-locals.temper.md:104:10  g("0"); <- g("0"); meh() } orelse meh()
+108:1 -> ../type-checked-locals.temper.md:114:5  console.log("Checkpoint 6"); <- console.log("Checkpoint 6");
+109:1 -> ../type-checked-locals.temper.md:116:5  try { <- do { i(0); yay() } orelse bo
+110:3 -> ../type-checked-locals.temper.md:116:10  i(0); <- i(0); yay() } orelse boo();
+115:1 -> ../type-checked-locals.temper.md:117:5  try { <- do { i("0"); meh() } orelse
+116:3 -> ../type-checked-locals.temper.md:117:10  i("0"); <- i("0"); meh() } orelse meh()

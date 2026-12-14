@@ -22,23 +22,23 @@ public final class GenericReferencesGlobal {
     static final Console console;
     static final IntUnaryOperator ofInt;
 
-    public static <T> T identity(T x) {
+    public static <T extends @Nullable Object> T identity(T x) {
         return x;
     }
 
-    public static <T> boolean isPresent(@Nullable T x) {
+    public static <T extends @Nullable Object> boolean isPresent(@Nullable T x) {
         return x != null;
     }
 
-    static <A, B> Entry<A, B> pairOf(A a, B b) {
+    static <A extends @Nullable Object, B extends @Nullable Object> Entry<A, B> pairOf(A a, B b) {
         return new SimpleImmutableEntry<A, B>(a, b);
     }
 
-    public static <T> List<T> single(T x) {
+    public static <T extends @Nullable Object> List<T> single(T x) {
         return Core.<T>listOf(x);
     }
 
-    public static <T> List<T> nothing() {
+    public static <T extends @Nullable Object> List<T> nothing() {
         return Core.<T>listOf();
     }
 
@@ -46,15 +46,15 @@ public final class GenericReferencesGlobal {
         return f.apply(x);
     }
 
-    static <T> T twice(Function<T, T> f, T x) {
+    static <T extends @Nullable Object> T twice(Function<T, T> f, T x) {
         return f.apply(f.apply(x));
     }
 
-    static <T> Function<T, T> sameOf() {
+    static <T extends @Nullable Object> Function<T, T> sameOf() {
         return item -> identity(item);
     }
 
-    static <T> List<T> keepAll(List<T> xs) {
+    static <T extends @Nullable Object> List<T> keepAll(List<T> xs) {
         Function<T, T> f = item -> identity(item);
         return Core.listMapObjToObj(xs, f);
     }
@@ -75,7 +75,7 @@ public final class GenericReferencesGlobal {
         return f.applyAsInt(x);
     }
 
-    static <T> @Nullable Function<T, T> maybeOf(boolean keep) {
+    static <T extends @Nullable Object> @Nullable Function<T, T> maybeOf(boolean keep) {
         if (keep) {
             return item -> identity(item);
         } else {
@@ -83,7 +83,7 @@ public final class GenericReferencesGlobal {
         }
     }
 
-    static <T> List<Function<T, T>> allOf() {
+    static <T extends @Nullable Object> List<Function<T, T>> allOf() {
         return List.<Function<T, T>>of(item -> identity(item), item2 -> identity(item2));
     }
 

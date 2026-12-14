@@ -4,7 +4,7 @@ import java.util.List;
 import java.util.function.Function;
 import temper.core.Nullable;
 
-final class Pack<T> {
+final class Pack<T extends @Nullable Object> {
     public final List<Function<T, T>> fs;
     public @Nullable Function<T, T> last;
 
@@ -25,8 +25,8 @@ final class Pack<T> {
         this.last = newLast;
     }
 
-    public static final class Builder<T> {
-        List<Function<T, T>> fs;
+    public static final class Builder<T extends @Nullable Object> {
+        @Nullable List<Function<T, T>> fs;
 
         public Builder<T> fs(List<Function<T, T>> fs) {
             this.fs = fs;
@@ -53,7 +53,7 @@ final class Pack<T> {
                 }
                 throw new IllegalStateException(_message.toString());
             }
-            return new Pack<>(fs, last);
+            return new Pack<T>(fs, last);
         }
     }
 }

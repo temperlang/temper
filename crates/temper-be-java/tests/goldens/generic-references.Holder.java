@@ -1,5 +1,7 @@
 package generic_references;
 
+import temper.core.Nullable;
+
 final class Holder {
     public final IntOp op;
     public final Same<String> same;
@@ -18,14 +20,14 @@ final class Holder {
     }
 
     public static final class Builder {
-        IntOp op;
+        @Nullable IntOp op;
 
         public Builder op(IntOp op) {
             this.op = op;
             return this;
         }
 
-        Same<String> same;
+        @Nullable Same<String> same;
 
         public Builder same(Same<String> same) {
             this.same = same;

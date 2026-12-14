@@ -1334,13 +1334,13 @@ mod tests {
             params,
             ret,
             ..
-        } = &find("Mapped", "toListWith").kind
+        } = &find("Map", "toListWith").kind
         else {
             panic!("a method");
         };
         assert_eq!((&type_params[..], ret), (&["T".to_string()][..], &list(&o)));
-        // `EntryMapper<K, V, T>`, `K` and `V` the type's, as `Mapped<K,
-        // V>` gives them to `mappedToListWith<K extends MapKey<K>, V, T>`.
+        // `EntryMapper<K, V, T>`, `K` and `V` the type's, as `Map<K, V>`
+        // gives them to `mappedToListWith<K extends MapKey<K>, V, T>`.
         let kvt = vec![t.clone(), CoreType::Param(1), o.clone()];
         assert_eq!(params[..], [(applied("EntryMapper", kvt), false)]);
         let CoreMemberKind::Method { params, .. } = &find("Listed", "reduceFromIndex").kind else {
@@ -1349,7 +1349,7 @@ mod tests {
         assert_eq!(params[1], (int.clone(), false));
         // Every generic method is an extension: an interface's may be
         // overridden, so it can't be generic.
-        for ty in ["Listed", "Mapped"] {
+        for ty in ["Listed", "Mapped", "Map"] {
             for m in &core_class(ty).members {
                 if let CoreMemberKind::Method { type_params, .. } = &m.kind {
                     let generic = !type_params.is_empty();

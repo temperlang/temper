@@ -147,7 +147,7 @@ impl Translator<'_> {
     /// A `@fun` interface type, `decl`'s: its alias, which the file then
     /// declares, where it has one ([`fun_aliases`]); else its delegate.
     pub(crate) fn fun_type(&mut self, decl: DeclId, ty: TypeId) -> R<String> {
-        let Some(name) = self.fun_aliases.get(&decl).filter(|_| !self.qualify) else {
+        let Some(name) = self.whole.fun_aliases.get(&decl).filter(|_| !self.qualify) else {
             return self.delegate(ty);
         };
         let name = name.clone();

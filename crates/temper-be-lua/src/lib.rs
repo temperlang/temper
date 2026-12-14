@@ -249,8 +249,9 @@ pub fn translate(p: &Program, variant: &Variant) -> Result<Vec<OutFile>, NotYet>
     let library = &p.library.name;
     let mut files = Vec::new();
     let mut tests = Vec::new();
+    let whole = translate::Whole::of(p, &names);
     for module in &p.modules {
-        let mut translator = translate::Translator::new(p, &names, module);
+        let mut translator = translate::Translator::new(p, &names, &whole, module);
         translator.limits = variant.limits;
         let access = translate::TestAccess::of(p, module);
         let chunk = translator.module(module, &access)?;

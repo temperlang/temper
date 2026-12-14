@@ -8,6 +8,7 @@ import java.util.logging.Logger;
 import locals.function.Int32ListBuilderProcedure;
 import temper.core.Core;
 import temper.core.Core.Console;
+import temper.core.Nullable;
 
 public final class LocalsGlobal {
     private LocalsGlobal() {}
@@ -31,7 +32,7 @@ public final class LocalsGlobal {
         return Core.listJoinObj(s, "", v -> v);
     }
 
-    static <T> T nestBlock(Supplier<T> b) {
+    static <T extends @Nullable Object> T nestBlock(Supplier<T> b) {
         return b.get();
     }
 

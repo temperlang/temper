@@ -102,6 +102,7 @@ fn cases() -> Vec<Case> {
         tests: None,
         fails: false,
         panic: None,
+        allowed_errors: Vec::new(),
     });
     cases
 }

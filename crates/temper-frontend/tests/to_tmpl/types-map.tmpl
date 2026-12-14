@@ -10,7 +10,6 @@ uses `temper-core`#4 0.0.0-alpha.0.0 {
     connected method values#75(): Listed#12<V#9>;
     connected method toMap#102(): Map#14<K#8, V#9>;
     connected get length#105(): Int32;
-    connected method forEach#110(func: EntryConsumer#111<K#8, V#9>): Void;
     connected method getOr#119(key: K#8, fallback: V#9): V#9;
     connected method toMapBuilder#133(): MapBuilder#26<K#8, V#9>;
   }
@@ -23,6 +22,7 @@ uses `temper-core`#4 0.0.0-alpha.0.0 {
   }
   class Map#14<K#15 extends MapKey#5<K#15>, V#16> extends Mapped#7<K#15, V#16> {
     connected constructor constructor#57(entries: List#10<Pair#51<K#15, V#16>>): Map#14<K#15, V#16>;
+    connected method forEach#110(func: EntryConsumer#111<K#15, V#16>): Void;
   }
   class MapBuilder#26<K#27 extends MapKey#5<K#27>, V#28> extends Mapped#7<K#27, V#28> {
     connected constructor constructor#93(): MapBuilder#26<K#27, V#28>;
@@ -47,7 +47,7 @@ uses `temper-core`#4 0.0.0-alpha.0.0 {
   class Int32#70 {
     connected method toString#71(radix?: Int32): String;
   }
-  connected fn mappedToListWith#78<K#79 extends MapKey#5<K#79>, V#80, T#81>(mapped: Mapped#7<K#79, V#80>, func: EntryMapper#82<K#79, V#80, T#81>): List#10<T#81>;
+  connected fn mappedToListWith#78<K#79 extends MapKey#5<K#79>, V#80, T#81>(mapped: Map#14<K#79, V#80>, func: EntryMapper#82<K#79, V#80, T#81>): List#10<T#81>;
   fun interface EntryMapper#82<K#83, V#84, R#85> {
     method apply#86(key: K#83, value: V#84): R#85;
   }
@@ -106,7 +106,7 @@ module map#0 {
 
   fn printMapBuilder#31(name#128: String, map#129: MapBuilder#26<String, String>): Void {
     ~console#66.log#65(%String.cat(%String.cat("--- ", name#128), " ---"));
-    map#129.forEach#110((fn ~fn#130(key#131: String, value#132: String): Void {
+    map#129.toMap#102().forEach#110((fn ~fn#130(key#131: String, value#132: String): Void {
       ~console#66.log#65(%String.cat(%String.cat(key#131, " = "), value#132));
     }): EntryConsumer#111<String, String>);
   }
@@ -147,7 +147,7 @@ module map#0 {
     ~console#66.log#65(%String.cat("Messages: ", messages#17.values#75().join#67(", ", (fn ~fn#76(it#77: String): String {
       return it#77;
     }): Mapper#46<String, String>)));
-    init groups#20 = mappedToListWith#78<Int32, String, Int32>((upcast(messages#17)): Mapped#7<Int32, String>, (fn ~fn#87(key#88: Int32, value#89: String): Int32 {
+    init groups#20 = mappedToListWith#78<Int32, String, Int32>(messages#17, (fn ~fn#87(key#88: Int32, value#89: String): Int32 {
       return %Int32.divSafe(key#88, 100);
     }): EntryMapper#82<Int32, String, Int32>);
     ~console#66.log#65(%String.cat("Groups: ", groups#20.join#67(" ", (fn ~fn#90(it#91: Int32): String {
@@ -173,7 +173,7 @@ module map#0 {
     eightColors#29.set#94("purple", (list(true, false, true)): List#10<Boolean>);
     eightColors#29.set#94("white", (list(true, true, true)): List#10<Boolean>);
     ~console#66.log#65(%String.cat(%String.cat("with 3 bits you can draw ", eightColors#29.length#105().toString#71(omitted)), " colors."));
-    eightColors#29.forEach#110((fn ~fn#115(color#116: String, bits#117: List#10<Boolean>): Void {
+    eightColors#29.toMap#102().forEach#110((fn ~fn#115(color#116: String, bits#117: List#10<Boolean>): Void {
       var foundByGetOr#118: List#10<Boolean> = eightColors#29.getOr#119(color#116, (list()): List#10<Boolean>);
       if (%Boolean.not(%Int32.eq(foundByGetOr#118.length#120(), 3))) {
         ~console#66.log#65(%String.cat(%String.cat("getOr(\"", color#116), "\") failed to find key"));

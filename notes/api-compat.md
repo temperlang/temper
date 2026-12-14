@@ -187,7 +187,9 @@ initializer), one file per type, synthetic functional interfaces in
   `A.super.m()`.
 - Optional parameters: telescoping overloads plus boxed `@Nullable` types;
   `Builder` classes for 2+ parameters.
-- Generics `<T>`; nullable via `@temper.core.Nullable` with boxed types;
+- Generics `<T>`; tempest bounds an unbounded one `<T extends @Nullable
+  Object>`, as Temper's take nullable types, for JSpecify's checkers;
+  nullable via `@temper.core.Nullable` with boxed types;
   `@fun` interfaces are `@FunctionalInterface` interfaces of their names
   (core's role names the JDK's of the same meaning); failure is unchecked `RuntimeException`; promises are
   `CompletableFuture`.

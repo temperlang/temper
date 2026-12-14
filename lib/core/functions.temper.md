@@ -59,13 +59,13 @@ needed.
 ## EntryMapper
 
 *EntryMapper* makes a value from a map's key and value, as
-[snippet/type/Mapped]'s *toListWith* does from each entry.
+[snippet/type/Map]'s *toListWith* does from each entry.
 
     @fun export interface EntryMapper<K, V, R extends AnyValue>(key: K, value: V): R;
 
 ## EntryConsumer
 
 *EntryConsumer* does something with a map's key and value, as
-[snippet/type/Mapped]'s *forEach* does with each entry.
+[snippet/type/Map]'s *forEach* does with each entry.
 
     @fun export interface EntryConsumer<K, V>(key: K, value: V): Void;

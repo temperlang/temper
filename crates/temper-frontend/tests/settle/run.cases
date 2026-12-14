@@ -1622,7 +1622,7 @@ let b = m.toMapBuilder();
 b["a"] = "x";
 b[1] = "uno";
 console.log("${b.remove(2)} ${b.remove(2) orelse "gone"} ${b.length} ${m.length}");
-b.forEach { k, v => console.log("${k}: ${v}") };
+b.toMap().forEach { k, v => console.log("${k}: ${v}") };
 let p = b.toList()[0];
 console.log("${p.key} ${p.value} ${p is Pair} ${b is Mapped} ${m is MapBuilder}");
 --- settled
@@ -1682,7 +1682,7 @@ console.log("${p.key} ${p.value} ${p is Pair} ${b is Mapped} ${m is MapBuilder}"
       " "
       (Call . m:0 \length)))
   (Call
-    (Call . b:1 \forEach)
+    (Call . (Call (Call . b:1 \toMap)) \forEach)
     (Fn
       (Let ^k:7)
       (Let ^v:8)
@@ -1703,9 +1703,9 @@ console.log("${p.key} ${p.value} ${p is Pair} ${b is Mapped} ${m is MapBuilder}"
       (Call is m:0 MapBuilder)))
   #void)
 error 326..329: Expected subtype of Int32, but got String
-error 548..552: Pair takes 2 type arguments, as Pair<K, V>; here, Pair<Int32, String>
-error 561..567: Mapped takes 2 type arguments, as Mapped<K, V>; here, Mapped<Int32, String>
-error 576..586: MapBuilder takes 2 type arguments, as MapBuilder<K, V>
+error 556..560: Pair takes 2 type arguments, as Pair<K, V>; here, Pair<Int32, String>
+error 569..575: Mapped takes 2 type arguments, as Mapped<K, V>; here, Mapped<Int32, String>
+error 584..594: MapBuilder takes 2 type arguments, as MapBuilder<K, V>
 log 2 deux false none ?
 log 2,1
 log 2=deux 1=one

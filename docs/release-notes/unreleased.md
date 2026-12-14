@@ -1,5 +1,6 @@
 # Unreleased
 
+- [🚨Breaking change: map walks are a `Map`'s; list walks see changes](#breaking-change-map-walks-are-a-maps-list-walks-see-changes)
 - [🚨Breaking change: Rest parameter syntax removed.](#breaking-change-rest-parameter-syntax-removed)
 - [Auto operator implementation](#auto-operator-implementation)
 - [Rust resumes every block awaiting a promise](#rust-resumes-every-block-awaiting-a-promise)
@@ -32,10 +33,40 @@
 - [Lua: `Int64` on LuaJIT and Lua 5.1](#lua-int64-on-luajit-and-lua-51)
 - [C++: `Float64.toString` as on the JVM](#c-float64tostring-as-on-the-jvm)
 - [C#: a bounded type parameter's `T?` is `T?`](#c-a-bounded-type-parameters-t-is-t)
+- [Java: nullness that null checkers read](#java-nullness-that-null-checkers-read)
 - [`temper` and its `TEMPER_*` settings](#temper-and-its-temper_-settings)
 - [Fixes on Windows](#fixes-on-windows)
 - [🚨Breaking change: `;` between statements](#breaking-change--between-statements)
 - [🆕 `temper fmt`](#-temper-fmt)
+
+## 🚨Breaking change: map walks are a `Map`'s; list walks see changes
+
+`forEach`, `toListWith`, and `toListBuilderWith` are now `Map`'s
+alone, not `Mapped`'s, so no map walk sees its map change. Walking a
+`MapBuilder`, or a `Mapped` that may be one, is an error ("No member
+forEach in MapBuilder<String, Int32>; walk `toList()` or `toMap()`
+instead"): walk `builder.toList()`, which needs no hashing and gives
+`Pair`s, or `builder.toMap()`.
+
+List walks now behave on every backend as core's own definitions
+always said ([#671](https://github.com/temperlang/temper/issues/671)).
+Core defines each walk (`map`, `filter`, `join`, `reduce`,
+`reduceFrom`, and `reduceFromIndex`) as reading item 0, 1, 2, … while
+the index is less than the list's length at that moment, but the
+backends' native versions didn't follow it: C#'s and Java's
+collections threw their own exceptions, and other backends walked a
+copy or stopped at the first length. Now a callback that changes the
+`ListBuilder` it walks sees its changes as they happen, an item it
+adds walked and one it removes not (so a callback that always adds
+walks forever), and nothing throws. Java walks a list host code
+passes that isn't `RandomAccess`, as a `LinkedList`, with that list's
+own iterator.
+
+A type parameter's value has its bound's members, builtin types' too:
+`m.toList()` for `m: M` and `M extends Mapped<String, Int>` now works
+on every backend (it couldn't be translated before), and a member the
+bound lacks is an error, "No member frob in M", as for a `Mapped`'s or
+`Listed`'s own value, so a map walk of such an `M` is the error above.
 
 ## 🚨Breaking change: backend settings are typed config values
 
@@ -767,6 +798,20 @@ the constraints, and a host struct implementing a Temper interface no
 longer satisfies a `T` bounded by it. A call whose type parameter only
 `null` or a left-out argument would give, as `Wrap<Tag>(null)` for
 `wrap<T extends Shown>(x: T? = null)`, names its type arguments.
+
+## Java: nullness that null checkers read
+
+Generated Java says where null goes in a way JSpecify's checkers, such
+as NullAway, read: a type parameter without bounds takes nullable
+types (`<T extends @Nullable Object>`), as the runtime's do, so
+`List<@Nullable String>` is a list of maybe-null strings, not an error;
+and a field the compiler sets after construction, before it's read, is
+`@LateInit` (`temper.core.LateInit`). Temper's own tests check its
+Java output with NullAway; `TEMPER_JAVA_NULL_CHECKS=1`, a
+[development switch](../contributing/README.md#development-switches),
+has `temper test -b java` check a library's too, given NullAway's jars
+and javac 21.0.8 or later
+([contributing](../contributing/README.md#java-nullness)).
 
 ## `temper` and its `TEMPER_*` settings
 

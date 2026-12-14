@@ -270,13 +270,17 @@ namespace temper {
                 return result;
             }
 
+            // Holds the string, as list walks hold their list (list.hpp):
+            // `s` may refer to a variable that the callback reassigns.
             template<class F>
             void forEach(const Str& s, F fn) {
+                const Str held = s;
                 int32_t i = 0;
-                int32_t len = static_cast<int32_t>(s.size());
+                int32_t len = static_cast<int32_t>(held.size());
                 while (i < len) {
-                    fn(get(s, i));
-                    i = i + utf8_seq_len(static_cast<unsigned char>(s[i]));
+                    int32_t step = utf8_seq_len(static_cast<unsigned char>(held[i]));
+                    fn(get(held, i));
+                    i = i + step;
                 }
             }
 

@@ -1,5 +1,7 @@
 package functions;
 
+import temper.core.Nullable;
+
 final class Button {
     public final String label;
     public final Counter onPress;
@@ -22,14 +24,14 @@ final class Button {
     }
 
     public static final class Builder {
-        String label;
+        @Nullable String label;
 
         public Builder label(String label) {
             this.label = label;
             return this;
         }
 
-        Counter onPress;
+        @Nullable Counter onPress;
 
         public Builder onPress(Counter onPress) {
             this.onPress = onPress;

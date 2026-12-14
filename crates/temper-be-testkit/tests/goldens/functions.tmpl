@@ -26,10 +26,10 @@ uses `temper-core`#69 0.0.0-alpha.0.0 {
   class Empty#91 {}
   class Map#105<K#106 extends MapKey#108<K#106>, V#107> extends Mapped#110<K#106, V#107> {
     connected constructor constructor#387(entries: List#70<Pair#388<K#106, V#107>>): Map#105<K#106, V#107>;
+    connected method forEach#419(func: EntryConsumer#149<K#106, V#107>): Void;
   }
   interface MapKey#108<EQ#109> {}
   interface Mapped#110<K#111 extends MapKey#108<K#111>, V#112> {
-    connected method forEach#419(func: EntryConsumer#149<K#111, V#112>): Void;
     connected get length#655(): Int32;
   }
   fun interface Mapper#118<T#119, R#120> {
@@ -92,7 +92,7 @@ uses `temper-core`#69 0.0.0-alpha.0.0 {
   class Pair#388<K#389, V#390> {
     connected constructor constructor#391(key: K#389, value: V#390): Pair#388<K#389, V#390>;
   }
-  connected fn mappedToListWith#392<K#393 extends MapKey#108<K#393>, V#394, T#395>(mapped: Mapped#110<K#393, V#394>, func: EntryMapper#143<K#393, V#394, T#395>): List#70<T#395>;
+  connected fn mappedToListWith#392<K#393 extends MapKey#108<K#393>, V#394, T#395>(mapped: Map#105<K#393, V#394>, func: EntryMapper#143<K#393, V#394, T#395>): List#70<T#395>;
   class Float64#520 {
     connected method toString#521(): String;
   }
@@ -373,7 +373,7 @@ module functions#0 {
   }
 
   fn shown#142(m#415: Map#105<String, Int32>, show#416: EntryMapper#143<String, Int32, String>): List#70<String> {
-    return mappedToListWith#392<String, Int32, String>((upcast(m#415)): Mapped#110<String, Int32>, show#416);
+    return mappedToListWith#392<String, Int32, String>(m#415, show#416);
   }
 
   fn visited#148(m#417: Map#105<String, Int32>, see#418: EntryConsumer#149<String, Int32>): Void {
@@ -536,7 +536,7 @@ module functions#0 {
       return %Float64.mul(n#518.toFloat64#519(), 0.5);
     }): Mapper#118<Int32, Float64>);
     ~console#258.log#257(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat("primitive ", scaled#509.get#277(2).toString#521()), " "), sizes#510.get#277(0).toString#253(omitted)), " "), names#513.get#277(1)), " "), halves#516.get#277(1).toString#521()), " "), mapTwice#171<Int32>(incr#473, 3).toString#253(omitted)), " "), mapTwice#171<Float64>(doubleIt#474, 1.5).toString#521()), " "), applyTo#64((toFun((fromFun(incr#473)): fn (Int32): Int32)): IntOp#2, 1).toString#253(omitted)), " "), wide#475(2i64).toString#523(omitted)));
-    ~console#258.log#257(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat("primitive ", floats#504.filter#264(tiny#478).length#276().toString#253(omitted)), " "), three#481().toString#253(omitted)), " "), half#483().toString#521()), " "), yes#485().toString#358()), " "), tally#487.toString#253(omitted)), " "), listedReduceFrom#381<Float64, Float64>((upcast(floats#504)): Listed#72<Float64>, 1.0, times#491).toString#521()), " "), mappedToListWith#392<String, Int32, Int32>((upcast(named#113)): Mapped#110<String, Int32>, keyed#495).get#277(1).toString#253(omitted)), " "), notes#499));
+    ~console#258.log#257(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat("primitive ", floats#504.filter#264(tiny#478).length#276().toString#253(omitted)), " "), three#481().toString#253(omitted)), " "), half#483().toString#521()), " "), yes#485().toString#358()), " "), tally#487.toString#253(omitted)), " "), listedReduceFrom#381<Float64, Float64>((upcast(floats#504)): Listed#72<Float64>, 1.0, times#491).toString#521()), " "), mappedToListWith#392<String, Int32, Int32>(named#113, keyed#495).get#277(1).toString#253(omitted)), " "), notes#499));
     let scalers#524: List#70<Mapper#118<Float64, Float64>> = (list(doubleIt#474, scaler#173(3.0))): List#70<Mapper#118<Float64, Float64>>;
     let maybeTiny#525: Predicate#130<Float64>? = (asNullable(tiny#478)): Predicate#130<Float64>?;
     let tinyAgain#526: Predicate#130<Float64> = orNever#175(maybeTiny#525);
@@ -945,7 +945,7 @@ module functions#0 {
     let toL#752: EntryMapper#143<String, Int64, Int64> = (fn ~fn#753(k#754: String, v#755: Int64): Int64 {
       return %Int64.add(v#755, 1i64);
     }): EntryMapper#143<String, Int64, Int64>;
-    ~console#258.log#257(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat("entries ", mixD#732(2.0, 1.5).toString#521()), " "), mixI#736(1, 2).toString#253(omitted)), " "), mixL#740(5i64, 2i64).toString#523(omitted)), " "), mappedToListWith#392<Int32, Int32, Int32>((upcast(byInt#680)): Mapped#110<Int32, Int32>, mixI#736).get#277(0).toString#253(omitted)), " "), mappedToListWith#392<String, Float64, Float64>((upcast(byFloat#678)): Mapped#110<String, Float64>, toD#744).get#277(1).toString#521()), " "), mappedToListWith#392<String, Int64, Int32>((upcast(byLong#679)): Mapped#110<String, Int64>, toI#748).get#277(0).toString#253(omitted)), " "), mappedToListWith#392<String, Int64, Int64>((upcast(byLong#679)): Mapped#110<String, Int64>, toL#752).get#277(0).toString#523(omitted)), " "), toD#744("k", 1.0).toString#521()), " "), toI#748("k", 1i64).toString#253(omitted)), " "), toL#752("k", 1i64).toString#523(omitted)));
+    ~console#258.log#257(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat("entries ", mixD#732(2.0, 1.5).toString#521()), " "), mixI#736(1, 2).toString#253(omitted)), " "), mixL#740(5i64, 2i64).toString#523(omitted)), " "), mappedToListWith#392<Int32, Int32, Int32>(byInt#680, mixI#736).get#277(0).toString#253(omitted)), " "), mappedToListWith#392<String, Float64, Float64>(byFloat#678, toD#744).get#277(1).toString#521()), " "), mappedToListWith#392<String, Int64, Int32>(byLong#679, toI#748).get#277(0).toString#253(omitted)), " "), mappedToListWith#392<String, Int64, Int64>(byLong#679, toL#752).get#277(0).toString#523(omitted)), " "), toD#744("k", 1.0).toString#521()), " "), toI#748("k", 1i64).toString#253(omitted)), " "), toL#752("k", 1i64).toString#523(omitted)));
     let mDD#756: Mapper#118<Float64, Float64> = (fn ~fn#757(x#758: Float64): Float64 {
       return %Float64.mul(x#758, 2.0);
     }): Mapper#118<Float64, Float64>;
@@ -1123,7 +1123,7 @@ module functions#0 {
       return %String.cat(s#385, n#386.toString#253(omitted));
     }): Accumulator#138<String, Int32>);
     init named#113 = new constructor#387<String, Int32>((list(new constructor#391<String, Int32>("a", 1), new constructor#391<String, Int32>("b", 2))): List#70<Pair#388<String, Int32>>);
-    init entries#114 = mappedToListWith#392<String, Int32, String>((upcast(named#113)): Mapped#110<String, Int32>, (fn ~fn#396(k#397: String, v#398: Int32): String {
+    init entries#114 = mappedToListWith#392<String, Int32, String>(named#113, (fn ~fn#396(k#397: String, v#398: Int32): String {
       return %String.cat(%String.cat(k#397, "="), v#398.toString#253(omitted));
     }): EntryMapper#143<String, Int32, String>);
     ~console#258.log#257(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(tags#103.get#277(0), tags#103.get#277(4)), " "), digits#104), " "), entries#114.join#267(",", (fn ~fn#399(e#400: String): String {

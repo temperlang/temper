@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
-using System.Linq;
 using TemperLang.Core;
 using IntLift = System.Func<System.Func<int, int>, int>;
 using IntOp = System.Func<int, int>;
@@ -59,7 +58,7 @@ public static class GenericReferencesGlobal
     internal static IReadOnlyList<T> KeepAll<T>(IReadOnlyList<T> xs)
     {
         Func<T, T> f = (T item) => Identity(item);
-        return Listed.ToReadOnlyList(Enumerable.Select(xs, f));
+        return Listed.Map(xs, f);
     }
 
     /// <param name="f"><c>int Mapper&lt;int, int&gt;(int item)</c></param>
@@ -123,7 +122,7 @@ public static class GenericReferencesGlobal
         Func<Func<int, int>, int> lift = (Func<int, int> f) => f(30);
         IntLift liftNamed = (Func<int, int> f2) => f2(31);
         Func<Func<int, int>> give = () => plus;
-        IReadOnlyList<int> ones = Listed.ToReadOnlyList(Enumerable.Select(ops, (Func<int, int> f3) => f3(1)));
+        IReadOnlyList<int> ones = Listed.Map(ops, (Func<int, int> f3) => f3(1));
         int total = 0;
         {
             int length = ops.Count;
@@ -179,9 +178,9 @@ public static class GenericReferencesGlobal
         Func<int, int> fromField = twin.F;
         console.Log(string.Create(CultureInfo.InvariantCulture, $"instantiated {ofInt(13)} {boxed(14)} {twin.F(15)} {fromField(16)} {Twice(SameOf<int>(), 17)} {FormatFloat64(new Box<double>(2.5).SelfMapper()(1.5))}"));
         IReadOnlyList<int> ns = Listed.CreateReadOnlyList<int>(1, 2, 3);
-        IReadOnlyList<int> same = Listed.ToReadOnlyList(Enumerable.Select(ns, (int item) => Identity(item)));
+        IReadOnlyList<int> same = Listed.Map(ns, (int item) => Identity(item));
         IReadOnlyList<string> kept = KeepAll(Listed.CreateReadOnlyList<string>("x", "y"));
-        IReadOnlyList<Box<int>> wrapped = Listed.ToReadOnlyList(Enumerable.Select(ns, (int item) => Boxes.Wrap(item)));
+        IReadOnlyList<Box<int>> wrapped = Listed.Map(ns, (int item) => Boxes.Wrap(item));
         console.Log("generic calls " + Listed.Join(same, ",", (int n) => n.ToString(CultureInfo.InvariantCulture)) + " " + Listed.Join(kept, ",", (string s) => s) + " " + Listed.Get(wrapped, 2).Value.ToString(CultureInfo.InvariantCulture));
         Func<string, string> s = (string x) => Identity(x);
         Func<string, string> back = s;

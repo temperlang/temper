@@ -64,7 +64,7 @@ impl Translator<'_> {
                 Expr::name(self.name(local.map_or(param, |d| d.local)))
             })
             .collect();
-        let class = if self.taken.contains(&class) {
+        let class = if self.is_taken(&class) {
             format!("global::{}.{class}", self.namespace)
         } else {
             class
