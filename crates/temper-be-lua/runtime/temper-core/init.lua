@@ -1375,6 +1375,8 @@ do
     local LEAF = 12
 
     -- Merges sorted `items[lo, mid)` and `items[mid, hi)`, through `buf`.
+    -- A merge, not a partition: the first check only skips halves already
+    -- in order (the left's last no greater than the right's first).
     local function merge(items, buf, compare, lo, mid, hi)
         if compare(items[mid - 1], items[mid]) <= 0 then
             return -- Already in order.
