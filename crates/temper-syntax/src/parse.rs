@@ -560,6 +560,12 @@ impl Parser {
         }
 
         let mut may_infix = token.may_infix;
+        // Where an operand is missing, as in `x - catch`, a reserved word
+        // isn't an infix whose left would lack it, but a name in error.
+        if may_infix && infixes.iter().any(|op| op.info().reserved) {
+            let top = self.stack.len() - 1;
+            may_infix = self.stack[top].op.closer() || !self.needs_operand(top);
+        }
         if may_infix && !prefixes.is_empty() {
             // Prefer a prefix operator that would complete the top, so in
             // `x - -y` the second `-` is a negation.

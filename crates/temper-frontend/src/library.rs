@@ -1000,6 +1000,9 @@ pub struct Library {
     pub files: Vec<File>,
     pub modules: Vec<Module>,
     pub diagnostics: Vec<Diagnostic>,
+    /// The first syntax error at each span, by index, which a later error
+    /// there folds into ([`Library::report`]).
+    syntax_errors: std::collections::HashMap<Span, u32>,
     /// Declares `testServerPort` with this value, as Kotlin Temper does
     /// for its functional tests.
     pub test_server_port: Option<i32>,
@@ -1131,6 +1134,10 @@ impl Library {
                 start: d.span.start + base,
                 end: d.span.end + base,
             };
+            if level == Level::Error {
+                let index = self.diagnostics.len() as u32;
+                self.syntax_errors.entry(span).or_insert(index);
+            }
             self.diagnostics.push(Diagnostic {
                 level,
                 message: Message::Syntax(d.message.clone()),
@@ -1496,8 +1503,17 @@ impl Library {
         self.add(kind, span, name.0, &[], like)
     }
 
-    /// Reports a problem.
+    /// Reports a problem, unless it's an error where a syntax error is,
+    /// exactly, which already says what's wrong there, as at `catch` in
+    /// `catch = 1`: returns that one's index instead.
     pub fn report(&mut self, level: Level, message: Message, span: Span) -> u32 {
+        if let Some(&i) = self
+            .syntax_errors
+            .get(&span)
+            .filter(|_| level == Level::Error)
+        {
+            return i;
+        }
         self.diagnostics.push(Diagnostic {
             level,
             message,

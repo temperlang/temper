@@ -490,6 +490,7 @@ fn run(
                     token: TokenKind::Error,
                     synthetic: false,
                     may_bracket: false,
+                    name: false,
                     text: (0, 0),
                     node: top,
                     span,
@@ -549,6 +550,7 @@ fn flatten(parsed: &Parsed, node: NodeId, parts: &mut Vec<Part>) {
                 token: TokenKind::Error,
                 synthetic: false,
                 may_bracket: false,
+                name: false,
                 text: (0, 0),
                 node,
                 span: edge(at),
@@ -573,6 +575,7 @@ fn flatten(parsed: &Parsed, node: NodeId, parts: &mut Vec<Part>) {
             token: token.kind,
             synthetic: token.synthetic,
             may_bracket: token.may_bracket,
+            name: token.kind == TokenKind::Word && !token.may_prefix && !token.may_infix,
             text: (token.text_start, token.text_end),
             node,
             span: Span {

@@ -744,6 +744,45 @@ console.log("${c.try} ${c.twice} ${new Pair<String>("p").catch()} ${g.try} ${pic
   #void)
 log 2 4 p 7 4 5 10,20
 
+=== an error at exactly a syntax error's span folds into it
+class P(public x: Int) {}
+let p: P = { try: 1 };
+catch = 4;
+--- settled
+(Block (Class ^P:0 (Param ^x:3 Int)) (Let ^p:1 P:0 (Error)) 4 #void)
+error 39..42: Expected an operand after `try` (`try` is reserved; as a name, write nym`try`)
+error 49..54: Expected an operand before `catch` (`catch` is reserved; as a name, write nym`catch`)
+Panicked: Expected an operand after `try` (`try` is reserved; as a name, write nym`try`)
+
+=== a reserved word as a name may still give more than one error
+var try = 2;
+let f(try: Int): Int { 1 }
+--- settled
+(Block (Error) (Error))
+error 4..7: Expected an operand after `try` (`try` is reserved; as a name, write nym`try`)
+error 19..22: Expected an operand after `try` (`try` is reserved; as a name, write nym`try`)
+error 0..11: Expected a TopLevel here
+error 13..39: Function is malformed
+Panicked: Expected a TopLevel here
+
+=== a block after a dot and try is a block lambda for a member named try
+class C {
+  public nym`try`(f: fn (): Int): Int { f() + 1 }
+}
+console.log("${new C().try { 5 }}");
+--- settled
+(Block
+  (Class
+    ^C:0
+    (Method
+      ^try:2
+      (Fn (Let ^f:3 (Call FnType Int)) Int (Block (Call + (Call f:3) 1)))))
+  (Call
+    (Call . console \log)
+    (Call cat (Call (Call . (Call new C:0) \try) (Fn (Block 5)))))
+  #void)
+log 6
+
 === an error's message: its type's words and public fields, or its own
 sealed interface AppError extends Error {}
 class NotFound(public key: String) extends AppError {}

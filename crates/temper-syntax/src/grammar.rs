@@ -42,6 +42,8 @@ pub(crate) struct Part {
     pub token: TokenKind,
     pub synthetic: bool,
     pub may_bracket: bool,
+    /// A word that's a member's name after a dot, never an operator.
+    pub name: bool,
     pub text: (u32, u32),
     /// The node in the parse tree.
     pub node: NodeId,
@@ -635,6 +637,9 @@ impl Grammar {
         let Some(previous) = previous else {
             return true;
         };
+        if previous.name {
+            return false;
+        }
         match self.part_text(previous) {
             "orelse" | "let" | "new" | "await" | "return" | "throw" | "try" | "yield" => true,
             "=>" => false,

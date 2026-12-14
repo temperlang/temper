@@ -270,3 +270,18 @@ catch (e) { a };
 (Block (Call catch e (Fun (Block a))) (Error) #void)
 error 0..5: Expected an operand before `catch` (`catch` is reserved; as a name, write nym`catch`)
 error 17..32: `catch` needs a name in parentheses, as in `catch (e) { … }`; without one, use `orelse`, as in `f() orelse 0` (`catch` is reserved; as a name, write nym`catch`)
+
+=== after a dot, try and await are names, so a block after them is a block lambda
+x.try { a };
+b.await { c };
+--- ast
+(Block
+  (Call (Call %. x \try) (Fun (Block a)))
+  (Call (Call %. b \await) (Fun (Block c)))
+  #void)
+
+=== catch after an operator missing its operand is that operand
+let n = x - catch;
+--- ast
+(Block (Decl ^n \init (Call #desugarOperation - x catch)) #void)
+error 12..17: Expected an operand before `catch` (`catch` is reserved; as a name, write nym`catch`)
