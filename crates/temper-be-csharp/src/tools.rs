@@ -45,8 +45,10 @@ const BUILD: &str = ".build";
 /// They're shared by every build on the machine, so `dotnet build-server
 /// shutdown` after a run, as Kotlin does, also stops other builds' nodes,
 /// failing them (MSB4166: "Child node exited prematurely"), as when
-/// tests or users run `temper` at once. Each run's compiles start the
-/// compiler afresh, and runs shut servers down anyway.
+/// tests or users run `temper` at once; and `temper` kills its command's
+/// process group when it times out or is stopped, which would kill a
+/// compiler server that another run's build uses. Each run's compiles
+/// start the compiler afresh, and runs shut servers down anyway.
 fn dotnet(dir: &Path) -> Command {
     let mut command = Command::new(tool("DOTNET", "dotnet"));
     command

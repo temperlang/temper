@@ -263,8 +263,15 @@ fn with_library(test: &str, files: &[(&str, &str)], f: impl FnOnce(&str)) {
         fs::create_dir_all(path.parent().unwrap()).unwrap();
         fs::write(path, text).unwrap();
     }
-    f(&dir.to_string_lossy());
-    let _ = fs::remove_dir_all(&dir);
+    // Removed even if the test fails.
+    struct Removed(PathBuf);
+    impl Drop for Removed {
+        fn drop(&mut self) {
+            let _ = fs::remove_dir_all(&self.0);
+        }
+    }
+    let dir = Removed(dir);
+    f(&dir.0.to_string_lossy());
 }
 
 #[test]
@@ -2075,7 +2082,7 @@ fn library_without_root_module(backend: &str) {
                 "1 of 2",
             ),
             "lua" => (
-                Some("  failed  a/tests/y-test.lua - no test results: "),
+                Some("  failed  a/tests/y-test.lua - no test results ("),
                 "1 of 2",
             ),
             "java" => (Some("  failed  y - panic"), "1 of 2"),
@@ -2514,7 +2521,7 @@ fn failing_tools_say_why() {
         "test(\"a\") { assert(true) }\nconsole.log(\"hi\");\n",
     )];
     with_library("failing-tools", &files, |dir| {
-        let fake = PathBuf::from(format!("{dir}-fake-tool"));
+        let fake = Path::new(dir).join("fake-tool");
         fs::write(
             &fake,
             "#!/bin/sh\necho out tail\necho err tail >&2\nexit 3\n",
@@ -2545,15 +2552,36 @@ fn failing_tools_say_why() {
             }
             let (code, said) = temper(&["test", "-b", backend, dir]);
             assert_eq!(code, Some(1), "{backend}: {said}");
-            assert!(said.contains(quoted), "{backend} test:\n{said}");
-            // Those that build before running the program.
-            if ["rust", "java", "cpp", "csharp"].contains(&backend) {
-                let (code, said) = temper(&["run", "-w", dir, "--library", "a", "-b", backend]);
-                assert_eq!(code, Some(1), "{backend}: {said}");
-                assert!(said.contains(quoted), "{backend} run:\n{said}");
+            // Lua's says what it first printed first, for reports that
+            // show only a failure's first line.
+            let quoted = match backend {
+                "lua" => format!("(exit status: 3): out tail\n{}", &quoted[17..]),
+                _ => quoted.to_string(),
+            };
+            assert!(said.contains(&quoted), "{backend} test:\n{said}");
+            let (code, said) = temper(&["run", "-w", dir, "--library", "a", "-b", backend]);
+            assert_eq!(code, Some(1), "{backend}: {said}");
+            match backend {
+                // Those that build before running the program.
+                "rust" | "java" | "cpp" | "csharp" => {
+                    assert!(said.contains(&quoted), "{backend} run:\n{said}");
+                }
+                // The program, here the interpreter, whose output streams
+                // as it runs, and isn't repeated.
+                _ => {
+                    assert_eq!(
+                        said.matches("out tail").count(),
+                        1,
+                        "{backend} run:\n{said}"
+                    );
+                    assert_eq!(
+                        said.matches("err tail").count(),
+                        1,
+                        "{backend} run:\n{said}"
+                    );
+                }
             }
         }
-        let _ = fs::remove_file(&fake);
     });
 }
 

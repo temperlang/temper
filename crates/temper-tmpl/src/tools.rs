@@ -189,30 +189,51 @@ const TAIL_BYTES: usize = 8192;
 /// (`TAIL_LINES`, `TAIL_BYTES`), after `[...]` where more came before;
 /// each indented, so it reads as quoted under the message it follows;
 /// without blank lines around it or trailing space; empty if it printed
-/// nothing.
+/// nothing. Each line is as a terminal shows it ([`shown`]), so what a
+/// tool printed can't garble a terminal or a log.
 pub fn tool_output(run: &Output) -> String {
-    let text = String::from_utf8_lossy(&run.stdout) + String::from_utf8_lossy(&run.stderr);
-    let text = text.trim_end();
+    let stdout = String::from_utf8_lossy(&run.stdout);
+    let stderr = String::from_utf8_lossy(&run.stderr);
+    let apart = match stdout.is_empty() || stdout.ends_with('\n') {
+        true => "",
+        false => "\n",
+    };
+    let text = format!("{stdout}{apart}{stderr}");
+    // Carriage returns stay, as what comes after them may blank a line.
+    let text = text.trim_end_matches(|c: char| c.is_whitespace() && c != '\r');
     let mut start = text.len().saturating_sub(TAIL_BYTES);
     while !text.is_char_boundary(start) {
         start += 1;
     }
-    let mut cut = start > 0;
-    let lines: Vec<&str> = text[start..].lines().collect();
+    let mut lines: Vec<String> = text[start..].lines().map(shown).collect();
+    while lines.last().is_some_and(String::is_empty) {
+        lines.pop();
+    }
     let skip = lines.len().saturating_sub(TAIL_LINES);
-    cut |= skip > 0;
-    let lines = lines[skip..].iter().skip_while(|l| l.trim().is_empty());
-    let quoted = (cut.then_some("[...]").into_iter())
-        .chain(lines.map(|l| l.trim_end()))
+    let cut = start > 0 || skip > 0;
+    let lines = lines.into_iter().skip(skip).skip_while(String::is_empty);
+    let quoted = (cut.then(|| "[...]".to_string()).into_iter())
+        .chain(lines)
         .map(|l| match l.is_empty() {
-            true => String::new(),
+            true => l,
             false => format!("    {l}"),
         });
     quoted.collect::<Vec<_>>().join("\n")
 }
 
-/// That a tool failed, as `said`, how it ended (its exit code or
-/// signal), and the end of what it printed ([`tool_output`]), if
+/// A line as a terminal shows it, roughly: what came after its last
+/// carriage return, as a progress bar's last update, without trailing
+/// space; and every other control character but a tab, as escapes that
+/// color text or set a window's title, as a replacement character.
+fn shown(line: &str) -> String {
+    let line = line.trim_end_matches('\r');
+    let line = line.rsplit('\r').next().unwrap_or(line).trim_end();
+    let control = |c: char| (c < ' ' && c != '\t') || c == '\x7f';
+    line.replace(control, "\u{FFFD}")
+}
+
+/// That a tool failed, as `said`, how it ended (its exit status, or
+/// code on Windows, or signal), and the end of what it printed ([`tool_output`]), if
 /// anything, for where its output was captured, and would else be lost.
 pub fn tool_failed(said: &str, run: &Output) -> String {
     let printed = tool_output(run);
@@ -795,6 +816,30 @@ mod tests {
             tool_output(&ran(b"bad \xff byte", b"")),
             "    bad \u{FFFD} byte"
         );
+        // Output that doesn't end its last line is kept apart from error.
+        assert_eq!(tool_output(&ran(b"out", b"err\n")), "    out\n    err");
+    }
+
+    /// Each line is quoted as a terminal would show it after a carriage
+    /// return, as a progress bar's: only what came after the last one.
+    #[test]
+    fn quotes_what_a_terminal_shows() {
+        let run = ran(b"10%\r50%\r100%\ndone\r\nlast\r", b"\rerr\n");
+        assert_eq!(tool_output(&run), "    100%\n    done\n    last\n    err");
+        // A line overwritten with spaces is a blank one, and so not
+        // quoted at the end.
+        assert_eq!(tool_output(&ran(b"a\nworking\r       \r", b"")), "    a");
+    }
+
+    /// Other control characters, but tabs, are shown as replacements, so
+    /// what a tool printed can't color, retitle, or clear a terminal.
+    #[test]
+    fn quotes_no_control_characters() {
+        let run = ran(b"\x1b[31mred\x1b[0m\tx\x07\x08\x7f", b"\x1b]0;title\x07\n");
+        assert_eq!(
+            tool_output(&run),
+            "    \u{FFFD}[31mred\u{FFFD}[0m\tx\u{FFFD}\u{FFFD}\u{FFFD}\n    \u{FFFD}]0;title\u{FFFD}"
+        );
     }
 
     /// Only the end of a long output is quoted: its last lines, at most
@@ -807,6 +852,26 @@ mod tests {
             .chain((71..=100).map(|n| format!("    line {n}")))
             .collect();
         assert_eq!(quoted, expected.join("\n"));
+        // Thirty lines are quoted whole; one more, and the first goes.
+        let lines: Vec<String> = (1..=31).map(|n| format!("line {n}")).collect();
+        let quoted = tool_output(&ran(lines[..30].join("\n").as_bytes(), b""));
+        assert_eq!(quoted.lines().next(), Some("    line 1"));
+        assert_eq!(quoted.lines().count(), 30);
+        let quoted = tool_output(&ran(lines.join("\n").as_bytes(), b""));
+        let quoted: Vec<&str> = quoted.lines().collect();
+        assert_eq!(quoted[..2], ["    [...]", "    line 2"]);
+        assert_eq!(quoted.len(), 31);
+        // Fewer, longer lines are cut by bytes, within a line: here the
+        // last 184 bytes of the 12th, then the 13th to the 20th.
+        let lines: Vec<String> = (1..=20)
+            .map(|n| format!("{n:02}{}", "x".repeat(998)))
+            .collect();
+        let quoted = tool_output(&ran(lines.join("\n").as_bytes(), b""));
+        let quoted: Vec<&str> = quoted.lines().collect();
+        let partial = format!("    {}", "x".repeat(184));
+        assert_eq!(quoted[..2], ["    [...]", &partial]);
+        let whole: Vec<String> = lines[12..].iter().map(|l| format!("    {l}")).collect();
+        assert_eq!(quoted[2..], whole);
         // One long line, of two-byte characters, is cut to its end, on a
         // character's boundary.
         let long = "é".repeat(10_000) + "end";
@@ -835,6 +900,22 @@ mod tests {
         assert_eq!(
             tool_failed("x failed", &run),
             format!("x failed ({status})\n    why")
+        );
+    }
+
+    /// How a tool ended reads as std says it: an exit status, or the
+    /// signal that ended it.
+    #[cfg(unix)]
+    #[test]
+    fn says_how_a_tool_ended() {
+        use std::os::unix::process::ExitStatusExt;
+        let mut run = ran(b"", b"");
+        run.status = ExitStatus::from_raw(3 << 8);
+        assert_eq!(tool_failed("x failed", &run), "x failed (exit status: 3)");
+        run.status = ExitStatus::from_raw(9);
+        assert_eq!(
+            tool_failed("x failed", &run),
+            "x failed (signal: 9 (SIGKILL))"
         );
     }
 }
