@@ -188,9 +188,9 @@ box 0x5 box 4x3
 bubbled
 ```
 
-A `let` whose value may jump (`return`, `break`) is declared first and
-assigned where it doesn't, and so is `old` where it may jump, before a
-spread copies from them:
+A `let` whose value may jump (`return`, `break`, or an `orelse` that
+returns) is declared first and assigned where it doesn't, and so is
+`old` where it may jump, before a spread copies from them:
 
     let jumped(c: Boolean, b: Box): Int {
       let x = if (c) { b } else { return 0 };
@@ -207,10 +207,16 @@ spread copies from them:
       }
       sum
     }
+    let rescued(b: Box, n: Int): Int {
+      let x = sized(b, n) orelse do { return 0 };
+      { ...x, h: 2 }.area()
+    }
     console.log("${jumped(true, a)} ${jumped(false, a)} ${looped(5)}");
+    console.log("${rescued(a, 4)} ${rescued(a, -1)}");
 
 ```log
 27 0 5
+8 0
 ```
 
 In an `async` block, a spread's given value awaits, so `old`, held first,

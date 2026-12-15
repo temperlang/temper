@@ -1,40 +1,40 @@
 tmpl 1 model 1 library spreads 0.0.0
 
-uses `temper-core`#79 0.0.0-alpha.0.0 {
-  class PromiseBuilder#80<R#81> {
-    connected constructor constructor#173(): PromiseBuilder#80<R#81>;
-    connected get promise#202(): Promise#194<R#81>;
-    connected method complete#203(completion: R#81): Void;
+uses `temper-core`#80 0.0.0-alpha.0.0 {
+  class PromiseBuilder#81<R#82> {
+    connected constructor constructor#178(): PromiseBuilder#81<R#82>;
+    connected get promise#207(): Promise#199<R#82>;
+    connected method complete#208(completion: R#82): Void;
   }
-  class Int32#84 {
-    connected method toString#85(radix?: Int32): String;
+  class Int32#85 {
+    connected method toString#86(radix?: Int32): String;
   }
-  interface Console#94 {
-    connected method log#95(message: String): Void;
+  interface Console#95 {
+    connected method log#96(message: String): Void;
   }
-  class Boolean#97 {
-    connected method toString#98(): String;
+  class Boolean#98 {
+    connected method toString#99(): String;
   }
-  connected fn async#174(generatorFactory: fn (): SafeGenerator#175<Empty#179>): Void;
-  interface SafeGenerator#175<YIELD#176> extends Generator#177<YIELD#176> {}
-  interface Generator#177<YIELD#178> {}
-  class Empty#179 {}
-  class ValueResult#180<YIELD#181> extends GeneratorResult#182<YIELD#181> {
-    connected constructor constructor#184(value: YIELD#181): ValueResult#180<YIELD#181>;
+  connected fn async#179(generatorFactory: fn (): SafeGenerator#180<Empty#184>): Void;
+  interface SafeGenerator#180<YIELD#181> extends Generator#182<YIELD#181> {}
+  interface Generator#182<YIELD#183> {}
+  class Empty#184 {}
+  class ValueResult#185<YIELD#186> extends GeneratorResult#187<YIELD#186> {
+    connected constructor constructor#189(value: YIELD#186): ValueResult#185<YIELD#186>;
   }
-  interface GeneratorResult#182<YIELD#183> {}
-  connected fn doneResult#185<YIELD#186>(): DoneResult#187<YIELD#186>;
-  class DoneResult#187<YIELD#188> extends GeneratorResult#182<YIELD#188> {}
-  connected fn empty#189(): Empty#179;
-  connected fn safeAdaptGeneratorFn#190<YIELD#191>(step: fn (SafeGenerator#175<YIELD#191>): GeneratorResult#182<YIELD#191>): SafeGenerator#175<YIELD#191>;
-  connected fn awakeUpon#192<T#193>(promise: Promise#194<T#193>, generator: SafeGenerator#175<Empty#179>): Void;
-  class Promise#194<R#195> {}
-  connected fn getPromiseResultSync#196<T#197>(promise: Promise#194<T#197>): T#197 throws Bubble;
-  connected fn getConsole#204(name?: String): Console#94;
+  interface GeneratorResult#187<YIELD#188> {}
+  connected fn doneResult#190<YIELD#191>(): DoneResult#192<YIELD#191>;
+  class DoneResult#192<YIELD#193> extends GeneratorResult#187<YIELD#193> {}
+  connected fn empty#194(): Empty#184;
+  connected fn safeAdaptGeneratorFn#195<YIELD#196>(step: fn (SafeGenerator#180<YIELD#196>): GeneratorResult#187<YIELD#196>): SafeGenerator#180<YIELD#196>;
+  connected fn awakeUpon#197<T#198>(promise: Promise#199<T#198>, generator: SafeGenerator#180<Empty#184>): Void;
+  class Promise#199<R#200> {}
+  connected fn getPromiseResultSync#201<T#202>(promise: Promise#199<T#202>): T#202 throws Bubble;
+  connected fn getConsole#209(name?: String): Console#95;
 }
 
 module spreads#0 {
-  let ~console#96: Console#94;
+  let ~console#97: Console#95;
 
   interface Sized#1 {
     abstract method area#12(): Int32;
@@ -44,35 +44,35 @@ module spreads#0 {
     let w#13: Int32;
     let h#14: Int32;
     let label#15: String?;
-    constructor constructor#18(w#86: Int32, h#87: Int32, label#88?: String?): Box#2 {
-      let label#89: String? = (coalesce(label#88, (null): String?)): String?;
-      this.w#13 = w#86;
-      this.h#14 = h#87;
-      this.label#15 = label#89;
+    constructor constructor#18(w#87: Int32, h#88: Int32, label#89?: String?): Box#2 {
+      let label#90: String? = (coalesce(label#89, (null): String?)): String?;
+      this.w#13 = w#87;
+      this.h#14 = h#88;
+      this.label#15 = label#90;
     }
     method area#16(): Int32 {
       return %Int32.mul(this.w#13, this.h#14);
     }
     method toString#17(): String {
-      return %String.cat(%String.cat(%String.cat(%String.cat((value { let subject#83: String? = this.label#15; (if (isNull(subject#83)) "box" else (nonNull(subject#83)): String): String }): String, " "), this.w#13.toString#85(omitted)), "x"), this.h#14.toString#85(omitted));
+      return %String.cat(%String.cat(%String.cat(%String.cat((value { let subject#84: String? = this.label#15; (if (isNull(subject#84)) "box" else (nonNull(subject#84)): String): String }): String, " "), this.w#13.toString#86(omitted)), "x"), this.h#14.toString#86(omitted));
     }
   }
 
   data class Two#3<T#11> {
     let first#19: T#11;
     let second#20: T#11;
-    constructor constructor#21(first#90: T#11, second#91: T#11): Two#3<T#11> {
-      this.first#19 = first#90;
-      this.second#20 = second#91;
+    constructor constructor#21(first#91: T#11, second#92: T#11): Two#3<T#11> {
+      this.first#19 = first#91;
+      this.second#20 = second#92;
     }
   }
 
-  fn grown#43(b#92: Box#2): Box#2 {
-    return new constructor#18(%Int32.add(b#92.w#13, 1), copy(b#92.h#14), copy(b#92.label#15));
+  fn grown#43(b#93: Box#2): Box#2 {
+    return new constructor#18(%Int32.add(b#93.w#13, 1), copy(b#93.h#14), copy(b#93.label#15));
   }
 
-  fn areaOf#44(s#93: Sized#1): Int32 {
-    return s#93.area#12();
+  fn areaOf#44(s#94: Sized#1): Int32 {
+    return s#94.area#12();
   }
 
   let a#45: Box#2;
@@ -87,57 +87,57 @@ module spreads#0 {
 
   let nested#50: Box#2;
 
-  fn said#51(s#100: String, n#101: Int32): Int32 {
-    ~console#96.log#95(s#100);
-    return n#101;
+  fn said#51(s#101: String, n#102: Int32): Int32 {
+    ~console#97.log#96(s#101);
+    return n#102;
   }
 
-  fn both#52(x#102: Int32, b#103: Box#2): String {
-    return %String.cat(%String.cat(x#102.toString#85(omitted), " "), b#103.toString#17());
+  fn both#52(x#103: Int32, b#104: Box#2): String {
+    return %String.cat(%String.cat(x#103.toString#86(omitted), " "), b#104.toString#17());
   }
 
-  fn widths#53(b#104: Box#2, n#105: Int32): Int32 {
-    var t#106: Box#2 = b#104;
+  fn widths#53(b#105: Box#2, n#106: Int32): Int32 {
+    var t#107: Box#2 = b#105;
     {
-      var i#107: Int32 = 0;
-      ~loop#108: while (%Int32.lt(i#107, n#105)) {
-        t#106 = (value { let spread#109: Box#2 = t#106; new constructor#18(t#106.h#14, %Int32.add(t#106.w#13, 1), copy(spread#109.label#15)) }): Box#2;
-        i#107 = %Int32.add(i#107, 1);
+      var i#108: Int32 = 0;
+      ~loop#109: while (%Int32.lt(i#108, n#106)) {
+        t#107 = (value { let spread#110: Box#2 = t#107; new constructor#18(t#107.h#14, %Int32.add(t#107.w#13, 1), copy(spread#110.label#15)) }): Box#2;
+        i#108 = %Int32.add(i#108, 1);
       }
     }
-    ~loop#110: while (%Int32.lt(((value { let spread#111: Box#2 = t#106; new constructor#18(copy(spread#111.w#13), 1, copy(spread#111.label#15)) }): Box#2).area#16(), 9)) {
-      t#106 = (value { let spread#112: Box#2 = t#106; new constructor#18(%Int32.add(t#106.w#13, 1), copy(spread#112.h#14), copy(spread#112.label#15)) }): Box#2;
+    ~loop#111: while (%Int32.lt(((value { let spread#112: Box#2 = t#107; new constructor#18(copy(spread#112.w#13), 1, copy(spread#112.label#15)) }): Box#2).area#16(), 9)) {
+      t#107 = (value { let spread#113: Box#2 = t#107; new constructor#18(%Int32.add(t#107.w#13, 1), copy(spread#113.h#14), copy(spread#113.label#15)) }): Box#2;
     }
     {
-      var i#113: Int32 = 0;
-      ~loop#114: while (%Int32.lt(i#113, 2)) {
-        t#106 = (value { let spread#115: Box#2 = t#106; let arg#116: Int32 = said#51("h", t#106.w#13); let arg#117: Int32 = said#51("w", t#106.h#14); let arg#118: String? = spread#115.label#15; new constructor#18(arg#117, arg#116, arg#118) }): Box#2;
-        i#113 = %Int32.add(i#113, 1);
+      var i#114: Int32 = 0;
+      ~loop#115: while (%Int32.lt(i#114, 2)) {
+        t#107 = (value { let spread#116: Box#2 = t#107; let arg#117: Int32 = said#51("h", t#107.w#13); let arg#118: Int32 = said#51("w", t#107.h#14); let arg#119: String? = spread#116.label#15; new constructor#18(arg#118, arg#117, arg#119) }): Box#2;
+        i#114 = %Int32.add(i#114, 1);
       }
     }
-    if (%Int32.gt(t#106.w#13, 0)) {
-      let b#119: Box#2 = new constructor#18(copy(b#104.w#13), copy(b#104.h#14), (asNullable("inner")): String?);
-      ~console#96.log#95(b#119.toString#17());
+    if (%Int32.gt(t#107.w#13, 0)) {
+      let b#120: Box#2 = new constructor#18(copy(b#105.w#13), copy(b#105.h#14), (asNullable("inner")): String?);
+      ~console#97.log#96(b#120.toString#17());
     }
-    return t#106.w#13;
+    return t#107.w#13;
   }
 
   data class Step#4 {
     let n#22: Int32;
     let tag#23: String;
-    constructor constructor#25(n#120: Int32, tag#121: String): Step#4 {
-      this.n#22 = n#120;
-      this.tag#23 = tag#121;
+    constructor constructor#25(n#121: Int32, tag#122: String): Step#4 {
+      this.n#22 = n#121;
+      this.tag#23 = tag#122;
     }
     method next#24(): Step#4 {
       return new constructor#25(%Int32.add(this.n#22, 1), copy(this.tag#23));
     }
   }
 
-  fn swapped#54<T#55>(t#122: Two#3<T#55>): Two#3<T#55> {
+  fn swapped#54<T#55>(t#123: Two#3<T#55>): Two#3<T#55> {
     {
-      let spread#123: Two#3<T#55> = t#122;
-      return new constructor#21<T#55>(t#122.second#20, t#122.first#19);
+      let spread#124: Two#3<T#55> = t#123;
+      return new constructor#21<T#55>(t#123.second#20, t#123.first#19);
     }
   }
 
@@ -153,38 +153,38 @@ module spreads#0 {
 
   data class Circle#6 extends Shape#5 {
     let r#26: Int32;
-    constructor constructor#27(r#124: Int32): Circle#6 {
-      this.r#26 = r#124;
+    constructor constructor#27(r#125: Int32): Circle#6 {
+      this.r#26 = r#125;
     }
   }
 
   data class Square#7 extends Shape#5 {
     let side#28: Int32;
-    constructor constructor#29(side#125: Int32): Square#7 {
-      this.side#28 = side#125;
+    constructor constructor#29(side#126: Int32): Square#7 {
+      this.side#28 = side#126;
     }
   }
 
-  fn doubled#60(x#126: Shape#5): Shape#5 {
-    let made#127: Shape#5 = (if (is(x#126, Circle#6)) (value { let spread#128: Circle#6 = (downcast(x#126)): Circle#6; (upcast(new constructor#27(%Int32.mul(((downcast(x#126)): Circle#6).r#26, 2)))): Shape#5 }): Shape#5 else (upcast((if (is(x#126, Square#7)) (value { let spread#129: Square#7 = (downcast(x#126)): Square#7; new constructor#29(%Int32.mul(((downcast(x#126)): Square#7).side#28, 2)) }): Square#7 else (panic()): Square#7): Square#7)): Shape#5): Shape#5;
-    return made#127;
+  fn doubled#60(x#127: Shape#5): Shape#5 {
+    let made#128: Shape#5 = (if (is(x#127, Circle#6)) (value { let spread#129: Circle#6 = (downcast(x#127)): Circle#6; (upcast(new constructor#27(%Int32.mul(((downcast(x#127)): Circle#6).r#26, 2)))): Shape#5 }): Shape#5 else (upcast((if (is(x#127, Square#7)) (value { let spread#130: Square#7 = (downcast(x#127)): Square#7; new constructor#29(%Int32.mul(((downcast(x#127)): Square#7).side#28, 2)) }): Square#7 else (panic()): Square#7): Square#7)): Shape#5): Shape#5;
+    return made#128;
   }
 
-  fn size#61(x#130: Shape#5): Int32 {
-    let n#131: Int32 = (if (is(x#130, Circle#6)) ((downcast(x#130)): Circle#6).r#26 else (if (is(x#130, Square#7)) ((downcast(x#130)): Square#7).side#28 else (panic()): Int32): Int32): Int32;
-    return n#131;
+  fn size#61(x#131: Shape#5): Int32 {
+    let n#132: Int32 = (if (is(x#131, Circle#6)) ((downcast(x#131)): Circle#6).r#26 else (if (is(x#131, Square#7)) ((downcast(x#131)): Square#7).side#28 else (panic()): Int32): Int32): Int32;
+    return n#132;
   }
 
-  fn picked#62(c#132: Boolean): Box#2 {
-    if (c#132) {
+  fn picked#62(c#133: Boolean): Box#2 {
+    if (c#133) {
       return new constructor#18(9, copy(a#45.h#14), copy(a#45.label#15));
     } else {
       return a#45;
     }
   }
 
-  fn applied#63(f#133: fn (Int32): Box#2): Box#2 {
-    return f#133(4);
+  fn applied#63(f#134: fn (Int32): Box#2): Box#2 {
+    return f#134(4);
   }
 
   let made#64: Box#2;
@@ -193,24 +193,24 @@ module spreads#0 {
     var level#30: Int32;
     let note#31: String?;
     let twice#32: Int32;
-    constructor constructor#33(level#136?: Int32?, note#137?: String?, twice#138?: Int32?): Dial#8 {
-      let level#139: Int32 = (coalesce(level#136, 5)): Int32;
-      let note#140: String? = (coalesce(note#137, (asNullable("n")): String?)): String?;
-      let twice#141: Int32 = (coalesce(twice#138, %Int32.mul(level#139, 2))): Int32;
-      this.level#30 = level#139;
-      this.note#31 = note#140;
-      this.twice#32 = twice#141;
+    constructor constructor#33(level#137?: Int32?, note#138?: String?, twice#139?: Int32?): Dial#8 {
+      let level#140: Int32 = (coalesce(level#137, 5)): Int32;
+      let note#141: String? = (coalesce(note#138, (asNullable("n")): String?)): String?;
+      let twice#142: Int32 = (coalesce(twice#139, %Int32.mul(level#140, 2))): Int32;
+      this.level#30 = level#140;
+      this.note#31 = note#141;
+      this.twice#32 = twice#142;
     }
   }
 
   data class Mark#9 {
     let note#34: String?;
     let size#35: Int32;
-    constructor constructor#36(note#142?: String?, size#143?: Int32?): Mark#9 {
-      let note#144: String? = (coalesce(note#142, (asNullable("n")): String?)): String?;
-      let size#145: Int32 = (coalesce(size#143, 2)): Int32;
-      this.note#34 = note#144;
-      this.size#35 = size#145;
+    constructor constructor#36(note#143?: String?, size#144?: Int32?): Mark#9 {
+      let note#145: String? = (coalesce(note#143, (asNullable("n")): String?)): String?;
+      let size#146: Int32 = (coalesce(size#144, 2)): Int32;
+      this.note#34 = note#145;
+      this.size#35 = size#146;
     }
   }
 
@@ -225,9 +225,9 @@ module spreads#0 {
   data class Counted#10 {
     let n#37: Int32;
     let tag#38: String;
-    constructor constructor#42(n#148: Int32, tag#149: String): Counted#10 {
-      this.n#37 = n#148;
-      this.tag#38 = tag#149;
+    constructor constructor#42(n#149: Int32, tag#150: String): Counted#10 {
+      this.n#37 = n#149;
+      this.tag#38 = tag#150;
     }
     static let zero#39: Int32;
     static let label#40: String;
@@ -247,109 +247,122 @@ module spreads#0 {
 
   let kept#72: Box#2;
 
-  fn checked#73(maybe#152: Box#2?, any#153: AnyValue): Int32 {
-    var n#154: Int32 = 0;
-    if (%Boolean.not(isNull(maybe#152))) {
-      n#154 = %Int32.add(n#154, ((value { let spread#155: Box#2 = (nonNull(maybe#152)): Box#2; new constructor#18(1, copy(spread#155.h#14), copy(spread#155.label#15)) }): Box#2).h#14);
+  fn checked#73(maybe#153: Box#2?, any#154: AnyValue): Int32 {
+    var n#155: Int32 = 0;
+    if (%Boolean.not(isNull(maybe#153))) {
+      n#155 = %Int32.add(n#155, ((value { let spread#156: Box#2 = (nonNull(maybe#153)): Box#2; new constructor#18(1, copy(spread#156.h#14), copy(spread#156.label#15)) }): Box#2).h#14);
     }
-    if (is(any#153, Box#2)) {
-      n#154 = %Int32.add(n#154, ((value { let spread#156: Box#2 = (downcast(any#153)): Box#2; new constructor#18(copy(spread#156.w#13), 2, copy(spread#156.label#15)) }): Box#2).w#13);
+    if (is(any#154, Box#2)) {
+      n#155 = %Int32.add(n#155, ((value { let spread#157: Box#2 = (downcast(any#154)): Box#2; new constructor#18(copy(spread#157.w#13), 2, copy(spread#157.label#15)) }): Box#2).w#13);
     }
-    return n#154;
+    return n#155;
   }
 
-  fn positive#74(n#157: Int32): Int32 throws Bubble {
-    if (%Int32.lt(n#157, 0)) {
+  fn positive#74(n#158: Int32): Int32 throws Bubble {
+    if (%Int32.lt(n#158, 0)) {
       (bubble()^): Void;
     }
-    return n#157;
+    return n#158;
   }
 
-  fn sized#75(b#158: Box#2, n#159: Int32): Box#2 throws Bubble {
-    return new constructor#18(positive#74(n#159)^, copy(b#158.h#14), copy(b#158.label#15));
+  fn sized#75(b#159: Box#2, n#160: Int32): Box#2 throws Bubble {
+    return new constructor#18(positive#74(n#160)^, copy(b#159.h#14), copy(b#159.label#15));
   }
 
   let caught#76: Box#2;
 
-  fn jumped#77(c#160: Boolean, b#161: Box#2): Int32 {
-    var x#162: Box#2;
-    if (c#160) {
-      x#162 = b#161;
+  fn jumped#77(c#161: Boolean, b#162: Box#2): Int32 {
+    var x#163: Box#2;
+    if (c#161) {
+      x#163 = b#162;
     } else {
       return 0;
     }
-    let y#163: Box#2 = new constructor#18(5, copy(x#162.h#14), copy(x#162.label#15));
-    let z#164: Box#2 = (value { var spread#165: Box#2; if (c#160) { spread#165 = b#161; } else { return 1; } new constructor#18(copy(spread#165.w#13), 6, copy(spread#165.label#15)) }): Box#2;
-    return %Int32.add(y#163.area#16(), z#164.area#16());
+    let y#164: Box#2 = new constructor#18(5, copy(x#163.h#14), copy(x#163.label#15));
+    let z#165: Box#2 = (value { var spread#166: Box#2; if (c#161) { spread#166 = b#162; } else { return 1; } new constructor#18(copy(spread#166.w#13), 6, copy(spread#166.label#15)) }): Box#2;
+    return %Int32.add(y#164.area#16(), z#165.area#16());
   }
 
-  fn looped#78(n#166: Int32): Int32 {
-    var sum#167: Int32 = 0;
+  fn looped#78(n#167: Int32): Int32 {
+    var sum#168: Int32 = 0;
     {
-      var i#168: Int32 = 0;
-      ~loop#169: while (%Int32.lt(i#168, n#166)) {
-        var x#170: Box#2;
-        if (%Int32.lt(i#168, 2)) {
-          x#170 = a#45;
+      var i#169: Int32 = 0;
+      ~loop#170: while (%Int32.lt(i#169, n#167)) {
+        var x#171: Box#2;
+        if (%Int32.lt(i#169, 2)) {
+          x#171 = a#45;
         } else {
-          break ~loop#169;
+          break ~loop#170;
         }
-        let y#171: Box#2 = (value { var spread#172: Box#2; if (%Int32.lt(i#168, 2)) { spread#172 = a#45; } else { break ~loop#169; } new constructor#18(copy(spread#172.w#13), i#168, copy(spread#172.label#15)) }): Box#2;
-        sum#167 = %Int32.add(sum#167, %Int32.add(new constructor#18(i#168, copy(x#170.h#14), copy(x#170.label#15)).area#16(), y#171.area#16()));
-        i#168 = %Int32.add(i#168, 1);
+        let y#172: Box#2 = (value { var spread#173: Box#2; if (%Int32.lt(i#169, 2)) { spread#173 = a#45; } else { break ~loop#170; } new constructor#18(copy(spread#173.w#13), i#169, copy(spread#173.label#15)) }): Box#2;
+        sum#168 = %Int32.add(sum#168, %Int32.add(new constructor#18(i#169, copy(x#171.h#14), copy(x#171.label#15)).area#16(), y#172.area#16()));
+        i#169 = %Int32.add(i#169, 1);
       }
     }
-    return sum#167;
+    return sum#168;
   }
 
-  let gate#82: PromiseBuilder#80<Int32>;
+  fn rescued#79(b#174: Box#2, n#175: Int32): Int32 {
+    var x#176: Box#2;
+    var ~held#177: Box#2? = (null): Box#2?;
+    (orelse((value { ~held#177 = (asNullable(sized#75(b#174, n#175)^)): Box#2?; void }): Void, void)): Void;
+    if (isNull(~held#177)) {
+      return 0;
+    } else {
+      x#176 = (nonNull(~held#177)): Box#2;
+    }
+    return new constructor#18(copy(x#176.w#13), 2, copy(x#176.label#15)).area#16();
+  }
+
+  let gate#83: PromiseBuilder#81<Int32>;
 
   init {
-    init ~console#96 = getConsole#204(omitted);
+    init ~console#97 = getConsole#209(omitted);
     init a#45 = new constructor#18(2, 3, omitted);
     init b#46 = grown#43(a#45);
-    ~console#96.log#95(%String.cat(%String.cat(%String.cat(%String.cat(a#45.toString#17(), " "), b#46.toString#17()), " "), areaOf#44((upcast(b#46)): Sized#1).toString#85(omitted)));
-    ~console#96.log#95(new constructor#18(copy(b#46.w#13), copy(b#46.h#14), (asNullable("named")): String?).toString#17());
+    ~console#97.log#96(%String.cat(%String.cat(%String.cat(%String.cat(a#45.toString#17(), " "), b#46.toString#17()), " "), areaOf#44((upcast(b#46)): Sized#1).toString#86(omitted)));
+    ~console#97.log#96(new constructor#18(copy(b#46.w#13), copy(b#46.h#14), (asNullable("named")): String?).toString#17());
     init wide#47 = %Int32.gt(a#45.w#13, 1) && %Int32.gt(new constructor#18(10, copy(a#45.h#14), copy(a#45.label#15)).area#16(), 20);
     init p#48 = new constructor#21<Int32>(1, 2);
     init q#49 = new constructor#21<Int32>(copy(p#48.first#19), 5);
-    ~console#96.log#95(%String.cat(%String.cat(%String.cat(%String.cat(wide#47.toString#98(), " "), q#49.first#19.toString#85(omitted)), " "), q#49.second#20.toString#85(omitted)));
-    init nested#50 = (value { let spread#99: Box#2 = new constructor#18(7, copy(a#45.h#14), copy(a#45.label#15)); new constructor#18(copy(spread#99.w#13), 8, copy(spread#99.label#15)) }): Box#2;
-    ~console#96.log#95(both#52(said#51("one", 1), new constructor#18(copy(a#45.w#13), said#51("two", 2), copy(a#45.label#15))));
-    ~console#96.log#95(%String.cat(%String.cat(nested#50.toString#17(), " "), (%Int32.gt(a#45.w#13, 5) || %Int32.eq(new constructor#18(said#51("three", 3), copy(a#45.h#14), copy(a#45.label#15)).w#13, 3)).toString#98()));
-    ~console#96.log#95(widths#53(a#45, 3).toString#85(omitted));
+    ~console#97.log#96(%String.cat(%String.cat(%String.cat(%String.cat(wide#47.toString#99(), " "), q#49.first#19.toString#86(omitted)), " "), q#49.second#20.toString#86(omitted)));
+    init nested#50 = (value { let spread#100: Box#2 = new constructor#18(7, copy(a#45.h#14), copy(a#45.label#15)); new constructor#18(copy(spread#100.w#13), 8, copy(spread#100.label#15)) }): Box#2;
+    ~console#97.log#96(both#52(said#51("one", 1), new constructor#18(copy(a#45.w#13), said#51("two", 2), copy(a#45.label#15))));
+    ~console#97.log#96(%String.cat(%String.cat(nested#50.toString#17(), " "), (%Int32.gt(a#45.w#13, 5) || %Int32.eq(new constructor#18(said#51("three", 3), copy(a#45.h#14), copy(a#45.label#15)).w#13, 3)).toString#99()));
+    ~console#97.log#96(widths#53(a#45, 3).toString#86(omitted));
     init s#56 = new constructor#25(1, "s").next#24().next#24();
     init same#57 = new constructor#21<Int32>(copy(q#49.first#19), copy(q#49.second#20));
     init words#58 = new constructor#21<String>("a", "b");
     init flipped#59 = swapped#54<String>(words#58);
-    ~console#96.log#95(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(s#56.n#22.toString#85(omitted), " "), s#56.tag#23), " "), same#57.first#19.toString#85(omitted)), same#57.second#20.toString#85(omitted)), " "), flipped#59.first#19), flipped#59.second#20));
-    ~console#96.log#95(%String.cat(%String.cat(size#61(doubled#60((upcast(new constructor#27(3))): Shape#5)).toString#85(omitted), " "), size#61(doubled#60((upcast(new constructor#29(5))): Shape#5)).toString#85(omitted)));
-    init made#64 = applied#63((fn ~fn#134(n#135: Int32): Box#2 {
-      return new constructor#18(copy(a#45.w#13), n#135, copy(a#45.label#15));
+    ~console#97.log#96(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(s#56.n#22.toString#86(omitted), " "), s#56.tag#23), " "), same#57.first#19.toString#86(omitted)), same#57.second#20.toString#86(omitted)), " "), flipped#59.first#19), flipped#59.second#20));
+    ~console#97.log#96(%String.cat(%String.cat(size#61(doubled#60((upcast(new constructor#27(3))): Shape#5)).toString#86(omitted), " "), size#61(doubled#60((upcast(new constructor#29(5))): Shape#5)).toString#86(omitted)));
+    init made#64 = applied#63((fn ~fn#135(n#136: Int32): Box#2 {
+      return new constructor#18(copy(a#45.w#13), n#136, copy(a#45.label#15));
     }): fn (Int32): Box#2);
-    ~console#96.log#95(%String.cat(%String.cat(%String.cat(%String.cat(picked#62(true).toString#17(), " "), picked#62(false).toString#17()), " "), made#64.toString#17()));
+    ~console#97.log#96(%String.cat(%String.cat(%String.cat(%String.cat(picked#62(true).toString#17(), " "), picked#62(false).toString#17()), " "), made#64.toString#17()));
     init dial#65 = new constructor#33((asNullable(1)): Int32?, (null): String?, omitted);
     dial#65.level#30 = 4;
     init turned#66 = new constructor#33((asNullable(copy(dial#65.level#30))): Int32?, (asNullable("m")): String?, (asNullable(copy(dial#65.twice#32))): Int32?);
     init mark#67 = new constructor#36((null): String?, omitted);
     init bigger#68 = new constructor#36(copy(mark#67.note#34), (asNullable(3)): Int32?);
-    ~console#96.log#95(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(turned#66.level#30.toString#85(omitted), " "), (value { let subject#146: String? = turned#66.note#31; (if (isNull(subject#146)) "-" else (nonNull(subject#146)): String): String }): String), " "), turned#66.twice#32.toString#85(omitted)), " "), (value { let subject#147: String? = bigger#68.note#34; (if (isNull(subject#147)) "-" else (nonNull(subject#147)): String): String }): String), " "), bigger#68.size#35.toString#85(omitted)));
+    ~console#97.log#96(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(turned#66.level#30.toString#86(omitted), " "), (value { let subject#147: String? = turned#66.note#31; (if (isNull(subject#147)) "-" else (nonNull(subject#147)): String): String }): String), " "), turned#66.twice#32.toString#86(omitted)), " "), (value { let subject#148: String? = bigger#68.note#34; (if (isNull(subject#148)) "-" else (nonNull(subject#148)): String): String }): String), " "), bigger#68.size#35.toString#86(omitted)));
     init zero#39 = 0;
     init label#40 = "c";
-    init counted#69 = (value { let spread#150: Counted#10 = one#41(); new constructor#42(zero#39, copy(spread#150.tag#38)) }): Counted#10;
-    ~console#96.log#95(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(counted#69.n#37.toString#85(omitted), " "), counted#69.tag#38), " "), label#40), " "), one#41().n#37.toString#85(omitted)));
+    init counted#69 = (value { let spread#151: Counted#10 = one#41(); new constructor#42(zero#39, copy(spread#151.tag#38)) }): Counted#10;
+    ~console#97.log#96(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(counted#69.n#37.toString#86(omitted), " "), counted#69.tag#38), " "), label#40), " "), one#41().n#37.toString#86(omitted)));
     init u#70 = new constructor#18(1, 1, omitted);
-    init kept#72 = (value { let spread#151: Box#2 = u#70; new constructor#18(moved#71(), copy(spread#151.h#14), copy(spread#151.label#15)) }): Box#2;
-    ~console#96.log#95(%String.cat(%String.cat(%String.cat(%String.cat(kept#72.toString#17(), " "), u#70.toString#17()), " "), checked#73((asNullable(a#45)): Box#2?, (upcast(b#46)): AnyValue).toString#85(omitted)));
+    init kept#72 = (value { let spread#152: Box#2 = u#70; new constructor#18(moved#71(), copy(spread#152.h#14), copy(spread#152.label#15)) }): Box#2;
+    ~console#97.log#96(%String.cat(%String.cat(%String.cat(%String.cat(kept#72.toString#17(), " "), u#70.toString#17()), " "), checked#73((asNullable(a#45)): Box#2?, (upcast(b#46)): AnyValue).toString#86(omitted)));
     init caught#76 = new constructor#18((orelse(positive#74(%Int32.neg(1))^, 0)): Int32, (orelse(positive#74(5)^, %Int32.neg(1))): Int32, copy(a#45.label#15));
-    ~console#96.log#95(%String.cat(%String.cat(caught#76.toString#17(), " "), (orelse(sized#75(a#45, 4)^.toString#17(), "-")): String));
-    ~console#96.log#95((orelse((value { sized#75(a#45, %Int32.neg(1))^; "sized" }): String, "bubbled")): String);
-    ~console#96.log#95(%String.cat(%String.cat(%String.cat(%String.cat(jumped#77(true, a#45).toString#85(omitted), " "), jumped#77(false, a#45).toString#85(omitted)), " "), looped#78(5).toString#85(omitted)));
-    init gate#82 = new constructor#173<Int32>();
-    async#174((fn generator ~fn#198(): SafeGenerator#175<Empty#179> {
-      let later#199: Box#2 = (value { let arg#200: Int32 = a#45.w#13; let arg#201: Int32 = (orelse((await(gate#82.promise#202())^): Int32, %Int32.neg(1))): Int32; new constructor#18(arg#200, arg#201, (asNullable("later")): String?) }): Box#2;
-      ~console#96.log#95(later#199.toString#17());
-    }): fn (): SafeGenerator#175<Empty#179>);
-    gate#82.complete#203(6);
+    ~console#97.log#96(%String.cat(%String.cat(caught#76.toString#17(), " "), (orelse(sized#75(a#45, 4)^.toString#17(), "-")): String));
+    ~console#97.log#96((orelse((value { sized#75(a#45, %Int32.neg(1))^; "sized" }): String, "bubbled")): String);
+    ~console#97.log#96(%String.cat(%String.cat(%String.cat(%String.cat(jumped#77(true, a#45).toString#86(omitted), " "), jumped#77(false, a#45).toString#86(omitted)), " "), looped#78(5).toString#86(omitted)));
+    ~console#97.log#96(%String.cat(%String.cat(rescued#79(a#45, 4).toString#86(omitted), " "), rescued#79(a#45, %Int32.neg(1)).toString#86(omitted)));
+    init gate#83 = new constructor#178<Int32>();
+    async#179((fn generator ~fn#203(): SafeGenerator#180<Empty#184> {
+      let later#204: Box#2 = (value { let arg#205: Int32 = a#45.w#13; let arg#206: Int32 = (orelse((await(gate#83.promise#207())^): Int32, %Int32.neg(1))): Int32; new constructor#18(arg#205, arg#206, (asNullable("later")): String?) }): Box#2;
+      ~console#97.log#96(later#204.toString#17());
+    }): fn (): SafeGenerator#180<Empty#184>);
+    gate#83.complete#208(6);
   }
 }

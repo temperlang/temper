@@ -368,6 +368,20 @@ def _looped(n: int, /) -> int:
     return sum
 
 
+def _rescued(b: _Box, n: int, /) -> int:
+    x: _Box
+    held: _Box | None = None
+    try:
+        held = _sized(b, n)
+    except Exception:
+        pass
+    if held is None:  # pyright: ignore[reportUnnecessaryComparison]
+        return 0
+    else:
+        x = held
+    return _Box(x.w, 2, x.label).area()
+
+
 _console: _LoggingConsole = _LoggingConsole(__name__)
 _a: _Box = _Box(2, 3)
 _b: _Box = _grown(_a)
@@ -431,6 +445,7 @@ except Exception:
     _t_4 = 'bubbled'
 _console.log(_t_4)
 _console.log(f'{_jumped(True, _a)} {_jumped(False, _a)} {_looped(5)}')
+_console.log(f'{_rescued(_a, 4)} {_rescued(_a, -1)}')
 _gate: _TemperFuture[int] = _new_unbound_promise()
 
 

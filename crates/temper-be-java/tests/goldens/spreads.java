@@ -205,6 +205,21 @@ public final class SpreadsGlobal {
         return sum;
     }
 
+    static int rescued(Box b, int n) {
+        Box x;
+        @Nullable Box held = null;
+        try {
+            held = sized(b, n);
+        } catch (RuntimeException ignored) {
+        }
+        if (held == null) {
+            return 0;
+        } else {
+            x = held;
+        }
+        return new Box(x.w, 2, x.label).area();
+    }
+
     static {
         console = Core.getConsole(Logger.getLogger("spreads"));
         a = new Box(2, 3);
@@ -276,6 +291,7 @@ public final class SpreadsGlobal {
         }
         console.log(t8);
         console.log(jumped(true, a) + " " + jumped(false, a) + " " + looped(5));
+        console.log(rescued(a, 4) + " " + rescued(a, -1));
         gate = new CompletableFuture<>();
         Supplier<Generator<Optional<? super Object>>> fn2 = () -> {
             class CaseIndexCell {

@@ -253,6 +253,28 @@ public static class SpreadsGlobal
         return sum;
     }
 
+    internal static int Rescued(Box b, int n)
+    {
+        Box x;
+        Box? held = null;
+        try
+        {
+            held = Sized(b, n);
+        }
+        catch
+        {
+        }
+        if (held == null)
+        {
+            return 0;
+        }
+        else
+        {
+            x = held;
+        }
+        return new Box(x.W, 2, x.Label).Area();
+    }
+
     static SpreadsGlobal()
     {
         console = Support.Logging.LoggingConsoleFactory.CreateConsole("Spreads");
@@ -340,6 +362,7 @@ public static class SpreadsGlobal
         }
         console.Log(t4);
         console.Log(string.Create(CultureInfo.InvariantCulture, $"{Jumped(true, a)} {Jumped(false, a)} {Looped(5)}"));
+        console.Log(string.Create(CultureInfo.InvariantCulture, $"{Rescued(a, 4)} {Rescued(a, -1)}"));
         gate = new TaskCompletionSource<int>();
         IEnumerable<Tuple<object?>> fn2Steps1()
         {

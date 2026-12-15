@@ -147,6 +147,7 @@ pub(crate) fn init() -> temper_core::Result<()> {
                 .unwrap_or_else(|_| Arc::new("bubbled".to_string()))
             );
             println!("{} {} {}", jumped(true, a()), jumped(false, a()), looped(5));
+            println!("{} {}", rescued(a(), 4), rescued(a(), -1));
             GATE.set(temper_core::PromiseBuilder::new())
                 .unwrap_or_else(|_| panic!());
             crate::support::run_async(Arc::new(move || {
@@ -769,6 +770,25 @@ pub(crate) fn looped(n: i32) -> i32 {
         }
     }
     sum
+}
+
+pub(crate) fn rescued(b: Box, n: i32) -> i32 {
+    let x: Box;
+    let mut held: Option<Box> = None;
+    let _ = (|| {
+        held = Some(sized(b.clone(), n)?);
+        Ok::<_, temper_core::Error>(())
+    })();
+    if let Some(held) = &held {
+        x = held.clone();
+    } else {
+        return 0;
+    }
+    Box(Arc::new(BoxStruct {
+        h: 2,
+        ..(*x.0).clone()
+    }))
+    .area()
 }
 
 static GATE: OnceLock<temper_core::PromiseBuilder<i32>> = OnceLock::new();

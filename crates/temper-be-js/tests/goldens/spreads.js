@@ -302,6 +302,28 @@ function looped(n) {
   return sum;
 }
 
+/**
+ * @param {Box} b
+ * @param {number} n
+ * @returns {number}
+ */
+function rescued(b, n) {
+  /** @type {Box} */
+  let x;
+  /** @type {Box | null} */
+  let held = null;
+  try {
+    held = sized(b, n);
+  } catch {
+  }
+  if (held == null) {
+    return 0;
+  } else {
+    x = held;
+  }
+  return new Box(x.w, 2, x.label).area();
+}
+
 class Sized extends type() {
   /** @type {() => number} */
   area = /** @type {any} */ (undefined);
@@ -755,6 +777,7 @@ try {
 }
 console.log(t$21);
 console.log(`${jumped(true, a)} ${jumped(false, a)} ${looped(5)}`);
+console.log(`${rescued(a, 4)} ${rescued(a, -1)}`);
 /** @type {import("@temperlang/core/async.js").PromiseBuilder<number>} */
 const gate = new PromiseBuilder();
 

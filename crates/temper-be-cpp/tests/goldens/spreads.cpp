@@ -536,6 +536,23 @@ static int32_t looped(int32_t n) {
   return sum;
 }
 
+static int32_t rescued(std::shared_ptr<Box> const & b, int32_t n) {
+  std::shared_ptr<Box> x;
+  std::shared_ptr<Box> held = nullptr;
+  try {
+    held = spreads::sized(b, n);
+  } catch (core::TemperBubble const &) {
+  }
+  if (held == nullptr) {
+    return 0;
+  } else {
+    x = held;
+  }
+  std::shared_ptr<Box> box = std::make_shared<Box>(*x);
+  box->h = 2;
+  return box->area();
+}
+
 void global_init_init() {
   core::init_once([] {
     temper_globals::console.construct();
@@ -645,6 +662,7 @@ void global_init_init() {
     }
     core::Console::log(temper_globals::console.value, value6);
     core::Console::log(temper_globals::console.value, std::to_string(spreads::jumped(true, temper_globals::a.value)) + " " + std::to_string(spreads::jumped(false, temper_globals::a.value)) + " " + std::to_string(looped(5)));
+    core::Console::log(temper_globals::console.value, std::to_string(spreads::rescued(temper_globals::a.value, 4)) + " " + std::to_string(spreads::rescued(temper_globals::a.value, -1)));
     temper_globals::gate.value = core::PromiseBuilderNs::make<int32_t>();
     auto fn2 = []() -> std::shared_ptr<core::SafeGenerator<std::shared_ptr<core::Empty>>> {
       std::shared_ptr<int32_t> caseIndex = std::make_shared<int32_t>(0);

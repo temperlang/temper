@@ -433,6 +433,26 @@ local function looped(n)
   return sum
 end
 
+---@param b spreads.Box
+---@param n integer
+---@return integer
+local function rescued(b, n)
+  ---@type spreads.Box
+  local x
+  ---@type spreads.Box|temper.Null
+  local held = temper.null
+  if not temper.pcall(function()
+    held = sized(b, n)
+  end) then
+  end
+  if temper.is_null(held) then
+    return 0
+  else
+    x = held --[[@as spreads.Box]]
+  end
+  return Box(x.w, 2, x.label):area()
+end
+
 a = Box(2, 3)
 local b = grown(a)
 temper.log(a:toString() .. " " .. b:toString() .. " " .. areaOf(b))
@@ -506,6 +526,7 @@ end) then
 end
 temper.log(t_4)
 temper.log(jumped(true, a) .. " " .. jumped(false, a) .. " " .. looped(5))
+temper.log(rescued(a, 4) .. " " .. rescued(a, -1))
 gate = temper.promisebuilder_constructor()
 
 local function fn2()
