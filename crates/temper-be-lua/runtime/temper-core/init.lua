@@ -59,8 +59,8 @@ local table_unpack = unpack or table.unpack
 -- Panics for a 0-based index out of bounds of a list or string of
 -- `length`, as core's docs say reading or writing there does, with the
 -- message every backend gives for a list; for a string, in its own units
--- (here UTF-8 bytes). Unlike other backends', `orelse` still catches it,
--- as it does `panic()` (notes/kotlin-differences.md).
+-- (here UTF-8 bytes). It's a string, not a declared error, so no
+-- `orelse` or `catch` (`temper.catch`) handles it, as for `panic()`.
 local function index_out_of_bounds(index, length)
     error("index " .. tostring(index) .. " out of bounds for length " .. tostring(length), 2)
 end

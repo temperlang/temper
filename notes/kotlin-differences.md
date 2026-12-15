@@ -1203,8 +1203,8 @@ so Python and Lua skip 32-bit wrapping helpers ([typing.md](typing.md),
   length are in the backend's own units (UTF-8 bytes on Rust, C++, Lua,
   and the interpreter; UTF-16 on JS, Java, and C#; code points on
   Python), so only an ASCII string's message is the same everywhere.
-  JS's and Lua's `orelse` still catches these panics, as it does
-  `panic()` (see "Nullables in the backends"). Python's `removeLast` is
+  No backend's `orelse` catches these panics, as for `panic()` (see
+  "Nullables in the backends"). Python's `removeLast` is
   a runtime call rather than `.pop()`, about 60 ns more, the price of a
   panic `orelse` can't catch. std's `Queue.removeFirst` when empty and
   `BitVector.set` at a negative index panic the same way, a bit vector
