@@ -564,4 +564,29 @@ mod tests {
         assert_eq!(quote_span(source, 13, 13), "before `\\nlet g() { 1 }`");
         assert_eq!(quote_span(source, source.len(), source.len()), "at end");
     }
+
+    #[test]
+    fn multi_byte_text_keeps_whole_characters() {
+        // Chinese in both scripts, the first and last ideographs of CJK
+        // blocks, many past U+FFFF (4 bytes in UTF-8), and U+F900 beside
+        // U+8C48, its canonical equivalent, escaped here so no editor
+        // normalizes it: a span is cut, and counted, by whole characters,
+        // and text is compared as written.
+        let source = "let source = \"测试文本：繁體字與简体字，边界与增补平面「一龻㐀䶵𠀀𪛖𪜀𫜴𫝀𫠝𫠠𬺡𬺰\u{2EBF0}𰀀𱍊𱍐𲎯」\u{F900}\u{8C48}！\";";
+        let text = &source[source.find('"').unwrap()..source.rfind('"').unwrap() + 1];
+        assert_eq!(
+            quote(source, text, 0),
+            "`\"测试文本：繁體字與简体字，边界与增补平面「一龻…𬺡𬺰\u{2EBF0}𰀀𱍊𱍐𲎯」\u{F900}\u{8C48}！\"`"
+        );
+        assert_eq!(quote(source, "𠀀𪛖", 0), "`𠀀𪛖`");
+        assert_eq!(quote("字，字，字", "字", 1), "`字`#2");
+        // Not normalized: neither one counts the other.
+        assert_eq!(quote(source, "\u{F900}", 0), "`\u{F900}`");
+        assert_eq!(quote(source, "\u{8C48}", 0), "`\u{8C48}`");
+        let at = source.find('「').unwrap();
+        assert_eq!(
+            quote_span(source, at, at),
+            "before `「一龻㐀䶵𠀀𪛖𪜀𫜴𫝀𫠝𫠠𬺡𬺰\u{2EBF0}𰀀𱍊𱍐𲎯」\u{F900}\u{8C48}！\";`"
+        );
+    }
 }
