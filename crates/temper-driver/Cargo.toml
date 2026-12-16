@@ -32,6 +32,8 @@ temper-be-js = { path = "../temper-be-js", optional = true }
 temper-be-lua = { path = "../temper-be-lua", optional = true }
 temper-be-py = { path = "../temper-be-py", optional = true }
 temper-be-rust = { path = "../temper-be-rust", optional = true }
+# The bundle `temper bundle` makes (src/bundle.rs).
+temper-bundle = { path = "../temper-bundle" }
 temper-frontend = { path = "../temper-frontend", default-features = false }
 temper-os = { path = "../temper-os" }
 temper-tmpl = { path = "../temper-tmpl" }

@@ -4,10 +4,15 @@
 
 /// Each command, alphabetically, with its line in `temper help`, and
 /// whether tempest has it yet.
-pub const COMMANDS: [(&str, &str, bool); 14] = [
+pub const COMMANDS: [(&str, &str, bool); 15] = [
     (
         "build",
         "Brings Temper libraries under the work root up to date.",
+        true,
+    ),
+    (
+        "bundle",
+        "Tests a library, then builds it into a tarball for publishing.",
         true,
     ),
     (
@@ -125,6 +130,11 @@ const CLEAN: &str = "    --clean
             changed.
 ";
 
+const PROD: &str = "    --prod
+            Build for production, leaving out test code (RFC 685; for
+            now, this changes nothing).
+";
+
 const STD: &str = "    --std DIR
             Read std from DIR instead of the copy built in.
 ";
@@ -147,7 +157,37 @@ pub fn command(name: &str) -> Option<String> {
              \x20           work root's temper.out.\n\
              {BACKEND}\
              \x20           Defaults to csharp, java, js, lua, py, and rust.\n\
-             {NO_CONNECTED}{VERBOSE}{LOGFORMAT}{STD}"
+             {NO_CONNECTED}{PROD}{VERBOSE}{LOGFORMAT}{STD}"
+        ),
+        "bundle" => format!(
+            "usage: temper bundle [OPTION]...\n\
+             \n\
+             Makes NAME-VERSION.tar.gz, a library's bundle for publishing: its\n\
+             source as committed at HEAD and its translation for each backend,\n\
+             with each file's SHA-256 and each part's dirHash in .tempermeta.\n\
+             The library and those it uses are copied, as committed, to a fresh\n\
+             directory, where its tests run on each backend; if they pass,\n\
+             they're copied to another and built, and that's bundled.\n\
+             It prints the bundle's SHA-256 and path.\n\
+             \n\
+             Options:\n\
+             {WORKROOT}\
+             \x20   --library NAME\n\
+             \x20           The library, by its dashed name. Defaults to the one\n\
+             \x20           holding the current directory, or the only one.\n\
+             \x20   --version VERSION\n\
+             \x20           Its semantic version, instead of its config's, or\n\
+             \x20           0.0.0-unversioned where its config gives none.\n\
+             {BACKEND}\
+             \x20           Defaults to csharp, java, js, lua, py, and rust.\n\
+             \x20   -o, --output-directory DIR\n\
+             \x20           Where to write the bundle. Defaults to the current\n\
+             \x20           directory.\n\
+             \x20   --no-test\n\
+             \x20           Skip the tests, as when they've run on their own.\n\
+             {PROD}{TIMEOUT}\
+             \x20           Default 600.\n\
+             {LOGFORMAT}{STD}"
         ),
         "test" => format!(
             "usage: temper test [OPTION]... [DIR]\n\
@@ -168,7 +208,7 @@ pub fn command(name: &str) -> Option<String> {
              \x20           that runs out fails alone. none for no limit.\n\
              {TIMEOUT}\
              \x20           Default 600.\n\
-             {CLEAN}{NO_CONNECTED}{VERBOSE}{LOGFORMAT}{STD}"
+             {CLEAN}{NO_CONNECTED}{PROD}{VERBOSE}{LOGFORMAT}{STD}"
         ),
         "run" => format!(
             "usage: temper run --library NAME -b BACKEND [OPTION]...\n\

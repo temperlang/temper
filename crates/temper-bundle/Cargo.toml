@@ -1,0 +1,19 @@
+[package]
+name = "temper-bundle"
+description = "A Temper library's published bundle (temperlang/rfcs, rfcs/719-library-bundles): content digests and the reproducible tarball, shared by `temper bundle` and registries"
+edition.workspace = true
+rust-version.workspace = true
+version.workspace = true
+publish.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+# SHA-256, from RustCrypto (approved 2026-12-15).
+sha2 = "0.11.1"
+# gzip, with its default pure-Rust backend, miniz_oxide; and tar, without
+# its xattr feature (both approved 2026-12-15).
+flate2 = "1.1.11"
+tar = { version = "0.4.47", default-features = false }

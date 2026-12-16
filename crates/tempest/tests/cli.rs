@@ -75,8 +75,8 @@ fn help() {
             "{out}"
         );
         for command in [
-            "build", "doc", "fmt", "help", "init", "license", "licenses", "lsp", "repl", "run",
-            "serve", "test", "version", "watch",
+            "build", "bundle", "doc", "fmt", "help", "init", "license", "licenses", "lsp", "repl",
+            "run", "serve", "test", "version", "watch",
         ] {
             assert!(
                 out.contains(&format!("\n    {command} - ")),
@@ -3680,4 +3680,78 @@ fn fmt_ignores_and_named_directories() {
     assert_eq!(code, 1, "{err}");
     assert!(err.contains("nope"), "{err}");
     let _ = fs::remove_dir_all(&dir);
+}
+
+/// `git` in `dir`, as a test's fixed author.
+fn git(dir: &str, args: &[&str]) {
+    let status = Command::new("git")
+        .arg("-C")
+        .arg(dir)
+        .args(args)
+        .envs([
+            ("GIT_AUTHOR_NAME", "Test"),
+            ("GIT_AUTHOR_EMAIL", "test@example.com"),
+            ("GIT_AUTHOR_DATE", "2026-01-02T03:04:05Z"),
+            ("GIT_COMMITTER_NAME", "Test"),
+            ("GIT_COMMITTER_EMAIL", "test@example.com"),
+            ("GIT_COMMITTER_DATE", "2026-01-02T03:04:05Z"),
+        ])
+        .output()
+        .unwrap()
+        .status;
+    assert!(status.success(), "git {args:?}");
+}
+
+#[test]
+fn bundle_what_was_committed() {
+    if Command::new("git").arg("--version").output().is_err() {
+        return;
+    }
+    let files = [
+        ("a.temper.md", "    export let x = 1;\n"),
+        ("README.md", "# A\n"),
+    ];
+    with_library("bundle", &files, |dir| {
+        git(dir, &["init", "-q", "--object-format=sha1"]);
+        git(dir, &["add", "."]);
+        git(dir, &["commit", "-q", "-m", "A"]);
+        let out = format!("{dir}/out");
+        let args = [
+            "bundle",
+            "-w",
+            dir,
+            "--version",
+            "1.0.0",
+            "-b",
+            "js",
+            "--no-test",
+            "--prod",
+            "-o",
+            &out,
+        ];
+        let (code, stdout, stderr) = tempest(&args);
+        assert_eq!(code, 0, "{stderr}");
+        let path = format!("{out}/a-1.0.0.tar.gz");
+        let (hash, named) = stdout.trim_end().split_once("  ").unwrap();
+        assert_eq!((hash.len(), named), (64, slashed(&path).as_str()));
+        let first = fs::read(&path).unwrap();
+        // What isn't committed changes nothing.
+        fs::write(format!("{dir}/README.md"), "# Changed\n").unwrap();
+        fs::write(format!("{dir}/b.temper.md"), "    export let y = 2;\n").unwrap();
+        let (code, again, stderr) = tempest(&args);
+        assert_eq!(code, 0, "{stderr}");
+        assert_eq!(again, stdout);
+        assert_eq!(fs::read(&path).unwrap(), first);
+        // A config without a version is 0.0.0-unversioned.
+        let (code, stdout, stderr) =
+            tempest(&["bundle", "-w", dir, "-b", "js", "--no-test", "-o", &out]);
+        assert_eq!(code, 0, "{stderr}");
+        assert!(
+            stdout.trim_end().ends_with("/a-0.0.0-unversioned.tar.gz"),
+            "{stdout}"
+        );
+        let (code, _, stderr) = tempest(&["bundle", "-w", dir, "--version", "1.0", "-o", &out]);
+        assert_eq!(code, 1);
+        assert!(stderr.contains("isn't a semantic version"), "{stderr}");
+    });
 }
