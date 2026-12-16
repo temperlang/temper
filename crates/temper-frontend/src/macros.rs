@@ -75,8 +75,7 @@ impl Settle {
                 self.rewrite(call, NodeKind::Fail, 0, &[]);
                 true
             }
-            // docs: end
-            // docs: if-change(docs/language/builtins.md#op-assign)
+            // docs: next-if-change(docs/language/builtins.md#op-assign)
             Macro::Assign => match *args {
                 [target, value] if self.lib.tree.kind(target) == NodeKind::RightName => {
                     self.rewrite(call, NodeKind::Assign, 0, &[target, value]);
@@ -110,8 +109,7 @@ impl Settle {
                 }
                 _ => false,
             },
-            // docs: end
-            // docs: if-change(docs/language/builtins.md#op-and, #op-or)
+            // docs: next-if-change(docs/language/builtins.md#op-and, #op-or)
             Macro::And | Macro::Or => match *args {
                 [a, b] => {
                     let span = self.lib.tree.span(call);

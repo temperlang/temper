@@ -226,8 +226,7 @@ const OPTIONS: [(&str, Option<&str>, bool); 21] = [
     ("fuel", None, true),
     ("timeout", None, true),
     ("check", None, false),
-    // docs: end
-    // docs: if-change(docs/tools/repl.md#repl-options)
+    // docs: next-if-change(docs/tools/repl.md#repl-options)
     ("no-workroot", None, false),
     ("exec-before", Some("e"), true),
     ("separator", None, true),

@@ -25,7 +25,9 @@ repository's root, at the start of a region of Rust or Temper:
     // docs: end
 
 After the first, a section on the same page can be just `#id`:
-`if-change(docs/language/builtins.md#op-lt, #op-le)`.
+`if-change(docs/language/builtins.md#op-lt, #op-le)`. Where one region
+ends and the next starts, `// docs: next-if-change(…)` does both, as a
+`docs: end` and an `if-change`; the last region still needs its end.
 
 A region's markers are indented alike, and the brackets between them
 balance, so a region is a run of whole items, statements, or arms: it
@@ -64,7 +66,7 @@ ANCHOR = re.compile(r'<a id="([^"]*)"></a>')
 ALONE = re.compile(r'^ {0,3}<a id="([^"]*)"></a>[ \t]*$')
 END = re.compile(r"^ {0,3}<!-- docs:end (\S+) -->[ \t]*$")
 ID = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
-IF_CHANGE = re.compile(r"^([ \t]*)//[ \t]*docs:[ \t]*if-change\((.*)\)[ \t]*$")
+IF_CHANGE = re.compile(r"^([ \t]*)//[ \t]*docs:[ \t]*((?:next-)?if-change)\((.*)\)[ \t]*$")
 CODE_END = re.compile(r"^([ \t]*)//[ \t]*docs:[ \t]*end[ \t]*$")
 # The form before targets moved to the start: a bare `if-change`, and
 # `then-change(…)` at the end.
@@ -94,8 +96,9 @@ class Page:
 
 @dataclass
 class Region:
-    """A code region: lines `start` (its `if-change`) through `end` (its
-    `docs: end`), and the sections it names."""
+    """A code region: lines `start` (its `if-change` or `next-if-change`)
+    through `end` (its `docs: end`, or the next region's `next-if-change`),
+    and the sections it names."""
 
     start: int
     end: int
@@ -208,11 +211,29 @@ def parse_regions(text: str, where: str) -> tuple[list[Region], list[str], list[
     problems: list[str] = []
     warnings: list[str] = []
     lines = text.splitlines()
-    start: tuple[int, str, list[str]] | None = None  # line, indent, targets
+    start: tuple[int, str, list[str], str] | None = None  # line, indent, targets, marker
+
+    def close(n: int, indent: str, marker: str) -> None:
+        nonlocal start
+        first, first_indent, targets, opener = start
+        start = None
+        if indent != first_indent:
+            problems.append(f"{where}:{n}: docs: {marker} is indented unlike its {opener} on line {first}; "
+                            "a region should be whole items, statements, or arms")
+        elif not balanced(lines[first:n - 1]):
+            problems.append(f"{where}:{first}-{n}: the region's brackets don't balance; "
+                            "a region should be whole items, statements, or arms")
+        if targets:
+            regions.append(Region(first, n, targets))
+        if n - first + 1 > CODE_LINES:
+            warnings.append(f"{where}:{first}: region is {n - first + 1} lines; smaller regions "
+                            "fire only on changes their docs describe")
+
     for n, line in enumerate(lines, 1):
         if m := IF_CHANGE.match(line):
+            indent, marker = m.group(1), m.group(2)
             targets = []
-            for t in (t.strip() for t in m.group(2).split(",")):
+            for t in (t.strip() for t in m.group(3).split(",")):
                 if t.startswith("#"):
                     if not targets:
                         problems.append(f"{where}:{n}: {t} needs a page; only later sections can omit it")
@@ -220,33 +241,29 @@ def parse_regions(text: str, where: str) -> tuple[list[Region], list[str], list[
                     t = targets[-1].partition("#")[0] + t
                 if t:
                     targets.append(t)
-            if start is not None:
-                problems.append(f"{where}:{n}: docs: if-change inside the region from line {start[0]}")
+            if marker == "if-change":
+                if start is not None:
+                    problems.append(f"{where}:{n}: docs: if-change inside the region from line {start[0]}; "
+                                    "end that region first, or use docs: next-if-change to end it here")
+            elif start is None:
+                problems.append(f"{where}:{n}: docs: next-if-change without an if-change before it; "
+                                "start the first region with docs: if-change")
+            else:
+                # It ends the open region as `docs: end` would, then starts its own.
+                close(n, indent, marker)
             if not targets:
-                problems.append(f"{where}:{n}: docs: if-change names no section")
-            start = (n, m.group(1), targets)
+                problems.append(f"{where}:{n}: docs: {marker} names no section")
+            start = (n, indent, targets, marker)
         elif m := CODE_END.match(line):
             if start is None:
                 problems.append(f"{where}:{n}: docs: end without an if-change before it")
                 continue
-            first, indent, targets = start
-            start = None
-            if m.group(1) != indent:
-                problems.append(f"{where}:{n}: docs: end is indented unlike its if-change on line {first}; "
-                                "a region should be whole items, statements, or arms")
-            elif not balanced(lines[first:n - 1]):
-                problems.append(f"{where}:{first}-{n}: the region's brackets don't balance; "
-                                "a region should be whole items, statements, or arms")
-            if targets:
-                regions.append(Region(first, n, targets))
-            if n - first + 1 > CODE_LINES:
-                warnings.append(f"{where}:{first}: region is {n - first + 1} lines; smaller regions "
-                                "fire only on changes their docs describe")
+            close(n, m.group(1), "end")
         elif OLD_FORM.match(line):
             problems.append(f"{where}:{n}: the sections go at the start now, "
                             "`// docs: if-change(path#id, …)`, and the region ends at `// docs: end`")
     if start is not None:
-        problems.append(f"{where}:{start[0]}: docs: if-change with no docs: end after it")
+        problems.append(f"{where}:{start[0]}: docs: {start[3]} with no docs: end after it")
     return regions, problems, warnings
 
 

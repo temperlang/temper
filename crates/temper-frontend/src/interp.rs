@@ -870,8 +870,7 @@ impl Interp<'_> {
                 }
                 _ => Err(fail("new needs a class")),
             },
-            // docs: end
-            // docs: if-change(docs/language/builtins.md#fn-as, #fn-is)
+            // docs: next-if-change(docs/language/builtins.md#fn-as, #fn-is)
             Val::Builtin(f @ (Function::As | Function::Is)) => {
                 let [value, ty] =
                     <[Val; 2]>::try_from(args).map_err(|_| fail("Expected a value and a type"))?;
@@ -935,8 +934,7 @@ impl Interp<'_> {
             ) if matches!(*args, [Val::Object(_), ref b] if !matches!(b, Val::Null)) => {
                 self.class_operator(s, f, args)
             }
-            // docs: end
-            // docs: if-change(docs/language/builtins.md#fn-dopure)
+            // docs: next-if-change(docs/language/builtins.md#fn-dopure)
             Val::Builtin(Function::DoPure) => match <[Val; 1]>::try_from(args) {
                 Ok([f]) => self.apply(s, f, Vec::new()),
                 Err(_) => Err(fail("doPure takes a function")),
@@ -1051,14 +1049,12 @@ impl Interp<'_> {
             // docs: if-change(docs/language/builtins.md#fn-getconsole)
             // Every console logs alike here, whatever its name.
             (GetConsole, [] | [Val::Str(_)]) => Ok(Val::Console),
-            // docs: end
-            // docs: if-change(docs/language/builtins.md#op-cmp)
+            // docs: next-if-change(docs/language/builtins.md#op-cmp)
             (Cmp, [a, b]) => {
                 let ordering = compare(a, b).ok_or_else(|| fail("Can't compare these"))?;
                 Ok(Val::Int(ordering as i32))
             }
-            // docs: end
-            // docs: if-change(docs/language/builtins.md#fn-cat)
+            // docs: next-if-change(docs/language/builtins.md#fn-cat)
             (Cat, parts) => {
                 let mut text = String::new();
                 for part in parts {
@@ -1066,24 +1062,19 @@ impl Interp<'_> {
                 }
                 Ok(Val::Str(text.into()))
             }
-            // docs: end
-            // docs: if-change(docs/language/builtins.md#op-not)
+            // docs: next-if-change(docs/language/builtins.md#op-not)
             (Not, [Val::Bool(b)]) => Ok(Val::Bool(!b)),
-            // docs: end
-            // docs: if-change(docs/language/builtins.md#op-sub)
+            // docs: next-if-change(docs/language/builtins.md#op-sub)
             (Sub, [Val::Int(n)]) => Ok(Val::Int(n.wrapping_neg())),
             (Sub, [Val::Int64(n)]) => Ok(Val::Int64(n.wrapping_neg())),
             (Sub, [Val::Float(n)]) => Ok(Val::Float(-n)),
-            // docs: end
-            // docs: if-change(docs/language/builtins.md#op-add)
+            // docs: next-if-change(docs/language/builtins.md#op-add)
             // Unary `+`, which only numbers take, is its operand.
             (Add, [n @ (Val::Int(_) | Val::Int64(_) | Val::Float(_))]) => Ok(n.clone()),
-            // docs: end
-            // docs: if-change(docs/language/builtins.md#op-bitnot)
+            // docs: next-if-change(docs/language/builtins.md#op-bitnot)
             (BitNot, [Val::Int(n)]) => Ok(Val::Int(!n)),
             (BitNot, [Val::Int64(n)]) => Ok(Val::Int64(!n)),
-            // docs: end
-            // docs: if-change(docs/language/builtins.md#op-shl, #op-shr, #op-ushr)
+            // docs: next-if-change(docs/language/builtins.md#op-shl, #op-shr, #op-ushr)
             // Shift distances wrap at the width, as in Java; an `Int64`'s is an `Int`.
             (Shl | Shr | UShr, [Val::Int(a), Val::Int(b)]) => Ok(Val::Int(match f {
                 Shl => a.wrapping_shl(*b as u32),
@@ -1095,12 +1086,10 @@ impl Interp<'_> {
                 Shr => a.wrapping_shr(*b as u32),
                 _ => (*a as u64).wrapping_shr(*b as u32) as i64,
             })),
-            // docs: end
-            // docs: if-change(docs/language/builtins.md#op-eq, #op-ne)
+            // docs: next-if-change(docs/language/builtins.md#op-eq, #op-ne)
             (Eq, [a, b]) => Ok(Val::Bool(equal(a, b))),
             (Ne, [a, b]) => Ok(Val::Bool(!equal(a, b))),
-            // docs: end
-            // docs: if-change(docs/language/builtins.md#op-lt, #op-le, #op-gt, #op-ge)
+            // docs: next-if-change(docs/language/builtins.md#op-lt, #op-le, #op-gt, #op-ge)
             (Lt | Le | Gt | Ge, [a, b]) => {
                 let ordering = compare(a, b).ok_or_else(|| fail("Can't compare these"))?;
                 Ok(Val::Bool(match f {
@@ -1120,11 +1109,9 @@ impl Interp<'_> {
             // Like integers', and unlike IEEE 754's, float division fails
             // for a zero divisor.
             (Div | Mod, [Val::Float(_), Val::Float(b)]) if *b == 0.0 => Err(Abrupt::Fail(None)),
-            // docs: end
-            // docs: if-change(docs/language/builtins.md#op-pow)
+            // docs: next-if-change(docs/language/builtins.md#op-pow)
             (Pow, [Val::Float(a), Val::Float(b)]) => Ok(Val::Float(a.powf(*b))),
-            // docs: end
-            // docs: if-change(docs/language/builtins.md#op-add, #op-sub, #op-mul, #op-div, #op-rem)
+            // docs: next-if-change(docs/language/builtins.md#op-add, #op-sub, #op-mul, #op-div, #op-rem)
             (Add | Sub | Mul | Div | Mod, [Val::Float(a), Val::Float(b)]) => {
                 Ok(Val::Float(match f {
                     Add => a + b,
@@ -1134,8 +1121,7 @@ impl Interp<'_> {
                     _ => a % b,
                 }))
             }
-            // docs: end
-            // docs: if-change(docs/language/builtins.md#fn-panic)
+            // docs: next-if-change(docs/language/builtins.md#fn-panic)
             (Panic, _) => Err(Abrupt::Panic("panic()".into())),
             // docs: end
             _ => Err(fail(format!(
@@ -2173,13 +2159,11 @@ fn int_op(f: Function, a: i64, b: i64) -> Result<i64, Abrupt> {
         Add => a.wrapping_add(b),
         Sub => a.wrapping_sub(b),
         Mul => a.wrapping_mul(b),
-        // docs: end
-        // docs: if-change(docs/language/builtins.md#op-div, #op-rem)
+        // docs: next-if-change(docs/language/builtins.md#op-div, #op-rem)
         Div | Mod if b == 0 => return Err(Abrupt::Fail(None)),
         Div => a.wrapping_div(b),
         Mod => a.wrapping_rem(b),
-        // docs: end
-        // docs: if-change(docs/language/builtins.md#op-bitand, #op-bitor, #op-bitxor)
+        // docs: next-if-change(docs/language/builtins.md#op-bitand, #op-bitor, #op-bitxor)
         BitAnd => a & b,
         BitOr => a | b,
         BitXor => a ^ b,
@@ -2222,9 +2206,7 @@ fn equal(a: &Val, b: &Val) -> bool {
         _ => false,
     }
 }
-// docs: end
-
-// docs: if-change(docs/language/builtins.md#op-cmp)
+// docs: next-if-change(docs/language/builtins.md#op-cmp)
 fn compare(a: &Val, b: &Val) -> Option<std::cmp::Ordering> {
     match (a, b) {
         (Val::Int(a), Val::Int(b)) => Some(a.cmp(b)),

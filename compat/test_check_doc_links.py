@@ -140,6 +140,27 @@ expect("whole arms are fine", parse_regions(
     "x.rs")[1], [])
 expect("nested if", len(parse_regions("// docs: if-change(docs/a.md#b)\n// docs: if-change(docs/a.md#b)\n// docs: end\n",
                                       "x.rs")[1]), 1)
+CHAIN = "// docs: if-change(docs/a.md#b)\nf()\n// docs: next-if-change(docs/c.md#d, #e)\ng()\n// docs: end\n"
+regions, problems, _ = parse_regions(CHAIN, "x.rs")
+expect("next-if-change ends one region and starts another",
+       [(r.start, r.end, r.targets) for r in regions], [(1, 3, ["docs/a.md#b"]), (3, 5, ["docs/c.md#d", "docs/c.md#e"])])
+expect("a chain is fine", problems, [])
+expect("next-if-change with no region open", len(parse_regions(
+    "// docs: next-if-change(docs/a.md#b)\nf()\n// docs: end\n", "x.rs")[1]), 1)
+expect("a chain still needs an end", len(parse_regions(CHAIN.replace("// docs: end\n", ""), "x.rs")[1]), 1)
+expect("next-if-change after a region's end", len(parse_regions(
+    "// docs: if-change(docs/a.md#b)\nf()\n// docs: end\n// docs: next-if-change(docs/a.md#c)\ng()\n// docs: end\n",
+    "x.rs")[1]), 1)
+expect("next-if-change names no section", len(parse_regions(
+    "// docs: if-change(docs/a.md#b)\nf()\n// docs: next-if-change()\ng()\n// docs: end\n", "x.rs")[1]), 1)
+expect("next-if-change's same page needs a page first", len(parse_regions(
+    "// docs: if-change(docs/a.md#b)\nf()\n// docs: next-if-change(#c)\ng()\n// docs: end\n", "x.rs")[1]), 2)
+expect("misindented next-if-change", len(parse_regions(
+    "// docs: if-change(docs/a.md#b)\nfn f() {\n    g();\n    // docs: next-if-change(docs/a.md#c)\n}\n// docs: end\n",
+    "x.rs")[1]), 2)
+expect("unbalanced before next-if-change", len(parse_regions(
+    "if a {\n    // docs: if-change(docs/a.md#b)\n    f();\n} else {\n    // docs: next-if-change(docs/a.md#c)\n"
+    "    g();\n}\n// docs: end\n", "x.rs")[1]), 2)
 _, _, warnings = parse_regions("// docs: if-change(docs/a.md#b)\n" + "x\n" * 200 + "// docs: end\n", "x.rs")
 expect("large region warned of", len(warnings), 1)
 
@@ -214,6 +235,41 @@ with tempfile.TemporaryDirectory() as tmp:
     commit(root)
     git(root, "switch", "-q", "change")
     expect("changes on the base since the merge base don't count", run(root), (0, 0, 0))
+
+CHAINED = """\
+fn lex() {}
+
+// docs: if-change(docs/syntax.md#string-escapes)
+fn escape() {
+    // \\n and \\t
+}
+// docs: next-if-change(docs/syntax.md#holes)
+fn holes() {
+    // nest
+}
+// docs: end
+"""
+
+with tempfile.TemporaryDirectory() as tmp:
+    root = repo(tmp)
+    (root / "crates/lex/src/lex.rs").write_text(CHAINED)
+    commit(root, "chain")
+    git(root, "branch", "-f", "main")
+    expect("chained tree", run(root, None), (0, 0, 0))
+    edit(root, "crates/lex/src/lex.rs", "// nest", "// nest deeply")
+    commit(root)
+    problems, unreviewed, _ = check(root, "main")
+    expect("a change in the second region flags only its section",
+           [u.split("review ")[1].split(",")[0] for u in unreviewed], ["docs/syntax.md#holes"])
+    edit(root, "docs/syntax.md", "Holes nest.", "Holes nest deeply.")
+    expect("its section touched", run(root), (0, 0, 0))
+    edit(root, "crates/lex/src/lex.rs", "// \\n and \\t", "// \\n, \\t, and \\r")
+    commit(root)
+    problems, unreviewed, _ = check(root, "main")
+    expect("a change in the first region flags only its section",
+           [u.split("review ")[1].split(",")[0] for u in unreviewed], ["docs/syntax.md#string-escapes"])
+    git(root, "commit", "-q", "--allow-empty", "-m", "Note\n\nDocs-Unaffected: comments only")
+    expect("a waiver covers chained regions", run(root), (0, 0, 0))
 
 for f in failures:
     print(f)

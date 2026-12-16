@@ -142,6 +142,17 @@ whole items, statements, or arms: its markers are indented
 alike, and the brackets between them balance. To cover some of a
 function's cases, start the region among them, not before the function.
 
+Where one region ends and the next starts, one marker does both:
+
+    // docs: if-change(docs/language/builtins.md#op-add)
+    Add => …,
+    // docs: next-if-change(docs/language/builtins.md#op-sub)
+    Sub => …,
+    // docs: end
+
+Each region still names its own sections, and the last needs its
+`docs: end`.
+
 On a pull request, CI fails if a region changed and one of its
 sections didn't, saying which to review. If the change doesn't affect
 what the docs say, as for most refactorings, add a trailer to any of
