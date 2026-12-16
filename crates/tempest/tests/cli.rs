@@ -75,8 +75,8 @@ fn help() {
             "{out}"
         );
         for command in [
-            "build", "doc", "fmt", "help", "init", "license", "licenses", "lsp", "repl", "run",
-            "serve", "test", "version", "watch",
+            "build", "bundle", "doc", "fmt", "help", "init", "license", "licenses", "lsp", "repl",
+            "run", "serve", "test", "version", "watch",
         ] {
             assert!(
                 out.contains(&format!("\n    {command} - ")),
@@ -3680,4 +3680,177 @@ fn fmt_ignores_and_named_directories() {
     assert_eq!(code, 1, "{err}");
     assert!(err.contains("nope"), "{err}");
     let _ = fs::remove_dir_all(&dir);
+}
+
+/// `git` in `dir`, as a test's fixed author.
+fn git(dir: &str, args: &[&str]) {
+    let status = Command::new("git")
+        .arg("-C")
+        .arg(dir)
+        .args(args)
+        .envs([
+            ("GIT_AUTHOR_NAME", "Test"),
+            ("GIT_AUTHOR_EMAIL", "test@example.com"),
+            ("GIT_AUTHOR_DATE", "2026-01-02T03:04:05Z"),
+            ("GIT_COMMITTER_NAME", "Test"),
+            ("GIT_COMMITTER_EMAIL", "test@example.com"),
+            ("GIT_COMMITTER_DATE", "2026-01-02T03:04:05Z"),
+        ])
+        .output()
+        .unwrap()
+        .status;
+    assert!(status.success(), "git {args:?}");
+}
+
+/// A bundle's entries, by their names under its top directory, with
+/// their text.
+fn bundle_entries(path: &str) -> std::collections::BTreeMap<String, String> {
+    let bytes = fs::read(path).unwrap();
+    let mut archive = tar::Archive::new(flate2::read::GzDecoder::new(bytes.as_slice()));
+    let mut out = std::collections::BTreeMap::new();
+    for entry in archive.entries().unwrap() {
+        let mut entry = entry.unwrap();
+        let name = entry.path().unwrap().to_string_lossy().into_owned();
+        let name = name.split_once('/').unwrap().1.to_string();
+        let mut text = String::new();
+        std::io::Read::read_to_string(&mut entry, &mut text).unwrap();
+        out.insert(name, text);
+    }
+    out
+}
+
+#[test]
+fn bundle_what_was_built() {
+    if Command::new("git").arg("--version").output().is_err() {
+        return;
+    }
+    // The library's in `src`, beside a README and a license, one of which
+    // `.temperignore` skips.  The project's READMEs are outside it.
+    let files = [
+        ("README.md", "# Project\n"),
+        ("README.ja.md", "# プロジェクト\n"),
+        ("src/a.temper.md", "    export let x = 1;\n"),
+        ("src/README.md", "# A\n"),
+        ("src/LICENSE", "Skipped.\n"),
+        ("src/.temperignore", "LICENSE\n"),
+        (".gitignore", "temper.out/\nout/\n"),
+    ];
+    with_library("bundle", &files, |dir| {
+        fs::rename(
+            format!("{dir}/config.temper.md"),
+            format!("{dir}/src/config.temper.md"),
+        )
+        .unwrap();
+        git(dir, &["init", "-q", "--object-format=sha1"]);
+        git(dir, &["add", "."]);
+        git(dir, &["commit", "-q", "-m", "A"]);
+        let out = format!("{dir}/out");
+        let path = format!("{out}/a-1.0.0.tar.gz");
+        let readme = format!("{dir}/README.md");
+        let readme_ja = format!("{dir}/README.ja.md");
+        let args = [
+            "bundle",
+            "-w",
+            dir,
+            "--version",
+            "1.0.0",
+            "-b",
+            "js",
+            "--no-test",
+            "--prod",
+            "--readme",
+            &readme,
+            "--readme",
+            &readme_ja,
+            "-o",
+            &out,
+        ];
+        let (code, stdout, stderr) = tempest(&args);
+        assert_eq!(code, 0, "{stderr}");
+        let (hash, named) = stdout.trim_end().split_once("  ").unwrap();
+        assert_eq!((hash.len(), named), (64, slashed(&path).as_str()));
+        let first = fs::read(&path).unwrap();
+        let entries = bundle_entries(&path);
+        let snapshot: Vec<&str> = (entries.keys())
+            .filter_map(|n| n.strip_prefix("workroot-snapshot/"))
+            .collect();
+        assert_eq!(
+            snapshot,
+            [
+                "src/.temperignore",
+                "src/README.md",
+                "src/a.temper.md",
+                "src/config.temper.md"
+            ],
+            "what the build read, under the work root, less what it skips"
+        );
+        let readmes: Vec<(&str, &str)> = (entries.iter())
+            .filter_map(|(n, t)| Some((n.strip_prefix("readmes/")?, t.as_str())))
+            .collect();
+        assert_eq!(
+            readmes,
+            [
+                ("README.ja.md", "# プロジェクト\n"),
+                ("README.md", "# Project\n")
+            ],
+            "the READMEs given, apart from the snapshot"
+        );
+        assert!(
+            entries.contains_key("temper.out/js/index.js"),
+            "{entries:?}"
+        );
+        assert_eq!(entries[".tempermeta/source/dirhash"].len(), 65);
+        assert_eq!(entries[".tempermeta/source/git-head"].len(), 41);
+        // The same again, byte for byte.
+        let (code, again, stderr) = tempest(&args);
+        assert_eq!(code, 0, "{stderr}");
+        assert_eq!(
+            (again.as_str(), fs::read(&path).unwrap()),
+            (stdout.as_str(), first.clone())
+        );
+        // An edit, not committed, is what's built from.
+        fs::write(format!("{dir}/src/a.temper.md"), "    export let x = 2;\n").unwrap();
+        let (code, _, stderr) = tempest(&args);
+        assert_eq!(code, 0, "{stderr}");
+        let edited = bundle_entries(&path);
+        assert_eq!(
+            edited["workroot-snapshot/src/a.temper.md"],
+            "    export let x = 2;\n"
+        );
+        assert_ne!(
+            edited[".tempermeta/source/dirhash"],
+            entries[".tempermeta/source/dirhash"]
+        );
+        // A config without a version is 0.0.0-unversioned.
+        let (code, stdout, stderr) =
+            tempest(&["bundle", "-w", dir, "-b", "js", "--no-test", "-o", &out]);
+        assert_eq!(code, 0, "{stderr}");
+        assert!(
+            stdout.trim_end().ends_with("/a-0.0.0-unversioned.tar.gz"),
+            "{stdout}"
+        );
+        let src_readme = format!("{dir}/src/README.md");
+        let (code, _, stderr) = tempest(&[
+            "bundle",
+            "-w",
+            dir,
+            "-b",
+            "js",
+            "--no-test",
+            "--readme",
+            &readme,
+            "--readme",
+            &src_readme,
+            "-o",
+            &out,
+        ]);
+        assert_eq!(code, 1);
+        assert!(stderr.contains("are both named README.md"), "{stderr}");
+        let (code, _, stderr) = tempest(&["bundle", "-w", dir, "--version", "1.0", "-o", &out]);
+        assert_eq!(code, 1);
+        assert!(
+            stderr.contains("--version 1.0 isn't a semantic version"),
+            "{stderr}"
+        );
+    });
 }

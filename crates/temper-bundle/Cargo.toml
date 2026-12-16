@@ -1,0 +1,26 @@
+[package]
+name = "temper-bundle"
+description = "A Temper library's published bundle (temperlang/rfcs, rfcs/719-library-bundles): content digests and the reproducible tarball, shared by `temper bundle` and registries"
+edition.workspace = true
+rust-version.workspace = true
+version.workspace = true
+publish.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+# bundle.json, as tempest's other JSON (notes/code-style.md).
+serde_json = "1"
+# SHA-256, from RustCrypto (approved 2026-12-15).
+sha2 = "0.11.1"
+# gzip, with its default pure-Rust backend, miniz_oxide; and tar, without
+# its xattr feature (both approved 2026-12-15).  Only for the tarball, so
+# digests alone, which builds compute, need neither (temper-wasm).
+flate2 = { version = "1.1.11", optional = true }
+tar = { version = "0.4.47", default-features = false, optional = true }
+
+[features]
+default = ["tarball"]
+tarball = ["dep:flate2", "dep:tar"]

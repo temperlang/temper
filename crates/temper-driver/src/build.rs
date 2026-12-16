@@ -50,10 +50,11 @@ use crate::manifest::Writer;
 use crate::{checked, interface, sources_prefix, translate, uses_std};
 use std::io::Write;
 use std::path::Path;
+use temper_bundle::{Files, dir_hash};
 use temper_frontend::ignore::IgnoreFile;
 use temper_frontend::library_tests::{Reported, libraries_to_test, problem};
 use temper_frontend::log::{LogFormat, record};
-use temper_frontend::project::{LibrarySources, library_of, load_library};
+use temper_frontend::project::{CONFIG_FILE, LibrarySources, library_of, load_library};
 use temper_frontend::settle::settle;
 use temper_frontend::sources::Sources;
 use temper_frontend::to_tmpl::gaps;
@@ -86,6 +87,10 @@ pub struct Options<'a> {
     /// any code, so everything builds afresh (`--clean`), not only what
     /// changed.
     pub clean: bool,
+    /// Keeps what's generated for this library, by its name, in
+    /// [`Built::kept`], and what every library was built from, in
+    /// [`Built::read`], as `temper bundle` needs them.
+    pub keep: Option<&'a str>,
 }
 
 impl Options<'_> {
@@ -112,6 +117,16 @@ pub struct Built {
     pub metadata: Vec<(String, temper_tmpl::Metadata)>,
     /// The libraries each library that reached tmpl uses, by its name.
     pub uses: Vec<(String, Vec<String>)>,
+    /// With [`Options::keep`], each library that reached tmpl, with its
+    /// root and the files it was built from, as read: its config, its
+    /// sources, and its host code, by their paths from its root.
+    pub read: Vec<(String, String, Files)>,
+    /// Each library and backend it was written for, with the `dirHash` of
+    /// what was written, by paths from its directory in
+    /// `temper.out/BACKEND`.
+    pub outputs: Vec<(String, &'static str, String)>,
+    /// What was written for [`Options::keep`]'s library, by backend.
+    pub kept: Vec<(&'static str, Files)>,
 }
 
 impl Built {
@@ -171,10 +186,14 @@ pub fn build(
     let mut programs = Vec::new();
     let mut tests = Vec::new();
     let mut reported = Reported::new(options.hints);
+    let mut read_files = Vec::new();
     for library in &libraries {
         let name = &library.config.name;
         match program(sources, library, &libraries, options, &mut reported, err) {
-            Ok(program) => {
+            Ok((program, read)) => {
+                if options.keep.is_some() {
+                    read_files.push((name.clone(), library.root.clone(), read));
+                }
                 let count = program.modules.iter().map(|m| m.tests.len()).sum();
                 tests.push((name.clone(), count));
                 programs.push((library, program));
@@ -209,6 +228,7 @@ pub fn build(
         },
         false => None,
     };
+    let (mut output_hashes, mut kept) = (Vec::new(), Vec::new());
     for &backend in backends {
         let dir = temper_out.join(backend.name);
         // Before any code's written, so no generated file goes with them.
@@ -249,8 +269,22 @@ pub fn build(
                 &dir.join(&program.library.name),
                 &format!("{}/x", library.root),
             );
-            let result = translate(program, backend, Some(&maps))
-                .and_then(|files| writer.library(name, &files));
+            let result = translate(program, backend, Some(&maps)).and_then(|files| {
+                writer.library(name, &files)?;
+                // Digested as written, by paths from the library's own
+                // directory.
+                let written: Files = (files.into_iter())
+                    .map(|(path, text)| {
+                        let rest = path.split_once('/').map_or(path.as_str(), |(_, r)| r);
+                        (rest.to_string(), text.into_bytes())
+                    })
+                    .collect();
+                output_hashes.push((name.clone(), backend.name, dir_hash(&written)));
+                if options.keep == Some(name.as_str()) {
+                    kept.push((backend.name, written));
+                }
+                Ok(())
+            });
             if result.is_ok() && options.verbose {
                 let _ = writeln!(out, "Wrote {}", slashed_path(&dir.join(name)));
             }
@@ -313,6 +347,9 @@ pub fn build(
         errors,
         metadata,
         uses,
+        read: read_files,
+        outputs: output_hashes,
+        kept,
     })
 }
 
@@ -363,8 +400,20 @@ fn program(
     options: Options,
     reported: &mut Reported,
     err: &mut dyn Write,
-) -> Result<Program, (String, usize)> {
-    let settled = settle(load_library(sources, library, all).map_err(|e| (e, 0))?);
+) -> Result<(Program, Files), (String, usize)> {
+    let loaded = load_library(sources, library, all).map_err(|e| (e, 0))?;
+    // What it's built from, as read, by paths from its root.
+    let from_root = |path: &str| {
+        (path.strip_prefix(&library.root))
+            .unwrap_or(path)
+            .trim_start_matches('/')
+            .to_string()
+    };
+    let mut read: Files = (loaded.own_files.iter())
+        .map(|(path, text)| (from_root(path), text.as_bytes().to_vec()))
+        .collect();
+    read.insert(CONFIG_FILE.into(), library.config.text.as_bytes().to_vec());
+    let settled = settle(loaded);
     // Its tests, which count where it fails, as not run.
     let count = settled.modules.iter().map(|m| m.test_cases.len()).sum();
     let diagnostics = reported.new_diagnostics(&settled, library, all, options.log);
@@ -420,12 +469,13 @@ fn program(
         let rel = (path.strip_prefix(&library.root))
             .unwrap_or(path)
             .trim_start_matches('/');
+        read.insert(rel.to_string(), text.as_bytes().to_vec());
         program.host.files.push(HostFile {
             path: rel.to_string(),
             text: text.into_owned(),
         });
     }
-    Ok(program)
+    Ok((program, read))
 }
 
 /// Writes a backend's runtime as `temper-core` in its directory, as

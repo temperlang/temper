@@ -660,6 +660,7 @@ pub fn load_library(
     for path in &library.files {
         let text = sources.read(path).map_err(|e| format!("{path}: {e}"))?;
         loaded.add_file(path, &text, source_kind(path));
+        loaded.own_files.push((path.clone(), text.into_owned()));
     }
     load_imports(sources, &mut loaded);
     Ok(loaded)

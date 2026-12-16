@@ -4,10 +4,15 @@
 
 /// Each command, alphabetically, with its line in `temper help`, and
 /// whether tempest has it yet.
-pub const COMMANDS: [(&str, &str, bool); 14] = [
+pub const COMMANDS: &[(&str, &str, bool)] = &[
     (
         "build",
         "Brings Temper libraries under the work root up to date.",
+        true,
+    ),
+    (
+        "bundle",
+        "Tests a library, then builds it into a tarball for publishing.",
         true,
     ),
     (
@@ -125,6 +130,11 @@ const CLEAN: &str = "    --clean
             changed.
 ";
 
+const PROD: &str = "    --prod
+            Build for production, leaving out test code (RFC 685; for
+            now, this changes nothing).
+";
+
 const STD: &str = "    --std DIR
             Read std from DIR instead of the copy built in.
 ";
@@ -147,7 +157,42 @@ pub fn command(name: &str) -> Option<String> {
              \x20           work root's temper.out.\n\
              {BACKEND}\
              \x20           Defaults to csharp, java, js, lua, py, and rust.\n\
-             {NO_CONNECTED}{VERBOSE}{LOGFORMAT}{STD}"
+             {NO_CONNECTED}{PROD}{VERBOSE}{LOGFORMAT}{STD}"
+        ),
+        "bundle" => format!(
+            "usage: temper bundle [OPTION]...\n\
+             \n\
+             Makes NAME-VERSION.tar.gz, a library's bundle for publishing: its\n\
+             translation for each backend; in workroot-snapshot, the files the\n\
+             build read for it and the libraries it uses; in readmes, any\n\
+             READMEs given; and in .tempermeta,\n\
+             each file's SHA-256, dirHashes, and the Git commit checked out. Its\n\
+             tests run on each backend first, then the work root is built, and\n\
+             what that build read and wrote is bundled.\n\
+             It prints the bundle's SHA-256 and path.\n\
+             \n\
+             Options:\n\
+             {WORKROOT}\
+             \x20   --library NAME\n\
+             \x20           The library, by its dashed name. Defaults to the one\n\
+             \x20           holding the current directory, or the only one.\n\
+             \x20   --version VERSION\n\
+             \x20           Its semantic version, instead of its config's, or\n\
+             \x20           0.0.0-unversioned where its config gives none.\n\
+             \x20   --readme FILE\n\
+             \x20           A README for the bundle's readmes directory, under\n\
+             \x20           its file name, as README.md or README.ja.md. May be\n\
+             \x20           given more than once, as for one per language.\n\
+             {BACKEND}\
+             \x20           Defaults to csharp, java, js, lua, py, and rust.\n\
+             \x20   -o, --output-directory DIR\n\
+             \x20           Where to write the bundle. Defaults to the current\n\
+             \x20           directory.\n\
+             \x20   --no-test\n\
+             \x20           Skip the tests, as when they've run on their own.\n\
+             {PROD}{TIMEOUT}\
+             \x20           Default 600.\n\
+             {LOGFORMAT}{STD}"
         ),
         "test" => format!(
             "usage: temper test [OPTION]... [DIR]\n\
@@ -168,7 +213,7 @@ pub fn command(name: &str) -> Option<String> {
              \x20           that runs out fails alone. none for no limit.\n\
              {TIMEOUT}\
              \x20           Default 600.\n\
-             {CLEAN}{NO_CONNECTED}{VERBOSE}{LOGFORMAT}{STD}"
+             {CLEAN}{NO_CONNECTED}{PROD}{VERBOSE}{LOGFORMAT}{STD}"
         ),
         "run" => format!(
             "usage: temper run --library NAME -b BACKEND [OPTION]...\n\

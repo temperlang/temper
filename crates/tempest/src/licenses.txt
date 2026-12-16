@@ -5,6 +5,13 @@ the license named. Where that offers MIT or Apache-2.0, whose texts
 license files in full. "Some platforms only" marks crates that only
 some platforms' builds have.
 
+--------------------
+--- adler2 2.0.1 ---
+--------------------
+License: 0BSD OR MIT OR Apache-2.0
+Repository: https://github.com/oyvindln/adler2
+Copyright (C) Jonas Schievink <jonasschievink@gmail.com>
+
 ---------------------
 --- base64 0.22.1 ---
 ---------------------
@@ -26,6 +33,13 @@ License: MIT OR Apache-2.0
 Repository: https://github.com/bitflags/bitflags
 Copyright (c) 2014 The Rust Project Developers
 
+---------------------------
+--- block-buffer 0.12.2 ---
+---------------------------
+License: MIT OR Apache-2.0
+Repository: https://github.com/RustCrypto/utils
+Copyright (c) 2018-2025 The RustCrypto Project Developers
+
 --------------------
 --- bytes 1.12.1 ---
 --------------------
@@ -46,6 +60,44 @@ Copyright (c) 2014 Alex Crichton
 License: BSL-1.0
 Repository: https://github.com/DoumanAsh/clipboard-win
 Some platforms only
+
+------------------------
+--- const-oid 0.10.3 ---
+------------------------
+License: Apache-2.0 OR MIT
+Repository: https://github.com/RustCrypto/formats
+Copyright (c) 2020-2026 The RustCrypto Project Developers
+
+-------------------------
+--- cpufeatures 0.3.2 ---
+-------------------------
+License: MIT OR Apache-2.0
+Repository: https://github.com/RustCrypto/utils
+Some platforms only
+Copyright (c) 2020-2026 The RustCrypto Project Developers
+
+-----------------------
+--- crc32fast 1.5.6 ---
+-----------------------
+License: MIT OR Apache-2.0
+Repository: https://github.com/srijs/rust-crc32fast
+Copyright {yyyy} {name of copyright owner}
+Copyright (c) 2018 Sam Rijs, Alex Crichton and contributors
+
+---------------------------
+--- crypto-common 0.2.2 ---
+---------------------------
+License: MIT OR Apache-2.0
+Repository: https://github.com/RustCrypto/traits
+Copyright (c) 2021-2026 RustCrypto Developers
+
+---------------------
+--- digest 0.11.3 ---
+---------------------
+License: MIT OR Apache-2.0
+Repository: https://github.com/RustCrypto/traits
+Copyright (c) 2017-2025 RustCrypto Developers
+Copyright (c) 2017 Artyom Pavlov
 
 -------------------------
 --- endian-type 0.1.2 ---
@@ -87,6 +139,20 @@ FOR ANY DAMAGES OR OTHER LIABILITY, WHETHER IN CONTRACT, TORT OR OTHERWISE,
 ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
+-----------------------
+--- filetime 0.2.30 ---
+-----------------------
+License: MIT/Apache-2.0
+Repository: https://github.com/alexcrichton/filetime
+Copyright (c) 2014 Alex Crichton
+
+---------------------
+--- flate2 1.1.11 ---
+---------------------
+License: MIT OR Apache-2.0
+Repository: https://github.com/rust-lang/flate2-rs
+Copyright (c) 2014-2026 Alex Crichton
+
 ------------------------
 --- fluent-uri 0.1.4 ---
 ------------------------
@@ -116,6 +182,13 @@ Copyright (c) 2017 http-rs authors
 License: MIT OR Apache-2.0
 Repository: https://github.com/seanmonstar/httparse
 Copyright (c) 2015-2025 Sean McArthur
+
+---------------------------
+--- hybrid-array 0.4.16 ---
+---------------------------
+License: MIT OR Apache-2.0
+Repository: https://github.com/RustCrypto/hybrid-array
+Copyright (c) 2022-2026 The RustCrypto Project Developers
 
 -------------------
 --- itoa 1.0.18 ---
@@ -150,6 +223,17 @@ Copyright (c) 2016 Markus Westerlind
 License: Unlicense OR MIT
 Repository: https://github.com/BurntSushi/memchr
 Copyright (c) 2015 Andrew Gallant
+
+-------------------------
+--- miniz_oxide 0.9.1 ---
+-------------------------
+License: MIT OR Zlib OR Apache-2.0
+Repository: https://github.com/Frommi/miniz_oxide/tree/master/miniz_oxide
+Copyright 2013-2014 RAD Game Tools and Valve Software
+Copyright 2010-2014 Rich Geldreich and Tenacious Software LLC
+Copyright (c) 2017 Frommi
+Copyright (c) 2017-2024 oyvindln
+Copyright (c) 2020 Frommi
 
 ------------------------
 --- nibble_vec 0.1.0 ---
@@ -572,6 +656,22 @@ Repository: https://github.com/serde-rs/serde
 License: MIT OR Apache-2.0
 Repository: https://github.com/serde-rs/json
 
+-------------------
+--- sha2 0.11.3 ---
+-------------------
+License: MIT OR Apache-2.0
+Repository: https://github.com/RustCrypto/hashes
+Copyright (c) 2016-2026 The RustCrypto Project Developers
+Copyright (c) 2016 Artyom Pavlov
+Copyright (c) 2009-2013 Mozilla Foundation
+Copyright (c) 2006-2009 Graydon Hoare
+
+---------------------------
+--- simd-adler32 0.3.10 ---
+---------------------------
+License: MIT
+Repository: https://github.com/mcountryman/simd-adler32
+
 -----------------------
 --- smallvec 1.16.5 ---
 -----------------------
@@ -616,6 +716,21 @@ PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF
 LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING
 NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
 SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+------------------
+--- tar 0.4.47 ---
+------------------
+License: MIT OR Apache-2.0
+Repository: https://github.com/composefs/tar-rs
+Copyright (c) The tar-rs Project Contributors
+
+----------------------
+--- typenum 1.20.1 ---
+----------------------
+License: MIT OR Apache-2.0
+Repository: https://github.com/paholg/typenum
+Copyright 2014 Paho Lurie-Gregg
+Copyright (c) 2014 Paho Lurie-Gregg
 
 -----------------------------------
 --- unicode-segmentation 1.13.3 ---
@@ -932,6 +1047,34 @@ Copyright (c) Microsoft Corporation.
 License: Apache-2.0 OR MIT
 Repository: https://github.com/RustCrypto/utils
 Copyright (c) 2018-2026 The RustCrypto Project Developers
+
+----------------------
+--- zlib-rs 0.6.10 ---
+----------------------
+License: Zlib
+Repository: https://github.com/trifectatechfoundation/zlib-rs
+
+LICENSE:
+
+(C) 2024 Trifecta Tech Foundation 
+
+This software is provided 'as-is', without any express or implied
+warranty. In no event will the authors be held liable for any damages
+arising from the use of this software.
+
+Permission is granted to anyone to use this software for any purpose,
+including commercial applications, and to alter it and redistribute it
+freely, subject to the following restrictions:
+
+1. The origin of this software must not be misrepresented; you must not
+   claim that you wrote the original software. If you use this software
+   in a product, an acknowledgment in the product documentation would be
+   appreciated but is not required.
+
+2. Altered source versions must be plainly marked as such, and must not be
+   misrepresented as being the original software.
+
+3. This notice may not be removed or altered from any source distribution.
 
 -------------------
 --- zmij 1.0.23 ---
