@@ -12,7 +12,7 @@ import tempfile
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
-from check_doc_links import check, parse_page, parse_regions
+from check_doc_links import check, parse_page, parse_regions, trailers
 
 PAGE = """\
 # Syntax
@@ -91,8 +91,13 @@ def commit(root: Path, message: str = "change") -> None:
 
 
 def run(root: Path, base: str | None = "main") -> tuple[int, int, int]:
-    problems, unreviewed, warnings = check(root, base)
+    problems, unreviewed, warnings, _ = check(root, base)
     return len(problems), len(unreviewed), len(warnings)
+
+
+def waive(root: Path, *lines: str) -> None:
+    """Commits nothing but trailers."""
+    git(root, "commit", "-q", "--allow-empty", "-m", "Note\n\n" + "\n".join(lines))
 
 
 # -- Parsing -----------------------------------------------------------
@@ -195,7 +200,7 @@ with tempfile.TemporaryDirectory() as tmp:
     edit(root, "crates/lex/src/lex.rs", "    escapes(2);\n", "")
     commit(root)
     expect("deleting from a region counts", run(root), (0, 1, 0))
-    git(root, "commit", "-q", "--allow-empty", "-m", "Note\n\nDocs-Unaffected: the comment was stale")
+    waive(root, "Docs-Unaffected: docs/syntax.md#string-escapes: the comment was stale")
     expect("a waiver", run(root), (0, 0, 0))
 
 with tempfile.TemporaryDirectory() as tmp:
@@ -263,18 +268,121 @@ with tempfile.TemporaryDirectory() as tmp:
     expect("chained tree", run(root, None), (0, 0, 0))
     edit(root, "crates/lex/src/lex.rs", "nest();", "nest(2);")
     commit(root)
-    problems, unreviewed, _ = check(root, "main")
+    problems, unreviewed, _, _ = check(root, "main")
     expect("a change in the second region flags only its section",
            [u.split("review ")[1].split(",")[0] for u in unreviewed], ["docs/syntax.md#holes"])
     edit(root, "docs/syntax.md", "Holes nest.", "Holes nest deeply.")
     expect("its section touched", run(root), (0, 0, 0))
     edit(root, "crates/lex/src/lex.rs", "escapes(2);", "escapes(3);")
     commit(root)
-    problems, unreviewed, _ = check(root, "main")
+    problems, unreviewed, _, _ = check(root, "main")
     expect("a change in the first region flags only its section",
            [u.split("review ")[1].split(",")[0] for u in unreviewed], ["docs/syntax.md#string-escapes"])
-    git(root, "commit", "-q", "--allow-empty", "-m", "Note\n\nDocs-Unaffected: renumbered")
-    expect("a waiver covers chained regions", run(root), (0, 0, 0))
+    waive(root, "Docs-Unaffected: docs/syntax.md#string-escapes: renumbered")
+    expect("a waiver covers the region that names its section", run(root), (0, 0, 0))
+
+# -- Waivers -----------------------------------------------------------
+# `Docs-Unaffected: path#id, #id: reason` in any commit since the merge
+# base waives those sections for the whole range.
+
+
+def chained(tmp: str) -> Path:
+    """A repository whose branch changes both of CHAINED's regions, so
+    both sections are flagged."""
+    root = repo(tmp)
+    (root / "crates/lex/src/lex.rs").write_text(CHAINED)
+    commit(root, "chain")
+    git(root, "branch", "-f", "main")
+    edit(root, "crates/lex/src/lex.rs", "escapes(2);", "escapes(3);")
+    edit(root, "crates/lex/src/lex.rs", "nest();", "nest(2);")
+    commit(root)
+    return root
+
+
+def flagged(root: Path) -> list[str]:
+    return check(root, "main")[3]
+
+
+def problems(root: Path) -> list[str]:
+    return check(root, "main")[0]
+
+
+ESCAPES = "docs/syntax.md#string-escapes"
+HOLES = "docs/syntax.md#holes"
+
+with tempfile.TemporaryDirectory() as tmp:
+    root = chained(tmp)
+    expect("both flagged", flagged(root), [ESCAPES, HOLES])
+    waive(root, f"Docs-Unaffected: {HOLES}: renamed a local")
+    expect("a named waiver clears only its section", (run(root), flagged(root)), ((0, 1, 0), [ESCAPES]))
+
+with tempfile.TemporaryDirectory() as tmp:
+    root = chained(tmp)
+    waive(root, f"Docs-Unaffected: {ESCAPES}, #holes: renamed a local")
+    expect("sections sharing a reason, with the page's shorthand", run(root), (0, 0, 0))
+
+with tempfile.TemporaryDirectory() as tmp:
+    root = chained(tmp)
+    waive(root, f"Docs-Unaffected: {ESCAPES}: renamed a local", f"Docs-Unaffected: {HOLES}: and another")
+    expect("several trailer lines", run(root), (0, 0, 0))
+
+with tempfile.TemporaryDirectory() as tmp:
+    root = repo(tmp)
+    (root / "crates/lex/src/lex.rs").write_text(CHAINED)
+    commit(root, "chain")
+    git(root, "branch", "-f", "main")
+    edit(root, "crates/lex/src/lex.rs", "escapes(2);", "escapes(3);")
+    git(root, "commit", "-q", "-a", "-m", f"first\n\nDocs-Unaffected: {HOLES}: renamed a local")
+    edit(root, "crates/lex/src/lex.rs", "nest();", "nest(2);")
+    git(root, "commit", "-q", "-a", "-m", f"second\n\nDocs-Unaffected: {ESCAPES}: renamed another")
+    expect("waivers anywhere in the range cover changes anywhere in it", run(root), (0, 0, 0))
+    edit(root, "docs/syntax.md", "Holes nest.", "Holes nest deeply.")
+    commit(root, "docs after all")
+    expect("a waiver of a section reviewed after all still passes", run(root), (0, 0, 0))
+
+with tempfile.TemporaryDirectory() as tmp:
+    root = chained(tmp)
+    waive(root, "Docs-Unaffected: renamed a local")
+    ps = problems(root)
+    expect("the bare form is an error", (run(root), len(ps)), ((1, 2, 0), 1))
+    expect("its error shows the named form", "Docs-Unaffected: docs/page.md#id" in ps[0], True)
+
+with tempfile.TemporaryDirectory() as tmp:
+    root = chained(tmp)
+    waive(root, f"Docs-Unaffected: {ESCAPES}:", f"Docs-Unaffected: {HOLES}", f"Docs-Unaffected: {HOLES}:   ")
+    expect("a reason is required", run(root), (3, 2, 0))
+
+with tempfile.TemporaryDirectory() as tmp:
+    root = chained(tmp)
+    waive(root, "Docs-Unaffected: #holes: renamed a local")
+    expect("shorthand needs a page first", run(root), (1, 2, 0))
+
+with tempfile.TemporaryDirectory() as tmp:
+    root = chained(tmp)
+    waive(root, f"Docs-Unaffected: {HOLES}, #nope: renamed", "Docs-Unaffected: docs/nope.md#holes: renamed")
+    expect("waiving a section that doesn't exist", run(root), (2, 1, 0))
+
+with tempfile.TemporaryDirectory() as tmp:
+    root = repo(tmp)
+    (root / "crates/lex/src/lex.rs").write_text(CHAINED)
+    commit(root, "chain")
+    git(root, "branch", "-f", "main")
+    edit(root, "crates/lex/src/lex.rs", "escapes(2);", "escapes(3);")
+    commit(root)
+    waive(root, f"Docs-Unaffected: {ESCAPES}, #holes: renamed")
+    ps = problems(root)
+    expect("waiving a section no changed region names", (run(root), len(ps)), ((1, 0, 0), 1))
+    expect("says so", "no region naming it changed" in ps[0], True)
+
+with tempfile.TemporaryDirectory() as tmp:
+    root = repo(tmp)
+    waive(root, f"Docs-Unaffected: {ESCAPES}: renamed")
+    expect("a waiver with no code changed", run(root), (1, 0, 0))
+    expect("waivers aren't checked without a base", run(root, None), (0, 0, 0))
+
+expect("suggested trailers, grouped per page", trailers([ESCAPES, "docs/b.md#x", HOLES, "docs/b.md#y"]),
+       [f"Docs-Unaffected: {ESCAPES}, #holes: <reason>", "Docs-Unaffected: docs/b.md#x, #y: <reason>"])
+expect("no suggestions", trailers([]), [])
 
 # -- What counts as a change -------------------------------------------
 # Only code counts: changes in whitespace alone, blank lines, and whole-line

@@ -37,9 +37,21 @@ Always, it checks that every region is closed and well nested, and names
 sections that exist, and that the docs' anchors are well formed. With `--base REV`, it
 also checks the changes since REV's merge base with the working tree: a
 change that touches a region must touch each section it names, unless a
-commit since then has a `Docs-Unaffected: <reason>` trailer, as for a
-refactoring that changes nothing the docs say. Docs may change alone.
-Blank lines don't count, nor lines a change only re-indents (alike but for
+commit since then waives the section, as for a refactoring that changes
+nothing the docs say, with a trailer naming it and giving a reason:
+
+    Docs-Unaffected: docs/language/builtins.md#op-add, #op-sub: renamed a local
+
+A waiver in any commit since the merge base covers the whole range, as
+the range's changes are checked as one diff. On GitHub, CI checks a pull
+request's own commits this way, so a squash merge's message doesn't
+matter. Each waiver must name sections, with the same `#id` shorthand as
+markers, and a reason; it's an error to waive a section that doesn't
+exist or that no changed region names, so stale or mistyped waivers
+don't pass silently. A section whose docs changed too may still be
+waived. For unreviewed sections, it prints trailers to fill in.
+
+Docs may change alone. Blank lines don't count, nor lines a change only re-indents (alike but for
 leading and trailing whitespace, so indentation within a multi-line string
 is missed), nor in code whole-line `//` comments, markers included, so
 moving or retargeting markers needs no review. Whitespace within a line,
@@ -79,7 +91,9 @@ OLD_FORM = re.compile(r"^[ \t]*//[ \t]*docs:[ \t]*(?:if-change[ \t]*$|then-chang
 # Strings, character literals, and line comments, which may hold brackets.
 NOT_CODE = re.compile(r'"(?:\\.|[^"\\])*"|\'(?:\\.|[^\'\\])\'|//.*$')
 CLOSERS = {")": "(", "]": "[", "}": "{"}
-WAIVER = re.compile(r"^Docs-Unaffected:[ \t]*\S", re.M)
+WAIVER = re.compile(r"^Docs-Unaffected:(.*)$", re.M | re.I)
+TARGET = re.compile(r"[^\s#,:]+\.md#" + ID.pattern)
+NAMED = "Docs-Unaffected: docs/page.md#id, #id: <reason>"
 
 
 @dataclass
@@ -210,6 +224,22 @@ def balanced(lines: list[str]) -> bool:
     return not stack
 
 
+def expand(items: list[str]) -> tuple[list[str], list[str]]:
+    """Sections named as in `path#id, #id, …`, where `#id` is on the page
+    before it; and the `#id`s with no page before them."""
+    targets: list[str] = []
+    orphans: list[str] = []
+    for t in items:
+        if t.startswith("#"):
+            if not targets:
+                orphans.append(t)
+                continue
+            t = targets[-1].partition("#")[0] + t
+        if t:
+            targets.append(t)
+    return targets, orphans
+
+
 def parse_regions(text: str, where: str) -> tuple[list[Region], list[str], list[str]]:
     """A source file's regions, and its problems and warnings."""
     regions: list[Region] = []
@@ -237,15 +267,9 @@ def parse_regions(text: str, where: str) -> tuple[list[Region], list[str], list[
     for n, line in enumerate(lines, 1):
         if m := IF_CHANGE.match(line):
             indent, marker = m.group(1), m.group(2)
-            targets = []
-            for t in (t.strip() for t in m.group(3).split(",")):
-                if t.startswith("#"):
-                    if not targets:
-                        problems.append(f"{where}:{n}: {t} needs a page; only later sections can omit it")
-                        continue
-                    t = targets[-1].partition("#")[0] + t
-                if t:
-                    targets.append(t)
+            targets, orphans = expand([t.strip() for t in m.group(3).split(",")])
+            for t in orphans:
+                problems.append(f"{where}:{n}: {t} needs a page; only later sections can omit it")
             if marker == "if-change":
                 if start is not None:
                     problems.append(f"{where}:{n}: docs: if-change inside the region from line {start[0]}; "
@@ -357,11 +381,50 @@ def changes(root: Path, base: str) -> Changes:
     return found
 
 
+def waivers(log: str) -> tuple[dict[str, str], list[str]]:
+    """The sections that `Docs-Unaffected:` trailers waive, each with the
+    commit that waives it, from `git log --format=%h%x00%B%x1e`; and what's
+    wrong with the trailers."""
+    waived: dict[str, str] = {}
+    problems: list[str] = []
+    for entry in log.split("\x1e"):
+        commit, _, message = entry.strip().partition("\0")
+        for m in WAIVER.finditer(message):
+            rest = m.group(1).strip()
+            head, _, reason = rest.partition(":")
+            items = [t.strip() for t in head.split(",")]
+            where = f"commit {commit}: Docs-Unaffected: {rest}"
+            if not any("#" in t for t in items):
+                problems.append(f"{where}: name each section it waives, as in '{NAMED}'")
+                continue
+            targets, orphans = expand(items)
+            bad = orphans + [t for t in targets if not TARGET.fullmatch(t)]
+            if bad:
+                problems.append(f"{where}: {', '.join(bad)} isn't path#id; write '{NAMED}'")
+            elif not reason.strip():
+                problems.append(f"{where}: needs a reason after the sections, as in '{NAMED}'")
+            else:
+                for t in targets:
+                    waived.setdefault(t, commit)
+    return waived, problems
+
+
+def trailers(targets: list[str]) -> list[str]:
+    """`Docs-Unaffected:` trailers to fill in, one per page, for sections."""
+    ids: dict[str, list[str]] = {}
+    for t in targets:
+        file, _, id = t.partition("#")
+        if id not in ids.setdefault(file, []):
+            ids[file].append(id)
+    return [f"Docs-Unaffected: {file}#{', #'.join(names)}: <reason>" for file, names in ids.items()]
+
+
 # -- Checks ------------------------------------------------------------
 
 
-def check(root: Path, base: str | None) -> tuple[list[str], list[str], list[str]]:
-    """Problems, unreviewed changes, and warnings."""
+def check(root: Path, base: str | None) -> tuple[list[str], list[str], list[str], list[str]]:
+    """Problems, unreviewed changes, warnings, and the sections left
+    unreviewed."""
     problems: list[str] = []
     warnings: list[str] = []
     pages: dict[str, Page | None] = {}
@@ -399,7 +462,7 @@ def check(root: Path, base: str | None) -> tuple[list[str], list[str], list[str]
         if p and not path.startswith("docs/"):
             warnings += p.warnings
     if base is None:
-        return problems, [], warnings
+        return problems, [], warnings, []
 
     merge_base = git(root, "merge-base", base, "HEAD").strip()
     changed = changes(root, merge_base)
@@ -432,14 +495,28 @@ def check(root: Path, base: str | None) -> tuple[list[str], list[str], list[str]
                 if changed.touches(path, side, r.start, r.end):
                     key = (path, tuple(r.targets))
                     touched.setdefault(key, f"{path}:{r.start}-{r.end}" + (" (before the change)" if side == "old" else ""))
+    named = {target for _, targets in touched for target in targets}
+    waived, ps = waivers(git(root, "log", "--format=%h%x00%B%x1e", f"{merge_base}..HEAD"))
+    problems += ps
+    for target, commit in waived.items():
+        if target in named:
+            continue
+        file, _, id = target.partition("#")
+        p = page(file)
+        if p is None or id not in p.sections:
+            problems.append(f"commit {commit}: Docs-Unaffected: {target}: no section with that id")
+        else:
+            problems.append(f"commit {commit}: Docs-Unaffected: {target}: no region naming it changed; "
+                            "drop the waiver")
     unreviewed = []
-    if touched and not WAIVER.search(git(root, "log", "--format=%B", f"{merge_base}..HEAD")):
-        for (path, targets), where in touched.items():
-            for target in targets:
-                if not section_touched(target):
-                    unreviewed.append(f"{where} changed; review {target}, or add a "
-                                      "'Docs-Unaffected: <reason>' trailer to a commit")
-    return problems, unreviewed, warnings
+    flagged: list[str] = []
+    for (path, targets), where in touched.items():
+        for target in targets:
+            if target not in waived and not section_touched(target):
+                unreviewed.append(f"{where} changed; review {target}, or waive it (see below)")
+                if target not in flagged:
+                    flagged.append(target)
+    return problems, unreviewed, warnings, flagged
 
 
 def main() -> int:
@@ -447,13 +524,18 @@ def main() -> int:
     parser.add_argument("--base", help="check the changes since this revision's merge base with HEAD")
     parser.add_argument("--root", type=Path, default=ROOT, help=argparse.SUPPRESS)
     args = parser.parse_args()
-    problems, unreviewed, warnings = check(args.root.resolve(), args.base)
+    problems, unreviewed, warnings, flagged = check(args.root.resolve(), args.base)
     for w in warnings:
         print(f"warning: {w}")
     for p in problems:
         print(f"error: {p}")
     for u in unreviewed:
         print(f"unreviewed: {u}")
+    if flagged:
+        print("If the change doesn't affect what a section says, waive it with a trailer in a commit "
+              "message, giving the reason:\n")
+        for t in trailers(flagged):
+            print(f"    {t}")
     if not problems and not unreviewed:
         print("Every region names sections that exist" + (", and changed with them." if args.base else "."))
     return 1 if problems or unreviewed else 0

@@ -159,11 +159,24 @@ blank lines, re-indented lines, and whole-line `//` comments don't, so
 neither does moving or retargeting markers (whose sections must still
 exist). Whitespace within a line does count, as do a comment after code
 on its line, a `/* */` block, and in literate Temper, prose. Re-indenting
-inside a multi-line string isn't caught. If the change doesn't affect
-what the docs say, as for most refactorings, add a trailer to any of
-the pull request's commits, with the reason:
+inside a multi-line string isn't caught.
 
-    Docs-Unaffected: only renames locals
+If the change doesn't affect what a section says, as for most
+refactorings, waive the section with a trailer in any of the pull
+request's commits, naming it and giving the reason. Sections may share
+a reason, with the same `#id` shorthand as markers, and a commit may
+have several such lines:
+
+    Docs-Unaffected: docs/language/builtins.md#op-add, #op-sub: renamed a local
+
+CI checks the pull request's commits together, against its base, so a
+waiver in any of them covers the whole change, and a squash merge's
+message doesn't matter. When sections go unreviewed, the checker prints
+these lines for them, with `<reason>` to fill in. A waiver without
+sections or a reason is an error, as is one naming a section that
+doesn't exist or that no changed region names, so stale or mistyped
+waivers don't pass unnoticed. There's no waiver for a whole page or a
+whole change.
 
 Keep regions small, about a function or a table of cases: a large one
 fires on every change, and gets waived out of habit. The checker warns
