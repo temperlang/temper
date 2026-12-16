@@ -20,6 +20,7 @@ architecture and its trade-offs, checked against the code.
   - [Fully explicit](#fully-explicit)
   - [Columns in an arena, kinds from one schema](#columns-in-an-arena-kinds-from-one-schema)
   - [A text form that reads back exactly](#a-text-form-that-reads-back-exactly)
+  - [Goldens without ids](#goldens-without-ids)
   - [A validator with coded rules](#a-validator-with-coded-rules)
   - [Core as declarations; only operators built in](#core-as-declarations-only-operators-built-in)
   - [Errors stay values](#errors-stay-values)
@@ -162,6 +163,36 @@ and the format needs versioning once anything stores it
 ([notes/tmpl/formats.md](../../../notes/tmpl/formats.md)).
 
 **Kotlin Temper** prints TmpL for debugging, but doesn't read it back.
+
+### Goldens without ids
+
+**Chosen:** goldens use [`view`](../../../crates/temper-tmpl/src/text/write.rs),
+canonical text without ids: each declaration goes by its name, the
+first of a name, in the order the text defines them, bare, and later
+ones followed by `~2`, `~3`, …. Compiler-made names count
+apart (`~loop`, `~loop~2`). A built-in type's name counts as taken, so
+a class named `Int32` is `Int32~2`; core's class that stands for the
+built-in goes bare. `~` can't be in a bare name, and a
+backquoted name keeps its quotes, so no real name looks numbered. A
+spans section, where a view has one, lists declarations in the same
+order. With ids out of goldens, the testkit checks that a program
+translates to the same canonical text, ids included, each time.
+Canonical text, with ids, stays the format that reads back: the core
+fixture, hand-written tests, and `run-temper --tmpl`.
+
+**Alternatives:** ids in goldens, which renumber whenever anything
+earlier changes; making the reader take names too, which needs scopes
+and a second way to number declarations, for text no one reads back;
+numbering same-named declarations per scope, fewer suffixes but
+another rule for the reader of a golden to apply.
+
+**Pros:** an edit changes the golden lines it touches, and a few
+suffixes of the names it adds or removes: moving one interface between
+two testkit programs changed 1,114 lines with ids and 44 in the view.
+
+**Cons:** a golden doesn't read back, and common names (`~fn`, `apply`,
+`T`) take suffixes that shift when one of them comes or goes earlier
+in the file.
 
 ### A validator with coded rules
 
@@ -451,13 +482,14 @@ and the files for classes (`to_tmpl_classes.rs`), function values
 | Test | What it pins | Where |
 |---|---|---|
 | Text cases | Hand-written tmpl: what the reader, writer, and validator make of it, with each problem's rule code | [`text.rs`](../../../crates/temper-tmpl/tests/text.rs), `tests/text/*.cases` |
+| View | Goldens' text without ids: shadowing, same names in other scopes, members and locals, compiler-made and quoted names, core references, determinism | [`view.rs`](../../../crates/temper-tmpl/tests/view.rs) |
 | Round trip | A property test: random valid programs validate, write, read back equal, and write the same again (seed and rounds by environment) | [`round_trip.rs`](../../../crates/temper-tmpl/tests/round_trip.rs) |
 | Model | The tables, spans, and the validator on programs text can't express | [`model.rs`](../../../crates/temper-tmpl/tests/model.rs) |
 | Core fixture | `core.tmpl` matches core's `lib/core/`: names, kinds, parameters, results, bubbling, connected marks | [`core_fixture.rs`](../../../crates/temper-tmpl/tests/core_fixture.rs) |
 | Lowerings | Coroutines' state machines, switches, spill, each result validated | [`coroutines.rs`](../../../crates/temper-tmpl/tests/coroutines.rs), [`switches.rs`](../../../crates/temper-tmpl/tests/switches.rs), [`spill.rs`](../../../crates/temper-tmpl/tests/spill.rs) |
 | Naming, qnames, host | Kotlin's cases, sharing, prefixes, escapes, suffixes only on clashes; Kotlin's qname examples; Kotlin's connected choice | [`naming.rs`](../../../crates/temper-tmpl/tests/naming.rs), [`qname.rs`](../../../crates/temper-tmpl/tests/qname.rs), [`host.rs`](../../../crates/temper-tmpl/tests/host.rs) |
 | Analyses | Which operands' order shows, and temporaries' names | [`analysis.rs`](../../../crates/temper-tmpl/tests/analysis.rs) |
-| `to_tmpl` goldens | Covered functional tests translate, validate, round-trip with spans, and match goldens in `tests/to_tmpl/`; the state-machine goldens too | [`subset_a_goldens`](../../../crates/temper-frontend/tests/to_tmpl.rs) |
+| `to_tmpl` goldens | Covered functional tests translate, validate, round-trip with spans, and match goldens in `tests/to_tmpl/` (viewed without ids); the state-machine goldens too | [`subset_a_goldens`](../../../crates/temper-frontend/tests/to_tmpl.rs) |
 | Every functional test | No functional test panics `to_tmpl` or gives invalid tmpl; the rest say what isn't covered | [`every_functional_test_translates_or_says_why`](../../../crates/temper-frontend/tests/to_tmpl.rs) |
 | Shared programs | Each translates to valid tmpl, as its golden shows | [`programs_translate_to_tmpl`](../../../crates/temper-be-testkit/tests/programs.rs) |
 

@@ -1,61 +1,61 @@
 tmpl 1 model 1 library functions 0.0.0
 
-uses `temper-core`#10 0.0.0-alpha.0.0 {
-  interface Listed#11<T#12> {
-    connected method join#17(separator: String, stringify: Mapper#18<T#12, String>): String;
+uses `temper-core` 0.0.0-alpha.0.0 {
+  interface Listed<T> {
+    connected method join(separator: String, stringify: Mapper<T, String>): String;
   }
-  class Float64#15 {
-    connected method sqrt#16(): Float64;
-    connected method toString#26(): String;
+  class Float64 {
+    connected method sqrt(): Float64;
+    connected method toString(): String;
   }
-  fun interface Mapper#18<T#19, R#20> {
-    method apply#21(item: T#19): R#20;
+  fun interface Mapper<T~2, R> {
+    method apply(item: T~2): R;
   }
-  class List#22<T#23> extends Listed#11<T#23> {}
-  interface Console#27 {
-    connected method log#28(message: String): Void;
+  class List<T~3> extends Listed<T~3> {}
+  interface Console {
+    connected method log(message: String): Void;
   }
-  connected fn listedReduceFrom#31<T#32, O#33>(listed: Listed#11<T#32>, initial: O#33, accumulate: Accumulator#34<O#33, T#32>): O#33;
-  fun interface Accumulator#34<A#35, T#36> {
-    method apply#37(accumulated: A#35, item: T#36): A#35;
+  connected fn listedReduceFrom<T~4, O>(listed: Listed<T~4>, initial: O, accumulate: Accumulator<O, T~4>): O;
+  fun interface Accumulator<A, T~5> {
+    method apply~2(accumulated: A, item: T~5): A;
   }
-  connected fn getConsole#38(name?: String): Console#27;
+  connected fn getConsole(name?: String): Console;
 }
 
-module exporter#0 in "exporter" {
-  export fn normSquared#2(x#3: Float64, y#4: Float64): Float64 {
-    return %Float64.add(%Float64.mul(x#3, x#3), %Float64.mul(y#4, y#4));
+module exporter in "exporter" {
+  export fn normSquared(x: Float64, y: Float64): Float64 {
+    return %Float64.add(%Float64.mul(x, x), %Float64.mul(y, y));
   }
 
   init {}
 }
 
-module functions#1 {
-  let ~console#29: Console#27;
+module functions {
+  let ~console: Console;
 
-  export fn norm#5(x#13: Float64, y#14: Float64): Float64 {
-    return normSquared#2(x#13, y#14).sqrt#16();
+  export fn norm(x~2: Float64, y~2: Float64): Float64 {
+    return normSquared(x~2, y~2).sqrt();
   }
 
-  var a#6: Float64;
+  var a: Float64;
 
-  var b#7: Float64;
+  var b: Float64;
 
-  let values#8: String;
+  let values: String;
 
-  export fn something#9(vals#30: Listed#11<Float64>): Float64 {
-    return listedReduceFrom#31<Float64, Float64>(vals#30, 0.0, (ref(normSquared#2)): Accumulator#34<Float64, Float64>);
+  export fn something(vals: Listed<Float64>): Float64 {
+    return listedReduceFrom<Float64, Float64>(vals, 0.0, (ref(normSquared)): Accumulator<Float64, Float64>);
   }
 
   init {
-    init ~console#29 = getConsole#38(omitted);
-    init a#6 = 3.0;
-    a#6 = a#6;
-    init b#7 = %Float64.add(a#6, 1.0);
-    init values#8 = ((list(a#6, b#7, norm#5(a#6, b#7))): List#22<Float64>).join#17(", ", (fn ~fn#24(it#25: Float64): String {
-      return it#25.toString#26();
-    }): Mapper#18<Float64, String>);
-    ~console#29.log#28(%String.cat(values#8, " triangle"));
-    ~console#29.log#28(something#9((upcast((list(a#6, b#7)): List#22<Float64>)): Listed#11<Float64>).toString#26());
+    init ~console = getConsole(omitted);
+    init a = 3.0;
+    a = a;
+    init b = %Float64.add(a, 1.0);
+    init values = ((list(a, b, norm(a, b))): List<Float64>).join(", ", (fn ~fn(it: Float64): String {
+      return it.toString();
+    }): Mapper<Float64, String>);
+    ~console.log(%String.cat(values, " triangle"));
+    ~console.log(something((upcast((list(a, b)): List<Float64>)): Listed<Float64>).toString());
   }
 }

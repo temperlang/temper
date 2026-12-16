@@ -1,65 +1,65 @@
 tmpl 1 model 1 library `await-in-loop` 0.0.0
 
-uses `temper-core`#1 0.0.0-alpha.0.0 {
-  class PromiseBuilder#2<R#3> {
-    connected constructor constructor#6(): PromiseBuilder#2<R#3>;
-    connected method complete#7(completion: R#3): Void;
-    connected get promise#36(): Promise#28<R#3>;
+uses `temper-core` 0.0.0-alpha.0.0 {
+  class PromiseBuilder<R> {
+    connected constructor constructor(): PromiseBuilder<R>;
+    connected method complete(completion: R): Void;
+    connected get promise(): Promise<R>;
   }
-  connected fn async#8(generatorFactory: fn (): SafeGenerator#9<Empty#13>): Void;
-  interface SafeGenerator#9<YIELD#10> extends Generator#11<YIELD#10> {}
-  interface Generator#11<YIELD#12> {}
-  class Empty#13 {}
-  class ValueResult#14<YIELD#15> extends GeneratorResult#16<YIELD#15> {
-    connected constructor constructor#18(value: YIELD#15): ValueResult#14<YIELD#15>;
+  connected fn async(generatorFactory: fn (): SafeGenerator<Empty>): Void;
+  interface SafeGenerator<YIELD> extends Generator<YIELD> {}
+  interface Generator<YIELD~2> {}
+  class Empty {}
+  class ValueResult<YIELD~3> extends GeneratorResult<YIELD~3> {
+    connected constructor constructor~2(value: YIELD~3): ValueResult<YIELD~3>;
   }
-  interface GeneratorResult#16<YIELD#17> {}
-  connected fn doneResult#19<YIELD#20>(): DoneResult#21<YIELD#20>;
-  class DoneResult#21<YIELD#22> extends GeneratorResult#16<YIELD#22> {}
-  connected fn empty#23(): Empty#13;
-  connected fn safeAdaptGeneratorFn#24<YIELD#25>(step: fn (SafeGenerator#9<YIELD#25>): GeneratorResult#16<YIELD#25>): SafeGenerator#9<YIELD#25>;
-  connected fn awakeUpon#26<T#27>(promise: Promise#28<T#27>, generator: SafeGenerator#9<Empty#13>): Void;
-  class Promise#28<R#29> {}
-  connected fn getPromiseResultSync#30<T#31>(promise: Promise#28<T#31>): T#31 throws Bubble;
-  interface Console#37 {
-    connected method log#38(message: String): Void;
+  interface GeneratorResult<YIELD~4> {}
+  connected fn doneResult<YIELD~5>(): DoneResult<YIELD~5>;
+  class DoneResult<YIELD~6> extends GeneratorResult<YIELD~6> {}
+  connected fn empty(): Empty;
+  connected fn safeAdaptGeneratorFn<YIELD~7>(step: fn (SafeGenerator<YIELD~7>): GeneratorResult<YIELD~7>): SafeGenerator<YIELD~7>;
+  connected fn awakeUpon<T>(promise: Promise<T>, generator: SafeGenerator<Empty>): Void;
+  class Promise<R~2> {}
+  connected fn getPromiseResultSync<T~2>(promise: Promise<T~2>): T~2 throws Bubble;
+  interface Console {
+    connected method log(message: String): Void;
   }
-  class Int32#40 {
-    connected method toString#41(radix?: Int32): String;
+  class Int32 {
+    connected method toString(radix?: Int32): String;
   }
-  connected fn getConsole#46(name?: String): Console#37;
+  connected fn getConsole(name?: String): Console;
 }
 
-module `await-in-loop`#0 {
-  let ~console#39: Console#37;
+module `await-in-loop` {
+  let ~console: Console;
 
-  let once#4: PromiseBuilder#2<String>;
+  let once: PromiseBuilder<String>;
 
-  let later#5: PromiseBuilder#2<String>;
+  let later: PromiseBuilder<String>;
 
   init {
-    init ~console#39 = getConsole#46(omitted);
-    init once#4 = new constructor#6<String>();
-    once#4.complete#7("same");
-    init later#5 = new constructor#6<String>();
-    async#8((fn generator ~fn#32(): SafeGenerator#9<Empty#13> {
+    init ~console = getConsole(omitted);
+    init once = new constructor<String>();
+    once.complete("same");
+    init later = new constructor<String>();
+    async((fn generator ~fn(): SafeGenerator<Empty> {
       {
-        var i#33: Int32 = 0;
-        ~loop#34: while (%Int32.lt(i#33, 2)) {
-          let s#35: String = (orelse((await(once#4.promise#36())^): String, "?")): String;
-          ~console#39.log#38(%String.cat(%String.cat(s#35, " "), i#33.toString#41(omitted)));
-          i#33 = %Int32.add(i#33, 1);
+        var i: Int32 = 0;
+        ~loop: while (%Int32.lt(i, 2)) {
+          let s: String = (orelse((await(once.promise())^): String, "?")): String;
+          ~console.log(%String.cat(%String.cat(s, " "), i.toString(omitted)));
+          i = %Int32.add(i, 1);
         }
       }
-      var j#42: Int32 = 0;
-      ~loop#43: while (%Int32.lt(j#42, 2)) {
-        let s#44: String = (orelse((await(later#5.promise#36())^): String, "?")): String;
-        ~console#39.log#38(%String.cat(%String.cat(s#44, " "), j#42.toString#41(omitted)));
-        j#42 = %Int32.add(j#42, 1);
+      var j: Int32 = 0;
+      ~loop~2: while (%Int32.lt(j, 2)) {
+        let s~2: String = (orelse((await(later.promise())^): String, "?")): String;
+        ~console.log(%String.cat(%String.cat(s~2, " "), j.toString(omitted)));
+        j = %Int32.add(j, 1);
       }
-      let t#45: String = (orelse((await(once#4.promise#36())^): String, "?")): String;
-      ~console#39.log#38(%String.cat(t#45, " after the loops"));
-    }): fn (): SafeGenerator#9<Empty#13>);
-    later#5.complete#7("later");
+      let t: String = (orelse((await(once.promise())^): String, "?")): String;
+      ~console.log(%String.cat(t, " after the loops"));
+    }): fn (): SafeGenerator<Empty>);
+    later.complete("later");
   }
 }
