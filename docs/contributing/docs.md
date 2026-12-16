@@ -129,8 +129,8 @@ id is lowercase letters, digits, and `-`, and mustn't be an id the
 page's headings already get.
 
 In Rust or Temper, a region of code names one or more sections at its
-start, each by its file from the repository's root and its id, so
-whoever reads the code sees which docs describe it:
+start, each by its file from the repository's root (no `./`, `..`, or
+`//`) and its id, so whoever reads the code sees which docs describe it:
 
     // docs: if-change(docs/language/syntax.md#string-escapes)
     fn escape_sequence(&mut self) -> Token { … }
@@ -155,17 +155,22 @@ Each region still names its own sections, and the last needs its
 
 On a pull request, CI fails if a region changed and one of its
 sections didn't, saying which to review. Only code counts as a change:
-blank lines, re-indented lines, and whole-line `//` comments don't, so
-neither does moving or retargeting markers (whose sections must still
-exist). Whitespace within a line does count, as do a comment after code
-on its line, a `/* */` block, and in literate Temper, prose. Re-indenting
-inside a multi-line string isn't caught.
+blank lines, re-indented lines, and whole-line `//` comments (`///` and
+`//!` too) don't, so neither does moving or retargeting markers (whose
+sections must still exist). Whitespace within a line does count, as do
+moving lines past each other, a comment after code on its line, a
+`/* */` block or Temper `/** */` doc comment, and in literate Temper,
+prose. Inside a multi-line string, as of Temper in a Rust raw string,
+re-indenting isn't caught, and a line starting with `//` is taken for a
+comment. A moved file counts as deleted and added, so its regions are
+flagged at both paths.
 
 If the change doesn't affect what a section says, as for most
 refactorings, waive the section with a trailer in any of the pull
 request's commits, naming it and giving the reason. Sections may share
 a reason, with the same `#id` shorthand as markers, and a commit may
-have several such lines:
+have several such lines. As git's trailers, they go in the message's
+last paragraph, and the key's case doesn't matter:
 
     Docs-Unaffected: docs/language/builtins.md#op-add, #op-sub: renamed a local
 
@@ -173,10 +178,11 @@ CI checks the pull request's commits together, against its base, so a
 waiver in any of them covers the whole change, and a squash merge's
 message doesn't matter. When sections go unreviewed, the checker prints
 these lines for them, with `<reason>` to fill in. A waiver without
-sections or a reason is an error, as is one naming a section that
-doesn't exist or that no changed region names, so stale or mistyped
-waivers don't pass unnoticed. There's no waiver for a whole page or a
-whole change.
+sections or a reason (`<reason>` isn't one) is an error, as is one
+naming a section that doesn't exist. Waiving a section that needed no
+review is harmless, and a mistyped waiver still leaves its real
+section unreviewed. There's no waiver for a whole page or a whole
+change.
 
 Keep regions small, about a function or a table of cases: a large one
 fires on every change, and gets waived out of habit. The checker warns

@@ -33,29 +33,38 @@ A region's markers are indented alike, and the brackets between them
 balance, so a region is a run of whole items, statements, or arms: it
 doesn't start outside a function and end inside one of its blocks.
 
-Always, it checks that every region is closed and well nested, and names
-sections that exist, and that the docs' anchors are well formed. With `--base REV`, it
-also checks the changes since REV's merge base with the working tree: a
-change that touches a region must touch each section it names, unless a
-commit since then waives the section, as for a refactoring that changes
-nothing the docs say, with a trailer naming it and giving a reason:
+Always, it checks that every region is closed and well nested, and
+names sections that exist, and that the docs' anchors are well formed.
+Paths are from the repository's root, as git writes them: `./`, `..`,
+and `//` are errors. With `--base REV`, it also checks the changes since
+REV's merge base with the working tree: a change that touches a region
+must touch each section it names, unless a commit since then waives the
+section, as for a refactoring that changes nothing the docs say, with a
+trailer naming it and giving a reason:
 
     Docs-Unaffected: docs/language/builtins.md#op-add, #op-sub: renamed a local
 
-A waiver in any commit since the merge base covers the whole range, as
-the range's changes are checked as one diff. On GitHub, CI checks a pull
-request's own commits this way, so a squash merge's message doesn't
-matter. Each waiver must name sections, with the same `#id` shorthand as
-markers, and a reason; it's an error to waive a section that doesn't
-exist or that no changed region names, so stale or mistyped waivers
-don't pass silently. A section whose docs changed too may still be
-waived. For unreviewed sections, it prints trailers to fill in.
+Git finds the trailers, as for `git interpret-trailers`: only in a
+message's last paragraph, with the key in any case. A waiver in any
+commit since the merge base covers the whole range, as the range's
+changes are checked as one diff. On GitHub, CI checks a pull request's
+own commits this way, so a squash merge's message doesn't matter. Each
+waiver must name sections that exist, with the same `#id` shorthand as
+markers, and a reason other than `<reason>`. Waiving a section no
+changed region names, or whose docs changed too, is harmless. For
+unreviewed sections, it prints trailers to fill in.
 
-Docs may change alone. Blank lines don't count, nor lines a change only re-indents (alike but for
-leading and trailing whitespace, so indentation within a multi-line string
-is missed), nor in code whole-line `//` comments, markers included, so
-moving or retargeting markers needs no review. Whitespace within a line,
-and a trailing or `/* */` comment, counts.
+Docs may change alone. Blank lines don't count, nor lines a change only
+re-indents, alike but for leading and trailing whitespace once lines
+that don't count are set aside, and in their order, so moving lines past
+each other counts. Nor in code do whole-line `//` comments, `///` and
+`//!` doc comments and markers included, so moving or retargeting
+markers needs no review. Within a multi-line string, as of Temper in a
+raw string, re-indenting isn't caught, and a line starting with `//` is
+taken for a comment. Whitespace within a line counts, as do a trailing
+comment and a `/* */` or Temper `/** */` comment. A moved or renamed
+file is checked as deleted and added, so its regions are flagged at
+both paths, conservatively. Lines end at `\\n` alone, as in git.
 
 Warns of a docs section without an end marker longer than DOC_LINES lines,
 and of a code region longer than CODE_LINES, since a large region fires on
@@ -63,6 +72,7 @@ every change. Exits with 1 on any error or unreviewed change.
 """
 
 import argparse
+import difflib
 import re
 import subprocess
 import sys
@@ -70,7 +80,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-# Where regions may be: the compiler, and core's and std's sources.
+# Where regions may be: the compiler, and core's and std's sources. Each
+# is `dir/**/*suffix`, where `**/` is any number of directories, none too.
 CODE = ["crates/**/*.rs", "lib/**/*.temper", "lib/**/*.temper.md"]
 # Where anchors are checked even when nothing names them.
 DOCS = ["docs/**/*.md"]
@@ -91,9 +102,10 @@ OLD_FORM = re.compile(r"^[ \t]*//[ \t]*docs:[ \t]*(?:if-change[ \t]*$|then-chang
 # Strings, character literals, and line comments, which may hold brackets.
 NOT_CODE = re.compile(r'"(?:\\.|[^"\\])*"|\'(?:\\.|[^\'\\])\'|//.*$')
 CLOSERS = {")": "(", "]": "[", "}": "{"}
-WAIVER = re.compile(r"^Docs-Unaffected:(.*)$", re.M | re.I)
 TARGET = re.compile(r"[^\s#,:]+\.md#" + ID.pattern)
-NAMED = "Docs-Unaffected: docs/page.md#id, #id: <reason>"
+PLACEHOLDER = "<reason>"
+NAMED = f"Docs-Unaffected: docs/page.md#id, #id: {PLACEHOLDER}"
+FROM_ROOT = "name sections from the repository's root, as docs/page.md#id, without ./, .., or //"
 
 
 @dataclass
@@ -124,6 +136,27 @@ class Region:
     targets: list[str]
 
 
+def split(text: str) -> list[str]:
+    """Lines as git counts them: ended by `\n` alone (and a `\r` before
+    it dropped), not by U+2028 and the like as with `str.splitlines`."""
+    lines = text.split("\n")
+    if lines[-1] == "":
+        lines.pop()
+    return [line.removesuffix("\r") for line in lines]
+
+
+def read(file: Path) -> str:
+    """A file's text, with its line ends as they are."""
+    return file.read_bytes().decode(errors="replace")
+
+
+def from_root(target: str) -> bool:
+    """Whether a target's path is as git writes it: from the root, with no
+    `.`, `..`, or empty steps."""
+    path = target.partition("#")[0]
+    return all(step not in ("", ".", "..") for step in path.split("/"))
+
+
 def is_code(path: str) -> bool:
     """Whether a path matches CODE's patterns, all `dir/**/*suffix`."""
     for pattern in CODE:
@@ -143,7 +176,7 @@ def heading_id(text: str) -> str:
 def parse_page(text: str, where: str) -> Page:
     """A page's anchored sections, and what's wrong with them."""
     page = Page()
-    lines = text.splitlines()
+    lines = split(text)
     headings: list[tuple[int, int]] = []  # (line, level)
     opened: list[tuple[str, int, int | None]] = []  # (id, line, level that ends it)
     ends: dict[str, int] = {}
@@ -245,7 +278,7 @@ def parse_regions(text: str, where: str) -> tuple[list[Region], list[str], list[
     regions: list[Region] = []
     problems: list[str] = []
     warnings: list[str] = []
-    lines = text.splitlines()
+    lines = split(text)
     start: tuple[int, str, list[str], str] | None = None  # line, indent, targets, marker
 
     def close(n: int, indent: str, marker: str) -> None:
@@ -270,6 +303,11 @@ def parse_regions(text: str, where: str) -> tuple[list[Region], list[str], list[
             targets, orphans = expand([t.strip() for t in m.group(3).split(",")])
             for t in orphans:
                 problems.append(f"{where}:{n}: {t} needs a page; only later sections can omit it")
+            if not targets:
+                problems.append(f"{where}:{n}: docs: {marker} names no section")
+            elif bad := [t for t in targets if not from_root(t)]:
+                problems.append(f"{where}:{n}: {', '.join(bad)}: {FROM_ROOT}")
+                targets = [t for t in targets if from_root(t)]
             if marker == "if-change":
                 if start is not None:
                     problems.append(f"{where}:{n}: docs: if-change inside the region from line {start[0]}; "
@@ -280,8 +318,6 @@ def parse_regions(text: str, where: str) -> tuple[list[Region], list[str], list[
             else:
                 # It ends the open region as `docs: end` would, then starts its own.
                 close(n, indent, marker)
-            if not targets:
-                problems.append(f"{where}:{n}: docs: {marker} names no section")
             start = (n, indent, targets, marker)
         elif m := CODE_END.match(line):
             if start is None:
@@ -299,22 +335,26 @@ def parse_regions(text: str, where: str) -> tuple[list[Region], list[str], list[
 # -- Git ---------------------------------------------------------------
 
 
-def git(root: Path, *args: str, check: bool = True) -> str:
-    r = subprocess.run(["git", *args], cwd=root, capture_output=True, text=True, check=False)
-    if check and r.returncode != 0:
-        sys.exit(f"check_doc_links.py: git {' '.join(args)} failed: {r.stderr.strip()}")
-    return r.stdout
+def git(root: Path, *args: str, check: bool = True) -> str | None:
+    """Git's output, with its line ends as they are; or None if it fails
+    and `check` is false."""
+    r = subprocess.run(["git", *args], cwd=root, capture_output=True, check=False)
+    if r.returncode != 0:
+        if check:
+            sys.exit(f"check_doc_links.py: git {' '.join(args)} failed: {r.stderr.decode(errors='replace').strip()}")
+        return None
+    return r.stdout.decode(errors="replace")
 
 
 def files(root: Path, patterns: list[str]) -> list[str]:
     """Tracked and untracked, unignored files matching the patterns."""
-    out = git(root, "ls-files", "--cached", "--others", "--exclude-standard", "--", *patterns)
-    return sorted({f for f in out.splitlines() if (root / f).is_file()})
+    out = git(root, "ls-files", "--cached", "--others", "--exclude-standard", "--",
+              *(f":(glob){p}" for p in patterns))
+    return sorted({f for f in split(out) if (root / f).is_file()})
 
 
 def old_text(root: Path, base: str, path: str) -> str | None:
-    r = subprocess.run(["git", "show", f"{base}:{path}"], cwd=root, capture_output=True, text=True, check=False)
-    return r.stdout if r.returncode == 0 else None
+    return git(root, "show", f"{base}:{path}", check=False)
 
 
 @dataclass
@@ -339,13 +379,14 @@ def counts(path: str, text: str) -> bool:
 def changes(root: Path, base: str) -> Changes:
     """What changed from `base` to the working tree, ignoring blank lines,
     whole-line comments in code, and lines a hunk only re-indents."""
-    out = git(root, "diff", "-U0", "--no-renames", "--no-color", "--no-ext-diff", base, "--")
+    out = git(root, "diff", "-U0", "--no-renames", "--no-color", "--no-ext-diff", "--src-prefix=a/",
+              "--dst-prefix=b/", base, "--")
     found = Changes()
     old_path = new_path = None
     old_n = new_n = left = 0  # next line numbers, and lines left in the hunk
     removed: list[tuple[int, str]] = []
     added: list[tuple[int, str]] = []
-    for line in out.splitlines():
+    for line in split(out):
         if left and line[:1] in ("-", "+"):
             left -= 1
             if line[0] == "-":
@@ -356,20 +397,23 @@ def changes(root: Path, base: str) -> Changes:
                 new_n += 1
             if left:
                 continue
-            # A removed line and an added one alike but for leading and
-            # trailing whitespace cancel out.
-            unmatched = [text for _, text in removed]
-            for n, text in added:
-                if text in unmatched:
-                    unmatched.remove(text)
-                elif new_path and counts(new_path, text):
-                    found.new.setdefault(new_path, []).append((n, n))
-            unmatched_old = [text for _, text in added]
-            for n, text in removed:
-                if text in unmatched_old:
-                    unmatched_old.remove(text)
-                elif old_path and counts(old_path, text):
+            # Of the lines that count, removed and added ones alike but for
+            # leading and trailing whitespace cancel out, in order, so lines
+            # moved past each other still count.
+            removed = [(n, s) for n, s in removed if old_path and counts(old_path, s)]
+            added = [(n, s) for n, s in added if new_path and counts(new_path, s)]
+            same = difflib.SequenceMatcher(None, [s for _, s in removed], [s for _, s in added], autojunk=False)
+            kept_old: set[int] = set()
+            kept_new: set[int] = set()
+            for i, j, size in same.get_matching_blocks():
+                kept_old.update(range(i, i + size))
+                kept_new.update(range(j, j + size))
+            for k, (n, _) in enumerate(removed):
+                if k not in kept_old:
                     found.old.setdefault(old_path, []).append((n, n))
+            for k, (n, _) in enumerate(added):
+                if k not in kept_new:
+                    found.new.setdefault(new_path, []).append((n, n))
             removed, added = [], []
         elif line.startswith("--- "):
             old_path = None if line[4:] == "/dev/null" else line[6:]
@@ -381,16 +425,22 @@ def changes(root: Path, base: str) -> Changes:
     return found
 
 
+# Each commit's abbreviated hash, then its `Docs-Unaffected` trailers'
+# values a line each. Git finds the trailers, only in a message's last
+# paragraph, and matches their key whatever its case.
+WAIVER_LOG = "--format=%h%x00%(trailers:key=Docs-Unaffected,valueonly,unfold)%x1e"
+
+
 def waivers(log: str) -> tuple[dict[str, str], list[str]]:
     """The sections that `Docs-Unaffected:` trailers waive, each with the
-    commit that waives it, from `git log --format=%h%x00%B%x1e`; and what's
+    commit that waives it, from `git log` with WAIVER_LOG; and what's
     wrong with the trailers."""
     waived: dict[str, str] = {}
     problems: list[str] = []
     for entry in log.split("\x1e"):
-        commit, _, message = entry.strip().partition("\0")
-        for m in WAIVER.finditer(message):
-            rest = m.group(1).strip()
+        commit, _, values = entry.strip().partition("\0")
+        for rest in split(values):
+            rest = rest.strip()
             head, _, reason = rest.partition(":")
             items = [t.strip() for t in head.split(",")]
             where = f"commit {commit}: Docs-Unaffected: {rest}"
@@ -401,7 +451,9 @@ def waivers(log: str) -> tuple[dict[str, str], list[str]]:
             bad = orphans + [t for t in targets if not TARGET.fullmatch(t)]
             if bad:
                 problems.append(f"{where}: {', '.join(bad)} isn't path#id; write '{NAMED}'")
-            elif not reason.strip():
+            elif bad := [t for t in targets if not from_root(t)]:
+                problems.append(f"{where}: {', '.join(bad)}: {FROM_ROOT}")
+            elif not reason.strip() or re.sub(r"\s", "", reason).lower() == PLACEHOLDER:
                 problems.append(f"{where}: needs a reason after the sections, as in '{NAMED}'")
             else:
                 for t in targets:
@@ -416,7 +468,7 @@ def trailers(targets: list[str]) -> list[str]:
         file, _, id = t.partition("#")
         if id not in ids.setdefault(file, []):
             ids[file].append(id)
-    return [f"Docs-Unaffected: {file}#{', #'.join(names)}: <reason>" for file, names in ids.items()]
+    return [f"Docs-Unaffected: {file}#{', #'.join(names)}: {PLACEHOLDER}" for file, names in ids.items()]
 
 
 # -- Checks ------------------------------------------------------------
@@ -432,7 +484,7 @@ def check(root: Path, base: str | None) -> tuple[list[str], list[str], list[str]
     def page(path: str) -> Page | None:
         if path not in pages:
             file = root / path
-            pages[path] = parse_page(file.read_text(errors="replace"), path) if file.is_file() else None
+            pages[path] = parse_page(read(file), path) if file.is_file() else None
         return pages[path]
 
     for path in files(root, DOCS):
@@ -441,7 +493,7 @@ def check(root: Path, base: str | None) -> tuple[list[str], list[str], list[str]
         warnings += p.warnings
     regions: dict[str, list[Region]] = {}
     for path in files(root, CODE):
-        text = (root / path).read_text(errors="replace")
+        text = read(root / path)
         if "docs:" not in text:
             continue
         found, ps, ws = parse_regions(text, path)
@@ -495,19 +547,13 @@ def check(root: Path, base: str | None) -> tuple[list[str], list[str], list[str]
                 if changed.touches(path, side, r.start, r.end):
                     key = (path, tuple(r.targets))
                     touched.setdefault(key, f"{path}:{r.start}-{r.end}" + (" (before the change)" if side == "old" else ""))
-    named = {target for _, targets in touched for target in targets}
-    waived, ps = waivers(git(root, "log", "--format=%h%x00%B%x1e", f"{merge_base}..HEAD"))
+    waived, ps = waivers(git(root, "log", WAIVER_LOG, f"{merge_base}..HEAD"))
     problems += ps
     for target, commit in waived.items():
-        if target in named:
-            continue
         file, _, id = target.partition("#")
         p = page(file)
         if p is None or id not in p.sections:
             problems.append(f"commit {commit}: Docs-Unaffected: {target}: no section with that id")
-        else:
-            problems.append(f"commit {commit}: Docs-Unaffected: {target}: no region naming it changed; "
-                            "drop the waiver")
     unreviewed = []
     flagged: list[str] = []
     for (path, targets), where in touched.items():

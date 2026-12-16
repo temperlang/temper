@@ -132,6 +132,8 @@ expect("unclosed region", len(parse_regions("// docs: if-change(docs/a.md#b)\nfn
 expect("same page", parse_regions("// docs: if-change(docs/a.md#b, #c, docs/d.md#e, #f)\nx\n// docs: end\n", "x.rs")[0][0].targets,
        ["docs/a.md#b", "docs/a.md#c", "docs/d.md#e", "docs/d.md#f"])
 expect("same page needs a page first", len(parse_regions("// docs: if-change(#b)\nx\n// docs: end\n", "x.rs")[1]), 2)
+for bad in ("./docs/a.md#b", "docs/../docs/a.md#b", "docs//a.md#b", "/docs/a.md#b"):
+    expect(f"{bad}, not from the root", len(parse_regions(f"// docs: if-change({bad}, #c)\nx\n// docs: end\n", "x.rs")[1]), 1)
 expect("end without if", len(parse_regions("// docs: end\n", "x.rs")[1]), 1)
 expect("no sections", len(parse_regions("// docs: if-change()\nfn f() {}\n// docs: end\n", "x.rs")[1]), 1)
 expect("old form", len(parse_regions("// docs: if-change\nfn f() {}\n// docs: then-change(docs/a.md#b)\n", "x.rs")[1]), 2)
@@ -167,6 +169,9 @@ expect("misindented next-if-change", len(parse_regions(
 expect("unbalanced before next-if-change", len(parse_regions(
     "if a {\n    // docs: if-change(docs/a.md#b)\n    f();\n} else {\n    // docs: next-if-change(docs/a.md#c)\n"
     "    g();\n}\n// docs: end\n", "x.rs")[1]), 2)
+expect("only \\n ends a line, as in git", [(r.start, r.end) for r in parse_regions(
+    "f(\"\u2028\x85\x0c\");\r\n// docs: if-change(docs/a.md#b)\r\nx\r\n// docs: end\r\n", "x.rs")[0]], [(2, 4)])
+expect("in docs too", parse_page("\u2028\n## <a id=\"x\"></a>X\n", "p.md").sections["x"].start, 2)
 _, _, warnings = parse_regions("// docs: if-change(docs/a.md#b)\n" + "x\n" * 200 + "// docs: end\n", "x.rs")
 expect("large region warned of", len(warnings), 1)
 
@@ -175,6 +180,9 @@ expect("large region warned of", len(warnings), 1)
 with tempfile.TemporaryDirectory() as tmp:
     root = repo(tmp)
     expect("clean tree", run(root, None), (0, 0, 0))
+    (root / "docs/README.md").write_text('# Docs\n\n## <a id="Bad"></a>A\n')
+    expect("anchors at the top of docs/ are checked", run(root, None), (1, 0, 0))
+    (root / "docs/README.md").unlink()
     edit(root, "crates/lex/src/lex.rs", "#string-escapes", "#escapes")
     expect("no such section", run(root, None), (1, 0, 0))
     edit(root, "crates/lex/src/lex.rs", "docs/syntax.md#escapes", "docs/nope.md#escapes")
@@ -349,8 +357,44 @@ with tempfile.TemporaryDirectory() as tmp:
 
 with tempfile.TemporaryDirectory() as tmp:
     root = chained(tmp)
-    waive(root, f"Docs-Unaffected: {ESCAPES}:", f"Docs-Unaffected: {HOLES}", f"Docs-Unaffected: {HOLES}:   ")
-    expect("a reason is required", run(root), (3, 2, 0))
+    # Git trims a trailer's value, so trailing spaces are no reason either.
+    git(root, "commit", "-q", "--allow-empty", "--cleanup=verbatim", "-m",
+        f"Note\n\nDocs-Unaffected: {ESCAPES}:\nDocs-Unaffected: {HOLES}\nDocs-Unaffected: {ESCAPES}, #holes: \t \n")
+    ps = problems(root)
+    expect("a reason is required", (run(root), sum("needs a reason" in p for p in ps)), ((3, 2, 0), 3))
+
+for placeholder in ("<reason>", "<Reason>", "< REASON >"):
+    with tempfile.TemporaryDirectory() as tmp:
+        root = chained(tmp)
+        waive(root, f"Docs-Unaffected: {ESCAPES}, #holes: {placeholder}")
+        expect(f"the placeholder {placeholder} is no reason", run(root), (1, 2, 0))
+
+with tempfile.TemporaryDirectory() as tmp:
+    root = chained(tmp)
+    waive(root, f"Docs-Unaffected: {ESCAPES}, #holes: per review: see https://example.com/a?b=c#d")
+    expect("a reason with colons and a URL", run(root), (0, 0, 0))
+
+with tempfile.TemporaryDirectory() as tmp:
+    root = chained(tmp)
+    waive(root, f"docs-unaffected: {ESCAPES}, #holes: renamed")
+    expect("the key's case doesn't matter, as in git", run(root), (0, 0, 0))
+
+with tempfile.TemporaryDirectory() as tmp:
+    root = chained(tmp)
+    git(root, "commit", "-q", "--allow-empty", "-m", f"Note\n\nDocs-Unaffected: {ESCAPES}, #holes: renamed\n\nMore.")
+    expect("only the final trailer block counts", run(root), (0, 2, 0))
+
+with tempfile.TemporaryDirectory() as tmp:
+    root = chained(tmp)
+    git(root, "commit", "-q", "--allow-empty", "-m",
+        f"Note\n\nTo waive, write:\nDocs-Unaffected: docs/page.md#id: <reason>\n\nDocs-Unaffected: {ESCAPES}, #holes: renamed")
+    expect("a quoted form in the body doesn't count", run(root), (0, 0, 0))
+
+for bad in (f"./{ESCAPES}", "docs/../docs/syntax.md#holes", "docs//syntax.md#holes"):
+    with tempfile.TemporaryDirectory() as tmp:
+        root = chained(tmp)
+        waive(root, f"Docs-Unaffected: {bad}: renamed")
+        expect(f"waiving {bad}, not from the root", run(root), (1, 2, 0))
 
 with tempfile.TemporaryDirectory() as tmp:
     root = chained(tmp)
@@ -370,14 +414,19 @@ with tempfile.TemporaryDirectory() as tmp:
     edit(root, "crates/lex/src/lex.rs", "escapes(2);", "escapes(3);")
     commit(root)
     waive(root, f"Docs-Unaffected: {ESCAPES}, #holes: renamed")
-    ps = problems(root)
-    expect("waiving a section no changed region names", (run(root), len(ps)), ((1, 0, 0), 1))
-    expect("says so", "no region naming it changed" in ps[0], True)
+    expect("waiving a section no changed region names is harmless", run(root), (0, 0, 0))
 
 with tempfile.TemporaryDirectory() as tmp:
     root = repo(tmp)
     waive(root, f"Docs-Unaffected: {ESCAPES}: renamed")
-    expect("a waiver with no code changed", run(root), (1, 0, 0))
+    expect("a waiver with no code changed", run(root), (0, 0, 0))
+
+with tempfile.TemporaryDirectory() as tmp:
+    root = chained(tmp)
+    git(root, "commit", "-q", "--allow-empty", "-m", f"Note\n\nDocs-Unaffected: {ESCAPES}, #holes: renamed")
+    (root / "crates/lex/src/lex.rs").write_text(CHAINED)
+    commit(root, "revert")
+    expect("a waiver, then a revert", run(root), (0, 0, 0))
     expect("waivers aren't checked without a base", run(root, None), (0, 0, 0))
 
 expect("suggested trailers, grouped per page", trailers([ESCAPES, "docs/b.md#x", HOLES, "docs/b.md#y"]),
@@ -451,6 +500,72 @@ with tempfile.TemporaryDirectory() as tmp:
     edit(root, "crates/lex/src/lex.rs", "// docs: if-change(docs/syntax.md#holes)",
          "// docs: if-change(docs/syntax.md#nope)")
     expect("retargeting still checks the section exists", run(root), (1, 0, 0))
+
+MORE = lex("    escapes(2);\n", "    escapes(2);\n    more(1);\n")
+expect("reordering counts", unreviewed(lex("    escapes(2);\n    more(1);\n", "    more(1);\n    escapes(2);\n"), MORE), 1)
+expect("reordering and re-indenting counts",
+       unreviewed(lex("    escapes(2);\n    more(1);\n", "  more(1);\n  escapes(2);\n"), MORE), 1)
+expect("/// and //! doc comments are comments",
+       unreviewed(lex("    escapes(2);\n", "    /// Two.\n    //! Inner.\n    escapes(2);\n")), 0)
+expect("a removed `-- ` line and an added `++ ` one aren't diff headers",
+       unreviewed(lex("    -- x\n", "    ++ y\n"), lex("    escapes(2);\n", "    escapes(2);\n    -- x\n")), 1)
+# A known gap: inside a multi-line string, as of Temper embedded in a raw
+# string, a whole line starting with `//` is taken for a comment.
+expect("a `//` line in a multi-line string is taken for a comment", unreviewed(
+    lex("// keep", "// changed"), lex("    escapes(2);\n", '    escapes(2);\n    let s = r#"\n// keep\n"#;\n')), 0)
+
+with tempfile.TemporaryDirectory() as tmp:
+    root = repo(tmp)
+    git(root, "mv", "crates/lex/src/lex.rs", "crates/lex/src/lexer.rs")
+    commit(root)
+    expect("moving a file flags its regions at both paths", run(root), (0, 2, 0))
+
+with tempfile.TemporaryDirectory() as tmp:
+    root = repo(tmp)
+    (root / "crates/lex/src/lex.rs").write_text(CHAINED)
+    commit(root, "chain")
+    git(root, "branch", "-f", "main")
+    edit(root, "crates/lex/src/lex.rs", "// docs: next-if-change(docs/syntax.md#holes)\nfn holes() {\n    // nest\n"
+         "    nest();\n}\n", "")
+    commit(root)
+    expect("deleting a whole chained region flags it", flagged(root), [HOLES])
+
+with tempfile.TemporaryDirectory() as tmp:
+    root = repo(tmp)
+    lex_rs = root / "crates/lex/src/lex.rs"
+    lex_rs.write_bytes(LEX.replace("\n", "\r\n").encode())
+    commit(root, "crlf")
+    git(root, "branch", "-f", "main")
+    lex_rs.write_bytes(lex_rs.read_bytes().replace(b"    escapes(2);", b"\tescapes(2);"))
+    commit(root)
+    expect("CRLF, re-indented", run(root), (0, 0, 0))
+    lex_rs.write_bytes(lex_rs.read_bytes().replace(b"escapes(2);", b"escapes(3);"))
+    commit(root)
+    expect("CRLF, changed", run(root), (0, 1, 0))
+
+SEPARATORS = lex("fn lex() {}", "fn lex() { \"x\u2028y\u2029z\" }")
+expect("U+2028 and U+2029 above a region, change after it",
+       unreviewed(lex("fn other() {}", "fn other() { 1 }"), SEPARATORS), 0)
+expect("U+2028 and U+2029 above a region, change at its start",
+       unreviewed(lex("fn escape() {", "fn escape(x: u8) {"), SEPARATORS), 1)
+
+with tempfile.TemporaryDirectory() as tmp:
+    root = repo(tmp)
+    git(root, "config", "diff.noprefix", "true")
+    edit(root, "crates/lex/src/lex.rs", "escapes(2);", "escapes(3);")
+    commit(root)
+    expect("diff.noprefix doesn't hide changes", run(root), (0, 1, 0))
+
+with tempfile.TemporaryDirectory() as tmp:
+    root = repo(tmp)
+    (root / "lib/core").mkdir(parents=True)
+    (root / "lib/core/x.temper").write_text("// docs: if-change(docs/syntax.md#holes)\nlet x = 1;\n// docs: end\n")
+    git(root, "add", ".")
+    commit(root, "temper")
+    git(root, "branch", "-f", "main")
+    edit(root, "lib/core/x.temper", "let x", "/** One. */\nlet x")
+    commit(root)
+    expect("a Temper /** */ doc comment counts", run(root), (0, 1, 0))
 
 with tempfile.TemporaryDirectory() as tmp:
     root = repo(tmp)
