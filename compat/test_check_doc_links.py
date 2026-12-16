@@ -46,6 +46,7 @@ fn lex() {}
 // docs: if-change(docs/syntax.md#string-escapes)
 fn escape() {
     // \\n and \\t
+    escapes(2);
 }
 // docs: end
 
@@ -121,7 +122,7 @@ expect("large unmarked section warned of", len(parse_page(big, "p.md").warnings)
 expect("large marked section isn't", parse_page(big + "<!-- docs:end big -->\n", "p.md").warnings, [])
 
 regions, problems, _ = parse_regions(LEX, "lex.rs")
-expect("region", [(r.start, r.end, r.targets) for r in regions], [(3, 7, ["docs/syntax.md#string-escapes"])])
+expect("region", [(r.start, r.end, r.targets) for r in regions], [(3, 8, ["docs/syntax.md#string-escapes"])])
 expect("unclosed region", len(parse_regions("// docs: if-change(docs/a.md#b)\nfn f() {}\n", "x.rs")[1]), 1)
 expect("same page", parse_regions("// docs: if-change(docs/a.md#b, #c, docs/d.md#e, #f)\nx\n// docs: end\n", "x.rs")[0][0].targets,
        ["docs/a.md#b", "docs/a.md#c", "docs/d.md#e", "docs/d.md#f"])
@@ -180,7 +181,7 @@ with tempfile.TemporaryDirectory() as tmp:
     root = repo(tmp)
     edit(root, "crates/lex/src/lex.rs", "fn other() {}", "fn other() { 1 }")
     expect("change outside the region", run(root), (0, 0, 0))
-    edit(root, "crates/lex/src/lex.rs", "// \\n and \\t", "// \\n, \\t, and \\r")
+    edit(root, "crates/lex/src/lex.rs", "escapes(2);", "escapes(3);")
     expect("change in the region, uncommitted", run(root), (0, 1, 0))
     commit(root)
     expect("change in the region", run(root), (0, 1, 0))
@@ -191,7 +192,7 @@ with tempfile.TemporaryDirectory() as tmp:
 
 with tempfile.TemporaryDirectory() as tmp:
     root = repo(tmp)
-    edit(root, "crates/lex/src/lex.rs", "    // \\n and \\t\n", "")
+    edit(root, "crates/lex/src/lex.rs", "    escapes(2);\n", "")
     commit(root)
     expect("deleting from a region counts", run(root), (0, 1, 0))
     git(root, "commit", "-q", "--allow-empty", "-m", "Note\n\nDocs-Unaffected: the comment was stale")
@@ -200,6 +201,7 @@ with tempfile.TemporaryDirectory() as tmp:
 with tempfile.TemporaryDirectory() as tmp:
     root = repo(tmp)
     edit(root, "crates/lex/src/lex.rs", "#string-escapes)", "#string-escapes, docs/syntax.md#holes)")
+    edit(root, "crates/lex/src/lex.rs", "escapes(2);", "escapes(3);")
     edit(root, "docs/syntax.md", "`\\n` and `\\t`", "`\\n` and `\\t`, only")
     commit(root)
     expect("each named section must be touched", run(root), (0, 1, 0))
@@ -221,7 +223,8 @@ with tempfile.TemporaryDirectory() as tmp:
 with tempfile.TemporaryDirectory() as tmp:
     root = repo(tmp)
     edit(root, "crates/lex/src/lex.rs",
-         "// docs: if-change(docs/syntax.md#string-escapes)\nfn escape() {\n    // \\n and \\t\n}\n// docs: end\n\n",
+         "// docs: if-change(docs/syntax.md#string-escapes)\nfn escape() {\n    // \\n and \\t\n    escapes(2);\n}\n"
+         "// docs: end\n\n",
          "")
     commit(root)
     expect("deleting a region with its markers counts", run(root), (0, 1, 0))
@@ -231,7 +234,7 @@ with tempfile.TemporaryDirectory() as tmp:
 with tempfile.TemporaryDirectory() as tmp:
     root = repo(tmp)
     git(root, "switch", "-q", "main")
-    edit(root, "crates/lex/src/lex.rs", "// \\n and \\t", "// changed on main")
+    edit(root, "crates/lex/src/lex.rs", "escapes(2);", "escapes(3);")
     commit(root)
     git(root, "switch", "-q", "change")
     expect("changes on the base since the merge base don't count", run(root), (0, 0, 0))
@@ -242,10 +245,12 @@ fn lex() {}
 // docs: if-change(docs/syntax.md#string-escapes)
 fn escape() {
     // \\n and \\t
+    escapes(2);
 }
 // docs: next-if-change(docs/syntax.md#holes)
 fn holes() {
     // nest
+    nest();
 }
 // docs: end
 """
@@ -256,20 +261,100 @@ with tempfile.TemporaryDirectory() as tmp:
     commit(root, "chain")
     git(root, "branch", "-f", "main")
     expect("chained tree", run(root, None), (0, 0, 0))
-    edit(root, "crates/lex/src/lex.rs", "// nest", "// nest deeply")
+    edit(root, "crates/lex/src/lex.rs", "nest();", "nest(2);")
     commit(root)
     problems, unreviewed, _ = check(root, "main")
     expect("a change in the second region flags only its section",
            [u.split("review ")[1].split(",")[0] for u in unreviewed], ["docs/syntax.md#holes"])
     edit(root, "docs/syntax.md", "Holes nest.", "Holes nest deeply.")
     expect("its section touched", run(root), (0, 0, 0))
-    edit(root, "crates/lex/src/lex.rs", "// \\n and \\t", "// \\n, \\t, and \\r")
+    edit(root, "crates/lex/src/lex.rs", "escapes(2);", "escapes(3);")
     commit(root)
     problems, unreviewed, _ = check(root, "main")
     expect("a change in the first region flags only its section",
            [u.split("review ")[1].split(",")[0] for u in unreviewed], ["docs/syntax.md#string-escapes"])
-    git(root, "commit", "-q", "--allow-empty", "-m", "Note\n\nDocs-Unaffected: comments only")
+    git(root, "commit", "-q", "--allow-empty", "-m", "Note\n\nDocs-Unaffected: renumbered")
     expect("a waiver covers chained regions", run(root), (0, 0, 0))
+
+# -- What counts as a change -------------------------------------------
+# Only code counts: changes in whitespace alone, blank lines, and whole-line
+# `//` comments (markers included) don't.
+
+
+def unreviewed(change, before=None) -> int:
+    """How many unreviewed changes one edit of LEX makes, after another on
+    main."""
+    with tempfile.TemporaryDirectory() as tmp:
+        root = repo(tmp)
+        if before:
+            before(root)
+            commit(root, "before")
+            git(root, "branch", "-f", "main")
+        change(root)
+        commit(root)
+        return run(root)[1]
+
+
+def lex(old: str, new: str):
+    return lambda root: edit(root, "crates/lex/src/lex.rs", old, new)
+
+
+expect("re-indenting", unreviewed(lex("fn escape() {\n    // \\n and \\t\n    escapes(2);\n}",
+                                      "fn escape() {\n        // \\n and \\t\n\tescapes(2);\n}")), 0)
+expect("adding a blank line", unreviewed(lex("    escapes(2);\n", "\n    escapes(2);\n\n")), 0)
+expect("removing a blank line", unreviewed(lex("\\t\n\n", "\\t\n"), lex("    escapes(2);\n", "\n    escapes(2);\n")), 0)
+expect("trailing whitespace", unreviewed(lex("escapes(2);", "escapes(2);  ")), 0)
+expect("whitespace within a line counts", unreviewed(lex("escapes(2);", "escapes( 2 );")), 1)
+expect("re-indenting with a change within a line counts",
+       unreviewed(lex("    escapes(2);\n", "        escapes( 2);\n")), 1)
+expect("adding a comment", unreviewed(lex("    escapes(2);\n", "    // Two of them.\n    escapes(2);\n")), 0)
+expect("editing a comment", unreviewed(lex("// \\n and \\t", "// \\n, \\t, and \\r")), 0)
+expect("removing a comment", unreviewed(lex("    // \\n and \\t\n", "")), 0)
+expect("a trailing comment counts", unreviewed(lex("escapes(2);", "escapes(2); // two")), 1)
+expect("a block comment counts", unreviewed(lex("    escapes(2);\n", "    /* two */\n    escapes(2);\n")), 1)
+expect("code counts", unreviewed(lex("escapes(2);", "escapes(3);")), 1)
+expect("code and whitespace count", unreviewed(lex("    escapes(2);\n", "        escapes(2) + 1;\n")), 1)
+
+with tempfile.TemporaryDirectory() as tmp:
+    root = repo(tmp)
+    edit(root, "crates/lex/src/lex.rs", "escapes(2);", 'escapes("a b");')
+    commit(root, "string")
+    git(root, "branch", "-f", "main")
+    edit(root, "crates/lex/src/lex.rs", '"a b"', '"ab"')
+    commit(root)
+    expect("whitespace in a string counts", run(root), (0, 1, 0))
+expect("moving markers", unreviewed(lex("// docs: end\n\nfn other() {}\n", "\nfn other() {}\n// docs: end\n")), 0)
+expect("retargeting a region", unreviewed(lex("#string-escapes)", "#string-escapes, #holes)")), 0)
+expect("adding a region around code", unreviewed(lex("fn other() {}\n",
+                                                     "// docs: if-change(docs/syntax.md#holes)\nfn other() {}\n"
+                                                     "// docs: end\n")), 0)
+expect("splitting a region with next-if-change", unreviewed(lex(
+    "    escapes(2);\n", "    // docs: next-if-change(docs/syntax.md#holes)\n    escapes(2);\n")), 0)
+
+with tempfile.TemporaryDirectory() as tmp:
+    root = repo(tmp)
+    (root / "crates/lex/src/lex.rs").write_text(CHAINED)
+    commit(root, "chain")
+    git(root, "branch", "-f", "main")
+    edit(root, "crates/lex/src/lex.rs", "// docs: next-if-change(docs/syntax.md#holes)",
+         "// docs: end\n// docs: if-change(docs/syntax.md#holes)")
+    commit(root)
+    expect("unchaining regions", run(root), (0, 0, 0))
+    edit(root, "crates/lex/src/lex.rs", "// docs: if-change(docs/syntax.md#holes)",
+         "// docs: if-change(docs/syntax.md#nope)")
+    expect("retargeting still checks the section exists", run(root), (1, 0, 0))
+
+with tempfile.TemporaryDirectory() as tmp:
+    root = repo(tmp)
+    (root / "lib/core").mkdir(parents=True)
+    (root / "lib/core/x.temper.md").write_text(
+        "# X\n\n    // docs: if-change(docs/syntax.md#holes)\n    let x = 1;\n\nProse.\n\n    // docs: end\n")
+    git(root, "add", ".")
+    commit(root, "literate")
+    git(root, "branch", "-f", "main")
+    edit(root, "lib/core/x.temper.md", "Prose.", "More prose.")
+    commit(root)
+    expect("prose in a literate region still counts", run(root), (0, 1, 0))
 
 for f in failures:
     print(f)

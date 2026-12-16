@@ -202,7 +202,8 @@ jobs:
       # Code marked `// docs: if-change(docs/page.md#id)` … `// docs: end`
       # (or … `// docs: next-if-change(…)`, which ends one and starts the next)
       # names sections that exist, and, on a pull request, changes with
-      # them or has a `Docs-Unaffected:` trailer (RFC 689). A pull
+      # them or has a `Docs-Unaffected:` trailer (RFC 689); blank lines,
+      # re-indents, and whole-line comments don't count. A pull
       # request's checkout is its merge commit, whose first parent is the
       # base; its own commits are fetched for their trailers.
       - name: Code-to-docs links

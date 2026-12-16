@@ -154,7 +154,12 @@ Each region still names its own sections, and the last needs its
 `docs: end`.
 
 On a pull request, CI fails if a region changed and one of its
-sections didn't, saying which to review. If the change doesn't affect
+sections didn't, saying which to review. Only code counts as a change:
+blank lines, re-indented lines, and whole-line `//` comments don't, so
+neither does moving or retargeting markers (whose sections must still
+exist). Whitespace within a line does count, as do a comment after code
+on its line, a `/* */` block, and in literate Temper, prose. Re-indenting
+inside a multi-line string isn't caught. If the change doesn't affect
 what the docs say, as for most refactorings, add a trailer to any of
 the pull request's commits, with the reason:
 

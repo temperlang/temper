@@ -39,6 +39,11 @@ also checks the changes since REV's merge base with the working tree: a
 change that touches a region must touch each section it names, unless a
 commit since then has a `Docs-Unaffected: <reason>` trailer, as for a
 refactoring that changes nothing the docs say. Docs may change alone.
+Blank lines don't count, nor lines a change only re-indents (alike but for
+leading and trailing whitespace, so indentation within a multi-line string
+is missed), nor in code whole-line `//` comments, markers included, so
+moving or retargeting markers needs no review. Whitespace within a line,
+and a trailing or `/* */` comment, counts.
 
 Warns of a docs section without an end marker longer than DOC_LINES lines,
 and of a code region longer than CODE_LINES, since a large region fires on
@@ -301,23 +306,54 @@ class Changes:
         return any(a <= end and b >= start for a, b in spans)
 
 
+def counts(path: str, text: str) -> bool:
+    """Whether a changed line can change behavior or docs: not blank, and
+    in code not a whole-line `//` comment (markers included)."""
+    return bool(text) and not (is_code(path) and text.startswith("//"))
+
+
 def changes(root: Path, base: str) -> Changes:
-    """What changed from `base` to the working tree."""
+    """What changed from `base` to the working tree, ignoring blank lines,
+    whole-line comments in code, and lines a hunk only re-indents."""
     out = git(root, "diff", "-U0", "--no-renames", "--no-color", "--no-ext-diff", base, "--")
     found = Changes()
     old_path = new_path = None
+    old_n = new_n = left = 0  # next line numbers, and lines left in the hunk
+    removed: list[tuple[int, str]] = []
+    added: list[tuple[int, str]] = []
     for line in out.splitlines():
-        if line.startswith("--- "):
+        if left and line[:1] in ("-", "+"):
+            left -= 1
+            if line[0] == "-":
+                removed.append((old_n, line[1:].strip()))
+                old_n += 1
+            else:
+                added.append((new_n, line[1:].strip()))
+                new_n += 1
+            if left:
+                continue
+            # A removed line and an added one alike but for leading and
+            # trailing whitespace cancel out.
+            unmatched = [text for _, text in removed]
+            for n, text in added:
+                if text in unmatched:
+                    unmatched.remove(text)
+                elif new_path and counts(new_path, text):
+                    found.new.setdefault(new_path, []).append((n, n))
+            unmatched_old = [text for _, text in added]
+            for n, text in removed:
+                if text in unmatched_old:
+                    unmatched_old.remove(text)
+                elif old_path and counts(old_path, text):
+                    found.old.setdefault(old_path, []).append((n, n))
+            removed, added = [], []
+        elif line.startswith("--- "):
             old_path = None if line[4:] == "/dev/null" else line[6:]
         elif line.startswith("+++ "):
             new_path = None if line[4:] == "/dev/null" else line[6:]
         elif m := re.match(r"@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@", line):
-            a, b = int(m.group(1)), int(m.group(2) or 1)
-            c, d = int(m.group(3)), int(m.group(4) or 1)
-            if b and old_path:
-                found.old.setdefault(old_path, []).append((a, a + b - 1))
-            if d and new_path:
-                found.new.setdefault(new_path, []).append((c, c + d - 1))
+            old_n, new_n = int(m.group(1)), int(m.group(3))
+            left = int(m.group(2) or 1) + int(m.group(4) or 1)
     return found
 
 
