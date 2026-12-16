@@ -73,7 +73,7 @@ mod help;
 mod repl;
 
 use std::io::{self, Write};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 use std::sync::OnceLock;
 use temper_driver::{NOT_YET, Registry, build, bundle, init, run, test_run};
@@ -190,6 +190,7 @@ struct Flags {
     prod: bool,
     no_test: bool,
     version: Option<String>,
+    readmes: Vec<String>,
     clean: bool,
     verbose: bool,
     log: LogFormat,
@@ -209,7 +210,7 @@ struct Flags {
 
 /// Each option: its long name, its short one if any, and whether it
 /// takes a value.
-const OPTIONS: [(&str, Option<&str>, bool); 24] = [
+const OPTIONS: [(&str, Option<&str>, bool); 25] = [
     ("std", None, true),
     ("workroot", Some("w"), true),
     ("ignorefile", Some("ign"), true),
@@ -220,6 +221,7 @@ const OPTIONS: [(&str, Option<&str>, bool); 24] = [
     ("prod", None, false),
     ("no-test", None, false),
     ("version", None, true),
+    ("readme", None, true),
     ("clean", None, false),
     ("verbose", Some("v"), false),
     ("logformat", None, true),
@@ -297,6 +299,7 @@ fn parse(command: &str, args: &[String], allowed: &[&str], positional: usize) ->
             "prompt" => once(&mut flags.prompt)?,
             "color" => once(&mut flags.color)?,
             "exec-before" => flags.exec.push(value),
+            "readme" => flags.readmes.push(value),
             "backend" => {
                 if !flags.backends.contains(&value) {
                     flags.backends.push(value);
@@ -436,6 +439,7 @@ fn build_command(args: &[String]) -> u8 {
         log: flags.log,
         hints: flags.verbose,
         clean: flags.clean,
+        keep: None,
     };
     let mut out = io::BufWriter::new(io::stdout().lock());
     let built = build::build(
@@ -514,6 +518,7 @@ fn test_command(args: &[String]) -> u8 {
         log: flags.log,
         hints: flags.verbose,
         clean: flags.clean,
+        keep: None,
     };
     let json = flags.log == LogFormat::Json;
     let several = chosen.len() > 1;
@@ -568,6 +573,7 @@ fn bundle_command(args: &[String]) -> u8 {
         "workroot",
         "library",
         "version",
+        "readme",
         "backend",
         "output-directory",
         "prod",
@@ -592,12 +598,14 @@ fn bundle_command(args: &[String]) -> u8 {
     };
     let sources = flags.sources();
     let root = flags.root(&sources, ".");
+    let readmes: Vec<PathBuf> = flags.readmes.iter().map(PathBuf::from).collect();
     let request = bundle::Request {
         library: flags.library.as_deref(),
         version: flags.version.as_deref(),
         backends: &chosen,
         test: !flags.no_test,
         prod: flags.prod,
+        readmes: &readmes,
         out_dir: Path::new(flags.output.as_deref().unwrap_or(".")),
         log: flags.log,
     };
@@ -711,6 +719,7 @@ fn run_library(args: &[String]) -> u8 {
         log: flags.log,
         hints: flags.verbose,
         clean: flags.clean,
+        keep: None,
     };
     let mut out = io::stdout();
     let ok = run::run(

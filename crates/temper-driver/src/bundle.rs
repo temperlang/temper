@@ -1,36 +1,38 @@
 //! `temper bundle`: a library's published bundle (temperlang/rfcs,
 //! `rfcs/719-library-bundles`; the format is [`temper_bundle`]'s).
 //!
-//! - **Source** is what's committed at `HEAD`, read from git, not the
-//!   checkout, so neither uncommitted edits nor a checkout's line-ending
-//!   conversion get in; less what `.temperignore` files in it skip.
-//!   Symbolic links and submodules inside a library are refused, as a
-//!   bundle can't hold them.
-//! - **The library and those it uses,** directly or not, are copied,
-//!   each from its own commit, into a fresh work root; others in the work
-//!   root aren't, so their problems don't stop it.  Only the bundled
-//!   library goes in the bundle.  Its source is its git repository's
-//!   files, where the repository is in the work root and holds no other
-//!   library, so its README and licenses are there; or else its root's.
-//! - **Tests, then a build:** unless told not to, the library's tests run
-//!   on each backend in one fresh work root, and only if they pass is a
-//!   second made and built, which is what's bundled, so nothing tests
-//!   wrote can be.
+//! - **The build is the authority.**  The bundle is a `temper build` of
+//!   the work root that keeps what it read and wrote: the snapshot is the
+//!   files its scan read for the library and the libraries it uses, as it
+//!   read them ([`build::Built::read`]), so what `.temperignore` skips
+//!   isn't there; and the translations are the text it wrote
+//!   ([`build::Built::kept`]), not files read back, so nothing that
+//!   touches `temper.out` afterwards, the tests included, changes the
+//!   bundle.
+//! - **Tests first:** unless told not to, the library's tests run on each
+//!   backend before the build.  Only its own results count, and those of
+//!   the libraries it uses, so another library's problems in the work
+//!   root don't stop it.
+//! - **READMEs** are given, not found: one about a whole project may be
+//!   outside every library, and isn't the library's source.  Each goes in
+//!   `readmes/` by its file name, so `README.md` and `README.ja.md` can
+//!   sit side by side.
+//! - **Git** only names the commit checked out; the snapshot's digest
+//!   says what was built either way.
 //! - **`prod`** asks for a production build (RFC 685), which doesn't
 //!   exist yet, so for now it changes nothing.
 
-use crate::build;
+use crate::build::{self, error_count};
 use crate::test_run::test_backend;
 use std::collections::BTreeMap;
-use std::io::{self, Write};
+use std::io::Write;
 use std::path::{Path, PathBuf};
-use std::process::{Command, Stdio};
-use temper_bundle::{Bundle, File, Files, sha256_hex};
-use temper_frontend::ignore::{IgnoreFile, ignored};
+use std::process::Command;
+use temper_bundle::{Bundle, Files, UNVERSIONED, is_semver, sha256_hex};
 use temper_frontend::interp::TEST_FUEL;
 use temper_frontend::library_tests::TestOptions;
 use temper_frontend::log::LogFormat;
-use temper_frontend::project::{LibrarySources, find_libraries};
+use temper_frontend::project::{CONFIG_FILE, LibrarySources, find_libraries};
 use temper_frontend::sources::Sources;
 use temper_os::path::slashed;
 use temper_tmpl::Backend;
@@ -38,7 +40,7 @@ use temper_tmpl::Backend;
 /// What to bundle, and how.
 pub struct Request<'a> {
     /// The library, by name; or else the one holding the current
-    /// directory, or the only one.
+    /// directory, or the only one under it.
     pub library: Option<&'a str>,
     /// Its version, in place of its config's.
     pub version: Option<&'a str>,
@@ -47,6 +49,8 @@ pub struct Request<'a> {
     pub test: bool,
     /// A production build, when there is one (RFC 685).
     pub prod: bool,
+    /// READMEs to include, as given on the command line.
+    pub readmes: &'a [PathBuf],
     /// Where the bundle goes.
     pub out_dir: &'a Path,
     pub log: LogFormat,
@@ -71,79 +75,23 @@ pub fn bundle(
     let libraries = find_libraries(sources, root, &classes);
     let library = chosen(&libraries, request.library)?;
     let name = library.config.name.clone();
-    let version = match request.version {
-        Some(v) => v.to_string(),
-        // `0.0.0` means none, as builds take it (temper_tmpl::version_or_default).
-        None => match library.config.get("version") {
-            None | Some("0.0.0") => temper_bundle::UNVERSIONED.to_string(),
-            Some(v) => v.to_string(),
-        },
+    let config = format!("{}/{CONFIG_FILE}", library.root);
+    let version = match (request.version, library.config.get("version")) {
+        (Some(v), _) if !is_semver(v) => {
+            return Err(format!("--version {v} isn't a semantic version"));
+        }
+        (Some(v), _) => v.to_string(),
+        (None, None) => UNVERSIONED.to_string(),
+        (None, Some(v)) if !is_semver(v) => {
+            return Err(format!(
+                "{config}: {name}'s version, {v}, isn't a semantic version"
+            ));
+        }
+        (None, Some(v)) => v.to_string(),
     };
-    if !temper_bundle::is_semver(&version) {
-        return Err(format!("{version:?} isn't a semantic version"));
-    }
-    let root = slashed(root);
-    // The libraries it uses, directly or not, learned from a build of the
-    // checkout's libraries to a scratch directory, saying nothing, as
-    // others' problems aren't the bundle's; only those are copied, so
-    // that others don't change what's built or tested.
-    let used = {
-        let scan = Scratch::new("scan")?;
-        let options = build::Options {
-            out_dir: Some(&scan.path),
-            ..build_options(request)
-        };
-        let backends = &request.backends[..request.backends.len().min(1)];
-        let built = build::build(
-            sources,
-            &root,
-            backends,
-            options,
-            &mut io::sink(),
-            &mut io::sink(),
-        );
-        let uses = built.map(|b| b.uses).unwrap_or_default();
-        let mut used = vec![name.clone()];
-        let mut i = 0;
-        while let Some(next) = used.get(i).cloned() {
-            for (_, direct) in uses.iter().filter(|(l, _)| *l == next) {
-                for u in direct {
-                    if !used.contains(u) {
-                        used.push(u.clone());
-                    }
-                }
-            }
-            i += 1;
-        }
-        used
-    };
-    // Each of those libraries' committed files, by its path under the
-    // work root.
-    let mut committed: Vec<(String, Files)> = Vec::new();
-    let mut at = String::new();
-    for l in libraries.iter().filter(|l| used.contains(&l.config.name)) {
-        let dir = source_dir(l, &libraries, &root)?;
-        let path = under(&root, &dir);
-        if l.root == library.root {
-            at = path.clone();
-        }
-        if !committed.iter().any(|(p, _)| *p == path) {
-            committed.push((path, committed_files(Path::new(&dir))?));
-        }
-    }
-    let commit = git_text(Path::new(&library.root), &["rev-parse", "HEAD"])?;
-    let time = git_text(
-        Path::new(&library.root),
-        &["show", "-s", "--format=%ct", "HEAD"],
-    )?;
-    let time: u64 = time
-        .parse()
-        .map_err(|_| format!("git gave {time:?} as HEAD's time"))?;
+    let readmes = readmes(request.readmes)?;
 
     if request.test {
-        let scratch = Scratch::new("test")?;
-        scratch.fill(&committed)?;
-        let root = scratch.root();
         let options = TestOptions {
             verbose: false,
             library: Some(&name),
@@ -153,69 +101,70 @@ pub fn bundle(
             config_classes: classes.clone(),
         };
         for &backend in request.backends {
-            let passed = test_backend(
-                sources,
-                &root,
-                backend,
-                &options,
-                build_options(request),
-                out,
-                err,
-            );
-            match passed {
-                Some((true, _)) => {}
-                Some((false, tally)) => {
-                    return Err(format!(
-                        "{name}'s tests on {}: {}",
-                        backend.name,
-                        tally.summary()
-                    ));
-                }
-                None => return Err(format!("{name}'s tests on {} didn't run", backend.name)),
+            let for_build = build_options(request, None);
+            let tested = test_backend(sources, root, backend, &options, for_build, out, err);
+            let Some((_, tally)) = tested else {
+                return Err(format!("{name}'s tests on {} didn't run", backend.name));
+            };
+            // Its own tests' results, whatever other libraries' problems.
+            if tally.failed > 0 || tally.not_run > 0 {
+                return Err(format!(
+                    "{name}'s tests on {}: {}",
+                    backend.name,
+                    tally.summary()
+                ));
             }
         }
     }
 
-    let scratch = Scratch::new("build")?;
-    scratch.fill(&committed)?;
-    let root = scratch.root();
-    let built = build::build(
-        sources,
-        &root,
-        request.backends,
-        build_options(request),
-        out,
-        err,
-    )
-    .ok_or_else(|| format!("nothing under {root} to build"))?;
-    if let Some((_, n)) = built.errors.iter().find(|(l, _)| *l == name) {
-        return Err(format!("{name} has {n} errors"));
-    }
-    let mut outputs = BTreeMap::new();
-    for (l, backend, result) in &built.results {
-        if *l != name {
-            continue;
+    let options = build_options(request, Some(&name));
+    let built = build::build(sources, root, request.backends, options, out, err)
+        .ok_or_else(|| format!("nothing under {root} to build"))?;
+    // It, and the libraries it uses, built without errors.
+    for used in uses(&built.uses, &name) {
+        if let Some((_, n)) = built.errors.iter().find(|(l, _)| *l == used) {
+            return Err(format!("{used} has {}", error_count(*n)));
         }
+    }
+    for (_, backend, result) in built.results.iter().filter(|(l, ..)| *l == name) {
         result
             .as_ref()
             .map_err(|why| format!("{name}: {backend}: {why}"))?;
-        let dir = scratch.path.join("temper.out").join(backend).join(&name);
-        outputs.insert(backend.to_string(), files_under(&dir)?);
     }
+    // What it and the libraries it uses were built from, by their paths
+    // under the work root.
+    let used = uses(&built.uses, &name);
+    let mut snapshot = Files::new();
+    let work_root = absolute(root);
+    for (_, at, files) in built.read.iter().filter(|(l, ..)| used.contains(l)) {
+        let at = absolute(at);
+        let under = (at.strip_prefix(&work_root))
+            .map(|rest| rest.trim_start_matches('/'))
+            .ok_or_else(|| format!("{at} isn't under the work root, {work_root}"))?;
+        for (path, bytes) in files {
+            let path = match under {
+                "" => path.clone(),
+                under => format!("{under}/{path}"),
+            };
+            snapshot.insert(path, bytes.clone());
+        }
+    }
+    if !built.read.iter().any(|(l, ..)| *l == name) {
+        return Err(format!("{name} wasn't built"));
+    }
+    let outputs: BTreeMap<String, Files> = (built.kept.into_iter())
+        .map(|(backend, files)| (backend.to_string(), files))
+        .collect();
     if outputs.is_empty() {
         return Err(format!("no translation of {name} was built"));
     }
-    let source = (committed.into_iter())
-        .find(|(path, _)| *path == at)
-        .map(|(_, files)| files)
-        .unwrap_or_default();
     let bundle = Bundle {
-        name,
         version,
-        commit,
-        time,
-        source,
+        snapshot,
+        git_head: git_head(&library.root),
+        readmes,
         outputs,
+        name,
     };
     let bytes = bundle.tarball().map_err(|p| p.0)?;
     std::fs::create_dir_all(request.out_dir)
@@ -228,16 +177,58 @@ pub fn bundle(
     })
 }
 
-/// The build's options: plain, since a bundle is built afresh.
-fn build_options(request: &Request) -> build::Options<'static> {
+/// The READMEs' texts by their file names; or why they can't be read, or
+/// two share a name.
+fn readmes(paths: &[PathBuf]) -> Result<Files, String> {
+    let mut readmes = Files::new();
+    let mut from: BTreeMap<String, &Path> = BTreeMap::new();
+    for path in paths {
+        let shown = slashed(&path.to_string_lossy());
+        let name = (path.file_name())
+            .and_then(|n| n.to_str())
+            .ok_or_else(|| format!("--readme {shown} has no file name"))?
+            .to_string();
+        let bytes = std::fs::read(path).map_err(|e| format!("--readme {shown}: {e}"))?;
+        if let Some(other) = from.insert(name.clone(), path) {
+            let other = slashed(&other.to_string_lossy());
+            return Err(format!(
+                "--readme {other} and {shown} are both named {name}"
+            ));
+        }
+        readmes.insert(name, bytes);
+    }
+    Ok(readmes)
+}
+
+/// The build's options: plain, keeping `keep`'s output.
+fn build_options<'a>(request: &Request, keep: Option<&'a str>) -> build::Options<'a> {
     build::Options {
         log: request.log,
+        keep,
         ..build::Options::default()
     }
 }
 
-/// The library asked for, the one holding the current directory, or the
-/// only one.
+/// The library and those it uses, directly or not, by name.
+fn uses(uses: &[(String, Vec<String>)], name: &str) -> Vec<String> {
+    let mut all = vec![name.to_string()];
+    let mut i = 0;
+    while let Some(next) = all.get(i).cloned() {
+        for (_, direct) in uses.iter().filter(|(l, _)| *l == next) {
+            for used in direct {
+                if !all.contains(used) {
+                    all.push(used.clone());
+                }
+            }
+        }
+        i += 1;
+    }
+    all
+}
+
+/// The library asked for; or the one holding the current directory, or
+/// else the only one under it, as from a repository whose library is in
+/// its `src`; or the only one.
 fn chosen<'a>(
     libraries: &'a [LibrarySources],
     name: Option<&str>,
@@ -247,26 +238,21 @@ fn chosen<'a>(
             .find(|l| l.config.name == name)
             .ok_or_else(|| format!("no library named {name}"));
     }
-    let here = std::env::current_dir().map(|d| absolute(&d.to_string_lossy()));
-    if let Ok(here) = here {
-        let holding = (libraries.iter())
-            .map(|l| (absolute(&l.root), l))
-            .filter(|(r, _)| {
-                here == *r
-                    || here
-                        .strip_prefix(r.as_str())
-                        .is_some_and(|s| s.starts_with('/'))
-            })
+    let inside =
+        |dir: &str, of: &str| dir == of || dir.strip_prefix(of).is_some_and(|s| s.starts_with('/'));
+    if let Ok(here) = std::env::current_dir() {
+        let here = absolute(&here.to_string_lossy());
+        let roots: Vec<(String, &LibrarySources)> =
+            libraries.iter().map(|l| (absolute(&l.root), l)).collect();
+        let holding = (roots.iter())
+            .filter(|(r, _)| inside(&here, r))
             .max_by_key(|(r, _)| r.len());
         if let Some((_, l)) = holding {
             return Ok(l);
         }
-        // Or the only one under it, as from a repository whose library
-        // is in its `src`.
-        let below: Vec<&LibrarySources> = (libraries.iter())
-            .filter(|l| {
-                (absolute(&l.root).strip_prefix(here.as_str())).is_some_and(|s| s.starts_with('/'))
-            })
+        let below: Vec<&LibrarySources> = (roots.iter())
+            .filter(|(r, _)| inside(r, &here))
+            .map(|(_, l)| *l)
             .collect();
         if let [only] = below[..] {
             return Ok(only);
@@ -279,255 +265,21 @@ fn chosen<'a>(
     }
 }
 
-/// Where a library's source is: its git repository's top, where that's
-/// in the work root and holds no other library, so the bundle has its
-/// README and licenses; or else its own root.
-fn source_dir(
-    library: &LibrarySources,
-    all: &[LibrarySources],
-    root: &str,
-) -> Result<String, String> {
-    let top = git_text(Path::new(&library.root), &["rev-parse", "--show-toplevel"])?;
-    let (top, root) = (slashed(&top), absolute(root));
-    let inside =
-        |dir: &str, of: &str| dir == of || dir.strip_prefix(of).is_some_and(|s| s.starts_with('/'));
-    let alone = (all.iter())
-        .filter(|l| l.root != library.root)
-        .all(|l| !inside(&absolute(&l.root), &top));
-    if inside(&top, &root) && top != root && alone {
-        Ok(top)
-    } else {
-        Ok(library.root.clone())
-    }
-}
-
-/// A library's root's path under the work root, `/`-separated, or `""`
-/// for the work root itself.
-fn under(root: &str, library: &str) -> String {
-    let (root, library) = (absolute(root), absolute(library));
-    match library.strip_prefix(root.trim_end_matches('/')) {
-        Some(rest) => rest.trim_start_matches('/').to_string(),
-        None => library.trim_start_matches('/').to_string(),
-    }
-}
-
-/// A path made absolute, without `..` or symbolic links, `/`-separated,
-/// so paths from git and from the work root compare.
+/// A path made absolute, without `..` or symbolic links, `/`-separated.
 fn absolute(path: &str) -> String {
     let path = std::fs::canonicalize(path).unwrap_or_else(|_| PathBuf::from(path));
     slashed(&path.to_string_lossy())
 }
 
-/// git's output, trimmed, run in `dir`.
-fn git_text(dir: &Path, args: &[&str]) -> Result<String, String> {
-    let bytes = git(dir, args, None)?;
-    String::from_utf8(bytes)
-        .map(|s| s.trim().to_string())
-        .map_err(|_| format!("git {} gave non-UTF-8 output", args.join(" ")))
-}
-
-/// git's output, run in `dir`, with `input`.
-fn git(dir: &Path, args: &[&str], input: Option<&[u8]>) -> Result<Vec<u8>, String> {
-    let mut child = Command::new("git")
-        .arg("-C")
-        .arg(dir)
-        .args(args)
-        .stdin(if input.is_some() {
-            Stdio::piped()
-        } else {
-            Stdio::null()
-        })
-        .stdout(Stdio::piped())
-        .stderr(Stdio::piped())
-        .spawn()
-        .map_err(|e| format!("running git: {e}"))?;
-    // Written from a thread, so a large output can't block it.
-    let writer = input.zip(child.stdin.take()).map(|(input, mut stdin)| {
-        let input = input.to_vec();
-        std::thread::spawn(move || stdin.write_all(&input))
-    });
-    let output = child
-        .wait_with_output()
-        .map_err(|e| format!("running git: {e}"))?;
-    if let Some(writer) = writer {
-        let _ = writer.join();
-    }
-    if !output.status.success() {
-        let why = String::from_utf8_lossy(&output.stderr);
-        return Err(format!(
-            "{}: git {}: {}",
-            dir.display(),
-            args.join(" "),
-            why.trim()
-        ));
-    }
-    Ok(output.stdout)
-}
-
-/// The files committed at `HEAD` under a library's root, by their paths
-/// from it, less what its `.temperignore` files skip.
-fn committed_files(library: &Path) -> Result<Files, String> {
-    // `HEAD:./` names the tree of the directory git runs in.
-    let listing = git(library, &["ls-tree", "-r", "-z", "HEAD:./"], None)?;
-    let mut entries = Vec::new();
-    for record in listing.split(|&b| b == 0).filter(|r| !r.is_empty()) {
-        let text = std::str::from_utf8(record)
-            .map_err(|_| format!("{}: a file's name isn't UTF-8", library.display()))?;
-        let (meta, path) = text
-            .split_once('\t')
-            .ok_or_else(|| format!("git ls-tree gave {text:?}"))?;
-        let mut meta = meta.split(' ');
-        let (mode, kind, id) = (meta.next(), meta.next(), meta.next());
-        let (Some(mode), Some(kind), Some(id)) = (mode, kind, id) else {
-            return Err(format!("git ls-tree gave {text:?}"));
-        };
-        if mode == "120000" {
-            return Err(format!(
-                "{}: {path} is a symbolic link, which bundles can't hold",
-                library.display()
-            ));
-        }
-        if kind != "blob" {
-            return Err(format!(
-                "{}: {path} is a {kind}, such as a submodule, which bundles can't hold",
-                library.display()
-            ));
-        }
-        entries.push((path.to_string(), id.to_string(), mode == "100755"));
-    }
-    let mut input = String::new();
-    for (_, id, _) in &entries {
-        input.push_str(id);
-        input.push('\n');
-    }
-    let blobs = git(library, &["cat-file", "--batch"], Some(input.as_bytes()))?;
-    let mut rest = blobs.as_slice();
-    let mut files = Files::new();
-    for (path, id, executable) in entries {
-        let newline = (rest.iter().position(|&b| b == b'\n'))
-            .ok_or_else(|| "git cat-file's output ended early".to_string())?;
-        let header = String::from_utf8_lossy(&rest[..newline]).into_owned();
-        let size: usize = (header.strip_prefix(&format!("{id} blob ")))
-            .and_then(|s| s.parse().ok())
-            .ok_or_else(|| format!("git cat-file gave {header:?} for {path}"))?;
-        let start = newline + 1;
-        let bytes = rest
-            .get(start..start + size)
-            .ok_or_else(|| "git cat-file's output ended early".to_string())?;
-        files.insert(
-            path,
-            File {
-                bytes: bytes.to_vec(),
-                executable,
-            },
-        );
-        // Each blob is followed by a newline.
-        rest = rest.get(start + size + 1..).unwrap_or_default();
-    }
-    Ok(without_ignored(files))
-}
-
-/// The files less what the `.temperignore` files among them skip, read
-/// as `.gitignore`s are.  As in git, nothing under a skipped directory
-/// is kept.
-fn without_ignored(files: Files) -> Files {
-    let mut rules = Vec::new();
-    // Shallower files first, as their rules give way to deeper ones'.
-    let mut ignore_files: Vec<&String> = (files.keys())
-        .filter(|p| *p == ".temperignore" || p.ends_with("/.temperignore"))
-        .collect();
-    ignore_files.sort_by_key(|p| (p.matches('/').count(), p.as_str()));
-    for path in ignore_files {
-        let dir = path.rsplit_once('/').map_or("", |(d, _)| d);
-        let text = String::from_utf8_lossy(&files[path].bytes);
-        rules.push(IgnoreFile::parse(&text, dir, ""));
-    }
-    if rules.is_empty() {
-        return files;
-    }
-    let skipped = |path: &str| {
-        let mut dirs = path.match_indices('/').map(|(i, _)| &path[..i]);
-        dirs.any(|d| ignored(&rules, d, true)) || ignored(&rules, path, false)
-    };
-    files.into_iter().filter(|(p, _)| !skipped(p)).collect()
-}
-
-/// Every file under `dir`, by its path from it; a symbolic link is an
-/// error.
-fn files_under(dir: &Path) -> Result<Files, String> {
-    let mut files = Files::new();
-    let mut pending = vec![(dir.to_path_buf(), String::new())];
-    while let Some((at, prefix)) = pending.pop() {
-        let entries = std::fs::read_dir(&at).map_err(|e| format!("{}: {e}", at.display()))?;
-        for entry in entries {
-            let entry = entry.map_err(|e| format!("{}: {e}", at.display()))?;
-            let kind = entry
-                .file_type()
-                .map_err(|e| format!("{}: {e}", entry.path().display()))?;
-            let name = entry
-                .file_name()
-                .into_string()
-                .map_err(|n| format!("{}: {n:?} isn't UTF-8", at.display()))?;
-            let path = format!("{prefix}{name}");
-            if kind.is_symlink() {
-                return Err(format!(
-                    "{}: a symbolic link, which bundles can't hold",
-                    entry.path().display()
-                ));
-            } else if kind.is_dir() {
-                pending.push((entry.path(), format!("{path}/")));
-            } else {
-                let bytes = std::fs::read(entry.path())
-                    .map_err(|e| format!("{}: {e}", entry.path().display()))?;
-                files.insert(path, File::new(bytes));
-            }
-        }
-    }
-    Ok(files)
-}
-
-/// A fresh work root, removed when done with.
-struct Scratch {
-    path: PathBuf,
-}
-
-impl Scratch {
-    fn new(what: &str) -> Result<Scratch, String> {
-        use std::sync::atomic::{AtomicUsize, Ordering};
-        static COUNT: AtomicUsize = AtomicUsize::new(0);
-        let n = COUNT.fetch_add(1, Ordering::Relaxed);
-        let name = format!("temper-bundle-{}-{what}-{n}", std::process::id());
-        let path = std::env::temp_dir().join(name);
-        let _ = std::fs::remove_dir_all(&path);
-        std::fs::create_dir_all(&path).map_err(|e| format!("{}: {e}", path.display()))?;
-        Ok(Scratch { path })
-    }
-
-    fn root(&self) -> String {
-        slashed(&self.path.to_string_lossy())
-    }
-
-    /// Writes each library's files at its path.
-    fn fill(&self, libraries: &[(String, Files)]) -> Result<(), String> {
-        for (at, files) in libraries {
-            for (name, file) in files {
-                let path = self.path.join(at).join(name);
-                if let Some(parent) = path.parent() {
-                    std::fs::create_dir_all(parent)
-                        .map_err(|e| format!("{}: {e}", parent.display()))?;
-                }
-                std::fs::write(&path, &file.bytes)
-                    .map_err(|e| format!("{}: {e}", path.display()))?;
-            }
-        }
-        Ok(())
-    }
-}
-
-impl Drop for Scratch {
-    fn drop(&mut self) {
-        let _ = std::fs::remove_dir_all(&self.path);
-    }
+/// The Git commit checked out where the library is, if it's in a Git
+/// repository.
+fn git_head(dir: &str) -> Option<String> {
+    let output = Command::new("git")
+        .args(["-C", dir, "rev-parse", "HEAD"])
+        .output()
+        .ok()?;
+    let text = String::from_utf8(output.stdout).ok()?;
+    output.status.success().then(|| text.trim().to_string())
 }
 
 #[cfg(test)]
@@ -535,41 +287,30 @@ mod tests {
     use super::*;
 
     #[test]
-    fn temperignore_skips_files_and_directories() {
-        let mut files = Files::new();
-        for p in [
-            ".temperignore",
-            "a.md",
-            "notes/x.md",
-            "src/b.temper.md",
-            "src/scratch.tmp",
-            "sub/.temperignore",
-            "sub/keep.md",
-            "sub/drop.md",
-        ] {
-            files.insert(p.into(), File::new(Vec::new()));
-        }
-        files.insert(
-            ".temperignore".into(),
-            File::new(b"notes/\n*.tmp\n".to_vec()),
-        );
-        files.insert("sub/.temperignore".into(), File::new(b"drop.md\n".to_vec()));
-        let kept: Vec<String> = without_ignored(files).into_keys().collect();
-        assert_eq!(
-            kept,
-            [
-                ".temperignore",
-                "a.md",
-                "src/b.temper.md",
-                "sub/.temperignore",
-                "sub/keep.md"
-            ]
-        );
+    fn uses_directly_or_not() {
+        let direct = [
+            ("a".to_string(), vec!["b".to_string()]),
+            ("b".to_string(), vec!["c".to_string()]),
+            ("d".to_string(), vec!["a".to_string()]),
+        ];
+        assert_eq!(uses(&direct, "a"), ["a", "b", "c"]);
     }
 
     #[test]
-    fn paths_under_the_root() {
-        assert_eq!(under("/w", "/w/lib/a"), "lib/a");
-        assert_eq!(under("/w/", "/w"), "");
+    fn readmes_by_file_name() {
+        let dir = std::env::temp_dir().join(format!("readmes-{}", std::process::id()));
+        std::fs::create_dir_all(dir.join("docs")).unwrap();
+        std::fs::write(dir.join("README.md"), "en").unwrap();
+        std::fs::write(dir.join("docs/README.ja.md"), "ja").unwrap();
+        std::fs::write(dir.join("docs/README.md"), "again").unwrap();
+        let got = readmes(&[dir.join("README.md"), dir.join("docs/README.ja.md")]).unwrap();
+        assert_eq!(
+            got.keys().collect::<Vec<_>>(),
+            ["README.ja.md", "README.md"]
+        );
+        let twice = readmes(&[dir.join("README.md"), dir.join("docs/README.md")]);
+        assert!(twice.unwrap_err().contains("are both named README.md"));
+        assert!(readmes(&[dir.join("missing.md")]).is_err());
+        std::fs::remove_dir_all(dir).unwrap();
     }
 }

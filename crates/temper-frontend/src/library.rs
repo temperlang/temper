@@ -935,6 +935,10 @@ pub struct Library {
     /// they're reached through a symbolic link
     /// ([`crate::project::load_imports`]).
     pub linked_imports: Vec<String>,
+    /// The library's own source files, each by its path and with its text
+    /// as read, in the order read ([`crate::project::load_library`]), for
+    /// a digest of what was built from; not the modules it imports.
+    pub own_files: Vec<(String, String)>,
     /// A module, by its directory, whose relative imports resolve from
     /// another directory: the REPL's inputs', from the current one.
     pub relative_from: Option<(String, String)>,

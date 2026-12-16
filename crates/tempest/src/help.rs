@@ -4,7 +4,7 @@
 
 /// Each command, alphabetically, with its line in `temper help`, and
 /// whether tempest has it yet.
-pub const COMMANDS: [(&str, &str, bool); 15] = [
+pub const COMMANDS: &[(&str, &str, bool)] = &[
     (
         "build",
         "Brings Temper libraries under the work root up to date.",
@@ -163,11 +163,12 @@ pub fn command(name: &str) -> Option<String> {
             "usage: temper bundle [OPTION]...\n\
              \n\
              Makes NAME-VERSION.tar.gz, a library's bundle for publishing: its\n\
-             source as committed at HEAD and its translation for each backend,\n\
-             with each file's SHA-256 and each part's dirHash in .tempermeta.\n\
-             The library and those it uses are copied, as committed, to a fresh\n\
-             directory, where its tests run on each backend; if they pass,\n\
-             they're copied to another and built, and that's bundled.\n\
+             translation for each backend; in workroot-snapshot, the files the\n\
+             build read for it and the libraries it uses; in readmes, any\n\
+             READMEs given; and in .tempermeta,\n\
+             each file's SHA-256, dirHashes, and the Git commit checked out. Its\n\
+             tests run on each backend first, then the work root is built, and\n\
+             what that build read and wrote is bundled.\n\
              It prints the bundle's SHA-256 and path.\n\
              \n\
              Options:\n\
@@ -178,6 +179,10 @@ pub fn command(name: &str) -> Option<String> {
              \x20   --version VERSION\n\
              \x20           Its semantic version, instead of its config's, or\n\
              \x20           0.0.0-unversioned where its config gives none.\n\
+             \x20   --readme FILE\n\
+             \x20           A README for the bundle's readmes directory, under\n\
+             \x20           its file name, as README.md or README.ja.md. May be\n\
+             \x20           given more than once, as for one per language.\n\
              {BACKEND}\
              \x20           Defaults to csharp, java, js, lua, py, and rust.\n\
              \x20   -o, --output-directory DIR\n\
