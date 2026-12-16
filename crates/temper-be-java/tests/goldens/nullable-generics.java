@@ -47,9 +47,9 @@ public final class NullableGenericsGlobal {
 
     static {
         Console console = Core.getConsole(Logger.getLogger("nullable_generics"));
-        List<@Nullable String> strings = Core.<@Nullable String>listOf(null, "b");
-        List<@Nullable String> noStrings = Core.<@Nullable String>listOf();
-        List<@Nullable Integer> ints = Core.<@Nullable Integer>listOf(null, 2);
+        List<String> strings = List.<String>of("a", "b");
+        List<String> noStrings = List.<String>of();
+        List<Integer> ints = List.<Integer>of(1, 2);
         @Nullable String a = firstOrNull(strings);
         @Nullable String b = firstOrNull(noStrings);
         @Nullable Integer c = firstOrNull(ints);
@@ -60,11 +60,11 @@ public final class NullableGenericsGlobal {
         String t = (subject2 == null ? -1 : subject2) + " ";
         @Nullable Integer subject3 = firstOrNull(List.<Integer>of(3));
         console.log(t + (subject3 == null ? -1 : subject3));
-        Slot<@Nullable String> slot = new Slot<@Nullable String>(null);
+        Slot<String> slot = new Slot<String>("s");
         console.log((slot.kept(true) == null) + " " + (slot.kept(false) == null));
-        @Nullable String subject4 = new Slot<@Nullable String>("s").kept(true);
+        @Nullable String subject4 = new Slot<String>("s").kept(true);
         console.log(subject4 == null ? "none" : subject4);
-        List<@Nullable Named> nameds = Core.<@Nullable Named>listOf((Named) null);
+        List<Named> nameds = List.<Named>of(new Named("m"));
         List<Named> noNameds = List.<Named>of();
         @Nullable Named n = firstOrNull(List.<Named>of(new Named("n")));
         String t2 = (firstOrNull(nameds) == null) + " " + (firstOrNull(noNameds) == null) + " ";
@@ -73,16 +73,9 @@ public final class NullableGenericsGlobal {
         @Nullable Named subject7 = firstOrNull(noNameds);
         @Nullable String subject6 = subject7 == null ? null : subject7.name;
         console.log(subject6 == null ? "none" : subject6);
-        @Nullable String none = null;
-        @Nullable String subject8 = NullableGenericsGlobal.<@Nullable String>withDefault("a", none);
-        console.log(subject8 == null ? "null" : subject8);
-        @Nullable String subject9 = withDefault("a", "b");
-        console.log(subject9 == null ? "null" : subject9);
-        @Nullable String subject10 = withDefault("a");
-        console.log(subject10 == null ? "null" : subject10);
-        @Nullable Integer subject11 = withDefault(1, null);
-        console.log(Integer.toString(subject11 == null ? -1 : subject11));
-        console.log(withDefault("c") + " " + withDefault(4, 5));
+        console.log(withDefault("a", "b"));
+        console.log(withDefault("a"));
+        console.log(withDefault(1) + " " + withDefault("c") + " " + withDefault(4, 5));
         Entry<Integer, @Nullable Named> halfThree = halfNamed(3);
         Entry<Integer, @Nullable Named> halfMade = halfNamed(9);
         console.log(halfThree.getKey() + " " + (halfThree.getValue() == null) + " " + (halfMade.getValue() == null));

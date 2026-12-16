@@ -27,7 +27,7 @@ type parameter's name to start with `T`, so the others aren't exported).
 The log is what the interpreter gives.
 
     export let identity<T>(x: T): T { x }
-    export let isPresent<T>(x: T?): Boolean { x != null }
+    export let isPresent<T extends AnyValue>(x: T?): Boolean { x != null }
     let pairOf<A, B>(a: A, b: B): Pair<A, B> { new Pair(a, b) }
     export let single<T>(x: T): List<T> { [x] }
     export let nothing<T>(): List<T> { [] }

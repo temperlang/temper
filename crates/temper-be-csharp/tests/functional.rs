@@ -485,28 +485,29 @@ fn missing_host_code() {
 }
 
 /// A type parameter's `T?` inside a type argument or a function type, `T`
-/// unconstrained, at a call that gives it something C# writes otherwise
-/// (`Pair<Int, AnyValue?>`, `List<Int?>`, `Mapper<Int?, Int>`): not yet,
-/// naming the workaround, where C#'s compiler would fail, since the
-/// callee's `T?` is `Optional<T>` (notes/kotlin-differences.md). Still
-/// fine: a generic caller's own unconstrained `B?`, which is
-/// `Optional<B>` on both sides, and a result read at once, which C#
-/// never names.
+/// bounded only by `AnyValue`, at a call that gives it something C#
+/// writes otherwise (`Pair<Int, AnyValue?>`, `List<Int?>`,
+/// `Mapper<Int?, Int>`): not yet, naming the workaround, where C#'s
+/// compiler would fail, since the callee's `T?` is `Optional<T>`
+/// (notes/kotlin-differences.md). Still fine: a generic caller's own such
+/// `B?`, which is `Optional<B>` on both sides, and a result read at once,
+/// which C# never names.
 #[test]
 fn nested_nullable_type_args() {
-    let half = "let halfPair<A, B>(a: A): Pair<A, B?> { new Pair<A, B?>(a, null) }\n";
+    let half =
+        "let halfPair<A, B extends AnyValue>(a: A): Pair<A, B?> { new Pair<A, B?>(a, null) }\n";
     let bad = [
         format!("{half}let half = halfPair<Int>(8);\nconsole.log(half.key.toString());\n"),
         "class Named(public name: String) {}\n\
-         let listOf<T>(x: T?): List<T?> { [x] }\n\
+         let listOf<T extends AnyValue>(x: T?): List<T?> { [x] }\n\
          let ls = listOf<Named>(null);\nconsole.log(ls.length.toString());\n"
             .into(),
-        "let each<T>(x: T?, f: Mapper<T?, Int>): Int { f(x) }\n\
+        "let each<T extends AnyValue>(x: T?, f: Mapper<T?, Int>): Int { f(x) }\n\
          let n = each<Int>(1, fn (y: Int?): Int { y ?? 0 });\nconsole.log(n.toString());\n"
             .into(),
     ];
     let fine = format!(
-        "{half}export let relay<A, B>(a: A): Pair<A, B?> {{ halfPair<A, B>(a) }}\n\
+        "{half}export let relay<A, B extends AnyValue>(a: A): Pair<A, B?> {{ halfPair<A, B>(a) }}\n\
          console.log(halfPair<Int>(8).key.toString());\n"
     );
     kit::with_stack(move || {

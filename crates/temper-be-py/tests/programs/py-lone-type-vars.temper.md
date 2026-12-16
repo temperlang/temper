@@ -9,7 +9,7 @@ rule ignored there; and a result of just `T`, which mypy also reports,
 says `# type: ignore[type-var]`, which pyright reads too.
 
     export let emptyOf<T>(): List<T> { [] }
-    export let nothing<T>(): T? { null }
+    export let nothing<T extends AnyValue>(): T? { null }
     export let failing<T>(): T throws Bubble { bubble() }
     let halved<A, B>(a: A): Pair<A, List<B>> { new Pair<A, List<B>>(a, []) }
 

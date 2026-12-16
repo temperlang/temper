@@ -203,3 +203,16 @@ error `S`#1: No @json decoration on [N] which is a sub-type of @json type S
 error `S`#1: Ambiguous @json: decoder for sealed type S cannot distinguish [A, B]
 error `N(public y: Int) extends S`: Type N must implement encodeToJson from S.  Maybe add `public encodeToJson(other: JsonProducer): Boolean`
 error before `@json class E(public x: Int) {`: No member decodeFromJson in E
+
+=== OrNullJsonAdapter takes non-nullable types only
+// `core-std-bounds`: `OrNullJsonAdapter<T extends AnyValue>` writes `T?`,
+// so it binds only non-nullable types, as `@json`'s adapters bind it.
+let { JsonAdapter, OrNullJsonAdapter } = import("std/json");
+let ok(a: JsonAdapter<String>): JsonAdapter<String?> { new OrNullJsonAdapter<String>(a) }
+let bad(a: JsonAdapter<String?>): Void { new OrNullJsonAdapter<String?>(a); }
+@json class C(public i: Int?) {}
+let adapter = C.jsonAdapter();
+console.log("made");
+--- settled
+error `new OrNullJsonAdapter<String?>(a)`: <T extends AnyValue> is non-nullable and can't bind String?; pass a String, or declare <T extends AnyValue?>
+log made

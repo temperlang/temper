@@ -1197,7 +1197,8 @@ Failed: Cannot bubble from a function without Bubble in its return type
 // A type parameter's value is checked as its bound's, all that's known of
 // it at run time, so `x is Dog` for `T extends Animal` is a downcast,
 // where Kotlin Temper says the types are unrelated; and a check can't
-// introduce a type argument, which erasure leaves no way to check.
+// introduce a type argument, which erasure leaves no way to check. An
+// agnostic formal's value can't be checked at all (`agnostic-values`).
 interface Animal {}
 class Dog extends Animal {}
 class Cat {}
@@ -1325,11 +1326,12 @@ console.log(pet(new Dog()));
       (Block (If (Call is x~18 Dog) (Block "dog") (Block "other")))))
   (Call (Call . console \log) (Call pet (Call new Dog)))
   #void)
-error `x is Int`: Types marked @mayDowncastTo(false) cannot be targeted with is or as runtime type checks because they may not be distinct on all backends: <[Int32]> from T
+error `x is Dog`#3: Can't check a T's type with is or as, as T may be nullable; declare <T extends AnyValue> or <T extends AnyValue?>
+error `x is Int`: Can't check a T's type with is or as, as T may be nullable; declare <T extends AnyValue> or <T extends AnyValue?>
 error `x is Cat`: Unrelated types cannot be targeted with is or as runtime type checks: <[Cat]> from T
 hint `x is Animal`: Unnecessary type check to Animal from expression with type T which is a subtype
 error `x as Dog`: Cannot bubble from a function without Bubble in its return type
-hint `x is T`: Unnecessary type check to T from expression with type T which is a subtype
+error `x is T`: Can't check a T's type with is or as, as T may be nullable; declare <T extends AnyValue> or <T extends AnyValue?>
 error `x is List<Int>`#1: Types marked @mayDowncastTo(false) cannot be targeted with is or as runtime type checks because they may not be distinct on all backends: <[List<Int32>]> from AnyValue
 error `x is Box<Int>`: Type arguments cannot be introduced with is or as runtime type checks, because a type argument's run-time type can't be checked: <[Box<Int32>]> from AnyValue
 error `x is Box<String>?`: Type arguments cannot be introduced with is or as runtime type checks, because a type argument's run-time type can't be checked: <[Box<String>]> from AnyValue

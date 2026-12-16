@@ -5,13 +5,13 @@ pub(crate) fn init() -> temper_core::Result<()> {
     static INIT_ONCE: OnceLock<temper_core::Result<()>> = OnceLock::new();
     INIT_ONCE
         .get_or_init(|| {
-            let strings: temper_core::List<Option<Arc<String>>> =
-                Arc::new(vec![None, Some(Arc::new("b".to_string()))]);
-            let no_strings: temper_core::List<Option<Arc<String>>> = Arc::new(vec![]);
-            let ints: temper_core::List<Option<i32>> = Arc::new(vec![None, Some(2)]);
-            let a = first_or_null(strings.clone()).flatten();
-            let b = first_or_null(no_strings.clone()).flatten();
-            let c = first_or_null(ints.clone()).flatten();
+            let strings: temper_core::List<Arc<String>> =
+                Arc::new(vec![Arc::new("a".to_string()), Arc::new("b".to_string())]);
+            let no_strings: temper_core::List<Arc<String>> = Arc::new(vec![]);
+            let ints: temper_core::List<i32> = Arc::new(vec![1, 2]);
+            let a = first_or_null(strings.clone());
+            let b = first_or_null(no_strings.clone());
+            let c = first_or_null(ints.clone());
             println!("{} {} {}", a.is_none(), b.is_none(), c.is_none());
             println!("{}", {
                 let subject = first_or_null(Arc::new(vec![Arc::new("x".to_string())]));
@@ -22,7 +22,7 @@ pub(crate) fn init() -> temper_core::Result<()> {
             println!(
                 "{} {}",
                 {
-                    let subject2 = first_or_null(temper_core::listed::slice(&ints, 1, 2)).flatten();
+                    let subject2 = first_or_null(temper_core::listed::slice(&ints, 1, 2));
                     subject2.unwrap_or(-1)
                 },
                 {
@@ -30,26 +30,24 @@ pub(crate) fn init() -> temper_core::Result<()> {
                     subject3.unwrap_or(-1)
                 }
             );
-            let slot: Slot<Option<Arc<String>>> = Slot::new(None);
+            let slot: Slot<Arc<String>> = Slot::new(Arc::new("s".to_string()));
             println!(
                 "{} {}",
-                slot.kept(true).flatten().is_none(),
-                slot.kept(false).flatten().is_none()
+                slot.kept(true).is_none(),
+                slot.kept(false).is_none()
             );
             println!("{}", {
-                let subject4 = Slot::new(Some(Arc::new("s".to_string())))
-                    .kept(true)
-                    .flatten();
+                let subject4 = Slot::new(Arc::new("s".to_string())).kept(true);
                 subject4
                     .clone()
                     .unwrap_or_else(|| Arc::new("none".to_string()))
             });
-            let nameds: temper_core::List<Option<Named>> = Arc::new(vec![None]);
+            let nameds: temper_core::List<Named> = Arc::new(vec![Named::new("m")]);
             let no_nameds: temper_core::List<Named> = Arc::new(vec![]);
             let n = first_or_null(Arc::new(vec![Named::new("n")]));
             println!(
                 "{} {} {}",
-                first_or_null(nameds.clone()).flatten().is_none(),
+                first_or_null(nameds.clone()).is_none(),
                 first_or_null(no_nameds.clone()).is_none(),
                 {
                     let subject5 = n.as_ref().map(|n| n.0.name.clone());
@@ -67,35 +65,14 @@ pub(crate) fn init() -> temper_core::Result<()> {
                     .clone()
                     .unwrap_or_else(|| Arc::new("none".to_string()))
             });
-            let none = None;
-            println!("{}", {
-                let subject8 =
-                    with_default(Some(Arc::new("a".to_string())), none.clone().map(Some));
-                subject8
-                    .clone()
-                    .unwrap_or_else(|| Arc::new("null".to_string()))
-            });
-            println!("{}", {
-                let subject9 = with_default(
-                    Some(Arc::new("a".to_string())),
-                    Some(Some(Arc::new("b".to_string()))),
-                );
-                subject9
-                    .clone()
-                    .unwrap_or_else(|| Arc::new("null".to_string()))
-            });
-            println!("{}", {
-                let subject10 = with_default(Some(Arc::new("a".to_string())), None);
-                subject10
-                    .clone()
-                    .unwrap_or_else(|| Arc::new("null".to_string()))
-            });
-            println!("{}", {
-                let subject11 = with_default::<Option<i32>>(Some(1), None);
-                subject11.unwrap_or(-1)
-            });
             println!(
-                "{} {}",
+                "{}",
+                with_default(Arc::new("a".to_string()), Some(Arc::new("b".to_string())))
+            );
+            println!("{}", with_default(Arc::new("a".to_string()), None));
+            println!(
+                "{} {} {}",
+                with_default(1, None),
                 with_default(Arc::new("c".to_string()), None),
                 with_default(4, Some(5))
             );

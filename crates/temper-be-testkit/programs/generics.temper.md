@@ -47,7 +47,7 @@ binding a type parameter. The log is what the interpreter gives.
     // is not yet in C# for an unconstrained `B`: C#'s inline cases.)
     let halfPair<A, B>(a: A): Pair<A, List<B>> { new Pair<A, List<B>>(a, []) }
     // A `null` argument doesn't tell Rust `T`, so it's spelled out.
-    let opt<T>(x: T?): T? { x }
+    let opt<T extends AnyValue>(x: T?): T? { x }
     // A trailing block after type arguments, all or leading ones, takes
     // its parameters' types from them, placed before `scale`.
     let scaled<T>(x: T, f: Mapper<T, Int>, scale: Int = 1): Int { f(x) * scale }

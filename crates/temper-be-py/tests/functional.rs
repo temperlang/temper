@@ -79,10 +79,10 @@ const PROGRAMS: [&str; 21] = [
     "json-adapters",
     "reach",
     "nullable-generics",
-    "generic-null-checks",
     "core-numbers",
     "callback-changes",
     "generic-references",
+    "flat-options",
 ];
 
 fn cases() -> Vec<Case> {

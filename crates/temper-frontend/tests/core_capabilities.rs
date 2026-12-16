@@ -280,6 +280,25 @@ const OTHERS: &[(&str, &[&str])] = &[
         "class Int32 {}\nlet f(x: AnyValue): Boolean { x is Int32 }",
         &[],
     ),
+    // Core's callback roles' results, `Promise`'s and `PromiseBuilder`'s
+    // `R`, and generators' `YIELD` are agnostic (`core-std-bounds`), so
+    // they bind nullable types; `AnyValue` itself is non-nullable
+    // (`no-implicit-bound`).
+    (
+        "let m: Mapper<Int, String?> = fn (i: Int): String? { null };\n\
+         let a: Accumulator<String?, Int> = fn (s: String?, i: Int): String? { s };\n\
+         let s: Supplier<String?> = fn (): String? { null };\n\
+         let e: EntryMapper<String, Int, Int?> = fn (k: String, v: Int): Int? { null };\n\
+         let p: Promise<String?> = new PromiseBuilder<String?>().promise;\n\
+         let d: DoneResult<String?> = doneResult<String?>();",
+        &[],
+    ),
+    (
+        "let f<T extends AnyValue>(x: T): T { x }\nlet g(): Void { f<String?>(null); }",
+        &[
+            "<T extends AnyValue> is non-nullable and can't bind String?; pass a String, or declare <T extends AnyValue?>",
+        ],
+    ),
     ("class Empty {}\nlet e = new Empty();", &[]),
     ("interface Empty {}\nclass C extends Empty {}", &[]),
 ];

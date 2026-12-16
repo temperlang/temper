@@ -197,3 +197,18 @@ module gen#0 {
 }
 --- problems
 T4 @13: type argument Stage#2 isn't within S#4's bound Scene#1
+
+=== a type parameter's T? only where T is non-nullable (T5)
+tmpl 1 model 1 library gen 0.1.0
+
+module gen#0 {
+  export interface Scene#1 {}
+
+  fn agnostic#2<T#3>(x#4: T#3?): Void {}
+
+  fn bounded#5<U#6 extends Scene#1>(x#7: U#6?): Void {}
+
+  init {}
+}
+--- problems
+T5 #4: T#3? wraps T#3, which may be nullable; only a non-nullable type parameter's type takes ?

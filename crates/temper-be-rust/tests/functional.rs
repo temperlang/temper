@@ -154,9 +154,6 @@ fn cases() -> Vec<Case> {
     ]
     .concat();
     let mut cases = kit::cases_with("rust", &kit::PROGRAMS, &tests);
-    // Null checks on a bare type parameter's value, which Rust refuses
-    // (`refuses_type_param_null_checks`).
-    cases.retain(|c| c.key != "generic-null-checks");
     // A library named a Rust keyword (`regex/match`'s `match`), which
     // cargo refuses as a package's name, by its key (`regex-match`).
     for case in &mut cases {
@@ -328,8 +325,9 @@ fn goldens() {
 
 /// A null check of a bare type parameter's value, `x == null` for `x:
 /// T`, which Rust can't make, as `T` may be bound to an `Option` or not,
-/// fails to translate, saying where, where it was always false; the
-/// shared `generic-null-checks` program has such checks.
+/// fails to translate, saying where, where it was always false. The
+/// frontend rejects such checks too (RFC 684's `null-checks`), so this
+/// is a backstop.
 #[test]
 fn refuses_type_param_null_checks() {
     let texts = [

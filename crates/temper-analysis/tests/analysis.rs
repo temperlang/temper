@@ -102,7 +102,7 @@ let take(s: String?): String { s ?? "none" }
 let give(c: Boolean): Int? { if (c) { 1 } else { null } }
 let back(): String? { return null }
 let id<T>(x: T): T { x }
-let or<T>(x: T?, d: T): T { x ?? d }
+let or<T extends AnyValue>(x: T?, d: T): T { x ?? d }
 let n: Int? = null;
 var m: Int? = 1;
 m = null;

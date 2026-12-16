@@ -160,7 +160,7 @@ let take(s: String?): String { s ?? "none" }
 let give(c: Boolean): Int? { if (c) { 1 } else { null } }
 let back(): String? { return null }
 let id<T>(x: T): T { x }
-let or<T>(x: T?, d: T): T { x ?? d }
+let or<T extends AnyValue>(x: T?, d: T): T { x ?? d }
 let n: Int? = null;
 var m: Int? = 1;
 m = null;
@@ -192,7 +192,7 @@ console.log("${xs[1] == null} ${ys[0] == null} ${b.v == null} ${g ?? "g"} ${or(n
   (Let
     ^or
     (Fn
-      (TypeParam ^T~2)
+      (TypeParam ^T~2 AnyValue)
       (Let ^x~2 (Call ? T~2))
       (Let ^d T~2)
       T~2
@@ -327,7 +327,7 @@ error `null`#2: null where an Int32 is wanted
 error `if (b == 1) { null } else { null }`: null where an Int32 is wanted
 error `null`#5: Actual arguments do not match signature: (Int32, Int32) -> Int32 expected [Int32, Int32], but got [Int32?, Int32]
 error `null`#10: Expected value of type Boolean not null
-error `null`#11: Actual arguments do not match signature: <listT extends AnyValue>(listT) -> List<listT> expected [Int32], but got [Int32?]
+error `null`#11: Actual arguments do not match signature: <listT>(listT) -> List<listT> expected [Int32], but got [Int32?]
 error `null`#12: null where an Int32 is wanted
 error `null.length`: No member length in null
 Failed: Actual arguments do not match signature: (Int32, Int32) -> Int32 expected [Int32, Int32], but got [Int32?, Int32]
@@ -1181,8 +1181,11 @@ error `u`#2: Cannot assign to T from U
 error `b`#2: Cannot assign to Box<String> from Box<Int32>
 error `x`#2: Cannot assign to Int32 from T
 error `x`#4: Cannot assign to T from Int32
+error `T?`#1: T? isn't allowed, as T may itself be nullable; declare <T extends AnyValue> to use T?
 error `null`: null where a T is wanted
+error `T?`#2: T? isn't allowed, as T may itself be nullable; declare <T extends AnyValue> to use T?
 error `x`#9: Cannot assign to T from T?
+error `x`#11: A T can't be used as AnyValue, as T may or may not be nullable; declare <T extends AnyValue> or <T extends AnyValue?>
 error `x`#13: Cannot assign to U from T
 error `x`#15: Cannot assign to List<Int32> from List<T>
 error `x`#17: Cannot assign to Void from T
@@ -1207,7 +1210,7 @@ let id<T>(x: T): T { x }
 let pair<T>(a: T, b: T): T { a }
 let wrap<T>(x: T): List<T> { [x] }
 let pick<T extends Animal>(x: T): T { x }
-let opt<T>(x: T?): T { x orelse panic() }
+let opt<T extends AnyValue>(x: T?): T { x orelse panic() }
 let both<T, U>(a: T, b: U): U { b }
 let g<T>(x: T, n: Int): T { x }
 let k<T>(xs: List<T>, x: T): T { x }
@@ -1257,7 +1260,7 @@ console.log(id(1).toString());
   (Let
     ^opt
     (Fn
-      (TypeParam ^T~5)
+      (TypeParam ^T~5 AnyValue)
       (Let ^x~4 (Call ? T~5))
       T~5
       (Block (Orelse x~4 (Call panic)))))
@@ -1319,19 +1322,19 @@ console.log(id(1).toString());
 error `x`#8: Cannot assign to T from T?
 error `id(1)`#1: Cannot assign to String from Int32
 error `pair(1, "a")`: T is bound to both Int32 and String, which can't be told apart once joined; give T explicitly
-error `"a"`#3: Actual arguments do not match signature: <T extends AnyValue>(T) -> T expected [Int32], but got [String]
-error `1`#4: Actual arguments do not match signature: <T extends AnyValue>(T) -> List<T> expected [String], but got [Int32]
+error `"a"`#3: Actual arguments do not match signature: <T>(T) -> T expected [Int32], but got [String]
+error `1`#4: Actual arguments do not match signature: <T>(T) -> List<T> expected [String], but got [Int32]
 error `pick(1)`: Type formal <T extends Animal> cannot bind to Int32 which does not fit upper bounds [Animal]
 error `opt(1)`: Cannot assign to String from Int32
 error `both(1, 2)`: Cannot assign to String from Int32
 error `id<Int>(1)`: Cannot assign to String from Int32
 error `id<Int, Int>(1)`: id takes 1 type argument, as id<T>
-error `s`#7: Actual arguments do not match signature: <T extends AnyValue>(T, Int32) -> T expected [Int32, Int32], but got [Int32, String]
-error `g(n)`: No callee matches inputs [Int32] among [<T extends AnyValue>(T, Int32) -> T]
-error `n, s`#2: Actual arguments do not match signature: <T extends AnyValue>(T, Int32) -> T expected [String, Int32], but got [Int32, String]
+error `s`#7: Actual arguments do not match signature: <T>(T, Int32) -> T expected [Int32, Int32], but got [Int32, String]
+error `g(n)`: No callee matches inputs [Int32] among [<T>(T, Int32) -> T]
+error `n, s`#2: Actual arguments do not match signature: <T>(T, Int32) -> T expected [String, Int32], but got [Int32, String]
 error `pick(n)`: Type formal <T extends Animal> cannot bind to Int32 which does not fit upper bounds [Animal]
 error `g(n, 1)`: Cannot assign to String from Int32
-error `s`#9: Actual arguments do not match signature: <T extends AnyValue>(List<T>, T) -> T expected [List<Int32>, Int32], but got [List<Int32>, String]
+error `s`#9: Actual arguments do not match signature: <T>(List<T>, T) -> T expected [List<Int32>, Int32], but got [List<Int32>, String]
 error `k(xs, n)`: Cannot assign to String from Int32
 error `id(id(s))`: Cannot assign to Int32 from String
 error `id<Int>(n)`#1: Cannot assign to String from Int32
@@ -1400,7 +1403,7 @@ console.log("ok");
         #void)))
   (Call (Call . console \log) "ok")
   #void)
-error `fn (x: Int): String { x.toString() }`: Actual arguments do not match signature: <T extends AnyValue, O extends AnyValue>(List<T>, Mapper<T, O>) -> List<O> expected [List<Int32>, Mapper<Int32, Int32>], but got [List<Int32>, (Int32) -> String]
+error `fn (x: Int): String { x.toString() }`: Actual arguments do not match signature: <T, O>(List<T>, Mapper<T, O>) -> List<O> expected [List<Int32>, Mapper<Int32, Int32>], but got [List<Int32>, (Int32) -> String]
 error `pick(1)`: Type formal <T extends Animal> cannot bind to Int32 which does not fit upper bounds [Animal]
 log ok
 
@@ -1536,8 +1539,8 @@ console.log(new Pair2(1, "a").swap().a);
     (Call . console \log)
     (Call . (Call (Call . (Call new Pair2 1 "a") \swap)) \a))
   #void)
-error `1`#3: Actual arguments do not match signature: <T extends AnyValue>(T) -> Box<T> expected [String], but got [Int32]
-error `1`#4: Actual arguments do not match signature: <T extends AnyValue>(T) -> Box<T> expected [String], but got [Int32]
+error `1`#3: Actual arguments do not match signature: <T>(T) -> Box<T> expected [String], but got [Int32]
+error `1`#4: Actual arguments do not match signature: <T>(T) -> Box<T> expected [String], but got [Int32]
 error `b1.item`: Cannot assign to String from Int32
 error `b1.get()`: Cannot assign to String from Int32
 error `"x"`: Expected subtype of Int32, but got String
@@ -1550,9 +1553,9 @@ error `o.first(xs)`: Cannot assign to String from Int32
 error `o.pick(1)`: Type formal <T extends Animal> cannot bind to Int32 which does not fit upper bounds [Animal]
 error `Order.make(1)`: Cannot assign to String from List<Int32>
 error `bx.both(1, 2)`: Cannot assign to String from Int32
-error `"a"`#1: Actual arguments do not match signature: <U extends AnyValue>(Box<Int32>, U, Int32) -> U expected [Box<Int32>, Int32, Int32], but got [Box<Int32>, Int32, String]
-error `"a"`#2: Actual arguments do not match signature: <T extends AnyValue>(Order, T, Int32) -> T expected [Order, Int32, Int32], but got [Order, Int32, String]
-error `o.two(1)`: No callee matches inputs [Order, Int32] among [<T extends AnyValue>(Order, T, Int32) -> T]
+error `"a"`#1: Actual arguments do not match signature: <U>(Box<Int32>, U, Int32) -> U expected [Box<Int32>, Int32, Int32], but got [Box<Int32>, Int32, String]
+error `"a"`#2: Actual arguments do not match signature: <T>(Order, T, Int32) -> T expected [Order, Int32, Int32], but got [Order, Int32, String]
+error `o.two(1)`: No callee matches inputs [Order, Int32] among [<T>(Order, T, Int32) -> T]
 error `o.first<String>(ss)`#2: Cannot assign to Int32 from String
 Failed: Actual arguments do not match signature: <T extends AnyValue>(T) -> Box<T> expected [String], but got [Int32]
 
@@ -1599,12 +1602,12 @@ let f(): Void {
         (Assign d (Call wrap 1))
         (Let ^g (Call <> List Int) (Call wrap \typeArg String "a"))
         #void))))
-error `1`#2: Actual arguments do not match signature: <T extends AnyValue>(T) -> List<T> expected [String], but got [Int32]
-error `1`#3: Actual arguments do not match signature: <T extends AnyValue>(T) -> List<T> expected [String], but got [Int32]
+error `1`#2: Actual arguments do not match signature: <T>(T) -> List<T> expected [String], but got [Int32]
+error `1`#3: Actual arguments do not match signature: <T>(T) -> List<T> expected [String], but got [Int32]
 error `wrap(1)`#4: Expected subtype of List<String>, but got List<Int32>
 error `id(1)`#1: Cannot assign to String from Int32
-error `id(1)`#2: Actual arguments do not match signature: <T extends AnyValue>(T) -> List<T> expected [String], but got [Int32]
-error `1`#7: Actual arguments do not match signature: <T extends AnyValue>(T) -> List<T> expected [String], but got [Int32]
+error `id(1)`#2: Actual arguments do not match signature: <T>(T) -> List<T> expected [String], but got [Int32]
+error `1`#7: Actual arguments do not match signature: <T>(T) -> List<T> expected [String], but got [Int32]
 error `wrap<String>("a")`: Cannot assign to List<Int32> from List<String>
 Failed: Actual arguments do not match signature: <T extends AnyValue>(T) -> List<T> expected [String], but got [Int32]
 
@@ -1763,9 +1766,9 @@ error `s4`#6: Expected subtype of Sup<Int32>, but got Sub4
 error `s`#8: Expected subtype of Sup<Int32>, but got Sub<String>
 error `unwrap(sh)`#3: Cannot assign to Int32 from String
 error `unwrap(gh)`: Cannot assign to Int32 from String
-error `sh`#9: Actual arguments do not match signature: <T extends AnyValue>(Holder<T>) -> List<T> expected [Holder<Int32>], but got [StrHolder]
+error `sh`#9: Actual arguments do not match signature: <T>(Holder<T>) -> List<T> expected [Holder<Int32>], but got [StrHolder]
 error `new Sub<String>()`: Cannot assign to Sup<Int32> from Sub<String>
-error `1`#2: Actual arguments do not match signature: <T extends AnyValue>(T) -> Wrap<T> expected [String], but got [Int32]
+error `1`#2: Actual arguments do not match signature: <T>(T) -> Wrap<T> expected [String], but got [Int32]
 
 === a type parameter no argument binds is checked as its bound
 // As Kotlin Temper's solver binds it, apart from names. Null alone binds
@@ -1782,7 +1785,7 @@ let ap<T>(f: Mapper<T, T>): Int { 1 }
 let two<T>(x: Int, f: Mapper<T, T>): Int { 1 }
 let id<T>(x: T): T { x }
 let pet<T extends Animal>(x: T): T { x }
-let opt<T>(x: T?): T? { x }
+let opt<T extends AnyValue>(x: T?): T? { x }
 let k<T>(xs: List<T>, x: T): T { x }
 let f(n: Int?, ns: List<Int>): Void {
   ap(1);
@@ -1815,7 +1818,11 @@ let f(n: Int?, ns: List<Int>): Void {
   (Let ^pet (Fn (TypeParam ^T~4 Animal) (Let ^x~3 T~4) T~4 (Block x~3)))
   (Let
     ^opt
-    (Fn (TypeParam ^T~5) (Let ^x~4 (Call ? T~5)) (Call ? T~5) (Block x~4)))
+    (Fn
+      (TypeParam ^T~5 AnyValue)
+      (Let ^x~4 (Call ? T~5))
+      (Call ? T~5)
+      (Block x~4)))
   (Let
     ^k
     (Fn
@@ -1844,14 +1851,14 @@ let f(n: Int?, ns: List<Int>): Void {
         (Let ^i (Call k ns null))
         (Call id null)
         #void))))
-error `1`#3: Actual arguments do not match signature: <T extends AnyValue>(Mapper<T, T>) -> Int32 expected [Mapper<AnyValue, AnyValue>], but got [Int32]
-error `2`#1: Actual arguments do not match signature: <T extends AnyValue>(Int32, Mapper<T, T>) -> Int32 expected [Int32, Mapper<AnyValue, AnyValue>], but got [Int32, Int32]
-error `n, 2`: Actual arguments do not match signature: <T extends AnyValue>(Int32, Mapper<T, T>) -> Int32 expected [Int32, Mapper<AnyValue, AnyValue>], but got [Int32?, Int32]
+error `1`#3: Actual arguments do not match signature: <T>(Mapper<T, T>) -> Int32 expected [Mapper<AnyValue, AnyValue>], but got [Int32]
+error `2`#1: Actual arguments do not match signature: <T>(Int32, Mapper<T, T>) -> Int32 expected [Int32, Mapper<AnyValue, AnyValue>], but got [Int32, Int32]
+error `n, 2`: Actual arguments do not match signature: <T>(Int32, Mapper<T, T>) -> Int32 expected [Int32, Mapper<AnyValue, AnyValue>], but got [Int32?, Int32]
 error `null`#6: null where an AnyValue is wanted
 error `null`#7: null where an Animal is wanted
 error `null`#8: null where an Int32 is wanted
 error `null`#9: null where an AnyValue is wanted
-error `null`#11: Actual arguments do not match signature: <T extends AnyValue>(T) -> T expected [Int32], but got [Int32?]
+error `null`#11: Actual arguments do not match signature: <T>(T) -> T expected [Int32], but got [Int32?]
 error `null`#12: null where an Int32 is wanted
 error `null`#13: null where an AnyValue is wanted
 
@@ -1859,7 +1866,7 @@ error `null`#13: null where an AnyValue is wanted
 // As Kotlin Temper reports them, apart from names: `T extends Ord<T>` and
 // core's `K extends MapKey<K>` are checked as `Ord<P>` and `MapKey<P>`,
 // where a `K extends MapKey<K>` of the caller's own fits. A nullable type
-// fits `AnyValue`, as in Kotlin's check. One that nothing at the call
+// fits an agnostic formal (`PromiseBuilder`'s `R`, `same`'s `T`). One that nothing at the call
 // binds can't take its bound, which names it, so the call is "Could not
 // infer type actuals" (o, q), as Kotlin reports it, unless the type
 // wanted binds it (r).
@@ -1895,8 +1902,8 @@ let f(): Void {
   let n = same<Int?>(null);
 }
 // A nullable argument binds a bare type parameter to its nullable type,
-// as Kotlin binds it, so it fits only an `AnyValue` bound: `pick(d)` and
-// `new Pen(d)` are reported as Kotlin reports them, as are `fwdn`'s
+// as Kotlin binds it, so it fits no non-nullable bound
+// (`non-nullable-bindings`): `pick(d)` and `new Pen(d)`, `fwdn`'s
 // `pick(x)` for an `x: T?` and `pick<Dog?>(d)`, while `pick<Dog>(d)`
 // misfits its argument (Kotlin then adds "Expected subtype of Dog, but
 // got Invalid"). `Dog` and `Dog?` bind `T` as `Dog?`. The rest pass, in
@@ -2055,7 +2062,7 @@ let nb(d: Dog?, e: Dog): Void {
         (Let ^u (Call pickBoth e~2 d~2))
         #void))))
 error `none()`#1: Could not infer type actuals for <T extends Ord<T>>() -> List<T> given [] in context unknown
-error `empty()`: Could not infer type actuals for <K extends MapKey<K>, V extends AnyValue>() -> Map<K, V> given [] in context unknown
+error `empty()`: Could not infer type actuals for <K extends MapKey<K>, V>() -> Map<K, V> given [] in context unknown
 error `new Holder<P>(new P(1))`: Type formal <T extends Ord<T>> cannot bind to P which does not fit upper bounds [Ord<T>]
 error `new Holder(new P(2))`: Type formal <T extends Ord<T>> cannot bind to P which does not fit upper bounds [Ord<T>]
 error `least(new P(1), new P(2))`: Type formal <T extends Ord<T>> cannot bind to P which does not fit upper bounds [Ord<T>]
@@ -2063,16 +2070,16 @@ error `new Map<P, String>([])`: Type formal <K extends MapKey<K>> cannot bind to
 error `new MapBuilder<P, String>()`: Type formal <K extends MapKey<K>> cannot bind to P which does not fit upper bounds [MapKey<K>]
 error `new Map([new Pair(new P(1), "a")])`: Type formal <K extends MapKey<K>> cannot bind to P which does not fit upper bounds [MapKey<K>]
 error `new MapBuilder<Int64, String>()`: Type formal <K extends MapKey<K>> cannot bind to Int64 which does not fit upper bounds [MapKey<K>]
-error `pick(x)`#3: Type formal <T extends Animal> cannot bind to T? which does not fit upper bounds [Animal]
-error `pick(d)`#2: Type formal <T extends Animal> cannot bind to Dog? which does not fit upper bounds [Animal]
-error `new Pen(d)`#2: Type formal <T extends Animal> cannot bind to Dog? which does not fit upper bounds [Animal]
+error `pick(x)`#3: <T extends Animal> is non-nullable and can't bind T?; pass a T, or declare <T extends Animal?>
+error `pick(d)`#2: <T extends Animal> is non-nullable and can't bind Dog?; pass a Dog, or declare <T extends Animal?>
+error `new Pen(d)`#2: <T extends Animal> is non-nullable and can't bind Dog?; pass a Dog, or declare <T extends Animal?>
 error `d`#9: Actual arguments do not match signature: <T extends Animal>(T) -> T expected [Dog], but got [Dog?]
 error `d`#10: Actual arguments do not match signature: <T extends Animal>(T) -> Pen<T> expected [Dog], but got [Dog?]
-error `pick<Dog?>(d)`#2: Type formal <T extends Animal> cannot bind to Dog? which does not fit upper bounds [Animal]
-error `pick(d)`#3: Type formal <T extends Animal> cannot bind to Dog? which does not fit upper bounds [Animal]
-error `pick(d)`#4: Type formal <T extends Animal> cannot bind to Dog? which does not fit upper bounds [Animal]
+error `pick<Dog?>(d)`#2: <T extends Animal> is non-nullable and can't bind Dog?; pass a Dog, or declare <T extends Animal?>
+error `pick(d)`#3: <T extends Animal> is non-nullable and can't bind Dog?; pass a Dog, or declare <T extends Animal?>
+error `pick(d)`#4: <T extends Animal> is non-nullable and can't bind Dog?; pass a Dog, or declare <T extends Animal?>
 error `both(d, e)`: Cannot assign to Int32 from Dog?
-error `pickBoth(e, d)`: Type formal <T extends Animal> cannot bind to Dog? which does not fit upper bounds [Animal]
+error `pickBoth(e, d)`: <T extends Animal> is non-nullable and can't bind Dog?; pass a Dog, or declare <T extends Animal?>
 
 === list literals' types, as Kotlin Temper reports them
 // A list literal is a `List` of its elements' common type. The input was
@@ -2247,20 +2254,20 @@ let f(d: Dog, n: Int?): Void {
           (Call list (Call list) (Call list 1)))
         (Call g (Call list 1))
         #void))))
-error `1`#1: Actual arguments do not match signature: <listT extends AnyValue>(listT) -> List<listT> expected [String], but got [Int32]
-error `1`#2: Actual arguments do not match signature: <T extends AnyValue>(T) -> List<T> expected [String], but got [Int32]
-error `1`#3: Actual arguments do not match signature: <listT extends AnyValue>(listT) -> List<listT> expected [String], but got [Int32]
-error `2`#1: Actual arguments do not match signature: <listT extends AnyValue>(listT) -> List<listT> expected [String], but got [Int32]
-error `1, 2`: Actual arguments do not match signature: <listT extends AnyValue>(listT, listT) -> List<listT> expected [String, String], but got [Int32, Int32]
-error `1`#5: Actual arguments do not match signature: <listT extends AnyValue>(listT) -> List<listT> expected [String], but got [Int32]
-error `"a", 2, "b"`: Actual arguments do not match signature: <listT extends AnyValue>(listT, listT, listT) -> List<listT> expected [Int32, Int32, Int32], but got [String, Int32, String]
-error `1`#6: Actual arguments do not match signature: <listT extends AnyValue>(listT, listT) -> List<listT> expected [String, String], but got [Int32, String]
-error `n`#2: Actual arguments do not match signature: <listT extends AnyValue>(listT) -> List<listT> expected [Int32], but got [Int32?]
-error `1`#8: Actual arguments do not match signature: <listT extends AnyValue>(listT) -> List<listT> expected [String], but got [Int32]
-error `[1]`#5: Actual arguments do not match signature: <listT extends AnyValue>(listT, listT) -> List<listT> expected [List<String>, List<String>], but got [List<String>, List<Int32>]
-error `[1]`#6: Actual arguments do not match signature: <listT extends AnyValue>(listT, listT) -> List<listT> expected [List<Animal>, List<Animal>], but got [List<Animal>, List<Int32>]
-error `[1]`#7: Actual arguments do not match signature: <listT extends AnyValue>(listT, listT) -> List<listT> expected [List<String>, List<String>], but got [List<String>, List<Int32>]
-error `1`#12: Actual arguments do not match signature: <listT extends AnyValue>(listT) -> List<listT> expected [String], but got [Int32]
+error `1`#1: Actual arguments do not match signature: <listT>(listT) -> List<listT> expected [String], but got [Int32]
+error `1`#2: Actual arguments do not match signature: <T>(T) -> List<T> expected [String], but got [Int32]
+error `1`#3: Actual arguments do not match signature: <listT>(listT) -> List<listT> expected [String], but got [Int32]
+error `2`#1: Actual arguments do not match signature: <listT>(listT) -> List<listT> expected [String], but got [Int32]
+error `1, 2`: Actual arguments do not match signature: <listT>(listT, listT) -> List<listT> expected [String, String], but got [Int32, Int32]
+error `1`#5: Actual arguments do not match signature: <listT>(listT) -> List<listT> expected [String], but got [Int32]
+error `"a", 2, "b"`: Actual arguments do not match signature: <listT>(listT, listT, listT) -> List<listT> expected [Int32, Int32, Int32], but got [String, Int32, String]
+error `1`#6: Actual arguments do not match signature: <listT>(listT, listT) -> List<listT> expected [String, String], but got [Int32, String]
+error `n`#2: Actual arguments do not match signature: <listT>(listT) -> List<listT> expected [Int32], but got [Int32?]
+error `1`#8: Actual arguments do not match signature: <listT>(listT) -> List<listT> expected [String], but got [Int32]
+error `[1]`#5: Actual arguments do not match signature: <listT>(listT, listT) -> List<listT> expected [List<String>, List<String>], but got [List<String>, List<Int32>]
+error `[1]`#6: Actual arguments do not match signature: <listT>(listT, listT) -> List<listT> expected [List<Animal>, List<Animal>], but got [List<Animal>, List<Int32>]
+error `[1]`#7: Actual arguments do not match signature: <listT>(listT, listT) -> List<listT> expected [List<String>, List<String>], but got [List<String>, List<Int32>]
+error `1`#12: Actual arguments do not match signature: <listT>(listT) -> List<listT> expected [String], but got [Int32]
 
 === function literals typed from the type wanted, as Kotlin Temper reports them
 // Target typing: a function literal's parameters without types, and its
@@ -3730,7 +3737,7 @@ log true true true false
 // (keep); and as a generic call's argument, it's solved with the call,
 // from the other arguments (ids, twice).
 let id<T>(x: T): T { x }
-let isSome<T>(x: T?): Boolean { x != null }
+let isSome<T extends AnyValue>(x: T?): Boolean { x != null }
 let first<A, B>(a: A, b: B): A { a }
 let listOf<T>(x: T): List<T> { [x] }
 class Wrap<T>(public value: T) {
@@ -3765,7 +3772,7 @@ console.log("${keep([1, 2]).join(",") { (n: Int): String => n.toString() }} ${id
   (Let
     ^isSome
     (Fn
-      (TypeParam ^T~2)
+      (TypeParam ^T~2 AnyValue)
       (Let ^x~2 (Call ? T~2))
       Boolean
       (Block (Call != x~2 null))))
@@ -3926,7 +3933,7 @@ Failed: Consumer<Int32> doesn't determine nop's type parameter U; give its type 
 // parameter wants, nullable or not, so `r(1, id)` binds `T` to `Int32`
 // (z), and a mismatch names that (z2).
 let id<T>(x: T): T { x }
-let r<T>(n: Int, f: Mapper<Int, T>?): T? {
+let r<T extends AnyValue>(n: Int, f: Mapper<Int, T>?): T? {
   if (f != null) { f(n) } else { null }
 }
 let z = r(1, id);
@@ -3938,7 +3945,7 @@ console.log("${z ?? 0}");
   (Let
     ^r
     (Fn
-      (TypeParam ^T~2)
+      (TypeParam ^T~2 AnyValue)
       (Let ^n Int)
       (Let ^f (Call ? (Call <> Mapper Int T~2)))
       (Call ? T~2)
@@ -4094,7 +4101,6 @@ error `isBig`#3: An IsBig isn't a Predicate<Int32>; to convert it, write `Predic
 error `Predicate<Int>`#3: Class C may not extend @fun interface Predicate, a function type
 error `av is Predicate<Int>`: @fun interfaces cannot be targeted with is or as runtime type checks, because backends may make them plain function types: <[Predicate<Int32>]> from Int32
 error `Void`#2: Void is only what a function returns, as f(): Void; it is never a value's type
-error `Mapper<Int, Void>`: Type formal <R extends AnyValue> cannot bind to Void which does not fit upper bounds [AnyValue]
 log <1>,<20> 1 20 18 18
 Failed: An IsBig isn't a Predicate<Int32>; to convert it, write `Predicate(isBig)`
 
@@ -4651,7 +4657,7 @@ error `m`#2: m is null here, but an Int32 is wanted
 error `m`#4: m is null here, but an Int32 is wanted
 error `x`#3: x is null here, but an Int32 is wanted
 error `n`#5: Actual arguments do not match signature: (Int32, Int32) -> Int32 expected [Int32, Int32], but got [Int32?, Int32]
-error `n`#7: Actual arguments do not match signature: <listT extends AnyValue>(listT) -> List<listT> expected [Int32], but got [Int32?]
+error `n`#7: Actual arguments do not match signature: <listT>(listT) -> List<listT> expected [Int32], but got [Int32?]
 error `m`#7: m is null here, but an Int32 is wanted
 error `n.toString`: No member toString in Int32?
 log 0
@@ -4986,7 +4992,7 @@ error `stop()`#3: Cannot assign to String from Void
 error `stopInt()`#6: Cannot assign to String? from Never<Int32>
 error `stop()`#4: Void expressions cannot be used as values
 error `5`: Cannot assign to Never<Int32> from Int32
-error `"s"`: Actual arguments do not match signature: <T extends AnyValue>(T) -> Never<T> expected [Int32], but got [String]
+error `"s"`: Actual arguments do not match signature: <T>(T) -> Never<T> expected [Int32], but got [String]
 log 1 k null 1 -1 1
 
 === Never<T> results in overrides, and Never alone
@@ -5144,17 +5150,17 @@ let f(s: Svc): Void {
         (Call takeN (Call list))
         (Call new Opts null)
         #void))))
-error `3`#2: Actual arguments do not match signature: <listT extends AnyValue>(listT, listT) -> List<listT> expected [String, String], but got [String, Int32]
-error `3`#3: Actual arguments do not match signature: <listT extends AnyValue>(listT, listT) -> List<listT> expected [String, String], but got [String, Int32]
-error `3`#4: Actual arguments do not match signature: <listT extends AnyValue>(listT, listT) -> List<listT> expected [String, String], but got [String, Int32]
-error `3`#5: Actual arguments do not match signature: <listT extends AnyValue>(listT, listT) -> List<listT> expected [String, String], but got [String, Int32]
-error `3`#6: Actual arguments do not match signature: <listT extends AnyValue>(listT, listT) -> List<listT> expected [String, String], but got [String, Int32]
-error `1`: Actual arguments do not match signature: <listT extends AnyValue>(listT) -> List<listT> expected [String], but got [Int32]
-error `true`: Actual arguments do not match signature: <listT extends AnyValue>(listT, listT) -> List<listT> expected [String, String], but got [Boolean, String]
-error `2`: Actual arguments do not match signature: <listT extends AnyValue>(listT, listT) -> List<listT> expected [String, String], but got [String, Int32]
-error `3`#7: Actual arguments do not match signature: <listT extends AnyValue>(listT, listT) -> List<listT> expected [String, String], but got [String, Int32]
-error `3`#8: Actual arguments do not match signature: <listT extends AnyValue>(listT, listT) -> List<listT> expected [String, String], but got [String, Int32]
-error `3`#9: Actual arguments do not match signature: <listT extends AnyValue>(listT, listT) -> List<listT> expected [String, String], but got [String, Int32]
+error `3`#2: Actual arguments do not match signature: <listT>(listT, listT) -> List<listT> expected [String, String], but got [String, Int32]
+error `3`#3: Actual arguments do not match signature: <listT>(listT, listT) -> List<listT> expected [String, String], but got [String, Int32]
+error `3`#4: Actual arguments do not match signature: <listT>(listT, listT) -> List<listT> expected [String, String], but got [String, Int32]
+error `3`#5: Actual arguments do not match signature: <listT>(listT, listT) -> List<listT> expected [String, String], but got [String, Int32]
+error `3`#6: Actual arguments do not match signature: <listT>(listT, listT) -> List<listT> expected [String, String], but got [String, Int32]
+error `1`: Actual arguments do not match signature: <listT>(listT) -> List<listT> expected [String], but got [Int32]
+error `true`: Actual arguments do not match signature: <listT>(listT, listT) -> List<listT> expected [String, String], but got [Boolean, String]
+error `2`: Actual arguments do not match signature: <listT>(listT, listT) -> List<listT> expected [String, String], but got [String, Int32]
+error `3`#7: Actual arguments do not match signature: <listT>(listT, listT) -> List<listT> expected [String, String], but got [String, Int32]
+error `3`#8: Actual arguments do not match signature: <listT>(listT, listT) -> List<listT> expected [String, String], but got [String, Int32]
+error `3`#9: Actual arguments do not match signature: <listT>(listT, listT) -> List<listT> expected [String, String], but got [String, Int32]
 
 === a list literal is typed from a wanted List or Listed
 // A list literal takes the element type of a `List` or a `Listed` its
@@ -5203,7 +5209,7 @@ let f(p: P): Void {
         (Let ^empty (Call <> Listed P) (Call list))
         (Let ^ok (Call <> Listed A) (Call list (Call new A 1)))
         #void))))
-error `1`#6: Actual arguments do not match signature: <listT extends AnyValue>(listT) -> List<listT> expected [String], but got [Int32]
+error `1`#6: Actual arguments do not match signature: <listT>(listT) -> List<listT> expected [String], but got [Int32]
 
 === type parameters are invariant
 // A `Box<Dog>` is no `Box<Animal>`, nor a `List<Dog>` a `List<Animal>`
@@ -5877,7 +5883,7 @@ class Order {
   public both<A, B>(a: A, b: B): P<A, B> { new P(a, b) }
 }
 let pair<A, B>(a: A, b: B): P<A, B> { new P(a, b) }
-let make<A, B>(a: A): P<A, B?> { new P<A, B?>(a, null) }
+let make<A, B extends AnyValue>(a: A): P<A, B?> { new P<A, B?>(a, null) }
 let apply<T, R, E>(x: T, f: Mapper<T, R>): R { f(x) }
 let a = pair<Int>(1, "a");
 let b = new P<Int>(2, "b");
@@ -5922,7 +5928,7 @@ let s: Int = a.b;
     ^make
     (Fn
       (TypeParam ^A~4)
-      (TypeParam ^B~4)
+      (TypeParam ^B~4 AnyValue)
       (Let ^a~4 A~4)
       (Call <> P A~4 (Call ? B~4))
       (Block (Call new (Call <> P A~4 (Call ? B~4)) a~4 null))))
@@ -6098,7 +6104,7 @@ interface Two<A, B> {}
 class Q(public p: P<Int>) {}
 class R extends Two<Int> {}
 let pair<A, B>(a: A, b: B): P<A, B> { new P(a, b) }
-let make<A, B>(a: A): P<A, B?> { new P<A, B?>(a, null) }
+let make<A, B extends AnyValue>(a: A): P<A, B?> { new P<A, B?>(a, null) }
 let a(): Void { var a: P<Int>; a = new P(1, "a"); }
 let b(x: P<Int>): Void {}
 let c(): P<Int> { new P(1, "c") }
@@ -6134,7 +6140,7 @@ let p: P<Int, Int> = o;
     ^make
     (Fn
       (TypeParam ^A~4)
-      (TypeParam ^B~4)
+      (TypeParam ^B~4 AnyValue)
       (Let ^a~3 A~4)
       (Call <> P A~4 (Call ? B~4))
       (Block (Call new (Call <> P A~4 (Call ? B~4)) a~3 null))))
@@ -6174,8 +6180,8 @@ error `P<Int>`#9: P takes 2 type arguments, as P<A, B>
 error `P<Int, String, Int>`#1: P takes 2 type arguments, as P<A, B>
 error `pair<Int, String, Int>(1, "i")`: pair takes 2 type arguments, as pair<A, B>
 error `new P<Int, String, Int>(1, "j")`: P takes 2 type arguments, as P<A, B>
-error `"k"`#1: Actual arguments do not match signature: <A extends AnyValue, B extends AnyValue>(A, B) -> P<A, B> expected [Int32, String], but got [String, String]
-error `x`#6: Actual arguments do not match signature: <A extends AnyValue, B extends AnyValue>(A, B) -> P<A, B> expected [Int32, Int32], but got [String, Int32]
+error `"k"`#1: Actual arguments do not match signature: <A, B>(A, B) -> P<A, B> expected [Int32, String], but got [String, String]
+error `x`#6: Actual arguments do not match signature: <A, B>(A, B) -> P<A, B> expected [Int32, Int32], but got [String, Int32]
 error `m`#2: Cannot assign to P<Int32, Int32> from P<Int32, AnyValue?>
 error `o`#2: Cannot assign to P<Int32, Int32> from P<Int32, AnyValue?>
 Failed: pair takes 2 type arguments, as pair<A, B>
@@ -6191,7 +6197,7 @@ Failed: pair takes 2 type arguments, as pair<A, B>
 // type arguments where Kotlin would fold the call (`mf`).
 class P<A, B>(public a: A, public b: B) {}
 interface Animal {}
-let make<A, B>(a: A): P<A, B?> { new P<A, B?>(a, null) }
+let make<A, B extends AnyValue>(a: A): P<A, B?> { new P<A, B?>(a, null) }
 let makeB<A, B extends Animal>(a: A): P<A, B?> { new P<A, B?>(a, null) }
 let none<T>(): List<T> { [] }
 let below<T, U extends T>(x: T): List<U> { [] }
@@ -6220,7 +6226,7 @@ console.log("${m.a} ${o.a} ${m.b == null} ${q.b == null} ${u.length} ${w.length}
     ^make
     (Fn
       (TypeParam ^A~2)
-      (TypeParam ^B~2)
+      (TypeParam ^B~2 AnyValue)
       (Let ^a~2 A~2)
       (Call <> P A~2 (Call ? B~2))
       (Block (Call new (Call <> P A~2 (Call ? B~2)) a~2 null))))
@@ -6349,10 +6355,10 @@ let f(): Int {
             (Call + (Call + (Call . r1 \b) (Call . r2 \b)) (Call . r3 \b))
             (Call . r4 \b))
           (Call . ok \b))))))
-error `"s"`#1: Actual arguments do not match signature: <T extends AnyValue>(Int32, T) -> Two<T> expected [Int32, Int32], but got [Int32, String]
-error `"s"`#2: Actual arguments do not match signature: <T extends AnyValue>(Int32, T) -> Two<T> expected [Int32, Int32], but got [Int32, String]
-error `"s"`#3: Actual arguments do not match signature: <T extends AnyValue>(Int32, T) -> Two<T> expected [Int32, Int32], but got [Int32, String]
-error `"s"`#4: Actual arguments do not match signature: <T extends AnyValue>(Int32, T) -> Three<T> expected [Int32, Int32], but got [Int32, String]
+error `"s"`#1: Actual arguments do not match signature: <T>(Int32, T) -> Two<T> expected [Int32, Int32], but got [Int32, String]
+error `"s"`#2: Actual arguments do not match signature: <T>(Int32, T) -> Two<T> expected [Int32, Int32], but got [Int32, String]
+error `"s"`#3: Actual arguments do not match signature: <T>(Int32, T) -> Two<T> expected [Int32, Int32], but got [Int32, String]
+error `"s"`#4: Actual arguments do not match signature: <T>(Int32, T) -> Three<T> expected [Int32, Int32], but got [Int32, String]
 error `new Two(1, "s")`#2: Expected subtype of Two<Int32>?, but got Two<String>
 error `{ a: 1, b: "s" }`#2: Expected subtype of Two<Int32>?, but got Two<String>
 
@@ -6527,12 +6533,12 @@ console.log("ran");
   (Call (Call . console \log) "ran")
   #void)
 error `new Two(1, "s")`#1: T is bound to both Int32 and String, which can't be told apart once joined; give T explicitly
-error `"s"`#3: Actual arguments do not match signature: <T extends AnyValue>(T, T) -> Two<T> expected [Int32, Int32], but got [Int32, String]
-error `"s"`#4: Actual arguments do not match signature: <T extends AnyValue>(T, T) -> Two<T> expected [Int32, Int32], but got [Int32, String]
-error `"s"`#6: Actual arguments do not match signature: <T extends AnyValue>(T, T) -> T expected [Int32, Int32], but got [Int32, String]
+error `"s"`#3: Actual arguments do not match signature: <T>(T, T) -> Two<T> expected [Int32, Int32], but got [Int32, String]
+error `"s"`#4: Actual arguments do not match signature: <T>(T, T) -> Two<T> expected [Int32, Int32], but got [Int32, String]
+error `"s"`#6: Actual arguments do not match signature: <T>(T, T) -> T expected [Int32, Int32], but got [Int32, String]
 error `new Two(i, s)`#1: T is bound to both Int32 and String, which can't be told apart once joined; give T explicitly
 error `new Two(i, s)`#1: Cannot assign to Boolean from Two<AnyValue>
-error `i, s`#2: Actual arguments do not match signature: <T extends AnyValue>(T, T) -> T expected [Boolean, Boolean], but got [Int32, String]
+error `i, s`#2: Actual arguments do not match signature: <T>(T, T) -> T expected [Boolean, Boolean], but got [Int32, String]
 error `wrap(i, s)`#1: T is bound to both Int32 and String, which can't be told apart once joined; give T explicitly
 error `wrap(i, s)`#1: Cannot assign to Boolean from List<AnyValue>
 error `b.both(i, s)`: U is bound to both Int32 and String, which can't be told apart once joined; give U explicitly
@@ -6552,16 +6558,16 @@ error `new Two(null, i)`: Cannot assign to Boolean from Two<Int32?>
 error `new Two(o, s)`: T is bound to both Int32? and String, which can't be told apart once joined; give T explicitly
 error `new Two(o, s)`: Cannot assign to Boolean from Two<AnyValue?>
 error `pick(i, null)`: Cannot assign to Boolean from Int32?
-error `s`#20: Actual arguments do not match signature: <T extends AnyValue>(T, T) -> Two<T> expected [Int32, Int32], but got [Int32, String]
-error `s`#21: Actual arguments do not match signature: <T extends AnyValue>(T, T) -> Two<T> expected [Int32, Int32], but got [Int32, String]
-error `s`#22: Actual arguments do not match signature: <T extends AnyValue>(T, T) -> List<T> expected [Int32, Int32], but got [Int32, String]
-error `s`#23: Actual arguments do not match signature: <U extends AnyValue>(Box<Int32>, U, U) -> List<U> expected [Box<Int32>, Int32, Int32], but got [Box<Int32>, String, Int32]
-error `i`#18: Actual arguments do not match signature: <T extends AnyValue>(T, T) -> Two<T> expected [Float64, Float64], but got [Int32, Float64]
-error `new Two(s, s)`#2: Actual arguments do not match signature: <T extends AnyValue>(T, T) -> Two<T> expected [Two<Int32>, Two<Int32>], but got [Two<Int32>, Two<String>]
+error `s`#20: Actual arguments do not match signature: <T>(T, T) -> Two<T> expected [Int32, Int32], but got [Int32, String]
+error `s`#21: Actual arguments do not match signature: <T>(T, T) -> Two<T> expected [Int32, Int32], but got [Int32, String]
+error `s`#22: Actual arguments do not match signature: <T>(T, T) -> List<T> expected [Int32, Int32], but got [Int32, String]
+error `s`#23: Actual arguments do not match signature: <U>(Box<Int32>, U, U) -> List<U> expected [Box<Int32>, Int32, Int32], but got [Box<Int32>, String, Int32]
+error `i`#18: Actual arguments do not match signature: <T>(T, T) -> Two<T> expected [Float64, Float64], but got [Int32, Float64]
+error `new Two(s, s)`#2: Actual arguments do not match signature: <T>(T, T) -> Two<T> expected [Two<Int32>, Two<Int32>], but got [Two<Int32>, Two<String>]
 error `new Two<AnyValue>(i, s)`: Cannot assign to Boolean from Two<AnyValue>
 error `pick<AnyValue>(i, s)`: Cannot assign to Boolean from AnyValue
 error `pet(new Dog(), i)`: T is bound to both Dog and Int32, which can't be told apart once joined; give T explicitly
-error `s`#30: Actual arguments do not match signature: <T extends AnyValue>(List<T>, T) -> T expected [List<Int32>, Int32], but got [List<Int32>, String]
+error `s`#30: Actual arguments do not match signature: <T>(List<T>, T) -> T expected [List<Int32>, Int32], but got [List<Int32>, String]
 Failed: T is bound to both Int32 and String, which can't be told apart once joined; give T explicitly
 
 === a clash is judged on the final join, whatever the order
@@ -6738,10 +6744,10 @@ let f(dogs: List<Dog>, cats: List<Cat>, s: String): Void {
           (Call <> Box (Call <> List AnyValue))
           (Call new Box (Call list "a" 3)))
         #void))))
-error `fc`#2: Actual arguments do not match signature: <T extends AnyValue>(Supplier<T>, Supplier<T>) -> T expected [Supplier<Dog>, Supplier<Dog>], but got [Supplier<Dog>, () -> Cat]
-error `cats`#2: Actual arguments do not match signature: <T extends AnyValue>(List<T>, List<T>) -> T expected [List<Dog>, List<Dog>], but got [List<Dog>, List<Cat>]
-error `new Box(new Cat())`: Actual arguments do not match signature: <T extends AnyValue>(Box<T>, Box<T>) -> T expected [Box<Dog>, Box<Dog>], but got [Box<Dog>, Box<Cat>]
-error `new Cat()`#4: Actual arguments do not match signature: <T extends AnyValue>(List<T>, T) -> T expected [List<Dog>, Dog], but got [List<Dog>, Cat]
+error `fc`#2: Actual arguments do not match signature: <T>(Supplier<T>, Supplier<T>) -> T expected [Supplier<Dog>, Supplier<Dog>], but got [Supplier<Dog>, () -> Cat]
+error `cats`#2: Actual arguments do not match signature: <T>(List<T>, List<T>) -> T expected [List<Dog>, List<Dog>], but got [List<Dog>, List<Cat>]
+error `new Box(new Cat())`: Actual arguments do not match signature: <T>(Box<T>, Box<T>) -> T expected [Box<Dog>, Box<Dog>], but got [Box<Dog>, Box<Cat>]
+error `new Cat()`#4: Actual arguments do not match signature: <T>(List<T>, T) -> T expected [List<Dog>, Dog], but got [List<Dog>, Cat]
 error `first([1, s])`: T is bound to both Int32 and String, which can't be told apart once joined; give T explicitly
 error `new Box(["a", 3])`#1: T is bound to both List<String> and List<Int32>, which can't be told apart once joined; give T explicitly
 
@@ -6856,7 +6862,7 @@ error `k(new Dog(), animals)`: Cannot assign to Boolean from Animal
 error `k2(animals, new Dog())`: Cannot assign to Boolean from Animal
 error `viaFn(new Dog(), made)`: Cannot assign to Boolean from Animal
 error `fnVia(made, new Dog())`: Cannot assign to Boolean from Animal
-error `"s"`#2: Actual arguments do not match signature: <T extends AnyValue>(T, T) -> T expected [Int32, Int32], but got [Int32, String]
+error `"s"`#2: Actual arguments do not match signature: <T>(T, T) -> T expected [Int32, Int32], but got [Int32, String]
 error `pick<Int>(1, 2)`: Cannot assign to Boolean from Int32
 
 === a function literal's result binds what nothing else does
@@ -7151,16 +7157,17 @@ let f(dogs: ListBuilder<Dog>): Void {
         (Call k5 1 2 3 (Fn (Let ^c) (Block (Call (Call . console \log) "c"))))
         (Call k5 1 (Fn (Let ^c~2) (Block (Call (Call . console \log) "c"))))
         #void))))
-error `new Cat()`#1: Actual arguments do not match signature: <T extends AnyValue>(T, ListBuilder<T>, Consumer<T>) -> Void expected [Dog, ListBuilder<Dog>, Consumer<Dog>], but got [Cat, ListBuilder<Dog>, Consumer<Dog>]
-error `{ (a: Cat) => console.log("a") }`: Actual arguments do not match signature: <T extends AnyValue>(T, ListBuilder<T>, Consumer<T>) -> Void expected [Dog, ListBuilder<Dog>, Consumer<Dog>], but got [Dog, ListBuilder<Dog>, (Cat) -> Void]
-error `new Cat()`#2: Actual arguments do not match signature: <T extends AnyValue>(Consumer<T>, T, ListBuilder<T>) -> Void expected [Consumer<Dog>, Dog, ListBuilder<Dog>], but got [Consumer<Dog>, Cat, ListBuilder<Dog>]
-error `"s"`: Actual arguments do not match signature: <T extends AnyValue>(Int32, T, Consumer<T>) -> Void expected [Int32, Int32, Consumer<Int32>], but got [String, Int32, Consumer<Int32>]
+error `new Cat()`#1: Actual arguments do not match signature: <T>(T, ListBuilder<T>, Consumer<T>) -> Void expected [Dog, ListBuilder<Dog>, Consumer<Dog>], but got [Cat, ListBuilder<Dog>, Consumer<Dog>]
+error `{ (a: Cat) => console.log("a") }`: Actual arguments do not match signature: <T>(T, ListBuilder<T>, Consumer<T>) -> Void expected [Dog, ListBuilder<Dog>, Consumer<Dog>], but got [Dog, ListBuilder<Dog>, (Cat) -> Void]
+error `new Cat()`#2: Actual arguments do not match signature: <T>(Consumer<T>, T, ListBuilder<T>) -> Void expected [Consumer<Dog>, Dog, ListBuilder<Dog>], but got [Consumer<Dog>, Cat, ListBuilder<Dog>]
+error `"s"`: Actual arguments do not match signature: <T>(Int32, T, Consumer<T>) -> Void expected [Int32, Int32, Consumer<Int32>], but got [String, Int32, Consumer<Int32>]
 error `k5(1, 2, 3) { c => console.log("c") }`: Wrong number of arguments.  Expected 3
 error `k5(1) { c => console.log("c") }`: Wrong number of arguments.  Expected 3
 
 === core's unbounded type parameters and bare generic type arguments
-// A core type parameter without a written bound is bound by `AnyValue`,
-// so `new ListBuilder()` with nothing wanted is a
+// A core type parameter without a written bound is agnostic, and binds
+// `AnyValue` where nothing else binds it (`no-implicit-bound`), so
+// `new ListBuilder()` with nothing wanted is a
 // `ListBuilder<AnyValue>` (lb), and messages show `AnyValue` (mb). A
 // generic type named bare as a type argument is one only where the
 // arguments or the type wanted give its type arguments (b1, b2, b5);
@@ -7196,7 +7203,7 @@ let f(xs: List<Int>): Void {
           (Call new (Call <> ListBuilder List)))
         #void))))
 error `new ListBuilder()`#2: Cannot assign to Boolean from ListBuilder<AnyValue>
-error `new MapBuilder()`: Could not infer type actuals for <K extends MapKey<K>, V extends AnyValue>() -> MapBuilder<K, V> given [] in context unknown
+error `new MapBuilder()`: Could not infer type actuals for <K extends MapKey<K>, V>() -> MapBuilder<K, V> given [] in context unknown
 error `id<List>(xs)`: Cannot assign to Boolean from List<Int32>
 error `id<Listed>(xs)`: Cannot assign to Boolean from Listed<Int32>
 error `List`#5: List takes 1 type argument, as List<T>
@@ -7548,7 +7555,6 @@ error `g()`#7: Void expressions cannot be used as values
 error `g()`#13: Void expressions cannot be used as values
 error `g()`#14: Void expressions cannot be used as values
 error `Void`#17: Void is only what a function returns, as f(): Void; it is never a value's type
-error `r<Void>(g())`: Type formal <T extends AnyValue> cannot bind to Void which does not fit upper bounds [AnyValue]
 error `g()`#15: Void expressions cannot be used as values
 error `Void`#18: Void is only what a function returns, as f(): Void; it is never a value's type
 error `Void`#20: Void is only what a function returns, as f(): Void; it is never a value's type

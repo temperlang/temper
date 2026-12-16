@@ -309,11 +309,9 @@ pub fn without_net(cases: &mut [Case]) {
 /// and what nothing does, which runs as tests ([`AS_TESTS`]); `big-lists`
 /// list builders and functions given 200,000 values at once, more than
 /// JS's arguments or Lua's unpacked values can hold; `nullable-generics`
-/// type parameters bound to nullable types, whose `T?` is no more
-/// nullable, where a backend's `T?` may wrap a `T` that already does
-/// (Rust's `Option`, C++'s `NullableParam`), and parameters of type `T`
-/// with defaults; `generic-null-checks` null checks on a bare `T`, which
-/// Rust refuses; `core-numbers` core's number members where hosts
+/// non-nullable type parameters' `T?` results, a class's and a value's,
+/// parameters of type `T` with defaults, and `x as T` from a `T?`;
+/// `core-numbers` core's number members where hosts
 /// differ, `succ`, `pred`, `signum`, `Float64.near` on NaN and
 /// infinities, and `reduceFromIndex`; `callback-changes` builders added
 /// to and spliced into themselves, callbacks that change the builder
@@ -326,7 +324,9 @@ pub fn without_net(cases: &mut [Case]) {
 /// it), with the message its ` ```panic ` block gives ([`check_case`]);
 /// `generic-references` generic functions and methods as values, each
 /// specialized to the `@fun` interface its place wants, as hosts'
-/// function values can't be generic.
+/// function values can't be generic; `flat-options` RFC 684's three
+/// kinds of type formals, agnostic, non-nullable, and nullable, end to
+/// end, so no backend needs a nested option, ending in a panic.
 pub const PROGRAMS: [&str; 26] = [
     "classes",
     "nullables",
@@ -350,10 +350,10 @@ pub const PROGRAMS: [&str; 26] = [
     "reach",
     "big-lists",
     "nullable-generics",
-    "generic-null-checks",
     "core-numbers",
     "callback-changes",
     "generic-references",
+    "flat-options",
 ];
 
 /// The shared programs that run as tests, as a functional test with

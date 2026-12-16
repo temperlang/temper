@@ -673,7 +673,7 @@ error `n`#2: Expected subtype of Int32, but got Int32?
 error `g[0]`: Cannot assign to Int32 from String
 error `p.key`: Cannot assign to Int32 from String
 error `q.removeLast()`: Cannot assign to String from Int32
-error `fn (x: Int): String { x.toString() }`: Actual arguments do not match signature: <O extends AnyValue>(Listed<Int32>, Mapper<Int32, O>) -> List<O> expected [Listed<Int32>, Mapper<Int32, Int32>], but got [List<Int32>, (Int32) -> String]
+error `fn (x: Int): String { x.toString() }`: Actual arguments do not match signature: <O>(Listed<Int32>, Mapper<Int32, O>) -> List<O> expected [Listed<Int32>, Mapper<Int32, Int32>], but got [List<Int32>, (Int32) -> String]
 error `isLong`#2: Expected subtype of Predicate<Int32> (apply(item: Int32): Boolean), but got a function of String returning Boolean
 error `m["k"]`#1: Cannot assign to String from Int32
 error `m.get("k")`#1: Cannot assign to String from Int32
@@ -779,22 +779,22 @@ let f(ls: List<Int>, lb: ListBuilder<Int>, ld: Listed<Int>, m: Map<String, Int>,
           (Call (Call . ls \map) \typeArg String toStr))
         #void))))
 error `Animal`#2: Cannot extend concrete type(s) Animal
-error `toStr`#2: Actual arguments do not match signature: <O extends AnyValue>(Listed<Int32>, Mapper<Int32, O>) -> List<O> expected [Listed<Int32>, Mapper<Int32, Int32>], but got [List<Int32>, (Int32) -> String]
+error `toStr`#2: Actual arguments do not match signature: <O>(Listed<Int32>, Mapper<Int32, O>) -> List<O> expected [Listed<Int32>, Mapper<Int32, Int32>], but got [List<Int32>, (Int32) -> String]
 error `ls.map(toStr)`#2: Cannot assign to Int32 from List<String>
 error `a3`#2: Cannot assign to List<Int32> from List<String>
 error `lb.map(toStr)`: Cannot assign to Int32 from List<String>
-error `toStr`#6: Actual arguments do not match signature: <O extends AnyValue>(Listed<Int32>, Mapper<Int32, O>) -> List<O> expected [Listed<Int32>, Mapper<Int32, Int32>], but got [Listed<Int32>, (Int32) -> String]
+error `toStr`#6: Actual arguments do not match signature: <O>(Listed<Int32>, Mapper<Int32, O>) -> List<O> expected [Listed<Int32>, Mapper<Int32, Int32>], but got [Listed<Int32>, (Int32) -> String]
 error `ls.reduceFrom(0, addI)`: Cannot assign to String from Int32
 error `ls.reduceFrom("", addS)`: Cannot assign to Int32 from String
-error `0`#4: Actual arguments do not match signature: <O extends AnyValue>(Listed<Int32>, O, Accumulator<O, Int32>) -> O expected [Listed<Int32>, String, Accumulator<String, Int32>], but got [List<Int32>, Int32, Accumulator<String, Int32>]
+error `0`#4: Actual arguments do not match signature: <O>(Listed<Int32>, O, Accumulator<O, Int32>) -> O expected [Listed<Int32>, String, Accumulator<String, Int32>], but got [List<Int32>, Int32, Accumulator<String, Int32>]
 error `ls.reduceFrom(0, addS)`: Cannot assign to Int32 from String
 error `ls.reduceFromIndex("", 1, addS)`: Cannot assign to Int32 from String
-error `kv`#2: Actual arguments do not match signature: <T extends AnyValue>(Map<String, Int32>, EntryMapper<String, Int32, T>) -> List<T> expected [Map<String, Int32>, EntryMapper<String, Int32, Int32>], but got [Map<String, Int32>, (String, Int32) -> String]
+error `kv`#2: Actual arguments do not match signature: <T>(Map<String, Int32>, EntryMapper<String, Int32, T>) -> List<T> expected [Map<String, Int32>, EntryMapper<String, Int32, Int32>], but got [Map<String, Int32>, (String, Int32) -> String]
 error `m.toListBuilderWith(kv)`: Cannot assign to Int32 from ListBuilder<String>
-error `anim`#3: Actual arguments do not match signature: <O extends AnyValue>(Listed<Int32>, Mapper<Int32, O>) -> List<O> expected [Listed<Int32>, Mapper<Int32, Dog>], but got [List<Int32>, (Int32) -> Animal]
-error `1`#2: Actual arguments do not match signature: <O extends AnyValue>(Listed<Int32>, Mapper<Int32, O>) -> List<O> expected [Listed<Int32>, Mapper<Int32, AnyValue>], but got [List<Int32>, Int32]
-error `ls.map(toStr, 2)`: No callee matches inputs [List<Int32>, Mapper<Int32, String>, Int32] among [<O extends AnyValue>(Listed<Int32>, Mapper<Int32, O>) -> List<O>]
-error `addS`#7: Actual arguments do not match signature: <O extends AnyValue>(Listed<Int32>, Mapper<Int32, O>) -> List<O> expected [Listed<Int32>, Mapper<Int32, String>], but got [List<Int32>, (String, Int32) -> String]
+error `anim`#3: Actual arguments do not match signature: <O>(Listed<Int32>, Mapper<Int32, O>) -> List<O> expected [Listed<Int32>, Mapper<Int32, Dog>], but got [List<Int32>, (Int32) -> Animal]
+error `1`#2: Actual arguments do not match signature: <O>(Listed<Int32>, Mapper<Int32, O>) -> List<O> expected [Listed<Int32>, Mapper<Int32, AnyValue>], but got [List<Int32>, Int32]
+error `ls.map(toStr, 2)`: No callee matches inputs [List<Int32>, Mapper<Int32, String>, Int32] among [<O>(Listed<Int32>, Mapper<Int32, O>) -> List<O>]
+error `addS`#7: Actual arguments do not match signature: <O>(Listed<Int32>, Mapper<Int32, O>) -> List<O> expected [Listed<Int32>, Mapper<Int32, String>], but got [List<Int32>, (String, Int32) -> String]
 error `ls.reduceFrom(0, fn (a: …: Int { a })`: Cannot assign to String from Int32
 error `ls.map(fn (x: Int): String { "" })`: Cannot assign to Int32 from List<String>
 

@@ -86,9 +86,9 @@ local function positive(n)
   end
 end
 
-local strings = { temper.null, "b" }
+local strings = { "a", "b" }
 local noStrings = {}
-local ints = { temper.null, 2 }
+local ints = { 1, 2 }
 local a = firstOrNull(strings)
 local b = firstOrNull(noStrings)
 local c = firstOrNull(ints)
@@ -98,11 +98,11 @@ temper.log(temper.is_null(subject) and "none" or (subject --[[@as string]]))
 local subject2 = firstOrNull(temper.listed_slice(ints, 1, 2))
 local subject3 = firstOrNull({ 3 })
 temper.log((temper.is_null(subject2) and -1 or (subject2 --[[@as integer]])) .. " " .. (temper.is_null(subject3) and -1 or (subject3 --[[@as integer]])))
-local slot = Slot(temper.null)
+local slot = Slot("s")
 temper.log(tostring(temper.is_null(slot:kept(true))) .. " " .. tostring(temper.is_null(slot:kept(false))))
 local subject4 = Slot("s"):kept(true)
 temper.log(temper.is_null(subject4) and "none" or (subject4 --[[@as string]]))
-local nameds = { temper.null }
+local nameds = { Named("m") }
 local noNameds = {}
 local n = firstOrNull({ Named("n") })
 local string_ = tostring(temper.is_null(firstOrNull(nameds))) .. " " .. tostring(temper.is_null(firstOrNull(noNameds))) .. " "
@@ -111,16 +111,9 @@ temper.log(string_ .. (temper.is_null(subject5) and "none" or (subject5 --[[@as 
 local subject7 = firstOrNull(noNameds)
 local subject6 = temper.is_null(subject7) and temper.null or (subject7 --[[@as nullable-generics.Named]]).name
 temper.log(temper.is_null(subject6) and "none" or (subject6 --[[@as string]]))
-local none = temper.null
-local subject8 = withDefault("a", none)
-temper.log(temper.is_null(subject8) and "null" or (subject8 --[[@as string]]))
-local subject9 = withDefault("a", "b")
-temper.log(temper.is_null(subject9) and "null" or (subject9 --[[@as string]]))
-local subject10 = withDefault("a")
-temper.log(temper.is_null(subject10) and "null" or (subject10 --[[@as string]]))
-local subject11 = withDefault(1, temper.null)
-temper.log(tostring(temper.is_null(subject11) and -1 or (subject11 --[[@as integer]])))
-temper.log(withDefault("c") .. " " .. withDefault(4, 5))
+temper.log(withDefault("a", "b"))
+temper.log(withDefault("a"))
+temper.log(withDefault(1) .. " " .. withDefault("c") .. " " .. withDefault(4, 5))
 local halfThree = halfNamed(3)
 local halfMade = halfNamed(9)
 temper.log(halfThree.key .. " " .. tostring(temper.is_null(halfThree.value)) .. " " .. tostring(temper.is_null(halfMade.value)))

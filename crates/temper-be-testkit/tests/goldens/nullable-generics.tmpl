@@ -57,11 +57,11 @@ module `nullable-generics` {
     }
   }
 
-  let strings: List<String?>;
+  let strings: List<String>;
 
-  let noStrings: List<String?>;
+  let noStrings: List<String>;
 
-  let ints: List<Int32?>;
+  let ints: List<Int32>;
 
   let a: String?;
 
@@ -69,9 +69,9 @@ module `nullable-generics` {
 
   let c: Int32?;
 
-  let slot: Slot<String?>;
+  let slot: Slot<String>;
 
-  let nameds: List<Named?>;
+  let nameds: List<Named>;
 
   let noNameds: List<Named>;
 
@@ -81,8 +81,6 @@ module `nullable-generics` {
     let y~2: T~5 = (coalesce(y, x)): T~5;
     return y~2;
   }
-
-  let none: String?;
 
   fn halfNamed<A, B extends Named>(a~2: A): Pair<A, B?> {
     return new constructor<A, B?>(a~2, (null): B?);
@@ -110,29 +108,26 @@ module `nullable-generics` {
 
   init {
     init ~console = getConsole(omitted);
-    init strings = (list((null): String?, (asNullable("b")): String?)): List<String?>;
-    init noStrings = (list()): List<String?>;
-    init ints = (list((null): Int32?, (asNullable(2)): Int32?)): List<Int32?>;
-    init a = firstOrNull<String?>(strings);
-    init b = firstOrNull<String?>(noStrings);
-    init c = firstOrNull<Int32?>(ints);
+    init strings = (list("a", "b")): List<String>;
+    init noStrings = (list()): List<String>;
+    init ints = (list(1, 2)): List<Int32>;
+    init a = firstOrNull<String>(strings);
+    init b = firstOrNull<String>(noStrings);
+    init c = firstOrNull<Int32>(ints);
     ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(isNull(a).toString(), " "), isNull(b).toString()), " "), isNull(c).toString()));
     ~console.log((value { let subject: String? = firstOrNull<String>((list("x")): List<String>); (if (isNull(subject)) "none" else (nonNull(subject)): String): String }): String);
-    ~console.log(%String.cat(%String.cat(((value { let subject~2: Int32? = firstOrNull<Int32?>(ints.slice(1, 2)); (if (isNull(subject~2)) %Int32.neg(1) else (nonNull(subject~2)): Int32): Int32 }): Int32).toString~2(omitted), " "), ((value { let subject~3: Int32? = firstOrNull<Int32>((list(3)): List<Int32>); (if (isNull(subject~3)) %Int32.neg(1) else (nonNull(subject~3)): Int32): Int32 }): Int32).toString~2(omitted)));
-    init slot = new constructor~2<String?>((null): String?);
+    ~console.log(%String.cat(%String.cat(((value { let subject~2: Int32? = firstOrNull<Int32>(ints.slice(1, 2)); (if (isNull(subject~2)) %Int32.neg(1) else (nonNull(subject~2)): Int32): Int32 }): Int32).toString~2(omitted), " "), ((value { let subject~3: Int32? = firstOrNull<Int32>((list(3)): List<Int32>); (if (isNull(subject~3)) %Int32.neg(1) else (nonNull(subject~3)): Int32): Int32 }): Int32).toString~2(omitted)));
+    init slot = new constructor~2<String>("s");
     ~console.log(%String.cat(%String.cat(isNull(slot.kept(true)).toString(), " "), isNull(slot.kept(false)).toString()));
-    ~console.log((value { let subject~4: String? = new constructor~2<String?>((asNullable("s")): String?).kept(true); (if (isNull(subject~4)) "none" else (nonNull(subject~4)): String): String }): String);
-    init nameds = (list((null): Named?)): List<Named?>;
+    ~console.log((value { let subject~4: String? = new constructor~2<String>("s").kept(true); (if (isNull(subject~4)) "none" else (nonNull(subject~4)): String): String }): String);
+    init nameds = (list(new constructor~3("m"))): List<Named>;
     init noNameds = (list()): List<Named>;
     init n = firstOrNull<Named>((list(new constructor~3("n"))): List<Named>);
-    ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(isNull(firstOrNull<Named?>(nameds)).toString(), " "), isNull(firstOrNull<Named>(noNameds)).toString()), " "), (value { let subject~5: String? = (if (isNull(n)) (null): String? else (asNullable(((nonNull(n)): Named).name)): String?): String?; (if (isNull(subject~5)) "none" else (nonNull(subject~5)): String): String }): String));
+    ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(isNull(firstOrNull<Named>(nameds)).toString(), " "), isNull(firstOrNull<Named>(noNameds)).toString()), " "), (value { let subject~5: String? = (if (isNull(n)) (null): String? else (asNullable(((nonNull(n)): Named).name)): String?): String?; (if (isNull(subject~5)) "none" else (nonNull(subject~5)): String): String }): String));
     ~console.log((value { let subject~6: String? = (value { let subject~7: Named? = firstOrNull<Named>(noNameds); (if (isNull(subject~7)) (null): String? else (asNullable(((nonNull(subject~7)): Named).name)): String?): String? }): String?; (if (isNull(subject~6)) "none" else (nonNull(subject~6)): String): String }): String);
-    init none = (null): String?;
-    ~console.log((value { let subject~8: String? = withDefault<String?>((asNullable("a")): String?, none); (if (isNull(subject~8)) "null" else (nonNull(subject~8)): String): String }): String);
-    ~console.log((value { let subject~9: String? = withDefault<String?>((asNullable("a")): String?, (asNullable("b")): String?); (if (isNull(subject~9)) "null" else (nonNull(subject~9)): String): String }): String);
-    ~console.log((value { let subject~10: String? = withDefault<String?>((asNullable("a")): String?, omitted); (if (isNull(subject~10)) "null" else (nonNull(subject~10)): String): String }): String);
-    ~console.log(((value { let subject~11: Int32? = withDefault<Int32?>((asNullable(1)): Int32?, (null): Int32?); (if (isNull(subject~11)) %Int32.neg(1) else (nonNull(subject~11)): Int32): Int32 }): Int32).toString~2(omitted));
-    ~console.log(%String.cat(%String.cat(withDefault<String>("c", omitted), " "), withDefault<Int32>(4, (asNullable(5)): Int32?).toString~2(omitted)));
+    ~console.log(withDefault<String>("a", (asNullable("b")): String?));
+    ~console.log(withDefault<String>("a", omitted));
+    ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(withDefault<Int32>(1, omitted).toString~2(omitted), " "), withDefault<String>("c", omitted)), " "), withDefault<Int32>(4, (asNullable(5)): Int32?).toString~2(omitted)));
     init halfThree = halfNamed<Int32, Named>(3);
     init halfMade = halfNamed<Int32, Named>(9);
     ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(halfThree.key.toString~2(omitted), " "), isNull(halfThree.value).toString()), " "), isNull(halfMade.value).toString()));

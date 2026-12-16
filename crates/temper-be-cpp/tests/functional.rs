@@ -191,8 +191,8 @@ const FLOAT_FORMAT: &str = "# Float format
     show([1.7976931348623157e308, -0.0, NaN, 1e999, -1e999]);
 ";
 
-/// A type parameter's `B?` in a generic call's result, `B` unconstrained,
-/// a class's `shared_ptr` (its bound, `AnyValue`, or given) or a value:
+/// A type parameter's `B?` in a generic call's result, `B` bounded only by
+/// `AnyValue`, a class's `shared_ptr` (`AnyValue`, or given) or a value:
 /// the runtime's `core::Nullable<B>`, the type the caller's local names
 /// (`Pair<int32_t, std::shared_ptr<Named>>`, not a `NullableParam` of
 /// it). Not yet in C# (t1321), so not in the shared `nullable-generics`
@@ -200,7 +200,7 @@ const FLOAT_FORMAT: &str = "# Float format
 const NULLABLE_TYPE_ARGS: &str = "# Nullable type arguments
 
     class Named(public name: String) {}
-    let halfPair<A, B>(a: A): Pair<A, B?> { new Pair<A, B?>(a, null) }
+    let halfPair<A, B extends AnyValue>(a: A): Pair<A, B?> { new Pair<A, B?>(a, null) }
     let half = halfPair<Int>(8);
     let halfMade = halfPair<Int, Named>(9);
     let halfInt = halfPair<Int, Int>(1);

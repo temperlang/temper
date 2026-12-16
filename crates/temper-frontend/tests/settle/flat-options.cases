@@ -1,0 +1,1441 @@
+# Flat options (RFC 684): the three kinds of type formals, by their
+# bounds, and what each allows: `T?`, null checks, narrowing, bindings,
+# what a value of an agnostic formal allows, and parameters' defaults.
+# Cases are named by the spec's Tests lines and cite its rules by name.
+# Input, then the settled tree and diagnostics as print::write_settled
+# writes them, then what running it logs. The kinds' errors are reported
+# at the formal's declaration (`T extends …`), at a type written (`T?`),
+# at a check (`t != null`), at a type argument's type or call, or at a
+# value used as another type, in source order.
+=== type formals are agnostic, nullable, or non-nullable by their bounds
+// `three-kinds`: `A` and `A2` are agnostic, `N`, `N2`, and `N3`
+// nullable (`NN?` is a nullable bound, though `NN` isn't), and `NN` and
+// `NN2` non-nullable. Null checks show each kind (`null-checks`):
+// allowed on the nullable ones, errors on the others.
+interface Bar {}
+let f<A, N extends AnyValue?, NN extends Bar, A2 extends A, N2 extends N, NN2 extends NN, N3 extends NN?>(a: A, a2: A2, n: N, n2: N2, n3: N3, nn: NN, nn2: NN2): Boolean {
+  let yes = n == null || n2 == null || n3 == null;
+  let noA = a == null || a2 == null;
+  let noNN = nn == null || nn2 == null;
+  yes && noA && noNN
+}
+--- settled
+(Block
+  (Interface ^Bar)
+  (Let
+    ^f
+    (Fn
+      (TypeParam ^A)
+      (TypeParam ^N (Call ? AnyValue))
+      (TypeParam ^NN Bar)
+      (TypeParam ^A2 A)
+      (TypeParam ^N2 N)
+      (TypeParam ^NN2 NN)
+      (TypeParam ^N3 (Call ? NN))
+      (Let ^a A)
+      (Let ^a2 A2)
+      (Let ^n N)
+      (Let ^n2 N2)
+      (Let ^n3 N3)
+      (Let ^nn NN)
+      (Let ^nn2 NN2)
+      Boolean
+      (Block
+        (Let
+          ^yes
+          (If
+            (Call == n null)
+            #true
+            (If (Call == n2 null) #true (Call == n3 null))))
+        (Let ^noA (If (Call == a null) #true (Call == a2 null)))
+        (Let ^noNN (If (Call == nn null) #true (Call == nn2 null)))
+        (If yes (If noA noNN #false) #false)))))
+error `a == null`: Can't check whether a A is null, as A may or may not be nullable; declare <A extends AnyValue?> to check
+error `a2 == null`: Can't check whether a A2 is null, as A2 may or may not be nullable; declare <A2 extends AnyValue?> to check
+error `nn == null`: A NN is never null; remove the check, or use NN? where it may be
+error `nn2 == null`: A NN2 is never null; remove the check, or use NN2? where it may be
+
+=== a bound that's a formal gives its kind
+// `three-kinds`, in a class's formals as in a function's: `W` is
+// nullable as `V` is, `X` non-nullable as `U` is, and `Y` agnostic as
+// `T` is; so `W?` is an error (`nullable-no-question`), `X?` a type,
+// and `Y?` an error (`agnostic-no-question`).
+class C<V extends AnyValue?, W extends V, U extends AnyValue, X extends U, T, Y extends T>(
+  public w: W, public x: X, public y: Y,
+) {
+  public ws(): List<W?> { [w] }
+  public xs(): List<X?> { [x, null] }
+  public ys(): List<Y?> { [y] }
+}
+--- settled
+(Block
+  (Class
+    ^C
+    (TypeParam ^V (Call ? AnyValue))
+    (TypeParam ^W V)
+    (TypeParam ^U AnyValue)
+    (TypeParam ^X U)
+    (TypeParam ^T)
+    (TypeParam ^Y T)
+    (Param ^w W)
+    (Param ^x X)
+    (Param ^y Y)
+    (Method ^ws (Fn (Call <> List (Call ? W)) (Block (Call list w))))
+    (Method ^xs (Fn (Call <> List (Call ? X)) (Block (Call list x null))))
+    (Method ^ys (Fn (Call <> List (Call ? Y)) (Block (Call list y))))))
+error `W?`#2: W is already nullable; write W
+error `Y?`#2: Y? isn't allowed, as Y may itself be nullable; declare <Y extends AnyValue> to use Y?
+
+=== mixed nullable and non-nullable bounds: pick a lane
+// `pick-a-lane`: bounds of different kinds are an error, written as
+// types (`f`), as formals (`g`), or agnostic with non-nullable (`h`);
+// one nullable bound, or several non-nullable ones, are fine (`ok`).
+interface Foo {}
+interface Bar {}
+let f<T extends Foo & Bar?>(x: T): Void {}
+let g<V extends AnyValue?, U extends AnyValue, W extends U & V>(w: W): Void {}
+let h<T, W extends T & Foo>(w: W): Void {}
+let ok<N extends Foo?, M extends Foo & Bar>(n: N, m: M): Void {}
+--- settled
+(Block
+  (Interface ^Foo)
+  (Interface ^Bar)
+  (Let ^f (Fn (TypeParam ^T (Call & Foo (Call ? Bar))) (Let ^x T) Void (Block)))
+  (Let
+    ^g
+    (Fn
+      (TypeParam ^V (Call ? AnyValue))
+      (TypeParam ^U AnyValue)
+      (TypeParam ^W (Call & U V))
+      (Let ^w W)
+      Void
+      (Block)))
+  (Let
+    ^h
+    (Fn
+      (TypeParam ^T~2)
+      (TypeParam ^W~2 (Call & T~2 Foo))
+      (Let ^w~2 W~2)
+      Void
+      (Block)))
+  (Let
+    ^ok
+    (Fn
+      (TypeParam ^N (Call ? Foo))
+      (TypeParam ^M (Call & Foo Bar))
+      (Let ^n N)
+      (Let ^m M)
+      Void
+      (Block))))
+error `T extends Foo & Bar?`: T mixes nullable and non-nullable bounds; pick a lane: make every bound nullable, as Foo? & Bar?, or none
+error `W extends U & V`: W mixes nullable and non-nullable bounds; pick a lane: make every bound nullable, as U? & V, or none
+error `W extends T & Foo`: W mixes agnostic and non-nullable bounds; pick a lane
+
+=== cyclic bounds: direct, through ?, and indirect
+// `no-cyclic-bounds`: a formal whose bounds lead back to itself,
+// directly (`A`), through `?` (`B`), or through other formals (`C` and
+// `D`, in a function and in a class), is an error on each formal in the
+// cycle.
+let f<A extends A, B extends B?, C extends D, D extends C>(): Void {}
+class K<P extends Q?, Q extends P> {}
+--- settled
+(Block
+  (Let
+    ^f
+    (Fn
+      (TypeParam ^A A)
+      (TypeParam ^B (Call ? B))
+      (TypeParam ^C D)
+      (TypeParam ^D C)
+      Void
+      (Block)))
+  (Class ^K (TypeParam ^P (Call ? Q)) (TypeParam ^Q P)))
+error `A extends A`: A's bound leads back to A; bound it by a type that isn't one of these formals
+error `B extends B?`: B's bound leads back to B; bound it by a type that isn't one of these formals
+error `C extends D`: C's bound leads back to C; bound it by a type that isn't one of these formals
+error `D extends C`: D's bound leads back to D; bound it by a type that isn't one of these formals
+error `P extends Q?`: P's bound leads back to P; bound it by a type that isn't one of these formals
+error `Q extends P`: Q's bound leads back to Q; bound it by a type that isn't one of these formals
+
+=== a nullable type formal may have several nullable bounds
+// `nullable-bounds`: a nullable formal may have several bounds, all
+// nullable, written as types or one a nullable formal. A mix is still
+// `pick-a-lane`'s error.
+interface Foo {}
+interface Bar {}
+let f<V extends Foo? & Bar?>(v: V): Void {}
+let g<N extends Foo?, V extends N & Bar?>(v: V): Void {}
+let mixed<V extends Foo? & Bar>(v: V): Void {}
+--- settled
+(Block
+  (Interface ^Foo)
+  (Interface ^Bar)
+  (Let
+    ^f
+    (Fn
+      (TypeParam ^V (Call & (Call ? Foo) (Call ? Bar)))
+      (Let ^v V)
+      Void
+      (Block)))
+  (Let
+    ^g
+    (Fn
+      (TypeParam ^N (Call ? Foo))
+      (TypeParam ^V~2 (Call & N (Call ? Bar)))
+      (Let ^v~2 V~2)
+      Void
+      (Block)))
+  (Let
+    ^mixed
+    (Fn (TypeParam ^V~3 (Call & (Call ? Foo) Bar)) (Let ^v~3 V~3) Void (Block))))
+error `V extends Foo? & Bar`#2: V mixes nullable and non-nullable bounds; pick a lane: make every bound nullable, as Foo? & Bar?, or none
+
+=== a narrowed V has the members of each bound
+// `nullable-bounds`, `nullable-narrowing`: once checked, a value of a
+// nullable formal with several bounds has every bound's members, through
+// a bound that's a formal too.
+interface Named { public name(): String; }
+interface Sized { public size(): Int; }
+class Box extends Named & Sized {
+  public name(): String { "box" }
+  public size(): Int { 3 }
+}
+let f<V extends Named? & Sized?>(v: V): String {
+  if (v != null) { "${v.name()}: ${v.size()}" } else { "none" }
+}
+let g<N extends Named?, V extends N & Sized?>(v: V): String {
+  if (v != null) { "${v.name()}: ${v.size()}" } else { "none" }
+}
+console.log("${f<Box?>(new Box())} ${f<Box?>(null)} ${g<Box?, Box?>(new Box())}");
+--- settled
+(Block
+  (Interface ^Named (Method ^name (Signature String)))
+  (Interface ^Sized (Method ^size (Signature Int)))
+  (Class
+    ^Box
+    Named
+    Sized
+    (Method ^name~2 (Fn String (Block "box")))
+    (Method ^size~2 (Fn Int (Block 3))))
+  (Let
+    ^f
+    (Fn
+      (TypeParam ^V (Call & (Call ? Named) (Call ? Sized)))
+      (Let ^v V)
+      String
+      (Block
+        (If
+          (Call != v null)
+          (Block
+            (Call cat (Call (Call . v \name)) ": " (Call (Call . v \size))))
+          (Block "none")))))
+  (Let
+    ^g
+    (Fn
+      (TypeParam ^N (Call ? Named))
+      (TypeParam ^V~2 (Call & N (Call ? Sized)))
+      (Let ^v~2 V~2)
+      String
+      (Block
+        (If
+          (Call != v~2 null)
+          (Block
+            (Call cat (Call (Call . v~2 \name)) ": " (Call (Call . v~2 \size))))
+          (Block "none")))))
+  (Call
+    (Call . console \log)
+    (Call
+      cat
+      (Call f \typeArg (Call ? Box) (Call new Box))
+      " "
+      (Call f \typeArg (Call ? Box) null)
+      " "
+      (Call g \typeArg (Call ? Box) \typeArg (Call ? Box) (Call new Box))))
+  #void)
+log box: 3 none box: 3
+
+=== agnostic T? is an error
+// `agnostic-no-question`: `T?` is an error wherever it's written, as a
+// result, a method's result, and a local's type, as `T` may already be
+// nullable; a non-nullable formal's `U?` is fine.
+let firstOrNull<T>(ls: List<T>): T? { null }
+class Slot<T>(public value: T) {
+  public kept(keep: Boolean): T? { if (keep) { value } else { null } }
+}
+let maybe<T>(x: T): Void { let y: T? = x; }
+let ok<U extends AnyValue>(ls: List<U>): U? { null }
+--- settled
+(Block
+  (Let
+    ^firstOrNull
+    (Fn (TypeParam ^T) (Let ^ls (Call <> List T)) (Call ? T) (Block null)))
+  (Class
+    ^Slot
+    (TypeParam ^T~2)
+    (Param ^value T~2)
+    (Method
+      ^kept
+      (Fn
+        (Let ^keep Boolean)
+        (Call ? T~2)
+        (Block (If keep (Block value) (Block null))))))
+  (Let
+    ^maybe
+    (Fn
+      (TypeParam ^T~3)
+      (Let ^x T~3)
+      Void
+      (Block (Let ^y (Call ? T~3) x) #void)))
+  (Let
+    ^ok
+    (Fn
+      (TypeParam ^U AnyValue)
+      (Let ^ls~2 (Call <> List U))
+      (Call ? U)
+      (Block null))))
+error `T?`#2: T? isn't allowed, as T may itself be nullable; declare <T extends AnyValue> to use T?
+error `T?`#3: T? isn't allowed, as T may itself be nullable; declare <T extends AnyValue> to use T?
+error `T?`#4: T? isn't allowed, as T may itself be nullable; declare <T extends AnyValue> to use T?
+
+=== orelse null, ?? null, and an if with a null branch on an agnostic T are errors there
+// `agnostic-no-question`: an expression that inference would make a
+// `T?` is an error at that expression.
+let get<T>(x: T, ok: Boolean): T throws Bubble { if (ok) { x } else { bubble() } }
+let f<T>(x: T, ok: Boolean): Void {
+  let a = x ?? null;
+  let b = get(x, ok) orelse null;
+  let c = if (ok) { x } else { null };
+}
+--- settled
+(Block
+  (Let
+    ^get
+    (Fn
+      (TypeParam ^T)
+      (Let ^x T)
+      (Let ^ok Boolean)
+      (Call throws T Bubble)
+      (Block (If ok (Block x) (Block (Fail))))))
+  (Let
+    ^f
+    (Fn
+      (TypeParam ^T~2)
+      (Let ^x~2 T~2)
+      (Let ^ok~2 Boolean)
+      Void
+      (Block
+        (Let ^a (Block (If (Call == x~2 #null) null x~2)))
+        (Let ^b (Orelse (Call get x~2 ok~2) null))
+        (Let ^c (If ok~2 (Block x~2) (Block null)))
+        #void))))
+error `x ?? null`: T? isn't allowed, as T may itself be nullable; declare <T extends AnyValue> to use T?
+error `get(x, ok) orelse null`: T? isn't allowed, as T may itself be nullable; declare <T extends AnyValue> to use T?
+error `if (ok) { x } else { null }`: T? isn't allowed, as T may itself be nullable; declare <T extends AnyValue> to use T?
+
+=== U? is a type
+// `agnostic-no-question`: a non-nullable formal's `U?` is a type like
+// any other, and `flat-translation`'s example logs as it says.
+let firstOrNull<U extends AnyValue>(ls: List<U>): U? { if (ls.isEmpty) { null } else { ls[0] } }
+let inferred = firstOrNull(["foo"]);
+let wrongType: Int = inferred;
+console.log("${firstOrNull<String>([])} ${inferred}");
+--- settled
+(Block
+  (Let
+    ^firstOrNull
+    (Fn
+      (TypeParam ^U AnyValue)
+      (Let ^ls (Call <> List U))
+      (Call ? U)
+      (Block (If (Call . ls \isEmpty) (Block null) (Block (Call [] ls 0))))))
+  (Let ^inferred (Call firstOrNull (Call list "foo")))
+  (Let ^wrongType Int inferred)
+  (Call
+    (Call . console \log)
+    (Call cat (Call firstOrNull \typeArg String (Call list)) " " inferred))
+  #void)
+error `inferred`#2: Cannot assign to Int32 from String?
+log null foo
+
+=== nullable V? is an error
+// `nullable-no-question`: `V?` is an error, for a formal nullable by
+// its bound and one nullable by another formal.
+interface Bar {}
+let f<V extends Bar?>(v: V): V? { v }
+let g<V extends AnyValue?, W extends V>(w: W): List<W?> { [w] }
+--- settled
+(Block
+  (Interface ^Bar)
+  (Let ^f (Fn (TypeParam ^V (Call ? Bar)) (Let ^v V) (Call ? V) (Block v)))
+  (Let
+    ^g
+    (Fn
+      (TypeParam ^V~2 (Call ? AnyValue))
+      (TypeParam ^W V~2)
+      (Let ^w W)
+      (Call <> List (Call ? W))
+      (Block (Call list w)))))
+error `V?`#2: V is already nullable; write V
+error `W?`: W is already nullable; write W
+
+=== null checks on agnostic T are errors
+// `null-checks`: `== null`, `!= null` either way round, `??`, `?.`, and
+// `is X?` on a `T` are errors, as `T` may or may not be nullable.
+class Foo {}
+let f<T>(t: T, fallback: T): T {
+  if (t != null) {}
+  if (t == null) {}
+  if (null != t) {}
+  let a = t ?? fallback;
+  let b = t?.toString();
+  let c = t is Foo?;
+  a
+}
+--- settled
+(Block
+  (Class ^Foo)
+  (Let
+    ^f
+    (Fn
+      (TypeParam ^T)
+      (Let ^t T)
+      (Let ^fallback T)
+      T
+      (Block
+        (If (Call != t null) (Block) (Block))
+        (If (Call == t null) (Block) (Block))
+        (If (Call != null t) (Block) (Block))
+        (Let ^a (Block (If (Call == t #null) fallback t)))
+        (Let
+          ^b
+          (Block (If (Call == t #null) #null (Call (Call . t \toString)))))
+        (Let ^c (Call is t (Call ? Foo)))
+        a))))
+error `t != null`: Can't check whether a T is null, as T may or may not be nullable; declare <T extends AnyValue?> to check
+error `t == null`: Can't check whether a T is null, as T may or may not be nullable; declare <T extends AnyValue?> to check
+error `null != t`: Can't check whether a T is null, as T may or may not be nullable; declare <T extends AnyValue?> to check
+error `t ?? fallback`: Can't check whether a T is null, as T may or may not be nullable; declare <T extends AnyValue?> to check
+error `t?.toString`: Can't check whether a T is null, as T may or may not be nullable; declare <T extends AnyValue?> to check
+error `t is Foo?`: Can't check whether a T is null, as T may or may not be nullable; declare <T extends AnyValue?> to check
+
+=== null checks on non-nullable U are errors
+// `null-checks`: the same checks on a `U` are errors, as a `U` is
+// never null.
+interface Bar { get name(): String; }
+class Foo extends Bar { public get name(): String { "foo" } }
+let f<U extends Bar>(u: U, fallback: U): U {
+  if (u != null) {}
+  if (null == u) {}
+  let a = u ?? fallback;
+  let b = u?.name;
+  let c = u is Foo?;
+  a
+}
+--- settled
+(Block
+  (Interface ^Bar (Get ^name (Signature String)))
+  (Class ^Foo Bar (Get ^name~2 (Fn String (Block "foo"))))
+  (Let
+    ^f
+    (Fn
+      (TypeParam ^U Bar)
+      (Let ^u U)
+      (Let ^fallback U)
+      U
+      (Block
+        (If (Call != u null) (Block) (Block))
+        (If (Call == null u) (Block) (Block))
+        (Let ^a (Block (If (Call == u #null) fallback u)))
+        (Let ^b (Block (If (Call == u #null) #null (Call . u \name))))
+        (Let ^c (Call is u (Call ? Foo)))
+        a))))
+error `u != null`: A U is never null; remove the check, or use U? where it may be
+error `null == u`: A U is never null; remove the check, or use U? where it may be
+error `u ?? fallback`: A U is never null; remove the check, or use U? where it may be
+error `u?.name`: A U is never null; remove the check, or use U? where it may be
+error `u is Foo?`: A U is never null; remove the check, or use U? where it may be
+
+=== null checks on U? and nullable V are allowed
+// `null-checks`: the same checks on a `U?` and on a `V` are fine.
+interface Bar { get name(): String; }
+class Foo extends Bar { public get name(): String { "foo" } }
+let f<U extends Bar, V extends Bar?>(uq: U?, v: V, fallback: U): String {
+  let a = if (uq != null && v != null) { "both" } else { "not both" };
+  let b = uq ?? fallback;
+  let c = v?.name ?? "none";
+  let d = uq is Foo?;
+  let e = null == v;
+  "${a} ${b.name} ${c} ${d} ${e}"
+}
+console.log(f<Foo, Foo?>(null, null, new Foo()));
+console.log(f<Foo, Foo?>(new Foo(), new Foo(), new Foo()));
+--- settled
+(Block
+  (Interface ^Bar (Get ^name (Signature String)))
+  (Class ^Foo Bar (Get ^name~2 (Fn String (Block "foo"))))
+  (Let
+    ^f
+    (Fn
+      (TypeParam ^U Bar)
+      (TypeParam ^V (Call ? Bar))
+      (Let ^uq (Call ? U))
+      (Let ^v V)
+      (Let ^fallback U)
+      String
+      (Block
+        (Let
+          ^a
+          (If
+            (If (Call != uq null) (Call != v null) #false)
+            (Block "both")
+            (Block "not both")))
+        (Let ^b (Block (If (Call == uq #null) fallback uq)))
+        (Let
+          ^c
+          (Block
+            (Let
+              ^subject#1
+              (Block (If (Call == v #null) #null (Call . v \name))))
+            (If (Call == subject#1 #null) "none" subject#1)))
+        (Let ^d (Call is uq (Call ? Foo)))
+        (Let ^e (Call == null v))
+        (Call cat a " " (Call . b \name) " " c " " d " " e))))
+  (Call
+    (Call . console \log)
+    (Call f \typeArg Foo \typeArg (Call ? Foo) null null (Call new Foo)))
+  (Call
+    (Call . console \log)
+    (Call
+      f
+      \typeArg
+      Foo
+      \typeArg
+      (Call ? Foo)
+      (Call new Foo)
+      (Call new Foo)
+      (Call new Foo)))
+  #void)
+log not both foo none true true
+log both foo foo true false
+
+=== a checked nullable V is its bound without ?, and still a V
+// `nullable-narrowing`: where a `V` is known not null, it's a value of
+// its bound without `?`, with its members, and still a `V`, so
+// `eitherOr`'s `if` is a `V`; it's no other type.
+interface Bar { get name(): String; }
+class Foo extends Bar { public get name(): String { "foo" } }
+let eitherOr<V extends AnyValue?>(a: V, b: V): V { if (a != null) { a } else { b } }
+let nameOf<V extends Bar?>(v: V): String {
+  if (v != null) {
+    let bar: Bar = v;
+    let same: V = v;
+    let wrong: Int = v;
+    v.name
+  } else {
+    "none"
+  }
+}
+console.log("${eitherOr<String?>(null, "b")} ${eitherOr("a", "b")} ${nameOf<Foo?>(new Foo())} ${nameOf<Foo?>(null)}");
+--- settled
+(Block
+  (Interface ^Bar (Get ^name (Signature String)))
+  (Class ^Foo Bar (Get ^name~2 (Fn String (Block "foo"))))
+  (Let
+    ^eitherOr
+    (Fn
+      (TypeParam ^V (Call ? AnyValue))
+      (Let ^a V)
+      (Let ^b V)
+      V
+      (Block (If (Call != a null) (Block a) (Block b)))))
+  (Let
+    ^nameOf
+    (Fn
+      (TypeParam ^V~2 (Call ? Bar))
+      (Let ^v V~2)
+      String
+      (Block
+        (If
+          (Call != v null)
+          (Block
+            (Let ^bar Bar v)
+            (Let ^same V~2 v)
+            (Let ^wrong Int v)
+            (Call . v \name))
+          (Block "none")))))
+  (Call
+    (Call . console \log)
+    (Call
+      cat
+      (Call eitherOr \typeArg (Call ? String) null "b")
+      " "
+      (Call eitherOr "a" "b")
+      " "
+      (Call nameOf \typeArg (Call ? Foo) (Call new Foo))
+      " "
+      (Call nameOf \typeArg (Call ? Foo) null)))
+  #void)
+error `v`#5: Cannot assign to Int32 from V
+log b a foo none
+
+=== narrowing follows a bound that's a formal
+// `nullable-narrowing`: a checked `T extends U?` is a `U`, and a
+// checked `W extends V`, for `V extends U?`, a `U` with `U`'s bound's
+// members.
+interface Bar { get name(): String; }
+class Foo extends Bar { public get name(): String { "foo" } }
+let firstNonNull<U extends AnyValue, T extends U?>(ls: List<T>): U {
+  for (let el of ls) { if (el != null) { return el; } }
+  panic()
+}
+let firstName<B extends Bar, T extends B?>(ls: List<T>): String {
+  for (let el of ls) { if (el != null) { return el.name; } }
+  "none"
+}
+let deeper<U extends Bar, V extends U?, W extends V>(w: W): String {
+  if (w != null) { w.name } else { "none" }
+}
+console.log("${firstNonNull([null, "foo"])} ${firstName<Foo, Foo?>([null, new Foo()])} ${deeper<Foo, Foo?, Foo?>(null)}");
+--- settled
+(Block
+  (Interface ^Bar (Get ^name (Signature String)))
+  (Class ^Foo Bar (Get ^name~2 (Fn String (Block "foo"))))
+  (Let
+    ^firstNonNull
+    (Fn
+      (TypeParam ^U AnyValue)
+      (TypeParam ^T (Call ? U))
+      (Let ^ls (Call <> List T))
+      U
+      (Block
+        (Loop
+          (Block
+            (Call
+              (Call . ls \forEach)
+              (Fn
+                (Let ^el)
+                (Block
+                  (If
+                    (Call != el null)
+                    (Block
+                      (Return @`let firstNonNull<U exten…\n  panic()\n}` el)
+                      #void)
+                    (Block)))))
+            (Break @`for (let el of ls) { if …turn el; } }`)))
+        (Call panic))))
+  (Let
+    ^firstName
+    (Fn
+      (TypeParam ^B Bar)
+      (TypeParam ^T~2 (Call ? B))
+      (Let ^ls~2 (Call <> List T~2))
+      String
+      (Block
+        (Loop
+          (Block
+            (Call
+              (Call . ls~2 \forEach)
+              (Fn
+                (Let ^el~2)
+                (Block
+                  (If
+                    (Call != el~2 null)
+                    (Block
+                      (Return @`let firstName<B extends …}\n  "none"\n}`
+                        (Call . el~2 \name))
+                      #void)
+                    (Block)))))
+            (Break @`for (let el of ls) { if …el.name; } }`)))
+        "none")))
+  (Let
+    ^deeper
+    (Fn
+      (TypeParam ^U~2 Bar)
+      (TypeParam ^V (Call ? U~2))
+      (TypeParam ^W V)
+      (Let ^w W)
+      String
+      (Block (If (Call != w null) (Block (Call . w \name)) (Block "none")))))
+  (Call
+    (Call . console \log)
+    (Call
+      cat
+      (Call firstNonNull (Call list null "foo"))
+      " "
+      (Call
+        firstName
+        \typeArg
+        Foo
+        \typeArg
+        (Call ? Foo)
+        (Call list null (Call new Foo)))
+      " "
+      (Call
+        deeper
+        \typeArg
+        Foo
+        \typeArg
+        (Call ? Foo)
+        \typeArg
+        (Call ? Foo)
+        null)))
+  #void)
+log foo foo none
+
+=== an agnostic formal binds any type or formal
+// `agnostic-bindings`: an agnostic `<T>` binds `Foo`, `Foo?`, and a
+// formal of each kind, written and inferred, in a supertype and in calls.
+class Foo {}
+interface I<T> { f(): T; }
+class C1 extends I<Foo> { public f(): Foo { new Foo() } }
+class C2 extends I<Foo?> { public f(): Foo? { null } }
+class C3<W>(public w: W) extends I<W> { public f(): W { w } }
+class C4<W extends Foo>(public w: W) extends I<W> { public f(): W { w } }
+class C5<W extends Foo?>(public w: W) extends I<W> { public f(): W { w } }
+let id<T>(x: T): T { x }
+let calls<W, X extends Foo, Y extends Foo?>(w: W, x: X, y: Y): Void {
+  id<W>(w);
+  id<X>(x);
+  id<Y>(y);
+  id(w);
+  id(x);
+  id(y);
+}
+console.log("${new C2().f() == null} ${new C5<Foo?>(null).f() == null}");
+--- settled
+(Block
+  (Class ^Foo)
+  (Interface ^I (TypeParam ^T) (Method ^f (Signature T)))
+  (Class ^C1 (Call <> I Foo) (Method ^f~2 (Fn Foo (Block (Call new Foo)))))
+  (Class
+    ^C2
+    (Call <> I (Call ? Foo))
+    (Method ^f~3 (Fn (Call ? Foo) (Block null))))
+  (Class
+    ^C3
+    (TypeParam ^W)
+    (Call <> I W)
+    (Param ^w W)
+    (Method ^f~4 (Fn W (Block w))))
+  (Class
+    ^C4
+    (TypeParam ^W~2 Foo)
+    (Call <> I W~2)
+    (Param ^w~2 W~2)
+    (Method ^f~5 (Fn W~2 (Block w~2))))
+  (Class
+    ^C5
+    (TypeParam ^W~3 (Call ? Foo))
+    (Call <> I W~3)
+    (Param ^w~3 W~3)
+    (Method ^f~6 (Fn W~3 (Block w~3))))
+  (Let ^id (Fn (TypeParam ^T~2) (Let ^x T~2) T~2 (Block x)))
+  (Let
+    ^calls
+    (Fn
+      (TypeParam ^W~4)
+      (TypeParam ^X Foo)
+      (TypeParam ^Y (Call ? Foo))
+      (Let ^w~4 W~4)
+      (Let ^x~2 X)
+      (Let ^y Y)
+      Void
+      (Block
+        (Call id \typeArg W~4 w~4)
+        (Call id \typeArg X x~2)
+        (Call id \typeArg Y y)
+        (Call id w~4)
+        (Call id x~2)
+        (Call id y)
+        #void)))
+  (Call
+    (Call . console \log)
+    (Call
+      cat
+      (Call == (Call (Call . (Call new C2) \f)) null)
+      " "
+      (Call
+        ==
+        (Call (Call . (Call new (Call <> C5 (Call ? Foo)) null) \f))
+        null)))
+  #void)
+log true true
+
+=== a non-nullable formal binds only non-nullable types and formals
+// `non-nullable-bindings`: a `<U extends Foo>` binds `Foo` and a
+// non-nullable formal; `Foo?`, an agnostic formal, and a nullable formal
+// are errors, written and inferred.
+class Foo {}
+interface I<U extends Foo> { f(): U; }
+class C1 extends I<Foo> { public f(): Foo { new Foo() } }
+class C2 extends I<Foo?> { public f(): Foo? { null } }
+class C3<W>(public w: W) extends I<W> { public f(): W { w } }
+class C4<W extends Foo>(public w: W) extends I<W> { public f(): W { w } }
+class C5<W extends Foo?>(public w: W) extends I<W> { public f(): W { w } }
+let g<U extends Foo>(u: U): U { u }
+let h<W>(w: W): Void { g(w); }
+let k<W extends Foo?>(w: W): Void { g(w); }
+let m<W extends Foo>(w: W): Void { g(w); g<W>(w); }
+let o = g(new Foo());
+let bad(): Void { g<Foo?>(null); }
+--- settled
+(Block
+  (Class ^Foo)
+  (Interface ^I (TypeParam ^U Foo) (Method ^f (Signature U)))
+  (Class ^C1 (Call <> I Foo) (Method ^f~2 (Fn Foo (Block (Call new Foo)))))
+  (Class
+    ^C2
+    (Call <> I (Call ? Foo))
+    (Method ^f~3 (Fn (Call ? Foo) (Block null))))
+  (Class
+    ^C3
+    (TypeParam ^W)
+    (Call <> I W)
+    (Param ^w W)
+    (Method ^f~4 (Fn W (Block w))))
+  (Class
+    ^C4
+    (TypeParam ^W~2 Foo)
+    (Call <> I W~2)
+    (Param ^w~2 W~2)
+    (Method ^f~5 (Fn W~2 (Block w~2))))
+  (Class
+    ^C5
+    (TypeParam ^W~3 (Call ? Foo))
+    (Call <> I W~3)
+    (Param ^w~3 W~3)
+    (Method ^f~6 (Fn W~3 (Block w~3))))
+  (Let ^g (Fn (TypeParam ^U~2 Foo) (Let ^u U~2) U~2 (Block u)))
+  (Let ^h (Fn (TypeParam ^W~4) (Let ^w~4 W~4) Void (Block (Call g w~4) #void)))
+  (Let
+    ^k
+    (Fn
+      (TypeParam ^W~5 (Call ? Foo))
+      (Let ^w~5 W~5)
+      Void
+      (Block (Call g w~5) #void)))
+  (Let
+    ^m
+    (Fn
+      (TypeParam ^W~6 Foo)
+      (Let ^w~6 W~6)
+      Void
+      (Block (Call g w~6) (Call g \typeArg W~6 w~6) #void)))
+  (Let ^o (Call g (Call new Foo)))
+  (Let ^bad (Fn Void (Block (Call g \typeArg (Call ? Foo) null) #void))))
+error `I<Foo?>`: <U extends Foo> is non-nullable and can't bind Foo?; pass a Foo, or declare <U extends Foo?>
+error `I<W>`#1: <U extends Foo> is non-nullable and can't bind W, which may be nullable; declare <W extends Foo>
+error `I<W>`#3: <U extends Foo> is non-nullable and can't bind W, which is nullable; declare <W extends Foo>
+error `g(w)`#1: <U extends Foo> is non-nullable and can't bind W, which may be nullable; declare <W extends Foo>
+error `g(w)`#2: <U extends Foo> is non-nullable and can't bind W, which is nullable; declare <W extends Foo>
+error `g<Foo?>(null)`: <U extends Foo> is non-nullable and can't bind Foo?; pass a Foo, or declare <U extends Foo?>
+
+=== a nullable formal binds nullable types, and promotes inferred non-nullable ones
+// `nullable-bindings`: a `<V extends Foo?>` binds `Foo?` and a nullable
+// formal; where inference picks a non-nullable type or formal, it binds
+// it with `?`: `inferred` is a `String?`, and `promote`'s call binds
+// `W?`.
+class Foo {}
+interface I<V extends Foo?> { f(): V; }
+class C2 extends I<Foo?> { public f(): Foo? { null } }
+class C5<W extends Foo?>(public w: W) extends I<W> { public f(): W { w } }
+let eitherOr<V extends AnyValue?>(a: V, b: V): V { if (a != null) { a } else { b } }
+let promote<W extends AnyValue>(w: W): W? { eitherOr(w, w) }
+let nested<W extends AnyValue?>(w: W): W { eitherOr(w, w) }
+let inferred = eitherOr("x", "y");
+let wrongType: Int = inferred;
+let explicit = eitherOr<String?>(null, "c");
+console.log("${inferred} ${explicit} ${promote("p")} ${nested<String?>(null)}");
+--- settled
+(Block
+  (Class ^Foo)
+  (Interface ^I (TypeParam ^V (Call ? Foo)) (Method ^f (Signature V)))
+  (Class
+    ^C2
+    (Call <> I (Call ? Foo))
+    (Method ^f~2 (Fn (Call ? Foo) (Block null))))
+  (Class
+    ^C5
+    (TypeParam ^W (Call ? Foo))
+    (Call <> I W)
+    (Param ^w W)
+    (Method ^f~3 (Fn W (Block w))))
+  (Let
+    ^eitherOr
+    (Fn
+      (TypeParam ^V~2 (Call ? AnyValue))
+      (Let ^a V~2)
+      (Let ^b V~2)
+      V~2
+      (Block (If (Call != a null) (Block a) (Block b)))))
+  (Let
+    ^promote
+    (Fn
+      (TypeParam ^W~2 AnyValue)
+      (Let ^w~2 W~2)
+      (Call ? W~2)
+      (Block (Call eitherOr w~2 w~2))))
+  (Let
+    ^nested
+    (Fn
+      (TypeParam ^W~3 (Call ? AnyValue))
+      (Let ^w~3 W~3)
+      W~3
+      (Block (Call eitherOr w~3 w~3))))
+  (Let ^inferred (Call eitherOr "x" "y"))
+  (Let ^wrongType Int inferred)
+  (Let ^explicit (Call eitherOr \typeArg (Call ? String) null "c"))
+  (Call
+    (Call . console \log)
+    (Call
+      cat
+      inferred
+      " "
+      explicit
+      " "
+      (Call promote "p")
+      " "
+      (Call nested \typeArg (Call ? String) null)))
+  #void)
+error `inferred`#3: Cannot assign to Int32 from String?
+log x c p null
+
+=== a written non-nullable binding of a nullable formal says to add ?
+// `nullable-bindings`: written out, a non-nullable type or formal
+// binding a nullable formal is an error whose message says to add `?`.
+class Foo {}
+interface I<V extends Foo?> { f(): V; }
+class C1 extends I<Foo> { public f(): Foo { new Foo() } }
+class C4<W extends Foo>(public w: W) extends I<W> { public f(): W { w } }
+let eitherOr<V extends AnyValue?>(a: V, b: V): V { if (a != null) { a } else { b } }
+let bad(): Void { eitherOr<String>("a", "b"); }
+let k<W extends AnyValue>(w: W): Void { eitherOr<W>(w, w); }
+--- settled
+(Block
+  (Class ^Foo)
+  (Interface ^I (TypeParam ^V (Call ? Foo)) (Method ^f (Signature V)))
+  (Class ^C1 (Call <> I Foo) (Method ^f~2 (Fn Foo (Block (Call new Foo)))))
+  (Class
+    ^C4
+    (TypeParam ^W Foo)
+    (Call <> I W)
+    (Param ^w W)
+    (Method ^f~3 (Fn W (Block w))))
+  (Let
+    ^eitherOr
+    (Fn
+      (TypeParam ^V~2 (Call ? AnyValue))
+      (Let ^a V~2)
+      (Let ^b V~2)
+      V~2
+      (Block (If (Call != a null) (Block a) (Block b)))))
+  (Let ^bad (Fn Void (Block (Call eitherOr \typeArg String "a" "b") #void)))
+  (Let
+    ^k
+    (Fn
+      (TypeParam ^W~2 AnyValue)
+      (Let ^w~2 W~2)
+      Void
+      (Block (Call eitherOr \typeArg W~2 w~2 w~2) #void))))
+error `I<Foo>`: <V extends Foo?> is nullable; write Foo?
+error `I<W>`: <V extends Foo?> is nullable; write W?
+error `eitherOr<String>("a", "b")`: <V extends AnyValue?> is nullable; write String?
+error `eitherOr<W>(w, w)`: <V extends AnyValue?> is nullable; write W?
+
+=== a nullable formal can't bind an agnostic one
+// `nullable-bindings`: an agnostic formal binding a nullable one is an
+// error, written or inferred, as its `?` could nest.
+class Foo {}
+interface I<V extends Foo?> { f(): V; }
+class C3<W>(public w: W) extends I<W> { public f(): W { w } }
+let eitherOr<V extends AnyValue?>(a: V, b: V): V { if (a != null) { a } else { b } }
+let k<W>(w: W): W { eitherOr(w, w) }
+let j<W>(w: W): W { eitherOr<W>(w, w) }
+--- settled
+(Block
+  (Class ^Foo)
+  (Interface ^I (TypeParam ^V (Call ? Foo)) (Method ^f (Signature V)))
+  (Class
+    ^C3
+    (TypeParam ^W)
+    (Call <> I W)
+    (Param ^w W)
+    (Method ^f~2 (Fn W (Block w))))
+  (Let
+    ^eitherOr
+    (Fn
+      (TypeParam ^V~2 (Call ? AnyValue))
+      (Let ^a V~2)
+      (Let ^b V~2)
+      V~2
+      (Block (If (Call != a null) (Block a) (Block b)))))
+  (Let
+    ^k
+    (Fn (TypeParam ^W~2) (Let ^w~2 W~2) W~2 (Block (Call eitherOr w~2 w~2))))
+  (Let
+    ^j
+    (Fn
+      (TypeParam ^W~3)
+      (Let ^w~3 W~3)
+      W~3
+      (Block (Call eitherOr \typeArg W~3 w~3 w~3)))))
+error `I<W>`: <V extends Foo?> can't bind W, which may or may not be nullable; declare <W extends Foo?>
+error `eitherOr(w, w)`: <V extends AnyValue?> can't bind W, which may or may not be nullable; declare <W extends AnyValue?>
+error `eitherOr<W>(w, w)`: <V extends AnyValue?> can't bind W, which may or may not be nullable; declare <W extends AnyValue?>
+
+=== W extends T binds nullable where T does
+// `bounds-on-formals`: in `<T, W extends T>`, where `T` binds a
+// nullable type, `W` must too: written, an error; inferred, promoted, so
+// `inferred` is a `List<String?>`.
+let pair<T, W extends T>(t: T, w: W): List<T> { [t, w] }
+let b = pair<String?, String?>(null, "b");
+let c = pair<String?>(null, "c");
+let inferred = pair(null, "d");
+let wrongType: Int = inferred;
+let wrap<T>(t: T): List<T> { pair<T, T>(t, t) }
+let bad(): Void { pair<String?, String>(null, "a"); }
+console.log("${b.length} ${c.length} ${inferred.length} ${wrap<String?>(null).length}");
+--- settled
+(Block
+  (Let
+    ^pair
+    (Fn
+      (TypeParam ^T)
+      (TypeParam ^W T)
+      (Let ^t T)
+      (Let ^w W)
+      (Call <> List T)
+      (Block (Call list t w))))
+  (Let
+    ^b
+    (Call pair \typeArg (Call ? String) \typeArg (Call ? String) null "b"))
+  (Let ^c (Call pair \typeArg (Call ? String) null "c"))
+  (Let ^inferred (Call pair null "d"))
+  (Let ^wrongType Int inferred)
+  (Let
+    ^wrap
+    (Fn
+      (TypeParam ^T~2)
+      (Let ^t~2 T~2)
+      (Call <> List T~2)
+      (Block (Call pair \typeArg T~2 \typeArg T~2 t~2 t~2))))
+  (Let
+    ^bad
+    (Fn
+      Void
+      (Block
+        (Call pair \typeArg (Call ? String) \typeArg String null "a")
+        #void)))
+  (Call
+    (Call . console \log)
+    (Call
+      cat
+      (Call . b \length)
+      " "
+      (Call . c \length)
+      " "
+      (Call . inferred \length)
+      " "
+      (Call . (Call wrap \typeArg (Call ? String) null) \length)))
+  #void)
+error `pair<String?, String>(null, "a")`: W extends T, which binds String?, so W must be nullable too; write String?
+error `inferred`#4: Cannot assign to Int32 from List<String?>
+log 2 2 2 2
+
+=== a formal is solved from another's bound
+// `bounds-on-formals`: a formal bound only through another's bound is
+// solved from it: `T = String?` with `<U extends AnyValue, T extends
+// U?>` gives `U = String`.
+let firstNonNull<U extends AnyValue, T extends U?>(ls: List<T>): U {
+  for (let el of ls) { if (el != null) { return el; } }
+  panic()
+}
+let found = firstNonNull([null, "foo"]);
+let wrongType: Int = found;
+let explicit = firstNonNull<String, String?>(["bar"]);
+console.log("${found} ${explicit}");
+--- settled
+(Block
+  (Let
+    ^firstNonNull
+    (Fn
+      (TypeParam ^U AnyValue)
+      (TypeParam ^T (Call ? U))
+      (Let ^ls (Call <> List T))
+      U
+      (Block
+        (Loop
+          (Block
+            (Call
+              (Call . ls \forEach)
+              (Fn
+                (Let ^el)
+                (Block
+                  (If
+                    (Call != el null)
+                    (Block
+                      (Return @`let firstNonNull<U exten…\n  panic()\n}` el)
+                      #void)
+                    (Block)))))
+            (Break @`for (let el of ls) { if …turn el; } }`)))
+        (Call panic))))
+  (Let ^found (Call firstNonNull (Call list null "foo")))
+  (Let ^wrongType Int found)
+  (Let
+    ^explicit
+    (Call
+      firstNonNull
+      \typeArg
+      String
+      \typeArg
+      (Call ? String)
+      (Call list "bar")))
+  (Call (Call . console \log) (Call cat found " " explicit))
+  #void)
+error `found`#2: Cannot assign to Int32 from String
+log foo bar
+
+=== agnostic values: pass, compare, and interpolate
+// `agnostic-values`: a `T` may be stored, returned, passed where a `T`
+// is wanted or as a type argument, compared with `==` and `!=` to
+// another `T`, and interpolated, whatever it's bound to.
+let same<T>(a: T, b: T): Boolean { a == b }
+let differ<T>(a: T, b: T): Boolean { a != b }
+let show<T>(t: T): String { "${t}" }
+let relay<T>(t: T): List<T> { let kept: T = t; [kept, t] }
+let pass<T>(t: T): String { show<T>(t) }
+console.log("${same<String?>(null, null)} ${same<String?>(null, "a")} ${same(1, 1)} ${differ("a", "b")}");
+console.log("${show<Int?>(null)} ${show(2)} ${pass<String?>(null)} ${relay<String?>(null).length}");
+--- settled
+(Block
+  (Let
+    ^same
+    (Fn (TypeParam ^T) (Let ^a T) (Let ^b T) Boolean (Block (Call == a b))))
+  (Let
+    ^differ
+    (Fn
+      (TypeParam ^T~2)
+      (Let ^a~2 T~2)
+      (Let ^b~2 T~2)
+      Boolean
+      (Block (Call != a~2 b~2))))
+  (Let ^show (Fn (TypeParam ^T~3) (Let ^t T~3) String (Block (Call cat t))))
+  (Let
+    ^relay
+    (Fn
+      (TypeParam ^T~4)
+      (Let ^t~2 T~4)
+      (Call <> List T~4)
+      (Block (Let ^kept T~4 t~2) (Call list kept t~2))))
+  (Let
+    ^pass
+    (Fn
+      (TypeParam ^T~5)
+      (Let ^t~3 T~5)
+      String
+      (Block (Call show \typeArg T~5 t~3))))
+  (Call
+    (Call . console \log)
+    (Call
+      cat
+      (Call same \typeArg (Call ? String) null null)
+      " "
+      (Call same \typeArg (Call ? String) null "a")
+      " "
+      (Call same 1 1)
+      " "
+      (Call differ "a" "b")))
+  (Call
+    (Call . console \log)
+    (Call
+      cat
+      (Call show \typeArg (Call ? Int) null)
+      " "
+      (Call show 2)
+      " "
+      (Call pass \typeArg (Call ? String) null)
+      " "
+      (Call . (Call relay \typeArg (Call ? String) null) \length)))
+  #void)
+log true false true true
+log null 2 null 2
+
+=== agnostic values: no methods, is, as, or other types
+// `agnostic-values`: a `T` has no members, and `is`, `as`, and using it
+// as another type, `AnyValue?` or `AnyValue`, are errors, as each needs
+// to know whether `T` is an option.
+class Foo {}
+let take(x: AnyValue?): Void {}
+let f<T>(a: T, b: T): String {
+  let x: AnyValue? = a;
+  let y: AnyValue = b;
+  let c = a is Foo;
+  take(b);
+  "${a == b} ${a}"
+}
+let g<T>(a: T): Foo throws Bubble { a as Foo }
+let h<T>(a: T): String { a.toString() }
+--- settled
+(Block
+  (Class ^Foo)
+  (Let ^take (Fn (Let ^x (Call ? AnyValue)) Void (Block)))
+  (Let
+    ^f
+    (Fn
+      (TypeParam ^T)
+      (Let ^a T)
+      (Let ^b T)
+      String
+      (Block
+        (Let ^x~2 (Call ? AnyValue) a)
+        (Let ^y AnyValue b)
+        (Let ^c (Call is a Foo))
+        (Call take b)
+        (Call cat (Call == a b) " " a))))
+  (Let
+    ^g
+    (Fn
+      (TypeParam ^T~2)
+      (Let ^a~2 T~2)
+      (Call throws Foo Bubble)
+      (Block (Call as a~2 Foo))))
+  (Let
+    ^h
+    (Fn
+      (TypeParam ^T~3)
+      (Let ^a~3 T~3)
+      String
+      (Block (Call (Call . a~3 \toString))))))
+error `a`#9: A T can't be used as AnyValue?, as T may or may not be nullable; declare <T extends AnyValue> or <T extends AnyValue?>
+error `b`#2: A T can't be used as AnyValue, as T may or may not be nullable; declare <T extends AnyValue> or <T extends AnyValue?>
+error `a is Foo`: Can't check a T's type with is or as, as T may be nullable; declare <T extends AnyValue> or <T extends AnyValue?>
+error `b`#3: A T can't be used as AnyValue?, as T may or may not be nullable; declare <T extends AnyValue> or <T extends AnyValue?>
+error `a as Foo`: Can't check a T's type with is or as, as T may be nullable; declare <T extends AnyValue> or <T extends AnyValue?>
+error `a.toString`: No member toString in T
+
+=== bare <T> is agnostic, and <T extends AnyValue> rejects nullable types
+// `no-implicit-bound`: a bare `<T>` binds a nullable type; `<T extends
+// AnyValue>` is non-nullable, so it doesn't, and a `String?` isn't an
+// `AnyValue`.
+let id<T>(x: T): T { x }
+let nn<T extends AnyValue>(x: T): T { x }
+let a = id<String?>(null);
+let b = id<String?>("b");
+let bad(): Void { nn<String?>(null); }
+let d: AnyValue = a;
+let e = nn("e");
+console.log("${a} ${b} ${e}");
+--- settled
+(Block
+  (Let ^id (Fn (TypeParam ^T) (Let ^x T) T (Block x)))
+  (Let ^nn (Fn (TypeParam ^T~2 AnyValue) (Let ^x~2 T~2) T~2 (Block x~2)))
+  (Let ^a (Call id \typeArg (Call ? String) null))
+  (Let ^b (Call id \typeArg (Call ? String) "b"))
+  (Let ^bad (Fn Void (Block (Call nn \typeArg (Call ? String) null) #void)))
+  (Let ^d AnyValue a)
+  (Let ^e (Call nn "e"))
+  (Call (Call . console \log) (Call cat a " " b " " e))
+  #void)
+error `nn<String?>(null)`: <T extends AnyValue> is non-nullable and can't bind String?; pass a String, or declare <T extends AnyValue?>
+error `a`#8: Cannot assign to AnyValue from String?
+log null b e
+
+=== null alone binds no agnostic formal
+// `no-implicit-bound`: inference is as before: null alone binds no
+// formal, so `T` must be given.
+let id<T>(x: T): T { x }
+let bad(): Void { let a = id(null); }
+let b = id<String?>(null);
+console.log("${b}");
+--- settled
+(Block
+  (Let ^id (Fn (TypeParam ^T) (Let ^x T) T (Block x)))
+  (Let ^bad (Fn Void (Block (Let ^a (Call id null)) #void)))
+  (Let ^b (Call id \typeArg (Call ? String) null))
+  (Call (Call . console \log) (Call cat b))
+  #void)
+error `null`#2: null alone doesn't bind T; give it, as id<String?>(null)
+log null
+
+=== a default on an agnostic parameter is an error
+// `parameter-defaults`: a parameter of type `T` with a default is a
+// `T?` underneath, so it's an error, on a function and on a method.
+let f<T>(x: T, y: T = x): List<T> { [x, y] }
+class C<T>(public x: T) {
+  public m(y: T = x): T { y }
+}
+--- settled
+(Block
+  (Let
+    ^f
+    (Fn
+      (TypeParam ^T)
+      (Let ^x T)
+      (Let ^y T x)
+      (Call <> List T)
+      (Block (Call list x y))))
+  (Class
+    ^C
+    (TypeParam ^T~2)
+    (Param ^x~2 T~2)
+    (Method ^m (Fn (Let ^y~2 T~2 x~2) T~2 (Block y~2)))))
+error `y: T = x`#1: A parameter of type T can't have a default, as T may be nullable; declare <T extends AnyValue> or <T extends AnyValue?>
+error `y: T = x`#2: A parameter of type T can't have a default, as T may be nullable; declare <T extends AnyValue> or <T extends AnyValue?>
+
+=== defaults on U and V parameters
+// `parameter-defaults`: a parameter of type `U` or `V` may have a
+// default, which a null passed takes, as everywhere.
+let f<V extends AnyValue?>(x: V, y: V = x): List<V> { [x, y] }
+let g<U extends AnyValue>(x: U, y: U = x): List<U> { [x, y] }
+let show(ls: List<String?>): String { ls.join(",") { (s: String?): String => s ?? "null" } }
+console.log("${show(f<String?>("a"))} ${show(f<String?>("a", null))} ${show(f<String?>(null, "b"))}");
+console.log(g("c").join(",") { (s: String): String => s });
+console.log(g("c", "d").join(",") { (s: String): String => s });
+--- settled
+(Block
+  (Let
+    ^f
+    (Fn
+      (TypeParam ^V (Call ? AnyValue))
+      (Let ^x V)
+      (Let ^y V x)
+      (Call <> List V)
+      (Block (Call list x y))))
+  (Let
+    ^g
+    (Fn
+      (TypeParam ^U AnyValue)
+      (Let ^x~2 U)
+      (Let ^y~2 U x~2)
+      (Call <> List U)
+      (Block (Call list x~2 y~2))))
+  (Let
+    ^show
+    (Fn
+      (Let ^ls (Call <> List (Call ? String)))
+      String
+      (Block
+        (Call
+          (Call . ls \join)
+          ","
+          (Fn
+            (Let ^s (Call ? String))
+            String
+            (Block (Block (If (Call == s #null) "null" s))))))))
+  (Call
+    (Call . console \log)
+    (Call
+      cat
+      (Call show (Call f \typeArg (Call ? String) "a"))
+      " "
+      (Call show (Call f \typeArg (Call ? String) "a" null))
+      " "
+      (Call show (Call f \typeArg (Call ? String) null "b"))))
+  (Call
+    (Call . console \log)
+    (Call
+      (Call . (Call g "c") \join)
+      ","
+      (Fn (Let ^s~2 String) String (Block s~2))))
+  (Call
+    (Call . console \log)
+    (Call
+      (Call . (Call g "c" "d") \join)
+      ","
+      (Fn (Let ^s~3 String) String (Block s~3))))
+  #void)
+log a,a a,a null,b
+log c,c
+log c,d
+
+=== core's callback roles take nullable results
+// `core-std-bounds`: `Mapper`'s, `Accumulator`'s, `Supplier`'s, and
+// `EntryMapper`'s results are agnostic, so they bind nullable types, and
+// `ls.map` gives a `List<String?>`.
+let ls = [1, 2, 3];
+let named: List<String?> = ls.map { (i: Int): String? => if (i == 2) { null } else { i.toString() } };
+let m: Mapper<Int, String?> = fn (i: Int): String? { null };
+let acc: Accumulator<String?, Int> = fn (a: String?, i: Int): String? { a };
+let sup: Supplier<String?> = fn (): String? { null };
+let em: EntryMapper<String, Int, Int?> = fn (k: String, v: Int): Int? { null };
+let none: String? = null;
+let first = ls.reduceFrom(none) { (a: String?, i: Int): String? => a ?? i.toString() };
+console.log("${named.length} ${named[1] ?? "none"} ${first}");
+--- settled
+(Block
+  (Let ^ls (Call list 1 2 3))
+  (Let
+    ^named
+    (Call <> List (Call ? String))
+    (Call
+      (Call . ls \map)
+      (Fn
+        (Let ^i Int)
+        (Call ? String)
+        (Block
+          (If (Call == i 2) (Block null) (Block (Call (Call . i \toString))))))))
+  (Let
+    ^m
+    (Call <> Mapper Int (Call ? String))
+    (Fn (Let ^i~2 Int) (Call ? String) (Block null)))
+  (Let
+    ^acc
+    (Call <> Accumulator (Call ? String) Int)
+    (Fn (Let ^a (Call ? String)) (Let ^i~3 Int) (Call ? String) (Block a)))
+  (Let
+    ^sup
+    (Call <> Supplier (Call ? String))
+    (Fn (Call ? String) (Block null)))
+  (Let
+    ^em
+    (Call <> EntryMapper String Int (Call ? Int))
+    (Fn (Let ^k String) (Let ^v Int) (Call ? Int) (Block null)))
+  (Let ^none (Call ? String) null)
+  (Let
+    ^first
+    (Call
+      (Call . ls \reduceFrom)
+      none
+      (Fn
+        (Let ^a~2 (Call ? String))
+        (Let ^i~4 Int)
+        (Call ? String)
+        (Block
+          (Block (If (Call == a~2 #null) (Call (Call . i~4 \toString)) a~2))))))
+  (Call
+    (Call . console \log)
+    (Call
+      cat
+      (Call . named \length)
+      " "
+      (Block
+        (Let ^subject#1 (Call [] named 1))
+        (If (Call == subject#1 #null) "none" subject#1))
+      " "
+      first))
+  #void)
+log 3 none 1
+
+=== a Promise may hold a nullable value
+// `core-std-bounds`: `Promise`'s and `PromiseBuilder`'s `R`, and the
+// generator types' `YIELD`, are agnostic, so they bind nullable types,
+// as std net's `bodyContent(): Promise<String?>` needs.
+let pb = new PromiseBuilder<String?>();
+let p: Promise<String?> = pb.promise;
+pb.complete(null);
+let d: DoneResult<String?> = doneResult<String?>();
+let r: GeneratorResult<String?> = d;
+console.log("made");
+--- settled
+(Block
+  (Let ^pb (Call new (Call <> PromiseBuilder (Call ? String))))
+  (Let ^p (Call <> Promise (Call ? String)) (Call . pb \promise))
+  (Call (Call . pb \complete) null)
+  (Let
+    ^d
+    (Call <> DoneResult (Call ? String))
+    (Call doneResult \typeArg (Call ? String)))
+  (Let ^r (Call <> GeneratorResult (Call ? String)) d)
+  (Call (Call . console \log) "made")
+  #void)
+log made

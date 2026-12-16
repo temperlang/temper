@@ -106,24 +106,24 @@ export class Named extends type() {
   }
 }
 
-/** @type {readonly (string | null)[]} */
-const strings = Object.freeze([null, "b"]);
-/** @type {readonly (string | null)[]} */
+/** @type {readonly string[]} */
+const strings = Object.freeze(["a", "b"]);
+/** @type {readonly string[]} */
 const noStrings = Object.freeze([]);
-/** @type {readonly (number | null)[]} */
-const ints = Object.freeze([null, 2]);
+/** @type {readonly number[]} */
+const ints = Object.freeze([1, 2]);
 const a = firstOrNull(strings);
 const b = firstOrNull(noStrings);
 const c = firstOrNull(ints);
 console.log(`${a == null} ${b == null} ${c == null}`);
 console.log(firstOrNull(Object.freeze(["x"])) ?? "none");
-console.log(`${firstOrNull(listedSlice(/** @type {(number | null)[]} */ (ints), 1, 2)) ?? -1} ${firstOrNull(Object.freeze([3])) ?? -1}`);
-/** @type {Slot<string | null>} */
-const slot = new Slot(null);
+console.log(`${firstOrNull(listedSlice(/** @type {number[]} */ (ints), 1, 2)) ?? -1} ${firstOrNull(Object.freeze([3])) ?? -1}`);
+/** @type {Slot<string>} */
+const slot = new Slot("s");
 console.log(`${slot.kept(true) == null} ${slot.kept(false) == null}`);
 console.log(new Slot("s").kept(true) ?? "none");
-/** @type {readonly (Named | null)[]} */
-const nameds = Object.freeze([null]);
+/** @type {readonly Named[]} */
+const nameds = Object.freeze([new Named("m")]);
 /** @type {readonly Named[]} */
 const noNameds = Object.freeze([]);
 const n = firstOrNull(Object.freeze([new Named("n")]));
@@ -135,12 +135,9 @@ let t$0;
   t$0 = subject7 == null ? null : subject7.name;
 }
 console.log(t$0 ?? "none");
-const none = null;
-console.log(withDefault("a", none) ?? "null");
-console.log(withDefault("a", "b") ?? "null");
-console.log(withDefault("a") ?? "null");
-console.log((withDefault(1, null) ?? -1).toString());
-console.log(`${withDefault("c")} ${withDefault(4, 5)}`);
+console.log(withDefault("a", "b"));
+console.log(withDefault("a"));
+console.log(`${withDefault(1)} ${withDefault("c")} ${withDefault(4, 5)}`);
 /** @type {import("@temperlang/core/pair.js").Pair<number, Named | null>} */
 const halfThree = halfNamed(3);
 /** @type {import("@temperlang/core/pair.js").Pair<number, Named | null>} */
