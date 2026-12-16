@@ -27,11 +27,19 @@ module testing~2 {
 
   let base: Int32;
 
+  fun interface Step {
+    abstract method apply(n~2: Int32): Int32;
+  }
+
+  fn stepped(f: Step, n~3: Int32): Int32 {
+    return f(n~3);
+  }
+
   init {
     init ~console = getConsole(omitted);
     init runs = 0;
     init base = 10;
-    ~console.log(%String.cat("init ", twice(1).toString(omitted)));
+    ~console.log(%String.cat("init ", stepped((ref(twice)): Step, 1).toString(omitted)));
   }
 
   test "twice works" ~test(test: Test): Void throws Bubble {
@@ -41,17 +49,19 @@ module testing~2 {
 
   test "names: punctuation, 'quotes', and ünïcode" ~test~2(t: Test): Void throws Bubble {
     twice(runs);
+    let step: Step = (ref(twice)): Step;
+    runs = stepped(step, runs);
   }
 
   test "locals a test assigns" ~test~3(test~2: Test): Void throws Bubble {
-    var n~2: Int32 = 0;
+    var n~4: Int32 = 0;
     {
       var i: Int32 = 0;
       ~loop: while (%Int32.lt(i, 3)) {
-        n~2 = %Int32.add(n~2, twice(i));
+        n~4 = %Int32.add(n~4, twice(i));
         i = %Int32.add(i, 1);
       }
     }
-    runs = n~2;
+    runs = n~4;
   }
 }

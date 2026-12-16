@@ -50,7 +50,7 @@ error `new C(1)`#1: Cannot assign to I from C
 error `new D()`#2: Cannot assign to C from D
 error `new C(1)`#2: Cannot assign to String from C
 error `"s"`: Cannot assign to C from String
-error `null`: Expected subtype of C, but got C?
+error `null`: null where a C is wanted
 error `new C(2)`: Expected subtype of I, but got C
 error `i`#2: Cannot assign to J from I
 error `i`#3: Cannot assign to D from I
@@ -218,7 +218,7 @@ error `p.risky()`: Cannot bubble from a function without Bubble in its return ty
 
 === a function in a field, called as a method
 class Holder {
-  public f: fn (Int): Int = fn (n: Int): Int { n * 2 };
+  public f: Mapper<Int, Int> = fn (n: Int): Int { n * 2 };
 }
 let h = new Holder();
 let hv: String = h.f(3);
@@ -227,7 +227,7 @@ console.log(h.f(4).toString());
 (Block
   (Class
     ^Holder
-    (Let ^f (Call FnType Int Int) (Fn (Let ^n Int) Int (Block (Call * n 2)))))
+    (Let ^f (Call <> Mapper Int Int) (Fn (Let ^n Int) Int (Block (Call * n 2)))))
   (Let ^h (Call new Holder))
   (Let ^hv String (Call (Call . h \f) 3))
   (Call (Call . console \log) (Call (Call . (Call (Call . h \f) 4) \toString)))
@@ -860,7 +860,7 @@ let b4(x: Int): Boolean { x is I }
 let b5(i: I): Boolean { i is Int }
 let b6(i: I?): Boolean { i is J? }
 let b7(x: AnyValue): Boolean { x is Void }
-let b8(f: fn (Int): Int): Boolean { f is Int }
+let b8(f: Mapper<Int, Int>): Boolean { f is Int }
 let b9(i: I): Boolean { when (i) { is D -> true; is J -> false; else -> false } }
 // Final builtin types are @mayDowncastTo(false) in core.
 let c1(x: AnyValue): Boolean { x is String }
@@ -924,7 +924,9 @@ let h1(i: I): Void { if (i is J) { takeI(i); } }
   (Let ^b5 (Fn (Let ^i~3 I) Boolean (Block (Call is i~3 Int))))
   (Let ^b6 (Fn (Let ^i~4 (Call ? I)) Boolean (Block (Call is i~4 (Call ? J)))))
   (Let ^b7 (Fn (Let ^x~8 AnyValue) Boolean (Block (Call is x~8 Void))))
-  (Let ^b8 (Fn (Let ^f (Call FnType Int Int)) Boolean (Block (Call is f Int))))
+  (Let
+    ^b8
+    (Fn (Let ^f (Call <> Mapper Int Int)) Boolean (Block (Call is f Int))))
   (Let
     ^b9
     (Fn
@@ -992,7 +994,7 @@ error `c is D?`: Runtime type check from C to D can never succeed
 error `x as String`#1: Runtime type check from Int32 to String can never succeed
 error `x as Int`: Runtime type check from Float64 to Int32 can never succeed
 error `x is Int64`: Runtime type check from Int32 to Int64 can never succeed
-error `Void`#1: Void is only what a function returns, as f(): Void or fn (): Void; it is never a value's type
+error `Void`#1: Void is only what a function returns, as f(): Void; it is never a value's type
 error `x`#12: Expected subtype of AnyValue?, but got Void
 error `x is Int`#1: Runtime type check from Void to Int32 can never succeed
 error `i is J`#1: Unrelated types cannot be targeted with is or as runtime type checks: <[J]> from I
@@ -1002,7 +1004,7 @@ error `x is I`: Unrelated types cannot be targeted with is or as runtime type ch
 error `i is Int`: Unrelated types cannot be targeted with is or as runtime type checks: <[Int32]> from I
 error `i is J?`: Unrelated types cannot be targeted with is or as runtime type checks: <[J]> from I?
 error `x is Void`: Unrelated types cannot be targeted with is or as runtime type checks: <[Void]> from AnyValue
-error `f is Int`: Unrelated types cannot be targeted with is or as runtime type checks: <[Int32]> from fn (Int32): Int32
+error `f is Int`: Unrelated types cannot be targeted with is or as runtime type checks: <[Int32]> from Mapper<Int32, Int32>
 error `J`#5: Unrelated types cannot be targeted with is or as runtime type checks: <[J]> from I
 error `x is String`#3: Types marked @mayDowncastTo(false) cannot be targeted with is or as runtime type checks because they may not be distinct on all backends: <[String]> from AnyValue
 error `x is Int`#2: Types marked @mayDowncastTo(false) cannot be targeted with is or as runtime type checks because they may not be distinct on all backends: <[Int32]> from AnyValue?
@@ -1195,13 +1197,11 @@ Failed: Cannot bubble from a function without Bubble in its return type
 // A type parameter's value is checked as its bound's, all that's known of
 // it at run time, so `x is Dog` for `T extends Animal` is a downcast,
 // where Kotlin Temper says the types are unrelated; and a check can't
-// introduce a type argument, which erasure leaves no way to check. Kotlin
-// leaves alone parameters marked `@out` or `@in`, as `Out`'s.
+// introduce a type argument, which erasure leaves no way to check.
 interface Animal {}
 class Dog extends Animal {}
 class Cat {}
 class Box<T> {}
-class Out<@out T> {}
 let a1<T extends Animal>(x: T): Boolean { x is Dog }
 let a2<T>(x: T): Boolean { x is Dog }
 let a3<T>(x: T): Boolean { x is Int }
@@ -1217,8 +1217,6 @@ let b4<T>(x: Box<T>): Boolean { x is Box<T> }
 let b5<T>(x: AnyValue): Boolean { x is Box<T> }
 let b6(x: Listed<Int>): Boolean { x is List<Int> }
 let b7(x: AnyValue): Box<Int> throws Bubble { x as Box<Int> }
-let b8(x: AnyValue): Boolean { x is Out<Int> }
-let b9(x: AnyValue): Out<Int> { x as Out<Int> }
 let c1(x: Box<Int>): Boolean { x is Box<String> }
 let c2(x: String): Boolean { x is Box<String> }
 let c3(k: MapKey<Int>): Boolean { k is Int }
@@ -1231,43 +1229,42 @@ console.log(pet(new Dog()));
   (Class ^Dog Animal)
   (Class ^Cat)
   (Class ^Box (TypeParam ^T))
-  (Class ^Out (TypeParam ^T~2))
   (Let
     ^a1
-    (Fn (TypeParam ^T~3 Animal) (Let ^x T~3) Boolean (Block (Call is x Dog))))
+    (Fn (TypeParam ^T~2 Animal) (Let ^x T~2) Boolean (Block (Call is x Dog))))
   (Let
     ^a2
-    (Fn (TypeParam ^T~4) (Let ^x~2 T~4) Boolean (Block (Call is x~2 Dog))))
+    (Fn (TypeParam ^T~3) (Let ^x~2 T~3) Boolean (Block (Call is x~2 Dog))))
   (Let
     ^a3
-    (Fn (TypeParam ^T~5) (Let ^x~3 T~5) Boolean (Block (Call is x~3 Int))))
+    (Fn (TypeParam ^T~4) (Let ^x~3 T~4) Boolean (Block (Call is x~3 Int))))
   (Let
     ^a4
     (Fn
-      (TypeParam ^T~6 Animal)
-      (Let ^x~4 T~6)
+      (TypeParam ^T~5 Animal)
+      (Let ^x~4 T~5)
       Boolean
       (Block (Call is x~4 Cat))))
   (Let
     ^a5
     (Fn
-      (TypeParam ^T~7 Animal)
-      (Let ^x~5 T~7)
+      (TypeParam ^T~6 Animal)
+      (Let ^x~5 T~6)
       Boolean
       (Block (Call is x~5 Animal))))
   (Let
     ^a6
     (Fn
-      (TypeParam ^T~8 Animal)
-      (Let ^x~6 (Call ? T~8))
+      (TypeParam ^T~7 Animal)
+      (Let ^x~6 (Call ? T~7))
       Boolean
       (Block (Call is x~6 Dog))))
   (Let
     ^a7
-    (Fn (TypeParam ^T~9 Animal) (Let ^x~7 T~9) Dog (Block (Call as x~7 Dog))))
+    (Fn (TypeParam ^T~8 Animal) (Let ^x~7 T~8) Dog (Block (Call as x~7 Dog))))
   (Let
     ^a8
-    (Fn (TypeParam ^T~10) (Let ^x~8 T~10) Boolean (Block (Call is x~8 T~10))))
+    (Fn (TypeParam ^T~9) (Let ^x~8 T~9) Boolean (Block (Call is x~8 T~9))))
   (Let
     ^b1
     (Fn (Let ^x~9 AnyValue) Boolean (Block (Call is x~9 (Call <> List Int)))))
@@ -1283,17 +1280,17 @@ console.log(pet(new Dog()));
   (Let
     ^b4
     (Fn
-      (TypeParam ^T~11)
-      (Let ^x~12 (Call <> Box T~11))
+      (TypeParam ^T~10)
+      (Let ^x~12 (Call <> Box T~10))
       Boolean
-      (Block (Call is x~12 (Call <> Box T~11)))))
+      (Block (Call is x~12 (Call <> Box T~10)))))
   (Let
     ^b5
     (Fn
-      (TypeParam ^T~12)
+      (TypeParam ^T~11)
       (Let ^x~13 AnyValue)
       Boolean
-      (Block (Call is x~13 (Call <> Box T~12)))))
+      (Block (Call is x~13 (Call <> Box T~11)))))
   (Let
     ^b6
     (Fn
@@ -1307,23 +1304,14 @@ console.log(pet(new Dog()));
       (Call throws (Call <> Box Int) Bubble)
       (Block (Call as x~15 (Call <> Box Int)))))
   (Let
-    ^b8
-    (Fn (Let ^x~16 AnyValue) Boolean (Block (Call is x~16 (Call <> Out Int)))))
-  (Let
-    ^b9
-    (Fn
-      (Let ^x~17 AnyValue)
-      (Call <> Out Int)
-      (Block (Call as x~17 (Call <> Out Int)))))
-  (Let
     ^c1
     (Fn
-      (Let ^x~18 (Call <> Box Int))
+      (Let ^x~16 (Call <> Box Int))
       Boolean
-      (Block (Call is x~18 (Call <> Box String)))))
+      (Block (Call is x~16 (Call <> Box String)))))
   (Let
     ^c2
-    (Fn (Let ^x~19 String) Boolean (Block (Call is x~19 (Call <> Box String)))))
+    (Fn (Let ^x~17 String) Boolean (Block (Call is x~17 (Call <> Box String)))))
   (Let ^c3 (Fn (Let ^k (Call <> MapKey Int)) Boolean (Block (Call is k Int))))
   (Let
     ^c4
@@ -1331,10 +1319,10 @@ console.log(pet(new Dog()));
   (Let
     ^pet
     (Fn
-      (TypeParam ^T~13 Animal)
-      (Let ^x~20 T~13)
+      (TypeParam ^T~12 Animal)
+      (Let ^x~18 T~12)
       String
-      (Block (If (Call is x~20 Dog) (Block "dog") (Block "other")))))
+      (Block (If (Call is x~18 Dog) (Block "dog") (Block "other")))))
   (Call (Call . console \log) (Call pet (Call new Dog)))
   #void)
 error `x is Int`: Types marked @mayDowncastTo(false) cannot be targeted with is or as runtime type checks because they may not be distinct on all backends: <[Int32]> from T
@@ -1349,7 +1337,6 @@ hint `x is Box<T>`#1: Unnecessary type check to Box<T> from expression with type
 error `x is Box<T>`#2: Type arguments cannot be introduced with is or as runtime type checks, because a type argument's run-time type can't be checked: <[Box<T>]> from AnyValue
 error `x is List<Int>`#2: Types marked @mayDowncastTo(false) cannot be targeted with is or as runtime type checks because they may not be distinct on all backends: <[List<Int32>]> from Listed<Int32>
 error `x as Box<Int>`: Type arguments cannot be introduced with is or as runtime type checks, because a type argument's run-time type can't be checked: <[Box<Int32>]> from AnyValue
-error `x as Out<Int>`: Cannot bubble from a function without Bubble in its return type
 error `x is Box<String>`#2: Unrelated types cannot be targeted with is or as runtime type checks: <[Box<String>]> from Box<Int32>
 error `x is Box<String>`#3: Runtime type check from String to Box<String> can never succeed
 error `k is Int`: Types marked @mayDowncastTo(false) cannot be targeted with is or as runtime type checks because they may not be distinct on all backends: <[Int32]> from MapKey<Int32>
@@ -1359,7 +1346,10 @@ log dog
 === is and as checks through users' generic supertypes
 // Kotlin Temper's stage test `generate-code/invalid-rtti-type-args`: a
 // check's target is related to the checked type through the types it
-// extends, with their type arguments put in.
+// extends, with their type arguments put in. Unlike Kotlin, which asks
+// only that each of the target's type arguments be one of the checked
+// type's, `butThisIsGood` is an error: Sup2's T isn't Sup's, so a
+// Sup2<Int, U> passes a check for a Sup2<U, U>.
 interface Sup<T> {}
 class Sub<T> extends Sup<T> {}
 interface Sup2<T, U> extends Sup<U> {}
@@ -1391,7 +1381,7 @@ let alsoBadBecauseExtra<T, U>(value: Sup<U>): Sup2<T, U> throws Bubble {
   value as Sup2<T, U>
 }
 let butThisIsGood<U>(value: Sup<U>): Sup2<U, U> throws Bubble {
-  // Uses known U for both cases.
+  // Uses known U for both cases, but Sup2's T isn't checked.
   value as Sup2<U, U>
 }
 let goodDespiteMiddle<T>(value: Sup<T>): Sub3<T> throws Bubble {
@@ -1476,7 +1466,98 @@ error `value as Sub<String>`#1: Type arguments cannot be introduced with is or a
 error `value as Sub<String>`#2: Unrelated types cannot be targeted with is or as runtime type checks: <[Sub<String>]> from Sup<T>
 error `value as Sub2<T>`: Unrelated types cannot be targeted with is or as runtime type checks: <[Sub2<T>]> from Sup<T>
 error `value as Sup2<T, U>`: Type arguments cannot be introduced with is or as runtime type checks, because a type argument's run-time type can't be checked: <[Sup2<T, U>]> from Sup<U>
+error `value as Sup2<U, U>`: Type arguments cannot be introduced with is or as runtime type checks, because a type argument's run-time type can't be checked: <[Sup2<U, U>]> from Sup<U>
 error `value as Sub4`: Unrelated types cannot be targeted with is or as runtime type checks: <[Sub4]> from Sup<T>
+
+=== is and as checks can't leave a target's type parameter unchecked
+// Each of a check's target's type parameters must be one the checked
+// type's arguments give, through the types the target extends: C<Int>
+// from I<Int> leaves C's X unchecked, as a C<String> is an I<Int> too
+// (c, cc), and so does E<Int, Int> from K<Int> for E's Y (e). D puts its
+// type parameters into J swapped, so J's give both of D's (d), and core's
+// MapKey passes its own to Equatable (mk). Named bare, the type says what
+// its type arguments are where the checked type gives them (db, cb, mb).
+interface I<A> {}
+class C<X>(public x: X) extends I<Int> {}
+interface J<A, B> {}
+class D<X, Y>(public x: X, public y: Y) extends J<Y, X> {}
+interface K<A> {}
+class E<X, Y>(public x: X, public y: Y) extends K<X> {}
+let c(i: I<Int>): Boolean { i is C<Int> }
+let cc(i: I<Int>): C<Int> throws Bubble { i as C<Int> }
+let d(j: J<Int, String>): Boolean { j is D<String, Int> }
+let e(k: K<Int>): Boolean { k is E<Int, Int> }
+let db(j: J<Int, String>): Boolean { j is D }
+let cb(i: I<Int>): Boolean { i is C }
+let mk(e: Equatable<Int>): Boolean { e is MapKey<Int> }
+let mb(e: Equatable<String>): Boolean { e is MapKey }
+console.log("${d(new D("s", 1))}");
+--- settled
+(Block
+  (Interface ^I (TypeParam ^A))
+  (Class ^C (TypeParam ^X) (Call <> I Int) (Param ^x X))
+  (Interface ^J (TypeParam ^A~2) (TypeParam ^B))
+  (Class
+    ^D
+    (TypeParam ^X~2)
+    (TypeParam ^Y)
+    (Call <> J Y X~2)
+    (Param ^x~2 X~2)
+    (Param ^y Y))
+  (Interface ^K (TypeParam ^A~3))
+  (Class
+    ^E
+    (TypeParam ^X~3)
+    (TypeParam ^Y~2)
+    (Call <> K X~3)
+    (Param ^x~3 X~3)
+    (Param ^y~2 Y~2))
+  (Let
+    ^c
+    (Fn (Let ^i (Call <> I Int)) Boolean (Block (Call is i (Call <> C Int)))))
+  (Let
+    ^cc
+    (Fn
+      (Let ^i~2 (Call <> I Int))
+      (Call throws (Call <> C Int) Bubble)
+      (Block (Call as i~2 (Call <> C Int)))))
+  (Let
+    ^d
+    (Fn
+      (Let ^j (Call <> J Int String))
+      Boolean
+      (Block (Call is j (Call <> D String Int)))))
+  (Let
+    ^e
+    (Fn
+      (Let ^k (Call <> K Int))
+      Boolean
+      (Block (Call is k (Call <> E Int Int)))))
+  (Let
+    ^db
+    (Fn (Let ^j~2 (Call <> J Int String)) Boolean (Block (Call is j~2 D))))
+  (Let ^cb (Fn (Let ^i~3 (Call <> I Int)) Boolean (Block (Call is i~3 C))))
+  (Let
+    ^mk
+    (Fn
+      (Let ^e~2 (Call <> Equatable Int))
+      Boolean
+      (Block (Call is e~2 (Call <> MapKey Int)))))
+  (Let
+    ^mb
+    (Fn
+      (Let ^e~3 (Call <> Equatable String))
+      Boolean
+      (Block (Call is e~3 MapKey))))
+  (Call (Call . console \log) (Call cat (Call d (Call new D "s" 1))))
+  #void)
+error `i is C<Int>`: Type arguments cannot be introduced with is or as runtime type checks, because a type argument's run-time type can't be checked: <[C<Int32>]> from I<Int32>
+error `i as C<Int>`: Type arguments cannot be introduced with is or as runtime type checks, because a type argument's run-time type can't be checked: <[C<Int32>]> from I<Int32>
+error `k is E<Int, Int>`: Type arguments cannot be introduced with is or as runtime type checks, because a type argument's run-time type can't be checked: <[E<Int32, Int32>]> from K<Int32>
+error `D`#5: D takes 2 type arguments, as D<X, Y>; here, D<String, Int32>
+error `C`#8: C takes 1 type argument, as C<X>
+error `MapKey`#3: MapKey takes 1 type argument, as MapKey<EQ>; here, MapKey<String>
+log true
 
 === a property narrower than what it overrides, as Kotlin's hide-override-property
 // Kotlin's TypeChecker words it otherwise than for methods. A field is a
@@ -1716,4 +1797,4 @@ error `s as E`: Connected types cannot be targeted with is or as runtime type ch
 error `a is StringIndex`: Connected types cannot be targeted with is or as runtime type checks because multiple Temper types are allowed to connect to the same backend type: <[StringIndex]> from AnyValue
 error `a is StringBuilder`: Connected types cannot be targeted with is or as runtime type checks because multiple Temper types are allowed to connect to the same backend type: <[StringBuilder]> from AnyValue
 error `a is Empty`: Connected types cannot be targeted with is or as runtime type checks because multiple Temper types are allowed to connect to the same backend type: <[Empty]> from AnyValue
-error `DoneResult<Int>`#2: Connected types cannot be targeted with is or as runtime type checks because multiple Temper types are allowed to connect to the same backend type: <[DoneResult<Int32>]> from AnyValue
+error `DoneResult<Int>`#2: Type arguments cannot be introduced with is or as runtime type checks, because a type argument's run-time type can't be checked: <[DoneResult<Int32>]> from AnyValue

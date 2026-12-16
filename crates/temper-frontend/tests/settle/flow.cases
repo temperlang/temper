@@ -115,7 +115,7 @@ let b4(a: String?): String { return a }
 let b5(a: String?): Void { var b: String = ""; b = a; }
 let b6(a: String?): Void { let b = a; take(b) }
 let b7(a: String?): Void { fallback(a) }
-let b8(a: String?): Void { let g: fn (String): Void = take; g(a) }
+let b8(a: String?): Void { let g: Consumer<String> = take; g(a) }
 let b9(a: Int?): String { a }
 --- settled
 (Block
@@ -147,7 +147,7 @@ let b9(a: Int?): String { a }
     (Fn
       (Let ^a~8 (Call ? String))
       Void
-      (Block (Let ^g (Call FnType String Void) take) (Call g a~8))))
+      (Block (Let ^g (Call <> Consumer String) take) (Call g a~8))))
   (Let ^b9 (Fn (Let ^a~9 (Call ? Int)) String (Block a~9))))
 error `a`#2: Cannot assign to String from String?
 error `a`#4: Expected subtype of String, but got String?
@@ -566,7 +566,7 @@ log -1 2 0 true
 
 === functions get the facts at their block's start, closures where they're made
 let take(s: String): Void {}
-let run(f: fn (): String): String { f() }
+let run(f: Supplier<String>): String { f() }
 let f1(a: String?): Void {
   if (a == null) { return; };
   let g(): String { a }
@@ -576,7 +576,7 @@ let f1(a: String?): Void {
 --- settled
 (Block
   (Let ^take (Fn (Let ^s String) Void (Block)))
-  (Let ^run (Fn (Let ^f (Call FnType String)) String (Block (Call f))))
+  (Let ^run (Fn (Let ^f (Call <> Supplier String)) String (Block (Call f))))
   (Let
     ^f1
     (Fn
@@ -812,7 +812,6 @@ let e5(i: I?, b: Boolean): Void {
         (Call takeI i~19)
         (Call takeD i~19)
         #void))))
-error `fn (): Void { takeD(i) }`: k needs a declared type, such as a @fun interface, since a function literal takes its type from the type wanted
 error `v`#3: Expected subtype of D, but got I
 error `i`#32: Expected subtype of D, but got I
 error `i`#35: Expected subtype of D, but got I

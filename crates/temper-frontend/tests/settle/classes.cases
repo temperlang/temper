@@ -670,7 +670,7 @@ export let consider(hu: Hidden): Hidden? { hu }
 export let sneak<H extends Hidden>(he: H): H { he }
 export let more = new Map<String, Hidden>([]);
 class Fine {}
-export let callback(f: fn (Fine): Void): Void {}
+export let callback(f: Consumer<Fine>): Void {}
 // A private header property is the implied constructor's parameter.
 export class Holder(private held: Fine) {}
 export class Made {
@@ -700,7 +700,7 @@ console.log("runs");
   (Let ^consider (Fn (Let ^hu Hidden) (Call ? Hidden) (Block hu)))
   (Let ^sneak (Fn (TypeParam ^H~2 Hidden) (Let ^he H~2) H~2 (Block he)))
   (Class ^Fine)
-  (Let ^callback (Fn (Let ^f (Call FnType Fine Void)) Void (Block)))
+  (Let ^callback (Fn (Let ^f (Call <> Consumer Fine)) Void (Block)))
   (Class ^Holder (Param private ^held Fine))
   (Class ^Made (Constructor ^constructor (Fn (Let ^other Hidden) (Block))))
   (Let ^local (Fn (Let ^h Hidden) Hidden (Block h)))
@@ -1211,3 +1211,31 @@ class Other {
 error `Token`#5: Token is not a concrete type with a public constructor
 error `Token`#7: Token is not a concrete type with a public constructor
 Failed: Token is not a concrete type with a public constructor
+
+=== a setter's assignment as a block's value gives the value assigned
+class C {
+  public var q: String = "";
+  public get p(): String { q }
+  public set p(newValue: String) { q = newValue; }
+}
+let c = new C();
+let e = do { c.p = "a" };
+let f = do { let x = 1; do { c.p = "b${x}" } };
+var n = 0;
+let g = do { n = 2 };
+console.log("${e} ${f} ${c.p} ${g}");
+--- settled
+(Block
+  (Class
+    ^C
+    (Var ^q String "")
+    (Get ^p (Fn String (Block q)))
+    (Set ^p~2 (Fn (Let ^newValue String) (Block (Assign q newValue) #void))))
+  (Let ^c (Call new C))
+  (Let ^e (Block (Assign (Call . c \p) "a")))
+  (Let ^f (Block (Let ^x 1) (Block (Assign (Call . c \p) (Call cat "b" x)))))
+  (Var ^n 0)
+  (Let ^g (Block (Assign n 2)))
+  (Call (Call . console \log) (Call cat e " " f " " (Call . c \p) " " g))
+  #void)
+log a b1 b1 2

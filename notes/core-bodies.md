@@ -1,5 +1,9 @@
 # Core's Temper bodies
 
+> **Frozen.** Don't add to this file. Anything worth keeping belongs in
+> `docs/` (or in code comments); this file's useful parts will be merged
+> there and the file deleted.
+
 `lib/core/` gives many members Temper bodies, but until
 2026-11-19 nothing ran them: typing reads core's signatures, editors show
 its docs, the interpreter implements core natively in Rust, and every
@@ -104,6 +108,8 @@ Body against native, in the interpreter:
 
 - `listedMap`, `listedReduceFrom`: when the callback changes the
   builder, the bodies follow its live length; natives snapshot it.
+  Fixed 2026-12-01: natives follow the live length too, as every
+  backend's walks do.
 
 Fixed since, as decided: `listedReduceFromIndex` got a native (past the
 end gives the initial value; a negative index panics, as the body

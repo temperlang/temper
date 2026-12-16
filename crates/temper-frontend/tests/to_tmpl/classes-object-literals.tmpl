@@ -6,9 +6,12 @@ uses `temper-core` 0.0.0-alpha.0.0 {
   }
   class List<T> extends Listed<T> {}
   interface Listed<T~2> {
-    connected method join(separator: String, stringify: fn (T~2): String): String;
+    connected method join(separator: String, stringify: Mapper<T~2, String>): String;
   }
-  connected fn listedMap<T~3, O>(listed: Listed<T~3>, transform: fn (T~3): O): List<O>;
+  fun interface Mapper<T~3, R> {
+    method apply(item: T~3): R;
+  }
+  connected fn listedMap<T~4, O>(listed: Listed<T~4>, transform: Mapper<T~4, O>): List<O>;
   interface Console {
     connected method log(message: String): Void;
   }
@@ -59,7 +62,7 @@ module `object-literals` {
     method toString~5(): String {
       let ageText: String = ((list(0)): List<Int32>).join("", (fn ~fn(unused: Int32): String {
         return this.age.toString(omitted);
-      }): fn (Int32): String);
+      }): Mapper<Int32, String>);
       return %String.cat(%String.cat(%String.cat("Person ", this.name), " of age "), ageText);
     }
     auto operator("==") method eq(other: Person): Boolean {
@@ -146,7 +149,7 @@ module `object-literals` {
     listedMap<Stringable, Int32>((upcast(things)): Listed<Stringable>, (fn ~fn~2(thing: Stringable): Int32 {
       ~console.log(thing.toString~3());
       return 0;
-    }): fn (Stringable): Int32);
+    }): Mapper<Stringable, Int32>);
     new constructor~5(456);
     new constructor~5(321);
     new constructor~2(7, 8);

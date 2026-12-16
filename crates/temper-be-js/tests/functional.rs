@@ -112,6 +112,7 @@ fn cases() -> Vec<Case> {
         tests: None,
         fails: false,
         panic: None,
+        allowed_errors: Vec::new(),
     });
     cases
 }
@@ -179,7 +180,9 @@ fn goldens() {
                     && !rest.starts_with("test/")
                     && rest != "index.js";
                 if public {
-                    // A public module only re-exports, as checked here.
+                    // A public module only re-exports, as checked here,
+                    // after its `@fun` interfaces' `@typedef`s, if any,
+                    // which its golden shows.
                     let leaf = rest
                         .rsplit('/')
                         .next()
@@ -188,7 +191,9 @@ fn goldens() {
                         .unwrap();
                     let from = format!(" from \"./{leaf}.internal.js\";\n");
                     assert!(f.text.ends_with(&from), "{}", f.text);
-                    continue;
+                    if !f.text.contains("@typedef") {
+                        continue;
+                    }
                 }
                 let index = format!("export * from \"./{file}.js\";\n");
                 let name = if f.path == root {
@@ -402,6 +407,7 @@ fn statement_starts(p: &Program) -> Vec<Start> {
     };
     let mut spans = Vec::new();
     let mut arrow_bodies = HashSet::new();
+    let mut else_ifs = HashSet::new();
     let mut abstract_members = HashSet::new();
     let mut stack: Vec<NodeId> = (p.modules.iter())
         .flat_map(|m| m.items.iter().copied().chain([m.init]))
@@ -421,6 +427,8 @@ fn statement_starts(p: &Program) -> Vec<Start> {
                 // console that a module's first `console.log` gets); nor
                 // one outside the block's span, moved in (a `for` loop's
                 // update, at its body's end).
+                // An `if` alone in an `else`, written `else if` after its
+                // `}`, starts no line either.
                 let block = p.nodes.span(id);
                 let ordered = |k: usize| {
                     let span = p.nodes.span(stmts[k]);
@@ -428,6 +436,7 @@ fn statement_starts(p: &Program) -> Vec<Start> {
                         let other = p.nodes.span(o);
                         j != k && inside(span, other) && (other != span || j > k)
                     }) && (!block.is_known() || inside(span, block))
+                        && !else_ifs.contains(&stmts[k])
                 };
                 for (k, &stmt) in stmts.iter().enumerate() {
                     if !arrow_bodies.contains(&stmt) {
@@ -441,6 +450,15 @@ fn statement_starts(p: &Program) -> Vec<Start> {
                 if let [only] = p.nodes.kids(body) {
                     if matches!(p.nodes.get(*only), Node::Return { .. }) {
                         arrow_bodies.insert(*only);
+                    }
+                }
+            }
+            Node::If { els: Some(els), .. } => {
+                if let Node::Block { stmts } = p.nodes.get(els) {
+                    if let [only] = p.nodes.list(stmts) {
+                        if matches!(p.nodes.get(*only), Node::If { .. }) {
+                            else_ifs.insert(*only);
+                        }
                     }
                 }
             }
@@ -1080,6 +1098,7 @@ export class Impl extends Sub {
             tests: None,
             fails: false,
             panic: None,
+            allowed_errors: Vec::new(),
         };
         let (case, program, maps) = mapped_case(case);
         let [(js, map)] = &maps[..] else {
@@ -1351,6 +1370,8 @@ fn host_interop(node: &str, root: &Path, logged: &[String], failures: &mut Vec<S
             [
                 "await 2",
                 "for…of 0,1,2",
+                "passing 2,3",
+                "guarded 6 -1",
                 "failed step",
                 "then done true",
                 "fibonacci 0,1,1,2,3,5,8,13",

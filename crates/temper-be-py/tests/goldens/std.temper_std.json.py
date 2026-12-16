@@ -28,6 +28,7 @@ from temper_core import (
     map_builder_set as _map_builder_set,
     mapped_for_each as _mapped_for_each,
     mapped_has as _mapped_has,
+    mapped_to_list as _mapped_to_list,
     mapped_to_map as _mapped_to_map,
     require_string_index as _require_string_index,
     string_from_code_point as _string_from_code_point,
@@ -621,9 +622,13 @@ class JsonSyntaxTreeProducer(JsonProducer, JsonParseErrorReceiver):
                 _map_builder_set(m, key, (value,))
         multis = multis
         if multis is not None:
-            def fn(k: str, vs: _MutableSequence[JsonSyntaxTree], /) -> None:
-                _map_builder_set(m, k, tuple(vs))
-            _mapped_for_each(multis, fn)
+            list_ = _mapped_to_list(multis)
+            length = len(list_)
+            i = 0
+            while i < length:
+                entry = _list_get(list_, i)
+                i = _int_add(i, 1)
+                _map_builder_set(m, entry.key, tuple(entry.value))
         self._store_value(JsonObject(_mapped_to_map(m)))
 
     def object_key(self, key: str, /) -> None:

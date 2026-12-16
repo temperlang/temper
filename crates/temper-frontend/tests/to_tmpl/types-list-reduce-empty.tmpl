@@ -2,7 +2,10 @@ tmpl 1 model 1 library `reduce-empty` 0.0.0
 
 uses `temper-core` 0.0.0-alpha.0.0 {
   interface Listed<T> {
-    connected method reduce(accumulate: fn (T, T): T): T;
+    connected method reduce(accumulate: Accumulator<T, T>): T;
+  }
+  fun interface Accumulator<A, T~2> {
+    method apply(accumulated: A, item: T~2): A;
   }
   interface Console {
     connected method log(message: String): Void;
@@ -10,7 +13,7 @@ uses `temper-core` 0.0.0-alpha.0.0 {
   class Int32 {
     connected method toString(radix?: Int32): String;
   }
-  class List<T~2> extends Listed<T~2> {}
+  class List<T~3> extends Listed<T~3> {}
   connected fn getConsole(name?: String): Console;
 }
 
@@ -20,7 +23,7 @@ module `reduce-empty` {
   fn sum(values: Listed<Int32>): Int32 {
     return values.reduce((fn ~fn(a: Int32, b: Int32): Int32 {
       return %Int32.add(a, b);
-    }): fn (Int32, Int32): Int32);
+    }): Accumulator<Int32, Int32>);
   }
 
   init {

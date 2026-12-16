@@ -3,7 +3,7 @@ tmpl 1 model 1 library `zero-advance` 0.0.0
 uses std 0.0.0-alpha.0.0 {
   module regex {
     class Regex {
-      method replace(text: String, format: fn (Match): String): String;
+      method replace(text: String, replacer: Replacer): String;
     }
     interface RegexNode {
       method compiled(): Regex;
@@ -32,6 +32,9 @@ uses std 0.0.0-alpha.0.0 {
     }
     interface SpecialSet extends CodePart, Special {}
     let Space: SpecialSet;
+    fun interface Replacer {
+      method apply(match: Match): String;
+    }
     class Match {}
   }
 }
@@ -61,7 +64,7 @@ module `zero-advance` {
   export fn bulletizeList(text: String): String {
     let replaced: String = commaItemStartRegex.replace(text, (fn ~fn(match: Match): String {
       return "\n- ";
-    }): fn (Match): String);
+    }): Replacer);
     return replaced.slice(replaced.next(begin), replaced.end());
   }
 

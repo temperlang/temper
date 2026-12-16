@@ -3,16 +3,22 @@ tmpl 1 model 1 library `minimal-repro` 0.0.0
 uses `temper-core` 0.0.0-alpha.0.0 {
   class List<T> extends Listed<T> {}
   interface Listed<T~2> {
-    connected method join(separator: String, stringify: fn (T~2): String): String;
-    connected method filter(predicate: fn (T~2): Boolean): List<T~2>;
+    connected method join(separator: String, stringify: Mapper<T~2, String>): String;
+    connected method filter(predicate: Predicate<T~2>): List<T~2>;
   }
   interface Console {
     connected method log(message: String): Void;
   }
+  fun interface Mapper<T~3, R> {
+    method apply(item: T~3): R;
+  }
   class Int32 {
     connected method toString(radix?: Int32): String;
   }
-  connected fn listedMap<T~3, O>(listed: Listed<T~3>, transform: fn (T~3): O): List<O>;
+  fun interface Predicate<T~4> {
+    method apply~2(item: T~4): Boolean;
+  }
+  connected fn listedMap<T~5, O>(listed: Listed<T~5>, transform: Mapper<T~5, O>): List<O>;
   class String {
     connected method split(separator: String): List<String>;
   }
@@ -31,25 +37,25 @@ module `minimal-repro` {
     init ls = (list(0, 1, 2, 3, 4, 5, 6, 7, 8, 9)): List<Int32>;
     ~console.log(%String.cat("All  ", ls.join(", ", (fn ~fn(x: Int32): String {
       return x.toString(omitted);
-    }): fn (Int32): String)));
+    }): Mapper<Int32, String>)));
     ~console.log(%String.cat("Even ", ls.filter((fn ~fn~2(x~2: Int32): Boolean {
       return %Int32.eq(%Int32.bitAnd(x~2, 1), 0);
-    }): fn (Int32): Boolean).join(", ", (fn ~fn~3(x~3: Int32): String {
+    }): Predicate<Int32>).join(", ", (fn ~fn~3(x~3: Int32): String {
       return x~3.toString(omitted);
-    }): fn (Int32): String)));
+    }): Mapper<Int32, String>)));
     ~console.log(%String.cat("Odd  ", ls.filter((fn ~fn~4(x~4: Int32): Boolean {
       return %Boolean.not(%Int32.eq(%Int32.bitAnd(x~4, 1), 0));
-    }): fn (Int32): Boolean).join(", ", (fn ~fn~5(x~5: Int32): String {
+    }): Predicate<Int32>).join(", ", (fn ~fn~5(x~5: Int32): String {
       return x~5.toString(omitted);
-    }): fn (Int32): String)));
+    }): Mapper<Int32, String>)));
     ~console.log(%String.cat("Neg  ", listedMap<Int32, Int32>((upcast(ls)): Listed<Int32>, (fn ~fn~6(x~6: Int32): Int32 {
       return %Int32.neg(x~6);
-    }): fn (Int32): Int32).join(", ", (fn ~fn~7(x~7: Int32): String {
+    }): Mapper<Int32, Int32>).join(", ", (fn ~fn~7(x~7: Int32): String {
       return x~7.toString(omitted);
-    }): fn (Int32): String)));
+    }): Mapper<Int32, String>)));
     init strs = "1 ; 2 ; 3".split(" ; ");
     ~console.log(%String.cat("Splt ", strs.join(", ", (fn ~fn~8(x~8: String): String {
       return x~8;
-    }): fn (String): String)));
+    }): Mapper<String, String>)));
   }
 }

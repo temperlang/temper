@@ -86,13 +86,21 @@ module `content-tags` {
     }
   }
 
-  fn ignore(problem: String, isError: Boolean): Void {
-    if (isError) {
-      ~console.log(problem);
+  export fun interface Callout {
+    abstract method apply(problem: String, isError: Boolean): Void;
+  }
+
+  export fun interface SameState {
+    abstract method apply~2(a: Boolean, b: Boolean): Boolean;
+  }
+
+  fn ignore(problem~2: String, isError~2: Boolean): Void {
+    if (isError~2) {
+      ~console.log(problem~2);
     }
   }
 
-  export fn propagateOver(p: Propagator, before: Boolean, known: String?, same: fn (Boolean, Boolean): Boolean, callout: fn (String, Boolean): Void): After {
+  export fn propagateOver(p: Propagator, before: Boolean, known: String?, same: SameState, callout: Callout): After {
     if (isNull(known)) {
       return new constructor~6((list()): List<Effect>, before);
     }
@@ -147,7 +155,7 @@ module `content-tags` {
     constructor constructor~11(strict~2: Boolean): Picker {
       this.strict = strict~2;
     }
-    method escaperFor(inQuote: Boolean, callout~2: fn (String, Boolean): Void): Escaper {
+    method escaperFor(inQuote: Boolean, callout~2: Callout): Escaper {
       if (this.strict && inQuote) {
         callout~2("a value in quotes", false);
       }
@@ -176,18 +184,18 @@ module `content-tags` {
     static fn picker(): Picker {
       return new constructor~11(false);
     }
-    static fn sameStatePredicate(): fn (Boolean, Boolean): Boolean {
-      return (fn ~fn(a: Boolean, b: Boolean): Boolean {
-        return %Boolean.eq(a, b);
-      }): fn (Boolean, Boolean): Boolean;
+    static fn sameStatePredicate(): SameState {
+      return (fn ~fn(a~2: Boolean, b~2: Boolean): Boolean {
+        return %Boolean.eq(a~2, b~2);
+      }): SameState;
     }
-    static fn mergeStates(a~2: Boolean, b~2: Boolean, callout~3: fn (String, Boolean): Void): Boolean {
-      if (%Boolean.not(%Boolean.eq(a~2, b~2))) {
+    static fn mergeStates(a~3: Boolean, b~3: Boolean, callout~3: Callout): Boolean {
+      if (%Boolean.not(%Boolean.eq(a~3, b~3))) {
         callout~3("branches end in different contexts", true);
       }
-      return a~2;
+      return a~3;
     }
-    static fn checkEndState(inQuote~2: Boolean, callout~4: fn (String, Boolean): Void): Void {
+    static fn checkEndState(inQuote~2: Boolean, callout~4: Callout): Void {
       if (inQuote~2) {
         callout~4("ends inside quotes", true);
       }
@@ -205,7 +213,7 @@ module `content-tags` {
       this.collector = new constructor~3();
     }
     method appendSafe(x~6: String): Void {
-      let after: After = propagateOver(propagator(), this.inQuote~3, (asNullable(x~6)): String?, sameStatePredicate(), (ref(ignore)): fn (String, Boolean): Void);
+      let after: After = propagateOver(propagator(), this.inQuote~3, (asNullable(x~6)): String?, sameStatePredicate(), (ref(ignore)): Callout);
       this.inQuote~3 = after.stateAfter;
       {
         let ~list: List<Effect> = after.effects;
@@ -219,7 +227,7 @@ module `content-tags` {
       }
     }
     method append~3(x~7: String): Void {
-      let escaped: String = picker().escaperFor(this.inQuote~3, (ref(ignore)): fn (String, Boolean): Void).applyString(x~7);
+      let escaped: String = picker().escaperFor(this.inQuote~3, (ref(ignore)): Callout).applyString(x~7);
       this.collector.append~2(escaped);
     }
     get accumulated~2(): String {

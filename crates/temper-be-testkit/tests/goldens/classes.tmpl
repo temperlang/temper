@@ -6,7 +6,7 @@ uses `temper-core` 0.0.0-alpha.0.0 {
     connected method get(index: Int32): T;
   }
   interface Listed<T~2> {
-    connected method join(separator: String, stringify: fn (T~2): String): String;
+    connected method join(separator: String, stringify: Mapper<T~2, String>): String;
   }
   class ListBuilder<T~3> extends Listed<T~3> {
     connected constructor constructor(): ListBuilder<T~3>;
@@ -20,6 +20,9 @@ uses `temper-core` 0.0.0-alpha.0.0 {
   }
   class Boolean {
     connected method toString~2(): String;
+  }
+  fun interface Mapper<T~4, R> {
+    method apply(item: T~4): R;
   }
   connected fn getConsole(name?: String): Console;
 }
@@ -140,17 +143,17 @@ module classes {
     }
   }
 
-  class Boxed<T~4> {
-    let value~3: T~4;
+  class Boxed<T~5> {
+    let value~3: T~5;
     let tag: Int32;
-    constructor constructor~7(value~4: T~4, tag~2: Int32): Boxed<T~4> {
+    constructor constructor~7(value~4: T~5, tag~2: Int32): Boxed<T~5> {
       this.value~3 = value~4;
       this.tag = tag~2;
     }
-    operator("==") method eq~3(other~5: Boxed<T~4>): Boolean {
+    operator("==") method eq~3(other~5: Boxed<T~5>): Boolean {
       return %Int32.eq(this.tag, other~5.tag);
     }
-    method sameAs(other~6: Boxed<T~4>): Boolean {
+    method sameAs(other~6: Boxed<T~5>): Boolean {
       if (this.eq~3(other~6)) {
         return other~6.eq~3(this);
       } else {
@@ -238,29 +241,33 @@ module classes {
 
   let st: Stock;
 
-  fn compared(eq~5: fn (Loose?, Loose?): Boolean): String {
+  fun interface LooseEq {
+    abstract method apply~2(a: Loose?, b: Loose?): Boolean;
+  }
+
+  fn compared(eq~5: LooseEq): String {
     let ns: List<Int32> = (list(0, 1, %Int32.neg(1), 2)): List<Int32>;
     let out: ListBuilder<String> = new constructor<String>();
     {
       let ~length: Int32 = ns.length();
       var ~i: Int32 = 0;
       ~loop: while (%Int32.lt(~i, ~length)) {
-        let a: Int32 = ns.get(~i);
+        let a~2: Int32 = ns.get(~i);
         ~i = %Int32.add(~i, 1);
         {
           let ~length~2: Int32 = ns.length();
           var ~i~2: Int32 = 0;
           ~loop~2: while (%Int32.lt(~i~2, ~length~2)) {
-            let b: Int32 = ns.get(~i~2);
+            let b~2: Int32 = ns.get(~i~2);
             ~i~2 = %Int32.add(~i~2, 1);
-            out.add((if (eq~5(maybeLoose(a), maybeLoose(b))) "T" else "f"): String, omitted);
+            out.add((if (eq~5(maybeLoose(a~2), maybeLoose(b~2))) "T" else "f"): String, omitted);
           }
         }
       }
     }
     return out.join("", (fn ~fn(s~2: String): String {
       return s~2;
-    }): fn (String): String);
+    }): Mapper<String, String>);
   }
 
   fn typeNamed(n~4: Int32): Type {
@@ -312,7 +319,7 @@ module classes {
     get accumulated(): String {
       return this.parts.join("", (fn ~fn~2(p: String): String {
         return p;
-      }): fn (String): String);
+      }): Mapper<String, String>);
     }
   }
 
@@ -342,8 +349,8 @@ module classes {
     }
   }
 
-  interface Failing<T~5> {
-    abstract method fail(): Never<T~5>;
+  interface Failing<T~6> {
+    abstract method fail(): Never<T~6>;
   }
 
   class IntFailing extends Failing<Int32> {
@@ -353,14 +360,14 @@ module classes {
     }
   }
 
-  class AnyFailing<T~6> extends Failing<T~6> {
-    constructor constructor~14(): AnyFailing<T~6> {}
-    method fail~3(): Never<T~6> {
+  class AnyFailing<T~7> extends Failing<T~7> {
+    constructor constructor~14(): AnyFailing<T~7> {}
+    method fail~3(): Never<T~7> {
       (panic()): Void;
     }
   }
 
-  fn orFail<T~7>(ok: Boolean, x~8: T~7, f: Failing<T~7>): T~7 {
+  fn orFail<T~8>(ok: Boolean, x~8: T~8, f: Failing<T~8>): T~8 {
     if (ok) {
       return x~8;
     } else {
@@ -411,24 +418,24 @@ module classes {
     init st = new constructor~10((list(4, 5)): List<Int32>, omitted);
     st.items~2((list(1, 2, 3)): List<Int32>);
     ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(st.count~2.toString(omitted), " "), st.size.toString(omitted)), " "), st.sizeNow().toString(omitted)), " "), st.items().length().toString(omitted)));
-    ~console.log(compared((fn ~fn~3(a~2: Loose?, b~2: Loose?): Boolean {
-      return (if (isNull(a~2)) isNull(b~2) else (if (isNull(b~2)) false else ((nonNull(a~2)): Loose).eq~2((nonNull(b~2)): Loose)): Boolean): Boolean;
-    }): fn (Loose?, Loose?): Boolean));
-    ~console.log(compared((fn ~fn~4(a~3: Loose?, b~3: Loose?): Boolean {
-      return %Boolean.not((if (isNull(a~3)) isNull(b~3) else (if (isNull(b~3)) false else ((nonNull(a~3)): Loose).eq~2((nonNull(b~3)): Loose)): Boolean): Boolean);
-    }): fn (Loose?, Loose?): Boolean));
-    ~console.log(compared((fn ~fn~5(a~4: Loose?, b~4: Loose?): Boolean {
-      return (if (isNull(b~4)) isNull(a~4) else (if (isNull(a~4)) false else ((nonNull(b~4)): Loose).eq~2((nonNull(a~4)): Loose)): Boolean): Boolean;
-    }): fn (Loose?, Loose?): Boolean));
-    ~console.log(compared((fn ~fn~6(a~5: Loose?, b~5: Loose?): Boolean {
-      if (isNull(a~5)) {
+    ~console.log(compared((fn ~fn~3(a~3: Loose?, b~3: Loose?): Boolean {
+      return (if (isNull(a~3)) isNull(b~3) else (if (isNull(b~3)) false else ((nonNull(a~3)): Loose).eq~2((nonNull(b~3)): Loose)): Boolean): Boolean;
+    }): LooseEq));
+    ~console.log(compared((fn ~fn~4(a~4: Loose?, b~4: Loose?): Boolean {
+      return %Boolean.not((if (isNull(a~4)) isNull(b~4) else (if (isNull(b~4)) false else ((nonNull(a~4)): Loose).eq~2((nonNull(b~4)): Loose)): Boolean): Boolean);
+    }): LooseEq));
+    ~console.log(compared((fn ~fn~5(a~5: Loose?, b~5: Loose?): Boolean {
+      return (if (isNull(b~5)) isNull(a~5) else (if (isNull(a~5)) false else ((nonNull(b~5)): Loose).eq~2((nonNull(a~5)): Loose)): Boolean): Boolean;
+    }): LooseEq));
+    ~console.log(compared((fn ~fn~6(a~6: Loose?, b~6: Loose?): Boolean {
+      if (isNull(a~6)) {
         return false;
       }
-      if (isNull(b~5)) {
+      if (isNull(b~6)) {
         return false;
       }
-      return ((nonNull(a~5)): Loose).mirrors((nonNull(b~5)): Loose);
-    }): fn (Loose?, Loose?): Boolean));
+      return ((nonNull(a~6)): Loose).mirrors((nonNull(b~6)): Loose);
+    }): LooseEq));
     init favorite = same~2(typeValue(Int64));
     init named = 0;
     {

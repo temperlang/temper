@@ -1,6 +1,9 @@
 tmpl 1 model 1 library `generic-default` 0.0.0
 
 uses `temper-core` 0.0.0-alpha.0.0 {
+  fun interface Mapper<T, R> {
+    method apply(item: T): R;
+  }
   interface Console {
     connected method log(message: String): Void;
   }
@@ -13,15 +16,15 @@ uses `temper-core` 0.0.0-alpha.0.0 {
 module `generic-default` {
   let ~console: Console;
 
-  interface Box<T> {
-    abstract get item(): T;
+  interface Box<T~2> {
+    abstract get item(): T~2;
     method describe(prefix: String): String {
       return %String.cat(%String.cat(prefix, ": "), this.show(this.item()));
     }
     get label(): String {
       return this.describe("box");
     }
-    abstract method show(x: T): String;
+    abstract method show(x: T~2): String;
   }
 
   class TextBox extends Box<String> {
@@ -34,17 +37,17 @@ module `generic-default` {
     }
   }
 
-  class NamedBox<T~2> extends Box<T~2> {
-    private let value: T~2;
-    private let render: fn (T~2): String;
-    constructor constructor~2(value~2: T~2, render~2: fn (T~2): String): NamedBox<T~2> {
+  class NamedBox<T~3> extends Box<T~3> {
+    private let value: T~3;
+    private let render: Mapper<T~3, String>;
+    constructor constructor~2(value~2: T~3, render~2: Mapper<T~3, String>): NamedBox<T~3> {
       this.value = value~2;
       this.render = render~2;
     }
-    get item~3(): T~2 {
+    get item~3(): T~3 {
       return this.value;
     }
-    method show~3(x~3: T~2): String {
+    method show~3(x~3: T~3): String {
       return %String.cat("named ", this.render(x~3));
     }
   }
@@ -59,7 +62,7 @@ module `generic-default` {
     ~console.log(new constructor().label());
     init named = new constructor~2<Boolean>(true, (fn ~fn(b: Boolean): String {
       return b.toString();
-    }): fn (Boolean): String);
+    }): Mapper<Boolean, String>);
     ~console.log(named.describe("bool"));
     init box = (upcast(named)): Box<Boolean>;
     ~console.log(box.label());

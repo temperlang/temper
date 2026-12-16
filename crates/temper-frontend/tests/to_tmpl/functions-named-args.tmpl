@@ -1,6 +1,9 @@
 tmpl 1 model 1 library `named-args` 0.0.0
 
 uses `temper-core` 0.0.0-alpha.0.0 {
+  fun interface Mapper<T, R> {
+    method apply(item: T): R;
+  }
   interface Console {
     connected method log(message: String): Void;
   }
@@ -69,7 +72,7 @@ module `named-args` {
     }
   }
 
-  fn calc<T>(n: Int32, transform: fn (Int32): T, options?: CalcOptions?): T {
+  fn calc<T~2>(n: Int32, transform: Mapper<Int32, T~2>, options?: CalcOptions?): T~2 {
     let options~2: CalcOptions = (coalesce(options, new constructor~3(omitted, omitted))): CalcOptions;
     let origin~4: Int32 = options~2.origin;
     let scale~4: Int32 = options~2.scale;
@@ -101,19 +104,19 @@ module `named-args` {
     new constructor~2((asNullable("Dan")): String?, omitted).greet((asNullable("Hallo")): String?);
     ~console.log(calc<String>(2, (fn ~fn(n~2: Int32): String {
       return n~2.toString(omitted);
-    }): fn (Int32): String, omitted));
+    }): Mapper<Int32, String>, omitted));
     ~console.log(calc<String>(2, (fn ~fn~2(n~3: Int32): String {
       return n~3.toString(omitted);
-    }): fn (Int32): String, (asNullable(new constructor~3((asNullable(3)): Int32?, (asNullable(4)): Int32?))): CalcOptions?));
+    }): Mapper<Int32, String>, (asNullable(new constructor~3((asNullable(3)): Int32?, (asNullable(4)): Int32?))): CalcOptions?));
     ~console.log(calc<String>(2, (fn ~fn~3(n~4: Int32): String {
       return n~4.toString(omitted);
-    }): fn (Int32): String, (asNullable(new constructor~3((asNullable(3)): Int32?, omitted))): CalcOptions?));
+    }): Mapper<Int32, String>, (asNullable(new constructor~3((asNullable(3)): Int32?, omitted))): CalcOptions?));
     ~console.log(calc<String>(2, (fn ~fn~4(n~5: Int32): String {
       return n~5.toString(omitted);
-    }): fn (Int32): String, (asNullable(new constructor~3((null): Int32?, (asNullable(4)): Int32?))): CalcOptions?));
+    }): Mapper<Int32, String>, (asNullable(new constructor~3((null): Int32?, (asNullable(4)): Int32?))): CalcOptions?));
     calc<Empty>(2, (fn ~fn~5(n~6: Int32): Empty {
       ~console.log(n~6.toString(omitted));
       return empty();
-    }): fn (Int32): Empty, (asNullable(new constructor~3((asNullable(%Int32.neg(2))): Int32?, omitted))): CalcOptions?);
+    }): Mapper<Int32, Empty>, (asNullable(new constructor~3((asNullable(%Int32.neg(2))): Int32?, omitted))): CalcOptions?);
   }
 }

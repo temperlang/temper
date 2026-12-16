@@ -276,15 +276,21 @@ fn generate(p: &Program, variant: &Variant, maps: Option<&str>) -> Result<Vec<Ou
                 _ => None,
             })
             .filter(|&d| p.decls.get(d).facts.contains(Facts::EXPORTED))
-            // A std class connected to a JS type (`Date`) isn't declared,
-            // nor is a `@fun` interface, which is its function type.
+            // A std class connected to a JS type (`Date`) isn't declared.
             .filter(|&d| !temper_tmpl::qname::connected_type(p, d, connected::connects_std))
-            .filter(|&d| !p.decls.get(d).facts.contains(Facts::FUN))
             .collect();
         exported.sort();
+        // A `@fun` interface is a `@callback`, a type, which the public
+        // module names again with a `@typedef`.
+        let (callbacks, exported): (Vec<DeclId>, Vec<DeclId>) =
+            (exported.into_iter()).partition(|&d| p.decls.get(d).facts.contains(Facts::FUN));
         let exports: Vec<String> = exported.iter().map(|&d| names.get(d).to_string()).collect();
+        let mut typedefs = Vec::new();
+        for d in callbacks {
+            typedefs.push((names.get(d).to_string(), translator.templates(d)?));
+        }
         let leaf = file.rsplit('/').next().unwrap_or(&file);
-        let public = public_module(&exports, leaf);
+        let public = public_module(&exports, &typedefs, leaf);
         let internal = format!("{file}.internal.js");
         let internal_leaf = format!("{leaf}.internal.js");
         let mapped = tree::module_mapped(&tree);
@@ -439,20 +445,43 @@ fn generate(p: &Program, variant: &Variant, maps: Option<&str>) -> Result<Vec<Ou
 
 /// A module's public file, re-exporting its exports from its
 /// `.internal.js`, beside it.
-fn public_module(exports: &[String], leaf: &str) -> String {
+fn public_module(exports: &[String], typedefs: &[(String, Vec<String>)], leaf: &str) -> String {
+    // Each `@callback` first, as `@typedef {import("./x.internal.js").Tick}
+    // Tick`, with its type parameters, `{Bound} T` named `T`.
+    let mut out = String::new();
+    for (name, templates) in typedefs {
+        let args: Vec<&str> = (templates.iter())
+            .map(|t| t.rsplit(' ').next().unwrap_or(t))
+            .collect();
+        let applied = match args.is_empty() {
+            true => name.clone(),
+            false => format!("{name}<{}>", args.join(", ")),
+        };
+        out.push_str("/**\n");
+        for t in templates {
+            out.push_str(&format!(" * @template {t}\n"));
+        }
+        out.push_str(&format!(
+            " * @typedef {{import(\"./{leaf}.internal.js\").{applied}}} {name}\n */\n\n"
+        ));
+    }
     if exports.is_empty() {
-        return format!("export {{}} from \"./{leaf}.internal.js\";\n");
+        out.push_str(&format!("export {{}} from \"./{leaf}.internal.js\";\n"));
+        return out;
     }
     let one_line = format!(
         "export {{ {} }} from \"./{leaf}.internal.js\";",
         exports.join(", ")
     );
     if one_line.len() <= tree::WIDTH {
-        format!("{one_line}\n")
+        out.push_str(&format!("{one_line}\n"));
     } else {
         let list: String = exports.iter().map(|e| ["  ", e, ",\n"].concat()).collect();
-        format!("export {{\n{list}}} from \"./{leaf}.internal.js\";\n")
+        out.push_str(&format!(
+            "export {{\n{list}}} from \"./{leaf}.internal.js\";\n"
+        ));
     }
+    out
 }
 
 /// The library's version, where it sets one, and its config's metadata,

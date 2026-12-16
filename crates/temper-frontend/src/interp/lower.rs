@@ -30,8 +30,8 @@
 use super::{Val, builtin_value, is_dot, literal};
 use crate::builtins::{Builtin, Function, TYPES};
 use crate::core::{
-    self, LET_VAR, LOOP_NEXT, MEMBER_CONNECTED, ROLE_CONSTRUCTOR, ROLE_GETTER, ROLE_MASK,
-    ROLE_METHOD, ROLE_SETTER,
+    self, LOOP_NEXT, MEMBER_CONNECTED, ROLE_CONSTRUCTOR, ROLE_GETTER, ROLE_MASK, ROLE_METHOD,
+    ROLE_SETTER,
 };
 use crate::scope::{ScopeId, ScopeKind, SymbolId, SymbolKind};
 use crate::settle::Settled;
@@ -1037,9 +1037,9 @@ impl Lowering {
                 }),
                 // Not a bodiless `@connected` function, whose `Fn` is only
                 // its signature.
-                NodeKind::Let if tree.data(statement) & (LET_VAR | MEMBER_CONNECTED) == 0 => {
-                    let (name, _, init) = core::let_parts(tree, statement);
-                    if let Some(init) = init.filter(|&i| tree.kind(i) == NodeKind::Fn) {
+                NodeKind::Let if tree.data(statement) & MEMBER_CONNECTED == 0 => {
+                    if let Some(init) = core::declared_fn(tree, statement) {
+                        let name = tree.children(statement)[0];
                         self.store(s, name, false, |me| me.make_fn(s, init));
                     }
                 }
@@ -1154,6 +1154,8 @@ impl Lowering {
             }
             return self.dead(base, keep);
         }
+        // `p.apply(…)` of a `@fun` interface's value is `p(…)`.
+        let callee = s.applied_fun(node).unwrap_or(callee);
         let method = tree.kind(callee) == NodeKind::Call
             && tree.children(callee).first().is_some_and(|&c| is_dot(s, c));
         // A method with an error reported at it, as `c.secret()` outside

@@ -168,7 +168,7 @@ parentheses around its operand are optional: `yield (x);` is
 //!outputs "S: After calls"
 
 // scheduleTwice manually schedules execution of the generator/coroutine.
-let scheduleTwice(generatorFactory: fn (): SafeGenerator<Empty>): Void {
+let scheduleTwice(generatorFactory: Supplier<SafeGenerator<Empty>>): Void {
   let generator: SafeGenerator<Empty> = generatorFactory();
   console.log("S: Before first call");
   generator.nextSafe();
@@ -191,7 +191,7 @@ scheduleTwice { (): GeneratorResult<Empty> extends GeneratorFn =>
 Above, the generator function has type `(): Empty extends GeneratorFn`
 which specifies what the block lambda does.  But generator functions
 are received by their receiver function as a factory for generator instances:
-For example, `scheduleTwice` receives a `(fn (): Generator<Empty, Nothing>) & GeneratorFn`.
+For example, `scheduleTwice` receives a `Supplier<SafeGenerator<Empty>>`.
 
 ### assignment (`=`) builtin
 The assignment operator allows assigning to local variables, and properties of objects.
@@ -242,6 +242,9 @@ The `as` operator allows safe type-casting.
 - If `x`'s [type tag](types.md#type-tags) is [compatible](types.md#type-compatibility)
   with `Type` then the result is `x`,
 - otherwise [`bubble()`](#bubble).
+
+For `x: T?`, `x as T` always means "not null", even where a generic call
+gives `T` a nullable type: in `f<Int?>(null)`, it bubbles.
 
 ```temper
 sealed interface I {
@@ -500,7 +503,6 @@ The builtin `+` operator has six variants:
 - *Prefix* with one [*Float64*](types.md#class-float64): numeric identity
 
 <!-- fmt: off -->
-<!-- known: I10 -->
 ```temper
 1    + 2    == 3    &&
 1.0  + 2.0  == 3.0  &&
@@ -866,7 +868,6 @@ This differs from the [IEEE-754 comparison predicate] which treats `NaN` as inco
 [`Float64.near`](types.md#float64near) checks `==` by this order first, so `NaN` is near `NaN`.
 
 <!-- fmt: off -->
-<!-- known: I10 -->
 ```temper
 -Infinity < -1.0     &&
      -1.0 <  0.0     &&
@@ -1617,7 +1618,7 @@ Unlike in some other languages, curly brackets (`{...}`) are **required** around
 ```temper
 for (var i = 0; i < 3; ++i)
   console.log(i.toString()) // Curly brackets missing
-// ❌ Expected function type, but got Function!, __flowInit has not been declared!, No type for subject of .toString!, Expected subtype of String, but got Invalid!
+// ❌ Expected `;` between statements!, Use of builtin for is malformed!
 ```
 
 So a `for` loop is roughly equivalent to
@@ -1775,7 +1776,7 @@ You can't do that in Temper; always put `{`...`}` around the bodies.
 <!-- fmt: off -->
 ```temper
 if (true) console.log("Runs"); else console.log("Does not run");
-// ❌ Expected a TopLevel here!, Expected function type, but got Function!
+// ❌ Expected `;` between statements!, Expected a TopLevel here!, Use of builtin if is malformed!
 ```
 
 > [!NOTE]
@@ -1997,6 +1998,23 @@ console.log(f()); //!outputs "foo"
 // ✅
 ```
 
+An untyped `let` of a function literal declares a function just the
+same, with the same name, so it may call itself. With a declared type,
+as `let p: Pred = fn …`, it holds a function value instead, which may
+call itself by `p` too. A `var` of a function needs a declared type, a
+[`@fun` interface](types.md#function-types), and its literal can't name
+the `var`, which may hold another function by then. Only an untyped
+`let` may hold a generic literal, `fn<T>(x: T): T { x }`, which
+declares a generic function; no function value is generic.
+
+```temper
+let countdown = fn (n: Int): String {
+  if (n <= 0) { "go" } else { "${n} ${countdown(n - 1)}" }
+};
+console.log(countdown(2)); //!outputs "2 1 go"
+// ✅
+```
+
 The syntax for function values is similar, but uses [`fn`](#fn) instead of `let`.
 A function value may have a name, so that it may recursively call itself, but that name is
 not visible outside the function expression.
@@ -2203,7 +2221,7 @@ Unlike in some other languages, curly brackets (`{...}`) are **required** around
 var i = 0;
 while (i < 3)
   console.log((i++).toString()) // Curly brackets missing
-// ❌ Expected function type, but got Function!
+// ❌ Expected `;` between statements!, Use of builtin while is malformed!
 ```
 
 ### `&&`
@@ -2442,11 +2460,6 @@ For example:
 
 ### `@imu` decorator
 Marker for types that must be deeply immutable.
-
-### `@in` deprecated variance notation
-`@in` may decorate a type formal declaration to specify covariant (input) variance.
-
-It is going away.
 
 ### `@inlineUnrealizedGoal` decorator
 `@inlineUnrealizedGoal` may decorate a function parameter declaration.
@@ -2846,11 +2859,6 @@ where `+` is the sample operator.
 - Prefix: `+_`, the operator appears before its operand, like `-` for negation.
 - Postfix: `_+`, the operator appears after its operand, like `++` for post-increment
   or superscript `T` for matrix transpose.
-
-### `@out` deprecated variance notation
-`@out` may decorate a type formal declaration to specify covariant (input) variance.
-
-It is going away.
 
 ### `@overload` decorator
 Gives an overload name to a function or class member. Temper respects

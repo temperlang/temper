@@ -143,6 +143,7 @@ pub fn parse(source: &str, kind: SourceKind) -> Parsed {
             span: None,
             open: 0,
             tokens: 0,
+            same_below: 0,
         }],
         tree: Tree::new(),
         adapted,
@@ -186,6 +187,11 @@ struct Element {
     /// How many of its children are tokens, so a long list's commas
     /// needn't count them again each time.
     tokens: u32,
+    /// How many elements right below it look the same to [`can_nest`],
+    /// set once another element is pushed on it, after which it doesn't
+    /// change. Scans down the stack skip such runs, as in a long chain of
+    /// `&&` or `else if`, which nests to the right, a level each.
+    same_below: u32,
 }
 
 /// What [`can_nest`] needs to know about a node, built or not.
@@ -263,6 +269,26 @@ impl Parser {
             && self.node_text(callee_children[0]) == Some("mixin")
     }
 
+    /// Whether the stack element at `i` is a closed `fn (…)` or
+    /// `fn<T>(…)`: a function literal's or type's head.
+    fn is_fn_group(&self, i: usize) -> bool {
+        let el = &self.stack[i];
+        if el.op != Operator::Paren || self.element_needs_close(i) {
+            return false;
+        }
+        let Some(&(mut callee)) = el.children.first() else {
+            return false;
+        };
+        let angle = self.tree.op(callee) == Some(Operator::Angle);
+        if let (true, Some(&head)) = (angle, self.tree.children(callee).first()) {
+            callee = head;
+        }
+        let words = self.tree.children(callee);
+        self.tree.op(callee) == Some(Operator::Leaf)
+            && words.len() == 1
+            && self.node_text(words[0]) == Some("fn")
+    }
+
     fn shape(&self, op: Operator, children: &[NodeId], eventual: usize) -> Shape {
         Shape {
             op,
@@ -324,10 +350,15 @@ impl Parser {
 
     /// The innermost open bracket on the stack.
     fn bracket(&self) -> Option<Shape> {
-        (0..self.stack.len())
-            .rev()
-            .find(|&i| self.stack[i].op.is_bracket() && self.element_needs_close(i))
-            .map(|i| self.at(i))
+        let mut j = self.stack.len();
+        while j > 0 {
+            j -= 1;
+            if self.stack[j].op.is_bracket() && self.element_needs_close(j) {
+                return Some(self.at(j));
+            }
+            j = self.run_start(j);
+        }
+        None
     }
 
     // Stack changes.
@@ -353,12 +384,13 @@ impl Parser {
             start: token.start,
             end: token.end,
         };
-        self.stack.push(Element {
+        self.push_element(Element {
             op,
             children: Vec::new(),
             span: Some(span),
             open: 0,
             tokens: 0,
+            same_below: 0,
         });
     }
 
@@ -393,13 +425,47 @@ impl Parser {
         // still counts its own.
         debug_assert!(children.iter().all(|&c| !self.is_token(c)));
         children.push(node);
-        self.stack.push(Element {
+        self.push_element(Element {
             op,
             children,
             span,
             open: 0,
             tokens: 0,
+            same_below: 0,
         });
+    }
+
+    /// Pushes `el` on the stack. The old top, below it, won't change
+    /// from now on, so its run is counted now.
+    fn push_element(&mut self, el: Element) {
+        let top = self.stack.len() - 1;
+        let same = top > 0 && self.looks_the_same(top - 1, top);
+        self.stack[top].same_below = if same {
+            self.stack[top - 1].same_below + 1
+        } else {
+            0
+        };
+        self.stack.push(el);
+    }
+
+    /// Whether the elements at `i` and `j` have the same shape, so once
+    /// neither is the top, [`can_nest`] treats them alike.
+    fn looks_the_same(&self, i: usize, j: usize) -> bool {
+        let (a, b) = (&self.stack[i], &self.stack[j]);
+        a.op == b.op
+            && a.children.len() == b.children.len()
+            && self.element_needs_close(i) == self.element_needs_close(j)
+            && self.is_mixin(a.op, &a.children) == self.is_mixin(b.op, &b.children)
+    }
+
+    /// The lowest index of the run of elements that look the same as the
+    /// one at `j`, down the stack from it.
+    fn run_start(&self, j: usize) -> usize {
+        if j + 1 == self.stack.len() {
+            j
+        } else {
+            j - self.stack[j].same_below as usize
+        }
     }
 
     /// Writes an element to the tree, after checking its operand count and
@@ -465,15 +531,20 @@ impl Parser {
 
         if text == "=" {
             // `name: Type = value` in a class body: the `:` can't be a label.
-            for j in (0..self.stack.len()).rev() {
+            let mut j = self.stack.len();
+            while j > 0 {
+                j -= 1;
                 let op = self.stack[j].op;
                 if op.info().precedence < Operator::LowColon.info().precedence || op.closer() {
                     break;
                 }
                 if op == Operator::LowColon {
+                    // The top of its run, so no run above includes it.
                     self.stack[j].op = Operator::HighColon;
+                    self.stack[j].same_below = 0;
                     break;
                 }
+                j = self.run_start(j);
             }
         }
 
@@ -488,7 +559,9 @@ impl Parser {
                 | TokenKind::LeftDelimiter
                 | TokenKind::RightDelimiter
         );
-        if is_close_bracket(text) && grammatical && self.try_close(text) {
+        // A `>` closes a `<` only if the lexer took it for a bracket.
+        let closer = text != ">" || token.may_bracket;
+        if is_close_bracket(text) && grammatical && closer && self.try_close(text) {
             return;
         }
 
@@ -573,26 +646,21 @@ impl Parser {
         false
     }
 
-    /// A close bracket for the innermost open bracket.
+    /// A close bracket for the innermost open bracket, if it's that one's
+    /// partner: recovery has balanced the brackets, so none further out
+    /// can be.
     fn try_close(&mut self, text: &str) -> bool {
-        for j in (0..self.stack.len()).rev() {
-            let Some(partner) = self.stack[j].op.partner() else {
-                continue;
-            };
-            if !self.element_needs_close(j) {
-                // Closed elements stay, in case they're a left operand.
-                continue;
-            }
-            if partner == text {
+        // Closed elements stay, in case they're a left operand.
+        let open = (0..self.stack.len())
+            .rev()
+            .find(|&j| self.stack[j].op.partner().is_some() && self.element_needs_close(j));
+        match open {
+            Some(j) if self.stack[j].op.partner() == Some(text) => {
                 self.commit_to(j + 1);
-                return true;
+                true
             }
-            // Kotlin means to look past other open brackets for closers
-            // other than `>`, as for the `}` in `{ f(x; }`, but it stops at
-            // the innermost. A bug, kept for now so comparisons stay exact.
-            break;
+            _ => false,
         }
-        false
     }
 
     /// A close quote for the innermost quoted group, past anything without
@@ -706,20 +774,31 @@ impl Parser {
                 // Like `<` as less-than rather than an angle bracket.
                 continue;
             }
+            // `fn (x: Int): R` keeps its `: R`, after an operator too, so
+            // `m ?? fn (x: Int): R { … }` is `m ?? (fn (x: Int): R { … })`.
+            if op == Operator::HighColon && self.is_fn_group(self.stack.len() - 1) {
+                self.swap_top_into_new(op, 0);
+                return true;
+            }
             let candidate = self.candidate(op, None);
             let mut left = None;
-            for j in (1..self.stack.len()).rev() {
+            let mut j = self.stack.len() - 1;
+            while j >= 1 {
                 if self.element_needs_close(j) {
                     break;
                 }
                 let el = self.at(j);
                 let parent = self.at(j - 1);
                 let grand = self.at_opt(j.checked_sub(2));
+                // Down to `low`, each element and the two below it look
+                // the same, so they get the same answer.
+                let low = (self.run_start(j) + 2).min(j);
                 if can_nest(bracket, Some(parent), candidate, el)
                     && can_nest(bracket, grand, parent, candidate)
                 {
-                    left = Some(j);
+                    left = Some(low);
                 }
+                j = low - 1;
             }
             if let Some(left) = left {
                 self.commit_to(left + 1);
@@ -1012,9 +1091,7 @@ fn is_block_like(op: Option<Operator>) -> bool {
     use Operator as O;
     matches!(
         op,
-        None | Some(
-            O::Root | O::Semi | O::SemiSemi | O::SemiSemiSemi | O::Arrow | O::Curly | O::CurlyGroup
-        )
+        None | Some(O::Root | O::Semi | O::SemiSemiSemi | O::Arrow | O::Curly | O::CurlyGroup)
     )
 }
 

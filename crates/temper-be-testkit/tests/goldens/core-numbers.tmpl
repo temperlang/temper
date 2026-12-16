@@ -14,7 +14,10 @@ uses `temper-core` 0.0.0-alpha.0.0 {
   class Int64 {
     connected method toString~2(radix?: Int32): String;
   }
-  connected fn listedReduceFromIndex<T~3, O>(listed: Listed<T~3>, initial: O, index: Int32, accumulate: fn (O, T~3): O): O;
+  connected fn listedReduceFromIndex<T~3, O>(listed: Listed<T~3>, initial: O, index: Int32, accumulate: Accumulator<O, T~3>): O;
+  fun interface Accumulator<A, T~4> {
+    method apply(accumulated: A, item: T~4): A;
+  }
   class Float64 {
     connected method near(other: Float64, relTol?: Float64, absTol?: Float64): Boolean;
     connected method max(other: Float64): Float64;
@@ -48,7 +51,7 @@ module `core-numbers` {
   fn from(index: Int32): Int32 {
     return listedReduceFromIndex<Int32, Int32>((upcast(digits)): Listed<Int32>, 100, index, (fn ~fn(s: Int32, n: Int32): Int32 {
       return %Int32.add(%Int32.mul(s, 10), n);
-    }): fn (Int32, Int32): Int32);
+    }): Accumulator<Int32, Int32>);
   }
 
   let inf: Float64;
@@ -81,6 +84,6 @@ module `core-numbers` {
     ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%Float64.eq(nan.max(1.0), nan).toString~3(), " "), %Float64.eq((1.0).max(nan), nan).toString~3()), " "), %Float64.eq(nan.min(1.0), nan).toString~3()), " "), %Float64.eq((1.0).min(nan), nan).toString~3()));
     ~console.log(listedReduceFromIndex<Int32, Int32>((upcast(digits)): Listed<Int32>, 0, %Int32.neg(1), (fn ~fn~2(s~2: Int32, n~2: Int32): Int32 {
       return %Int32.add(s~2, 1);
-    }): fn (Int32, Int32): Int32).toString(omitted));
+    }): Accumulator<Int32, Int32>).toString(omitted));
   }
 }

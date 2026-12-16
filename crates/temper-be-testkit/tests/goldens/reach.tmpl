@@ -7,13 +7,16 @@ uses `temper-core` 0.0.0-alpha.0.0 {
   class Int32 {
     connected method toString(radix?: Int32): String;
   }
+  fun interface Supplier<T> {
+    method apply(): T;
+  }
   connected fn getConsole(name?: String): Console;
 }
 
 uses std 0.0.0-alpha.0.0 {
   module testing {
     class Test {
-      connected method assert(success: Boolean, message: fn (): String): Void;
+      connected method assert(success: Boolean, message: Supplier<String>): Void;
     }
   }
 }
@@ -90,21 +93,21 @@ module reach {
       let expected: Int32 = 32;
       test.assert(%Int32.eq(actual, expected), (fn ~fn(): String [actual, expected] {
         return %String.cat(%String.cat(%String.cat(%String.cat("expected testCount == (", expected.toString(omitted)), ") not ("), actual.toString(omitted)), ")");
-      }): fn (): String);
+      }): Supplier<String>);
     }
     {
       let actual~2: Int32 = checked;
       let expected~2: Int32 = 3;
       test.assert(%Int32.eq(actual~2, expected~2), (fn ~fn~2(): String [actual~2, expected~2] {
         return %String.cat(%String.cat(%String.cat(%String.cat("expected checked == (", expected~2.toString(omitted)), ") not ("), actual~2.toString(omitted)), ")");
-      }): fn (): String);
+      }): Supplier<String>);
     }
     {
       let actual~3: Int32 = shownCount;
       let expected~3: Int32 = 2;
       test.assert(%Int32.eq(actual~3, expected~3), (fn ~fn~3(): String [actual~3, expected~3] {
         return %String.cat(%String.cat(%String.cat(%String.cat("expected shownCount == (", expected~3.toString(omitted)), ") not ("), actual~3.toString(omitted)), ")");
-      }): fn (): String);
+      }): Supplier<String>);
     }
     shownCount = 0;
     shown(0);
@@ -113,7 +116,7 @@ module reach {
       let expected~4: Int32 = 1;
       test.assert(%Int32.eq(actual~4, expected~4), (fn ~fn~4(): String [actual~4, expected~4] {
         return %String.cat(%String.cat(%String.cat(%String.cat("expected shownCount == (", expected~4.toString(omitted)), ") not ("), actual~4.toString(omitted)), ")");
-      }): fn (): String);
+      }): Supplier<String>);
     }
   }
 }

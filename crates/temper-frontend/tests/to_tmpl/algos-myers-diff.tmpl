@@ -94,6 +94,10 @@ module `myers-diff` {
     return formatted;
   }
 
+  export fun interface Equivalence<T~7> {
+    abstract method apply(a: T~7, b: T~7): Boolean;
+  }
+
   export let ChangeTypeUnchanged: String;
 
   class DiffPath {
@@ -109,7 +113,7 @@ module `myers-diff` {
     }
   }
 
-  export fn diff<T~7>(left: List<T~7>, right: List<T~7>, eq: fn (T~7, T~7): Boolean): Patch<T~7> throws Bubble {
+  export fn diff<T~8>(left: List<T~8>, right: List<T~8>, eq: Equivalence<T~8>): Patch<T~8> throws Bubble {
     let leftLength: Int32 = left.length();
     let rightLength: Int32 = right.length();
     let reachedRowLength: Int32 = %Int32.add(leftLength, 1);
@@ -135,7 +139,7 @@ module `myers-diff` {
         pathElements.reverse();
         var leftPatchIndex: Int32 = 0;
         var rightPatchIndex: Int32 = 0;
-        let changes~4: ListBuilder<Change<T~7>> = new constructor<Change<T~7>>();
+        let changes~4: ListBuilder<Change<T~8>> = new constructor<Change<T~8>>();
         let n~2: Int32 = pathElements.length~2();
         {
           var i~2: Int32 = 0;
@@ -147,7 +151,7 @@ module `myers-diff` {
               end = %Int32.add(end, 1);
             }
             let nItems~2: Int32 = %Int32.sub(end, i~2);
-            let items~4: List<T~7>;
+            let items~4: List<T~8>;
             var nLeftItems: Int32 = 0;
             var nRightItems: Int32 = 0;
             if (%String.eq(changeType~4, ChangeTypeAddition)) {
@@ -160,13 +164,13 @@ module `myers-diff` {
               }
               nLeftItems = nItems~2;
             }
-            changes~4.add(new constructor~4<T~7>(changeType~4, leftPatchIndex, rightPatchIndex, items~4), omitted);
+            changes~4.add(new constructor~4<T~8>(changeType~4, leftPatchIndex, rightPatchIndex, items~4), omitted);
             leftPatchIndex = %Int32.add(leftPatchIndex, nLeftItems);
             rightPatchIndex = %Int32.add(rightPatchIndex, nRightItems);
             i~2 = end;
           }
         }
-        return new constructor~5<T~7>(changes~4.toList());
+        return new constructor~5<T~8>(changes~4.toList());
       }
       if (%Int32.lt(leftIndex~5, leftLength)) {
         if (%Int32.lt(rightIndex~5, rightLength)) {
@@ -197,8 +201,8 @@ module `myers-diff` {
     init ChangeTypeAddition = "Addition";
     init ChangeTypeDeletion = "Deletion";
     init ChangeTypeUnchanged = "Unchanged";
-    ~console.log(formatPatch(diff<String>("Hello,\nWorld!".split("\n"), "Hello,\nCosmos!".split("\n"), (fn ~fn(a: String, b: String): Boolean {
-      return %String.eq(a, b);
-    }): fn (String, String): Boolean)^)^);
+    ~console.log(formatPatch(diff<String>("Hello,\nWorld!".split("\n"), "Hello,\nCosmos!".split("\n"), (fn ~fn(a~2: String, b~2: String): Boolean {
+      return %String.eq(a~2, b~2);
+    }): Equivalence<String>)^)^);
   }
 }

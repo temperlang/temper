@@ -6,7 +6,10 @@ uses `temper-core` 0.0.0-alpha.0.0 {
     connected method get(index: Int32): T;
   }
   interface Listed<T~2> {
-    connected method filter(predicate: fn (T~2): Boolean): List<T~2>;
+    connected method filter(predicate: Predicate<T~2>): List<T~2>;
+  }
+  fun interface Predicate<T~3> {
+    method apply(item: T~3): Boolean;
   }
   interface Console {
     connected method log(message: String): Void;
@@ -53,7 +56,7 @@ module `for-of-folded` {
     xs~3.filter((fn ~fn(x~3: Int32): Boolean [t~3] {
       t~3 = %Int32.add(t~3, x~3);
       return true;
-    }): fn (Int32): Boolean);
+    }): Predicate<Int32>);
     return t~3;
   }
 

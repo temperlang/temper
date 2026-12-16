@@ -1,6 +1,9 @@
 tmpl 1 model 1 library `simple-locals` 0.0.0
 
 uses `temper-core` 0.0.0-alpha.0.0 {
+  fun interface Mapper<T, R> {
+    method apply(item: T): R;
+  }
   interface Console {
     connected method log(message: String): Void;
   }
@@ -13,14 +16,14 @@ uses `temper-core` 0.0.0-alpha.0.0 {
 module `simple-locals` {
   let ~console: Console;
 
-  fn callIt(i: Int32, f: fn (Int32): Int32): Int32 {
+  fn callIt(i: Int32, f: Mapper<Int32, Int32>): Int32 {
     return %Int32.mul(3, f(i));
   }
 
   fn enclose(i~2: Int32): Void {
     let result: Int32 = callIt(2, (fn ~fn(j: Int32): Int32 [i~2] {
       return %Int32.add(i~2, j);
-    }): fn (Int32): Int32);
+    }): Mapper<Int32, Int32>);
     ~console.log(result.toString(omitted));
   }
 

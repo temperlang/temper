@@ -1,27 +1,33 @@
 tmpl 1 model 1 library `constructor-callbacks` 0.0.0
 
+uses `temper-core` 0.0.0-alpha.0.0 {
+  fun interface Mapper<T, R> {
+    method apply(item: T): R;
+  }
+}
+
 module `constructor-callbacks` {
-  export class Hi<T> {
-    let ha: fn (T): T;
-    constructor constructor(ha~2: fn (T): T): Hi<T> {
+  export class Hi<T~2> {
+    let ha: Mapper<T~2, T~2>;
+    constructor constructor(ha~2: Mapper<T~2, T~2>): Hi<T~2> {
       this.ha = ha~2;
     }
   }
 
-  export fn makeHi<T~2>(ha~3: fn (T~2): T~2): Hi<T~2> {
-    return new constructor<T~2>(ha~3);
+  export fn makeHi<T~3>(ha~3: Mapper<T~3, T~3>): Hi<T~3> {
+    return new constructor<T~3>(ha~3);
   }
 
   export fn newIntHi(j: Int32): Hi<Int32> {
     return new constructor<Int32>((fn ~fn(i: Int32): Int32 [j] {
       return %Int32.add(i, j);
-    }): fn (Int32): Int32);
+    }): Mapper<Int32, Int32>);
   }
 
   export fn makeIntHi(j~2: Int32): Hi<Int32> {
     return makeHi<Int32>((fn ~fn~2(i~2: Int32): Int32 [j~2] {
       return %Int32.add(i~2, j~2);
-    }): fn (Int32): Int32);
+    }): Mapper<Int32, Int32>);
   }
 
   init {}

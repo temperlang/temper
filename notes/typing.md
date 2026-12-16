@@ -1,5 +1,9 @@
 # Typing and flow facts
 
+> **Frozen.** Don't add to this file. Anything worth keeping belongs in
+> `docs/` (or in code comments); this file's useful parts will be merged
+> there and the file deleted.
+
 Part of the [rewrite plan](README.md).
 
 Typing works in two layers that cooperate inside the settle loop:
@@ -180,22 +184,30 @@ with `is` checks (`if (!(i is D)) { return; }; takeD(i)`):
 
 ## Type parameters are invariant
 
-Temper plans to make all type parameters invariant, because C++ and Rust,
-among others, can't express variance well. Tempest doesn't support
-covariant or contravariant type parameters at all: `List<Sub>` is never a
-`List<Super>`. Kotlin Temper's `@out` and `@in` annotations (about a dozen,
-all in core, `lib/core/`, as on `Generator<@out YIELD>`) parse as
-ordinary decorations and are ignored, with no error. When copying core and
-the `std` library from Kotlin Temper, keep them as they are, so the files
-stay easy to diff, and rely on this rule. Decided (2026-10-28): tempest
-stays invariant, and Kotlin Temper should change to match
-([kotlin-differences.md](kotlin-differences.md)). Until then, tempest
-doesn't report what only variance accepts (below), so it gives no false
-errors; once it's known what code relies on `@out` and `@in`, it can.
+Every type parameter is invariant, because C++ and Rust, among others,
+can't express variance well: `List<Sub>` is never a `List<Super>`, nor a
+`Box<Sub>` a `Box<Super>`. One generic type is another only where, as
+the supertype with the other's base, it has the same arguments
+("Generic types", below). Decided 2026-10-28; reported since 2026-11-26,
+once a census found nothing in core, std, the tests, or the showcase
+libraries that relied on variance.
+
+- **`@out` and `@in`** are gone, core's included: nothing gives them a
+  meaning, and on a type parameter they're ignored, as any other
+  decorator there is.
+- **`Never<T>`** has its own rule, not variance: a `Never<A>` is a
+  `Never<B>` where an `A` is a `B` ("Never", below).
+- **Migrating** code that relied on variance: take a `List<T>` for `<T
+  extends Super>` instead of a `List<Super>` (a generic function), or
+  build the `List<Super>` in the first place (a list literal takes its
+  element type from the type wanted).
+
+Kotlin Temper honors `@out` and `@in`, and should drop them
+([kotlin-differences.md](kotlin-differences.md)).
 
 ### To explore later: variance without runtime variance
 
-Both ideas only accept more programs, so neither conflicts with starting
+Both ideas only accept more programs, so neither conflicts with being
 invariant.
 
 1. **Use-site sugar for bounded generics.** Most wanted covariance is
@@ -218,9 +230,10 @@ invariant.
    Java and C# host code sees free functions rather than methods, as
    tempest's runtimes' helpers already were.
 2. **Adapters inserted at conversions,** for what's left: wrap a function
-   value to accept a narrower argument (O(1), always valid); wrap an `@out`
-   read-only interface in a view that upcasts elements on access, or an
-   `@in` one in a view that upcasts inputs. The compiler knows each concrete
+   value to accept a narrower argument (O(1), always valid); wrap a
+   read-only (covariant) interface in a view that upcasts elements on
+   access, or a write-only (contravariant) one in a view that upcasts
+   inputs. The compiler knows each concrete
    cast, so it can emit it as a closure, which works in stable Rust; C++ can
    use converting constructors like `shared_ptr`'s. Costs: an allocation per
    conversion, dynamic dispatch on every access, and a view that isn't the
@@ -235,9 +248,27 @@ milestone 4's generics slice; status in [milestone-4.md](history/milestone-4.md)
 
 - **Written types:** `List<Int>`, `Map<String, Int>` and `Box<String>`
   for a user's `class Box<T>` are generic types given arguments, shown
-  in messages as written, `List<Int32>`. A class given the wrong number
-  of arguments, a final builtin type given any, and `Never<T>` are
-  unknown for now, as is a bare generic class, `Box`.
+  in messages as written, `List<Int32>`. A type given the wrong number
+  of arguments, as `Map<Int>`, `Int<String>`, or `Box<Int, Int>`, is
+  unknown, and "Wrong number of type arguments.  Expected 2" wherever
+  it's written (annotations, type arguments, supertypes, bounds, `is`
+  and `as`, aliases; for `new`, at the call, "Generic calls", below),
+  as many as core or the library declares, which Kotlin misses
+  (2026-11-26). A generic type written without arguments, `List` or
+  `Box`, or with only the leading ones, `P<Int>` for `class P<A, B>`,
+  takes the rest from a variable's value, as Kotlin does: `let b: Box =
+  new Box(1)` is a `Box<Int32>`, `let xs: Listed = [1]` a
+  `Listed<Int32>` (the value's type as that supertype), and `let p:
+  P<Int> = new P(1, "s")` a `P<Int32, String>`, those written as
+  written, so `new P("a", "s")` doesn't fit (Kotlin takes the value's
+  type whole). Elsewhere, and where the value isn't one, it's "Expected
+  1": a `let` with no value,
+  a parameter (with a default too), a field (with an initializer too,
+  as fields are typed from their annotation alone), return types,
+  supertypes, bounds, `is` and `as`, and inside another type (`Box?`,
+  `P<Int>?`), through an alias too (`let A = Box` used as a type). Too
+  many is an error everywhere. `new Box(1)`,
+  `Box.make()`, and `{ class: Box, … }` name no type.
 - **Type parameters:** `T`, in a function's or class's body, is a type
   of its own, a subtype of its bound only: `AnyValue` if it has none, or
   the type it `extends`. So a `T` is an `AnyValue` and a `T?`, but not an
@@ -246,17 +277,13 @@ milestone 4's generics slice; status in [milestone-4.md](history/milestone-4.md)
   itself a type parameter, as in `<T, U extends T>`, is unknown for now,
   so whether a `U` is a `T` goes unreported.
 - **Arguments:** one generic type given arguments is another only if
-  they're the same type. Since Kotlin Temper honors `@out` and `@in`
-  (`List<@out T>`), where tempest's parameters are invariant ("Type
-  parameters are invariant", above), a mismatch at a parameter so marked
-  is reported only where some pair of arguments is unrelated, neither a
-  subtype of the other, which no variance accepts: `List<Int32>` isn't a
-  `List<String>`, nor `List<T>` a `List<Int32>`, but `List<Dog>` as a
-  `List<Animal>`, or `List<Int32?>` as a `List<Int32>`, isn't reported.
-  At a parameter without either, invariant in Kotlin too, arguments that
-  aren't the same known type are reported: `MapKey<String>` isn't a
-  `MapKey<MapKey<String>>`, nor `ListBuilder<Int32>` a
-  `ListBuilder<AnyValue>`.
+  they're the same type, as type parameters are invariant ("Type
+  parameters are invariant", above): `List<Int32>` isn't a
+  `List<String>`, nor a `List<Dog>` a `List<Animal>` or a
+  `List<Int32?>`, nor a `Box<Dog>` a `Box<Animal>`, nor a `List<Dog>`
+  (seen as a `Listed<Dog>`) a `Listed<Animal>` (2026-11-26). Where an
+  argument isn't worked out, it's a mismatch only if some argument can't
+  be the other's.
 - **Bounds:** a type argument must fit its parameter's bound, with the
   arguments put in for a bound naming them (`K extends MapKey<K>`),
   wherever the type is written: a call's type arguments or bindings
@@ -306,10 +333,9 @@ milestone 4's generics slice; status in [milestone-4.md](history/milestone-4.md)
   `class StrHolder extends Holder<String>`, `sh.describe(x)`, declared
   in `Holder<T>` as `describe(x: T): String`, takes a `String`. A
   static member sees its class's type parameters as unknown, and a bare
-  member name in the class sees them as written. A bare generic class, `Box`, is still unknown, as
-  are core's generic classes declared in Temper, which are builtin
-  types, whose members are typed from core's signatures ("Builtin
-  types' members", below).
+  member name in the class sees them as written. Core's generic
+  classes declared in Temper are builtin types, whose members are
+  typed from core's signatures ("Builtin types' members", below).
 - **Narrowing:** `x is D` narrows a `T` to `D` where `D` is a subtype of
   `T`'s bound, as for a downcast of the bound.
 - **Run-time checks** of generic types and type parameters' values are
@@ -326,13 +352,17 @@ function `<T>(T) -> Box<T>` of the constructor's parameters; and a
 generic method, `o.first(xs)` for `first<T>(items: List<T>): T`, its
 signature with the receiver's type arguments put in for its class's type
 parameters; and a builtin generic type's generic method, as `ls.map(f)`
-for core's `Listed.map<O>(transform: fn (T): O): List<O>`, likewise,
+for core's `Listed.map<O>(transform: Mapper<T, O>): List<O>`, likewise,
 with the method inherited as the receiver's type sees it ("Builtin
 types' members", below); status in [milestone-4.md](history/milestone-4.md).
 
-- **Solving:** with as many type arguments as the function has type
-  parameters, each binds to its argument, `T` to `Int32` in
-  `id<Int>(x)`; with another number of them, none binds. Without type
+- **Solving:** type arguments bind the leading type parameters, `T` to
+  `Int32` in `id<Int>(x)`; those they leave, as `B` in `pair<Int>(1,
+  "s")`, are solved as without any, from the arguments and the type
+  wanted, as Kotlin does, and one nothing binds takes its bound as it
+  would then ("Unsolved", below). With too many, none binds, and the call is "Wrong number of
+  type arguments.  Expected 3", at the call, which Kotlin misses
+  (2026-11-26). Without type
   arguments, each argument's type is matched against its parameter's,
   part by part: `T` from `Int32`, `List<T>` from `List<Int32>`, or from
   a subtype as it sees that supertype ("Users' supertypes", above), as
@@ -341,23 +371,98 @@ types' members", below); status in [milestone-4.md](history/milestone-4.md).
   non-generic class's supertype, a bug:
   [kotlin-differences.md](kotlin-differences.md#bugs-in-kotlin-temper)), `T?`
   from `Int32?` or `Int32`, and function types' parameters and results.
-  A type parameter matched to two different types is left unknown,
-  since Kotlin may find a common supertype (`pair(1, "a")` passes there),
-  unless one is the other made nullable, as `Dog` and `Dog?` bind `Dog?`.
-  Only fully known types bind: not null, `Never`, `Void`, or a function
+  A type parameter matched to two different types binds to their join
+  ("Joins", below), or `AnyValue` (made nullable if either is) where
+  they have none, as Kotlin's least upper bound: `Dog` and `Dog?` bind
+  `Dog?`, `Dog` and `Cat` bind `Animal`, `Int32` and null `Int32?`, and
+  `Two<Int32>` and `Two<String>` `AnyValue`, so a call's type is never
+  left unknown by this (2026-11-26; before, it was, and backends failed
+  on it). But a join may not go above a type core marks
+  `@mayDowncastTo(false)` (`Types::no_downcast`, as for `is`; "Run-time
+  type checks", below), whose values may not be told apart once joined:
+  `Int32` and `String` (or `Float64`, `Boolean` and `Int32`, `Int32`
+  and `Int64`), and `List<Int32>` and `List<String>` are an error at
+  the call ("Errors", below), as is `c3 = pair(1, "a")`. A join that's
+  one of the two types loses nothing, so `pick(i, a)` for an `a:
+  AnyValue` is an `AnyValue`, and `pick(xs, ld)` for a `List<Int32>`
+  and a `Listed<Int32>` a `Listed<Int32>`, as list literals join their
+  elements (`[i, a]`, `[xs, ld]`; 2026-12-03; before, these were an
+  error too). Being
+  nullable isn't a step up (`Int32` and `Int32?`). Kotlin accepts them
+  all, as `AnyValue` (or the join). Type arguments are never limited
+  (`new Two<AnyValue>(1, "s")`, and `pick<AnyValue>(1, "s")` where
+  Kotlin would fold the call), nor is a type wanted that binds the
+  type parameter (`let t: Two<AnyValue> = new Two(1, "s")`; "From the
+  type wanted", below). A user's type's own `@mayDowncastTo(false)`
+  isn't read yet, for `is` either. Only where a parameter's whole type
+  is `T` or `T?` are bindings joined: inside another type (`List<T>`,
+  `fn (): T`, `Box<T>`), where type parameters are invariant, the first
+  binding stays, so `lst(dogs, cats)` for `lst<T>(a: List<T>, b:
+  List<T>)` is "… expected [List<Dog>, List<Dog>], but got [List<Dog>,
+  List<Cat>]", and `k(xs, s)` for `k<T>(xs: List<T>, x: T)` and `xs:
+  List<Int>` reports the `s` (2026-11-27; before, `T` bound `Animal`,
+  and tmpl rejected the call). It pins `T` against whole bindings
+  before it too, so the order of the arguments doesn't matter: `k(new
+  Dog(), animals)` for `k<T>(x: T, xs: List<T>)` passes, as `k2(animals,
+  new Dog())` does (2026-12-03). A list literal argument's element type
+  is as a whole `T`, as the literal takes the type it's wanted as
+  (`lst([new Dog()], [new Cat()])` binds `Animal`); its elements that
+  can't be told apart once joined (`["a", 3]`) are a clash of what each
+  would bind, so `new Box(["a", 3])` is "T is bound to both
+  List<String> and List<Int32>, …". Only fully known
+  types bind: not null alone, `Never`, `Void`, or a function
   literal's type, which takes its own from the solved call ("Function
-  literals and target typing", below). A nullable type binds a bare `T`,
+  literals and target typing", below). Null passed alone for a bare `T`
+  (not `T?`) is checked against what `T` is solved as, its bound if
+  nothing else binds it, so `id(null)` is "Expected subtype of
+  AnyValue, but got AnyValue?" at the null, as in Kotlin, and `let n:
+  Int? = id(null)` is "Expected subtype of Int32, but got Int32?"; `T`
+  is then that made nullable, so the call still translates
+  (2026-11-27; before, tmpl rejected `id(null)` with no error). With
+  type arguments, null misfits as any argument does. A nullable type binds a bare `T`,
   as in Kotlin, so `pick(d)` for a `d: Dog?` and `pick<T extends
   Animal>` is "Type formal <T extends Animal> cannot bind to Dog?",
-  while it fits an `AnyValue` bound. What doesn't bind is unknown.
-- **Folding:** Kotlin folds a call of constants (`may_fold`) to its
-  value before checking it, so such a call with type arguments is solved
-  from its arguments instead, as its value's type would be: `let s:
-  String = id<Int>("a")` passes, and `let n: Int = id<Int>("a")` is
-  "Cannot assign to Int32 from String". Its type arguments still bind
-  the type parameters no parameter mentions, so `mk<Int>()` for `mk<T>():
-  List<T>` is a `List<Int32>`, and `relayed<Stage, Int>(5)` binds `S`
-  as `Stage`. A constructor's or method's call isn't folded.
+  while it fits an `AnyValue` bound. What doesn't bind is solved as
+  "Unsolved", below, says.
+- **Type arguments bind as written,** even where Kotlin folds a call of
+  constants (`may_fold`) to its value before checking it and so ignores
+  them: `pick<Int>(1, "s")` is an `Int32`, and its `"s"` is "Actual
+  arguments do not match signature: … expected [Int32, Int32], but got
+  [Int32, String]", and `let s: String = id<Int>("a")` reports the `"a"`
+  (2026-12-03; before, tempest folded as Kotlin does, and
+  `pick<Int>(1, "s")` was a silent `AnyValue`). So `make<Int,
+  String>(1)` for `make<A, B>(a: A): P<A, B?>` is a `P<Int32, String?>`,
+  `mk<Int>()` for `mk<T>(): List<T>` is a `List<Int32>`, and
+  `relayed<Stage, Int>(5)` passes `Stage` on. A generic type named
+  bare as a type argument, as `List` in `id<List>(xs)`, binds as the
+  arguments or the type wanted solve it, if they solve it as that type
+  (`id<Listed>(xs)` is a `Listed<Int32>`); otherwise it's "Wrong number
+  of type arguments.  Expected 1", at it (`id<List>(1)`, `new
+  ListBuilder<List>()`; 2026-12-03; before, it was unknown, and the
+  call silently solved from its arguments or reported "Could not
+  infer").
+- **Unsolved:** a type parameter that nothing above binds takes its
+  bound, as Kotlin's solver binds it: the bound as declared, or
+  `AnyValue`, with what the others bind put in. So `make(1)` and
+  `make<Int>(1)` are a `P<Int32, AnyValue?>`, `B extends Animal` gives
+  `P<Int32, Animal?>`, `none()` for `none<T>(): List<T>` is a
+  `List<AnyValue>`, and `U` in `below<T, U extends T>(x: T): List<U>`
+  binds to what `T` does. Uses are then checked against that: `let o =
+  make(1); let p: P<Int, Int> = o;` is "Cannot assign to P<Int32,
+  Int32> from P<Int32, AnyValue?>", as in Kotlin (where the call's own
+  place wants a type, that binds it first). The same goes
+  for one nothing at the call can name (`CONTEXT` in
+  `combine<CONTEXT extends Context, T>(x: T): T`, or an unused `E` after
+  `throws`). Only where an argument's type isn't known (an error of
+  its own), with too many type arguments, or with a bound naming the
+  type parameter itself (`K extends MapKey<K>`), does one stay unknown
+  (`Settle::bind_unsolved`; 2026-11-26, t1191; before, it stayed
+  unknown, and every backend failed with "an expression of unknown
+  type"). The last is an error, "Could not infer type actuals for <T
+  extends Ord<T>>() -> List<T> given [] in context unknown", at the
+  call, as in Kotlin, with the type wanted as the context (2026-11-27).
+  Checks of the call's own arguments still see it as before
+  ("Errors", below).
 - **From the type wanted:** where a call's value is stored in a
   declaration with a type or a field, returned, given as a function's
   result, or assigned, and its type doesn't fit the type wanted there, the type
@@ -374,7 +479,20 @@ types' members", below); status in [milestone-4.md](history/milestone-4.md).
   that's an argument, where Kotlin misses the error and tempest reports
   the argument as for any call ("Expected subtype of List<String>, but
   got List<Int32>"). If no argument is reported, the place's error is,
-  as before.
+  as before. The call's arguments are always checked against what
+  types the call: where they leave a type parameter unknown, what the
+  type wanted binds, at an argument too, so `let b: Box<List<String>> =
+  new Box(["a", 3])` reports the `3` (2026-11-26). So does a type
+  parameter whose arguments' join would go above a
+  `@mayDowncastTo(false)` type, bare or not: `let t: Two<AnyValue> =
+  new Two(1, "s")` and `let a: AnyValue = pair(1, "s")` pass, and `let
+  w: Two<Int> = new Two(1, "s")` reports the `"s"`. A `let`'s leading
+  type arguments are a type wanted with the rest unknown, so `let p:
+  P<Int?> = new P(null, "s")` binds `A` to `Int32?` (2026-11-27). The
+  type wanted binds only what the arguments leave, so `let b:
+  Box<Animal> = new Box(new Dog())` is "Cannot assign to Box<Animal>
+  from Box<Dog>" under invariance, where Kotlin lets the type wanted
+  bind it; write `new Box<Animal>(…)`.
 - **The call's type** is the function's result with the bindings put
   in, so `let c: String = id(1)` is "Cannot assign to String from
   Int32".
@@ -393,7 +511,11 @@ types' members", below); status in [milestone-4.md](history/milestone-4.md).
   <T extends AnyValue>(T, Int32) -> T expected [String, Int32], but got
   [Int32, String]", from the first argument that doesn't fit to the
   last, judged as other calls' arguments are (null shown as the wanted
-  type made nullable). A function literal argument is checked so only
+  type made nullable). Before the bound and the arguments, a join
+  above a `@mayDowncastTo(false)` type ("Generic calls", above): "T is
+  bound to both Int32 and String, which can't be told apart once
+  joined; give T explicitly", at the call, and then nothing else for
+  the call; Kotlin has no such error. A function literal argument is checked so only
   where it declares its result type and isn't a trailing block that
   moves, as Kotlin checks it: `let b: List<Int> = ls.map(fn (x: Int):
   String { … })` is "… expected [Listed<Int32>, fn (Int32): Int32], but
@@ -410,8 +532,8 @@ types' members", below); status in [milestone-4.md](history/milestone-4.md).
   a `fn (Int32): AnyValue`, and an expected list shows it so; but it's
   checked so only where every argument's type is known and none is
   `null` or `Void`, which Kotlin reports otherwise, and not where
-  arguments bind it two ways or the call gives the wrong number of type
-  arguments, nor where its bound names the function's type parameters.
+  the call gives the wrong number of type arguments, nor where its
+  bound names the function's type parameters.
   A method's explicit type arguments bind
   as a function's do, where Kotlin fails
   ([kotlin-differences.md](kotlin-differences.md#bugs-in-kotlin-temper)).
@@ -430,7 +552,10 @@ types' members", below); status in [milestone-4.md](history/milestone-4.md).
   expressions, as `let m: Map<P, String>`, as Kotlin doesn't either.
 - **Not yet:** Kotlin's choice among two ways arguments bind a type
   parameter, as `ls.reduceFrom(0, addS)` for `addS(a: String, x: Int):
-  String`, where Kotlin binds `O` to `String` and reports the `0`.
+  String`, where Kotlin binds `O` to `String` and reports the `0`;
+  tempest's join of `Int32` and `String` would go above
+  `@mayDowncastTo(false)` types, so it binds `O` from the type wanted, if
+  any, and reports `addS`, or else reports the join.
 
 ## Target typing: where it applies
 
@@ -475,22 +600,36 @@ listT, …) -> List<listT>`, solved per call.
   for an undeclared local's initializer or a builtin operator's
   operand, none.
 - **A list literal's type** is a `List<E>`. Where the type wanted is a
-  `List<X>` or `Listed<X>`, maybe nullable, with `X` fully known, and
-  every element is known to be an `X`, `E` is `X`: so `[]` is a
+  `List<X>`, maybe nullable, with `X` fully known, and every element is
+  known to be an `X`, `E` is `X`: so `[]` is a
   `List<Int32>` in `let xs: List<Int> = []`, and `[d]`, for a `d: Dog`,
   a `List<Animal>` in `let xs: List<Animal> = [d]`, as backends need
-  where lists aren't covariant. Otherwise `E` is the elements' common
+  where lists aren't covariant. A `Listed<X>` wanted gives `E` the same
+  way, so `f([new A(1)])` for `f(ps: Listed<P>)` passes a `List<P>`
+  (2026-12-03; Kotlin types it `List<A>`, which isn't a `Listed<P>`, as
+  tempest did from 2026-11-26).
+  Otherwise `E` is the elements' common
   type: their type, if they're all of one; made nullable if any is null
   or nullable (`[n, 1]`, for `n: Int?`, is a `List<Int32?>`); the type
   the others are subtypes of (`[d, a]`, for `a: Animal`, is a
   `List<Animal>`); with an element that never returns, as `panic()`,
-  counting for nothing. Where there's none of these, as for `[d, c]`
-  with `c: Cat`, `[1, "a"]`, an empty list, or a `Void` element, `E` is
-  unknown, where Kotlin finds a common supertype, or `AnyValue`.
+  counting for nothing; else their join (`[d, c]` with `c: Cat` is a
+  `List<Animal>`), or `AnyValue`, as for a call of `<listT>(listT, …) ->
+  List<listT>` ("Generic calls", above), so `[1, "a"]` is a
+  `List<AnyValue>` and "listT is bound to both Int32 and String, which
+  can't be told apart once joined; give listT explicitly", at the list,
+  where Kotlin accepts it, but for an argument of a generic call, which
+  reports it, and `[d, new Rock()]` is a `List<AnyValue>`. With
+  nothing else, as for `[]`, `E` is its bound, `AnyValue`, as in Kotlin,
+  so `let xs: List = []` is a `List<AnyValue>`; for only null, as
+  `[null]`, `AnyValue?`, and "Expected subtype of AnyValue, but got
+  AnyValue?" at each null, as Kotlin reports it (2026-11-27; before,
+  these were unknown, and backends failed). A `Void` element, an error
+  itself, leaves `E` unknown.
 - **Errors,** in Kotlin's words and at its positions: where a
   declaration's or field's initializer, a value assigned, a value
-  returned, or a function's result is a list literal and the type wanted
-  there is a `List<X>` or `Listed<X>`, elements that can't be an `X`,
+  returned, a function's result, or an argument is a list literal and the type wanted
+  there is a `List<X>` or `Listed<X>`, maybe nullable, elements that can't be an `X`,
   judged as arguments are (null shown as `X?`), are "Actual arguments do
   not match signature: <listT extends AnyValue>(listT, listT) ->
   List<listT> expected [String, String], but got [Int32, String]", from
@@ -498,11 +637,14 @@ listT, …) -> List<listT>`, solved per call.
   lists, only the outer one is checked so, as Kotlin does: `let xss:
   List<List<String>> = [["a"], [1]]` reports `[1]`, "expected
   [List<String>, List<String>], but got [List<String>, List<Int32>]".
-  Elsewhere a list literal is checked as any value is, by its type:
-  "Cannot assign to Int32 from List<Int32>" for `let n: Int = [1]`, and
-  as an argument, "Expected subtype of List<String>, but got
-  List<Int32>" for `g([1])`, which Kotlin misses, as for generic calls
-  that are arguments.
+  A generic call's list literal argument is checked so where its
+  elements have no common type (`["a", 3]`), else as a whole, by the
+  call. Elsewhere a list literal is checked as any value is, by its
+  type: "Cannot assign to Int32 from List<Int32>" for `let n: Int =
+  [1]`. Kotlin misses an argument's elements, as in `g([1])` or
+  `g(["a", 3])`, or for a constructor's reports "Expected subtype of
+  List<String>, but got List<AnyValue>"; tempest reports the elements
+  (2026-11-26).
 
 ## Function literals and target typing
 
@@ -517,16 +659,18 @@ milestone 4's target typing slice; status in
   place on move up one. Only a required parameter takes it, unless the
   other arguments cover all the required ones, and none does where there
   are more arguments than parameters. So `maybe(2) { x => … }`, for
-  `let maybe(f: fn (Int): Int, n: Int = 1)`, passes the block as `f` and
+  `let maybe(f: Mapper<Int, Int>, n: Int = 1)`, passes the block as `f` and
   `2` as `n`. Where that parameter is past the other arguments, those
   between take their defaults: `h(1) { … }`, for `let h(n: Int, s:
-  String = "d", g: (fn (): Void)? = null)`, passes the block as `g`
+  String = "d", g: Done? = null)`, for `@fun interface Done(): Void`,
+  passes the block as `g`
   (Kotlin crashes on this, a bug:
   [kotlin-differences.md](kotlin-differences.md#bugs-in-kotlin-temper)).
   Any function literal last counts, in parentheses too, as in Kotlin.
   Typing places the arguments of every call it checks so: functions',
-  methods', and constructors', and generic ones, but not a call with
-  named or type arguments. The interpreter passes them as typing placed
+  methods', and constructors', and generic ones, past any type
+  arguments, all or leading (`calc<Int>(2) { … }`), but not a call with
+  named arguments. The interpreter passes them as typing placed
   them (`Typing::trailing_blocks`), null for those skipped; a call
   typing can't place, as of a callee whose type it doesn't know, passes
   them as written.
@@ -547,7 +691,9 @@ milestone 4's target typing slice; status in
   the call's result is a bare `T` or `T?`; a type parameter that none
   of these binds stays unknown. So in `ls.map { x => … }`, for `ls:
   List<Int>`, `x` is an `Int32`, and in `let ys: List<String> =
-  ls.map { x => … }` the result wanted is a `String`. A nullable type
+  ls.map { x => … }` the result wanted is a `String`; in `each<Int>(1)
+  { y => … }`, for `let each<T>(x: T, f: fn (T): Int)`, `y` is an
+  `Int32`, with or without the `1`'s help. A nullable type
   wanted counts as its non-null type, and a `@fun` interface as the
   function type it stands for ("Fun interfaces", below). Not a
   generator's factory. A `for … of` body is typed as `forEach`'s block,
@@ -560,15 +706,26 @@ milestone 4's target typing slice; status in
   (Int32): Int32` is wanted is "Actual arguments do not match signature:
   (Int32, Int32) -> Int32 expected [Int32, Int32], but got [Int32,
   String]", as for any `+`.
-- **A literal's result never binds** a generic callee's type parameter:
-  as Kotlin, one that nothing else binds (other arguments, type
-  arguments, or the type the call's place wants) binds to its bound, so
-  `let m = ls.map { x => x * 2 }` is a `List<AnyValue>`, the literal a
-  `fn (Int32): AnyValue`, and `.filter { n => n > 2 }` after it an
-  error (2026-11-06; before, tempest left it unknown). Binding it from
-  the literal's result, as Kotlin's comments plan, would reject
-  programs Kotlin accepts, as type parameters are invariant (`let ys:
-  List<AnyValue> = m`), so it waits for Kotlin.
+- **A literal's result binds** a generic callee's type parameter that
+  nothing else binds (other arguments, type arguments, or the type the
+  call's place wants), once the types the literal's parameters take are
+  solved: its body's result, its last expression, joined with the
+  values its `return`s give. So `let a = ls.map { x => x.toString() }`
+  is a `List<String>`, and `let s: String = a[0]` passes, and `{ x =>
+  if (x > 1) { return 1; }; null }` gives an `Int32?`
+  (`Settle::bind_literal_results`; 2026-12-03). Kotlin binds such a
+  parameter to its bound, `AnyValue`, as tempest did from 2026-11-06,
+  which the stricter `AnyValue` rule then rejected wherever the
+  result was used as its real type. Where the result is `Void`, only
+  null, or unknown, or the literal's parameters name the type
+  parameter, it still binds to its bound. Only function literals at a
+  generic call: a function's declared result is never inferred so. A
+  call whose literals' bodies are being typed isn't solved again
+  through them (`Typing::typing_literal_results`); there the parameter
+  is its bound. As type parameters are invariant, `let m = ls.map { x
+  => x }; let ys: List<AnyValue> = m` is an error, as `m` is a
+  `List<Int32>`; give the type wanted at the call, `let ys:
+  List<AnyValue> = ls.map { x => x }`.
 - **Errors,** in Kotlin's words and at its positions: a literal without
   a declared return type whose result isn't the one wanted is "Expected
   subtype of Int32, but got String", at the result, where Kotlin's
@@ -584,8 +741,8 @@ milestone 4's target typing slice; status in
   Never<Empty>?", "but got Top"). A literal with a declared return type
   is checked as other functions are. A literal argument is checked
   against the parameter it's placed at, as other arguments are, at the
-  literal: `apply { (s: String): Int => 1 }`, for `apply(f: fn (Int):
-  Int)`, is "Expected subtype of fn (Int32): Int32, but got fn (String):
+  literal: `apply { (s: String): Int => 1 }`, for `apply(f: Mapper<Int,
+  Int>)`, is "Expected subtype of fn (Int32): Int32, but got fn (String):
   Int32", and `apply { x, y => x }` "… but got fn (Int32, AnyValue):
   Int32". The other arguments of a call with a trailing block are
   checked too, each at the parameter it's placed at. A generic call's
@@ -616,9 +773,10 @@ milestone 4's target typing slice; status in
   body is "Cannot bubble from a function without Bubble in its return
   type", as for a function that declares its return type ("What may
   bubble", below), so `apply { x => bubble() }`, `apply { x => x / 0
-  }`, and `eat { x => s.toInt32(); }`, for `eat(f: fn (Int): Void)`, are
+  }`, and `eat { x => s.toInt32(); }`, for `eat(f: Consumer<Int>)`, are
   reported, wherever the call is, even in a function that may bubble;
-  where it does, as for `applyB(f: fn (Int): Int throws Bubble)`, they
+  where it does, as for `applyB(f: IntThrower)`, with `@fun interface
+  IntThrower(x: Int): Int throws Bubble`, they
   aren't. A literal with no function type wanted isn't checked.
   Core's `forEach` takes its block at an `@inlineUnrealizedGoal`
   parameter, whose type tempest reads, but `ls.forEach { x => bubble();
@@ -678,6 +836,13 @@ the names together (language.md, "Object literals, not named arguments"):
 
 ## Function types
 
+Since bare function types are gone from the language ("Fun interfaces",
+below), function types are the compiler's: declared functions' and
+literals' signatures, and what a `@fun` interface stands for. Notes
+here write them as `fn (A): R`, as only the compiler sees them, and
+quote some messages from before 2026-12-02, which now show them in
+words.
+
 What tempest does today (`fn_subtype` in `types.rs`); status in
 [milestone-4.md](history/milestone-4.md). Kotlin Temper compares function types
 part by part, its parameters contravariant and its result covariant, as
@@ -705,15 +870,27 @@ Kotlin's words and at its positions, wherever a value's type is checked
   isn't a `fn (Int32): Dog`, nor `fn (Int32): Boolean` a `fn (Int32):
   Void`), judged as anywhere else, so `fn (Int32): List<Int32>` isn't a
   `fn (Int32): List<String>`.
+- **Fits soundly** (decided 2026-12-02, stricter than Kotlin): a part
+  fits only where it's known to be a subtype (`part_fits`), so not where
+  it only may be: `fn (String): Boolean` isn't a `fn (AnyValue):
+  Boolean`, though an `AnyValue` may hold a `String`, nor `fn (String):
+  AnyValue` a `fn (String): String`, nor `fn (List<Animal>): Int32` a
+  `fn (List<Dog>): Int32`, as type parameters are invariant. Kotlin
+  accepts these. Parts that are function types fit as function types;
+  unknown parts aren't reported here.
 
-What only that variance accepts, as `fn (Animal): Dog` for a `fn (Dog):
+What fits only by that variance, as `fn (Animal): Dog` for a `fn (Dog):
 Animal`, or `fn (Int32): Int32` for a `fn (Int32): Int32 throws Bubble`,
-isn't reported, but isn't known to be a subtype either, as for generic
-types ("Type parameters are invariant", above), until it's settled
-whether function types are invariant too; adapters could keep it working
-there (above, "To explore later"). As function types are interned, equal
+isn't reported, but isn't a subtype either: types don't vary ("Type
+parameters are invariant", above), so Rust and C++ needn't. A function
+literal takes the parameters of the type wanted, so tmpl gives it no
+adapter (its body widens what it reads); a reference or a conversion
+that only fits gets one in tmpl: a literal of the wanted signature that
+calls the function, or the value kept in a local first, widening what
+it passes and gives back (`to_tmpl_functions.rs`, `adapter`), which
+every backend writes as its own lambda. As function types are interned, equal
 ones are the same type. Function literals are checked as other values
-are, stored, returned (`let f: fn (Int): Boolean = fn (s: String):
+are, stored, returned (`let f: Predicate<Int> = fn (s: String):
 Boolean { … }`), or passed, but not yet as a generic call's arguments
 ("Function literals and target typing", below). A `@fun` interface's
 type is compared with a function type as the function type it stands
@@ -721,6 +898,17 @@ for, but never with another `@fun` interface's that way ("Fun
 interfaces", below).
 
 ## Fun interfaces
+
+Function types are named (F1, decided 2026-12-02): a bare function
+type, `fn (Int): Boolean`, written where a type goes, is an error,
+"`fn (Int): Boolean` isn't a type; use a @fun interface"
+(`check_bare_fn_type`); it's still typed as the function type it would
+be, so checking goes on.
+Function types stay inside the compiler, as declared functions' and
+literals' signatures; messages show one in words, "a function of
+Int32 returning Boolean", and where a mismatch is between functions
+and `@fun` interfaces, each interface with its `apply`'s shape,
+"Predicate<Int32> (apply(item: Int32): Boolean)" (`show_mismatch`).
 
 What tempest does today (`fun_subtype` in `types.rs`,
 `typing/fun_interfaces.rs`, and `typing/targets.rs`); status in
@@ -735,45 +923,165 @@ P(x: Int): Boolean;`: `@fun` is metadata plus the `apply` convention.
 - **Nominal** (decided 2026-10-29, a deliberate difference from Kotlin,
   which compares them as function types): a value of one `@fun`
   interface is never another's, even where their `apply`s' signatures
-  match. Where it would fit but for the names, the error suggests the
-  adapter, "A Pred isn't a Check; to adapt it, wrap it: `fn (y) { p(y)
-  }`", with the wanted `apply`'s parameter names, and the value's name
-  if it's a name (else `f`), at any site a value is checked, a generic
-  call's arguments included. Otherwise it's Kotlin's "Cannot assign to
-  IntPred from Pred". Of one declaration, they're compared as generic
-  types are. Backends may later collapse adapters where identity isn't
-  observed.
-- **Functions:** a function is a `@fun` interface's value, and such a
-  value a function, where the function types fit, compared part by part
-  ("Function types", above), as bare function types stay structural
-  until they're removed: `let p: Pred = isPos`, for `@fun interface
-  Pred(x: String): Boolean` and `isPos(n: Int): Boolean`, is "Cannot
-  assign to Pred from fn (Int32): Boolean", and `let f: fn (Int):
-  Boolean = p` "Cannot assign to fn (Int32): Boolean from Pred".
+  match. Of one declaration, they're compared as generic types are,
+  invariantly, so a `Mapper<AnyValue, Boolean>` isn't a `Mapper<String,
+  Boolean>`. Where it would fit but for the names or the type arguments,
+  the error suggests the conversion, "A Pred isn't a Check; to convert
+  it, write `Check(p)`", with the value as written, at any site a
+  value is checked, a generic call's arguments included. Otherwise it's
+  Kotlin's "Cannot assign to IntPred from Pred".
+- **Conversion** (spelled `Check(f)`, decided 2026-12-02, as Go
+  converts with `T(x)`): `Check(f)` makes a `Check` of any function
+  value whose function type fits `Check`'s `apply`: another interface's
+  value, a reference, or a literal, which takes the `apply`'s function
+  type as its type wanted. Settling makes it `new Check(f)`
+  (`fun_conversion_call`), typed as a constructor whose one parameter is
+  that function type (`constructor_type`), so a generic interface's type
+  arguments are given (`Mapper<Int, Boolean>(f)`, which settling makes
+  `new Mapper<Int, Boolean>(f)`) or solved as a generic class's are,
+  except that where the same interface is wanted, as in `let m:
+  Mapper<String, Boolean> = Mapper(m1)`, the type wanted gives them all,
+  and the value need only fit (`converted_type_args`). A mismatch is
+  "Expected subtype of a function of Int32 returning Boolean, but
+  got Sized (apply(s: String): Int32)", for a generic
+  interface too, not the compiler's signature. `new Check(f)` written out
+  is "Cannot instantiate abstract type Check; to convert a function to
+  it, write `Check(f)`", as Kotlin's for an interface with the fix. The
+  interpreter gives the value itself; tmpl gives a literal or reference
+  the interface as its type and another value `toFun(fromFun(f))`, which
+  backends write as nothing but Java's method reference and C#'s
+  wrapping; a value whose signature only fits gets an adapter (above,
+  "Function types"). Kotlin
+  rejects calling an interface's name.
+- **Core's names:** core declares `Mapper<T, R>`, `Predicate<T>`,
+  `Comparator<T>`, `Accumulator<A, T>`, `Consumer<T>`, `Supplier<T>`,
+  `EntryMapper<K, V, R>`, and `EntryConsumer<K, V>`
+  (`lib/core/functions.temper.md`, in the short form), which its members
+  take. As builtin types marked `@fun` in core
+  (`is_core_fun_interface`, read from core's text), each stands for its `apply`'s
+  signature, read from core (`builtin_fun_sig`), and is nominal,
+  invariant, and converted (`Predicate(p)`, `builtin_conversion_type`,
+  which binds a type parameter `apply` takes or gives as is from the
+  value's function type, or else to `AnyValue`) as a library's are.
+  Results that may be `Void` have their own names, so `R`, `A`, and
+  `Supplier`'s `T` are bounded by `AnyValue`. Without RFC 164's error
+  parameters none may bubble, so core's bubbling generator step and
+  std's test function have their own, `throws Bubble`: core's private
+  `GeneratorStep<YIELD>` and std's `TestFun`. A test's literal keeps its
+  function type, as the runner's call isn't typed. Kotlin's core has
+  none of these names.
+- **Functions:** a function is a `@fun` interface's value where its
+  function type fits, compared part by part ("Function types", above):
+  `let p: Pred = isPos`, for `@fun interface Pred(x: String): Boolean`
+  and `isPos(n: Int): Boolean`, is "Cannot assign to Pred (apply(x:
+  String): Boolean) from a function of Int32 returning Boolean".
 - **Target typed:** a function literal, `fn (…) { … }` or a trailing
   block, and a reference to a declared function or method (`isPos`,
   `k.isBig`, or a bare `isBig` in its class, but not a `var` or a
   parameter), takes the `@fun` interface its place wants as its type,
   where its function type fits, as Java types lambdas and method
   references: `keep(isPos)`, for `keep(p: Pred)`, passes `isPos` as a
-  `Pred`. A value already typed as one interface needs the adapter to
-  become another.
-- **A function literal with no type wanted** is an error for now: one
-  that initializes a `let` or `var` without a declared type, as `let f =
-  fn (x: Int): Boolean { x > 0 };`, is "f needs a declared type, such as
-  a @fun interface, since a function literal takes its type from the
-  type wanted". A declared function, `let f(x: Int): Boolean { … }`,
-  gives the same tree and is told apart by its source text. Only one
-  stage test in Kotlin's repo has one (`syntax-macro/let-of-fn`, twice),
-  none of the functional tests or libraries (2026-10-29).
+  `Pred`. A value already typed as one interface needs a conversion,
+  `Check(p)`, to become another.
+- **Generic references** (F5): a reference to a generic function or
+  method is specialized, its type parameters solved from the interface
+  wanted as a call's are from its arguments, `apply`'s parameters
+  first and its result for what they leave, so `id` where a
+  `Mapper<String, String>` is wanted is `id<String>`, and no function
+  value is itself generic (`typing/fun_interfaces.rs`,
+  `target_generic`). Type arguments may be given, `id<Int>`. One the
+  interface leaves unsolved is "Consumer<Int32> doesn't determine nop's
+  type parameter U; give its type arguments, as `nop<…>`"; a solution
+  outside a bound is reported as for a call. As a generic call's
+  argument, `ns.map(id)`, it's solved with the call: from what the
+  other arguments bind, then binding the rest by its specialized type
+  (`bind_references`). A typed `let` of one, `let m: Mapper<String,
+  String> = id`, is a value, so `m(x)` calls it as one, not `id`. tmpl
+  makes each an adapter, `fn (x) { id<String>(x) }`, and a method's
+  binds its receiver, computed once (`to_tmpl_functions.rs`).
+- **Typed `let`s hold values:** `let p: Pred = fn (x) { x > 0 };` is a
+  `Pred` value, not a declared function, at any level: it isn't
+  hoisted, and calls of it are calls of a value (`core::declared_fn`
+  tells a declared function, untyped and not `var`, from it). Its
+  literal sees the `let`'s name, so `let r: Pred = fn (x) { … r(x - 1)
+  … }` calls itself (`Settle::declare` makes a local visible from its
+  literal on, not only after its `let`); nothing before the `let` does,
+  nor a `var`'s literal, since the `var` may hold another value by then:
+  a local `var` is hidden until its declaration ends, and a module's in
+  its own initializer (`Symbol::hidden`), so either is "v has not been
+  declared" there.
+  tmpl needs nothing new: a non-`var` `let` of a literal is a local
+  function there, whatever its type, and one naming itself is a group
+  (`analysis::function_groups`), which Java and Rust write as a local
+  class or struct and C# as a local function. At module level, Java
+  reads a `final` static its initializer hasn't assigned yet through
+  the class, `Global.r`, since javac checks only simple names.
+- **An untyped `let` of a literal declares a function,** `let f = fn
+  (x: Int): Boolean { x > 0 };` exactly as `let f(x: Int): Boolean { …
+  }` does (F6, decided 2026-12-04, the short form's original intent):
+  settling expands its `fn` before declaring `f`, so both give one tree
+  (`Settle::expand_fn_init`), and it's visible through its block,
+  hoisted, exported, named `f` in hosts, needs the same types, and is a
+  value only by reference where a `@fun` interface is wanted. Kotlin's
+  `isFunctionDeclaration` treats it alike. Only there may a literal be
+  generic, `let id = fn<T> (x: T): T { x }`, as no function value is;
+  anywhere else, "A generic function literal can't be a value; give
+  apply's types instead" (`check_fun_wanted`).
+- **A function literal or reference with no interface wanted** is an
+  error (F5): a literal that initializes a `var` without a declared
+  type, as `var f = fn (x: Int): Boolean { x > 0 };`, or a reference that
+  initializes a `let` or `var` without one, as `let f = isPos;`, is "f
+  needs a declared @fun interface type, since a function literal (or
+  reference) has no type of its own". A `var
+  f(…) { … }` isn't a literal, told apart by its source text; an
+  import's binding, `let { isPos } = import(…)`, whose value is written
+  where its name is, isn't a reference. Elsewhere (`check_fun_wanted`),
+  one where `AnyValue` is wanted, in an untyped list literal, or for a
+  generic call's bare `T` that nothing else solves, as `keep(isPos)`, is
+  "A function literal (or isPos) needs a @fun interface type here, not
+  AnyValue" (or, where nothing is wanted, "…here: give it one, as in
+  `let p: Predicate<Int> = …`"). A call's own type wanted binds a bare
+  `T` before a function value would, so `let p: Pred = keep(isPos)`
+  passes `isPos` as a `Pred`, as `[]` and `null` take theirs
+  (`solve_call`). Not a builtin's block (`doPure { … }`), a test's body,
+  a conversion's argument, through branches too (`value_place`), a call
+  already in error, nor where another type is wanted, which reports the
+  mismatch. A generic call given type arguments, `ls.map<String> { x =>
+  … }` or `keep<Pred>(isPos)`, wants what they make its parameters for
+  every argument, and isn't folded (`solve_call`). Kotlin accepts these.
+- **`??` and branches:** a value whose branches have no common type is
+  checked branch by branch, through the block `p ?? q` makes, so `let w:
+  Step = p ?? inc` for `p: Pred?` is "Cannot assign to Step … from
+  Pred …" at `p` (t1496), and where another interface's value would
+  convert, as a `Pred` where a `Check` is wanted, its error suggests the
+  conversion there (`check_branch_adapters`). Where a conversion wants
+  its function type, branches with no common type that each fit it are
+  that type, so `Check(p ?? fn (x) { … })` converts either branch.
+- **Overloads** (F4): `@overload` methods of one name whose parameters
+  differ only in `@fun` interfaces' types, alike nullable, are an error
+  at the later one, "countC and countP, both @overload("count"), differ
+  only in @fun interfaces' types, which a host may see as one function
+  type" (`check_fun_overloads`), as a literal fits either.
 - **Other classes:** a function is no other class's or interface's
-  value, nor theirs a function, even a class's that extends a `@fun`
-  interface: `let f: fn (String): Boolean = new C()`, for `class C
-  extends Pred`, is "Cannot assign to fn (String): Boolean from C". An
+  value, nor theirs a function. No class or interface may extend a
+  `@fun` interface, as hosts' function types have no subtypes (decided
+  2026-12-02): `class C extends Pred` is "Class C may not extend @fun
+  interface Pred, a function type", and `C` is still no `Pred`. Kotlin
+  accepts the class. An
   interface written `interface Plain(x: Int): Int;` without `@fun` is an
   interface with an `apply` method, and no function's type.
 - **Calls:** a `@fun` interface's value is called as the function it
   stands for, so `p(1)` is "Expected subtype of String, but got Int32".
+  `p.apply(1)` is the same call (F2): tmpl and the interpreter make it
+  `p(1)` (`Settled::applied_fun`), so Java calls the interface's own
+  method (`test`, `applyAsInt`, …) and others call the function.
+- **No other members** (F2), as hosts' functions share none: `p.toString()`
+  is "Pred is a @fun interface, whose only member is apply, not
+  toString"; `p.apply` not called is "p.apply is only called, as
+  p.apply(…); for the function itself, use `p`"; and `p == q` (or
+  another comparison) is "Pred is a @fun interface, whose values don't
+  support infix `==`", not an identity comparison
+  (`check_fun_member`, `check_fun_operator`).
 - **Function literals and trailing blocks:** where a `@fun` interface is
   wanted, a function literal takes its types from the function type it
   stands for, as from a function type ("Function literals and target
@@ -787,11 +1095,19 @@ P(x: Int): Boolean;`: `@fun` is metadata plus the `apply` convention.
   there ([kotlin-differences.md](kotlin-differences.md#bugs-in-kotlin-temper)).
 - **Declaration rules,** as Kotlin documents them (its `FunDecorator.kt`)
   but doesn't check, so backends may make one a named interface or a
-  plain function type: "@fun interface Sup may extend only AnyValue, not
+  plain function type: "@fun may mark only an interface, not class C";
+  "@fun interface Sup may extend only AnyValue, not
   Other"; "@fun interface Two may declare only an apply method, not
   method other" (or `property n`, `getter g`, `setter s`, `static k`);
   "@fun interface NoApply must declare an apply method"; and "@fun
-  interface Js may not be @json, which adds members". A type parameter
+  interface Js may not be @json, which adds members". Ours too, as
+  hosts' function types have no defaults or optional parameters and
+  their type aliases can't recurse: "@fun interface Body's apply is
+  abstract, so it can't have a body", "@fun interface Opt's apply may
+  not have an optional parameter, y", and "@fun interface A's signature may not name
+  A itself through B", directly, through other `@fun` interfaces, or
+  through type arguments (`List<Rec>`), but not through a class's
+  members (`fun_path`). A type parameter
   of `apply` is Kotlin's error for any interface's method, "Illegal type
   parameter T. Overridable methods don't allow generics".
 - **No `is` or `as`:** `x is Pred` and `x as Pred` are "@fun interfaces
@@ -802,7 +1118,7 @@ P(x: Int): Boolean;`: `@fun` is metadata plus the `apply` convention.
 ## `Never<T>`: bottom with a fallback
 
 Temper has no single bottom type. `core.temper` declares
-`sealed interface Never<@out T>`, and the `T` says what a backend
+`sealed interface Never<T>`, and the `T` says what a backend
 without a bottom type (Java, C#, C++, …) should write in its place:
 `Never<String>` becomes `String` there, and a bottom type where there is
 one. These are Kotlin Temper's rules (`type2/TypeContext2.kt`,
@@ -833,24 +1149,17 @@ one. These are Kotlin Temper's rules (`type2/TypeContext2.kt`,
 - **Errors Kotlin means to add** (TODOs there): `Never<Never<T>>`
   written out, and `<T extends Never<T>>`.
 
-**Tempest today** has one bottom, `TypeData::Never` (`types.rs`), a
-subtype of every type, used for `return`, `panic()`, and the like and
-for a bare `Never`. A written `Never<String>` is `Never` for now, as
-std's `bail(): Never<Void> throws Bubble`. Both accept everything Kotlin accepts,
-since Kotlin's `Never<T>` is a subtype of fewer types, but a backend
-can't get its fallback type, and a `Never<A>` used as an unrelated `B`
-isn't reported. Before code generation (milestone 5), or reporting that,
-`Never` should carry its `T`, with the rules above, likely alongside the
-generics slice in [milestone-4.md](history/milestone-4.md).
+**Tempest** follows these rules with `TypeData::NeverOf` (`types.rs`),
+and has `TypeData::Never`, a subtype of every type, for what never
+completes, as `return`.
 
-**Open: is `Never` covariant?** Kotlin honors its `@out`, so there
-`Never<Sub>` is a `Never<Super>`; tempest ignores `@out` (above). Only
-that one relation depends on it: `Never<Sub>` is still a `Sub`, and so a
-`Super`, either way. Making `Never` the one exception looks safe, since
-it has no values for variance to go wrong on, and a backend's fallback
-`Sub` to `Super` is an ordinary upcast. Not yet decided; if `Never`
-stays invariant, code relying on it would become an error that Kotlin
-doesn't report.
+**`Never<Sub>` is a `Never<Super>`,** by `Never`'s own rule, not
+variance, which tempest doesn't have ("Type parameters are invariant",
+above): it has no values for anything to go wrong on, and a backend's
+fallback `Sub` to `Super` is an ordinary upcast (2026-11-26). Kotlin
+gets the same from its core's `Never<@out T>`. A `Never<Super>` isn't a
+`Never<Sub>`, and a `Never<List<Dog>>` isn't a `Never<List<Animal>>`, as
+a `List<Dog>` isn't a `List<Animal>`.
 
 ## Null
 
@@ -953,7 +1262,10 @@ where one is null or nullable; and for two classes or interfaces (or
 builtin types, as `List` and `ListBuilder`), the one supertype of both
 that's below every other, with the same type arguments for both, as
 `E` for an `A` and a `B` that both extend `E` (2026-11-06). Where there's
-no such one, or two, it's unknown, a gap rather than a guess.
+no such one, or two, it's unknown, a gap rather than a guess, except
+for a generic call's type parameter and a list literal's elements,
+which join to `AnyValue` then (`Types::join_or_any`), an error where
+that's above a `@mayDowncastTo(false)` type ("Generic calls", above).
 
 With nothing wanted, a branch that's `[]` takes the other branch's list
 type, as Kotlin's solver finds it: `when (b) { is H -> b.kids; else ->
@@ -1130,6 +1442,32 @@ arity doesn't count `this`. `Int.m` is `Int32.m`, as core's `Int` is
   with a constructor, as `new StringBuilder()`, a `T` ("Generic calls",
   above, for generic ones).
 
+### Walks
+
+A walk calls back on each item of a collection (decided 2026-12-01,
+[#671](https://github.com/temperlang/temper/issues/671)):
+
+- **Lists:** every walk of a `Listed` (`map`, `filter`, `join`, and
+  the `reduce`s) reads item 0, 1, 2, … while the index is less than
+  the length at that moment, so a callback that changes the
+  `ListBuilder` it walks sees its changes as they happen: no copy, no
+  tracking, nothing thrown. A removal before the index passes the next
+  item by, and a callback that always adds walks forever, as a `for`
+  loop over an index would. `List.forEach`, so `for … of`, walks only a
+  `List`, which nothing changes, so its body reads the length once. The interpreter
+  and every runtime do so, holding no lock, iterator, or reference
+  into the storage while a callback runs (Rust reads each item with
+  one lock, `get_or_null`; C++ copies each out first); Java walks a
+  list that isn't `RandomAccess` (only host code makes one) with its
+  own iterator. `addAll` and `splice` given the builder itself still
+  add a copy, and `sort` sorts a copy (programs/callback-changes).
+- **Maps:** `forEach`, `toListWith`, and `toListBuilderWith` are a
+  `Map`'s alone (core's `Map`), which nothing changes, so they walk it
+  as it is. On a `MapBuilder` or a `Mapped` they're a compile error
+  saying to walk its `toList()` (no hashing; the callback gets `Pair`s)
+  or `toMap()` (`Message::MapWalkOfBuilder`; settle/builtins.cases,
+  "map walks are a Map's alone").
+
 ## What may bubble
 
 A function whose declared return type doesn't `throw Bubble` mustn't
@@ -1185,7 +1523,10 @@ extends, theirs and so on, and nothing else. An interface's values may
 be of a class that also extends something else, but as in Kotlin, using
 one as that needs an `is` check to narrow it first (`if (i is D) {
 takeD(i) }`), so `let d: D = i` and `let j: J = i` are errors. Neither is a final builtin type's value an instance
-of a class, nor null a non-nullable one's. A function is a `@fun`
+of a class, nor null a non-nullable one's. Nor is an `AnyValue` any
+narrower type's value, though it may hold one: `let n: Int = a`, for
+`a: AnyValue`, is "Cannot assign to Int32 from AnyValue", as in Kotlin
+(2026-11-26; before, tempest let it pass). A function is a `@fun`
 interface's value where its type fits, and no other class's or
 interface's ("Fun interfaces", above).
 
@@ -1279,13 +1620,17 @@ Decided 2026-11-06, as Kotlin Temper does (`Typer.kt`,
   and `null` to `appendString(x: String?)`. The expected type plays
   no part. Where none fits or none is most specific, the call stays
   unresolved, as before; Kotlin reports "No callee matches".
-- **Generic arguments** (2026-11-06), as Kotlin's `@out` on `List`
-  decides them, though tempest's subtyping leaves them unknown
-  ("Generic types"): a `List<String?>` doesn't fit a `List<String>`
-  parameter, and of two that fit, `List<String>` is more specific than
-  `List<String?>`. A class whose supertypes are all known isn't a
-  builtin generic type it doesn't extend, so a `Name` doesn't fit a
-  `List<Boolean>` parameter either (`types.rs`, `generic_subtype`).
+- **Generic arguments,** as subtyping judges them ("Generic types"):
+  a `List<String?>` doesn't fit a `List<String>` parameter, nor a
+  `List<String>` a `List<String?>` one. A class whose supertypes are
+  all known isn't a builtin generic type it doesn't extend, so a `Name`
+  doesn't fit a `List<Boolean>` parameter either (`types.rs`,
+  `generic_subtype`). Where no overload takes the arguments as typed
+  alone, a list literal fits a list parameter whose element type its
+  elements fit, as its place then types it: `s.put([null])` goes to
+  `putOpt(xs: List<String?>)` (2026-12-03; before, it was "No member
+  put"). An argument's type wanted is the chosen overload's parameter,
+  whichever is checked first.
 - **Rewriting:** the call's key then names the method, `c.appendInt(x)`,
   as Kotlin's `SimplifyDotHelper` rewrites it, so the interpreter, tmpl,
   and every backend call it by its own name, matching Kotlin's
@@ -1419,12 +1764,11 @@ In order, the first that applies:
    way to check, as `x is Box<Int>` for `x: AnyValue`, but not
    `Box<T>` from `Sup<T>`: "Type arguments cannot be introduced with is
    or as runtime type checks, because a type argument's run-time type
-   can't be checked: <[Box<Int32>]> from AnyValue". As in Kotlin, an
-   argument of a parameter marked `@out` or `@in` (a user's, kept as
-   `TYPE_PARAM_VARIANT`, or core's, as `Generator<@out YIELD>`) isn't
-   counted, though tempest doesn't honor variance otherwise ("Type
-   parameters are invariant", above), until it's known what relies on
-   it. Other downcasts are fine. Kotlin's wording ends at "checks" for
+   can't be checked: <[Box<Int32>]> from AnyValue", also for a
+   parameter Kotlin's core marks `@out` or `@in`, as
+   `Generator<@out YIELD>`, whose arguments Kotlin doesn't count, as type parameters are
+   invariant ("Type parameters are invariant", above). Other downcasts
+   are fine. Kotlin's wording ends at "checks" for
    both erasure errors; tempest says why
    ([kotlin-differences.md](kotlin-differences.md#changes-we-recommend-to-temper)).
 6. **Unnecessary,** as information: every `S` passes the target as

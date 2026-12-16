@@ -46,6 +46,20 @@ module helpers in "helpers" {
 
   export let base: Int32;
 
+  export fun interface Rule {
+    abstract method apply(x~3: Int32): Int32;
+  }
+
+  export fn applied(rule: Rule, x~4: Int32): Int32 {
+    return rule(x~4);
+  }
+
+  export fn ruleOf(k: Int32): Rule {
+    return (fn ~fn(x~5: Int32): Int32 [k] {
+      return %Int32.add(x~5, k);
+    }): Rule;
+  }
+
   export var calls: Int32;
 
   export fn bump(): Int32 {
@@ -156,6 +170,13 @@ module modules {
     return %Int32.add(%Int32.add(twice(n~7), base), base~2);
   }
 
+  export fn ruled(n~8: Int32): Int32 {
+    let rule~2: Rule = (fn ~fn~2(x~6: Int32): Int32 {
+      return %Int32.add(x~6, 3);
+    }): Rule;
+    return applied(rule~2, n~8);
+  }
+
   let half: Ratio;
 
   init {
@@ -170,14 +191,15 @@ module modules {
     bump();
     ~console~2.log(%String.cat("calls ", calls~2.toString(omitted)));
     ~console~2.log(%String.cat("calls now ", bump().toString(omitted)));
+    ~console~2.log(%String.cat("ruled ", ruled(4).toString(omitted)));
     init half = new constructor(1, 2);
     ~console~2.log(%String.cat(%String.cat(%String.cat(%String.cat(half.eq(new constructor(2, 4)).toString~2(), " "), ((value { let ~left: Ratio? = ratioOf(3, 6); (if (isNull(~left)) false else ((nonNull(~left)): Ratio).eq(half)): Boolean }): Boolean).toString~2()), " "), %Boolean.not((value { let ~left~2: Ratio = half; let ~right: Ratio? = ratioOf(1, 0); (if (isNull(~right)) false else ~left~2.eq((nonNull(~right)): Ratio)): Boolean }): Boolean).toString~2()));
   }
 }
 
 module client in "client" {
-  export fn sumTwice(n~8: Int32): Int32 {
-    return %Int32.mul(sum(n~8), 2);
+  export fn sumTwice(n~9: Int32): Int32 {
+    return %Int32.mul(sum(n~9), 2);
   }
 
   init {}

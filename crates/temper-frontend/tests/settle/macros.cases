@@ -29,9 +29,12 @@ log zero
 log positive
 
 === if without else is void
+// As a value, its missing `else` is Void, which can't be the AnyValue?
+// that `x` is, as Kotlin Temper reports where it doesn't fold the `if`.
 let x = if (false) { 1 };
 --- settled
 (Block (Let ^x (If false (Block 1) (Block))) #void)
+error before `;`: Cannot assign to AnyValue? from Void
 
 === while, with continue and break
 var i = 0;
@@ -347,7 +350,7 @@ console.log("Hello, ${name}! ${n + 1} ${true}");
 log Hello, World! 4 true
 
 === block arguments with parameters
-let twice(x: Int, f: fn (Int): Int): Int { f(f(x)) }
+let twice(x: Int, f: Mapper<Int, Int>): Int { f(f(x)) }
 console.log(twice(2) { (y: Int): Int => y * 3 }.toString());
 console.log(twice(2, fn (y: Int): Int { y + 1 }).toString());
 --- settled
@@ -356,7 +359,7 @@ console.log(twice(2, fn (y: Int): Int { y + 1 }).toString());
     ^twice
     (Fn
       (Let ^x Int)
-      (Let ^f (Call FnType Int Int))
+      (Let ^f (Call <> Mapper Int Int))
       Int
       (Block (Call f (Call f x)))))
   (Call

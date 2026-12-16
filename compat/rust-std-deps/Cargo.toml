@@ -1,6 +1,6 @@
 # Not built: lists the crates generated std crates depend on, so CI can put
 # them in cargo's cache (`cargo fetch --locked`) before the Rust backend's
-# tests build generated crates offline. Keep versions as Kotlin's std pins.
+# tests build generated crates offline. Keep versions as generated std pins them.
 [package]
 name = "rust-std-deps"
 version = "0.0.0"

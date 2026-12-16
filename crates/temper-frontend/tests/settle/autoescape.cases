@@ -16,11 +16,12 @@ export class EventParseEffect(public event: Mark) extends Effect {
 export class Mark(public label: String) {}
 export class After(public effects: List<Effect>, public stateAfter: Boolean) {}
 export class Propagator(public quote: String) {}
-export let Callout = fn (String, Boolean): Void;
+@fun export interface Callout(problem: String, isError: Boolean): Void;
+@fun export interface SameState(a: Boolean, b: Boolean): Boolean;
 let ignore(problem: String, isError: Boolean): Void { if (isError) { console.log(problem); } }
 export let propagateOver(
   p: Propagator, before: Boolean, known: String?,
-  same: fn (Boolean, Boolean): Boolean, callout: Callout,
+  same: SameState, callout: Callout,
 ): After {
   if (known == null) { return new After([], before); }
   if (known == "!") { return new After([new EventParseEffect(new Mark("bang"))], before); }
@@ -67,7 +68,7 @@ export class Quoting extends ContextualAutoescapingAccumulator {
   public static initialState(): Boolean { false }
   public static propagator(): Propagator { new Propagator("'") }
   public static picker(): Picker { new Picker(false) }
-  public static sameStatePredicate(): fn (Boolean, Boolean): Boolean {
+  public static sameStatePredicate(): SameState {
     fn (a: Boolean, b: Boolean): Boolean { a == b }
   }
   public static mergeStates(a: Boolean, b: Boolean, callout: Callout): Boolean {
@@ -153,22 +154,32 @@ console.log(each(["c", "d"]));
     (Param ^effects (Call <> List Effect))
     (Param ^stateAfter Boolean))
   (Class ^Propagator (Param ^quote String))
-  (Let ^Callout (Call FnType String Boolean Void))
+  (Interface
+    ^Callout
+    (Method
+      ^apply
+      (Signature (Let ^problem String) (Let ^isError Boolean) Void)))
+  (Interface
+    ^SameState
+    (Method ^apply~2 (Signature (Let ^a Boolean) (Let ^b Boolean) Boolean)))
   (Let
     ^ignore
     (Fn
-      (Let ^problem String)
-      (Let ^isError Boolean)
+      (Let ^problem~2 String)
+      (Let ^isError~2 Boolean)
       Void
       (Block
-        (If isError (Block (Call (Call . console \log) problem) #void) (Block)))))
+        (If
+          isError~2
+          (Block (Call (Call . console \log) problem~2) #void)
+          (Block)))))
   (Let
     ^propagateOver
     (Fn
       (Let ^p Propagator)
       (Let ^before Boolean)
       (Let ^known (Call ? String))
-      (Let ^same (Call FnType Boolean Boolean Boolean))
+      (Let ^same SameState)
       (Let ^callout Callout)
       After
       (Block
@@ -282,24 +293,28 @@ console.log(each(["c", "d"]));
     (Method static
       ^sameStatePredicate
       (Fn
-        (Call FnType Boolean Boolean Boolean)
+        SameState
         (Block
-          (Fn (Let ^a Boolean) (Let ^b Boolean) Boolean (Block (Call == a b))))))
+          (Fn
+            (Let ^a~2 Boolean)
+            (Let ^b~2 Boolean)
+            Boolean
+            (Block (Call == a~2 b~2))))))
     (Method static
       ^mergeStates
       (Fn
-        (Let ^a~2 Boolean)
-        (Let ^b~2 Boolean)
+        (Let ^a~3 Boolean)
+        (Let ^b~3 Boolean)
         (Let ^callout~3 Callout)
         Boolean
         (Block
           (If
-            (Call != a~2 b~2)
+            (Call != a~3 b~3)
             (Block
               (Call callout~3 "branches end in different contexts" true)
               #void)
             (Block))
-          a~2)))
+          a~3)))
     (Method static
       ^checkEndState
       (Fn
@@ -469,8 +484,8 @@ log '([c])' [c];'([d])' [d];
 
 === content tags left to run time
 // A toy content tag, following Kotlin's pass's conventions: a value
-// is escaped as [x], and inside single quotes as ([x]), and a fixed "!"
-// becomes a mark.
+// is escaped as [x], and inside single quotes as ([x]), a fixed "!"
+// becomes a mark, and a fixed "@" panics.
 export interface Effect { enactOn(c: Buffer): Void; }
 export class AppendParseEffect(public text: String) extends Effect {
   public enactOn(c: Buffer): Void { c.append(text) }
@@ -481,14 +496,17 @@ export class EventParseEffect(public event: Mark) extends Effect {
 export class Mark(public label: String) {}
 export class After(public effects: List<Effect>, public stateAfter: Boolean) {}
 export class Propagator(public quote: String) {}
-export let Callout = fn (String, Boolean): Void;
+@fun export interface Callout(problem: String, isError: Boolean): Void;
+@fun export interface SameState(a: Boolean, b: Boolean): Boolean;
 let ignore(problem: String, isError: Boolean): Void { if (isError) { console.log(problem); } }
 export let propagateOver(
   p: Propagator, before: Boolean, known: String?,
-  same: fn (Boolean, Boolean): Boolean, callout: Callout,
+  same: SameState, callout: Callout,
 ): After {
   if (known == null) { return new After([], before); }
   if (known == "!") { return new After([new EventParseEffect(new Mark("bang"))], before); }
+  // A fixed "@" has no transition, as a table's input it can't parse.
+  if (known == "@") { panic(); }
   let angles = known.split("<").length;
   if (angles > 1) { callout("angle bracket in fixed text", false); }
   if (!same(before, before)) { callout("states differ from themselves", true); }
@@ -532,7 +550,7 @@ export class Quoting extends ContextualAutoescapingAccumulator {
   public static initialState(): Boolean { false }
   public static propagator(): Propagator { new Propagator("'") }
   public static picker(): Picker { new Picker(false) }
-  public static sameStatePredicate(): fn (Boolean, Boolean): Boolean {
+  public static sameStatePredicate(): SameState {
     fn (a: Boolean, b: Boolean): Boolean { a == b }
   }
   public static mergeStates(a: Boolean, b: Boolean, callout: Callout): Boolean {
@@ -590,7 +608,7 @@ class Silent extends ContextualAutoescapingAccumulator {
   public static initialState(): Boolean { false }
   public static propagator(): Propagator { new Propagator("'") }
   public static picker(): Picker { new Picker(false) }
-  public static sameStatePredicate(): fn (Boolean, Boolean): Boolean {
+  public static sameStatePredicate(): SameState {
     fn (a: Boolean, b: Boolean): Boolean { a == b }
   }
   public static mergeStates(a: Boolean, b: Boolean, callout: Callout): Boolean { a }
@@ -644,7 +662,7 @@ class Wrapping extends ContextualAutoescapingAccumulator {
   public static initialState(): Boolean { false }
   public static propagator(): Propagator { new Propagator("'") }
   public static picker(): Picker2 { new Picker2() }
-  public static sameStatePredicate(): fn (Boolean, Boolean): Boolean {
+  public static sameStatePredicate(): SameState {
     fn (a: Boolean, b: Boolean): Boolean { a == b }
   }
   public static mergeStates(a: Boolean, b: Boolean, callout: Callout): Boolean { a }
@@ -680,7 +698,7 @@ class Texting extends ContextualAutoescapingAccumulator {
   public static initialState(): Boolean { false }
   public static propagator(): Propagator { new Propagator("'") }
   public static picker(): Picker { new Picker(false) }
-  public static sameStatePredicate(): fn (Boolean, Boolean): Boolean {
+  public static sameStatePredicate(): SameState {
     fn (a: Boolean, b: Boolean): Boolean { a == b }
   }
   public static mergeStates(a: Boolean, b: Boolean, callout: Callout): Boolean { a }
@@ -703,6 +721,87 @@ class Texting extends ContextualAutoescapingAccumulator {
 }
 let texting = Texting;
 console.log("undone ${texting"n=${3}"}");
+
+// A picker that refuses a hole, as a content tag refuses an attribute
+// name, after which the fixed text that follows doesn't propagate, and
+// the end check fails: the error it called out is reported, not lost
+// with the failed propagation or check.
+class Refuser {
+  public escaperFor(inQuote: Boolean, callout: Callout): Escaper {
+    callout("a hole here is refused", true);
+    TextEscaper.instance
+  }
+}
+class Refusing extends ContextualAutoescapingAccumulator {
+  public static newCollector(): Buffer { new Buffer() }
+  public static initialState(): Boolean { false }
+  public static propagator(): Propagator { new Propagator("'") }
+  public static picker(): Refuser { new Refuser() }
+  public static sameStatePredicate(): SameState {
+    fn (a: Boolean, b: Boolean): Boolean { a == b }
+  }
+  public static mergeStates(a: Boolean, b: Boolean, callout: Callout): Boolean { a }
+  public static checkEndState(inQuote: Boolean, callout: Callout): Void { panic() }
+  public static fromCollector(c: Buffer): String { c.toString() }
+  public static enact(m: Mark, c: Buffer): Void { c.mark(m) }
+  private var inQuote: Boolean = false;
+  private collector: Buffer = new Buffer();
+  public appendSafe(x: String): Void {
+    let after = propagateOver(Refusing.propagator(), inQuote, x, Refusing.sameStatePredicate(), ignore);
+    inQuote = after.stateAfter;
+    for (let e of after.effects) { e.enactOn(collector); }
+  }
+  public append(x: String): Void {
+    let escaped = Refusing.picker().escaperFor(inQuote, ignore).apply(x);
+    collector.append(escaped);
+  }
+  public get accumulated(): String { collector.toString() }
+}
+let refusing = Refusing;
+let refused(x: String): String { refusing"a${x}@" }
+// So is one whose end check fails after the hole.
+let refusedAtEnd(x: String): String { refusing"a${x}" }
+// Without a callout first, a propagation that fails is left to run time
+// silently.
+let unparsed(x: String): String { q"a${x}@" }
+
+// A tag can check each hole before its propagation, with the state the
+// text before it left, by an optional `checkBeforeHole` static: here,
+// holes outside quotes are errors.
+class Checking extends ContextualAutoescapingAccumulator {
+  public static newCollector(): Buffer { new Buffer() }
+  public static initialState(): Boolean { false }
+  public static propagator(): Propagator { new Propagator("'") }
+  public static picker(): Picker { new Picker(false) }
+  public static sameStatePredicate(): SameState {
+    fn (a: Boolean, b: Boolean): Boolean { a == b }
+  }
+  public static mergeStates(a: Boolean, b: Boolean, callout: Callout): Boolean { a }
+  public static checkEndState(inQuote: Boolean, callout: Callout): Void {}
+  public static checkBeforeHole(inQuote: Boolean, callout: Callout): Boolean {
+    if (!inQuote) { callout("a hole outside quotes", true); }
+    !inQuote
+  }
+  public static fromCollector(c: Buffer): String { c.toString() }
+  public static enact(m: Mark, c: Buffer): Void { c.mark(m) }
+  private var inQuote: Boolean = false;
+  private collector: Buffer = new Buffer();
+  public appendSafe(x: String): Void {
+    let after = propagateOver(Checking.propagator(), inQuote, x, Checking.sameStatePredicate(), ignore);
+    inQuote = after.stateAfter;
+    for (let e of after.effects) { e.enactOn(collector); }
+  }
+  public append(x: String): Void {
+    let escaped = Checking.picker().escaperFor(inQuote, ignore).apply(x);
+    collector.append(escaped);
+  }
+  public get accumulated(): String { collector.toString() }
+}
+let checking = Checking;
+let quoted(x: String): String { checking"a '${x}' b" }
+let unquoted(x: String): String { checking"a ${x} b" }
+console.log("checked ${quoted("p")}");
+
 --- settled
 (Block
   (Class ^Mark (Param ^label String))
@@ -739,22 +838,32 @@ console.log("undone ${texting"n=${3}"}");
     (Param ^effects (Call <> List Effect))
     (Param ^stateAfter Boolean))
   (Class ^Propagator (Param ^quote String))
-  (Let ^Callout (Call FnType String Boolean Void))
+  (Interface
+    ^Callout
+    (Method
+      ^apply
+      (Signature (Let ^problem String) (Let ^isError Boolean) Void)))
+  (Interface
+    ^SameState
+    (Method ^apply~2 (Signature (Let ^a Boolean) (Let ^b Boolean) Boolean)))
   (Let
     ^ignore
     (Fn
-      (Let ^problem String)
-      (Let ^isError Boolean)
+      (Let ^problem~2 String)
+      (Let ^isError~2 Boolean)
       Void
       (Block
-        (If isError (Block (Call (Call . console \log) problem) #void) (Block)))))
+        (If
+          isError~2
+          (Block (Call (Call . console \log) problem~2) #void)
+          (Block)))))
   (Let
     ^propagateOver
     (Fn
       (Let ^p Propagator)
       (Let ^before Boolean)
       (Let ^known (Call ? String))
-      (Let ^same (Call FnType Boolean Boolean Boolean))
+      (Let ^same SameState)
       (Let ^callout Callout)
       After
       (Block
@@ -776,6 +885,7 @@ console.log("undone ${texting"n=${3}"}");
                 before))
             #void)
           (Block))
+        (If (Call == known "@") (Block (Call panic) #void) (Block))
         (Let ^angles (Call . (Call (Call . known \split) "<") \length))
         (If
           (Call > angles 1)
@@ -868,24 +978,28 @@ console.log("undone ${texting"n=${3}"}");
     (Method static
       ^sameStatePredicate
       (Fn
-        (Call FnType Boolean Boolean Boolean)
+        SameState
         (Block
-          (Fn (Let ^a Boolean) (Let ^b Boolean) Boolean (Block (Call == a b))))))
+          (Fn
+            (Let ^a~2 Boolean)
+            (Let ^b~2 Boolean)
+            Boolean
+            (Block (Call == a~2 b~2))))))
     (Method static
       ^mergeStates
       (Fn
-        (Let ^a~2 Boolean)
-        (Let ^b~2 Boolean)
+        (Let ^a~3 Boolean)
+        (Let ^b~3 Boolean)
         (Let ^callout~3 Callout)
         Boolean
         (Block
           (If
-            (Call != a~2 b~2)
+            (Call != a~3 b~3)
             (Block
               (Call callout~3 "branches end in different contexts" true)
               #void)
             (Block))
-          a~2)))
+          a~3)))
     (Method static
       ^checkEndState
       (Fn
@@ -997,21 +1111,21 @@ console.log("undone ${texting"n=${3}"}");
     (Method static
       ^sameStatePredicate~2
       (Fn
-        (Call FnType Boolean Boolean Boolean)
+        SameState
         (Block
           (Fn
-            (Let ^a~3 Boolean)
-            (Let ^b~3 Boolean)
+            (Let ^a~4 Boolean)
+            (Let ^b~4 Boolean)
             Boolean
-            (Block (Call == a~3 b~3))))))
+            (Block (Call == a~4 b~4))))))
     (Method static
       ^mergeStates~2
       (Fn
-        (Let ^a~4 Boolean)
-        (Let ^b~4 Boolean)
+        (Let ^a~5 Boolean)
+        (Let ^b~5 Boolean)
         (Let ^callout~5 Callout)
         Boolean
-        (Block a~4)))
+        (Block a~5)))
     (Method static
       ^checkEndState~2
       (Fn (Let ^inQuote~4 Boolean) (Let ^callout~6 Callout) Void (Block)))
@@ -1139,21 +1253,21 @@ console.log("undone ${texting"n=${3}"}");
     (Method static
       ^sameStatePredicate~3
       (Fn
-        (Call FnType Boolean Boolean Boolean)
+        SameState
         (Block
           (Fn
-            (Let ^a~5 Boolean)
-            (Let ^b~5 Boolean)
+            (Let ^a~6 Boolean)
+            (Let ^b~6 Boolean)
             Boolean
-            (Block (Call == a~5 b~5))))))
+            (Block (Call == a~6 b~6))))))
     (Method static
       ^mergeStates~3
       (Fn
-        (Let ^a~6 Boolean)
-        (Let ^b~6 Boolean)
+        (Let ^a~7 Boolean)
+        (Let ^b~7 Boolean)
         (Let ^callout~8 Callout)
         Boolean
-        (Block a~6)))
+        (Block a~7)))
     (Method static
       ^checkEndState~3
       (Fn (Let ^inQuote~7 Boolean) (Let ^callout~9 Callout) Void (Block)))
@@ -1253,21 +1367,21 @@ console.log("undone ${texting"n=${3}"}");
     (Method static
       ^sameStatePredicate~4
       (Fn
-        (Call FnType Boolean Boolean Boolean)
+        SameState
         (Block
           (Fn
-            (Let ^a~7 Boolean)
-            (Let ^b~7 Boolean)
+            (Let ^a~8 Boolean)
+            (Let ^b~8 Boolean)
             Boolean
-            (Block (Call == a~7 b~7))))))
+            (Block (Call == a~8 b~8))))))
     (Method static
       ^mergeStates~4
       (Fn
-        (Let ^a~8 Boolean)
-        (Let ^b~8 Boolean)
+        (Let ^a~9 Boolean)
+        (Let ^b~9 Boolean)
         (Let ^callout~10 Callout)
         Boolean
-        (Block a~8)))
+        (Block a~9)))
     (Method static
       ^checkEndState~4
       (Fn (Let ^inQuote~9 Boolean) (Let ^callout~11 Callout) Void (Block)))
@@ -1341,12 +1455,290 @@ console.log("undone ${texting"n=${3}"}");
           (Call (Call . accumulator#4 \appendSafe) "n=")
           (Call (Call . accumulator#4 \appendInt) 3))
         (Call . accumulator#4 \accumulated))))
+  (Class
+    ^Refuser
+    (Method
+      ^escaperFor~3
+      (Fn
+        (Let ^inQuote~11 Boolean)
+        (Let ^callout~12 Callout)
+        Escaper
+        (Block
+          (Call callout~12 "a hole here is refused" true)
+          (Call . TextEscaper \instance)))))
+  (Class
+    ^Refusing
+    ContextualAutoescapingAccumulator
+    (Method static ^newCollector~5 (Fn Buffer (Block (Call new Buffer))))
+    (Method static ^initialState~5 (Fn Boolean (Block false)))
+    (Method static
+      ^propagator~5
+      (Fn Propagator (Block (Call new Propagator "'"))))
+    (Method static ^picker~5 (Fn Refuser (Block (Call new Refuser))))
+    (Method static
+      ^sameStatePredicate~5
+      (Fn
+        SameState
+        (Block
+          (Fn
+            (Let ^a~10 Boolean)
+            (Let ^b~10 Boolean)
+            Boolean
+            (Block (Call == a~10 b~10))))))
+    (Method static
+      ^mergeStates~5
+      (Fn
+        (Let ^a~11 Boolean)
+        (Let ^b~11 Boolean)
+        (Let ^callout~13 Callout)
+        Boolean
+        (Block a~11)))
+    (Method static
+      ^checkEndState~5
+      (Fn
+        (Let ^inQuote~12 Boolean)
+        (Let ^callout~14 Callout)
+        Void
+        (Block (Call panic))))
+    (Method static
+      ^fromCollector~5
+      (Fn (Let ^c~16 Buffer) String (Block (Call (Call . c~16 \toString)))))
+    (Method static
+      ^enact~5
+      (Fn
+        (Let ^m~6 Mark)
+        (Let ^c~17 Buffer)
+        Void
+        (Block (Call (Call . c~17 \mark) m~6))))
+    (Var private ^inQuote~13 Boolean false)
+    (Let private ^collector~5 Buffer (Call new Buffer))
+    (Method
+      ^appendSafe~5
+      (Fn
+        (Let ^x~20 String)
+        Void
+        (Block
+          (Let
+            ^after~5
+            (Call
+              propagateOver
+              (Call (Call . Refusing \propagator))
+              inQuote~13
+              x~20
+              (Call (Call . Refusing \sameStatePredicate))
+              ignore))
+          (Assign inQuote~13 (Call . after~5 \stateAfter))
+          (Loop
+            (Block
+              (Call
+                (Call . (Call . after~5 \effects) \forEach)
+                (Fn
+                  (Let ^e~5)
+                  (Block (Call (Call . e~5 \enactOn) collector~5) #void)))
+              (Break @`for (let e of after.effe…ollector); }`#5))))))
+    (Method
+      ^append~4
+      (Fn
+        (Let ^x~21 String)
+        Void
+        (Block
+          (Let
+            ^escaped~6
+            (Call
+              (Call
+                .
+                (Call
+                  (Call . (Call (Call . Refusing \picker)) \escaperFor)
+                  inQuote~13
+                  ignore)
+                \applyString)
+              x~21))
+          (Call (Call . collector~5 \append) escaped~6)
+          #void)))
+    (Get
+      ^accumulated~6
+      (Fn String (Block (Call (Call . collector~5 \toString))))))
+  (Let ^refusing Refusing)
+  (Let
+    ^refused
+    (Fn
+      (Let ^x~22 String)
+      String
+      (Block
+        (Block
+          (Let ^accumulator#5 (Call new refusing))
+          (Block
+            (Call (Call . accumulator#5 \appendSafe) "a")
+            (Call (Call . accumulator#5 \append) x~22)
+            (Call (Call . accumulator#5 \appendSafe) "@"))
+          (Call . accumulator#5 \accumulated)))))
+  (Let
+    ^refusedAtEnd
+    (Fn
+      (Let ^x~23 String)
+      String
+      (Block
+        (Block
+          (Let ^accumulator#6 (Call new refusing))
+          (Block
+            (Call (Call . accumulator#6 \appendSafe) "a")
+            (Call (Call . accumulator#6 \append) x~23))
+          (Call . accumulator#6 \accumulated)))))
+  (Let
+    ^unparsed
+    (Fn
+      (Let ^x~24 String)
+      String
+      (Block
+        (Block
+          (Let ^accumulator#7 (Call new q))
+          (Block
+            (Call (Call . accumulator#7 \appendSafe) "a")
+            (Call (Call . accumulator#7 \append) x~24)
+            (Call (Call . accumulator#7 \appendSafe) "@"))
+          (Call . accumulator#7 \accumulated)))))
+  (Class
+    ^Checking
+    ContextualAutoescapingAccumulator
+    (Method static ^newCollector~6 (Fn Buffer (Block (Call new Buffer))))
+    (Method static ^initialState~6 (Fn Boolean (Block false)))
+    (Method static
+      ^propagator~6
+      (Fn Propagator (Block (Call new Propagator "'"))))
+    (Method static ^picker~6 (Fn Picker (Block (Call new Picker false))))
+    (Method static
+      ^sameStatePredicate~6
+      (Fn
+        SameState
+        (Block
+          (Fn
+            (Let ^a~12 Boolean)
+            (Let ^b~12 Boolean)
+            Boolean
+            (Block (Call == a~12 b~12))))))
+    (Method static
+      ^mergeStates~6
+      (Fn
+        (Let ^a~13 Boolean)
+        (Let ^b~13 Boolean)
+        (Let ^callout~15 Callout)
+        Boolean
+        (Block a~13)))
+    (Method static
+      ^checkEndState~6
+      (Fn (Let ^inQuote~14 Boolean) (Let ^callout~16 Callout) Void (Block)))
+    (Method static
+      ^checkBeforeHole
+      (Fn
+        (Let ^inQuote~15 Boolean)
+        (Let ^callout~17 Callout)
+        Boolean
+        (Block
+          (If
+            (Call ! inQuote~15)
+            (Block (Call callout~17 "a hole outside quotes" true) #void)
+            (Block))
+          (Call ! inQuote~15))))
+    (Method static
+      ^fromCollector~6
+      (Fn (Let ^c~18 Buffer) String (Block (Call (Call . c~18 \toString)))))
+    (Method static
+      ^enact~6
+      (Fn
+        (Let ^m~7 Mark)
+        (Let ^c~19 Buffer)
+        Void
+        (Block (Call (Call . c~19 \mark) m~7))))
+    (Var private ^inQuote~16 Boolean false)
+    (Let private ^collector~6 Buffer (Call new Buffer))
+    (Method
+      ^appendSafe~6
+      (Fn
+        (Let ^x~25 String)
+        Void
+        (Block
+          (Let
+            ^after~6
+            (Call
+              propagateOver
+              (Call (Call . Checking \propagator))
+              inQuote~16
+              x~25
+              (Call (Call . Checking \sameStatePredicate))
+              ignore))
+          (Assign inQuote~16 (Call . after~6 \stateAfter))
+          (Loop
+            (Block
+              (Call
+                (Call . (Call . after~6 \effects) \forEach)
+                (Fn
+                  (Let ^e~6)
+                  (Block (Call (Call . e~6 \enactOn) collector~6) #void)))
+              (Break @`for (let e of after.effe…ollector); }`#6))))))
+    (Method
+      ^append~5
+      (Fn
+        (Let ^x~26 String)
+        Void
+        (Block
+          (Let
+            ^escaped~7
+            (Call
+              (Call
+                .
+                (Call
+                  (Call . (Call (Call . Checking \picker)) \escaperFor)
+                  inQuote~16
+                  ignore)
+                \applyString)
+              x~26))
+          (Call (Call . collector~6 \append) escaped~7)
+          #void)))
+    (Get
+      ^accumulated~7
+      (Fn String (Block (Call (Call . collector~6 \toString))))))
+  (Let ^checking Checking)
+  (Let
+    ^quoted
+    (Fn
+      (Let ^x~27 String)
+      String
+      (Block
+        (Block
+          (Let ^collector#1 (Call (Call . Checking \newCollector)))
+          (Block
+            (Call (Call . collector#1 \append) "a '")
+            (Call
+              (Call . collector#1 \append)
+              (Call
+                (Call . (Call . QuoteEscaper \instance) \applyString)
+                (Call (Call . (Call . TextEscaper \instance) \applyString) x~27)))
+            (Call (Call . collector#1 \append) "' b"))
+          (Call (Call . Checking \fromCollector) collector#1)))))
+  (Let
+    ^unquoted
+    (Fn
+      (Let ^x~28 String)
+      String
+      (Block
+        (Block
+          (Let ^accumulator#8 (Call new checking))
+          (Block
+            (Call (Call . accumulator#8 \appendSafe) "a ")
+            (Call (Call . accumulator#8 \append) x~28)
+            (Call (Call . accumulator#8 \appendSafe) " b"))
+          (Call . accumulator#8 \accumulated)))))
+  (Call (Call . console \log) (Call cat "checked " (Call quoted "p")))
   #void)
 error before `\n    ~${x}`#1: content tag reported:branches end in different contexts
+error `x`#45: content tag reported:a hole here is refused
+error `x`#47: content tag reported:a hole here is refused
+error before `x} b" }`: content tag reported:a hole outside quotes
 log mixed [e] [e]
 log under a[f] a[f]
 log settings 'quoted:k'
 log undone n=[3]
+log checked a '([p])' b
 
 === content tags in loops and jumps
 // A toy content tag, following Kotlin's pass's conventions: a value
@@ -1362,11 +1754,12 @@ export class EventParseEffect(public event: Mark) extends Effect {
 export class Mark(public label: String) {}
 export class After(public effects: List<Effect>, public stateAfter: Boolean) {}
 export class Propagator(public quote: String) {}
-export let Callout = fn (String, Boolean): Void;
+@fun export interface Callout(problem: String, isError: Boolean): Void;
+@fun export interface SameState(a: Boolean, b: Boolean): Boolean;
 let ignore(problem: String, isError: Boolean): Void { if (isError) { console.log(problem); } }
 export let propagateOver(
   p: Propagator, before: Boolean, known: String?,
-  same: fn (Boolean, Boolean): Boolean, callout: Callout,
+  same: SameState, callout: Callout,
 ): After {
   if (known == null) { return new After([], before); }
   if (known == "!") { return new After([new EventParseEffect(new Mark("bang"))], before); }
@@ -1413,7 +1806,7 @@ export class Quoting extends ContextualAutoescapingAccumulator {
   public static initialState(): Boolean { false }
   public static propagator(): Propagator { new Propagator("'") }
   public static picker(): Picker { new Picker(false) }
-  public static sameStatePredicate(): fn (Boolean, Boolean): Boolean {
+  public static sameStatePredicate(): SameState {
     fn (a: Boolean, b: Boolean): Boolean { a == b }
   }
   public static mergeStates(a: Boolean, b: Boolean, callout: Callout): Boolean {
@@ -1775,7 +2168,7 @@ console.log("left ${left(2, "p")} ${leftRt(2, "p")}");
 class Later {
   private xs: List<String>;
   public constructor(xs: List<String>) { this.xs = xs; }
-  public forEach(f: fn (String): Void): Void { for (let x of xs) { f(x); } }
+  public forEach(f: Consumer<String>): Void { for (let x of xs) { f(x); } }
 }
 let later(xs: List<String>): String {
   q"""
@@ -1875,22 +2268,32 @@ console.log("passed ${passed(2, "s")} ${passedRt(2, "s")}");
     (Param ^effects (Call <> List Effect))
     (Param ^stateAfter Boolean))
   (Class ^Propagator (Param ^quote String))
-  (Let ^Callout (Call FnType String Boolean Void))
+  (Interface
+    ^Callout
+    (Method
+      ^apply
+      (Signature (Let ^problem String) (Let ^isError Boolean) Void)))
+  (Interface
+    ^SameState
+    (Method ^apply~2 (Signature (Let ^a Boolean) (Let ^b Boolean) Boolean)))
   (Let
     ^ignore
     (Fn
-      (Let ^problem String)
-      (Let ^isError Boolean)
+      (Let ^problem~2 String)
+      (Let ^isError~2 Boolean)
       Void
       (Block
-        (If isError (Block (Call (Call . console \log) problem) #void) (Block)))))
+        (If
+          isError~2
+          (Block (Call (Call . console \log) problem~2) #void)
+          (Block)))))
   (Let
     ^propagateOver
     (Fn
       (Let ^p Propagator)
       (Let ^before Boolean)
       (Let ^known (Call ? String))
-      (Let ^same (Call FnType Boolean Boolean Boolean))
+      (Let ^same SameState)
       (Let ^callout Callout)
       After
       (Block
@@ -2004,24 +2407,28 @@ console.log("passed ${passed(2, "s")} ${passedRt(2, "s")}");
     (Method static
       ^sameStatePredicate
       (Fn
-        (Call FnType Boolean Boolean Boolean)
+        SameState
         (Block
-          (Fn (Let ^a Boolean) (Let ^b Boolean) Boolean (Block (Call == a b))))))
+          (Fn
+            (Let ^a~2 Boolean)
+            (Let ^b~2 Boolean)
+            Boolean
+            (Block (Call == a~2 b~2))))))
     (Method static
       ^mergeStates
       (Fn
-        (Let ^a~2 Boolean)
-        (Let ^b~2 Boolean)
+        (Let ^a~3 Boolean)
+        (Let ^b~3 Boolean)
         (Let ^callout~3 Callout)
         Boolean
         (Block
           (If
-            (Call != a~2 b~2)
+            (Call != a~3 b~3)
             (Block
               (Call callout~3 "branches end in different contexts" true)
               #void)
             (Block))
-          a~2)))
+          a~3)))
     (Method static
       ^checkEndState
       (Fn
@@ -3089,7 +3496,7 @@ console.log("passed ${passed(2, "s")} ${passedRt(2, "s")}");
     (Method
       ^forEach
       (Fn
-        (Let ^f (Call FnType String Void))
+        (Let ^f (Call <> Consumer String))
         Void
         (Block
           (Loop

@@ -12,8 +12,6 @@
 //!   copies of these cases and the parser's, and checks properties that
 //!   hold for any text. Set `AST_FUZZ_SEED` and `AST_FUZZ_ROUNDS` (edits per
 //!   case) to vary it.
-//!
-//! `compat/check_ast.py` checks the same inputs against Kotlin Temper.
 
 mod common;
 
@@ -39,13 +37,37 @@ fn cases_build_as_expected() {
     });
 }
 
+/// Operands that can't be `Expr`s, nested so that each level tries the
+/// one inside more than once, as `TaggedString` and then `Call` try a
+/// callee: `f<>` has no type arguments, and each string after it makes a
+/// tagged string of what's before. Without remembering where `Expr` failed,
+/// time doubled with each string, about a second for 20, as in a model's
+/// broken multi-line `html"""` whose HTML spilled into code.
+#[test]
+fn failing_nested_operands_build_quickly() {
+    let strings = format!("f<>{};", "\"a\"".repeat(40));
+    let calls = format!("f<>{};", "(1)\"a\"".repeat(40));
+    let start = std::time::Instant::now();
+    for text in [&strings, &calls] {
+        let ast = build(&parse(text, SourceKind::Standalone));
+        assert!(
+            !ast.diagnostics().is_empty(),
+            "no error for {}",
+            &text[..20]
+        );
+        check_all(text, "failing nested operands");
+    }
+    let took = start.elapsed();
+    assert!(took.as_secs() < 5, "took {took:?}");
+}
+
 /// Pieces that matter to the grammar, on top of the lexer's and parser's.
 #[rustfmt::skip]
 const AST_PIECES: &[&str] = &[
     "@", "@A ", "let ", "var ", "fn ", "class ", "if (x) ", "} else {", "(", ")", "{", "}", "[",
     "]", ",", ";", ";;", ";;;", ":", "=", "=>", "->", "...", "case ", "is ", "of ", "extends ",
     "supports ", "\\(", "\\{", "${", "\\u{", "/** doc */", "// c\n", "builtins.", "this", "super",
-    "new ", "<", ">", "0x", "1e", "i64", "\"", "'", "/x/", "rgx\"",
+    "new ", "<", "</", ">", "0x", "1e", "i64", "\"", "'", "/x/", "rgx\"",
 ];
 
 #[test]

@@ -1,8 +1,7 @@
 # Inputs from Kotlin Temper's BuildTreeTest (astbuild), named by test
 # function, with the tree our grammar step builds, in the form of
 # print::write_ast. Tests that start from a production other than Root say
-# so; here they're built from Root like any module. compat/check_ast.py
-# checks these inputs against Kotlin Temper.
+# so; here they're built from Root like any module.
 === annotatedFn
 @(A..T) fn f(a) {}
 --- ast

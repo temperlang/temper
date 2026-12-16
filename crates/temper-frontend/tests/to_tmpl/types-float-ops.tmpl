@@ -34,9 +34,12 @@ uses `temper-core` 0.0.0-alpha.0.0 {
     connected method log~2(message: String): Void;
   }
   interface Listed<T> {
-    connected method join(separator: String, stringify: fn (T): String): String;
+    connected method join(separator: String, stringify: Mapper<T, String>): String;
   }
-  class List<T~2> extends Listed<T~2> {}
+  fun interface Mapper<T~2, R> {
+    method apply(item: T~2): R;
+  }
+  class List<T~3> extends Listed<T~3> {}
   class Boolean {
     connected method toString~2(): String;
   }
@@ -111,10 +114,10 @@ module ops {
       return ((list(nan, two)): List<Float64>).join(", ", (fn ~fn~2(y: Float64): String [x] {
         let pair: String = ((list(x.max(y), x.min(y))): List<Float64>).join(", ", (fn ~fn~3(z: Float64): String {
           return z.toString();
-        }): fn (Float64): String);
+        }): Mapper<Float64, String>);
         return %String.cat(%String.cat("(", pair), ")");
-      }): fn (Float64): String);
-    }): fn (Float64): String);
+      }): Mapper<Float64, String>);
+    }): Mapper<Float64, String>);
     ~console.log~2(%String.cat("maxMinCombos: ", maxMinCombos));
     init quarter = %Float64.div(half, two)^;
     near~2("2.25 % 2.0", %Float64.mod(%Float64.add(two, quarter), two)^, 0.25);

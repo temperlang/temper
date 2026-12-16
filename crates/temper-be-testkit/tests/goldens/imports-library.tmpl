@@ -10,13 +10,35 @@ uses modules 0.0.0 {
     }
     fn ratioOf(n: Int32, d: Int32): Ratio?;
   }
+  module helpers {
+    fun interface Rule {
+      method apply(x: Int32): Int32;
+    }
+    fn twice(x: Int32): Int32;
+    let base: Int32;
+    fn applied(rule: Rule, x: Int32): Int32;
+    fn ruleOf(k: Int32): Rule;
+  }
   module `` {
     fn sum(n: Int32): Int32;
   }
-  module helpers {
-    fn twice(x: Int32): Int32;
-    let base: Int32;
+}
+
+uses `temper-core` 0.0.0-alpha.0.0 {
+  class List<T> extends Listed<T> {
+    connected method get(index: Int32): T;
   }
+  interface Listed<T~2> {}
+  interface Console {
+    connected method log(message: String): Void;
+  }
+  class Int32 {
+    connected method toString(radix?: Int32): String;
+  }
+  class Boolean {
+    connected method toString~2(): String;
+  }
+  connected fn getConsole(name?: String): Console;
 }
 
 uses renamed 0.0.0 {
@@ -30,7 +52,7 @@ uses renamed 0.0.0 {
     class Builtins {
       let hash: Int32;
       constructor constructor~3(hash: Int32): Builtins;
-      method get(i: Int32): Int32;
+      method get~2(i: Int32): Int32;
       method set(i: Int32): Int32;
       method map(i: Int32): Int32;
       method format(): String;
@@ -43,19 +65,6 @@ uses renamed 0.0.0 {
   }
 }
 
-uses `temper-core` 0.0.0-alpha.0.0 {
-  interface Console {
-    connected method log(message: String): Void;
-  }
-  class Int32 {
-    connected method toString(radix?: Int32): String;
-  }
-  class Boolean {
-    connected method toString~2(): String;
-  }
-  connected fn getConsole(name?: String): Console;
-}
-
 module `imports-library` {
   let ~console: Console;
 
@@ -64,6 +73,16 @@ module `imports-library` {
   }
 
   let third: Ratio;
+
+  export fn viaRule(rule: Rule): Int32 {
+    return applied(rule, 1);
+  }
+
+  let ruledBy: Int32;
+
+  let added: Rule;
+
+  let rules: List<Rule>;
 
   let checked: Checked;
 
@@ -74,10 +93,17 @@ module `imports-library` {
     ~console.log(%String.cat("both ", both(2).toString(omitted)));
     init third = new constructor(1, 3);
     ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat("ratio ", third.eq(new constructor(3, 9)).toString~2()), " "), ((value { let ~left: Ratio? = ratioOf(2, 6); (if (isNull(~left)) false else ((nonNull(~left)): Ratio).eq(third)): Boolean }): Boolean).toString~2()), " "), ((value { let ~left~2: Ratio? = ratioOf(1, 0); (if (isNull(~left~2)) false else ((nonNull(~left~2)): Ratio).eq(third)): Boolean }): Boolean).toString~2()));
+    init ruledBy = viaRule((fn ~fn(x: Int32): Int32 {
+      return %Int32.mul(x, 5);
+    }): Rule);
+    ~console.log(%String.cat("viaRule ", ruledBy.toString(omitted)));
+    init added = ruleOf(2);
+    init rules = (list(added, ruleOf(3))): List<Rule>;
+    ~console.log(%String.cat(%String.cat(%String.cat("ruleOf ", added(1).toString(omitted)), " "), applied(rules.get(1), 1).toString(omitted)));
     init checked = new constructor~2(lambda(native));
     ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat("renamed ", checked.delete().toString(omitted)), " "), checked.local().toString(omitted)), " "), checked.end.toString(omitted)));
     init b = new constructor~3(4);
-    ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat("builtins ", b.hash.toString(omitted)), " "), b.get(1).toString(omitted)), " "), b.set(3).toString(omitted)), " "), b.map(5).toString(omitted)), " "), b.format()), " "), b.int().toString(omitted)), " "), b.later().toString(omitted)));
+    ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat("builtins ", b.hash.toString(omitted)), " "), b.get~2(1).toString(omitted)), " "), b.set(3).toString(omitted)), " "), b.map(5).toString(omitted)), " "), b.format()), " "), b.int().toString(omitted)), " "), b.later().toString(omitted)));
     ~console.log(b.print());
   }
 }

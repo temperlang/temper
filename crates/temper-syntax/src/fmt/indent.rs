@@ -91,7 +91,7 @@ impl Formatter<'_> {
                 .stack
                 .last()
                 .is_some_and(|o| o.paren && o.line == statement);
-            if matches!(self.text(code), ";" | ";;" | ",")
+            if matches!(self.text(code), ";" | ",")
                 && self.role(code).is_some_and(|r| r.0 == Role::Separator)
             {
                 // A separator on a line of its own, as after a multi-quoted
@@ -236,11 +236,7 @@ impl Formatter<'_> {
             .is_some_and(|r| r.1 == Operator::ExtendsComma);
         let ends = match self.stack.last() {
             Some(o) if o.round => text == "," || (text == ";" && o.contents_own_line),
-            _ => {
-                label
-                    || matches!(text, ";" | ";;" | "{" | "}" | "=>")
-                    || (text == "," && !supertypes)
-            }
+            _ => label || matches!(text, ";" | "{" | "}" | "=>") || (text == "," && !supertypes),
         };
         if ends {
             return None;

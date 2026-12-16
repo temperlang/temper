@@ -2,17 +2,23 @@ tmpl 1 model 1 library functions 0.0.0
 
 uses `temper-core` 0.0.0-alpha.0.0 {
   interface Listed<T> {
-    connected method join(separator: String, stringify: fn (T): String): String;
+    connected method join(separator: String, stringify: Mapper<T, String>): String;
   }
   class Float64 {
     connected method sqrt(): Float64;
     connected method toString(): String;
   }
-  class List<T~2> extends Listed<T~2> {}
+  fun interface Mapper<T~2, R> {
+    method apply(item: T~2): R;
+  }
+  class List<T~3> extends Listed<T~3> {}
   interface Console {
     connected method log(message: String): Void;
   }
-  connected fn listedReduceFrom<T~3, O>(listed: Listed<T~3>, initial: O, accumulate: fn (O, T~3): O): O;
+  connected fn listedReduceFrom<T~4, O>(listed: Listed<T~4>, initial: O, accumulate: Accumulator<O, T~4>): O;
+  fun interface Accumulator<A, T~5> {
+    method apply~2(accumulated: A, item: T~5): A;
+  }
   connected fn getConsole(name?: String): Console;
 }
 
@@ -38,7 +44,7 @@ module functions {
   let values: String;
 
   export fn something(vals: Listed<Float64>): Float64 {
-    return listedReduceFrom<Float64, Float64>(vals, 0.0, (ref(normSquared)): fn (Float64, Float64): Float64);
+    return listedReduceFrom<Float64, Float64>(vals, 0.0, (ref(normSquared)): Accumulator<Float64, Float64>);
   }
 
   init {
@@ -48,7 +54,7 @@ module functions {
     init b = %Float64.add(a, 1.0);
     init values = ((list(a, b, norm(a, b))): List<Float64>).join(", ", (fn ~fn(it: Float64): String {
       return it.toString();
-    }): fn (Float64): String);
+    }): Mapper<Float64, String>);
     ~console.log(%String.cat(values, " triangle"));
     ~console.log(something((upcast((list(a, b)): List<Float64>)): Listed<Float64>).toString());
   }

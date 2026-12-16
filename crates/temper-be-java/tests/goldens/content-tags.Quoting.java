@@ -1,8 +1,6 @@
 package content_tags;
 
 import java.util.List;
-import java.util.function.BiConsumer;
-import java.util.function.BiPredicate;
 import temper.core.Core;
 
 public final class Quoting implements ContextualAutoescapingAccumulator {
@@ -25,20 +23,20 @@ public final class Quoting implements ContextualAutoescapingAccumulator {
         return new Picker(false);
     }
 
-    public static BiPredicate<Boolean, Boolean> sameStatePredicate() {
+    public static SameState sameStatePredicate() {
         return (a, b) -> a == b;
     }
 
-    public static boolean mergeStates(boolean a, boolean b, BiConsumer<String, Boolean> callout) {
+    public static boolean mergeStates(boolean a, boolean b, Callout callout) {
         if (a != b) {
-            callout.accept("branches end in different contexts", true);
+            callout.apply("branches end in different contexts", true);
         }
         return a;
     }
 
-    public static void checkEndState(boolean inQuote, BiConsumer<String, Boolean> callout) {
+    public static void checkEndState(boolean inQuote, Callout callout) {
         if (inQuote) {
-            callout.accept("ends inside quotes", true);
+            callout.apply("ends inside quotes", true);
         }
     }
 

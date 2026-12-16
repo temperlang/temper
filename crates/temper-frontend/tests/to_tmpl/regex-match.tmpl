@@ -6,7 +6,7 @@ uses std 0.0.0-alpha.0.0 {
       let data: RegexNode;
       method found(text: String): Boolean;
       method find(text: String, begin?: StringIndex?): Match throws Bubble;
-      method replace(text: String, format: fn (Match): String): String;
+      method replace(text: String, replacer: Replacer): String;
       method split(text: String): List<String>;
     }
     class Match {
@@ -59,6 +59,9 @@ uses std 0.0.0-alpha.0.0 {
       let min~2: Int32;
       let max~2: Int32;
       constructor constructor~7(min: Int32, max: Int32): CodeRange;
+    }
+    fun interface Replacer {
+      method apply(match: Match): String;
     }
     interface Special extends RegexNode {}
     let Begin: Special;
@@ -218,11 +221,11 @@ module match {
       let alphaOption2: String = (orelse(groups~2.get~2("alphaOption2")^.value, "")): String;
       let begin~6: Int32 = moreText.countBetween(begin~2, match~3.full.begin);
       return %String.cat(%String.cat(%String.cat(%String.cat("-", option1~2), alphaOption2), begin~6.toString~2(omitted)), "-");
-    }): fn (Match): String);
+    }): Replacer);
     ~console.log(%String.cat("replaced: ", replaced));
     init notReplaced = catcher.replace("nope", (fn ~fn~2(match~4: Match): String {
       return "hi";
-    }): fn (Match): String);
+    }): Replacer);
     ~console.log(%String.cat("not replaced: ", notReplaced));
     init noMatch = (orelse(catcher.find("not here", omitted)^.full.value, "sorry")): String;
     ~console.log(%String.cat("No match says ", noMatch));

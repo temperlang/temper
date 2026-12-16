@@ -149,7 +149,7 @@ impl Settle {
         }
         let mut types = Vec::with_capacity(args.len());
         for &arg in args {
-            types.push(self.expr_type(arg, forced)?);
+            types.push(self.operand_type(arg, f, forced)?);
         }
         let is_eq = matches!(f, Function::Eq | Function::Ne);
         for (i, (&arg, &t)) in args.iter().zip(&types).enumerate() {
@@ -167,12 +167,10 @@ impl Settle {
                 None => is_class,
             };
             let known = t == NULL || self.typing.types.is_final(base) || class_fits_none;
-            // Kotlin expands `==` with a nullable or `Void` side otherwise,
-            // and folds a nullable constant to its value's type first; a
-            // compiler temporary, as `x++` makes, gets other errors there.
+            // Kotlin expands `==` with a nullable or `Void` side otherwise;
+            // a compiler temporary, as `x++` makes, gets other errors there.
             if !known
                 || (is_eq && (t != base || t == NULL || base == VOID))
-                || (t != base && self.may_fold(arg, 0))
                 || self.is_synthetic(arg)
             {
                 return Ok(None);
@@ -208,10 +206,32 @@ impl Settle {
         }
         let mut types = Vec::with_capacity(args.len());
         for &arg in args {
-            types.push(self.expr_type(arg, forced)?);
+            types.push(self.operand_type(arg, f, forced)?);
         }
         let found = variants.iter().find(|sig| sig.params == types.as_slice());
         Ok(found.map_or(UNKNOWN, |sig| sig.ret))
+    }
+
+    /// An operand's type as an operator's variants see it: a nullable
+    /// constant's value's type, as Kotlin Temper folds it first
+    /// ([`Settle::folds_non_null`]), as `Int32` for `c` in `c + 1` for
+    /// `let c: Int? = 1`; but not for `==`, which takes nullable sides.
+    pub(super) fn operand_type(
+        &mut self,
+        arg: NodeId,
+        f: Function,
+        forced: bool,
+    ) -> Result<TypeId, Fact> {
+        let t = self.expr_type(arg, forced)?;
+        let TypeData::Nullable(inner) = *self.typing.types.get(t) else {
+            return Ok(t);
+        };
+        let folds = t != NULL && !matches!(f, Function::Eq | Function::Ne);
+        Ok(if folds && self.folds_non_null(arg) {
+            inner
+        } else {
+            t
+        })
     }
 
     /// What an operator calls with a first operand of type `t`, if `t` is
@@ -278,7 +298,7 @@ impl Settle {
         let nullable = that != NULL && matches!(self.typing.types.get(that), TypeData::Nullable(_));
         let is_eq = matches!(f, Function::Eq | Function::Ne);
         let unfit = !((is_eq && (nullable || that == NULL))
-            || (nullable && self.may_fold(b, 0))
+            || (nullable && self.folds_non_null(b))
             || self.is_synthetic(a)
             || !self.is_mismatch(that, param));
         Some((sig, unfit))
@@ -296,7 +316,7 @@ impl Settle {
         if !unfit {
             return true;
         }
-        let expected = format!("{}, {}", self.show(sig.owner), self.show(sig.param));
+        let expected = format!("{}, {}", self.show(sig.owner), self.show_listed(sig.param));
         // Kotlin's solver gives `null` the type wanted, made nullable.
         let that = match self.known_type(args[1]) {
             NULL => self.typing.types.nullable(sig.param),
@@ -305,10 +325,42 @@ impl Settle {
         let message = Message::SignatureMismatch(
             format!("({expected}) -> {}", self.show(sig.ret)),
             format!("[{expected}]"),
-            format!("[{}, {}]", self.show(sig.this), self.show(that)),
+            format!("[{}, {}]", self.show(sig.this), self.show_listed(that)),
         );
         self.lib
             .report(Level::Error, message, self.lib.tree.span(args[1]));
+        true
+    }
+
+    /// Reports an operator with a `@fun` interface's value as an operand,
+    /// other than a null check, as `p == q`: hosts' functions have none
+    /// to share (F2 `only-apply`). Returns whether it did.
+    fn check_fun_operator(&mut self, f: Function, args: &[NodeId]) -> bool {
+        use Function::*;
+        if !matches!(f, Eq | Ne | Cmp | Lt | Le | Gt | Ge) {
+            return false;
+        }
+        let op = Builtin::Function(f).name();
+        let types: Vec<TypeId> = args.iter().map(|&a| self.known_type(a)).collect();
+        if types.contains(&NULL) {
+            return false;
+        }
+        let fun = types
+            .into_iter()
+            .map(|t| self.non_null(t))
+            .collect::<Vec<_>>();
+        let Some(t) = fun
+            .into_iter()
+            .find(|&t| self.typing.types.is_fun_interface(t))
+        else {
+            return false;
+        };
+        let message = Message::FunOperator(self.show(t), op.into());
+        let span = Span {
+            start: self.lib.tree.span(args[0]).start,
+            end: self.lib.tree.span(*args.last().unwrap()).end,
+        };
+        self.lib.report(Level::Error, message, span);
         true
     }
 
@@ -322,8 +374,8 @@ impl Settle {
     }
 
     /// Checks a call of a builtin function against its signatures.
-    pub(super) fn check_builtin_call(&mut self, f: Function, args: &[NodeId]) {
-        if self.check_operator_method(f, args) {
+    pub(super) fn check_builtin_call(&mut self, call: NodeId, f: Function, args: &[NodeId]) {
+        if self.check_fun_operator(f, args) || self.check_operator_method(f, args) {
             return;
         }
         let variants = variants(f, args.len());
@@ -334,7 +386,7 @@ impl Settle {
             return;
         }
         let Ok(Some((sig, types))) = self.builtin_variant(f, args, false) else {
-            return;
+            return self.check_operator_operands(call, f, args);
         };
         let bad: Vec<usize> = (0..args.len())
             .filter(|&i| types[i] != sig.params[i])
@@ -350,7 +402,7 @@ impl Settle {
         let got = (types.iter().zip(sig.params))
             .map(|(&t, &param)| match t {
                 NULL => format!("{}?", self.show(param)),
-                _ => self.show(t),
+                _ => self.show_listed(t),
             })
             .collect::<Vec<_>>();
         let message = match self.missing_operator(f, args) {
@@ -365,6 +417,44 @@ impl Settle {
             }
         };
         self.lib.report(Level::Error, message, span);
+    }
+
+    /// Reports an operator whose operands no variant takes as they are,
+    /// nor a method of core's marked `@operator`, as `x * 2` for
+    /// `x: AnyValue`, `1 + f` for a function `f`, `s++` for a `String`, or
+    /// `n + panic()`, where Kotlin Temper's solver picks no variant to report
+    /// against ([`Settle::builtin_variant`]):
+    /// "Operator `*` cannot be applied to AnyValue and Int32". Not `==`
+    /// and `!=`, which compare other values by identity or null checks,
+    /// nor where an operand's type isn't known, as an error leaves it.
+    fn check_operator_operands(&mut self, call: NodeId, f: Function, args: &[NodeId]) {
+        let variants = variants(f, args.len());
+        if variants.len() < 2 || matches!(f, Function::Eq | Function::Ne) {
+            return;
+        }
+        let mut types = Vec::with_capacity(args.len());
+        for &arg in args {
+            let Ok(t) = self.operand_type(arg, f, false) else {
+                return;
+            };
+            if !self.typing.types.is_known(t) {
+                return;
+            }
+            types.push(t);
+        }
+        if self.operator_resolves(f, args) {
+            return;
+        }
+        // `x++` and `x--` add to and take from a compiler temporary.
+        let (op, shown) = match (f, args.first()) {
+            (Function::Add, Some(&a)) if self.is_synthetic(a) => ("++", &types[..1]),
+            (Function::Sub, Some(&a)) if self.is_synthetic(a) => ("--", &types[..1]),
+            _ => (Builtin::Function(f).name(), &types[..]),
+        };
+        let shown = shown.iter().map(|&t| self.show(t)).collect();
+        let message = Message::NoOperatorFor(op.into(), shown);
+        self.lib
+            .report(Level::Error, message, self.lib.tree.span(call));
     }
 
     /// For an operator a class's or interface's value doesn't fit as the
@@ -395,6 +485,32 @@ impl Settle {
             }
             _ => None,
         }
+    }
+
+    /// Reports `a === b` or `a !== b`. They're for reference identity,
+    /// which no type supports yet, so the message suggests `==` or `!=`,
+    /// which is likely what was meant. Once types can opt into reference
+    /// identity, this is where an operand's type would be checked for it.
+    pub(super) fn check_reference_identity(&mut self, call: NodeId, f: Function, args: &[NodeId]) {
+        let (op, instead) = match f {
+            Function::NotSame => ("!==", "!="),
+            _ => ("===", "=="),
+        };
+        // The first operand's type, or the second's for `null === x`.
+        let mut ty = None;
+        for &arg in args {
+            let t = self.known_type(arg);
+            if t != UNKNOWN && t != NULL {
+                ty = Some(self.show(t));
+                break;
+            }
+        }
+        let span = self.lib.tree.span(call);
+        self.lib.report(
+            Level::Error,
+            Message::NoReferenceIdentity(ty, op, instead),
+            span,
+        );
     }
 
     /// Whether a callee is `console.log`.
@@ -443,7 +559,7 @@ impl Settle {
     }
 
     fn show_list(&self, types: &[TypeId]) -> String {
-        let shown: Vec<String> = types.iter().map(|&t| self.show(t)).collect();
+        let shown: Vec<String> = types.iter().map(|&t| self.show_listed(t)).collect();
         shown.join(", ")
     }
 

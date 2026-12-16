@@ -70,6 +70,10 @@ let same(n: Int): fn (Int): Int { fn (n: Int): Int { n } }
       (Let ^n~2 Int)
       (Call FnType Int Int)
       (Block (Fn (Let ^n~3 Int) Int (Block n~3))))))
+error `fn (Int): Int`#1: `fn (Int): Int` isn't a type; use a @fun interface
+error `fn (Int): Int`#2: `fn (Int): Int` isn't a type; use a @fun interface
+error `fn (Int): Int`#3: `fn (Int): Int` isn't a type; use a @fun interface
+error `fn (Int): Int`#4: `fn (Int): Int` isn't a type; use a @fun interface
 
 === a local named like a builtin takes a suffix, as builtins are bare
 console.log("hi");

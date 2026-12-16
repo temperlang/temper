@@ -7,10 +7,13 @@ uses `temper-core` 0.0.0-alpha.0.0 {
     connected method add(newValue: T, at?: Int32): Void;
   }
   interface Listed<T~2> {
-    connected method join(separator: String, stringify: fn (T~2): String): String;
+    connected method join(separator: String, stringify: Mapper<T~2, String>): String;
   }
   interface Console {
     connected method log(message: String): Void;
+  }
+  fun interface Mapper<T~3, R> {
+    method apply(item: T~3): R;
   }
   class Int32 {
     connected method toString(radix?: Int32): String;
@@ -35,7 +38,7 @@ module `builder-set-negative` {
     put(builder~2, 1, 5);
     ~console.log(builder~2.join(", ", (fn ~fn(n: Int32): String {
       return n.toString(omitted);
-    }): fn (Int32): String));
+    }): Mapper<Int32, String>));
     ~console.log("before");
     put(builder~2, %Int32.neg(1), 0);
     ~console.log("not reached");

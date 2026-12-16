@@ -3,7 +3,7 @@ tmpl 1 model 1 library asserts 0.0.0
 uses std 0.0.0-alpha.0.0 {
   module testing {
     class Test {
-      connected method assert(success: Boolean, message: fn (): String): Void;
+      connected method assert(success: Boolean, message: Supplier<String>): Void;
     }
   }
 }
@@ -16,6 +16,9 @@ uses `temper-core` 0.0.0-alpha.0.0 {
   interface Listed<T~2> {}
   class Float64 {
     connected method toString(): String;
+  }
+  fun interface Supplier<T~3> {
+    method apply(): T~3;
   }
   class Int32 {
     connected method toString~2(radix?: Int32): String;
@@ -62,7 +65,7 @@ module asserts {
               let expected: Int32 = helper.j;
               t.assert(%Int32.eq(actual, expected), (fn ~fn(): String [actual, expected] {
                 return %String.cat(%String.cat(%String.cat(%String.cat("expected helper.i == (", expected.toString~2(omitted)), ") not ("), actual.toString~2(omitted)), ")");
-              }): fn (): String);
+              }): Supplier<String>);
             }
             let s: String = strings.get(i~3).get(j~3);
             {
@@ -70,7 +73,7 @@ module asserts {
               let expected~2: String = "hi";
               t.assert(%String.eq(actual~2, expected~2), (fn ~fn~2(): String [actual~2, expected~2] {
                 return %String.cat(%String.cat(%String.cat(%String.cat("expected s == (", expected~2), ") not ("), actual~2), ")");
-              }): fn (): String);
+              }): Supplier<String>);
             }
             j~3 = %Int32.add(j~3, 1);
           }
@@ -105,13 +108,13 @@ module asserts {
   test "a test case" ~test(test: Test): Void throws Bubble {
     test.assert(%Float64.eq(normSquared(new constructor(0.0, 0.0)), 0.0), (fn ~fn~3(): String {
       return "Oh noes";
-    }): fn (): String);
+    }): Supplier<String>);
   }
 
   test "a failing test" ~test~2(test~2: Test): Void throws Bubble {
     test~2.assert(false, (fn ~fn~4(): String {
       return "because it's wrong";
-    }): fn (): String);
+    }): Supplier<String>);
     let helper~4: TestHelper = new constructor~2(3, 2);
     assertMoreThings(test~2, helper~4, (list((list("bye")): List<String>)): List<List<String>>)^;
   }
@@ -123,7 +126,7 @@ module asserts {
       let expected~3: String = "(1.5, 2.5) size squared 8.5";
       test~3.assert(%String.eq(actual~3, expected~3), (fn ~fn~5(): String [actual~3, expected~3] {
         return %String.cat(%String.cat(%String.cat(%String.cat("expected vec.toString() == (", expected~3), ") not ("), actual~3), ")");
-      }): fn (): String);
+      }): Supplier<String>);
     }
   }
 
@@ -139,7 +142,7 @@ module asserts {
           let expected~4: Float64 = 1.0;
           test~4.assert(%Float64.eq(actual~4, expected~4), (fn ~fn~6(): String [actual~4, expected~4] {
             return %String.cat(%String.cat(%String.cat(%String.cat("expected normSquared(vec) == (", expected~4.toString()), ") not ("), actual~4.toString()), ")");
-          }): fn (): String);
+          }): Supplier<String>);
         }
       }
     }

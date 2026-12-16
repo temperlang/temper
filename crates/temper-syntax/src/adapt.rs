@@ -562,9 +562,6 @@ impl Adapter {
             }
             line_break = false;
             if let (Some(last), true) = (last, insert) {
-                // Kotlin counts the token's brackets again. A bug, kept for
-                // now so comparisons stay exact.
-                depth.count(token.kind, self.text(token));
                 out.push(self.semicolon(last.end, false));
             }
             out.push(token);
