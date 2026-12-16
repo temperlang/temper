@@ -136,6 +136,17 @@ class Region:
     targets: list[str]
 
 
+@dataclass
+class Opener:
+    """The marker that opened the region being read: an `if-change` or
+    a `next-if-change`."""
+
+    line: int
+    indent: str
+    targets: list[str]
+    marker: str
+
+
 def split(text: str) -> list[str]:
     """Lines as git counts them: ended by `\n` alone (and a `\r` before
     it dropped), not by U+2028 and the like as with `str.splitlines`."""
@@ -279,15 +290,15 @@ def parse_regions(text: str, where: str) -> tuple[list[Region], list[str], list[
     problems: list[str] = []
     warnings: list[str] = []
     lines = split(text)
-    start: tuple[int, str, list[str], str] | None = None  # line, indent, targets, marker
+    start: Opener | None = None
 
     def close(n: int, indent: str, marker: str) -> None:
         nonlocal start
-        first, first_indent, targets, opener = start
-        start = None
-        if indent != first_indent:
-            problems.append(f"{where}:{n}: docs: {marker} is indented unlike its {opener} on line {first}; "
-                            "a region should be whole items, statements, or arms")
+        opener, start = start, None
+        first, targets = opener.line, opener.targets
+        if indent != opener.indent:
+            problems.append(f"{where}:{n}: docs: {marker} is indented unlike its {opener.marker} "
+                            f"on line {first}; a region should be whole items, statements, or arms")
         elif not balanced(lines[first:n - 1]):
             problems.append(f"{where}:{first}-{n}: the region's brackets don't balance; "
                             "a region should be whole items, statements, or arms")
@@ -310,7 +321,7 @@ def parse_regions(text: str, where: str) -> tuple[list[Region], list[str], list[
                 targets = [t for t in targets if from_root(t)]
             if marker == "if-change":
                 if start is not None:
-                    problems.append(f"{where}:{n}: docs: if-change inside the region from line {start[0]}; "
+                    problems.append(f"{where}:{n}: docs: if-change inside the region from line {start.line}; "
                                     "end that region first, or use docs: next-if-change to end it here")
             elif start is None:
                 problems.append(f"{where}:{n}: docs: next-if-change without an if-change before it; "
@@ -318,7 +329,7 @@ def parse_regions(text: str, where: str) -> tuple[list[Region], list[str], list[
             else:
                 # It ends the open region as `docs: end` would, then starts its own.
                 close(n, indent, marker)
-            start = (n, indent, targets, marker)
+            start = Opener(n, indent, targets, marker)
         elif m := CODE_END.match(line):
             if start is None:
                 problems.append(f"{where}:{n}: docs: end without an if-change before it")
@@ -328,7 +339,7 @@ def parse_regions(text: str, where: str) -> tuple[list[Region], list[str], list[
             problems.append(f"{where}:{n}: the sections go at the start now, "
                             "`// docs: if-change(path#id, …)`, and the region ends at `// docs: end`")
     if start is not None:
-        problems.append(f"{where}:{start[0]}: docs: {start[3]} with no docs: end after it")
+        problems.append(f"{where}:{start.line}: docs: {start.marker} with no docs: end after it")
     return regions, problems, warnings
 
 
