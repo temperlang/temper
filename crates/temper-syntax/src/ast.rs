@@ -22,7 +22,10 @@ use crate::nfkc;
 use crate::operator::Operator;
 use crate::parse::Parsed;
 use crate::tree::{NodeId, NodeKind, Span, Tree};
-use crate::unpack::{Number, NumberWarning, decode_name, unpack_number, unpack_string};
+use crate::unpack::{
+    EscapeProblem, EscapeProblemKind, Number, NumberWarning, decode_name, unpack_number,
+    unpack_string_checked,
+};
 
 /// The grammar step's result: a tree with side tables for values, names,
 /// origins and diagnostics.
@@ -210,6 +213,9 @@ pub enum Message {
     MissingSemicolon,
     /// Ours: `new` without arguments, as in `new C` or `new { k: v }`.
     NewWithoutArguments,
+    /// Ours: a bad escape in a string, and what to say about it, as
+    /// [`crate::unpack::EscapeProblemKind::text`] words it.
+    BadEscape(String),
     /// A word not in Unicode NFKC, and the first code point that keeps it
     /// out: ours names it, where Kotlin's lexer only names the template.
     UnnormalizedIdentifier(String, char),
@@ -241,6 +247,7 @@ impl Message {
             Message::MissingOperator(..) => "MissingOperator",
             Message::MissingSemicolon => "MissingSemicolon",
             Message::NewWithoutArguments => "NewWithoutArguments",
+            Message::BadEscape(_) => "BadEscape",
             Message::UnnormalizedIdentifier(..) => "UnnormalizedIdentifier",
         }
     }
@@ -303,6 +310,7 @@ impl Message {
             Message::NewWithoutArguments => {
                 "`new` takes a class then arguments, as `new C(x)`".into()
             }
+            Message::BadEscape(text) => text.clone(),
             Message::UnnormalizedIdentifier(word, c) => {
                 format!("`{word}` isn't in NFKC form from U+{:04X} on", *c as u32)
             }
@@ -365,6 +373,7 @@ pub fn build(parsed: &Parsed) -> Ast {
         origins: Vec::new(),
         values: Vec::new(),
         diagnostics,
+        escapes_reported_to: 0,
     };
     let root = run(&mut g, &mut lift, parsed, code, top, false);
     let metadata = metadata.map(|node| run(&mut g, &mut lift, parsed, Some(node), top, true));
@@ -556,6 +565,9 @@ struct Lift {
     origins: Vec<NodeId>,
     values: Vec<Value>,
     diagnostics: Vec<Diagnostic>,
+    /// Where the last bad escape reported ends, so that the escapes it
+    /// covers, which are tokens of their own, aren't reported again.
+    escapes_reported_to: u32,
 }
 
 impl Lift {
@@ -759,11 +771,11 @@ impl Lift {
             Fin::Value => {
                 let value = match leaf {
                     Leaf::Value(value) => Some(value.clone()),
-                    Leaf::Quoted(text) => unpack_string(text, false).map(Value::String),
+                    Leaf::Quoted(text) => self.string_value(text, span, None),
                     Leaf::Token(part) => {
                         let part = g.parts[*part as usize];
                         let text = g.part_text(&part).to_string();
-                        self.token_value(g, part.token, &text, at, span)
+                        self.token_value(g, &part, &text, at, span)
                     }
                     Leaf::Name(..) => None,
                 };
@@ -776,16 +788,63 @@ impl Lift {
         }
     }
 
+    /// String content's value, escapes decoded, or `None` after reporting
+    /// a bad escape, where it is when `text` is the source's own. A bad
+    /// escape at the start of a token is described by decoding from there
+    /// through `following`, the text from the token on, so that the
+    /// escapes after it are seen too.
+    fn string_value(&mut self, text: &str, span: Span, following: Option<&str>) -> Option<Value> {
+        match unpack_string_checked(text, false) {
+            Ok(text) => Some(Value::String(text)),
+            Err(problem) => {
+                let EscapeProblem { start, end, kind } = match following {
+                    // Only for what runs on: `\x`s past `\x7F`, as UTF-8, and
+                    // surrogate pairs; others end within the token.
+                    Some(following)
+                        if problem.start == 0
+                            && following.starts_with(text)
+                            && matches!(
+                                problem.kind,
+                                EscapeProblemKind::NotAscii { .. }
+                                    | EscapeProblemKind::Surrogate { .. }
+                            ) =>
+                    {
+                        unpack_string_checked(following, false)
+                            .err()
+                            .filter(|p| p.start == 0 && p.kind != problem.kind)
+                            .unwrap_or(problem)
+                    }
+                    _ => problem,
+                };
+                if span.start < self.escapes_reported_to {
+                    return None;
+                }
+                let own = (span.end - span.start) as usize == text.len();
+                let at = if own {
+                    Span {
+                        start: span.start + start as u32,
+                        end: span.start + end as u32,
+                    }
+                } else {
+                    span
+                };
+                self.escapes_reported_to = at.end;
+                self.report(Level::Error, Message::BadEscape(kind.text()), at);
+                None
+            }
+        }
+    }
+
     /// A token's value, as Kotlin's `unpackValue`, reporting problems.
     fn token_value(
         &mut self,
         g: &mut Grammar,
-        kind: TokenKind,
+        part: &Part,
         text: &str,
         at: Span,
         span: Span,
     ) -> Option<Value> {
-        match kind {
+        match part.token {
             TokenKind::Number => {
                 let Some((number, warning)) = unpack_number(text) else {
                     self.report(Level::Error, Message::MalformedNumber, span);
@@ -807,8 +866,17 @@ impl Lift {
                 })
             }
             TokenKind::Word => decode_name(text).map(|name| Value::Symbol(g.names.intern(&name))),
-            // Bad escapes are reported later, in context.
-            TokenKind::QuotedString => unpack_string(text, false).map(Value::String),
+            TokenKind::QuotedString => {
+                // An escape is a token of its own, so a run of `\x`s or a
+                // surrogate pair is seen whole in the text that follows.
+                let from = part.text.0 as usize;
+                let mut to = (from + 256).min(g.text.len());
+                while !g.text.is_char_boundary(to) {
+                    to -= 1;
+                }
+                let following = g.text[from..to].to_string();
+                self.string_value(text, span, Some(&following))
+            }
             TokenKind::Punctuation => Some(Value::String(text.to_string())),
             _ => None,
         }

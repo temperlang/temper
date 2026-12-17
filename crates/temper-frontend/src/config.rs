@@ -429,9 +429,8 @@ struct Reader<'a> {
 }
 
 impl Reader<'_> {
-    /// Reads an export's value into what its config says. A config class
-    /// set twice isn't read again: the second declaration is an error, as
-    /// any top-level name declared twice in a module is.
+    // docs: if-change(docs/backends/README.md#config-rules)
+    /// Reads an export's value into what its config says.
     fn read(&self, key: &str, value: Option<Val>, place: &Place, said: &mut Said) {
         let Reader {
             s,
@@ -512,6 +511,7 @@ impl Reader<'_> {
             }
         }
     }
+    // docs: end
 }
 
 /// What's wrong with a string the config exports, if anything. Package

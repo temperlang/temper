@@ -49,7 +49,7 @@ Getting started with each language is in the
 > `data` backends, and an experimental `cppv`; they aren't available
 > yet ([inconsistencies](../inconsistencies.md#i4-backends-not-available-yet)).
 
-## Configuration
+## <a id="config-rules"></a>Configuration
 
 Each backend has a config class for its own settings, which a
 library's `config.temper.md` sets in an object of that class, exported

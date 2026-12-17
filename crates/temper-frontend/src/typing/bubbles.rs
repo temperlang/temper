@@ -383,6 +383,7 @@ impl Settle {
         }
     }
 
+    // docs: if-change(docs/language/builtins.md#op-div, #op-rem)
     /// Whether `a / b` or `a % b` may bubble. Kotlin Temper picks variants
     /// that can't for an integer divisor that's a constant, not zero, and
     /// for `%`, positive; dividing floats always may.
@@ -402,6 +403,7 @@ impl Settle {
             None => !self.may_fold(b, 0),
         }
     }
+    // docs: end
 
     /// An integer constant's value ([`fold_int`]).
     fn constant_int(&self, node: NodeId) -> Option<i64> {

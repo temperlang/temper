@@ -1624,6 +1624,25 @@ impl<'a> Translator<'a> {
         self.hoist_decl(Some(ty), None)
     }
 
+    /// `e`, evaluated before the rest of this statement: in a `const`
+    /// temporary hoisted before it, unless it's a constant or a name.
+    /// For where JS would otherwise read state before evaluating `e`, as
+    /// `b[0] += e` reads `b[0]` first.
+    pub(crate) fn evaluated_first(&mut self, e: Expr) -> Expr {
+        if is_constant(&e) || matches!(e, Expr::Name(_)) {
+            return e;
+        }
+        let name = self.temp();
+        self.pre.push(Stmt::Decl {
+            export: false,
+            keyword: Keyword::Const,
+            name: name.clone(),
+            ty: None,
+            value: Some(e),
+        });
+        Expr::name(name)
+    }
+
     fn hoist_decl(&mut self, ty: Option<String>, value: Option<Expr>) -> R<String> {
         let name = self.temp();
         self.pre.push(Stmt::Decl {

@@ -14,6 +14,7 @@ uses `temper-core` 0.0.0-alpha.0.0 {
   class String {
     connected method step(index: StringIndex, by: Int32): StringIndex;
     connected static let begin: StringIndex;
+    connected get end(): StringIndex;
   }
   interface Console {
     connected method log(message: String): Void;
@@ -47,6 +48,34 @@ module build {
   }
 
   let owner: StringBuilderOwner;
+
+  fn spaced(b: StringBuilder, s: String): String {
+    b.append(" ");
+    return s;
+  }
+
+  let cd: String;
+
+  class Joiner {
+    let parts: StringBuilder;
+    private var count: Int32;
+    constructor constructor~3(parts~2: StringBuilder): Joiner {
+      this.parts = parts~2;
+      this.count = 0;
+    }
+    private method separated(s~2: String): String {
+      if (%Int32.gt(this.count, 0)) {
+        this.parts.append(", ");
+      }
+      this.count = %Int32.add(this.count, 1);
+      return s~2;
+    }
+    method add(s~3: String): Void {
+      this.parts.append(this.separated(s~3));
+    }
+  }
+
+  let joiner: Joiner;
 
   init {
     init ~console = getConsole(omitted);
@@ -82,5 +111,16 @@ module build {
     init owner = new constructor~2(new constructor());
     owner.builder~2.append("Hi from inside.");
     ~console.log(owner.builder~2.toString());
+    builder.clear();
+    builder.append("a");
+    builder.append(spaced(builder, "b"));
+    init cd = "cd";
+    builder.appendBetween(spaced(builder, cd), begin, cd.end());
+    ~console.log(%String.cat(%String.cat("[", builder.toString()), "]"));
+    init joiner = new constructor~3(new constructor());
+    joiner.add("x");
+    joiner.add("y");
+    joiner.add("z");
+    ~console.log(%String.cat(%String.cat("[", joiner.parts.toString()), "]"));
   }
 }
