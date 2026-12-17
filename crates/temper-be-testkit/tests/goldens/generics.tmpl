@@ -1,274 +1,357 @@
 tmpl 1 model 1 library generics 0.0.0
 
-uses `temper-core`#14 0.0.0-alpha.0.0 {
-  class Pair#15<K#16, V#17> {
-    connected constructor constructor#82(key: K#16, value: V#17): Pair#15<K#16, V#17>;
-    let key#112: K#16;
-    let value#113: V#17;
+uses `temper-core` 0.0.0-alpha.0.0 {
+  class Pair<K, V> {
+    connected constructor constructor(key: K, value: V): Pair<K, V>;
+    let key: K;
+    let value: V;
   }
-  class List#24<T#25> extends Listed#26<T#25> {
-    connected method get#87(index: Int32): T#25;
-    connected get length#89(): Int32;
+  fun interface Mapper<T, R, E extends Error> {
+    method apply(item: T): R throws E;
   }
-  interface Listed#26<T#27> {
-    connected get isEmpty#86(): Boolean;
-    connected get length#100(): Int32;
-    connected method get#101(index: Int32): T#27;
-    connected method getOr#119<R#120>(index: Int32, fallback: R#120): R#120;
-    connected method slice#121(begin: Int32, end: Int32): List#24<T#27>;
+  interface Error {}
+  class List<T~2> extends Listed<T~2> {
+    connected method get(index: Int32): T~2;
+    connected get length(): Int32;
   }
-  class ListBuilder#56<T#57> extends Listed#26<T#57> {
-    connected constructor constructor#94(): ListBuilder#56<T#57>;
-    connected get length#95(): Int32;
-    connected method add#116(newValue: T#57, at?: Int32): Void;
-    connected method removeLast#117(): T#57;
-    connected method toList#118(): List#24<T#57>;
-    connected method set#143(index: Int32, newValue: T#57): Void;
+  interface Listed<T~3> {
+    connected get isEmpty(): Boolean;
+    connected get length~2(): Int32;
+    connected method get~2(index: Int32): T~3;
+    connected method getOr<R~2>(index: Int32, fallback: R~2): R~2;
+    connected method slice(begin: Int32, end: Int32): List<T~3>;
   }
-  class Map#60<K#61 extends MapKey#63<K#61>, V#62> extends Mapped#65<K#61, V#62> {
-    connected constructor constructor#122(entries: List#24<Pair#15<K#61, V#62>>): Map#60<K#61, V#62>;
+  fun interface EntryMapper<K~2, V~2, R~3, E~2 extends Error> {
+    method apply~2(key: K~2, value: V~2): R~3 throws E~2;
   }
-  interface MapKey#63<EQ#64> {}
-  interface Mapped#65<K#66 extends MapKey#63<K#66>, V#67> {
-    connected method get#123(key: K#66): V#67 throws MissingKey#77;
-    connected method has#124(key: K#66): Boolean;
-    connected get length#127(): Int32;
-    connected method getOr#131<R#132>(key: K#66, fallback: R#132): R#132;
-    connected method keys#139(): Listed#26<K#66>;
+  class ListBuilder<T~4> extends Listed<T~4> {
+    connected constructor constructor~2(): ListBuilder<T~4>;
+    connected get length~3(): Int32;
+    connected method add(newValue: T~4, at?: Int32): Void;
+    connected method removeLast(): T~4;
+    connected method toList(): List<T~4>;
+    connected method set(index: Int32, newValue: T~4): Void;
   }
-  class MapBuilder#69<K#70 extends MapKey#63<K#70>, V#71> extends Mapped#65<K#70, V#71> {
-    connected constructor constructor#128(): MapBuilder#69<K#70, V#71>;
-    connected method set#129(key: K#70, newValue: V#71): Void;
-    connected method remove#136(key: K#70): V#71 throws MissingKey#77;
+  class Map<K~3 extends MapKey<K~3>, V~3> extends Mapped<K~3, V~3> {
+    connected constructor constructor~3(entries: List<Pair<K~3, V~3>>): Map<K~3, V~3>;
   }
-  class MissingKey#77 extends CoreError#78 {}
-  interface CoreError#78 extends Error#79 {}
-  interface Error#79 {}
-  interface Console#107 {
-    connected method log#108(message: String): Void;
+  interface MapKey<EQ> {}
+  interface Mapped<K~4 extends MapKey<K~4>, V~4> {
+    connected method get~3(key: K~4): V~4 throws MissingKey;
+    connected method has(key: K~4): Boolean;
+    connected get length~4(): Int32;
+    connected method getOr~2<R~4>(key: K~4, fallback: R~4): R~4;
+    connected method keys(): Listed<K~4>;
   }
-  class Int32#110 {
-    connected method toString#111(radix?: Int32): String;
+  class MapBuilder<K~5 extends MapKey<K~5>, V~5> extends Mapped<K~5, V~5> {
+    connected constructor constructor~4(): MapBuilder<K~5, V~5>;
+    connected method set~2(key: K~5, newValue: V~5): Void;
+    connected method remove(key: K~5): V~5 throws MissingKey;
   }
-  class Boolean#125 {
-    connected method toString#126(): String;
+  class MissingKey extends CoreError {}
+  interface CoreError extends Error {}
+  interface Console {
+    connected method log(message: String): Void;
   }
-  connected fn getConsole#183(name?: String): Console#107;
+  class Int32 {
+    connected method toString(radix?: Int32): String;
+  }
+  class Boolean {
+    connected method toString~2(): String;
+  }
+  connected fn listedMap<T~5, O, E~3 extends Error>(listed: Listed<T~5>, transform: Mapper<T~5, O, E~3>): List<O> throws E~3;
+  connected fn listedJoin<T~6, E~4 extends Error>(listed: Listed<T~6>, separator: String, stringify: Mapper<T~6, String, E~4>): String throws E~4;
+  connected fn getConsole(name?: String): Console;
 }
 
-module generics#0 {
-  let ~console#109: Console#107;
+module generics {
+  let ~console: Console;
 
-  export interface Holder#1<T#8> {
-    abstract get held#11(): T#8;
+  export interface Holder<T~7> {
+    abstract get held(): T~7;
   }
 
-  export class Box#2<T#9> extends Holder#1<T#9> {
-    let value#12: T#9;
-    constructor constructor#19(value#83: T#9): Box#2<T#9> {
-      this.value#12 = value#83;
+  export class Box<T~8> extends Holder<T~8> {
+    let value~2: T~8;
+    constructor constructor~5(value~3: T~8): Box<T~8> {
+      this.value~2 = value~3;
     }
-    get held#13(): T#9 {
-      return this.value#12;
+    get held~2(): T~8 {
+      return this.value~2;
     }
-    method pairWith#18(other#81: Int32): Pair#15<T#9, Int32> {
-      return new constructor#82<T#9, Int32>(this.value#12, other#81);
+    method pairWith(other: Int32): Pair<T~8, Int32> {
+      return new constructor<T~8, Int32>(this.value~2, other);
     }
-  }
-
-  export class Named#3 {
-    let name#20: String;
-    constructor constructor#21(name#84: String): Named#3 {
-      this.name#20 = name#84;
+    method applied<TOut>(f: Mapper<T~8, TOut, Never<Error>>): TOut {
+      return f(this.value~2);
     }
   }
 
-  export class Counter#4 {
-    var n#22: Int32;
-    constructor constructor#23(n#85: Int32): Counter#4 {
-      this.n#22 = n#85;
+  export class Named {
+    let name: String;
+    constructor constructor~6(name~2: String): Named {
+      this.name = name~2;
     }
   }
 
-  export class Shelf#5<T#10 extends Named#3> {
-    let items#28: List#24<T#10>;
-    constructor constructor#32(items#90: List#24<T#10>): Shelf#5<T#10> {
-      this.items#28 = items#90;
+  export class Counter {
+    var n: Int32;
+    constructor constructor~7(n~2: Int32): Counter {
+      this.n = n~2;
     }
-    method firstName#29(): String? {
-      if (this.items#28.isEmpty#86()) {
+  }
+
+  export class Shelf<T~9 extends Named> {
+    let items: List<T~9>;
+    constructor constructor~8(items~2: List<T~9>): Shelf<T~9> {
+      this.items = items~2;
+    }
+    method firstName(): String? {
+      if (this.items.isEmpty()) {
         return (null): String?;
       } else {
-        return (asNullable(((upcast(this.items#28.get#87(0))): Named#3).name#20)): String?;
+        return (asNullable(((upcast(this.items.get(0))): Named).name)): String?;
       }
     }
-    method tally#30<TName#31>(extra#88: Int32): Int32 {
-      return %Int32.add(this.items#28.length#89(), extra#88);
+    method tally<TName extends Named>(extra: Int32): Int32 {
+      return %Int32.add(this.items.length(), extra);
     }
   }
 
-  export interface Scene#6 {}
+  export interface Scene {}
 
-  export class Stage#7 extends Scene#6 {
-    constructor constructor#33(): Stage#7 {}
+  export class Stage extends Scene {
+    constructor constructor~9(): Stage {}
   }
 
-  fn tagged#34<S#35, T#36>(x#91: T#36): T#36 {
-    return x#91;
+  fn tagged<S extends Scene, T~10>(x: T~10): T~10 {
+    return x;
   }
 
-  fn countOf#37<T#38>(n#92: Int32): Int32 {
-    let b#93: ListBuilder#56<T#38> = new constructor#94<T#38>();
-    return %Int32.add(b#93.length#95(), n#92);
+  fn countOf<T~11>(n~3: Int32): Int32 {
+    let b: ListBuilder<T~11> = new constructor~2<T~11>();
+    return %Int32.add(b.length~3(), n~3);
   }
 
-  fn relayed#39<S#40 extends Scene#6, T#41>(x#96: T#41): T#41 {
-    return tagged#34<S#40, T#41>(x#96);
+  fn relayed<S~2 extends Scene, T~12>(x~2: T~12): T~12 {
+    return tagged<S~2, T~12>(x~2);
   }
 
-  fn noneIn#42(length#97: Int32): Boolean {
-    return %Int32.eq(length#97, 0);
+  fn halfPair<A, B>(a: A): Pair<A, List<B>> {
+    return new constructor<A, List<B>>(a, (list()): List<B>);
   }
 
-  export fn first#43<T#44>(items#98: Listed#26<T#44>, fallback#99: T#44): T#44 {
-    if (noneIn#42(items#98.length#100())) {
-      return fallback#99;
+  fn opt<T~13>(x~3: T~13?): T~13? {
+    return x~3;
+  }
+
+  fn scaled<T~14>(x~4: T~14, f~2: Mapper<T~14, Int32, Never<Error>>, scale?: Int32?): Int32 {
+    let scale~2: Int32 = (coalesce(scale, 1)): Int32;
+    return %Int32.mul(f~2(x~4), scale~2);
+  }
+
+  fn joined<A~2, B~2>(a~2: A~2, b~2: B~2, f~3: EntryMapper<A~2, B~2, String, Never<Error>>): String {
+    return f~3(a~2, b~2);
+  }
+
+  fn noneIn(length~5: Int32): Boolean {
+    return %Int32.eq(length~5, 0);
+  }
+
+  export fn first<T~15>(items~3: Listed<T~15>, fallback: T~15): T~15 {
+    if (noneIn(items~3.length~2())) {
+      return fallback;
     } else {
-      return items#98.get#101(0);
+      return items~3.get~2(0);
     }
   }
 
-  fn held#45<T#46>(h#102: Holder#1<T#46>): T#46 {
-    return h#102.held#11();
+  fn held~3<T~16>(h: Holder<T~16>): T~16 {
+    return h.held();
   }
 
-  fn total#47(ns#103: List#24<Int32>): Int32 {
-    var sum#104: Int32 = 0;
+  fn total(ns: List<Int32>): Int32 {
+    var sum: Int32 = 0;
     {
-      var i#105: Int32 = 0;
-      ~loop#106: while (%Int32.lt(i#105, ns#103.length#89())) {
-        sum#104 = %Int32.add(sum#104, ns#103.get#87(i#105));
-        i#105 = %Int32.add(i#105, 1);
+      var i: Int32 = 0;
+      ~loop: while (%Int32.lt(i, ns.length())) {
+        sum = %Int32.add(sum, ns.get(i));
+        i = %Int32.add(i, 1);
       }
     }
-    return sum#104;
+    return sum;
   }
 
-  let ns#48: List#24<Int32>;
+  let ns~2: List<Int32>;
 
-  let none#49: List#24<Int32>;
+  let none: List<Int32>;
 
-  let box#50: Box#2<String>;
+  let box: Box<String>;
 
-  let pair#51: Pair#15<String, Int32>;
+  let pair: Pair<String, Int32>;
 
-  let shelf#52: Shelf#5<Named#3>;
+  let shelf: Shelf<Named>;
 
-  let noNames#53: List#24<Named#3>;
+  let noNames: List<Named>;
 
-  let empty#54: Shelf#5<Named#3>;
+  let empty: Shelf<Named>;
 
-  let n#55: Int32;
+  let n~4: Int32;
 
-  let builder#58: ListBuilder#56<String>;
+  let half: Pair<Int32, List<AnyValue>>;
 
-  let built#59: List#24<String>;
+  let halfToo: Pair<String, List<AnyValue>>;
 
-  let m#68: Map#60<String, Int32>;
+  let optNone: AnyValue?;
 
-  let mb#72: MapBuilder#69<String, Int32?>;
+  let optSome: Int32?;
 
-  fn indexed#73(): Void {
-    let counts#140: ListBuilder#56<Int32> = new constructor#94<Int32>();
-    counts#140.add#116(1, omitted);
-    counts#140.add#116(10, omitted);
-    var at#141: Int32 = 0;
+  let one: Int32;
+
+  let two: Int32;
+
+  let three: String;
+
+  let four: String;
+
+  let shown: List<String>;
+
+  let firstShown: String;
+
+  let five: String;
+
+  fn scenes(xs: Listed<Scene>): Int32 {
+    return xs.length~2();
+  }
+
+  let builder: ListBuilder<String>;
+
+  let built: List<String>;
+
+  let m: Map<String, Int32>;
+
+  let mb: MapBuilder<String, Int32?>;
+
+  fn indexed(): Void {
+    let counts: ListBuilder<Int32> = new constructor~2<Int32>();
+    counts.add(1, omitted);
+    counts.add(10, omitted);
+    var at: Int32 = 0;
     {
-      let k#142: Int32 = at#141;
-      counts#140.set#143(k#142, %Int32.add(counts#140.get#101(k#142), 4));
+      let k: Int32 = at;
+      counts.set(k, %Int32.add(counts.get~2(k), 4));
     }
     {
-      counts#140.set#143(1, %Int32.mul(counts#140.get#101(1), 3));
+      counts.set(1, %Int32.mul(counts.get~2(1), 3));
     }
-    let was#144: Int32 = (value { let k#145: Int32 = (value { let t#146: Int32 = at#141; at#141 = %Int32.add(t#146, 1); t#146 }): Int32; let t#147: Int32 = counts#140.get#101(k#145); counts#140.set#143(k#145, %Int32.add(t#147, 1)); t#147 }): Int32;
-    let pre#148: Int32 = (value { let k#149: Int32 = at#141; let t#150: Int32 = %Int32.add(counts#140.get#101(k#149), 1); counts#140.set#143(k#149, t#150); t#150 }): Int32;
-    let post#151: Int32 = (value { let t#152: Int32 = counts#140.get#101(0); counts#140.set#143(0, %Int32.sub(t#152, 1)); t#152 }): Int32;
-    let down#153: Int32 = (value { let t#154: Int32 = %Int32.sub(counts#140.get#101(0), 1); counts#140.set#143(0, t#154); t#154 }): Int32;
-    ~console#109.log#108(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(was#144.toString#111(omitted), " "), pre#148.toString#111(omitted)), " "), post#151.toString#111(omitted)), " "), down#153.toString#111(omitted)), " "), at#141.toString#111(omitted)));
+    let was: Int32 = (value { let k~2: Int32 = (value { let t: Int32 = at; at = %Int32.add(t, 1); t }): Int32; let t~2: Int32 = counts.get~2(k~2); counts.set(k~2, %Int32.add(t~2, 1)); t~2 }): Int32;
+    let pre: Int32 = (value { let k~3: Int32 = at; let t~3: Int32 = %Int32.add(counts.get~2(k~3), 1); counts.set(k~3, t~3); t~3 }): Int32;
+    let post: Int32 = (value { let t~4: Int32 = counts.get~2(0); counts.set(0, %Int32.sub(t~4, 1)); t~4 }): Int32;
+    let down: Int32 = (value { let t~5: Int32 = %Int32.sub(counts.get~2(0), 1); counts.set(0, t~5); t~5 }): Int32;
+    ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(was.toString(omitted), " "), pre.toString(omitted)), " "), post.toString(omitted)), " "), down.toString(omitted)), " "), at.toString(omitted)));
   }
 
-  fn both#74(): Void {
-    var x#155: Int32 = 1;
-    var y#156: Int32 = 10;
-    let locals#157: Int32 = %Int32.add((value { let t#158: Int32 = x#155; x#155 = %Int32.add(t#158, 1); t#158 }): Int32, (value { let t#159: Int32 = y#156; y#156 = %Int32.add(t#159, 1); t#159 }): Int32);
-    let p#160: Counter#4 = new constructor#23(100);
-    let q#161: Counter#4 = new constructor#23(1000);
-    let fields#162: Int32 = %Int32.add((value { let t#163: Int32 = p#160.n#22; p#160.n#22 = %Int32.add(t#163, 1); t#163 }): Int32, (value { let t#164: Int32 = q#161.n#22; q#161.n#22 = %Int32.add(t#164, 1); t#164 }): Int32);
-    let same#165: Int32 = %Int32.add((value { let t#166: Int32 = p#160.n#22; p#160.n#22 = %Int32.add(t#166, 1); t#166 }): Int32, (value { let t#167: Int32 = p#160.n#22; p#160.n#22 = %Int32.add(t#167, 1); t#167 }): Int32);
-    let a#168: ListBuilder#56<Int32> = new constructor#94<Int32>();
-    a#168.add#116(3, omitted);
-    let b#169: ListBuilder#56<Int32> = new constructor#94<Int32>();
-    b#169.add#116(30, omitted);
-    var i#170: Int32 = 0;
-    let items#171: Int32 = %Int32.add((value { let k#172: Int32 = i#170; let t#173: Int32 = a#168.get#101(k#172); a#168.set#143(k#172, %Int32.add(t#173, 1)); t#173 }): Int32, (value { let k#174: Int32 = i#170; let t#175: Int32 = b#169.get#101(k#174); b#169.set#143(k#174, %Int32.add(t#175, 1)); t#175 }): Int32);
-    ~console#109.log#108(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(locals#157.toString#111(omitted), " "), x#155.toString#111(omitted)), " "), y#156.toString#111(omitted)), " "), fields#162.toString#111(omitted)), " "), same#165.toString#111(omitted)), " "), p#160.n#22.toString#111(omitted)), " "), q#161.n#22.toString#111(omitted)), " "), items#171.toString#111(omitted)), " "), a#168.get#101(0).toString#111(omitted)), " "), b#169.get#101(0).toString#111(omitted)));
+  fn both(): Void {
+    var x~5: Int32 = 1;
+    var y: Int32 = 10;
+    let locals: Int32 = %Int32.add((value { let t~6: Int32 = x~5; x~5 = %Int32.add(t~6, 1); t~6 }): Int32, (value { let t~7: Int32 = y; y = %Int32.add(t~7, 1); t~7 }): Int32);
+    let p: Counter = new constructor~7(100);
+    let q: Counter = new constructor~7(1000);
+    let fields: Int32 = %Int32.add((value { let t~8: Int32 = p.n; p.n = %Int32.add(t~8, 1); t~8 }): Int32, (value { let t~9: Int32 = q.n; q.n = %Int32.add(t~9, 1); t~9 }): Int32);
+    let same: Int32 = %Int32.add((value { let t~10: Int32 = p.n; p.n = %Int32.add(t~10, 1); t~10 }): Int32, (value { let t~11: Int32 = p.n; p.n = %Int32.add(t~11, 1); t~11 }): Int32);
+    let a~3: ListBuilder<Int32> = new constructor~2<Int32>();
+    a~3.add(3, omitted);
+    let b~3: ListBuilder<Int32> = new constructor~2<Int32>();
+    b~3.add(30, omitted);
+    var i~2: Int32 = 0;
+    let items~4: Int32 = %Int32.add((value { let k~4: Int32 = i~2; let t~12: Int32 = a~3.get~2(k~4); a~3.set(k~4, %Int32.add(t~12, 1)); t~12 }): Int32, (value { let k~5: Int32 = i~2; let t~13: Int32 = b~3.get~2(k~5); b~3.set(k~5, %Int32.add(t~13, 1)); t~13 }): Int32);
+    ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(locals.toString(omitted), " "), x~5.toString(omitted)), " "), y.toString(omitted)), " "), fields.toString(omitted)), " "), same.toString(omitted)), " "), p.n.toString(omitted)), " "), q.n.toString(omitted)), " "), items~4.toString(omitted)), " "), a~3.get~2(0).toString(omitted)), " "), b~3.get~2(0).toString(omitted)));
   }
 
-  let tally#75: MapBuilder#69<String, Int32>;
+  let tally~2: MapBuilder<String, Int32>;
 
-  fn bump#76(key#176: String): Int32 throws MissingKey#77 {
+  fn bump(key~2: String): Int32 throws MissingKey {
     {
       {
-        tally#75.set#129(key#176, %Int32.sub(tally#75.get#123(key#176)^, 1));
+        tally~2.set~2(key~2, %Int32.sub(tally~2.get~3(key~2)^, 1));
       }
     }
-    let before#177: Int32 = (value { let t#178: Int32 = tally#75.get#123(key#176)^; tally#75.set#129(key#176, %Int32.add(t#178, 1)); t#178 }): Int32;
-    let after#179: Int32 = (value { let t#180: Int32 = %Int32.add(tally#75.get#123(key#176)^, 1); tally#75.set#129(key#176, t#180); t#180 }): Int32;
-    return %Int32.add(before#177, after#179);
+    let before: Int32 = (value { let t~14: Int32 = tally~2.get~3(key~2)^; tally~2.set~2(key~2, %Int32.add(t~14, 1)); t~14 }): Int32;
+    let after: Int32 = (value { let t~15: Int32 = %Int32.add(tally~2.get~3(key~2)^, 1); tally~2.set~2(key~2, t~15); t~15 }): Int32;
+    return %Int32.add(before, after);
   }
 
-  fn firstSame#80(a#181: List#24<Int32>, b#182: List#24<Int32>): Boolean {
-    return %Int32.eq(a#181.get#87(0), b#182.get#87(0));
+  fn firstSame(a~4: List<Int32>, b~4: List<Int32>): Boolean {
+    return %Int32.eq(a~4.get(0), b~4.get(0));
   }
 
   init {
-    init ~console#109 = getConsole#183(omitted);
-    init ns#48 = (list(1, 2, 3)): List#24<Int32>;
-    init none#49 = (list()): List#24<Int32>;
-    ~console#109.log#108(%String.cat(%String.cat(%String.cat(%String.cat(total#47(ns#48).toString#111(omitted), " "), first#43<Int32>((upcast(ns#48)): Listed#26<Int32>, 0).toString#111(omitted)), " "), first#43<Int32>((upcast(none#49)): Listed#26<Int32>, %Int32.neg(1)).toString#111(omitted)));
-    ~console#109.log#108(first#43<String>((upcast((list("a", "b")): List#24<String>)): Listed#26<String>, "z"));
-    init box#50 = new constructor#19<String>("boxed");
-    ~console#109.log#108(held#45<String>((upcast(box#50)): Holder#1<String>));
-    init pair#51 = box#50.pairWith#18(7);
-    ~console#109.log#108(%String.cat(%String.cat(pair#51.key#112, " "), pair#51.value#113.toString#111(omitted)));
-    init shelf#52 = new constructor#32<Named#3>((list(new constructor#21("ann"), new constructor#21("bo"))): List#24<Named#3>);
-    ~console#109.log#108((value { let subject#114: String? = shelf#52.firstName#29(); (if (isNull(subject#114)) "none" else (nonNull(subject#114)): String): String }): String);
-    init noNames#53 = (list()): List#24<Named#3>;
-    init empty#54 = new constructor#32<Named#3>(noNames#53);
-    ~console#109.log#108((value { let subject#115: String? = empty#54.firstName#29(); (if (isNull(subject#115)) "none" else (nonNull(subject#115)): String): String }): String);
-    init n#55 = %Int32.add(shelf#52.tally#30<Named#3>(1), shelf#52.tally#30<Named#3>(2));
-    ~console#109.log#108(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(tagged#34<Scene#6, Int32>(4).toString#111(omitted), " "), tagged#34<Scene#6, String>("t")), " "), countOf#37<AnyValue>(3).toString#111(omitted)), " "), relayed#39<Stage#7, Int32>(5).toString#111(omitted)), " "), n#55.toString#111(omitted)));
-    init builder#58 = new constructor#94<String>();
-    builder#58.add#116("x", omitted);
-    builder#58.add#116("y", omitted);
-    builder#58.add#116("w", 0);
-    ~console#109.log#108(%String.cat(%String.cat(%String.cat(%String.cat(builder#58.length#95().toString#111(omitted), " "), builder#58.get#101(0)), " "), builder#58.removeLast#117()));
-    init built#59 = builder#58.toList#118();
-    ~console#109.log#108(%String.cat(%String.cat(%String.cat(%String.cat(built#59.length#89().toString#111(omitted), " "), built#59.getOr#119<String>(5, "?")), " "), built#59.slice#121(1, 2).get#87(0)));
-    init m#68 = new constructor#122<String, Int32>((list(new constructor#82<String, Int32>("a", 1), new constructor#82<String, Int32>("b", 2))): List#24<Pair#15<String, Int32>>);
-    ~console#109.log#108(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(((orelse(m#68.get#123("b")^, %Int32.neg(1))): Int32).toString#111(omitted), " "), ((orelse(m#68.get#123("c")^, %Int32.neg(1))): Int32).toString#111(omitted)), " "), m#68.has#124("a").toString#126()), " "), m#68.length#127().toString#111(omitted)));
-    init mb#72 = new constructor#128<String, Int32?>();
-    mb#72.set#129("q", (asNullable(5)): Int32?);
-    mb#72.set#129("n", (null): Int32?);
-    ~console#109.log#108(%String.cat(%String.cat(%String.cat(%String.cat(((value { let subject#130: Int32? = mb#72.getOr#131<Int32?>("q", (asNullable(0)): Int32?); (if (isNull(subject#130)) %Int32.neg(2) else (nonNull(subject#130)): Int32): Int32 }): Int32).toString#111(omitted), " "), ((value { let subject#133: Int32? = mb#72.getOr#131<Int32?>("n", (asNullable(0)): Int32?); (if (isNull(subject#133)) %Int32.neg(2) else (nonNull(subject#133)): Int32): Int32 }): Int32).toString#111(omitted)), " "), mb#72.has#124("n").toString#126()));
-    ~console#109.log#108((value { let subject#134: String? = (value { let subject#135: Int32? = mb#72.remove#136("q")^; (if (isNull(subject#135)) (null): String? else (asNullable(((nonNull(subject#135)): Int32).toString#111(omitted))): String?): String? }): String?; (if (isNull(subject#134)) "null" else (nonNull(subject#134)): String): String }): String);
-    ~console#109.log#108(%String.cat(%String.cat(((value { let subject#137: Int32? = mb#72.getOr#131<Int32?>("z", (null): Int32?); (if (isNull(subject#137)) %Int32.neg(3) else (nonNull(subject#137)): Int32): Int32 }): Int32).toString#111(omitted), " "), (value { let subject#138: String? = built#59.getOr#119<String?>(7, (null): String?); (if (isNull(subject#138)) "none" else (nonNull(subject#138)): String): String }): String));
-    ~console#109.log#108(mb#72.keys#139().length#100().toString#111(omitted));
-    indexed#73();
-    both#74();
-    init tally#75 = new constructor#128<String, Int32>();
-    tally#75.set#129("k", 2);
-    ~console#109.log#108(%String.cat(%String.cat(%String.cat(%String.cat(((orelse(bump#76("k")^, %Int32.neg(1))): Int32).toString#111(omitted), " "), ((orelse(bump#76("z")^, %Int32.neg(1))): Int32).toString#111(omitted)), " "), ((orelse(tally#75.get#123("k")^, %Int32.neg(1))): Int32).toString#111(omitted)));
-    ~console#109.log#108(%String.cat(%String.cat(firstSame#80((list(1000)): List#24<Int32>, (list(1000)): List#24<Int32>).toString#126(), " "), firstSame#80((list(1000)): List#24<Int32>, (list(7)): List#24<Int32>).toString#126()));
+    init ~console = getConsole(omitted);
+    init ns~2 = (list(1, 2, 3)): List<Int32>;
+    init none = (list()): List<Int32>;
+    ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(total(ns~2).toString(omitted), " "), first<Int32>((upcast(ns~2)): Listed<Int32>, 0).toString(omitted)), " "), first<Int32>((upcast(none)): Listed<Int32>, %Int32.neg(1)).toString(omitted)));
+    ~console.log(first<String>((upcast((list("a", "b")): List<String>)): Listed<String>, "z"));
+    init box = new constructor~5<String>("boxed");
+    ~console.log(held~3<String>((upcast(box)): Holder<String>));
+    init pair = box.pairWith(7);
+    ~console.log(%String.cat(%String.cat(pair.key, " "), pair.value.toString(omitted)));
+    init shelf = new constructor~8<Named>((list(new constructor~6("ann"), new constructor~6("bo"))): List<Named>);
+    ~console.log((value { let subject: String? = shelf.firstName(); (if (isNull(subject)) "none" else (nonNull(subject)): String): String }): String);
+    init noNames = (list()): List<Named>;
+    init empty = new constructor~8<Named>(noNames);
+    ~console.log((value { let subject~2: String? = empty.firstName(); (if (isNull(subject~2)) "none" else (nonNull(subject~2)): String): String }): String);
+    init n~4 = %Int32.add(shelf.tally<Named>(1), shelf.tally<Named>(2));
+    ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(tagged<Scene, Int32>(4).toString(omitted), " "), tagged<Scene, String>("t")), " "), countOf<AnyValue>(3).toString(omitted)), " "), relayed<Stage, Int32>(5).toString(omitted)), " "), n~4.toString(omitted)));
+    init half = halfPair<Int32, AnyValue>(8);
+    init halfToo = halfPair<String, AnyValue>("h");
+    ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(half.key.toString(omitted), " "), half.value.length().toString(omitted)), " "), halfToo.key));
+    init optNone = opt<AnyValue>((null): AnyValue?);
+    init optSome = opt<Int32>((asNullable(6)): Int32?);
+    ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(isNull(optNone).toString~2(), " "), ((if (isNull(optSome)) 0 else (nonNull(optSome)): Int32): Int32).toString(omitted)), " "), (value { let subject~3: String? = opt<String>((null): String?); (if (isNull(subject~3)) "-" else (nonNull(subject~3)): String): String }): String));
+    init one = scaled<Int32>(2, (fn ~fn(y~2: Int32): Int32 {
+      return %Int32.add(y~2, 1);
+    }): Mapper<Int32, Int32, Never<Error>>, omitted);
+    init two = scaled<Int32>(2, (fn ~fn~2(y~3: Int32): Int32 {
+      return %Int32.mul(y~3, 2);
+    }): Mapper<Int32, Int32, Never<Error>>, (asNullable(10)): Int32?);
+    init three = joined<Int32, String>(3, "s", (fn ~fn~3(a~5: Int32, b~5: String): String {
+      return %String.cat(a~5.toString(omitted), b~5);
+    }): EntryMapper<Int32, String, String, Never<Error>>);
+    init four = box.applied<String>((fn ~fn~4(s: String): String {
+      return %String.cat(s, "!");
+    }): Mapper<String, String, Never<Error>>);
+    ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(one.toString(omitted), " "), two.toString(omitted)), " "), three), " "), four));
+    init shown = listedMap<Int32, String, Never<Error>>((upcast(ns~2)): Listed<Int32>, (fn ~fn~5(x~6: Int32): String {
+      return %String.cat(%String.cat("<", x~6.toString(omitted)), ">");
+    }): Mapper<Int32, String, Never<Error>>);
+    init firstShown = shown.get(0);
+    init five = box.applied<String>((fn ~fn~6(s~2: String): String {
+      return %String.cat(s~2, "?");
+    }): Mapper<String, String, Never<Error>>);
+    ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(firstShown, " "), listedJoin<String, Never<Error>>((upcast(shown)): Listed<String>, ",", (fn ~fn~7(s~3: String): String {
+      return s~3;
+    }): Mapper<String, String, Never<Error>>)), " "), five), " "), scenes((upcast((list((upcast(new constructor~9())): Scene)): List<Scene>)): Listed<Scene>).toString(omitted)));
+    init builder = new constructor~2<String>();
+    builder.add("x", omitted);
+    builder.add("y", omitted);
+    builder.add("w", 0);
+    ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(builder.length~3().toString(omitted), " "), builder.get~2(0)), " "), builder.removeLast()));
+    init built = builder.toList();
+    ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(built.length().toString(omitted), " "), built.getOr<String>(5, "?")), " "), built.slice(1, 2).get(0)));
+    init m = new constructor~3<String, Int32>((list(new constructor<String, Int32>("a", 1), new constructor<String, Int32>("b", 2))): List<Pair<String, Int32>>);
+    ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(((orelse(m.get~3("b")^, %Int32.neg(1))): Int32).toString(omitted), " "), ((orelse(m.get~3("c")^, %Int32.neg(1))): Int32).toString(omitted)), " "), m.has("a").toString~2()), " "), m.length~4().toString(omitted)));
+    init mb = new constructor~4<String, Int32?>();
+    mb.set~2("q", (asNullable(5)): Int32?);
+    mb.set~2("n", (null): Int32?);
+    ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(((value { let subject~4: Int32? = mb.getOr~2<Int32?>("q", (asNullable(0)): Int32?); (if (isNull(subject~4)) %Int32.neg(2) else (nonNull(subject~4)): Int32): Int32 }): Int32).toString(omitted), " "), ((value { let subject~5: Int32? = mb.getOr~2<Int32?>("n", (asNullable(0)): Int32?); (if (isNull(subject~5)) %Int32.neg(2) else (nonNull(subject~5)): Int32): Int32 }): Int32).toString(omitted)), " "), mb.has("n").toString~2()));
+    ~console.log((value { let subject~6: String? = (value { let subject~7: Int32? = mb.remove("q")^; (if (isNull(subject~7)) (null): String? else (asNullable(((nonNull(subject~7)): Int32).toString(omitted))): String?): String? }): String?; (if (isNull(subject~6)) "null" else (nonNull(subject~6)): String): String }): String);
+    ~console.log(%String.cat(%String.cat(((value { let subject~8: Int32? = mb.getOr~2<Int32?>("z", (null): Int32?); (if (isNull(subject~8)) %Int32.neg(3) else (nonNull(subject~8)): Int32): Int32 }): Int32).toString(omitted), " "), (value { let subject~9: String? = built.getOr<String?>(7, (null): String?); (if (isNull(subject~9)) "none" else (nonNull(subject~9)): String): String }): String));
+    ~console.log(mb.keys().length~2().toString(omitted));
+    indexed();
+    both();
+    init tally~2 = new constructor~4<String, Int32>();
+    tally~2.set~2("k", 2);
+    ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(((orelse(bump("k")^, %Int32.neg(1))): Int32).toString(omitted), " "), ((orelse(bump("z")^, %Int32.neg(1))): Int32).toString(omitted)), " "), ((orelse(tally~2.get~3("k")^, %Int32.neg(1))): Int32).toString(omitted)));
+    ~console.log(%String.cat(%String.cat(firstSame((list(1000)): List<Int32>, (list(1000)): List<Int32>).toString~2(), " "), firstSame((list(1000)): List<Int32>, (list(7)): List<Int32>).toString~2()));
   }
 }

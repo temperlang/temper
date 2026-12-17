@@ -178,9 +178,9 @@ mod tests {
             test.assert(
                 actual == expected,
                 Arc::new(move || {
-                    Arc::new(format!(
+                    Ok(Arc::new(format!(
                         "expected at([1, 2], 1) == ({expected}) not ({actual})"
-                    ))
+                    )))
                 }),
             );
         }
@@ -243,9 +243,9 @@ mod tests {
             test.assert(
                 actual == expected,
                 Arc::new(move || {
-                    Arc::new(format!(
+                    Ok(Arc::new(format!(
                         "expected divide(-7, 2) == ({expected}) not ({actual})"
-                    ))
+                    )))
                 }),
             );
         }
@@ -267,7 +267,7 @@ mod tests {
                     let n = super::lucky(Arc::new(vec![1, 2]), 5).unwrap_or(-1);
                     test.assert(
                         n == -1,
-                        Arc::new(move || Arc::new("caught by an orelse".to_string())),
+                        Arc::new(move || Ok(Arc::new("caught by an orelse".to_string()))),
                     );
                 })
             },
@@ -343,7 +343,7 @@ mod tests {
             }),
             None::<Arc<String>>,
         );
-        test.assert(false, Arc::new(move || Arc::new("went on".to_string())));
+        test.assert(false, Arc::new(move || Ok(Arc::new("went on".to_string()))));
         work.finish();
         test.soft_fail_to_hard();
         Ok(())
@@ -400,7 +400,7 @@ mod tests {
         );
         test.assert(
             temper_core::read_locked(&n) == 1,
-            Arc::new(move || Arc::new("lost the change".to_string())),
+            Arc::new(move || Ok(Arc::new("lost the change".to_string()))),
         );
         work.finish();
         test.soft_fail_to_hard();
@@ -482,9 +482,9 @@ mod tests {
             test.assert(
                 actual == expected,
                 Arc::new(move || {
-                    Arc::new(format!(
+                    Ok(Arc::new(format!(
                         "expected lucky([1, 2], 0) == ({expected}) not ({actual})"
-                    ))
+                    )))
                 }),
             );
         }

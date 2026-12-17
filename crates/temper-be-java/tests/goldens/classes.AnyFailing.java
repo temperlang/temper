@@ -1,6 +1,8 @@
 package classes;
 
-final class AnyFailing<T> implements Failing<T> {
+import temper.core.Nullable;
+
+final class AnyFailing<T extends @Nullable Object> implements Failing<T> {
     public AnyFailing() {}
 
     public T fail() {

@@ -274,6 +274,7 @@ public static class ErrorCausesGlobal
         }
     }
 
+    /// <param name="f"><c>int Supplier&lt;int&gt;()</c></param>
     /// <exception cref="global::ErrorCauses.Second">Where it fails with global::ErrorCauses.Second.</exception>
     internal static int Calling(Func<int> f)
     {
@@ -297,6 +298,7 @@ public static class ErrorCausesGlobal
         }
     }
 
+    /// <param name="make"><c>IEnumerable&lt;int&gt; Supplier&lt;IEnumerable&lt;int&gt;&gt;()</c></param>
     internal static IEnumerable<int> Made(Func<IEnumerable<int>> make)
     {
         return make();

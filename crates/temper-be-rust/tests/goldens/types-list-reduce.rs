@@ -1,3 +1,4 @@
+use std::convert::Infallible;
 use std::sync::{Arc, OnceLock};
 
 pub(crate) fn init() -> temper_core::Result<()> {
@@ -14,11 +15,14 @@ pub(crate) fn init() -> temper_core::Result<()> {
             println!("Reductions: {sum} {poor_reverse_join}");
             println!(
                 "All even: {}",
-                all(vals.clone(), Arc::new(move |n: i32| n.wrapping_rem(2) == 0))
+                all(
+                    vals.clone(),
+                    Arc::new(move |n: i32| Ok(n.wrapping_rem(2) == 0)),
+                )
             );
             println!(
                 "All positive: {}",
-                all(vals.clone(), Arc::new(move |n: i32| n > 0))
+                all(vals.clone(), Arc::new(move |n: i32| Ok(n > 0)))
             );
             Ok(())
         })
@@ -27,7 +31,7 @@ pub(crate) fn init() -> temper_core::Result<()> {
 
 pub(crate) fn all<T: Clone + Send + Sync + 'static>(
     items: impl temper_core::ToListed<T>,
-    check: Arc<dyn Fn(T) -> bool + Send + Sync>,
+    check: Arc<dyn Fn(T) -> Result<bool, Infallible> + Send + Sync>,
 ) -> bool {
     let items = items.to_listed();
     temper_core::listed::reduce_from(
@@ -35,7 +39,7 @@ pub(crate) fn all<T: Clone + Send + Sync + 'static>(
         true,
         &(|result: bool, it: T| {
             if result {
-                check(it.clone())
+                temper_core::into_ok(check(it.clone()))
             } else {
                 false
             }

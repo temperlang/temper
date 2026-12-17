@@ -2,6 +2,7 @@ package test_assert_panics;
 
 import java.util.List;
 import temper.core.Core;
+import temper.std.testing.PanicBlock;
 import temper.std.testing.Test;
 
 public final class TestAssertPanicsTest {
@@ -88,7 +89,7 @@ public final class TestAssertPanicsTest {
         Test test = new Test();
         Throwable failure = null;
         try {
-            Runnable fn = () -> {
+            PanicBlock fn = () -> {
                 int n;
                 try {
                     n = lucky(List.<Integer>of(1, 2), 5);
@@ -111,7 +112,7 @@ public final class TestAssertPanicsTest {
         Test test = new Test();
         Throwable failure2 = null;
         try {
-            Runnable fn = () -> {
+            PanicBlock fn = () -> {
                 try {
                     lucky(List.<Integer>of(1, 2), 99);
                 } catch (Unlucky failure) {
@@ -175,7 +176,7 @@ public final class TestAssertPanicsTest {
         Test test = new Test();
         Throwable failure = null;
         try {
-            Runnable fn = () -> {
+            PanicBlock fn = () -> {
                 test.assertPanics(() -> Core.throwAssertionError("panic"));
                 test.assertPanics(() -> at(List.<Integer>of(1, 2), 0), "inner returns");
                 throw new AssertionError("panic");
@@ -199,7 +200,7 @@ public final class TestAssertPanicsTest {
             }
             final NCell n = new NCell();
             n.value = 0;
-            Runnable fn = () -> {
+            PanicBlock fn = () -> {
                 n.value = n.value + 1;
                 throw new AssertionError("panic");
             };
@@ -233,7 +234,7 @@ public final class TestAssertPanicsTest {
         Test test = new Test();
         Throwable failure = null;
         try {
-            Runnable fn = () -> {
+            PanicBlock fn = () -> {
                 test.fail("failed inside");
                 throw new AssertionError("panic");
             };

@@ -1,95 +1,98 @@
 tmpl 1 model 1 library date 0.0.0
 
-uses std#1 0.0.0-alpha.0.0 {
-  module temporal#2 {
-    connected class Date#3 {
-      connected constructor constructor#19(year: Int32, month: Int32, day: Int32): Date#3 throws TemporalError#17;
-      connected let year#25: Int32;
-      connected let month#26: Int32;
-      connected let day#27: Int32;
-      connected get dayOfWeek#28(): Int32;
-      connected method toString#29(): String;
-      connected static fromIsoString#48(isoString: String): Date#3 throws TemporalError#17;
-      connected static today#54(): Date#3;
-      connected static yearsBetween#55(start: Date#3, end: Date#3): Int32;
+uses std 0.0.0-alpha.0.0 {
+  module temporal {
+    connected class Date {
+      connected constructor constructor(year: Int32, month: Int32, day: Int32): Date throws TemporalError;
+      connected let year: Int32;
+      connected let month: Int32;
+      connected let day: Int32;
+      connected get dayOfWeek(): Int32;
+      connected method toString(): String;
+      connected static fromIsoString(isoString: String): Date throws TemporalError;
+      connected static today(): Date;
+      connected static yearsBetween(start: Date, end: Date): Int32;
     }
-    interface TemporalError#17 extends Error#18 {}
+    interface TemporalError extends Error {}
   }
 }
 
-uses `temper-core`#7 0.0.0-alpha.0.0 {
-  class List#8<T#9> extends Listed#10<T#9> {
-    connected get length#30(): Int32;
-    connected method get#31(index: Int32): T#9;
+uses `temper-core` 0.0.0-alpha.0.0 {
+  class List<T> extends Listed<T> {
+    connected get length(): Int32;
+    connected method get(index: Int32): T;
   }
-  interface Listed#10<T#11> {}
-  interface Error#18 {
-    connected get message#41(): String;
+  interface Listed<T~2> {}
+  interface Error {
+    connected get message(): String;
   }
-  interface Console#20 {
-    connected method log#21(message: String): Void;
+  interface Console {
+    connected method log(message: String): Void;
   }
-  class Int32#23 {
-    connected method toString#24(radix?: Int32): String;
+  class Int32 {
+    connected method toString~2(radix?: Int32): String;
   }
-  connected fn listedMap#42<T#43, O#44, E#45 extends Error#18>(listed: Listed#10<T#43>, transform: fn (T#43): O#44 throws E#45): List#8<O#44> throws E#45;
-  connected fn listedJoin#49<T#50, E#51 extends Error#18>(listed: Listed#10<T#50>, separator: String, stringify: fn (T#50): String throws E#51): String throws E#51;
-  connected fn getConsole#56(name?: String): Console#20;
+  connected fn listedMap<T~3, O, E extends Error>(listed: Listed<T~3>, transform: Mapper<T~3, O, E>): List<O> throws E;
+  fun interface Mapper<T~4, R, E~2 extends Error> {
+    method apply(item: T~4): R throws E~2;
+  }
+  connected fn listedJoin<T~5, E~3 extends Error>(listed: Listed<T~5>, separator: String, stringify: Mapper<T~5, String, E~3>): String throws E~3;
+  connected fn getConsole(name?: String): Console;
 }
 
-module date#0 {
-  let ~console#22: Console#20;
+module date {
+  let ~console: Console;
 
-  let d#4: Date#3;
+  let d: Date;
 
-  let yonksAgo#5: Date#3;
+  let yonksAgo: Date;
 
-  fn checkDate#6(year#37: Int32, month#38: Int32, day#39: Int32): String {
-    return (catch(new constructor#19(year#37, month#38, day#39)^.toString#29(), e#40: TemporalError#17, ((upcast(e#40)): Error#18).message#41())): String;
+  fn checkDate(year~2: Int32, month~2: Int32, day~2: Int32): String {
+    return (catch(new constructor(year~2, month~2, day~2)^.toString(), e: TemporalError, ((upcast(e)): Error).message())): String;
   }
 
-  let parsed#12: List#8<String>;
+  let parsed: List<String>;
 
-  let start#13: Date#3;
+  let start: Date;
 
-  let firstYears#14: Int32;
+  let firstYears: Int32;
 
-  let secondYears#15: Int32;
+  let secondYears: Int32;
 
-  let rdc#16: Date#3;
+  let rdc: Date;
 
   init {
-    init ~console#22 = getConsole#56(omitted);
-    init d#4 = new constructor#19(2023, 6, 29)^;
-    ~console#22.log#21(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat("year    = ", d#4.year#25.toString#24(omitted)), "\nmonth   = "), d#4.month#26.toString#24(omitted)), "\nday     = "), d#4.day#27.toString#24(omitted)), "\nweekday = "), d#4.dayOfWeek#28().toString#24(omitted)));
-    ~console#22.log#21(%String.cat("ISO 8601: ", d#4.toString#29()));
-    init yonksAgo#5 = new constructor#19(12, 11, 10)^;
-    ~console#22.log#21(%String.cat("ISO 8601 yonks: ", yonksAgo#5.toString#29()));
-    ~console#22.log#21(%String.cat("yonksAgo.year = ", yonksAgo#5.year#25.toString#24(omitted)));
+    init ~console = getConsole(omitted);
+    init d = new constructor(2023, 6, 29)^;
+    ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat("year    = ", d.year.toString~2(omitted)), "\nmonth   = "), d.month.toString~2(omitted)), "\nday     = "), d.day.toString~2(omitted)), "\nweekday = "), d.dayOfWeek().toString~2(omitted)));
+    ~console.log(%String.cat("ISO 8601: ", d.toString()));
+    init yonksAgo = new constructor(12, 11, 10)^;
+    ~console.log(%String.cat("ISO 8601 yonks: ", yonksAgo.toString()));
+    ~console.log(%String.cat("yonksAgo.year = ", yonksAgo.year.toString~2(omitted)));
     {
-      let ~list#32: List#8<Int32> = (list(1700, 1800, 1900, 2000, 2100, 2400)): List#8<Int32>;
-      let ~length#33: Int32 = ~list#32.length#30();
-      var ~i#34: Int32 = 0;
-      ~loop#35: while (%Int32.lt(~i#34, ~length#33)) {
-        let y#36: Int32 = ~list#32.get#31(~i#34);
-        ~i#34 = %Int32.add(~i#34, 1);
-        ~console#22.log#21(%String.cat(%String.cat(%String.cat(%String.cat(y#36.toString#24(omitted), ": Jan 1 weekday "), new constructor#19(y#36, 1, 1)^.dayOfWeek#28().toString#24(omitted)), ", Mar 1 weekday "), new constructor#19(y#36, 3, 1)^.dayOfWeek#28().toString#24(omitted)));
+      let ~list: List<Int32> = (list(1700, 1800, 1900, 2000, 2100, 2400)): List<Int32>;
+      let ~length: Int32 = ~list.length();
+      var ~i: Int32 = 0;
+      ~loop: while (%Int32.lt(~i, ~length)) {
+        let y: Int32 = ~list.get(~i);
+        ~i = %Int32.add(~i, 1);
+        ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(y.toString~2(omitted), ": Jan 1 weekday "), new constructor(y, 1, 1)^.dayOfWeek().toString~2(omitted)), ", Mar 1 weekday "), new constructor(y, 3, 1)^.dayOfWeek().toString~2(omitted)));
       }
     }
-    ~console#22.log#21(%String.cat(%String.cat(checkDate#6(2024, 2, 29), " "), checkDate#6(2023, 2, 29)));
-    init parsed#12 = listedMap#42<String, String, Never<Error#18>>((upcast((list("2024-02-29", "2023-02-29", "2023-2-1")): List#8<String>)): Listed#10<String>, (fn ~fn#46(s#47: String): String {
-      return (orelse(fromIsoString#48(s#47)^.toString#29(), "none")): String;
-    }): fn (String): String);
-    ~console#22.log#21(listedJoin#49<String, Never<Error#18>>((upcast(parsed#12)): Listed#10<String>, " ", (fn ~fn#52(it#53: String): String {
-      return it#53;
-    }): fn (String): String));
-    today#54();
-    init start#13 = new constructor#19(2010, 3, 21)^;
-    init firstYears#14 = yearsBetween#55(start#13, new constructor#19(2012, 3, 20)^);
-    ~console#22.log#21(%String.cat("First years between: ", firstYears#14.toString#24(omitted)));
-    init secondYears#15 = yearsBetween#55(start#13, new constructor#19(2012, 3, 21)^);
-    ~console#22.log#21(%String.cat("Second years between: ", secondYears#15.toString#24(omitted)));
-    init rdc#16 = (orelse(fromIsoString#48("1596-03-31")^, (panic()): Date#3)): Date#3;
-    ~console#22.log#21(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat("Happy birthday, René: day=", rdc#16.day#27.toString#24(omitted)), ", month="), rdc#16.month#26.toString#24(omitted)), ", year="), rdc#16.year#25.toString#24(omitted)));
+    ~console.log(%String.cat(%String.cat(checkDate(2024, 2, 29), " "), checkDate(2023, 2, 29)));
+    init parsed = listedMap<String, String, Never<Error>>((upcast((list("2024-02-29", "2023-02-29", "2023-2-1")): List<String>)): Listed<String>, (fn ~fn(s: String): String {
+      return (orelse(fromIsoString(s)^.toString(), "none")): String;
+    }): Mapper<String, String, Never<Error>>);
+    ~console.log(listedJoin<String, Never<Error>>((upcast(parsed)): Listed<String>, " ", (fn ~fn~2(it: String): String {
+      return it;
+    }): Mapper<String, String, Never<Error>>));
+    today();
+    init start = new constructor(2010, 3, 21)^;
+    init firstYears = yearsBetween(start, new constructor(2012, 3, 20)^);
+    ~console.log(%String.cat("First years between: ", firstYears.toString~2(omitted)));
+    init secondYears = yearsBetween(start, new constructor(2012, 3, 21)^);
+    ~console.log(%String.cat("Second years between: ", secondYears.toString~2(omitted)));
+    init rdc = (orelse(fromIsoString("1596-03-31")^, (panic()): Date)): Date;
+    ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat("Happy birthday, René: day=", rdc.day.toString~2(omitted)), ", month="), rdc.month.toString~2(omitted)), ", year="), rdc.year.toString~2(omitted)));
   }
 }

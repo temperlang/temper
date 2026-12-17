@@ -145,7 +145,7 @@ function either(key) {
   /** @type {number | null} */
   let held = null;
   try {
-    held = both((x) => find(x), (x2) => word(x2), key);
+    held = both((item) => find(item), (item2) => word(item2), key);
   } catch (failure) {
     if (!(failure instanceof ErrorParamsError)) throw failure;
     caught = failure;
@@ -305,6 +305,51 @@ function upToTwo(n) {
 }
 
 /**
+ * @param {readonly Step[]} steps
+ * @param {number} x
+ * @returns {number}
+ */
+function runSteps(steps, x) {
+  let t = 0;
+  {
+    const length = steps.length;
+    let i = 0;
+    while (i < length) {
+      /** @type {Step} */
+      const s = listedGet(/** @type {Step[]} */ (steps), i);
+      i = (i + 1) | 0;
+      t = (t + s(x)) | 0;
+    }
+  }
+  return t;
+}
+
+/**
+ * @param {Step[]} steps
+ * @param {Step} f
+ */
+function addStep(steps, f) {
+  steps.push(f);
+}
+
+/**
+ * @param {PlainStep} f
+ * @param {number} x
+ * @returns {number}
+ */
+function applyPlain(f, x) {
+  return f(x);
+}
+
+/**
+ * @param {number} n
+ * @returns {number}
+ */
+function plusOne(n) {
+  return (n + 1) | 0;
+}
+
+/**
  * @param {string} text
  * @returns {string}
  * @throws {Missing}
@@ -402,6 +447,18 @@ class Holder extends type() {
     return this.#n;
   }
 }
+
+/**
+ * @callback Step
+ * @param {number} x
+ * @returns {number}
+ */
+
+/**
+ * @callback PlainStep
+ * @param {number} x
+ * @returns {number}
+ */
 
 /** @type {readonly number[]} */
 const doubled = mapAll(Object.freeze([1, 2, 3]), (n) => Math.imul(n, 2));
@@ -563,6 +620,37 @@ try {
   failed = Object.freeze([]);
 }
 console.log(`${listedJoin(/** @type {number[]} */ (bumped), ",", (n) => n.toString())} ${listedJoin(/** @type {number[]} */ (twice), ",", (n) => n.toString())} ${failed.length}`);
+/** @type {readonly Step[]} */
+const stepList = Object.freeze([plusOne, ((n) => Math.imul(n, 2))]);
+/** @type {Step[]} */
+const stepBuilder = [];
+stepBuilder.push(plusOne);
+addStep(stepBuilder, (n) => Math.imul(n, 10));
+console.log(`steps ${runSteps(stepList, 3)} ${runSteps(listBuilderToList(stepBuilder), 1)} ${stepBuilder.length}`);
+/** @type {Step[]} */
+const failingSteps = [];
+addStep(failingSteps, (n) => (find("three") + n) | 0);
+/** @type {number} */
+let stepsFailed;
+try {
+  stepsFailed = runSteps(listBuilderToList(failingSteps), 0);
+} catch (e5) {
+  if (!(e5 instanceof Missing)) throw e5;
+  console.log(`missing ${e5.key}`);
+  stepsFailed = -1;
+}
+const firstPlain = listedGet(stepBuilder, 0);
+/** @type {Step} */
+const backToStep = firstPlain;
+/** @type {(arg0: number) => number} */
+const asMapper = firstPlain;
+/** @type {readonly number[]} */
+const mappedOnce = listedMap(/** @type {number[]} */ (Object.freeze([1, 2])), firstPlain);
+/** @type {readonly number[]} */
+const mappedKept = listedMap(/** @type {number[]} */ (Object.freeze([3])), asMapper);
+const mapperPlain = asMapper;
+console.log(`converted ${firstPlain(1)} ${applyPlain(firstPlain, 2)} ${backToStep(3)} ${runSteps(Object.freeze([backToStep, firstPlain]), 0)} ${stepsFailed}`);
+console.log(`mapped ${listedJoin(/** @type {number[]} */ (mappedOnce), ",", (n) => n.toString())} ${listedGet(/** @type {number[]} */ (mappedKept), 0)} ${applyPlain(mapperPlain, 5)}`);
 /** @type {string} */
 let allKeyed;
 try {
@@ -575,9 +663,9 @@ try {
 let noneKeyed;
 try {
   noneKeyed = keyed("one+six+ten");
-} catch (e5) {
-  if (!(e5 instanceof Missing)) throw e5;
-  noneKeyed = `missing ${e5.key}`;
+} catch (e6) {
+  if (!(e6 instanceof Missing)) throw e6;
+  noneKeyed = `missing ${e6.key}`;
 }
 const plain = /** @type {RegexNode} */ (/** @type {unknown} */ (new CodePoints("o"))).compiled().replace("two", (m) => "0");
 console.log(`${allKeyed} ${noneKeyed} ${plain} ${/** @type {RegexNode} */ (/** @type {unknown} */ (new CodePoints("w"))).compiled().replace("two", bracketed)}`);

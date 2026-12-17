@@ -24,52 +24,49 @@ console.log("${found} ${total}");
 let k: Int = lookup("q") catch (e) { e };
 --- settled
 (Block
-  (Interface ^AppError:0 Error)
-  (Class ^NotFound:1 AppError:0 (Param ^key:11 String))
+  (Interface ^AppError Error)
+  (Class ^NotFound AppError (Param ^key String))
   (Let
-    ^lookup:2
+    ^lookup
     (Fn
-      (Let ^key:12 String)
-      (Call throws Int NotFound:1)
+      (Let ^key~2 String)
+      (Call throws Int NotFound)
       (Block
-        (If (Call == key:12 "a") (Block (Return @98 1) #void) (Block))
-        (Fail (Call new NotFound:1 key:12))
+        (If
+          (Call == key~2 "a")
+          (Block (Return @`let lookup(key: String):…ound(key);\n}` 1) #void)
+          (Block))
+        (Fail (Call new NotFound key~2))
         #void)))
   (Let
-    ^sum:3
+    ^sum
     (Fn
-      (Let ^a:13 String)
-      (Let ^b:14 String)
-      (Call throws Int NotFound:1)
-      (Block
-        (Let ^x:15 (Call lookup:2 a:13))
-        (Let ^y:16 (Call lookup:2 b:14))
-        (Call + x:15 y:16))))
-  (Let ^found:4 (Orelse (Call lookup:2 "a") (Call - 1)))
-  (Let ^m:5 (Orelse (Call lookup:2 "b") (Call - 1)))
+      (Let ^a String)
+      (Let ^b String)
+      (Call throws Int NotFound)
+      (Block (Let ^x (Call lookup a)) (Let ^y (Call lookup b)) (Call + x y))))
+  (Let ^found (Orelse (Call lookup "a") (Call - 1)))
+  (Let ^m (Orelse (Call lookup "b") (Call - 1)))
   (Let
-    ^n:6
+    ^n
     (Orelse
-      (Call lookup:2 "q")
+      (Call lookup "q")
       (Block
-        (Let ^e:17 (Call caught))
-        (Call (Call . console \log) (Call . e:17 \key))
+        (Let ^e (Call caught))
+        (Call (Call . console \log) (Call . e \key))
         0)))
   (Let
-    ^total:7
+    ^total
     (Orelse
-      (Call sum:3 "a" "a")
+      (Call sum "a" "a")
       (Block
-        (Let ^e:18 (Call caught))
-        (Call (Call . console \log) (Call . e:18 \key))
+        (Let ^e~2 (Call caught))
+        (Call (Call . console \log) (Call . e~2 \key))
         0)))
-  (Call (Call . console \log) (Call cat found:4 " " total:7))
-  (Let
-    ^k:8
-    Int
-    (Orelse (Call lookup:2 "q") (Block (Let ^e:19 (Call caught)) e:19)))
+  (Call (Call . console \log) (Call cat found " " total))
+  (Let ^k Int (Orelse (Call lookup "q") (Block (Let ^e~3 (Call caught)) e~3)))
   #void)
-error 574..579: Cannot assign to Int32 from NotFound
+error `{ e }`: Cannot assign to Int32 from NotFound
 log q
 log 1 2
 
@@ -81,15 +78,13 @@ let g(): Int throws NotFound { throw "a" }
 let h(p: NotFound): Int throws NotFound { throw p }
 --- settled
 (Block
-  (Interface ^AppError:0 Error)
-  (Class ^NotFound:1 AppError:0 (Param ^key:7 String))
-  (Let ^f:2 (Fn (Call throws Int NotFound:1) (Block (Fail 1))))
-  (Let ^g:3 (Fn (Call throws Int NotFound:1) (Block (Fail "a"))))
-  (Let
-    ^h:4
-    (Fn (Let ^p:8 NotFound:1) (Call throws Int NotFound:1) (Block (Fail p:8)))))
-error 135..136: Expected subtype of Error, but got Int32
-error 176..179: Expected subtype of Error, but got String
+  (Interface ^AppError Error)
+  (Class ^NotFound AppError (Param ^key String))
+  (Let ^f (Fn (Call throws Int NotFound) (Block (Fail 1))))
+  (Let ^g (Fn (Call throws Int NotFound) (Block (Fail "a"))))
+  (Let ^h (Fn (Let ^p NotFound) (Call throws Int NotFound) (Block (Fail p)))))
+error `1`: Expected subtype of Error, but got Int32
+error `"a"`: Expected subtype of Error, but got String
 
 === throws takes an error type or an error parameter
 sealed interface AppError extends Error {}
@@ -99,37 +94,39 @@ let a(): Int throws NotFound { 1 }
 let c(): Int throws String { 1 }
 let d(): Int throws Plain { 1 }
 let e(): Int throws Error { 1 }
-let f(g: fn (): Int throws Int): Int { 1 }
-let h<E extends Error>(g: fn (): Int throws E): Int throws E { try g() }
+@fun interface IntOrInt(): Int throws Int;
+let f(g: IntOrInt): Int { 1 }
+let h<E extends Error>(g: Supplier<Int, E>): Int throws E { try g() }
 let n(): Int throws Never<Error> { 1 }
 let m(): Int throws Never { 1 }
 let k = n() + m();
 --- settled
 (Block
-  (Interface ^AppError:0 Error)
-  (Class ^NotFound:1 AppError:0 (Param ^key:14 String))
-  (Class ^Plain:2)
-  (Let ^a:3 (Fn (Call throws Int NotFound:1) (Block 1)))
-  (Let ^c:4 (Fn (Call throws Int String) (Block 1)))
-  (Let ^d:5 (Fn (Call throws Int Plain:2) (Block 1)))
-  (Let ^e:6 (Fn (Call throws Int Error) (Block 1)))
-  (Let ^f:7 (Fn (Let ^g:16 (Call FnType (Call throws Int Int))) Int (Block 1)))
+  (Interface ^AppError Error)
+  (Class ^NotFound AppError (Param ^key String))
+  (Class ^Plain)
+  (Let ^a (Fn (Call throws Int NotFound) (Block 1)))
+  (Let ^c (Fn (Call throws Int String) (Block 1)))
+  (Let ^d (Fn (Call throws Int Plain) (Block 1)))
+  (Let ^e (Fn (Call throws Int Error) (Block 1)))
+  (Interface ^IntOrInt (Method ^apply (Signature (Call throws Int Int))))
+  (Let ^f (Fn (Let ^g IntOrInt) Int (Block 1)))
   (Let
-    ^h:8
+    ^h
     (Fn
-      (TypeParam ^E:17 Error)
-      (Let ^g:18 (Call FnType (Call throws Int E:17)))
-      (Call throws Int E:17)
-      (Block (Call g:18))))
-  (Let ^n:9 (Fn (Call throws Int (Call <> Never Error)) (Block 1)))
-  (Let ^m:10 (Fn (Call throws Int Never) (Block 1)))
-  (Let ^k:11 (Call + (Call n:9) (Call m:10)))
+      (TypeParam ^E Error)
+      (Let ^g~2 (Call <> Supplier Int E))
+      (Call throws Int E)
+      (Block (Call g~2))))
+  (Let ^n (Fn (Call throws Int (Call <> Never Error)) (Block 1)))
+  (Let ^m (Fn (Call throws Int Never) (Block 1)))
+  (Let ^k (Call + (Call n) (Call m)))
   #void)
-error 168..174: String isn't an error type; throws takes a class or sealed interface that extends Error
-error 201..206: Plain isn't an error type; throws takes a class or sealed interface that extends Error
-error 233..238: Error is the root of error types; throws takes a class or sealed interface that extends it
-error 272..275: Int32 isn't an error type; throws takes a class or sealed interface that extends Error
-error 420..425: Never needs the type it stands for, as Never<Int> or Never<Void>
+error `String`#2: String isn't an error type; throws takes a class or sealed interface that extends Error
+error `Plain`#2: Plain isn't an error type; throws takes a class or sealed interface that extends Error
+error `Error`#2: Error is the root of error types; throws takes a class or sealed interface that extends it
+error `Int`#6: Int32 isn't an error type; throws takes a class or sealed interface that extends Error
+error `Never`#2: Never needs the type it stands for, as Never<Int> or Never<Void>
 
 === an error needs its type in the function's throws
 sealed interface AppError extends Error {}
@@ -146,43 +143,41 @@ let g(): Int throws Other { lookup("g") catch (x) { console.log(x.key); throw ne
 let h(): Int { do { lookup("h") } orelse 0 }
 --- settled
 (Block
-  (Interface ^AppError:0 Error)
-  (Class ^NotFound:1 AppError:0 (Param ^key:14 String))
-  (Class ^Other:2 AppError:0)
+  (Interface ^AppError Error)
+  (Class ^NotFound AppError (Param ^key String))
+  (Class ^Other AppError)
   (Let
-    ^lookup:3
+    ^lookup
     (Fn
-      (Let ^key:16 String)
-      (Call throws Int NotFound:1)
-      (Block (Fail (Call new NotFound:1 key:16)))))
-  (Let ^a:4 (Fn Int (Block (Call lookup:3 "a"))))
-  (Let ^b:5 (Fn Int (Block (Fail (Call new NotFound:1 "b")))))
-  (Let ^c:6 (Fn (Call throws Int Other:2) (Block (Call lookup:3 "c"))))
+      (Let ^key~2 String)
+      (Call throws Int NotFound)
+      (Block (Fail (Call new NotFound key~2)))))
+  (Let ^a (Fn Int (Block (Call lookup "a"))))
+  (Let ^b (Fn Int (Block (Fail (Call new NotFound "b")))))
+  (Let ^c (Fn (Call throws Int Other) (Block (Call lookup "c"))))
+  (Let ^d (Fn (Call throws Int Other) (Block (Fail (Call new NotFound "d")))))
+  (Let ^e (Fn Int (Block (Orelse (Call lookup "e") 0))))
   (Let
-    ^d:7
-    (Fn (Call throws Int Other:2) (Block (Fail (Call new NotFound:1 "d")))))
-  (Let ^e:8 (Fn Int (Block (Orelse (Call lookup:3 "e") 0))))
-  (Let
-    ^f:9
+    ^f
     (Fn
-      (Call throws Int Other:2)
-      (Block (Orelse (Call lookup:3 "f") (Fail (Call new Other:2))))))
+      (Call throws Int Other)
+      (Block (Orelse (Call lookup "f") (Fail (Call new Other))))))
   (Let
-    ^g:10
+    ^g
     (Fn
-      (Call throws Int Other:2)
+      (Call throws Int Other)
       (Block
         (Orelse
-          (Call lookup:3 "g")
+          (Call lookup "g")
           (Block
-            (Let ^x:17 (Call caught))
-            (Call (Call . console \log) (Call . x:17 \key))
-            (Fail (Call new Other:2)))))))
-  (Let ^h:11 (Fn Int (Block (Orelse (Block (Call lookup:3 "h")) 0)))))
-error 218..229: This call may fail with NotFound, but this function can't; handle it with orelse or catch, or declare `throws NotFound`
-error 247..270: This throw fails with NotFound, but this function can't; declare `throws NotFound`
-error 301..312: This call may fail with NotFound, but this function throws Other; handle it with orelse or catch, and throw an Other there if need be
-error 343..366: This throw fails with NotFound, but this function throws Other; throw an Other instead
+            (Let ^x (Call caught))
+            (Call (Call . console \log) (Call . x \key))
+            (Fail (Call new Other)))))))
+  (Let ^h (Fn Int (Block (Orelse (Block (Call lookup "h")) 0)))))
+error `lookup("a")`: This call may fail with NotFound, but this function can't; handle it with orelse or catch, or declare `throws NotFound`
+error `throw new NotFound("b")`: This throw fails with NotFound, but this function can't; declare `throws NotFound`
+error `lookup("c")`: This call may fail with NotFound, but this function throws Other; handle it with orelse or catch, and throw an Other there if need be
+error `throw new NotFound("d")`: This throw fails with NotFound, but this function throws Other; throw an Other instead
 
 === sealed error types
 sealed interface SignError extends Error {}
@@ -209,66 +204,63 @@ let code = parseSign("?") catch (e) { when (e) { is EmptyText -> 0; is BadSign -
 let narrow(text: String): Int throws BadSign { parseSign(text) }
 --- settled
 (Block
-  (Interface ^SignError:0 Error)
-  (Class ^EmptyText:1 SignError:0)
-  (Class ^BadSign:2 SignError:0 (Param ^text:11 String))
+  (Interface ^SignError Error)
+  (Class ^EmptyText SignError)
+  (Class ^BadSign SignError (Param ^text String))
   (Let
-    ^sign:3
+    ^sign
     (Fn
-      (Let ^text:12 String)
-      (Call throws Int BadSign:2)
+      (Let ^text~2 String)
+      (Call throws Int BadSign)
       (Block
         (Block
           (If
-            (Call == text:12 "+")
+            (Call == text~2 "+")
             1
             (If
-              (Call == text:12 "-")
+              (Call == text~2 "-")
               (Call - 1)
-              (Fail (Call new BadSign:2 text:12))))))))
+              (Fail (Call new BadSign text~2))))))))
   (Let
-    ^parseSign:4
+    ^parseSign
     (Fn
-      (Let ^text:13 String)
-      (Call throws Int SignError:0)
+      (Let ^text~3 String)
+      (Call throws Int SignError)
       (Block
         (If
-          (Call == text:13 "")
-          (Block (Fail (Call new EmptyText:1)) #void)
+          (Call == text~3 "")
+          (Block (Fail (Call new EmptyText)) #void)
           (Block))
-        (Call sign:3 text:13))))
+        (Call sign text~3))))
   (Let
-    ^describe:5
+    ^describe
     (Fn
-      (Let ^e:14 SignError:0)
+      (Let ^e SignError)
       String
       (Block
         (Block
           (If
-            (Call is e:14 EmptyText:1)
+            (Call is e EmptyText)
             "empty"
             (If
-              (Call is e:14 BadSign:2)
-              (Call cat "bad sign " (Call . e:14 \text))
+              (Call is e BadSign)
+              (Call cat "bad sign " (Call . e \text))
               (Block)))))))
   (Let
-    ^code:6
+    ^code
     (Orelse
-      (Call parseSign:4 "?")
+      (Call parseSign "?")
       (Block
-        (Let ^e:15 (Call caught))
+        (Let ^e~2 (Call caught))
         (Block
-          (If
-            (Call is e:15 EmptyText:1)
-            0
-            (If (Call is e:15 BadSign:2) 9 (Block)))))))
+          (If (Call is e~2 EmptyText) 0 (If (Call is e~2 BadSign) 9 (Block)))))))
   (Let
-    ^narrow:7
+    ^narrow
     (Fn
-      (Let ^text:16 String)
-      (Call throws Int BadSign:2)
-      (Block (Call parseSign:4 text:16)))))
-error 648..663: This call may fail with SignError, but this function throws BadSign; handle it with orelse or catch, and throw a BadSign there if need be
+      (Let ^text~4 String)
+      (Call throws Int BadSign)
+      (Block (Call parseSign text~4)))))
+error `parseSign(text)`: This call may fail with SignError, but this function throws BadSign; handle it with orelse or catch, and throw a BadSign there if need be
 
 === a catch binding has its operand's error type, the join of several
 sealed interface AppError extends Error {}
@@ -286,64 +278,64 @@ let d = lookup("a") catch (e) { do { sign(e.key) } catch (f) { console.log(f.tex
 let g = do { sign("x"); lookup("y"); "" } catch (e) { e.text };
 --- settled
 (Block
-  (Interface ^AppError:0 Error)
-  (Class ^NotFound:1 AppError:0 (Param ^key:15 String))
-  (Interface ^SignError:2 Error)
-  (Class ^EmptyText:3 SignError:2)
-  (Class ^BadSign:4 SignError:2 (Param ^text:19 String))
+  (Interface ^AppError Error)
+  (Class ^NotFound AppError (Param ^key String))
+  (Interface ^SignError Error)
+  (Class ^EmptyText SignError)
+  (Class ^BadSign SignError (Param ^text String))
   (Let
-    ^lookup:5
+    ^lookup
     (Fn
-      (Let ^key:20 String)
-      (Call throws Int NotFound:1)
-      (Block (Fail (Call new NotFound:1 key:20)))))
+      (Let ^key~2 String)
+      (Call throws Int NotFound)
+      (Block (Fail (Call new NotFound key~2)))))
   (Let
-    ^sign:6
+    ^sign
     (Fn
-      (Let ^text:21 String)
-      (Call throws Int BadSign:4)
-      (Block (Fail (Call new BadSign:4 text:21)))))
+      (Let ^text~2 String)
+      (Call throws Int BadSign)
+      (Block (Fail (Call new BadSign text~2)))))
   (Let
-    ^empty:7
-    (Fn (Call throws Int EmptyText:3) (Block (Fail (Call new EmptyText:3)))))
+    ^empty
+    (Fn (Call throws Int EmptyText) (Block (Fail (Call new EmptyText)))))
   (Let
-    ^a:8
-    (Call ? SignError:2)
+    ^a
+    (Call ? SignError)
     (Orelse
-      (Block (Call sign:6 "x") (Call empty:7) null)
-      (Block (Let ^e:22 (Call caught)) e:22)))
+      (Block (Call sign "x") (Call empty) null)
+      (Block (Let ^e (Call caught)) e)))
   (Let
-    ^b:9
-    (Call ? SignError:2)
+    ^b
+    (Call ? SignError)
     (Orelse
-      (Block (Call sign:6 "x") (Call lookup:5 "y") null)
-      (Block (Let ^e:23 (Call caught)) e:23)))
+      (Block (Call sign "x") (Call lookup "y") null)
+      (Block (Let ^e~2 (Call caught)) e~2)))
   (Let
-    ^c:10
+    ^c
     (Call ? Error)
     (Orelse
-      (Block (Call sign:6 "x") (Call lookup:5 "y") null)
-      (Block (Let ^e:24 (Call caught)) e:24)))
+      (Block (Call sign "x") (Call lookup "y") null)
+      (Block (Let ^e~3 (Call caught)) e~3)))
   (Let
-    ^d:11
+    ^d
     (Orelse
-      (Call lookup:5 "a")
+      (Call lookup "a")
       (Block
-        (Let ^e:25 (Call caught))
+        (Let ^e~4 (Call caught))
         (Orelse
-          (Block (Call sign:6 (Call . e:25 \key)))
+          (Block (Call sign (Call . e~4 \key)))
           (Block
-            (Let ^f:26 (Call caught))
-            (Call (Call . console \log) (Call . f:26 \text))
+            (Let ^f (Call caught))
+            (Call (Call . console \log) (Call . f \text))
             0)))))
   (Let
-    ^g:12
+    ^g
     (Orelse
-      (Block (Call sign:6 "x") (Call lookup:5 "y") "")
-      (Block (Let ^e:27 (Call caught)) (Call . e:27 \text))))
+      (Block (Call sign "x") (Call lookup "y") "")
+      (Block (Let ^e~5 (Call caught)) (Call . e~5 \text))))
   #void)
-error 528..579: Cannot assign to SignError? from Error?
-error 795..801: No member text in Error
+error `do { sign("x"); lookup("…ch (e) { e }`#1: Cannot assign to SignError? from Error?
+error `e.text`: No member text in Error
 log a
 Panicked: No member text in Error
 
@@ -366,75 +358,69 @@ viaRoot("y");
 let fieldless = new ParseError().text;
 --- settled
 (Block
-  (Interface ^AppError:0 Error)
-  (Class ^NotFound:1 AppError:0 (Param ^key:12 String))
-  (Let ^m:2 (Call new Map (Call list (Call new Pair "a" 1))))
+  (Interface ^AppError Error)
+  (Class ^NotFound AppError (Param ^key String))
+  (Let ^m (Call new Map (Call list (Call new Pair "a" 1))))
   (Let
-    ^lookup:3
+    ^lookup
     (Fn
-      (Let ^key:13 String)
-      (Call throws Int NotFound:1)
-      (Block (Fail (Call new NotFound:1 key:13)))))
+      (Let ^key~2 String)
+      (Call throws Int NotFound)
+      (Block (Fail (Call new NotFound key~2)))))
   (Let
-    ^viaRoot:4
-    (Fn
-      (Let ^k:14 String)
-      (Call throws Int CoreError)
-      (Block (Call [] m:2 k:14))))
+    ^viaRoot
+    (Fn (Let ^k String) (Call throws Int CoreError) (Block (Call [] m k))))
   (Let
-    ^own:5
+    ^own
     (Fn
-      (Let ^k:15 String)
+      (Let ^k~2 String)
       (Call throws Int MissingKey)
       (Block (Fail (Call new MissingKey)))))
   (Let
-    ^which:6
+    ^which
     (Fn
-      (Let ^k:16 String)
+      (Let ^k~3 String)
       String
       (Block
         (Orelse
+          (Block (Call lookup k~3) (Call (Call . (Call [] m k~3) \toString)))
           (Block
-            (Call lookup:3 k:16)
-            (Call (Call . (Call [] m:2 k:16) \toString)))
-          (Block
-            (Let ^e:17 (Call caught))
+            (Let ^e (Call caught))
             (Block
               (If
-                (Call is e:17 MissingKey)
+                (Call is e MissingKey)
                 "missing"
                 (If
-                  (Call is e:17 NotFound:1)
-                  (Call cat "not found " (Call . e:17 \key))
+                  (Call is e NotFound)
+                  (Call cat "not found " (Call . e \key))
                   "other"))))))))
   (Let
-    ^c:7
+    ^c
     (Call ? CoreError)
     (Orelse
-      (Block (Call viaRoot:4 "z") null)
-      (Block (Let ^e:18 (Call caught)) e:18)))
+      (Block (Call viaRoot "z") null)
+      (Block (Let ^e~2 (Call caught)) e~2)))
   (Let
-    ^n:8
-    (Call ? NotFound:1)
-    (Orelse
-      (Block (Call [] m:2 "z") null)
-      (Block (Let ^e:19 (Call caught)) e:19)))
+    ^n
+    (Call ? NotFound)
+    (Orelse (Block (Call [] m "z") null) (Block (Let ^e~3 (Call caught)) e~3)))
   (Call
     (Call . console \log)
     (Call
       cat
-      (Call which:6 "a")
+      (Call which "a")
       " "
-      (Call is c:7 MissingKey)
+      (Call is c MissingKey)
       " "
       (Orelse
-        (Call own:5 "q")
-        (Block (Let ^e:20 (Call caught)) (Call . e:20 \message)))))
-  (Call viaRoot:4 "y")
-  (Let ^fieldless:9 (Call . (Call new ParseError) \text))
+        (Call own "q")
+        (Block (Let ^e~4 (Call caught)) (Call . e~4 \message)))))
+  (Call viaRoot "y")
+  (Let ^fieldless (Call . (Call new ParseError) \text))
   #void)
-error 600..635: Cannot assign to NotFound? from MissingKey?
-error 754..775: No member text in ParseError
+error `do { m["z"]; null } catch (e) { e }`: Cannot assign to NotFound? from MissingKey?
+error `own("q") catch (e) { e.message }`: No member toString in AnyValue
+error `new ParseError().text`: No member text in ParseError
 log not found a true missing key
 Failed with MissingKey: missing key, at test.temper:5:48
 
@@ -459,41 +445,37 @@ let at(): Int throws Positioned { throw new At(4) }
 console.log((at() catch (e) { e.position }).toString());
 --- settled
 (Block
-  (Interface ^A1:0 Error)
-  (Interface ^A2:1 Error)
-  (Interface ^Positioned:2 Error (Get ^position:18 (Signature Int)))
-  (Interface ^Plain:3)
-  (Class ^Box:4 (TypeParam ^T:20) A1:0 (Param ^t:22 T:20))
-  (Interface ^Loose:5 Error)
-  (Interface ^Looser:6 A1:0)
-  (Interface ^Fine:7 A1:0)
-  (Class ^Both:8 A1:0 A2:1)
-  (Class ^One:9 A1:0 Plain:3)
-  (Class ^Deep:10 Fine:7 A2:1)
-  (Class ^Direct:11 Error)
-  (Interface ^Under:12 Error A1:0)
-  (Class ^At:13 Positioned:2 (Param ^position:32 Int))
-  (Let
-    ^at:14
-    (Fn (Call throws Int Positioned:2) (Block (Fail (Call new At:13 4)))))
+  (Interface ^A1 Error)
+  (Interface ^A2 Error)
+  (Interface ^Positioned Error (Get ^position (Signature Int)))
+  (Interface ^Plain)
+  (Class ^Box (TypeParam ^T) A1 (Param ^t T))
+  (Interface ^Loose Error)
+  (Interface ^Looser A1)
+  (Interface ^Fine A1)
+  (Class ^Both A1 A2)
+  (Class ^One A1 Plain)
+  (Class ^Deep Fine A2)
+  (Class ^Direct Error)
+  (Interface ^Under Error A1)
+  (Class ^At Positioned (Param ^position~2 Int))
+  (Let ^at (Fn (Call throws Int Positioned) (Block (Fail (Call new At 4)))))
   (Call
     (Call . console \log)
     (Call
       (Call
         .
-        (Orelse
-          (Call at:14)
-          (Block (Let ^e:33 (Call caught)) (Call . e:33 \position)))
+        (Orelse (Call at) (Block (Let ^e (Call caught)) (Call . e \position)))
         \toString)))
   #void)
-error 311..312: Cannot introduce type parameters in sealed subtype Box
-error 307..310: Error type Box can't have type parameters
-error 351..356: Interface Loose extends Error, so it must be sealed
-error 384..390: Interface Looser extends Error, so it must be sealed
-error 447..451: Both extends two error types, A1 and A2; an error type extends one
-error 507..511: Deep extends two error types, Fine and A2; an error type extends one
-error 538..544: Class Direct can't extend Error itself; declare a root to extend, a sealed interface that does, as `sealed interface MyError extends Error {}`
-error 579..584: Under extends two error types, Error and A1; an error type extends one
+error `T`#1: Cannot introduce type parameters in sealed subtype Box
+error `Box`: Error type Box can't have type parameters
+error `Loose`: Interface Loose extends Error, so it must be sealed
+error `Looser`: Interface Looser extends Error, so it must be sealed
+error `Both`: Both extends two error types, A1 and A2; an error type extends one
+error `Deep`: Deep extends two error types, Fine and A2; an error type extends one
+error `Direct`: Class Direct can't extend Error itself; declare a root to extend, a sealed interface that does, as `sealed interface MyError extends Error {}`
+error `Under`: Under extends two error types, Error and A1; an error type extends one
 log 4
 
 === error parameters solve to declared errors
@@ -502,75 +484,71 @@ class Oops() extends Problem {}
 sealed interface AppError extends Error {}
 class NotFound(public key: String) extends AppError {}
 let lookup(key: String): Int throws NotFound { throw new NotFound(key) }
-let apply<E extends Error>(f: fn (): Int throws E): Int throws E { try f() }
+let apply<E extends Error>(f: Supplier<Int, E>): Int throws E { try f() }
 let a(): Int throws NotFound { try apply(fn (): Int throws NotFound { try lookup("a") }) }
 let b(): Int throws NotFound { try apply { try lookup("b") } }
 let c(): Int { apply { 1 } }
 let d(): Int { apply { try lookup("d") } }
-let run(f: fn (): Int): Int { f() }
+let run(f: Supplier<Int>): Int { f() }
 let e(): Int { run { lookup("e") } }
-let runs(f: fn (): Int throws NotFound): Int throws NotFound { try f() }
+let runs(f: Supplier<Int, NotFound>): Int throws NotFound { try f() }
 let g(): Int throws NotFound { try runs { try lookup("g") } }
 let h(): Int throws NotFound { try runs { 1 } }
 let i(): Int throws NotFound { try runs { throw new Oops() } }
 --- settled
 (Block
-  (Interface ^Problem:0 Error)
-  (Class ^Oops:1 Problem:0)
-  (Interface ^AppError:2 Error)
-  (Class ^NotFound:3 AppError:2 (Param ^key:20 String))
+  (Interface ^Problem Error)
+  (Class ^Oops Problem)
+  (Interface ^AppError Error)
+  (Class ^NotFound AppError (Param ^key String))
   (Let
-    ^lookup:4
+    ^lookup
     (Fn
-      (Let ^key:21 String)
-      (Call throws Int NotFound:3)
-      (Block (Fail (Call new NotFound:3 key:21)))))
+      (Let ^key~2 String)
+      (Call throws Int NotFound)
+      (Block (Fail (Call new NotFound key~2)))))
   (Let
-    ^apply:5
+    ^apply
     (Fn
-      (TypeParam ^E:22 Error)
-      (Let ^f:23 (Call FnType (Call throws Int E:22)))
-      (Call throws Int E:22)
-      (Block (Call f:23))))
+      (TypeParam ^E Error)
+      (Let ^f (Call <> Supplier Int E))
+      (Call throws Int E)
+      (Block (Call f))))
   (Let
-    ^a:6
+    ^a
     (Fn
-      (Call throws Int NotFound:3)
+      (Call throws Int NotFound)
       (Block
-        (Call
-          apply:5
-          (Fn (Call throws Int NotFound:3) (Block (Call lookup:4 "a")))))))
+        (Call apply (Fn (Call throws Int NotFound) (Block (Call lookup "a")))))))
   (Let
-    ^b:7
+    ^b
     (Fn
-      (Call throws Int NotFound:3)
-      (Block (Call apply:5 (Fn (Block (Call lookup:4 "b")))))))
-  (Let ^c:8 (Fn Int (Block (Call apply:5 (Fn (Block 1))))))
-  (Let ^d:9 (Fn Int (Block (Call apply:5 (Fn (Block (Call lookup:4 "d")))))))
-  (Let ^run:10 (Fn (Let ^f:24 (Call FnType Int)) Int (Block (Call f:24))))
-  (Let ^e:11 (Fn Int (Block (Call run:10 (Fn (Block (Call lookup:4 "e")))))))
+      (Call throws Int NotFound)
+      (Block (Call apply (Fn (Block (Call lookup "b")))))))
+  (Let ^c (Fn Int (Block (Call apply (Fn (Block 1))))))
+  (Let ^d (Fn Int (Block (Call apply (Fn (Block (Call lookup "d")))))))
+  (Let ^run (Fn (Let ^f~2 (Call <> Supplier Int)) Int (Block (Call f~2))))
+  (Let ^e (Fn Int (Block (Call run (Fn (Block (Call lookup "e")))))))
   (Let
-    ^runs:12
+    ^runs
     (Fn
-      (Let ^f:25 (Call FnType (Call throws Int NotFound:3)))
-      (Call throws Int NotFound:3)
-      (Block (Call f:25))))
+      (Let ^f~3 (Call <> Supplier Int NotFound))
+      (Call throws Int NotFound)
+      (Block (Call f~3))))
   (Let
-    ^g:13
+    ^g
     (Fn
-      (Call throws Int NotFound:3)
-      (Block (Call runs:12 (Fn (Block (Call lookup:4 "g")))))))
+      (Call throws Int NotFound)
+      (Block (Call runs (Fn (Block (Call lookup "g")))))))
+  (Let ^h (Fn (Call throws Int NotFound) (Block (Call runs (Fn (Block 1))))))
   (Let
-    ^h:14
-    (Fn (Call throws Int NotFound:3) (Block (Call runs:12 (Fn (Block 1))))))
-  (Let
-    ^i:15
+    ^i
     (Fn
-      (Call throws Int NotFound:3)
-      (Block (Call runs:12 (Fn (Block (Fail (Call new Oops:1)))))))))
-error 520..545: This call may fail with NotFound, but this function can't; handle it with orelse or catch, or declare `throws NotFound`
-error 605..616: This call may fail with NotFound, but this function can't; handle it with orelse or catch, or declare `throws NotFound`
-error 846..862: This throw fails with Oops, but this function throws NotFound; throw a NotFound instead
+      (Call throws Int NotFound)
+      (Block (Call runs (Fn (Block (Fail (Call new Oops)))))))))
+error `apply { try lookup("d") }`: This call may fail with NotFound, but this function can't; handle it with orelse or catch, or declare `throws NotFound`
+error `lookup("e")`: This call may fail with NotFound, but this function can't; handle it with orelse or catch, or declare `throws NotFound`
+error `throw new Oops()`: This throw fails with Oops, but this function throws NotFound; throw a NotFound instead
 
 === an export's error type must be exported too
 // As any type in an exported signature (classes.cases, "exports that
@@ -586,7 +564,7 @@ export let seek(): Int throws Secret { throw new Told() }
 export let fine(): Int throws Shown { throw new Shown() }
 // An exported sealed error type may have unexported classes.
 export let sealedOnly(): Int throws AppError { throw new Hidden() }
-export let apply(f: fn (): Int throws Hidden): Int { f() orelse 0 }
+export let apply(f: Supplier<Int, Hidden>): Int { f() orelse 0 }
 export class Finder {
   public find(): Int throws Hidden { throw new Hidden() }
   private quiet(): Int throws Hidden { throw new Hidden() }
@@ -596,48 +574,41 @@ let local(): Int throws Hidden { throw new Hidden() }
 console.log("${find() orelse -1} ${local() orelse -2}");
 --- settled
 (Block
-  (Interface ^AppError:0 Error)
-  (Class ^Hidden:1 AppError:0)
-  (Interface ^Secret:2 Error)
-  (Class ^Told:3 Secret:2)
-  (Class ^Shown:4 AppError:0)
+  (Interface ^AppError Error)
+  (Class ^Hidden AppError)
+  (Interface ^Secret Error)
+  (Class ^Told Secret)
+  (Class ^Shown AppError)
+  (Let ^find (Fn (Call throws Int Hidden) (Block (Fail (Call new Hidden)))))
+  (Let ^seek (Fn (Call throws Int Secret) (Block (Fail (Call new Told)))))
+  (Let ^fine (Fn (Call throws Int Shown) (Block (Fail (Call new Shown)))))
   (Let
-    ^find:5
-    (Fn (Call throws Int Hidden:1) (Block (Fail (Call new Hidden:1)))))
-  (Let ^seek:6 (Fn (Call throws Int Secret:2) (Block (Fail (Call new Told:3)))))
-  (Let ^fine:7 (Fn (Call throws Int Shown:4) (Block (Fail (Call new Shown:4)))))
+    ^sealedOnly
+    (Fn (Call throws Int AppError) (Block (Fail (Call new Hidden)))))
   (Let
-    ^sealedOnly:8
-    (Fn (Call throws Int AppError:0) (Block (Fail (Call new Hidden:1)))))
-  (Let
-    ^apply:9
-    (Fn
-      (Let ^f:17 (Call FnType (Call throws Int Hidden:1)))
-      Int
-      (Block (Orelse (Call f:17) 0))))
+    ^apply
+    (Fn (Let ^f (Call <> Supplier Int Hidden)) Int (Block (Orelse (Call f) 0))))
   (Class
-    ^Finder:10
+    ^Finder
     (Method
-      ^find:19
-      (Fn (Call throws Int Hidden:1) (Block (Fail (Call new Hidden:1)))))
+      ^find~2
+      (Fn (Call throws Int Hidden) (Block (Fail (Call new Hidden)))))
     (Method private
-      ^quiet:20
-      (Fn (Call throws Int Hidden:1) (Block (Fail (Call new Hidden:1))))))
-  (Let
-    ^local:11
-    (Fn (Call throws Int Hidden:1) (Block (Fail (Call new Hidden:1)))))
+      ^quiet
+      (Fn (Call throws Int Hidden) (Block (Fail (Call new Hidden))))))
+  (Let ^local (Fn (Call throws Int Hidden) (Block (Fail (Call new Hidden)))))
   (Call
     (Call . console \log)
     (Call
       cat
-      (Orelse (Call find:5) (Call - 1))
+      (Orelse (Call find) (Call - 1))
       " "
-      (Orelse (Call local:11) (Call - 2))))
+      (Orelse (Call local) (Call - 2))))
   #void)
-error 421..427: Export depends publicly on non-exported symbol Hidden
-error 481..487: Export depends publicly on non-exported symbol Secret
-error 735..741: Export depends publicly on non-exported symbol Hidden
-error 815..821: Export depends publicly on non-exported symbol Hidden
+error `Hidden`#2: Export depends publicly on non-exported symbol Hidden
+error `Secret`#3: Export depends publicly on non-exported symbol Secret
+error `Hidden`#5: Export depends publicly on non-exported symbol Hidden
+error `Hidden`#6: Export depends publicly on non-exported symbol Hidden
 log -1 -2
 
 === errors are values
@@ -651,30 +622,27 @@ let again(p: NotFound): Int throws NotFound { throw p }
 console.log(problems.join(",") { p => p.key });
 --- settled
 (Block
-  (Interface ^AppError:0 Error)
-  (Class ^NotFound:1 AppError:0 (Param ^key:9 String))
+  (Interface ^AppError Error)
+  (Class ^NotFound AppError (Param ^key String))
   (Let
-    ^lookup:2
+    ^lookup
     (Fn
-      (Let ^key:10 String)
-      (Call throws Int NotFound:1)
-      (Block (Fail (Call new NotFound:1 key:10)))))
-  (Var ^kept:3 (Call new NotFound:1 "none"))
+      (Let ^key~2 String)
+      (Call throws Int NotFound)
+      (Block (Fail (Call new NotFound key~2)))))
+  (Var ^kept (Call new NotFound "none"))
   (Let
-    ^v:4
+    ^v
     (Orelse
-      (Call lookup:2 "k")
-      (Block (Let ^e:11 (Call caught)) (Assign kept:3 e:11) (Call - 1))))
-  (Let ^problems:5 (Call list (Call new NotFound:1 "x") kept:3))
+      (Call lookup "k")
+      (Block (Let ^e (Call caught)) (Assign kept e) (Call - 1))))
+  (Let ^problems (Call list (Call new NotFound "x") kept))
   (Let
-    ^again:6
-    (Fn (Let ^p:12 NotFound:1) (Call throws Int NotFound:1) (Block (Fail p:12))))
+    ^again
+    (Fn (Let ^p NotFound) (Call throws Int NotFound) (Block (Fail p))))
   (Call
     (Call . console \log)
-    (Call
-      (Call . problems:5 \join)
-      ","
-      (Fn (Let ^p:13) (Block (Call . p:13 \key)))))
+    (Call (Call . problems \join) "," (Fn (Let ^p~2) (Block (Call . p~2 \key)))))
   #void)
 log x,k
 
@@ -682,8 +650,8 @@ log x,k
 catch (e) { 1 };
 --- settled
 (Block (Error) #void)
-error 0..5: Expected an operand before `catch` (`catch` is reserved; as a name, write nym`catch`)
-error 0..15: Use of builtin catch is malformed
+error `catch`: Expected an operand before `catch` (`catch` is reserved; as a name, write nym`catch`)
+error `catch (e) { 1 }`: Use of builtin catch is malformed
 Panicked: Use of builtin catch is malformed
 
 === nym`try` and nym`catch` are names anywhere, and after a dot try and catch are members' names
@@ -700,47 +668,44 @@ let ns = [1, 2].map { nym`try` => nym`try` * 10 };
 console.log("${c.try} ${c.twice} ${new Pair<String>("p").catch()} ${g.try} ${pick(3)} ${nym`try`} ${ns.join(",") { n => n.toString() }}");
 --- settled
 (Block
+  (Class ^catch (Param ^try Int) (Get ^twice (Fn Int (Block (Call * try 2)))))
   (Class
-    ^catch:0
-    (Param ^try:10 Int)
-    (Get ^twice:11 (Fn Int (Block (Call * try:10 2)))))
-  (Class
-    ^Pair:1
-    (TypeParam ^try:12)
-    (Param ^first:14 try:12)
-    (Method ^catch:15 (Fn try:12 (Block first:14))))
-  (Interface ^Getter:2 (Get ^try:17 (Signature Int)))
-  (Class ^G:3 Getter:2 (Get ^try:19 (Fn Int (Block 7))))
-  (Let ^pick:4 (Fn (Let ^try:20 Int) Int (Block (Call + try:20 1))))
-  (Var ^try:5 4)
-  (Assign try:5 5)
-  (Let ^c:6 (Call new catch:0 2))
-  (Let ^g:7 Getter:2 (Call new G:3))
+    ^Pair
+    (TypeParam ^try~2)
+    (Param ^first try~2)
+    (Method ^catch~2 (Fn try~2 (Block first))))
+  (Interface ^Getter (Get ^try~3 (Signature Int)))
+  (Class ^G Getter (Get ^try~4 (Fn Int (Block 7))))
+  (Let ^pick (Fn (Let ^try~5 Int) Int (Block (Call + try~5 1))))
+  (Var ^try~6 4)
+  (Assign try~6 5)
+  (Let ^c (Call new catch 2))
+  (Let ^g Getter (Call new G))
   (Let
-    ^ns:8
+    ^ns
     (Call
       (Call . (Call list 1 2) \map)
-      (Fn (Let ^try:21) (Block (Call * try:21 10)))))
+      (Fn (Let ^try~7) (Block (Call * try~7 10)))))
   (Call
     (Call . console \log)
     (Call
       cat
-      (Call . c:6 \try)
+      (Call . c \try)
       " "
-      (Call . c:6 \twice)
+      (Call . c \twice)
       " "
-      (Call (Call . (Call new (Call <> Pair:1 String) "p") \catch))
+      (Call (Call . (Call new (Call <> Pair String) "p") \catch))
       " "
-      (Call . g:7 \try)
+      (Call . g \try)
       " "
-      (Call pick:4 3)
+      (Call pick 3)
       " "
-      try:5
+      try~6
       " "
       (Call
-        (Call . ns:8 \join)
+        (Call . ns \join)
         ","
-        (Fn (Let ^n:22) (Block (Call (Call . n:22 \toString)))))))
+        (Fn (Let ^n) (Block (Call (Call . n \toString)))))))
   #void)
 log 2 4 p 7 4 5 10,20
 
@@ -749,9 +714,9 @@ class P(public x: Int) {}
 let p: P = { try: 1 };
 catch = 4;
 --- settled
-(Block (Class ^P:0 (Param ^x:3 Int)) (Let ^p:1 P:0 (Error)) 4 #void)
-error 39..42: Expected an operand after `try` (`try` is reserved; as a name, write nym`try`)
-error 49..54: Expected an operand before `catch` (`catch` is reserved; as a name, write nym`catch`)
+(Block (Class ^P (Param ^x Int)) (Let ^p P (Error)) 4 #void)
+error `try`: Expected an operand after `try` (`try` is reserved; as a name, write nym`try`)
+error `catch`: Expected an operand before `catch` (`catch` is reserved; as a name, write nym`catch`)
 Panicked: Expected an operand after `try` (`try` is reserved; as a name, write nym`try`)
 
 === a reserved word as a name may still give more than one error
@@ -759,27 +724,27 @@ var try = 2;
 let f(try: Int): Int { 1 }
 --- settled
 (Block (Error) (Error))
-error 4..7: Expected an operand after `try` (`try` is reserved; as a name, write nym`try`)
-error 19..22: Expected an operand after `try` (`try` is reserved; as a name, write nym`try`)
-error 0..11: Expected a TopLevel here
-error 13..39: Function is malformed
+error `try`#1: Expected an operand after `try` (`try` is reserved; as a name, write nym`try`)
+error `try`#2: Expected an operand after `try` (`try` is reserved; as a name, write nym`try`)
+error `var try = 2`: Expected a TopLevel here
+error `let f(try: Int): Int { 1 }`: Function is malformed
 Panicked: Expected a TopLevel here
 
 === a block after a dot and try is a block lambda for a member named try
 class C {
-  public nym`try`(f: fn (): Int): Int { f() + 1 }
+  public nym`try`(f: Supplier<Int>): Int { f() + 1 }
 }
 console.log("${new C().try { 5 }}");
 --- settled
 (Block
   (Class
-    ^C:0
+    ^C
     (Method
-      ^try:2
-      (Fn (Let ^f:3 (Call FnType Int)) Int (Block (Call + (Call f:3) 1)))))
+      ^try
+      (Fn (Let ^f (Call <> Supplier Int)) Int (Block (Call + (Call f) 1)))))
   (Call
     (Call . console \log)
-    (Call cat (Call (Call . (Call new C:0) \try) (Fn (Block 5)))))
+    (Call cat (Call (Call . (Call new C) \try) (Fn (Block 5)))))
   #void)
 log 6
 
@@ -809,56 +774,43 @@ let e: Error = new Expired(1);
 console.log("${s.message}; ${e.message}");
 --- settled
 (Block
-  (Interface ^AppError:0 Error)
-  (Class ^NotFound:1 AppError:0 (Param ^key:13 String))
-  (Class ^EmptyText:2 AppError:0)
+  (Interface ^AppError Error)
+  (Class ^NotFound AppError (Param ^key String))
+  (Class ^EmptyText AppError)
+  (Class ^HTTPFailure AppError (Param ^code Int) (Param ^retry Boolean))
   (Class
-    ^HTTPFailure:3
-    AppError:0
-    (Param ^code:16 Int)
-    (Param ^retry:17 Boolean))
+    ^Range
+    AppError
+    (Param ^low Int)
+    (Param ^high Float64)
+    (Param private ^secret String)
+    (Let ^note (Call ? String) null)
+    (Get ^hasSecret (Fn Boolean (Block (Call ! (Call . secret \isEmpty))))))
   (Class
-    ^Range:4
-    AppError:0
-    (Param ^low:19 Int)
-    (Param ^high:20 Float64)
-    (Param private ^secret:21 String)
-    (Let ^note:22 (Call ? String) null)
-    (Get
-      ^hasSecret:23
-      (Fn Boolean (Block (Call ! (Call . secret:21 \isEmpty))))))
+    ^Expired
+    AppError
+    (Param ^days Int)
+    (Get ^message (Fn String (Block (Call cat "expired " days " days ago")))))
   (Class
-    ^Expired:5
-    AppError:0
-    (Param ^days:25 Int)
-    (Get
-      ^message:26
-      (Fn String (Block (Call cat "expired " days:25 " days ago")))))
-  (Class
-    ^Wrapped:6
-    AppError:0
-    (Param ^inner:28 NotFound:1)
-    (Param ^all:29 (Call <> List Int)))
-  (Interface ^SignError:7 Error)
-  (Class ^BadSign:8 SignError:7 (Param ^text:32 String))
-  (Call (Call . console \log) (Call . (Call new NotFound:1 "y") \message))
-  (Call (Call . console \log) (Call . (Call new EmptyText:2) \message))
+    ^Wrapped
+    AppError
+    (Param ^inner NotFound)
+    (Param ^all (Call <> List Int)))
+  (Interface ^SignError Error)
+  (Class ^BadSign SignError (Param ^text String))
+  (Call (Call . console \log) (Call . (Call new NotFound "y") \message))
+  (Call (Call . console \log) (Call . (Call new EmptyText) \message))
+  (Call (Call . console \log) (Call . (Call new HTTPFailure 503 true) \message))
+  (Call (Call . console \log) (Call . (Call new Range 1 2.5 "s") \message))
+  (Call (Call . console \log) (Call . (Call new Expired 3) \message))
   (Call
     (Call . console \log)
-    (Call . (Call new HTTPFailure:3 503 true) \message))
-  (Call (Call . console \log) (Call . (Call new Range:4 1 2.5 "s") \message))
-  (Call (Call . console \log) (Call . (Call new Expired:5 3) \message))
+    (Call . (Call new Wrapped (Call new NotFound "z") (Call list 1)) \message))
+  (Let ^s SignError (Call new BadSign "?"))
+  (Let ^e Error (Call new Expired 1))
   (Call
     (Call . console \log)
-    (Call
-      .
-      (Call new Wrapped:6 (Call new NotFound:1 "z") (Call list 1))
-      \message))
-  (Let ^s:9 SignError:7 (Call new BadSign:8 "?"))
-  (Let ^e:10 Error (Call new Expired:5 1))
-  (Call
-    (Call . console \log)
-    (Call cat (Call . s:9 \message) "; " (Call . e:10 \message)))
+    (Call cat (Call . s \message) "; " (Call . e \message)))
   #void)
 log not found (key: y)
 log empty text
@@ -890,82 +842,77 @@ got() catch (e) { console.log(show(e)); 0 };
 console.log(show(new NotFound("new")));
 --- settled
 (Block
-  (Interface ^AppError:0 Error)
-  (Class ^NotFound:1 AppError:0 (Param ^key:10 String))
-  (Class ^LookupFailed:2 AppError:0 (Param ^name:12 String))
+  (Interface ^AppError Error)
+  (Class ^NotFound AppError (Param ^key String))
+  (Class ^LookupFailed AppError (Param ^name String))
   (Let
-    ^lookup:3
+    ^lookup
     (Fn
-      (Let ^key:13 String)
-      (Call throws Int NotFound:1)
-      (Block (Fail (Call new NotFound:1 key:13)))))
+      (Let ^key~2 String)
+      (Call throws Int NotFound)
+      (Block (Fail (Call new NotFound key~2)))))
   (Let
-    ^setting:4
+    ^setting
     (Fn
-      (Let ^name:14 String)
-      (Call throws Int LookupFailed:2)
+      (Let ^name~2 String)
+      (Call throws Int LookupFailed)
+      (Block
+        (Orelse (Call lookup name~2) (Fail (Call new LookupFailed name~2))))))
+  (Let
+    ^parsed
+    (Fn
+      (Let ^text String)
+      (Call throws Int LookupFailed)
       (Block
         (Orelse
-          (Call lookup:3 name:14)
-          (Fail (Call new LookupFailed:2 name:14))))))
+          (Call (Call . text \toInt32))
+          (Fail (Call new LookupFailed text))))))
   (Let
-    ^parsed:5
-    (Fn
-      (Let ^text:15 String)
-      (Call throws Int LookupFailed:2)
-      (Block
-        (Orelse
-          (Call (Call . text:15 \toInt32))
-          (Fail (Call new LookupFailed:2 text:15))))))
-  (Let
-    ^got:6
+    ^got
     (Fn
       (Call throws Int MissingKey)
       (Block
         (Orelse
-          (Call lookup:3 "s")
+          (Call lookup "s")
           (Call
             (Call . (Call new (Call <> Map String Int) (Call list)) \get)
             "t")))))
   (Let
-    ^show:7
+    ^show
     (Fn
-      (Let ^e:16 Error)
+      (Let ^e Error)
       String
       (Block
         (Call
           cat
-          (Call . e:16 \message)
+          (Call . e \message)
           " <- "
           (Block
             (Let
-              ^subject#17
+              ^subject#1
               (Block
-                (Let ^subject#18 (Call . e:16 \cause))
-                (If
-                  (Call == subject#18 #null)
-                  #null
-                  (Call . subject#18 \message))))
-            (If (Call == subject#17 #null) "nothing" subject#17))))))
+                (Let ^subject#2 (Call . e \cause))
+                (If (Call == subject#2 #null) #null (Call . subject#2 \message))))
+            (If (Call == subject#1 #null) "nothing" subject#1))))))
   (Orelse
-    (Call setting:4 "port")
+    (Call setting "port")
     (Block
-      (Let ^e:19 (Call caught))
-      (Call (Call . console \log) (Call show:7 e:19))
+      (Let ^e~2 (Call caught))
+      (Call (Call . console \log) (Call show e~2))
       0))
   (Orelse
-    (Call parsed:5 "x")
+    (Call parsed "x")
     (Block
-      (Let ^e:20 (Call caught))
-      (Call (Call . console \log) (Call show:7 e:20))
+      (Let ^e~3 (Call caught))
+      (Call (Call . console \log) (Call show e~3))
       0))
   (Orelse
-    (Call got:6)
+    (Call got)
     (Block
-      (Let ^e:21 (Call caught))
-      (Call (Call . console \log) (Call show:7 e:21))
+      (Let ^e~4 (Call caught))
+      (Call (Call . console \log) (Call show e~4))
       0))
-  (Call (Call . console \log) (Call show:7 (Call new NotFound:1 "new")))
+  (Call (Call . console \log) (Call show (Call new NotFound "new")))
   #void)
 log lookup failed (name: port) <- not found (key: port)
 log lookup failed (name: x) <- invalid Int32
@@ -987,29 +934,25 @@ setting("port");
 console.log("after");
 --- settled
 (Block
-  (Interface ^AppError:0 Error)
-  (Class ^NotFound:1 AppError:0 (Param ^key:7 String))
-  (Class ^LookupFailed:2 AppError:0 (Param ^name:9 String))
+  (Interface ^AppError Error)
+  (Class ^NotFound AppError (Param ^key String))
+  (Class ^LookupFailed AppError (Param ^name String))
   (Let
-    ^lookup:3
+    ^lookup
     (Fn
-      (Let ^key:10 String)
-      (Call throws Int NotFound:1)
+      (Let ^key~2 String)
+      (Call throws Int NotFound)
       (Block
-        (Orelse
-          (Call (Call . key:10 \toInt32))
-          (Fail (Call new NotFound:1 key:10))))))
+        (Orelse (Call (Call . key~2 \toInt32)) (Fail (Call new NotFound key~2))))))
   (Let
-    ^setting:4
+    ^setting
     (Fn
-      (Let ^name:11 String)
-      (Call throws Int LookupFailed:2)
+      (Let ^name~2 String)
+      (Call throws Int LookupFailed)
       (Block
-        (Orelse
-          (Call lookup:3 name:11)
-          (Fail (Call new LookupFailed:2 name:11))))))
+        (Orelse (Call lookup name~2) (Fail (Call new LookupFailed name~2))))))
   (Call (Call . console \log) "before")
-  (Call setting:4 "port")
+  (Call setting "port")
   (Call (Call . console \log) "after")
   #void)
 log before
@@ -1030,23 +973,20 @@ let r = risky(2) orelse -1;
 console.log("after ${r}");
 --- settled
 (Block
-  (Interface ^AppError:0 Error)
-  (Class ^NotFound:1 AppError:0 (Param ^key:6 String))
+  (Interface ^AppError Error)
+  (Class ^NotFound AppError (Param ^key String))
   (Let
-    ^risky:2
+    ^risky
     (Fn
-      (Let ^n:7 Int)
-      (Call throws Int NotFound:1)
+      (Let ^n Int)
+      (Call throws Int NotFound)
       (Block
-        (If (Call > n:7 1) (Block (Call panic)) (Block))
-        (If
-          (Call > n:7 0)
-          (Block (Fail (Call new NotFound:1 "n")) #void)
-          (Block))
-        n:7)))
-  (Call (Call . console \log) (Call cat (Orelse (Call risky:2 1) (Call - 1))))
-  (Let ^r:3 (Orelse (Call risky:2 2) (Call - 1)))
-  (Call (Call . console \log) (Call cat "after " r:3))
+        (If (Call > n 1) (Block (Call panic)) (Block))
+        (If (Call > n 0) (Block (Fail (Call new NotFound "n")) #void) (Block))
+        n)))
+  (Call (Call . console \log) (Call cat (Orelse (Call risky 1) (Call - 1))))
+  (Let ^r (Orelse (Call risky 2) (Call - 1)))
+  (Call (Call . console \log) (Call cat "after " r))
   #void)
 log -1
 Panicked: panic()
@@ -1058,15 +998,15 @@ let lookup(key: String): Int throws NotFound { throw new NotFound(key) }
 lookup("q") orelse panic();
 --- settled
 (Block
-  (Interface ^AppError:0 Error)
-  (Class ^NotFound:1 AppError:0 (Param ^key:5 String))
+  (Interface ^AppError Error)
+  (Class ^NotFound AppError (Param ^key String))
   (Let
-    ^lookup:2
+    ^lookup
     (Fn
-      (Let ^key:6 String)
-      (Call throws Int NotFound:1)
-      (Block (Fail (Call new NotFound:1 key:6)))))
-  (Orelse (Call lookup:2 "q") (Call panic))
+      (Let ^key~2 String)
+      (Call throws Int NotFound)
+      (Block (Fail (Call new NotFound key~2)))))
+  (Orelse (Call lookup "q") (Call panic))
   #void)
 Panicked: panic(), caused by NotFound: not found (key: q), at test.temper:3:48
 
@@ -1082,24 +1022,39 @@ let k(): Int { if (false) { return g() orelse 2; } 1 }
 console.log(k().toString());
 --- settled
 (Block
-  (Interface ^AppError:0 Error)
-  (Class ^Bad:1 AppError:0)
-  (Let ^g:2 (Fn (Call throws Int Bad:1) (Block (Fail (Call new Bad:1)))))
+  (Interface ^AppError Error)
+  (Class ^Bad AppError)
+  (Let ^g (Fn (Call throws Int Bad) (Block (Fail (Call new Bad)))))
   (Let
-    ^f:3
-    (Fn Int (Block (If false (Block (Return @260 (Call g:2)) #void) (Block)) 1)))
-  (Let ^h:4 (Fn Int (Block (If true (Block 1) (Block (Call g:2))))))
-  (Let
-    ^k:5
+    ^f
     (Fn
       Int
       (Block
-        (If false (Block (Return @352 (Orelse (Call g:2) 2)) #void) (Block))
+        (If
+          false
+          (Block
+            (Return @`let f(): Int { if (false…n g(); } 1 }` (Call g))
+            #void)
+          (Block))
         1)))
-  (Call (Call . console \log) (Call (Call . (Call k:5) \toString)))
+  (Let ^h (Fn Int (Block (If true (Block 1) (Block (Call g))))))
+  (Let
+    ^k
+    (Fn
+      Int
+      (Block
+        (If
+          false
+          (Block
+            (Return @`let k(): Int { if (false…lse 2; } 1 }`
+              (Orelse (Call g) 2))
+            #void)
+          (Block))
+        1)))
+  (Call (Call . console \log) (Call (Call . (Call k) \toString)))
   #void)
-error 295..298: This call may fail with Bad, but this function can't; handle it with orelse or catch, or declare `throws Bad`
-error 344..347: This call may fail with Bad, but this function can't; handle it with orelse or catch, or declare `throws Bad`
+error `g()`#2: This call may fail with Bad, but this function can't; handle it with orelse or catch, or declare `throws Bad`
+error `g()`#3: This call may fail with Bad, but this function can't; handle it with orelse or catch, or declare `throws Bad`
 log 1
 
 === an error's message is a String, and its cause is the runtime's
@@ -1118,31 +1073,28 @@ console.log(new Said("said").message);
 console.log(new Told().message);
 --- settled
 (Block
-  (Interface ^AppError:0 Error)
-  (Class ^Caused:1 AppError:0 (Param ^cause:10 String))
-  (Class ^Numbered:2 AppError:0 (Param ^message:12 Int))
-  (Class
-    ^Maybe:3
-    AppError:0
-    (Get ^message:14 (Fn (Call ? String) (Block null))))
-  (Class ^Own:4 AppError:0 (Get ^cause:16 (Fn (Call ? Error) (Block null))))
-  (Class ^Hidden:5 AppError:0 (Param private ^cause:18 Int))
-  (Class ^Said:6 AppError:0 (Param ^message:20 String))
-  (Class ^Told:7 AppError:0 (Get ^message:22 (Fn String (Block "told"))))
-  (Call (Call . console \log) (Call . (Call new Said:6 "said") \message))
-  (Call (Call . console \log) (Call . (Call new Told:7) \message))
+  (Interface ^AppError Error)
+  (Class ^Caused AppError (Param ^cause String))
+  (Class ^Numbered AppError (Param ^message Int))
+  (Class ^Maybe AppError (Get ^message~2 (Fn (Call ? String) (Block null))))
+  (Class ^Own AppError (Get ^cause~2 (Fn (Call ? Error) (Block null))))
+  (Class ^Hidden AppError (Param private ^cause~3 Int))
+  (Class ^Said AppError (Param ^message~3 String))
+  (Class ^Told AppError (Get ^message~4 (Fn String (Block "told"))))
+  (Call (Call . console \log) (Call . (Call new Said "said") \message))
+  (Call (Call . console \log) (Call . (Call new Told) \message))
   #void)
-error 258..271: Caused can't declare cause; an error's cause is set only where it's thrown in a handler
-error 315..327: Numbered's message must be a String, as a field or a getter
-error 387..418: Maybe's message must be a String, as a field or a getter
-error 457..485: Own can't declare cause; an error's cause is set only where it's thrown in a handler
-error 509..519: Hidden can't declare cause; an error's cause is set only where it's thrown in a handler
+error `cause: String`: Caused can't declare cause; an error's cause is set only where it's thrown in a handler
+error `message: Int`: Numbered's message must be a String, as a field or a getter
+error `get message(): String? { null }`: Maybe's message must be a String, as a field or a getter
+error `get cause(): Error? { null }`: Own can't declare cause; an error's cause is set only where it's thrown in a handler
+error `cause: Int`: Hidden can't declare cause; an error's cause is set only where it's thrown in a handler
 log said
 log told
 
 === an error parameter is bound by Error where it follows throws
 // RFC 164: a type parameter used after `throws` in its declaration, as
-// `E` in `fn (): Int throws E`, is an error parameter, bound by
+// `E` in `Supplier<Int, E>`, is an error parameter, bound by
 // `Error` without saying so, so generic code may pass it on. A `@fun`
 // interface's and a class's alike. What isn't an error can't bind it
 // (s1). A type parameter not after `throws` is bound by `AnyValue` as
@@ -1150,7 +1102,7 @@ log told
 sealed interface AppError extends Error {}
 class Missing(public key: String) extends AppError {}
 let find(key: String): Int throws Missing { throw new Missing(key) }
-let again<E>(f: fn (): Int throws E): Int throws E {
+let again<E>(f: Supplier<Int, E>): Int throws E {
   console.log("again");
   try f()
 }
@@ -1165,48 +1117,48 @@ console.log("${again { try find("a") } orelse -1}");
 console.log("${run(fn (): Int throws Missing { try find("c") }) orelse -3} ${new Holder<Missing>(fn (): Int throws Missing { 4 }).get() orelse -4}");
 --- settled
 (Block
-  (Interface ^AppError:0 Error)
-  (Class ^Missing:1 AppError:0 (Param ^key:11 String))
+  (Interface ^AppError Error)
+  (Class ^Missing AppError (Param ^key String))
   (Let
-    ^find:2
+    ^find
     (Fn
-      (Let ^key:12 String)
-      (Call throws Int Missing:1)
-      (Block (Fail (Call new Missing:1 key:12)))))
+      (Let ^key~2 String)
+      (Call throws Int Missing)
+      (Block (Fail (Call new Missing key~2)))))
   (Let
-    ^again:3
+    ^again
     (Fn
-      (TypeParam ^E:13)
-      (Let ^f:14 (Call FnType (Call throws Int E:13)))
-      (Call throws Int E:13)
-      (Block (Call (Call . console \log) "again") (Call f:14))))
+      (TypeParam ^E)
+      (Let ^f (Call <> Supplier Int E))
+      (Call throws Int E)
+      (Block (Call (Call . console \log) "again") (Call f))))
   (Interface
-    ^Thunk:4
-    (TypeParam ^E:15)
-    (Method ^apply:17 (Signature (Call throws Int E:15))))
+    ^Thunk
+    (TypeParam ^E~2)
+    (Method ^apply (Signature (Call throws Int E~2))))
   (Let
-    ^run:5
+    ^run
     (Fn
-      (TypeParam ^E:18)
-      (Let ^t:19 (Call <> Thunk:4 E:18))
-      (Call throws Int E:18)
-      (Block (Call t:19))))
+      (TypeParam ^E~3)
+      (Let ^t (Call <> Thunk E~3))
+      (Call throws Int E~3)
+      (Block (Call t))))
   (Class
-    ^Holder:6
-    (TypeParam ^E:20)
-    (Param ^t:22 (Call <> Thunk:4 E:20))
-    (Method ^get:23 (Fn (Call throws Int E:20) (Block (Call t:22)))))
-  (Let ^s1:7 (Fn Int (Block (Call again:3 \typeArg String (Fn (Block 1))))))
-  (Let ^v1:8 (Fn (TypeParam ^T:24) (Let ^x:25 T:24) Int (Block (Fail x:25))))
+    ^Holder
+    (TypeParam ^E~4)
+    (Param ^t~2 (Call <> Thunk E~4))
+    (Method ^get (Fn (Call throws Int E~4) (Block (Call t~2)))))
+  (Let ^s1 (Fn Int (Block (Call again \typeArg String (Fn (Block 1))))))
+  (Let ^v1 (Fn (TypeParam ^T) (Let ^x T) Int (Block (Fail x))))
   (Call
     (Call . console \log)
-    (Call cat (Orelse (Call again:3 (Fn (Block (Call find:2 "a")))) (Call - 1))))
+    (Call cat (Orelse (Call again (Fn (Block (Call find "a")))) (Call - 1))))
   (Call
     (Call . console \log)
     (Call
       cat
       (Orelse
-        (Call run:5 (Fn (Call throws Int Missing:1) (Block (Call find:2 "c"))))
+        (Call run (Fn (Call throws Int Missing) (Block (Call find "c"))))
         (Call - 3))
       " "
       (Orelse
@@ -1215,13 +1167,13 @@ console.log("${run(fn (): Int throws Missing { try find("c") }) orelse -3} ${new
             .
             (Call
               new
-              (Call <> Holder:6 Missing:1)
-              (Fn (Call throws Int Missing:1) (Block 4)))
+              (Call <> Holder Missing)
+              (Fn (Call throws Int Missing) (Block 4)))
             \get))
         (Call - 4))))
   #void)
-error 808..827: Type formal <E extends Error> cannot bind to String which does not fit upper bounds [Error]
-error 859..860: Expected subtype of Error, but got T
+error `again<String> { 1 }`: Type formal <E extends Error> cannot bind to String which does not fit upper bounds [Error]
+error `x`#2: Expected subtype of Error, but got T
 log again
 log -1
 log -3 4
@@ -1244,166 +1196,170 @@ log -3 4
 sealed interface AppError extends Error {}
 class Missing(public key: String) extends AppError {}
 let find(key: String): Int throws Missing { throw new Missing(key) }
-let h1<E>(f: fn (): Int throws E): Int { f() orelse -1 }
-let h2<E>(f: fn (): Int throws E): Int { f() catch (e) { -2 } }
-let h3<E>(f: fn (): Int throws E): Int { do { f(); 3 } catch (e) { -3 } }
-let h4<E>(f: fn (): Int throws E): Int { (f() + find("a")) orelse -4 }
+let h1<E>(f: Supplier<Int, E>): Int { f() orelse -1 }
+let h2<E>(f: Supplier<Int, E>): Int { f() catch (e) { -2 } }
+let h3<E>(f: Supplier<Int, E>): Int { do { f(); 3 } catch (e) { -3 } }
+let h4<E>(f: Supplier<Int, E>): Int { (f() + find("a")) orelse -4 }
 @fun interface Thunk<E>(): Int throws E;
 class Holder<E extends Error>(public t: Thunk<E>) {
   public get(): Int { t() orelse -5 }
 }
-let apply<E>(f: fn (): Int throws E): Int throws E { try f() }
-let h6<E>(f: fn (): Int throws E): Int { apply(f) orelse -6 }
-let p1<E>(f: fn (): Int throws E): Int throws E { try apply(f) }
+let apply<E>(f: Supplier<Int, E>): Int throws E { try f() }
+let h6<E>(f: Supplier<Int, E>): Int { apply(f) orelse -6 }
+let p1<E>(f: Supplier<Int, E>): Int throws E { try apply(f) }
 let k1(): Int { apply { try find("k") } orelse -7 }
-let generated<T>(make: fn (): Generator<T>): Generator<T> { make() }
-let g1<E>(f: fn (): Int throws E): Generator<Int> {
+let generated<T>(make: Supplier<Generator<T>>): Generator<T> { make() }
+let g1<E>(f: Supplier<Int, E>): Generator<Int> {
   generated { (): GeneratorResult<Int> throws E extends GeneratorFn =>
     yield try f();
   }
 }
-let h7<E>(f: fn (): Int throws E): Int { f() orelse panic() }
-let h8<E>(f: fn (): Int throws E): Int { while (true) { f() orelse break; } 8 }
-let h9<E>(f: fn (): Int throws E): fn (): Int { fn (): Int { f() orelse -9 } }
-let h10<E>(f: fn (): Int throws E): Void {
+let h7<E>(f: Supplier<Int, E>): Int { f() orelse panic() }
+let h8<E>(f: Supplier<Int, E>): Int { while (true) { f() orelse break; } 8 }
+let h9<E>(f: Supplier<Int, E>): Supplier<Int> { fn (): Int { f() orelse -9 } }
+let h10<E>(f: Supplier<Int, E>): Void {
   async { (): GeneratorResult<Empty> extends GeneratorFn => f() orelse void; }
 }
 class Runner {
-  public run<E>(f: fn (): Int throws E): Int { f() orelse -11 }
+  public run<E>(f: Supplier<Int, E>): Int { f() orelse -11 }
 }
-let h12<E extends AppError>(f: fn (): Int throws E): Int { f() orelse -12 }
-let g2<E>(f: fn (): Int throws E): Void {
+let h12<E extends AppError>(f: Supplier<Int, E>): Int { f() orelse -12 }
+let g2<E>(f: Supplier<Int, E>): Void {
   async { (): GeneratorResult<Empty> throws E extends GeneratorFn => try f(); }
 }
 console.log("${h1 { try find("a") }} ${h4 { 1 }} ${p1 { 8 }} ${k1()}");
 --- settled
 (Block
-  (Interface ^AppError:0 Error)
-  (Class ^Missing:1 AppError:0 (Param ^key:24 String))
+  (Interface ^AppError Error)
+  (Class ^Missing AppError (Param ^key String))
   (Let
-    ^find:2
+    ^find
     (Fn
-      (Let ^key:25 String)
-      (Call throws Int Missing:1)
-      (Block (Fail (Call new Missing:1 key:25)))))
+      (Let ^key~2 String)
+      (Call throws Int Missing)
+      (Block (Fail (Call new Missing key~2)))))
   (Let
-    ^h1:3
+    ^h1
     (Fn
-      (TypeParam ^E:26)
-      (Let ^f:27 (Call FnType (Call throws Int E:26)))
+      (TypeParam ^E)
+      (Let ^f (Call <> Supplier Int E))
       Int
-      (Block (Orelse (Call f:27) (Call - 1)))))
+      (Block (Orelse (Call f) (Call - 1)))))
   (Let
-    ^h2:4
+    ^h2
     (Fn
-      (TypeParam ^E:28)
-      (Let ^f:29 (Call FnType (Call throws Int E:28)))
+      (TypeParam ^E~2)
+      (Let ^f~2 (Call <> Supplier Int E~2))
       Int
-      (Block (Orelse (Call f:29) (Block (Let ^e:30 (Call caught)) (Call - 2))))))
+      (Block (Orelse (Call f~2) (Block (Let ^e (Call caught)) (Call - 2))))))
   (Let
-    ^h3:5
+    ^h3
     (Fn
-      (TypeParam ^E:31)
-      (Let ^f:32 (Call FnType (Call throws Int E:31)))
+      (TypeParam ^E~3)
+      (Let ^f~3 (Call <> Supplier Int E~3))
       Int
       (Block
         (Orelse
-          (Block (Call f:32) 3)
-          (Block (Let ^e:33 (Call caught)) (Call - 3))))))
+          (Block (Call f~3) 3)
+          (Block (Let ^e~2 (Call caught)) (Call - 3))))))
   (Let
-    ^h4:6
+    ^h4
     (Fn
-      (TypeParam ^E:34)
-      (Let ^f:35 (Call FnType (Call throws Int E:34)))
+      (TypeParam ^E~4)
+      (Let ^f~4 (Call <> Supplier Int E~4))
       Int
-      (Block (Orelse (Call + (Call f:35) (Call find:2 "a")) (Call - 4)))))
+      (Block (Orelse (Call + (Call f~4) (Call find "a")) (Call - 4)))))
   (Interface
-    ^Thunk:7
-    (TypeParam ^E:36)
-    (Method ^apply:38 (Signature (Call throws Int E:36))))
+    ^Thunk
+    (TypeParam ^E~5)
+    (Method ^apply (Signature (Call throws Int E~5))))
   (Class
-    ^Holder:8
-    (TypeParam ^E:39 Error)
-    (Param ^t:41 (Call <> Thunk:7 E:39))
-    (Method ^get:42 (Fn Int (Block (Orelse (Call t:41) (Call - 5))))))
+    ^Holder
+    (TypeParam ^E~6 Error)
+    (Param ^t (Call <> Thunk E~6))
+    (Method ^get (Fn Int (Block (Orelse (Call t) (Call - 5))))))
   (Let
-    ^apply:9
+    ^apply~2
     (Fn
-      (TypeParam ^E:43)
-      (Let ^f:44 (Call FnType (Call throws Int E:43)))
-      (Call throws Int E:43)
-      (Block (Call f:44))))
+      (TypeParam ^E~7)
+      (Let ^f~5 (Call <> Supplier Int E~7))
+      (Call throws Int E~7)
+      (Block (Call f~5))))
   (Let
-    ^h6:10
+    ^h6
     (Fn
-      (TypeParam ^E:45)
-      (Let ^f:46 (Call FnType (Call throws Int E:45)))
+      (TypeParam ^E~8)
+      (Let ^f~6 (Call <> Supplier Int E~8))
       Int
-      (Block (Orelse (Call apply:9 f:46) (Call - 6)))))
+      (Block (Orelse (Call apply~2 f~6) (Call - 6)))))
   (Let
-    ^p1:11
+    ^p1
     (Fn
-      (TypeParam ^E:47)
-      (Let ^f:48 (Call FnType (Call throws Int E:47)))
-      (Call throws Int E:47)
-      (Block (Call apply:9 f:48))))
+      (TypeParam ^E~9)
+      (Let ^f~7 (Call <> Supplier Int E~9))
+      (Call throws Int E~9)
+      (Block (Call apply~2 f~7))))
   (Let
-    ^k1:12
+    ^k1
     (Fn
       Int
-      (Block (Orelse (Call apply:9 (Fn (Block (Call find:2 "k")))) (Call - 7)))))
+      (Block (Orelse (Call apply~2 (Fn (Block (Call find "k")))) (Call - 7)))))
   (Let
-    ^generated:13
+    ^generated
     (Fn
-      (TypeParam ^T:49)
-      (Let ^make:50 (Call FnType (Call <> Generator T:49)))
-      (Call <> Generator T:49)
-      (Block (Call make:50))))
+      (TypeParam ^T)
+      (Let ^make (Call <> Supplier (Call <> Generator T)))
+      (Call <> Generator T)
+      (Block (Call make))))
   (Let
-    ^g1:14
+    ^g1
     (Fn
-      (TypeParam ^E:51)
-      (Let ^f:52 (Call FnType (Call throws Int E:51)))
+      (TypeParam ^E~10)
+      (Let ^f~8 (Call <> Supplier Int E~10))
       (Call <> Generator Int)
       (Block
         (Call
-          generated:13
+          generated
           (Fn
-            (Call throws (Call <> GeneratorResult Int) E:51)
+            (Call throws (Call <> GeneratorResult Int) E~10)
             GeneratorFn
-            (Block (Yield @1869 (Call f:52)) #void))))))
+            (Block
+              (Yield @`{ (): GeneratorResult<In…try f();\n  }` (Call f~8))
+              #void))))))
   (Let
-    ^h7:15
+    ^h7
     (Fn
-      (TypeParam ^E:53)
-      (Let ^f:54 (Call FnType (Call throws Int E:53)))
+      (TypeParam ^E~11)
+      (Let ^f~9 (Call <> Supplier Int E~11))
       Int
-      (Block (Orelse (Call f:54) (Call panic)))))
+      (Block (Orelse (Call f~9) (Call panic)))))
   (Let
-    ^h8:16
+    ^h8
     (Fn
-      (TypeParam ^E:55)
-      (Let ^f:56 (Call FnType (Call throws Int E:55)))
+      (TypeParam ^E~12)
+      (Let ^f~10 (Call <> Supplier Int E~12))
       Int
       (Block
         (Loop
           (If
             true
-            (Block (Orelse (Call f:56) (Break @2056)) #void)
-            (Break @2056)))
+            (Block
+              (Orelse (Call f~10) (Break @`while (true) { f() orelse break; }`))
+              #void)
+            (Break @`while (true) { f() orelse break; }`)))
         8)))
   (Let
-    ^h9:17
+    ^h9
     (Fn
-      (TypeParam ^E:57)
-      (Let ^f:58 (Call FnType (Call throws Int E:57)))
-      (Call FnType Int)
-      (Block (Fn Int (Block (Orelse (Call f:58) (Call - 9)))))))
+      (TypeParam ^E~13)
+      (Let ^f~11 (Call <> Supplier Int E~13))
+      (Call <> Supplier Int)
+      (Block (Fn Int (Block (Orelse (Call f~11) (Call - 9)))))))
   (Let
-    ^h10:18
+    ^h10
     (Fn
-      (TypeParam ^E:59)
-      (Let ^f:60 (Call FnType (Call throws Int E:59)))
+      (TypeParam ^E~14)
+      (Let ^f~12 (Call <> Supplier Int E~14))
       Void
       (Block
         (Call
@@ -1411,62 +1367,63 @@ console.log("${h1 { try find("a") }} ${h4 { 1 }} ${p1 { 8 }} ${k1()}");
           (Fn
             (Call <> GeneratorResult Empty)
             GeneratorFn
-            (Block (Orelse (Call f:60) void) #void))))))
+            (Block (Orelse (Call f~12) void) #void))))))
   (Class
-    ^Runner:19
+    ^Runner
     (Method
-      ^run:62
+      ^run
       (Fn
-        (TypeParam ^E:63)
-        (Let ^f:64 (Call FnType (Call throws Int E:63)))
+        (TypeParam ^E~15)
+        (Let ^f~13 (Call <> Supplier Int E~15))
         Int
-        (Block (Orelse (Call f:64) (Call - 11))))))
+        (Block (Orelse (Call f~13) (Call - 11))))))
   (Let
-    ^h12:20
+    ^h12
     (Fn
-      (TypeParam ^E:65 AppError:0)
-      (Let ^f:66 (Call FnType (Call throws Int E:65)))
+      (TypeParam ^E~16 AppError)
+      (Let ^f~14 (Call <> Supplier Int E~16))
       Int
-      (Block (Orelse (Call f:66) (Call - 12)))))
+      (Block (Orelse (Call f~14) (Call - 12)))))
   (Let
-    ^g2:21
+    ^g2
     (Fn
-      (TypeParam ^E:67)
-      (Let ^f:68 (Call FnType (Call throws Int E:67)))
+      (TypeParam ^E~17)
+      (Let ^f~15 (Call <> Supplier Int E~17))
       Void
       (Block
         (Call
           async
           (Fn
-            (Call throws (Call <> GeneratorResult Empty) E:67)
+            (Call throws (Call <> GeneratorResult Empty) E~17)
             GeneratorFn
-            (Block (Call f:68) #void))))))
+            (Block (Call f~15) #void))))))
   (Call
     (Call . console \log)
     (Call
       cat
-      (Call h1:3 (Fn (Block (Call find:2 "a"))))
+      (Call h1 (Fn (Block (Call find "a"))))
       " "
-      (Call h4:6 (Fn (Block 1)))
+      (Call h4 (Fn (Block 1)))
       " "
-      (Call p1:11 (Fn (Block 8)))
+      (Call p1 (Fn (Block 8)))
       " "
-      (Call k1:12)))
+      (Call k1)))
   #void)
-error 1136..1139: Can't handle generic error type E yet; declare `throws E` and let it pass
-error 1193..1196: Can't handle generic error type E yet; declare `throws E` and let it pass
-error 1262..1265: Can't handle generic error type E yet; declare `throws E` and let it pass
-error 1332..1335: Can't handle generic error type E yet; declare `throws E` and let it pass
-error 1476..1479: Can't handle generic error type E yet; declare `throws E` and let it pass
-error 1598..1606: Can't handle generic error type E yet; declare `throws E` and let it pass
-error 1938..1945: A generator can't throw generic error type E yet, as its `next()` wraps only known types
-error 1994..1997: Can't handle generic error type E yet; declare `throws E` and let it pass
-error 2071..2074: Can't handle generic error type E yet; declare `throws E` and let it pass
-error 2156..2159: Can't handle generic error type E yet; declare `throws E` and let it pass
-error 2277..2280: Can't handle generic error type E yet; declare `throws E` and let it pass
-error 2360..2363: Can't handle generic error type E yet; declare `throws E` and let it pass
-error 2438..2441: Can't handle generic error type E yet; declare `throws E` and let it pass
-error 2566..2573: A generator can't throw generic error type E yet, as its `next()` wraps only known types
+error `f()`#1: Can't handle generic error type E yet; declare `throws E` and let it pass
+error `f()`#2: Can't handle generic error type E yet; declare `throws E` and let it pass
+error `f()`#3: Can't handle generic error type E yet; declare `throws E` and let it pass
+error `f()`#4: Can't handle generic error type E yet; declare `throws E` and let it pass
+error `t()`: Can't handle generic error type E yet; declare `throws E` and let it pass
+error `apply(f)`#1: Type formal <E extends Error> cannot bind to E which does not fit upper bounds [Error]
+error `apply(f)`#1: Can't handle generic error type E yet; declare `throws E` and let it pass
+error `try f()`#2: A generator can't throw generic error type E yet, as its `next()` wraps only known types
+error `f()`#7: Can't handle generic error type E yet; declare `throws E` and let it pass
+error `f()`#8: Can't handle generic error type E yet; declare `throws E` and let it pass
+error `f()`#9: Can't handle generic error type E yet; declare `throws E` and let it pass
+error `f()`#10: Can't handle generic error type E yet; declare `throws E` and let it pass
+error `f()`#11: Can't handle generic error type E yet; declare `throws E` and let it pass
+error `f()`#12: Can't handle generic error type E yet; declare `throws E` and let it pass
+error `try f()`#3: A generator can't throw generic error type E yet, as its `next()` wraps only known types
 Panicked: Can't handle generic error type E yet; declare `throws E` and let it pass
 
 === a handler can't take Error itself
@@ -1477,36 +1434,37 @@ sealed interface AppError extends Error {}
 class Missing(public key: String) extends AppError {}
 let find(key: String): Int throws Missing { throw new Missing(key) }
 let r1(e: Error): Int { do { throw e } orelse 0 }
-let both<E>(a: fn (String): Int throws E, b: fn (String): Int throws E): Int throws E { try a("k") + try b("k") }
-let r2<E>(f: fn (String): Int throws E): Int { both(f, find) orelse 0 }
+let both<E>(a: Mapper<String, Int, E>, b: Mapper<String, Int, E>): Int throws E { try a("k") + try b("k") }
+let r2<E>(f: Mapper<String, Int, E>): Int { both(f, find) orelse 0 }
 --- settled
 (Block
-  (Interface ^AppError:0 Error)
-  (Class ^Missing:1 AppError:0 (Param ^key:8 String))
+  (Interface ^AppError Error)
+  (Class ^Missing AppError (Param ^key String))
   (Let
-    ^find:2
+    ^find
     (Fn
-      (Let ^key:9 String)
-      (Call throws Int Missing:1)
-      (Block (Fail (Call new Missing:1 key:9)))))
-  (Let ^r1:3 (Fn (Let ^e:10 Error) Int (Block (Orelse (Block (Fail e:10)) 0))))
+      (Let ^key~2 String)
+      (Call throws Int Missing)
+      (Block (Fail (Call new Missing key~2)))))
+  (Let ^r1 (Fn (Let ^e Error) Int (Block (Orelse (Block (Fail e)) 0))))
   (Let
-    ^both:4
+    ^both
     (Fn
-      (TypeParam ^E:11)
-      (Let ^a:12 (Call FnType String (Call throws Int E:11)))
-      (Let ^b:13 (Call FnType String (Call throws Int E:11)))
-      (Call throws Int E:11)
-      (Block (Call + (Call a:12 "k") (Call b:13 "k")))))
+      (TypeParam ^E)
+      (Let ^a (Call <> Mapper String Int E))
+      (Let ^b (Call <> Mapper String Int E))
+      (Call throws Int E)
+      (Block (Call + (Call a "k") (Call b "k")))))
   (Let
-    ^r2:5
+    ^r2
     (Fn
-      (TypeParam ^E:14)
-      (Let ^f:15 (Call FnType String (Call throws Int E:14)))
+      (TypeParam ^E~2)
+      (Let ^f (Call <> Mapper String Int E~2))
       Int
-      (Block (Orelse (Call both:4 f:15 find:2) 0)))))
-error 389..396: Can't handle Error itself, as a handler checks the types it catches; throw an error of a declared type
-error 571..584: Can't handle Error itself, as a handler checks the types it catches; throw an error of a declared type
+      (Block (Orelse (Call both f find) 0)))))
+error `throw e`: Can't handle Error itself, as a handler checks the types it catches; throw an error of a declared type
+error `f`#2: Actual arguments do not match signature: <E extends Error>(Mapper<String, Int32, E>, Mapper<String, Int32, E>) -> Int32 throws E expected [Mapper<String, Int32, Error>, Mapper<String, Int32, Error>], but got [Mapper<String, Int32, E>, Mapper<String, Int32, Error>]
+error `both(f, find)`: Can't handle Error itself, as a handler checks the types it catches; throw an error of a declared type
 
 === an error parameter solved two ways is their join
 // Two arguments that fail differently solve one error parameter as
@@ -1531,7 +1489,7 @@ let check(key: String): Int throws Bad {
   1
 }
 let other(key: String): Int throws Other { throw new Other() }
-let both<E>(a: fn (String): Int throws E, b: fn (String): Int throws E, key: String): Int throws E {
+let both<E>(a: Mapper<String, Int, E>, b: Mapper<String, Int, E>, key: String): Int throws E {
   try a(key) + try b(key)
 }
 let j1(key: String): Int throws AppError { try both(find, check, key) }
@@ -1551,163 +1509,155 @@ console.log("${j1("one")} ${j1("two") orelse -5} ${j3("two")} ${j3("one")} ${j5(
 console.log("${mapped(["one", "2"]).length} ${mapped(["one", "x"]).length} ${which("two")} ${which("one")} ${rethrown("two")}");
 --- settled
 (Block
-  (Interface ^AppError:0 Error)
-  (Class ^Missing:1 AppError:0 (Param ^key:20 String))
-  (Class ^Bad:2 AppError:0 (Param ^why:22 String))
-  (Interface ^OtherError:3 Error)
-  (Class ^Other:4 OtherError:3)
+  (Interface ^AppError Error)
+  (Class ^Missing AppError (Param ^key String))
+  (Class ^Bad AppError (Param ^why String))
+  (Interface ^OtherError Error)
+  (Class ^Other OtherError)
   (Let
-    ^find:5
+    ^find
     (Fn
-      (Let ^key:25 String)
-      (Call throws Int Missing:1)
+      (Let ^key~2 String)
+      (Call throws Int Missing)
       (Block
         (If
-          (Call != key:25 "one")
-          (Block (Fail (Call new Missing:1 key:25)))
+          (Call != key~2 "one")
+          (Block (Fail (Call new Missing key~2)))
           (Block))
         1)))
   (Let
-    ^check:6
+    ^check
     (Fn
-      (Let ^key:26 String)
-      (Call throws Int Bad:2)
+      (Let ^key~3 String)
+      (Call throws Int Bad)
       (Block
-        (If
-          (Call != key:26 "one")
-          (Block (Fail (Call new Bad:2 key:26)))
-          (Block))
+        (If (Call != key~3 "one") (Block (Fail (Call new Bad key~3))) (Block))
         1)))
   (Let
-    ^other:7
+    ^other
     (Fn
-      (Let ^key:27 String)
-      (Call throws Int Other:4)
-      (Block (Fail (Call new Other:4)))))
+      (Let ^key~4 String)
+      (Call throws Int Other)
+      (Block (Fail (Call new Other)))))
   (Let
-    ^both:8
+    ^both
     (Fn
-      (TypeParam ^E:28)
-      (Let ^a:29 (Call FnType String (Call throws Int E:28)))
-      (Let ^b:30 (Call FnType String (Call throws Int E:28)))
-      (Let ^key:31 String)
-      (Call throws Int E:28)
-      (Block (Call + (Call a:29 key:31) (Call b:30 key:31)))))
+      (TypeParam ^E)
+      (Let ^a (Call <> Mapper String Int E))
+      (Let ^b (Call <> Mapper String Int E))
+      (Let ^key~5 String)
+      (Call throws Int E)
+      (Block (Call + (Call a key~5) (Call b key~5)))))
   (Let
-    ^j1:9
+    ^j1
     (Fn
-      (Let ^key:32 String)
-      (Call throws Int AppError:0)
-      (Block (Call both:8 find:5 check:6 key:32))))
+      (Let ^key~6 String)
+      (Call throws Int AppError)
+      (Block (Call both find check key~6))))
   (Let
-    ^j2:10
+    ^j2
     (Fn
-      (Let ^key:33 String)
-      (Call throws Int Missing:1)
-      (Block (Call both:8 find:5 check:6 key:33))))
+      (Let ^key~7 String)
+      (Call throws Int Missing)
+      (Block (Call both find check key~7))))
   (Let
-    ^j3:11
+    ^j3
     (Fn
-      (Let ^key:34 String)
+      (Let ^key~8 String)
       Int
       (Block
         (Orelse
-          (Call both:8 find:5 other:7 key:34)
+          (Call both find other key~8)
           (Block
-            (Let ^e:35 (Call caught))
-            (Block (If (Call is e:35 Missing:1) (Call - 1) (Call - 2))))))))
+            (Let ^e (Call caught))
+            (Block (If (Call is e Missing) (Call - 1) (Call - 2))))))))
+  (Let ^j4 (Fn (Let ^key~9 String) Int (Block (Call both find other key~9))))
   (Let
-    ^j4:12
-    (Fn (Let ^key:36 String) Int (Block (Call both:8 find:5 other:7 key:36))))
-  (Let
-    ^j5:13
+    ^j5
     (Fn
-      (Let ^key:37 String)
+      (Let ^key~10 String)
       Int
       (Block
         (Orelse
-          (Call both:8 find:5 (Fn (Let ^k:38 String) Int (Block 2)) key:37)
+          (Call both find (Fn (Let ^k String) Int (Block 2)) key~10)
           (Call - 3)))))
   (Let
-    ^j6:14
+    ^j6
     (Fn
-      (Let ^key:39 String)
-      (Call throws Int Missing:1)
-      (Block (Call both:8 find:5 other:7 key:39))))
+      (Let ^key~11 String)
+      (Call throws Int Missing)
+      (Block (Call both find other key~11))))
   (Let
-    ^mapped:15
+    ^mapped
     (Fn
-      (Let ^ks:40 (Call <> List String))
+      (Let ^ks (Call <> List String))
       (Call <> List Int)
       (Block
         (Orelse
           (Call
-            (Call . ks:40 \map)
+            (Call . ks \map)
             (Fn
-              (Let ^k:41)
+              (Let ^k~2)
               (Block
                 (If
-                  (Call == k:41 "one")
-                  (Block (Call find:5 k:41))
-                  (Block (Call (Call . k:41 \toInt32)))))))
+                  (Call == k~2 "one")
+                  (Block (Call find k~2))
+                  (Block (Call (Call . k~2 \toInt32)))))))
           (Call list)))))
   (Let
-    ^which:16
+    ^which
     (Fn
-      (Let ^key:42 String)
+      (Let ^key~12 String)
       String
       (Block
         (Orelse
-          (Call (Call . (Call both:8 check:6 other:7 key:42) \toString))
+          (Call (Call . (Call both check other key~12) \toString))
           (Block
-            (Let ^e:43 (Call caught))
+            (Let ^e~2 (Call caught))
             (Block
-              (If
-                (Call is e:43 Bad:2)
-                "bad"
-                (If (Call is e:43 Other:4) "other" "?"))))))))
+              (If (Call is e~2 Bad) "bad" (If (Call is e~2 Other) "other" "?"))))))))
   (Let
-    ^rethrown:17
+    ^rethrown
     (Fn
-      (Let ^key:44 String)
+      (Let ^key~13 String)
       Int
       (Block
         (Orelse
           (Block
             (Orelse
-              (Call both:8 find:5 other:7 key:44)
-              (Block (Let ^e:45 (Call caught)) (Fail e:45))))
+              (Call both find other key~13)
+              (Block (Let ^e~3 (Call caught)) (Fail e~3))))
           (Call - 4)))))
   (Call
     (Call . console \log)
     (Call
       cat
-      (Call j1:9 "one")
+      (Call j1 "one")
       " "
-      (Orelse (Call j1:9 "two") (Call - 5))
+      (Orelse (Call j1 "two") (Call - 5))
       " "
-      (Call j3:11 "two")
+      (Call j3 "two")
       " "
-      (Call j3:11 "one")
+      (Call j3 "one")
       " "
-      (Call j5:13 "one")))
+      (Call j5 "one")))
   (Call
     (Call . console \log)
     (Call
       cat
-      (Call . (Call mapped:15 (Call list "one" "2")) \length)
+      (Call . (Call mapped (Call list "one" "2")) \length)
       " "
-      (Call . (Call mapped:15 (Call list "one" "x")) \length)
+      (Call . (Call mapped (Call list "one" "x")) \length)
       " "
-      (Call which:16 "two")
+      (Call which "two")
       " "
-      (Call which:16 "one")
+      (Call which "one")
       " "
-      (Call rethrown:17 "two")))
+      (Call rethrown "two")))
   #void)
-error 1231..1253: This call may fail with AppError, but this function throws Missing; handle it with orelse or catch, and throw a Missing there if need be
-error 1391..1413: Cannot throw errors of several libraries, AppError and OtherError, from a function, which throws one type; handle them with orelse or catch, and throw one of its own there if need be
-error 1540..1562: Cannot throw errors of several libraries, AppError and OtherError, from a function, which throws one type; handle them with orelse or catch, and throw one of its own there if need be
+error `both(find, check, key)`#2: This call may fail with AppError, but this function throws Missing; handle it with orelse or catch, and throw a Missing there if need be
+error `both(find, other, key)`#2: Cannot throw errors of several libraries, AppError and OtherError, from a function, which throws one type; handle them with orelse or catch, and throw one of its own there if need be
+error `both(find, other, key)`#3: Cannot throw errors of several libraries, AppError and OtherError, from a function, which throws one type; handle them with orelse or catch, and throw one of its own there if need be
 log 2 -5 -1 -2 3
 log 2 0 bad other -4
 
@@ -1751,182 +1701,171 @@ codes() orelse console.log("codes failed");
 entries() orelse console.log("entries failed");
 --- settled
 (Block
-  (Interface ^AppError:0 Error)
-  (Class ^Missing:1 AppError:0 (Param ^key:17 String))
+  (Interface ^AppError Error)
+  (Class ^Missing AppError (Param ^key String))
   (Let
-    ^find:2
+    ^find
     (Fn
-      (Let ^key:18 String)
-      (Call throws Int Missing:1)
+      (Let ^key~2 String)
+      (Call throws Int Missing)
       (Block
-        (If
-          (Call == key:18 "x")
-          (Block (Fail (Call new Missing:1 key:18)))
-          (Block))
-        (If (Call == key:18 "a") (Block 1) (Block 2)))))
-  (Let ^ks:3 (Call list "a" "bb" "x"))
+        (If (Call == key~2 "x") (Block (Fail (Call new Missing key~2))) (Block))
+        (If (Call == key~2 "a") (Block 1) (Block 2)))))
+  (Let ^ks (Call list "a" "bb" "x"))
   (Let
-    ^filtered:4
+    ^filtered
     (Fn
-      (Call throws (Call <> List String) Missing:1)
+      (Call throws (Call <> List String) Missing)
       (Block
         (Call
-          (Call . ks:3 \filter)
-          (Fn (Let ^k:19) (Block (Call > (Call find:2 k:19) 1)))))))
+          (Call . ks \filter)
+          (Fn (Let ^k) (Block (Call > (Call find k) 1)))))))
   (Let
-    ^reduced:5
+    ^reduced
     (Fn
-      (Call throws String Missing:1)
+      (Call throws String Missing)
       (Block
         (Call
-          (Call . ks:3 \reduce)
+          (Call . ks \reduce)
           (Fn
-            (Let ^a:20)
-            (Let ^b:21)
+            (Let ^a)
+            (Let ^b)
             (Block
-              (If
-                (Call > (Call find:2 b:21) 0)
-                (Block (Call cat a:20 b:21))
-                (Block a:20))))))))
+              (If (Call > (Call find b) 0) (Block (Call cat a b)) (Block a))))))))
   (Let
-    ^reducedFrom:6
+    ^reducedFrom
     (Fn
-      (Call throws Int Missing:1)
+      (Call throws Int Missing)
       (Block
         (Call
-          (Call . ks:3 \reduceFrom)
+          (Call . ks \reduceFrom)
           0
-          (Fn (Let ^n:22) (Let ^k:23) (Block (Call + n:22 (Call find:2 k:23))))))))
+          (Fn (Let ^n) (Let ^k~2) (Block (Call + n (Call find k~2))))))))
   (Let
-    ^joined:7
+    ^joined
     (Fn
-      (Call throws String Missing:1)
+      (Call throws String Missing)
       (Block
         (Call
-          (Call . ks:3 \join)
+          (Call . ks \join)
           "+"
-          (Fn (Let ^k:24) (Block (Call (Call . (Call find:2 k:24) \toString))))))))
+          (Fn (Let ^k~3) (Block (Call (Call . (Call find k~3) \toString))))))))
   (Let
-    ^sorted:8
+    ^sorted
     (Fn
-      (Call throws (Call <> List String) Missing:1)
+      (Call throws (Call <> List String) Missing)
       (Block
         (Call
-          (Call . ks:3 \sorted)
+          (Call . ks \sorted)
           (Fn
-            (Let ^a:25)
-            (Let ^b:26)
-            (Block (Call - (Call find:2 a:25) (Call find:2 b:26))))))))
+            (Let ^a~2)
+            (Let ^b~2)
+            (Block (Call - (Call find a~2) (Call find b~2))))))))
   (Let
-    ^sortedSafe:9
+    ^sortedSafe
     (Fn
       (Call <> List Int)
       (Block
         (Call
           (Call . (Call list 2 1) \sorted)
-          (Fn (Let ^a:27) (Let ^b:28) (Block (Call - a:27 b:28)))))))
+          (Fn (Let ^a~3) (Let ^b~3) (Block (Call - a~3 b~3)))))))
   (Let
-    ^sortedHere:10
+    ^sortedHere
     (Fn
-      (Call throws Void Missing:1)
+      (Call throws Void Missing)
       (Block
-        (Let ^b:29 (Call new (Call <> ListBuilder String)))
-        (Call (Call . b:29 \addAll) ks:3)
+        (Let ^b~4 (Call new (Call <> ListBuilder String)))
+        (Call (Call . b~4 \addAll) ks)
         (Call
-          (Call . b:29 \sort)
-          (Fn
-            (Let ^x:30)
-            (Let ^y:31)
-            (Block (Call - (Call find:2 y:31) (Call find:2 x:30))))))))
+          (Call . b~4 \sort)
+          (Fn (Let ^x) (Let ^y) (Block (Call - (Call find y) (Call find x))))))))
   (Let
-    ^each:11
+    ^each
     (Fn
-      (Call throws Void Missing:1)
+      (Call throws Void Missing)
       (Block
         (Call
-          (Call . ks:3 \forEach)
+          (Call . ks \forEach)
           (Fn
-            (Let ^k:32)
+            (Let ^k~4)
             (Block
-              (Call (Call . console \log) (Call cat "each " (Call find:2 k:32)))
+              (Call (Call . console \log) (Call cat "each " (Call find k~4)))
               #void))))))
   (Let
-    ^codes:12
+    ^codes
     (Fn
-      (Call throws Void Missing:1)
+      (Call throws Void Missing)
       (Block
         (Call
           (Call . "ab" \forEach)
           (Fn
-            (Let ^c:33)
+            (Let ^c)
             (Block
               (Call
                 (Call . console \log)
                 (Call
                   cat
                   "code "
-                  (Call find:2 (If (Call == c:33 97) (Block "a") (Block "x")))))
+                  (Call find (If (Call == c 97) (Block "a") (Block "x")))))
               #void))))))
   (Let
-    ^entries:13
+    ^entries
     (Fn
-      (Call throws (Call <> List Int) Missing:1)
+      (Call throws (Call <> List Int) Missing)
       (Block
         (Let
-          ^m:34
+          ^m
           (Call new Map (Call list (Call new Pair "a" 1) (Call new Pair "x" 2))))
         (Call
-          (Call . m:34 \forEach)
+          (Call . m \forEach)
           (Fn
-            (Let ^k:35)
-            (Let ^v:36)
+            (Let ^k~5)
+            (Let ^v)
             (Block
-              (Call (Call . console \log) (Call cat "entry " k:35 " " v:36))
+              (Call (Call . console \log) (Call cat "entry " k~5 " " v))
               #void)))
         (Call
-          (Call . m:34 \toListWith)
-          (Fn (Let ^k:37) (Let ^v:38) (Block (Call + (Call find:2 k:37) v:38)))))))
+          (Call . m \toListWith)
+          (Fn (Let ^k~6) (Let ^v~2) (Block (Call + (Call find k~6) v~2)))))))
   (Let
-    ^safe:14
+    ^safe
     (Fn
       String
       (Block
         (Call
           (Call
             .
-            (Call
-              (Call . ks:3 \filter)
-              (Fn (Let ^k:39) (Block (Call != k:39 "x"))))
+            (Call (Call . ks \filter) (Fn (Let ^k~7) (Block (Call != k~7 "x"))))
             \join)
           ","
-          (Fn (Let ^k:40) (Block k:40))))))
+          (Fn (Let ^k~8) (Block k~8))))))
   (Call
     (Call . console \log)
     (Call
       cat
-      (Orelse (Call . (Call filtered:4) \length) (Call - 1))
+      (Orelse (Call . (Call filtered) \length) (Call - 1))
       " "
-      (Orelse (Call reduced:5) "r")
+      (Orelse (Call reduced) "r")
       " "
-      (Orelse (Call reducedFrom:6) (Call - 2))
+      (Orelse (Call reducedFrom) (Call - 2))
       " "
-      (Orelse (Call joined:7) "j")))
+      (Orelse (Call joined) "j")))
   (Call
     (Call . console \log)
     (Call
       cat
-      (Orelse (Call . (Call sorted:8) \length) (Call - 3))
+      (Orelse (Call . (Call sorted) \length) (Call - 3))
       " "
       (Call
-        (Call . (Call sortedSafe:9) \join)
+        (Call . (Call sortedSafe) \join)
         ","
-        (Fn (Let ^k:41) (Block (Call (Call . k:41 \toString)))))
+        (Fn (Let ^k~9) (Block (Call (Call . k~9 \toString)))))
       " "
-      (Call safe:14)))
-  (Orelse (Call sortedHere:10) (Call (Call . console \log) "sort failed"))
-  (Orelse (Call each:11) (Call (Call . console \log) "each failed"))
-  (Orelse (Call codes:12) (Call (Call . console \log) "codes failed"))
-  (Orelse (Call entries:13) (Call (Call . console \log) "entries failed"))
+      (Call safe)))
+  (Orelse (Call sortedHere) (Call (Call . console \log) "sort failed"))
+  (Orelse (Call each) (Call (Call . console \log) "each failed"))
+  (Orelse (Call codes) (Call (Call . console \log) "codes failed"))
+  (Orelse (Call entries) (Call (Call . console \log) "entries failed"))
   #void)
 log -1 r -2 j
 log -3 1,2 a,bb
@@ -1950,7 +1889,7 @@ log entries failed
 // inner generator's.
 sealed interface GenError extends Error {}
 class TooBig(public n: Int) extends GenError {}
-let make(body: fn (Int): Generator<Int>): Generator<Int> { body(3) }
+let make(body: Mapper<Int, Generator<Int>>): Generator<Int> { body(3) }
 let g = make { (limit: Int): GeneratorResult<Int> throws TooBig extends GeneratorFn =>
   var i = 1;
   while (true) {
@@ -1973,7 +1912,7 @@ let show(g: Generator<Int>): String {
   }
 }
 for (var n = 0; n < 5; n += 1) { console.log(show(g)); }
-let safe(body: fn (): SafeGenerator<Int>): SafeGenerator<Int> { body() }
+let safe(body: Supplier<SafeGenerator<Int>>): SafeGenerator<Int> { body() }
 let s = safe { (): GeneratorResult<Int> extends GeneratorFn => yield 7; };
 let first(g: SafeGenerator<Int>): Boolean { g.nextSafe() is ValueResult<Int> }
 console.log("${first(s)} ${show(s)}");
@@ -1992,118 +1931,116 @@ let t = twice(make { (limit: Int): GeneratorResult<Int> throws TooBig extends Ge
 for (var n = 0; n < 3; n += 1) { console.log(show(t)); }
 --- settled
 (Block
-  (Interface ^GenError:0 Error)
-  (Class ^TooBig:1 GenError:0 (Param ^n:12 Int))
+  (Interface ^GenError Error)
+  (Class ^TooBig GenError (Param ^n Int))
   (Let
-    ^make:2
+    ^make
     (Fn
-      (Let ^body:13 (Call FnType Int (Call <> Generator Int)))
+      (Let ^body (Call <> Mapper Int (Call <> Generator Int)))
       (Call <> Generator Int)
-      (Block (Call body:13 3))))
+      (Block (Call body 3))))
   (Let
-    ^g:3
+    ^g
     (Call
-      make:2
+      make
       (Fn
-        (Let ^limit:14 Int)
-        (Call throws (Call <> GeneratorResult Int) TooBig:1)
+        (Let ^limit Int)
+        (Call throws (Call <> GeneratorResult Int) TooBig)
         GeneratorFn
         (Block
-          (Var ^i:15 1)
+          (Var ^i 1)
           (Loop
             (If
               true
               (Block
                 (If
-                  (Call > i:15 limit:14)
-                  (Block (Fail (Call new TooBig:1 i:15)) #void)
+                  (Call > i limit)
+                  (Block (Fail (Call new TooBig i)) #void)
                   (Block))
-                (Yield @606 i:15)
-                (Assign i:15 (Call + i:15 1))
+                (Yield @`{ (limit: Int): Generato… += 1;\n  }\n}` i)
+                (Assign i (Call + i 1))
                 #void)
-              (Break @695)))))))
+              (Break @`while (true) {\n    if (i… i += 1;\n  }`)))))))
   (Let
-    ^show:4
+    ^show
     (Fn
-      (Let ^g:16 (Call <> Generator Int))
+      (Let ^g~2 (Call <> Generator Int))
       String
       (Block
         (Let
-          ^r:17
+          ^r
           (Orelse
-            (Call (Call . g:16 \next))
+            (Call (Call . g~2 \next))
             (Block
-              (Let ^e:18 (Call caught))
-              (Let ^cause:19 (Call . e:18 \cause))
-              (Return @786
+              (Let ^e (Call caught))
+              (Let ^cause (Call . e \cause))
+              (Return @`let show(g: Generator<In…done";\n  }\n}`
                 (Block
                   (If
-                    (Call is cause:19 TooBig:1)
+                    (Call is cause TooBig)
                     (Call
                       cat
-                      (Call . e:18 \message)
+                      (Call . e \message)
                       ": too big "
-                      (Call . cause:19 \n))
+                      (Call . cause \n))
                     (Call
                       cat
-                      (Call . e:18 \message)
+                      (Call . e \message)
                       ": "
                       (Block
                         (Let
-                          ^subject#20
+                          ^subject#1
                           (Block
                             (If
-                              (Call == cause:19 #null)
+                              (Call == cause #null)
                               #null
-                              (Call . cause:19 \message))))
-                        (If (Call == subject#20 #null) "nothing" subject#20))))))
+                              (Call . cause \message))))
+                        (If (Call == subject#1 #null) "nothing" subject#1))))))
               #void)))
         (Block
           (If
-            (Call is r:17 (Call <> ValueResult Int))
-            (Call cat "value " (Call . r:17 \value))
+            (Call is r (Call <> ValueResult Int))
+            (Call cat "value " (Call . r \value))
             "done")))))
   (Block
-    (Var ^n:21 0)
+    (Var ^n~2 0)
     (Loop
       (If
-        (Call < n:21 5)
-        (Block (Call (Call . console \log) (Call show:4 g:3)) #void)
-        (Break @1121))
-      (Assign n:21 (Call + n:21 1))))
+        (Call < n~2 5)
+        (Block (Call (Call . console \log) (Call show g)) #void)
+        (Break @`for (var n = 0; n < 5; n…(show(g)); }`))
+      (Assign n~2 (Call + n~2 1))))
   (Let
-    ^safe:5
+    ^safe
     (Fn
-      (Let ^body:22 (Call FnType (Call <> SafeGenerator Int)))
+      (Let ^body~2 (Call <> Supplier (Call <> SafeGenerator Int)))
       (Call <> SafeGenerator Int)
-      (Block (Call body:22))))
+      (Block (Call body~2))))
   (Let
-    ^s:6
+    ^s
     (Call
-      safe:5
+      safe
       (Fn
         (Call <> GeneratorResult Int)
         GeneratorFn
-        (Block (Yield @1264 7) #void))))
+        (Block (Yield @`{ (): GeneratorResult<In…> yield 7; }` 7) #void))))
   (Let
-    ^first:7
+    ^first
     (Fn
-      (Let ^g:23 (Call <> SafeGenerator Int))
+      (Let ^g~3 (Call <> SafeGenerator Int))
       Boolean
-      (Block (Call is (Call (Call . g:23 \nextSafe)) (Call <> ValueResult Int)))))
-  (Call
-    (Call . console \log)
-    (Call cat (Call first:7 s:6) " " (Call show:4 s:6)))
+      (Block (Call is (Call (Call . g~3 \nextSafe)) (Call <> ValueResult Int)))))
+  (Call (Call . console \log) (Call cat (Call first s) " " (Call show s)))
   (Let
-    ^twice:8
+    ^twice
     (Fn
-      (Let ^inner:24 (Call <> Generator Int))
+      (Let ^inner (Call <> Generator Int))
       (Call <> Generator Int)
       (Block
         (Call
-          make:2
+          make
           (Fn
-            (Let ^n:25 Int)
+            (Let ^n~3 Int)
             (Call throws (Call <> GeneratorResult Int) BrokenGenerator)
             GeneratorFn
             (Block
@@ -2111,33 +2048,39 @@ for (var n = 0; n < 3; n += 1) { console.log(show(t)); }
                 (If
                   true
                   (Block
-                    (Let ^r:26 (Call (Call . inner:24 \next)))
+                    (Let ^r~2 (Call (Call . inner \next)))
                     (If
-                      (Call is r:26 (Call <> ValueResult Int))
+                      (Call is r~2 (Call <> ValueResult Int))
                       (Block
-                        (Yield @1502 (Call * (Call . r:26 \value) n:25))
+                        (Yield @`{ (n: Int): GeneratorRes… }\n    }\n  }`
+                          (Call * (Call . r~2 \value) n~3))
                         #void)
-                      (Block (Break @1585) #void)))
-                  (Break @1585)))))))))
+                      (Block
+                        (Break @`while (true) {\n      let…eak; }\n    }`)
+                        #void)))
+                  (Break @`while (true) {\n      let…eak; }\n    }`)))))))))
   (Let
-    ^t:9
+    ^t
     (Call
-      twice:8
+      twice
       (Call
-        make:2
+        make
         (Fn
-          (Let ^limit:27 Int)
-          (Call throws (Call <> GeneratorResult Int) TooBig:1)
+          (Let ^limit~2 Int)
+          (Call throws (Call <> GeneratorResult Int) TooBig)
           GeneratorFn
-          (Block (Yield @1735 1) (Fail (Call new TooBig:1 limit:27)) #void)))))
+          (Block
+            (Yield @`{ (limit: Int): Generato…ig(limit);\n}` 1)
+            (Fail (Call new TooBig limit~2))
+            #void)))))
   (Block
-    (Var ^n:28 0)
+    (Var ^n~4 0)
     (Loop
       (If
-        (Call < n:28 3)
-        (Block (Call (Call . console \log) (Call show:4 t:9)) #void)
-        (Break @1851))
-      (Assign n:28 (Call + n:28 1)))))
+        (Call < n~4 3)
+        (Block (Call (Call . console \log) (Call show t)) #void)
+        (Break @`for (var n = 0; n < 3; n…(show(t)); }`))
+      (Assign n~4 (Call + n~4 1)))))
 log value 1
 log value 2
 log value 3
@@ -2151,7 +2094,7 @@ log done
 === a generator that may throw is no SafeGenerator, next needs handling, nextSafe not, and a body may not throw Error
 sealed interface GenError extends Error {}
 class TooBig(public n: Int) extends GenError {}
-let safe(body: fn (): SafeGenerator<Int>): SafeGenerator<Int> { body() }
+let safe(body: Supplier<SafeGenerator<Int>>): SafeGenerator<Int> { body() }
 let a = safe { (): GeneratorResult<Int> throws TooBig extends GeneratorFn => yield 1; };
 let b = safe { (): GeneratorResult<Int> extends GeneratorFn => throw new TooBig(1); };
 let c(g: Generator<Int>): GeneratorResult<Int> { g.next() }
@@ -2166,111 +2109,113 @@ let j(g: Generator<Int>): SafeGenerator<Int> {
 }
 let k(): Int throws Error { 1 }
 let f(): Void {
-  let make(body: fn (): Generator<Int>): Generator<Int> { body() }
+  let make(body: Supplier<Generator<Int>>): Generator<Int> { body() }
   make { (): GeneratorResult<Int> throws Error extends GeneratorFn => yield 1; };
 }
 --- settled
 (Block
-  (Interface ^GenError:0 Error)
-  (Class ^TooBig:1 GenError:0 (Param ^n:15 Int))
+  (Interface ^GenError Error)
+  (Class ^TooBig GenError (Param ^n Int))
   (Let
-    ^safe:2
+    ^safe
     (Fn
-      (Let ^body:16 (Call FnType (Call <> SafeGenerator Int)))
+      (Let ^body (Call <> Supplier (Call <> SafeGenerator Int)))
       (Call <> SafeGenerator Int)
-      (Block (Call body:16))))
+      (Block (Call body))))
   (Let
-    ^a:3
+    ^a
     (Call
-      safe:2
+      safe
       (Fn
-        (Call throws (Call <> GeneratorResult Int) TooBig:1)
+        (Call throws (Call <> GeneratorResult Int) TooBig)
         GeneratorFn
-        (Block (Yield @177 1) #void))))
+        (Block (Yield @`{ (): GeneratorResult<In…> yield 1; }` 1) #void))))
   (Let
-    ^b:4
+    ^b
     (Call
-      safe:2
+      safe
       (Fn
         (Call <> GeneratorResult Int)
         GeneratorFn
-        (Block (Fail (Call new TooBig:1 1)) #void))))
+        (Block (Fail (Call new TooBig 1)) #void))))
   (Let
-    ^c:5
+    ^c
     (Fn
-      (Let ^g:17 (Call <> Generator Int))
+      (Let ^g (Call <> Generator Int))
       (Call <> GeneratorResult Int)
-      (Block (Call (Call . g:17 \next)))))
+      (Block (Call (Call . g \next)))))
   (Let
-    ^d:6
+    ^d
     (Fn
-      (Let ^g:18 (Call <> Generator Int))
-      (Call throws (Call <> GeneratorResult Int) TooBig:1)
-      (Block (Call (Call . g:18 \next)))))
+      (Let ^g~2 (Call <> Generator Int))
+      (Call throws (Call <> GeneratorResult Int) TooBig)
+      (Block (Call (Call . g~2 \next)))))
   (Let
-    ^e:7
+    ^e
     (Fn
-      (Let ^g:19 (Call <> Generator Int))
+      (Let ^g~3 (Call <> Generator Int))
       Boolean
       (Block
         (Orelse
-          (Call is (Call (Call . g:19 \next)) (Call <> ValueResult Int))
+          (Call is (Call (Call . g~3 \next)) (Call <> ValueResult Int))
           false))))
   (Let
-    ^h:8
+    ^h
     (Fn
-      (Let ^g:20 (Call <> SafeGenerator Int))
+      (Let ^g~4 (Call <> SafeGenerator Int))
       (Call <> GeneratorResult Int)
-      (Block (Call (Call . g:20 \next)))))
+      (Block (Call (Call . g~4 \next)))))
   (Let
-    ^i:9
+    ^i
     (Fn
-      (Let ^g:21 (Call <> SafeGenerator Int))
+      (Let ^g~5 (Call <> SafeGenerator Int))
       (Call <> GeneratorResult Int)
-      (Block (Call (Call . g:21 \nextSafe)))))
+      (Block (Call (Call . g~5 \nextSafe)))))
   (Let
-    ^j:10
+    ^j
     (Fn
-      (Let ^g:22 (Call <> Generator Int))
+      (Let ^g~6 (Call <> Generator Int))
       (Call <> SafeGenerator Int)
       (Block
         (Call
-          safe:2
+          safe
           (Fn
             (Call <> GeneratorResult Int)
             GeneratorFn
             (Block
               (If
-                (Call is (Call (Call . g:22 \next)) (Call <> ValueResult Int))
-                (Block (Yield @744 1) #void)
+                (Call is (Call (Call . g~6 \next)) (Call <> ValueResult Int))
+                (Block
+                  (Yield @`{ (): GeneratorResult<In…eld 1; }\n  }` 1)
+                  #void)
                 (Block))))))))
-  (Let ^k:11 (Fn (Call throws Int Error) (Block 1)))
+  (Let ^k (Fn (Call throws Int Error) (Block 1)))
   (Let
-    ^f:12
+    ^f
     (Fn
       Void
       (Block
         (Let
-          ^make:23
+          ^make
           (Fn
-            (Let ^body:24 (Call FnType (Call <> Generator Int)))
+            (Let ^body~2 (Call <> Supplier (Call <> Generator Int)))
             (Call <> Generator Int)
-            (Block (Call body:24))))
+            (Block (Call body~2))))
         (Call
-          make:23
+          make
           (Fn
             (Call throws (Call <> GeneratorResult Int) Error)
             GeneratorFn
-            (Block (Yield @977 1) #void)))
+            (Block (Yield @`{ (): GeneratorResult<In…> yield 1; }` 1) #void)))
         #void))))
-error 177..251: Expected subtype of fn: SafeGenerator<Int32>, but got fn: Generator<Int32>
-error 316..335: This throw fails with TooBig, but this function can't; declare `throws TooBig`
-error 389..397: This call may fail with BrokenGenerator, but this function can't; handle it with orelse or catch, or declare `throws BrokenGenerator`
-error 463..475: This call may fail with BrokenGenerator, but this function throws TooBig; handle it with orelse or catch, and throw a TooBig there if need be
-error 611..619: This call may fail with BrokenGenerator, but this function can't; handle it with orelse or catch, or declare `throws BrokenGenerator`
-error 802..814: This call may fail with BrokenGenerator, but this function can't; handle it with orelse or catch, or declare `throws BrokenGenerator`
-error 875..880: Error is the root of error types; throws takes a class or sealed interface that extends it
-error 1011..1016: Error is the root of error types; throws takes a class or sealed interface that extends it
+error `{ (): GeneratorResult<In…> yield 1; }`: Expected subtype of Supplier<SafeGenerator<Int32>> (apply(): SafeGenerator<Int32>), but got a function of nothing returning Generator<Int32>
+error `throw new TooBig(1)`: This throw fails with TooBig, but this function can't; declare `throws TooBig`
+error `g.next()`#1: This call may fail with BrokenGenerator, but this function can't; handle it with orelse or catch, or declare `throws BrokenGenerator`
+error `try g.next()`#1: This call may fail with BrokenGenerator, but this function throws TooBig; handle it with orelse or catch, and throw a TooBig there if need be
+error `g.next()`#4: This call may fail with BrokenGenerator, but this function can't; handle it with orelse or catch, or declare `throws BrokenGenerator`
+error `try g.next()`#2: This call may fail with BrokenGenerator, but this function can't; handle it with orelse or catch, or declare `throws BrokenGenerator`
+error `Error`#2: Error is the root of error types; throws takes a class or sealed interface that extends it
+error `Error`#3: Error is the root of error types; throws takes a class or sealed interface that extends it
 
 === Bubble and bubble() are gone, with a message on how to migrate
 // Kotlin Temper 0.6 code: each use says what to write instead, and
@@ -2284,19 +2229,19 @@ let m: Int = parse("2");
 --- settled
 (Block
   (Let
-    ^parse:0
+    ^parse
     (Fn
-      (Let ^s:3 String)
+      (Let ^s String)
       (Call throws Int (Error))
       (Block
-        (If (Call == s:3 "") (Block (Call (Error))) (Block))
-        (Orelse (Call (Call . s:3 \toInt32)) (Call (Error))))))
-  (Let ^n:1 (Orelse (Call parse:0 "1") 0))
-  (Let ^m:2 Int (Call parse:0 "2"))
+        (If (Call == s "") (Block (Call (Error))) (Block))
+        (Orelse (Call (Call . s \toInt32)) (Call (Error))))))
+  (Let ^n (Orelse (Call parse "1") 0))
+  (Let ^m Int (Call parse "2"))
   #void)
-error 166..172: Bubble has not been declared; Bubble is gone: declare an error type and throw it (sealed interface MyError extends Error {}; throws MyError; throw new MyError()), return null, or panic() for a bug
-error 192..198: bubble has not been declared; Bubble is gone: declare an error type and throw it (sealed interface MyError extends Error {}; throws MyError; throw new MyError()), return null, or panic() for a bug
-error 224..230: bubble has not been declared; Bubble is gone: declare an error type and throw it (sealed interface MyError extends Error {}; throws MyError; throw new MyError()), return null, or panic() for a bug
+error `Bubble`: Bubble has not been declared; Bubble is gone: declare an error type and throw it (sealed interface MyError extends Error {}; throws MyError; throw new MyError()), return null, or panic() for a bug
+error `bubble`#1: bubble has not been declared; Bubble is gone: declare an error type and throw it (sealed interface MyError extends Error {}; throws MyError; throw new MyError()), return null, or panic() for a bug
+error `bubble`#2: bubble has not been declared; Bubble is gone: declare an error type and throw it (sealed interface MyError extends Error {}; throws MyError; throw new MyError()), return null, or panic() for a bug
 
 === catch is an expression wherever orelse is
 // As callee, receiver, argument, operand, and in a string template, each
@@ -2326,90 +2271,66 @@ let s = pick() orelse fallback;
 console.log("${a} ${b} ${c} ${d} ${f} ${g} ${h} ${i} ${r { x => x * 5 }} ${s { x => x * 6 }}");
 --- settled
 (Block
-  (Interface ^AppError:0 Error)
-  (Class ^Oops:1 AppError:0)
-  (Interface ^Mapper:2 (Method ^apply:24 (Signature (Let ^x:25 Int) Int)))
-  (Interface ^Runner:3 (Method ^apply:27 (Signature (Let ^f:28 Mapper:2) Int)))
-  (Class
-    ^Box:4
-    (Param ^n:30 Int)
-    (Method ^twice:31 (Fn Int (Block (Call * n:30 2)))))
+  (Interface ^AppError Error)
+  (Class ^Oops AppError)
+  (Interface ^Mapper (Method ^apply (Signature (Let ^x Int) Int)))
+  (Interface ^Runner (Method ^apply~2 (Signature (Let ^f Mapper) Int)))
+  (Class ^Box (Param ^n Int) (Method ^twice (Fn Int (Block (Call * n 2)))))
+  (Let ^pick (Fn (Call throws Runner Oops) (Block (Fail (Call new Oops)))))
+  (Let ^fallback (Fn (Let ^f~2 Mapper) Int (Block (Call f~2 1))))
+  (Let ^box (Fn (Call throws Box Oops) (Block (Fail (Call new Oops)))))
+  (Let ^num (Fn (Call throws Int Oops) (Block (Fail (Call new Oops)))))
+  (Let ^text (Fn (Call throws String Oops) (Block (Fail (Call new Oops)))))
+  (Let ^id (Fn (Let ^x~2 Int) Int (Block x~2)))
   (Let
-    ^pick:5
-    (Fn (Call throws Runner:3 Oops:1) (Block (Fail (Call new Oops:1)))))
-  (Let ^fallback:6 (Fn (Let ^f:32 Mapper:2) Int (Block (Call f:32 1))))
-  (Let ^box:7 (Fn (Call throws Box:4 Oops:1) (Block (Fail (Call new Oops:1)))))
-  (Let ^num:8 (Fn (Call throws Int Oops:1) (Block (Fail (Call new Oops:1)))))
-  (Let
-    ^text:9
-    (Fn (Call throws String Oops:1) (Block (Fail (Call new Oops:1)))))
-  (Let ^id:10 (Fn (Let ^x:33 Int) Int (Block x:33)))
-  (Let
-    ^a:11
+    ^a
     (Call
-      (Orelse (Call pick:5) (Block (Let ^e:34 (Call caught)) fallback:6))
-      (Fn (Let ^x:35) (Block (Call + x:35 1)))))
+      (Orelse (Call pick) (Block (Let ^e (Call caught)) fallback))
+      (Fn (Let ^x~3) (Block (Call + x~3 1)))))
   (Let
-    ^b:12
-    (Call
-      (Orelse (Call pick:5) fallback:6)
-      (Fn (Let ^x:36) (Block (Call + x:36 1)))))
+    ^b
+    (Call (Orelse (Call pick) fallback) (Fn (Let ^x~4) (Block (Call + x~4 1)))))
   (Let
-    ^c:13
+    ^c
     (Call
       (Call
         .
-        (Orelse
-          (Call box:7)
-          (Block (Let ^e:37 (Call caught)) (Call new Box:4 3)))
+        (Orelse (Call box) (Block (Let ^e~2 (Call caught)) (Call new Box 3)))
         \twice)))
-  (Let ^d:14 (Call . (Orelse (Call box:7) (Call new Box:4 4)) \n))
+  (Let ^d (Call . (Orelse (Call box) (Call new Box 4)) \n))
   (Let
-    ^f:15
-    (Call
-      .
-      (Orelse (Call text:9) (Block (Let ^e:38 (Call caught)) ""))
-      \isEmpty))
+    ^f~3
+    (Call . (Orelse (Call text) (Block (Let ^e~3 (Call caught)) "")) \isEmpty))
+  (Let ^g (Call id (Orelse (Call num) (Block (Let ^e~4 (Call caught)) 3))))
+  (Let ^h (Call + (Orelse (Call num) (Block (Let ^e~5 (Call caught)) 4)) 1))
   (Let
-    ^g:16
-    (Call id:10 (Orelse (Call num:8) (Block (Let ^e:39 (Call caught)) 3))))
-  (Let
-    ^h:17
-    (Call + (Orelse (Call num:8) (Block (Let ^e:40 (Call caught)) 4)) 1))
-  (Let
-    ^i:18
-    (Call
-      cat
-      "<"
-      (Orelse (Call text:9) (Block (Let ^e:41 (Call caught)) "t"))
-      ">"))
-  (Let
-    ^r:19
-    (Orelse (Call pick:5) (Block (Let ^e:42 (Call caught)) fallback:6)))
-  (Let ^s:20 (Orelse (Call pick:5) fallback:6))
+    ^i
+    (Call cat "<" (Orelse (Call text) (Block (Let ^e~6 (Call caught)) "t")) ">"))
+  (Let ^r (Orelse (Call pick) (Block (Let ^e~7 (Call caught)) fallback)))
+  (Let ^s (Orelse (Call pick) fallback))
   (Call
     (Call . console \log)
     (Call
       cat
-      a:11
+      a
       " "
-      b:12
+      b
       " "
-      c:13
+      c
       " "
-      d:14
+      d
       " "
-      f:15
+      f~3
       " "
-      g:16
+      g
       " "
-      h:17
+      h
       " "
-      i:18
+      i
       " "
-      (Call r:19 (Fn (Let ^x:43) (Block (Call * x:43 5))))
+      (Call r (Fn (Let ^x~5) (Block (Call * x~5 5))))
       " "
-      (Call s:20 (Fn (Let ^x:44) (Block (Call * x:44 6))))))
+      (Call s (Fn (Let ^x~6) (Block (Call * x~6 6))))))
   #void)
 log 2 2 6 4 true 3 5 <t> 5 6
 
@@ -2428,46 +2349,40 @@ let d = fail(8) orelse fail(9) catch (e) { e.n };
 console.log("${a} ${b} ${c} ${d}");
 --- settled
 (Block
-  (Interface ^AppError:0 Error)
-  (Class ^Oops:1 AppError:0 (Param ^n:10 Int))
+  (Interface ^AppError Error)
+  (Class ^Oops AppError (Param ^n Int))
   (Let
-    ^fail:2
+    ^fail
     (Fn
-      (Let ^n:11 Int)
-      (Call throws Int Oops:1)
-      (Block (Fail (Call new Oops:1 n:11)))))
-  (Let ^ok:3 (Fn (Let ^n:12 Int) (Call throws Int Oops:1) (Block n:12)))
+      (Let ^n~2 Int)
+      (Call throws Int Oops)
+      (Block (Fail (Call new Oops n~2)))))
+  (Let ^ok (Fn (Let ^n~3 Int) (Call throws Int Oops) (Block n~3)))
   (Let
-    ^a:4
+    ^a
     (Orelse
       (Orelse
-        (Call fail:2 1)
-        (Block
-          (Let ^e:13 (Call caught))
-          (Call fail:2 (Call + (Call . e:13 \n) 1))))
+        (Call fail 1)
+        (Block (Let ^e (Call caught)) (Call fail (Call + (Call . e \n) 1))))
       3))
   (Let
-    ^b:5
+    ^b
     (Orelse
-      (Call fail:2 1)
-      (Orelse (Call ok:3 4) (Block (Let ^e:14 (Call caught)) 5))))
+      (Call fail 1)
+      (Orelse (Call ok 4) (Block (Let ^e~2 (Call caught)) 5))))
   (Let
-    ^c:6
+    ^c
     (Orelse
       (Orelse
-        (Call fail:2 6)
-        (Block
-          (Let ^e:15 (Call caught))
-          (Call fail:2 (Call + (Call . e:15 \n) 1))))
-      (Block (Let ^e:16 (Call caught)) (Call * (Call . e:16 \n) 10))))
+        (Call fail 6)
+        (Block (Let ^e~3 (Call caught)) (Call fail (Call + (Call . e~3 \n) 1))))
+      (Block (Let ^e~4 (Call caught)) (Call * (Call . e~4 \n) 10))))
   (Let
-    ^d:7
+    ^d
     (Orelse
-      (Call fail:2 8)
-      (Orelse
-        (Call fail:2 9)
-        (Block (Let ^e:17 (Call caught)) (Call . e:17 \n)))))
-  (Call (Call . console \log) (Call cat a:4 " " b:5 " " c:6 " " d:7))
+      (Call fail 8)
+      (Orelse (Call fail 9) (Block (Let ^e~5 (Call caught)) (Call . e~5 \n)))))
+  (Call (Call . console \log) (Call cat a " " b " " c " " d))
   #void)
 log 3 4 70 9
 
@@ -2492,72 +2407,69 @@ let g(): Int throws Oops { num(-1) catch (x) { try num(7) } }
 console.log("${a()} ${b()} ${c()} ${d()} ${e() orelse 0} ${f() orelse 0} ${g() orelse 0}");
 --- settled
 (Block
-  (Interface ^AppError:0 Error)
-  (Class ^Oops:1 AppError:0)
+  (Interface ^AppError Error)
+  (Class ^Oops AppError)
   (Let
-    ^num:2
+    ^num
     (Fn
-      (Let ^n:12 Int)
-      (Call throws Int Oops:1)
-      (Block
-        (If (Call < n:12 0) (Block (Fail (Call new Oops:1)) #void) (Block))
-        n:12)))
-  (Let ^a:3 (Fn Int (Block (Orelse (Call num:2 (Call - 1)) 1))))
-  (Let ^b:4 (Fn Int (Block (Orelse (Call num:2 (Call - 1)) 2))))
+      (Let ^n Int)
+      (Call throws Int Oops)
+      (Block (If (Call < n 0) (Block (Fail (Call new Oops)) #void) (Block)) n)))
+  (Let ^a (Fn Int (Block (Orelse (Call num (Call - 1)) 1))))
+  (Let ^b (Fn Int (Block (Orelse (Call num (Call - 1)) 2))))
   (Let
-    ^c:5
+    ^c
     (Fn
       Int
-      (Block
-        (Orelse (Call num:2 (Call - 1)) (Block (Let ^e:13 (Call caught)) 3)))))
+      (Block (Orelse (Call num (Call - 1)) (Block (Let ^e (Call caught)) 3)))))
   (Let
-    ^d:6
+    ^d
     (Fn
       Int
       (Block
         (Orelse
-          (Block (Call num:2 (Call - 1)))
-          (Block (Let ^e:14 (Call caught)) 4)))))
+          (Block (Call num (Call - 1)))
+          (Block (Let ^e~2 (Call caught)) 4)))))
   (Let
-    ^e:7
+    ^e~3
     (Fn
-      (Call throws Int Oops:1)
-      (Block (Orelse (Call num:2 (Call - 1)) (Call num:2 5)))))
+      (Call throws Int Oops)
+      (Block (Orelse (Call num (Call - 1)) (Call num 5)))))
   (Let
-    ^f:8
+    ^f
     (Fn
-      (Call throws Int Oops:1)
-      (Block (Orelse (Call num:2 (Call - 1)) (Call num:2 6)))))
+      (Call throws Int Oops)
+      (Block (Orelse (Call num (Call - 1)) (Call num 6)))))
   (Let
-    ^g:9
+    ^g
     (Fn
-      (Call throws Int Oops:1)
+      (Call throws Int Oops)
       (Block
         (Orelse
-          (Call num:2 (Call - 1))
-          (Block (Let ^x:15 (Call caught)) (Call num:2 7))))))
+          (Call num (Call - 1))
+          (Block (Let ^x (Call caught)) (Call num 7))))))
   (Call
     (Call . console \log)
     (Call
       cat
-      (Call a:3)
+      (Call a)
       " "
-      (Call b:4)
+      (Call b)
       " "
-      (Call c:5)
+      (Call c)
       " "
-      (Call d:6)
+      (Call d)
       " "
-      (Orelse (Call e:7) 0)
+      (Orelse (Call e~3) 0)
       " "
-      (Orelse (Call f:8) 0)
+      (Orelse (Call f) 0)
       " "
-      (Orelse (Call g:9) 0)))
+      (Orelse (Call g) 0)))
   #void)
-error 427..438: This try marks nothing that propagates, as the orelse around it handles its errors; remove try, or write try (x orelse y) to cover the fallback
-error 466..477: This try marks nothing that propagates, as the orelse around it handles its errors; remove try, or write try (x orelse y) to cover the fallback
-error 505..516: This try marks nothing that propagates, as the catch around it handles its errors; remove try, or write try (x catch (e) { … }) to cover the handler
-error 550..568: This try marks nothing that propagates, as the catch around it handles its errors; remove try, or write try (x catch (e) { … }) to cover the handler
+error `try num(-1)`#1: This try marks nothing that propagates, as the orelse around it handles its errors; remove try, or write try (x orelse y) to cover the fallback
+error `try num(-1)`#2: This try marks nothing that propagates, as the orelse around it handles its errors; remove try, or write try (x orelse y) to cover the fallback
+error `try num(-1)`#3: This try marks nothing that propagates, as the catch around it handles its errors; remove try, or write try (x catch (e) { … }) to cover the handler
+error `try do { num(-1) }`: This try marks nothing that propagates, as the catch around it handles its errors; remove try, or write try (x catch (e) { … }) to cover the handler
 Panicked: This try marks nothing that propagates, as the orelse around it handles its errors; remove try, or write try (x orelse y) to cover the fallback
 
 === getters, setters, and toString can't declare throws
@@ -2601,79 +2513,74 @@ class Radix {
 }
 --- settled
 (Block
-  (Interface ^GaugeError:0 Error)
-  (Class ^OutOfRange:1 GaugeError:0 (Param ^value:10 Int))
+  (Interface ^GaugeError Error)
+  (Class ^OutOfRange GaugeError (Param ^value Int))
   (Class
-    ^Gauge:2
-    (Var private ^held:12 Int 0)
-    (Get ^percent:13 (Fn (Call throws Int OutOfRange:1) (Block held:12)))
+    ^Gauge
+    (Var private ^held Int 0)
+    (Get ^percent (Fn (Call throws Int OutOfRange) (Block held)))
     (Set
-      ^percent:14
+      ^percent~2
       (Fn
-        (Let ^v:18 Int)
-        (Call throws Void OutOfRange:1)
-        (Block (Assign held:12 v:18) #void)))
-    (Method ^toString:15 (Fn (Call throws String OutOfRange:1) (Block "gauge")))
+        (Let ^v Int)
+        (Call throws Void OutOfRange)
+        (Block (Assign held v) #void)))
+    (Method ^toString (Fn (Call throws String OutOfRange) (Block "gauge")))
     (Method
-      ^setPercent:16
+      ^setPercent
       (Fn
-        (Let ^v:19 Int)
-        (Call throws Void OutOfRange:1)
+        (Let ^v~2 Int)
+        (Call throws Void OutOfRange)
         (Block
           (If
-            (Call > v:19 100)
-            (Block (Fail (Call new OutOfRange:1 v:19)) #void)
+            (Call > v~2 100)
+            (Block (Fail (Call new OutOfRange v~2)) #void)
             (Block))
-          (Assign held:12 v:19)
+          (Assign held v~2)
           #void)))
-    (Get ^level:17 (Fn Int (Block held:12))))
-  (Interface
-    ^Reading:3
-    (Get ^level:21 (Signature (Call throws Int OutOfRange:1))))
+    (Get ^level (Fn Int (Block held))))
+  (Interface ^Reading (Get ^level~2 (Signature (Call throws Int OutOfRange))))
   (Class
-    ^Padded:4
+    ^Padded
     (Method
-      ^toString:23
+      ^toString~2
       (Fn
-        (Let ^width:24 Int)
-        (Call throws String OutOfRange:1)
+        (Let ^width Int)
+        (Call throws String OutOfRange)
         (Block
           (If
-            (Call < width:24 0)
-            (Block (Fail (Call new OutOfRange:1 width:24)) #void)
+            (Call < width 0)
+            (Block (Fail (Call new OutOfRange width)) #void)
             (Block))
           "padded"))))
-  (Let ^g:5 (Call new Gauge:2))
+  (Let ^g (Call new Gauge))
   (Orelse
-    (Call (Call . g:5 \setPercent) 150)
+    (Call (Call . g \setPercent) 150)
     (Block
-      (Let ^e:25 (Call caught))
-      (Call (Call . console \log) (Call . e:25 \message))
+      (Let ^e (Call caught))
+      (Call (Call . console \log) (Call . e \message))
       #void))
   (Call
     (Call . console \log)
     (Orelse
-      (Call (Call . (Call new Padded:4) \toString) (Call - 1))
-      (Block (Let ^e:26 (Call caught)) (Call . e:26 \message))))
+      (Call (Call . (Call new Padded) \toString) (Call - 1))
+      (Block (Let ^e~2 (Call caught)) (Call . e~2 \message))))
   (Interface
-    ^Settable:6
-    (Set ^level:28 (Signature (Let ^v:30 Int) (Call throws Void OutOfRange:1)))
-    (Method ^toString:29 (Signature (Call throws String OutOfRange:1))))
+    ^Settable
+    (Set ^level~3 (Signature (Let ^v~3 Int) (Call throws Void OutOfRange)))
+    (Method ^toString~3 (Signature (Call throws String OutOfRange))))
   (Class
-    ^Radix:7
+    ^Radix
     (Method
-      ^toString:32
-      (Fn
-        (Let ^radix:33 Int 10)
-        (Call throws String OutOfRange:1)
-        (Block "radix")))))
-error 556..577: A getter can't declare throws, as a property read has no call to mark with try; use a method, as getPercent()
-error 617..639: A setter can't declare throws, as a property assignment has no call to mark with try; use a method, as setPercent(v)
-error 675..699: toString() can't declare throws, as string interpolation calls it with no call to mark with try; use a method of another name
-error 909..930: A getter can't declare throws, as a property read has no call to mark with try; use a method, as getLevel()
-error 1269..1291: A setter can't declare throws, as a property assignment has no call to mark with try; use a method, as setLevel(v)
-error 1314..1338: toString() can't declare throws, as string interpolation calls it with no call to mark with try; use a method of another name
-error 1392..1416: toString() can't declare throws, as string interpolation calls it with no call to mark with try; use a method of another name
+      ^toString~4
+      (Fn (Let ^radix Int 10) (Call throws String OutOfRange) (Block "radix")))))
+error `Int throws OutOfRange`#1: A getter can't declare throws, as a property read has no call to mark with try; use a method, as getPercent()
+error `Void throws OutOfRange`#1: A setter can't declare throws, as a property assignment has no call to mark with try; use a method, as setPercent(v)
+error `String throws OutOfRange`#1: toString() can't declare throws, as string interpolation calls it with no call to mark with try; use a method of another name
+error `Int throws OutOfRange`#2: A getter can't declare throws, as a property read has no call to mark with try; use a method, as getLevel()
+error `Void throws OutOfRange`#3: A setter can't declare throws, as a property assignment has no call to mark with try; use a method, as setLevel(v)
+error `String throws OutOfRange`#3: toString() can't declare throws, as string interpolation calls it with no call to mark with try; use a method of another name
+error `String throws OutOfRange`#4: toString() can't declare throws, as string interpolation calls it with no call to mark with try; use a method of another name
 log out of range (value: 150)
 log out of range (value: -1)
 
@@ -2705,57 +2612,49 @@ class Shown {
 console.log(new Gauge().safe.toString());
 --- settled
 (Block
-  (Interface ^GaugeError:0 Error)
-  (Class ^OutOfRange:1 GaugeError:0 (Param ^value:8 Int))
+  (Interface ^GaugeError Error)
+  (Class ^OutOfRange GaugeError (Param ^value Int))
   (Let
-    ^checked:2
+    ^checked
     (Fn
-      (Let ^v:9 Int)
-      (Call throws Int OutOfRange:1)
+      (Let ^v Int)
+      (Call throws Int OutOfRange)
       (Block
-        (If
-          (Call > v:9 100)
-          (Block (Fail (Call new OutOfRange:1 v:9)) #void)
-          (Block))
-        v:9)))
+        (If (Call > v 100) (Block (Fail (Call new OutOfRange v)) #void) (Block))
+        v)))
   (Class
-    ^Gauge:3
-    (Var private ^held:11 Int 0)
-    (Get ^percent:12 (Fn Int (Block (Call checked:2 held:11))))
+    ^Gauge
+    (Var private ^held Int 0)
+    (Get ^percent (Fn Int (Block (Call checked held))))
     (Set
-      ^percent:13
-      (Fn
-        (Let ^v:17 Int)
-        Void
-        (Block (Assign held:11 (Call checked:2 v:17)) #void)))
+      ^percent~2
+      (Fn (Let ^v~2 Int) Void (Block (Assign held (Call checked v~2)) #void)))
     (Set
-      ^level:14
-      (Fn (Let ^v:18 Int) (Block (Assign held:11 (Call checked:2 v:18)) #void)))
+      ^level
+      (Fn (Let ^v~3 Int) (Block (Assign held (Call checked v~3)) #void)))
     (Method
-      ^toString:15
-      (Fn String (Block (Call (Call . (Call checked:2 held:11) \toString)))))
-    (Get ^safe:16 (Fn Int (Block (Orelse (Call checked:2 held:11) (Call - 1))))))
+      ^toString
+      (Fn String (Block (Call (Call . (Call checked held) \toString)))))
+    (Get ^safe (Fn Int (Block (Orelse (Call checked held) (Call - 1))))))
+  (Class ^Thrown (Get ^value~2 (Fn Int (Block (Fail (Call new OutOfRange 0))))))
   (Class
-    ^Thrown:4
-    (Get ^value:20 (Fn Int (Block (Fail (Call new OutOfRange:1 0))))))
-  (Class
-    ^Shown:5
+    ^Shown
     (Method
-      ^toString:22
+      ^toString~2
       (Fn
-        (Let ^width:23 Int 0)
+        (Let ^width Int 0)
         String
-        (Block (Call (Call . (Call checked:2 width:23) \toString))))))
+        (Block (Call (Call . (Call checked width) \toString))))))
   (Call
     (Call . console \log)
-    (Call (Call . (Call . (Call new Gauge:3) \safe) \toString)))
+    (Call (Call . (Call . (Call new Gauge) \safe) \toString)))
   #void)
-error 517..530: This call may fail with OutOfRange, but this getter can't; handle it here with orelse or catch, or make it a method, as getPercent()
-error 577..587: This call may fail with OutOfRange, but this setter can't; handle it here with orelse or catch, or make it a method, as setPercent(v)
-error 627..637: This call may fail with OutOfRange, but this setter can't; handle it here with orelse or catch, or make it a method, as setLevel(v)
-error 671..684: This call may fail with OutOfRange, but toString() can't; handle it here with orelse or catch, or make it a method of another name
-error 796..819: This throw fails with OutOfRange, but this getter can't; make it a method, as getValue()
-error 882..896: This call may fail with OutOfRange, but toString() can't; handle it here with orelse or catch, or make it a method of another name
+error `checked(held)`#1: This call may fail with OutOfRange, but this getter can't; handle it here with orelse or catch, or make it a method, as getPercent()
+error `checked(v)`#1: This call may fail with OutOfRange, but this setter can't; handle it here with orelse or catch, or make it a method, as setPercent(v)
+error `checked(v)`#2: This call may fail with OutOfRange, but this setter can't; handle it here with orelse or catch, or make it a method, as setLevel(v)
+error `checked(held)`#2: This call may fail with OutOfRange, but toString() can't; handle it here with orelse or catch, or make it a method of another name
+error `throw new OutOfRange(0)`: This throw fails with OutOfRange, but this getter can't; make it a method, as getValue()
+error `checked(width)`: This call may fail with OutOfRange, but toString() can't; handle it here with orelse or catch, or make it a method of another name
 log 0
 
 === instance fields' initializers are part of the constructor, which its throws governs
@@ -2805,49 +2704,47 @@ class DefaultParam {
 }
 --- settled
 (Block
-  (Interface ^AppError:0 Error)
-  (Class ^Bad:1 AppError:0)
-  (Class ^Other:2 AppError:0)
+  (Interface ^AppError Error)
+  (Class ^Bad AppError)
+  (Class ^Other AppError)
   (Let
-    ^risky:3
+    ^risky
     (Fn
-      (Let ^n:18 Int)
-      (Call throws Int Bad:1)
-      (Block
-        (If (Call < n:18 0) (Block (Fail (Call new Bad:1)) #void) (Block))
-        n:18)))
+      (Let ^n Int)
+      (Call throws Int Bad)
+      (Block (If (Call < n 0) (Block (Fail (Call new Bad)) #void) (Block)) n)))
   (Class
-    ^Implied:4
-    (Let ^n:20 Int (Call risky:3 1))
-    (Let ^m:21 Int (Orelse (Call risky:3 2) 0)))
-  (Class ^Header:5 (Param ^n:23 Int (Call risky:3 3)))
+    ^Implied
+    (Let ^n~2 Int (Call risky 1))
+    (Let ^m Int (Orelse (Call risky 2) 0)))
+  (Class ^Header (Param ^n~3 Int (Call risky 3)))
   (Class
-    ^Declared:6
-    (Let ^n:25 Int (Call risky:3 (Call - 1)))
-    (Let ^m:26 Int (Call risky:3 4))
-    (Constructor ^constructor:27 (Fn (Call throws Void Bad:1) (Block))))
+    ^Declared
+    (Let ^n~4 Int (Call risky (Call - 1)))
+    (Let ^m~2 Int (Call risky 4))
+    (Constructor ^constructor (Fn (Call throws Void Bad) (Block))))
   (Class
-    ^Mismatched:7
-    (Let ^n:29 Int (Call risky:3 5))
-    (Constructor ^constructor:30 (Fn (Call throws Void Other:2) (Block))))
-  (Class ^Static:8 (Let static ^n:32 Int (Orelse (Call risky:3 6) 0)))
-  (Let ^defaulted:9 (Fn (Let ^n:33 Int (Call risky:3 7)) Int (Block n:33)))
+    ^Mismatched
+    (Let ^n~5 Int (Call risky 5))
+    (Constructor ^constructor~2 (Fn (Call throws Void Other) (Block))))
+  (Class ^Static (Let static ^n~6 Int (Orelse (Call risky 6) 0)))
+  (Let ^defaulted (Fn (Let ^n~7 Int (Call risky 7)) Int (Block n~7)))
   (Let
-    ^defaultTried:10
+    ^defaultTried
     (Fn
-      (Let ^n:34 Int (Call risky:3 (Call - 8)))
-      (Call throws Int Bad:1)
-      (Block n:34)))
+      (Let ^n~8 Int (Call risky (Call - 8)))
+      (Call throws Int Bad)
+      (Block n~8)))
   (Let
-    ^defaultUntried:11
-    (Fn (Let ^n:35 Int (Call risky:3 9)) (Call throws Int Bad:1) (Block n:35)))
+    ^defaultUntried
+    (Fn (Let ^n~9 Int (Call risky 9)) (Call throws Int Bad) (Block n~9)))
   (Let
-    ^made:12
+    ^made
     (Orelse
-      (Call new Declared:6)
+      (Call new Declared)
       (Block
-        (Let ^e:36 (Call caught))
-        (Call (Call . console \log) (Call . e:36 \message))
+        (Let ^e (Call caught))
+        (Call (Call . console \log) (Call . e \message))
         null)))
   (Call
     (Call . console \log)
@@ -2855,37 +2752,35 @@ class DefaultParam {
       cat
       (Block
         (Let
-          ^subject#37
-          (Block (If (Call == made:12 #null) #null (Call . made:12 \n))))
-        (If (Call == subject#37 #null) (Call - 1) subject#37))
+          ^subject#1
+          (Block (If (Call == made #null) #null (Call . made \n))))
+        (If (Call == subject#1 #null) (Call - 1) subject#1))
       " "
-      (Orelse
-        (Call defaultTried:10)
-        (Block (Let ^e:38 (Call caught)) (Call - 2)))))
+      (Orelse (Call defaultTried) (Block (Let ^e~2 (Call caught)) (Call - 2)))))
   (Call
     (Call . console \log)
-    (Call (Call . (Call . (Call new Implied:4) \m) \toString)))
+    (Call (Call . (Call . (Call new Implied) \m) \toString)))
   (Class
-    ^Explicit:13
-    (Let ^n:40 Int (Call risky:3 10))
-    (Constructor ^constructor:41 (Fn (Block))))
+    ^Explicit
+    (Let ^n~10 Int (Call risky 10))
+    (Constructor ^constructor~3 (Fn (Block))))
   (Class
-    ^DefaultParam:14
-    (Let ^n:43 Int)
+    ^DefaultParam
+    (Let ^n~11 Int)
     (Constructor
-      ^constructor:44
+      ^constructor~4
       (Fn
-        (Let ^n:45 Int (Call risky:3 11))
+        (Let ^n~12 Int (Call risky 11))
         Void
-        (Block (Assign (Call . this#42 \n) n:45) #void)))))
-error 589..597: This call may fail with Bad, but this class's implied constructor can't; handle it with orelse or catch, or write a constructor that declares `throws Bad`
-error 667..675: This call may fail with Bad, but this class's implied constructor can't; handle it with orelse or catch, or write a constructor that declares `throws Bad`
-error 748..756: This call may fail with Bad; write try before it (or handle it with orelse or catch)
-error 840..852: This call may fail with Bad, but this function throws Other; handle it with orelse or catch, and throw an Other there if need be
-error 985..993: This call may fail with Bad, but this function can't; handle it with orelse or catch, or declare `throws Bad`
-error 1097..1105: This call may fail with Bad; write try before it (or handle it with orelse or catch)
-error 1343..1352: This call may fail with Bad, but this class's constructor can't; handle it with orelse or catch, or declare `throws Bad` on it
-error 1450..1459: This call may fail with Bad, but this class's constructor can't; handle it with orelse or catch, or declare `throws Bad` on it
+        (Block (Assign (Call . this#1 \n) n~12) #void)))))
+error `risky(1)`: This call may fail with Bad, but this class's implied constructor can't; handle it with orelse or catch, or write a constructor that declares `throws Bad`
+error `risky(3)`: This call may fail with Bad, but this class's implied constructor can't; handle it with orelse or catch, or write a constructor that declares `throws Bad`
+error `risky(4)`: This call may fail with Bad; write try before it (or handle it with orelse or catch)
+error `try risky(5)`: This call may fail with Bad, but this function throws Other; handle it with orelse or catch, and throw an Other there if need be
+error `risky(7)`: This call may fail with Bad, but this function can't; handle it with orelse or catch, or declare `throws Bad`
+error `risky(9)`: This call may fail with Bad; write try before it (or handle it with orelse or catch)
+error `risky(10)`: This call may fail with Bad, but this class's constructor can't; handle it with orelse or catch, or declare `throws Bad` on it
+error `risky(11)`: This call may fail with Bad, but this class's constructor can't; handle it with orelse or catch, or declare `throws Bad` on it
 log bad
 log -1 -2
 Panicked: This call may fail with Bad, but this class's implied constructor can't; handle it with orelse or catch, or write a constructor that declares `throws Bad`
@@ -2899,7 +2794,7 @@ sealed interface AppError extends Error {}
 class Bad extends AppError {}
 class Holder<E> {
   public n: Int;
-  public constructor(f: fn (): Int throws E): Void throws E { n = try f(); }
+  public constructor(f: Supplier<Int, E>): Void throws E { n = try f(); }
 }
 let one(): Int { 1 }
 let bad(): Int throws Bad { throw new Bad() }
@@ -2914,40 +2809,38 @@ let missing(): Holder<Bad> throws Bad { new Holder(bad) }
 let mismatched(): Holder<Never<Error>> { new Holder<Never<Error>>(bad) }
 --- settled
 (Block
-  (Interface ^AppError:0 Error)
-  (Class ^Bad:1 AppError:0)
+  (Interface ^AppError Error)
+  (Class ^Bad AppError)
   (Class
-    ^Holder:2
-    (TypeParam ^E:14)
-    (Let ^n:16 Int)
+    ^Holder
+    (TypeParam ^E)
+    (Let ^n Int)
     (Constructor
-      ^constructor:17
+      ^constructor
       (Fn
-        (Let ^f:18 (Call FnType (Call throws Int E:14)))
-        (Call throws Void E:14)
-        (Block (Assign n:16 (Call f:18)) #void))))
-  (Let ^one:3 (Fn Int (Block 1)))
-  (Let ^bad:4 (Fn (Call throws Int Bad:1) (Block (Fail (Call new Bad:1)))))
+        (Let ^f (Call <> Supplier Int E))
+        (Call throws Void E)
+        (Block (Assign n (Call f)) #void))))
+  (Let ^one (Fn Int (Block 1)))
+  (Let ^bad (Fn (Call throws Int Bad) (Block (Fail (Call new Bad)))))
   (Let
-    ^safe:5
+    ^safe
     (Fn
-      (Call <> Holder:2 (Call <> Never Error))
-      (Block (Call new (Call <> Holder:2 (Call <> Never Error)) one:3))))
-  (Let ^inferred:6 (Fn Int (Block (Call . (Call new Holder:2 one:3) \n))))
+      (Call <> Holder (Call <> Never Error))
+      (Block (Call new (Call <> Holder (Call <> Never Error)) one))))
+  (Let ^inferred (Fn Int (Block (Call . (Call new Holder one) \n))))
   (Let
-    ^tried:7
-    (Fn
-      (Call throws (Call <> Holder:2 Bad:1) Bad:1)
-      (Block (Call new Holder:2 bad:4))))
+    ^tried
+    (Fn (Call throws (Call <> Holder Bad) Bad) (Block (Call new Holder bad))))
   (Let
-    ^explicit:8
+    ^explicit
     (Fn
-      (Call throws (Call <> Holder:2 Bad:1) Bad:1)
-      (Block (Call new (Call <> Holder:2 Bad:1) bad:4))))
-  (Let ^unhandled:9 (Fn Int (Block (Call . (Call new Holder:2 bad:4) \n))))
+      (Call throws (Call <> Holder Bad) Bad)
+      (Block (Call new (Call <> Holder Bad) bad))))
+  (Let ^unhandled (Fn Int (Block (Call . (Call new Holder bad) \n))))
   (Call
     (Call . console \log)
-    (Call cat (Call . (Call safe:5) \n) " " (Call inferred:6)))
+    (Call cat (Call . (Call safe) \n) " " (Call inferred)))
   (Call
     (Call . console \log)
     (Call
@@ -2956,29 +2849,27 @@ let mismatched(): Holder<Never<Error>> { new Holder<Never<Error>>(bad) }
         (Call
           .
           (Orelse
-            (Call tried:7)
+            (Call tried)
             (Block
-              (Let ^e:19 (Call caught))
-              (Call (Call . console \log) (Call . e:19 \message))
+              (Let ^e (Call caught))
+              (Call (Call . console \log) (Call . e \message))
               (Call
                 new
-                (Call <> Holder:2 Bad:1)
-                (Fn (Call throws Int Bad:1) (Block 2)))))
+                (Call <> Holder Bad)
+                (Fn (Call throws Int Bad) (Block 2)))))
           \n)
         \toString)))
   (Let
-    ^missing:10
-    (Fn
-      (Call throws (Call <> Holder:2 Bad:1) Bad:1)
-      (Block (Call new Holder:2 bad:4))))
+    ^missing
+    (Fn (Call throws (Call <> Holder Bad) Bad) (Block (Call new Holder bad))))
   (Let
-    ^mismatched:11
+    ^mismatched
     (Fn
-      (Call <> Holder:2 (Call <> Never Error))
-      (Block (Call new (Call <> Holder:2 (Call <> Never Error)) bad:4)))))
-error 756..771: This call may fail with Bad, but this function can't; handle it with orelse or catch, or declare `throws Bad`
-error 978..993: This call may fail with Bad; write try before it (or handle it with orelse or catch)
-error 1062..1065: Actual arguments do not match signature: <E extends Error>(fn: Int32 throws E) -> Holder<E> throws E expected [fn: Int32], but got [fn: Int32 throws Bad]
+      (Call <> Holder (Call <> Never Error))
+      (Block (Call new (Call <> Holder (Call <> Never Error)) bad)))))
+error `new Holder(bad)`#2: This call may fail with Bad, but this function can't; handle it with orelse or catch, or declare `throws Bad`
+error `new Holder(bad)`#3: This call may fail with Bad; write try before it (or handle it with orelse or catch)
+error `bad`#6: Actual arguments do not match signature: <E extends Error>(Supplier<Int32, E>) -> Holder<E> throws E expected [Supplier<Int32>], but got [() -> Int32 throws Bad]
 log 1 1
 log bad
 log 2
@@ -2999,22 +2890,25 @@ class Settings {
 console.log(Settings.ok.toString());
 --- settled
 (Block
-  (Interface ^AppError:0 Error)
-  (Class ^NotFound:1 AppError:0 (Param ^key:6 String))
+  (Interface ^AppError Error)
+  (Class ^NotFound AppError (Param ^key String))
   (Let
-    ^lookup:2
+    ^lookup
     (Fn
-      (Let ^key:7 String)
-      (Call throws Int NotFound:1)
+      (Let ^key~2 String)
+      (Call throws Int NotFound)
       (Block
-        (If (Call == key:7 "a") (Block (Return @231 1) #void) (Block))
-        (Fail (Call new NotFound:1 key:7))
+        (If
+          (Call == key~2 "a")
+          (Block (Return @`let lookup(key: String):…ound(key);\n}` 1) #void)
+          (Block))
+        (Fail (Call new NotFound key~2))
         #void)))
   (Class
-    ^Settings:3
-    (Let static ^ok:9 Int (Call lookup:2 "a"))
-    (Let static ^missing:10 Int (Call lookup:2 "b")))
-  (Call (Call . console \log) (Call (Call . (Call . Settings:3 \ok) \toString)))
+    ^Settings
+    (Let static ^ok Int (Call lookup "a"))
+    (Let static ^missing Int (Call lookup "b")))
+  (Call (Call . console \log) (Call (Call . (Call . Settings \ok) \toString)))
   #void)
 Failed with NotFound: not found (key: b), at test.temper:7:3
 
@@ -3024,9 +2918,9 @@ Failed with NotFound: not found (key: b), at test.temper:7:3
 sealed interface AppError extends Error {}
 class Bad extends AppError {}
 class Box<E extends AppError> {
-  public constructor(f: fn (): Int throws E): Void throws E {}
+  public constructor(f: Supplier<Int, E>): Void throws E {}
 }
-let apply<E extends AppError>(f: fn (): Int throws E): Int throws E { try f() }
+let apply<E extends AppError>(f: Supplier<Int, E>): Int throws E { try f() }
 let bad(): Int throws Bad { throw new Bad() }
 let made(): Box<Bad> throws Bad { try new Box(bad) }
 let none(): Int { new Box(); 1 }
@@ -3034,33 +2928,28 @@ let extra(): Int throws Bad { try apply(bad, 2) }
 let empty(): Int { apply() }
 --- settled
 (Block
-  (Interface ^AppError:0 Error)
-  (Class ^Bad:1 AppError:0)
+  (Interface ^AppError Error)
+  (Class ^Bad AppError)
   (Class
-    ^Box:2
-    (TypeParam ^E:11 AppError:0)
+    ^Box
+    (TypeParam ^E AppError)
     (Constructor
-      ^constructor:13
-      (Fn
-        (Let ^f:14 (Call FnType (Call throws Int E:11)))
-        (Call throws Void E:11)
-        (Block))))
+      ^constructor
+      (Fn (Let ^f (Call <> Supplier Int E)) (Call throws Void E) (Block))))
   (Let
-    ^apply:3
+    ^apply
     (Fn
-      (TypeParam ^E:15 AppError:0)
-      (Let ^f:16 (Call FnType (Call throws Int E:15)))
-      (Call throws Int E:15)
-      (Block (Call f:16))))
-  (Let ^bad:4 (Fn (Call throws Int Bad:1) (Block (Fail (Call new Bad:1)))))
+      (TypeParam ^E~2 AppError)
+      (Let ^f~2 (Call <> Supplier Int E~2))
+      (Call throws Int E~2)
+      (Block (Call f~2))))
+  (Let ^bad (Fn (Call throws Int Bad) (Block (Fail (Call new Bad)))))
   (Let
-    ^made:5
-    (Fn
-      (Call throws (Call <> Box:2 Bad:1) Bad:1)
-      (Block (Call new Box:2 bad:4))))
-  (Let ^none:6 (Fn Int (Block (Call new Box:2) 1)))
-  (Let ^extra:7 (Fn (Call throws Int Bad:1) (Block (Call apply:3 bad:4 2))))
-  (Let ^empty:8 (Fn Int (Block (Call apply:3)))))
-error 506..515: No callee matches inputs [] among [<E extends AppError>(fn: Int32 throws E) -> Box<E> throws E]
-error 551..568: No callee matches inputs [fn: Int32 throws Bad, Int32] among [<E extends AppError>(fn: Int32 throws E) -> Int32 throws E]
-error 590..597: No callee matches inputs [] among [<E extends AppError>(fn: Int32 throws E) -> Int32 throws E]
+    ^made
+    (Fn (Call throws (Call <> Box Bad) Bad) (Block (Call new Box bad))))
+  (Let ^none (Fn Int (Block (Call new Box) 1)))
+  (Let ^extra (Fn (Call throws Int Bad) (Block (Call apply bad 2))))
+  (Let ^empty (Fn Int (Block (Call apply)))))
+error `new Box()`: No callee matches inputs [] among [<E extends AppError>(Supplier<Int32, E>) -> Box<E> throws E]
+error `try apply(bad, 2)`: No callee matches inputs [Supplier<Int32, Bad>, Int32] among [<E extends AppError>(Supplier<Int32, E>) -> Int32 throws E]
+error `apply()`: No callee matches inputs [] among [<E extends AppError>(Supplier<Int32, E>) -> Int32 throws E]

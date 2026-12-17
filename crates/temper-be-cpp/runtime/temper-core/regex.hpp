@@ -498,17 +498,20 @@ namespace temper {
                 return result.second;
             }
 
-            // Each match replaced by what `formatFn` gives, which returns an
-            // `Expected` (RFC 164's failure parameter, `Never` where it can't
-            // fail): its first failure stops the loop and is returned.
-            template<class T, class FormatFn, class RegexRefsT>
+            // Each match replaced by what `replacer` gives, which returns
+            // an `Expected` (RFC 164's failure parameter, `Never` where it
+            // can't fail): its first failure stops the loop and is
+            // returned. Takes `text` by value, as `replacer` may reassign a
+            // variable that a reference would refer to, while its offsets
+            // are used.
+            template<class T, class ReplacerFn, class RegexRefsT>
             auto compiledReplace(
             std::shared_ptr<T> self,
             std::shared_ptr<AnyValueBase> compiled,
-            const Str& text,
-            FormatFn formatFn,
+            const Str text,
+            ReplacerFn replacer,
             std::shared_ptr<RegexRefsT> regexRefs
-            ) -> Expected<Str, List::FailureOf<FormatFn, decltype(regexRefs->get_match())>> {
+            ) -> Expected<Str, List::FailureOf<ReplacerFn, decltype(regexRefs->get_match())>> {
                 std::shared_ptr<CompiledRegex> cr = std::dynamic_pointer_cast<CompiledRegex>(compiled);
                 if (cr == nullptr) {
                     return text;
@@ -533,7 +536,7 @@ namespace temper {
                     int32_t mBegin = fullGroup->get_begin();
                     int32_t mEnd = fullGroup->get_end();
                     result.append(text.data() + keepBegin, static_cast<size_t>(mBegin - keepBegin));
-                    auto replacement = formatFn(match);
+                    auto replacement = replacer(match);
                     if (!replacement.has_value()) {
                         return unexpected(replacement.error());
                     }

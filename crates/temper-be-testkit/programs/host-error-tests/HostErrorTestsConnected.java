@@ -1,6 +1,8 @@
 package host_error_tests;
 
 class HostErrorTestsConnected {
+    // A null dereference, a host bug on purpose, that NullAway would stop.
+    @SuppressWarnings("NullAway")
     static int hostFails(int n) {
         switch (n) {
             case 1: throw new IllegalStateException("host bug " + n);

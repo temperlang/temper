@@ -25,35 +25,35 @@ let q: J = i;
 let p: D = i;
 --- settled
 (Block
-  (Interface ^I:0 (Method ^f:14 (Signature Int)))
-  (Interface ^J:1)
+  (Interface ^I (Method ^f (Signature Int)))
+  (Interface ^J)
   (Class
-    ^C:2
-    (Param ^x:17 Int)
-    (Method ^me:18 (Fn C:2 (Block this#16)))
-    (Method ^bad:19 (Fn String (Block this#16))))
-  (Class ^D:3 I:0 (Method ^f:21 (Fn Int (Block 1))))
-  (Let ^i:4 I:0 (Call new D:3))
-  (Let ^j:5 I:0 (Call new C:2 1))
-  (Let ^k:6 C:2 (Call new D:3))
-  (Let ^l:7 String (Call new C:2 1))
-  (Let ^m:8 C:2 "s")
-  (Let ^n:9 C:2 null)
-  (Let ^take:10 (Fn (Let ^x:22 I:0) Void (Block)))
-  (Call take:10 (Call new C:2 2))
-  (Call take:10 (Call new D:3))
-  (Let ^q:11 J:1 i:4)
-  (Let ^p:12 D:3 i:4)
+    ^C
+    (Param ^x Int)
+    (Method ^me (Fn C (Block this#1)))
+    (Method ^bad (Fn String (Block this#1))))
+  (Class ^D I (Method ^f~2 (Fn Int (Block 1))))
+  (Let ^i I (Call new D))
+  (Let ^j I (Call new C 1))
+  (Let ^k C (Call new D))
+  (Let ^l String (Call new C 1))
+  (Let ^m C "s")
+  (Let ^n C null)
+  (Let ^take (Fn (Let ^x~2 I) Void (Block)))
+  (Call take (Call new C 2))
+  (Call take (Call new D))
+  (Let ^q J i)
+  (Let ^p D i)
   #void)
-error 124..128: Cannot assign to String from C
-error 208..216: Cannot assign to I from C
-error 229..236: Cannot assign to C from D
-error 254..262: Cannot assign to String from C
-error 275..278: Cannot assign to C from String
-error 291..295: Expected subtype of C, but got C?
-error 326..334: Expected subtype of I, but got C
-error 363..364: Cannot assign to J from I
-error 377..378: Cannot assign to D from I
+error `this`#2: Cannot assign to String from C
+error `new C(1)`#1: Cannot assign to I from C
+error `new D()`#2: Cannot assign to C from D
+error `new C(1)`#2: Cannot assign to String from C
+error `"s"`: Cannot assign to C from String
+error `null`: null where a C is wanted
+error `new C(2)`: Expected subtype of I, but got C
+error `i`#2: Cannot assign to J from I
+error `i`#3: Cannot assign to D from I
 
 === members read, called and assigned
 class C(public x: Int, public var s: String) {
@@ -78,49 +78,45 @@ let wrong(): Void { c.add(); }
 --- settled
 (Block
   (Class
-    ^C:0
-    (Param ^x:9 Int)
-    (Param var ^s:10 String)
-    (Get ^twice:11 (Fn Int (Block (Call * x:9 2))))
+    ^C
+    (Param ^x Int)
+    (Param var ^s String)
+    (Get ^twice (Fn Int (Block (Call * x 2))))
     (Method
-      ^add:12
-      (Fn
-        (Let ^n:18 Int)
-        (Let ^m:19 Int 2)
-        Int
-        (Block (Call + (Call + x:9 n:18) m:19))))
-    (Method static ^make:13 (Fn C:0 (Block (Call new C:0 1 "a"))))
-    (Method ^go:14 (Fn String (Block (Call add:12 "a"))))
-    (Method ^go2:15 (Fn String (Block (Call (Call . this#8 \add) 1))))
-    (Method ^go3:16 (Fn Int (Block (Call add:12 1 2 3))))
+      ^add
+      (Fn (Let ^n Int) (Let ^m Int 2) Int (Block (Call + (Call + x n) m))))
+    (Method static ^make (Fn C (Block (Call new C 1 "a"))))
+    (Method ^go (Fn String (Block (Call add "a"))))
+    (Method ^go2 (Fn String (Block (Call (Call . this#1 \add) 1))))
+    (Method ^go3 (Fn Int (Block (Call add 1 2 3))))
     (Method
-      ^assign:17
-      (Fn Void (Block (Assign (Call . this#8 \s) 4) (Assign s:10 5) #void))))
-  (Let ^c:1 (Call new C:0 1 "a"))
-  (Let ^a:2 String (Call . c:1 \x))
-  (Let ^b:3 Int (Call . c:1 \s))
-  (Let ^t:4 String (Call . c:1 \twice))
-  (Let ^r:5 String (Call (Call . c:1 \add) 1))
-  (Call (Call . c:1 \add) "q")
-  (Call (Call . c:1 \add) 1 "m")
-  (Assign (Call . c:1 \s) 3)
-  (Let ^mk:6 String (Call (Call . C:0 \make)))
-  (Let ^wrong:7 (Fn Void (Block (Call (Call . c:1 \add)) #void))))
-error 207..210: Expected subtype of Int32, but got String
-error 203..211: Cannot assign to String from Int32
-error 239..250: Cannot assign to String from Int32
-error 275..287: Wrong number of arguments.  Expected 2
-error 325..326: Expected subtype of String, but got Int32
-error 332..333: Expected subtype of String, but got Int32
-error 378..381: Cannot assign to String from Int32
-error 396..399: Cannot assign to Int32 from String
-error 417..424: Cannot assign to String from Int32
-error 442..450: Cannot assign to String from Int32
-error 458..461: Expected subtype of Int32, but got String
-error 473..476: Expected subtype of Int32?, but got String
-error 485..486: Expected subtype of String, but got Int32
-error 505..513: Cannot assign to String from C
-error 535..542: Wrong number of arguments.  Expected 2
+      ^assign
+      (Fn Void (Block (Assign (Call . this#1 \s) 4) (Assign s 5) #void))))
+  (Let ^c (Call new C 1 "a"))
+  (Let ^a String (Call . c \x))
+  (Let ^b Int (Call . c \s))
+  (Let ^t String (Call . c \twice))
+  (Let ^r String (Call (Call . c \add) 1))
+  (Call (Call . c \add) "q")
+  (Call (Call . c \add) 1 "m")
+  (Assign (Call . c \s) 3)
+  (Let ^mk String (Call (Call . C \make)))
+  (Let ^wrong (Fn Void (Block (Call (Call . c \add)) #void))))
+error `"a"`#2: Expected subtype of Int32, but got String
+error `add("a")`: Cannot assign to String from Int32
+error `this.add(1)`: Cannot assign to String from Int32
+error `add(1, 2, 3)`: Wrong number of arguments.  Expected 2
+error `4`: Expected subtype of String, but got Int32
+error `5`: Expected subtype of String, but got Int32
+error `c.x`: Cannot assign to String from Int32
+error `c.s`#1: Cannot assign to Int32 from String
+error `c.twice`: Cannot assign to String from Int32
+error `c.add(1)`: Cannot assign to String from Int32
+error `"q"`: Expected subtype of Int32, but got String
+error `"m"`: Expected subtype of Int32?, but got String
+error `3`#2: Expected subtype of String, but got Int32
+error `C.make()`: Cannot assign to String from C
+error `c.add()`: Wrong number of arguments.  Expected 2
 Panicked: Can't apply + to these arguments
 
 === constructors and field initializers
@@ -143,36 +139,36 @@ let make(): Void {
 }
 --- settled
 (Block
-  (Class ^E:0 (Let ^k:6 Int "k") (Var ^m:7 String 1) (Let static ^st:8 Int 2))
+  (Class ^E (Let ^k Int "k") (Var ^m String 1) (Let static ^st Int 2))
   (Class
-    ^P:1
-    (Var ^n:10 Int 0)
+    ^P
+    (Var ^n Int 0)
     (Constructor
-      ^constructor:11
+      ^constructor
       (Fn
-        (Let ^n:12 Int)
-        (Let ^extra:13 String "e")
-        (Block (Assign (Call . this#9 \n) n:12) #void))))
-  (Class ^Q:2 (Param ^x:15 Int) (Param ^y:16 String "y"))
-  (Let ^st:3 String (Call . E:0 \st))
+        (Let ^n~2 Int)
+        (Let ^extra String "e")
+        (Block (Assign (Call . this#1 \n) n~2) #void))))
+  (Class ^Q (Param ^x Int) (Param ^y String "y"))
+  (Let ^st~2 String (Call . E \st))
   (Let
-    ^make:4
+    ^make
     (Fn
       Void
       (Block
-        (Call new P:1 1 2)
-        (Call new P:1)
-        (Call new Q:2 "1" 2)
-        (Call new Q:2 1 "y" 3)
+        (Call new P 1 2)
+        (Call new P)
+        (Call new Q "1" 2)
+        (Call new Q 1 "y" 3)
         #void))))
-error 28..31: Expected subtype of Int32, but got String
-error 58..59: Expected subtype of String, but got Int32
-error 262..266: Cannot assign to String from Int32
-error 298..299: Expected subtype of String?, but got Int32
-error 304..311: Wrong number of arguments.  Expected 2
-error 321..324: Expected subtype of Int32, but got String
-error 326..327: Expected subtype of String?, but got Int32
-error 332..348: Wrong number of arguments.  Expected 2
+error `"k"`: Expected subtype of Int32, but got String
+error `1`#1: Expected subtype of String, but got Int32
+error `E.st`: Cannot assign to String from Int32
+error `2`#2: Expected subtype of String?, but got Int32
+error `new P()`: Wrong number of arguments.  Expected 2
+error `"1"`: Expected subtype of Int32, but got String
+error `2`#3: Expected subtype of String?, but got Int32
+error `new Q(1, "y", 3)`: Wrong number of arguments.  Expected 2
 
 === members of interfaces, and methods that may fail
 sealed interface Problem extends Error {}
@@ -193,41 +189,40 @@ class P(public x: Int) {
 let g(p: P): Int { p.risky() }
 --- settled
 (Block
-  (Interface ^Problem:0 Error)
-  (Class ^Oops:1 Problem:0)
+  (Interface ^Problem Error)
+  (Class ^Oops Problem)
   (Interface
-    ^Shape:2
-    (Method ^area:11 (Signature Float64))
-    (Get ^name:12 (Fn String (Block "shape")))
+    ^Shape
+    (Method ^area (Signature Float64))
+    (Get ^name (Fn String (Block "shape")))
     (Method
-      ^scaled:13
-      (Fn (Let ^k:14 Float64) Float64 (Block (Call * (Call area:11) k:14)))))
-  (Let ^s1:3 (Fn (Let ^s:15 Shape:2) Int (Block (Call (Call . s:15 \area)))))
-  (Let ^s2:4 (Fn (Let ^s:16 Shape:2) Int (Block (Call . s:16 \name))))
+      ^scaled
+      (Fn (Let ^k Float64) Float64 (Block (Call * (Call area) k)))))
+  (Let ^s1 (Fn (Let ^s Shape) Int (Block (Call (Call . s \area)))))
+  (Let ^s2 (Fn (Let ^s~2 Shape) Int (Block (Call . s~2 \name))))
   (Let
-    ^s3:5
-    (Fn (Let ^s:17 Shape:2) Float64 (Block (Call (Call . s:17 \scaled) "x"))))
+    ^s3
+    (Fn (Let ^s~3 Shape) Float64 (Block (Call (Call . s~3 \scaled) "x"))))
   (Class
-    ^P:6
-    (Param ^x:19 Int)
+    ^P
+    (Param ^x Int)
     (Method
-      ^risky:20
+      ^risky
       (Fn
-        (Call throws Int Oops:1)
-        (Block
-          (If (Call == x:19 0) (Block (Fail (Call new Oops:1))) (Block x:19)))))
-    (Method ^bad:21 (Fn Int (Block (Call risky:20))))
-    (Method ^safe:22 (Fn Int (Block (Orelse (Call risky:20) 0)))))
-  (Let ^g:7 (Fn (Let ^p:23 P:6) Int (Block (Call (Call . p:23 \risky))))))
-error 236..244: Cannot assign to Int32 from Float64
-error 271..277: Cannot assign to Int32 from String
-error 317..320: Expected subtype of Float64, but got String
-error 453..460: This call may fail with Oops, but this function can't; handle it with orelse or catch, or declare `throws Oops`
-error 526..535: This call may fail with Oops, but this function can't; handle it with orelse or catch, or declare `throws Oops`
+        (Call throws Int Oops)
+        (Block (If (Call == x 0) (Block (Fail (Call new Oops))) (Block x)))))
+    (Method ^bad (Fn Int (Block (Call risky))))
+    (Method ^safe (Fn Int (Block (Orelse (Call risky) 0)))))
+  (Let ^g (Fn (Let ^p P) Int (Block (Call (Call . p \risky))))))
+error `s.area()`: Cannot assign to Int32 from Float64
+error `s.name`: Cannot assign to Int32 from String
+error `"x"`: Expected subtype of Float64, but got String
+error `risky()`#2: This call may fail with Oops, but this function can't; handle it with orelse or catch, or declare `throws Oops`
+error `p.risky()`: This call may fail with Oops, but this function can't; handle it with orelse or catch, or declare `throws Oops`
 
 === a function in a field, called as a method
 class Holder {
-  public f: fn (Int): Int = fn (n: Int): Int { n * 2 };
+  public f: Mapper<Int, Int> = fn (n: Int): Int { n * 2 };
 }
 let h = new Holder();
 let hv: String = h.f(3);
@@ -235,18 +230,13 @@ console.log(h.f(4).toString());
 --- settled
 (Block
   (Class
-    ^Holder:0
-    (Let
-      ^f:4
-      (Call FnType Int Int)
-      (Fn (Let ^n:5 Int) Int (Block (Call * n:5 2)))))
-  (Let ^h:1 (Call new Holder:0))
-  (Let ^hv:2 String (Call (Call . h:1 \f) 3))
-  (Call
-    (Call . console \log)
-    (Call (Call . (Call (Call . h:1 \f) 4) \toString)))
+    ^Holder
+    (Let ^f (Call <> Mapper Int Int) (Fn (Let ^n Int) Int (Block (Call * n 2)))))
+  (Let ^h (Call new Holder))
+  (Let ^hv String (Call (Call . h \f) 3))
+  (Call (Call . console \log) (Call (Call . (Call (Call . h \f) 4) \toString)))
   #void)
-error 112..118: Cannot assign to String from Int32
+error `h.f(3)`: Cannot assign to String from Int32
 log 8
 
 === methods inherited more than once
@@ -267,33 +257,30 @@ console.log(new T().a(1).toString());
 new V().a();
 --- settled
 (Block
-  (Interface ^A:0 (Method ^a:13 (Fn (Let ^x:14 Int) Int (Block 1))))
-  (Interface ^B:1 (Method ^a:16 (Fn (Let ^x:17 Int) Int (Block 2))))
-  (Interface ^A1:2 (Method ^a:19 (Fn Void (Block))))
-  (Interface ^B1:3 A1:2)
-  (Interface ^C1:4 (Method ^a:23 (Fn String (Block "C1"))))
-  (Interface ^C2:5 (Method ^a:25 (Fn Void (Block))))
-  (Class ^T:6 A:0 B:1)
-  (Class ^U:7 B1:3 C1:4)
-  (Class ^V:8 B1:3 C2:5)
-  (Interface ^W:9 A:0 B:1)
-  (Let ^t:10 String (Call (Call . (Call new T:6) \a) 1))
-  (Call (Call . (Call new U:7) \a))
+  (Interface ^A (Method ^a (Fn (Let ^x Int) Int (Block 1))))
+  (Interface ^B (Method ^a~2 (Fn (Let ^x~2 Int) Int (Block 2))))
+  (Interface ^A1 (Method ^a~3 (Fn Void (Block))))
+  (Interface ^B1 A1)
+  (Interface ^C1 (Method ^a~4 (Fn String (Block "C1"))))
+  (Interface ^C2 (Method ^a~5 (Fn Void (Block))))
+  (Class ^T A B)
+  (Class ^U B1 C1)
+  (Class ^V B1 C2)
+  (Interface ^W A B)
+  (Let ^t String (Call (Call . (Call new T) \a) 1))
+  (Call (Call . (Call new U) \a))
   (Let
-    ^take:11
-    (Fn
-      (Let ^w:34 W:9)
-      Void
-      (Block (Let ^s:35 String (Call (Call . w:34 \a) 1)) #void)))
+    ^take
+    (Fn (Let ^w W) Void (Block (Let ^s String (Call (Call . w \a) 1)) #void)))
   (Call
     (Call . console \log)
-    (Call (Call . (Call (Call . (Call new T:6) \a) 1) \toString)))
-  (Call (Call . (Call new V:8) \a))
+    (Call (Call . (Call (Call . (Call new T) \a) 1) \toString)))
+  (Call (Call . (Call new V) \a))
   #void)
-error 359..371: No callee matches inputs [T, Int32] among [(A, Int32) -> Int32, (B, Int32) -> Int32]
-error 373..384: No callee matches inputs [U] among [(A1) -> Void, (C1) -> String]
-error 425..431: No callee matches inputs [W, Int32] among [(A, Int32) -> Int32, (B, Int32) -> Int32]
-error 447..459: No callee matches inputs [T, Int32] among [(A, Int32) -> Int32, (B, Int32) -> Int32]
+error `new T().a(1)`#1: No callee matches inputs [T, Int32] among [(A, Int32) -> Int32, (B, Int32) -> Int32]
+error `new U().a()`: No callee matches inputs [U] among [(A1) -> Void, (C1) -> String]
+error `w.a(1)`: No callee matches inputs [W, Int32] among [(A, Int32) -> Int32, (B, Int32) -> Int32]
+error `new T().a(1)`#2: No callee matches inputs [T, Int32] among [(A, Int32) -> Int32, (B, Int32) -> Int32]
 Panicked: No callee matches inputs [T, Int32] among [(A, Int32) -> Int32, (B, Int32) -> Int32]
 
 === operators defined by methods
@@ -335,131 +322,117 @@ console.log("${new C(1) < new C(2)} ${new C(1) >= new C(2)} ${(new C(3) <=> new 
 console.log("${new K() == new K()} ${new P(1) == new P(1)}");
 --- settled
 (Block
-  (Interface ^I:0)
+  (Interface ^I)
   (Class
-    ^H:1
-    (Param ^name:21 String)
+    ^H
+    (Param ^name String)
     (Method
-      ^eq:22
+      ^eq
+      (Fn (Let ^other H) Boolean (Block (Call == name (Call . other \name))))))
+  (Class
+    ^G
+    (Param ^name~2 String)
+    (Method ^eq~2 (Fn (Let ^other~2 G) Boolean (Block true))))
+  (Class ^K)
+  (Class
+    ^C
+    (Param ^n Int)
+    (Method
+      ^compareTo
+      (Fn (Let ^other~3 C) Int (Block (Call - n (Call . other~3 \n))))))
+  (Class ^D I (Method ^eq~3 (Fn (Let ^other~4 D) Boolean (Block true))))
+  (Class
+    ^P
+    (Param ^x Int)
+    (Method
+      ^eq~4
       (Fn
-        (Let ^other:23 H:1)
+        (Let ^other~5 P)
         Boolean
-        (Block (Call == name:21 (Call . other:23 \name))))))
-  (Class
-    ^G:2
-    (Param ^name:25 String)
-    (Method ^eq:26 (Fn (Let ^other:27 G:2) Boolean (Block true))))
-  (Class ^K:3)
-  (Class
-    ^C:4
-    (Param ^n:30 Int)
-    (Method
-      ^compareTo:31
-      (Fn (Let ^other:32 C:4) Int (Block (Call - n:30 (Call . other:32 \n))))))
-  (Class ^D:5 I:0 (Method ^eq:34 (Fn (Let ^other:35 D:5) Boolean (Block true))))
-  (Class
-    ^P:6
-    (Param ^x:37 Int)
-    (Method
-      ^eq:38
-      (Fn
-        (Let ^other:39 P:6)
-        Boolean
-        (Block (Call == (Call . this#36 \x) (Call . other:39 \x))))))
+        (Block (Call == (Call . this#1 \x) (Call . other~5 \x))))))
+  (Let ^a1 (Fn (Let ^h H) (Let ^g G) Boolean (Block (Call == h g))))
+  (Let ^a2 (Fn (Let ^h~2 H) Boolean (Block (Call != h~2 "x"))))
+  (Let ^a3 (Fn (Let ^k K) Boolean (Block (Call == k k))))
+  (Let ^a4 (Fn (Let ^h~3 H) (Let ^x~2 Int) Boolean (Block (Call == x~2 h~3))))
   (Let
-    ^a1:7
-    (Fn (Let ^h:40 H:1) (Let ^g:41 G:2) Boolean (Block (Call == h:40 g:41))))
-  (Let ^a2:8 (Fn (Let ^h:42 H:1) Boolean (Block (Call != h:42 "x"))))
-  (Let ^a3:9 (Fn (Let ^k:43 K:3) Boolean (Block (Call == k:43 k:43))))
-  (Let
-    ^a4:10
-    (Fn (Let ^h:44 H:1) (Let ^x:45 Int) Boolean (Block (Call == x:45 h:44))))
-  (Let
-    ^a5:11
+    ^a5
     (Fn
-      (Let ^h:46 (Call ? H:1))
-      (Let ^g:47 H:1)
+      (Let ^h~4 (Call ? H))
+      (Let ^g~2 H)
       Boolean
       (Block
         (If
-          (Call == h:46 g:47)
+          (Call == h~4 g~2)
           #true
-          (If (Call == g:47 h:46) #true (Call == g:47 null))))))
+          (If (Call == g~2 h~4) #true (Call == g~2 null))))))
   (Let
-    ^a6:12
+    ^a6
     (Fn
-      (Let ^c:48 C:4)
-      (Let ^m:49 (Call ? C:4))
+      (Let ^c C)
+      (Let ^m (Call ? C))
       Boolean
       (Block
         (If
-          (Call < c:48 1)
+          (Call < c 1)
           #true
-          (If
-            (Call < c:48 m:49)
-            #true
-            (If (Call >= c:48 null) #true (Call < 1 c:48)))))))
-  (Let ^a7:13 (Fn (Let ^h:50 H:1) Boolean (Block (Call < h:50 h:50))))
-  (Let ^a8:14 (Fn (Let ^c:51 C:4) Int (Block (Call <=> c:51 "a"))))
+          (If (Call < c m) #true (If (Call >= c null) #true (Call < 1 c)))))))
+  (Let ^a7 (Fn (Let ^h~5 H) Boolean (Block (Call < h~5 h~5))))
+  (Let ^a8 (Fn (Let ^c~2 C) Int (Block (Call <=> c~2 "a"))))
   (Let
-    ^a9:15
+    ^a9
     (Fn
-      (Let ^i:52 I:0)
-      (Let ^d:53 D:5)
+      (Let ^i I)
+      (Let ^d D)
       Boolean
-      (Block
-        (If
-          (Call is i:52 D:5)
-          (Block (Call == i:52 d:53))
-          (Block (Call == i:52 i:52))))))
-  (Let ^b1:16 (Fn (Let ^p:54 P:6) Boolean (Block (Call == p:54 1))))
+      (Block (If (Call is i D) (Block (Call == i d)) (Block (Call == i i))))))
+  (Let ^b1 (Fn (Let ^p P) Boolean (Block (Call == p 1))))
   (Let
-    ^b2:17
-    (Fn (Let ^k:55 K:3) Void (Block (Block (If (Call == k:55 k:55) void void)))))
+    ^b2
+    (Fn (Let ^k~2 K) Void (Block (Block (If (Call == k~2 k~2) void void)))))
   (Let
-    ^b3:18
-    (Fn (Let ^k:56 K:3) Void (Block (Block (If (Call == k:56 4) void void)))))
+    ^b3
+    (Fn (Let ^k~3 K) Void (Block (Block (If (Call == k~3 4) void void)))))
   (Call
     (Call . console \log)
     (Call
       cat
-      (Call == (Call new H:1 "a") (Call new H:1 "a"))
+      (Call == (Call new H "a") (Call new H "a"))
       " "
-      (Call != (Call new H:1 "a") (Call new H:1 "a"))
+      (Call != (Call new H "a") (Call new H "a"))
       " "
-      (Call == (Call new H:1 "a") (Call new H:1 "b"))))
+      (Call == (Call new H "a") (Call new H "b"))))
   (Call
     (Call . console \log)
     (Call
       cat
-      (Call < (Call new C:4 1) (Call new C:4 2))
+      (Call < (Call new C 1) (Call new C 2))
       " "
-      (Call >= (Call new C:4 1) (Call new C:4 2))
+      (Call >= (Call new C 1) (Call new C 2))
       " "
-      (Call (Call . (Call <=> (Call new C:4 3) (Call new C:4 2)) \toString))))
+      (Call (Call . (Call <=> (Call new C 3) (Call new C 2)) \toString))))
   (Call
     (Call . console \log)
     (Call
       cat
-      (Call == (Call new K:3) (Call new K:3))
+      (Call == (Call new K) (Call new K))
       " "
-      (Call == (Call new P:6 1) (Call new P:6 1))))
+      (Call == (Call new P 1) (Call new P 1))))
   #void)
-error 471..472: Actual arguments do not match signature: (H, H) -> Boolean expected [H, H], but got [H, G]
-error 504..507: Actual arguments do not match signature: (H, H) -> Boolean expected [H, H], but got [H, String]
-error 534..540: K does not support infix `==`; give it a method marked `@operator("==")`
-error 580..581: Actual arguments do not match signature: (Int32, Int32) -> Boolean expected [Int32, Int32], but got [Int32, H]
-error 682..683: Actual arguments do not match signature: (C, C) -> Int32 expected [C, C], but got [C, Int32]
-error 691..692: Actual arguments do not match signature: (C, C) -> Int32 expected [C, C], but got [C, C?]
-error 701..705: Actual arguments do not match signature: (C, C) -> Int32 expected [C, C], but got [C, C?]
-error 713..714: Actual arguments do not match signature: (Int32, Int32) -> Int32 expected [Int32, Int32], but got [Int32, C]
-error 741..746: H does not support infix `<`; give it a method marked `@operator("<=>")`
-error 775..778: Actual arguments do not match signature: (C, C) -> Int32 expected [C, C], but got [C, String]
-error 841..847: I does not support infix `==`; give it a method marked `@operator("==")`
-error 881..882: Actual arguments do not match signature: (P, P) -> Boolean expected [P, P], but got [P, Int32]
-error 1031..1032: K does not support infix `==`; give it a method marked `@operator("==")`
-error 1092..1093: K does not support infix `==`; give it a method marked `@operator("==")`
-error 1337..1355: K does not support infix `==`; give it a method marked `@operator("==")`
+error `g`#2: Actual arguments do not match signature: (H, H) -> Boolean expected [H, H], but got [H, G]
+error `"x"`: Actual arguments do not match signature: (H, H) -> Boolean expected [H, H], but got [H, String]
+error `k == k`: K does not support infix `==`; give it a method marked `@operator("==")`
+error `h`#6: Actual arguments do not match signature: (Int32, Int32) -> Boolean expected [Int32, Int32], but got [Int32, H]
+error `1`#1: Actual arguments do not match signature: (C, C) -> Int32 expected [C, C], but got [C, Int32]
+error `m`#2: Actual arguments do not match signature: (C, C) -> Int32 expected [C, C], but got [C, C?]
+error `null`#2: Actual arguments do not match signature: (C, C) -> Int32 expected [C, C], but got [C, C?]
+error `c`#5: Actual arguments do not match signature: (Int32, Int32) -> Int32 expected [Int32, Int32], but got [Int32, C]
+error `h < h`: H does not support infix `<`; give it a method marked `@operator("<=>")`
+error `"a"`#1: Actual arguments do not match signature: (C, C) -> Int32 expected [C, C], but got [C, String]
+error `i == i`: I does not support infix `==`; give it a method marked `@operator("==")`
+error `1`#3: Actual arguments do not match signature: (P, P) -> Boolean expected [P, P], but got [P, Int32]
+error `k`#6: K does not support infix `==`; give it a method marked `@operator("==")`
+error `4`: K does not support infix `==`; give it a method marked `@operator("==")`
+error `new K() == new K()`: K does not support infix `==`; give it a method marked `@operator("==")`
 log true false false
 log true false 1
 Panicked: K does not support infix `==`; give it a method marked `@operator("==")`
@@ -484,45 +457,31 @@ let b1(h: H?, g: H): Boolean { h < g }
 let b2(c: C?, d: C): Boolean { c < d }
 --- settled
 (Block
-  (Interface ^I:0)
-  (Class ^C:1)
-  (Class ^H:2 (Method ^compareTo:17 (Fn (Let ^other:18 H:2) Int (Block 0))))
-  (Let ^a1:3 (Fn (Let ^c:19 C:1) Int (Block (Call + c:19 1))))
-  (Let ^a2:4 (Fn (Let ^i:20 I:0) Int (Block (Call - 1 i:20))))
-  (Let ^a3:5 (Fn (Let ^c:21 C:1) Int (Block (Call - c:21))))
-  (Let
-    ^a4:6
-    (Fn (Let ^c:22 C:1) (Let ^i:23 I:0) Int (Block (Call * c:22 i:23))))
-  (Let ^a5:7 (Fn (Let ^c:24 C:1) Boolean (Block (Call ! c:24))))
-  (Let ^a6:8 (Fn (Let ^i:25 I:0) Int (Block (Call << i:25 1))))
-  (Let ^a7:9 (Fn (Let ^c:26 C:1) Float64 (Block (Call ** c:26 2.0))))
-  (Let ^a8:10 (Fn (Let ^c:27 (Call ? C:1)) Int (Block (Call + c:27 1))))
-  (Let ^a9:11 (Fn (Let ^c:28 (Call ? C:1)) Boolean (Block (Call < 1 c:28))))
-  (Let
-    ^b1:12
-    (Fn
-      (Let ^h:29 (Call ? H:2))
-      (Let ^g:30 H:2)
-      Boolean
-      (Block (Call < h:29 g:30))))
-  (Let
-    ^b2:13
-    (Fn
-      (Let ^c:31 (Call ? C:1))
-      (Let ^d:32 C:1)
-      Boolean
-      (Block (Call < c:31 d:32)))))
-error 117..118: Actual arguments do not match signature: (Int32, Int32) -> Int32 expected [Int32, Int32], but got [C, Int32]
-error 149..150: Actual arguments do not match signature: (Int32, Int32) -> Int32 expected [Int32, Int32], but got [Int32, I]
-error 174..175: Actual arguments do not match signature: (Int32) -> Int32 expected [Int32], but got [C]
-error 204..209: Actual arguments do not match signature: (Int32, Int32) -> Int32 expected [Int32, Int32], but got [C, I]
-error 237..238: Expected subtype of Boolean, but got C
-error 261..262: Actual arguments do not match signature: (Int32, Int32) -> Int32 expected [Int32, Int32], but got [I, Int32]
-error 294..295: Expected subtype of Float64, but got C
-error 326..327: Actual arguments do not match signature: (Int32, Int32) -> Int32 expected [Int32, Int32], but got [C?, Int32]
-error 363..364: Actual arguments do not match signature: (Int32, Int32) -> Int32 expected [Int32, Int32], but got [Int32, C?]
-error 398..403: Actual arguments do not match signature: (Int32, Int32) -> Int32 expected [Int32, Int32], but got [H?, H]
-error 437..442: Actual arguments do not match signature: (Int32, Int32) -> Int32 expected [Int32, Int32], but got [C?, C]
+  (Interface ^I)
+  (Class ^C)
+  (Class ^H (Method ^compareTo (Fn (Let ^other H) Int (Block 0))))
+  (Let ^a1 (Fn (Let ^c C) Int (Block (Call + c 1))))
+  (Let ^a2 (Fn (Let ^i I) Int (Block (Call - 1 i))))
+  (Let ^a3 (Fn (Let ^c~2 C) Int (Block (Call - c~2))))
+  (Let ^a4 (Fn (Let ^c~3 C) (Let ^i~2 I) Int (Block (Call * c~3 i~2))))
+  (Let ^a5 (Fn (Let ^c~4 C) Boolean (Block (Call ! c~4))))
+  (Let ^a6 (Fn (Let ^i~3 I) Int (Block (Call << i~3 1))))
+  (Let ^a7 (Fn (Let ^c~5 C) Float64 (Block (Call ** c~5 2.0))))
+  (Let ^a8 (Fn (Let ^c~6 (Call ? C)) Int (Block (Call + c~6 1))))
+  (Let ^a9 (Fn (Let ^c~7 (Call ? C)) Boolean (Block (Call < 1 c~7))))
+  (Let ^b1 (Fn (Let ^h (Call ? H)) (Let ^g H) Boolean (Block (Call < h g))))
+  (Let ^b2 (Fn (Let ^c~8 (Call ? C)) (Let ^d C) Boolean (Block (Call < c~8 d)))))
+error `c`#2: Actual arguments do not match signature: (Int32, Int32) -> Int32 expected [Int32, Int32], but got [C, Int32]
+error `i`#2: Actual arguments do not match signature: (Int32, Int32) -> Int32 expected [Int32, Int32], but got [Int32, I]
+error `c`#4: Actual arguments do not match signature: (Int32) -> Int32 expected [Int32], but got [C]
+error `c * i`: Actual arguments do not match signature: (Int32, Int32) -> Int32 expected [Int32, Int32], but got [C, I]
+error `c`#8: Expected subtype of Boolean, but got C
+error `i`#6: Actual arguments do not match signature: (Int32, Int32) -> Int32 expected [Int32, Int32], but got [I, Int32]
+error `c`#10: Expected subtype of Float64, but got C
+error `c`#12: Actual arguments do not match signature: (Int32, Int32) -> Int32 expected [Int32, Int32], but got [C?, Int32]
+error `c`#14: Actual arguments do not match signature: (Int32, Int32) -> Int32 expected [Int32, Int32], but got [Int32, C?]
+error `h < g`: Actual arguments do not match signature: (Int32, Int32) -> Int32 expected [Int32, Int32], but got [H?, H]
+error `c < d`: Actual arguments do not match signature: (Int32, Int32) -> Int32 expected [Int32, Int32], but got [C?, C]
 
 === abstract and functional interfaces' members, called and assigned
 sealed interface Problem extends Error {}
@@ -549,44 +508,42 @@ interface F(x: Int): String;
 let callF(f: F): String { f.apply("x") }
 --- settled
 (Block
-  (Interface ^Problem:0 Error)
-  (Class ^Oops:1 Problem:0)
+  (Interface ^Problem Error)
+  (Class ^Oops Problem)
   (Interface
-    ^I:2
-    (Method ^f:11 (Signature (Let ^x:16 Int) (Let ^y:17 String "") Int))
-    (Get ^p:12 (Signature Int))
-    (Set ^p:13 (Signature (Let ^v:18 Int) Void))
-    (Method ^g:14 (Signature (Call throws Int Oops:1)))
-    (Method ^eq:15 (Signature (Let ^other:19 I:2) Boolean)))
-  (Interface ^D:3 I:2)
-  (Class ^H:4 (Param ^n:27 Int))
+    ^I
+    (Method ^f (Signature (Let ^x Int) (Let ^y String "") Int))
+    (Get ^p (Signature Int))
+    (Set ^p~2 (Signature (Let ^v Int) Void))
+    (Method ^g (Signature (Call throws Int Oops)))
+    (Method ^eq (Signature (Let ^other I) Boolean)))
+  (Interface ^D I)
+  (Class ^H (Param ^n Int))
   (Let
-    ^use:5
+    ^use
     (Fn
-      (Let ^i:28 I:2)
-      (Let ^d:29 D:3)
-      (Let ^h:30 H:4)
+      (Let ^i I)
+      (Let ^d D)
+      (Let ^h H)
       Int
       (Block
-        (Call (Call . i:28 \f) "a")
-        (Call (Call . i:28 \f) 1 2)
-        (Call (Call . i:28 \f))
-        (Assign (Call . i:28 \p) "s")
-        (Let ^s:31 String (Call (Call . i:28 \f) 1))
-        (Let ^b:32 (Call == d:29 h:30))
-        (Call (Call . i:28 \g)))))
-  (Interface ^F:6 (Method ^apply:34 (Signature (Let ^x:35 Int) String)))
-  (Let
-    ^callF:7
-    (Fn (Let ^f:36 F:6) String (Block (Call (Call . f:36 \apply) "x")))))
-error 318..321: Expected subtype of Int32, but got String
-error 333..334: Expected subtype of String?, but got Int32
-error 339..344: Wrong number of arguments.  Expected 2
-error 354..357: Expected subtype of Int32, but got String
-error 377..383: Cannot assign to String from Int32
-error 400..401: Actual arguments do not match signature: (I, I) -> Boolean expected [I, I], but got [D, H]
-error 405..410: This call may fail with Oops, but this function can't; handle it with orelse or catch, or declare `throws Oops`
-error 476..479: Expected subtype of Int32, but got String
+        (Call (Call . i \f) "a")
+        (Call (Call . i \f) 1 2)
+        (Call (Call . i \f))
+        (Assign (Call . i \p) "s")
+        (Let ^s String (Call (Call . i \f) 1))
+        (Let ^b (Call == d h))
+        (Call (Call . i \g)))))
+  (Interface ^F (Method ^apply (Signature (Let ^x~2 Int) String)))
+  (Let ^callF (Fn (Let ^f~2 F) String (Block (Call (Call . f~2 \apply) "x")))))
+error `"a"`: Expected subtype of Int32, but got String
+error `2`: Expected subtype of String?, but got Int32
+error `i.f()`: Wrong number of arguments.  Expected 2
+error `"s"`: Expected subtype of Int32, but got String
+error `i.f(1)`: Cannot assign to String from Int32
+error `h`#2: Actual arguments do not match signature: (I, I) -> Boolean expected [I, I], but got [D, H]
+error `i.g()`: This call may fail with Oops, but this function can't; handle it with orelse or catch, or declare `throws Oops`
+error `"x"`: Expected subtype of Int32, but got String
 
 === overrides' signatures
 sealed interface Problem extends Error {}
@@ -635,84 +592,81 @@ class N extends L { private n(x: String): Int { 1 } }
 interface P extends G, I { f(x: Boolean): Void; }
 --- settled
 (Block
-  (Interface ^Problem:0 Error)
-  (Class ^Oops:1 Problem:0)
+  (Interface ^Problem Error)
+  (Class ^Oops Problem)
   (Interface
-    ^I:2
-    (Method ^f:19 (Signature (Let ^x:22 String) Void))
-    (Get ^p:20 (Signature Int))
-    (Set ^p:21 (Signature (Let ^v:23 Int) Void)))
+    ^I
+    (Method ^f (Signature (Let ^x String) Void))
+    (Get ^p (Signature Int))
+    (Set ^p~2 (Signature (Let ^v Int) Void)))
   (Class
-    ^A:3
-    I:2
-    (Method ^f:25 (Fn (Let ^x:28 String) Void (Block)))
-    (Get ^p:26 (Fn Int (Block 1)))
-    (Set ^p:27 (Fn (Let ^v:29 Int) Void (Block))))
+    ^A
+    I
+    (Method ^f~2 (Fn (Let ^x~2 String) Void (Block)))
+    (Get ^p~3 (Fn Int (Block 1)))
+    (Set ^p~4 (Fn (Let ^v~2 Int) Void (Block))))
   (Class
-    ^B:4
-    I:2
-    (Method ^f:31 (Fn (Let ^x:34 Int) Void (Block)))
-    (Get ^p:32 (Fn String (Block "")))
-    (Set ^p:33 (Fn (Let ^v:35 String) Void (Block))))
+    ^B
+    I
+    (Method ^f~3 (Fn (Let ^x~3 Int) Void (Block)))
+    (Get ^p~5 (Fn String (Block "")))
+    (Set ^p~6 (Fn (Let ^v~3 String) Void (Block))))
   (Class
-    ^C:5
-    I:2
-    (Param var ^p:37 String)
-    (Method ^f:38 (Fn (Let ^x:39 (Call ? String)) Void (Block))))
+    ^C
+    I
+    (Param var ^p~7 String)
+    (Method ^f~4 (Fn (Let ^x~4 (Call ? String)) Void (Block))))
   (Class
-    ^D:6
-    I:2
-    (Method ^f:41 (Fn (Let ^x:43 String) String (Block x:43)))
-    (Var ^p:42 Int 1))
-  (Class ^E:7 I:2 (Method ^f:45 (Fn Void (Block))) (Var ^p:46 Int 1))
+    ^D
+    I
+    (Method ^f~5 (Fn (Let ^x~5 String) String (Block x~5)))
+    (Var ^p~8 Int 1))
+  (Class ^E I (Method ^f~6 (Fn Void (Block))) (Var ^p~9 Int 1))
   (Class
-    ^F:8
-    I:2
-    (Method ^f:48 (Fn (Let ^x:50 String) (Let ^y:51 String) Void (Block)))
-    (Var ^p:49 Int 1))
-  (Interface ^G:9 I:2 (Method ^f:53 (Signature (Let ^x:56 Int) Void)))
+    ^F
+    I
+    (Method ^f~7 (Fn (Let ^x~6 String) (Let ^y String) Void (Block)))
+    (Var ^p~10 Int 1))
+  (Interface ^G I (Method ^f~8 (Signature (Let ^x~7 Int) Void)))
   (Interface
-    ^J:10
-    (Method ^g:58 (Signature (Let ^x:62 Int 1) Int))
-    (Method ^h:59 (Signature (Call throws Int Oops:1)))
-    (Method ^m:60 (Signature Int))
-    (Method ^n:61 (Signature J:10)))
+    ^J
+    (Method ^g (Signature (Let ^x~8 Int 1) Int))
+    (Method ^h (Signature (Call throws Int Oops)))
+    (Method ^m (Signature Int))
+    (Method ^n (Signature J)))
   (Class
-    ^K:11
-    J:10
-    (Method ^g:64 (Fn (Let ^y:68 (Call ? Int)) Int (Block 1)))
-    (Method ^h:65 (Fn Int (Block 1)))
-    (Method ^m:66 (Fn (Call throws Int Oops:1) (Block 1)))
-    (Method ^n:67 (Fn K:11 (Block this#63))))
+    ^K
+    J
+    (Method ^g~2 (Fn (Let ^y~2 (Call ? Int)) Int (Block 1)))
+    (Method ^h~2 (Fn Int (Block 1)))
+    (Method ^m~2 (Fn (Call throws Int Oops) (Block 1)))
+    (Method ^n~2 (Fn K (Block this#1))))
   (Interface
-    ^L:12
-    (Method ^n:70 (Fn (Let ^x:72 Int) Int (Block x:72)))
-    (Method static ^s:71 (Fn Int (Block 1))))
+    ^L
+    (Method ^n~3 (Fn (Let ^x~9 Int) Int (Block x~9)))
+    (Method static ^s (Fn Int (Block 1))))
   (Class
-    ^M:13
-    L:12
-    (Method ^n:74 (Fn (Let ^x:76 String) Int (Block 1)))
-    (Method static ^s:75 (Fn String (Block ""))))
-  (Class
-    ^N:14
-    L:12
-    (Method private ^n:78 (Fn (Let ^x:79 String) Int (Block 1))))
-  (Interface ^P:15 G:9 I:2 (Method ^f:81 (Signature (Let ^x:84 Boolean) Void))))
-error 1128..1151: Type N has method n but its visibility is private which is narrower than the method it overrides in L
-error 287..305: Type B has method f with signature f(x: Int32): Void, but it should be f(x: String): Void to correctly override from I
-error 315..337: Type B has method get p with signature p(): String, but it should be p(): Int32 to correctly override from I
-error 347..372: Type B has method set p with signature p(v: String): Void, but it should be p(v: Int32): Void to correctly override from I
-error 393..403: Type C has method get p with signature p(): String, but it should be p(): Int32 to correctly override from I
-error 424..446: Type C has method f with signature f(x: String?): Void, but it should be f(x: String): Void to correctly override from I
-error 478..504: Type D has method f with signature f(x: String): String, but it should be f(x: String): Void to correctly override from I
-error 561..573: Type E has method f with signature f(): Void, but it should be f(x: String): Void to correctly override from I
-error 630..662: Type F has method f with signature f(x: String, y: String): Void, but it should be f(x: String): Void to correctly override from I
-error 714..729: Type G has method f with signature f(x: Int32): Void, but it should be f(x: String): Void to correctly override from I
-error 869..883: Type K has method h with signature h(): Int32, but it should be h(): Int32 throws Oops to correctly override from J
-error 893..919: Type K has method m with signature m(): Int32 throws Oops, but it should be m(): Int32 to correctly override from J
-error 929..944: Type K has method n with signature n(): K, but it should be n(): J to correctly override from J
-error 1039..1062: Type M has method n with signature n(x: String): Int32, but it should be n(x: Int32): Int32 to correctly override from L
-error 1181..1200: Type P has method f with signature f(x: Boolean): Void, but it should be f(x: Int32): Void to correctly override from G
+    ^M
+    L
+    (Method ^n~4 (Fn (Let ^x~10 String) Int (Block 1)))
+    (Method static ^s~2 (Fn String (Block ""))))
+  (Class ^N L (Method private ^n~5 (Fn (Let ^x~11 String) Int (Block 1))))
+  (Interface ^P G I (Method ^f~9 (Signature (Let ^x~12 Boolean) Void))))
+error `n(x: String): Int { 1 }`#2: Type N has method n but its visibility is private which is narrower than the method it overrides in L
+error `f(x: Int): Void {}`: Type B has method f with signature f(x: Int32): Void, but it should be f(x: String): Void to correctly override from I
+error `get p(): String { "" }`: Type B has method get p with signature p(): String, but it should be p(): Int32 to correctly override from I
+error `set p(v: String): Void {}`: Type B has method set p with signature p(v: String): Void, but it should be p(v: Int32): Void to correctly override from I
+error ` p: String`: Type C has method get p with signature p(): String, but it should be p(): Int32 to correctly override from I
+error `f(x: String?): Void {}`: Type C has method f with signature f(x: String?): Void, but it should be f(x: String): Void to correctly override from I
+error `f(x: String): String { x }`: Type D has method f with signature f(x: String): String, but it should be f(x: String): Void to correctly override from I
+error `f(): Void {}`: Type E has method f with signature f(): Void, but it should be f(x: String): Void to correctly override from I
+error `f(x: String, y: String): Void {}`: Type F has method f with signature f(x: String, y: String): Void, but it should be f(x: String): Void to correctly override from I
+error `f(x: Int): Void`#2: Type G has method f with signature f(x: Int32): Void, but it should be f(x: String): Void to correctly override from I
+error `h(): Int { 1 }`: Type K has method h with signature h(): Int32, but it should be h(): Int32 throws Oops to correctly override from J
+error `m(): Int throws Oops { 1 }`: Type K has method m with signature m(): Int32 throws Oops, but it should be m(): Int32 to correctly override from J
+error `n(): K { this }`: Type K has method n with signature n(): K, but it should be n(): J to correctly override from J
+error `n(x: String): Int { 1 }`#1: Type M has method n with signature n(x: String): Int32, but it should be n(x: Int32): Int32 to correctly override from L
+error `f(x: Boolean): Void`: Type P has method f with signature f(x: Boolean): Void, but it should be f(x: Int32): Void to correctly override from G
 
 === overrides of generic supertypes' members, as Kotlin Temper reports them
 // A supertype's member as the class sees it, with the arguments it gives
@@ -757,108 +711,99 @@ class W1 extends W<Int> {
 }
 --- settled
 (Block
-  (Interface ^Problem:0 Error)
-  (Class ^Oops:1 Problem:0)
+  (Interface ^Problem Error)
+  (Class ^Oops Problem)
+  (Interface ^I (TypeParam ^T) (Method ^f (Signature (Let ^x T) Void)))
+  (Class
+    ^A
+    (Call <> I String)
+    (Method ^f~2 (Fn (Let ^x~2 String) Void (Block))))
+  (Class ^B (Call <> I String) (Method ^f~3 (Fn (Let ^x~3 Int32) Void (Block))))
+  (Class
+    ^C
+    (Call <> I String)
+    (Method ^f~4 (Fn (Let ^x~4 (Call ? String)) Void (Block))))
   (Interface
-    ^I:2
-    (TypeParam ^T:25)
-    (Method ^f:27 (Signature (Let ^x:28 T:25) Void)))
+    ^J
+    (TypeParam ^T~2)
+    (Method ^g (Signature (Let ^x~5 T~2) T~2))
+    (Get ^p (Signature T~2)))
   (Class
-    ^A:3
-    (Call <> I:2 String)
-    (Method ^f:30 (Fn (Let ^x:31 String) Void (Block))))
+    ^K
+    (TypeParam ^U)
+    (Call <> J U)
+    (Method ^g~2 (Fn (Let ^x~6 U) U (Block x~6)))
+    (Get ^p~2 (Fn U (Block (Call panic)))))
   (Class
-    ^B:4
-    (Call <> I:2 String)
-    (Method ^f:33 (Fn (Let ^x:34 Int32) Void (Block))))
+    ^L
+    (TypeParam ^U~2)
+    (Call <> J U~2)
+    (Method ^g~3 (Fn (Let ^x~7 String) U~2 (Block (Call panic))))
+    (Get ^p~3 (Fn String (Block ""))))
   (Class
-    ^C:5
-    (Call <> I:2 String)
-    (Method ^f:36 (Fn (Let ^x:37 (Call ? String)) Void (Block))))
-  (Interface
-    ^J:6
-    (TypeParam ^T:38)
-    (Method ^g:40 (Signature (Let ^x:42 T:38) T:38))
-    (Get ^p:41 (Signature T:38)))
-  (Class
-    ^K:7
-    (TypeParam ^U:43)
-    (Call <> J:6 U:43)
-    (Method ^g:45 (Fn (Let ^x:47 U:43) U:43 (Block x:47)))
-    (Get ^p:46 (Fn U:43 (Block (Call panic)))))
-  (Class
-    ^L:8
-    (TypeParam ^U:48)
-    (Call <> J:6 U:48)
-    (Method ^g:50 (Fn (Let ^x:52 String) U:48 (Block (Call panic))))
-    (Get ^p:51 (Fn String (Block ""))))
-  (Class
-    ^M:9
-    (TypeParam ^U:53)
-    (Call <> J:6 (Call <> List U:53))
+    ^M
+    (TypeParam ^U~3)
+    (Call <> J (Call <> List U~3))
     (Method
-      ^g:55
-      (Fn (Let ^x:57 (Call <> List U:53)) (Call <> List U:53) (Block x:57)))
-    (Get ^p:56 (Fn (Call <> List U:53) (Block (Call panic)))))
+      ^g~4
+      (Fn (Let ^x~8 (Call <> List U~3)) (Call <> List U~3) (Block x~8)))
+    (Get ^p~4 (Fn (Call <> List U~3) (Block (Call panic)))))
   (Class
-    ^N:10
-    (TypeParam ^U:58)
-    (Call <> J:6 (Call <> List U:58))
+    ^N
+    (TypeParam ^U~4)
+    (Call <> J (Call <> List U~4))
     (Method
-      ^g:60
+      ^g~5
       (Fn
-        (Let ^x:62 (Call <> List String))
-        (Call <> List U:58)
+        (Let ^x~9 (Call <> List String))
+        (Call <> List U~4)
         (Block (Call panic))))
-    (Get ^p:61 (Fn U:58 (Block (Call panic)))))
-  (Interface ^Q:11 (TypeParam ^T:63) (Get ^v:65 (Signature T:63)))
-  (Class ^R:12 (Call <> Q:11 Int) (Let ^v:67 Int 1))
-  (Class ^S:13 (Call <> Q:11 Int) (Let ^v:69 String ""))
+    (Get ^p~5 (Fn U~4 (Block (Call panic)))))
+  (Interface ^Q (TypeParam ^T~3) (Get ^v (Signature T~3)))
+  (Class ^R (Call <> Q Int) (Let ^v~2 Int 1))
+  (Class ^S (Call <> Q Int) (Let ^v~3 String ""))
   (Interface
-    ^T1:14
-    (TypeParam ^T:70)
-    (Method ^t:72 (Signature (Let ^x:73 T:70) (Call throws T:70 Oops:1))))
+    ^T1
+    (TypeParam ^T~4)
+    (Method ^t (Signature (Let ^x~10 T~4) (Call throws T~4 Oops))))
   (Class
-    ^T2:15
-    (Call <> T1:14 Int)
-    (Method ^t:75 (Fn (Let ^x:76 Int) Int (Block x:76))))
+    ^T2
+    (Call <> T1 Int)
+    (Method ^t~2 (Fn (Let ^x~11 Int) Int (Block x~11))))
   (Class
-    ^T3:16
-    (Call <> T1:14 Int)
-    (Method ^t:78 (Fn (Let ^x:79 Int) (Call throws Int Oops:1) (Block x:79))))
+    ^T3
+    (Call <> T1 Int)
+    (Method ^t~3 (Fn (Let ^x~12 Int) (Call throws Int Oops) (Block x~12))))
+  (Interface ^Z1 (TypeParam ^T~5) (Method ^z (Signature (Let ^x~13 T~5) Void)))
+  (Interface ^Z2 (TypeParam ^U~5) (Call <> Z1 (Call <> List U~5)))
+  (Class
+    ^Z3
+    (Call <> Z2 Int)
+    (Method ^z~2 (Fn (Let ^x~14 (Call <> List Int)) Void (Block))))
+  (Class
+    ^Z4
+    (Call <> Z2 Int)
+    (Method ^z~3 (Fn (Let ^x~15 (Call <> List String)) Void (Block))))
   (Interface
-    ^Z1:17
-    (TypeParam ^T:80)
-    (Method ^z:82 (Signature (Let ^x:83 T:80) Void)))
-  (Interface ^Z2:18 (TypeParam ^U:84) (Call <> Z1:17 (Call <> List U:84)))
+    ^W
+    (TypeParam ^T~6)
+    (Set ^w (Signature (Let ^x~16 T~6) Void))
+    (Get ^w~2 (Signature T~6)))
   (Class
-    ^Z3:19
-    (Call <> Z2:18 Int)
-    (Method ^z:88 (Fn (Let ^x:89 (Call <> List Int)) Void (Block))))
-  (Class
-    ^Z4:20
-    (Call <> Z2:18 Int)
-    (Method ^z:91 (Fn (Let ^x:92 (Call <> List String)) Void (Block))))
-  (Interface
-    ^W:21
-    (TypeParam ^T:93)
-    (Set ^w:95 (Signature (Let ^x:97 T:93) Void))
-    (Get ^w:96 (Signature T:93)))
-  (Class
-    ^W1:22
-    (Call <> W:21 Int)
-    (Set ^w:99 (Fn (Let ^x:101 String) Void (Block)))
-    (Get ^w:100 (Fn Int (Block 1)))))
-error 328..348: Type B has method f with signature f(x: Int32): Void, but it should be f(x: String): Void to correctly override from I
-error 386..408: Type C has method f with signature f(x: String?): Void, but it should be f(x: String): Void to correctly override from I
-error 575..602: Type L has method g with signature g(x: String): U, but it should be g(x: U): U to correctly override from J
-error 612..634: Type L has method get p with signature p(): String, but it should be p(): U to correctly override from J
-error 788..827: Type N has method g with signature g(x: List<String>): List<U>, but it should be g(x: List<U>): List<U> to correctly override from J
-error 837..859: Type N has method get p with signature p(): U, but it should be p(): List<U> to correctly override from J
-error 971..985: Type S has method get v with signature v(): String, but it should be v(): Int32 to correctly override from Q
-error 1067..1087: Type T2 has method t with signature t(x: Int32): Int32, but it should be t(x: Int32): Int32 throws Oops to correctly override from T1
-error 1328..1355: Type Z4 has method z with signature z(x: List<String>): Void, but it should be z(x: List<Int32>): Void to correctly override from Z1
-error 1443..1468: Type W1 has method set w with signature w(x: String): Void, but it should be w(x: Int32): Void to correctly override from W
+    ^W1
+    (Call <> W Int)
+    (Set ^w~3 (Fn (Let ^x~17 String) Void (Block)))
+    (Get ^w~4 (Fn Int (Block 1)))))
+error `f(x: Int32): Void {}`: Type B has method f with signature f(x: Int32): Void, but it should be f(x: String): Void to correctly override from I
+error `f(x: String?): Void {}`: Type C has method f with signature f(x: String?): Void, but it should be f(x: String): Void to correctly override from I
+error `g(x: String): U { panic() }`: Type L has method g with signature g(x: String): U, but it should be g(x: U): U to correctly override from J
+error `get p(): String { "" }`: Type L has method get p with signature p(): String, but it should be p(): U to correctly override from J
+error `g(x: List<String>): List<U> { panic() }`: Type N has method g with signature g(x: List<String>): List<U>, but it should be g(x: List<U>): List<U> to correctly override from J
+error `get p(): U { panic() }`#2: Type N has method get p with signature p(): U, but it should be p(): List<U> to correctly override from J
+error `v: String = ""`: Type S has method get v with signature v(): String, but it should be v(): Int32 to correctly override from Q
+error `t(x: Int): Int { x }`: Type T2 has method t with signature t(x: Int32): Int32, but it should be t(x: Int32): Int32 throws Oops to correctly override from T1
+error `z(x: List<String>): Void {}`: Type Z4 has method z with signature z(x: List<String>): Void, but it should be z(x: List<Int32>): Void to correctly override from Z1
+error `set w(x: String): Void {}`: Type W1 has method set w with signature w(x: String): Void, but it should be w(x: Int32): Void to correctly override from W
 
 === interfaces' generic methods, which Kotlin Temper doesn't allow
 // Overrides match a generic method's type parameters by position.
@@ -872,47 +817,40 @@ class O3 extends N2<Int> { public k<U>(x: Int, y: Int): U { panic() } }
 --- settled
 (Block
   (Interface
-    ^N:0
-    (Method ^h:8 (Signature (TypeParam ^T:10) (Let ^x:11 T:10) T:10))
-    (Method static
-      ^s:9
-      (Fn (TypeParam ^T:12) (Let ^x:13 T:12) T:12 (Block x:13))))
+    ^N
+    (Method ^h (Signature (TypeParam ^T) (Let ^x T) T))
+    (Method static ^s (Fn (TypeParam ^T~2) (Let ^x~2 T~2) T~2 (Block x~2))))
   (Class
-    ^O:1
-    N:0
-    (Method ^h:15 (Fn (TypeParam ^T:16) (Let ^x:17 T:16) T:16 (Block x:17))))
-  (Class
-    ^P:2
-    N:0
-    (Method ^h:19 (Fn (TypeParam ^U:20) (Let ^x:21 U:20) U:20 (Block x:21))))
-  (Class ^P2:3 N:0 (Method ^h:23 (Fn (Let ^x:24 Int32) Int32 (Block x:24))))
+    ^O
+    N
+    (Method ^h~2 (Fn (TypeParam ^T~3) (Let ^x~3 T~3) T~3 (Block x~3))))
+  (Class ^P N (Method ^h~3 (Fn (TypeParam ^U) (Let ^x~4 U) U (Block x~4))))
+  (Class ^P2 N (Method ^h~4 (Fn (Let ^x~5 Int32) Int32 (Block x~5))))
   (Interface
-    ^N2:4
-    (TypeParam ^T:25)
-    (Method
-      ^k:27
-      (Signature (TypeParam ^U:28) (Let ^x:29 T:25) (Let ^y:30 U:28) U:28)))
+    ^N2
+    (TypeParam ^T~4)
+    (Method ^k (Signature (TypeParam ^U~2) (Let ^x~6 T~4) (Let ^y U~2) U~2)))
   (Class
-    ^O2:5
-    (Call <> N2:4 Int)
+    ^O2
+    (Call <> N2 Int)
     (Method
-      ^k:32
-      (Fn (TypeParam ^U:33) (Let ^x:34 Int) (Let ^y:35 U:33) U:33 (Block y:35))))
+      ^k~2
+      (Fn (TypeParam ^U~3) (Let ^x~7 Int) (Let ^y~2 U~3) U~3 (Block y~2))))
   (Class
-    ^O3:6
-    (Call <> N2:4 Int)
+    ^O3
+    (Call <> N2 Int)
     (Method
-      ^k:37
+      ^k~3
       (Fn
-        (TypeParam ^U:38)
-        (Let ^x:39 Int)
-        (Let ^y:40 Int)
-        U:38
+        (TypeParam ^U~4)
+        (Let ^x~8 Int)
+        (Let ^y~3 Int)
+        U~4
         (Block (Call panic))))))
-error 83..83: Illegal type parameter T. Overridable methods don't allow generics
-error 298..298: Illegal type parameter U. Overridable methods don't allow generics
-error 251..275: Type P2 has method h with signature h(x: Int32): Int32, but it should be h(x: T): T to correctly override from N
-error 417..452: Type O3 has method k with signature k(x: Int32, y: Int32): U, but it should be k(x: Int32, y: U): U to correctly override from N2
+error before `T>(x: T): T; static s<T>…): T { x } }`: Illegal type parameter T. Overridable methods don't allow generics
+error before `U>(x: T, y: U): U; }`: Illegal type parameter U. Overridable methods don't allow generics
+error `h(x: Int32): Int32 { x }`: Type P2 has method h with signature h(x: Int32): Int32, but it should be h(x: T): T to correctly override from N
+error `k<U>(x: Int, y: Int): U { panic() }`: Type O3 has method k with signature k(x: Int32, y: Int32): U, but it should be k(x: Int32, y: U): U to correctly override from N2
 
 === is and as checks, as Kotlin Temper reports them
 interface I {}
@@ -938,7 +876,7 @@ let b4(x: Int): Boolean { x is I }
 let b5(i: I): Boolean { i is Int }
 let b6(i: I?): Boolean { i is J? }
 let b7(x: AnyValue): Boolean { x is Void }
-let b8(f: fn (Int): Int): Boolean { f is Int }
+let b8(f: Mapper<Int, Int>): Boolean { f is Int }
 let b9(i: I): Boolean { when (i) { is D -> true; is J -> false; else -> false } }
 // Final builtin types are @mayDowncastTo(false) in core.
 let c1(x: AnyValue): Boolean { x is String }
@@ -984,162 +922,130 @@ let takeI(i: I): Void {}
 let h1(i: I): Void { if (i is J) { takeI(i); } }
 --- settled
 (Block
-  (Interface ^I:0)
-  (Interface ^J:1)
-  (Interface ^K:2 I:0)
-  (Class ^C:3)
-  (Class ^D:4 I:0)
-  (Class ^E:5 I:0 J:1)
-  (Let ^a1:6 (Fn (Let ^x:61 Int) Boolean (Block (Call is x:61 String))))
-  (Let ^a2:7 (Fn (Let ^c:62 C:3) Boolean (Block (Call is c:62 D:4))))
+  (Interface ^I)
+  (Interface ^J)
+  (Interface ^K I)
+  (Class ^C)
+  (Class ^D I)
+  (Class ^E I J)
+  (Let ^a1 (Fn (Let ^x Int) Boolean (Block (Call is x String))))
+  (Let ^a2 (Fn (Let ^c C) Boolean (Block (Call is c D))))
+  (Let ^a3 (Fn (Let ^x~2 (Call ? Int)) Boolean (Block (Call is x~2 String))))
+  (Let ^a4 (Fn (Let ^c~2 (Call ? C)) Boolean (Block (Call is c~2 (Call ? D)))))
+  (Let ^a5 (Fn (Let ^x~3 Int) String (Block (Call as x~3 String))))
+  (Let ^a6 (Fn (Let ^x~4 Float64) Int (Block (Orelse (Call as x~4 Int) 0))))
+  (Let ^a7 (Fn (Let ^x~5 Int) Boolean (Block (Call is x~5 Int64))))
+  (Let ^a8 (Fn (Let ^x~6 Void) Boolean (Block (Call is x~6 Int))))
+  (Let ^b1 (Fn (Let ^i I) Boolean (Block (Call is i J))))
+  (Let ^b2 (Fn (Let ^c~3 C) Boolean (Block (Call is c~3 I))))
+  (Let ^b3 (Fn (Let ^i~2 I) Boolean (Block (Call is i~2 C))))
+  (Let ^b4 (Fn (Let ^x~7 Int) Boolean (Block (Call is x~7 I))))
+  (Let ^b5 (Fn (Let ^i~3 I) Boolean (Block (Call is i~3 Int))))
+  (Let ^b6 (Fn (Let ^i~4 (Call ? I)) Boolean (Block (Call is i~4 (Call ? J)))))
+  (Let ^b7 (Fn (Let ^x~8 AnyValue) Boolean (Block (Call is x~8 Void))))
   (Let
-    ^a3:8
-    (Fn (Let ^x:63 (Call ? Int)) Boolean (Block (Call is x:63 String))))
+    ^b8
+    (Fn (Let ^f (Call <> Mapper Int Int)) Boolean (Block (Call is f Int))))
   (Let
-    ^a4:9
-    (Fn (Let ^c:64 (Call ? C:3)) Boolean (Block (Call is c:64 (Call ? D:4)))))
-  (Let ^a5:10 (Fn (Let ^x:65 Int) String (Block (Call as x:65 String))))
-  (Let
-    ^a6:11
-    (Fn (Let ^x:66 Float64) Int (Block (Orelse (Call as x:66 Int) 0))))
-  (Let ^a7:12 (Fn (Let ^x:67 Int) Boolean (Block (Call is x:67 Int64))))
-  (Let ^a8:13 (Fn (Let ^x:68 Void) Boolean (Block (Call is x:68 Int))))
-  (Let ^b1:14 (Fn (Let ^i:69 I:0) Boolean (Block (Call is i:69 J:1))))
-  (Let ^b2:15 (Fn (Let ^c:70 C:3) Boolean (Block (Call is c:70 I:0))))
-  (Let ^b3:16 (Fn (Let ^i:71 I:0) Boolean (Block (Call is i:71 C:3))))
-  (Let ^b4:17 (Fn (Let ^x:72 Int) Boolean (Block (Call is x:72 I:0))))
-  (Let ^b5:18 (Fn (Let ^i:73 I:0) Boolean (Block (Call is i:73 Int))))
-  (Let
-    ^b6:19
-    (Fn (Let ^i:74 (Call ? I:0)) Boolean (Block (Call is i:74 (Call ? J:1)))))
-  (Let ^b7:20 (Fn (Let ^x:75 AnyValue) Boolean (Block (Call is x:75 Void))))
-  (Let
-    ^b8:21
-    (Fn (Let ^f:76 (Call FnType Int Int)) Boolean (Block (Call is f:76 Int))))
-  (Let
-    ^b9:22
+    ^b9
     (Fn
-      (Let ^i:77 I:0)
+      (Let ^i~5 I)
       Boolean
-      (Block
-        (Block (If (Call is i:77 D:4) true (If (Call is i:77 J:1) false false))))))
-  (Let ^c1:23 (Fn (Let ^x:78 AnyValue) Boolean (Block (Call is x:78 String))))
+      (Block (Block (If (Call is i~5 D) true (If (Call is i~5 J) false false))))))
+  (Let ^c1 (Fn (Let ^x~9 AnyValue) Boolean (Block (Call is x~9 String))))
   (Let
-    ^c2:24
-    (Fn (Let ^x:79 (Call ? AnyValue)) Boolean (Block (Call is x:79 Int))))
+    ^c2
+    (Fn (Let ^x~10 (Call ? AnyValue)) Boolean (Block (Call is x~10 Int))))
   (Let
-    ^c3:25
-    (Fn (Let ^x:80 AnyValue) String (Block (Orelse (Call as x:80 String) ""))))
+    ^c3
+    (Fn (Let ^x~11 AnyValue) String (Block (Orelse (Call as x~11 String) ""))))
   (Let
-    ^d1:26
-    (Fn
-      (TypeParam ^T:81)
-      (Let ^x:82 AnyValue)
-      Boolean
-      (Block (Call is x:82 T:81))))
+    ^d1
+    (Fn (TypeParam ^T) (Let ^x~12 AnyValue) Boolean (Block (Call is x~12 T))))
+  (Let ^d2 (Fn (TypeParam ^T~2) (Let ^i~6 I) Boolean (Block (Call is i~6 T~2))))
   (Let
-    ^d2:27
-    (Fn (TypeParam ^T:83) (Let ^i:84 I:0) Boolean (Block (Call is i:84 T:83))))
-  (Let
-    ^d3:28
-    (Fn
-      (TypeParam ^T:85 I:0)
-      (Let ^i:86 I:0)
-      Boolean
-      (Block (Call is i:86 T:85))))
+    ^d3
+    (Fn (TypeParam ^T~3 I) (Let ^i~7 I) Boolean (Block (Call is i~7 T~3))))
   (Class
-    ^G:29
-    (TypeParam ^T:87)
+    ^G
+    (TypeParam ^T~4)
     (Method
-      ^f:89
-      (Fn (Let ^x:90 (Call ? AnyValue)) Boolean (Block (Call is x:90 T:87)))))
-  (Let ^e1:30 (Fn (Let ^x:91 Int) Boolean (Block (Call is x:91 Int))))
-  (Let ^e2:31 (Fn (Let ^d:92 D:4) Boolean (Block (Call is d:92 I:0))))
-  (Let ^e3:32 (Fn (Let ^d:93 D:4) D:4 (Block (Call as d:93 D:4))))
+      ^f~2
+      (Fn (Let ^x~13 (Call ? AnyValue)) Boolean (Block (Call is x~13 T~4)))))
+  (Let ^e1 (Fn (Let ^x~14 Int) Boolean (Block (Call is x~14 Int))))
+  (Let ^e2 (Fn (Let ^d D) Boolean (Block (Call is d I))))
+  (Let ^e3 (Fn (Let ^d~2 D) D (Block (Call as d~2 D))))
+  (Let ^e4 (Fn (Let ^s String) Boolean (Block (Call is s (Call ? String)))))
+  (Let ^e5 (Fn (Let ^x~15 AnyValue) Boolean (Block (Call is x~15 AnyValue))))
+  (Let ^f1 (Fn (Let ^d~3 D) I (Block (Call as d~3 I))))
+  (Let ^f2 (Fn (Let ^s~2 (Call ? String)) Boolean (Block (Call is s~2 String))))
   (Let
-    ^e4:33
-    (Fn (Let ^s:94 String) Boolean (Block (Call is s:94 (Call ? String)))))
-  (Let ^e5:34 (Fn (Let ^x:95 AnyValue) Boolean (Block (Call is x:95 AnyValue))))
-  (Let ^f1:35 (Fn (Let ^d:96 D:4) I:0 (Block (Call as d:96 I:0))))
-  (Let
-    ^f2:36
-    (Fn (Let ^s:97 (Call ? String)) Boolean (Block (Call is s:97 String))))
-  (Let
-    ^f3:37
+    ^f3
     (Fn
-      (Let ^s:98 (Call ? String))
+      (Let ^s~3 (Call ? String))
       Boolean
-      (Block (Call is s:98 (Call ? String)))))
-  (Let ^f4:38 (Fn (Let ^x:99 AnyValue) Boolean (Block (Call is x:99 C:3))))
-  (Let ^f5:39 (Fn (Let ^i:100 I:0) Boolean (Block (Call is i:100 K:2))))
-  (Let ^f6:40 (Fn (Let ^x:101 Int) Boolean (Block (Call is x:101 AnyValue))))
+      (Block (Call is s~3 (Call ? String)))))
+  (Let ^f4 (Fn (Let ^x~16 AnyValue) Boolean (Block (Call is x~16 C))))
+  (Let ^f5 (Fn (Let ^i~8 I) Boolean (Block (Call is i~8 K))))
+  (Let ^f6 (Fn (Let ^x~17 Int) Boolean (Block (Call is x~17 AnyValue))))
+  (Let ^f7 (Fn (Let ^x~18 (Call ? Int)) Boolean (Block (Call is x~18 Int))))
+  (Let ^f8 (Fn (Let ^i~9 I) D (Block (Orelse (Call as i~9 D) (Call panic)))))
+  (Let ^g AnyValue "a")
+  (Let ^h g)
+  (Var ^v AnyValue 1)
+  (Let ^k I (Call new D))
+  (Let ^g1 (Fn Boolean (Block (Call is g String))))
+  (Let ^g2 (Fn Boolean (Block (Call is h Int))))
+  (Assign v 2)
+  (Let ^g3 (Fn Boolean (Block (Call is v Int))))
+  (Let ^g4 (Fn Boolean (Block (Call is k E))))
+  (Let ^g5 (Fn Boolean (Block (Let ^s~4 AnyValue "a") (Call is s~4 Int))))
+  (Let ^g6 (Fn Int (Block (Let ^s~5 AnyValue 1) (Orelse (Call as s~5 Int) 0))))
+  (Let ^takeI (Fn (Let ^i~10 I) Void (Block)))
   (Let
-    ^f7:41
-    (Fn (Let ^x:102 (Call ? Int)) Boolean (Block (Call is x:102 Int))))
-  (Let
-    ^f8:42
-    (Fn (Let ^i:103 I:0) D:4 (Block (Orelse (Call as i:103 D:4) (Call panic)))))
-  (Let ^g:43 AnyValue "a")
-  (Let ^h:44 g:43)
-  (Var ^v:45 AnyValue 1)
-  (Let ^k:46 I:0 (Call new D:4))
-  (Let ^g1:47 (Fn Boolean (Block (Call is g:43 String))))
-  (Let ^g2:48 (Fn Boolean (Block (Call is h:44 Int))))
-  (Assign v:45 2)
-  (Let ^g3:49 (Fn Boolean (Block (Call is v:45 Int))))
-  (Let ^g4:50 (Fn Boolean (Block (Call is k:46 E:5))))
-  (Let
-    ^g5:51
-    (Fn Boolean (Block (Let ^s:104 AnyValue "a") (Call is s:104 Int))))
-  (Let
-    ^g6:52
-    (Fn Int (Block (Let ^s:105 AnyValue 1) (Orelse (Call as s:105 Int) 0))))
-  (Let ^takeI:53 (Fn (Let ^i:106 I:0) Void (Block)))
-  (Let
-    ^h1:54
+    ^h1
     (Fn
-      (Let ^i:107 I:0)
+      (Let ^i~11 I)
       Void
-      (Block
-        (If (Call is i:107 J:1) (Block (Call takeI:53 i:107) #void) (Block))))))
-error 195..206: Runtime type check from Int32 to String can never succeed
-error 233..239: Runtime type check from C to D can never succeed
-error 269..280: Runtime type check from Int32 to String can never succeed
-error 308..315: Runtime type check from C to D can never succeed
-error 343..354: Runtime type check from Int32 to String can never succeed
-error 384..392: Runtime type check from Float64 to Int32 can never succeed
-error 431..441: Runtime type check from Int32 to Int64 can never succeed
-error 454..458: Void is only what a function returns, as f(): Void or fn (): Void; it is never a value's type
-error 471..472: Expected subtype of AnyValue?, but got Void
-error 471..479: Runtime type check from Void to Int32 can never succeed
-error 520..526: Unrelated types cannot be targeted with is or as runtime type checks: <[J]> from I
-error 553..559: Unrelated types cannot be targeted with is or as runtime type checks: <[I]> from C
-error 586..592: Unrelated types cannot be targeted with is or as runtime type checks: <[C]> from I
-error 621..627: Unrelated types cannot be targeted with is or as runtime type checks: <[I]> from Int32
-error 654..662: Unrelated types cannot be targeted with is or as runtime type checks: <[Int32]> from I
-error 690..697: Unrelated types cannot be targeted with is or as runtime type checks: <[J]> from I?
-error 731..740: Unrelated types cannot be targeted with is or as runtime type checks: <[Void]> from AnyValue
-error 779..787: Unrelated types cannot be targeted with is or as runtime type checks: <[Int32]> from fn (Int32): Int32
-error 842..843: Unrelated types cannot be targeted with is or as runtime type checks: <[J]> from I
-error 961..972: Types marked @mayDowncastTo(false) cannot be targeted with is or as runtime type checks because they may not be distinct on all backends: <[String]> from AnyValue
-error 1007..1015: Types marked @mayDowncastTo(false) cannot be targeted with is or as runtime type checks because they may not be distinct on all backends: <[Int32]> from AnyValue?
-error 1049..1060: Types marked @mayDowncastTo(false) cannot be targeted with is or as runtime type checks because they may not be distinct on all backends: <[String]> from AnyValue
-error 1128..1134: Type parameters cannot be targeted with is or as runtime type checks, because a type argument's run-time type can't be checked: <[T]> from AnyValue
-error 1164..1170: Unrelated types cannot be targeted with is or as runtime type checks: <[T]> from I
-error 1210..1216: Type parameters cannot be targeted with is or as runtime type checks, because a type argument's run-time type can't be checked: <[T]> from I
-error 1268..1274: Type parameters cannot be targeted with is or as runtime type checks, because a type argument's run-time type can't be checked: <[T]> from AnyValue?
-hint 1362..1370: Unnecessary type check to Int32 from expression with type Int32 which is a subtype
-hint 1397..1403: Unnecessary type check to I from expression with type D which is a subtype
-hint 1424..1430: Unnecessary type check to D from expression with type D which is a subtype
-hint 1462..1474: Unnecessary type check to String? from expression with type String which is a subtype
-hint 1508..1521: Unnecessary type check to AnyValue from expression with type AnyValue which is a subtype
-hint 1634..1646: Unnecessary type check to String? from expression with type String? which is a subtype
-error 2082..2093: Types marked @mayDowncastTo(false) cannot be targeted with is or as runtime type checks because they may not be distinct on all backends: <[String]> from AnyValue
-error 2116..2124: Types marked @mayDowncastTo(false) cannot be targeted with is or as runtime type checks because they may not be distinct on all backends: <[Int32]> from AnyValue
-error 2147..2155: Types marked @mayDowncastTo(false) cannot be targeted with is or as runtime type checks because they may not be distinct on all backends: <[Int32]> from AnyValue
-error 2230..2238: Types marked @mayDowncastTo(false) cannot be targeted with is or as runtime type checks because they may not be distinct on all backends: <[Int32]> from AnyValue
-error 2279..2287: Types marked @mayDowncastTo(false) cannot be targeted with is or as runtime type checks because they may not be distinct on all backends: <[Int32]> from AnyValue
-error 2395..2401: Unrelated types cannot be targeted with is or as runtime type checks: <[J]> from I
+      (Block (If (Call is i~11 J) (Block (Call takeI i~11) #void) (Block))))))
+error `x is String`#1: Runtime type check from Int32 to String can never succeed
+error `c is D`#1: Runtime type check from C to D can never succeed
+error `x is String`#2: Runtime type check from Int32 to String can never succeed
+error `c is D?`: Runtime type check from C to D can never succeed
+error `x as String`#1: Runtime type check from Int32 to String can never succeed
+error `x as Int`: Runtime type check from Float64 to Int32 can never succeed
+error `x is Int64`: Runtime type check from Int32 to Int64 can never succeed
+error `Void`#1: Void is only what a function returns, as f(): Void; it is never a value's type
+error `x`#12: Expected subtype of AnyValue?, but got Void
+error `x is Int`#1: Runtime type check from Void to Int32 can never succeed
+error `i is J`#1: Unrelated types cannot be targeted with is or as runtime type checks: <[J]> from I
+error `c is I`: Unrelated types cannot be targeted with is or as runtime type checks: <[I]> from C
+error `i is C`: Unrelated types cannot be targeted with is or as runtime type checks: <[C]> from I
+error `x is I`: Unrelated types cannot be targeted with is or as runtime type checks: <[I]> from Int32
+error `i is Int`: Unrelated types cannot be targeted with is or as runtime type checks: <[Int32]> from I
+error `i is J?`: Unrelated types cannot be targeted with is or as runtime type checks: <[J]> from I?
+error `x is Void`: Unrelated types cannot be targeted with is or as runtime type checks: <[Void]> from AnyValue
+error `f is Int`: Unrelated types cannot be targeted with is or as runtime type checks: <[Int32]> from Mapper<Int32, Int32>
+error `J`#5: Unrelated types cannot be targeted with is or as runtime type checks: <[J]> from I
+error `x is String`#3: Types marked @mayDowncastTo(false) cannot be targeted with is or as runtime type checks because they may not be distinct on all backends: <[String]> from AnyValue
+error `x is Int`#2: Types marked @mayDowncastTo(false) cannot be targeted with is or as runtime type checks because they may not be distinct on all backends: <[Int32]> from AnyValue?
+error `x as String`#2: Types marked @mayDowncastTo(false) cannot be targeted with is or as runtime type checks because they may not be distinct on all backends: <[String]> from AnyValue
+error `x is T`#1: Type parameters cannot be targeted with is or as runtime type checks, because a type argument's run-time type can't be checked: <[T]> from AnyValue
+error `i is T`#1: Unrelated types cannot be targeted with is or as runtime type checks: <[T]> from I
+error `i is T`#2: Type parameters cannot be targeted with is or as runtime type checks, because a type argument's run-time type can't be checked: <[T]> from I
+error `x is T`#2: Type parameters cannot be targeted with is or as runtime type checks, because a type argument's run-time type can't be checked: <[T]> from AnyValue?
+hint `x is Int`#3: Unnecessary type check to Int32 from expression with type Int32 which is a subtype
+hint `d is I`: Unnecessary type check to I from expression with type D which is a subtype
+hint `d as D`: Unnecessary type check to D from expression with type D which is a subtype
+hint `s is String?`#1: Unnecessary type check to String? from expression with type String which is a subtype
+hint `x is AnyValue`#1: Unnecessary type check to AnyValue from expression with type AnyValue which is a subtype
+hint `s is String?`#2: Unnecessary type check to String? from expression with type String? which is a subtype
+error `g is String`: Types marked @mayDowncastTo(false) cannot be targeted with is or as runtime type checks because they may not be distinct on all backends: <[String]> from AnyValue
+error `h is Int`: Types marked @mayDowncastTo(false) cannot be targeted with is or as runtime type checks because they may not be distinct on all backends: <[Int32]> from AnyValue
+error `v is Int`: Types marked @mayDowncastTo(false) cannot be targeted with is or as runtime type checks because they may not be distinct on all backends: <[Int32]> from AnyValue
+error `s is Int`: Types marked @mayDowncastTo(false) cannot be targeted with is or as runtime type checks because they may not be distinct on all backends: <[Int32]> from AnyValue
+error `s as Int`: Types marked @mayDowncastTo(false) cannot be targeted with is or as runtime type checks because they may not be distinct on all backends: <[Int32]> from AnyValue
+error `i is J`#3: Unrelated types cannot be targeted with is or as runtime type checks: <[J]> from I
 
 === as checks, which panic where they fail
 sealed interface Problem extends Error {}
@@ -1166,63 +1072,46 @@ let b7(i: I): Void { i as C; }
 let b8(i: I?): I? { i as I? }
 --- settled
 (Block
-  (Interface ^Problem:0 Error)
-  (Class ^Oops:1 Problem:0)
-  (Interface ^I:2)
-  (Class ^D:3 I:2)
-  (Class ^C:4)
-  (Let ^a1:5 (Fn (Let ^i:27 I:2) D:3 (Block (Call as i:27 D:3))))
-  (Let ^a2:6 (Fn (Let ^x:28 (Call ? Int)) Int (Block (Call as x:28 Int))))
-  (Let ^a3:7 (Fn (Let ^i:29 (Call ? I:2)) I:2 (Block (Call as i:29 I:2))))
-  (Let ^a4:8 (Fn (Let ^i:30 (Call ? I:2)) D:3 (Block (Call as i:30 D:3))))
-  (Let ^a5:9 (Fn (Let ^x:31 AnyValue) D:3 (Block (Call as x:31 D:3))))
+  (Interface ^Problem Error)
+  (Class ^Oops Problem)
+  (Interface ^I)
+  (Class ^D I)
+  (Class ^C)
+  (Let ^a1 (Fn (Let ^i I) D (Block (Call as i D))))
+  (Let ^a2 (Fn (Let ^x (Call ? Int)) Int (Block (Call as x Int))))
+  (Let ^a3 (Fn (Let ^i~2 (Call ? I)) I (Block (Call as i~2 I))))
+  (Let ^a4 (Fn (Let ^i~3 (Call ? I)) D (Block (Call as i~3 D))))
+  (Let ^a5 (Fn (Let ^x~2 AnyValue) D (Block (Call as x~2 D))))
+  (Let ^a6 (Fn (Let ^x~3 AnyValue) Int (Block (Orelse (Call as x~3 Int) 0))))
+  (Let ^a7 (Fn (Let ^x~4 Int) Int (Block (Call as x~4 Int))))
+  (Let ^a8 (Fn (Let ^d D) I (Block (Call as d I))))
+  (Let ^a9 (Fn (Let ^x~5 Int) String (Block (Call as x~5 String))))
+  (Let ^b1 (Fn (Let ^c C) D (Block (Call as c D))))
   (Let
-    ^a6:10
-    (Fn (Let ^x:32 AnyValue) Int (Block (Orelse (Call as x:32 Int) 0))))
-  (Let ^a7:11 (Fn (Let ^x:33 Int) Int (Block (Call as x:33 Int))))
-  (Let ^a8:12 (Fn (Let ^d:34 D:3) I:2 (Block (Call as d:34 I:2))))
-  (Let ^a9:13 (Fn (Let ^x:35 Int) String (Block (Call as x:35 String))))
-  (Let ^b1:14 (Fn (Let ^c:36 C:4) D:3 (Block (Call as c:36 D:3))))
-  (Let
-    ^b2:15
+    ^b2
     (Fn
-      (Let ^i:37 I:2)
+      (Let ^i~4 I)
       Boolean
-      (Block
-        (If (Call is i:37 D:3) (Block (Call as i:37 D:3) true) (Block false)))))
+      (Block (If (Call is i~4 D) (Block (Call as i~4 D) true) (Block false)))))
+  (Let ^b3 (Fn (Let ^i~5 I) (Call throws D Oops) (Block (Call as i~5 D))))
+  (Let ^b4 (Fn (Let ^i~6 I) D (Block (Orelse (Call as i~6 D) (Call panic)))))
   (Let
-    ^b3:16
-    (Fn (Let ^i:38 I:2) (Call throws D:3 Oops:1) (Block (Call as i:38 D:3))))
+    ^b5
+    (Fn (Let ^i~7 I) Void (Block (Let ^f (Fn D (Block (Call as i~7 D)))) #void)))
   (Let
-    ^b4:17
-    (Fn (Let ^i:39 I:2) D:3 (Block (Orelse (Call as i:39 D:3) (Call panic)))))
+    ^b6
+    (Fn (TypeParam ^T) (Let ^x~6 AnyValue) Void (Block (Call as x~6 T) #void)))
+  (Let ^b7 (Fn (Let ^i~8 I) Void (Block (Call as i~8 C) #void)))
   (Let
-    ^b5:18
-    (Fn
-      (Let ^i:40 I:2)
-      Void
-      (Block (Let ^f:41 (Fn D:3 (Block (Call as i:40 D:3)))) #void)))
-  (Let
-    ^b6:19
-    (Fn
-      (TypeParam ^T:42)
-      (Let ^x:43 AnyValue)
-      Void
-      (Block (Call as x:43 T:42) #void)))
-  (Let ^b7:20 (Fn (Let ^i:44 I:2) Void (Block (Call as i:44 C:4) #void)))
-  (Let
-    ^b8:21
-    (Fn
-      (Let ^i:45 (Call ? I:2))
-      (Call ? I:2)
-      (Block (Call as i:45 (Call ? I:2))))))
-error 300..308: Types marked @mayDowncastTo(false) cannot be targeted with is or as runtime type checks because they may not be distinct on all backends: <[Int32]> from AnyValue
-hint 343..351: Unnecessary type check to Int32 from expression with type Int32 which is a subtype
-error 406..417: Runtime type check from Int32 to String can never succeed
-error 438..444: Runtime type check from C to D can never succeed
-error 677..683: Type parameters cannot be targeted with is or as runtime type checks, because a type argument's run-time type can't be checked: <[T]> from AnyValue
-error 708..714: Unrelated types cannot be targeted with is or as runtime type checks: <[C]> from I
-hint 738..745: Unnecessary type check to I? from expression with type I? which is a subtype
+    ^b8
+    (Fn (Let ^i~9 (Call ? I)) (Call ? I) (Block (Call as i~9 (Call ? I))))))
+error `x as Int`#2: Types marked @mayDowncastTo(false) cannot be targeted with is or as runtime type checks because they may not be distinct on all backends: <[Int32]> from AnyValue
+hint `x as Int`#3: Unnecessary type check to Int32 from expression with type Int32 which is a subtype
+error `x as String`: Runtime type check from Int32 to String can never succeed
+error `c as D`: Runtime type check from C to D can never succeed
+error `x as T`: Type parameters cannot be targeted with is or as runtime type checks, because a type argument's run-time type can't be checked: <[T]> from AnyValue
+error `i as C`: Unrelated types cannot be targeted with is or as runtime type checks: <[C]> from I
+hint `i as I?`: Unnecessary type check to I? from expression with type I? which is a subtype
 
 === is and as checks with nullable targets, which null passes
 interface I {}
@@ -1251,95 +1140,73 @@ console.log(g(new D()));
 console.log((do { g(new E()) } orelse "failed"));
 --- settled
 (Block
-  (Interface ^I:0)
-  (Class ^C:1)
-  (Class ^D:2 I:0)
-  (Class ^E:3 I:0)
-  (Let ^take:4 (Fn (Let ^d:22 I:0) Void (Block)))
+  (Interface ^I)
+  (Class ^C)
+  (Class ^D I)
+  (Class ^E I)
+  (Let ^take (Fn (Let ^d I) Void (Block)))
+  (Let ^a1 (Fn (Let ^x (Call ? I)) Boolean (Block (Call is x (Call ? D)))))
+  (Let ^a2 (Fn (Let ^x~2 D) Boolean (Block (Call is x~2 (Call ? D)))))
+  (Let ^a3 (Fn (Let ^x~3 (Call ? D)) Boolean (Block (Call is x~3 (Call ? D)))))
   (Let
-    ^a1:5
-    (Fn (Let ^x:23 (Call ? I:0)) Boolean (Block (Call is x:23 (Call ? D:2)))))
-  (Let ^a2:6 (Fn (Let ^x:24 D:2) Boolean (Block (Call is x:24 (Call ? D:2)))))
+    ^a4
+    (Fn (Let ^x~4 (Call ? D)) (Call ? D) (Block (Call as x~4 (Call ? D)))))
+  (Let ^a5 (Fn (Let ^x~5 D) (Call ? D) (Block (Call as x~5 (Call ? D)))))
   (Let
-    ^a3:7
-    (Fn (Let ^x:25 (Call ? D:2)) Boolean (Block (Call is x:25 (Call ? D:2)))))
+    ^a6
+    (Fn (Let ^x~6 (Call ? I)) (Call ? D) (Block (Call as x~6 (Call ? D)))))
   (Let
-    ^a4:8
+    ^a7
     (Fn
-      (Let ^x:26 (Call ? D:2))
-      (Call ? D:2)
-      (Block (Call as x:26 (Call ? D:2)))))
+      (Let ^x~7 (Call ? I))
+      (Call ? D)
+      (Block (Orelse (Call as x~7 (Call ? D)) null))))
+  (Let ^a8 (Fn (Let ^c (Call ? C)) Boolean (Block (Call is c (Call ? D)))))
   (Let
-    ^a5:9
-    (Fn (Let ^x:27 D:2) (Call ? D:2) (Block (Call as x:27 (Call ? D:2)))))
-  (Let
-    ^a6:10
+    ^a9
     (Fn
-      (Let ^x:28 (Call ? I:0))
-      (Call ? D:2)
-      (Block (Call as x:28 (Call ? D:2)))))
-  (Let
-    ^a7:11
-    (Fn
-      (Let ^x:29 (Call ? I:0))
-      (Call ? D:2)
-      (Block (Orelse (Call as x:29 (Call ? D:2)) null))))
-  (Let
-    ^a8:12
-    (Fn (Let ^c:30 (Call ? C:1)) Boolean (Block (Call is c:30 (Call ? D:2)))))
-  (Let
-    ^a9:13
-    (Fn
-      (Let ^x:31 (Call ? I:0))
+      (Let ^x~8 (Call ? I))
       Void
       (Block
-        (If
-          (Call ! (Call is x:31 (Call ? D:2)))
-          (Block (Call take:4 x:31))
-          (Block)))))
+        (If (Call ! (Call is x~8 (Call ? D))) (Block (Call take x~8)) (Block)))))
   (Let
-    ^b1:14
+    ^b1
     (Fn
-      (Let ^x:32 (Call ? AnyValue))
+      (Let ^x~9 (Call ? AnyValue))
       Boolean
-      (Block (Call is x:32 (Call ? String)))))
+      (Block (Call is x~9 (Call ? String)))))
   (Let
-    ^b2:15
+    ^b2
     (Fn
-      (Let ^x:33 (Call ? Int))
+      (Let ^x~10 (Call ? Int))
       (Call ? Int)
-      (Block (Call as x:33 (Call ? Int)))))
+      (Block (Call as x~10 (Call ? Int)))))
   (Let
-    ^f:16
+    ^f
     (Fn
-      (Let ^x:34 (Call ? I:0))
+      (Let ^x~11 (Call ? I))
       String
-      (Block (If (Call is x:34 (Call ? D:2)) (Block "yes") (Block "no")))))
+      (Block (If (Call is x~11 (Call ? D)) (Block "yes") (Block "no")))))
   (Let
-    ^g:17
+    ^g
     (Fn
-      (Let ^x:35 (Call ? I:0))
+      (Let ^x~12 (Call ? I))
       String
       (Block
-        (If
-          (Call == (Call as x:35 (Call ? D:2)) null)
-          (Block "null")
-          (Block "d")))))
-  (Call (Call . console \log) (Call f:16 null))
-  (Call (Call . console \log) (Call f:16 (Call new D:2)))
-  (Call (Call . console \log) (Call f:16 (Call new E:3)))
-  (Call (Call . console \log) (Call g:17 null))
-  (Call (Call . console \log) (Call g:17 (Call new D:2)))
-  (Call
-    (Call . console \log)
-    (Orelse (Block (Call g:17 (Call new E:3))) "failed"))
+        (If (Call == (Call as x~12 (Call ? D)) null) (Block "null") (Block "d")))))
+  (Call (Call . console \log) (Call f null))
+  (Call (Call . console \log) (Call f (Call new D)))
+  (Call (Call . console \log) (Call f (Call new E)))
+  (Call (Call . console \log) (Call g null))
+  (Call (Call . console \log) (Call g (Call new D)))
+  (Call (Call . console \log) (Orelse (Block (Call g (Call new E))) "failed"))
   #void)
-hint 151..158: Unnecessary type check to D? from expression with type D which is a subtype
-hint 186..193: Unnecessary type check to D? from expression with type D? which is a subtype
-hint 216..223: Unnecessary type check to D? from expression with type D? which is a subtype
-error 354..361: Runtime type check from C to D can never succeed
-error 448..460: Types marked @mayDowncastTo(false) cannot be targeted with is or as runtime type checks because they may not be distinct on all backends: <[String]> from AnyValue?
-hint 487..496: Unnecessary type check to Int32? from expression with type Int32? which is a subtype
+hint `x is D?`#2: Unnecessary type check to D? from expression with type D which is a subtype
+hint `x is D?`#3: Unnecessary type check to D? from expression with type D? which is a subtype
+hint `x as D?`#1: Unnecessary type check to D? from expression with type D? which is a subtype
+error `c is D?`: Runtime type check from C to D can never succeed
+error `x is String?`: Types marked @mayDowncastTo(false) cannot be targeted with is or as runtime type checks because they may not be distinct on all backends: <[String]> from AnyValue?
+hint `x as Int?`: Unnecessary type check to Int32? from expression with type Int32? which is a subtype
 log yes
 log yes
 log no
@@ -1351,15 +1218,13 @@ Panicked: failed cast
 // A type parameter's value is checked as its bound's, all that's known of
 // it at run time, so `x is Dog` for `T extends Animal` is a downcast,
 // where Kotlin Temper says the types are unrelated; and a check can't
-// introduce a type argument, which erasure leaves no way to check. Kotlin
-// leaves alone parameters marked `@out` or `@in`, as `Out`'s.
+// introduce a type argument, which erasure leaves no way to check.
 sealed interface Problem extends Error {}
 class Oops() extends Problem {}
 interface Animal {}
 class Dog extends Animal {}
 class Cat {}
 class Box<T> {}
-class Out<@out T> {}
 let a1<T extends Animal>(x: T): Boolean { x is Dog }
 let a2<T>(x: T): Boolean { x is Dog }
 let a3<T>(x: T): Boolean { x is Int }
@@ -1385,152 +1250,147 @@ let pet<T extends Animal>(x: T): String { if (x is Dog) { "dog" } else { "other"
 console.log(pet(new Dog()));
 --- settled
 (Block
-  (Interface ^Problem:0 Error)
-  (Class ^Oops:1 Problem:0)
-  (Interface ^Animal:2)
-  (Class ^Dog:3 Animal:2)
-  (Class ^Cat:4)
-  (Class ^Box:5 (TypeParam ^T:34))
-  (Class ^Out:6 (TypeParam ^T:36))
+  (Interface ^Problem Error)
+  (Class ^Oops Problem)
+  (Interface ^Animal)
+  (Class ^Dog Animal)
+  (Class ^Cat)
+  (Class ^Box (TypeParam ^T))
   (Let
-    ^a1:7
+    ^a1
+    (Fn (TypeParam ^T~2 Animal) (Let ^x T~2) Boolean (Block (Call is x Dog))))
+  (Let
+    ^a2
+    (Fn (TypeParam ^T~3) (Let ^x~2 T~3) Boolean (Block (Call is x~2 Dog))))
+  (Let
+    ^a3
+    (Fn (TypeParam ^T~4) (Let ^x~3 T~4) Boolean (Block (Call is x~3 Int))))
+  (Let
+    ^a4
     (Fn
-      (TypeParam ^T:38 Animal:2)
-      (Let ^x:39 T:38)
+      (TypeParam ^T~5 Animal)
+      (Let ^x~4 T~5)
       Boolean
-      (Block (Call is x:39 Dog:3))))
+      (Block (Call is x~4 Cat))))
   (Let
-    ^a2:8
-    (Fn (TypeParam ^T:40) (Let ^x:41 T:40) Boolean (Block (Call is x:41 Dog:3))))
-  (Let
-    ^a3:9
-    (Fn (TypeParam ^T:42) (Let ^x:43 T:42) Boolean (Block (Call is x:43 Int))))
-  (Let
-    ^a4:10
+    ^a5
     (Fn
-      (TypeParam ^T:44 Animal:2)
-      (Let ^x:45 T:44)
+      (TypeParam ^T~6 Animal)
+      (Let ^x~5 T~6)
       Boolean
-      (Block (Call is x:45 Cat:4))))
+      (Block (Call is x~5 Animal))))
   (Let
-    ^a5:11
+    ^a6
     (Fn
-      (TypeParam ^T:46 Animal:2)
-      (Let ^x:47 T:46)
+      (TypeParam ^T~7 Animal)
+      (Let ^x~6 (Call ? T~7))
       Boolean
-      (Block (Call is x:47 Animal:2))))
+      (Block (Call is x~6 Dog))))
   (Let
-    ^a6:12
+    ^a7
+    (Fn (TypeParam ^T~8 Animal) (Let ^x~7 T~8) Dog (Block (Call as x~7 Dog))))
+  (Let
+    ^a8
+    (Fn (TypeParam ^T~9) (Let ^x~8 T~9) Boolean (Block (Call is x~8 T~9))))
+  (Let
+    ^b1
+    (Fn (Let ^x~9 AnyValue) Boolean (Block (Call is x~9 (Call <> List Int)))))
+  (Let
+    ^b2
+    (Fn (Let ^x~10 AnyValue) Boolean (Block (Call is x~10 (Call <> Box Int)))))
+  (Let
+    ^b3
     (Fn
-      (TypeParam ^T:48 Animal:2)
-      (Let ^x:49 (Call ? T:48))
+      (Let ^x~11 AnyValue)
       Boolean
-      (Block (Call is x:49 Dog:3))))
+      (Block (Call is x~11 (Call ? (Call <> Box String))))))
   (Let
-    ^a7:13
+    ^b4
     (Fn
-      (TypeParam ^T:50 Animal:2)
-      (Let ^x:51 T:50)
-      Dog:3
-      (Block (Call as x:51 Dog:3))))
-  (Let
-    ^a8:14
-    (Fn (TypeParam ^T:52) (Let ^x:53 T:52) Boolean (Block (Call is x:53 T:52))))
-  (Let
-    ^b1:15
-    (Fn (Let ^x:54 AnyValue) Boolean (Block (Call is x:54 (Call <> List Int)))))
-  (Let
-    ^b2:16
-    (Fn (Let ^x:55 AnyValue) Boolean (Block (Call is x:55 (Call <> Box:5 Int)))))
-  (Let
-    ^b3:17
-    (Fn
-      (Let ^x:56 AnyValue)
+      (TypeParam ^T~10)
+      (Let ^x~12 (Call <> Box T~10))
       Boolean
-      (Block (Call is x:56 (Call ? (Call <> Box:5 String))))))
+      (Block (Call is x~12 (Call <> Box T~10)))))
   (Let
-    ^b4:18
+    ^b5
     (Fn
-      (TypeParam ^T:57)
-      (Let ^x:58 (Call <> Box:5 T:57))
+      (TypeParam ^T~11)
+      (Let ^x~13 AnyValue)
       Boolean
-      (Block (Call is x:58 (Call <> Box:5 T:57)))))
+      (Block (Call is x~13 (Call <> Box T~11)))))
   (Let
-    ^b5:19
+    ^b6
     (Fn
-      (TypeParam ^T:59)
-      (Let ^x:60 AnyValue)
+      (Let ^x~14 (Call <> Listed Int))
       Boolean
-      (Block (Call is x:60 (Call <> Box:5 T:59)))))
+      (Block (Call is x~14 (Call <> List Int)))))
   (Let
-    ^b6:20
+    ^b7
     (Fn
-      (Let ^x:61 (Call <> Listed Int))
+      (Let ^x~15 AnyValue)
+      (Call throws (Call <> Box Int) Oops)
+      (Block (Call as x~15 (Call <> Box Int)))))
+  (Let
+    ^b8
+    (Fn
+      (Let ^x~16 AnyValue)
       Boolean
-      (Block (Call is x:61 (Call <> List Int)))))
+      (Block (Call is x~16 (Call <> (Error) Int)))))
   (Let
-    ^b7:21
+    ^b9
     (Fn
-      (Let ^x:62 AnyValue)
-      (Call throws (Call <> Box:5 Int) Oops:1)
-      (Block (Call as x:62 (Call <> Box:5 Int)))))
+      (Let ^x~17 AnyValue)
+      (Call <> (Error) Int)
+      (Block (Call as x~17 (Call <> (Error) Int)))))
   (Let
-    ^b8:22
-    (Fn (Let ^x:63 AnyValue) Boolean (Block (Call is x:63 (Call <> Out:6 Int)))))
-  (Let
-    ^b9:23
+    ^c1
     (Fn
-      (Let ^x:64 AnyValue)
-      (Call <> Out:6 Int)
-      (Block (Call as x:64 (Call <> Out:6 Int)))))
-  (Let
-    ^c1:24
-    (Fn
-      (Let ^x:65 (Call <> Box:5 Int))
+      (Let ^x~18 (Call <> Box Int))
       Boolean
-      (Block (Call is x:65 (Call <> Box:5 String)))))
+      (Block (Call is x~18 (Call <> Box String)))))
   (Let
-    ^c2:25
+    ^c2
+    (Fn (Let ^x~19 String) Boolean (Block (Call is x~19 (Call <> Box String)))))
+  (Let ^c3 (Fn (Let ^k (Call <> MapKey Int)) Boolean (Block (Call is k Int))))
+  (Let
+    ^c4
+    (Fn (Let ^k~2 (Call <> MapKey Int)) Boolean (Block (Call is k~2 String))))
+  (Let
+    ^pet
     (Fn
-      (Let ^x:66 String)
-      Boolean
-      (Block (Call is x:66 (Call <> Box:5 String)))))
-  (Let
-    ^c3:26
-    (Fn (Let ^k:67 (Call <> MapKey Int)) Boolean (Block (Call is k:67 Int))))
-  (Let
-    ^c4:27
-    (Fn (Let ^k:68 (Call <> MapKey Int)) Boolean (Block (Call is k:68 String))))
-  (Let
-    ^pet:28
-    (Fn
-      (TypeParam ^T:69 Animal:2)
-      (Let ^x:70 T:69)
+      (TypeParam ^T~12 Animal)
+      (Let ^x~20 T~12)
       String
-      (Block (If (Call is x:70 Dog:3) (Block "dog") (Block "other")))))
-  (Call (Call . console \log) (Call pet:28 (Call new Dog:3)))
+      (Block (If (Call is x~20 Dog) (Block "dog") (Block "other")))))
+  (Call (Call . console \log) (Call pet (Call new Dog)))
   #void)
-error 645..653: Types marked @mayDowncastTo(false) cannot be targeted with is or as runtime type checks because they may not be distinct on all backends: <[Int32]> from T
-error 698..706: Unrelated types cannot be targeted with is or as runtime type checks: <[Cat]> from T
-hint 751..762: Unnecessary type check to Animal from expression with type T which is a subtype
-hint 895..901: Unnecessary type check to T from expression with type T which is a subtype
-error 935..949: Types marked @mayDowncastTo(false) cannot be targeted with is or as runtime type checks because they may not be distinct on all backends: <[List<Int32>]> from AnyValue
-error 983..996: Type arguments cannot be introduced with is or as runtime type checks, because a type argument's run-time type can't be checked: <[Box<Int32>]> from AnyValue
-error 1030..1047: Type arguments cannot be introduced with is or as runtime type checks, because a type argument's run-time type can't be checked: <[Box<String>]> from AnyValue
-hint 1082..1093: Unnecessary type check to Box<T> from expression with type Box<T> which is a subtype
-error 1130..1141: Type arguments cannot be introduced with is or as runtime type checks, because a type argument's run-time type can't be checked: <[Box<T>]> from AnyValue
-error 1178..1192: Types marked @mayDowncastTo(false) cannot be targeted with is or as runtime type checks because they may not be distinct on all backends: <[List<Int32>]> from Listed<Int32>
-error 1239..1252: Type arguments cannot be introduced with is or as runtime type checks, because a type argument's run-time type can't be checked: <[Box<Int32>]> from AnyValue
-error 1381..1397: Unrelated types cannot be targeted with is or as runtime type checks: <[Box<String>]> from Box<Int32>
-error 1429..1445: Runtime type check from String to Box<String> can never succeed
-error 1482..1490: Types marked @mayDowncastTo(false) cannot be targeted with is or as runtime type checks because they may not be distinct on all backends: <[Int32]> from MapKey<Int32>
-error 1527..1538: Unrelated types cannot be targeted with is or as runtime type checks: <[String]> from MapKey<Int32>
+error `Out`#1: Out has not been declared
+error `Out`#2: Out has not been declared
+error `Out`#3: Out has not been declared
+error `x is Int`: Types marked @mayDowncastTo(false) cannot be targeted with is or as runtime type checks because they may not be distinct on all backends: <[Int32]> from T
+error `x is Cat`: Unrelated types cannot be targeted with is or as runtime type checks: <[Cat]> from T
+hint `x is Animal`: Unnecessary type check to Animal from expression with type T which is a subtype
+hint `x is T`: Unnecessary type check to T from expression with type T which is a subtype
+error `x is List<Int>`#1: Types marked @mayDowncastTo(false) cannot be targeted with is or as runtime type checks because they may not be distinct on all backends: <[List<Int32>]> from AnyValue
+error `x is Box<Int>`: Type arguments cannot be introduced with is or as runtime type checks, because a type argument's run-time type can't be checked: <[Box<Int32>]> from AnyValue
+error `x is Box<String>?`: Type arguments cannot be introduced with is or as runtime type checks, because a type argument's run-time type can't be checked: <[Box<String>]> from AnyValue
+hint `x is Box<T>`#1: Unnecessary type check to Box<T> from expression with type Box<T> which is a subtype
+error `x is Box<T>`#2: Type arguments cannot be introduced with is or as runtime type checks, because a type argument's run-time type can't be checked: <[Box<T>]> from AnyValue
+error `x is List<Int>`#2: Types marked @mayDowncastTo(false) cannot be targeted with is or as runtime type checks because they may not be distinct on all backends: <[List<Int32>]> from Listed<Int32>
+error `x as Box<Int>`: Type arguments cannot be introduced with is or as runtime type checks, because a type argument's run-time type can't be checked: <[Box<Int32>]> from AnyValue
+error `x is Box<String>`#2: Unrelated types cannot be targeted with is or as runtime type checks: <[Box<String>]> from Box<Int32>
+error `x is Box<String>`#3: Runtime type check from String to Box<String> can never succeed
+error `k is Int`: Types marked @mayDowncastTo(false) cannot be targeted with is or as runtime type checks because they may not be distinct on all backends: <[Int32]> from MapKey<Int32>
+error `k is String`: Unrelated types cannot be targeted with is or as runtime type checks: <[String]> from MapKey<Int32>
 log dog
 
 === is and as checks through users' generic supertypes
 // Kotlin Temper's stage test `generate-code/invalid-rtti-type-args`: a
 // check's target is related to the checked type through the types it
-// extends, with their type arguments put in.
+// extends, with their type arguments put in. Unlike Kotlin, which asks
+// only that each of the target's type arguments be one of the checked
+// type's, `butThisIsGood` is an error: Sup2's T isn't Sup's, so a
+// Sup2<Int, U> passes a check for a Sup2<U, U>.
 sealed interface Problem extends Error {}
 class Oops() extends Problem {}
 interface Sup<T> {}
@@ -1564,7 +1424,7 @@ let alsoBadBecauseExtra<T, U>(value: Sup<U>): Sup2<T, U> throws Oops {
   value as Sup2<T, U>
 }
 let butThisIsGood<U>(value: Sup<U>): Sup2<U, U> throws Oops {
-  // Uses known U for both cases.
+  // Uses known U for both cases, but Sup2's T isn't checked.
   value as Sup2<U, U>
 }
 let goodDespiteMiddle<T>(value: Sup<T>): Sub3<T> throws Oops {
@@ -1577,81 +1437,172 @@ let badNonGeneric<T>(value: Sup<T>): Sub4 throws Oops {
 }
 --- settled
 (Block
-  (Interface ^Problem:0 Error)
-  (Class ^Oops:1 Problem:0)
-  (Interface ^Sup:2 (TypeParam ^T:19))
-  (Class ^Sub:3 (TypeParam ^T:21) (Call <> Sup:2 T:21))
-  (Interface ^Sup2:4 (TypeParam ^T:23) (TypeParam ^U:24) (Call <> Sup:2 U:24))
-  (Class ^Sub2:5 (TypeParam ^T:26) (Call <> Sup2:4 T:26 String))
-  (Class ^Sub3:6 (TypeParam ^T:28) (Call <> Sup2:4 String T:28))
-  (Class ^Sub4:7 (Call <> Sup:2 String))
+  (Interface ^Problem Error)
+  (Class ^Oops Problem)
+  (Interface ^Sup (TypeParam ^T))
+  (Class ^Sub (TypeParam ^T~2) (Call <> Sup T~2))
+  (Interface ^Sup2 (TypeParam ^T~3) (TypeParam ^U) (Call <> Sup U))
+  (Class ^Sub2 (TypeParam ^T~4) (Call <> Sup2 T~4 String))
+  (Class ^Sub3 (TypeParam ^T~5) (Call <> Sup2 String T~5))
+  (Class ^Sub4 (Call <> Sup String))
   (Let
-    ^badCast:8
+    ^badCast
     (Fn
-      (Let ^value:31 AnyValue)
-      (Call throws (Call <> Sub:3 String) Oops:1)
-      (Block (Call as value:31 (Call <> Sub:3 String)))))
+      (Let ^value AnyValue)
+      (Call throws (Call <> Sub String) Oops)
+      (Block (Call as value (Call <> Sub String)))))
   (Let
-    ^alsoBad:9
+    ^alsoBad
     (Fn
-      (TypeParam ^T:32)
-      (Let ^value:33 (Call <> Sup:2 T:32))
-      (Call throws (Call <> Sub:3 String) Oops:1)
-      (Block (Call as value:33 (Call <> Sub:3 String)))))
+      (TypeParam ^T~6)
+      (Let ^value~2 (Call <> Sup T~6))
+      (Call throws (Call <> Sub String) Oops)
+      (Block (Call as value~2 (Call <> Sub String)))))
   (Let
-    ^goodCast:10
+    ^goodCast
     (Fn
-      (Let ^value:34 (Call <> Sup:2 String))
-      (Call throws (Call <> Sub:3 String) Oops:1)
-      (Block (Call as value:34 (Call <> Sub:3 String)))))
+      (Let ^value~3 (Call <> Sup String))
+      (Call throws (Call <> Sub String) Oops)
+      (Block (Call as value~3 (Call <> Sub String)))))
   (Let
-    ^alsoGood:11
+    ^alsoGood
     (Fn
-      (TypeParam ^T:35)
-      (Let ^value:36 (Call <> Sup:2 T:35))
-      (Call throws (Call <> Sub:3 T:35) Oops:1)
-      (Block (Call as value:36 (Call <> Sub:3 T:35)))))
+      (TypeParam ^T~7)
+      (Let ^value~4 (Call <> Sup T~7))
+      (Call throws (Call <> Sub T~7) Oops)
+      (Block (Call as value~4 (Call <> Sub T~7)))))
   (Let
-    ^butThisIsBad:12
+    ^butThisIsBad
     (Fn
-      (TypeParam ^T:37)
-      (Let ^value:38 (Call <> Sup:2 T:37))
-      (Call throws (Call <> Sub2:5 T:37) Oops:1)
-      (Block (Call as value:38 (Call <> Sub2:5 T:37)))))
+      (TypeParam ^T~8)
+      (Let ^value~5 (Call <> Sup T~8))
+      (Call throws (Call <> Sub2 T~8) Oops)
+      (Block (Call as value~5 (Call <> Sub2 T~8)))))
   (Let
-    ^alsoBadBecauseExtra:13
+    ^alsoBadBecauseExtra
     (Fn
-      (TypeParam ^T:39)
-      (TypeParam ^U:40)
-      (Let ^value:41 (Call <> Sup:2 U:40))
-      (Call throws (Call <> Sup2:4 T:39 U:40) Oops:1)
-      (Block (Call as value:41 (Call <> Sup2:4 T:39 U:40)))))
+      (TypeParam ^T~9)
+      (TypeParam ^U~2)
+      (Let ^value~6 (Call <> Sup U~2))
+      (Call throws (Call <> Sup2 T~9 U~2) Oops)
+      (Block (Call as value~6 (Call <> Sup2 T~9 U~2)))))
   (Let
-    ^butThisIsGood:14
+    ^butThisIsGood
     (Fn
-      (TypeParam ^U:42)
-      (Let ^value:43 (Call <> Sup:2 U:42))
-      (Call throws (Call <> Sup2:4 U:42 U:42) Oops:1)
-      (Block (Call as value:43 (Call <> Sup2:4 U:42 U:42)))))
+      (TypeParam ^U~3)
+      (Let ^value~7 (Call <> Sup U~3))
+      (Call throws (Call <> Sup2 U~3 U~3) Oops)
+      (Block (Call as value~7 (Call <> Sup2 U~3 U~3)))))
   (Let
-    ^goodDespiteMiddle:15
+    ^goodDespiteMiddle
     (Fn
-      (TypeParam ^T:44)
-      (Let ^value:45 (Call <> Sup:2 T:44))
-      (Call throws (Call <> Sub3:6 T:44) Oops:1)
-      (Block (Call as value:45 (Call <> Sub3:6 T:44)))))
+      (TypeParam ^T~10)
+      (Let ^value~8 (Call <> Sup T~10))
+      (Call throws (Call <> Sub3 T~10) Oops)
+      (Block (Call as value~8 (Call <> Sub3 T~10)))))
   (Let
-    ^badNonGeneric:16
+    ^badNonGeneric
     (Fn
-      (TypeParam ^T:46)
-      (Let ^value:47 (Call <> Sup:2 T:46))
-      (Call throws Sub4:7 Oops:1)
-      (Block (Call as value:47 Sub4:7)))))
-error 601..621: Type arguments cannot be introduced with is or as runtime type checks, because a type argument's run-time type can't be checked: <[Sub<String>]> from AnyValue
-error 719..739: Unrelated types cannot be targeted with is or as runtime type checks: <[Sub<String>]> from Sup<T>
-error 1134..1150: Unrelated types cannot be targeted with is or as runtime type checks: <[Sub2<T>]> from Sup<T>
-error 1245..1264: Type arguments cannot be introduced with is or as runtime type checks, because a type argument's run-time type can't be checked: <[Sup2<T, U>]> from Sup<U>
-error 1682..1695: Unrelated types cannot be targeted with is or as runtime type checks: <[Sub4]> from Sup<T>
+      (TypeParam ^T~11)
+      (Let ^value~9 (Call <> Sup T~11))
+      (Call throws Sub4 Oops)
+      (Block (Call as value~9 Sub4)))))
+error `value as Sub<String>`#1: Type arguments cannot be introduced with is or as runtime type checks, because a type argument's run-time type can't be checked: <[Sub<String>]> from AnyValue
+error `value as Sub<String>`#2: Unrelated types cannot be targeted with is or as runtime type checks: <[Sub<String>]> from Sup<T>
+error `value as Sub2<T>`: Unrelated types cannot be targeted with is or as runtime type checks: <[Sub2<T>]> from Sup<T>
+error `value as Sup2<T, U>`: Type arguments cannot be introduced with is or as runtime type checks, because a type argument's run-time type can't be checked: <[Sup2<T, U>]> from Sup<U>
+error `value as Sup2<U, U>`: Type arguments cannot be introduced with is or as runtime type checks, because a type argument's run-time type can't be checked: <[Sup2<U, U>]> from Sup<U>
+error `value as Sub4`: Unrelated types cannot be targeted with is or as runtime type checks: <[Sub4]> from Sup<T>
+
+=== is and as checks can't leave a target's type parameter unchecked
+// Each of a check's target's type parameters must be one the checked
+// type's arguments give, through the types the target extends: C<Int>
+// from I<Int> leaves C's X unchecked, as a C<String> is an I<Int> too
+// (c, cc), and so does E<Int, Int> from K<Int> for E's Y (e). D puts its
+// type parameters into J swapped, so J's give both of D's (d), and core's
+// MapKey passes its own to Equatable (mk). Named bare, the type says what
+// its type arguments are where the checked type gives them (db, cb, mb).
+interface I<A> {}
+class C<X>(public x: X) extends I<Int> {}
+interface J<A, B> {}
+class D<X, Y>(public x: X, public y: Y) extends J<Y, X> {}
+interface K<A> {}
+class E<X, Y>(public x: X, public y: Y) extends K<X> {}
+let c(i: I<Int>): Boolean { i is C<Int> }
+let cc(i: I<Int>): C<Int> { i as C<Int> }
+let d(j: J<Int, String>): Boolean { j is D<String, Int> }
+let e(k: K<Int>): Boolean { k is E<Int, Int> }
+let db(j: J<Int, String>): Boolean { j is D }
+let cb(i: I<Int>): Boolean { i is C }
+let mk(e: Equatable<Int>): Boolean { e is MapKey<Int> }
+let mb(e: Equatable<String>): Boolean { e is MapKey }
+console.log("${d(new D("s", 1))}");
+--- settled
+(Block
+  (Interface ^I (TypeParam ^A))
+  (Class ^C (TypeParam ^X) (Call <> I Int) (Param ^x X))
+  (Interface ^J (TypeParam ^A~2) (TypeParam ^B))
+  (Class
+    ^D
+    (TypeParam ^X~2)
+    (TypeParam ^Y)
+    (Call <> J Y X~2)
+    (Param ^x~2 X~2)
+    (Param ^y Y))
+  (Interface ^K (TypeParam ^A~3))
+  (Class
+    ^E
+    (TypeParam ^X~3)
+    (TypeParam ^Y~2)
+    (Call <> K X~3)
+    (Param ^x~3 X~3)
+    (Param ^y~2 Y~2))
+  (Let
+    ^c
+    (Fn (Let ^i (Call <> I Int)) Boolean (Block (Call is i (Call <> C Int)))))
+  (Let
+    ^cc
+    (Fn
+      (Let ^i~2 (Call <> I Int))
+      (Call <> C Int)
+      (Block (Call as i~2 (Call <> C Int)))))
+  (Let
+    ^d
+    (Fn
+      (Let ^j (Call <> J Int String))
+      Boolean
+      (Block (Call is j (Call <> D String Int)))))
+  (Let
+    ^e
+    (Fn
+      (Let ^k (Call <> K Int))
+      Boolean
+      (Block (Call is k (Call <> E Int Int)))))
+  (Let
+    ^db
+    (Fn (Let ^j~2 (Call <> J Int String)) Boolean (Block (Call is j~2 D))))
+  (Let ^cb (Fn (Let ^i~3 (Call <> I Int)) Boolean (Block (Call is i~3 C))))
+  (Let
+    ^mk
+    (Fn
+      (Let ^e~2 (Call <> Equatable Int))
+      Boolean
+      (Block (Call is e~2 (Call <> MapKey Int)))))
+  (Let
+    ^mb
+    (Fn
+      (Let ^e~3 (Call <> Equatable String))
+      Boolean
+      (Block (Call is e~3 MapKey))))
+  (Call (Call . console \log) (Call cat (Call d (Call new D "s" 1))))
+  #void)
+error `i is C<Int>`: Type arguments cannot be introduced with is or as runtime type checks, because a type argument's run-time type can't be checked: <[C<Int32>]> from I<Int32>
+error `i as C<Int>`: Type arguments cannot be introduced with is or as runtime type checks, because a type argument's run-time type can't be checked: <[C<Int32>]> from I<Int32>
+error `k is E<Int, Int>`: Type arguments cannot be introduced with is or as runtime type checks, because a type argument's run-time type can't be checked: <[E<Int32, Int32>]> from K<Int32>
+error `D`#5: D takes 2 type arguments, as D<X, Y>; here, D<String, Int32>
+error `C`#8: C takes 1 type argument, as C<X>
+error `MapKey`#3: MapKey takes 1 type argument, as MapKey<EQ>; here, MapKey<String>
+log true
 
 === a property narrower than what it overrides, as Kotlin's hide-override-property
 // Kotlin's TypeChecker words it otherwise than for methods. A field is a
@@ -1672,30 +1623,30 @@ class D(public x: Int, @noProperty w: Int) extends I & J {
 console.log(new D(1, 2).z.toString());
 --- settled
 (Block
-  (Interface ^I:0 (Let ^x:5 Int) (Get ^y:6 (Signature Int)) (Let ^z:7 Int))
+  (Interface ^I (Let ^x Int) (Get ^y (Signature Int)) (Let ^z Int))
   (Class
-    ^C:1
-    I:0
-    (Param ^x:9 Int)
-    (Let private ^y:10 Int 1)
-    (Get ^z:11 (Fn Int (Block 1))))
-  (Interface ^J:2 (Let ^w:13 Int) (Let private ^v:14 Int))
+    ^C
+    I
+    (Param ^x~2 Int)
+    (Let private ^y~2 Int 1)
+    (Get ^z~2 (Fn Int (Block 1))))
+  (Interface ^J (Let ^w Int) (Let private ^v Int))
   (Class
-    ^D:3
-    I:0
-    J:2
-    (Param ^x:16 Int)
-    (Param private ^w:17 Int)
-    (Let ^y:18 Int 2)
-    (Get ^z:19 (Fn Int (Block 3)))
-    (Let private ^v:20 Int 4))
+    ^D
+    I
+    J
+    (Param ^x~3 Int)
+    (Param private ^w~2 Int)
+    (Let ^y~3 Int 2)
+    (Get ^z~3 (Fn Int (Block 3)))
+    (Let private ^v~2 Int 4))
   (Call
     (Call . console \log)
-    (Call (Call . (Call . (Call new D:3 1 2) \z) \toString)))
+    (Call (Call . (Call . (Call new D 1 2) \z) \toString)))
   #void)
-error 244..250: Override has lower visibility than in I
-error 274..284: Override has lower visibility than in I
-error 298..316: Override has lower visibility than in I
+error `x: Int`#2: Override has lower visibility than in I
+error `y: Int = 1`: Override has lower visibility than in I
+error `get z(): Int { 1 }`: Override has lower visibility than in I
 log 3
 
 === sealed subtypes can't add type parameters, as Kotlin's sealed-subtypes-reject-new-type-params
@@ -1714,29 +1665,17 @@ class Neither extends Two<String, Int> {}
 console.log("runs");
 --- settled
 (Block
-  (Interface ^Something:0 (TypeParam ^T:8))
-  (Class
-    ^Subversive:1
-    (TypeParam ^T:10)
-    (TypeParam ^U:11)
-    (Call <> Something:0 T:10))
-  (Interface ^Simple:2 (TypeParam ^V:13) (Call <> Something:0 V:13))
-  (Class
-    ^Satisfying:3
-    (TypeParam ^T:15)
-    (TypeParam ^U:16)
-    (Call <> Simple:2 T:15))
-  (Interface ^Two:4 (TypeParam ^A:18) (TypeParam ^B:19))
-  (Class
-    ^Swapped:5
-    (TypeParam ^B:21)
-    (TypeParam ^A:22)
-    (Call <> Two:4 A:22 B:21))
-  (Class ^Fixed:6 (TypeParam ^C:24) (Call <> Two:4 C:24 Int))
-  (Class ^Neither:7 (Call <> Two:4 String Int))
+  (Interface ^Something (TypeParam ^T))
+  (Class ^Subversive (TypeParam ^T~2) (TypeParam ^U) (Call <> Something T~2))
+  (Interface ^Simple (TypeParam ^V) (Call <> Something V))
+  (Class ^Satisfying (TypeParam ^T~3) (TypeParam ^U~2) (Call <> Simple T~3))
+  (Interface ^Two (TypeParam ^A) (TypeParam ^B))
+  (Class ^Swapped (TypeParam ^B~2) (TypeParam ^A~2) (Call <> Two A~2 B~2))
+  (Class ^Fixed (TypeParam ^C) (Call <> Two C Int))
+  (Class ^Neither (Call <> Two String Int))
   (Call (Call . console \log) "runs")
   #void)
-error 176..177: Cannot introduce type parameters in sealed subtype Subversive
+error `U`#1: Cannot introduce type parameters in sealed subtype Subversive
 log runs
 
 === operators a class doesn't define name its type and the method to mark
@@ -1757,50 +1696,41 @@ let a7(b: Box<Int>): Boolean { b == b }
 let a8(e: Eq<Int>, f: Eq<String>): Boolean { e == e && e.eq(e) && e == f }
 --- settled
 (Block
-  (Class ^K:0)
-  (Interface ^I:1)
-  (Let ^a1:2 (Fn (Let ^k:14 K:0) Boolean (Block (Call != k:14 k:14))))
-  (Let ^a2:3 (Fn (Let ^k:15 K:0) Boolean (Block (Call >= k:15 k:15))))
+  (Class ^K)
+  (Interface ^I)
+  (Let ^a1 (Fn (Let ^k K) Boolean (Block (Call != k k))))
+  (Let ^a2 (Fn (Let ^k~2 K) Boolean (Block (Call >= k~2 k~2))))
+  (Let ^a3 (Fn (Let ^i I) (Let ^j I) Int (Block (Call <=> i j))))
   (Let
-    ^a3:4
-    (Fn (Let ^i:16 I:1) (Let ^j:17 I:1) Int (Block (Call <=> i:16 j:17))))
-  (Let
-    ^a4:5
-    (Fn
-      (Let ^k:18 K:0)
-      String
-      (Block (Block (If (Call == k:18 k:18) "k" "no")))))
-  (Let ^a5:6 (Fn (Let ^k:19 (Call ? K:0)) Boolean (Block (Call == k:19 null))))
-  (Let ^a6:7 (Fn (Let ^k:20 K:0) Boolean (Block (Call == 1 k:20))))
-  (Class ^Box:8 (TypeParam ^T:21) (Param ^t:23 T:21))
+    ^a4
+    (Fn (Let ^k~3 K) String (Block (Block (If (Call == k~3 k~3) "k" "no")))))
+  (Let ^a5 (Fn (Let ^k~4 (Call ? K)) Boolean (Block (Call == k~4 null))))
+  (Let ^a6 (Fn (Let ^k~5 K) Boolean (Block (Call == 1 k~5))))
+  (Class ^Box (TypeParam ^T) (Param ^t T))
   (Class
-    ^Eq:9
-    (TypeParam ^T:24)
-    (Param ^t:26 T:24)
-    (Method
-      ^eq:27
-      (Fn (Let ^other:28 (Call <> Eq:9 T:24)) Boolean (Block true))))
+    ^Eq
+    (TypeParam ^T~2)
+    (Param ^t~2 T~2)
+    (Method ^eq (Fn (Let ^other (Call <> Eq T~2)) Boolean (Block true))))
+  (Let ^a7 (Fn (Let ^b (Call <> Box Int)) Boolean (Block (Call == b b))))
   (Let
-    ^a7:10
-    (Fn (Let ^b:29 (Call <> Box:8 Int)) Boolean (Block (Call == b:29 b:29))))
-  (Let
-    ^a8:11
+    ^a8
     (Fn
-      (Let ^e:30 (Call <> Eq:9 Int))
-      (Let ^f:31 (Call <> Eq:9 String))
+      (Let ^e (Call <> Eq Int))
+      (Let ^f (Call <> Eq String))
       Boolean
       (Block
         (If
-          (Call == e:30 e:30)
-          (If (Call (Call . e:30 \eq) e:30) (Call == e:30 f:31) #false)
+          (Call == e e)
+          (If (Call (Call . e \eq) e) (Call == e f) #false)
           #false)))))
-error 50..56: K does not support infix `!=`; give it a method marked `@operator("==")`
-error 83..89: K does not support infix `>=`; give it a method marked `@operator("<=>")`
-error 118..125: I does not support infix `<=>`; give it a method marked `@operator("<=>")`
-error 162..163: K does not support infix `==`; give it a method marked `@operator("==")`
-error 256..257: Actual arguments do not match signature: (Int32, Int32) -> Boolean expected [Int32, Int32], but got [Int32, K]
-error 411..417: Box<Int32> does not support infix `==`; give it a method marked `@operator("==")`
-error 491..492: Actual arguments do not match signature: (Eq<Int32>, Eq<Int32>) -> Boolean expected [Eq<Int32>, Eq<Int32>], but got [Eq<Int32>, Eq<String>]
+error `k != k`: K does not support infix `!=`; give it a method marked `@operator("==")`
+error `k >= k`: K does not support infix `>=`; give it a method marked `@operator("<=>")`
+error `i <=> j`: I does not support infix `<=>`; give it a method marked `@operator("<=>")`
+error `k`#9: K does not support infix `==`; give it a method marked `@operator("==")`
+error `k`#14: Actual arguments do not match signature: (Int32, Int32) -> Boolean expected [Int32, Int32], but got [Int32, K]
+error `b == b`: Box<Int32> does not support infix `==`; give it a method marked `@operator("==")`
+error `f`#2: Actual arguments do not match signature: (Eq<Int32>, Eq<Int32>) -> Boolean expected [Eq<Int32>, Eq<Int32>], but got [Eq<Int32>, Eq<String>]
 
 === a class's or interface's values don't fit core's MapKey bound
 // Beyond types.cases's "a bound naming its own type parameter is checked
@@ -1818,25 +1748,25 @@ keyed(1);
 --- settled
 (Block
   (Class
-    ^K:0
-    (Param ^n:5 Int)
+    ^K
+    (Param ^n Int)
     (Method
-      ^eq:6
-      (Fn (Let ^other:7 K:0) Boolean (Block (Call == n:5 (Call . other:7 \n))))))
-  (Interface ^I:1)
-  (Let ^b:2 (Call new (Call <> MapBuilder (Call ? I:1) Int)))
+      ^eq
+      (Fn (Let ^other K) Boolean (Block (Call == n (Call . other \n))))))
+  (Interface ^I)
+  (Let ^b (Call new (Call <> MapBuilder (Call ? I) Int)))
   (Let
-    ^keyed:3
+    ^keyed
     (Fn
-      (TypeParam ^T:9 (Call <> MapKey T:9))
-      (Let ^x:10 T:9)
-      (Call <> MapBuilder T:9 Int)
-      (Block (Call new (Call <> MapBuilder T:9 Int)))))
-  (Call keyed:3 (Call new K:0 1))
-  (Call keyed:3 1)
+      (TypeParam ^T (Call <> MapKey T))
+      (Let ^x T)
+      (Call <> MapBuilder T Int)
+      (Block (Call new (Call <> MapBuilder T Int)))))
+  (Call keyed (Call new K 1))
+  (Call keyed 1)
   #void)
-error 321..346: Type formal <K extends MapKey<K>> cannot bind to I? which does not fit upper bounds [MapKey<K>]
-error 434..449: Type formal <T extends MapKey<T>> cannot bind to K which does not fit upper bounds [MapKey<T>]
+error `new MapBuilder<I?, Int>()`: Type formal <K extends MapKey<K>> cannot bind to I? which does not fit upper bounds [MapKey<K>]
+error `keyed(new K(1))`: Type formal <T extends MapKey<T>> cannot bind to K which does not fit upper bounds [MapKey<T>]
 Panicked: Type formal <K extends MapKey<K>> cannot bind to I? which does not fit upper bounds [MapKey<K>]
 
 === connected types are targeted only through sealed supertypes, as Kotlin's sealed-connected-casts
@@ -1878,38 +1808,38 @@ let g(a: AnyValue, i: StringIndexOption, r: GeneratorResult<Int>): Void {
 }
 --- settled
 (Block
-  (Interface ^S:0)
-  (Class ^C:1 S:0)
-  (Class ^D:2 S:0)
-  (Interface ^NS:3 S:0)
-  (Class ^E:4 NS:3)
+  (Interface ^S)
+  (Class ^C S)
+  (Class ^D S)
+  (Interface ^NS S)
+  (Class ^E NS)
   (Let
-    ^f:5
+    ^f
     (Fn
-      (Let ^a:12 AnyValue)
-      (Let ^s:13 S:0)
+      (Let ^a AnyValue)
+      (Let ^s S)
       Void
-      (Block (Call as a:12 C:1) (Call as s:13 C:1) (Call as s:13 E:4) #void)))
+      (Block (Call as a C) (Call as s C) (Call as s E) #void)))
   (Let
-    ^g:6
+    ^g
     (Fn
-      (Let ^a:14 AnyValue)
-      (Let ^i:15 StringIndexOption)
-      (Let ^r:16 (Call <> GeneratorResult Int))
+      (Let ^a~2 AnyValue)
+      (Let ^i StringIndexOption)
+      (Let ^r (Call <> GeneratorResult Int))
       Void
       (Block
-        (Call is a:14 StringIndex)
-        (Call is a:14 StringBuilder)
-        (Call is a:14 Empty)
-        (Call is i:15 StringIndex)
-        (Call as i:15 NoStringIndex)
-        (Call is r:16 (Call <> DoneResult Int))
-        (Call as r:16 (Call <> ValueResult Int))
-        (Block (If (Call is i:15 StringIndex) void void))
-        (Block (If (Call is a:14 (Call <> DoneResult Int)) void void))))))
-error 506..512: Connected types cannot be targeted with is or as runtime type checks because multiple Temper types are allowed to connect to the same backend type: <[C]> from AnyValue
-error 526..532: Connected types cannot be targeted with is or as runtime type checks because multiple Temper types are allowed to connect to the same backend type: <[E]> from S
-error 612..628: Connected types cannot be targeted with is or as runtime type checks because multiple Temper types are allowed to connect to the same backend type: <[StringIndex]> from AnyValue
-error 632..650: Connected types cannot be targeted with is or as runtime type checks because multiple Temper types are allowed to connect to the same backend type: <[StringBuilder]> from AnyValue
-error 654..664: Connected types cannot be targeted with is or as runtime type checks because multiple Temper types are allowed to connect to the same backend type: <[Empty]> from AnyValue
-error 840..855: Connected types cannot be targeted with is or as runtime type checks because multiple Temper types are allowed to connect to the same backend type: <[DoneResult<Int32>]> from AnyValue
+        (Call is a~2 StringIndex)
+        (Call is a~2 StringBuilder)
+        (Call is a~2 Empty)
+        (Call is i StringIndex)
+        (Call as i NoStringIndex)
+        (Call is r (Call <> DoneResult Int))
+        (Call as r (Call <> ValueResult Int))
+        (Block (If (Call is i StringIndex) void void))
+        (Block (If (Call is a~2 (Call <> DoneResult Int)) void void))))))
+error `a as C`: Connected types cannot be targeted with is or as runtime type checks because multiple Temper types are allowed to connect to the same backend type: <[C]> from AnyValue
+error `s as E`: Connected types cannot be targeted with is or as runtime type checks because multiple Temper types are allowed to connect to the same backend type: <[E]> from S
+error `a is StringIndex`: Connected types cannot be targeted with is or as runtime type checks because multiple Temper types are allowed to connect to the same backend type: <[StringIndex]> from AnyValue
+error `a is StringBuilder`: Connected types cannot be targeted with is or as runtime type checks because multiple Temper types are allowed to connect to the same backend type: <[StringBuilder]> from AnyValue
+error `a is Empty`: Connected types cannot be targeted with is or as runtime type checks because multiple Temper types are allowed to connect to the same backend type: <[Empty]> from AnyValue
+error `DoneResult<Int>`#2: Type arguments cannot be introduced with is or as runtime type checks, because a type argument's run-time type can't be checked: <[DoneResult<Int32>]> from AnyValue

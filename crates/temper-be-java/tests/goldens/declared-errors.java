@@ -7,9 +7,7 @@ import java.util.Map.Entry;
 import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Function;
-import java.util.function.IntUnaryOperator;
 import java.util.function.Supplier;
-import java.util.function.ToIntFunction;
 import java.util.logging.Logger;
 import temper.core.BrokenPromise;
 import temper.core.Core;
@@ -19,6 +17,7 @@ import temper.core.Generator;
 import temper.core.Generator.DoneResult;
 import temper.core.Generator.Result;
 import temper.core.Generator.ValueResult;
+import temper.core.LateInit;
 import temper.core.MissingKey;
 import temper.core.Nullable;
 
@@ -55,7 +54,7 @@ public final class DeclaredErrorsGlobal {
             caught = failure;
         }
         if (held == null) {
-            NotFound e = caught;
+            NotFound e = Core.requireNonNull(caught);
             return "no " + e.key;
         } else {
             total = held;
@@ -73,7 +72,7 @@ public final class DeclaredErrorsGlobal {
             caught = failure;
         }
         if (held == null) {
-            NotFound e = caught;
+            NotFound e = Core.requireNonNull(caught);
             return "no " + e.key;
         } else {
             l = held;
@@ -120,13 +119,13 @@ public final class DeclaredErrorsGlobal {
         }
     }
 
-    static ToIntFunction<IntUnaryOperator> stepper(String key) throws NotFound {
+    static Stepper stepper(String key) throws NotFound {
         lookup(key);
-        return f -> f.applyAsInt(10);
+        return f -> f.apply(10);
     }
 
-    static int once(IntUnaryOperator f) {
-        return f.applyAsInt(1);
+    static int once(Step f) {
+        return f.apply(1);
     }
 
     static int twice(int x) {
@@ -222,7 +221,7 @@ public final class DeclaredErrorsGlobal {
                     caught = failure;
                 }
                 if (held == null) {
-                    SignException e3 = caught;
+                    SignException e3 = Core.requireNonNull(caught);
                     console.log(describe(e3));
                     continue;
                 } else {
@@ -269,20 +268,20 @@ public final class DeclaredErrorsGlobal {
             first = -1;
         }
         console.log(port + " " + first);
-        ToIntFunction<IntUnaryOperator> t3;
+        Stepper t3;
         try {
             t3 = stepper("z");
         } catch (NotFound ignored5) {
             t3 = DeclaredErrorsGlobal::once;
         }
-        int called = t3.applyAsInt(x -> x + 1);
-        ToIntFunction<IntUnaryOperator> t4;
+        int called = t3.apply(x -> x + 1);
+        Stepper t4;
         try {
             t4 = stepper("a");
         } catch (NotFound ignored6) {
             t4 = DeclaredErrorsGlobal::once;
         }
-        int calledOrElse = t4.applyAsInt(x -> x + 1);
+        int calledOrElse = t4.apply(x -> x + 1);
         String t5;
         try {
             t5 = Integer.toString(lookup("z"));
@@ -346,11 +345,11 @@ public final class DeclaredErrorsGlobal {
         console.log(Integer.toString(total));
         Map<String, String> digits = Core.mapConstructor(List.<Entry<String, String>>of(new SimpleImmutableEntry<String, String>("a", "12"), new SimpleImmutableEntry<String, String>("b", "x")));
         console.log(parsedOr(digits, "a") + " " + parsedOr(digits, "b") + " " + parsedOr(digits, "c"));
-        console.log(new Retry(503, true).getMessage());
+        console.log(Core.errorMessage(new Retry(503, true)));
         Range range = new Range(1, 3.0, "s");
-        console.log(range.getMessage() + ", secret " + range.isHasSecret());
+        console.log(Core.errorMessage(range) + ", secret " + range.isHasSecret());
         Wrapped wrapped = new Wrapped(new NotFound("z"), new Retry(1, false), new NotFound("y"), List.<Integer>of(1));
-        console.log(wrapped.getMessage() + ", of " + wrapped.inner.key + " " + wrapped.all.size());
+        console.log(Core.errorMessage(wrapped) + ", of " + wrapped.inner.key + " " + wrapped.all.size());
         try {
             noted("z");
         } catch (NotFound ignored12) {
@@ -409,30 +408,25 @@ public final class DeclaredErrorsGlobal {
             final WaitedCell waited = new WaitedCell();
             waited.value = 0;
             class AwaitedCell {
-                @Nullable CompletableFuture<Integer> value;
+                @LateInit CompletableFuture<Integer> value;
             }
             final AwaitedCell awaited = new AwaitedCell();
-            awaited.value = null;
             class E12Cell {
-                @Nullable RuntimeException value;
+                @LateInit RuntimeException value;
             }
             final E12Cell e12 = new E12Cell();
-            e12.value = null;
             class Awaited2Cell {
-                @Nullable CompletableFuture<Integer> value;
+                @LateInit CompletableFuture<Integer> value;
             }
             final Awaited2Cell awaited2 = new Awaited2Cell();
-            awaited2.value = null;
             class E13Cell {
-                @Nullable NotFound value;
+                @LateInit NotFound value;
             }
             final E13Cell e13 = new E13Cell();
-            e13.value = null;
             class Awaited3Cell {
-                @Nullable CompletableFuture<Integer> value;
+                @LateInit CompletableFuture<Integer> value;
             }
             final Awaited3Cell awaited3 = new Awaited3Cell();
-            awaited3.value = null;
             Function<Generator<Optional<? super Object>>, Result<Optional<? super Object>>> convertedCoroutine = generator -> {
                 while (true) {
                     int caseIndexLocal = caseIndex.value;

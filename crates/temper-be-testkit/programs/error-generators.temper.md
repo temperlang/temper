@@ -19,8 +19,8 @@ What every section uses:
     sealed interface ErrorGeneratorsError extends Error {}
     class TooBig(public n: Int) extends ErrorGeneratorsError {}
 
-    let generated<T>(make: fn (): Generator<T>): Generator<T> { make() }
-    let safely<T>(make: fn (): SafeGenerator<T>): SafeGenerator<T> { make() }
+    let generated<T>(make: Supplier<Generator<T>>): Generator<T> { make() }
+    let safely<T>(make: Supplier<SafeGenerator<T>>): SafeGenerator<T> { make() }
 
     let why(e: Error): String {
       let mine = when (e) {

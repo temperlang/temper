@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
-using System.Linq;
 using TemperLang.Core;
 using TemperLang.Std.Temporal;
 
@@ -53,7 +52,7 @@ public static class DateGlobal
                 return "none";
             }
         }
-        IReadOnlyList<string> parsed = Listed.ToReadOnlyList(Enumerable.Select(Listed.CreateReadOnlyList<string>("2024-02-29", "2023-02-29", "2023-2-1"), (Func<string, string>)fn));
+        IReadOnlyList<string> parsed = Listed.Map(Listed.CreateReadOnlyList<string>("2024-02-29", "2023-02-29", "2023-2-1"), (Func<string, string>)fn);
         console.Log(Listed.Join(parsed, " ", (string it) => it));
         TemporalSupport.Today();
         DateTime start = TemporalSupport.Date(2010, 3, 21);

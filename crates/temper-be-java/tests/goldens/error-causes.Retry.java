@@ -30,7 +30,7 @@ public final class Retry extends ErrorCausesException {
     }
 
     public static final class Builder {
-        String cause;
+        @Nullable String cause;
 
         public Builder cause(String cause) {
             this.cause = cause;

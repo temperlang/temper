@@ -40,6 +40,8 @@ enum Ext {
     /// Only by a sealed interface, a library's own error root: core's
     /// `Error`.
     Root,
+    /// No: a `@fun` interface, a function type.
+    Fun,
 }
 
 /// Whether `x is T` and `x as T`, for `x: AnyValue`, may check for it.
@@ -54,6 +56,8 @@ enum Cast {
     Unrelated,
     /// No: it has no values.
     Impossible,
+    /// No: a `@fun` interface, which backends may make a function type.
+    Fun,
     /// No: a `@connected` type, which only a sealed supertype may check
     /// for, as in Kotlin Temper, since several types may connect to one
     /// host type.
@@ -73,20 +77,25 @@ enum Key {
 /// what it may do with it (notes/core-capabilities.md).
 #[rustfmt::skip]
 const ROWS: &[(&str, New, Ext, Cast, Key)] = &[
+    ("Accumulator<Int, Int>", New::Abstract, Ext::Fun, Cast::Fun, Key::No),
     ("AnyValue", New::Abstract, Ext::Yes, Cast::Yes, Key::No),
     ("Boolean", New::Private, Ext::Concrete, Cast::No, Key::No),
     ("BrokenGenerator", New::Args(""), Ext::Concrete, Cast::Yes, Key::No),
     ("BrokenPromise", New::Args(""), Ext::Concrete, Cast::Yes, Key::No),
+    ("Comparator<Int>", New::Abstract, Ext::Fun, Cast::Fun, Key::No),
     ("Console", New::Abstract, Ext::Yes, Cast::Connected, Key::No),
+    ("Consumer<Int>", New::Abstract, Ext::Fun, Cast::Fun, Key::No),
     ("CoreError", New::Abstract, Ext::Sealed, Cast::Yes, Key::No),
-    ("DoneResult<Int>", New::Private, Ext::Concrete, Cast::Connected, Key::No),
+    ("DoneResult<Int>", New::Private, Ext::Concrete, Cast::TypeArgs, Key::No),
     ("Empty", New::Private, Ext::Concrete, Cast::Connected, Key::No),
+    ("EntryConsumer<Int, Int>", New::Abstract, Ext::Fun, Cast::Fun, Key::No),
+    ("EntryMapper<Int, Int, Int>", New::Abstract, Ext::Fun, Cast::Fun, Key::No),
     ("Equatable<Int>", New::Abstract, Ext::Sealed, Cast::TypeArgs, Key::No),
     ("Error", New::Abstract, Ext::Root, Cast::Yes, Key::No),
     ("Float64", New::Private, Ext::Concrete, Cast::No, Key::No),
-    ("Generator<Int>", New::Abstract, Ext::Yes, Cast::Connected, Key::No),
+    ("Generator<Int>", New::Abstract, Ext::Yes, Cast::TypeArgs, Key::No),
     ("GeneratorFn", New::Abstract, Ext::Yes, Cast::Yes, Key::No),
-    ("GeneratorResult<Int>", New::Abstract, Ext::Sealed, Cast::Connected, Key::No),
+    ("GeneratorResult<Int>", New::Abstract, Ext::Sealed, Cast::TypeArgs, Key::No),
     ("Int", New::Private, Ext::Concrete, Cast::No, Key::Yes),
     ("Int32", New::Private, Ext::Concrete, Cast::No, Key::Yes),
     ("Int64", New::Private, Ext::Concrete, Cast::No, Key::No),
@@ -97,21 +106,24 @@ const ROWS: &[(&str, New, Ext, Cast, Key)] = &[
     ("Map<String, Int>", New::Args("[]"), Ext::Concrete, Cast::No, Key::No),
     ("MapBuilder<String, Int>", New::Args(""), Ext::Concrete, Cast::No, Key::No),
     ("MapKey<String>", New::Abstract, Ext::Sealed, Cast::TypeArgs, Key::No),
+    ("Mapper<Int, Int>", New::Abstract, Ext::Fun, Cast::Fun, Key::No),
     ("Mapped<String, Int>", New::Abstract, Ext::Sealed, Cast::TypeArgs, Key::No),
     ("MissingKey", New::Args(""), Ext::Concrete, Cast::Yes, Key::No),
     ("Never<Int>", New::Abstract, Ext::Sealed, Cast::Impossible, Key::No),
     ("NoStringIndex", New::Private, Ext::Concrete, Cast::Connected, Key::No),
-    ("Pair<Int, Int>", New::Args("1, 2"), Ext::Concrete, Cast::Connected, Key::No),
+    ("Pair<Int, Int>", New::Args("1, 2"), Ext::Concrete, Cast::TypeArgs, Key::No),
     ("ParseError", New::Args("\"x\""), Ext::Concrete, Cast::Yes, Key::No),
-    ("Promise<Int>", New::Private, Ext::Concrete, Cast::Connected, Key::No),
+    ("Predicate<Int>", New::Abstract, Ext::Fun, Cast::Fun, Key::No),
+    ("Promise<Int>", New::Private, Ext::Concrete, Cast::TypeArgs, Key::No),
     ("PromiseBuilder<Int>", New::Args(""), Ext::Concrete, Cast::TypeArgs, Key::No),
-    ("SafeGenerator<Int>", New::Abstract, Ext::Yes, Cast::Connected, Key::No),
+    ("SafeGenerator<Int>", New::Abstract, Ext::Yes, Cast::TypeArgs, Key::No),
     ("String", New::Private, Ext::Concrete, Cast::No, Key::Yes),
     ("StringBuilder", New::Args(""), Ext::Concrete, Cast::Connected, Key::No),
     ("StringIndex", New::Private, Ext::Concrete, Cast::Connected, Key::No),
     ("StringIndexOption", New::Abstract, Ext::Sealed, Cast::Connected, Key::No),
+    ("Supplier<Int>", New::Abstract, Ext::Fun, Cast::Fun, Key::No),
     ("Type", New::Private, Ext::Concrete, Cast::Yes, Key::No),
-    ("ValueResult<Int>", New::Args("1"), Ext::Concrete, Cast::Connected, Key::No),
+    ("ValueResult<Int>", New::Args("1"), Ext::Concrete, Cast::TypeArgs, Key::No),
     ("Void", New::Private, Ext::Concrete, Cast::Unrelated, Key::No),
 ];
 
@@ -256,8 +268,8 @@ const OTHERS: &[(&str, &[&str])] = &[
     ),
     (
         "let same<T extends Equatable<T>>(a: T, b: T): Boolean { a == b }\n\
-         let f(): Int { 1 }\nlet a = same(f, f);",
-        &["Type formal <T extends Equatable<T>> cannot bind to"],
+         @fun interface Ints(): Int;\nlet f: Ints = fn () { 1 };\nlet a = same(f, f);",
+        &["Type formal <T extends Equatable<T>> cannot bind to Ints"],
     ),
     (
         "let k: Equatable<String> = 1;",
@@ -357,11 +369,17 @@ fn cases() -> Vec<Case> {
             ),
         };
         push(ty, &format!("let v = new %({args});"), &wanted, None);
+        let fun = |kind: &str| {
+            vec![format!(
+                "{kind} UserType may not extend @fun interface {name}"
+            )]
+        };
         let wanted = match extend {
             Ext::Yes => vec![],
             Ext::Root => vec![format!(
                 "Interface UserType extends {name}, so it must be sealed"
             )],
+            Ext::Fun => fun("Interface"),
             Ext::Concrete => vec![format!("Cannot extend concrete type(s) {name}")],
             Ext::Sealed => vec![format!(
                 "Cannot extend sealed type {name} from UserType. UserType is not declared in the \
@@ -371,21 +389,22 @@ fn cases() -> Vec<Case> {
         push(ty, "interface UserType extends % {}", &wanted, None);
         // A class must implement what an interface leaves abstract, which
         // isn't checked here.
-        let class_wanted = match extend {
-            Ext::Root => vec![format!("Class UserType can't extend {name} itself")],
-            _ => wanted,
+        let (wanted, only) = match extend {
+            Ext::Root => (
+                vec![format!("Class UserType can't extend {name} itself")],
+                None,
+            ),
+            Ext::Fun => (fun("Class"), Some("Class UserType may not")),
+            _ => (wanted, Some("Cannot extend")),
         };
-        let filter = match extend {
-            Ext::Root => None,
-            _ => Some("Cannot extend"),
-        };
-        push(ty, "class UserType extends % {}", &class_wanted, filter);
+        push(ty, "class UserType extends % {}", &wanted, only);
         let wanted = match cast {
             Cast::Yes => vec![],
             Cast::Connected => vec!["Connected types cannot be targeted".into()],
             Cast::Unrelated => vec!["Unrelated types cannot be targeted".into()],
             Cast::No => vec!["Types marked @mayDowncastTo(false) cannot be targeted".into()],
             Cast::TypeArgs => vec!["Type arguments cannot be introduced".into()],
+            Cast::Fun => vec!["@fun interfaces cannot be targeted".into()],
             Cast::Impossible => vec![format!(
                 "Runtime type check from AnyValue to {} can never succeed",
                 ty.replace("<Int>", "<Int32>")
@@ -714,7 +733,7 @@ fn module_types_keep_their_rules() {
 
 /// Each builtin type's supertypes among the builtin types, as core's
 /// `extends` clauses give them: `("List", "Listed")` for `export class
-/// List<@out T> extends Listed<T>`.
+/// List<T> extends Listed<T>`.
 fn core_extends() -> BTreeSet<(String, String)> {
     let builtins: BTreeSet<&str> = temper_frontend::builtins::TYPES.iter().copied().collect();
     let mut found = BTreeSet::new();

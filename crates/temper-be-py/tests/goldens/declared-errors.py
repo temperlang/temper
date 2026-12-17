@@ -23,7 +23,11 @@ from temper_core import (
     string_to_int32 as _string_to_int32,
 )
 from types import MappingProxyType as _MappingProxyType
-from typing import Any as _Any, Generator as _Generator
+from typing import (
+    Any as _Any,
+    Generator as _Generator,
+    TypeAlias as _TypeAlias,
+)
 
 __all__ = ()
 
@@ -221,12 +225,18 @@ def _setting(name: str, /) -> int:
         raise _ConfigError(f'{name}: missing {e.key}') from e
 
 
-def _stepper(key: str, /) -> _Callable[[_Callable[[int], int]], int]:
+_Step: _TypeAlias = _Callable[[int], int]
+'Parameters: `x`.'
+_Stepper: _TypeAlias = _Callable[[_Step], int]
+'Parameters: `f`.'
+
+
+def _stepper(key: str, /) -> _Stepper:
     _lookup(key)
     return lambda f: f(10)
 
 
-def _once(f: _Callable[[int], int], /) -> int:
+def _once(f: _Step, /) -> int:
     return f(1)
 
 
@@ -450,13 +460,13 @@ try:
 except _ConfigError:
     _first = -1
 _console.log(f'{_port} {_first}')
-_t_3: _Callable[[_Callable[[int], int]], int]
+_t_3: _Stepper
 try:
     _t_3 = _stepper('z')
 except _NotFound:
     _t_3 = _once
 _called: int = _t_3(lambda x: _int_add(x, 1))
-_t_4: _Callable[[_Callable[[int], int]], int]
+_t_4: _Stepper
 try:
     _t_4 = _stepper('a')
 except _NotFound:

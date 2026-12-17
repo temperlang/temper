@@ -104,25 +104,20 @@ namespace temper {
                 return result;
             }
 
-            // The entries in order, copied, for those that call back
-            // (`forEach` and `toListWith`), which walk them as the
-            // interpreter walks a snapshot: the callback may change a map
-            // builder it walks, which would free or shrink the storage a
-            // walk of `order` itself reads, or remove a key it looks up.
-            template<class Key, class Value>
-            std::vector<std::pair<Key, Value>> entries(const std::shared_ptr<Ordered<Key, Value>>& m) {
-                std::vector<std::pair<Key, Value>> result;
-                result.reserve(m->order.size());
-                for (const Key& k : m->order) {
-                    result.emplace_back(k, m->data.at(k));
-                }
-                return result;
-            }
-
+            // Those that call back (`forEach` and `toListWith`) are a
+            // `Map`'s, which nothing changes, but a `MapBuilder` is the same
+            // C++ type, which host code may pass and its callback change.
+            // So each holds the map, which the callback might otherwise free
+            // by reassigning what `m` refers to, and walks its keys by
+            // index while there are more, copying each key and its value
+            // before the callback runs, never keeping an iterator or a
+            // reference into storage that a change may free, as list walks
+            // do (list.hpp).
             template<class Key, class Value>
             std::shared_ptr<std::vector<std::shared_ptr<Pair<Key, Value>>>> toList(const std::shared_ptr<Ordered<Key, Value>>& m) {
                 std::shared_ptr<std::vector<std::shared_ptr<Pair<Key, Value>>>> result =
                 std::make_shared<std::vector<std::shared_ptr<Pair<Key, Value>>>>();
+                result->reserve(m->order.size());
                 for (const Key& k : m->order) {
                     result->push_back(std::make_shared<Pair<Key, Value>>(k, m->data.at(k)));
                 }
@@ -137,11 +132,19 @@ namespace temper {
             // `forEach` and `toListWith` with a callback that may fail
             // (RFC 164's failure parameters), as `List`'s `try` forms, and
             // each plain form as its `try` form whose callback can't fail.
+            // Each holds the map and walks its keys by index, as above.
             template<class Key, class Value, class F>
             auto tryForEach(const std::shared_ptr<Ordered<Key, Value>>& m, F fn)
                 -> Expected<void, List::FailureOf<F, const Key&, const Value&>> {
-                for (const std::pair<Key, Value>& entry : entries(m)) {
-                    auto r = fn(entry.first, entry.second);
+                const std::shared_ptr<Ordered<Key, Value>> held = m;
+                for (std::size_t i = 0; i < held->order.size(); ++i) {
+                    const Key k = held->order[i];
+                    typename std::map<Key, Value>::const_iterator found = held->data.find(k);
+                    if (found == held->data.end()) {
+                        continue;
+                    }
+                    const Value v = found->second;
+                    auto r = fn(k, v);
                     if (!r.has_value()) {
                         return unexpected(r.error());
                     }
@@ -156,8 +159,15 @@ namespace temper {
                     List::FailureOf<F, const Key&, const Value&>
                 > {
                 auto result = std::make_shared<std::vector<List::ValueOf<F, const Key&, const Value&>>>();
-                for (const std::pair<Key, Value>& entry : entries(m)) {
-                    auto r = fn(entry.first, entry.second);
+                const std::shared_ptr<Ordered<Key, Value>> held = m;
+                for (std::size_t i = 0; i < held->order.size(); ++i) {
+                    const Key k = held->order[i];
+                    typename std::map<Key, Value>::const_iterator found = held->data.find(k);
+                    if (found == held->data.end()) {
+                        continue;
+                    }
+                    const Value v = found->second;
+                    auto r = fn(k, v);
                     if (!r.has_value()) {
                         return unexpected(r.error());
                     }

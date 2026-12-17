@@ -182,6 +182,9 @@ namespace temper {
 
         template<class T>
         T not_null(T value) {
+            if (is_null(value)) {
+                panic<T>("failed cast: null");
+            }
             return value;
         }
 

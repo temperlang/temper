@@ -1,222 +1,222 @@
 tmpl 1 model 1 library read 0.0.0
 
-uses `temper-core`#4 0.0.0-alpha.0.0 {
-  class InvalidCodePoint#5 extends CoreError#6 {}
-  interface CoreError#6 extends Error#7 {}
-  interface Error#7 {
-    connected get message#59(): String;
+uses `temper-core` 0.0.0-alpha.0.0 {
+  class InvalidCodePoint extends CoreError {}
+  interface CoreError extends Error {}
+  interface Error {
+    connected get message(): String;
   }
-  interface Listed#9<T#10> {}
-  class StringIndex#14 extends StringIndexOption#15 {}
-  interface StringIndexOption#15 {
-    connected operator("<=>") method compareTo#50(other: StringIndexOption#15): Int32;
-    connected operator("==") method eq#51(other: StringIndexOption#15): Boolean;
+  interface Listed<T> {}
+  class StringIndex extends StringIndexOption {}
+  interface StringIndexOption {
+    connected operator("<=>") method compareTo(other: StringIndexOption): Int32;
+    connected operator("==") method eq(other: StringIndexOption): Boolean;
   }
-  class String#27 {
-    connected static let begin#28: StringIndex#14;
-    connected get end#30(): StringIndex#14;
-    connected method countBetween#32(begin: StringIndex#14, end: StringIndex#14): Int32;
-    connected method hasAtLeast#38(begin: StringIndex#14, end: StringIndex#14, minCount: Int32): Boolean;
-    connected method hasIndex#41(index: StringIndex#14): Boolean;
-    connected method get#42(index: StringIndex#14): Int32;
-    connected method next#43(index: StringIndex#14): StringIndex#14;
-    connected static fromCodePoint#53(codePoint: Int32): String throws InvalidCodePoint#5;
-    connected static fromCodePoints#55(codePoints: Listed#9<Int32>): String throws InvalidCodePoint#5;
-    connected method toInt32#61(radix?: Int32): Int32 throws ParseError#62;
-    connected method toInt64#69(radix?: Int32): Int64 throws ParseError#62;
-    connected method step#81(index: StringIndex#14, by: Int32): StringIndex#14;
-    connected method prev#83(index: StringIndex#14): StringIndex#14;
-    connected method slice#88(begin: StringIndex#14, end: StringIndex#14): String;
-    connected method indexOf#95(target: String, start?: StringIndex#14): StringIndexOption#15;
+  class String {
+    connected static let begin: StringIndex;
+    connected get end(): StringIndex;
+    connected method countBetween(begin: StringIndex, end: StringIndex): Int32;
+    connected method hasAtLeast(begin: StringIndex, end: StringIndex, minCount: Int32): Boolean;
+    connected method hasIndex(index: StringIndex): Boolean;
+    connected method get(index: StringIndex): Int32;
+    connected method next(index: StringIndex): StringIndex;
+    connected static fromCodePoint(codePoint: Int32): String throws InvalidCodePoint;
+    connected static fromCodePoints(codePoints: Listed<Int32>): String throws InvalidCodePoint;
+    connected method toInt32(radix?: Int32): Int32 throws ParseError;
+    connected method toInt64(radix?: Int32): Int64 throws ParseError;
+    connected method step(index: StringIndex, by: Int32): StringIndex;
+    connected method prev(index: StringIndex): StringIndex;
+    connected method slice(begin: StringIndex, end: StringIndex): String;
+    connected method indexOf(target: String, start?: StringIndex): StringIndexOption;
   }
-  interface Console#33 {
-    connected method log#34(message: String): Void;
+  interface Console {
+    connected method log(message: String): Void;
   }
-  class Int32#36 {
-    connected method toString#37(radix?: Int32): String;
+  class Int32 {
+    connected method toString(radix?: Int32): String;
   }
-  class Boolean#39 {
-    connected method toString#40(): String;
+  class Boolean {
+    connected method toString~2(): String;
   }
-  class List#56<T#57> extends Listed#9<T#57> {}
-  class ParseError#62 extends CoreError#6 {}
-  class Float64#64 {
-    connected method toInt32#65(): Int32 throws ParseError#62;
+  class List<T~2> extends Listed<T~2> {}
+  class ParseError extends CoreError {}
+  class Float64 {
+    connected method toInt32~2(): Int32 throws ParseError;
   }
-  class Int64#67 {
-    connected method toString#68(radix?: Int32): String;
+  class Int64 {
+    connected method toString~3(radix?: Int32): String;
   }
-  connected fn getConsole#102(name?: String): Console#33;
+  connected fn getConsole(name?: String): Console;
 }
 
-module read#0 {
-  let ~console#35: Console#33;
+module read {
+  let ~console: Console;
 
-  fn reportSliceInfo#1(s#25: String): Void {
-    let start#26: StringIndex#14 = begin#28;
-    let end#29: StringIndex#14 = s#25.end#30();
-    let count#31: Int32 = s#25.countBetween#32(start#26, end#29);
-    ~console#35.log#34(%String.cat(%String.cat(%String.cat("Count of code-points for `", s#25), "`: "), count#31.toString#37(omitted)));
-    ~console#35.log#34(%String.cat("Has at least 0: ", s#25.hasAtLeast#38(start#26, end#29, 0).toString#40()));
-    ~console#35.log#34(%String.cat("Has at least 1: ", s#25.hasAtLeast#38(start#26, end#29, 1).toString#40()));
-    ~console#35.log#34(%String.cat("Has at least 2: ", s#25.hasAtLeast#38(start#26, end#29, 2).toString#40()));
-    ~console#35.log#34(%String.cat("Has at least 3: ", s#25.hasAtLeast#38(start#26, end#29, 3).toString#40()));
-    ~console#35.log#34(%String.cat("Has at least 4: ", s#25.hasAtLeast#38(start#26, end#29, 4).toString#40()));
-    ~console#35.log#34(%String.cat("Has at least 5: ", s#25.hasAtLeast#38(start#26, end#29, 5).toString#40()));
-    ~console#35.log#34(%String.cat("Has at least 6: ", s#25.hasAtLeast#38(start#26, end#29, 6).toString#40()));
-    ~console#35.log#34(%String.cat("Has at least 7: ", s#25.hasAtLeast#38(start#26, end#29, 7).toString#40()));
-    ~console#35.log#34(%String.cat("Has at least 8: ", s#25.hasAtLeast#38(start#26, end#29, 8).toString#40()));
-    ~console#35.log#34("code-points");
+  fn reportSliceInfo(s: String): Void {
+    let start: StringIndex = begin;
+    let end~2: StringIndex = s.end();
+    let count: Int32 = s.countBetween(start, end~2);
+    ~console.log(%String.cat(%String.cat(%String.cat("Count of code-points for `", s), "`: "), count.toString(omitted)));
+    ~console.log(%String.cat("Has at least 0: ", s.hasAtLeast(start, end~2, 0).toString~2()));
+    ~console.log(%String.cat("Has at least 1: ", s.hasAtLeast(start, end~2, 1).toString~2()));
+    ~console.log(%String.cat("Has at least 2: ", s.hasAtLeast(start, end~2, 2).toString~2()));
+    ~console.log(%String.cat("Has at least 3: ", s.hasAtLeast(start, end~2, 3).toString~2()));
+    ~console.log(%String.cat("Has at least 4: ", s.hasAtLeast(start, end~2, 4).toString~2()));
+    ~console.log(%String.cat("Has at least 5: ", s.hasAtLeast(start, end~2, 5).toString~2()));
+    ~console.log(%String.cat("Has at least 6: ", s.hasAtLeast(start, end~2, 6).toString~2()));
+    ~console.log(%String.cat("Has at least 7: ", s.hasAtLeast(start, end~2, 7).toString~2()));
+    ~console.log(%String.cat("Has at least 8: ", s.hasAtLeast(start, end~2, 8).toString~2()));
+    ~console.log("code-points");
     {
-      var ~i#44: StringIndex#14 = begin#28;
-      ~loop#45: while (s#25.hasIndex#41(~i#44)) {
-        let cp#46: Int32 = s#25.get#42(~i#44);
-        ~i#44 = s#25.next#43(~i#44);
-        ~console#35.log#34(%String.cat("  ", cp#46.toString#37(16)));
+      var ~i: StringIndex = begin;
+      ~loop: while (s.hasIndex(~i)) {
+        let cp: Int32 = s.get(~i);
+        ~i = s.next(~i);
+        ~console.log(%String.cat("  ", cp.toString(16)));
       }
     }
   }
 
-  fn compareEnds#2(message#47: String): Void {
-    let start#48: StringIndex#14 = begin#28;
-    let end#49: StringIndex#14 = message#47.end#30();
-    ~console#35.log#34(%String.cat("start < end? ", %Int32.lt(((upcast(start#48)): StringIndexOption#15).compareTo#50((upcast(end#49)): StringIndexOption#15), 0).toString#40()));
-    ~console#35.log#34(%String.cat("start > end? ", %Int32.gt(((upcast(start#48)): StringIndexOption#15).compareTo#50((upcast(end#49)): StringIndexOption#15), 0).toString#40()));
-    ~console#35.log#34(%String.cat("start == start? ", ((upcast(start#48)): StringIndexOption#15).eq#51((upcast(start#48)): StringIndexOption#15).toString#40()));
-    ~console#35.log#34(%String.cat("end < end? ", %Int32.lt(((upcast(end#49)): StringIndexOption#15).compareTo#50((upcast(end#49)): StringIndexOption#15), 0).toString#40()));
-    ~console#35.log#34(%String.cat("end <= end? ", %Int32.le(((upcast(end#49)): StringIndexOption#15).compareTo#50((upcast(end#49)): StringIndexOption#15), 0).toString#40()));
+  fn compareEnds(message~2: String): Void {
+    let start~2: StringIndex = begin;
+    let end~3: StringIndex = message~2.end();
+    ~console.log(%String.cat("start < end? ", %Int32.lt(((upcast(start~2)): StringIndexOption).compareTo((upcast(end~3)): StringIndexOption), 0).toString~2()));
+    ~console.log(%String.cat("start > end? ", %Int32.gt(((upcast(start~2)): StringIndexOption).compareTo((upcast(end~3)): StringIndexOption), 0).toString~2()));
+    ~console.log(%String.cat("start == start? ", ((upcast(start~2)): StringIndexOption).eq((upcast(start~2)): StringIndexOption).toString~2()));
+    ~console.log(%String.cat("end < end? ", %Int32.lt(((upcast(end~3)): StringIndexOption).compareTo((upcast(end~3)): StringIndexOption), 0).toString~2()));
+    ~console.log(%String.cat("end <= end? ", %Int32.le(((upcast(end~3)): StringIndexOption).compareTo((upcast(end~3)): StringIndexOption), 0).toString~2()));
   }
 
-  fn fromCodeNoInline#3(code#52: Int32): String throws InvalidCodePoint#5 {
-    ~console#35.log#34(%String.cat("From 0x", code#52.toString#37(16)));
-    return fromCodePoint#53(code#52)^;
+  fn fromCodeNoInline(code: Int32): String throws InvalidCodePoint {
+    ~console.log(%String.cat("From 0x", code.toString(16)));
+    return fromCodePoint(code)^;
   }
 
-  fn fromCodesNoInline#8(codes#54: Listed#9<Int32>): String throws InvalidCodePoint#5 {
-    ~console#35.log#34("From codes");
-    return fromCodePoints#55(codes#54)^;
+  fn fromCodesNoInline(codes: Listed<Int32>): String throws InvalidCodePoint {
+    ~console.log("From codes");
+    return fromCodePoints(codes)^;
   }
 
-  fn checkParse#11(string#70: String, radix#71?: Int32?): Void {
-    let radix#72: Int32? = (coalesce(radix#71, (null): Int32?)): Int32?;
-    let converted#73: String = (orelse(((if (%Boolean.not(isNull(radix#72))) string#70.toInt32#61((nonNull(radix#72)): Int32)^ else string#70.toInt32#61(omitted)^): Int32).toString#37(omitted), "failed")): String;
-    ~console#35.log#34(%String.cat(%String.cat(%String.cat("Parse ", string#70), " -> "), converted#73));
+  fn checkParse(string: String, radix?: Int32?): Void {
+    let radix~2: Int32? = (coalesce(radix, (null): Int32?)): Int32?;
+    let converted: String = (orelse(((if (%Boolean.not(isNull(radix~2))) string.toInt32((nonNull(radix~2)): Int32)^ else string.toInt32(omitted)^): Int32).toString(omitted), "failed")): String;
+    ~console.log(%String.cat(%String.cat(%String.cat("Parse ", string), " -> "), converted));
   }
 
-  let hay#12: String;
+  let hay: String;
 
-  fn reportFound#13(label#89: String, haystack#90: String, needle#91: String, start#92?: StringIndex#14?): StringIndex#14 {
-    let start#93: StringIndex#14 = (coalesce(start#92, begin#28)): StringIndex#14;
-    let index#94: StringIndexOption#15 = haystack#90.indexOf#95(needle#91, start#93);
+  fn reportFound(label: String, haystack: String, needle: String, start~3?: StringIndex?): StringIndex {
+    let start~4: StringIndex = (coalesce(start~3, begin)): StringIndex;
+    let index: StringIndexOption = haystack.indexOf(needle, start~4);
     {
-      if (is(index#94, StringIndex#14)) {
-        let before#96: String = haystack#90.slice#88(hay#12.prev#83(start#93), (downcast(index#94)): StringIndex#14);
-        ~console#35.log#34(%String.cat(%String.cat(%String.cat(label#89, ": "), before#96), "..."));
-        return haystack#90.next#43((downcast(index#94)): StringIndex#14);
+      if (is(index, StringIndex)) {
+        let before: String = haystack.slice(hay.prev(start~4), (downcast(index)): StringIndex);
+        ~console.log(%String.cat(%String.cat(%String.cat(label, ": "), before), "..."));
+        return haystack.next((downcast(index)): StringIndex);
       } else {
-        ~console#35.log#34(%String.cat(label#89, ": (nope)"));
-        return begin#28;
+        ~console.log(%String.cat(label, ": (nope)"));
+        return begin;
       }
     }
   }
 
-  let needle#16: String;
+  let needle~2: String;
 
-  let after1#17: StringIndex#14;
+  let after1: StringIndex;
 
-  let after2#18: StringIndex#14;
+  let after2: StringIndex;
 
-  let hay2#19: String;
+  let hay2: String;
 
-  let hay3#20: String;
+  let hay3: String;
 
-  let hay4#21: String;
+  let hay4: String;
 
-  fn foundAt#22(haystack#97: String, needle#98: String, start#99?: StringIndex#14?): Int32 {
-    let start#100: StringIndex#14 = (coalesce(start#99, begin#28)): StringIndex#14;
-    let index#101: StringIndexOption#15 = haystack#97.indexOf#95(needle#98, start#100);
+  fn foundAt(haystack~2: String, needle~3: String, start~5?: StringIndex?): Int32 {
+    let start~6: StringIndex = (coalesce(start~5, begin)): StringIndex;
+    let index~2: StringIndexOption = haystack~2.indexOf(needle~3, start~6);
     {
-      if (is(index#101, StringIndex#14)) {
-        return haystack#97.countBetween#32(begin#28, (downcast(index#101)): StringIndex#14);
+      if (is(index~2, StringIndex)) {
+        return haystack~2.countBetween(begin, (downcast(index~2)): StringIndex);
       } else {
         return %Int32.neg(1);
       }
     }
   }
 
-  let nulHay#23: String;
+  let nulHay: String;
 
-  let afterNul#24: StringIndex#14;
+  let afterNul: StringIndex;
 
   init {
-    init ~console#35 = getConsole#102(omitted);
-    reportSliceInfo#1("κόσμε𐆊");
-    reportSliceInfo#1("Hi");
-    compareEnds#2("Hi");
-    ~console#35.log#34(fromCodePoint#53(127757)^);
-    ~console#35.log#34(fromCodeNoInline#3(127757)^);
-    ~console#35.log#34((orelse(fromCodeNoInline#3(1114112)^, "nope")): String);
-    ~console#35.log#34((orelse(fromCodeNoInline#3(55296)^, "no to surrogate")): String);
-    ~console#35.log#34(fromCodesNoInline#8((upcast((list(128059, 8205, 10052, 65039)): List#56<Int32>)): Listed#9<Int32>)^);
-    ~console#35.log#34((orelse(fromCodesNoInline#8((upcast((list(55296, 56320)): List#56<Int32>)): Listed#9<Int32>)^, "no to surrogates")): String);
-    ~console#35.log#34((catch(fromCodesNoInline#8((upcast((list(65, %Int32.neg(1), 56320)): List#56<Int32>)): Listed#9<Int32>)^, e#58: InvalidCodePoint#5, ((upcast(e#58)): Error#7).message#59())): String);
-    ~console#35.log#34((catch(fromCodePoint#53(57343)^, e#60: InvalidCodePoint#5, ((upcast(e#60)): Error#7).message#59())): String);
-    ~console#35.log#34((catch("x".toInt32#61(omitted)^.toString#37(omitted), e#63: ParseError#62, ((upcast(e#63)): Error#7).message#59())): String);
-    ~console#35.log#34((catch((1.0e300).toInt32#65()^.toString#37(omitted), e#66: ParseError#62, ((upcast(e#66)): Error#7).message#59())): String);
-    ~console#35.log#34(((orelse("12".toInt64#69(omitted)^, %Int64.neg(1i64))): Int64).toString#68(omitted));
-    checkParse#11("-1", (null): Int32?);
-    checkParse#11("2", (null): Int32?);
-    checkParse#11(" 2 ", (null): Int32?);
-    checkParse#11("2.0", (null): Int32?);
-    checkParse#11("2a", (null): Int32?);
-    checkParse#11("0x10", (null): Int32?);
-    checkParse#11("totally", (null): Int32?);
-    checkParse#11("2a", (asNullable(16)): Int32?);
-    checkParse#11("20", (asNullable(7)): Int32?);
-    checkParse#11("20", (asNullable(17)): Int32?);
-    checkParse#11("20", (asNullable(37)): Int32?);
-    checkParse#11("10", (asNullable(0)): Int32?);
-    checkParse#11("0", (asNullable(1)): Int32?);
-    ~console#35.log#34((catch("10".toInt64#69(0)^.toString#68(omitted), e#74: ParseError#62, ((upcast(e#74)): Error#7).message#59())): String);
-    ~console#35.log#34(((orelse("10".toInt64#69(%Int32.neg(2))^, %Int64.neg(1i64))): Int64).toString#68(omitted));
+    init ~console = getConsole(omitted);
+    reportSliceInfo("κόσμε𐆊");
+    reportSliceInfo("Hi");
+    compareEnds("Hi");
+    ~console.log(fromCodePoint(127757)^);
+    ~console.log(fromCodeNoInline(127757)^);
+    ~console.log((orelse(fromCodeNoInline(1114112)^, "nope")): String);
+    ~console.log((orelse(fromCodeNoInline(55296)^, "no to surrogate")): String);
+    ~console.log(fromCodesNoInline((upcast((list(128059, 8205, 10052, 65039)): List<Int32>)): Listed<Int32>)^);
+    ~console.log((orelse(fromCodesNoInline((upcast((list(55296, 56320)): List<Int32>)): Listed<Int32>)^, "no to surrogates")): String);
+    ~console.log((catch(fromCodesNoInline((upcast((list(65, %Int32.neg(1), 56320)): List<Int32>)): Listed<Int32>)^, e: InvalidCodePoint, ((upcast(e)): Error).message())): String);
+    ~console.log((catch(fromCodePoint(57343)^, e~2: InvalidCodePoint, ((upcast(e~2)): Error).message())): String);
+    ~console.log((catch("x".toInt32(omitted)^.toString(omitted), e~3: ParseError, ((upcast(e~3)): Error).message())): String);
+    ~console.log((catch((1.0e300).toInt32~2()^.toString(omitted), e~4: ParseError, ((upcast(e~4)): Error).message())): String);
+    ~console.log(((orelse("12".toInt64(omitted)^, %Int64.neg(1i64))): Int64).toString~3(omitted));
+    checkParse("-1", (null): Int32?);
+    checkParse("2", (null): Int32?);
+    checkParse(" 2 ", (null): Int32?);
+    checkParse("2.0", (null): Int32?);
+    checkParse("2a", (null): Int32?);
+    checkParse("0x10", (null): Int32?);
+    checkParse("totally", (null): Int32?);
+    checkParse("2a", (asNullable(16)): Int32?);
+    checkParse("20", (asNullable(7)): Int32?);
+    checkParse("20", (asNullable(17)): Int32?);
+    checkParse("20", (asNullable(37)): Int32?);
+    checkParse("10", (asNullable(0)): Int32?);
+    checkParse("0", (asNullable(1)): Int32?);
+    ~console.log((catch("10".toInt64(0)^.toString~3(omitted), e~5: ParseError, ((upcast(e~5)): Error).message())): String);
+    ~console.log(((orelse("10".toInt64(%Int32.neg(2))^, %Int64.neg(1i64))): Int64).toString~3(omitted));
     {
-      let s#75: String = "foo-bar";
-      let after1#76: StringIndex#14 = s#75.next#43(begin#28);
-      let after2#77: StringIndex#14 = s#75.next#43(after1#76);
-      let after3#78: StringIndex#14 = s#75.next#43(after2#77);
-      let after4#79: StringIndex#14 = s#75.next#43(after3#78);
-      let after4b#80: StringIndex#14 = s#75.step#81(begin#28, 4);
-      let before1#82: StringIndex#14 = s#75.prev#83(after4b#80);
-      let before3#84: StringIndex#14 = s#75.step#81(before1#82, %Int32.neg(2));
-      let before3b#85: StringIndex#14 = s#75.step#81(before3#84, 0);
-      let wayBefore#86: StringIndex#14 = s#75.step#81(before3#84, %Int32.neg(100));
-      let wayAfter#87: StringIndex#14 = s#75.step#81(before3#84, 100);
-      ~console#35.log#34(%String.cat("s[3:]  -> ", s#75.slice#88(after3#78, s#75.end#30())));
-      ~console#35.log#34(%String.cat("s[:3]  -> ", s#75.slice#88(begin#28, after3#78)));
-      ~console#35.log#34(%String.cat("s[1:4] -> ", s#75.slice#88(after1#76, after4#79)));
-      ~console#35.log#34(%String.cat("s[:4]  -> ", s#75.slice#88(begin#28, after4#79)));
-      ~console#35.log#34(%String.cat("s[1:4] -> ", s#75.slice#88(before3b#85, after4b#80)));
-      ~console#35.log#34(%String.cat("s[-many:many] -> ", s#75.slice#88(wayBefore#86, wayAfter#87)));
+      let s~2: String = "foo-bar";
+      let after1~2: StringIndex = s~2.next(begin);
+      let after2~2: StringIndex = s~2.next(after1~2);
+      let after3: StringIndex = s~2.next(after2~2);
+      let after4: StringIndex = s~2.next(after3);
+      let after4b: StringIndex = s~2.step(begin, 4);
+      let before1: StringIndex = s~2.prev(after4b);
+      let before3: StringIndex = s~2.step(before1, %Int32.neg(2));
+      let before3b: StringIndex = s~2.step(before3, 0);
+      let wayBefore: StringIndex = s~2.step(before3, %Int32.neg(100));
+      let wayAfter: StringIndex = s~2.step(before3, 100);
+      ~console.log(%String.cat("s[3:]  -> ", s~2.slice(after3, s~2.end())));
+      ~console.log(%String.cat("s[:3]  -> ", s~2.slice(begin, after3)));
+      ~console.log(%String.cat("s[1:4] -> ", s~2.slice(after1~2, after4)));
+      ~console.log(%String.cat("s[:4]  -> ", s~2.slice(begin, after4)));
+      ~console.log(%String.cat("s[1:4] -> ", s~2.slice(before3b, after4b)));
+      ~console.log(%String.cat("s[-many:many] -> ", s~2.slice(wayBefore, wayAfter)));
     }
-    init hay#12 = "It was the best of times, it was the worst of times, ...";
-    init needle#16 = "time";
-    init after1#17 = reportFound#13("found 1", hay#12, needle#16, omitted);
-    init after2#18 = reportFound#13("found 2", hay#12, needle#16, (asNullable(after1#17)): StringIndex#14?);
-    reportFound#13("found 3", hay#12, needle#16, (asNullable(after2#18)): StringIndex#14?);
-    init hay2#19 = "time comes for us all";
-    init hay3#20 = "in the nick of time";
-    init hay4#21 = "tim";
-    reportFound#13("hay 2", "time comes for us all", needle#16, omitted);
-    reportFound#13("hay 3", "in the nick of time", needle#16, omitted);
-    reportFound#13("hay 4", "my name is tim", needle#16, omitted);
-    reportFound#13("hay 5", "tim", needle#16, omitted);
-    init nulHay#23 = "ab\u{0}#\u{0}";
-    ~console#35.log#34(%String.cat("nul: ", foundAt#22(nulHay#23, "\u{0}", omitted).toString#37(omitted)));
-    init afterNul#24 = nulHay#23.next#43(nulHay#23.next#43(nulHay#23.next#43(begin#28)));
-    ~console#35.log#34(%String.cat("nul again: ", foundAt#22(nulHay#23, "\u{0}", (asNullable(afterNul#24)): StringIndex#14?).toString#37(omitted)));
-    ~console#35.log#34(%String.cat("soft hyphen: ", foundAt#22("ab­#", "­", omitted).toString#37(omitted)));
-    ~console#35.log#34(%String.cat("past soft hyphen: ", foundAt#22("ab­#", "b#", omitted).toString#37(omitted)));
-    ~console#35.log#34(%String.cat("zwj: ", foundAt#22("a‍b", "ab", omitted).toString#37(omitted)));
-    ~console#35.log#34(%String.cat("composed: ", foundAt#22("é", "é", omitted).toString#37(omitted)));
+    init hay = "It was the best of times, it was the worst of times, ...";
+    init needle~2 = "time";
+    init after1 = reportFound("found 1", hay, needle~2, omitted);
+    init after2 = reportFound("found 2", hay, needle~2, (asNullable(after1)): StringIndex?);
+    reportFound("found 3", hay, needle~2, (asNullable(after2)): StringIndex?);
+    init hay2 = "time comes for us all";
+    init hay3 = "in the nick of time";
+    init hay4 = "tim";
+    reportFound("hay 2", "time comes for us all", needle~2, omitted);
+    reportFound("hay 3", "in the nick of time", needle~2, omitted);
+    reportFound("hay 4", "my name is tim", needle~2, omitted);
+    reportFound("hay 5", "tim", needle~2, omitted);
+    init nulHay = "ab\u{0}#\u{0}";
+    ~console.log(%String.cat("nul: ", foundAt(nulHay, "\u{0}", omitted).toString(omitted)));
+    init afterNul = nulHay.next(nulHay.next(nulHay.next(begin)));
+    ~console.log(%String.cat("nul again: ", foundAt(nulHay, "\u{0}", (asNullable(afterNul)): StringIndex?).toString(omitted)));
+    ~console.log(%String.cat("soft hyphen: ", foundAt("ab­#", "­", omitted).toString(omitted)));
+    ~console.log(%String.cat("past soft hyphen: ", foundAt("ab­#", "b#", omitted).toString(omitted)));
+    ~console.log(%String.cat("zwj: ", foundAt("a‍b", "ab", omitted).toString(omitted)));
+    ~console.log(%String.cat("composed: ", foundAt("é", "é", omitted).toString(omitted)));
   }
 }

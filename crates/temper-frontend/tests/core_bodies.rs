@@ -68,7 +68,7 @@ let sampleBuilder(): MapBuilder<String, Int> {
   m
 }
 let safeCounter(n: Int): SafeGenerator<Int> {
-  let make(body: fn (): SafeGenerator<Int>): SafeGenerator<Int> { body() }
+  let make(body: Supplier<SafeGenerator<Int>>): SafeGenerator<Int> { body() }
   make { (): GeneratorResult<Int> extends GeneratorFn =>
     for (var i = 0; i < n; i += 1) { yield(i); }
   }
@@ -188,7 +188,7 @@ Mapped.toList showPairs(sampleBuilder().toList())
 Mapped.toListBuilder let b = sampleMap().toListBuilder(); b.add(new Pair("z", 0)); showPairs(b)
 mappedForEach let out = new ListBuilder<String>(); sampleMap().forEach { (k: String, v: Int): Void => out.add(k) }; showStrs(out)
 mappedToListWith showStrs(sampleMap().toListWith { (k: String, v: Int): String => "${k}${v.toString()}" })
-mappedToListBuilderWith let b = sampleBuilder().toListBuilderWith { (k: String, v: Int): String => k }; b.add("z"); showStrs(b)
+mappedToListBuilderWith let b = sampleBuilder().toMap().toListBuilderWith { (k: String, v: Int): String => k }; b.add("z"); showStrs(b)
 # Pair
 Pair.constructor let p = new Pair("k", 7); "${p.key}=${p.value.toString()}"
 # Boolean
@@ -267,13 +267,7 @@ fn cases() -> Vec<(&'static str, &'static str)> {
 /// Where the runs disagree, as found: each case, as its member and its
 /// place among that member's cases (`listedMap#2`), with the natives'
 /// result and the bodies'.
-const KNOWN: &[(&str, &str, &str)] = &[
-    // The bodies loop to a builder's live length, which the callbacks
-    // change; natives snapshot it. Listed's docs leave this open.
-    ("listedMap#2", "[1,2,3]", "[1,2]"),
-    ("listedMap#3", "[1]", "[1,2,3]"),
-    ("listedReduceFrom#2", "12", "1299"),
-];
+const KNOWN: &[(&str, &str, &str)] = &[];
 
 /// Core's bodies that no case runs, each with why.
 const NOT_RUN: &[(&str, &str)] = &[

@@ -4,9 +4,11 @@ from collections.abc import (
     Sequence as _Sequence,
 )
 from temper_core import block_panics as _block_panics, list_join as _list_join
-from typing import NoReturn as _NoReturn
+from typing import NoReturn as _NoReturn, TypeAlias as _TypeAlias
 
-__all__ = ('Test',)
+__all__ = ('PanicBlock', 'Test')
+
+PanicBlock: _TypeAlias = _Callable[[], None]
 
 
 class Test:
@@ -35,7 +37,7 @@ class Test:
         if not success:
             self.fail(message())
 
-    def assert_panics(self, block: _Callable[[], None], message: str | None = None, /) -> None:
+    def assert_panics(self, block: PanicBlock, message: str | None = None, /) -> None:
         if message is None:
             message = 'expected a panic'
         panicked = _block_panics(block)

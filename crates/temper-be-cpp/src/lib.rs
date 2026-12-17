@@ -275,16 +275,13 @@ pub fn translate_with_lines(
     let library = &p.library.name;
     let namespace = names::namespace(library);
     check_modules(p, &names)?;
-    let test_names = test_names(p, &names);
-    let mutating = translate::mutating_members(p, &names);
+    let whole = translate::Whole::of(p, &names, test_names(p, &names));
     let mut files = Vec::new();
     let mut sources = Vec::new();
     for module in &p.modules {
         let stem = translate::module_stem(p, module.decl);
         let init = translate::init_name(p, module.decl);
-        let mut translator = translate::Translator::new(p, &names, module);
-        translator.test_names = test_names.clone();
-        translator.mutating = mutating.clone();
+        let mut translator = translate::Translator::new(p, &names, &whole, module);
         translator.lines = lines.map(|prefix| module_prefix(prefix, module));
         translator.limits = variant.limits;
         let mut translated = translator.module(module)?;
@@ -341,7 +338,7 @@ pub fn translate_with_lines(
         path: format!("{library}/main.cpp"),
         text: main(p, &namespace),
     });
-    let tests = test_main(p, &namespace, &test_names);
+    let tests = test_main(p, &namespace, &whole.test_names);
     if let Some(text) = &tests {
         files.push(OutFile {
             path: format!("{library}/test.cpp"),
@@ -359,7 +356,8 @@ pub fn translate_with_lines(
 /// modules' init functions of one name (Kotlin names them by their
 /// paths' last parts), or two modules exporting one name into the
 /// library's namespace. A private name avoids every other module's
-/// names ([`names::RULES`]' `modules_share_names`).
+/// names ([`names::RULES`]' `modules_share_names`). And a name C++
+/// reserves for its implementation.
 fn check_modules(p: &Program, names: &NameMap) -> Result<(), NotYet> {
     use std::collections::HashMap;
     let mut inits: HashMap<String, &str> = HashMap::new();
@@ -383,6 +381,14 @@ fn check_modules(p: &Program, names: &NameMap) -> Result<(), NotYet> {
                     }
                 }
             }
+        }
+    }
+    for d in p.decls.ids().filter(|&d| p.decls.contains(d)) {
+        let name = names.get(d);
+        if !temper_tmpl::qname::is_external(p, d) && names::reserved_for_implementation(name) {
+            return Err(NotYet {
+                what: format!("a name C++ reserves, {name}"),
+            });
         }
     }
     Ok(())

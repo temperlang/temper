@@ -15,6 +15,7 @@ import temper.core.Generator;
 import temper.core.Generator.DoneResult;
 import temper.core.Generator.Result;
 import temper.core.Generator.ValueResult;
+import temper.core.LateInit;
 import temper.core.Nullable;
 import temper.std.regex.CodePoints;
 import temper.std.testing.Test;
@@ -406,7 +407,7 @@ public final class HostErrorsTest {
             try {
                 r = remainder(0);
             } catch (Oops e) {
-                console.log("caught " + e.getMessage());
+                console.log("caught " + Core.errorMessage(e));
                 r = -1;
             }
             test.assert_(r != -1, () -> "caught");
@@ -429,7 +430,7 @@ public final class HostErrorsTest {
                 int side = Core.cast(Square.class, Core.listGet(shapes, 1)).side;
                 total = Core.stringToInt("2") + at(side);
             } catch (CoreException | Problem e) {
-                console.log("caught " + e.getMessage());
+                console.log("caught " + Core.errorMessage(e));
                 total = -1;
             }
             test.assert_(total != -1, () -> "caught");
@@ -453,15 +454,13 @@ public final class HostErrorsTest {
                 final CaseIndexCell caseIndex = new CaseIndexCell();
                 caseIndex.value = 0;
                 class LsCell {
-                    @Nullable List<Integer> value;
+                    @LateInit List<Integer> value;
                 }
                 final LsCell ls = new LsCell();
-                ls.value = null;
                 class CaughtCell {
-                    @Nullable Oops value;
+                    @LateInit Oops value;
                 }
                 final CaughtCell caught = new CaughtCell();
-                caught.value = null;
                 Function<Generator<Integer>, Result<Integer>> convertedCoroutine = generator -> {
                     while (true) {
                         int caseIndexLocal = caseIndex.value;
@@ -472,7 +471,7 @@ public final class HostErrorsTest {
                                 caseIndex.value = 4;
                                 break;
                             case 1:
-                                throw Core.withCause(new BrokenGenerator(), caught.value);
+                                throw Core.withCause(new BrokenGenerator(), Core.requireNonNull(caught.value));
                             case 2:
                                 caseIndex.value = 3;
                                 return new ValueResult<>(-1);
@@ -513,7 +512,7 @@ public final class HostErrorsTest {
             try {
                 r = outOfBounds.get();
             } catch (BrokenGenerator e) {
-                console.log("caught " + e.getMessage());
+                console.log("caught " + Core.errorMessage(e));
                 r = null;
             }
             test.assert_(r != null, () -> "caught");

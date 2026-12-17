@@ -1,279 +1,282 @@
 tmpl 1 model 1 library panics 0.0.0
 
-uses `temper-core`#10 0.0.0-alpha.0.0 {
-  interface Error#11 {
-    connected get message#133(): String;
+uses `temper-core` 0.0.0-alpha.0.0 {
+  interface Error {
+    connected get message(): String;
   }
-  class InvalidCodePoint#31 extends CoreError#32 {}
-  interface CoreError#32 extends Error#11 {}
-  class List#40<T#41> extends Listed#42<T#41> {}
-  interface Listed#42<T#43> {}
-  class MapBuilder#47<K#48 extends MapKey#50<K#48>, V#49> extends Mapped#52<K#48, V#49> {
-    connected constructor constructor#135(): MapBuilder#47<K#48, V#49>;
-    connected method remove#138(key: K#48): V#49 throws MissingKey#137;
+  fun interface Supplier<T, E extends Error> {
+    method apply(): T throws E;
   }
-  interface MapKey#50<EQ#51> {}
-  interface Mapped#52<K#53 extends MapKey#50<K#53>, V#54> {
-    connected method get#136(key: K#53): V#54 throws MissingKey#137;
+  class InvalidCodePoint extends CoreError {}
+  interface CoreError extends Error {}
+  class List<T~2> extends Listed<T~2> {}
+  interface Listed<T~3> {}
+  class MapBuilder<K extends MapKey<K>, V> extends Mapped<K, V> {
+    connected constructor constructor(): MapBuilder<K, V>;
+    connected method remove(key: K): V throws MissingKey;
   }
-  class Int32#72 {
-    connected method toString#73(radix?: Int32): String;
+  interface MapKey<EQ> {}
+  interface Mapped<K~2 extends MapKey<K~2>, V~2> {
+    connected method get(key: K~2): V~2 throws MissingKey;
   }
-  class String#78 {
-    connected method toInt32#79(radix?: Int32): Int32 throws ParseError#80;
-    connected method toFloat64#81(): Float64 throws ParseError#80;
-    connected static fromCodePoint#82(codePoint: Int32): String throws InvalidCodePoint#31;
-    connected method toInt64#126(radix?: Int32): Int64 throws ParseError#80;
-    connected static fromCodePoints#131(codePoints: Listed#42<Int32>): String throws InvalidCodePoint#31;
+  class Int32 {
+    connected method toString(radix?: Int32): String;
   }
-  class ParseError#80 extends CoreError#32 {}
-  class StringIndex#105 extends StringIndexOption#106 {}
-  interface StringIndexOption#106 {}
-  interface Console#111 {
-    connected method log#112(message: String): Void;
+  class String {
+    connected method toInt32(radix?: Int32): Int32 throws ParseError;
+    connected method toFloat64(): Float64 throws ParseError;
+    connected static fromCodePoint(codePoint: Int32): String throws InvalidCodePoint;
+    connected method toInt64(radix?: Int32): Int64 throws ParseError;
+    connected static fromCodePoints(codePoints: Listed<Int32>): String throws InvalidCodePoint;
   }
-  class Boolean#114 {
-    connected method toString#115(): String;
+  class ParseError extends CoreError {}
+  class StringIndex extends StringIndexOption {}
+  interface StringIndexOption {}
+  interface Console {
+    connected method log(message: String): Void;
   }
-  class StringBuilder#117 {
-    connected constructor constructor#119(): StringBuilder#117;
-    connected method appendCodePoint#120(cp: Int32): Void throws InvalidCodePoint#31;
-    connected method toString#121(): String;
+  class Boolean {
+    connected method toString~2(): String;
   }
-  class Float64#127 {
-    connected method toInt32#128(): Int32 throws ParseError#80;
+  class StringBuilder {
+    connected constructor constructor~2(): StringBuilder;
+    connected method appendCodePoint(cp: Int32): Void throws InvalidCodePoint;
+    connected method toString~3(): String;
   }
-  class Int64#129 {
-    connected method toInt32#130(): Int32 throws ParseError#80;
-    connected method toString#152(radix?: Int32): String;
+  class Float64 {
+    connected method toInt32~2(): Int32 throws ParseError;
   }
-  class MissingKey#137 extends CoreError#32 {}
-  connected fn getConsole#155(name?: String): Console#111;
+  class Int64 {
+    connected method toInt32~3(): Int32 throws ParseError;
+    connected method toString~4(radix?: Int32): String;
+  }
+  class MissingKey extends CoreError {}
+  connected fn getConsole(name?: String): Console;
 }
 
-uses std#24 0.0.0-alpha.0.0 {
-  module regex#25 {
-    class Regex#26 {
-      method find#107(text: String, begin?: StringIndex#105?): Match#103?;
+uses std 0.0.0-alpha.0.0 {
+  module regex {
+    class Regex {
+      method find(text: String, begin?: StringIndex?): Match?;
     }
-    interface RegexNode#83 {
-      method compiled#84(): Regex#26;
+    interface RegexNode {
+      method compiled(): Regex;
     }
-    class Repeat#85 extends RegexNode#83 {
-      let item#86: RegexNode#83;
-      let min#87: Int32;
-      let max#88: Int32?;
-      let reluctant#89: Boolean;
-      constructor constructor#90(item: RegexNode#83, min: Int32, max: Int32?, reluctant?: Boolean?): Repeat#85;
+    class Repeat extends RegexNode {
+      let item: RegexNode;
+      let min: Int32;
+      let max: Int32?;
+      let reluctant: Boolean;
+      constructor constructor~3(item: RegexNode, min: Int32, max: Int32?, reluctant?: Boolean?): Repeat;
     }
-    class CodeSet#91 extends RegexNode#83 {
-      let items#93: List#40<CodePart#92>;
-      let negated#94: Boolean;
-      constructor constructor#95(items: List#40<CodePart#92>, negated?: Boolean?): CodeSet#91;
+    class CodeSet extends RegexNode {
+      let items: List<CodePart>;
+      let negated: Boolean;
+      constructor constructor~4(items: List<CodePart>, negated?: Boolean?): CodeSet;
     }
-    interface CodePart#92 extends RegexNode#83 {}
-    class CodeRange#96 extends CodePart#92 {
-      let min#97: Int32;
-      let max#98: Int32;
-      constructor constructor#99(min: Int32, max: Int32): CodeRange#96;
+    interface CodePart extends RegexNode {}
+    class CodeRange extends CodePart {
+      let min~2: Int32;
+      let max~2: Int32;
+      constructor constructor~5(min: Int32, max: Int32): CodeRange;
     }
-    class Group#101 {
-      let value#109: String;
+    class Group {
+      let value: String;
     }
-    class Match#103 {
-      let full#108: Group#101;
+    class Match {
+      let full: Group;
     }
   }
-  module json#34 {
-    interface JsonError#35 extends Error#11 {}
-    class JsonTextProducer#61 extends JsonProducer#62 {
-      constructor constructor#147(interchangeContext?: InterchangeContext#146?): JsonTextProducer#61;
-      method startObject#148(): Void;
-      method toJsonString#149(): String throws JsonSyntaxError#124;
+  module json {
+    interface JsonError extends Error {}
+    class JsonTextProducer extends JsonProducer {
+      constructor constructor~6(interchangeContext?: InterchangeContext?): JsonTextProducer;
+      method startObject(): Void;
+      method toJsonString(): String throws JsonSyntaxError;
     }
-    interface JsonProducer#62 {}
-    interface JsonSyntaxTree#123 {}
-    class JsonSyntaxError#124 extends JsonError#35 {
-      let problem#151: String;
+    interface JsonProducer {}
+    interface JsonSyntaxTree {}
+    class JsonSyntaxError extends JsonError {
+      let problem: String;
     }
-    fn parseJson#125(sourceText: String): JsonSyntaxTree#123 throws JsonSyntaxError#124;
-    interface InterchangeContext#146 {}
+    fn parseJson(sourceText: String): JsonSyntaxTree throws JsonSyntaxError;
+    interface InterchangeContext {}
   }
-  module temporal#140 {
-    connected class Date#141 {
-      connected method toString#142(): String;
-      connected constructor constructor#144(year: Int32, month: Int32, day: Int32): Date#141 throws TemporalError#143;
-      connected static fromIsoString#145(isoString: String): Date#141 throws TemporalError#143;
+  module temporal {
+    connected class Date {
+      connected method toString~5(): String;
+      connected constructor constructor~7(year: Int32, month: Int32, day: Int32): Date throws TemporalError;
+      connected static fromIsoString(isoString: String): Date throws TemporalError;
     }
-    interface TemporalError#143 extends Error#11 {}
+    interface TemporalError extends Error {}
   }
 }
 
-module panics#0 {
-  let ~console#113: Console#111;
+module panics {
+  let ~console: Console;
 
-  interface Shape#1 {}
+  interface Shape {}
 
-  class Square#2 extends Shape#1 {
-    let side#7: Int32;
-    constructor constructor#8(side#69: Int32): Square#2 {
-      this.side#7 = side#69;
+  class Square extends Shape {
+    let side: Int32;
+    constructor constructor~8(side~2: Int32): Square {
+      this.side = side~2;
     }
   }
 
-  class Circle#3 extends Shape#1 {
-    constructor constructor#9(): Circle#3 {}
+  class Circle extends Shape {
+    constructor constructor~9(): Circle {}
   }
 
-  interface Problem#4 extends Error#11 {}
+  interface Problem extends Error {}
 
-  class Positive#5 extends Problem#4 {
-    let n#12: Int32;
-    constructor constructor#13(n#70: Int32): Positive#5 {
-      this.n#12 = n#70;
+  class Positive extends Problem {
+    let n: Int32;
+    constructor constructor~10(n~2: Int32): Positive {
+      this.n = n~2;
     }
-    get message#71(): String {
-      return %String.cat(%String.cat("positive (n: ", this.n#12.toString#73(omitted)), ")");
+    get message~2(): String {
+      return %String.cat(%String.cat("positive (n: ", this.n.toString(omitted)), ")");
     }
   }
 
-  class NotSquare#6 extends Problem#4 {
-    constructor constructor#14(): NotSquare#6 {}
-    get message#74(): String {
+  class NotSquare extends Problem {
+    constructor constructor~11(): NotSquare {}
+    get message~3(): String {
       return "not square";
     }
   }
 
-  fn failing#15(n#75: Int32): Int32 throws Positive#5 {
-    if (%Int32.gt(n#75, 0)) {
-      (throw(new constructor#13(n#75))^): Void;
+  fn failing(n~3: Int32): Int32 throws Positive {
+    if (%Int32.gt(n~3, 0)) {
+      (throw(new constructor~10(n~3))^): Void;
     }
-    return n#75;
+    return n~3;
   }
 
-  fn downcast#16(s#76: Shape#1): Square#2 throws NotSquare#6 {
-    if (is(s#76, Square#2)) {
-      return (downcast(s#76)): Square#2;
+  fn downcast(s: Shape): Square throws NotSquare {
+    if (is(s, Square)) {
+      return (downcast(s)): Square;
     } else {
-      (throw(new constructor#14())^): Void;
+      (throw(new constructor~11())^): Void;
     }
   }
 
-  fn calling#17(f#77: fn (): Int32 throws Problem#4): Int32 {
-    return (orelse(f#77()^, %Int32.neg(9))): Int32;
+  fn calling(f: Supplier<Int32, Problem>): Int32 {
+    return (orelse(f()^, %Int32.neg(9))): Int32;
   }
 
-  let zero#18: Int32;
+  let zero: Int32;
 
-  let a#19: Int32;
+  let a: Int32;
 
-  let b#20: Int32;
+  let b: Int32;
 
-  let e#21: Int32;
+  let e: Int32;
 
-  let f#22: Float64;
+  let f~2: Float64;
 
-  let g#23: String;
+  let g: String;
 
-  let digits#27: Regex#26;
+  let digits: Regex;
 
-  let h#28: String;
+  let h: String;
 
-  let i#29: Int32;
+  let i: Int32;
 
-  fn appending#30(codePoint#116: Int32): String throws InvalidCodePoint#31 {
-    let sb#118: StringBuilder#117 = new constructor#119();
-    sb#118.appendCodePoint#120(codePoint#116)^;
-    return sb#118.toString#121();
+  fn appending(codePoint: Int32): String throws InvalidCodePoint {
+    let sb: StringBuilder = new constructor~2();
+    sb.appendCodePoint(codePoint)^;
+    return sb.toString~3();
   }
 
-  fn parsing#33(text#122: String): String throws JsonError#35 {
-    parseJson#125(text#122)^;
+  fn parsing(text: String): String throws JsonError {
+    parseJson(text)^;
     return "parsed";
   }
 
-  let k#36: Int64;
+  let k: Int64;
 
-  let l#37: Int32;
+  let l: Int32;
 
-  let m#38: Int32;
+  let m: Int32;
 
-  let n#39: Int32;
+  let n~4: Int32;
 
-  let points#44: List#40<Int32>;
+  let points: List<Int32>;
 
-  let o#45: String;
+  let o: String;
 
-  let q#46: String;
+  let q: String;
 
-  let builder#55: MapBuilder#47<String, Int32>;
+  let builder: MapBuilder<String, Int32>;
 
-  let r#56: Int32;
+  let r: Int32;
 
-  let r2#57: String;
+  let r2: String;
 
-  let s#58: String;
+  let s~2: String;
 
-  let t#59: String;
+  let t: String;
 
-  let u#60: String;
+  let u: String;
 
-  let partial#63: JsonTextProducer#61;
+  let partial: JsonTextProducer;
 
-  let v#64: String;
+  let v: String;
 
-  fn explode#65(n#153: Int32): Int32 throws Positive#5 {
-    if (%Int32.gt(n#153, 0)) {
+  fn explode(n~5: Int32): Int32 throws Positive {
+    if (%Int32.gt(n~5, 0)) {
       (panic()): Void;
     }
-    (throw(new constructor#13(n#153))^): Void;
+    (throw(new constructor~10(n~5))^): Void;
   }
 
-  fn noted#66(name#154: String): Int32 {
-    ~console#113.log#112(%String.cat(name#154, " fallback"));
+  fn noted(name: String): Int32 {
+    ~console.log(%String.cat(name, " fallback"));
     return %Int32.neg(2);
   }
 
-  fn inner#67(): Int32 throws Positive#5 {
-    return (orelse(explode#65(1)^, noted#66("inner"))): Int32;
+  fn inner(): Int32 throws Positive {
+    return (orelse(explode(1)^, noted("inner"))): Int32;
   }
 
-  let p#68: Int32;
+  let p: Int32;
 
   init {
-    init ~console#113 = getConsole#155(omitted);
-    init zero#18 = (orelse(failing#15(0)^, %Int32.neg(1))): Int32;
-    init a#19 = (orelse(failing#15(1)^, %Int32.neg(1))): Int32;
-    init b#20 = (orelse(downcast#16((upcast(new constructor#9())): Shape#1)^.side#7, %Int32.neg(2))): Int32;
-    init e#21 = (orelse("nope".toInt32#79(omitted)^, %Int32.neg(5))): Int32;
-    init f#22 = (orelse("x".toFloat64#81()^, %Float64.neg(6.0))): Float64;
-    init g#23 = (orelse(fromCodePoint#82(1114112)^, "?")): String;
-    init digits#27 = ((upcast(new constructor#90((upcast(new constructor#95((list((upcast(new constructor#99(48, 57))): CodePart#92)): List#40<CodePart#92>, (asNullable(false)): Boolean?))): RegexNode#83, 1, (null): Int32?, (asNullable(false)): Boolean?))): RegexNode#83).compiled#84();
-    init h#28 = (value { let subject#100: String? = (value { let subject#102: Group#101? = (value { let subject#104: Match#103? = digits#27.find#107("none", omitted); (if (isNull(subject#104)) (null): Group#101? else (asNullable(((nonNull(subject#104)): Match#103).full#108)): Group#101?): Group#101? }): Group#101?; (if (isNull(subject#102)) (null): String? else (asNullable(((nonNull(subject#102)): Group#101).value#109)): String?): String? }): String?; (if (isNull(subject#100)) "no digits" else (nonNull(subject#100)): String): String }): String;
-    init i#29 = calling#17((fn ~fn#110(): Int32 throws Problem#4 {
-      return failing#15(2)^;
-    }): fn (): Int32 throws Problem#4);
-    ~console#113.log#112(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(a#19.toString#73(omitted), " "), b#20.toString#73(omitted)), " "), e#21.toString#73(omitted)), " "), %Float64.eq(f#22, %Float64.neg(6.0)).toString#115()), " "), g#23), " "), h#28), " "), i#29.toString#73(omitted)));
-    init k#36 = (orelse("zz".toInt64#126(omitted)^, %Int64.neg(7i64))): Int64;
-    init l#37 = (orelse("99999999999".toInt32#79(omitted)^, %Int32.neg(8))): Int32;
-    init m#38 = (orelse((1.0e20).toInt32#128()^, %Int32.neg(9))): Int32;
-    init n#39 = (orelse(5000000000i64.toInt32#130()^, %Int32.neg(10))): Int32;
-    init points#44 = (list(65, 1114112)): List#40<Int32>;
-    init o#45 = (catch(fromCodePoints#131((upcast(points#44)): Listed#42<Int32>)^, e#132: InvalidCodePoint#31, ((upcast(e#132)): Error#11).message#133())): String;
-    init q#46 = (catch(appending#30(%Int32.neg(1))^, e#134: InvalidCodePoint#31, ((upcast(e#134)): Error#11).message#133())): String;
-    init builder#55 = new constructor#135<String, Int32>();
-    init r#56 = (orelse(builder#55.get#136("x")^, %Int32.neg(11))): Int32;
-    init r2#57 = (catch(builder#55.remove#138("y")^.toString#73(omitted), e#139: MissingKey#137, ((upcast(e#139)): Error#11).message#133())): String;
-    init s#58 = (orelse(new constructor#144(2023, 2, 30)^.toString#142(), "no date")): String;
-    init t#59 = (orelse(fromIsoString#145("2023-13-01")^.toString#142(), "bad date")): String;
-    init u#60 = (orelse(parsing#33("[1,")^, "bad json")): String;
-    init partial#63 = new constructor#147(omitted);
-    partial#63.startObject#148();
-    init v#64 = (catch(partial#63.toJsonString#149()^, e#150: JsonSyntaxError#124, e#150.problem#151)): String;
-    ~console#113.log#112(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(k#36.toString#152(omitted), " "), l#37.toString#73(omitted)), " "), m#38.toString#73(omitted)), " "), n#39.toString#73(omitted)), " "), o#45), " "), q#46), " "), r#56.toString#73(omitted)), " "), r2#57), " "), s#58), " "), t#59), " "), u#60));
-    ~console#113.log#112(v#64);
-    ~console#113.log#112("panicking");
-    init p#68 = (orelse(inner#67()^, %Int32.neg(1))): Int32;
-    ~console#113.log#112(%String.cat("after the panic ", p#68.toString#73(omitted)));
+    init ~console = getConsole(omitted);
+    init zero = (orelse(failing(0)^, %Int32.neg(1))): Int32;
+    init a = (orelse(failing(1)^, %Int32.neg(1))): Int32;
+    init b = (orelse(downcast((upcast(new constructor~9())): Shape)^.side, %Int32.neg(2))): Int32;
+    init e = (orelse("nope".toInt32(omitted)^, %Int32.neg(5))): Int32;
+    init f~2 = (orelse("x".toFloat64()^, %Float64.neg(6.0))): Float64;
+    init g = (orelse(fromCodePoint(1114112)^, "?")): String;
+    init digits = ((upcast(new constructor~3((upcast(new constructor~4((list((upcast(new constructor~5(48, 57))): CodePart)): List<CodePart>, (asNullable(false)): Boolean?))): RegexNode, 1, (null): Int32?, (asNullable(false)): Boolean?))): RegexNode).compiled();
+    init h = (value { let subject: String? = (value { let subject~2: Group? = (value { let subject~3: Match? = digits.find("none", omitted); (if (isNull(subject~3)) (null): Group? else (asNullable(((nonNull(subject~3)): Match).full)): Group?): Group? }): Group?; (if (isNull(subject~2)) (null): String? else (asNullable(((nonNull(subject~2)): Group).value)): String?): String? }): String?; (if (isNull(subject)) "no digits" else (nonNull(subject)): String): String }): String;
+    init i = calling((fn ~fn(): Int32 throws Problem {
+      return failing(2)^;
+    }): Supplier<Int32, Problem>);
+    ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(a.toString(omitted), " "), b.toString(omitted)), " "), e.toString(omitted)), " "), %Float64.eq(f~2, %Float64.neg(6.0)).toString~2()), " "), g), " "), h), " "), i.toString(omitted)));
+    init k = (orelse("zz".toInt64(omitted)^, %Int64.neg(7i64))): Int64;
+    init l = (orelse("99999999999".toInt32(omitted)^, %Int32.neg(8))): Int32;
+    init m = (orelse((1.0e20).toInt32~2()^, %Int32.neg(9))): Int32;
+    init n~4 = (orelse(5000000000i64.toInt32~3()^, %Int32.neg(10))): Int32;
+    init points = (list(65, 1114112)): List<Int32>;
+    init o = (catch(fromCodePoints((upcast(points)): Listed<Int32>)^, e~2: InvalidCodePoint, ((upcast(e~2)): Error).message())): String;
+    init q = (catch(appending(%Int32.neg(1))^, e~3: InvalidCodePoint, ((upcast(e~3)): Error).message())): String;
+    init builder = new constructor<String, Int32>();
+    init r = (orelse(builder.get("x")^, %Int32.neg(11))): Int32;
+    init r2 = (catch(builder.remove("y")^.toString(omitted), e~4: MissingKey, ((upcast(e~4)): Error).message())): String;
+    init s~2 = (orelse(new constructor~7(2023, 2, 30)^.toString~5(), "no date")): String;
+    init t = (orelse(fromIsoString("2023-13-01")^.toString~5(), "bad date")): String;
+    init u = (orelse(parsing("[1,")^, "bad json")): String;
+    init partial = new constructor~6(omitted);
+    partial.startObject();
+    init v = (catch(partial.toJsonString()^, e~5: JsonSyntaxError, e~5.problem)): String;
+    ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(k.toString~4(omitted), " "), l.toString(omitted)), " "), m.toString(omitted)), " "), n~4.toString(omitted)), " "), o), " "), q), " "), r.toString(omitted)), " "), r2), " "), s~2), " "), t), " "), u));
+    ~console.log(v);
+    ~console.log("panicking");
+    init p = (orelse(inner()^, %Int32.neg(1))): Int32;
+    ~console.log(%String.cat("after the panic ", p.toString(omitted)));
   }
 }

@@ -16,6 +16,7 @@
 
 use crate::builtins::{Builtin, Function};
 use crate::core::{self, ROLE_MASK, ROLE_TYPE_PARAM};
+use crate::library::{Level, Message};
 use crate::settle::{Fact, Settle};
 use crate::types::{ANY_VALUE, NEVER, NULL, Param, TypeData, TypeId, UNKNOWN, VOID};
 use temper_syntax::tree::{NodeId, NodeKind};
@@ -31,8 +32,11 @@ impl Settle {
     }
 
     /// A list literal's type: a `List` of the element type its place
-    /// wants, if every element is one, else of its elements' common type
-    /// ([`Settle::common_type`]), unknown if they have none.
+    /// wants, if that's a `List` (a `Listed` only for `[]`, which has
+    /// nothing else to go by), as Kotlin Temper has it, and every element
+    /// is one, else of
+    /// its elements' common type ([`Settle::common_type`]), unknown if
+    /// they have none.
     pub(super) fn list_type(&mut self, list: NodeId, forced: bool) -> Result<TypeId, Fact> {
         let elements = self.lib.tree.children(list)[1..].to_vec();
         self.list_type_of(list, &elements, forced)
@@ -75,7 +79,9 @@ impl Settle {
         }
     }
 
-    /// A list literal's type, of these elements.
+    /// A list literal's type, of these elements: the element type of the
+    /// `List` or `Listed` its place wants, if they're all of it, so `[new
+    /// Dog()]` where a `Listed<Animal>` is wanted is a `List<Animal>`.
     fn list_type_of(
         &mut self,
         list: NodeId,
@@ -128,6 +134,62 @@ impl Settle {
         common
     }
 
+    /// Reports a list literal typed from its elements, nothing wanting an
+    /// element type, as Kotlin Temper's solver sees a call of `<listT
+    /// extends AnyValue>(listT, …) -> List<listT>`: elements that can't be
+    /// told apart once joined ([`Settle::common_type_apart`]), "listT is
+    /// bound to both Int32 and String, which can't be told apart once
+    /// joined; give listT explicitly", at the list, which Kotlin accepts;
+    /// and only null, "Expected subtype of AnyValue, but got AnyValue?",
+    /// at each, as Kotlin reports it. Not an argument of a generic call,
+    /// which reports its own ([`Settle::solve_call`]).
+    pub(super) fn check_list(&mut self, list: NodeId) {
+        let elements = self.lib.tree.children(list)[1..].to_vec();
+        let Ok(wanted) = self.wanted_type(list, false) else {
+            return;
+        };
+        if elements.is_empty() || wanted.and_then(|t| self.wanted_element(t)).is_some() {
+            return;
+        }
+        let parent = self.typing.parent(list);
+        if let Some(call) = parent.filter(|&p| self.lib.tree.kind(p) == NodeKind::Call) {
+            if matches!(self.solve_call(call, false), Ok(Some(_))) {
+                return;
+            }
+        }
+        let types = self.element_types(list);
+        let span = self.lib.tree.span(list);
+        match self.common_type_apart(&types) {
+            (_, Some((a, b))) => {
+                let message = Message::JoinedApart("listT".into(), self.show(a), self.show(b));
+                self.lib.report(Level::Error, message, span);
+            }
+            _ if !types.is_empty() && types.iter().all(|&t| t == NULL) => {
+                for &e in &elements {
+                    self.report_null_here(e, ANY_VALUE);
+                }
+            }
+            _ => {}
+        }
+    }
+
+    /// A list literal's elements' types, as typed, but for `[]`s, which
+    /// take the others' type ([`Settle::common_element`]).
+    pub(super) fn element_types(&mut self, list: NodeId) -> Vec<TypeId> {
+        let elements = self.lib.tree.children(list)[1..].to_vec();
+        let full: Vec<NodeId> = (elements.into_iter())
+            .filter(|&e| !self.is_empty_list(e))
+            .collect();
+        full.iter().map(|&e| self.known_type(e)).collect()
+    }
+
+    /// Whether a list literal's elements can't be told apart once joined
+    /// ([`Settle::common_type_apart`]), as `["a", 3]`'s.
+    pub(super) fn list_apart(&mut self, list: NodeId) -> bool {
+        let types = self.element_types(list);
+        self.common_type_apart(&types).1.is_some()
+    }
+
     /// Whether a node is `[]`, a list literal without elements.
     pub(super) fn is_empty_list(&self, node: NodeId) -> bool {
         self.is_list_literal(node) && self.lib.tree.children(node).len() == 1
@@ -158,6 +220,37 @@ impl Settle {
         }
     }
 
+    /// Whether a value is a function literal, or a branch of it is,
+    /// through nested `if`s and `orelse`s and blocks' values.
+    pub(super) fn branches_to_fn_literal(&self, node: NodeId) -> bool {
+        let mut leaves = Vec::new();
+        self.branch_leaves(node, &mut leaves);
+        let tree = &self.lib.tree;
+        leaves.into_iter().any(|mut leaf| {
+            while tree.kind(leaf) == NodeKind::Block {
+                let Some(&last) = tree.children(leaf).last() else {
+                    return false;
+                };
+                leaf = last;
+            }
+            tree.kind(leaf) == NodeKind::Fn
+        })
+    }
+
+    /// Whether a value is a reference to a declared function or method,
+    /// or a block whose value is: one that may take the other branch's
+    /// `@fun` interface. Not a function literal, which needs its type
+    /// from its place (RFC 667 F1 `only-fun-interfaces`).
+    fn ends_in_fn_reference(&mut self, node: NodeId, forced: bool) -> Result<bool, Fact> {
+        match self.lib.tree.kind(node) {
+            NodeKind::Block => match self.lib.tree.children(node).last() {
+                Some(&last) => self.ends_in_fn_reference(last, forced),
+                None => Ok(false),
+            },
+            _ => self.is_fn_reference(node, forced),
+        }
+    }
+
     /// The element type of a list where a `wanted` is wanted, if it's a
     /// `List` or `Listed` (maybe nullable) whose element type is known.
     pub(super) fn wanted_element(&self, wanted: TypeId) -> Option<TypeId> {
@@ -171,44 +264,43 @@ impl Settle {
     }
 
     /// List elements' common type, as Kotlin Temper's solver finds one
-    /// where tempest can be sure it's the same: their type if they're all
-    /// one, made nullable for null or a nullable one, or the one the
-    /// others are subtypes of, as `Animal` for a `Dog` and an `Animal`, or
-    /// their one least common supertype ([`crate::types::Types::join`]),
-    /// as `Animal` for a `Dog` and a `Cat`. A `Never`, as `panic()`,
-    /// counts for nothing. Unknown where it's anything else, for elements
-    /// that are only null or `Never`, or none (Kotlin: `AnyValue`), and
-    /// for a `Void` element, an error itself.
+    /// ([`Settle::common_type_apart`]), unknown for a `Void` element, an
+    /// error itself, or one whose type isn't known.
     fn common_type(&mut self, elements: &[TypeId]) -> TypeId {
+        self.common_type_apart(elements).0
+    }
+
+    /// List elements' common type, as Kotlin Temper's solver finds it for
+    /// `listT` in `<listT>(listT, …) -> List<listT>`: their type if they're
+    /// all one, made nullable for null or a nullable one, or the one the
+    /// others are subtypes of, as `Animal` for a `Dog` and an `Animal`, or
+    /// their join ([`crate::types::Types::join_or_any`]), as `Animal` for a
+    /// `Dog` and a `Cat`, `AnyValue` for two classes with nothing else in
+    /// common. A `Never`, as `panic()`, counts for nothing, and with no
+    /// other elements, or none, it's `listT`'s bound, `AnyValue`; for only
+    /// null, `AnyValue?`, which Kotlin reports ([`Settle::check_list`]).
+    /// Unknown for a `Void` element, an error itself, or one whose type
+    /// isn't known. With two types whose values can't be told apart once
+    /// all are joined ([`crate::types::Types::joined_apart`]), as `Int32`
+    /// and `String`.
+    pub(super) fn common_type_apart(
+        &mut self,
+        elements: &[TypeId],
+    ) -> (TypeId, Option<(TypeId, TypeId)>) {
         let mut common = NEVER;
         for &t in elements {
             if t == VOID || !self.typing.types.is_known(t) {
-                return UNKNOWN;
+                return (UNKNOWN, None);
             }
-            let joined = self.typing.types.join(common, t);
-            common = match joined {
-                UNKNOWN => {
-                    let (a, b) = (self.non_null(common), self.non_null(t));
-                    let types = &mut self.typing.types;
-                    let wider = if types.is_subtype(a, b) == Some(true) {
-                        b
-                    } else if types.is_subtype(b, a) == Some(true) {
-                        a
-                    } else {
-                        return UNKNOWN;
-                    };
-                    match a != common || b != t {
-                        true => types.nullable(wider),
-                        false => wider,
-                    }
-                }
-                _ => joined,
-            };
+            common = self.typing.types.join_or_any(common, t);
         }
-        match common {
-            NEVER | NULL => UNKNOWN,
+        let apart = self.typing.types.joined_apart(elements, common);
+        let common = match common {
+            NEVER => ANY_VALUE,
+            NULL => self.typing.types.nullable(ANY_VALUE),
             _ => common,
-        }
+        };
+        (common, apart)
     }
 
     /// The type a value's place wants, if it says: a declaration's,
@@ -255,9 +347,10 @@ impl Settle {
             // An `if`'s branches and an `orelse`'s (a `catch`'s handler
             // too). With nothing wanted, a branch that's `[]` wants the
             // other's type, as Kotlin Temper's solver finds: `if (c) { xs
-            // } else { [] }`, `f() orelse []`; and one that's a function
-            // literal or reference wants the other's `@fun` interface:
-            // `pick() orelse fallback`.
+            // } else { [] }`, `f() orelse []`; and one that's a function's
+            // reference wants the other's `@fun` interface: `pick() orelse
+            // fallback`. A function literal there is an error, as it is
+            // wherever nothing is wanted.
             NodeKind::If | NodeKind::Orelse if is_branch => {
                 match self.wanted_type(parent, forced)? {
                     None if self.ends_in_empty_list(node) => match other_branch {
@@ -267,7 +360,7 @@ impl Settle {
                         }
                         _ => None,
                     },
-                    None if self.ends_in_fn_value(node, forced)? => match other_branch {
+                    None if self.ends_in_fn_reference(node, forced)? => match other_branch {
                         Some(other) if !self.ends_in_fn_value(other, forced)? => {
                             Some(self.expr_type(other, forced)?)
                                 .filter(|&t| self.typing.types.is_fun_interface(self.non_null(t)))
@@ -288,7 +381,27 @@ impl Settle {
                     return self.wanted_type(used, forced);
                 }
                 let is_type_param = tree.data(parent) & ROLE_MASK == ROLE_TYPE_PARAM;
-                (ty.filter(|_| init == Some(node) && !is_type_param)).map(|ty| self.eval_type(ty))
+                let Some(ty) = ty.filter(|_| init == Some(node) && !is_type_param) else {
+                    return Ok(None);
+                };
+                // Leading type arguments, as `Int?` in `let p: P<Int?> =
+                // new P(…)`, want the value to be a `P<Int?, …>`, the rest
+                // unknown, which its value gives ([`Settle::decl_type`]).
+                match self.inferred_base(parent) {
+                    Some(inferred) if !inferred.given.is_empty() => {
+                        let mut args: Vec<TypeId> = (inferred.given.iter())
+                            .map(|&g| self.eval_type(g))
+                            .collect();
+                        args.resize(inferred.arity, UNKNOWN);
+                        let base = inferred.base;
+                        let t = self.typing.types.intern(TypeData::Applied { base, args });
+                        Some(match inferred.nullable {
+                            true => self.typing.types.nullable(t),
+                            false => t,
+                        })
+                    }
+                    _ => Some(self.eval_type(ty)),
+                }
             }
             NodeKind::Assign if is_last && children.len() == 2 => {
                 let target = children[0];
@@ -330,19 +443,26 @@ impl Settle {
             let wanted = self.wanted_type(call, forced)?;
             return Ok(wanted.and_then(|t| self.wanted_element(t)));
         }
-        // Type arguments, as `Int` in `f<Int>(x)`, aren't values, and the
-        // values' places don't count them.
+        // Of the `@overload` method the call names, once it's chosen.
+        self.resolve_overload(call, forced)?;
+        // Among the values passed, past any type arguments.
+        let arg = args[index];
         let Some((_, values)) = self.split_type_args(args) else {
             return Ok(None);
         };
-        let Some(index) = values.iter().position(|&v| v == args[index]) else {
+        let Some(index) = values.iter().position(|&v| v == arg) else {
             return Ok(None);
         };
-        let is_literal = self.lib.tree.kind(values[index]) == NodeKind::Fn;
+        // A function's reference, as `id` or `show` in `ns.map(id)`, is
+        // solved with the call, as a literal is, and so is a branch's
+        // literal, as in `xs.filter(p ?? fn (x) { true })`.
+        let is_literal = self.branches_to_fn_literal(arg)
+            || (self.generic_reference(arg, forced)?).is_some_and(|r| r.given.is_empty())
+            || self.is_fn_reference(arg, forced)?;
         // A list literal, as `[]` or `[new Sub()]` where a `List<Super<T>>`
         // is wanted, takes a generic function's type parameters as solved
         // from all the arguments, as a function literal does.
-        let list = self.is_list_literal(values[index]);
+        let list = self.is_list_literal(arg);
         if list && !is_literal && self.typing.solving_for_lists.contains(&call) {
             return Ok(None);
         }
@@ -366,13 +486,13 @@ impl Settle {
     }
 
     /// The parameters a call's arguments go to, as [`Settle::wanted_arg`]
-    /// finds them, with how many arguments come before the first of them:
-    /// one for a constructor's class, else none. With `literal`, for a
-    /// function literal argument, a generic function's are solved from
-    /// the call's other arguments and its place
-    /// ([`Settle::wanted_literal_arg`]), with its type arguments, if it
-    /// has them. `None` for a builtin's call, other than a constructor's,
-    /// and for a call with named arguments.
+    /// finds them, with how many of the values it passes, without its
+    /// type arguments ([`Settle::split_type_args`]), come before the first
+    /// of them: one for a constructor's class, else none. With `literal`,
+    /// for a function literal argument, a generic function's are solved
+    /// from the call's type arguments, other arguments, and place
+    /// ([`Settle::wanted_literal_arg`]). `None` for a builtin's call, other
+    /// than a constructor's, and for a call with named arguments.
     fn arg_params(
         &mut self,
         call: NodeId,
@@ -389,7 +509,11 @@ impl Settle {
             // type given its type arguments.
             Some(Builtin::Function(Function::New)) => match self.new_class(args) {
                 Some(class) => Some((self.constructor_type(class), 1)),
-                None => match self.builtin_new_params(args) {
+                // A conversion to core's `@fun` interface, as `Mapper(f)`,
+                // or a builtin type's constructor.
+                None => match (self.builtin_conversion_params(call, forced)?)
+                    .or_else(|| self.builtin_new_params(args))
+                {
                     Some(params) => Some((params, 1)),
                     // A generic class's, solved, for a literal.
                     None if literal => (self.wanted_literal_arg(call, forced)?).map(|p| (p, 1)),
@@ -419,8 +543,6 @@ impl Settle {
         let Ok(Some((params, skip))) = self.arg_params(call, true, false) else {
             return;
         };
-        // Places among the values, without type arguments, as the
-        // interpreter and tmpl count them.
         let Some((_, values)) = self.split_type_args(&self.lib.tree.children(call)[1..]) else {
             return;
         };
@@ -492,13 +614,43 @@ impl Settle {
         Ok(self.typing.types.as_fn(wanted))
     }
 
+    /// The function type a function literal takes the types it doesn't
+    /// declare from: the one its place wants ([`Settle::wanted_fn`]), or,
+    /// where its place wants a known type that no function is, as `Int`
+    /// in `let u: Int = fn (x) { x }`, one taking and giving `AnyValue`s,
+    /// so the literal has a type that misfits there as a typed one's
+    /// would, not parameters whose types can't be worked out. Not where a
+    /// type parameter is wanted, which a generic call may yet solve.
+    fn literal_wanted(&mut self, f: NodeId, forced: bool) -> Result<Option<TypeId>, Fact> {
+        if let Some(t) = self.wanted_fn(f, forced)? {
+            return Ok(Some(t));
+        }
+        if !core::fn_supers(&self.lib.tree, f).is_empty() {
+            return Ok(None);
+        }
+        let Some(wanted) = self.wanted_type(f, forced)? else {
+            return Ok(None);
+        };
+        let wanted = self.non_null(wanted);
+        let types = &mut self.typing.types;
+        if !types.is_known(wanted) || matches!(types.get(wanted), TypeData::Param(_)) {
+            return Ok(None);
+        }
+        Ok(Some(types.intern(TypeData::Fn {
+            params: Vec::new(),
+            result: ANY_VALUE,
+        })))
+    }
+
     /// A function's type, with what its place wants for what it doesn't
     /// declare, as Kotlin Temper types a function literal: a parameter
     /// without a type takes the wanted function type's parameter in its
     /// place, or `AnyValue` past its last, and a function without a
-    /// return type takes the wanted one's result, and whether it may
-    /// fail, where a generic call leaves them to the literal's body, as
+    /// return type takes the wanted one's result, and what it may fail
+    /// with, where a generic call leaves them to the literal's body, as
     /// the call's solution has them ([`Settle::solved_literal_fn`]).
+    /// Where a type no function is wanted, its parameters and result are
+    /// `AnyValue`s ([`Settle::literal_wanted`]).
     pub(super) fn literal_type(&mut self, f: NodeId, forced: bool) -> Result<TypeId, Fact> {
         let t = self.fn_type(f);
         // `doPure { … }`'s block, without a result type, gives its result.
@@ -518,7 +670,7 @@ impl Settle {
                 }));
             }
         }
-        let Some(wanted) = self.wanted_fn(f, forced)? else {
+        let Some(wanted) = self.literal_wanted(f, forced)? else {
             return Ok(t);
         };
         let types = &self.typing.types;
@@ -586,7 +738,7 @@ impl Settle {
         else {
             return Ok(None);
         };
-        let Some(wanted) = self.wanted_fn(f, forced)? else {
+        let Some(wanted) = self.literal_wanted(f, forced)? else {
             return Ok(None);
         };
         Ok(match self.typing.types.get(wanted) {

@@ -15,8 +15,8 @@
 //! literals to top-level functions.
 
 use super::{R, Translator, Want, not_yet};
-use crate::tree::{Block, Expr, Stmt, Unary};
-use temper_tmpl::{DeclId, DeclKind, Kids, Node, NodeId, TypeData, TypeId};
+use crate::tree::{Block, Expr, FnType, Stmt, Unary};
+use temper_tmpl::{DeclId, DeclKind, Kids, Node, NodeId, TypeId};
 
 impl Translator<'_> {
     /// A function value's type, a function type's or a `@fun`
@@ -26,6 +26,11 @@ impl Translator<'_> {
     /// code calling it expects (`declared_errors::value_error`), and left out
     /// if `Void` and it can't.
     pub(crate) fn fn_type(&mut self, ty: TypeId) -> R<String> {
+        Ok(self.fn_parts(ty)?.text())
+    }
+
+    /// A function value's type's parts, as [`Self::fn_type`] spells them.
+    pub(crate) fn fn_parts(&mut self, ty: TypeId) -> R<FnType> {
         let s = self.fun_sig(ty).and_then(|sig| self.p.types.signature(sig));
         let Some(s) = s else {
             return not_yet("a function type without a signature");
@@ -44,15 +49,14 @@ impl Translator<'_> {
             false => Some(self.ty(result)?),
         };
         let result = match (pass, fail) {
-            (None, None) => String::new(),
-            (Some(pass), None) => format!(" -> {pass}"),
-            (pass, Some(fail)) => format!(" -> {}", self.result_of(pass, fail)?),
+            (pass, None) => pass,
+            (pass, Some(fail)) => Some(self.result_of(pass, fail)?),
         };
         self.uses.insert("std::sync::Arc");
-        Ok(format!(
-            "Arc<dyn Fn({}){result} + Send + Sync>",
-            texts.join(", ")
-        ))
+        Ok(FnType {
+            params: texts,
+            result,
+        })
     }
 
     /// The signature of a function value's type, a function type or a
@@ -108,12 +112,12 @@ impl Translator<'_> {
         for &c in p.decls.captures(decl) {
             if self.group_member(c) {
                 // A group's function, from the method it's in.
-                let access = self.group.as_ref().unwrap().access.clone();
+                let here = self.group.clone().unwrap();
                 clones.push(Stmt::Let {
                     name: self.name(c),
                     mutable: false,
                     ty: None,
-                    value: Some(self.member_closure(c, &access, true)?),
+                    value: Some(self.member_closure(c, &here, true)?),
                 });
             } else if self.is_cell(c) || !self.is_copy(p.decls.get(c).ty) {
                 let name = self.name(c);
@@ -127,13 +131,14 @@ impl Translator<'_> {
         }
         let saved_this = self.this.clone();
         if self.uses_this(body) {
-            match self.this.clone() {
-                super::This::Class => {
+            match self.this {
+                super::This::Class | super::This::Group => {
+                    let value = self.this(Want::Owned)?;
                     clones.push(Stmt::Let {
                         name: "this".into(),
                         mutable: false,
                         ty: None,
-                        value: Some(Expr::path("self").method("clone", Vec::new())),
+                        value: Some(value),
                     });
                     self.this = super::This::Local("this".into());
                 }
@@ -146,7 +151,11 @@ impl Translator<'_> {
         let closure = self.closure(id, decl, params, body);
         self.group = group;
         self.this = saved_this;
-        let closure = self.arc(Expr::Move(Box::new(closure?)));
+        let closure = match called_alone(closure?) {
+            Ok(f) => f,
+            Err(closure) => Expr::Move(Box::new(closure)),
+        };
+        let closure = self.arc(closure);
         Ok(if clones.is_empty() {
             closure
         } else {
@@ -172,18 +181,20 @@ impl Translator<'_> {
         params: Kids,
         body: NodeId,
     ) -> R<Expr> {
-        let (ps, _, body) = self.closure_parts(id, decl, params, body)?;
+        let (ps, _, body) = self.closure_parts(id, decl, params, body, false)?;
         Ok(Expr::Closure(ps, body))
     }
 
-    /// A function literal's parameters, result type, and body, translated
-    /// as a function's of its own.
+    /// A function literal's parameters, result type (only if `typed`, so
+    /// a closure that doesn't write it `use`s nothing for it), and body,
+    /// translated as a function's of its own.
     pub(crate) fn closure_parts(
         &mut self,
         id: NodeId,
         decl: DeclId,
         params: Kids,
         body: NodeId,
+        typed: bool,
     ) -> R<(Vec<String>, Option<String>, Block)> {
         let p = self.p;
         let Some(sig) = p.signature(decl) else {
@@ -191,8 +202,14 @@ impl Translator<'_> {
         };
         // A literal that can't fail, where its type's error parameter
         // is given `Never<…>`, returns `Ok`s of `Infallible` (`fn_type`).
+        // One written as core's member's callback in its plain form
+        // doesn't (`declared_errors::plain_callbacks`).
+        let plain = self.plain_callbacks.contains(&id);
         let fails = (sig.fail)
-            .or_else(|| temper_tmpl::declared_errors::value_error(p, p.nodes.ty(id)))
+            .or_else(|| match plain {
+                true => None,
+                false => temper_tmpl::declared_errors::value_error(p, p.nodes.ty(id)),
+            })
             .or_else(|| self.ok_results.get(&id).copied());
         let (void, result) = (sig.pass == TypeId::VOID, sig.pass);
         // The function around it, which its body's own state replaces.
@@ -212,8 +229,12 @@ impl Translator<'_> {
             let mut stmts = Vec::new();
             self.params_into(scope, params, super::Params::Trait, &mut ps, &mut stmts)?;
             self.block_into(body, &mut stmts)?;
-            let ty = if void { None } else { Some(self.ty(result)?) };
-            let (result, body) = self.finish_body(stmts, ty, void)?;
+            let ty = if void || !typed {
+                None
+            } else {
+                Some(self.ty(result)?)
+            };
+            let (result, body) = self.finish_body(stmts, ty, void, typed)?;
             Ok((ps, result, body))
         })();
         let (scope, fails, loops, labels, body_labels, guard, orelse) = saved;
@@ -234,10 +255,87 @@ impl Translator<'_> {
     /// `ty` returns a result that can't (`fn_type`): `Arc::new(|a0: i32|
     /// Ok(f(a0)))`.
     pub(crate) fn function_ref(&mut self, id: NodeId, target: DeclId, ty: TypeId) -> R<Expr> {
-        let fails = temper_tmpl::declared_errors::value_error(self.p, ty).is_some()
-            || self.ok_results.contains_key(&id);
+        let fails = self.ref_returns_result(id, ty);
         let f = self.function_value(target, fails)?;
         Ok(self.arc(f))
+    }
+
+    /// Whether a function by name, `id`, of type `ty`, is a value that
+    /// returns a result ([`Self::fn_type`]): not where it's core's
+    /// member's callback in its plain form
+    /// (`declared_errors::plain_callbacks`).
+    fn ref_returns_result(&self, id: NodeId, ty: TypeId) -> bool {
+        !self.plain_callbacks.contains(&id)
+            && (temper_tmpl::declared_errors::value_error(self.p, ty).is_some()
+                || self.ok_results.contains_key(&id))
+    }
+
+    /// A conversion of a function value to another function value's type
+    /// (`declared_errors::conversion`): the value as it is, where both
+    /// return results or neither does; else a literal or a function by
+    /// name as the conversion's type has it, and another value wrapped,
+    /// `{ let f = f.clone(); Arc::new(move |a0: A| Ok(f(a0))) }`, or
+    /// `temper_core::into_ok(f(a0))` the other way.
+    pub(crate) fn conversion(&mut self, id: NodeId, want: Want) -> R<Expr> {
+        let p = self.p;
+        let Some((value, from, to)) = temper_tmpl::declared_errors::conversion(p, id) else {
+            return not_yet("a conversion of another node");
+        };
+        if from == to {
+            return self.expr(value, want);
+        }
+        if matches!(
+            p.nodes.get(value),
+            Node::FunctionLiteral { .. } | Node::FunctionRef { .. }
+        ) {
+            match temper_tmpl::declared_errors::value_error(p, p.nodes.ty(id)) {
+                Some(fail) => self.ok_results.insert(value, fail),
+                None => return self.plain_value(value),
+            };
+            return self.expr(value, Want::Owned);
+        }
+        let wrap = |call: Expr| match to {
+            true => Expr::path("Ok").call(vec![call]),
+            false => Expr::path("temper_core::into_ok").call(vec![call]),
+        };
+        self.wrapped(value, wrap)
+    }
+
+    /// A literal or a function by name as a plain function, though its
+    /// type's error parameter makes its value return a result elsewhere.
+    fn plain_value(&mut self, value: NodeId) -> R<Expr> {
+        self.plain_callbacks.insert(value);
+        self.expr(value, Want::Owned)
+    }
+
+    /// A function value `a` in a closure that calls it, its call given
+    /// to `wrap`: `{ let f = a; Arc::new(move |a0: A| wrap(f(a0))) }`.
+    fn wrapped(&mut self, a: NodeId, wrap: impl Fn(Expr) -> Expr) -> R<Expr> {
+        let p = self.p;
+        let Some(sig) = self
+            .fun_sig(p.nodes.ty(a))
+            .and_then(|t| p.types.signature(t))
+        else {
+            return not_yet("a function value without a signature");
+        };
+        let params = sig.params.to_vec();
+        let mut names = Vec::new();
+        let mut args = Vec::new();
+        for (i, &t) in params.iter().enumerate() {
+            let name = format!("a{i}");
+            names.push(format!("{name}: {}", self.ty(t)?));
+            args.push(Expr::path(name));
+        }
+        let f = self.expr(a, Want::Owned)?;
+        let call = wrap(Expr::path("f").call(args));
+        let closure = self.arc(Expr::Move(Box::new(Expr::Closure(names, Block::of(call)))));
+        let bind = Stmt::Let {
+            name: "f".into(),
+            mutable: false,
+            ty: None,
+            value: Some(f),
+        };
+        Ok(Expr::Block(Block::new(vec![bind], Some(closure))))
     }
 
     /// A function as what a value of its type calls: its path, or a
@@ -318,30 +416,7 @@ impl Translator<'_> {
             self.ok_results.insert(a, fail);
             return self.expr(a, Want::Owned);
         }
-        let Some(sig) = self
-            .fun_sig(p.nodes.ty(a))
-            .and_then(|t| p.types.signature(t))
-        else {
-            return not_yet("a function value without a signature");
-        };
-        let params = sig.params.to_vec();
-        let mut names = Vec::new();
-        let mut args = Vec::new();
-        for (i, &t) in params.iter().enumerate() {
-            let name = format!("a{i}");
-            names.push(format!("{name}: {}", self.ty(t)?));
-            args.push(Expr::path(name));
-        }
-        let f = self.expr(a, Want::Owned)?;
-        let call = Expr::path("Ok").call(vec![Expr::path("f").call(args)]);
-        let closure = self.arc(Expr::Move(Box::new(Expr::Closure(names, Block::of(call)))));
-        let bind = Stmt::Let {
-            name: "f".into(),
-            mutable: false,
-            ty: None,
-            value: Some(f),
-        };
-        Ok(Expr::Block(Block::new(vec![bind], Some(closure))))
+        self.wrapped(a, |call| Expr::path("Ok").call(vec![call]))
     }
 
     /// A function value where core's member takes a `&dyn Fn`: a literal
@@ -356,26 +431,39 @@ impl Translator<'_> {
                     return Ok(Expr::unary(Unary::Ref, Expr::unary(Unary::Deref, closure)));
                 }
                 let closure = self.closure(a, decl, params, body)?;
-                Ok(Expr::unary(Unary::Ref, closure))
-            }
-            Node::FunctionRef { target } => {
-                let f = self.function_value(target, false)?;
+                let f = called_alone(closure).unwrap_or_else(|closure| closure);
                 Ok(Expr::unary(Unary::Ref, f))
             }
-            Node::ToFun { value } | Node::FromFun { value } => self.fn_arg(value),
+            Node::FunctionRef { target } => {
+                let result = self.ref_returns_result(a, p.nodes.ty(a));
+                let f = self.function_value(target, result)?;
+                Ok(Expr::unary(Unary::Ref, f))
+            }
+            // One in core's member's plain form is the value it converts
+            // (`declared_errors::plain_callbacks`).
+            Node::ToFun { .. } | Node::FromFun { .. } if self.plain_callbacks.contains(&a) => {
+                self.fn_arg(temper_tmpl::declared_errors::converted(p, a))
+            }
             _ => {
+                // `if let Some(f) = &f`'s `f` is a reference already: `&**f`.
+                let bound_ref = self.bound_ref(a);
                 let f = self.expr(a, Want::Borrowed)?;
+                let f = match bound_ref {
+                    true => Expr::unary(Unary::Deref, f),
+                    false => f,
+                };
                 Ok(Expr::unary(Unary::Ref, Expr::unary(Unary::Deref, f)))
             }
         }
     }
 
     /// Whether core's `decl` takes a function, as `&dyn Fn`, for its
-    /// parameter `i` (after its receiver).
+    /// parameter `i` (after its receiver): a function type, or a `@fun`
+    /// interface, as `Mapper`, which stands for one.
     pub(crate) fn takes_fn(&self, decl: DeclId, i: usize) -> bool {
         let p = self.p;
         (p.signature(decl).and_then(|s| s.params.get(i).copied()))
-            .is_some_and(|t| matches!(p.types.get(t), TypeData::Function { .. }))
+            .is_some_and(|t| temper_tmpl::analysis::fun_signature(p, t).is_some())
     }
 
     /// A call of a function value: `f(a)`, or `(self.0.f)(a)` for a
@@ -389,8 +477,8 @@ impl Translator<'_> {
                 for &a in p.nodes.list(args) {
                     out.push(self.expr(a, Want::Owned)?);
                 }
-                let access = self.group.as_ref().unwrap().access.clone();
-                return Ok(Expr::path(access).method(self.name(local), out));
+                let here = self.group.clone().unwrap();
+                return Ok(self.member_call(&here, &here.access, local, out));
             }
         }
         let f = self.expr(callee, Want::Borrowed)?;
@@ -411,4 +499,22 @@ impl Translator<'_> {
 fn is_core(p: &temper_tmpl::Program, decl: DeclId) -> bool {
     temper_tmpl::qname::is_external(p, decl) && temper_tmpl::qname::library_of(p, decl) == "core"
         || p.decls.get(decl).kind == DeclKind::Removed
+}
+
+/// The function a closure of no parameters only calls, with nothing, as
+/// `nothing::<T>` for `|| nothing::<T>()`, which tmpl's adapter for a
+/// generic function's reference makes, and which clippy's
+/// `redundant_closure` wants as the function itself; else the closure.
+fn called_alone(closure: Expr) -> Result<Expr, Expr> {
+    match &closure {
+        Expr::Closure(params, body) if params.is_empty() && body.stmts.is_empty() => {
+            match body.tail.as_deref() {
+                Some(Expr::Call(f, args)) if args.is_empty() && matches!(**f, Expr::Path(_)) => {
+                    Ok((**f).clone())
+                }
+                _ => Err(closure),
+            }
+        }
+        _ => Err(closure),
+    }
 }

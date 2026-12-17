@@ -15,9 +15,10 @@
 
 use crate::balance::BracketErrorKind;
 use crate::grammar::{Event, Fin, Grammar, Leaf, Part, PartKind};
-use crate::lex::TokenKind;
+use crate::lex::{LexError, TokenKind};
 use crate::module::Json;
 use crate::names::{NameId, Names};
+use crate::nfkc;
 use crate::operator::Operator;
 use crate::parse::{ParseErrorKind, Parsed, jump_before_comma, missing_operand};
 use crate::tree::{NodeId, NodeKind, Span, Tree};
@@ -195,8 +196,12 @@ pub enum Message {
     },
     /// As Kotlin's lexer words it, for close brackets it marks as errors.
     UnmatchedCloseBracket,
-    /// Ours: a `<` with no `>`, and maybe the comparison likely meant.
-    UnclosedAngle(Option<String>),
+    /// Ours: a `<` or `</` with no `>`, which recovery closes, and maybe
+    /// the comparison it could be, spaced, like `a < b`.
+    UnclosedAngle {
+        open: &'static str,
+        less_than: Option<String>,
+    },
     /// Ours: operands side by side with no operator between them, as in
     /// `cents 100`; the text of the first one that's stray, and what else
     /// could have gone before it, `;` or `,`.
@@ -223,6 +228,9 @@ pub enum Message {
     /// Ours: another message, at a reserved word or about its operator's
     /// form, with a hint on spelling the word as a name, as nym`try`.
     NymHint(Box<Message>, Operator),
+    /// A word not in Unicode NFKC, and the first code point that keeps it
+    /// out: ours names it, where Kotlin's lexer only names the template.
+    UnnormalizedIdentifier(String, char),
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -247,7 +255,7 @@ impl Message {
             Message::NestedTooDeeply => "NestedTooDeeply",
             Message::MissingCloseBracket { .. } => "MissingCloseBracket",
             Message::UnmatchedCloseBracket => "UnmatchedCloseBracket",
-            Message::UnclosedAngle(_) => "UnclosedAngle",
+            Message::UnclosedAngle { .. } => "UnclosedAngle",
             Message::MissingOperator(..) => "MissingOperator",
             Message::JumpBeforeComma(_) => "JumpBeforeComma",
             Message::MissingOperand(_) => "MissingOperand",
@@ -257,6 +265,7 @@ impl Message {
             Message::MissingSemicolon => "MissingSemicolon",
             Message::NewWithoutArguments => "NewWithoutArguments",
             Message::NymHint(message, _) => message.template(),
+            Message::UnnormalizedIdentifier(..) => "UnnormalizedIdentifier",
         }
     }
 
@@ -267,6 +276,7 @@ impl Message {
             Message::Int32OutOfBounds(n, _) | Message::Int64OutOfBounds(n) => Some(n),
             Message::MissingOperator(stray, _) => Some(stray),
             Message::NymHint(message, _) => message.argument(),
+            Message::UnnormalizedIdentifier(word, _) => Some(word),
             _ => None,
         }
     }
@@ -299,9 +309,17 @@ impl Message {
                 format!("Expected `{close}` to close the `{open}` on line {line}")
             }
             Message::UnmatchedCloseBracket => "Close bracket matches no open bracket".into(),
-            Message::UnclosedAngle(None) => "Expected `>` to close `<`".into(),
-            Message::UnclosedAngle(Some(meant)) => {
-                format!("Expected `>` to close `<`, or did you mean `{meant}`?")
+            Message::UnclosedAngle {
+                open,
+                less_than: None,
+            } => format!("`{open}` isn't closed: add `>`"),
+            Message::UnclosedAngle {
+                open,
+                less_than: Some(meant),
+            } => {
+                format!(
+                    "`{open}` isn't closed: add `>`, or write `{meant}` with spaces for less-than"
+                )
             }
             Message::MissingOperator(stray, separator) => {
                 format!("Expected an operator or `{separator}` before `{stray}`")
@@ -328,6 +346,9 @@ impl Message {
                     message.text()
                 )
             }
+            Message::UnnormalizedIdentifier(word, c) => {
+                format!("`{word}` isn't in NFKC form from U+{:04X} on", *c as u32)
+            }
         }
     }
 }
@@ -346,7 +367,18 @@ pub fn build(parsed: &Parsed) -> Ast {
                     line: *line,
                 },
                 BracketErrorKind::Unmatched => Message::UnmatchedCloseBracket,
-                BracketErrorKind::UnclosedAngle(meant) => Message::UnclosedAngle(meant.clone()),
+                BracketErrorKind::UnclosedAngle { less_than } => {
+                    let at = e.span.start as usize..e.span.end as usize;
+                    let open = if &parsed.source()[at] == "</" {
+                        "</"
+                    } else {
+                        "<"
+                    };
+                    Message::UnclosedAngle {
+                        open,
+                        less_than: less_than.clone(),
+                    }
+                }
             },
             span: e.span,
         })
@@ -363,6 +395,24 @@ pub fn build(parsed: &Parsed) -> Ast {
             span: e.span,
         })
     }));
+    let source = parsed.source();
+    for t in parsed.lexed() {
+        if t.error == Some(LexError::UnnormalizedIdentifier) {
+            // At the whole word, so code using it fails there, naming
+            // the first code point that keeps it out of NFKC.
+            let word = &source[t.start as usize..t.end as usize];
+            let at = nfkc::first_unnormalized(word).unwrap_or(0);
+            let c = word[at..].chars().next().unwrap_or('\u{fffd}');
+            diagnostics.push(Diagnostic {
+                level: Level::Error,
+                message: Message::UnnormalizedIdentifier(word.into(), c),
+                span: Span {
+                    start: t.start,
+                    end: t.end,
+                },
+            });
+        }
+    }
     let top = top(parsed);
     let (code, metadata) = split_metadata(parsed, top, &mut diagnostics);
     let mut lift = Lift {
@@ -477,6 +527,7 @@ fn run(
     json: bool,
 ) -> NodeId {
     g.parts.clear();
+    g.expr_failed.clear();
     g.events.clear();
     match node {
         Some(node) => flatten(parsed, node, &mut g.parts),

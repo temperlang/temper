@@ -12,6 +12,7 @@ import temper.core.Generator;
 import temper.core.Generator.DoneResult;
 import temper.core.Generator.Result;
 import temper.core.Generator.ValueResult;
+import temper.core.LateInit;
 import temper.core.Nullable;
 import temper.core.net.NetResponse;
 import temper.std.net.NetRequest;
@@ -32,12 +33,11 @@ public final class NetresponseNotFoundGlobal {
             final CaseIndexCell caseIndex = new CaseIndexCell();
             caseIndex.value = 0;
             class RespCell {
-                @Nullable NetResponse value;
+                @LateInit NetResponse value;
             }
             final RespCell resp = new RespCell();
-            resp.value = null;
             class BodyCell {
-                String value;
+                @LateInit String value;
             }
             final BodyCell body = new BodyCell();
             body.value = "";
@@ -47,25 +47,21 @@ public final class NetresponseNotFoundGlobal {
             final SubjectCell subject = new SubjectCell();
             subject.value = null;
             class AwaitedCell {
-                @Nullable CompletableFuture<NetResponse> value;
+                @LateInit CompletableFuture<NetResponse> value;
             }
             final AwaitedCell awaited = new AwaitedCell();
-            awaited.value = null;
             class Awaited2Cell {
-                @Nullable CompletableFuture<@Nullable String> value;
+                @LateInit CompletableFuture<@Nullable String> value;
             }
             final Awaited2Cell awaited2 = new Awaited2Cell();
-            awaited2.value = null;
             class ECell {
-                @Nullable BrokenPromise value;
+                @LateInit BrokenPromise value;
             }
             final ECell e = new ECell();
-            e.value = null;
             class Awaited3Cell {
-                @Nullable CompletableFuture<NetResponse> value;
+                @LateInit CompletableFuture<NetResponse> value;
             }
             final Awaited3Cell awaited3 = new Awaited3Cell();
-            awaited3.value = null;
             Function<Generator<Optional<? super Object>>, Result<Optional<? super Object>>> convertedCoroutine = generator -> {
                 while (true) {
                     int caseIndexLocal = caseIndex.value;
@@ -109,7 +105,7 @@ public final class NetresponseNotFoundGlobal {
                             caseIndex.value = 2;
                             break;
                         case 5:
-                            console.log("no response from port 1: " + e.value.getMessage());
+                            console.log("no response from port 1: " + Core.errorMessage(e.value));
                             caseIndex.value = -1;
                             break;
                         case 6:

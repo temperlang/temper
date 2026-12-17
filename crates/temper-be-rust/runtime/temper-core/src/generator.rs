@@ -115,7 +115,7 @@ where
     }
 
     pub fn next_safe(&self) -> Option<T> {
-        self.0.next_with(&self)
+        self.0.next_with(self)
     }
 }
 

@@ -5,9 +5,9 @@ import java.util.Formatter;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.function.Function;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import temper.core.Nullable;
 
 import static java.util.Collections.unmodifiableMap;
 
@@ -91,7 +91,7 @@ class Core {
         }
     }
 
-    static Match regexCompiledFind(Regex regex, Object compiled, String text, int begin, RegexRefs refs) {
+    static @Nullable Match regexCompiledFind(Regex regex, Object compiled, String text, int begin, RegexRefs refs) {
         InternalPattern internal = ((InternalPattern) compiled);
         Matcher matcher = internal.pattern.matcher(text);
         matcher.region(begin, text.length());
@@ -102,7 +102,7 @@ class Core {
     }
 
     static String regexCompiledReplace(
-        Regex regex, Object compiled, String sourceText, Function<Match, String> replaceText, RegexRefs refs
+        Regex regex, Object compiled, String sourceText, Replacer replacer, RegexRefs refs
     ) {
         InternalPattern internal = ((InternalPattern) compiled);
         Matcher matcher = internal.pattern.matcher(sourceText);
@@ -112,9 +112,9 @@ class Core {
         while (matcher.find()) {
             sb.append(sourceText, prior, matcher.start());
             prior = matcher.end();
-            // What the format function throws passes, as from any
+            // What the replacer throws passes, as from any
             // callback.
-            sb.append(replaceText.apply(converter.convertGroups(matcher)));
+            sb.append(replacer.apply(converter.convertGroups(matcher)));
         }
         sb.append(sourceText, prior, sourceText.length());
         return sb.toString();

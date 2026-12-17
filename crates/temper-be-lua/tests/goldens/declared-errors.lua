@@ -246,26 +246,18 @@ local function setting(name)
   return t_1
 end
 
----@class declared-errors.Step
----@field apply fun(self: declared-errors.Step, x: integer): integer
+---@alias declared-errors.Step fun(x: integer): integer
 
----@class declared-errors.Step.type: temper.Type
-local Step = temper.type("declared-errors.Step")
-
----@class declared-errors.Stepper
----@field apply fun(self: declared-errors.Stepper, f: fun(arg0: integer): integer): integer
-
----@class declared-errors.Stepper.type: temper.Type
-local Stepper = temper.type("declared-errors.Stepper")
+---@alias declared-errors.Stepper fun(f: declared-errors.Step): integer
 
 ---@param key string
----@return fun(arg0: fun(arg0: integer): integer): integer
+---@return declared-errors.Stepper
 local function stepper(key)
   lookup(key)
   return function(f) return f(10) end
 end
 
----@param f fun(arg0: integer): integer
+---@param f declared-errors.Step
 ---@return integer
 local function once(f)
   return f(1)
@@ -540,7 +532,7 @@ end, ConfigError) then
   first = -1
 end
 temper.log(port .. " " .. first)
----@type fun(arg0: fun(arg0: integer): integer): integer
+---@type declared-errors.Stepper
 local t_8
 if not temper.catch(function()
   t_8 = stepper("z")
@@ -548,7 +540,7 @@ end, NotFound) then
   t_8 = once
 end
 local called = t_8(function(x) return temper.int32_add(x, 1) end)
----@type fun(arg0: fun(arg0: integer): integer): integer
+---@type declared-errors.Stepper
 local t_9
 if not temper.catch(function()
   t_9 = stepper("a")

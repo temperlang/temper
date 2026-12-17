@@ -627,7 +627,7 @@ static std::shared_ptr<std::vector<double>> cubes(std::shared_ptr<Grid> const & 
   }
 }
 
-static void each(std::shared_ptr<std::vector<double>> const & values, std::function<void(double)> const & f) {
+static void each(std::shared_ptr<std::vector<double>> const & values, std::function<core::Expected<void, core::Never>(double)> const & f) {
   {
     int32_t i = 0;
     while (i < core::List::length<double>(values)) {
@@ -639,9 +639,10 @@ static void each(std::shared_ptr<std::vector<double>> const & values, std::funct
 
 static double total(std::shared_ptr<std::vector<double>> const & values) {
   std::shared_ptr<double> sum = std::make_shared<double>(0.0);
-  auto fn = [=](double x) -> void {
+  auto fn = [=](double x) -> core::Expected<void, core::Never> {
     double part = x / 2.0;
     *sum = (*sum) + part;
+    return {};
   };
   libraries::each(values, fn);
   return (*sum);

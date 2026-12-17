@@ -1,75 +1,75 @@
 tmpl 1 model 1 library `type-checked-locals` 0.0.0
 
-uses `temper-core`#3 0.0.0-alpha.0.0 {
-  interface Error#4 {}
-  interface Console#12 {
-    connected method log#13(message: String): Void;
+uses `temper-core` 0.0.0-alpha.0.0 {
+  interface Error {}
+  interface Console {
+    connected method log(message: String): Void;
   }
-  connected fn getConsole#23(name?: String): Console#12;
+  connected fn getConsole(name?: String): Console;
 }
 
-module `type-checked-locals`#0 {
-  let ~console#14: Console#12;
+module `type-checked-locals` {
+  let ~console: Console;
 
-  fn yay#6(): Void {
-    ~console#14.log#13("yay");
+  fn yay(): Void {
+    ~console.log("yay");
   }
 
-  fn meh#7(): Void {
-    ~console#14.log#13("meh");
+  fn meh(): Void {
+    ~console.log("meh");
   }
 
-  fn boo#8(): Void {
-    ~console#14.log#13("boo");
+  fn boo(): Void {
+    ~console.log("boo");
   }
 
-  interface Problem#1 extends Error#4 {}
+  interface Problem extends Error {}
 
-  class Oops#2 extends Problem#1 {
-    constructor constructor#5(): Oops#2 {}
-    get message#15(): String {
+  class Oops extends Problem {
+    constructor constructor(): Oops {}
+    get message(): String {
       return "oops";
     }
   }
 
-  fn f#9(x#20: Int32): Int32 throws Oops#2 {
-    return x#20;
+  fn f(x: Int32): Int32 throws Oops {
+    return x;
   }
 
-  fn g#10(x#21: Int32): Int32 throws Oops#2 {
-    return x#21;
+  fn g(x~2: Int32): Int32 throws Oops {
+    return x~2;
   }
 
-  fn i#11(x#22: Int32): Int32 throws Oops#2 {
-    return x#22;
+  fn i(x~3: Int32): Int32 throws Oops {
+    return x~3;
   }
 
   init {
-    init ~console#14 = getConsole#23(omitted);
-    ~console#14.log#13("Checkpoint 0");
-    (orelse((value { let a#16: Int32; a#16 = (error("Cannot assign to Int32 from String", "1")): Int32; (throw(new constructor#5())^): Void }): Void, yay#6())): Void;
-    ~console#14.log#13("Checkpoint 1");
-    (value { let a#17: Int32 = 1; yay#6(); void }): Void;
-    ~console#14.log#13("Checkpoint 2");
+    init ~console = getConsole(omitted);
+    ~console.log("Checkpoint 0");
+    (orelse((value { let a: Int32; a = (error("Cannot assign to Int32 from String", "1")): Int32; (throw(new constructor())^): Void }): Void, yay())): Void;
+    ~console.log("Checkpoint 1");
+    (value { let a~2: Int32 = 1; yay(); void }): Void;
+    ~console.log("Checkpoint 2");
     {
-      var a#18: Int32 = 1;
-      (orelse((value { a#18 = (error("Cannot assign to Int32 from String", "2")): Int32; (throw(new constructor#5())^): Void }): Void, meh#7())): Void;
-      if (%Int32.eq(a#18, 1)) {
-        meh#7();
+      var a~3: Int32 = 1;
+      (orelse((value { a~3 = (error("Cannot assign to Int32 from String", "2")): Int32; (throw(new constructor())^): Void }): Void, meh())): Void;
+      if (%Int32.eq(a~3, 1)) {
+        meh();
       } else {
-        meh#7();
+        meh();
       }
     }
-    ~console#14.log#13("Checkpoint 3");
-    (value { var a#19: Int32 = 1; a#19 = 2; yay#6() }): Void;
-    ~console#14.log#13("Checkpoint 4");
-    (orelse((value { f#9(0)^; yay#6() }): Void, boo#8())): Void;
-    (orelse((value { f#9((error("Expected subtype of Int32, but got String", "0")): Int32)^; meh#7() }): Void, meh#7())): Void;
-    ~console#14.log#13("Checkpoint 5");
-    (orelse((value { g#10(0)^; yay#6() }): Void, boo#8())): Void;
-    (orelse((value { g#10((error("Expected subtype of Int32, but got String", "0")): Int32)^; meh#7() }): Void, meh#7())): Void;
-    ~console#14.log#13("Checkpoint 6");
-    (orelse((value { i#11(0)^; yay#6() }): Void, boo#8())): Void;
-    (orelse((value { i#11((error("Expected subtype of Int32, but got String", "0")): Int32)^; meh#7() }): Void, meh#7())): Void;
+    ~console.log("Checkpoint 3");
+    (value { var a~4: Int32 = 1; a~4 = 2; yay() }): Void;
+    ~console.log("Checkpoint 4");
+    (orelse((value { f(0)^; yay() }): Void, boo())): Void;
+    (orelse((value { f((error("Expected subtype of Int32, but got String", "0")): Int32)^; meh() }): Void, meh())): Void;
+    ~console.log("Checkpoint 5");
+    (orelse((value { g(0)^; yay() }): Void, boo())): Void;
+    (orelse((value { g((error("Expected subtype of Int32, but got String", "0")): Int32)^; meh() }): Void, meh())): Void;
+    ~console.log("Checkpoint 6");
+    (orelse((value { i(0)^; yay() }): Void, boo())): Void;
+    (orelse((value { i((error("Expected subtype of Int32, but got String", "0")): Int32)^; meh() }): Void, meh())): Void;
   }
 }

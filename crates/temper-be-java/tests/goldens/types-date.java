@@ -17,7 +17,7 @@ public final class DateGlobal {
         try {
             return temper.std.temporal.Core.dateOf(year, month, day).toString();
         } catch (TemporalException e) {
-            return e.getMessage();
+            return Core.errorMessage(e);
         }
     }
 

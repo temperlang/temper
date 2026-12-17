@@ -46,7 +46,7 @@ and a generator's `next()`, which wraps only what its body declares, in
 a `BrokenGenerator`, past a handler around a `yield` too. Each test
 fails saying the host's message, never "caught":
 
-    let specific(f: fn (): Int throws Oops): Int {
+    let specific(f: Supplier<Int, Oops>): Int {
       f() orelse -1
     }
 
@@ -90,7 +90,7 @@ fails saying the host's message, never "caught":
       assert(h[0] != -1) { "caught" };
     }
 
-    let generated(make: fn (): Generator<Int>): Generator<Int> { make() }
+    let generated(make: Supplier<Generator<Int>>): Generator<Int> { make() }
     let steps(host: Boolean): Generator<Int> {
       generated { (): GeneratorResult<Int> throws Oops extends GeneratorFn =>
         do {

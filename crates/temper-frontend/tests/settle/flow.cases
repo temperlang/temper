@@ -20,93 +20,90 @@ let a10(x: Int?, y: Int): Int {
 let a11(a: String?): Void { if (a != null) { take(a) } else { take(a) } }
 --- settled
 (Block
-  (Let ^take:0 (Fn (Let ^s:12 String) Void (Block)))
+  (Let ^take (Fn (Let ^s String) Void (Block)))
   (Let
-    ^a1:1
+    ^a1
     (Fn
-      (Let ^a:13 (Call ? String))
+      (Let ^a (Call ? String))
       String
-      (Block (If (Call != a:13 null) (Block a:13) (Block "")))))
+      (Block (If (Call != a null) (Block a) (Block "")))))
   (Let
-    ^a2:2
+    ^a2
     (Fn
-      (Let ^a:14 (Call ? String))
+      (Let ^a~2 (Call ? String))
       String
-      (Block (If (Call == a:14 null) (Block "") (Block a:14)))))
+      (Block (If (Call == a~2 null) (Block "") (Block a~2)))))
   (Let
-    ^a3:3
+    ^a3
     (Fn
-      (Let ^a:15 (Call ? String))
+      (Let ^a~3 (Call ? String))
       String
-      (Block (If (Call ! (Call == a:15 null)) (Block a:15) (Block "")))))
+      (Block (If (Call ! (Call == a~3 null)) (Block a~3) (Block "")))))
   (Let
-    ^a4:4
+    ^a4
     (Fn
-      (Let ^a:16 (Call ? String))
+      (Let ^a~4 (Call ? String))
       Void
-      (Block (If (Call != null a:16) (Block (Call take:0 a:16)) (Block)))))
+      (Block (If (Call != null a~4) (Block (Call take a~4)) (Block)))))
   (Let
-    ^a5:5
+    ^a5
     (Fn
-      (Let ^a:17 (Call ? String))
+      (Let ^a~5 (Call ? String))
       Void
-      (Block (If (Call is a:17 String) (Block (Call take:0 a:17)) (Block)))))
+      (Block (If (Call is a~5 String) (Block (Call take a~5)) (Block)))))
   (Let
-    ^a6:6
+    ^a6
     (Fn
-      (Let ^a:18 (Call ? String))
+      (Let ^a~6 (Call ? String))
       Void
-      (Block
-        (Block (If (Call == a:18 null) (Call take:0 "x") (Call take:0 a:18))))))
+      (Block (Block (If (Call == a~6 null) (Call take "x") (Call take a~6))))))
   (Let
-    ^a7:7
+    ^a7
     (Fn
-      (Let ^a:19 (Call ? String))
+      (Let ^a~7 (Call ? String))
       String
-      (Block (Block (If (Call == a:19 #null) "" a:19)))))
+      (Block (Block (If (Call == a~7 #null) "" a~7)))))
   (Let
-    ^a8:8
+    ^a8
     (Fn
-      (Let ^a:20 (Call ? String))
+      (Let ^a~8 (Call ? String))
       Void
       (Block
         (If
-          (Call != a:20 null)
-          (Block (Let ^f:21 (Fn String (Block a:20))) (Call take:0 (Call f:21)))
+          (Call != a~8 null)
+          (Block (Let ^f (Fn String (Block a~8))) (Call take (Call f)))
           (Block)))))
   (Let
-    ^a9:9
+    ^a9
     (Fn
-      (Let ^a:22 (Call ? String))
+      (Let ^a~9 (Call ? String))
       Void
-      (Block
-        (Let ^b:23 a:22)
-        (If (Call != b:23 null) (Block (Call take:0 b:23)) (Block)))))
+      (Block (Let ^b a~9) (If (Call != b null) (Block (Call take b)) (Block)))))
   (Let
-    ^a10:10
+    ^a10
     (Fn
-      (Let ^x:24 (Call ? Int))
-      (Let ^y:25 Int)
+      (Let ^x (Call ? Int))
+      (Let ^y Int)
       Int
       (Block
         (If
-          (Call == x:24 null)
+          (Call == x null)
           (Block 0)
           (If
-            (If (Call == x:24 0) (Call == y:25 0) #false)
+            (If (Call == x 0) (Call == y 0) #false)
             (Block 1)
-            (Block (Call + x:24 y:25)))))))
+            (Block (Call + x y)))))))
   (Let
-    ^a11:11
+    ^a11
     (Fn
-      (Let ^a:26 (Call ? String))
+      (Let ^a~10 (Call ? String))
       Void
       (Block
         (If
-          (Call != a:26 null)
-          (Block (Call take:0 a:26))
-          (Block (Call take:0 a:26)))))))
-error 774..775: Expected subtype of String, but got String?
+          (Call != a~10 null)
+          (Block (Call take a~10))
+          (Block (Call take a~10)))))))
+error `a`#29: Expected subtype of String, but got String?
 
 === nullable values where a non-null one is wanted
 let take(s: String): Void {}
@@ -118,48 +115,48 @@ let b4(a: String?): String { return a }
 let b5(a: String?): Void { var b: String = ""; b = a; }
 let b6(a: String?): Void { let b = a; take(b) }
 let b7(a: String?): Void { fallback(a) }
-let b8(a: String?): Void { let g: fn (String): Void = take; g(a) }
+let b8(a: String?): Void { let g: Consumer<String> = take; g(a) }
 let b9(a: Int?): String { a }
 --- settled
 (Block
-  (Let ^take:0 (Fn (Let ^s:11 String) Void (Block)))
-  (Let ^fallback:1 (Fn (Let ^s:12 String "d") Void (Block)))
-  (Let ^b1:2 (Fn (Let ^a:13 (Call ? String)) String (Block a:13)))
-  (Let ^b2:3 (Fn (Let ^a:14 (Call ? String)) Void (Block (Call take:0 a:14))))
+  (Let ^take (Fn (Let ^s String) Void (Block)))
+  (Let ^fallback (Fn (Let ^s~2 String "d") Void (Block)))
+  (Let ^b1 (Fn (Let ^a (Call ? String)) String (Block a)))
+  (Let ^b2 (Fn (Let ^a~2 (Call ? String)) Void (Block (Call take a~2))))
   (Let
-    ^b3:4
-    (Fn (Let ^a:15 (Call ? String)) Void (Block (Let ^b:16 String a:15) #void)))
-  (Let ^b4:5 (Fn (Let ^a:17 (Call ? String)) String (Block (Return @186 a:17))))
+    ^b3
+    (Fn (Let ^a~3 (Call ? String)) Void (Block (Let ^b String a~3) #void)))
   (Let
-    ^b5:6
+    ^b4
     (Fn
-      (Let ^a:18 (Call ? String))
-      Void
-      (Block (Var ^b:19 String "") (Assign b:19 a:18) #void)))
+      (Let ^a~4 (Call ? String))
+      String
+      (Block (Return @`let b4(a: String?): String { return a }` a~4))))
   (Let
-    ^b6:7
+    ^b5
     (Fn
-      (Let ^a:20 (Call ? String))
+      (Let ^a~5 (Call ? String))
       Void
-      (Block (Let ^b:21 a:20) (Call take:0 b:21))))
+      (Block (Var ^b~2 String "") (Assign b~2 a~5) #void)))
   (Let
-    ^b7:8
-    (Fn (Let ^a:22 (Call ? String)) Void (Block (Call fallback:1 a:22))))
+    ^b6
+    (Fn (Let ^a~6 (Call ? String)) Void (Block (Let ^b~3 a~6) (Call take b~3))))
+  (Let ^b7 (Fn (Let ^a~7 (Call ? String)) Void (Block (Call fallback a~7))))
   (Let
-    ^b8:9
+    ^b8
     (Fn
-      (Let ^a:23 (Call ? String))
+      (Let ^a~8 (Call ? String))
       Void
-      (Block (Let ^g:24 (Call FnType String Void) take:0) (Call g:24 a:23))))
-  (Let ^b9:10 (Fn (Let ^a:25 (Call ? Int)) String (Block a:25))))
-error 97..98: Cannot assign to String from String?
-error 133..134: Expected subtype of String, but got String?
-error 181..182: Cannot assign to String from String?
-error 215..223: Cannot assign to String from String?
-error 273..278: Cannot assign to String from String?
-error 325..326: Expected subtype of String, but got String?
-error 433..434: Expected subtype of String, but got String?
-error 464..465: Cannot assign to String from Int32?
+      (Block (Let ^g (Call <> Consumer String) take) (Call g a~8))))
+  (Let ^b9 (Fn (Let ^a~9 (Call ? Int)) String (Block a~9))))
+error `a`#2: Cannot assign to String from String?
+error `a`#4: Expected subtype of String, but got String?
+error `a`#6: Cannot assign to String from String?
+error `return a`: Cannot assign to String from String?
+error `b = a`#1: Cannot assign to String from String?
+error `b`#5: Expected subtype of String, but got String?
+error `a`#16: Expected subtype of String, but got String?
+error `a`#18: Cannot assign to String from Int32?
 
 === what isn't narrowed
 sealed interface Problem extends Error {}
@@ -181,96 +178,99 @@ let c7(a: String?): Void { while (a == null) { take(a) } }
 let c8(a: String?): Void { while (a == null) { return; }; take(a) }
 --- settled
 (Block
-  (Interface ^Problem:0 Error)
-  (Class ^Oops:1 Problem:0)
-  (Let ^take:2 (Fn (Let ^s:13 String) Void (Block)))
+  (Interface ^Problem Error)
+  (Class ^Oops Problem)
+  (Let ^take (Fn (Let ^s String) Void (Block)))
   (Let
-    ^c1:3
+    ^c1
     (Fn
-      (Let ^a:14 (Call ? String))
+      (Let ^a (Call ? String))
       Void
-      (Block
-        (Var ^b:15 a:14)
-        (If (Call != b:15 null) (Block (Call take:2 b:15)) (Block)))))
+      (Block (Var ^b a) (If (Call != b null) (Block (Call take b)) (Block)))))
   (Let
-    ^c2:4
+    ^c2
     (Fn
-      (Let ^a:16 (Call ? String))
+      (Let ^a~2 (Call ? String))
       Void
-      (Block
-        (Let ^c:17 (Call != a:16 null))
-        (If c:17 (Block (Call take:2 a:16)) (Block)))))
+      (Block (Let ^c (Call != a~2 null)) (If c (Block (Call take a~2)) (Block)))))
   (Let
-    ^c3:5
+    ^c3
     (Fn
-      (Let ^a:18 (Call ? String))
+      (Let ^a~3 (Call ? String))
       Void
-      (Block
-        (If (Call is a:18 (Call ? String)) (Block (Call take:2 a:18)) (Block)))))
+      (Block (If (Call is a~3 (Call ? String)) (Block (Call take a~3)) (Block)))))
   (Let
-    ^c4:6
+    ^c4
     (Fn
-      (Let ^a:19 (Call ? String))
-      (Let ^b:20 (Call ? String))
+      (Let ^a~4 (Call ? String))
+      (Let ^b~2 (Call ? String))
       Void
       (Block
         (If
-          (If (Call != a:19 null) #true (Call != b:20 null))
-          (Block (Call take:2 a:19))
+          (If (Call != a~4 null) #true (Call != b~2 null))
+          (Block (Call take a~4))
           (Block)))))
   (Let
-    ^c5:7
+    ^c5
     (Fn
-      (Let ^a:21 (Call ? String))
+      (Let ^a~5 (Call ? String))
       Void
       (Block
         (Block
           (Block
-            (If (Call == a:21 null) (Block (Break @406) #void) (Block))
-            (Call take:2 a:21)
+            (If
+              (Call == a~5 null)
+              (Block (Break @`label: do { if (a == nul…; take(a); }`) #void)
+              (Block))
+            (Call take a~5)
             #void))
-        (Call take:2 a:21)
+        (Call take a~5)
         #void)))
   (Let
-    ^c6:8
+    ^c6
     (Fn
-      (Let ^a:22 (Call ? String))
+      (Let ^a~6 (Call ? String))
       Void
       (Block
         (Orelse
-          (Block
-            (If (Call == a:22 null) (Block (Fail (Call new Oops:1))) (Block)))
+          (Block (If (Call == a~6 null) (Block (Fail (Call new Oops))) (Block)))
           void)
-        (Call take:2 a:22)
+        (Call take a~6)
         #void)))
   (Let
-    ^c7:9
+    ^c7
     (Fn
-      (Let ^a:23 (Call ? String))
-      Void
-      (Block
-        (Loop (If (Call == a:23 null) (Block (Call take:2 a:23)) (Break @600))))))
-  (Let
-    ^c8:10
-    (Fn
-      (Let ^a:24 (Call ? String))
+      (Let ^a~7 (Call ? String))
       Void
       (Block
         (Loop
           (If
-            (Call == a:24 null)
-            (Block (Return @632 #void) #void)
-            (Break @659)))
-        (Call take:2 a:24)))))
-error 163..164: Expected subtype of String, but got String?
-error 230..231: Expected subtype of String, but got String?
-hint 268..280: Unnecessary type check to String? from expression with type String? which is a subtype
-error 289..290: Expected subtype of String, but got String?
-error 370..371: Expected subtype of String, but got String?
-error 469..470: Expected subtype of String, but got String?
-error 567..568: Expected subtype of String, but got String?
-error 625..626: Expected subtype of String, but got String?
-error 695..696: Expected subtype of String, but got String?
+            (Call == a~7 null)
+            (Block (Call take a~7))
+            (Break @`while (a == null) { take(a) }`))))))
+  (Let
+    ^c8
+    (Fn
+      (Let ^a~8 (Call ? String))
+      Void
+      (Block
+        (Loop
+          (If
+            (Call == a~8 null)
+            (Block
+              (Return @`let c8(a: String?): Void…}; take(a) }` #void)
+              #void)
+            (Break @`while (a == null) { return; }`)))
+        (Call take a~8)))))
+error `b`#3: Expected subtype of String, but got String?
+error `a`#5: Expected subtype of String, but got String?
+hint `a is String?`: Unnecessary type check to String? from expression with type String? which is a subtype
+error `a`#8: Expected subtype of String, but got String?
+error `a`#11: Expected subtype of String, but got String?
+error `a`#15: Expected subtype of String, but got String?
+error `a`#18: Expected subtype of String, but got String?
+error `a`#21: Expected subtype of String, but got String?
+error `a`#24: Expected subtype of String, but got String?
 
 === narrowed beyond Kotlin Temper
 sealed interface Problem extends Error {}
@@ -286,86 +286,98 @@ let d7(a: String?): Void throws Oops { if (a == null) { throw new Oops() }; take
 let d8(a: String?): Void { if (a == null) { panic() } else { take(a) } }
 --- settled
 (Block
-  (Interface ^Problem:0 Error)
-  (Class ^Oops:1 Problem:0)
-  (Let ^take:2 (Fn (Let ^s:13 String) Void (Block)))
+  (Interface ^Problem Error)
+  (Class ^Oops Problem)
+  (Let ^take (Fn (Let ^s String) Void (Block)))
   (Let
-    ^d1:3
+    ^d1
     (Fn
-      (Let ^a:14 (Call ? String))
+      (Let ^a (Call ? String))
       Void
       (Block
         (If
-          (If (Call != a:14 null) (Call != a:14 "") #false)
-          (Block (Call take:2 a:14))
+          (If (Call != a null) (Call != a "") #false)
+          (Block (Call take a))
           (Block)))))
   (Let
-    ^d2:4
+    ^d2
     (Fn
-      (Let ^a:15 (Call ? String))
-      (Let ^b:16 (Call ? String))
+      (Let ^a~2 (Call ? String))
+      (Let ^b (Call ? String))
       Void
       (Block
         (If
-          (If (Call != a:15 null) (Call != b:16 null) #false)
-          (Block (Call take:2 a:15) (Call take:2 b:16))
+          (If (Call != a~2 null) (Call != b null) #false)
+          (Block (Call take a~2) (Call take b))
           (Block)))))
   (Let
-    ^d3:5
+    ^d3
     (Fn
-      (Let ^a:17 (Call ? String))
+      (Let ^a~3 (Call ? String))
       Void
       (Block
         (If
-          (Call ! (Call != a:17 null))
-          (Block (Return @260 #void) #void)
+          (Call ! (Call != a~3 null))
+          (Block
+            (Return @`let d3(a: String?): Void…}; take(a) }` #void)
+            #void)
           (Block))
-        (Call take:2 a:17))))
+        (Call take a~3))))
   (Let
-    ^d4:6
+    ^d4
     (Fn
-      (Let ^a:18 (Call ? String))
-      Void
-      (Block
-        (If (Call == a:18 null) (Block (Return @328 #void) #void) (Block))
-        (Call take:2 a:18))))
-  (Let
-    ^d5:7
-    (Fn
-      (Let ^a:19 (Call ? String))
+      (Let ^a~4 (Call ? String))
       Void
       (Block
         (If
-          (If (Call == a:19 null) #true (Call == a:19 ""))
-          (Block (Return @393 #void) #void)
+          (Call == a~4 null)
+          (Block
+            (Return @`let d4(a: String?): Void…}; take(a) }` #void)
+            #void)
           (Block))
-        (Call take:2 a:19))))
+        (Call take a~4))))
   (Let
-    ^d6:8
+    ^d5
     (Fn
-      (Let ^a:20 (Call ? String))
+      (Let ^a~5 (Call ? String))
+      Void
+      (Block
+        (If
+          (If (Call == a~5 null) #true (Call == a~5 ""))
+          (Block
+            (Return @`let d5(a: String?): Void…}; take(a) }` #void)
+            #void)
+          (Block))
+        (Call take a~5))))
+  (Let
+    ^d6
+    (Fn
+      (Let ^a~6 (Call ? String))
       Void
       (Block
         (Loop
           (If
-            (Call != a:20 null)
-            (Block (Call take:2 a:20) (Break @496) #void)
-            (Break @496))))))
+            (Call != a~6 null)
+            (Block
+              (Call take a~6)
+              (Break @`while (a != null) { take(a); break; }`)
+              #void)
+            (Break @`while (a != null) { take(a); break; }`))))))
   (Let
-    ^d7:9
+    ^d7
     (Fn
-      (Let ^a:21 (Call ? String))
-      (Call throws Void Oops:1)
+      (Let ^a~7 (Call ? String))
+      (Call throws Void Oops)
       (Block
-        (If (Call == a:21 null) (Block (Fail (Call new Oops:1))) (Block))
-        (Call take:2 a:21))))
+        (If (Call == a~7 null) (Block (Fail (Call new Oops))) (Block))
+        (Call take a~7))))
   (Let
-    ^d8:10
+    ^d8
     (Fn
-      (Let ^a:22 (Call ? String))
+      (Let ^a~8 (Call ? String))
       Void
       (Block
-        (If (Call == a:22 null) (Block (Call panic)) (Block (Call take:2 a:22)))))))
+        (If (Call == a~8 null) (Block (Call panic)) (Block (Call take a~8)))))))
 
 === a nullable constant stays nullable until narrowed
 // Typing uses types, never values: `c` is a `String?` though it's "q".
@@ -382,40 +394,29 @@ let e5(a: String?): AnyValue { any(a); a }
 let e6(): Void { var c: String? = "q"; c = "r"; take(c) }
 --- settled
 (Block
-  (Let ^take:0 (Fn (Let ^s:9 String) Void (Block)))
-  (Let ^any:1 (Fn (Let ^s:10 AnyValue) Void (Block)))
+  (Let ^take (Fn (Let ^s String) Void (Block)))
+  (Let ^any (Fn (Let ^s~2 AnyValue) Void (Block)))
   (Let
-    ^maybe:2
+    ^maybe
     (Fn
-      (Let ^x:11 Int)
+      (Let ^x Int)
       (Call ? String)
-      (Block (If (Call > x:11 0) (Block "a") (Block null)))))
+      (Block (If (Call > x 0) (Block "a") (Block null)))))
+  (Let ^e1 (Fn Void (Block (Let ^c (Call ? String) "q") (Call take c))))
+  (Let ^e2 (Fn Void (Block (Var ^c~2 (Call ? String) "q") (Call take c~2))))
+  (Let ^e3 (Fn Void (Block (Call take (Call maybe 1)))))
+  (Let ^e4 (Fn (Let ^y Int) Void (Block (Call take (Call maybe y)))))
+  (Let ^e5 (Fn (Let ^a (Call ? String)) AnyValue (Block (Call any a) a)))
   (Let
-    ^e1:3
-    (Fn Void (Block (Let ^c:12 (Call ? String) "q") (Call take:0 c:12))))
-  (Let
-    ^e2:4
-    (Fn Void (Block (Var ^c:13 (Call ? String) "q") (Call take:0 c:13))))
-  (Let ^e3:5 (Fn Void (Block (Call take:0 (Call maybe:2 1)))))
-  (Let
-    ^e4:6
-    (Fn (Let ^y:14 Int) Void (Block (Call take:0 (Call maybe:2 y:14)))))
-  (Let
-    ^e5:7
-    (Fn (Let ^a:15 (Call ? String)) AnyValue (Block (Call any:1 a:15) a:15)))
-  (Let
-    ^e6:8
+    ^e6
     (Fn
       Void
-      (Block
-        (Var ^c:16 (Call ? String) "q")
-        (Assign c:16 "r")
-        (Call take:0 c:16)))))
-error 324..325: Expected subtype of String, but got String?
-error 373..374: Expected subtype of String, but got String?
-error 400..408: Expected subtype of String, but got String?
-error 440..448: Expected subtype of String, but got String?
-error 548..549: Expected subtype of String, but got String?
+      (Block (Var ^c~3 (Call ? String) "q") (Assign c~3 "r") (Call take c~3)))))
+error `c`#3: Expected subtype of String, but got String?
+error `c`#5: Expected subtype of String, but got String?
+error `maybe(1)`: Expected subtype of String, but got String?
+error `maybe(y)`: Expected subtype of String, but got String?
+error `c`#8: Expected subtype of String, but got String?
 
 === nullable locals stay nullable until narrowed
 // A nullable local used where a non-null value is wanted is an error,
@@ -429,7 +430,8 @@ error 548..549: Expected subtype of String, but got String?
 // non-null type fits, since null selects the default.
 let take(n: Int): Void {}
 let takeS(s: String): Void {}
-let run(f: fn (): Void): Void { f() }
+@fun interface Thunk(): Void;
+let run(f: Thunk): Void { f() }
 let find(s: String): Int? { if (s == "one") { 1 } else { null } }
 class Box(public n: Int?) {}
 let top: Int? = null;
@@ -467,233 +469,227 @@ let k7(): Int { let n: Int? = 1 + 1; take(n); n }
 let k8(): Void { let n: Int? = if (top == null) { 1 } else { 2 }; take(n) }
 let k10(): Int { let n: Int? = 1; n as Int }
 let k9(): Void { for (var i = 0; i < 2; ++i) { let n = find("two"); if (n == null) { continue; }; take(n) } }
-let n1(): Void { let h: (fn (Int): Boolean)? = null; let g: fn (Int): Boolean = h; }
+let n1(): Void { let h: Predicate<Int>? = null; let g: Predicate<Int> = h; }
 let dflt(n: Int = 0): Int { n }
 let o1(): Int { dflt(find("two")) }
 let o2(): Int { let n: Int? = null; dflt(n) }
 let o3(): Int { let n = find("one"); dflt(n) }
 --- settled
 (Block
-  (Let ^take:0 (Fn (Let ^n:45 Int) Void (Block)))
-  (Let ^takeS:1 (Fn (Let ^s:46 String) Void (Block)))
-  (Let ^run:2 (Fn (Let ^f:47 (Call FnType Void)) Void (Block (Call f:47))))
+  (Let ^take (Fn (Let ^n Int) Void (Block)))
+  (Let ^takeS (Fn (Let ^s String) Void (Block)))
+  (Interface ^Thunk (Method ^apply (Signature Void)))
+  (Let ^run (Fn (Let ^f Thunk) Void (Block (Call f))))
   (Let
-    ^find:3
+    ^find
     (Fn
-      (Let ^s:48 String)
+      (Let ^s~2 String)
       (Call ? Int)
-      (Block (If (Call == s:48 "one") (Block 1) (Block null)))))
-  (Class ^Box:4 (Param ^n:50 (Call ? Int)))
-  (Let ^top:5 (Call ? Int) null)
-  (Let ^topFound:6 (Call find:3 "two"))
-  (Var ^topVar:7 (Call ? Int) null)
-  (Let ^d1:8 (Fn Int (Block (Let ^n:51 (Call ? Int) null) (Call + n:51 1))))
-  (Let ^d2:9 (Fn Void (Block (Let ^n:52 (Call ? Int) null) (Call take:0 n:52))))
+      (Block (If (Call == s~2 "one") (Block 1) (Block null)))))
+  (Class ^Box (Param ^n~2 (Call ? Int)))
+  (Let ^top (Call ? Int) null)
+  (Let ^topFound (Call find "two"))
+  (Var ^topVar (Call ? Int) null)
+  (Let ^d1 (Fn Int (Block (Let ^n~3 (Call ? Int) null) (Call + n~3 1))))
+  (Let ^d2 (Fn Void (Block (Let ^n~4 (Call ? Int) null) (Call take n~4))))
   (Let
-    ^d3:10
+    ^d3
+    (Fn
+      Void
+      (Block (Let ^s~3 (Call ? String) null) (Let ^m String s~3) (Call takeS m))))
+  (Let
+    ^d4
+    (Fn Boolean (Block (Let ^s~4 (Call ? String) null) (Call . s~4 \isEmpty))))
+  (Let ^d5 (Fn Int (Block (Let ^n~5 (Call ? Int) null) n~5)))
+  (Let ^i1 (Fn Int (Block (Let ^n~6 (Call find "two")) (Call + n~6 1))))
+  (Let ^i2 (Fn Void (Block (Let ^n~7 (Call find "two")) (Call take n~7))))
+  (Let ^i3 (Fn Void (Block (Let ^n~8 (Call find "one")) (Call take n~8))))
+  (Let ^i4 (Fn Void (Block (Call take (Call find "one")))))
+  (Let ^v1 (Fn Void (Block (Var ^n~9 (Call ? Int) null) (Call take n~9))))
+  (Let
+    ^v2
     (Fn
       Void
       (Block
-        (Let ^s:53 (Call ? String) null)
-        (Let ^m:54 String s:53)
-        (Call takeS:1 m:54))))
+        (Var ^n~10 (Call find "two"))
+        (Assign n~10 (Call find "one"))
+        (Call take n~10))))
   (Let
-    ^d4:11
-    (Fn Boolean (Block (Let ^s:55 (Call ? String) null) (Call . s:55 \isEmpty))))
-  (Let ^d5:12 (Fn Int (Block (Let ^n:56 (Call ? Int) null) n:56)))
-  (Let ^i1:13 (Fn Int (Block (Let ^n:57 (Call find:3 "two")) (Call + n:57 1))))
-  (Let
-    ^i2:14
-    (Fn Void (Block (Let ^n:58 (Call find:3 "two")) (Call take:0 n:58))))
-  (Let
-    ^i3:15
-    (Fn Void (Block (Let ^n:59 (Call find:3 "one")) (Call take:0 n:59))))
-  (Let ^i4:16 (Fn Void (Block (Call take:0 (Call find:3 "one")))))
-  (Let
-    ^v1:17
-    (Fn Void (Block (Var ^n:60 (Call ? Int) null) (Call take:0 n:60))))
-  (Let
-    ^v2:18
+    ^v3
     (Fn
       Void
-      (Block
-        (Var ^n:61 (Call find:3 "two"))
-        (Assign n:61 (Call find:3 "one"))
-        (Call take:0 n:61))))
+      (Block (Var ^n~11 (Call ? Int) null) (Assign n~11 2) (Call take n~11))))
   (Let
-    ^v3:19
-    (Fn
-      Void
-      (Block (Var ^n:62 (Call ? Int) null) (Assign n:62 2) (Call take:0 n:62))))
-  (Let
-    ^l1:20
+    ^l1
     (Fn
       Void
       (Block
         (Block
-          (Var ^i:63 0)
+          (Var ^i 0)
           (Loop
             (If
-              (Call < i:63 2)
-              (Block (Let ^n:64 (Call find:3 "two")) (Call take:0 n:64))
-              (Break @1375))
-            (Assign i:63 (Call + i:63 1)))))))
+              (Call < i 2)
+              (Block (Let ^n~12 (Call find "two")) (Call take n~12))
+              (Break @`for (var i = 0; i < 2; +…); take(n) }`))
+            (Assign i (Call + i 1)))))))
   (Let
-    ^l2:21
+    ^l2
     (Fn
       Void
       (Block
-        (Let ^n:65 (Call find:3 "two"))
+        (Let ^n~13 (Call find "two"))
         (Block
-          (Var ^i:66 0)
+          (Var ^i~2 0)
           (Loop
-            (If (Call < i:66 2) (Block (Call take:0 n:65)) (Break @1476))
-            (Assign i:66 (Call + i:66 1)))))))
+            (If
+              (Call < i~2 2)
+              (Block (Call take n~13))
+              (Break @`for (var i = 0; i < 2; ++i) { take(n) }`))
+            (Assign i~2 (Call + i~2 1)))))))
   (Let
-    ^c1:22
+    ^c1
     (Fn
       Int
       (Block
-        (Let ^n:67 (Call find:3 "two"))
-        (Let ^f:68 (Fn Int (Block (Call + n:67 1))))
-        (Call f:68))))
+        (Let ^n~14 (Call find "two"))
+        (Let ^f~2 (Fn Int (Block (Call + n~14 1))))
+        (Call f~2))))
   (Let
-    ^c2:23
+    ^c2
     (Fn
       Void
       (Block
-        (Let ^n:69 (Call ? Int) null)
-        (Call run:2 (Fn Void (Block (Call take:0 n:69)))))))
-  (Let ^t1:24 (Fn Void (Block (Call take:0 top:5))))
-  (Let ^t2:25 (Fn Int (Block (Call + topFound:6 1))))
-  (Let ^t3:26 (Fn Void (Block (Call take:0 topVar:7))))
+        (Let ^n~15 (Call ? Int) null)
+        (Call run (Fn Void (Block (Call take n~15)))))))
+  (Let ^t1 (Fn Void (Block (Call take top))))
+  (Let ^t2 (Fn Int (Block (Call + topFound 1))))
+  (Let ^t3 (Fn Void (Block (Call take topVar))))
   (Let
-    ^f1:27
+    ^f1
+    (Fn Void (Block (Let ^b (Call new Box null)) (Call take (Call . b \n)))))
+  (Let
+    ^a1
+    (Fn
+      Int
+      (Block (Let ^n~16 (Call find "two")) (Let ^m~2 (Call as n~16 Int)) m~2)))
+  (Let ^a2 (Fn Int (Block (Let ^n~17 (Call ? Int) null) (Call as n~17 Int))))
+  (Let
+    ^k1
     (Fn
       Void
-      (Block (Let ^b:70 (Call new Box:4 null)) (Call take:0 (Call . b:70 \n)))))
+      (Block
+        (Let ^n~18 (Call find "two"))
+        (If (Call != n~18 null) (Block (Call take n~18)) (Block)))))
   (Let
-    ^a1:28
+    ^k2
     (Fn
       Int
       (Block
-        (Let ^n:71 (Call find:3 "two"))
-        (Let ^m:72 (Call as n:71 Int))
-        m:72)))
-  (Let ^a2:29 (Fn Int (Block (Let ^n:73 (Call ? Int) null) (Call as n:73 Int))))
+        (Let ^n~19 (Call find "two"))
+        (Call + (Block (If (Call == n~19 #null) 0 n~19)) 1))))
   (Let
-    ^k1:30
+    ^k3
     (Fn
       Void
       (Block
-        (Let ^n:74 (Call find:3 "two"))
-        (If (Call != n:74 null) (Block (Call take:0 n:74)) (Block)))))
+        (Let ^n~20 (Call find "two"))
+        (If
+          (Call == n~20 null)
+          (Block
+            (Return @`let k3(): Void { let n =…}; take(n) }` #void)
+            #void)
+          (Block))
+        (Call take n~20))))
   (Let
-    ^k2:31
-    (Fn
-      Int
-      (Block
-        (Let ^n:75 (Call find:3 "two"))
-        (Call + (Block (If (Call == n:75 #null) 0 n:75)) 1))))
-  (Let
-    ^k3:32
-    (Fn
-      Void
-      (Block
-        (Let ^n:76 (Call find:3 "two"))
-        (If (Call == n:76 null) (Block (Return @2022 #void) #void) (Block))
-        (Call take:0 n:76))))
-  (Let
-    ^k4:33
+    ^k4
     (Fn
       Void
       (Block
-        (Let ^n:77 (Call find:3 "two"))
-        (If (Call == n:77 null) (Block (Call panic)) (Block))
-        (Call take:0 n:77))))
+        (Let ^n~21 (Call find "two"))
+        (If (Call == n~21 null) (Block (Call panic)) (Block))
+        (Call take n~21))))
   (Let
-    ^k5:34
+    ^k5
     (Fn
       Void
       (Block
-        (Let ^n:78 (Call find:3 "two"))
+        (Let ^n~22 (Call find "two"))
         (Let
-          ^f:79
+          ^f~3
           (Fn
             Void
-            (Block (If (Call != n:78 null) (Block (Call take:0 n:78)) (Block)))))
-        (Call f:79))))
-  (Let ^k6:35 (Fn Void (Block (Let ^n:80 (Call ? Int) 1) (Call take:0 n:80))))
+            (Block (If (Call != n~22 null) (Block (Call take n~22)) (Block)))))
+        (Call f~3))))
+  (Let ^k6 (Fn Void (Block (Let ^n~23 (Call ? Int) 1) (Call take n~23))))
   (Let
-    ^k7:36
-    (Fn
-      Int
-      (Block (Let ^n:81 (Call ? Int) (Call + 1 1)) (Call take:0 n:81) n:81)))
+    ^k7
+    (Fn Int (Block (Let ^n~24 (Call ? Int) (Call + 1 1)) (Call take n~24) n~24)))
   (Let
-    ^k8:37
+    ^k8
     (Fn
       Void
       (Block
-        (Let ^n:82 (Call ? Int) (If (Call == top:5 null) (Block 1) (Block 2)))
-        (Call take:0 n:82))))
-  (Let ^k10:38 (Fn Int (Block (Let ^n:83 (Call ? Int) 1) (Call as n:83 Int))))
+        (Let ^n~25 (Call ? Int) (If (Call == top null) (Block 1) (Block 2)))
+        (Call take n~25))))
+  (Let ^k10 (Fn Int (Block (Let ^n~26 (Call ? Int) 1) (Call as n~26 Int))))
   (Let
-    ^k9:39
+    ^k9
     (Fn
       Void
       (Block
         (Block
-          (Var ^i:84 0)
+          (Var ^i~3 0)
           (Loop
             (If
-              (Call < i:84 2)
+              (Call < i~3 2)
               (Block
-                (Let ^n:85 (Call find:3 "two"))
-                (If (Call == n:85 null) (Block (Continue @2496) #void) (Block))
-                (Call take:0 n:85))
-              (Break @2496))
-            (Assign i:84 (Call + i:84 1)))))))
+                (Let ^n~27 (Call find "two"))
+                (If
+                  (Call == n~27 null)
+                  (Block
+                    (Continue @`for (var i = 0; i < 2; +…}; take(n) }`)
+                    #void)
+                  (Block))
+                (Call take n~27))
+              (Break @`for (var i = 0; i < 2; +…}; take(n) }`))
+            (Assign i~3 (Call + i~3 1)))))))
   (Let
-    ^n1:40
+    ^n1
     (Fn
       Void
       (Block
-        (Let ^h:86 (Call ? (Call FnType Int Boolean)) null)
-        (Let ^g:87 (Call FnType Int Boolean) h:86)
+        (Let ^h (Call ? (Call <> Predicate Int)) null)
+        (Let ^g (Call <> Predicate Int) h)
         #void)))
-  (Let ^dflt:41 (Fn (Let ^n:88 Int 0) Int (Block n:88)))
-  (Let ^o1:42 (Fn Int (Block (Call dflt:41 (Call find:3 "two")))))
-  (Let
-    ^o2:43
-    (Fn Int (Block (Let ^n:89 (Call ? Int) null) (Call dflt:41 n:89))))
-  (Let
-    ^o3:44
-    (Fn Int (Block (Let ^n:90 (Call find:3 "one")) (Call dflt:41 n:90)))))
-error 794..795: Actual arguments do not match signature: (Int32, Int32) -> Int32 expected [Int32, Int32], but got [Int32?, Int32]
-error 844..845: Expected subtype of Int32, but got Int32?
-error 905..906: Cannot assign to String from String?
-error 1010..1011: Cannot assign to Int32 from Int32?
-error 1051..1052: Actual arguments do not match signature: (Int32, Int32) -> Int32 expected [Int32, Int32], but got [Int32?, Int32]
-error 1102..1103: Expected subtype of Int32, but got Int32?
-error 1150..1151: Expected subtype of Int32, but got Int32?
-error 1177..1188: Expected subtype of Int32, but got Int32?
-error 1234..1235: Expected subtype of Int32, but got Int32?
-error 1299..1300: Expected subtype of Int32, but got Int32?
-error 1353..1354: Expected subtype of Int32, but got Int32?
-error 1431..1432: Expected subtype of Int32, but got Int32?
-error 1511..1512: Expected subtype of Int32, but got Int32?
-error 1570..1571: Actual arguments do not match signature: (Int32, Int32) -> Int32 expected [Int32, Int32], but got [Int32?, Int32]
-error 1645..1646: Expected subtype of Int32, but got Int32?
-error 1675..1678: Expected subtype of Int32, but got Int32?
-error 1698..1706: Actual arguments do not match signature: (Int32, Int32) -> Int32 expected [Int32, Int32], but got [Int32?, Int32]
-error 1735..1741: Expected subtype of Int32, but got Int32?
-error 1790..1793: Expected subtype of Int32, but got Int32?
-error 2303..2304: Expected subtype of Int32, but got Int32?
-error 2350..2351: Expected subtype of Int32, but got Int32?
-error 2354..2355: Cannot assign to Int32 from Int32?
-error 2429..2430: Expected subtype of Int32, but got Int32?
-error 2669..2670: Cannot assign to fn (Int32): Boolean from (fn (Int32): Boolean)?
-error 962..971: No member isEmpty in String?
+  (Let ^dflt (Fn (Let ^n~28 Int 0) Int (Block n~28)))
+  (Let ^o1 (Fn Int (Block (Call dflt (Call find "two")))))
+  (Let ^o2 (Fn Int (Block (Let ^n~29 (Call ? Int) null) (Call dflt n~29))))
+  (Let ^o3 (Fn Int (Block (Let ^n~30 (Call find "one")) (Call dflt n~30)))))
+error `n`#4: Actual arguments do not match signature: (Int32, Int32) -> Int32 expected [Int32, Int32], but got [Int32?, Int32]
+error `n`#6: Expected subtype of Int32, but got Int32?
+error `s`#6: Cannot assign to String from String?
+error `n`#8: Cannot assign to Int32 from Int32?
+error `n`#10: Actual arguments do not match signature: (Int32, Int32) -> Int32 expected [Int32, Int32], but got [Int32?, Int32]
+error `n`#12: Expected subtype of Int32, but got Int32?
+error `n`#14: Expected subtype of Int32, but got Int32?
+error `find("one")`#2: Expected subtype of Int32, but got Int32?
+error `n`#16: Expected subtype of Int32, but got Int32?
+error `n`#19: Expected subtype of Int32, but got Int32?
+error `n`#22: Expected subtype of Int32, but got Int32?
+error `n`#24: Expected subtype of Int32, but got Int32?
+error `n`#26: Expected subtype of Int32, but got Int32?
+error `n`#28: Actual arguments do not match signature: (Int32, Int32) -> Int32 expected [Int32, Int32], but got [Int32?, Int32]
+error `n`#30: Expected subtype of Int32, but got Int32?
+error `top`#3: Expected subtype of Int32, but got Int32?
+error `topFound`#2: Actual arguments do not match signature: (Int32, Int32) -> Int32 expected [Int32, Int32], but got [Int32?, Int32]
+error `topVar`#2: Expected subtype of Int32, but got Int32?
+error `b.n`: Expected subtype of Int32, but got Int32?
+error `n`#51: Expected subtype of Int32, but got Int32?
+error `n`#53: Expected subtype of Int32, but got Int32?
+error `n`#54: Cannot assign to Int32 from Int32?
+error `n`#56: Expected subtype of Int32, but got Int32?
+error `h`#2: Cannot assign to Predicate<Int32> (apply(item: Int32): Boolean) from Predicate<Int32>? (apply(item: Int32): Boolean)
+error `s.isEmpty`: No member isEmpty in String?
 
 === null checks let a nullable value's members be used
 // Kotlin Temper accepts each of these but `a3`, the `return` after a
@@ -722,143 +718,145 @@ console.log("${a1(null) ?? -1} ${a2(new Counter(2))} ${a7(null)} ${a12("", [])}"
 --- settled
 (Block
   (Class
-    ^Counter:0
-    (Param var ^n:15 Int)
-    (Method ^inc:16 (Fn Void (Block (Assign n:15 (Call + n:15 1)) #void)))
-    (Get ^next:17 (Fn (Call ? Counter:0) (Block null))))
+    ^Counter
+    (Param var ^n Int)
+    (Method ^inc (Fn Void (Block (Assign n (Call + n 1)) #void)))
+    (Get ^next (Fn (Call ? Counter) (Block null))))
   (Let
-    ^a1:1
+    ^a1
     (Fn
-      (Let ^c:18 (Call ? Counter:0))
+      (Let ^c (Call ? Counter))
       (Call ? Int)
-      (Block (Block (If (Call == c:18 #null) #null (Call . c:18 \n))))))
+      (Block (Block (If (Call == c #null) #null (Call . c \n))))))
   (Let
-    ^a2:2
+    ^a2
     (Fn
-      (Let ^c:19 (Call ? Counter:0))
+      (Let ^c~2 (Call ? Counter))
       Int
-      (Block (If (Call != c:19 null) (Block (Call . c:19 \n)) (Block 0)))))
+      (Block (If (Call != c~2 null) (Block (Call . c~2 \n)) (Block 0)))))
   (Let
-    ^a3:3
+    ^a3
     (Fn
-      (Let ^c:20 (Call ? Counter:0))
-      Int
-      (Block
-        (If (Call == c:20 null) (Block (Return @351 0)) (Block))
-        (Call . c:20 \n))))
-  (Let
-    ^a4:4
-    (Fn
-      (Let ^c:21 (Call ? Counter:0))
-      Int
-      (Block (If (Call is c:21 Counter:0) (Block (Call . c:21 \n)) (Block 0)))))
-  (Let
-    ^a5:5
-    (Fn
-      (Let ^c:22 (Call ? Counter:0))
+      (Let ^c~3 (Call ? Counter))
       Int
       (Block
-        (Call
-          .
-          (Block (If (Call == c:22 #null) (Call new Counter:0 0) c:22))
-          \n))))
+        (If
+          (Call == c~3 null)
+          (Block (Return @`let a3(c: Counter?): Int…n 0 }; c.n }` 0))
+          (Block))
+        (Call . c~3 \n))))
   (Let
-    ^a6:6
+    ^a4
     (Fn
-      (Let ^c:23 (Call ? Counter:0))
+      (Let ^c~4 (Call ? Counter))
       Int
-      (Block (Block (If (Call == c:23 null) 0 (Call . c:23 \n))))))
+      (Block (If (Call is c~4 Counter) (Block (Call . c~4 \n)) (Block 0)))))
   (Let
-    ^a7:7
+    ^a5
     (Fn
-      (Let ^c:24 (Call ? Counter:0))
+      (Let ^c~5 (Call ? Counter))
+      Int
+      (Block
+        (Call . (Block (If (Call == c~5 #null) (Call new Counter 0) c~5)) \n))))
+  (Let
+    ^a6
+    (Fn
+      (Let ^c~6 (Call ? Counter))
+      Int
+      (Block (Block (If (Call == c~6 null) 0 (Call . c~6 \n))))))
+  (Let
+    ^a7
+    (Fn
+      (Let ^c~7 (Call ? Counter))
       Int
       (Block
         (Block
           (Let
-            ^subject#25
-            (Block (If (Call == c:24 #null) #null (Call . c:24 \n))))
-          (If (Call == subject#25 #null) 0 subject#25)))))
+            ^subject#1
+            (Block (If (Call == c~7 #null) #null (Call . c~7 \n))))
+          (If (Call == subject#1 #null) 0 subject#1)))))
   (Let
-    ^a8:8
+    ^a8
     (Fn
-      (Let ^c:26 (Call ? Counter:0))
+      (Let ^c~8 (Call ? Counter))
       Void
       (Block
-        (Block (If (Call == c:26 #null) #null (Call (Call . c:26 \inc))))
+        (Block (If (Call == c~8 #null) #null (Call (Call . c~8 \inc))))
         #void)))
   (Let
-    ^a9:9
+    ^a9
     (Fn
-      (Let ^c:27 (Call ? Counter:0))
+      (Let ^c~9 (Call ? Counter))
       Void
       (Block
         (If
-          (Call != c:27 null)
-          (Block (Assign (Call . c:27 \n) 3) (Call (Call . c:27 \inc)))
+          (Call != c~9 null)
+          (Block (Assign (Call . c~9 \n) 3) (Call (Call . c~9 \inc)))
           (Block)))))
   (Let
-    ^a10:10
+    ^a10
     (Fn
-      (Let ^c:28 Counter:0)
+      (Let ^c~10 Counter)
       (Call ? Int)
       (Block
         (Block
-          (Let ^subject#29 (Call . c:28 \next))
-          (If (Call == subject#29 #null) #null (Call . subject#29 \n))))))
+          (Let ^subject#2 (Call . c~10 \next))
+          (If (Call == subject#2 #null) #null (Call . subject#2 \n))))))
   (Let
-    ^a11:11
+    ^a11
     (Fn
-      (Let ^c:30 (Call ? Counter:0))
+      (Let ^c~11 (Call ? Counter))
       Int
       (Block
         (If
-          (If (Call != c:30 null) (Call > (Call . c:30 \n) 0) #false)
-          (Block (Call . c:30 \n))
+          (If (Call != c~11 null) (Call > (Call . c~11 \n) 0) #false)
+          (Block (Call . c~11 \n))
           (Block 0)))))
   (Let
-    ^a12:12
+    ^a12
     (Fn
-      (Let ^s:31 (Call ? String))
-      (Let ^ls:32 (Call ? (Call <> List Int)))
+      (Let ^s (Call ? String))
+      (Let ^ls (Call ? (Call <> List Int)))
       Boolean
       (Block
         (If
-          (If (Call == s:31 null) #true (Call == ls:32 null))
-          (Block (Return @857 false))
+          (If (Call == s null) #true (Call == ls null))
+          (Block (Return @`let a12(s: String?, ls: …ength == 0\n}` false))
           (Block))
-        (If (Call . s:31 \isEmpty) (Call == (Call . ls:32 \length) 0) #false))))
+        (If (Call . s \isEmpty) (Call == (Call . ls \length) 0) #false))))
   (Let
-    ^a13:13
+    ^a13
     (Fn
-      (Let ^c:33 (Call ? Counter:0))
+      (Let ^c~12 (Call ? Counter))
       Int
       (Block
         (Loop
           (If
-            (Call != c:33 null)
-            (Block (Return @985 (Call . c:33 \n)))
-            (Break @1013)))
+            (Call != c~12 null)
+            (Block
+              (Return @`let a13(c: Counter?): In…n c.n }; 0 }`
+                (Call . c~12 \n)))
+            (Break @`while (c != null) { return c.n }`)))
         0)))
   (Call
     (Call . console \log)
     (Call
       cat
       (Block
-        (Let ^subject#34 (Call a1:1 null))
-        (If (Call == subject#34 #null) (Call - 1) subject#34))
+        (Let ^subject#3 (Call a1 null))
+        (If (Call == subject#3 #null) (Call - 1) subject#3))
       " "
-      (Call a2:2 (Call new Counter:0 2))
+      (Call a2 (Call new Counter 2))
       " "
-      (Call a7:7 null)
+      (Call a7 null)
       " "
-      (Call a12:12 "" (Call list))))
+      (Call a12 "" (Call list))))
   #void)
 log -1 2 0 true
 
 === functions get the facts at their block's start, closures where they're made
 let take(s: String): Void {}
-let run(f: fn (): String): String { f() }
+let run(f: Supplier<String>): String { f() }
 let f1(a: String?): Void {
   if (a == null) { return; };
   let g(): String { a }
@@ -867,20 +865,25 @@ let f1(a: String?): Void {
 }
 --- settled
 (Block
-  (Let ^take:0 (Fn (Let ^s:3 String) Void (Block)))
-  (Let ^run:1 (Fn (Let ^f:4 (Call FnType String)) String (Block (Call f:4))))
+  (Let ^take (Fn (Let ^s String) Void (Block)))
+  (Let ^run (Fn (Let ^f (Call <> Supplier String)) String (Block (Call f))))
   (Let
-    ^f1:2
+    ^f1
     (Fn
-      (Let ^a:5 (Call ? String))
+      (Let ^a (Call ? String))
       Void
       (Block
-        (If (Call == a:5 null) (Block (Return @71 #void) #void) (Block))
-        (Let ^g:6 (Fn String (Block a:5)))
-        (Call take:0 (Call g:6))
-        (Call take:0 (Call run:1 (Fn String (Block a:5))))
+        (If
+          (Call == a null)
+          (Block
+            (Return @`let f1(a: String?): Void…g { a }));\n}` #void)
+            #void)
+          (Block))
+        (Let ^g (Fn String (Block a)))
+        (Call take (Call g))
+        (Call take (Call run (Fn String (Block a))))
         #void))))
-error 148..149: Cannot assign to String from String?
+error `a`#3: Cannot assign to String from String?
 
 === is checks narrow to types
 interface I {}
@@ -920,188 +923,193 @@ let e5(i: I?, b: Boolean): Void {
 }
 --- settled
 (Block
-  (Interface ^I:0)
+  (Interface ^I)
   (Class
-    ^D:1
-    I:0
-    (Method ^dm:25 (Fn Int (Block 1)))
-    (Method ^eq:26 (Fn (Let ^other:27 D:1) Boolean (Block true))))
-  (Let ^takeD:2 (Fn (Let ^d:28 D:1) Void (Block)))
-  (Let ^takeI:3 (Fn (Let ^i:29 I:0) Void (Block)))
+    ^D
+    I
+    (Method ^dm (Fn Int (Block 1)))
+    (Method ^eq (Fn (Let ^other D) Boolean (Block true))))
+  (Let ^takeD (Fn (Let ^d D) Void (Block)))
+  (Let ^takeI (Fn (Let ^i I) Void (Block)))
   (Let
-    ^b1:4
+    ^b1
     (Fn
-      (Let ^i:30 I:0)
+      (Let ^i~2 I)
       Void
       (Block
         (If
-          (Call is i:30 D:1)
-          (Block (Let ^d:31 D:1 i:30) (Call takeD:2 i:30) #void)
+          (Call is i~2 D)
+          (Block (Let ^d~2 D i~2) (Call takeD i~2) #void)
           (Block)))))
   (Let
-    ^b2:5
+    ^b2
     (Fn
-      (Let ^i:32 I:0)
+      (Let ^i~3 I)
       Int
-      (Block (If (Call is i:32 D:1) (Block (Call (Call . i:32 \dm))) (Block 0)))))
+      (Block (If (Call is i~3 D) (Block (Call (Call . i~3 \dm))) (Block 0)))))
   (Let
-    ^b3:6
+    ^b3
     (Fn
-      (Let ^i:33 (Call ? I:0))
+      (Let ^i~4 (Call ? I))
       Void
-      (Block (If (Call is i:33 D:1) (Block (Call takeD:2 i:33) #void) (Block)))))
+      (Block (If (Call is i~4 D) (Block (Call takeD i~4) #void) (Block)))))
   (Let
-    ^b4:7
+    ^b4
     (Fn
-      (Let ^i:34 I:0)
-      Void
-      (Block
-        (If
-          (Call ! (Call is i:34 D:1))
-          (Block (Call takeI:3 i:34) #void)
-          (Block (Call takeD:2 i:34) #void)))))
-  (Let
-    ^b5:8
-    (Fn
-      (Let ^i:35 I:0)
-      Void
-      (Block (Block (If (Call is i:35 D:1) (Call takeD:2 i:35) void)))))
-  (Let
-    ^b6:9
-    (Fn
-      (Let ^i:36 I:0)
-      D:1
-      (Block (If (Call is i:36 D:1) (Block i:36) (Block (Call panic))))))
-  (Let
-    ^b7:10
-    (Fn
-      (Let ^i:37 I:0)
+      (Let ^i~5 I)
       Void
       (Block
         (If
-          (Call is i:37 D:1)
-          (Block
-            (Let ^k:38 (Fn Void (Block (Call takeD:2 i:37))))
-            (Call k:38)
-            #void)
+          (Call ! (Call is i~5 D))
+          (Block (Call takeI i~5) #void)
+          (Block (Call takeD i~5) #void)))))
+  (Let
+    ^b5
+    (Fn
+      (Let ^i~6 I)
+      Void
+      (Block (Block (If (Call is i~6 D) (Call takeD i~6) void)))))
+  (Let
+    ^b6
+    (Fn
+      (Let ^i~7 I)
+      D
+      (Block (If (Call is i~7 D) (Block i~7) (Block (Call panic))))))
+  (Let
+    ^b7
+    (Fn
+      (Let ^i~8 I)
+      Void
+      (Block
+        (If
+          (Call is i~8 D)
+          (Block (Let ^k (Fn Void (Block (Call takeD i~8)))) (Call k) #void)
           (Block)))))
   (Let
-    ^b8:11
+    ^b8
     (Fn
-      (Let ^i:39 I:0)
-      (Let ^d:40 D:1)
+      (Let ^i~9 I)
+      (Let ^d~3 D)
       Boolean
-      (Block (If (Call is i:39 D:1) (Block (Call == i:39 d:40)) (Block false)))))
+      (Block (If (Call is i~9 D) (Block (Call == i~9 d~3)) (Block false)))))
   (Let
-    ^c1:12
+    ^c1
     (Fn
-      (Let ^i:41 I:0)
+      (Let ^i~10 I)
       Void
       (Block
-        (Var ^v:42 i:41)
-        (If (Call is v:42 D:1) (Block (Call takeD:2 v:42) #void) (Block)))))
+        (Var ^v i~10)
+        (If (Call is v D) (Block (Call takeD v) #void) (Block)))))
   (Let
-    ^c2:13
+    ^c2
     (Fn
-      (Let ^i:43 I:0)
+      (Let ^i~11 I)
       Void
-      (Block
-        (If (Call is i:43 D:1) (Block void) (Block (Call takeD:2 i:43) #void)))))
+      (Block (If (Call is i~11 D) (Block void) (Block (Call takeD i~11) #void)))))
   (Let
-    ^c3:14
+    ^c3
     (Fn
-      (Let ^i:44 I:0)
+      (Let ^i~12 I)
       Void
-      (Block
-        (If (Call is i:44 D:1) (Block void) (Block))
-        (Call takeD:2 i:44)
-        #void)))
+      (Block (If (Call is i~12 D) (Block void) (Block)) (Call takeD i~12) #void)))
   (Let
-    ^c4:15
+    ^c4
     (Fn
-      (Let ^i:45 I:0)
-      (Let ^j:46 I:0)
+      (Let ^i~13 I)
+      (Let ^j I)
       Void
-      (Block (If (Call is i:45 D:1) (Block (Call takeD:2 j:46) #void) (Block)))))
-  (Let ^c5:16 (Fn (Let ^i:47 I:0) D:1 (Block i:47)))
-  (Let ^c6:17 (Fn (Let ^i:48 I:0) Boolean (Block (Call == i:48 i:48))))
+      (Block (If (Call is i~13 D) (Block (Call takeD j) #void) (Block)))))
+  (Let ^c5 (Fn (Let ^i~14 I) D (Block i~14)))
+  (Let ^c6 (Fn (Let ^i~15 I) Boolean (Block (Call == i~15 i~15))))
   (Let
-    ^e1:18
+    ^e1
     (Fn
-      (Let ^d:49 D:1)
+      (Let ^d~4 D)
       Int
-      (Block (If (Call is d:49 I:0) (Block (Call (Call . d:49 \dm))) (Block 0)))))
+      (Block (If (Call is d~4 I) (Block (Call (Call . d~4 \dm))) (Block 0)))))
   (Let
-    ^e2:19
+    ^e2
     (Fn
-      (Let ^i:50 I:0)
+      (Let ^i~16 I)
       Void
       (Block
         (If
-          (If (Call is i:50 D:1) (Call != i:50 null) #false)
-          (Block (Call takeD:2 i:50) #void)
+          (If (Call is i~16 D) (Call != i~16 null) #false)
+          (Block (Call takeD i~16) #void)
           (Block)))))
   (Let
-    ^e3:20
+    ^e3
     (Fn
-      (Let ^i:51 I:0)
+      (Let ^i~17 I)
       Void
       (Block
         (If
-          (Call ! (Call is i:51 D:1))
-          (Block (Return @1157 #void) #void)
+          (Call ! (Call is i~17 D))
+          (Block
+            (Return @`let e3(i: I): Void { if … takeD(i); }` #void)
+            #void)
           (Block))
-        (Call takeD:2 i:51)
+        (Call takeD i~17)
         #void)))
   (Let
-    ^e4:21
+    ^e4
     (Fn
-      (Let ^i:52 I:0)
-      (Let ^b:53 Boolean)
+      (Let ^i~18 I)
+      (Let ^b Boolean)
       Void
       (Block
         (If
-          b:53
+          b
           (Block
             (If
-              (Call ! (Call is i:52 D:1))
-              (Block (Return @1218 #void) #void)
+              (Call ! (Call is i~18 D))
+              (Block
+                (Return @`let e4(i: I, b: Boolean)… takeD(i);\n}` #void)
+                #void)
               (Block)))
           (Block
             (If
-              (Call ! (Call is i:52 D:1))
-              (Block (Return @1218 #void) #void)
+              (Call ! (Call is i~18 D))
+              (Block
+                (Return @`let e4(i: I, b: Boolean)… takeD(i);\n}` #void)
+                #void)
               (Block))))
-        (Call takeD:2 i:52)
+        (Call takeD i~18)
         #void)))
   (Let
-    ^e5:22
+    ^e5
     (Fn
-      (Let ^i:54 (Call ? I:0))
-      (Let ^b:55 Boolean)
+      (Let ^i~19 (Call ? I))
+      (Let ^b~2 Boolean)
       Void
       (Block
         (If
-          b:55
-          (Block
-            (If (Call == i:54 null) (Block (Return @1342 #void) #void) (Block)))
+          b~2
           (Block
             (If
-              (Call ! (Call is i:54 D:1))
-              (Block (Return @1342 #void) #void)
+              (Call == i~19 null)
+              (Block
+                (Return @`let e5(i: I?, b: Boolean… takeD(i);\n}` #void)
+                #void)
+              (Block)))
+          (Block
+            (If
+              (Call ! (Call is i~19 D))
+              (Block
+                (Return @`let e5(i: I?, b: Boolean… takeD(i);\n}` #void)
+                #void)
               (Block))))
-        (Call takeI:3 i:54)
-        (Call takeD:2 i:54)
+        (Call takeI i~19)
+        (Call takeD i~19)
         #void))))
-error 574..598: k needs a declared type, such as a @fun interface, since a function literal takes its type from the type wanted
-error 769..770: Expected subtype of D, but got I
-error 832..833: Expected subtype of D, but got I
-error 889..890: Expected subtype of D, but got I
-error 942..943: Expected subtype of D, but got I
-error 968..969: Cannot assign to D from I
-error 996..1002: I does not support infix `==`; give it a method marked `@operator("==")`
-hint 1063..1069: Unnecessary type check to I from expression with type D which is a subtype
-error 1473..1474: Expected subtype of D, but got I
+error `v`#3: Expected subtype of D, but got I
+error `i`#32: Expected subtype of D, but got I
+error `i`#35: Expected subtype of D, but got I
+error `j`#2: Expected subtype of D, but got I
+error `i`#39: Cannot assign to D from I
+error `i == i`: I does not support infix `==`; give it a method marked `@operator("==")`
+hint `d is I`: Unnecessary type check to I from expression with type D which is a subtype
+error `i`#58: Expected subtype of D, but got I
 
 === locals read before they're assigned on some path, as Kotlin Temper's UseBeforeInit reports them
 // Kotlin also says where the paths that miss it are. An orelse's
@@ -1159,96 +1167,94 @@ console.log(maybe(true).toString());
 console.log("after");
 --- settled
 (Block
-  (Interface ^Problem:0 Error)
-  (Class ^Oops:1 Problem:0)
+  (Interface ^Problem Error)
+  (Class ^Oops Problem)
   (Let
-    ^d:2
+    ^d
     (Fn
-      (Let ^a:10 Int)
-      (Let ^b:11 Int)
-      (Call throws Int Oops:1)
+      (Let ^a Int)
+      (Let ^b Int)
+      (Call throws Int Oops)
       (Block
-        (If
-          (Call == b:11 0)
-          (Block (Fail (Call new Oops:1)))
-          (Block (Call / a:10 b:11))))))
+        (If (Call == b 0) (Block (Fail (Call new Oops))) (Block (Call / a b))))))
   (Let
-    ^maybe:3
+    ^maybe
     (Fn
-      (Let ^b:12 Boolean)
+      (Let ^b~2 Boolean)
       Int
       (Block
-        (Let ^a:13)
-        (Let ^c:14)
-        (If b:12 (Block (Assign a:13 1) #void) (Block (Assign c:14 2) #void))
-        (Call + a:13 c:14))))
+        (Let ^a~2)
+        (Let ^c)
+        (If b~2 (Block (Assign a~2 1) #void) (Block (Assign c 2) #void))
+        (Call + a~2 c))))
   (Let
-    ^missingElse:4
+    ^missingElse
     (Fn
-      (Let ^b:15 Boolean)
+      (Let ^b~3 Boolean)
       Void
       (Block
-        (Let ^x:16)
-        (If b:15 (Block (Assign x:16 1) #void) (Block))
-        (Call (Call . console \log) (Call (Call . x:16 \toString)))
+        (Let ^x)
+        (If b~3 (Block (Assign x 1) #void) (Block))
+        (Call (Call . console \log) (Call (Call . x \toString)))
         #void)))
   (Let
-    ^loops:5
+    ^loops
     (Fn
-      (Let ^b:17 Boolean)
-      (Let ^xs:18 (Call <> List Int))
+      (Let ^b~4 Boolean)
+      (Let ^xs (Call <> List Int))
       Int
       (Block
-        (Var ^w:19)
-        (Loop (If b:17 (Block (Assign w:19 1) #void) (Break @583)))
-        (Let ^y:20)
+        (Var ^w)
+        (Loop
+          (If b~4 (Block (Assign w 1) #void) (Break @`while (b) { w = 1; }`)))
+        (Let ^y)
         (Loop
           (Block
             (Call
-              (Call . xs:18 \forEach)
-              (Fn (Let ^x:22) (Block (Assign y:20 x:22) #void)))
-            (Break @615)))
-        (Var ^z:21)
-        (Assign z:21 (Call + z:21 1))
-        (Call + (Call + w:19 y:20) z:21))))
+              (Call . xs \forEach)
+              (Fn (Let ^x~2) (Block (Assign y x~2) #void)))
+            (Break @`for (let x of xs) { y = x; }`)))
+        (Var ^z)
+        (Assign z (Call + z 1))
+        (Call + (Call + w y) z))))
   (Let
-    ^failing:6
+    ^failing
     (Fn
-      (Let ^b:23 Boolean)
-      (Let ^n:24 Int)
+      (Let ^b~5 Boolean)
+      (Let ^n Int)
       Int
       (Block
-        (Let ^q:25)
-        (Let ^r:26 (Orelse (Block (Assign q:25 (Call d:2 10 n:24)) 0) 2))
-        (Let ^s:27)
-        (Orelse (Assign s:27 n:24) (Call panic))
-        (Let ^t:28)
-        (Block (If (Call == b:23 true) (Assign t:28 1) (Block)))
-        (Call + (Call + (Call + q:25 r:26) s:27) t:28))))
+        (Let ^q)
+        (Let ^r (Orelse (Block (Assign q (Call d 10 n)) 0) 2))
+        (Let ^s)
+        (Orelse (Assign s n) (Call panic))
+        (Let ^t)
+        (Block (If (Call == b~5 true) (Assign t 1) (Block)))
+        (Call + (Call + (Call + q r) s) t))))
   (Let
-    ^once:7
+    ^once
     (Fn
-      (Let ^b:29 Boolean)
+      (Let ^b~6 Boolean)
       Int
       (Block
-        (Let ^u:30)
-        (If b:29 (Block (Assign u:30 1) #void) (Block))
-        (Let ^f:31 (Fn Int (Block u:30)))
-        (Let ^g:32 (Fn Int (Block (Let ^v:33) v:33)))
-        (Call + (Call + (Call + u:30 u:30) (Call f:31)) (Call g:32)))))
-  (Call (Call . console \log) (Call (Call . (Call maybe:3 true) \toString)))
+        (Let ^u)
+        (If b~6 (Block (Assign u 1) #void) (Block))
+        (Let ^f (Fn Int (Block u)))
+        (Let ^g (Fn Int (Block (Let ^v) v)))
+        (Call + (Call + (Call + u u) (Call f)) (Call g)))))
+  (Call (Call . console \log) (Call (Call . (Call maybe true) \toString)))
   (Call (Call . console \log) "after")
   #void)
-error 418..419: a is not initialized along branches
-error 422..423: c is not initialized along branches
-error 511..512: x is not initialized along branches
-error 655..656: z is not initialized along branches
-error 665..666: w is not initialized along branches
-error 669..670: y is not initialized along branches
-error 850..851: q is not initialized along branches
-error 862..863: t is not initialized along branches
-error 1094..1095: v is not initialized along branches
-error 1101..1102: u is not initialized along branches
+error `a`#5: a is not initialized along branches
+error `c`#3: c is not initialized along branches
+error `x`#3: x is not initialized along branches
+error `z`#2: z is not initialized along branches
+error `w`#3: w is not initialized along branches
+error `y`#3: y is not initialized along branches
+error `q`#3: q is not initialized along branches
+error `t`#3: t is not initialized along branches
+error `v`#2: v is not initialized along branches
+error `u`#4: u is not initialized along branches
 Panicked: a is not initialized along branches
 
 === locals assigned on every path, as Kotlin Temper's UseBeforeInit accepts them
@@ -1306,116 +1312,125 @@ if (branches(true) > 0) { x = 1; } else { x = 2; }
 console.log("${x} ${branches(true)} ${loops(true)} ${failing(0)} ${later()} ${throwing(true) orelse 0}");
 --- settled
 (Block
-  (Interface ^Problem:0 Error)
-  (Class ^Oops:1 Problem:0)
+  (Interface ^Problem Error)
+  (Class ^Oops Problem)
   (Let
-    ^d:2
+    ^d
     (Fn
-      (Let ^a:11 Int)
-      (Let ^b:12 Int)
-      (Call throws Int Oops:1)
+      (Let ^a Int)
+      (Let ^b Int)
+      (Call throws Int Oops)
       (Block
-        (If
-          (Call == b:12 0)
-          (Block (Fail (Call new Oops:1)))
-          (Block (Call / a:11 b:12))))))
+        (If (Call == b 0) (Block (Fail (Call new Oops))) (Block (Call / a b))))))
   (Let
-    ^branches:3
+    ^branches
     (Fn
-      (Let ^b:13 Boolean)
+      (Let ^b~2 Boolean)
       Int
       (Block
-        (Let ^x:14)
-        (If b:13 (Block (Assign x:14 1) #void) (Block (Assign x:14 2) #void))
-        (Let ^y:15)
-        (If b:13 (Block (Assign y:15 1) #void) (Block (Return @165 0) #void))
-        (Let ^z:16)
-        (Block (If (Call == b:13 true) (Assign z:16 1) (Assign z:16 2)))
-        (Let ^u:17)
-        (If b:13 (Block (Assign u:17 1) #void) (Block (Call panic) #void))
-        (Call + (Call + (Call + x:14 y:15) z:16) u:17))))
-  (Let
-    ^throwing:4
-    (Fn
-      (Let ^b:18 Boolean)
-      (Call throws Int Oops:1)
-      (Block
-        (Let ^v:19)
+        (Let ^x)
+        (If b~2 (Block (Assign x 1) #void) (Block (Assign x 2) #void))
+        (Let ^y)
         (If
-          b:18
-          (Block (Assign v:19 1) #void)
-          (Block (Fail (Call new Oops:1)) #void))
-        v:19)))
+          b~2
+          (Block (Assign y 1) #void)
+          (Block (Return @`let branches(b: Boolean)… y + z + u\n}` 0) #void))
+        (Let ^z)
+        (Block (If (Call == b~2 true) (Assign z 1) (Assign z 2)))
+        (Let ^u)
+        (If b~2 (Block (Assign u 1) #void) (Block (Call panic) #void))
+        (Call + (Call + (Call + x y) z) u))))
   (Let
-    ^loops:5
+    ^throwing
     (Fn
-      (Let ^b:20 Boolean)
+      (Let ^b~3 Boolean)
+      (Call throws Int Oops)
+      (Block
+        (Let ^v)
+        (If b~3 (Block (Assign v 1) #void) (Block (Fail (Call new Oops)) #void))
+        v)))
+  (Let
+    ^loops
+    (Fn
+      (Let ^b~4 Boolean)
       Int
       (Block
-        (Let ^x:21)
+        (Let ^x~2)
         (Loop
-          (Block (Assign x:21 3) #void)
-          (If (Call < x:21 2) (Block) (Break @565)))
-        (Var ^w:22)
-        (Loop (If true (Block (Assign w:22 1) (Break @605) #void) (Break @605)))
-        (Var ^n:23)
+          (Block (Assign x~2 3) #void)
+          (If (Call < x~2 2) (Block) (Break @`do { x = 3; } while (x < 2)`)))
+        (Var ^w)
+        (Loop
+          (If
+            true
+            (Block (Assign w 1) (Break @`while (true) { w = 1; break; }`) #void)
+            (Break @`while (true) { w = 1; break; }`)))
+        (Var ^n)
         (Block
           (Loop
-            (Block (If b:20 (Block (Assign n:23 1) (Break @647) #void) (Block)))))
-        (Let ^k:24)
+            (Block
+              (If
+                b~4
+                (Block
+                  (Assign n 1)
+                  (Break @`for (;;) { if (b) { n = 1; break; } }`)
+                  #void)
+                (Block)))))
+        (Let ^k)
         (Block
-          (Var ^i:25 0)
+          (Var ^i 0)
           (Loop
             (If
-              (Call < i:25 3)
+              (Call < i 3)
               (Block
-                (If (Call == i:25 1) (Block (Continue @696) #void) (Block)))
-              (Break @696))
-            (Assign i:25 (Call + i:25 1))))
-        (Assign k:24 4)
-        (Call + (Call + (Call + x:21 w:22) n:23) k:24))))
+                (If
+                  (Call == i 1)
+                  (Block
+                    (Continue @`for (var i = 0; i < 3; i…tinue; }\n  }`)
+                    #void)
+                  (Block)))
+              (Break @`for (var i = 0; i < 3; i…tinue; }\n  }`))
+            (Assign i (Call + i 1))))
+        (Assign k 4)
+        (Call + (Call + (Call + x~2 w) n) k))))
   (Let
-    ^failing:6
+    ^failing
     (Fn
-      (Let ^n:26 Int)
+      (Let ^n~2 Int)
       Int
       (Block
-        (Let ^q:27)
+        (Let ^q)
         (Orelse
-          (Block (Assign q:27 (Call d:2 10 n:26)) #void)
-          (Block (Assign q:27 2) #void))
-        (Let ^r:28)
-        (Orelse (Block (Assign r:28 (Call d:2 4 2)) #void) (Call panic))
-        (Call + q:27 r:28))))
+          (Block (Assign q (Call d 10 n~2)) #void)
+          (Block (Assign q 2) #void))
+        (Let ^r)
+        (Orelse (Block (Assign r (Call d 4 2)) #void) (Call panic))
+        (Call + q r))))
   (Let
-    ^later:7
+    ^later
     (Fn
       Int
-      (Block
-        (Let ^x:29)
-        (Let ^f:30 (Fn Int (Block x:29)))
-        (Assign x:29 1)
-        (Call f:30))))
-  (Let ^x:8)
+      (Block (Let ^x~3) (Let ^f (Fn Int (Block x~3))) (Assign x~3 1) (Call f))))
+  (Let ^x~4)
   (If
-    (Call > (Call branches:3 true) 0)
-    (Block (Assign x:8 1) #void)
-    (Block (Assign x:8 2) #void))
+    (Call > (Call branches true) 0)
+    (Block (Assign x~4 1) #void)
+    (Block (Assign x~4 2) #void))
   (Call
     (Call . console \log)
     (Call
       cat
-      x:8
+      x~4
       " "
-      (Call branches:3 true)
+      (Call branches true)
       " "
-      (Call loops:5 true)
+      (Call loops true)
       " "
-      (Call failing:6 0)
+      (Call failing 0)
       " "
-      (Call later:7)
+      (Call later)
       " "
-      (Orelse (Call throwing:4 true) 0)))
+      (Orelse (Call throwing true) 0)))
   #void)
 log 1 4 9 4 1 1
 
@@ -1489,151 +1504,149 @@ console.log("${assigned(true)} ${assignedInt(true)} ${narrowed("n")} ${narrowedB
 console.log("${endsInt(true)} ${orElseInt("4")} ${coalesced("c")} ${whenInt(1)} ${inLoop(2)}");
 --- settled
 (Block
-  (Interface ^Problem:0 Error)
-  (Class ^Oops:1 Problem:0)
-  (Let ^stop:2 (Fn (Call <> Never Void) (Block (Call panic))))
-  (Let ^stopInt:3 (Fn (Call <> Never Int) (Block (Call panic))))
-  (Let ^stopStr:4 (Fn (Call <> Never String) (Block (Call panic))))
+  (Interface ^Problem Error)
+  (Class ^Oops Problem)
+  (Let ^stop (Fn (Call <> Never Void) (Block (Call panic))))
+  (Let ^stopInt (Fn (Call <> Never Int) (Block (Call panic))))
+  (Let ^stopStr (Fn (Call <> Never String) (Block (Call panic))))
   (Let
-    ^p:5
+    ^p
     (Fn
-      (Let ^s:24 String)
-      (Call throws Int Oops:1)
-      (Block (Orelse (Call (Call . s:24 \toInt32)) (Fail (Call new Oops:1))))))
-  (Let ^plain:6 (Fn Void (Block)))
+      (Let ^s String)
+      (Call throws Int Oops)
+      (Block (Orelse (Call (Call . s \toInt32)) (Fail (Call new Oops))))))
+  (Let ^plain (Fn Void (Block)))
   (Let
-    ^assigned:7
+    ^assigned
     (Fn
-      (Let ^b:25 Boolean)
+      (Let ^b Boolean)
+      Int
+      (Block (Let ^x Int) (If b (Block (Assign x 1)) (Block (Call stop))) x)))
+  (Let
+    ^assignedInt
+    (Fn
+      (Let ^b~2 Boolean)
       Int
       (Block
-        (Let ^x:26 Int)
-        (If b:25 (Block (Assign x:26 1)) (Block (Call stop:2)))
-        x:26)))
+        (Let ^x~2 Int)
+        (If b~2 (Block (Assign x~2 1)) (Block (Call stopInt)))
+        x~2)))
   (Let
-    ^assignedInt:8
+    ^unassigned
     (Fn
-      (Let ^b:27 Boolean)
+      (Let ^b~3 Boolean)
       Int
       (Block
-        (Let ^x:28 Int)
-        (If b:27 (Block (Assign x:28 1)) (Block (Call stopInt:3)))
-        x:28)))
+        (Let ^x~3 Int)
+        (If b~3 (Block (Assign x~3 1)) (Block (Call plain)))
+        x~3)))
   (Let
-    ^unassigned:9
+    ^narrowed
     (Fn
-      (Let ^b:29 Boolean)
-      Int
-      (Block
-        (Let ^x:30 Int)
-        (If b:29 (Block (Assign x:30 1)) (Block (Call plain:6)))
-        x:30)))
-  (Let
-    ^narrowed:10
-    (Fn
-      (Let ^s:31 (Call ? String))
+      (Let ^s~2 (Call ? String))
       String
       (Block
-        (If (Call == s:31 null) (Block (Call stop:2)) (Block))
-        (Let ^t:32 String s:31)
-        t:32)))
+        (If (Call == s~2 null) (Block (Call stop)) (Block))
+        (Let ^t String s~2)
+        t)))
   (Let
-    ^narrowedByPanic:11
+    ^narrowedByPanic
     (Fn
-      (Let ^s:33 (Call ? String))
+      (Let ^s~3 (Call ? String))
       String
-      (Block (If (Call == s:33 null) (Block (Call panic)) (Block)) s:33)))
+      (Block (If (Call == s~3 null) (Block (Call panic)) (Block)) s~3)))
   (Let
-    ^endsInt:12
+    ^endsInt
     (Fn
-      (Let ^b:34 Boolean)
-      Int
-      (Block (If b:34 (Block (Return @1274 1)) (Block)) (Call stopInt:3))))
-  (Let
-    ^orElseInt:13
-    (Fn
-      (Let ^s:35 String)
-      Int
-      (Block (Orelse (Call p:5 s:35) (Call stopInt:3)))))
-  (Let
-    ^coalesced:14
-    (Fn
-      (Let ^s:36 (Call ? String))
-      String
-      (Block (Block (If (Call == s:36 #null) (Call stopStr:4) s:36)))))
-  (Let
-    ^whenInt:15
-    (Fn
-      (Let ^n:37 Int)
-      Int
-      (Block (Block (If (Call == n:37 1) 2 (Call stopInt:3))))))
-  (Let ^after:16 (Fn Int (Block (Call stop:2) 5)))
-  (Let
-    ^inLoop:17
-    (Fn
-      (Let ^n:38 Int)
+      (Let ^b~4 Boolean)
       Int
       (Block
-        (Var ^i:39 0)
+        (If
+          b~4
+          (Block (Return @`let endsInt(b: Boolean):… stopInt()\n}` 1))
+          (Block))
+        (Call stopInt))))
+  (Let
+    ^orElseInt
+    (Fn (Let ^s~4 String) Int (Block (Orelse (Call p s~4) (Call stopInt)))))
+  (Let
+    ^coalesced
+    (Fn
+      (Let ^s~5 (Call ? String))
+      String
+      (Block (Block (If (Call == s~5 #null) (Call stopStr) s~5)))))
+  (Let
+    ^whenInt
+    (Fn (Let ^n Int) Int (Block (Block (If (Call == n 1) 2 (Call stopInt))))))
+  (Let ^after (Fn Int (Block (Call stop) 5)))
+  (Let
+    ^inLoop
+    (Fn
+      (Let ^n~2 Int)
+      Int
+      (Block
+        (Var ^i 0)
         (Loop
           (If
-            (Call < i:39 n:38)
+            (Call < i n~2)
             (Block
-              (If (Call > i:39 3) (Block (Call stop:2)) (Block))
-              (Assign i:39 (Call + i:39 1))
+              (If (Call > i 3) (Block (Call stop)) (Block))
+              (Assign i (Call + i 1))
               #void)
-            (Break @1594)))
-        i:39)))
+            (Break @`while (i < n) {\n    if (… i += 1;\n  }`)))
+        i)))
   (Let
-    ^endsVoid:18
+    ^endsVoid
     (Fn
-      (Let ^b:40 Boolean)
+      (Let ^b~5 Boolean)
       Int
-      (Block (If b:40 (Block (Return @1658 1)) (Block)) (Call stop:2))))
+      (Block
+        (If
+          b~5
+          (Block (Return @`let endsVoid(b: Boolean)…}\n  stop()\n}` 1))
+          (Block))
+        (Call stop))))
   (Let
-    ^orElseVoid:19
-    (Fn (Let ^s:41 String) Int (Block (Orelse (Call p:5 s:41) (Call stop:2)))))
+    ^orElseVoid
+    (Fn (Let ^s~6 String) Int (Block (Orelse (Call p s~6) (Call stop)))))
   (Let
-    ^coalescedVoid:20
+    ^coalescedVoid
     (Fn
-      (Let ^s:42 (Call ? String))
+      (Let ^s~7 (Call ? String))
       String
-      (Block (Block (If (Call == s:42 #null) (Call stop:2) s:42)))))
+      (Block (Block (If (Call == s~7 #null) (Call stop) s~7)))))
   (Let
-    ^whenVoid:21
-    (Fn
-      (Let ^n:43 Int)
-      Int
-      (Block (Block (If (Call == n:43 1) 2 (Call stop:2))))))
+    ^whenVoid
+    (Fn (Let ^n~3 Int) Int (Block (Block (If (Call == n~3 1) 2 (Call stop))))))
   (Call
     (Call . console \log)
     (Call
       cat
-      (Call assigned:7 true)
+      (Call assigned true)
       " "
-      (Call assignedInt:8 true)
+      (Call assignedInt true)
       " "
-      (Call narrowed:10 "n")
+      (Call narrowed "n")
       " "
-      (Call narrowedByPanic:11 "p")))
+      (Call narrowedByPanic "p")))
   (Call
     (Call . console \log)
     (Call
       cat
-      (Call endsInt:12 true)
+      (Call endsInt true)
       " "
-      (Call orElseInt:13 "4")
+      (Call orElseInt "4")
       " "
-      (Call coalesced:14 "c")
+      (Call coalesced "c")
       " "
-      (Call whenInt:15 1)
+      (Call whenInt 1)
       " "
-      (Call inLoop:17 2)))
+      (Call inLoop 2)))
   #void)
-error 1714..1720: Cannot assign to Int32 from Void
-error 1768..1774: Cannot assign to Int32 from Void
-error 1822..1828: Cannot assign to String from Void
-error 1886..1892: Cannot assign to Int32 from Void
-error 1103..1104: x is not initialized along branches
+error `stop()`#6: Cannot assign to Int32 from Void
+error `stop()`#7: Cannot assign to Int32 from Void
+error `stop()`#8: Cannot assign to String from Void
+error `stop()`#9: Cannot assign to Int32 from Void
+error `x`#9: x is not initialized along branches
 log 1 1 n p
 log 1 4 c 2 2

@@ -1409,6 +1409,16 @@ call `toList` on it and retain that value instead.
 
 Usually, don't return type `Listed`. It's usually best to return type `List`.
 
+Walks, which call back on each item (`map`, `filter`, `reduce`,
+`reduceFrom`, `reduceFromIndex`, and `join`), read item 0, 1, 2, …
+while the index is less than the length at that moment: a callback
+that changes the `ListBuilder` it walks sees its changes as they
+happen, so an item it adds is walked, one it removes isn't, and none
+throws. One it removes before the index moves the rest down, so the
+next item is passed by, and a callback that always adds walks forever.
+`List.forEach`, so `for … of`, walks only a `List`, which nothing
+changes.
+
 *Listed* `<`[*T*](#listedt)`>` `extends` [*AnyValue*](#interface-anyvalue)
 
 ### typeFormals
@@ -1576,6 +1586,41 @@ A *Map* is a read-only key-value collection.
 
 Preserves entry order when accessed from Temper code.
 
+#### `Map.forEach`
+
+`:` `fn<`*E*`>(`[*Map*](#class-map)&lt;[*K*](#mapk), [*V*](#mapv)&gt;, `fn(`[*K*](#mapk), [*V*](#mapv)`):` [*Void*](#class-void) `throws` *E*`):` [*Void*](#class-void) `throws` *E*
+
+An [instance extension](builtins.md#extension-decorator), core's `mappedForEach`, as a class's methods can't be generic over what their callbacks fail with.
+
+Calls the provided binary function func on each key and value, in
+order, for the side effect, and fails as it does, if it may. Walks such as this one are a `Map`'s alone,
+which nothing changes; walk a `MapBuilder` as its `toList()` gives it,
+which needs no hashing and gives `Pair`s, or as its `toMap()` does.
+
+This method is more likely to change or be removed before Temper 1.0 than most
+
+#### `Map.toListWith`
+
+`:` `fn<`*T*, *E*`>(`[*Map*](#class-map)&lt;[*K*](#mapk), [*V*](#mapv)&gt;, `fn(`[*K*](#mapk), [*V*](#mapv)`):` *T* `throws` *E*`):` [*List*](#class-list)&lt;*T*&gt; `throws` *E*
+
+An [instance extension](builtins.md#extension-decorator), core's `mappedToListWith`.
+
+Similar to [`Map.toListBuilderWith`](#maptolistbuilderwith).
+
+Calls [func] on each key and value in the [*Map*](#class-map), and
+fails as it does, if it may.
+
+#### `Map.toListBuilderWith`
+
+`:` `fn<`*T*, *E*`>(`[*Map*](#class-map)&lt;[*K*](#mapk), [*V*](#mapv)&gt;, `fn(`[*K*](#mapk), [*V*](#mapv)`):` *T* `throws` *E*`):` [*ListBuilder*](#class-listbuilder)&lt;*T*&gt; `throws` *E*
+
+An [instance extension](builtins.md#extension-decorator), core's `mappedToListBuilderWith`.
+
+Returns a [*ListBuilder*](#class-listbuilder)<*T*>.
+
+Calls [func] on each key and value in the [*Map*](#class-map), and
+fails as it does, if it may.
+
 ## *class MapBuilder*
 
 A *MapBuilder* is a read-write key-value collection for building `Map`
@@ -1710,39 +1755,6 @@ for each key and value in the [*Mapped*](#interface-mapped).
 Constructs a [Pair](#class-pair)<[`Mapped.<K>`](#mappedk), [`Mapped.<V>`](#mappedv)>
 for each key and value in the [*Mapped*](#interface-mapped).
 
-#### `Mapped.toListWith`
-
-`:` `fn<`*T*, *E*`>(`[*Mapped*](#interface-mapped)&lt;[*K*](#mappedk), [*V*](#mappedv)&gt;, `fn(`[*K*](#mappedk), [*V*](#mappedv)`):` *T* `throws` *E*`):` [*List*](#class-list)&lt;*T*&gt; `throws` *E*
-
-An [instance extension](builtins.md#extension-decorator), core's `mappedToListWith`, as an interface's methods can't be generic.
-
-Similar to [`Mapped.toListBuilderWith`](#mappedtolistbuilderwith).
-
-Calls [func] on each key and value in the [*Mapped*](#interface-mapped), and
-fails as it does, if it may.
-
-#### `Mapped.toListBuilderWith`
-
-`:` `fn<`*T*, *E*`>(`[*Mapped*](#interface-mapped)&lt;[*K*](#mappedk), [*V*](#mappedv)&gt;, `fn(`[*K*](#mappedk), [*V*](#mappedv)`):` *T* `throws` *E*`):` [*ListBuilder*](#class-listbuilder)&lt;*T*&gt; `throws` *E*
-
-An [instance extension](builtins.md#extension-decorator), core's `mappedToListBuilderWith`, as an interface's methods can't be generic.
-
-Returns a [*ListBuilder*](#class-listbuilder)<*T*>.
-
-Calls [func] on each key and value in the [*Mapped*](#interface-mapped), and
-fails as it does, if it may.
-
-#### `Mapped.forEach`
-
-`:` `fn<`*E*`>(`[*Mapped*](#interface-mapped)&lt;[*K*](#mappedk), [*V*](#mappedv)&gt;, `fn(`[*K*](#mappedk), [*V*](#mappedv)`):` [*Void*](#class-void) `throws` *E*`):` [*Void*](#class-void) `throws` *E*
-
-An [instance extension](builtins.md#extension-decorator), core's `mappedForEach`, as an interface's methods can't be generic.
-
-Calls the provided binary function func on each key and value for the side effect,
-and fails as it does, if it may.
-
-This method is more likely to change or be removed before Temper 1.0 than most
-
 ## *interface CoreError*
 
 `sealed interface CoreError extends Error`
@@ -1866,16 +1878,14 @@ in std: see [`std/collections`](../std/collections.md).
 
 ## Function Types
 
-The keyword `fn` is used to denote function values and types.
-
-| Example | Means |
-| ------- | ----- |
-| `fn (): Void` | Type for a function that takes no arguments and returns no value |
-| `fn (Int): Int` | Type for a function that takes one integer and returns an integer |
-| `fn<T> (T): List<T>` | Type for a generic function with a type parameter `<T>` |
-| `fn (...Int): Boolean` | Type for a function that takes any number of integers |
-
-Source: [*Types.kt*](https://github.com/temperlang/temper/blob/kotlin-final/fundamentals/src/commonMain/kotlin/lang/temper/type/Types.kt), in Temper's previous compiler.
+The keyword `fn` denotes function values, as `fn (x: Int): Int { x + 1 }`.
+Function types are named: each is a
+[functional interface](#functional-interface), as core's `Mapper<Int,
+Int>` for a function that takes an *Int* and returns an *Int*. A bare
+function type, as `fn (Int): Int`, is an error: name it with core's
+`@fun` interface or your own. A function literal or a function's name
+takes the interface its place wants, as `let f: Mapper<Int, Int> = fn
+(x) { x + 1 };`, and one where no interface is wanted is an error.
 
 ## *interface Function*
 
@@ -1995,13 +2005,34 @@ interface InterfaceName<
 
 Functional interfaces, aka `@fun` interfaces, have the following restrictions:
 
+- Only an interface may be `@fun`, not a class.
 - Their only allowed supertype is [type/AnyValue].
-- They may declare only one method, named *apply*.
+- They may declare only one method, named *apply*, which is abstract
+  (no body) and has no optional parameters.
 - The interface may declare type parameters but the method may not.
 - They may not declare properties, getters, setters, or statics.
   This includes members implicitly added by macros like `@json`.
 - A functional interface may not be used with runtime type operators:
-  [builtin/is] or [builtin/as].
+  [builtin/is] or [builtin/as], nor a `when` branch's `is`. Its values
+  are still *AnyValue*s, but none gets one back from an *AnyValue*.
+- Its values have no member but *apply*: no `toString`, so `"${p}"` is
+  an error too, and no `==`.
+- No class or interface may extend one.
+
+A function literal, or a reference to a declared function or method,
+takes the functional interface its place wants, if it fits *apply*:
+each parameter takes at least what *apply*'s does, the result is at
+most what *apply*'s is, and it may fail only if *apply* may. Two
+functional interfaces are different types even where their methods
+match, so `Check(p)` converts a `Pred` value `p` to a `Check`, as it
+does any function value that fits `Check`'s *apply*; `new Check(p)` is
+an error.
+
+Core names the roles its callbacks play, so its members take
+`Mapper<T, R>`, `Predicate<T>`, `Comparator<T>`, `Accumulator<A, T>`,
+`Consumer<T>`, `Supplier<T>`, `EntryMapper<K, V, R>`, and
+`EntryConsumer<K, V>`; `ls.filter { x => x > 0 }` passes a
+`Predicate<Int>`.
 
 > [!NOTE]
 > These restrictions allow translating functional interface types to
@@ -2245,7 +2276,7 @@ a panic does, and so does a generator's `next()`, which wraps only what
 its body declares in a [*BrokenGenerator*](#class-brokengenerator).
 Handlers act only on types known where they're written: one of
 an error parameter in generic code, as `f() catch (e) { … }` in
-`retry<E>(f: fn (): Int throws E)`, is an error for now ("Can't handle
+`retry<E>(f: Supplier<Int, E>)`, is an error for now ("Can't handle
 generic error type E yet"), as hosts that erase `E` can't check it;
 generic code declares `throws E` and lets it pass. On each host, *Error* is its common error type, which each library's roots
 extend, with no marker of Temper's:
@@ -2401,7 +2432,7 @@ and parameters.  *NominalTypes* include all these:
 Boolean         // A builtin type
 List<T?>        // A parameterized type
 C               // A nominal type, assuming a definition like `class C` is in scope.
-fn (Int): Int   // A type for functions that take an Int and return an Int
+Mapper<Int, Int> // A @fun interface's type, for functions that take an Int and return an Int
 // ⏸️
 ```
 
@@ -2415,7 +2446,7 @@ Static types have more nuance than type tags.
 | `C`          | `C`          |
 | `Boolean`    | `Boolean`    |
 | `List<Int>`  | `List`       |
-| `fn(): Void` | `Function`   |
+| `Mapper<Int, Int>` | `Function` |
 
 As you can see, all function values have the same type tag, *Function*, and a generic class's
 corresponding type tag has the type parameters erased.

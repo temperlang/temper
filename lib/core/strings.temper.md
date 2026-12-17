@@ -282,7 +282,7 @@ multi-line strings with interpolation, use triple-quotes: `"""` for multi-line s
        * ```
        */
       @connected
-      public forEach<E>(@inlineUnrealizedGoal let body: fn (Int): Void throws E): Void throws E {
+      public forEach<E>(@inlineUnrealizedGoal let body: Consumer<Int, E>): Void throws E {
         for (var index = String.begin; this.hasIndex(index); index = this.next(index)) {
           let codePoint: Int = this[index];
           try body(codePoint);

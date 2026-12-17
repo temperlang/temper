@@ -1,33 +1,36 @@
 tmpl 1 model 1 library `reduce-empty` 0.0.0
 
-uses `temper-core`#2 0.0.0-alpha.0.0 {
-  interface Listed#3<T#4> {}
-  connected fn listedReduce#6<T#7, E#8 extends Error#9>(listed: Listed#3<T#7>, accumulate: fn (T#7, T#7): T#7 throws E#8): T#7 throws E#8;
-  interface Error#9 {}
-  interface Console#13 {
-    connected method log#14(message: String): Void;
+uses `temper-core` 0.0.0-alpha.0.0 {
+  interface Listed<T> {}
+  connected fn listedReduce<T~2, E extends Error>(listed: Listed<T~2>, accumulate: Accumulator<T~2, T~2, E>): T~2 throws E;
+  interface Error {}
+  fun interface Accumulator<A, T~3, E~2 extends Error> {
+    method apply(accumulated: A, item: T~3): A throws E~2;
   }
-  class Int32#16 {
-    connected method toString#17(radix?: Int32): String;
+  interface Console {
+    connected method log(message: String): Void;
   }
-  class List#18<T#19> extends Listed#3<T#19> {}
-  connected fn getConsole#20(name?: String): Console#13;
+  class Int32 {
+    connected method toString(radix?: Int32): String;
+  }
+  class List<T~4> extends Listed<T~4> {}
+  connected fn getConsole(name?: String): Console;
 }
 
-module `reduce-empty`#0 {
-  let ~console#15: Console#13;
+module `reduce-empty` {
+  let ~console: Console;
 
-  fn sum#1(values#5: Listed#3<Int32>): Int32 {
-    return listedReduce#6<Int32, Never<Error#9>>(values#5, (fn ~fn#10(a#11: Int32, b#12: Int32): Int32 {
-      return %Int32.add(a#11, b#12);
-    }): fn (Int32, Int32): Int32);
+  fn sum(values: Listed<Int32>): Int32 {
+    return listedReduce<Int32, Never<Error>>(values, (fn ~fn(a: Int32, b: Int32): Int32 {
+      return %Int32.add(a, b);
+    }): Accumulator<Int32, Int32, Never<Error>>);
   }
 
   init {
-    init ~console#15 = getConsole#20(omitted);
-    ~console#15.log#14(sum#1((upcast((list(1, 2, 3)): List#18<Int32>)): Listed#3<Int32>).toString#17(omitted));
-    ~console#15.log#14("before");
-    ~console#15.log#14(sum#1((upcast((list()): List#18<Int32>)): Listed#3<Int32>).toString#17(omitted));
-    ~console#15.log#14("not reached");
+    init ~console = getConsole(omitted);
+    ~console.log(sum((upcast((list(1, 2, 3)): List<Int32>)): Listed<Int32>).toString(omitted));
+    ~console.log("before");
+    ~console.log(sum((upcast((list()): List<Int32>)): Listed<Int32>).toString(omitted));
+    ~console.log("not reached");
   }
 }

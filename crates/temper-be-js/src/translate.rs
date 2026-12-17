@@ -90,6 +90,12 @@ pub struct Translator<'a> {
     /// The `doAwait` parameters of the generators being translated,
     /// innermost last, which an `await` yields a call of.
     awaiters: Vec<String>,
+    /// Inside a `function` declaration in a method, which has a `this`
+    /// of its own, the `const` at the top of the method that holds the
+    /// method's: `const self = this;`.
+    receiver: Option<String>,
+    /// Whether the member being written needs that `const`.
+    needs_receiver: bool,
     /// The `let`s holding the static fields of the class being written,
     /// which go before it.
     static_lets: Vec<Stmt>,
@@ -176,6 +182,8 @@ impl<'a> Translator<'a> {
             host: None,
             uses_host: false,
             awaiters: Vec::new(),
+            receiver: None,
+            needs_receiver: false,
             static_lets: Vec::new(),
             type_args: HashMap::new(),
         }
@@ -191,12 +199,29 @@ impl<'a> Translator<'a> {
 
     /// `name`, imported from where `decl` is, if that's another module.
     fn import_as(&mut self, decl: DeclId, name: String) -> String {
+        if let Some(specifier) = self.specifier(decl) {
+            self.from.entry(specifier).or_default().insert(name.clone());
+        }
+        name
+    }
+
+    /// A type that's only JSDoc's, as a `@fun` interface's `@callback`:
+    /// its name, from `import("…")` if it's another module's.
+    fn type_ref(&mut self, decl: DeclId) -> String {
+        let name = self.name(decl);
+        match self.specifier(decl) {
+            Some(specifier) => format!("import({}).{name}", temper_tmpl::json_string(&specifier)),
+            None => name,
+        }
+    }
+
+    /// Where another module's declaration is imported from; `None` for
+    /// this module's, or one without a module.
+    fn specifier(&self, decl: DeclId) -> Option<String> {
         let p = self.p;
-        let Some(module) = home(p, decl) else {
-            return name;
-        };
+        let module = home(p, decl)?;
         if self.is_here(decl) {
-            return name;
+            return None;
         }
         let d = p.decls.get(module);
         let specifier = if d.kind == DeclKind::Library {
@@ -216,8 +241,7 @@ impl<'a> Translator<'a> {
             };
             relative(&self.dir, &file)
         };
-        self.from.entry(specifier).or_default().insert(name.clone());
-        name
+        Some(specifier)
     }
 
     /// Whether a module-level declaration is this file's own: its module's,
@@ -278,13 +302,16 @@ impl<'a> Translator<'a> {
     }
 
     /// A declaration's JSDoc `@type`, where its value says too little of
-    /// it: `null` alone, or `[]` or `new Map()` of their type arguments.
+    /// it: `null` alone, `[]` or `new Map()` of their type arguments, and
+    /// a function literal of its parameters' types ([`Self::holds_literal`]).
     fn decl_ty(&mut self, ty: TypeId, value: NodeId) -> R<Option<String>> {
         let null = matches!(self.p.nodes.get(value), Node::Null {});
-        Ok(match null || self.has_args(ty) {
-            true => Some(self.ty(ty)?),
-            false => None,
-        })
+        Ok(
+            match null || self.has_args(ty) || self.holds_literal(value) {
+                true => Some(self.ty(ty)?),
+                false => None,
+            },
+        )
     }
 
     /// Whether a type has type arguments, which a declaration's JSDoc
@@ -293,6 +320,18 @@ impl<'a> Translator<'a> {
         match self.p.types.get(ty) {
             TypeData::Nominal { args, .. } => !self.p.types.list(args).is_empty(),
             TypeData::Nullable(inner) => self.has_args(inner),
+            _ => false,
+        }
+    }
+
+    /// Whether a value is a function literal, or may be one as an `if`'s
+    /// branch, whose parameters have no types but its declaration's,
+    /// which TypeScript needs.
+    fn holds_literal(&self, value: NodeId) -> bool {
+        match self.p.nodes.get(value) {
+            Node::FunctionLiteral { .. } => true,
+            Node::IfValue { then, els, .. } => self.holds_literal(then) || self.holds_literal(els),
+            Node::ToFun { value } | Node::FromFun { value } => self.holds_literal(value),
             _ => false,
         }
     }
@@ -334,10 +373,17 @@ impl<'a> Translator<'a> {
 
     /// A list as a runtime helper takes it: cast to a mutable array
     /// where it's a read-only `List` or `Listed`, as the helpers'
-    /// declarations want, though they don't change it.
+    /// declarations want, though they don't change it; through `unknown`
+    /// for a type parameter's value upcast to its bound, which TypeScript
+    /// won't cast directly.
     pub(crate) fn list_arg(&mut self, id: NodeId) -> R<Expr> {
         let ty = self.p.nodes.ty(id);
-        let e = self.expr(id)?;
+        let mut e = self.expr(id)?;
+        if let Node::Upcast { value } = self.p.nodes.get(id) {
+            if let TypeData::TypeParam { .. } = self.p.types.get(self.p.nodes.ty(value)) {
+                e = Expr::Cast("unknown".into(), Box::new(e));
+            }
+        }
         Ok(match self.p.types.get(ty) {
             TypeData::Nominal { decl, args }
                 if matches!(
@@ -418,8 +464,13 @@ impl<'a> Translator<'a> {
                         format!("{name}<{}>", texts.join(", "))
                     }
                 };
+                if self.fun_alias(decl) {
+                    // A `@fun` interface is its `@callback`.
+                    let name = self.type_ref(decl);
+                    return Ok(applied(name));
+                }
                 if self.p.decls.get(decl).facts.contains(Facts::FUN) {
-                    // A `@fun` interface is its function type, as Kotlin's.
+                    // Core's is its function type, as Kotlin's.
                     let Some(sig) = temper_tmpl::analysis::fun_signature(self.p, ty) else {
                         return not_yet("a @fun interface's signature");
                     };
@@ -500,7 +551,7 @@ impl<'a> Translator<'a> {
                 let function = match self.p.types.get(inner) {
                     TypeData::Function { .. } => true,
                     TypeData::Nominal { decl, .. } => {
-                        self.p.decls.get(decl).facts.contains(Facts::FUN)
+                        self.p.decls.get(decl).facts.contains(Facts::FUN) && !self.fun_alias(decl)
                     }
                     _ => false,
                 };
@@ -542,6 +593,14 @@ impl<'a> Translator<'a> {
             texts.push(format!("arg{i}: {}", self.ty(t)?));
         }
         Ok(format!("({}) => {}", texts.join(", "), self.ty(result)?))
+    }
+
+    /// Whether a `@fun` interface is a `@callback` of its module's: all
+    /// but core's, which are their function types.
+    pub(crate) fn fun_alias(&self, decl: DeclId) -> bool {
+        let p = self.p;
+        p.decls.get(decl).facts.contains(Facts::FUN)
+            && !(is_external(p, decl) && library_of(p, decl) == "core")
     }
 
     /// Whether a declaration is exported from its module's
@@ -960,7 +1019,23 @@ impl<'a> Translator<'a> {
         };
         ps.extend(self.throws(decl)?);
         self.begin(item);
-        let mut stmts = self.stmts(body)?;
+        // A method's `function`s that use its `this` read it from one
+        // `const` at the top of its body (a constructor's, after `super()`).
+        let member = self.receiver.is_none();
+        let outer_needs = std::mem::replace(&mut self.needs_receiver, false);
+        let stmts = self.stmts(body);
+        let needs = std::mem::replace(&mut self.needs_receiver, outer_needs);
+        let mut stmts = stmts?;
+        if member && needs {
+            let receiver = Stmt::Decl {
+                export: false,
+                keyword: Keyword::Const,
+                name: self.fresh("self"),
+                ty: None,
+                value: Some(Expr::This),
+            };
+            stmts.insert(0, receiver);
+        }
         // A `return` without a value that ends a function says nothing.
         if result.is_none() && stmts.last().map(Stmt::bare) == Some(&Stmt::Return(None)) {
             stmts.pop();
@@ -1085,6 +1160,13 @@ impl<'a> Translator<'a> {
         named: Option<DeclId>,
     ) -> R<Stmt> {
         let p = self.p;
+        // A `function` has a `this` of its own, so one that uses the
+        // method's reads it from a `const` at the top of the method.
+        let outer_receiver = self.receiver.clone();
+        if outer_receiver.is_none() && uses_this(p, body) {
+            self.needs_receiver = true;
+            self.receiver = Some(self.fresh("self"));
+        }
         let saved = (
             std::mem::take(&mut self.loops),
             std::mem::take(&mut self.labels),
@@ -1093,9 +1175,14 @@ impl<'a> Translator<'a> {
         let (loops, labels) = saved;
         self.loops = loops;
         self.labels = labels;
+        self.receiver = outer_receiver;
         let (params, result, body) = parts?;
-        // A local function's name maps to the local's; a literal's has no
-        // name in the source.
+        // A local function's name maps to the local's, and the function to
+        // its declaration, as its value may be made for it (an adapter for
+        // a reference); a literal's has no name in the source.
+        let span = (named.map(|local| p.decls.get(local).span))
+            .filter(|s| s.is_known())
+            .unwrap_or(p.nodes.span(id));
         let (name, name_span, source_name) = match named {
             Some(local) => (
                 self.name(local),
@@ -1114,7 +1201,7 @@ impl<'a> Translator<'a> {
             result,
             body,
         }
-        .spanned(p.nodes.span(id)))
+        .spanned(span))
     }
 
     /// Parameters' names and types.
@@ -1760,6 +1847,28 @@ impl<'a> Translator<'a> {
         }
     }
 
+    /// A call's arguments ([`Self::args`]), each function literal for a
+    /// parameter of a type parameter's type, as `x` in `keep<T>(x: T)`,
+    /// cast to its interface, which TypeScript takes its parameters'
+    /// types from, as the call's `@template` gives none.
+    fn literal_args_typed(&mut self, callee: DeclId, args: &[NodeId]) -> R<Vec<Expr>> {
+        let p = self.p;
+        let mut out = self.args(args)?;
+        let TypeData::Function { params, .. } = p.types.get(p.decls.get(callee).ty) else {
+            return Ok(out);
+        };
+        let params = p.types.list(params);
+        for (i, (e, &arg)) in out.iter_mut().zip(args).enumerate() {
+            let generic = (params.get(i))
+                .is_some_and(|&t| matches!(p.types.get(t), TypeData::TypeParam { .. }));
+            if generic && self.holds_literal(arg) {
+                let ty = self.ty(p.nodes.ty(arg))?;
+                *e = Expr::Cast(ty, Box::new(std::mem::replace(e, Expr::Undefined)));
+            }
+        }
+        Ok(out)
+    }
+
     /// Arguments: those `Omitted` at the end left out, as Kotlin's, and
     /// any before one given `undefined`, either way the parameter's
     /// default.
@@ -1818,7 +1927,7 @@ impl<'a> Translator<'a> {
                 {
                     return self.connected(callee, args);
                 }
-                let args = self.args(args)?;
+                let args = self.literal_args_typed(callee, args)?;
                 let owner = p.decls.get(callee).owner;
                 if matches!(
                     p.decls.get(owner).kind,
@@ -2043,7 +2152,10 @@ impl<'a> Translator<'a> {
                 self.imports.insert("panic");
                 Expr::name("panic").call(Vec::new())
             }
-            Node::This {} => Expr::This,
+            Node::This {} => match &self.receiver {
+                Some(name) => Expr::name(name),
+                None => Expr::This,
+            },
             // `Object.freeze([…])`, as Kotlin's.
             Node::ListLit { items } => {
                 let items = self.in_order(p.nodes.list(items))?;
@@ -2302,4 +2414,13 @@ pub fn host_path(module: &Module) -> String {
         "" => "_connected.js".to_string(),
         dir => format!("{dir}/_connected.js"),
     }
+}
+
+/// Whether a function's body uses `this`.
+fn uses_this(p: &Program, body: NodeId) -> bool {
+    let mut found = false;
+    temper_tmpl::analysis::walk(p, body, &mut |id| {
+        found |= matches!(p.nodes.get(id), Node::This {});
+    });
+    found
 }

@@ -469,8 +469,9 @@ How they're typed, for now:
   an error type instead, or return `null` where there's simply no value.
 - A function may be generic over what its callbacks fail with, by a
   type parameter after `throws`, bound by *Error* without saying so:
-  `let mapAll<T, R, E>(xs: List<T>, f: fn (T): R throws E): List<R>
-  throws E`. Each call solves `E` from its arguments, a function
+  `let mapAll<T, R, E>(xs: List<T>, f: Mapper<T, R, E>): List<R>
+  throws E`, where core's `@fun` interface `Mapper` passes its `E` to
+  its `apply`'s `throws`. Each call solves `E` from its arguments, a function
   literal's body too, so it fails as its callback does: `mapAll(keys) {
   k => lookup(k) }` may fail with `lookup`'s error type, and
   `mapAll(keys) { k => k.length }` can't fail. Two callbacks of one `E`
@@ -590,15 +591,11 @@ The `extends` clause may be left off entirely if no super-types
 are desired, or multiple super-types may be specified:
 `extends First & Second`.
 
-Unlike in a function type, when a name is specified for a
-block lambda argument, it is the name of the argument,
-not its type.
+When a name is specified for a block lambda argument, it is
+the name of the argument, not its type.
 
 ```temper
-let f: fn (Int): Void;
-//         ⇧⇧⇧ word is a type
-
-let g(myLambda: fn (Int): Void): Void { myLambda(1); }
+let g(myLambda: Consumer<Int>): Void { myLambda(1); }
 
 g { (x): Void =>
   // ⇧ word is an argument name.

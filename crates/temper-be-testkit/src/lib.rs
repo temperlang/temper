@@ -13,6 +13,10 @@
 //! - **To tmpl:** [`program`] settles a case's library and translates it,
 //!   or reads it as tmpl, and validates it, then gives it the case's host
 //!   files and whether it runs under `--no-connected` ([`CONNECTED`]).
+//!   A case whose build reports errors fails, there and on the
+//!   interpreter ([`interpret`]), unless its `allowedErrors` name them
+//!   ([`Case::allowed_errors`]): tempest translates past errors, so
+//!   output and goldens alone could pass with broken code.
 //! - **Goldens:** [`Goldens`] compares output with the files in a
 //!   backend's `tests/goldens/`, and with `UPDATE_SNAPSHOTS=1` writes new
 //!   output there instead. Goldens show Temper's version as a sentinel,
@@ -47,9 +51,10 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
 use std::{env, fs};
 use temper_frontend::interp;
-use temper_frontend::library::Library;
+use temper_frontend::library::{Level, Library};
+use temper_frontend::log::template;
 use temper_frontend::project::{load_imports, source_kind};
-use temper_frontend::settle::settle;
+use temper_frontend::settle::{Settled, settle};
 use temper_frontend::sources::Sources;
 use temper_frontend::to_tmpl::to_tmpl;
 use temper_tmpl::host::{Host, HostFile};
@@ -301,6 +306,9 @@ pub fn without_net(cases: &mut [Case]) {
 ///   `throw` and `panic()`.
 /// - `generics`: generic functions, classes, and interfaces, and core's
 ///   lists, pairs, and maps.
+/// - `generic-references`: generic functions and methods as values,
+///   each specialized to the `@fun` interface its place wants, as hosts'
+///   function values can't be generic.
 /// - `functions`: function values: a closure that assigns what it
 ///   captures, `@fun` interfaces passed and returned, references to
 ///   functions and static methods, core's `map`, `filter`, `join`,
@@ -384,13 +392,14 @@ pub fn without_net(cases: &mut [Case]) {
 ///   `pred`, `signum`, `Float64.near` on NaN and infinities, and
 ///   `reduceFromIndex`.
 /// - `callback-changes`: builders added to and spliced into themselves,
-///   which must stay memory safe and never deadlock, ending with a sort
-///   whose comparison grows its builder, which panics, so the run fails
+///   callbacks that change the builder they walk (growing, shrinking,
+///   clearing, removing before the index, and walking it again), type
+///   parameters' values walked by their bounds' members, and a
+///   generator's step that reassigns the variable holding it, which
+///   must stay memory safe and never deadlock, ending with a sort whose
+///   comparison grows its builder, which panics, so the run fails
 ///   (`expectRunFailure = true`), with the message its ` ```panic `
 ///   block gives ([`check_case`]).
-/// - `callback-walks`: callbacks that change the builder or map they
-///   walk, as some hosts' collections throw their own exceptions there,
-///   which no handler catches.
 pub const PROGRAMS: [&str; 46] = [
     "classes",
     "nullables",
@@ -437,7 +446,7 @@ pub const PROGRAMS: [&str; 46] = [
     "generic-null-checks",
     "core-numbers",
     "callback-changes",
-    "callback-walks",
+    "generic-references",
 ];
 
 /// The shared programs whose run fails, after logging what's expected
@@ -481,7 +490,7 @@ fn libraries_beside(file: &str) -> Vec<(String, PathBuf)> {
 /// fail. Those expected to fail are in `failures` blocks, a line each,
 /// a test's name and text its error's cause contains, after `: `;
 /// text a test's failure mustn't contain is in `absent` blocks, alike.
-pub const AS_TESTS: [&str; 8] = [
+pub const AS_TESTS: [&str; 7] = [
     "reach",
     "test-panics",
     "test-fails",
@@ -489,7 +498,6 @@ pub const AS_TESTS: [&str; 8] = [
     "test-async",
     "host-errors",
     "host-error-tests",
-    "callback-walks",
 ];
 
 /// What only the shared `reach` program's tests reach, by their Temper
@@ -617,6 +625,10 @@ pub struct Case {
     /// For a run that must end in a panic, the panic's message, as its
     /// ` ```panic ` block gives it ([`check_case`]).
     pub panic: Option<String>,
+    /// The templates of the errors its build may report, as its
+    /// metadata's `allowedErrors = setOf(…)` names them
+    /// ([`temper_funtests::allowed_errors`]); any other error fails it.
+    pub allowed_errors: Vec<String>,
 }
 
 impl Case {
@@ -664,6 +676,7 @@ impl Case {
             stderr: Vec::new(),
             stderr_absent: Vec::new(),
             panic: None,
+            allowed_errors: Vec::new(),
         }
     }
 }
@@ -749,6 +762,7 @@ pub fn functional_cases(backend: &str, tests: &[&str]) -> Vec<Case> {
             stderr,
             stderr_absent: temper_funtests::fenced_lines(&main, "stderr-absent", &[backend]),
             panic: test.expected_panic(),
+            allowed_errors: test.allowed_errors(),
         };
         if !case.host_files.is_empty() {
             cases.push(case.clone());
@@ -804,6 +818,7 @@ fn cases_of(backend: &str, programs: &[&str]) -> Vec<Case> {
             };
             let tests = AS_TESTS.contains(&file).then(|| causes("failures"));
             let absent = causes("absent");
+            let allowed_errors = temper_funtests::allowed_errors(&text);
             cases.push(Case {
                 key: key.clone(),
                 library: key,
@@ -824,6 +839,7 @@ fn cases_of(backend: &str, programs: &[&str]) -> Vec<Case> {
                 absent,
                 fails: FAILING.contains(&file) || must_fail,
                 panic: panic.clone(),
+                allowed_errors,
             });
         }
     }
@@ -873,7 +889,7 @@ pub fn program(case: &Case) -> Program {
             return program;
         }
     }
-    let settled = settle(load(case));
+    let settled = settled(case);
     // Shown only if the test fails: what the frontend loaded and said,
     // for failures on a platform you can't run locally.
     if !settled.library.diagnostics.is_empty() {
@@ -970,23 +986,48 @@ pub fn ill_typed(case: &Case) -> bool {
 /// What a case's Temper sources log on tempest's interpreter, as its
 /// failure, if any, and its output.
 pub fn interpret(case: &Case) -> (Option<String>, Vec<String>) {
-    let library = load(case);
-    let run = interp::run(&settle(library), Some(interp::FUEL));
+    let run = interp::run(&settled(case), Some(interp::FUEL));
     (run.failure, run.output)
 }
 
 /// What a case's tests do on tempest's interpreter, as `temper test`
 /// runs them, each alone: the run's failure, if any, and its tests.
 pub fn interpret_tests(case: &Case) -> (Option<String>, TestRun) {
-    let run = interp::run_tests(&settle(load(case)), Some(interp::FUEL));
+    let run = interp::run_tests(&settled(case), Some(interp::FUEL));
     let tests = temper_frontend::library_tests::parse_junit(&run.output);
     (run.failure, tests)
+}
+
+/// A case's library, loaded and settled. Panics if its build reports
+/// errors that its `allowedErrors` don't name, as a build of it would
+/// fail, though tempest translates past them.
+fn settled(case: &Case) -> Settled {
+    let settled = settle(load(case));
+    let library = &settled.library;
+    let errors = (library.diagnostics.iter())
+        .filter(|d| d.level == Level::Error)
+        .map(|d| {
+            let (file, _) = library.locate(d.span.start);
+            let path = &library.files[file.0 as usize].path;
+            (
+                template(&d.message),
+                format!("{path}: {}", d.message.text()),
+            )
+        });
+    let unexpected = temper_funtests::unexpected_errors(&case.allowed_errors, errors);
+    assert!(
+        unexpected.is_empty(),
+        "{}: errors its `allowedErrors` don't name, or names it doesn't need:\n{}",
+        case.key,
+        unexpected.join("\n")
+    );
+    settled
 }
 
 /// A case's library, with the modules it imports, and the other
 /// libraries it may import by name.
 fn load(case: &Case) -> Library {
-    use temper_frontend::project::slashed;
+    use temper_os::path::slashed;
     let mut library = Library::new();
     library.libraries = (case.libraries.iter())
         .map(|(name, root)| (name.clone(), slashed(&root.to_string_lossy())))
@@ -1150,20 +1191,34 @@ pub fn with_stack(test: impl FnOnce() + Send + 'static) {
 }
 
 /// How a backend's work translating a template grows with its parts:
-/// `"${n}x"` repeated 250, 500, and 1,000 times, each library made by
-/// `program` and translated by `translate`, counting the kids lists read
-/// ([`temper_tmpl::kids_read`]) in `translate` alone. Gives the second
-/// doubling's added work over the first's: 2 where the work is linear in
-/// the parts, 4 where it's quadratic, as it was when a pass looked over
-/// each `String.cat`'s whole left side at every level of the chain.
+/// `"${n}x"` repeated 250, 500, and 1,000 times ([`work_growth`]), as it
+/// was quadratic when a pass looked over each `String.cat`'s whole left
+/// side at every level of the chain.
 pub fn template_work_growth(
     program: impl Fn(&Case) -> Program,
     translate: impl Fn(&Program),
 ) -> f64 {
-    let work = |n: usize| {
+    let source = |n: usize| {
         let body = "${n}x".repeat(n);
-        let text = format!("    export let f(n: Int): String {{ \"{body}\" }}\n");
-        let program = program(&Case::inline("joins", "joins.temper.md", text, Vec::new()));
+        format!("    export let f(n: Int): String {{ \"{body}\" }}\n")
+    };
+    work_growth(source, program, translate)
+}
+
+/// How a backend's work translating a library grows with its parts: the
+/// source `source` gives for 250, 500, and 1,000 parts, each library made
+/// by `program` and translated by `translate`, counting the kids lists
+/// read ([`temper_tmpl::kids_read`]) in `translate` alone. Gives the
+/// second doubling's added work over the first's: 2 where the work is
+/// linear in the parts, 4 where it's quadratic.
+pub fn work_growth(
+    source: impl Fn(usize) -> String,
+    program: impl Fn(&Case) -> Program,
+    translate: impl Fn(&Program),
+) -> f64 {
+    let work = |n: usize| {
+        let case = Case::inline("grows", "grows.temper.md", source(n), Vec::new());
+        let program = program(&case);
         let before = temper_tmpl::kids_read();
         translate(&program);
         temper_tmpl::kids_read() - before
@@ -1373,7 +1428,8 @@ impl Goldens {
                 fs::create_dir_all(&self.dir).unwrap();
                 fs::write(&golden, actual).unwrap();
             } else {
-                self.differ.push(format!("{}:\n{actual}", golden.display()));
+                let golden = temper_os::path::slashed_path(&golden);
+                self.differ.push(format!("{golden}:\n{actual}"));
             }
         }
     }
@@ -1424,6 +1480,131 @@ pub fn assert_no_try_forms(
         "try forms where nothing fails:\n{}",
         found.join("\n")
     );
+}
+
+/// Checks that in a backend's goldens (`dir`, as `NAME.EXT`) for
+/// `programs`, no call of a try form of core's member that takes
+/// callbacks (a callee's name that `is_try` accepts, as Rust's
+/// `try_map` or C++'s `tryMap`) has a callback written at the call
+/// (an argument that `written` accepts, given the golden's text): a
+/// function literal or a function's name there that can't fail takes
+/// the member's plain form, a performance guard. A value of a `@fun`
+/// interface with an error parameter, kept in a local, a parameter, a
+/// field, or a list, may take the try form.
+pub fn assert_written_callbacks_plain(
+    dir: &Path,
+    programs: &[&str],
+    ext: &str,
+    is_try: impl Fn(&str) -> bool,
+    written: impl Fn(&str, &str) -> bool,
+) {
+    let mut found = Vec::new();
+    for name in programs {
+        let path = dir.join(format!("{name}.{ext}"));
+        let text = fs::read_to_string(&path).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
+        for (line, callee, args) in try_form_calls(&text, &is_try) {
+            if args.iter().skip(1).any(|a| written(&text, a)) {
+                found.push(format!(
+                    "{name}.{ext}:{line}: {callee}({})",
+                    args.join(", ")
+                ));
+            }
+        }
+    }
+    assert!(
+        found.is_empty(),
+        "try forms of core's members given callbacks written at the call:\n{}",
+        found.join("\n")
+    );
+}
+
+/// The calls in `text` whose callee's name `is_try` accepts, each with
+/// its line, its name, and its arguments at the top level, trimmed: a
+/// turbofish (`::<…>`) between name and `(` is passed over, and so are
+/// string literals. Calls in arguments are found too.
+fn try_form_calls(text: &str, is_try: impl Fn(&str) -> bool) -> Vec<(usize, String, Vec<String>)> {
+    let b = text.as_bytes();
+    let ident = |c: u8| c == b'_' || c.is_ascii_alphanumeric();
+    let mut calls = Vec::new();
+    let mut i = 0;
+    while i < b.len() {
+        if b[i] == b'"' {
+            i = past_string(b, i);
+            continue;
+        }
+        if !ident(b[i]) || (i > 0 && ident(b[i - 1])) {
+            i += 1;
+            continue;
+        }
+        let start = i;
+        while i < b.len() && ident(b[i]) {
+            i += 1;
+        }
+        if !is_try(&text[start..i]) {
+            continue;
+        }
+        let mut open = i;
+        if text[open..].starts_with("::<") {
+            let mut depth = 0;
+            while open < b.len() {
+                match b[open] {
+                    b'<' => depth += 1,
+                    b'>' => depth -= 1,
+                    _ => {}
+                }
+                open += 1;
+                if depth == 0 && b[open - 1] == b'>' {
+                    break;
+                }
+            }
+        }
+        if b.get(open) != Some(&b'(') {
+            continue;
+        }
+        let line = text[..start].matches('\n').count() + 1;
+        calls.push((line, text[start..i].to_string(), top_args(text, open)));
+    }
+    calls
+}
+
+/// Where a string literal starting at `at` ends, past its closing quote.
+fn past_string(b: &[u8], at: usize) -> usize {
+    let mut i = at + 1;
+    while i < b.len() && b[i] != b'"' {
+        i += if b[i] == b'\\' { 2 } else { 1 };
+    }
+    i + 1
+}
+
+/// The arguments, trimmed, of a call whose `(` is at `open`, split at
+/// commas outside brackets and strings.
+fn top_args(text: &str, open: usize) -> Vec<String> {
+    let b = text.as_bytes();
+    let (mut args, mut depth, mut from, mut i) = (Vec::new(), 0, open + 1, open);
+    while i < b.len() {
+        match b[i] {
+            b'"' => {
+                i = past_string(b, i);
+                continue;
+            }
+            b'(' | b'[' | b'{' => depth += 1,
+            b')' | b']' | b'}' => {
+                depth -= 1;
+                if depth == 0 {
+                    args.push(text[from..i].trim().to_string());
+                    break;
+                }
+            }
+            b',' if depth == 1 => {
+                args.push(text[from..i].trim().to_string());
+                from = i + 1;
+            }
+            _ => {}
+        }
+        i += 1;
+    }
+    args.retain(|a| !a.is_empty());
+    args
 }
 
 /// Whether checkers are required (`TEMPER_REQUIRE_CHECKERS`, as in CI),

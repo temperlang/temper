@@ -38,6 +38,7 @@ void ownFailureWins(std::shared_ptr<temper_std::Test> const & test);
 #include <temper-core/int.hpp>
 #include <temper-core/generator.hpp>
 #include <temper-core/promise.hpp>
+#include <temper-core/expected.hpp>
 #include <cstdint>
 #include <string>
 #include <vector>
@@ -62,7 +63,7 @@ void failsInAnAsyncBlock(std::shared_ptr<temper_std::Test> const & test) {
       *caseIndex = -1;
       switch (caseIndexLocal) {
         case 0:
-          test->assert_(core::Int::add(1, 1) == 3, []() -> core::Str { return TEMPER_STR("failed in async"); });
+          test->assert_(core::Int::add(1, 1) == 3, []() -> core::Expected<core::Str, core::Never> { return TEMPER_STR("failed in async"); });
           return core::doneResult();
         default:
           return core::doneResult();
@@ -81,7 +82,7 @@ void passesInAnAsyncBlock(std::shared_ptr<temper_std::Test> const & test) {
       *caseIndex = -1;
       switch (caseIndexLocal) {
         case 0:
-          test->assert_(core::Int::add(1, 1) == 2, []() -> core::Str { return TEMPER_STR("not shown"); });
+          test->assert_(core::Int::add(1, 1) == 2, []() -> core::Expected<core::Str, core::Never> { return TEMPER_STR("not shown"); });
           return core::doneResult();
         default:
           return core::doneResult();
@@ -113,7 +114,7 @@ void failsInALaterTurn(std::shared_ptr<temper_std::Test> const & test) {
             *caseIndex = 2;
             break;
           case 2:
-            test->assert_((*n) == 2, [=]() -> core::Str { return "later turn got " + std::to_string((*n)); });
+            test->assert_((*n) == 2, [=]() -> core::Expected<core::Str, core::Never> { return "later turn got " + std::to_string((*n)); });
             return core::doneResult();
           case 3: {
             auto Result = core::get_promise_result_sync((*awaited));
@@ -156,7 +157,7 @@ void passesAfterALaterTurn(std::shared_ptr<temper_std::Test> const & test) {
   {
     int32_t actual = core::Int::add(1, 1);
     int32_t expected = 2;
-    test->assert_(actual == expected, [=]() -> core::Str { return "expected 1 + 1 == (" + std::to_string(expected) + ") not (" + std::to_string(actual) + ")"; });
+    test->assert_(actual == expected, [=]() -> core::Expected<core::Str, core::Never> { return "expected 1 + 1 == (" + std::to_string(expected) + ") not (" + std::to_string(actual) + ")"; });
   }
 }
 
@@ -201,7 +202,7 @@ void passesAfter(std::shared_ptr<temper_std::Test> const & test) {
   {
     int32_t actual = core::Int::add(1, 1);
     int32_t expected = 2;
-    test->assert_(actual == expected, [=]() -> core::Str { return "expected 1 + 1 == (" + std::to_string(expected) + ") not (" + std::to_string(actual) + ")"; });
+    test->assert_(actual == expected, [=]() -> core::Expected<core::Str, core::Never> { return "expected 1 + 1 == (" + std::to_string(expected) + ") not (" + std::to_string(actual) + ")"; });
   }
 }
 
@@ -226,7 +227,7 @@ void waitsOnNothing(std::shared_ptr<temper_std::Test> const & test) {
             *caseIndex = 2;
             break;
           case 2:
-            test->assert_(false, [=]() -> core::Str { return "ran " + std::to_string((*n)); });
+            test->assert_(false, [=]() -> core::Expected<core::Str, core::Never> { return "ran " + std::to_string((*n)); });
             return core::doneResult();
           case 3: {
             auto Result = core::get_promise_result_sync((*awaited));
@@ -250,7 +251,7 @@ void waitsOnNothing(std::shared_ptr<temper_std::Test> const & test) {
 }
 
 void ownFailureWins(std::shared_ptr<temper_std::Test> const & test) {
-  test->assert_(false, []() -> core::Str { return TEMPER_STR("soft failure"); });
+  test->assert_(false, []() -> core::Expected<core::Str, core::Never> { return TEMPER_STR("soft failure"); });
   auto fn2 = [=]() -> std::shared_ptr<core::SafeGenerator<std::shared_ptr<core::Empty>>> {
     std::shared_ptr<int32_t> caseIndex = std::make_shared<int32_t>(0);
     auto convertedCoroutine = [=](std::shared_ptr<core::SafeGenerator<std::shared_ptr<core::Empty>>>) -> std::shared_ptr<core::GeneratorResult<std::shared_ptr<core::Empty>>> {
@@ -271,7 +272,7 @@ void ownFailureWins(std::shared_ptr<temper_std::Test> const & test) {
   {
     int32_t actual = core::List::get<int32_t>(ls, 5);
     int32_t expected = 1;
-    test->assert_(actual == expected, [=]() -> core::Str { return "expected ls[5] == (" + std::to_string(expected) + ") not (" + std::to_string(actual) + ")"; });
+    test->assert_(actual == expected, [=]() -> core::Expected<core::Str, core::Never> { return "expected ls[5] == (" + std::to_string(expected) + ") not (" + std::to_string(actual) + ")"; });
   }
 }
 

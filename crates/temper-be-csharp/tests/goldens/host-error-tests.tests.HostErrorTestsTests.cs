@@ -2,7 +2,6 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
-using System.Linq;
 using System.Runtime.CompilerServices;
 using TemperLang.Core;
 using TemperLang.Std.Testing;
@@ -14,6 +13,7 @@ public class HostErrorTestsTests
 {
     internal static readonly ILoggingConsole console;
 
+    /// <param name="f"><c>int Supplier&lt;int&gt;()</c></param>
     internal static int Specific(Func<int> f)
     {
         try
@@ -57,7 +57,7 @@ public class HostErrorTestsTests
         IReadOnlyList<int> counts;
         try
         {
-            counts = Listed.ToReadOnlyList(Enumerable.Select(texts, (string t) => Checked(Core.ToInt(t))));
+            counts = Listed.Map(texts, (string t) => Checked(Core.ToInt(t)));
         }
         catch (Exception failure1) when (failure1 is OopsException || failure1 is CoreException)
         {
@@ -66,6 +66,7 @@ public class HostErrorTestsTests
         return "[" + Listed.Join(counts, ",", (int n) => n.ToString(CultureInfo.InvariantCulture)) + "]";
     }
 
+    /// <param name="make"><c>IEnumerable&lt;int&gt; Supplier&lt;IEnumerable&lt;int&gt;&gt;()</c></param>
     internal static IEnumerable<int> Generated(Func<IEnumerable<int>> make)
     {
         return make();
@@ -340,7 +341,7 @@ public class HostErrorTestsTests
             IReadOnlyList<int> h;
             try
             {
-                h = Listed.ToReadOnlyList(Enumerable.Select(Listed.CreateReadOnlyList<string>("0"), (string t) => Core.ToInt(t) + HostErrorTestsGlobal.HostFails(1)));
+                h = Listed.Map(Listed.CreateReadOnlyList<string>("0"), (string t) => Core.ToInt(t) + HostErrorTestsGlobal.HostFails(1));
             }
             catch (Exception failure7) when (failure7 is OopsException || failure7 is CoreException)
             {

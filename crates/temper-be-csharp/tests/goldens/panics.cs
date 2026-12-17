@@ -36,6 +36,7 @@ public static class PanicsGlobal
         }
     }
 
+    /// <param name="f"><c>int Supplier&lt;int&gt;()</c></param>
     internal static int Calling(Func<int> f)
     {
         try

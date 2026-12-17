@@ -33,7 +33,12 @@ from temper_std.regex import (
     Repeat as _Repeat,
 )
 from types import MappingProxyType as _MappingProxyType
-from typing import Any as _Any, TypeVar as _TypeVar, cast as _cast
+from typing import (
+    Any as _Any,
+    TypeAlias as _TypeAlias,
+    TypeVar as _TypeVar,
+    cast as _cast,
+)
 
 __all__ = ()
 
@@ -144,7 +149,7 @@ def _either(key: str, /) -> str:
     caught: _ErrorParamsError | None = None
     held: int | None = None
     try:
-        held = _both(lambda x: _find(x), lambda x: _word(x), key)
+        held = _both(lambda item: _find(item), lambda item: _word(item), key)
     except _ErrorParamsError as failure:
         caught = failure
     if held is None:  # pyright: ignore[reportUnnecessaryComparison]
@@ -250,6 +255,35 @@ def _map_twice(xs: _Sequence[_T], f: _Callable[[_T], _T], /) -> _Sequence[_T]:
 def _up_to_two(n: int, /) -> int:
     if n > 2:
         raise _Missing(str(n))
+    return _int_add(n, 1)
+
+
+_Step: _TypeAlias = _Callable[[int], int]
+'Parameters: `x`.'
+_PlainStep: _TypeAlias = _Callable[[int], int]
+'Parameters: `x`.'
+
+
+def _run_steps(steps: _Sequence[_Step], x: int, /) -> int:
+    t = 0
+    length = len(steps)
+    i = 0
+    while i < length:
+        s = _list_get(steps, i)
+        i = _int_add(i, 1)
+        t = _int_add(t, s(x))
+    return t
+
+
+def _add_step(steps: _MutableSequence[_Step], f: _Step, /) -> None:
+    steps.append(f)
+
+
+def _apply_plain(f: _PlainStep, x: int, /) -> int:
+    return f(x)
+
+
+def _plus_one(n: int, /) -> int:
     return _int_add(n, 1)
 
 
@@ -371,6 +405,27 @@ except _Missing as _e4:
     _console.log(f'missing {_e4.key}')
     _failed = ()
 _console.log(f"{_list_join(_bumped, ',', lambda n: str(n))} {_list_join(_twice, ',', lambda n: str(n))} {len(_failed)}")
+_step_list: _Sequence[_Step] = (_plus_one, (lambda n: _int_mul(n, 2)))
+_step_builder: _MutableSequence[_Step] = []
+_step_builder.append(_plus_one)
+_add_step(_step_builder, lambda n: _int_mul(n, 10))
+_console.log(f'steps {_run_steps(_step_list, 3)} {_run_steps(tuple(_step_builder), 1)} {len(_step_builder)}')
+_failing_steps: _MutableSequence[_Step] = []
+_add_step(_failing_steps, lambda n: _int_add(_find('three'), n))
+_steps_failed: int
+try:
+    _steps_failed = _run_steps(tuple(_failing_steps), 0)
+except _Missing as _e5:
+    _console.log(f'missing {_e5.key}')
+    _steps_failed = -1
+_first_plain: _PlainStep = _list_get(_step_builder, 0)
+_back_to_step: _Step = _first_plain
+_as_mapper: _Callable[[int], int] = _first_plain
+_mapped_once: _Sequence[int] = _list_map((1, 2), _first_plain)
+_mapped_kept: _Sequence[int] = _list_map((3,), _as_mapper)
+_mapper_plain: _PlainStep = _as_mapper
+_console.log(f'converted {_first_plain(1)} {_apply_plain(_first_plain, 2)} {_back_to_step(3)} {_run_steps((_back_to_step, _first_plain), 0)} {_steps_failed}')
+_console.log(f"mapped {_list_join(_mapped_once, ',', lambda n: str(n))} {_list_get(_mapped_kept, 0)} {_apply_plain(_mapper_plain, 5)}")
 _all_keyed: str
 try:
     _all_keyed = _keyed('one+two')
@@ -379,7 +434,7 @@ except _Missing:
 _none_keyed: str
 try:
     _none_keyed = _keyed('one+six+ten')
-except _Missing as _e5:
-    _none_keyed = f'missing {_e5.key}'
+except _Missing as _e6:
+    _none_keyed = f'missing {_e6.key}'
 _plain: str = _CodePoints('o').compiled().replace('two', lambda m: '0')
 _console.log(f"{_all_keyed} {_none_keyed} {_plain} {_CodePoints('w').compiled().replace('two', _bracketed)}")

@@ -238,9 +238,9 @@ temper_core::impl_any_value_trait!(Circle, [Shape]);
 
 #[cfg(test)]
 pub(crate) fn generated(
-    make: Arc<dyn Fn() -> temper_core::Generator<i32> + Send + Sync>,
+    make: Arc<dyn Fn() -> Result<temper_core::Generator<i32>, Infallible> + Send + Sync>,
 ) -> temper_core::Generator<i32> {
-    make()
+    temper_core::into_ok(make())
 }
 
 #[cfg(test)]
@@ -255,7 +255,10 @@ mod tests {
         let test = temper_std::testing::Test::new();
         let work = temper_core::TestWork::begin(crate::support::config().runner());
         let r = super::read(Arc::new(vec![1, 2]), 5).unwrap_or(-1);
-        test.assert(r != -1, Arc::new(move || Arc::new("caught".to_string())));
+        test.assert(
+            r != -1,
+            Arc::new(move || Ok(Arc::new("caught".to_string()))),
+        );
         work.finish();
         test.soft_fail_to_hard();
         Ok(())
@@ -269,7 +272,10 @@ mod tests {
         let work = temper_core::TestWork::begin(crate::support::config().runner());
         let ls: temper_core::List<i32> = Arc::new(vec![1, 2]);
         let r = super::read(ls.clone(), temper_core::ListedTrait::len(&ls)).unwrap_or(-1);
-        test.assert(r != -1, Arc::new(move || Arc::new("caught".to_string())));
+        test.assert(
+            r != -1,
+            Arc::new(move || Ok(Arc::new("caught".to_string()))),
+        );
         work.finish();
         test.soft_fail_to_hard();
         Ok(())
@@ -282,7 +288,10 @@ mod tests {
         let test = temper_std::testing::Test::new();
         let work = temper_core::TestWork::begin(crate::support::config().runner());
         let r = super::read(super::built(), -1).unwrap_or(-1);
-        test.assert(r != -1, Arc::new(move || Arc::new("caught".to_string())));
+        test.assert(
+            r != -1,
+            Arc::new(move || Ok(Arc::new("caught".to_string()))),
+        );
         work.finish();
         test.soft_fail_to_hard();
         Ok(())
@@ -295,7 +304,10 @@ mod tests {
         let test = temper_std::testing::Test::new();
         let work = temper_core::TestWork::begin(crate::support::config().runner());
         let r = super::write(super::built(), 5).unwrap_or(-1);
-        test.assert(r != -1, Arc::new(move || Arc::new("caught".to_string())));
+        test.assert(
+            r != -1,
+            Arc::new(move || Ok(Arc::new("caught".to_string()))),
+        );
         work.finish();
         test.soft_fail_to_hard();
         Ok(())
@@ -309,7 +321,10 @@ mod tests {
         let work = temper_core::TestWork::begin(crate::support::config().runner());
         let lb: temper_core::ListBuilder<i32> = super::built();
         let r = super::write(lb.clone(), temper_core::ListedTrait::len(&lb)).unwrap_or(-1);
-        test.assert(r != -1, Arc::new(move || Arc::new("caught".to_string())));
+        test.assert(
+            r != -1,
+            Arc::new(move || Ok(Arc::new("caught".to_string()))),
+        );
         work.finish();
         test.soft_fail_to_hard();
         Ok(())
@@ -322,7 +337,10 @@ mod tests {
         let test = temper_std::testing::Test::new();
         let work = temper_core::TestWork::begin(crate::support::config().runner());
         let r = super::insert(super::built(), 5).unwrap_or(-1);
-        test.assert(r != -1, Arc::new(move || Arc::new("caught".to_string())));
+        test.assert(
+            r != -1,
+            Arc::new(move || Ok(Arc::new("caught".to_string()))),
+        );
         work.finish();
         test.soft_fail_to_hard();
         Ok(())
@@ -340,7 +358,10 @@ mod tests {
             temper_core::ListedTrait::len(&lb).wrapping_add(1),
         )
         .unwrap_or(-1);
-        test.assert(r != -1, Arc::new(move || Arc::new("caught".to_string())));
+        test.assert(
+            r != -1,
+            Arc::new(move || Ok(Arc::new("caught".to_string()))),
+        );
         work.finish();
         test.soft_fail_to_hard();
         Ok(())
@@ -356,7 +377,7 @@ mod tests {
         let n = super::insert(lb.clone(), temper_core::ListedTrait::len(&lb)).unwrap_or(-1);
         test.assert(
             n == 2 && temper_core::ListedTrait::get(&lb, 1) == 2,
-            Arc::new(move || Arc::new("didn't append".to_string())),
+            Arc::new(move || Ok(Arc::new("didn't append".to_string()))),
         );
         work.finish();
         test.soft_fail_to_hard();
@@ -370,7 +391,10 @@ mod tests {
         let test = temper_std::testing::Test::new();
         let work = temper_core::TestWork::begin(crate::support::config().runner());
         let r = super::remove_last(temper_core::listed::new_builder(), 0).unwrap_or(-1);
-        test.assert(r != -1, Arc::new(move || Arc::new("caught".to_string())));
+        test.assert(
+            r != -1,
+            Arc::new(move || Ok(Arc::new("caught".to_string()))),
+        );
         work.finish();
         test.soft_fail_to_hard();
         Ok(())
@@ -383,7 +407,10 @@ mod tests {
         let test = temper_std::testing::Test::new();
         let work = temper_core::TestWork::begin(crate::support::config().runner());
         let r = super::remove_first(temper_core::queue::new(), 0).unwrap_or(-1);
-        test.assert(r != -1, Arc::new(move || Arc::new("caught".to_string())));
+        test.assert(
+            r != -1,
+            Arc::new(move || Ok(Arc::new("caught".to_string()))),
+        );
         work.finish();
         test.soft_fail_to_hard();
         Ok(())
@@ -396,7 +423,10 @@ mod tests {
         let test = temper_std::testing::Test::new();
         let work = temper_core::TestWork::begin(crate::support::config().runner());
         let r = super::sum(Arc::new(vec![]), 0).unwrap_or(-1);
-        test.assert(r != -1, Arc::new(move || Arc::new("caught".to_string())));
+        test.assert(
+            r != -1,
+            Arc::new(move || Ok(Arc::new("caught".to_string()))),
+        );
         work.finish();
         test.soft_fail_to_hard();
         Ok(())
@@ -409,7 +439,10 @@ mod tests {
         let test = temper_std::testing::Test::new();
         let work = temper_core::TestWork::begin(crate::support::config().runner());
         let r = super::code_at("ab", 0).unwrap_or(-1);
-        test.assert(r != -1, Arc::new(move || Arc::new("caught".to_string())));
+        test.assert(
+            r != -1,
+            Arc::new(move || Ok(Arc::new("caught".to_string()))),
+        );
         work.finish();
         test.soft_fail_to_hard();
         Ok(())
@@ -424,7 +457,7 @@ mod tests {
         let r = super::replaced(3).unwrap_or_else(|_| Arc::new(String::new()));
         test.assert(
             r.as_str() != "",
-            Arc::new(move || Arc::new("caught".to_string())),
+            Arc::new(move || Ok(Arc::new("caught".to_string()))),
         );
         work.finish();
         test.soft_fail_to_hard();
@@ -438,7 +471,10 @@ mod tests {
         let test = temper_std::testing::Test::new();
         let work = temper_core::TestWork::begin(crate::support::config().runner());
         let r = super::divided(0).unwrap_or(-1);
-        test.assert(r != -1, Arc::new(move || Arc::new("caught".to_string())));
+        test.assert(
+            r != -1,
+            Arc::new(move || Ok(Arc::new("caught".to_string()))),
+        );
         work.finish();
         test.soft_fail_to_hard();
         Ok(())
@@ -458,7 +494,7 @@ mod tests {
             .unwrap_or_else(|_| Arc::new(vec![-1]));
         test.assert(
             temper_core::ListedTrait::get(&d, 0) != -1,
-            Arc::new(move || Arc::new("caught".to_string())),
+            Arc::new(move || Ok(Arc::new("caught".to_string()))),
         );
         work.finish();
         test.soft_fail_to_hard();
@@ -475,7 +511,10 @@ mod tests {
             println!("caught {}", e.message());
             -1
         });
-        test.assert(r != -1, Arc::new(move || Arc::new("caught".to_string())));
+        test.assert(
+            r != -1,
+            Arc::new(move || Ok(Arc::new("caught".to_string()))),
+        );
         work.finish();
         test.soft_fail_to_hard();
         Ok(())
@@ -506,7 +545,7 @@ mod tests {
         });
         test.assert(
             total != -1,
-            Arc::new(move || Arc::new("caught".to_string())),
+            Arc::new(move || Ok(Arc::new("caught".to_string()))),
         );
         work.finish();
         test.soft_fail_to_hard();
@@ -523,7 +562,7 @@ mod tests {
             let case_index: Arc<RwLock<i32>> = Arc::new(RwLock::new(0));
             let ls: Arc<RwLock<Option<temper_core::List<i32>>>> = Arc::new(RwLock::new(None));
             let caught: Arc<RwLock<Option<super::Oops>>> = Arc::new(RwLock::new(None));
-            temper_core::Generator::from_fn({
+            Ok(temper_core::Generator::from_fn({
                 let ls = ls.clone();
                 let caught = caught.clone();
                 let case_index = case_index.clone();
@@ -579,7 +618,7 @@ mod tests {
                         }
                     }
                 })
-            })
+            }))
         }));
         let _ = out_of_bounds.next();
         let r: Option<Option<i32>> =
@@ -590,7 +629,7 @@ mod tests {
                 });
         test.assert(
             r.is_some(),
-            Arc::new(move || Arc::new("caught".to_string())),
+            Arc::new(move || Ok(Arc::new("caught".to_string()))),
         );
         work.finish();
         test.soft_fail_to_hard();

@@ -76,8 +76,8 @@ the string, replacing all or splitting at all. A regex node's `replace` takes a
 callback that can't fail; a compiled `Regex`'s `replace` takes one that may.
 
 ```
-  public replace(text: String, format: fn (Match): String): String {
-    compiled().replace(text, format)
+  public replace(text: String, replacer: Replacer): String {
+    compiled().replace(text, replacer)
   }
 
   public split(text: String): List<String> {
@@ -371,6 +371,15 @@ export class Group(
 ) {}
 ```
 
+A `Replacer` gives the text that replaces each match, for `replace`, and
+may fail with an error type, *E*, if a compiled `Regex`'s `replace`
+takes it; written without *E*, as a regex node's `replace` takes it, it
+can't.
+
+```
+@fun export interface Replacer<E>(match: Match): String throws E;
+```
+
 ## Compiled Regex Objects
 
 The compiled form of a regex is mostly opaque, but it can be cached for more
@@ -434,8 +443,8 @@ again. Where the callback can't fail, neither can `replace`.
     compiledFind(compiled, text, begin, regexRefs)
   }
 
-  public replace<E>(text: String, format: fn (Match): String throws E): String throws E {
-    try compiledReplace(compiled, text, format, regexRefs)
+  public replace<E>(text: String, replacer: Replacer<E>): String throws E {
+    try compiledReplace(compiled, text, replacer, regexRefs)
   }
 
   public split(text: String): List<String> {
@@ -464,7 +473,7 @@ TODO(tjp, regex): Any static checking for stable frontend regex values?
   private compiledReplace<E>(
     compiled: AnyValue,
     text: String,
-    format: fn (Match): String throws E,
+    replacer: Replacer<E>,
     regexRefs: RegexRefs,
   ): String throws E;
 

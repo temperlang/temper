@@ -14,7 +14,9 @@ test that went on past a `fail` would fail with "swallowed" too:
     sealed interface Problem extends Error {}
     class Oops extends Problem {}
 
-    let tries(f: fn (): Void throws Oops): Boolean {
+    @fun interface Attempt(): Void throws Oops;
+
+    let tries(f: Attempt): Boolean {
       var finished = true;
       f() orelse do { finished = false };
       finished

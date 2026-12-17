@@ -1,47 +1,47 @@
 tmpl 1 model 1 library `async-waiters` 0.0.0
 
-uses `temper-core`#1 0.0.0-alpha.0.0 {
-  connected fn async#2(generatorFactory: fn (): SafeGenerator#3<Empty#7>): Void;
-  interface SafeGenerator#3<YIELD#4> extends Generator#5<YIELD#4> {}
-  interface Generator#5<YIELD#6> {}
-  class Empty#7 {}
-  class ValueResult#8<YIELD#9> extends GeneratorResult#10<YIELD#9> {
-    connected constructor constructor#12(value: YIELD#9): ValueResult#8<YIELD#9>;
+uses `temper-core` 0.0.0-alpha.0.0 {
+  connected fn async(generatorFactory: fn (): SafeGenerator<Empty>): Void;
+  interface SafeGenerator<YIELD> extends Generator<YIELD> {}
+  interface Generator<YIELD~2> {}
+  class Empty {}
+  class ValueResult<YIELD~3> extends GeneratorResult<YIELD~3> {
+    connected constructor constructor(value: YIELD~3): ValueResult<YIELD~3>;
   }
-  interface GeneratorResult#10<YIELD#11> {}
-  connected fn doneResult#13<YIELD#14>(): DoneResult#15<YIELD#14>;
-  class DoneResult#15<YIELD#16> extends GeneratorResult#10<YIELD#16> {}
-  connected fn empty#17(): Empty#7;
-  connected fn safeAdaptGeneratorFn#18<YIELD#19>(step: fn (SafeGenerator#3<YIELD#19>): GeneratorResult#10<YIELD#19>): SafeGenerator#3<YIELD#19>;
-  connected fn awakeUpon#20<T#21>(promise: Promise#22<T#21>, generator: SafeGenerator#3<Empty#7>): Void;
-  class Promise#22<R#23> {}
-  connected fn getPromiseResultSync#24<T#25>(promise: Promise#22<T#25>): T#25 throws BrokenPromise#26;
-  class BrokenPromise#26 extends CoreError#27 {}
-  interface CoreError#27 extends Error#28 {}
-  interface Error#28 {}
-  class PromiseBuilder#30<R#31> {
-    connected constructor constructor#33(): PromiseBuilder#30<R#31>;
-    connected get promise#38(): Promise#22<R#31>;
-    connected method complete#39(completion: R#31): Void;
-    connected method breakPromise#58(): Void;
+  interface GeneratorResult<YIELD~4> {}
+  connected fn doneResult<YIELD~5>(): DoneResult<YIELD~5>;
+  class DoneResult<YIELD~6> extends GeneratorResult<YIELD~6> {}
+  connected fn empty(): Empty;
+  connected fn safeAdaptGeneratorFn<YIELD~7>(step: fn (SafeGenerator<YIELD~7>): GeneratorResult<YIELD~7>): SafeGenerator<YIELD~7>;
+  connected fn awakeUpon<T>(promise: Promise<T>, generator: SafeGenerator<Empty>): Void;
+  class Promise<R> {}
+  connected fn getPromiseResultSync<T~2>(promise: Promise<T~2>): T~2 throws BrokenPromise;
+  class BrokenPromise extends CoreError {}
+  interface CoreError extends Error {}
+  interface Error {}
+  class PromiseBuilder<R~2> {
+    connected constructor constructor~2(): PromiseBuilder<R~2>;
+    connected get promise(): Promise<R~2>;
+    connected method complete(completion: R~2): Void;
+    connected method breakPromise(): Void;
   }
-  interface Console#45 {
-    connected method log#46(message: String): Void;
+  interface Console {
+    connected method log(message: String): Void;
   }
-  class Int32#48 {
-    connected method toString#49(radix?: Int32): String;
+  class Int32 {
+    connected method toString(radix?: Int32): String;
   }
-  connected fn getConsole#61(name?: String): Console#45;
+  connected fn getConsole(name?: String): Console;
 }
 
-module `async-waiters`#0 {
-  let ~console#47: Console#45;
+module `async-waiters` {
+  let ~console: Console;
 
   init {
-    init ~console#47 = getConsole#61(omitted);
-    async#2((fn generator ~fn#29(): SafeGenerator#3<Empty#7> {
-      (orelse((value { let b#32: PromiseBuilder#30<Int32> = new constructor#33<Int32>(); let firstDone#34: PromiseBuilder#30<Int32> = new constructor#33<Int32>(); let secondDone#35: PromiseBuilder#30<Int32> = new constructor#33<Int32>(); async#2((fn generator ~fn#36(): SafeGenerator#3<Empty#7> [b#32, firstDone#34] { let v#37: Int32 = (orelse((await(b#32.promise#38())^): Int32, %Int32.neg(1))): Int32; firstDone#34.complete#39(v#37); }): fn (): SafeGenerator#3<Empty#7>); async#2((fn generator ~fn#40(): SafeGenerator#3<Empty#7> [b#32, secondDone#35] { let v#41: Int32 = (orelse((await(b#32.promise#38())^): Int32, %Int32.neg(1))): Int32; secondDone#35.complete#39(v#41); }): fn (): SafeGenerator#3<Empty#7>); async#2((fn generator ~fn#42(): SafeGenerator#3<Empty#7> [b#32] { b#32.complete#39(7); }): fn (): SafeGenerator#3<Empty#7>); let first#43: Int32 = (await(firstDone#34.promise#38())^): Int32; let second#44: Int32 = (await(secondDone#35.promise#38())^): Int32; ~console#47.log#46(%String.cat(%String.cat(%String.cat("after complete: first got ", first#43.toString#49(omitted)), ", second got "), second#44.toString#49(omitted))); void }): Void, (panic()): Void)): Void;
-      (orelse((value { let b#50: PromiseBuilder#30<Int32> = new constructor#33<Int32>(); let firstDone#51: PromiseBuilder#30<Int32> = new constructor#33<Int32>(); let secondDone#52: PromiseBuilder#30<Int32> = new constructor#33<Int32>(); async#2((fn generator ~fn#53(): SafeGenerator#3<Empty#7> [b#50, firstDone#51] { let v#54: Int32 = (orelse((await(b#50.promise#38())^): Int32, %Int32.neg(1))): Int32; firstDone#51.complete#39(v#54); }): fn (): SafeGenerator#3<Empty#7>); async#2((fn generator ~fn#55(): SafeGenerator#3<Empty#7> [b#50, secondDone#52] { let v#56: Int32 = (orelse((await(b#50.promise#38())^): Int32, %Int32.neg(1))): Int32; secondDone#52.complete#39(v#56); }): fn (): SafeGenerator#3<Empty#7>); async#2((fn generator ~fn#57(): SafeGenerator#3<Empty#7> [b#50] { b#50.breakPromise#58(); }): fn (): SafeGenerator#3<Empty#7>); let first#59: Int32 = (await(firstDone#51.promise#38())^): Int32; let second#60: Int32 = (await(secondDone#52.promise#38())^): Int32; ~console#47.log#46(%String.cat(%String.cat(%String.cat("after breakPromise: first got ", first#59.toString#49(omitted)), ", second got "), second#60.toString#49(omitted))); void }): Void, (panic()): Void)): Void;
-    }): fn (): SafeGenerator#3<Empty#7>);
+    init ~console = getConsole(omitted);
+    async((fn generator ~fn(): SafeGenerator<Empty> {
+      (orelse((value { let b: PromiseBuilder<Int32> = new constructor~2<Int32>(); let firstDone: PromiseBuilder<Int32> = new constructor~2<Int32>(); let secondDone: PromiseBuilder<Int32> = new constructor~2<Int32>(); async((fn generator ~fn~2(): SafeGenerator<Empty> [b, firstDone] { let v: Int32 = (orelse((await(b.promise())^): Int32, %Int32.neg(1))): Int32; firstDone.complete(v); }): fn (): SafeGenerator<Empty>); async((fn generator ~fn~3(): SafeGenerator<Empty> [b, secondDone] { let v~2: Int32 = (orelse((await(b.promise())^): Int32, %Int32.neg(1))): Int32; secondDone.complete(v~2); }): fn (): SafeGenerator<Empty>); async((fn generator ~fn~4(): SafeGenerator<Empty> [b] { b.complete(7); }): fn (): SafeGenerator<Empty>); let first: Int32 = (await(firstDone.promise())^): Int32; let second: Int32 = (await(secondDone.promise())^): Int32; ~console.log(%String.cat(%String.cat(%String.cat("after complete: first got ", first.toString(omitted)), ", second got "), second.toString(omitted))); void }): Void, (panic()): Void)): Void;
+      (orelse((value { let b~2: PromiseBuilder<Int32> = new constructor~2<Int32>(); let firstDone~2: PromiseBuilder<Int32> = new constructor~2<Int32>(); let secondDone~2: PromiseBuilder<Int32> = new constructor~2<Int32>(); async((fn generator ~fn~5(): SafeGenerator<Empty> [b~2, firstDone~2] { let v~3: Int32 = (orelse((await(b~2.promise())^): Int32, %Int32.neg(1))): Int32; firstDone~2.complete(v~3); }): fn (): SafeGenerator<Empty>); async((fn generator ~fn~6(): SafeGenerator<Empty> [b~2, secondDone~2] { let v~4: Int32 = (orelse((await(b~2.promise())^): Int32, %Int32.neg(1))): Int32; secondDone~2.complete(v~4); }): fn (): SafeGenerator<Empty>); async((fn generator ~fn~7(): SafeGenerator<Empty> [b~2] { b~2.breakPromise(); }): fn (): SafeGenerator<Empty>); let first~2: Int32 = (await(firstDone~2.promise())^): Int32; let second~2: Int32 = (await(secondDone~2.promise())^): Int32; ~console.log(%String.cat(%String.cat(%String.cat("after breakPromise: first got ", first~2.toString(omitted)), ", second got "), second~2.toString(omitted))); void }): Void, (panic()): Void)): Void;
+    }): fn (): SafeGenerator<Empty>);
   }
 }

@@ -11,11 +11,13 @@ public static class ErrorGeneratorsGlobal
     internal static readonly ILoggingConsole console;
     internal static readonly TaskCompletionSource<int> ready;
 
+    /// <param name="make"><c>IEnumerable&lt;T&gt; Supplier&lt;IEnumerable&lt;T&gt;&gt;()</c></param>
     internal static IEnumerable<T> Generated<T>(Func<IEnumerable<T>> make)
     {
         return make();
     }
 
+    /// <param name="make"><c>IEnumerable&lt;T&gt; Supplier&lt;IEnumerable&lt;T&gt;&gt;()</c></param>
     internal static IEnumerable<T> Safely<T>(Func<IEnumerable<T>> make)
     {
         return make();

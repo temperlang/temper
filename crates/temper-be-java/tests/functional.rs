@@ -49,7 +49,12 @@
 //!   ([`tools::RUN_TESTS`]), its failures compared with its
 //!   `expectedFailures`. Skipped, with a message, without
 //!   `javac` or `java`; with `TEMPER_REQUIRE_CHECKERS` set, as in CI,
-//!   either missing fails it instead.
+//!   either missing fails it instead. Each javac, the runtime's too,
+//!   also runs NullAway ([`tools::nullaway_options`]) where its jars are
+//!   in Maven's cache and javac is 21.0.8 or later
+//!   ([`tools::nullaway`]); without them, it's skipped, saying so, or
+//!   fails under `TEMPER_REQUIRE_CHECKERS`. `TEMPER_JAVA_NULL_CHECKS=0`,
+//!   or empty, turns it off.
 
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
@@ -316,6 +321,13 @@ fn javac(
     if let Some(cp) = classpath {
         command.arg("-cp").arg(cp);
     }
+    // NullAway too, as `temper test -b java` runs it with
+    // `TEMPER_JAVA_NULL_CHECKS=1`.
+    if let Some(jars) = nullaway() {
+        let cp = classpath.map_or(Default::default(), |cp| cp.as_os_str());
+        let options = tools::nullaway_options(jars, cp, files);
+        command.args(options.unwrap_or_else(|e| panic!("{e}")));
+    }
     // The files in an argument file beside `out`, as `temper test -b
     // java` names them, since a command line naming them all can be
     // more than Windows takes.
@@ -328,8 +340,27 @@ fn javac(
         .unwrap_or_else(|e| panic!("javac, {} files in {}: {e}", files.len(), list.display()))
 }
 
+/// NullAway's jars where it runs ([`tools::nullaway`]); else none,
+/// saying why where it can't, once, which fails the test with
+/// `TEMPER_REQUIRE_CHECKERS` set ([`kit::missing`]).
+fn nullaway() -> Option<&'static [PathBuf]> {
+    static SAID: std::sync::Once = std::sync::Once::new();
+    match tools::nullaway() {
+        tools::NullAway::On(jars) => Some(jars),
+        tools::NullAway::Off => None,
+        tools::NullAway::Unavailable(why) => {
+            match kit::required() {
+                true => kit::missing(why),
+                false => SAID.call_once(|| kit::missing(why)),
+            }
+            None
+        }
+    }
+}
+
 /// The runtime's classes, compiled once and kept under
-/// `CARGO_TARGET_TMPDIR` until its sources or the JDK change.
+/// `CARGO_TARGET_TMPDIR` until its sources, the JDK, or NullAway's jars
+/// change.
 fn runtime_classes(javac_tool: &str, version: &str) -> PathBuf {
     let root = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join("be-java-runtime");
     let classes = root.join("classes");
@@ -337,7 +368,7 @@ fn runtime_classes(javac_tool: &str, version: &str) -> PathBuf {
     kit::files_with(&runtime(), "java", &mut sources);
     kit::cached(
         &root,
-        (version, RUNTIME_OPTIONS),
+        (version, RUNTIME_OPTIONS, nullaway()),
         &sources,
         &classes,
         || {
@@ -381,6 +412,78 @@ public final class ModuleStateThreads {
     }
 }
 ";
+
+/// Walks of lists host code passes in: an `ArrayList`, which is
+/// `RandomAccess`, as every list Temper makes is, walks by index while
+/// it's shorter than the index, so a callback sees its changes; a
+/// `LinkedList` walks with its own iterator, so its own rules hold, and
+/// a change throws its `ConcurrentModificationException`.
+const FOREIGN_WALKS: &str = "import java.util.*;
+import temper.core.Core;
+
+public final class ForeignWalks {
+    private ForeignWalks() {}
+
+    public static void main(String[] args) {
+        List<String> array = new ArrayList<>(Arrays.asList(\"a\", \"b\"));
+        List<String> mapped = Core.listMapObjToObj(array, s -> {
+            if (array.size() < 4) { array.add(\"c\"); }
+            return s;
+        });
+        System.out.println(\"array \" + String.join(\",\", mapped));
+        List<Integer> numbers = new ArrayList<>(Arrays.asList(1, 2, 3, 4));
+        int sum = Core.listedReduceIntToInt(Core.listFrom(numbers, 1), 0, (n, x) -> {
+            numbers.remove(numbers.size() - 1);
+            return n * 10 + x;
+        });
+        System.out.println(\"from index \" + sum);
+        List<String> linked = new LinkedList<>(Arrays.asList(\"x\", \"y\"));
+        System.out.println(\"linked \" + String.join(\",\", Core.listMapObjToObj(linked, s -> s)));
+        try {
+            Core.listMapObjToObj(linked, s -> { linked.add(\"z\"); return s; });
+            System.out.println(\"linked changed\");
+        } catch (ConcurrentModificationException e) {
+            System.out.println(\"linked ConcurrentModificationException\");
+        }
+    }
+}
+";
+
+#[test]
+fn foreign_list_walks() {
+    let (Some((javac_tool, version)), Some((java, _))) = (
+        kit::tool_with("JAVAC", "javac", "--version"),
+        kit::tool_with("JAVA", "java", "--version"),
+    ) else {
+        kit::missing("no javac or java (on PATH, or named by JAVAC and JAVA)");
+        return;
+    };
+    let runtime = runtime_classes(&javac_tool, &version);
+    let out = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join("be-java-foreign-walks");
+    let _ = fs::remove_dir_all(&out);
+    fs::create_dir_all(&out).unwrap();
+    let source = out.join("ForeignWalks.java");
+    fs::write(&source, FOREIGN_WALKS).unwrap();
+    let build = javac(&javac_tool, LINTS, Some(&runtime), &out, &[source]);
+    assert!(
+        build.status.success(),
+        "javac:\n{}",
+        String::from_utf8_lossy(&build.stderr)
+    );
+    let classpath = env::join_paths([&out, &runtime]).unwrap();
+    let run = Command::new(java)
+        .args(["-XX:TieredStopAtLevel=1", "-XX:+UseSerialGC", "-cp"])
+        .arg(&classpath)
+        .arg("ForeignWalks")
+        .output()
+        .unwrap();
+    assert_eq!(
+        String::from_utf8_lossy(&run.stdout),
+        "array a,b,c,c\nfrom index 23\nlinked x,y\nlinked ConcurrentModificationException\n",
+        "{}",
+        String::from_utf8_lossy(&run.stderr)
+    );
+}
 
 /// A run as tests, as Kotlin's `RunJava`: std's package and the
 /// library's main sources compiled with JUnit, then the library's test
@@ -595,8 +698,13 @@ fn runs() {
         // `tests/host/Interop.java`, host code that uses `async-turns` the
         // standard way: it joins generated promises, also after
         // `thenApply`, blocks on one inside a turn, which fails clearly,
-        // loops over a generated generator with for-each, which a failed
-        // step leaves done, and catches an error as a `RuntimeException`.
+        // loops over a generated generator with for-each, passing a value
+        // of the library's fun interface, passes a JDK `Predicate`, the
+        // JDK's other shapes (a nullable `Predicate<Integer>`, null too, a
+        // `Comparator`, a generic `Function`), calls a role Temper made,
+        // shows that `orelse` catches a host callback's declared error, a
+        // failed step leaves a generator done, and catches an error as a
+        // `RuntimeException`.
         if let Some((case, at)) = interop {
             let expected: Vec<String> = (case.expected.iter().cloned())
                 .chain(
@@ -605,6 +713,9 @@ fn runs() {
                         "thenApply 5",
                         "in a turn: true",
                         "for-each [0, 1, 2]",
+                        "passing [2, 3] [2]",
+                        "shapes [1, 3] [1, 2, 3] [3, 2, 1] [#1, #2] true false",
+                        "guarded 6 -1",
                         "failed step",
                         "then done true",
                         "fibonacci 0,1,1,2,3,5,8,13",
@@ -677,6 +788,76 @@ fn runs() {
     });
 }
 
+/// Where NullAway runs, javac fails on a null where the type isn't the
+/// runtime's `@Nullable`, and takes it where it is; on a field left
+/// unset, unless it's `@LateInit`; and on a nullable type argument,
+/// in JSpecify mode, unless the type parameter's bound is nullable, as
+/// the translator writes them. `Core.cast` and `Core.castToNonNull`
+/// take a maybe-null value, and their results are non-null, even for a
+/// nullable type argument, as both panic on null. A check that NullAway runs, in
+/// JSpecify mode, and reads the runtime's annotations, from its
+/// classes as a library's javac reads them.
+#[test]
+fn nullaway_reads_our_annotations() {
+    let (Some((javac_tool, version)), Some(_)) =
+        (kit::tool_with("JAVAC", "javac", "--version"), nullaway())
+    else {
+        return;
+    };
+    let runtime = runtime_classes(&javac_tool, &version);
+    let root = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join("be-java-nullaway");
+    let compile = |members: &str| {
+        let source = root.join("src/checked/Checked.java");
+        fs::create_dir_all(source.parent().unwrap()).unwrap();
+        let text = format!(
+            "package checked;\n\nimport temper.core.Core;\nimport temper.core.LateInit;\n\
+             import temper.core.Nullable;\n\npublic final class Checked {{\n{members}\n}}\n"
+        );
+        fs::write(&source, text).unwrap();
+        let classes = root.join("classes");
+        let built = javac(&javac_tool, LINTS, Some(&runtime), &classes, &[source]);
+        let stderr = String::from_utf8_lossy(&built.stderr).into_owned();
+        (built.status.success(), stderr)
+    };
+    let slot = "    static final class Slot<T> {}\n";
+    let nullable_slot = "    static final class Slot<T extends @Nullable Object> {}\n";
+    for (members, ok) in [
+        ("    public String name = null;", false),
+        ("    public @Nullable String name = null;", true),
+        ("    public String name;", false),
+        ("    @LateInit public String name;", true),
+        (
+            &format!("{slot}    public @Nullable Slot<@Nullable String> slot;"),
+            false,
+        ),
+        (
+            &format!("{nullable_slot}    public @Nullable Slot<@Nullable String> slot;"),
+            true,
+        ),
+        // A maybe-null value in; out, non-null from both, even where
+        // `T` is nullable.
+        (
+            "    static int f(@Nullable Object o) {\n        \
+             return Core.<@Nullable String>castToNonNull(String.class, o).length();\n    }",
+            true,
+        ),
+        (
+            "    static @Nullable String f(@Nullable Object o) {\n        \
+             return Core.<@Nullable String>cast(String.class, o);\n    }",
+            true,
+        ),
+        (
+            "    static int f(@Nullable Object o) {\n        \
+             return Core.<@Nullable String>cast(String.class, o).length();\n    }",
+            true,
+        ),
+    ] {
+        let (built, stderr) = compile(members);
+        assert_eq!(built, ok, "{members}\n{stderr}");
+        assert!(ok || stderr.contains("[NullAway]"), "{members}\n{stderr}");
+    }
+}
+
 /// What only the `reach` program's tests reach is only under
 /// `src/test/java`, and what nothing reaches nowhere, as tmpl's
 /// `reach::partition` splits the program; `runs` builds the library
@@ -718,29 +899,36 @@ fn missing_host_code() {
 /// a method `getLimit()` beside a static `limit`, `isStrict()` beside a
 /// `Boolean` static `strict`, and an instance property's getter beside
 /// a static of its name; and the same inherited from an interface,
-/// where `javac` rejects a static method hiding an instance one.
+/// where `javac` rejects a static method hiding an instance one. A
+/// static and an instance property of one name the frontend rejects too
+/// (`StaticAndInstanceMember`), but the build goes on past that.
 #[test]
 fn static_getters_named_as_methods() {
     kit::with_stack(|| {
         let class = |members: &str| format!("export class Policy {{\n  {members}\n}}");
+        // Each with the errors its build may report.
         let cases = [
             (
                 class("public static limit = 3;\n  public getLimit(): Int { 4 }"),
                 "getLimit()",
+                &[][..],
             ),
             (
                 class("public static strict = true;\n  public isStrict(): Boolean { false }"),
                 "isStrict()",
+                &[],
             ),
             (
                 class("public static standard = 1;\n  public get standard(): Int { 2 }"),
                 "getStandard()",
+                &["StaticAndInstanceMember"],
             ),
             (
                 "export interface Limited {\n  public getLimit(): Int { 1 }\n}\n\
                  export class Policy extends Limited {\n  public static limit = 3;\n}"
                     .to_string(),
                 "getLimit()",
+                &[],
             ),
             (
                 "export interface Sized {\n  public get size(): Int { 1 }\n}\n\
@@ -748,11 +936,15 @@ fn static_getters_named_as_methods() {
                  export class Policy extends Measured {\n  public static size = 3;\n}"
                     .to_string(),
                 "getSize()",
+                &["StaticAndInstanceMember"],
             ),
         ];
-        for (text, getter) in cases {
+        for (text, getter, errors) in cases {
             let text = format!("    {}\n", text.replace('\n', "\n    "));
-            let case = Case::inline("clash", "clash.temper.md", text, Vec::new());
+            let case = Case {
+                allowed_errors: errors.iter().map(|e| e.to_string()).collect(),
+                ..Case::inline("clash", "clash.temper.md", text, Vec::new())
+            };
             let program = kit::program_for(&case, &JAVA.rules);
             let said = match translate(&program, &JAVA) {
                 Ok(_) => "translated".to_string(),

@@ -50,7 +50,10 @@ temper_core::impl_failure!(Oops, message, cause);
 temper_core::impl_any_value_trait!(Oops, [Problem]);
 
 #[cfg(test)]
-pub(crate) fn tries(f: Arc<dyn Fn() -> Result<(), Oops> + Send + Sync>) -> bool {
+pub(crate) type Attempt = Arc<dyn Fn() -> Result<(), Oops> + Send + Sync>;
+
+#[cfg(test)]
+pub(crate) fn tries(f: Attempt) -> bool {
     let mut finished = true;
     if f().is_err() {
         {
@@ -89,21 +92,23 @@ mod tests {
                     test.assert(
                         actual == Some(expected),
                         Arc::new(move || {
-                            Arc::new(format!(
+                            Ok(Arc::new(format!(
                                 "expected find(\"one\") == ({expected}) not ({})",
                                 if let Some(actual) = actual {
                                     Arc::new(actual.to_string())
                                 } else {
                                     Arc::new("null".to_string())
                                 }
-                            ))
+                            )))
                         }),
                     );
                     Ok(())
                 })
             }),
             Arc::new(move || {
-                Arc::new("expected tries { assert(find(\"one\") == 1); }".to_string())
+                Ok(Arc::new(
+                    "expected tries { assert(find(\"one\") == 1); }".to_string(),
+                ))
             }),
         );
         work.finish();
@@ -145,7 +150,9 @@ mod tests {
             test.assert(
                 actual == expected,
                 Arc::new(move || {
-                    Arc::new(format!("expected n + 1 == ({expected}) not ({actual})"))
+                    Ok(Arc::new(format!(
+                        "expected n + 1 == ({expected}) not ({actual})"
+                    )))
                 }),
             );
         }
@@ -167,7 +174,7 @@ mod tests {
         }
         test.assert(
             n.unwrap().wrapping_add(1) == 3,
-            Arc::new(move || Arc::new("went on".to_string())),
+            Arc::new(move || Ok(Arc::new("went on".to_string()))),
         );
         work.finish();
         test.soft_fail_to_hard();
@@ -182,12 +189,15 @@ mod tests {
         let work = temper_core::TestWork::begin(crate::support::config().runner());
         test.assert(
             1i32.wrapping_add(1) == 3,
-            Arc::new(move || Arc::new("first".to_string())),
+            Arc::new(move || Ok(Arc::new("first".to_string()))),
         );
-        test.assert(true, Arc::new(move || Arc::new("not shown".to_string())));
+        test.assert(
+            true,
+            Arc::new(move || Ok(Arc::new("not shown".to_string()))),
+        );
         test.assert(
             2i32.wrapping_add(2) == 5,
-            Arc::new(move || Arc::new("second".to_string())),
+            Arc::new(move || Ok(Arc::new("second".to_string()))),
         );
         work.finish();
         test.soft_fail_to_hard();
@@ -200,7 +210,10 @@ mod tests {
         temper_std::init(None)?;
         let test = temper_std::testing::Test::new();
         let _work = temper_core::TestWork::begin(crate::support::config().runner());
-        test.assert(false, Arc::new(move || Arc::new("soft before".to_string())));
+        test.assert(
+            false,
+            Arc::new(move || Ok(Arc::new("soft before".to_string()))),
+        );
         test.fail("then hard");
         panic!();
     }
@@ -216,7 +229,7 @@ mod tests {
             Arc::new(move || {
                 test.assert_hard(
                     1i32.wrapping_add(1) == 3,
-                    Arc::new(move || Arc::new("hard assertion".to_string())),
+                    Arc::new(move || Ok(Arc::new("hard assertion".to_string()))),
                 );
                 Ok(())
             })
@@ -231,7 +244,10 @@ mod tests {
         temper_std::init(None)?;
         let test = temper_std::testing::Test::new();
         let _work = temper_core::TestWork::begin(crate::support::config().runner());
-        test.assert(false, Arc::new(move || Arc::new("soft only".to_string())));
+        test.assert(
+            false,
+            Arc::new(move || Ok(Arc::new("soft only".to_string()))),
+        );
         super::tries({
             let test = test.clone();
             Arc::new(move || {
@@ -255,14 +271,14 @@ mod tests {
             test.assert(
                 actual == Some(expected),
                 Arc::new(move || {
-                    Arc::new(format!(
+                    Ok(Arc::new(format!(
                         "expected find(\"one\") == ({expected}) not ({})",
                         if let Some(actual) = actual {
                             Arc::new(actual.to_string())
                         } else {
                             Arc::new("null".to_string())
                         }
-                    ))
+                    )))
                 }),
             );
         }

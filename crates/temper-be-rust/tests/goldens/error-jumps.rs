@@ -1,3 +1,4 @@
+use std::convert::Infallible;
 use std::sync::{Arc, OnceLock, RwLock};
 use temper_core::ToArcString;
 
@@ -32,7 +33,7 @@ pub(crate) fn init() -> temper_core::Result<()> {
                 let i: Arc<RwLock<i32>> = Arc::new(RwLock::new(0));
                 let e: Arc<RwLock<Option<TooBig>>> = Arc::new(RwLock::new(None));
                 let t: Arc<RwLock<i32>> = Arc::new(RwLock::new(0));
-                temper_core::Generator::from_fn({
+                Ok(temper_core::Generator::from_fn({
                     let i = i.clone();
                     let e = e.clone();
                     let case_index = case_index.clone();
@@ -88,7 +89,7 @@ pub(crate) fn init() -> temper_core::Result<()> {
                             }
                         }
                     })
-                })
+                }))
             }));
             let taken: temper_core::ListBuilder<Arc<String>> = temper_core::listed::new_builder();
             loop {
@@ -131,7 +132,7 @@ pub(crate) fn init() -> temper_core::Result<()> {
                 let t: Arc<RwLock<i32>> = Arc::new(RwLock::new(0));
                 let t2: Arc<RwLock<i32>> = Arc::new(RwLock::new(0));
                 let t3: Arc<RwLock<i32>> = Arc::new(RwLock::new(0));
-                temper_core::Generator::from_fn({
+                Ok(temper_core::Generator::from_fn({
                     let e = e.clone();
                     let e2 = e2.clone();
                     let caught = caught.clone();
@@ -227,7 +228,7 @@ pub(crate) fn init() -> temper_core::Result<()> {
                             }
                         }
                     })
-                })
+                }))
             }));
             let got: temper_core::ListBuilder<Arc<String>> = temper_core::listed::new_builder();
             loop {
@@ -281,7 +282,7 @@ pub(crate) fn init() -> temper_core::Result<()> {
                 let caught: Arc<RwLock<Option<TooBig>>> = Arc::new(RwLock::new(None));
                 let held: Arc<RwLock<Option<i32>>> = Arc::new(RwLock::new(None));
                 let e: Arc<RwLock<Option<TooBig>>> = Arc::new(RwLock::new(None));
-                temper_core::Generator::from_fn({
+                Ok(temper_core::Generator::from_fn({
                     let i = i.clone();
                     let v = v.clone();
                     let caught = caught.clone();
@@ -369,7 +370,7 @@ pub(crate) fn init() -> temper_core::Result<()> {
                             }
                         }
                     })
-                })
+                }))
             }));
             let left: temper_core::ListBuilder<Arc<String>> = temper_core::listed::new_builder();
             loop {
@@ -1215,9 +1216,9 @@ pub(crate) fn checked(n: i32) -> Result<i32, TooBig> {
 }
 
 pub(crate) fn generated(
-    make: Arc<dyn Fn() -> temper_core::Generator<i32> + Send + Sync>,
+    make: Arc<dyn Fn() -> Result<temper_core::Generator<i32>, Infallible> + Send + Sync>,
 ) -> temper_core::Generator<i32> {
-    make()
+    temper_core::into_ok(make())
 }
 
 pub(crate) fn resolved(n: i32) -> temper_core::Promise<i32> {

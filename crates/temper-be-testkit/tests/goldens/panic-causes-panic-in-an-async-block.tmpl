@@ -1,69 +1,69 @@
 tmpl 1 model 1 library `panic-causes-panic-in-an-async-block` 0.0.0
 
-uses `temper-core`#3 0.0.0-alpha.0.0 {
-  interface Error#4 {}
-  class List#9<T#10> extends Listed#11<T#10> {
-    connected method get#22(index: Int32): T#10;
+uses `temper-core` 0.0.0-alpha.0.0 {
+  interface Error {}
+  class List<T> extends Listed<T> {
+    connected method get(index: Int32): T;
   }
-  interface Listed#11<T#12> {}
-  class Int32#15 {
-    connected method toString#16(radix?: Int32): String;
+  interface Listed<T~2> {}
+  class Int32 {
+    connected method toString(radix?: Int32): String;
   }
-  interface Console#18 {
-    connected method log#19(message: String): Void;
+  interface Console {
+    connected method log(message: String): Void;
   }
-  connected fn async#23(generatorFactory: fn (): SafeGenerator#24<Empty#28>): Void;
-  interface SafeGenerator#24<YIELD#25> extends Generator#26<YIELD#25> {}
-  interface Generator#26<YIELD#27> {}
-  class Empty#28 {}
-  class ValueResult#29<YIELD#30> extends GeneratorResult#31<YIELD#30> {
-    connected constructor constructor#33(value: YIELD#30): ValueResult#29<YIELD#30>;
+  connected fn async(generatorFactory: fn (): SafeGenerator<Empty>): Void;
+  interface SafeGenerator<YIELD> extends Generator<YIELD> {}
+  interface Generator<YIELD~2> {}
+  class Empty {}
+  class ValueResult<YIELD~3> extends GeneratorResult<YIELD~3> {
+    connected constructor constructor(value: YIELD~3): ValueResult<YIELD~3>;
   }
-  interface GeneratorResult#31<YIELD#32> {}
-  connected fn doneResult#34<YIELD#35>(): DoneResult#36<YIELD#35>;
-  class DoneResult#36<YIELD#37> extends GeneratorResult#31<YIELD#37> {}
-  connected fn empty#38(): Empty#28;
-  connected fn safeAdaptGeneratorFn#39<YIELD#40>(step: fn (SafeGenerator#24<YIELD#40>): GeneratorResult#31<YIELD#40>): SafeGenerator#24<YIELD#40>;
-  connected fn awakeUpon#41<T#42>(promise: Promise#43<T#42>, generator: SafeGenerator#24<Empty#28>): Void;
-  class Promise#43<R#44> {}
-  connected fn getPromiseResultSync#45<T#46>(promise: Promise#43<T#46>): T#46 throws BrokenPromise#47;
-  class BrokenPromise#47 extends CoreError#48 {}
-  interface CoreError#48 extends Error#4 {}
-  connected fn getConsole#50(name?: String): Console#18;
+  interface GeneratorResult<YIELD~4> {}
+  connected fn doneResult<YIELD~5>(): DoneResult<YIELD~5>;
+  class DoneResult<YIELD~6> extends GeneratorResult<YIELD~6> {}
+  connected fn empty(): Empty;
+  connected fn safeAdaptGeneratorFn<YIELD~7>(step: fn (SafeGenerator<YIELD~7>): GeneratorResult<YIELD~7>): SafeGenerator<YIELD~7>;
+  connected fn awakeUpon<T~3>(promise: Promise<T~3>, generator: SafeGenerator<Empty>): Void;
+  class Promise<R> {}
+  connected fn getPromiseResultSync<T~4>(promise: Promise<T~4>): T~4 throws BrokenPromise;
+  class BrokenPromise extends CoreError {}
+  interface CoreError extends Error {}
+  connected fn getConsole(name?: String): Console;
 }
 
-module `panic-causes-panic-in-an-async-block`#0 {
-  let ~console#20: Console#18;
+module `panic-causes-panic-in-an-async-block` {
+  let ~console: Console;
 
-  interface Problem#1 extends Error#4 {}
+  interface Problem extends Error {}
 
-  class NotPositive#2 extends Problem#1 {
-    let n#5: Int32;
-    constructor constructor#6(n#13: Int32): NotPositive#2 {
-      this.n#5 = n#13;
+  class NotPositive extends Problem {
+    let n: Int32;
+    constructor constructor~2(n~2: Int32): NotPositive {
+      this.n = n~2;
     }
-    get message#14(): String {
-      return %String.cat(%String.cat("not positive (n: ", this.n#5.toString#16(omitted)), ")");
+    get message(): String {
+      return %String.cat(%String.cat("not positive (n: ", this.n.toString(omitted)), ")");
     }
   }
 
-  fn positive#7(n#17: Int32): Int32 throws NotPositive#2 {
-    if (%Int32.le(n#17, 0)) {
-      (throw(new constructor#6(n#17))^): Void;
+  fn positive(n~3: Int32): Int32 throws NotPositive {
+    if (%Int32.le(n~3, 0)) {
+      (throw(new constructor~2(n~3))^): Void;
     }
-    return n#17;
+    return n~3;
   }
 
-  fn third#8(ls#21: List#9<Int32>): Int32 {
-    return ls#21.get#22(2);
+  fn third(ls: List<Int32>): Int32 {
+    return ls.get(2);
   }
 
   init {
-    init ~console#20 = getConsole#50(omitted);
-    ~console#20.log#19("before");
-    async#23((fn generator ~fn#49(): SafeGenerator#24<Empty#28> {
-      ~console#20.log#19("in async");
-      third#8((list(1, 2)): List#9<Int32>);
-    }): fn (): SafeGenerator#24<Empty#28>);
+    init ~console = getConsole(omitted);
+    ~console.log("before");
+    async((fn generator ~fn(): SafeGenerator<Empty> {
+      ~console.log("in async");
+      third((list(1, 2)): List<Int32>);
+    }): fn (): SafeGenerator<Empty>);
   }
 }

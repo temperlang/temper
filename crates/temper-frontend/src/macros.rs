@@ -11,7 +11,7 @@
 use crate::builtins::{Builtin, Function, Macro};
 use crate::core::{
     FN_LOOP_BODY, FN_NO_BODY, FN_OUT_TYPE, FN_SUPERS_SHIFT, LET_INIT, LET_TYPE, LET_VAR, LOOP_EACH,
-    LOOP_NEXT, MEMBER_CONNECTED, ROLE_TYPE_PARAM, TYPE_PARAM_VARIANT, TYPE_PARAMS_SHIFT,
+    LOOP_NEXT, MEMBER_CONNECTED, ROLE_TYPE_PARAM, TYPE_PARAMS_SHIFT,
 };
 use crate::library::{Level, Message};
 use crate::scope::{Lookup, ScopeId, ScopeKind, SymbolKind};
@@ -134,7 +134,9 @@ impl Settle {
                         self.subject(a, "subject", call)
                     };
                     let null_check = self.null_check(name, span, call);
-                    let reread = self.lib.add_name(NodeKind::RightName, name, span, a);
+                    // `a` again, where errors about it point.
+                    let a_span = self.lib.tree.span(a);
+                    let reread = self.lib.add_name(NodeKind::RightName, name, a_span, a);
                     statements.push(self.lib.add(
                         NodeKind::If,
                         span,
@@ -630,7 +632,9 @@ impl Settle {
     }
 
     /// `a + b` is `desugarOperation(+, a, b)`: a call of the operator's
-    /// name, or for `+=`, `++` and the like, an assignment.
+    /// name, or for `+=`, `++` and the like, an assignment. `===` and
+    /// `!==` are operators of their own, not assignments with `==` and
+    /// `!=`, so that `a === b` isn't `a = a == b`.
     fn desugar_operation(&mut self, call: NodeId, scope: ScopeId, op: NodeId, operands: &[NodeId]) {
         let Some(name) = self.lib.name(op) else {
             return self.error(call, Message::MalformedSpecial("desugarOperation".into()));
@@ -641,7 +645,9 @@ impl Settle {
             ("++" | "_++", [_]) => Some("+"),
             ("--" | "_--", [_]) => Some("-"),
             (t, [_, _])
-                if t.len() >= 2 && t.ends_with('=') && !matches!(t, "==" | "!=" | "<=" | ">=") =>
+                if t.len() >= 2
+                    && t.ends_with('=')
+                    && !matches!(t, "==" | "!=" | "<=" | ">=" | "===" | "!==") =>
             {
                 Some(&t[..t.len() - 1])
             }
@@ -1456,14 +1462,9 @@ impl Settle {
 
     /// A type parameter, as `T`, `T extends Bound` or with decorators,
     /// becomes a `Let` whose type is its bound. Type parameters are
-    /// invariant, but `@out` and `@in` are kept as
-    /// [`TYPE_PARAM_VARIANT`], so checks can leave alone what only
-    /// variance accepts; other decorators are ignored.
+    /// invariant: `@out` and `@in`, Temper 0.6.0's variance markers, are
+    /// errors, and other decorators on them are ignored, as most are.
     pub(crate) fn lower_type_param(&mut self, node: NodeId) -> Option<NodeId> {
-        self.lower_type_param_marked(node, 0)
-    }
-
-    fn lower_type_param_marked(&mut self, node: NodeId, flags: u32) -> Option<NodeId> {
         let children = self.lib.tree.children(node).to_vec();
         let span = self.lib.tree.span(node);
         let (name, bound) = match (self.lib.tree.kind(node), &children[..]) {
@@ -1485,10 +1486,12 @@ impl Settle {
                     .name(*callee)
                     .is_some_and(|n| self.lib.names.get(n) == "@") =>
             {
-                let variant = (self.lib.name(*decorator))
-                    .is_some_and(|n| matches!(self.lib.names.get(n), "out" | "in"));
-                let flags = flags | if variant { TYPE_PARAM_VARIANT } else { 0 };
-                return self.lower_type_param_marked(*target, flags);
+                let name = self.lib.name(*decorator).map(|n| self.lib.names.get(n));
+                if let Some(marker @ ("in" | "out")) = name {
+                    let message = Message::VarianceGone(marker.to_string());
+                    self.lib.report(Level::Error, message, span);
+                }
+                return self.lower_type_param(*target);
             }
             _ => return None,
         };
@@ -1499,7 +1502,7 @@ impl Settle {
         let left = self
             .lib
             .add_name(NodeKind::LeftName, text, self.lib.tree.span(name), name);
-        Some(self.make_let(left, bound, None, ROLE_TYPE_PARAM | flags, span, node))
+        Some(self.make_let(left, bound, None, ROLE_TYPE_PARAM, span, node))
     }
 
     /// A grammar `Fun`, as a block argument `{ (x: Int): Int => body }`,
@@ -2062,7 +2065,12 @@ impl Settle {
                     },
                     "else_if" => {
                         let parts = self.if_parts(&passed)?;
-                        let span = self.lib.tree.span(*delegate);
+                        // From `else if` on, as the delegate starts at
+                        // the condition.
+                        let span = Span {
+                            start: self.lib.tree.span(*key).start,
+                            end: self.lib.tree.span(*delegate).end,
+                        };
                         self.lib.add(NodeKind::If, span, 0, &parts, *delegate)
                     }
                     _ => return None,

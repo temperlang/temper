@@ -147,19 +147,11 @@ pub(crate) fn init() -> temper_core::Result<()> {
                 "{} {} {}",
                 held.0.n,
                 {
-                    let subject = if held_two.is_none() {
-                        None
-                    } else {
-                        Some(held_two.as_ref().unwrap().0.n)
-                    };
+                    let subject = held_two.as_ref().map(|held_two| held_two.0.n);
                     subject.unwrap_or(-1)
                 },
                 {
-                    let subject2 = if held_six.is_none() {
-                        None
-                    } else {
-                        Some(held_six.as_ref().unwrap().0.n)
-                    };
+                    let subject2 = held_six.as_ref().map(|held_six| held_six.0.n);
                     subject2.unwrap_or(-1)
                 }
             );
@@ -191,9 +183,85 @@ pub(crate) fn init() -> temper_core::Result<()> {
                 ),
                 temper_core::ListedTrait::len(&failed)
             );
+            let step_list: temper_core::List<Step<Infallible>> = Arc::new(vec![
+                Arc::new(|a0: i32| Ok(plus_one(a0))),
+                Arc::new(move |n: i32| Ok(n.wrapping_mul(2))),
+            ]);
+            let step_builder: temper_core::ListBuilder<Step<Infallible>> =
+                temper_core::listed::new_builder();
+            temper_core::listed::add(&step_builder, Arc::new(|a0: i32| Ok(plus_one(a0))), None);
+            add_step::<Infallible>(
+                step_builder.clone(),
+                Arc::new(move |n: i32| Ok(n.wrapping_mul(10))),
+            );
+            println!(
+                "steps {} {} {}",
+                temper_core::into_ok(run_steps::<Infallible>(step_list.clone(), 3)),
+                temper_core::into_ok(run_steps::<Infallible>(
+                    temper_core::ListedTrait::to_list(&step_builder),
+                    1,
+                )),
+                temper_core::ListedTrait::len(&step_builder)
+            );
+            let failing_steps: temper_core::ListBuilder<Step<Missing>> =
+                temper_core::listed::new_builder();
+            add_step::<Missing>(
+                failing_steps.clone(),
+                Arc::new(move |n: i32| Ok(find("three")?.wrapping_add(n))),
+            );
+            let steps_failed =
+                run_steps::<Missing>(temper_core::ListedTrait::to_list(&failing_steps), 0)
+                    .unwrap_or_else(|e5| {
+                        println!("missing {}", e5.0.key);
+                        -1
+                    });
+            let first_plain = {
+                let f = temper_core::ListedTrait::get(&step_builder, 0);
+                Arc::new(move |a0: i32| temper_core::into_ok(f(a0)))
+            };
+            let back_to_step: Step<Infallible> = {
+                let f = first_plain.clone();
+                Arc::new(move |a0: i32| Ok(f(a0)))
+            };
+            let as_mapper: Arc<dyn Fn(i32) -> Result<i32, Infallible> + Send + Sync> = {
+                let f = first_plain.clone();
+                Arc::new(move |a0: i32| Ok(f(a0)))
+            };
+            let mapped_once: temper_core::List<i32> =
+                temper_core::listed::map(&Arc::new(vec![1, 2]), &*first_plain);
+            let mapped_kept: temper_core::List<i32> = temper_core::into_ok(
+                temper_core::listed::try_map::<_, _, Infallible>(&Arc::new(vec![3]), &*as_mapper),
+            );
+            let mapper_plain = {
+                let f = as_mapper.clone();
+                Arc::new(move |a0: i32| temper_core::into_ok(f(a0)))
+            };
+            println!(
+                "converted {} {} {} {} {steps_failed}",
+                first_plain(1),
+                apply_plain(first_plain.clone(), 2),
+                temper_core::into_ok(back_to_step(3)),
+                temper_core::into_ok(run_steps::<Infallible>(
+                    Arc::new(vec![back_to_step.clone(), {
+                        let f = first_plain.clone();
+                        Arc::new(move |a0: i32| Ok(f(a0)))
+                    }]),
+                    0,
+                ))
+            );
+            println!(
+                "mapped {} {} {}",
+                temper_core::listed::join(
+                    &mapped_once,
+                    Arc::new(",".to_string()),
+                    &(|n: i32| Arc::new(n.to_string())),
+                ),
+                temper_core::ListedTrait::get(&mapped_kept, 0),
+                apply_plain(mapper_plain.clone(), 5)
+            );
             let all_keyed = keyed("one+two").unwrap_or_else(|_| Arc::new("?".to_string()));
             let none_keyed =
-                keyed("one+six+ten").unwrap_or_else(|e5| Arc::new(format!("missing {}", e5.0.key)));
+                keyed("one+six+ten").unwrap_or_else(|e6| Arc::new(format!("missing {}", e6.0.key)));
             let plain = temper_core::into_ok(
                 temper_std::regex::RegexNodeTrait::compiled(&temper_std::regex::CodePoints::new(
                     "o",
@@ -299,7 +367,6 @@ pub(crate) fn found(
 
 pub(crate) fn shown(keys: impl temper_core::ToList<Arc<String>>) -> Arc<String> {
     let keys = keys.to_list();
-    let ns: temper_core::List<i32>;
     let mut caught: Option<Missing> = None;
     let mut held: Option<temper_core::List<i32>> = None;
     if let Err(failure) = (|| {
@@ -308,12 +375,12 @@ pub(crate) fn shown(keys: impl temper_core::ToList<Arc<String>>) -> Arc<String> 
     })() {
         caught = Some(failure.clone());
     }
-    if let Some(held) = &held {
-        ns = held.clone();
+    let ns: temper_core::List<i32> = if let Some(held) = &held {
+        held.clone()
     } else {
         let e = caught.clone().unwrap();
         return Arc::new(format!("missing {}", e.0.key));
-    }
+    };
     temper_core::listed::join(
         &ns,
         Arc::new(",".to_string()),
@@ -373,21 +440,20 @@ pub(crate) fn word(key: impl ToArcString) -> Result<i32, Unknown> {
 
 pub(crate) fn either(key: impl ToArcString) -> Arc<String> {
     let key = key.to_arc_string();
-    let n: i32;
     let mut caught: Option<ErrorParamsError> = None;
     let mut held: Option<i32> = None;
     if let Err(failure) = (|| {
         held = Some(both::<ErrorParamsError>(
-            Arc::new(move |x: Arc<String>| Ok(find(x.clone())?)),
-            Arc::new(move |x: Arc<String>| Ok(word(x.clone())?)),
+            Arc::new(move |item: Arc<String>| Ok(find(item.clone())?)),
+            Arc::new(move |item: Arc<String>| Ok(word(item.clone())?)),
             key.clone(),
         )?);
         Ok::<_, ErrorParamsError>(())
     })() {
         caught = Some(failure.clone());
     }
-    if let Some(held) = held {
-        n = held;
+    let n = if let Some(held) = held {
+        held
     } else {
         let e = caught.clone().unwrap();
         return if temper_core::is::<Missing>(e.clone()) {
@@ -403,7 +469,7 @@ pub(crate) fn either(key: impl ToArcString) -> Arc<String> {
         } else {
             panic!()
         };
-    }
+    };
     Arc::new(n.to_string())
 }
 
@@ -577,6 +643,45 @@ pub(crate) fn up_to_two(n: i32) -> Result<i32, Missing> {
         return Err(Missing::new(Arc::new(n.to_string())));
     }
     Ok(n.wrapping_add(1))
+}
+
+/// Parameters: `x`.
+pub(crate) type Step<E> = Arc<dyn Fn(i32) -> Result<i32, E> + Send + Sync>;
+
+/// Parameters: `x`.
+pub(crate) type PlainStep = Arc<dyn Fn(i32) -> i32 + Send + Sync>;
+
+pub(crate) fn run_steps<E: temper_core::Failure + Clone + Send + Sync + 'static>(
+    steps: impl temper_core::ToList<Step<E>>,
+    x: i32,
+) -> Result<i32, E> {
+    let steps = steps.to_list();
+    let mut t: i32 = 0;
+    {
+        let length = temper_core::ListedTrait::len(&steps);
+        let mut i: i32 = 0;
+        while i < length {
+            let s: Step<E> = temper_core::ListedTrait::get(&steps, i);
+            i = i.wrapping_add(1);
+            t = t.wrapping_add(s(x)?);
+        }
+    }
+    Ok(t)
+}
+
+pub(crate) fn add_step<E: temper_core::Failure + Clone + Send + Sync + 'static>(
+    steps: temper_core::ListBuilder<Step<E>>,
+    f: Step<E>,
+) {
+    temper_core::listed::add(&steps, f.clone(), None);
+}
+
+pub(crate) fn apply_plain(f: PlainStep, x: i32) -> i32 {
+    f(x)
+}
+
+pub(crate) fn plus_one(n: i32) -> i32 {
+    n.wrapping_add(1)
 }
 
 pub(crate) fn keyed(text: impl ToArcString) -> Result<Arc<String>, Missing> {

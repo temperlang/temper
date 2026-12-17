@@ -1,6 +1,0 @@
-# generated line:column -> source:line:column, and the text at each
-1:1 -> ../loop-reenterable.temper.md:5:5  let i = 0; <- var i = 0;
-2:1 -> ../loop-reenterable.temper.md:6:5  while (i < 2) { <- while (i < 2) {
-3:3 -> ../loop-reenterable.temper.md:7:7  const x = i; <- let x = i;
-4:3 -> ../loop-reenterable.temper.md:8:7  console.log(x.toString()); <- console.log("${x}");
-5:3 -> ../loop-reenterable.temper.md:9:7  i = (i + 1) | 0; <- i += 1

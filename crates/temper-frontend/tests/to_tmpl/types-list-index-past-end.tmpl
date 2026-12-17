@@ -1,31 +1,31 @@
 tmpl 1 model 1 library `index-past-end` 0.0.0
 
-uses `temper-core`#2 0.0.0-alpha.0.0 {
-  interface Listed#3<T#4> {
-    connected method get#10(index: Int32): T#4;
+uses `temper-core` 0.0.0-alpha.0.0 {
+  interface Listed<T> {
+    connected method get(index: Int32): T;
   }
-  class List#5<T#6> extends Listed#3<T#6> {}
-  interface Console#11 {
-    connected method log#12(message: String): Void;
+  class List<T~2> extends Listed<T~2> {}
+  interface Console {
+    connected method log(message: String): Void;
   }
-  connected fn getConsole#14(name?: String): Console#11;
+  connected fn getConsole(name?: String): Console;
 }
 
-module `index-past-end`#0 {
-  let ~console#13: Console#11;
+module `index-past-end` {
+  let ~console: Console;
 
-  fn at#1(listed#8: Listed#3<String>, i#9: Int32): String {
-    return listed#8.get#10(i#9);
+  fn at(listed: Listed<String>, i: Int32): String {
+    return listed.get(i);
   }
 
-  let letters#7: List#5<String>;
+  let letters: List<String>;
 
   init {
-    init ~console#13 = getConsole#14(omitted);
-    init letters#7 = (list("a", "b", "c")): List#5<String>;
-    ~console#13.log#12(at#1((upcast(letters#7)): Listed#3<String>, 2));
-    ~console#13.log#12("before");
-    ~console#13.log#12(at#1((upcast(letters#7)): Listed#3<String>, 3));
-    ~console#13.log#12("not reached");
+    init ~console = getConsole(omitted);
+    init letters = (list("a", "b", "c")): List<String>;
+    ~console.log(at((upcast(letters)): Listed<String>, 2));
+    ~console.log("before");
+    ~console.log(at((upcast(letters)): Listed<String>, 3));
+    ~console.log("not reached");
   }
 }

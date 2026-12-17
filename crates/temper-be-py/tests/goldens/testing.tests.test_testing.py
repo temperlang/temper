@@ -1,6 +1,6 @@
 from temper_core import end_test, int_add
 from temper_std.testing import Test
-from testing.testing import twice
+from testing.testing import _stepped, twice
 from unittest import TestCase
 
 _runs: int = 0
@@ -18,9 +18,12 @@ class TestTesting(TestCase):
 
     def test_names_punctuation_quotes_and_ünïcode(self, /) -> None:
         "names: punctuation, 'quotes', and ünïcode"
+        global _runs
         t: Test = Test()
         with end_test(t):
             twice(_runs)
+            step = twice
+            _runs = _stepped(step, _runs)
 
     def test_locals_a_test_assigns(self, /) -> None:
         'locals a test assigns'

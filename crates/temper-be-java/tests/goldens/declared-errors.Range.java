@@ -56,7 +56,7 @@ final class Range extends DeclaredErrorsException {
             return this;
         }
 
-        String secret;
+        @Nullable String secret;
 
         public Builder secret(String secret) {
             this.secret = secret;

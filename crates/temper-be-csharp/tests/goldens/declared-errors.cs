@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Threading.Tasks;
 using TemperLang.Core;
+using Step = System.Func<int, int>;
 
 namespace DeclaredErrors;
 
@@ -150,14 +151,16 @@ public static class DeclaredErrorsGlobal
         }
     }
 
+    /// <returns><c>int Stepper(Step f)</c></returns>
     /// <exception cref="NotFound">Where it fails with NotFound.</exception>
-    internal static Func<Func<int, int>, int> Stepper(string key)
+    internal static Func<Step, int> Stepper(string key)
     {
         Lookup(key);
-        return (Func<int, int> f) => f(10);
+        return (Step f) => f(10);
     }
 
-    internal static int Once(Func<int, int> f)
+    /// <param name="f"><c>int Step(int x)</c></param>
+    internal static int Once(Step f)
     {
         return f(1);
     }
@@ -394,7 +397,7 @@ public static class DeclaredErrorsGlobal
             first = -1;
         }
         console.Log(string.Create(CultureInfo.InvariantCulture, $"{port} {first}"));
-        Func<Func<int, int>, int> t1;
+        Func<Step, int> t1;
         try
         {
             t1 = Stepper("z");
@@ -404,7 +407,7 @@ public static class DeclaredErrorsGlobal
             t1 = Once;
         }
         int called = t1((int x) => x + 1);
-        Func<Func<int, int>, int> t3;
+        Func<Step, int> t3;
         try
         {
             t3 = Stepper("a");

@@ -29,7 +29,7 @@ mod tests {
                         if case_index_local == 0 {
                             test.assert(
                                 1i32.wrapping_add(1) == 3,
-                                Arc::new(move || Arc::new("failed in async".to_string())),
+                                Arc::new(move || Ok(Arc::new("failed in async".to_string()))),
                             );
                             None
                         } else {
@@ -63,7 +63,7 @@ mod tests {
                         if case_index_local == 0 {
                             test.assert(
                                 1i32.wrapping_add(1) == 2,
-                                Arc::new(move || Arc::new("not shown".to_string())),
+                                Arc::new(move || Ok(Arc::new("not shown".to_string()))),
                             );
                             None
                         } else {
@@ -120,10 +120,10 @@ mod tests {
                                 test.assert(temper_core::read_locked(&n) == 2, {
                                     let n = n.clone();
                                     Arc::new(move || {
-                                        Arc::new(format!(
+                                        Ok(Arc::new(format!(
                                             "later turn got {}",
                                             temper_core::read_locked(&n)
-                                        ))
+                                        )))
                                     })
                                 });
                                 return None;
@@ -190,7 +190,9 @@ mod tests {
             test.assert(
                 actual == expected,
                 Arc::new(move || {
-                    Arc::new(format!("expected 1 + 1 == ({expected}) not ({actual})"))
+                    Ok(Arc::new(format!(
+                        "expected 1 + 1 == ({expected}) not ({actual})"
+                    )))
                 }),
             );
         }
@@ -268,7 +270,9 @@ mod tests {
             test.assert(
                 actual == expected,
                 Arc::new(move || {
-                    Arc::new(format!("expected 1 + 1 == ({expected}) not ({actual})"))
+                    Ok(Arc::new(format!(
+                        "expected 1 + 1 == ({expected}) not ({actual})"
+                    )))
                 }),
             );
         }
@@ -319,7 +323,10 @@ mod tests {
                                 test.assert(false, {
                                     let n = n.clone();
                                     Arc::new(move || {
-                                        Arc::new(format!("ran {}", temper_core::read_locked(&n)))
+                                        Ok(Arc::new(format!(
+                                            "ran {}",
+                                            temper_core::read_locked(&n)
+                                        )))
                                     })
                                 });
                                 return None;
@@ -362,7 +369,7 @@ mod tests {
         let work = temper_core::TestWork::begin(crate::support::config().runner());
         test.assert(
             false,
-            Arc::new(move || Arc::new("soft failure".to_string())),
+            Arc::new(move || Ok(Arc::new("soft failure".to_string()))),
         );
         crate::support::run_async({
             let test = test.clone();
@@ -391,7 +398,9 @@ mod tests {
             test.assert(
                 actual == expected,
                 Arc::new(move || {
-                    Arc::new(format!("expected ls[5] == ({expected}) not ({actual})"))
+                    Ok(Arc::new(format!(
+                        "expected ls[5] == ({expected}) not ({actual})"
+                    )))
                 }),
             );
         }

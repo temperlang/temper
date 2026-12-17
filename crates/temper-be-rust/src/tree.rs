@@ -459,6 +459,16 @@ pub enum Item {
         name: String,
         items: Vec<Item>,
     },
+    /// `pub type Name<A> = Ty;`, a `@fun` interface's alias of its
+    /// function type, with its type parameters' names, after its `///`
+    /// doc comment's lines.
+    TypeAlias {
+        doc: Vec<String>,
+        vis: &'static str,
+        name: String,
+        generics: String,
+        ty: FnType,
+    },
     /// An item after attributes, each on a line of its own, as
     /// `#[cfg(test)]` for what only tests reach.
     Attributed {
@@ -780,6 +790,21 @@ fn item_at(item: &Item, indent: usize) -> String {
             out.push_str("}\n");
             out
         }
+        Item::TypeAlias {
+            doc,
+            vis,
+            name,
+            generics,
+            ty,
+        } => {
+            let mut out = String::new();
+            for line in doc {
+                out.push_str(&format!("{pad}/// {line}\n"));
+            }
+            let head = format!("{pad}{}type {name}{generics} =", vis_text(vis));
+            out.push_str(&fun_alias(&head, ty, indent));
+            out
+        }
         Item::Static {
             vis,
             name,
@@ -790,6 +815,72 @@ fn item_at(item: &Item, indent: usize) -> String {
             static_at(&head, value, indent)
         }
     }
+}
+
+/// A function type, `Arc<dyn Fn(A, B) -> R + Send + Sync>`: its
+/// parameters' types, and its result's unless it has none.
+#[derive(Clone, Debug, PartialEq)]
+pub struct FnType {
+    pub params: Vec<String>,
+    pub result: Option<String>,
+}
+
+impl FnType {
+    /// `dyn Fn(A, B) -> R`, before its bounds.
+    fn dyn_fn(&self) -> String {
+        format!("dyn Fn({}){}", self.params.join(", "), self.arrow())
+    }
+
+    /// ` -> R`, or nothing.
+    fn arrow(&self) -> String {
+        self.result
+            .as_ref()
+            .map_or(String::new(), |r| format!(" -> {r}"))
+    }
+
+    /// The type on one line.
+    pub fn text(&self) -> String {
+        format!("Arc<{} + Send + Sync>", self.dyn_fn())
+    }
+}
+
+/// An alias of a function type, given its head up to `=`, as rustfmt
+/// lays it out: on one line; on the next; inside `Arc<` with the
+/// `dyn Fn` and its bounds on a line; with each bound on a line of its
+/// own too; and with each parameter on one too, where the first bound
+/// follows a lone `)`. A parameter's type stays on one line (rustfmt
+/// breaks one wider than its line, as a nested function type can be).
+fn fun_alias(head: &str, ty: &FnType, indent: usize) -> String {
+    let pad = pad(indent);
+    let text = ty.text();
+    // Each line with its `;`.
+    if width(head) + 1 + width(&text) < MAX {
+        return format!("{head} {text};\n");
+    }
+    if indent + 4 + width(&text) < MAX {
+        return format!("{head}\n{pad}    {text};\n");
+    }
+    let dyn_fn = ty.dyn_fn();
+    let inner = if indent + 4 + width(&dyn_fn) + width(" + Send + Sync,") <= MAX {
+        format!("{pad}    {dyn_fn} + Send + Sync,\n")
+    } else {
+        let first = if indent + 4 + width(&dyn_fn) <= MAX {
+            format!("{pad}    {dyn_fn}\n{pad}        + Send")
+        } else {
+            let params = (ty.params.iter()).fold(String::new(), |mut out, p| {
+                out.push_str(&format!("{pad}            {p},\n"));
+                out
+            });
+            match &ty.result {
+                Some(r) => {
+                    format!("{pad}    dyn Fn(\n{params}{pad}        ) -> {r}\n{pad}        + Send")
+                }
+                None => format!("{pad}    dyn Fn(\n{params}{pad}        ) + Send"),
+            }
+        };
+        format!("{first}\n{pad}        + Sync,\n")
+    };
+    format!("{head} Arc<\n{inner}{pad}>;\n")
 }
 
 /// A `static`, given its head up to `= `: its value after it, or where
@@ -1014,9 +1105,9 @@ enum Link<'a> {
 }
 
 impl Link<'_> {
-    /// Whether rustfmt keeps it on the line of the link before: only
-    /// `?`. A field, a tuple's (`.0`) too, gets a line of its own, after
-    /// a call (`.unwrap_or_else(…)\n.0`) or a `?` alike.
+    /// Whether rustfmt keeps it on the line of the link before: only `?`.
+    /// A tuple's field (`.0`) is a link as any other, on a line of its
+    /// own in a broken chain, and counted toward `chain_width`.
     fn joins(self) -> bool {
         matches!(self, Link::Try)
     }
@@ -1055,10 +1146,9 @@ fn links(e: &Expr) -> (&Expr, Vec<Link<'_>>) {
     (base, out)
 }
 
-/// A chain's links as rustfmt groups them: those on the root's line (the
-/// links that join it, and while the root's line is no wider than an
-/// indent, the next one, as `s.0.text`), then each other link with those
-/// that join it.
+/// A chain's links as rustfmt groups them: those on the root's line (its
+/// `?`s, and while the root's line is no wider than an indent, the next
+/// link, as `s.0.text`), then each other link with its `?`s.
 fn chain_groups<'a>(root_width: usize, links: &[Link<'a>]) -> (Vec<Link<'a>>, Vec<Vec<Link<'a>>>) {
     let mut head = Vec::new();
     let mut rest = links.iter().copied().peekable();
@@ -1249,6 +1339,12 @@ fn broken(e: &Expr, indent: usize, col: usize, trail: usize) -> String {
     memo(e, (indent, col, trail), make).unwrap_or_default()
 }
 
+/// Whether a closure's parameters fit on its first line at a column,
+/// `|a, b| {`, rather than each on a line of its own.
+fn params_fit(params: &[String], col: usize) -> bool {
+    col + width(&params.join(", ")) + width("|| {") <= MAX
+}
+
 /// [`broken`], made.
 fn broken_made(e: &Expr, indent: usize, col: usize, trail: usize) -> String {
     match e {
@@ -1280,7 +1376,13 @@ fn broken_made(e: &Expr, indent: usize, col: usize, trail: usize) -> String {
         }
         Expr::Block(b) => braced(b, indent),
         Expr::Closure(params, body) => {
-            let head = format!("|{}| ", params.join(", "));
+            // Its parameters on one line, or where that's too wide, each
+            // on a line of its own after the first's column, as rustfmt
+            // lays them out.
+            let head = match params_fit(params, col) {
+                true => format!("|{}| ", params.join(", ")),
+                false => format!("|{}| ", params.join(&format!(",\n{}", pad(col + 1)))),
+            };
             // A body that's one unlabeled loop is the loop, as rustfmt
             // writes it.
             if let ([Stmt::Loop { label: None, body }], None) =
@@ -1410,6 +1512,14 @@ fn bracketed(
                 } else {
                     (at, end)
                 };
+                // Nor does one whose parameters break.
+                let params_break = match last {
+                    Expr::Closure(params, _) => !params_fit(params, at),
+                    Expr::Move(c) => {
+                        matches!(&**c, Expr::Closure(params, _) if !params_fit(params, at + 5))
+                    }
+                    _ => false,
+                };
                 let laid = flat_closure.unwrap_or_else(|| broken(last, indent, start, last_end));
                 // A closure's header leaves room for what closes it, and a
                 // column to spare, as rustfmt's for one parameter's comma,
@@ -1432,6 +1542,7 @@ fn bracketed(
                 // `.g(|e| …)?)` where `.g(…)` wouldn't fit on a line of its
                 // own.
                 let fits = fits
+                    && !params_break
                     && (!lone_method(last) || first_line(&laid).ends_with('{') || {
                         let vertical = layout_t(last, indent + 4, indent + 4, 1);
                         vertical.lines().count() > laid.lines().count()
@@ -2031,6 +2142,101 @@ fn stmt(s: &Stmt, indent: usize) -> String {
     }
 }
 
+/// `x = a;` as the value `a`, and `if c { …; x = a; } else { …; x = b;
+/// }` as `if c { …; a } else { …; b }`, for `let x = …;`, as clippy's
+/// `needless_late_init` wants: each branch ends by assigning `name`, or
+/// in such an `if`, or diverges, as it stays. Taken from `stmts` where
+/// they're just that one statement; else they stay as they are. Which
+/// `name` that is the translator checks in its template
+/// (`Translator::inits`).
+pub fn if_value(stmts: &mut Vec<Stmt>, name: &str) -> Option<Expr> {
+    let [stmt] = &stmts[..] else {
+        return None;
+    };
+    if !assigns(stmt, name) {
+        return None;
+    }
+    stmts.pop().map(value_of)
+}
+
+/// Whether `stmt` fits [`if_value`]. Only an `if` that doesn't end its
+/// branch is checked for [`diverges`], so the work is linear.
+fn assigns(stmt: &Stmt, name: &str) -> bool {
+    match stmt {
+        Stmt::Assign(Expr::Path(p), _) => p == name,
+        Stmt::If {
+            then,
+            els: Some(els),
+            ..
+        } => [then, els].into_iter().all(|b| {
+            b.tail.is_none()
+                && match b.stmts.last() {
+                    Some(last @ (Stmt::Assign(..) | Stmt::If { .. })) => assigns(last, name),
+                    _ => diverges(&b.stmts),
+                }
+        }),
+        _ => false,
+    }
+}
+
+/// [`if_value`]'s value of a `stmt` that fits ([`assigns`]).
+fn value_of(stmt: Stmt) -> Expr {
+    let branch = |mut b: Block| {
+        if let Some(Stmt::Assign(..) | Stmt::If { .. }) = b.stmts.last() {
+            b.tail = b.stmts.pop().map(|last| Box::new(value_of(last)));
+        }
+        b
+    };
+    match stmt {
+        Stmt::Assign(_, v) => v,
+        Stmt::If {
+            cond,
+            then,
+            els: Some(els),
+        } => Expr::If(Box::new(cond), branch(then), branch(els)),
+        _ => unreachable!("checked by `assigns`"),
+    }
+}
+
+/// `if let Some(v) = e { v } else { return None; }` as `e?`, as clippy's
+/// `question_mark` wants: both give `e`'s value or leave the function
+/// with `None`. Anything else as it is.
+pub fn question_mark(e: Expr) -> Expr {
+    let Expr::If(cond, then, els) = &e else {
+        return e;
+    };
+    // `let Some(y) = y`, as a pattern and a value, or as a path, as the
+    // translator writes a local's narrowing.
+    let (pattern, value) = match &**cond {
+        Expr::Let(pattern, value) => (pattern.as_str(), (**value).clone()),
+        Expr::Path(text) => {
+            let Some((pattern, value)) =
+                (text.strip_prefix("let ")).and_then(|t| t.split_once(" = "))
+            else {
+                return e;
+            };
+            if !value.chars().all(|c| c == '_' || c.is_alphanumeric()) {
+                return e;
+            }
+            (pattern, Expr::path(value))
+        }
+        _ => return e,
+    };
+    let none = Expr::path("None");
+    let bound = (pattern.strip_prefix("Some(")).and_then(|r| r.strip_suffix(')'));
+    let gives_bound = bound.is_some_and(|b| *then == Block::of(Expr::path(b)));
+    let returns_none = els.tail.is_none()
+        && match els.stmts.as_slice() {
+            [Stmt::Return(Some(v))] => *v == none,
+            [Stmt::Expr(Expr::Return(Some(v)))] => **v == none,
+            _ => false,
+        };
+    match gives_bound && returns_none {
+        true => Expr::Try(Box::new(value)),
+        false => e,
+    }
+}
+
 /// Whether statements never finish normally: they end in a `return`,
 /// a jump, or a `panic!()`, on every path.
 pub fn diverges(stmts: &[Stmt]) -> bool {
@@ -2048,36 +2254,6 @@ pub fn diverges(stmts: &[Stmt]) -> bool {
         Some(Stmt::Match { arms, .. }) => arms.iter().all(|(_, b)| block(b)),
         _ => false,
     }
-}
-
-/// `if cond { …; name = a; } else { …; return; }` as the value it gives
-/// `name`, `if cond { …; a } else { …; return }`, where each branch
-/// assigns `name` last or never finishes; `None` where one doesn't, for
-/// `else if` chains, which clippy's `needless_late_init` leaves alone, or
-/// for `if let` (as `let Some(x) = x`).
-pub fn if_value(name: &str, cond: &Expr, then: &Block, els: Option<&Block>) -> Option<Expr> {
-    let pattern = matches!(cond, Expr::Path(p) if p.starts_with("let "));
-    if pattern || matches!(cond, Expr::Let(..)) || then.tail.is_some() {
-        return None;
-    }
-    let branch = |b: &Block| -> Option<Block> {
-        if b.tail.is_some() {
-            return None;
-        }
-        match b.stmts.split_last()? {
-            (Stmt::Assign(Expr::Path(target), value), rest) if target == name => {
-                Some(Block::new(rest.to_vec(), Some(value.clone())))
-            }
-            _ if diverges(&b.stmts) => Some(b.clone()),
-            _ => None,
-        }
-    };
-    let (then, els) = (branch(then)?, branch(els?)?);
-    // One that never finishes either way isn't a value.
-    if then.tail.is_none() && els.tail.is_none() {
-        return None;
-    }
-    Some(Expr::If(Box::new(cond.clone()), then, els))
 }
 
 /// `if let Ok(v) = e { v } else { … }`: a `Result`'s value, or `els`,
@@ -2367,6 +2543,113 @@ mod tests {
             block(&Block::of(mapped.try_().ok()), 4),
             "    Ok(first(2).map_err(|e| temper_core::with_cause(Second::new(), e.clone()))?)\n"
         );
+    }
+
+    /// A tuple's field after a call takes a line of its own in a chain
+    /// that's broken, and counts toward `chain_width` as rustfmt's other
+    /// links do (found by trying rustfmt 1.85.0).
+    #[test]
+    fn breaks_before_tuple_fields() {
+        let closure = Expr::Move(Box::new(Expr::Closure(
+            vec!["item: Arc<String>".into()],
+            Block::of(
+                Expr::path("identity").call(vec![Expr::path("item").method("clone", vec![])]),
+            ),
+        )));
+        let mapped = Expr::path("r#box")
+            .method("mapped", vec![Expr::path("Arc::new").call(vec![closure])])
+            .field("0");
+        assert_eq!(
+            layout(&mapped.clone().field("value"), 0, 0),
+            "r#box\n    .mapped(Arc::new(move |item: Arc<String>| identity(item.clone())))\n    .0\n    .value"
+        );
+        assert_eq!(
+            layout(&mapped, 0, 0),
+            "r#box\n    .mapped(Arc::new(move |item: Arc<String>| identity(item.clone())))\n    .0"
+        );
+        let args = vec![Expr::path("argument_one"), Expr::path("argument_two_long")];
+        let fits = Expr::path("abcdef")
+            .method("method_name_long", args.clone())
+            .field("0");
+        assert_eq!(
+            layout(&fits, 8, 8),
+            "abcdef.method_name_long(argument_one, argument_two_long).0"
+        );
+        let args = vec![
+            Expr::path("argument_one"),
+            Expr::path("argument_two_long_xyz"),
+        ];
+        let wide = Expr::path("abcdef")
+            .method("method_name_long", args)
+            .field("0");
+        assert_eq!(
+            layout(&wide, 8, 8),
+            "abcdef\n            .method_name_long(argument_one, argument_two_long_xyz)\n            .0"
+        );
+    }
+
+    /// A `@fun` interface's alias, in each of rustfmt's layouts of it:
+    /// on one line; after the `=`; in `Arc<` with its function type on a
+    /// line; with its bounds on lines of their own too; and with its
+    /// parameters on lines of their own too. `tests/layout/fun-aliases.rs`
+    /// is rustfmt 1.85.0's layout of them.
+    #[test]
+    fn lays_out_fun_aliases() {
+        let nested = "Arc<dyn Fn(Arc<String>, i32) -> temper_core::Result<Option<Arc<String>>> + Send + Sync>";
+        let alias = |vis, name: &str, generics: &str, params: Vec<&str>, result: Option<&str>| {
+            Item::TypeAlias {
+                doc: Vec::new(),
+                vis,
+                name: name.into(),
+                generics: generics.into(),
+                ty: FnType {
+                    params: params.into_iter().map(String::from).collect(),
+                    result: result.map(String::from),
+                },
+            }
+        };
+        let mut items = Vec::new();
+        for n in 12..20 {
+            items.push(alias(
+                "pub",
+                &format!("W{n}"),
+                "",
+                vec!["i32"; n],
+                Some("i32"),
+            ));
+        }
+        for n in 12..20 {
+            items.push(alias("pub", &format!("V{n}"), "", vec!["i32"; n], None));
+        }
+        let lists = vec![
+            "Arc<Vec<TIn>>",
+            "Arc<Vec<TOut>>",
+            "Arc<Vec<TIn>>",
+            "Arc<Vec<TOut>>",
+        ];
+        let params = [lists, vec!["Option<Arc<String>>"]].concat();
+        items.push(alias(
+            "pub",
+            "G",
+            "<TIn, TOut>",
+            params,
+            Some("Arc<Vec<TOut>>"),
+        ));
+        let params = vec!["Arc<String>", "temper_core::List<Arc<String>>", nested];
+        items.push(alias(
+            "pub",
+            "Handler",
+            "",
+            params,
+            Some("temper_core::Result<()>"),
+        ));
+        let params = vec!["T", "Arc<temper_core::Map<Arc<String>, T>>", "i32"];
+        let result = Some("temper_core::Result<Option<T>>");
+        items.push(alias("pub", "Visit", "<T>", params, result));
+        items.push(alias("pub(crate)", "Deep", "", vec![nested, nested], None));
+        items.push(alias("", "Short", "", vec![], None));
+        let text: String = items.iter().map(|item| item_at(item, 0)).collect();
+        assert_eq!(text, include_str!("../tests/layout/fun-aliases.rs"));
     }
 
     /// What rustc or clippy reject in a literal, escaped.

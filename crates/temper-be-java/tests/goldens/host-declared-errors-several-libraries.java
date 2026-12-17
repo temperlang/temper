@@ -20,7 +20,7 @@ public final class HostDeclaredErrorsSeveralLibrariesGlobal {
         try {
             return hostLookup(key) + CountErrorsGlobal.parseCount(count);
         } catch (HostDeclaredErrorsException | CountException e) {
-            console.log("caught " + e.getMessage());
+            console.log("caught " + Core.errorMessage(e));
             return e instanceof NotFound ? -1 : -2;
         }
     }
@@ -57,9 +57,9 @@ public final class HostDeclaredErrorsSeveralLibrariesGlobal {
         try {
             r = reading("a", "x");
         } catch (Unreadable e) {
-            String t = e.getMessage() + ", caused by ";
+            String t = Core.errorMessage(e) + ", caused by ";
             @Nullable RuntimeException subject2 = Core.errorCause(e);
-            @Nullable String subject = subject2 == null ? null : subject2.getMessage();
+            @Nullable String subject = subject2 == null ? null : Core.errorMessage(subject2);
             console.log(t + (subject == null ? "nothing" : subject));
             r = 0;
         }

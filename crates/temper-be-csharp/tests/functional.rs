@@ -146,6 +146,43 @@ const DROPPED: &str = "# Dropped
     console.log(l.n.toString());
 ";
 
+/// A type parameter's `B?` where `B` is bounded by a Temper interface:
+/// plain `B?`, with `class` added to the bound (`where B : class,
+/// IShown`), so a generic result's `B?` in a type argument
+/// (`KeyValuePair<int, Tag?>`, `IReadOnlyList<Tag?>`) is the type the
+/// caller's local names; and `x as T` from a `T?` for such a `T`, which
+/// panics on null, so it's given none here. The
+/// shared `nullable-generics` program has a class's bound, and `x as T`
+/// for an unconstrained `T`, which is `Optional<T>`, unwrapped.
+const NULLABLE_TYPE_ARGS: &str = "# Nullable type arguments
+
+    interface Shown { get shown(): String; }
+    class Tag(public tag: String) extends Shown {
+      public get shown(): String { tag }
+    }
+    let halfShown<A, B extends Shown>(a: A, b: B?): Pair<A, B?> { new Pair<A, B?>(a, b) }
+    class Shelf<T extends Shown>(public var top: T?) {
+      public all(): List<T?> { [top, null] }
+    }
+    let shownOr<T extends Shown>(x: T?): String { if (x == null) { \"-\" } else { x.shown } }
+    let knownShown<T extends Shown>(x: T?): T { x as T }
+    let wrapShown<T extends Shown>(x: T? = null): List<T?> { [x] }
+    let halfTag: Pair<Int, Tag?> = halfShown(1, new Tag(\"t\"));
+    let shelf = new Shelf<Tag>(null);
+    let empty: List<Tag?> = shelf.all();
+    shelf.top = new Tag(\"u\");
+    let full: List<Tag?> = shelf.all();
+    console.log(\"${shownOr(halfTag.value)} ${shownOr(empty[0])} ${shownOr(full[0])} ${full.length}\");
+    let tag: Tag? = null;
+    let missing = knownShown(tag ?? new Tag(\"absent\"));
+    console.log(\"${knownShown(new Tag(\"k\")).shown} ${missing.shown}\");
+    let halfNull = halfShown<Int, Tag>(4, null);
+    let wrappedNull = wrapShown<Tag>(null);
+    let wrappedNone = wrapShown<Tag>();
+    let lost = knownShown<Tag>(wrappedNull[0] ?? new Tag(\"lost\"));
+    console.log(\"${halfNull.key} ${shownOr(halfNull.value)} ${wrappedNull.length} ${shownOr(wrappedNone[0])} ${lost.shown}\");
+";
+
 /// The .NET analyzers' rules allowed in generated code, each with why;
 /// every other rule is an error (`AnalysisMode` `All`, as warnings, and
 /// warnings as errors), in the libraries' sources, Kotlin's `Logging.cs`
@@ -224,6 +261,12 @@ fn cases() -> Vec<Case> {
         "dropped.temper.md",
         DROPPED,
         vec!["13".into(), "0".into(), "26".into()],
+    ));
+    cases.push(Case::inline(
+        "nullable-type-args",
+        "nullable-type-args.temper.md",
+        NULLABLE_TYPE_ARGS,
+        vec!["t - u 2".into(), "k absent".into(), "4 - 1 - lost".into()],
     ));
     cases
 }
@@ -394,6 +437,68 @@ fn test_class_helpers_once() {
     });
 }
 
+/// A non-generic `@fun` interface is a file's `using` alias of its
+/// delegate, but not where its name is another declaration's too (a
+/// function `shown`'s `Shown`, core's `Listed`), whose alias would hide
+/// it, nor a generic one, as C#'s aliases take no type parameters.
+#[test]
+fn fun_aliases_only_unclashed() {
+    kit::with_stack(|| {
+        let text = "# Aliased\n\n    @fun interface IntOp(x: Int): Int;\n    @fun interface Shown(x: Int): String;\n    @fun interface Listed(x: Int): Int;\n    @fun interface Pick<T>(a: T, b: T): T;\n    let shown(x: Int): String { x.toString() }\n    let all(f: IntOp, g: Shown, h: Listed, p: Pick<Int>): String { \"${g(p(f(1), h(2)))}${shown(3)}\" }\n    let inc(x: Int): Int { x + 1 }\n    let first(a: Int, b: Int): Int { a }\n    console.log(all(inc, shown, inc, first));\n";
+        let case = Case::inline("aliased", "aliased.temper.md", text, Vec::new());
+        let files = generate(&case);
+        let global = (files.iter())
+            .find(|f| f.path.ends_with("/AliasedGlobal.cs"))
+            .unwrap();
+        let text = &global.text;
+        let aliases: Vec<&str> = (text.lines())
+            .filter(|l| l.starts_with("using ") && l.contains(" = "))
+            .collect();
+        assert_eq!(aliases, ["using IntOp = System.Func<int, int>;"], "{text}");
+        let all = "All(IntOp f, Func<int, string> g, Func<int, int> h, Func<int, int, int> p)";
+        assert!(text.contains(all), "{text}");
+    });
+}
+
+/// What takes a `@fun` interface has an XML doc `<param>` (a property,
+/// `<value>`; what returns one, `<returns>`) with the interface's signature as C# writes a delegate's:
+/// its C# result (`void` for an `Action`), its name, with a generic
+/// one's type arguments as this use binds them, and its parameters' C#
+/// types and names, escaped for XML.
+#[test]
+fn fun_docs_read_as_signatures() {
+    kit::with_stack(|| {
+        let text = "# Documented\n\n    export @fun interface IntOp(x: Int): Int;\n    export @fun interface Sink(text: String): Void;\n    export @fun interface Pick<T>(a: T, b: T): T;\n    export @fun interface Lister(code: String, base: Int): List<String>?;\n    export let all(f: IntOp, s: Sink, p: Pick<Int>, l: Lister): Void { s(\"${f(p(1, 2))}\"); l(\"\", 3); }\n    export let picked<T>(p: Pick<T>, x: T): T { p(x, x) }\n    export let twice(g: IntOp): IntOp { fn (x) { g(g(x)) } }\n    export class Holder(public op: IntOp) {}\n";
+        let case = Case::inline("documented", "documented.temper.md", text, Vec::new());
+        let files = generate(&case);
+        let docs: Vec<&str> = (files.iter())
+            .filter(|f| f.path.ends_with(".cs"))
+            .flat_map(|f| f.text.lines())
+            .map(str::trim)
+            .filter(|l| {
+                ["/// <param", "/// <value", "/// <returns"]
+                    .iter()
+                    .any(|s| l.starts_with(s))
+            })
+            .collect();
+        let want = [
+            "/// <param name=\"f\"><c>int IntOp(int x)</c></param>",
+            "/// <param name=\"s\"><c>void Sink(string text)</c></param>",
+            "/// <param name=\"p\"><c>int Pick&lt;int&gt;(int a, int b)</c></param>",
+            "/// <param name=\"l\"><c>IReadOnlyList&lt;string&gt;? Lister(string code, int @base)</c></param>",
+            "/// <param name=\"p\"><c>T Pick&lt;T&gt;(T a, T b)</c></param>",
+            "/// <param name=\"g\"><c>int IntOp(int x)</c></param>",
+            "/// <returns><c>int IntOp(int x)</c></returns>",
+            "/// <param name=\"op\"><c>int IntOp(int x)</c></param>",
+            "/// <value><c>int IntOp(int x)</c></value>",
+        ];
+        for line in want {
+            assert!(docs.contains(&line), "{line} not in {docs:#?}");
+        }
+        assert_eq!(docs.len(), want.len(), "{docs:#?}");
+    });
+}
+
 /// Host code a library needs but lacks fails its translation, naming the
 /// file, rather than C#'s compiler.
 #[test]
@@ -408,6 +513,45 @@ fn missing_host_code() {
             let error = translate(&kit::program_for(&case, &CSHARP.rules), &CSHARP).unwrap_err();
             assert!(error.what.contains(file), "{key}: {error}");
         }
+    });
+}
+
+/// A type parameter's `T?` inside a type argument or a function type, `T`
+/// unconstrained, at a call that gives it something C# writes otherwise
+/// (`Pair<Int, AnyValue?>`, `List<Int?>`, `Mapper<Int?, Int>`): not yet,
+/// naming the workaround, where C#'s compiler would fail, since the
+/// callee's `T?` is `Optional<T>` (notes/kotlin-differences.md). Still
+/// fine: a generic caller's own unconstrained `B?`, which is
+/// `Optional<B>` on both sides, and a result read at once, which C#
+/// never names.
+#[test]
+fn nested_nullable_type_args() {
+    let half = "let halfPair<A, B>(a: A): Pair<A, B?> { new Pair<A, B?>(a, null) }\n";
+    let bad = [
+        format!("{half}let half = halfPair<Int>(8);\nconsole.log(half.key.toString());\n"),
+        "class Named(public name: String) {}\n\
+         let listOf<T>(x: T?): List<T?> { [x] }\n\
+         let ls = listOf<Named>(null);\nconsole.log(ls.length.toString());\n"
+            .into(),
+        "let each<T>(x: T?, f: Mapper<T?, Int>): Int { f(x) }\n\
+         let n = each<Int>(1, fn (y: Int?): Int { y ?? 0 });\nconsole.log(n.toString());\n"
+            .into(),
+    ];
+    let fine = format!(
+        "{half}export let relay<A, B>(a: A): Pair<A, B?> {{ halfPair<A, B>(a) }}\n\
+         console.log(halfPair<Int>(8).key.toString());\n"
+    );
+    kit::with_stack(move || {
+        for text in bad {
+            let case = Case::inline("nested", "nested.temper", &text, Vec::new());
+            let error = translate(&kit::program_for(&case, &CSHARP.rules), &CSHARP).unwrap_err();
+            assert!(
+                error.what.contains("bound it by a class or interface"),
+                "{text}: {error}"
+            );
+        }
+        let case = Case::inline("nested", "nested.temper", &fine, Vec::new());
+        translate(&kit::program_for(&case, &CSHARP.rules), &CSHARP).unwrap();
     });
 }
 
@@ -993,9 +1137,14 @@ fn runs() {
         // `tests/host/Interop.cs`, host code that uses `async-turns` the
         // standard way: it `await`s generated promises, resuming outside
         // any turn, also with a runner of its own, blocks on one inside a
-        // turn, which fails clearly, loops over a generated generator with
-        // `foreach`, which a failed step leaves done, and catches an error
-        // as an `Exception`.
+        // turn, which fails clearly, and
+        // loops over a generated generator with `foreach`, passing an
+        // `Action<int>` for the library's fun interface, passes a
+        // `Func<int, bool>` for core's `Predicate`, a `Comparison<int>`,
+        // a lambda for a 17-parameter delegate, calls a role Temper made,
+        // shows that `orelse` catches a host callback's declared error, a
+        // failed step leaves a generator done, and catches an error as an
+        // `Exception`.
         if let Some(case) = cases.iter().find(|c| c.key == "async-turns") {
             let source = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/host/Interop.cs");
             let interop = bin.join("Interop.dll");
@@ -1013,21 +1162,22 @@ fn runs() {
                 String::from_utf8_lossy(&build.stdout)
             );
             fs::write(bin.join("Interop.runtimeconfig.json"), RUNTIME_CONFIG).unwrap();
+            let host = [
+                "await 2, in a turn False",
+                "runner 6 True",
+                "in a turn: True",
+                "foreach 0,1,2",
+                "passing 2,3 2",
+                "shapes 3,2,1 #1,#2 3 18 17 True",
+                "guarded 6 -1",
+                "failed step",
+                "then done True",
+                "fibonacci 0,1,1,2,3,5,8,13",
+                "collatz 7,22,11,34,17,52,26,13,40,20,10,5,16,8,4,2,1",
+                "halve 4 caught",
+            ];
             let expected: Vec<String> = (case.expected.iter().cloned())
-                .chain(
-                    [
-                        "await 2, in a turn False",
-                        "runner 6 True",
-                        "in a turn: True",
-                        "foreach 0,1,2",
-                        "failed step",
-                        "then done True",
-                        "fibonacci 0,1,1,2,3,5,8,13",
-                        "collatz 7,22,11,34,17,52,26,13,40,20,10,5,16,8,4,2,1",
-                        "halve 4 caught",
-                    ]
-                    .map(String::from),
-                )
+                .chain(host.map(String::from))
                 .collect();
             run("host interop", &interop, &[], &expected);
         }

@@ -127,6 +127,7 @@ public static class ErrorJumpsGlobal
         return n;
     }
 
+    /// <param name="make"><c>IEnumerable&lt;int&gt; Supplier&lt;IEnumerable&lt;int&gt;&gt;()</c></param>
     internal static IEnumerable<int> Generated(Func<IEnumerable<int>> make)
     {
         return make();

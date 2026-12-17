@@ -4,20 +4,33 @@
 // generated code. JS can't block, so there's no blocking check.
 
 // Its top-level code logs, and starts its `async` blocks.
-import { Odd, collatz, fibonacci, halve, later, ticks } from "./async-turns/index.js";
+import { Odd, collatz, fibonacci, guarded, halve, later, passing, ticks } from "./async-turns/index.js";
 
 // `await` takes a generated promise; the module's blocks have run by then.
 /** @type {number} */
 const value = await later(1);
 console.log(`await ${value}`);
 
-// `for…of` steps a generator.
+// `for…of` steps a generator. Its callback's type, a library's fun
+// interface, is a JSDoc `@callback` of its name, which tsc checks.
 /** @type {number[]} */
 const seen = [];
-for (const _ of ticks(3, (i) => { seen.push(i); })) {
+/** @type {import("./async-turns/index.js").Tick} */
+const each = (i) => { seen.push(i); };
+for (const _ of ticks(3, each)) {
   // Each step reports through the callback.
 }
 console.log(`for…of ${seen.join(",")}`);
+
+// A core role name is a plain function type, which an arrow fits.
+console.log(`passing ${passing([1, 2, 3], (i) => i > 1).join(",")}`);
+
+// An `orelse` around a callback that may fail catches what the host's
+// function throws where it's the error the callback's interface declares
+// (`Odd`, from `halve`), as its own failure (RFC 667's F10
+// `host-function-types`); a host's own exception would pass it.
+const failed = guarded(() => halve(3), 2);
+console.log(`guarded ${guarded((n) => n * 3, 2)} ${failed}`);
 
 // A generator stepped again after a failed step is done.
 const g = ticks(3, (i) => {

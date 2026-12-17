@@ -1,166 +1,166 @@
 tmpl 1 model 1 library `json-syntax-tree` 0.0.0
 
-uses std#2 0.0.0-alpha.0.0 {
-  module json#3 {
-    class JsonTextProducer#4 extends JsonProducer#5 {
-      constructor constructor#66(interchangeContext?: InterchangeContext#58?): JsonTextProducer#4;
-      method stringValue#67(x: String): Void;
-      method toJsonString#68(): String throws JsonSyntaxError#21;
-      method startObject#70(): Void;
-      method objectKey#78(key: String): Void;
-      method endObject#80(): Void;
+uses std 0.0.0-alpha.0.0 {
+  module json {
+    class JsonTextProducer extends JsonProducer {
+      constructor constructor(interchangeContext?: InterchangeContext?): JsonTextProducer;
+      method stringValue(x: String): Void;
+      method toJsonString(): String throws JsonSyntaxError;
+      method startObject(): Void;
+      method objectKey(key: String): Void;
+      method endObject(): Void;
     }
-    interface JsonProducer#5 {}
-    interface JsonSyntaxTree#19 {}
-    class JsonSyntaxError#21 extends JsonError#22 {}
-    interface JsonError#22 extends Error#23 {}
-    fn parseJson#24(sourceText: String): JsonSyntaxTree#19 throws JsonSyntaxError#21;
-    class JsonArray#30 extends JsonSyntaxTree#19 {
-      let elements#32: List#8<JsonSyntaxTree#19>;
+    interface JsonProducer {}
+    interface JsonSyntaxTree {}
+    class JsonSyntaxError extends JsonError {}
+    interface JsonError extends Error {}
+    fn parseJson(sourceText: String): JsonSyntaxTree throws JsonSyntaxError;
+    class JsonArray extends JsonSyntaxTree {
+      let elements: List<JsonSyntaxTree>;
     }
-    class JsonSyntaxTreeProducer#39 extends JsonProducer#5, JsonParseErrorReceiver#40 {
-      constructor constructor#42(): JsonSyntaxTreeProducer#39;
-      method toJsonSyntaxTree#44(): JsonSyntaxTree#19 throws JsonSyntaxError#21;
-      get jsonError#46(): String?;
+    class JsonSyntaxTreeProducer extends JsonProducer, JsonParseErrorReceiver {
+      constructor constructor~2(): JsonSyntaxTreeProducer;
+      method toJsonSyntaxTree(): JsonSyntaxTree throws JsonSyntaxError;
+      get jsonError(): String?;
     }
-    interface JsonParseErrorReceiver#40 {}
-    fn parseJsonToProducer#43(sourceText: String, out: JsonProducer#5): Void;
-    interface JsonAdapter#56<T#57> {
-      method decodeFromJson#59(t: JsonSyntaxTree#19, ic: InterchangeContext#58): T#57 throws JsonError#22;
+    interface JsonParseErrorReceiver {}
+    fn parseJsonToProducer(sourceText: String, out: JsonProducer): Void;
+    interface JsonAdapter<T> {
+      method decodeFromJson(t: JsonSyntaxTree, ic: InterchangeContext): T throws JsonError;
     }
-    interface InterchangeContext#58 {}
-    fn int32JsonAdapter#60(): JsonAdapter#56<Int32>;
-    class NullInterchangeContext#61 extends InterchangeContext#58 {
-      static let instance#62: NullInterchangeContext#61;
+    interface InterchangeContext {}
+    fn int32JsonAdapter(): JsonAdapter<Int32>;
+    class NullInterchangeContext extends InterchangeContext {
+      static let instance: NullInterchangeContext;
     }
-    class OrNullJsonAdapter#71<T#72> extends JsonAdapter#56<T#72?> {
-      private let adapterForT#74: JsonAdapter#56<T#72>;
-      constructor constructor#75(adapterForT: JsonAdapter#56<T#72>): OrNullJsonAdapter#71<T#72>;
-      method encodeToJson#79(x: T#72?, p: JsonProducer#5): Void;
-      method decodeFromJson#93(t: JsonSyntaxTree#19, ic: InterchangeContext#58): T#72? throws JsonError#22;
+    class OrNullJsonAdapter<T~2> extends JsonAdapter<T~2?> {
+      private let adapterForT: JsonAdapter<T~2>;
+      constructor constructor~3(adapterForT: JsonAdapter<T~2>): OrNullJsonAdapter<T~2>;
+      method encodeToJson(x: T~2?, p: JsonProducer): Void;
+      method decodeFromJson~2(t: JsonSyntaxTree, ic: InterchangeContext): T~2? throws JsonError;
     }
-    class JsonObject#83 extends JsonSyntaxTree#19 {
-      method propertyValueOrThrow#87(propertyKey: String): JsonSyntaxTree#19 throws JsonShapeError#86;
+    class JsonObject extends JsonSyntaxTree {
+      method propertyValueOrThrow(propertyKey: String): JsonSyntaxTree throws JsonShapeError;
     }
-    class JsonShapeError#86 extends JsonError#22 {}
-    class JsonNull#89 extends JsonSyntaxTree#19 {}
-    interface JsonNumeric#90 extends JsonSyntaxTree#19 {}
-    fn int64JsonAdapter#97(): JsonAdapter#56<Int64>;
+    class JsonShapeError extends JsonError {}
+    class JsonNull extends JsonSyntaxTree {}
+    interface JsonNumeric extends JsonSyntaxTree {}
+    fn int64JsonAdapter(): JsonAdapter<Int64>;
   }
 }
 
-uses `temper-core`#7 0.0.0-alpha.0.0 {
-  class List#8<T#9> extends Listed#10<T#9> {
-    connected get length#12(): Int32;
-    connected method get#13(index: Int32): T#9;
+uses `temper-core` 0.0.0-alpha.0.0 {
+  class List<T~3> extends Listed<T~3> {
+    connected get length(): Int32;
+    connected method get(index: Int32): T~3;
   }
-  interface Listed#10<T#11> {
-    connected get isEmpty#31(): Boolean;
+  interface Listed<T~4> {
+    connected get isEmpty(): Boolean;
   }
-  interface Error#23 {
-    connected get message#64(): String;
+  interface Error {
+    connected get message(): String;
   }
-  interface Console#25 {
-    connected method log#26(message: String): Void;
+  interface Console {
+    connected method log(message: String): Void;
   }
-  class Boolean#28 {
-    connected method toString#29(): String;
+  class Boolean {
+    connected method toString(): String;
   }
-  class Int32#54 {
-    connected method toString#55(radix?: Int32): String;
+  class Int32 {
+    connected method toString~2(radix?: Int32): String;
   }
-  class Int64#99 {
-    connected method toString#100(radix?: Int32): String;
+  class Int64 {
+    connected method toString~3(radix?: Int32): String;
   }
-  connected fn getConsole#101(name?: String): Console#25;
+  connected fn getConsole(name?: String): Console;
 }
 
-module `json-syntax-tree`#0 {
-  let ~console#27: Console#25;
+module `json-syntax-tree` {
+  let ~console: Console;
 
-  let selectCodePoints#1: String;
+  let selectCodePoints: String;
 
-  let normalJson#6: JsonTextProducer#4;
+  let normalJson: JsonTextProducer;
 
   init {
-    init ~console#27 = getConsole#101(omitted);
+    init ~console = getConsole(omitted);
     {
-      let ~list#14: List#8<String> = (list("[]", " [] ", " [ ] ", "[1]", "null")): List#8<String>;
-      let ~length#15: Int32 = ~list#14.length#12();
-      var ~i#16: Int32 = 0;
-      ~loop#17: while (%Int32.lt(~i#16, ~length#15)) {
-        let s#18: String = ~list#14.get#13(~i#16);
-        ~i#16 = %Int32.add(~i#16, 1);
-        let jsonValue#20: JsonSyntaxTree#19? = (orelse((asNullable(parseJson#24(s#18)^)): JsonSyntaxTree#19?, (null): JsonSyntaxTree#19?)): JsonSyntaxTree#19?;
-        ~console#27.log#26(%String.cat(%String.cat(%String.cat("`", s#18), "` is empty array: "), (%Boolean.not(isNull(jsonValue#20)) && is((nonNull(jsonValue#20)): JsonSyntaxTree#19, JsonArray#30) && ((downcast((nonNull(jsonValue#20)): JsonSyntaxTree#19)): JsonArray#30).elements#32.isEmpty#31()).toString#29()));
+      let ~list: List<String> = (list("[]", " [] ", " [ ] ", "[1]", "null")): List<String>;
+      let ~length: Int32 = ~list.length();
+      var ~i: Int32 = 0;
+      ~loop: while (%Int32.lt(~i, ~length)) {
+        let s: String = ~list.get(~i);
+        ~i = %Int32.add(~i, 1);
+        let jsonValue: JsonSyntaxTree? = (orelse((asNullable(parseJson(s)^)): JsonSyntaxTree?, (null): JsonSyntaxTree?)): JsonSyntaxTree?;
+        ~console.log(%String.cat(%String.cat(%String.cat("`", s), "` is empty array: "), (%Boolean.not(isNull(jsonValue)) && is((nonNull(jsonValue)): JsonSyntaxTree, JsonArray) && ((downcast((nonNull(jsonValue)): JsonSyntaxTree)): JsonArray).elements.isEmpty()).toString()));
       }
     }
     {
-      let ~list#33: List#8<String> = (list("[", "]", "[,]", "[]]", "[1,]", "[1,,2]")): List#8<String>;
-      let ~length#34: Int32 = ~list#33.length#12();
-      var ~i#35: Int32 = 0;
-      ~loop#36: while (%Int32.lt(~i#35, ~length#34)) {
-        let s#37: String = ~list#33.get#13(~i#35);
-        ~i#35 = %Int32.add(~i#35, 1);
-        var failed#38: Boolean = false;
-        let p#41: JsonSyntaxTreeProducer#39 = new constructor#42();
-        parseJsonToProducer#43(s#37, (upcast(p#41)): JsonProducer#5);
-        (orelse(p#41.toJsonSyntaxTree#44()^, (value { failed#38 = true; void }): Void)): Void;
-        let error#45: String? = p#41.jsonError#46();
-        ~console#27.log#26(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat("`", s#37), "` has"), (if (failed#38) "" else " no"): String), " error: "), (if (isNull(error#45)) "MISSING ERROR" else (nonNull(error#45)): String): String));
+      let ~list~2: List<String> = (list("[", "]", "[,]", "[]]", "[1,]", "[1,,2]")): List<String>;
+      let ~length~2: Int32 = ~list~2.length();
+      var ~i~2: Int32 = 0;
+      ~loop~2: while (%Int32.lt(~i~2, ~length~2)) {
+        let s~2: String = ~list~2.get(~i~2);
+        ~i~2 = %Int32.add(~i~2, 1);
+        var failed: Boolean = false;
+        let p: JsonSyntaxTreeProducer = new constructor~2();
+        parseJsonToProducer(s~2, (upcast(p)): JsonProducer);
+        (orelse(p.toJsonSyntaxTree()^, (value { failed = true; void }): Void)): Void;
+        let error: String? = p.jsonError();
+        ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat("`", s~2), "` has"), (if (failed) "" else " no"): String), " error: "), (if (isNull(error)) "MISSING ERROR" else (nonNull(error)): String): String));
       }
     }
     {
-      let ~list#47: List#8<String> = (list("[1,]", "\"a\"", "7")): List#8<String>;
-      let ~length#48: Int32 = ~list#47.length#12();
-      var ~i#49: Int32 = 0;
-      ~loop#50: while (%Int32.lt(~i#49, ~length#48)) {
-        let s#51: String = ~list#47.get#13(~i#49);
-        ~i#49 = %Int32.add(~i#49, 1);
-        let decoded#52: String = (catch((value { let tree#53: JsonSyntaxTree#19 = parseJson#24(s#51)^; int32JsonAdapter#60().decodeFromJson#59(tree#53, (upcast(instance#62)): InterchangeContext#58)^.toString#55(omitted) }): String, e#63: JsonError#22, ((upcast(e#63)): Error#23).message#64())): String;
-        ~console#27.log#26(decoded#52);
+      let ~list~3: List<String> = (list("[1,]", "\"a\"", "7")): List<String>;
+      let ~length~3: Int32 = ~list~3.length();
+      var ~i~3: Int32 = 0;
+      ~loop~3: while (%Int32.lt(~i~3, ~length~3)) {
+        let s~3: String = ~list~3.get(~i~3);
+        ~i~3 = %Int32.add(~i~3, 1);
+        let decoded: String = (catch((value { let tree: JsonSyntaxTree = parseJson(s~3)^; int32JsonAdapter().decodeFromJson(tree, (upcast(instance)): InterchangeContext)^.toString~2(omitted) }): String, e: JsonError, ((upcast(e)): Error).message())): String;
+        ~console.log(decoded);
       }
     }
-    init selectCodePoints#1 = "\u{0}\u{1}\u{2}\u{3}\u{4}\u{5}\u{6}\u{7}\u{8}\t\n\u{b}\u{c}\r\u{e}\u{f}\u{10}\u{11}\u{12}\u{13}\u{14}\u{15}\u{16}\u{17}\u{18}\u{19}\u{1a}\u{1b}\u{1c}\u{1d}\u{1e}\u{1f} -𐀀--퟿  \u{85}";
+    init selectCodePoints = "\u{0}\u{1}\u{2}\u{3}\u{4}\u{5}\u{6}\u{7}\u{8}\t\n\u{b}\u{c}\r\u{e}\u{f}\u{10}\u{11}\u{12}\u{13}\u{14}\u{15}\u{16}\u{17}\u{18}\u{19}\u{1a}\u{1b}\u{1c}\u{1d}\u{1e}\u{1f} -𐀀--퟿  \u{85}";
     {
-      let p#65: JsonTextProducer#4 = new constructor#66((asNullable((upcast(instance#62)): InterchangeContext#58)): InterchangeContext#58?);
-      p#65.stringValue#67(selectCodePoints#1);
-      ~console#27.log#26(%String.cat("string with select code points: ", (orelse(p#65.toJsonString#68()^, "?!")): String));
+      let p~2: JsonTextProducer = new constructor((asNullable((upcast(instance)): InterchangeContext)): InterchangeContext?);
+      p~2.stringValue(selectCodePoints);
+      ~console.log(%String.cat("string with select code points: ", (orelse(p~2.toJsonString()^, "?!")): String));
     }
     {
-      let p#69: JsonTextProducer#4 = new constructor#66((asNullable((upcast(instance#62)): InterchangeContext#58)): InterchangeContext#58?);
-      p#69.startObject#70();
-      let intOrNullAdapter#73: OrNullJsonAdapter#71<Int32> = new constructor#75<Int32>(int32JsonAdapter#60());
-      var x#76: Int32? = (null): Int32?;
-      var y#77: Int32? = (asNullable(123)): Int32?;
-      p#69.objectKey#78("x");
-      intOrNullAdapter#73.encodeToJson#79(x#76, (upcast(p#69)): JsonProducer#5);
-      p#69.objectKey#78("y");
-      intOrNullAdapter#73.encodeToJson#79(y#77, (upcast(p#69)): JsonProducer#5);
-      p#69.endObject#80();
-      ~console#27.log#26(p#69.toJsonString#68()^);
+      let p~3: JsonTextProducer = new constructor((asNullable((upcast(instance)): InterchangeContext)): InterchangeContext?);
+      p~3.startObject();
+      let intOrNullAdapter: OrNullJsonAdapter<Int32> = new constructor~3<Int32>(int32JsonAdapter());
+      var x: Int32? = (null): Int32?;
+      var y: Int32? = (asNullable(123)): Int32?;
+      p~3.objectKey("x");
+      intOrNullAdapter.encodeToJson(x, (upcast(p~3)): JsonProducer);
+      p~3.objectKey("y");
+      intOrNullAdapter.encodeToJson(y, (upcast(p~3)): JsonProducer);
+      p~3.endObject();
+      ~console.log(p~3.toJsonString()^);
     }
     {
-      let s#81: String = "{\"x\":null,\"y\":123,\"z\":123456789012}";
-      let ast#82: JsonSyntaxTree#19 = parseJson#24(s#81)^;
-      let obj#84: JsonObject#83 = (as(ast#82)): JsonObject#83;
-      let xAst#85: JsonSyntaxTree#19 = obj#84.propertyValueOrThrow#87("x")^;
-      let yAst#88: JsonSyntaxTree#19 = obj#84.propertyValueOrThrow#87("y")^;
-      ~console#27.log#26(%String.cat("for x, got JSON null: ", is(xAst#85, JsonNull#89).toString#29()));
-      ~console#27.log#26(%String.cat("for y, got JSON numeric: ", is(yAst#88, JsonNumeric#90).toString#29()));
-      let intOrNullAdapter#91: OrNullJsonAdapter#71<Int32> = new constructor#75<Int32>(int32JsonAdapter#60());
-      let x#92: Int32? = intOrNullAdapter#91.decodeFromJson#93(xAst#85, (upcast(instance#62)): InterchangeContext#58)^;
-      let y#94: Int32? = intOrNullAdapter#91.decodeFromJson#93(yAst#88, (upcast(instance#62)): InterchangeContext#58)^;
-      ~console#27.log#26(%String.cat("x ?? -1 -> ", ((if (isNull(x#92)) %Int32.neg(1) else (nonNull(x#92)): Int32): Int32).toString#55(omitted)));
-      ~console#27.log#26(%String.cat("y ?? -1 -> ", ((if (isNull(y#94)) %Int32.neg(1) else (nonNull(y#94)): Int32): Int32).toString#55(omitted)));
-      let zAst#95: JsonSyntaxTree#19 = obj#84.propertyValueOrThrow#87("z")^;
-      let int64OrNullAdapter#96: OrNullJsonAdapter#71<Int64> = new constructor#75<Int64>(int64JsonAdapter#97());
-      let z#98: Int64? = int64OrNullAdapter#96.decodeFromJson#93(zAst#95, (upcast(instance#62)): InterchangeContext#58)^;
-      ~console#27.log#26(%String.cat("z ?? -1 -> ", ((if (isNull(z#98)) %Int64.neg(1i64) else (nonNull(z#98)): Int64): Int64).toString#100(omitted)));
+      let s~4: String = "{\"x\":null,\"y\":123,\"z\":123456789012}";
+      let ast: JsonSyntaxTree = parseJson(s~4)^;
+      let obj: JsonObject = (as(ast)): JsonObject;
+      let xAst: JsonSyntaxTree = obj.propertyValueOrThrow("x")^;
+      let yAst: JsonSyntaxTree = obj.propertyValueOrThrow("y")^;
+      ~console.log(%String.cat("for x, got JSON null: ", is(xAst, JsonNull).toString()));
+      ~console.log(%String.cat("for y, got JSON numeric: ", is(yAst, JsonNumeric).toString()));
+      let intOrNullAdapter~2: OrNullJsonAdapter<Int32> = new constructor~3<Int32>(int32JsonAdapter());
+      let x~2: Int32? = intOrNullAdapter~2.decodeFromJson~2(xAst, (upcast(instance)): InterchangeContext)^;
+      let y~2: Int32? = intOrNullAdapter~2.decodeFromJson~2(yAst, (upcast(instance)): InterchangeContext)^;
+      ~console.log(%String.cat("x ?? -1 -> ", ((if (isNull(x~2)) %Int32.neg(1) else (nonNull(x~2)): Int32): Int32).toString~2(omitted)));
+      ~console.log(%String.cat("y ?? -1 -> ", ((if (isNull(y~2)) %Int32.neg(1) else (nonNull(y~2)): Int32): Int32).toString~2(omitted)));
+      let zAst: JsonSyntaxTree = obj.propertyValueOrThrow("z")^;
+      let int64OrNullAdapter: OrNullJsonAdapter<Int64> = new constructor~3<Int64>(int64JsonAdapter());
+      let z: Int64? = int64OrNullAdapter.decodeFromJson~2(zAst, (upcast(instance)): InterchangeContext)^;
+      ~console.log(%String.cat("z ?? -1 -> ", ((if (isNull(z)) %Int64.neg(1i64) else (nonNull(z)): Int64): Int64).toString~3(omitted)));
     }
-    init normalJson#6 = new constructor#66(omitted);
-    parseJsonToProducer#43("{\n  \"foo\": \"bar\",\n  \"baz\": [\n    \"boo\",\n    { \"f\": 1, \"a\": null, \"r\": 123.0 }\n  ]\n}\n", (upcast(normalJson#6)): JsonProducer#5);
-    ~console#27.log#26("Normalized:");
-    ~console#27.log#26(normalJson#6.toJsonString#68()^);
+    init normalJson = new constructor(omitted);
+    parseJsonToProducer("{\n  \"foo\": \"bar\",\n  \"baz\": [\n    \"boo\",\n    { \"f\": 1, \"a\": null, \"r\": 123.0 }\n  ]\n}\n", (upcast(normalJson)): JsonProducer);
+    ~console.log("Normalized:");
+    ~console.log(normalJson.toJsonString()^);
   }
 }

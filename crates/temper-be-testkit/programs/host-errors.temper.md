@@ -193,7 +193,7 @@ handler around a `yield` there:
       assert(total != -1) { "caught" };
     }
 
-    let generated(make: fn (): Generator<Int>): Generator<Int> { make() }
+    let generated(make: Supplier<Generator<Int>>): Generator<Int> { make() }
 
     test("generator step") {
       let outOfBounds = generated { (): GeneratorResult<Int> throws Oops extends GeneratorFn =>

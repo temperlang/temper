@@ -52,10 +52,10 @@
 //!   by `cargo test`, its failures compared with its `expectedFailures`,
 //!   read as `temper test` reads them
 //!   ([`temper_be_rust::tools::results`]). Skipped, with a message, without cargo
-//!   or clippy, or if `temper-core`'s one dependency, `indexmap`, isn't
-//!   in cargo's cache (`cargo fetch` in `temper-core` puts
-//!   it there); with `TEMPER_REQUIRE_CHECKERS` set, as in CI, any of
-//!   those fails it instead.
+//!   or clippy, or if the crates they need aren't in cargo's cache:
+//!   `temper-core`'s `indexmap`, and std's `regex` and `ureq` ([`FETCH`]
+//!   puts them there); with `TEMPER_REQUIRE_CHECKERS` set, as in CI, any
+//!   of those fails it instead.
 
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
@@ -64,8 +64,7 @@ use temper_be_rust::{OutFile, RUST, translate};
 use temper_be_testkit::{self as kit, Case, Goldens};
 
 /// Clippy's lints that fire on what the functional tests do on purpose:
-/// `zero = zero` (`self_assignment`), `1.min(3)`
-/// (`unnecessary_min_or_max`), and `infinity - infinity` (`eq_op`), as in
+/// `1.min(3)` (`unnecessary_min_or_max`), and `infinity - infinity` (`eq_op`), as in
 /// Kotlin's output too; a local named `foo` (`disallowed_names`),
 /// which Kotlin's output avoids only by numbering every name (`foo__3`);
 /// `if d < 0 { … } else if d == 0 { … }` on a `compareTo`'s result
@@ -74,9 +73,10 @@ use temper_be_testkit::{self as kit, Case, Goldens};
 /// function (`type_complexity`), which Kotlin's `#![allow(warnings)]`
 /// hides; `casts/as-expr`'s `3.14` (`approx_constant`); and
 /// `semantics/type-checked-locals`' `if` whose branches do the same
-/// (`if_same_then_else`).
+/// (`if_same_then_else`); and `types-float-basics`' `biggest * -1.0`
+/// (`neg_multiply`, which newer clippy finds). A local's `zero = zero`
+/// isn't written (`Translator::self_assignment`).
 const ALLOWED_LINTS: [&str; 8] = [
-    "clippy::self_assignment",
     "clippy::unnecessary_min_or_max",
     "clippy::eq_op",
     "clippy::disallowed_names",
@@ -84,6 +84,7 @@ const ALLOWED_LINTS: [&str; 8] = [
     "clippy::type_complexity",
     "clippy::approx_constant",
     "clippy::if_same_then_else",
+    "clippy::neg_multiply",
 ];
 
 /// The tests that declare what they never use, on purpose: a default
@@ -136,19 +137,30 @@ const UNUSED_KEYS: [&str; 5] = [
 /// `host-errors`' `Ok(into_ok(…))` of a chain broken before its
 /// `.replace::<…>(`, whose arguments rustfmt indents a level less than
 /// the call; and `callback-changes`' nested calls ending in a `vec!`
-/// too, whose numbers rustfmt puts on one line.
-const LAYOUT_GAPS: [&str; 6] = [
+/// too, whose numbers rustfmt puts on one line. Since core's callbacks
+/// are `@fun` interfaces with an error parameter, `into_ok(try_…(…))`
+/// calls of core's members, a `let` of one, which rustfmt breaks after
+/// the `=`, `Result<…, Infallible>` in a `dyn Fn` type past the line,
+/// which the printer breaks inside, and short arguments rustfmt puts on
+/// one line: `functions-locals`, `types-float-ops`,
+/// `types-list-operations`, `async-turns`, and `generic-references`.
+const LAYOUT_GAPS: [&str; 11] = [
     "functions",
     "host-errors",
     "regex-match",
     "regex-zero-advance",
     "json-adapters",
     "callback-changes",
+    "functions-locals",
+    "types-float-ops",
+    "types-list-operations",
+    "async-turns",
+    "generic-references",
 ];
 
 /// This crate's own programs, in `tests/programs/`, which test what's
 /// particular to Rust.
-const OWN: [&str; 2] = ["class-edges", "nullable-edges"];
+const OWN: [&str; 3] = ["class-edges", "local-edges", "nullable-edges"];
 
 fn cases() -> Vec<Case> {
     let tests = [
@@ -269,19 +281,28 @@ fn rustfmt(text: &str) -> String {
     String::from_utf8(out.stdout).unwrap()
 }
 
-/// Code that can't fail has no forms for failing (Rust's `try_` forms, `into_ok`, and `Infallible`; `generics` and `big-lists` handle core's errors, which costs no try form here), so
-/// callbacks that can't fail cost nothing (`kit::assert_no_try_forms`).
+/// A callback that can't fail, written at a call of core's member that
+/// takes callbacks (a closure, or a function's name), takes its plain
+/// form: `sorted(&ls, &(|a, b| …))`, not `try_sorted` and `into_ok`
+/// (`kit::assert_written_callbacks_plain`). A value of a role, or of
+/// another `@fun` interface with an error parameter, kept in a
+/// parameter, a local, a field, or a list, is
+/// `Arc<dyn Fn(A) -> Result<R, Infallible>>` on purpose, and takes the
+/// try form: generic code over the error parameter takes it as it is,
+/// as it must a `List<Step<Never>>` or a `ListBuilder` it shares, which
+/// nothing could convert.
 #[test]
 fn no_try_forms_where_nothing_fails() {
     let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/goldens");
-    kit::assert_no_try_forms(
+    kit::assert_written_callbacks_plain(
         &dir,
         &["functions", "generics", "classes", "big-lists"],
         "rs",
-        |line| {
-            ["try_", "into_ok", "Infallible"]
+        |name| name.starts_with("try_"),
+        |_, arg| {
+            ["&(|", "&|", "&(move |", "&move |", "&*Arc::new(", "&*{"]
                 .iter()
-                .any(|f| line.contains(f))
+                .any(|s| arg.starts_with(s))
         },
     );
 }
@@ -611,6 +632,14 @@ fn first_use_expected(cases: &[Case]) -> Vec<String> {
     out
 }
 
+/// What puts the crates that generated crates need in cargo's cache, from
+/// the repository's root, as CI's toolchains action does: `temper-core`'s
+/// (`indexmap`), std's `regex` (compat/rust-std-deps), and std `net`'s
+/// `ureq`, an optional dependency of the workspace's.
+const FETCH: &str = "`cargo fetch --locked`, then with `--manifest-path` \
+    crates/temper-be-rust/runtime/temper-core/Cargo.toml and \
+    compat/rust-std-deps/Cargo.toml";
+
 /// Cargo, in the workspace, offline, with its own target directory.
 fn cargo(root: &Path, args: &[&str]) -> Output {
     let (command, rest) = args.split_first().unwrap();
@@ -714,8 +743,8 @@ fn runs_and_lints() {
         };
         if !fetch.status.success() {
             kit::missing(&format!(
-                "temper-core's dependencies aren't in cargo's cache (`cargo fetch` in \
-                 crates/temper-be-rust/runtime/temper-core gets them):\n{}",
+                "generated crates' dependencies aren't in cargo's cache ({FETCH} gets \
+                 them):\n{}",
                 String::from_utf8_lossy(&fetch.stderr)
             ));
             return;
@@ -758,6 +787,7 @@ fn runs_and_lints() {
                         "await 2",
                         "in a turn: true",
                         "for [0, 1, 2]",
+                        "passing 2",
                         "failed step",
                         "then done true",
                         "fibonacci 0,1,1,2,3,5,8,13",
@@ -878,6 +908,36 @@ fn split_shape() {
         let mut goldens = Goldens::new(env!("CARGO_MANIFEST_DIR"));
         goldens.check("split-shape.rs", &source.text);
         goldens.finish();
+    });
+}
+
+/// A local that a long `else if` chain initializes, declared with the
+/// chain's value (`Translator::late_init`), takes work linear in its
+/// branches, counted, not timed: checking each level's whole rest of the
+/// chain again made it quadratic.
+#[test]
+fn late_if_work_is_linear() {
+    kit::with_stack(|| {
+        let source = |n: usize| {
+            let mut chain = String::new();
+            for i in 0..n {
+                chain.push_str(&format!(" else if (n == {i}) {{ s = {i}; }}"));
+            }
+            format!(
+                "    export let f(n: Int): Int {{\n      let s: Int;\n      \
+                 if (n < 0) {{ s = -1; }}{chain} else {{ s = 0; }}\n      s\n    }}\n"
+            )
+        };
+        let growth = kit::work_growth(
+            source,
+            |case| kit::program_for(case, &RUST.rules),
+            |program| {
+                let files = translate(program, &RUST).unwrap();
+                let text: String = files.iter().map(|f| f.text.as_str()).collect();
+                assert!(!text.contains("s = "), "{text}");
+            },
+        );
+        assert!(growth < 3.0, "work grew {growth:.2} times per doubling");
     });
 }
 

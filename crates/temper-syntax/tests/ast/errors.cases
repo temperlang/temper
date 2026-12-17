@@ -53,9 +53,9 @@ let catch = 1;
 var try = 2;
 --- ast
 (Block (Call #desugarOperation = (Error) 1) (Error) #void)
-error 19..22: Expected an operand after `try` (`try` is reserved; as a name, write nym`try`)
-error 0..9: Expected a block after `catch`, or a name in parentheses and a block, as in `catch (e) { … }` (`catch` is reserved; as a name, write nym`catch`)
-error 15..26: Expected a TopLevel here
+error `try`: Expected an operand after `try` (`try` is reserved; as a name, write nym`try`)
+error `let catch`: Expected a block after `catch`, or a name in parentheses and a block, as in `catch (e) { … }` (`catch` is reserved; as a name, write nym`catch`)
+error `var try = 2`: Expected a TopLevel here
 
 === try and catch are reserved: function and class names
 let try(): Int { 1 }
@@ -70,10 +70,10 @@ interface try {}
   interface
   (Error)
   (Call try (Call new #void)))
-error 4..9: Expected an operand after `try` (`try` is reserved; as a name, write nym`try`)
-error 4..7: Expected `;` between statements (`try` is reserved; as a name, write nym`try`)
-error 21..35: `catch` needs a name in parentheses, as in `catch (e) { … }`; without one, use `orelse`, as in `f() orelse 0` (`catch` is reserved; as a name, write nym`catch`)
-error 46..49: Expected `;` between statements (`try` is reserved; as a name, write nym`try`)
+error `try()`: Expected an operand after `try` (`try` is reserved; as a name, write nym`try`)
+error `try`#1: Expected `;` between statements (`try` is reserved; as a name, write nym`try`)
+error `class catch {}`: `catch` needs a name in parentheses, as in `catch (e) { … }`; without one, use `orelse`, as in `f() orelse 0` (`catch` is reserved; as a name, write nym`catch`)
+error `try`#2: Expected `;` between statements (`try` is reserved; as a name, write nym`try`)
 
 === try and catch are reserved: members
 class C(public try: Int) { public catch: Int = 1; public try(): Int { 1 } }
@@ -87,17 +87,17 @@ class C(public try: Int) { public catch: Int = 1; public try(): Int { 1 } }
     (Block
       (Call #desugarOperation @ (Call #desugarOperation = (Error) 1))
       (Call @ public (Call (Error) \outType Int (Fun (Block 1)))))))
-error 15..18: Expected an operand after `try` (`try` is reserved; as a name, write nym`try`)
-error 57..62: Expected an operand after `try` (`try` is reserved; as a name, write nym`try`)
-error 27..44: Expected a block after `catch`, or a name in parentheses and a block, as in `catch (e) { … }` (`catch` is reserved; as a name, write nym`catch`)
+error `try`#1: Expected an operand after `try` (`try` is reserved; as a name, write nym`try`)
+error `try()`: Expected an operand after `try` (`try` is reserved; as a name, write nym`try`)
+error `public catch: Int`: Expected a block after `catch`, or a name in parentheses and a block, as in `catch (e) { … }` (`catch` is reserved; as a name, write nym`catch`)
 
 === try and catch are reserved: interface members and getters
 interface I { catch(): Int; public get try(): Int; }
 --- ast
 (Call interface \word ^I (Fun (Block (Call catch \outType Int) (Error) #void)))
-error 14..19: Expected an operand before `catch` (`catch` is reserved; as a name, write nym`catch`)
-error 39..44: Expected an operand after `try` (`try` is reserved; as a name, write nym`try`)
-error 28..49: Expected a TopLevel here
+error `catch`: Expected an operand before `catch` (`catch` is reserved; as a name, write nym`catch`)
+error `try()`: Expected an operand after `try` (`try` is reserved; as a name, write nym`try`)
+error `public get try(): Int`: Expected a TopLevel here
 
 === try and catch are reserved: params
 let f(try: Int, catch: Int): Int { 1 }
@@ -111,8 +111,8 @@ let f(try: Int, catch: Int): Int { 1 }
   \outType
   Int
   (Fun (Block 1)))
-error 6..9: Expected an operand after `try` (`try` is reserved; as a name, write nym`try`)
-error 16..21: Expected an operand before `catch` (`catch` is reserved; as a name, write nym`catch`)
+error `try`: Expected an operand after `try` (`try` is reserved; as a name, write nym`try`)
+error `catch`: Expected an operand before `catch` (`catch` is reserved; as a name, write nym`catch`)
 
 === try and catch are reserved: block params
 f { try => 1 };
@@ -122,8 +122,8 @@ f { (catch: Int): Int => 1 };
   (Call f (Fun (Block \_complexArg_ (Error)) (Block 1)))
   (Call f (Fun (Block \_complexArg_ catch \type Int) \outType Int (Block 1)))
   #void)
-error 4..7: Expected an operand after `try` (`try` is reserved; as a name, write nym`try`)
-error 21..26: Expected an operand before `catch` (`catch` is reserved; as a name, write nym`catch`)
+error `try`: Expected an operand after `try` (`try` is reserved; as a name, write nym`try`)
+error `catch`: Expected an operand before `catch` (`catch` is reserved; as a name, write nym`catch`)
 
 === try and catch are reserved: type params
 let g<try>(x: Int): Int { 1 }
@@ -141,8 +141,8 @@ class D<catch> {}
     Int
     (Fun (Block 1)))
   (Call class \word ^D \typeArg catch (Fun (Block))))
-error 6..9: Expected an operand after `try` (`try` is reserved; as a name, write nym`try`)
-error 38..43: Expected an operand before `catch` (`catch` is reserved; as a name, write nym`catch`)
+error `try`: Expected an operand after `try` (`try` is reserved; as a name, write nym`try`)
+error `catch`: Expected an operand before `catch` (`catch` is reserved; as a name, write nym`catch`)
 
 === try and catch are reserved: assignment targets
 try = 3;
@@ -152,24 +152,24 @@ catch = 4;
   (Call #desugarOperation = (Error) 3)
   (Call #desugarOperation = catch 4)
   #void)
-error 0..3: Expected an operand after `try` (`try` is reserved; as a name, write nym`try`)
-error 9..14: Expected an operand before `catch` (`catch` is reserved; as a name, write nym`catch`)
+error `try`: Expected an operand after `try` (`try` is reserved; as a name, write nym`try`)
+error `catch`: Expected an operand before `catch` (`catch` is reserved; as a name, write nym`catch`)
 
 === try and catch are reserved: call arguments
 f(try);
 f(catch, 1);
 --- ast
 (Block (Call f (Error)) (Call f catch 1) #void)
-error 2..5: Expected an operand after `try` (`try` is reserved; as a name, write nym`try`)
-error 10..15: Expected an operand before `catch` (`catch` is reserved; as a name, write nym`catch`)
+error `try`: Expected an operand after `try` (`try` is reserved; as a name, write nym`try`)
+error `catch`: Expected an operand before `catch` (`catch` is reserved; as a name, write nym`catch`)
 
 === try needs an operand
 try;
 let x = try;
 --- ast
 (Block (Error) (Decl ^x \init (Error)) #void)
-error 0..3: Expected an operand after `try` (`try` is reserved; as a name, write nym`try`)
-error 13..16: Expected an operand after `try` (`try` is reserved; as a name, write nym`try`)
+error `try`#1: Expected an operand after `try` (`try` is reserved; as a name, write nym`try`)
+error `try`#2: Expected an operand after `try` (`try` is reserved; as a name, write nym`try`)
 
 === after a dot, try and catch are members' names
 x.try = 4;
@@ -252,24 +252,24 @@ f() catch (e) { a }[0];
   (Error)
   (Error)
   #void)
-error 0..11: Expected a block after `catch`, or a name in parentheses and a block, as in `catch (e) { … }` (`catch` is reserved; as a name, write nym`catch`)
-error 13..36: A `catch` block ends its expression; put the `catch` in parentheses to use its value
-error 38..60: Expected a block after `catch`, or a name in parentheses and a block, as in `catch (e) { … }` (`catch` is reserved; as a name, write nym`catch`)
-error 62..81: Expected a block after `catch`, or a name in parentheses and a block, as in `catch (e) { … }` (`catch` is reserved; as a name, write nym`catch`)
-error 83..98: `catch` needs a name in parentheses, as in `catch (e) { … }`; without one, use `orelse`, as in `f() orelse 0` (`catch` is reserved; as a name, write nym`catch`)
-error 100..119: `catch` needs a name in parentheses, as in `catch (e) { … }`; without one, use `orelse`, as in `f() orelse 0` (`catch` is reserved; as a name, write nym`catch`)
-error 121..146: A `catch` block ends its expression; put the `catch` in parentheses to use its value
-error 148..171: A `catch` block ends its expression; put the `catch` in parentheses to use its value
-error 173..195: A `catch` block ends its expression; put the `catch` in parentheses to use its value
-error 197..219: A `catch` block ends its expression; put the `catch` in parentheses to use its value
+error `f() catch 0`: Expected a block after `catch`, or a name in parentheses and a block, as in `catch (e) { … }` (`catch` is reserved; as a name, write nym`catch`)
+error `f() catch (e) { a } + 1`: A `catch` block ends its expression; put the `catch` in parentheses to use its value
+error `f() catch (e, g) { a }`: Expected a block after `catch`, or a name in parentheses and a block, as in `catch (e) { … }` (`catch` is reserved; as a name, write nym`catch`)
+error `f() catch (1) { a }`: Expected a block after `catch`, or a name in parentheses and a block, as in `catch (e) { … }` (`catch` is reserved; as a name, write nym`catch`)
+error `f() catch { a }`#1: `catch` needs a name in parentheses, as in `catch (e) { … }`; without one, use `orelse`, as in `f() orelse 0` (`catch` is reserved; as a name, write nym`catch`)
+error `f() catch { a } + 1`: `catch` needs a name in parentheses, as in `catch (e) { … }`; without one, use `orelse`, as in `f() orelse 0` (`catch` is reserved; as a name, write nym`catch`)
+error `f() catch (e) { a } { b }`: A `catch` block ends its expression; put the `catch` in parentheses to use its value
+error `f() catch (e) { a }.m()`: A `catch` block ends its expression; put the `catch` in parentheses to use its value
+error `f() catch (e) { a }(1)`: A `catch` block ends its expression; put the `catch` in parentheses to use its value
+error `f() catch (e) { a }[0]`: A `catch` block ends its expression; put the `catch` in parentheses to use its value
 
 === catch with nothing before it is a call of a reserved name, as orelse would be a name
 catch (e) { a };
 (+) catch { a };
 --- ast
 (Block (Call catch e (Fun (Block a))) (Error) #void)
-error 0..5: Expected an operand before `catch` (`catch` is reserved; as a name, write nym`catch`)
-error 17..32: `catch` needs a name in parentheses, as in `catch (e) { … }`; without one, use `orelse`, as in `f() orelse 0` (`catch` is reserved; as a name, write nym`catch`)
+error `catch`#1: Expected an operand before `catch` (`catch` is reserved; as a name, write nym`catch`)
+error `(+) catch { a }`: `catch` needs a name in parentheses, as in `catch (e) { … }`; without one, use `orelse`, as in `f() orelse 0` (`catch` is reserved; as a name, write nym`catch`)
 
 === after a dot, try and await are names, so a block after them is a block lambda
 x.try { a };
@@ -284,4 +284,4 @@ b.await { c };
 let n = x - catch;
 --- ast
 (Block (Decl ^n \init (Call #desugarOperation - x catch)) #void)
-error 12..17: Expected an operand before `catch` (`catch` is reserved; as a name, write nym`catch`)
+error `catch`: Expected an operand before `catch` (`catch` is reserved; as a name, write nym`catch`)

@@ -1,9 +1,10 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
-using System.Linq;
 using TemperLang.Core;
 using TemperLang.Std.Regex;
+using PlainStep = System.Func<int, int>;
+using Step = System.Func<int, int>;
 
 namespace ErrorParams;
 
@@ -27,6 +28,7 @@ public static class ErrorParamsGlobal
         throw new Missing(key);
     }
 
+    /// <param name="f"><c>R Mapper&lt;T, R&gt;(T item)</c></param>
     internal static IReadOnlyList<R> MapAll<T, R>(IReadOnlyList<T> xs, Func<T, R> f)
     {
         IList<R> @out = new List<R>();
@@ -74,12 +76,15 @@ public static class ErrorParamsGlobal
         return global::TemperLang.Core.Listed.Join(ns, ",", (int n) => n.ToString(CultureInfo.InvariantCulture));
     }
 
+    /// <param name="f"><c>int Mapper&lt;int, int&gt;(int item)</c></param>
     /// <exception cref="Missing">Where it fails with Missing.</exception>
     internal static int Applied(Func<int, int> f, int n)
     {
         return f(n);
     }
 
+    /// <param name="a"><c>int Mapper&lt;string, int&gt;(string item)</c></param>
+    /// <param name="b"><c>int Mapper&lt;string, int&gt;(string item)</c></param>
     internal static int Both(Func<string, int> a, Func<string, int> b, string key)
     {
         return a(key) + b(key);
@@ -102,7 +107,7 @@ public static class ErrorParamsGlobal
         int? held = null;
         try
         {
-            held = Both((string x) => Find(x), (string x2) => Word(x2), key);
+            held = Both((string item) => Find(item), (string item2) => Word(item2), key);
         }
         catch (ErrorParamsException failure)
         {
@@ -141,8 +146,8 @@ public static class ErrorParamsGlobal
     /// <exception cref="Missing">Where it fails with Missing.</exception>
     internal static string Parts(IReadOnlyList<string> keys)
     {
-        IReadOnlyList<string> found = global::TemperLang.Core.Listed.ToReadOnlyList(Enumerable.Where(keys, (string k) => Find(k) > 1));
-        int total = Enumerable.Aggregate(keys, 0, (int n, string k2) => n + Find(k2));
+        IReadOnlyList<string> found = global::TemperLang.Core.Listed.Filter(keys, (string k) => Find(k) > 1);
+        int total = global::TemperLang.Core.Listed.ReduceFrom(keys, 0, (int n, string k2) => n + Find(k2));
         return global::TemperLang.Core.Listed.Join(found, ",", (string k3) => k3) + " " + total.ToString(CultureInfo.InvariantCulture) + " " + global::TemperLang.Core.Listed.Join(keys, "+", (string k4) => Find(k4).ToString(CultureInfo.InvariantCulture));
     }
 
@@ -232,10 +237,11 @@ public static class ErrorParamsGlobal
         return new Holder(Find, key);
     }
 
+    /// <param name="f"><c>T Mapper&lt;T, T&gt;(T item)</c></param>
     internal static IReadOnlyList<T> MapTwice<T>(IReadOnlyList<T> xs, Func<T, T> f)
     {
         IReadOnlyList<T> once = MapAll(xs, f);
-        return global::TemperLang.Core.Listed.ToReadOnlyList(Enumerable.Select(once, f));
+        return global::TemperLang.Core.Listed.Map(once, f);
     }
 
     /// <exception cref="Missing">Where it fails with Missing.</exception>
@@ -245,6 +251,39 @@ public static class ErrorParamsGlobal
         {
             throw new Missing(n.ToString(CultureInfo.InvariantCulture));
         }
+        return n + 1;
+    }
+
+    internal static int RunSteps(IReadOnlyList<Step> steps, int x)
+    {
+        int t = 0;
+        {
+            int length = steps.Count;
+            int i = 0;
+            while (i < length)
+            {
+                Step s = global::TemperLang.Core.Listed.Get(steps, i);
+                i = i + 1;
+                t = t + s(x);
+            }
+        }
+        return t;
+    }
+
+    /// <param name="f"><c>int Step(int x)</c></param>
+    internal static void AddStep(IList<Step> steps, Step f)
+    {
+        steps.Add(f);
+    }
+
+    /// <param name="f"><c>int PlainStep(int x)</c></param>
+    internal static int ApplyPlain(PlainStep f, int x)
+    {
+        return f(x);
+    }
+
+    internal static int PlusOne(int n)
+    {
         return n + 1;
     }
 
@@ -430,7 +469,7 @@ public static class ErrorParamsGlobal
         int? subject = heldTwo == null ? null : (int?)heldTwo.N;
         int? subject2 = heldSix == null ? null : (int?)heldSix.N;
         console.Log(string.Create(CultureInfo.InvariantCulture, $"{@string1}{(subject == null ? -1 : subject.Value)} {(subject2 == null ? -1 : subject2.Value)}"));
-        IReadOnlyList<int> bumped = global::TemperLang.Core.Listed.ToReadOnlyList(Enumerable.Select(global::TemperLang.Core.Listed.CreateReadOnlyList<int>(1, 2), safe));
+        IReadOnlyList<int> bumped = global::TemperLang.Core.Listed.Map(global::TemperLang.Core.Listed.CreateReadOnlyList<int>(1, 2), safe);
         IReadOnlyList<int> twice = MapTwice(global::TemperLang.Core.Listed.CreateReadOnlyList<int>(1, 2), safe);
         IReadOnlyList<int> failed;
         try
@@ -443,6 +482,31 @@ public static class ErrorParamsGlobal
             failed = global::TemperLang.Core.Listed.CreateReadOnlyList<int>();
         }
         console.Log(global::TemperLang.Core.Listed.Join(bumped, ",", (int n) => n.ToString(CultureInfo.InvariantCulture)) + " " + global::TemperLang.Core.Listed.Join(twice, ",", (int n) => n.ToString(CultureInfo.InvariantCulture)) + " " + failed.Count.ToString(CultureInfo.InvariantCulture));
+        IReadOnlyList<Step> stepList = global::TemperLang.Core.Listed.CreateReadOnlyList<Step>(PlusOne, (int n) => n * 2);
+        IList<Step> stepBuilder = new List<Step>();
+        stepBuilder.Add(PlusOne);
+        AddStep(stepBuilder, (int n) => n * 10);
+        console.Log(string.Create(CultureInfo.InvariantCulture, $"steps {RunSteps(stepList, 3)} {(RunSteps(global::TemperLang.Core.Listed.ToReadOnlyList(stepBuilder), 1))} {stepBuilder.Count}"));
+        IList<Step> failingSteps = new List<Step>();
+        AddStep(failingSteps, (int n) => Find("three") + n);
+        int stepsFailed;
+        try
+        {
+            stepsFailed = RunSteps(global::TemperLang.Core.Listed.ToReadOnlyList(failingSteps), 0);
+        }
+        catch (Missing e5)
+        {
+            console.Log("missing " + e5.Key);
+            stepsFailed = -1;
+        }
+        PlainStep firstPlain = global::TemperLang.Core.Listed.Get(stepBuilder, 0);
+        Step backToStep = firstPlain;
+        Func<int, int> asMapper = firstPlain;
+        IReadOnlyList<int> mappedOnce = global::TemperLang.Core.Listed.Map(global::TemperLang.Core.Listed.CreateReadOnlyList<int>(1, 2), firstPlain);
+        IReadOnlyList<int> mappedKept = global::TemperLang.Core.Listed.Map(global::TemperLang.Core.Listed.CreateReadOnlyList<int>(3), asMapper);
+        PlainStep mapperPlain = asMapper;
+        console.Log(string.Create(CultureInfo.InvariantCulture, $"converted {firstPlain(1)} {ApplyPlain(firstPlain, 2)} {backToStep(3)} {(RunSteps(global::TemperLang.Core.Listed.CreateReadOnlyList<Step>(backToStep, firstPlain), 0))} {stepsFailed}"));
+        console.Log(string.Create(CultureInfo.InvariantCulture, $"mapped {(global::TemperLang.Core.Listed.Join(mappedOnce, ",", (int n) => n.ToString(CultureInfo.InvariantCulture)))} {(global::TemperLang.Core.Listed.Get(mappedKept, 0))} {ApplyPlain(mapperPlain, 5)}"));
         string allKeyed;
         try
         {
@@ -457,9 +521,9 @@ public static class ErrorParamsGlobal
         {
             noneKeyed = Keyed("one+six+ten");
         }
-        catch (Missing e5)
+        catch (Missing e6)
         {
-            noneKeyed = "missing " + e5.Key;
+            noneKeyed = "missing " + e6.Key;
         }
         string plain = ((IRegexNode)new CodePoints("o")).Compiled().Replace("two", (Match m) => "0");
         console.Log(allKeyed + " " + noneKeyed + " " + plain + " " + ((IRegexNode)new CodePoints("w")).Compiled().Replace("two", Bracketed));

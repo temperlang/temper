@@ -70,7 +70,9 @@ mod tests {
             test.assert(
                 actual == expected,
                 Arc::new(move || {
-                    Arc::new(format!("expected 1 + 1 == ({expected}) not ({actual})"))
+                    Ok(Arc::new(format!(
+                        "expected 1 + 1 == ({expected}) not ({actual})"
+                    )))
                 }),
             );
         }
@@ -91,7 +93,11 @@ mod tests {
             let expected: i32 = -1;
             test.assert(
                 actual == expected,
-                Arc::new(move || Arc::new(format!("expected n == ({expected}) not ({actual})"))),
+                Arc::new(move || {
+                    Ok(Arc::new(format!(
+                        "expected n == ({expected}) not ({actual})"
+                    )))
+                }),
             );
         }
         work.finish();
@@ -116,7 +122,7 @@ mod tests {
         let work = temper_core::TestWork::begin(crate::support::config().runner());
         test.assert(
             1i32.wrapping_add(1) == 3,
-            Arc::new(move || Arc::new("wrong on purpose".to_string())),
+            Arc::new(move || Ok(Arc::new("wrong on purpose".to_string()))),
         );
         work.finish();
         test.soft_fail_to_hard();
@@ -135,9 +141,9 @@ mod tests {
             test.assert(
                 actual == expected,
                 Arc::new(move || {
-                    Arc::new(format!(
+                    Ok(Arc::new(format!(
                         "expected at([1, 2], 1) == ({expected}) not ({actual})"
-                    ))
+                    )))
                 }),
             );
         }
@@ -154,7 +160,7 @@ mod tests {
         let _work = temper_core::TestWork::begin(crate::support::config().runner());
         test.assert(
             1i32.wrapping_add(1) == 3,
-            Arc::new(move || Arc::new("failed before".to_string())),
+            Arc::new(move || Ok(Arc::new("failed before".to_string()))),
         );
         panic!();
     }

@@ -277,14 +277,14 @@ f { try => 1 };
   ;
   (Curly f { (Arrow (Try try) => 1) })
   ;)
-error 168..177: Operator Catch expects at least 2 operands but got 1
-error 187..190: Expected an operand after `try`
-error 202..205: Expected an operand after `try`
-error 212..217: Expected an operand before `catch`
-error 235..238: Expected an operand after `try`
-error 301..304: Expected an operand after `try`
-error 323..326: Expected an operand after `try`
-comment Line 0..168
+error `let catch`: Operator Catch expects at least 2 operands but got 1
+error `try`#1: Expected an operand after `try`
+error `try`#2: Expected an operand after `try`
+error `catch`#3: Expected an operand before `catch`
+error `try`#3: Expected an operand after `try`
+error `try`#6: Expected an operand after `try`
+error `try`#7: Expected an operand after `try`
+comment Line `// Where a name goes, th…mber names.\n`
 
 === member names after a dot may be the new words
 x.try; x.catch; x.throw;
@@ -303,8 +303,8 @@ f() catch (e);
   ;
   (Catch (Paren f "(" ")") catch (ParenGroup "(" e ")"))
   ;)
-error 0..3: Expected an operand after `try`
-error 5..14: Operator Catch expects at least 2 operands but got 1
+error `try`: Expected an operand after `try`
+error `f() catch`#1: Operator Catch expects at least 2 operands but got 1
 
 === try follows an operator as any prefix does
 x + try f();

@@ -1,6 +1,7 @@
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using System.Runtime.CompilerServices;
 using TemperLang.Std.Testing;
+using Step = System.Func<int, int>;
 
 namespace Testing;
 
@@ -46,6 +47,8 @@ public class TestingTests
         try
         {
             TestingGlobal.Twice(runs);
+            Step step = TestingGlobal.Twice;
+            runs = TestingGlobal.Stepped(step, runs);
         }
         catch (global::System.Exception e2)
         {

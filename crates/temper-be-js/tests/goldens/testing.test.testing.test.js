@@ -1,6 +1,6 @@
 import { endTest } from "@temperlang/core";
 import { it } from "node:test";
-import { twice } from "../testing.internal.js";
+import { stepped, twice } from "../testing.internal.js";
 import { Test } from "@temperlang/std/testing";
 
 let runs = 0;
@@ -25,6 +25,8 @@ it("names: punctuation, 'quotes', and ünïcode", async function () {
   let failure;
   try {
     twice(runs);
+    const step = twice;
+    runs = stepped(step, runs);
   } catch (e) {
     failure = e;
     throw e;

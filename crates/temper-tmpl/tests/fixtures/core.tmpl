@@ -105,7 +105,7 @@ uses `temper-core`#0 0.1.0 {
     connected get length#81(): Int32;
     connected method toList#82(): List#64<T#73>;
     connected method toListBuilder#83(): ListBuilder#67<T#73>;
-    connected method sort#125<E#229 extends Error#202>(compare: fn (T#73, T#73): Int32 throws E#229): Void throws E#229;
+    connected method sort#125<E#229 extends Error#202>(compare: Comparator#309<T#73, E#229>): Void throws E#229;
     connected method splice#171(index?: Int32, removeCount?: Int32, newValues?: Listed#57<T#73>): List#64<T#73>;
   }
   class Pair#84<K#85, V#86> {
@@ -135,13 +135,13 @@ uses `temper-core`#0 0.1.0 {
     connected method remove#114(key: K#110): V#111 throws MissingKey#206;
     connected method set#115(key: K#110, newValue: V#111): Void;
   }
-  connected fn listedMap#117<T#238, O#118, E#223 extends Error#202>(listed: Listed#57<T#238>, transform: fn (T#238): O#118 throws E#223): List#64<O#118> throws E#223;
-  connected fn listedFilter#119<T#245, E#224 extends Error#202>(listed: Listed#57<T#245>, predicate: fn (T#245): Boolean throws E#224): List#64<T#245> throws E#224;
-  connected fn listedReduce#120<T#246, E#225 extends Error#202>(listed: Listed#57<T#246>, accumulate: fn (T#246, T#246): T#246 throws E#225): T#246 throws E#225;
-  connected fn listedReduceFrom#121<T#239, O#122, E#226 extends Error#202>(listed: Listed#57<T#239>, initial: O#122, accumulate: fn (O#122, T#239): O#122 throws E#226): O#122 throws E#226;
-  connected fn listedJoin#123<T#247, E#227 extends Error#202>(listed: Listed#57<T#247>, separator: String, stringify: fn (T#247): String throws E#227): String throws E#227;
-  connected fn listedSorted#124<T#248, E#228 extends Error#202>(listed: Listed#57<T#248>, compare: fn (T#248, T#248): Int32 throws E#228): List#64<T#248> throws E#228;
-  connected fn mappedForEach#126<K#249 extends MapKey#90<K#249>, V#250, E#230 extends Error#202>(mapped: Mapped#92<K#249, V#250>, func: fn (K#249, V#250): Void throws E#230): Void throws E#230;
+  connected fn listedMap#117<T#238, O#118, E#223 extends Error#202>(listed: Listed#57<T#238>, transform: Mapper#300<T#238, O#118, E#223>): List#64<O#118> throws E#223;
+  connected fn listedFilter#119<T#245, E#224 extends Error#202>(listed: Listed#57<T#245>, predicate: Predicate#305<T#245, E#224>): List#64<T#245> throws E#224;
+  connected fn listedReduce#120<T#246, E#225 extends Error#202>(listed: Listed#57<T#246>, accumulate: Accumulator#313<T#246, T#246, E#225>): T#246 throws E#225;
+  connected fn listedReduceFrom#121<T#239, O#122, E#226 extends Error#202>(listed: Listed#57<T#239>, initial: O#122, accumulate: Accumulator#313<O#122, T#239, E#226>): O#122 throws E#226;
+  connected fn listedJoin#123<T#247, E#227 extends Error#202>(listed: Listed#57<T#247>, separator: String, stringify: Mapper#300<T#247, String, E#227>): String throws E#227;
+  connected fn listedSorted#124<T#248, E#228 extends Error#202>(listed: Listed#57<T#248>, compare: Comparator#309<T#248, E#228>): List#64<T#248> throws E#228;
+  connected fn mappedForEach#126<K#249 extends MapKey#90<K#249>, V#250, E#230 extends Error#202>(mapped: Map#102<K#249, V#250>, func: EntryConsumer#332<K#249, V#250, E#230>): Void throws E#230;
   class StringIndex#128 extends StringIndexOption#140 {
     connected static let none#144: NoStringIndex#143;
   }
@@ -161,7 +161,7 @@ uses `temper-core`#0 0.1.0 {
   }
   class Empty#153 {}
   connected fn empty#154(): Empty#153;
-  connected fn mappedToListWith#156<K#240 extends MapKey#90<K#240>, V#241, T#157, E#231 extends Error#202>(mapped: Mapped#92<K#240, V#241>, func: fn (K#240, V#241): T#157 throws E#231): List#64<T#157> throws E#231;
+  connected fn mappedToListWith#156<K#240 extends MapKey#90<K#240>, V#241, T#157, E#231 extends Error#202>(mapped: Map#102<K#240, V#241>, func: EntryMapper#326<K#240, V#241, T#157, E#231>): List#64<T#157> throws E#231;
   interface GeneratorResult#172<YIELD#173> {}
   class ValueResult#174<YIELD#175> extends GeneratorResult#172<YIELD#175> {
     let value#176: YIELD#175;
@@ -207,7 +207,31 @@ uses `temper-core`#0 0.1.0 {
   class BrokenGenerator#235 extends CoreError#205 {
     connected constructor constructor#236(): BrokenGenerator#235;
   }
-  connected fn listedReduceFromIndex#242<T#243, O#244, E#251 extends Error#202>(listed: Listed#57<T#243>, initial: O#244, index: Int32, accumulate: fn (O#244, T#243): O#244 throws E#251): O#244 throws E#251;
+  connected fn listedReduceFromIndex#242<T#243, O#244, E#251 extends Error#202>(listed: Listed#57<T#243>, initial: O#244, index: Int32, accumulate: Accumulator#313<O#244, T#243, E#251>): O#244 throws E#251;
+  fun interface Mapper#300<T#301, R#302, E#303 extends Error#202> {
+    method apply#304(item: T#301): R#302 throws E#303;
+  }
+  fun interface Predicate#305<T#306, E#307 extends Error#202> {
+    method apply#308(item: T#306): Boolean throws E#307;
+  }
+  fun interface Comparator#309<T#310, E#311 extends Error#202> {
+    method apply#312(left: T#310, right: T#310): Int32 throws E#311;
+  }
+  fun interface Accumulator#313<A#314, T#315, E#316 extends Error#202> {
+    method apply#317(accumulated: A#314, item: T#315): A#314 throws E#316;
+  }
+  fun interface Consumer#318<T#319, E#320 extends Error#202> {
+    method apply#321(item: T#319): Void throws E#320;
+  }
+  fun interface Supplier#322<T#323, E#324 extends Error#202> {
+    method apply#325(): T#323 throws E#324;
+  }
+  fun interface EntryMapper#326<K#327, V#328, R#329, E#330 extends Error#202> {
+    method apply#331(key: K#327, value: V#328): R#329 throws E#330;
+  }
+  fun interface EntryConsumer#332<K#333, V#334, E#335 extends Error#202> {
+    method apply#336(key: K#333, value: V#334): Void throws E#335;
+  }
 }
 
 module fixture#116 {

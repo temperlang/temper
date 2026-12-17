@@ -234,7 +234,7 @@ impl Runner {
     /// run resumed them, each by its number, with why, as [`describe`]
     /// says it.
     pub(crate) fn resumed_errors(&mut self, s: &Settled) -> Vec<(usize, String)> {
-        let failed: Vec<_> = self.interp.inputs_failed.drain(..).collect();
+        let failed: Vec<_> = std::mem::take(&mut self.interp.inputs_failed);
         (failed.into_iter())
             .map(|(input, abrupt)| (input, self.interp.describe(s, abrupt)))
             .collect()

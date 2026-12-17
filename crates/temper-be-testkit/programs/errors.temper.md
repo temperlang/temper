@@ -56,6 +56,19 @@ A method with an error panics, but not its class's others:
     let box = new Box(3);
     console.log("${good(1)} ${unknownType(1)} ${afterUnclosed(2)} ${box.get()}");
 
+Its errors are the point, so each run's build may report them:
+
+```text
+@meta:arg allowedErrors = setOf(
+@meta:arg     "ArityMismatch",
+@meta:arg     "CannotAssign",
+@meta:arg     "MissingCloseBracket",
+@meta:arg     "MissingOperator",
+@meta:arg     "NoMember",
+@meta:arg     "UndeclaredName",
+@meta:arg ),
+```
+
 ## Type-only errors
 
 The type-only errors run on where ill-typed code runs, and panic
@@ -76,6 +89,13 @@ elsewhere; a misspelled member panics everywhere:
 
 ```stderr cpp csharp java js lua py rust
 panic
+```
+
+Passing a `String` as `passedOn`'s `Int` is one more error, in this
+run alone:
+
+```text
+@meta:arg allowedErrors = setOf("ExpectedSubType"),
 ```
 
 ## Undeclared name

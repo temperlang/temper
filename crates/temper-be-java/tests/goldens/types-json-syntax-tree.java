@@ -70,7 +70,7 @@ public final class JsonSyntaxTreeGlobal {
                     JsonSyntaxTree tree = JsonGlobal.parseJson(s3);
                     decoded = Integer.toString(JsonGlobal.int32JsonAdapter().decodeFromJson(tree, NullInterchangeContext.getInstance()));
                 } catch (JsonException e) {
-                    decoded = e.getMessage();
+                    decoded = Core.errorMessage(e);
                 }
                 console.log(decoded);
             }

@@ -2,7 +2,9 @@
 #pragma once
 
 #include <temper-core/str.hpp>
+#include <temper-core/expected.hpp>
 #include <temper-core/failure.hpp>
+#include <functional>
 #include <memory>
 #ifdef TEMPER_TESTS
 #include <std/testing.hpp>
@@ -19,6 +21,8 @@ void global_init_init();
 #ifdef TEMPER_TESTS
 struct Problem;
 struct Oops;
+
+using Attempt = std::function<temper::core::Expected<void, std::shared_ptr<Oops>>()>;
 
 struct Problem : public virtual temper::core::Failure {};
 
@@ -47,9 +51,7 @@ void passesAfter(std::shared_ptr<temper_std::Test> const & test);
 #include <temper-core/nullable_param.hpp>
 #include <temper-core/base_types.hpp>
 #include <temper-core/int.hpp>
-#include <temper-core/expected.hpp>
 #include <cstdint>
-#include <functional>
 #include <string>
 
 namespace test_fails {
@@ -66,7 +68,7 @@ core::Str Oops::get_message() const {
   return TEMPER_STR("oops");
 }
 
-static bool tries(std::function<core::Expected<void, std::shared_ptr<Oops>>()> const & f) {
+static bool tries(Attempt const & f) {
   bool finished = true;
   auto result = f();
   if (!result.has_value()) {
@@ -97,11 +99,11 @@ void passesBefore(std::shared_ptr<temper_std::Test> const & test) {
     {
       core::NullableParam<int32_t> actual = test_fails::find(TEMPER_STR("one"));
       int32_t expected = 1;
-      test->assert_(actual == expected, [=]() -> core::Str { return "expected find(\"one\") == (" + std::to_string(expected) + ") not (" + (actual == nullptr ? TEMPER_STR("null") : core::Str(std::to_string(actual.value))) + ")"; });
+      test->assert_(actual == expected, [=]() -> core::Expected<core::Str, core::Never> { return "expected find(\"one\") == (" + std::to_string(expected) + ") not (" + (actual == nullptr ? TEMPER_STR("null") : core::Str(std::to_string(actual.value))) + ")"; });
     }
     return {};
   };
-  test->assert_(test_fails::tries(fn), []() -> core::Str { return TEMPER_STR("expected tries { assert(find(\"one\") == 1); }"); });
+  test->assert_(test_fails::tries(fn), []() -> core::Expected<core::Str, core::Never> { return TEMPER_STR("expected tries { assert(find(\"one\") == 1); }"); });
 }
 
 void failsPastAnOrelse(std::shared_ptr<temper_std::Test> const & test) {
@@ -123,7 +125,7 @@ void narrowsAfterFail(std::shared_ptr<temper_std::Test> const & test) {
   {
     int32_t actual = core::Int::add(n.value, 1);
     int32_t expected = 2;
-    test->assert_(actual == expected, [=]() -> core::Str { return "expected n + 1 == (" + std::to_string(expected) + ") not (" + std::to_string(actual) + ")"; });
+    test->assert_(actual == expected, [=]() -> core::Expected<core::Str, core::Never> { return "expected n + 1 == (" + std::to_string(expected) + ") not (" + std::to_string(actual) + ")"; });
   }
 }
 
@@ -133,24 +135,24 @@ void failsBeforeNarrowing(std::shared_ptr<temper_std::Test> const & test) {
     test->fail(TEMPER_STR("two not found"));
     core::panic();
   }
-  test->assert_(core::Int::add(n.value, 1) == 3, []() -> core::Str { return TEMPER_STR("went on"); });
+  test->assert_(core::Int::add(n.value, 1) == 3, []() -> core::Expected<core::Str, core::Never> { return TEMPER_STR("went on"); });
 }
 
 void collectsSoftFailures(std::shared_ptr<temper_std::Test> const & test) {
-  test->assert_(core::Int::add(1, 1) == 3, []() -> core::Str { return TEMPER_STR("first"); });
-  test->assert_(true, []() -> core::Str { return TEMPER_STR("not shown"); });
-  test->assert_(core::Int::add(2, 2) == 5, []() -> core::Str { return TEMPER_STR("second"); });
+  test->assert_(core::Int::add(1, 1) == 3, []() -> core::Expected<core::Str, core::Never> { return TEMPER_STR("first"); });
+  test->assert_(true, []() -> core::Expected<core::Str, core::Never> { return TEMPER_STR("not shown"); });
+  test->assert_(core::Int::add(2, 2) == 5, []() -> core::Expected<core::Str, core::Never> { return TEMPER_STR("second"); });
 }
 
 void failsHardAfterSoftFailures(std::shared_ptr<temper_std::Test> const & test) {
-  test->assert_(false, []() -> core::Str { return TEMPER_STR("soft before"); });
+  test->assert_(false, []() -> core::Expected<core::Str, core::Never> { return TEMPER_STR("soft before"); });
   test->fail(TEMPER_STR("then hard"));
   core::panic();
 }
 
 void failsAHardAssertionPastAnOrelse(std::shared_ptr<temper_std::Test> const & test) {
   auto fn = [=]() -> core::Expected<void, std::shared_ptr<Oops>> {
-    test->assertHard(core::Int::add(1, 1) == 3, []() -> core::Str { return TEMPER_STR("hard assertion"); });
+    test->assertHard(core::Int::add(1, 1) == 3, []() -> core::Expected<core::Str, core::Never> { return TEMPER_STR("hard assertion"); });
     return {};
   };
   test_fails::tries(fn);
@@ -159,7 +161,7 @@ void failsAHardAssertionPastAnOrelse(std::shared_ptr<temper_std::Test> const & t
 }
 
 void hardensSoftFailuresPastAnOrelse(std::shared_ptr<temper_std::Test> const & test) {
-  test->assert_(false, []() -> core::Str { return TEMPER_STR("soft only"); });
+  test->assert_(false, []() -> core::Expected<core::Str, core::Never> { return TEMPER_STR("soft only"); });
   auto fn2 = [=]() -> core::Expected<void, std::shared_ptr<Oops>> {
     test->softFailToHard();
     return {};
@@ -173,7 +175,7 @@ void passesAfter(std::shared_ptr<temper_std::Test> const & test) {
   {
     core::NullableParam<int32_t> actual = test_fails::find(TEMPER_STR("one"));
     int32_t expected = 1;
-    test->assert_(actual == expected, [=]() -> core::Str { return "expected find(\"one\") == (" + std::to_string(expected) + ") not (" + (actual == nullptr ? TEMPER_STR("null") : core::Str(std::to_string(actual.value))) + ")"; });
+    test->assert_(actual == expected, [=]() -> core::Expected<core::Str, core::Never> { return "expected find(\"one\") == (" + std::to_string(expected) + ") not (" + (actual == nullptr ? TEMPER_STR("null") : core::Str(std::to_string(actual.value))) + ")"; });
   }
 }
 

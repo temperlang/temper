@@ -6,7 +6,8 @@
 //!   it is checked against the interpreter; one expected to fail
 //!   (`expectRunFailure = true`) must end in a panic.
 //! - `programs_translate_to_tmpl`: each Temper program translates to
-//!   valid tmpl, as its golden shows.
+//!   valid tmpl, as its golden shows, and the same, ids included, each
+//!   time.
 //! - `tests_on_the_interpreter`: the programs that run as tests, and the
 //!   functional tests that do, fail on the interpreter just the tests
 //!   they expect to, saying why, and the others pass.
@@ -18,6 +19,8 @@
 //! - `net_tests_translate_alike_each_run`: those tests' tmpl, and so
 //!   every backend's code for them, names a port from a fixed few, the
 //!   same each run, so build caches such as ccache hit.
+//! - `errors_fail_a_case_unless_allowed`: a case whose build reports
+//!   errors fails, unless its `allowedErrors` name them.
 
 use temper_be_testkit::{self as kit};
 
@@ -152,8 +155,9 @@ fn net_tests_translate_alike_each_run() {
 }
 
 /// Each Temper program translates to valid tmpl, which matches its golden
-/// (`tests/goldens/NAME.tmpl`, without spans), so what backends start
-/// from shows in review.
+/// (`tests/goldens/NAME.tmpl`, viewed without ids or spans), so what
+/// backends start from shows in review; and translates the same, ids
+/// and spans too, each time, which the goldens no longer show.
 #[test]
 fn programs_translate_to_tmpl() {
     kit::with_stack(|| {
@@ -164,10 +168,16 @@ fn programs_translate_to_tmpl() {
                 continue;
             }
             let mut program = kit::program(&case);
+            let again = temper_tmpl::text::write(&kit::program(&case));
+            assert!(
+                temper_tmpl::text::write(&program) == again,
+                "{} translates differently each time",
+                case.key
+            );
             program.has_spans = false;
             goldens.check(
                 &format!("{}.tmpl", case.key),
-                &temper_tmpl::text::write(&program),
+                &temper_tmpl::text::view(&program),
             );
         }
         goldens.finish();
@@ -186,5 +196,26 @@ fn huge_logs_as_the_interpreter_does() {
             let (failure, output) = kit::interpret(&case);
             assert_eq!((failure, output), (None, case.expected), "{}", case.key);
         }
+    });
+}
+
+/// A case whose build reports errors fails, as tempest keeps on
+/// trucking past them and its goldens could hold the broken code, unless
+/// its `allowedErrors` name them.
+#[test]
+fn errors_fail_a_case_unless_allowed() {
+    kit::with_stack(|| {
+        let text = "console.log(nope);\n";
+        let broken = kit::Case::inline("broken", "broken.temper", text, Vec::new());
+        let translated = std::panic::catch_unwind(|| kit::program(&broken));
+        assert!(translated.is_err(), "translated past an error");
+        let interpreted = std::panic::catch_unwind(|| kit::interpret(&broken));
+        assert!(interpreted.is_err(), "interpreted past an error");
+        let allowed = kit::Case {
+            allowed_errors: vec!["UndeclaredName".into()],
+            ..broken
+        };
+        kit::program(&allowed);
+        kit::interpret(&allowed);
     });
 }

@@ -17,7 +17,7 @@ public final class JsonAdaptersGlobal {
 
     static final Console console;
 
-    static <T> String encode(JsonAdapter<T> adapter, T value) {
+    static <T extends @Nullable Object> String encode(JsonAdapter<T> adapter, T value) {
         JsonTextProducer p = new JsonTextProducer();
         adapter.encodeToJson(value, p);
         try {
@@ -27,11 +27,11 @@ public final class JsonAdaptersGlobal {
         }
     }
 
-    static <T> T decode(JsonAdapter<T> adapter, String text) throws JsonException {
+    static <T extends @Nullable Object> T decode(JsonAdapter<T> adapter, String text) throws JsonException {
         return adapter.decodeFromJson(JsonGlobal.parseJson(text), NullInterchangeContext.getInstance());
     }
 
-    static <T> void roundTrip(JsonAdapter<T> adapter, T value) {
+    static <T extends @Nullable Object> void roundTrip(JsonAdapter<T> adapter, T value) {
         String text = encode(adapter, value);
         T back;
         try {
@@ -77,7 +77,7 @@ public final class JsonAdaptersGlobal {
             decode(Point.jsonAdapter(), "{\"x\": 1}");
             t2 = "decoded";
         } catch (JsonException e) {
-            t2 = e.getMessage();
+            t2 = Core.errorMessage(e);
         }
         console.log(t2);
         String t3;
@@ -85,7 +85,7 @@ public final class JsonAdaptersGlobal {
             decode(Message.jsonAdapter(), "{\"kind\": \"what\", \"text\": \"?\"}");
             t3 = "decoded";
         } catch (JsonException e2) {
-            t3 = e2.getMessage();
+            t3 = Core.errorMessage(e2);
         }
         console.log(t3);
     }

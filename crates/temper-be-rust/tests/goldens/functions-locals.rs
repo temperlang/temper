@@ -1,3 +1,4 @@
+use std::convert::Infallible;
 use std::sync::{Arc, OnceLock, RwLock};
 
 pub(crate) fn init() -> temper_core::Result<()> {
@@ -44,12 +45,14 @@ pub(crate) fn show(x: impl temper_core::ToListed<i32>) -> Arc<String> {
 }
 
 pub(crate) fn nest_block<T: Clone + Send + Sync + 'static>(
-    b: Arc<dyn Fn() -> T + Send + Sync>,
+    b: Arc<dyn Fn() -> Result<T, Infallible> + Send + Sync>,
 ) -> T {
-    b()
+    temper_core::into_ok(b())
 }
 
-pub(crate) fn nest_block_void(b: Arc<dyn Fn() + Send + Sync>) {
+pub(crate) type BlockBody = Arc<dyn Fn() + Send + Sync>;
+
+pub(crate) fn nest_block_void(b: BlockBody) {
     b();
 }
 
@@ -65,7 +68,7 @@ pub(crate) fn constant_capture_nested(x: impl temper_core::ToListed<i32>, a: i32
     let b = a.wrapping_mul(1);
     let out: temper_core::List<i32> = nest_block({
         let x = x.clone();
-        Arc::new(move || temper_core::listed::map(&*x, &(|n: i32| n.wrapping_add(b))))
+        Arc::new(move || Ok(temper_core::listed::map(&*x, &(|n: i32| n.wrapping_add(b)))))
     });
     println!("constantCaptureNested = {}", show(out.clone()));
 }
@@ -94,13 +97,13 @@ pub(crate) fn mutable_capture_nested(x: impl temper_core::ToListed<i32>) {
         let x = x.clone();
         let sum = sum.clone();
         Arc::new(move || {
-            temper_core::listed::map(
+            Ok(temper_core::listed::map(
                 &*x,
                 &(|n: i32| {
                     *sum.write().unwrap() = temper_core::read_locked(&sum).wrapping_add(n);
                     temper_core::read_locked(&sum)
                 }),
-            )
+            ))
         })
     });
     println!(
@@ -227,8 +230,11 @@ pub(crate) fn mutual_recursion(x: impl temper_core::ToList<i32>) {
     println!("mutualRecursion = {}", show(out.clone()));
 }
 
+/// Parameters: `item`.
+pub(crate) type Handler<T> = Arc<dyn Fn(T) + Send + Sync>;
+
 struct HubStruct<T: Clone + Send + Sync + 'static> {
-    handlers: temper_core::ListBuilder<Arc<dyn Fn(T) + Send + Sync>>,
+    handlers: temper_core::ListBuilder<Handler<T>>,
 }
 
 #[derive(Clone)]
@@ -241,7 +247,7 @@ impl<T: Clone + Send + Sync + 'static> Hub<T> {
         }))
     }
 
-    pub fn on_action(&self, handler: Arc<dyn Fn(T) + Send + Sync>) {
+    pub fn on_action(&self, handler: Handler<T>) {
         temper_core::listed::add(&self.0.handlers, handler.clone(), None);
     }
 

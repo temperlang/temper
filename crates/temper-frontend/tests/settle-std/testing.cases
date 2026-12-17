@@ -35,7 +35,8 @@ log true 0
 sealed interface Problem extends Error {}
 class Oops() extends Problem {}
 let { Test } = import("std/testing");
-let tries(f: fn (): Void throws Oops): Void { f() orelse console.log("swallowed"); }
+@fun interface Try(): Void throws Oops;
+let tries(f: Try): Void { f() orelse console.log("swallowed"); }
 let test = new Test();
 test.assert(false) { "soft" };
 tries { test.fail("hard") };
@@ -74,7 +75,7 @@ let parse(s: String): Int throws ParseError { try s.toInt32() }
 let test = new Test();
 test.assertPanics { parse("x"); };
 --- settled
-error 242..252: This call may fail with ParseError, but this function can't; handle it with orelse or catch, or declare `throws ParseError`
+error `parse("x")`: This call may fail with ParseError, but this function can't; handle it with orelse or catch, or declare `throws ParseError`
 
 === assertPanics' block handles its errors itself, and may panic for one
 let { Test } = import("std/testing");
@@ -90,4 +91,4 @@ log expected a panic
 === no function may throw Error, the root
 let f(): Void throws Error {}
 --- settled
-error 21..26: Error is the root of error types; throws takes a class or sealed interface that extends it
+error `Error`: Error is the root of error types; throws takes a class or sealed interface that extends it

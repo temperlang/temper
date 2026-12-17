@@ -24,6 +24,7 @@ temper::core::Str bulletizeList(temper::core::Str const & text);
 #include <temper-core/casting.hpp>
 #include <temper-core/console.hpp>
 #include <temper-core/string.hpp>
+#include <temper-core/expected.hpp>
 #include <memory>
 
 namespace zero_advance {
@@ -38,7 +39,7 @@ static core::GlobalSlot<std::shared_ptr<temper_std::Regex>> commaItemStartRegex;
 
 core::Str bulletizeList(core::Str const & text) {
   global_init_init();
-  core::Str replaced = *temper_globals::commaItemStartRegex.value->replace<core::Never>(text, [](std::shared_ptr<temper_std::Match>) -> core::Str { return TEMPER_STR("\n- "); });
+  core::Str replaced = *temper_globals::commaItemStartRegex.value->replace<core::Never>(text, [](std::shared_ptr<temper_std::Match>) -> core::Expected<core::Str, core::Never> { return TEMPER_STR("\n- "); });
   return core::String::slice(replaced, core::String::next(replaced, core::String::begin()), core::String::end(replaced));
 }
 

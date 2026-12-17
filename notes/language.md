@@ -1,5 +1,9 @@
 # Language decisions
 
+> **Frozen.** Don't add to this file. Anything worth keeping belongs in
+> `docs/` (or in code comments); this file's useful parts will be merged
+> there and the file deleted.
+
 Temper language semantics that tempest's design depends on, as decided
 with the team or proposed, moved here from design.md so the
 architecture notes stay about architecture. The language itself is

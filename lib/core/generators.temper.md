@@ -9,7 +9,7 @@ for values that may not be known yet, as `async` and `await` use them.
 
     @partialImu
     @connected
-    export sealed interface GeneratorResult<@out YIELD extends AnyValue> {}
+    export sealed interface GeneratorResult<YIELD extends AnyValue> {}
 
 ## Generator
 
@@ -29,7 +29,7 @@ We avoid the term "coroutine" because many programmers associate it
 narrowly with a kind of parallelism.
 
     @connected
-    export interface Generator<@out YIELD extends AnyValue> {
+    export interface Generator<YIELD extends AnyValue> {
       /**
        * Starts/resumes the computation and runs until it pauses or completes.
        *
@@ -78,7 +78,7 @@ when computing the next result. Its *next* still throws, as
 *Generator*'s does; its *nextSafe* doesn't.
 
     @connected
-    export interface SafeGenerator<@out YIELD extends AnyValue> extends Generator<YIELD> {
+    export interface SafeGenerator<YIELD extends AnyValue> extends Generator<YIELD> {
       /**
        * Starts/resumes the computation and runs until it pauses or completes.
        *
@@ -108,7 +108,7 @@ when computing the next result. Its *next* still throws, as
 
     @partialImu
     @connected
-    export class ValueResult<@out YIELD extends AnyValue> extends GeneratorResult<YIELD> {
+    export class ValueResult<YIELD extends AnyValue> extends GeneratorResult<YIELD> {
       public value: YIELD;
       @connected
       public constructor(value: YIELD): Void {
@@ -123,7 +123,7 @@ when computing the next result. Its *next* still throws, as
 
     @imu
     @connected
-    export class DoneResult<@out YIELD extends AnyValue> extends GeneratorResult<YIELD> {
+    export class DoneResult<YIELD extends AnyValue> extends GeneratorResult<YIELD> {
       private constructor();
     }
 
@@ -135,16 +135,21 @@ the only way to make one.
 
 ## GeneratorFnWrapper
 
-*GeneratorFnWrapper* wraps a [snippet/type/GeneratorFn] as a [snippet/type/Generator]. A
-generator literal wraps what its body throws in a
-[snippet/type/BrokenGenerator] itself, so its step throws only that.
+*GeneratorStep* is what a *GeneratorFnWrapper* calls for each result:
+its generator's body, run to its next pause. A generator literal wraps
+what its body throws in a [snippet/type/BrokenGenerator] itself, so its
+step throws only that.
 
-    class GeneratorFnWrapper<@out YIELD extends AnyValue>
+    @fun interface GeneratorStep<YIELD extends AnyValue>(): GeneratorResult<YIELD> throws BrokenGenerator;
+
+*GeneratorFnWrapper* wraps a [snippet/type/GeneratorFn] as a [snippet/type/Generator].
+
+    class GeneratorFnWrapper<YIELD extends AnyValue>
         extends Generator<YIELD> {
-      private let generatorFn: fn (): GeneratorResult<YIELD> throws BrokenGenerator;
+      private let generatorFn: GeneratorStep<YIELD>;
       private var _done: Boolean = false;
 
-      public constructor(generatorFn: fn (): GeneratorResult<YIELD> throws BrokenGenerator) {
+      public constructor(generatorFn: GeneratorStep<YIELD>) {
         this.generatorFn = generatorFn;
       }
 
@@ -173,12 +178,12 @@ generator literal wraps what its body throws in a
 
 *SafeGeneratorFnWrapper* is like *GeneratorFnWrapper* but wraps as a [snippet/type/SafeGenerator].
 
-    class SafeGeneratorFnWrapper<@out YIELD extends AnyValue>
+    class SafeGeneratorFnWrapper<YIELD extends AnyValue>
         extends SafeGenerator<YIELD> {
-      private let generatorFn: fn (): GeneratorResult<YIELD>;
+      private let generatorFn: Supplier<GeneratorResult<YIELD>>;
       private var _done: Boolean = false;
 
-      public constructor(generatorFn: fn (): GeneratorResult<YIELD>) {
+      public constructor(generatorFn: Supplier<GeneratorResult<YIELD>>) {
         this.generatorFn = generatorFn;
       }
 
@@ -213,7 +218,7 @@ Use [builtin/await] to get at the value asynchronously, which throws a
 [snippet/type/BrokenPromise] if the promise is broken.
 
     @connected
-    export class Promise<@out R extends AnyValue> {
+    export class Promise<R extends AnyValue> {
       private constructor();
     }
 

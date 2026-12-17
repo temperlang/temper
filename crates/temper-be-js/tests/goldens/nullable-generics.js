@@ -1,4 +1,10 @@
-import { listedGet, listedSlice, type } from "@temperlang/core";
+import {
+  listedGet,
+  listedSlice,
+  namedErrors,
+  pairConstructor,
+  type,
+} from "@temperlang/core";
 
 /**
  * @template T
@@ -22,6 +28,41 @@ export function firstOrNull(ls) {
 export function withDefault(x, y) {
   y ??= x;
   return y;
+}
+
+/**
+ * @template A
+ * @template {Named} B
+ * @param {A} a
+ * @returns {import("@temperlang/core/pair.js").Pair<A, B | null>}
+ */
+function halfNamed(a) {
+  return pairConstructor(a, null);
+}
+
+/**
+ * @template T
+ * @param {T | null} x
+ * @returns {T}
+ * @throws {Absent}
+ */
+function known(x) {
+  if (x == null) {
+    throw new Absent();
+  }
+  return x;
+}
+
+/**
+ * @param {number} n
+ * @returns {number | null}
+ */
+function positive(n) {
+  if (n > 0) {
+    return n;
+  } else {
+    return null;
+  }
 }
 
 /** @template T */
@@ -69,6 +110,17 @@ export class Named extends type() {
   }
 }
 
+class NullableGenericsError extends Error {}
+
+namedErrors(NullableGenericsError);
+
+class Absent extends NullableGenericsError {
+  /** @returns {string} */
+  get message() {
+    return "absent";
+  }
+}
+
 /** @type {readonly (string | null)[]} */
 const strings = Object.freeze([null, "b"]);
 /** @type {readonly (string | null)[]} */
@@ -105,3 +157,25 @@ console.log(withDefault("a", "b") ?? "null");
 console.log(withDefault("a") ?? "null");
 console.log((withDefault(1, null) ?? -1).toString());
 console.log(`${withDefault("c")} ${withDefault(4, 5)}`);
+/** @type {import("@temperlang/core/pair.js").Pair<number, Named | null>} */
+const halfThree = halfNamed(3);
+/** @type {import("@temperlang/core/pair.js").Pair<number, Named | null>} */
+const halfMade = halfNamed(9);
+console.log(`${halfThree.key} ${halfThree.value == null} ${halfMade.value == null}`);
+/** @type {Named} */
+let got;
+try {
+  got = known(halfThree.value);
+} catch (e$) {
+  if (!(e$ instanceof Absent)) throw e$;
+  got = new Named("bubbled");
+}
+/** @type {number} */
+let minus;
+try {
+  minus = known(positive(0));
+} catch (e$) {
+  if (!(e$ instanceof Absent)) throw e$;
+  minus = -1;
+}
+console.log(`${known(new Named("n")).name} ${got.name} ${known(2)} ${minus}`);

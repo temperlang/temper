@@ -1,59 +1,59 @@
 tmpl 1 model 1 library `host-declared-errors-own-message` 0.0.0
 
-uses `temper-core`#4 0.0.0-alpha.0.0 {
-  interface Error#5 {}
-  interface Console#16 {
-    connected method log#17(message: String): Void;
+uses `temper-core` 0.0.0-alpha.0.0 {
+  interface Error {}
+  interface Console {
+    connected method log(message: String): Void;
   }
-  class Int32#19 {
-    connected method toString#20(radix?: Int32): String;
+  class Int32 {
+    connected method toString(radix?: Int32): String;
   }
-  connected fn getConsole#23(name?: String): Console#16;
+  connected fn getConsole(name?: String): Console;
 }
 
-module `host-declared-errors-own-message`#0 {
-  let ~console#18: Console#16;
+module `host-declared-errors-own-message` {
+  let ~console: Console;
 
-  export interface HostDeclaredErrorsError#1 extends Error#5 {}
+  export interface HostDeclaredErrorsError extends Error {}
 
-  export class NotFound#2 extends HostDeclaredErrorsError#1 {
-    let key#6: String;
-    constructor constructor#7(key#13: String): NotFound#2 {
-      this.key#6 = key#13;
+  export class NotFound extends HostDeclaredErrorsError {
+    let key: String;
+    constructor constructor(key~2: String): NotFound {
+      this.key = key~2;
     }
-    get message#14(): String {
-      return %String.cat(%String.cat("not found (key: ", this.key#6), ")");
+    get message(): String {
+      return %String.cat(%String.cat("not found (key: ", this.key), ")");
     }
   }
 
-  connected export fn hostLookup#11(key#15: String): Int32 throws NotFound#2 {
-    if (%String.eq(key#15, "a")) {
+  connected export fn hostLookup(key~3: String): Int32 throws NotFound {
+    if (%String.eq(key~3, "a")) {
       return 1;
     }
-    (throw(new constructor#7(key#15))^): Void;
+    (throw(new constructor(key~3))^): Void;
   }
 
-  class Expired#3 extends HostDeclaredErrorsError#1 {
-    let days#8: Int32;
-    constructor constructor#10(days#21: Int32): Expired#3 {
-      this.days#8 = days#21;
+  class Expired extends HostDeclaredErrorsError {
+    let days: Int32;
+    constructor constructor~2(days~2: Int32): Expired {
+      this.days = days~2;
     }
-    get message#9(): String {
-      return %String.cat(%String.cat("expired ", this.days#8.toString#20(omitted)), " days ago");
+    get message~2(): String {
+      return %String.cat(%String.cat("expired ", this.days.toString(omitted)), " days ago");
     }
   }
 
-  fn check#12(days#22: Int32): Void throws Expired#3 {
-    if (%Int32.gt(days#22, 0)) {
-      (throw(new constructor#10(days#22))^): Void;
+  fn check(days~3: Int32): Void throws Expired {
+    if (%Int32.gt(days~3, 0)) {
+      (throw(new constructor~2(days~3))^): Void;
     }
   }
 
   init {
-    init ~console#18 = getConsole#23(omitted);
-    ~console#18.log#17("before");
-    check#12(0)^;
-    check#12(3)^;
-    ~console#18.log#17("after");
+    init ~console = getConsole(omitted);
+    ~console.log("before");
+    check(0)^;
+    check(3)^;
+    ~console.log("after");
   }
 }

@@ -34,6 +34,8 @@ public final class TestingTest {
         Throwable failure = null;
         try {
             TestingGlobal.twice(runs);
+            Step step = TestingGlobal::twice;
+            runs = TestingGlobal.stepped(step, runs);
         } catch (Throwable e) {
             failure = e;
             throw e;

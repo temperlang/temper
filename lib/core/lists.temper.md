@@ -103,11 +103,17 @@ name. Those that take a callback fail as it does, if it may: `E` is
 what it may fail with, and a callback that can't fail makes a call that
 can't.
 
+Those that call back walk the list (decided 2026-12-01, #671): they
+read item 0, 1, 2, … while the index is less than its length at that
+moment, so a callback that changes the `ListBuilder` it walks sees its
+changes as they happen, an item it adds walked and one it removes not,
+and none throws.
+
 `listedMap` (`listed.map { … }`) maps elements using [transform].
 
     @extension("map")
     @connected
-    export let listedMap<T, O, E>(listed: Listed<T>, transform: fn (T): O throws E): List<O> throws E {
+    export let listedMap<T, O, E>(listed: Listed<T>, transform: Mapper<T, O, E>): List<O> throws E {
       let result = new ListBuilder<O>();
       for (var i = 0; i < listed.length; i += 1) {
         result.add(try transform(listed[i]));
@@ -120,7 +126,7 @@ can't.
 
     @extension("filter")
     @connected
-    export let listedFilter<T, E>(listed: Listed<T>, predicate: fn (T): Boolean throws E): List<T> throws E {
+    export let listedFilter<T, E>(listed: Listed<T>, predicate: Predicate<T, E>): List<T> throws E {
       let result = new ListBuilder<T>();
       for (var i = 0; i < listed.length; i += 1) {
         let item = listed[i];
@@ -135,7 +141,7 @@ can't.
 
     @extension("reduce")
     @connected
-    export let listedReduce<T, E>(listed: Listed<T>, accumulate: fn (T, T): T throws E): T throws E {
+    export let listedReduce<T, E>(listed: Listed<T>, accumulate: Accumulator<T, T, E>): T throws E {
       try listedReduceFromIndex(listed, listed[0], 1, accumulate)
     }
 
@@ -143,7 +149,7 @@ can't.
 
     @extension("reduceFrom")
     @connected
-    export let listedReduceFrom<T, O, E>(listed: Listed<T>, initial: O, accumulate: fn (O, T): O throws E): O throws E {
+    export let listedReduceFrom<T, O, E>(listed: Listed<T>, initial: O, accumulate: Accumulator<O, T, E>): O throws E {
       try listedReduceFromIndex(listed, initial, 0, accumulate)
     }
 
@@ -152,7 +158,7 @@ the item at [index].
 
     @extension("reduceFromIndex")
     @connected
-    export let listedReduceFromIndex<T, O, E>(listed: Listed<T>, initial: O, index: Int, accumulate: fn (O, T): O throws E): O throws E {
+    export let listedReduceFromIndex<T, O, E>(listed: Listed<T>, initial: O, index: Int, accumulate: Accumulator<O, T, E>): O throws E {
       var result = initial;
       for (var i = index; i < listed.length; i += 1) {
         result = try accumulate(result, listed[i]);
@@ -165,7 +171,7 @@ string from [stringify], with [separator] between each two.
 
     @extension("join")
     @connected
-    export let listedJoin<T, E>(listed: Listed<T>, separator: String, stringify: fn (T): String throws E): String throws E {
+    export let listedJoin<T, E>(listed: Listed<T>, separator: String, stringify: Mapper<T, String, E>): String throws E {
       var result = "";
       for (var i = 0; i < listed.length; i += 1) {
         let text = try stringify(listed[i]);
@@ -179,7 +185,7 @@ listed. Uses stable sorting.
 
     @extension("sorted")
     @connected
-    export let listedSorted<T, E>(listed: Listed<T>, compare: fn (T, T): Int throws E): List<T> throws E {
+    export let listedSorted<T, E>(listed: Listed<T>, compare: Comparator<T, E>): List<T> throws E {
       let builder = listed.toListBuilder();
       try builder.sort(compare);
       builder.toList()
@@ -196,7 +202,7 @@ See also `Listed` for recommendations on `List` vs `Listed` use.
     @connected
     @partialImu
     @mayDowncastTo(false) // Just use Listed::toList if immutable wanted.
-    export class List<@out T> extends Listed<T> {
+    export class List<T> extends Listed<T> {
       private constructor();
 
       /** Same as `[...]` syntax but provides an explicit type argument. */
@@ -215,11 +221,10 @@ See also `Listed` for recommendations on `List` vs `Listed` use.
       @connected
       public toListBuilder(): ListBuilder<T>;
 
-      // TODO: Move this onto Listed once iterating while the body mutates the
-      // list has settled semantics.
+      // TODO: Move this onto Listed, a walk as `listedMap` is, if wanted.
       /** Fails as [body] does, if it may. */
       @connected
-      public forEach<E>(@inlineUnrealizedGoal let body: fn (T): Void throws E): Void throws E {
+      public forEach<E>(@inlineUnrealizedGoal let body: Consumer<T, E>): Void throws E {
         let n = length;
         var i = 0;
         while (i < n) {
@@ -282,7 +287,7 @@ values.
        * order unspecified.
        */
       @connected
-      public sort<E>(compare: fn (T, T): Int throws E): Void throws E;
+      public sort<E>(compare: Comparator<T, E>): Void throws E;
 
       /**
        * Removes `removeCount` items starting at `index`, or until the end of the

@@ -103,7 +103,7 @@ void global_init_init() {
     std::shared_ptr<temper_std::Match> second = subject3 == nullptr ? core::panic<std::shared_ptr<temper_std::Match>>() : subject3;
     core::Console::log(temper_globals::console.value, "Found both " + first->full->value + " and " + second->full->value + ".");
     temper_globals::moreText.value = TEMPER_STR("🌍aaabbcee🌎abcd🌏");
-    auto fn = [](std::shared_ptr<temper_std::Match> match2) -> core::Str {
+    auto fn = [](std::shared_ptr<temper_std::Match> match2) -> core::Expected<core::Str, core::Never> {
       std::shared_ptr<core::Mapped::Ordered<core::Str, std::shared_ptr<temper_std::Group>>> groups = match2->groups;
       core::Str option1_2;
       auto result = [&]() -> core::Expected<core::Str, std::shared_ptr<core::MissingKey>> {
@@ -136,7 +136,7 @@ void global_init_init() {
     };
     core::Str replaced = *catcher->replace<core::Never>(temper_globals::moreText.value, fn);
     core::Console::log(temper_globals::console.value, "replaced: " + replaced);
-    core::Str notReplaced = *catcher->replace<core::Never>(TEMPER_STR("nope"), [](std::shared_ptr<temper_std::Match>) -> core::Str { return TEMPER_STR("hi"); });
+    core::Str notReplaced = *catcher->replace<core::Never>(TEMPER_STR("nope"), [](std::shared_ptr<temper_std::Match>) -> core::Expected<core::Str, core::Never> { return TEMPER_STR("hi"); });
     core::Console::log(temper_globals::console.value, "not replaced: " + notReplaced);
     std::shared_ptr<temper_std::Match> subject6 = catcher->find(TEMPER_STR("not here"));
     std::shared_ptr<temper_std::Group> subject5 = subject6 == nullptr ? nullptr : subject6->full;

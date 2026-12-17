@@ -27,7 +27,7 @@ gives one for a regex that finds nothing, as `find` gives null:
     let downcast(s: Shape): Square throws NotSquare {
       if (s is Square) { s } else { throw new NotSquare() }
     }
-    let calling(f: fn (): Int throws Problem): Int { f() orelse -9 }
+    let calling(f: Supplier<Int, Problem>): Int { f() orelse -9 }
 
     let zero = failing(0) orelse -1;
     let a = failing(1) orelse -1;

@@ -1,3 +1,4 @@
+use std::convert::Infallible;
 use std::sync::{Arc, OnceLock, RwLock};
 
 pub(crate) fn init() -> temper_core::Result<()> {
@@ -15,7 +16,7 @@ pub(crate) fn init() -> temper_core::Result<()> {
                 take(
                     generated(Arc::new(move || {
                         let case_index: Arc<RwLock<i32>> = Arc::new(RwLock::new(0));
-                        temper_core::Generator::from_fn({
+                        Ok(temper_core::Generator::from_fn({
                             let case_index = case_index.clone();
                             Arc::new(move |_generator: temper_core::Generator<i32>| {
                                 let case_index_local = temper_core::read_locked(&case_index);
@@ -27,7 +28,7 @@ pub(crate) fn init() -> temper_core::Result<()> {
                                     Ok(None)
                                 }
                             })
-                        })
+                        }))
                     })),
                     9,
                 )
@@ -156,15 +157,15 @@ temper_core::impl_failure!(TooBig, message, cause);
 temper_core::impl_any_value_trait!(TooBig, [ErrorGeneratorsError]);
 
 pub(crate) fn generated<T: Clone + Send + Sync + 'static>(
-    make: Arc<dyn Fn() -> temper_core::Generator<T> + Send + Sync>,
+    make: Arc<dyn Fn() -> Result<temper_core::Generator<T>, Infallible> + Send + Sync>,
 ) -> temper_core::Generator<T> {
-    make()
+    temper_core::into_ok(make())
 }
 
 pub(crate) fn safely<T: Clone + Send + Sync + 'static>(
-    make: Arc<dyn Fn() -> temper_core::SafeGenerator<T> + Send + Sync>,
+    make: Arc<dyn Fn() -> Result<temper_core::SafeGenerator<T>, Infallible> + Send + Sync>,
 ) -> temper_core::SafeGenerator<T> {
-    make()
+    temper_core::into_ok(make())
 }
 
 pub(crate) fn why(e: Arc<dyn temper_core::Failure>) -> Arc<String> {
@@ -230,7 +231,7 @@ pub(crate) fn up_to(limit: i32) -> temper_core::Generator<i32> {
         let case_index: Arc<RwLock<i32>> = Arc::new(RwLock::new(0));
         let i: Arc<RwLock<i32>> = Arc::new(RwLock::new(0));
         let caught: Arc<RwLock<Option<TooBig>>> = Arc::new(RwLock::new(None));
-        temper_core::Generator::from_fn({
+        Ok(temper_core::Generator::from_fn({
             let i = i.clone();
             let caught = caught.clone();
             let case_index = case_index.clone();
@@ -271,7 +272,7 @@ pub(crate) fn up_to(limit: i32) -> temper_core::Generator<i32> {
                     }
                 }
             })
-        })
+        }))
     }))
 }
 
@@ -288,7 +289,7 @@ pub(crate) fn squares(limit: i32) -> temper_core::Generator<i32> {
         let i: Arc<RwLock<i32>> = Arc::new(RwLock::new(0));
         let caught: Arc<RwLock<Option<TooBig>>> = Arc::new(RwLock::new(None));
         let t: Arc<RwLock<i32>> = Arc::new(RwLock::new(0));
-        temper_core::Generator::from_fn({
+        Ok(temper_core::Generator::from_fn({
             let i = i.clone();
             let caught = caught.clone();
             let case_index = case_index.clone();
@@ -336,7 +337,7 @@ pub(crate) fn squares(limit: i32) -> temper_core::Generator<i32> {
                     }
                 }
             })
-        })
+        }))
     }))
 }
 
@@ -344,7 +345,7 @@ pub(crate) fn count(n: i32) -> temper_core::SafeGenerator<i32> {
     safely(Arc::new(move || {
         let case_index: Arc<RwLock<i32>> = Arc::new(RwLock::new(0));
         let i: Arc<RwLock<i32>> = Arc::new(RwLock::new(0));
-        temper_core::SafeGenerator::from_fn({
+        Ok(temper_core::SafeGenerator::from_fn({
             let i = i.clone();
             let case_index = case_index.clone();
             Arc::new(move |_generator: temper_core::SafeGenerator<i32>| loop {
@@ -375,7 +376,7 @@ pub(crate) fn count(n: i32) -> temper_core::SafeGenerator<i32> {
                     }
                 }
             })
-        })
+        }))
     }))
 }
 
@@ -406,7 +407,7 @@ pub(crate) fn doubled(inner: temper_core::Generator<i32>) -> temper_core::Genera
             let r: Arc<RwLock<Option<Option<i32>>>> = Arc::new(RwLock::new(None));
             let caught: Arc<RwLock<Option<temper_core::BrokenGenerator>>> =
                 Arc::new(RwLock::new(None));
-            temper_core::Generator::from_fn({
+            Ok(temper_core::Generator::from_fn({
                 let inner = inner.clone();
                 let r = r.clone();
                 let caught = caught.clone();
@@ -453,7 +454,7 @@ pub(crate) fn doubled(inner: temper_core::Generator<i32>) -> temper_core::Genera
                         }
                     }
                 })
-            })
+            }))
         })
     })
 }

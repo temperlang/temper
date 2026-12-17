@@ -1,66 +1,66 @@
 tmpl 1 model 1 library async 0.0.0
 
-uses `temper-core`#1 0.0.0-alpha.0.0 {
-  connected fn async#2(generatorFactory: fn (): SafeGenerator#3<Empty#7>): Void;
-  interface SafeGenerator#3<YIELD#4> extends Generator#5<YIELD#4> {}
-  interface Generator#5<YIELD#6> {}
-  class Empty#7 {}
-  class ValueResult#8<YIELD#9> extends GeneratorResult#10<YIELD#9> {
-    connected constructor constructor#12(value: YIELD#9): ValueResult#8<YIELD#9>;
+uses `temper-core` 0.0.0-alpha.0.0 {
+  connected fn async(generatorFactory: fn (): SafeGenerator<Empty>): Void;
+  interface SafeGenerator<YIELD> extends Generator<YIELD> {}
+  interface Generator<YIELD~2> {}
+  class Empty {}
+  class ValueResult<YIELD~3> extends GeneratorResult<YIELD~3> {
+    connected constructor constructor(value: YIELD~3): ValueResult<YIELD~3>;
   }
-  interface GeneratorResult#10<YIELD#11> {}
-  connected fn doneResult#13<YIELD#14>(): DoneResult#15<YIELD#14>;
-  class DoneResult#15<YIELD#16> extends GeneratorResult#10<YIELD#16> {}
-  connected fn empty#17(): Empty#7;
-  connected fn safeAdaptGeneratorFn#18<YIELD#19>(step: fn (SafeGenerator#3<YIELD#19>): GeneratorResult#10<YIELD#19>): SafeGenerator#3<YIELD#19>;
-  connected fn awakeUpon#20<T#21>(promise: Promise#22<T#21>, generator: SafeGenerator#3<Empty#7>): Void;
-  class Promise#22<R#23> {}
-  connected fn getPromiseResultSync#24<T#25>(promise: Promise#22<T#25>): T#25 throws BrokenPromise#26;
-  class BrokenPromise#26 extends CoreError#27 {}
-  interface CoreError#27 extends Error#28 {}
-  interface Error#28 {
-    connected get message#43(): String;
+  interface GeneratorResult<YIELD~4> {}
+  connected fn doneResult<YIELD~5>(): DoneResult<YIELD~5>;
+  class DoneResult<YIELD~6> extends GeneratorResult<YIELD~6> {}
+  connected fn empty(): Empty;
+  connected fn safeAdaptGeneratorFn<YIELD~7>(step: fn (SafeGenerator<YIELD~7>): GeneratorResult<YIELD~7>): SafeGenerator<YIELD~7>;
+  connected fn awakeUpon<T>(promise: Promise<T>, generator: SafeGenerator<Empty>): Void;
+  class Promise<R> {}
+  connected fn getPromiseResultSync<T~2>(promise: Promise<T~2>): T~2 throws BrokenPromise;
+  class BrokenPromise extends CoreError {}
+  interface CoreError extends Error {}
+  interface Error {
+    connected get message(): String;
   }
-  class PromiseBuilder#30<R#31> {
-    connected constructor constructor#33(): PromiseBuilder#30<R#31>;
-    connected method complete#34(completion: R#31): Void;
-    connected get promise#38(): Promise#22<R#31>;
-    connected method breakPromise#40(): Void;
+  class PromiseBuilder<R~2> {
+    connected constructor constructor~2(): PromiseBuilder<R~2>;
+    connected method complete(completion: R~2): Void;
+    connected get promise(): Promise<R~2>;
+    connected method breakPromise(): Void;
   }
-  interface Console#35 {
-    connected method log#36(message: String): Void;
+  interface Console {
+    connected method log(message: String): Void;
   }
-  connected fn getConsole#55(name?: String): Console#35;
+  connected fn getConsole(name?: String): Console;
 }
 
-module async#0 {
-  let ~console#37: Console#35;
+module async~2 {
+  let ~console: Console;
 
   init {
-    init ~console#37 = getConsole#55(omitted);
-    async#2((fn generator ~fn#29(): SafeGenerator#3<Empty#7> {
-      (orelse((value { let b#32: PromiseBuilder#30<String> = new constructor#33<String>(); b#32.complete#34("Completed synchronously"); ~console#37.log#36((await(b#32.promise#38())^): String); void }): Void, (panic()): Void)): Void;
+    init ~console = getConsole(omitted);
+    async((fn generator ~fn(): SafeGenerator<Empty> {
+      (orelse((value { let b: PromiseBuilder<String> = new constructor~2<String>(); b.complete("Completed synchronously"); ~console.log((await(b.promise())^): String); void }): Void, (panic()): Void)): Void;
       {
-        let b#39: PromiseBuilder#30<String> = new constructor#33<String>();
-        b#39.breakPromise#40();
-        ~console#37.log#36((orelse((await(b#39.promise#38())^): String, "Broken synchronously")): String);
+        let b~2: PromiseBuilder<String> = new constructor~2<String>();
+        b~2.breakPromise();
+        ~console.log((orelse((await(b~2.promise())^): String, "Broken synchronously")): String);
       }
       {
-        let b#41: PromiseBuilder#30<String> = new constructor#33<String>();
-        b#41.breakPromise#40();
-        ~console#37.log#36((catch((await(b#41.promise#38())^): String, e#42: BrokenPromise#26, %String.cat("Caught ", ((upcast(e#42)): Error#28).message#43()))): String);
+        let b~3: PromiseBuilder<String> = new constructor~2<String>();
+        b~3.breakPromise();
+        ~console.log((catch((await(b~3.promise())^): String, e: BrokenPromise, %String.cat("Caught ", ((upcast(e)): Error).message()))): String);
       }
       {
-        let b#44: PromiseBuilder#30<String> = new constructor#33<String>();
-        async#2((fn generator ~fn#45(): SafeGenerator#3<Empty#7> [b#44] {
-          b#44.breakPromise#40();
-        }): fn (): SafeGenerator#3<Empty#7>);
-        ~console#37.log#36((catch((await(b#44.promise#38())^): String, e#46: BrokenPromise#26, %String.cat(%String.cat("Caught ", ((upcast(e#46)): Error#28).message#43()), " later"))): String);
+        let b~4: PromiseBuilder<String> = new constructor~2<String>();
+        async((fn generator ~fn~2(): SafeGenerator<Empty> [b~4] {
+          b~4.breakPromise();
+        }): fn (): SafeGenerator<Empty>);
+        ~console.log((catch((await(b~4.promise())^): String, e~2: BrokenPromise, %String.cat(%String.cat("Caught ", ((upcast(e~2)): Error).message()), " later"))): String);
       }
-      (orelse((value { let b#47: PromiseBuilder#30<String> = new constructor#33<String>(); async#2((fn generator ~fn#48(): SafeGenerator#3<Empty#7> [b#47] { b#47.complete#34("Completed asynchronously"); }): fn (): SafeGenerator#3<Empty#7>); ~console#37.log#36((await(b#47.promise#38())^): String); void }): Void, (panic()): Void)): Void;
-      (orelse((value { let b#49: PromiseBuilder#30<String> = new constructor#33<String>(); b#49.complete#34("Worth doing twice"); ~console#37.log#36((await(b#49.promise#38())^): String); ~console#37.log#36((await(b#49.promise#38())^): String); void }): Void, (panic()): Void)): Void;
-      (orelse((value { let a#50: PromiseBuilder#30<Empty#7> = new constructor#33<Empty#7>(); let b#51: PromiseBuilder#30<Empty#7> = new constructor#33<Empty#7>(); async#2((fn generator ~fn#52(): SafeGenerator#3<Empty#7> [a#50, b#51] { (orelse((await(b#51.promise#38())^): Empty#7, (panic()): Void)): Void; ~console#37.log#36("After"); a#50.complete#34(empty#17()); }): fn (): SafeGenerator#3<Empty#7>); async#2((fn generator ~fn#53(): SafeGenerator#3<Empty#7> [b#51] { ~console#37.log#36("Before"); b#51.complete#34(empty#17()); }): fn (): SafeGenerator#3<Empty#7>); (await(a#50.promise#38())^): Empty#7; void }): Void, (panic()): Void)): Void;
-      (orelse((value { ~console#37.log#36("What is your favourite colour?"); let b#54: PromiseBuilder#30<String> = new constructor#33<String>(); b#54.complete#34("Blue"); b#54.complete#34("No, yell..."); ~console#37.log#36((await(b#54.promise#38())^): String); void }): Void, void)): Void;
-    }): fn (): SafeGenerator#3<Empty#7>);
+      (orelse((value { let b~5: PromiseBuilder<String> = new constructor~2<String>(); async((fn generator ~fn~3(): SafeGenerator<Empty> [b~5] { b~5.complete("Completed asynchronously"); }): fn (): SafeGenerator<Empty>); ~console.log((await(b~5.promise())^): String); void }): Void, (panic()): Void)): Void;
+      (orelse((value { let b~6: PromiseBuilder<String> = new constructor~2<String>(); b~6.complete("Worth doing twice"); ~console.log((await(b~6.promise())^): String); ~console.log((await(b~6.promise())^): String); void }): Void, (panic()): Void)): Void;
+      (orelse((value { let a: PromiseBuilder<Empty> = new constructor~2<Empty>(); let b~7: PromiseBuilder<Empty> = new constructor~2<Empty>(); async((fn generator ~fn~4(): SafeGenerator<Empty> [a, b~7] { (orelse((await(b~7.promise())^): Empty, (panic()): Void)): Void; ~console.log("After"); a.complete(empty()); }): fn (): SafeGenerator<Empty>); async((fn generator ~fn~5(): SafeGenerator<Empty> [b~7] { ~console.log("Before"); b~7.complete(empty()); }): fn (): SafeGenerator<Empty>); (await(a.promise())^): Empty; void }): Void, (panic()): Void)): Void;
+      (orelse((value { ~console.log("What is your favourite colour?"); let b~8: PromiseBuilder<String> = new constructor~2<String>(); b~8.complete("Blue"); b~8.complete("No, yell..."); ~console.log((await(b~8.promise())^): String); void }): Void, void)): Void;
+    }): fn (): SafeGenerator<Empty>);
   }
 }

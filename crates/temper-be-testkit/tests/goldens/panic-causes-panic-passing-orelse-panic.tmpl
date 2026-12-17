@@ -1,53 +1,53 @@
 tmpl 1 model 1 library `panic-causes-panic-passing-orelse-panic` 0.0.0
 
-uses `temper-core`#3 0.0.0-alpha.0.0 {
-  interface Error#4 {}
-  class List#9<T#10> extends Listed#11<T#10> {
-    connected method get#24(index: Int32): T#10;
+uses `temper-core` 0.0.0-alpha.0.0 {
+  interface Error {}
+  class List<T> extends Listed<T> {
+    connected method get(index: Int32): T;
   }
-  interface Listed#11<T#12> {}
-  class Int32#16 {
-    connected method toString#17(radix?: Int32): String;
+  interface Listed<T~2> {}
+  class Int32 {
+    connected method toString(radix?: Int32): String;
   }
-  interface Console#19 {
-    connected method log#20(message: String): Void;
+  interface Console {
+    connected method log(message: String): Void;
   }
-  connected fn getConsole#25(name?: String): Console#19;
+  connected fn getConsole(name?: String): Console;
 }
 
-module `panic-causes-panic-passing-orelse-panic`#0 {
-  let ~console#21: Console#19;
+module `panic-causes-panic-passing-orelse-panic` {
+  let ~console: Console;
 
-  interface Problem#1 extends Error#4 {}
+  interface Problem extends Error {}
 
-  class NotPositive#2 extends Problem#1 {
-    let n#5: Int32;
-    constructor constructor#6(n#14: Int32): NotPositive#2 {
-      this.n#5 = n#14;
+  class NotPositive extends Problem {
+    let n: Int32;
+    constructor constructor(n~2: Int32): NotPositive {
+      this.n = n~2;
     }
-    get message#15(): String {
-      return %String.cat(%String.cat("not positive (n: ", this.n#5.toString#17(omitted)), ")");
+    get message(): String {
+      return %String.cat(%String.cat("not positive (n: ", this.n.toString(omitted)), ")");
     }
   }
 
-  fn positive#7(n#18: Int32): Int32 throws NotPositive#2 {
-    if (%Int32.le(n#18, 0)) {
-      (throw(new constructor#6(n#18))^): Void;
+  fn positive(n~3: Int32): Int32 throws NotPositive {
+    if (%Int32.le(n~3, 0)) {
+      (throw(new constructor(n~3))^): Void;
     }
-    return n#18;
+    return n~3;
   }
 
-  fn read#8(ls#22: List#9<Int32>, i#23: Int32): Int32 throws NotPositive#2 {
-    positive#7(%Int32.add(i#23, 1))^;
-    return ls#22.get#24(i#23);
+  fn read(ls: List<Int32>, i: Int32): Int32 throws NotPositive {
+    positive(%Int32.add(i, 1))^;
+    return ls.get(i);
   }
 
-  let r#13: Int32;
+  let r: Int32;
 
   init {
-    init ~console#21 = getConsole#25(omitted);
-    ~console#21.log#20("before");
-    init r#13 = (orelse(read#8((list(1, 2)): List#9<Int32>, 5)^, (panic()): Int32)): Int32;
-    ~console#21.log#20(%String.cat("after ", r#13.toString#17(omitted)));
+    init ~console = getConsole(omitted);
+    ~console.log("before");
+    init r = (orelse(read((list(1, 2)): List<Int32>, 5)^, (panic()): Int32)): Int32;
+    ~console.log(%String.cat("after ", r.toString(omitted)));
   }
 }

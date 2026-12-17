@@ -12,6 +12,7 @@ import temper.core.Generator;
 import temper.core.Generator.DoneResult;
 import temper.core.Generator.Result;
 import temper.core.Generator.ValueResult;
+import temper.core.LateInit;
 import temper.core.Nullable;
 
 public final class HostExceptionsAnAwaitGlobal {
@@ -30,7 +31,7 @@ public final class HostExceptionsAnAwaitGlobal {
     static String caused(RuntimeException e) {
         {
             @Nullable RuntimeException subject2 = Core.errorCause(e);
-            @Nullable String subject = subject2 == null ? null : subject2.getMessage();
+            @Nullable String subject = subject2 == null ? null : Core.errorMessage(subject2);
             if (subject == null) {
                 return "nothing";
             } else {
@@ -49,10 +50,9 @@ public final class HostExceptionsAnAwaitGlobal {
             final CaseIndexCell caseIndex = new CaseIndexCell();
             caseIndex.value = 0;
             class PCell {
-                @Nullable CompletableFuture<Integer> value;
+                @LateInit CompletableFuture<Integer> value;
             }
             final PCell p = new PCell();
-            p.value = null;
             class FirstCell {
                 int value;
             }
@@ -64,10 +64,9 @@ public final class HostExceptionsAnAwaitGlobal {
             final AgainCell again = new AgainCell();
             again.value = 0;
             class OursCell {
-                @Nullable CompletableFuture<Integer> value;
+                @LateInit CompletableFuture<Integer> value;
             }
             final OursCell ours = new OursCell();
-            ours.value = null;
             class OCell {
                 int value;
             }
@@ -79,35 +78,29 @@ public final class HostExceptionsAnAwaitGlobal {
             final MCell m = new MCell();
             m.value = 0;
             class ECell {
-                @Nullable BrokenPromise value;
+                @LateInit BrokenPromise value;
             }
             final ECell e = new ECell();
-            e.value = null;
             class AwaitedCell {
-                @Nullable CompletableFuture<Integer> value;
+                @LateInit CompletableFuture<Integer> value;
             }
             final AwaitedCell awaited = new AwaitedCell();
-            awaited.value = null;
             class E2Cell {
-                @Nullable BrokenPromise value;
+                @LateInit BrokenPromise value;
             }
             final E2Cell e2 = new E2Cell();
-            e2.value = null;
             class Awaited2Cell {
-                @Nullable CompletableFuture<Integer> value;
+                @LateInit CompletableFuture<Integer> value;
             }
             final Awaited2Cell awaited2 = new Awaited2Cell();
-            awaited2.value = null;
             class E3Cell {
-                @Nullable BrokenPromise value;
+                @LateInit BrokenPromise value;
             }
             final E3Cell e3 = new E3Cell();
-            e3.value = null;
             class Awaited3Cell {
-                @Nullable CompletableFuture<Integer> value;
+                @LateInit CompletableFuture<Integer> value;
             }
             final Awaited3Cell awaited3 = new Awaited3Cell();
-            awaited3.value = null;
             Function<Generator<Optional<? super Object>>, Result<Optional<? super Object>>> convertedCoroutine = generator -> {
                 while (true) {
                     int caseIndexLocal = caseIndex.value;

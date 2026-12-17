@@ -15,6 +15,7 @@ import temper.core.Generator;
 import temper.core.Generator.DoneResult;
 import temper.core.Generator.Result;
 import temper.core.Generator.ValueResult;
+import temper.core.LateInit;
 import temper.core.Nullable;
 
 public final class ErrorJumpsGlobal {
@@ -140,10 +141,9 @@ public final class ErrorJumpsGlobal {
             final ICell i = new ICell();
             i.value = 0;
             class ECell {
-                @Nullable TooBig value;
+                @LateInit TooBig value;
             }
             final ECell e = new ECell();
-            e.value = null;
             class TCell {
                 int value;
             }
@@ -206,7 +206,7 @@ public final class ErrorJumpsGlobal {
             if (failed) {
                 break;
             } else {
-                r = held;
+                r = Core.requireNonNull(held);
             }
             if (r instanceof ValueResult) {
                 taken.add(Integer.toString(((ValueResult<Integer>) r).value));
@@ -222,20 +222,17 @@ public final class ErrorJumpsGlobal {
             final CaseIndexCell caseIndex = new CaseIndexCell();
             caseIndex.value = 0;
             class Caught2Cell {
-                @Nullable TooBig value;
+                @LateInit TooBig value;
             }
             final Caught2Cell caught2 = new Caught2Cell();
-            caught2.value = null;
             class E2Cell {
-                @Nullable TooBig value;
+                @LateInit TooBig value;
             }
             final E2Cell e2 = new E2Cell();
-            e2.value = null;
             class ECell {
-                @Nullable TooBig value;
+                @LateInit TooBig value;
             }
             final ECell e = new ECell();
-            e.value = null;
             class TCell {
                 int value;
             }
@@ -260,7 +257,7 @@ public final class ErrorJumpsGlobal {
                             caseIndex.value = 4;
                             return new ValueResult<>(1);
                         case 1:
-                            throw Core.withCause(new BrokenGenerator(), caught2.value);
+                            throw Core.withCause(new BrokenGenerator(), Core.requireNonNull(caught2.value));
                         case 2:
                             caseIndex.value = 3;
                             return new ValueResult<>(e2.value.n * 100);
@@ -321,13 +318,13 @@ public final class ErrorJumpsGlobal {
                 failed2 = true;
             }
             if (failed2) {
-                BrokenGenerator e = caught2;
+                BrokenGenerator e = Core.requireNonNull(caught2);
                 @Nullable RuntimeException subject2 = Core.errorCause(e);
-                @Nullable String subject = subject2 == null ? null : subject2.getMessage();
+                @Nullable String subject = subject2 == null ? null : Core.errorMessage(subject2);
                 got.add("broken by " + (subject == null ? "nothing" : subject));
                 break;
             } else {
-                r2 = held2;
+                r2 = Core.requireNonNull(held2);
             }
             if (r2 instanceof ValueResult) {
                 got.add(Integer.toString(((ValueResult<Integer>) r2).value));
@@ -363,10 +360,9 @@ public final class ErrorJumpsGlobal {
             final HeldCell held = new HeldCell();
             held.value = null;
             class ECell {
-                @Nullable TooBig value;
+                @LateInit TooBig value;
             }
             final ECell e = new ECell();
-            e.value = null;
             Function<Generator<Integer>, Result<Integer>> convertedCoroutine = generator -> {
                 while (true) {
                     int caseIndexLocal = caseIndex.value;
@@ -401,14 +397,14 @@ public final class ErrorJumpsGlobal {
                             caseIndex.value = -1;
                             return new ValueResult<>(100);
                         case 4:
-                            e.value = caught2.value;
+                            e.value = Core.requireNonNull(caught2.value);
                             caseIndex.value = 7;
                             return new ValueResult<>(-e.value.n);
                         case 5:
                             caseIndex.value = 8;
                             return new ValueResult<>(v.value);
                         case 6:
-                            v.value = held.value;
+                            v.value = Core.requireNonNull(held.value);
                             caseIndex.value = 5;
                             break;
                         case 7:
@@ -444,7 +440,7 @@ public final class ErrorJumpsGlobal {
             if (failed3) {
                 break;
             } else {
-                r3 = held3;
+                r3 = Core.requireNonNull(held3);
             }
             if (r3 instanceof ValueResult) {
                 left.add(Integer.toString(((ValueResult<Integer>) r3).value));
@@ -485,7 +481,7 @@ public final class ErrorJumpsGlobal {
             final XCell x = new XCell();
             x.value = 0;
             class CCell {
-                String value;
+                @LateInit String value;
             }
             final CCell c = new CCell();
             c.value = "";
@@ -505,7 +501,7 @@ public final class ErrorJumpsGlobal {
             final NCell n = new NCell();
             n.value = 0;
             class Left2Cell {
-                String value;
+                @LateInit String value;
             }
             final Left2Cell left2 = new Left2Cell();
             left2.value = "";
@@ -530,115 +526,99 @@ public final class ErrorJumpsGlobal {
             final HeldCell held = new HeldCell();
             held.value = null;
             class BigCell {
-                @Nullable TooBig value;
+                @LateInit TooBig value;
             }
             final BigCell big = new BigCell();
-            big.value = null;
             class MCell {
                 int value;
             }
             final MCell m = new MCell();
             m.value = 0;
             class ECell {
-                @Nullable TooBig value;
+                @LateInit TooBig value;
             }
             final ECell e = new ECell();
-            e.value = null;
             class TCell {
                 int value;
             }
             final TCell t = new TCell();
             t.value = 0;
             class AwaitedCell {
-                @Nullable CompletableFuture<Integer> value;
+                @LateInit CompletableFuture<Integer> value;
             }
             final AwaitedCell awaited = new AwaitedCell();
-            awaited.value = null;
             class T2Cell {
                 int value;
             }
             final T2Cell t2 = new T2Cell();
             t2.value = 0;
             class Awaited2Cell {
-                @Nullable CompletableFuture<Integer> value;
+                @LateInit CompletableFuture<Integer> value;
             }
             final Awaited2Cell awaited2 = new Awaited2Cell();
-            awaited2.value = null;
             class E2Cell {
-                @Nullable TooBig value;
+                @LateInit TooBig value;
             }
             final E2Cell e2 = new E2Cell();
-            e2.value = null;
             class Awaited3Cell {
-                @Nullable CompletableFuture<Integer> value;
+                @LateInit CompletableFuture<Integer> value;
             }
             final Awaited3Cell awaited3 = new Awaited3Cell();
-            awaited3.value = null;
             class Awaited4Cell {
-                @Nullable CompletableFuture<Integer> value;
+                @LateInit CompletableFuture<Integer> value;
             }
             final Awaited4Cell awaited4 = new Awaited4Cell();
-            awaited4.value = null;
             class T3Cell {
                 int value;
             }
             final T3Cell t3 = new T3Cell();
             t3.value = 0;
             class Awaited5Cell {
-                @Nullable CompletableFuture<Integer> value;
+                @LateInit CompletableFuture<Integer> value;
             }
             final Awaited5Cell awaited5 = new Awaited5Cell();
-            awaited5.value = null;
             class Awaited6Cell {
-                @Nullable CompletableFuture<Integer> value;
+                @LateInit CompletableFuture<Integer> value;
             }
             final Awaited6Cell awaited6 = new Awaited6Cell();
-            awaited6.value = null;
             class T4Cell {
                 int value;
             }
             final T4Cell t4 = new T4Cell();
             t4.value = 0;
             class Awaited7Cell {
-                @Nullable CompletableFuture<Integer> value;
+                @LateInit CompletableFuture<Integer> value;
             }
             final Awaited7Cell awaited7 = new Awaited7Cell();
-            awaited7.value = null;
             class E3Cell {
-                @Nullable TooBig value;
+                @LateInit TooBig value;
             }
             final E3Cell e3 = new E3Cell();
-            e3.value = null;
             class Awaited8Cell {
-                @Nullable CompletableFuture<Integer> value;
+                @LateInit CompletableFuture<Integer> value;
             }
             final Awaited8Cell awaited8 = new Awaited8Cell();
-            awaited8.value = null;
             class Awaited9Cell {
-                @Nullable CompletableFuture<Integer> value;
+                @LateInit CompletableFuture<Integer> value;
             }
             final Awaited9Cell awaited9 = new Awaited9Cell();
-            awaited9.value = null;
             class FailureCell {
-                @Nullable TooBig value;
+                @LateInit TooBig value;
             }
             final FailureCell failure = new FailureCell();
-            failure.value = null;
             class T5Cell {
                 int value;
             }
             final T5Cell t5 = new T5Cell();
             t5.value = 0;
             class Awaited10Cell {
-                @Nullable CompletableFuture<Integer> value;
+                @LateInit CompletableFuture<Integer> value;
             }
             final Awaited10Cell awaited10 = new Awaited10Cell();
-            awaited10.value = null;
             class Awaited11Cell {
-                @Nullable CompletableFuture<Integer> value;
+                @LateInit CompletableFuture<Integer> value;
             }
             final Awaited11Cell awaited11 = new Awaited11Cell();
-            awaited11.value = null;
             Function<Generator<Optional<? super Object>>, Result<Optional<? super Object>>> convertedCoroutine = generator -> {
                 while (true) {
                     int caseIndexLocal = caseIndex.value;
@@ -894,7 +874,7 @@ public final class ErrorJumpsGlobal {
                             console.log("left" + left2.value);
                             return DoneResult.get();
                         case 40:
-                            caught2.value = failure.value;
+                            caught2.value = Core.requireNonNull(failure.value);
                             caseIndex.value = 41;
                             break;
                         case 41:
@@ -933,7 +913,7 @@ public final class ErrorJumpsGlobal {
                             caseIndex.value = 44;
                             break;
                         case 46:
-                            big.value = caught2.value;
+                            big.value = Core.requireNonNull(caught2.value);
                             caseIndex.value = 51;
                             break;
                         case 47:
@@ -942,7 +922,7 @@ public final class ErrorJumpsGlobal {
                             caseIndex.value = 37;
                             break;
                         case 48:
-                            v.value = held.value;
+                            v.value = Core.requireNonNull(held.value);
                             caseIndex.value = 47;
                             break;
                         case 49:

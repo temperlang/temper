@@ -170,6 +170,9 @@ pub struct Translator<'a> {
     /// The function or init block being translated, which says what's
     /// assigned where.
     scope: NodeId,
+    /// What's assigned in each scope asked about, a function, an init
+    /// block, or a loop's body ([`assignments`]).
+    assignments: HashMap<NodeId, Assignments>,
     /// The module being translated.
     here: DeclId,
     /// Whether in its `tests` module, which names its items `super::…`.
@@ -208,6 +211,12 @@ pub struct Translator<'a> {
     /// type return a result (RFC 164), with that error: each returns
     /// `Ok`s ([`functions`]).
     ok_results: HashMap<NodeId, TypeId>,
+    /// Function literals and references that can't fail, and
+    /// conversions, written as callbacks of core's member in its plain form
+    /// (`declared_errors::plain_callbacks`): each is a plain function,
+    /// though its type's error parameter makes its value return a result
+    /// elsewhere ([`functions`]).
+    plain_callbacks: HashSet<NodeId>,
     /// Whether it runs `async` blocks, whose runner the crate's support
     /// module gives (`run_async`).
     pub(crate) runs_async: bool,
@@ -225,6 +234,11 @@ pub struct Translator<'a> {
     /// The group of local functions whose method is being translated
     /// ([`groups`]).
     group: Option<groups::GroupHere>,
+    /// The module's `@fun` aliases that a type names, outside tests and
+    /// in them, so a private one only conversions use (none named) is
+    /// `#[allow(dead_code)]`.
+    named_aliases: HashSet<DeclId>,
+    named_aliases_in_tests: HashSet<DeclId>,
 }
 
 impl<'a> Translator<'a> {
@@ -269,8 +283,10 @@ impl<'a> Translator<'a> {
             boxed: HashSet::new(),
             narrowed: HashMap::new(),
             subst: HashMap::new(),
+            assignments: HashMap::new(),
             cells: temper_tmpl::analysis::assigned_captures(p),
             ok_results: HashMap::new(),
+            plain_callbacks: HashSet::new(),
             runs_async: false,
             runs_async_in_tests: false,
             awaits: false,
@@ -278,6 +294,8 @@ impl<'a> Translator<'a> {
             host_dirs: BTreeSet::new(),
             limits: crate::tree::LIMITS,
             group: None,
+            named_aliases: HashSet::new(),
+            named_aliases_in_tests: HashSet::new(),
         }
     }
 
@@ -441,11 +459,13 @@ impl<'a> Translator<'a> {
     }
 
     /// `::<A, B>`, a generic call's type arguments, all of them, where
-    /// Rust can't infer them from the arguments, as when a type parameter
-    /// appears in no parameter's type, or only in those given `null`
-    /// (`analysis::infers_type_args_at`); its error parameters' (RFC 164)
-    /// where it has any, `::<_, _, Missing>`, as rustc can't infer one
-    /// from a closure that `?`s; otherwise nothing, leaving them to Rust.
+    /// Rust can't infer them from the arguments `args`, as when a type
+    /// parameter appears in no parameter's type, or only where the
+    /// argument is `None` or left out, or a `None` is given where one
+    /// appears (`analysis::infers_type_args_at`); its error parameters'
+    /// (RFC 164) where it has any, `::<_, _, Missing>`, as rustc can't
+    /// infer one from a closure that `?`s; otherwise nothing, leaving
+    /// them to Rust.
     fn turbofish(
         &mut self,
         callee: DeclId,
@@ -569,8 +589,25 @@ impl<'a> Translator<'a> {
                 Scalar::Type => "std::any::TypeId",
             }
             .to_string(),
+            // A `@fun` interface is its alias of its function type.
+            TypeData::Nominal { decl, args } if self.fun_alias(decl) => {
+                match self.in_tests || self.for_tests {
+                    true => self.named_aliases_in_tests.insert(decl),
+                    false => self.named_aliases.insert(decl),
+                };
+                let mut texts = Vec::new();
+                for &a in self.p.types.list(args) {
+                    texts.push(self.ty(a)?);
+                }
+                let path = self.top_path(decl)?;
+                match texts.is_empty() {
+                    true => path,
+                    false => format!("{path}<{}>", texts.join(", ")),
+                }
+            }
             TypeData::Nominal { decl, .. } if self.p.decls.get(decl).facts.contains(Facts::FUN) => {
-                // A `@fun` interface is its function type, as Kotlin's.
+                // Core's, or one with a type parameter its function type
+                // doesn't name, is its function type, as Kotlin's.
                 self.fn_type(ty)?
             }
             TypeData::Nominal { decl, args } => {
@@ -658,7 +695,8 @@ impl<'a> Translator<'a> {
     /// used (`<T>`); both empty if it has none. A bound that's an
     /// interface is its trait; one that's a class (whose only instances
     /// are its own, since classes aren't extended) converts `Into` it;
-    /// `MapKey` is `Eq + Hash`.
+    /// `MapKey` is `Eq + Hash`, and core's `Listed` and `Mapped` are their
+    /// traits (`ListedTrait<T>`), which lists and maps implement.
     pub(crate) fn type_params(&mut self, decl: DeclId) -> R<(String, String)> {
         let p = self.p;
         let params = p.decls.type_params(decl).to_vec();
@@ -689,7 +727,12 @@ impl<'a> Translator<'a> {
                     bounds.insert(0, "temper_core::Failure".into());
                     continue;
                 }
-                if !self.own(bd) && !self.elsewhere(bd) {
+                // Core's `Listed` and `Mapped` are traits, as interfaces are.
+                let traits = matches!(
+                    self.qname(bd).as_str(),
+                    "core.type Listed" | "core.type Mapped"
+                );
+                if !traits && !self.own(bd) && !self.elsewhere(bd) {
                     return not_yet(format!("a type parameter bounded by {}", self.qname(bd)));
                 }
                 let ty = self.ty(b)?;
@@ -736,6 +779,25 @@ impl<'a> Translator<'a> {
         } else {
             format!(" where {}", clauses.join(", "))
         })
+    }
+
+    /// Whether a value is an `if` with a function literal for a branch,
+    /// whose closures differ in type unless the `let` gives the one
+    /// they coerce to, `Arc<dyn Fn…>`.
+    fn branch_literals(&self, value: NodeId) -> bool {
+        let p = self.p;
+        let literal = |id: NodeId| match p.nodes.get(id) {
+            Node::FunctionLiteral { .. } => true,
+            Node::IfValue { .. } | Node::ToFun { .. } | Node::FromFun { .. } => {
+                self.branch_literals(id)
+            }
+            _ => false,
+        };
+        match p.nodes.get(value) {
+            Node::IfValue { then, els, .. } => literal(then) || literal(els),
+            Node::ToFun { value } | Node::FromFun { value } => self.branch_literals(value),
+            _ => false,
+        }
     }
 
     /// Whether a type is one of core's with type arguments, or a generic
@@ -827,14 +889,25 @@ impl<'a> Translator<'a> {
             }
         }
 
+        self.named_aliases.clear();
+        self.named_aliases_in_tests.clear();
         let init = self.init(module.init, module.test_init)?;
-        let mut items = vec![init];
+        let mut made = Vec::new();
         for item in module.all_items() {
             let tests = module.test_items.contains(&item);
-            let made = match tests {
-                true => self.for_tests(|t| t.item(module, item, &host))?,
-                false => self.item(module, item, &host)?,
-            };
+            made.push(match tests {
+                true => (
+                    item,
+                    tests,
+                    self.for_tests(|t| t.item(module, item, &host))?,
+                ),
+                false => (item, tests, self.item(module, item, &host)?),
+            });
+        }
+        // The tests first, as the attributes need every alias they name.
+        let tests = self.tests(module)?;
+        let mut items = vec![init];
+        for (item, tests, made) in made {
             let attrs = self.item_attrs(item, tests);
             items.extend(made.into_iter().map(|made| attributed(&attrs, made)));
         }
@@ -852,7 +925,6 @@ impl<'a> Translator<'a> {
         let test_uses = use_items(&self.test_uses.difference(&self.uses).copied().collect());
         uses.extend(test_uses.into_iter().map(|u| attributed(&[CFG_TEST], u)));
         uses.extend(items);
-        let tests = self.tests(module)?;
         uses.extend(tests);
         Ok(uses)
     }
@@ -870,7 +942,27 @@ impl<'a> Translator<'a> {
             }
             Node::Function { .. } => vec![self.function(item)?],
             Node::ModuleLet { decl } if self.statics.contains(&decl) => self.static_items(decl)?,
-            // A `@fun` interface is only its function type.
+            // A `@fun` interface is an alias of its function type, or where
+            // it can't be, only its function type.
+            Node::Interface { decl, .. } if self.fun_alias(decl) => {
+                let Some(apply) = temper_tmpl::analysis::fun_apply(self.p, decl) else {
+                    return not_yet("a @fun interface without its apply");
+                };
+                let ty = self.fn_parts(self.p.decls.get(apply).ty)?;
+                let names: Vec<&str> = (self.p.decls.type_params(decl).iter())
+                    .map(|&t| self.p.name(t))
+                    .collect();
+                vec![Item::TypeAlias {
+                    doc: fun_alias_doc(self.p, apply),
+                    vis: self.vis(decl),
+                    name: self.name(decl),
+                    generics: match names.is_empty() {
+                        true => String::new(),
+                        false => format!("<{}>", names.join(", ")),
+                    },
+                    ty,
+                }]
+            }
             Node::Interface { decl, .. } if self.p.decls.get(decl).facts.contains(Facts::FUN) => {
                 Vec::new()
             }
@@ -904,7 +996,8 @@ impl<'a> Translator<'a> {
     /// what only tests reach (`temper_tmpl::reach`), and
     /// `#[allow(dead_code)]` for what's kept for host code (`@keep`, and
     /// `@keepTest` for the tests'), which Temper code may not use, unless
-    /// it's exported.
+    /// it's exported, and for a private `@fun` alias no type names, as
+    /// where only conversions use it.
     fn item_attrs(&self, item: NodeId, tests: bool) -> Vec<&'static str> {
         let decl = match self.p.nodes.get(item) {
             Node::Function { decl, .. }
@@ -920,7 +1013,11 @@ impl<'a> Translator<'a> {
             attrs.push(CFG_TEST);
         }
         let kept = facts.contains(Facts::KEEP) || facts.contains(Facts::KEEP_TEST);
-        if kept && !facts.contains(Facts::EXPORTED) {
+        let unnamed_alias = facts.contains(Facts::FUN)
+            && self.fun_alias(decl)
+            && !self.named_aliases.contains(&decl)
+            && !(tests && self.named_aliases_in_tests.contains(&decl));
+        if (kept || unnamed_alias) && !facts.contains(Facts::EXPORTED) {
             attrs.push("#[allow(dead_code)]");
         }
         attrs
@@ -1020,6 +1117,27 @@ impl<'a> Translator<'a> {
         }))
     }
 
+    /// Whether a `@fun` interface is a `type` alias of its function type,
+    /// `pub type IntOp = Arc<dyn Fn(i32) -> i32 + Send + Sync>;`, so host
+    /// code passes any closure in an `Arc`: all but core's, and one with
+    /// a type parameter its `apply` doesn't name, which an alias can't
+    /// have.
+    pub(crate) fn fun_alias(&self, decl: DeclId) -> bool {
+        let p = self.p;
+        if !p.decls.get(decl).facts.contains(Facts::FUN)
+            || (is_external(p, decl) && library_of(p, decl) == "core")
+        {
+            return false;
+        }
+        let Some(s) = (temper_tmpl::analysis::fun_apply(p, decl)).and_then(|a| p.signature(a))
+        else {
+            return false;
+        };
+        (temper_tmpl::analysis::type_param_types(p, decl).iter()).all(|&t| {
+            p.types.mentions(s.returns, t) || s.params.iter().any(|&x| p.types.mentions(x, t))
+        })
+    }
+
     fn vis(&self, decl: DeclId) -> &'static str {
         if self.p.decls.get(decl).facts.contains(Facts::EXPORTED) {
             "pub"
@@ -1030,7 +1148,8 @@ impl<'a> Translator<'a> {
 
     /// `vis`, with clippy's `extra_unused_type_parameters` allowed where
     /// a type parameter of function or method `decl` appears in neither
-    /// its parameters' types nor its result's, as Temper allows
+    /// its parameters' types nor its result's as Rust writes them, as
+    /// Temper allows
     /// (`CONTEXT` in `combine<CONTEXT extends Context, T>(x: T): T`),
     /// which its calls spell out ([`Translator::turbofish`]).
     pub(crate) fn allow_unused_type_params(&self, decl: DeclId, vis: &'static str) -> &'static str {
@@ -1038,8 +1157,11 @@ impl<'a> Translator<'a> {
         let Some(sig) = p.signature(decl) else {
             return vis;
         };
+        // As hosts see them: a `@fun` interface's alias only by its
+        // `apply`, which needn't use its type parameters (`Tagged<T>`).
         let unused = (temper_tmpl::analysis::type_param_types(p, decl).iter()).any(|&f| {
-            !p.types.mentions(sig.pass, f) && !sig.params.iter().any(|&t| p.types.mentions(t, f))
+            let host = |t| temper_tmpl::analysis::host_mentions(p, t, f);
+            !host(sig.pass) && !sig.params.iter().any(|&t| host(t))
         });
         match (unused, vis) {
             (true, "pub") => "#[allow(clippy::extra_unused_type_parameters)]\npub",
@@ -1237,7 +1359,7 @@ impl<'a> Translator<'a> {
         self.block_into(body, &mut stmts)?;
         let void = sig.pass == TypeId::VOID;
         let result = if void { None } else { Some(self.ty(sig.pass)?) };
-        let (result, body) = self.finish_body(stmts, result, void)?;
+        let (result, body) = self.finish_body(stmts, result, void, true)?;
         Ok((ps, result, body))
     }
 
@@ -1344,12 +1466,14 @@ impl<'a> Translator<'a> {
     }
 
     /// A body's statements as a function's block, ending in its value
-    /// where it can, and its result type, a `Result` if it may fail.
+    /// where it can, and its result type, a `Result` if it may fail, if
+    /// `typed`.
     pub(crate) fn finish_body(
         &mut self,
         mut stmts: Vec<Stmt>,
         mut result: Option<String>,
         void: bool,
+        typed: bool,
     ) -> R<(Option<String>, Block)> {
         let mut tail = tail_of(&mut stmts);
         if let Some(Stmt::Return(None)) = stmts.last() {
@@ -1371,8 +1495,11 @@ impl<'a> Translator<'a> {
                 }
             }
         }
+        tail = tail.map(tail_returns);
         if let Some(fail) = self.fails {
-            result = Some(self.result_of(result, fail)?);
+            if typed {
+                result = Some(self.result_of(result, fail)?);
+            }
             // No `Ok(())` after statements that never finish, as a call
             // of a `Never<Void>` method, then `panic!()` (rustc's
             // `unreachable_code`).
@@ -1384,50 +1511,37 @@ impl<'a> Translator<'a> {
     }
 
     /// How many times `decl` may be assigned on one path through `id`: 0,
-    /// 1, or 2 for more, or for any assignment in a loop.
-    fn assigned(&self, id: NodeId, decl: DeclId) -> u32 {
-        let p = self.p;
-        let sum = |kids: &[NodeId]| {
-            kids.iter()
-                .map(|&k| self.assigned(k, decl))
-                .sum::<u32>()
-                .min(2)
-        };
-        match p.nodes.get(id) {
-            Node::Assign { local: d, value } | Node::SetModuleLet { target: d, value } => {
-                (u32::from(d == decl) + self.assigned(value, decl)).min(2)
+    /// 1, or 2 for more, or for any assignment in a loop. Counted for
+    /// every declaration at once, and kept, so a function with many
+    /// locals takes linear time.
+    fn assigned(&mut self, id: NodeId, decl: DeclId) -> u32 {
+        if let Some(counts) = self.assignments.get(&id) {
+            return counts.get(&decl).copied().unwrap_or(0);
+        }
+        let counts = assignments(self, id);
+        let n = counts.get(&decl).copied().unwrap_or(0);
+        self.assignments.insert(id, counts);
+        n
+    }
+
+    /// Whether `id` assigns a local, or a module `var` that's a local of
+    /// the init ([`Translator::plain_local`]), its own value (`a = a;`),
+    /// which does nothing, so it's left out, as newer rustc's `dead_code`
+    /// wants.
+    fn self_assignment(&self, id: NodeId) -> bool {
+        match self.p.nodes.get(id) {
+            Node::Assign {
+                local: target,
+                value,
             }
-            Node::If { cond, then, els } => {
-                let branches = self
-                    .assigned(then, decl)
-                    .max(els.map_or(0, |e| self.assigned(e, decl)));
-                (self.assigned(cond, decl) + branches).min(2)
-            }
-            Node::Switch { scrutinee, cases } => {
-                let branches = (p.nodes.list(cases).iter())
-                    .map(|&c| self.assigned(c, decl))
-                    .max()
-                    .unwrap_or(0);
-                (self.assigned(scrutinee, decl) + branches).min(2)
-            }
-            Node::IfValue { cond, then, els } => {
-                let branches = self.assigned(then, decl).max(self.assigned(els, decl));
-                (self.assigned(cond, decl) + branches).min(2)
-            }
-            Node::While { .. } | Node::DoWhile { .. } => {
-                if sum(p.nodes.kids(id)) > 0 {
-                    2
-                } else {
-                    0
-                }
-            }
-            _ => sum(p.nodes.kids(id)),
+            | Node::SetModuleLet { target, value } => self.plain_local(value) == Some(target),
+            _ => false,
         }
     }
 
     /// Whether a local needs `mut`: assigned at all after its
     /// initializer, or, without one, more than once on some path.
-    fn is_mut(&self, decl: DeclId, initialized: bool) -> bool {
+    fn is_mut(&mut self, decl: DeclId, initialized: bool) -> bool {
         // A local declared in a loop's body is a new one each time round,
         // so only that body's assignments count.
         let scope = self.loops.last().map_or(self.scope, |f| f.body);
@@ -1558,20 +1672,11 @@ impl<'a> Translator<'a> {
                         i += 1;
                         continue;
                     }
-                    if let Some(value) = stmts.get(i + 1).and_then(|&n| self.late_init(stmts[i], n))
+                    if let Some(&next) = stmts.get(i + 1).filter(|&&n| self.late_init(stmts[i], n))
                     {
-                        self.late_let(stmts[i], value, out)?;
+                        self.late_let(stmts[i], next, out)?;
                         i += 2;
                         continue;
-                    }
-                    if let Some(&next) = stmts.get(i + 1) {
-                        if self.late_if(stmts[i], next, out)? {
-                            if crate::tree::diverges(out) {
-                                break;
-                            }
-                            i += 2;
-                            continue;
-                        }
                     }
                     if let Some(j) = self.late_if_past(stmts, i, &grouped, &groups) {
                         // The statements between first, which don't use
@@ -1581,7 +1686,7 @@ impl<'a> Translator<'a> {
                             self.stmt(s, &mut between)?;
                         }
                         let mut made = Vec::new();
-                        self.late_if(stmts[i], stmts[j], &mut made)?;
+                        self.late_let(stmts[i], stmts[j], &mut made)?;
                         if let Some(Stmt::Let { value: None, .. }) = made.first() {
                             out.push(made.remove(0));
                         }
@@ -1608,86 +1713,24 @@ impl<'a> Translator<'a> {
         }
     }
 
-    /// The value of an assignment, `next`, that initializes the local
-    /// `stmt` declares without a value, right after it, and doesn't read
-    /// it: `let c: i32; c = 1;` is `let c: i32 = 1;`, as clippy's
-    /// `needless_late_init` wants.
-    fn late_init(&self, stmt: NodeId, next: NodeId) -> Option<NodeId> {
-        let p = self.p;
-        let Node::Let { local, init: None } = p.nodes.get(stmt) else {
-            return None;
+    /// Whether `next`, right after `stmt`, which declares a local without
+    /// a value, initializes it, so it can be declared with that value, as
+    /// clippy's `needless_late_init` wants ([`Translator::late_let`]):
+    /// `next` assigns it, or is an `if` whose branches each end by
+    /// assigning it, or in such an `if`, or don't name it; naming it
+    /// nowhere else ([`Translator::inits`]).
+    fn late_init(&self, stmt: NodeId, next: NodeId) -> bool {
+        let Node::Let { local, init: None } = self.p.nodes.get(stmt) else {
+            return false;
         };
-        let Node::Assign {
-            local: target,
-            value,
-        } = p.nodes.get(next)
-        else {
-            return None;
-        };
-        if target != local || self.is_cell(local) {
-            return None;
-        }
-        let mut reads = false;
-        temper_tmpl::analysis::walk(p, value, &mut |n| {
-            reads |= matches!(p.nodes.get(n), Node::Local { local: l } if l == local);
-        });
-        (!reads).then_some(value)
-    }
-
-    /// `let x; if (c) { …; x = a; } else { …; return; }`, as a value that
-    /// may jump becomes in tmpl, as `let x = if c { …; a } else { …;
-    /// return };`, if each branch assigns `x` last, once, or never
-    /// finishes, and nothing assigns it after, as clippy's
-    /// `needless_late_init` wants (`if let` and a `mut` local it leaves
-    /// alone). Whether it wrote the two.
-    fn late_if(&mut self, stmt: NodeId, next: NodeId, out: &mut Vec<Stmt>) -> R<bool> {
-        let p = self.p;
-        let (Node::Let { local, init: None }, Node::If { .. }) =
-            (p.nodes.get(stmt), p.nodes.get(next))
-        else {
-            return Ok(false);
-        };
-        if self.is_cell(local) || self.assigned(next, local) != 1 || self.is_mut(local, false) {
-            return Ok(false);
-        }
-        let mut made = Vec::new();
-        self.stmt(stmt, &mut made)?;
-        self.stmt(next, &mut made)?;
-        let (
-            [
-                Stmt::Let {
-                    name,
-                    mutable,
-                    ty,
-                    value: None,
-                },
-            ],
-            Some(Stmt::If { cond, then, els }),
-        ) = (&made[..1], made.get(1))
-        else {
-            out.extend(made);
-            return Ok(true);
-        };
-        let value = match crate::tree::if_value(name, cond, then, els.as_ref()) {
-            Some(value) => value,
-            None => {
-                out.extend(made);
-                return Ok(true);
-            }
-        };
-        out.push(Stmt::Let {
-            name: name.clone(),
-            mutable: *mutable,
-            ty: ty.clone(),
-            value: Some(value),
-        });
-        Ok(true)
+        !self.is_cell(local) && self.inits(local, &self.name(local), next) == Some(true)
     }
 
     /// Where a local `stmts[i]` declares without a value is first used,
     /// past statements that don't use it, if that's an `if` that
-    /// [`Translator::late_if`] takes: a handler's `if failed { …; return
-    /// } else { x = held.unwrap() }`, after its holders and the handler.
+    /// initializes it ([`Translator::late_init`]): a handler's `if failed
+    /// { …; return } else { x = held.unwrap() }`, after its holders and
+    /// the handler.
     fn late_if_past<T>(
         &self,
         stmts: &[NodeId],
@@ -1711,30 +1754,119 @@ impl<'a> Translator<'a> {
         let fits = j > i + 1
             && matches!(p.nodes.get(stmts[j]), Node::If { .. })
             && stmts[i + 1..j].iter().all(plain)
-            && self.assigned(stmts[j], local) == 1
-            && !self.is_cell(local)
-            && !self.is_mut(local, false);
+            && self.late_init(stmts[i], stmts[j]);
         fits.then_some(j)
     }
 
-    /// A local declared with its late initializer's value
-    /// ([`Translator::late_init`]), `mut` only if it's assigned again.
-    fn late_let(&mut self, stmt: NodeId, value: NodeId, out: &mut Vec<Stmt>) -> R<()> {
+    /// Whether `id` initializes `local`, named `name`: `Some(true)` if
+    /// it's an assignment of it, a block ending in one, or an `if` whose
+    /// branches each end so or don't name it; `Some(false)` if it doesn't
+    /// name it; else `None`, as where a block on the way declares another
+    /// local of its name, which an assignment after would be of in Rust.
+    /// One pass, each node looked at once, so a long `else if` chain
+    /// takes linear work.
+    fn inits(&self, local: DeclId, name: &str, id: NodeId) -> Option<bool> {
         let p = self.p;
-        let Node::Let { local, .. } = p.nodes.get(stmt) else {
+        let untouched = |n: NodeId| {
+            let mut found = false;
+            walk(p, n, &mut |k| {
+                found |= matches!(p.nodes.get(k),
+                    Node::Local { local: l } | Node::Assign { local: l, .. } if l == local);
+            });
+            (!found).then_some(false)
+        };
+        match p.nodes.get(id) {
+            Node::Assign { local: l, value } if l == local => untouched(value).map(|_| true),
+            Node::Block { stmts } => match p.nodes.list(stmts).split_last() {
+                Some((&last, rest)) => {
+                    for &s in rest {
+                        untouched(s)?;
+                        if matches!(p.nodes.get(s), Node::Let { local: l, .. } if self.name(l) == name)
+                        {
+                            return None;
+                        }
+                    }
+                    self.inits(local, name, last)
+                }
+                None => Some(false),
+            },
+            Node::If { cond, then, els } => {
+                untouched(cond)?;
+                let then = self.inits(local, name, then)?;
+                match els {
+                    Some(els) => Some(then | self.inits(local, name, els)?),
+                    None => (!then).then_some(false),
+                }
+            }
+            _ => untouched(id),
+        }
+    }
+
+    /// A local declared with the value that the statement after
+    /// initializes it with ([`Translator::late_init`]), `let c = 1;` for
+    /// `let c: i32; c = 1;`, or `let x = if c { a } else { b };`
+    /// ([`crate::tree::if_value`]); or both as they were where the
+    /// translation doesn't fit. Annotated where the value leaves its type
+    /// open, `mut` only if it's assigned again.
+    fn late_let(&mut self, stmt: NodeId, next: NodeId, out: &mut Vec<Stmt>) -> R<()> {
+        let Node::Let { local, .. } = self.p.nodes.get(stmt) else {
             unreachable!()
         };
-        let value = self.expr(value, Want::Owned)?;
-        let ty = p.decls.get(local).ty;
+        let mut chain = Vec::new();
+        self.stmt(next, &mut chain)?;
+        let name = self.name(local);
+        let Some(value) = crate::tree::if_value(&mut chain, &name) else {
+            self.stmt(stmt, out)?;
+            out.append(&mut chain);
+            return Ok(());
+        };
+        let value = crate::tree::question_mark(value);
+        let ty = self.p.decls.get(local).ty;
         let annotate = self.has_args(ty) || numeric_value(&value) || open_option(&value);
-        let ty = if annotate { Some(self.ty(ty)?) } else { None };
         out.push(Stmt::Let {
-            name: self.name(local),
+            name,
             mutable: self.is_mut(local, false),
-            ty,
+            ty: if annotate { Some(self.ty(ty)?) } else { None },
             value: Some(value),
         });
         Ok(())
+    }
+
+    /// A block's value, `{ let t: T; if c { t = a; } else { return; } t }`,
+    /// as the value its statement initializes the local with, `if c { a }
+    /// else { return; }`, as clippy's `needless_late_init` wants
+    /// ([`Translator::late_let`]); `None` where it doesn't fit.
+    fn late_value(&mut self, stmts: temper_tmpl::Kids, value: NodeId) -> R<Option<Expr>> {
+        let p = self.p;
+        let &[stmt, next] = p.nodes.list(stmts) else {
+            return Ok(None);
+        };
+        let (Node::Let { local, .. }, Node::Local { local: read }) =
+            (p.nodes.get(stmt), p.nodes.get(value))
+        else {
+            return Ok(None);
+        };
+        if local != read || !self.late_init(stmt, next) {
+            return Ok(None);
+        }
+        let mut chain = Vec::new();
+        self.stmt(next, &mut chain)?;
+        let init = crate::tree::if_value(&mut chain, &self.name(local));
+        // The statement is translated once: where it doesn't fit after
+        // all, the block as it is, from its parts.
+        Ok(Some(match init {
+            Some(init) => crate::tree::question_mark(init),
+            None => {
+                let mut out = Vec::new();
+                self.stmt(stmt, &mut out)?;
+                out.append(&mut chain);
+                let tail = match crate::tree::diverges(&out) {
+                    true => None,
+                    false => Some(self.expr(value, Want::Owned)?),
+                };
+                Expr::Block(Block::new(out, tail))
+            }
+        }))
     }
 
     fn block(&mut self, id: NodeId) -> R<Block> {
@@ -1908,6 +2040,7 @@ impl<'a> Translator<'a> {
             Node::Let { local, .. } if self.is_cell(local) => {
                 return not_yet("a captured local assigned without an initializer");
             }
+            Node::Assign { .. } | Node::SetModuleLet { .. } if self.self_assignment(id) => {}
             // A parameter's null default, where the local keeps the
             // parameter's name: nothing to do.
             Node::Let {
@@ -1917,7 +2050,13 @@ impl<'a> Translator<'a> {
             Node::Let { local, init } => {
                 let value = init.map(|v| self.expr(v, Want::Owned)).transpose()?;
                 let ty = p.decls.get(local).ty;
+                // A `var` of a `@fun` interface holds any closure, so its
+                // type is the interface's, not its first value's.
+                let fun_var = self.is_mut(local, init.is_some())
+                    && temper_tmpl::analysis::fun_signature(p, ty).is_some();
                 let annotate = self.has_args(ty)
+                    || fun_var
+                    || init.is_some_and(|v| self.branch_literals(v))
                     || value
                         .as_ref()
                         .is_none_or(|v| numeric_value(v) || open_option(v));
@@ -1958,7 +2097,10 @@ impl<'a> Translator<'a> {
                     }
                 } else if !self.statics.contains(&target) {
                     let v = self.expr(value, Want::Owned)?;
-                    let ty = if numeric_value(&v) || self.has_args(p.decls.get(target).ty) {
+                    let ty = if numeric_value(&v)
+                        || self.has_args(p.decls.get(target).ty)
+                        || self.branch_literals(value)
+                    {
                         Some(self.ty(p.decls.get(target).ty)?)
                     } else {
                         None
@@ -2416,12 +2558,10 @@ impl<'a> Translator<'a> {
     /// trait.
     /// Whether a value is a local an `if let` bound by reference, so a
     /// reference already.
-    fn bound_ref(&self, id: NodeId) -> bool {
+    pub(crate) fn bound_ref(&self, id: NodeId) -> bool {
         match self.p.nodes.get(id) {
-            Node::NonNull { value } => matches!(
-                self.p.nodes.get(value),
-                Node::Local { local } if self.narrowed.get(&local) == Some(&false)
-            ),
+            Node::NonNull { value } => (self.plain_local(value))
+                .is_some_and(|local| self.narrowed.get(&local) == Some(&false)),
             _ => false,
         }
     }
@@ -2484,8 +2624,8 @@ impl<'a> Translator<'a> {
                 Expr::path(format!("std::any::TypeId::of::<{of}>")).call(Vec::new())
             }
             Node::Local { local } if self.group_member(local) => {
-                let access = self.group.as_ref().unwrap().access.clone();
-                self.member_closure(local, &access, true)?
+                let here = self.group.clone().unwrap();
+                self.member_closure(local, &here, true)?
             }
             Node::Local { local } => self.read(local, ty, want),
             Node::GetModuleLet { target } => {
@@ -2519,10 +2659,13 @@ impl<'a> Translator<'a> {
                     // An instance extension of core's, as `listedMap`, given a
                     // callback that may fail: its try form, as a member's.
                     let callbacks = args.get(1..).unwrap_or_default();
-                    if temper_tmpl::declared_errors::passes_results(p, callbacks) {
+                    if temper_tmpl::declared_errors::passes_results(p, callee, 1, callbacks) {
                         let call = self.connected_try(callee, type_args, args)?;
                         return Ok(self.settled(id, call, may_fail));
                     }
+                    let plain =
+                        temper_tmpl::declared_errors::plain_callbacks(p, callee, 1, callbacks);
+                    self.plain_callbacks.extend(plain);
                     let call = self.connected(callee, args, want)?;
                     return Ok(if may_fail { call.try_() } else { call });
                 }
@@ -2554,10 +2697,13 @@ impl<'a> Translator<'a> {
                 }
                 let mut all = vec![receiver];
                 all.extend_from_slice(p.nodes.list(args));
-                if temper_tmpl::declared_errors::passes_results(p, p.nodes.list(args)) {
+                if temper_tmpl::declared_errors::passes_results(p, method, 0, p.nodes.list(args)) {
                     let call = self.connected_try(method, type_args, &all)?;
                     return Ok(self.settled(id, call, may_fail));
                 }
+                let plain =
+                    temper_tmpl::declared_errors::plain_callbacks(p, method, 0, p.nodes.list(args));
+                self.plain_callbacks.extend(plain);
                 let call = self.connected(method, &all, want)?;
                 // A connection that returns (`Test.bail()`) fails itself.
                 let returns = matches!(call, Expr::Return(_));
@@ -2635,6 +2781,9 @@ impl<'a> Translator<'a> {
                 }
             }
             Node::BlockValue { stmts, value } => {
+                if let Some(e) = self.late_value(stmts, value)? {
+                    return Ok(e);
+                }
                 let mut out = Vec::new();
                 for &s in p.nodes.list(stmts) {
                     self.stmt(s, &mut out)?;
@@ -2675,12 +2824,11 @@ impl<'a> Translator<'a> {
                 self.settled(id, call, may_fail)
             }
             Node::Upcast { value } => self.upcast(id, value)?,
-            Node::Downcast { value } if matches!(p.nodes.get(value), Node::Local { local } if self.narrowed.contains_key(&local)) =>
+            Node::Downcast { value }
+                if (self.plain_local(value)).is_some_and(|l| self.narrowed.contains_key(&l)) =>
             {
                 // Bound by `if let Some(i) = i`, or by reference.
-                let Node::Local { local } = p.nodes.get(value) else {
-                    unreachable!()
-                };
+                let local = self.plain_local(value).unwrap();
                 let name = Expr::path(self.name(local));
                 match want {
                     Want::Owned | Want::IntoArc if !self.narrowed[&local] => {
@@ -2767,7 +2915,7 @@ impl<'a> Translator<'a> {
                 let call = self.call_value(callee, args)?;
                 self.settled(id, call, may_fail)
             }
-            Node::ToFun { value } | Node::FromFun { value } => self.expr(value, want)?,
+            Node::ToFun { .. } | Node::FromFun { .. } => self.conversion(id, want)?,
             other => return not_yet(format!("a {} expression", other.kind().name())),
         };
         Ok(e)
@@ -2981,12 +3129,15 @@ pub(crate) fn numeric_literal(e: &Expr) -> bool {
     matches!(e, Expr::Lit(text) if text.trim_start_matches('-').starts_with(|c: char| c.is_ascii_digit()))
 }
 
-/// [`numeric_literal`], or an `if`'s value whose first branch gives
-/// one, whose type Rust leaves open too (`let n = if c { 4 } else { 7
-/// };`), so a local it initializes is annotated.
+/// [`numeric_literal`], or an `if`'s value whose first branch with a
+/// value (not one that diverges) gives one, whose type Rust leaves open
+/// too (`let n = if c { 4 } else { 7 };`), so a local it initializes is
+/// annotated.
 pub(crate) fn numeric_value(e: &Expr) -> bool {
     match e {
-        Expr::If(_, then, _) => then.tail.as_deref().is_some_and(numeric_value),
+        Expr::If(_, then, els) => (then.tail.as_deref())
+            .or(els.tail.as_deref())
+            .is_some_and(numeric_value),
         e => numeric_literal(e),
     }
 }
@@ -3000,12 +3151,13 @@ fn open_option(e: &Expr) -> bool {
             matches!(&**f, Expr::Path(p) if p == "Some") && args.iter().all(numeric_literal)
         }
         // `if c { None } else { panic!() }`, as a `when`'s value of only
-        // `null` and `panic()` is: each branch open, or never done.
+        // `null` and `panic()` is, or `{ return; }`: each branch open, or
+        // never done.
         Expr::If(_, then, els) => {
             let open = |b: &Block| {
                 b.tail
                     .as_deref()
-                    .is_some_and(|t| open_option(t) || panics(t))
+                    .is_none_or(|t| open_option(t) || panics(t))
             };
             open(then) && open(els)
         }
@@ -3098,6 +3250,82 @@ fn tail_of(stmts: &mut Vec<Stmt>) -> Option<Expr> {
     }
 }
 
+/// How many times each declaration may be assigned on one path, 1, or 2
+/// for more, or for any assignment in a loop; those never assigned left
+/// out.
+type Assignments = HashMap<DeclId, u32>;
+
+/// What's assigned on one path through `id` ([`Assignments`]), but for
+/// assignments of a local's own value ([`Translator::self_assignment`]).
+fn assignments(tr: &Translator, id: NodeId) -> Assignments {
+    let p = tr.p;
+    // One after the other, adding into the larger.
+    fn then(a: Assignments, b: Assignments) -> Assignments {
+        let (mut a, b) = if a.len() < b.len() { (b, a) } else { (a, b) };
+        for (d, n) in b {
+            let m = a.entry(d).or_default();
+            *m = (*m + n).min(2);
+        }
+        a
+    }
+    // One or the other.
+    fn either(a: Assignments, b: Assignments) -> Assignments {
+        let (mut a, b) = if a.len() < b.len() { (b, a) } else { (a, b) };
+        for (d, n) in b {
+            let m = a.entry(d).or_default();
+            *m = (*m).max(n);
+        }
+        a
+    }
+    let all = |kids: &[NodeId]| {
+        (kids.iter()).fold(Assignments::new(), |a, &k| then(a, assignments(tr, k)))
+    };
+    match p.nodes.get(id) {
+        Node::Assign { .. } | Node::SetModuleLet { .. } if tr.self_assignment(id) => {
+            Assignments::new()
+        }
+        Node::Assign { local: d, value } | Node::SetModuleLet { target: d, value } => {
+            then(assignments(tr, value), Assignments::from([(d, 1)]))
+        }
+        Node::If { cond, then: t, els } => {
+            let els = els.map_or_else(Assignments::new, |e| assignments(tr, e));
+            then(assignments(tr, cond), either(assignments(tr, t), els))
+        }
+        Node::Switch { scrutinee, cases } => {
+            let cases = (p.nodes.list(cases).iter())
+                .fold(Assignments::new(), |a, &c| either(a, assignments(tr, c)));
+            then(assignments(tr, scrutinee), cases)
+        }
+        Node::IfValue { cond, then: t, els } => {
+            let branches = either(assignments(tr, t), assignments(tr, els));
+            then(assignments(tr, cond), branches)
+        }
+        Node::While { .. } | Node::DoWhile { .. } => {
+            let mut counts = all(p.nodes.kids(id));
+            counts.values_mut().for_each(|n| *n = 2);
+            counts
+        }
+        _ => all(p.nodes.kids(id)),
+    }
+}
+
+/// A function's value: in an `if`, as `let x = if …; x` gives, each
+/// branch's last `return v;` as its value `v` ([`tail_of`]), as clippy's
+/// `needless_return` wants, and then, as there, an `if let` that's
+/// `unwrap_or` as that ([`nullables::unwrap_or`]).
+fn tail_returns(e: Expr) -> Expr {
+    let Expr::If(cond, mut then, mut els) = e else {
+        return e;
+    };
+    for b in [&mut then, &mut els] {
+        b.tail = match b.tail.take() {
+            Some(tail) => Some(Box::new(tail_returns(*tail))),
+            None => tail_of(&mut b.stmts).map(Box::new),
+        };
+    }
+    nullables::unwrap_or(Expr::If(cond, then, els))
+}
+
 /// Whether a loop has a `continue` of its own.
 fn continues(p: &Program, id: NodeId, label: DeclId) -> bool {
     let mut found = false;
@@ -3125,6 +3353,19 @@ pub fn rust_name(name: &str, metadata: &temper_tmpl::Metadata) -> String {
 
 /// `item` after `attrs`, but a macro's after `#[cfg(test)]` alone: its
 /// expansion isn't linted as dead code.
+/// A `@fun` alias's doc comment, naming its parameters, which Rust's
+/// function types can't: "Parameters: `left`, `right`.", or none.
+fn fun_alias_doc(p: &Program, apply: DeclId) -> Vec<String> {
+    let names = temper_tmpl::analysis::param_names(p, apply);
+    match names.is_empty() {
+        true => Vec::new(),
+        false => {
+            let names: Vec<String> = names.iter().map(|n| format!("`{n}`")).collect();
+            vec![format!("Parameters: {}.", names.join(", "))]
+        }
+    }
+}
+
 fn attributed(attrs: &[&'static str], item: Item) -> Item {
     let attrs: Vec<&'static str> = match item {
         Item::Macro(_) => attrs.iter().copied().filter(|&a| a == CFG_TEST).collect(),

@@ -13,8 +13,10 @@ import temper.core.Generator;
 import temper.core.Generator.DoneResult;
 import temper.core.Generator.Result;
 import temper.core.Generator.ValueResult;
+import temper.core.LateInit;
 import temper.core.Nullable;
 import temper.core.ParseError;
+import temper.std.testing.PanicBlock;
 import temper.std.testing.Test;
 
 public final class HostErrorTestsTest {
@@ -68,10 +70,9 @@ public final class HostErrorTestsTest {
             final CaseIndexCell caseIndex = new CaseIndexCell();
             caseIndex.value = 0;
             class CaughtCell {
-                @Nullable Oops value;
+                @LateInit Oops value;
             }
             final CaughtCell caught = new CaughtCell();
-            caught.value = null;
             Function<Generator<Integer>, Result<Integer>> convertedCoroutine = generator -> {
                 while (true) {
                     int caseIndexLocal = caseIndex.value;
@@ -81,7 +82,7 @@ public final class HostErrorTestsTest {
                             caseIndex.value = 4;
                             return new ValueResult<>(0);
                         case 1:
-                            throw Core.withCause(new BrokenGenerator(), caught.value);
+                            throw Core.withCause(new BrokenGenerator(), Core.requireNonNull(caught.value));
                         case 2:
                             caseIndex.value = 3;
                             return new ValueResult<>(-1);
@@ -129,8 +130,8 @@ public final class HostErrorTestsTest {
         }
         if (failed) {
             {
-                BrokenGenerator e = caught;
-                String t = e.getMessage() + ", caused by an Oops: ";
+                BrokenGenerator e = Core.requireNonNull(caught);
+                String t = Core.errorMessage(e) + ", caused by an Oops: ";
                 @Nullable RuntimeException it = Core.errorCause(e);
                 return t + (it != null && it instanceof Oops);
             }
@@ -148,7 +149,7 @@ public final class HostErrorTestsTest {
         Test test = new Test();
         Throwable failure = null;
         try {
-            Runnable fn = () -> {
+            PanicBlock fn = () -> {
                 int r;
                 try {
                     r = HostErrorTestsGlobal.hostFails(1);
@@ -158,7 +159,7 @@ public final class HostErrorTestsTest {
                 test.assert_(r != -1, () -> "expected r != -1");
             };
             test.assertPanics(fn, "host error 1");
-            Runnable fn3 = () -> {
+            PanicBlock fn3 = () -> {
                 int r;
                 try {
                     r = HostErrorTestsGlobal.hostFails(2);
@@ -168,7 +169,7 @@ public final class HostErrorTestsTest {
                 test.assert_(r != -1, () -> "expected r != -1");
             };
             test.assertPanics(fn3, "host error 2");
-            Runnable fn4 = () -> {
+            PanicBlock fn4 = () -> {
                 int r;
                 try {
                     r = HostErrorTestsGlobal.hostFails(3);
@@ -244,7 +245,7 @@ public final class HostErrorTestsTest {
             try {
                 j = Core.stringToInt("2") + HostErrorTestsGlobal.hostFails(1);
             } catch (CoreException | OopsException e) {
-                console.log("caught " + e.getMessage());
+                console.log("caught " + Core.errorMessage(e));
                 j = -1;
             }
             test.assert_(j != -1, () -> "caught");

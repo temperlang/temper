@@ -407,6 +407,7 @@ pub struct Method {
 /// One `.cs` file: its `using`s, its namespace, and one static class.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Class {
+    /// Namespaces, and aliases, `IntOp = System.Func<int, int>`.
     pub usings: Vec<String>,
     pub namespace: String,
     pub name: String,
@@ -872,6 +873,7 @@ pub fn test_class(c: &TestClass) -> String {
 /// Kotlin lays them out.
 #[derive(Clone, Debug, PartialEq)]
 pub struct TypeDecl {
+    /// As [`Class`]'s.
     pub usings: Vec<String>,
     pub namespace: String,
     pub access: Access,
@@ -887,11 +889,18 @@ pub struct TypeDecl {
     /// The interfaces it implements or extends.
     pub bases: Vec<String>,
     pub members: Vec<Member>,
+    /// For a `@fun` interface past `Func`'s and `Action`'s parameters, a
+    /// `delegate` of this result type and these parameters, instead of
+    /// an interface.
+    pub delegate: Option<(String, Vec<(String, String)>)>,
 }
 
 /// A member of a class or interface.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Member {
+    /// The XML doc comment of the member after it: its lines, without
+    /// `/// `.
+    Doc(Vec<String>),
     /// An instance field, private, as Kotlin's are: a property gives it
     /// to others.
     Field {
@@ -921,6 +930,9 @@ pub enum Member {
         result: String,
         name: String,
         params: Vec<(String, String)>,
+        /// Its type parameters' constraints, `where T : I`, each on a
+        /// line of its own after the parameters.
+        constraints: Vec<String>,
         body: Option<Vec<Stmt>>,
     },
     /// A property: a getter, a setter, or both; or a static property.
@@ -942,6 +954,13 @@ pub struct Accessor {
     pub body: Option<Vec<Stmt>>,
 }
 
+/// An XML doc comment's lines, each `/// `, indented as a member.
+fn doc_lines(out: &mut Printed, lines: &[String]) {
+    for line in lines {
+        let _ = writeln!(out, "    /// {line}");
+    }
+}
+
 fn params_text(params: &[(String, String)]) -> String {
     let params: Vec<String> = params.iter().map(|(t, n)| format!("{t} {n}")).collect();
     params.join(", ")
@@ -949,14 +968,23 @@ fn params_text(params: &[(String, String)]) -> String {
 
 /// Prints a class's or interface's file.
 pub fn type_decl(t: &TypeDecl) -> String {
-    let mut out = Printed::default();
-    for using in &t.usings {
-        let _ = writeln!(out, "using {using};");
-    }
-    if !t.usings.is_empty() {
-        out.push('\n');
-    }
+    let mut out = usings(&t.usings);
     let _ = writeln!(out, "namespace {};\n", t.namespace);
+    if let Some((result, params)) = &t.delegate {
+        let _ = write!(
+            out,
+            "{}delegate {result} {}{}({})",
+            t.access.text(),
+            t.name,
+            t.generics,
+            params_text(params)
+        );
+        for c in &t.constraints {
+            let _ = write!(out, "\n    {c}");
+        }
+        out.push_str(";\n");
+        return out.text;
+    }
     let kind = if t.interface { "interface" } else { "class" };
     let _ = write!(
         out,
@@ -974,16 +1002,23 @@ pub fn type_decl(t: &TypeDecl) -> String {
     }
     out.push_str("\n{\n");
     let mut prev_field = false;
+    let mut prev_doc = false;
     for (i, m) in t.members.iter().enumerate() {
         let field = matches!(m, Member::Field { .. });
-        // Fields together, other members apart.
-        if i > 0 && !(field && prev_field) {
+        // Fields together, other members apart, each after its doc.
+        if i > 0 && !(field && prev_field) && !prev_doc {
             out.push('\n');
         }
         prev_field = field;
         restore(&mut out);
+        prev_doc = matches!(m, Member::Doc(_));
+        if let Member::Doc(lines) = m {
+            doc_lines(&mut out, lines);
+            continue;
+        }
         out.push_str("    ");
         match m {
+            Member::Doc(_) => {}
             Member::Field { readonly, ty, name } => {
                 out.push_str("private ");
                 if *readonly {
@@ -1012,6 +1047,7 @@ pub fn type_decl(t: &TypeDecl) -> String {
                 result,
                 name,
                 params,
+                constraints,
                 body,
             } => {
                 for line in doc {
@@ -1021,6 +1057,9 @@ pub fn type_decl(t: &TypeDecl) -> String {
                     out.push_str(a.text());
                 }
                 let _ = write!(out, "{modifiers}{result} {name}({})", params_text(params));
+                for c in constraints {
+                    let _ = write!(out, "\n        {c}");
+                }
                 match body {
                     Some(body) => {
                         out.push('\n');
@@ -1087,14 +1126,24 @@ pub fn type_decl(t: &TypeDecl) -> String {
 
 /// A file's `using`s and namespace.
 fn header(c: &Class) -> Printed {
+    let mut out = usings(&c.usings);
+    let _ = writeln!(out, "namespace {};\n", c.namespace);
+    out
+}
+
+/// A file's `using`s, its namespaces' and then its aliases' (`IntOp =
+/// System.Func<int, int>`), as .NET's style orders them, and a blank
+/// line after them.
+fn usings(usings: &[String]) -> Printed {
+    let (aliases, namespaces): (Vec<&String>, Vec<&String>) =
+        usings.iter().partition(|u| u.contains(" = "));
     let mut out = Printed::default();
-    for using in &c.usings {
+    for using in namespaces.into_iter().chain(aliases) {
         let _ = writeln!(out, "using {using};");
     }
-    if !c.usings.is_empty() {
+    if !usings.is_empty() {
         out.push('\n');
     }
-    let _ = writeln!(out, "namespace {};\n", c.namespace);
     out
 }
 
@@ -1139,9 +1188,7 @@ fn statics(out: &mut Printed, c: &Class) -> bool {
     for m in &c.methods {
         gap(out);
         restore(out);
-        for line in &m.doc {
-            let _ = writeln!(out, "    /// {line}");
-        }
+        doc_lines(out, &m.doc);
         out.push_str("    ");
         out.push_str(if m.public { "public " } else { "internal " });
         let params: Vec<String> = m.params.iter().map(|(t, n)| format!("{t} {n}")).collect();

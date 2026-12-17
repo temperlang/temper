@@ -19,6 +19,7 @@ void global_init_init();
 #include <temper-core/int.hpp>
 #include <temper-core/console.hpp>
 #include <temper-core/generator.hpp>
+#include <temper-core/expected.hpp>
 #include <cstdint>
 #include <functional>
 #include <memory>
@@ -34,8 +35,8 @@ static core::GlobalSlot<std::shared_ptr<core::Console::Type>> console;
 
 }  // namespace temper_globals
 
-static void f(std::function<std::shared_ptr<core::SafeGenerator<std::shared_ptr<core::Empty>>>()> const & body) {
-  std::shared_ptr<core::SafeGenerator<std::shared_ptr<core::Empty>>> generator = body();
+static void f(std::function<core::Expected<std::shared_ptr<core::SafeGenerator<std::shared_ptr<core::Empty>>>, core::Never>()> const & body) {
+  std::shared_ptr<core::SafeGenerator<std::shared_ptr<core::Empty>>> generator = *body();
   core::Console::log(temper_globals::console.value, TEMPER_STR("f0"));
   core::next(generator);
   core::Console::log(temper_globals::console.value, TEMPER_STR("f1"));
@@ -49,7 +50,7 @@ void global_init_init() {
   core::init_once([] {
     temper_globals::console.construct();
     temper_globals::console.value = core::Console::get_console();
-    auto fn = []() -> std::shared_ptr<core::SafeGenerator<std::shared_ptr<core::Empty>>> {
+    auto fn = []() -> core::Expected<std::shared_ptr<core::SafeGenerator<std::shared_ptr<core::Empty>>>, core::Never> {
       std::shared_ptr<int32_t> caseIndex = std::make_shared<int32_t>(0);
       std::shared_ptr<int32_t> i = std::make_shared<int32_t>(0);
       auto convertedCoroutine = [=](std::shared_ptr<core::SafeGenerator<std::shared_ptr<core::Empty>>>) -> std::shared_ptr<core::GeneratorResult<std::shared_ptr<core::Empty>>> {

@@ -168,7 +168,7 @@ function setting(name) {
 
 /**
  * @param {string} key
- * @returns {(arg0: (arg0: number) => number) => number}
+ * @returns {Stepper}
  * @throws {NotFound}
  */
 function stepper(key) {
@@ -177,7 +177,7 @@ function stepper(key) {
 }
 
 /**
- * @param {(arg0: number) => number} f
+ * @param {Step} f
  * @returns {number}
  */
 function once(f) {
@@ -370,6 +370,18 @@ class ConfigError extends DeclaredErrorsError {
     return `config error (setting: ${this.#setting})`;
   }
 }
+
+/**
+ * @callback Step
+ * @param {number} x
+ * @returns {number}
+ */
+
+/**
+ * @callback Stepper
+ * @param {Step} f
+ * @returns {number}
+ */
 
 class Retry extends DeclaredErrorsError {
   /** @type {number} */
@@ -657,7 +669,7 @@ try {
   first = -1;
 }
 console.log(`${port} ${first}`);
-/** @type {(arg0: (arg0: number) => number) => number} */
+/** @type {Stepper} */
 let t$1;
 try {
   t$1 = stepper("z");
@@ -666,7 +678,7 @@ try {
   t$1 = once;
 }
 const called = t$1((x) => (x + 1) | 0);
-/** @type {(arg0: (arg0: number) => number) => number} */
+/** @type {Stepper} */
 let t$2;
 try {
   t$2 = stepper("a");

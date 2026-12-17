@@ -88,7 +88,7 @@ A body that handles every error it may throw can't fail:
       n
     }
 
-    let generated(make: fn (): Generator<Int>): Generator<Int> { make() }
+    let generated(make: Supplier<Generator<Int>>): Generator<Int> { make() }
     let caught = generated { (): GeneratorResult<Int> extends GeneratorFn =>
       for (var i = 1; i < 5; i += 1) {
         do {

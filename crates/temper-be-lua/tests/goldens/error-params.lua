@@ -51,12 +51,6 @@ local function find(key)
   error(Missing(key))
 end
 
----@class error-params.Mapper
----@field apply fun(self: error-params.Mapper, x: any): any
-
----@class error-params.Mapper.type: temper.Type
-local Mapper = temper.type("error-params.Mapper")
-
 ---@generic T
 ---@generic R
 ---@param xs T[]
@@ -91,10 +85,10 @@ local function shown(keys)
   local caught = temper.null
   ---@type integer[]|temper.Null
   local held = temper.null
-  local t, failure = temper.catch(function()
+  local t_1, failure = temper.catch(function()
     held = found(keys)
   end, Missing)
-  if not t then
+  if not t_1 then
     caught = failure
   end
   if temper.is_null(held) then
@@ -159,10 +153,10 @@ local function either(key)
   local caught = temper.null
   ---@type integer|temper.Null
   local held = temper.null
-  local t, failure = temper.catch(function()
-    held = both(function(x) return find(x) end, function(x2) return word(x2) end, key)
+  local t_1, failure = temper.catch(function()
+    held = both(function(item) return find(item) end, function(item2) return word(item2) end, key)
   end, ErrorParamsError)
-  if not t then
+  if not t_1 then
     caught = failure
   end
   if temper.is_null(held) then
@@ -285,6 +279,46 @@ local function upToTwo(n)
   return temper.int32_add(n, 1)
 end
 
+---@alias error-params.Step fun(x: integer): integer
+
+---@alias error-params.PlainStep fun(x: integer): integer
+
+---@param steps error-params.Step[]
+---@param x integer
+---@return integer
+local function runSteps(steps, x)
+  local t = 0
+  do
+    local length = temper.list_length(steps)
+    local i = 0
+    while i < length do
+      local s = temper.list_get(steps, i)
+      i = temper.int32_add(i, 1)
+      t = temper.int32_add(t, s(x))
+    end
+  end
+  return t
+end
+
+---@param steps error-params.Step[]
+---@param f error-params.Step
+local function addStep(steps, f)
+  temper.listbuilder_add(steps, f)
+end
+
+---@param f error-params.PlainStep
+---@param x integer
+---@return integer
+local function applyPlain(f, x)
+  return f(x)
+end
+
+---@param n integer
+---@return integer
+local function plusOne(n)
+  return temper.int32_add(n, 1)
+end
+
 ---@param text string
 ---@return string
 local function keyed(text)
@@ -331,52 +365,52 @@ end, Missing) then
 end
 ---@type integer
 local lost
-local t, e = temper.catch(function()
+local t_1, e = temper.catch(function()
   lost = both(find, find, "six")
 end, Missing)
-if not t then
+if not t_1 then
   temper.log("lost " .. e.key)
   lost = -1
 end
 temper.log(twelve .. " " .. lost)
 temper.log(either("one") .. " " .. either("ten"))
 ---@type string
-local t_1
-if not temper.catch(function()
-  t_1 = parts({ "one", "two" })
-end, Missing) then
-  t_1 = "?"
-end
-temper.log(t_1)
----@type string
 local t_2
-local t_3, e2 = temper.catch(function()
-  t_2 = parts({ "one", "six" })
-end, Missing)
-if not t_3 then
-  t_2 = "missing " .. e2.key
+if not temper.catch(function()
+  t_2 = parts({ "one", "two" })
+end, Missing) then
+  t_2 = "?"
 end
 temper.log(t_2)
+---@type string
+local t_3
+local t_4, e2 = temper.catch(function()
+  t_3 = parts({ "one", "six" })
+end, Missing)
+if not t_4 then
+  t_3 = "missing " .. e2.key
+end
+temper.log(t_3)
 temper.log(temper.listed_join(temper.listed_sorted({ 3, 1, 2 }, function(a, b) return temper.int32_sub(a, b) end), ",", function(n) return tostring(n) end))
 ks = { "one", "two", "six" }
 m = temper.map_constructor({ temper.pair_constructor("one", 1), temper.pair_constructor("six", 2) })
 local safeBuilt = temper.list_tolistbuilder(temper.mapped_tolistwith(m, function(k, v) return temper.int32_mul(v, 10) end))
 temper.listbuilder_add(safeBuilt, 30)
 ---@type string
-local t_4
-if not temper.catch(function()
-  t_4 = reduced()
-end, Missing) then
-  t_4 = "r"
-end
----@type integer
 local t_5
 if not temper.catch(function()
-  t_5 = temper.list_length(sortedByKey())
+  t_5 = reduced()
 end, Missing) then
-  t_5 = -1
+  t_5 = "r"
 end
-temper.log(t_4 .. " " .. t_5)
+---@type integer
+local t_6
+if not temper.catch(function()
+  t_6 = temper.list_length(sortedByKey())
+end, Missing) then
+  t_6 = -1
+end
+temper.log(t_5 .. " " .. t_6)
 if not temper.catch(function()
   sortedHere()
 end, Missing) then
@@ -398,20 +432,20 @@ end, Missing) then
   temper.log("entries failed")
 end
 ---@type integer
-local t_6
-if not temper.catch(function()
-  t_6 = temper.list_length(listed())
-end, Missing) then
-  t_6 = -2
-end
----@type integer
 local t_7
 if not temper.catch(function()
-  t_7 = temper.listbuilder_length(built())
+  t_7 = temper.list_length(listed())
 end, Missing) then
-  t_7 = -3
+  t_7 = -2
 end
-temper.log(t_6 .. " " .. t_7 .. " " .. temper.listed_join(safeBuilt, ",", function(n) return tostring(n) end))
+---@type integer
+local t_8
+if not temper.catch(function()
+  t_8 = temper.listbuilder_length(built())
+end, Missing) then
+  t_8 = -3
+end
+temper.log(t_7 .. " " .. t_8 .. " " .. temper.listed_join(safeBuilt, ",", function(n) return tostring(n) end))
 local held = Holder(function(k) return 4 end, "four")
 ---@type error-params.Holder|temper.Null
 local heldTwo
@@ -422,10 +456,10 @@ end, Missing) then
 end
 ---@type error-params.Holder|temper.Null
 local heldSix
-local t_8, e3 = temper.catch(function()
+local t_9, e3 = temper.catch(function()
   heldSix = holding("six")
 end, Missing)
-if not t_8 then
+if not t_9 then
   temper.log("missing " .. e3.key)
   heldSix = temper.null
 end
@@ -437,14 +471,38 @@ local bumped = temper.listed_map({ 1, 2 }, safe)
 local twice = mapTwice({ 1, 2 }, safe)
 ---@type integer[]
 local failed
-local t_9, e4 = temper.catch(function()
+local t_10, e4 = temper.catch(function()
   failed = mapTwice({ 1, 2 }, upToTwo)
 end, Missing)
-if not t_9 then
+if not t_10 then
   temper.log("missing " .. e4.key)
   failed = {}
 end
 temper.log(temper.listed_join(bumped, ",", function(n) return tostring(n) end) .. " " .. temper.listed_join(twice, ",", function(n) return tostring(n) end) .. " " .. temper.list_length(failed))
+local stepList = { plusOne, function(n) return temper.int32_mul(n, 2) end }
+local stepBuilder = temper.listbuilder_constructor()
+temper.listbuilder_add(stepBuilder, plusOne)
+addStep(stepBuilder, function(n) return temper.int32_mul(n, 10) end)
+temper.log("steps " .. runSteps(stepList, 3) .. " " .. runSteps(temper.listbuilder_tolist(stepBuilder), 1) .. " " .. temper.listbuilder_length(stepBuilder))
+local failingSteps = temper.listbuilder_constructor()
+addStep(failingSteps, function(n) return temper.int32_add(find("three"), n) end)
+---@type integer
+local stepsFailed
+local t_11, e5 = temper.catch(function()
+  stepsFailed = runSteps(temper.listbuilder_tolist(failingSteps), 0)
+end, Missing)
+if not t_11 then
+  temper.log("missing " .. e5.key)
+  stepsFailed = -1
+end
+local firstPlain = temper.listed_get(stepBuilder, 0)
+local backToStep = firstPlain
+local asMapper = firstPlain
+local mappedOnce = temper.listed_map({ 1, 2 }, firstPlain)
+local mappedKept = temper.listed_map({ 3 }, asMapper)
+local mapperPlain = asMapper
+temper.log("converted " .. firstPlain(1) .. " " .. applyPlain(firstPlain, 2) .. " " .. backToStep(3) .. " " .. runSteps({ backToStep, firstPlain }, 0) .. " " .. stepsFailed)
+temper.log("mapped " .. temper.listed_join(mappedOnce, ",", function(n) return tostring(n) end) .. " " .. temper.list_get(mappedKept, 0) .. " " .. applyPlain(mapperPlain, 5))
 ---@type string
 local allKeyed
 if not temper.catch(function()
@@ -454,11 +512,11 @@ end, Missing) then
 end
 ---@type string
 local noneKeyed
-local t_10, e5 = temper.catch(function()
+local t_12, e6 = temper.catch(function()
   noneKeyed = keyed("one+six+ten")
 end, Missing)
-if not t_10 then
-  noneKeyed = "missing " .. e5.key
+if not t_12 then
+  noneKeyed = "missing " .. e6.key
 end
 local plain = CodePoints("o"):compiled():replace("two", function(m) return "0" end)
 temper.log(allKeyed .. " " .. noneKeyed .. " " .. plain .. " " .. CodePoints("w"):compiled():replace("two", bracketed))

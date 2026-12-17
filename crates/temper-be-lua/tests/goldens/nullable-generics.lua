@@ -61,6 +61,58 @@ local function withDefault(x, y)
   return y
 end
 
+---@generic A
+---@generic B: nullable-generics.Named
+---@param a A
+---@return { key: A, value: B|temper.Null }
+local function halfNamed(a)
+  return temper.pair_constructor(a, temper.null)
+end
+
+---@class nullable-generics.NullableGenericsError
+---@field message string
+---@field cause any
+
+---@class nullable-generics.NullableGenericsError.type: temper.Type
+local NullableGenericsError = temper.error_type("nullable-generics.NullableGenericsError")
+
+---@class nullable-generics.Absent: nullable-generics.NullableGenericsError
+---@field message string
+
+---@class nullable-generics.Absent.type: temper.Type
+---@operator call: nullable-generics.Absent
+local Absent = temper.type("nullable-generics.Absent", NullableGenericsError)
+
+---@param this nullable-generics.Absent
+function Absent.constructor(this)
+end
+
+---@param this nullable-generics.Absent
+---@return string
+function Absent.get.message(this)
+  return "absent"
+end
+
+---@generic T
+---@param x T|temper.Null
+---@return T
+local function known(x)
+  if temper.is_null(x) then
+    error(Absent())
+  end
+  return x --[[@as any]]
+end
+
+---@param n integer
+---@return integer|temper.Null
+local function positive(n)
+  if n > 0 then
+    return n
+  else
+    return temper.null
+  end
+end
+
 local strings = { temper.null, "b" }
 local noStrings = {}
 local ints = { temper.null, 2 }
@@ -96,6 +148,24 @@ temper.log(temper.is_null(subject10) and "null" or (subject10 --[[@as string]]))
 local subject11 = withDefault(1, temper.null)
 temper.log(tostring(temper.is_null(subject11) and -1 or (subject11 --[[@as integer]])))
 temper.log(withDefault("c") .. " " .. withDefault(4, 5))
+local halfThree = halfNamed(3)
+local halfMade = halfNamed(9)
+temper.log(halfThree.key .. " " .. tostring(temper.is_null(halfThree.value)) .. " " .. tostring(temper.is_null(halfMade.value)))
+---@type nullable-generics.Named
+local got
+if not temper.catch(function()
+  got = known(halfThree.value)
+end, Absent) then
+  got = Named("bubbled")
+end
+---@type integer
+local minus
+if not temper.catch(function()
+  minus = known(positive(0))
+end, Absent) then
+  minus = -1
+end
+temper.log(known(Named("n")).name .. " " .. got.name .. " " .. known(2) .. " " .. minus)
 
 return {
   firstOrNull = firstOrNull,

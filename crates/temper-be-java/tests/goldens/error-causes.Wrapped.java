@@ -25,7 +25,7 @@ public final class Wrapped extends ErrorCausesException {
     }
 
     public static final class Builder {
-        String label;
+        @Nullable String label;
 
         public Builder label(String label) {
             this.label = label;

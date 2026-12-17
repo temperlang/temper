@@ -241,6 +241,9 @@ _x2: int = _int_add(_x, 1)
 interactive#6: void
 ```
 
+A value alone, as `x * 10`, runs only what of it may do something, so
+here it's gone from the translation.
+
 What they show is printed when they run, so an input's other output
 comes before or after it as the calls are. A failed call, as
 `describe(99)`, fails the input, saying why. Ctrl-C stops them, as it

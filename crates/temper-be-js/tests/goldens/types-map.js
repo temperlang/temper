@@ -91,7 +91,7 @@ function printMapBuilder(name, map) {
   function fn(key, value) {
     console.log(`${key} = ${value}`);
   }
-  mappedForEach(map, fn);
+  mappedForEach(mappedToMap(map), fn);
 }
 
 /** @type {Map<number, string>} */
@@ -222,7 +222,7 @@ function fn9(color, bits) {
   }
 }
 
-mappedForEach(eightColors, fn9);
+mappedForEach(mappedToMap(eightColors), fn9);
 /** @type {Map<string, string>} */
 let map = mapConstructor(/** @type {any} */ (Object.freeze([pairConstructor("key", "value"), pairConstructor("other key", "other value")])));
 printMap("map", map);

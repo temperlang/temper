@@ -5,6 +5,8 @@ use std::{
     sync::{Arc, RwLock},
 };
 
+// `len` is Temper's `length`; an `is_empty` would be API Temper lacks.
+#[allow(clippy::len_without_is_empty)]
 pub trait MappedTrait<K, V>: Sync + Send
 where
     K: Clone + Sync + Send + Eq + Hash,
@@ -50,7 +52,10 @@ where
     K: Clone + Sync + Send + Eq + Hash,
     V: Clone + Sync + Send,
 {
-    into_ok(try_for_each(mapped, &|k, v| Ok(action(k, v))))
+    into_ok(try_for_each(mapped, &|k, v| {
+        action(k, v);
+        Ok(())
+    }))
 }
 
 pub fn to_list_with<K, V, T>(mapped: &dyn MappedTrait<K, V>, action: &dyn Fn(K, V) -> T) -> List<T>
@@ -142,10 +147,7 @@ where
     }
 
     fn get(&self, key: K) -> std::result::Result<V, MissingKey> {
-        self.0
-            .get(&key)
-            .cloned()
-            .ok_or_else(|| MissingKey::new())
+        self.0.get(&key).cloned().ok_or_else(MissingKey::new)
     }
 
     fn get_or(&self, key: K, fallback: V) -> V {
@@ -192,6 +194,16 @@ where
 #[derive(Clone)]
 pub struct MapBuilder<K, V>(Arc<RwLock<IndexMap<K, V>>>);
 
+impl<K, V> Default for MapBuilder<K, V>
+where
+    K: Clone + Eq + Hash,
+    V: Clone,
+{
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl<K, V> MapBuilder<K, V>
 where
     K: Clone + Eq + Hash,
@@ -220,7 +232,7 @@ where
         K: Send + Sync + 'static,
     {
         let removed = self.0.write().unwrap().shift_remove(&key);
-        removed.ok_or_else(|| MissingKey::new())
+        removed.ok_or_else(MissingKey::new)
     }
 
     pub fn set(&self, key: K, value: V) {
@@ -236,9 +248,8 @@ where
     fn for_each(&self, action: &dyn Fn(K, V)) {
         for index in 0..self.len() {
             let Some((key, value)) = self.get_index(index) else {
-                // This should only happen if the map builder changes during
-                // iteration. For now, just exit early, but we need to decide on
-                // consistent semantics for mutation while looping.
+                // Only if host code changes the builder while walking it:
+                // Temper code walks only a `Map`.
                 return;
             };
             action(key, value);
@@ -246,8 +257,7 @@ where
     }
 
     fn get(&self, key: K) -> std::result::Result<V, MissingKey> {
-        self.get_or_null(key.clone())
-            .ok_or_else(|| MissingKey::new())
+        self.get_or_null(key.clone()).ok_or_else(MissingKey::new)
     }
 
     fn get_or(&self, key: K, fallback: V) -> V {

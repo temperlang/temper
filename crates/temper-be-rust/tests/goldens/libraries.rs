@@ -1,3 +1,4 @@
+use std::convert::Infallible;
 use std::sync::{Arc, OnceLock, RwLock};
 use temper_core::ToArcString;
 
@@ -637,11 +638,14 @@ pub(crate) fn cubes(grid: Grid) -> temper_core::List<f64> {
     .unwrap_or_else(|e| panic!("panic\ncaused by: {e}"))
 }
 
-pub(crate) fn each(values: impl temper_core::ToList<f64>, f: Arc<dyn Fn(f64) + Send + Sync>) {
+pub(crate) fn each(
+    values: impl temper_core::ToList<f64>,
+    f: Arc<dyn Fn(f64) -> Result<(), Infallible> + Send + Sync>,
+) {
     let values = values.to_list();
     let mut i: i32 = 0;
     while i < temper_core::ListedTrait::len(&values) {
-        f(temper_core::ListedTrait::get(&values, i));
+        temper_core::into_ok(f(temper_core::ListedTrait::get(&values, i)));
         i = i.wrapping_add(1);
     }
 }
@@ -654,6 +658,7 @@ pub(crate) fn total(values: impl temper_core::ToList<f64>) -> f64 {
         Arc::new(move |x: f64| {
             let part = x / 2.0;
             *sum.write().unwrap() = temper_core::read_locked(&sum) + part;
+            Ok(())
         })
     });
     temper_core::read_locked(&sum)
@@ -1542,20 +1547,19 @@ pub(crate) fn sum_parsed(xs: impl temper_core::ToList<Arc<String>>) -> i32 {
         let mut i: i32 = 0;
         while i < temper_core::ListedTrait::len(&xs) {
             let x = temper_core::ListedTrait::get(&xs, i);
-            let n: i32;
             let mut held: Option<i32> = None;
             let _ = (|| {
                 held = Some(temper_core::string::to_int(&x, None)?);
                 Ok::<_, temper_core::ParseError>(())
             })();
-            if let Some(held) = held {
-                n = held;
+            let n = if let Some(held) = held {
+                held
             } else {
                 {
                     i = i.wrapping_add(1);
                     continue;
                 }
-            }
+            };
             total = total.wrapping_add(n);
             i = i.wrapping_add(1);
         }
@@ -1566,17 +1570,16 @@ pub(crate) fn sum_parsed(xs: impl temper_core::ToList<Arc<String>>) -> i32 {
         while i < length {
             let x = temper_core::ListedTrait::get(&xs, i);
             i = i.wrapping_add(1);
-            let m: i32;
             let mut held: Option<i32> = None;
             let _ = (|| {
                 held = Some(temper_core::string::to_int(&x, None)?);
                 Ok::<_, temper_core::ParseError>(())
             })();
-            if let Some(held) = held {
-                m = held;
+            let m = if let Some(held) = held {
+                held
             } else {
                 continue;
-            }
+            };
             total = total.wrapping_add(m.wrapping_mul(10));
         }
     }

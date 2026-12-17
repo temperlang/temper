@@ -2,6 +2,7 @@
 #pragma once
 
 #include <cstdint>
+#include <functional>
 #include <memory>
 #ifdef TEMPER_TESTS
 #include <std/testing.hpp>
@@ -13,6 +14,8 @@ namespace testing {
 // static functions, and accessors run it first, so calling it is
 // optional.
 void global_init_init();
+
+using Step = std::function<int32_t(int32_t n)>;
 
 int32_t twice(int32_t n);
 
@@ -34,6 +37,7 @@ void localsATestAssigns(std::shared_ptr<temper_std::Test> const &);
 #include <temper-core/console.hpp>
 #include <mutex>
 #include <string>
+#include <utility>
 
 namespace testing {
 
@@ -55,6 +59,13 @@ static T load(T const &variable) {
   std::lock_guard<std::mutex> lock(moduleMutex);
   return variable;
 }
+
+// Writes a variable that functions write, under the module's lock.
+template <class T, class V>
+static void store(T &variable, V &&value) {
+  std::lock_guard<std::mutex> lock(moduleMutex);
+  variable = std::forward<V>(value);
+}
 #endif  // TEMPER_TESTS
 
 int32_t twice(int32_t n) {
@@ -62,10 +73,14 @@ int32_t twice(int32_t n) {
   return core::Int::mul(n, 2);
 }
 
+static int32_t stepped(Step const & f, int32_t n) {
+  return f(n);
+}
+
 void global_init_init() {
   core::init_once([] {
     std::shared_ptr<core::Console::Type> console = core::Console::get_console();
-    core::Console::log(console, "init " + std::to_string(twice(1)));
+    core::Console::log(console, "init " + std::to_string(testing::stepped(twice, 1)));
 #ifdef TEMPER_TESTS
     temper_globals::runs.construct();
     temper_globals::base.construct();
@@ -89,6 +104,8 @@ void twiceWorks(std::shared_ptr<temper_std::Test> const &) {
 
 void namesPunctuationQuotesAndNCode(std::shared_ptr<temper_std::Test> const &) {
   twice(load(temper_globals::runs.value));
+  Step step = twice;
+  store(temper_globals::runs.value, testing::stepped(step, load(temper_globals::runs.value)));
 }
 
 void localsATestAssigns(std::shared_ptr<temper_std::Test> const &) {

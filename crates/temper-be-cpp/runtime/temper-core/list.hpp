@@ -137,7 +137,9 @@ namespace temper {
 
             template<class Elem, class F>
             void forEach(const std::shared_ptr<std::vector<Elem>>& list, F fn) {
-                for (const Elem& elem : *list) {
+                const std::shared_ptr<std::vector<Elem>> held = list;
+                for (std::size_t i = 0; i < held->size(); ++i) {
+                    const Elem elem = (*held)[i];
                     fn(elem);
                 }
             }
@@ -212,11 +214,15 @@ namespace temper {
                 );
             }
 
-            // Those that call back (`map`, `filter`, `join` with a
-            // function, `reduce`, and `reduceFrom`) walk a copy of the
-            // items, as the interpreter walks a snapshot: the callback may
-            // change a builder it walks, which would free or shrink the
-            // storage a walk of the vector itself reads. Each `try` form
+            // Walks, which call back (`forEach`, `map`, `filter`, `join`
+            // with a function, and the `reduce`s), read item 0, 1, 2, …
+            // while the index is less than the list's size at that moment,
+            // so a callback that changes the builder it walks sees its
+            // changes as they happen. Each copies the item before the
+            // callback runs, and holds the vector itself (and `join` its
+            // separator), never a reference or iterator into its storage,
+            // which a change may free, nor to what a callback may reassign.
+            // Each `try` form
             // takes a callback that returns an `Expected` (RFC 164's
             // failure parameters), stops at its first failure, and returns
             // it, else what its plain form gives, in an `Expected` of the
@@ -249,10 +255,11 @@ namespace temper {
             template<class Elem, class F>
             auto tryMap(const std::shared_ptr<std::vector<Elem>>& list, F fn)
                 -> Expected<std::shared_ptr<std::vector<ValueOf<F, const Elem&>>>, FailureOf<F, const Elem&>> {
-                const std::vector<Elem> items(*list);
                 auto result = std::make_shared<std::vector<ValueOf<F, const Elem&>>>();
-                result->reserve(items.size());
-                for (const Elem& elem : items) {
+                result->reserve(list->size());
+                const std::shared_ptr<std::vector<Elem>> held = list;
+                for (std::size_t i = 0; i < held->size(); ++i) {
+                    const Elem elem = (*held)[i];
                     auto r = fn(elem);
                     if (!r.has_value()) {
                         return unexpected(r.error());
@@ -266,8 +273,9 @@ namespace temper {
             auto tryFilter(const std::shared_ptr<std::vector<Elem>>& list, F fn)
                 -> Expected<std::shared_ptr<std::vector<Elem>>, FailureOf<F, const Elem&>> {
                 auto result = std::make_shared<std::vector<Elem>>();
-                const std::vector<Elem> items(*list);
-                for (const Elem& elem : items) {
+                const std::shared_ptr<std::vector<Elem>> held = list;
+                for (std::size_t i = 0; i < held->size(); ++i) {
+                    const Elem elem = (*held)[i];
                     auto r = fn(elem);
                     if (!r.has_value()) {
                         return unexpected(r.error());
@@ -284,34 +292,21 @@ namespace temper {
                 -> Expected<Str, FailureOf<F, const Elem&>> {
                 std::ostringstream oss;
                 bool first = true;
-                const std::vector<Elem> items(*list);
-                for (const Elem& elem : items) {
+                const std::shared_ptr<std::vector<Elem>> held = list;
+                const Str between = separator;
+                for (std::size_t i = 0; i < held->size(); ++i) {
+                    const Elem elem = (*held)[i];
                     auto r = fn(elem);
                     if (!r.has_value()) {
                         return unexpected(r.error());
                     }
                     if (!first) {
-                        oss << separator;
+                        oss << between;
                     }
                     oss << *r;
                     first = false;
                 }
                 return Str::written_to(oss.rdbuf());
-            }
-
-            template<class Elem, class Acc, class F>
-            auto tryReduceFrom(const std::shared_ptr<std::vector<Elem>>& list, Acc init, F fn)
-                -> Expected<Acc, FailureOf<F, const Acc&, const Elem&>> {
-                Acc acc = init;
-                const std::vector<Elem> items(*list);
-                for (const Elem& elem : items) {
-                    auto r = fn(acc, elem);
-                    if (!r.has_value()) {
-                        return unexpected(r.error());
-                    }
-                    acc = *r;
-                }
-                return acc;
             }
 
             // From `index`, none past the end; a negative index fails as
@@ -326,10 +321,11 @@ namespace temper {
                 if (index < 0) {
                     get(list, index);
                 }
-                const std::vector<Elem> items(*list);
+                const std::shared_ptr<std::vector<Elem>> held = list;
                 Acc acc = init;
-                for (size_t i = static_cast<size_t>(index); i < items.size(); ++i) {
-                    auto r = fn(acc, items[i]);
+                for (std::size_t i = static_cast<std::size_t>(index); i < held->size(); ++i) {
+                    const Elem elem = (*held)[i];
+                    auto r = fn(acc, elem);
                     if (!r.has_value()) {
                         return unexpected(r.error());
                     }
@@ -338,23 +334,21 @@ namespace temper {
                 return acc;
             }
 
+            template<class Elem, class Acc, class F>
+            auto tryReduceFrom(const std::shared_ptr<std::vector<Elem>>& list, Acc init, F fn)
+                -> Expected<Acc, FailureOf<F, const Acc&, const Elem&>> {
+                return tryReduceFromIndex(list, init, 0, fn);
+            }
+
             template<class Elem, class F>
             auto tryReduce(const std::shared_ptr<std::vector<Elem>>& list, F fn)
                 -> Expected<Elem, FailureOf<F, const Elem&, const Elem&>> {
-                const std::vector<Elem> items(*list);
-                if (items.empty()) {
+                if (list->empty()) {
                     // As reading its first value does.
                     index_out_of_bounds<Elem>(0, 0);
                 }
-                Elem acc = items[0];
-                for (std::size_t i = 1; i < items.size(); ++i) {
-                    auto r = fn(acc, items[i]);
-                    if (!r.has_value()) {
-                        return unexpected(r.error());
-                    }
-                    acc = *r;
-                }
-                return acc;
+                Elem first = (*list)[0];
+                return tryReduceFromIndex(list, first, 1, fn);
             }
 
             template<class Elem, class F>

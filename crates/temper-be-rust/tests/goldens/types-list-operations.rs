@@ -1,3 +1,4 @@
+use std::convert::Infallible;
 use std::sync::{Arc, OnceLock};
 use temper_core::AsAnyValue;
 use temper_core::ToArcString;
@@ -444,12 +445,14 @@ pub(crate) fn report_split(string: impl ToArcString, sep: impl ToArcString) {
     );
 }
 
-pub(crate) fn something(callback: Arc<dyn Fn(temper_core::Listed<Arc<String>>) + Send + Sync>) {
-    callback(temper_core::Listed::new(Arc::new(vec![
+pub(crate) fn something(
+    callback: Arc<dyn Fn(temper_core::Listed<Arc<String>>) -> Result<(), Infallible> + Send + Sync>,
+) {
+    temper_core::into_ok(callback(temper_core::Listed::new(Arc::new(vec![
         Arc::new("Called".to_string()),
         Arc::new("with".to_string()),
         Arc::new("listed.".to_string()),
-    ])));
+    ]))));
 }
 
 pub(crate) fn run_something() {
@@ -462,5 +465,6 @@ pub(crate) fn run_something() {
                 &(|word: Arc<String>| word.clone()),
             )
         );
+        Ok(())
     }));
 }

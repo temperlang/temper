@@ -76,13 +76,13 @@ int32_t TooBig::get_n() const {
 }
 
 template <class T>
-static std::shared_ptr<core::Generator<T>> generated(std::function<std::shared_ptr<core::Generator<T>>()> const & make_) {
-  return make_();
+static std::shared_ptr<core::Generator<T>> generated(std::function<core::Expected<std::shared_ptr<core::Generator<T>>, core::Never>()> const & make_) {
+  return *make_();
 }
 
 template <class T>
-static std::shared_ptr<core::SafeGenerator<T>> safely(std::function<std::shared_ptr<core::SafeGenerator<T>>()> const & make_) {
-  return make_();
+static std::shared_ptr<core::SafeGenerator<T>> safely(std::function<core::Expected<std::shared_ptr<core::SafeGenerator<T>>, core::Never>()> const & make_) {
+  return *make_();
 }
 
 static core::Str why(std::shared_ptr<core::Failure> const & e) {
@@ -128,7 +128,7 @@ static core::Str take(std::shared_ptr<core::Generator<int32_t>> const & g, int32
 }
 
 static std::shared_ptr<core::Generator<int32_t>> upTo(int32_t limit) {
-  auto fn = [=]() -> std::shared_ptr<core::Generator<int32_t>> {
+  auto fn = [=]() -> core::Expected<std::shared_ptr<core::Generator<int32_t>>, core::Never> {
     std::shared_ptr<int32_t> caseIndex = std::make_shared<int32_t>(0);
     std::shared_ptr<int32_t> i = std::make_shared<int32_t>(0);
     std::shared_ptr<std::shared_ptr<TooBig>> caught = std::make_shared<std::shared_ptr<TooBig>>(nullptr);
@@ -183,7 +183,7 @@ static core::Expected<int32_t, std::shared_ptr<TooBig>> checked(int32_t n, int32
 }
 
 static std::shared_ptr<core::Generator<int32_t>> squares(int32_t limit) {
-  auto fn = [=]() -> std::shared_ptr<core::Generator<int32_t>> {
+  auto fn = [=]() -> core::Expected<std::shared_ptr<core::Generator<int32_t>>, core::Never> {
     std::shared_ptr<int32_t> caseIndex = std::make_shared<int32_t>(0);
     std::shared_ptr<int32_t> i = std::make_shared<int32_t>(0);
     std::shared_ptr<std::shared_ptr<TooBig>> caught = std::make_shared<std::shared_ptr<TooBig>>(nullptr);
@@ -240,7 +240,7 @@ static std::shared_ptr<core::Generator<int32_t>> squares(int32_t limit) {
 }
 
 static std::shared_ptr<core::SafeGenerator<int32_t>> count(int32_t n) {
-  auto fn = [=]() -> std::shared_ptr<core::SafeGenerator<int32_t>> {
+  auto fn = [=]() -> core::Expected<std::shared_ptr<core::SafeGenerator<int32_t>>, core::Never> {
     std::shared_ptr<int32_t> caseIndex = std::make_shared<int32_t>(0);
     std::shared_ptr<int32_t> i = std::make_shared<int32_t>(0);
     auto convertedCoroutine = [=](std::shared_ptr<core::SafeGenerator<int32_t>>) -> std::shared_ptr<core::GeneratorResult<int32_t>> {
@@ -297,7 +297,7 @@ static core::Str firstTwo(std::shared_ptr<core::SafeGenerator<int32_t>> const & 
 }
 
 static std::shared_ptr<core::Generator<int32_t>> doubled(std::shared_ptr<core::Generator<int32_t>> const & inner) {
-  auto fn = [=]() -> std::shared_ptr<core::Generator<int32_t>> {
+  auto fn = [=]() -> core::Expected<std::shared_ptr<core::Generator<int32_t>>, core::Never> {
     std::shared_ptr<int32_t> caseIndex = std::make_shared<int32_t>(0);
     std::shared_ptr<std::shared_ptr<core::GeneratorResult<int32_t>>> r = std::make_shared<std::shared_ptr<core::GeneratorResult<int32_t>>>(nullptr);
     std::shared_ptr<std::shared_ptr<core::BrokenGenerator>> caught = std::make_shared<std::shared_ptr<core::BrokenGenerator>>(nullptr);
@@ -367,7 +367,7 @@ void global_init_init() {
     core::Console::log(temper_globals::console.value, error_generators::take(one, 9));
     core::Console::log(temper_globals::console.value, error_generators::take(squares(10), 9));
     core::Console::log(temper_globals::console.value, error_generators::take(core::generator_of(count(2)), 9));
-    auto fn = []() -> std::shared_ptr<core::Generator<int32_t>> {
+    auto fn = []() -> core::Expected<std::shared_ptr<core::Generator<int32_t>>, core::Never> {
       std::shared_ptr<int32_t> caseIndex = std::make_shared<int32_t>(0);
       auto convertedCoroutine = [=](std::shared_ptr<core::Generator<int32_t>>) -> core::Expected<std::shared_ptr<core::GeneratorResult<int32_t>>, std::shared_ptr<core::BrokenGenerator>> {
         int32_t caseIndexLocal = (*caseIndex);

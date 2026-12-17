@@ -19,19 +19,19 @@ impl AsStr for &&str {
 
 impl AsStr for String {
     fn as_str(&self) -> &str {
-        &self
+        self
     }
 }
 
 impl AsStr for Arc<String> {
     fn as_str(&self) -> &str {
-        &self
+        self
     }
 }
 
 impl AsStr for &Arc<String> {
     fn as_str(&self) -> &str {
-        &self
+        self
     }
 }
 
@@ -143,7 +143,7 @@ pub fn for_each(text: impl AsStr, action: &dyn Fn(i32)) {
 /// A code point as a `char`, or an `InvalidCodePoint` where it isn't a
 /// Unicode scalar value.
 fn scalar(code: i32) -> Result<char, InvalidCodePoint> {
-    (u32::try_from(code).ok().and_then(char::from_u32)).ok_or_else(|| InvalidCodePoint::new())
+    (u32::try_from(code).ok().and_then(char::from_u32)).ok_or_else(InvalidCodePoint::new)
 }
 
 // But functions here still produce Arc<String> for convenience.
@@ -274,7 +274,7 @@ fn float64_or_none(text: &str) -> Option<f64> {
     // But less flexible in main content.
     let ok = match last {
         b'0'..=b'9' => match bytes.iter().position(|&b| b == b'.') {
-            Some(dot) => dot > 0 && (b'0'..=b'9').contains(&bytes[dot - 1]),
+            Some(dot) => dot > 0 && bytes[dot - 1].is_ascii_digit(),
             None => true,
         },
         b'N' => text.ends_with("NaN"),

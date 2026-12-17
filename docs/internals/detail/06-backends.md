@@ -216,6 +216,7 @@ patches that made them (other docs cite these numbers):
 | C# | 0034 | No error marker (2026-11-28): `IFailure` and `Core.FailureCause` are gone (`Core.Cause` takes any exception); `Core.ThrowError<T>`, was `ThrowFailure`; `Core.IsError`, any exception but a `Panic` or a test's failure, what a handler of core's `Error` catches; `BlockPanics` catches all but a test's failure (its block can't throw an error, 2026-11-30); `AdaptGenerator` takes a predicate of what the body declares, which its steps wrap; `GeneratorNext` passes the rest as it is; `GetPromiseResult` throws a new `BrokenPromise` per wait, caused by what broke the promise |
 | C# | 0035 | Generators as tmpl's state machines (2026-12-01): `Core.AdaptGeneratorFn<T>(step)` and `Core.Done<T>()`; `Async.LaunchGeneratorAsync` takes the factory and `Async.AwakeUpon(task, generator)` queues its next step; `AdaptGenerator`, its predicate of declared errors, and the iterator-driven steps are gone |
 | C# | 0036 | Core's errors named as the program's (`ParseException`, was `ParseError`); an error class's constructor takes its cause last, `Exception? cause = null`, so Temper's `cause` is `InnerException`, and `Core.WithCause` and `Core.Cause` are gone (2026-12-02) |
+| C# | 0041 | Sorts take `Comparison<T>`, core's `Comparator` as .NET names it, where they took `Func<T, T, int>` |
 | Java | 0008 | Run async steps one at a time on one runner; add `Core.awakeUpon` and the top-level turn; make `Generator` `Iterable` |
 | Java | 0016 | Connect and send std/net requests on the common pool, never in the async step that calls `stdNetSend` |
 | Java | 0026 | A distinct bubble, `temper.core.Bubble` (unchecked, no stack trace), which `Core.bubble()` makes; `Core.cast`, `castToNonNull`, `check`, and `requireNonNull` bubble for `as`; builtins that threw host exceptions bubble (number parses, code points, string index casts, std's `Date` through `temper.std.temporal.Core`, a regex that finds nothing), `getPromiseResult` bubbles for a broken promise (a panic's `Error` passes), and regex `replace` no longer swallows its callback's exceptions |
@@ -225,6 +226,9 @@ patches that made them (other docs cite these numbers):
 | Java | 0033 | No bubble (2026-11-27): `Bubble`, `Core.bubble()`, and `Core.throwBubble()` are gone, so a handler is one `catch` of its error type; `Core.keepStackTraces()` replaces `Bubble.keepStackTraces()`, for core's errors |
 | Java | 0034 | No error marker (2026-11-28): `Failure` and `Core.failureCause` are gone (`Core.errorCause` takes any `RuntimeException`); `Core.throwError`, was `throwFailure`; `blockPanics` catches all but a test's failure (its block can't throw an error, 2026-11-30); a generator's step passes what's thrown (generated bodies wrap their declared errors); `getPromiseResult` throws a new `BrokenPromise` per wait, caused by what broke the promise |
 | Java | 0035 | A list builder's `splice` of its own values copies them first, where clearing the removed range changed them |
+| Java | 0038 | `@Nullable` where the runtime takes or keeps null (`float64Near`'s tolerances, `listSplice`'s optional arguments, `throwAssertionError`'s message, `NextIterator`'s element, `cast`'s value, `castToNonNull`'s value; `cast`'s, `castToNonNull`'s, `check`'s, and `requireNonNull`'s results are `@NonNull`, as they panic where they'd give null), so NullAway passes on it |
+| Java | 0039 | `@LateInit`, for fields the compiler sets after construction; type parameters take nullable types (`<E extends @Nullable Object>`, but maps' keys), so NullAway's JSpecify mode passes on the runtime and its callers |
+| Java | 0040 | std regex's `regexCompiledReplace` takes std's `Replacer` interface, where it took `Function<Match, String>` |
 | JS | 0001 | Fix the JSDoc types of eight helpers, so strict `tsc` takes generated calls without casts |
 | JS | 0002 | Fix `listBuilderSplice`'s JSDoc types, likewise |
 | JS | 0004 | Make `breakPromise`'s reason optional in its JSDoc |
@@ -451,7 +455,7 @@ spills nor fails; its translator hoists and orders operands itself.
 
 | | C++ | C# | Java | JavaScript | Lua | Python | Rust |
 |---|---|---|---|---|---|---|---|
-| **Target** | C++14, as Kotlin | .NET 6 (`net6.0`) | Java 17 | ES modules, Node | Lua 5.1 declared; tested on 5.4.6 and LuaJIT | Python 3.11+ | `rust-version` 1.71.1, as Kotlin; tested on 1.85.0 |
+| **Target** | C++14, as Kotlin | .NET 6 (`net6.0`) | Java 17 | ES modules, Node | Lua 5.1 declared; tested on 5.4.6 and LuaJIT | Python 3.11+ | `rust-version` 1.71.1, as Kotlin, and checked on it; tested on 1.85.0, linted on 1.100.1 too |
 | **Package** | `init.hpp`/`.cpp` per module, `main.cpp`, `test.cpp`, plus a CMake project (Kotlin writes none) | `src` and `program` projects, `ROOTGlobal` class, a file per type | Maven `pom.xml`, `NAMEGlobal` and `NAMEMain`, a file per type | `package.json`, `.internal.js` modules re-exported by public ones | `init.lua` per library, a rockspec | `pyproject.toml`, a package, `__all__` | a crate, `Cargo.toml` |
 | **Failure (`orelse`)** | `core::Expected` values, branched on; never thrown | `try`/`catch` of the error's class; `panic()` a `Panic` | `try`/`catch` of the error's class; `panic()` an `AssertionError` | `try`/`catch`, rethrowing all but the error's class (`instanceof`) | `temper.catch`, which catches only the error's type | `try`/`except` of the error's class; `panic()` a `BaseException` | `Result` and `?`, closures for complex bodies |
 | **Null** | null `shared_ptr` or `NullableParam` | `T?` | `@Nullable`, boxed | `T \| null` (JSDoc) | `temper.null` (Lua's `nil` can't be a table value) | `T \| None` | `Option<T>` |
@@ -542,6 +546,7 @@ tests: [`temper-be-testkit`](../../../crates/temper-be-testkit/src/lib.rs).
 | Test | What it pins | Where |
 |---|---|---|
 | Goldens | Each covered functional test's and shared program's output, file by file, in `tests/goldens/` (93 for C++ to 404 for C#); `UPDATE_SNAPSHOTS=1` rewrites them for review | each crate's `tests/functional.rs` |
+| Source maps | JavaScript's maps, on every case: none empty; each mapping lands on matching source, in bounds and in order; every statement (compiler-made too) and declaration written starts one, each declaration's name has a named one, and a block's statements are written in their order; two maps are goldens, as examples | `temper-be-js`'s `tests/functional.rs`, `source_maps` |
 | Runs | The output runs with the language's own tools against its runtime and logs what Kotlin's backend is expected to log; tests run as tests compare their errors with `expectedFailures` | each crate's `tests/functional.rs` |
 | Strict checkers | The checkers in [the table above](#per-backend-choices), on every case; ill-typed programs' output is skipped, as Kotlin's | each crate's `tests/functional.rs` |
 | Strict at `-O2` | C++'s every generated file compiled at `-O2` with `STRICT` by g++ 12 and 14 (14 at `-O3` too), and in CI by clang++ too ([policy](#cs-warning-policy)) | `temper-be-cpp`'s `tests/functional.rs`, `strict` |
@@ -549,7 +554,6 @@ tests: [`temper-be-testkit`](../../../crates/temper-be-testkit/src/lib.rs).
 | Tables | Every operator spelled; every connection keyed by a real connected declaration | each crate's `tests/tables.rs` |
 | Host code | A library's own connected functions and classes, with host files, as is and under `--no-connected` | each crate's `tests/host/` and `CONNECTED` cases |
 | Against the interpreter | The shared programs log on the interpreter what each backend must log | [`programs_log_as_the_interpreter_does`](../../../crates/temper-be-testkit/tests/programs.rs) |
-| Layout | `temper build`'s `temper.out`: every file each backend writes, the libraries' and the runtime's, against a snapshot; `UPDATE_SNAPSHOTS=1` rewrites it | [`temper_out_layout`](../../../crates/tempest/tests/layout.rs) |
 | Real libraries | Hrefine, Chromarite, Ordable, Kelpto, and Wherewith pass their tests on all seven locally; in CI, Chromarite and Ordable on C#, Java, JS, Lua, and Python | CI's `temper test -b` steps |
 
 A missing tool skips its test with a message, unless
@@ -565,6 +569,14 @@ tests fails them, as in the backends' own tests (the C# runtime's
 nullable warnings, Kotlin's, aside). All five libraries compile
 without one (2026-11-10).
 
+With `TEMPER_JAVA_NULL_CHECKS=1`, `-b java` also runs NullAway's null
+checks in each javac, the runtime's too (`tools::nullaway_jars`; [Java
+nullness](../../contributing/README.md#java-nullness)), failing without
+its jars in Maven's local repository or javac 21.0.8 or later. Without
+it, users' builds run no checker, as on other backends; the backend's
+own tests run NullAway wherever it can, and CI requires it. The six
+libraries pass it (2026-12-03).
+
 Every command a backend's tools start goes through `temper_tmpl::tools`'s
 `output` and `program` ([`children.rs`](../../../crates/temper-tmpl/src/children.rs)):
 each runs in a process group of its own, killed when it ends, times
@@ -575,7 +587,8 @@ The OS calls for this are `temper-os`'s
 ([OS calls in one crate](07-cli.md#os-calls-in-one-crate-the-only-unsafe-code)).
 
 **Not covered:** the declared MSRV (generated crates say 1.71.1; CI
-builds them with 1.85.0); PUC Lua 5.1 (LuaJIT runs the Lua tests);
+builds them with 1.85.0, and lints them with 1.100.1's clippy too);
+PUC Lua 5.1 (LuaJIT runs the Lua tests);
 C#'s `net48` side, and Java 8; output built against published
 runtimes rather than those beside it; and `temper test -b`
 through each `tools.rs` in the backends' own test suites.

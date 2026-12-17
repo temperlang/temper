@@ -312,6 +312,8 @@ pub struct Field {
     pub public: bool,
     pub is_final: bool,
     pub volatile: bool,
+    /// Set from another class, before it's read: `@LateInit`.
+    pub late: bool,
     pub ty: String,
     pub name: String,
 }
@@ -376,6 +378,8 @@ pub struct MemberField {
     pub vis: Vis,
     pub is_static: bool,
     pub is_final: bool,
+    /// Set from another class, before it's read: `@LateInit`.
+    pub late: bool,
     pub ty: String,
     pub name: String,
     pub value: Option<Expr>,
@@ -420,6 +424,8 @@ pub struct TypeDecl {
     pub kind: TypeKind,
     /// Annotations before it, as `@SuppressWarnings("serial")`.
     pub annotations: Vec<String>,
+    /// A `@fun` interface's, `@FunctionalInterface`.
+    pub functional: bool,
     pub name: String,
     /// Its type parameters, as `<T extends Named>`, or empty.
     pub generics: String,
@@ -458,6 +464,9 @@ pub fn type_decl(t: &TypeDecl) -> String {
     for a in &t.annotations {
         let _ = writeln!(out, "{a}");
     }
+    if t.functional {
+        out.push_str("@FunctionalInterface\n");
+    }
     if t.public {
         out.push_str("public ");
     }
@@ -487,6 +496,9 @@ pub fn type_decl(t: &TypeDecl) -> String {
     }
     for f in &t.fields {
         out.push_str("    ");
+        if f.late {
+            out.push_str("@LateInit ");
+        }
         if !interface {
             out.push_str(f.vis.text());
             if f.is_static {
@@ -986,6 +998,9 @@ fn statics(out: &mut String, c: &Class, mut first: bool) -> bool {
     }
     for f in &c.fields {
         out.push_str("    ");
+        if f.late {
+            out.push_str("@LateInit ");
+        }
         if f.public {
             out.push_str("public ");
         }

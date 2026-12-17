@@ -83,7 +83,7 @@ void passesBefore(std::shared_ptr<temper_std::Test> const & test) {
   {
     int32_t actual = core::Int::add(1, 1);
     int32_t expected = 2;
-    test->assert_(actual == expected, [=]() -> core::Str { return "expected 1 + 1 == (" + std::to_string(expected) + ") not (" + std::to_string(actual) + ")"; });
+    test->assert_(actual == expected, [=]() -> core::Expected<core::Str, core::Never> { return "expected 1 + 1 == (" + std::to_string(expected) + ") not (" + std::to_string(actual) + ")"; });
   }
 }
 
@@ -98,7 +98,7 @@ void panicsReadingPastTheEnd(std::shared_ptr<temper_std::Test> const & test) {
   {
     int32_t actual = n;
     int32_t expected = -1;
-    test->assert_(actual == expected, [=]() -> core::Str { return "expected n == (" + std::to_string(expected) + ") not (" + std::to_string(actual) + ")"; });
+    test->assert_(actual == expected, [=]() -> core::Expected<core::Str, core::Never> { return "expected n == (" + std::to_string(expected) + ") not (" + std::to_string(actual) + ")"; });
   }
 }
 
@@ -107,7 +107,7 @@ void diesOutright(std::shared_ptr<temper_std::Test> const &) {
 }
 
 void failsAnAssertion(std::shared_ptr<temper_std::Test> const & test) {
-  test->assert_(core::Int::add(1, 1) == 3, []() -> core::Str { return TEMPER_STR("wrong on purpose"); });
+  test->assert_(core::Int::add(1, 1) == 3, []() -> core::Expected<core::Str, core::Never> { return TEMPER_STR("wrong on purpose"); });
 }
 
 void passesAfter(std::shared_ptr<temper_std::Test> const & test) {
@@ -118,12 +118,12 @@ void passesAfter(std::shared_ptr<temper_std::Test> const & test) {
     }
     int32_t actual = *atResult;
     int32_t expected = 2;
-    test->assert_(actual == expected, [=]() -> core::Str { return "expected at([1, 2], 1) == (" + std::to_string(expected) + ") not (" + std::to_string(actual) + ")"; });
+    test->assert_(actual == expected, [=]() -> core::Expected<core::Str, core::Never> { return "expected at([1, 2], 1) == (" + std::to_string(expected) + ") not (" + std::to_string(actual) + ")"; });
   }
 }
 
 void diesAfterFailing(std::shared_ptr<temper_std::Test> const & test) {
-  test->assert_(core::Int::add(1, 1) == 3, []() -> core::Str { return TEMPER_STR("failed before"); });
+  test->assert_(core::Int::add(1, 1) == 3, []() -> core::Expected<core::Str, core::Never> { return TEMPER_STR("failed before"); });
   core::panic();
 }
 

@@ -234,10 +234,15 @@ pub(super) fn holds_this(p: &Program, body: NodeId) -> bool {
     found
 }
 
-/// The header's structs: each declared, then each defined, a module's
-/// supertypes before what extends them.
-pub(super) fn structs(p: &Program, list: Vec<(DeclId, (String, String))>) -> String {
-    if list.is_empty() {
+/// The header's structs: each declared, then the `@fun` interfaces'
+/// aliases, which may name them, then each struct defined, a module's
+/// supertypes before what extends them, which may name the aliases.
+pub(super) fn structs(
+    p: &Program,
+    list: Vec<(DeclId, (String, String))>,
+    aliases: &[String],
+) -> String {
+    if list.is_empty() && aliases.is_empty() {
         return String::new();
     }
     let mut out = String::new();
@@ -267,6 +272,12 @@ pub(super) fn structs(p: &Program, list: Vec<(DeclId, (String, String))>) -> Str
             }
         }
         order.push(i);
+    }
+    if !aliases.is_empty() {
+        if !list.is_empty() {
+            out.push('\n');
+        }
+        out.push_str(&aliases.concat());
     }
     let mut done = Vec::new();
     let mut order = Vec::new();
@@ -340,7 +351,7 @@ impl Translator<'_> {
         let lineage = ancestors(p, decl);
         let mut inherited: Vec<(DeclId, DeclId, bool)> = Vec::new();
         for &a in &lineage {
-            let Some(&node) = self.class_nodes.get(&a) else {
+            let Some(&node) = self.whole.class_nodes.get(&a) else {
                 // Another library's: its members as its `uses` section
                 // declares them, taken as abstract, since nothing here
                 // forwards to their bodies, which C++ inherits as they are.
@@ -612,7 +623,7 @@ impl Translator<'_> {
                     for &param in p.nodes.list(params) {
                         if let Node::Param { decl: pd } = p.nodes.get(param) {
                             let mut ty = self.ty(p.decls.get(pd).ty)?;
-                            if super::indirect(&ty) {
+                            if self.indirect(&ty) {
                                 ty.push_str(" const &");
                             }
                             ps.push((ty, self.name(pd)));
@@ -621,7 +632,7 @@ impl Translator<'_> {
                     let f = tree::Function {
                         result: self.decl_result(d)?,
                         params: ps,
-                        constant: !self.mutating.contains(&name),
+                        constant: !self.whole.mutating.contains(&name),
                         ..tree::Function::default()
                     };
                     let bare = bare(p, self.names, d);
@@ -669,7 +680,7 @@ impl Translator<'_> {
                     exported: true,
                     result: ty.clone(),
                     name: format!("{class_name}::get_{name}"),
-                    constant: !self.mutating.contains(&name),
+                    constant: !self.whole.mutating.contains(&name),
                     body: vec![Stmt::Return(Some(field.clone()))],
                     ..tree::Function::default()
                 };
@@ -687,7 +698,7 @@ impl Translator<'_> {
                     param.push('_');
                 }
                 let mut param_ty = ty.clone();
-                if super::indirect(&param_ty) {
+                if self.indirect(&param_ty) {
                     param_ty.push_str(" const &");
                 }
                 let f = tree::Function {
@@ -744,7 +755,7 @@ impl Translator<'_> {
             if defs.iter().all(|e| e.1 == winner || above.contains(&e.0)) {
                 continue;
             }
-            let Some(&node) = self.class_nodes.get(&owner) else {
+            let Some(&node) = self.whole.class_nodes.get(&owner) else {
                 continue;
             };
             let (Node::Class { members, .. } | Node::Interface { members, .. }) = p.nodes.get(node)
@@ -764,7 +775,7 @@ impl Translator<'_> {
             for &param in p.nodes.list(params) {
                 if let Node::Param { decl: pd } = p.nodes.get(param) {
                     let mut ty = self.ty(p.decls.get(pd).ty)?;
-                    if super::indirect(&ty) {
+                    if self.indirect(&ty) {
                         ty.push_str(" const &");
                     }
                     let mut name = self.name(pd);
@@ -782,7 +793,7 @@ impl Translator<'_> {
                 exported: true,
                 name: format!("{class_name}::{bare}"),
                 params: ps,
-                constant: !self.mutating.contains(&k.0),
+                constant: !self.whole.mutating.contains(&k.0),
                 body: vec![match result == "void" {
                     true => Stmt::Expr(call),
                     false => Stmt::Return(Some(call)),

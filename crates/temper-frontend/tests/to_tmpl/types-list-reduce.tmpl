@@ -1,57 +1,63 @@
 tmpl 1 model 1 library reduce 0.0.0
 
-uses `temper-core`#1 0.0.0-alpha.0.0 {
-  class List#2<T#3> extends Listed#4<T#3> {}
-  interface Listed#4<T#5> {}
-  connected fn listedReduce#11<T#12, E#13 extends Error#14>(listed: Listed#4<T#12>, accumulate: fn (T#12, T#12): T#12 throws E#13): T#12 throws E#13;
-  interface Error#14 {}
-  connected fn listedReduceFrom#18<T#19, O#20, E#21 extends Error#14>(listed: Listed#4<T#19>, initial: O#20, accumulate: fn (O#20, T#19): O#20 throws E#21): O#20 throws E#21;
-  class Int32#25 {
-    connected method toString#26(radix?: Int32): String;
+uses `temper-core` 0.0.0-alpha.0.0 {
+  class List<T> extends Listed<T> {}
+  interface Listed<T~2> {}
+  fun interface Predicate<T~3, E extends Error> {
+    method apply(item: T~3): Boolean throws E;
   }
-  interface Console#27 {
-    connected method log#28(message: String): Void;
+  interface Error {}
+  connected fn listedReduce<T~4, E~2 extends Error>(listed: Listed<T~4>, accumulate: Accumulator<T~4, T~4, E~2>): T~4 throws E~2;
+  fun interface Accumulator<A, T~5, E~3 extends Error> {
+    method apply~2(accumulated: A, item: T~5): A throws E~3;
   }
-  class Boolean#37 {
-    connected method toString#38(): String;
+  connected fn listedReduceFrom<T~6, O, E~4 extends Error>(listed: Listed<T~6>, initial: O, accumulate: Accumulator<O, T~6, E~4>): O throws E~4;
+  class Int32 {
+    connected method toString(radix?: Int32): String;
   }
-  connected fn getConsole#41(name?: String): Console#27;
+  interface Console {
+    connected method log(message: String): Void;
+  }
+  class Boolean {
+    connected method toString~2(): String;
+  }
+  connected fn getConsole(name?: String): Console;
 }
 
-module reduce#0 {
-  let ~console#29: Console#27;
+module reduce {
+  let ~console: Console;
 
-  let vals#6: List#2<Int32>;
+  let vals: List<Int32>;
 
-  let sum#7: Int32;
+  let sum: Int32;
 
-  let poorReverseJoin#8: String;
+  let poorReverseJoin: String;
 
-  fn all#9<T#10>(items#30: Listed#4<T#10>, check#31: fn (T#10): Boolean): Boolean {
-    return listedReduceFrom#18<T#10, Boolean, Never<Error#14>>(items#30, true, (fn ~fn#32(result#33: Boolean, it#34: T#10): Boolean [check#31] {
-      if (result#33) {
-        return check#31(it#34);
+  fn all<T~7>(items: Listed<T~7>, check: Predicate<T~7, Never<Error>>): Boolean {
+    return listedReduceFrom<T~7, Boolean, Never<Error>>(items, true, (fn ~fn(result: Boolean, it: T~7): Boolean [check] {
+      if (result) {
+        return check(it);
       } else {
         return false;
       }
-    }): fn (Boolean, T#10): Boolean);
+    }): Accumulator<Boolean, T~7, Never<Error>>);
   }
 
   init {
-    init ~console#29 = getConsole#41(omitted);
-    init vals#6 = (list(2, 3, 4)): List#2<Int32>;
-    init sum#7 = listedReduce#11<Int32, Never<Error#14>>((upcast(vals#6)): Listed#4<Int32>, (fn ~fn#15(sum#16: Int32, n#17: Int32): Int32 {
-      return %Int32.add(sum#16, n#17);
-    }): fn (Int32, Int32): Int32);
-    init poorReverseJoin#8 = listedReduceFrom#18<Int32, String, Never<Error#14>>((upcast(vals#6)): Listed#4<Int32>, "", (fn ~fn#22(text#23: String, n#24: Int32): String {
-      return %String.cat(n#24.toString#26(omitted), text#23);
-    }): fn (String, Int32): String);
-    ~console#29.log#28(%String.cat(%String.cat(%String.cat("Reductions: ", sum#7.toString#26(omitted)), " "), poorReverseJoin#8));
-    ~console#29.log#28(%String.cat("All even: ", all#9<Int32>((upcast(vals#6)): Listed#4<Int32>, (fn ~fn#35(n#36: Int32): Boolean {
-      return %Int32.eq(%Int32.modSafe(n#36, 2), 0);
-    }): fn (Int32): Boolean).toString#38()));
-    ~console#29.log#28(%String.cat("All positive: ", all#9<Int32>((upcast(vals#6)): Listed#4<Int32>, (fn ~fn#39(n#40: Int32): Boolean {
-      return %Int32.gt(n#40, 0);
-    }): fn (Int32): Boolean).toString#38()));
+    init ~console = getConsole(omitted);
+    init vals = (list(2, 3, 4)): List<Int32>;
+    init sum = listedReduce<Int32, Never<Error>>((upcast(vals)): Listed<Int32>, (fn ~fn~2(sum~2: Int32, n: Int32): Int32 {
+      return %Int32.add(sum~2, n);
+    }): Accumulator<Int32, Int32, Never<Error>>);
+    init poorReverseJoin = listedReduceFrom<Int32, String, Never<Error>>((upcast(vals)): Listed<Int32>, "", (fn ~fn~3(text: String, n~2: Int32): String {
+      return %String.cat(n~2.toString(omitted), text);
+    }): Accumulator<String, Int32, Never<Error>>);
+    ~console.log(%String.cat(%String.cat(%String.cat("Reductions: ", sum.toString(omitted)), " "), poorReverseJoin));
+    ~console.log(%String.cat("All even: ", all<Int32>((upcast(vals)): Listed<Int32>, (fn ~fn~4(n~3: Int32): Boolean {
+      return %Int32.eq(%Int32.modSafe(n~3, 2), 0);
+    }): Predicate<Int32, Never<Error>>).toString~2()));
+    ~console.log(%String.cat("All positive: ", all<Int32>((upcast(vals)): Listed<Int32>, (fn ~fn~5(n~4: Int32): Boolean {
+      return %Int32.gt(n~4, 0);
+    }): Predicate<Int32, Never<Error>>).toString~2()));
   }
 }

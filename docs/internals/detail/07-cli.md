@@ -214,7 +214,9 @@ memory without temporary directories.
 
 **Cons:** paths are `/`-joined strings, not `Path`s, so Windows paths
 are converted at the edges
-([`slashed`](../../../crates/temper-frontend/src/project.rs)), and
+([`slashed`](../../../crates/temper-os/src/path.rs), and
+`slashed_path` for the paths the CLI, tmpl, and the backends print, so
+their output agrees), and
 `work_root` still calls `std::path::absolute` on what it's given, which
 means little for a memory layer.
 
@@ -602,9 +604,10 @@ SIGINT, SIGTERM, or SIGHUP, with Linux's parent-death signal and
 memory limit (`process`); the REPL's Ctrl-C (`interrupt`); Windows'
 console (`console`); and the history file's `openat` and `geteuid`
 (`fs`). It calls `libc` on Unix and `windows-sys` on Windows, and
-nothing on wasm. Every other crate takes the workspace's lints, which
-forbid unsafe code; `temper-wasm` denies it but for its exports'
-`no_mangle`. In `temper-os`, clippy wants one unsafe operation per
+nothing on wasm. It also says how paths print (`path`, safe code), as
+every crate prints them and it's the one they all reach. Every other
+crate takes the workspace's lints, which forbid unsafe code;
+`temper-wasm` denies it but for its exports' `no_mangle`. In `temper-os`, clippy wants one unsafe operation per
 block, each with a `// SAFETY:` comment, and signal handlers sit
 beside the code that installs them.
 [`unsafe_inventory.rs`](../../../crates/temper-os/tests/unsafe_inventory.rs)
@@ -819,13 +822,13 @@ What has to change first, found while writing this:
   `errors_fail_only_where_they_run`.
 - **`licenses`' currency**, [`licenses.rs`](../../../crates/tempest/tests/licenses.rs):
   the list against `cargo metadata`.
+- **The layout of `temper.out`**, [`layout.rs`](../../../crates/tempest/tests/layout.rs):
+  every file's path, each backend's runtime, and the package files'
+  names and versions for the functional tests, against `layout.txt`
+  (`UPDATE_SNAPSHOTS=1` rewrites it).
 - **Unsafe code**, [`unsafe_inventory.rs`](../../../crates/temper-os/tests/unsafe_inventory.rs):
   where it is, and how much, against its list; every crate but two on
   the workspace's lints.
-- **The layout**, [`layout.rs`](../../../crates/tempest/tests/layout.rs):
-  `temper.out`'s files per backend for the functional tests, against a
-  snapshot (`layout.txt`), so layout changes show in the diff;
-  `UPDATE_SNAPSHOTS=1` rewrites it.
 - **The driver**, [`dependencies.rs`](../../../crates/temper-driver/tests/dependencies.rs):
   a dependency on another library in each backend's package files;
   [`runtimes.rs`](../../../crates/temper-driver/tests/runtimes.rs): each

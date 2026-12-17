@@ -50,7 +50,7 @@ final class DiffPath {
             return this;
         }
 
-        String changeType;
+        @Nullable String changeType;
 
         public Builder changeType(String changeType) {
             this.changeType = changeType;

@@ -71,14 +71,14 @@ mod with_regex {
         cast::<Compiled>(compiled).unwrap().0.is_match(&text)
     }
 
-    /// Each match replaced by what `format` gives, as `replace_all`
-    /// would, but stopping at `format`'s first failure, which it returns
+    /// Each match replaced by what `replacer` gives, as `replace_all`
+    /// would, but stopping at `replacer`'s first failure, which it returns
     /// (RFC 164's failure parameter `E`, `Infallible` where it can't).
     pub(crate) fn compiled_replace<E>(
         _regex: &Regex,
         compiled: AnyValue,
         text: Arc<String>,
-        format: &dyn Fn(Match) -> Result<Arc<String>, E>,
+        replacer: &dyn Fn(Match) -> Result<Arc<String>, E>,
         _regex_refs: RegexRefs,
     ) -> Result<Arc<String>, E> {
         let compiled = cast::<Compiled>(compiled).unwrap().0;
@@ -88,7 +88,7 @@ mod with_regex {
             let full = captures.get(0).unwrap();
             let out = result.get_or_insert_with(|| String::with_capacity(text.len()));
             out.push_str(&text[last..full.start()]);
-            out.push_str(&format(captures_to_match(&compiled, &captures))?);
+            out.push_str(&replacer(captures_to_match(&compiled, &captures))?);
             last = full.end();
         }
         Ok(match result {
@@ -158,7 +158,7 @@ mod without_regex {
         _regex: &Regex,
         compiled: AnyValue,
         text: Arc<String>,
-        format: &dyn Fn(Match) -> Result<Arc<String>, E>,
+        replacer: &dyn Fn(Match) -> Result<Arc<String>, E>,
         _regex_refs: RegexRefs,
     ) -> Result<Arc<String>, E> {
         panic!()

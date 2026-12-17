@@ -20,7 +20,7 @@ public final class MapGlobal {
     static final Map<Integer, String> messages;
     static final Map<String, List<Boolean>> eightColors;
 
-    static <K, V> List<K> listKeys(Map<K, V> mapped) {
+    static <K, V extends @Nullable Object> List<K> listKeys(Map<K, V> mapped) {
         return Core.listMapObjToObj(Core.mappedToList(mapped), entry -> entry.getKey());
     }
 
@@ -51,7 +51,7 @@ public final class MapGlobal {
 
     static void printMapBuilder(String name, Map<String, String> map) {
         console.log("--- " + name + " ---");
-        Core.mappedForEach(map, (key, value) -> console.log(key + " = " + value));
+        Core.mappedForEach(Core.mappedToMap(map), (key, value) -> console.log(key + " = " + value));
     }
 
     static {
@@ -67,7 +67,7 @@ public final class MapGlobal {
             t = "Found";
         }
         console.log("Fallback: " + t);
-        @Nullable String subject = messages.getOrDefault(302, null);
+        @Nullable String subject = messages.get(302);
         console.log("Or null: " + (subject == null ? "none" : subject));
         console.log("Codes: " + Core.listJoinInt(listKeys(messages), " ", it -> Integer.toString(it)));
         console.log("Again: " + Core.listJoinInt(List.copyOf(messages.keySet()), " ", it -> Integer.toString(it)));
@@ -104,7 +104,7 @@ public final class MapGlobal {
             Core.mapBuilderRemove(builder2, "Belize");
             t3 = "removed";
         } catch (MissingKey e) {
-            t3 = e.getMessage();
+            t3 = Core.errorMessage(e);
         }
         console.log(t3);
         Map<String, List<String>> neighbors = Core.mappedToMap(builder2);
@@ -113,7 +113,7 @@ public final class MapGlobal {
         try {
             t4 = lookUp(302);
         } catch (MissingKey e2) {
-            t4 = e2.getMessage();
+            t4 = Core.errorMessage(e2);
         }
         console.log(t4);
         Map<String, Integer> fromBuilder = new LinkedHashMap<>();
@@ -151,7 +151,7 @@ public final class MapGlobal {
                 console.log("getOr(\"" + color + "\") found " + got + " but wanted " + want);
             }
         };
-        Core.mappedForEach(eightColors, fn9);
+        Core.mappedForEach(Core.mappedToMap(eightColors), fn9);
         Map<String, String> map = Core.mapConstructor(List.<Entry<String, String>>of(new SimpleImmutableEntry<String, String>("key", "value"), new SimpleImmutableEntry<String, String>("other key", "other value")));
         printMap("map", map);
         Map<String, String> builder = new LinkedHashMap<>(map);

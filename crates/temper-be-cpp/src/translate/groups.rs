@@ -34,6 +34,9 @@ pub(crate) struct GroupHere {
     pub captures: Vec<DeclId>,
     pub var: String,
     pub top: bool,
+    /// The field holding the method's instance, `self`, where its
+    /// functions use it: the local's own name.
+    pub this_field: Option<String>,
 }
 
 impl Translator<'_> {
@@ -70,11 +73,24 @@ impl Translator<'_> {
             };
             fields.push((ty, self.name(c)));
         }
+        // The method's instance, if its functions use it: a field of the
+        // `shared_ptr` local that holds it, of the same name, which their
+        // bodies then read as the method's do.
+        let uses_this = (group.lets.iter()).any(|&l| functions::uses_this(p, l));
+        let this_field = match (uses_this, &self.this_expr, &self.this_ty) {
+            (false, ..) => None,
+            (true, Some(Expr::Name(name)), Some(ty)) => {
+                fields.push((ty.clone(), name.clone()));
+                Some(name.clone())
+            }
+            (true, ..) => return not_yet("`this` in a group of local functions here"),
+        };
         let saved = self.group.replace(GroupHere {
             members: group.members.clone(),
             captures: group.captures.clone(),
             var: var.clone(),
             top: true,
+            this_field,
         });
         let methods = (|| -> R<Vec<GroupMethod>> {
             let mut methods = Vec::new();
@@ -89,14 +105,11 @@ impl Translator<'_> {
                 let Node::FunctionLiteral { decl, params, body } = p.nodes.get(init) else {
                     unreachable!()
                 };
-                if functions::uses_this(p, body) {
-                    return not_yet("`this` in a group of local functions");
-                }
                 if !p.decls.type_params(decl).is_empty() {
                     return not_yet("a generic local function in a group");
                 }
                 let ty = p.nodes.ty(init);
-                let (params, result, body) = self.literal_parts(decl, params, body, ty)?;
+                let (params, result, body) = self.literal_parts(decl, params, body, Some(ty))?;
                 methods.push(GroupMethod {
                     result,
                     name: self.name(local),
@@ -162,14 +175,17 @@ impl Translator<'_> {
             args.push(Expr::name(format!("a{i}")));
         }
         let call = Expr::name(format!("{var}.{}", self.name(member))).call(args);
-        let body = match sig.pass == TypeId::VOID {
+        // An `Expected`, as its method returns, where its type's does
+        // (`declared_errors::value_error`).
+        let fail = temper_tmpl::declared_errors::value_error(p, p.decls.get(member).ty);
+        let body = match sig.pass == TypeId::VOID && fail.is_none() {
             true => Stmt::Expr(call),
             false => Stmt::Return(Some(call)),
         };
         Ok(Expr::Lambda {
             captures: captures.to_string(),
             params,
-            result: self.ty(sig.pass)?,
+            result: self.result_type(sig.pass, fail)?,
             body: vec![body],
         })
     }

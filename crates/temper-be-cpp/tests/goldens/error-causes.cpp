@@ -71,6 +71,7 @@ temper::core::Expected<int32_t, std::shared_ptr<Retry>> retried(temper::core::St
 // init.cpp
 #include <error-causes/init.hpp>
 
+#include <temper-core/base_types.hpp>
 #include <temper-core/list.hpp>
 #include <temper-core/module_init.hpp>
 #include <temper-core/casting.hpp>
@@ -392,8 +393,8 @@ static core::Expected<int32_t, std::shared_ptr<ErrorCausesError>> literal() {
   }
 }
 
-static std::shared_ptr<core::SafeGenerator<int32_t>> made(std::function<std::shared_ptr<core::SafeGenerator<int32_t>>()> const & make_) {
-  return make_();
+static std::shared_ptr<core::SafeGenerator<int32_t>> made(std::function<core::Expected<std::shared_ptr<core::SafeGenerator<int32_t>>, core::Never>()> const & make_) {
+  return *make_();
 }
 
 void global_init_init() {
@@ -472,7 +473,7 @@ void global_init_init() {
       std::shared_ptr<ErrorCausesError> e13 = literalResult.error();
       error_causes::report(TEMPER_STR("literal"), core::to_base<core::Failure>(e13));
     }
-    auto fn = []() -> std::shared_ptr<core::SafeGenerator<int32_t>> {
+    auto fn = []() -> core::Expected<std::shared_ptr<core::SafeGenerator<int32_t>>, core::Never> {
       std::shared_ptr<int32_t> caseIndex = std::make_shared<int32_t>(0);
       std::shared_ptr<std::shared_ptr<Second>> e15 = std::make_shared<std::shared_ptr<Second>>(nullptr);
       std::shared_ptr<std::shared_ptr<First>> e14 = std::make_shared<std::shared_ptr<First>>(nullptr);

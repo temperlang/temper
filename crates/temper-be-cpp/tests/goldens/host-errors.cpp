@@ -183,7 +183,7 @@ static core::Expected<core::Str, std::shared_ptr<Oops>> replaced(int32_t i) {
   if (!atResult.has_value()) {
     return core::unexpected(atResult.error());
   }
-  return *temper_std::CodePoints::make(TEMPER_STR("b"))->compiled()->replace<core::Never>(TEMPER_STR("abc"), [=](std::shared_ptr<temper_std::Match>) -> core::Str { return core::List::get<core::Str>(core::List::make<core::Str>(TEMPER_STR("x")), i); });
+  return *temper_std::CodePoints::make(TEMPER_STR("b"))->compiled()->replace<core::Never>(TEMPER_STR("abc"), [=](std::shared_ptr<temper_std::Match>) -> core::Expected<core::Str, core::Never> { return core::List::get<core::Str>(core::List::make<core::Str>(TEMPER_STR("x")), i); });
 }
 
 static core::Expected<int32_t, std::shared_ptr<Oops>> divided(int32_t n) {
@@ -217,8 +217,8 @@ std::shared_ptr<Circle> Circle::make() {
   return self;
 }
 
-static std::shared_ptr<core::Generator<int32_t>> generated(std::function<std::shared_ptr<core::Generator<int32_t>>()> const & make_) {
-  return make_();
+static std::shared_ptr<core::Generator<int32_t>> generated(std::function<core::Expected<std::shared_ptr<core::Generator<int32_t>>, core::Never>()> const & make_) {
+  return *make_();
 }
 #endif  // TEMPER_TESTS
 
@@ -245,7 +245,7 @@ void listRead(std::shared_ptr<temper_std::Test> const & test) {
   } else {
     r = -1;
   }
-  test->assert_(r != -1, []() -> core::Str { return TEMPER_STR("caught"); });
+  test->assert_(r != -1, []() -> core::Expected<core::Str, core::Never> { return TEMPER_STR("caught"); });
 }
 
 void listReadAtTheEnd(std::shared_ptr<temper_std::Test> const & test) {
@@ -257,7 +257,7 @@ void listReadAtTheEnd(std::shared_ptr<temper_std::Test> const & test) {
   } else {
     r = -1;
   }
-  test->assert_(r != -1, []() -> core::Str { return TEMPER_STR("caught"); });
+  test->assert_(r != -1, []() -> core::Expected<core::Str, core::Never> { return TEMPER_STR("caught"); });
 }
 
 void negativeIndex(std::shared_ptr<temper_std::Test> const & test) {
@@ -268,7 +268,7 @@ void negativeIndex(std::shared_ptr<temper_std::Test> const & test) {
   } else {
     r = -1;
   }
-  test->assert_(r != -1, []() -> core::Str { return TEMPER_STR("caught"); });
+  test->assert_(r != -1, []() -> core::Expected<core::Str, core::Never> { return TEMPER_STR("caught"); });
 }
 
 void set(std::shared_ptr<temper_std::Test> const & test) {
@@ -279,7 +279,7 @@ void set(std::shared_ptr<temper_std::Test> const & test) {
   } else {
     r = -1;
   }
-  test->assert_(r != -1, []() -> core::Str { return TEMPER_STR("caught"); });
+  test->assert_(r != -1, []() -> core::Expected<core::Str, core::Never> { return TEMPER_STR("caught"); });
 }
 
 void setAtTheEnd(std::shared_ptr<temper_std::Test> const & test) {
@@ -291,7 +291,7 @@ void setAtTheEnd(std::shared_ptr<temper_std::Test> const & test) {
   } else {
     r = -1;
   }
-  test->assert_(r != -1, []() -> core::Str { return TEMPER_STR("caught"); });
+  test->assert_(r != -1, []() -> core::Expected<core::Str, core::Never> { return TEMPER_STR("caught"); });
 }
 
 void insert2(std::shared_ptr<temper_std::Test> const & test) {
@@ -302,7 +302,7 @@ void insert2(std::shared_ptr<temper_std::Test> const & test) {
   } else {
     r = -1;
   }
-  test->assert_(r != -1, []() -> core::Str { return TEMPER_STR("caught"); });
+  test->assert_(r != -1, []() -> core::Expected<core::Str, core::Never> { return TEMPER_STR("caught"); });
 }
 
 void insertPastTheEnd(std::shared_ptr<temper_std::Test> const & test) {
@@ -314,7 +314,7 @@ void insertPastTheEnd(std::shared_ptr<temper_std::Test> const & test) {
   } else {
     r = -1;
   }
-  test->assert_(r != -1, []() -> core::Str { return TEMPER_STR("caught"); });
+  test->assert_(r != -1, []() -> core::Expected<core::Str, core::Never> { return TEMPER_STR("caught"); });
 }
 
 void insertAtTheEndAppends(std::shared_ptr<temper_std::Test> const & test) {
@@ -326,7 +326,7 @@ void insertAtTheEndAppends(std::shared_ptr<temper_std::Test> const & test) {
   } else {
     n = -1;
   }
-  test->assert_(n == 2 && core::List::get<int32_t>(lb, 1) == 2, []() -> core::Str { return TEMPER_STR("didn't append"); });
+  test->assert_(n == 2 && core::List::get<int32_t>(lb, 1) == 2, []() -> core::Expected<core::Str, core::Never> { return TEMPER_STR("didn't append"); });
 }
 
 void removeLast2(std::shared_ptr<temper_std::Test> const & test) {
@@ -337,7 +337,7 @@ void removeLast2(std::shared_ptr<temper_std::Test> const & test) {
   } else {
     r = -1;
   }
-  test->assert_(r != -1, []() -> core::Str { return TEMPER_STR("caught"); });
+  test->assert_(r != -1, []() -> core::Expected<core::Str, core::Never> { return TEMPER_STR("caught"); });
 }
 
 void removeFirst2(std::shared_ptr<temper_std::Test> const & test) {
@@ -348,7 +348,7 @@ void removeFirst2(std::shared_ptr<temper_std::Test> const & test) {
   } else {
     r = -1;
   }
-  test->assert_(r != -1, []() -> core::Str { return TEMPER_STR("caught"); });
+  test->assert_(r != -1, []() -> core::Expected<core::Str, core::Never> { return TEMPER_STR("caught"); });
 }
 
 void reduce(std::shared_ptr<temper_std::Test> const & test) {
@@ -359,7 +359,7 @@ void reduce(std::shared_ptr<temper_std::Test> const & test) {
   } else {
     r = -1;
   }
-  test->assert_(r != -1, []() -> core::Str { return TEMPER_STR("caught"); });
+  test->assert_(r != -1, []() -> core::Expected<core::Str, core::Never> { return TEMPER_STR("caught"); });
 }
 
 void stringRead(std::shared_ptr<temper_std::Test> const & test) {
@@ -370,7 +370,7 @@ void stringRead(std::shared_ptr<temper_std::Test> const & test) {
   } else {
     r = -1;
   }
-  test->assert_(r != -1, []() -> core::Str { return TEMPER_STR("caught"); });
+  test->assert_(r != -1, []() -> core::Expected<core::Str, core::Never> { return TEMPER_STR("caught"); });
 }
 
 void replaceCallback(std::shared_ptr<temper_std::Test> const & test) {
@@ -381,7 +381,7 @@ void replaceCallback(std::shared_ptr<temper_std::Test> const & test) {
   } else {
     r = core::Str();
   }
-  test->assert_(r != core::Str(), []() -> core::Str { return TEMPER_STR("caught"); });
+  test->assert_(r != core::Str(), []() -> core::Expected<core::Str, core::Never> { return TEMPER_STR("caught"); });
 }
 
 void divisionByZero(std::shared_ptr<temper_std::Test> const & test) {
@@ -392,7 +392,7 @@ void divisionByZero(std::shared_ptr<temper_std::Test> const & test) {
   } else {
     r = -1;
   }
-  test->assert_(r != -1, []() -> core::Str { return TEMPER_STR("caught"); });
+  test->assert_(r != -1, []() -> core::Expected<core::Str, core::Never> { return TEMPER_STR("caught"); });
 }
 
 void divisionByZeroInAGenericCall(std::shared_ptr<temper_std::Test> const & test) {
@@ -414,7 +414,7 @@ void divisionByZeroInAGenericCall(std::shared_ptr<temper_std::Test> const & test
   } else {
     d = core::List::make<int32_t>(-1);
   }
-  test->assert_(core::List::get<int32_t>(d, 0) != -1, []() -> core::Str { return TEMPER_STR("caught"); });
+  test->assert_(core::List::get<int32_t>(d, 0) != -1, []() -> core::Expected<core::Str, core::Never> { return TEMPER_STR("caught"); });
 }
 
 void remainderByZero(std::shared_ptr<temper_std::Test> const & test) {
@@ -427,7 +427,7 @@ void remainderByZero(std::shared_ptr<temper_std::Test> const & test) {
     core::Console::log(temper_globals::console.value, "caught " + e->get_message());
     r = -1;
   }
-  test->assert_(r != -1, []() -> core::Str { return TEMPER_STR("caught"); });
+  test->assert_(r != -1, []() -> core::Expected<core::Str, core::Never> { return TEMPER_STR("caught"); });
 }
 
 void failedCast(std::shared_ptr<temper_std::Test> const & test) {
@@ -453,11 +453,11 @@ void failedCast(std::shared_ptr<temper_std::Test> const & test) {
     core::Console::log(temper_globals::console.value, "caught " + e->get_message());
     total = -1;
   }
-  test->assert_(total != -1, []() -> core::Str { return TEMPER_STR("caught"); });
+  test->assert_(total != -1, []() -> core::Expected<core::Str, core::Never> { return TEMPER_STR("caught"); });
 }
 
 void generatorStep(std::shared_ptr<temper_std::Test> const & test) {
-  auto fn = []() -> std::shared_ptr<core::Generator<int32_t>> {
+  auto fn = []() -> core::Expected<std::shared_ptr<core::Generator<int32_t>>, core::Never> {
     std::shared_ptr<int32_t> caseIndex = std::make_shared<int32_t>(0);
     std::shared_ptr<std::shared_ptr<std::vector<int32_t>>> ls = std::make_shared<std::shared_ptr<std::vector<int32_t>>>(nullptr);
     std::shared_ptr<std::shared_ptr<Oops>> caught = std::make_shared<std::shared_ptr<Oops>>(nullptr);
@@ -523,7 +523,7 @@ void generatorStep(std::shared_ptr<temper_std::Test> const & test) {
     core::Console::log(temper_globals::console.value, "caught " + e->get_message());
     r = nullptr;
   }
-  test->assert_(r != nullptr, []() -> core::Str { return TEMPER_STR("caught"); });
+  test->assert_(r != nullptr, []() -> core::Expected<core::Str, core::Never> { return TEMPER_STR("caught"); });
 }
 
 }  // namespace host_errors

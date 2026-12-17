@@ -1,6 +1,9 @@
 use std::sync::{Arc, OnceLock};
 
 #[cfg(test)]
+use std::convert::Infallible;
+
+#[cfg(test)]
 use std::sync::RwLock;
 
 #[cfg(test)]
@@ -99,9 +102,9 @@ pub(crate) fn counted(texts: impl temper_core::ToList<Arc<String>>) -> Arc<Strin
 
 #[cfg(test)]
 pub(crate) fn generated(
-    make: Arc<dyn Fn() -> temper_core::Generator<i32> + Send + Sync>,
+    make: Arc<dyn Fn() -> Result<temper_core::Generator<i32>, Infallible> + Send + Sync>,
 ) -> temper_core::Generator<i32> {
-    make()
+    temper_core::into_ok(make())
 }
 
 #[cfg(test)]
@@ -109,7 +112,7 @@ pub(crate) fn steps(host: bool) -> temper_core::Generator<i32> {
     generated(Arc::new(move || {
         let case_index: Arc<RwLock<i32>> = Arc::new(RwLock::new(0));
         let caught: Arc<RwLock<Option<Oops>>> = Arc::new(RwLock::new(None));
-        temper_core::Generator::from_fn({
+        Ok(temper_core::Generator::from_fn({
             let caught = caught.clone();
             let case_index = case_index.clone();
             Arc::new(move |_generator: temper_core::Generator<i32>| loop {
@@ -158,7 +161,7 @@ pub(crate) fn steps(host: bool) -> temper_core::Generator<i32> {
                     }
                 }
             })
-        })
+        }))
     }))
 }
 
@@ -203,7 +206,7 @@ mod tests {
                     let r = super::host_fails(1).unwrap_or(-1);
                     test.assert(
                         r != -1,
-                        Arc::new(move || Arc::new("expected r != -1".to_string())),
+                        Arc::new(move || Ok(Arc::new("expected r != -1".to_string()))),
                     );
                 })
             },
@@ -216,7 +219,7 @@ mod tests {
                     let r = super::host_fails(2).unwrap_or(-1);
                     test.assert(
                         r != -1,
-                        Arc::new(move || Arc::new("expected r != -1".to_string())),
+                        Arc::new(move || Ok(Arc::new("expected r != -1".to_string()))),
                     );
                 })
             },
@@ -229,7 +232,7 @@ mod tests {
                     let r = super::host_fails(3).unwrap_or(-1);
                     test.assert(
                         r != -1,
-                        Arc::new(move || Arc::new("expected r != -1".to_string())),
+                        Arc::new(move || Ok(Arc::new("expected r != -1".to_string()))),
                     );
                 })
             },
@@ -264,7 +267,10 @@ mod tests {
         let test = temper_std::testing::Test::new();
         let work = temper_core::TestWork::begin(crate::support::config().runner());
         let h = super::specific(Arc::new(move || super::host_fails(1)));
-        test.assert(h != -1, Arc::new(move || Arc::new("caught".to_string())));
+        test.assert(
+            h != -1,
+            Arc::new(move || Ok(Arc::new("caught".to_string()))),
+        );
         work.finish();
         test.soft_fail_to_hard();
         Ok(())
@@ -277,7 +283,10 @@ mod tests {
         let test = temper_std::testing::Test::new();
         let work = temper_core::TestWork::begin(crate::support::config().runner());
         let v = super::parsed("1").unwrap_or(-1);
-        test.assert(v != -1, Arc::new(move || Arc::new("caught".to_string())));
+        test.assert(
+            v != -1,
+            Arc::new(move || Ok(Arc::new("caught".to_string()))),
+        );
         work.finish();
         test.soft_fail_to_hard();
         Ok(())
@@ -298,7 +307,10 @@ mod tests {
             println!("caught {}", e.message());
             -1
         });
-        test.assert(j != -1, Arc::new(move || Arc::new("caught".to_string())));
+        test.assert(
+            j != -1,
+            Arc::new(move || Ok(Arc::new("caught".to_string()))),
+        );
         work.finish();
         test.soft_fail_to_hard();
         Ok(())
@@ -327,7 +339,7 @@ mod tests {
         ));
         test.assert(all.as_str() == "[0,1] [] []", {
             let all = all.clone();
-            Arc::new(move || all.clone())
+            Arc::new(move || Ok(all.clone()))
         });
         let h: temper_core::List<i32> =
             temper_core::listed::try_map::<_, _, Arc<dyn temper_core::Failure>>(
@@ -339,7 +351,7 @@ mod tests {
             .unwrap_or_else(|_| Arc::new(vec![-1]));
         test.assert(
             temper_core::ListedTrait::get(&h, 0) != -1,
-            Arc::new(move || Arc::new("caught".to_string())),
+            Arc::new(move || Ok(Arc::new("caught".to_string()))),
         );
         work.finish();
         test.soft_fail_to_hard();
@@ -356,12 +368,12 @@ mod tests {
         let want = Arc::new("broken generator, caused by an Oops: true".to_string());
         test.assert(ours == want, {
             let ours = ours.clone();
-            Arc::new(move || ours.clone())
+            Arc::new(move || Ok(ours.clone()))
         });
         let theirs = super::stepped(super::steps(true));
         test.assert(theirs.as_str() == "", {
             let theirs = theirs.clone();
-            Arc::new(move || Arc::new(format!("caught: {theirs}")))
+            Arc::new(move || Ok(Arc::new(format!("caught: {theirs}"))))
         });
         work.finish();
         test.soft_fail_to_hard();

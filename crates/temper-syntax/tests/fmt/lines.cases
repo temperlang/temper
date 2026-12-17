@@ -230,7 +230,7 @@ let f(x: Int
 class C<T extends
     Foo> {}
 let g(
-  cb: fn (Int): Int =
+  cb: Mapper<Int, Int> =
           fn (x: Int): Int { x },
 ): Int {
   1
@@ -243,7 +243,7 @@ let f(x: Int
 class C<T extends
   Foo> {}
 let g(
-  cb: fn (Int): Int =
+  cb: Mapper<Int, Int> =
     fn (x: Int): Int { x },
 ): Int {
   1

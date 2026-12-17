@@ -1,7 +1,6 @@
 // init.hpp
 #pragma once
 
-#include <temper-core/any_value.hpp>
 #include <temper-core/nullable_param.hpp>
 #include <temper-core/str.hpp>
 #include <temper-core/expected.hpp>
@@ -26,11 +25,12 @@ struct SignError;
 struct EmptyText;
 struct BadSign;
 struct ConfigError;
-struct Step;
-struct Stepper;
 struct Retry;
 struct Range;
 struct Wrapped;
+
+using Step = std::function<int32_t(int32_t x)>;
+using Stepper = std::function<int32_t(Step f)>;
 
 struct DeclaredErrorsError : public virtual temper::core::Failure {};
 
@@ -74,14 +74,6 @@ struct ConfigError : public virtual DeclaredErrorsError {
   static std::shared_ptr<ConfigError> make(temper::core::Str const & setting);
   temper::core::Str get_message() const override;
   temper::core::Str get_setting() const;
-};
-
-struct Step : public virtual temper::core::AnyValueBase {
-  virtual int32_t apply(int32_t x) const = 0;
-};
-
-struct Stepper : public virtual temper::core::AnyValueBase {
-  virtual int32_t apply(std::function<int32_t(int32_t)> const & f) const = 0;
 };
 
 struct Retry : public virtual DeclaredErrorsError {
@@ -353,15 +345,15 @@ static core::Expected<int32_t, std::shared_ptr<ConfigError>> setting(core::Str c
   }
 }
 
-static core::Expected<std::function<int32_t(std::function<int32_t(int32_t)>)>, std::shared_ptr<NotFound>> stepper(core::Str const & key) {
+static core::Expected<Stepper, std::shared_ptr<NotFound>> stepper(core::Str const & key) {
   auto lookupResult = declared_errors::lookup(key);
   if (!lookupResult.has_value()) {
     return core::unexpected(lookupResult.error());
   }
-  return [](std::function<int32_t(int32_t)> f) -> int32_t { return f(10); };
+  return [](Step f) -> int32_t { return f(10); };
 }
 
-static int32_t once(std::function<int32_t(int32_t)> const & f) {
+static int32_t once(Step const & f) {
   return f(1);
 }
 
@@ -618,7 +610,7 @@ void global_init_init() {
       first = -1;
     }
     core::Console::log(temper_globals::console.value, std::to_string(port) + " " + std::to_string(first));
-    std::function<int32_t(std::function<int32_t(int32_t)>)> value2;
+    Stepper value2;
     auto stepperResult = declared_errors::stepper(TEMPER_STR("z"));
     if (stepperResult.has_value()) {
       value2 = *stepperResult;
@@ -626,7 +618,7 @@ void global_init_init() {
       value2 = once;
     }
     int32_t called = value2([](int32_t x) -> int32_t { return core::Int::add(x, 1); });
-    std::function<int32_t(std::function<int32_t(int32_t)>)> value3;
+    Stepper value3;
     auto stepperResult2 = declared_errors::stepper(TEMPER_STR("a"));
     if (stepperResult2.has_value()) {
       value3 = *stepperResult2;

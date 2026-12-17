@@ -4,7 +4,7 @@
 
 Tests a yielding function.
 
-    let f(body: fn (): SafeGenerator<Empty>): Void {
+    let f(body: Supplier<SafeGenerator<Empty>>): Void {
       let generator = body();
       console.log("f0");
       generator.nextSafe();

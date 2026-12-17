@@ -215,8 +215,8 @@ static core::Expected<int32_t, std::shared_ptr<TooBig>> checked(int32_t n) {
   return n;
 }
 
-static std::shared_ptr<core::Generator<int32_t>> generated(std::function<std::shared_ptr<core::Generator<int32_t>>()> const & make_) {
-  return make_();
+static std::shared_ptr<core::Generator<int32_t>> generated(std::function<core::Expected<std::shared_ptr<core::Generator<int32_t>>, core::Never>()> const & make_) {
+  return *make_();
 }
 
 static std::shared_ptr<core::Promise<int32_t>> resolved(int32_t n) {
@@ -239,7 +239,7 @@ void global_init_init() {
     int32_t int32 = error_jumps::found(TEMPER_STR("x"));
     core::Console::log(temper_globals::console.value, std::to_string(int32) + " " + std::to_string(error_jumps::found(TEMPER_STR("a"))));
     core::Console::log(temper_globals::console.value, error_jumps::skim(core::List::make<core::Str>(TEMPER_STR("a"), TEMPER_STR("z"), TEMPER_STR("y"), TEMPER_STR("skip"), TEMPER_STR("b"), TEMPER_STR("stop"), TEMPER_STR("c"))));
-    auto fn = []() -> std::shared_ptr<core::Generator<int32_t>> {
+    auto fn = []() -> core::Expected<std::shared_ptr<core::Generator<int32_t>>, core::Never> {
       std::shared_ptr<int32_t> caseIndex = std::make_shared<int32_t>(0);
       std::shared_ptr<int32_t> i = std::make_shared<int32_t>(0);
       std::shared_ptr<std::shared_ptr<TooBig>> e = std::make_shared<std::shared_ptr<TooBig>>(nullptr);
@@ -314,7 +314,7 @@ void global_init_init() {
       }
     }
     core::Console::log(temper_globals::console.value, core::List::join(taken, TEMPER_STR(" "), [](core::Str s) -> core::Str { return s; }));
-    auto fn3 = []() -> std::shared_ptr<core::Generator<int32_t>> {
+    auto fn3 = []() -> core::Expected<std::shared_ptr<core::Generator<int32_t>>, core::Never> {
       std::shared_ptr<int32_t> caseIndex = std::make_shared<int32_t>(0);
       std::shared_ptr<std::shared_ptr<TooBig>> caught2 = std::make_shared<std::shared_ptr<TooBig>>(nullptr);
       std::shared_ptr<std::shared_ptr<TooBig>> e2 = std::make_shared<std::shared_ptr<TooBig>>(nullptr);
@@ -420,7 +420,7 @@ void global_init_init() {
       }
     }
     core::Console::log(temper_globals::console.value, core::List::join(got, TEMPER_STR(" "), [](core::Str s) -> core::Str { return s; }));
-    auto fn5 = []() -> std::shared_ptr<core::Generator<int32_t>> {
+    auto fn5 = []() -> core::Expected<std::shared_ptr<core::Generator<int32_t>>, core::Never> {
       std::shared_ptr<int32_t> caseIndex = std::make_shared<int32_t>(0);
       std::shared_ptr<int32_t> i = std::make_shared<int32_t>(0);
       std::shared_ptr<int32_t> v = std::make_shared<int32_t>(0);

@@ -44,7 +44,6 @@ pub(crate) fn init() -> temper_core::Result<()> {
                 while i < length {
                     let t = temper_core::ListedTrait::get(&list, i);
                     i = i.wrapping_add(1);
-                    let s: i32;
                     let mut caught: Option<SignError> = None;
                     let mut held: Option<i32> = None;
                     if let Err(failure) = (|| {
@@ -53,13 +52,13 @@ pub(crate) fn init() -> temper_core::Result<()> {
                     })() {
                         caught = Some(failure.clone());
                     }
-                    if let Some(held) = held {
-                        s = held;
+                    let s = if let Some(held) = held {
+                        held
                     } else {
                         let e3 = caught.clone().unwrap();
                         println!("{}", describe(e3.clone()));
                         continue;
-                    }
+                    };
                     println!("{s}");
                 }
             }
@@ -464,7 +463,6 @@ pub(crate) fn sum(a: impl ToArcString, b: impl ToArcString) -> Result<i32, NotFo
 pub(crate) fn shown(a: impl ToArcString, b: impl ToArcString) -> Arc<String> {
     let a = a.to_arc_string();
     let b = b.to_arc_string();
-    let total: i32;
     let mut caught: Option<NotFound> = None;
     let mut held: Option<i32> = None;
     if let Err(failure) = (|| {
@@ -473,12 +471,12 @@ pub(crate) fn shown(a: impl ToArcString, b: impl ToArcString) -> Arc<String> {
     })() {
         caught = Some(failure.clone());
     }
-    if let Some(held) = held {
-        total = held;
+    let total = if let Some(held) = held {
+        held
     } else {
         let e = caught.clone().unwrap();
         return Arc::new(format!("no {}", e.0.key));
-    }
+    };
     Arc::new(total.to_string())
 }
 
@@ -521,7 +519,6 @@ temper_core::impl_any_value_trait!(Unready, []);
 
 pub(crate) fn made(key: impl ToArcString) -> Arc<String> {
     let key = key.to_arc_string();
-    let l: Lookups;
     let mut caught: Option<NotFound> = None;
     let mut held: Option<Lookups> = None;
     if let Err(failure) = (|| {
@@ -530,12 +527,12 @@ pub(crate) fn made(key: impl ToArcString) -> Arc<String> {
     })() {
         caught = Some(failure.clone());
     }
-    if let Some(held) = &held {
-        l = held.clone();
+    let l = if let Some(held) = &held {
+        held.clone()
     } else {
         let e = caught.clone().unwrap();
         return Arc::new(format!("no {}", e.0.key));
-    }
+    };
     Arc::new(format!("{} {}", l.0.first, l.0.second))
 }
 
@@ -668,17 +665,19 @@ pub(crate) fn setting(name: impl ToArcString) -> Result<i32, ConfigError> {
     })
 }
 
-pub(crate) fn stepper(
-    key: impl ToArcString,
-) -> Result<Arc<dyn Fn(Arc<dyn Fn(i32) -> i32 + Send + Sync>) -> i32 + Send + Sync>, NotFound> {
+/// Parameters: `x`.
+pub(crate) type Step = Arc<dyn Fn(i32) -> i32 + Send + Sync>;
+
+/// Parameters: `f`.
+pub(crate) type Stepper = Arc<dyn Fn(Step) -> i32 + Send + Sync>;
+
+pub(crate) fn stepper(key: impl ToArcString) -> Result<Stepper, NotFound> {
     let key = key.to_arc_string();
     lookup(key.clone())?;
-    Ok(Arc::new(move |f: Arc<dyn Fn(i32) -> i32 + Send + Sync>| {
-        f(10)
-    }))
+    Ok(Arc::new(move |f: Step| f(10)))
 }
 
-pub(crate) fn once(f: Arc<dyn Fn(i32) -> i32 + Send + Sync>) -> i32 {
+pub(crate) fn once(f: Step) -> i32 {
     f(1)
 }
 

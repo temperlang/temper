@@ -6,6 +6,8 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
+import java.util.function.BiFunction;
+import java.util.function.ToIntFunction;
 import java.util.logging.Logger;
 import temper.core.Core;
 import temper.core.Core.Console;
@@ -18,24 +20,45 @@ public final class GenericsGlobal {
     static final Console console;
     static final Map<String, Integer> tally;
 
-    static <S, T> T tagged(T x) {
+    static <S extends Scene, T extends @Nullable Object> T tagged(T x) {
         return x;
     }
 
-    static <T> int countOf(int n) {
+    static <T extends @Nullable Object> int countOf(int n) {
         List<T> b = new ArrayList<>();
         return b.size() + n;
     }
 
-    static <S extends Scene, T> T relayed(T x) {
+    static <S extends Scene, T extends @Nullable Object> T relayed(T x) {
         return tagged(x);
+    }
+
+    static <A extends @Nullable Object, B extends @Nullable Object> Entry<A, List<B>> halfPair(A a) {
+        return new SimpleImmutableEntry<A, List<B>>(a, Core.<B>listOf());
+    }
+
+    static <T extends @Nullable Object> @Nullable T opt(@Nullable T x) {
+        return x;
+    }
+
+    static <T extends @Nullable Object> int scaled(T x, ToIntFunction<T> f, @Nullable Integer scale) {
+        int scale2 = scale != null ? scale : 1;
+        return f.applyAsInt(x) * scale2;
+    }
+
+    static <T extends @Nullable Object> int scaled(T x, ToIntFunction<T> f) {
+        return GenericsGlobal.<T>scaled(x, f, null);
+    }
+
+    static <A extends @Nullable Object, B extends @Nullable Object> String joined(A a, B b, BiFunction<A, B, String> f) {
+        return f.apply(a, b);
     }
 
     static boolean noneIn(int length) {
         return length == 0;
     }
 
-    public static <T> T first(List<T> items, T fallback) {
+    public static <T extends @Nullable Object> T first(List<T> items, T fallback) {
         if (noneIn(items.size())) {
             return fallback;
         } else {
@@ -43,7 +66,7 @@ public final class GenericsGlobal {
         }
     }
 
-    static <T> T held(Holder<T> h) {
+    static <T extends @Nullable Object> T held(Holder<T> h) {
         return h.getHeld();
     }
 
@@ -57,6 +80,10 @@ public final class GenericsGlobal {
             }
         }
         return sum;
+    }
+
+    static int scenes(List<Scene> xs) {
+        return xs.size();
     }
 
     static void indexed() {
@@ -161,6 +188,23 @@ public final class GenericsGlobal {
         console.log(subject2 == null ? "none" : subject2);
         int n = shelf.tally(1) + shelf.tally(2);
         console.log(tagged(4) + " " + tagged("t") + " " + countOf(3) + " " + relayed(5) + " " + n);
+        Entry<Integer, List<Object>> half = halfPair(8);
+        Entry<String, List<Object>> halfToo = halfPair("h");
+        console.log(half.getKey() + " " + half.getValue().size() + " " + halfToo.getKey());
+        @Nullable Object optNone = opt(null);
+        @Nullable Integer optSome = opt(6);
+        String t = (optNone == null) + " " + (optSome == null ? 0 : optSome) + " ";
+        @Nullable String subject3 = opt(null);
+        console.log(t + (subject3 == null ? "-" : subject3));
+        int one = scaled(2, y -> y + 1);
+        int two = scaled(2, y -> y * 2, 10);
+        String three = joined(3, "s", (a, b) -> a + b);
+        String four = box.applied(s -> s + "!");
+        console.log(one + " " + two + " " + three + " " + four);
+        List<String> shown = Core.listMapIntToObj(ns, x -> "<" + x + ">");
+        String firstShown = Core.listGet(shown, 0);
+        String five = box.applied(s -> s + "?");
+        console.log(firstShown + " " + Core.listJoinObj(shown, ",", s -> s) + " " + five + " " + scenes(List.<Scene>of(new Stage())));
         List<String> builder = new ArrayList<>();
         builder.add("x");
         builder.add("y");
@@ -169,60 +213,60 @@ public final class GenericsGlobal {
         List<String> built = List.copyOf(builder);
         console.log(built.size() + " " + Core.listGetOr(built, 5, "?") + " " + Core.listGet(Core.listSlice(built, 1, 2), 0));
         Map<String, Integer> m = Core.mapConstructor(List.<Entry<String, Integer>>of(new SimpleImmutableEntry<String, Integer>("a", 1), new SimpleImmutableEntry<String, Integer>("b", 2)));
-        int t;
+        int t2;
         try {
-            t = Core.mappedGet(m, "b");
+            t2 = Core.mappedGet(m, "b");
         } catch (MissingKey ignored) {
-            t = -1;
+            t2 = -1;
         }
-        String t2 = t + " ";
-        int t3;
+        String t3 = t2 + " ";
+        int t4;
         try {
-            t3 = Core.mappedGet(m, "c");
+            t4 = Core.mappedGet(m, "c");
         } catch (MissingKey ignored2) {
-            t3 = -1;
+            t4 = -1;
         }
-        console.log(t2 + t3 + " " + m.containsKey("a") + " " + m.size());
+        console.log(t3 + t4 + " " + m.containsKey("a") + " " + m.size());
         Map<String, @Nullable Integer> mb = new LinkedHashMap<>();
         mb.put("q", 5);
         mb.put("n", null);
-        @Nullable Integer subject3 = mb.getOrDefault("q", 0);
-        String t4 = (subject3 == null ? -2 : subject3) + " ";
-        @Nullable Integer subject4 = mb.getOrDefault("n", 0);
-        console.log(t4 + (subject4 == null ? -2 : subject4) + " " + mb.containsKey("n"));
-        @Nullable Integer subject6 = Core.mapBuilderRemove(mb, "q");
-        @Nullable String subject5 = subject6 == null ? null : Integer.toString(subject6);
-        console.log(subject5 == null ? "null" : subject5);
-        @Nullable Integer subject7 = mb.getOrDefault("z", null);
-        String t5 = (subject7 == null ? -3 : subject7) + " ";
-        @Nullable String subject8 = Core.listGetOr(built, 7, null);
-        console.log(t5 + (subject8 == null ? "none" : subject8));
+        @Nullable Integer subject4 = mb.getOrDefault("q", 0);
+        String t5 = (subject4 == null ? -2 : subject4) + " ";
+        @Nullable Integer subject5 = mb.getOrDefault("n", 0);
+        console.log(t5 + (subject5 == null ? -2 : subject5) + " " + mb.containsKey("n"));
+        @Nullable Integer subject7 = Core.mapBuilderRemove(mb, "q");
+        @Nullable String subject6 = subject7 == null ? null : Integer.toString(subject7);
+        console.log(subject6 == null ? "null" : subject6);
+        @Nullable Integer subject8 = mb.get("z");
+        String t6 = (subject8 == null ? -3 : subject8) + " ";
+        @Nullable String subject9 = Core.listGetOr(built, 7, null);
+        console.log(t6 + (subject9 == null ? "none" : subject9));
         console.log(Integer.toString(List.copyOf(mb.keySet()).size()));
         indexed();
         both();
         tally = new LinkedHashMap<>();
         tally.put("k", 2);
-        int t6;
+        int t7;
         try {
-            t6 = bump("k");
+            t7 = bump("k");
         } catch (MissingKey ignored3) {
-            t6 = -1;
+            t7 = -1;
         }
-        String t7 = t6 + " ";
-        int t8;
+        String t8 = t7 + " ";
+        int t9;
         try {
-            t8 = bump("z");
+            t9 = bump("z");
         } catch (MissingKey ignored4) {
-            t8 = -1;
+            t9 = -1;
         }
-        String t9 = t7 + t8 + " ";
-        int t10;
+        String t10 = t8 + t9 + " ";
+        int t11;
         try {
-            t10 = Core.mappedGet(tally, "k");
+            t11 = Core.mappedGet(tally, "k");
         } catch (MissingKey ignored5) {
-            t10 = -1;
+            t11 = -1;
         }
-        console.log(t9 + t10);
+        console.log(t10 + t11);
         console.log(firstSame(List.<Integer>of(1000), List.<Integer>of(1000)) + " " + firstSame(List.<Integer>of(1000), List.<Integer>of(7)));
     }
 }

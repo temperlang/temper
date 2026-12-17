@@ -262,10 +262,11 @@ pub fn translate_with_lines(
     let mut sources = Vec::new();
     let mut tests = Vec::new();
     let mut program_loads = Vec::new();
+    let whole = translate::Whole::of(p, &names);
     for module in &p.modules {
         let (namespace, base) = translate::module_names(p, module.decl);
         let global = format!("{base}Global");
-        let mut translator = translate::Translator::new(p, &names, &namespace, &global);
+        let mut translator = translate::Translator::new(p, &names, &whole, &namespace, &global);
         let dir = (namespace.strip_prefix(&root).unwrap_or_default().split('.'))
             .filter(|part| !part.is_empty())
             .map(|part| format!("{part}/"))

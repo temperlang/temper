@@ -1,8 +1,9 @@
 package myers_diff;
 
 import java.util.List;
+import temper.core.Nullable;
 
-public final class Patch<T> {
+public final class Patch<T extends @Nullable Object> {
     public final List<Change<T>> changes;
 
     public Patch(List<Change<T>> changes) {

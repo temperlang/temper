@@ -27,7 +27,9 @@ function Oops.get.message(this)
   return "oops"
 end
 
----@param f fun()
+---@alias test-fails.Attempt fun()
+
+---@param f test-fails.Attempt
 ---@return boolean
 local function tries(f)
   local finished = true

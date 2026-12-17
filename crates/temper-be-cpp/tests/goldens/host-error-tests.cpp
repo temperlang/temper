@@ -47,6 +47,7 @@ void generatorStep(std::shared_ptr<temper_std::Test> const & test);
 // init.cpp
 #include <host-error-tests/init.hpp>
 
+#include <temper-core/base_types.hpp>
 #include <temper-core/list.hpp>
 #include <temper-core/module_init.hpp>
 #include <temper-core/boolean.hpp>
@@ -144,12 +145,12 @@ static core::Str counted(std::shared_ptr<std::vector<core::Str>> const & texts) 
   return "[" + core::List::join(counts, TEMPER_STR(","), [](int32_t n) -> core::Str { return std::to_string(n); }) + "]";
 }
 
-static std::shared_ptr<core::Generator<int32_t>> generated(std::function<std::shared_ptr<core::Generator<int32_t>>()> const & make_) {
-  return make_();
+static std::shared_ptr<core::Generator<int32_t>> generated(std::function<core::Expected<std::shared_ptr<core::Generator<int32_t>>, core::Never>()> const & make_) {
+  return *make_();
 }
 
 static std::shared_ptr<core::Generator<int32_t>> steps(bool host) {
-  auto fn = [=]() -> std::shared_ptr<core::Generator<int32_t>> {
+  auto fn = [=]() -> core::Expected<std::shared_ptr<core::Generator<int32_t>>, core::Never> {
     std::shared_ptr<int32_t> caseIndex = std::make_shared<int32_t>(0);
     std::shared_ptr<std::shared_ptr<Oops>> caught = std::make_shared<std::shared_ptr<Oops>>(nullptr);
     auto convertedCoroutine = [=](std::shared_ptr<core::Generator<int32_t>>) -> core::Expected<std::shared_ptr<core::GeneratorResult<int32_t>>, std::shared_ptr<core::BrokenGenerator>> {
@@ -253,7 +254,7 @@ void hostErrorsArePanics(std::shared_ptr<temper_std::Test> const & test) {
     } else {
       r = -1;
     }
-    test->assert_(r != -1, []() -> core::Str { return TEMPER_STR("expected r != -1"); });
+    test->assert_(r != -1, []() -> core::Expected<core::Str, core::Never> { return TEMPER_STR("expected r != -1"); });
   };
   test->assertPanics(fn, TEMPER_STR("host error 1"));
   auto fn3 = [=]() -> void {
@@ -264,7 +265,7 @@ void hostErrorsArePanics(std::shared_ptr<temper_std::Test> const & test) {
     } else {
       r = -1;
     }
-    test->assert_(r != -1, []() -> core::Str { return TEMPER_STR("expected r != -1"); });
+    test->assert_(r != -1, []() -> core::Expected<core::Str, core::Never> { return TEMPER_STR("expected r != -1"); });
   };
   test->assertPanics(fn3, TEMPER_STR("host error 2"));
   auto fn4 = [=]() -> void {
@@ -275,7 +276,7 @@ void hostErrorsArePanics(std::shared_ptr<temper_std::Test> const & test) {
     } else {
       r = -1;
     }
-    test->assert_(r != -1, []() -> core::Str { return TEMPER_STR("expected r != -1"); });
+    test->assert_(r != -1, []() -> core::Expected<core::Str, core::Never> { return TEMPER_STR("expected r != -1"); });
   };
   test->assertPanics(fn4, TEMPER_STR("host error 3"));
 }
@@ -286,7 +287,7 @@ void hostTestFailureIsNoPanic(std::shared_ptr<temper_std::Test> const & test) {
 
 void declaredTypeHandler(std::shared_ptr<temper_std::Test> const & test) {
   int32_t h = host_error_tests::specific([]() -> core::Expected<int32_t, std::shared_ptr<Oops>> { return hostFails(1); });
-  test->assert_(h != -1, []() -> core::Str { return TEMPER_STR("caught"); });
+  test->assert_(h != -1, []() -> core::Expected<core::Str, core::Never> { return TEMPER_STR("caught"); });
 }
 
 void parseErrorHandler(std::shared_ptr<temper_std::Test> const & test) {
@@ -297,7 +298,7 @@ void parseErrorHandler(std::shared_ptr<temper_std::Test> const & test) {
   } else {
     v = -1;
   }
-  test->assert_(v != -1, []() -> core::Str { return TEMPER_STR("caught"); });
+  test->assert_(v != -1, []() -> core::Expected<core::Str, core::Never> { return TEMPER_STR("caught"); });
 }
 
 void severalLibrariesHandler(std::shared_ptr<temper_std::Test> const & test) {
@@ -321,14 +322,14 @@ void severalLibrariesHandler(std::shared_ptr<temper_std::Test> const & test) {
     core::Console::log(temper_globals::console.value, "caught " + e->get_message());
     j = -1;
   }
-  test->assert_(j != -1, []() -> core::Str { return TEMPER_STR("caught"); });
+  test->assert_(j != -1, []() -> core::Expected<core::Str, core::Never> { return TEMPER_STR("caught"); });
 }
 
 void genericCallHandler(std::shared_ptr<temper_std::Test> const & test) {
   core::Str value = host_error_tests::counted(core::List::make<core::Str>(TEMPER_STR("0"), TEMPER_STR("1")));
   core::Str value2 = host_error_tests::counted(core::List::make<core::Str>(TEMPER_STR("0"), TEMPER_STR("x")));
   core::Str all = value + " " + value2 + " " + host_error_tests::counted(core::List::make<core::Str>(TEMPER_STR("0"), TEMPER_STR("9")));
-  test->assert_(all == TEMPER_STR("[0,1] [] []"), [=]() -> core::Str { return all; });
+  test->assert_(all == TEMPER_STR("[0,1] [] []"), [=]() -> core::Expected<core::Str, core::Never> { return all; });
   std::shared_ptr<std::vector<int32_t>> h;
   auto fn2 = [](core::Str t) -> core::Expected<int32_t, std::shared_ptr<core::Failure>> {
     auto Result = core::String::toInt32(t);
@@ -348,15 +349,15 @@ void genericCallHandler(std::shared_ptr<temper_std::Test> const & test) {
   } else {
     h = core::List::make<int32_t>(-1);
   }
-  test->assert_(core::List::get<int32_t>(h, 0) != -1, []() -> core::Str { return TEMPER_STR("caught"); });
+  test->assert_(core::List::get<int32_t>(h, 0) != -1, []() -> core::Expected<core::Str, core::Never> { return TEMPER_STR("caught"); });
 }
 
 void generatorStep(std::shared_ptr<temper_std::Test> const & test) {
   core::Str ours = host_error_tests::stepped(steps(false));
   core::Str want = TEMPER_STR("broken generator, caused by an Oops: true");
-  test->assert_(ours == want, [=]() -> core::Str { return ours; });
+  test->assert_(ours == want, [=]() -> core::Expected<core::Str, core::Never> { return ours; });
   core::Str theirs = host_error_tests::stepped(steps(true));
-  test->assert_(theirs == core::Str(), [=]() -> core::Str { return "caught: " + theirs; });
+  test->assert_(theirs == core::Str(), [=]() -> core::Expected<core::Str, core::Never> { return "caught: " + theirs; });
 }
 
 }  // namespace host_error_tests

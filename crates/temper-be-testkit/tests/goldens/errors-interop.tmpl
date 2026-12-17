@@ -1,126 +1,126 @@
 tmpl 1 model 1 library `errors-interop` 0.0.0
 
-uses `temper-core`#7 0.0.0-alpha.0.0 {
-  interface Error#8 {
-    connected get cause#54(): Error#8?;
-    connected get message#56(): String;
+uses `temper-core` 0.0.0-alpha.0.0 {
+  interface Error {
+    connected get cause(): Error?;
+    connected get message(): String;
   }
-  class List#29<T#30> extends Listed#31<T#30> {
-    connected get length#66(): Int32;
-    connected method get#67(index: Int32): T#30;
+  class List<T> extends Listed<T> {
+    connected get length(): Int32;
+    connected method get(index: Int32): T;
   }
-  interface Listed#31<T#32> {}
-  class Int32#50 {
-    connected method toString#51(radix?: Int32): String;
+  interface Listed<T~2> {}
+  class Int32 {
+    connected method toString(radix?: Int32): String;
   }
-  interface Console#87 {
-    connected method log#88(message: String): Void;
+  interface Console {
+    connected method log(message: String): Void;
   }
-  connected fn getConsole#90(name?: String): Console#87;
+  connected fn getConsole(name?: String): Console;
 }
 
-module `errors-interop`#0 {
-  let ~console#89: Console#87;
+module `errors-interop` {
+  let ~console: Console;
 
-  export interface ErrorsInteropError#1 extends Error#8 {}
+  export interface ErrorsInteropError extends Error {}
 
-  export class NotFound#2 extends ErrorsInteropError#1 {
-    let key#9: String;
-    constructor constructor#10(key#34: String): NotFound#2 {
-      this.key#9 = key#34;
+  export class NotFound extends ErrorsInteropError {
+    let key: String;
+    constructor constructor(key~2: String): NotFound {
+      this.key = key~2;
     }
-    get message#35(): String {
-      return %String.cat(%String.cat("not found (key: ", this.key#9), ")");
-    }
-  }
-
-  export interface SignError#3 extends ErrorsInteropError#1 {}
-
-  export class BadSign#4 extends SignError#3 {
-    let text#11: String;
-    constructor constructor#12(text#36: String): BadSign#4 {
-      this.text#11 = text#36;
-    }
-    get message#37(): String {
-      return %String.cat(%String.cat("bad sign (text: ", this.text#11), ")");
+    get message~2(): String {
+      return %String.cat(%String.cat("not found (key: ", this.key), ")");
     }
   }
 
-  export class EmptyText#5 extends SignError#3 {
-    constructor constructor#14(): EmptyText#5 {}
-    get message#13(): String {
+  export interface SignError extends ErrorsInteropError {}
+
+  export class BadSign extends SignError {
+    let text: String;
+    constructor constructor~2(text~2: String): BadSign {
+      this.text = text~2;
+    }
+    get message~3(): String {
+      return %String.cat(%String.cat("bad sign (text: ", this.text), ")");
+    }
+  }
+
+  export class EmptyText extends SignError {
+    constructor constructor~3(): EmptyText {}
+    get message~4(): String {
       return "no text";
     }
   }
 
-  export class LookupFailed#6 extends ErrorsInteropError#1 {
-    let name#15: String;
-    constructor constructor#16(name#38: String): LookupFailed#6 {
-      this.name#15 = name#38;
+  export class LookupFailed extends ErrorsInteropError {
+    let name: String;
+    constructor constructor~4(name~2: String): LookupFailed {
+      this.name = name~2;
     }
-    get message#39(): String {
-      return %String.cat(%String.cat("lookup failed (name: ", this.name#15), ")");
+    get message~5(): String {
+      return %String.cat(%String.cat("lookup failed (name: ", this.name), ")");
     }
   }
 
-  export fn lookup#17(key#40: String): Int32 throws NotFound#2 {
-    if (%String.eq(key#40, "a")) {
+  export fn lookup(key~3: String): Int32 throws NotFound {
+    if (%String.eq(key~3, "a")) {
       return 1;
     }
-    (throw(new constructor#10(key#40))^): Void;
+    (throw(new constructor(key~3))^): Void;
   }
 
-  export fn sign#18(text#41: String): Int32 throws SignError#3 {
+  export fn sign(text~3: String): Int32 throws SignError {
     {
-      if (%String.eq(text#41, "+")) {
+      if (%String.eq(text~3, "+")) {
         return 1;
-      } else if (%String.eq(text#41, "-")) {
+      } else if (%String.eq(text~3, "-")) {
         return %Int32.neg(1);
-      } else if (%String.eq(text#41, "")) {
-        (throw(new constructor#14())^): Void;
+      } else if (%String.eq(text~3, "")) {
+        (throw(new constructor~3())^): Void;
       } else {
-        (throw(new constructor#12(text#41))^): Void;
+        (throw(new constructor~2(text~3))^): Void;
       }
     }
   }
 
-  export fn setting#19(name#42: String): Int32 throws LookupFailed#6 {
-    return (catch(lookup#17(name#42)^, ~failure#43: NotFound#2, (throw(new constructor#16(name#42), ~failure#43)^): Int32)): Int32;
+  export fn setting(name~3: String): Int32 throws LookupFailed {
+    return (catch(lookup(name~3)^, ~failure: NotFound, (throw(new constructor~4(name~3), ~failure)^): Int32)): Int32;
   }
 
-  export fn madeBefore#20(name#44: String): Int32 throws LookupFailed#6 {
-    let failure#45: LookupFailed#6 = new constructor#16(name#44);
-    return (orelse(lookup#17(name#44)^, (throw(failure#45)^): Int32)): Int32;
+  export fn madeBefore(name~4: String): Int32 throws LookupFailed {
+    let failure: LookupFailed = new constructor~4(name~4);
+    return (orelse(lookup(name~4)^, (throw(failure)^): Int32)): Int32;
   }
 
-  export fn thrownAgain#21(name#46: String): Int32 throws LookupFailed#6 {
-    return (catch(setting#19(name#46)^, e#47: LookupFailed#6, (orelse(lookup#17("q")^, (throw(e#47)^): Int32)): Int32)): Int32;
+  export fn thrownAgain(name~5: String): Int32 throws LookupFailed {
+    return (catch(setting(name~5)^, e: LookupFailed, (orelse(lookup("q")^, (throw(e)^): Int32)): Int32)): Int32;
   }
 
-  export fn risky#22(n#48: Int32): Int32 throws NotFound#2 {
-    if (%Int32.gt(n#48, 1)) {
+  export fn risky(n: Int32): Int32 throws NotFound {
+    if (%Int32.gt(n, 1)) {
       (panic()): Void;
     }
-    return lookup#17("a")^;
+    return lookup("a")^;
   }
 
-  export fn explained#23(name#49: String): String {
-    return (catch(setting#19(name#49)^.toString#51(omitted), e#52: LookupFailed#6, (value { let cause#53: Error#8? = ((upcast(e#52)): Error#8).cause#54(); let why#55: String = (if (%Boolean.not(isNull(cause#53))) ((nonNull(cause#53)): Error#8).message#56() else "nothing"): String; %String.cat(%String.cat(%String.cat(%String.cat(((upcast(e#52)): Error#8).message#56(), " for "), e#52.name#15), ", from "), why#55) }): String)): String;
+  export fn explained(name~6: String): String {
+    return (catch(setting(name~6)^.toString(omitted), e~2: LookupFailed, (value { let cause~2: Error? = ((upcast(e~2)): Error).cause(); let why: String = (if (%Boolean.not(isNull(cause~2))) ((nonNull(cause~2)): Error).message() else "nothing"): String; %String.cat(%String.cat(%String.cat(%String.cat(((upcast(e~2)): Error).message(), " for "), e~2.name), ", from "), why) }): String)): String;
   }
 
-  export fn signMessage#24(text#57: String): String {
-    return (catch(sign#18(text#57)^.toString#51(omitted), e#58: SignError#3, ((upcast(e#58)): Error#8).message#56())): String;
+  export fn signMessage(text~4: String): String {
+    return (catch(sign(text~4)^.toString(omitted), e~3: SignError, ((upcast(e~3)): Error).message())): String;
   }
 
-  export fn earlyCause#25(name#59: String): String {
-    return (catch(madeBefore#20(name#59)^.toString#51(omitted), e#60: LookupFailed#6, (value { let cause#61: Error#8? = ((upcast(e#60)): Error#8).cause#54(); (if (%Boolean.not(isNull(cause#61))) ((nonNull(cause#61)): Error#8).message#56() else "nothing"): String }): String)): String;
+  export fn earlyCause(name~7: String): String {
+    return (catch(madeBefore(name~7)^.toString(omitted), e~4: LookupFailed, (value { let cause~3: Error? = ((upcast(e~4)): Error).cause(); (if (%Boolean.not(isNull(cause~3))) ((nonNull(cause~3)): Error).message() else "nothing"): String }): String)): String;
   }
 
-  export fn signName#26(e#62: SignError#3): String {
+  export fn signName(e~5: SignError): String {
     {
-      if (is(e#62, BadSign#4)) {
+      if (is(e~5, BadSign)) {
         return "bad sign";
-      } else if (is(e#62, EmptyText#5)) {
+      } else if (is(e~5, EmptyText)) {
         return "empty text";
       } else {
         (panic()): Void;
@@ -128,55 +128,55 @@ module `errors-interop`#0 {
     }
   }
 
-  export fn mixed#27(key#63: String, text#64: String): Int32 {
-    return (orelse(%Int32.add(lookup#17(key#63)^, %Int32.div(10, sign#18(text#64)^)), %Int32.neg(1))): Int32;
+  export fn mixed(key~4: String, text~5: String): Int32 {
+    return (orelse(%Int32.add(lookup(key~4)^, %Int32.div(10, sign(text~5)^)), %Int32.neg(1))): Int32;
   }
 
-  export fn firstSign#28(texts#65: List#29<String>): String {
+  export fn firstSign(texts: List<String>): String {
     {
-      let ~length#68: Int32 = texts#65.length#66();
-      var ~i#69: Int32 = 0;
-      ~loop#70: while (%Int32.lt(~i#69, ~length#68)) {
-        let t#71: String = texts#65.get#67(~i#69);
-        ~i#69 = %Int32.add(~i#69, 1);
-        var s#72: Int32;
-        var ~caught#73: SignError#3? = (null): SignError#3?;
-        var ~held#75: Int32? = (null): Int32?;
-        (catch((value { ~held#75 = (asNullable(sign#18(t#71)^)): Int32?; void }): Void, ~failure#74: SignError#3, (value { ~caught#73 = (asNullable(~failure#74)): SignError#3?; void }): Void)): Void;
-        if (isNull(~held#75)) {
-          let e#76: SignError#3 = (nonNull(~caught#73)): SignError#3;
-          if (is(e#76, BadSign#4)) {
-            return %String.cat("bad ", ((downcast(e#76)): BadSign#4).text#11);
+      let ~length: Int32 = texts.length();
+      var ~i: Int32 = 0;
+      ~loop: while (%Int32.lt(~i, ~length)) {
+        let t: String = texts.get(~i);
+        ~i = %Int32.add(~i, 1);
+        var s: Int32;
+        var ~caught: SignError? = (null): SignError?;
+        var ~held: Int32? = (null): Int32?;
+        (catch((value { ~held = (asNullable(sign(t)^)): Int32?; void }): Void, ~failure~2: SignError, (value { ~caught = (asNullable(~failure~2)): SignError?; void }): Void)): Void;
+        if (isNull(~held)) {
+          let e~6: SignError = (nonNull(~caught)): SignError;
+          if (is(e~6, BadSign)) {
+            return %String.cat("bad ", ((downcast(e~6)): BadSign).text);
           }
-          continue ~loop#70;
+          continue ~loop;
         } else {
-          s#72 = (nonNull(~held#75)): Int32;
+          s = (nonNull(~held)): Int32;
         }
-        return s#72.toString#51(omitted);
+        return s.toString(omitted);
       }
     }
     return "none";
   }
 
-  export fn firstMissing#33(keys#77: List#29<String>): String {
+  export fn firstMissing(keys: List<String>): String {
     {
-      let ~length#78: Int32 = keys#77.length#66();
-      var ~i#79: Int32 = 0;
-      ~loop#80: while (%Int32.lt(~i#79, ~length#78)) {
-        let k#81: String = keys#77.get#67(~i#79);
-        ~i#79 = %Int32.add(~i#79, 1);
-        var n#82: Int32;
-        var ~caught#83: NotFound#2? = (null): NotFound#2?;
-        var ~held#85: Int32? = (null): Int32?;
-        (catch((value { ~held#85 = (asNullable(lookup#17(k#81)^)): Int32?; void }): Void, ~failure#84: NotFound#2, (value { ~caught#83 = (asNullable(~failure#84)): NotFound#2?; void }): Void)): Void;
-        if (isNull(~held#85)) {
-          let e#86: NotFound#2 = (nonNull(~caught#83)): NotFound#2;
-          return e#86.key#9;
+      let ~length~2: Int32 = keys.length();
+      var ~i~2: Int32 = 0;
+      ~loop~2: while (%Int32.lt(~i~2, ~length~2)) {
+        let k: String = keys.get(~i~2);
+        ~i~2 = %Int32.add(~i~2, 1);
+        var n~2: Int32;
+        var ~caught~2: NotFound? = (null): NotFound?;
+        var ~held~2: Int32? = (null): Int32?;
+        (catch((value { ~held~2 = (asNullable(lookup(k)^)): Int32?; void }): Void, ~failure~3: NotFound, (value { ~caught~2 = (asNullable(~failure~3)): NotFound?; void }): Void)): Void;
+        if (isNull(~held~2)) {
+          let e~7: NotFound = (nonNull(~caught~2)): NotFound;
+          return e~7.key;
         } else {
-          n#82 = (nonNull(~held#85)): Int32;
+          n~2 = (nonNull(~held~2)): Int32;
         }
-        if (%Int32.lt(n#82, 0)) {
-          break ~loop#80;
+        if (%Int32.lt(n~2, 0)) {
+          break ~loop~2;
         }
       }
     }
@@ -184,11 +184,11 @@ module `errors-interop`#0 {
   }
 
   init {
-    init ~console#89 = getConsole#90(omitted);
-    ~console#89.log#88(%String.cat(%String.cat(%String.cat(%String.cat(lookup#17("a")^.toString#51(omitted), " "), sign#18("-")^.toString#51(omitted)), " "), setting#19("a")^.toString#51(omitted)));
-    ~console#89.log#88(%String.cat(%String.cat(%String.cat(%String.cat(mixed#27("a", "").toString#51(omitted), " "), mixed#27("z", "+").toString#51(omitted)), " "), mixed#27("a", "-").toString#51(omitted)));
-    ~console#89.log#88(%String.cat(%String.cat(%String.cat(%String.cat(explained#23("port"), "; "), explained#23("a")), "; "), signMessage#24("x")));
-    ~console#89.log#88(%String.cat(%String.cat(%String.cat(%String.cat(earlyCause#25("soon"), "; "), firstMissing#33((list("a", "b", "c")): List#29<String>)), " "), firstMissing#33((list("a")): List#29<String>)));
-    ~console#89.log#88(%String.cat(%String.cat(%String.cat(%String.cat(firstSign#28((list("", "+")): List#29<String>), " "), firstSign#28((list("", "?")): List#29<String>)), " "), firstSign#28((list()): List#29<String>)));
+    init ~console = getConsole(omitted);
+    ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(lookup("a")^.toString(omitted), " "), sign("-")^.toString(omitted)), " "), setting("a")^.toString(omitted)));
+    ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(mixed("a", "").toString(omitted), " "), mixed("z", "+").toString(omitted)), " "), mixed("a", "-").toString(omitted)));
+    ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(explained("port"), "; "), explained("a")), "; "), signMessage("x")));
+    ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(earlyCause("soon"), "; "), firstMissing((list("a", "b", "c")): List<String>)), " "), firstMissing((list("a")): List<String>)));
+    ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(firstSign((list("", "+")): List<String>), " "), firstSign((list("", "?")): List<String>)), " "), firstSign((list()): List<String>)));
   }
 }

@@ -10,21 +10,18 @@
 //! `temper build`'s `temper.out` layout, for the functional tests the
 //! backends translate (`COVERED`, `CLASSES`, and `NULLABLES`): every file
 //! each backend writes, the libraries' and the runtime's, by its path,
-//! against `layout.txt`. So a change to the layout is deliberate and shows
-//! in the diff; run with `UPDATE_SNAPSHOTS=1` to write the file, and
-//! review the diff. Paths only, with `/` on every platform, and versions
-//! in file names written as `VERSION`, so the snapshot doesn't change
-//! with the build. How and why the layout differs from Kotlin Temper's
-//! is in `notes/kotlin-differences.md`.
+//! and each library's package name and version, against `layout.txt`. So
+//! a change to the layout is deliberate and shows in the diff; run with
+//! `UPDATE_SNAPSHOTS=1` to write the file, and review the diff. Paths
+//! only, with `/` on every platform, and versions in file names written
+//! as `VERSION`, so the snapshot doesn't change with the build.
 
 use std::collections::BTreeSet;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 use temper_be_testkit::{CLASSES, COVERED, NULLABLES, copy_dir};
-
-/// The backends laid out.
-const BACKENDS: [&str; 7] = ["cpp", "csharp", "java", "js", "lua", "py", "rust"];
+use temper_driver::KNOWN;
 
 /// Every file under a directory, by its path from there with `/`.
 fn files(root: &Path, dir: &Path, out: &mut Vec<String>) {
@@ -53,9 +50,105 @@ fn stable(file: &str) -> String {
     }
 }
 
+/// The text after `prefix` on the first line that starts with it, up to
+/// `end`.
+fn field<'a>(text: &'a str, prefix: &str, end: char) -> Option<&'a str> {
+    let line = text.lines().find(|l| l.starts_with(prefix))?;
+    let rest = &line[prefix.len()..];
+    Some(rest.split(end).next().unwrap_or(rest))
+}
+
+/// A library's package file's fields: its name and version, and Maven's
+/// group.
+fn meta(backend: &str, library: &str, dir: &Path) -> Vec<(&'static str, String)> {
+    let read = |path: PathBuf| fs::read_to_string(path).unwrap_or_default();
+    let find = |sub: &str, suffix: &str| {
+        let mut found: Vec<PathBuf> = fs::read_dir(dir.join(library).join(sub))
+            .map(|e| e.map(|e| e.unwrap().path()).collect())
+            .unwrap_or_default();
+        found.sort();
+        found
+            .into_iter()
+            .find(|p| p.to_string_lossy().ends_with(suffix))
+    };
+    let fields: Vec<(&str, Option<String>)> = match backend {
+        "py" | "rust" => {
+            let file = if backend == "py" {
+                "pyproject.toml"
+            } else {
+                "Cargo.toml"
+            };
+            let text = read(dir.join(library).join(file));
+            vec![
+                ("name", field(&text, "name = \"", '"').map(str::to_string)),
+                (
+                    "version",
+                    field(&text, "version = \"", '"').map(str::to_string),
+                ),
+            ]
+        }
+        "js" => {
+            let text = read(dir.join(library).join("package.json"));
+            vec![
+                (
+                    "name",
+                    field(&text, "    \"name\": \"", '"').map(str::to_string),
+                ),
+                (
+                    "version",
+                    field(&text, "    \"version\": \"", '"').map(str::to_string),
+                ),
+            ]
+        }
+        "java" => {
+            let text = read(dir.join(library).join("pom.xml"));
+            vec![
+                (
+                    "group",
+                    field(&text, "  <groupId>", '<').map(str::to_string),
+                ),
+                (
+                    "name",
+                    field(&text, "  <artifactId>", '<').map(str::to_string),
+                ),
+                (
+                    "version",
+                    field(&text, "  <version>", '<').map(str::to_string),
+                ),
+            ]
+        }
+        "csharp" => {
+            let text = find("src", ".csproj").map(read).unwrap_or_default();
+            let inner = |tag: &str| {
+                let open = format!("<{tag}>");
+                let at = text.find(&open)? + open.len();
+                Some(text[at..].split('<').next()?.to_string())
+            };
+            vec![
+                ("name", inner("RootNamespace")),
+                ("version", inner("Version")),
+            ]
+        }
+        "lua" => {
+            let text = find("", ".rockspec").map(read).unwrap_or_default();
+            let quoted = |key: &str| {
+                let line = text.lines().find(|l| l.starts_with(key))?;
+                let rest = line[key.len()..].trim_start_matches([' ', '=']);
+                Some(rest.trim_matches(['\'', '"']).to_string())
+            };
+            vec![("name", quoted("package")), ("version", quoted("version"))]
+        }
+        _ => Vec::new(),
+    };
+    (fields.into_iter())
+        .filter_map(|(f, v)| v.map(|v| (f, v)))
+        .collect()
+}
+
 /// The layout's lines: `BACKEND TEST FILE` for a library's files, by the
-/// functional test's path, and `BACKEND * FILE` for the runtime's, which
-/// every library shares.
+/// functional test's path, `BACKEND * FILE` for the runtime's, which
+/// every library shares, and `BACKEND TEST meta FIELD VALUE` for its
+/// package file's fields.
 fn layout() -> BTreeSet<String> {
     let base = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join("layout");
     let _ = fs::remove_dir_all(&base);
@@ -86,7 +179,7 @@ fn layout() -> BTreeSet<String> {
         }
         let mut command = Command::new(env!("CARGO_BIN_EXE_temper"));
         command.arg("build").arg("-w").arg(&root);
-        for backend in BACKENDS {
+        for backend in KNOWN {
             command.args(["-b", backend]);
         }
         let out = command.output().unwrap();
@@ -95,7 +188,7 @@ fn layout() -> BTreeSet<String> {
             "{path}: {}",
             String::from_utf8_lossy(&out.stderr)
         );
-        for backend in BACKENDS {
+        for backend in KNOWN {
             let dir = root.join("temper.out").join(backend);
             let mut found = Vec::new();
             files(&dir, &dir, &mut found);
@@ -107,6 +200,9 @@ fn layout() -> BTreeSet<String> {
                     format!("{backend} {path} {file}")
                 });
             }
+            for (field, value) in meta(backend, &library, &dir) {
+                lines.insert(format!("{backend} {path} meta {field} {value}"));
+            }
         }
     }
     lines
@@ -117,9 +213,9 @@ fn temper_out_layout() {
     let file = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/layout.txt");
     let mut text = String::from(
         "# temper.out's files per backend for the functional tests in\n\
-         # tests/layout.rs: BACKEND TEST FILE, or BACKEND * FILE for the\n\
-         # runtime. UPDATE_SNAPSHOTS=1 cargo test -p tempest --test layout\n\
-         # rewrites it.\n",
+         # tests/layout.rs: BACKEND TEST FILE, BACKEND * FILE for the\n\
+         # runtime, or BACKEND TEST meta FIELD VALUE for the package file.\n\
+         # UPDATE_SNAPSHOTS=1 cargo test -p tempest --test layout rewrites it.\n",
     );
     for line in layout() {
         text.push_str(&line);

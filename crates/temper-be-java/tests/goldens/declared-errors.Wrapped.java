@@ -38,14 +38,14 @@ final class Wrapped extends DeclaredErrorsException {
     }
 
     public static final class Builder {
-        NotFound inner;
+        @Nullable NotFound inner;
 
         public Builder inner(NotFound inner) {
             this.inner = inner;
             return this;
         }
 
-        DeclaredErrorsException any;
+        @Nullable DeclaredErrorsException any;
 
         public Builder any(DeclaredErrorsException any) {
             this.any = any;
@@ -61,7 +61,7 @@ final class Wrapped extends DeclaredErrorsException {
             return this;
         }
 
-        List<Integer> all;
+        @Nullable List<Integer> all;
 
         public Builder all(List<Integer> all) {
             this.all = all;

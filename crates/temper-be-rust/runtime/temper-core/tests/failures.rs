@@ -40,6 +40,7 @@ struct BadSignStruct {
 pub struct BadSign(Arc<BadSignStruct>);
 
 impl BadSign {
+    #[allow(clippy::new_without_default)]
     pub fn new() -> BadSign {
         BadSign(Arc::new(BadSignStruct {
             cause: Cause::new(),

@@ -49,6 +49,7 @@ core_sources!(
     "any.temper.md",
     "console.temper.md",
     "errors.temper.md",
+    "functions.temper.md",
     "generators.temper.md",
     "language.temper.md",
     "lists.temper.md",

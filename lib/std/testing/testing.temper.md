@@ -12,7 +12,7 @@ reporting but doesn't immediately end test execution on a false value. This lets
 you check multiple conditions more easily.
 
       @connected
-      public assert(success: Boolean, message: fn (): String): Void {
+      public assert(success: Boolean, message: Supplier<String>): Void {
         if (!success) {
           _passing = false;
           _messages.add(message());
@@ -38,7 +38,7 @@ failing as `fail` does.
       @connected
       public assertHard(
         success: Boolean,
-        message: fn (): String,
+        message: Supplier<String>,
       ): Void {
         if (!success) {
           fail(message());
@@ -63,7 +63,7 @@ it panicked stays changed, maybe half done.
 
       @connected
       public assertPanics(
-        block: fn (): Void,
+        block: PanicBlock,
         message: String = "expected a panic",
       ): Void {
         let panicked = panics(block);
@@ -81,7 +81,7 @@ left it, which passes through, except where a test failure is a panic, as
 `bail` ends a test by panicking on some.
 
       @connected
-      private panics(block: fn (): Void): Boolean;
+      private panics(block: PanicBlock): Boolean;
 
 Harden and end current test on any pending failure if not previously hardened.
 Backends typically insert calls to this if needed, but you can also call it
@@ -147,6 +147,11 @@ fancier things in the future, but this can simplify backends for now.
       private var _passing: Boolean = true;
       private _messages: ListBuilder<String> = new ListBuilder<String>();
     }
+
+A *PanicBlock* is the block `assertPanics` runs, which can't throw an
+error.
+
+    @fun export interface PanicBlock(): Void;
 
 ## Running tests
 

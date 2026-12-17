@@ -6,10 +6,10 @@ import temper.core.Nullable;
 import temper.std.testing.Test;
 
 public final class TestFailsTest {
-    static boolean tries(Runnable f) {
+    static boolean tries(Attempt f) {
         boolean finished = true;
         try {
-            f.run();
+            f.apply();
         } catch (Oops ignored) {
             finished = false;
         }
@@ -29,7 +29,7 @@ public final class TestFailsTest {
         Test test = new Test();
         Throwable failure = null;
         try {
-            Runnable fn = () -> {
+            Attempt fn = () -> {
                 {
                     @Nullable Integer actual = find("one");
                     int expected = 1;
@@ -50,7 +50,7 @@ public final class TestFailsTest {
         Test test = new Test();
         Throwable failure = null;
         try {
-            Runnable fn = () -> {
+            Attempt fn = () -> {
                 test.fail("failed on purpose");
                 throw new AssertionError("panic");
             };

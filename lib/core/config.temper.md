@@ -18,6 +18,8 @@ Core is one module, a file per topic, as std is a module per topic:
 - `console.temper.md`: `Console` and `console`
 - `errors.temper.md`: `Error`, core's root `CoreError`, and core's error
   types
+- `functions.temper.md`: the `@fun` interfaces that name callbacks' roles,
+  as `Mapper` and `Predicate`
 - `generators.temper.md`: generators, their results, and promises
 - `language.temper.md`: `ignore`, and the bodiless `@connected` declarations
   that document what the compiler supplies, as `true`, `panic`, or `if`,

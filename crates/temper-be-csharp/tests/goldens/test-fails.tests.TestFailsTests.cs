@@ -1,15 +1,16 @@
 using Microsoft.VisualStudio.TestTools.UnitTesting;
-using System;
 using System.Globalization;
 using TemperLang.Core;
 using TemperLang.Std.Testing;
+using Attempt = System.Action;
 
 namespace TestFails;
 
 [TestClass]
 public class TestFailsTests
 {
-    internal static bool Tries(Action f)
+    /// <param name="f"><c>void Attempt()</c></param>
+    internal static bool Tries(Attempt f)
     {
         bool finished = true;
         try

@@ -1,3 +1,4 @@
+use std::convert::Infallible;
 use std::sync::{Arc, OnceLock, RwLock};
 use temper_core::ToArcString;
 
@@ -28,13 +29,13 @@ pub(crate) fn init() -> temper_core::Result<()> {
             Person::new(Some("Dan"), None).greet(Some("Hallo"));
             println!(
                 "{}",
-                calc(2, Arc::new(move |n: i32| Arc::new(n.to_string())), None)
+                calc(2, Arc::new(move |n: i32| Ok(Arc::new(n.to_string()))), None)
             );
             println!(
                 "{}",
                 calc(
                     2,
-                    Arc::new(move |n: i32| Arc::new(n.to_string())),
+                    Arc::new(move |n: i32| Ok(Arc::new(n.to_string()))),
                     Some(CalcOptions::new(Some(3), Some(4))),
                 )
             );
@@ -42,7 +43,7 @@ pub(crate) fn init() -> temper_core::Result<()> {
                 "{}",
                 calc(
                     2,
-                    Arc::new(move |n: i32| Arc::new(n.to_string())),
+                    Arc::new(move |n: i32| Ok(Arc::new(n.to_string()))),
                     Some(CalcOptions::new(Some(3), None)),
                 )
             );
@@ -50,7 +51,7 @@ pub(crate) fn init() -> temper_core::Result<()> {
                 "{}",
                 calc(
                     2,
-                    Arc::new(move |n: i32| Arc::new(n.to_string())),
+                    Arc::new(move |n: i32| Ok(Arc::new(n.to_string()))),
                     Some(CalcOptions::new(None, Some(4))),
                 )
             );
@@ -58,7 +59,7 @@ pub(crate) fn init() -> temper_core::Result<()> {
                 "{}",
                 calc(
                     2,
-                    Arc::new(move |n: i32| Arc::new(format!("<{n}>"))),
+                    Arc::new(move |n: i32| Ok(Arc::new(format!("<{n}>")))),
                     Some(CalcOptions::new(Some(5), None)),
                 )
             );
@@ -66,6 +67,7 @@ pub(crate) fn init() -> temper_core::Result<()> {
                 2,
                 Arc::new(move |n: i32| {
                     println!("{n}");
+                    Ok(())
                 }),
                 Some(CalcOptions::new(Some(-2), None)),
             );
@@ -175,13 +177,13 @@ temper_core::impl_any_value_trait!(CalcOptions, []);
 
 pub(crate) fn calc<T: Clone + Send + Sync + 'static>(
     n: i32,
-    transform: Arc<dyn Fn(i32) -> T + Send + Sync>,
+    transform: Arc<dyn Fn(i32) -> Result<T, Infallible> + Send + Sync>,
     options: Option<CalcOptions>,
 ) -> T {
     let options = options.unwrap_or_else(|| CalcOptions::new(None, None));
     let origin = options.0.origin;
     let scale = options.0.scale;
-    transform(n.wrapping_sub(origin).wrapping_mul(scale))
+    temper_core::into_ok(transform(n.wrapping_sub(origin).wrapping_mul(scale)))
 }
 
 pub mod builders {

@@ -3,9 +3,13 @@
 //!
 //! **Nullables,** as Kotlin's: a class's or interface's `shared_ptr` may
 //! be null itself, and another type `T?` is the runtime's
-//! `core::NullableParam<T>`. A null check is `x == nullptr` (which
+//! `core::NullableParam<T>`; a type parameter's `T?` is the runtime's
+//! `core::Nullable<T>`, whichever of these `T` takes (Kotlin's is always
+//! a `NullableParam`), so a generic call's `Pair<A, B?>` is the type its
+//! caller names. A null check is `x == nullptr` (which
 //! `NullableParam` defines too), a value known not to be null is `x.value`
-//! (or the pointer itself), and `==` with a side that may be null is
+//! (the pointer itself, or a `Nullable`'s `core::value_of<T>(x)`), and
+//! `==` with a side that may be null is
 //! `NullableParam`'s `==`, which compares as Temper's does, where the
 //! type's own `==` is C++'s. `as` from `T?` checks, panicking on null
 //! (`core::not_null`, or `checked_cast` for a class).
@@ -153,6 +157,41 @@ pub(crate) fn indirect(ty: &str) -> bool {
     ty.starts_with("std::shared_ptr<") || ty.starts_with("std::function<") || ty == "core::Str"
 }
 
+impl Translator<'_> {
+    /// [`indirect`], or one of the `@fun` interfaces' aliases.
+    pub(crate) fn indirect(&self, ty: &str) -> bool {
+        indirect(ty) || self.fun_aliases.borrow().contains(ty)
+    }
+
+    /// A `@fun` interface's alias, as the header has it, `using IntOp =
+    /// std::function<int32_t(int32_t x)>;`, its `apply`'s parameters
+    /// named, after its `template` line if it's generic.
+    fn fun_alias_line(&self, decl: DeclId) -> R<String> {
+        let Some(apply) = temper_tmpl::analysis::fun_apply(self.p, decl) else {
+            return not_yet("a @fun interface without its apply");
+        };
+        let params = temper_tmpl::analysis::param_names(self.p, apply);
+        let ty = self.named_function_type(self.p.decls.get(apply).ty, &params)?;
+        let names: Vec<String> = (self.p.decls.type_params(decl).iter())
+            .map(|&t| format!("class {}", self.p.name(t)))
+            .collect();
+        let template = match names.is_empty() {
+            true => String::new(),
+            false => format!("template <{}>\n", names.join(", ")),
+        };
+        let line = format!("{template}using {} = {ty};\n", self.name(decl));
+        Ok(crate::tree::spell_core(&line))
+    }
+
+    /// Whether a `@fun` interface is a `using` alias of its function
+    /// type's `std::function`, as host code names it: all but core's.
+    pub(crate) fn fun_alias(&self, decl: DeclId) -> bool {
+        let p = self.p;
+        p.decls.get(decl).facts.contains(Facts::FUN)
+            && !(is_external(p, decl) && library_of(p, decl) == "core")
+    }
+}
+
 /// A module translated: its `.cpp`, and what its header declares.
 pub struct Translated {
     pub source: tree::Source,
@@ -229,14 +268,17 @@ pub struct Exported {
 
 pub struct Translator<'a> {
     p: &'a Program,
+    /// The `@fun` interfaces' aliases as [`Translator::ty`] wrote them,
+    /// `IntOp`, `ns::Mapping<int32_t, int32_t>`, each a `std::function`,
+    /// which [`Translator::indirect`] passes by `const &`.
+    fun_aliases: std::cell::RefCell<HashSet<String>>,
     /// For a method that overrides one taking a type parameter's value,
     /// as `doEvent(e: EVENT)`, the parameters, by index, that it takes by
     /// value too, as the method it overrides must (`EVENT e`, where
     /// `EVENT` may be an `int32_t`), not by `const &`.
     pub(crate) by_value: Vec<bool>,
     names: &'a NameMap,
-    qnames: QNames,
-    effects: Effects,
+    whole: &'a Whole,
     /// Module `let`s and `var`s kept at namespace scope.
     statics: HashSet<DeclId>,
     /// Those that functions write, which functions use under the lock.
@@ -247,7 +289,7 @@ pub struct Translator<'a> {
     pub(crate) slots: Vec<(String, bool)>,
     /// Whether translating what only tests reach.
     pub(crate) tests_only: bool,
-    /// Every name the module's declarations take, and the reserved ones.
+    /// Names the module's helpers take, beside [`Whole::taken`].
     taken: HashSet<String>,
     /// The module's mutex and its helpers, if used, by name.
     mutex: Option<String>,
@@ -266,6 +308,12 @@ pub struct Translator<'a> {
     labels: HashMap<DeclId, Labels>,
     /// Temporaries for the statement being translated, in order.
     pending: Vec<Stmt>,
+    /// Function literals that can't fail, and conversions, written as
+    /// callbacks of core's member in its plain form
+    /// (`declared_errors::plain_callbacks`): each a plain function, though
+    /// its type's error parameter makes its value return an `Expected`
+    /// elsewhere ([`functions`]).
+    plain_callbacks: HashSet<NodeId>,
     /// The group of local functions whose method is being translated
     /// ([`groups`]).
     group: Option<groups::GroupHere>,
@@ -273,15 +321,11 @@ pub struct Translator<'a> {
     /// temporary can't go before its statement: the right of `&&` or
     /// `||`, a branch of `?:`, or a loop's condition.
     deferred: usize,
-    /// The names in the function or init block being translated.
+    /// The names in the function or init block being translated, beside
+    /// those `taken`, which it can't take either ([`Self::free_local`]).
     locals: HashSet<String>,
-    /// Each test's function's name, by its declaration.
-    pub test_names: HashMap<DeclId, String>,
     /// What code splits under ([`tree::Limits`]): the variant's.
     pub limits: tree::Limits,
-    /// The names of members that may change their object, which aren't
-    /// `const` ([`mutating_members`]).
-    pub mutating: HashSet<String>,
     /// For `temper run` and `temper test`, a prefix for the sources'
     /// paths in `#line` directives, before each statement
     /// ([`Stmt::Line`]).
@@ -290,13 +334,14 @@ pub struct Translator<'a> {
     namespace: String,
     /// The module translated.
     here: DeclId,
-    /// Each class's and interface's node, by its declaration.
-    class_nodes: HashMap<DeclId, NodeId>,
     /// The class or interface whose member is being translated.
     class: Option<classes::ClassCx>,
     /// What `this` is in the member being translated: `this`, or the
     /// `shared_ptr` that holds it, `self`.
     this_expr: Option<Expr>,
+    /// Its type where it's a local `shared_ptr`, as a group's field
+    /// holding it is declared.
+    this_ty: Option<String>,
     /// Whether translating a constructor, which returns `self`.
     in_ctor: bool,
     /// Parameters and locals renamed so as not to shadow a field.
@@ -314,9 +359,6 @@ pub struct Translator<'a> {
     in_hoist: bool,
     /// The connected call being translated, whose type `Making` reads.
     call: NodeId,
-    /// Locals that lambdas capture and that are assigned, which are
-    /// cells ([`functions`]).
-    cells: HashSet<DeclId>,
     /// Where a declared error goes from the code being translated
     /// ([`declared_errors`]).
     fail_to: FailTo,
@@ -329,6 +371,46 @@ pub struct Translator<'a> {
     substitute: Option<(NodeId, Expr)>,
     /// The failing call being translated as it is, not propagated.
     raw_call: Option<NodeId>,
+}
+
+/// What every module's translator reads of the whole program, found
+/// once for them all, as finding it again for each module would take
+/// time quadratic in their number.
+pub struct Whole {
+    qnames: QNames,
+    /// Calls reach other modules' functions, so effects are the
+    /// library's.
+    effects: Effects,
+    /// Every name the program's declarations take, and the reserved ones.
+    taken: HashSet<String>,
+    /// Each class's and interface's node, by its declaration.
+    class_nodes: HashMap<DeclId, NodeId>,
+    /// Each test's function's name, by its declaration.
+    pub(crate) test_names: HashMap<DeclId, String>,
+    /// The names of members that may change their object, which aren't
+    /// `const` ([`mutating_members`]).
+    mutating: HashSet<String>,
+}
+
+impl Whole {
+    pub fn of(p: &Program, names: &NameMap, test_names: HashMap<DeclId, String>) -> Whole {
+        let mut taken: HashSet<String> = (p.decls.ids())
+            .filter(|&d| p.decls.contains(d))
+            .map(|d| names.get(d).to_string())
+            .filter(|n| !n.is_empty())
+            .collect();
+        for list in names::RULES.reserved {
+            taken.extend(list.iter().map(|s| s.to_string()));
+        }
+        Whole {
+            qnames: QNames::derive(p),
+            effects: Effects::of(p, names),
+            taken,
+            class_nodes: temper_tmpl::analysis::type_nodes(p),
+            test_names,
+            mutating: mutating_members(p, names),
+        }
+    }
 }
 
 /// Where a declared error goes from the code being translated, as
@@ -373,36 +455,23 @@ enum Part {
 }
 
 impl<'a> Translator<'a> {
-    pub fn new(p: &'a Program, names: &'a NameMap, _module: &Module) -> Translator<'a> {
-        let mut taken: HashSet<String> = (p.decls.ids())
-            .filter(|&d| p.decls.contains(d))
-            .map(|d| names.get(d).to_string())
-            .filter(|n| !n.is_empty())
-            .collect();
-        for list in names::RULES.reserved {
-            taken.extend(list.iter().map(|s| s.to_string()));
-        }
-        let mut class_nodes = HashMap::new();
-        for m in &p.modules {
-            for item in m.all_items() {
-                if let Node::Class { decl, .. } | Node::Interface { decl, .. } = p.nodes.get(item) {
-                    class_nodes.insert(decl, item);
-                }
-            }
-        }
+    pub fn new(
+        p: &'a Program,
+        names: &'a NameMap,
+        whole: &'a Whole,
+        _module: &Module,
+    ) -> Translator<'a> {
         Translator {
             p,
+            fun_aliases: Default::default(),
             names,
-            qnames: QNames::derive(p),
-            // Calls reach other modules' functions, so effects are the
-            // library's.
-            effects: Effects::of(p, names),
+            whole,
             by_value: Vec::new(),
             statics: HashSet::new(),
             shared: HashSet::new(),
             slots: Vec::new(),
             tests_only: false,
-            taken,
+            taken: HashSet::new(),
             mutex: None,
             load: None,
             store: None,
@@ -412,18 +481,17 @@ impl<'a> Translator<'a> {
             loops: Vec::new(),
             labels: HashMap::new(),
             pending: Vec::new(),
+            plain_callbacks: HashSet::new(),
             group: None,
             deferred: 0,
             locals: HashSet::new(),
-            test_names: HashMap::new(),
             limits: tree::LIMITS,
-            mutating: HashSet::new(),
             lines: None,
             namespace: names::namespace(&p.library.name),
             here: DeclId::NONE,
-            class_nodes,
             class: None,
             this_expr: None,
+            this_ty: None,
             in_ctor: false,
             renamed: HashMap::new(),
             read_locals: None,
@@ -431,7 +499,6 @@ impl<'a> Translator<'a> {
             let_names: HashMap::new(),
             in_hoist: false,
             call: NodeId(0),
-            cells: temper_tmpl::analysis::assigned_captures(p),
             fail_to: FailTo::Nowhere,
             in_place: Vec::new(),
             substitute: None,
@@ -489,7 +556,7 @@ impl<'a> Translator<'a> {
 
     /// What evaluating an expression may do that its order would show.
     fn effect(&self, id: NodeId) -> Effect {
-        self.effects.node_with(self.p, id, self.names)
+        self.whole.effects.node_with(self.p, id, self.names)
     }
 
     /// Whether code here may read a static field's storage, private to
@@ -618,7 +685,8 @@ impl<'a> Translator<'a> {
     }
 
     fn qname(&self, decl: DeclId) -> String {
-        self.qnames
+        self.whole
+            .qnames
             .get(decl)
             .map(|q| q.to_string())
             .unwrap_or_default()
@@ -650,7 +718,14 @@ impl<'a> Translator<'a> {
                 Scalar::Type => "std::type_index",
             }
             .to_string(),
-            // A `@fun` interface is its function type's `std::function`.
+            // A `@fun` interface is its alias of its function type's
+            // `std::function`; core's is that `std::function`.
+            TypeData::Nominal { decl, args } if self.fun_alias(decl) => {
+                let args = self.template_args(self.p.types.list(args))?;
+                let text = format!("{}{args}", self.top_name(decl));
+                self.fun_aliases.borrow_mut().insert(text.clone());
+                text
+            }
             TypeData::Nominal { decl, .. } if self.p.decls.get(decl).facts.contains(Facts::FUN) => {
                 self.function_type(ty)?
             }
@@ -720,12 +795,16 @@ impl<'a> Translator<'a> {
             }
             TypeData::Function { .. } => self.function_type(ty)?,
             // A class's `shared_ptr` may be null itself; another type is
-            // the runtime's `NullableParam`, as Kotlin's, a type
-            // parameter's too, whatever it's bound to.
+            // the runtime's `NullableParam`, as Kotlin's; a type
+            // parameter's is the runtime's `Nullable`, which picks the
+            // one of these its type argument takes, so a generic call's
+            // `P<A, B?>` is the type its caller names.
             TypeData::Nullable(inner) => {
                 let t = self.ty(inner)?;
                 if t.starts_with("std::shared_ptr<") {
                     t
+                } else if matches!(self.p.types.get(inner), TypeData::TypeParam { .. }) {
+                    format!("{CORE}::Nullable<{t}>")
                 } else {
                     format!("{CORE}::NullableParam<{t}>")
                 }
@@ -746,7 +825,7 @@ impl<'a> Translator<'a> {
                 1 => base.to_string(),
                 n => format!("{base}{n}"),
             })
-            .find(|n| !self.taken.contains(n))
+            .find(|n| !self.whole.taken.contains(n) && !self.taken.contains(n))
             .unwrap_or_default();
         self.taken.insert(name.clone());
         name
@@ -763,12 +842,6 @@ impl<'a> Translator<'a> {
     pub fn module(&mut self, module: &Module) -> R<Translated> {
         let p = self.p;
         self.here = module.decl;
-        for d in p.decls.ids().filter(|&d| p.decls.contains(d)) {
-            let name = self.names.get(d);
-            if !is_external(p, d) && names::reserved_for_implementation(name) {
-                return not_yet(format!("a name C++ reserves, {name}"));
-            }
-        }
         let mut state = module_state(p, module);
         let mut written = HashSet::new();
         // Functions, and classes' members, which use module state as
@@ -853,6 +926,7 @@ impl<'a> Translator<'a> {
         // Classes' and interfaces' structs, the library's and the tests'.
         let mut structs = Vec::new();
         let mut test_structs = Vec::new();
+        let (mut aliases, mut test_aliases) = (Vec::new(), Vec::new());
         // Exported templates and generic classes' members, defined in the
         // header, where others may instantiate them, each with whether
         // only tests reach it.
@@ -1026,6 +1100,15 @@ impl<'a> Translator<'a> {
                         functions.push(tests_only(Item::Function(f), only || tests));
                     }
                 }
+                // A `@fun` interface is a `using` alias of its function
+                // type's `std::function`, after the structs' declarations.
+                Node::Interface { decl, .. } if self.fun_alias(decl) => {
+                    let alias = self.fun_alias_line(decl)?;
+                    match tests {
+                        true => test_aliases.push(alias),
+                        false => aliases.push(alias),
+                    }
+                }
                 Node::Class { decl, .. } | Node::Interface { decl, .. } => {
                     let class = self.class_item(item)?;
                     // A generic one's members, where it's defined.
@@ -1083,7 +1166,7 @@ impl<'a> Translator<'a> {
         // continues it.
         let blocks: Vec<NodeId> = [module.init].into_iter().chain(module.test_init).collect();
         self.begin(&blocks);
-        self.locals = self.taken.clone();
+        self.locals.clear();
         // Its storage constructed first, even before the modules it
         // imports run, so a read that comes back here while they do
         // finds a live value, as Kotlin's.
@@ -1290,10 +1373,10 @@ impl<'a> Translator<'a> {
             test_includes,
             test_prototypes,
             kept_for_tests,
-            classes: host_class_names(&host_classes) + &classes::structs(p, structs),
+            classes: host_class_names(&host_classes) + &classes::structs(p, structs, &aliases),
             templates,
             tests: TestHeader {
-                classes: classes::structs(p, test_structs),
+                classes: classes::structs(p, test_structs, &test_aliases),
                 template_storage: test_template_storage,
                 functions: test_header_functions,
                 templates: test_templates,
@@ -1427,7 +1510,7 @@ impl<'a> Translator<'a> {
             && self.class.is_some();
         let ctor = kind == DeclKind::Constructor;
         self.renamed.clear();
-        self.locals = self.taken.clone();
+        self.locals.clear();
         // A method's parameters and locals don't shadow its object's
         // fields, which `-Wshadow` would mention.
         let fields: HashSet<String> = match (&self.class, method) {
@@ -1474,7 +1557,7 @@ impl<'a> Translator<'a> {
                 // `const &`, as Kotlin passes one that's never assigned;
                 // callers name what a call could change
                 // ([`operands`](Self::operands)).
-                let by_ref = indirect(&ty) && !self.by_value.get(i).copied().unwrap_or(false);
+                let by_ref = self.indirect(&ty) && !self.by_value.get(i).copied().unwrap_or(false);
                 if by_ref && !assigned.contains(&decl) {
                     ty.push_str(" const &");
                 }
@@ -1512,18 +1595,21 @@ impl<'a> Translator<'a> {
         let mut prelude = Vec::new();
         self.in_ctor = ctor;
         self.this_expr = None;
-        let constant = method && !self.mutating.contains(&self.name(decl));
+        self.this_ty = None;
+        let constant = method && !self.whole.mutating.contains(&self.name(decl));
         if let Some(class) = self.class.as_ref().map(|c| c.decl) {
             let class_name = self.class_ref(class);
             let generic = !p.decls.type_params(class).is_empty();
             if ctor {
                 let name = self.fresh_local("self");
+                let ty = format!("std::shared_ptr<{class_name}>");
                 prelude.push(Stmt::Local {
-                    ty: format!("std::shared_ptr<{class_name}>"),
+                    ty: ty.clone(),
                     name: name.clone(),
                     value: Some(Expr::name(format!("std::make_shared<{class_name}>")).call(vec![])),
                 });
                 self.this_expr = Some(Expr::name(name));
+                self.this_ty = Some(ty);
             } else if method && uses_this {
                 if classes::holds_this(p, body) {
                     let name = self.fresh_local("self");
@@ -1550,6 +1636,7 @@ impl<'a> Translator<'a> {
                         }),
                     });
                     self.this_expr = Some(Expr::name(name));
+                    self.this_ty = Some(format!("std::shared_ptr<{pointee}>"));
                 } else {
                     self.this_expr = Some(Expr::name("this"));
                 }
@@ -1575,7 +1662,7 @@ impl<'a> Translator<'a> {
         self.this_expr = None;
         let generic_class =
             (self.class.as_ref()).is_some_and(|c| !p.decls.type_params(c.decl).is_empty());
-        let name = match self.test_names.get(&decl) {
+        let name = match self.whole.test_names.get(&decl) {
             Some(name) if test => name.clone(),
             _ if generic_class => {
                 let c = self.class.as_ref().map(|c| c.decl).unwrap_or(DeclId::NONE);
@@ -1670,7 +1757,7 @@ impl<'a> Translator<'a> {
         for &param in p.nodes.list(params) {
             if let Node::Param { decl: param } = p.nodes.get(param) {
                 let mut ty = self.ty(p.decls.get(param).ty)?;
-                if indirect(&ty) {
+                if self.indirect(&ty) {
                     ty.push_str(" const &");
                 }
                 ps.push((ty, self.name(param)));
@@ -1742,7 +1829,7 @@ impl<'a> Translator<'a> {
             return not_yet(format!("a generic connected function, {}", p.name(decl)));
         }
         self.renamed.clear();
-        self.locals = self.taken.clone();
+        self.locals.clear();
         temper_tmpl::analysis::walk(p, item, &mut |id| {
             if let Node::Param { decl: d } | Node::Let { local: d, .. } = p.nodes.get(id) {
                 self.locals.insert(self.names.get(d).to_string());
@@ -1753,7 +1840,7 @@ impl<'a> Translator<'a> {
         for &param in p.nodes.list(params) {
             if let Node::Param { decl: param } = p.nodes.get(param) {
                 let mut ty = self.ty(p.decls.get(param).ty)?;
-                if indirect(&ty) {
+                if self.indirect(&ty) {
                     ty.push_str(" const &");
                 }
                 ps.push((ty, self.name(param)));
@@ -1884,6 +1971,7 @@ impl<'a> Translator<'a> {
         };
         let mut out = Vec::new();
         let groups = temper_tmpl::analysis::function_groups(p, &list);
+        let mut runs = None;
         let mut i = 0;
         while i < list.len() {
             if let Some(g) = groups.iter().find(|g| g.lets.contains(&list[i])) {
@@ -1896,7 +1984,7 @@ impl<'a> Translator<'a> {
             // A run of statements that use shared state and call nothing
             // runs under one lock.
             let run = if self.in_function && !self.locked {
-                self.lock_run(&list[i..])
+                runs.get_or_insert_with(|| self.lock_runs(&list))[i]
             } else {
                 0
             };
@@ -1926,12 +2014,13 @@ impl<'a> Translator<'a> {
         Ok(reachable(out))
     }
 
-    /// How many statements at the start of `list` run under one lock: a
+    /// How many statements, from each of `list`'s on, run under one lock: a
     /// run that calls nothing, of assignments, `return`s, and, if the run
     /// reaches the end of its block, locals' declarations, at least one
     /// of which reads or writes a module `var` that functions write;
-    /// none if not.
-    fn lock_run(&self, list: &[NodeId]) -> usize {
+    /// none if not. One pass from the end, so a long block takes linear
+    /// time.
+    fn lock_runs(&self, list: &[NodeId]) -> Vec<usize> {
         let p = self.p;
         let shared = |id: NodeId| {
             let mut found = false;
@@ -1943,39 +2032,42 @@ impl<'a> Translator<'a> {
             });
             found
         };
-        let mut run = 0;
-        let mut uses = false;
-        let mut locals = false;
-        for &s in list {
+        let mut runs = vec![0; list.len()];
+        // What fits from the statement on: where it stops, after a
+        // `return` or before what doesn't fit, the last statement there
+        // that uses shared state, and whether any declares a local.
+        let (mut end, mut last, mut locals) = (list.len(), None, false);
+        for (i, &s) in list.iter().enumerate().rev() {
             let fits = match p.nodes.get(s) {
                 Node::Assign { value, .. } | Node::SetModuleLet { value, .. } => {
                     calls_nothing(p, value)
                 }
-                Node::Let { init, .. } => {
-                    locals = true;
-                    init.is_none_or(|v| calls_nothing(p, v))
-                }
+                Node::Let { init, .. } => init.is_none_or(|v| calls_nothing(p, v)),
                 Node::Return { value } => value.is_none_or(|v| calls_nothing(p, v)),
                 _ => false,
             };
+            let returns = matches!(p.nodes.get(s), Node::Return { .. });
+            if !fits || returns {
+                (end, last, locals) = (i + usize::from(fits), None, false);
+            }
             if !fits {
-                break;
+                continue;
             }
-            uses |= shared(s);
-            run += 1;
-            if let Node::Return { .. } = p.nodes.get(s) {
-                break;
+            locals |= matches!(p.nodes.get(s), Node::Let { .. });
+            if last.is_none() && shared(s) {
+                last = Some(i);
+            }
+            let Some(last) = last else { continue };
+            // Trailing statements that don't use shared state stay
+            // outside, unless the run reaches the end of the block.
+            let stop = if end == list.len() { end } else { last + 1 };
+            let to_end =
+                stop == list.len() || matches!(p.nodes.get(list[stop - 1]), Node::Return { .. });
+            if !locals || to_end {
+                runs[i] = stop - i;
             }
         }
-        // Trailing statements that don't use shared state stay outside.
-        while run > 0 && !shared(list[run - 1]) && run < list.len() {
-            run -= 1;
-        }
-        if run == 0 {
-            return 0;
-        }
-        let to_end = run == list.len() || matches!(p.nodes.get(list[run - 1]), Node::Return { .. });
-        if !uses || (locals && !to_end) { 0 } else { run }
+        runs
     }
 
     /// Whether anything reads a local.
@@ -2000,10 +2092,18 @@ impl<'a> Translator<'a> {
                 1 => base.to_string(),
                 n => format!("{base}{n}"),
             })
-            .find(|n| !self.locals.contains(n))
+            .find(|n| self.free_local(n))
             .unwrap_or_default();
         self.locals.insert(name.clone());
         name
+    }
+
+    /// Whether a local the translator adds may take `name`: neither the
+    /// module's names nor its function's take it.
+    fn free_local(&self, name: &str) -> bool {
+        !self.whole.taken.contains(name)
+            && !self.taken.contains(name)
+            && !self.locals.contains(name)
     }
 
     /// A local's name where it's declared: a `BlockValue`'s, moved into
@@ -2493,7 +2593,15 @@ impl<'a> Translator<'a> {
                     while let Node::NonNull { value } = p.nodes.get(expr) {
                         expr = value;
                     }
-                    let e = self.expr(expr)?;
+                    let mut e = self.expr(expr)?;
+                    // A call that can't fail only because an error
+                    // parameter is `Never<…>`, its value dropped, is the
+                    // call alone, not `*f(…)` ([`Translator::settled`]).
+                    if let Expr::Unary(Unary::Deref, call) = &e {
+                        if call.is_statement() {
+                            e = (**call).clone();
+                        }
+                    }
                     if !e.is_statement() {
                         return not_yet(format!(
                             "an expression statement that isn't a call, `{}`",
@@ -2632,9 +2740,22 @@ impl<'a> Translator<'a> {
     /// `value`, unless `ty` is nullable too; a pointer as it is.
     fn coalesced(&mut self, left: NodeId, ty: TypeId) -> R<Expr> {
         let e = self.expr(left)?;
-        let pointer = self.ty(ty)?.starts_with("std::shared_ptr<");
-        Ok(if pointer || self.p.types.is_nullable(ty) {
+        if self.p.types.is_nullable(ty) {
+            return Ok(e);
+        }
+        self.value_of(e, ty)
+    }
+
+    /// A nullable known not to be null, as `ty`, its type without `?`: a
+    /// pointer as it is, a `NullableParam`'s `value`, and a type
+    /// parameter's `Nullable` by the runtime's `value_of`, which knows
+    /// which it is.
+    fn value_of(&mut self, e: Expr, ty: TypeId) -> R<Expr> {
+        let t = self.ty(ty)?;
+        Ok(if t.starts_with("std::shared_ptr<") {
             e
+        } else if matches!(self.p.types.get(ty), TypeData::TypeParam { .. }) {
+            self.core(&format!("value_of<{t}>")).call(vec![e])
         } else {
             Expr::Member(Box::new(e), "value".into())
         })
@@ -2753,7 +2874,7 @@ impl<'a> Translator<'a> {
             }
         }
         matches!(p.nodes.get(id), Node::GetField { .. })
-            && self.ty(p.nodes.ty(id)).is_ok_and(|t| indirect(&t))
+            && self.ty(p.nodes.ty(id)).is_ok_and(|t| self.indirect(&t))
             && changes(p, id)
     }
 
@@ -2850,7 +2971,7 @@ impl<'a> Translator<'a> {
         let ty = self.ty(self.p.nodes.ty(id))?;
         let mut name = None;
         for hint in naming::hints(self.p, id) {
-            if !self.locals.contains(&hint) {
+            if self.free_local(&hint) {
                 name = Some(hint);
                 break;
             }
@@ -2954,7 +3075,7 @@ impl<'a> Translator<'a> {
                     // An instance extension of core's, as `listedMap`, given
                     // a callback that may fail: its try form, as a member's.
                     let callbacks = args.get(1..).unwrap_or_default();
-                    if temper_tmpl::declared_errors::passes_results(p, callbacks) {
+                    if temper_tmpl::declared_errors::passes_results(p, callee, 1, callbacks) {
                         let Some(f) = connected::lookup_try(&self.qname(callee)) else {
                             let qname = self.qname(callee);
                             return not_yet(format!("{qname} with a callback that may fail"));
@@ -2962,6 +3083,9 @@ impl<'a> Translator<'a> {
                         let call = self.call_connection(callee, &f, args)?;
                         return Ok(self.settled(id, call));
                     }
+                    let plain =
+                        temper_tmpl::declared_errors::plain_callbacks(p, callee, 1, callbacks);
+                    self.plain_callbacks.extend(plain);
                     return self.connected(callee, args);
                 }
                 // With its type arguments, which C++ can't always deduce.
@@ -3032,7 +3156,7 @@ impl<'a> Translator<'a> {
                     let mut all = vec![receiver];
                     all.extend_from_slice(args);
                     self.call = id;
-                    if temper_tmpl::declared_errors::passes_results(p, args) {
+                    if temper_tmpl::declared_errors::passes_results(p, method, 0, args) {
                         let Some(f) = connected::lookup_try(&self.qname(method)) else {
                             let qname = self.qname(method);
                             return not_yet(format!("{qname} with a callback that may fail"));
@@ -3040,6 +3164,8 @@ impl<'a> Translator<'a> {
                         let call = self.call_connection(method, &f, &all)?;
                         return Ok(self.settled(id, call));
                     }
+                    let plain = temper_tmpl::declared_errors::plain_callbacks(p, method, 0, args);
+                    self.plain_callbacks.extend(plain);
                     return self.connected(method, &all);
                 }
                 let type_args = p.types.args_of(type_args).to_vec();
@@ -3081,11 +3207,18 @@ impl<'a> Translator<'a> {
             // A class's `shared_ptr` converts to its interfaces' through
             // the runtime's `to_base` where it's never null (`base_of`),
             // and itself where it may be. A builtin value as an
-            // `AnyValue`, boxed, as Kotlin's; a string as the `core::Str`
-            // it is.
+            // `AnyValue`, boxed, as Kotlin's, as is a function value; a
+            // string as the `core::Str` it is.
             Node::Upcast { value }
                 if p.types.non_null(p.nodes.ty(id)) == TypeId::ANY_VALUE
-                    && matches!(p.types.get(p.nodes.ty(value)), TypeData::Scalar(_)) =>
+                    && (matches!(
+                        p.types.get(p.types.non_null(p.nodes.ty(value))),
+                        TypeData::Scalar(_)
+                    ) || temper_tmpl::analysis::fun_signature(
+                        p,
+                        p.types.non_null(p.nodes.ty(value)),
+                    )
+                    .is_some()) =>
             {
                 let v = self.expr(value)?.str_value();
                 self.core("any_box").call(vec![v])
@@ -3302,13 +3435,8 @@ impl<'a> Translator<'a> {
             }
             Node::IsNull { value } => Expr::bin(Bin::Eq, self.expr(value)?, Expr::name("nullptr")),
             Node::NonNull { value } => {
-                let pointer = self.ty(p.nodes.ty(id))?.starts_with("std::shared_ptr<");
                 let value = self.expr(value)?;
-                if pointer {
-                    value
-                } else {
-                    Expr::Member(Box::new(value), "value".into())
-                }
+                self.value_of(value, p.nodes.ty(id))?
             }
             // `NullableParam` and `shared_ptr` take their values as they are.
             Node::AsNullable { value } => self.expr(value)?,
@@ -3333,7 +3461,8 @@ impl<'a> Translator<'a> {
             }
             Node::Throw { .. } => return not_yet("a throw inside an expression"),
             Node::FunctionLiteral { decl, params, body } => {
-                self.literal(decl, params, body, p.nodes.ty(id))?
+                let ty = (!self.plain_callbacks.contains(&id)).then(|| p.nodes.ty(id));
+                self.literal(decl, params, body, ty)?
             }
             Node::FunctionRef { target } => self.function_ref(target)?,
             Node::CallValue { callee, args, .. } => {
@@ -3352,7 +3481,7 @@ impl<'a> Translator<'a> {
                 }
                 self.settled(id, f.call(out))
             }
-            Node::ToFun { value } | Node::FromFun { value } => self.expr(value)?,
+            Node::ToFun { .. } | Node::FromFun { .. } => self.conversion(id)?,
             other => return not_yet(format!("a {} expression", other.kind().name())),
         })
     }
@@ -3361,7 +3490,8 @@ impl<'a> Translator<'a> {
     /// which compares as `EqNullable` does, where the type's own `==` is
     /// C++'s (a side known not to be null as its value, of its type, so
     /// the overload is clear); else as Kotlin's, `a == nullptr ? b ==
-    /// nullptr : b != nullptr && eq(a.value, b.value)`, each side once.
+    /// nullptr : b != nullptr && eq(a.value, b.value)`, each side once
+    /// (a pointer's value as it is).
     fn eq_nullable(&mut self, op: temper_tmpl::ops::Op, left: NodeId, right: NodeId) -> R<Expr> {
         let p = self.p;
         let Some(spelling) = ops::spelling(op) else {
@@ -3408,7 +3538,8 @@ impl<'a> Translator<'a> {
         if !matches!(b, Expr::Name(_)) {
             b = self.temporary(right, b)?;
         }
-        let value = |e: &Expr| Expr::Member(Box::new(e.clone()), "value".into());
+        let a_value = self.value_of(a.clone(), p.types.non_null(p.nodes.ty(left)))?;
+        let b_value = self.value_of(b.clone(), p.types.non_null(p.nodes.ty(right)))?;
         let null = Expr::name("nullptr");
         Ok(Expr::Cond {
             cond: Box::new(Expr::bin(Bin::Eq, a.clone(), null.clone())),
@@ -3416,7 +3547,7 @@ impl<'a> Translator<'a> {
             els: Box::new(Expr::bin(
                 Bin::And,
                 Expr::bin(Bin::Ne, b.clone(), null),
-                self.core(f).call(vec![value(&a), value(&b)]),
+                self.core(f).call(vec![a_value, b_value]),
             )),
         })
     }

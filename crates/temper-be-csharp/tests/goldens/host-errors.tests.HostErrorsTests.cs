@@ -1,7 +1,6 @@
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using System;
 using System.Collections.Generic;
-using System.Linq;
 using System.Runtime.CompilerServices;
 using TemperLang.Core;
 using TemperLang.Std.Regex;
@@ -100,6 +99,7 @@ public class HostErrorsTests
         return Core.Mod(10, n);
     }
 
+    /// <param name="make"><c>IEnumerable&lt;int&gt; Supplier&lt;IEnumerable&lt;int&gt;&gt;()</c></param>
     internal static IEnumerable<int> Generated(Func<IEnumerable<int>> make)
     {
         return make();
@@ -531,7 +531,7 @@ public class HostErrorsTests
             IReadOnlyList<int> d;
             try
             {
-                d = Listed.ToReadOnlyList(Enumerable.Select(Listed.CreateReadOnlyList<string>("0"), (string t) => Divided(Core.ToInt(t))));
+                d = Listed.Map(Listed.CreateReadOnlyList<string>("0"), (string t) => Divided(Core.ToInt(t)));
             }
             catch (Exception failure15) when (failure15 is Problem || failure15 is CoreException)
             {

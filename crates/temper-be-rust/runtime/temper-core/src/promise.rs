@@ -236,6 +236,8 @@ impl AsyncRunner {
         let kept = keeper();
         promise.on_ready(Arc::new(move || {
             let generator = generator.clone();
+            // `Kept` is `()` without the `test-work` feature.
+            #[allow(clippy::clone_on_copy)]
             let kept = kept.clone();
             runner.0.run_async(Arc::new(move || {
                 step_of(&kept, || {
@@ -273,6 +275,8 @@ pub struct SingleThreadAsyncRunner(
 );
 
 impl SingleThreadAsyncRunner {
+    // Returns the runner already wrapped, as every caller wants it.
+    #[allow(clippy::new_ret_no_self)]
     pub fn new() -> AsyncRunner {
         AsyncRunner::new(SingleThreadAsyncRunner(
             Arc::new(RwLock::new(SingleThreadAsyncRunnerStruct {
@@ -418,6 +422,15 @@ where
     T: Clone,
 {
     promise: Promise<T>,
+}
+
+impl<T> Default for PromiseBuilder<T>
+where
+    T: Clone,
+{
+    fn default() -> Self {
+        Self::new()
+    }
 }
 
 impl<T> PromiseBuilder<T>

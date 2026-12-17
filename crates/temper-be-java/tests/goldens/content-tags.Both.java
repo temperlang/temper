@@ -1,5 +1,7 @@
 package content_tags;
 
+import temper.core.Nullable;
+
 public final class Both implements Escaper {
     public final Escaper first;
     public final Escaper second;
@@ -22,14 +24,14 @@ public final class Both implements Escaper {
     }
 
     public static final class Builder {
-        Escaper first;
+        @Nullable Escaper first;
 
         public Builder first(Escaper first) {
             this.first = first;
             return this;
         }
 
-        Escaper second;
+        @Nullable Escaper second;
 
         public Builder second(Escaper second) {
             this.second = second;

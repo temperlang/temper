@@ -143,7 +143,7 @@ as when an `await` resumes is up to the host):
         throw new Second();
       }
     }
-    let calling(f: fn (): Int throws Second): Int throws Second { try f() }
+    let calling(f: Supplier<Int, Second>): Int throws Second { try f() }
     let literal(): Int throws ErrorCausesError {
       first(14) catch (e) {
         try calling(fn (): Int throws Second { throw new Second() })
@@ -154,7 +154,7 @@ as when an `await` resumes is up to the host):
     after() catch (e) { report("after", e) };
     literal() catch (e) { report("literal", e) };
 
-    let made(make: fn (): SafeGenerator<Int>): SafeGenerator<Int> { make() }
+    let made(make: Supplier<SafeGenerator<Int>>): SafeGenerator<Int> { make() }
     let g = made { (): GeneratorResult<Int> extends GeneratorFn =>
       do {
         first(17) catch (e) {

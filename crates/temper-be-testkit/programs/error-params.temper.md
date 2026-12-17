@@ -8,7 +8,8 @@ them:
   `throws`.
 - A callback that can't fail makes `E` `Never<Error>`, and calls with
   it need no `try`; nothing writes one there.
-- A `@fun interface` takes `E` as any other type parameter.
+- A `@fun interface` takes `E` as any other type parameter, as core's
+  `Mapper<T, R, E>`, used here, does.
 - Two callbacks of one function share one `E`, the join of what they
   fail with.
 - Generic code passes `E` on; a handler of it is a compile error for
@@ -25,8 +26,6 @@ What every section uses:
       if (key == "two") { return 2; }
       throw new Missing(key);
     }
-
-    @fun interface Mapper<T, R, E extends Error>(x: T): R throws E;
 
     let mapAll<T, R, E extends Error>(xs: List<T>, f: Mapper<T, R, E>): List<R> throws E {
       let out = new ListBuilder<R>();
@@ -238,6 +237,57 @@ core's:
 ```log
 missing 3
 2,3 3,4 0
+```
+
+## Lists and builders of callbacks
+
+A list of an interface's values whose `E` is `Never<Error>` goes to
+generic code over `E`, and so does a builder that it adds to and the
+caller reads after, so hosts whose error parameters are generic (Rust,
+C++) write such a value one way wherever it is. A conversion to an
+interface without `E`, and back, adapts it; so does one to a core
+role, passed to core's function or kept first:
+
+    @fun interface Step<E extends Error>(x: Int): Int throws E;
+    @fun interface PlainStep(x: Int): Int;
+
+    let runSteps<E extends Error>(steps: List<Step<E>>, x: Int): Int throws E {
+      var t = 0;
+      for (let s of steps) { t += try s(x); }
+      t
+    }
+
+    let addStep<E extends Error>(steps: ListBuilder<Step<E>>, f: Step<E>): Void {
+      steps.add(f);
+    }
+
+    let applyPlain(f: PlainStep, x: Int): Int { f(x) }
+
+    let plusOne(n: Int): Int { n + 1 }
+    let stepList: List<Step<Never<Error>>> = [plusOne, fn (n: Int): Int { n * 2 }];
+    let stepBuilder = new ListBuilder<Step<Never<Error>>>();
+    stepBuilder.add(plusOne);
+    addStep(stepBuilder, fn (n: Int): Int { n * 10 });
+    console.log("steps ${runSteps(stepList, 3)} ${runSteps(stepBuilder.toList(), 1)} ${stepBuilder.length}");
+
+    let failingSteps = new ListBuilder<Step<Missing>>();
+    addStep(failingSteps, fn (n: Int): Int throws Missing { try find("three") + n });
+    let stepsFailed = runSteps(failingSteps.toList(), 0) catch (e) { console.log("missing ${e.key}"); -1 };
+
+    let firstPlain = PlainStep(stepBuilder[0]);
+    let backToStep = Step<Never<Error>>(firstPlain);
+    let asMapper = Mapper<Int, Int>(firstPlain);
+    let mappedOnce = [1, 2].map(Mapper<Int, Int>(firstPlain));
+    let mappedKept = [3].map(asMapper);
+    let mapperPlain = PlainStep(asMapper);
+    console.log("converted ${firstPlain(1)} ${applyPlain(firstPlain, 2)} ${backToStep(3)} ${runSteps([backToStep, Step(firstPlain)], 0)} ${stepsFailed}");
+    console.log("mapped ${mappedOnce.join(",") { n => n.toString() }} ${mappedKept[0]} ${applyPlain(mapperPlain, 5)}");
+
+```log
+steps 10 12 2
+missing three
+converted 2 3 4 2 -1
+mapped 2,3 4 6
 ```
 
 ## std's regex replace

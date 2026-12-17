@@ -282,18 +282,113 @@ pub fn value_error(p: &Program, ty: TypeId) -> Option<TypeId> {
 }
 
 /// Whether any of a call's arguments is a callback that returns a result
-/// where error parameters are generic (Rust, C++): one that may fail,
-/// or a `@fun` interface's value that can't ([`value_error`]), through
-/// a conversion to or from a function type. A call of core's member that
-/// takes callbacks is its form for callbacks that return results then.
-pub fn passes_results(p: &Program, args: &[NodeId]) -> bool {
-    args.iter().any(|&a| {
-        let a = match p.nodes.get(a) {
-            Node::ToFun { value } | Node::FromFun { value } => value,
-            _ => a,
-        };
-        value_error(p, p.nodes.ty(a)).is_some()
-    })
+/// where error parameters are generic (Rust, C++) ([`returns_result`]).
+/// A call of core's member that takes callbacks is its form for callbacks
+/// that return results then. `args` are `callee`'s from its `first`
+/// parameter on (past an extension's receiver); only one at a callback's
+/// parameter counts, not a function value as `getOr`'s `V`.
+pub fn passes_results(p: &Program, callee: DeclId, first: usize, args: &[NodeId]) -> bool {
+    callbacks(p, callee, first, args).any(|a| returns_result(p, a))
+}
+
+/// The function literals and functions by name written as a call's
+/// callbacks, as [`passes_results`] has them, where the call passes no
+/// results, and conversions there, with the literal or function inside
+/// one: each is a plain function there, though its type's error
+/// parameter is given `Never<…>`, so core's member takes its plain form
+/// (`sorted`, not `try_sorted`), as where nothing has error parameters.
+/// A conversion there is the value it converts, which returns no result.
+pub fn plain_callbacks(p: &Program, callee: DeclId, first: usize, args: &[NodeId]) -> Vec<NodeId> {
+    if passes_results(p, callee, first, args) {
+        return Vec::new();
+    }
+    let mut plain = Vec::new();
+    for a in callbacks(p, callee, first, args) {
+        let value = converted(p, a);
+        if value != a {
+            plain.push(a);
+        }
+        if is_written(p, value) {
+            plain.push(value);
+        }
+    }
+    plain
+}
+
+/// A call's arguments at its callbacks' parameters, a function type's or
+/// a `@fun` interface's, as [`passes_results`] has them.
+fn callbacks<'a>(
+    p: &'a Program,
+    callee: DeclId,
+    first: usize,
+    args: &'a [NodeId],
+) -> impl Iterator<Item = NodeId> + 'a {
+    let params = p.signature(callee).map(|s| s.params).unwrap_or_default();
+    let callback = move |i: usize| {
+        params.get(first + i).is_none_or(|&t| {
+            let t = p.types.non_null(t);
+            p.types.contains(t)
+                && match p.types.get(t) {
+                    TypeData::Function { .. } => true,
+                    TypeData::Nominal { decl, .. } => crate::analysis::fun_apply(p, decl).is_some(),
+                    _ => false,
+                }
+        })
+    };
+    (args.iter().enumerate())
+        .filter(move |&(i, _)| callback(i))
+        .map(|(_, &a)| a)
+}
+
+/// Whether a function value `a`, a call's callback, past conversions,
+/// returns a result where error parameters are generic (Rust, C++): a
+/// value of a `@fun` interface with an error parameter does, wherever it
+/// is ([`value_error`]), so generic code over its error type takes it, in
+/// a list or a builder it shares too; but a function literal or a
+/// function by name written there does only if it may fail.
+pub fn returns_result(p: &Program, a: NodeId) -> bool {
+    let a = converted(p, a);
+    let fail = value_error(p, p.nodes.ty(a));
+    match is_written(p, a) {
+        true => fail.is_some_and(|f| !p.types.is_never(f)),
+        false => fail.is_some(),
+    }
+}
+
+/// The value that `id` converts, past conversions (`ToFun`, `FromFun`),
+/// or `id` itself.
+pub fn converted(p: &Program, id: NodeId) -> NodeId {
+    let mut value = id;
+    while let Node::ToFun { value: v } | Node::FromFun { value: v } = p.nodes.get(value) {
+        value = v;
+    }
+    value
+}
+
+/// Whether `a` is a function literal or a function by name, written
+/// where it's used.
+fn is_written(p: &Program, a: NodeId) -> bool {
+    matches!(
+        p.nodes.get(a),
+        Node::FunctionLiteral { .. } | Node::FunctionRef { .. }
+    )
+}
+
+/// A conversion of a function value to another function value's type
+/// (`ToFun`, `FromFun`, and those inside it), as targets whose error
+/// parameters are generic (Rust, C++) write it: the value converted,
+/// and whether it and the conversion return results ([`value_error`]).
+/// Where one does and the other doesn't, the function is wrapped, to
+/// return an `Ok` of its result or the result's value, which functions,
+/// being immutable, always allow.
+pub fn conversion(p: &Program, id: NodeId) -> Option<(NodeId, bool, bool)> {
+    let value = converted(p, id);
+    if value == id {
+        return None;
+    }
+    let from = value_error(p, p.nodes.ty(value)).is_some();
+    let to = value_error(p, p.nodes.ty(id)).is_some();
+    Some((value, from, to))
 }
 
 /// What may fail under `id` and pass out of it, each node with what it

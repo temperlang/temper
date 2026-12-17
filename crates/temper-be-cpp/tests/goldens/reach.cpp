@@ -43,10 +43,12 @@ void testParts(std::shared_ptr<temper_std::Test> const & test);
 #include <reach/init.hpp>
 
 #include <temper-core/str.hpp>
+#include <temper-core/base_types.hpp>
 #include <temper-core/module_init.hpp>
 #include <temper-core/casting.hpp>
 #include <temper-core/int.hpp>
 #include <temper-core/console.hpp>
+#include <temper-core/expected.hpp>
 #include <mutex>
 #include <string>
 #include <utility>
@@ -153,17 +155,17 @@ void testParts(std::shared_ptr<temper_std::Test> const & test) {
   {
     int32_t actual = load(temper_globals::testCount.value);
     int32_t expected = 32;
-    test->assert_(actual == expected, [=]() -> core::Str { return "expected testCount == (" + std::to_string(expected) + ") not (" + std::to_string(actual) + ")"; });
+    test->assert_(actual == expected, [=]() -> core::Expected<core::Str, core::Never> { return "expected testCount == (" + std::to_string(expected) + ") not (" + std::to_string(actual) + ")"; });
   }
   {
     int32_t actual = temper_globals::checked.value;
     int32_t expected = 3;
-    test->assert_(actual == expected, [=]() -> core::Str { return "expected checked == (" + std::to_string(expected) + ") not (" + std::to_string(actual) + ")"; });
+    test->assert_(actual == expected, [=]() -> core::Expected<core::Str, core::Never> { return "expected checked == (" + std::to_string(expected) + ") not (" + std::to_string(actual) + ")"; });
   }
   {
     int32_t actual = load(temper_globals::shownCount.value);
     int32_t expected = 2;
-    test->assert_(actual == expected, [=]() -> core::Str { return "expected shownCount == (" + std::to_string(expected) + ") not (" + std::to_string(actual) + ")"; });
+    test->assert_(actual == expected, [=]() -> core::Expected<core::Str, core::Never> { return "expected shownCount == (" + std::to_string(expected) + ") not (" + std::to_string(actual) + ")"; });
   }
   {
     std::lock_guard<std::mutex> lock(moduleMutex);
@@ -173,7 +175,7 @@ void testParts(std::shared_ptr<temper_std::Test> const & test) {
   {
     int32_t actual = load(temper_globals::shownCount.value);
     int32_t expected = 1;
-    test->assert_(actual == expected, [=]() -> core::Str { return "expected shownCount == (" + std::to_string(expected) + ") not (" + std::to_string(actual) + ")"; });
+    test->assert_(actual == expected, [=]() -> core::Expected<core::Str, core::Never> { return "expected shownCount == (" + std::to_string(expected) + ") not (" + std::to_string(actual) + ")"; });
   }
 }
 

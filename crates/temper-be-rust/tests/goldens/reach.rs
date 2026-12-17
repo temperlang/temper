@@ -176,7 +176,9 @@ mod tests {
             test.assert(
                 actual == expected,
                 Arc::new(move || {
-                    Arc::new(format!("expected testCount == ({expected}) not ({actual})"))
+                    Ok(Arc::new(format!(
+                        "expected testCount == ({expected}) not ({actual})"
+                    )))
                 }),
             );
         }
@@ -186,7 +188,9 @@ mod tests {
             test.assert(
                 actual2 == expected2,
                 Arc::new(move || {
-                    Arc::new(format!("expected checked == ({expected2}) not ({actual2})"))
+                    Ok(Arc::new(format!(
+                        "expected checked == ({expected2}) not ({actual2})"
+                    )))
                 }),
             );
         }
@@ -196,9 +200,9 @@ mod tests {
             test.assert(
                 actual3 == expected3,
                 Arc::new(move || {
-                    Arc::new(format!(
+                    Ok(Arc::new(format!(
                         "expected shownCount == ({expected3}) not ({actual3})"
-                    ))
+                    )))
                 }),
             );
         }
@@ -210,9 +214,9 @@ mod tests {
             test.assert(
                 actual4 == expected4,
                 Arc::new(move || {
-                    Arc::new(format!(
+                    Ok(Arc::new(format!(
                         "expected shownCount == ({expected4}) not ({actual4})"
-                    ))
+                    )))
                 }),
             );
         }

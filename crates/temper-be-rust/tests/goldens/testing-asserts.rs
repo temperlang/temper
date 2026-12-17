@@ -119,7 +119,9 @@ pub(crate) fn assert_more_things(
                     t.assert(
                         actual == expected,
                         Arc::new(move || {
-                            Arc::new(format!("expected helper.i == ({expected}) not ({actual})"))
+                            Ok(Arc::new(format!(
+                                "expected helper.i == ({expected}) not ({actual})"
+                            )))
                         }),
                     );
                 }
@@ -132,7 +134,9 @@ pub(crate) fn assert_more_things(
                         let actual2 = actual2.clone();
                         let expected2 = expected2.clone();
                         Arc::new(move || {
-                            Arc::new(format!("expected s == ({expected2}) not ({actual2})"))
+                            Ok(Arc::new(format!(
+                                "expected s == ({expected2}) not ({actual2})"
+                            )))
                         })
                     });
                 }
@@ -182,7 +186,7 @@ mod tests {
         let work = temper_core::TestWork::begin(crate::support::config().runner());
         test.assert(
             temper_core::float64::cmp(super::norm_squared(super::Vec2::new(0.0, 0.0)), 0.0) == 0,
-            Arc::new(move || Arc::new("Oh noes".to_string())),
+            Arc::new(move || Ok(Arc::new("Oh noes".to_string()))),
         );
         work.finish();
         test.soft_fail_to_hard();
@@ -197,7 +201,7 @@ mod tests {
         let work = temper_core::TestWork::begin(crate::support::config().runner());
         test.assert(
             false,
-            Arc::new(move || Arc::new("because it's wrong".to_string())),
+            Arc::new(move || Ok(Arc::new("because it's wrong".to_string()))),
         );
         let helper = super::TestHelper::new(3, 2);
         super::assert_more_things(
@@ -224,9 +228,9 @@ mod tests {
                 let actual = actual.clone();
                 let expected = expected.clone();
                 Arc::new(move || {
-                    Arc::new(format!(
+                    Ok(Arc::new(format!(
                         "expected vec.toString() == ({expected}) not ({actual})"
-                    ))
+                    )))
                 })
             });
         }
@@ -253,11 +257,11 @@ mod tests {
                     test.assert(
                         temper_core::float64::cmp(actual, expected) == 0,
                         Arc::new(move || {
-                            Arc::new(format!(
+                            Ok(Arc::new(format!(
                                 "expected normSquared(vec) == ({}) not ({})",
                                 temper_core::float64::to_string(expected),
                                 temper_core::float64::to_string(actual)
-                            ))
+                            )))
                         }),
                     );
                 }

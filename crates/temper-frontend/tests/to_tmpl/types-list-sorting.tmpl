@@ -1,97 +1,103 @@
 tmpl 1 model 1 library sorting 0.0.0
 
-uses `temper-core`#6 0.0.0-alpha.0.0 {
-  class ListBuilder#7<T#8> extends Listed#9<T#8> {
-    connected method sort#38<E#39 extends Error#25>(compare: fn (T#8, T#8): Int32 throws E#39): Void throws E#39;
+uses `temper-core` 0.0.0-alpha.0.0 {
+  class ListBuilder<T> extends Listed<T> {
+    connected method sort<E extends Error>(compare: Comparator<T, E>): Void throws E;
   }
-  interface Listed#9<T#10> {
-    connected method get#37(index: Int32): T#10;
+  interface Listed<T~2> {
+    connected method get(index: Int32): T~2;
   }
-  class List#12<T#13> extends Listed#9<T#13> {
-    connected method toListBuilder#21(): ListBuilder#7<T#13>;
+  class List<T~3> extends Listed<T~3> {
+    connected method toListBuilder(): ListBuilder<T~3>;
   }
-  class Int32#17 {
-    connected method toString#18(radix?: Int32): String;
+  class Int32 {
+    connected method toString(radix?: Int32): String;
   }
-  connected fn listedSorted#22<T#23, E#24 extends Error#25>(listed: Listed#9<T#23>, compare: fn (T#23, T#23): Int32 throws E#24): List#12<T#23> throws E#24;
-  interface Error#25 {}
-  interface Console#29 {
-    connected method log#30(message: String): Void;
+  connected fn listedSorted<T~4, E~2 extends Error>(listed: Listed<T~4>, compare: Comparator<T~4, E~2>): List<T~4> throws E~2;
+  interface Error {}
+  fun interface Comparator<T~5, E~3 extends Error> {
+    method apply(left: T~5, right: T~5): Int32 throws E~3;
   }
-  connected fn listedJoin#32<T#33, E#34 extends Error#25>(listed: Listed#9<T#33>, separator: String, stringify: fn (T#33): String throws E#34): String throws E#34;
-  class Float64#63 {
-    connected method toInt32Unsafe#64(): Int32;
-    connected method sign#65(): Float64;
-    connected method toString#68(): String;
+  interface Console {
+    connected method log(message: String): Void;
   }
-  connected fn getConsole#71(name?: String): Console#29;
+  connected fn listedJoin<T~6, E~4 extends Error>(listed: Listed<T~6>, separator: String, stringify: Mapper<T~6, String, E~4>): String throws E~4;
+  fun interface Mapper<T~7, R, E~5 extends Error> {
+    method apply~2(item: T~7): R throws E~5;
+  }
+  class Float64 {
+    connected method toInt32Unsafe(): Int32;
+    connected method sign(): Float64;
+    connected method toString~2(): String;
+  }
+  connected fn getConsole(name?: String): Console;
 }
 
-module sorting#0 {
-  let ~console#31: Console#29;
+module sorting {
+  let ~console: Console;
 
-  class Entry#1 {
-    let id#2: Int32;
-    let group#3: Int32;
-    constructor constructor#5(id#19: Int32, group#20: Int32): Entry#1 {
-      this.id#2 = id#19;
-      this.group#3 = group#20;
+  class Entry {
+    let id: Int32;
+    let group: Int32;
+    constructor constructor(id~2: Int32, group~2: Int32): Entry {
+      this.id = id~2;
+      this.group = group~2;
     }
-    method toString#4(): String {
-      return %String.cat(%String.cat(%String.cat(%String.cat("{ id: ", this.id#2.toString#18(omitted)), ", group: "), this.group#3.toString#18(omitted)), " }");
+    method toString~3(): String {
+      return %String.cat(%String.cat(%String.cat(%String.cat("{ id: ", this.id.toString(omitted)), ", group: "), this.group.toString(omitted)), " }");
     }
   }
 
-  let entries#11: ListBuilder#7<Entry#1>;
+  let entries: ListBuilder<Entry>;
 
-  let sortedEntries#14: List#12<Entry#1>;
+  let sortedEntries: List<Entry>;
 
-  fn mungeInts#15(ints#45: List#12<Int32>): Void {
-    let builder#46: ListBuilder#7<Int32> = ints#45.toListBuilder#21();
-    builder#46.sort#38<Never<Error#25>>((fn ~fn#47(a#48: Int32, b#49: Int32): Int32 {
-      return %Int32.sub(a#48, b#49);
-    }): fn (Int32, Int32): Int32);
-    ~console#31.log#30(listedJoin#32<Int32, Never<Error#25>>((upcast(listedSorted#22<Int32, Never<Error#25>>((upcast(ints#45)): Listed#9<Int32>, (fn ~fn#50(a#51: Int32, b#52: Int32): Int32 {
-      return %Int32.sub(a#51, b#52);
-    }): fn (Int32, Int32): Int32))): Listed#9<Int32>, ", ", (fn ~fn#53(a#54: Int32): String {
-      return a#54.toString#18(omitted);
-    }): fn (Int32): String));
-    ~console#31.log#30(listedJoin#32<Int32, Never<Error#25>>((upcast(builder#46)): Listed#9<Int32>, ", ", (fn ~fn#55(a#56: Int32): String {
-      return a#56.toString#18(omitted);
-    }): fn (Int32): String));
+  fn mungeInts(ints: List<Int32>): Void {
+    let builder: ListBuilder<Int32> = ints.toListBuilder();
+    builder.sort<Never<Error>>((fn ~fn(a: Int32, b: Int32): Int32 {
+      return %Int32.sub(a, b);
+    }): Comparator<Int32, Never<Error>>);
+    ~console.log(listedJoin<Int32, Never<Error>>((upcast(listedSorted<Int32, Never<Error>>((upcast(ints)): Listed<Int32>, (fn ~fn~2(a~2: Int32, b~2: Int32): Int32 {
+      return %Int32.sub(a~2, b~2);
+    }): Comparator<Int32, Never<Error>>))): Listed<Int32>, ", ", (fn ~fn~3(a~3: Int32): String {
+      return a~3.toString(omitted);
+    }): Mapper<Int32, String, Never<Error>>));
+    ~console.log(listedJoin<Int32, Never<Error>>((upcast(builder)): Listed<Int32>, ", ", (fn ~fn~4(a~4: Int32): String {
+      return a~4.toString(omitted);
+    }): Mapper<Int32, String, Never<Error>>));
   }
 
-  fn mungeFloats#16(floats#57: List#12<Float64>): Void {
-    let builder#58: ListBuilder#7<Float64> = floats#57.toListBuilder#21();
-    let compareFloats#59: fn (Float64, Float64): Int32 = (fn ~fn#60(a#61: Float64, b#62: Float64): Int32 {
-      return %Float64.sub(a#61, b#62).sign#65().toInt32Unsafe#64();
+  fn mungeFloats(floats: List<Float64>): Void {
+    let builder~2: ListBuilder<Float64> = floats.toListBuilder();
+    let compareFloats: fn (Float64, Float64): Int32 = (fn ~fn~5(a~5: Float64, b~3: Float64): Int32 {
+      return %Float64.sub(a~5, b~3).sign().toInt32Unsafe();
     }): fn (Float64, Float64): Int32;
-    builder#58.sort#38<Never<Error#25>>(compareFloats#59);
-    ~console#31.log#30(listedJoin#32<Float64, Never<Error#25>>((upcast(listedSorted#22<Float64, Never<Error#25>>((upcast(floats#57)): Listed#9<Float64>, compareFloats#59))): Listed#9<Float64>, ", ", (fn ~fn#66(a#67: Float64): String {
-      return a#67.toString#68();
-    }): fn (Float64): String));
-    ~console#31.log#30(listedJoin#32<Float64, Never<Error#25>>((upcast(builder#58)): Listed#9<Float64>, ", ", (fn ~fn#69(a#70: Float64): String {
-      return a#70.toString#68();
-    }): fn (Float64): String));
+    builder~2.sort<Never<Error>>((toFun(compareFloats)): Comparator<Float64, Never<Error>>);
+    ~console.log(listedJoin<Float64, Never<Error>>((upcast(listedSorted<Float64, Never<Error>>((upcast(floats)): Listed<Float64>, (toFun(compareFloats)): Comparator<Float64, Never<Error>>))): Listed<Float64>, ", ", (fn ~fn~6(a~6: Float64): String {
+      return a~6.toString~2();
+    }): Mapper<Float64, String, Never<Error>>));
+    ~console.log(listedJoin<Float64, Never<Error>>((upcast(builder~2)): Listed<Float64>, ", ", (fn ~fn~7(a~7: Float64): String {
+      return a~7.toString~2();
+    }): Mapper<Float64, String, Never<Error>>));
   }
 
   init {
-    init ~console#31 = getConsole#71(omitted);
-    init entries#11 = ((list(new constructor#5(0, 0), new constructor#5(1, 1), new constructor#5(2, 2), new constructor#5(3, 0), new constructor#5(4, 1), new constructor#5(5, 2), new constructor#5(6, 0), new constructor#5(7, 1), new constructor#5(8, 2))): List#12<Entry#1>).toListBuilder#21();
-    init sortedEntries#14 = listedSorted#22<Entry#1, Never<Error#25>>((upcast(entries#11)): Listed#9<Entry#1>, (fn ~fn#26(a#27: Entry#1, b#28: Entry#1): Int32 {
-      return %Int32.sub(a#27.group#3, b#28.group#3);
-    }): fn (Entry#1, Entry#1): Int32);
-    ~console#31.log#30(listedJoin#32<Entry#1, Never<Error#25>>((upcast(sortedEntries#14)): Listed#9<Entry#1>, "\n", (fn ~fn#35(a#36: Entry#1): String {
-      return a#36.toString#4();
-    }): fn (Entry#1): String));
-    ~console#31.log#30(entries#11.get#37(1).toString#4());
-    entries#11.sort#38<Never<Error#25>>((fn ~fn#40(a#41: Entry#1, b#42: Entry#1): Int32 {
-      return %Int32.sub(a#41.group#3, b#42.group#3);
-    }): fn (Entry#1, Entry#1): Int32);
-    ~console#31.log#30(listedJoin#32<Entry#1, Never<Error#25>>((upcast(entries#11)): Listed#9<Entry#1>, "\n", (fn ~fn#43(a#44: Entry#1): String {
-      return a#44.toString#4();
-    }): fn (Entry#1): String));
-    mungeInts#15((list(2, 1)): List#12<Int32>);
-    mungeFloats#16((list(3.4, 1.2)): List#12<Float64>);
+    init ~console = getConsole(omitted);
+    init entries = ((list(new constructor(0, 0), new constructor(1, 1), new constructor(2, 2), new constructor(3, 0), new constructor(4, 1), new constructor(5, 2), new constructor(6, 0), new constructor(7, 1), new constructor(8, 2))): List<Entry>).toListBuilder();
+    init sortedEntries = listedSorted<Entry, Never<Error>>((upcast(entries)): Listed<Entry>, (fn ~fn~8(a~8: Entry, b~4: Entry): Int32 {
+      return %Int32.sub(a~8.group, b~4.group);
+    }): Comparator<Entry, Never<Error>>);
+    ~console.log(listedJoin<Entry, Never<Error>>((upcast(sortedEntries)): Listed<Entry>, "\n", (fn ~fn~9(a~9: Entry): String {
+      return a~9.toString~3();
+    }): Mapper<Entry, String, Never<Error>>));
+    ~console.log(entries.get(1).toString~3());
+    entries.sort<Never<Error>>((fn ~fn~10(a~10: Entry, b~5: Entry): Int32 {
+      return %Int32.sub(a~10.group, b~5.group);
+    }): Comparator<Entry, Never<Error>>);
+    ~console.log(listedJoin<Entry, Never<Error>>((upcast(entries)): Listed<Entry>, "\n", (fn ~fn~11(a~11: Entry): String {
+      return a~11.toString~3();
+    }): Mapper<Entry, String, Never<Error>>));
+    mungeInts((list(2, 1)): List<Int32>);
+    mungeFloats((list(3.4, 1.2)): List<Float64>);
   }
 }

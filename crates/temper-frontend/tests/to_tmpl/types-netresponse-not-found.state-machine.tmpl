@@ -1,111 +1,111 @@
 tmpl 1 model 1 library `netresponse-not-found` 0.0.0
 
-uses `temper-core`#2 0.0.0-alpha.0.0 {
-  class Int32#3 {
-    connected method toString#4(radix?: Int32): String;
+uses `temper-core` 0.0.0-alpha.0.0 {
+  class Int32 {
+    connected method toString(radix?: Int32): String;
   }
-  connected fn async#5(generatorFactory: fn (): SafeGenerator#6<Empty#10>): Void;
-  interface SafeGenerator#6<YIELD#7> extends Generator#8<YIELD#7> {}
-  interface Generator#8<YIELD#9> {}
-  class Empty#10 {}
-  class ValueResult#11<YIELD#12> extends GeneratorResult#13<YIELD#12> {
-    connected constructor constructor#15(value: YIELD#12): ValueResult#11<YIELD#12>;
+  connected fn async(generatorFactory: fn (): SafeGenerator<Empty>): Void;
+  interface SafeGenerator<YIELD> extends Generator<YIELD> {}
+  interface Generator<YIELD~2> {}
+  class Empty {}
+  class ValueResult<YIELD~3> extends GeneratorResult<YIELD~3> {
+    connected constructor constructor(value: YIELD~3): ValueResult<YIELD~3>;
   }
-  interface GeneratorResult#13<YIELD#14> {}
-  connected fn doneResult#16<YIELD#17>(): DoneResult#18<YIELD#17>;
-  class DoneResult#18<YIELD#19> extends GeneratorResult#13<YIELD#19> {}
-  connected fn empty#20(): Empty#10;
-  connected fn safeAdaptGeneratorFn#21<YIELD#22>(step: fn (SafeGenerator#6<YIELD#22>): GeneratorResult#13<YIELD#22>): SafeGenerator#6<YIELD#22>;
-  connected fn awakeUpon#23<T#24>(promise: Promise#25<T#24>, generator: SafeGenerator#6<Empty#10>): Void;
-  class Promise#25<R#26> {}
-  connected fn getPromiseResultSync#27<T#28>(promise: Promise#25<T#28>): T#28 throws BrokenPromise#29;
-  class BrokenPromise#29 extends CoreError#30 {}
-  interface CoreError#30 extends Error#31 {}
-  interface Error#31 {
-    connected get message#49(): String;
+  interface GeneratorResult<YIELD~4> {}
+  connected fn doneResult<YIELD~5>(): DoneResult<YIELD~5>;
+  class DoneResult<YIELD~6> extends GeneratorResult<YIELD~6> {}
+  connected fn empty(): Empty;
+  connected fn safeAdaptGeneratorFn<YIELD~7>(step: fn (SafeGenerator<YIELD~7>): GeneratorResult<YIELD~7>): SafeGenerator<YIELD~7>;
+  connected fn awakeUpon<T>(promise: Promise<T>, generator: SafeGenerator<Empty>): Void;
+  class Promise<R> {}
+  connected fn getPromiseResultSync<T~2>(promise: Promise<T~2>): T~2 throws BrokenPromise;
+  class BrokenPromise extends CoreError {}
+  interface CoreError extends Error {}
+  interface Error {
+    connected get message(): String;
   }
-  interface Console#41 {
-    connected method log#42(message: String): Void;
+  interface Console {
+    connected method log(message: String): Void;
   }
-  connected fn getConsole#50(name?: String): Console#41;
+  connected fn getConsole(name?: String): Console;
 }
 
-uses std#33 0.0.0-alpha.0.0 {
-  module net#34 {
-    connected interface NetResponse#35 {
-      connected get status#44(): Int32;
-      connected get bodyContent#47(): Promise#25<String?>;
+uses std 0.0.0-alpha.0.0 {
+  module net {
+    connected interface NetResponse {
+      connected get status(): Int32;
+      connected get bodyContent(): Promise<String?>;
     }
-    class NetRequest#37 {
-      method send#38(): Promise#25<NetResponse#35>;
-      private let url#39: String;
-      constructor constructor#40(url: String): NetRequest#37;
+    class NetRequest {
+      method send(): Promise<NetResponse>;
+      private let url: String;
+      constructor constructor~2(url: String): NetRequest;
     }
   }
 }
 
-module `netresponse-not-found`#0 {
-  let ~console#43: Console#41;
+module `netresponse-not-found` {
+  let ~console: Console;
 
-  let url#1: String;
+  let url~2: String;
 
   init {
-    init ~console#43 = getConsole#50(omitted);
-    init url#1 = %String.cat(%String.cat("http://127.0.0.1:", 28461.toString#4(omitted)), "/missing");
-    async#5((fn ~fn#32(): SafeGenerator#6<Empty#10> {
-      var ~caseIndex#53: Int32 = 0;
-      var resp#36: NetResponse#35? = (null): NetResponse#35?;
-      var body#45: String = "";
-      var subject#46: String? = (null): String?;
-      var ~awaited#55: Promise#25<NetResponse#35>? = (null): Promise#25<NetResponse#35>?;
-      var ~awaited#56: Promise#25<String?>? = (null): Promise#25<String?>?;
-      var e#48: BrokenPromise#29? = (null): BrokenPromise#29?;
-      var ~awaited#57: Promise#25<NetResponse#35>? = (null): Promise#25<NetResponse#35>?;
-      return safeAdaptGeneratorFn#21<Empty#10>((fn ~convertedCoroutine#51(~generator#52: SafeGenerator#6<Empty#10>): GeneratorResult#13<Empty#10> [resp#36, body#45, subject#46, e#48, ~caseIndex#53, ~awaited#55, ~awaited#56, ~awaited#57] {
-        ~loop#54: while (true) {
-          let ~caseIndexLocal#58: Int32 = ~caseIndex#53;
-          ~caseIndex#53 = -1;
-          switch (~caseIndexLocal#58) {
+    init ~console = getConsole(omitted);
+    init url~2 = %String.cat(%String.cat("http://127.0.0.1:", 28461.toString(omitted)), "/missing");
+    async((fn ~fn(): SafeGenerator<Empty> {
+      var ~caseIndex: Int32 = 0;
+      var resp: NetResponse? = (null): NetResponse?;
+      var body: String = "";
+      var subject: String? = (null): String?;
+      var ~awaited: Promise<NetResponse>? = (null): Promise<NetResponse>?;
+      var ~awaited~2: Promise<String?>? = (null): Promise<String?>?;
+      var e: BrokenPromise? = (null): BrokenPromise?;
+      var ~awaited~3: Promise<NetResponse>? = (null): Promise<NetResponse>?;
+      return safeAdaptGeneratorFn<Empty>((fn ~convertedCoroutine(~generator: SafeGenerator<Empty>): GeneratorResult<Empty> [resp, body, subject, e, ~caseIndex, ~awaited, ~awaited~2, ~awaited~3] {
+        ~loop: while (true) {
+          let ~caseIndexLocal: Int32 = ~caseIndex;
+          ~caseIndex = -1;
+          switch (~caseIndexLocal) {
             case 0 {
-              ~awaited#55 = (asNullable(new constructor#40(url#1).send#38())): Promise#25<NetResponse#35>?;
-              ~caseIndex#53 = 3;
-              awakeUpon#23<NetResponse#35>((nonNull(~awaited#55)): Promise#25<NetResponse#35>, ~generator#52);
-              return (upcast(new constructor#15<Empty#10>(empty#20()))): GeneratorResult#13<Empty#10>;
+              ~awaited = (asNullable(new constructor~2(url~2).send())): Promise<NetResponse>?;
+              ~caseIndex = 3;
+              awakeUpon<NetResponse>((nonNull(~awaited)): Promise<NetResponse>, ~generator);
+              return (upcast(new constructor<Empty>(empty()))): GeneratorResult<Empty>;
             }
             case 1 {
-              ~console#43.log#42("broken promise");
-              ~caseIndex#53 = 2;
+              ~console.log("broken promise");
+              ~caseIndex = 2;
             }
             case 2 {
-              ~awaited#57 = (asNullable(new constructor#40("http://127.0.0.1:1/").send#38())): Promise#25<NetResponse#35>?;
-              ~caseIndex#53 = 6;
-              awakeUpon#23<NetResponse#35>((nonNull(~awaited#57)): Promise#25<NetResponse#35>, ~generator#52);
-              return (upcast(new constructor#15<Empty#10>(empty#20()))): GeneratorResult#13<Empty#10>;
+              ~awaited~3 = (asNullable(new constructor~2("http://127.0.0.1:1/").send())): Promise<NetResponse>?;
+              ~caseIndex = 6;
+              awakeUpon<NetResponse>((nonNull(~awaited~3)): Promise<NetResponse>, ~generator);
+              return (upcast(new constructor<Empty>(empty()))): GeneratorResult<Empty>;
             }
             case 3 {
-              (orelse((value { resp#36 = (asNullable(getPromiseResultSync#27<NetResponse#35>((nonNull(~awaited#55)): Promise#25<NetResponse#35>)^)): NetResponse#35?; ~console#43.log#42(%String.cat("status ", ((nonNull(resp#36)): NetResponse#35).status#44().toString#4(omitted))); ~awaited#56 = (asNullable(((nonNull(resp#36)): NetResponse#35).bodyContent#47())): Promise#25<String?>?; void }): Void, (value { ~caseIndex#53 = 1; continue ~loop#54; void }): Void)): Void;
-              ~caseIndex#53 = 4;
-              awakeUpon#23<String?>((nonNull(~awaited#56)): Promise#25<String?>, ~generator#52);
-              return (upcast(new constructor#15<Empty#10>(empty#20()))): GeneratorResult#13<Empty#10>;
+              (orelse((value { resp = (asNullable(getPromiseResultSync<NetResponse>((nonNull(~awaited)): Promise<NetResponse>)^)): NetResponse?; ~console.log(%String.cat("status ", ((nonNull(resp)): NetResponse).status().toString(omitted))); ~awaited~2 = (asNullable(((nonNull(resp)): NetResponse).bodyContent())): Promise<String?>?; void }): Void, (value { ~caseIndex = 1; continue ~loop; void }): Void)): Void;
+              ~caseIndex = 4;
+              awakeUpon<String?>((nonNull(~awaited~2)): Promise<String?>, ~generator);
+              return (upcast(new constructor<Empty>(empty()))): GeneratorResult<Empty>;
             }
             case 4 {
-              (orelse((value { subject#46 = getPromiseResultSync#27<String?>((nonNull(~awaited#56)): Promise#25<String?>)^; body#45 = (if (isNull(subject#46)) "missing" else (nonNull(subject#46)): String): String; ~console#43.log#42(%String.cat("body ", body#45)); void }): Void, (value { ~caseIndex#53 = 1; continue ~loop#54; void }): Void)): Void;
-              ~caseIndex#53 = 2;
+              (orelse((value { subject = getPromiseResultSync<String?>((nonNull(~awaited~2)): Promise<String?>)^; body = (if (isNull(subject)) "missing" else (nonNull(subject)): String): String; ~console.log(%String.cat("body ", body)); void }): Void, (value { ~caseIndex = 1; continue ~loop; void }): Void)): Void;
+              ~caseIndex = 2;
             }
             case 5 {
-              (value { ~console#43.log#42(%String.cat("no response from port 1: ", ((upcast((nonNull(e#48)): BrokenPromise#29)): Error#31).message#49())); void }): Void;
-              ~caseIndex#53 = -1;
+              (value { ~console.log(%String.cat("no response from port 1: ", ((upcast((nonNull(e)): BrokenPromise)): Error).message())); void }): Void;
+              ~caseIndex = -1;
             }
             case 6 {
-              (catch((value { getPromiseResultSync#27<NetResponse#35>((nonNull(~awaited#57)): Promise#25<NetResponse#35>)^; ~console#43.log#42("port 1 answered"); void }): Void, ~failure#59: BrokenPromise#29, (value { e#48 = (asNullable(~failure#59)): BrokenPromise#29?; ~caseIndex#53 = 5; continue ~loop#54; void }): Void)): Void;
-              ~caseIndex#53 = -1;
+              (catch((value { getPromiseResultSync<NetResponse>((nonNull(~awaited~3)): Promise<NetResponse>)^; ~console.log("port 1 answered"); void }): Void, ~failure: BrokenPromise, (value { e = (asNullable(~failure)): BrokenPromise?; ~caseIndex = 5; continue ~loop; void }): Void)): Void;
+              ~caseIndex = -1;
             }
             default {
-              return (upcast(doneResult#16<Empty#10>())): GeneratorResult#13<Empty#10>;
+              return (upcast(doneResult<Empty>())): GeneratorResult<Empty>;
             }
           }
         }
-      }): fn (SafeGenerator#6<Empty#10>): GeneratorResult#13<Empty#10>);
-    }): fn (): SafeGenerator#6<Empty#10>);
+      }): fn (SafeGenerator<Empty>): GeneratorResult<Empty>);
+    }): fn (): SafeGenerator<Empty>);
   }
 }

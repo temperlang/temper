@@ -67,15 +67,21 @@ interactive#4: null
 
 ## Function types
 
-Function types are represented specially with the keyword `fn`. A higher order
-function reference supports positional arguments only. Some examples include:
+Function types are named: each is a `@fun` interface, an interface with
+one `apply` method. Core names the common roles, and a library declares
+its own where none fits:
 
  | Example | Means |
  | ------- | ----- |
- | `fn (): Void` | Type for a function that takes no arguments and returns no value |
- | `fn (Int): Int` | Type for a function that takes one integer and returns an integer |
- | `fn<T> (T): List<T>` | Type for a generic function with a type parameter `<T>` |
- | `fn (...Int): Boolean` | Type for a function that takes any number of integers |
+ | `Mapper<Int, String>` | A function that takes an `Int` and returns a `String` |
+ | `Predicate<Int>` | A function that takes an `Int` and returns a `Boolean` |
+ | `Consumer<String>` | A function that takes a `String` and returns no value |
+ | `@fun interface Visit(node: Node, depth: Int): Void;` | A library's own, named for what it's for |
+
+A function literal, `fn (x: Int): Int { x + 1 }` or a trailing block,
+takes the type its place wants, so it needs one: `let f: Mapper<Int,
+Int> = fn (x) { x + 1 };`, or a parameter's type. Writing `fn (Int):
+Int` as a type is an error; use one of these names.
 
 ## Numeric types
 

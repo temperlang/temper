@@ -243,6 +243,12 @@ impl Propagator {
 
 temper_core::impl_any_value_trait!(Propagator, []);
 
+/// Parameters: `problem`, `isError`.
+pub type Callout = Arc<dyn Fn(Arc<String>, bool) + Send + Sync>;
+
+/// Parameters: `a`, `b`.
+pub type SameState = Arc<dyn Fn(bool, bool) -> bool + Send + Sync>;
+
 pub(crate) fn ignore(problem: impl ToArcString, is_error: bool) {
     let problem = problem.to_arc_string();
     if is_error {
@@ -254,8 +260,8 @@ pub fn propagate_over(
     p: Propagator,
     before: bool,
     known: Option<impl ToArcString>,
-    same: Arc<dyn Fn(bool, bool) -> bool + Send + Sync>,
-    callout: Arc<dyn Fn(Arc<String>, bool) + Send + Sync>,
+    same: SameState,
+    callout: Callout,
 ) -> After {
     let known = known.map(|x| x.to_arc_string());
     if known.is_none() {
@@ -452,11 +458,7 @@ impl Picker {
         Picker(Arc::new(PickerStruct { strict }))
     }
 
-    pub fn escaper_for(
-        &self,
-        in_quote: bool,
-        callout: Arc<dyn Fn(Arc<String>, bool) + Send + Sync>,
-    ) -> Escaper {
+    pub fn escaper_for(&self, in_quote: bool, callout: Callout) -> Escaper {
         if self.0.strict && in_quote {
             callout(Arc::new("a value in quotes".to_string()), false);
         }
@@ -541,15 +543,11 @@ impl Quoting {
         Picker::new(false)
     }
 
-    pub fn same_state_predicate() -> Arc<dyn Fn(bool, bool) -> bool + Send + Sync> {
+    pub fn same_state_predicate() -> SameState {
         Arc::new(move |a: bool, b: bool| a == b)
     }
 
-    pub fn merge_states(
-        a: bool,
-        b: bool,
-        callout: Arc<dyn Fn(Arc<String>, bool) + Send + Sync>,
-    ) -> bool {
+    pub fn merge_states(a: bool, b: bool, callout: Callout) -> bool {
         if a != b {
             callout(
                 Arc::new("branches end in different contexts".to_string()),
@@ -559,7 +557,7 @@ impl Quoting {
         a
     }
 
-    pub fn check_end_state(in_quote: bool, callout: Arc<dyn Fn(Arc<String>, bool) + Send + Sync>) {
+    pub fn check_end_state(in_quote: bool, callout: Callout) {
         if in_quote {
             callout(Arc::new("ends inside quotes".to_string()), true);
         }

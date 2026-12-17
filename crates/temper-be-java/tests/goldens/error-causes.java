@@ -11,6 +11,7 @@ import temper.core.Generator;
 import temper.core.Generator.DoneResult;
 import temper.core.Generator.Result;
 import temper.core.Generator.ValueResult;
+import temper.core.LateInit;
 import temper.core.Nullable;
 
 public final class ErrorCausesGlobal {
@@ -54,7 +55,7 @@ public final class ErrorCausesGlobal {
             String inner = first != null && Core.errorCause(first) == null ? "none" : "some";
             String t = e.label + " ";
             @Nullable RuntimeException subject2 = Core.errorCause(e);
-            @Nullable String subject = subject2 == null ? null : subject2.getMessage();
+            @Nullable String subject = subject2 == null ? null : Core.errorMessage(subject2);
             String t2 = t + (subject == null ? "none" : subject) + ", ";
             @Nullable String subject3 = first == null ? null : first.label;
             return t2 + (subject3 == null ? "-" : subject3) + " " + inner;
@@ -67,7 +68,7 @@ public final class ErrorCausesGlobal {
         } catch (Retry e) {
             String t = e.reason + " " + e.tries + " ";
             @Nullable RuntimeException subject2 = Core.errorCause(e);
-            @Nullable String subject = subject2 == null ? null : subject2.getMessage();
+            @Nullable String subject = subject2 == null ? null : Core.errorMessage(subject2);
             return t + (subject == null ? "none" : subject);
         }
     }
@@ -139,9 +140,9 @@ public final class ErrorCausesGlobal {
     static String chain(RuntimeException e) {
         @Nullable RuntimeException c = Core.errorCause(e);
         if (c == null) {
-            return e.getMessage();
+            return Core.errorMessage(e);
         } else {
-            return e.getMessage() + " <- " + chain(c);
+            return Core.errorMessage(e) + " <- " + chain(c);
         }
     }
 
@@ -290,15 +291,13 @@ public final class ErrorCausesGlobal {
             final CaseIndexCell caseIndex = new CaseIndexCell();
             caseIndex.value = 0;
             class E15Cell {
-                @Nullable Second value;
+                @LateInit Second value;
             }
             final E15Cell e15 = new E15Cell();
-            e15.value = null;
             class E14Cell {
-                @Nullable First value;
+                @LateInit First value;
             }
             final E14Cell e14 = new E14Cell();
-            e14.value = null;
             Function<Generator<Integer>, Result<Integer>> convertedCoroutine = generator -> {
                 while (true) {
                     int caseIndexLocal = caseIndex.value;

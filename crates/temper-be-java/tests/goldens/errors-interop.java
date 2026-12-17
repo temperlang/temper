@@ -69,8 +69,8 @@ public final class ErrorsInteropGlobal {
             return Integer.toString(setting(name));
         } catch (LookupFailed e) {
             @Nullable RuntimeException cause = Core.errorCause(e);
-            String why = cause != null ? cause.getMessage() : "nothing";
-            return e.getMessage() + " for " + e.name + ", from " + why;
+            String why = cause != null ? Core.errorMessage(cause) : "nothing";
+            return Core.errorMessage(e) + " for " + e.name + ", from " + why;
         }
     }
 
@@ -78,7 +78,7 @@ public final class ErrorsInteropGlobal {
         try {
             return Integer.toString(sign(text));
         } catch (SignException e) {
-            return e.getMessage();
+            return Core.errorMessage(e);
         }
     }
 
@@ -87,7 +87,7 @@ public final class ErrorsInteropGlobal {
             return Integer.toString(madeBefore(name));
         } catch (LookupFailed e) {
             @Nullable RuntimeException cause = Core.errorCause(e);
-            return cause != null ? cause.getMessage() : "nothing";
+            return cause != null ? Core.errorMessage(cause) : "nothing";
         }
     }
 
@@ -125,7 +125,7 @@ public final class ErrorsInteropGlobal {
                     caught = failure;
                 }
                 if (held == null) {
-                    SignException e = caught;
+                    SignException e = Core.requireNonNull(caught);
                     if (e instanceof BadSign) {
                         return "bad " + ((BadSign) e).text;
                     }
@@ -155,7 +155,7 @@ public final class ErrorsInteropGlobal {
                     caught = failure;
                 }
                 if (held == null) {
-                    NotFound e = caught;
+                    NotFound e = Core.requireNonNull(caught);
                     return e.key;
                 } else {
                     n = held;

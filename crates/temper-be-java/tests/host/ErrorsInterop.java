@@ -6,6 +6,7 @@ import errors_interop.ErrorsInteropGlobal;
 import errors_interop.LookupFailed;
 import errors_interop.NotFound;
 import errors_interop.SignException;
+import java.util.Objects;
 import temper.core.Core;
 
 /**
@@ -71,7 +72,7 @@ public final class ErrorsInterop {
         try {
             ErrorsInteropGlobal.setting("port");
         } catch (LookupFailed e) {
-            Throwable cause = e.getCause();
+            Throwable cause = Objects.requireNonNull(e.getCause());
             System.out.println(
                 "LookupFailed " + e.getMessage() + ", caused by "
                     + cause.getClass().getSimpleName() + " " + cause.getMessage());
@@ -87,7 +88,8 @@ public final class ErrorsInterop {
         try {
             ErrorsInteropGlobal.thrownAgain("first");
         } catch (LookupFailed e) {
-            System.out.println("thrown again " + e.getMessage() + ", caused by " + e.getCause().getMessage());
+            System.out.println("thrown again " + e.getMessage() + ", caused by "
+                + Objects.requireNonNull(e.getCause()).getMessage());
         }
 
         // An error has its stack trace, from where it was made.

@@ -1,227 +1,230 @@
 tmpl 1 model 1 library `error-causes` 0.0.0
 
-uses `temper-core`#7 0.0.0-alpha.0.0 {
-  interface Error#8 {
-    connected get cause#74(): Error#8?;
-    connected get message#77(): String;
+uses `temper-core` 0.0.0-alpha.0.0 {
+  interface Error {
+    connected get cause(): Error?;
+    connected get message(): String;
   }
-  class List#39<T#40> extends Listed#41<T#40> {
-    connected get length#111(): Int32;
-    connected method get#112(index: Int32): T#40;
+  class List<T> extends Listed<T> {
+    connected get length(): Int32;
+    connected method get(index: Int32): T;
   }
-  interface Listed#41<T#42> {}
-  interface SafeGenerator#48<YIELD#49> extends Generator#50<YIELD#49> {
-    connected method nextSafe#150(): GeneratorResult#128<YIELD#49>;
+  interface Listed<T~2> {}
+  fun interface Supplier<T~3, E extends Error> {
+    method apply(): T~3 throws E;
   }
-  interface Generator#50<YIELD#51> {}
-  class Int32#65 {
-    connected method toString#66(radix?: Int32): String;
+  interface SafeGenerator<YIELD> extends Generator<YIELD> {
+    connected method nextSafe(): GeneratorResult<YIELD>;
   }
-  interface Console#84 {
-    connected method log#85(message: String): Void;
+  interface Generator<YIELD~2> {}
+  class Int32 {
+    connected method toString(radix?: Int32): String;
   }
-  class ValueResult#126<YIELD#127> extends GeneratorResult#128<YIELD#127> {
-    connected constructor constructor#130(value: YIELD#127): ValueResult#126<YIELD#127>;
+  interface Console {
+    connected method log(message: String): Void;
   }
-  interface GeneratorResult#128<YIELD#129> {}
-  connected fn doneResult#131<YIELD#132>(): DoneResult#133<YIELD#132>;
-  class DoneResult#133<YIELD#134> extends GeneratorResult#128<YIELD#134> {}
-  connected fn empty#135(): Empty#136;
-  class Empty#136 {}
-  connected fn safeAdaptGeneratorFn#137<YIELD#138>(step: fn (SafeGenerator#48<YIELD#138>): GeneratorResult#128<YIELD#138>): SafeGenerator#48<YIELD#138>;
-  connected fn awakeUpon#139<T#140>(promise: Promise#141<T#140>, generator: SafeGenerator#48<Empty#136>): Void;
-  class Promise#141<R#142> {}
-  connected fn getPromiseResultSync#143<T#144>(promise: Promise#141<T#144>): T#144 throws BrokenPromise#145;
-  class BrokenPromise#145 extends CoreError#146 {}
-  interface CoreError#146 extends Error#8 {}
-  connected fn getConsole#151(name?: String): Console#84;
+  class ValueResult<YIELD~3> extends GeneratorResult<YIELD~3> {
+    connected constructor constructor(value: YIELD~3): ValueResult<YIELD~3>;
+  }
+  interface GeneratorResult<YIELD~4> {}
+  connected fn doneResult<YIELD~5>(): DoneResult<YIELD~5>;
+  class DoneResult<YIELD~6> extends GeneratorResult<YIELD~6> {}
+  connected fn empty(): Empty;
+  class Empty {}
+  connected fn safeAdaptGeneratorFn<YIELD~7>(step: fn (SafeGenerator<YIELD~7>): GeneratorResult<YIELD~7>): SafeGenerator<YIELD~7>;
+  connected fn awakeUpon<T~4>(promise: Promise<T~4>, generator: SafeGenerator<Empty>): Void;
+  class Promise<R> {}
+  connected fn getPromiseResultSync<T~5>(promise: Promise<T~5>): T~5 throws BrokenPromise;
+  class BrokenPromise extends CoreError {}
+  interface CoreError extends Error {}
+  connected fn getConsole(name?: String): Console;
 }
 
-module `error-causes`#0 {
-  let ~console#86: Console#84;
+module `error-causes` {
+  let ~console: Console;
 
-  export interface ErrorCausesError#1 extends Error#8 {}
+  export interface ErrorCausesError extends Error {}
 
-  export class NotFound#2 extends ErrorCausesError#1 {
-    let key#9: String;
-    constructor constructor#10(key#53: String): NotFound#2 {
-      this.key#9 = key#53;
+  export class NotFound extends ErrorCausesError {
+    let key: String;
+    constructor constructor~2(key~2: String): NotFound {
+      this.key = key~2;
     }
-    get message#54(): String {
-      return %String.cat(%String.cat("not found (key: ", this.key#9), ")");
+    get message~2(): String {
+      return %String.cat(%String.cat("not found (key: ", this.key), ")");
     }
   }
 
-  export fn lookup#20(key#55: String): Int32 throws NotFound#2 {
-    if (%String.eq(key#55, "a")) {
+  export fn lookup(key~3: String): Int32 throws NotFound {
+    if (%String.eq(key~3, "a")) {
       return 1;
     }
-    (throw(new constructor#10(key#55))^): Void;
+    (throw(new constructor~2(key~3))^): Void;
   }
 
-  export class Wrapped#3 extends ErrorCausesError#1 {
-    let label#11: String;
-    let first#12: Wrapped#3?;
-    constructor constructor#13(label#56: String, first#57: Wrapped#3?): Wrapped#3 {
-      this.label#11 = label#56;
-      this.first#12 = first#57;
+  export class Wrapped extends ErrorCausesError {
+    let label: String;
+    let first: Wrapped?;
+    constructor constructor~3(label~2: String, first~2: Wrapped?): Wrapped {
+      this.label = label~2;
+      this.first = first~2;
     }
-    get message#58(): String {
-      return %String.cat(%String.cat(%String.cat(%String.cat("wrapped (label: ", this.label#11), ", first: "), (if (isNull(this.first#12)) "null" else "Wrapped"): String), ")");
-    }
-  }
-
-  export fn wrapLookup#21(name#59: String): Int32 throws Wrapped#3 {
-    return (catch(lookup#20(name#59)^, ~failure#60: NotFound#2, (throw(new constructor#13("outer", (asNullable(new constructor#13("inner", (null): Wrapped#3?))): Wrapped#3?), ~failure#60)^): Int32)): Int32;
-  }
-
-  export class Retry#4 extends ErrorCausesError#1 {
-    let reason#14: String;
-    let tries#15: Int32;
-    constructor constructor#16(cause#61: String, tries#62?: Int32?): Retry#4 {
-      let tries#63: Int32 = (coalesce(tries#62, 1)): Int32;
-      this.reason#14 = %String.cat("retry ", cause#61);
-      this.tries#15 = tries#63;
-    }
-    get message#64(): String {
-      return %String.cat(%String.cat(%String.cat(%String.cat("retry (reason: ", this.reason#14), ", tries: "), this.tries#15.toString#66(omitted)), ")");
+    get message~3(): String {
+      return %String.cat(%String.cat(%String.cat(%String.cat("wrapped (label: ", this.label), ", first: "), (if (isNull(this.first)) "null" else "Wrapped"): String), ")");
     }
   }
 
-  export fn retried#22(name#67: String, n#68: Int32): Int32 throws Retry#4 {
-    return (catch(lookup#20(name#67)^, ~failure#69: NotFound#2, (value { if (%Int32.gt(n#68, 1)) { (throw(new constructor#16(name#67, (asNullable(n#68)): Int32?), ~failure#69)^): Void; } (throw(new constructor#16(name#67, omitted), ~failure#69)^): Int32 }): Int32)): Int32;
+  export fn wrapLookup(name: String): Int32 throws Wrapped {
+    return (catch(lookup(name)^, ~failure: NotFound, (throw(new constructor~3("outer", (asNullable(new constructor~3("inner", (null): Wrapped?))): Wrapped?), ~failure)^): Int32)): Int32;
   }
 
-  fn firstCause#23(name#70: String): String {
-    return (catch(wrapLookup#21(name#70)^.toString#66(omitted), e#71: Wrapped#3, (value { let first#72: Wrapped#3? = e#71.first#12; let inner#73: String = (if (%Boolean.not(isNull(first#72)) && isNull(((upcast((nonNull(first#72)): Wrapped#3)): Error#8).cause#74())) "none" else "some"): String; %String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(e#71.label#11, " "), (value { let subject#75: String? = (value { let subject#76: Error#8? = ((upcast(e#71)): Error#8).cause#74(); (if (isNull(subject#76)) (null): String? else (asNullable(((nonNull(subject#76)): Error#8).message#77())): String?): String? }): String?; (if (isNull(subject#75)) "none" else (nonNull(subject#75)): String): String }): String), ", "), (value { let subject#78: String? = (if (isNull(first#72)) (null): String? else (asNullable(((nonNull(first#72)): Wrapped#3).label#11)): String?): String?; (if (isNull(subject#78)) "-" else (nonNull(subject#78)): String): String }): String), " "), inner#73) }): String)): String;
-  }
-
-  fn retryCause#24(name#79: String, n#80: Int32): String {
-    return (catch(retried#22(name#79, n#80)^.toString#66(omitted), e#81: Retry#4, %String.cat(%String.cat(%String.cat(%String.cat(e#81.reason#14, " "), e#81.tries#15.toString#66(omitted)), " "), (value { let subject#82: String? = (value { let subject#83: Error#8? = ((upcast(e#81)): Error#8).cause#74(); (if (isNull(subject#83)) (null): String? else (asNullable(((nonNull(subject#83)): Error#8).message#77())): String?): String? }): String?; (if (isNull(subject#82)) "none" else (nonNull(subject#82)): String): String }): String))): String;
-  }
-
-  class First#5 extends ErrorCausesError#1 {
-    let n#17: Int32;
-    constructor constructor#18(n#87: Int32): First#5 {
-      this.n#17 = n#87;
+  export class Retry extends ErrorCausesError {
+    let reason: String;
+    let tries: Int32;
+    constructor constructor~4(cause~2: String, tries~2?: Int32?): Retry {
+      let tries~3: Int32 = (coalesce(tries~2, 1)): Int32;
+      this.reason = %String.cat("retry ", cause~2);
+      this.tries = tries~3;
     }
-    get message#88(): String {
-      return %String.cat(%String.cat("first (n: ", this.n#17.toString#66(omitted)), ")");
+    get message~4(): String {
+      return %String.cat(%String.cat(%String.cat(%String.cat("retry (reason: ", this.reason), ", tries: "), this.tries.toString(omitted)), ")");
     }
   }
 
-  class Second#6 extends ErrorCausesError#1 {
-    constructor constructor#19(): Second#6 {}
-    get message#89(): String {
+  export fn retried(name~2: String, n: Int32): Int32 throws Retry {
+    return (catch(lookup(name~2)^, ~failure~2: NotFound, (value { if (%Int32.gt(n, 1)) { (throw(new constructor~4(name~2, (asNullable(n)): Int32?), ~failure~2)^): Void; } (throw(new constructor~4(name~2, omitted), ~failure~2)^): Int32 }): Int32)): Int32;
+  }
+
+  fn firstCause(name~3: String): String {
+    return (catch(wrapLookup(name~3)^.toString(omitted), e: Wrapped, (value { let first~3: Wrapped? = e.first; let inner: String = (if (%Boolean.not(isNull(first~3)) && isNull(((upcast((nonNull(first~3)): Wrapped)): Error).cause())) "none" else "some"): String; %String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(e.label, " "), (value { let subject: String? = (value { let subject~2: Error? = ((upcast(e)): Error).cause(); (if (isNull(subject~2)) (null): String? else (asNullable(((nonNull(subject~2)): Error).message())): String?): String? }): String?; (if (isNull(subject)) "none" else (nonNull(subject)): String): String }): String), ", "), (value { let subject~3: String? = (if (isNull(first~3)) (null): String? else (asNullable(((nonNull(first~3)): Wrapped).label)): String?): String?; (if (isNull(subject~3)) "-" else (nonNull(subject~3)): String): String }): String), " "), inner) }): String)): String;
+  }
+
+  fn retryCause(name~4: String, n~2: Int32): String {
+    return (catch(retried(name~4, n~2)^.toString(omitted), e~2: Retry, %String.cat(%String.cat(%String.cat(%String.cat(e~2.reason, " "), e~2.tries.toString(omitted)), " "), (value { let subject~4: String? = (value { let subject~5: Error? = ((upcast(e~2)): Error).cause(); (if (isNull(subject~5)) (null): String? else (asNullable(((nonNull(subject~5)): Error).message())): String?): String? }): String?; (if (isNull(subject~4)) "none" else (nonNull(subject~4)): String): String }): String))): String;
+  }
+
+  class First extends ErrorCausesError {
+    let n~3: Int32;
+    constructor constructor~5(n~4: Int32): First {
+      this.n~3 = n~4;
+    }
+    get message~5(): String {
+      return %String.cat(%String.cat("first (n: ", this.n~3.toString(omitted)), ")");
+    }
+  }
+
+  class Second extends ErrorCausesError {
+    constructor constructor~6(): Second {}
+    get message~6(): String {
       return "second";
     }
   }
 
-  fn first#25(n#90: Int32): Int32 throws First#5 {
-    (throw(new constructor#18(n#90))^): Void;
+  fn first~4(n~5: Int32): Int32 throws First {
+    (throw(new constructor~5(n~5))^): Void;
   }
 
-  fn second#26(): Int32 throws Second#6 {
-    (throw(new constructor#19())^): Void;
+  fn second(): Int32 throws Second {
+    (throw(new constructor~6())^): Void;
   }
 
-  fn again#27(): Int32 throws First#5 {
-    return (catch(first#25(1)^, e#91: First#5, (throw(e#91)^): Int32)): Int32;
+  fn again(): Int32 throws First {
+    return (catch(first~4(1)^, e~3: First, (throw(e~3)^): Int32)): Int32;
   }
 
-  fn wrapped#28(): Int32 throws ErrorCausesError#1 {
-    return (catch(first#25(2)^, e#92: First#5, (throw(new constructor#19(), e#92)^): Int32)): Int32;
+  fn wrapped(): Int32 throws ErrorCausesError {
+    return (catch(first~4(2)^, e~4: First, (throw(new constructor~6(), e~4)^): Int32)): Int32;
   }
 
-  fn called#29(): Int32 throws Second#6 {
-    return (orelse(first#25(3)^, second#26()^)): Int32;
+  fn called(): Int32 throws Second {
+    return (orelse(first~4(3)^, second()^)): Int32;
   }
 
-  fn twice#30(): Int32 throws ErrorCausesError#1 {
-    return (catch(wrapped#28()^, e#93: ErrorCausesError#1, (throw(e#93)^): Int32)): Int32;
+  fn twice(): Int32 throws ErrorCausesError {
+    return (catch(wrapped()^, e~5: ErrorCausesError, (throw(e~5)^): Int32)): Int32;
   }
 
-  fn rewrapped#31(): Int32 throws ErrorCausesError#1 {
-    return (catch(wrapped#28()^, e#94: ErrorCausesError#1, (throw(new constructor#18(4), e#94)^): Int32)): Int32;
+  fn rewrapped(): Int32 throws ErrorCausesError {
+    return (catch(wrapped()^, e~6: ErrorCausesError, (throw(new constructor~5(4), e~6)^): Int32)): Int32;
   }
 
-  var kept#32: First#5;
+  var kept: First;
 
-  fn thrownBefore#33(): Int32 throws First#5 {
-    return (orelse(first#25(6)^, (throw(kept#32)^): Int32)): Int32;
+  fn thrownBefore(): Int32 throws First {
+    return (orelse(first~4(6)^, (throw(kept)^): Int32)): Int32;
   }
 
-  let fresh#34: First#5;
+  let fresh: First;
 
-  fn madeBefore#35(n#96: Int32): Int32 throws First#5 {
-    return (orelse(first#25(n#96)^, (throw(fresh#34)^): Int32)): Int32;
+  fn madeBefore(n~6: Int32): Int32 throws First {
+    return (orelse(first~4(n~6)^, (throw(fresh)^): Int32)): Int32;
   }
 
-  fn chain#36(e#97: Error#8): String {
-    let c#98: Error#8? = e#97.cause#74();
-    if (isNull(c#98)) {
-      return e#97.message#77();
+  fn chain(e~7: Error): String {
+    let c: Error? = e~7.cause();
+    if (isNull(c)) {
+      return e~7.message();
     } else {
-      return %String.cat(%String.cat(e#97.message#77(), " <- "), chain#36((nonNull(c#98)): Error#8));
+      return %String.cat(%String.cat(e~7.message(), " <- "), chain((nonNull(c)): Error));
     }
   }
 
-  fn report#37(name#99: String, e#100: Error#8): Int32 {
-    ~console#86.log#85(%String.cat(%String.cat(name#99, ": "), chain#36(e#100)));
+  fn report(name~5: String, e~8: Error): Int32 {
+    ~console.log(%String.cat(%String.cat(name~5, ": "), chain(e~8)));
     return 0;
   }
 
-  fn looped#38(ns#109: List#39<Int32>): Int32 throws ErrorCausesError#1 {
-    return (catch(first#25(10)^, e#110: First#5, (value { { let ~length#113: Int32 = ns#109.length#111(); var ~i#114: Int32 = 0; ~loop#115: while (%Int32.lt(~i#114, ~length#113)) { let n#116: Int32 = ns#109.get#112(~i#114); ~i#114 = %Int32.add(~i#114, 1); if (%Int32.gt(n#116, 12)) { (throw(new constructor#18(n#116), e#110)^): Void; } } } 0 }): Int32)): Int32;
+  fn looped(ns: List<Int32>): Int32 throws ErrorCausesError {
+    return (catch(first~4(10)^, e~9: First, (value { { let ~length: Int32 = ns.length(); var ~i: Int32 = 0; ~loop: while (%Int32.lt(~i, ~length)) { let n~7: Int32 = ns.get(~i); ~i = %Int32.add(~i, 1); if (%Int32.gt(n~7, 12)) { (throw(new constructor~5(n~7), e~9)^): Void; } } } 0 }): Int32)): Int32;
   }
 
-  fn nested#43(): Int32 throws ErrorCausesError#1 {
-    return (orelse(first#25(11)^, (catch(second#26()^, f#117: Second#6, (throw(new constructor#18(12), f#117)^): Int32)): Int32)): Int32;
+  fn nested(): Int32 throws ErrorCausesError {
+    return (orelse(first~4(11)^, (catch(second()^, f: Second, (throw(new constructor~5(12), f)^): Int32)): Int32)): Int32;
   }
 
-  fn after#44(): Int32 throws ErrorCausesError#1 {
-    return (catch(first#25(13)^, e#118: First#5, (value { (orelse(second#26()^, void)): Void; (throw(new constructor#19(), e#118)^): Int32 }): Int32)): Int32;
+  fn after(): Int32 throws ErrorCausesError {
+    return (catch(first~4(13)^, e~10: First, (value { (orelse(second()^, void)): Void; (throw(new constructor~6(), e~10)^): Int32 }): Int32)): Int32;
   }
 
-  fn calling#45(f#119: fn (): Int32 throws Second#6): Int32 throws Second#6 {
-    return f#119()^;
+  fn calling(f~2: Supplier<Int32, Second>): Int32 throws Second {
+    return f~2()^;
   }
 
-  fn literal#46(): Int32 throws ErrorCausesError#1 {
-    return (orelse(first#25(14)^, calling#45((fn ~fn#120(): Int32 throws Second#6 {
-      (throw(new constructor#19())^): Void;
-    }): fn (): Int32 throws Second#6)^)): Int32;
+  fn literal(): Int32 throws ErrorCausesError {
+    return (orelse(first~4(14)^, calling((fn ~fn(): Int32 throws Second {
+      (throw(new constructor~6())^): Void;
+    }): Supplier<Int32, Second>)^)): Int32;
   }
 
-  fn made#47(make#125: fn (): SafeGenerator#48<Int32>): SafeGenerator#48<Int32> {
-    return make#125();
+  fn made(make: Supplier<SafeGenerator<Int32>, Never<Error>>): SafeGenerator<Int32> {
+    return make();
   }
 
-  let g#52: SafeGenerator#48<Int32>;
+  let g: SafeGenerator<Int32>;
 
   init {
-    init ~console#86 = getConsole#151(omitted);
-    ~console#86.log#85(firstCause#23("x"));
-    ~console#86.log#85(%String.cat(%String.cat(retryCause#24("y", 1), "; "), retryCause#24("z", 3)));
-    init kept#32 = new constructor#18(0);
-    (catch(first#25(5)^, e#95: First#5, (value { kept#32 = e#95; void }): Void)): Void;
-    init fresh#34 = new constructor#18(7);
-    (catch(again#27()^, e#101: First#5, (value { report#37("again", (upcast(e#101)): Error#8); void }): Void)): Void;
-    (catch(wrapped#28()^, e#102: ErrorCausesError#1, (value { report#37("wrapped", (upcast(e#102)): Error#8); void }): Void)): Void;
-    (catch(called#29()^, e#103: Second#6, (value { report#37("called", (upcast(e#103)): Error#8); void }): Void)): Void;
-    (catch(twice#30()^, e#104: ErrorCausesError#1, (value { report#37("twice", (upcast(e#104)): Error#8); void }): Void)): Void;
-    (catch(rewrapped#31()^, e#105: ErrorCausesError#1, (value { report#37("rewrapped", (upcast(e#105)): Error#8); void }): Void)): Void;
-    (catch(thrownBefore#33()^, e#106: First#5, (value { report#37("thrown before", (upcast(e#106)): Error#8); void }): Void)): Void;
-    (catch(madeBefore#35(8)^, e#107: First#5, (value { report#37("made before", (upcast(e#107)): Error#8); void }): Void)): Void;
-    (catch(madeBefore#35(9)^, e#108: First#5, (value { report#37("made before", (upcast(e#108)): Error#8); void }): Void)): Void;
-    (catch(looped#38((list(15)): List#39<Int32>)^, e#121: ErrorCausesError#1, (value { report#37("looped", (upcast(e#121)): Error#8); void }): Void)): Void;
-    (catch(nested#43()^, e#122: ErrorCausesError#1, (value { report#37("nested", (upcast(e#122)): Error#8); void }): Void)): Void;
-    (catch(after#44()^, e#123: ErrorCausesError#1, (value { report#37("after", (upcast(e#123)): Error#8); void }): Void)): Void;
-    (catch(literal#46()^, e#124: ErrorCausesError#1, (value { report#37("literal", (upcast(e#124)): Error#8); void }): Void)): Void;
-    init g#52 = made#47((fn generator ~fn#147(): SafeGenerator#48<Int32> {
-      (catch((value { (catch(first#25(17)^, e#148: First#5, (value { yield 1; (throw(new constructor#19(), e#148)^): Void }): Void)): Void; void }): Void, e#149: Second#6, (value { report#37("yielded", (upcast(e#149)): Error#8); void }): Void)): Void;
-    }): fn (): SafeGenerator#48<Int32>);
-    g#52.nextSafe#150();
-    g#52.nextSafe#150();
+    init ~console = getConsole(omitted);
+    ~console.log(firstCause("x"));
+    ~console.log(%String.cat(%String.cat(retryCause("y", 1), "; "), retryCause("z", 3)));
+    init kept = new constructor~5(0);
+    (catch(first~4(5)^, e~11: First, (value { kept = e~11; void }): Void)): Void;
+    init fresh = new constructor~5(7);
+    (catch(again()^, e~12: First, (value { report("again", (upcast(e~12)): Error); void }): Void)): Void;
+    (catch(wrapped()^, e~13: ErrorCausesError, (value { report("wrapped", (upcast(e~13)): Error); void }): Void)): Void;
+    (catch(called()^, e~14: Second, (value { report("called", (upcast(e~14)): Error); void }): Void)): Void;
+    (catch(twice()^, e~15: ErrorCausesError, (value { report("twice", (upcast(e~15)): Error); void }): Void)): Void;
+    (catch(rewrapped()^, e~16: ErrorCausesError, (value { report("rewrapped", (upcast(e~16)): Error); void }): Void)): Void;
+    (catch(thrownBefore()^, e~17: First, (value { report("thrown before", (upcast(e~17)): Error); void }): Void)): Void;
+    (catch(madeBefore(8)^, e~18: First, (value { report("made before", (upcast(e~18)): Error); void }): Void)): Void;
+    (catch(madeBefore(9)^, e~19: First, (value { report("made before", (upcast(e~19)): Error); void }): Void)): Void;
+    (catch(looped((list(15)): List<Int32>)^, e~20: ErrorCausesError, (value { report("looped", (upcast(e~20)): Error); void }): Void)): Void;
+    (catch(nested()^, e~21: ErrorCausesError, (value { report("nested", (upcast(e~21)): Error); void }): Void)): Void;
+    (catch(after()^, e~22: ErrorCausesError, (value { report("after", (upcast(e~22)): Error); void }): Void)): Void;
+    (catch(literal()^, e~23: ErrorCausesError, (value { report("literal", (upcast(e~23)): Error); void }): Void)): Void;
+    init g = made((fn generator ~fn~2(): SafeGenerator<Int32> {
+      (catch((value { (catch(first~4(17)^, e~24: First, (value { yield 1; (throw(new constructor~6(), e~24)^): Void }): Void)): Void; void }): Void, e~25: Second, (value { report("yielded", (upcast(e~25)): Error); void }): Void)): Void;
+    }): Supplier<SafeGenerator<Int32>, Never<Error>>);
+    g.nextSafe();
+    g.nextSafe();
   }
 }

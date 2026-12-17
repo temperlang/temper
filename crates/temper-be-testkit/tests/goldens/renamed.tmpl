@@ -1,63 +1,63 @@
 tmpl 1 model 1 library renamed 0.0.0
 
-uses `temper-core`#24 0.0.0-alpha.0.0 {
-  class Int32#25 {
-    connected method toString#26(radix?: Int32): String;
+uses `temper-core` 0.0.0-alpha.0.0 {
+  class Int32 {
+    connected method toString(radix?: Int32): String;
   }
 }
 
-module renamed#0 {
-  export fn lambda#17(n#19: Int32): Int32 {
-    return %Int32.add(n#19, 1);
+module renamed {
+  export fn lambda(n: Int32): Int32 {
+    return %Int32.add(n, 1);
   }
 
-  export let native#18: Int32;
+  export let native: Int32;
 
-  export class Checked#1 {
-    let end#3: Int32;
-    constructor constructor#6(end#20: Int32): Checked#1 {
-      this.end#3 = end#20;
+  export class Checked {
+    let end: Int32;
+    constructor constructor(end~2: Int32): Checked {
+      this.end = end~2;
     }
-    method delete#4(): Int32 {
-      return %Int32.mul(this.end#3, 2);
+    method delete(): Int32 {
+      return %Int32.mul(this.end, 2);
     }
-    get local#5(): Int32 {
-      return %Int32.add(this.end#3, native#18);
+    get local(): Int32 {
+      return %Int32.add(this.end, native);
     }
   }
 
-  export class Builtins#2 {
-    let hash#7: Int32;
-    constructor constructor#16(hash#27: Int32): Builtins#2 {
-      this.hash#7 = hash#27;
+  export class Builtins {
+    let hash: Int32;
+    constructor constructor~2(hash~2: Int32): Builtins {
+      this.hash = hash~2;
     }
-    method get#8(i#21: Int32): Int32 {
-      return %Int32.add(this.hash#7, i#21);
+    method get(i: Int32): Int32 {
+      return %Int32.add(this.hash, i);
     }
-    method set#9(i#22: Int32): Int32 {
-      return %Int32.mul(i#22, 2);
+    method set(i~2: Int32): Int32 {
+      return %Int32.mul(i~2, 2);
     }
-    method map#10(i#23: Int32): Int32 {
-      return %Int32.add(i#23, 1);
+    method map(i~3: Int32): Int32 {
+      return %Int32.add(i~3, 1);
     }
-    method format#11(): String {
-      return %String.cat("#", this.hash#7.toString#26(omitted));
+    method format(): String {
+      return %String.cat("#", this.hash.toString(omitted));
     }
-    get int#12(): Int32 {
-      return %Int32.mul(this.hash#7, 10);
+    get int(): Int32 {
+      return %Int32.mul(this.hash, 10);
     }
-    method later#13(): Int32 {
-      return %Int32.add(this.int#12(), 1);
+    method later(): Int32 {
+      return %Int32.add(this.int(), 1);
     }
-    method init#14(): Int32 {
-      return %Int32.add(this.hash#7, 3);
+    method init(): Int32 {
+      return %Int32.add(this.hash, 3);
     }
-    method print#15(): String {
-      return %String.cat("print ", this.init#14().toString#26(omitted));
+    method print(): String {
+      return %String.cat("print ", this.init().toString(omitted));
     }
   }
 
   init {
-    init native#18 = 2;
+    init native = 2;
   }
 }

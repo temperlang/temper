@@ -24,50 +24,46 @@ var b7 = 1;
 b7 += 1.0;
 --- settled
 (Block
-  (Let ^a1:0 (Fn Int (Block (Call + 1 "a"))))
-  (Let ^a2:1 (Fn Int (Block (Call + "a" 1))))
-  (Let ^a3:2 (Fn Int (Block (Call + 1.0 1))))
-  (Let ^a4:3 (Fn Int (Block (Call + 1i64 1))))
-  (Let ^a5:4 (Fn (Let ^s:16 String) Int (Block (Call + s:16 s:16))))
+  (Let ^a1 (Fn Int (Block (Call + 1 "a"))))
+  (Let ^a2 (Fn Int (Block (Call + "a" 1))))
+  (Let ^a3 (Fn Int (Block (Call + 1.0 1))))
+  (Let ^a4 (Fn Int (Block (Call + 1i64 1))))
+  (Let ^a5 (Fn (Let ^s String) Int (Block (Call + s s))))
+  (Let ^a6 (Fn (Let ^x Int) (Let ^y Float64) Int (Block (Call - x y))))
+  (Let ^a7 (Fn (Let ^x~2 Float64) Int (Block (Call - x~2))))
+  (Let ^a8 (Fn (Let ^s~2 String) Int (Block (Call + s~2))))
+  (Let ^a9 (Fn (Let ^x~3 Boolean) Int (Block (Call * x~3 x~3))))
+  (Let ^b1 (Fn Int (Block (Call + (Call + 1 2) "a"))))
+  (Let ^b2 (Fn Int (Block (Call + (Call + 1 "a") 2.0))))
+  (Let ^b3 (Fn (Let ^x~4 Int) (Let ^v Void) Int (Block (Call + x~4 v))))
   (Let
-    ^a6:5
-    (Fn (Let ^x:17 Int) (Let ^y:18 Float64) Int (Block (Call - x:17 y:18))))
-  (Let ^a7:6 (Fn (Let ^x:19 Float64) Int (Block (Call - x:19))))
-  (Let ^a8:7 (Fn (Let ^s:20 String) Int (Block (Call + s:20))))
-  (Let ^a9:8 (Fn (Let ^x:21 Boolean) Int (Block (Call * x:21 x:21))))
-  (Let ^b1:9 (Fn Int (Block (Call + (Call + 1 2) "a"))))
-  (Let ^b2:10 (Fn Int (Block (Call + (Call + 1 "a") 2.0))))
-  (Let
-    ^b3:11
-    (Fn (Let ^x:22 Int) (Let ^v:23 Void) Int (Block (Call + x:22 v:23))))
-  (Let
-    ^b4:12
-    (Fn (Let ^x:24 (Call ? Int)) (Let ^y:25 Int) Int (Block (Call / x:24 y:25))))
-  (Let ^b5:13 (Fn (Let ^x:26 Int) Int (Block (Call + null x:26))))
-  (Let ^b6:14 (Fn (Let ^x:27 Int) Int (Block (Call - null))))
-  (Var ^b7:15 1)
-  (Assign b7:15 (Call + b7:15 1.0))
+    ^b4
+    (Fn (Let ^x~5 (Call ? Int)) (Let ^y~2 Int) Int (Block (Call / x~5 y~2))))
+  (Let ^b5 (Fn (Let ^x~6 Int) Int (Block (Call + null x~6))))
+  (Let ^b6 (Fn (Let ^x~7 Int) Int (Block (Call - null))))
+  (Var ^b7 1)
+  (Assign b7 (Call + b7 1.0))
   #void)
-error 20..23: Actual arguments do not match signature: (Int32, Int32) -> Int32 expected [Int32, Int32], but got [Int32, String]
-error 42..45: Actual arguments do not match signature: (Int32, Int32) -> Int32 expected [Int32, Int32], but got [String, Int32]
-error 74..75: Actual arguments do not match signature: (Float64, Float64) -> Float64 expected [Float64, Float64], but got [Float64, Int32]
-error 68..75: Cannot assign to Int32 from Float64
-error 101..102: Actual arguments do not match signature: (Int64, Int64) -> Int64 expected [Int64, Int64], but got [Int64, Int32]
-error 94..102: Cannot assign to Int32 from Int64
-error 130..135: Actual arguments do not match signature: (Int32, Int32) -> Int32 expected [Int32, Int32], but got [String, String]
-error 176..177: Actual arguments do not match signature: (Int32, Int32) -> Int32 expected [Int32, Int32], but got [Int32, Float64]
-error 206..208: Cannot assign to Int32 from Float64
-error 237..238: Actual arguments do not match signature: (Int32) -> Int32 expected [Int32], but got [String]
-error 267..272: Actual arguments do not match signature: (Int32, Int32) -> Int32 expected [Int32, Int32], but got [Boolean, Boolean]
-error 299..302: Actual arguments do not match signature: (Int32, Int32) -> Int32 expected [Int32, Int32], but got [Int32, String]
-error 326..329: Actual arguments do not match signature: (Int32, Int32) -> Int32 expected [Int32, Int32], but got [Int32, String]
-error 333..336: Actual arguments do not match signature: (Int32, Int32) -> Int32 expected [Int32, Int32], but got [Int32, Float64]
-error 357..361: Void is only what a function returns, as f(): Void or fn (): Void; it is never a value's type
-error 374..375: Actual arguments do not match signature: (Int32, Int32) -> Int32 expected [Int32, Int32], but got [Int32, Void]
-error 409..410: Actual arguments do not match signature: (Int32, Int32) -> Int32 expected [Int32, Int32], but got [Int32?, Int32]
-error 439..443: Actual arguments do not match signature: (Int32, Int32) -> Int32 expected [Int32, Int32], but got [Int32?, Int32]
-error 473..477: Actual arguments do not match signature: (Int32) -> Int32 expected [Int32], but got [Int32?]
-error 498..501: Actual arguments do not match signature: (Int32, Int32) -> Int32 expected [Int32, Int32], but got [Int32, Float64]
+error `"a"`#1: Actual arguments do not match signature: (Int32, Int32) -> Int32 expected [Int32, Int32], but got [Int32, String]
+error `"a"`#2: Actual arguments do not match signature: (Int32, Int32) -> Int32 expected [Int32, Int32], but got [String, Int32]
+error `1`#4: Actual arguments do not match signature: (Float64, Float64) -> Float64 expected [Float64, Float64], but got [Float64, Int32]
+error `1.0 + 1`: Cannot assign to Int32 from Float64
+error `1`#5: Actual arguments do not match signature: (Int64, Int64) -> Int64 expected [Int64, Int64], but got [Int64, Int32]
+error `1i64 + 1`: Cannot assign to Int32 from Int64
+error `s + s`: Actual arguments do not match signature: (Int32, Int32) -> Int32 expected [Int32, Int32], but got [String, String]
+error `y`#2: Actual arguments do not match signature: (Int32, Int32) -> Int32 expected [Int32, Int32], but got [Int32, Float64]
+error `-x`: Cannot assign to Int32 from Float64
+error `s`#5: Actual arguments do not match signature: (Int32) -> Int32 expected [Int32], but got [String]
+error `x * x`: Actual arguments do not match signature: (Int32, Int32) -> Int32 expected [Int32, Int32], but got [Boolean, Boolean]
+error `"a"`#3: Actual arguments do not match signature: (Int32, Int32) -> Int32 expected [Int32, Int32], but got [Int32, String]
+error `"a"`#4: Actual arguments do not match signature: (Int32, Int32) -> Int32 expected [Int32, Int32], but got [Int32, String]
+error `2.0`: Actual arguments do not match signature: (Int32, Int32) -> Int32 expected [Int32, Int32], but got [Int32, Float64]
+error `Void`: Void is only what a function returns, as f(): Void; it is never a value's type
+error `v`#2: Actual arguments do not match signature: (Int32, Int32) -> Int32 expected [Int32, Int32], but got [Int32, Void]
+error `x`#11: Actual arguments do not match signature: (Int32, Int32) -> Int32 expected [Int32, Int32], but got [Int32?, Int32]
+error `null`#1: Actual arguments do not match signature: (Int32, Int32) -> Int32 expected [Int32, Int32], but got [Int32?, Int32]
+error `null`#2: Actual arguments do not match signature: (Int32) -> Int32 expected [Int32], but got [Int32?]
+error `1.0`#2: Actual arguments do not match signature: (Int32, Int32) -> Int32 expected [Int32, Int32], but got [Int32, Float64]
 Panicked: Actual arguments do not match signature: (Int32, Int32) -> Int32 expected [Int32, Int32], but got [Int32, Float64]
 
 === comparisons, equality and bits
@@ -87,38 +83,34 @@ let b4(x: Int64): Int64 { x << x }
 let b5(x: Int, y: Float64): Int { x >>> y }
 --- settled
 (Block
-  (Let ^a1:0 (Fn Boolean (Block (Call < 1 1.0))))
-  (Let ^a2:1 (Fn Boolean (Block (Call >= 1.0 1))))
-  (Let ^a3:2 (Fn Boolean (Block (Call < true 1))))
-  (Let ^a4:3 (Fn (Let ^x:14 Int) Int (Block (Call <=> x:14 1.0))))
-  (Let ^a5:4 (Fn (Let ^x:15 (Call ? Int)) Boolean (Block (Call <= x:15 1))))
-  (Let ^a6:5 (Fn Boolean (Block (Call == "a" 1))))
-  (Let ^a7:6 (Fn (Let ^x:16 Int) Boolean (Block (Call != x:16 1.0))))
-  (Let ^a8:7 (Fn (Let ^s:17 String) Boolean (Block (Call ! (Call == s:17 1)))))
-  (Let
-    ^a9:8
-    (Fn (Let ^x:18 Int) Int (Block (Block (If (Call == x:18 "a") 1 2)))))
-  (Let ^b1:9 (Fn (Let ^x:19 String) Int (Block (Call & x:19 1))))
-  (Let ^b2:10 (Fn (Let ^x:20 String) Int (Block (Call | 1 x:20))))
-  (Let ^b3:11 (Fn (Let ^x:21 Float64) Int (Block (Call ~ x:21))))
-  (Let ^b4:12 (Fn (Let ^x:22 Int64) Int64 (Block (Call << x:22 x:22))))
-  (Let
-    ^b5:13
-    (Fn (Let ^x:23 Int) (Let ^y:24 Float64) Int (Block (Call >>> x:23 y:24)))))
-error 24..27: Actual arguments do not match signature: (Int32, Int32) -> Int32 expected [Int32, Int32], but got [Int32, Float64]
-error 57..58: Actual arguments do not match signature: (Float64, Float64) -> Int32 expected [Float64, Float64], but got [Float64, Int32]
-error 88..89: Actual arguments do not match signature: (Boolean, Boolean) -> Int32 expected [Boolean, Boolean], but got [Boolean, Int32]
-error 120..123: Actual arguments do not match signature: (Int32, Int32) -> Int32 expected [Int32, Int32], but got [Int32, Float64]
-error 153..154: Actual arguments do not match signature: (Int32, Int32) -> Int32 expected [Int32, Int32], but got [Int32?, Int32]
-error 189..190: Actual arguments do not match signature: (String, String) -> Boolean expected [String, String], but got [String, Int32]
-error 224..227: Actual arguments do not match signature: (Int32, Int32) -> Boolean expected [Int32, Int32], but got [Int32, Float64]
-error 266..267: Actual arguments do not match signature: (String, String) -> Boolean expected [String, String], but got [String, Int32]
-error 304..307: Actual arguments do not match signature: (Int32, Int32) -> Boolean expected [Int32, Int32], but got [Int32, String]
-error 353..354: Actual arguments do not match signature: (Int32, Int32) -> Int32 expected [Int32, Int32], but got [String, Int32]
-error 390..391: Actual arguments do not match signature: (Int32, Int32) -> Int32 expected [Int32, Int32], but got [Int32, String]
-error 421..422: Actual arguments do not match signature: (Int32) -> Int32 expected [Int32], but got [Float64]
-error 456..457: Actual arguments do not match signature: (Int64, Int32) -> Int64 expected [Int64, Int32], but got [Int64, Int64]
-error 500..501: Actual arguments do not match signature: (Int32, Int32) -> Int32 expected [Int32, Int32], but got [Int32, Float64]
+  (Let ^a1 (Fn Boolean (Block (Call < 1 1.0))))
+  (Let ^a2 (Fn Boolean (Block (Call >= 1.0 1))))
+  (Let ^a3 (Fn Boolean (Block (Call < true 1))))
+  (Let ^a4 (Fn (Let ^x Int) Int (Block (Call <=> x 1.0))))
+  (Let ^a5 (Fn (Let ^x~2 (Call ? Int)) Boolean (Block (Call <= x~2 1))))
+  (Let ^a6 (Fn Boolean (Block (Call == "a" 1))))
+  (Let ^a7 (Fn (Let ^x~3 Int) Boolean (Block (Call != x~3 1.0))))
+  (Let ^a8 (Fn (Let ^s String) Boolean (Block (Call ! (Call == s 1)))))
+  (Let ^a9 (Fn (Let ^x~4 Int) Int (Block (Block (If (Call == x~4 "a") 1 2)))))
+  (Let ^b1 (Fn (Let ^x~5 String) Int (Block (Call & x~5 1))))
+  (Let ^b2 (Fn (Let ^x~6 String) Int (Block (Call | 1 x~6))))
+  (Let ^b3 (Fn (Let ^x~7 Float64) Int (Block (Call ~ x~7))))
+  (Let ^b4 (Fn (Let ^x~8 Int64) Int64 (Block (Call << x~8 x~8))))
+  (Let ^b5 (Fn (Let ^x~9 Int) (Let ^y Float64) Int (Block (Call >>> x~9 y)))))
+error `1.0`#1: Actual arguments do not match signature: (Int32, Int32) -> Int32 expected [Int32, Int32], but got [Int32, Float64]
+error `1`#4: Actual arguments do not match signature: (Float64, Float64) -> Int32 expected [Float64, Float64], but got [Float64, Int32]
+error `1`#5: Actual arguments do not match signature: (Boolean, Boolean) -> Int32 expected [Boolean, Boolean], but got [Boolean, Int32]
+error `1.0`#3: Actual arguments do not match signature: (Int32, Int32) -> Int32 expected [Int32, Int32], but got [Int32, Float64]
+error `x`#4: Actual arguments do not match signature: (Int32, Int32) -> Int32 expected [Int32, Int32], but got [Int32?, Int32]
+error `1`#8: Actual arguments do not match signature: (String, String) -> Boolean expected [String, String], but got [String, Int32]
+error `1.0`#4: Actual arguments do not match signature: (Int32, Int32) -> Boolean expected [Int32, Int32], but got [Int32, Float64]
+error `1`#10: Actual arguments do not match signature: (String, String) -> Boolean expected [String, String], but got [String, Int32]
+error `"a"`#2: Actual arguments do not match signature: (Int32, Int32) -> Boolean expected [Int32, Int32], but got [Int32, String]
+error `x`#10: Actual arguments do not match signature: (Int32, Int32) -> Int32 expected [Int32, Int32], but got [String, Int32]
+error `x`#12: Actual arguments do not match signature: (Int32, Int32) -> Int32 expected [Int32, Int32], but got [Int32, String]
+error `x`#14: Actual arguments do not match signature: (Int32) -> Int32 expected [Int32], but got [Float64]
+error `x`#17: Actual arguments do not match signature: (Int64, Int32) -> Int64 expected [Int64, Int32], but got [Int64, Int64]
+error `y`#2: Actual arguments do not match signature: (Int32, Int32) -> Int32 expected [Int32, Int32], but got [Int32, Float64]
 
 === builtins with one signature
 let a1(): Boolean { !"a" }
@@ -133,87 +125,102 @@ let a9(x: Int): Void { console.log(x, x) }
 console.log("ok");
 --- settled
 (Block
-  (Let ^a1:0 (Fn Boolean (Block (Call ! "a"))))
-  (Let ^a2:1 (Fn (Let ^x:9 (Call ? Boolean)) Boolean (Block (Call ! x:9))))
-  (Let ^a3:2 (Fn Boolean (Block (Call ! null))))
-  (Let ^a4:3 (Fn Int (Block (Call ** 2 3))))
-  (Let ^a5:4 (Fn Float64 (Block (Call ** null 1.0))))
+  (Let ^a1 (Fn Boolean (Block (Call ! "a"))))
+  (Let ^a2 (Fn (Let ^x (Call ? Boolean)) Boolean (Block (Call ! x))))
+  (Let ^a3 (Fn Boolean (Block (Call ! null))))
+  (Let ^a4 (Fn Int (Block (Call ** 2 3))))
+  (Let ^a5 (Fn Float64 (Block (Call ** null 1.0))))
+  (Let ^a6 (Fn (Let ^x~2 Int) Void (Block (Call (Call . console \log) x~2))))
   (Let
-    ^a6:5
-    (Fn (Let ^x:10 Int) Void (Block (Call (Call . console \log) x:10))))
+    ^a7
+    (Fn (Let ^s (Call ? String)) Void (Block (Call (Call . console \log) s))))
+  (Let ^a8 (Fn Void (Block (Call (Call . console \log)))))
   (Let
-    ^a7:6
-    (Fn
-      (Let ^s:11 (Call ? String))
-      Void
-      (Block (Call (Call . console \log) s:11))))
-  (Let ^a8:7 (Fn Void (Block (Call (Call . console \log)))))
-  (Let
-    ^a9:8
-    (Fn (Let ^x:12 Int) Void (Block (Call (Call . console \log) x:12 x:12))))
+    ^a9
+    (Fn (Let ^x~3 Int) Void (Block (Call (Call . console \log) x~3 x~3))))
   (Call (Call . console \log) "ok")
   #void)
-error 21..24: Expected subtype of Boolean, but got String
-error 59..60: Expected subtype of Boolean, but got Boolean?
-error 84..88: Expected subtype of Boolean, but got Boolean?
-error 107..108: Expected subtype of Float64, but got Int32
-error 112..113: Expected subtype of Float64, but got Int32
-error 107..113: Cannot assign to Int32 from Float64
-error 136..140: Expected subtype of Float64, but got Float64?
-error 185..186: Expected subtype of String, but got Int32
-error 229..230: Expected subtype of String, but got String?
-error 251..264: Wrong number of arguments.  Expected 1
-error 290..307: Wrong number of arguments.  Expected 1
-error 302..303: Expected subtype of String, but got Int32
+error `"a"`: Expected subtype of Boolean, but got String
+error `x`#2: Expected subtype of Boolean, but got Boolean?
+error `null`#1: null where a Boolean is wanted
+error `2`: Expected subtype of Float64, but got Int32
+error `3`: Expected subtype of Float64, but got Int32
+error `2 ** 3`: Cannot assign to Int32 from Float64
+error `null`#2: null where a Float64 is wanted
+error `x`#4: Expected subtype of String, but got Int32
+error `s`#2: Expected subtype of String, but got String?
+error `console.log()`: Wrong number of arguments.  Expected 1
+error `console.log(x, x)`: Wrong number of arguments.  Expected 1
+error `x`#6: Expected subtype of String, but got Int32
 log ok
 
-=== operators unchecked where types aren't known as Kotlin knows them
-let a2(f: fn (): Int): Int { 1 + f }
+=== operators and members no operand's type has
+// No variant of an operator takes a function, an AnyValue, a String for
+// `++`, or Never: Kotlin Temper reports a mismatch with Int32's variant;
+// tempest names the operator and the operands' types. AnyValue has no
+// members. A nullable constant Kotlin folds (`c`), a nullable side of
+// `==`, and null are fine.
+let a2(f: Supplier<Int>): Int { 1 + f }
 let a3(x: AnyValue): Int { x * 2 }
 let a4(x: Int): Int { x + panic() }
 let a5(x: Int, y: Int?): Boolean { x == y }
 let a6(x: Int, y: String?): Boolean { x == y }
 let a8(x: String): String { var y = x; y++; y }
 let a9(x: Int): Boolean { x == null }
+let a10(x: AnyValue): Boolean { x < 2 }
+let a11(x: AnyValue): Int { -x }
+let a12(x: AnyValue): String { x.toString() }
+let a13(x: AnyValue): Int { x.length }
 --- settled
 (Block
-  (Let ^a2:0 (Fn (Let ^f:7 (Call FnType Int)) Int (Block (Call + 1 f:7))))
-  (Let ^a3:1 (Fn (Let ^x:8 AnyValue) Int (Block (Call * x:8 2))))
-  (Let ^a4:2 (Fn (Let ^x:9 Int) Int (Block (Call + x:9 (Call panic)))))
+  (Let ^a2 (Fn (Let ^f (Call <> Supplier Int)) Int (Block (Call + 1 f))))
+  (Let ^a3 (Fn (Let ^x AnyValue) Int (Block (Call * x 2))))
+  (Let ^a4 (Fn (Let ^x~2 Int) Int (Block (Call + x~2 (Call panic)))))
   (Let
-    ^a5:3
+    ^a5
+    (Fn (Let ^x~3 Int) (Let ^y (Call ? Int)) Boolean (Block (Call == x~3 y))))
+  (Let
+    ^a6
     (Fn
-      (Let ^x:10 Int)
-      (Let ^y:11 (Call ? Int))
+      (Let ^x~4 Int)
+      (Let ^y~2 (Call ? String))
       Boolean
-      (Block (Call == x:10 y:11))))
+      (Block (Call == x~4 y~2))))
   (Let
-    ^a6:4
+    ^a8
     (Fn
-      (Let ^x:12 Int)
-      (Let ^y:13 (Call ? String))
-      Boolean
-      (Block (Call == x:12 y:13))))
-  (Let
-    ^a8:5
-    (Fn
-      (Let ^x:14 String)
+      (Let ^x~5 String)
       String
       (Block
-        (Var ^y:15 x:14)
-        (Block (Let ^t#16 y:15) (Assign y:15 (Call + t#16 1)) t#16)
-        y:15)))
-  (Let ^a9:6 (Fn (Let ^x:17 Int) Boolean (Block (Call == x:17 null)))))
+        (Var ^y~3 x~5)
+        (Block (Let ^t#1 y~3) (Assign y~3 (Call + t#1 1)) t#1)
+        y~3)))
+  (Let ^a9 (Fn (Let ^x~6 Int) Boolean (Block (Call == x~6 null))))
+  (Let ^a10 (Fn (Let ^x~7 AnyValue) Boolean (Block (Call < x~7 2))))
+  (Let ^a11 (Fn (Let ^x~8 AnyValue) Int (Block (Call - x~8))))
+  (Let
+    ^a12
+    (Fn (Let ^x~9 AnyValue) String (Block (Call (Call . x~9 \toString)))))
+  (Let ^a13 (Fn (Let ^x~10 AnyValue) Int (Block (Call . x~10 \length)))))
+error `1 + f`: Operator `+` cannot be applied to Int32 and Supplier<Int32>
+error `x * 2`: Operator `*` cannot be applied to AnyValue and Int32
+error `x + panic()`: Operator `+` cannot be applied to Int32 and Never
+error `y++`: Operator `++` cannot be applied to String
+error `x < 2`: Operator `<` cannot be applied to AnyValue and Int32
+error `-x`: Operator `-` cannot be applied to AnyValue
+error `x.toString`: No member toString in AnyValue
+error `x.length`: No member length in AnyValue
 
 === what may fail where it can't
 sealed interface Problem extends Error {}
 class Oops() extends Problem {}
+@fun interface IntThrower(x: Int): Int throws Oops;
 let d(a: Int, b: Int): Int throws Oops { if (b == 0) { throw new Oops() } else { a / b } }
 let g(x: Int): Int throws Oops { if (x == 0) { throw new Oops() } else { x } }
 let a1(x: Int): Int { if (x < 0) { throw new Oops() } else { x } }
 let a2(): Int { return throw new Oops(); }
 let a3(x: Int): Int { g(x) }
-let a4(h: fn (Int): Int throws Oops): Int { h(1) }
+let a4(h: IntThrower): Int { h(1) }
 let a5(x: Int): Int { let k = g; k(x) }
 let a6(a: Int, b: Int): Int { d(a, b) }
 let a7(a: Int): Int { d(a, 0) }
@@ -237,79 +244,76 @@ class D {
 }
 --- settled
 (Block
-  (Interface ^Problem:0 Error)
-  (Class ^Oops:1 Problem:0)
+  (Interface ^Problem Error)
+  (Class ^Oops Problem)
+  (Interface
+    ^IntThrower
+    (Method ^apply (Signature (Let ^x Int) (Call throws Int Oops))))
   (Let
-    ^d:2
+    ^d
     (Fn
-      (Let ^a:25 Int)
-      (Let ^b:26 Int)
-      (Call throws Int Oops:1)
+      (Let ^a Int)
+      (Let ^b Int)
+      (Call throws Int Oops)
       (Block
-        (If
-          (Call == b:26 0)
-          (Block (Fail (Call new Oops:1)))
-          (Block (Call / a:25 b:26))))))
+        (If (Call == b 0) (Block (Fail (Call new Oops))) (Block (Call / a b))))))
   (Let
-    ^g:3
+    ^g
     (Fn
-      (Let ^x:27 Int)
-      (Call throws Int Oops:1)
+      (Let ^x~2 Int)
+      (Call throws Int Oops)
+      (Block (If (Call == x~2 0) (Block (Fail (Call new Oops))) (Block x~2)))))
+  (Let
+    ^a1
+    (Fn
+      (Let ^x~3 Int)
+      Int
+      (Block (If (Call < x~3 0) (Block (Fail (Call new Oops))) (Block x~3)))))
+  (Let
+    ^a2
+    (Fn
+      Int
       (Block
-        (If (Call == x:27 0) (Block (Fail (Call new Oops:1))) (Block x:27)))))
+        (Return @`let a2(): Int { return t…ew Oops(); }`
+          (Fail (Call new Oops)))
+        #void)))
+  (Let ^a3 (Fn (Let ^x~4 Int) Int (Block (Call g x~4))))
+  (Let ^a4 (Fn (Let ^h IntThrower) Int (Block (Call h 1))))
+  (Let ^a5 (Fn (Let ^x~5 Int) Int (Block (Let ^k g) (Call k x~5))))
+  (Let ^a6 (Fn (Let ^a~2 Int) (Let ^b~2 Int) Int (Block (Call d a~2 b~2))))
+  (Let ^a7 (Fn (Let ^a~3 Int) Int (Block (Call d a~3 0))))
+  (Let ^a8 (Fn (Let ^a~4 Int) Int (Block (Call % a~4 (Call - 3)))))
+  (Let ^a9 (Fn (Let ^a~5 Float64) Float64 (Block (Call / a~5 2.0))))
+  (Let ^b1 (Fn (Let ^a~6 Int) Void (Block (Call % a~6 a~6) #void)))
   (Let
-    ^a1:4
+    ^b2
     (Fn
-      (Let ^x:28 Int)
-      Int
-      (Block (If (Call < x:28 0) (Block (Fail (Call new Oops:1))) (Block x:28)))))
-  (Let ^a2:5 (Fn Int (Block (Return @311 (Fail (Call new Oops:1))) #void)))
-  (Let ^a3:6 (Fn (Let ^x:29 Int) Int (Block (Call g:3 x:29))))
-  (Let
-    ^a4:7
-    (Fn
-      (Let ^h:30 (Call FnType Int (Call throws Int Oops:1)))
-      Int
-      (Block (Call h:30 1))))
-  (Let ^a5:8 (Fn (Let ^x:31 Int) Int (Block (Let ^k:32 g:3) (Call k:32 x:31))))
-  (Let
-    ^a6:9
-    (Fn (Let ^a:33 Int) (Let ^b:34 Int) Int (Block (Call d:2 a:33 b:34))))
-  (Let ^a7:10 (Fn (Let ^a:35 Int) Int (Block (Call d:2 a:35 0))))
-  (Let ^a8:11 (Fn (Let ^a:36 Int) Int (Block (Call % a:36 (Call - 3)))))
-  (Let ^a9:12 (Fn (Let ^a:37 Float64) Float64 (Block (Call / a:37 2.0))))
-  (Let ^b1:13 (Fn (Let ^a:38 Int) Void (Block (Call % a:38 a:38) #void)))
-  (Let
-    ^b2:14
-    (Fn
-      (Let ^a:39 Int)
+      (Let ^a~7 Int)
       Void
-      (Block (Call (Call . console \log) (Call cat (Call d:2 a:39 a:39))))))
+      (Block (Call (Call . console \log) (Call cat (Call d a~7 a~7))))))
   (Let
-    ^b3:15
+    ^b3
     (Fn
-      (Let ^a:40 Int)
+      (Let ^a~8 Int)
       Int
-      (Block (If (Call == (Call d:2 a:40 a:40) 1) (Block 1) (Block 0)))))
+      (Block (If (Call == (Call d a~8 a~8) 1) (Block 1) (Block 0)))))
   (Let
-    ^b4:16
+    ^b4
     (Fn
-      (Let ^a:41 Int)
+      (Let ^a~9 Int)
       Int
       (Block
-        (Orelse
-          (Block (Let ^f:42 (Fn Int (Block (Call d:2 a:41 a:41)))) (Call f:42))
-          0))))
+        (Orelse (Block (Let ^f (Fn Int (Block (Call d a~9 a~9)))) (Call f)) 0))))
   (Let
-    ^b5:17
+    ^b5
     (Fn
-      (Let ^a:43 Int)
+      (Let ^a~10 Int)
       Int
-      (Block (Orelse (Block (Call d:2 a:43 a:43)) (Fail (Call new Oops:1))))))
+      (Block (Orelse (Block (Call d a~10 a~10)) (Fail (Call new Oops))))))
   (Let
-    ^b6:18
+    ^b6
     (Fn
-      (Let ^a:44 Int)
+      (Let ^a~11 Int)
       Void
       (Block
         (Loop
@@ -317,61 +321,59 @@ class D {
             (Call
               (Call . (Call list 1) \forEach)
               (Fn
-                (Let ^x:45)
+                (Let ^x~6)
                 (Block
-                  (Call (Call . console \log) (Call cat (Call d:2 x:45 a:44)))
+                  (Call (Call . console \log) (Call cat (Call d x~6 a~11)))
                   #void)))
-            (Break @915))))))
+            (Break @`for (let x of [1]) { con…(x, a)}"); }`))))))
   (Let
-    ^b7:19
+    ^b7
     (Fn
-      (Let ^a:46 Int)
+      (Let ^a~12 Int)
       Int
-      (Block (Let ^f:47 (Fn Int (Block (Call d:2 a:46 a:46)))) (Call f:47))))
+      (Block (Let ^f~2 (Fn Int (Block (Call d a~12 a~12)))) (Call f~2))))
   (Let
-    ^b8:20
+    ^b8
     (Fn
-      (Let ^a:48 Int)
+      (Let ^a~13 Int)
       Int
       (Block
-        (Let ^f:49 (Fn (Let ^y:50 Int (Call d:2 a:48 a:48)) Int (Block y:50)))
-        (Call f:49))))
+        (Let ^f~3 (Fn (Let ^y Int (Call d a~13 a~13)) Int (Block y)))
+        (Call f~3))))
   (Let
-    ^b9:21
+    ^b9
     (Fn
-      (Let ^a:51 Int)
+      (Let ^a~14 Int)
       Int
-      (Block (If true (Block (Call d:2 a:51 a:51)) (Block 0)))))
+      (Block (If true (Block (Call d a~14 a~14)) (Block 0)))))
   (Class
-    ^D:22
-    (Var private ^q:53 Int 0)
+    ^D
+    (Var private ^q Int 0)
     (Constructor
-      ^constructor:54
-      (Fn (Let ^a:58 Int) (Block (Assign q:53 (Call d:2 a:58 a:58)) #void)))
-    (Method ^m:55 (Fn (Let ^a:59 Int) Int (Block (Call % a:59 a:59))))
-    (Get ^p:56 (Fn Int (Block (Call d:2 q:53 q:53))))
-    (Set
-      ^p:57
-      (Fn (Let ^v:60 Int) Void (Block (Assign q:53 (Call d:2 v:60 v:60)) #void)))))
-error 279..295: This throw fails with Oops, but this function can't; declare `throws Oops`
-error 334..350: This throw fails with Oops, but this function can't; declare `throws Oops`
-error 376..380: This call may fail with Oops, but this function can't; handle it with orelse or catch, or declare `throws Oops`
-error 427..431: This call may fail with Oops, but this function can't; handle it with orelse or catch, or declare `throws Oops`
-error 467..471: This call may fail with Oops, but this function can't; handle it with orelse or catch, or declare `throws Oops`
-error 504..511: This call may fail with Oops, but this function can't; handle it with orelse or catch, or declare `throws Oops`
-error 536..543: This call may fail with Oops, but this function can't; handle it with orelse or catch, or declare `throws Oops`
-error 687..694: This call may fail with Oops, but this function can't; handle it with orelse or catch, or declare `throws Oops`
-error 726..733: This call may fail with Oops, but this function can't; handle it with orelse or catch, or declare `throws Oops`
-error 801..808: This call may fail with Oops, but this function can't; handle it with orelse or catch, or declare `throws Oops`
-error 873..889: This throw fails with Oops, but this function can't; declare `throws Oops`
-error 951..958: This call may fail with Oops, but this function can't; handle it with orelse or catch, or declare `throws Oops`
-error 1010..1017: This call may fail with Oops, but this function can't; handle it with orelse or catch, or declare `throws Oops`
-error 997..1019: f needs a declared type, such as a @fun interface, since a function literal takes its type from the type wanted
-error 1064..1071: This call may fail with Oops, but this function can't; handle it with orelse or catch, or declare `throws Oops`
-error 1125..1132: This call may fail with Oops, but this function can't; handle it with orelse or catch, or declare `throws Oops`
-error 1219..1226: This call may fail with Oops, but this class's constructor can't; handle it with orelse or catch, or declare `throws Oops` on it
-error 1288..1295: This call may fail with Oops, but this getter can't; handle it here with orelse or catch, or make it a method, as getP()
-error 1333..1340: This call may fail with Oops, but this setter can't; handle it here with orelse or catch, or make it a method, as setP(v)
+      ^constructor
+      (Fn (Let ^a~15 Int) (Block (Assign q (Call d a~15 a~15)) #void)))
+    (Method ^m (Fn (Let ^a~16 Int) Int (Block (Call % a~16 a~16))))
+    (Get ^p (Fn Int (Block (Call d q q))))
+    (Set ^p~2 (Fn (Let ^v Int) Void (Block (Assign q (Call d v v)) #void)))))
+error `throw new Oops()`#3: This throw fails with Oops, but this function can't; declare `throws Oops`
+error `throw new Oops()`#4: This throw fails with Oops, but this function can't; declare `throws Oops`
+error `g(x)`: This call may fail with Oops, but this function can't; handle it with orelse or catch, or declare `throws Oops`
+error `h(1)`: This call may fail with Oops, but this function can't; handle it with orelse or catch, or declare `throws Oops`
+error `g`#3: k needs a declared @fun interface type, since a function reference has no type of its own
+error `k(x)`: This call may fail with Oops, but this function can't; handle it with orelse or catch, or declare `throws Oops`
+error `d(a, b)`: This call may fail with Oops, but this function can't; handle it with orelse or catch, or declare `throws Oops`
+error `d(a, 0)`: This call may fail with Oops, but this function can't; handle it with orelse or catch, or declare `throws Oops`
+error `d(a, a)`#1: This call may fail with Oops, but this function can't; handle it with orelse or catch, or declare `throws Oops`
+error `d(a, a)`#2: This call may fail with Oops, but this function can't; handle it with orelse or catch, or declare `throws Oops`
+error `d(a, a)`#3: This call may fail with Oops, but this function can't; handle it with orelse or catch, or declare `throws Oops`
+error `throw new Oops()`#5: This throw fails with Oops, but this function can't; declare `throws Oops`
+error `d(x, a)`: This call may fail with Oops, but this function can't; handle it with orelse or catch, or declare `throws Oops`
+error `d(a, a)`#5: This call may fail with Oops, but this function can't; handle it with orelse or catch, or declare `throws Oops`
+error `d(a, a)`#6: This call may fail with Oops, but this function can't; handle it with orelse or catch, or declare `throws Oops`
+error `d(a, a)`#7: This call may fail with Oops, but this function can't; handle it with orelse or catch, or declare `throws Oops`
+error `d(a, a)`#8: This call may fail with Oops, but this class's constructor can't; handle it with orelse or catch, or declare `throws Oops` on it
+error `d(q, q)`: This call may fail with Oops, but this getter can't; handle it here with orelse or catch, or make it a method, as getP()
+error `d(v, v)`: This call may fail with Oops, but this setter can't; handle it here with orelse or catch, or make it a method, as setP(v)
 
 === what may fail where it can
 sealed interface Problem extends Error {}
@@ -395,85 +397,75 @@ let b5(a: Int): Int { let f(): Int throws Oops { try d(a, a) }; f() orelse 0 }
 console.log("${d(1, (n - 2))}") orelse console.log("top level");
 --- settled
 (Block
-  (Interface ^Problem:0 Error)
-  (Class ^Oops:1 Problem:0)
+  (Interface ^Problem Error)
+  (Class ^Oops Problem)
   (Let
-    ^d:2
+    ^d
     (Fn
-      (Let ^a:18 Int)
-      (Let ^b:19 Int)
-      (Call throws Int Oops:1)
+      (Let ^a Int)
+      (Let ^b Int)
+      (Call throws Int Oops)
       (Block
-        (If
-          (Call == b:19 0)
-          (Block (Fail (Call new Oops:1)))
-          (Block (Call / a:18 b:19))))))
+        (If (Call == b 0) (Block (Fail (Call new Oops))) (Block (Call / a b))))))
   (Let
-    ^g:3
+    ^g
     (Fn
-      (Let ^x:20 Int)
-      (Call throws Int Oops:1)
-      (Block
-        (If (Call == x:20 0) (Block (Fail (Call new Oops:1))) (Block x:20)))))
-  (Let ^n:4 2)
+      (Let ^x Int)
+      (Call throws Int Oops)
+      (Block (If (Call == x 0) (Block (Fail (Call new Oops))) (Block x)))))
+  (Let ^n 2)
+  (Let ^a1 (Fn (Let ^a~2 Int) (Call throws Int Oops) (Block (Call d a~2 a~2))))
   (Let
-    ^a1:5
-    (Fn (Let ^a:21 Int) (Call throws Int Oops:1) (Block (Call d:2 a:21 a:21))))
+    ^a2
+    (Fn (Let ^a~3 Int) (Call throws Void Oops) (Block (Fail (Call new Oops)))))
+  (Let ^a3 (Fn (Let ^a~4 Int) Int (Block (Orelse (Call d a~4 a~4) 0))))
+  (Let ^a5 (Fn (Let ^a~5 Int) Int (Block (Call / a~5 (Call - 3)))))
+  (Let ^a7 (Fn (Let ^a~6 Int64) Int64 (Block (Call % a~6 2i64))))
+  (Let ^a8 (Fn (Let ^a~7 Int) Int (Block (Let ^k 3) (Call % a~7 k))))
   (Let
-    ^a2:6
+    ^b1
     (Fn
-      (Let ^a:22 Int)
-      (Call throws Void Oops:1)
-      (Block (Fail (Call new Oops:1)))))
-  (Let ^a3:7 (Fn (Let ^a:23 Int) Int (Block (Orelse (Call d:2 a:23 a:23) 0))))
-  (Let ^a5:8 (Fn (Let ^a:24 Int) Int (Block (Call / a:24 (Call - 3)))))
-  (Let ^a7:9 (Fn (Let ^a:25 Int64) Int64 (Block (Call % a:25 2i64))))
-  (Let ^a8:10 (Fn (Let ^a:26 Int) Int (Block (Let ^k:27 3) (Call % a:26 k:27))))
-  (Let
-    ^b1:11
-    (Fn
-      (Let ^a:28 Int)
+      (Let ^a~8 Int)
       Int
-      (Block (If false (Block (Fail (Call new Oops:1))) (Block a:28)))))
-  (Let ^b2:12 (Fn (Let ^a:29 Int) Int (Block (Call panic))))
+      (Block (If false (Block (Fail (Call new Oops))) (Block a~8)))))
+  (Let ^b2 (Fn (Let ^a~9 Int) Int (Block (Call panic))))
   (Let
-    ^b3:13
+    ^b3
     (Fn
-      (Let ^ls:30 (Call <> List Int))
-      (Let ^a:31 Int)
-      (Call throws Void Oops:1)
+      (Let ^ls (Call <> List Int))
+      (Let ^a~10 Int)
+      (Call throws Void Oops)
       (Block
         (Loop
           (Block
             (Call
-              (Call . ls:30 \forEach)
+              (Call . ls \forEach)
               (Fn
-                (Let ^x:32)
+                (Let ^x~2)
                 (Block
-                  (Call (Call . console \log) (Call cat (Call d:2 x:32 a:31)))
+                  (Call (Call . console \log) (Call cat (Call d x~2 a~10)))
                   #void)))
-            (Break @660))))))
+            (Break @`for (let x of ls) { cons…(x, a)}"); }`))))))
   (Let
-    ^b4:14
+    ^b4
     (Fn
-      (Let ^a:33 Int)
+      (Let ^a~11 Int)
       Void
-      (Block (Let ^f:34 (Fn (Block (Fail (Call new Oops:1))))) #void)))
+      (Block (Let ^f (Fn (Block (Fail (Call new Oops))))) #void)))
   (Let
-    ^b5:15
+    ^b5
     (Fn
-      (Let ^a:35 Int)
+      (Let ^a~12 Int)
       Int
       (Block
-        (Let ^f:36 (Fn (Call throws Int Oops:1) (Block (Call d:2 a:35 a:35))))
-        (Orelse (Call f:36) 0))))
+        (Let ^f~2 (Fn (Call throws Int Oops) (Block (Call d a~12 a~12))))
+        (Orelse (Call f~2) 0))))
   (Orelse
-    (Call (Call . console \log) (Call cat (Call d:2 1 (Call - n:4 2))))
+    (Call (Call . console \log) (Call cat (Call d 1 (Call - n 2))))
     (Call (Call . console \log) "top level"))
   #void)
-error 544..560: This throw fails with Oops, but this function can't; declare `throws Oops`
-error 749..749: Explicit return type required
-error 746..769: f needs a declared type, such as a @fun interface, since a function literal takes its type from the type wanted
+error `throw new Oops()`#4: This throw fails with Oops, but this function can't; declare `throws Oops`
+error before `{ throw new Oops() }; }`: Explicit return type required
 log top level
 
 === builtin types' methods have core's signatures
@@ -498,88 +490,76 @@ let b8(x: Float64): Int { x.abs().atan2(1) }
 let b9(s: String): Int { s.toInt32(null) }
 --- settled
 (Block
-  (Let ^a1:0 (Fn (Let ^s:18 String) Int (Block (Call (Call . s:18 \toInt32)))))
-  (Let ^a2:1 (Fn (Let ^x:19 Int) Int (Block (Call (Call . x:19 \toString)))))
-  (Let ^a3:2 (Fn (Let ^x:20 Int) String (Block (Call (Call . x:20 \min) "a"))))
+  (Let ^a1 (Fn (Let ^s String) Int (Block (Call (Call . s \toInt32)))))
+  (Let ^a2 (Fn (Let ^x Int) Int (Block (Call (Call . x \toString)))))
+  (Let ^a3 (Fn (Let ^x~2 Int) String (Block (Call (Call . x~2 \min) "a"))))
+  (Let ^a4 (Fn (Let ^s~2 String) Int (Block (Call (Call . s~2 \toInt32) "a"))))
+  (Let ^a5 (Fn (Let ^s~3 String) Int (Block (Call . s~3 \isEmpty))))
+  (Let ^a6 (Fn (Let ^x~3 Float64) Int (Block (Call (Call . x~3 \toInt32)))))
+  (Let ^a7 (Fn (Let ^x~4 Float64) Float64 (Block (Call (Call . x~4 \near) 1))))
+  (Let ^a8 (Fn (Let ^x~5 Int) String (Block (Call (Call . x~5 \toString) 1 2))))
+  (Let ^a9 (Fn String (Block (Call (Call . String \fromCodePoint) 65))))
+  (Let ^b1 (Fn Int (Block (Call . Float64 \pi))))
+  (Let ^b2 (Fn Int (Block (Call (Call . "1" \toInt32)))))
   (Let
-    ^a4:3
-    (Fn (Let ^s:21 String) Int (Block (Call (Call . s:21 \toInt32) "a"))))
-  (Let ^a5:4 (Fn (Let ^s:22 String) Int (Block (Call . s:22 \isEmpty))))
-  (Let ^a6:5 (Fn (Let ^x:23 Float64) Int (Block (Call (Call . x:23 \toInt32)))))
-  (Let
-    ^a7:6
-    (Fn (Let ^x:24 Float64) Float64 (Block (Call (Call . x:24 \near) 1))))
-  (Let
-    ^a8:7
-    (Fn (Let ^x:25 Int) String (Block (Call (Call . x:25 \toString) 1 2))))
-  (Let ^a9:8 (Fn String (Block (Call (Call . String \fromCodePoint) 65))))
-  (Let ^b1:9 (Fn Int (Block (Call . Float64 \pi))))
-  (Let ^b2:10 (Fn Int (Block (Call (Call . "1" \toInt32)))))
-  (Let
-    ^b3:11
+    ^b3
     (Fn
-      (Let ^x:26 Int64)
+      (Let ^x~6 Int64)
       Int
       (Block
         (Call
           +
-          (Call (Call . x:26 \toInt32Unsafe))
-          (Call (Call . x:26 \toFloat64))))))
+          (Call (Call . x~6 \toInt32Unsafe))
+          (Call (Call . x~6 \toFloat64))))))
+  (Let ^b4 (Fn (Let ^b Boolean) Int (Block (Call (Call . b \toString)))))
   (Let
-    ^b4:12
-    (Fn (Let ^b:27 Boolean) Int (Block (Call (Call . b:27 \toString)))))
-  (Let
-    ^b5:13
+    ^b5
     (Fn
-      (Let ^x:28 Int)
+      (Let ^x~7 Int)
       Int
       (Block
         (Call
           +
-          (Call + (Call . x:28 \signum) (Call (Call . x:28 \succ)))
-          (Call (Call . x:28 \toFloat64))))))
+          (Call + (Call . x~7 \signum) (Call (Call . x~7 \succ)))
+          (Call (Call . x~7 \toFloat64))))))
+  (Let ^b6 (Fn (Let ^s~4 String) String (Block (Call (Call . s~4 \split) 1))))
   (Let
-    ^b6:14
-    (Fn (Let ^s:29 String) String (Block (Call (Call . s:29 \split) 1))))
-  (Let
-    ^b7:15
+    ^b7
     (Fn
-      (Let ^s:30 String)
+      (Let ^s~5 String)
       Boolean
-      (Block (Call == (Call (Call . s:30 \toFloat64)) 1.0))))
+      (Block (Call == (Call (Call . s~5 \toFloat64)) 1.0))))
   (Let
-    ^b8:16
+    ^b8
     (Fn
-      (Let ^x:31 Float64)
+      (Let ^x~8 Float64)
       Int
-      (Block (Call (Call . (Call (Call . x:31 \abs)) \atan2) 1))))
-  (Let
-    ^b9:17
-    (Fn (Let ^s:32 String) Int (Block (Call (Call . s:32 \toInt32) null)))))
-error 64..75: This call may fail with ParseError, but this function can't; handle it with orelse or catch, or declare `throws ParseError`
-error 100..112: Cannot assign to Int32 from String
-error 146..149: Expected subtype of Int32, but got String
-error 140..150: Cannot assign to String from Int32
-error 188..191: Expected subtype of Int32?, but got String
-error 178..192: This call may fail with ParseError, but this function can't; handle it with orelse or catch, or declare `throws ParseError`
-error 220..229: Cannot assign to Int32 from Boolean
-error 258..269: This call may fail with ParseError, but this function can't; handle it with orelse or catch, or declare `throws ParseError`
-error 309..310: Expected subtype of Float64, but got Int32
-error 302..311: Cannot assign to Float64 from Boolean
-error 339..355: Wrong number of arguments.  Expected 1
-error 377..401: This call may fail with InvalidCodePoint, but this function can't; handle it with orelse or catch, or declare `throws InvalidCodePoint`
-error 420..430: Cannot assign to Int32 from Float64
-error 449..462: This call may fail with ParseError, but this function can't; handle it with orelse or catch, or declare `throws ParseError`
-error 509..522: Actual arguments do not match signature: (Int32, Int32) -> Int32 expected [Int32, Int32], but got [Int32, Float64]
-error 509..522: This call may fail with ParseError, but this function can't; handle it with orelse or catch, or declare `throws ParseError`
-error 551..563: Cannot assign to Int32 from String
-error 610..623: Actual arguments do not match signature: (Int32, Int32) -> Int32 expected [Int32, Int32], but got [Int32, Float64]
-error 662..663: Expected subtype of String, but got Int32
-error 654..664: Cannot assign to String from List<String>
-error 696..709: This call may fail with ParseError, but this function can't; handle it with orelse or catch, or declare `throws ParseError`
-error 759..760: Expected subtype of Float64, but got Int32
-error 745..761: Cannot assign to Int32 from Float64
-error 789..804: This call may fail with ParseError, but this function can't; handle it with orelse or catch, or declare `throws ParseError`
+      (Block (Call (Call . (Call (Call . x~8 \abs)) \atan2) 1))))
+  (Let ^b9 (Fn (Let ^s~6 String) Int (Block (Call (Call . s~6 \toInt32) null)))))
+error `s.toInt32()`: This call may fail with ParseError, but this function can't; handle it with orelse or catch, or declare `throws ParseError`
+error `x.toString()`: Cannot assign to Int32 from String
+error `"a"`#1: Expected subtype of Int32, but got String
+error `x.min("a")`: Cannot assign to String from Int32
+error `"a"`#2: Expected subtype of Int32?, but got String
+error `s.toInt32("a")`: This call may fail with ParseError, but this function can't; handle it with orelse or catch, or declare `throws ParseError`
+error `s.isEmpty`: Cannot assign to Int32 from Boolean
+error `x.toInt32()`: This call may fail with ParseError, but this function can't; handle it with orelse or catch, or declare `throws ParseError`
+error `1`#1: Expected subtype of Float64, but got Int32
+error `x.near(1)`: Cannot assign to Float64 from Boolean
+error `x.toString(1, 2)`: Wrong number of arguments.  Expected 1
+error `String.fromCodePoint(65)`: This call may fail with InvalidCodePoint, but this function can't; handle it with orelse or catch, or declare `throws InvalidCodePoint`
+error `Float64.pi`: Cannot assign to Int32 from Float64
+error `"1".toInt32()`: This call may fail with ParseError, but this function can't; handle it with orelse or catch, or declare `throws ParseError`
+error `x.toFloat64()`#1: Actual arguments do not match signature: (Int32, Int32) -> Int32 expected [Int32, Int32], but got [Int32, Float64]
+error `x.toFloat64()`#1: This call may fail with ParseError, but this function can't; handle it with orelse or catch, or declare `throws ParseError`
+error `b.toString()`: Cannot assign to Int32 from String
+error `x.toFloat64()`#2: Actual arguments do not match signature: (Int32, Int32) -> Int32 expected [Int32, Int32], but got [Int32, Float64]
+error `1`#4: Expected subtype of String, but got Int32
+error `s.split(1)`: Cannot assign to String from List<String>
+error `s.toFloat64()`: This call may fail with ParseError, but this function can't; handle it with orelse or catch, or declare `throws ParseError`
+error `1`#6: Expected subtype of Float64, but got Int32
+error `x.abs().atan2(1)`: Cannot assign to Int32 from Float64
+error `s.toInt32(null)`: This call may fail with ParseError, but this function can't; handle it with orelse or catch, or declare `throws ParseError`
 
 === generic builtin types' members have core's signatures
 // With the receiver's type arguments put in, inherited from `Listed` or
@@ -634,131 +614,123 @@ let r(m: Map<String, Int>, ls: List<Int>): Int {
 let h(xs: List<Int>?): Int { xs.length }
 --- settled
 (Block
-  (Class
-    ^Grid:0
-    (Param ^w:7 Int)
-    (Method ^get:8 (Fn (Let ^i:9 Int) String (Block ""))))
-  (Let ^isLong:1 (Fn (Let ^s:10 String) Boolean (Block true)))
+  (Class ^Grid (Param ^w Int) (Method ^get (Fn (Let ^i Int) String (Block ""))))
+  (Let ^isLong (Fn (Let ^s String) Boolean (Block true)))
   (Let
-    ^f:2
+    ^f
     (Fn
-      (Let ^ls:11 (Call <> List Int))
-      (Let ^lb:12 (Call <> ListBuilder String))
-      (Let ^ld:13 (Call <> Listed Int))
-      (Let ^s:14 String)
-      (Let ^n:15 (Call ? Int))
-      (Let ^g:16 Grid:0)
-      (Let ^p:17 (Call <> Pair String Int))
-      (Let ^q:18 (Call <> ListBuilder Int))
+      (Let ^ls (Call <> List Int))
+      (Let ^lb (Call <> ListBuilder String))
+      (Let ^ld (Call <> Listed Int))
+      (Let ^s~2 String)
+      (Let ^n (Call ? Int))
+      (Let ^g Grid)
+      (Let ^p (Call <> Pair String Int))
+      (Let ^q (Call <> ListBuilder Int))
       Void
       (Block
-        (Let ^a1:19 String (Call . ls:11 \length))
-        (Let ^a2:20 String (Call [] ls:11 0))
-        (Let ^a3:21 String (Call (Call . ls:11 \get) 0))
-        (Let ^a4:22 Int (Call [] lb:12 0))
-        (Call (Call . lb:12 \add) 1)
-        (Call (Call . lb:12 \add) "x" "y")
-        (Call (Call . lb:12 \set) 0 2)
-        (Let ^a5:23 String (Call . ld:13 \length))
-        (Let ^a6:24 Int (Call (Call . ls:11 \slice) 0 1))
-        (Let ^a7:25 String (Call . ls:11 \isEmpty))
-        (Let ^a8:26 String (Call (Call . ls:11 \getOr) 0 "z"))
-        (Let ^a9:27 (Call <> List Int) (Call (Call . s:14 \split) ","))
-        (Call (Call . ls:11 \get) "q")
+        (Let ^a1 String (Call . ls \length))
+        (Let ^a2 String (Call [] ls 0))
+        (Let ^a3 String (Call (Call . ls \get) 0))
+        (Let ^a4 Int (Call [] lb 0))
+        (Call (Call . lb \add) 1)
+        (Call (Call . lb \add) "x" "y")
+        (Call (Call . lb \set) 0 2)
+        (Let ^a5 String (Call . ld \length))
+        (Let ^a6 Int (Call (Call . ls \slice) 0 1))
+        (Let ^a7 String (Call . ls \isEmpty))
+        (Let ^a8 String (Call (Call . ls \getOr) 0 "z"))
+        (Let ^a9 (Call <> List Int) (Call (Call . s~2 \split) ","))
+        (Call (Call . ls \get) "q")
+        (Let ^c1 (Call <> ListBuilder Int) (Call (Call . ls \toListBuilder)))
+        (Let ^c2 Int (Call (Call . ls \getOr) 0 n))
+        (Let ^c3 Int (Call [] g 0))
+        (Let ^c4 Int (Call . p \key))
+        (Let ^c5 String (Call (Call . q \removeLast)))
         (Let
-          ^c1:28
-          (Call <> ListBuilder Int)
-          (Call (Call . ls:11 \toListBuilder)))
-        (Let ^c2:29 Int (Call (Call . ls:11 \getOr) 0 n:15))
-        (Let ^c3:30 Int (Call [] g:16 0))
-        (Let ^c4:31 Int (Call . p:17 \key))
-        (Let ^c5:32 String (Call (Call . q:18 \removeLast)))
-        (Let
-          ^b1:33
+          ^b1
           (Call <> List Int)
           (Call
-            (Call . ls:11 \map)
-            (Fn (Let ^x:35 Int) String (Block (Call (Call . x:35 \toString))))))
-        (Let ^b2:34 (Call (Call . ls:11 \filter) isLong:1))
+            (Call . ls \map)
+            (Fn (Let ^x Int) String (Block (Call (Call . x \toString))))))
+        (Let ^b2 (Call (Call . ls \filter) isLong))
         #void)))
   (Let
-    ^k:3
+    ^k
     (Fn
-      (Let ^m:36 (Call <> Map String Int))
-      (Let ^mb:37 (Call <> MapBuilder String Int))
-      (Let ^md:38 (Call <> Mapped String Int))
+      (Let ^m (Call <> Map String Int))
+      (Let ^mb (Call <> MapBuilder String Int))
+      (Let ^md (Call <> Mapped String Int))
       (Call throws Int MissingKey)
       (Block
-        (Let ^a1:39 String (Call [] m:36 "k"))
-        (Let ^a2:40 String (Call (Call . m:36 \get) "k"))
-        (Let ^a3:41 Int (Call [] m:36 1))
-        (Call (Call . mb:37 \set) "k" "v")
-        (Let ^a4:42 String (Call . md:38 \length))
-        (Let ^a5:43 Boolean (Call (Call . m:36 \has) 1))
-        (Let ^a6:44 (Call <> Listed Int) (Call (Call . m:36 \keys)))
-        (Let ^a7:45 String (Call (Call . mb:37 \remove) "k"))
-        (Let ^a8:46 (Call <> Map Int Int) (Call (Call . mb:37 \toMap)))
+        (Let ^a1~2 String (Call [] m "k"))
+        (Let ^a2~2 String (Call (Call . m \get) "k"))
+        (Let ^a3~2 Int (Call [] m 1))
+        (Call (Call . mb \set) "k" "v")
+        (Let ^a4~2 String (Call . md \length))
+        (Let ^a5~2 Boolean (Call (Call . m \has) 1))
+        (Let ^a6~2 (Call <> Listed Int) (Call (Call . m \keys)))
+        (Let ^a7~2 String (Call (Call . mb \remove) "k"))
+        (Let ^a8~2 (Call <> Map Int Int) (Call (Call . mb \toMap)))
         0)))
   (Let
-    ^r:4
+    ^r
     (Fn
-      (Let ^m:47 (Call <> Map String Int))
-      (Let ^ls:48 (Call <> List Int))
+      (Let ^m~2 (Call <> Map String Int))
+      (Let ^ls~2 (Call <> List Int))
       Int
       (Block
-        (Let ^a1:49 (Call [] m:47 "k"))
-        (Let ^a2:50 (Call (Call . m:47 \get) "k"))
-        (Let ^a3:51 (Orelse (Call [] m:47 "k") 0))
-        (Call [] ls:48 0))))
+        (Let ^a1~3 (Call [] m~2 "k"))
+        (Let ^a2~3 (Call (Call . m~2 \get) "k"))
+        (Let ^a3~3 (Orelse (Call [] m~2 "k") 0))
+        (Call [] ls~2 0))))
   (Let
-    ^h:5
-    (Fn
-      (Let ^xs:52 (Call ? (Call <> List Int)))
-      Int
-      (Block (Call . xs:52 \length)))))
-error 599..608: Cannot assign to String from Int32
-error 629..634: Cannot assign to String from Int32
-error 655..664: Cannot assign to String from Int32
-error 682..687: Cannot assign to Int32 from String
-error 698..699: Expected subtype of String, but got Int32
-error 716..719: Expected subtype of Int32?, but got String
-error 732..733: Expected subtype of String, but got Int32
-error 754..763: Cannot assign to String from Int32
-error 781..795: Cannot assign to Int32 from List<Int32>
-error 816..826: Cannot assign to String from Boolean
-error 859..862: Expected subtype of Int32, but got String
-error 847..863: Cannot assign to String from Int32
-error 887..899: Cannot assign to List<Int32> from List<String>
-error 910..913: Expected subtype of Int32, but got String
-error 981..995: Cannot assign to Int32 from Int32?
-error 1013..1017: Cannot assign to Int32 from String
-error 1035..1040: Cannot assign to Int32 from String
-error 1061..1075: Cannot assign to String from Int32
-error 1106..1142: Actual arguments do not match signature: <O extends AnyValue, E extends Error>(Listed<Int32>, fn (Int32): O throws E) -> List<O> throws E expected [Listed<Int32>, fn (Int32): Int32], but got [List<Int32>, fn (Int32): String]
-error 1166..1172: Actual arguments do not match signature: <E extends Error>(Listed<Int32>, fn (Int32): Boolean throws E) -> List<Int32> throws E expected [Listed<Int32>, fn (Int32): Boolean], but got [List<Int32>, fn (String): Boolean]
-error 1302..1312: Cannot assign to String from Int32
-error 1333..1347: Cannot assign to String from Int32
-error 1371..1372: Expected subtype of String, but got Int32
-error 1387..1390: Expected subtype of Int32, but got String
-error 1411..1420: Cannot assign to String from Int32
-error 1448..1449: Expected subtype of String, but got Int32
-error 1476..1484: Cannot assign to Listed<Int32> from Listed<String>
-error 1505..1523: Cannot assign to String from Int32
-error 1551..1561: Cannot assign to Map<Int32, Int32> from Map<String, Int32>
-error 1629..1635: This call may fail with MissingKey, but this function can't; handle it with orelse or catch, or declare `throws MissingKey`
-error 1648..1658: This call may fail with MissingKey, but this function can't; handle it with orelse or catch, or declare `throws MissingKey`
-error 1727..1736: No member length in List<Int32>?
+    ^h
+    (Fn (Let ^xs (Call ? (Call <> List Int))) Int (Block (Call . xs \length)))))
+error `ls.length`: Cannot assign to String from Int32
+error `ls[0]`#1: Cannot assign to String from Int32
+error `ls.get(0)`: Cannot assign to String from Int32
+error `lb[0]`#1: Cannot assign to Int32 from String
+error `1`#1: Expected subtype of String, but got Int32
+error `"y"`: Expected subtype of Int32?, but got String
+error `2`: Expected subtype of String, but got Int32
+error `ld.length`: Cannot assign to String from Int32
+error `ls.slice(0, 1)`: Cannot assign to Int32 from List<Int32>
+error `ls.isEmpty`: Cannot assign to String from Boolean
+error `"z"`: Expected subtype of Int32, but got String
+error `ls.getOr(0, "z")`: Cannot assign to String from Int32
+error `s.split(",")`: Cannot assign to List<Int32> from List<String>
+error `"q"`: Expected subtype of Int32, but got String
+error `ls.getOr(0, n)`: Cannot assign to Int32 from Int32?
+error `g[0]`: Cannot assign to Int32 from String
+error `p.key`: Cannot assign to Int32 from String
+error `q.removeLast()`: Cannot assign to String from Int32
+error `fn (x: Int): String { x.toString() }`: Actual arguments do not match signature: <O extends AnyValue, E extends Error>(Listed<Int32>, Mapper<Int32, O, E>) -> List<O> throws E expected [Listed<Int32>, Mapper<Int32, Int32>], but got [List<Int32>, (Int32) -> String]
+error `isLong`#2: Actual arguments do not match signature: <E extends Error>(Listed<Int32>, Predicate<Int32, E>) -> List<Int32> throws E expected [Listed<Int32>, Predicate<Int32>], but got [List<Int32>, (String) -> Boolean]
+error `try m["k"]`: Cannot assign to String from Int32
+error `try m.get("k")`: Cannot assign to String from Int32
+error `1`#3: Expected subtype of String, but got Int32
+error `"v"`: Expected subtype of Int32, but got String
+error `md.length`: Cannot assign to String from Int32
+error `1`#4: Expected subtype of String, but got Int32
+error `m.keys()`: Cannot assign to Listed<Int32> from Listed<String>
+error `try mb.remove("k")`: Cannot assign to String from Int32
+error `mb.toMap()`: Cannot assign to Map<Int32, Int32> from Map<String, Int32>
+error `m["k"]`#2: This call may fail with MissingKey, but this function can't; handle it with orelse or catch, or declare `throws MissingKey`
+error `m.get("k")`#2: This call may fail with MissingKey, but this function can't; handle it with orelse or catch, or declare `throws MissingKey`
+error `xs.length`: No member length in List<Int32>?
 
 === builtin generic methods' own type parameters are solved per call
 // `map<O>`, `reduceFrom<O>`, `reduceFromIndex<O>` and `Mapped`'s
 // `toListWith<T>`, from their arguments and the type wanted, with the
-// receiver shown as the declaring type sees it (`Listed<Int32>`). Kotlin
-// also binds `O` to `String` where `0` and `addS` bind it two ways (b3),
-// solves from the type wanted where only variance tells `Animal` and `Dog`
-// apart (c3), and first (d1, `fn (Int32): String`, not `AnyValue`). A
-// function literal argument binds by its declared result, as in Kotlin
-// (d3). Explicit type arguments bind as written (d4), where Kotlin fails,
-// as for users' methods.
+// receiver shown as the declaring type sees it (`Listed<Int32>`). Where
+// `0` and `addS` bind `O` two ways (b3), `addS`'s binding, inside a
+// function type, pins it to `String`, as Kotlin binds it, and the `0` is
+// reported. The type wanted binds `O` to `Dog`, as type parameters are
+// invariant, so `anim` is reported (c3), and first (d1, `fn (Int32):
+// String`, not `AnyValue`), as in Kotlin. A function literal argument binds by its declared result,
+// as in Kotlin (d3). Explicit type arguments bind as written (d4), where
+// Kotlin fails, as for users' methods.
 class Animal {}
 class Dog extends Animal {}
 let toStr(x: Int): String { x.toString() }
@@ -778,7 +750,7 @@ let f(ls: List<Int>, lb: ListBuilder<Int>, ld: Listed<Int>, m: Map<String, Int>,
   let b3: Int = ls.reduceFrom(0, addS);
   let b4: Int = ls.reduceFromIndex("", 1, addS);
   let c1: List<Int> = m.toListWith(kv);
-  let c2: Int = mb.toListBuilderWith(kv);
+  let c2: Int = m.toListBuilderWith(kv);
   let c3: List<Dog> = ls.map(anim);
   ls.map(1);
   ls.map(toStr, 2);
@@ -789,73 +761,183 @@ let f(ls: List<Int>, lb: ListBuilder<Int>, ld: Listed<Int>, m: Map<String, Int>,
 }
 --- settled
 (Block
-  (Class ^Animal:0)
-  (Class ^Dog:1 Animal:0)
+  (Class ^Animal)
+  (Class ^Dog Animal)
+  (Let ^toStr (Fn (Let ^x Int) String (Block (Call (Call . x \toString)))))
+  (Let ^addS (Fn (Let ^a String) (Let ^x~2 Int) String (Block a)))
+  (Let ^addI (Fn (Let ^a~2 Int) (Let ^x~3 Int) Int (Block a~2)))
+  (Let ^kv (Fn (Let ^k String) (Let ^v Int) String (Block k)))
+  (Let ^anim (Fn (Let ^x~4 Int) Animal (Block (Call new Animal))))
   (Let
-    ^toStr:2
-    (Fn (Let ^x:10 Int) String (Block (Call (Call . x:10 \toString)))))
-  (Let ^addS:3 (Fn (Let ^a:11 String) (Let ^x:12 Int) String (Block a:11)))
-  (Let ^addI:4 (Fn (Let ^a:13 Int) (Let ^x:14 Int) Int (Block a:13)))
-  (Let ^kv:5 (Fn (Let ^k:15 String) (Let ^v:16 Int) String (Block k:15)))
-  (Let ^anim:6 (Fn (Let ^x:17 Int) Animal:0 (Block (Call new Animal:0))))
-  (Let
-    ^f:7
+    ^f
     (Fn
-      (Let ^ls:18 (Call <> List Int))
-      (Let ^lb:19 (Call <> ListBuilder Int))
-      (Let ^ld:20 (Call <> Listed Int))
-      (Let ^m:21 (Call <> Map String Int))
-      (Let ^mb:22 (Call <> MapBuilder String Int))
+      (Let ^ls (Call <> List Int))
+      (Let ^lb (Call <> ListBuilder Int))
+      (Let ^ld (Call <> Listed Int))
+      (Let ^m (Call <> Map String Int))
+      (Let ^mb (Call <> MapBuilder String Int))
       Void
       (Block
-        (Let ^a1:23 (Call <> List Int) (Call (Call . ls:18 \map) toStr:2))
-        (Let ^a2:24 Int (Call (Call . ls:18 \map) toStr:2))
-        (Let ^a3:25 (Call (Call . ls:18 \map) toStr:2))
-        (Let ^a4:26 (Call <> List Int) a3:25)
-        (Let ^a5:27 Int (Call (Call . lb:19 \map) toStr:2))
-        (Let ^a6:28 (Call <> Listed Int) (Call (Call . ld:20 \map) toStr:2))
-        (Let ^b1:29 String (Call (Call . ls:18 \reduceFrom) 0 addI:4))
-        (Let ^b2:30 Int (Call (Call . ls:18 \reduceFrom) "" addS:3))
-        (Let ^b3:31 Int (Call (Call . ls:18 \reduceFrom) 0 addS:3))
-        (Let ^b4:32 Int (Call (Call . ls:18 \reduceFromIndex) "" 1 addS:3))
-        (Let ^c1:33 (Call <> List Int) (Call (Call . m:21 \toListWith) kv:5))
-        (Let ^c2:34 Int (Call (Call . mb:22 \toListBuilderWith) kv:5))
-        (Let ^c3:35 (Call <> List Dog:1) (Call (Call . ls:18 \map) anim:6))
-        (Call (Call . ls:18 \map) 1)
-        (Call (Call . ls:18 \map) toStr:2 2)
-        (Let ^d1:36 (Call <> List String) (Call (Call . ls:18 \map) addS:3))
+        (Let ^a1 (Call <> List Int) (Call (Call . ls \map) toStr))
+        (Let ^a2 Int (Call (Call . ls \map) toStr))
+        (Let ^a3 (Call (Call . ls \map) toStr))
+        (Let ^a4 (Call <> List Int) a3)
+        (Let ^a5 Int (Call (Call . lb \map) toStr))
+        (Let ^a6 (Call <> Listed Int) (Call (Call . ld \map) toStr))
+        (Let ^b1 String (Call (Call . ls \reduceFrom) 0 addI))
+        (Let ^b2 Int (Call (Call . ls \reduceFrom) "" addS))
+        (Let ^b3 Int (Call (Call . ls \reduceFrom) 0 addS))
+        (Let ^b4 Int (Call (Call . ls \reduceFromIndex) "" 1 addS))
+        (Let ^c1 (Call <> List Int) (Call (Call . m \toListWith) kv))
+        (Let ^c2 Int (Call (Call . m \toListBuilderWith) kv))
+        (Let ^c3 (Call <> List Dog) (Call (Call . ls \map) anim))
+        (Call (Call . ls \map) 1)
+        (Call (Call . ls \map) toStr 2)
+        (Let ^d1 (Call <> List String) (Call (Call . ls \map) addS))
         (Let
-          ^d2:37
+          ^d2
           String
           (Call
-            (Call . ls:18 \reduceFrom)
+            (Call . ls \reduceFrom)
             0
-            (Fn (Let ^a:40 Int) (Let ^x:41 Int) Int (Block a:40))))
+            (Fn (Let ^a~3 Int) (Let ^x~5 Int) Int (Block a~3))))
         (Let
-          ^d3:38
+          ^d3
           Int
-          (Call (Call . ls:18 \map) (Fn (Let ^x:42 Int) String (Block ""))))
+          (Call (Call . ls \map) (Fn (Let ^x~6 Int) String (Block ""))))
         (Let
-          ^d4:39
+          ^d4
           (Call <> List String)
-          (Call (Call . ls:18 \map) \typeArg String toStr:2))
+          (Call (Call . ls \map) \typeArg String toStr))
         #void))))
-error 639..645: Cannot extend concrete type(s) Animal
-error 999..1004: Actual arguments do not match signature: <O extends AnyValue, E extends Error>(Listed<Int32>, fn (Int32): O throws E) -> List<O> throws E expected [Listed<Int32>, fn (Int32): Int32], but got [List<Int32>, fn (Int32): String]
-error 1023..1036: Cannot assign to Int32 from List<String>
-error 1086..1088: Cannot assign to List<Int32> from List<String>
-error 1106..1119: Cannot assign to Int32 from List<String>
-error 1152..1157: Actual arguments do not match signature: <O extends AnyValue, E extends Error>(Listed<Int32>, fn (Int32): O throws E) -> List<O> throws E expected [Listed<Int32>, fn (Int32): Int32], but got [Listed<Int32>, fn (Int32): String]
-error 1179..1201: Cannot assign to String from Int32
-error 1219..1242: Cannot assign to Int32 from String
-error 1300..1331: Cannot assign to Int32 from String
-error 1368..1370: Actual arguments do not match signature: <T extends AnyValue, E extends Error>(Mapped<String, Int32>, fn (String, Int32): T throws E) -> List<T> throws E expected [Mapped<String, Int32>, fn (String, Int32): Int32], but got [Map<String, Int32>, fn (String, Int32): String]
-error 1389..1413: Cannot assign to Int32 from ListBuilder<String>
-error 1460..1461: Actual arguments do not match signature: <O extends AnyValue, E extends Error>(Listed<Int32>, fn (Int32): O throws E) -> List<O> throws E expected [Listed<Int32>, fn (Int32): AnyValue], but got [List<Int32>, Int32]
-error 1466..1482: No callee matches inputs [List<Int32>, fn (Int32): String, Int32] among [<O extends AnyValue, E extends Error>(Listed<Int32>, fn (Int32): O throws E) -> List<O> throws E]
-error 1516..1520: Actual arguments do not match signature: <O extends AnyValue, E extends Error>(Listed<Int32>, fn (Int32): O throws E) -> List<O> throws E expected [Listed<Int32>, fn (Int32): AnyValue], but got [List<Int32>, fn (String, Int32): String]
-error 1542..1590: Cannot assign to String from Int32
-error 1608..1642: Cannot assign to Int32 from List<String>
+error `Animal`#2: Cannot extend concrete type(s) Animal
+error `toStr`#2: Actual arguments do not match signature: <O extends AnyValue, E extends Error>(Listed<Int32>, Mapper<Int32, O, E>) -> List<O> throws E expected [Listed<Int32>, Mapper<Int32, Int32>], but got [List<Int32>, (Int32) -> String]
+error `ls.map(toStr)`#2: Cannot assign to Int32 from List<String>
+error `a3`#2: Cannot assign to List<Int32> from List<String>
+error `lb.map(toStr)`: Cannot assign to Int32 from List<String>
+error `toStr`#6: Actual arguments do not match signature: <O extends AnyValue, E extends Error>(Listed<Int32>, Mapper<Int32, O, E>) -> List<O> throws E expected [Listed<Int32>, Mapper<Int32, Int32>], but got [Listed<Int32>, (Int32) -> String]
+error `ls.reduceFrom(0, addI)`: Cannot assign to String from Int32
+error `ls.reduceFrom("", addS)`: Cannot assign to Int32 from String
+error `0`#4: Actual arguments do not match signature: <O extends AnyValue, E extends Error>(Listed<Int32>, O, Accumulator<O, Int32, E>) -> O throws E expected [Listed<Int32>, String, Accumulator<String, Int32>], but got [List<Int32>, Int32, Accumulator<String, Int32>]
+error `ls.reduceFrom(0, addS)`: Cannot assign to Int32 from String
+error `ls.reduceFromIndex("", 1, addS)`: Cannot assign to Int32 from String
+error `kv`#2: Actual arguments do not match signature: <T extends AnyValue, E extends Error>(Map<String, Int32>, EntryMapper<String, Int32, T, E>) -> List<T> throws E expected [Map<String, Int32>, EntryMapper<String, Int32, Int32>], but got [Map<String, Int32>, (String, Int32) -> String]
+error `m.toListBuilderWith(kv)`: Cannot assign to Int32 from ListBuilder<String>
+error `anim`#3: Actual arguments do not match signature: <O extends AnyValue, E extends Error>(Listed<Int32>, Mapper<Int32, O, E>) -> List<O> throws E expected [Listed<Int32>, Mapper<Int32, Dog>], but got [List<Int32>, (Int32) -> Animal]
+error `1`#2: Actual arguments do not match signature: <O extends AnyValue, E extends Error>(Listed<Int32>, Mapper<Int32, O, E>) -> List<O> throws E expected [Listed<Int32>, Mapper<Int32, AnyValue>], but got [List<Int32>, Int32]
+error `ls.map(toStr, 2)`: No callee matches inputs [List<Int32>, Mapper<Int32, String>, Int32] among [<O extends AnyValue, E extends Error>(Listed<Int32>, Mapper<Int32, O, E>) -> List<O> throws E]
+error `addS`#7: Actual arguments do not match signature: <O extends AnyValue, E extends Error>(Listed<Int32>, Mapper<Int32, O, E>) -> List<O> throws E expected [Listed<Int32>, Mapper<Int32, String>], but got [List<Int32>, (String, Int32) -> String]
+error `ls.reduceFrom(0, fn (a: …: Int { a })`: Cannot assign to String from Int32
+error `ls.map(fn (x: Int): String { "" })`: Cannot assign to Int32 from List<String>
+
+=== map walks are a Map's alone: a builder's are `toList()`'s or `toMap()`'s
+// A `MapBuilder`, or a `Mapped` that may be one, has no `forEach`,
+// `toListWith`, or `toListBuilderWith`, so no walk sees the map change.
+let w(m: Map<String, Int>, mb: MapBuilder<String, Int>, md: Mapped<String, Int>): Void {
+  m.forEach { (k: String, v: Int): Void => console.log(k); };
+  mb.forEach { (k: String, v: Int): Void => console.log(k); };
+  md.forEach { (k: String, v: Int): Void => console.log(k); };
+  let a = mb.toListWith { (k: String, v: Int): String => k };
+  let b = md.toListBuilderWith { (k: String, v: Int): String => k };
+  mb.toMap().forEach { (k: String, v: Int): Void => console.log(k); };
+}
+--- settled
+(Block
+  (Let
+    ^w
+    (Fn
+      (Let ^m (Call <> Map String Int))
+      (Let ^mb (Call <> MapBuilder String Int))
+      (Let ^md (Call <> Mapped String Int))
+      Void
+      (Block
+        (Call
+          (Call . m \forEach)
+          (Fn
+            (Let ^k String)
+            (Let ^v Int)
+            Void
+            (Block (Call (Call . console \log) k) #void)))
+        (Call
+          (Call . mb \forEach)
+          (Fn
+            (Let ^k~2 String)
+            (Let ^v~2 Int)
+            Void
+            (Block (Call (Call . console \log) k~2) #void)))
+        (Call
+          (Call . md \forEach)
+          (Fn
+            (Let ^k~3 String)
+            (Let ^v~3 Int)
+            Void
+            (Block (Call (Call . console \log) k~3) #void)))
+        (Let
+          ^a
+          (Call
+            (Call . mb \toListWith)
+            (Fn (Let ^k~4 String) (Let ^v~4 Int) String (Block k~4))))
+        (Let
+          ^b
+          (Call
+            (Call . md \toListBuilderWith)
+            (Fn (Let ^k~5 String) (Let ^v~5 Int) String (Block k~5))))
+        (Call
+          (Call . (Call (Call . mb \toMap)) \forEach)
+          (Fn
+            (Let ^k~6 String)
+            (Let ^v~6 Int)
+            Void
+            (Block (Call (Call . console \log) k~6) #void)))
+        #void))))
+error `mb.forEach`: No member forEach in MapBuilder<String, Int32>; walk `toList()` or `toMap()` instead
+error `md.forEach`: No member forEach in Mapped<String, Int32>; walk `toList()` or `toMap()` instead
+error `mb.toListWith`: No member toListWith in MapBuilder<String, Int32>; walk `toList()` or `toMap()` instead
+error `md.toListBuilderWith`: No member toListBuilderWith in Mapped<String, Int32>; walk `toList()` or `toMap()` instead
+
+=== map walks of a type parameter's value are its bound's
+// A type parameter's value has its bound's members, so one bounded by a
+// `Mapped` or a `MapBuilder` has no walks either, but one by a `Map` has.
+let t<M extends Mapped<String, Int>, B extends MapBuilder<String, Int>, A extends Map<String, Int>>(m: M, b: B, a: A): Void {
+  m.forEach { (k: String, v: Int): Void => console.log(k); };
+  let c = b.toListWith { (k: String, v: Int): String => k };
+  a.forEach { (k: String, v: Int): Void => console.log(k); };
+}
+--- settled
+(Block
+  (Let
+    ^t
+    (Fn
+      (TypeParam ^M (Call <> Mapped String Int))
+      (TypeParam ^B (Call <> MapBuilder String Int))
+      (TypeParam ^A (Call <> Map String Int))
+      (Let ^m M)
+      (Let ^b B)
+      (Let ^a A)
+      Void
+      (Block
+        (Call
+          (Call . m \forEach)
+          (Fn
+            (Let ^k String)
+            (Let ^v Int)
+            Void
+            (Block (Call (Call . console \log) k) #void)))
+        (Let
+          ^c
+          (Call
+            (Call . b \toListWith)
+            (Fn (Let ^k~2 String) (Let ^v~2 Int) String (Block k~2))))
+        (Call
+          (Call . a \forEach)
+          (Fn
+            (Let ^k~3 String)
+            (Let ^v~3 Int)
+            Void
+            (Block (Call (Call . console \log) k~3) #void)))
+        #void))))
+error `m.forEach`: No member forEach in M; walk `toList()` or `toMap()` instead
+error `b.toListWith`: No member toListWith in B; walk `toList()` or `toMap()` instead
 
 === what may fail: methods of builtin types, arity, misfits and operators
 // Core's conversions throw ParseError and code points InvalidCodePoint: a
@@ -888,121 +970,103 @@ let e7(s: String): Int { s.toInt32(1.0 + s.toInt32()) }
 let e8(s: String): Boolean { !(s.toInt32()) }
 --- settled
 (Block
-  (Interface ^Problem:0 Error)
-  (Class ^Oops:1 Problem:0)
+  (Interface ^Problem Error)
+  (Class ^Oops Problem)
   (Let
-    ^c1:2
+    ^c1
     (Fn
-      (Let ^x:27 Int64)
+      (Let ^x Int64)
       Int
       (Block
-        (Call
-          +
-          (Call (Call . x:27 \toInt32Unsafe))
-          (Call (Call . x:27 \toFloat64))))))
+        (Call + (Call (Call . x \toInt32Unsafe)) (Call (Call . x \toFloat64))))))
+  (Let ^c2 (Fn (Let ^x~2 Int64) Float64 (Block (Call (Call . x~2 \toFloat64)))))
   (Let
-    ^c2:3
-    (Fn (Let ^x:28 Int64) Float64 (Block (Call (Call . x:28 \toFloat64)))))
+    ^c3
+    (Fn (Let ^x~3 Int64) Int (Block (Call + 1 (Call (Call . x~3 \toInt32))))))
   (Let
-    ^c3:4
-    (Fn (Let ^x:29 Int64) Int (Block (Call + 1 (Call (Call . x:29 \toInt32))))))
+    ^c4
+    (Fn (Let ^x~4 Int64) Int (Block (Call + 1.0 (Call (Call . x~4 \toInt32))))))
+  (Let ^g (Fn (Call throws Int Oops) (Block 1)))
+  (Let ^c5 (Fn Int (Block (Call + 1.0 (Call g)))))
+  (Let ^c6 (Fn (Let ^x~5 Int) Int (Block (Call + 1.0 (Call / x~5 0)))))
+  (Let ^c7 (Fn Int (Block (Let ^s "1") (Call (Call . s \toInt32)))))
   (Let
-    ^c4:5
-    (Fn
-      (Let ^x:30 Int64)
-      Int
-      (Block (Call + 1.0 (Call (Call . x:30 \toInt32))))))
-  (Let ^g:6 (Fn (Call throws Int Oops:1) (Block 1)))
-  (Let ^c5:7 (Fn Int (Block (Call + 1.0 (Call g:6)))))
-  (Let ^c6:8 (Fn (Let ^x:31 Int) Int (Block (Call + 1.0 (Call / x:31 0)))))
-  (Let ^c7:9 (Fn Int (Block (Let ^s:32 "1") (Call (Call . s:32 \toInt32)))))
-  (Let
-    ^c8:10
+    ^c8
     (Fn Int (Block (Call (Call . (Call (Call . 1 \toString)) \toInt32)))))
-  (Let ^c9:11 (Fn String (Block (Call (Call . String \fromCodePoint) 1114112))))
+  (Let ^c9 (Fn String (Block (Call (Call . String \fromCodePoint) 1114112))))
   (Let
-    ^d1:12
+    ^d1
+    (Fn (Let ^c Int) String (Block (Call (Call . String \fromCodePoint) c))))
+  (Let
+    ^d2
+    (Fn (Let ^s~2 String) Int (Block (Call (Call . s~2 \toInt32) 1.0 2))))
+  (Let
+    ^d3
     (Fn
-      (Let ^c:33 Int)
-      String
-      (Block (Call (Call . String \fromCodePoint) c:33))))
-  (Let
-    ^d2:13
-    (Fn (Let ^s:34 String) Int (Block (Call (Call . s:34 \toInt32) 1.0 2))))
-  (Let
-    ^d3:14
-    (Fn
-      (Let ^s:35 String)
+      (Let ^s~3 String)
       Int
       (Block
         (Call
-          (Call . s:35 \countBetween)
+          (Call . s~3 \countBetween)
           (Call . String \begin)
-          (Call . s:35 \end)))))
-  (Let ^d4:15 (Fn (Let ^s:36 String) String (Block (Call . s:36 \end))))
-  (Let ^h:16 (Fn (Let ^x:37 Int) (Call throws Int Oops:1) (Block x:37)))
-  (Let ^e1:17 (Fn (Let ^y:38 Int) Int (Block (Call h:16 y:38 2))))
-  (Let ^e2:18 (Fn (Let ^y:39 Int) Int (Block (Call h:16 "a"))))
-  (Let ^e3:19 (Fn (Let ^y:40 Int) Int (Block (Call + 1.0 (Call h:16 y:40)))))
-  (Let ^e4:20 (Fn (Let ^y:41 Int) Int (Block (Call + 1 (Call h:16 y:41)))))
+          (Call . s~3 \end)))))
+  (Let ^d4 (Fn (Let ^s~4 String) String (Block (Call . s~4 \end))))
+  (Let ^h (Fn (Let ^x~6 Int) (Call throws Int Oops) (Block x~6)))
+  (Let ^e1 (Fn (Let ^y Int) Int (Block (Call h y 2))))
+  (Let ^e2 (Fn (Let ^y~2 Int) Int (Block (Call h "a"))))
+  (Let ^e3 (Fn (Let ^y~3 Int) Int (Block (Call + 1.0 (Call h y~3)))))
+  (Let ^e4 (Fn (Let ^y~4 Int) Int (Block (Call + 1 (Call h y~4)))))
+  (Let ^e5 (Fn (Let ^y~5 Int) Int (Block (Call - (Call + 1.0 (Call h y~5))))))
+  (Let ^e6 (Fn (Let ^y~6 Int) Int (Block (Call h (Call + 1.0 (Call h y~6))))))
   (Let
-    ^e5:21
-    (Fn (Let ^y:42 Int) Int (Block (Call - (Call + 1.0 (Call h:16 y:42))))))
-  (Let
-    ^e6:22
-    (Fn (Let ^y:43 Int) Int (Block (Call h:16 (Call + 1.0 (Call h:16 y:43))))))
-  (Let
-    ^e7:23
+    ^e7
     (Fn
-      (Let ^s:44 String)
+      (Let ^s~5 String)
       Int
       (Block
-        (Call (Call . s:44 \toInt32) (Call + 1.0 (Call (Call . s:44 \toInt32)))))))
+        (Call (Call . s~5 \toInt32) (Call + 1.0 (Call (Call . s~5 \toInt32)))))))
   (Let
-    ^e8:24
-    (Fn
-      (Let ^s:45 String)
-      Boolean
-      (Block (Call ! (Call (Call . s:45 \toInt32)))))))
-error 325..338: Actual arguments do not match signature: (Int32, Int32) -> Int32 expected [Int32, Int32], but got [Int32, Float64]
-error 325..338: This call may fail with ParseError, but this function can't; handle it with orelse or catch, or declare `throws ParseError`
-error 369..382: This call may fail with ParseError, but this function can't; handle it with orelse or catch, or declare `throws ParseError`
-error 413..424: This call may fail with ParseError, but this function can't; handle it with orelse or catch, or declare `throws ParseError`
-error 457..468: Actual arguments do not match signature: (Float64, Float64) -> Float64 expected [Float64, Float64], but got [Float64, Int32]
-error 451..468: Cannot assign to Int32 from Float64
-error 457..468: This call may fail with ParseError, but this function can't; handle it with orelse or catch, or declare `throws ParseError`
-error 524..527: Actual arguments do not match signature: (Float64, Float64) -> Float64 expected [Float64, Float64], but got [Float64, Int32]
-error 518..527: Cannot assign to Int32 from Float64
-error 524..527: This call may fail with Oops, but this function can't; handle it with orelse or catch, or declare `throws Oops`
-error 559..564: Actual arguments do not match signature: (Float64, Float64) -> Float64 expected [Float64, Float64], but got [Float64, Int32]
-error 552..565: Cannot assign to Int32 from Float64
-error 597..608: This call may fail with ParseError, but this function can't; handle it with orelse or catch, or declare `throws ParseError`
-error 627..649: This call may fail with ParseError, but this function can't; handle it with orelse or catch, or declare `throws ParseError`
-error 671..701: This call may fail with InvalidCodePoint, but this function can't; handle it with orelse or catch, or declare `throws InvalidCodePoint`
-error 729..752: This call may fail with InvalidCodePoint, but this function can't; handle it with orelse or catch, or declare `throws InvalidCodePoint`
-error 780..797: Wrong number of arguments.  Expected 1
-error 790..793: Expected subtype of Int32?, but got Float64
-error 891..896: Cannot assign to String from StringIndex
-error 958..965: Wrong number of arguments.  Expected 1
-error 992..995: Expected subtype of Int32, but got String
-error 990..996: This call may fail with Oops, but this function can't; handle it with orelse or catch, or declare `throws Oops`
-error 1027..1031: Actual arguments do not match signature: (Float64, Float64) -> Float64 expected [Float64, Float64], but got [Float64, Int32]
-error 1021..1031: Cannot assign to Int32 from Float64
-error 1027..1031: This call may fail with Oops, but this function can't; handle it with orelse or catch, or declare `throws Oops`
-error 1060..1064: This call may fail with Oops, but this function can't; handle it with orelse or catch, or declare `throws Oops`
-error 1097..1101: Actual arguments do not match signature: (Float64, Float64) -> Float64 expected [Float64, Float64], but got [Float64, Int32]
-error 1089..1102: Cannot assign to Int32 from Float64
-error 1097..1101: This call may fail with Oops, but this function can't; handle it with orelse or catch, or declare `throws Oops`
-error 1135..1139: Actual arguments do not match signature: (Float64, Float64) -> Float64 expected [Float64, Float64], but got [Float64, Int32]
-error 1129..1139: Expected subtype of Int32, but got Float64
-error 1135..1139: This call may fail with Oops, but this function can't; handle it with orelse or catch, or declare `throws Oops`
-error 1127..1140: This call may fail with Oops, but this function can't; handle it with orelse or catch, or declare `throws Oops`
-error 1184..1195: Actual arguments do not match signature: (Float64, Float64) -> Float64 expected [Float64, Float64], but got [Float64, Int32]
-error 1178..1195: Expected subtype of Int32?, but got Float64
-error 1184..1195: This call may fail with ParseError, but this function can't; handle it with orelse or catch, or declare `throws ParseError`
-error 1168..1196: This call may fail with ParseError, but this function can't; handle it with orelse or catch, or declare `throws ParseError`
-error 1230..1241: Expected subtype of Boolean, but got Int32
-error 1230..1241: This call may fail with ParseError, but this function can't; handle it with orelse or catch, or declare `throws ParseError`
+    ^e8
+    (Fn (Let ^s~6 String) Boolean (Block (Call ! (Call (Call . s~6 \toInt32)))))))
+error `x.toFloat64()`#1: Actual arguments do not match signature: (Int32, Int32) -> Int32 expected [Int32, Int32], but got [Int32, Float64]
+error `x.toFloat64()`#1: This call may fail with ParseError, but this function can't; handle it with orelse or catch, or declare `throws ParseError`
+error `x.toFloat64()`#2: This call may fail with ParseError, but this function can't; handle it with orelse or catch, or declare `throws ParseError`
+error `x.toInt32()`#1: This call may fail with ParseError, but this function can't; handle it with orelse or catch, or declare `throws ParseError`
+error `x.toInt32()`#2: Actual arguments do not match signature: (Float64, Float64) -> Float64 expected [Float64, Float64], but got [Float64, Int32]
+error `1.0 + x.toInt32()`: Cannot assign to Int32 from Float64
+error `x.toInt32()`#2: This call may fail with ParseError, but this function can't; handle it with orelse or catch, or declare `throws ParseError`
+error `g()`#2: Actual arguments do not match signature: (Float64, Float64) -> Float64 expected [Float64, Float64], but got [Float64, Int32]
+error `1.0 + g()`: Cannot assign to Int32 from Float64
+error `g()`#2: This call may fail with Oops, but this function can't; handle it with orelse or catch, or declare `throws Oops`
+error `x / 0`: Actual arguments do not match signature: (Float64, Float64) -> Float64 expected [Float64, Float64], but got [Float64, Int32]
+error `1.0 + (x / 0)`: Cannot assign to Int32 from Float64
+error `s.toInt32()`#1: This call may fail with ParseError, but this function can't; handle it with orelse or catch, or declare `throws ParseError`
+error `1.toString().toInt32()`: This call may fail with ParseError, but this function can't; handle it with orelse or catch, or declare `throws ParseError`
+error `String.fromCodePoint(0x110000)`: This call may fail with InvalidCodePoint, but this function can't; handle it with orelse or catch, or declare `throws InvalidCodePoint`
+error `String.fromCodePoint(c)`: This call may fail with InvalidCodePoint, but this function can't; handle it with orelse or catch, or declare `throws InvalidCodePoint`
+error `s.toInt32(1.0, 2)`: Wrong number of arguments.  Expected 1
+error `1.0`#4: Expected subtype of Int32?, but got Float64
+error `s.end`#2: Cannot assign to String from StringIndex
+error `h(y, 2)`: Wrong number of arguments.  Expected 1
+error `"a"`: Expected subtype of Int32, but got String
+error `h("a")`: This call may fail with Oops, but this function can't; handle it with orelse or catch, or declare `throws Oops`
+error `h(y)`#1: Actual arguments do not match signature: (Float64, Float64) -> Float64 expected [Float64, Float64], but got [Float64, Int32]
+error `1.0 + h(y)`#1: Cannot assign to Int32 from Float64
+error `h(y)`#1: This call may fail with Oops, but this function can't; handle it with orelse or catch, or declare `throws Oops`
+error `h(y)`#2: This call may fail with Oops, but this function can't; handle it with orelse or catch, or declare `throws Oops`
+error `h(y)`#3: Actual arguments do not match signature: (Float64, Float64) -> Float64 expected [Float64, Float64], but got [Float64, Int32]
+error `-(1.0 + h(y))`: Cannot assign to Int32 from Float64
+error `h(y)`#3: This call may fail with Oops, but this function can't; handle it with orelse or catch, or declare `throws Oops`
+error `h(y)`#4: Actual arguments do not match signature: (Float64, Float64) -> Float64 expected [Float64, Float64], but got [Float64, Int32]
+error `1.0 + h(y)`#3: Expected subtype of Int32, but got Float64
+error `h(y)`#4: This call may fail with Oops, but this function can't; handle it with orelse or catch, or declare `throws Oops`
+error `h(1.0 + h(y))`: This call may fail with Oops, but this function can't; handle it with orelse or catch, or declare `throws Oops`
+error `s.toInt32()`#2: Actual arguments do not match signature: (Float64, Float64) -> Float64 expected [Float64, Float64], but got [Float64, Int32]
+error `1.0 + s.toInt32()`: Expected subtype of Int32?, but got Float64
+error `s.toInt32()`#2: This call may fail with ParseError, but this function can't; handle it with orelse or catch, or declare `throws ParseError`
+error `s.toInt32(1.0 + s.toInt32())`: This call may fail with ParseError, but this function can't; handle it with orelse or catch, or declare `throws ParseError`
+error `s.toInt32()`#3: Expected subtype of Boolean, but got Int32
+error `s.toInt32()`#3: This call may fail with ParseError, but this function can't; handle it with orelse or catch, or declare `throws ParseError`
 
 === what may fail: constructors that say so
 // Kotlin doesn't fold a constructor's call, so reports one with constant
@@ -1025,37 +1089,35 @@ let n5(): D { new D(1) }
 let n6(): C { new C(1, 2) }
 --- settled
 (Block
-  (Interface ^Problem:0 Error)
-  (Class ^Oops:1 Problem:0)
+  (Interface ^Problem Error)
+  (Class ^Oops Problem)
   (Class
-    ^C:2
-    (Var private ^q:13 Int 0)
+    ^C
+    (Var private ^q Int 0)
     (Constructor
-      ^constructor:14
+      ^constructor
       (Fn
-        (Let ^a:15 Int)
-        (Call throws Void Oops:1)
+        (Let ^a Int)
+        (Call throws Void Oops)
         (Block
-          (If (Call < a:15 0) (Block (Fail (Call new Oops:1))) (Block))
-          (Assign q:13 a:15)
+          (If (Call < a 0) (Block (Fail (Call new Oops))) (Block))
+          (Assign q a)
           #void))))
-  (Class ^D:3 (Param ^y:17 Int))
-  (Let ^n1:4 (Fn C:2 (Block (Call new C:2 1))))
-  (Let ^n2:5 (Fn (Let ^a:18 Int) C:2 (Block (Call new C:2 a:18))))
+  (Class ^D (Param ^y Int))
+  (Let ^n1 (Fn C (Block (Call new C 1))))
+  (Let ^n2 (Fn (Let ^a~2 Int) C (Block (Call new C a~2))))
   (Let
-    ^n3:6
+    ^n3
     (Fn
-      (Let ^a:19 Int)
-      (Call ? C:2)
-      (Block (Orelse (Block (Call new C:2 a:19)) null))))
-  (Let
-    ^n4:7
-    (Fn (Let ^a:20 Int) (Call throws C:2 Oops:1) (Block (Call new C:2 a:20))))
-  (Let ^n5:8 (Fn D:3 (Block (Call new D:3 1))))
-  (Let ^n6:9 (Fn C:2 (Block (Call new C:2 1 2)))))
-error 388..396: This call may fail with Oops, but this function can't; handle it with orelse or catch, or declare `throws Oops`
-error 419..427: This call may fail with Oops, but this function can't; handle it with orelse or catch, or declare `throws Oops`
-error 567..578: Wrong number of arguments.  Expected 1
+      (Let ^a~3 Int)
+      (Call ? C)
+      (Block (Orelse (Block (Call new C a~3)) null))))
+  (Let ^n4 (Fn (Let ^a~4 Int) (Call throws C Oops) (Block (Call new C a~4))))
+  (Let ^n5 (Fn D (Block (Call new D 1))))
+  (Let ^n6 (Fn C (Block (Call new C 1 2)))))
+error `new C(1)`: This call may fail with Oops, but this function can't; handle it with orelse or catch, or declare `throws Oops`
+error `new C(a)`#1: This call may fail with Oops, but this function can't; handle it with orelse or catch, or declare `throws Oops`
+error `new C(1, 2)`: Wrong number of arguments.  Expected 1
 
 === what may fail in operators' arguments
 // What may fail in an operator's arguments is reported whether or not
@@ -1083,95 +1145,71 @@ let b3(n: Int): Boolean { !mi(n) }
 let b4(n: Int): Float64 { mi(n) ** mf(n) }
 --- settled
 (Block
-  (Interface ^Problem:0 Error)
-  (Class ^Oops:1 Problem:0)
-  (Class ^K:2)
-  (Class ^H:3 (Method ^eq:22 (Fn (Let ^other:23 H:3) Boolean (Block true))))
+  (Interface ^Problem Error)
+  (Class ^Oops Problem)
+  (Class ^K)
+  (Class ^H (Method ^eq (Fn (Let ^other H) Boolean (Block true))))
   (Let
-    ^mi:4
+    ^mi
     (Fn
-      (Let ^n:24 Int)
-      (Call throws Int Oops:1)
-      (Block (If (Call > n:24 0) (Block 1) (Block (Fail (Call new Oops:1)))))))
+      (Let ^n Int)
+      (Call throws Int Oops)
+      (Block (If (Call > n 0) (Block 1) (Block (Fail (Call new Oops)))))))
   (Let
-    ^mf:5
+    ^mf
     (Fn
-      (Let ^n:25 Int)
-      (Call throws Float64 Oops:1)
-      (Block (If (Call > n:25 0) (Block 1.0) (Block (Fail (Call new Oops:1)))))))
+      (Let ^n~2 Int)
+      (Call throws Float64 Oops)
+      (Block (If (Call > n~2 0) (Block 1.0) (Block (Fail (Call new Oops)))))))
   (Let
-    ^mk:6
+    ^mk
     (Fn
-      (Let ^n:26 Int)
-      (Call throws K:2 Oops:1)
+      (Let ^n~3 Int)
+      (Call throws K Oops)
       (Block
-        (If
-          (Call > n:26 0)
-          (Block (Call new K:2))
-          (Block (Fail (Call new Oops:1)))))))
-  (Let ^a1:7 (Fn (Let ^n:27 Int) Int (Block (Call - "a" (Call mi:4 n:27)))))
+        (If (Call > n~3 0) (Block (Call new K)) (Block (Fail (Call new Oops)))))))
+  (Let ^a1 (Fn (Let ^n~4 Int) Int (Block (Call - "a" (Call mi n~4)))))
+  (Let ^a2 (Fn (Let ^n~5 Int) Boolean (Block (Call == "a" (Call mi n~5)))))
   (Let
-    ^a2:8
-    (Fn (Let ^n:28 Int) Boolean (Block (Call == "a" (Call mi:4 n:28)))))
+    ^a3
+    (Fn (Let ^k K) (Let ^n~6 Int) Boolean (Block (Call == k (Call mi n~6)))))
   (Let
-    ^a3:9
-    (Fn
-      (Let ^k:29 K:2)
-      (Let ^n:30 Int)
-      Boolean
-      (Block (Call == k:29 (Call mi:4 n:30)))))
+    ^a4
+    (Fn (Let ^k~2 K) (Let ^n~7 Int) Boolean (Block (Call == (Call mk n~7) k~2))))
+  (Let ^a5 (Fn (Let ^n~8 Int) Int (Block (Call - (Call mi n~8) "a"))))
+  (Let ^a6 (Fn (Let ^n~9 Int) Boolean (Block (Call == 1 (Call mk n~9)))))
   (Let
-    ^a4:10
-    (Fn
-      (Let ^k:31 K:2)
-      (Let ^n:32 Int)
-      Boolean
-      (Block (Call == (Call mk:6 n:32) k:31))))
-  (Let ^a5:11 (Fn (Let ^n:33 Int) Int (Block (Call - (Call mi:4 n:33) "a"))))
-  (Let ^a6:12 (Fn (Let ^n:34 Int) Boolean (Block (Call == 1 (Call mk:6 n:34)))))
+    ^a7
+    (Fn (Let ^h H) (Let ^n~10 Int) Boolean (Block (Call == h (Call mk n~10)))))
+  (Let ^b1 (Fn (Let ^n~11 Int) Float64 (Block (Call ** (Call mf n~11) "a"))))
+  (Let ^b2 (Fn (Let ^n~12 Int) Float64 (Block (Call ** "a" (Call mf n~12)))))
+  (Let ^b3 (Fn (Let ^n~13 Int) Boolean (Block (Call ! (Call mi n~13)))))
   (Let
-    ^a7:13
-    (Fn
-      (Let ^h:35 H:3)
-      (Let ^n:36 Int)
-      Boolean
-      (Block (Call == h:35 (Call mk:6 n:36)))))
-  (Let
-    ^b1:14
-    (Fn (Let ^n:37 Int) Float64 (Block (Call ** (Call mf:5 n:37) "a"))))
-  (Let
-    ^b2:15
-    (Fn (Let ^n:38 Int) Float64 (Block (Call ** "a" (Call mf:5 n:38)))))
-  (Let ^b3:16 (Fn (Let ^n:39 Int) Boolean (Block (Call ! (Call mi:4 n:39)))))
-  (Let
-    ^b4:17
-    (Fn
-      (Let ^n:40 Int)
-      Float64
-      (Block (Call ** (Call mi:4 n:40) (Call mf:5 n:40))))))
-error 529..532: Actual arguments do not match signature: (Int32, Int32) -> Int32 expected [Int32, Int32], but got [String, Int32]
-error 535..540: This call may fail with Oops, but this function can't; handle it with orelse or catch, or declare `throws Oops`
-error 576..581: Actual arguments do not match signature: (String, String) -> Boolean expected [String, String], but got [String, Int32]
-error 576..581: This call may fail with Oops, but this function can't; handle it with orelse or catch, or declare `throws Oops`
-error 616..617: K does not support infix `==`; give it a method marked `@operator("==")`
-error 621..626: This call may fail with Oops, but this function can't; handle it with orelse or catch, or declare `throws Oops`
-error 661..671: K does not support infix `==`; give it a method marked `@operator("==")`
-error 661..666: This call may fail with Oops, but this function can't; handle it with orelse or catch, or declare `throws Oops`
-error 704..707: Actual arguments do not match signature: (Int32, Int32) -> Int32 expected [Int32, Int32], but got [Int32, String]
-error 696..701: This call may fail with Oops, but this function can't; handle it with orelse or catch, or declare `throws Oops`
-error 741..746: Actual arguments do not match signature: (Int32, Int32) -> Boolean expected [Int32, Int32], but got [Int32, K]
-error 741..746: This call may fail with Oops, but this function can't; handle it with orelse or catch, or declare `throws Oops`
-error 786..791: Actual arguments do not match signature: (H, H) -> Boolean expected [H, H], but got [H, K]
-error 786..791: This call may fail with Oops, but this function can't; handle it with orelse or catch, or declare `throws Oops`
-error 829..832: Expected subtype of Float64, but got String
-error 820..825: This call may fail with Oops, but this function can't; handle it with orelse or catch, or declare `throws Oops`
-error 861..864: Expected subtype of Float64, but got String
-error 868..873: This call may fail with Oops, but this function can't; handle it with orelse or catch, or declare `throws Oops`
-error 903..908: Expected subtype of Boolean, but got Int32
-error 903..908: This call may fail with Oops, but this function can't; handle it with orelse or catch, or declare `throws Oops`
-error 937..942: Expected subtype of Float64, but got Int32
-error 937..942: This call may fail with Oops, but this function can't; handle it with orelse or catch, or declare `throws Oops`
-error 946..951: This call may fail with Oops, but this function can't; handle it with orelse or catch, or declare `throws Oops`
+    ^b4
+    (Fn (Let ^n~14 Int) Float64 (Block (Call ** (Call mi n~14) (Call mf n~14))))))
+error `"a"`#1: Actual arguments do not match signature: (Int32, Int32) -> Int32 expected [Int32, Int32], but got [String, Int32]
+error `mi(n)`#1: This call may fail with Oops, but this function can't; handle it with orelse or catch, or declare `throws Oops`
+error `mi(n)`#2: Actual arguments do not match signature: (String, String) -> Boolean expected [String, String], but got [String, Int32]
+error `mi(n)`#2: This call may fail with Oops, but this function can't; handle it with orelse or catch, or declare `throws Oops`
+error `k`#2: K does not support infix `==`; give it a method marked `@operator("==")`
+error `mi(n)`#3: This call may fail with Oops, but this function can't; handle it with orelse or catch, or declare `throws Oops`
+error `mk(n) == k`: K does not support infix `==`; give it a method marked `@operator("==")`
+error `mk(n)`#1: This call may fail with Oops, but this function can't; handle it with orelse or catch, or declare `throws Oops`
+error `"a"`#3: Actual arguments do not match signature: (Int32, Int32) -> Int32 expected [Int32, Int32], but got [Int32, String]
+error `mi(n)`#4: This call may fail with Oops, but this function can't; handle it with orelse or catch, or declare `throws Oops`
+error `mk(n)`#2: Actual arguments do not match signature: (Int32, Int32) -> Boolean expected [Int32, Int32], but got [Int32, K]
+error `mk(n)`#2: This call may fail with Oops, but this function can't; handle it with orelse or catch, or declare `throws Oops`
+error `mk(n)`#3: Actual arguments do not match signature: (H, H) -> Boolean expected [H, H], but got [H, K]
+error `mk(n)`#3: This call may fail with Oops, but this function can't; handle it with orelse or catch, or declare `throws Oops`
+error `"a"`#4: Expected subtype of Float64, but got String
+error `mf(n)`#1: This call may fail with Oops, but this function can't; handle it with orelse or catch, or declare `throws Oops`
+error `"a"`#5: Expected subtype of Float64, but got String
+error `mf(n)`#2: This call may fail with Oops, but this function can't; handle it with orelse or catch, or declare `throws Oops`
+error `mi(n)`#5: Expected subtype of Boolean, but got Int32
+error `mi(n)`#5: This call may fail with Oops, but this function can't; handle it with orelse or catch, or declare `throws Oops`
+error `mi(n)`#6: Expected subtype of Float64, but got Int32
+error `mi(n)`#6: This call may fail with Oops, but this function can't; handle it with orelse or catch, or declare `throws Oops`
+error `mf(n)`#3: This call may fail with Oops, but this function can't; handle it with orelse or catch, or declare `throws Oops`
 
 === Console, getConsole, and Equatable are core's, named as in Kotlin Temper
 class Quiet extends Console {
@@ -1187,28 +1225,114 @@ let same<T extends Equatable<T>>(a: T, b: T): Boolean { a == b }
 console.log("${same(1, 1)} ${same("a", "b")}");
 --- settled
 (Block
-  (Class
-    ^Quiet:0
-    Console
-    (Method ^log:6 (Fn (Let ^message:7 String) Void (Block))))
-  (Let ^c:1 Console (Call getConsole "mine"))
-  (Call (Call . c:1 \log) "hi")
-  (Let ^k:2 console)
-  (Call (Call . k:2 \log) "there")
-  (Let ^q:3 Console (Call new Quiet:0))
-  (Call (Call . q:3 \log) "unheard")
+  (Class ^Quiet Console (Method ^log (Fn (Let ^message String) Void (Block))))
+  (Let ^c Console (Call getConsole "mine"))
+  (Call (Call . c \log) "hi")
+  (Let ^k console)
+  (Call (Call . k \log) "there")
+  (Let ^q Console (Call new Quiet))
+  (Call (Call . q \log) "unheard")
   (Let
-    ^same:4
+    ^same
     (Fn
-      (TypeParam ^T:8 (Call <> Equatable T:8))
-      (Let ^a:9 T:8)
-      (Let ^b:10 T:8)
+      (TypeParam ^T (Call <> Equatable T))
+      (Let ^a T)
+      (Let ^b T)
       Boolean
-      (Block (Call == a:9 b:10))))
+      (Block (Call == a b))))
   (Call
     (Call . console \log)
-    (Call cat (Call same:4 1 1) " " (Call same:4 "a" "b")))
+    (Call cat (Call same 1 1) " " (Call same "a" "b")))
   #void)
 log hi
 log there
 log true false
+
+=== `===` and `!==` are reference identity, which no type supports yet
+// Not Kotlin Temper's, which read `a === b` as `a = a == b`, as `a += b`
+// is `a = a + b`. Each use is an error naming the operand's type, the
+// other operand's for `null === x`, and suggesting `==` or `!=`.
+class C(public x: Int) {}
+let f(xs: List<String>, c: C, d: C, s: String?): Boolean {
+  var b = true;
+  let e = false;
+  b === e;
+  if (xs.length === 0) { return true }
+  if (c !== d) { return true }
+  if (null === s) { return true }
+  b
+}
+--- settled
+(Block
+  (Class ^C (Param ^x Int))
+  (Let
+    ^f
+    (Fn
+      (Let ^xs (Call <> List String))
+      (Let ^c C)
+      (Let ^d C)
+      (Let ^s (Call ? String))
+      Boolean
+      (Block
+        (Var ^b true)
+        (Let ^e false)
+        (Call === b e)
+        (If
+          (Call === (Call . xs \length) 0)
+          (Block (Return @`let f(xs: List<String>, …true }\n  b\n}` true))
+          (Block))
+        (If
+          (Call !== c d)
+          (Block (Return @`let f(xs: List<String>, …true }\n  b\n}` true))
+          (Block))
+        (If
+          (Call === null s)
+          (Block (Return @`let f(xs: List<String>, …true }\n  b\n}` true))
+          (Block))
+        b))))
+error `b === e`: Boolean does not support `===`, which compares references; use `==` to compare values
+error `xs.length === 0`: Int32 does not support `===`, which compares references; use `==` to compare values
+error `c !== d`: C does not support `!==`, which compares references; use `!=` to compare values
+error `null === s`: String? does not support `===`, which compares references; use `==` to compare values
+
+=== a class that doesn't extend core's Console isn't one
+class Z {}
+class Quiet extends Console {
+  public log(message: String): Void {}
+}
+let q: Console = new Z();
+let k: Console = new Quiet();
+k.log("unheard");
+--- settled
+(Block
+  (Class ^Z)
+  (Class ^Quiet Console (Method ^log (Fn (Let ^message String) Void (Block))))
+  (Let ^q Console (Call new Z))
+  (Let ^k Console (Call new Quiet))
+  (Call (Call . k \log) "unheard")
+  #void)
+error `new Z()`: Cannot assign to Console from Z
+
+=== unary plus is its operand
+var x = 1;
+let y = +x + +2.5.toInt32Unsafe();
+console.log("${+x == -(-x)} ${y} ${+1.5} ${+(-2.0)} ${+x.toInt64()}");
+--- settled
+(Block
+  (Var ^x 1)
+  (Let ^y (Call + (Call + x) (Call + (Call (Call . 2.5 \toInt32Unsafe)))))
+  (Call
+    (Call . console \log)
+    (Call
+      cat
+      (Call == (Call + x) (Call - (Call - x)))
+      " "
+      y
+      " "
+      (Call + 1.5)
+      " "
+      (Call + (Call - 2.0))
+      " "
+      (Call + (Call (Call . x \toInt64)))))
+  #void)
+log true 3 1.5 -2.0 1

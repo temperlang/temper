@@ -40,8 +40,8 @@ pub(crate) fn init() -> temper_core::Result<()> {
             let list = Node::new(1, Some(Node::new(2, Some(Node::new(3, None)))));
             println!("{}", list.last());
             let tail = list.0.next.clone();
-            if tail.is_some() {
-                println!("{}", tail.as_ref().unwrap().0.value);
+            if let Some(tail) = &tail {
+                println!("{}", tail.0.value);
             }
             if positive(-1).is_err() {
                 println!("negative");

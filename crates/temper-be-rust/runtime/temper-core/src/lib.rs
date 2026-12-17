@@ -211,12 +211,37 @@ impl std::ops::Deref for AnyValue {
     }
 }
 
+// AnyValue for function values, which no `is` or `as` names: only
+// `AnyValue` sees one.
+
+struct FunAnyValue<F: ?Sized + Send + Sync + 'static>(Arc<F>);
+
+impl<F: ?Sized + Send + Sync + 'static> AnyValueTrait for FunAnyValue<F> {
+    fn cast(&self, _type_id: TypeId) -> Option<Box<dyn Any>> {
+        None
+    }
+
+    fn is(&self, _type_id: TypeId) -> bool {
+        false
+    }
+
+    fn ptr_id(&self) -> usize {
+        Arc::as_ptr(&self.0) as *const () as usize
+    }
+}
+
+/// A function value, an `Arc` of a closure or of a `dyn Fn`, as an
+/// `AnyValue`.
+pub fn fun_any_value<F: ?Sized + Send + Sync + 'static>(f: Arc<F>) -> AnyValue {
+    AnyValue::new(FunAnyValue(f))
+}
+
 // AnyValue for ()
 
 impl AnyValueTrait for () {
     fn cast(&self, type_id: TypeId) -> Option<Box<dyn Any>> {
         match () {
-            _ if type_id == TypeId::of::<()>() => Some(Box::new(*self)),
+            _ if type_id == TypeId::of::<()>() => Some(Box::new(())),
             _ => None,
         }
     }
@@ -232,7 +257,7 @@ impl AnyValueTrait for () {
 
 impl AsAnyValue for () {
     fn as_any_value(&self) -> AnyValue {
-        AnyValue::new(*self)
+        AnyValue::new(())
     }
 }
 
@@ -390,9 +415,7 @@ pub struct ConfigBuilder {
 impl ConfigBuilder {
     pub fn build(self) -> Config {
         Config {
-            runner: self
-                .runner
-                .unwrap_or_else(|| SingleThreadAsyncRunner::new()),
+            runner: self.runner.unwrap_or_else(SingleThreadAsyncRunner::new),
         }
     }
 
@@ -610,7 +633,7 @@ pub fn int64_to_int32(i: i64) -> std::result::Result<i32, ParseError> {
 pub fn int64_to_string(i: i64, radix: Option<i32>) -> Arc<String> {
     let radix = TryInto::<u64>::try_into(radix.unwrap_or(10)).unwrap();
     let negative = i < 0;
-    let mut i = (i as i128).abs() as u64;
+    let mut i = i.unsigned_abs();
     let mut result = vec![];
     loop {
         let value = i % radix;

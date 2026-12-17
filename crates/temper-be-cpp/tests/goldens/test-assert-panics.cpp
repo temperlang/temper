@@ -135,7 +135,7 @@ void passesBefore(std::shared_ptr<temper_std::Test> const & test) {
   {
     int32_t actual = test_assert_panics::at(core::List::make<int32_t>(1, 2), 1);
     int32_t expected = 2;
-    test->assert_(actual == expected, [=]() -> core::Str { return "expected at([1, 2], 1) == (" + std::to_string(expected) + ") not (" + std::to_string(actual) + ")"; });
+    test->assert_(actual == expected, [=]() -> core::Expected<core::Str, core::Never> { return "expected at([1, 2], 1) == (" + std::to_string(expected) + ") not (" + std::to_string(actual) + ")"; });
   }
 }
 
@@ -152,7 +152,7 @@ void passesWhenDivisionByZeroOrACastPanics(std::shared_ptr<temper_std::Test> con
   {
     int32_t actual = divide(-7, 2);
     int32_t expected = -3;
-    test->assert_(actual == expected, [=]() -> core::Str { return "expected divide(-7, 2) == (" + std::to_string(expected) + ") not (" + std::to_string(actual) + ")"; });
+    test->assert_(actual == expected, [=]() -> core::Expected<core::Str, core::Never> { return "expected divide(-7, 2) == (" + std::to_string(expected) + ") not (" + std::to_string(actual) + ")"; });
   }
 }
 
@@ -165,7 +165,7 @@ void passesPastAnOrelse(std::shared_ptr<temper_std::Test> const & test) {
     } else {
       n = -1;
     }
-    test->assert_(n == -1, []() -> core::Str { return TEMPER_STR("caught by an orelse"); });
+    test->assert_(n == -1, []() -> core::Expected<core::Str, core::Never> { return TEMPER_STR("caught by an orelse"); });
   };
   test->assertPanics(fn);
 }
@@ -190,7 +190,7 @@ void failsWithItsMessage(std::shared_ptr<temper_std::Test> const & test) {
 
 void goesOnAfterFailing(std::shared_ptr<temper_std::Test> const & test) {
   test->assertPanics([]() -> void { test_assert_panics::at(core::List::make<int32_t>(1, 2), 0); });
-  test->assert_(false, []() -> core::Str { return TEMPER_STR("went on"); });
+  test->assert_(false, []() -> core::Expected<core::Str, core::Never> { return TEMPER_STR("went on"); });
 }
 
 void nests(std::shared_ptr<temper_std::Test> const & test) {
@@ -209,7 +209,7 @@ void keepsWhatTheBlockChanged(std::shared_ptr<temper_std::Test> const & test) {
     core::panic();
   };
   test->assertPanics(fn);
-  test->assert_((*n) == 1, []() -> core::Str { return TEMPER_STR("lost the change"); });
+  test->assert_((*n) == 1, []() -> core::Expected<core::Str, core::Never> { return TEMPER_STR("lost the change"); });
 }
 
 void failsOnAPanicAfterTheBlock(std::shared_ptr<temper_std::Test> const & test) {
@@ -254,7 +254,7 @@ void passesAfter(std::shared_ptr<temper_std::Test> const & test) {
     }
     int32_t actual = *luckyResult;
     int32_t expected = 1;
-    test->assert_(actual == expected, [=]() -> core::Str { return "expected lucky([1, 2], 0) == (" + std::to_string(expected) + ") not (" + std::to_string(actual) + ")"; });
+    test->assert_(actual == expected, [=]() -> core::Expected<core::Str, core::Never> { return "expected lucky([1, 2], 0) == (" + std::to_string(expected) + ") not (" + std::to_string(actual) + ")"; });
   }
 }
 

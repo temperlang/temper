@@ -24,6 +24,34 @@ public static class NullableGenericsGlobal
         return y2;
     }
 
+    internal static KeyValuePair<A, B?> HalfNamed<A, B>(A a)
+        where B : Named
+    {
+        return new KeyValuePair<A, B?>(a, null);
+    }
+
+    /// <exception cref="Absent">Where it fails with Absent.</exception>
+    internal static T Known<T>(Optional<T> x)
+    {
+        if (!x.HasValue)
+        {
+            throw new Absent();
+        }
+        return x.Value;
+    }
+
+    internal static int? Positive(int n)
+    {
+        if (n > 0)
+        {
+            return n;
+        }
+        else
+        {
+            return null;
+        }
+    }
+
     static NullableGenericsGlobal()
     {
         ILoggingConsole console = Support.Logging.LoggingConsoleFactory.CreateConsole("NullableGenerics");
@@ -63,5 +91,27 @@ public static class NullableGenericsGlobal
         int? subject11 = WithDefault<int?>(1, null);
         console.Log((subject11 == null ? -1 : subject11.Value).ToString(CultureInfo.InvariantCulture));
         console.Log(WithDefault("c") + " " + WithDefault(4, Optional.Of<int>(5)).ToString(CultureInfo.InvariantCulture));
+        KeyValuePair<int, Named?> halfThree = HalfNamed<int, Named>(3);
+        KeyValuePair<int, Named?> halfMade = HalfNamed<int, Named>(9);
+        console.Log(halfThree.Key.ToString(CultureInfo.InvariantCulture) + " " + (halfThree.Value == null ? "true" : "false") + " " + (halfMade.Value == null ? "true" : "false"));
+        Named got;
+        try
+        {
+            got = Known(Optional.Of<Named>(halfThree.Value));
+        }
+        catch (Absent)
+        {
+            got = new Named("bubbled");
+        }
+        int minus;
+        try
+        {
+            minus = Known(Optional.Of<int>(Positive(0)));
+        }
+        catch (Absent)
+        {
+            minus = -1;
+        }
+        console.Log(string.Create(CultureInfo.InvariantCulture, $"{Known(Optional.Of<Named>(new Named("n"))).Name} {got.Name} {Known(Optional.Of<int>(2))} {minus}"));
     }
 }

@@ -12,7 +12,7 @@ import temper.core.Generator;
 import temper.core.Generator.DoneResult;
 import temper.core.Generator.Result;
 import temper.core.Generator.ValueResult;
-import temper.core.Nullable;
+import temper.core.LateInit;
 
 public final class AsyncBrokenEarlyGlobal {
     private AsyncBrokenEarlyGlobal() {}
@@ -35,10 +35,9 @@ public final class AsyncBrokenEarlyGlobal {
             final VCell v = new VCell();
             v.value = 0;
             class AwaitedCell {
-                @Nullable CompletableFuture<Integer> value;
+                @LateInit CompletableFuture<Integer> value;
             }
             final AwaitedCell awaited = new AwaitedCell();
-            awaited.value = null;
             Function<Generator<Optional<? super Object>>, Result<Optional<? super Object>>> convertedCoroutine = generator -> {
                 while (true) {
                     int caseIndexLocal = caseIndex.value;

@@ -1,3 +1,4 @@
+use std::convert::Infallible;
 use std::sync::{Arc, OnceLock, RwLock};
 use temper_core::ToArcString;
 
@@ -14,6 +15,72 @@ pub(crate) fn init() -> temper_core::Result<()> {
             t.next_safe();
             t.next_safe();
             t.next_safe();
+            let passed: temper_core::List<i32> =
+                passing(Arc::new(vec![1, 2, 3]), Arc::new(move |i: i32| Ok(i != 2)));
+            println!("passing {}", temper_core::ListedTrait::len(&passed));
+            WIDE_SUM
+                .set(Arc::new(
+                    move |a1: i32,
+                          a2: i32,
+                          a3: i32,
+                          a4: i32,
+                          a5: i32,
+                          a6: i32,
+                          a7: i32,
+                          a8: i32,
+                          a9: i32,
+                          a10: i32,
+                          a11: i32,
+                          a12: i32,
+                          a13: i32,
+                          a14: i32,
+                          a15: i32,
+                          a16: i32,
+                          a17: i32| {
+                        a1.wrapping_add(a2)
+                            .wrapping_add(a3)
+                            .wrapping_add(a4)
+                            .wrapping_add(a5)
+                            .wrapping_add(a6)
+                            .wrapping_add(a7)
+                            .wrapping_add(a8)
+                            .wrapping_add(a9)
+                            .wrapping_add(a10)
+                            .wrapping_add(a11)
+                            .wrapping_add(a12)
+                            .wrapping_add(a13)
+                            .wrapping_add(a14)
+                            .wrapping_add(a15)
+                            .wrapping_add(a16)
+                            .wrapping_add(a17)
+                    },
+                ))
+                .unwrap_or_else(|_| panic!());
+            let risky = Arc::new(move |n: i32| {
+                if n > 0 {
+                    Ok(n.wrapping_mul(2))
+                } else {
+                    Err(Odd::new(n))
+                }
+            });
+            let down: temper_core::List<i32> = ordered_by(
+                Arc::new(vec![2, 3, 1]),
+                Arc::new(move |a: i32, b: i32| Ok(b.wrapping_sub(a))),
+            );
+            let tagged: temper_core::List<Arc<String>> = mapped_all(
+                Arc::new(vec![1, 2]),
+                Arc::new(move |i: i32| Ok(Arc::new(format!("#{i}")))),
+            );
+            println!(
+                "shapes {} {} {} {} {} {} {}",
+                temper_core::ListedTrait::len(&kept_or(Arc::new(vec![1, 2, 3]), None)),
+                temper_core::ListedTrait::len(&kept_or(Arc::new(vec![1, 2, 3]), Some(above(1)))),
+                temper_core::ListedTrait::get(&down, 0),
+                temper_core::ListedTrait::get(&tagged, 1),
+                guarded(risky.clone(), 0),
+                guarded(risky.clone(), 4),
+                wide_applied(wide_sum())
+            );
             println!("fibonacci {}", shown(take(fibonacci(), 10)));
             println!("collatz {}", shown(take(collatz(6), 100)));
             let fib: temper_core::SafeGenerator<i32> = fibonacci();
@@ -197,19 +264,22 @@ pub fn later(n: i32) -> temper_core::Promise<i32> {
     pb.promise()
 }
 
+/// Parameters: `i`.
+pub type Tick = Arc<dyn Fn(i32) + Send + Sync>;
+
 pub(crate) fn generated<T: Clone + Send + Sync + 'static>(
-    make: Arc<dyn Fn() -> temper_core::SafeGenerator<T> + Send + Sync>,
+    make: Arc<dyn Fn() -> Result<temper_core::SafeGenerator<T>, Infallible> + Send + Sync>,
 ) -> temper_core::SafeGenerator<T> {
-    make()
+    temper_core::into_ok(make())
 }
 
-pub fn ticks(n: i32, each: Arc<dyn Fn(i32) + Send + Sync>) -> temper_core::SafeGenerator<()> {
+pub fn ticks(n: i32, each: Tick) -> temper_core::SafeGenerator<()> {
     generated({
         let each = each.clone();
         Arc::new(move || {
             let case_index: Arc<RwLock<i32>> = Arc::new(RwLock::new(0));
             let i: Arc<RwLock<i32>> = Arc::new(RwLock::new(0));
-            temper_core::SafeGenerator::from_fn({
+            Ok(temper_core::SafeGenerator::from_fn({
                 let each = each.clone();
                 let i = i.clone();
                 let case_index = case_index.clone();
@@ -242,16 +312,147 @@ pub fn ticks(n: i32, each: Arc<dyn Fn(i32) + Send + Sync>) -> temper_core::SafeG
                         }
                     }
                 })
-            })
+            }))
         })
     })
 }
 
+pub fn passing(
+    items: impl temper_core::ToList<i32>,
+    test: Arc<dyn Fn(i32) -> Result<bool, Infallible> + Send + Sync>,
+) -> temper_core::List<i32> {
+    let items = items.to_list();
+    temper_core::into_ok(temper_core::listed::try_filter::<_, Infallible>(
+        &items,
+        &*test,
+    ))
+}
+
+pub fn kept_or(
+    items: impl temper_core::ToList<i32>,
+    test: Option<Arc<dyn Fn(i32) -> Result<bool, Infallible> + Send + Sync>>,
+) -> temper_core::List<i32> {
+    let items = items.to_list();
+    if let Some(test) = &test {
+        temper_core::into_ok(temper_core::listed::try_filter::<_, Infallible>(
+            &items,
+            &**test,
+        ))
+    } else {
+        items.clone()
+    }
+}
+
+pub fn ordered_by(
+    items: impl temper_core::ToList<i32>,
+    order: Arc<dyn Fn(i32, i32) -> Result<i32, Infallible> + Send + Sync>,
+) -> temper_core::List<i32> {
+    let items = items.to_list();
+    temper_core::into_ok(temper_core::listed::try_sorted::<_, Infallible>(
+        &items,
+        &*order,
+    ))
+}
+
+pub fn mapped_all<TIn: Clone + Send + Sync + 'static, TOut: Clone + Send + Sync + 'static>(
+    items: impl temper_core::ToList<TIn>,
+    f: Arc<dyn Fn(TIn) -> Result<TOut, Infallible> + Send + Sync>,
+) -> temper_core::List<TOut> {
+    let items = items.to_list();
+    temper_core::into_ok(temper_core::listed::try_map::<_, _, Infallible>(
+        &items,
+        &*f,
+    ))
+}
+
+pub fn above(n: i32) -> Arc<dyn Fn(i32) -> Result<bool, Infallible> + Send + Sync> {
+    Arc::new(move |i: i32| Ok(i > n))
+}
+
+#[derive(Clone, Debug)]
+#[non_exhaustive]
+pub enum HalveError {
+    Odd(Odd),
+}
+
+temper_core::impl_failure_enum!(HalveError, Odd(Odd));
+
+struct OddStruct {
+    n: i32,
+    cause: temper_core::Cause,
+}
+
+#[derive(Clone)]
+pub struct Odd(Arc<OddStruct>);
+
+impl Odd {
+    pub fn new(n: i32) -> Odd {
+        Odd(Arc::new(OddStruct {
+            n,
+            cause: temper_core::Cause::new(),
+        }))
+    }
+
+    pub fn message(&self) -> Arc<String> {
+        Arc::new(format!("odd (n: {})", self.0.n))
+    }
+
+    pub fn n(&self) -> i32 {
+        self.0.n
+    }
+}
+
+temper_core::impl_failure!(Odd, message, cause);
+
+temper_core::impl_any_value_trait!(Odd, [HalveError]);
+
+/// Parameters: `n`.
+pub type Risky = Arc<dyn Fn(i32) -> Result<i32, Odd> + Send + Sync>;
+
+pub fn guarded(f: Risky, n: i32) -> i32 {
+    f(n).unwrap_or(-1)
+}
+
+/// Parameters: `a1`, `a2`, `a3`, `a4`, `a5`, `a6`, `a7`, `a8`, `a9`, `a10`, `a11`, `a12`, `a13`, `a14`, `a15`, `a16`, `a17`.
+pub type Wide = Arc<
+    dyn Fn(
+            i32,
+            i32,
+            i32,
+            i32,
+            i32,
+            i32,
+            i32,
+            i32,
+            i32,
+            i32,
+            i32,
+            i32,
+            i32,
+            i32,
+            i32,
+            i32,
+            i32,
+        ) -> i32
+        + Send
+        + Sync,
+>;
+
+static WIDE_SUM: OnceLock<Wide> = OnceLock::new();
+
+pub fn wide_sum() -> Wide {
+    crate::support::initialized(|| WIDE_SUM.get()).clone()
+}
+
+pub fn wide_applied(f: Wide) -> i32 {
+    f(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17)
+}
+
 pub(crate) fn started_at<T: Clone + Send + Sync + 'static>(
     start: i32,
-    make: Arc<dyn Fn(i32) -> temper_core::SafeGenerator<T> + Send + Sync>,
+    make: Arc<dyn Fn(i32) -> Result<temper_core::SafeGenerator<T>, Infallible> + Send + Sync>,
 ) -> temper_core::SafeGenerator<T> {
-    make(start)
+    temper_core::into_ok(make(start))
 }
 
 pub fn fibonacci() -> temper_core::SafeGenerator<i32> {
@@ -260,7 +461,7 @@ pub fn fibonacci() -> temper_core::SafeGenerator<i32> {
         let a: Arc<RwLock<i32>> = Arc::new(RwLock::new(0));
         let b: Arc<RwLock<i32>> = Arc::new(RwLock::new(0));
         let next: Arc<RwLock<i32>> = Arc::new(RwLock::new(0));
-        temper_core::SafeGenerator::from_fn({
+        Ok(temper_core::SafeGenerator::from_fn({
             let a = a.clone();
             let b = b.clone();
             let next = next.clone();
@@ -290,7 +491,7 @@ pub fn fibonacci() -> temper_core::SafeGenerator<i32> {
                     }
                 }
             })
-        })
+        }))
     }))
 }
 
@@ -300,7 +501,7 @@ pub fn collatz(start: i32) -> temper_core::SafeGenerator<i32> {
         Arc::new(move |first: i32| {
             let case_index: Arc<RwLock<i32>> = Arc::new(RwLock::new(0));
             let n: Arc<RwLock<i32>> = Arc::new(RwLock::new(0));
-            temper_core::SafeGenerator::from_fn({
+            Ok(temper_core::SafeGenerator::from_fn({
                 let n = n.clone();
                 let case_index = case_index.clone();
                 Arc::new(move |_generator: temper_core::SafeGenerator<i32>| loop {
@@ -336,7 +537,7 @@ pub fn collatz(start: i32) -> temper_core::SafeGenerator<i32> {
                         }
                     }
                 })
-            })
+            }))
         }),
     )
 }
@@ -413,43 +614,6 @@ static GATE_B: OnceLock<temper_core::PromiseBuilder<i32>> = OnceLock::new();
 pub(crate) fn gate_b() -> temper_core::PromiseBuilder<i32> {
     crate::support::initialized(|| GATE_B.get()).clone()
 }
-
-#[derive(Clone, Debug)]
-#[non_exhaustive]
-pub enum HalveError {
-    Odd(Odd),
-}
-
-temper_core::impl_failure_enum!(HalveError, Odd(Odd));
-
-struct OddStruct {
-    n: i32,
-    cause: temper_core::Cause,
-}
-
-#[derive(Clone)]
-pub struct Odd(Arc<OddStruct>);
-
-impl Odd {
-    pub fn new(n: i32) -> Odd {
-        Odd(Arc::new(OddStruct {
-            n,
-            cause: temper_core::Cause::new(),
-        }))
-    }
-
-    pub fn message(&self) -> Arc<String> {
-        Arc::new(format!("odd (n: {})", self.0.n))
-    }
-
-    pub fn n(&self) -> i32 {
-        self.0.n
-    }
-}
-
-temper_core::impl_failure!(Odd, message, cause);
-
-temper_core::impl_any_value_trait!(Odd, [HalveError]);
 
 pub fn halve(n: i32) -> Result<i32, Odd> {
     if n.wrapping_rem(2) != 0 {

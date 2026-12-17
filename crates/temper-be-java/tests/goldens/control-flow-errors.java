@@ -131,7 +131,7 @@ public final class ErrorsGlobal {
         throw new AssertionError("panic");
     }
 
-    static <T> T failAs(T fallback) throws Missing {
+    static <T extends @Nullable Object> T failAs(T fallback) throws Missing {
         throw new Missing();
     }
 

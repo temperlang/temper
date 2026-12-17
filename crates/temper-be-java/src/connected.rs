@@ -87,14 +87,15 @@ pub const TABLE: &[(&str, Connection)] = &[
     ("core.type Console.log()", Connection::Method("log")),
     // Any error's, a host's exception's too: its cause, Java's own
     // `getCause()` where that's a `RuntimeException`; its message,
-    // `getMessage()`, which every error class overrides.
+    // `getMessage()`, which every error class overrides, but a host's
+    // may give null, and NullAway reads `Throwable`'s as nullable.
     (
         "core.type Error.get cause()",
         Connection::Static("Core", "errorCause"),
     ),
     (
         "core.type Error.get message()",
-        Connection::Method("getMessage"),
+        Connection::Static("Core", "errorMessage"),
     ),
     ("core.type Float64.abs()", Connection::Static("Math", "abs")),
     (
@@ -321,7 +322,7 @@ pub const TABLE: &[(&str, Connection)] = &[
     ),
     (
         "core.type Mapped.getOr()",
-        Connection::Method("getOrDefault"),
+        Connection::Translate(mapped_get_or),
     ),
     ("core.type Mapped.has()", Connection::Method("containsKey")),
     ("core.type Mapped.keys()", Connection::Translate(keys)),
@@ -863,7 +864,8 @@ fn test_panics(t: &mut Translator<'_>, args: &[NodeId]) -> Result<Expr, NotYet> 
             what: "`Test.panics` without its receiver and block".into(),
         });
     };
-    let block = t.expr(*block)?;
+    // std's `PanicBlock`, adapted to the `Runnable` core takes.
+    let block = fn_arg(t, *block, Some("Runnable"))?;
     t.import("temper.core.Core");
     Ok(Expr::name("Core").method("blockPanics", vec![block]))
 }
@@ -1026,22 +1028,25 @@ fn result_of(t: &Translator<'_>, f: NodeId) -> TypeId {
 }
 
 /// A function value for a helper whose parameter's interface is `want`'s
-/// (its simple name), or the value's own where `None`: adapted where they
-/// differ, as `f::applyAsInt`, unless it's a lambda or method reference,
-/// which Java types by where it goes.
+/// (its simple name), or where `None`, the one that fits the value's
+/// signature by its kinds, as Kotlin's helpers take ([`Translator::shape_sam`]):
+/// adapted where they differ, as `f::applyAsInt` or `order::compare`,
+/// unless it's a lambda or method reference, which Java types by where it
+/// goes, or a conditional of them.
 fn fn_arg(t: &mut Translator<'_>, f: NodeId, want: Option<&str>) -> Result<Expr, NotYet> {
     let e = t.expr(f)?;
-    let Some(want) = want else {
-        return Ok(e);
-    };
     if matches!(e, Expr::Lambda(..) | Expr::MethodRef(..)) {
         return Ok(e);
     }
+    let want = match want {
+        Some(want) => want.to_string(),
+        None => t.shape_sam(t.node_ty(f))?.class,
+    };
     let have = t.sam(t.node_ty(f))?;
     Ok(if have.class == want {
         e
     } else {
-        Expr::MethodRef(Box::new(e), have.method.to_string())
+        crate::translate::method_ref(e, have.method)
     })
 }
 
@@ -1204,6 +1209,21 @@ fn mapped_for_each(t: &mut Translator<'_>, args: &[NodeId]) -> Result<Expr, NotY
     let map = t.expr(m)?;
     let f = fn_arg(t, f, Some("BiConsumer"))?;
     Ok(core_call(t, "mappedForEach".into(), vec![map, f]))
+}
+
+/// `m.getOrDefault(key, fallback)`; for a `null` fallback, `m.get(key)`,
+/// as NullAway takes no null for `getOrDefault`'s.
+fn mapped_get_or(t: &mut Translator<'_>, args: &[NodeId]) -> Result<Expr, NotYet> {
+    let [m, key, fallback] = args else {
+        return Err(NotYet {
+            what: "`getOr` without its receiver, key, and fallback".into(),
+        });
+    };
+    let (m, key) = (t.expr(*m)?, t.expr(*key)?);
+    Ok(match t.node(*fallback) {
+        Node::Null {} => m.method("get", vec![key]),
+        _ => m.method("getOrDefault", vec![key, t.expr(*fallback)?]),
+    })
 }
 
 /// `Core.mappedToListWith(m, f)`, with `f` a `BiFunction`, as Kotlin's.

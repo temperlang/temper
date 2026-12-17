@@ -1,7 +1,6 @@
 // init.hpp
 #pragma once
 
-#include <temper-core/any_value.hpp>
 #include <temper-core/str.hpp>
 #include <temper-core/expected.hpp>
 #include <temper-core/failure.hpp>
@@ -19,11 +18,13 @@ void global_init_init();
 
 struct ErrorParamsError;
 struct Missing;
-template <class T, class R, class E>
-struct Mapper;
 struct Unknown;
 template <class E>
 struct Holder;
+
+template <class E>
+using Step = std::function<temper::core::Expected<int32_t, E>(int32_t x)>;
+using PlainStep = std::function<int32_t(int32_t x)>;
 
 struct ErrorParamsError : public virtual temper::core::Failure {};
 
@@ -32,11 +33,6 @@ struct Missing : public virtual ErrorParamsError {
   static std::shared_ptr<Missing> make(temper::core::Str const & key);
   temper::core::Str get_message() const override;
   temper::core::Str get_key() const;
-};
-
-template <class T, class R, class E>
-struct Mapper : public virtual temper::core::AnyValueBase {
-  virtual temper::core::Expected<R, E> apply(T x) const = 0;
 };
 
 struct Unknown : public virtual ErrorParamsError {
@@ -211,15 +207,15 @@ static core::Str either(core::Str const & key) {
   int32_t n;
   std::shared_ptr<ErrorParamsError> caught = nullptr;
   core::NullableParam<int32_t> held = nullptr;
-  auto fn = [](core::Str x) -> core::Expected<int32_t, std::shared_ptr<ErrorParamsError>> {
-    auto findResult = error_params::find(x);
+  auto fn = [](core::Str item) -> core::Expected<int32_t, std::shared_ptr<ErrorParamsError>> {
+    auto findResult = error_params::find(item);
     if (!findResult.has_value()) {
       return core::unexpected(findResult.error());
     }
     return *findResult;
   };
-  auto fn2 = [](core::Str x2) -> core::Expected<int32_t, std::shared_ptr<ErrorParamsError>> {
-    auto wordResult = error_params::word(x2);
+  auto fn2 = [](core::Str item2) -> core::Expected<int32_t, std::shared_ptr<ErrorParamsError>> {
+    auto wordResult = error_params::word(item2);
     if (!wordResult.has_value()) {
       return core::unexpected(wordResult.error());
     }
@@ -432,6 +428,38 @@ static core::Expected<int32_t, std::shared_ptr<Missing>> upToTwo(int32_t n) {
   return core::Int::add(n, 1);
 }
 
+template <class E>
+static core::Expected<int32_t, E> runSteps(std::shared_ptr<std::vector<Step<E>>> const & steps, int32_t x) {
+  int32_t t = 0;
+  {
+    int32_t length = core::List::length<Step<E>>(steps);
+    int32_t i = 0;
+    while (i < length) {
+      Step<E> s = core::List::get<Step<E>>(steps, i);
+      i = core::Int::add(i, 1);
+      auto result = s(x);
+      if (!result.has_value()) {
+        return core::unexpected(result.error());
+      }
+      t = core::Int::add(t, *result);
+    }
+  }
+  return t;
+}
+
+template <class E>
+static void addStep(std::shared_ptr<std::vector<Step<E>>> const & steps, Step<E> const & f) {
+  core::ListBuilder::add<Step<E>>(steps, f);
+}
+
+static int32_t applyPlain(PlainStep const & f, int32_t x) {
+  return f(x);
+}
+
+static int32_t plusOne(int32_t n) {
+  return core::Int::add(n, 1);
+}
+
 static core::Expected<core::Str, std::shared_ptr<Missing>> keyed(core::Str const & text) {
   std::shared_ptr<temper_std::Regex> regex = temper_std::Repeat::make(core::to_base<temper_std::RegexNode>(temper_std::CodeSet::make(core::List::make<std::shared_ptr<temper_std::CodePart>>(core::to_base<temper_std::CodePart>(temper_std::CodeRange::make(97, 122))), false)), 1, nullptr, false)->compiled();
   auto fn = [](std::shared_ptr<temper_std::Match> m) -> core::Expected<core::Str, std::shared_ptr<Missing>> {
@@ -603,6 +631,44 @@ void global_init_init() {
     core::Str value13 = core::List::join(bumped, TEMPER_STR(","), [](int32_t n) -> core::Str { return std::to_string(n); });
     core::Str value14 = core::List::join(twice, TEMPER_STR(","), [](int32_t n) -> core::Str { return std::to_string(n); });
     core::Console::log(temper_globals::console.value, value13 + " " + value14 + " " + std::to_string(core::List::length<int32_t>(failed)));
+    std::shared_ptr<std::vector<Step<core::Never>>> stepList = core::List::make<Step<core::Never>>(plusOne, [](int32_t n) -> core::Expected<int32_t, core::Never> { return core::Int::mul(n, 2); });
+    std::shared_ptr<std::vector<Step<core::Never>>> stepBuilder = core::ListBuilder::make<Step<core::Never>>();
+    core::ListBuilder::add<Step<core::Never>>(stepBuilder, plusOne);
+    error_params::addStep<core::Never>(stepBuilder, [](int32_t n) -> core::Expected<int32_t, core::Never> { return core::Int::mul(n, 10); });
+    int32_t value15 = *error_params::runSteps<core::Never>(stepList, 3);
+    int32_t value16 = *error_params::runSteps<core::Never>(core::List::toList<Step<core::Never>>(stepBuilder), 1);
+    core::Console::log(temper_globals::console.value, "steps " + std::to_string(value15) + " " + std::to_string(value16) + " " + std::to_string(core::List::length<Step<core::Never>>(stepBuilder)));
+    std::shared_ptr<std::vector<Step<std::shared_ptr<Missing>>>> failingSteps = core::ListBuilder::make<Step<std::shared_ptr<Missing>>>();
+    auto fn15 = [](int32_t n) -> core::Expected<int32_t, std::shared_ptr<Missing>> {
+      auto findResult = error_params::find(TEMPER_STR("three"));
+      if (!findResult.has_value()) {
+        return core::unexpected(findResult.error());
+      }
+      return core::Int::add(*findResult, n);
+    };
+    error_params::addStep<std::shared_ptr<Missing>>(failingSteps, fn15);
+    int32_t stepsFailed;
+    auto runStepsResult = error_params::runSteps<std::shared_ptr<Missing>>(core::List::toList<Step<std::shared_ptr<Missing>>>(failingSteps), 0);
+    if (runStepsResult.has_value()) {
+      stepsFailed = *runStepsResult;
+    } else {
+      std::shared_ptr<Missing> e5 = runStepsResult.error();
+      core::Console::log(temper_globals::console.value, "missing " + e5->key);
+      stepsFailed = -1;
+    }
+    PlainStep firstPlain = std::function<int32_t(int32_t)>([f = core::List::get<Step<core::Never>>(stepBuilder, 0)](int32_t a0) -> int32_t { return *f(a0); });
+    Step<core::Never> backToStep = std::function<core::Expected<int32_t, core::Never>(int32_t)>([f = firstPlain](int32_t a0) -> core::Expected<int32_t, core::Never> { return f(a0); });
+    std::function<core::Expected<int32_t, core::Never>(int32_t)> asMapper = std::function<core::Expected<int32_t, core::Never>(int32_t)>([f = firstPlain](int32_t a0) -> core::Expected<int32_t, core::Never> { return f(a0); });
+    std::shared_ptr<std::vector<int32_t>> mappedOnce = core::List::map(core::List::make<int32_t>(1, 2), firstPlain);
+    std::shared_ptr<std::vector<int32_t>> mappedKept = *core::List::tryMap(core::List::make<int32_t>(3), asMapper);
+    PlainStep mapperPlain = std::function<int32_t(int32_t)>([f = asMapper](int32_t a0) -> int32_t { return *f(a0); });
+    int32_t value17 = firstPlain(1);
+    int32_t value18 = error_params::applyPlain(firstPlain, 2);
+    int32_t value19 = *backToStep(3);
+    core::Console::log(temper_globals::console.value, "converted " + std::to_string(value17) + " " + std::to_string(value18) + " " + std::to_string(value19) + " " + std::to_string(*error_params::runSteps<core::Never>(core::List::make<Step<core::Never>>(backToStep, std::function<core::Expected<int32_t, core::Never>(int32_t)>([f = firstPlain](int32_t a0) -> core::Expected<int32_t, core::Never> { return f(a0); })), 0)) + " " + std::to_string(stepsFailed));
+    core::Str value20 = core::List::join(mappedOnce, TEMPER_STR(","), [](int32_t n) -> core::Str { return std::to_string(n); });
+    int32_t get = core::List::get<int32_t>(mappedKept, 0);
+    core::Console::log(temper_globals::console.value, "mapped " + value20 + " " + std::to_string(get) + " " + std::to_string(error_params::applyPlain(mapperPlain, 5)));
     core::Str allKeyed;
     auto keyedResult = error_params::keyed(TEMPER_STR("one+two"));
     if (keyedResult.has_value()) {
@@ -615,10 +681,10 @@ void global_init_init() {
     if (keyedResult2.has_value()) {
       noneKeyed = *keyedResult2;
     } else {
-      std::shared_ptr<Missing> e5 = keyedResult2.error();
-      noneKeyed = "missing " + e5->key;
+      std::shared_ptr<Missing> e6 = keyedResult2.error();
+      noneKeyed = "missing " + e6->key;
     }
-    core::Str plain = *temper_std::CodePoints::make(TEMPER_STR("o"))->compiled()->replace<core::Never>(TEMPER_STR("two"), [](std::shared_ptr<temper_std::Match>) -> core::Str { return TEMPER_STR("0"); });
+    core::Str plain = *temper_std::CodePoints::make(TEMPER_STR("o"))->compiled()->replace<core::Never>(TEMPER_STR("two"), [](std::shared_ptr<temper_std::Match>) -> core::Expected<core::Str, core::Never> { return TEMPER_STR("0"); });
     core::Console::log(temper_globals::console.value, allKeyed + " " + noneKeyed + " " + plain + " " + *temper_std::CodePoints::make(TEMPER_STR("w"))->compiled()->replace<core::Never>(TEMPER_STR("two"), bracketed));
   });
 }

@@ -2,6 +2,7 @@ from abc import ABCMeta, abstractmethod
 from collections.abc import Callable
 from temper_core import end_test, int_add
 from temper_std.testing import Test
+from typing import TypeAlias
 from unittest import TestCase
 
 
@@ -25,7 +26,10 @@ class _Oops(_Problem):
         return 'oops'
 
 
-def _tries(f: Callable[[], None], /) -> bool:
+_Attempt: TypeAlias = Callable[[], None]
+
+
+def _tries(f: _Attempt, /) -> bool:
     finished = True
     try:
         f()

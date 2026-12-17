@@ -48,16 +48,19 @@ pub const TABLE: &[(&str, Connection)] = &[
         "core.getPromiseResultSync()",
         Connection::Static("Async", "GetPromiseResult"),
     ),
-    ("core.listedFilter()", Connection::Translate(list_filter)),
+    (
+        "core.listedFilter()",
+        Connection::Static("Listed", "Filter"),
+    ),
     ("core.listedJoin()", Connection::Static("Listed", "Join")),
-    ("core.listedMap()", Connection::Translate(list_map)),
+    ("core.listedMap()", Connection::Static("Listed", "Map")),
     (
         "core.listedReduce()",
         Connection::Static("Listed", "Reduce"),
     ),
     (
         "core.listedReduceFrom()",
-        Connection::Translate(listed_reduce),
+        Connection::Static("Listed", "ReduceFrom"),
     ),
     (
         "core.listedReduceFromIndex()",
@@ -1252,29 +1255,6 @@ fn new_pair(t: &mut Translator<'_>, args: &[NodeId]) -> Result<Expr, NotYet> {
     let k = t.expr(*k)?;
     let v = t.expr(*v)?;
     Ok(Expr::name(format!("new {ty}")).call(vec![k, v]))
-}
-
-/// `Listed.ToReadOnlyList(Enumerable.Select(ls, f))`, as Kotlin's.
-fn list_map(t: &mut Translator<'_>, args: &[NodeId]) -> Result<Expr, NotYet> {
-    linq(t, args, "Select")
-}
-
-/// `Listed.ToReadOnlyList(Enumerable.Where(ls, f))`, as Kotlin's.
-fn list_filter(t: &mut Translator<'_>, args: &[NodeId]) -> Result<Expr, NotYet> {
-    linq(t, args, "Where")
-}
-
-fn linq(t: &mut Translator<'_>, args: &[NodeId], method: &str) -> Result<Expr, NotYet> {
-    let exprs = t.connected_args(args)?;
-    let found = t.class("Enumerable").method(method, exprs);
-    Ok(t.class("Listed").method("ToReadOnlyList", vec![found]))
-}
-
-/// `Enumerable.Aggregate(ls, initial, f)`, as Kotlin's, for
-/// `reduceFrom`; `reduce` is `Listed.Reduce`, which panics if empty.
-fn listed_reduce(t: &mut Translator<'_>, args: &[NodeId]) -> Result<Expr, NotYet> {
-    let exprs = t.connected_args(args)?;
-    Ok(t.class("Enumerable").method("Aggregate", exprs))
 }
 
 /// `new T()`, or `new T(n)`, its type the call's: a `StringBuilder`, or

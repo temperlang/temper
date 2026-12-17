@@ -1,6 +1,7 @@
 package error_params;
 
 import java.util.function.ToIntFunction;
+import temper.core.Nullable;
 
 final class Holder {
     public final int n;
@@ -14,14 +15,14 @@ final class Holder {
     }
 
     public static final class Builder {
-        ToIntFunction<String> f;
+        @Nullable ToIntFunction<String> f;
 
         public Builder f(ToIntFunction<String> f) {
             this.f = f;
             return this;
         }
 
-        String key;
+        @Nullable String key;
 
         public Builder key(String key) {
             this.key = key;

@@ -1,7 +1,6 @@
 // init.hpp
 #pragma once
 
-#include <temper-core/any_value.hpp>
 #include <temper-core/list.hpp>
 #include <temper-core/int.hpp>
 #include <temper-core/list_builder.hpp>
@@ -18,20 +17,17 @@ namespace locals {
 void global_init_init();
 
 template <class T>
-struct Handler;
-template <class T>
 struct Hub;
 
+using BlockBody = std::function<void()>;
 template <class T>
-struct Handler : public virtual temper::core::AnyValueBase {
-  virtual void apply(T item) const = 0;
-};
+using Handler = std::function<void(T item)>;
 
 template <class T>
 struct Hub : public std::enable_shared_from_this<Hub<T>> {
-  std::shared_ptr<std::vector<std::function<void(T)>>> handlers;
+  std::shared_ptr<std::vector<Handler<T>>> handlers;
   static std::shared_ptr<Hub<T>> make();
-  void onAction(std::function<void(T)> const & handler) const;
+  void onAction(Handler<T> const & handler) const;
   void actionPerformed(T item) const;
 };
 
@@ -41,21 +37,21 @@ void thresh2(std::shared_ptr<std::vector<int32_t>> const & values, int32_t value
 template <class T>
 std::shared_ptr<Hub<T>> Hub<T>::make() {
   std::shared_ptr<Hub<T>> self = std::make_shared<Hub<T>>();
-  self->handlers = temper::core::ListBuilder::make<std::function<void(T)>>();
+  self->handlers = temper::core::ListBuilder::make<Handler<T>>();
   return self;
 }
 
 template <class T>
-void Hub<T>::onAction(std::function<void(T)> const & handler) const {
-  temper::core::ListBuilder::add<std::function<void(T)>>(this->handlers, handler);
+void Hub<T>::onAction(Handler<T> const & handler) const {
+  temper::core::ListBuilder::add<Handler<T>>(this->handlers, handler);
 }
 
 template <class T>
 void Hub<T>::actionPerformed(T item) const {
   {
     int32_t i = 0;
-    while (i < temper::core::List::length<std::function<void(T)>>(this->handlers)) {
-      temper::core::List::get<std::function<void(T)>>(this->handlers, i)(item);
+    while (i < temper::core::List::length<Handler<T>>(this->handlers)) {
+      temper::core::List::get<Handler<T>>(this->handlers, i)(item);
       i = temper::core::Int::add(i, 1);
     }
   }
@@ -67,8 +63,10 @@ void Hub<T>::actionPerformed(T item) const {
 #include <locals/init.hpp>
 
 #include <temper-core/str.hpp>
+#include <temper-core/base_types.hpp>
 #include <temper-core/module_init.hpp>
 #include <temper-core/console.hpp>
+#include <temper-core/expected.hpp>
 #include <string>
 
 namespace locals {
@@ -99,11 +97,11 @@ static core::Str show(std::shared_ptr<std::vector<int32_t>> const & x) {
 }
 
 template <class T>
-static T nestBlock(std::function<T()> const & b) {
-  return b();
+static T nestBlock(std::function<core::Expected<T, core::Never>()> const & b) {
+  return *b();
 }
 
-static void nestBlockVoid(std::function<void()> const & b) {
+static void nestBlockVoid(BlockBody const & b) {
   b();
 }
 
@@ -115,7 +113,7 @@ static void constantCapture(std::shared_ptr<std::vector<int32_t>> const & x, int
 
 static void constantCaptureNested(std::shared_ptr<std::vector<int32_t>> const & x, int32_t a) {
   int32_t b = core::Int::mul(a, 1);
-  std::shared_ptr<std::vector<int32_t>> out = locals::nestBlock<std::shared_ptr<std::vector<int32_t>>>([=]() -> std::shared_ptr<std::vector<int32_t>> { return core::List::map(x, [=](int32_t n) -> int32_t { return core::Int::add(n, b); }); });
+  std::shared_ptr<std::vector<int32_t>> out = locals::nestBlock<std::shared_ptr<std::vector<int32_t>>>([=]() -> core::Expected<std::shared_ptr<std::vector<int32_t>>, core::Never> { return core::List::map(x, [=](int32_t n) -> int32_t { return core::Int::add(n, b); }); });
   core::Console::log(temper_globals::console.value, "constantCaptureNested = " + locals::show(out));
 }
 
@@ -132,7 +130,7 @@ static void mutableCapture(std::shared_ptr<std::vector<int32_t>> const & x) {
 
 static void mutableCaptureNested(std::shared_ptr<std::vector<int32_t>> const & x) {
   std::shared_ptr<int32_t> sum = std::make_shared<int32_t>(0);
-  auto fn = [=]() -> std::shared_ptr<std::vector<int32_t>> {
+  auto fn = [=]() -> core::Expected<std::shared_ptr<std::vector<int32_t>>, core::Never> {
     auto fn2 = [=](int32_t n) -> int32_t {
       *sum = core::Int::add((*sum), n);
       return (*sum);

@@ -1,3 +1,4 @@
+use std::convert::Infallible;
 use std::sync::{Arc, OnceLock, RwLock};
 use temper_core::ToArcString;
 
@@ -52,7 +53,7 @@ pub(crate) fn init() -> temper_core::Result<()> {
                 let case_index: Arc<RwLock<i32>> = Arc::new(RwLock::new(0));
                 let e2: Arc<RwLock<Option<Second>>> = Arc::new(RwLock::new(None));
                 let e: Arc<RwLock<Option<First>>> = Arc::new(RwLock::new(None));
-                temper_core::SafeGenerator::from_fn({
+                Ok(temper_core::SafeGenerator::from_fn({
                     let e = e.clone();
                     let e2 = e2.clone();
                     let case_index = case_index.clone();
@@ -101,7 +102,7 @@ pub(crate) fn init() -> temper_core::Result<()> {
                             }
                         }
                     })
-                })
+                }))
             }));
             g.next_safe();
             g.next_safe();
@@ -494,9 +495,9 @@ pub(crate) fn literal() -> Result<i32, ErrorCausesError> {
 }
 
 pub(crate) fn made(
-    make: Arc<dyn Fn() -> temper_core::SafeGenerator<i32> + Send + Sync>,
+    make: Arc<dyn Fn() -> Result<temper_core::SafeGenerator<i32>, Infallible> + Send + Sync>,
 ) -> temper_core::SafeGenerator<i32> {
-    make()
+    temper_core::into_ok(make())
 }
 
 pub mod builders {

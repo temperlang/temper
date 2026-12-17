@@ -3,7 +3,7 @@ import { it } from "node:test";
 import { Test } from "@temperlang/std/testing";
 
 /**
- * @param {() => void} f
+ * @param {Attempt} f
  * @returns {boolean}
  */
 function tries(f) {
@@ -39,6 +39,10 @@ class Oops extends Problem {
     return "oops";
   }
 }
+
+/**
+ * @callback Attempt
+ */
 
 it("passes before", async function () {
   const test = new Test();

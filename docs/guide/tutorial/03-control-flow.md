@@ -70,18 +70,15 @@ $ shapes.map(fn (shape): String { shape.toString() })
 interactive#6: ["Rectangle of size 1.5 x 0.5","Circle of radius 2.0"]
 ```
 
-And top-level `let` function definitions are also shorthand for `fn` assignment:
+And a `let` function definition is the same as a `let` of an untyped `fn`
+literal:
 
-> **Note:** Temper now wants a declared type for the second form
-> ([inconsistencies](../../inconsistencies.md#i24-tutorial-examples-that-dont-run)).
-
-<!-- repl: skip -->
+<!-- repl: paste -->
 ```temper
-// These two forms are roughly equivalent.
+// These two forms both declare a function named `areaPerPerimeter`.
 let areaPerPerimeter(shape: Shape): Float64 {
   shape.area() / shape.perimeter() orelse panic()
 }
-// This version just doesn't carry the name metadata on the function object.
 let areaPerPerimeter = fn (shape: Shape): Float64 {
   shape.area() / shape.perimeter() orelse panic()
 }
@@ -93,7 +90,7 @@ You can also call back to function parameters in your own functions:
 ```temper
 let mapAreas(
   shapes: List<Shape>,
-  transform: fn (Float64): Float64,
+  transform: Mapper<Float64, Float64>,
 ): List<Float64> {
   // Note the call to parameter `transform` in here.
   shapes.map { (shape): Float64 => transform(shape.area()) }
@@ -105,11 +102,12 @@ here from context and can omit the parens around `(area) =>` because of that:
 
 ```console
 $ mapAreas(shapes) { area => 2.0 * area }
-interactive#8: [1.5,25.132741228718345]
+interactive#10: [1.5,25.132741228718345]
 ```
 
 Or in other words, `fn` is very versatile in Temper, even though the `fn`
-keyword is often unseen outside of function types.
+keyword is often unseen outside of function literals. Function types are
+named, as core's `Mapper` is ([function types](05-builtin-types.md#function-types)).
 
 In fact, anonymous implied `fn` blocks are so pervasive in Temper that the
 internal handling of most common control structures is through such function
@@ -139,7 +137,7 @@ Here's the output, given our earlier list of shapes:
 ```
 Rectangle of size 1.5 x 0.5
 Circle of radius 2.0
-interactive#9: void
+interactive#11: void
 ```
 
 First, yes Temper has C-style `for` loops at present, and they might stay. We're
@@ -284,12 +282,12 @@ the REPL shows a simple `fail` message:
 
 ```temper
 $ shapes[0]
-interactive#16: {class: Rectangle, width: 1.5, height: 0.5}
+interactive#18: {class: Rectangle, width: 1.5, height: 0.5}
 $ shapes[1]
-interactive#17: {class: Circle, radius: 2.0}
+interactive#19: {class: Circle, radius: 2.0}
 $ shapes[2]
 Panicked: index 2 out of bounds for length 2
-interactive#18: fail
+interactive#20: fail
 ```
 
 That last one failed because there are only 2 shapes in our array. And using bad
@@ -305,9 +303,9 @@ map's missing key. Those throw declared errors, `ParseError` and
 ```temper
 // The value after `orelse` is used when the lefthand side fails.
 $ "1.5".toInt32() orelse -1
-interactive#19: -1
+interactive#21: -1
 $ new Map([new Pair("a", 1)])["b"] orelse -1
-interactive#20: -1
+interactive#22: -1
 ```
 
 (A cast, `shapes[0] as Circle`, that fails panics, so check with `is` first
@@ -339,7 +337,7 @@ it. Let's handle that case:
 
 ```console
 $ [0, 1, 2, -1].map { (n): String => lengthSuffix(n) orelse "s???" }
-interactive#25: ["s","","s","s???"]
+interactive#27: ["s","","s","s???"]
 ```
 
 A `catch (e)` binds the error, so a handler can read its fields:

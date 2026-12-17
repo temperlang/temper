@@ -362,7 +362,7 @@ pub(crate) fn open_brackets(source: &str, offset: usize) -> Option<Vec<Open>> {
         }
         i += 1;
     }
-    if frames.iter().any(|f| *f == Frame::Text) && frames.last() == Some(&Frame::Text) {
+    if frames.last() == Some(&Frame::Text) {
         return None;
     }
     Some(

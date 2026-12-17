@@ -15,6 +15,7 @@ import temper.core.Generator;
 import temper.core.Generator.DoneResult;
 import temper.core.Generator.Result;
 import temper.core.Generator.ValueResult;
+import temper.core.LateInit;
 import temper.core.Nullable;
 
 public final class ErrorGeneratorsGlobal {
@@ -23,16 +24,16 @@ public final class ErrorGeneratorsGlobal {
     static final Console console;
     static final CompletableFuture<Integer> ready;
 
-    static <T> Generator<T> generated(Supplier<Generator<T>> make) {
+    static <T extends @Nullable Object> Generator<T> generated(Supplier<Generator<T>> make) {
         return make.get();
     }
 
-    static <T> Generator<T> safely(Supplier<Generator<T>> make) {
+    static <T extends @Nullable Object> Generator<T> safely(Supplier<Generator<T>> make) {
         return make.get();
     }
 
     static String why(RuntimeException e) {
-        String mine = e instanceof TooBig ? "too big " + ((TooBig) e).n : e.getMessage();
+        String mine = e instanceof TooBig ? "too big " + ((TooBig) e).n : Core.errorMessage(e);
         @Nullable RuntimeException cause = Core.errorCause(e);
         if (cause == null) {
             return mine;
@@ -55,10 +56,10 @@ public final class ErrorGeneratorsGlobal {
                 failed = true;
             }
             if (failed) {
-                BrokenGenerator e = caught;
+                BrokenGenerator e = Core.requireNonNull(caught);
                 return Core.listJoinObj(taken, " ", s -> s) + " " + why(e);
             } else {
-                r = held;
+                r = Core.requireNonNull(held);
             }
             if (r instanceof ValueResult) {
                 taken.add(Integer.toString(((ValueResult<Integer>) r).value));
@@ -83,10 +84,9 @@ public final class ErrorGeneratorsGlobal {
             final ICell i = new ICell();
             i.value = 0;
             class CaughtCell {
-                @Nullable TooBig value;
+                @LateInit TooBig value;
             }
             final CaughtCell caught = new CaughtCell();
-            caught.value = null;
             Function<Generator<Integer>, Result<Integer>> convertedCoroutine = generator -> {
                 while (true) {
                     int caseIndexLocal = caseIndex.value;
@@ -97,7 +97,7 @@ public final class ErrorGeneratorsGlobal {
                             caseIndex.value = 2;
                             break;
                         case 1:
-                            throw Core.withCause(new BrokenGenerator(), caught.value);
+                            throw Core.withCause(new BrokenGenerator(), Core.requireNonNull(caught.value));
                         case 2:
                             try {
                                 if (i.value > limit) {
@@ -144,10 +144,9 @@ public final class ErrorGeneratorsGlobal {
             final ICell i = new ICell();
             i.value = 0;
             class CaughtCell {
-                @Nullable TooBig value;
+                @LateInit TooBig value;
             }
             final CaughtCell caught = new CaughtCell();
-            caught.value = null;
             class TCell {
                 int value;
             }
@@ -169,7 +168,7 @@ public final class ErrorGeneratorsGlobal {
                             return new ValueResult<>(t2);
                         }
                         case 1:
-                            throw Core.withCause(new BrokenGenerator(), caught.value);
+                            throw Core.withCause(new BrokenGenerator(), Core.requireNonNull(caught.value));
                         case 2:
                             i.value = 1;
                             caseIndex.value = 3;
@@ -270,15 +269,13 @@ public final class ErrorGeneratorsGlobal {
             final CaseIndexCell caseIndex = new CaseIndexCell();
             caseIndex.value = 0;
             class RCell {
-                @Nullable Result<Integer> value;
+                @LateInit Result<Integer> value;
             }
             final RCell r = new RCell();
-            r.value = null;
             class CaughtCell {
-                @Nullable BrokenGenerator value;
+                @LateInit BrokenGenerator value;
             }
             final CaughtCell caught = new CaughtCell();
-            caught.value = null;
             Function<Generator<Integer>, Result<Integer>> convertedCoroutine = generator -> {
                 while (true) {
                     int caseIndexLocal = caseIndex.value;
@@ -288,7 +285,7 @@ public final class ErrorGeneratorsGlobal {
                             caseIndex.value = 2;
                             break;
                         case 1:
-                            throw Core.withCause(new BrokenGenerator(), caught.value);
+                            throw Core.withCause(new BrokenGenerator(), Core.requireNonNull(caught.value));
                         case 2:
                             try {
                                 r.value = inner.get();
@@ -359,20 +356,17 @@ public final class ErrorGeneratorsGlobal {
             final CaseIndexCell caseIndex = new CaseIndexCell();
             caseIndex.value = 0;
             class E2Cell {
-                @Nullable Late value;
+                @LateInit Late value;
             }
             final E2Cell e2 = new E2Cell();
-            e2.value = null;
             class ECell {
-                @Nullable TooBig value;
+                @LateInit TooBig value;
             }
             final ECell e = new ECell();
-            e.value = null;
             class AwaitedCell {
-                @Nullable CompletableFuture<Integer> value;
+                @LateInit CompletableFuture<Integer> value;
             }
             final AwaitedCell awaited = new AwaitedCell();
-            awaited.value = null;
             Function<Generator<Optional<? super Object>>, Result<Optional<? super Object>>> convertedCoroutine = generator -> {
                 while (true) {
                     int caseIndexLocal = caseIndex.value;

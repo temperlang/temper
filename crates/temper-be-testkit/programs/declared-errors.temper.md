@@ -197,7 +197,7 @@ port: missing port
 
 In parentheses, a `catch` is a value like any other, as an `orelse`
 is: called, a receiver, an argument, an operand, or in a template. A
-function in either branch takes the other's `@fun` interface:
+named function in either branch takes the other's `@fun` interface:
 
     @fun interface Step(x: Int): Int;
     @fun interface Stepper(f: Step): Int;

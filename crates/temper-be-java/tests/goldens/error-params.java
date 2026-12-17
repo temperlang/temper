@@ -19,6 +19,7 @@ import temper.std.regex.CodeRange;
 import temper.std.regex.CodeSet;
 import temper.std.regex.Match;
 import temper.std.regex.Repeat;
+import temper.std.regex.Replacer;
 
 public final class ErrorParamsGlobal {
     private ErrorParamsGlobal() {}
@@ -37,7 +38,7 @@ public final class ErrorParamsGlobal {
         throw new Missing(key);
     }
 
-    static <T, R> List<R> mapAll(List<T> xs, Function<T, R> f) {
+    static <T extends @Nullable Object, R extends @Nullable Object> List<R> mapAll(List<T> xs, Function<T, R> f) {
         List<R> out = new ArrayList<>();
         {
             int length = xs.size();
@@ -65,7 +66,7 @@ public final class ErrorParamsGlobal {
             caught = failure;
         }
         if (held == null) {
-            Missing e = caught;
+            Missing e = Core.requireNonNull(caught);
             return "missing " + e.key;
         } else {
             ns = held;
@@ -93,12 +94,12 @@ public final class ErrorParamsGlobal {
         @Nullable ErrorParamsException caught = null;
         @Nullable Integer held = null;
         try {
-            held = both(x -> find(x), x2 -> word(x2), key);
+            held = both(item -> find(item), item2 -> word(item2), key);
         } catch (ErrorParamsException failure) {
             caught = failure;
         }
         if (held == null) {
-            ErrorParamsException e = caught;
+            ErrorParamsException e = Core.requireNonNull(caught);
             return e instanceof Missing ? "no " + ((Missing) e).key : e instanceof Unknown ? "unknown " + ((Unknown) e).word : Core.throwAssertionError("panic");
         } else {
             n = held;
@@ -174,7 +175,7 @@ public final class ErrorParamsGlobal {
         return new Holder(ErrorParamsGlobal::find, key);
     }
 
-    static <T> List<T> mapTwice(List<T> xs, Function<T, T> f) {
+    static <T extends @Nullable Object> List<T> mapTwice(List<T> xs, Function<T, T> f) {
         List<T> once = mapAll(xs, f);
         return Core.listMapObjToObj(once, f);
     }
@@ -186,8 +187,34 @@ public final class ErrorParamsGlobal {
         return n + 1;
     }
 
+    static int runSteps(List<Step> steps, int x) {
+        int t = 0;
+        {
+            int length = steps.size();
+            int i = 0;
+            while (i < length) {
+                Step s = Core.listGet(steps, i);
+                i = i + 1;
+                t = t + s.apply(x);
+            }
+        }
+        return t;
+    }
+
+    static void addStep(List<Step> steps, Step f) {
+        steps.add(f);
+    }
+
+    static int applyPlain(PlainStep f, int x) {
+        return f.apply(x);
+    }
+
+    static int plusOne(int n) {
+        return n + 1;
+    }
+
     static String keyed(String text) throws Missing {
-        Function<Match, String> fn = m -> {
+        Replacer fn = m -> {
             console.log("seen " + m.full.value);
             return Integer.toString(find(m.full.value));
         };
@@ -328,6 +355,28 @@ public final class ErrorParamsGlobal {
             failed = List.<Integer>of();
         }
         console.log(Core.listJoinInt(bumped, ",", n -> Integer.toString(n)) + " " + Core.listJoinInt(twice, ",", n -> Integer.toString(n)) + " " + failed.size());
+        List<Step> stepList = List.<Step>of(ErrorParamsGlobal::plusOne, n -> n * 2);
+        List<Step> stepBuilder = new ArrayList<>();
+        stepBuilder.add(ErrorParamsGlobal::plusOne);
+        addStep(stepBuilder, n -> n * 10);
+        console.log("steps " + runSteps(stepList, 3) + " " + runSteps(List.copyOf(stepBuilder), 1) + " " + stepBuilder.size());
+        List<Step> failingSteps = new ArrayList<>();
+        addStep(failingSteps, n -> find("three") + n);
+        int stepsFailed;
+        try {
+            stepsFailed = runSteps(List.copyOf(failingSteps), 0);
+        } catch (Missing e5) {
+            console.log("missing " + e5.key);
+            stepsFailed = -1;
+        }
+        PlainStep firstPlain = Core.listGet(stepBuilder, 0)::apply;
+        Step backToStep = firstPlain::apply;
+        IntUnaryOperator asMapper = firstPlain::apply;
+        List<Integer> mappedOnce = Core.listMapIntToInt(List.<Integer>of(1, 2), firstPlain::apply);
+        List<Integer> mappedKept = Core.listMapIntToInt(List.<Integer>of(3), asMapper);
+        PlainStep mapperPlain = asMapper::applyAsInt;
+        console.log("converted " + firstPlain.apply(1) + " " + applyPlain(firstPlain, 2) + " " + backToStep.apply(3) + " " + runSteps(List.<Step>of(backToStep, firstPlain::apply), 0) + " " + stepsFailed);
+        console.log("mapped " + Core.listJoinInt(mappedOnce, ",", n -> Integer.toString(n)) + " " + Core.listGet(mappedKept, 0) + " " + applyPlain(mapperPlain, 5));
         String allKeyed;
         try {
             allKeyed = keyed("one+two");
@@ -337,8 +386,8 @@ public final class ErrorParamsGlobal {
         String noneKeyed;
         try {
             noneKeyed = keyed("one+six+ten");
-        } catch (Missing e5) {
-            noneKeyed = "missing " + e5.key;
+        } catch (Missing e6) {
+            noneKeyed = "missing " + e6.key;
         }
         String plain = new CodePoints("o").compiled().replace("two", m2 -> "0");
         console.log(allKeyed + " " + noneKeyed + " " + plain + " " + new CodePoints("w").compiled().replace("two", ErrorParamsGlobal::bracketed));

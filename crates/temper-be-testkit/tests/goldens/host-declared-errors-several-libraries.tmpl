@@ -1,97 +1,97 @@
 tmpl 1 model 1 library `host-declared-errors-several-libraries` 0.0.0
 
-uses `temper-core`#6 0.0.0-alpha.0.0 {
-  interface Error#7 {
-    connected get message#33(): String;
-    connected get cause#44(): Error#7?;
+uses `temper-core` 0.0.0-alpha.0.0 {
+  interface Error {
+    connected get message(): String;
+    connected get cause(): Error?;
   }
-  interface Console#22 {
-    connected method log#23(message: String): Void;
+  interface Console {
+    connected method log(message: String): Void;
   }
-  class Int32#34 {
-    connected method toString#35(radix?: Int32): String;
+  class Int32 {
+    connected method toString(radix?: Int32): String;
   }
-  connected fn getConsole#49(name?: String): Console#22;
+  connected fn getConsole(name?: String): Console;
 }
 
-uses `count-errors`#27 0.0.0 {
-  module ``#28 {
-    class BadCount#29 extends CountError#30 {}
-    interface CountError#30 extends Error#7 {}
-    fn parseCount#31(text: String): Int32 throws BadCount#29;
+uses `count-errors` 0.0.0 {
+  module `` {
+    class BadCount extends CountError {}
+    interface CountError extends Error {}
+    fn parseCount(text: String): Int32 throws BadCount;
   }
 }
 
-module `host-declared-errors-several-libraries`#0 {
-  let ~console#24: Console#22;
+module `host-declared-errors-several-libraries` {
+  let ~console: Console;
 
-  export interface HostDeclaredErrorsError#1 extends Error#7 {}
+  export interface HostDeclaredErrorsError extends Error {}
 
-  export class NotFound#2 extends HostDeclaredErrorsError#1 {
-    let key#8: String;
-    constructor constructor#9(key#19: String): NotFound#2 {
-      this.key#8 = key#19;
+  export class NotFound extends HostDeclaredErrorsError {
+    let key: String;
+    constructor constructor(key~2: String): NotFound {
+      this.key = key~2;
     }
-    get message#20(): String {
-      return %String.cat(%String.cat("not found (key: ", this.key#8), ")");
+    get message~2(): String {
+      return %String.cat(%String.cat("not found (key: ", this.key), ")");
     }
   }
 
-  connected export fn hostLookup#13(key#21: String): Int32 throws NotFound#2 {
-    if (%String.eq(key#21, "a")) {
+  connected export fn hostLookup(key~3: String): Int32 throws NotFound {
+    if (%String.eq(key~3, "a")) {
       return 1;
     }
-    (throw(new constructor#9(key#21))^): Void;
+    (throw(new constructor(key~3))^): Void;
   }
 
-  fn total#14(key#25: String, count#26: String): Int32 {
-    return (catch(%Int32.add(hostLookup#13(key#25)^, parseCount#31(count#26)^), e#32: Join<HostDeclaredErrorsError#1, CountError#30>, (value { ~console#24.log#23(%String.cat("caught ", ((upcast(e#32)): Error#7).message#33())); (if (is(e#32, NotFound#2)) %Int32.neg(1) else %Int32.neg(2)): Int32 }): Int32)): Int32;
+  fn total(key~4: String, count: String): Int32 {
+    return (catch(%Int32.add(hostLookup(key~4)^, parseCount(count)^), e: Join<HostDeclaredErrorsError, CountError>, (value { ~console.log(%String.cat("caught ", ((upcast(e)): Error).message())); (if (is(e, NotFound)) %Int32.neg(1) else %Int32.neg(2)): Int32 }): Int32)): Int32;
   }
 
-  class Unreadable#3 extends HostDeclaredErrorsError#1 {
-    let key#10: String;
-    constructor constructor#11(key#36: String): Unreadable#3 {
-      this.key#10 = key#36;
+  class Unreadable extends HostDeclaredErrorsError {
+    let key~5: String;
+    constructor constructor~2(key~6: String): Unreadable {
+      this.key~5 = key~6;
     }
-    get message#37(): String {
-      return %String.cat(%String.cat("unreadable (key: ", this.key#10), ")");
+    get message~3(): String {
+      return %String.cat(%String.cat("unreadable (key: ", this.key~5), ")");
     }
   }
 
-  fn reading#15(key#38: String, count#39: String): Int32 throws Unreadable#3 {
-    return (catch(%Int32.add(hostLookup#13(key#38)^, parseCount#31(count#39)^), ~failure#40: Error#7, (throw(new constructor#11(key#38), ~failure#40)^): Int32)): Int32;
+  fn reading(key~7: String, count~2: String): Int32 throws Unreadable {
+    return (catch(%Int32.add(hostLookup(key~7)^, parseCount(count~2)^), ~failure: Error, (throw(new constructor~2(key~7), ~failure)^): Int32)): Int32;
   }
 
-  let r#16: Int32;
+  let r: Int32;
 
-  interface Problem#4 extends Error#7 {}
+  interface Problem extends Error {}
 
-  class Zero#5 extends Problem#4 {
-    constructor constructor#12(): Zero#5 {}
-    get message#45(): String {
+  class Zero extends Problem {
+    constructor constructor~3(): Zero {}
+    get message~4(): String {
       return "zero";
     }
   }
 
-  fn nonzero#17(n#46: Int32): Int32 throws Zero#5 {
-    if (%Int32.eq(n#46, 0)) {
-      (throw(new constructor#12())^): Void;
+  fn nonzero(n: Int32): Int32 throws Zero {
+    if (%Int32.eq(n, 0)) {
+      (throw(new constructor~3())^): Void;
     } else {
-      return n#46;
+      return n;
     }
   }
 
-  fn ratio#18(key#47: String, count#48: String): Int32 {
-    return (orelse(%Int32.div(hostLookup#13(key#47)^, nonzero#17(parseCount#31(count#48)^)^), %Int32.neg(9))): Int32;
+  fn ratio(key~8: String, count~3: String): Int32 {
+    return (orelse(%Int32.div(hostLookup(key~8)^, nonzero(parseCount(count~3)^)^), %Int32.neg(9))): Int32;
   }
 
   init {
-    init ~console#24 = getConsole#49(omitted);
-    ~console#24.log#23("before");
-    ~console#24.log#23(%String.cat(%String.cat(%String.cat(%String.cat(total#14("a", "two").toString#35(omitted), " "), total#14("z", "two").toString#35(omitted)), " "), total#14("a", "x").toString#35(omitted)));
-    init r#16 = (catch(reading#15("a", "x")^, e#41: Unreadable#3, (value { ~console#24.log#23(%String.cat(%String.cat(((upcast(e#41)): Error#7).message#33(), ", caused by "), (value { let subject#42: String? = (value { let subject#43: Error#7? = ((upcast(e#41)): Error#7).cause#44(); (if (isNull(subject#43)) (null): String? else (asNullable(((nonNull(subject#43)): Error#7).message#33())): String?): String? }): String?; (if (isNull(subject#42)) "nothing" else (nonNull(subject#42)): String): String }): String)); 0 }): Int32)): Int32;
-    ~console#24.log#23(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(r#16.toString#35(omitted), " "), ratio#18("a", "two").toString#35(omitted)), " "), ratio#18("a", "zero").toString#35(omitted)), " "), ratio#18("a", "x").toString#35(omitted)), " "), ratio#18("z", "two").toString#35(omitted)));
-    parseCount#31("x")^;
-    ~console#24.log#23("after");
+    init ~console = getConsole(omitted);
+    ~console.log("before");
+    ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(total("a", "two").toString(omitted), " "), total("z", "two").toString(omitted)), " "), total("a", "x").toString(omitted)));
+    init r = (catch(reading("a", "x")^, e~2: Unreadable, (value { ~console.log(%String.cat(%String.cat(((upcast(e~2)): Error).message(), ", caused by "), (value { let subject: String? = (value { let subject~2: Error? = ((upcast(e~2)): Error).cause(); (if (isNull(subject~2)) (null): String? else (asNullable(((nonNull(subject~2)): Error).message())): String?): String? }): String?; (if (isNull(subject)) "nothing" else (nonNull(subject)): String): String }): String)); 0 }): Int32)): Int32;
+    ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(r.toString(omitted), " "), ratio("a", "two").toString(omitted)), " "), ratio("a", "zero").toString(omitted)), " "), ratio("a", "x").toString(omitted)), " "), ratio("z", "two").toString(omitted)));
+    parseCount("x")^;
+    ~console.log("after");
   }
 }

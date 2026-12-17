@@ -42,6 +42,10 @@ pub const FILES: &[(&str, &str)] = &[
         include_str!("../runtime/temper-core/src/main/java/temper/core/MissingKey.java"),
     ),
     (
+        "src/main/java/temper/core/LateInit.java",
+        include_str!("../runtime/temper-core/src/main/java/temper/core/LateInit.java"),
+    ),
+    (
         "src/main/java/temper/core/NonNull.java",
         include_str!("../runtime/temper-core/src/main/java/temper/core/NonNull.java"),
     ),
