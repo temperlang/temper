@@ -37,8 +37,8 @@ use crate::library::{Level, Message};
 use crate::scope::{ScopeId, SymbolId, SymbolKind};
 use crate::settle::{Fact, Settle};
 use crate::types::{
-    ANY_VALUE, BOOLEAN, FLOAT64, INT32, INT64, NEVER, NULL, Param, STRING, TypeData, TypeId, Types,
-    UNKNOWN, VOID,
+    ANY_VALUE, BOOLEAN, FLOAT64, INT32, INT64, Kind, NEVER, NULL, Param, STRING, TypeData, TypeId,
+    Types, UNKNOWN, VOID,
 };
 use std::collections::{HashMap, HashSet};
 use temper_syntax::ast::Value;
@@ -74,6 +74,7 @@ mod fun_interfaces;
 mod generic_calls;
 mod initializers;
 mod instance_extensions;
+mod kinds;
 mod members;
 pub(crate) use members::builtin_fun_sig;
 mod object_literals;
@@ -157,7 +158,8 @@ pub struct Typing {
     /// constructor binds its type parameters to, by the call: the callee's
     /// own, or for a constructor, its class's, one nothing solves bound
     /// to its bound ([`Settle::bind_unsolved`]); unknown only where an
-    /// error leaves it so.
+    /// error leaves it so. As tmpl binds them: a nullable formal's without
+    /// its `?` ([`Types::unoptioned`]).
     type_args: HashMap<NodeId, Vec<TypeId>>,
     /// The empty blocks standing for missing `else`s that are never
     /// reached, as `is` checks before them cover a sealed type
@@ -695,7 +697,8 @@ impl Settle {
             self.bind_wanted(&mut solved, forced)?;
             self.bind_unsolved(&mut solved);
             let t = self.solved_result(&solved);
-            self.typing.type_args.insert(node, solved.actuals);
+            let args = (self.typing.types).unoptioned(&solved.formals, &solved.actuals);
+            self.typing.type_args.insert(node, args);
             return Ok(t);
         }
         // A conversion to core's `@fun` interface, as `Mapper(f)`.
@@ -980,45 +983,95 @@ impl Settle {
         t
     }
 
-    /// A type parameter's type, as `T` names it, with its bound: `AnyValue`
-    /// or the type it `extends`. Not a class's synthetic parameter.
-    fn type_param_type(&mut self, symbol: SymbolId) -> TypeId {
-        let tree = &self.lib.tree;
-        let Some(decl) = (self.scopes.symbol(symbol).decl).filter(|&d| {
-            tree.kind(d) == NodeKind::Let && tree.data(d) & ROLE_MASK == ROLE_TYPE_PARAM
-        }) else {
+    /// A type parameter's type, as `T` names it, with its kind and bound
+    /// set (`three-kinds`): its value, which for a nullable formal is
+    /// its hidden non-nullable part made nullable
+    /// ([`crate::types::Kind::Nullable`]). Not a class's synthetic
+    /// parameter.
+    pub(crate) fn type_param_type(&mut self, symbol: SymbolId) -> TypeId {
+        let Some(decl) = self.type_param_decl(symbol) else {
             return UNKNOWN;
         };
-        let t = self.typing.types.param(symbol);
         if self.typing.types.bound_of(symbol).is_some() {
-            return t;
+            return self.typing.types.formal_value(symbol);
         }
         // Its bound is unknown while it's worked out, as it may name the
         // parameter, as in `<T extends MapKey<T>>`.
         self.typing.types.set_bound(symbol, UNKNOWN);
-        let bound = match core::let_parts(tree, decl).1 {
-            Some(bound) => self.eval_type(bound),
-            None => ANY_VALUE,
+        let parts = self.bound_parts(decl);
+        let bounds: Vec<TypeId> = parts.iter().map(|&b| self.eval_type(b)).collect();
+        let types = &mut self.typing.types;
+        // Of mixed kinds, an error (`pick-a-lane`), the first's, as
+        // checking goes on.
+        let kind = (bounds.iter())
+            .find_map(|&b| types.bound_kind(b))
+            .unwrap_or(Kind::Agnostic);
+        // Without its `?` for a nullable formal, its hidden non-nullable
+        // formal's (`nullable-bounds`).
+        let mut bounds: Vec<TypeId> = (bounds.into_iter())
+            .map(|b| match *types.get(b) {
+                TypeData::Nullable(inner) if kind == Kind::Nullable => inner,
+                _ => b,
+            })
+            .collect();
+        let bound = match bounds.is_empty() {
+            true => UNKNOWN,
+            false => bounds.remove(0),
         };
-        self.typing.types.set_bound(symbol, bound);
-        t
+        types.set_kind(symbol, kind);
+        types.set_bound(symbol, bound);
+        if !bounds.is_empty() {
+            types.set_more_bounds(symbol, bounds);
+        }
+        types.formal_value(symbol)
     }
 
-    /// A type parameter's bound as declared: the type it `extends`, or
-    /// `AnyValue`; for one not declared by a `let` (core's), as
-    /// [`Types::bound_of`] has it, `AnyValue` if unset. Unlike
-    /// [`Types::upper`], which goes on through it, a bound that's another
-    /// type parameter, as `T` in `<T, U extends T>`, is kept, for a call
-    /// to put in what it binds.
-    pub(crate) fn declared_bound(&mut self, symbol: SymbolId) -> TypeId {
+    /// A type parameter's declaration, a `let` (not core's).
+    pub(crate) fn type_param_decl(&self, symbol: SymbolId) -> Option<NodeId> {
         let tree = &self.lib.tree;
-        let decl = (self.scopes.symbol(symbol).decl).filter(|&d| {
+        (self.scopes.symbol(symbol).decl).filter(|&d| {
             tree.kind(d) == NodeKind::Let && tree.data(d) & ROLE_MASK == ROLE_TYPE_PARAM
-        });
-        match decl.map(|d| core::let_parts(tree, d).1) {
-            Some(Some(bound)) => self.eval_type(bound),
-            Some(None) => ANY_VALUE,
-            None => self.typing.types.bound_of(symbol).unwrap_or(ANY_VALUE),
+        })
+    }
+
+    /// A type parameter declaration's bounds as written, as `Foo` and
+    /// `Bar?` for `T extends Foo & Bar?`; none for `<T>`.
+    pub(crate) fn bound_parts(&self, decl: NodeId) -> Vec<NodeId> {
+        let mut parts = Vec::new();
+        let mut stack: Vec<NodeId> = core::let_parts(&self.lib.tree, decl)
+            .1
+            .into_iter()
+            .collect();
+        while let Some(node) = stack.pop() {
+            let tree = &self.lib.tree;
+            match tree.children(node) {
+                &[callee, a, b]
+                    if tree.kind(node) == NodeKind::Call
+                        && self.scopes.resolved_builtin(callee)
+                            == Some(Builtin::Function(Function::BitAnd)) =>
+                {
+                    stack.extend([b, a]);
+                }
+                _ => parts.push(node),
+            }
+        }
+        parts
+    }
+
+    /// A type parameter's bound as declared, as a value of it has it,
+    /// for a call to put in what it binds: the type it `extends`, as
+    /// written, a nullable formal's with its `?`, or unknown for none or
+    /// several (`no-implicit-bound`); for one not declared by a `let`
+    /// (core's), as [`Types::bound_of`] has it. Unlike [`Types::upper`],
+    /// which goes on through it, a bound that's another type parameter, as
+    /// `T` in `<T, U extends T>`, is kept.
+    pub(crate) fn declared_bound(&mut self, symbol: SymbolId) -> TypeId {
+        let Some(decl) = self.type_param_decl(symbol) else {
+            return self.typing.types.bound_of(symbol).unwrap_or(UNKNOWN);
+        };
+        match self.bound_parts(decl)[..] {
+            [bound] => self.eval_type(bound),
+            _ => UNKNOWN,
         }
     }
 
@@ -1500,6 +1553,10 @@ impl Settle {
                 self.check_reference(node);
             }
             (NodeKind::Let, ..) => {
+                match self.lib.tree.data(node) & ROLE_MASK == ROLE_TYPE_PARAM {
+                    true => self.check_formal(node),
+                    false => self.check_param_default(node),
+                }
                 if let Some(ty) = core::let_parts(&self.lib.tree, node).1 {
                     // A type its value completes still has the type
                     // arguments written checked, as `List` in `Pair<List>`.
@@ -1567,6 +1624,8 @@ impl Settle {
                 }
             }
             (NodeKind::Call, ..) => {
+                self.check_question(node);
+                self.check_made_question(node);
                 self.check_call(node);
                 self.check_reference(node);
                 self.check_bare_fn_type(node);
@@ -1600,7 +1659,9 @@ impl Settle {
                 self.check_fun_interface(node);
                 self.check_connected_class(node);
             }
+            (NodeKind::Orelse, ..) => self.check_made_question(node),
             (NodeKind::If, Some(condition), _) => {
+                self.check_made_question(node);
                 let mut t = self.known_type(condition);
                 let mut mismatch = self.is_mismatch(t, BOOLEAN);
                 if let Some(leaves) = self.unjoined_leaves(condition) {
@@ -1878,9 +1939,16 @@ impl Settle {
                     _ => return self.check_no_get(node, args[0]),
                 }
             }
+            Some(Builtin::Function(Function::Eq | Function::Ne))
+                if self.check_null_check(node, args) =>
+            {
+                return;
+            }
             Some(Builtin::Function(f @ (Function::Same | Function::NotSame))) => {
                 return self.check_reference_identity(node, f, args);
             }
+            // `A & B` in a type formal's bounds.
+            Some(Builtin::Function(Function::BitAnd)) if self.in_bounds(node) => return,
             Some(Builtin::Function(f)) => return self.check_builtin_call(node, f, args),
             Some(_) => return,
             None if self.check_tie(node, callee, args) => return,
@@ -2091,7 +2159,8 @@ impl Settle {
         // `AnyValue` has no members, as Kotlin Temper reports ("No member
         // toString in AnyValue"); a type parameter's bound, as typing
         // judges it, is left alone, as above.
-        let known = known || t == ANY_VALUE;
+        // An agnostic formal's value has none either (`agnostic-values`).
+        let known = known || t == ANY_VALUE || self.typing.types.is_agnostic(t);
         let span = self.lib.tree.span(node);
         let overlaps = |d: &crate::library::Diagnostic| {
             d.level == Level::Error && d.span.start < span.end && span.start < d.span.end
@@ -2164,7 +2233,9 @@ impl Settle {
         let to_string = self.lib.names.intern("toString");
         for part in parts {
             let t = self.known_type(part);
-            if t == STRING || t == UNKNOWN {
+            // An agnostic formal's value shows as `null` where it's null,
+            // whatever it's bound to (`agnostic-values`).
+            if t == STRING || t == UNKNOWN || self.typing.types.is_agnostic(t) {
                 continue;
             }
             if self.check_fun_member_of(part, to_string, true, self.lib.tree.span(part)) {
@@ -2285,6 +2356,12 @@ impl Settle {
             return;
         };
         let actuals: Vec<TypeId> = args.iter().map(|&a| self.eval_type(a)).collect();
+        let span = self.lib.tree.span(node);
+        for k in 0..formals.len() {
+            if self.check_binding(&formals, &actuals, k, true, span) {
+                return;
+            }
+        }
         for (&formal, &actual) in formals.iter().zip(&actuals) {
             let bound = self.declared_bound(formal);
             let types = &mut self.typing.types;
@@ -2546,19 +2623,22 @@ impl Settle {
         if !self.is_mismatch(s, t) {
             return;
         }
+        if self.check_agnostic_value(s, t, value) {
+            return;
+        }
         if solves_wanted && self.check_generic_wanted(value, t) {
             return;
         }
-        // Kotlin Temper lets a nullable value be an `AnyValue`, and folds
-        // constants first, so `s` in `let s: String? = "a"` is a `String`
-        // there, and `n` in `let n: Int? = null` is null, reported as
-        // null is.
+        // Kotlin Temper folds constants first, so `s` in `let s: String?
+        // = "a"` is a `String` there, and `n` in `let n: Int? = null` is
+        // null, reported as null is. It lets a nullable value be an
+        // `AnyValue` too, which tempest doesn't (`no-implicit-bound`).
         if let TypeData::Nullable(inner) = *self.typing.types.get(s) {
             if self.folds_to_null(value, 0) {
                 self.report_null_here(value, t);
                 return;
             }
-            if !self.is_mismatch(inner, t) && (t == ANY_VALUE || self.may_fold(value, 0)) {
+            if !self.is_mismatch(inner, t) && self.may_fold(value, 0) {
                 return;
             }
         }

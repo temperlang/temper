@@ -415,7 +415,7 @@ error `t != null`: Can't check whether a T is null, as T may or may not be nulla
 error `t == null`: Can't check whether a T is null, as T may or may not be nullable; declare <T extends AnyValue?> to check
 error `null != t`: Can't check whether a T is null, as T may or may not be nullable; declare <T extends AnyValue?> to check
 error `t ?? fallback`: Can't check whether a T is null, as T may or may not be nullable; declare <T extends AnyValue?> to check
-error `t?.toString`: Can't check whether a T is null, as T may or may not be nullable; declare <T extends AnyValue?> to check
+error `t?.toString()`: Can't check whether a T is null, as T may or may not be nullable; declare <T extends AnyValue?> to check
 error `t is Foo?`: Can't check whether a T is null, as T may or may not be nullable; declare <T extends AnyValue?> to check
 
 === null checks on non-nullable U are errors
@@ -1038,8 +1038,8 @@ console.log("${b.length} ${c.length} ${inferred.length} ${wrap<String?>(null).le
       " "
       (Call . (Call wrap \typeArg (Call ? String) null) \length)))
   #void)
-error `pair<String?, String>(null, "a")`: W extends T, which binds String?, so W must be nullable too; write String?
 error `inferred`#4: Cannot assign to Int32 from List<String?>
+error `pair<String?, String>(null, "a")`: W extends T, which binds String?, so W must be nullable too; write String?
 log 2 2 2 2
 
 === a formal is solved from another's bound
@@ -1206,7 +1206,7 @@ let h<T>(a: T): String { a.toString() }
       (Let ^a~3 T~3)
       String
       (Block (Call (Call . a~3 \toString))))))
-error `a`#9: A T can't be used as AnyValue?, as T may or may not be nullable; declare <T extends AnyValue> or <T extends AnyValue?>
+error `a`#3: A T can't be used as AnyValue?, as T may or may not be nullable; declare <T extends AnyValue> or <T extends AnyValue?>
 error `b`#2: A T can't be used as AnyValue, as T may or may not be nullable; declare <T extends AnyValue> or <T extends AnyValue?>
 error `a is Foo`: Can't check a T's type with is or as, as T may be nullable; declare <T extends AnyValue> or <T extends AnyValue?>
 error `b`#3: A T can't be used as AnyValue?, as T may or may not be nullable; declare <T extends AnyValue> or <T extends AnyValue?>
@@ -1237,7 +1237,7 @@ console.log("${a} ${b} ${e}");
   (Call (Call . console \log) (Call cat a " " b " " e))
   #void)
 error `nn<String?>(null)`: <T extends AnyValue> is non-nullable and can't bind String?; pass a String, or declare <T extends AnyValue?>
-error `a`#8: Cannot assign to AnyValue from String?
+error `a`#5: Cannot assign to AnyValue from String?
 log null b e
 
 === null alone binds no agnostic formal
@@ -1439,3 +1439,44 @@ console.log("made");
   (Call (Call . console \log) "made")
   #void)
 log made
+
+=== getOr with a null fallback stays legal on Int? and V receivers
+// `agnostic-no-question`: `getOr(k, null)` on a `Map<K, Int?>` is an
+// `Int?`, and on a `Map<K, V>`, a `V`, as null is one of each.
+let f<V extends AnyValue?>(n: Map<String, Int?>, v: Map<String, V>): String {
+  let a: Int? = n.getOr("k", null);
+  let b: V = v.getOr("k", null);
+  "${a} ${b}"
+}
+let n = new MapBuilder<String, Int?>();
+n["j"] = 1;
+let v = new MapBuilder<String, String?>();
+v["k"] = "x";
+console.log(f<String?>(n.toMap(), v.toMap()));
+--- settled
+(Block
+  (Let
+    ^f
+    (Fn
+      (TypeParam ^V (Call ? AnyValue))
+      (Let ^n (Call <> Map String (Call ? Int)))
+      (Let ^v (Call <> Map String V))
+      String
+      (Block
+        (Let ^a (Call ? Int) (Call (Call . n \getOr) "k" null))
+        (Let ^b V (Call (Call . v \getOr) "k" null))
+        (Call cat a " " b))))
+  (Let ^n~2 (Call new (Call <> MapBuilder String (Call ? Int))))
+  (Call (Call . n~2 \set) "j" 1)
+  (Let ^v~2 (Call new (Call <> MapBuilder String (Call ? String))))
+  (Call (Call . v~2 \set) "k" "x")
+  (Call
+    (Call . console \log)
+    (Call
+      f
+      \typeArg
+      (Call ? String)
+      (Call (Call . n~2 \toMap))
+      (Call (Call . v~2 \toMap))))
+  #void)
+log null x

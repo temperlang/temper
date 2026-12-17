@@ -1557,7 +1557,7 @@ error `"a"`#1: Actual arguments do not match signature: <U>(Box<Int32>, U, Int32
 error `"a"`#2: Actual arguments do not match signature: <T>(Order, T, Int32) -> T expected [Order, Int32, Int32], but got [Order, Int32, String]
 error `o.two(1)`: No callee matches inputs [Order, Int32] among [<T>(Order, T, Int32) -> T]
 error `o.first<String>(ss)`#2: Cannot assign to Int32 from String
-Failed: Actual arguments do not match signature: <T extends AnyValue>(T) -> Box<T> expected [String], but got [Int32]
+Failed: Actual arguments do not match signature: <T>(T) -> Box<T> expected [String], but got [Int32]
 
 === generic calls solved from the type wanted, as Kotlin Temper reports them
 // Where the type its place wants binds a type parameter that the result
@@ -1609,7 +1609,7 @@ error `id(1)`#1: Cannot assign to String from Int32
 error `id(1)`#2: Actual arguments do not match signature: <T>(T) -> List<T> expected [String], but got [Int32]
 error `1`#7: Actual arguments do not match signature: <T>(T) -> List<T> expected [String], but got [Int32]
 error `wrap<String>("a")`: Cannot assign to List<Int32> from List<String>
-Failed: Actual arguments do not match signature: <T extends AnyValue>(T) -> List<T> expected [String], but got [Int32]
+Failed: Actual arguments do not match signature: <T>(T) -> List<T> expected [String], but got [Int32]
 
 === users' generic supertypes, as Kotlin Temper reports them
 // A class or interface is the types it extends with its own type
@@ -1854,13 +1854,13 @@ let f(n: Int?, ns: List<Int>): Void {
 error `1`#3: Actual arguments do not match signature: <T>(Mapper<T, T>) -> Int32 expected [Mapper<AnyValue, AnyValue>], but got [Int32]
 error `2`#1: Actual arguments do not match signature: <T>(Int32, Mapper<T, T>) -> Int32 expected [Int32, Mapper<AnyValue, AnyValue>], but got [Int32, Int32]
 error `n, 2`: Actual arguments do not match signature: <T>(Int32, Mapper<T, T>) -> Int32 expected [Int32, Mapper<AnyValue, AnyValue>], but got [Int32?, Int32]
-error `null`#6: null where an AnyValue is wanted
+error `null`#6: null alone doesn't bind T; give it, as id<String?>(null)
 error `null`#7: null where an Animal is wanted
 error `null`#8: null where an Int32 is wanted
-error `null`#9: null where an AnyValue is wanted
+error `null`#9: null alone doesn't bind A; give it, as new Two<String?, String>(null, "s")
 error `null`#11: Actual arguments do not match signature: <T>(T) -> T expected [Int32], but got [Int32?]
 error `null`#12: null where an Int32 is wanted
-error `null`#13: null where an AnyValue is wanted
+error `null`#13: null alone doesn't bind T; give it, as id<String?>(null)
 
 === a bound naming its own type parameter is checked with it put in
 // As Kotlin Temper reports them, apart from names: `T extends Ord<T>` and
@@ -5543,7 +5543,7 @@ error `id<Int, String>(n)`: id takes 1 type argument, as id<T>
 error `id<Int, String>(1)`: id takes 1 type argument, as id<T>
 error `new Box<Int, Int>(n)`: Box takes 1 type argument, as Box<T>
 error `o.first<Int, Int>(xs)`: first takes 1 type argument, as first<T>
-error `apply<Int, Int, Never<Vo…) { x => x }`: Type formal <E extends AnyValue> cannot bind to Never<Void> which does not fit upper bounds [AnyValue]
+error `apply<Int, Int, Never<Vo…) { x => x }`: Type formal <E> cannot bind to Never<Void> which does not fit upper bounds [AnyValue?]
 
 === type arguments where the callee or class takes none
 // A call or `new` with type arguments where the function, method, or

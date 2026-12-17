@@ -1,0 +1,460 @@
+//! The three kinds of type formals, by their bounds (RFC 684, flat
+//! options; docs/language/types.md, "Nullable type formals"): agnostic
+//! `<T>`, which may or may not be nullable, nullable `<V extends Bar?>`,
+//! and non-nullable `<U extends Bar>`. A nullable formal is a hidden
+//! non-nullable one used as `N?` ([`crate::types::Kind::Nullable`]), so
+//! narrowing, bounds, and bindings follow from types; this module checks
+//! what's left: bounds of one kind (`pick-a-lane`), not cyclic
+//! (`no-cyclic-bounds`), no `T?` or `V?`, null checks by kind, bindings
+//! by kind, what an agnostic value allows, and defaults.
+
+use crate::builtins::{Builtin, Function};
+use crate::core::{self, ROLE_MASK, ROLE_TYPE_PARAM};
+use crate::library::{KindMessage, Level, Message};
+use crate::scope::{SymbolId, SymbolKind};
+use crate::settle::Settle;
+use crate::types::{ANY_VALUE, Kind, TypeData, TypeId, UNKNOWN};
+use temper_syntax::tree::{NodeId, NodeKind, Span};
+
+impl Settle {
+    fn report_kind(&mut self, message: KindMessage, span: Span) {
+        self.lib.report(Level::Error, Message::Kinds(message), span);
+    }
+
+    /// The type parameter a type expression names, as `T` or `T?` (the
+    /// `?` stripped), if it names one declared by a `let`.
+    fn named_formal(&self, node: NodeId) -> Option<SymbolId> {
+        let node = self.strip_nullable(node);
+        if self.lib.tree.kind(node) != NodeKind::RightName {
+            return None;
+        }
+        let b = self.scopes.resolved(node)?;
+        let b = self.scopes.type_symbol(&self.lib.tree, b);
+        (self.scopes.symbol(b).kind == SymbolKind::TypeParam).then_some(b)
+    }
+
+    /// Whether a node is a type formal's bound, or part of one, as `A &
+    /// B` in `T extends A & B`.
+    pub(super) fn in_bounds(&self, node: NodeId) -> bool {
+        let tree = &self.lib.tree;
+        let mut node = node;
+        while let Some(parent) = self.typing.parent(node) {
+            match tree.kind(parent) {
+                NodeKind::Let => {
+                    return tree.data(parent) & ROLE_MASK == ROLE_TYPE_PARAM
+                        && core::let_parts(tree, parent).1 == Some(node);
+                }
+                NodeKind::Call => node = parent,
+                _ => return false,
+            }
+        }
+        false
+    }
+
+    /// A formal's name as written.
+    fn formal_name(&self, formal: SymbolId) -> String {
+        self.lib
+            .names
+            .get(self.scopes.symbol(formal).name)
+            .to_string()
+    }
+
+    /// Whether a formal's bounds lead back to it, through bounds that are
+    /// formals, maybe with `?` (`no-cyclic-bounds`).
+    pub(super) fn is_cyclic(&self, formal: SymbolId) -> bool {
+        let mut seen = Vec::new();
+        let mut stack = vec![formal];
+        while let Some(f) = stack.pop() {
+            let Some(decl) = self.type_param_decl(f) else {
+                continue;
+            };
+            for part in self.bound_parts(decl) {
+                match self.named_formal(part) {
+                    Some(g) if g == formal => return true,
+                    Some(g) if !seen.contains(&g) => {
+                        seen.push(g);
+                        stack.push(g);
+                    }
+                    _ => {}
+                }
+            }
+        }
+        false
+    }
+
+    /// Checks a type formal's declaration, `T extends …`: its bounds lead
+    /// back to it (`no-cyclic-bounds`), or are of different kinds
+    /// (`pick-a-lane`).
+    pub(super) fn check_formal(&mut self, decl: NodeId) {
+        let name = core::let_parts(&self.lib.tree, decl).0;
+        let Some(formal) = self.scopes.resolved(name) else {
+            return;
+        };
+        let span = self.lib.tree.span(decl);
+        let shown = self.formal_name(formal);
+        if self.is_cyclic(formal) {
+            self.report_kind(KindMessage::CyclicBound(shown), span);
+            return;
+        }
+        let parts = self.bound_parts(decl);
+        let mut kinds = Vec::new();
+        for &part in &parts {
+            let t = self.eval_type(part);
+            kinds.push(self.typing.types.bound_kind(t));
+        }
+        let has = |k| kinds.contains(&Some(k));
+        let words: Vec<&str> = [
+            (Kind::Agnostic, "agnostic"),
+            (Kind::Nullable, "nullable"),
+            (Kind::NonNullable, "non-nullable"),
+        ]
+        .into_iter()
+        .filter(|&(k, _)| has(k))
+        .map(|(_, w)| w)
+        .collect();
+        let mixed = match words[..] {
+            [_] | [] => return,
+            [a, b] => format!("{a} and {b}"),
+            [a, b, c, ..] => format!("{a}, {b}, and {c}"),
+        };
+        // Without an agnostic bound, making each nullable fixes it.
+        let fix = (!has(Kind::Agnostic)).then(|| {
+            let shown: Vec<String> = (parts.iter().zip(&kinds))
+                .map(|(&p, &k)| {
+                    let text = self.lib.source_text(self.lib.tree.span(p)).to_string();
+                    match k {
+                        Some(Kind::Nullable) => text,
+                        _ => format!("{text}?"),
+                    }
+                })
+                .collect();
+            shown.join(" & ")
+        });
+        self.report_kind(KindMessage::PickALane(shown, mixed, fix), span);
+    }
+
+    /// Checks a type written `X?`: no `T?` for an agnostic formal
+    /// (`agnostic-no-question`) nor `V?` for a nullable one
+    /// (`nullable-no-question`). Not in a cyclic formal's bound, an error
+    /// of its own.
+    pub(super) fn check_question(&mut self, node: NodeId) {
+        let tree = &self.lib.tree;
+        let &[callee, inner] = tree.children(node) else {
+            return;
+        };
+        if self.scopes.resolved_builtin(callee) != Some(Builtin::Function(Function::Nullable))
+            || self.strip_nullable(inner) != inner
+        {
+            return;
+        }
+        let Some(formal) = self.named_formal(inner) else {
+            return;
+        };
+        if self.is_cyclic(formal) {
+            return;
+        }
+        self.type_param_type(formal);
+        let shown = self.formal_name(formal);
+        let span = self.lib.tree.span(node);
+        match self.typing.types.kind(formal) {
+            Kind::Agnostic => self.report_kind(KindMessage::AgnosticQuestion(shown), span),
+            Kind::Nullable => self.report_kind(KindMessage::NullableQuestion(shown), span),
+            Kind::NonNullable => {}
+        }
+    }
+
+    /// Reports a null check, `x == null`, `null != x`, or one `??` or
+    /// `?.` makes, on a value that's an agnostic formal's, which may or
+    /// may not be nullable, or a non-nullable formal's, which is never
+    /// null (`null-checks`). Returns whether it reported one.
+    pub(super) fn check_null_check(&mut self, call: NodeId, args: &[NodeId]) -> bool {
+        let &[a, b] = args else {
+            return false;
+        };
+        let value = match (self.is_null(a), self.is_null(b)) {
+            (false, true) => a,
+            (true, false) => b,
+            _ => return false,
+        };
+        // A `??` on an agnostic `T` whose other side is null makes a `T?`,
+        // reported where it does instead ([`Settle::check_made_question`]).
+        let made = (self.typing.parent(call))
+            .is_some_and(|p| self.lib.tree.kind(p) == NodeKind::If && self.makes_question(p));
+        let t = self.known_type(value);
+        made || self.check_checked(t, call)
+    }
+
+    /// Reports a null check, at `call`, of a value of type `t`, if it's an
+    /// agnostic or non-nullable formal's ([`Settle::check_null_check`]).
+    fn check_checked(&mut self, t: TypeId, call: NodeId) -> bool {
+        let TypeData::Param(formal) = *self.typing.types.get(t) else {
+            return false;
+        };
+        let shown = self.formal_name(formal);
+        let message = match self.typing.types.kind(formal) {
+            Kind::Agnostic => KindMessage::AgnosticNullCheck(shown),
+            Kind::NonNullable => KindMessage::NeverNull(shown),
+            // A nullable formal's value narrowed already.
+            Kind::Nullable => return false,
+        };
+        let span = self.lib.tree.span(call);
+        self.report_kind(message, span);
+        true
+    }
+
+    /// Reports `x is X` or `x as X` on an agnostic formal's value
+    /// (`agnostic-values`), or `x is X?`, a null check, on it or a
+    /// non-nullable formal's (`null-checks`). Returns whether it did.
+    pub(super) fn check_formal_rtti(&mut self, call: NodeId, f: Function, s: TypeId) -> bool {
+        let tree = &self.lib.tree;
+        let target = *tree.children(call).last().unwrap_or(&call);
+        let or_null = f == Function::Is && self.strip_nullable(target) != target;
+        if or_null {
+            return self.check_checked(s, call);
+        }
+        if !self.typing.types.is_agnostic(s) {
+            return false;
+        }
+        let shown = self.show(s);
+        let span = self.lib.tree.span(call);
+        self.report_kind(KindMessage::AgnosticIsAs(shown), span);
+        true
+    }
+
+    /// Whether an `if` or `orelse` makes a `T?` of an agnostic `T` that
+    /// none of its branches is (`agnostic-no-question`), as `x ?? null`,
+    /// `f() orelse null`, or `if (c) { x } else { null }` do.
+    fn makes_question(&mut self, node: NodeId) -> bool {
+        // As typing found it, not typing what it left alone, as an `if`
+        // used as a statement.
+        let Some(t) = self.typing.expr(node) else {
+            return false;
+        };
+        let types = &self.typing.types;
+        let TypeData::Nullable(inner) = *types.get(t) else {
+            return false;
+        };
+        if !types.is_agnostic(inner) {
+            return false;
+        }
+        let tree = &self.lib.tree;
+        let branches: Vec<NodeId> = match (tree.kind(node), tree.children(node)) {
+            (NodeKind::If, &[_, a, b]) | (NodeKind::Orelse, &[a, b]) => vec![a, b],
+            (NodeKind::Call, children) => children[1..].to_vec(),
+            _ => return false,
+        };
+        if !branches.into_iter().all(|b| self.typing.expr(b) != Some(t)) {
+            return false;
+        }
+        // Not where a `T?` is wanted, already an error where it's written.
+        !matches!(self.wanted_type(node, false), Ok(Some(w)) if w == t)
+    }
+
+    /// Reports an `if`, `orelse`, or call whose value is a `T?` that it
+    /// makes ([`Settle::makes_question`]), at it, as `getOr(k, null)` on
+    /// a `Map<K, T>` makes one (`agnostic-no-question`).
+    pub(super) fn check_made_question(&mut self, node: NodeId) {
+        if !self.makes_question(node) {
+            return;
+        }
+        let t = self.typing.expr(node).unwrap_or(UNKNOWN);
+        let inner = self.non_null(t);
+        let shown = self.show(inner);
+        let span = self.lib.tree.span(node);
+        self.report_kind(KindMessage::AgnosticQuestion(shown), span);
+    }
+
+    /// Reports a value of an agnostic formal's type `s` used where an
+    /// `AnyValue` or `AnyValue?` is wanted, which every other value may
+    /// be, but converting a `T` to needs to know whether it's nullable
+    /// (`agnostic-values`). Returns whether it did.
+    pub(super) fn check_agnostic_value(&mut self, s: TypeId, t: TypeId, value: NodeId) -> bool {
+        let types = &mut self.typing.types;
+        let any = types.nullable(ANY_VALUE);
+        if !types.is_agnostic(s) || (t != ANY_VALUE && t != any) {
+            return false;
+        }
+        let (shown, other) = (self.show(s), self.show(t));
+        let span = self.lib.tree.span(value);
+        self.report_kind(KindMessage::AgnosticAs(shown, other), span);
+        true
+    }
+
+    /// Reports a parameter of an agnostic formal's type with a default,
+    /// which is a `T?` underneath (`parameter-defaults`).
+    pub(super) fn check_param_default(&mut self, decl: NodeId) {
+        let tree = &self.lib.tree;
+        let (_, ty, init) = core::let_parts(tree, decl);
+        let (Some(ty), Some(_)) = (ty, init) else {
+            return;
+        };
+        if tree.data(decl) & ROLE_MASK != 0 || !self.is_param_decl(decl) {
+            return;
+        }
+        let t = self.eval_type(ty);
+        if !self.typing.types.is_agnostic(t) {
+            return;
+        }
+        let shown = self.show(t);
+        let span = self.lib.tree.span(decl);
+        self.report_kind(KindMessage::AgnosticDefault(shown), span);
+    }
+
+    /// Whether a `let` declares a function's parameter.
+    fn is_param_decl(&self, decl: NodeId) -> bool {
+        let name = core::let_parts(&self.lib.tree, decl).0;
+        (self.scopes.resolved(name))
+            .is_some_and(|b| self.scopes.symbol(b).kind == SymbolKind::Parameter)
+    }
+
+    /// A formal with its bounds made nullable, as `U extends Foo?` for
+    /// `U extends Foo`, or with `bounds` in place of its own.
+    fn formal_with(&mut self, formal: SymbolId, bounds: &str) -> String {
+        match bounds.is_empty() {
+            true => self.formal_name(formal),
+            false => format!("{} extends {bounds}", self.formal_name(formal)),
+        }
+    }
+
+    /// A formal's bounds as written, made nullable where `nullable`, as
+    /// `Foo? & Bar?`; empty for none.
+    fn bounds_text(&mut self, formal: SymbolId, nullable: bool) -> String {
+        let bounds: Vec<TypeId> = match self.type_param_decl(formal) {
+            Some(decl) => (self.bound_parts(decl).into_iter())
+                .map(|b| self.eval_type(b))
+                .collect(),
+            None => (self.typing.types.bound_of(formal).into_iter())
+                .filter(|&b| b != UNKNOWN)
+                .collect(),
+        };
+        let mut shown = Vec::with_capacity(bounds.len());
+        for b in bounds {
+            let b = match nullable {
+                true => self.typing.types.nullable(b),
+                false => self.non_null(b),
+            };
+            shown.push(self.show(b));
+        }
+        shown.join(" & ")
+    }
+
+    /// Reports a binding of type formal `formal` to `actual` that its
+    /// kind doesn't allow, at `span`, `written` if a type argument gives
+    /// it: a nullable type or a formal that may be one for a non-nullable
+    /// formal (`non-nullable-bindings`); an agnostic formal for a nullable
+    /// one, or a non-nullable type written (`nullable-bindings`); and, for
+    /// a formal bound by another, `W extends T`, a non-nullable type
+    /// written where `T` binds a nullable one (`bounds-on-formals`).
+    /// `formals` and `actuals` are the call's or type's. Returns whether
+    /// it reported one.
+    pub(super) fn check_binding(
+        &mut self,
+        formals: &[SymbolId],
+        actuals: &[TypeId],
+        k: usize,
+        written: bool,
+        span: Span,
+    ) -> bool {
+        let (formal, actual) = (formals[k], actuals[k]);
+        // Core's builtin types' formals keep their bounds' messages.
+        if self.type_param_decl(formal).is_none() {
+            return false;
+        }
+        self.type_param_type(formal);
+        let types = &self.typing.types;
+        let (kind, form) = (types.kind(formal), types.bound_kind(actual));
+        let shown = self.show_formal(formal);
+        let message = match (kind, form) {
+            (_, None) => return false,
+            (Kind::NonNullable, Some(Kind::Nullable)) => {
+                let inner = self.non_null(actual);
+                match *self.typing.types.get(inner) {
+                    // A nullable formal's value, `W`.
+                    TypeData::Param(w) if self.typing.types.kind(w) == Kind::Nullable => {
+                        let bounds = self.bounds_text(formal, false);
+                        let declare = self.formal_with(w, &bounds);
+                        KindMessage::NonNullableBindsFormal(shown, self.show(actual), true, declare)
+                    }
+                    _ => {
+                        let bounds = self.bounds_text(formal, true);
+                        let declare = self.formal_with(formal, &bounds);
+                        let (a, inner) = (self.show(actual), self.show(inner));
+                        KindMessage::NonNullableBinding(shown, a, inner, declare)
+                    }
+                }
+            }
+            (Kind::NonNullable, Some(Kind::Agnostic)) => {
+                let TypeData::Param(w) = *self.typing.types.get(actual) else {
+                    return false;
+                };
+                let bounds = self.bounds_text(formal, false);
+                let declare = self.formal_with(w, &bounds);
+                KindMessage::NonNullableBindsFormal(shown, self.show(actual), false, declare)
+            }
+            (Kind::Nullable, Some(Kind::Agnostic)) => {
+                let TypeData::Param(w) = *self.typing.types.get(actual) else {
+                    return false;
+                };
+                let bounds = self.bounds_text(formal, true);
+                let declare = self.formal_with(w, &bounds);
+                KindMessage::NullableBindsAgnostic(shown, self.show(actual), declare)
+            }
+            (Kind::Nullable, Some(Kind::NonNullable)) if written => {
+                let t = self.typing.types.nullable(actual);
+                KindMessage::WriteNullable(shown, self.show(t))
+            }
+            (Kind::Agnostic, Some(Kind::NonNullable)) if written => {
+                let Some(j) = self.bound_formal(formal, formals) else {
+                    return false;
+                };
+                if self.typing.types.bound_kind(actuals[j]) != Some(Kind::Nullable) {
+                    return false;
+                }
+                let t = self.typing.types.nullable(actual);
+                let (w, by) = (self.formal_name(formal), self.formal_name(formals[j]));
+                KindMessage::BoundOnFormal(w, by, self.show(actuals[j]), self.show(t))
+            }
+            _ => return false,
+        };
+        self.report_kind(message, span);
+        true
+    }
+
+    /// The index among `formals` of the formal that `formal`'s one bound
+    /// is, as `T` for `W extends T`.
+    fn bound_formal(&mut self, formal: SymbolId, formals: &[SymbolId]) -> Option<usize> {
+        let decl = self.type_param_decl(formal)?;
+        let [part] = self.bound_parts(decl)[..] else {
+            return None;
+        };
+        let by = self.named_formal(part)?;
+        formals.iter().position(|&f| f == by)
+    }
+
+    /// Makes nullable each binding of an agnostic formal `W extends T`,
+    /// not given by a type argument, where `T` binds a nullable type, as
+    /// generic code can't wrap a `W` where a `T` is wanted
+    /// (`bounds-on-formals`).
+    pub(super) fn promote_bound_formals(
+        &mut self,
+        formals: &[SymbolId],
+        actuals: &mut [TypeId],
+        given: &[bool],
+    ) {
+        for k in (0..formals.len()).rev() {
+            if given.get(k) == Some(&true) {
+                continue;
+            }
+            let Some(j) = self.bound_formal(formals[k], formals) else {
+                continue;
+            };
+            let types = &mut self.typing.types;
+            let promotes = types.kind(formals[k]) == Kind::Agnostic
+                && types.bound_kind(actuals[j]) == Some(Kind::Nullable)
+                && types.bound_kind(actuals[k]) == Some(Kind::NonNullable);
+            if promotes {
+                actuals[k] = types.nullable(actuals[k]);
+            }
+        }
+    }
+}

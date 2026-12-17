@@ -399,6 +399,8 @@ let e6(): Void { var c: String? = "q"; c = "r"; take(c) }
       Void
       (Block (Var ^c~3 (Call ? String) "q") (Assign c~3 "r") (Call take c~3)))))
 error `maybe(y)`: Expected subtype of String, but got String?
+error `a`#3: Expected subtype of AnyValue, but got String?
+error `a`#4: Cannot assign to AnyValue from String?
 error `c`#7: Expected subtype of String, but got String?
 
 === null checks let a nullable value's members be used

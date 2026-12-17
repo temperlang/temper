@@ -9,7 +9,7 @@ use crate::builtins::{Builtin, Function, TYPES};
 use crate::core::{self, CLASS_CONNECTED, CLASS_INTERFACE, CLASS_SEALED};
 use crate::library::{Level, Message, RttiProblem};
 use crate::settle::Settle;
-use crate::types::{ANY_VALUE, NEVER, NULL, TypeData, TypeId, VOID};
+use crate::types::{ANY_VALUE, NEVER, NULL, TypeData, TypeId, UNKNOWN, VOID};
 use temper_syntax::tree::{NodeId, NodeKind};
 
 impl Settle {
@@ -25,6 +25,9 @@ impl Settle {
             let message = Message::ExpectedSubType("AnyValue?".into(), self.show(VOID));
             let span = self.lib.tree.span(subject);
             self.lib.report(Level::Error, message, span);
+        }
+        if self.check_formal_rtti(call, f, s) {
+            return;
         }
         let s_inner = self.non_null(s);
         // A type parameter's value is checked as its bound's, all that's
@@ -402,14 +405,18 @@ impl Settle {
     }
 
     /// The name and bound of the type parameter a type expression names,
-    /// itself or through an alias, if it does: `AnyValue`, or the one
-    /// type it `extends`, if typing knows it.
+    /// itself or through an alias, if it does: `AnyValue` for none, or
+    /// the one type it `extends`, if typing knows it.
     fn type_param_bound(&mut self, node: NodeId) -> Option<(String, TypeId)> {
         let t = self.eval_type(node);
         let TypeData::Param(symbol) = *self.typing.types.get(t) else {
             return None;
         };
-        let bound = self.declared_bound(symbol);
+        // One with no bound may be any value's (`no-implicit-bound`).
+        let bound = match self.declared_bound(symbol) {
+            UNKNOWN if self.type_param_decl(symbol).is_some() => ANY_VALUE,
+            bound => bound,
+        };
         let name = self
             .lib
             .names

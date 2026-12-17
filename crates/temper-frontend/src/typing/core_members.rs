@@ -1259,9 +1259,10 @@ mod tests {
         }
         let mapper = core_class("Mapper");
         assert_eq!(mapper.type_param_names, ["T", "R"]);
+        // Agnostic, so a mapper may give a nullable type (`core-std-bounds`).
         assert_eq!(
             mapper.type_param_bounds,
-            [CoreType::Unknown, builtin("AnyValue")]
+            [CoreType::Unknown, CoreType::Unknown]
         );
         assert_eq!(mapper.members[0].param_names, ["item"]);
         let names = |ty: &str| core_class(ty).members[0].param_names.clone();
@@ -1289,7 +1290,7 @@ mod tests {
         assert_eq!(core_class("MapBuilder").type_param_bounds[0], map_key);
         assert_eq!(
             core_class("PromiseBuilder").type_param_bounds,
-            [builtin("AnyValue")]
+            [CoreType::Unknown]
         );
         assert_eq!(
             core_class("ListBuilder").type_param_bounds,

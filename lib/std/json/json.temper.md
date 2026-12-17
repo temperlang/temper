@@ -1377,7 +1377,7 @@ let us make *Boolean.jsonAdapter()* work as if it were built in.
       new ListJsonAdapter<T>(adapterForT)
     }
 
-    export class OrNullJsonAdapter<T>(
+    export class OrNullJsonAdapter<T extends AnyValue>(
       private adapterForT: JsonAdapter<T>,
     ) extends JsonAdapter<T?> {
       public encodeToJson(x: T?, p: JsonProducer): Void {

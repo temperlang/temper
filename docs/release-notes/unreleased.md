@@ -1,5 +1,6 @@
 # Unreleased
 
+- [🚨Breaking change: nullable type formals pick a kind](#breaking-change-nullable-type-formals-pick-a-kind)
 - [🚨Breaking change: map walks are a `Map`'s; list walks see changes](#breaking-change-map-walks-are-a-maps-list-walks-see-changes)
 - [🚨Breaking change: Rest parameter syntax removed.](#breaking-change-rest-parameter-syntax-removed)
 - [Auto operator implementation](#auto-operator-implementation)
@@ -38,6 +39,29 @@
 - [Fixes on Windows](#fixes-on-windows)
 - [🚨Breaking change: `;` between statements](#breaking-change--between-statements)
 - [🆕 `temper fmt`](#-temper-fmt)
+
+## 🚨Breaking change: nullable type formals pick a kind
+
+A type formal's bounds now say whether it's nullable
+([#684](https://github.com/temperlang/temper/issues/684), flat
+options), so every backend can translate `?` as its own option type,
+never nested ([nullable type formals](../language/types.md#nullable-type-formals)):
+
+- A bare `<T>` has no bound: it may bind any type, nullable or not, but
+  a `T` has no methods, no null checks, no `is` or `as`, and isn't an
+  `AnyValue`. `T?`, and a parameter of type `T` with a default, are
+  errors. `null` alone no longer binds a `T`: write `id<String?>(null)`.
+- `<U extends AnyValue>`, or any bound without `?`, is never null:
+  `U?` is a type, and a null check on a `U` is an error.
+- `<V extends AnyValue?>`, or any bound with `?`, binds nullable types,
+  inferring `String?` from a `String`; a checked `V` has its bounds'
+  members. Write `V`, not `V?`.
+- Bounds that mix kinds, and cyclic bounds, are errors. `AnyValue?`
+  no longer fits a bound of `AnyValue`.
+- Core's `Mapper`, `Accumulator`, `Supplier`, and `EntryMapper`
+  results, `Generator`'s and `Promise`'s type formals, and their
+  relatives are agnostic, so they may give nullable types. std's
+  `OrNullJsonAdapter<T>` is `OrNullJsonAdapter<T extends AnyValue>`.
 
 ## 🚨Breaking change: map walks are a `Map`'s; list walks see changes
 

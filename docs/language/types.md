@@ -2171,6 +2171,67 @@ production-ready.
 
 *Problem* `extends` [*AnyValue*](#interface-anyvalue)
 
+## Nullable type formals
+
+Temper's `?` is flat: `X??` is `X?`. So a type formal's bounds say,
+by themselves, which of three kinds it is (RFC 684, flat options):
+
+- *agnostic*, as `<T>`, with no bound, or bounded only by agnostic
+  formals. A `T` may or may not be nullable.
+- *non-nullable*, as `<U extends Bar>` or `<U extends AnyValue>`. A `U`
+  is never null, and `U?` is a type like any other.
+- *nullable*, as `<V extends Bar?>` or `<V extends AnyValue?>`. A `V`
+  may be null; write `V`, not `V?`.
+
+Mixing kinds, as `<W extends Foo & Bar?>`, is an error, as is a bound
+that leads back to its own formal. A nullable formal may have several
+bounds, all nullable, as `<V extends Named? & Sized?>`.
+
+```temper
+let firstNonNull<U extends AnyValue, T extends U?>(ls: List<T>): U {
+  for (let el of ls) { if (el != null) { return el; } }
+  panic()
+}
+let eitherOr<V extends AnyValue?>(a: V, b: V): V {
+  if (a != null) { a } else { b }
+}
+console.log(firstNonNull([null, "foo"])); // U is String
+//!outputs "foo"
+console.log(eitherOr<String?>(null, "b") ?? "none");
+//!outputs "b"
+// ✅
+```
+
+What each kind allows:
+
+- A null check (`== null`, `!= null`, `??`, `?.`, `is X?`) needs a `V`
+  or a `U?`. A `U` is never null, and a `T` can't be checked.
+- A `V` known not to be null has the members of `V`'s bounds without
+  `?`, and is still a `V`.
+- A `T` may be stored, returned, passed where a `T` is wanted, compared
+  with `==` and `!=` to another `T`, and interpolated. It has no
+  methods, isn't a target of `is` or `as`, and isn't an `AnyValue` or
+  an `AnyValue?`. `T?` is an error, as is an expression that would make
+  one, such as `t ?? null`.
+- A parameter with a default can't be of type `T`.
+
+Bindings follow the kinds. A `<T>` binds any type. A `<U extends Bar>`
+binds only non-nullable types and formals. A `<V extends Bar?>` binds
+nullable types and formals; an inferred non-nullable type is made
+nullable (`eitherOr("a", "b")` binds `String?`), and a written one is
+an error. In `<T, W extends T>`, `W` must be nullable where `T` is.
+`null` alone binds no formal: `id(null)` for `let id<T>(x: T): T` is
+an error asking for `id<String?>(null)`.
+
+`AnyValue` isn't nullable, so a nullable type doesn't fit a bound of
+`AnyValue`. Core's and std's formals that may bind nullable types, such
+as `Mapper`'s result, `Generator`'s `YIELD`, and `Promise`'s result,
+are agnostic.
+
+Every backend translates these flat: a `V` is the target's option of
+`V`'s non-null part, as `Option<V>` in Rust, and generic code never
+wraps a value in a second option.
+
 ## Type Relationships
 
 > [!NOTE]

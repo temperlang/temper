@@ -19,7 +19,7 @@ names' results are values.
 *Mapper* makes a value from an item, as [snippet/type/Listed]'s *map*
 does from each element.
 
-    @fun export interface Mapper<T, R extends AnyValue>(item: T): R;
+    @fun export interface Mapper<T, R>(item: T): R;
 
 ## Predicate
 
@@ -40,7 +40,7 @@ zero if they're equal, and greater than zero if *right* comes first.
 *Accumulator* combines what's accumulated so far with an item, as
 [snippet/type/Listed]'s *reduceFrom* does with each element.
 
-    @fun export interface Accumulator<A extends AnyValue, T>(accumulated: A, item: T): A;
+    @fun export interface Accumulator<A, T>(accumulated: A, item: T): A;
 
 ## Consumer
 
@@ -54,14 +54,14 @@ zero if they're equal, and greater than zero if *right* comes first.
 *Supplier* makes a value when asked, as a message that's built only when
 needed.
 
-    @fun export interface Supplier<T extends AnyValue>(): T;
+    @fun export interface Supplier<T>(): T;
 
 ## EntryMapper
 
 *EntryMapper* makes a value from a map's key and value, as
 [snippet/type/Map]'s *toListWith* does from each entry.
 
-    @fun export interface EntryMapper<K, V, R extends AnyValue>(key: K, value: V): R;
+    @fun export interface EntryMapper<K, V, R>(key: K, value: V): R;
 
 ## EntryConsumer
 

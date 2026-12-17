@@ -243,8 +243,9 @@ The `as` operator allows safe type-casting.
   with `Type` then the result is `x`,
 - otherwise [`bubble()`](#bubble).
 
-For `x: T?`, `x as T` always means "not null", even where a generic call
-gives `T` a nullable type: in `f<Int?>(null)`, it bubbles.
+For `x: U?`, of a non-nullable type formal `U`, `x as U` means "not
+null". A `U` is never nullable, and an agnostic `T` can't be a target of
+`is` or `as` ([nullable type formals](types.md#nullable-type-formals)).
 
 ```temper
 sealed interface I {
@@ -441,6 +442,8 @@ When the `&` operator is applied to types instead of numbers, it constructs
 an intersection type bound.
 
 An intersection type bound specifies that the bounded type is a sub-type of each of its members.
+Its members must all be nullable or all not, as `Foo? & Bar?`
+([nullable type formals](types.md#nullable-type-formals)).
 So a value of a type that `extends I & J` declares a type can be assigned to a type `I` **and** can be assigned a declaration with type `J`.
 See also [snippet/type/relationships](types.md#type-relationships).
 
@@ -2444,7 +2447,9 @@ Core's generic helpers for lists and maps are instance extensions, as
 an interface's methods, which implementations may override, can't be
 generic: `ls.map(f)` calls core's `listedMap`, and `ls.map<String>(f)`
 gives `map`'s own type parameter. So are `reduceFrom`,
-`reduceFromIndex`, `toListWith`, and `toListBuilderWith`. For now,
+`reduceFromIndex`, `toListWith`, and `toListBuilderWith`. Their type
+parameters are agnostic, so `ls.map(f)` may make a list of a nullable
+type. For now,
 these are called only method-style, given only their own type
 arguments.
 

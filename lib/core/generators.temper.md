@@ -9,7 +9,7 @@ for values that may not be known yet, as `async` and `await` use them.
 
     @partialImu
     @connected
-    export sealed interface GeneratorResult<YIELD extends AnyValue> {}
+    export sealed interface GeneratorResult<YIELD> {}
 
 ## Generator
 
@@ -29,7 +29,7 @@ We avoid the term "coroutine" because many programmers associate it
 narrowly with a kind of parallelism.
 
     @connected
-    export interface Generator<YIELD extends AnyValue> {
+    export interface Generator<YIELD> {
       /**
        * Starts/resumes the computation and runs until it pauses or completes.
        *
@@ -76,7 +76,7 @@ narrowly with a kind of parallelism.
 when computing the next result.
 
     @connected
-    export interface SafeGenerator<YIELD extends AnyValue> extends Generator<YIELD> {
+    export interface SafeGenerator<YIELD> extends Generator<YIELD> {
       /**
        * Starts/resumes the computation and runs until it pauses or completes.
        *
@@ -106,7 +106,7 @@ when computing the next result.
 
     @partialImu
     @connected
-    export class ValueResult<YIELD extends AnyValue> extends GeneratorResult<YIELD> {
+    export class ValueResult<YIELD> extends GeneratorResult<YIELD> {
       public value: YIELD;
       @connected
       public constructor(value: YIELD): Void {
@@ -121,7 +121,7 @@ when computing the next result.
 
     @imu
     @connected
-    export class DoneResult<YIELD extends AnyValue> extends GeneratorResult<YIELD> {
+    export class DoneResult<YIELD> extends GeneratorResult<YIELD> {
       private constructor();
     }
 
@@ -129,18 +129,18 @@ when computing the next result.
 the only way to make one.
 
     @connected
-    export let doneResult<YIELD extends AnyValue>(): DoneResult<YIELD> { new DoneResult<YIELD>() }
+    export let doneResult<YIELD>(): DoneResult<YIELD> { new DoneResult<YIELD>() }
 
 ## GeneratorFnWrapper
 
 *GeneratorStep* is what a *GeneratorFnWrapper* calls for each result:
 its generator's body, run to its next pause, which may bubble.
 
-    @fun interface GeneratorStep<YIELD extends AnyValue>(): GeneratorResult<YIELD> throws Bubble;
+    @fun interface GeneratorStep<YIELD>(): GeneratorResult<YIELD> throws Bubble;
 
 *GeneratorFnWrapper* wraps a [snippet/type/GeneratorFn] as a [snippet/type/Generator].
 
-    class GeneratorFnWrapper<YIELD extends AnyValue>
+    class GeneratorFnWrapper<YIELD>
         extends Generator<YIELD> {
       private let generatorFn: GeneratorStep<YIELD>;
       private var _done: Boolean = false;
@@ -174,7 +174,7 @@ its generator's body, run to its next pause, which may bubble.
 
 *SafeGeneratorFnWrapper* is like *GeneratorFnWrapper* but wraps as a [snippet/type/SafeGenerator].
 
-    class SafeGeneratorFnWrapper<YIELD extends AnyValue>
+    class SafeGeneratorFnWrapper<YIELD>
         extends SafeGenerator<YIELD> {
       private let generatorFn: Supplier<GeneratorResult<YIELD>>;
       private var _done: Boolean = false;
@@ -213,7 +213,7 @@ value is available or what it is.
 Use [builtin/await] to get at the value asynchronously.
 
     @connected
-    export class Promise<R extends AnyValue> {
+    export class Promise<R> {
       private constructor();
     }
 
@@ -230,7 +230,7 @@ provided resolution instead of that provided by the owner of the promise
 builder.
 
     @connected
-    export class PromiseBuilder<R extends AnyValue> {
+    export class PromiseBuilder<R> {
       @connected
       public get promise(): Promise<R>;
       @connected

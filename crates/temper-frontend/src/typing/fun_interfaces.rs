@@ -164,7 +164,8 @@ impl Settle {
             return Ok(erased);
         };
         if !forced {
-            self.typing.type_args.insert(node, actuals.clone());
+            let args = self.typing.types.unoptioned(&r.formals, &actuals);
+            self.typing.type_args.insert(node, args);
         }
         let types = &mut self.typing.types;
         if !actuals.iter().all(|&a| types.is_known(a)) {

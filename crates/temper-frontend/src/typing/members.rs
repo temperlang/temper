@@ -20,7 +20,7 @@ use crate::library::{Level, Message};
 use crate::scope::{ScopeKind, SymbolId, SymbolKind};
 use crate::settle::{Fact, Settle};
 use crate::types::{
-    ANY_VALUE, ClassInfo, Param, TypeData, TypeId, Types, UNKNOWN, builtin_supertype,
+    ANY_VALUE, ClassInfo, Kind, Param, TypeData, TypeId, Types, UNKNOWN, builtin_supertype,
 };
 use temper_syntax::names::NameId;
 use temper_syntax::tree::{NodeId, NodeKind};
@@ -711,7 +711,9 @@ impl Settle {
                     .map(|p| {
                         let name = self.lib.names.intern(p);
                         let symbol = self.scopes.unnamed_type_param(name);
-                        self.typing.types.set_bound(symbol, ANY_VALUE);
+                        // Agnostic, as core's generic extensions' are.
+                        self.typing.types.set_bound(symbol, UNKNOWN);
+                        self.typing.types.set_kind(symbol, Kind::Agnostic);
                         symbol
                     })
                     .collect();
@@ -827,6 +829,12 @@ impl Settle {
         let own: Vec<TypeId> = formals.iter().map(|&f| types.param(f)).collect();
         for (&formal, bound) in formals.iter().zip(&class.type_param_bounds) {
             let bound = core_type(types, bound, &own, &[]);
+            let kind = types.bound_kind(bound).unwrap_or(Kind::Agnostic);
+            let bound = match *types.get(bound) {
+                TypeData::Nullable(inner) => inner,
+                _ => bound,
+            };
+            types.set_kind(formal, kind);
             types.set_bound(formal, bound);
         }
         self.typing.core_formals.insert(key, formals.clone());
@@ -940,13 +948,21 @@ impl Settle {
             }
         }
         let t = self.expr_type(object, forced)?;
-        let Some(receiver) = self.receiver(t) else {
-            return Ok(None);
-        };
-        Ok(
-            (self.member_named(receiver.class, name, false, callee))
-                .map(|m| (m, receiver, Some(t))),
-        )
+        // A type parameter's value has the members of each of its bounds
+        // (`nullable-bounds`).
+        let mut seen = vec![t];
+        if let TypeData::Param(p) = *self.typing.types.get(t) {
+            seen.extend_from_slice(self.typing.types.more_bounds(p));
+        }
+        for t in seen {
+            let Some(receiver) = self.receiver(t) else {
+                continue;
+            };
+            if let Some(m) = self.member_named(receiver.class, name, false, callee) {
+                return Ok(Some((m, receiver, Some(t))));
+            }
+        }
+        Ok(None)
     }
 
     /// The type of the member a bare name in a class means.

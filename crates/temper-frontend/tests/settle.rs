@@ -110,12 +110,15 @@ fn cases_with_std_settle_as_expected() {
 /// Cases that settle without errors but whose tmpl the validator rejects,
 /// each a gap still open: a local assigned on every path but not a `var`
 /// in tmpl (R6), a bodiless `@connected` function's optional parameter
-/// (T1), and an `await` in an async block whose function can't bubble
-/// (F4).
-const KNOWN_TMPL_PROBLEMS: [&str; 3] = [
+/// (T1), an `await` in an async block whose function can't bubble (F4),
+/// and a narrowed value of a nullable formal bounded by another formal,
+/// whose bound tmpl doesn't get yet (T3, RFC 684's `flat-translation`).
+const KNOWN_TMPL_PROBLEMS: [&str; 5] = [
     "locals assigned on every path, as Kotlin Temper's UseBeforeInit accepts them",
     "a bodiless connected function runs only if the interpreter has it",
     "async blocks run after the top level, in order",
+    "a narrowed V has the members of each bound",
+    "narrowing follows a bound that's a formal",
 ];
 
 /// What tmpl's translation stops at where typing left a type or a call

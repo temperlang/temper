@@ -68,6 +68,108 @@ pub struct Diagnostic {
     pub span: Span,
 }
 
+/// An error about type formals' kinds, as RFC 684 (flat options) gives
+/// them: each names the formal as written, and says how to fix it.
+#[derive(Clone, Debug, PartialEq)]
+pub enum KindMessage {
+    /// `pick-a-lane`: the formal, the kinds its bounds mix, as "nullable
+    /// and non-nullable", and every bound made nullable, where that fixes
+    /// it.
+    PickALane(String, String, Option<String>),
+    /// `no-cyclic-bounds`: the formal.
+    CyclicBound(String),
+    /// `agnostic-no-question`: the agnostic formal written or made `T?`.
+    AgnosticQuestion(String),
+    /// `nullable-no-question`: the nullable formal written `V?`.
+    NullableQuestion(String),
+    /// `null-checks` on an agnostic formal's value.
+    AgnosticNullCheck(String),
+    /// `null-checks` on a non-nullable formal's value.
+    NeverNull(String),
+    /// `non-nullable-bindings` of a nullable type: the formal with its
+    /// bounds, the type, as `Foo?`, its non-null part, and the formal with
+    /// its bounds made nullable.
+    NonNullableBinding(String, String, String, String),
+    /// `non-nullable-bindings` of a formal that may be or is nullable:
+    /// the formal with its bounds, the formal it would bind, whether that
+    /// one is nullable (or else agnostic), and it with the bounds to
+    /// declare.
+    NonNullableBindsFormal(String, String, bool, String),
+    /// `nullable-bindings`, written: the formal with its bounds, and the
+    /// type to write.
+    WriteNullable(String, String),
+    /// `nullable-bindings`: the formal with its bounds, the agnostic
+    /// formal it would bind, and that formal's bounds to declare.
+    NullableBindsAgnostic(String, String, String),
+    /// `bounds-on-formals`, written: the formal, the formal it extends,
+    /// what that binds, and the type to write.
+    BoundOnFormal(String, String, String, String),
+    /// `agnostic-values`: the agnostic formal, and the type it's used as.
+    AgnosticAs(String, String),
+    /// `agnostic-values`: `is` or `as` on an agnostic formal's value.
+    AgnosticIsAs(String),
+    /// `no-implicit-bound`: the formal only null would bind, and the call
+    /// with it given, as `id<String?>(null)`.
+    NullAlone(String, String),
+    /// `parameter-defaults`: the agnostic parameter's type.
+    AgnosticDefault(String),
+}
+
+impl KindMessage {
+    pub fn text(&self) -> String {
+        use KindMessage::*;
+        let both = |t: &str| format!("declare <{t} extends AnyValue> or <{t} extends AnyValue?>");
+        match self {
+            PickALane(t, mixed, Some(fix)) => format!(
+                "{t} mixes {mixed} bounds; pick a lane: make every bound nullable, as {fix}, or none"
+            ),
+            PickALane(t, mixed, None) => format!("{t} mixes {mixed} bounds; pick a lane"),
+            CyclicBound(t) => format!(
+                "{t}'s bound leads back to {t}; bound it by a type that isn't one of these formals"
+            ),
+            AgnosticQuestion(t) => format!(
+                "{t}? isn't allowed, as {t} may itself be nullable; declare <{t} extends AnyValue> to use {t}?"
+            ),
+            NullableQuestion(v) => format!("{v} is already nullable; write {v}"),
+            AgnosticNullCheck(t) => format!(
+                "Can't check whether a {t} is null, as {t} may or may not be nullable; declare <{t} extends AnyValue?> to check"
+            ),
+            NeverNull(u) => {
+                format!("A {u} is never null; remove the check, or use {u}? where it may be")
+            }
+            NonNullableBinding(formal, actual, inner, declare) => format!(
+                "<{formal}> is non-nullable and can't bind {actual}; pass a {inner}, or declare <{declare}>"
+            ),
+            NonNullableBindsFormal(formal, w, nullable, declare) => {
+                let which = if *nullable { "is" } else { "may be" };
+                format!(
+                    "<{formal}> is non-nullable and can't bind {w}, which {which} nullable; declare <{declare}>"
+                )
+            }
+            WriteNullable(formal, t) => format!("<{formal}> is nullable; write {t}"),
+            NullableBindsAgnostic(formal, w, declare) => format!(
+                "<{formal}> can't bind {w}, which may or may not be nullable; declare <{declare}>"
+            ),
+            BoundOnFormal(w, t, binds, write) => format!(
+                "{w} extends {t}, which binds {binds}, so {w} must be nullable too; write {write}"
+            ),
+            AgnosticAs(t, other) => format!(
+                "A {t} can't be used as {other}, as {t} may or may not be nullable; {}",
+                both(t)
+            ),
+            AgnosticIsAs(t) => format!(
+                "Can't check a {t}'s type with is or as, as {t} may be nullable; {}",
+                both(t)
+            ),
+            NullAlone(t, call) => format!("null alone doesn't bind {t}; give it, as {call}"),
+            AgnosticDefault(t) => format!(
+                "A parameter of type {t} can't have a default, as {t} may be nullable; {}",
+                both(t)
+            ),
+        }
+    }
+}
+
 /// What a diagnostic says, named as Kotlin Temper's message templates
 /// where there's one.
 #[derive(Clone, Debug, PartialEq)]
@@ -307,6 +409,8 @@ pub enum Message {
     /// A generic call's type parameter, written with its bound, solved to
     /// a type that doesn't fit the bound.
     TypeFormalBound(String, String, String),
+    /// One of RFC 684's errors about type formals' kinds (flat options).
+    Kinds(KindMessage),
     /// A generic call whose arguments bind a type parameter two ways that
     /// joining would blur, one of a type marked `@mayDowncastTo(false)`:
     /// the type parameter and the two types. Kotlin Temper accepts it.
@@ -728,6 +832,7 @@ impl Message {
             Message::NoReferenceIdentity(None, op, instead) => format!(
                 "Temper has no `{op}` for comparing references; use `{instead}` to compare values"
             ),
+            Message::Kinds(m) => m.text(),
             Message::TypeFormalBound(formal, actual, bound) => format!(
                 "Type formal <{formal}> cannot bind to {actual} which does not fit upper bounds [{bound}]"
             ),

@@ -103,14 +103,38 @@ pub struct ClassInfo {
     pub fun_sig: Option<TypeId>,
 }
 
+/// A type formal's kind, from its bounds alone (`three-kinds`): what
+/// it may bind, and whether its values may be null.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum Kind {
+    /// `<T>`, with no bound, or bound only by agnostic formals: it binds
+    /// any type, nullable or not, so a `T` may or may not be null.
+    Agnostic,
+    /// `<V extends Bar?>`: a hidden non-nullable formal, `N extends
+    /// Bar`, used as `N?`. [`TypeData::Param`] of it is that `N`, which
+    /// only a value narrowed by a null check has; a `V` written is
+    /// `Nullable(Param(V))`, shown as `V`.
+    Nullable,
+    /// `<U extends Bar>`: it binds only non-nullable types.
+    NonNullable,
+}
+
 /// The interner.
 #[derive(Debug)]
 pub struct Types {
     data: Vec<TypeData>,
     ids: HashMap<TypeData, TypeId>,
     classes: HashMap<SymbolId, ClassInfo>,
-    /// Type parameters' bounds, [`UNKNOWN`] where not worked out.
+    /// Type parameters' bounds, the first where there are several,
+    /// [`UNKNOWN`] where not worked out or where there are none; a
+    /// nullable formal's without its `?`, as its hidden non-nullable
+    /// formal's ([`Kind::Nullable`]).
     bounds: HashMap<SymbolId, TypeId>,
+    /// The bounds after the first, where there are several, as `Bar` for
+    /// `T extends Foo & Bar`.
+    more_bounds: HashMap<SymbolId, Vec<TypeId>>,
+    /// Type parameters' kinds, agnostic where not set.
+    kinds: HashMap<SymbolId, Kind>,
 }
 
 /// Builtin generic types and the generic types they extend, with the
@@ -221,6 +245,8 @@ impl Types {
             ids: HashMap::new(),
             classes: HashMap::new(),
             bounds: HashMap::new(),
+            more_bounds: HashMap::new(),
+            kinds: HashMap::new(),
         };
         for data in [
             TypeData::Unknown,
@@ -273,10 +299,75 @@ impl Types {
         self.intern(TypeData::Param(symbol))
     }
 
-    /// Sets a type parameter's bound: `AnyValue` if it has none. It may
-    /// be another type parameter, as `T` in `<T, U extends T>`.
+    /// Sets a type parameter's bound: [`UNKNOWN`] if it has none. It may
+    /// be another type parameter, as `T` in `<T, U extends T>`. Its kind
+    /// is agnostic unless [`Types::set_kind`] says otherwise; until that
+    /// sets it, an unknown bound isn't known to be none.
     pub fn set_bound(&mut self, symbol: SymbolId, bound: TypeId) {
         self.bounds.insert(symbol, bound);
+    }
+
+    /// Sets a type parameter's bounds after its first, as `Bar` for `T
+    /// extends Foo & Bar`.
+    pub fn set_more_bounds(&mut self, symbol: SymbolId, more: Vec<TypeId>) {
+        self.more_bounds.insert(symbol, more);
+    }
+
+    /// A type parameter's bounds after its first
+    /// ([`Types::set_more_bounds`]).
+    pub fn more_bounds(&self, symbol: SymbolId) -> &[TypeId] {
+        self.more_bounds.get(&symbol).map_or(&[], |b| b)
+    }
+
+    /// Sets a type parameter's kind.
+    pub fn set_kind(&mut self, symbol: SymbolId, kind: Kind) {
+        self.kinds.insert(symbol, kind);
+    }
+
+    /// A type parameter's kind, agnostic if not set.
+    pub fn kind(&self, symbol: SymbolId) -> Kind {
+        self.kinds.get(&symbol).copied().unwrap_or(Kind::Agnostic)
+    }
+
+    /// The kind of formal a bound of type `t` makes (`three-kinds`):
+    /// nullable for `X?`, a nullable formal's value among them; agnostic
+    /// for an agnostic formal; else non-nullable. `None` if unknown.
+    pub fn bound_kind(&self, t: TypeId) -> Option<Kind> {
+        match self.get(t) {
+            TypeData::Unknown => None,
+            TypeData::Nullable(_) => Some(Kind::Nullable),
+            TypeData::Param(p) if self.kind(*p) == Kind::Agnostic => Some(Kind::Agnostic),
+            _ => Some(Kind::NonNullable),
+        }
+    }
+
+    /// Whether `t` is an agnostic formal's value, which may or may not be
+    /// null.
+    pub fn is_agnostic(&self, t: TypeId) -> bool {
+        self.bound_kind(t) == Some(Kind::Agnostic)
+    }
+
+    /// What `formals` bind as tmpl binds them (`flat-translation`):
+    /// `actuals`, but for a nullable formal, without the `?`, as its
+    /// hidden non-nullable formal binds it.
+    pub fn unoptioned(&self, formals: &[SymbolId], actuals: &[TypeId]) -> Vec<TypeId> {
+        (formals.iter().zip(actuals))
+            .map(|(&f, &a)| match (self.kind(f), self.get(a)) {
+                (Kind::Nullable, &TypeData::Nullable(inner)) => inner,
+                _ => a,
+            })
+            .collect()
+    }
+
+    /// The value of type parameter `symbol`, as its name written as a type
+    /// gives it: its [`TypeData::Param`], or for a nullable formal, that
+    /// made nullable ([`Kind::Nullable`]).
+    pub fn formal_value(&mut self, symbol: SymbolId) -> TypeId {
+        let t = self.param(symbol);
+        match self.kind(symbol) {
+            Kind::Nullable => self.nullable(t),
+            _ => t,
+        }
     }
 
     /// A type parameter's bound, if set ([`Types::set_bound`]), as
@@ -314,14 +405,32 @@ impl Types {
             return t;
         }
         match self.get(t).clone() {
+            // A nullable formal's own `Param` is its non-null part, as a
+            // value narrowed by a null check has, so it's the non-null part
+            // of what the formal binds.
             TypeData::Param(symbol) => match formals.iter().position(|&f| f == symbol) {
+                Some(i) if self.kind(symbol) == Kind::Nullable => match *self.get(actuals[i]) {
+                    TypeData::Nullable(inner) => inner,
+                    _ => actuals[i],
+                },
                 Some(i) => actuals[i],
                 None => t,
             },
-            TypeData::Nullable(inner) => {
-                let inner = self.substitute(inner, formals, actuals);
-                self.nullable(inner)
-            }
+            // A nullable formal's value is what it binds, which is
+            // nullable unless that's an error (`nullable-bindings`), as
+            // `Foo` written; then as written, so the error stays alone.
+            TypeData::Nullable(inner) => match *self.get(inner) {
+                TypeData::Param(symbol) if self.kind(symbol) == Kind::Nullable => {
+                    match formals.iter().position(|&f| f == symbol) {
+                        Some(i) => actuals[i],
+                        None => t,
+                    }
+                }
+                _ => {
+                    let inner = self.substitute(inner, formals, actuals);
+                    self.nullable(inner)
+                }
+            },
             TypeData::NeverOf(inner) => {
                 let inner = self.substitute(inner, formals, actuals);
                 self.never_of(inner)
@@ -457,6 +566,13 @@ impl Types {
                 if matches!(self.get(actual), Never) || actual == VOID || !self.is_known(actual) {
                     return;
                 }
+                // A nullable formal binds a type made nullable, as its
+                // hidden non-nullable formal binds the type
+                // (`nullable-bindings`); not an agnostic one, an error.
+                let actual = match self.kind(symbol) {
+                    Kind::Nullable if !self.is_agnostic(actual) => self.nullable(actual),
+                    _ => actual,
+                };
                 let solved = solution.actuals[i];
                 if whole {
                     solution.seen[i].push(actual);
@@ -859,13 +975,9 @@ impl Types {
     /// `wanted`, a bound naming type parameters given theirs: as a type,
     /// not a value, so `AnyValue`, though a value of it may hold any
     /// other, fits `AnyValue` alone, and `MapKey<String>` doesn't fit
-    /// `MapKey<MapKey<String>>`; but, as Kotlin Temper's check does, a
-    /// nullable type fits `AnyValue`. What isn't known fits.
+    /// `MapKey<MapKey<String>>`, and a nullable type doesn't fit
+    /// `AnyValue` (`no-implicit-bound`). What isn't known fits.
     pub fn fits_bound(&mut self, actual: TypeId, wanted: TypeId) -> bool {
-        let actual = match *self.get(actual) {
-            TypeData::Nullable(inner) if wanted == ANY_VALUE => inner,
-            _ => actual,
-        };
         if !self.is_known(wanted) {
             return true;
         }
@@ -931,10 +1043,9 @@ impl Types {
             (NeverOf(a), NeverOf(b)) => self.subtype(a, b, depth),
             (NeverOf(a), _) => self.subtype(a, t, depth),
             (_, NeverOf(_)) => Some(false),
-            // Unless its bound is nullable, `T` isn't.
-            (Nullable(_), Param(_)) if self.subtype(NULL, self.upper(t), depth) != Some(false) => {
-                None
-            }
+            // No formal's `Param` is nullable: an agnostic `T` may be
+            // non-nullable, and a nullable formal's is its non-null part.
+            (Nullable(_), Param(_)) => Some(false),
             (Nullable(_), _) => (self.is_definite(t)
                 || self.is_class_like(t)
                 || self.is_core_nominal(t)
@@ -980,15 +1091,38 @@ impl Types {
     /// [`Types::subtype`] for a type parameter `s`: a subtype of its bound
     /// only, as declared, so `U` is a `T` for `<T, U extends T>`.
     fn param_subtype(&mut self, s: TypeId, t: TypeId, depth: u32) -> Option<bool> {
-        let bound = match *self.get(s) {
-            TypeData::Param(symbol) => self.bounds.get(&symbol).copied().unwrap_or(UNKNOWN),
-            _ => UNKNOWN,
+        let (bound, kind) = match *self.get(s) {
+            TypeData::Param(symbol) => (
+                self.bounds.get(&symbol).copied().unwrap_or(UNKNOWN),
+                self.kinds.get(&symbol).copied(),
+            ),
+            _ => (UNKNOWN, None),
         };
-        match (bound, self.subtype(bound, t, depth)) {
+        // An agnostic formal with no bound is no other type: not even an
+        // `AnyValue?` (`agnostic-values`). One whose kind isn't worked out
+        // yet may be.
+        if bound == UNKNOWN && kind == Some(Kind::Agnostic) && self.is_known(t) {
+            return Some(false);
+        }
+        let first = match (bound, self.subtype(bound, t, depth)) {
             // What an `AnyValue` may hold, a `T` needn't.
             (ANY_VALUE, None) => Some(false),
             (_, known) => known,
+        };
+        // It's a subtype of each of several bounds.
+        let TypeData::Param(symbol) = *self.get(s) else {
+            return first;
+        };
+        let more = self.more_bounds(symbol).to_vec();
+        let mut found = first;
+        for b in more {
+            match self.subtype(b, t, depth) {
+                Some(true) => return Some(true),
+                None => found = found.filter(|&f| f),
+                Some(false) => {}
+            }
         }
+        found
     }
 
     /// [`Types::subtype`] for two different function types, compared part
@@ -1273,7 +1407,9 @@ impl Types {
                 let args: Vec<String> = args.iter().map(|&a| show(a)).collect();
                 format!("{}<{}>", show(*base), args.join(", "))
             }
+            // A nullable formal's value shows as written, `V`.
             TypeData::Nullable(inner) => match self.get(*inner) {
+                TypeData::Param(p) if self.kind(*p) == Kind::Nullable => show(*inner),
                 TypeData::Fn { .. } if words => format!("{}, or null", show(*inner)),
                 TypeData::Fn { .. } => format!("({})?", show(*inner)),
                 _ => format!("{}?", show(*inner)),
@@ -1531,6 +1667,16 @@ mod tests {
         // `u`'s bound isn't known.
         assert_eq!(types.is_subtype(u, INT32), None);
         assert_eq!(types.is_subtype(u, t), None);
+        // An agnostic formal with no bound is no other type
+        // (`agnostic-values`), and nothing but `Never` is one.
+        let a = types.param(SymbolId(7));
+        types.set_bound(SymbolId(7), UNKNOWN);
+        types.set_kind(SymbolId(7), Kind::Agnostic);
+        let any = types.nullable(ANY_VALUE);
+        assert_eq!(types.is_subtype(a, any), Some(false));
+        assert_eq!(types.is_subtype(a, ANY_VALUE), Some(false));
+        assert_eq!(types.is_subtype(NULL, a), Some(false));
+        assert_eq!(types.is_subtype(NEVER, a), Some(true));
         let ts = applied(&mut types, t);
         assert_eq!(types.is_subtype(ts, ints), Some(false));
         // Builtin generic types extend those core says they do.

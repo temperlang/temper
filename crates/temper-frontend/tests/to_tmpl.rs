@@ -870,12 +870,12 @@ fn generic_call_errors_still_translate() {
 ";
         let (program, errors) = translate_with_errors("generic_errors", source);
         let expected = [
-            "null where an AnyValue is wanted",
-            "null where an AnyValue is wanted",
+            "null alone doesn't bind T; give it, as id<String?>(null)",
+            "null alone doesn't bind T; give it, as id<String?>(null)",
             "null where an Int32 is wanted",
-            "null where an AnyValue is wanted",
-            "Actual arguments do not match signature: <T extends AnyValue>(Supplier<T>, Supplier<T>) -> T expected [Supplier<Dog>, Supplier<Dog>], but got [Supplier<Dog>, () -> Cat]",
-            "Actual arguments do not match signature: <T extends AnyValue>(List<T>, List<T>) -> T expected [List<Dog>, List<Dog>], but got [List<Dog>, List<Cat>]",
+            "null alone doesn't bind T; give it, as new Box<String?>(null)",
+            "Actual arguments do not match signature: <T>(Supplier<T>, Supplier<T>) -> T expected [Supplier<Dog>, Supplier<Dog>], but got [Supplier<Dog>, () -> Cat]",
+            "Actual arguments do not match signature: <T>(List<T>, List<T>) -> T expected [List<Dog>, List<Dog>], but got [List<Dog>, List<Cat>]",
             "listT is bound to both Int32 and String, which can't be told apart once joined; give listT explicitly",
             "T is bound to both List<String> and List<Int32>, which can't be told apart once joined; give T explicitly",
             "null where an AnyValue is wanted",

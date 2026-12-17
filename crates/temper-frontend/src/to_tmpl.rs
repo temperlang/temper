@@ -655,6 +655,14 @@ impl Translator<'_> {
                     }
                     _ => return self.not_yet(at, "a generic type"),
                 };
+                // A nullable formal binds its type without `?` (`flat-translation`).
+                let args = match *self.s.typing.types.get(base) {
+                    FTypeData::Class(symbol) => match self.s.typing.types.class_info(symbol) {
+                        Some(info) => (self.s.typing.types).unoptioned(&info.formals, &args),
+                        None => args,
+                    },
+                    _ => args,
+                };
                 let mut made = Vec::new();
                 for a in args {
                     made.push(self.ty(a, at)?);
@@ -1473,17 +1481,25 @@ impl Translator<'_> {
         for (d, symbol, tp) in made {
             // Not another type parameter, as `T` in `<T, U extends T>`,
             // which not every backend can say.
+            // A nullable formal's are its hidden non-nullable formal's,
+            // without `?`, as it binds a type without one, and each of
+            // several bounds is one.
             let types = &self.s.typing.types;
-            match types.bound_of(symbol) {
-                Some(b)
-                    if b != ft::ANY_VALUE
+            let all = (types.bound_of(symbol).into_iter())
+                .chain(types.more_bounds(symbol).iter().copied());
+            let usable: Vec<ft::TypeId> = all
+                .filter(|&b| {
+                    b != ft::ANY_VALUE
                         && types.is_known(b)
-                        && !matches!(types.get(b), FTypeData::Param(_)) =>
-                {
-                    let b = self.ty(b, tp)?;
-                    self.b.set_bounds(d, &[b]);
-                }
-                _ => {}
+                        && !matches!(types.get(b), FTypeData::Param(_))
+                })
+                .collect();
+            let mut bounds = Vec::with_capacity(usable.len());
+            for b in usable {
+                bounds.push(self.ty(b, tp)?);
+            }
+            if !bounds.is_empty() {
+                self.b.set_bounds(d, &bounds);
             }
         }
         Ok(())
