@@ -2,6 +2,7 @@ package callback_changes;
 
 import java.util.AbstractMap.SimpleImmutableEntry;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
@@ -20,6 +21,7 @@ import temper.core.Generator;
 import temper.core.Generator.DoneResult;
 import temper.core.Generator.Result;
 import temper.core.Generator.ValueResult;
+import temper.core.Nullable;
 
 public final class CallbackChangesGlobal {
     private CallbackChangesGlobal() {}
@@ -71,7 +73,7 @@ public final class CallbackChangesGlobal {
         return Core.listedReduceObjToInt(Core.mappedToList(m), 0, (sum, e) -> sum + e.getValue());
     }
 
-    static <T> Generator<T> generated(Supplier<Generator<T>> make) {
+    static <T extends @Nullable Object> Generator<T> generated(Supplier<Generator<T>> make) {
         return make.get();
     }
 
@@ -148,11 +150,11 @@ public final class CallbackChangesGlobal {
         console.log("filter " + show(kept) + " " + show(e));
         f = new ArrayList<>(List.<Integer>of(3, 1, 2));
         peeks = 0;
-        IntBinaryOperator fn2 = (a, z2) -> {
+        Comparator<Integer> fn2 = (a, z2) -> {
             peeks = peeks + f.size();
             return a - z2;
         };
-        Core.listSortInt(f, fn2);
+        Core.listSortInt(f, fn2::compare);
         console.log("peeking " + show(f));
         g = new ArrayList<>(List.<Integer>of(1, 2));
         IntBinaryOperator fn3 = (sum, n) -> {
@@ -321,27 +323,27 @@ public final class CallbackChangesGlobal {
         String lastStep = stepped(current);
         console.log("generator reassigning " + firstStep + " " + lastStep + " " + stepped(current));
         t = new ArrayList<>(List.<Integer>of(3, 1, 2));
-        IntBinaryOperator fn16 = (a, z2) -> {
+        Comparator<Integer> fn16 = (a, z2) -> {
             Core.listSet(t, 0, 99);
             return a - z2;
         };
-        Core.listSortInt(t, fn16);
+        Core.listSortInt(t, fn16::compare);
         u = new ArrayList<>(List.<Integer>of(3, 1, 2));
-        IntBinaryOperator fn17 = (a, z2) -> {
+        Comparator<Integer> fn17 = (a, z2) -> {
             int last = Core.listRemoveLast(u);
             u.add(last + 10);
             return a - z2;
         };
-        Core.listSortInt(u, fn17);
+        Core.listSortInt(u, fn17::compare);
         console.log("same length " + show(t) + " " + show(u));
         s = new ArrayList<>(List.<Integer>of(3, 1, 2));
-        IntBinaryOperator fn18 = (a, z2) -> {
+        Comparator<Integer> fn18 = (a, z2) -> {
             if (s.size() < 40) {
                 s.add(0);
             }
             return a - z2;
         };
-        Core.listSortInt(s, fn18);
+        Core.listSortInt(s, fn18::compare);
         console.log("sorted " + s.size());
     }
 }

@@ -2,7 +2,7 @@
 //! ([`temper_tmpl::naming::hints`]) on a small program: which operands'
 //! order shows, and what a temporary for one is called.
 
-use temper_tmpl::analysis::{Effect, Effects, calls_nothing};
+use temper_tmpl::analysis::{Effect, Effects, calls_nothing, pure_core};
 use temper_tmpl::naming::hints;
 use temper_tmpl::{Node, NodeId, Program, text};
 
@@ -72,7 +72,7 @@ fn find(p: &Program, keep: impl Fn(Node) -> bool) -> Vec<NodeId> {
 #[test]
 fn effects_of_calls_and_reads() {
     let p = program();
-    let effects = Effects::of(&p, &p.modules[0]);
+    let effects = Effects::of(&p, &p.modules[0], &pure_core(&p));
     let calls = find(&p, |n| matches!(n, Node::CallFunction { .. }));
     let name = |id: NodeId| match p.nodes.get(id) {
         Node::CallFunction { callee, .. } => p.name(callee).to_string(),

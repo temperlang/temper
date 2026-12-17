@@ -34,6 +34,7 @@
 - [Lua: `Int64` on LuaJIT and Lua 5.1](#lua-int64-on-luajit-and-lua-51)
 - [C++: `Float64.toString` as on the JVM](#c-float64tostring-as-on-the-jvm)
 - [C#: a bounded type parameter's `T?` is `T?`](#c-a-bounded-type-parameters-t-is-t)
+- [Java: nullness that null checkers read](#java-nullness-that-null-checkers-read)
 - [`temper` and its `TEMPER_*` settings](#temper-and-its-temper_-settings)
 - [Fixes on Windows](#fixes-on-windows)
 - [🚨Breaking change: `;` between statements](#breaking-change--between-statements)
@@ -228,7 +229,7 @@ as `class String`, it reaches core's through a namespace:
 
 ## 🚨Breaking change: `Void` is never a value; type arguments fit their bounds
 
-`Void` is only what a function returns, as `f(): Void` or `fn (): Void`.
+`Void` is only what a function returns, as `f(): Void`.
 A parameter, local, or field of type `Void`, a type argument like
 `List<Void>`, `Void?`, and a `Void` result where a value is wanted, as
 in `let f(): AnyValue { g() }` for `g(): Void`, are errors.
@@ -758,7 +759,7 @@ Code that relied on these going unchecked is now an error:
   error; to migrate, give the type wanted at the call, `let ys:
   List<AnyValue> = ls.map { x => x.toString() }`. Several literals'
   results join as other arguments' types do, so `fnj(fn { 1 }, fn { "s"
-  })` for `fnj<T>(a: fn (): T, b: fn (): T)` is "T is bound to both
+  })` for `fnj<T>(a: Supplier<T>, b: Supplier<T>)` is "T is bound to both
   Int32 and String, …".
 - Leading type arguments may be given with the rest inferred, as
   before: `pair<Int>(1, "s")`, `new P<Int>(1, "s")` (which Temper 0.6.0
@@ -833,6 +834,20 @@ the constraints, and a host struct implementing a Temper interface no
 longer satisfies a `T` bounded by it. A call whose type parameter only
 `null` or a left-out argument would give, as `Wrap<Tag>(null)` for
 `wrap<T extends Shown>(x: T? = null)`, names its type arguments.
+
+## Java: nullness that null checkers read
+
+Generated Java says where null goes in a way JSpecify's checkers, such
+as NullAway, read: a type parameter without bounds takes nullable
+types (`<T extends @Nullable Object>`), as the runtime's do, so
+`List<@Nullable String>` is a list of maybe-null strings, not an error;
+and a field the compiler sets after construction, before it's read, is
+`@LateInit` (`temper.core.LateInit`). Temper's own tests check its
+Java output with NullAway; `TEMPER_JAVA_NULL_CHECKS=1`, a
+[development switch](../contributing/README.md#development-switches),
+has `temper test -b java` check a library's too, given NullAway's jars
+and javac 21.0.8 or later
+([contributing](../contributing/README.md#java-nullness)).
 
 ## `temper` and its `TEMPER_*` settings
 

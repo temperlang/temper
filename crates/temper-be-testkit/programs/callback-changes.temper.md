@@ -159,7 +159,7 @@ A generator's step that reassigns the variable holding it ends the
 generator it belongs to, not the variable's new one (C++ once marked
 the new one done):
 
-    let generated<T>(make: fn (): SafeGenerator<T>): SafeGenerator<T> { make() }
+    let generated<T>(make: Supplier<SafeGenerator<T>>): SafeGenerator<T> { make() }
     let fresh(): SafeGenerator<String> {
       generated { (): GeneratorResult<String> extends GeneratorFn =>
         for (var i = 0; i < 1; i += 1) {

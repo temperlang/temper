@@ -13,6 +13,7 @@ internal class Hub<T>
         this.handlers = new List<Action<T>>();
     }
 
+    /// <param name="handler"><c>void Handler&lt;T&gt;(T item)</c></param>
     public void OnAction(Action<T> handler)
     {
         this.handlers.Add(handler);

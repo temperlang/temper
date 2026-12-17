@@ -342,7 +342,7 @@ namespace TemperLang.Core
         /// the process, as <c>panic()</c> does, rather than losing what it
         /// added.
         /// </summary>
-        public static void Sort<T>(this IList<T> list, Func<T, T, int> compare)
+        public static void Sort<T>(this IList<T> list, Comparison<T> compare)
         {
             // TODO Implement stable in place sorting on IList<T>.
             // For now, this is still stable, but unhappily, it allocates.
@@ -360,7 +360,7 @@ namespace TemperLang.Core
 
         public static IReadOnlyList<T> Sorted<T>(
             this IList<T> list,
-            Func<T, T, int> compare
+            Comparison<T> compare
         )
         {
             return list.AsReadOnly().Sorted(compare);
@@ -368,7 +368,7 @@ namespace TemperLang.Core
 
         public static IReadOnlyList<T> Sorted<T>(
             this List<T> list,
-            Func<T, T, int> compare
+            Comparison<T> compare
         )
         {
             return ((IReadOnlyList<T>)list).Sorted(compare);
@@ -376,7 +376,7 @@ namespace TemperLang.Core
 
         public static IReadOnlyList<T> Sorted<T>(
             this IReadOnlyList<T> list,
-            Func<T, T, int> compare
+            Comparison<T> compare
         )
         {
             return list.OrderBy(it => it, compare.ToComparer()).ToList();
@@ -422,9 +422,9 @@ namespace TemperLang.Core
             return result;
         }
 
-        internal static IComparer<T> ToComparer<T>(this Func<T, T, int> compare)
+        internal static IComparer<T> ToComparer<T>(this Comparison<T> compare)
         {
-            return Comparer<T>.Create(new Comparison<T>(compare));
+            return Comparer<T>.Create(compare);
         }
 
         /// <summary>

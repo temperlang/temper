@@ -5,6 +5,7 @@ from modules.core import (
     share as _share,
 )
 from modules.helpers import (
+    applied as _applied,
     base as _base_,
     bump as _bump,
     int_doubled as _int_doubled,
@@ -18,7 +19,7 @@ from temper_core import (
     int_add as _int_add,
 )
 
-__all__ = ('sum_',)
+__all__ = ('sum_', 'ruled')
 
 
 class _Engine:
@@ -37,6 +38,12 @@ def sum_(n: int, /) -> int:
     return _int_add(_int_add(_twice(n), _base_), _base)
 
 
+def ruled(n: int, /) -> int:
+    def rule(x: int, /) -> int:
+        return _int_add(x, 3)
+    return _applied(rule, n)
+
+
 _console: _LoggingConsole = _LoggingConsole(__name__)
 _calls: int = _m_modules_helpers.calls
 _base: int = 1
@@ -48,6 +55,7 @@ _bump()
 _bump()
 _console.log(f'calls {_calls}')
 _console.log(f'calls now {_bump()}')
+_console.log(f'ruled {ruled(4)}')
 _half: _Ratio = _Ratio(1, 2)
 _t_1 = _boolean_to_string(_half == _Ratio(2, 4))
 _t_0 = _boolean_to_string(False if (_left := _ratio_of(3, 6)) is None else _left == _half)

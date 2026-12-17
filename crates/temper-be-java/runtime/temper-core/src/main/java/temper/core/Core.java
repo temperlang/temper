@@ -82,10 +82,10 @@ public final class Core {
     /**
      * @param klass the class literal to cast to
      * @param value the value to cast
-     * @return the value cast to the new type
+     * @return the value cast to the new type, null if it's null
      * @param <T> the governing type
      */
-    public static <T> T cast(Class<? extends T> klass, Object value) {
+    public static <T extends @Nullable Object> @Nullable T cast(Class<? extends T> klass, @Nullable Object value) {
         // TODO Inline?
         return klass.cast(value);
     }
@@ -94,10 +94,10 @@ public final class Core {
      * Casts but throws [{@link NullPointerException}] if value is null.
      * @param klass the class literal to cast to
      * @param value the value to cast
-     * @return the value cast to the new type
+     * @return the value cast to the new type, never null
      * @param <T> the governing type
      */
-    public static <T> T castToNonNull(Class<? extends T> klass, Object value) {
+    public static <T extends @Nullable Object> @NonNull T castToNonNull(Class<? extends T> klass, @Nullable Object value) {
         if (value == null) {
             throw new NullPointerException();
         }
@@ -298,12 +298,12 @@ public final class Core {
      * </p>
      * @param <T> an arbitrary type; allows this expression to effectively return bottom
      */
-    public static <T> T throwBubble() {
+    public static <T extends @Nullable Object> T throwBubble() {
         throw bubble();
     }
 
     /** Convenience for throwing assertion errors as an expression.  */
-    public static <T> T throwAssertionError(String message) { throw new AssertionError(message); }
+    public static <T extends @Nullable Object> T throwAssertionError(@Nullable String message) { throw new AssertionError(message); }
 
     private static final Pattern floatExponent = Pattern.compile("E([+-]?)");
 
@@ -322,7 +322,7 @@ public final class Core {
      * @param relTol the tolerance relative to the max of x and y
      * @return whether the values are within tolerances
      */
-    public static boolean float64Near(double x, double y, Double relTol) {
+    public static boolean float64Near(double x, double y, @Nullable Double relTol) {
         return float64Near(x, y, relTol, null);
     }
 
@@ -333,7 +333,12 @@ public final class Core {
      * @param absTol the absolute tolerance allowed if outside relTol
      * @return whether the values are within tolerances
      */
-    public static boolean float64Near(double x, double y, Double relTol, Double absTol) {
+    public static boolean float64Near(
+        double x,
+        double y,
+        @Nullable Double relTol,
+        @Nullable Double absTol
+    ) {
         double rel = relTol == null ? 1e-9 : relTol;
         double abs = absTol == null ? 0.0 : absTol;
         // Equal by Temper's `==`, so NaN is near NaN, or finite and within
@@ -702,7 +707,7 @@ public final class Core {
      * @return an empty immutable list.
      * @param <E> the element type
      */
-    public static <E> List<E> listOf() {
+    public static <E extends @Nullable Object> List<E> listOf() {
         return emptyList();
     }
 
@@ -711,7 +716,7 @@ public final class Core {
      * @return a singleton immutable list
      * @param <E> the element type
      */
-    public static <E> List<E> listOf(E elem) {
+    public static <E extends @Nullable Object> List<E> listOf(E elem) {
         return singletonList(elem);
     }
 
@@ -721,7 +726,7 @@ public final class Core {
      * @param <E> the element type
      */
     @SafeVarargs
-    public static <E> List<E> listOf(E ... elem) {
+    public static <E extends @Nullable Object> List<E> listOf(E ... elem) {
         return listCopyOfTrusted(Arrays.asList(elem));
     }
 
@@ -732,7 +737,7 @@ public final class Core {
      * @param <E> the element type
      */
     @SafeVarargs
-    public static <E> List<E> listOfParts(List<? extends E> ... parts) {
+    public static <E extends @Nullable Object> List<E> listOfParts(List<? extends E> ... parts) {
         ArrayList<E> all = new ArrayList<>();
         for (List<? extends E> part : parts) {
             all.addAll(part);
@@ -745,7 +750,7 @@ public final class Core {
      * @return an immutable list
      * @param <E> the element type
      */
-    public static <E> List<E> listCopyOf(Collection<E> elems) {
+    public static <E extends @Nullable Object> List<E> listCopyOf(Collection<E> elems) {
         return listCopyOfTrusted(new ArrayList<>(elems));
     }
 
@@ -754,7 +759,7 @@ public final class Core {
      * @return an immutable list
      * @param <E> the element type
      */
-    private static <E> List<E> listCopyOfTrusted(List<E> elems) {
+    private static <E extends @Nullable Object> List<E> listCopyOfTrusted(List<E> elems) {
         switch(elems.size()) {
             case 0:
                 return emptyList();
@@ -770,7 +775,7 @@ public final class Core {
      * @param elem the element to add
      * @param <E> the element type
      */
-    public static <E> void listAdd(List<E> target, E elem) {
+    public static <E extends @Nullable Object> void listAdd(List<E> target, E elem) {
         target.add(elem);
     }
 
@@ -780,7 +785,7 @@ public final class Core {
      * @param at where to insert the element
      * @param <E> the element type
      */
-    public static <E> void listAdd(List<E> target, E elem, int at) {
+    public static <E extends @Nullable Object> void listAdd(List<E> target, E elem, int at) {
         if (at < 0 || at > target.size()) {
             throw indexOutOfBounds(at, target.size());
         }
@@ -792,7 +797,7 @@ public final class Core {
      * @param source the source of the elements to add
      * @param <E> the element type
      */
-    public static <E> void listAddAll(List<E> target, Collection<? extends E> source) {
+    public static <E extends @Nullable Object> void listAddAll(List<E> target, Collection<? extends E> source) {
         target.addAll(source);
     }
 
@@ -802,7 +807,7 @@ public final class Core {
      * @param at where to insert the elements
      * @param <E> the element type
      */
-    public static <E> void listAddAll(List<E> target, Collection<? extends E> source, int at) {
+    public static <E extends @Nullable Object> void listAddAll(List<E> target, Collection<? extends E> source, int at) {
         if (at < 0 || at > target.size()) {
             throw indexOutOfBounds(at, target.size());
         }
@@ -814,7 +819,7 @@ public final class Core {
      * @return the removed element
      * @param <E> the element type
      */
-    public static <E> E listRemoveLast(List<E> target) {
+    public static <E extends @Nullable Object> E listRemoveLast(List<E> target) {
         if (target.isEmpty()) {
             throw indexOutOfBounds(-1, 0);
         }
@@ -829,7 +834,7 @@ public final class Core {
      * @param elem the new element
      * @param <E> the element type
      */
-    public static <E> void listSet(List<E> target, int index, E elem) {
+    public static <E extends @Nullable Object> void listSet(List<E> target, int index, E elem) {
         if (index < 0 || index >= target.size()) {
             throw indexOutOfBounds(index, target.size());
         }
@@ -860,7 +865,7 @@ public final class Core {
      * @param target a ListBuilder instance
      * @param <E> the element type
      */
-    public static <E> void listSort(List<E> target, ToIntBiFunction<E, E> compare) {
+    public static <E extends @Nullable Object> void listSort(List<E> target, ToIntBiFunction<E, E> compare) {
         List<E> items = new ArrayList<>(target);
         items.sort((a, b) -> compare.applyAsInt(a, b));
         replaceSorted(target, items);
@@ -877,7 +882,7 @@ public final class Core {
         replaceSorted(target, items);
     }
 
-    private static <E> void replaceSorted(List<E> target, List<E> sorted) {
+    private static <E extends @Nullable Object> void replaceSorted(List<E> target, List<E> sorted) {
         if (target.size() != sorted.size()) {
             throw new AssertionError("ListBuilder changed length during sort");
         }
@@ -891,7 +896,7 @@ public final class Core {
      * @return the sorted list
      * @param <E> the element type
      */
-    public static <E> List<E> listSorted(List<E> target, ToIntBiFunction<E, E> compare) {
+    public static <E extends @Nullable Object> List<E> listSorted(List<E> target, ToIntBiFunction<E, E> compare) {
         List<E> result = new ArrayList<>(target);
         listSort(result, compare);
         return listCopyOfTrusted(result);
@@ -912,7 +917,7 @@ public final class Core {
      * @return the removed list
      * @param <E> the element type
      */
-    public static <E> List<E> listSplice(List<E> target) {
+    public static <E extends @Nullable Object> List<E> listSplice(List<E> target) {
         return listSplice(target, null, null, null);
     }
 
@@ -922,7 +927,7 @@ public final class Core {
      * @return the removed list
      * @param <E> the element type
      */
-    public static <E> List<E> listSplice(List<E> target, Integer index) {
+    public static <E extends @Nullable Object> List<E> listSplice(List<E> target, @Nullable Integer index) {
         return listSplice(target, index, null, null);
     }
 
@@ -933,7 +938,11 @@ public final class Core {
      * @return the removed list
      * @param <E> the element type
      */
-    public static <E> List<E> listSplice(List<E> target, Integer index, Integer removeCount) {
+    public static <E extends @Nullable Object> List<E> listSplice(
+        List<E> target,
+        @Nullable Integer index,
+        @Nullable Integer removeCount
+    ) {
         return listSplice(target, index, removeCount, null);
     }
 
@@ -945,7 +954,12 @@ public final class Core {
      * @return the removed elements as an immutable list
      * @param <E> the element type
      */
-    public static <E> List<E> listSplice(List<E> target, Integer index, Integer removeCount, List<E> newElems) {
+    public static <E extends @Nullable Object> List<E> listSplice(
+        List<E> target,
+        @Nullable Integer index,
+        @Nullable Integer removeCount,
+        @Nullable List<E> newElems
+    ) {
         int size = target.size();
         int sliceStart = index != null ? clamp(index, 0, size) : 0;
         int removeClamped = removeCount != null ? clamp(removeCount, 0, size) : size;
@@ -969,7 +983,7 @@ public final class Core {
      * @return the filtered list
      * @param <E> the element type
      */
-    public static <E> List<E> listFilterObj(List<E> source, Predicate<E> predicate) {
+    public static <E extends @Nullable Object> List<E> listFilterObj(List<E> source, Predicate<E> predicate) {
         ArrayList<E> result = new ArrayList<>(source.size());
         for (E elem : walk(source)) {
             if (predicate.test(elem)) {
@@ -1041,7 +1055,7 @@ public final class Core {
      * @return the element, panicking out of bounds
      * @param <E> the element type
      */
-    public static <E> E listGet(List<E> source, int index) {
+    public static <E extends @Nullable Object> E listGet(List<E> source, int index) {
         if (index < 0 || index >= source.size()) {
             throw indexOutOfBounds(index, source.size());
         }
@@ -1055,7 +1069,7 @@ public final class Core {
      * @return the element or defaultValue
      * @param <E> the element type
      */
-    public static <E> E listGetOr(List<E> source, int index, E defaultValue) {
+    public static <E extends @Nullable Object> E listGetOr(List<E> source, int index, E defaultValue) {
         if (index < 0 || index >= source.size()) {
             return defaultValue;
         }
@@ -1071,7 +1085,7 @@ public final class Core {
      * @return the combined string
      * @param <E> the source element type
      */
-    public static <E> String listJoinObj(List<E> source, String delimiter, Function<E, String> function) {
+    public static <E extends @Nullable Object> String listJoinObj(List<E> source, String delimiter, Function<E, String> function) {
         StringBuilder sb = new StringBuilder();
         String before = "";
         for (E elem : walk(source)) {
@@ -1148,7 +1162,7 @@ public final class Core {
      * @param <E> the source element type
      * @param <F> the result element type
      */
-    public static <E, F> List<F> listMapObjToObj(List<E> source, Function<E, F> function) {
+    public static <E extends @Nullable Object, F extends @Nullable Object> List<F> listMapObjToObj(List<E> source, Function<E, F> function) {
         List<F> result = new ArrayList<>(source.size());
         for (E elem : walk(source)) {
             result.add(function.apply(elem));
@@ -1164,7 +1178,7 @@ public final class Core {
      * @return the remapped list, with the same length
      * @param <F> the result element type
      */
-    public static <F> List<F> listMapIntToObj(List<Integer> source, IntFunction<F> function) {
+    public static <F extends @Nullable Object> List<F> listMapIntToObj(List<Integer> source, IntFunction<F> function) {
         List<F> result = new ArrayList<>(source.size());
         for (int elem : walk(source)) {
             result.add(function.apply(elem));
@@ -1180,7 +1194,7 @@ public final class Core {
      * @return the remapped list, with the same length
      * @param <F> the result element type
      */
-    public static <F> List<F> listMapDoubleToObj(List<Double> source, DoubleFunction<F> function) {
+    public static <F extends @Nullable Object> List<F> listMapDoubleToObj(List<Double> source, DoubleFunction<F> function) {
         List<F> result = new ArrayList<>(source.size());
         for (double elem : walk(source)) {
             result.add(function.apply(elem));
@@ -1196,7 +1210,7 @@ public final class Core {
      * @return the remapped list, with the same length
      * @param <E> the source element type
      */
-    public static <E> List<Boolean> listMapObjToBool(List<E> source, Predicate<E> function) {
+    public static <E extends @Nullable Object> List<Boolean> listMapObjToBool(List<E> source, Predicate<E> function) {
         List<Boolean> result = new ArrayList<>(source.size());
         for (E elem : walk(source)) {
             result.add(function.test(elem));
@@ -1242,7 +1256,7 @@ public final class Core {
      * @param <E> the source element type
      */
 
-    public static <E> List<Integer> listMapObjToInt(List<E> source, ToIntFunction<E> function) {
+    public static <E extends @Nullable Object> List<Integer> listMapObjToInt(List<E> source, ToIntFunction<E> function) {
         List<Integer> result = new ArrayList<>(source.size());
         for (E elem : walk(source)) {
             result.add(function.applyAsInt(elem));
@@ -1286,7 +1300,7 @@ public final class Core {
      * @return the remapped list, with the same length
      * @param <E> the source element type
      */
-    public static <E> List<Double> listMapObjToDouble(List<E> source, ToDoubleFunction<E> function) {
+    public static <E extends @Nullable Object> List<Double> listMapObjToDouble(List<E> source, ToDoubleFunction<E> function) {
         List<Double> result = new ArrayList<>(source.size());
         for (E elem : walk(source)) {
             result.add(function.applyAsDouble(elem));
@@ -1338,7 +1352,7 @@ public final class Core {
      * @return its items, for a walk
      * @param <E> the element type
      */
-    static <E> Iterable<E> walk(List<E> list) {
+    static <E extends @Nullable Object> Iterable<E> walk(List<E> list) {
         if (!(list instanceof RandomAccess)) {
             return list;
         }
@@ -1373,7 +1387,7 @@ public final class Core {
      * @return a view of the items from there
      * @param <E> the element type
      */
-    public static <E> List<E> listFrom(List<E> list, int index) {
+    public static <E extends @Nullable Object> List<E> listFrom(List<E> list, int index) {
         if (index < 0 || !(list instanceof RandomAccess)) {
             return list.subList(Math.min(index, list.size()), list.size());
         }
@@ -1381,7 +1395,7 @@ public final class Core {
     }
 
     /** {@link #listFrom(List, int)}'s view of a {@code RandomAccess} list. */
-    private static final class ListFrom<E> extends AbstractList<E> implements RandomAccess {
+    private static final class ListFrom<E extends @Nullable Object> extends AbstractList<E> implements RandomAccess {
         private final List<E> list;
         private final int from;
 
@@ -1444,12 +1458,12 @@ public final class Core {
     }
 
     /** <p>Implements {@code core.type Listed.reduce()}.</p> */
-    public static <R> R listedReduceObj(List<R> source, BinaryOperator<R> reducer) {
+    public static <R extends @Nullable Object> R listedReduceObj(List<R> source, BinaryOperator<R> reducer) {
         return listedReduceObjToObj(listFrom(source, 1), listGet(source, 0), reducer);
     }
 
     /** <p>Implements {@code core.type Listed.reduceFrom()}.</p> */
-    public static <R> R listedReduceObjToObj(List<R> source, R initial, BinaryOperator<R> reducer) {
+    public static <R extends @Nullable Object> R listedReduceObjToObj(List<R> source, R initial, BinaryOperator<R> reducer) {
         R result = initial;
         for (R item : walk(source)) {
             result = reducer.apply(result, item);
@@ -1483,12 +1497,12 @@ public final class Core {
         return result;
     }
 
-    public interface BoolToObjReducer<R> {
+    public interface BoolToObjReducer<R extends @Nullable Object> {
         R apply(R reduction, boolean element);
     }
 
     /** <p>Implements {@code core.type Listed.reduceFrom()}.</p> */
-    public static <R> R listedReduceBoolToObj(List<Boolean> source, R initial, BoolToObjReducer<R> reducer) {
+    public static <R extends @Nullable Object> R listedReduceBoolToObj(List<Boolean> source, R initial, BoolToObjReducer<R> reducer) {
         R result = initial;
         for (boolean item : walk(source)) {
             result = reducer.apply(result, item);
@@ -1522,12 +1536,12 @@ public final class Core {
         return result;
     }
 
-    public interface DoubleToObjReducer<R> {
+    public interface DoubleToObjReducer<R extends @Nullable Object> {
         R apply(R reduction, double element);
     }
 
     /** <p>Implements {@code core.type Listed.reduceFrom()}.</p> */
-    public static <R> R listedReduceDoubleToObj(List<Double> source, R initial, DoubleToObjReducer<R> reducer) {
+    public static <R extends @Nullable Object> R listedReduceDoubleToObj(List<Double> source, R initial, DoubleToObjReducer<R> reducer) {
         R result = initial;
         for (double item : walk(source)) {
             result = reducer.apply(result, item);
@@ -1561,12 +1575,12 @@ public final class Core {
         return result;
     }
 
-    public interface IntToObjReducer<R> {
+    public interface IntToObjReducer<R extends @Nullable Object> {
         R apply(R reduction, int element);
     }
 
     /** <p>Implements {@code core.type Listed.reduceFrom()}.</p> */
-    public static <R> R listedReduceIntToObj(List<Integer> source, R initial, IntToObjReducer<R> reducer) {
+    public static <R extends @Nullable Object> R listedReduceIntToObj(List<Integer> source, R initial, IntToObjReducer<R> reducer) {
         R result = initial;
         for (int item : walk(source)) {
             result = reducer.apply(result, item);
@@ -1574,12 +1588,12 @@ public final class Core {
         return result;
     }
 
-    public interface ObjToBoolReducer<R> {
+    public interface ObjToBoolReducer<R extends @Nullable Object> {
         boolean apply(boolean reduction, R element);
     }
 
     /** <p>Implements {@code core.type Listed.reduceFrom()}.</p> */
-    public static <R> boolean listedReduceObjToBool(List<R> source, boolean initial, ObjToBoolReducer<R> reducer) {
+    public static <R extends @Nullable Object> boolean listedReduceObjToBool(List<R> source, boolean initial, ObjToBoolReducer<R> reducer) {
         boolean result = initial;
         for (R item : walk(source)) {
             result = reducer.apply(result, item);
@@ -1587,12 +1601,12 @@ public final class Core {
         return result;
     }
 
-    public interface ObjToDoubleReducer<R> {
+    public interface ObjToDoubleReducer<R extends @Nullable Object> {
         double apply(double reduction, R element);
     }
 
     /** <p>Implements {@code core.type Listed.reduceFrom()}.</p> */
-    public static <R> double listedReduceObjToDouble(List<R> source, double initial, ObjToDoubleReducer<R> reducer) {
+    public static <R extends @Nullable Object> double listedReduceObjToDouble(List<R> source, double initial, ObjToDoubleReducer<R> reducer) {
         double result = initial;
         for (R item : walk(source)) {
             result = reducer.apply(result, item);
@@ -1600,12 +1614,12 @@ public final class Core {
         return result;
     }
 
-    public interface ObjToIntReducer<R> {
+    public interface ObjToIntReducer<R extends @Nullable Object> {
         int apply(int reduction, R element);
     }
 
     /** <p>Implements {@code core.type Listed.reduceFrom()}.</p> */
-    public static <R> int listedReduceObjToInt(List<R> source, int initial, ObjToIntReducer<R> reducer) {
+    public static <R extends @Nullable Object> int listedReduceObjToInt(List<R> source, int initial, ObjToIntReducer<R> reducer) {
         int result = initial;
         for (R item : walk(source)) {
             result = reducer.apply(result, item);
@@ -1622,7 +1636,7 @@ public final class Core {
      * @return a slice of the source list
      * @param <E> the list element type
      */
-    public static <E> List<E> listSlice(List<E> source, int startInclusive, int endExclusive) {
+    public static <E extends @Nullable Object> List<E> listSlice(List<E> source, int startInclusive, int endExclusive) {
         int len = source.size();
         int start = clamp(startInclusive, 0, len);
         int end = clamp(endExclusive, start, len);
@@ -1644,7 +1658,7 @@ public final class Core {
      * @return a slice of the source list
      * @param <E> the list element type
      */
-    public static <E> List<E> listedToList(List<E> source) {
+    public static <E extends @Nullable Object> List<E> listedToList(List<E> source) {
         if (
             // Check in the order that seems most likely to happen.
             // Technically, an unmodifiable might wrap a modifiable, but not expected from Temper-made lists.
@@ -1711,7 +1725,7 @@ public final class Core {
      * @return the first element removed from the deque
      * @param <E> the element type
      */
-    public static <E> E dequeRemoveFirst(Deque<E> deque) {
+    public static <E extends @Nullable Object> E dequeRemoveFirst(Deque<E> deque) {
         if (deque.isEmpty()) {
             // Panics, as reading a list out of bounds does.
             throw indexOutOfBounds(0, 0);
@@ -1725,7 +1739,7 @@ public final class Core {
      * @param <K> the key type
      * @param <V> the value type
      */
-    public static <K, V> Map<K, V> mapConstructor(Collection<? extends Map.Entry<K, V>> entries) {
+    public static <K, V extends @Nullable Object> Map<K, V> mapConstructor(Collection<? extends Map.Entry<K, V>> entries) {
         switch(entries.size()) {
             case 0:
                 return emptyMap();
@@ -1762,7 +1776,10 @@ public final class Core {
      * @param <K> the key type
      * @param <V> the value type
      */
-    public static <K, V> V mappedGet(Map<K, V> map, K key) {
+    // Null only where the map holds null, which `V` allows; NullAway
+    // doesn't follow type arguments' nullness.
+    @SuppressWarnings("NullAway")
+    public static <K, V extends @Nullable Object> V mappedGet(Map<K, V> map, K key) {
         V value = map.get(key);
         if (value == null && !map.containsKey(key)) {
             throw bubble();
@@ -1776,7 +1793,7 @@ public final class Core {
      * @param <K> the key type
      * @param <V> the value type
      */
-    public static <K, V> List<Map.Entry<K, V>> mappedToList(Map<K, V> map) {
+    public static <K, V extends @Nullable Object> List<Map.Entry<K, V>> mappedToList(Map<K, V> map) {
         ArrayList<Map.Entry<K, V>> list = new ArrayList<>(map.size());
         for (Map.Entry<K, V> entry : map.entrySet()) {
             list.add(new SimpleImmutableEntry<K, V>(entry));
@@ -1790,7 +1807,7 @@ public final class Core {
      * @param <K> the key type
      * @param <V> the value type
      */
-    public static <K, V> ArrayList<Map.Entry<K, V>> mappedToListBuilder(Map<K, V> map) {
+    public static <K, V extends @Nullable Object> ArrayList<Map.Entry<K, V>> mappedToListBuilder(Map<K, V> map) {
         ArrayList<Map.Entry<K, V>> list = new ArrayList<>(map.size());
         for (Map.Entry<K, V> entry : map.entrySet()) {
             list.add(new SimpleImmutableEntry<K, V>(entry));
@@ -1806,7 +1823,7 @@ public final class Core {
      * @param <K> the key type
      * @param <V> the value type
      */
-    public static <K, V, T> List<T> mappedToListWith(Map<K, V> map, BiFunction<K, V, T> fn) {
+    public static <K, V extends @Nullable Object, T extends @Nullable Object> List<T> mappedToListWith(Map<K, V> map, BiFunction<K, V, T> fn) {
         ArrayList<T> list = new ArrayList<>(map.size());
         for (Map.Entry<K, V> entry : map.entrySet()) {
             list.add(fn.apply(entry.getKey(), entry.getValue()));
@@ -1821,7 +1838,7 @@ public final class Core {
      * @param <K> the key type
      * @param <V> the value type
      */
-    public static <K, V, T> ArrayList<T> mappedToListBuilderWith(Map<K, V> map, BiFunction<K, V, T> fn) {
+    public static <K, V extends @Nullable Object, T extends @Nullable Object> ArrayList<T> mappedToListBuilderWith(Map<K, V> map, BiFunction<K, V, T> fn) {
         ArrayList<T> list = new ArrayList<>(map.size());
         for (Map.Entry<K, V> entry : map.entrySet()) {
             list.add(fn.apply(entry.getKey(), entry.getValue()));
@@ -1835,7 +1852,7 @@ public final class Core {
      * @param <K> the key type
      * @param <V> the value type
      */
-    public static <K, V> void mappedForEach(Map<K, V> map, BiConsumer<K, V> func) {
+    public static <K, V extends @Nullable Object> void mappedForEach(Map<K, V> map, BiConsumer<K, V> func) {
         for (Map.Entry<K, V> entry : map.entrySet()) {
             func.accept(entry.getKey(), entry.getValue());
         }
@@ -1847,7 +1864,7 @@ public final class Core {
      * @param <K> the key type
      * @param <V> the value type
      */
-    public static <K, V> V mapBuilderRemove(Map<K, V> map, K key) {
+    public static <K, V extends @Nullable Object> V mapBuilderRemove(Map<K, V> map, K key) {
         if(!map.containsKey(key)) {
             throw bubble();
         }
@@ -1860,7 +1877,7 @@ public final class Core {
      * @param <K> the key type
      * @param <V> the value type
      */
-    public static <K, V> Map<K, V> mappedToMap(Map<K, V> map) {
+    public static <K, V extends @Nullable Object> Map<K, V> mappedToMap(Map<K, V> map) {
         switch(map.size()) {
             case 0:
                 return emptyMap();
@@ -1893,12 +1910,12 @@ public final class Core {
     }
 
     /** Adapts a converted coroutine method reference or lambda to a Generator */
-    public static <T> Generator<T> adaptGeneratorFn(Function<Generator<T>, Generator.Result<T>> resultFunction) {
+    public static <T extends @Nullable Object> Generator<T> adaptGeneratorFn(Function<Generator<T>, Generator.Result<T>> resultFunction) {
         return new WrapFunctionGenerator<T>(resultFunction);
     }
 
     /** Adapts a converted coroutine method reference or lambda to a Generator */
-    public static <T> Generator<T> safeAdaptGeneratorFn(Function<Generator<T>, Generator.Result<T>> resultFunction) {
+    public static <T extends @Nullable Object> Generator<T> safeAdaptGeneratorFn(Function<Generator<T>, Generator.Result<T>> resultFunction) {
         return new WrapFunctionGenerator<T>(resultFunction);
     }
 
@@ -1907,7 +1924,7 @@ public final class Core {
      * turn, for a promise not yet settled, throws instead of deadlocking,
      * since what would settle it may need the turn.
      */
-    public static <T> T getPromiseResult(Future<T> future) {
+    public static <T extends @Nullable Object> T getPromiseResult(Future<T> future) {
         if (!future.isDone() && TURN.isHeldByCurrentThread()) {
             throw new IllegalStateException(
                 "blocking on an unsettled Temper promise inside an async turn"
@@ -2078,7 +2095,7 @@ public final class Core {
     }
 }
 
-final class WrapFunctionGenerator<T> extends Generator<T> {
+final class WrapFunctionGenerator<T extends @Nullable Object> extends Generator<T> {
     private final Function<Generator<T>, Generator.Result<T>> resultFunction;
     WrapFunctionGenerator(Function<Generator<T>, Generator.Result<T>> resultFunction) {
         this.resultFunction = resultFunction;

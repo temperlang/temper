@@ -14,9 +14,11 @@ from temper_core import (
     string_get as _string_get,
     string_next as _string_next,
 )
+from typing import TypeAlias as _TypeAlias
 
 __all__ = (
     'Test',
+    'TestFun',
     'process_test_cases',
     'report_test_results',
     'run_test_cases',
@@ -73,8 +75,12 @@ class Test:
             return _list_join(self._messages, ', ', lambda it: it)
 
 
-def process_test_cases(test_cases: _Sequence[_Pair[str, _Callable[[Test], None]]], /) -> _Sequence[_Pair[str, _Sequence[str]]]:
-    def fn(test_case: _Pair[str, _Callable[[Test], None]], /) -> _Pair[str, _Sequence[str]]:
+TestFun: _TypeAlias = _Callable[[Test], None]
+'Parameters: `test`.'
+
+
+def process_test_cases(test_cases: _Sequence[_Pair[str, TestFun]], /) -> _Sequence[_Pair[str, _Sequence[str]]]:
+    def fn(test_case: _Pair[str, TestFun], /) -> _Pair[str, _Sequence[str]]:
         key = test_case.key
         fun = test_case.value
         test = Test()
@@ -162,7 +168,7 @@ def report_test_results(test_results: _Sequence[_Pair[str, _Sequence[str]]], wri
     write_line('</testsuites>')
 
 
-def run_test_cases(test_cases: _Sequence[_Pair[str, _Callable[[Test], None]]], /) -> str:
+def run_test_cases(test_cases: _Sequence[_Pair[str, TestFun]], /) -> str:
     report = ['']
     t_0 = process_test_cases(test_cases)
     def fn(line: str, /) -> None:
@@ -172,7 +178,7 @@ def run_test_cases(test_cases: _Sequence[_Pair[str, _Callable[[Test], None]]], /
     return ''.join(report)
 
 
-def run_test(test_fun: _Callable[[Test], None], /) -> None:
+def run_test(test_fun: TestFun, /) -> None:
     test = Test()
     try:
         test_fun(test)

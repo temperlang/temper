@@ -23,6 +23,7 @@ pub(crate) fn init() -> temper_core::Result<()> {
             crate::helpers::bump();
             println!("calls {calls2}");
             println!("calls now {}", crate::helpers::bump());
+            println!("ruled {}", ruled(4));
             let half = crate::core::Ratio::new(1, 2);
             println!(
                 "{} {} {}",
@@ -76,4 +77,9 @@ pub fn sum(n: i32) -> i32 {
     crate::helpers::twice(n)
         .wrapping_add(crate::helpers::base())
         .wrapping_add(base2())
+}
+
+pub fn ruled(n: i32) -> i32 {
+    let rule = Arc::new(move |x: i32| x.wrapping_add(3));
+    crate::helpers::applied(rule.clone(), n)
 }

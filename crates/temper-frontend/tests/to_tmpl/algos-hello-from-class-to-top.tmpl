@@ -1,34 +1,34 @@
 tmpl 1 model 1 library `hello-from-class-to-top` 0.0.0
 
-uses `temper-core`#8 0.0.0-alpha.0.0 {
-  interface Console#9 {
-    connected method log#10(message: String): Void;
+uses `temper-core` 0.0.0-alpha.0.0 {
+  interface Console {
+    connected method log(message: String): Void;
   }
-  connected fn getConsole#13(name?: String): Console#9;
+  connected fn getConsole(name?: String): Console;
 }
 
-module `hello-from-class-to-top`#0 {
-  let ~console#11: Console#9;
+module `hello-from-class-to-top` {
+  let ~console: Console;
 
-  fn say#5(message#7: String): Void {
-    ~console#11.log#10(message#7);
+  fn say(message: String): Void {
+    ~console.log(message);
   }
 
-  class Something#1 {
-    private let message#2: String;
-    constructor constructor#4(message#12: String): Something#1 {
-      this.message#2 = message#12;
+  class Something {
+    private let message~2: String;
+    constructor constructor(message~3: String): Something {
+      this.message~2 = message~3;
     }
-    method sayMessage#3(): Void {
-      say#5(this.message#2);
+    method sayMessage(): Void {
+      say(this.message~2);
     }
   }
 
-  let something#6: Something#1;
+  let something: Something;
 
   init {
-    init ~console#11 = getConsole#13(omitted);
-    init something#6 = new constructor#4("Hello, World!");
-    something#6.sayMessage#3();
+    init ~console = getConsole(omitted);
+    init something = new constructor("Hello, World!");
+    something.sayMessage();
   }
 }

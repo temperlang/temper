@@ -376,6 +376,7 @@ version = "0.7.0"
 dependencies = [
  "temper-frontend",
  "temper-syntax",
+ "temper-tmpl",
 ]
 
 [[package]]

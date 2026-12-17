@@ -2669,8 +2669,8 @@ do
         return regex
     end
 
-    function temper.regex_compiledreplace(self, pat, text, format, refs)
-        return pat:replace(text, format)
+    function temper.regex_compiledreplace(self, pat, text, replacer, refs)
+        return pat:replace(text, replacer)
     end
 
     function temper.regex_compiledsplit(self, pat, text)

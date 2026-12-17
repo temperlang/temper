@@ -18,6 +18,7 @@ from temper_core import (
 from typing import (
     ClassVar as _ClassVar,
     Generic as _Generic,
+    TypeAlias as _TypeAlias,
     TypeVar as _TypeVar,
     cast as _cast,
 )
@@ -311,7 +312,11 @@ def _shape(x: Shape, /) -> Shape:
     return x
 
 
-def _compared(eq: _Callable[[_Loose | None, _Loose | None], bool], /) -> str:
+_LooseEq: _TypeAlias = _Callable[[_Loose | None, _Loose | None], bool]
+'Parameters: `a`, `b`.'
+
+
+def _compared(eq: _LooseEq, /) -> str:
     ns = (0, 1, -1, 2)
     out: _MutableSequence[str] = []
     length = len(ns)

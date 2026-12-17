@@ -38,12 +38,14 @@ public static class GenericsGlobal
         return x;
     }
 
+    /// <param name="f"><c>int Mapper&lt;T, int&gt;(T item)</c></param>
     internal static int Scaled<T>(T x, Func<T, int> f, int? scale = null)
     {
         int scale2 = scale ?? 1;
         return f(x) * scale2;
     }
 
+    /// <param name="f"><c>string EntryMapper&lt;A, B, string&gt;(A key, B value)</c></param>
     internal static string Joined<A, B>(A a, B b, Func<A, B, string> f)
     {
         return f(a, b);

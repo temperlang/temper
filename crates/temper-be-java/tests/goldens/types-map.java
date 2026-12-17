@@ -10,6 +10,7 @@ import java.util.function.Function;
 import java.util.logging.Logger;
 import temper.core.Core;
 import temper.core.Core.Console;
+import temper.core.Nullable;
 
 public final class MapGlobal {
     private MapGlobal() {}
@@ -18,7 +19,7 @@ public final class MapGlobal {
     static final Map<Integer, String> messages;
     static final Map<String, List<Boolean>> eightColors;
 
-    static <K, V> List<K> listKeys(Map<K, V> mapped) {
+    static <K, V extends @Nullable Object> List<K> listKeys(Map<K, V> mapped) {
         return Core.listMapObjToObj(Core.mappedToList(mapped), entry -> entry.getKey());
     }
 

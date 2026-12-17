@@ -11,6 +11,9 @@
 //!   of the parser and lexer cases and checks properties that hold for any
 //!   text. Set `PARSE_FUZZ_SEED` and `PARSE_FUZZ_ROUNDS` (edits per case) to
 //!   vary it.
+//!
+//! `tests/linear_time.rs` times parsing, in a binary of its own, apart
+//! from these.
 
 mod common;
 
