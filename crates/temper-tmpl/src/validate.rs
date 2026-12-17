@@ -18,8 +18,9 @@
 //!   many as its callee has type parameters (a constructor's class's),
 //!   each within its type parameter's bounds (but a builtin type's),
 //!   with each argument's and the result's type put in;
-//!   **T5** types well formed, `Never<T>` only as a result or a value's
-//!   type, and only where the profile has
+//!   **T5** types well formed, a type parameter's `T?` only where it's
+//!   non-nullable (its bounds aren't agnostic type parameters), `Never<T>`
+//!   only as a result or a value's type, and only where the profile has
 //!   [`Features::NEVER`](crate::Features::NEVER). `Error` nodes are
 //!   exempt from T2 and T3, and a `Never<T>` child fits where its `T`
 //!   does (T3), as it never completes (F1, R5).
@@ -681,10 +682,32 @@ impl Validator {
                     self.decl_problem(Rule::T1, decl, message)
                 }
             }
+            // `T?` only for a non-nullable type parameter's `T`; of a
+            // signature, its result's, as its parameters' are their own.
+            let own = match p.signature(decl) {
+                Some(sig) => sig.result,
+                None => d.ty,
+            };
+            if let Some(option) = crate::analysis::agnostic_option(p, own) {
+                let inner = p.types.non_null(option);
+                let message = format!(
+                    "{} wraps {}, which may be nullable; only a non-nullable type parameter's type takes ?",
+                    p.show_type(option),
+                    p.show_type(inner)
+                );
+                self.decl_problem(Rule::T5, decl, message);
+            }
             for &s in p.decls.supers(decl) {
                 if d.kind == DeclKind::TypeParam {
-                    // A bound: any class or interface type.
-                    if crate::analysis::nominal_decl(p, s).is_none() {
+                    // A bound: a class or interface type, `AnyValue`, or
+                    // another type parameter.
+                    let bound = s == TypeId::ANY_VALUE
+                        || crate::analysis::nominal_decl(p, s).is_some()
+                        || matches!(
+                            p.types.contains(s).then(|| p.types.get(s)),
+                            Some(TypeData::TypeParam { .. })
+                        );
+                    if !bound {
                         let message = format!("{} can't be a bound", p.show_type(s));
                         self.decl_problem(Rule::T5, decl, message);
                     }

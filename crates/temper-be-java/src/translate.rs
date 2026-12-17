@@ -536,7 +536,9 @@ impl<'a> Translator<'a> {
     /// One without bounds takes nullable types, as Temper's do, so
     /// JSpecify's readers, as NullAway, take `Slot<@Nullable String>`.
     /// `MapKey`, which Java's maps need nothing for, isn't a bound, and
-    /// its keys aren't null: `<K>`.
+    /// its keys aren't null: `<K>`; nor is `AnyValue`, whose values
+    /// aren't either. A type parameter bounded by another has only that
+    /// bound, as Java allows no others after it ([`java_bounds`]).
     pub(crate) fn type_params(&mut self, decl: DeclId) -> R<String> {
         let p = self.p;
         let params = p.decls.type_params(decl).to_vec();
@@ -547,10 +549,10 @@ impl<'a> Translator<'a> {
         for t in params {
             let mut bounds = Vec::new();
             let mut key = false;
-            for &b in p.decls.supers(t) {
+            for b in java_bounds(p, t) {
                 let is_key = temper_tmpl::analysis::nominal_decl(p, b)
                     .is_some_and(|d| self.qname(d) == "core.type MapKey");
-                match is_key {
+                match is_key || b == TypeId::ANY_VALUE {
                     true => key = true,
                     false => bounds.push(self.ty(b)?),
                 }
@@ -1965,7 +1967,18 @@ impl<'a> Translator<'a> {
                     Expr::name("List").method(format!("{type_args}of"), items)
                 }
             }
-            Node::Upcast { value } => self.expr(value)?,
+            // A type parameter's value as a bound Java doesn't give it
+            // ([`java_bounds`]): cast.
+            Node::Upcast { value } => {
+                let v = self.expr(value)?;
+                let to = p.types.non_null(p.nodes.ty(id));
+                match p.types.get(p.types.non_null(p.nodes.ty(value))) {
+                    TypeData::TypeParam { decl } if !java_bound_fits(p, decl, to) => {
+                        Expr::Cast(self.ty(to)?, Box::new(v))
+                    }
+                    _ => v,
+                }
+            }
             // `requireNonNull` throws `NullPointerException`, a
             // `RuntimeException` as a bubble is, so it bubbles for `as`;
             // and so does a failed cast's `ClassCastException`.
@@ -2763,4 +2776,32 @@ pub(crate) fn method_ref(e: Expr, method: &str) -> Expr {
         Expr::Name(ref n) if n == "null" => e,
         e => Expr::MethodRef(Box::new(e), method.to_string()),
     }
+}
+
+/// A type parameter's bounds as Java declares them: all, but where the
+/// first is another type parameter, only that, as Java allows no bound
+/// after a type variable (`<W, V extends W>`).
+fn java_bounds(p: &Program, tp: DeclId) -> Vec<TypeId> {
+    let supers = p.decls.supers(tp);
+    match supers.first().map(|&b| p.types.get(b)) {
+        Some(TypeData::TypeParam { .. }) => supers[..1].to_vec(),
+        _ => supers.to_vec(),
+    }
+}
+
+/// Whether Java sees a value of type parameter `tp` as a `to` without a
+/// cast: `to` is `AnyValue`, another type parameter its bounds lead to,
+/// or a supertype of one of its bounds as Java declares them.
+fn java_bound_fits(p: &Program, tp: DeclId, to: TypeId) -> bool {
+    if to == TypeId::ANY_VALUE {
+        return true;
+    }
+    java_bounds(p, tp).into_iter().any(|b| {
+        b == to
+            || match p.types.get(b) {
+                TypeData::TypeParam { decl } => decl != tp && java_bound_fits(p, decl, to),
+                _ => temper_tmpl::analysis::nominal_decl(p, to)
+                    .is_some_and(|d| temper_tmpl::analysis::as_super(p, b, d).is_some()),
+            }
+    })
 }

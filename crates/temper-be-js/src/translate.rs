@@ -379,7 +379,7 @@ impl<'a> Translator<'a> {
 
     /// A declaration's type parameters, as JSDoc's `@template` takes them:
     /// `T`, or `{Named} T` with a bound (but `MapKey`, which JS's maps
-    /// need nothing for).
+    /// need nothing for, and `AnyValue`, which is every value).
     pub(crate) fn templates(&mut self, decl: DeclId) -> R<Vec<String>> {
         let p = self.p;
         let mut out = Vec::new();
@@ -389,7 +389,7 @@ impl<'a> Translator<'a> {
             for &b in p.decls.supers(t) {
                 let core_key =
                     nominal_decl(p, b).is_some_and(|d| self.qname(d) == "core.type MapKey");
-                if !core_key {
+                if !core_key && b != TypeId::ANY_VALUE {
                     bounds.push(self.ty(b)?);
                 }
             }
@@ -399,6 +399,24 @@ impl<'a> Translator<'a> {
             });
         }
         Ok(out)
+    }
+
+    /// Whether a generic function's result is one of its own type
+    /// parameters that no parameter's type mentions and that has no
+    /// `@template` bound, as `U` in `firstNonNull<U extends AnyValue, T
+    /// extends U?>(ls: List<T>): U`: what a call gives is `unknown` to
+    /// TypeScript, which doesn't solve `U` from `T`'s bound.
+    fn unbound_result(&self, callee: DeclId) -> bool {
+        let p = self.p;
+        let Some(sig) = p.signature(callee) else {
+            return false;
+        };
+        let TypeData::TypeParam { decl: tp } = p.types.get(sig.result) else {
+            return false;
+        };
+        p.decls.type_params(callee).contains(&tp)
+            && (p.decls.supers(tp).iter()).all(|&b| b == TypeId::ANY_VALUE)
+            && !(sig.params.iter()).any(|&t| temper_tmpl::analysis::host_mentions(p, t, sig.result))
     }
 
     /// A type as JSDoc writes it, for TypeScript's checker.
@@ -1852,7 +1870,7 @@ impl<'a> Translator<'a> {
                 }
                 let args = self.literal_args_typed(callee, args)?;
                 let owner = p.decls.get(callee).owner;
-                if matches!(
+                let call = if matches!(
                     p.decls.get(owner).kind,
                     DeclKind::Class | DeclKind::Interface
                 ) {
@@ -1860,6 +1878,14 @@ impl<'a> Translator<'a> {
                     class.method(self.member_name(callee), args)
                 } else {
                     Expr::name(self.top(callee)).call(args)
+                };
+                // A result that's a type parameter only the call's type
+                // arguments give, with no bound, which TypeScript takes
+                // for `unknown`: cast to what it is here.
+                if self.unbound_result(callee) {
+                    Expr::Cast(self.type_of(id)?, Box::new(call))
+                } else {
+                    call
                 }
             }
             Node::CallMethod {

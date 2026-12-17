@@ -2,7 +2,7 @@ package nullable_generics;
 
 import temper.core.Nullable;
 
-public final class Slot<T extends @Nullable Object> {
+public final class Slot<T> {
     public final T value;
 
     public Slot(T value) {

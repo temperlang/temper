@@ -221,6 +221,37 @@ impl Settle {
         true
     }
 
+    /// Reports `a == b` or `a != b` on an agnostic formal's values, which
+    /// would compare differently by whether it binds an option
+    /// (`agnostic-values`). Returns whether it did.
+    pub(super) fn check_agnostic_eq(&mut self, call: NodeId, args: &[NodeId]) -> bool {
+        let types: Vec<TypeId> = args.iter().map(|&a| self.known_type(a)).collect();
+        let Some(t) = types
+            .into_iter()
+            .find(|&t| self.typing.types.is_agnostic(t))
+        else {
+            return false;
+        };
+        let shown = self.show(t);
+        let span = self.lib.tree.span(call);
+        self.report_kind(KindMessage::AgnosticEq(shown), span);
+        true
+    }
+
+    /// Reports an agnostic formal's value shown in a string template,
+    /// which shows differently by whether it binds an option
+    /// (`agnostic-values`). Returns whether it did.
+    pub(super) fn check_agnostic_show(&mut self, part: NodeId) -> bool {
+        let t = self.known_type(part);
+        if !self.typing.types.is_agnostic(t) {
+            return false;
+        }
+        let shown = self.show(t);
+        let span = self.lib.tree.span(part);
+        self.report_kind(KindMessage::AgnosticShow(shown), span);
+        true
+    }
+
     /// Whether an `if` or `orelse` makes a `T?` of an agnostic `T` that
     /// none of its branches is (`agnostic-no-question`), as `x ?? null`,
     /// `f() orelse null`, or `if (c) { x } else { null }` do.

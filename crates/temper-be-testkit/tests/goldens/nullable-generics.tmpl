@@ -28,7 +28,7 @@ uses `temper-core` 0.0.0-alpha.0.0 {
 module `nullable-generics` {
   let ~console: Console;
 
-  export fn firstOrNull<T~3>(ls: List<T~3>): T~3? {
+  export fn firstOrNull<T~3 extends AnyValue>(ls: List<T~3>): T~3? {
     if (ls.isEmpty()) {
       return (null): T~3?;
     } else {
@@ -36,7 +36,7 @@ module `nullable-generics` {
     }
   }
 
-  export class Slot<T~4> {
+  export class Slot<T~4 extends AnyValue> {
     let value~2: T~4;
     constructor constructor~2(value~3: T~4): Slot<T~4> {
       this.value~2 = value~3;
@@ -77,7 +77,7 @@ module `nullable-generics` {
 
   let n: Named?;
 
-  export fn withDefault<T~5>(x: T~5, y?: T~5?): T~5 {
+  export fn withDefault<T~5 extends AnyValue>(x: T~5, y?: T~5?): T~5 {
     let y~2: T~5 = (coalesce(y, x)): T~5;
     return y~2;
   }
@@ -86,7 +86,7 @@ module `nullable-generics` {
     return new constructor<A, B?>(a~2, (null): B?);
   }
 
-  fn known<T~6>(x~2: T~6?): T~6 throws Bubble {
+  fn known<T~6 extends AnyValue>(x~2: T~6?): T~6 throws Bubble {
     return (as(x~2)^): T~6;
   }
 

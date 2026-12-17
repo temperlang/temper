@@ -27,7 +27,7 @@ uses std 0.0.0-alpha.0.0 {
     class NullInterchangeContext extends InterchangeContext {
       static let instance: NullInterchangeContext;
     }
-    class OrNullJsonAdapter<T> extends JsonAdapter<T?> {
+    class OrNullJsonAdapter<T extends AnyValue> extends JsonAdapter<T?> {
       private let adapterForT: JsonAdapter<T>;
       constructor constructor~3(adapterForT: JsonAdapter<T>): OrNullJsonAdapter<T>;
       method encodeToJson(x: T?, p: JsonProducer): Void;

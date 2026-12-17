@@ -55,7 +55,7 @@ module `generic-references` {
     return x;
   }
 
-  export fn isPresent<T~8>(x~2: T~8?): Boolean {
+  export fn isPresent<T~8 extends AnyValue>(x~2: T~8?): Boolean {
     return %Boolean.not(isNull(x~2));
   }
 

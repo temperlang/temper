@@ -1129,7 +1129,7 @@ pub fn effects_of<T: Clone + Send + Sync + 'static>(
 ) -> Arc<String> {
     let text = text.to_arc_string();
     let into: temper_core::ListBuilder<Effect<T>> = temper_core::listed::new_builder();
-    join_effects(into.clone(), Arc::new(vec![]));
+    join_effects::<T>(into.clone(), Arc::new(vec![]));
     join_effects(
         into.clone(),
         Arc::new(vec![Effect::new(Plain::new(text.clone()))]),

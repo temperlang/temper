@@ -48,9 +48,10 @@ options), so every backend can translate `?` as its own option type,
 never nested ([nullable type formals](../language/types.md#nullable-type-formals)):
 
 - A bare `<T>` has no bound: it may bind any type, nullable or not, but
-  a `T` has no methods, no null checks, no `is` or `as`, and isn't an
-  `AnyValue`. `T?`, and a parameter of type `T` with a default, are
-  errors. `null` alone no longer binds a `T`: write `id<String?>(null)`.
+  a `T` has no methods, no null checks, no `==` or `!=`, no
+  interpolation, no `is` or `as`, and isn't an `AnyValue`. `T?`, and a
+  parameter of type `T` with a default, are errors. `null` alone no
+  longer binds a `T`: write `id<String?>(null)`.
 - `<U extends AnyValue>`, or any bound without `?`, is never null:
   `U?` is a type, and a null check on a `U` is an error.
 - `<V extends AnyValue?>`, or any bound with `?`, binds nullable types,
@@ -810,10 +811,14 @@ Where a type parameter is bounded by a class or interface of your own
 IShown`), instead of `TemperLang.Core.Optional<T>`. So a generic
 function's `Pair<A, B?>` result is the `KeyValuePair<int, Named?>` its
 caller names. Other type parameters' `T?` stays `Optional<T>`, since
-such a `T` may be a C# value type like `int`. Where that `T?` sits
-inside a type argument or function type (`Pair<A, B?>`, `List<T?>`)
-and a call gives it another type, the C# backend now says it's not yet
-supported, suggesting a bound, where C#'s compiler failed before.
+such a `T` may be a C# value type like `int`. But where that `T?` sits
+inside a type argument or function type (`Pair<A, B?>`, `List<T?>`),
+and the declaration's types never have a bare `T`, as a nullable type
+formal's (`<T extends U?>`), it's C#'s own `T?` too, with `T` bound to
+a value type's nullable (`HalfPair<int, int?>`), so it meets the
+caller's `KeyValuePair<int, int?>`, where C#'s compiler failed before.
+Where a bare `T` appears as well, a call giving that `T?` another type
+is still not yet supported, suggesting a bound.
 
 C# also writes every generic method's and function's bounds as `where`
 constraints, as `where T : class, IShown`, where it wrote none before,

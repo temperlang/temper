@@ -108,6 +108,11 @@ pub enum KindMessage {
     AgnosticAs(String, String),
     /// `agnostic-values`: `is` or `as` on an agnostic formal's value.
     AgnosticIsAs(String),
+    /// `agnostic-values`: `==` or `!=` on an agnostic formal's values.
+    AgnosticEq(String),
+    /// `agnostic-values`: an agnostic formal's value in a string
+    /// template.
+    AgnosticShow(String),
     /// `no-implicit-bound`: the formal only null would bind, and the call
     /// with it given, as `id<String?>(null)`.
     NullAlone(String, String),
@@ -160,6 +165,12 @@ impl KindMessage {
             AgnosticIsAs(t) => format!(
                 "Can't check a {t}'s type with is or as, as {t} may be nullable; {}",
                 both(t)
+            ),
+            AgnosticEq(t) => format!(
+                "Can't compare {t} values, as {t} may or may not be nullable; pass a Comparator<{t}> to compare them"
+            ),
+            AgnosticShow(t) => format!(
+                "Can't show a {t} in a string, as {t} may or may not be nullable; pass a Mapper<{t}, String> to show it"
             ),
             NullAlone(t, call) => format!("null alone doesn't bind {t}; give it, as {call}"),
             AgnosticDefault(t) => format!(

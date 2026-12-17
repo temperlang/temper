@@ -128,8 +128,8 @@ use crate::tree::{self, Bin, Expr, Item, Labels, Stmt, Unary};
 use crate::{NAMES, NotYet};
 use std::collections::{HashMap, HashSet};
 use temper_tmpl::analysis::{
-    self, Effect, Import, calls_nothing, checks_type_param, module_imports, module_refs,
-    module_state, module_writes, test_imports,
+    self, Effect, Import, calls_nothing, module_imports, module_refs, module_state, module_writes,
+    test_imports,
 };
 use temper_tmpl::host::uses_host;
 use temper_tmpl::naming::{self, NameMap};
@@ -3168,14 +3168,6 @@ impl<'a> Translator<'a> {
                 self.core(&format!("panic<{ty}>")).call(Vec::new())
             }
             Node::Null {} => Expr::name("nullptr"),
-            // A bare `T`'s, which may be bound to a type that `nullptr`
-            // doesn't compare with (`int32_t`): `core::is_null(x)`.
-            Node::IsNull { value } if checks_type_param(p, value) => {
-                let Node::AsNullable { value: v } = p.nodes.get(value) else {
-                    return not_yet("a type parameter's null check");
-                };
-                Expr::name(format!("{CORE}::is_null")).call(vec![self.expr(v)?])
-            }
             Node::IsNull { value } => Expr::bin(Bin::Eq, self.expr(value)?, Expr::name("nullptr")),
             Node::NonNull { value } => {
                 let value = self.expr(value)?;

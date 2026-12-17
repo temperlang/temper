@@ -889,6 +889,56 @@ impl Effects {
     }
 }
 
+/// Whether a type parameter is non-nullable, so its type takes `?`
+/// (RFC 684's `flat-translation`): it has a bound, and each is a type
+/// that isn't a type parameter (a class, an interface, or `AnyValue`), or
+/// a non-nullable type parameter. Others are agnostic: their values may
+/// or may not be null where they're bound. Tmpl has no nullable type
+/// parameters: a source's nullable `V` is a non-nullable one used as `V?`.
+pub fn is_non_nullable_param(p: &Program, param: DeclId) -> bool {
+    let mut at = param;
+    // Through bounds that are type parameters, as far as there are
+    // parameters, so bounds that lead around in a circle end.
+    for _ in 0..=p.decls.len() {
+        if !p.decls.contains(at) {
+            return false;
+        }
+        let Some(&first) = p.decls.supers(at).first() else {
+            return false;
+        };
+        match p.types.contains(first).then(|| p.types.get(first)) {
+            Some(TypeData::TypeParam { decl }) => at = decl,
+            Some(_) => return true,
+            None => return false,
+        }
+    }
+    false
+}
+
+/// The first `T?` that `ty` holds for a type parameter `T` that isn't
+/// non-nullable ([`is_non_nullable_param`]), looking through type
+/// arguments and signatures.
+pub fn agnostic_option(p: &Program, ty: TypeId) -> Option<TypeId> {
+    if !p.types.contains(ty) {
+        return None;
+    }
+    match p.types.get(ty) {
+        TypeData::Nullable(inner) => match p.types.get(inner) {
+            TypeData::TypeParam { decl } if !is_non_nullable_param(p, decl) => Some(ty),
+            _ => agnostic_option(p, inner),
+        },
+        TypeData::Never(inner) => agnostic_option(p, inner),
+        TypeData::Nominal { args, .. } => {
+            (p.types.list(args).iter()).find_map(|&a| agnostic_option(p, a))
+        }
+        TypeData::Function { params, result, .. } => (p.types.list(params).iter())
+            .copied()
+            .chain([result])
+            .find_map(|t| agnostic_option(p, t)),
+        TypeData::Scalar(_) | TypeData::TypeParam { .. } => None,
+    }
+}
+
 /// Whether a value of type `sub` is also of type `sup`: the same type, or
 /// a class or interface whose declared supertypes, theirs, and so on,
 /// with type arguments put in, include `sup` (type arguments are
@@ -1022,54 +1072,6 @@ pub fn bindings(
         }
     }
     (from, to)
-}
-
-/// Whether `declared`, a type in the signature of what `call` calls (a
-/// parameter's or its result), is `T?` of a type parameter `T` that the
-/// call binds to a nullable type, as `firstOrNull<String?>`'s `T?`.
-/// tmpl's types never nest (`String??` is `String?`), but a target
-/// whose `T?` wraps a `T` (Rust's `Option<T>`) nests there, so its calls
-/// flatten at such places (notes/tmpl/nodes.md, "Nullable type
-/// parameters"). False for what isn't a call of a declaration.
-pub fn binds_nullable(p: &Program, call: NodeId, declared: TypeId) -> bool {
-    let TypeData::Nullable(inner) = p.types.get(declared) else {
-        return false;
-    };
-    if !matches!(p.types.get(inner), TypeData::TypeParam { .. }) {
-        return false;
-    }
-    let (callee, receiver, type_args) = match p.nodes.get(call) {
-        Node::CallFunction {
-            callee, type_args, ..
-        } => (callee, None, type_args),
-        Node::CallMethod {
-            method,
-            receiver,
-            type_args,
-            ..
-        } => (method, Some(p.nodes.ty(receiver)), type_args),
-        Node::New {
-            ctor, type_args, ..
-        } => (ctor, None, type_args),
-        _ => return false,
-    };
-    let (from, to) = bindings(p, callee, receiver, p.types.args_of(type_args));
-    (from.iter().position(|&f| f == inner))
-        .and_then(|i| to.get(i))
-        .is_some_and(|&t| p.types.is_nullable(t))
-}
-
-/// Whether `value`, an operand of a null check (`IsNull`, `Coalesce`'s
-/// left, or `EqNullable`'s), is a value of a bare type parameter made
-/// nullable, as `x` in `x == null` for `x: T`: whether it's null depends
-/// on what `T` is bound to, which a target that erases bindings, and
-/// whose `T?` wraps a `T` (Rust's `Option<T>`), can't tell.
-pub fn checks_type_param(p: &Program, value: NodeId) -> bool {
-    let Node::AsNullable { value } = p.nodes.get(value) else {
-        return false;
-    };
-    let ty = p.types.fallback(p.nodes.ty(value));
-    matches!(p.types.get(ty), TypeData::TypeParam { .. })
 }
 
 /// Whether a call of `callee`, a generic function or method, could leave

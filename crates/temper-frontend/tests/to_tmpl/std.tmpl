@@ -1818,7 +1818,7 @@ module json in "json" {
     return (upcast(new constructor~44<T~12>(adapterForT~3))): JsonAdapter<List<T~12>>;
   }
 
-  export class OrNullJsonAdapter<T~13> extends JsonAdapter<T~13?> {
+  export class OrNullJsonAdapter<T~13 extends AnyValue> extends JsonAdapter<T~13?> {
     private let adapterForT~4: JsonAdapter<T~13>;
     constructor constructor~45(adapterForT~5: JsonAdapter<T~13>): OrNullJsonAdapter<T~13> {
       this.adapterForT~4 = adapterForT~5;

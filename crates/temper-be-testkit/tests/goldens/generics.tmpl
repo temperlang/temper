@@ -138,7 +138,7 @@ module generics {
     return new constructor<A, List<B>>(a, (list()): List<B>);
   }
 
-  fn opt<T~12>(x~3: T~12?): T~12? {
+  fn opt<T~12 extends AnyValue>(x~3: T~12?): T~12? {
     return x~3;
   }
 

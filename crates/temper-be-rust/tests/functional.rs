@@ -323,13 +323,13 @@ fn goldens() {
     });
 }
 
-/// A null check of a bare type parameter's value, `x == null` for `x:
-/// T`, which Rust can't make, as `T` may be bound to an `Option` or not,
-/// fails to translate, saying where, where it was always false. The
-/// frontend rejects such checks too (RFC 684's `null-checks`), so this
-/// is a backstop.
+/// A null check of an agnostic type parameter's value, `x == null` for
+/// `x: T`, which Rust can't make, as `T` may be bound to an `Option` or
+/// not, is the frontend's error (RFC 684's `null-checks`), so Rust
+/// translates it as that error, failing where it runs, and never checks
+/// a bare `T`.
 #[test]
-fn refuses_type_param_null_checks() {
+fn type_param_null_checks_are_errors() {
     let texts = [
         "export let isNull<T>(x: T): Boolean { x == null }\n",
         "export let isSome<T>(x: T): Boolean { x != null }\n",
@@ -337,21 +337,14 @@ fn refuses_type_param_null_checks() {
     ];
     kit::with_stack(move || {
         for text in texts {
-            let case = Case::inline("checks", "checks.temper", text, Vec::new());
-            let error = translate(&kit::program_for(&case, &RUST.rules), &RUST).unwrap_err();
-            assert!(
-                error
-                    .what
-                    .contains("null check of a value of a type parameter"),
-                "{error}"
-            );
-            assert!(
-                error
-                    .at
-                    .as_ref()
-                    .is_some_and(|at| at.contains("checks.temper:1")),
-                "{error}"
-            );
+            let mut case = Case::inline("checks", "checks.temper", text, Vec::new());
+            case.allowed_errors = vec!["Kinds".into()];
+            let files = translate(&kit::program_for(&case, &RUST.rules), &RUST).unwrap();
+            let all: String = files.iter().map(|f| f.text.as_str()).collect();
+            assert!(all.contains("panic!()"), "{all}");
+            for check in ["x.is_none()", "x.is_some()", "x.unwrap_or"] {
+                assert!(!all.contains(check), "{check} in {all}");
+            }
         }
     });
 }

@@ -1883,7 +1883,6 @@ impl<'a> Translator<'a> {
     /// value as it is, since its class implements the trait.
     pub(crate) fn call_method(
         &mut self,
-        call: NodeId,
         method: DeclId,
         fish: &str,
         receiver: NodeId,
@@ -1907,7 +1906,7 @@ impl<'a> Translator<'a> {
                 }
             }
             let recv = self.expr(receiver, Want::Borrowed)?;
-            let args = self.args(call, method, args)?;
+            let args = self.args(method, args)?;
             return Ok(recv.method(rust, args));
         }
         let iface = p.decls.get(method).owner;
@@ -1925,8 +1924,7 @@ impl<'a> Translator<'a> {
             }
             // A trait method's `String?` is an `Option<Arc<String>>`
             // (`Params::Trait`), which a `&str` won't do for.
-            let e = self.expr(a, Want::Owned)?;
-            xs.push(self.nested_arg(call, params.get(i).copied(), a, e));
+            xs.push(self.expr(a, Want::Owned)?);
         }
         let recv = self.expr(recv_node, Want::Borrowed)?;
         let ty = nominal_decl(p, p.nodes.ty(recv_node));
@@ -2045,6 +2043,23 @@ impl<'a> Translator<'a> {
             let ty = self.ty(to)?;
             let v = self.expr(value, Want::Owned)?;
             return Ok(Expr::path(format!("Into::<{ty}>::into")).call(vec![v]));
+        }
+        // A type parameter as another it's bounded by, which its bounds
+        // give `Into` for, and an option of one as the other's option.
+        let param = |t: TypeId| {
+            matches!(
+                p.types.get(p.types.non_null(t)),
+                temper_tmpl::TypeData::TypeParam { .. }
+            )
+        };
+        if param(from) && param(to) {
+            let ty = self.ty(p.types.non_null(to))?;
+            let into = Expr::path(format!("Into::<{ty}>::into"));
+            let v = self.expr(value, Want::Owned)?;
+            return Ok(match p.types.is_nullable(from) {
+                false => into.call(vec![v]),
+                true => v.method("map", vec![into]),
+            });
         }
         let Some(iface) = nominal_decl(p, to).filter(|&d| self.kind(d) == DeclKind::Interface)
         else {

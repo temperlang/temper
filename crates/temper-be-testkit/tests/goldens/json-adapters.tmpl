@@ -27,7 +27,7 @@ uses std 0.0.0-alpha.0.0 {
       method asFloat64(): Float64 throws Bubble;
       method asInt64(): Int64 throws Bubble;
     }
-    class OrNullJsonAdapter<T~2> extends JsonAdapter<T~2?> {
+    class OrNullJsonAdapter<T~2 extends AnyValue> extends JsonAdapter<T~2?> {
       method encodeToJson~2(x: T~2?, p: JsonProducer): Void;
       private let adapterForT: JsonAdapter<T~2>;
       constructor constructor(adapterForT: JsonAdapter<T~2>): OrNullJsonAdapter<T~2>;

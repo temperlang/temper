@@ -97,6 +97,12 @@ value's type, the `Error` keeps the value as written, for the
 lowering below to settle. Classes, function values, and
 defaults have files of their own: `to_tmpl_classes.rs`,
 `to_tmpl_functions.rs`, and `to_tmpl_defaults.rs`.
+Type parameters keep all their bounds, `AnyValue` and other type
+parameters among them, so tmpl knows which are non-nullable, and only
+those take `?` (the validator's T5). A nullable formal,
+`<V extends Bar?>`, arrives as a non-nullable `<N extends Bar>` used as
+`N?` throughout, so no backend sees a nested option (RFC 684's
+`flat-translation`).
 [`to_tmpl`, in detail](detail/05-tmpl.md#from-the-frontend-to_tmpl).
 
 ## Shared lowerings

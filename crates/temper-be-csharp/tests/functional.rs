@@ -484,43 +484,60 @@ fn missing_host_code() {
     });
 }
 
-/// A type parameter's `T?` inside a type argument or a function type, `T`
-/// bounded only by `AnyValue`, at a call that gives it something C#
-/// writes otherwise (`Pair<Int, AnyValue?>`, `List<Int?>`,
-/// `Mapper<Int?, Int>`): not yet, naming the workaround, where C#'s
-/// compiler would fail, since the callee's `T?` is `Optional<T>`
-/// (notes/kotlin-differences.md). Still fine: a generic caller's own such
-/// `B?`, which is `Optional<B>` on both sides, and a result read at once,
-/// which C# never names.
+/// A type parameter's `T?` inside a type argument or function type
+/// (`Pair<A, B?>`, `List<T?>`, `Mapper<T?, Int>`), of a `T` that isn't
+/// class-bounded and that its owner's types never have bare, as a
+/// nullable formal's hidden `N`, is C#'s own `T?`, with `T` bound to a
+/// value type's nullable (`int?`), spelled, so it meets the caller's
+/// `KeyValuePair<int, int?>` (RFC 684's `flat-translation`), where an
+/// `Optional<T>` couldn't. Where a bare `T` appears too, whose `int?`
+/// wouldn't meet a caller's `int`, it's not yet, naming the workaround,
+/// where C#'s compiler would fail.
 #[test]
 fn nested_nullable_type_args() {
     let half =
         "let halfPair<A, B extends AnyValue>(a: A): Pair<A, B?> { new Pair<A, B?>(a, null) }\n";
-    let bad = [
-        format!("{half}let half = halfPair<Int>(8);\nconsole.log(half.key.toString());\n"),
-        "class Named(public name: String) {}\n\
-         let listOf<T extends AnyValue>(x: T?): List<T?> { [x] }\n\
-         let ls = listOf<Named>(null);\nconsole.log(ls.length.toString());\n"
-            .into(),
-        "let each<T extends AnyValue>(x: T?, f: Mapper<T?, Int>): Int { f(x) }\n\
-         let n = each<Int>(1, fn (y: Int?): Int { y ?? 0 });\nconsole.log(n.toString());\n"
-            .into(),
+    let cases = [
+        (
+            format!("{half}let half = halfPair<Int>(8);\nconsole.log(half.key.toString());\n"),
+            "KeyValuePair<int, object?> half = HalfPair<int, object>(8);",
+        ),
+        (
+            "class Named(public name: String) {}\n\
+             let listOf<T extends AnyValue>(x: T?): List<T?> { [x] }\n\
+             let ls = listOf<Named>(null);\nconsole.log(ls.length.toString());\n"
+                .into(),
+            "static IReadOnlyList<T?> ListOf<T>(T? x)",
+        ),
+        (
+            "let each<T extends AnyValue>(x: T?, f: Mapper<T?, Int>): Int { f(x) }\n\
+             let n = each<Int>(1, fn (y: Int?): Int { y ?? 0 });\nconsole.log(n.toString());\n"
+                .into(),
+            "Each<int?>(1, (Func<int?, int>)fn)",
+        ),
+        (
+            format!(
+                "{half}export let relay<A, B extends AnyValue>(a: A): Pair<A, B?> {{ halfPair<A, B>(a) }}\n\
+                 console.log(halfPair<Int>(8).key.toString());\n"
+            ),
+            "return HalfPair<A, B>(a);",
+        ),
     ];
-    let fine = format!(
-        "{half}export let relay<A, B extends AnyValue>(a: A): Pair<A, B?> {{ halfPair<A, B>(a) }}\n\
-         console.log(halfPair<Int>(8).key.toString());\n"
-    );
     kit::with_stack(move || {
-        for text in bad {
+        for (text, want) in cases {
             let case = Case::inline("nested", "nested.temper", &text, Vec::new());
-            let error = translate(&kit::program_for(&case, &CSHARP.rules), &CSHARP).unwrap_err();
-            assert!(
-                error.what.contains("bound it by a class or interface"),
-                "{text}: {error}"
-            );
+            let out = translate(&kit::program_for(&case, &CSHARP.rules), &CSHARP).unwrap();
+            let all: String = out.iter().map(|f| f.text.as_str()).collect();
+            assert!(all.contains(want), "{text}: no {want} in\n{all}");
         }
-        let case = Case::inline("nested", "nested.temper", &fine, Vec::new());
-        translate(&kit::program_for(&case, &CSHARP.rules), &CSHARP).unwrap();
+        let bare = "let pick<T extends AnyValue>(x: T, ls: List<T?>): T { x }\n\
+                    console.log(pick<Int>(1, [null]).toString());\n";
+        let case = Case::inline("nested", "nested.temper", bare, Vec::new());
+        let error = translate(&kit::program_for(&case, &CSHARP.rules), &CSHARP).unwrap_err();
+        assert!(
+            error.what.contains("bound it by a class or interface"),
+            "{error}"
+        );
     });
 }
 

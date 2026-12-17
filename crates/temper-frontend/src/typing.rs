@@ -1940,7 +1940,7 @@ impl Settle {
                 }
             }
             Some(Builtin::Function(Function::Eq | Function::Ne))
-                if self.check_null_check(node, args) =>
+                if self.check_null_check(node, args) || self.check_agnostic_eq(node, args) =>
             {
                 return;
             }
@@ -2233,9 +2233,7 @@ impl Settle {
         let to_string = self.lib.names.intern("toString");
         for part in parts {
             let t = self.known_type(part);
-            // An agnostic formal's value shows as `null` where it's null,
-            // whatever it's bound to (`agnostic-values`).
-            if t == STRING || t == UNKNOWN || self.typing.types.is_agnostic(t) {
+            if t == STRING || t == UNKNOWN || self.check_agnostic_show(part) {
                 continue;
             }
             if self.check_fun_member_of(part, to_string, true, self.lib.tree.span(part)) {

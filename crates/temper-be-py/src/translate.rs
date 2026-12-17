@@ -638,15 +638,19 @@ impl<'a> Translator<'a> {
             for decl in decls {
                 for &tp in p.decls.type_params(decl) {
                     let source = p.name(tp).to_string();
-                    let bound = match p.decls.supers(tp) {
-                        [] => None,
-                        [b] if self.qname(nominal_decl(p, *b).unwrap_or(DeclId::NONE))
-                            == "core.type MapKey" =>
+                    // Python has no intersections, and a TypeVar's bound
+                    // can't be another: the first bound that isn't a type
+                    // parameter, through those that are, and values cast
+                    // to the others where they're upcast to them.
+                    let bound = match py_bound(p, tp) {
+                        None => None,
+                        Some(b)
+                            if self.qname(nominal_decl(p, b).unwrap_or(DeclId::NONE))
+                                == "core.type MapKey" =>
                         {
                             None
                         }
-                        [b] => Some(self.ann_raw(*b)?.0),
-                        _ => return not_yet("a type parameter with more than one bound"),
+                        Some(b) => Some(self.ann_raw(b)?.0),
                     };
                     // A function's type parameter that its signature names
                     // only as one parameter's type, as `x: T` with a
@@ -2656,7 +2660,24 @@ impl<'a> Translator<'a> {
                 self.with_type_args(id, made)?
             }
             // Python's checkers narrow by `isinstance` as Temper does.
-            Node::Upcast { value } | Node::Downcast { value } => self.expr(value)?,
+            // A type parameter's value as another bound than its TypeVar's,
+            // or as the type parameter bounding it: cast.
+            Node::Upcast { value } => {
+                let from = p.nodes.ty(value);
+                let to = p.nodes.ty(id);
+                let v = self.expr(value)?;
+                match p.types.get(p.types.non_null(from)) {
+                    TypeData::TypeParam { decl }
+                        if !py_bound_fits(p, decl, p.types.non_null(to)) =>
+                    {
+                        let cast = self.import("typing", "cast");
+                        let ann = self.ann_raw(to)?.0;
+                        Expr::name(cast).call(vec![Expr::Str(ann), v])
+                    }
+                    _ => v,
+                }
+            }
+            Node::Downcast { value } => self.expr(value)?,
             Node::As { value, .. } => {
                 let from = p.nodes.ty(value);
                 let value = self.expr(value)?;
@@ -3134,5 +3155,35 @@ fn type_params_in(p: &temper_tmpl::Program, ty: TypeId, seen: &mut Vec<DeclId>) 
             }
         }
         TypeData::Scalar(_) => {}
+    }
+}
+
+/// The bound a type parameter's TypeVar takes: its first that isn't
+/// `AnyValue`, or, where that's another type parameter, that one's, as
+/// for `U` in `<T extends Foo, U extends T>`; none if it ends without.
+fn py_bound(p: &Program, tp: DeclId) -> Option<TypeId> {
+    let mut at = tp;
+    for _ in 0..=p.decls.len() {
+        let first = (p.decls.supers(at).iter())
+            .copied()
+            .find(|&b| b != TypeId::ANY_VALUE)?;
+        match p.types.get(first) {
+            TypeData::TypeParam { decl } => at = decl,
+            _ => return Some(first),
+        }
+    }
+    None
+}
+
+/// Whether Python's type checkers see a value of type parameter `tp`
+/// as a `to` without a cast: `to` is `AnyValue`, or its TypeVar's bound
+/// ([`py_bound`]) has it as a supertype. Not another type parameter.
+pub(crate) fn py_bound_fits(p: &Program, tp: DeclId, to: TypeId) -> bool {
+    if to == TypeId::ANY_VALUE {
+        return true;
+    }
+    match (py_bound(p, tp), nominal_decl(p, to)) {
+        (Some(b), Some(d)) => analysis::as_super(p, b, d).is_some(),
+        _ => false,
     }
 }

@@ -84,6 +84,33 @@ firstNonNull: foo
 5 m
 ```
 
+## Several bounds
+
+A nullable formal's several bounds are its hidden non-nullable
+formal's, so once checked its value has each bound's members
+(`nullable-bounds`, `nullable-narrowing`), through a bound that's a
+formal too.
+
+    export interface Titled { public title(): String; }
+    export interface Sized { public size(): Int; }
+    export class Crate extends Titled & Sized {
+      public title(): String { "crate" }
+      public size(): Int { 3 }
+    }
+
+    let describe<V extends Titled? & Sized?>(v: V): String {
+      if (v != null) { "${v.title()}: ${v.size()}" } else { "none" }
+    }
+    let describeBoth<W extends Titled?, V extends W & Sized?>(v: V): String {
+      if (v != null) { "${v.title()} ${v.size()}" } else { "none" }
+    }
+
+    console.log("${describe<Crate?>(new Crate())} ${describe<Crate?>(null)} ${describeBoth<Crate?, Crate?>(new Crate())}");
+
+```log
+crate: 3 none crate 3
+```
+
 ## Nullable lists and callbacks
 
 A `List<String?>` goes through `List`'s agnostic `T` and core's callback
@@ -92,7 +119,8 @@ roles, whose results are agnostic (`core-std-bounds`): `map` gives a
 
     let words: List<String?> = ["a", null, "c"];
     let marked = words.map { (w: String?): String? => if (w == null) { null } else { "${w}!" } };
-    let shown = marked.join(",") { (w: String?): String => w ?? "null" };
+    let orNull(w: String?): String { w ?? "null" }
+    let shown = marked.join(",", orNull);
     let noWord: String? = null;
     let lastWord = words.reduceFrom(noWord) { (acc: String?, w: String?): String? => w ?? acc };
     let present = words.filter { (w: String?): Boolean => w != null };
@@ -104,24 +132,22 @@ a!,null,c! c 2 a!
 
 ## Agnostic values
 
-A value of an agnostic `T` may be passed, compared with another `T`, and
-interpolated, whatever `T` binds (`agnostic-values`).
+A value of an agnostic `T` may be stored, returned, and passed where a
+`T` is wanted, whatever `T` binds (`agnostic-values`); comparing or
+showing one needs a bound.
 
-    let same<T>(a: T, b: T): Boolean { a == b }
-    let show<T>(t: T): String { "${t}" }
+    let listOf2<T>(a: T, b: T): List<T> { [a, b] }
+    let lastOf<T>(ls: List<T>): T { let last: T = ls[ls.length - 1]; last }
 
-    console.log("${same<String?>(null, null)} ${same<String?>(null, "a")} ${same("a", "a")} ${same(1, 2)}");
-    console.log("${show<String?>(null)} ${show(2)} ${show("s")} ${show<Int?>(null)}");
+    let maybes = listOf2<String?>(null, "a");
+    console.log("${maybes.length} ${lastOf(maybes) ?? "null"} ${lastOf(listOf2<Int?>(1, null)) ?? -1} ${lastOf(listOf2(2, 3))}");
 
 ```log
-true false true false
-null 2 s null
+2 a -1 3
 ```
 
 `Empty`, which isn't nullable, binds agnostic, non-nullable, and
 nullable formals, and `Empty?` is a flat option like any other.
-
-    let listOf2<T>(a: T, b: T): List<T> { [a, b] }
 
     let empties = listOf2<Empty>(empty(), empty());
     let maybeEmpty: Empty? = eitherOr<Empty?>(null, empty());
@@ -141,10 +167,11 @@ non-nullable type as its kind allows.
     let relay<T>(t: T): T { identity(identity(t)) }
 
     let firsts = listOf2(firstOrNull(["p"]), firstOrNull<String>([]));
-    console.log("${firsts.length} ${relay(firsts[0]) ?? "null"} ${relay(firsts[1]) ?? "null"} ${same(firsts[1], null)}");
+    console.log("${firsts.length} ${relay(firsts[0]) ?? "null"} ${relay(firsts[1]) ?? "null"} ${firsts[1] == null}");
     console.log(eitherOr(firstOrNull<String>([]), firstOrNull(["q"])) ?? "null");
     let boxed = new Box<String?>(null);
-    let boxedBox = new Box(new Box(firstOrNull(["r"])));
+    let innerBox = new Box(firstOrNull(["r"]));
+    let boxedBox = new Box(innerBox);
     console.log("${boxed.get() ?? "null"} ${boxedBox.get().get() ?? "null"}");
 
 ```log

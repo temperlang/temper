@@ -1479,21 +1479,15 @@ impl Translator<'_> {
         let ids: Vec<DeclId> = made.iter().map(|m| m.0).collect();
         self.b.set_type_params(owner, &ids);
         for (d, symbol, tp) in made {
-            // Not another type parameter, as `T` in `<T, U extends T>`,
-            // which not every backend can say.
-            // A nullable formal's are its hidden non-nullable formal's,
-            // without `?`, as it binds a type without one, and each of
-            // several bounds is one.
+            // Each of its bounds, `AnyValue` and other type parameters
+            // among them, so tmpl knows which are non-nullable
+            // (`three-kinds`). A nullable formal's are its hidden
+            // non-nullable formal's, without `?`, as it binds a type
+            // without one (`flat-translation`).
             let types = &self.s.typing.types;
             let all = (types.bound_of(symbol).into_iter())
                 .chain(types.more_bounds(symbol).iter().copied());
-            let usable: Vec<ft::TypeId> = all
-                .filter(|&b| {
-                    b != ft::ANY_VALUE
-                        && types.is_known(b)
-                        && !matches!(types.get(b), FTypeData::Param(_))
-                })
-                .collect();
+            let usable: Vec<ft::TypeId> = all.filter(|&b| types.is_known(b)).collect();
             let mut bounds = Vec::with_capacity(usable.len());
             for b in usable {
                 bounds.push(self.ty(b, tp)?);

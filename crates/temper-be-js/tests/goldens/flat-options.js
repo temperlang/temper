@@ -1,0 +1,336 @@
+import {
+  empty,
+  listedFilter,
+  listedGet,
+  listedJoin,
+  listedMap,
+  listedReduceFrom,
+  panic,
+  type,
+} from "@temperlang/core";
+
+/**
+ * @template U
+ * @param {readonly U[]} ls
+ * @returns {U | null}
+ */
+function firstOrNull(ls) {
+  if (!ls.length) {
+    return null;
+  } else {
+    return listedGet(/** @type {U[]} */ (ls), 0);
+  }
+}
+
+/**
+ * @template V
+ * @param {V | null} a
+ * @param {V | null} b
+ * @returns {V | null}
+ */
+function eitherOr(a, b) {
+  if (a != null) {
+    return a;
+  } else {
+    return b;
+  }
+}
+
+/**
+ * @template V
+ * @param {V | null} x
+ * @returns {boolean}
+ */
+function isNull(x) {
+  return x == null;
+}
+
+/**
+ * @template V
+ * @param {V | null} x
+ * @param {V | null} y
+ * @returns {V | null}
+ */
+function orElse(x, y) {
+  {
+    if (x == null) {
+      return y;
+    } else {
+      return x;
+    }
+  }
+}
+
+/**
+ * @template U
+ * @template {U} T
+ * @param {readonly (T | null)[]} ls
+ * @returns {U}
+ */
+function firstNonNull(ls) {
+  {
+    const length = ls.length;
+    let i = 0;
+    while (i < length) {
+      const el = listedGet(/** @type {(T | null)[]} */ (ls), i);
+      i = (i + 1) | 0;
+      if (el != null) {
+        return el;
+      }
+    }
+  }
+  panic();
+}
+
+/**
+ * @template {Titled & Sized} V
+ * @param {V | null} v
+ * @returns {string}
+ */
+function describe(v) {
+  if (v != null) {
+    return `${v.title()}: ${v.size()}`;
+  } else {
+    return "none";
+  }
+}
+
+/**
+ * @template {Titled} W
+ * @template {W & Sized} V
+ * @param {V | null} v
+ * @returns {string}
+ */
+function describeBoth(v) {
+  if (v != null) {
+    return `${v.title()} ${v.size()}`;
+  } else {
+    return "none";
+  }
+}
+
+/**
+ * @param {string | null} w
+ * @returns {string}
+ */
+function orNull(w) {
+  {
+    if (w == null) {
+      return "null";
+    } else {
+      return w;
+    }
+  }
+}
+
+/**
+ * @template T
+ * @param {T} a
+ * @param {T} b
+ * @returns {readonly T[]}
+ */
+function listOf2(a, b) {
+  return Object.freeze([a, b]);
+}
+
+/**
+ * @template T
+ * @param {readonly T[]} ls
+ * @returns {T}
+ */
+function lastOf(ls) {
+  const last = listedGet(/** @type {T[]} */ (ls), (ls.length - 1) | 0);
+  return last;
+}
+
+/**
+ * @template T
+ * @param {T} t
+ * @returns {T}
+ */
+function identity(t) {
+  return t;
+}
+
+/**
+ * @template T
+ * @param {T} t
+ * @returns {T}
+ */
+function relay(t) {
+  return identity(identity(t));
+}
+
+/**
+ * @template V
+ * @param {V | null} x
+ * @param {V | null} [y]
+ * @returns {V | null}
+ */
+function withDefault(x, y) {
+  y ??= x;
+  return y;
+}
+
+/**
+ * @template U
+ * @param {U} x
+ * @param {U | null} [y]
+ * @returns {readonly U[]}
+ */
+function pairWith(x, y) {
+  y ??= x;
+  return Object.freeze([x, y]);
+}
+
+export class Named extends type() {
+  /** @type {string} */
+  #name;
+
+  /** @param {string} name */
+  constructor(name) {
+    super();
+    this.#name = name;
+  }
+
+  /** @returns {string} */
+  get name() {
+    return this.#name;
+  }
+}
+
+export class Titled extends type() {
+  /** @type {() => string} */
+  title = /** @type {any} */ (undefined);
+}
+
+export class Sized extends type() {
+  /** @type {() => number} */
+  size = /** @type {any} */ (undefined);
+}
+
+export class Crate extends type(Titled, Sized) {
+  /** @returns {string} */
+  title() {
+    return "crate";
+  }
+
+  /** @returns {number} */
+  size() {
+    return 3;
+  }
+}
+
+/** @template T */
+export class Box extends type() {
+  /** @type {T} */
+  #item;
+
+  /** @param {T} item */
+  constructor(item) {
+    super();
+    this.#item = item;
+  }
+
+  /** @returns {T} */
+  get item() {
+    return this.#item;
+  }
+
+  /** @returns {T} */
+  get() {
+    return this.#item;
+  }
+}
+
+console.log(`${firstOrNull(Object.freeze([])) ?? "null"} ${firstOrNull(Object.freeze(["foo"])) ?? "null"}`);
+/** @type {readonly Named[]} */
+const noNameds = Object.freeze([]);
+const oneNamed = firstOrNull(Object.freeze([new Named("n")]));
+/** @type {string | null} */
+let t$0;
+{
+  const subject2 = firstOrNull(noNameds);
+  t$0 = subject2 == null ? null : subject2.name;
+}
+console.log(`${t$0 ?? "none"} ${(oneNamed == null ? null : oneNamed.name) ?? "none"} ${firstOrNull(Object.freeze([3])) ?? -1}`);
+console.log(`${eitherOr(null, "b") ?? "null"} ${eitherOr("a", "b") ?? "null"} ${eitherOr(null, null) ?? -1}`);
+console.log(`${isNull(null)} ${isNull("a")} ${isNull("a")}`);
+console.log(`${isNull(null)} ${isNull(1)} ${isNull(1)}`);
+console.log(`${isNull(null)} ${isNull(new Named("n"))}`);
+console.log(`${orElse(null, "y") ?? "null"} ${orElse("x", "y") ?? "null"} ${orElse(null, 2) ?? -1}`);
+console.log(`firstNonNull: ${/** @type {string} */ (firstNonNull(Object.freeze([null, null, "foo", "bar"])))}`);
+/** @type {readonly (number | null)[]} */
+const maybeInts = Object.freeze([null, 4]);
+console.log(`${(/** @type {number} */ (firstNonNull(maybeInts)) + 1) | 0} ${/** @type {Named} */ (firstNonNull(Object.freeze([new Named("m")]))).name}`);
+console.log(`${describe(new Crate())} ${describe(null)} ${describeBoth(new Crate())}`);
+/** @type {readonly (string | null)[]} */
+const words = Object.freeze(["a", null, "c"]);
+
+/**
+ * @param {string | null} w
+ * @returns {string | null}
+ */
+function fn(w) {
+  if (w == null) {
+    return null;
+  } else {
+    return `${w}!`;
+  }
+}
+
+/** @type {readonly (string | null)[]} */
+const marked = listedMap(/** @type {(string | null)[]} */ (words), fn);
+const shown = listedJoin(/** @type {(string | null)[]} */ (marked), ",", orNull);
+const noWord = null;
+
+/**
+ * @param {string | null} acc
+ * @param {string | null} w
+ * @returns {string | null}
+ */
+function fn2(acc, w) {
+  {
+    if (w == null) {
+      return acc;
+    } else {
+      return w;
+    }
+  }
+}
+
+const lastWord = listedReduceFrom(/** @type {(string | null)[]} */ (words), noWord, fn2);
+/** @type {readonly (string | null)[]} */
+const present = listedFilter(/** @type {(string | null)[]} */ (words), (w) => w != null);
+console.log(`${shown} ${lastWord == null ? "null" : lastWord} ${present.length} ${/** @type {string} */ (firstNonNull(marked))}`);
+/** @type {readonly (string | null)[]} */
+const maybes = listOf2(null, "a");
+console.log(`${maybes.length} ${lastOf(maybes) ?? "null"} ${lastOf(listOf2(1, null)) ?? -1} ${lastOf(listOf2(2, 3))}`);
+/** @type {readonly {}[]} */
+const empties = listOf2(empty(), empty());
+const maybeEmpty = eitherOr(null, empty());
+console.log(`${empties.length} ${maybeEmpty != null} ${firstOrNull(Object.freeze([])) == null} ${isNull(empty())}`);
+/** @type {readonly (string | null)[]} */
+const firsts = listOf2(firstOrNull(Object.freeze(["p"])), firstOrNull(Object.freeze([])));
+console.log(`${firsts.length} ${relay(listedGet(/** @type {(string | null)[]} */ (firsts), 0)) ?? "null"} ${relay(listedGet(/** @type {(string | null)[]} */ (firsts), 1)) ?? "null"} ${listedGet(/** @type {(string | null)[]} */ (firsts), 1) == null}`);
+console.log(eitherOr(firstOrNull(Object.freeze([])), firstOrNull(Object.freeze(["q"]))) ?? "null");
+/** @type {Box<string | null>} */
+const boxed = new Box(null);
+/** @type {Box<string | null>} */
+const innerBox = new Box(firstOrNull(Object.freeze(["r"])));
+/** @type {Box<Box<string | null>>} */
+const boxedBox = new Box(innerBox);
+console.log(`${boxed.get() ?? "null"} ${boxedBox.get().get() ?? "null"}`);
+const noString = null;
+console.log(`${withDefault("a", noString) ?? "null"} ${withDefault("a", "b") ?? "null"} ${withDefault("a") ?? "null"}`);
+console.log(`${withDefault(1, null) ?? -1} ${withDefault("c") ?? "null"}`);
+/** @type {readonly string[]} */
+const dd = pairWith("d");
+/** @type {readonly string[]} */
+const de = pairWith("d", "e");
+console.log(`${listedGet(/** @type {string[]} */ (dd), 0)}${listedGet(/** @type {string[]} */ (dd), 1)} ${listedGet(/** @type {string[]} */ (de), 0)}${listedGet(/** @type {string[]} */ (de), 1)}`);
+/** @type {readonly (string | null)[]} */
+const nothing = Object.freeze([null]);
+console.log("before");
+console.log(/** @type {string} */ (firstNonNull(nothing)));
+console.log("after");

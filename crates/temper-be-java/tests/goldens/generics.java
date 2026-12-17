@@ -36,7 +36,7 @@ public final class GenericsGlobal {
         return new SimpleImmutableEntry<A, List<B>>(a, Core.<B>listOf());
     }
 
-    static <T extends @Nullable Object> @Nullable T opt(@Nullable T x) {
+    static <T> @Nullable T opt(@Nullable T x) {
         return x;
     }
 

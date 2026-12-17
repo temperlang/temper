@@ -414,15 +414,20 @@ impl<'a> Translator<'a> {
     /// Rust can't infer them from the arguments `args`, as when a type
     /// parameter appears in no parameter's type, or only where the
     /// argument is `None` or left out, or a `None` is given where one
-    /// appears (`analysis::infers_type_args_at`); otherwise nothing,
-    /// leaving them to Rust.
+    /// appears (`analysis::infers_type_args_at`), or an empty list
+    /// literal is given, whose `vec![]` says nothing of its items;
+    /// otherwise nothing, leaving them to Rust.
     fn turbofish(
         &mut self,
         callee: DeclId,
         type_args: temper_tmpl::TypeArgs,
         args: &[NodeId],
     ) -> R<String> {
-        if temper_tmpl::analysis::infers_type_args_at(self.p, callee, args) {
+        let p = self.p;
+        let empty_list = |&a: &NodeId| matches!(p.nodes.get(a), Node::ListLit { items } if p.nodes.list(items).is_empty());
+        if temper_tmpl::analysis::infers_type_args_at(p, callee, args)
+            && !args.iter().any(empty_list)
+        {
             return Ok(String::new());
         }
         let mut texts = Vec::new();
@@ -572,7 +577,16 @@ impl<'a> Translator<'a> {
                 "Sync".into(),
                 "'static".into(),
             ];
-            for &b in p.decls.supers(t) {
+            for b in transitive_bounds(p, t) {
+                // Every type is an `AnyValue`'s, and another type
+                // parameter's values convert to it as a class's do.
+                if b == TypeId::ANY_VALUE {
+                    continue;
+                }
+                if let TypeData::TypeParam { .. } = p.types.get(b) {
+                    bounds.push(format!("Into<{}>", self.ty(b)?));
+                    continue;
+                }
                 let Some(bd) = temper_tmpl::analysis::nominal_decl(p, b) else {
                     return not_yet("a type parameter bounded by a non-class");
                 };
@@ -1920,8 +1934,8 @@ impl<'a> Translator<'a> {
         ))
     }
 
-    /// Arguments of a call of the program's own function, `call`.
-    pub(crate) fn args(&mut self, call: NodeId, callee: DeclId, args: &[NodeId]) -> R<Vec<Expr>> {
+    /// Arguments of a call of the program's own function.
+    pub(crate) fn args(&mut self, callee: DeclId, args: &[NodeId]) -> R<Vec<Expr>> {
         let params: Vec<TypeId> = self
             .p
             .signature(callee)
@@ -1938,8 +1952,7 @@ impl<'a> Translator<'a> {
                 continue;
             }
             if concrete {
-                let e = self.expr(a, Want::Owned)?;
-                out.push(self.nested_arg(call, params.get(i).copied(), a, e));
+                out.push(self.expr(a, Want::Owned)?);
                 continue;
             }
             if params.get(i).is_some_and(|&t| self.is_nullable_string(t)) {
@@ -1958,8 +1971,7 @@ impl<'a> Translator<'a> {
                     continue;
                 }
             }
-            let e = self.expr(a, want)?;
-            out.push(self.nested_arg(call, params.get(i).copied(), a, e));
+            out.push(self.expr(a, want)?);
         }
         Ok(out)
     }
@@ -2253,15 +2265,14 @@ impl<'a> Translator<'a> {
                         self.connected(callee, args, want)?
                     } else {
                         let fish = self.turbofish(callee, type_args, args)?;
-                        let args = self.args(id, callee, args)?;
+                        let args = self.args(callee, args)?;
                         let path = match self.static_fn_path(callee)? {
                             Some(path) => path,
                             None => self.top_path(callee)?,
                         };
                         Expr::path(format!("{path}{fish}")).call(args)
                     };
-                let call = if may_bubble { call.try_() } else { call };
-                self.flattened(id, callee, call)
+                if may_bubble { call.try_() } else { call }
             }
             Node::CallMethod {
                 method,
@@ -2275,9 +2286,8 @@ impl<'a> Translator<'a> {
                 if !temper_tmpl::qname::by_connection(p, method, crate::connected::connects_std) {
                     let args = p.nodes.list(args);
                     let fish = self.turbofish(method, type_args, args)?;
-                    let call = self.call_method(id, method, &fish, receiver, args)?;
-                    let call = if may_bubble { call.try_() } else { call };
-                    return Ok(self.flattened(id, method, call));
+                    let call = self.call_method(method, &fish, receiver, args)?;
+                    return Ok(if may_bubble { call.try_() } else { call });
                 }
                 let mut all = vec![receiver];
                 all.extend_from_slice(p.nodes.list(args));
@@ -2403,7 +2413,7 @@ impl<'a> Translator<'a> {
                 {
                     self.connected(ctor, p.nodes.list(args), want)?
                 } else {
-                    let args = self.args(id, ctor, p.nodes.list(args))?;
+                    let args = self.args(ctor, p.nodes.list(args))?;
                     Expr::path(format!("{}::new", self.top_path(class)?)).call(args)
                 };
                 if may_bubble { call.try_() } else { call }
@@ -2455,11 +2465,9 @@ impl<'a> Translator<'a> {
             Node::Is { ty, value } => self.is(ty, value)?,
             Node::Identical { left, right } => self.identical(left, right)?,
             Node::Null {} => Expr::path("None"),
-            Node::IsNull { value } => {
-                self.checkable(value)?;
-                self.expr(value, Want::Borrowed)?
-                    .method("is_none", Vec::new())
-            }
+            Node::IsNull { value } => self
+                .expr(value, Want::Borrowed)?
+                .method("is_none", Vec::new()),
             Node::NonNull { value } => self.non_null(id, value, want)?,
             Node::AsNullable { value } => {
                 Expr::path("Some").call(vec![self.expr(value, Want::Owned)?])
@@ -3034,4 +3042,26 @@ fn test_name(text: &str, used: &mut BTreeSet<String>) -> String {
 pub(crate) fn borrowed_unwrap(e: &Expr) -> bool {
     matches!(e, Expr::Method(inner, unwrap, _)
         if unwrap == "unwrap" && matches!(&**inner, Expr::Method(_, r, _) if r == "as_ref"))
+}
+
+/// A type parameter's bounds, and through those that are type parameters
+/// theirs, each once: what binds `V` in `<W extends Titled, V extends W>`
+/// is a `W` and so a `Titled` too, which Rust needs said of `V`.
+fn transitive_bounds(p: &Program, tp: DeclId) -> Vec<TypeId> {
+    let mut out: Vec<TypeId> = Vec::new();
+    let mut seen = vec![tp];
+    let mut work: Vec<TypeId> = p.decls.supers(tp).iter().rev().copied().collect();
+    while let Some(b) = work.pop() {
+        if out.contains(&b) {
+            continue;
+        }
+        out.push(b);
+        if let TypeData::TypeParam { decl } = p.types.get(b) {
+            if !seen.contains(&decl) {
+                seen.push(decl);
+                work.extend(p.decls.supers(decl).iter().rev().copied());
+            }
+        }
+    }
+    out
 }

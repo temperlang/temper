@@ -212,3 +212,26 @@ module gen#0 {
 }
 --- problems
 T5 #4: T#3? wraps T#3, which may be nullable; only a non-nullable type parameter's type takes ?
+
+=== bounds that are AnyValue, other type parameters, and several (T5)
+tmpl 1 model 1 library gen 0.1.0
+
+module gen#0 {
+  export interface Scene#1 {}
+
+  export interface Stage#2 {}
+
+  fn any#3<U#4 extends AnyValue>(x#5: U#4?): Void {}
+
+  fn chained#6<U#7 extends Scene#1, W#8 extends U#7>(x#9: W#8?): Void {}
+
+  fn several#10<U#11 extends Scene#1 & Stage#2>(x#12: U#11?): U#11? {
+    return x#12;
+  }
+
+  fn agnostic#13<T#14, W#15 extends T#14>(x#16: W#15?): Void {}
+
+  init {}
+}
+--- problems
+T5 #16: W#15? wraps W#15, which may be nullable; only a non-nullable type parameter's type takes ?

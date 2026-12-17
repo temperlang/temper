@@ -1095,75 +1095,59 @@ console.log("${found} ${explicit}");
 error `found`#2: Cannot assign to Int32 from String
 log foo bar
 
-=== agnostic values: pass, compare, and interpolate
-// `agnostic-values`: a `T` may be stored, returned, passed where a `T`
-// is wanted or as a type argument, compared with `==` and `!=` to
-// another `T`, and interpolated, whatever it's bound to.
-let same<T>(a: T, b: T): Boolean { a == b }
-let differ<T>(a: T, b: T): Boolean { a != b }
-let show<T>(t: T): String { "${t}" }
+=== agnostic values: pass and store
+// `agnostic-values`: a `T` may be stored, returned, and passed where a
+// `T` is wanted or as a type argument, whatever it's bound to.
 let relay<T>(t: T): List<T> { let kept: T = t; [kept, t] }
-let pass<T>(t: T): String { show<T>(t) }
-console.log("${same<String?>(null, null)} ${same<String?>(null, "a")} ${same(1, 1)} ${differ("a", "b")}");
-console.log("${show<Int?>(null)} ${show(2)} ${pass<String?>(null)} ${relay<String?>(null).length}");
+let pass<T>(t: T): List<T> { relay<T>(t) }
+let firstOf<T>(ls: List<T>): T { ls[0] }
+console.log("${relay<String?>(null).length} ${pass(2).length} ${firstOf(pass<String?>("a")) ?? "null"} ${firstOf(relay<Int?>(null)) ?? -1}");
 --- settled
 (Block
   (Let
-    ^same
-    (Fn (TypeParam ^T) (Let ^a T) (Let ^b T) Boolean (Block (Call == a b))))
-  (Let
-    ^differ
-    (Fn
-      (TypeParam ^T~2)
-      (Let ^a~2 T~2)
-      (Let ^b~2 T~2)
-      Boolean
-      (Block (Call != a~2 b~2))))
-  (Let ^show (Fn (TypeParam ^T~3) (Let ^t T~3) String (Block (Call cat t))))
-  (Let
     ^relay
     (Fn
-      (TypeParam ^T~4)
-      (Let ^t~2 T~4)
-      (Call <> List T~4)
-      (Block (Let ^kept T~4 t~2) (Call list kept t~2))))
+      (TypeParam ^T)
+      (Let ^t T)
+      (Call <> List T)
+      (Block (Let ^kept T t) (Call list kept t))))
   (Let
     ^pass
     (Fn
-      (TypeParam ^T~5)
-      (Let ^t~3 T~5)
-      String
-      (Block (Call show \typeArg T~5 t~3))))
+      (TypeParam ^T~2)
+      (Let ^t~2 T~2)
+      (Call <> List T~2)
+      (Block (Call relay \typeArg T~2 t~2))))
+  (Let
+    ^firstOf
+    (Fn
+      (TypeParam ^T~3)
+      (Let ^ls (Call <> List T~3))
+      T~3
+      (Block (Call [] ls 0))))
   (Call
     (Call . console \log)
     (Call
       cat
-      (Call same \typeArg (Call ? String) null null)
+      (Call . (Call relay \typeArg (Call ? String) null) \length)
       " "
-      (Call same \typeArg (Call ? String) null "a")
+      (Call . (Call pass 2) \length)
       " "
-      (Call same 1 1)
+      (Block
+        (Let ^subject#1 (Call firstOf (Call pass \typeArg (Call ? String) "a")))
+        (If (Call == subject#1 #null) "null" subject#1))
       " "
-      (Call differ "a" "b")))
-  (Call
-    (Call . console \log)
-    (Call
-      cat
-      (Call show \typeArg (Call ? Int) null)
-      " "
-      (Call show 2)
-      " "
-      (Call pass \typeArg (Call ? String) null)
-      " "
-      (Call . (Call relay \typeArg (Call ? String) null) \length)))
+      (Block
+        (Let ^subject#2 (Call firstOf (Call relay \typeArg (Call ? Int) null)))
+        (If (Call == subject#2 #null) (Call - 1) subject#2))))
   #void)
-log true false true true
-log null 2 null 2
+log 2 2 a -1
 
-=== agnostic values: no methods, is, as, or other types
-// `agnostic-values`: a `T` has no members, and `is`, `as`, and using it
-// as another type, `AnyValue?` or `AnyValue`, are errors, as each needs
-// to know whether `T` is an option.
+=== agnostic values: no ==, interpolation, methods, is, as, or other types
+// `agnostic-values`: a `T` has no members, and `==`, `!=`,
+// interpolation, `is`, `as`, and using it as another type, `AnyValue?`
+// or `AnyValue`, are errors, as each needs to know whether `T` is an
+// option.
 class Foo {}
 let take(x: AnyValue?): Void {}
 let f<T>(a: T, b: T): String {
@@ -1171,6 +1155,7 @@ let f<T>(a: T, b: T): String {
   let y: AnyValue = b;
   let c = a is Foo;
   take(b);
+  let d = a != b;
   "${a == b} ${a}"
 }
 let g<T>(a: T): Foo throws Bubble { a as Foo }
@@ -1191,6 +1176,7 @@ let h<T>(a: T): String { a.toString() }
         (Let ^y AnyValue b)
         (Let ^c (Call is a Foo))
         (Call take b)
+        (Let ^d (Call != a b))
         (Call cat (Call == a b) " " a))))
   (Let
     ^g
@@ -1210,7 +1196,10 @@ error `a`#3: A T can't be used as AnyValue?, as T may or may not be nullable; de
 error `b`#2: A T can't be used as AnyValue, as T may or may not be nullable; declare <T extends AnyValue> or <T extends AnyValue?>
 error `a is Foo`: Can't check a T's type with is or as, as T may be nullable; declare <T extends AnyValue> or <T extends AnyValue?>
 error `b`#3: A T can't be used as AnyValue?, as T may or may not be nullable; declare <T extends AnyValue> or <T extends AnyValue?>
+error `a != b`: Can't compare T values, as T may or may not be nullable; pass a Comparator<T> to compare them
+error `a == b`: Can't compare T values, as T may or may not be nullable; pass a Comparator<T> to compare them
 error `a as Foo`: Can't check a T's type with is or as, as T may be nullable; declare <T extends AnyValue> or <T extends AnyValue?>
+error `a`#7: Can't show a T in a string, as T may or may not be nullable; pass a Mapper<T, String> to show it
 error `a.toString`: No member toString in T
 
 === bare <T> is agnostic, and <T extends AnyValue> rejects nullable types

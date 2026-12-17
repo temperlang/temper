@@ -26,7 +26,7 @@ public final class GenericReferencesGlobal {
         return x;
     }
 
-    public static <T extends @Nullable Object> boolean isPresent(@Nullable T x) {
+    public static <T> boolean isPresent(@Nullable T x) {
         return x != null;
     }
 

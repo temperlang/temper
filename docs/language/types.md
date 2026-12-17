@@ -2208,11 +2208,12 @@ What each kind allows:
   or a `U?`. A `U` is never null, and a `T` can't be checked.
 - A `V` known not to be null has the members of `V`'s bounds without
   `?`, and is still a `V`.
-- A `T` may be stored, returned, passed where a `T` is wanted, compared
-  with `==` and `!=` to another `T`, and interpolated. It has no
-  methods, isn't a target of `is` or `as`, and isn't an `AnyValue` or
-  an `AnyValue?`. `T?` is an error, as is an expression that would make
-  one, such as `t ?? null`.
+- A `T` may be stored, returned, and passed where a `T` is wanted. It
+  has no methods, can't be compared with `==` or `!=` or shown in a
+  string, isn't a target of `is` or `as`, and isn't an `AnyValue` or an
+  `AnyValue?`. To compare or show one, pass a `Comparator<T>` or a
+  `Mapper<T, String>`. `T?` is an error, as is an expression that would
+  make one, such as `t ?? null`.
 - A parameter with a default can't be of type `T`.
 
 Bindings follow the kinds. A `<T>` binds any type. A `<U extends Bar>`
