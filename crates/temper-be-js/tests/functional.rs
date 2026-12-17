@@ -447,19 +447,18 @@ fn statement_starts(p: &Program) -> Vec<Start> {
                 }
             }
             Node::FunctionLiteral { body, .. } => {
-                if let [only] = p.nodes.kids(body) {
-                    if matches!(p.nodes.get(*only), Node::Return { .. }) {
-                        arrow_bodies.insert(*only);
-                    }
+                if let [only] = p.nodes.kids(body)
+                    && matches!(p.nodes.get(*only), Node::Return { .. })
+                {
+                    arrow_bodies.insert(*only);
                 }
             }
             Node::If { els: Some(els), .. } => {
-                if let Node::Block { stmts } = p.nodes.get(els) {
-                    if let [only] = p.nodes.list(stmts) {
-                        if matches!(p.nodes.get(*only), Node::If { .. }) {
-                            else_ifs.insert(*only);
-                        }
-                    }
+                if let Node::Block { stmts } = p.nodes.get(els)
+                    && let [only] = p.nodes.list(stmts)
+                    && matches!(p.nodes.get(*only), Node::If { .. })
+                {
+                    else_ifs.insert(*only);
                 }
             }
             Node::AbstractMethod { decl, .. } => {

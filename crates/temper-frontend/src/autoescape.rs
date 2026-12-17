@@ -792,19 +792,18 @@ impl<'a> Analysis<'a> {
         let mut count = 0;
         let mut stack = vec![node];
         while let Some(n) = stack.pop() {
-            if let (NodeKind::Call, &[callee, _]) = (tree.kind(n), tree.children(n)) {
-                if let (NodeKind::Call, &[_, object, key]) =
+            if let (NodeKind::Call, &[callee, _]) = (tree.kind(n), tree.children(n))
+                && let (NodeKind::Call, &[_, object, key]) =
                     (tree.kind(callee), tree.children(callee))
+            {
+                let method = s.library.symbol(key);
+                let append =
+                    method.is_some_and(|m| m == self.u.append_safe || self.u.appends.contains(&m));
+                if append
+                    && tree.kind(object) == NodeKind::RightName
+                    && s.scopes.resolved(object) == Some(self.u.symbol)
                 {
-                    let method = s.library.symbol(key);
-                    let append = method
-                        .is_some_and(|m| m == self.u.append_safe || self.u.appends.contains(&m));
-                    if append
-                        && tree.kind(object) == NodeKind::RightName
-                        && s.scopes.resolved(object) == Some(self.u.symbol)
-                    {
-                        count += 1;
-                    }
+                    count += 1;
                 }
             }
             stack.extend(tree.children(n));
@@ -1057,10 +1056,10 @@ impl<'a> Analysis<'a> {
                 if self.reads(next) {
                     return None;
                 }
-            } else if let Some(after) = self.walk(next, ct::deep_copy(&state))? {
-                if !self.same(&state, &after)? {
-                    return None;
-                }
+            } else if let Some(after) = self.walk(next, ct::deep_copy(&state))?
+                && !self.same(&state, &after)?
+            {
+                return None;
             }
         }
         self.flush();
@@ -1109,14 +1108,12 @@ impl<'a> Analysis<'a> {
             start: tree.span(node).start,
             end: tree.span(node).start,
         });
-        if !safe {
-            if let Some(check) = self.check_before_hole.clone() {
-                let args = vec![state.clone(), self.callout.clone()];
-                let checked = self.ev.call(s, check, args);
-                self.drain(at);
-                if checked.is_err() || self.error {
-                    return self.failed();
-                }
+        if !safe && let Some(check) = self.check_before_hole.clone() {
+            let args = vec![state.clone(), self.callout.clone()];
+            let checked = self.ev.call(s, check, args);
+            self.drain(at);
+            if checked.is_err() || self.error {
+                return self.failed();
             }
         }
         let args = vec![

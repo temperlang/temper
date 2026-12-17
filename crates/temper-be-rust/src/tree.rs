@@ -847,10 +847,11 @@ fn fun_alias(head: &str, ty: &FnType, indent: usize) -> String {
 fn static_at(head: &str, value: &Expr, indent: usize) -> String {
     let pad = pad(indent);
     let col = indent + width(head);
-    if let Some(text) = flat(value) {
-        if col + width(&text) + 1 > MAX && indent + 4 + width(&text) < MAX {
-            return format!("{pad}{}\n{pad}    {text};\n", head.trim_end());
-        }
+    if let Some(text) = flat(value)
+        && col + width(&text) + 1 > MAX
+        && indent + 4 + width(&text) < MAX
+    {
+        return format!("{pad}{}\n{pad}    {text};\n", head.trim_end());
     }
     format!("{pad}{head}{};\n", layout_t(value, indent, col, 1))
 }
@@ -895,19 +896,19 @@ fn signature(
     let result = result.map(|r| format!(" -> {r}")).unwrap_or_default();
     // Type parameters too wide for the line, one per line, and then the
     // parameters too, as rustfmt lays them out.
-    if let Some((base, generics)) = name.strip_suffix('>').and_then(|n| n.split_once('<')) {
-        if width(&format!("{pad}{vis}fn {name}(")) > MAX {
-            let mut sig = format!("{pad}{vis}fn {base}<\n");
-            for g in split_top(generics) {
-                sig.push_str(&format!("{pad}    {g},\n"));
-            }
-            sig.push_str(&format!("{pad}>(\n"));
-            for p in params {
-                sig.push_str(&format!("{pad}    {p},\n"));
-            }
-            sig.push_str(&format!("{pad}){result}"));
-            return format!("{attrs}{sig}");
+    if let Some((base, generics)) = name.strip_suffix('>').and_then(|n| n.split_once('<'))
+        && width(&format!("{pad}{vis}fn {name}(")) > MAX
+    {
+        let mut sig = format!("{pad}{vis}fn {base}<\n");
+        for g in split_top(generics) {
+            sig.push_str(&format!("{pad}    {g},\n"));
         }
+        sig.push_str(&format!("{pad}>(\n"));
+        for p in params {
+            sig.push_str(&format!("{pad}    {p},\n"));
+        }
+        sig.push_str(&format!("{pad}){result}"));
+        return format!("{attrs}{sig}");
     }
     let mut sig = format!("{pad}{vis}fn {name}({}){result}", params.join(", "));
     if width(&sig) + trail > MAX {
@@ -1259,10 +1260,10 @@ fn layout(e: &Expr, indent: usize, col: usize) -> String {
 /// As [`layout`], with `trail` columns after it on its line (a `;`, a
 /// `,`, or ` {`).
 fn layout_t(e: &Expr, indent: usize, col: usize, trail: usize) -> String {
-    if let Some(text) = flat(e) {
-        if col + width(&text) + trail + try_penalty(e) <= MAX {
-            return text;
-        }
+    if let Some(text) = flat(e)
+        && col + width(&text) + trail + try_penalty(e) <= MAX
+    {
+        return text;
     }
     match e {
         Expr::Method(..) | Expr::Field(..) | Expr::Try(_) => chain(e, indent, col, trail),
@@ -1689,10 +1690,10 @@ fn if_else(c: &Expr, t: &Block, f: &Block, indent: usize, col: usize) -> String 
 /// With whether it was broken at its operators, which puts the `{` after
 /// it on a line of its own.
 fn condition(e: &Expr, indent: usize, col: usize) -> (String, bool) {
-    if let Some(text) = flat(e) {
-        if col + width(&text) + 2 <= MAX {
-            return (text, false);
-        }
+    if let Some(text) = flat(e)
+        && col + width(&text) + 2 <= MAX
+    {
+        return (text, false);
     }
     match e {
         // `let Some(x) = x`, written out, its value on the next line.
@@ -1827,10 +1828,10 @@ fn block(b: &Block, indent: usize) -> String {
 /// As rustfmt, a value too long for the line goes on the next, indented,
 /// where it fits on one line there.
 fn rhs(e: &Expr, indent: usize, col: usize) -> String {
-    if let Some(text) = flat_if(e) {
-        if col + width(&text) < MAX {
-            return text;
-        }
+    if let Some(text) = flat_if(e)
+        && col + width(&text) < MAX
+    {
+        return text;
     }
     if let Some(text) = flat(e) {
         let next = indent + 4;

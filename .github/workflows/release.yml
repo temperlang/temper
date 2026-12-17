@@ -74,10 +74,10 @@ jobs:
       VERSION: ${{ needs.check.outputs.version }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
-      # Not the workspace's 1.85.0: only cargo 1.90 and later packs
-      # temper-std against the unpublished temper-core beside it
-      # (`cargo package --workspace`). It builds nothing of the compiler.
-      - uses: dtolnay/rust-toolchain@ff7f6a3374ce205788da40198ec918bd5d67aea7 # 1.99.0 branch
+      # Cargo 1.90 and later packs temper-std against the unpublished
+      # temper-core beside it (`cargo package --workspace`), as the
+      # workspace's 1.100.0 does.
+      - uses: dtolnay/rust-toolchain@fb72c7dba8678c49f2203198a77b99871dcab9f6 # 1.100.0 branch, 2026-12-16
       - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
         # As in ci.yml.
         with:

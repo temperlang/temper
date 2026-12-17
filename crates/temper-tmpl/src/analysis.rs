@@ -123,10 +123,10 @@ pub(crate) fn walk_but(
 pub fn module_writes(p: &Program, function: NodeId) -> Vec<DeclId> {
     let mut found = Vec::new();
     walk(p, function, &mut |id| {
-        if let Node::SetModuleLet { target, .. } = p.nodes.get(id) {
-            if !found.contains(&target) {
-                found.push(target);
-            }
+        if let Node::SetModuleLet { target, .. } = p.nodes.get(id)
+            && !found.contains(&target)
+        {
+            found.push(target);
         }
     });
     found
@@ -192,10 +192,10 @@ pub fn imports(p: &Program, module: DeclId, roots: &[NodeId]) -> Vec<Import> {
     let mut found: Vec<DeclId> = Vec::new();
     for &root in roots {
         named(p, root, &mut |d| {
-            if let Some(top) = top_level(p, d) {
-                if !found.contains(&top) {
-                    found.push(top);
-                }
+            if let Some(top) = top_level(p, d)
+                && !found.contains(&top)
+            {
+                found.push(top);
             }
         });
     }
@@ -980,10 +980,10 @@ pub fn as_super(p: &Program, ty: TypeId, target: DeclId) -> Option<Vec<TypeId>> 
             let up_args: Option<Vec<TypeId>> = (p.types.list(up_args).iter())
                 .map(|&a| p.types.substituted(a, &from, &args))
                 .collect();
-            if let Some(up_args) = up_args {
-                if !seen.iter().any(|(seen, _)| *seen == up) {
-                    seen.push((up, up_args));
-                }
+            if let Some(up_args) = up_args
+                && !seen.iter().any(|(seen, _)| *seen == up)
+            {
+                seen.push((up, up_args));
             }
         }
     }
@@ -1014,11 +1014,11 @@ pub fn bindings(
     if let Some(receiver) = receiver {
         let receiver = p.types.non_null(receiver);
         let formals = type_param_types(p, d.owner);
-        if !formals.is_empty() {
-            if let Some(args) = as_super(p, receiver, d.owner) {
-                from.extend(formals);
-                to.extend(args);
-            }
+        if !formals.is_empty()
+            && let Some(args) = as_super(p, receiver, d.owner)
+        {
+            from.extend(formals);
+            to.extend(args);
         }
     }
     (from, to)
@@ -1219,10 +1219,10 @@ pub fn ancestors(p: &Program, class: DeclId) -> Vec<DeclId> {
             continue;
         }
         for &s in p.decls.supers(d) {
-            if let Some(up) = nominal_decl(p, s) {
-                if !found.contains(&up) {
-                    found.push(up);
-                }
+            if let Some(up) = nominal_decl(p, s)
+                && !found.contains(&up)
+            {
+                found.push(up);
             }
         }
     }

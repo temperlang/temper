@@ -272,11 +272,11 @@ impl Editing {
                         continue;
                     }
                     let added = editor.add_history_entry(buffer.as_str());
-                    if let (Some(file), Ok(true)) = (&mut history, added) {
-                        if let Err(why) = file.append(&buffer) {
-                            eprintln!("temper repl: history no longer kept: {why}");
-                            history = None;
-                        }
+                    if let (Some(file), Ok(true)) = (&mut history, added)
+                        && let Err(why) = file.append(&buffer)
+                    {
+                        eprintln!("temper repl: history no longer kept: {why}");
+                        history = None;
                     }
                     // Lines pasted together split into inputs as piped
                     // ones do.

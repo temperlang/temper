@@ -211,18 +211,18 @@ pub fn libraries_to_test(
     if !duplicates.is_empty() {
         return None;
     }
-    if let Some(name) = library {
-        if !libraries.iter().any(|l| l.config.name == name) {
-            let message = format!("No library named {name} under {root}");
-            problem(
-                log,
-                err,
-                "NoSuchLibrary",
-                &message,
-                &[name.into(), root.into()],
-            );
-            return None;
-        }
+    if let Some(name) = library
+        && !libraries.iter().any(|l| l.config.name == name)
+    {
+        let message = format!("No library named {name} under {root}");
+        problem(
+            log,
+            err,
+            "NoSuchLibrary",
+            &message,
+            &[name.into(), root.into()],
+        );
+        return None;
     }
     Some(libraries)
 }
@@ -352,10 +352,10 @@ pub fn parse_junit(lines: &[String]) -> Vec<(String, Option<String>)> {
         let line = line.trim_start();
         if line.starts_with("<testcase ") {
             results.push((attribute(line, "name").unwrap_or_default(), None));
-        } else if line.starts_with("<failure ") {
-            if let Some(last) = results.last_mut() {
-                last.1 = Some(attribute(line, "message").unwrap_or_default());
-            }
+        } else if line.starts_with("<failure ")
+            && let Some(last) = results.last_mut()
+        {
+            last.1 = Some(attribute(line, "message").unwrap_or_default());
         }
     }
     results

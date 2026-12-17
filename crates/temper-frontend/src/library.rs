@@ -1283,10 +1283,11 @@ impl Library {
                 _ => continue,
             };
             let module = self.files[self.locate(self.tree.span(node).start).0.0 as usize].module;
-            if let Some(dir) = self.import_dir(module, path) {
-                if self.module_at(&dir).is_none() && !missing.contains(&dir) {
-                    missing.push(dir);
-                }
+            if let Some(dir) = self.import_dir(module, path)
+                && self.module_at(&dir).is_none()
+                && !missing.contains(&dir)
+            {
+                missing.push(dir);
             }
         }
         missing

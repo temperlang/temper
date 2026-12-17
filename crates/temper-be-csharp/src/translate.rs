@@ -1746,11 +1746,11 @@ impl<'a> Translator<'a> {
                 }
             }
             for &s in p.decls.supers(d) {
-                if let Some(up) = nominal_decl(p, s) {
-                    if !seen.contains(&up) {
-                        seen.push(up);
-                        queue.push_back(up);
-                    }
+                if let Some(up) = nominal_decl(p, s)
+                    && !seen.contains(&up)
+                {
+                    seen.push(up);
+                    queue.push_back(up);
                 }
             }
         }
@@ -2718,20 +2718,18 @@ impl<'a> Translator<'a> {
                     args,
                     ..
                 } = p.nodes.get(expr)
+                    && p.decls.get(method).kind == DeclKind::Setter
+                    && !by_connection(p, method, crate::connected::connects_std)
                 {
-                    if p.decls.get(method).kind == DeclKind::Setter
-                        && !by_connection(p, method, crate::connected::connects_std)
-                    {
-                        let [value] = p.nodes.list(args)[..] else {
-                            return not_yet("a setter's call without one argument");
-                        };
-                        let target = self
-                            .receiver(method, receiver)?
-                            .member(self.member_name(method));
-                        let value = self.expr(value)?;
-                        out.push(Stmt::Assign { target, value });
-                        return Ok(());
-                    }
+                    let [value] = p.nodes.list(args)[..] else {
+                        return not_yet("a setter's call without one argument");
+                    };
+                    let target = self
+                        .receiver(method, receiver)?
+                        .member(self.member_name(method));
+                    let value = self.expr(value)?;
+                    out.push(Stmt::Assign { target, value });
+                    return Ok(());
                 }
                 // An object made for its constructor's effects alone, `_ =
                 // new C();`, as C#'s analyzers want (CA1806); a cast for its
@@ -3242,10 +3240,10 @@ impl<'a> Translator<'a> {
                     None => return not_yet("a list literal without an item type"),
                 };
                 let mut items = self.args(p.nodes.list(items))?;
-                if let [Expr::Name(n)] = &items[..] {
-                    if n == "null" {
-                        items = vec![Expr::Cast(item.clone(), Box::new(Expr::name("null")))];
-                    }
+                if let [Expr::Name(n)] = &items[..]
+                    && n == "null"
+                {
+                    items = vec![Expr::Cast(item.clone(), Box::new(Expr::name("null")))];
                 }
                 self.class("Listed")
                     .method(format!("CreateReadOnlyList<{item}>"), items)

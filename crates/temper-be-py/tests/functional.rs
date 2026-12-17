@@ -474,10 +474,10 @@ fn run_batch(python: &str, batch: &[Logged], failures: &mut Vec<String>) {
         }
     }
     // The last case's lines are complete only if the runner finished.
-    if !out.status.success() {
-        if let Some(key) = current {
-            logged.insert(key, None);
-        }
+    if !out.status.success()
+        && let Some(key) = current
+    {
+        logged.insert(key, None);
     }
     let mut alone = Vec::new();
     for case in batch {

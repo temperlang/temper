@@ -351,10 +351,10 @@ impl<'a> Translator<'a> {
     pub(crate) fn list_arg(&mut self, id: NodeId) -> R<Expr> {
         let ty = self.p.nodes.ty(id);
         let mut e = self.expr(id)?;
-        if let Node::Upcast { value } = self.p.nodes.get(id) {
-            if let TypeData::TypeParam { .. } = self.p.types.get(self.p.nodes.ty(value)) {
-                e = Expr::Cast("unknown".into(), Box::new(e));
-            }
+        if let Node::Upcast { value } = self.p.nodes.get(id)
+            && let TypeData::TypeParam { .. } = self.p.types.get(self.p.nodes.ty(value))
+        {
+            e = Expr::Cast("unknown".into(), Box::new(e));
         }
         Ok(match self.p.types.get(ty) {
             TypeData::Nominal { decl, args }
@@ -631,10 +631,10 @@ impl<'a> Translator<'a> {
         let p = self.p;
         let state = module_state(p, module);
         for &item in items.iter().chain(&init) {
-            if let Node::ModuleLet { decl } = p.nodes.get(item) {
-                if self.type_connection(p.decls.get(decl).ty) == Some(TypeConnection::Erased) {
-                    self.erased.insert(decl);
-                }
+            if let Node::ModuleLet { decl } = p.nodes.get(item)
+                && self.type_connection(p.decls.get(decl).ty) == Some(TypeConnection::Erased)
+            {
+                self.erased.insert(decl);
             }
             walk(p, item, &mut |id| {
                 if let Node::Assign { local, .. } = p.nodes.get(id) {
@@ -678,17 +678,18 @@ impl<'a> Translator<'a> {
         // Module `let`s and `var`s that the init block doesn't initialize
         // at its top level are declared first.
         for &item in items {
-            if let Node::ModuleLet { decl } = p.nodes.get(item) {
-                if !self.erased.contains(&decl) && !state.initialized_at_top.contains(&decl) {
-                    let decl_stmt = Stmt::Decl {
-                        export: self.exported(decl),
-                        keyword: Keyword::Let,
-                        name: self.name(decl),
-                        ty: Some(self.ty(p.decls.get(decl).ty)?),
-                        value: None,
-                    };
-                    body.push(decl_stmt.spanned(p.nodes.span(item)));
-                }
+            if let Node::ModuleLet { decl } = p.nodes.get(item)
+                && !self.erased.contains(&decl)
+                && !state.initialized_at_top.contains(&decl)
+            {
+                let decl_stmt = Stmt::Decl {
+                    export: self.exported(decl),
+                    keyword: Keyword::Let,
+                    name: self.name(decl),
+                    ty: Some(self.ty(p.decls.get(decl).ty)?),
+                    value: None,
+                };
+                body.push(decl_stmt.spanned(p.nodes.span(item)));
             }
         }
         let Some(init) = init else {
@@ -1008,17 +1009,17 @@ impl<'a> Translator<'a> {
             std::mem::take(&mut self.labels),
         );
         let result = (|| -> R<Expr> {
-            if let [ret] = stmts.as_slice() {
-                if let Node::Return { value: Some(value) } = p.nodes.get(*ret) {
-                    let outer = std::mem::take(&mut self.pre);
-                    self.begin(id);
-                    let value = self.expr(value);
-                    let pre = std::mem::replace(&mut self.pre, outer);
-                    let value = value?;
-                    if pre.is_empty() {
-                        let names = (self.params(params)?.into_iter()).map(|(n, _)| n).collect();
-                        return Ok(Expr::Arrow(names, Box::new(value)));
-                    }
+            if let [ret] = stmts.as_slice()
+                && let Node::Return { value: Some(value) } = p.nodes.get(*ret)
+            {
+                let outer = std::mem::take(&mut self.pre);
+                self.begin(id);
+                let value = self.expr(value);
+                let pre = std::mem::replace(&mut self.pre, outer);
+                let value = value?;
+                if pre.is_empty() {
+                    let names = (self.params(params)?.into_iter()).map(|(n, _)| n).collect();
+                    return Ok(Expr::Arrow(names, Box::new(value)));
                 }
             }
             let name = self.name(decl);

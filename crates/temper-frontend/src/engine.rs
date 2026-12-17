@@ -196,10 +196,10 @@ impl<F: Copy + Eq + Hash> Engine<F> {
     }
 
     fn unwait(&mut self, id: ItemId) {
-        if let Some(fact) = self.items[id.0 as usize].waiting.take() {
-            if let Some(waiters) = self.waiters.get_mut(&fact) {
-                waiters.retain(|&w| w != id);
-            }
+        if let Some(fact) = self.items[id.0 as usize].waiting.take()
+            && let Some(waiters) = self.waiters.get_mut(&fact)
+        {
+            waiters.retain(|&w| w != id);
         }
     }
 

@@ -114,10 +114,10 @@ impl Writer {
             let on_disk = std::fs::read(&path).ok();
             if on_disk.as_deref() != Some(text.as_bytes()) {
                 let wrote = self.old.as_ref().and_then(|old| old.get(file));
-                if let (Some(on_disk), Some(&wrote)) = (&on_disk, wrote) {
-                    if fnv64(on_disk) != wrote {
-                        self.edited.push(path.clone());
-                    }
+                if let (Some(on_disk), Some(&wrote)) = (&on_disk, wrote)
+                    && fnv64(on_disk) != wrote
+                {
+                    self.edited.push(path.clone());
                 }
                 write_if_changed(&path, text.as_bytes())
                     .map_err(|e| format!("{}: {e}", slashed_path(&path)))?;

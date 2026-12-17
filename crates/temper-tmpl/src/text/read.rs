@@ -882,16 +882,15 @@ impl Reader {
                 if let Tok::Decl {
                     id, made: false, ..
                 } = *self.peek()
+                    && self.defined.get(id as usize) != Some(&true)
                 {
-                    if self.defined.get(id as usize) != Some(&true) {
-                        let owner = library.unwrap_or(DeclId::NONE);
-                        let decl = self.define(DeclKind::Module, owner, TypeId::NONE)?;
-                        if self.scanned.len() <= id as usize {
-                            self.scanned.resize(id as usize + 1, false);
-                        }
-                        self.scanned[id as usize] = true;
-                        module = Some((decl, depth));
+                    let owner = library.unwrap_or(DeclId::NONE);
+                    let decl = self.define(DeclKind::Module, owner, TypeId::NONE)?;
+                    if self.scanned.len() <= id as usize {
+                        self.scanned.resize(id as usize + 1, false);
                     }
+                    self.scanned[id as usize] = true;
+                    module = Some((decl, depth));
                 }
                 continue;
             }

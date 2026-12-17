@@ -74,10 +74,11 @@ The user's answers to the open questions at the end:
 
 **Chunk 2, done** ([docs/tools/repl.md](../docs/tools/repl.md)):
 
-- **rustyline 17.0.2** in `tempest repl` when standard input and output
+- **rustyline 19.0.0** in `tempest repl` when standard input and output
   are terminals (piped input keeps chunk 1's plain path; so does
-  `--separator eof`). 18 and 19 don't build on Rust 1.85 (18 uses
-  `File::lock`, 1.89; 19 `cfg_select!`), and none declares an MSRV.
+  `--separator eof`). Held at 17.0.2 while the workspace was on Rust
+  1.85 (18 uses `File::lock`, 1.89; 19 `cfg_select!`); none declares an
+  MSRV.
   Features `with-file-history` and `custom-bindings` only.
   `tempest/src/repl/line.rs` is the helper: the `Validator` asks
   `Chunker::completes`, so typed and piped lines split alike; an Enter
@@ -479,7 +480,7 @@ backends that have a REPL [match in spirit].
 Kotlin's features: history, Emacs keys, completion, highlighting, an
 editable auto-indent, history suggestions. The Rust candidates, none
 added yet (each would need the user's approval, and a check of its
-MSRV against the pinned 1.85):
+MSRV against the workspace's `rust-version`):
 
 - **rustyline** (MIT): readline-style, small. Has a `Validator` for
   multi-line input (so a whole multi-line input is edited as one), a
