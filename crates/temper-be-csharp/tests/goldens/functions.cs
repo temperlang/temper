@@ -6,7 +6,7 @@ using Counter = System.Func<int>;
 using IntCheck = System.Func<int, bool>;
 using IntOp = System.Func<int, int>;
 using IntOrder = System.Func<int, int, int>;
-using MaybeInt = System.Func<int, int?>;
+using MaybeInt = System.Func<int, TemperLang.Core.Optional<int>>;
 using Pred = System.Func<int, bool>;
 using Step = System.Func<int, int>;
 
@@ -275,11 +275,11 @@ public static class FunctionsGlobal
         }
     }
 
-    /// <param name="m"><c>int? MaybeInt(int n)</c></param>
+    /// <param name="m"><c>Optional&lt;int&gt; MaybeInt(int n)</c></param>
     internal static int OrLess(MaybeInt m, int n)
     {
         {
-            int? subject = m(n);
+            int? subject = Optional.ToNullable<int>(m(n));
             if (subject == null)
             {
                 return -1;
@@ -826,10 +826,18 @@ public static class FunctionsGlobal
         IntOrder viaOrder = new IntOrder(reversed);
         IReadOnlyList<int> back = Ordered(ns, new Comparison<int>(viaOrder));
         IntOp widened = (int x) => OrZero(x);
-        MaybeInt maybeRef = (int n) => AddOne(n);
+        int? fn21(int n)
+        {
+            return AddOne(n);
+        }
+        MaybeInt maybeRef = (int a1) => Optional.Of<int>(fn21(a1));
         MaybeInt maybeVal;
         IntOp f = widened;
-        maybeVal = (int n) => f(n);
+        int? fn22(int n)
+        {
+            return f(n);
+        }
+        maybeVal = (int a5) => Optional.Of<int>(fn22(a5));
         seen = "";
         void fn23(string k, int v)
         {

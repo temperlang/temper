@@ -198,6 +198,7 @@ patches that made them (other docs cite these numbers):
 | C# | 0014 | Let host code swap the runner, block on a promise only where that can't deadlock, and resume after an await outside any turn |
 | C# | 0029 | A list builder's `splice` of its own values copies them first, where it put back what was left after removing |
 | C# | 0037 | Sorts take `Comparison<T>`, core's `Comparator` as .NET names it, where they took `Func<T, T, int>` |
+| C# | 0038 | `Optional<T>`, now any nested `X?` (`IReadOnlyList<Optional<int>>` for `List<Int?>`), for hosts: `Optional.None` for any `T`, `Some` (no null), `TryGet`, `Or`, `OrNull()` for value types too, list and dictionary views (`AsOptionals()`, `AsNullables()`), `Value` throwing `InvalidOperationException`; `None<T>()` gone. std's `INetResponse.BodyContent` is a `Task<Optional<string>>` |
 | Java | 0008 | Run async steps one at a time on one runner; add `Core.awakeUpon` and the top-level turn; make `Generator` `Iterable` |
 | Java | 0016 | Connect and send std/net requests on the common pool, never in the async step that calls `stdNetSend` |
 | Java | 0030 | A list builder's `splice` of its own values copies them first, where clearing the removed range changed them |

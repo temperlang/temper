@@ -3,15 +3,35 @@ tmpl 1 model 1 library `nullable-generics` 0.0.0
 uses `temper-core` 0.0.0-alpha.0.0 {
   class List<T> extends Listed<T> {
     connected method get(index: Int32): T;
+    connected get length(): Int32;
   }
   interface Listed<T~2> {
     connected get isEmpty(): Boolean;
     connected method slice(begin: Int32, end: Int32): List<T~2>;
+    connected method get~2(index: Int32): T~2;
+    connected method join(separator: String, stringify: Mapper<T~2, String>): String;
   }
   class Pair<K, V> {
     connected constructor constructor(key: K, value: V): Pair<K, V>;
     let key: K;
     let value: V;
+  }
+  fun interface Mapper<T~3, R> {
+    method apply(item: T~3): R;
+  }
+  class ListBuilder<T~4> extends Listed<T~4> {
+    connected constructor constructor~2(): ListBuilder<T~4>;
+    connected method add(newValue: T~4, at?: Int32): Void;
+    connected method toList(): List<T~4>;
+    connected get length~2(): Int32;
+  }
+  class Map<K~2 extends MapKey<K~2>, V~2> extends Mapped<K~2, V~2> {
+    connected method forEach(func: EntryConsumer<K~2, V~2>): Void;
+    connected constructor constructor~3(entries: List<Pair<K~2, V~2>>): Map<K~2, V~2>;
+  }
+  interface MapKey<EQ> {}
+  interface Mapped<K~3 extends MapKey<K~3>, V~3> {
+    connected method getOr(key: K~3, fallback: V~3): V~3;
   }
   interface Console {
     connected method log(message: String): Void;
@@ -22,37 +42,40 @@ uses `temper-core` 0.0.0-alpha.0.0 {
   class Int32 {
     connected method toString~2(radix?: Int32): String;
   }
+  fun interface EntryConsumer<K~4, V~4> {
+    method apply~2(key: K~4, value: V~4): Void;
+  }
   connected fn getConsole(name?: String): Console;
 }
 
 module `nullable-generics` {
   let ~console: Console;
 
-  export fn firstOrNull<T~3 extends AnyValue>(ls: List<T~3>): T~3? {
+  export fn firstOrNull<T~5 extends AnyValue>(ls: List<T~5>): T~5? {
     if (ls.isEmpty()) {
-      return (null): T~3?;
+      return (null): T~5?;
     } else {
-      return (asNullable(ls.get(0))): T~3?;
+      return (asNullable(ls.get(0))): T~5?;
     }
   }
 
-  export class Slot<T~4 extends AnyValue> {
-    let value~2: T~4;
-    constructor constructor~2(value~3: T~4): Slot<T~4> {
+  export class Slot<T~6 extends AnyValue> {
+    let value~2: T~6;
+    constructor constructor~4(value~3: T~6): Slot<T~6> {
       this.value~2 = value~3;
     }
-    method kept(keep: Boolean): T~4? {
+    method kept(keep: Boolean): T~6? {
       if (keep) {
-        return (asNullable(this.value~2)): T~4?;
+        return (asNullable(this.value~2)): T~6?;
       } else {
-        return (null): T~4?;
+        return (null): T~6?;
       }
     }
   }
 
   export class Named {
     let name: String;
-    constructor constructor~3(name~2: String): Named {
+    constructor constructor~5(name~2: String): Named {
       this.name = name~2;
     }
   }
@@ -77,8 +100,8 @@ module `nullable-generics` {
 
   let n: Named?;
 
-  export fn withDefault<T~5 extends AnyValue>(x: T~5, y?: T~5?): T~5 {
-    let y~2: T~5 = (coalesce(y, x)): T~5;
+  export fn withDefault<T~7 extends AnyValue>(x: T~7, y?: T~7?): T~7 {
+    let y~2: T~7 = (coalesce(y, x)): T~7;
     return y~2;
   }
 
@@ -86,8 +109,8 @@ module `nullable-generics` {
     return new constructor<A, B?>(a~2, (null): B?);
   }
 
-  fn known<T~6 extends AnyValue>(x~2: T~6?): T~6 throws Bubble {
-    return (as(x~2)^): T~6;
+  fn known<T~8 extends AnyValue>(x~2: T~8?): T~8 throws Bubble {
+    return (as(x~2)^): T~8;
   }
 
   fn positive(n~2: Int32): Int32? {
@@ -106,6 +129,281 @@ module `nullable-generics` {
 
   let minus: Int32;
 
+  export fn pick<T~9 extends AnyValue>(x~3: T~9, ls~2: List<T~9?>): T~9 {
+    {
+      let subject: T~9? = ls~2.get(0);
+      if (isNull(subject)) {
+        return x~3;
+      } else {
+        return (nonNull(subject)): T~9;
+      }
+    }
+  }
+
+  export fn tryMap<T~10 extends AnyValue>(x~4: T~10, f: Mapper<T~10, T~10?>): T~10 {
+    {
+      let subject~2: T~10? = f(x~4);
+      if (isNull(subject~2)) {
+        return x~4;
+      } else {
+        return (nonNull(subject~2)): T~10;
+      }
+    }
+  }
+
+  export class Box<T~11 extends AnyValue> {
+    let item: T~11;
+    constructor constructor~6(item~2: T~11): Box<T~11> {
+      this.item = item~2;
+    }
+    method all(): List<T~11?> {
+      return (list((asNullable(this.item)): T~11?, (null): T~11?)): List<T~11?>;
+    }
+  }
+
+  export fn pairUp<TA, TB extends AnyValue>(a~3: TA, b~2: TB): Pair<TA, TB?> {
+    return new constructor<TA, TB?>(a~3, (asNullable(b~2)): TB?);
+  }
+
+  export fn compact<T~12 extends AnyValue>(ls~3: List<T~12?>): List<T~12> {
+    let b~3: ListBuilder<T~12> = new constructor~2<T~12>();
+    {
+      let ~length: Int32 = ls~3.length();
+      var ~i: Int32 = 0;
+      ~loop: while (%Int32.lt(~i, ~length)) {
+        let x~5: T~12? = ls~3.get(~i);
+        ~i = %Int32.add(~i, 1);
+        if (%Boolean.not(isNull(x~5))) {
+          b~3.add((nonNull(x~5)): T~12, omitted);
+        }
+      }
+    }
+    return b~3.toList();
+  }
+
+  export fn fill(b~4: ListBuilder<Int32?>): Void {
+    b~4.add((null): Int32?, omitted);
+    b~4.add((asNullable(7)): Int32?, omitted);
+  }
+
+  export fn total(m: Map<String, Int32?>): Int32 {
+    var n~3: Int32 = 0;
+    m.forEach((fn ~fn(k: String, v: Int32?): Void [n~3] {
+      if (%Boolean.not(isNull(v))) {
+        n~3 = %Int32.add(n~3, (nonNull(v)): Int32);
+      }
+    }): EntryConsumer<String, Int32?>);
+    return n~3;
+  }
+
+  fn size<W extends AnyValue>(b~5: Box<W>): Int32 {
+    return b~5.all().length();
+  }
+
+  fn relay<W~2 extends AnyValue>(w: W~2): W~2 {
+    return pick<W~2>(w, (list((null): W~2?)): List<W~2?>);
+  }
+
+  let someInts: List<Int32?>;
+
+  let someStrs: List<String?>;
+
+  fn halve(i: Int32): Int32? {
+    if (%Int32.eq(%Int32.modSafe(i, 2), 0)) {
+      return (asNullable(%Int32.divSafe(i, 2))): Int32?;
+    } else {
+      return (null): Int32?;
+    }
+  }
+
+  fn dropS(s: String): String? {
+    if (%String.eq(s, "s")) {
+      return (null): String?;
+    } else {
+      return (asNullable(s)): String?;
+    }
+  }
+
+  let box: Box<Int32>;
+
+  let all~2: List<Int32?>;
+
+  let pair: Pair<Int32, String?>;
+
+  let built: ListBuilder<Int32?>;
+
+  let counts: Map<String, Int32?>;
+
+  let second: Int32;
+
+  let third: Int32;
+
+  let gotA: Int32;
+
+  interface Holder<T~13> {
+    abstract method get~3(): T~13;
+    method name~3(): String {
+      return "h";
+    }
+  }
+
+  interface Mid<V~5> extends Holder<V~5> {}
+
+  interface Valued<T~14> {
+    abstract get value~4(): T~14;
+  }
+
+  interface Sink<T~15> {
+    abstract method put(x~6: T~15): Void;
+  }
+
+  class Held<U extends AnyValue> extends Holder<U?> {
+    let item~3: U;
+    constructor constructor~7(item~4: U): Held<U> {
+      this.item~3 = item~4;
+    }
+    method get~4(): U? {
+      return (asNullable(this.item~3)): U?;
+    }
+  }
+
+  class Deep<U~2 extends AnyValue> extends Mid<U~2?> {
+    let item~5: U~2;
+    constructor constructor~8(item~6: U~2): Deep<U~2> {
+      this.item~5 = item~6;
+    }
+    method get~5(): U~2? {
+      return (asNullable(this.item~5)): U~2?;
+    }
+  }
+
+  class IntBox extends Holder<Int32?> {
+    let item~7: Int32;
+    constructor constructor~9(item~8: Int32): IntBox {
+      this.item~7 = item~8;
+    }
+    method get~6(): Int32? {
+      return (asNullable(this.item~7)): Int32?;
+    }
+  }
+
+  class Shelf<U~3 extends Named> extends Holder<U~3?> {
+    let item~9: U~3;
+    constructor constructor~10(item~10: U~3): Shelf<U~3> {
+      this.item~9 = item~10;
+    }
+    method get~7(): U~3? {
+      return (asNullable(this.item~9)): U~3?;
+    }
+  }
+
+  class Empty<U~4 extends AnyValue> extends Holder<U~4?> {
+    constructor constructor~11(): Empty<U~4> {}
+    method get~8(): U~4? {
+      return (null): U~4?;
+    }
+  }
+
+  class IntCell extends Valued<Int32?> {
+    let value~5: Int32?;
+    constructor constructor~12(value~6: Int32?): IntCell {
+      this.value~5 = value~6;
+    }
+  }
+
+  class IntSink extends Sink<Int32?> {
+    var last: Int32?;
+    constructor constructor~13(): IntSink {
+      this.last = (asNullable(0)): Int32?;
+    }
+    method put~2(x~7: Int32?): Void {
+      this.last = x~7;
+    }
+  }
+
+  export interface Pile<T~16 extends AnyValue> {
+    abstract method all~3(): List<T~16?>;
+  }
+
+  export class Labeled<T~17 extends AnyValue> extends Pile<T~17> {
+    let top: T~17;
+    let label: T~17;
+    constructor constructor~14(top~2: T~17, label~2: T~17): Labeled<T~17> {
+      this.top = top~2;
+      this.label = label~2;
+    }
+    method all~4(): List<T~17?> {
+      return (list((asNullable(this.top)): T~17?, (null): T~17?)): List<T~17?>;
+    }
+  }
+
+  fn take(h: Holder<Int32?>): Int32 {
+    {
+      let subject~3: Int32? = h.get~3();
+      if (isNull(subject~3)) {
+        return 0;
+      } else {
+        return (nonNull(subject~3)): Int32;
+      }
+    }
+  }
+
+  fn mk(): Holder<Int32?> {
+    return (upcast(new constructor~7<Int32>(3))): Holder<Int32?>;
+  }
+
+  fn up<W~3 extends AnyValue>(b~6: Held<W~3>): Holder<W~3?> {
+    return (upcast(b~6)): Holder<W~3?>;
+  }
+
+  fn shown(h~2: Holder<Int32?>): String {
+    return ((value { let subject~4: Int32? = h~2.get~3(); (if (isNull(subject~4)) %Int32.neg(1) else (nonNull(subject~4)): Int32): Int32 }): Int32).toString~2(omitted);
+  }
+
+  let held: Holder<Int32?>;
+
+  let holders: List<Holder<Int32?>>;
+
+  let mid: Mid<Int32?>;
+
+  let deep: Holder<Int32?>;
+
+  let nine: Holder<Int32?>;
+
+  let fromHeld: Int32;
+
+  let fromMk: Int32;
+
+  let fromMid: Int32;
+
+  let fromDeep: Int32;
+
+  let shelved: Holder<Named?>;
+
+  let upped: Holder<String?>;
+
+  let valued: Valued<Int32?>;
+
+  let sink: IntSink;
+
+  let asSink: Sink<Int32?>;
+
+  let wasNull: Boolean;
+
+  let stack: Pile<Int32>;
+
+  let shelf: String;
+
+  let uppedOr: String;
+
+  let valuedOr: Int32;
+
+  let lastOr: Int32;
+
+  let top~3: Int32;
+
+  let below: Int32;
+
   init {
     init ~console = getConsole(omitted);
     init strings = (list("a", "b")): List<String>;
@@ -115,24 +413,70 @@ module `nullable-generics` {
     init b = firstOrNull<String>(noStrings);
     init c = firstOrNull<Int32>(ints);
     ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(isNull(a).toString(), " "), isNull(b).toString()), " "), isNull(c).toString()));
-    ~console.log((value { let subject: String? = firstOrNull<String>((list("x")): List<String>); (if (isNull(subject)) "none" else (nonNull(subject)): String): String }): String);
-    ~console.log(%String.cat(%String.cat(((value { let subject~2: Int32? = firstOrNull<Int32>(ints.slice(1, 2)); (if (isNull(subject~2)) %Int32.neg(1) else (nonNull(subject~2)): Int32): Int32 }): Int32).toString~2(omitted), " "), ((value { let subject~3: Int32? = firstOrNull<Int32>((list(3)): List<Int32>); (if (isNull(subject~3)) %Int32.neg(1) else (nonNull(subject~3)): Int32): Int32 }): Int32).toString~2(omitted)));
-    init slot = new constructor~2<String>("s");
+    ~console.log((value { let subject~5: String? = firstOrNull<String>((list("x")): List<String>); (if (isNull(subject~5)) "none" else (nonNull(subject~5)): String): String }): String);
+    ~console.log(%String.cat(%String.cat(((value { let subject~6: Int32? = firstOrNull<Int32>(ints.slice(1, 2)); (if (isNull(subject~6)) %Int32.neg(1) else (nonNull(subject~6)): Int32): Int32 }): Int32).toString~2(omitted), " "), ((value { let subject~7: Int32? = firstOrNull<Int32>((list(3)): List<Int32>); (if (isNull(subject~7)) %Int32.neg(1) else (nonNull(subject~7)): Int32): Int32 }): Int32).toString~2(omitted)));
+    init slot = new constructor~4<String>("s");
     ~console.log(%String.cat(%String.cat(isNull(slot.kept(true)).toString(), " "), isNull(slot.kept(false)).toString()));
-    ~console.log((value { let subject~4: String? = new constructor~2<String>("s").kept(true); (if (isNull(subject~4)) "none" else (nonNull(subject~4)): String): String }): String);
-    init nameds = (list(new constructor~3("m"))): List<Named>;
+    ~console.log((value { let subject~8: String? = new constructor~4<String>("s").kept(true); (if (isNull(subject~8)) "none" else (nonNull(subject~8)): String): String }): String);
+    init nameds = (list(new constructor~5("m"))): List<Named>;
     init noNameds = (list()): List<Named>;
-    init n = firstOrNull<Named>((list(new constructor~3("n"))): List<Named>);
-    ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(isNull(firstOrNull<Named>(nameds)).toString(), " "), isNull(firstOrNull<Named>(noNameds)).toString()), " "), (value { let subject~5: String? = (if (isNull(n)) (null): String? else (asNullable(((nonNull(n)): Named).name)): String?): String?; (if (isNull(subject~5)) "none" else (nonNull(subject~5)): String): String }): String));
-    ~console.log((value { let subject~6: String? = (value { let subject~7: Named? = firstOrNull<Named>(noNameds); (if (isNull(subject~7)) (null): String? else (asNullable(((nonNull(subject~7)): Named).name)): String?): String? }): String?; (if (isNull(subject~6)) "none" else (nonNull(subject~6)): String): String }): String);
+    init n = firstOrNull<Named>((list(new constructor~5("n"))): List<Named>);
+    ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(isNull(firstOrNull<Named>(nameds)).toString(), " "), isNull(firstOrNull<Named>(noNameds)).toString()), " "), (value { let subject~9: String? = (if (isNull(n)) (null): String? else (asNullable(((nonNull(n)): Named).name)): String?): String?; (if (isNull(subject~9)) "none" else (nonNull(subject~9)): String): String }): String));
+    ~console.log((value { let subject~10: String? = (value { let subject~11: Named? = firstOrNull<Named>(noNameds); (if (isNull(subject~11)) (null): String? else (asNullable(((nonNull(subject~11)): Named).name)): String?): String? }): String?; (if (isNull(subject~10)) "none" else (nonNull(subject~10)): String): String }): String);
     ~console.log(withDefault<String>("a", (asNullable("b")): String?));
     ~console.log(withDefault<String>("a", omitted));
     ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(withDefault<Int32>(1, omitted).toString~2(omitted), " "), withDefault<String>("c", omitted)), " "), withDefault<Int32>(4, (asNullable(5)): Int32?).toString~2(omitted)));
     init halfThree = halfNamed<Int32, Named>(3);
     init halfMade = halfNamed<Int32, Named>(9);
     ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(halfThree.key.toString~2(omitted), " "), isNull(halfThree.value).toString()), " "), isNull(halfMade.value).toString()));
-    init got = (orelse(known<Named>(halfThree.value)^, new constructor~3("bubbled"))): Named;
+    init got = (orelse(known<Named>(halfThree.value)^, new constructor~5("bubbled"))): Named;
     init minus = (orelse(known<Int32>(positive(0))^, %Int32.neg(1))): Int32;
-    ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(known<Named>((asNullable(new constructor~3("n"))): Named?)^.name, " "), got.name), " "), known<Int32>((asNullable(2)): Int32?)^.toString~2(omitted)), " "), minus.toString~2(omitted)));
+    ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(known<Named>((asNullable(new constructor~5("n"))): Named?)^.name, " "), got.name), " "), known<Int32>((asNullable(2)): Int32?)^.toString~2(omitted)), " "), minus.toString~2(omitted)));
+    init someInts = (list((null): Int32?, (asNullable(2)): Int32?)): List<Int32?>;
+    init someStrs = (list((asNullable("a")): String?, (null): String?)): List<String?>;
+    ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(pick<Int32>(1, someInts).toString~2(omitted), " "), pick<String>("b", someStrs)), " "), relay<Int32>(6).toString~2(omitted)), " "), relay<String>("r")));
+    ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(tryMap<Int32>(8, (ref(halve)): Mapper<Int32, Int32?>).toString~2(omitted), " "), tryMap<Int32>(3, (ref(halve)): Mapper<Int32, Int32?>).toString~2(omitted)), " "), tryMap<String>("s", (ref(dropS)): Mapper<String, String?>)), " "), tryMap<String>("t", (fn ~fn~2(s~2: String): String? {
+      return (asNullable(%String.cat(s~2, "!"))): String?;
+    }): Mapper<String, String?>)));
+    init box = new constructor~6<Int32>(4);
+    init all~2 = box.all();
+    ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(all~2.length().toString~2(omitted), " "), ((value { let subject~12: Int32? = all~2.get(0); (if (isNull(subject~12)) %Int32.neg(1) else (nonNull(subject~12)): Int32): Int32 }): Int32).toString~2(omitted)), " "), ((value { let subject~13: Int32? = all~2.get(1); (if (isNull(subject~13)) %Int32.neg(1) else (nonNull(subject~13)): Int32): Int32 }): Int32).toString~2(omitted)), " "), size<String>(new constructor~6<String>("s")).toString~2(omitted)), " "), size<Int32>(box).toString~2(omitted)));
+    init pair = pairUp<Int32, String>(1, "x");
+    ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(pair.key.toString~2(omitted), " "), (value { let subject~14: String? = pair.value; (if (isNull(subject~14)) "none" else (nonNull(subject~14)): String): String }): String), " "), ((value { let subject~15: Int32? = pairUp<String, Int32>("k", 2).value; (if (isNull(subject~15)) %Int32.neg(1) else (nonNull(subject~15)): Int32): Int32 }): Int32).toString~2(omitted)));
+    init built = new constructor~2<Int32?>();
+    built.add((asNullable(1)): Int32?, omitted);
+    fill(built);
+    init counts = new constructor~3<String, Int32?>((list(new constructor<String, Int32?>("a", (null): Int32?), new constructor<String, Int32?>("b", (asNullable(3)): Int32?))): List<Pair<String, Int32?>>);
+    init second = (value { let subject~16: Int32? = built.get~2(1); (if (isNull(subject~16)) %Int32.neg(1) else (nonNull(subject~16)): Int32): Int32 }): Int32;
+    init third = (value { let subject~17: Int32? = built.get~2(2); (if (isNull(subject~17)) %Int32.neg(1) else (nonNull(subject~17)): Int32): Int32 }): Int32;
+    init gotA = (value { let subject~18: Int32? = counts.getOr("a", (asNullable(%Int32.neg(1))): Int32?); (if (isNull(subject~18)) %Int32.neg(2) else (nonNull(subject~18)): Int32): Int32 }): Int32;
+    ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(compact<Int32>(someInts).length().toString~2(omitted), " "), compact<String>(someStrs).get(0)), " "), built.length~2().toString~2(omitted)), " "), second.toString~2(omitted)), " "), third.toString~2(omitted)), " "), compact<Int32>(built.toList()).length().toString~2(omitted)), " "), total(counts).toString~2(omitted)), " "), gotA.toString~2(omitted)));
+    init held = (upcast(new constructor~7<Int32>(1))): Holder<Int32?>;
+    init holders = (list((upcast(new constructor~7<Int32>(4))): Holder<Int32?>, (upcast(new constructor~9(5))): Holder<Int32?>, (upcast(new constructor~11<Int32>())): Holder<Int32?>, (upcast(new constructor~8<Int32>(6))): Holder<Int32?>)): List<Holder<Int32?>>;
+    init mid = (upcast(new constructor~8<Int32>(7))): Mid<Int32?>;
+    init deep = (upcast(new constructor~8<Int32>(8))): Holder<Int32?>;
+    init nine = (upcast(new constructor~7<Int32>(9))): Holder<Int32?>;
+    init fromHeld = (value { let subject~19: Int32? = held.get~3(); (if (isNull(subject~19)) 0 else (nonNull(subject~19)): Int32): Int32 }): Int32;
+    init fromMk = (value { let subject~20: Int32? = mk().get~3(); (if (isNull(subject~20)) 0 else (nonNull(subject~20)): Int32): Int32 }): Int32;
+    init fromMid = (value { let subject~21: Int32? = mid.get~3(); (if (isNull(subject~21)) 0 else (nonNull(subject~21)): Int32): Int32 }): Int32;
+    init fromDeep = (value { let subject~22: Int32? = deep.get~3(); (if (isNull(subject~22)) 0 else (nonNull(subject~22)): Int32): Int32 }): Int32;
+    ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(fromHeld.toString~2(omitted), " "), take((upcast(new constructor~7<Int32>(2))): Holder<Int32?>).toString~2(omitted)), " "), fromMk.toString~2(omitted)), " "), holders.join(",", (ref(shown)): Mapper<Holder<Int32?>, String>)), " "), fromMid.toString~2(omitted)), " "), fromDeep.toString~2(omitted)), " "), nine.name~3()));
+    init shelved = (upcast(new constructor~10<Named>(new constructor~5("sh")))): Holder<Named?>;
+    init upped = up<String>(new constructor~7<String>("w"));
+    init valued = (upcast(new constructor~12((null): Int32?))): Valued<Int32?>;
+    init sink = new constructor~13();
+    init asSink = (upcast(sink)): Sink<Int32?>;
+    asSink.put((null): Int32?);
+    init wasNull = isNull(sink.last);
+    asSink.put((asNullable(5)): Int32?);
+    init stack = (upcast(new constructor~14<Int32>(1, 2))): Pile<Int32>;
+    init shelf = (value { let subject~23: String? = (value { let subject~24: Named? = shelved.get~3(); (if (isNull(subject~24)) (null): String? else (asNullable(((nonNull(subject~24)): Named).name)): String?): String? }): String?; (if (isNull(subject~23)) "none" else (nonNull(subject~23)): String): String }): String;
+    init uppedOr = (value { let subject~25: String? = upped.get~3(); (if (isNull(subject~25)) "none" else (nonNull(subject~25)): String): String }): String;
+    init valuedOr = (value { let subject~26: Int32? = valued.value~4(); (if (isNull(subject~26)) %Int32.neg(1) else (nonNull(subject~26)): Int32): Int32 }): Int32;
+    init lastOr = (value { let subject~27: Int32? = sink.last; (if (isNull(subject~27)) %Int32.neg(1) else (nonNull(subject~27)): Int32): Int32 }): Int32;
+    init top~3 = (value { let subject~28: Int32? = stack.all~3().get(0); (if (isNull(subject~28)) %Int32.neg(1) else (nonNull(subject~28)): Int32): Int32 }): Int32;
+    init below = (value { let subject~29: Int32? = stack.all~3().get(1); (if (isNull(subject~29)) %Int32.neg(1) else (nonNull(subject~29)): Int32): Int32 }): Int32;
+    ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(shelf, " "), uppedOr), " "), valuedOr.toString~2(omitted)), " "), wasNull.toString()), " "), lastOr.toString~2(omitted)));
+    ~console.log(%String.cat(%String.cat(top~3.toString~2(omitted), " "), below.toString~2(omitted)));
   }
 }

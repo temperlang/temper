@@ -5,6 +5,7 @@ using System.Net;
 using System.Net.Http;
 using System.Text;
 using System.Threading.Tasks;
+using TemperLang.Core;
 
 namespace TemperLang.Std.Net
 {
@@ -12,7 +13,7 @@ namespace TemperLang.Std.Net
     {
         public int Status { get; }
         public string? ContentType { get; }
-        public Task<string?> BodyContent { get; }
+        public Task<Optional<string>> BodyContent { get; }
     }
 
     public static class NetSupport
@@ -31,12 +32,12 @@ namespace TemperLang.Std.Net
                     return Headers["content-type"].FirstOrDefault();
                 }
             }
-            public Task<string?> BodyContent { get; }
+            public Task<Optional<string>> BodyContent { get; }
 
             public NetResponseImpl(
                 HttpStatusCode statusCode,
                 IDictionary<string, IEnumerable<string>> headers,
-                Task<string?> bodyContent
+                Task<Optional<string>> bodyContent
             )
             {
                 this.StatusCode = statusCode;
@@ -98,16 +99,18 @@ namespace TemperLang.Std.Net
             }
         }
 
-        private static async Task<string?> LoadBodyAsync(HttpResponseMessage response)
+        // `Promise<String?>`'s value, inside a type argument, is an
+        // `Optional<string>`.
+        private static async Task<Optional<string>> LoadBodyAsync(HttpResponseMessage response)
         {
             try
             {
                 var content = response.Content;
                 if (content == null)
                 {
-                    return null;
+                    return Optional.None;
                 }
-                return await content.ReadAsStringAsync();
+                return Optional.Some(await content.ReadAsStringAsync());
             }
             finally
             {

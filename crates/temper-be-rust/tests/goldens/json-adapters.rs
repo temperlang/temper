@@ -34,6 +34,21 @@ pub(crate) fn init() -> temper_core::Result<()> {
                 messages.clone(),
             );
             round_trip(Celsius::json_adapter(), Celsius::new(21));
+            round_trip(
+                Gaps::json_adapter(),
+                Gaps::new(
+                    Arc::new(vec![Some(1), None, Some(3)]),
+                    Arc::new(vec![None, Some(Arc::new("b".to_string()))]),
+                ),
+            );
+            let maybe_int: temper_std::json::JsonAdapter<Option<i32>> =
+                temper_std::json::JsonAdapter::new(temper_std::json::OrNullJsonAdapter::new(
+                    temper_std::json::int32_json_adapter(),
+                ));
+            round_trip(
+                temper_std::json::list_json_adapter(maybe_int.clone()),
+                Arc::new(vec![None, Some(4)]),
+            );
             let shape = decode(Shape::json_adapter(), "{\"height\": 6, \"width\": 5}")
                 .unwrap_or_else(|_| panic!());
             {
@@ -324,6 +339,124 @@ impl Record {
 }
 
 temper_core::impl_any_value_trait!(Record, []);
+
+struct GapsJsonAdapterStruct {}
+
+#[derive(Clone)]
+pub(crate) struct GapsJsonAdapter(Arc<GapsJsonAdapterStruct>);
+
+impl GapsJsonAdapter {
+    pub fn new() -> GapsJsonAdapter {
+        GapsJsonAdapter(Arc::new(GapsJsonAdapterStruct {}))
+    }
+
+    pub fn encode_to_json(&self, x: Gaps, p: temper_std::json::JsonProducer) {
+        x.encode_to_json(p.clone());
+    }
+
+    pub fn decode_from_json(
+        &self,
+        t: temper_std::json::JsonSyntaxTree,
+        ic: temper_std::json::InterchangeContext,
+    ) -> temper_core::Result<Gaps> {
+        Gaps::decode_from_json(t.clone(), ic.clone())
+    }
+}
+
+impl temper_std::json::JsonAdapterTrait<Gaps> for GapsJsonAdapter {
+    fn clone_boxed(&self) -> temper_std::json::JsonAdapter<Gaps> {
+        temper_std::json::JsonAdapter::new(self.clone())
+    }
+
+    fn encode_to_json(&self, x: Gaps, p: temper_std::json::JsonProducer) {
+        self.encode_to_json(x, p)
+    }
+
+    fn decode_from_json(
+        &self,
+        t: temper_std::json::JsonSyntaxTree,
+        ic: temper_std::json::InterchangeContext,
+    ) -> temper_core::Result<Gaps> {
+        self.decode_from_json(t, ic)
+    }
+}
+
+temper_core::impl_any_value_trait!(GapsJsonAdapter, [temper_std::json::JsonAdapter<Gaps>]);
+
+struct GapsStruct {
+    counts: temper_core::List<Option<i32>>,
+    names: temper_core::List<Option<Arc<String>>>,
+}
+
+#[derive(Clone)]
+pub(crate) struct Gaps(Arc<GapsStruct>);
+
+impl Gaps {
+    pub fn new(
+        counts: impl temper_core::ToList<Option<i32>>,
+        names: impl temper_core::ToList<Option<Arc<String>>>,
+    ) -> Gaps {
+        let counts = counts.to_list();
+        let names = names.to_list();
+        Gaps(Arc::new(GapsStruct { counts, names }))
+    }
+
+    pub fn encode_to_json(&self, p: temper_std::json::JsonProducer) {
+        temper_std::json::JsonProducerTrait::start_object(&p);
+        temper_std::json::JsonProducerTrait::object_key(&p, Arc::new("counts".to_string()));
+        temper_std::json::JsonAdapterTrait::encode_to_json(
+            &temper_std::json::list_json_adapter(temper_std::json::JsonAdapter::new(
+                temper_std::json::OrNullJsonAdapter::new(temper_std::json::int32_json_adapter()),
+            )),
+            self.0.counts.clone(),
+            p.clone(),
+        );
+        temper_std::json::JsonProducerTrait::object_key(&p, Arc::new("names".to_string()));
+        temper_std::json::JsonAdapterTrait::encode_to_json(
+            &temper_std::json::list_json_adapter(temper_std::json::JsonAdapter::new(
+                temper_std::json::OrNullJsonAdapter::new(temper_std::json::string_json_adapter()),
+            )),
+            self.0.names.clone(),
+            p.clone(),
+        );
+        temper_std::json::JsonProducerTrait::end_object(&p);
+    }
+
+    pub fn decode_from_json(
+        t: temper_std::json::JsonSyntaxTree,
+        ic: temper_std::json::InterchangeContext,
+    ) -> temper_core::Result<Gaps> {
+        let obj = temper_core::cast::<temper_std::json::JsonObject>(t.clone())
+            .ok_or_else(temper_core::Error::new)?;
+        let counts: temper_core::List<Option<i32>> =
+            temper_std::json::JsonAdapterTrait::decode_from_json(
+                &temper_std::json::list_json_adapter(temper_std::json::JsonAdapter::new(
+                    temper_std::json::OrNullJsonAdapter::new(
+                        temper_std::json::int32_json_adapter(),
+                    ),
+                )),
+                obj.property_value_or_bubble("counts")?,
+                ic.clone(),
+            )?;
+        let names: temper_core::List<Option<Arc<String>>> =
+            temper_std::json::JsonAdapterTrait::decode_from_json(
+                &temper_std::json::list_json_adapter(temper_std::json::JsonAdapter::new(
+                    temper_std::json::OrNullJsonAdapter::new(
+                        temper_std::json::string_json_adapter(),
+                    ),
+                )),
+                obj.property_value_or_bubble("names")?,
+                ic.clone(),
+            )?;
+        Ok(Gaps::new(counts.clone(), names.clone()))
+    }
+
+    pub fn json_adapter() -> temper_std::json::JsonAdapter<Gaps> {
+        temper_std::json::JsonAdapter::new(GapsJsonAdapter::new())
+    }
+}
+
+temper_core::impl_any_value_trait!(Gaps, []);
 
 struct CircleJsonAdapterStruct {}
 

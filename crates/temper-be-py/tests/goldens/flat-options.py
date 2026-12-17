@@ -204,6 +204,34 @@ def _pair_with(x: _U, y: _U | None = None, /) -> _Sequence[_U]:
     return (x, y)
 
 
+class _Cell(_Generic[_V]):
+    __slots__ = ('_held',)
+    _held: _V | None
+
+    def __init__(self, /, held: _V | None) -> None:
+        self._held = held
+
+    @property
+    def held(self, /) -> _V | None:
+        return self._held
+
+    @held.setter
+    def held(self, value: _V | None, /) -> None:
+        self._held = value
+
+    def swap(self, v: _V | None, /) -> _V | None:
+        old: _V | None = self._held
+        self._held = v
+        return old
+
+
+def _either_int(a: int | None, b: int | None, /) -> int | None:
+    if a is None:
+        return b
+    else:
+        return a
+
+
 _console: _LoggingConsole = _LoggingConsole(__name__)
 _console.log(f"{'null' if (_part := _first_or_null(())) is None else _part} {'null' if (_part2 := _first_or_null(('foo',))) is None else _part2}")
 _no_nameds: _Sequence[Named] = ()
@@ -262,6 +290,11 @@ _console.log(f"{-1 if (_subject18 := _with_default(1, None)) is None else _subje
 _dd: _Sequence[str] = _pair_with('d')
 _de: _Sequence[str] = _pair_with('d', 'e')
 _console.log(f'{_list_get(_dd, 0)}{_list_get(_dd, 1)} {_list_get(_de, 0)}{_list_get(_de, 1)}')
+_cells: _Sequence[_Cell[int]] = (_Cell(0), _Cell(1))
+_list_get(_cells, 0).held = None
+_old: int | None = _list_get(_cells, 1).swap(None)
+_held_now: _Sequence[int | None] = _list_map(_cells, lambda c: c.held)
+_console.log(f'{-1 if _old is None else _old} {-1 if (_subject20 := _list_get(_cells, 1).held) is None else _subject20} {len(_held_now)} {-1 if (_subject21 := _either_int(None, 3)) is None else _subject21} {-1 if (_subject22 := _last_of(_list_of2(2, None))) is None else _subject22}')
 _nothing: _Sequence[str | None] = (None,)
 _console.log('before')
 _console.log(_cast('str', _first_non_null(_nothing)))

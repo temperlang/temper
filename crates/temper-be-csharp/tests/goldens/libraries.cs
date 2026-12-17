@@ -620,7 +620,7 @@ public static class LibrariesGlobal
         joiner.AddWord(new global::Libraries.Word("a"));
         joiner.AddFlags(Listed.CreateReadOnlyList<bool>(true));
         joiner.AddTexts(Listed.CreateReadOnlyList<string>("x", "y"));
-        IReadOnlyList<string?> maybes = Listed.CreateReadOnlyList<string?>(null, "z");
+        IReadOnlyList<Optional<string>> maybes = Listed.CreateReadOnlyList<Optional<string>>(Optional<string>.None, Optional.Of<string>("z"));
         joiner.AddMaybes(maybes);
         console.Log(joiner.Out);
         Held<Tag> held = new Held<Tag>(new Tag("a"), null);

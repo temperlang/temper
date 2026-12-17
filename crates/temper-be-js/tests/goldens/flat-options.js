@@ -221,6 +221,21 @@ function pairWith(x, y) {
   return Object.freeze([x, y]);
 }
 
+/**
+ * @param {number | null} a
+ * @param {number | null} b
+ * @returns {number | null}
+ */
+function eitherInt(a, b) {
+  {
+    if (a == null) {
+      return b;
+    } else {
+      return a;
+    }
+  }
+}
+
 export class Named extends type() {
   /** @type {string} */
   #name;
@@ -303,6 +318,38 @@ export class Box extends type() {
   /** @returns {T} */
   get() {
     return this.#item;
+  }
+}
+
+/** @template V */
+class Cell extends type() {
+  /** @type {V | null} */
+  #held;
+
+  /** @param {V | null} held */
+  constructor(held) {
+    super();
+    this.#held = held;
+  }
+
+  /** @returns {V | null} */
+  get held() {
+    return this.#held;
+  }
+
+  /** @param {V | null} value */
+  set held(value) {
+    this.#held = value;
+  }
+
+  /**
+   * @param {V | null} v
+   * @returns {V | null}
+   */
+  swap(v) {
+    const old = this.#held;
+    this.#held = v;
+    return old;
   }
 }
 
@@ -393,6 +440,13 @@ const dd = pairWith("d");
 /** @type {readonly string[]} */
 const de = pairWith("d", "e");
 console.log(`${listedGet(/** @type {string[]} */ (dd), 0)}${listedGet(/** @type {string[]} */ (dd), 1)} ${listedGet(/** @type {string[]} */ (de), 0)}${listedGet(/** @type {string[]} */ (de), 1)}`);
+/** @type {readonly Cell<number>[]} */
+const cells = Object.freeze([new Cell(0), new Cell(1)]);
+listedGet(/** @type {Cell<number>[]} */ (cells), 0).held = null;
+const old = listedGet(/** @type {Cell<number>[]} */ (cells), 1).swap(null);
+/** @type {readonly (number | null)[]} */
+const heldNow = listedMap(/** @type {Cell<number>[]} */ (cells), (c) => c.held);
+console.log(`${old == null ? -1 : old} ${listedGet(/** @type {Cell<number>[]} */ (cells), 1).held ?? -1} ${heldNow.length} ${eitherInt(null, 3) ?? -1} ${lastOf(listOf2(2, null)) ?? -1}`);
 /** @type {readonly (string | null)[]} */
 const nothing = Object.freeze([null]);
 console.log("before");

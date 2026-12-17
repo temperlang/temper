@@ -38,7 +38,7 @@ use crate::nodes::Flags;
 use crate::ops::Op;
 use crate::qname::{core_scalar, qname_library};
 use crate::schema::{Kind, split_bits};
-use crate::{Library, Module, Program, Uses};
+use crate::{Library, Module, Program, TypeData, Uses};
 
 /// Builds a [`Program`].
 pub struct Builder {
@@ -223,6 +223,33 @@ impl Builder {
     /// Sets a type parameter's bounds, once the types they mention exist.
     pub fn set_bounds(&mut self, param: DeclId, bounds: &[TypeId]) {
         self.p.decls.set_supers(param, bounds);
+    }
+
+    /// Interns `ty`'s supertypes, its class's or interface's and theirs,
+    /// with its type arguments put in (`Holder<Int?>` for a `Box<Int>`
+    /// that extends `Holder<U?>`), so that
+    /// [`as_super`](crate::analysis::as_super), which doesn't intern,
+    /// finds them.
+    pub fn intern_supers(&mut self, ty: TypeId) {
+        let mut todo = vec![ty];
+        let mut seen = Vec::new();
+        while let Some(t) = todo.pop() {
+            if seen.contains(&t) || !self.p.types.contains(t) {
+                continue;
+            }
+            seen.push(t);
+            let TypeData::Nominal { decl, args } = self.p.types.get(t) else {
+                continue;
+            };
+            if !self.p.decls.contains(decl) {
+                continue;
+            }
+            let args = self.p.types.list(args).to_vec();
+            let from = crate::analysis::type_param_types(&self.p, decl);
+            for s in self.p.decls.supers(decl).iter().copied() {
+                todo.push(self.p.types.substitute(s, &from, &args));
+            }
+        }
     }
 
     /// `T?`, or `ty` itself if it's nullable already.

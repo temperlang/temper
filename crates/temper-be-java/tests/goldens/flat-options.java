@@ -130,6 +130,14 @@ public final class FlatOptionsGlobal {
         return FlatOptionsGlobal.<U>pairWith(x, null);
     }
 
+    static @Nullable Integer eitherInt(@Nullable Integer a, @Nullable Integer b) {
+        if (a == null) {
+            return b;
+        } else {
+            return a;
+        }
+    }
+
     static {
         Console console = Core.getConsole(Logger.getLogger("flat_options"));
         @Nullable String part = firstOrNull(List.<String>of());
@@ -224,6 +232,17 @@ public final class FlatOptionsGlobal {
         List<String> dd = pairWith("d");
         List<String> de = pairWith("d", "e");
         console.log(Core.listGet(dd, 0) + Core.listGet(dd, 1) + " " + Core.listGet(de, 0) + Core.listGet(de, 1));
+        List<Cell<Integer>> cells = List.<Cell<Integer>>of(new Cell<Integer>(0), new Cell<Integer>(1));
+        Core.listGet(cells, 0).held = null;
+        @Nullable Integer old = Core.listGet(cells, 1).swap(null);
+        List<@Nullable Integer> heldNow = Core.listMapObjToObj(cells, c -> c.held);
+        String t16 = (old == null ? -1 : old) + " ";
+        @Nullable Integer subject20 = Core.listGet(cells, 1).held;
+        String t17 = t16 + (subject20 == null ? -1 : subject20) + " " + heldNow.size() + " ";
+        @Nullable Integer subject21 = eitherInt(null, 3);
+        String t18 = t17 + (subject21 == null ? -1 : subject21) + " ";
+        @Nullable Integer subject22 = lastOf(listOf2(2, null));
+        console.log(t18 + (subject22 == null ? -1 : subject22));
         List<@Nullable String> nothing = Core.<@Nullable String>listOf((String) null);
         console.log("before");
         console.log(firstNonNull(nothing));

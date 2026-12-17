@@ -17,6 +17,7 @@ from temper_std.json import (
     JsonTextProducer as _JsonTextProducer,
     NullInterchangeContext as _NullInterchangeContext,
     OrNullJsonAdapter as _OrNullJsonAdapter,
+    int32_json_adapter as _int32_json_adapter,
     list_json_adapter as _list_json_adapter,
     parse_json as _parse_json,
     string_json_adapter as _string_json_adapter,
@@ -162,6 +163,53 @@ class _RecordJsonAdapter(_JsonAdapter[_Record]):
 
     def decode_from_json(self, t: _JsonSyntaxTree, ic: _InterchangeContext, /) -> _Record:
         return _Record.decode_from_json(t, ic)
+
+
+class _Gaps:
+    __slots__ = ('_counts', '_names')
+    _counts: _Sequence[int | None]
+    _names: _Sequence[str | None]
+
+    def __init__(self, /, counts: _Sequence[int | None], names: _Sequence[str | None]) -> None:
+        self._counts = counts
+        self._names = names
+
+    @property
+    def counts(self, /) -> _Sequence[int | None]:
+        return self._counts
+
+    @property
+    def names(self, /) -> _Sequence[str | None]:
+        return self._names
+
+    def encode_to_json(self, p: _JsonProducer, /) -> None:
+        p.start_object()
+        p.object_key('counts')
+        _list_json_adapter(_OrNullJsonAdapter(_int32_json_adapter())).encode_to_json(self._counts, p)
+        p.object_key('names')
+        _list_json_adapter(_OrNullJsonAdapter(_string_json_adapter())).encode_to_json(self._names, p)
+        p.end_object()
+
+    @staticmethod
+    def decode_from_json(t: _JsonSyntaxTree, ic: _InterchangeContext, /) -> '_Gaps':
+        obj: _JsonObject = _cast_by_type(t, _JsonObject)
+        counts = _list_json_adapter(_OrNullJsonAdapter(_int32_json_adapter())).decode_from_json(obj.property_value_or_bubble('counts'), ic)
+        names = _list_json_adapter(_OrNullJsonAdapter(_string_json_adapter())).decode_from_json(obj.property_value_or_bubble('names'), ic)
+        return _Gaps(counts, names)
+
+    @staticmethod
+    def json_adapter() -> '_JsonAdapter[_Gaps]':
+        return _GapsJsonAdapter()
+
+
+class _GapsJsonAdapter(_JsonAdapter[_Gaps]):
+    __slots__ = ()
+
+    def encode_to_json(self, x: _Gaps, p: _JsonProducer, /) -> None:
+        x.encode_to_json(p)
+
+    def decode_from_json(self, t: _JsonSyntaxTree, ic: _InterchangeContext, /) -> _Gaps:
+        return _Gaps.decode_from_json(t, ic)
 
 
 class _Shape(metaclass=_ABCMeta):
@@ -464,6 +512,9 @@ _round_trip(_list_json_adapter(_Shape.json_adapter()), _shapes)
 _messages: _Sequence[_Message] = (_Hello('hi'), _Bye('so long'))
 _round_trip(_list_json_adapter(_Message.json_adapter()), _messages)
 _round_trip(_Celsius.json_adapter(), _Celsius(21))
+_round_trip(_Gaps.json_adapter(), _Gaps((1, None, 3), (None, 'b')))
+_maybe_int: _JsonAdapter[int | None] = _OrNullJsonAdapter(_int32_json_adapter())
+_round_trip(_list_json_adapter(_maybe_int), (None, 4))
 _shape: _Shape
 try:
     _shape = _decode(_Shape.json_adapter(), '{"height": 6, "width": 5}')

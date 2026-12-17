@@ -1,4 +1,4 @@
-use std::sync::{Arc, OnceLock};
+use std::sync::{Arc, OnceLock, RwLock};
 use temper_core::ToArcString;
 
 pub(crate) fn init() -> temper_core::Result<()> {
@@ -293,6 +293,33 @@ pub(crate) fn init() -> temper_core::Result<()> {
                 temper_core::ListedTrait::get(&dd, 1),
                 temper_core::ListedTrait::get(&de, 0),
                 temper_core::ListedTrait::get(&de, 1)
+            );
+            let cells: temper_core::List<Cell<i32>> =
+                Arc::new(vec![Cell::new(Some(0)), Cell::new(Some(1))]);
+            *temper_core::ListedTrait::get(&cells, 0)
+                .0
+                .held
+                .write()
+                .unwrap() = None;
+            let old = temper_core::ListedTrait::get(&cells, 1).swap(None);
+            let held_now: temper_core::List<Option<i32>> =
+                temper_core::listed::map(&cells, &(|c: Cell<i32>| c.held()));
+            println!(
+                "{} {} {} {} {}",
+                old.unwrap_or(-1),
+                {
+                    let subject20 = temper_core::ListedTrait::get(&cells, 1).held();
+                    subject20.unwrap_or(-1)
+                },
+                temper_core::ListedTrait::len(&held_now),
+                {
+                    let subject21 = either_int(None, Some(3));
+                    subject21.unwrap_or(-1)
+                },
+                {
+                    let subject22 = last_of(list_of2::<Option<i32>>(Some(2), None));
+                    subject22.unwrap_or(-1)
+                }
             );
             let nothing: temper_core::List<Option<Arc<String>>> = Arc::new(vec![None]);
             println!("before");
@@ -703,4 +730,39 @@ pub(crate) fn pair_with<U: Clone + Send + Sync + 'static>(
 ) -> temper_core::List<U> {
     let y = y.unwrap_or_else(|| x.clone());
     Arc::new(vec![x.clone(), y.clone()])
+}
+
+struct CellStruct<V: Clone + Send + Sync + 'static> {
+    held: RwLock<Option<V>>,
+}
+
+#[derive(Clone)]
+pub(crate) struct Cell<V: Clone + Send + Sync + 'static>(Arc<CellStruct<V>>);
+
+impl<V: Clone + Send + Sync + 'static> Cell<V> {
+    pub fn new(held: Option<V>) -> Cell<V> {
+        Cell(Arc::new(CellStruct {
+            held: RwLock::new(held),
+        }))
+    }
+
+    pub fn swap(&self, v: Option<V>) -> Option<V> {
+        let old = self.held();
+        *self.0.held.write().unwrap() = v.clone();
+        old.clone()
+    }
+
+    pub fn held(&self) -> Option<V> {
+        self.0.held.read().unwrap().clone()
+    }
+}
+
+temper_core::impl_any_value_trait!(Cell<V>, []);
+
+pub(crate) fn either_int(a: Option<i32>, b: Option<i32>) -> Option<i32> {
+    if a.is_none() {
+        b
+    } else {
+        a
+    }
 }

@@ -11,11 +11,12 @@ local stringJsonAdapter = require("std/json").stringJsonAdapter
 local listJsonAdapter = require("std/json").listJsonAdapter
 local JsonString = require("std/json").JsonString
 local JsonBoolean = require("std/json").JsonBoolean
+local int32JsonAdapter = require("std/json").int32JsonAdapter
 local JsonTextProducer = require("std/json").JsonTextProducer
 local parseJson = require("std/json").parseJson
 local NullInterchangeContext = require("std/json").NullInterchangeContext
 
-local Point, Record, Circle, Rect, ShapeJsonAdapter, Hello, Bye, MessageJsonAdapter, Celsius
+local Point, Record, Gaps, Circle, Rect, ShapeJsonAdapter, Hello, Bye, MessageJsonAdapter, Celsius
 
 ---@class json-adapters.PointJsonAdapter: std.json.JsonAdapter
 ---@field encodeToJson fun(self: json-adapters.PointJsonAdapter, x: json-adapters.Point, p: std.json.JsonProducer)
@@ -185,6 +186,76 @@ end
 ---@return std.json.JsonAdapter
 function Record.jsonAdapter()
   return RecordJsonAdapter()
+end
+
+---@class json-adapters.GapsJsonAdapter: std.json.JsonAdapter
+---@field encodeToJson fun(self: json-adapters.GapsJsonAdapter, x: json-adapters.Gaps, p: std.json.JsonProducer)
+---@field decodeFromJson fun(self: json-adapters.GapsJsonAdapter, t: std.json.JsonSyntaxTree, ic: std.json.InterchangeContext): json-adapters.Gaps
+
+---@class json-adapters.GapsJsonAdapter.type: temper.Type
+---@operator call: json-adapters.GapsJsonAdapter
+local GapsJsonAdapter = temper.type("json-adapters.GapsJsonAdapter", JsonAdapter)
+
+---@param this json-adapters.GapsJsonAdapter
+function GapsJsonAdapter.constructor(this)
+end
+
+---@param this json-adapters.GapsJsonAdapter
+---@param x json-adapters.Gaps
+---@param p std.json.JsonProducer
+function GapsJsonAdapter.methods.encodeToJson(this, x, p)
+  x:encodeToJson(p)
+end
+
+---@param this json-adapters.GapsJsonAdapter
+---@param t std.json.JsonSyntaxTree
+---@param ic std.json.InterchangeContext
+---@return json-adapters.Gaps
+function GapsJsonAdapter.methods.decodeFromJson(this, t, ic)
+  return Gaps.decodeFromJson(t, ic)
+end
+
+---@class json-adapters.Gaps
+---@field counts (integer|temper.Null)[]
+---@field names (string|temper.Null)[]
+---@field encodeToJson fun(self: json-adapters.Gaps, p: std.json.JsonProducer)
+
+---@class json-adapters.Gaps.type: temper.Type
+---@operator call: json-adapters.Gaps
+Gaps = temper.type("json-adapters.Gaps")
+
+---@param this json-adapters.Gaps
+---@param counts (integer|temper.Null)[]
+---@param names (string|temper.Null)[]
+function Gaps.constructor(this, counts, names)
+  this.counts = counts
+  this.names = names
+end
+
+---@param this json-adapters.Gaps
+---@param p std.json.JsonProducer
+function Gaps.methods.encodeToJson(this, p)
+  p:startObject()
+  p:objectKey("counts")
+  listJsonAdapter(OrNullJsonAdapter(int32JsonAdapter())):encodeToJson(this.counts, p)
+  p:objectKey("names")
+  listJsonAdapter(OrNullJsonAdapter(stringJsonAdapter())):encodeToJson(this.names, p)
+  p:endObject()
+end
+
+---@param t std.json.JsonSyntaxTree
+---@param ic std.json.InterchangeContext
+---@return json-adapters.Gaps
+function Gaps.decodeFromJson(t, ic)
+  local obj = temper.cast_to(t, JsonObject)
+  local counts = listJsonAdapter(OrNullJsonAdapter(int32JsonAdapter())):decodeFromJson(obj:propertyValueOrBubble("counts"), ic)
+  local names = listJsonAdapter(OrNullJsonAdapter(stringJsonAdapter())):decodeFromJson(obj:propertyValueOrBubble("names"), ic)
+  return Gaps(counts, names)
+end
+
+---@return std.json.JsonAdapter
+function Gaps.jsonAdapter()
+  return GapsJsonAdapter()
 end
 
 ---@class json-adapters.CircleJsonAdapter: std.json.JsonAdapter
@@ -677,6 +748,9 @@ roundTrip(listJsonAdapter(Shape.jsonAdapter()), shapes)
 local messages = { Hello("hi"), Bye("so long") }
 roundTrip(listJsonAdapter(Message.jsonAdapter()), messages)
 roundTrip(Celsius.jsonAdapter(), Celsius(21))
+roundTrip(Gaps.jsonAdapter(), Gaps({ 1, temper.null, 3 }, { temper.null, "b" }))
+local maybeInt = OrNullJsonAdapter(int32JsonAdapter())
+roundTrip(listJsonAdapter(maybeInt), { temper.null, 4 })
 ---@type json-adapters.Shape
 local shape
 if not temper.pcall(function()

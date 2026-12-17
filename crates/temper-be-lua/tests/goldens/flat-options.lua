@@ -307,6 +307,40 @@ local function pairWith(x, y)
   return { x, y }
 end
 
+---@class flat-options.Cell
+---@field held any|temper.Null
+---@field swap fun(self: flat-options.Cell, v: any|temper.Null): any|temper.Null
+
+---@class flat-options.Cell.type: temper.Type
+---@operator call: flat-options.Cell
+local Cell = temper.type("flat-options.Cell")
+
+---@param this flat-options.Cell
+---@param held any|temper.Null
+function Cell.constructor(this, held)
+  this.held = held
+end
+
+---@param this flat-options.Cell
+---@param v any|temper.Null
+---@return any|temper.Null
+function Cell.methods.swap(this, v)
+  local old = this.held
+  this.held = v
+  return old
+end
+
+---@param a integer|temper.Null
+---@param b integer|temper.Null
+---@return integer|temper.Null
+local function eitherInt(a, b)
+  if temper.is_null(a) then
+    return b
+  else
+    return a
+  end
+end
+
 local part = firstOrNull({})
 local part2 = firstOrNull({ "foo" })
 temper.log((temper.is_null(part) and "null" or (part --[[@as string]])) .. " " .. (temper.is_null(part2) and "null" or (part2 --[[@as string]])))
@@ -395,6 +429,15 @@ temper.log((temper.is_null(subject18) and -1 or (subject18 --[[@as integer]])) .
 local dd = pairWith("d")
 local de = pairWith("d", "e")
 temper.log(temper.list_get(dd, 0) .. temper.list_get(dd, 1) .. " " .. temper.list_get(de, 0) .. temper.list_get(de, 1))
+local cells = { Cell(0), Cell(1) }
+temper.list_get(cells, 0).held = temper.null
+local old = temper.list_get(cells, 1):swap(temper.null)
+local heldNow = temper.listed_map(cells, function(c) return c.held end)
+local string_2 = (temper.is_null(old) and -1 or (old --[[@as integer]])) .. " "
+local subject20 = temper.list_get(cells, 1).held
+local subject21 = eitherInt(temper.null, 3)
+local subject22 = lastOf(listOf2(2, temper.null))
+temper.log(string_2 .. (temper.is_null(subject20) and -1 or (subject20 --[[@as integer]])) .. " " .. temper.list_length(heldNow) .. " " .. (temper.is_null(subject21) and -1 or (subject21 --[[@as integer]])) .. " " .. (temper.is_null(subject22) and -1 or (subject22 --[[@as integer]])))
 local nothing = { temper.null }
 temper.log("before")
 temper.log(firstNonNull(nothing))

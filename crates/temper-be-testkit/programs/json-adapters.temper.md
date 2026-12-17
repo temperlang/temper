@@ -2,7 +2,8 @@
 
 `@json` types round trip through JSON text: a class's fields, as
 built-in types read and written directly, a nullable field, a list of
-another `@json` class, and a field `@jsonName` renames; a sealed
+another `@json` class, lists of nullable values, and a field
+`@jsonName` renames; a sealed
 interface whose decoder tells its classes apart by their properties,
 and one by a `@jsonExtra` value; and a class that encodes itself.
 Decoding bubbles on a missing property and on a value no class has.
@@ -18,6 +19,8 @@ The log is what the interpreter gives.
       NullInterchangeContext,
       listJsonAdapter,
       parseJson,
+      OrNullJsonAdapter,
+      int32JsonAdapter,
     } = import("std/json");
 
     @json class Point(public x: Int, public y: Int) {}
@@ -30,6 +33,8 @@ The log is what the interpreter gives.
       public nickname: String?,
       public points: List<Point>,
     ) {}
+
+    @json class Gaps(public counts: List<Int?>, public names: List<String?>) {}
 
     @json sealed interface Shape {}
     @json class Circle(public radius: Int) extends Shape {}
@@ -81,6 +86,9 @@ The log is what the interpreter gives.
     let messages: List<Message> = [new Hello("hi"), new Bye("so long")];
     roundTrip(List.jsonAdapter(Message.jsonAdapter()), messages);
     roundTrip(Celsius.jsonAdapter(), new Celsius(21));
+    roundTrip(Gaps.jsonAdapter(), new Gaps([1, null, 3], [null, "b"]));
+    let maybeInt: JsonAdapter<Int?> = new OrNullJsonAdapter<Int>(int32JsonAdapter());
+    roundTrip(List.jsonAdapter(maybeInt), [null, 4]);
 
     let shape = decode(Shape.jsonAdapter(), "{\"height\": 6, \"width\": 5}") orelse panic();
     when (shape) {
@@ -104,6 +112,8 @@ The log is what the interpreter gives.
 [{"radius":2},{"width":3,"height":4}]
 [{"text":"hi","kind":"hello"},{"text":"so long","kind":"bye"}]
 21
+{"counts":[1,null,3],"names":[null,"b"]}
+[null,4]
 rect 5x6
 Bo false B 0
 no y

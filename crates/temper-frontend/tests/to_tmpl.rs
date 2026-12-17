@@ -733,6 +733,23 @@ fn translate_with_errors(name: &str, source: &str) -> (Program, Vec<String>) {
     (program, errors)
 }
 
+/// A default method of a generic interface, called on a class whose
+/// supertype gives it a nullable type argument that the program names
+/// nowhere else (`Box<Int>` extends `Holder<U?>`, so `Holder<Int?>`):
+/// the receiver is a `Holder` to the validator, as the supertype is
+/// interned for it.
+#[test]
+fn inherited_default_through_a_nullable_type_argument() {
+    with_stack(|| {
+        let source = "
+    interface Holder<T> { public get(): T; public name(): String { \"h\" } }
+    class Box<U extends AnyValue>(public item: U) extends Holder<U?> { public get(): U? { item } }
+    console.log(new Box<Int>(7).name());
+";
+        translate_source("held", source);
+    });
+}
+
 /// What Kelpto needed of typing, as Kotlin Temper types it: a `when`
 /// whose `is` checks cover a sealed interface's subtypes needs no `else`,
 /// its value the join of its branches' and its missing `else` a panic; two

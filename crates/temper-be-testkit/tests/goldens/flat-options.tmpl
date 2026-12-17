@@ -242,6 +242,40 @@ module `flat-options` {
 
   let de: List<String>;
 
+  class Cell<V~8 extends AnyValue> {
+    var held: V~8?;
+    constructor constructor~5(held~2: V~8?): Cell<V~8> {
+      this.held = held~2;
+    }
+    method swap(v~4: V~8?): V~8? {
+      let old: V~8? = this.held;
+      this.held = v~4;
+      return old;
+    }
+  }
+
+  let cells: List<Cell<Int32>>;
+
+  let old~2: Int32?;
+
+  let heldNow: List<Int32?>;
+
+  fun interface EitherInt {
+    abstract method apply~4(a~3: Int32?, b~3: Int32?): Int32?;
+  }
+
+  fn eitherInt(a~4: Int32?, b~4: Int32?): Int32? {
+    {
+      if (isNull(a~4)) {
+        return b~4;
+      } else {
+        return a~4;
+      }
+    }
+  }
+
+  let either: EitherInt;
+
   let nothing: List<String?>;
 
   init {
@@ -301,6 +335,14 @@ module `flat-options` {
     init dd = pairWith<String>("d", omitted);
     init de = pairWith<String>("d", (asNullable("e")): String?);
     ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(dd.get(0), dd.get(1)), " "), de.get(0)), de.get(1)));
+    init cells = (list(new constructor~5<Int32>((asNullable(0)): Int32?), new constructor~5<Int32>((asNullable(1)): Int32?))): List<Cell<Int32>>;
+    cells.get(0).held = (null): Int32?;
+    init old~2 = cells.get(1).swap((null): Int32?);
+    init heldNow = listedMap<Cell<Int32>, Int32?>((upcast(cells)): Listed<Cell<Int32>>, (fn ~fn~4(c: Cell<Int32>): Int32? {
+      return c.held;
+    }): Mapper<Cell<Int32>, Int32?>);
+    init either = (ref(eitherInt)): EitherInt;
+    ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(((if (isNull(old~2)) %Int32.neg(1) else (nonNull(old~2)): Int32): Int32).toString(omitted), " "), ((value { let subject~20: Int32? = cells.get(1).held; (if (isNull(subject~20)) %Int32.neg(1) else (nonNull(subject~20)): Int32): Int32 }): Int32).toString(omitted)), " "), heldNow.length().toString(omitted)), " "), ((value { let subject~21: Int32? = eitherInt((null): Int32?, (asNullable(3)): Int32?); (if (isNull(subject~21)) %Int32.neg(1) else (nonNull(subject~21)): Int32): Int32 }): Int32).toString(omitted)), " "), ((value { let subject~22: Int32? = lastOf<Int32?>(listOf2<Int32?>((asNullable(2)): Int32?, (null): Int32?)); (if (isNull(subject~22)) %Int32.neg(1) else (nonNull(subject~22)): Int32): Int32 }): Int32).toString(omitted)));
     init nothing = (list((null): String?)): List<String?>;
     ~console.log("before");
     ~console.log(firstNonNull<String, String>(nothing));

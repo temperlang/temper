@@ -224,6 +224,29 @@ a b a
 dd de
 ```
 
+## Nested
+
+A nullable formal's type argument, `Cell<Int?>`, and an agnostic one
+given a nullable type, `List<Int?>` from `listOf2`, are type arguments
+like any other, inside a list and a function type too
+(`flat-translation`).
+
+    class Cell<V extends AnyValue?>(public var held: V) {
+      public swap(v: V): V { let old = held; held = v; old }
+    }
+    let cells: List<Cell<Int?>> = [new Cell<Int?>(0), new Cell<Int?>(1)];
+    cells[0].held = null;
+    let old = cells[1].swap(null);
+    let heldNow = cells.map { (c: Cell<Int?>): Int? => c.held };
+    @fun interface EitherInt(a: Int?, b: Int?): Int?;
+    let eitherInt(a: Int?, b: Int?): Int? { a ?? b }
+    let either: EitherInt = eitherInt;
+    console.log("${old ?? -1} ${cells[1].held ?? -1} ${heldNow.length} ${either(null, 3) ?? -1} ${lastOf(listOf2<Int?>(2, null)) ?? -1}");
+
+```log
+1 -1 2 3 -1
+```
+
 ## The panic
 
 A list with no non-null element is a bug for `firstNonNull`, which

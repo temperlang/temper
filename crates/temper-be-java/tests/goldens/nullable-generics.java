@@ -1,9 +1,13 @@
 package nullable_generics;
 
 import java.util.AbstractMap.SimpleImmutableEntry;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Map.Entry;
 import java.util.Objects;
+import java.util.function.BiConsumer;
+import java.util.function.Function;
 import java.util.logging.Logger;
 import temper.core.Core;
 import temper.core.Core.Console;
@@ -43,6 +47,116 @@ public final class NullableGenericsGlobal {
         } else {
             return null;
         }
+    }
+
+    public static <T> T pick(T x, List<@Nullable T> ls) {
+        {
+            @Nullable T subject = Core.listGet(ls, 0);
+            if (subject == null) {
+                return x;
+            } else {
+                return subject;
+            }
+        }
+    }
+
+    public static <T> T tryMap(T x, Function<T, @Nullable T> f) {
+        {
+            @Nullable T subject = f.apply(x);
+            if (subject == null) {
+                return x;
+            } else {
+                return subject;
+            }
+        }
+    }
+
+    public static <TA extends @Nullable Object, TB> Entry<TA, @Nullable TB> pairUp(TA a, TB b) {
+        return new SimpleImmutableEntry<TA, @Nullable TB>(a, b);
+    }
+
+    public static <T> List<T> compact(List<@Nullable T> ls) {
+        List<T> b = new ArrayList<>();
+        {
+            int length = ls.size();
+            int i = 0;
+            while (i < length) {
+                @Nullable T x = Core.listGet(ls, i);
+                i = i + 1;
+                if (x != null) {
+                    b.add(x);
+                }
+            }
+        }
+        return Core.listCopyOf(b);
+    }
+
+    public static void fill(List<@Nullable Integer> b) {
+        b.add(null);
+        b.add(7);
+    }
+
+    public static int total(Map<String, @Nullable Integer> m) {
+        class NCell {
+            int value;
+        }
+        final NCell n = new NCell();
+        n.value = 0;
+        BiConsumer<String, @Nullable Integer> fn = (k, v) -> {
+            if (v != null) {
+                n.value = n.value + v;
+            }
+        };
+        Core.mappedForEach(m, fn);
+        return n.value;
+    }
+
+    static <W> int size(Box<W> b) {
+        return b.all().size();
+    }
+
+    static <W> W relay(W w) {
+        return pick(w, Core.<@Nullable W>listOf((W) null));
+    }
+
+    static @Nullable Integer halve(int i) {
+        if (i % 2 == 0) {
+            return i / 2;
+        } else {
+            return null;
+        }
+    }
+
+    static @Nullable String dropS(String s) {
+        if (s.equals("s")) {
+            return null;
+        } else {
+            return s;
+        }
+    }
+
+    static int take(Holder<@Nullable Integer> h) {
+        {
+            @Nullable Integer subject = h.get();
+            if (subject == null) {
+                return 0;
+            } else {
+                return subject;
+            }
+        }
+    }
+
+    static Holder<@Nullable Integer> mk() {
+        return new Held<Integer>(3);
+    }
+
+    static <W> Holder<@Nullable W> up(Held<W> b) {
+        return b;
+    }
+
+    static String shown(Holder<@Nullable Integer> h) {
+        @Nullable Integer subject = h.get();
+        return Integer.toString(subject == null ? -1 : subject);
     }
 
     static {
@@ -92,5 +206,71 @@ public final class NullableGenericsGlobal {
             minus = -1;
         }
         console.log(known(new Named("n")).name + " " + got.name + " " + known(2) + " " + minus);
+        List<@Nullable Integer> someInts = Core.<@Nullable Integer>listOf(null, 2);
+        List<@Nullable String> someStrs = Core.<@Nullable String>listOf("a", null);
+        console.log(pick(1, someInts) + " " + pick("b", someStrs) + " " + relay(6) + " " + relay("r"));
+        console.log(tryMap(8, NullableGenericsGlobal::halve) + " " + tryMap(3, NullableGenericsGlobal::halve) + " " + tryMap("s", NullableGenericsGlobal::dropS) + " " + tryMap("t", s -> s + "!"));
+        Box<Integer> box = new Box<Integer>(4);
+        List<@Nullable Integer> all = box.all();
+        String t3 = all.size() + " ";
+        @Nullable Integer subject8 = Core.listGet(all, 0);
+        String t4 = t3 + (subject8 == null ? -1 : subject8) + " ";
+        @Nullable Integer subject9 = Core.listGet(all, 1);
+        console.log(t4 + (subject9 == null ? -1 : subject9) + " " + size(new Box<String>("s")) + " " + size(box));
+        Entry<Integer, @Nullable String> pair = pairUp(1, "x");
+        String t5 = pair.getKey() + " ";
+        @Nullable String subject10 = pair.getValue();
+        String t6 = t5 + (subject10 == null ? "none" : subject10) + " ";
+        @Nullable Integer subject11 = pairUp("k", 2).getValue();
+        console.log(t6 + (subject11 == null ? -1 : subject11));
+        List<@Nullable Integer> built = new ArrayList<>();
+        built.add(1);
+        fill(built);
+        Map<String, @Nullable Integer> counts = Core.mapConstructor(List.<Entry<String, @Nullable Integer>>of(new SimpleImmutableEntry<String, @Nullable Integer>("a", null), new SimpleImmutableEntry<String, @Nullable Integer>("b", 3)));
+        @Nullable Integer subject12 = Core.listGet(built, 1);
+        int second = subject12 == null ? -1 : subject12;
+        @Nullable Integer subject13 = Core.listGet(built, 2);
+        int third = subject13 == null ? -1 : subject13;
+        @Nullable Integer subject14 = counts.getOrDefault("a", -1);
+        int gotA = subject14 == null ? -2 : subject14;
+        console.log(compact(someInts).size() + " " + Core.listGet(compact(someStrs), 0) + " " + built.size() + " " + second + " " + third + " " + compact(Core.listCopyOf(built)).size() + " " + total(counts) + " " + gotA);
+        Holder<@Nullable Integer> held = new Held<Integer>(1);
+        List<Holder<@Nullable Integer>> holders = List.<Holder<@Nullable Integer>>of(new Held<Integer>(4), new IntBox(5), new Empty<Integer>(), new Deep<Integer>(6));
+        Mid<@Nullable Integer> mid = new Deep<Integer>(7);
+        Holder<@Nullable Integer> deep = new Deep<Integer>(8);
+        Holder<@Nullable Integer> nine = new Held<Integer>(9);
+        @Nullable Integer subject15 = held.get();
+        int fromHeld = subject15 == null ? 0 : subject15;
+        @Nullable Integer subject16 = mk().get();
+        int fromMk = subject16 == null ? 0 : subject16;
+        @Nullable Integer subject17 = mid.get();
+        int fromMid = subject17 == null ? 0 : subject17;
+        @Nullable Integer subject18 = deep.get();
+        int fromDeep = subject18 == null ? 0 : subject18;
+        console.log(fromHeld + " " + take(new Held<Integer>(2)) + " " + fromMk + " " + Core.listJoinObj(holders, ",", NullableGenericsGlobal::shown) + " " + fromMid + " " + fromDeep + " " + nine.name());
+        Holder<@Nullable Named> shelved = new Shelf<Named>(new Named("sh"));
+        Holder<@Nullable String> upped = up(new Held<String>("w"));
+        Valued<@Nullable Integer> valued = new IntCell(null);
+        IntSink sink = new IntSink();
+        Sink<@Nullable Integer> asSink = sink;
+        asSink.put(null);
+        boolean wasNull = sink.last == null;
+        asSink.put(5);
+        Pile<Integer> stack = new Labeled<Integer>(1, 2);
+        @Nullable Named subject20 = shelved.get();
+        @Nullable String subject19 = subject20 == null ? null : subject20.name;
+        String shelf = subject19 == null ? "none" : subject19;
+        @Nullable String subject21 = upped.get();
+        String uppedOr = subject21 == null ? "none" : subject21;
+        @Nullable Integer subject22 = valued.getValue();
+        int valuedOr = subject22 == null ? -1 : subject22;
+        @Nullable Integer subject23 = sink.last;
+        int lastOr = subject23 == null ? -1 : subject23;
+        @Nullable Integer subject24 = Core.listGet(stack.all(), 0);
+        int top = subject24 == null ? -1 : subject24;
+        @Nullable Integer subject25 = Core.listGet(stack.all(), 1);
+        int below = subject25 == null ? -1 : subject25;
+        console.log(shelf + " " + uppedOr + " " + valuedOr + " " + wasNull + " " + lastOr);
+        console.log(top + " " + below);
     }
 }

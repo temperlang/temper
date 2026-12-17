@@ -142,10 +142,11 @@ const DROPPED: &str = "# Dropped
 ";
 
 /// A type parameter's `B?` where `B` is bounded by a Temper interface:
-/// plain `B?`, with `class` added to the bound (`where B : class,
-/// IShown`), so a generic result's `B?` in a type argument
-/// (`KeyValuePair<int, Tag?>`, `IReadOnlyList<Tag?>`) is the type the
-/// caller's local names; and `x as T` from a `T?` for such a `T`. The
+/// plain `B?` at the top level, with `class` added to the bound (`where
+/// B : class, IShown`), and `Optional<B>` in a type argument
+/// (`KeyValuePair<int, Optional<Tag>>`, `IReadOnlyList<Optional<Tag>>`),
+/// as any nested `X?` is, so it's the type the caller's local names; and
+/// `x as T` from a `T?` for such a `T`. The
 /// shared `nullable-generics` program has a class's bound, and `x as T`
 /// for an unconstrained `T`, which is `Optional<T>`, unwrapped.
 const NULLABLE_TYPE_ARGS: &str = "# Nullable type arguments
@@ -453,7 +454,7 @@ fn fun_docs_read_as_signatures() {
             "/// <param name=\"f\"><c>int IntOp(int x)</c></param>",
             "/// <param name=\"s\"><c>void Sink(string text)</c></param>",
             "/// <param name=\"p\"><c>int Pick&lt;int&gt;(int a, int b)</c></param>",
-            "/// <param name=\"l\"><c>IReadOnlyList&lt;string&gt;? Lister(string code, int @base)</c></param>",
+            "/// <param name=\"l\"><c>Optional&lt;IReadOnlyList&lt;string&gt;&gt; Lister(string code, int @base)</c></param>",
             "/// <param name=\"p\"><c>T Pick&lt;T&gt;(T a, T b)</c></param>",
             "/// <param name=\"g\"><c>int IntOp(int x)</c></param>",
             "/// <returns><c>int IntOp(int x)</c></returns>",
@@ -484,15 +485,13 @@ fn missing_host_code() {
     });
 }
 
-/// A type parameter's `T?` inside a type argument or function type
-/// (`Pair<A, B?>`, `List<T?>`, `Mapper<T?, Int>`), of a `T` that isn't
-/// class-bounded and that its owner's types never have bare, as a
-/// nullable formal's hidden `N`, is C#'s own `T?`, with `T` bound to a
-/// value type's nullable (`int?`), spelled, so it meets the caller's
-/// `KeyValuePair<int, int?>` (RFC 684's `flat-translation`), where an
-/// `Optional<T>` couldn't. Where a bare `T` appears too, whose `int?`
-/// wouldn't meet a caller's `int`, it's not yet, naming the workaround,
-/// where C#'s compiler would fail.
+/// Any `X?` inside a type argument or function type is `Optional<X>`,
+/// in generic and concrete code alike (`Pair<A, B?>`, `List<T?>`,
+/// `Mapper<T?, Int>`, `List<Int?>`), and a top-level one is as before:
+/// C#'s own `X?`, or `Optional<T>` for an unconstrained `T`. So a
+/// declaration's C# types follow from its own, whatever else its owner
+/// has, and both sides of a call agree, a bare `T` beside a `List<T?>`
+/// too.
 #[test]
 fn nested_nullable_type_args() {
     let half =
@@ -500,44 +499,163 @@ fn nested_nullable_type_args() {
     let cases = [
         (
             format!("{half}let half = halfPair<Int>(8);\nconsole.log(half.key.toString());\n"),
-            "KeyValuePair<int, object?> half = HalfPair<int, object>(8);",
+            vec![
+                "KeyValuePair<A, Optional<B>> HalfPair<A, B>(A a)",
+                "KeyValuePair<int, Optional<object>> half = HalfPair<int, object>(8);",
+            ],
         ),
         (
             "class Named(public name: String) {}\n\
              let listOf<T extends AnyValue>(x: T?): List<T?> { [x] }\n\
              let ls = listOf<Named>(null);\nconsole.log(ls.length.toString());\n"
                 .into(),
-            "static IReadOnlyList<T?> ListOf<T>(T? x)",
+            vec![
+                "static IReadOnlyList<Optional<T>> ListOf<T>(Optional<T> x)",
+                "IReadOnlyList<Optional<Named>> ls = ListOf<Named>(Optional<Named>.None);",
+            ],
         ),
         (
             "let each<T extends AnyValue>(x: T?, f: Mapper<T?, Int>): Int { f(x) }\n\
              let n = each<Int>(1, fn (y: Int?): Int { y ?? 0 });\nconsole.log(n.toString());\n"
                 .into(),
-            "Each<int?>(1, (Func<int?, int>)fn)",
+            vec!["static int Each<T>(Optional<T> x, Func<Optional<T>, int> f)"],
         ),
         (
             format!(
                 "{half}export let relay<A, B extends AnyValue>(a: A): Pair<A, B?> {{ halfPair<A, B>(a) }}\n\
                  console.log(halfPair<Int>(8).key.toString());\n"
             ),
-            "return HalfPair<A, B>(a);",
+            vec!["return HalfPair<A, B>(a);"],
+        ),
+        (
+            "let pick<T extends AnyValue>(x: T, ls: List<T?>): T { ls[0] ?? x }\n\
+             let ints: List<Int?> = [null, 2];\n\
+             console.log(pick<Int>(1, ints).toString());\n"
+                .into(),
+            vec![
+                "static T Pick<T>(T x, IReadOnlyList<Optional<T>> ls)",
+                "IReadOnlyList<Optional<int>> ints = Listed.CreateReadOnlyList<Optional<int>>(Optional<int>.None, Optional.Of<int>(2));",
+            ],
+        ),
+        (
+            "let firsts<T extends AnyValue>(ls: List<T?>): List<T?> { ls }\n\
+             let ints: List<Int?> = [null];\n\
+             console.log(firsts(ints).length.toString());\n"
+                .into(),
+            vec![
+                "static IReadOnlyList<Optional<T>> Firsts<T>(IReadOnlyList<Optional<T>> ls)",
+                "Listed.CreateReadOnlyList<Optional<int>>(Optional<int>.None)",
+            ],
         ),
     ];
     kit::with_stack(move || {
-        for (text, want) in cases {
+        for (text, wants) in cases {
             let case = Case::inline("nested", "nested.temper", &text, Vec::new());
-            let out = translate(&kit::program_for(&case, &CSHARP.rules), &CSHARP).unwrap();
+            let out = translate(&kit::program_for(&case, &CSHARP.rules), &CSHARP)
+                .unwrap_or_else(|e| panic!("{text}: {e}"));
             let all: String = out.iter().map(|f| f.text.as_str()).collect();
-            assert!(all.contains(want), "{text}: no {want} in\n{all}");
+            for want in wants {
+                assert!(all.contains(want), "{text}: no {want} in\n{all}");
+            }
         }
-        let bare = "let pick<T extends AnyValue>(x: T, ls: List<T?>): T { x }\n\
-                    console.log(pick<Int>(1, [null]).toString());\n";
-        let case = Case::inline("nested", "nested.temper", bare, Vec::new());
-        let error = translate(&kit::program_for(&case, &CSHARP.rules), &CSHARP).unwrap_err();
-        assert!(
-            error.what.contains("bound it by a class or interface"),
-            "{error}"
-        );
+    });
+}
+
+/// A value given where a supertype is wanted (an argument, a result, a
+/// `let`, a list's item, a receiver) whose supertype has a nullable type
+/// argument, `Box<Int>` as `Holder<Int?>`: the supertype is
+/// `IHolder<Optional<int>>` on both sides, as the class declares it. A
+/// class member whose own C# type differs from its interface member's
+/// there, a class-bounded or concrete `X?` for a `T` bound to `X?`, gets
+/// an explicit implementation in the interface's types that converts.
+#[test]
+fn nested_nullable_supertypes() {
+    let decls = "interface Holder<T> { public get(): T; public name(): String { \"h\" } }\n\
+                 interface Mid<V> extends Holder<V> {}\n\
+                 class Box<U extends AnyValue>(public item: U) extends Holder<U?> { public get(): U? { item } }\n\
+                 class Deep<U extends AnyValue>(public item: U) extends Mid<U?> { public get(): U? { item } }\n";
+    let cases = [
+        (
+            "let h: Holder<Int?> = new Box<Int>(1);\nconsole.log((h.get() ?? 0).toString());\n",
+            vec![
+                "IHolder<Optional<int>> h = new Box<int>(1);",
+                "Optional.ToNullable<int>(h.Get())",
+                "class Box<U> : IHolder<Optional<U>>",
+            ],
+        ),
+        (
+            "let take(h: Holder<Int?>): Int { h.get() ?? 0 }\nconsole.log(take(new Box<Int>(2)).toString());\n",
+            vec!["static int Take(IHolder<Optional<int>> h)"],
+        ),
+        (
+            "let mk(): Holder<Int?> { new Box<Int>(3) }\nconsole.log((mk().get() ?? 0).toString());\n",
+            vec!["static IHolder<Optional<int>> Mk()"],
+        ),
+        (
+            "let ls: List<Holder<Int?>> = [new Box<Int>(4)];\nconsole.log(ls.length.toString());\n",
+            vec![
+                "IReadOnlyList<IHolder<Optional<int>>> ls = Listed.CreateReadOnlyList<IHolder<Optional<int>>>(new Box<int>(4));",
+            ],
+        ),
+        (
+            "let h: Mid<Int?> = new Deep<Int>(5);\nconsole.log((h.get() ?? 0).toString());\n",
+            vec!["IMid<Optional<int>> h = new Deep<int>(5);"],
+        ),
+        (
+            "let h: Holder<Int?> = new Deep<Int>(6);\nconsole.log((h.get() ?? 0).toString());\n",
+            vec!["IHolder<Optional<int>> h = new Deep<int>(6);"],
+        ),
+        (
+            "console.log(new Box<Int>(7).name());\n",
+            vec!["((IHolder<Optional<int>>)new Box<int>(7)).Name()"],
+        ),
+        (
+            "let { JsonAdapter, OrNullJsonAdapter, int32JsonAdapter } = import(\"std/json\");\n\
+             let a: JsonAdapter<Int?> = new OrNullJsonAdapter<Int>(int32JsonAdapter());\n",
+            vec!["IJsonAdapter<Optional<int>> a = new OrNullJsonAdapter<int>("],
+        ),
+        (
+            "let up<W extends AnyValue>(b: Box<W>): Holder<W?> { b }\n\
+             console.log((up<Int>(new Box<Int>(1)).get() ?? 0).toString());\n",
+            vec!["static IHolder<Optional<W>> Up<W>(Box<W> b)", "return b;"],
+        ),
+        (
+            "class Named(public name: String) {}\n\
+             class Shelf<U extends Named>(public item: U) extends Holder<U?> { public get(): U? { item } }\n\
+             let h: Holder<Named?> = new Shelf<Named>(new Named(\"n\"));\n\
+             console.log(h.get()?.name ?? \"\");\n",
+            vec![
+                "IHolder<Optional<Named>> h = new Shelf<Named>(new Named(\"n\"));",
+                "public U? Get()",
+                "Optional<U> IHolder<Optional<U>>.Get()",
+            ],
+        ),
+        (
+            "class IntBox(public item: Int) extends Holder<Int?> { public get(): Int? { item } }\n\
+             let h: Holder<Int?> = new IntBox(1);\nconsole.log((h.get() ?? 0).toString());\n",
+            vec![
+                "IHolder<Optional<int>> h = new IntBox(1);",
+                "public int? Get()",
+                "Optional<int> IHolder<Optional<int>>.Get()",
+            ],
+        ),
+        (
+            "class Empty<U extends AnyValue>() extends Holder<U?> { public get(): U? { null } }\n\
+             let h: Holder<Int?> = new Empty<Int>();\nconsole.log((h.get() ?? 0).toString());\n",
+            vec!["IHolder<Optional<int>> h = new Empty<int>();"],
+        ),
+    ];
+    kit::with_stack(move || {
+        for (body, wants) in cases {
+            let text = format!("{decls}{body}");
+            let case = Case::inline("nested", "nested.temper", &text, Vec::new());
+            let out = translate(&kit::program_for(&case, &CSHARP.rules), &CSHARP)
+                .unwrap_or_else(|e| panic!("{text}: {e}"));
+            let all: String = out.iter().map(|f| f.text.as_str()).collect();
+            for want in wants {
+                assert!(all.contains(want), "{text}: no {want} in\n{all}");
+            }
+        }
     });
 }
 
@@ -1164,6 +1282,42 @@ fn runs() {
                 .chain(host.map(String::from))
                 .collect();
             run("host interop", &interop, &[], &expected);
+        }
+        // `tests/host/Optionals.cs`, host code that uses
+        // `nullable-generics`' nested nullables, `Optional<X>` in C#: it
+        // passes plain values, `null`, and `Optional.None`, reads them
+        // back, and passes views of its lists and dictionaries, which
+        // alias them.
+        if let Some(case) = cases.iter().find(|c| c.key == "nullable-generics") {
+            let source = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/host/Optionals.cs");
+            let optionals = bin.join("Optionals.dll");
+            let options = [
+                "-target:exe".to_string(),
+                "-nullable:enable".into(),
+                "-warn:9999".into(),
+                "-warnaserror+".into(),
+                format!("-out:{}", optionals.display()),
+            ];
+            let build = dotnet.csc(&options, &references, &[source]);
+            assert!(
+                build.status.success(),
+                "csc, tests/host/Optionals.cs:\n{}",
+                String::from_utf8_lossy(&build.stdout)
+            );
+            fs::write(bin.join("Optionals.runtimeconfig.json"), RUNTIME_CONFIG).unwrap();
+            let host = [
+                "values 5 a False False False 2",
+                "reads 5 -1 5 a True True 5 False False False",
+                "throws value some True True 5",
+                "lists 1 a 2 null,2,null,7,8 3 4 True s True",
+                "functions 3 4 1 x",
+                "maps 3 7 3 True 4",
+                "pile 2 1",
+            ];
+            let expected: Vec<String> = (case.expected.iter().cloned())
+                .chain(host.map(String::from))
+                .collect();
+            run("host optionals", &optionals, &[], &expected);
         }
         // Each library with host code, strictly, host code and all, and its
         // `Program.cs`, in a directory of its own.

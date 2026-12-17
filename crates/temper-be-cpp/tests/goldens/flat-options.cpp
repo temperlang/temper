@@ -2,6 +2,7 @@
 #pragma once
 
 #include <temper-core/any_value.hpp>
+#include <temper-core/nullable_param.hpp>
 #include <temper-core/str.hpp>
 #include <cstdint>
 #include <memory>
@@ -21,6 +22,8 @@ struct Labeled;
 struct Tin;
 template <class T>
 struct Box;
+template <class V>
+struct Cell;
 
 struct Named : public std::enable_shared_from_this<Named> {
   temper::core::Str name;
@@ -61,6 +64,14 @@ struct Box : public std::enable_shared_from_this<Box<T>> {
   T get_item() const;
 };
 
+template <class V>
+struct Cell : public std::enable_shared_from_this<Cell<V>> {
+  temper::core::Nullable<V> held;
+  static std::shared_ptr<Cell<V>> make(temper::core::Nullable<V> held);
+  temper::core::Nullable<V> swap(temper::core::Nullable<V> v);
+  temper::core::Nullable<V> get_held();
+};
+
 template <class T>
 std::shared_ptr<Box<T>> Box<T>::make(T item) {
   global_init_init();
@@ -79,12 +90,30 @@ T Box<T>::get_item() const {
   return this->item;
 }
 
+template <class V>
+std::shared_ptr<Cell<V>> Cell<V>::make(temper::core::Nullable<V> held) {
+  std::shared_ptr<Cell<V>> self = std::make_shared<Cell<V>>();
+  self->held = held;
+  return self;
+}
+
+template <class V>
+temper::core::Nullable<V> Cell<V>::swap(temper::core::Nullable<V> v) {
+  temper::core::Nullable<V> old = this->held;
+  this->held = v;
+  return old;
+}
+
+template <class V>
+temper::core::Nullable<V> Cell<V>::get_held() {
+  return this->held;
+}
+
 }  // namespace flat_options
 
 // init.cpp
 #include <flat-options/init.hpp>
 
-#include <temper-core/nullable_param.hpp>
 #include <temper-core/base_types.hpp>
 #include <temper-core/list.hpp>
 #include <temper-core/module_init.hpp>
@@ -283,6 +312,16 @@ static std::shared_ptr<std::vector<U>> pairWith(U x) {
   return pairWith<U>(x, nullptr);
 }
 
+static core::NullableParam<int32_t> eitherInt(core::NullableParam<int32_t> a, core::NullableParam<int32_t> b) {
+  {
+    if (a == nullptr) {
+      return b;
+    } else {
+      return a;
+    }
+  }
+}
+
 void global_init_init() {
   core::init_once([] {
     std::shared_ptr<core::Console::Type> console = core::Console::get_console();
@@ -353,6 +392,15 @@ void global_init_init() {
     std::shared_ptr<std::vector<core::Str>> dd = flat_options::pairWith<core::Str>(TEMPER_STR("d"));
     std::shared_ptr<std::vector<core::Str>> de = flat_options::pairWith<core::Str>(TEMPER_STR("d"), TEMPER_STR("e"));
     core::Console::log(console, core::List::get<core::Str>(dd, 0) + core::List::get<core::Str>(dd, 1) + " " + core::List::get<core::Str>(de, 0) + core::List::get<core::Str>(de, 1));
+    std::shared_ptr<std::vector<std::shared_ptr<Cell<int32_t>>>> cells = core::List::make<std::shared_ptr<Cell<int32_t>>>(Cell<int32_t>::make(0), Cell<int32_t>::make(1));
+    core::List::get<std::shared_ptr<Cell<int32_t>>>(cells, 0)->held = nullptr;
+    core::NullableParam<int32_t> old = core::List::get<std::shared_ptr<Cell<int32_t>>>(cells, 1)->swap(nullptr);
+    std::shared_ptr<std::vector<core::NullableParam<int32_t>>> heldNow = core::List::map(cells, [](std::shared_ptr<Cell<int32_t>> c) -> core::NullableParam<int32_t> { return c->held; });
+    core::Str string2 = std::to_string(old == nullptr ? -1 : old.value) + " ";
+    core::NullableParam<int32_t> subject20 = core::List::get<std::shared_ptr<Cell<int32_t>>>(cells, 1)->held;
+    core::NullableParam<int32_t> subject21 = flat_options::eitherInt(nullptr, 3);
+    core::NullableParam<int32_t> subject22 = flat_options::lastOf<core::NullableParam<int32_t>>(flat_options::listOf2<core::NullableParam<int32_t>>(2, nullptr));
+    core::Console::log(console, string2 + std::to_string(subject20 == nullptr ? -1 : subject20.value) + " " + std::to_string(core::List::length<core::NullableParam<int32_t>>(heldNow)) + " " + std::to_string(subject21 == nullptr ? -1 : subject21.value) + " " + std::to_string(subject22 == nullptr ? -1 : subject22.value));
     std::shared_ptr<std::vector<core::NullableParam<core::Str>>> nothing = core::List::make<core::NullableParam<core::Str>>(nullptr);
     core::Console::log(console, TEMPER_STR("before"));
     core::Console::log(console, flat_options::firstNonNull<core::Str, core::Str>(nothing));

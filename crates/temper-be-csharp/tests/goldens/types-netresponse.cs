@@ -23,7 +23,7 @@ public static class NetresponseGlobal
                 Task<INetResponse> promise1;
                 INetResponse resp;
                 string body;
-                Task<string?> promise2;
+                Task<Optional<string>> promise2;
                 string? subject;
                 try
                 {
@@ -52,7 +52,7 @@ public static class NetresponseGlobal
                 yield return global::TemperLang.Core.Async.AwakeUpon(promise2);
                 try
                 {
-                    subject = promise2.Result;
+                    subject = Optional.OrNull<string>(promise2.Result);
                     body = subject == null ? "missing" : subject;
                     console.Log("Thanks, server.  I got " + body + ".");
                 }

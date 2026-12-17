@@ -203,6 +203,34 @@ value types or nullable reference types. Nullable reference types need
 newer versions of C#, so .NET Framework 4.8 support would need to
 represent these as ordinary reference types.
 
+C# has no nullable form that fits every type parameter (`T?` of an
+unconstrained `T` is a plain `int` for `T = int`), so the runtime's
+`TemperLang.Core.Optional<T>` stands in for one in two places: a
+top-level `T?` of a type parameter that isn't bounded by a class or
+interface, and any `X?` inside a type argument or function type,
+generic or not. So `List<Int?>` is `IReadOnlyList<Optional<int>>`,
+`Mapper<String, Int?>` is `Func<string, Optional<int>>`, and
+`Promise<String?>` is `Task<Optional<string>>`, while a parameter's or
+result's own `Int?` stays `int?`. A declaration's C# types follow from
+its own Temper types alone, and generic and concrete code agree, so
+lists and builders pass through unconverted.
+
+For hosts, a plain value converts to an `Optional<T>`, and so does a
+null reference, as none (`Optional<string> s = null`);
+`Optional.None` is none for any `T`, `Optional.Some(x)` a value, and
+`Optional.Of(x)` either, from a `T?`; C# converts nothing from an
+interface, so an `IReadOnlyList<int>` takes `Optional.Of`. Read one with `HasValue`,
+`Value`, `TryGet`, `Or(fallback)`, or `OrNull()`. `AsOptionals()` and
+`AsNullables()` give views, not copies, of a host's lists and
+dictionaries' values: a `List<int?>`'s view works as a `ListBuilder`,
+its additions reaching the host's list. Beware `default` where C#
+types it by `T` first: a lambda returning `i > 0 ? i : default` gives
+`Some(0)`, not none, as `int? x = b ? i : default` gives 0 in plain C#.
+The names follow [DotNext][CsDotNext]'s `Optional<T>` where they mean
+the same, for familiarity, but Temper doesn't depend on DotNext, and
+its `Optional<T>` has one empty state, where DotNext's tells a null
+value from no value.
+
 To show intent clearly, Temper collection types translate to .NET
 generic interfaces, including "ReadOnly" variants as appropriate. For
 example, Temper [`Listed<T>`][CsListed] and `List<T>` both translate to
@@ -253,6 +281,7 @@ method per test. Temper provides soft assertions within tests.
 [CsDictionary]: https://learn.microsoft.com/en-us/dotnet/api/system.collections.generic.dictionary-2
 [CsDotNet]: https://dotnet.microsoft.com/en-us/platform/support/policy/dotnet-core
 [CsDotNetFramework]: https://dotnet.microsoft.com/en-us/download/dotnet-framework
+[CsDotNext]: https://www.nuget.org/packages/DotNext
 [CsFn]: ../language/types.md#function-types
 [CsFunc]: https://learn.microsoft.com/en-us/dotnet/api/system.func-2
 [CsIList]: https://learn.microsoft.com/en-us/dotnet/api/system.collections.generic.ilist-1

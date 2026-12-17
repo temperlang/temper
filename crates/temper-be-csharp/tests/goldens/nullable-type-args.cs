@@ -6,10 +6,10 @@ namespace NullableTypeArgs;
 
 public static class NullableTypeArgsGlobal
 {
-    internal static KeyValuePair<A, B?> HalfShown<A, B>(A a, B? b)
+    internal static KeyValuePair<A, Optional<B>> HalfShown<A, B>(A a, B? b)
         where B : class, IShown
     {
-        return new KeyValuePair<A, B?>(a, b);
+        return new KeyValuePair<A, Optional<B>>(a, Optional.Of<B>(b));
     }
 
     internal static string ShownOr<T>(T? x)
@@ -31,21 +31,21 @@ public static class NullableTypeArgsGlobal
         return Core.CastToNonNull<T>(x);
     }
 
-    internal static IReadOnlyList<T?> WrapShown<T>(T? x = null)
+    internal static IReadOnlyList<Optional<T>> WrapShown<T>(T? x = null)
         where T : class, IShown
     {
-        return Listed.CreateReadOnlyList<T?>(x);
+        return Listed.CreateReadOnlyList<Optional<T>>(Optional.Of<T>(x));
     }
 
     static NullableTypeArgsGlobal()
     {
         ILoggingConsole console = Support.Logging.LoggingConsoleFactory.CreateConsole("NullableTypeArgs");
-        KeyValuePair<int, Tag?> halfTag = HalfShown(1, new Tag("t"));
+        KeyValuePair<int, Optional<Tag>> halfTag = HalfShown(1, new Tag("t"));
         Shelf<Tag> shelf = new Shelf<Tag>(null);
-        IReadOnlyList<Tag?> empty = shelf.All();
+        IReadOnlyList<Optional<Tag>> empty = shelf.All();
         shelf.Top = new Tag("u");
-        IReadOnlyList<Tag?> full = shelf.All();
-        console.Log(ShownOr(halfTag.Value) + " " + ShownOr(Listed.Get(empty, 0)) + " " + ShownOr(Listed.Get(full, 0)) + " " + full.Count.ToString(CultureInfo.InvariantCulture));
+        IReadOnlyList<Optional<Tag>> full = shelf.All();
+        console.Log(ShownOr(Optional.OrNull<Tag>(halfTag.Value)) + " " + ShownOr(Optional.OrNull<Tag>(Listed.Get(empty, 0))) + " " + ShownOr(Optional.OrNull<Tag>(Listed.Get(full, 0))) + " " + full.Count.ToString(CultureInfo.InvariantCulture));
         Tag? tag = null;
         Tag missing;
         try
@@ -57,9 +57,9 @@ public static class NullableTypeArgsGlobal
             missing = new Tag("absent");
         }
         console.Log(KnownShown(new Tag("k")).Shown + " " + missing.Shown);
-        KeyValuePair<int, Tag?> halfNull = HalfShown<int, Tag>(4, null);
-        IReadOnlyList<Tag?> wrappedNull = WrapShown<Tag>(null);
-        IReadOnlyList<Tag?> wrappedNone = WrapShown<Tag>();
+        KeyValuePair<int, Optional<Tag>> halfNull = HalfShown<int, Tag>(4, null);
+        IReadOnlyList<Optional<Tag>> wrappedNull = WrapShown<Tag>(null);
+        IReadOnlyList<Optional<Tag>> wrappedNone = WrapShown<Tag>();
         Tag lost;
         try
         {
@@ -69,6 +69,6 @@ public static class NullableTypeArgsGlobal
         {
             lost = new Tag("lost");
         }
-        console.Log(string.Create(CultureInfo.InvariantCulture, $"{halfNull.Key} {ShownOr(halfNull.Value)} {wrappedNull.Count} {ShownOr(Listed.Get(wrappedNone, 0))} {lost.Shown}"));
+        console.Log(string.Create(CultureInfo.InvariantCulture, $"{halfNull.Key} {ShownOr(Optional.OrNull<Tag>(halfNull.Value))} {wrappedNull.Count} {ShownOr(Optional.OrNull<Tag>(Listed.Get(wrappedNone, 0)))} {lost.Shown}"));
     }
 }

@@ -1093,6 +1093,7 @@ impl Translator<'_> {
                 value
             };
             let have = self.b.program().nodes.ty(value);
+            self.b.intern_supers(have);
             if temper_tmpl::analysis::as_super(self.b.program(), have, owner).is_some() {
                 return Ok(value);
             }

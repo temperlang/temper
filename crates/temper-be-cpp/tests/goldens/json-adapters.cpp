@@ -20,6 +20,8 @@ struct PointJsonAdapter;
 struct Point;
 struct RecordJsonAdapter;
 struct Record;
+struct GapsJsonAdapter;
+struct Gaps;
 struct CircleJsonAdapter;
 struct Circle;
 struct RectJsonAdapter;
@@ -75,6 +77,23 @@ struct Record : public std::enable_shared_from_this<Record> {
   int64_t get_big() const;
   temper::core::NullableParam<temper::core::Str> get_nickname() const;
   std::shared_ptr<std::vector<std::shared_ptr<Point>>> get_points() const;
+};
+
+struct GapsJsonAdapter : public virtual temper_std::JsonAdapter<std::shared_ptr<Gaps>> {
+  static std::shared_ptr<GapsJsonAdapter> make();
+  void encodeToJson(std::shared_ptr<Gaps> x, std::shared_ptr<temper_std::JsonProducer> const & p) const override;
+  std::shared_ptr<Gaps> decodeFromJson(std::shared_ptr<temper_std::JsonSyntaxTree> const & t, std::shared_ptr<temper_std::InterchangeContext> const & ic) const override;
+};
+
+struct Gaps : public std::enable_shared_from_this<Gaps> {
+  std::shared_ptr<std::vector<temper::core::NullableParam<int32_t>>> counts;
+  std::shared_ptr<std::vector<temper::core::NullableParam<temper::core::Str>>> names;
+  static std::shared_ptr<Gaps> make(std::shared_ptr<std::vector<temper::core::NullableParam<int32_t>>> const & counts, std::shared_ptr<std::vector<temper::core::NullableParam<temper::core::Str>>> const & names);
+  void encodeToJson(std::shared_ptr<temper_std::JsonProducer> const & p) const;
+  static std::shared_ptr<Gaps> decodeFromJson(std::shared_ptr<temper_std::JsonSyntaxTree> const & t, std::shared_ptr<temper_std::InterchangeContext> const & ic);
+  static std::shared_ptr<temper_std::JsonAdapter<std::shared_ptr<Gaps>>> jsonAdapter();
+  std::shared_ptr<std::vector<temper::core::NullableParam<int32_t>>> get_counts() const;
+  std::shared_ptr<std::vector<temper::core::NullableParam<temper::core::Str>>> get_names() const;
 };
 
 struct CircleJsonAdapter : public virtual temper_std::JsonAdapter<std::shared_ptr<Circle>> {
@@ -337,6 +356,56 @@ core::NullableParam<core::Str> Record::get_nickname() const {
 
 std::shared_ptr<std::vector<std::shared_ptr<Point>>> Record::get_points() const {
   return this->points;
+}
+
+std::shared_ptr<GapsJsonAdapter> GapsJsonAdapter::make() {
+  std::shared_ptr<GapsJsonAdapter> self = std::make_shared<GapsJsonAdapter>();
+  return self;
+}
+
+void GapsJsonAdapter::encodeToJson(std::shared_ptr<Gaps> x, std::shared_ptr<temper_std::JsonProducer> const & p) const {
+  x->encodeToJson(p);
+}
+
+std::shared_ptr<Gaps> GapsJsonAdapter::decodeFromJson(std::shared_ptr<temper_std::JsonSyntaxTree> const & t, std::shared_ptr<temper_std::InterchangeContext> const & ic) const {
+  return Gaps::decodeFromJson(t, ic);
+}
+
+std::shared_ptr<Gaps> Gaps::make(std::shared_ptr<std::vector<core::NullableParam<int32_t>>> const & counts, std::shared_ptr<std::vector<core::NullableParam<core::Str>>> const & names) {
+  std::shared_ptr<Gaps> self = std::make_shared<Gaps>();
+  self->counts = counts;
+  self->names = names;
+  return self;
+}
+
+void Gaps::encodeToJson(std::shared_ptr<temper_std::JsonProducer> const & p) const {
+  p->startObject();
+  p->objectKey(TEMPER_STR("counts"));
+  temper_std::listJsonAdapter<core::NullableParam<int32_t>>(core::to_base<temper_std::JsonAdapter<core::NullableParam<int32_t>>>(temper_std::OrNullJsonAdapter<int32_t>::make(temper_std::int32JsonAdapter())))->encodeToJson(this->counts, p);
+  p->objectKey(TEMPER_STR("names"));
+  temper_std::listJsonAdapter<core::NullableParam<core::Str>>(core::to_base<temper_std::JsonAdapter<core::NullableParam<core::Str>>>(temper_std::OrNullJsonAdapter<core::Str>::make(temper_std::stringJsonAdapter())))->encodeToJson(this->names, p);
+  p->endObject();
+}
+
+std::shared_ptr<Gaps> Gaps::decodeFromJson(std::shared_ptr<temper_std::JsonSyntaxTree> const & t, std::shared_ptr<temper_std::InterchangeContext> const & ic) {
+  std::shared_ptr<temper_std::JsonObject> obj = core::checked_cast<temper_std::JsonObject>(t);
+  std::shared_ptr<temper_std::JsonAdapter<std::shared_ptr<std::vector<core::NullableParam<int32_t>>>>> value2 = temper_std::listJsonAdapter<core::NullableParam<int32_t>>(core::to_base<temper_std::JsonAdapter<core::NullableParam<int32_t>>>(temper_std::OrNullJsonAdapter<int32_t>::make(temper_std::int32JsonAdapter())));
+  std::shared_ptr<std::vector<core::NullableParam<int32_t>>> counts = value2->decodeFromJson(obj->propertyValueOrBubble(TEMPER_STR("counts")), ic);
+  std::shared_ptr<temper_std::JsonAdapter<std::shared_ptr<std::vector<core::NullableParam<core::Str>>>>> value3 = temper_std::listJsonAdapter<core::NullableParam<core::Str>>(core::to_base<temper_std::JsonAdapter<core::NullableParam<core::Str>>>(temper_std::OrNullJsonAdapter<core::Str>::make(temper_std::stringJsonAdapter())));
+  std::shared_ptr<std::vector<core::NullableParam<core::Str>>> names = value3->decodeFromJson(obj->propertyValueOrBubble(TEMPER_STR("names")), ic);
+  return Gaps::make(counts, names);
+}
+
+std::shared_ptr<temper_std::JsonAdapter<std::shared_ptr<Gaps>>> Gaps::jsonAdapter() {
+  return core::to_base<temper_std::JsonAdapter<std::shared_ptr<Gaps>>>(GapsJsonAdapter::make());
+}
+
+std::shared_ptr<std::vector<core::NullableParam<int32_t>>> Gaps::get_counts() const {
+  return this->counts;
+}
+
+std::shared_ptr<std::vector<core::NullableParam<core::Str>>> Gaps::get_names() const {
+  return this->names;
 }
 
 std::shared_ptr<CircleJsonAdapter> CircleJsonAdapter::make() {
@@ -660,6 +729,9 @@ void global_init_init() {
     std::shared_ptr<std::vector<std::shared_ptr<Message>>> messages = core::List::make<std::shared_ptr<Message>>(core::to_base<Message>(Hello::make(TEMPER_STR("hi"))), core::to_base<Message>(Bye::make(TEMPER_STR("so long"))));
     json_adapters::roundTrip<std::shared_ptr<std::vector<std::shared_ptr<Message>>>>(temper_std::listJsonAdapter<std::shared_ptr<Message>>(Message::jsonAdapter()), messages);
     json_adapters::roundTrip<std::shared_ptr<Celsius>>(Celsius::jsonAdapter(), Celsius::make(21));
+    json_adapters::roundTrip<std::shared_ptr<Gaps>>(Gaps::jsonAdapter(), Gaps::make(core::List::make<core::NullableParam<int32_t>>(1, nullptr, 3), core::List::make<core::NullableParam<core::Str>>(nullptr, TEMPER_STR("b"))));
+    std::shared_ptr<temper_std::JsonAdapter<core::NullableParam<int32_t>>> maybeInt = core::to_base<temper_std::JsonAdapter<core::NullableParam<int32_t>>>(temper_std::OrNullJsonAdapter<int32_t>::make(temper_std::int32JsonAdapter()));
+    json_adapters::roundTrip<std::shared_ptr<std::vector<core::NullableParam<int32_t>>>>(temper_std::listJsonAdapter<core::NullableParam<int32_t>>(maybeInt), core::List::make<core::NullableParam<int32_t>>(nullptr, 4));
     std::shared_ptr<Shape> shape;
     try {
       shape = json_adapters::decode<std::shared_ptr<Shape>>(Shape::jsonAdapter(), TEMPER_STR("{\"height\": 6, \"width\": 5}"));

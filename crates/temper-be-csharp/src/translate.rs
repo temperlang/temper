@@ -77,7 +77,6 @@ use crate::NotYet;
 use crate::connected::{self, Connection};
 use crate::ops::{self, Spelling};
 use crate::tree::{self, Access, Bin, Expr, Hole, Labels, Stmt, Unary};
-use std::cell::RefCell;
 use std::collections::{BTreeSet, HashMap, HashSet};
 use temper_tmpl::analysis::{
     self, TestParts, ancestors, as_super, home, is_plain_to_string, members, module_refs,
@@ -178,6 +177,8 @@ pub struct Translator<'a> {
     in_function: bool,
     /// Whether it's translating a generator's body, an iterator.
     pub(crate) in_generator: bool,
+    /// What the generator being translated yields, as its type gives it.
+    pub(crate) yielded: Option<TypeId>,
     result: Option<String>,
     /// The enclosing loops, innermost last.
     loops: Vec<DeclId>,
@@ -234,13 +235,15 @@ pub struct Translator<'a> {
     /// `let`s or themselves (`analysis::function_groups`): local
     /// functions, which may be called before they're declared.
     grouped: HashSet<DeclId>,
-    /// Expressions whose value C# never names a type for: a member's
-    /// receiver, read at once, and a dropped value
-    /// ([`Translator::nested_optionals`]).
-    unnamed: HashSet<NodeId>,
-    /// Type parameters known to be, or not to be, unwrapped
-    /// ([`Translator::unwrapped`]).
-    unwrapped: RefCell<HashMap<DeclId, bool>>,
+    /// Arguments to convert where [`Translator::expr`] gives them: to
+    /// `Optional<X>` (`true`) or from it, as their parameters have them
+    /// ([`Translator::mark_args`]).
+    slots: HashMap<NodeId, bool>,
+    /// Locals that are local functions whose own signature has a
+    /// top-level `X?` ([`Translator::splits`]), with their literals'
+    /// declarations: a call is the local function's own, and any other
+    /// read is [`Translator::nested_fun`]'s lambda.
+    split_locals: HashMap<DeclId, DeclId>,
 }
 
 /// Where a value given by statements goes ([`Translator::sink`]).
@@ -355,6 +358,7 @@ impl<'a> Translator<'a> {
             lock: None,
             in_function: false,
             in_generator: false,
+            yielded: None,
             result: None,
             loops: Vec::new(),
             labels: HashMap::new(),
@@ -375,8 +379,8 @@ impl<'a> Translator<'a> {
             helpers: BTreeSet::new(),
             qualify: false,
             grouped: HashSet::new(),
-            unnamed: HashSet::new(),
-            unwrapped: RefCell::new(HashMap::new()),
+            slots: HashMap::new(),
+            split_locals: HashMap::new(),
         }
     }
 
@@ -724,10 +728,9 @@ impl<'a> Translator<'a> {
             }
             TypeData::Nominal { decl, args } => {
                 let qname = self.qname(decl);
-                let params = self.p.decls.type_params(decl).to_vec();
                 let mut texts = Vec::new();
-                for (i, &a) in self.p.types.list(args).iter().enumerate() {
-                    texts.push(self.type_arg(params.get(i).copied(), a)?);
+                for &a in self.p.types.list(args) {
+                    texts.push(self.ty_in(a)?);
                 }
                 let name = match connected::lookup_type(&qname) {
                     Some(c) if c.namespace.is_empty() => c.name.to_string(),
@@ -747,23 +750,16 @@ impl<'a> Translator<'a> {
                 }
             }
             TypeData::Function { .. } => self.delegate(ty)?,
-            TypeData::Nullable(inner) if self.is_optional(ty) => {
-                // `T?` of an unconstrained `T` isn't nullable where `T` is
-                // a value type, so it's the runtime's `Optional<T>`, as
-                // Kotlin's. A class-bounded `T`'s is plain `T?`
-                // ([`Self::class_bounded`]).
-                let inner = self.ty(inner)?;
-                let optional = match self.class("Optional") {
-                    Expr::Name(n) => n,
-                    _ => "Optional".to_string(),
-                };
-                format!("{optional}<{inner}>")
-            }
+            // `T?` of an unconstrained `T` isn't nullable where `T` is a
+            // value type, so it's the runtime's `Optional<T>`, as Kotlin's.
+            // A class-bounded `T`'s is plain `T?` ([`Self::class_bounded`]).
+            TypeData::Nullable(inner) if self.is_optional(ty) => self.optional_of(inner)?,
             TypeData::Nullable(inner) => format!("{}?", self.ty(inner)?),
             TypeData::TypeParam { decl } => match self.type_args.remove(&decl) {
-                // Not again, as `T` given as `List<T>`.
+                // Not again, as `T` given as `List<T>`. As a type argument,
+                // as C# binds the type parameter.
                 Some(arg) => {
-                    let text = self.ty(arg);
+                    let text = self.ty_in(arg);
                     self.type_args.insert(decl, arg);
                     text?
                 }
@@ -795,24 +791,32 @@ impl<'a> Translator<'a> {
         let Some(args) = as_super(self.p, of, owner) else {
             return not_yet("a generic interface's member on another type");
         };
-        let params = self.p.decls.type_params(owner).to_vec();
         let mut texts = Vec::new();
-        for (i, a) in args.into_iter().enumerate() {
-            texts.push(self.type_arg(params.get(i).copied(), a)?);
+        for a in args {
+            texts.push(self.ty_in(a)?);
         }
         Ok(format!("{name}<{}>", texts.join(", ")))
     }
 
-    /// Type argument `a` for type parameter `param`: an unwrapped one's
-    /// ([`Self::unwrapped`]) a value type's nullable, as `int?`.
-    fn type_arg(&mut self, param: Option<DeclId>, a: TypeId) -> R<String> {
-        let text = self.ty(a)?;
-        Ok(
-            match param.is_some_and(|t| self.unwrapped(t)) && self.is_value_type(a) {
-                true => format!("{text}?"),
-                false => text,
-            },
-        )
+    /// A type inside a type argument or a function type, where any `X?`
+    /// is `Optional<X>`, generic or not, so that generic code and the
+    /// code that knows `X` write it alike (`IReadOnlyList<Optional<int>>`
+    /// for `List<Int?>`). C# has no conversion between `List<int?>` and
+    /// `List<Optional<int>>`, so only single values convert, where they
+    /// cross between such a place and a top-level `X?`
+    /// ([`Self::converted`]).
+    pub(crate) fn ty_in(&mut self, ty: TypeId) -> R<String> {
+        match self.p.types.get(ty) {
+            TypeData::Never(t) => self.ty_in(t),
+            TypeData::Nullable(inner) => self.optional_of(inner),
+            _ => self.ty(ty),
+        }
+    }
+
+    /// `Optional<X>` for `X`, `inner`.
+    fn optional_of(&mut self, inner: TypeId) -> R<String> {
+        let inner = self.ty(inner)?;
+        Ok(format!("{}<{inner}>", self.optional_name()))
     }
 
     /// The type arguments a class gives interface `owner`'s type
@@ -849,11 +853,7 @@ impl<'a> Translator<'a> {
             }
             for &b in supers {
                 let key = nominal_decl(p, b).is_some_and(|d| self.qname(d) == "core.type MapKey");
-                // Not another type parameter where either is unwrapped,
-                // as `int?` isn't an `int`.
-                let unwrapped_param = matches!(p.types.get(b),
-                    TypeData::TypeParam { decl } if self.unwrapped(decl) || self.unwrapped(t));
-                if !key && b != TypeId::ANY_VALUE && !unwrapped_param {
+                if !key && b != TypeId::ANY_VALUE {
                     bounds.push(self.ty(b)?);
                 }
             }
@@ -894,7 +894,7 @@ impl<'a> Translator<'a> {
     pub(crate) fn call_item_type(&mut self) -> R<String> {
         let ty = self.p.nodes.ty(self.call);
         match self.p.types.args(ty).first() {
-            Some(&t) => self.ty(t),
+            Some(&t) => self.ty_in(t),
             None => not_yet("a list without an item type"),
         }
     }
@@ -1618,8 +1618,198 @@ impl<'a> Translator<'a> {
         out.extend(properties.take().unwrap_or_default());
         if !interface {
             out.extend(self.forwards(decl)?);
+            out.extend(self.bridges(decl)?);
         }
         Ok(out)
+    }
+
+    /// A member's parameters' and result's types, a field's as a getter's.
+    fn member_types(&self, member: DeclId) -> (Vec<TypeId>, TypeId) {
+        let p = self.p;
+        let d = p.decls.get(member);
+        match (d.kind, p.signature(member)) {
+            (DeclKind::Field, _) | (_, None) => (Vec::new(), d.ty),
+            (DeclKind::Setter, Some(sig)) => {
+                (Vec::new(), sig.params.first().copied().unwrap_or(d.ty))
+            }
+            (_, Some(sig)) => (sig.params.to_vec(), sig.result),
+        }
+    }
+
+    /// Explicit implementations of a class's interfaces' members, in their
+    /// types, where the class's own member has other C# types: a `T`
+    /// bound to `Int?` is `Optional<int>` there ([`Self::ty_in`]), where
+    /// the class's own `Int?` is `int?`. Each converts and calls the
+    /// class's own: `Optional<int> IHolder<Optional<int>>.Get() =>
+    /// Optional.Of<int>(Get());`.
+    fn bridges(&mut self, class: DeclId) -> R<Vec<tree::Member>> {
+        let p = self.p;
+        let class_ty = p.decls.get(class).ty;
+        let mut out = Vec::new();
+        for up in ancestors(p, class) {
+            let Some(&node) = self.whole.type_nodes.get(&up) else {
+                continue;
+            };
+            let mut properties: Vec<(String, Option<DeclId>, Option<DeclId>)> = Vec::new();
+            for m in members(p, node) {
+                let d = p.decls.get(m);
+                if d.facts.contains(Facts::PRIVATE)
+                    || !matches!(
+                        d.kind,
+                        DeclKind::Method | DeclKind::Getter | DeclKind::Setter
+                    )
+                {
+                    continue;
+                }
+                let Some(own) = self.implementation(class, p.name(m), d.kind) else {
+                    continue;
+                };
+                if p.decls.get(own).owner != class {
+                    continue;
+                }
+                let (ups, up_result) = self.member_types(m);
+                let (owns, own_result) = self.member_types(own);
+                let differs =
+                    |t: &Self, a: TypeId, b: TypeId| t.optional_at(a, b) != t.is_optional(b);
+                let any = ups.iter().zip(&owns).any(|(&a, &b)| differs(self, a, b))
+                    || (up_result != TypeId::VOID && differs(self, up_result, own_result));
+                if !any {
+                    continue;
+                }
+                if d.kind == DeclKind::Method {
+                    out.push(self.bridge_method(class, m, own)?);
+                    continue;
+                }
+                let name = self.member_name(m);
+                let slot = match properties.iter_mut().find(|(n, ..)| *n == name) {
+                    Some(slot) => slot,
+                    None => {
+                        properties.push((name, None, None));
+                        properties.last_mut().unwrap()
+                    }
+                };
+                match d.kind {
+                    DeclKind::Getter => slot.1 = Some(m),
+                    _ => slot.2 = Some(m),
+                }
+            }
+            for (name, get, set) in properties {
+                let owner_ty = self.owner_type(up, class_ty)?;
+                let args = self.args_from(class, up);
+                let saved = std::mem::replace(&mut self.type_args, args);
+                let any = get.or(set).unwrap_or(up);
+                let ty = self.ty(self.member_types(any).1);
+                self.type_args = saved;
+                let ty = ty?;
+                let own_name = |t: &Self, m: DeclId| {
+                    let own = t.implementation(class, p.name(m), p.decls.get(m).kind);
+                    own.map(|o| match p.decls.get(o).kind {
+                        DeclKind::Field => t.field_property(o),
+                        _ => t.member_name(o),
+                    })
+                };
+                let get = match get {
+                    Some(g) => {
+                        let actual = self.member_types(g).1;
+                        let own = self.implementation(class, p.name(g), DeclKind::Getter);
+                        let own_ty = own.map_or(actual, |o| self.member_types(o).1);
+                        let read = Expr::name("this").member(own_name(self, g).unwrap_or_default());
+                        let from = self.is_optional(own_ty);
+                        let to = self.optional_at(actual, own_ty);
+                        let value = self.converted(read, own_ty, from, to)?;
+                        Some(tree::Accessor {
+                            access: None,
+                            body: Some(vec![Stmt::Return(Some(value))]),
+                        })
+                    }
+                    None => None,
+                };
+                let set = match set {
+                    Some(st) => {
+                        let actual = self.member_types(st).1;
+                        let own = self.implementation(class, p.name(st), DeclKind::Setter);
+                        let own_ty = own.map_or(actual, |o| self.member_types(o).1);
+                        let from = self.optional_at(actual, own_ty);
+                        let to = self.is_optional(own_ty);
+                        let value = self.converted(Expr::name("value"), own_ty, from, to)?;
+                        let target =
+                            Expr::name("this").member(own_name(self, st).unwrap_or_default());
+                        Some(tree::Accessor {
+                            access: None,
+                            body: Some(vec![Stmt::Assign { target, value }]),
+                        })
+                    }
+                    None => None,
+                };
+                out.push(tree::Member::Property {
+                    access: None,
+                    modifiers: "",
+                    ty,
+                    name: format!("{owner_ty}.{name}"),
+                    get,
+                    set,
+                });
+            }
+        }
+        Ok(out)
+    }
+
+    /// [`Self::bridges`]' explicit implementation of interface method `m`
+    /// that calls the class's own, `own`.
+    fn bridge_method(&mut self, class: DeclId, m: DeclId, own: DeclId) -> R<tree::Member> {
+        let p = self.p;
+        let up = p.decls.get(m).owner;
+        let owner_ty = self.owner_type(up, p.decls.get(class).ty)?;
+        let (ups, up_result) = self.member_types(m);
+        let (owns, own_result) = self.member_types(own);
+        let args = self.args_from(class, up);
+        let saved = std::mem::replace(&mut self.type_args, args);
+        let written = (|| -> R<_> {
+            let mut params = Vec::new();
+            for &t in &ups {
+                params.push(self.ty(t)?);
+            }
+            let result = match up_result == TypeId::VOID {
+                true => "void".to_string(),
+                false => self.ty(up_result)?,
+            };
+            Ok((params, result))
+        })();
+        self.type_args = saved;
+        let (types, result) = written?;
+        let names = temper_tmpl::analysis::param_names(p, m);
+        let mut params = Vec::new();
+        let mut args = Vec::new();
+        for (i, ty) in types.into_iter().enumerate() {
+            let name = names
+                .get(i)
+                .map_or(format!("a{i}"), |n| functions::raw_name(n));
+            let (Some(&d), Some(&a)) = (ups.get(i), owns.get(i)) else {
+                continue;
+            };
+            let from = self.optional_at(d, a);
+            args.push(self.converted(Expr::name(name.clone()), a, from, self.is_optional(a))?);
+            params.push((ty, name));
+        }
+        let call = Expr::name("this").method(self.member_name(own), args);
+        let body = match up_result == TypeId::VOID {
+            true => Stmt::Expr(call),
+            false => {
+                let to = self.optional_at(up_result, own_result);
+                let from = self.is_optional(own_result);
+                Stmt::Return(Some(self.converted(call, own_result, from, to)?))
+            }
+        };
+        let (generics, _) = self.type_params(own)?;
+        Ok(tree::Member::Method {
+            access: None,
+            modifiers: "",
+            result,
+            name: format!("{owner_ty}.{}{generics}", self.member_name(m)),
+            params,
+            constraints: Vec::new(),
+            body: Some(vec![body]),
+        })
     }
 
     /// A getter or setter of a class or interface, or both, by their name,
@@ -2564,6 +2754,9 @@ impl<'a> Translator<'a> {
                     unreachable!()
                 };
                 let name = self.name(local);
+                if self.splits(decl) {
+                    self.split_locals.insert(local, decl);
+                }
                 self.literal(init, decl, params, body, Some(name))?;
                 out.append(&mut self.pre);
             }
@@ -2660,9 +2853,11 @@ impl<'a> Translator<'a> {
                 object,
                 value,
             } => {
-                self.nested_optionals(field, p.decls.get(field).ty, p.nodes.ty(value))?;
                 let target = self.field(field, object)?;
+                let ty = p.nodes.ty(value);
+                let to = self.optional_at(p.decls.get(field).ty, ty);
                 let value = self.expr(value)?;
+                let value = self.converted(value, ty, self.is_optional(ty), to)?;
                 out.push(Stmt::Assign { target, value });
             }
             Node::InitStatic { target, value } => {
@@ -2733,7 +2928,6 @@ impl<'a> Translator<'a> {
                     return Ok(());
                 }
                 let expr = unconverted(p, expr);
-                self.unnamed.insert(expr);
                 // A setter's call is an assignment of its property.
                 if let Node::CallMethod {
                     method,
@@ -2786,7 +2980,13 @@ impl<'a> Translator<'a> {
             // What a generator yields is the runtime's business.
             Node::Yield { value } => {
                 let value = match value {
-                    Some(v) => self.expr(v)?,
+                    Some(v) => {
+                        let e = self.expr(v)?;
+                        match self.yielded {
+                            Some(slot) => self.nested_value(e, p.nodes.ty(v), slot)?,
+                            None => e,
+                        }
+                    }
                     None => Expr::name("default!"),
                 };
                 out.push(Stmt::YieldReturn(value));
@@ -2800,7 +3000,6 @@ impl<'a> Translator<'a> {
     /// its class, which may read it on any instance, else the property
     /// that gives it to others.
     fn field(&mut self, field: DeclId, object: NodeId) -> R<Expr> {
-        self.unnamed.insert(object);
         // A std field the table connects, as `Date.year`'s `Year`.
         if by_connection(self.p, field, crate::connected::connects_std)
             && connected::lookup(&self.qname(field)).is_some()
@@ -2840,7 +3039,6 @@ impl<'a> Translator<'a> {
     /// name.
     fn receiver(&mut self, method: DeclId, receiver: NodeId) -> R<Expr> {
         let owner = self.p.decls.get(method).owner;
-        self.unnamed.insert(receiver);
         let e = self.expr(receiver)?;
         if self.p.is_virtual(method) && self.written_type(receiver) != Some(owner) {
             let of = self.p.nodes.ty(receiver);
@@ -2861,14 +3059,16 @@ impl<'a> Translator<'a> {
         args: &[NodeId],
     ) -> R<Expr> {
         let p = self.p;
-        self.check_call(method, call, args)?;
         let object = self.receiver(method, receiver)?;
         match p.decls.get(method).kind {
-            DeclKind::Getter => Ok(object.member(self.member_name(method))),
+            DeclKind::Getter => {
+                let e = object.member(self.member_name(method));
+                self.optional_result(method, call, e)
+            }
             DeclKind::Setter => not_yet("a setter's call inside an expression"),
             _ => {
+                self.mark_args(method, args);
                 let exprs = self.args(args)?;
-                let exprs = self.optional_args(method, args, exprs)?;
                 let name = if is_plain_to_string(p, method) {
                     "ToString".to_string()
                 } else {
@@ -2892,50 +3092,15 @@ impl<'a> Translator<'a> {
         type_args: temper_tmpl::TypeArgs,
         args: &[NodeId],
     ) -> R<String> {
-        let generic = match self.p.decls.get(callee).kind {
-            DeclKind::Constructor => self.p.decls.get(callee).owner,
-            _ => callee,
-        };
-        let params = self.p.decls.type_params(generic).to_vec();
         let given = self.p.types.args_of(type_args).to_vec();
-        // An unwrapped one bound to a value type is bound to its nullable,
-        // which C# would infer only from an argument of that type.
-        let nullable_value =
-            (params.iter().zip(&given)).any(|(&t, &a)| self.unwrapped(t) && self.is_value_type(a));
-        if !nullable_value && temper_tmpl::analysis::infers_type_args_at(self.p, callee, args) {
+        if given.is_empty() || temper_tmpl::analysis::infers_type_args_at(self.p, callee, args) {
             return Ok(String::new());
         }
         let mut texts = Vec::new();
-        for (i, &a) in given.iter().enumerate() {
-            texts.push(self.type_arg(params.get(i).copied(), a)?);
-        }
-        if texts.is_empty() {
-            return Ok(String::new());
+        for a in given {
+            texts.push(self.ty_in(a)?);
         }
         Ok(format!("<{}>", texts.join(", ")))
-    }
-
-    /// Whether `ty` is an unwrapped type parameter's `T?`
-    /// ([`Self::unwrapped`]), C#'s own `T?`, whose null is `default`.
-    fn unwrapped_option(&self, ty: TypeId) -> bool {
-        matches!(self.p.types.get(ty), TypeData::Nullable(inner)
-            if matches!(self.p.types.get(inner),
-                TypeData::TypeParam { decl } if self.unwrapped(decl)))
-    }
-
-    /// Whether an upcast of `value`, of a type parameter's type, to
-    /// `id`'s type, another type parameter, lacks the constraint C# would
-    /// convert by, as where either is unwrapped ([`Self::unwrapped`]).
-    fn unconstrained_upcast(&self, value: NodeId, id: NodeId) -> bool {
-        let p = self.p;
-        let param = |t: TypeId| match p.types.get(p.types.non_null(t)) {
-            TypeData::TypeParam { decl } => Some(decl),
-            _ => None,
-        };
-        match (param(p.nodes.ty(value)), param(p.nodes.ty(id))) {
-            (Some(from), Some(to)) => self.unwrapped(from) || self.unwrapped(to),
-            _ => false,
-        }
     }
 
     /// `Optional<T>`'s name, imported.
@@ -2946,77 +3111,117 @@ impl<'a> Translator<'a> {
         }
     }
 
-    /// Arguments for parameters of a `T?`, `Optional<T>`, given values of
-    /// a type that isn't, wrapped as Kotlin's `WrapAsOptional`:
-    /// `Optional<A>.None` for null, else `Optional.Of<A>(x)` (an `A?` or
-    /// an `A`). A value of another unconstrained type parameter's converts
-    /// by itself.
-    fn optional_args(
-        &mut self,
-        callee: DeclId,
-        args: &[NodeId],
-        mut exprs: Vec<Expr>,
-    ) -> R<Vec<Expr>> {
+    /// Whether a value of type `actual` is `Optional<X>` in C# where a
+    /// declaration's type is `declared` (its own, before its type
+    /// parameters are bound): a `T?` that's `Optional<T>`
+    /// ([`Self::is_optional`]), or a bare type parameter bound to a
+    /// nullable type, as C#'s type argument for it is `Optional<X>`
+    /// ([`Self::ty_in`]).
+    fn optional_at(&self, declared: TypeId, actual: TypeId) -> bool {
         let p = self.p;
-        let Some(sig) = p.signature(callee) else {
-            return Ok(exprs);
-        };
-        let declared = sig.params.to_vec();
-        let skip = declared.len().saturating_sub(args.len());
-        for (i, e) in exprs.iter_mut().enumerate() {
-            let (Some(&d), Some(&a)) = (declared.get(skip + i), args.get(i)) else {
-                continue;
-            };
-            let actual = p.nodes.ty(a);
-            let inner = p.types.non_null(actual);
-            if !self.is_optional(d)
-                || self.is_optional(actual)
-                || matches!(p.types.get(inner),
-                    TypeData::TypeParam { decl } if !self.class_bounded(decl))
-                || matches!(p.nodes.get(a), Node::Omitted {})
-            {
-                continue;
-            }
-            let optional = self.optional_name();
-            let inner = self.ty(inner)?;
-            *e = if matches!(p.nodes.get(a), Node::Null {}) {
-                Expr::name(format!("{optional}<{inner}>.None"))
-            } else {
-                let value = std::mem::replace(e, Expr::name("null"));
-                Expr::name(optional).method(format!("Of<{inner}>"), vec![value])
-            };
+        match p.types.get(declared) {
+            TypeData::Never(d) => self.optional_at(d, actual),
+            TypeData::TypeParam { .. } => p.types.is_nullable(actual),
+            _ => self.is_optional(declared),
         }
-        Ok(exprs)
     }
 
-    /// A call's result, where its callee gives a `T?`, `Optional<T>`, and
-    /// the call's type isn't one, unwrapped as Kotlin's `UnwrapOptional`:
-    /// `Optional.ToNullable<A>(r)` for a value type's, else
-    /// `Optional.OrNull<A>(r)`.
+    /// Marks a call's arguments for [`Self::expr`] to convert, where a
+    /// parameter's C# type is `Optional<X>` and the argument's own is
+    /// C#'s `X?` or `X`, or the other way ([`Self::optional_at`]): as
+    /// `Optional.Of<int>(x)` for a generic callee's `T?` or bare `T` bound
+    /// to `Int?`. `args` may start with a receiver the signature lacks.
+    fn mark_args(&mut self, callee: DeclId, args: &[NodeId]) {
+        let p = self.p;
+        let Some(sig) = p.signature(callee) else {
+            return;
+        };
+        let skip = args.len().saturating_sub(sig.params.len());
+        for (&d, &a) in sig.params.iter().zip(&args[skip..]) {
+            if matches!(p.nodes.get(a), Node::Omitted {}) {
+                continue;
+            }
+            let actual = p.nodes.ty(a);
+            let to = self.optional_at(d, actual);
+            if to != self.is_optional(actual) {
+                self.slots.insert(a, to);
+            }
+        }
+    }
+
+    /// A call's result, `e`, as the call's type has it in C#: from
+    /// `Optional<X>` where the callee's result is that
+    /// ([`Self::optional_at`]) and the call's type is C#'s own `X?`, as
+    /// Kotlin's `UnwrapOptional`.
     fn optional_result(&mut self, callee: DeclId, call: NodeId, e: Expr) -> R<Expr> {
         let p = self.p;
-        let Some(declared) = p.signature(callee).map(|s| s.result) else {
-            return Ok(e);
+        let declared = match p.signature(callee) {
+            Some(_) if p.decls.get(callee).kind == DeclKind::Constructor => return Ok(e),
+            Some(sig) => sig.result,
+            None => p.decls.get(callee).ty,
         };
-        if !self.is_optional(declared) {
-            return Ok(e);
-        }
         let actual = p.nodes.ty(call);
-        let inner = p.types.non_null(actual);
-        if self.is_optional(actual)
-            || matches!(p.types.get(inner),
-                TypeData::TypeParam { decl } if !self.class_bounded(decl))
-        {
+        let from = self.optional_at(declared, actual);
+        self.converted(e, actual, from, self.is_optional(actual))
+    }
+
+    /// `e`, a value of type `ty` as its own type has it in C#, where a
+    /// type argument or a function type has `slot`: an `Optional<X>` for
+    /// a nullable `slot` ([`Self::ty_in`]).
+    fn nested_value(&mut self, e: Expr, ty: TypeId, slot: TypeId) -> R<Expr> {
+        let to = self.p.types.is_nullable(slot);
+        let from = self.is_optional(ty);
+        let ty = if to { slot } else { ty };
+        self.converted(e, ty, from, to)
+    }
+
+    /// `e`, a value of type `ty`, from `Optional<X>` to C#'s own `X?`
+    /// (`from`), or the other way (`to`): `Optional.ToNullable<int>(e)`
+    /// or `Optional.OrNull<string>(e)`; `Optional<int>.None` for `null`,
+    /// else `Optional.Of<int>(e)`, for an `X?` or an `X`. One undoes the
+    /// other, so a value passes through unconverted. A value of an
+    /// unconstrained type parameter's `T` becomes an `Optional<T>` by
+    /// the implicit conversion.
+    fn converted(&mut self, e: Expr, ty: TypeId, from: bool, to: bool) -> R<Expr> {
+        let p = self.p;
+        if from == to {
             return Ok(e);
         }
-        let method = if self.is_value_type(inner) {
-            "ToNullable"
-        } else {
-            "OrNull"
-        };
+        let inner = p.types.non_null(ty);
+        if matches!(p.types.get(inner), TypeData::TypeParam { decl } if !self.class_bounded(decl)) {
+            return Ok(e);
+        }
+        let x = self.ty(inner)?;
         let optional = self.optional_name();
-        let inner = self.ty(inner)?;
-        Ok(Expr::name(optional).method(format!("{method}<{inner}>"), vec![e]))
+        let peeled = |e: &Expr, methods: &[&str]| match e {
+            Expr::Call(f, args) => match (&**f, &args[..]) {
+                (Expr::Member(o, m), [arg])
+                    if matches!(&**o, Expr::Name(n) if *n == optional)
+                        && methods.iter().any(|k| *m == format!("{k}<{x}>")) =>
+                {
+                    Some(arg.clone())
+                }
+                _ => None,
+            },
+            _ => None,
+        };
+        if from {
+            if let Some(arg) = peeled(&e, &["Of"]) {
+                return Ok(arg);
+            }
+            let method = match self.is_value_type(inner) {
+                true => "ToNullable",
+                false => "OrNull",
+            };
+            return Ok(Expr::name(optional).method(format!("{method}<{x}>"), vec![e]));
+        }
+        if let Some(arg) = peeled(&e, &["ToNullable", "OrNull"]) {
+            return Ok(arg);
+        }
+        Ok(match e {
+            Expr::Name(n) if n == "null" => Expr::name(format!("{optional}<{x}>.None")),
+            e => Expr::name(optional).method(format!("Of<{x}>"), vec![e]),
+        })
     }
 
     /// A bubble as a statement: `Core.Bubble();`, or in a function with a
@@ -3036,11 +3241,21 @@ impl<'a> Translator<'a> {
         let Some(connection) = connected::lookup(&qname) else {
             return not_yet(format!("a connection for {qname}"));
         };
-        match connection {
+        // Its arguments and result converted as a generic callee's are
+        // (a field's read converts by itself, as [`Self::field`]'s).
+        let call = self.call;
+        let function = matches!(
+            self.p.decls.get(decl).kind,
+            DeclKind::Function | DeclKind::Method | DeclKind::Getter | DeclKind::Constructor
+        );
+        if function {
+            self.mark_args(decl, args);
+        }
+        let e = match connection {
             Connection::Static(class, method) => {
                 let exprs = self.args(args)?;
                 let args = self.cast_groups(args, exprs)?;
-                Ok(self.class(class).method(method, args))
+                self.class(class).method(method, args)
             }
             Connection::Method(method) => {
                 let Some((&receiver, rest)) = args.split_first() else {
@@ -3048,9 +3263,16 @@ impl<'a> Translator<'a> {
                 };
                 let receiver = self.expr(receiver)?;
                 let rest = self.args(rest)?;
-                Ok(receiver.method(method, rest))
+                receiver.method(method, rest)
             }
-            Connection::Translate(f) => f(self, args),
+            Connection::Translate(f) => f(self, args)?,
+        };
+        for a in args {
+            self.slots.remove(a);
+        }
+        match function {
+            true => self.optional_result(decl, call, e),
+            false => Ok(e),
         }
     }
 
@@ -3079,7 +3301,20 @@ impl<'a> Translator<'a> {
             .collect()
     }
 
+    /// An expression, converted to or from `Optional<X>` where it's an
+    /// argument marked so ([`Self::mark_args`]).
     pub(crate) fn expr(&mut self, id: NodeId) -> R<Expr> {
+        let e = self.expr_of(id)?;
+        match self.slots.remove(&id) {
+            Some(to) => {
+                let ty = self.p.nodes.ty(id);
+                self.converted(e, ty, !to, to)
+            }
+            None => Ok(e),
+        }
+    }
+
+    fn expr_of(&mut self, id: NodeId) -> R<Expr> {
         let p = self.p;
         Ok(match p.nodes.get(id) {
             Node::BoolLit { value } => Expr::Bool(value),
@@ -3099,7 +3334,10 @@ impl<'a> Translator<'a> {
                 },
                 _ => return not_yet("this type as a value"),
             }),
-            Node::Local { local: decl } => Expr::name(self.name(decl)),
+            Node::Local { local } => match self.split_locals.get(&local) {
+                Some(&literal) => self.nested_fun(literal, Expr::name(self.name(local)))?,
+                None => Expr::name(self.name(local)),
+            },
             Node::GetModuleLet { target } if self.unassigned.contains(&target) => {
                 Expr::NotNull(Box::new(self.top_name(target)))
             }
@@ -3115,10 +3353,9 @@ impl<'a> Translator<'a> {
                     self.call = id;
                     return self.connected(callee, args);
                 }
-                self.check_call(callee, id, args)?;
                 let spelled = self.spelled_type_args(callee, type_args, args)?;
+                self.mark_args(callee, args);
                 let exprs = self.args(args)?;
-                let exprs = self.optional_args(callee, args, exprs)?;
                 // A generic function can't infer from a method group.
                 let args = if p.decls.type_params(callee).is_empty() {
                     exprs
@@ -3162,7 +3399,6 @@ impl<'a> Translator<'a> {
                 }
                 let mut all = vec![receiver];
                 all.extend_from_slice(p.nodes.list(args));
-                self.unnamed.insert(receiver);
                 self.call = id;
                 self.connected(method, &all)?
             }
@@ -3236,10 +3472,10 @@ impl<'a> Translator<'a> {
             }
             Node::This {} => Expr::name(self.this_name),
             Node::GetField { field, object } => {
-                if !self.unnamed.contains(&id) {
-                    self.nested_optionals(field, p.decls.get(field).ty, p.nodes.ty(id))?;
-                }
-                self.field(field, object)?
+                let e = self.field(field, object)?;
+                let ty = p.nodes.ty(id);
+                let from = self.optional_at(p.decls.get(field).ty, ty);
+                self.converted(e, ty, from, self.is_optional(ty))?
             }
             Node::GetStatic { target }
                 if is_external(p, target) && library_of(p, target) == "core" =>
@@ -3272,8 +3508,8 @@ impl<'a> Translator<'a> {
             }
             // With its type arguments, as Kotlin's.
             Node::New { ctor, args, .. } => {
-                self.check_call(ctor, id, p.nodes.list(args))?;
                 let ty = self.ty(p.nodes.ty(id))?;
+                self.mark_args(ctor, p.nodes.list(args));
                 let args = self.args(p.nodes.list(args))?;
                 Expr::name(format!("new {ty}")).call(args)
             }
@@ -3281,11 +3517,16 @@ impl<'a> Translator<'a> {
             // `null`, `(T)null`, which would be the `params` array itself.
             Node::ListLit { items } => {
                 let ty = p.nodes.ty(id);
-                let item = match p.types.args(ty).first() {
-                    Some(&t) => self.ty(t)?,
-                    None => return not_yet("a list literal without an item type"),
+                let Some(&item_ty) = p.types.args(ty).first() else {
+                    return not_yet("a list literal without an item type");
                 };
-                let mut items = self.args(p.nodes.list(items))?;
+                let item = self.ty_in(item_ty)?;
+                let mut exprs = Vec::new();
+                for &x in p.nodes.list(items) {
+                    let e = self.expr(x)?;
+                    exprs.push(self.nested_value(e, p.nodes.ty(x), item_ty)?);
+                }
+                let mut items = exprs;
                 if let [Expr::Name(n)] = &items[..] {
                     if n == "null" {
                         items = vec![Expr::Cast(item.clone(), Box::new(Expr::name("null")))];
@@ -3307,13 +3548,6 @@ impl<'a> Translator<'a> {
                 };
                 let v = self.expr(value)?;
                 self.class(class).method("AsReadOnly", vec![v])
-            }
-            // A type parameter's value as another type parameter, which it
-            // has no constraint for where either is unwrapped
-            // ([`Self::unwrapped`]): through `object`.
-            Node::Upcast { value } if self.unconstrained_upcast(value, id) => {
-                let v = Expr::Cast("object".into(), Box::new(self.expr(value)?));
-                Expr::Cast(self.ty(p.nodes.ty(id))?, Box::new(v))
             }
             // C# converts to an interface by itself.
             Node::Upcast { value } => self.expr(value)?,
@@ -3374,8 +3608,6 @@ impl<'a> Translator<'a> {
             Node::Null {} if self.is_optional(p.nodes.ty(id)) => {
                 Expr::name(format!("{}.None", self.ty(p.nodes.ty(id))?))
             }
-            // An unwrapped `T?`'s, which may be a value type's.
-            Node::Null {} if self.unwrapped_option(p.nodes.ty(id)) => Expr::name("default"),
             Node::Null {} => Expr::name("null"),
             Node::IsNull { value } if self.is_optional(p.nodes.ty(value)) => {
                 Expr::Unary(Unary::Not, Box::new(self.expr(value)?.member("HasValue")))
@@ -3471,12 +3703,39 @@ impl<'a> Translator<'a> {
                 let awake =
                     (self.class("Async")).method("AwakeUpon", vec![Expr::name(name.clone())]);
                 self.pre.push(Stmt::YieldReturn(awake));
-                Expr::name(name).member("Result")
+                // A `Promise<X?>`'s is an `Optional<X>`.
+                let ty = p.nodes.ty(id);
+                let e = Expr::name(name).member("Result");
+                self.converted(e, ty, p.types.is_nullable(ty), self.is_optional(ty))?
             }
             Node::FunctionRef { target } => self.function_ref(target)?,
+            // A function type's `X?`s are `Optional<X>`s.
+            // A local function's own call, as its own signature has it.
+            Node::CallValue { callee, args, .. }
+                if matches!(p.nodes.get(callee),
+                    Node::Local { local } if self.split_locals.contains_key(&local)) =>
+            {
+                let Node::Local { local } = p.nodes.get(callee) else {
+                    unreachable!()
+                };
+                Expr::name(self.name(local)).call(self.args(p.nodes.list(args))?)
+            }
             Node::CallValue { callee, args, .. } => {
                 let f = self.expr(callee)?;
-                f.call(self.args(p.nodes.list(args))?)
+                let sig = temper_tmpl::analysis::fun_signature(p, p.nodes.ty(callee));
+                let params = sig
+                    .and_then(|s| p.types.signature(s))
+                    .map(|s| s.params.to_vec())
+                    .unwrap_or_default();
+                let mut exprs = Vec::new();
+                for (i, &a) in p.nodes.list(args).iter().enumerate() {
+                    let e = self.expr(a)?;
+                    let slot = params.get(i).copied().unwrap_or(p.nodes.ty(a));
+                    exprs.push(self.nested_value(e, p.nodes.ty(a), slot)?);
+                }
+                let ty = p.nodes.ty(id);
+                let e = f.call(exprs);
+                self.converted(e, ty, p.types.is_nullable(ty), self.is_optional(ty))?
             }
             // The same delegate, as most `@fun` interfaces of one shape
             // are; else a value of another, wrapped as this one, once:
@@ -3511,65 +3770,7 @@ impl<'a> Translator<'a> {
     fn is_optional(&self, ty: TypeId) -> bool {
         matches!(self.p.types.get(ty), TypeData::Nullable(inner)
             if matches!(self.p.types.get(inner),
-                TypeData::TypeParam { decl } if !self.class_bounded(decl) && !self.unwrapped(decl)))
-    }
-
-    /// Whether a type parameter that isn't class-bounded has its `T?`
-    /// as C#'s own `T?`, not `Optional<T>`, with `T` bound to the nullable
-    /// type (`int?`) where it's a value type, as a nullable formal's
-    /// hidden `N` (RFC 684's `flat-translation`): its owner's types (a
-    /// function's signature, or a class's or interface's supertypes and
-    /// members') have its `T?` inside a type argument or function type,
-    /// as `List<T?>`, and never a bare `T` (but as the owner's own type
-    /// argument, `Shelf<T>`). So `List<T?>` is `IReadOnlyList<int?>` on
-    /// both sides of a call, meeting the caller's, where `Optional<T>`
-    /// couldn't, and no value of type `T` crosses a call, where an `int?`
-    /// would meet an `int`. Its null is `default`, its checks `== null`,
-    /// and an upcast to another type parameter, which it has no
-    /// constraint for, goes through `object`.
-    fn unwrapped(&self, param: DeclId) -> bool {
-        if let Some(&known) = self.unwrapped.borrow().get(&param) {
-            return known;
-        }
-        let known = self.find_unwrapped(param);
-        self.unwrapped.borrow_mut().insert(param, known);
-        known
-    }
-
-    /// [`Self::unwrapped`], worked out.
-    fn find_unwrapped(&self, param: DeclId) -> bool {
-        let p = self.p;
-        if !p.decls.contains(param)
-            || p.decls.get(param).kind != DeclKind::TypeParam
-            || self.class_bounded(param)
-        {
-            return false;
-        }
-        let owner = p.decls.get(param).owner;
-        let param_ty = p.decls.get(param).ty;
-        let mut types: Vec<TypeId> = Vec::new();
-        let mut add = |d: DeclId| match p.signature(d) {
-            // A constructor's result is its class's own type.
-            Some(sig) if p.decls.get(d).kind == DeclKind::Constructor => {
-                types.extend_from_slice(sig.params)
-            }
-            Some(sig) => types.extend(sig.params.iter().copied().chain([sig.result])),
-            None => types.push(p.decls.get(d).ty),
-        };
-        match p.decls.get(owner).kind {
-            DeclKind::Class | DeclKind::Interface => {
-                (p.decls.ids())
-                    .filter(|&d| p.decls.get(d).owner == owner && d != param)
-                    .for_each(&mut add);
-                types.extend_from_slice(p.decls.supers(owner));
-            }
-            _ => add(owner),
-        }
-        let own: Vec<TypeId> = (p.decls.type_params(owner).iter())
-            .map(|&t| p.decls.get(t).ty)
-            .collect();
-        (types.iter()).any(|&t| nested_option(p, t, param_ty, false))
-            && !(types.iter()).any(|&t| bare_param(p, t, param_ty, owner, &own))
+                TypeData::TypeParam { decl } if !self.class_bounded(decl)))
     }
 
     /// Whether a type parameter's bounds hold only of types C# writes as
@@ -3599,89 +3800,6 @@ impl<'a> Translator<'a> {
         let delegate = d.facts.contains(Facts::FUN);
         let temper = matches!(d.kind, DeclKind::Class | DeclKind::Interface);
         (temper && !core && !host && !delegate).then_some(d.kind)
-    }
-
-    /// Not yet: a callee's `T?` inside a type argument or a function type,
-    /// `T` unconstrained (`Pair<A, B?>`, `List<T?>`, `fn (T?): R`), where
-    /// it's given a type other than such a `U?` (`declared` as the callee
-    /// has it, `given` as the call does). C# writes the callee's as
-    /// `Optional<T>`, and the caller's as `X?`, and nothing converts
-    /// `KeyValuePair<int, Optional<int>>` to `KeyValuePair<int, int?>`,
-    /// so C#'s compiler would fail (notes/kotlin-differences.md). A
-    /// top-level `T?` is wrapped and unwrapped ([`Self::optional_args`]).
-    fn nested_optionals(&self, callee: DeclId, declared: TypeId, given: TypeId) -> R<()> {
-        let Some(t) = self.nested_optional(declared, given, false) else {
-            return Ok(());
-        };
-        let p = self.p;
-        let t = p.name(t);
-        not_yet(format!(
-            "`{t}?` inside a type argument or function type in `{}`'s type, given \
-             another type there: C# writes an unconstrained `{t}?` as `Optional<{t}>`, \
-             which the caller's type can't match; bound it by a class or interface, \
-             or use a type without a nested `{t}?`",
-            p.name(callee)
-        ))
-    }
-
-    /// The type parameter of a `T?` that's `Optional<T>`, nested in
-    /// `declared`, where `given` has another type in its place
-    /// ([`Self::nested_optionals`]).
-    fn nested_optional(&self, declared: TypeId, given: TypeId, nested: bool) -> Option<DeclId> {
-        let types = &self.p.types;
-        let pairs = |a: temper_tmpl::TypeList, b: temper_tmpl::TypeList| {
-            let (a, b) = (types.list(a), types.list(b));
-            (a.len() == b.len()).then(|| a.iter().copied().zip(b.iter().copied()))
-        };
-        match (types.get(declared), types.get(given)) {
-            (TypeData::Never(d), _) => self.nested_optional(d, given, nested),
-            (_, TypeData::Never(g)) => self.nested_optional(declared, g, nested),
-            (TypeData::Nullable(inner), _) if nested && self.is_optional(declared) => {
-                match types.get(inner) {
-                    TypeData::TypeParam { decl } if !self.is_optional(given) => Some(decl),
-                    _ => None,
-                }
-            }
-            (TypeData::Nullable(d), TypeData::Nullable(g)) => self.nested_optional(d, g, nested),
-            (TypeData::Nominal { decl: a, args: x }, TypeData::Nominal { decl: b, args: y })
-                if a == b =>
-            {
-                pairs(x, y)?.find_map(|(d, g)| self.nested_optional(d, g, true))
-            }
-            (
-                TypeData::Function {
-                    params: dp,
-                    result: dr,
-                    ..
-                },
-                TypeData::Function {
-                    params: gp,
-                    result: gr,
-                    ..
-                },
-            ) => (pairs(dp, gp)?.chain([(dr, gr)]))
-                .find_map(|(d, g)| self.nested_optional(d, g, true)),
-            _ => None,
-        }
-    }
-
-    /// [`Self::nested_optionals`] for a call's arguments, and for its
-    /// result unless C# never names its type.
-    fn check_call(&self, callee: DeclId, call: NodeId, args: &[NodeId]) -> R<()> {
-        let p = self.p;
-        let Some(sig) = p.signature(callee) else {
-            return Ok(());
-        };
-        let skip = sig.params.len().saturating_sub(args.len());
-        for (&d, &a) in sig.params[skip..].iter().zip(args) {
-            if !matches!(p.nodes.get(a), Node::Omitted {}) {
-                self.nested_optionals(callee, d, p.nodes.ty(a))?;
-            }
-        }
-        if !self.unnamed.contains(&call) {
-            self.nested_optionals(callee, sig.result, p.nodes.ty(call))?;
-        }
-        Ok(())
     }
 
     /// Whether C# writes a type as a value type, whose nullable type is
@@ -4309,46 +4427,4 @@ fn no_effects(p: &Program, id: NodeId) -> bool {
         _ => false,
     };
     here && p.nodes.kids(id).iter().all(|&k| no_effects(p, k))
-}
-
-/// Whether `ty` holds `param?` inside a type argument or function type
-/// (`nested`, below its top).
-fn nested_option(p: &Program, ty: TypeId, param: TypeId, nested: bool) -> bool {
-    if !p.types.contains(ty) {
-        return false;
-    }
-    match p.types.get(ty) {
-        TypeData::Nullable(inner) => {
-            (nested && inner == param) || nested_option(p, inner, param, nested)
-        }
-        TypeData::Never(inner) => nested_option(p, inner, param, nested),
-        TypeData::Nominal { args, .. } => {
-            (p.types.list(args).iter()).any(|&a| nested_option(p, a, param, true))
-        }
-        TypeData::Function { params, result, .. } => (p.types.list(params).iter())
-            .chain([&result])
-            .any(|&t| nested_option(p, t, param, true)),
-        TypeData::Scalar(_) | TypeData::TypeParam { .. } => false,
-    }
-}
-
-/// Whether `ty` holds `param` other than under `?`: a bare `T`, as
-/// `List<T>`, but not as the `owner`'s own type argument in its place
-/// (`own`), as `Shelf<T>` in `Shelf`'s members.
-fn bare_param(p: &Program, ty: TypeId, param: TypeId, owner: DeclId, own: &[TypeId]) -> bool {
-    if !p.types.contains(ty) {
-        return false;
-    }
-    let bare = |t: TypeId| bare_param(p, t, param, owner, own);
-    match p.types.get(ty) {
-        TypeData::TypeParam { .. } => ty == param,
-        TypeData::Nullable(inner) => inner != param && bare(inner),
-        TypeData::Never(inner) => bare(inner),
-        TypeData::Nominal { decl, args } => (p.types.list(args).iter().enumerate())
-            .any(|(i, &a)| !(decl == owner && own.get(i) == Some(&a)) && bare(a)),
-        TypeData::Function { params, result, .. } => (p.types.list(params).iter())
-            .chain([&result])
-            .any(|&t| bare(t)),
-        TypeData::Scalar(_) => false,
-    }
 }

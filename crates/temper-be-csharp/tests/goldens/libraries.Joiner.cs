@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Globalization;
+using TemperLang.Core;
 
 namespace Libraries;
 
@@ -39,7 +40,7 @@ public class Joiner
         this.@out = this.@out + "t" + x.Count.ToString(CultureInfo.InvariantCulture);
     }
 
-    public void AddMaybes(IReadOnlyList<string?> x)
+    public void AddMaybes(IReadOnlyList<Optional<string>> x)
     {
         this.@out = this.@out + "m" + x.Count.ToString(CultureInfo.InvariantCulture);
     }

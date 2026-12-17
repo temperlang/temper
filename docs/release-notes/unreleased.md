@@ -34,6 +34,7 @@
 - [Lua: `Int64` on LuaJIT and Lua 5.1](#lua-int64-on-luajit-and-lua-51)
 - [C++: `Float64.toString` as on the JVM](#c-float64tostring-as-on-the-jvm)
 - [C#: a bounded type parameter's `T?` is `T?`](#c-a-bounded-type-parameters-t-is-t)
+- [🚨Breaking change: C#'s nested nullables are `Optional<X>`](#breaking-change-cs-nested-nullables-are-optionalx)
 - [Java: nullness that null checkers read](#java-nullness-that-null-checkers-read)
 - [`temper` and its `TEMPER_*` settings](#temper-and-its-temper_-settings)
 - [Fixes on Windows](#fixes-on-windows)
@@ -816,14 +817,30 @@ Where a type parameter is bounded by a class or interface of your own
 IShown`), instead of `TemperLang.Core.Optional<T>`. So a generic
 function's `Pair<A, B?>` result is the `KeyValuePair<int, Named?>` its
 caller names. Other type parameters' `T?` stays `Optional<T>`, since
-such a `T` may be a C# value type like `int`. But where that `T?` sits
-inside a type argument or function type (`Pair<A, B?>`, `List<T?>`),
-and the declaration's types never have a bare `T`, as a nullable type
-formal's (`<T extends U?>`), it's C#'s own `T?` too, with `T` bound to
-a value type's nullable (`HalfPair<int, int?>`), so it meets the
-caller's `KeyValuePair<int, int?>`, where C#'s compiler failed before.
-Where a bare `T` appears as well, a call giving that `T?` another type
-is still not yet supported, suggesting a bound.
+such a `T` may be a C# value type like `int`.
+
+## 🚨Breaking change: C#'s nested nullables are `Optional<X>`
+
+Any `X?` inside a type argument or function type is now
+`TemperLang.Core.Optional<X>` in C#, generic or not: `List<Int?>` is
+`IReadOnlyList<Optional<int>>`, `Pair<A, B?>` is
+`KeyValuePair<A, Optional<B>>`, and `Promise<String?>` is
+`Task<Optional<string>>`, as std's `NetResponse.bodyContent` is. So is
+a `@fun` interface's `X?` result or parameter, its delegate a `Func`,
+so a host lambda returning an `IReadOnlyList` for a `List<T>?` result
+wraps it in `Optional.Of`, as C# converts nothing from an interface. A
+parameter's, result's, or field's own `X?` is as before. Generic and
+concrete code now write a nested `X?` alike, so calls that C# rejected,
+or that weren't supported yet, work: `pick(x: U, ls: List<U?>)`, a
+`Box<U>`'s `List<U?>`, `@json` classes with `List<Int?>` fields, and
+`OrNullJsonAdapter<Int>` as a `JsonAdapter<Int?>`. A class whose own
+`Int?` stands for its interface's `T` gets an explicit implementation
+that converts. `Optional<T>` gains `Optional.None` for any `T`,
+`TryGet`, `Or`, `OrNull()` for value types too, and views that pass a
+host's `List<int?>` or `Dictionary<string, int?>` as their optionals
+and back (`AsOptionals()`, `AsNullables()`); its `Value` throws
+`InvalidOperationException` for none, and `Optional.None<T>()` is gone
+([C# translation notes](../backends/README.md#translation-notes)).
 
 C# also writes every generic method's and function's bounds as `where`
 constraints, as `where T : class, IShown`, where it wrote none before,

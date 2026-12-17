@@ -56,6 +56,9 @@ public static class JsonAdaptersGlobal
         IReadOnlyList<IMessage> messages = Listed.CreateReadOnlyList<IMessage>(new Hello("hi"), new Bye("so long"));
         RoundTrip(JsonGlobal.ListJsonAdapter(IMessage.JsonAdapter()), messages);
         RoundTrip(Celsius.JsonAdapter(), new Celsius(21));
+        RoundTrip(Gaps.JsonAdapter(), new Gaps(Listed.CreateReadOnlyList<Optional<int>>(Optional.Of<int>(1), Optional<int>.None, Optional.Of<int>(3)), Listed.CreateReadOnlyList<Optional<string>>(Optional<string>.None, Optional.Of<string>("b"))));
+        IJsonAdapter<Optional<int>> maybeInt = new OrNullJsonAdapter<int>(JsonGlobal.Int32_JsonAdapter());
+        RoundTrip(JsonGlobal.ListJsonAdapter(maybeInt), Listed.CreateReadOnlyList<Optional<int>>(Optional<int>.None, Optional.Of<int>(4)));
         IShape shape;
         try
         {

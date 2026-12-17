@@ -250,17 +250,17 @@ public static class GenericsGlobal
             t10 = -1;
         }
         console.Log(string.Create(CultureInfo.InvariantCulture, $"{t9} {t10} {(m.ContainsKey("a") ? "true" : "false")} {m.Count}"));
-        IDictionary<string, int?> mb = new TemperLang.Core.OrderedDictionary<string, int?>();
-        mb["q"] = 5;
-        mb["n"] = null;
-        int? subject4 = Mapped.GetOrDefault(mb, "q", 0);
-        int? subject5 = Mapped.GetOrDefault(mb, "n", 0);
+        IDictionary<string, Optional<int>> mb = new TemperLang.Core.OrderedDictionary<string, Optional<int>>();
+        mb["q"] = Optional.Of<int>(5);
+        mb["n"] = Optional<int>.None;
+        int? subject4 = Optional.ToNullable<int>(Mapped.GetOrDefault(mb, "q", Optional.Of<int>(0)));
+        int? subject5 = Optional.ToNullable<int>(Mapped.GetOrDefault(mb, "n", Optional.Of<int>(0)));
         console.Log(string.Create(CultureInfo.InvariantCulture, $"{(subject4 == null ? -2 : subject4.Value)} {(subject5 == null ? -2 : subject5.Value)} {(mb.ContainsKey("n") ? "true" : "false")}"));
         string? subject6;
         int? subject7;
         try
         {
-            subject7 = Core.RemoveGet(mb, "q");
+            subject7 = Optional.ToNullable<int>(Core.RemoveGet(mb, "q"));
         }
         catch
         {

@@ -25,8 +25,8 @@ internal class Shelf<T>
         }
     }
 
-    public IReadOnlyList<T?> All()
+    public IReadOnlyList<Optional<T>> All()
     {
-        return Listed.CreateReadOnlyList<T?>(this.top, null);
+        return Listed.CreateReadOnlyList<Optional<T>>(Optional.Of<T>(this.top), Optional<T>.None);
     }
 }

@@ -34,21 +34,21 @@ public static class QueueGlobal
             console.Log(Core.QueueRemoveFirst(queue));
         }
         CheckEmpty();
-        global::System.Collections.Generic.Queue<int?> numbers = new global::System.Collections.Generic.Queue<int?>();
+        global::System.Collections.Generic.Queue<Optional<int>> numbers = new global::System.Collections.Generic.Queue<Optional<int>>();
         int sum = 0;
         {
             int i = 0;
             while (i < 100)
             {
-                numbers.Enqueue(i);
-                numbers.Enqueue(null);
+                numbers.Enqueue(Optional.Of<int>(i));
+                numbers.Enqueue(Optional<int>.None);
                 if (Core.ModSafe(i, 3) == 0)
                 {
                     int int32 = sum;
-                    int? subject = Core.QueueRemoveFirst(numbers);
+                    int? subject = Optional.ToNullable<int>(Core.QueueRemoveFirst(numbers));
                     sum = int32 + (subject == null ? -1000 : subject.Value);
                     int value = sum;
-                    int? subject2 = Core.QueueRemoveFirst(numbers);
+                    int? subject2 = Optional.ToNullable<int>(Core.QueueRemoveFirst(numbers));
                     sum = value + (subject2 == null ? 1 : subject2.Value);
                 }
                 i = i + 1;
@@ -58,7 +58,7 @@ public static class QueueGlobal
         int expected = 34;
         while (numbers.Count != 0)
         {
-            int? n = Core.QueueRemoveFirst(numbers);
+            int? n = Optional.ToNullable<int>(Core.QueueRemoveFirst(numbers));
             if (n != null)
             {
                 if (n.Value != expected)

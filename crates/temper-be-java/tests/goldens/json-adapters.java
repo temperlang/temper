@@ -9,6 +9,7 @@ import temper.std.json.JsonAdapter;
 import temper.std.json.JsonGlobal;
 import temper.std.json.JsonTextProducer;
 import temper.std.json.NullInterchangeContext;
+import temper.std.json.OrNullJsonAdapter;
 
 public final class JsonAdaptersGlobal {
     private JsonAdaptersGlobal() {}
@@ -50,6 +51,9 @@ public final class JsonAdaptersGlobal {
         List<Message> messages = List.<Message>of(new Hello("hi"), new Bye("so long"));
         roundTrip(JsonGlobal.listJsonAdapter(Message.jsonAdapter()), messages);
         roundTrip(Celsius.jsonAdapter(), new Celsius(21));
+        roundTrip(Gaps.jsonAdapter(), new Gaps(Core.<@Nullable Integer>listOf(1, null, 3), Core.<@Nullable String>listOf(null, "b")));
+        JsonAdapter<@Nullable Integer> maybeInt = new OrNullJsonAdapter<Integer>(JsonGlobal.int32JsonAdapter());
+        roundTrip(JsonGlobal.listJsonAdapter(maybeInt), Core.<@Nullable Integer>listOf(null, 4));
         Shape shape;
         try {
             shape = decode(Shape.jsonAdapter(), "{\"height\": 6, \"width\": 5}");

@@ -48,12 +48,12 @@ public static class MyersDiffGlobal
         int reachedRowLength = leftLength + 1;
         int reachedColLength = rightLength + 1;
         BitArray reached = new BitArray(Math.Max(reachedRowLength * reachedColLength, 0));
-        Queue<DiffPath?> costZeroEdges = new Queue<DiffPath?>();
-        costZeroEdges.Enqueue(null);
+        Queue<Optional<DiffPath>> costZeroEdges = new Queue<Optional<DiffPath>>();
+        costZeroEdges.Enqueue(Optional<DiffPath>.None);
         Queue<DiffPath> costOneEdges = new Queue<DiffPath>();
         while (true)
         {
-            DiffPath? diffPath = costZeroEdges.Count != 0 ? Core.QueueRemoveFirst(costZeroEdges) : costOneEdges.Count != 0 ? Core.QueueRemoveFirst(costOneEdges) : null;
+            DiffPath? diffPath = costZeroEdges.Count != 0 ? Optional.OrNull<DiffPath>(Core.QueueRemoveFirst(costZeroEdges)) : costOneEdges.Count != 0 ? Core.QueueRemoveFirst(costOneEdges) : null;
             int leftIndex;
             int? subject = diffPath == null ? null : (int?)diffPath.LeftIndex;
             leftIndex = subject == null ? 0 : subject.Value;
@@ -122,7 +122,7 @@ public static class MyersDiffGlobal
                     if (!Core.BitGet(reached, sameReachedIndex) && eq(Listed.Get(left, leftIndex), Listed.Get(right, rightIndex)))
                     {
                         Core.BitSet(reached, sameReachedIndex, true);
-                        costZeroEdges.Enqueue(new DiffPath(leftIndex + 1, rightIndex + 1, ChangeTypeUnchanged, diffPath));
+                        costZeroEdges.Enqueue(Optional.Of<DiffPath>(new DiffPath(leftIndex + 1, rightIndex + 1, ChangeTypeUnchanged, diffPath)));
                     }
                 }
                 int delReachedIndex = leftIndex + 1 + rightIndex * reachedRowLength;

@@ -11,6 +11,7 @@ import {
   JsonTextProducer,
   NullInterchangeContext,
   OrNullJsonAdapter,
+  int32JsonAdapter,
   listJsonAdapter,
   parseJson,
   stringJsonAdapter,
@@ -274,6 +275,89 @@ class Record extends type() {
   /** @returns {JsonAdapter<Record>} */
   static jsonAdapter() {
     return /** @type {JsonAdapter<Record>} */ (/** @type {unknown} */ (new RecordJsonAdapter()));
+  }
+}
+
+class GapsJsonAdapter extends type(JsonAdapter) {
+  /**
+   * @param {Gaps} x
+   * @param {JsonProducer} p
+   */
+  encodeToJson(x, p) {
+    x.encodeToJson(p);
+  }
+
+  /**
+   * @param {JsonSyntaxTree} t
+   * @param {InterchangeContext} ic
+   * @returns {Gaps}
+   */
+  decodeFromJson(t, ic) {
+    return Gaps.decodeFromJson(t, ic);
+  }
+}
+
+class Gaps extends type() {
+  /** @type {readonly (number | null)[]} */
+  #counts;
+  /** @type {readonly (string | null)[]} */
+  #names;
+
+  /**
+   * @param {{ counts: readonly (number | null)[], names: readonly (string | null)[] }} props
+   * @returns {Gaps}
+   */
+  static new(props) {
+    return new Gaps(props.counts, props.names);
+  }
+
+  /**
+   * @param {readonly (number | null)[]} counts
+   * @param {readonly (string | null)[]} names
+   */
+  constructor(counts, names) {
+    super();
+    this.#counts = counts;
+    this.#names = names;
+  }
+
+  /** @returns {readonly (number | null)[]} */
+  get counts() {
+    return this.#counts;
+  }
+
+  /** @returns {readonly (string | null)[]} */
+  get names() {
+    return this.#names;
+  }
+
+  /** @param {JsonProducer} p */
+  encodeToJson(p) {
+    p.startObject();
+    p.objectKey("counts");
+    listJsonAdapter(/** @type {JsonAdapter<number | null>} */ (/** @type {unknown} */ (new OrNullJsonAdapter(int32JsonAdapter())))).encodeToJson(this.#counts, p);
+    p.objectKey("names");
+    listJsonAdapter(/** @type {JsonAdapter<string | null>} */ (/** @type {unknown} */ (new OrNullJsonAdapter(stringJsonAdapter())))).encodeToJson(this.#names, p);
+    p.endObject();
+  }
+
+  /**
+   * @param {JsonSyntaxTree} t
+   * @param {InterchangeContext} ic
+   * @returns {Gaps}
+   */
+  static decodeFromJson(t, ic) {
+    const obj = requireInstanceOf(t, JsonObject);
+    /** @type {readonly (number | null)[]} */
+    const counts = listJsonAdapter(/** @type {JsonAdapter<number | null>} */ (/** @type {unknown} */ (new OrNullJsonAdapter(int32JsonAdapter())))).decodeFromJson(obj.propertyValueOrBubble("counts"), ic);
+    /** @type {readonly (string | null)[]} */
+    const names = listJsonAdapter(/** @type {JsonAdapter<string | null>} */ (/** @type {unknown} */ (new OrNullJsonAdapter(stringJsonAdapter())))).decodeFromJson(obj.propertyValueOrBubble("names"), ic);
+    return new Gaps(counts, names);
+  }
+
+  /** @returns {JsonAdapter<Gaps>} */
+  static jsonAdapter() {
+    return /** @type {JsonAdapter<Gaps>} */ (/** @type {unknown} */ (new GapsJsonAdapter()));
   }
 }
 
@@ -709,6 +793,10 @@ roundTrip(listJsonAdapter(Shape.jsonAdapter()), shapes);
 const messages = Object.freeze([new Hello("hi"), new Bye("so long")]);
 roundTrip(listJsonAdapter(Message.jsonAdapter()), messages);
 roundTrip(Celsius.jsonAdapter(), new Celsius(21));
+roundTrip(Gaps.jsonAdapter(), new Gaps(Object.freeze([1, null, 3]), Object.freeze([null, "b"])));
+/** @type {JsonAdapter<number | null>} */
+const maybeInt = /** @type {JsonAdapter<number | null>} */ (/** @type {unknown} */ (new OrNullJsonAdapter(int32JsonAdapter())));
+roundTrip(listJsonAdapter(maybeInt), Object.freeze([null, 4]));
 /** @type {Shape} */
 let shape;
 try {

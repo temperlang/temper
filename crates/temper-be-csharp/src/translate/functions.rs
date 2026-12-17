@@ -117,11 +117,11 @@ impl Translator<'_> {
         let made = (|| -> R<_> {
             let mut params = Vec::new();
             for (&t, n) in sig.params.iter().zip(names) {
-                params.push((self.ty(t)?, raw_name(&n)));
+                params.push((self.ty_in(t)?, raw_name(&n)));
             }
             let result = match sig.result == TypeId::VOID {
                 true => "void".to_string(),
-                false => self.ty(sig.result)?,
+                false => self.ty_in(sig.result)?,
             };
             Ok((result, params, self.type_params(decl)?))
         })();
@@ -185,7 +185,7 @@ impl Translator<'_> {
                 };
                 let mut texts = Vec::new();
                 for &t in p.types.list(args) {
-                    texts.push(self.ty(t)?);
+                    texts.push(self.ty_in(t)?);
                 }
                 return Ok(format!("{name}<{}>", texts.join(", ")));
             }
@@ -276,13 +276,13 @@ impl Translator<'_> {
         // as the code alone needs them.
         let usings = self.usings.clone();
         let mut types = || -> R<_> {
-            let args = (p.types.list(args).iter()).map(|&a| self.ty(a));
+            let args = (p.types.list(args).iter()).map(|&a| self.ty_in(a));
             let args = args.collect::<R<Vec<_>>>()?;
-            let params = sig.params.iter().map(|&t| self.ty(t));
+            let params = sig.params.iter().map(|&t| self.ty_in(t));
             let params = params.collect::<R<Vec<_>>>()?;
             let result = match sig.result == TypeId::VOID {
                 true => "void".to_string(),
-                false => self.ty(sig.result)?,
+                false => self.ty_in(sig.result)?,
             };
             Ok((args, params, result))
         };
@@ -329,12 +329,12 @@ impl Translator<'_> {
         let (params, result) = (s.params.to_vec(), s.result);
         let mut texts = Vec::new();
         for t in params {
-            texts.push(self.ty(t)?);
+            texts.push(self.ty_in(t)?);
         }
         let name = if result == TypeId::VOID {
             "Action"
         } else {
-            texts.push(self.ty(result)?);
+            texts.push(self.ty_in(result)?);
             "Func"
         };
         let name = match self.class(name) {
@@ -373,15 +373,27 @@ impl Translator<'_> {
             self.result.clone(),
             self.in_function,
             self.in_generator,
+            self.yielded,
         );
         let generator = p.decls.get(decl).facts.contains(Facts::GENERATOR);
         self.in_generator = generator;
+        self.yielded = match p.signature(decl).map(|s| p.types.get(s.result)) {
+            Some(TypeData::Nominal { args, .. }) if generator => {
+                p.types.list(args).first().copied()
+            }
+            _ => None,
+        };
+        let nested = name.is_none() && self.splits(decl);
         let result = (|| -> R<Expr> {
             if generator {
                 let local = name.clone().unwrap_or_else(|| self.name(decl));
-                return self.generator(id, decl, params, body, local);
+                let e = self.generator(id, decl, params, body, local)?;
+                return match nested {
+                    true => self.nested_fun(decl, e),
+                    false => Ok(e),
+                };
             }
-            if let ([ret], None) = (stmts.as_slice(), &name) {
+            if let ([ret], None, false) = (stmts.as_slice(), &name, nested) {
                 let value = match p.nodes.get(*ret) {
                     Node::Return { value: Some(value) } => Some(value),
                     Node::ExprStatement { expr } if void => Some(expr),
@@ -417,9 +429,13 @@ impl Translator<'_> {
                 params: ps,
                 body: body.unwrap_or_default(),
             });
-            Ok(Expr::name(local))
+            match nested {
+                true => self.nested_fun(decl, Expr::name(local)),
+                false => Ok(Expr::name(local)),
+            }
         })();
-        let (loops, labels, result_ty, in_function, in_generator) = saved;
+        let (loops, labels, result_ty, in_function, in_generator, yielded) = saved;
+        self.yielded = yielded;
         self.loops = loops;
         self.labels = labels;
         self.result = result_ty;
@@ -454,7 +470,7 @@ impl Translator<'_> {
         }
         let yielded = match p.signature(decl).map(|s| p.types.get(s.result)) {
             Some(TypeData::Nominal { args, .. }) => match p.types.list(args) {
-                [t] => self.ty(*t)?,
+                [t] => self.ty_in(*t)?,
                 _ => return not_yet("a generator's yield type"),
             },
             _ => return not_yet("a generator's yield type"),
@@ -494,6 +510,54 @@ impl Translator<'_> {
         Ok(Expr::name(local))
     }
 
+    /// Whether a function's own signature has a top-level `X?` that's
+    /// C#'s own, where its function type has `Optional<X>`
+    /// ([`Self::ty_in`]), so its value needs [`Self::nested_fun`].
+    pub(crate) fn splits(&self, decl: DeclId) -> bool {
+        let p = self.p;
+        let Some(sig) = p.signature(decl) else {
+            return false;
+        };
+        (sig.params.iter().chain([&sig.result]))
+            .any(|&t| p.types.is_nullable(t) && !self.is_optional(t))
+    }
+
+    /// Function `f`, `decl`'s, as a value of its function type, where its
+    /// own signature has a top-level `X?` ([`Self::splits`]): a lambda
+    /// that converts, `(Optional<int> a) => Optional.Of<int>(f(
+    /// Optional.ToNullable<int>(a)))`.
+    pub(crate) fn nested_fun(&mut self, decl: DeclId, f: Expr) -> R<Expr> {
+        let p = self.p;
+        let Some(sig) = p.signature(decl) else {
+            return Ok(f);
+        };
+        let (params, result) = (sig.params.to_vec(), sig.result);
+        let mut heads = Vec::new();
+        let mut args = Vec::new();
+        for t in params {
+            let name = self.temporary("a");
+            heads.push(format!("{} {name}", self.ty_in(t)?));
+            args.push(self.converted(
+                Expr::name(name),
+                t,
+                p.types.is_nullable(t),
+                self.is_optional(t),
+            )?);
+        }
+        let call = f.call(args);
+        let body = match result == TypeId::VOID {
+            true => call,
+            false => {
+                let to = p.types.is_nullable(result);
+                self.converted(call, result, self.is_optional(result), to)?
+            }
+        };
+        Ok(Expr::Lambda(
+            vec![format!("({})", heads.join(", "))],
+            Box::new(body),
+        ))
+    }
+
     /// A declared function or static method as its method group:
     /// `AddOne`, `Scaler.Triple`, or another module's through its class.
     pub(crate) fn function_ref(&mut self, target: DeclId) -> R<Expr> {
@@ -512,10 +576,14 @@ impl Translator<'_> {
             let ty = self.type_name(owner);
             return Ok(Expr::name(ty).member(name));
         }
-        Ok(match self.owner_class(target) {
+        let f = match self.owner_class(target) {
             Some(class) => Expr::name(class).member(self.name(target)),
             None => Expr::name(self.name(target)),
-        })
+        };
+        match self.splits(target) {
+            true => self.nested_fun(target, f),
+            false => Ok(f),
+        }
     }
 
     /// A function value as the delegate `want` is: as it is where it's a
@@ -575,7 +643,7 @@ fn has_statements(p: &temper_tmpl::Program, id: NodeId) -> bool {
 
 /// A name as C# writes it where it's a keyword, `@base`, as Temper's
 /// own parameters' names are ([`crate::names::RULES`]).
-fn raw_name(name: &str) -> String {
+pub(super) fn raw_name(name: &str) -> String {
     match crate::names::KEYWORDS.binary_search(&name) {
         Ok(_) => format!("@{name}"),
         Err(_) => name.to_string(),
