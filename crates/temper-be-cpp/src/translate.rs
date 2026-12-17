@@ -2816,6 +2816,29 @@ impl<'a> Translator<'a> {
             .collect();
         let mut ops = self.operands_named(&ids, &named)?;
         let mut recv = ops.remove(0);
+        // A method with bridges has overloads that a lambda or a function
+        // by name fits both of (`classes::bridges`): such an argument as
+        // its parameter's `std::function`, which picks its own.
+        let literal = |a: NodeId| {
+            matches!(p.nodes.get(a), Node::FromFun { value } if matches!(
+                p.nodes.get(value),
+                Node::FunctionLiteral { .. } | Node::FunctionRef { .. }
+            ))
+        };
+        if args.iter().any(|&a| literal(a))
+            && !temper_tmpl::plain_roles::bridges(p, method).is_empty()
+        {
+            let params = p
+                .signature(method)
+                .map(|s| s.params.to_vec())
+                .unwrap_or_default();
+            for ((&a, op), &t) in args.iter().zip(ops.iter_mut()).zip(&params) {
+                if literal(a) {
+                    let f = std::mem::replace(op, Expr::name(""));
+                    *op = Expr::name(self.function_type(t)?).call(vec![f]);
+                }
+            }
+        }
         // Called through an interface its value's interface extends, the
         // one the method's from, which C++'s lookup might find ambiguous
         // otherwise; a class's own members settle which it calls

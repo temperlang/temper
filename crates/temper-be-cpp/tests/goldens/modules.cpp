@@ -409,8 +409,12 @@ void global_init_machine() {
 // init.hpp
 #pragma once
 
+#include <temper-core/any_value.hpp>
 #include <temper-core/str.hpp>
+#include <temper-core/base_types.hpp>
+#include <temper-core/expected.hpp>
 #include <cstdint>
+#include <functional>
 #include <memory>
 #include <modules/helpers/deep.hpp>
 #include <modules/helpers.hpp>
@@ -425,6 +429,13 @@ namespace modules {
 void global_init_init();
 
 struct Engine2;
+struct Applies;
+template <class T>
+struct On;
+struct Again;
+struct Plainly;
+struct Steps;
+struct Both;
 
 struct Engine2 : public std::enable_shared_from_this<Engine2> {
   temper::core::Str name;
@@ -432,8 +443,45 @@ struct Engine2 : public std::enable_shared_from_this<Engine2> {
   temper::core::Str get_name() const;
 };
 
+struct Applies : public virtual temper::core::AnyValueBase {
+  virtual temper::core::Str apply(std::function<temper::core::Str(temper::core::Str)> const & f) const = 0;
+};
+
+template <class T>
+struct On : public virtual temper::core::AnyValueBase {
+  virtual temper::core::Str apply(T f) const = 0;
+};
+
+struct Again : public virtual On<std::function<temper::core::Expected<temper::core::Str, temper::core::Never>(temper::core::Str)>> {
+  temper::core::Str apply(std::function<temper::core::Expected<temper::core::Str, temper::core::Never>(temper::core::Str)> f) const override = 0;
+};
+
+struct Plainly : public virtual On<std::function<temper::core::Expected<temper::core::Str, temper::core::Never>(temper::core::Str)>> {};
+
+struct Steps : public virtual temper::core::AnyValueBase {
+  virtual temper::core::Str apply(std::function<temper::core::Str(temper::core::Str)> const & f) const = 0;
+};
+
+struct Both : public virtual Steps, public virtual On<std::function<temper::core::Expected<temper::core::Str, temper::core::Never>(temper::core::Str)>> {
+  temper::core::Str s;
+  static std::shared_ptr<Both> make(temper::core::Str const & s);
+  temper::core::Str apply(std::function<temper::core::Str(temper::core::Str)> const & f) const override;
+  temper::core::Str apply(std::function<temper::core::Expected<temper::core::Str, temper::core::Never>(temper::core::Str)> f) const override;
+  temper::core::Str get_s() const;
+};
+
 int32_t sum(int32_t n);
 int32_t ruled(int32_t n);
+temper::core::Str viaApplies(std::shared_ptr<Applies> const & a);
+temper::core::Str viaSteps(std::shared_ptr<Steps> const & a);
+temper::core::Str viaAgain(std::shared_ptr<Again> const & a);
+temper::core::Str viaPlainly(std::shared_ptr<Plainly> const & a);
+
+template <class T>
+temper::core::Str viaOn(std::shared_ptr<On<T>> const & a, T f) {
+  global_init_init();
+  return a->apply(f);
+}
 
 }  // namespace modules
 
@@ -441,6 +489,7 @@ int32_t ruled(int32_t n);
 #include <modules/init.hpp>
 
 #include <temper-core/module_init.hpp>
+#include <temper-core/casting.hpp>
 #include <temper-core/boolean.hpp>
 #include <temper-core/int.hpp>
 #include <temper-core/console.hpp>
@@ -477,6 +526,46 @@ int32_t ruled(int32_t n) {
   return modules::applied(rule, n);
 }
 
+std::shared_ptr<Both> Both::make(core::Str const & s) {
+  global_init_init();
+  std::shared_ptr<Both> self = std::make_shared<Both>();
+  self->s = s;
+  return self;
+}
+
+core::Str Both::apply(std::function<core::Str(core::Str)> const & f) const {
+  std::function<core::Expected<core::Str, core::Never>(core::Str)> f2 = std::function<core::Expected<core::Str, core::Never>(core::Str)>([f = f](core::Str a0) -> core::Expected<core::Str, core::Never> { return f(a0); });
+  return *f2(this->s);
+}
+
+core::Str Both::apply(std::function<core::Expected<core::Str, core::Never>(core::Str)> f) const {
+  return this->apply(std::function<core::Str(core::Str)>([f = f](core::Str a0) -> core::Str { return *f(a0); }));
+}
+
+core::Str Both::get_s() const {
+  return this->s;
+}
+
+core::Str viaApplies(std::shared_ptr<Applies> const & a) {
+  global_init_init();
+  return a->apply([](core::Str x) -> core::Str { return x + "1"; });
+}
+
+core::Str viaSteps(std::shared_ptr<Steps> const & a) {
+  global_init_init();
+  return a->apply([](core::Str x) -> core::Str { return x + "2"; });
+}
+
+core::Str viaAgain(std::shared_ptr<Again> const & a) {
+  global_init_init();
+  return a->apply([](core::Str x) -> core::Expected<core::Str, core::Never> { return x + "3"; });
+}
+
+core::Str viaPlainly(std::shared_ptr<Plainly> const & a) {
+  global_init_init();
+  return a->apply([](core::Str x) -> core::Expected<core::Str, core::Never> { return x + "4"; });
+}
+
 void global_init_init() {
   core::init_once([] {
     temper_globals::base2.construct();
@@ -502,6 +591,12 @@ void global_init_init() {
     std::shared_ptr<Ratio> left2 = half;
     std::shared_ptr<Ratio> right = ratioOf(1, 0);
     core::Console::log(console2, string + core::Boolean::toString(left == nullptr ? false : left->eq(half)) + " " + core::Boolean::toString(!(right == nullptr ? false : left2->eq(right))));
+    std::function<core::Expected<core::Str, core::Never>(core::Str)> tripled = [](core::Str x) -> core::Expected<core::Str, core::Never> { return x + "t"; };
+    std::shared_ptr<Both> paired = Both::make(TEMPER_STR("a"));
+    core::Str added = paired->apply(std::function<core::Str(core::Str)>([](core::Str x) -> core::Str { return x + "5"; }));
+    core::Str value = modules::viaSteps(core::to_base<Steps>(paired));
+    core::Str value2 = modules::viaOn<std::function<core::Expected<core::Str, core::Never>(core::Str)>>(core::to_base<On<std::function<core::Expected<core::Str, core::Never>(core::Str)>>>(paired), tripled);
+    core::Console::log(console2, "paired " + value + " " + value2 + " " + paired->apply(std::function<core::Str(core::Str)>([f = tripled](core::Str a0) -> core::Str { return *f(a0); })) + " " + added);
   });
 }
 

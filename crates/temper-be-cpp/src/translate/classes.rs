@@ -570,17 +570,7 @@ impl Translator<'_> {
                     own.insert((name.clone(), kind));
                     // As the method it overrides takes them
                     // ([`Translator::by_value`]).
-                    self.by_value = (inherited.iter())
-                        .find(|&&(_, i, _)| {
-                            self.names.get(i) == self.names.get(d) && p.decls.get(i).kind == kind
-                        })
-                        .and_then(|&(_, i, _)| p.signature(i))
-                        .map(|s| {
-                            (s.params.iter())
-                                .map(|&t| matches!(p.types.get(t), TypeData::TypeParam { .. }))
-                                .collect()
-                        })
-                        .unwrap_or_default();
+                    let bridged = self.slots(d, inherited);
                     let f = self.function(m);
                     self.by_value.clear();
                     let f = f?;
@@ -612,6 +602,11 @@ impl Translator<'_> {
                         lines.push((key, format!("{template}{line}")));
                         items.push(Item::Function(f));
                     }
+                    for f in self.bridges(&class_name, d, params, &bridged, inherited)? {
+                        let bare = self::bare(p, self.names, d);
+                        lines.push((String::new(), member_line(&f, &bare, false, true, false)));
+                        items.push(Item::Function(f));
+                    }
                 }
                 Node::AbstractMethod { decl: d, params } => {
                     if super::trailing_optional(p, params) > 0 {
@@ -619,16 +614,19 @@ impl Translator<'_> {
                     }
                     let kind = p.decls.get(d).kind;
                     let name = self.name(d);
+                    let bridged = self.slots(d, inherited);
                     let mut ps = Vec::new();
-                    for &param in p.nodes.list(params) {
+                    for (i, &param) in p.nodes.list(params).iter().enumerate() {
                         if let Node::Param { decl: pd } = p.nodes.get(param) {
                             let mut ty = self.ty(p.decls.get(pd).ty)?;
-                            if self.indirect(&ty) {
+                            if self.indirect(&ty) && !self.by_value.get(i).copied().unwrap_or(false)
+                            {
                                 ty.push_str(" const &");
                             }
                             ps.push((ty, self.name(pd)));
                         }
                     }
+                    self.by_value.clear();
                     let f = tree::Function {
                         result: self.decl_result(d)?,
                         params: ps,
@@ -638,6 +636,11 @@ impl Translator<'_> {
                     let bare = bare(p, self.names, d);
                     let line = member_line(&f, &bare, true, overrides(&name, kind), true);
                     lines.push((bare, line));
+                    for f in self.bridges(&class_name, d, params, &bridged, inherited)? {
+                        let bare = self::bare(p, self.names, d);
+                        lines.push((String::new(), member_line(&f, &bare, false, true, false)));
+                        items.push(Item::Function(f));
+                    }
                 }
                 Node::Function {
                     decl: d, params, ..
@@ -723,6 +726,105 @@ impl Translator<'_> {
         Ok((lines, items))
     }
 
+    /// The methods `own` overrides, of those `inherited`, that it takes
+    /// a parameter of in another form, a plain function or a role's
+    /// value (`temper_tmpl::plain_roles::bridged`), which
+    /// [`Self::bridges`] implement; and [`Translator::by_value`] set as
+    /// one of the others takes its parameters.
+    fn slots(&mut self, own: DeclId, inherited: &[(DeclId, DeclId, bool)]) -> Vec<DeclId> {
+        let p = self.p;
+        let (name, kind) = (self.names.get(own), p.decls.get(own).kind);
+        let (bridged, same): (Vec<DeclId>, Vec<DeclId>) = (inherited.iter())
+            .filter(|&&(_, i, _)| self.names.get(i) == name && p.decls.get(i).kind == kind)
+            .map(|&(_, i, _)| i)
+            .partition(|&i| !temper_tmpl::plain_roles::bridged(p, i, own).is_empty());
+        let n = p.signature(own).map_or(0, |s| s.params.len());
+        let group = if same.is_empty() { &bridged } else { &same };
+        self.by_value = (0..n)
+            .map(|i| group.iter().any(|&s| by_value(p, s, i, inherited)))
+            .collect();
+        bridged
+    }
+
+    /// For each of `slots`, methods `own` overrides that take a parameter
+    /// in another form ([`Self::slots`]), one each signature, the member
+    /// of `class_name` that overrides it, converting those arguments for `own`: `int32_t
+    /// apply(std::function<core::Expected<int32_t, core::Never>(int32_t)>
+    /// f) const override`, calling `this->apply(std::function<int32_t(int32_t)>(…))`.
+    fn bridges(
+        &mut self,
+        class_name: &str,
+        own: DeclId,
+        params: temper_tmpl::Kids,
+        slots: &[DeclId],
+        inherited: &[(DeclId, DeclId, bool)],
+    ) -> R<Vec<tree::Function>> {
+        let p = self.p;
+        let mut out = Vec::new();
+        let Some(own_sig) = p.signature(own) else {
+            return Ok(out);
+        };
+        let own_params = own_sig.params.to_vec();
+        let mut names = Vec::new();
+        for &param in p.nodes.list(params) {
+            if let Node::Param { decl } = p.nodes.get(param) {
+                let mut name = self.name(decl);
+                while self.class.as_ref().is_some_and(|c| c.data.contains(&name)) {
+                    name.push('_');
+                }
+                names.push(name);
+            }
+        }
+        let class = p.decls.get(own).owner;
+        let mut made: Vec<Vec<(String, String)>> = Vec::new();
+        for &slot in slots {
+            let Some(sig) = p.signature(slot) else {
+                continue;
+            };
+            let (from, to) =
+                temper_tmpl::analysis::bindings(p, slot, Some(p.decls.get(class).ty), &[]);
+            let converted = temper_tmpl::plain_roles::bridged(p, slot, own);
+            let mut ps = Vec::new();
+            let mut args = Vec::new();
+            for (i, (&t, name)) in sig.params.iter().zip(&names).enumerate() {
+                let seen = p.types.substituted(t, &from, &to).unwrap_or(t);
+                let mut ty = self.ty(seen)?;
+                if self.indirect(&ty) && !by_value(p, slot, i, inherited) {
+                    ty.push_str(" const &");
+                }
+                ps.push((ty, name.clone()));
+                args.push(match converted.iter().find(|&&(j, _)| j == i) {
+                    Some(&(_, plain)) => match own_params.get(i) {
+                        Some(&target) => self.wrapped_fn(name, target, plain)?,
+                        None => return not_yet("a bridge to a method of fewer parameters"),
+                    },
+                    None => Expr::name(name.clone()),
+                });
+            }
+            if made.contains(&ps) {
+                continue;
+            }
+            made.push(ps.clone());
+            let result = self.decl_result(own)?;
+            let bare = bare(p, self.names, own);
+            let call = Expr::name("this").arrow(bare.clone()).call(args);
+            let f = tree::Function {
+                exported: true,
+                name: format!("{class_name}::{bare}"),
+                params: ps,
+                constant: !self.whole.mutating.contains(&self.name(own)),
+                body: vec![match result == "void" {
+                    true => Stmt::Expr(call),
+                    false => Stmt::Return(Some(call)),
+                }],
+                result,
+                ..tree::Function::default()
+            };
+            out.push(f);
+        }
+        Ok(out)
+    }
+
     /// Members that call the inherited ones Temper picks, where C++ would
     /// pick another, or find two: for each member the class inherits and
     /// doesn't define, the first found breadth-first, in `extends` order,
@@ -806,4 +908,19 @@ impl Translator<'_> {
         }
         Ok(())
     }
+}
+
+/// Whether `slot`, one of the methods `inherited`, takes its parameter
+/// `i` by value ([`Translator::by_value`]): where it's a type
+/// parameter's value, there or in a method that `slot` overrides.
+fn by_value(p: &Program, slot: DeclId, i: usize, inherited: &[(DeclId, DeclId, bool)]) -> bool {
+    let owner = p.decls.get(slot).owner;
+    let above = ancestors(p, owner);
+    let (name, kind) = (p.name(slot), p.decls.get(slot).kind);
+    (inherited.iter())
+        .filter(|&&(o, d, _)| {
+            d == slot || (above.contains(&o) && p.name(d) == name && p.decls.get(d).kind == kind)
+        })
+        .filter_map(|&(_, d, _)| p.signature(d)?.params.get(i).copied())
+        .any(|t| matches!(p.types.get(t), TypeData::TypeParam { .. }))
 }

@@ -225,13 +225,21 @@ impl Translator<'_> {
             }
             _ => {}
         }
-        let Some(s) = (temper_tmpl::analysis::fun_signature(p, p.nodes.ty(id)))
-            .and_then(|sig| p.types.signature(sig))
+        let f = tree::expr(&self.expr(value)?, 0);
+        self.wrapped_fn(&f, p.nodes.ty(id), to)
+    }
+
+    /// Function value `f`, written, in a lambda of type `ty` that calls
+    /// it: returning its result where `to`, else its result's value.
+    pub(crate) fn wrapped_fn(&mut self, f: &str, ty: TypeId, to: bool) -> R<Expr> {
+        let p = self.p;
+        let Some(s) =
+            (temper_tmpl::analysis::fun_signature(p, ty)).and_then(|sig| p.types.signature(sig))
         else {
             return not_yet("a function type without a signature");
         };
         let (pass, params) = (s.pass, s.params.to_vec());
-        let fail = temper_tmpl::declared_errors::value_error(p, p.nodes.ty(id));
+        let fail = temper_tmpl::declared_errors::value_error(p, ty);
         let result = self.result_type(pass, fail)?;
         let mut ps = Vec::new();
         let mut args = Vec::new();
@@ -239,7 +247,6 @@ impl Translator<'_> {
             ps.push((self.ty(t)?, format!("a{i}")));
             args.push(Expr::name(format!("a{i}")));
         }
-        let f = tree::expr(&self.expr(value)?, 0);
         let call = Expr::name("f").call(args);
         let body = match (to, pass == TypeId::VOID) {
             (true, true) => vec![Stmt::Expr(call), Stmt::Return(Some(Expr::name("{}")))],
@@ -254,7 +261,7 @@ impl Translator<'_> {
             result,
             body,
         };
-        Ok(Expr::name(self.function_type(p.nodes.ty(id))?).call(vec![lambda]))
+        Ok(Expr::name(self.function_type(ty)?).call(vec![lambda]))
     }
 
     /// A declared function or static method by its name, which converts

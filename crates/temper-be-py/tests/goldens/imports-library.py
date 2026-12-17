@@ -1,5 +1,17 @@
-from collections.abc import Sequence as _Sequence
-from modules import sum_ as _sum_
+from collections.abc import Callable as _Callable, Sequence as _Sequence
+from modules import (
+    Again as _Again,
+    Applies as _Applies,
+    On as _On,
+    Plainly as _Plainly,
+    Steps as _Steps,
+    sum_ as _sum_,
+    via_again as _via_again,
+    via_applies as _via_applies,
+    via_on as _via_on,
+    via_plainly as _via_plainly,
+    via_steps as _via_steps,
+)
 from modules.core import Ratio as _Ratio, ratio_of as _ratio_of
 from modules.helpers import (
     Rule as _Rule,
@@ -22,7 +34,7 @@ from temper_core import (
     list_get as _list_get,
 )
 
-__all__ = ('both', 'via_rule')
+__all__ = ('both', 'via_rule', 'Joined', 'Chained', 'Plain', 'OnlySteps')
 
 
 def both(n: int, /) -> int:
@@ -31,6 +43,66 @@ def both(n: int, /) -> int:
 
 def via_rule(rule: _Rule, /) -> int:
     return _applied(rule, 1)
+
+
+class Joined(_Applies, _On[_Callable[[str], str]]):
+    __slots__ = ('_s',)
+    _s: str
+
+    def __init__(self, /, s: str) -> None:
+        self._s = s
+
+    @property
+    def s(self, /) -> str:
+        return self._s
+
+    def apply(self, f: _Callable[[str], str], /) -> str:
+        return f'{f(self._s)}j'
+
+
+class Chained(_Again, _Applies):
+    __slots__ = ('_s',)
+    _s: str
+
+    def __init__(self, /, s: str) -> None:
+        self._s = s
+
+    @property
+    def s(self, /) -> str:
+        return self._s
+
+    def apply(self, f: _Callable[[str], str], /) -> str:
+        return f'{f(self._s)}c'
+
+
+class Plain(_Plainly):
+    __slots__ = ('_s',)
+    _s: str
+
+    def __init__(self, /, s: str) -> None:
+        self._s = s
+
+    @property
+    def s(self, /) -> str:
+        return self._s
+
+    def apply(self, f: _Callable[[str], str], /) -> str:
+        return f'{f(self._s)}p'
+
+
+class OnlySteps(_Steps):
+    __slots__ = ('_s',)
+    _s: str
+
+    def __init__(self, /, s: str) -> None:
+        self._s = s
+
+    @property
+    def s(self, /) -> str:
+        return self._s
+
+    def apply(self, f: _Callable[[str], str], /) -> str:
+        return f'{f(self._s)}o'
 
 
 _console: _LoggingConsole = _LoggingConsole(__name__)
@@ -42,6 +114,16 @@ _console.log(f'viaRule {_ruled_by}')
 _added: _Rule = _rule_of(2)
 _rules: _Sequence[_Rule] = (_added, _rule_of(3))
 _console.log(f'ruleOf {_added(1)} {_applied(_list_get(_rules, 1), 1)}')
+_doubled: _Callable[[str], str] = lambda x: f'{x}d'
+_joined: Joined = Joined('b')
+_fived: str = _joined.apply(lambda x: f'{x}5')
+_console.log(f'joined {_via_applies(_joined)} {_via_on(_joined, _doubled)} {_joined.apply(_doubled)} {_fived}')
+_chained: Chained = Chained('c')
+_console.log(f'chained {_via_again(_chained)} {_via_applies(_chained)} {_via_on(_chained, _doubled)} {_chained.apply(_doubled)}')
+_plain: Plain = Plain('p')
+_console.log(f'plainly {_via_plainly(_plain)} {_via_on(_plain, _doubled)} {_plain.apply(_doubled)}')
+_only_steps: OnlySteps = OnlySteps('o')
+_console.log(f'steps {_via_steps(_only_steps)} {_only_steps.apply(_doubled)}')
 _checked: _Checked = _Checked(_lambda_(_native))
 _console.log(f'renamed {_checked.delete()} {_checked.local} {_checked.end}')
 _b: _Builtins = _Builtins(4)

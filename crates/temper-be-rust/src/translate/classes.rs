@@ -177,6 +177,23 @@ impl<'a> Translator<'a> {
         })
     }
 
+    /// The method of `iface`, the [`Self::winner`] for `member`'s slot,
+    /// whose default fills it.
+    fn default_of(&self, iface: DeclId, member: DeclId) -> Option<DeclId> {
+        let name = self.p.name(member);
+        let kind = slot(self.kind(member));
+        self.member_nodes(iface)
+            .iter()
+            .find_map(|&m| match self.p.nodes.get(m) {
+                Node::Method { decl, .. }
+                    if self.kind(decl) == kind && self.p.name(decl) == name =>
+                {
+                    Some(decl)
+                }
+                _ => None,
+            })
+    }
+
     /// A class or interface's own instance members, by Rust name.
     fn instance_names(&self, class: DeclId) -> Vec<String> {
         self.member_nodes(class)
@@ -1071,12 +1088,18 @@ impl<'a> Translator<'a> {
             let (params, names, result) = self.member_sig(m)?;
             let args: Vec<Expr> = names.iter().map(Expr::path).collect();
             let rust = self.member_name(d);
-            let call = if self.provider(class, d).is_some() {
+            // Each converted where what it calls takes it in another form.
+            let call = if let Some(own) = self.provider(class, d) {
+                let args = self.bridged_args(d, own, args)?;
                 Expr::path("self").method(&rust, args)
             } else {
                 match self.winner(class, d) {
                     Some(w) if w == iface => continue,
                     Some(w) => {
+                        let args = match self.default_of(w, d) {
+                            Some(own) => self.bridged_args(d, own, args)?,
+                            None => args,
+                        };
                         let mut all = vec![Expr::path("self")];
                         all.extend(args);
                         Expr::path(format!("{}::{rust}", self.trait_path(w)?)).call(all)
@@ -1137,6 +1160,7 @@ impl<'a> Translator<'a> {
             if rust.is_empty() {
                 return not_yet(format!("{name}'s {}", p.name(d)));
             }
+            let args = self.bridged_args(d, own, args)?;
             items.push(Member::Fn {
                 vis: "",
                 name: rust.clone(),

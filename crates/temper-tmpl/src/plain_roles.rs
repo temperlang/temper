@@ -14,10 +14,14 @@
 //! What the lowering changes:
 //!
 //! - Each such parameter's type, and its function's signature. A method
-//!   changes with every method it overrides or that overrides it, so a
-//!   trait and its implementations agree; none does where one of them
-//!   is core's or connected, or where one's parameter isn't such a role
-//!   (an interface's type parameter, given the role below).
+//!   takes it as the methods it overrides do, never as those overriding
+//!   it, which later libraries may add, so every library finds the same
+//!   for it ([`plain_params`]): it stays a role where they take it so
+//!   (core's, connected ones, or an interface's type parameter's value,
+//!   given the role below). Where they differ, as where a class joins
+//!   interfaces that took it in different forms, backends implement each
+//!   of another form than the class's own by a bridge that converts
+//!   ([`bridged`]).
 //! - Each body: `let f = ToFun(f')`, after parameters' defaults, `f'`
 //!   the plain parameter, and the body's reads of `f` the local's.
 //! - Each call: its argument as `FromFun(a)`, which targets write as the
@@ -348,6 +352,15 @@ fn called(p: &Program, node: &Node) -> Option<Call> {
 
 /// The functions, methods, setters, and constructors whose parameters
 /// at the given indexes become plain ([the lowering](self)).
+///
+/// A method's form depends only on what it overrides, never on what
+/// overrides it, so each library, and every library after it, finds the
+/// same for it: where every method it overrides takes a parameter in one
+/// form, it takes it so too; where they differ, as a class joining
+/// interfaces that took it in different forms, or where it overrides
+/// none, it's plain if host code may call it. Backends then implement a
+/// method of another form by one that converts its arguments and calls
+/// it ([`bridged`]).
 pub fn plain_params(p: &Program) -> HashMap<DeclId, Vec<usize>> {
     let callable = |d: DeclId| {
         matches!(
@@ -358,62 +371,132 @@ pub fn plain_params(p: &Program) -> HashMap<DeclId, Vec<usize>> {
     let decls: Vec<DeclId> = (p.decls.ids())
         .filter(|&d| p.decls.contains(d) && callable(d) && p.signature(d).is_some())
         .collect();
-    // Methods by their owners, then each overriding family's members.
-    let mut members: HashMap<DeclId, Vec<DeclId>> = HashMap::new();
+    let mut forms = Forms {
+        p,
+        members: HashMap::new(),
+        found: HashMap::new(),
+    };
     for &d in &decls {
         if is_instance_member(p, d) {
-            members.entry(p.decls.get(d).owner).or_default().push(d);
+            forms
+                .members
+                .entry(p.decls.get(d).owner)
+                .or_default()
+                .push(d);
         }
-    }
-    let mut family: HashMap<DeclId, DeclId> = HashMap::new(); // member: family's first
-    let root = |family: &HashMap<DeclId, DeclId>, mut d: DeclId| {
-        while let Some(&up) = family.get(&d).filter(|&&up| up != d) {
-            d = up;
-        }
-        d
-    };
-    let mut owners: Vec<DeclId> = members.keys().copied().collect();
-    owners.sort();
-    for owner in owners {
-        for &m in &members[&owner] {
-            for above in ancestors(p, owner) {
-                let same = |&&a: &&DeclId| {
-                    p.name(a) == p.name(m) && p.decls.get(a).kind == p.decls.get(m).kind
-                };
-                for &a in members.get(&above).into_iter().flatten().filter(same) {
-                    let (x, y) = (root(&family, m), root(&family, a));
-                    if x != y {
-                        family.insert(x.max(y), x.min(y));
-                    }
-                }
-            }
-        }
-    }
-    let mut families: HashMap<DeclId, Vec<DeclId>> = HashMap::new();
-    for &d in &decls {
-        families.entry(root(&family, d)).or_default().push(d);
     }
     let mut plain = HashMap::new();
-    for group in families.values() {
-        if !group.iter().any(|&d| is_host_facing(p, d)) || group.iter().any(|&d| is_fixed(p, d)) {
-            continue;
-        }
-        // The indexes every member's parameter there is a plain role at.
-        let each: Vec<HashSet<usize>> = group.iter().map(|&d| plain_indexes(p, d)).collect();
-        let mut common: Vec<usize> = each[0]
-            .iter()
-            .copied()
-            .filter(|i| each.iter().all(|s| s.contains(i)))
-            .collect();
-        if common.is_empty() {
-            continue;
-        }
-        common.sort();
-        for &d in group {
-            plain.insert(d, common.clone());
+    for d in decls {
+        let form = forms.of(d);
+        if !form.is_empty() {
+            plain.insert(d, form);
         }
     }
     plain
+}
+
+/// Each method's form, the indexes of its plain parameters, as
+/// [`plain_params`] finds them, from those of the methods it overrides.
+struct Forms<'a> {
+    p: &'a Program,
+    /// Instance methods and setters by their owners.
+    members: HashMap<DeclId, Vec<DeclId>>,
+    found: HashMap<DeclId, Vec<usize>>,
+}
+
+impl Forms<'_> {
+    fn of(&mut self, d: DeclId) -> Vec<usize> {
+        if let Some(form) = self.found.get(&d) {
+            return form.clone();
+        }
+        let p = self.p;
+        let mut own: Vec<usize> = plain_indexes(p, d).into_iter().collect();
+        own.sort();
+        let form = match own.is_empty() || is_fixed(p, d) {
+            true => Vec::new(),
+            false => {
+                let above: Vec<Vec<usize>> = (overridden(p, &self.members, d).into_iter())
+                    .map(|a| self.of(a))
+                    .collect();
+                let mine = is_host_facing(p, d);
+                (own.into_iter())
+                    .filter(|i| {
+                        let plain = above.iter().filter(|f| f.contains(i)).count();
+                        match plain {
+                            0 if !above.is_empty() => false,
+                            n if n > 0 && n == above.len() => true,
+                            _ => mine,
+                        }
+                    })
+                    .collect()
+            }
+        };
+        self.found.insert(d, form.clone());
+        form
+    }
+}
+
+/// The methods `d` overrides: those of its name and kind in its owner's
+/// ancestors.
+fn overridden(p: &Program, members: &HashMap<DeclId, Vec<DeclId>>, d: DeclId) -> Vec<DeclId> {
+    if !is_instance_member(p, d) {
+        return Vec::new();
+    }
+    let same = |&&a: &&DeclId| p.name(a) == p.name(d) && p.decls.get(a).kind == p.decls.get(d).kind;
+    (ancestors(p, p.decls.get(d).owner).into_iter())
+        .flat_map(|above| members.get(&above).into_iter().flatten().filter(same))
+        .copied()
+        .collect()
+}
+
+/// Where `slot`, a method that `own` overrides, takes a parameter in
+/// another form than `own` does ([`plain_params`]): each such index, and
+/// whether `slot`'s is the plain one, a function type, and `own`'s the
+/// role, or the other way. An implementation of `slot` then converts
+/// those arguments and calls `own`.
+pub fn bridged(p: &Program, slot: DeclId, own: DeclId) -> Vec<(usize, bool)> {
+    let (Some(a), Some(b)) = (p.signature(slot), p.signature(own)) else {
+        return Vec::new();
+    };
+    // `slot`'s types as `own`'s class sees them (`F` as `Mapper<Int, Int>`).
+    let class = p.decls.get(own).owner;
+    let receiver = p.decls.contains(class).then(|| p.decls.get(class).ty);
+    let (from, to) = bindings(p, slot, receiver, &[]);
+    let plain =
+        |t: TypeId| p.types.contains(t) && matches!(p.types.get(t), TypeData::Function { .. });
+    let role = |t: TypeId| {
+        let t = p.types.substituted(t, &from, &to).unwrap_or(t);
+        is_plain_role(p, t)
+    };
+    (a.params.iter().zip(b.params).enumerate())
+        .filter_map(
+            |(i, (&x, &y))| match (plain(x) && role(y), role(x) && plain(y)) {
+                (true, _) => Some((i, true)),
+                (_, true) => Some((i, false)),
+                _ => None,
+            },
+        )
+        .collect()
+}
+
+/// The methods `own` overrides that take a parameter in another form
+/// than it does ([`bridged`]), each of which its class implements by
+/// one that converts those arguments and calls it.
+pub fn bridges(p: &Program, own: DeclId) -> Vec<DeclId> {
+    if !p.decls.contains(own) || !is_instance_member(p, own) {
+        return Vec::new();
+    }
+    let (name, kind) = (p.name(own), p.decls.get(own).kind);
+    let above = ancestors(p, p.decls.get(own).owner);
+    (p.decls.ids())
+        .filter(|&d| {
+            p.decls.contains(d) && {
+                let decl = p.decls.get(d);
+                decl.kind == kind && above.contains(&decl.owner) && p.name(d) == name
+            }
+        })
+        .filter(|&d| !bridged(p, d, own).is_empty())
+        .collect()
 }
 
 /// Whether a method or setter runs on an instance, so others may

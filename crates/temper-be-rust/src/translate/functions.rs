@@ -313,11 +313,15 @@ impl Translator<'_> {
     /// to `wrap`, with whether it returns nothing: `{ let f = a;
     /// Arc::new(move |a0: A| wrap(f(a0))) }`.
     fn wrapped(&mut self, a: NodeId, wrap: impl Fn(Expr, bool) -> Expr) -> R<Expr> {
+        let f = self.expr(a, Want::Owned)?;
+        self.wrapped_value(f, self.p.nodes.ty(a), wrap)
+    }
+
+    /// [`Self::wrapped`] for a value already written, of type `ty`; one
+    /// named `f` already, as a parameter, is moved in as it is.
+    fn wrapped_value(&mut self, f: Expr, ty: TypeId, wrap: impl Fn(Expr, bool) -> Expr) -> R<Expr> {
         let p = self.p;
-        let Some(sig) = self
-            .fun_sig(p.nodes.ty(a))
-            .and_then(|t| p.types.signature(t))
-        else {
+        let Some(sig) = self.fun_sig(ty).and_then(|t| p.types.signature(t)) else {
             return not_yet("a function value without a signature");
         };
         let (params, void) = (sig.params.to_vec(), sig.pass == TypeId::VOID);
@@ -328,9 +332,11 @@ impl Translator<'_> {
             names.push(format!("{name}: {}", self.ty(t)?));
             args.push(Expr::path(name));
         }
-        let f = self.expr(a, Want::Owned)?;
         let call = wrap(Expr::path("f").call(args), void);
         let closure = self.arc(Expr::Move(Box::new(Expr::Closure(names, Block::of(call)))));
+        if matches!(&f, Expr::Path(name) if name == "f") {
+            return Ok(closure);
+        }
         let bind = Stmt::Let {
             name: "f".into(),
             mutable: false,
@@ -338,6 +344,35 @@ impl Translator<'_> {
             value: Some(f),
         };
         Ok(Expr::Block(Block::new(vec![bind], Some(closure))))
+    }
+
+    /// The arguments of an implementation of `slot` that calls `own`,
+    /// each in `own`'s form where `slot` takes it in another
+    /// (`temper_tmpl::plain_roles::bridged`): a plain function wrapped
+    /// to return `Ok`s, or a role's value to return its results' values.
+    pub(crate) fn bridged_args(
+        &mut self,
+        slot: DeclId,
+        own: DeclId,
+        mut args: Vec<Expr>,
+    ) -> R<Vec<Expr>> {
+        let p = self.p;
+        for (i, plain) in temper_tmpl::plain_roles::bridged(p, slot, own) {
+            let Some(ty) = p.signature(own).and_then(|s| s.params.get(i).copied()) else {
+                continue;
+            };
+            let Some(arg) = args.get_mut(i) else {
+                continue;
+            };
+            let f = std::mem::replace(arg, Expr::path("()"));
+            *arg = match plain {
+                true => self.wrapped_value(f, ty, ok_of)?,
+                false => self.wrapped_value(f, ty, |call, _| {
+                    Expr::path("temper_core::into_ok").call(vec![call])
+                })?,
+            };
+        }
+        Ok(args)
     }
 
     /// A function as what a value of its type calls: its path, or a

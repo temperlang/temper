@@ -1,5 +1,17 @@
-import { listedGet } from "@temperlang/core";
-import { sum } from "modules";
+import { listedGet, type } from "@temperlang/core";
+import {
+  Again,
+  Applies,
+  On,
+  Plainly,
+  Steps,
+  sum,
+  viaAgain,
+  viaApplies,
+  viaOn,
+  viaPlainly,
+  viaSteps,
+} from "modules";
 import { Ratio, ratioOf } from "modules/core";
 import { applied, base, ruleOf, twice } from "modules/helpers";
 import { Builtins, Checked, lambda, native } from "renamed";
@@ -18,6 +30,102 @@ export function both(n) {
  */
 export function viaRule(rule) {
   return applied(rule, 1);
+}
+
+export class Joined extends type(Applies, On) {
+  /** @type {string} */
+  #s;
+
+  /** @param {string} s */
+  constructor(s) {
+    super();
+    this.#s = s;
+  }
+
+  /** @returns {string} */
+  get s() {
+    return this.#s;
+  }
+
+  /**
+   * @param {(arg0: string) => string} f
+   * @returns {string}
+   */
+  apply(f) {
+    return `${f(this.#s)}j`;
+  }
+}
+
+export class Chained extends type(Again, Applies) {
+  /** @type {string} */
+  #s;
+
+  /** @param {string} s */
+  constructor(s) {
+    super();
+    this.#s = s;
+  }
+
+  /** @returns {string} */
+  get s() {
+    return this.#s;
+  }
+
+  /**
+   * @param {(arg0: string) => string} f
+   * @returns {string}
+   */
+  apply(f) {
+    return `${f(this.#s)}c`;
+  }
+}
+
+export class Plain extends type(Plainly) {
+  /** @type {string} */
+  #s;
+
+  /** @param {string} s */
+  constructor(s) {
+    super();
+    this.#s = s;
+  }
+
+  /** @returns {string} */
+  get s() {
+    return this.#s;
+  }
+
+  /**
+   * @param {(arg0: string) => string} f
+   * @returns {string}
+   */
+  apply(f) {
+    return `${f(this.#s)}p`;
+  }
+}
+
+export class OnlySteps extends type(Steps) {
+  /** @type {string} */
+  #s;
+
+  /** @param {string} s */
+  constructor(s) {
+    super();
+    this.#s = s;
+  }
+
+  /** @returns {string} */
+  get s() {
+    return this.#s;
+  }
+
+  /**
+   * @param {(arg0: string) => string} f
+   * @returns {string}
+   */
+  apply(f) {
+    return `${f(this.#s)}o`;
+  }
 }
 
 console.log(`both ${both(2)}`);
@@ -41,6 +149,17 @@ const added = ruleOf(2);
 /** @type {readonly import("modules/helpers").Rule[]} */
 const rules = Object.freeze([added, ruleOf(3)]);
 console.log(`ruleOf ${added(1)} ${applied(listedGet(/** @type {import("modules/helpers").Rule[]} */ (rules), 1), 1)}`);
+/** @type {(arg0: string) => string} */
+const doubled = (x) => `${x}d`;
+const joined = new Joined("b");
+const fived = joined.apply((x) => `${x}5`);
+console.log(`joined ${viaApplies(/** @type {Applies} */ (/** @type {unknown} */ (joined)))} ${viaOn(/** @type {On<(arg0: string) => string>} */ (/** @type {unknown} */ (joined)), doubled)} ${joined.apply(doubled)} ${fived}`);
+const chained = new Chained("c");
+console.log(`chained ${viaAgain(/** @type {Again} */ (/** @type {unknown} */ (chained)))} ${viaApplies(/** @type {Applies} */ (/** @type {unknown} */ (chained)))} ${viaOn(/** @type {On<(arg0: string) => string>} */ (/** @type {unknown} */ (chained)), doubled)} ${chained.apply(doubled)}`);
+const plain = new Plain("p");
+console.log(`plainly ${viaPlainly(/** @type {Plainly} */ (/** @type {unknown} */ (plain)))} ${viaOn(/** @type {On<(arg0: string) => string>} */ (/** @type {unknown} */ (plain)), doubled)} ${plain.apply(doubled)}`);
+const onlySteps = new OnlySteps("o");
+console.log(`steps ${viaSteps(/** @type {Steps} */ (/** @type {unknown} */ (onlySteps)))} ${onlySteps.apply(doubled)}`);
 const checked = new Checked(lambda(native));
 console.log(`renamed ${checked.delete_()} ${checked.local} ${checked.end}`);
 const b = new Builtins(4);

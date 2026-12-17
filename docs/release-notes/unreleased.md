@@ -1158,7 +1158,12 @@ own function without wrapping its results: `f: Mapper<Int, Int>` is
 `Arc<dyn Fn(i32) -> i32 + Send + Sync>` and
 `std::function<int32_t(int32_t)>`, which the function wraps once on
 entry. Optional and nullable parameters, and
-what functions return, keep the result form. Core's
+what functions return, keep the result form. A method takes it as the
+methods it overrides do; a class joining interfaces that take it in
+different forms, as `I`'s `apply(f: Mapper<Int, Int>)` and
+`J<Mapper<Int, Int>>`'s `apply(f: F)`, implements each in its form,
+calling its own method. In C++ those are overloads of one name, so host
+code calls the class's with a `std::function`, not a bare lambda. Core's
 members there have forms for such callbacks (`try_map`,
 `List::tryMap`); a function literal or a function by name written as
 the callback, which can't fail, takes the plain form, as before, but

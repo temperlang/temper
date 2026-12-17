@@ -27,6 +27,48 @@ export function ruled(n) {
   return applied(rule, n);
 }
 
+/**
+ * @param {Applies} a
+ * @returns {string}
+ */
+export function viaApplies(a) {
+  return a.apply((x) => `${x}1`);
+}
+
+/**
+ * @param {Steps} a
+ * @returns {string}
+ */
+export function viaSteps(a) {
+  return a.apply((x) => `${x}2`);
+}
+
+/**
+ * @template T
+ * @param {On<T>} a
+ * @param {T} f
+ * @returns {string}
+ */
+export function viaOn(a, f) {
+  return a.apply(f);
+}
+
+/**
+ * @param {Again} a
+ * @returns {string}
+ */
+export function viaAgain(a) {
+  return a.apply((x) => `${x}3`);
+}
+
+/**
+ * @param {Plainly} a
+ * @returns {string}
+ */
+export function viaPlainly(a) {
+  return a.apply((x) => `${x}4`);
+}
+
 class Engine extends type() {
   /** @type {string} */
   #name;
@@ -40,6 +82,56 @@ class Engine extends type() {
   /** @returns {string} */
   get name() {
     return this.#name;
+  }
+}
+
+export class Applies extends type() {
+  /** @type {(f: (arg0: string) => string) => string} */
+  apply = /** @type {any} */ (undefined);
+}
+
+/** @template T */
+export class On extends type() {
+  /** @type {(f: T) => string} */
+  apply = /** @type {any} */ (undefined);
+}
+
+export class Again extends type(On) {
+  /** @type {(f: (arg0: string) => string) => string} */
+  apply = /** @type {any} */ (undefined);
+}
+
+export class Plainly extends type(On) {
+  /** @type {(f: (arg0: string) => string) => string} */
+  apply = /** @type {any} */ (undefined);
+}
+
+export class Steps extends type() {
+  /** @type {(f: (arg0: string) => string) => string} */
+  apply = /** @type {any} */ (undefined);
+}
+
+export class Both extends type(Steps, On) {
+  /** @type {string} */
+  #s;
+
+  /** @param {string} s */
+  constructor(s) {
+    super();
+    this.#s = s;
+  }
+
+  /** @returns {string} */
+  get s() {
+    return this.#s;
+  }
+
+  /**
+   * @param {(arg0: string) => string} f
+   * @returns {string}
+   */
+  apply(f) {
+    return f(this.#s);
   }
 }
 
@@ -69,3 +161,8 @@ let t$1;
   t$1 = right == null ? false : left2.eq(right);
 }
 console.log(`${half.eq(new Ratio(2, 4))} ${t$0} ${!t$1}`);
+/** @type {(arg0: string) => string} */
+const tripled = (x) => `${x}t`;
+const paired = new Both("a");
+const added = paired.apply((x) => `${x}5`);
+console.log(`paired ${viaSteps(paired)} ${viaOn(paired, tripled)} ${paired.apply(tripled)} ${added}`);

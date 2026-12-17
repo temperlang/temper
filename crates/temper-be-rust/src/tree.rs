@@ -908,10 +908,18 @@ fn function(
 ) -> String {
     let sig = signature(vis, name, params, result, indent, 2);
     let pad = pad(indent);
+    // After parameters one per line, a result too wide for the brace
+    // after it, by rustfmt's budget, less the indent, puts it on a line
+    // of its own.
+    let last = sig.rsplit('\n').next().unwrap_or(&sig);
+    let open = match sig.contains('\n') && width(last) + 2 + indent > MAX {
+        true => format!("\n{pad}{{"),
+        false => " {".to_string(),
+    };
     if body.is_empty() {
-        format!("{sig} {{}}\n")
+        format!("{sig}{open}}}\n")
     } else {
-        format!("{sig} {{\n{}{pad}}}\n", block(body, indent + 4))
+        format!("{sig}{open}\n{}{pad}}}\n", block(body, indent + 4))
     }
 }
 
