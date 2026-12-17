@@ -400,7 +400,7 @@ piped input, once the line is entered. If `temper` itself is ever stuck,
 pressing Ctrl-C again ends it. On Windows, Ctrl-Break does as Ctrl-C
 does.
 
-## Options
+## <a id="repl-options"></a>Options
 
 | Option | Meaning |
 |---|---|

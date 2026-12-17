@@ -6,6 +6,8 @@ explore Temper. Its commands and flags keep the names and short forms
 of Temper's earlier releases, so scripts written for those still work;
 what isn't available yet says so.
 
+<a id="command-table"></a>
+
 | Command | What it does |
 |---|---|
 | [`build`](#build) | Brings the libraries under the work root up to date, in every target language, under `temper.out/` (or elsewhere, with `-o DIR`) |
@@ -20,10 +22,12 @@ what isn't available yet says so.
 | [`watch`](#not-available-yet) | Like `build`, but keeps running, rebuilding (and testing, with `-t`) as files change; not available yet |
 | [`doc`](#not-available-yet) | Generates documentation for the libraries; not available yet |
 
+<!-- docs:end command-table -->
+
 > **Note:** what isn't available yet is listed in
 > [inconsistencies](../inconsistencies.md#i9-the-command-line).
 
-## Options
+## <a id="option-table"></a>Options
 
 Options have a long form and often a short one: `--workroot DIR` or
 `-w DIR`, and `--workroot=DIR` too. Every command takes `--help` (`-h`). These mean
@@ -376,7 +380,7 @@ text is kept; their `template` names are new (`UndeclaredName` where
 earlier releases say `BecauseNameUndeclared`). The tests' records are
 unchanged.
 
-## Exit codes
+## <a id="exit-code-table"></a>Exit codes
 
 | Code | Meaning |
 |---|---|
