@@ -23,7 +23,7 @@ use temper_syntax::tree::{NodeId, NodeKind};
 pub struct Incremental {
     s: Settle,
     /// Every module settled so far, each input's segment among them, in
-    /// the order they run ([`keep`]).
+    /// the order they run ([`finish_round`](Incremental::finish_round)).
     modules: Vec<SettledModule>,
     /// Where each module is in `modules`: its first, for the REPL's
     /// module, which is kept once per input, a segment each.
@@ -180,12 +180,7 @@ impl Incremental {
             tests,
             test_cases,
         };
-        self.files_settled = s.lib.files.len();
-        self.nodes_settled = s.lib.tree.len() as u32;
-        for module in modules.iter().chain([&input]) {
-            keep(&mut self.modules, &mut self.kept, module);
-        }
-        self.round_start = None;
+        self.finish_round(modules.iter().chain([&input]));
         Round {
             modules,
             input,
@@ -239,12 +234,7 @@ impl Incremental {
             .filter(|m| m.id.0 as usize >= first_new)
             .collect();
         debug_assert_eq!(new.len(), s.modules.len() - first_new, "unnamed modules");
-        for module in new {
-            keep(&mut self.modules, &mut self.kept, module);
-        }
-        s.forget_done();
-        self.files_settled = s.lib.files.len();
-        self.nodes_settled = s.lib.tree.len() as u32;
+        self.finish_round(new);
         (view, !typed)
     }
 
@@ -265,6 +255,24 @@ impl Incremental {
         #[cfg(test)]
         let budget = self.next_budget.take().unwrap_or(budget);
         s.engine.start_round(budget);
+    }
+
+    /// Ends a round that settled, the REPL's or a library's: keeps the
+    /// `settled` modules, each new one or a new segment of the REPL's
+    /// module, for later views, noting where the first of each is in
+    /// `kept`; frees the round's finished work, keeping what it settled,
+    /// so a session that grows holds no more than one round's; and counts
+    /// what it added as settled.
+    fn finish_round<'m>(&mut self, settled: impl IntoIterator<Item = &'m SettledModule>) {
+        for module in settled {
+            self.kept.entry(module.id).or_insert(self.modules.len());
+            self.modules.push(module.clone());
+        }
+        let s = &mut self.s;
+        s.forget_done();
+        self.files_settled = s.lib.files.len();
+        self.nodes_settled = s.lib.tree.len() as u32;
+        self.round_start = None;
     }
 
     /// Ends a round that stopped partway, as when settling panicked: what
@@ -351,15 +359,4 @@ impl Incremental {
         };
         f(&lent.settled)
     }
-}
-
-/// Adds a settled module to those of earlier rounds, `modules`, noting
-/// where in `kept`.
-fn keep(
-    modules: &mut Vec<SettledModule>,
-    kept: &mut HashMap<ModuleId, usize>,
-    module: &SettledModule,
-) {
-    kept.entry(module.id).or_insert(modules.len());
-    modules.push(module.clone());
 }

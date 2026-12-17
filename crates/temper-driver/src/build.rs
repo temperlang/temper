@@ -57,6 +57,7 @@ use temper_frontend::log::{LogFormat, record};
 use temper_frontend::project::{LibrarySources, library_of};
 use temper_frontend::settle::Settled;
 use temper_frontend::sources::Sources;
+use temper_frontend::stdlib::StdProgramError;
 use temper_frontend::timings;
 use temper_frontend::to_tmpl::gaps;
 use temper_tmpl::Tested;
@@ -208,12 +209,12 @@ pub fn build(
     // libraries that use it.
     let std = match programs.iter().any(|(_, p)| uses_std(p)) {
         true => match temper_frontend::stdlib::program_in(&mut cache, sources, &libraries) {
-            Ok(Ok(std)) => Some(std),
-            Err(why) => {
+            Ok(std) => Some(std),
+            Err(StdProgramError::Unreadable(why)) => {
                 problem(options.log, err, "LibraryUnreadable", &why, &[]);
                 None
             }
-            Ok(Err(why)) => {
+            Err(StdProgramError::NotYet(why)) => {
                 let text = format!("std: {why}");
                 problem(
                     options.log,

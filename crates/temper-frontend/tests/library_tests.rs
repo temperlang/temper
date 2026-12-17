@@ -912,9 +912,7 @@ fn std_program_shares_the_cache() {
         let all = find_libraries(&sources, &root, &Default::default());
         let mut cache = LibraryCache::new();
         cache.with_settled(&sources, &all[0], &all, |_| ()).unwrap();
-        let shared = stdlib::program_in(&mut cache, &sources, &all)
-            .unwrap()
-            .unwrap();
+        let shared = stdlib::program_in(&mut cache, &sources, &all).unwrap();
         alone.library.version = shared.library.version.clone();
         alone.metadata = shared.metadata.clone();
         let text = temper_tmpl::text::write;
