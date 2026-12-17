@@ -1,65 +1,65 @@
 tmpl 1 model 1 library `if-return` 0.0.0
 
-uses `temper-core`#13 0.0.0-alpha.0.0 {
-  interface Console#14 {
-    connected method log#15(message: String): Void;
+uses `temper-core` 0.0.0-alpha.0.0 {
+  interface Console {
+    connected method log(message: String): Void;
   }
-  connected fn getConsole#17(name?: String): Console#14;
+  connected fn getConsole(name?: String): Console;
 }
 
-module `if-return`#0 {
-  let ~console#16: Console#14;
+module `if-return` {
+  let ~console: Console;
 
-  fn explicit#1(b#7: Boolean): String {
-    if (b#7) {
+  fn explicit(b: Boolean): String {
+    if (b) {
       return "true";
     }
     return "false";
   }
 
-  fn halfAndHalf#2(b#8: Boolean): String {
-    if (b#8) {
+  fn halfAndHalf(b~2: Boolean): String {
+    if (b~2) {
       return "true";
     }
     return "false";
   }
 
-  fn implicit#3(b#9: Boolean): String {
-    if (b#9) {
+  fn implicit(b~3: Boolean): String {
+    if (b~3) {
       return "true";
     } else {
       return "false";
     }
   }
 
-  fn nested#4(a#10: Boolean, b#11: Boolean): String {
-    var result#12: String = "neither";
-    if (a#10) {
-      if (b#11) {
-        result#12 = "both";
+  fn nested(a: Boolean, b~4: Boolean): String {
+    var result: String = "neither";
+    if (a) {
+      if (b~4) {
+        result = "both";
       }
     } else {
-      result#12 = "not a";
+      result = "not a";
     }
-    return result#12;
+    return result;
   }
 
-  var t#5: Boolean;
+  var t: Boolean;
 
-  var f#6: Boolean;
+  var f: Boolean;
 
   init {
-    init ~console#16 = getConsole#17(omitted);
-    init t#5 = true;
-    t#5 = t#5;
-    init f#6 = %Boolean.not(t#5);
-    ~console#16.log#15(%String.cat("explicit    true  -> ", explicit#1(t#5)));
-    ~console#16.log#15(%String.cat("explicit    false -> ", explicit#1(f#6)));
-    ~console#16.log#15(%String.cat("halfAndHalf true  -> ", halfAndHalf#2(t#5)));
-    ~console#16.log#15(%String.cat("halfAndHalf false -> ", halfAndHalf#2(f#6)));
-    ~console#16.log#15(%String.cat("implicit    true  -> ", implicit#3(t#5)));
-    ~console#16.log#15(%String.cat("implicit    false -> ", implicit#3(f#6)));
-    ~console#16.log#15(%String.cat("nested      true  false -> ", nested#4(t#5, f#6)));
-    ~console#16.log#15(%String.cat("nested      false true  -> ", nested#4(f#6, t#5)));
+    init ~console = getConsole(omitted);
+    init t = true;
+    t = t;
+    init f = %Boolean.not(t);
+    ~console.log(%String.cat("explicit    true  -> ", explicit(t)));
+    ~console.log(%String.cat("explicit    false -> ", explicit(f)));
+    ~console.log(%String.cat("halfAndHalf true  -> ", halfAndHalf(t)));
+    ~console.log(%String.cat("halfAndHalf false -> ", halfAndHalf(f)));
+    ~console.log(%String.cat("implicit    true  -> ", implicit(t)));
+    ~console.log(%String.cat("implicit    false -> ", implicit(f)));
+    ~console.log(%String.cat("nested      true  false -> ", nested(t, f)));
+    ~console.log(%String.cat("nested      false true  -> ", nested(f, t)));
   }
 }

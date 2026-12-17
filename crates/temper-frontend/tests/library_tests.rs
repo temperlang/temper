@@ -681,7 +681,7 @@ fn temper_core_is_reserved() {
 fn own_checkout(dir: &str) -> String {
     let lib = concat!(env!("CARGO_MANIFEST_DIR"), "/../../lib/");
     let path = std::path::absolute(format!("{lib}{dir}")).unwrap();
-    let path = temper_frontend::project::slashed(&path.to_string_lossy());
+    let path = temper_os::path::slashed(&path.to_string_lossy());
     let mut parts: Vec<&str> = Vec::new();
     for part in path.split('/') {
         match part {

@@ -93,25 +93,25 @@ Usually, don't return type `Listed`. It's usually best to return type `List`.
       }
 
       @connected
-      public filter(predicate: fn (T): Boolean): List<T>;
+      public filter(predicate: Predicate<T>): List<T>;
 
       /**
        * Reduce to a single value, starting from the first item in this list.
        * Panic if empty.
        */
       @connected
-      public reduce(accumulate: fn (T, T): T): T {
+      public reduce(accumulate: Accumulator<T, T>): T {
         listedReduceFromIndex(this, this[0], 1, accumulate)
       }
 
       @connected
-      public join(separator: String, stringify: fn (T): String): String;
+      public join(separator: String, stringify: Mapper<T, String>): String;
 
       /**
        * Returns a sorted version of this listed. Uses stable sorting.
        */
       @connected
-      public sorted(compare: fn (T, T): Int): List<T>;
+      public sorted(compare: Comparator<T>): List<T>;
     }
 
 ## Listed extensions
@@ -122,11 +122,17 @@ can't be generic, in core as in any library. Code calls each as a
 method: the function names are core's own, which no other library can
 name.
 
+Those that call back walk the list (decided 2026-12-01, #671): they
+read item 0, 1, 2, … while the index is less than its length at that
+moment, so a callback that changes the `ListBuilder` it walks sees its
+changes as they happen, an item it adds walked and one it removes not,
+and none throws.
+
 `listedMap` (`listed.map { … }`) maps elements using [transform].
 
     @extension("map")
     @connected
-    export let listedMap<T, O>(listed: Listed<T>, transform: fn (T): O): List<O> {
+    export let listedMap<T, O>(listed: Listed<T>, transform: Mapper<T, O>): List<O> {
       let result = new ListBuilder<O>();
       for (var i = 0; i < listed.length; i += 1) {
         result.add(transform(listed[i]));
@@ -138,7 +144,7 @@ name.
 
     @extension("reduceFrom")
     @connected
-    export let listedReduceFrom<T, O>(listed: Listed<T>, initial: O, accumulate: fn (O, T): O): O {
+    export let listedReduceFrom<T, O>(listed: Listed<T>, initial: O, accumulate: Accumulator<O, T>): O {
       listedReduceFromIndex(listed, initial, 0, accumulate)
     }
 
@@ -147,7 +153,7 @@ the item at [index].
 
     @extension("reduceFromIndex")
     @connected
-    export let listedReduceFromIndex<T, O>(listed: Listed<T>, initial: O, index: Int, accumulate: fn (O, T): O): O {
+    export let listedReduceFromIndex<T, O>(listed: Listed<T>, initial: O, index: Int, accumulate: Accumulator<O, T>): O {
       var result = initial;
       for (var i = index; i < listed.length; i += 1) {
         result = accumulate(result, listed[i]);
@@ -185,10 +191,9 @@ See also `Listed` for recommendations on `List` vs `Listed` use.
       @connected
       public toListBuilder(): ListBuilder<T>;
 
-      // TODO: Move this onto Listed once iterating while the body mutates the
-      // list has settled semantics.
+      // TODO: Move this onto Listed, a walk as `listedMap` is, if wanted.
       @connected
-      public forEach(@inlineUnrealizedGoal let body: fn (T): Void): Void {
+      public forEach(@inlineUnrealizedGoal let body: Consumer<T>): Void {
         let n = length;
         var i = 0;
         while (i < n) {
@@ -250,7 +255,7 @@ values.
        * removes values.
        */
       @connected
-      public sort(compare: fn (T, T): Int): Void;
+      public sort(compare: Comparator<T>): Void;
 
       /**
        * Removes `removeCount` items starting at `index`, or until the end of the

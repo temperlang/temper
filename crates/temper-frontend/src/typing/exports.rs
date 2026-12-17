@@ -76,10 +76,12 @@ impl Settle {
         }
         let (_, ty, init) = core::let_parts(tree, node);
         match (ty, init) {
-            (_, Some(f)) if tree.kind(f) == NodeKind::Fn => {
+            // A typed `let`'s literal, as `let p: Pred = fn (x) { … }`,
+            // shows only its type.
+            (Some(ty), _) => self.check_type_expr(module, ty, errors),
+            (None, Some(f)) if tree.kind(f) == NodeKind::Fn => {
                 self.check_exported_fn(module, f, None, errors);
             }
-            (Some(ty), _) => self.check_type_expr(module, ty, errors),
             (None, Some(_)) => {
                 if let Some(&t) = self.typing.decls.get(&node) {
                     self.check_inferred(module, t, tree.span(name), errors, 0);

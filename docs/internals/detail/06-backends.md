@@ -197,9 +197,13 @@ patches that made them (other docs cite these numbers):
 | C# | 0009 | Run async steps one at a time on one thread, and hold top-level code in a turn |
 | C# | 0014 | Let host code swap the runner, block on a promise only where that can't deadlock, and resume after an await outside any turn |
 | C# | 0029 | A list builder's `splice` of its own values copies them first, where it put back what was left after removing |
+| C# | 0037 | Sorts take `Comparison<T>`, core's `Comparator` as .NET names it, where they took `Func<T, T, int>` |
 | Java | 0008 | Run async steps one at a time on one runner; add `Core.awakeUpon` and the top-level turn; make `Generator` `Iterable` |
 | Java | 0016 | Connect and send std/net requests on the common pool, never in the async step that calls `stdNetSend` |
 | Java | 0030 | A list builder's `splice` of its own values copies them first, where clearing the removed range changed them |
+| Java | 0033 | `@Nullable` where the runtime takes or keeps null (`float64Near`'s tolerances, `listSplice`'s optional arguments, `throwAssertionError`'s message, `NextIterator`'s element, `cast`'s value and result, `castToNonNull`'s value; its result is `@NonNull`), so NullAway passes on it |
+| Java | 0035 | `@LateInit`, for fields the compiler sets after construction; type parameters take nullable types (`<E extends @Nullable Object>`, but maps' keys), so NullAway's JSpecify mode passes on the runtime and its callers |
+| Java | 0036 | std regex's `regexCompiledReplace` takes std's `Replacer` interface, where it took `Function<Match, String>` |
 | JS | 0001 | Fix the JSDoc types of eight helpers, so strict `tsc` takes generated calls without casts |
 | JS | 0002 | Fix `listBuilderSplice`'s JSDoc types, likewise |
 | JS | 0004 | Make `breakPromise`'s reason optional in its JSDoc |
@@ -486,6 +490,7 @@ tests: [`temper-be-testkit`](../../../crates/temper-be-testkit/src/lib.rs).
 | Test | What it pins | Where |
 |---|---|---|
 | Goldens | Each covered functional test's and shared program's output, file by file, in `tests/goldens/` (93 for C++ to 404 for C#); `UPDATE_SNAPSHOTS=1` rewrites them for review | each crate's `tests/functional.rs` |
+| Source maps | JavaScript's maps, on every case: none empty; each mapping lands on matching source, in bounds and in order; every statement (compiler-made too) and declaration written starts one, each declaration's name has a named one, and a block's statements are written in their order; two maps are goldens, as examples | `temper-be-js`'s `tests/functional.rs`, `source_maps` |
 | Runs | The output runs with the language's own tools against its runtime and logs what Kotlin's backend is expected to log; tests run as tests compare their failures with `expectedFailures` | each crate's `tests/functional.rs` |
 | Strict checkers | The checkers in [the table above](#per-backend-choices), on every case; ill-typed programs' output is skipped, as Kotlin's | each crate's `tests/functional.rs` |
 | Strict at `-O2` | C++'s every generated file compiled at `-O2` with `STRICT` by g++ 12 and 14 (14 at `-O3` too), and in CI by clang++ too ([policy](#cs-warning-policy)) | `temper-be-cpp`'s `tests/functional.rs`, `strict` |
@@ -493,7 +498,6 @@ tests: [`temper-be-testkit`](../../../crates/temper-be-testkit/src/lib.rs).
 | Tables | Every operator spelled; every connection keyed by a real connected declaration | each crate's `tests/tables.rs` |
 | Host code | A library's own connected functions and classes, with host files, as is and under `--no-connected` | each crate's `tests/host/` and `CONNECTED` cases |
 | Against the interpreter | The shared programs log on the interpreter what each backend must log | [`programs_log_as_the_interpreter_does`](../../../crates/temper-be-testkit/tests/programs.rs) |
-| Kotlin's layout | `temper build`'s `temper.out` matches Kotlin's: every path, each runtime's files, package names and versions, with differences listed and justified | [`temper_out_is_kotlins`](../../../crates/tempest/tests/kotlin_layout.rs) |
 | Real libraries | Hrefine, Chromarite, Ordable, Kelpto, and Wherewith pass their tests on all seven locally; in CI, Chromarite and Ordable on C#, Java, JS, Lua, and Python | CI's `temper test -b` steps |
 
 A missing tool skips its test with a message, unless
@@ -508,6 +512,14 @@ runs of the real libraries: then a warning in std, a library, or its
 tests fails them, as in the backends' own tests (the C# runtime's
 nullable warnings, Kotlin's, aside). All five libraries compile
 without one (2026-11-10).
+
+With `TEMPER_JAVA_NULL_CHECKS=1`, `-b java` also runs NullAway's null
+checks in each javac, the runtime's too (`tools::nullaway_jars`; [Java
+nullness](../../contributing/README.md#java-nullness)), failing without
+its jars in Maven's local repository or javac 21.0.8 or later. Without
+it, users' builds run no checker, as on other backends; the backend's
+own tests run NullAway wherever it can, and CI requires it. The six
+libraries pass it (2026-12-03).
 
 Every command a backend's tools start goes through `temper_tmpl::tools`'s
 `output` and `program` ([`children.rs`](../../../crates/temper-tmpl/src/children.rs)):

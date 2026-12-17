@@ -1,6 +1,5 @@
-//! Prints the trees `temper_syntax::ast::build` makes from parse trees, in
-//! the format of `compat/oracle/AstTree.java`, for comparison with Kotlin
-//! Temper.
+//! Prints the trees `temper_syntax::ast::build` makes from parse trees, as
+//! lines (`print::write_ast_lines`).
 //!
 //!     ast-tree [--pretty] [--module | --docs] FILE...
 //!     ast-tree [--module | --docs] --bench ROUNDS FILE...
@@ -86,7 +85,7 @@ fn main() -> ExitCode {
                 lines.push('\n');
                 let ast = build_any(&parse(text, kind_of(path)), genre);
                 if pretty {
-                    write_ast(&ast, 100, &mut lines);
+                    write_ast(&ast, text, 100, &mut lines);
                 } else {
                     write_ast_lines(&ast, &mut lines);
                 }

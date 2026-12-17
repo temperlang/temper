@@ -13,7 +13,8 @@
 //! shared programs (`crates/temper-be-testkit/programs/`), which cover
 //! operators, jumps, module state, string order, nullables, and classes beyond
 //! those tests, and on programs of C++'s own: names C++ takes
-//! ([`HIDING`]), a nullable result discarded ([`DISCARDED`]),
+//! ([`HIDING`]), a nullable result discarded ([`DISCARDED`]), writes
+//! to module state under one lock ([`LOCK_RUNS`]),
 //! `Float64.toString` across its range ([`FLOAT_FORMAT`]), and objects
 //! a call frees while it runs ([`LIFETIMES`]).
 //!
@@ -89,6 +90,9 @@
 //! - `nullable_value_of_temporary`: `host/nullable_value.cpp` keeps the
 //!   runtime's `value_of` of a temporary `Nullable` by reference, under
 //!   AddressSanitizer.
+//! - `host_walks`: `host/walks.cpp` walks a map builder that its
+//!   callback grows, and a string whose variable its callback
+//!   reassigns, under the sanitizers.
 
 use std::fmt::Write;
 use std::path::{Path, PathBuf};
@@ -125,6 +129,16 @@ const HIDING: &str = "# Hiding
     let xs = [\"x\"];
     let ys = [\"y\"];
     console.log(\"${quoted(std)} ${swap(xs, ys)} ${move(xs)}\");
+";
+
+/// A write to module state, then a local whose initializer calls: the
+/// write takes the lock alone, once, and the call runs outside it.
+const LOCK_RUNS: &str = "# Lock runs
+
+    var count = 0;
+    let g(): Int { count }
+    export let f(): Int { count = count + 1; let x = g(); x }
+    console.log(f().toString());
 ";
 
 /// A nullable result discarded where tmpl knows it isn't null (Wherewith's
@@ -193,15 +207,6 @@ const NULLABLE_TYPE_ARGS: &str = "# Nullable type arguments
     console.log(\"${half.key} ${half.value == null} ${halfMade.value == null} ${halfInt.value ?? -1}\");
 ";
 
-/// Objects that a call frees while it runs, which C++ must keep alive:
-/// a method's object that only a field held, which the method replaces;
-/// arguments read from a field the callee replaces, which Kotlin's C++
-/// passes as references to the field (`this_->replace(this_->box)` logs
-/// `new`, not `old`); calls chained on objects nothing else holds; and
-/// the same for nullables: a nullable field passed to a method that
-/// replaces it, a nullable string field read then replaced, and a
-/// nullable object a call returns, used after `??` and a null check.
-/// ASan checks it with the rest.
 /// std's `BitVector` past its end, as its Temper body has it: `get`
 /// gives false, and `set` grows it for a true bit (the runtime bubbled,
 /// as Kotlin's does, failing the regex engine's `ctype`).
@@ -215,6 +220,17 @@ const BIT_VECTOR: &str = "# Bit vector
     console.log(\"${before} ${v.get(9)} ${v.get(8)} ${v.get(100)}\");
 ";
 
+/// Objects that a call frees while it runs, which C++ must keep alive:
+/// a method's object that only a field held, which the method replaces;
+/// arguments read from a field the callee replaces, which Kotlin's C++
+/// passes as references to the field (`this_->replace(this_->box)` logs
+/// `new`, not `old`); calls chained on objects nothing else holds; the
+/// same for nullables: a nullable field passed to a method that
+/// replaces it, a nullable string field read then replaced, and a
+/// nullable object a call returns, used after `??` and a null check;
+/// and a regex's replacement of a module's `var` that its callback
+/// reassigns (the runtime once read the new string at the old one's
+/// offsets, past its end). ASan checks it with the rest.
 const LIFETIMES: &str = "# Lifetimes
 
     class Item(public name: String) {
@@ -297,6 +313,17 @@ const LIFETIMES: &str = "# Lifetimes
     let second = made()[1];
     console.log(second);
     console.log(made().length.toString());
+    let joined(n: Int): String {
+      let b = new ListBuilder<String>();
+      for (var i = 0; i < n; i += 1) { b.add(\"w${i}\"); }
+      b.join(\",\") { (s: String): String => s }
+    }
+    var text = joined(20);
+    let replaced = /w/.replace(text) { (m): String =>
+      text = joined(1);
+      \"W\"
+    };
+    console.log(\"${replaced} ${text}\");
 ";
 
 /// Building tests: plain, with the tests defined.
@@ -412,6 +439,12 @@ fn cases() -> Vec<Case> {
         vec!["ok 3".into()],
     ));
     cases.push(Case::inline(
+        "lock-runs",
+        "lock-runs.temper.md",
+        LOCK_RUNS,
+        vec!["1".into()],
+    ));
+    cases.push(Case::inline(
         "float-format",
         "float-format.temper.md",
         FLOAT_FORMAT,
@@ -442,8 +475,25 @@ fn cases() -> Vec<Case> {
         "lifetimes.temper.md",
         LIFETIMES,
         [
-            "old", "new", "newer", "newer", "other", "chained", "slotted", "none", "first",
-            "after", "temp", "fallback", "temp", "kept", "fresh", "replaced", "list", "2",
+            "old",
+            "new",
+            "newer",
+            "newer",
+            "other",
+            "chained",
+            "slotted",
+            "none",
+            "first",
+            "after",
+            "temp",
+            "fallback",
+            "temp",
+            "kept",
+            "fresh",
+            "replaced",
+            "list",
+            "2",
+            "W0,W1,W2,W3,W4,W5,W6,W7,W8,W9,W10,W11,W12,W13,W14,W15,W16,W17,W18,W19 w0",
         ]
         .map(String::from)
         .to_vec(),
@@ -1251,7 +1301,7 @@ const FIRST_USE: &[FirstUse] = &[
             ("modules::twice(2)", "hello, helpers from deep\n4"),
             (
                 "modules::sum(3)",
-                "hello, modules from deep\nsum 17\nshare 3 42\nown, state 1 engine 4 parts 5\ncalls 0\ncalls now 3\ntrue true true\n17",
+                "hello, modules from deep\nsum 17\nshare 3 42\nown, state 1 engine 4 parts 5\ncalls 0\ncalls now 3\nruled 7\ntrue true true\n17",
             ),
         ],
     },
@@ -1974,6 +2024,7 @@ fn co_await_interop() {
                 [
                     "co_await 2",
                     "range-for 0,1,2",
+                    "passing 2",
                     "failed step",
                     "then done 1",
                     "fibonacci 0,1,1,2,3,5,8,13",
@@ -1995,14 +2046,18 @@ fn co_await_interop() {
 
 /// A static's accessor and an instance method of its name don't clash:
 /// the method takes another name (`unit2()`), as the naming pass gives
-/// it, so the class compiles.
+/// it, so the class compiles. The frontend rejects such a class
+/// (`StaticAndInstanceMember`), but the build goes on past that.
 #[test]
 fn static_accessor_and_method_of_its_name() {
     kit::with_stack(|| {
         let text = "    export class Rect {\n      public static unit = 1;\n      \
                     public unit(): Int { 2 }\n    }\n"
             .to_string();
-        let case = Case::inline("clash", "clash.temper.md", text, Vec::new());
+        let case = Case {
+            allowed_errors: vec!["StaticAndInstanceMember".into()],
+            ..Case::inline("clash", "clash.temper.md", text, Vec::new())
+        };
         let files = generate(&case);
         let header = (files.iter())
             .find(|f| f.path.ends_with("init.hpp"))
@@ -2076,6 +2131,43 @@ fn list_builder_self() {
     // its items 1 and 2 replaced by the whole list as it was.
     let expected = vec!["1 1 1 2 1 2 2 1 2 1 2 2 1 2 ".to_string()];
     run(&mut failures, "list builder (debug)", &exe, &[], &expected);
+    kit::assert_none(&failures);
+}
+
+/// `tests/host/walks.cpp`: the runtime's map walks given a builder whose
+/// callback adds keys, and its string walk given a variable that the
+/// callback reassigns, which Temper code can't do but host code can,
+/// under AddressSanitizer and UndefinedBehaviorSanitizer.
+#[test]
+fn host_walks() {
+    let Some((gxx, _)) = find_gxx() else {
+        kit::missing("no g++ (on PATH, or named by CXX)");
+        return;
+    };
+    let out = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join("be-cpp-walks");
+    fs::create_dir_all(&out).unwrap();
+    let exe = out.join("walks");
+    let mut command = Command::new(&gxx);
+    command
+        .args(STRICT)
+        .args(ASAN.flags())
+        .arg("-isystem")
+        .arg(runtime_dir())
+        .arg(PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/host/walks.cpp"))
+        .arg("-o")
+        .arg(&exe);
+    check("g++, host/walks.cpp", command);
+    let mut failures = Vec::new();
+    // Keys 0 to 39 walked as added, their values' sum and the keys'
+    // lengths', then 80 keys; and all 100 of the string's code points.
+    let expected = vec!["map 1290 80 80".to_string(), "string 100 bb".to_string()];
+    run(
+        &mut failures,
+        "host walks (asan, ubsan)",
+        &exe,
+        &[],
+        &expected,
+    );
     kit::assert_none(&failures);
 }
 

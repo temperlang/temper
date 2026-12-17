@@ -1,5 +1,6 @@
 using System.Globalization;
 using TemperLang.Core;
+using Step = System.Func<int, int>;
 
 namespace Testing;
 
@@ -10,9 +11,15 @@ public static class TestingGlobal
         return n * 2;
     }
 
+    /// <param name="f"><c>int Step(int n)</c></param>
+    internal static int Stepped(Step f, int n)
+    {
+        return f(n);
+    }
+
     static TestingGlobal()
     {
         ILoggingConsole console = Support.Logging.LoggingConsoleFactory.CreateConsole("Testing");
-        console.Log("init " + Twice(1).ToString(CultureInfo.InvariantCulture));
+        console.Log("init " + Stepped(Twice, 1).ToString(CultureInfo.InvariantCulture));
     }
 }

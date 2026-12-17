@@ -1,5 +1,9 @@
 # Differences from Kotlin Temper
 
+> **Frozen.** Don't add to this file. Anything worth keeping belongs in
+> `docs/` (or in code comments); this file's useful parts will be merged
+> there and the file deleted.
+
 Part of the [rewrite plan](README.md). Where tempest deliberately differs
 from Kotlin Temper as it is today, and the bugs we know of in Kotlin
 Temper, with what tempest does about each. Details live in the linked
@@ -174,19 +178,89 @@ Language and frontend:
 - **Named `@fun` interfaces are nominal** (decided 2026-10-29, done;
   [typing.md](typing.md), "Fun interfaces"): a `Pred` isn't a `Check`,
   even where their `apply`s' signatures match, and the error suggests
-  the adapter: "A Pred isn't a Check; to adapt it, wrap it: `fn (y) {
-  p(y) }`". Kotlin accepts it, as it compares them as function types.
-  Function literals and references to declared functions and methods
-  take the interface wanted, so no adapter is needed there; bare
-  function types stay structural. A function literal that initializes a
-  `let` without a type is an error too ("f needs a declared type, such
-  as a @fun interface, …"), which Kotlin accepts. And Kotlin's
-  documented rules for declaring one (only `AnyValue` as a supertype,
-  one `apply`, no other members, no `@json`, no `is` or `as`) are
-  checked, where Kotlin checks none but `apply`'s type parameters.
+  the conversion: "A Pred isn't a Check; to convert it, write
+  `Check(p)`". Kotlin accepts it, as it compares them as function types,
+  and rejects calling an interface's name; `new Check(p)` is Kotlin's
+  "Cannot instantiate abstract type Check" with that fix. Function
+  literals and references to declared functions and methods take the
+  interface wanted, so no conversion is needed there. Bare function
+  types, `fn (Int): Boolean` as a type, are gone (F1, 2026-12-02): each
+  is an error ("`fn (Int): Boolean` isn't a type; use a @fun
+  interface"), where Kotlin accepts them; messages show the compiler's
+  function types in words. A reference to a generic function takes its
+  type arguments from the interface wanted (F5), `id<String>` for a
+  `Mapper<String, String>`, where Kotlin leaves them unsolved. A function fits only soundly (2026-12-02): `fn
+  (String): Boolean` isn't a `fn (AnyValue): Boolean`, which Kotlin
+  accepts as an `AnyValue` may hold a `String`. A function literal that
+  initializes an untyped `var`, or a reference that initializes an
+  untyped `let` or `var`, is an error too ("f needs a declared @fun
+  interface type, …"), which Kotlin accepts; an untyped `let`
+  of a literal declares a function, as in Kotlin. Kotlin's documented rules for declaring one (only an
+  interface, only `AnyValue` as a supertype, one `apply`, no other
+  members, no `@json`, no `is` or `as`) are checked, where Kotlin checks
+  none but `apply`'s type parameters, and nothing may extend one
+  (2026-12-02), which Kotlin allows. Ours too (2026-12-04): `apply` has
+  no body and no optional parameters, its signature never names the interface
+  itself, and a `@fun` value's only member is `apply`, `p.apply(x)`
+  being `p(x)`, so `p.apply` uncalled, `p.toString()`, and `p == q` are
+  errors. Core declares `@fun` interfaces
+  for its callbacks' roles (`Mapper`, `Predicate`, and six more), which
+  Kotlin's core doesn't have, so a library naming them builds only with
+  tempest.
   Test: settle/types.cases, "named @fun interfaces are nominal", "@fun
-  interfaces keep Kotlin Temper's rules for them", and "a function
-  literal needs a type wanted".
+  interfaces keep Kotlin Temper's rules for them", "only an interface
+  may be @fun", "nothing extends a @fun interface", "a function literal
+  needs a type wanted", "a function reference needs a type wanted", "a
+  @fun interface's name converts a function value to it", "@fun
+  interfaces are invariant, and their names convert between their
+  instances", "a function fits a @fun interface only soundly", "core's
+  role names are @fun interfaces", "apply has no optional parameters",
+  "a @fun interface's signature never reaches itself", "p.apply(x) is
+  p(x)", and "a @fun value has no other members"; core_capabilities.rs.
+- **`@fun` interfaces' names reach Java, and C#'s docs** (F10,
+  2026-12-03): a `@fun` interface is a `@FunctionalInterface` Java
+  interface of its name, its method `apply` with the parameters' names;
+  core's role names are the JDK's of the same meaning (`Function`,
+  `Predicate`, `java.util.Comparator`, …). Kotlin's Java picks a
+  `java.util.function` interface by its signature's kinds or synthesizes
+  one (`StringStringStringProcedure`), so host code sees no names. Java
+  adapts a value passed to core's helpers, which take interfaces by
+  kind, by a method reference (`keep::test`). C# keeps Kotlin's `Func`
+  and `Action`, as .NET's design guidelines advise, but core's
+  `Comparator` is `Comparison<T>`, which .NET's sorts take, and what
+  takes a `@fun` interface has an XML doc `<param>` (or a property's
+  `<value>`) naming it and its shape, where Kotlin's C# writes no docs.
+  Test: programs/functions.temper.md ("core's role names as
+  parameters' types", a `Comparator` converted both ways) and
+  async-turns.temper.md (`Tick`, `passing`); tests/host/Interop.java
+  and Interop.cs pass a library's interface and a core role name from
+  host code.
+- **`@fun` interfaces' names reach structural hosts as aliases** (F10,
+  2026-12-03): JS declares a JSDoc `@callback` per interface, with its
+  parameters' names, which its public module `@typedef`s again and
+  other modules and libraries name as `import("…").Tick`; Python a
+  `TypeAlias` of its `Callable` (where a generic alias would take its
+  type arguments in order); Rust a `type` alias of its `Arc<dyn Fn…>`
+  (where it names every type parameter, as a Rust alias must); and C++
+  a `using` alias of its `std::function`, where it declared an unused
+  struct with a pure virtual `apply`. Kotlin's write the function type
+  inline everywhere, so host code sees no names. Core's role names stay
+  inline, as their hosts have no declarations of them. Lua's
+  `@alias` (chunk 3) is the same, now generic too and named across
+  modules and libraries, and no longer `require`d, as it has no value.
+  Test: programs/functions.temper.md, modules.temper.md and
+  imports-library.temper.md (`Rule` from another module and library);
+  each backend's host interop names `Tick` (Python's checked by mypy
+  and pyright, Rust's compiled).
+- **References and conversions that only fit get adapters**
+  (2026-12-03): `let widened: IntOp = orZero` for `orZero(n: Int?)`, or
+  `MaybeInt(op)` for an `IntOp`, becomes a literal of the wanted
+  signature that calls the function (or the value, kept in a local
+  first), widening what it passes and gives back, so hosts without
+  variance (C#, Rust, C++) compile it. Kotlin passes the function as it
+  is, leaving each host's own conversion rules to decide.
+  Test: to_tmpl.rs, `fun_interface_conversions`; programs/functions.temper.md
+  ("adapted") on every backend.
 - **Fields first** (decided by the Temper team 2026-11-02, done;
   [typing.md](typing.md), "Fields first"): a constructor, and the field
   initializers before it, may use `this` only to set fields and read
@@ -228,7 +302,7 @@ Language and frontend:
 - **One type representation** (`types.rs`), where Kotlin has `type/` and
   `type2/` bridged by `hackMapOldStyleToNew`. Done.
 - **Core's generic interface methods** (`Listed.map<O>`, `reduceFrom<O>`,
-  `reduceFromIndex<O>`, `Mapped.toListWith<T>`, `toListBuilderWith<T>`)
+  `reduceFromIndex<O>`, `Map.toListWith<T>`, `toListBuilderWith<T>`)
   are `@extension` functions in tempest's core (`listedMap`,
   `listedReduceFrom`, `listedReduceFromIndex`, `mappedToListWith`,
   `mappedToListBuilderWith`), so core needs no exemption from
@@ -296,7 +370,10 @@ Language and frontend:
   ([milestone-3.md](history/milestone-3.md), "Top-level order").
 - **NFKC for every non-ASCII word.** Kotlin checks only words with a code
   point past Latin-1, so `ªb` and `ab` are different names. Tempest
-  matches for now ("Lexer and parser", below, "NFKC, as Kotlin").
+  checks them all, so `ªb`, `µs` (micro sign) and `ºx` are errors, as
+  `ﬁx` is. Done 2026-12-07 ("Lexer and parser", below, "NFKC").
+  Test: temper-syntax/tests/edge-cases.cases, "words not in NFKC are
+  errors, Latin-1 ones too".
 - **Types that may bubble written as in Temper's syntax,** `Int32
   throws Bubble`, in every message. Kotlin writes its internal types,
   `Result<Int32, Bubble>` in operators' and overrides' signatures and
@@ -491,7 +568,8 @@ so Python and Lua skip 32-bit wrapping helpers ([typing.md](typing.md),
 - **A trailing block placed past a skipped optional parameter** crashes
   Kotlin's typer (a `NullPointerException` in `Typer.typeCallByParts2`,
   on the null put in for the skipped parameter): `h(1) { … }`, for `let
-  h(n: Int, s: String = "d", g: (fn (): Void)? = null)`, a method's
+  h(n: Int, s: String = "d", g: Done? = null)`, for `@fun interface
+  Done(): Void`, a method's
   too. Tempest passes the block as `g`, and `s` takes its default
   ([typing.md](typing.md), "Function literals and target typing";
   `tests/settle/run.cases`).
@@ -555,8 +633,8 @@ so Python and Lua skip 32-bit wrapping helpers ([typing.md](typing.md),
 - **Type checks depend on constant folding:** `take(maybe(1))` is
   accepted, `take(maybe(y))` isn't. Tempest matches, reporting no more
   than Kotlin (`may_fold`; [milestone-4.md](history/milestone-4.md), flow facts).
-- **A nullable function folded to null,** `let g: fn (Int): Boolean =
-  h` for `let h: (fn (Int): Boolean)? = null`, is reported with internal
+- **A nullable function folded to null,** `let g: Predicate<Int> = h`
+  for `let h: Predicate<Int>? = null`, is reported with internal
   names: "Expected subtype of Fn__1006<Int32, Boolean>, but got
   Fn__1006<Int32, Boolean>?". Tempest doesn't report it yet, as for any
   nullable name Kotlin might fold ([milestone-4.md](history/milestone-4.md),
@@ -810,7 +888,7 @@ so Python and Lua skip 32-bit wrapping helpers ([typing.md](typing.md),
 - **Function literals' errors** ([typing.md](typing.md), "Function
   literals and target typing"): a block's result that isn't `Void`
   where `Void` is wanted is reported for users' functions and
-  `Mapped.forEach`, but not for builtin methods with an
+  `Map.forEach`, but not for builtin methods with an
   `@inlineUnrealizedGoal` parameter, as `Listed.forEach`, nor users'
   methods with one; tempest reports none of them yet. A null, `Void`, or
   `panic()` result where an `Int` is wanted is "but got Never<Empty>?",
@@ -818,11 +896,11 @@ so Python and Lua skip 32-bit wrapping helpers ([typing.md](typing.md),
   "but got Top", so tempest doesn't report those yet. Some say "No type
   for expr" instead of what's wrong, as a literal whose declared result
   isn't the one wanted where that's a `String` or nullable (`chk5(true) {
-  (x): Int => 1 }`, for `chk5(c: Boolean, m: fn (Int): String)`), a list
-  literal result that doesn't fit, or `wiI { x => "" }`, for `wiI(m: fn
-  (Int): Int): Int { 1 }`; tempest says what's wrong. And valid code
+  (x): Int => 1 }`, for `chk5(c: Boolean, m: Mapper<Int, String>)`), a
+  list literal result that doesn't fit, or `wiI { x => "" }`, for
+  `wiI(m: Mapper<Int, Int>): Int { 1 }`; tempest says what's wrong. And valid code
   fails: `opts(fn (x: Int): Int { x }) { x => x.length }`, for `opts(f:
-  fn (Int): Int, g: fn (String): String)`, is "No type for expr" and "No
+  Mapper<Int, Int>, g: Mapper<String, String>)`, is "No type for expr" and "No
   type for subject of .length"; tempest accepts it. A `return panic()`
   in a literal is "but got Top", and `return null` "but got
   Never<Empty>?"; tempest accepts the first and says "but got Int32?"
@@ -954,7 +1032,7 @@ so Python and Lua skip 32-bit wrapping helpers ([typing.md](typing.md),
   only those the receiver's
   parameter's type doesn't name, as a method's own:
   `[3].firstThrough<String> { … }` for `listFirstThrough<T, O>(ls:
-  List<T>, f: fn (T): O): O`. Core's generic list and map methods are
+  List<T>, f: Mapper<T, O>): O`. Core's generic list and map methods are
   such extensions (above, "Core's generic interface methods").
   Test: programs/functions (`firstThrough<String>`, `firstOr<Int>`), on
   every backend.
@@ -1200,22 +1278,27 @@ so Python and Lua skip 32-bit wrapping helpers ([typing.md](typing.md),
   given; Java, C#, and Lua splice in the builder as the removal left
   it, and Lua's `addAll(self, at)` inserts values already moved.
   Here, `addAll` and `splice` add the builder's values as they were
-  before the call, as Python's do; Rust's and C++'s callbacks walk a
-  snapshot, as the interpreter does (Rust's `MapBuilder.forEach` still
-  stops where the map shrinks, safely); JS's `filter` copies a
+  before the call, as Python's do; JS's `filter` copies a
   builder. A `sort` whose comparison adds or removes values panics on
   every backend (decided 2026-11-19), where Kotlin's interpreter, C#,
   JS, and Lua drop or keep what it added, and Java and Python throw
   exceptions that `orelse` catches. Every backend sorts a copy, so a
   comparison that changes the builder but not its length, as by setting
   an item, has its change replaced by the sorted copy (2026-11-23; Python
-  failed with an `IndexError`, and Java and Lua kept the change). Which
-  values other callbacks see when they change what they walk is open
-  ([#671](https://github.com/temperlang/temper/issues/671)): the
-  interpreter, Rust, and C++ walk a snapshot, Python and Java the live
-  builder, and C# and Java throw their own exceptions for some.
+  failed with an `IndexError`, and Java and Lua kept the change).
+  Walks (2026-12-01, [#671](https://github.com/temperlang/temper/issues/671),
+  [typing.md](typing.md), "Walks"): every list walk reads item 0, 1,
+  2, … while the index is less than the length at that moment, on
+  every backend and the interpreter, so a callback's changes are seen
+  as they happen and none throws, where Kotlin's backends walked a
+  snapshot, the live builder, or a cached length, and C#'s and Java's
+  threw their own exceptions. Map walks (`forEach`, `toListWith`,
+  `toListBuilderWith`) are a `Map`'s alone: walking a `MapBuilder` or
+  a `Mapped` is a compile error saying to walk its `toList()` or
+  `toMap()`, where Kotlin's core puts them on `Mapped`.
   Test: programs/callback-changes, which C++ runs under
-  AddressSanitizer.
+  AddressSanitizer; settle/builtins.cases, "map walks are a Map's
+  alone"; Java's `foreign_list_walks`.
 - **temper-regex-parser drops the code before a trailing dash** in a set:
   `/[a-]/` parses as `[-]`. Tempest keeps both (`regex.rs`).
   Test: temper-frontend/src/regex.rs, `parses_the_dialect`.
@@ -1235,12 +1318,14 @@ crashes on several malformed inputs (`Parse.kt`, `StringFixer`,
 `buildTaggedRange`, `Lift.kt`), stack overflow at about 300 nested calls,
 exponential time on nesting, odd spans from `Tree.replace`, an unclosed
 fence at the end of a file losing its last line, and `"\` splitting a
-surrogate pair. It copies, until the comparisons with Kotlin end, two
-that affect only broken input: close brackets that can't look past
-others, and semicolon insertion counting a `{` twice.
+surrogate pair. Since the comparisons with Kotlin ended, it also fixes
+two it had copied, which affect only broken input: close brackets that
+can't look past others, and semicolon insertion counting a `{` twice.
 Test: the crashes in temper-syntax/tests/parse/edge-cases.cases and
 ast/edge-cases.cases ("… which crashes Kotlin"), checked again under
-edits by `mutated_inputs_keep_parser_properties`; the stack overflow and
+edits by `mutated_inputs_keep_parser_properties`; the two once copied
+in temper-syntax/tests/parse/edge-cases.cases ("… where Kotlin takes it
+as an operand", "… which Kotlin counts twice"); the stack overflow and
 exponential time in parse.rs, `deep_and_nested_inputs_parse`; the
 unclosed fence and `"\` in temper-syntax/tests/edge-cases.cases.
 
@@ -1253,8 +1338,7 @@ the compact form, and the spaced one had no meaning, `nym` being
 reserved. Only `nym` itself joins: Kotlin joins any word starting with
 `nym` (`` nymph`x` `` became the word `` nymph`x` ``, not a tagged
 string). Recommended for Kotlin (`Lexer.kt`, the `quotedNamePrefix`
-check), or dropped once we no longer compare. The `quoted-name`
-deviation in `compat/deviations.py`.
+check).
 Test: temper-syntax/tests/edge-cases.cases, "nym quotes a name after
 spaces too…" and "nym and identifiers…"; ast/edge-cases.cases, "a quoted
 name after spaces is the compact one"; fmt/rules.cases, "a quoted name
@@ -1274,8 +1358,8 @@ Kotlin's lexer wording "Close bracket matches no open bracket", or
 "Expected `>` to close `<`, or did you mean `a < b`?", so code Kotlin
 rejects still fails, but later declarations parse and type-check. A `<`
 open at the end of input stays an angle, as in Kotlin. Balanced input
-parses exactly as before (check_parse.py and check_ast.py match);
-fuzzed inputs that recover are the `brackets` deviation. Kotlin also
+parses exactly as before (it matched Kotlin's parser and grammar step
+when we still compared them). Kotlin also
 reports "Close bracket matches no open bracket" for a `{` left open at
 the end; tempest says which `}` is missing instead. Recommended for
 Kotlin's parser too.
@@ -1303,8 +1387,8 @@ top-level error later `let`s are now declared but not initialized, as
 later statements were already left out. Not after `a<b, c>` (`or(a< 2, a > 0)`), where `<` and `>`
 were likely comparisons, nor in a `let`'s name or a formal's
 (`let f(x Int)` still loses `f`, as in Kotlin). Correct input parses
-exactly as before (check_ast.py: the only new differences are 81 stage
-test dumps under `expect/`, the `missing-operator` deviation).
+exactly as before (compared with Kotlin's grammar step then, the only
+new differences were 81 stage test dumps under `expect/`).
 Recommended for Kotlin's grammar too.
 Test: temper-frontend/tests/settle.rs,
 `missing_operator_keeps_the_statement`; temper-syntax
@@ -1315,28 +1399,24 @@ backend.
 
 #### Deliberate deviations in the lexer and parser
 
-Each has cases in temper-syntax's `tests/*.cases` or `tests/parse/*.cases`,
-and is listed in `compat/deviations.py`, which the comparison scripts use
-to report those inputs as expected.
+Each has cases in temper-syntax's `tests/*.cases` or `tests/parse/*.cases`.
+Scripts compared our lexer, parser, and grammar step with Kotlin's, each
+of these excused, until Kotlin Temper was replaced (dropped 2026-12-07).
 
 - **Code in markdown block quotes is prose,** like an `inert` block.
   Kotlin counted it as code only because commonmark visits code blocks at
   any depth, and it couldn't work past one line, since the `>` markers on
   later lines lex as operators. Nothing uses it. Code in list items stays
   code. Kotlin agrees since #632: with its CLI built from main (0db80cc8),
-  the three cases that showed it (`edge-cases.cases`) match in
-  `check_lex.py`, `check_parse.py`, and `check_ast.py`, so they're no
-  longer listed (2026-10-31); `deviations.py` still excuses fuzzed
-  inputs whose differences start in a block quote, until a fuzz run
-  shows Kotlin agrees there too.
+  the three cases that showed it (`edge-cases.cases`) matched Kotlin's
+  lexer, parser, and grammar step (2026-10-31).
 - **Fenced code that its list item or block quote ends** (with no
   closing fence) runs to the end of its last line, as unclosed code at the
   end of the file does. Kotlin takes that last line as the closing fence,
   so it was silently skipped, and an empty such fence gave an end before
   its start, which made the rest of the file prose and lost the next code
   block. Kotlin did the same for a lone opening fence line at the end of
-  the file. `deviations.py` excuses fuzzed inputs whose differences start
-  at or after a fence in a container, as `unclosed-fence`.
+  the file.
 - **Multi-quoted strings** (`tests/parse/multi-quoted.cases`):
   - Blocks a scriptlet line leaves open are kept per string, and come back
     in order at the next scriptlet line. Kotlin reverses them, and its stash
@@ -1369,20 +1449,23 @@ to report those inputs as expected.
   closers inserted, unmatched ones dropped, and a `<` left open before a
   close bracket, `;`, or `{` read as less-than, each with an error
   ([kotlin-differences.md](kotlin-differences.md), "Bracket recovery").
-  Balanced input is untouched; `deviations.py` excuses inputs whose
-  output shows recovery (`B` lines, or its diagnostics), as `brackets`.
+  Balanced input is untouched.
 - **Operands with no operator between them keep their statement**
   (`operand`): the first operand is kept and the rest are one
-  `MissingOperator` error ("Missing operators", above). `deviations.py`
-  excuses inputs whose output shows one where Kotlin's has an error, as
-  `missing-operator`.
+  `MissingOperator` error ("Missing operators", above).
+- **A `:` right after `fn (…)` is its return type** (`fn-colon`), after
+  an operator too: `m ?? fn (x: Int): R { … }` is `m ?? (fn (x: Int): R
+  { … })`. Kotlin, by precedence, makes it `(m ?? fn (x: Int)): R { … }`,
+  a call of the operation with a block, which reads `fn (x: Int)` as a
+  bare function type, so the literal had to be parenthesized. Only a
+  `:` after `fn (…)` or `fn<T> (…)` changes (test:
+  parse/edge-cases.cases, "a `:` right after `fn (...)`";
+  settle/types.cases, "a function literal after an operator").
 - **`;;` is two `;` tokens** (decided by Tom 2026-11-28). Kotlin lexes a
   run of `;` as one token, kept for the `;;` block lambda separator that
   Temper 0.6.0 replaced with `=>`; `for (init;; incr)` was a grammar
   alternative only because of it. We lex `;;;` (before module metadata)
-  and otherwise single `;`, so `;;;;` is `;;;` then `;`. `deviations.py`
-  excuses inputs whose first difference is at two or four or more `;` in
-  a row, as `semi-semi`.
+  and otherwise single `;`, so `;;;;` is `;;;` then `;`.
 - **Statements side by side need a `;`** (decided by Tom 2026-11-30):
   `f()` then `g()` on the next line, or on one line, is a
   `MissingSemicolon` error, "Expected `;` between statements", where
@@ -1394,12 +1477,10 @@ to report those inputs as expected.
   parse, or after a bracket that recovery inserted (not the synthetic
   `)` around a string), gets no second error. A block lambda's body
   without a `;` (`{ x => a()` then `b() }`) parses as statements
-  too, so it gets the same error, not "Expected a TopLevel here".
-  `deviations.py` excuses inputs whose output, without these errors and
-  the `Error` nodes at their spans, equals Kotlin's, as
-  `missing-semicolon`. Our funtests differ from Kotlin's copies by the
-  `;`s this added (in `limits`, `defaulting`, `sorting`, and seven
-  more), which Kotlin accepts too, as it does those in `lib/std`.
+  too, so it gets the same error, not "Expected a TopLevel here". Our
+  funtests differ from Kotlin's copies by the `;`s this added (in
+  `limits`, `defaulting`, `sorting`, and seven more), which Kotlin
+  accepts too, as it does those in `lib/std`.
 - **`${` nests inside a hole,** as anywhere else in code. Kotlin makes the
   `$` an error and the `{` a block.
 - **Spans cover all of a node's parts.** Kotlin leaves operands adopted by a
@@ -1415,8 +1496,7 @@ to report those inputs as expected.
   after the join's symbol. Kotlin's `Tree.replace` passes an inclusive end
   to `spanningPosition`, which takes an exclusive one, so its function
   spans all but the last of them (just the start of a lone block) and the
-  call and name get odd spans from that. `check_ast.py --module` masks
-  those three spans; the declaration's are compared.
+  call and name get odd spans from that.
 - **Operands nested over 1000 deep are an error** (`NestedTooDeeply`),
   where Kotlin overflows its stack, already at about 300 nested calls or
   a 1000-term `a+a+...`.
@@ -1425,32 +1505,38 @@ to report those inputs as expected.
   Kotlin fails at run time.
 - **Named `@fun` interfaces are nominal** (`tests/settle/types.cases`):
   a `Pred` isn't a `Check` even where their signatures match, with an
-  error suggesting the adapter; a function literal that initializes a
-  `let` without a type is an error; and Kotlin's documented rules for
+  error suggesting the conversion, `Check(p)`; a function literal or
+  reference where no `@fun` interface is wanted (`AnyValue`, an untyped
+  list or `var`, a bare `T` nothing else solves) is an error, as is a
+  generic literal anywhere but an untyped `let`'s value, and
+  `@overload`s differing only in `@fun` interfaces are too (F4, F5);
+  and Kotlin's documented rules for
   declaring one, and against `is` and `as` on one, are checked. Kotlin
   accepts all of these. Newly rejected in the sources scanned: only the
   stage test `syntax-macro/let-of-fn` (two literals), already an error
   there for their missing return types (typing.md, "Fun interfaces").
-- **NFKC, as Kotlin:** words and quoted names not in Unicode NFKC are
-  errors (`temper_syntax::nfkc`, with tables generated from the JDK by
-  `compat/gen_nfkc.py`, Unicode 15.0.0 for Java 21). Kotlin's lexer only
+- **NFKC:** words and quoted names not in Unicode NFKC are
+  errors (`temper_syntax::nfkc`, with tables generated from the JDK,
+  Unicode 15.0.0 for Java 21), as in Kotlin. Kotlin's lexer only
   checks words with a code point past Latin-1, so `ªb` (NFKC `ab`) passes
-  and is a different name from `ab`; we match that, though it looks
-  accidental. Quoted names are always checked.
+  and is a different name from `ab`; ours checks every word past ASCII
+  (2026-12-07). Quoted names are always checked.
 
 #### Kotlin bugs found
 
-Copied for now, to keep comparisons quiet, since they only affect broken
-input; to fix when the comparisons end:
+Copied to keep comparisons quiet, since they only affect broken input,
+and fixed once the comparisons ended (2026-12-07):
 
 - A close bracket only closes the innermost open bracket. Kotlin means to
   look past others for closers other than `>` (`isAmbiguousCloser` in
-  `BracketPartners.kt`), but its check matches every closer.
-- Semicolon insertion counts a `{` twice when it inserts a `;` before it
-  (`AutomaticSemicolonInserter` reprocesses the pushed-back token), so
-  later `}`s may be taken for the end of a `${` hole.
+  `BracketPartners.kt`), but its check matches every closer. Bracket
+  recovery balances the rest, so only a `<` or `</` left open shows it:
+  `f(a<b, c` took the `)` as an operand.
+- Semicolon insertion counts a `{` or `${` twice when it inserts a `;`
+  before it (`AutomaticSemicolonInserter` reprocesses the pushed-back
+  token), so later `}`s may be taken for the end of a `${` hole, or not.
 
-Crashes, which we don't copy (inputs in the fuzzers' `found/` directories):
+Crashes, which we don't copy (found by fuzzing against Kotlin):
 
 - `Parse.kt` throws `IndexOutOfBoundsException` on input starting with `,`
   or `|`: the follower check reads `child(-1)` of the empty root.
@@ -2019,10 +2105,12 @@ Other differences we won't copy:
     before (tmpl then stopped at it), and fails where it runs. Only for
     a class's value or a builtin type whose members core's table has in
     full (`Boolean`, `Float64`, `Int`, `Int32`, `Int64`, `List`,
-    `ListBuilder`, `Map`, `MapBuilder`, and `String`), and not where an
-    error is reported already (Kotlin reports only the tie for a method
-    inherited twice); not yet for an interface's value or a type
-    parameter's. A nullable value's member is an error of its own ("A
+    `ListBuilder`, `Listed`, `Map`, `MapBuilder`, `Mapped`, and
+    `String`), or a type parameter's bounded by one ("No member frob in
+    M"), and not where an error is reported already (Kotlin reports only
+    the tie for a method inherited twice); not yet for an interface's
+    value. Test: settle/types.cases, "a member a type parameter's bound
+    doesn't have is an error". A nullable value's member is an error of its own ("A
     member of a nullable value").
   - **A condition with an error** is a `Boolean` `Error`.
   - **The interpreter** fails at an error reported at a value, name, or
@@ -2679,13 +2767,12 @@ copied Kotlin's:
   `temper.out/BACKEND/LIBRARY/…`, package files, and runtime copy
   (`temper-core`, without its dotfiles and own tests, Lua's rockspec named
   for the version), checked against Kotlin's for the functional tests
-  (`crates/tempest/tests/kotlin_layout.rs`). Intended differences: source
+  until 2026-12-07. Intended differences: source
   maps only for JS's modules so far; no zip for LuaRocks; a
   `CMakeLists.txt` per C++ library (decided 2026-10-30); a manifest of
   what it wrote, so no stale file survives (the bug above); and no `data` backend, so the default backends are
   Kotlin's but that one. A library's config is read for its `export let
   KEY = "VALUE";` lines only, where Kotlin runs it as Temper.
-  Test: tempest/tests/kotlin_layout.rs.
 - **An imported `var` that its module writes later** (2026-10-30):
   Kotlin's backends disagree on what the importer reads, Python a copy
   made at import (as the interpreter's `let` gives), JS the current
@@ -2857,6 +2944,16 @@ copied Kotlin's:
     by writing `if`s; `==` with a side that may be null is
     `Objects.equals`.
     Test: programs/nullables.temper.md (`sameInt`) on Java.
+  - **Java's nullness for checkers** (2026-12-03): Kotlin's Java never
+    ran a null checker. Tempest's passes NullAway's JSpecify mode:
+    unbounded type parameters are `<T extends @Nullable Object>` (the
+    runtime's too, map keys aside); fields the compiler sets after
+    construction are `@LateInit` (a new runtime annotation), a state
+    machine's of the type without null where Kotlin's was `@Nullable`
+    and set to null first; builders' `build()` and optional parameters'
+    overloads name type arguments, where Kotlin's left them to javac.
+    Test: temper-be-java functional `runs` and
+    `nullaway_reads_our_annotations`, with NullAway's jars.
   - **Narrowing after an early return** (above, "Null and `is`
     narrowing") is used by the shared `nullables` program, so Kotlin
     rejects that program as written; an intended difference.
@@ -2964,8 +3061,6 @@ copied Kotlin's:
     which cast the boxed `Optional` (2026-11-27).
     Test: temper-be-csharp/tests/functional.rs, `NULLABLE_TYPE_ARGS`
     and `nested_nullable_type_args`.
-  - **Not compared:** the Kotlin layout test (`kotlin_layout.rs`)
-    doesn't cover the generics tests yet.
 - **Core's other types in the backends** (2026-11-02):
   Kotlin's surface for string indices, `StringBuilder`, `Empty`,
   `Deque`, `DenseBitVector`, and more of `String`'s and `Float64`'s
@@ -3356,6 +3451,12 @@ copied Kotlin's:
     `Arc::new(Scaler::triple)`, `Scaler::triple` (a method reference), and
     `Scaler::triple`.
     Test: programs/functions.temper.md (`Scaler.triple`).
+  - **Rust: a generic class's statics** are in an `impl` of their own,
+    its type parameters given types that meet their bounds, `impl
+    Box<()>`, so `Box::wrap(14)` compiles, where `impl<T> Box<T>` would
+    leave `T` unknown (E0283). Host code that wrote `Box::<i32>::wrap`
+    now writes `Box::wrap`.
+    Test: programs/class-edges.temper.md (a bounded generic's statics).
   - **Java:** a function value whose interface differs from the
     parameter's (`Float64Float64Int32` where `ToIntBiFunction<Double,
     Double>` is wanted) is adapted by a method reference, as Kotlin's,

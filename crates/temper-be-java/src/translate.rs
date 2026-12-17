@@ -28,6 +28,15 @@
 //! `Objects.equals`, and `c ? x : 1` for an `Integer` `x` boxes the `1`
 //! (else Java unboxes `x`). `x as T` for `x: T?` is
 //! `Objects.requireNonNull(x)`, whose `NullPointerException` bubbles.
+//! So that JSpecify's readers, as NullAway (`tools::nullaway`), read it
+//! as Temper does: a type parameter without bounds takes nullable
+//! types, `<T extends @Nullable Object>`; and a field the compiler sets
+//! after construction, before it's read, is `@LateInit`: a cell
+//! ([`Translator::declare_cell`]), set right after it's made or later,
+//! as its local is; a state machine's cell, of its type without null
+//! where tmpl made it nullable only to start as null ([`late_cells`]);
+//! a class's static that the module's initializer sets; and a static
+//! that `split` has a nested class set.
 //!
 //! What an expression needs first, an `orelse`'s `try` or a block's
 //! statements, goes before the statement around it ([`Translator::emit`]),
@@ -42,6 +51,7 @@
 //! Kotlin's throws a bubble.
 
 mod classes;
+pub(crate) use classes::unset_is_null;
 mod functions;
 mod groups;
 
@@ -72,7 +82,7 @@ fn not_yet<T>(what: impl Into<String>) -> R<T> {
 pub struct Translator<'a> {
     p: &'a Program,
     names: &'a NameMap,
-    qnames: QNames,
+    whole: &'a Whole,
     /// The module's package and class.
     package: String,
     class: String,
@@ -134,8 +144,8 @@ pub struct Translator<'a> {
     /// [`Self::spill_before`] asks at every level of a deep tree.
     needs: Subtrees<'a, bool>,
     /// The names of the function's (or init block's) locals and
-    /// parameters, and the module's statics, with how many locals have
-    /// each, which temporaries' names avoid.
+    /// parameters, with how many locals have each, which temporaries'
+    /// names avoid, as they do [`Whole::static_names`].
     taken: HashMap<String, usize>,
     /// Locals that are their parameters, as a null default makes them,
     /// read by the parameters' names.
@@ -143,17 +153,70 @@ pub struct Translator<'a> {
     /// The functional interfaces the module synthesizes: each by its
     /// signature, with its name and its file's text ([`functions`]).
     sams: Vec<(TypeId, String, String)>,
+    /// Lambdas' parameters that their interfaces give in another
+    /// interface than their types' ([`Self::fun_slots`]).
+    held: HashMap<DeclId, functions::Sam>,
+    /// The interface the function being translated returns its result
+    /// in, where it differs from its result type's.
+    returns: Option<functions::Sam>,
+    /// Function values that go to type parameters ([`Self::expr`]).
+    type_arg_values: HashSet<NodeId>,
+    /// The module class's `final` statics that its static initializer,
+    /// being translated, hasn't assigned yet. A lambda there reads one
+    /// through the class, `RecGlobal.r`, as `let r: Pred = fn (x) { …
+    /// r(x - 1) … }` does, since Java checks definite assignment only of
+    /// simple names (JLS 16).
+    unassigned: HashSet<DeclId>,
+}
+
+/// What every module's translator reads of the whole program, found
+/// once per program: found again per module, translating many modules
+/// took time quadratic in their number.
+pub struct Whole {
+    qnames: QNames,
+    /// The names of module `let`s, which temporaries' names avoid.
+    static_names: HashSet<String>,
+    /// Each class's or interface's node
+    /// ([`temper_tmpl::analysis::type_nodes`]).
+    type_nodes: HashMap<DeclId, NodeId>,
     /// Locals that lambdas capture and that are assigned, which are
     /// cells.
     cells: HashSet<DeclId>,
+    /// Cells that start null and are read only through `NonNull`
+    /// ([`late_cells`]), of their type without null.
+    late: HashSet<DeclId>,
     /// Locals that lambdas capture, which Java needs final.
     captured: HashSet<DeclId>,
+}
+
+impl Whole {
+    pub fn of(p: &Program, names: &NameMap) -> Whole {
+        let cells = temper_tmpl::analysis::assigned_captures(p);
+        let late = late_cells(p, &cells);
+        let decls = || p.decls.ids().filter(|&d| p.decls.contains(d));
+        Whole {
+            qnames: QNames::derive(p),
+            static_names: (decls())
+                .filter(|&d| p.decls.get(d).kind == DeclKind::ModuleLet)
+                .map(|d| names.get(d).to_string())
+                .collect(),
+            type_nodes: temper_tmpl::analysis::type_nodes(p),
+            cells,
+            late,
+            captured: (decls())
+                .filter(|&d| p.decls.get(d).kind == DeclKind::Lambda)
+                .flat_map(|d| p.decls.captures(d).to_vec())
+                .collect(),
+        }
+    }
 }
 
 /// Where a value goes: into a target, out of the function, into a new
 /// local, or nowhere, as a statement's.
 enum Place {
     Assign(Expr),
+    /// A field, of its declared type.
+    Field(Expr, TypeId),
     Return,
     Declare(String, String),
     Discard,
@@ -171,11 +234,17 @@ enum Part {
 }
 
 impl<'a> Translator<'a> {
-    pub fn new(p: &'a Program, names: &'a NameMap, package: &str, class: &str) -> Translator<'a> {
+    pub fn new(
+        p: &'a Program,
+        names: &'a NameMap,
+        whole: &'a Whole,
+        package: &str,
+        class: &str,
+    ) -> Translator<'a> {
         Translator {
             p,
             names,
-            qnames: QNames::derive(p),
+            whole,
             package: package.to_string(),
             class: class.to_string(),
             imports: BTreeSet::new(),
@@ -212,11 +281,10 @@ impl<'a> Translator<'a> {
             taken: HashMap::new(),
             same: HashMap::new(),
             sams: Vec::new(),
-            cells: temper_tmpl::analysis::assigned_captures(p),
-            captured: (p.decls.ids())
-                .filter(|&d| p.decls.contains(d) && p.decls.get(d).kind == DeclKind::Lambda)
-                .flat_map(|d| p.decls.captures(d).to_vec())
-                .collect(),
+            held: HashMap::new(),
+            returns: None,
+            type_arg_values: HashSet::new(),
+            unassigned: HashSet::new(),
         }
     }
 
@@ -265,7 +333,8 @@ impl<'a> Translator<'a> {
     }
 
     fn qname(&self, decl: DeclId) -> String {
-        self.qnames
+        self.whole
+            .qnames
             .get(decl)
             .map(|q| q.to_string())
             .unwrap_or_default()
@@ -333,9 +402,11 @@ impl<'a> Translator<'a> {
                 }
             }
             TypeData::Function { .. } => self.sam(ty)?.ty,
-            // As Kotlin's: a primitive's box, annotated.
+            // As Kotlin's: a primitive's box, annotated; a role's generic
+            // interface ([`Self::boxed_role`]).
             TypeData::Nullable(inner) => {
                 let inner = match self.p.types.get(inner) {
+                    _ if self.role_of(inner).is_some() => self.form(ty)?.ty,
                     TypeData::Scalar(s) => match s {
                         Scalar::Boolean => "Boolean".to_string(),
                         Scalar::Int32 => "Integer".to_string(),
@@ -356,8 +427,13 @@ impl<'a> Translator<'a> {
         })
     }
 
-    /// A type as a type argument: a primitive boxed, as `List<Integer>`.
+    /// A type as a type argument: a primitive boxed, as `List<Integer>`,
+    /// and a role generic, as `List<Function<Integer, Integer>>`
+    /// ([`Self::boxed_role`]).
     pub(crate) fn type_arg(&mut self, ty: TypeId) -> R<String> {
+        if let Some(sam) = self.boxed_role(ty)? {
+            return Ok(sam.ty);
+        }
         match boxed(self.p, ty) {
             Some((class, _)) => Ok(class.to_string()),
             None => self.ty(ty),
@@ -388,9 +464,79 @@ impl<'a> Translator<'a> {
         self.literal_type_args(self.made)
     }
 
-    /// A generic declaration's type parameters, `<T>` or `<T extends
-    /// Named>`, with a space after, or nothing. `MapKey`, which Java's
-    /// maps need nothing for, isn't a bound.
+    /// A generic function's or method's type parameters as its type
+    /// arguments, `<T, U>`, or nothing: an overload that passes null for
+    /// a nullable `T` names them, where NullAway would infer `T` from
+    /// the null as nullable (`Global.<T>withDefault(x, null)`).
+    pub(crate) fn type_args(&self, decl: DeclId) -> String {
+        let params = self.p.decls.type_params(decl);
+        match params.is_empty() {
+            true => String::new(),
+            false => {
+                let names: Vec<&str> = params.iter().map(|&t| self.p.name(t)).collect();
+                format!("<{}>", names.join(", "))
+            }
+        }
+    }
+
+    /// A generic call's type arguments, `<Integer>`, written where a
+    /// nullable value (not `null` itself) is given for a parameter of a
+    /// nullable type parameter of the callee's own (`T?`): there JSpecify's readers, as
+    /// NullAway, infer that `T` nullable, as `known(positive(0))` would
+    /// give an `@Nullable Integer` for `<T> T known(@Nullable T x)`,
+    /// where Temper bound it to `Int`. Otherwise, or where Java can't
+    /// write one, nothing, leaving them to javac. `args` are aligned with
+    /// the callee's last parameters, as a method's receiver isn't one.
+    pub(crate) fn nullness_type_args(
+        &mut self,
+        callee: DeclId,
+        type_args: temper_tmpl::TypeArgs,
+        args: &[NodeId],
+    ) -> String {
+        let p = self.p;
+        let own = p.decls.type_params(callee);
+        let bound = p.types.args_of(type_args).to_vec();
+        if own.is_empty() || bound.len() != own.len() {
+            return String::new();
+        }
+        let params = p.signature(callee).map_or(&[][..], |s| s.params);
+        let skip = params.len().saturating_sub(args.len());
+        let nullable_t = |t: TypeId| match p.types.get(t) {
+            TypeData::Nullable(inner) => {
+                matches!(p.types.get(inner), TypeData::TypeParam { decl } if own.contains(&decl))
+            }
+            _ => false,
+        };
+        // An argument's own type, before it's made the parameter's.
+        let own_ty = |mut a: NodeId| {
+            while let Node::Upcast { value } | Node::AsNullable { value } = p.nodes.get(a) {
+                a = value;
+            }
+            p.nodes.ty(a)
+        };
+        // Not a `null` or a left-out argument, which say nothing of `T`.
+        let said = |a: NodeId| !matches!(p.nodes.get(a), Node::Null {} | Node::Omitted {});
+        let needed = (params.iter().skip(skip).zip(args))
+            .any(|(&t, &a)| nullable_t(t) && said(a) && p.types.is_nullable(own_ty(a)));
+        if !needed {
+            return String::new();
+        }
+        let mut texts = Vec::new();
+        for a in bound {
+            match self.type_arg(a) {
+                Ok(text) => texts.push(text),
+                Err(_) => return String::new(),
+            }
+        }
+        format!("<{}>", texts.join(", "))
+    }
+
+    /// A generic declaration's type parameters, `<T extends @Nullable
+    /// Object>` or `<T extends Named>`, with a space after, or nothing.
+    /// One without bounds takes nullable types, as Temper's do, so
+    /// JSpecify's readers, as NullAway, take `Slot<@Nullable String>`.
+    /// `MapKey`, which Java's maps need nothing for, isn't a bound, and
+    /// its keys aren't null: `<K>`.
     pub(crate) fn type_params(&mut self, decl: DeclId) -> R<String> {
         let p = self.p;
         let params = p.decls.type_params(decl).to_vec();
@@ -400,15 +546,21 @@ impl<'a> Translator<'a> {
         let mut out = Vec::new();
         for t in params {
             let mut bounds = Vec::new();
+            let mut key = false;
             for &b in p.decls.supers(t) {
-                let key = temper_tmpl::analysis::nominal_decl(p, b)
+                let is_key = temper_tmpl::analysis::nominal_decl(p, b)
                     .is_some_and(|d| self.qname(d) == "core.type MapKey");
-                if !key {
-                    bounds.push(self.ty(b)?);
+                match is_key {
+                    true => key = true,
+                    false => bounds.push(self.ty(b)?),
                 }
             }
             out.push(match bounds.as_slice() {
-                [] => p.name(t).to_string(),
+                [] if key => p.name(t).to_string(),
+                [] => {
+                    self.import("temper.core.Nullable");
+                    format!("{} extends @Nullable Object", p.name(t))
+                }
                 _ => format!("{} extends {}", p.name(t), bounds.join(" & ")),
             });
         }
@@ -513,7 +665,7 @@ impl<'a> Translator<'a> {
         // static blocks call `initStatics()`; and a test class's
         // initializer, which calls its module class's first.
         self.init_statics = (items.iter()).any(|&item| match p.nodes.get(item) {
-            Node::Class { decl, .. } => (classes::members(p, decl).into_iter()).any(|(f, n)| {
+            Node::Class { decl, .. } => (classes::members(self, decl).into_iter()).any(|(f, n)| {
                 matches!(p.nodes.get(n), Node::StaticField { .. }) && !self.in_class(f)
             }),
             _ => false,
@@ -534,6 +686,7 @@ impl<'a> Translator<'a> {
             }
         }
         let mut fields = Vec::new();
+        let mut finals = Vec::new();
         let mut init_locals = Vec::new();
         for &item in items {
             if let Node::ModuleLet { decl } = p.nodes.get(item) {
@@ -544,12 +697,17 @@ impl<'a> Translator<'a> {
                     || outside.contains(&decl)
                 {
                     self.statics.insert(decl);
+                    let is_final = !var
+                        && state.initialized_at_top.contains(&decl)
+                        && !retried.contains(&decl);
+                    if is_final {
+                        finals.push(decl);
+                    }
                     fields.push(tree::Field {
                         public: self.exported(decl),
-                        is_final: !var
-                            && state.initialized_at_top.contains(&decl)
-                            && !retried.contains(&decl),
+                        is_final,
                         volatile: var && written.contains(&decl),
+                        late: false,
                         ty: self.ty(d.ty)?,
                         name: self.name(decl),
                     });
@@ -591,10 +749,17 @@ impl<'a> Translator<'a> {
                         decl,
                         crate::connected::connects_std,
                     ) => {}
-                Node::Function { params, .. } | Node::BodilessFunction { params, .. } => {
+                Node::Function { decl, params, .. }
+                | Node::BodilessFunction { decl, params, .. } => {
                     let method = self.function(item)?;
                     let k = self.trailing_optional(params);
-                    methods.extend(overloads(&method, k));
+                    let type_args = self.type_args(decl);
+                    let callee = match type_args.is_empty() {
+                        true => Expr::name(method.name.clone()),
+                        false => Expr::name(self.class.clone())
+                            .member(format!("{type_args}{}", method.name)),
+                    };
+                    methods.extend(overloads(&method, k, callee));
                     methods.insert(methods.len() - k, method);
                 }
                 _ => {}
@@ -613,6 +778,7 @@ impl<'a> Translator<'a> {
         }
         if let Some(init) = init {
             self.begin(init);
+            self.unassigned = finals.into_iter().collect();
             for &s in &stmts {
                 match p.nodes.get(s) {
                     Node::InitLet { target, value } if !self.statics.contains(&target) => {
@@ -622,8 +788,12 @@ impl<'a> Translator<'a> {
                     }
                     _ => self.stmt(s, &mut body)?,
                 }
+                if let Node::InitLet { target, .. } = p.nodes.get(s) {
+                    self.unassigned.remove(&target);
+                }
             }
         }
+        self.unassigned.clear();
         Ok(tree::Class {
             package: self.package.clone(),
             imports: self.imports.iter().cloned().collect(),
@@ -799,15 +969,11 @@ impl<'a> Translator<'a> {
                 *self.taken.entry(self.names.get(d).to_string()).or_default() += 1;
             }
         });
-        for d in p.decls.ids() {
-            if p.decls.contains(d) && p.decls.get(d).kind == DeclKind::ModuleLet {
-                self.taken.entry(self.names.get(d).to_string()).or_insert(2);
-            }
-        }
         let mut labeled = Vec::new();
         visit(p, scope, &mut Vec::new(), &mut labeled);
         self.loops.clear();
         self.labels.clear();
+        self.returns = None;
         let mut taken: HashSet<String> = HashSet::new();
         for l in labeled {
             let d = p.decls.get(l);
@@ -916,12 +1082,19 @@ impl<'a> Translator<'a> {
                 if p.decls.get(local).kind == DeclKind::Param {
                     return not_yet("a captured parameter assigned");
                 }
-                let ty = self.ty(p.decls.get(local).ty)?;
+                let mut ty = p.decls.get(local).ty;
+                let late = self.is_late(local);
+                if late {
+                    ty = p.types.non_null(ty);
+                }
+                let ty = self.ty(ty)?;
                 let mut decls = Vec::new();
                 self.declare_cell(local, ty, &mut decls);
                 for d in decls {
                     self.emit(out, d);
                 }
+                // A late cell's null, its start, is no value.
+                let init = init.filter(|&v| !(late && matches!(p.nodes.get(v), Node::Null {})));
                 if let Some(v) = init {
                     let target = Expr::name(self.name(local)).member("value");
                     self.into(&Place::Assign(target), v, out)?;
@@ -953,7 +1126,7 @@ impl<'a> Translator<'a> {
             Node::Let {
                 local,
                 init: Some(init),
-            } if self.captured.contains(&local)
+            } if self.whole.captured.contains(&local)
                 && matches!(p.nodes.get(init), Node::OrElse { .. }) =>
             {
                 let ty = self.ty(p.decls.get(local).ty)?;
@@ -1021,7 +1194,8 @@ impl<'a> Translator<'a> {
                     object_expr = self.spill(object, object_expr)?;
                 }
                 let target = object_expr.member(self.name(field));
-                self.into(&Place::Assign(target), value, out)?;
+                let into = Place::Field(target, p.decls.get(field).ty);
+                self.into(&into, value, out)?;
             }
             // Given by its class's own initializer, if planned so.
             Node::InitStatic { target, .. } if self.in_class(target) => {}
@@ -1250,6 +1424,12 @@ impl<'a> Translator<'a> {
                 }
                 Ok(())
             }
+            (Place::Field(target, declared), _) => {
+                let e = self.stored(value, *declared)?;
+                let target = target.clone();
+                self.emit(out, Stmt::Assign { target, value: e });
+                Ok(())
+            }
             (Place::Assign(target), _) => {
                 let e = self.expr(value)?;
                 let target = target.clone();
@@ -1257,7 +1437,7 @@ impl<'a> Translator<'a> {
                 Ok(())
             }
             (Place::Return, _) => {
-                let e = self.expr(value)?;
+                let e = self.returned(value)?;
                 self.emit(out, Stmt::Return(Some(e)));
                 Ok(())
             }
@@ -1309,7 +1489,7 @@ impl<'a> Translator<'a> {
                 1 => base.to_string(),
                 n => format!("{base}{n}"),
             })
-            .find(|n| !self.taken.contains_key(n))
+            .find(|n| !self.taken.contains_key(n) && !self.whole.static_names.contains(n))
             .unwrap_or_default();
         self.taken.insert(name.clone(), 1);
         name
@@ -1499,6 +1679,36 @@ impl<'a> Translator<'a> {
         }
     }
 
+    /// Marks a call's arguments for its declaration's type parameters,
+    /// which [`Self::expr`] gives as type arguments
+    /// ([`Self::as_type_arg`]), as `List.add`'s and `Pair`'s.
+    /// Whether it marked any.
+    fn mark_type_arg_values(&mut self, id: NodeId) -> bool {
+        let p = self.p;
+        let (Node::CallFunction {
+            callee: d, args, ..
+        }
+        | Node::CallMethod {
+            method: d, args, ..
+        }
+        | Node::New { ctor: d, args, .. }) = p.nodes.get(id)
+        else {
+            return false;
+        };
+        let Some(sig) = p.signature(d) else {
+            return false;
+        };
+        let mut marked = false;
+        for (&a, &param) in p.nodes.list(args).iter().zip(sig.params) {
+            let param = p.types.get(p.types.non_null(param));
+            if matches!(param, TypeData::TypeParam { .. }) && self.boxes(p.nodes.ty(a)) {
+                self.type_arg_values.insert(a);
+                marked = true;
+            }
+        }
+        marked
+    }
+
     /// Arguments, those left out at the end dropped, as Java's overloads
     /// leave them out.
     fn args(&mut self, args: &[NodeId]) -> R<Vec<Expr>> {
@@ -1518,10 +1728,35 @@ impl<'a> Translator<'a> {
     }
 
     pub(crate) fn expr(&mut self, id: NodeId) -> R<Expr> {
+        let e = match self.spilled.remove(&id) {
+            Some(e) => e,
+            None => {
+                let e = self.declared_expr(id)?;
+                match self.declared_sam(id)? {
+                    // As its type's interface ([`Self::declared_sam`]), a
+                    // lambda or method reference by where it goes, and a
+                    // conditional's branches each, as Java types a
+                    // conditional of lambdas only by where it goes, never
+                    // as a method reference's receiver.
+                    Some(sam) => method_ref(e, sam.method),
+                    None => e,
+                }
+            }
+        };
+        match self.type_arg_values.remove(&id) {
+            true => self.as_type_arg(e, self.p.nodes.ty(id)),
+            false => Ok(e),
+        }
+    }
+
+    /// A value as Java types it by its declaration, which
+    /// [`Self::expr`] adapts where its type's interface differs.
+    pub(crate) fn declared_expr(&mut self, id: NodeId) -> R<Expr> {
         let p = self.p;
         if let Some(e) = self.spilled.remove(&id) {
             return Ok(e);
         }
+        let marked = self.mark_type_arg_values(id);
         match p.nodes.get(id) {
             Node::And { .. }
             | Node::Or { .. }
@@ -1565,45 +1800,75 @@ impl<'a> Translator<'a> {
             Node::Local { local: decl } => Expr::name(self.name(decl)),
             Node::GetModuleLet { target } => match self.owner_class(target) {
                 Some(class) => Expr::name(class).member(self.name(target)),
+                None if self.unassigned.contains(&target) => {
+                    Expr::name(self.class.clone()).member(self.name(target))
+                }
                 None => Expr::name(self.name(target)),
             },
-            Node::CallFunction { callee, args, .. } => {
+            Node::CallFunction {
+                callee,
+                type_args,
+                args,
+                ..
+            } => {
                 let args = p.nodes.list(args);
                 if by_connection(p, callee, crate::connected::connects_std) {
                     return self.connected(callee, args);
                 }
+                let nullness = self.nullness_type_args(callee, type_args, args);
                 let exprs = self.args(args)?;
                 let args = self.adapted_args(callee, args, exprs)?;
+                // Type arguments written need a class before them.
+                let mut targs = self.call_type_args(id, marked)?;
+                if targs.is_empty() {
+                    targs = nullness;
+                }
+                let name = format!("{targs}{}", self.name(callee));
                 let owner = p.decls.get(callee).owner;
                 if is_type(p, owner) {
                     // A static method: its class's own call needs no
                     // class before it; methods aren't hidden by locals.
-                    if owner == self.this_class {
-                        return Ok(Expr::name(self.name(callee)).call(args));
+                    if owner == self.this_class && targs.is_empty() {
+                        return Ok(Expr::name(name).call(args));
                     }
                     let class = self.class_name(owner);
-                    return Ok(Expr::name(class).method(self.name(callee), args));
+                    return Ok(Expr::name(class).method(name, args));
                 }
                 match self.owner_class(callee) {
-                    Some(class) => Expr::name(class).method(self.name(callee), args),
+                    Some(class) => Expr::name(class).method(name, args),
+                    None if !targs.is_empty() && home(p, callee).is_some() => {
+                        Expr::name(self.class.clone()).method(name, args)
+                    }
                     None => Expr::name(self.name(callee)).call(args),
                 }
             }
             Node::CallMethod {
                 method,
                 receiver,
+                type_args,
                 args,
                 ..
             } => {
                 if !by_connection(p, method, crate::connected::connects_std) {
+                    let nullness = self.nullness_type_args(method, type_args, p.nodes.list(args));
                     let receiver = self.expr(receiver)?;
                     let exprs = self.member_args(p.nodes.list(args))?;
                     let args = self.adapted_args(method, p.nodes.list(args), exprs)?;
-                    return Ok(receiver.method(self.method_name(method), args));
+                    let mut targs = self.call_type_args(id, marked)?;
+                    if targs.is_empty() {
+                        targs = nullness;
+                    }
+                    let name = format!("{targs}{}", self.method_name(method));
+                    return Ok(receiver.method(name, args));
                 }
                 let mut all = vec![receiver];
                 all.extend_from_slice(p.nodes.list(args));
                 self.connected(method, &all)?
+            }
+            // In a group's local class, the method's instance is its
+            // class's: `Climber.this`.
+            Node::This {} if !self.groups.is_empty() && self.this_class != DeclId::NONE => {
+                Expr::name(format!("{}.this", self.name(self.this_class)))
             }
             Node::This {} => Expr::This,
             // A std field the table connects, as `Date.year`'s `getYear()`.
@@ -1682,7 +1947,11 @@ impl<'a> Translator<'a> {
                 let type_args = self.literal_type_args(ty).unwrap_or_default();
                 let lone_null =
                     matches!(p.nodes.list(items), [n] if matches!(p.nodes.get(*n), Node::Null {}));
-                let mut items = self.member_args(p.nodes.list(items))?;
+                let nodes = p.nodes.list(items);
+                let mut items = Vec::new();
+                for (e, &n) in self.member_args(nodes)?.into_iter().zip(nodes) {
+                    items.push(self.as_type_arg(e, p.nodes.ty(n))?);
+                }
                 let item = p.types.args(ty).first().copied();
                 if let (true, Some(t)) = (lone_null, item) {
                     let ty = self.type_arg(p.types.non_null(t))?;
@@ -1736,15 +2005,25 @@ impl<'a> Translator<'a> {
                     return not_yet("a coalesced value that isn't a local");
                 }
                 let x = self.expr(left)?;
+                let mut then = x.clone();
+                let mut els = self.expr(right)?;
+                // In the interface of its type, a role's nullable
+                // values being its generic interface's.
+                if self.is_fun(p.nodes.ty(id)) {
+                    let want = self.probe(|t| t.form(p.nodes.ty(id)))?;
+                    then = self.adapt_to(then, p.nodes.ty(left), &want)?;
+                    els = self.adapt_to(els, p.nodes.ty(right), &want)?;
+                }
                 Expr::Cond {
-                    cond: Box::new(Expr::bin(Bin::Ne, x.clone(), Expr::name("null"))),
-                    then: Box::new(x),
-                    els: Box::new(self.expr(right)?),
+                    cond: Box::new(Expr::bin(Bin::Ne, x, Expr::name("null"))),
+                    then: Box::new(then),
+                    els: Box::new(els),
                 }
             }
-            // Java boxes and unboxes as needed, but for these.
-            Node::NonNull { value } => self.expr(value)?,
-            Node::AsNullable { value } => self.expr(value)?,
+            // Java boxes and unboxes as needed, but for these; a role's
+            // nullable values are its generic interface's, which
+            // [`Self::expr`] adapts ([`Self::declared_sam`]).
+            Node::NonNull { value } | Node::AsNullable { value } => self.expr(value)?,
             // By value, never boxes by reference;
             // `equals` is `Double.compare`'s for `Double`, as `Float64.eq`.
             Node::EqNullable { left, right, .. } => {
@@ -2091,6 +2370,51 @@ fn panic() -> Stmt {
     ))
 }
 
+/// The cells ([`Translator::is_cell`]) of a nullable type that start
+/// null, are set only to values that aren't, and are read only through
+/// `NonNull`, as a state machine's are (tmpl's `coroutines`): a local of
+/// a type without a zero, made nullable to start as null, and read only
+/// after it's set. Their cells hold the type without null, unset until
+/// set (`@LateInit`), as the reads say.
+fn late_cells(p: &Program, cells: &HashSet<DeclId>) -> HashSet<DeclId> {
+    let non_null = |value: NodeId| {
+        let value = match p.nodes.get(value) {
+            Node::AsNullable { value } => value,
+            _ => value,
+        };
+        !p.types.is_nullable(p.nodes.ty(value))
+    };
+    let mut late: HashSet<DeclId> = (cells.iter().copied())
+        .filter(|&d| p.types.is_nullable(p.decls.get(d).ty))
+        .collect();
+    let mut read = HashSet::new();
+    for root in p.modules.iter().flat_map(|m| m.roots()) {
+        temper_tmpl::analysis::walk(p, root, &mut |id| match p.nodes.get(id) {
+            // A read through `NonNull` is seen there, and its own
+            // visit, next, passes.
+            Node::NonNull { value } => {
+                if let Node::Local { local } = p.nodes.get(value) {
+                    read.insert(local);
+                }
+            }
+            Node::Local { local } if !read.remove(&local) => {
+                late.remove(&local);
+            }
+            Node::Assign { local, value } if !non_null(value) => {
+                late.remove(&local);
+            }
+            Node::Let {
+                local,
+                init: Some(init),
+            } if !matches!(p.nodes.get(init), Node::Null {}) && !non_null(init) => {
+                late.remove(&local);
+            }
+            _ => {}
+        });
+    }
+    late
+}
+
 /// A scalar's box and the method that unboxes it, for a type that Java
 /// keeps in one when nullable.
 fn boxed(p: &Program, ty: TypeId) -> Option<(&'static str, &'static str)> {
@@ -2336,8 +2660,9 @@ fn test_method_name(text: &str, used: &mut BTreeSet<String>) -> String {
 
 /// Overloads of a function whose last `k` parameters are optional, as
 /// Kotlin's: each leaves out one more, passing null for it, which gives
-/// its default. Java has no default arguments.
-fn overloads(m: &tree::Method, k: usize) -> Vec<tree::Method> {
+/// its default, calling `callee` ([`Translator::type_args`]). Java has
+/// no default arguments.
+fn overloads(m: &tree::Method, k: usize, callee: Expr) -> Vec<tree::Method> {
     (1..=k)
         .map(|j| {
             let n = m.params.len() - j;
@@ -2345,7 +2670,7 @@ fn overloads(m: &tree::Method, k: usize) -> Vec<tree::Method> {
                 .map(|(_, name)| Expr::name(name.clone()))
                 .collect();
             args.extend((0..j).map(|_| Expr::name("null")));
-            let call = Expr::name(m.name.clone()).call(args);
+            let call = callee.clone().call(args);
             tree::Method {
                 public: m.public,
                 result: m.result.clone(),
@@ -2421,5 +2746,21 @@ fn host_name(name: &str) -> String {
         format!("{name}_")
     } else {
         name.to_string()
+    }
+}
+
+/// A function value as another interface's, `f::applyAsInt`: a lambda
+/// or method reference as it is, which Java types by where it goes, and
+/// a conditional's branches each.
+pub(crate) fn method_ref(e: Expr, method: &str) -> Expr {
+    match e {
+        Expr::Cond { cond, then, els } => Expr::Cond {
+            cond,
+            then: Box::new(method_ref(*then, method)),
+            els: Box::new(method_ref(*els, method)),
+        },
+        Expr::Lambda(..) | Expr::MethodRef(..) => e,
+        Expr::Name(ref n) if n == "null" => e,
+        e => Expr::MethodRef(Box::new(e), method.to_string()),
     }
 }

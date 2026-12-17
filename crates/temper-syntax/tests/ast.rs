@@ -12,8 +12,6 @@
 //!   copies of these cases and the parser's, and checks properties that
 //!   hold for any text. Set `AST_FUZZ_SEED` and `AST_FUZZ_ROUNDS` (edits per
 //!   case) to vary it.
-//!
-//! `compat/check_ast.py` checks the same inputs against Kotlin Temper.
 
 mod common;
 
@@ -29,7 +27,12 @@ use temper_syntax::tree::{NodeKind, Span};
 fn cases_build_as_expected() {
     check_cases("tests/ast", "ast", |case| {
         let mut actual = String::new();
-        write_ast(&build(&parse(&case.input, case.kind)), 80, &mut actual);
+        write_ast(
+            &build(&parse(&case.input, case.kind)),
+            &case.input,
+            80,
+            &mut actual,
+        );
         actual
     });
 }
@@ -64,7 +67,7 @@ const AST_PIECES: &[&str] = &[
     "@", "@A ", "let ", "var ", "fn ", "class ", "if (x) ", "} else {", "(", ")", "{", "}", "[",
     "]", ",", ";", ";;", ";;;", ":", "=", "=>", "->", "...", "case ", "is ", "of ", "extends ",
     "supports ", "\\(", "\\{", "${", "\\u{", "/** doc */", "// c\n", "builtins.", "this", "super",
-    "new ", "<", ">", "0x", "1e", "i64", "\"", "'", "/x/", "rgx\"",
+    "new ", "<", "</", ">", "0x", "1e", "i64", "\"", "'", "/x/", "rgx\"",
 ];
 
 #[test]

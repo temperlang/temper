@@ -1,5 +1,9 @@
 # An online REPL: design plan
 
+> **Frozen.** Don't add to this file. Anything worth keeping belongs in
+> `docs/` (or in code comments); this file's useful parts will be merged
+> there and the file deleted.
+
 A plan for a REPL in the browser, beside the web playground
 (`site/playground`, on the wasm build in `crates/temper-wasm`). It builds
 on the CLI REPL ([repl.md](repl.md)) and its shared session. Written

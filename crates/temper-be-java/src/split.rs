@@ -20,15 +20,16 @@
 //!   initializer runs its statements in groups, each the `run()` of a
 //!   nested class, `Init1.run();`, its top-level locals then static
 //!   fields, and its private fields no longer `final`, as the nested
-//!   classes assign them. A statement setting a public field, an
-//!   exported value, stays in the initializer, between groups, so the
-//!   field stays `final`, and the library's API is the same whatever its
-//!   size.
+//!   classes assign them, and `@LateInit` where null until then. A
+//!   statement setting a public field, an exported value, stays in the
+//!   initializer, between groups, so the field stays `final`, and the
+//!   library's API is the same whatever its size.
 //!
 //! Sizes are estimates of bytecode from the tree ([`cost`]), generous so
 //! the real code is smaller. A function body that's too big by its own
 //! statements stays as it is: its locals can't become fields.
 
+use crate::translate::unset_is_null;
 use crate::tree::{self, Class, Expr, Field, Stmt, TestClass, TypeDecl};
 use std::collections::HashSet;
 use temper_tmpl::chunks;
@@ -86,8 +87,16 @@ pub fn class(c: &mut Class, limits: &Limits) {
         if let Some(new_fields) = s.split_init(&mut c.init, &fields, &methods, &public) {
             for f in c.fields.iter_mut().filter(|f| !public.contains(&f.name)) {
                 f.is_final = false;
+                f.late = unset_is_null(&f.ty);
             }
             c.fields.extend(new_fields);
+            // Set by the nested classes, as the initializer runs them.
+            let late = "temper.core.LateInit".to_string();
+            if c.fields.iter().any(|f| f.late) {
+                if let Err(at) = c.imports.binary_search(&late) {
+                    c.imports.insert(at, late);
+                }
+            }
         }
     }
     s.finish(&mut c.helpers);
@@ -405,6 +414,7 @@ impl<'a> Splitter<'a> {
                         public: false,
                         is_final: false,
                         volatile: false,
+                        late: unset_is_null(ty),
                         ty: ty.clone(),
                         name: name.clone(),
                     });

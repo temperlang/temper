@@ -1,11 +1,12 @@
 package constructor_callbacks;
 
 import java.util.function.Function;
+import temper.core.Nullable;
 
 public final class ConstructorCallbacksGlobal {
     private ConstructorCallbacksGlobal() {}
 
-    public static <T> Hi<T> makeHi(Function<T, T> ha) {
+    public static <T extends @Nullable Object> Hi<T> makeHi(Function<T, T> ha) {
         return new Hi<T>(ha);
     }
 

@@ -243,6 +243,10 @@ pub const TABLE: &[(&str, Connection)] = &[
         Connection::Translate(new_map),
     ),
     (
+        "core.type Map.forEach()",
+        Connection::Helper("mappedForEach"),
+    ),
+    (
         "core.type MapBuilder.clear()",
         Connection::Translate(map_clear),
     ),
@@ -255,10 +259,6 @@ pub const TABLE: &[(&str, Connection)] = &[
         Connection::Helper("mapBuilderRemove"),
     ),
     ("core.type MapBuilder.set()", Connection::Translate(map_set)),
-    (
-        "core.type Mapped.forEach()",
-        Connection::Helper("mappedForEach"),
-    ),
     ("core.type Mapped.get length()", Connection::Translate(size)),
     ("core.type Mapped.get()", Connection::Helper("mappedGet")),
     (
