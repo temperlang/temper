@@ -46,8 +46,8 @@ error `0x`: Malformed number
   ""
   (Call #stringExpr #null #false "a" b "c")
   #void)
-error 35..39: Unrecognized escape `\q`; `\\` is a backslash
-error 45..51: Malformed escape `\u{110000}`
+error `"\\q"`: Unrecognized escape `\q`; `\\` is a backslash
+error `110000`: Malformed escape `\u{110000}`
 
 === tagged strings and unicode runs
 f"a${ b }\u{41, ${c}}d"; raw"x\n"; "\u{}"; "\u{41,}";
