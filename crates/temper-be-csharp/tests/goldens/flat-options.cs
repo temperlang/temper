@@ -96,6 +96,31 @@ public static class FlatOptionsGlobal
         }
     }
 
+    internal static string Label<U>(U u)
+        where U : class, ISized, ILabeled
+    {
+        return ((ILabeled)u).ToString();
+    }
+
+    internal static string LabelVia<U, W>(W w)
+        where U : class, ISized, ILabeled
+        where W : U
+    {
+        return ((ILabeled)w).ToString();
+    }
+
+    internal static string MaybeLabel<V>(V? v)
+        where V : class, ISized, ILabeled
+    {
+        return v == null ? "null" : ((ILabeled)v).ToString();
+    }
+
+    internal static bool SameTin<U>(Tin tin, U u)
+        where U : Tin
+    {
+        return tin.Eq(u);
+    }
+
     internal static string OrNull(string? w)
     {
         {
@@ -172,6 +197,7 @@ public static class FlatOptionsGlobal
         IReadOnlyList<int?> maybeInts = Listed.CreateReadOnlyList<int?>(null, 4);
         console.Log((FirstNonNull<int, int?>(maybeInts) + 1).ToString(CultureInfo.InvariantCulture) + " " + FirstNonNull<Named, Named>(Listed.CreateReadOnlyList<Named?>(new Named("m"))).Name);
         console.Log(Describe(new Crate()) + " " + Describe<Crate>(null) + " " + DescribeBoth<Crate, Crate>(new Crate()));
+        console.Log(Label(new Tin()) + " " + LabelVia<Tin, Tin>(new Tin()) + " " + MaybeLabel<Tin>(null) + " " + MaybeLabel(new Tin()) + " " + (SameTin(new Tin(), new Tin()) ? "true" : "false"));
         IReadOnlyList<string?> words = Listed.CreateReadOnlyList<string?>("a", null, "c");
         string? fn(string? w)
         {

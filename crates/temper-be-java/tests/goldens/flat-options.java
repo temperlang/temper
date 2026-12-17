@@ -71,6 +71,22 @@ public final class FlatOptionsGlobal {
         }
     }
 
+    static <U extends Sized & Labeled> String label(U u) {
+        return u.toString();
+    }
+
+    static <U extends Sized & Labeled, W extends U> String labelVia(W w) {
+        return w.toString();
+    }
+
+    static <V extends Sized & Labeled> String maybeLabel(@Nullable V v) {
+        return v == null ? "null" : v.toString();
+    }
+
+    static <U extends Tin> boolean sameTin(Tin tin, U u) {
+        return tin.eq(u);
+    }
+
     static String orNull(@Nullable String w) {
         if (w == null) {
             return "null";
@@ -148,6 +164,7 @@ public final class FlatOptionsGlobal {
         List<@Nullable Integer> maybeInts = Core.<@Nullable Integer>listOf(null, 4);
         console.log((firstNonNull(maybeInts) + 1) + " " + firstNonNull(Core.<@Nullable Named>listOf(new Named("m"))).name);
         console.log(describe(new Crate()) + " " + describe(null) + " " + describeBoth(new Crate()));
+        console.log(label(new Tin()) + " " + labelVia(new Tin()) + " " + maybeLabel(null) + " " + maybeLabel(new Tin()) + " " + sameTin(new Tin(), new Tin()));
         List<@Nullable String> words = Core.<@Nullable String>listOf("a", null, "c");
         Function<@Nullable String, @Nullable String> fn = w -> {
             if (w == null) {

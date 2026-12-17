@@ -1,5 +1,26 @@
 local temper = require("temper-core")
 
+---Gives a class's instances a `__tostring` that calls their `toString`.
+---@param class temper.Type
+local function with_tostring(class)
+  local construct = class.constructor
+  ---@type table?
+  local meta = nil
+  class.constructor = function(this, ...)
+    if meta == nil then
+      meta = {}
+      for k, v in _G.pairs(_G.getmetatable(this)) do
+        meta[k] = v
+      end
+      meta.__tostring = function(self)
+        return self:toString()
+      end
+    end
+    _G.setmetatable(this, meta)
+    construct(this, ...)
+  end
+end
+
 ---@class flat-options.Named
 ---@field name string
 
@@ -115,7 +136,7 @@ end
 ---@return string
 local function describe(v)
   if not temper.is_null(v) then
-    return (v --[[@as any]]):title() .. ": " .. (v --[[@as any]]):size()
+    return (v --[[@as any]]):title() .. ": " .. (v --[[@as flat-options.Sized]]):size()
   else
     return "none"
   end
@@ -127,10 +148,80 @@ end
 ---@return string
 local function describeBoth(v)
   if not temper.is_null(v) then
-    return (v --[[@as any]]):title() .. " " .. (v --[[@as any]]):size()
+    return (v --[[@as flat-options.Titled]]):title() .. " " .. (v --[[@as flat-options.Sized]]):size()
   else
     return "none"
   end
+end
+
+---@class flat-options.Labeled
+---@field toString fun(self: flat-options.Labeled): string
+
+---@class flat-options.Labeled.type: temper.Type
+local Labeled = temper.type("flat-options.Labeled")
+
+---@class flat-options.Tin: flat-options.Sized, flat-options.Labeled
+---@field size fun(self: flat-options.Tin): integer
+---@field toString fun(self: flat-options.Tin): string
+---@field eq fun(self: flat-options.Tin, other: flat-options.Tin): boolean
+
+---@class flat-options.Tin.type: temper.Type
+---@operator call: flat-options.Tin
+local Tin = temper.type("flat-options.Tin", Sized, Labeled)
+
+---@param this flat-options.Tin
+function Tin.constructor(this)
+end
+
+---@param this flat-options.Tin
+---@return integer
+function Tin.methods.size(this)
+  return 1
+end
+
+---@param this flat-options.Tin
+---@return string
+function Tin.methods.toString(this)
+  return "tin"
+end
+
+---@param this flat-options.Tin
+---@param other flat-options.Tin
+---@return boolean
+function Tin.methods.eq(this, other)
+  return this:size() == other:size()
+end
+
+with_tostring(Tin)
+
+---@generic U
+---@param u U
+---@return string
+local function label(u)
+  return (u --[[@as flat-options.Labeled]]):toString()
+end
+
+---@generic U
+---@generic W
+---@param w W
+---@return string
+local function labelVia(w)
+  return (w --[[@as flat-options.Labeled]]):toString()
+end
+
+---@generic V
+---@param v V|temper.Null
+---@return string
+local function maybeLabel(v)
+  return temper.is_null(v) and "null" or (v --[[@as flat-options.Labeled]]):toString()
+end
+
+---@generic U: flat-options.Tin
+---@param tin flat-options.Tin
+---@param u U
+---@return boolean
+local function sameTin(tin, u)
+  return tin:eq(u)
 end
 
 ---@param w string|temper.Null
@@ -241,6 +332,7 @@ temper.log("firstNonNull: " .. firstNonNull({ temper.null, temper.null, "foo", "
 local maybeInts = { temper.null, 4 }
 temper.log(temper.int32_add(firstNonNull(maybeInts), 1) .. " " .. firstNonNull({ Named("m") }).name)
 temper.log(describe(Crate()) .. " " .. describe(temper.null) .. " " .. describeBoth(Crate()))
+temper.log(label(Tin()) .. " " .. labelVia(Tin()) .. " " .. maybeLabel(temper.null) .. " " .. maybeLabel(Tin()) .. " " .. tostring(sameTin(Tin(), Tin())))
 local words = { "a", temper.null, "c" }
 
 ---@param w string|temper.Null
@@ -313,5 +405,7 @@ return {
   Titled = Titled,
   Sized = Sized,
   Crate = Crate,
+  Labeled = Labeled,
+  Tin = Tin,
   Box = Box,
 }

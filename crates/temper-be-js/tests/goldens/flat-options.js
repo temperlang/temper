@@ -110,6 +110,44 @@ function describeBoth(v) {
 }
 
 /**
+ * @template {Sized & Labeled} U
+ * @param {U} u
+ * @returns {string}
+ */
+function label(u) {
+  return u.toString();
+}
+
+/**
+ * @template {Sized & Labeled} U
+ * @template {U} W
+ * @param {W} w
+ * @returns {string}
+ */
+function labelVia(w) {
+  return w.toString();
+}
+
+/**
+ * @template {Sized & Labeled} V
+ * @param {V | null} v
+ * @returns {string}
+ */
+function maybeLabel(v) {
+  return v == null ? "null" : v.toString();
+}
+
+/**
+ * @template {Tin} U
+ * @param {Tin} tin
+ * @param {U} u
+ * @returns {boolean}
+ */
+function sameTin(tin, u) {
+  return tin.eq(u);
+}
+
+/**
  * @param {string | null} w
  * @returns {string}
  */
@@ -221,6 +259,31 @@ export class Crate extends type(Titled, Sized) {
   }
 }
 
+export class Labeled extends type() {
+  /** @type {() => string} */
+  toString = /** @type {any} */ (undefined);
+}
+
+export class Tin extends type(Sized, Labeled) {
+  /** @returns {number} */
+  size() {
+    return 1;
+  }
+
+  /** @returns {string} */
+  toString() {
+    return "tin";
+  }
+
+  /**
+   * @param {Tin} other
+   * @returns {boolean}
+   */
+  eq(other) {
+    return this.size() === other.size();
+  }
+}
+
 /** @template T */
 export class Box extends type() {
   /** @type {T} */
@@ -264,6 +327,7 @@ console.log(`firstNonNull: ${/** @type {string} */ (firstNonNull(Object.freeze([
 const maybeInts = Object.freeze([null, 4]);
 console.log(`${(/** @type {number} */ (firstNonNull(maybeInts)) + 1) | 0} ${/** @type {Named} */ (firstNonNull(Object.freeze([new Named("m")]))).name}`);
 console.log(`${describe(new Crate())} ${describe(null)} ${describeBoth(new Crate())}`);
+console.log(`${label(new Tin())} ${labelVia(new Tin())} ${maybeLabel(null)} ${maybeLabel(new Tin())} ${sameTin(new Tin(), new Tin())}`);
 /** @type {readonly (string | null)[]} */
 const words = Object.freeze(["a", null, "c"]);
 

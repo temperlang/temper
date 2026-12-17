@@ -113,6 +113,12 @@ pub enum KindMessage {
     /// `agnostic-values`: an agnostic formal's value in a string
     /// template.
     AgnosticShow(String),
+    /// `bounded-values`: `==` or `!=` on a nullable or non-nullable
+    /// formal's values.
+    FormalEq(String),
+    /// `bounded-values`: a nullable or non-nullable formal's value in a
+    /// string template, with no bound that has a `toString()`.
+    FormalShow(String),
     /// `no-implicit-bound`: the formal only null would bind, and the call
     /// with it given, as `id<String?>(null)`.
     NullAlone(String, String),
@@ -171,6 +177,12 @@ impl KindMessage {
             ),
             AgnosticShow(t) => format!(
                 "Can't show a {t} in a string, as {t} may or may not be nullable; pass a Mapper<{t}, String> to show it"
+            ),
+            FormalEq(t) => format!(
+                "Can't compare {t} values, as {t} is a type formal; pass a Comparator<{t}> to compare them"
+            ),
+            FormalShow(t) => format!(
+                "Can't show a {t} in a string, as no bound of {t} has a toString(); pass a Mapper<{t}, String> to show it"
             ),
             NullAlone(t, call) => format!("null alone doesn't bind {t}; give it, as {call}"),
             AgnosticDefault(t) => format!(

@@ -17,6 +17,8 @@ struct Named;
 struct Titled;
 struct Sized;
 struct Crate;
+struct Labeled;
+struct Tin;
 template <class T>
 struct Box;
 
@@ -38,6 +40,17 @@ struct Crate : public virtual Titled, public virtual Sized {
   static std::shared_ptr<Crate> make();
   temper::core::Str title() const override;
   int32_t size() const override;
+};
+
+struct Labeled : public virtual temper::core::AnyValueBase {
+  virtual temper::core::Str toString() const = 0;
+};
+
+struct Tin : public virtual Sized, public virtual Labeled {
+  static std::shared_ptr<Tin> make();
+  int32_t size() const override;
+  temper::core::Str toString() const override;
+  bool eq(std::shared_ptr<Tin> const & other) const;
 };
 
 template <class T>
@@ -178,6 +191,45 @@ static core::Str describeBoth(core::Nullable<V> v) {
   }
 }
 
+std::shared_ptr<Tin> Tin::make() {
+  global_init_init();
+  std::shared_ptr<Tin> self = std::make_shared<Tin>();
+  return self;
+}
+
+int32_t Tin::size() const {
+  return 1;
+}
+
+core::Str Tin::toString() const {
+  return TEMPER_STR("tin");
+}
+
+bool Tin::eq(std::shared_ptr<Tin> const & other) const {
+  std::shared_ptr<Tin const> self = std::shared_ptr<Tin const>(shared_from_this(), this);
+  return self->size() == other->size();
+}
+
+template <class U>
+static core::Str label(U u) {
+  return u->toString();
+}
+
+template <class U, class W>
+static core::Str labelVia(W w) {
+  return w->toString();
+}
+
+template <class V>
+static core::Str maybeLabel(core::Nullable<V> v) {
+  return v == nullptr ? TEMPER_STR("null") : core::value_of<V>(v)->toString();
+}
+
+template <class U>
+static bool sameTin(std::shared_ptr<Tin> const & tin, U u) {
+  return tin->eq(u);
+}
+
 static core::Str orNull(core::NullableParam<core::Str> w) {
   {
     if (w == nullptr) {
@@ -260,6 +312,7 @@ void global_init_init() {
     int32_t int32 = core::Int::add(flat_options::firstNonNull<int32_t, int32_t>(maybeInts), 1);
     core::Console::log(console, std::to_string(int32) + " " + flat_options::firstNonNull<std::shared_ptr<Named>, std::shared_ptr<Named>>(core::List::make<std::shared_ptr<Named>>(Named::make(TEMPER_STR("m"))))->name);
     core::Console::log(console, flat_options::describe<std::shared_ptr<Crate>>(Crate::make()) + " " + flat_options::describe<std::shared_ptr<Crate>>(nullptr) + " " + flat_options::describeBoth<std::shared_ptr<Crate>, std::shared_ptr<Crate>>(Crate::make()));
+    core::Console::log(console, flat_options::label<std::shared_ptr<Tin>>(Tin::make()) + " " + flat_options::labelVia<std::shared_ptr<Tin>, std::shared_ptr<Tin>>(Tin::make()) + " " + flat_options::maybeLabel<std::shared_ptr<Tin>>(nullptr) + " " + flat_options::maybeLabel<std::shared_ptr<Tin>>(Tin::make()) + " " + core::Boolean::toString(flat_options::sameTin<std::shared_ptr<Tin>>(Tin::make(), Tin::make())));
     std::shared_ptr<std::vector<core::NullableParam<core::Str>>> words = core::List::make<core::NullableParam<core::Str>>(TEMPER_STR("a"), nullptr, TEMPER_STR("c"));
     std::shared_ptr<std::vector<core::NullableParam<core::Str>>> marked = core::List::map(words, [](core::NullableParam<core::Str> w) -> core::NullableParam<core::Str> { if (w == nullptr) { return nullptr; } else { return w.value + "!"; } });
     core::Str shown = core::List::join(marked, TEMPER_STR(","), orNull);

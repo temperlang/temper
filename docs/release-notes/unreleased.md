@@ -54,6 +54,11 @@ never nested ([nullable type formals](../language/types.md#nullable-type-formals
   longer binds a `T`: write `id<String?>(null)`.
 - `<U extends AnyValue>`, or any bound without `?`, is never null:
   `U?` is a type, and a null check on a `U` is an error.
+- `==` and `!=` on a `U`'s or `V`'s values are errors for now, even
+  with bounds such as `Equatable<U>` or `MapKey<U>`, until
+  [RFC 670](https://github.com/temperlang/temper/issues/670) settles how
+  bounds give formals operators. So are `"${u}"` and `"${v}"` unless a
+  bound has a `toString()`. Both failed in translation before.
 - `<V extends AnyValue?>`, or any bound with `?`, binds nullable types,
   inferring `String?` from a `String`; a checked `V` has its bounds'
   members. Write `V`, not `V?`.

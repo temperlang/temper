@@ -126,6 +126,14 @@ pub(crate) fn init() -> temper_core::Result<()> {
                 describe::<Crate>(None),
                 describe_both::<Crate, Crate>(Some(Crate::new()))
             );
+            println!(
+                "{} {} {} {} {}",
+                label(Tin::new()),
+                label_via::<Tin, Tin>(Tin::new()),
+                maybe_label::<Tin>(None),
+                maybe_label(Some(Tin::new())),
+                same_tin(Tin::new(), Tin::new())
+            );
             let words: temper_core::List<Option<Arc<String>>> = Arc::new(vec![
                 Some(Arc::new("a".to_string())),
                 None,
@@ -508,6 +516,130 @@ pub(crate) fn describe_both<
     } else {
         Arc::new("none".to_string())
     }
+}
+
+pub trait LabeledTrait: temper_core::AsAnyValue + temper_core::AnyValueTrait + Send + Sync {
+    fn clone_boxed(&self) -> Labeled;
+
+    fn to_string(&self) -> Arc<String>;
+}
+
+#[derive(Clone)]
+pub struct Labeled(Arc<dyn LabeledTrait>);
+
+impl Labeled {
+    pub fn new(selfish: impl LabeledTrait + 'static) -> Labeled {
+        Labeled(Arc::new(selfish))
+    }
+}
+
+impl LabeledTrait for Labeled {
+    fn clone_boxed(&self) -> Labeled {
+        LabeledTrait::clone_boxed(&*self.0)
+    }
+
+    fn to_string(&self) -> Arc<String> {
+        LabeledTrait::to_string(&*self.0)
+    }
+}
+
+temper_core::impl_any_value_trait_for_interface!(Labeled);
+
+impl std::ops::Deref for Labeled {
+    type Target = dyn LabeledTrait;
+
+    fn deref(&self) -> &Self::Target {
+        &*self.0
+    }
+}
+
+struct TinStruct {}
+
+#[derive(Clone)]
+pub struct Tin(Arc<TinStruct>);
+
+impl Tin {
+    #[allow(clippy::new_without_default)]
+    pub fn new() -> Tin {
+        Tin(Arc::new(TinStruct {}))
+    }
+
+    pub fn size(&self) -> i32 {
+        1
+    }
+
+    pub fn to_string(&self) -> Arc<String> {
+        Arc::new("tin".to_string())
+    }
+
+    #[allow(clippy::should_implement_trait)]
+    pub fn eq(&self, other: Tin) -> bool {
+        self.size() == other.size()
+    }
+}
+
+impl std::fmt::Display for Tin {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(&self.to_string())
+    }
+}
+
+impl PartialEq for Tin {
+    fn eq(&self, other: &Tin) -> bool {
+        Tin::eq(self, other.clone())
+    }
+}
+
+impl SizedTrait for Tin {
+    fn clone_boxed(&self) -> Sized {
+        Sized::new(self.clone())
+    }
+
+    fn size(&self) -> i32 {
+        self.size()
+    }
+}
+
+impl LabeledTrait for Tin {
+    fn clone_boxed(&self) -> Labeled {
+        Labeled::new(self.clone())
+    }
+
+    fn to_string(&self) -> Arc<String> {
+        self.to_string()
+    }
+}
+
+temper_core::impl_any_value_trait!(Tin, [Sized, Labeled]);
+
+pub(crate) fn label<U: LabeledTrait + SizedTrait + Clone + Send + Sync + 'static>(
+    u: U,
+) -> Arc<String> {
+    LabeledTrait::to_string(&u)
+}
+
+#[allow(clippy::extra_unused_type_parameters)]
+pub(crate) fn label_via<
+    U: LabeledTrait + SizedTrait + Clone + Send + Sync + 'static,
+    W: LabeledTrait + SizedTrait + Clone + Send + Sync + 'static + Into<U>,
+>(
+    w: W,
+) -> Arc<String> {
+    LabeledTrait::to_string(&w)
+}
+
+pub(crate) fn maybe_label<V: LabeledTrait + SizedTrait + Clone + Send + Sync + 'static>(
+    v: Option<V>,
+) -> Arc<String> {
+    if let Some(v) = &v {
+        LabeledTrait::to_string(v)
+    } else {
+        Arc::new("null".to_string())
+    }
+}
+
+pub(crate) fn same_tin<U: Clone + Send + Sync + 'static + Into<Tin>>(tin: Tin, u: U) -> bool {
+    tin == Into::<Tin>::into(u.clone())
 }
 
 pub(crate) fn or_null(w: Option<impl ToArcString>) -> Arc<String> {

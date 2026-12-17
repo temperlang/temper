@@ -4071,29 +4071,55 @@ impl Translator<'_> {
 
     /// A class's or interface's value in a template: a call of its
     /// `toString()`, its own or the nearest inherited one, as Kotlin
-    /// Temper's templates call it.
+    /// Temper's templates call it. A type parameter's value calls the
+    /// first that its bounds have, or theirs where they're type
+    /// parameters, as `T extends Shown` (`bounded-values`).
     fn display_call(&mut self, value: NodeId, part: FNode) -> Tx<NodeId> {
         let ty = self.b.program().nodes.ty(value);
-        let p = self.b.program();
-        // A type parameter's value, by its bound's, as `T extends Shown`.
-        let ty = match p.types.contains(ty).then(|| p.types.get(ty)) {
-            Some(TypeData::TypeParam { decl }) => {
-                (p.decls.supers(decl).first().copied()).unwrap_or(ty)
+        let mut types = vec![ty];
+        let mut next = 0;
+        while let Some(&t) = types.get(next) {
+            next += 1;
+            let p = self.b.program();
+            if let Some(TypeData::TypeParam { decl }) = p.types.contains(t).then(|| p.types.get(t))
+            {
+                let bounds: Vec<TypeId> = (p.decls.supers(decl).iter())
+                    .copied()
+                    .filter(|b| !types.contains(b))
+                    .collect();
+                types.extend(bounds);
+                continue;
             }
-            _ => ty,
-        };
-        let Some(class) = temper_tmpl::analysis::nominal_decl(self.b.program(), ty) else {
-            // In a library with errors, a value whose type one left
-            // unknown, which `unknown_ty` makes any value: the part fails
-            // where it runs, as the error's code does.
-            if ty == TypeId::ANY_VALUE && self.has_errors() {
-                let made = self
-                    .b
-                    .error(TypeId::STRING, "a template's part of unknown type");
+            let Some(class) = temper_tmpl::analysis::nominal_decl(p, t) else {
+                continue;
+            };
+            if let Some(to_string) = self.class_to_string(class, part)? {
+                let owner = self.b.program().decls.get(to_string).owner;
+                let receiver = if self.b.program().decls.type_params(owner).is_empty() {
+                    let owner_ty = self.b.program().decls.get(owner).ty;
+                    self.fit(value, owner_ty)
+                } else {
+                    value
+                };
+                let made = self.b.call_method(to_string, receiver, &[]);
                 return Ok(self.made(made, part));
             }
-            return self.not_yet(part, "a template's part of another type");
-        };
+        }
+        // In a library with errors, a value whose type one left unknown,
+        // which `unknown_ty` makes any value: the part fails where it
+        // runs, as the error's code does.
+        if ty == TypeId::ANY_VALUE && self.has_errors() {
+            let made = self
+                .b
+                .error(TypeId::STRING, "a template's part of unknown type");
+            return Ok(self.made(made, part));
+        }
+        self.not_yet(part, "a template's part of another type")
+    }
+
+    /// A class's or interface's `toString()`, its own or the nearest
+    /// inherited one, if it has one.
+    fn class_to_string(&mut self, class: DeclId, part: FNode) -> Tx<Option<DeclId>> {
         let mut owners = vec![class];
         owners.extend(temper_tmpl::analysis::ancestors(self.b.program(), class));
         // Other libraries' classes declare only the members used.
@@ -4101,7 +4127,7 @@ impl Translator<'_> {
             self.external_method_named(owner, "toString", part)?;
         }
         let p = self.b.program();
-        let found = owners.iter().find_map(|&owner| {
+        Ok(owners.iter().find_map(|&owner| {
             p.decls.ids().find(|&d| {
                 let decl = p.decls.get(d);
                 decl.owner == owner
@@ -4110,19 +4136,7 @@ impl Translator<'_> {
                     && p.signature(d)
                         .is_some_and(|s| s.params.is_empty() && s.result == TypeId::STRING)
             })
-        });
-        let Some(to_string) = found else {
-            return self.not_yet(part, "a template's part of another type");
-        };
-        let owner = self.b.program().decls.get(to_string).owner;
-        let receiver = if self.b.program().decls.type_params(owner).is_empty() {
-            let owner_ty = self.b.program().decls.get(owner).ty;
-            self.fit(value, owner_ty)
-        } else {
-            value
-        };
-        let made = self.b.call_method(to_string, receiver, &[]);
-        Ok(self.made(made, part))
+        }))
     }
 
     /// A string template, `"a${b}"`: each part as a `String`, by its

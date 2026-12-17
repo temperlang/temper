@@ -111,6 +111,29 @@ formal too.
 crate: 3 none crate 3
 ```
 
+A nullable or non-nullable formal's value shows in a string by a
+`toString()` that one of its bounds has, not only the first, or through
+a bound that's a formal. It has no `==` of its own, but a class's `==`
+may take one (`bounded-values`).
+
+    export interface Labeled { public toString(): String; }
+    export class Tin extends Sized & Labeled {
+      public size(): Int { 1 }
+      public toString(): String { "tin" }
+      @operator("==") public eq(other: Tin): Boolean { size() == other.size() }
+    }
+
+    let label<U extends Sized & Labeled>(u: U): String { "${u}" }
+    let labelVia<U extends Sized & Labeled, W extends U>(w: W): String { "${w}" }
+    let maybeLabel<V extends Sized? & Labeled?>(v: V): String { "${v}" }
+    let sameTin<U extends Tin>(tin: Tin, u: U): Boolean { tin == u }
+
+    console.log("${label(new Tin())} ${labelVia<Tin, Tin>(new Tin())} ${maybeLabel<Tin?>(null)} ${maybeLabel<Tin?>(new Tin())} ${sameTin(new Tin(), new Tin())}");
+
+```log
+tin tin null tin true
+```
+
 ## Nullable lists and callbacks
 
 A `List<String?>` goes through `List`'s agnostic `T` and core's callback

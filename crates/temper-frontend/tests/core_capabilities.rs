@@ -238,26 +238,26 @@ const OTHERS: &[(&str, &[&str])] = &[
         &[],
     ),
     (
-        "let same<T extends Equatable<T>>(a: T, b: T): Boolean { a == b }\n\
-         let a = same(1, 2);\nlet b = same(\"a\", \"b\");\nlet c: Equatable<Boolean> = true;\n\
+        "let both<T extends Equatable<T>>(a: T, b: T): List<T> { [a, b] }\n\
+         let a = both(1, 2);\nlet b = both(\"a\", \"b\");\nlet c: Equatable<Boolean> = true;\n\
          let d: Equatable<String> = \"s\";\nlet e: Equatable<Float64> = 1.0;",
         &[],
     ),
     // Only what core declares `Equatable` fits the bound: not a user's
     // class, a list, or a function.
     (
-        "let same<T extends Equatable<T>>(a: T, b: T): Boolean { a == b }\n\
-         class C {}\nlet a = same(new C(), new C());",
+        "let both<T extends Equatable<T>>(a: T, b: T): List<T> { [a, b] }\n\
+         class C {}\nlet a = both(new C(), new C());",
         &["Type formal <T extends Equatable<T>> cannot bind to C"],
     ),
     (
-        "let same<T extends Equatable<T>>(a: T, b: T): Boolean { a == b }\n\
-         let a = same([1], [1]);",
+        "let both<T extends Equatable<T>>(a: T, b: T): List<T> { [a, b] }\n\
+         let a = both([1], [1]);",
         &["Type formal <T extends Equatable<T>> cannot bind to List<Int32>"],
     ),
     (
-        "let same<T extends Equatable<T>>(a: T, b: T): Boolean { a == b }\n\
-         @fun interface Ints(): Int;\nlet f: Ints = fn () { 1 };\nlet a = same(f, f);",
+        "let both<T extends Equatable<T>>(a: T, b: T): List<T> { [a, b] }\n\
+         @fun interface Ints(): Int;\nlet f: Ints = fn () { 1 };\nlet a = both(f, f);",
         &["Type formal <T extends Equatable<T>> cannot bind to Ints"],
     ),
     (

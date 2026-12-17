@@ -6,14 +6,14 @@
 //! narrowing, bounds, and bindings follow from types; this module checks
 //! what's left: bounds of one kind (`pick-a-lane`), not cyclic
 //! (`no-cyclic-bounds`), no `T?` or `V?`, null checks by kind, bindings
-//! by kind, what an agnostic value allows, and defaults.
+//! by kind, what an agnostic or bounded value allows, and defaults.
 
 use crate::builtins::{Builtin, Function};
 use crate::core::{self, ROLE_MASK, ROLE_TYPE_PARAM};
 use crate::library::{KindMessage, Level, Message};
 use crate::scope::{SymbolId, SymbolKind};
 use crate::settle::Settle;
-use crate::types::{ANY_VALUE, Kind, TypeData, TypeId, UNKNOWN};
+use crate::types::{ANY_VALUE, Kind, NULL, STRING, TypeData, TypeId, UNKNOWN};
 use temper_syntax::tree::{NodeId, NodeKind, Span};
 
 impl Settle {
@@ -250,6 +250,93 @@ impl Settle {
         let span = self.lib.tree.span(part);
         self.report_kind(KindMessage::AgnosticShow(shown), span);
         true
+    }
+
+    /// Reports `a == b` or `a != b` that compares a nullable or
+    /// non-nullable formal's value by identity, as no bound gives it an
+    /// `==` every backend can call yet, which waits on RFC 670's
+    /// type-associated operators (`bounded-values`): not `b == a` for a
+    /// `b` whose class's `==` takes an `a`, nor in core, whose
+    /// `@connected` bodies, as `Mapped.get`'s `key == entry.key`, only the
+    /// interpreter runs, each backend connecting its own. Returns whether
+    /// it did.
+    pub(super) fn check_formal_eq(&mut self, call: NodeId, args: &[NodeId]) -> bool {
+        if self.lib.in_core(self.lib.tree.span(call).start) {
+            return false;
+        }
+        let types: Vec<TypeId> = args.iter().map(|&a| self.known_type(a)).collect();
+        if types.contains(&NULL) {
+            return false;
+        }
+        let Some(t) = (types.into_iter())
+            .map(|t| self.non_null(t))
+            .find(|&t| matches!(self.typing.types.get(t), TypeData::Param(_)))
+        else {
+            return false;
+        };
+        if self.resolve_eq(call, args).is_some() {
+            return false;
+        }
+        let shown = self.show(t);
+        let span = self.lib.tree.span(call);
+        self.report_kind(KindMessage::FormalEq(shown), span);
+        true
+    }
+
+    /// Reports a nullable or non-nullable formal's value shown in a string
+    /// template, unless a bound gives it a `toString()`
+    /// (`bounded-values`). Returns whether it did.
+    pub(super) fn check_formal_show(&mut self, part: NodeId) -> bool {
+        let t = self.known_type(part);
+        let t = self.non_null(t);
+        let TypeData::Param(formal) = *self.typing.types.get(t) else {
+            return false;
+        };
+        if self.formal_shows(formal) {
+            return false;
+        }
+        let shown = self.show(t);
+        let span = self.lib.tree.span(part);
+        self.report_kind(KindMessage::FormalShow(shown), span);
+        true
+    }
+
+    /// Whether one of a formal's bounds, or of theirs where they're
+    /// formals, has a `toString()` taking nothing and giving a `String`,
+    /// which a string template calls.
+    fn formal_shows(&mut self, formal: SymbolId) -> bool {
+        let to_string = self.lib.names.intern("toString");
+        let mut formals = vec![formal];
+        let mut next = 0;
+        while let Some(&f) = formals.get(next) {
+            next += 1;
+            let types = &self.typing.types;
+            let bounds: Vec<TypeId> = (types.bound_of(f).into_iter())
+                .chain(types.more_bounds(f).iter().copied())
+                .collect();
+            for b in bounds {
+                let b = self.non_null(b);
+                if let TypeData::Param(g) = *self.typing.types.get(b) {
+                    if !formals.contains(&g) {
+                        formals.push(g);
+                    }
+                    continue;
+                }
+                let Some(receiver) = self.receiver(b) else {
+                    continue;
+                };
+                let Some(m) = self.member_named(receiver.class, to_string, false, true) else {
+                    continue;
+                };
+                let sig = self.member_type(m);
+                if matches!(self.typing.types.get(sig),
+                    TypeData::Fn { params, ret, .. } if params.is_empty() && *ret == STRING)
+                {
+                    return true;
+                }
+            }
+        }
+        false
     }
 
     /// Whether an `if` or `orelse` makes a `T?` of an agnostic `T` that

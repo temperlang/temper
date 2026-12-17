@@ -130,16 +130,49 @@ module `flat-options` {
     }
   }
 
+  export interface Labeled {
+    abstract method toString~3(): String;
+  }
+
+  export class Tin extends Sized, Labeled {
+    constructor constructor~3(): Tin {}
+    method size~3(): Int32 {
+      return 1;
+    }
+    method toString~4(): String {
+      return "tin";
+    }
+    operator("==") method eq(other: Tin): Boolean {
+      return %Int32.eq(this.size~3(), other.size~3());
+    }
+  }
+
+  fn label<U~3 extends Sized & Labeled>(u: U~3): String {
+    return ((upcast(u)): Labeled).toString~3();
+  }
+
+  fn labelVia<U~4 extends Sized & Labeled, W~2 extends U~4>(w: W~2): String {
+    return ((upcast(w)): Labeled).toString~3();
+  }
+
+  fn maybeLabel<V~6 extends Sized & Labeled>(v~3: V~6?): String {
+    return (if (isNull(v~3)) "null" else ((upcast((nonNull(v~3)): V~6)): Labeled).toString~3()): String;
+  }
+
+  fn sameTin<U~5 extends Tin>(tin: Tin, u~2: U~5): Boolean {
+    return tin.eq((upcast(u~2)): Tin);
+  }
+
   let words: List<String?>;
 
   let marked: List<String?>;
 
-  fn orNull(w: String?): String {
+  fn orNull(w~2: String?): String {
     {
-      if (isNull(w)) {
+      if (isNull(w~2)) {
         return "null";
       } else {
-        return (nonNull(w)): String;
+        return (nonNull(w~2)): String;
       }
     }
   }
@@ -169,7 +202,7 @@ module `flat-options` {
 
   export class Box<T~11> {
     let item: T~11;
-    constructor constructor~3(item~2: T~11): Box<T~11> {
+    constructor constructor~4(item~2: T~11): Box<T~11> {
       this.item = item~2;
     }
     method get~2(): T~11 {
@@ -193,14 +226,14 @@ module `flat-options` {
 
   let boxedBox: Box<Box<String?>>;
 
-  fn withDefault<V~6 extends AnyValue>(x~3: V~6?, y~2?: V~6?): V~6? {
-    let y~3: V~6? = (coalesce(y~2, x~3)): V~6?;
+  fn withDefault<V~7 extends AnyValue>(x~3: V~7?, y~2?: V~7?): V~7? {
+    let y~3: V~7? = (coalesce(y~2, x~3)): V~7?;
     return y~3;
   }
 
-  fn pairWith<U~3 extends AnyValue>(x~4: U~3, y~4?: U~3?): List<U~3> {
-    let y~5: U~3 = (coalesce(y~4, x~4)): U~3;
-    return (list(x~4, y~5)): List<U~3>;
+  fn pairWith<U~6 extends AnyValue>(x~4: U~6, y~4?: U~6?): List<U~6> {
+    let y~5: U~6 = (coalesce(y~4, x~4)): U~6;
+    return (list(x~4, y~5)): List<U~6>;
   }
 
   let noString: String?;
@@ -226,27 +259,28 @@ module `flat-options` {
     init maybeInts = (list((null): Int32?, (asNullable(4)): Int32?)): List<Int32?>;
     ~console.log(%String.cat(%String.cat(%Int32.add(firstNonNull<Int32, Int32>(maybeInts), 1).toString(omitted), " "), firstNonNull<Named, Named>((list((asNullable(new constructor("m"))): Named?)): List<Named?>).name));
     ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(describe<Crate>((asNullable(new constructor~2())): Crate?), " "), describe<Crate>((null): Crate?)), " "), describeBoth<Crate, Crate>((asNullable(new constructor~2())): Crate?)));
+    ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(label<Tin>(new constructor~3()), " "), labelVia<Tin, Tin>(new constructor~3())), " "), maybeLabel<Tin>((null): Tin?)), " "), maybeLabel<Tin>((asNullable(new constructor~3())): Tin?)), " "), sameTin<Tin>(new constructor~3(), new constructor~3()).toString~2()));
     init words = (list((asNullable("a")): String?, (null): String?, (asNullable("c")): String?)): List<String?>;
-    init marked = listedMap<String?, String?>((upcast(words)): Listed<String?>, (fn ~fn(w~2: String?): String? {
-      if (isNull(w~2)) {
+    init marked = listedMap<String?, String?>((upcast(words)): Listed<String?>, (fn ~fn(w~3: String?): String? {
+      if (isNull(w~3)) {
         return (null): String?;
       } else {
-        return (asNullable(%String.cat((nonNull(w~2)): String, "!"))): String?;
+        return (asNullable(%String.cat((nonNull(w~3)): String, "!"))): String?;
       }
     }): Mapper<String?, String?>);
     init shown = marked.join(",", (ref(orNull)): Mapper<String?, String>);
     init noWord = (null): String?;
-    init lastWord = listedReduceFrom<String?, String?>((upcast(words)): Listed<String?>, noWord, (fn ~fn~2(acc: String?, w~3: String?): String? {
+    init lastWord = listedReduceFrom<String?, String?>((upcast(words)): Listed<String?>, noWord, (fn ~fn~2(acc: String?, w~4: String?): String? {
       {
-        if (isNull(w~3)) {
+        if (isNull(w~4)) {
           return acc;
         } else {
-          return w~3;
+          return w~4;
         }
       }
     }): Accumulator<String?, String?>);
-    init present = words.filter((fn ~fn~3(w~4: String?): Boolean {
-      return %Boolean.not(isNull(w~4));
+    init present = words.filter((fn ~fn~3(w~5: String?): Boolean {
+      return %Boolean.not(isNull(w~5));
     }): Predicate<String?>);
     ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(shown, " "), (if (isNull(lastWord)) "null" else (nonNull(lastWord)): String): String), " "), present.length().toString(omitted)), " "), firstNonNull<String, String>(marked)));
     init maybes = listOf2<String?>((null): String?, (asNullable("a")): String?);
@@ -257,9 +291,9 @@ module `flat-options` {
     init firsts = listOf2<String?>(firstOrNull<String>((list("p")): List<String>), firstOrNull<String>((list()): List<String>));
     ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(firsts.length().toString(omitted), " "), (value { let subject~10: String? = relay<String?>(firsts.get(0)); (if (isNull(subject~10)) "null" else (nonNull(subject~10)): String): String }): String), " "), (value { let subject~11: String? = relay<String?>(firsts.get(1)); (if (isNull(subject~11)) "null" else (nonNull(subject~11)): String): String }): String), " "), isNull(firsts.get(1)).toString~2()));
     ~console.log((value { let subject~12: String? = eitherOr<String>(firstOrNull<String>((list()): List<String>), firstOrNull<String>((list("q")): List<String>)); (if (isNull(subject~12)) "null" else (nonNull(subject~12)): String): String }): String);
-    init boxed = new constructor~3<String?>((null): String?);
-    init innerBox = new constructor~3<String?>(firstOrNull<String>((list("r")): List<String>));
-    init boxedBox = new constructor~3<Box<String?>>(innerBox);
+    init boxed = new constructor~4<String?>((null): String?);
+    init innerBox = new constructor~4<String?>(firstOrNull<String>((list("r")): List<String>));
+    init boxedBox = new constructor~4<Box<String?>>(innerBox);
     ~console.log(%String.cat(%String.cat((value { let subject~13: String? = boxed.get~2(); (if (isNull(subject~13)) "null" else (nonNull(subject~13)): String): String }): String, " "), (value { let subject~14: String? = boxedBox.get~2().get~2(); (if (isNull(subject~14)) "null" else (nonNull(subject~14)): String): String }): String));
     init noString = (null): String?;
     ~console.log(%String.cat(%String.cat(%String.cat(%String.cat((value { let subject~15: String? = withDefault<String>((asNullable("a")): String?, noString); (if (isNull(subject~15)) "null" else (nonNull(subject~15)): String): String }): String, " "), (value { let subject~16: String? = withDefault<String>((asNullable("a")): String?, (asNullable("b")): String?); (if (isNull(subject~16)) "null" else (nonNull(subject~16)): String): String }): String), " "), (value { let subject~17: String? = withDefault<String>((asNullable("a")): String?, omitted); (if (isNull(subject~17)) "null" else (nonNull(subject~17)): String): String }): String));

@@ -125,11 +125,24 @@ const UNTYPED: [&str; 2] = [
     "a call typing didn't resolve",
 ];
 
+/// What tmpl's translation stops at where a value's type has no `==` or
+/// `toString()` it can call, which the frontend reports for a type
+/// formal's value (`agnostic-values`, `bounded-values`).
+const UNCALLABLE: [&str; 2] = [
+    "== by identity on other types",
+    "a template's part of another type",
+];
+
+/// Cases that stop at one of [`UNCALLABLE`] for other values, each a gap
+/// still open: `${null}`, a null literal shown.
+const KNOWN_UNCALLABLE: [&str; 1] =
+    ["statements in strings, appended to a StringBuilder, as Kotlin's StringExprMacro"];
+
 /// A backstop for checks that give up: each case in `tests/settle/` that
 /// settles without errors and translates gives tmpl the validator
 /// accepts, so a type error the frontend misses, which tmpl's checks
 /// find, fails here, not in a backend; and none stops translation where
-/// typing left something unknown.
+/// typing left something unknown or a value with no `==` or `toString()`.
 #[test]
 fn accepted_cases_validate_in_tmpl() {
     with_stack(|| {
@@ -147,7 +160,11 @@ fn accepted_cases_validate_in_tmpl() {
                     Ok(program) => program,
                     // What typing left unknown, which the frontend reports
                     // in an error-free library (t1679), never stops it.
-                    Err(e) if UNTYPED.contains(&e.what.as_str()) => {
+                    Err(e)
+                        if UNTYPED.contains(&e.what.as_str())
+                            || UNCALLABLE.contains(&e.what.as_str())
+                                && !KNOWN_UNCALLABLE.contains(&case.name.as_str()) =>
+                    {
                         failures.push(format!("{}: {}: {e:?}", case.file, case.name));
                         continue;
                     }
@@ -652,7 +669,7 @@ fn calls_resolve_to_what_they_call() {
                     }\n\
                     class Dog(public name: String) extends Named {}\n\
                     @auto(\"==\") class P(public x: Int) {}\n\
-                    let same<T extends AnyValue>(a: T, b: T): Boolean { a == b }\n\
+                    let same(a: AnyValue, b: AnyValue): Boolean { a == b }\n\
                     let apply(f: Mapper<Int, Int>): Int { f(1) }\n\
                     let a = new Loose(1);\n\
                     let s: String? = \"s\";\n\
@@ -701,7 +718,7 @@ fn calls_resolve_to_what_they_call() {
                 "[1, 2]: list",
                 "a < a: decl compareTo",
                 "a == a: decl eq",
-                "a == b: identity: type parameter",
+                "a == b: identity: AnyValue",
                 "a template: String.cat",
                 "a.n: decl n",
                 "a.twice(): decl twice",

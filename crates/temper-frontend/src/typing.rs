@@ -1940,7 +1940,9 @@ impl Settle {
                 }
             }
             Some(Builtin::Function(Function::Eq | Function::Ne))
-                if self.check_null_check(node, args) || self.check_agnostic_eq(node, args) =>
+                if self.check_null_check(node, args)
+                    || self.check_agnostic_eq(node, args)
+                    || self.check_formal_eq(node, args) =>
             {
                 return;
             }
@@ -2233,7 +2235,11 @@ impl Settle {
         let to_string = self.lib.names.intern("toString");
         for part in parts {
             let t = self.known_type(part);
-            if t == STRING || t == UNKNOWN || self.check_agnostic_show(part) {
+            if t == STRING
+                || t == UNKNOWN
+                || self.check_agnostic_show(part)
+                || self.check_formal_show(part)
+            {
                 continue;
             }
             if self.check_fun_member_of(part, to_string, true, self.lib.tree.span(part)) {

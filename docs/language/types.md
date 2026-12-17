@@ -2214,6 +2214,14 @@ What each kind allows:
   `AnyValue?`. To compare or show one, pass a `Comparator<T>` or a
   `Mapper<T, String>`. `T?` is an error, as is an expression that would
   make one, such as `t ?? null`.
+- A `U` or a `V` can't be compared with `==` or `!=` yet, even with a
+  bound such as `Equatable<U>`, but may be compared by a class's `==`
+  that takes one, as `bar == u` for `<U extends Bar>`. How bounds give
+  formals operators is [RFC 670](https://github.com/temperlang/temper/issues/670)'s to settle, so this waits for it;
+  allowing it later breaks nothing. It shows in a string by a
+  `toString()` that one of its bounds has, through bounds that are
+  formals too; without one, it's an error. As for a `T`, pass a
+  `Comparator<U>` or a `Mapper<U, String>`.
 - A parameter with a default can't be of type `T`.
 
 Bindings follow the kinds. A `<T>` binds any type. A `<U extends Bar>`

@@ -294,7 +294,7 @@ impl Settle {
     /// `a == b` or `a != b`: a null check, a builtin type's equality, or
     /// a class's `@operator("==")` method, such as the `eq` that
     /// `@auto("==")` makes.
-    fn resolve_eq(&mut self, call: NodeId, args: &[NodeId]) -> Option<Resolved> {
+    pub(super) fn resolve_eq(&mut self, call: NodeId, args: &[NodeId]) -> Option<Resolved> {
         let (a, b) = (self.known_type(args[0]), self.known_type(args[1]));
         if a == NULL || b == NULL {
             // A null operand takes the other operand's type.

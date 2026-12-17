@@ -1202,6 +1202,275 @@ error `a as Foo`: Can't check a T's type with is or as, as T may be nullable; de
 error `a`#7: Can't show a T in a string, as T may or may not be nullable; pass a Mapper<T, String> to show it
 error `a.toString`: No member toString in T
 
+=== a bounded formal's values: no == or != yet
+// `bounded-values`: `==` and `!=` on a nullable or non-nullable formal's
+// values are errors too, as no bound gives them an `==` that translates
+// (Rust would need a trait bound); a class's `==` taking one, or a null
+// check, is fine.
+interface Eq { @operator("==") public eq(other: Eq): Boolean; }
+interface Plain { public name(): String; }
+class Bar(public n: Int) { @operator("==") public eq(other: Bar): Boolean { n == other.n } }
+let a1<U extends AnyValue>(a: U, b: U): Boolean { a == b }
+let a2<V extends AnyValue?>(a: V, b: V): Boolean { a != b }
+let a3<K extends MapKey<K>>(a: K, b: K): Boolean { a == b }
+let a4<E extends Equatable<E>>(a: E, b: E): Boolean { a == b }
+let a5<Q extends Eq>(a: Q, b: Q): Boolean { a == b }
+let a6<P extends Plain>(a: P, b: P): Boolean { a == b }
+let a7<B extends Bar>(a: B, b: Bar): Boolean { a == b }
+let a8<U extends AnyValue>(a: U?, b: U?): Boolean { a == b }
+let a9<U extends Bar, W extends U>(a: W, b: W): Boolean { a == b }
+let ok<B extends Bar, V extends Bar?>(a: B, b: Bar, v: V): String { "${b == a} ${v == null}" }
+console.log(ok(new Bar(1), new Bar(1), null));
+--- settled
+(Block
+  (Interface ^Eq (Method ^eq (Signature (Let ^other Eq) Boolean)))
+  (Interface ^Plain (Method ^name (Signature String)))
+  (Class
+    ^Bar
+    (Param ^n Int)
+    (Method
+      ^eq~2
+      (Fn (Let ^other~2 Bar) Boolean (Block (Call == n (Call . other~2 \n))))))
+  (Let
+    ^a1
+    (Fn
+      (TypeParam ^U AnyValue)
+      (Let ^a U)
+      (Let ^b U)
+      Boolean
+      (Block (Call == a b))))
+  (Let
+    ^a2
+    (Fn
+      (TypeParam ^V (Call ? AnyValue))
+      (Let ^a~2 V)
+      (Let ^b~2 V)
+      Boolean
+      (Block (Call != a~2 b~2))))
+  (Let
+    ^a3
+    (Fn
+      (TypeParam ^K (Call <> MapKey K))
+      (Let ^a~3 K)
+      (Let ^b~3 K)
+      Boolean
+      (Block (Call == a~3 b~3))))
+  (Let
+    ^a4
+    (Fn
+      (TypeParam ^E (Call <> Equatable E))
+      (Let ^a~4 E)
+      (Let ^b~4 E)
+      Boolean
+      (Block (Call == a~4 b~4))))
+  (Let
+    ^a5
+    (Fn
+      (TypeParam ^Q Eq)
+      (Let ^a~5 Q)
+      (Let ^b~5 Q)
+      Boolean
+      (Block (Call == a~5 b~5))))
+  (Let
+    ^a6
+    (Fn
+      (TypeParam ^P Plain)
+      (Let ^a~6 P)
+      (Let ^b~6 P)
+      Boolean
+      (Block (Call == a~6 b~6))))
+  (Let
+    ^a7
+    (Fn
+      (TypeParam ^B Bar)
+      (Let ^a~7 B)
+      (Let ^b~7 Bar)
+      Boolean
+      (Block (Call == a~7 b~7))))
+  (Let
+    ^a8
+    (Fn
+      (TypeParam ^U~2 AnyValue)
+      (Let ^a~8 (Call ? U~2))
+      (Let ^b~8 (Call ? U~2))
+      Boolean
+      (Block (Call == a~8 b~8))))
+  (Let
+    ^a9
+    (Fn
+      (TypeParam ^U~3 Bar)
+      (TypeParam ^W U~3)
+      (Let ^a~9 W)
+      (Let ^b~9 W)
+      Boolean
+      (Block (Call == a~9 b~9))))
+  (Let
+    ^ok
+    (Fn
+      (TypeParam ^B~2 Bar)
+      (TypeParam ^V~2 (Call ? Bar))
+      (Let ^a~10 B~2)
+      (Let ^b~10 Bar)
+      (Let ^v V~2)
+      String
+      (Block (Call cat (Call == b~10 a~10) " " (Call == v null)))))
+  (Call (Call . console \log) (Call ok (Call new Bar 1) (Call new Bar 1) null))
+  #void)
+error `a == b`#1: Can't compare U values, as U is a type formal; pass a Comparator<U> to compare them
+error `a != b`: Can't compare V values, as V is a type formal; pass a Comparator<V> to compare them
+error `a == b`#2: Can't compare K values, as K is a type formal; pass a Comparator<K> to compare them
+error `a == b`#3: Can't compare E values, as E is a type formal; pass a Comparator<E> to compare them
+error `a == b`#4: Can't compare Q values, as Q is a type formal; pass a Comparator<Q> to compare them
+error `a == b`#5: Can't compare P values, as P is a type formal; pass a Comparator<P> to compare them
+error `a == b`#6: Can't compare B values, as B is a type formal; pass a Comparator<B> to compare them
+error `a == b`#7: Can't compare U values, as U is a type formal; pass a Comparator<U> to compare them
+error `a == b`#8: Can't compare W values, as W is a type formal; pass a Comparator<W> to compare them
+log true true
+
+=== a bounded formal's values show by a bound's toString()
+// `bounded-values`: a nullable or non-nullable formal's value shows in a
+// string by a `toString()` that one of its bounds has, the first or a
+// later one, or through a bound that's a formal; a nullable one as
+// `null` where it's null.
+interface Plain { public name(): String; }
+interface Shown { public toString(): String; }
+class Tag(public n: String) extends Plain & Shown {
+  public name(): String { n }
+  public toString(): String { "<${n}>" }
+}
+let s1<S extends Shown>(a: S): String { "${a}" }
+let s2<S extends Plain & Shown>(a: S): String { "${a}" }
+let s3<U extends Shown, W extends U>(a: W): String { "${a}" }
+let s4<V extends Shown?>(a: V): String { "${a}" }
+let s5<U extends Shown>(a: U?): String { "${a}" }
+let s6<U extends Plain & Shown, V extends U?>(a: V): String { "${a}" }
+let t = new Tag("t");
+console.log("${s1(t)} ${s2(t)} ${s3<Tag, Tag>(t)} ${s4<Tag?>(null)} ${s5<Tag>(t)} ${s6<Tag, Tag?>(t)}");
+--- settled
+(Block
+  (Interface ^Plain (Method ^name (Signature String)))
+  (Interface ^Shown (Method ^toString (Signature String)))
+  (Class
+    ^Tag
+    Plain
+    Shown
+    (Param ^n String)
+    (Method ^name~2 (Fn String (Block n)))
+    (Method ^toString~2 (Fn String (Block (Call cat "<" n ">")))))
+  (Let ^s1 (Fn (TypeParam ^S Shown) (Let ^a S) String (Block (Call cat a))))
+  (Let
+    ^s2
+    (Fn
+      (TypeParam ^S~2 (Call & Plain Shown))
+      (Let ^a~2 S~2)
+      String
+      (Block (Call cat a~2))))
+  (Let
+    ^s3
+    (Fn
+      (TypeParam ^U Shown)
+      (TypeParam ^W U)
+      (Let ^a~3 W)
+      String
+      (Block (Call cat a~3))))
+  (Let
+    ^s4
+    (Fn
+      (TypeParam ^V (Call ? Shown))
+      (Let ^a~4 V)
+      String
+      (Block (Call cat a~4))))
+  (Let
+    ^s5
+    (Fn
+      (TypeParam ^U~2 Shown)
+      (Let ^a~5 (Call ? U~2))
+      String
+      (Block (Call cat a~5))))
+  (Let
+    ^s6
+    (Fn
+      (TypeParam ^U~3 (Call & Plain Shown))
+      (TypeParam ^V~2 (Call ? U~3))
+      (Let ^a~6 V~2)
+      String
+      (Block (Call cat a~6))))
+  (Let ^t (Call new Tag "t"))
+  (Call
+    (Call . console \log)
+    (Call
+      cat
+      (Call s1 t)
+      " "
+      (Call s2 t)
+      " "
+      (Call s3 \typeArg Tag \typeArg Tag t)
+      " "
+      (Call s4 \typeArg (Call ? Tag) null)
+      " "
+      (Call s5 \typeArg Tag t)
+      " "
+      (Call s6 \typeArg Tag \typeArg (Call ? Tag) t)))
+  #void)
+log <t> <t> <t> null <t> <t>
+
+=== a bounded formal's values without a toString() don't show
+// `bounded-values`: a nullable or non-nullable formal's value whose
+// bounds have no `toString()`, as `AnyValue` and `MapKey` don't, is an
+// error in a string.
+interface Plain { public name(): String; }
+class Foo {}
+let e1<U extends AnyValue>(a: U): String { "${a}" }
+let e2<V extends AnyValue?>(a: V): String { "${a}" }
+let e3<K extends MapKey<K>>(a: K): String { "${a}" }
+let e4<P extends Plain>(a: P): String { "${a}" }
+let e5<U extends Plain, W extends U>(a: W): String { "${a}" }
+let e6<U extends AnyValue>(a: U?): String { "${a}" }
+let e7<F extends Foo>(a: F): String { "${a}" }
+--- settled
+(Block
+  (Interface ^Plain (Method ^name (Signature String)))
+  (Class ^Foo)
+  (Let ^e1 (Fn (TypeParam ^U AnyValue) (Let ^a U) String (Block (Call cat a))))
+  (Let
+    ^e2
+    (Fn
+      (TypeParam ^V (Call ? AnyValue))
+      (Let ^a~2 V)
+      String
+      (Block (Call cat a~2))))
+  (Let
+    ^e3
+    (Fn
+      (TypeParam ^K (Call <> MapKey K))
+      (Let ^a~3 K)
+      String
+      (Block (Call cat a~3))))
+  (Let ^e4 (Fn (TypeParam ^P Plain) (Let ^a~4 P) String (Block (Call cat a~4))))
+  (Let
+    ^e5
+    (Fn
+      (TypeParam ^U~2 Plain)
+      (TypeParam ^W U~2)
+      (Let ^a~5 W)
+      String
+      (Block (Call cat a~5))))
+  (Let
+    ^e6
+    (Fn
+      (TypeParam ^U~3 AnyValue)
+      (Let ^a~6 (Call ? U~3))
+      String
+      (Block (Call cat a~6))))
+  (Let ^e7 (Fn (TypeParam ^F Foo) (Let ^a~7 F) String (Block (Call cat a~7)))))
+error `a`#4: Can't show a U in a string, as no bound of U has a toString(); pass a Mapper<U, String> to show it
+error `a`#6: Can't show a V in a string, as no bound of V has a toString(); pass a Mapper<V, String> to show it
+error `a`#8: Can't show a K in a string, as no bound of K has a toString(); pass a Mapper<K, String> to show it
+error `a`#10: Can't show a P in a string, as no bound of P has a toString(); pass a Mapper<P, String> to show it
+error `a`#12: Can't show a W in a string, as no bound of W has a toString(); pass a Mapper<W, String> to show it
+error `a`#14: Can't show a U in a string, as no bound of U has a toString(); pass a Mapper<U, String> to show it
+error `a`#16: Can't show a F in a string, as no bound of F has a toString(); pass a Mapper<F, String> to show it
+
 === bare <T> is agnostic, and <T extends AnyValue> rejects nullable types
 // `no-implicit-bound`: a bare `<T>` binds a nullable type; `<T extends
 // AnyValue>` is non-nullable, so it doesn't, and a `String?` isn't an
@@ -1435,7 +1704,7 @@ log made
 let f<V extends AnyValue?>(n: Map<String, Int?>, v: Map<String, V>): String {
   let a: Int? = n.getOr("k", null);
   let b: V = v.getOr("k", null);
-  "${a} ${b}"
+  "${a} ${b == null}"
 }
 let n = new MapBuilder<String, Int?>();
 n["j"] = 1;
@@ -1454,7 +1723,7 @@ console.log(f<String?>(n.toMap(), v.toMap()));
       (Block
         (Let ^a (Call ? Int) (Call (Call . n \getOr) "k" null))
         (Let ^b V (Call (Call . v \getOr) "k" null))
-        (Call cat a " " b))))
+        (Call cat a " " (Call == b null)))))
   (Let ^n~2 (Call new (Call <> MapBuilder String (Call ? Int))))
   (Call (Call . n~2 \set) "j" 1)
   (Let ^v~2 (Call new (Call <> MapBuilder String (Call ? String))))
@@ -1468,4 +1737,4 @@ console.log(f<String?>(n.toMap(), v.toMap()));
       (Call (Call . n~2 \toMap))
       (Call (Call . v~2 \toMap))))
   #void)
-log null x
+log null false

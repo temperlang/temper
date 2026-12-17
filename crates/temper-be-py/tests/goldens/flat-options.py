@@ -13,12 +13,13 @@ from temper_core import (
 )
 from typing import Generic as _Generic, TypeVar as _TypeVar, cast as _cast
 
-__all__ = ('Named', 'Titled', 'Sized', 'Crate', 'Box')
+__all__ = ('Named', 'Titled', 'Sized', 'Crate', 'Labeled', 'Tin', 'Box')
 
 _U = _TypeVar('_U')
 _V = _TypeVar('_V')
 _T = _TypeVar('_T')
 _W = _TypeVar('_W', bound='Titled')
+_U_2 = _TypeVar('_U_2', bound='Sized')
 
 
 class Named:
@@ -109,6 +110,49 @@ def _describe_both(v: Titled | None, /) -> str:
         return 'none'
 
 
+class Labeled(metaclass=_ABCMeta):
+    __slots__ = ()
+
+    @_abstractmethod
+    def to_string(self, /) -> str:
+        ...
+
+
+class Tin(Sized, Labeled):
+    __slots__ = ()
+
+    def size(self, /) -> int:
+        return 1
+
+    def to_string(self, /) -> str:
+        return 'tin'
+
+    def __str__(self, /) -> str:
+        return self.to_string()
+
+    def eq(self, other: 'Tin', /) -> bool:
+        return self.size() == other.size()
+
+    def __eq__(self, other: object, /) -> bool:
+        return isinstance(other, Tin) and self.eq(other)
+
+
+def _label(u: Sized, /) -> str:
+    return _cast('Labeled', u).to_string()
+
+
+def _label_via(w: Sized, /) -> str:
+    return _cast('Labeled', w).to_string()
+
+
+def _maybe_label(v: Sized | None, /) -> str:
+    return 'null' if v is None else _cast('Labeled', v).to_string()
+
+
+def _same_tin(tin: Tin, u: Tin, /) -> bool:
+    return tin == u
+
+
 def _or_null(w: str | None, /) -> str:
     if w is None:
         return 'null'
@@ -174,6 +218,7 @@ _console.log(f"firstNonNull: {_cast('str', _first_non_null((None, None, 'foo', '
 _maybe_ints: _Sequence[int | None] = (None, 4)
 _console.log(f"{_int_add(_cast('int', _first_non_null(_maybe_ints)), 1)} {_cast('Named', _first_non_null((Named('m'),))).name}")
 _console.log(f'{_describe(Crate())} {_describe(None)} {_describe_both(Crate())}')
+_console.log(f'{_label(Tin())} {_label_via(Tin())} {_maybe_label(None)} {_maybe_label(Tin())} {_boolean_to_string(_same_tin(Tin(), Tin()))}')
 _words: _Sequence[str | None] = ('a', None, 'c')
 
 

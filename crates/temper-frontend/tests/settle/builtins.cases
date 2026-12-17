@@ -1159,8 +1159,8 @@ let k = console;
 k.log("there");
 let q: Console = new Quiet();
 q.log("unheard");
-let same<T extends Equatable<T>>(a: T, b: T): Boolean { a == b }
-console.log("${same(1, 1)} ${same("a", "b")}");
+let pairOf<T extends Equatable<T>>(a: T, b: T): List<T> { [a, b] }
+console.log("${pairOf(1, 1).length} ${pairOf("a", "b")[1]}");
 --- settled
 (Block
   (Class ^Quiet Console (Method ^log (Fn (Let ^message String) Void (Block))))
@@ -1171,20 +1171,24 @@ console.log("${same(1, 1)} ${same("a", "b")}");
   (Let ^q Console (Call new Quiet))
   (Call (Call . q \log) "unheard")
   (Let
-    ^same
+    ^pairOf
     (Fn
       (TypeParam ^T (Call <> Equatable T))
       (Let ^a T)
       (Let ^b T)
-      Boolean
-      (Block (Call == a b))))
+      (Call <> List T)
+      (Block (Call list a b))))
   (Call
     (Call . console \log)
-    (Call cat (Call same 1 1) " " (Call same "a" "b")))
+    (Call
+      cat
+      (Call . (Call pairOf 1 1) \length)
+      " "
+      (Call [] (Call pairOf "a" "b") 1)))
   #void)
 log hi
 log there
-log true false
+log 2 b
 
 === `===` and `!==` are reference identity, which no type supports yet
 // Not Kotlin Temper's, which read `a === b` as `a = a == b`, as `a += b`

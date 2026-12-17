@@ -706,6 +706,15 @@ impl<'a> Translator<'a> {
         })
     }
 
+    /// Whether `to` is a type parameter `from`'s bound other than its
+    /// first, which its `---@generic` names.
+    fn other_bound(&self, from: TypeId, to: TypeId) -> bool {
+        match self.p.types.get(from) {
+            TypeData::TypeParam { decl } => self.p.decls.supers(decl).first() != Some(&to),
+            _ => false,
+        }
+    }
+
     /// A local's type, in its `---@type`, or a cast's, `---@cast` or
     /// `--[[@as T]]`: as [`ty`](Self::ty), but any for a function's type
     /// parameter, whose `---@generic` name LuaLS knows only in the
@@ -2622,6 +2631,13 @@ impl<'a> Translator<'a> {
                 let owner = classes::owner_type(p, ctor).unwrap_or(ctor);
                 let args = self.args(p.nodes.list(args))?;
                 self.type_ref(owner).call(args)
+            }
+            // A type parameter's value as a bound other than its first,
+            // its `---@generic`'s, which is all LuaLS knows of it, as
+            // `Labeled` for `<U extends Sized & Labeled>`, or as one of its
+            // bound's bounds; Lua doesn't check it.
+            Node::Upcast { value } if self.other_bound(p.nodes.ty(value), p.nodes.ty(id)) => {
+                Expr::Cast(Box::new(self.expr(value)?), self.local_ty(p.nodes.ty(id))?)
             }
             Node::Upcast { value } => self.expr(value)?,
             // Lua doesn't check it; LuaLS takes it as the type.
