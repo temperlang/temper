@@ -45,14 +45,24 @@
 //! - A class's plain `toString()` overrides `Object`'s, by its name
 //!   alone; an `@operator` method is a method; `<=>`'s calls compare
 //!   with 0 as tmpl has them.
+//! - A declared error type (RFC 164) is an unchecked exception: each of
+//!   the library's roots, `public abstract class WherewithException extends
+//!   RuntimeException` (core's `Error`), a sealed error interface an
+//!   abstract class under
+//!   it, and an error class a final class under the one error type
+//!   above it (not `sealed`: a library's modules are packages of their
+//!   own), each `@SuppressWarnings("serial")`. Its `message` getter is
+//!   `getMessage()`, overriding `Throwable`'s, and its cause is
+//!   `Throwable`'s own ([`is_own_error_type`]).
 //! - A user's connected class that host code defines (per
 //!   `temper_tmpl::host::uses_host`) isn't generated: the library's own
 //!   `NAME.java` beside the module is copied in its place.
 
 use super::{R, Translator, not_yet};
-use crate::tree::{self, Expr, Member, MemberField, MemberKind, Stmt, Vis};
+use crate::tree::{self, Expr, Member, MemberField, MemberKind, Stmt, TypeKind, Vis};
 use std::collections::HashSet;
 use temper_tmpl::analysis::{ancestors, nominal_decl, walk};
+use temper_tmpl::declared_errors::is_own_error_type;
 use temper_tmpl::host::uses_host;
 use temper_tmpl::qname::{is_external, library_of};
 use temper_tmpl::{DeclId, DeclKind, Facts, Module, Node, NodeId, Program, TypeId};
@@ -234,6 +244,21 @@ fn reaching(t: &Translator<'_>, ty: DeclId, method: DeclId, key: Key<'_>) -> Opt
 
 const PRIMITIVES: &[&str] = &["boolean", "int", "long", "double"];
 
+/// `Throwable`'s methods that an error type's own members mustn't
+/// override, as they'd change what Java's exceptions do (`getCause()`,
+/// stack traces) or their types clash: all but `getMessage()` and
+/// `toString()`.
+const THROWABLE_METHODS: &[&str] = &[
+    "addSuppressed",
+    "fillInStackTrace",
+    "getCause",
+    "getLocalizedMessage",
+    "getStackTrace",
+    "getSuppressed",
+    "initCause",
+    "printStackTrace",
+    "setStackTrace",
+];
 /// Whether a field of a type, as Java writes it, is null until set though
 /// the type says it isn't: neither primitive nor `@Nullable`. One the
 /// compiler sets after construction is `@LateInit`.
@@ -288,7 +313,7 @@ fn box_adjustments(t: &Translator<'_>, ty: DeclId, method: DeclId, n: usize) -> 
                     *adjust = true;
                 }
             }
-            if primitive(own.result) && !primitive(theirs.result) && theirs.result != TypeId::VOID {
+            if primitive(own.pass) && !primitive(theirs.pass) && theirs.pass != TypeId::VOID {
                 result = true;
             }
         }
@@ -450,7 +475,7 @@ impl Translator<'_> {
             DeclKind::Getter => {
                 let boolean = p
                     .signature(method)
-                    .is_some_and(|s| s.result == TypeId::BOOLEAN);
+                    .is_some_and(|s| s.pass == TypeId::BOOLEAN);
                 getter_name(name, boolean)
             }
             DeclKind::Setter => setter_name(name),
@@ -489,7 +514,7 @@ impl Translator<'_> {
 
     fn result(&mut self, decl: DeclId) -> R<(TypeId, String)> {
         let result = match self.p.signature(decl) {
-            Some(sig) => sig.result,
+            Some(sig) => sig.pass,
             None => TypeId::VOID,
         };
         Ok((result, self.ty(result)?))
@@ -555,7 +580,15 @@ impl Translator<'_> {
 
     fn type_decl(&mut self, decl: DeclId) -> R<tree::TypeDecl> {
         let p = self.p;
-        let interface = p.decls.get(decl).kind == DeclKind::Interface;
+        // A declared error type is a class under `RuntimeException`, a
+        // sealed interface of them an abstract one ([`is_own_error_type`]).
+        let failure = is_own_error_type(p, decl);
+        let kind = match (p.decls.get(decl).kind, failure) {
+            (DeclKind::Interface, false) => TypeKind::Interface,
+            (DeclKind::Interface, true) => TypeKind::AbstractClass,
+            _ => TypeKind::FinalClass,
+        };
+        let interface = kind == TypeKind::Interface;
         let name = self.name(decl);
         self.in_global = false;
         self.this_class = decl;
@@ -571,9 +604,7 @@ impl Translator<'_> {
             })
             .find(|n| !taken.contains(n))
             .unwrap_or_default();
-        let supers = (p.decls.supers(decl).iter())
-            .map(|&s| self.ty(s))
-            .collect::<R<Vec<_>>>()?;
+        let (extends, supers) = self.supers(decl, failure)?;
         let mut fields = Vec::new();
         let mut members = Vec::new();
         let mut accessors = Vec::new();
@@ -651,9 +682,10 @@ impl Translator<'_> {
                         // A generic class's builder takes its type
                         // parameters: `Builder<T>`, building `Change<T>`.
                         let generics = self.type_params(decl)?.trim_end().to_string();
-                        let uses: Vec<String> = (p.decls.type_params(decl).iter())
-                            .map(|&t| p.name(t).to_string())
-                            .collect();
+                        let uses: Vec<String> =
+                            (temper_tmpl::declared_errors::unchecked_type_params(p, decl).iter())
+                                .map(|&t| p.name(t).to_string())
+                                .collect();
                         let uses = match uses.as_slice() {
                             [] => String::new(),
                             _ => format!("<{}>", uses.join(", ")),
@@ -703,6 +735,7 @@ impl Translator<'_> {
                                 result: format!("{}{primitive_ty}", self.type_params(m)?),
                                 name: helper.clone(),
                                 params: std::mem::take(&mut ps),
+                                throws: Vec::new(),
                                 body: std::mem::take(&mut body),
                             });
                             let call = Expr::name(helper).call(args);
@@ -714,6 +747,7 @@ impl Translator<'_> {
                             ps = public_ps;
                         }
                     }
+                    let throws = self.throws_of(m)?;
                     members.push(Member {
                         vis: match vis {
                             Vis::Private if constructor => Vis::Package,
@@ -729,6 +763,7 @@ impl Translator<'_> {
                         result: result_ty,
                         name: name_in_java,
                         params: ps,
+                        throws,
                         body,
                     });
                     let made = members.last().unwrap().clone();
@@ -746,6 +781,7 @@ impl Translator<'_> {
                         result: result_ty,
                         name: self.method_name(m),
                         params: ps,
+                        throws: self.throws_of(m)?,
                         body: Vec::new(),
                     });
                     let k = self.trailing_optional(params);
@@ -771,6 +807,7 @@ impl Translator<'_> {
                         result: result_ty,
                         name: self.name(m),
                         params: ps,
+                        throws: self.throws_of(m)?,
                         body,
                     });
                     let k = self.trailing_optional(params);
@@ -831,19 +868,88 @@ impl Translator<'_> {
             helpers.push(crate::ops::compare_code_points(&self.compare_helper));
         }
         let generics = self.type_params(decl)?.trim_end().to_string();
+        let mut annotations = Vec::new();
+        if failure {
+            self.error_members(kind, &name, &mut members)?;
+            // Not meant for Java's serialization, whose lints would ask for
+            // a `serialVersionUID` and fields of serializable types.
+            annotations.push("@SuppressWarnings(\"serial\")".to_string());
+        }
         Ok(tree::TypeDecl {
             package: self.package.clone(),
             imports: self.imports.iter().cloned().collect(),
             public: self.exported(decl),
-            interface,
+            kind,
+            annotations,
             functional: p.decls.get(decl).facts.contains(Facts::FUN),
             name,
             generics,
+            extends,
             supers,
             fields,
             members,
             helpers,
         })
+    }
+
+    /// The class a type extends, if any, and what else it implements (or
+    /// for an interface, extends): a declared error type
+    /// ([`is_own_error_type`]) extends the one error type above it, a root
+    /// `RuntimeException`, core's `Error`.
+    fn supers(&mut self, decl: DeclId, failure: bool) -> R<(Option<String>, Vec<String>)> {
+        let p = self.p;
+        let root = temper_tmpl::declared_errors::root(p);
+        let mut extends = None;
+        let mut supers = Vec::new();
+        for &s in p.decls.supers(decl) {
+            let up = nominal_decl(p, s);
+            let parent = failure
+                && up.is_some_and(|u| u == root.unwrap_or(DeclId::NONE) || is_own_error_type(p, u));
+            if !parent {
+                supers.push(self.ty(s)?);
+                continue;
+            }
+            if extends.is_some() {
+                return not_yet("an error type with two error types above it");
+            }
+            if up == root {
+                extends = Some("RuntimeException".to_string());
+            } else {
+                extends = Some(self.ty(s)?);
+            }
+        }
+        Ok((extends, supers))
+    }
+
+    /// An error type's members as Java has them: an abstract one's
+    /// constructor, `protected` for its subclasses in the library's other
+    /// packages, and its methods with bodies a class's; and none named as
+    /// `Throwable`'s methods but `getMessage()`, which an error's
+    /// `message` overrides.
+    fn error_members(&self, kind: TypeKind, name: &str, members: &mut Vec<Member>) -> R<()> {
+        for m in members.iter_mut() {
+            if THROWABLE_METHODS.contains(&m.name.as_str()) {
+                return not_yet(format!("an error type's member named {}", m.name));
+            }
+            if m.kind == MemberKind::Default {
+                m.kind = MemberKind::Instance;
+            }
+        }
+        if kind == TypeKind::AbstractClass {
+            members.insert(
+                0,
+                Member {
+                    vis: Vis::Protected,
+                    kind: MemberKind::Constructor,
+                    result: String::new(),
+                    name: name.to_string(),
+                    params: Vec::new(),
+                    throws: Vec::new(),
+                    body: Vec::new(),
+                },
+            );
+        }
+        Ok(())
     }
 
     /// The getters of a class's static fields ([`Translator::static_getter`]):
@@ -902,6 +1008,7 @@ impl Translator<'_> {
                 result: self.ty(p.decls.get(field).ty)?,
                 name,
                 params: Vec::new(),
+                throws: Vec::new(),
                 body: vec![Stmt::Return(Some(
                     Expr::name(class_name.clone()).member(self.name(field)),
                 ))],
@@ -936,6 +1043,7 @@ impl Translator<'_> {
                 result: ty.to_string(),
                 name: getter_name(source, ty == "boolean"),
                 params: Vec::new(),
+                throws: Vec::new(),
                 body: vec![Stmt::Return(Some(this_field.clone()))],
             });
         }
@@ -947,6 +1055,7 @@ impl Translator<'_> {
                 result: "void".into(),
                 name: setter_name(source),
                 params: vec![(ty.to_string(), param.clone())],
+                throws: Vec::new(),
                 body: vec![Stmt::Assign {
                     target: this_field,
                     value: Expr::name(param),
@@ -976,9 +1085,14 @@ impl Translator<'_> {
             },
         };
         let (result, result_ty) = self.result(method)?;
-        let through = self.class_name(through);
+        // An error class's, which is a class, its own `super`.
+        let through = match is_own_error_type(p, through) {
+            true => "super".to_string(),
+            false => format!("{}.super", self.class_name(through)),
+        };
         let args = params.iter().map(|(_, n)| Expr::name(n.clone())).collect();
-        let call = Expr::name(format!("{through}.super")).method(self.method_name(method), args);
+        let call = Expr::name(through).method(self.method_name(method), args);
+        let throws = self.throws_of(method)?;
         Ok(Member {
             vis: Vis::Public,
             kind: if interface {
@@ -989,6 +1103,7 @@ impl Translator<'_> {
             result: result_ty,
             name: self.method_name(method),
             params,
+            throws,
             body: vec![if result == TypeId::VOID {
                 Stmt::Expr(call)
             } else {
@@ -1098,6 +1213,7 @@ fn member_overloads(m: &Member, k: usize, class: &str, type_args: &str) -> Vec<M
                 result: m.result.clone(),
                 name: m.name.clone(),
                 params: m.params[..n].to_vec(),
+                throws: m.throws.clone(),
                 body: vec![
                     if m.result.ends_with("void") || m.kind == MemberKind::Constructor {
                         Stmt::Expr(call)

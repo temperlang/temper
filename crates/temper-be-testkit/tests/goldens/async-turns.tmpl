@@ -1,32 +1,32 @@
 tmpl 1 model 1 library `async-turns` 0.0.0
 
 uses `temper-core` 0.0.0-alpha.0.0 {
-  class Promise<R> {}
-  fun interface Supplier<T> {
-    method apply(): T;
+  interface Error {}
+  fun interface Mapper<T, R, E extends Error> {
+    method apply(item: T): R throws E;
+  }
+  class List<T~2> extends Listed<T~2> {
+    connected get length(): Int32;
+    connected method get(index: Int32): T~2;
+  }
+  interface Listed<T~3> {}
+  fun interface Predicate<T~4, E~2 extends Error> {
+    method apply~2(item: T~4): Boolean throws E~2;
+  }
+  class Promise<R~2> {}
+  fun interface Supplier<T~5, E~3 extends Error> {
+    method apply~3(): T~5 throws E~3;
   }
   interface SafeGenerator<YIELD> extends Generator<YIELD> {
     connected method nextSafe(): GeneratorResult<YIELD>;
   }
   interface Generator<YIELD~2> {}
   class Empty {}
-  class List<T~2> extends Listed<T~2> {
-    connected get length(): Int32;
-    connected method get(index: Int32): T~2;
+  fun interface Comparator<T~6, E~4 extends Error> {
+    method apply~4(left: T~6, right: T~6): Int32 throws E~4;
   }
-  interface Listed<T~3> {
-    connected method filter(predicate: Predicate<T~3>): List<T~3>;
-    connected method sorted(compare: Comparator<T~3>): List<T~3>;
-    connected method join(separator: String, stringify: Mapper<T~3, String>): String;
-  }
-  fun interface Predicate<T~4> {
-    method apply~2(item: T~4): Boolean;
-  }
-  fun interface Comparator<T~5> {
-    method apply~3(left: T~5, right: T~5): Int32;
-  }
-  fun interface Mapper<T~6, R~2> {
-    method apply~4(item: T~6): R~2;
+  fun interface Consumer<T~7, E~5 extends Error> {
+    method apply~5(item: T~7): Void throws E~5;
   }
   class PromiseBuilder<R~3> {
     connected constructor constructor(): PromiseBuilder<R~3>;
@@ -43,21 +43,26 @@ uses `temper-core` 0.0.0-alpha.0.0 {
   class DoneResult<YIELD~6> extends GeneratorResult<YIELD~6> {}
   connected fn empty(): Empty;
   connected fn safeAdaptGeneratorFn<YIELD~7>(step: fn (SafeGenerator<YIELD~7>): GeneratorResult<YIELD~7>): SafeGenerator<YIELD~7>;
-  connected fn awakeUpon<T~7>(promise: Promise<T~7>, generator: SafeGenerator<Empty>): Void;
-  connected fn getPromiseResultSync<T~8>(promise: Promise<T~8>): T~8 throws Bubble;
+  connected fn awakeUpon<T~8>(promise: Promise<T~8>, generator: SafeGenerator<Empty>): Void;
+  connected fn getPromiseResultSync<T~9>(promise: Promise<T~9>): T~9 throws BrokenPromise;
+  class BrokenPromise extends CoreError {}
+  interface CoreError extends Error {}
   interface Console {
     connected method log(message: String): Void;
   }
   class Int32 {
     connected method toString(radix?: Int32): String;
   }
-  connected fn listedMap<T~9, O>(listed: Listed<T~9>, transform: Mapper<T~9, O>): List<O>;
-  class ListBuilder<T~10> extends Listed<T~10> {
-    connected constructor constructor~3(): ListBuilder<T~10>;
+  connected fn listedFilter<T~10, E~6 extends Error>(listed: Listed<T~10>, predicate: Predicate<T~10, E~6>): List<T~10> throws E~6;
+  connected fn listedSorted<T~11, E~7 extends Error>(listed: Listed<T~11>, compare: Comparator<T~11, E~7>): List<T~11> throws E~7;
+  connected fn listedMap<T~12, O, E~8 extends Error>(listed: Listed<T~12>, transform: Mapper<T~12, O, E~8>): List<O> throws E~8;
+  class ListBuilder<T~13> extends Listed<T~13> {
+    connected constructor constructor~3(): ListBuilder<T~13>;
     connected get length~2(): Int32;
-    connected method add(newValue: T~10, at?: Int32): Void;
-    connected method toList(): List<T~10>;
+    connected method add(newValue: T~13, at?: Int32): Void;
+    connected method toList(): List<T~13>;
   }
+  connected fn listedJoin<T~14, E~9 extends Error>(listed: Listed<T~14>, separator: String, stringify: Mapper<T~14, String, E~9>): String throws E~9;
   connected fn getConsole(name?: String): Console;
 }
 
@@ -73,10 +78,10 @@ module `async-turns` {
   }
 
   export fun interface Tick {
-    abstract method apply~5(i: Int32): Void;
+    abstract method apply~6(i: Int32): Void;
   }
 
-  fn generated<T~11>(make: Supplier<SafeGenerator<T~11>>): SafeGenerator<T~11> {
+  fn generated<T~15>(make: Supplier<SafeGenerator<T~15>, Never<Error>>): SafeGenerator<T~15> {
     return make();
   }
 
@@ -90,49 +95,61 @@ module `async-turns` {
           i~2 = %Int32.add(i~2, 1);
         }
       }
-    }): Supplier<SafeGenerator<Empty>>);
+    }): Supplier<SafeGenerator<Empty>, Never<Error>>);
   }
 
   let t: SafeGenerator<Empty>;
 
-  export fn passing(items: List<Int32>, test: Predicate<Int32>): List<Int32> {
-    return items.filter(test);
+  export fn passing(items: List<Int32>, test: Predicate<Int32, Never<Error>>): List<Int32> {
+    return listedFilter<Int32, Never<Error>>((upcast(items)): Listed<Int32>, test);
   }
 
   let passed: List<Int32>;
 
-  export fn keptOr(items~2: List<Int32>, test~2: Predicate<Int32>?): List<Int32> {
+  export fn keptOr(items~2: List<Int32>, test~2: Predicate<Int32, Never<Error>>?): List<Int32> {
     if (%Boolean.not(isNull(test~2))) {
-      return items~2.filter((nonNull(test~2)): Predicate<Int32>);
+      return listedFilter<Int32, Never<Error>>((upcast(items~2)): Listed<Int32>, (nonNull(test~2)): Predicate<Int32, Never<Error>>);
     } else {
       return items~2;
     }
   }
 
-  export fn orderedBy(items~3: List<Int32>, order: Comparator<Int32>): List<Int32> {
-    return items~3.sorted(order);
+  export fn orderedBy(items~3: List<Int32>, order: Comparator<Int32, Never<Error>>): List<Int32> {
+    return listedSorted<Int32, Never<Error>>((upcast(items~3)): Listed<Int32>, order);
   }
 
-  export fn mappedAll<TIn, TOut>(items~4: List<TIn>, f: Mapper<TIn, TOut>): List<TOut> {
-    return listedMap<TIn, TOut>((upcast(items~4)): Listed<TIn>, f);
+  export fn mappedAll<TIn, TOut>(items~4: List<TIn>, f: Mapper<TIn, TOut, Never<Error>>): List<TOut> {
+    return listedMap<TIn, TOut, Never<Error>>((upcast(items~4)): Listed<TIn>, f);
   }
 
-  export fn above(n~3: Int32): Predicate<Int32> {
+  export fn above(n~3: Int32): Predicate<Int32, Never<Error>> {
     return (fn ~fn~3(i~3: Int32): Boolean [n~3] {
       return %Int32.gt(i~3, n~3);
-    }): Predicate<Int32>;
+    }): Predicate<Int32, Never<Error>>;
+  }
+
+  export interface HalveError extends Error {}
+
+  export class Odd extends HalveError {
+    let n~4: Int32;
+    constructor constructor~4(n~5: Int32): Odd {
+      this.n~4 = n~5;
+    }
+    get message(): String {
+      return %String.cat(%String.cat("odd (n: ", this.n~4.toString(omitted)), ")");
+    }
   }
 
   export fun interface Risky {
-    abstract method apply~6(n~4: Int32): Int32 throws Bubble;
+    abstract method apply~7(n~6: Int32): Int32 throws Odd;
   }
 
-  export fn guarded(f~2: Risky, n~5: Int32): Int32 {
-    return (orelse(f~2(n~5)^, %Int32.neg(1))): Int32;
+  export fn guarded(f~2: Risky, n~7: Int32): Int32 {
+    return (orelse(f~2(n~7)^, %Int32.neg(1))): Int32;
   }
 
   export fun interface Wide {
-    abstract method apply~7(a1: Int32, a2: Int32, a3: Int32, a4: Int32, a5: Int32, a6: Int32, a7: Int32, a8: Int32, a9: Int32, a10: Int32, a11: Int32, a12: Int32, a13: Int32, a14: Int32, a15: Int32, a16: Int32, a17: Int32): Int32;
+    abstract method apply~8(a1: Int32, a2: Int32, a3: Int32, a4: Int32, a5: Int32, a6: Int32, a7: Int32, a8: Int32, a9: Int32, a10: Int32, a11: Int32, a12: Int32, a13: Int32, a14: Int32, a15: Int32, a16: Int32, a17: Int32): Int32;
   }
 
   export let wideSum: Wide;
@@ -147,77 +164,116 @@ module `async-turns` {
 
   let tagged: List<String>;
 
-  fn startedAt<T~12>(start: Int32, make~2: Mapper<Int32, SafeGenerator<T~12>>): SafeGenerator<T~12> {
+  export fn eachOf(items~5: List<Int32>, f~4: Consumer<Int32, Never<Error>>): Void {
+    {
+      let ~length: Int32 = items~5.length();
+      var ~i: Int32 = 0;
+      ~loop~2: while (%Int32.lt(~i, ~length)) {
+        let ~item: Int32 = items~5.get(~i);
+        ~i = %Int32.add(~i, 1);
+        f~4(~item);
+      }
+    }
+  }
+
+  export class Scaled {
+    let factor: Int32;
+    let adjust: Mapper<Int32, Int32, Never<Error>>;
+    constructor constructor~5(factor~2: Int32, adjust~2: Mapper<Int32, Int32, Never<Error>>): Scaled {
+      this.factor = factor~2;
+      this.adjust = adjust~2;
+    }
+    method applied(f~5: Mapper<Int32, Int32, Never<Error>>): Int32 {
+      let a: Mapper<Int32, Int32, Never<Error>> = this.adjust;
+      return a(f~5(this.factor));
+    }
+  }
+
+  fun interface Filtering {
+    abstract method apply~9(items~6: List<Int32>, test~3: Predicate<Int32, Never<Error>>): List<Int32>;
+  }
+
+  fn filteredBy(f~6: Filtering, test~4: Predicate<Int32, Never<Error>>): List<Int32> {
+    return f~6((list(1, 2, 3)): List<Int32>, test~4);
+  }
+
+  let big: Predicate<Int32, Never<Error>>;
+
+  var total: Int32;
+
+  let scaled: Scaled;
+
+  fn startedAt<T~16>(start: Int32, make~2: Mapper<Int32, SafeGenerator<T~16>, Never<Error>>): SafeGenerator<T~16> {
     return make~2(start);
   }
 
   export fn fibonacci(): SafeGenerator<Int32> {
     return generated<Int32>((fn generator ~fn~4(): SafeGenerator<Int32> {
-      var a: Int32 = 0;
+      var a~2: Int32 = 0;
       var b: Int32 = 1;
-      ~loop~2: while (true) {
-        yield a;
-        let next: Int32 = %Int32.add(a, b);
-        a = b;
+      ~loop~3: while (true) {
+        yield a~2;
+        let next: Int32 = %Int32.add(a~2, b);
+        a~2 = b;
         b = next;
       }
-    }): Supplier<SafeGenerator<Int32>>);
+    }): Supplier<SafeGenerator<Int32>, Never<Error>>);
   }
 
   export fn collatz(start~2: Int32): SafeGenerator<Int32> {
     return startedAt<Int32>(start~2, (fn generator ~fn~5(first: Int32): SafeGenerator<Int32> {
-      var n~6: Int32 = first;
-      ~loop~3: while (true) {
-        yield n~6;
-        if (%Int32.eq(n~6, 1)) {
-          break ~loop~3;
+      var n~8: Int32 = first;
+      ~loop~4: while (true) {
+        yield n~8;
+        if (%Int32.eq(n~8, 1)) {
+          break ~loop~4;
         }
-        if (%Int32.eq(%Int32.modSafe(n~6, 2), 0)) {
-          n~6 = %Int32.divSafe(n~6, 2);
+        if (%Int32.eq(%Int32.modSafe(n~8, 2), 0)) {
+          n~8 = %Int32.divSafe(n~8, 2);
         } else {
-          n~6 = %Int32.add(%Int32.mul(3, n~6), 1);
+          n~8 = %Int32.add(%Int32.mul(3, n~8), 1);
         }
       }
-    }): Mapper<Int32, SafeGenerator<Int32>>);
+    }): Mapper<Int32, SafeGenerator<Int32>, Never<Error>>);
   }
 
-  fn take(g: SafeGenerator<Int32>, n~7: Int32): List<Int32> {
+  fn take(g: SafeGenerator<Int32>, n~9: Int32): List<Int32> {
     let taken: ListBuilder<Int32> = new constructor~3<Int32>();
-    ~loop~4: while (%Int32.lt(taken.length~2(), n~7)) {
+    ~loop~5: while (%Int32.lt(taken.length~2(), n~9)) {
       let r: GeneratorResult<Int32> = g.nextSafe();
       if (is(r, ValueResult<Int32>)) {
         taken.add(((downcast(r)): ValueResult<Int32>).value, omitted);
       } else {
-        break ~loop~4;
+        break ~loop~5;
       }
     }
     return taken.toList();
   }
 
   fn shown(ints: List<Int32>): String {
-    return ints.join(" ", (fn ~fn~6(i~4: Int32): String {
+    return listedJoin<Int32, Never<Error>>((upcast(ints)): Listed<Int32>, " ", (fn ~fn~6(i~4: Int32): String {
       return i~4.toString(omitted);
-    }): Mapper<Int32, String>);
+    }): Mapper<Int32, String, Never<Error>>);
   }
 
   let fib: SafeGenerator<Int32>;
 
   class Counter {
-    var n~8: Int32;
-    constructor constructor~4(): Counter {
-      this.n~8 = 0;
+    var n~10: Int32;
+    constructor constructor~6(): Counter {
+      this.n~10 = 0;
     }
     method bump(tag: String, times: Int32): Void {
       ~console.log(%String.cat(tag, " start"));
       {
         var i~5: Int32 = 0;
-        ~loop~5: while (%Int32.lt(i~5, times)) {
-          let before: Int32 = this.n~8;
-          this.n~8 = %Int32.add(before, 1);
+        ~loop~6: while (%Int32.lt(i~5, times)) {
+          let before: Int32 = this.n~10;
+          this.n~10 = %Int32.add(before, 1);
           i~5 = %Int32.add(i~5, 1);
         }
       }
-      ~console.log(%String.cat(%String.cat(tag, " done n="), this.n~8.toString(omitted)));
+      ~console.log(%String.cat(%String.cat(tag, " done n="), this.n~10.toString(omitted)));
     }
   }
 
@@ -226,6 +282,13 @@ module `async-turns` {
   let gateA: PromiseBuilder<Int32>;
 
   let gateB: PromiseBuilder<Int32>;
+
+  export fn halve(n~11: Int32): Int32 throws Odd {
+    if (%Boolean.not(%Int32.eq(%Int32.modSafe(n~11, 2), 0))) {
+      (throw(new constructor~4(n~11))^): Void;
+    }
+    return %Int32.divSafe(n~11, 2);
+  }
 
   init {
     init ~console = getConsole(omitted);
@@ -237,44 +300,55 @@ module `async-turns` {
     t.nextSafe();
     init passed = passing((list(1, 2, 3)): List<Int32>, (fn ~fn~8(i~7: Int32): Boolean {
       return %Boolean.not(%Int32.eq(i~7, 2));
-    }): Predicate<Int32>);
+    }): Predicate<Int32, Never<Error>>);
     ~console.log(%String.cat("passing ", passed.length().toString(omitted)));
     init wideSum = (fn ~fn~9(a1~2: Int32, a2~2: Int32, a3~2: Int32, a4~2: Int32, a5~2: Int32, a6~2: Int32, a7~2: Int32, a8~2: Int32, a9~2: Int32, a10~2: Int32, a11~2: Int32, a12~2: Int32, a13~2: Int32, a14~2: Int32, a15~2: Int32, a16~2: Int32, a17~2: Int32): Int32 {
       return %Int32.add(%Int32.add(%Int32.add(%Int32.add(%Int32.add(%Int32.add(%Int32.add(%Int32.add(%Int32.add(%Int32.add(%Int32.add(%Int32.add(%Int32.add(%Int32.add(%Int32.add(%Int32.add(a1~2, a2~2), a3~2), a4~2), a5~2), a6~2), a7~2), a8~2), a9~2), a10~2), a11~2), a12~2), a13~2), a14~2), a15~2), a16~2), a17~2);
     }): Wide;
-    init risky = (fn ~fn~10(n~9: Int32): Int32 throws Bubble {
-      if (%Int32.gt(n~9, 0)) {
-        return %Int32.mul(n~9, 2);
+    init risky = (fn ~fn~10(n~12: Int32): Int32 throws Odd {
+      if (%Int32.gt(n~12, 0)) {
+        return %Int32.mul(n~12, 2);
       } else {
-        (bubble()^): Void;
+        (throw(new constructor~4(n~12))^): Void;
       }
     }): Risky;
-    init down = orderedBy((list(2, 3, 1)): List<Int32>, (fn ~fn~11(a~2: Int32, b~2: Int32): Int32 {
-      return %Int32.sub(b~2, a~2);
-    }): Comparator<Int32>);
+    init down = orderedBy((list(2, 3, 1)): List<Int32>, (fn ~fn~11(a~3: Int32, b~2: Int32): Int32 {
+      return %Int32.sub(b~2, a~3);
+    }): Comparator<Int32, Never<Error>>);
     init tagged = mappedAll<Int32, String>((list(1, 2)): List<Int32>, (fn ~fn~12(i~8: Int32): String {
       return %String.cat("#", i~8.toString(omitted));
-    }): Mapper<Int32, String>);
-    ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat("shapes ", keptOr((list(1, 2, 3)): List<Int32>, (null): Predicate<Int32>?).length().toString(omitted)), " "), keptOr((list(1, 2, 3)): List<Int32>, (asNullable(above(1))): Predicate<Int32>?).length().toString(omitted)), " "), down.get(0).toString(omitted)), " "), tagged.get(1)), " "), guarded(risky, 0).toString(omitted)), " "), guarded(risky, 4).toString(omitted)), " "), wideApplied(wideSum).toString(omitted)));
+    }): Mapper<Int32, String, Never<Error>>);
+    ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat("shapes ", keptOr((list(1, 2, 3)): List<Int32>, (null): Predicate<Int32, Never<Error>>?).length().toString(omitted)), " "), keptOr((list(1, 2, 3)): List<Int32>, (asNullable(above(1))): Predicate<Int32, Never<Error>>?).length().toString(omitted)), " "), down.get(0).toString(omitted)), " "), tagged.get(1)), " "), guarded(risky, 0).toString(omitted)), " "), guarded(risky, 4).toString(omitted)), " "), wideApplied(wideSum).toString(omitted)));
+    init big = above(1);
+    init total = 0;
+    eachOf(filteredBy((ref(passing)): Filtering, big), (fn ~fn~13(i~9: Int32): Void {
+      total = %Int32.add(total, i~9);
+    }): Consumer<Int32, Never<Error>>);
+    init scaled = new constructor~5(3, (fn ~fn~14(n~13: Int32): Int32 {
+      return %Int32.add(n~13, 1);
+    }): Mapper<Int32, Int32, Never<Error>>);
+    ~console.log(%String.cat(%String.cat(%String.cat("plain ", scaled.applied((fn ~fn~15(n~14: Int32): Int32 {
+      return %Int32.mul(n~14, 2);
+    }): Mapper<Int32, Int32, Never<Error>>).toString(omitted)), " "), total.toString(omitted)));
     ~console.log(%String.cat("fibonacci ", shown(take(fibonacci(), 10))));
     ~console.log(%String.cat("collatz ", shown(take(collatz(6), 100))));
     init fib = fibonacci();
     take(fib, 5);
     ~console.log(%String.cat("then ", shown(take(fib, 3))));
-    init c = new constructor~4();
+    init c = new constructor~6();
     init gateA = new constructor<Int32>();
     init gateB = new constructor<Int32>();
-    async((fn generator ~fn~13(): SafeGenerator<Empty> {
+    async((fn generator ~fn~16(): SafeGenerator<Empty> {
       c.bump("A", 10000);
       let k: Int32 = (orelse((await(gateA.promise())^): Int32, %Int32.neg(1))): Int32;
       c.bump(%String.cat("A", k.toString(omitted)), 10000);
     }): fn (): SafeGenerator<Empty>);
-    async((fn generator ~fn~14(): SafeGenerator<Empty> {
+    async((fn generator ~fn~17(): SafeGenerator<Empty> {
       c.bump("B", 10000);
       let k~2: Int32 = (orelse((await(gateB.promise())^): Int32, %Int32.neg(1))): Int32;
       c.bump(%String.cat("B", k~2.toString(omitted)), 10000);
     }): fn (): SafeGenerator<Empty>);
-    async((fn generator ~fn~15(): SafeGenerator<Empty> {
+    async((fn generator ~fn~18(): SafeGenerator<Empty> {
       ~console.log("opener: calling complete");
       gateA.complete(1);
       gateB.complete(2);

@@ -147,7 +147,7 @@ met for the commands this compiler has ([parity](#parity-with-kotlins-temper)).
 
 ### Exit codes
 
-**Chosen:** 0 for success, 1 for failure (errors in the code, a failed
+**Chosen:** 0 for success, 1 for error (errors in the code, a failed
 or unrun test, a library that didn't build), 2 for a usage error, and 3
 for what isn't available yet ([below](#not-available-yet-said-plainly)).
 A backend name that exists but wasn't built in is 1, with "built
@@ -185,7 +185,7 @@ DIR` does their work.
 --port` serving stdio anyway, which would leave a client that expects a
 socket waiting.
 
-**Pros:** a script can tell "not yet" from a failure or a typo, and a
+**Pros:** a script can tell "not yet" from an error or a typo, and a
 person learns what to do.
 
 **Status:** this compiler's choice (2026-11-09).
@@ -477,9 +477,10 @@ runtimes and std name the build's own version
 ([Versions](06-backends.md#versions-one-version-spelled-for-each-ecosystem)),
 which isn't published yet.
 
-**Status:** Kotlin's layout is part of the public API this compiler keeps
+**Status:** the layout is part of the public API
 ([notes/api-compat.md](../../../notes/api-compat.md), each backend's
-"Layout").
+"Layout"); a snapshot pins it (`tests/layout.rs`), and matching Kotlin's
+is no longer a goal (2026-11-23).
 
 ### Errors never stop a command
 
@@ -527,7 +528,7 @@ library's tests with what that backend's `tools` module says
 | C++ | CMake on the generated `CMakeLists.txt`, then the test program | `CMAKE`, `CXX` |
 | C# | `dotnet build` and `dotnet test --logger:junit` over a solution of every library's tests (`prepare`), then `build-server shutdown` | `DOTNET` |
 | Java | `javac` against JUnit 5's jars in `~/.m2`, and a small launcher runner | `JAVAC`, `JAVA` |
-| JS | Mocha with its xunit reporter, packages linked into `node_modules` (`prepare`) | `MOCHA` |
+| JS | `node --enable-source-maps --test --test-isolation=none` (`--experimental-test-isolation` before Node 23.6; Node 22.8 or later) with its JUnit reporter, stack traces at Temper lines, packages linked into `node_modules` (`prepare`) | `NODE` |
 | Lua | `tests/init-test.lua` with LuaUnit written beside (`prepare`) | `LUA` |
 | Python | `python3 -B -m temper_core.testing result.xml` | `PYTHON` |
 | Rust | `cargo test --offline`, one shared target directory | `CARGO` |
@@ -665,7 +666,7 @@ with [`parse_junit`](../../../crates/temper-frontend/src/library_tests.rs)
 into a [`LibraryTests`](../../../crates/temper-frontend/src/library_tests.rs).
 Diagnostics not yet reported print first
 ([`Reported`](../../../crates/temper-frontend/src/library_tests.rs)).
-Only failures print, unless `-v`, which adds every test with the steps
+Only errors print, unless `-v`, which adds every test with the steps
 it took (`ok      name (1234 steps)`), then Kotlin's summary,
 `Tests passed: N of M`, with "not run" and "unexpected" counts
 ([`Tally::summary`](../../../crates/temper-frontend/src/library_tests.rs)).
@@ -779,7 +780,7 @@ What has to change first, found while writing this:
 - **The descriptor.** `Registry` holds `&'static Backend` with `fn`
   pointers; a backend found at run time needs an owned descriptor and a
   way to call it.
-- **Tools.** The `Tools` contract (results as names and failures) fits a
+- **Tools.** The `Tools` contract (results as names and errors) fits a
   process well; it would be the `test` message.
 
 ## Parity with Kotlin's temper

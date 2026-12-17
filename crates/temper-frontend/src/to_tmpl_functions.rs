@@ -45,32 +45,29 @@ impl Translator<'_> {
 
     /// A generator's literal, `{ (x: T): GeneratorResult<Y> extends
     /// GeneratorFn => … }`: a factory, typed `fn (T): SafeGenerator<Y>`
-    /// as typing gives it, or the `@fun` interface its place wants, as
+    /// as typing gives it (`fn (T): Generator<Y>` where the body may
+    /// throw), or the `@fun` interface its place wants, as
     /// `Supplier<SafeGenerator<Y>>`, marked [`Facts::GENERATOR`], whose
-    /// body may `await` and `yield`.
+    /// body may `await` and `yield`. A body that may fail is in a `catch`
+    /// that throws core's `BrokenGenerator` with what it caught as its
+    /// cause (RFC 164's `boundary-wrapping`), so `next()` wraps only what
+    /// the body declares, on every target, and a panic or a host's
+    /// exception passes.
     pub(super) fn generator_literal(&mut self, f: FNode) -> Tx<NodeId> {
         let ty = self.expr_ty(f)?;
         let Some(sig) = self.b.fun_signature(ty) else {
             return self.not_yet(f, "a generator of unknown type");
         };
-        let made = self.b.program().types.signature(sig).map(|s| s.result);
+        let made = self.b.program().types.signature(sig).map(|s| s.pass);
         let yields = made.and_then(|m| self.b.program().types.args(m).first().copied());
         if yields.is_none() {
             return self.not_yet(f, "a generator of unknown type");
         }
-        // What backends that write generators as state machines call
-        // (`temper_tmpl::coroutines`), declared with it.
-        for helper in [
-            "ValueResult.constructor",
-            "doneResult",
-            "empty",
-            "safeAdaptGeneratorFn",
-            "awakeUpon",
-            "getPromiseResultSync",
-        ] {
-            if self.core_decl(helper).is_none() {
-                return self.not_yet(f, format!("core's {helper}"));
-            }
+        let generator = self.core_decl("Generator");
+        let fails = made.and_then(|m| temper_tmpl::analysis::nominal_decl(self.b.program(), m))
+            == generator;
+        if let Some(missing) = self.generator_helpers(fails) {
+            return self.not_yet(f, format!("core's {missing}"));
         }
         let decl = self
             .b
@@ -79,6 +76,7 @@ impl Translator<'_> {
         let span = self.span(f);
         self.b.set_decl_spans(decl, span, span);
         let (params, body) = self.function_parts_with(f, decl, TypeId::VOID)?;
+        let body = self.broken_generator(decl, body);
         // A step reads its parameters as captures, which can't change.
         let p = self.b.program();
         if (params.iter()).any(|&q| match p.nodes.get(q) {
@@ -93,12 +91,69 @@ impl Translator<'_> {
         Ok(self.own(made, f))
     }
 
+    /// A generator's body, in a `catch` that throws a `BrokenGenerator`
+    /// caused by what it caught where it may fail
+    /// ([`Self::generator_literal`]).
+    fn broken_generator(&mut self, literal: DeclId, body: NodeId) -> NodeId {
+        let p = self.b.program();
+        let fails: Vec<TypeId> = (temper_tmpl::declared_errors::errors_under(p, body).iter())
+            .map(|&(_, f)| f)
+            .collect();
+        let root = temper_tmpl::declared_errors::root(p);
+        let Some(caught_ty) = temper_tmpl::declared_errors::join(p, root, &fails) else {
+            return body;
+        };
+        let span = p.nodes.span(body);
+        let ctor = self.core_decl("BrokenGenerator.constructor");
+        let ctor = ctor.expect("BrokenGenerator, which generator_helpers checks");
+        let b = &mut self.b;
+        let caught = b.declare_made(DeclKind::Local, &["caught"], literal, caught_ty);
+        let void = b.void();
+        let tried = b.block_value(TypeId::VOID, &[body], void);
+        let made = b.new_object(ctor, &[]);
+        let cause = b.local(caught);
+        let thrown = b.throw(TypeId::VOID, made, Some(cause));
+        let handler = b.catch(TypeId::VOID, caught, tried, thrown);
+        let stmt = b.expr_statement(handler);
+        let wrapped = b.block(&[stmt]);
+        for made in [void, tried, made, cause, thrown, handler, stmt, wrapped] {
+            b.set_span(made, span, true);
+        }
+        b.set_decl_spans(caught, span, span);
+        wrapped
+    }
+
+    /// Declares what backends that write generators as state machines
+    /// call (`temper_tmpl::coroutines`): for a `Generator<Y>`, whose body
+    /// may fail, `adaptGeneratorFn`, and what wraps the body's errors
+    /// ([`Self::broken_generator`]), `BrokenGenerator`'s constructor and
+    /// `Error`, a join's root. The first core lacks, if any.
+    pub(super) fn generator_helpers(&mut self, fails: bool) -> Option<&'static str> {
+        let failing: &[&'static str] = if fails {
+            &["adaptGeneratorFn", "Error", "BrokenGenerator.constructor"]
+        } else {
+            &[]
+        };
+        [
+            "ValueResult.constructor",
+            "doneResult",
+            "empty",
+            "safeAdaptGeneratorFn",
+            "awakeUpon",
+            "getPromiseResultSync",
+        ]
+        .iter()
+        .chain(failing)
+        .find(|&&helper| self.core_decl(helper).is_none())
+        .copied()
+    }
+
     /// What the generator literal being translated yields, `Y`, if its
     /// factory makes a `SafeGenerator<Y>` whose `Y` isn't `Empty`.
     pub(super) fn yielded_type(&mut self) -> Option<TypeId> {
         let empty = self.core_decl("Empty");
         let p = self.b.program();
-        let made = p.signature(self.owner)?.result;
+        let made = p.signature(self.owner)?.pass;
         let &y = p.types.args(made).first()?;
         match p.types.get(y) {
             TypeData::Nominal { decl, .. } if Some(decl) == empty => None,
@@ -119,11 +174,15 @@ impl Translator<'_> {
         Ok(self.own(made, node))
     }
 
-    /// `await promise`, which may bubble, if the promise is broken.
+    /// `await promise`, which throws core's `BrokenPromise`, declared with
+    /// it, if the promise is broken.
     pub(super) fn await_expr(&mut self, node: FNode) -> Tx<NodeId> {
         let Some(&promise) = self.children(node).first() else {
             return self.not_yet(node, "an await's form");
         };
+        if self.core_decl("BrokenPromise").is_none() {
+            return self.not_yet(node, "core's BrokenPromise");
+        }
         let promise = self.expr(promise)?;
         // The promise's `T`, which typing leaves to it.
         let p = self.b.program();
@@ -225,7 +284,7 @@ impl Translator<'_> {
         let p = self.b.program();
         let (params, result) = (p.types.signature(sig)).map_or_else(
             || (Vec::new(), TypeId::VOID),
-            |s| (s.params.to_vec(), s.result),
+            |s| (s.params.to_vec(), s.returns),
         );
         // Its parameters' names, as the interface's `apply` has them.
         let names = (temper_tmpl::analysis::nominal_decl(p, want))

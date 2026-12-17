@@ -34,8 +34,19 @@
 //!
 //! It covers libraries of several modules, classes and interfaces (each in a file of its own, as
 //! Kotlin's: see [`translate`]), and nullable types (`T?`, `x.Value` or
-//! C#'s own narrowing), `orelse` (a `try` and `catch`), `bubble()`, and
-//! `panic()`, which, unlike Kotlin's, no `orelse` catches; and generics
+//! C#'s own narrowing), `orelse` and `catch` (a `try` and a `catch` of
+//! the error class above what the body may throw), and `panic()` (and
+//! code with an error) as the runtime's `Panic`, which, unlike Kotlin's,
+//! no handler catches. Unlike Kotlin's catch-all, a handler catches only
+//! declared errors, which builtins that may fail throw, the runtime
+//! turning host errors (`FormatException`, `KeyNotFoundException`, a
+//! broken promise's exception) into core's; so anything else, a host
+//! exception from a builtin not declared to fail or from a callback,
+//! passes every handler; declared errors (RFC 164) as exceptions, each
+//! library's error types under its roots, `WherewithException :
+//! Exception`, `throw` as C#'s, the cause as `InnerException`,
+//! and handlers that catch exactly what their bodies may fail with
+//! (`translate`'s `declared_errors` module says how); and generics
 //! (`First<T>`, `class Shelf<T> where T : Named`, and explicit type
 //! arguments on `new`), with core's lists as `IReadOnlyList` and `IList`,
 //! maps as `IReadOnlyDictionary` and `IDictionary` (the runtime's
@@ -77,8 +88,10 @@ pub struct Variant {
 pub static CSHARP: Variant = Variant {
     name: "csharp",
     profile: Profile {
-        native: Features::NONE,
-        coroutines: CoroutineStrategy::TranslateToGenerator,
+        native: Features::SWITCH,
+        // State machines, as C#'s iterators can't `yield return` in a
+        // `try` with a `catch`.
+        coroutines: CoroutineStrategy::TranslateToRegularFunction,
     },
     rules: names::RULES,
     target_framework: "net6.0",
@@ -146,7 +159,9 @@ pub const BACKEND: temper_tmpl::Backend = temper_tmpl::Backend {
     },
     runtime_version: &runtime::VERSION,
     rules: &CSHARP.rules,
-    translate: |p, _| translate(p, &CSHARP).map_err(|e| e.to_string()),
+    translate: |p, links| {
+        translate_with_lines(p, &CSHARP, links.line_prefix()).map_err(|e| e.to_string())
+    },
     config: &CONFIG,
     default: true,
     #[cfg(any(unix, windows))]
@@ -209,24 +224,32 @@ pub const STD_SUPPORT: &[(&str, &str, &str)] = &[
 ];
 
 pub fn translate(p: &Program, variant: &Variant) -> Result<Vec<OutFile>, NotYet> {
-    // Type-only errors run as written, or fail where they are
-    // (`temper_tmpl::errors`), by the profile.
-    let settled = temper_tmpl::errors::settle(p, &variant.profile);
-    let p = settled.as_ref().unwrap_or(p);
-    // `Never<T>` as `T`, but where the profile keeps it
-    // (`temper_tmpl::nevers`).
-    let nevered = temper_tmpl::nevers::lower(p, &variant.profile);
-    let p = nevered.as_ref().unwrap_or(p);
-    // `Switch` as `if`s (`temper_tmpl::switches`); none comes here yet.
-    let chained = (!variant.profile.native.contains(Features::SWITCH))
-        .then(|| temper_tmpl::switches::to_if_chains(p))
-        .flatten();
-    let p = chained.as_ref().unwrap_or(p);
+    translate_with_lines(p, variant, None)
+}
+
+/// [`translate`], and with `lines`, a prefix that leads from the
+/// library's directory to its root, `#line` directives in its classes
+/// (`temper run` and `temper test` only), so compiler errors, debuggers,
+/// and stack traces (a debug build's, with its pdb) point at the Temper
+/// source ([`temper_tmpl::line_directives`]): before each statement that
+/// starts a new line in the source, naming it by its path relative to
+/// the `.cs` file, as C# resolves it, and `#line default` before a
+/// member without one, so errors in generated support code point at the
+/// `.cs`.
+pub fn translate_with_lines(
+    p: &Program,
+    variant: &Variant,
+    lines: Option<&str>,
+) -> Result<Vec<OutFile>, NotYet> {
+    // The shared lowerings the profile picks, in their order
+    // ([`Profile::lower`]).
+    let lowered = variant.profile.lower(p).map_err(|what| NotYet { what })?;
+    let p = lowered.as_ref().unwrap_or(p);
     // Operands that run before an `orelse` or a block's value, which C#
     // writes as statements before, held first, and choices with a
     // `panic()`, which is statements too, as statements
     // (`temper_tmpl::spill`).
-    let panics = |n| matches!(p.nodes.get(n), temper_tmpl::Node::Panic {});
+    let panics = |n| matches!(p.nodes.get(n), temper_tmpl::Node::Panic { .. });
     let spilled = temper_tmpl::spill::spill_with(p, &panics);
     let p = spilled.as_ref().unwrap_or(p);
     // What only tests reach apart, in the tests' project, and what nothing
@@ -244,12 +267,21 @@ pub fn translate(p: &Program, variant: &Variant) -> Result<Vec<OutFile>, NotYet>
         let (namespace, base) = translate::module_names(p, module.decl);
         let global = format!("{base}Global");
         let mut translator = translate::Translator::new(p, &names, &whole, &namespace, &global);
-        let class = translator.module(module)?;
         let dir = (namespace.strip_prefix(&root).unwrap_or_default().split('.'))
             .filter(|part| !part.is_empty())
             .map(|part| format!("{part}/"))
             .collect::<Vec<_>>()
             .concat();
+        // From `src/DIR` or `tests/DIR` up to the library's directory.
+        // tmpl's files are named within their module's directory.
+        translator.lines = lines.map(|prefix| {
+            let up = "../".repeat(1 + dir.matches('/').count());
+            match module.path.as_str() {
+                "" => format!("{up}{prefix}"),
+                path => format!("{up}{prefix}{path}/"),
+            }
+        });
+        let class = translator.module(module)?;
         sources.push(OutFile {
             path: format!("{library}/src/{dir}{global}.cs"),
             text: tree::class(&class),

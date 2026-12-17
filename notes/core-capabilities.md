@@ -42,9 +42,10 @@ would enable nothing; every one has a declaration, which a test checks
   `GeneratorResult<T>` and `i is StringIndex` from `StringIndexOption`,
   but not `x is StringIndex` from `AnyValue`, which JS translated as
   `x >= 0` for any value. `@mayDowncastTo` on a type decides for it. Refused too where
-  core's docs say nothing can match: `Bubble` and `Void` aren't
-  `AnyValue`s ("Unrelated types"), and `Never<T>` has no values ("can
-  never succeed").
+  core's docs say nothing can match: `Void` isn't an `AnyValue`
+  ("Unrelated types"), and `Never<T>` has no values ("can never
+  succeed"). Core's error types aren't `@connected`: each is a class of
+  the runtime's own, so `is` and `as` may check for one.
 - **Type arguments**: any type but `Void`, within its parameter's
   bound, wherever written (annotations too). A map key must be a
   `MapKey` of itself.
@@ -78,17 +79,21 @@ core, so a type core adds needs a row.
 | `Accumulator<A, T>`, `Comparator<T>`, `Consumer<T>`, `EntryConsumer<K, V>`, `EntryMapper<K, V, R>`, `Mapper<T, R>`, `Predicate<T>`, `Supplier<T>` | no, interface (`Mapper(f)` converts) | no, `@fun` | no, `@fun` | no |
 | `AnyValue` | no, interface | yes | yes | no |
 | `Boolean` | no, private | no, class | no, `@mayDowncastTo(false)` | no |
-| `Bubble` | no, private | no | no, not an `AnyValue` | no |
+| `BrokenGenerator` | `()` | no | yes | no |
+| `BrokenPromise` | `()` | no | yes | no |
 | `Console` | no, interface (`getConsole(name)`, `console`) | yes | no, connected | no |
+| `CoreError` | no, interface | no, sealed | yes | no |
 | `DoneResult<T>` | no, private (`doneResult()`) | no | no, type arguments | no |
 | `Empty` | no, private (`empty()`) | no | no, connected | no |
 | `Equatable<T>` | no, interface | no, sealed | no, type arguments | no |
+| `Error` | no, interface | only by a sealed interface, a library's root | yes | no |
 | `Float64` | no, private | no | no | no |
 | `Generator<T>` | no, interface | yes | no, type arguments | no |
 | `GeneratorFn` | no, interface | yes | yes | no |
 | `GeneratorResult<T>` | no, interface | no, sealed | no, type arguments | no |
 | `Int`, `Int32` | no, private | no | no | yes |
 | `Int64` | no, private | no | no | no |
+| `InvalidCodePoint` | `()` | no | yes | no |
 | `List<T>` | no, private (`[…]`, `List.of`) | no | no | no |
 | `ListBuilder<T>` | `()` | no | no | no |
 | `Listed<T>` | no, interface | no, sealed | no, type arguments | no |
@@ -96,9 +101,11 @@ core, so a type core adds needs a row.
 | `MapBuilder<K, V>` | `()` | no | no | no |
 | `MapKey<T>` | no, interface | no, sealed | no, type arguments | no |
 | `Mapped<K, V>` | no, interface | no, sealed | no, type arguments | no |
+| `MissingKey` | `()` | no | yes | no |
 | `Never<T>` | no, interface | no, sealed | no, it has no values | no |
 | `NoStringIndex` | no, private (`StringIndex.none`) | no | no, connected | no |
 | `Pair<K, V>` | `(key, value)` | no | no, type arguments | no |
+| `ParseError` | `(message)` | no | yes | no |
 | `Promise<T>` | no, private (`PromiseBuilder`) | no | no, type arguments | no |
 | `PromiseBuilder<T>` | `()` | no | no, type arguments | no |
 | `SafeGenerator<T>` | no, interface | yes | no, type arguments | no |

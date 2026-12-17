@@ -23,33 +23,27 @@ use crate::library::{Level, Message};
 use crate::scope::SymbolKind;
 use crate::settle::{Fact, Settle};
 use crate::types::{
-    BOOLEAN, FLOAT64, INT32, INT64, NULL, STRING, TypeData, TypeId, UNKNOWN, VOID, show_result,
+    BOOLEAN, FLOAT64, INT32, INT64, NEVER, NULL, STRING, TypeData, TypeId, UNKNOWN, VOID,
 };
 use temper_syntax::ast::Value;
 use temper_syntax::tree::{NodeId, NodeKind, Span};
 
-/// One variant of a builtin function.
+/// One variant of a builtin function, whose result is `pass throws
+/// fail` ([`Types::result`](crate::types::Types::result)), or `pass` where
+/// `fail` is `Never`, as for most.
 #[derive(Debug)]
 pub(super) struct Sig {
     pub params: &'static [TypeId],
-    pub ret: TypeId,
-    /// Whether it may bubble: its return type is `ret throws Bubble`.
-    pub bubbles: bool,
+    /// What a call gives.
+    pub pass: TypeId,
+    pub fail: TypeId,
 }
 
-const fn sig(params: &'static [TypeId], ret: TypeId) -> Sig {
+const fn sig(params: &'static [TypeId], pass: TypeId) -> Sig {
     Sig {
         params,
-        ret,
-        bubbles: false,
-    }
-}
-
-const fn bubbly(params: &'static [TypeId], ret: TypeId) -> Sig {
-    Sig {
-        params,
-        ret,
-        bubbles: true,
+        pass,
+        fail: NEVER,
     }
 }
 
@@ -62,11 +56,6 @@ const NEGATE: &[Sig] = &[
     sig(&[INT32], INT32),
     sig(&[INT64], INT64),
     sig(&[FLOAT64], FLOAT64),
-];
-const DIVIDE: &[Sig] = &[
-    bubbly(&[INT32, INT32], INT32),
-    bubbly(&[INT64, INT64], INT64),
-    bubbly(&[FLOAT64, FLOAT64], FLOAT64),
 ];
 // `&` has a third variant, for intersection types, which no value fits.
 const BITS: &[Sig] = &[sig(&[INT32, INT32], INT32), sig(&[INT64, INT64], INT64)];
@@ -118,8 +107,7 @@ pub(super) fn variants(f: Function, arity: usize) -> &'static [Sig] {
     use Function::*;
     match (f, arity) {
         (Add | Sub, 1) => NEGATE,
-        (Add | Sub | Mul, 2) => ARITH,
-        (Div | Mod, 2) => DIVIDE,
+        (Add | Sub | Mul | Div | Mod, 2) => ARITH,
         (BitAnd | BitOr | BitXor, 2) => BITS,
         (BitNot, 1) => BIT_NOT,
         (Shl | Shr | UShr, 2) => SHIFT,
@@ -149,7 +137,7 @@ impl Settle {
         }
         let mut types = Vec::with_capacity(args.len());
         for &arg in args {
-            types.push(self.operand_type(arg, f, forced)?);
+            types.push(self.expr_type(arg, forced)?);
         }
         let is_eq = matches!(f, Function::Eq | Function::Ne);
         for (i, (&arg, &t)) in args.iter().zip(&types).enumerate() {
@@ -206,32 +194,10 @@ impl Settle {
         }
         let mut types = Vec::with_capacity(args.len());
         for &arg in args {
-            types.push(self.operand_type(arg, f, forced)?);
+            types.push(self.expr_type(arg, forced)?);
         }
         let found = variants.iter().find(|sig| sig.params == types.as_slice());
-        Ok(found.map_or(UNKNOWN, |sig| sig.ret))
-    }
-
-    /// An operand's type as an operator's variants see it: a nullable
-    /// constant's value's type, as Kotlin Temper folds it first
-    /// ([`Settle::folds_non_null`]), as `Int32` for `c` in `c + 1` for
-    /// `let c: Int? = 1`; but not for `==`, which takes nullable sides.
-    pub(super) fn operand_type(
-        &mut self,
-        arg: NodeId,
-        f: Function,
-        forced: bool,
-    ) -> Result<TypeId, Fact> {
-        let t = self.expr_type(arg, forced)?;
-        let TypeData::Nullable(inner) = *self.typing.types.get(t) else {
-            return Ok(t);
-        };
-        let folds = t != NULL && !matches!(f, Function::Eq | Function::Ne);
-        Ok(if folds && self.folds_non_null(arg) {
-            inner
-        } else {
-            t
-        })
+        Ok(found.map_or(UNKNOWN, |sig| sig.pass))
     }
 
     /// What an operator calls with a first operand of type `t`, if `t` is
@@ -278,8 +244,8 @@ impl Settle {
                     _ => (self.member_type(method), self.class_type(owner)),
                 };
                 match self.typing.types.get(sig) {
-                    TypeData::Fn { params, ret, .. } if params.len() == 1 => {
-                        (owner, params[0].ty, *ret)
+                    TypeData::Fn { params, result } if params.len() == 1 => {
+                        (owner, params[0].ty, self.typing.types.pass(*result))
                     }
                     _ => (owner, UNKNOWN, UNKNOWN),
                 }
@@ -293,12 +259,10 @@ impl Settle {
             ret,
         };
         let that = self.known_type(b);
-        // Kotlin expands `==` with a nullable side to a null check first,
-        // and folds a nullable constant to its value's type.
+        // Kotlin expands `==` with a nullable side to a null check first.
         let nullable = that != NULL && matches!(self.typing.types.get(that), TypeData::Nullable(_));
         let is_eq = matches!(f, Function::Eq | Function::Ne);
         let unfit = !((is_eq && (nullable || that == NULL))
-            || (nullable && self.folds_non_null(b))
             || self.is_synthetic(a)
             || !self.is_mismatch(that, param));
         Some((sig, unfit))
@@ -434,7 +398,7 @@ impl Settle {
         }
         let mut types = Vec::with_capacity(args.len());
         for &arg in args {
-            let Ok(t) = self.operand_type(arg, f, false) else {
+            let Ok(t) = self.expr_type(arg, false) else {
                 return;
             };
             if !self.typing.types.is_known(t) {
@@ -564,9 +528,12 @@ impl Settle {
     }
 
     /// A signature as Kotlin Temper writes it, `(Int32, Int32) -> Int32`,
-    /// but with a result that may bubble as `Int32 throws Bubble`.
+    /// but with a result that may fail as `Int32 throws E`.
     fn show_sig(&self, sig: &Sig) -> String {
-        let ret = show_result(self.show(sig.ret), sig.bubbles);
+        let ret = match sig.fail {
+            NEVER => self.show(sig.pass),
+            fail => format!("{} throws {}", self.show(sig.pass), self.show(fail)),
+        };
         format!("({}) -> {ret}", self.show_list(sig.params))
     }
 }

@@ -23,15 +23,22 @@
 //! ([`translate_with_source_maps`]).
 //!
 //! It covers libraries of several modules, imports between them and
-//! from other libraries, and tests, as Mocha files; classes and
+//! from other libraries, and tests, for Node's test runner; classes and
 //! interfaces as Kotlin's JS backend
 //! writes them (JS classes over `@temperlang/core`'s `type` mixin, fields
 //! as `#name` with getters and setters, and `C.new({ … })` factories),
 //! with `is`, `as`, casts, and identity (`translate::classes`); and
 //! nullable types (`T | null`, `null`, `== null` checks, `??` for its
 //! tmpl form, and `===` or a null-safe helper call for `==` with a side
-//! that may be null), `orelse` as `try { … } catch { … }`, `bubble()`,
-//! and `panic()`, as Kotlin's; and generics, with JSDoc's `@template`
+//! that may be null), `orelse` as `try { … } catch { … }` and `panic()`
+//! (and code with an error) as the runtime's `panic()`, as Kotlin's, but
+//! catching only declared errors, so anything else (a panic, a plain
+//! `Error`; a host error) passes, and `orelse panic()` panics with the
+//! error as its `cause`; declared errors (RFC 164) as classes extending JS's `Error`
+//! under each library's roots, `throw` as JS's, with the standard `cause`
+//! in a handler, and handlers that rethrow all but what their bodies may
+//! fail with, by `instanceof` (`translate::classes` and
+//! notes/tmpl/nodes.md, "Declared errors", say how); and generics, with JSDoc's `@template`
 //! (`{Named} T` for a bound), and core's lists as arrays (a `List` or
 //! `Listed` frozen and `readonly T[]` for TypeScript, cast to `T[]` for
 //! the runtime's helpers, where Kotlin's types don't check), maps as
@@ -169,7 +176,7 @@ pub const BACKEND: temper_tmpl::Backend = temper_tmpl::Backend {
     },
     runtime_version: &runtime::VERSION,
     rules: &JS.rules,
-    translate: |p, maps| generate(p, &JS, maps).map_err(|e| e.to_string()),
+    translate: |p, links| generate(p, &JS, links.map_prefix()).map_err(|e| e.to_string()),
     config: &CONFIG,
     default: true,
     #[cfg(any(unix, windows))]
@@ -188,17 +195,20 @@ pub const BACKEND: temper_tmpl::Backend = temper_tmpl::Backend {
 /// hello-world/hello_world.internal.js     the library's root module
 /// hello-world/helpers/deep.js             another module, by its path, and
 /// hello-world/helpers/deep.internal.js    its code
-/// hello-world/test/hello_world.js         the root module's tests, for Mocha
+/// hello-world/test/hello_world.test.js    the root module's tests, for node --test
 /// ```
 ///
 /// The package takes the library's name; the root module's files take it
 /// with `_` for `-`, and other modules' their paths. A module imports
-/// another's exports from its public file. Its tests file has what only
-/// its tests reach, before them, and imports from its `.internal.js`,
-/// which exports what they use, and a setter, `NAME$set`, for each `var`
-/// they assign, so a library that only its tests check doesn't import
-/// std's `testing` (nor Node's `assert`), as a browser bundle can't. Kotlin also copies `@temperlang/core` beside the package;
-/// `temper build` does too ([`runtime`]).
+/// another's exports from its public file. Its tests file, named
+/// `.test.js` so that `bun test` and `deno test` find it as Node's
+/// runner does, from `package.json`'s glob, has what only its tests
+/// reach, before them, and imports from its `.internal.js`, which
+/// exports what they use, and a setter, `NAME$set`, for each `var` they
+/// assign, so a library that only its tests check doesn't import std's
+/// `testing`, as a browser bundle can't. Kotlin also copies
+/// `@temperlang/core` beside the package; `temper build` does too
+/// ([`runtime`]).
 ///
 /// A library's own `.js` and `.mjs` files, its host code, are copied
 /// into the package at their paths under its root, as Kotlin copies them
@@ -217,9 +227,10 @@ pub fn translate(p: &Program, variant: &Variant) -> Result<Vec<OutFile>, NotYet>
     generate(p, variant, None)
 }
 
-/// [`translate`], with a source map for each `.internal.js` module, when
-/// the program has spans: `hello_world.internal.js.map` after it, and a
-/// `//# sourceMappingURL=` comment ending the module. The map names each
+/// [`translate`], with a source map for each `.internal.js` module and
+/// tests file, when the program has spans: `hello_world.internal.js.map`
+/// after it (`test/hello_world.test.js.map` after its tests), and a
+/// `//# sourceMappingURL=` comment ending the file. The map names each
 /// source by its path after `sources_prefix`, which leads from the
 /// package's directory to the library's root (`../../src/`, say), and
 /// leaves out the sources' text. It maps each statement and function, and
@@ -234,19 +245,10 @@ pub fn translate_with_source_maps(
 }
 
 fn generate(p: &Program, variant: &Variant, maps: Option<&str>) -> Result<Vec<OutFile>, NotYet> {
-    // Type-only errors run as written, or fail where they are
-    // (`temper_tmpl::errors`), by the profile.
-    let settled = temper_tmpl::errors::settle(p, &variant.profile);
-    let p = settled.as_ref().unwrap_or(p);
-    // `Never<T>` as `T`, but where the profile keeps it
-    // (`temper_tmpl::nevers`).
-    let nevered = temper_tmpl::nevers::lower(p, &variant.profile);
-    let p = nevered.as_ref().unwrap_or(p);
-    // `Switch` as `if`s (`temper_tmpl::switches`); none comes here yet.
-    let chained = (!variant.profile.native.contains(Features::SWITCH))
-        .then(|| temper_tmpl::switches::to_if_chains(p))
-        .flatten();
-    let p = chained.as_ref().unwrap_or(p);
+    // The shared lowerings the profile picks, in their order
+    // ([`Profile::lower`]).
+    let lowered = variant.profile.lower(p).map_err(|what| NotYet { what })?;
+    let p = lowered.as_ref().unwrap_or(p);
     // What only tests reach apart, in the tests files, and what nothing
     // reaches left out (`temper_tmpl::reach`), as the lowerings left it:
     // errors' may drop a call.
@@ -296,15 +298,15 @@ fn generate(p: &Program, variant: &Variant, maps: Option<&str>) -> Result<Vec<Ou
         let mapped = tree::module_mapped(&tree);
         // Sources are in the module's directory under the library's root.
         let prefix = maps.map(|prefix| {
-            let mut full = "../".repeat(depth);
-            full.push_str(prefix);
+            let mut full = up(depth, prefix);
             if !module.path.is_empty() {
                 full.push_str(&module.path);
                 full.push('/');
             }
             full
         });
-        let map = prefix.and_then(|prefix| source_map(p, &internal_leaf, &prefix, &mapped));
+        let map =
+            (prefix.as_ref()).and_then(|prefix| source_map(p, &internal_leaf, prefix, &mapped));
         let mut text = mapped.text;
         if map.is_some() {
             text.push_str(&format!("//# sourceMappingURL={internal_leaf}.map\n"));
@@ -325,10 +327,26 @@ fn generate(p: &Program, variant: &Variant, maps: Option<&str>) -> Result<Vec<Ou
         }
         if let Some(tests) = translator.tests(module)? {
             tested = true;
+            let path = format!("{package}/test/{file}.test.js");
+            let mapped = tree::module_mapped(&tests);
+            // A directory further from the sources, under `test/`.
+            let leaf = format!("{leaf}.test.js");
+            let map =
+                (prefix.as_ref()).and_then(|prefix| source_map(p, &leaf, &up(1, prefix), &mapped));
+            let mut text = mapped.text;
+            if map.is_some() {
+                text.push_str(&format!("//# sourceMappingURL={leaf}.map\n"));
+            }
             files.push(OutFile {
-                path: format!("{package}/test/{file}.js"),
-                text: tree::module(&tests),
+                path: path.clone(),
+                text,
             });
+            if let Some(map) = map {
+                files.push(OutFile {
+                    path: format!("{path}.map"),
+                    text: map.to_json(),
+                });
+            }
         }
         entries.push(format!("        \"./{file}\": \"./{file}.js\","));
         if module.path.is_empty() {
@@ -353,10 +371,16 @@ fn generate(p: &Program, variant: &Variant, maps: Option<&str>) -> Result<Vec<Ou
         index.push_str(line);
         index.push('\n');
     }
+    // Node's own test runner, `node:test`, which needs no package and
+    // sets no time limit; Kotlin's runs Mocha. A glob, which Node 21 and
+    // later expand, since a directory isn't one: tests files only, the
+    // `.test.js` files Bun and Deno find too, not host code under `test/`.
+    // With source maps on, so errors point at Temper lines; Bun and
+    // Deno running the script as `node` take the flag too.
     let tests = if tested {
         r#"
     "scripts": {
-        "test": "mocha test --recursive --reporter mocha-junit-reporter"
+        "test": "node --enable-source-maps --test \"test/**/*.test.js\""
     },"#
     } else {
         ""
@@ -395,10 +419,6 @@ fn generate(p: &Program, variant: &Variant, maps: Option<&str>) -> Result<Vec<Ou
     for (name, version) in listed {
         let quoted = temper_tmpl::json_string;
         dependencies.push(format!("        {}: {}", quoted(name), quoted(version)));
-    }
-    if tested {
-        dev.push("        \"mocha\": \"^10.0.0\"".into());
-        dev.push("        \"mocha-junit-reporter\": \"^2.0.2\"".into());
     }
     let dev = match dev.is_empty() {
         true => String::new(),
@@ -441,6 +461,16 @@ fn generate(p: &Program, variant: &Variant, maps: Option<&str>) -> Result<Vec<Ou
         },
     );
     Ok(files)
+}
+
+/// A source map's `sources` prefix, `prefix`, from a file `depth`
+/// directories further down: `../` that many times before a relative
+/// one, and a `file:` URL, for sources on another drive, as it is.
+fn up(depth: usize, prefix: &str) -> String {
+    match prefix.starts_with("file:") {
+        true => prefix.to_string(),
+        false => "../".repeat(depth) + prefix,
+    }
 }
 
 /// A module's public file, re-exporting its exports from its
@@ -520,6 +550,14 @@ fn package_metadata(p: &Program) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn prefixes_from_further_down() {
+        assert_eq!(up(0, "../../src/"), "../../src/");
+        assert_eq!(up(2, "../../src/"), "../../../../src/");
+        // Sources on another drive, as a URL, are where they are.
+        assert_eq!(up(2, "file:///D:/w/src/"), "file:///D:/w/src/");
+    }
 
     #[test]
     fn npm_spellings() {

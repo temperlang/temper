@@ -23,6 +23,7 @@ import java.util.NoSuchElementException;
 import java.util.Optional;
 import java.util.RandomAccess;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CancellationException;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.Executor;
 import java.util.concurrent.ForkJoinPool;
@@ -80,28 +81,57 @@ public final class Core {
     public static void doNothing(Object val) {}
 
     /**
+     * Temper's `as`: panics if value is null or not an instance.
      * @param klass the class literal to cast to
      * @param value the value to cast
      * @return the value cast to the new type, null if it's null
      * @param <T> the governing type
      */
-    public static <T extends @Nullable Object> @Nullable T cast(Class<? extends T> klass, @Nullable Object value) {
-        // TODO Inline?
+    public static <T extends @Nullable Object> @NonNull T cast(Class<? extends T> klass, @Nullable Object value) {
+        if (!klass.isInstance(value)) {
+            throw new AssertionError("failed cast");
+        }
         return klass.cast(value);
     }
 
     /**
-     * Casts but throws [{@link NullPointerException}] if value is null.
+     * Casts, panicking if value is null or not an instance, as {@link #cast}.
      * @param klass the class literal to cast to
      * @param value the value to cast
      * @return the value cast to the new type, never null
      * @param <T> the governing type
      */
     public static <T extends @Nullable Object> @NonNull T castToNonNull(Class<? extends T> klass, @Nullable Object value) {
-        if (value == null) {
-            throw new NullPointerException();
+        return cast(klass, value);
+    }
+
+    /**
+     * Temper's `as` to a generic class: panics if value is null or not
+     * an instance of klass, else gives it back with its own type, for a
+     * Java cast to the type with its arguments that then can't fail.
+     * @param klass the class literal to check against
+     * @param value the value to check
+     * @return value
+     * @param <T> value's type
+     */
+    public static <T extends @Nullable Object> @NonNull T check(Class<?> klass, T value) {
+        if (!klass.isInstance(value)) {
+            throw new AssertionError("failed cast");
         }
-        return klass.cast(value);
+        return value;
+    }
+
+    /**
+     * Temper's `as` from a nullable type to its non-null one.
+     * @param value the value to check
+     * @return value, panicking if it's null
+     * @param <T> value's type
+     */
+    public static <T extends @Nullable Object> @NonNull T requireNonNull(@Nullable T value) {
+        if (value == null) {
+            throw new AssertionError("failed cast");
+        }
+        return value;
     }
 
     /**
@@ -110,7 +140,7 @@ public final class Core {
      */
     public static int requireNoStringIndex(int i) {
         if (i < 0) { return -1; }
-        throw new IllegalArgumentException("Required NoStringIndex but got " + i);
+        throw new AssertionError("failed cast: required NoStringIndex but got " + i);
     }
 
     /**
@@ -119,7 +149,7 @@ public final class Core {
      */
     public static int requireStringIndex(int i) {
         if (i >= 0) { return i; }
-        throw new IllegalArgumentException("Required StringIndex but got " + i);
+        throw new AssertionError("failed cast: required StringIndex but got " + i);
     }
 
     /**
@@ -214,58 +244,6 @@ public final class Core {
     }
 
     /**
-     * Integer division, rethrowing.
-     * @param left the numerator
-     * @param right the denominator
-     * @return the quotient
-     */
-    public static int divIntInt(int left, int right) {
-        if (right == 0) {
-            throw bubble();
-        }
-        return left / right;
-    }
-
-    /**
-     * 64-bit integer division, rethrowing.
-     * @param left the numerator
-     * @param right the denominator
-     * @return the quotient
-     */
-    public static long divIntInt(long left, long right) {
-        if (right == 0) {
-            throw bubble();
-        }
-        return left / right;
-    }
-
-    /**
-     * Integer modulo, rethrowing.
-     * @param left the numerator
-     * @param right the denominator
-     * @return the quotient
-     */
-    public static int modIntInt(int left, int right) {
-        if (right == 0) {
-            throw bubble();
-        }
-        return left % right;
-    }
-
-    /**
-     * 64-bit integer modulo, rethrowing.
-     * @param left the numerator
-     * @param right the denominator
-     * @return the quotient
-     */
-    public static long modIntInt(long left, long right) {
-        if (right == 0) {
-            throw bubble();
-        }
-        return left % right;
-    }
-
-    /**
      * <p>Generic comparison; assumes elements implements Comparable.
      * </p>
      * @param left an instance of Comparable
@@ -284,26 +262,126 @@ public final class Core {
     }
 
     /**
-     * <p>Obtain or create an exception that can be thrown for Temper bubbling.
-     * </p>
-     * <p>This must be `throw`n by the caller, to help the compiler with flow analysis.
-     * </p>
+     * Throws an error, as an expression: Temper's {@code throw} where Java
+     * needs a value.
+     * @param <T> an arbitrary type; allows this expression to effectively return bottom
+     * @param error the error, which has its stack trace from where it was made
+     * @return never
      */
-    public static RuntimeException bubble() {
-        return new RuntimeException();
+    public static <T> T throwError(RuntimeException error) {
+        throw error;
     }
 
     /**
-     * <p>Throws an exception for Temper bubbling.
-     * </p>
-     * @param <T> an arbitrary type; allows this expression to effectively return bottom
+     * {@code failure}, with {@code cause} as its cause, for a Temper
+     * {@code throw new} in a handler, which makes {@code failure} there,
+     * so it has none yet.
+     * @param <T> the failure's type
+     * @param failure the failure thrown
+     * @param cause the failure being handled
+     * @return {@code failure}
      */
-    public static <T extends @Nullable Object> T throwBubble() {
-        throw bubble();
+    public static <T extends Throwable> T withCause(T failure, Throwable cause) {
+        failure.initCause(cause);
+        return failure;
+    }
+
+    /**
+     * An error's cause, as Temper's {@code Error.cause} gives it: its
+     * {@link Throwable#getCause()}, a host exception's too, where that's
+     * a {@link RuntimeException}, any error, else null.
+     * @param error the error
+     * @return its cause, if an error, else null
+     */
+    public static @Nullable RuntimeException errorCause(RuntimeException error) {
+        Throwable cause = error.getCause();
+        return cause instanceof RuntimeException ? (RuntimeException) cause : null;
+    }
+
+    /**
+     * An error's message, as Temper's {@code Error.message} gives it:
+     * its {@link Throwable#getMessage()}, or where that's null, as a host
+     * exception's may be, the empty string, as JavaScript's and Python's.
+     * @param error the error
+     * @return its message, never null
+     */
+    public static String errorMessage(Throwable error) {
+        String message = error.getMessage();
+        return message != null ? message : "";
     }
 
     /** Convenience for throwing assertion errors as an expression.  */
     public static <T extends @Nullable Object> T throwAssertionError(@Nullable String message) { throw new AssertionError(message); }
+
+    /**
+     * Temper's integer {@code /}: Java's, but a zero divisor is Temper's
+     * panic, not Java's {@code ArithmeticException}.
+     * @param a the dividend
+     * @param b the divisor
+     * @return the quotient, rounded toward zero
+     */
+    public static int div(int a, int b) {
+        if (b == 0) {
+            throw new AssertionError("division by zero");
+        }
+        return a / b;
+    }
+
+    /** As {@link #div(int, int)}, for longs. @param a the dividend @param b the divisor @return the quotient */
+    public static long div(long a, long b) {
+        if (b == 0) {
+            throw new AssertionError("division by zero");
+        }
+        return a / b;
+    }
+
+    /** Temper's integer {@code %}, as {@link #div(int, int)} is its {@code /}. @param a the dividend @param b the divisor @return the remainder */
+    public static int mod(int a, int b) {
+        if (b == 0) {
+            throw new AssertionError("division by zero");
+        }
+        return a % b;
+    }
+
+    /** As {@link #mod(int, int)}, for longs. @param a the dividend @param b the divisor @return the remainder */
+    public static long mod(long a, long b) {
+        if (b == 0) {
+            throw new AssertionError("division by zero");
+        }
+        return a % b;
+    }
+
+    /**
+     * Runs {@code block}, giving whether it panicked, for std's
+     * {@code Test.assertPanics}: whether it threw anything but a test
+     * framework's failure (JUnit's, from {@code org.opentest4j}) or a
+     * {@link VirtualMachineError}, which pass through. The block can't
+     * throw an error, so that's a Temper panic, an {@link AssertionError},
+     * or a host's exception, which counts as one.
+     */
+    public static boolean blockPanics(Runnable block) {
+        try {
+            block.run();
+        } catch (VirtualMachineError e) {
+            throw e;
+        } catch (Throwable e) {
+            if (isTestFailure(e)) {
+                throw e;
+            }
+            return true;
+        }
+        return false;
+    }
+
+    /** Whether {@code e} is a test framework's failure, by its class's name. */
+    private static boolean isTestFailure(Throwable e) {
+        for (Class<?> c = e.getClass(); c != null; c = c.getSuperclass()) {
+            if (c.getName().startsWith("org.opentest4j.")) {
+                return true;
+            }
+        }
+        return false;
+    }
 
     private static final Pattern floatExponent = Pattern.compile("E([+-]?)");
 
@@ -350,7 +428,7 @@ public final class Core {
 
     /**
      * @param n the value to convert to an int
-     * @throws RuntimeException if the result can't be expressed with less than an error of 1
+     * @throws ParseError if the result can't be expressed with less than an error of 1
      * @return the value as an int
      */
     public static int float64ToInt(double n) {
@@ -359,13 +437,13 @@ public final class Core {
             return (int) n;
         } else {
             // NaN should also end up here due to false comparison above.
-            throw bubble();
+            throw new ParseError("out of Int32 range");
         }
     }
 
     /**
      * @param n the value to convert to a long
-     * @throws RuntimeException if the result can't be expressed with less than an error of 1
+     * @throws ParseError if the result can't be expressed with less than an error of 1
      * @return the value as a long
      */
     public static long float64ToInt64(double n) {
@@ -373,7 +451,7 @@ public final class Core {
             return (long) n;
         } else {
             // NaN should also end up here due to false comparison above.
-            throw bubble();
+            throw new ParseError("out of Int64 range");
         }
     }
 
@@ -406,14 +484,14 @@ public final class Core {
 
     /**
      * @param n the value to convert to a double
-     * @throws RuntimeException if the result can't be expressed
+     * @throws ParseError if the result can't be expressed
      * @return the value as a double
      */
     public static double int64ToFloat64(long n) {
         if (n >= -MANTISSA_LIMIT && n <= MANTISSA_LIMIT) {
             return (double) n;
         } else {
-            throw bubble();
+            throw new ParseError("not exact as Float64");
         }
     }
 
@@ -421,23 +499,28 @@ public final class Core {
 
     /**
      * @param n the value to convert to an int
-     * @throws RuntimeException if the result can't be expressed
+     * @throws ParseError if the result can't be expressed
      * @return the value as an int
      */
     public static int int64ToInt(long n) {
         if (n >= Integer.MIN_VALUE && n <= Integer.MAX_VALUE) {
             return (int) n;
         } else {
-            throw bubble();
+            throw new ParseError("out of Int32 range");
         }
     }
 
+    /**
+     * Throws an {@link InvalidCodePoint} unless codePoint is a Unicode scalar value: in range and
+     * not a surrogate.
+     */
     private static void denySurrogate(int codePoint) {
         // Use custom logic because Character.isSurrogate works on char, not int.
-        if (codePoint >= Character.MIN_SURROGATE && codePoint <= Character.MAX_SURROGATE) {
-            // Use error message similar to code point bounds message, which is checked elsewhere.
-            // Focus on Unicode scalar value wording, because it might explain motive better than avoiding surrogates.
-            throw new IllegalArgumentException(String.format("Not a valid Unicode scalar value: 0x%X", codePoint));
+        if (
+            !Character.isValidCodePoint(codePoint)
+                || codePoint >= Character.MIN_SURROGATE && codePoint <= Character.MAX_SURROGATE
+        ) {
+            throw new InvalidCodePoint();
         }
     }
 
@@ -678,28 +761,93 @@ public final class Core {
         return listCopyOfTrusted(result);
     }
 
+    /** Text {@link Double#parseDouble} reads as Temper does, trimmed. */
+    private static final java.util.regex.Pattern FLOAT64_TEXT = java.util.regex.Pattern.compile(
+        "[+-]?(?:NaN|Infinity|[0-9]+(?:\\.[0-9]+)?(?:[eE][+-]?[0-9]+)?)"
+    );
+
+    /**
+     * @param s the text to parse
+     * @throws ParseError if it isn't a number
+     * @return the number it spells
+     */
     public static double stringToFloat64(String s) {
         String trimmed = s.trim();
-        if (trimmed.startsWith(".") || trimmed.endsWith(".")) {
-            throw bubble();
+        // Checked first, so a failure costs no NumberFormatException.
+        if (!FLOAT64_TEXT.matcher(trimmed).matches()) {
+            throw new ParseError("invalid Float64");
         }
-        return Double.parseDouble(s);
+        return Double.parseDouble(trimmed);
     }
 
+    /**
+     * @param s the text to parse
+     * @throws ParseError if it isn't an int
+     * @return the int it spells
+     */
     public static int stringToInt(String s) {
         return stringToInt(s, 10);
     }
 
+    /**
+     * @param s the text to parse
+     * @param radix the radix, 2 through 36
+     * @throws ParseError if it isn't an int
+     * @return the int it spells
+     */
     public static int stringToInt(String s, int radix) {
-        return Integer.parseInt(s.trim(), radix);
+        return (int) parseWhole(s, radix, Integer.MIN_VALUE, Integer.MAX_VALUE, "invalid Int32");
     }
 
+    /**
+     * @param s the text to parse
+     * @throws ParseError if it isn't a long
+     * @return the long it spells
+     */
     public static long stringToInt64(String s) {
         return stringToInt64(s, 10);
     }
 
+    /**
+     * @param s the text to parse
+     * @param radix the radix, 2 through 36
+     * @throws ParseError if it isn't a long
+     * @return the long it spells
+     */
     public static long stringToInt64(String s, int radix) {
-        return Long.parseLong(s.trim(), radix);
+        return parseWhole(s, radix, Long.MIN_VALUE, Long.MAX_VALUE, "invalid Int64");
+    }
+
+    /**
+     * The whole number trimmed {@code s} spells in {@code radix}, within
+     * {@code [min, max]}, as {@link Long#parseLong} reads it, but throwing
+     * a {@link ParseError} saying {@code message} itself, so a failure
+     * costs no NumberFormatException. It sums negatively, as
+     * {@code parseLong} does, since {@code min} is the larger magnitude.
+     */
+    private static long parseWhole(String s, int radix, long min, long max, String message) {
+        String t = s.trim();
+        int n = t.length();
+        if (n == 0 || radix < Character.MIN_RADIX || radix > Character.MAX_RADIX) {
+            throw new ParseError(message);
+        }
+        char first = t.charAt(0);
+        boolean negative = first == '-';
+        int i = negative || first == '+' ? 1 : 0;
+        if (i == n) {
+            throw new ParseError(message);
+        }
+        long limit = negative ? min : -max;
+        long multipleLimit = limit / radix;
+        long result = 0;
+        for (; i < n; i++) {
+            int digit = Character.digit(t.charAt(i), radix);
+            if (digit < 0 || result < multipleLimit || result * radix < limit + digit) {
+                throw new ParseError(message);
+            }
+            result = result * radix - digit;
+        }
+        return negative ? result : -result;
     }
 
     /**
@@ -1065,11 +1213,12 @@ public final class Core {
     /**
      * @param source accessed randomly for the element
      * @param index the index to the element
-     * @param defaultValue a fallback value if the index is out of bounds
+     * @param defaultValue a fallback value if the index is out of bounds,
+     *     which may be null, making the result nullable
      * @return the element or defaultValue
-     * @param <E> the element type
+     * @param <E> the result type: the elements', or nullable
      */
-    public static <E extends @Nullable Object> E listGetOr(List<E> source, int index, E defaultValue) {
+    public static <E extends @Nullable Object> E listGetOr(List<? extends E> source, int index, E defaultValue) {
         if (index < 0 || index >= source.size()) {
             return defaultValue;
         }
@@ -1782,7 +1931,7 @@ public final class Core {
     public static <K, V extends @Nullable Object> V mappedGet(Map<K, V> map, K key) {
         V value = map.get(key);
         if (value == null && !map.containsKey(key)) {
-            throw bubble();
+            throw new MissingKey();
         }
         return value;
     }
@@ -1863,10 +2012,11 @@ public final class Core {
      * @return the value that was mapped to the key
      * @param <K> the key type
      * @param <V> the value type
+     * @throws MissingKey if the key is missing
      */
     public static <K, V extends @Nullable Object> V mapBuilderRemove(Map<K, V> map, K key) {
         if(!map.containsKey(key)) {
-            throw bubble();
+            throw new MissingKey();
         }
         return map.remove(key);
     }
@@ -1922,7 +2072,10 @@ public final class Core {
     /**
      * The promise's result, waiting for it if need be.  Waiting inside a
      * turn, for a promise not yet settled, throws instead of deadlocking,
-     * since what would settle it may need the turn.
+     * since what would settle it may need the turn.  Each wait for a
+     * broken promise throws a new {@link BrokenPromise}, its stack trace
+     * its own, caused by what broke it: {@code breakPromise}'s own, or a
+     * host's exception, as I/O's; a panic (an {@link Error}) passes.
      */
     public static <T extends @Nullable Object> T getPromiseResult(Future<T> future) {
         if (!future.isDone() && TURN.isHeldByCurrentThread()) {
@@ -1933,9 +2086,23 @@ public final class Core {
         }
         try {
             return future.get();
-        } catch (InterruptedException | ExecutionException e) {
+        } catch (ExecutionException e) {
+            Throwable cause = e.getCause();
+            if (cause instanceof Error) {
+                throw (Error) cause;
+            }
+            throw brokenPromise(cause);
+        } catch (CancellationException e) {
+            throw brokenPromise(e);
+        } catch (InterruptedException e) {
             throw new RuntimeException(e);
         }
+    }
+
+    private static BrokenPromise brokenPromise(@Nullable Throwable cause) {
+        BrokenPromise broken = new BrokenPromise();
+        broken.initCause(cause);
+        return broken;
     }
 
     // Temper runs one async block at a time and switches only at `await`,
@@ -1962,6 +2129,8 @@ public final class Core {
     private static long stepsScheduled = 0;
     /** Guarded by STEPS_LOCK. */
     private static long stepsFinished = 0;
+    /** The first failure that escaped a step since finishAsyncWork. Guarded by STEPS_LOCK. */
+    private static @Nullable Throwable escaped = null;
     /**
      * One worker at most, so steps run in order and never overlap.  The worker
      * exits when idle, so that a host which joins the threads a program
@@ -2002,7 +2171,13 @@ public final class Core {
                     step.run();
                 } catch (Throwable e) {
                     // Report it, as an uncaught exception on a pool thread
-                    // would be, but keep the scheduler thread for the others.
+                    // would be, but keep the scheduler thread for the others,
+                    // and keep it for finishAsyncWork.
+                    synchronized (STEPS_LOCK) {
+                        if (escaped == null) {
+                            escaped = e;
+                        }
+                    }
                     Thread thread = Thread.currentThread();
                     thread.getUncaughtExceptionHandler().uncaughtException(thread, e);
                 } finally {
@@ -2092,6 +2267,86 @@ public final class Core {
                 }
             }
         }
+    }
+
+    /**
+     * Called from generated main methods after the top level: waits, as
+     * {@link #waitUntilTasksComplete} does, then, if a failure escaped an
+     * async step, which was reported where it happened, exits with status
+     * 1, as a failure that escapes main would.
+     */
+    public static void finishProgram() {
+        waitUntilTasksComplete();
+        boolean failed;
+        synchronized (STEPS_LOCK) {
+            failed = escaped != null;
+        }
+        if (failed) {
+            System.exit(1);
+        }
+    }
+
+    /**
+     * Called from generated tests after each test's body: waits, as
+     * {@link #waitUntilTasksComplete} does, for the async work it started,
+     * then throws the first failure that escaped a step meanwhile, so the
+     * test fails with it. Blocks still awaiting a promise that nothing
+     * completes stay waiting.
+     */
+    public static void finishAsyncWork() {
+        waitUntilTasksComplete();
+        Throwable failure;
+        synchronized (STEPS_LOCK) {
+            failure = escaped;
+            escaped = null;
+        }
+        if (failure != null) {
+            throw unchecked(failure);
+        }
+    }
+
+    /**
+     * Ends a test, as generated tests do after its body, even one that
+     * threw ({@code failure}, else null): finishes the async work it
+     * started ({@link #finishAsyncWork}), then fails it if it has failures
+     * so far ({@code softFailToHard}), each even if the other failed. The
+     * body's own failure wins, which its test then rethrows, and the async
+     * work's wins over the soft failures; what fails besides is added to
+     * the failure that wins as suppressed, which JUnit reports, or, where
+     * that keeps no suppressed exceptions, written to stderr.
+     *
+     * @param failure what the test's body threw, if anything
+     * @param softFailToHard the test's {@code softFailToHard}
+     */
+    public static void endTest(@Nullable Throwable failure, Runnable softFailToHard) {
+        Throwable first = failure;
+        for (Runnable end : new Runnable[] {Core::finishAsyncWork, softFailToHard}) {
+            try {
+                end.run();
+            } catch (Throwable e) {
+                if (first == null) {
+                    first = e;
+                } else {
+                    first.addSuppressed(e);
+                    if (first.getSuppressed().length == 0) {
+                        System.err.print("The test also failed: ");
+                        e.printStackTrace();
+                    }
+                }
+            }
+        }
+        if (failure == null && first != null) {
+            throw unchecked(first);
+        }
+    }
+
+    private static RuntimeException unchecked(Throwable failure) {
+        if (failure instanceof RuntimeException) {
+            return (RuntimeException) failure;
+        } else if (failure instanceof Error) {
+            throw (Error) failure;
+        }
+        return new RuntimeException(failure);
     }
 }
 

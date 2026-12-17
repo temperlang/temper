@@ -23,12 +23,12 @@ means, see the [language reference](../../language/README.md).
   - [Flat ops, lowered late, per function](#flat-ops-lowered-late-per-function)
   - [Calls on the Rust stack; generators own their frame](#calls-on-the-rust-stack-generators-own-their-frame)
   - [Cells for captured locals, fresh per block](#cells-for-captured-locals-fresh-per-block)
-  - [Failures as values, caught by table](#failures-as-values-caught-by-table)
+  - [Errors as values, caught by table](#errors-as-values-caught-by-table)
   - [Dynamic values, and errors that fail where they run](#dynamic-values-and-errors-that-fail-where-they-run)
   - [Limits: fuel, call depth, and nesting](#limits-fuel-call-depth-and-nesting)
   - [Builtins and connected code](#builtins-and-connected-code)
   - [Async: a run queue after the top level](#async-a-run-queue-after-the-top-level)
-  - [Tests report through std's own runner](#tests-report-through-stds-own-runner)
+  - [Tests run in the interpreter's own runner](#tests-run-in-the-interpreters-own-runner)
 - [The main types and functions](#the-main-types-and-functions)
 - [Tests](#tests)
 - [Speed and size](#speed-and-size)
@@ -194,18 +194,25 @@ shares one variable across loop passes (its issue #264); this compiler's
 interpreter and backends keep one per pass, with tests
 ([kotlin-differences.md](../../../notes/kotlin-differences.md)).
 
-### Failures as values, caught by table
+### Errors as values, caught by table
 
 **Chosen:** an op that can't go on returns an
-[`Abrupt`](../../../crates/temper-frontend/src/interp.rs): a failure, a
+[`Abrupt`](../../../crates/temper-frontend/src/interp.rs): an error, a
 panic, a `yield`, a pending `await`, or a jump out of a `for … of`
 body's call. [`land`](../../../crates/temper-frontend/src/interp/frame.rs)
-looks up where it goes: a failure goes to the innermost `orelse` around
+looks up where it goes: an error goes to the innermost `orelse` around
 the failing op, found in the code's
 [`Handler`](../../../crates/temper-frontend/src/interp/lower.rs) table
 by position; a jump from a `for … of` body goes to a
 [`Landing`](../../../crates/temper-frontend/src/interp/lower.rs).
 Anything else returns to the caller.
+
+An error, always a declared one (RFC 164), is an `Abrupt::Throw` with
+its object: one of an error type, or a core error from a builtin. A handler whose fallback needs the error, for
+a `catch (e)` binding or as the cause of a `throw new` there, keeps it in a
+slot of its own; a `for … of` body made there captures it after its
+variables. An error keeps where it was first thrown and its cause, for
+reports ([`declared_errors.rs`](../../../crates/temper-frontend/src/interp/declared_errors.rs)).
 
 ```mermaid
 flowchart TD
@@ -238,11 +245,13 @@ classes, objects, generators, promises, and a few of std's connected
 values. Types are mostly ignored at run time; they matter for `is`,
 `as`, and picking a generator's kind.
 
-An error node fails where it runs, with its message, as each backend's
-generated code does. An error that's only about a value's type
-(*type-only*) runs as written, as in the dynamically typed backends:
+An error node panics where it runs, with its message (`Panicked: …`),
+as each backend's generated code does, so no `orelse` catches it; so
+do the interpreter's own errors, as a value of the wrong kind. An error
+that's only about a value's type (*type-only*) runs as written, as in
+the dynamically typed backends:
 [`error_at`](../../../crates/temper-frontend/src/interp/lower.rs)
-emits a failing op only for errors that aren't type-only.
+emits a panicking op only for errors that aren't type-only.
 
 **Pros:** keeps the interpreter small and lets it run ill-typed code,
 so one mistake never hides a library's other test results.
@@ -266,7 +275,7 @@ call, 2026-11-06 ([kotlin-differences.md](../../../notes/kotlin-differences.md),
   as any language's own runner has none, and `temper run` passes none.
   With tests ([`run_tests`](../../../crates/temper-frontend/src/interp.rs)),
   the top-level code gets the budget, then each test gets it afresh: it
-  runs alone, `runTestCases([test])`, and if it runs out, or ends
+  runs alone, with a `Test` of its own, and if it runs out, or ends
   abruptly some other way, it fails alone with a report of its own
   ("ran out of steps (each test may take N)") and the rest still run.
   [`FUEL`](../../../crates/temper-frontend/src/interp.rs), 50 million,
@@ -383,19 +392,21 @@ failing block, where Kotlin's is silent
 tests, not for real I/O. Everything is `Rc` and `RefCell`, so a run is
 tied to one thread.
 
-### Tests report through std's own runner
+### Tests run in the interpreter's own runner
 
-**Chosen:** settling turns `test` blocks into a test run per module,
-which calls std's `runTestCases` and returns JUnit XML as a string.
-[`run_tests`](../../../crates/temper-frontend/src/interp.rs) appends
-that report to the output, and
+**Chosen:** settling turns `test` blocks into a list of tests per
+module, with std's `Test`, which
+[`run_tests`](../../../crates/temper-frontend/src/interp.rs) runs
+itself, as other targets' frameworks do, a test at a time, writing
+JUnit XML as std's runner did, appended to the output, and
 [`run_settled_tests`](../../../crates/temper-frontend/src/library_tests.rs)
 splits it back out of the output lines at `<testsuites>` and reads it
 ([`parse_junit`](../../../crates/temper-frontend/src/library_tests.rs)).
 
-**Pros:** the same report as every backend's runner gives, from the
-same Temper code, so `temper test` and `temper test -b py` print
-alike.
+**Pros:** the same report as every backend's runner gives, so `temper
+test` and `temper test -b py` print alike, with no Temper code that
+handles any error, which no source can write (2026-11-30; std's runner
+did so before).
 
 **Cons:** the report travels in the log. A program that logs a line
 reading `<testsuites>` would confuse the split. Returning the report as
@@ -409,7 +420,7 @@ its own field of `Run` would be cleaner.
   [`run_tests`](../../../crates/temper-frontend/src/interp.rs), both
   through [`run_with`](../../../crates/temper-frontend/src/interp.rs),
   give a [`Run`](../../../crates/temper-frontend/src/interp.rs): output
-  lines, a failure, if any, and each test's steps. Module declarations
+  lines, an error, if any, and each test's steps. Module declarations
   are globals, numbered module by module. [`run_streaming`](../../../crates/temper-frontend/src/interp.rs)
   gives the output to a sink instead.
 - [`Interp`](../../../crates/temper-frontend/src/interp.rs): the run's

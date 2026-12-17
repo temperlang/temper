@@ -9,12 +9,11 @@ uses `temper-core` 0.0.0-alpha.0.0 {
   interface Listed<T~2> {
     connected get length~2(): Int32;
     connected method get(index: Int32): T~2;
-    connected method join(separator: String, stringify: Mapper<T~2, String>): String;
-    connected method filter(predicate: Predicate<T~2>): List<T~2>;
   }
-  fun interface Supplier<T~3> {
-    method apply(): T~3;
+  fun interface Supplier<T~3, E extends Error> {
+    method apply(): T~3 throws E;
   }
+  interface Error {}
   class List<T~4> extends Listed<T~4> {
     connected get length~3(): Int32;
     connected method get~2(index: Int32): T~4;
@@ -22,15 +21,17 @@ uses `temper-core` 0.0.0-alpha.0.0 {
   class Int32 {
     connected method toString(radix?: Int32): String;
   }
-  fun interface Mapper<T~5, R> {
-    method apply~2(item: T~5): R;
+  connected fn listedJoin<T~5, E~2 extends Error>(listed: Listed<T~5>, separator: String, stringify: Mapper<T~5, String, E~2>): String throws E~2;
+  fun interface Mapper<T~6, R, E~3 extends Error> {
+    method apply~2(item: T~6): R throws E~3;
   }
-  connected fn listedMap<T~6, O>(listed: Listed<T~6>, transform: Mapper<T~6, O>): List<O>;
+  connected fn listedMap<T~7, O, E~4 extends Error>(listed: Listed<T~7>, transform: Mapper<T~7, O, E~4>): List<O> throws E~4;
   interface Console {
     connected method log(message: String): Void;
   }
-  fun interface Predicate<T~7> {
-    method apply~3(item: T~7): Boolean;
+  connected fn listedFilter<T~8, E~5 extends Error>(listed: Listed<T~8>, predicate: Predicate<T~8, E~5>): List<T~8> throws E~5;
+  fun interface Predicate<T~9, E~6 extends Error> {
+    method apply~3(item: T~9): Boolean throws E~6;
   }
   connected fn getConsole(name?: String): Console;
 }
@@ -52,12 +53,12 @@ module locals {
       }
     }
     s.add("]", omitted);
-    return s.join("", (fn ~fn(v: String): String {
+    return listedJoin<String, Never<Error>>((upcast(s)): Listed<String>, "", (fn ~fn(v: String): String {
       return v;
-    }): Mapper<String, String>);
+    }): Mapper<String, String, Never<Error>>);
   }
 
-  fn nestBlock<T~8>(b: Supplier<T~8>): T~8 {
+  fn nestBlock<T~10>(b: Supplier<T~10, Never<Error>>): T~10 {
     return b();
   }
 
@@ -71,56 +72,56 @@ module locals {
 
   fn constantCapture(x~2: Listed<Int32>, a: Int32): Void {
     let b~3: Int32 = %Int32.mul(a, 1);
-    let out: List<Int32> = listedMap<Int32, Int32>(x~2, (fn ~fn~2(n: Int32): Int32 [b~3] {
+    let out: List<Int32> = listedMap<Int32, Int32, Never<Error>>(x~2, (fn ~fn~2(n: Int32): Int32 [b~3] {
       return %Int32.add(n, b~3);
-    }): Mapper<Int32, Int32>);
+    }): Mapper<Int32, Int32, Never<Error>>);
     ~console.log(%String.cat("constantCapture = ", show((upcast(out)): Listed<Int32>)));
   }
 
   fn constantCaptureNested(x~3: Listed<Int32>, a~2: Int32): Void {
     let b~4: Int32 = %Int32.mul(a~2, 1);
     let out~2: List<Int32> = nestBlock<List<Int32>>((fn ~fn~3(): List<Int32> [x~3, b~4] {
-      return listedMap<Int32, Int32>(x~3, (fn ~fn~4(n~2: Int32): Int32 [b~4] {
+      return listedMap<Int32, Int32, Never<Error>>(x~3, (fn ~fn~4(n~2: Int32): Int32 [b~4] {
         return %Int32.add(n~2, b~4);
-      }): Mapper<Int32, Int32>);
-    }): Supplier<List<Int32>>);
+      }): Mapper<Int32, Int32, Never<Error>>);
+    }): Supplier<List<Int32>, Never<Error>>);
     ~console.log(%String.cat("constantCaptureNested = ", show((upcast(out~2)): Listed<Int32>)));
   }
 
   fn mutableCapture(x~4: Listed<Int32>): Void {
     var sum: Int32 = 0;
-    let out~3: List<Int32> = listedMap<Int32, Int32>(x~4, (fn ~fn~5(n~3: Int32): Int32 [sum] {
+    let out~3: List<Int32> = listedMap<Int32, Int32, Never<Error>>(x~4, (fn ~fn~5(n~3: Int32): Int32 [sum] {
       sum = %Int32.add(sum, n~3);
       return sum;
-    }): Mapper<Int32, Int32>);
+    }): Mapper<Int32, Int32, Never<Error>>);
     ~console.log(%String.cat(%String.cat(%String.cat("mutableCapture = ", show((upcast(out~3)): Listed<Int32>)), "; sum="), sum.toString(omitted)));
   }
 
   fn mutableCaptureNested(x~5: Listed<Int32>): Void {
     var sum~2: Int32 = 0;
     let out~4: List<Int32> = nestBlock<List<Int32>>((fn ~fn~6(): List<Int32> [x~5, sum~2] {
-      return listedMap<Int32, Int32>(x~5, (fn ~fn~7(n~4: Int32): Int32 [sum~2] {
+      return listedMap<Int32, Int32, Never<Error>>(x~5, (fn ~fn~7(n~4: Int32): Int32 [sum~2] {
         sum~2 = %Int32.add(sum~2, n~4);
         return sum~2;
-      }): Mapper<Int32, Int32>);
-    }): Supplier<List<Int32>>);
+      }): Mapper<Int32, Int32, Never<Error>>);
+    }): Supplier<List<Int32>, Never<Error>>);
     ~console.log(%String.cat(%String.cat(%String.cat("mutableCaptureNested = ", show((upcast(out~4)): Listed<Int32>)), "; sum="), sum~2.toString(omitted)));
   }
 
   export fn thresh(values: Listed<Int32>, var value: Int32): Void {
     value = %Int32.add(value, 1);
-    let result: List<Int32> = values.filter((fn ~fn~8(it: Int32): Boolean [value] {
+    let result: List<Int32> = listedFilter<Int32, Never<Error>>(values, (fn ~fn~8(it: Int32): Boolean [value] {
       return %Int32.gt(it, value);
-    }): Predicate<Int32>);
+    }): Predicate<Int32, Never<Error>>);
     ~console.log(%String.cat("thresh length = ", result.length~3().toString(omitted)));
   }
 
   export fn thresh2(values~2: Listed<Int32>, value~2: Int32): Void {
     var value~3: Int32 = value~2;
     value~3 = %Int32.add(value~3, 1);
-    let result~2: List<Int32> = values~2.filter((fn ~fn~9(it~2: Int32): Boolean [value~3] {
+    let result~2: List<Int32> = listedFilter<Int32, Never<Error>>(values~2, (fn ~fn~9(it~2: Int32): Boolean [value~3] {
       return %Int32.gt(it~2, value~3);
-    }): Predicate<Int32>);
+    }): Predicate<Int32, Never<Error>>);
     ~console.log(%String.cat("thresh2 length = ", result~2.length~3().toString(omitted)));
   }
 
@@ -165,19 +166,19 @@ module locals {
     ~console.log(%String.cat("mutualRecursion = ", show((upcast(out~11)): Listed<Int32>)));
   }
 
-  fun interface Handler<T~9> {
-    abstract method apply~5(item: T~9): Void;
+  fun interface Handler<T~11> {
+    abstract method apply~5(item: T~11): Void;
   }
 
-  class Hub<T~10> {
-    private let handlers: ListBuilder<Handler<T~10>>;
-    constructor constructor~2(): Hub<T~10> {
-      this.handlers = new constructor<Handler<T~10>>();
+  class Hub<T~12> {
+    private let handlers: ListBuilder<Handler<T~12>>;
+    constructor constructor~2(): Hub<T~12> {
+      this.handlers = new constructor<Handler<T~12>>();
     }
-    method onAction(handler: Handler<T~10>): Void {
+    method onAction(handler: Handler<T~12>): Void {
       this.handlers.add(handler, omitted);
     }
-    method actionPerformed(item~2: T~10): Void {
+    method actionPerformed(item~2: T~12): Void {
       {
         var i~6: Int32 = 0;
         ~loop~2: while (%Int32.lt(i~6, this.handlers.length())) {

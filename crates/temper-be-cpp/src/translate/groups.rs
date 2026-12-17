@@ -49,6 +49,13 @@ impl Translator<'_> {
         out: &mut Vec<Stmt>,
     ) -> R<()> {
         let p = self.p;
+        for &m in &group.members {
+            let sig = temper_tmpl::analysis::fun_signature(p, p.decls.get(m).ty);
+            let fail = sig.and_then(|s| p.types.signature(s)).and_then(|s| s.fail);
+            if fail.is_some() {
+                return not_yet("local functions that use each other and declare errors");
+            }
+        }
         let first = self.name(group.members[0]);
         let mut chars = first.chars();
         let pascal: String = (chars.next().map(|c| c.to_ascii_uppercase()))
@@ -101,7 +108,8 @@ impl Translator<'_> {
                 if !p.decls.type_params(decl).is_empty() {
                     return not_yet("a generic local function in a group");
                 }
-                let (params, result, body) = self.literal_parts(decl, params, body)?;
+                let ty = p.nodes.ty(init);
+                let (params, result, body) = self.literal_parts(decl, params, body, Some(ty))?;
                 methods.push(GroupMethod {
                     result,
                     name: self.name(local),
@@ -167,14 +175,17 @@ impl Translator<'_> {
             args.push(Expr::name(format!("a{i}")));
         }
         let call = Expr::name(format!("{var}.{}", self.name(member))).call(args);
-        let body = match sig.result == TypeId::VOID {
+        // An `Expected`, as its method returns, where its type's does
+        // (`declared_errors::value_error`).
+        let fail = temper_tmpl::declared_errors::value_error(p, p.decls.get(member).ty);
+        let body = match sig.pass == TypeId::VOID && fail.is_none() {
             true => Stmt::Expr(call),
             false => Stmt::Return(Some(call)),
         };
         Ok(Expr::Lambda {
             captures: captures.to_string(),
             params,
-            result: self.ty(sig.result)?,
+            result: self.result_type(sig.pass, fail)?,
             body: vec![body],
         })
     }

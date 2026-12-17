@@ -1,4 +1,5 @@
 import {
+  BrokenPromise,
   PromiseBuilder,
   adaptAwaiter,
   panic,
@@ -26,7 +27,8 @@ function* fn(doAwait) {
       let v;
       try {
         v = yield doAwait_1(b.promise);
-      } catch {
+      } catch (e$) {
+        if (!(e$ instanceof BrokenPromise)) throw e$;
         v = -1;
       }
       firstDone.complete(v);
@@ -41,7 +43,8 @@ function* fn(doAwait) {
       let v;
       try {
         v = yield doAwait_1(b.promise);
-      } catch {
+      } catch (e$) {
+        if (!(e$ instanceof BrokenPromise)) throw e$;
         v = -1;
       }
       secondDone.complete(v);
@@ -58,8 +61,9 @@ function* fn(doAwait) {
     const first = yield doAwait(firstDone.promise);
     const second = yield doAwait(secondDone.promise);
     console.log(`after complete: first got ${first}, second got ${second}`);
-  } catch {
-    panic();
+  } catch (failure) {
+    if (!(failure instanceof BrokenPromise)) throw failure;
+    panic("panic", failure);
   }
   try {
     /** @type {import("@temperlang/core/async.js").PromiseBuilder<number>} */
@@ -77,7 +81,8 @@ function* fn(doAwait) {
       let v;
       try {
         v = yield doAwait_1(b2.promise);
-      } catch {
+      } catch (e$) {
+        if (!(e$ instanceof BrokenPromise)) throw e$;
         v = -1;
       }
       firstDone2.complete(v);
@@ -92,7 +97,8 @@ function* fn(doAwait) {
       let v;
       try {
         v = yield doAwait_1(b2.promise);
-      } catch {
+      } catch (e$) {
+        if (!(e$ instanceof BrokenPromise)) throw e$;
         v = -1;
       }
       secondDone2.complete(v);
@@ -109,8 +115,9 @@ function* fn(doAwait) {
     const first2 = yield doAwait(firstDone2.promise);
     const second2 = yield doAwait(secondDone2.promise);
     console.log(`after breakPromise: first got ${first2}, second got ${second2}`);
-  } catch {
-    panic();
+  } catch (failure2) {
+    if (!(failure2 instanceof BrokenPromise)) throw failure2;
+    panic("panic", failure2);
   }
 }
 

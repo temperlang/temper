@@ -11,6 +11,7 @@ import java.util.function.ToIntFunction;
 import java.util.logging.Logger;
 import temper.core.Core;
 import temper.core.Core.Console;
+import temper.core.MissingKey;
 import temper.core.Nullable;
 
 public final class GenericsGlobal {
@@ -153,7 +154,7 @@ public final class GenericsGlobal {
         console.log(locals + " " + x + " " + y + " " + fields + " " + same + " " + p.n + " " + q.n + " " + items + " " + Core.listGet(a, 0) + " " + Core.listGet(b, 0));
     }
 
-    static int bump(String key) {
+    static int bump(String key) throws MissingKey {
         tally.put(key, Core.mappedGet(tally, key) - 1);
         int t = Core.mappedGet(tally, key);
         tally.put(key, t + 1);
@@ -215,14 +216,14 @@ public final class GenericsGlobal {
         int t2;
         try {
             t2 = Core.mappedGet(m, "b");
-        } catch (RuntimeException ignored) {
+        } catch (MissingKey ignored) {
             t2 = -1;
         }
         String t3 = t2 + " ";
         int t4;
         try {
             t4 = Core.mappedGet(m, "c");
-        } catch (RuntimeException ignored2) {
+        } catch (MissingKey ignored2) {
             t4 = -1;
         }
         console.log(t3 + t4 + " " + m.containsKey("a") + " " + m.size());
@@ -233,40 +234,39 @@ public final class GenericsGlobal {
         String t5 = (subject4 == null ? -2 : subject4) + " ";
         @Nullable Integer subject5 = mb.getOrDefault("n", 0);
         console.log(t5 + (subject5 == null ? -2 : subject5) + " " + mb.containsKey("n"));
-        @Nullable Integer subject7;
-        try {
-            subject7 = Core.mapBuilderRemove(mb, "q");
-        } catch (RuntimeException ignored3) {
-            subject7 = 0;
-        }
+        @Nullable Integer subject7 = Core.mapBuilderRemove(mb, "q");
         @Nullable String subject6 = subject7 == null ? null : Integer.toString(subject7);
         console.log(subject6 == null ? "null" : subject6);
+        @Nullable Integer subject8 = mb.get("z");
+        String t6 = (subject8 == null ? -3 : subject8) + " ";
+        @Nullable String subject9 = Core.listGetOr(built, 7, null);
+        console.log(t6 + (subject9 == null ? "none" : subject9));
         console.log(Integer.toString(List.copyOf(mb.keySet()).size()));
         indexed();
         both();
         tally = new LinkedHashMap<>();
         tally.put("k", 2);
-        int t6;
+        int t7;
         try {
-            t6 = bump("k");
-        } catch (RuntimeException ignored4) {
-            t6 = -1;
+            t7 = bump("k");
+        } catch (MissingKey ignored3) {
+            t7 = -1;
         }
-        String t7 = t6 + " ";
-        int t8;
+        String t8 = t7 + " ";
+        int t9;
         try {
-            t8 = bump("z");
-        } catch (RuntimeException ignored5) {
-            t8 = -1;
+            t9 = bump("z");
+        } catch (MissingKey ignored4) {
+            t9 = -1;
         }
-        String t9 = t7 + t8 + " ";
-        int t10;
+        String t10 = t8 + t9 + " ";
+        int t11;
         try {
-            t10 = Core.mappedGet(tally, "k");
-        } catch (RuntimeException ignored6) {
-            t10 = -1;
+            t11 = Core.mappedGet(tally, "k");
+        } catch (MissingKey ignored5) {
+            t11 = -1;
         }
-        console.log(t9 + t10);
+        console.log(t10 + t11);
         console.log(firstSame(List.<Integer>of(1000), List.<Integer>of(1000)) + " " + firstSame(List.<Integer>of(1000), List.<Integer>of(7)));
     }
 }

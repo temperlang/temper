@@ -18,7 +18,7 @@ public static class BuilderSetNegativeGlobal
         builder.Add(1);
         builder.Add(2);
         Put(builder, 1, 5);
-        console.Log(Listed.Join(builder, ", ", (int n) => n.ToString(CultureInfo.InvariantCulture)));
+        console.Log(Listed.Join(Listed.AsReadOnly(builder), ", ", (int n) => n.ToString(CultureInfo.InvariantCulture)));
         console.Log("before");
         Put(builder, -1, 0);
         console.Log("not reached");

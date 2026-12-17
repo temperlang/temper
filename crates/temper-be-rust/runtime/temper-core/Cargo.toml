@@ -14,3 +14,7 @@ repository = "https://github.com/temperlang/temper/"
 
 [dependencies]
 indexmap = "=2.11.4"
+
+[features]
+# Tests' async work (`TestWork`), which generated crates' tests turn on.
+test-work = []

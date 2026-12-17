@@ -13,7 +13,9 @@
 //! `cases/`, and on the shared programs
 //! (`crates/temper-be-testkit/programs/`), which cover operators,
 //! jumps, module state, string order, several modules, imports, tests,
-//! classes, and nullables beyond those tests.
+//! classes, and nullables beyond those tests; and declared errors, the
+//! testkit's `declared-errors`, `host-declared-errors`, `errors-interop`,
+//! `error-jumps`, and `error-causes`.
 //!
 //! - `goldens`: each program's generated library, laid out as Kotlin's,
 //!   with its `ROOTGlobal.cs` matching the golden in `tests/goldens/`,
@@ -73,7 +75,7 @@ const HIDING: &str = "# Hiding
     export let support = \"s\";
     let math(a: Int, b: Int): Int { a.min(b) }
     let twice(object: Int): Int { object + object }
-    let core(a: Int, b: Int): Int throws Bubble { a / b }
+    let core(a: Int, b: Int): Int { a / b }
     let before(a: Boolean, b: Boolean): Boolean { a < b }
     console.log(\"${math(3, 2).toString()} ${twice(2).toString()} ${core(7, 2).toString()} ${support}\");
     console.log(before(false, true).toString());
@@ -124,7 +126,10 @@ const DROPPED: &str = "# Dropped
       public scan(text: String): String? { n += 1; if (text == \"x\") { null } else { text } }
       public get count(): Int { n += 10; n }
     }
-    let go(lexer: Lexer, b: Boolean, d: Int): Int throws Bubble {
+    sealed interface Problem extends Error {}
+    class Zero extends Problem {}
+    let go(lexer: Lexer, b: Boolean, d: Int): Int throws Zero {
+      if (d == 0) { throw new Zero(); }
       if (b) { lexer.scan(\"x\"); }
       if (b) { lexer.count; }
       if (b) { lexer.scan(\"y\") ?? \"z\"; }
@@ -137,7 +142,7 @@ const DROPPED: &str = "# Dropped
     let l = new L();
     go(l, true, 1) orelse panic();
     console.log(l.n.toString());
-    console.log((go(l, true, 0) orelse -1).toString());
+    console.log((go(l, true, 2) orelse -1).toString());
     console.log(l.n.toString());
 ";
 
@@ -145,7 +150,8 @@ const DROPPED: &str = "# Dropped
 /// plain `B?`, with `class` added to the bound (`where B : class,
 /// IShown`), so a generic result's `B?` in a type argument
 /// (`KeyValuePair<int, Tag?>`, `IReadOnlyList<Tag?>`) is the type the
-/// caller's local names; and `x as T` from a `T?` for such a `T`. The
+/// caller's local names; and `x as T` from a `T?` for such a `T`, which
+/// panics on null, so it's given none here. The
 /// shared `nullable-generics` program has a class's bound, and `x as T`
 /// for an unconstrained `T`, which is `Optional<T>`, unwrapped.
 const NULLABLE_TYPE_ARGS: &str = "# Nullable type arguments
@@ -159,7 +165,7 @@ const NULLABLE_TYPE_ARGS: &str = "# Nullable type arguments
       public all(): List<T?> { [top, null] }
     }
     let shownOr<T extends Shown>(x: T?): String { if (x == null) { \"-\" } else { x.shown } }
-    let knownShown<T extends Shown>(x: T?): T throws Bubble { x as T }
+    let knownShown<T extends Shown>(x: T?): T { x as T }
     let wrapShown<T extends Shown>(x: T? = null): List<T?> { [x] }
     let halfTag: Pair<Int, Tag?> = halfShown(1, new Tag(\"t\"));
     let shelf = new Shelf<Tag>(null);
@@ -168,12 +174,12 @@ const NULLABLE_TYPE_ARGS: &str = "# Nullable type arguments
     let full: List<Tag?> = shelf.all();
     console.log(\"${shownOr(halfTag.value)} ${shownOr(empty[0])} ${shownOr(full[0])} ${full.length}\");
     let tag: Tag? = null;
-    let missing = knownShown(tag) orelse new Tag(\"absent\");
+    let missing = knownShown(tag ?? new Tag(\"absent\"));
     console.log(\"${knownShown(new Tag(\"k\")).shown} ${missing.shown}\");
     let halfNull = halfShown<Int, Tag>(4, null);
     let wrappedNull = wrapShown<Tag>(null);
     let wrappedNone = wrapShown<Tag>();
-    let lost = knownShown<Tag>(null) orelse new Tag(\"lost\");
+    let lost = knownShown<Tag>(wrappedNull[0] ?? new Tag(\"lost\"));
     console.log(\"${halfNull.key} ${shownOr(halfNull.value)} ${wrappedNull.length} ${shownOr(wrappedNone[0])} ${lost.shown}\");
 ";
 
@@ -235,6 +241,9 @@ fn cases() -> Vec<Case> {
     ]
     .concat();
     let mut cases = kit::cases_with("csharp", &kit::PROGRAMS, &tests);
+    for case in &mut cases {
+        rename_host_code(case);
+    }
     cases.push(Case::inline(
         "hiding",
         "hiding.temper.md",
@@ -251,7 +260,7 @@ fn cases() -> Vec<Case> {
         "dropped",
         "dropped.temper.md",
         DROPPED,
-        vec!["13".into(), "-1".into(), "25".into()],
+        vec!["13".into(), "0".into(), "26".into()],
     ));
     cases.push(Case::inline(
         "nullable-type-args",
@@ -260,6 +269,29 @@ fn cases() -> Vec<Case> {
         vec!["t - u 2".into(), "k absent".into(), "4 - 1 - lost".into()],
     ));
     cases
+}
+
+/// A run of a program in sections (`host-declared-errors-cause`, of
+/// `host-declared-errors`), a library of its own, with the program's host code
+/// renamed for it: its namespace and class (`HostDeclaredErrorsCause`,
+/// `HostDeclaredErrorsCauseConnected`) and file.
+fn rename_host_code(case: &mut Case) {
+    let Some(program) = case.dir.file_name().and_then(|f| f.to_str()) else {
+        return;
+    };
+    if case.host_files.is_empty() || program == case.library {
+        return;
+    }
+    let from = names::root_namespace(program);
+    let to = names::root_namespace(&case.library);
+    for (path, text) in &mut case.host_files {
+        *path = path.replace(&format!("{from}Connected"), &format!("{to}Connected"));
+        *text = (text.replace(&format!("namespace {from}\n"), &format!("namespace {to}\n")))
+            .replace(
+                &format!("class {from}Connected"),
+                &format!("class {to}Connected"),
+            );
+    }
 }
 
 /// A case's generated files.
@@ -1110,8 +1142,9 @@ fn runs() {
         // `Action<int>` for the library's fun interface, passes a
         // `Func<int, bool>` for core's `Predicate`, a `Comparison<int>`,
         // a lambda for a 17-parameter delegate, calls a role Temper made,
-        // shows that `orelse` catches a host callback's exception, and a
-        // failed step leaves a generator done.
+        // shows that `orelse` catches a host callback's declared error, a
+        // failed step leaves a generator done, and catches an error as an
+        // `Exception`.
         if let Some(case) = cases.iter().find(|c| c.key == "async-turns") {
             let source = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/host/Interop.cs");
             let interop = bin.join("Interop.dll");
@@ -1141,13 +1174,60 @@ fn runs() {
                 "then done True",
                 "fibonacci 0,1,1,2,3,5,8,13",
                 "collatz 7,22,11,34,17,52,26,13,40,20,10,5,16,8,4,2,1",
+                "halve 4 caught",
             ];
             let expected: Vec<String> = (case.expected.iter().cloned())
                 .chain(host.map(String::from))
                 .collect();
             run("host interop", &interop, &[], &expected);
         }
-        // Each library with host code, strictly, host code and all, and its
+        // `tests/host/ErrorsHost.cs`, host code that catches
+        // `errors-interop`'s and `error-causes`' declared errors by
+        // their own types, the library's base, and a sealed interface's
+        // abstract class, reads their messages, inner exceptions, and stack
+        // traces, and lets a panic pass a handler of the library's errors.
+        let interop = cases.iter().find(|c| c.key == "errors-interop");
+        let causes = cases.iter().find(|c| c.key == "error-causes");
+        if let (Some(case), Some(causes)) = (interop, causes) {
+            let source = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/host/ErrorsHost.cs");
+            let interop = bin.join("ErrorsHost.dll");
+            let options = [
+                "-target:exe".to_string(),
+                "-nullable:enable".into(),
+                "-warn:9999".into(),
+                "-warnaserror+".into(),
+                format!("-out:{}", interop.display()),
+            ];
+            let build = dotnet.csc(&options, &references, &[source]);
+            assert!(
+                build.status.success(),
+                "csc, tests/host/ErrorsHost.cs:\n{}",
+                String::from_utf8_lossy(&build.stdout)
+            );
+            fs::write(bin.join("ErrorsHost.runtimeconfig.json"), RUNTIME_CONFIG).unwrap();
+            let expected: Vec<String> = (case.expected.iter().cloned())
+                .chain(causes.expected.iter().cloned())
+                .chain(
+                    [
+                        "NotFound z: not found (key: z)",
+                        "base True, an Exception True",
+                        "sign BadSign: bad sign (text: x)",
+                        "sign EmptyText: no text",
+                        "LookupFailed lookup failed (name: port), inner NotFound not found (key: port)",
+                        "wrapped outer, inner NotFound; inner, inner none",
+                        "retry r 2, inner not found (key: r); made by host 1 none",
+                        "made before lookup failed (name: early)",
+                        "thrown again lookup failed (name: first), inner not found (key: first)",
+                        "trace at ErrorsInterop.ErrorsInteropGlobal.Lookup",
+                        "panic passes, an error False, Panic",
+                    ]
+                    .map(String::from),
+                )
+                .collect();
+            run("errors interop", &interop, &[], &expected);
+        }
+        // Each library with host code, strictly, host code and all, with the
+        // generated assembly where it imports a shared library, and its
         // `Program.cs`, in a directory of its own.
         for case in &hosted {
             let dir = out.join("hosted").join(&case.key);
@@ -1166,7 +1246,13 @@ fn runs() {
                 }
             }
             let library = bin.join(format!("{}.dll", names::root_namespace(&case.library)));
-            let build = dotnet.csc(&strict(&library), &[&runtime], &sources);
+            // The shared libraries it imports, in the generated assembly.
+            let mut references = vec![runtime.as_path()];
+            if !kit::libraries(case, "csharp").is_empty() {
+                references.push(&generated);
+                fs::copy(&generated, bin.join("Generated.dll")).unwrap();
+            }
+            let build = dotnet.csc(&strict(&library), &references, &sources);
             assert!(
                 build.status.success(),
                 "{}: csc, generated C# and host code:\n{}",
@@ -1180,7 +1266,8 @@ fn runs() {
                 "-warnaserror+".into(),
                 format!("-out:{}", exe.display()),
             ];
-            let build = dotnet.csc(&options, &[&runtime, &library], &[program.unwrap()]);
+            references.push(&library);
+            let build = dotnet.csc(&options, &references, &[program.unwrap()]);
             assert!(
                 build.status.success(),
                 "{}: csc, Program.cs:\n{}",
@@ -1191,7 +1278,8 @@ fn runs() {
             for dll in dotnet.packages.iter().chain([&runtime]) {
                 fs::copy(dll, bin.join(dll.file_name().unwrap())).unwrap();
             }
-            run(&case.key, &exe, &[], &case.expected);
+            let out = dotnet_run(&exe, &[]);
+            kit::check_case(&mut failures, "csharp", &case.key, &out, case);
         }
         for case in &tested {
             run_tests(&mut failures, &dotnet, &runtime, &strict, &out, case);
@@ -1212,9 +1300,9 @@ fn mstest(dotnet: &Dotnet) -> Option<PathBuf> {
 }
 
 /// Runs a library's MSTest methods by reflection, printing what
-/// `kit::runner_failures` reads: each `[TestClass]`'s `[TestMethod]`s, in
-/// order, a failure being the exception a method throws, as MSTest
-/// reports it (Kotlin's `RunCSharp` reads `dotnet test`'s JUnit logger).
+/// `kit::runner_results` reads: each `[TestClass]`'s `[TestMethod]`s, in
+/// order, an error being the exception a method throws, a panic's too,
+/// as MSTest reports it (Kotlin's `RunCSharp` reads `dotnet test`'s JUnit logger).
 const RUN_TESTS: &str = r#"using System;
 using System.Linq;
 using System.Reflection;
@@ -1225,7 +1313,6 @@ static class RunTests
     static void Main(string[] args)
     {
         Assembly assembly = Assembly.LoadFrom(args[0]);
-        int ran = 0;
         foreach (Type type in assembly.GetTypes()
             .Where(t => t.GetCustomAttribute<TestClassAttribute>() != null)
             .OrderBy(t => t.FullName, StringComparer.Ordinal))
@@ -1234,19 +1321,18 @@ static class RunTests
                 .Where(m => m.GetCustomAttribute<TestMethodAttribute>() != null)
                 .OrderBy(m => m.MetadataToken))
             {
-                ran++;
                 try
                 {
                     method.Invoke(Activator.CreateInstance(type), null);
+                    Console.WriteLine("ok\t" + method.Name);
                 }
                 catch (TargetInvocationException e)
                 {
                     string message = e.InnerException?.Message ?? "";
-                    Console.WriteLine(method.Name + "\t" + message.Replace("\n", "\\n"));
+                    Console.WriteLine("failed\t" + method.Name + "\t" + message.Replace("\n", "\\n"));
                 }
             }
         }
-        Console.WriteLine("ran " + ran);
     }
 }
 "#;
@@ -1372,7 +1458,7 @@ fn run_tests(
         .arg(&tests)
         .output()
         .unwrap();
-    let actual = kit::runner_failures(&String::from_utf8_lossy(&run.stdout));
+    let actual = kit::runner_results(&String::from_utf8_lossy(&run.stdout));
     kit::check_tests(failures, case, actual, &run, kit::test_name_words);
 }
 

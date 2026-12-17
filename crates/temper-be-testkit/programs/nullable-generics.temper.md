@@ -69,11 +69,16 @@ c 5
 ```
 
 A type parameter that only a result's `B?` names, solved as its bound
-or given, and `x as T` from a `T?`, which bubbles for null, for a class
-and for a value.
+or given, and `x as T` from a `T?`, after a check that throws for null,
+for a class and for a value.
 
     let halfNamed<A, B extends Named>(a: A): Pair<A, B?> { new Pair<A, B?>(a, null) }
-    let known<T>(x: T?): T throws Bubble { x as T }
+    sealed interface NullableGenericsError extends Error {}
+    class Absent extends NullableGenericsError {}
+    let known<T>(x: T?): T throws Absent {
+      if (x == null) { throw new Absent() }
+      x as T
+    }
     let positive(n: Int): Int? { if (n > 0) { n } else { null } }
     let halfThree = halfNamed(3);
     let halfMade = halfNamed<Int, Named>(9);

@@ -37,8 +37,8 @@ answered once, so every backend agrees.
 **Stored** (Decided 2026-10-29: only what the source says), on
 declarations: exported and visibility; source names and kinds; docs;
 fields versus getters and setters, and which are computed; constructor
-parameters and which have defaults; `@fun` interfaces by name; may
-bubble; generator and `async`; `@operator`, `@auto("==")`, and `@imu`
+parameters and which have defaults; `@fun` interfaces by name; what
+they throw; generator and `async`; `@operator`, `@auto("==")`, and `@imu`
 marks;
 connected marks and qnames; abstract, sealed, and type parameters with bounds.
 
@@ -50,7 +50,7 @@ and profile:
   defaults ([Level 1, above](#object-literals-builders-and-no-named-arguments)).
 - **Property form:** native property, getter and setter methods, or a
   field (api-compat.md's per-backend rules).
-- **Failure in signatures:** exceptions or `Result`, even where a body
+- **Error in signatures:** exceptions or `Result`, even where a body
   was lowered differently.
 - **Iteration:** a generator presented as the host's iterator
   (`Iterator`, `IEnumerable`, Python generators, Rust `Iterator`).

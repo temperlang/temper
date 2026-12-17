@@ -54,9 +54,9 @@ pub(crate) fn init() -> temper_core::Result<()> {
                 println!("negative zero plus negative zero is negative zero");
             }
             println!("{}", temper_core::float64::to_string(negative_zero));
-            let third = temper_core::float64::div(one, three)?;
-            let half = temper_core::float64::div(one, two)?;
-            let two_thirds = temper_core::float64::div(two, three)?;
+            let third = one / three;
+            let half = one / two;
+            let two_thirds = two / three;
             if gt(third, half) {
                 println!("oops third > half");
             }
@@ -96,7 +96,7 @@ pub(crate) fn init() -> temper_core::Result<()> {
             );
             let biggest = bigger * bigger * bigger * bigger * bigger * bigger;
             println!("biggest {}", temper_core::float64::to_string(biggest));
-            let tiniest = temper_core::float64::div(one, biggest)?;
+            let tiniest = one / biggest;
             println!("tiniest {}", temper_core::float64::to_string(tiniest));
             let negative_infinity = biggest * -1.0;
             println!(
@@ -126,7 +126,7 @@ pub(crate) fn init() -> temper_core::Result<()> {
             println!(
                 "Infinity to int: {}",
                 (|| {
-                    Ok::<_, temper_core::Error>(Arc::new(
+                    Ok::<_, temper_core::ParseError>(Arc::new(
                         temper_core::float64::to_int(infinity)?.to_string(),
                     ))
                 })()
@@ -135,7 +135,7 @@ pub(crate) fn init() -> temper_core::Result<()> {
             println!(
                 "NaN to int: {}",
                 (|| {
-                    Ok::<_, temper_core::Error>(Arc::new(
+                    Ok::<_, temper_core::ParseError>(Arc::new(
                         temper_core::float64::to_int(f64::NAN)?.to_string(),
                     ))
                 })()
@@ -146,8 +146,7 @@ pub(crate) fn init() -> temper_core::Result<()> {
             let not_so_small = (-2147483648i64).wrapping_mul(one_int64);
             let slightly_bigger = (not_so_big as f64 + 1.5) as i64;
             let slightly_smaller = (not_so_small as f64 - 1.5) as i64;
-            let too_big_for_float64 =
-                9007199254740992i64.wrapping_mul(temper_core::float64::to_int64(one)?);
+            let too_big_for_float64 = 9007199254740992i64.wrapping_mul(one_int64);
             let ok_to_convert64 = too_big_for_float64.wrapping_sub(1) as f64;
             let sneaky_big = ok_to_convert64 + 1.0;
             println!("Bigger to Int64: {slightly_bigger}");
@@ -156,7 +155,7 @@ pub(crate) fn init() -> temper_core::Result<()> {
             println!(
                 "Sneaky big to Int64: {}",
                 (|| {
-                    Ok::<_, temper_core::Error>(Arc::new(
+                    Ok::<_, temper_core::ParseError>(Arc::new(
                         temper_core::float64::to_int64(sneaky_big)?.to_string(),
                     ))
                 })()
@@ -165,7 +164,7 @@ pub(crate) fn init() -> temper_core::Result<()> {
             println!(
                 "Too big Int64 to Float64: {}",
                 (|| {
-                    Ok::<_, temper_core::Error>(temper_core::float64::to_string(
+                    Ok::<_, temper_core::ParseError>(temper_core::float64::to_string(
                         temper_core::int64_to_float64(too_big_for_float64)?,
                     ))
                 })()
@@ -174,7 +173,7 @@ pub(crate) fn init() -> temper_core::Result<()> {
             println!(
                 "Infinity to Int64: {}",
                 (|| {
-                    Ok::<_, temper_core::Error>(Arc::new(
+                    Ok::<_, temper_core::ParseError>(Arc::new(
                         temper_core::float64::to_int64(infinity)?.to_string(),
                     ))
                 })()
@@ -183,7 +182,7 @@ pub(crate) fn init() -> temper_core::Result<()> {
             println!(
                 "NaN to Int64: {}",
                 (|| {
-                    Ok::<_, temper_core::Error>(Arc::new(
+                    Ok::<_, temper_core::ParseError>(Arc::new(
                         temper_core::float64::to_int64(f64::NAN)?.to_string(),
                     ))
                 })()
@@ -234,7 +233,7 @@ pub(crate) fn add(a: f64, b: f64) -> f64 {
 pub(crate) fn check_parse(string: impl ToArcString) {
     let string = string.to_arc_string();
     let converted = (|| {
-        Ok::<_, temper_core::Error>(temper_core::float64::to_string(
+        Ok::<_, temper_core::ParseError>(temper_core::float64::to_string(
             temper_core::string::to_float64(&string)?,
         ))
     })()
@@ -245,7 +244,7 @@ pub(crate) fn check_parse(string: impl ToArcString) {
 pub(crate) fn check_tiny(string: impl ToArcString) {
     let string = string.to_arc_string();
     let positive = (|| {
-        Ok::<_, temper_core::Error>(Arc::new(
+        Ok::<_, temper_core::ParseError>(Arc::new(
             (temper_core::float64::cmp(temper_core::string::to_float64(&string)?, 0.0) > 0)
                 .to_string(),
         ))

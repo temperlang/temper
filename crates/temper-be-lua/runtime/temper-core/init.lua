@@ -59,8 +59,8 @@ local table_unpack = unpack or table.unpack
 -- Panics for a 0-based index out of bounds of a list or string of
 -- `length`, as core's docs say reading or writing there does, with the
 -- message every backend gives for a list; for a string, in its own units
--- (here UTF-8 bytes). Unlike other backends', `orelse` still catches it,
--- as it does `panic()` (notes/kotlin-differences.md).
+-- (here UTF-8 bytes). It's a string, not a declared error, so no
+-- `orelse` or `catch` (`temper.catch`) handles it, as for `panic()`.
 local function index_out_of_bounds(index, length)
     error("index " .. tostring(index) .. " out of bounds for length " .. tostring(length), 2)
 end
@@ -158,7 +158,7 @@ else
             return string_char(b0, b1, b2, b3)
         end
 
-        temper.bubble("temper_utf8.char > 0x10FFFF")
+        error("temper_utf8.char > 0x10FFFF", 2)
     end
 
     -- Counts the bytes from `i` to `j` that start a character.
@@ -259,41 +259,106 @@ do
 end
 
 do
+    -- Where errors that passed a handler were first raised: a table's
+    -- by the table, forgotten with it, and the latest string's, since
+    -- strings can't be told apart from equal ones (`raised_trace`).
+    local table_traces = setmetatable({}, { __mode = 'k' })
+    local string_trace = nil
+    -- The error `caught_by` is raising again, for the next `traced`.
+    local again = nil
+
+    -- A handler's handler, run where an error is raised: anything but a
+    -- Temper error, raised here first, not again by `caught_by`, has
+    -- its stack trace kept, which a handler of the program's, as `temper
+    -- run`'s, shows (`temper.raised_trace`), as `caught_by` raising it
+    -- again starts a stack of its own.
+    local function traced(err)
+        local raised_again = again ~= nil and rawequal(again, err)
+        again = nil
+        if raised_again or temper.is_temper_error(err) then
+            return err
+        end
+        local trace = debug.traceback(tostring(err), 2)
+        if type(err) == 'table' then
+            table_traces[err] = trace
+        else
+            string_trace = { err = err, trace = trace }
+        end
+        return err
+    end
+
+    -- Where `err`, which passed a handler, was first raised, if known.
+    function temper.raised_trace(err)
+        if type(err) == 'table' then
+            return table_traces[err]
+        elseif string_trace ~= nil and rawequal(string_trace.err, err) then
+            return string_trace.trace
+        end
+        return nil
+    end
+
+    -- Whether a handler that catches `caught`, an error type or a list
+    -- of them, catches `err`.
+    local function catches(caught, err)
+        if rawget(caught, "typename") ~= nil then
+            return temper.instance_of(err, caught)
+        end
+        for i = 1, #caught do
+            if catches(caught[i], err) then
+                return true
+            end
+        end
+        return false
+    end
+
+    local function caught_by(caught, ok, ...)
+        if ok or catches(caught, (...)) then
+            return ok, ...
+        end
+        again = (...)
+        error((...), 0)
+    end
+
+    -- Runs `f` protected, keeping where errors were raised; on PUC Lua
+    -- 5.1, whose `xpcall` can't be yielded across, as a coroutine of its
+    -- own (`yieldable_pcall`), without that trace.
+    local protected = function(f)
+        return xpcall(f, traced)
+    end
+    if yieldable_pcall ~= pcall then
+        protected = yieldable_pcall
+    end
+
+    -- A handler of errors, `orelse` or `catch`: `pcall`, but catching
+    -- only what follows `f`, each an error type, whose subtypes' errors
+    -- it catches too, raising anything else (a panic, a host's error,
+    -- another error) again, unchanged.
+    function temper.catch(f, ...)
+        local caught = select('#', ...) == 1 and ... or { ... }
+        return caught_by(caught, protected(f))
+    end
+
+    -- Only for the regex runtime (`regex/runtime.lua`), which Kotlin
+    -- Temper generated before Temper's bubbles were replaced by declared
+    -- failures: its bubbles are errors of their own, which only its
+    -- `temper.pcall` catches. Generated code doesn't use them.
     local bubble_meta = {
         __tostring = function(self)
             return tostring(self.msg or "Bubble")
         end
     }
-
-    local bubble_object = setmetatable({
-        msg = "Bubble"
-    }, bubble_meta)
-
-    if TEMPER_LUA_DEBUG_PCALL then
-        function temper.pcall(f, ...)
-            local res = {yieldable_pcall(f, ...)}
-            if res[1] then
-                return table_unpack(res)
-            end
-            if type(res[2]) ~= 'table' then
-                io.stderr:write(res[2] .. '\n')
-                error(res[2])
-            else
-                return table_unpack(res)
-            end
-        end
-    else
-        temper.pcall = yieldable_pcall
+    local bubble_object = setmetatable({ msg = "Bubble" }, bubble_meta)
+    function temper.bubble()
+        error(bubble_object)
     end
-
-    function temper.bubble(msg)
-        if msg ~= nil then
-            error(setmetatable({
-                msg = msg
-            }, bubble_meta))
-        else
-            error(bubble_object)
+    local function bubbled(ok, ...)
+        if ok or getmetatable((...)) == bubble_meta then
+            return ok, ...
         end
+        error((...), 0)
+    end
+    function temper.pcall(f)
+        return bubbled(pcall(f))
     end
 end
 
@@ -305,7 +370,9 @@ end
 -- the coroutine to its next yield, giving `true` and what it yielded, or
 -- nothing once it's done, so Lua's generic `for` loops over it:
 -- `for _ in generator do ... end`. A step that fails leaves it done, and
--- stepping it when done gives nothing again, rather than an error.
+-- stepping it when done gives nothing again, rather than an error. What
+-- the body raises passes as it is: a `BrokenGenerator` around an error it
+-- declares (the body wraps them itself), a panic, or a host's error.
 local generator_meta = {}
 
 local function generator_stepped(self, co, ok, ...)
@@ -414,6 +481,8 @@ do
         ready[last] = step
     end
 
+    -- Settles a pending promise with `value`, or breaks it with `broken`,
+    -- a `BrokenPromise`, the cause of each await's own.
     local function settle(promise, broken, value)
         local waiters = promise.waiters
         if waiters == nil then
@@ -435,7 +504,8 @@ do
         drain()
     end
 
-    -- The promise's value once it's settled, or a bubble if it's broken.
+    -- The promise's value once it's settled; if it's broken, a new
+    -- `BrokenPromise` raised, its cause the one that broke it.
     function promise_methods:await()
         if self.waiters ~= nil then
             local co, main = blocked_coroutine()
@@ -447,7 +517,7 @@ do
             coro_yield()
         end
         if self.broken then
-            temper.bubble()
+            error(temper.with_cause(temper.BrokenPromise(), self.broken))
         end
         return self.value
     end
@@ -459,11 +529,11 @@ do
     end
 
     function temper.promisebuilder_complete(builder, value)
-        settle(builder.promise, false, value)
+        settle(builder.promise, nil, value)
     end
 
     function temper.promisebuilder_breakpromise(builder)
-        settle(builder.promise, true, nil)
+        settle(builder.promise, temper.BrokenPromise(), nil)
     end
 
     function temper.promisebuilder_promise(builder)
@@ -739,7 +809,7 @@ do
             if value ~= nil then
                 return value
             end
-            temper.bubble("no such key, getter, or method on " .. tab.typename .. ": " .. k)
+            error("no such key, getter, or method on " .. tab.typename .. ": " .. k, 2)
         end,
         __newindex = function(self, k, v)
             local tab = rawget(self, temper.type_tag)
@@ -769,14 +839,49 @@ do
         end
     }
 
+    -- Declared errors (RFC 164): the instances of error types, a library's
+    -- roots (`temper.error_type`) and every type under them, have a
+    -- metatable of their own, the instances', with `__tostring` giving the
+    -- error's `message` and `cause`, the error being handled where it was
+    -- thrown (`temper.with_cause`), read as `nil` where there's none.
+    local error_meta = {
+        __index = function(self, k)
+            if k == "cause" then
+                return nil
+            end
+            return inst_meta.__index(self, k)
+        end,
+        __newindex = inst_meta.__newindex,
+        __tostring = function(self)
+            return self.message
+        end
+    }
+
+    -- Error types' own, whose call makes an instance with it.
+    local error_type_meta = {
+        __call = function(self, ...)
+            local inst = {}
+            inst[temper.type_tag] = self
+            setmetatable(inst, error_meta)
+            self.constructor(inst, ...)
+            return inst
+        end,
+        __index = type_meta.__index,
+        __tostring = type_meta.__tostring
+    }
+
     function temper.type(typename, ...)
         local get = {}
         local set = {}
         local methods = {}
         local super = {}
+        local meta = type_meta
 
         for i = select('#', ...), 1, -1 do
             local t = select(i, ...)
+            if getmetatable(t) == error_type_meta then
+                meta = error_type_meta
+            end
             for k, v in pairs(t.get) do
                 get[k] = v
             end
@@ -801,10 +906,139 @@ do
 
         tab.super[typename] = true
 
-        setmetatable(tab, type_meta)
+        setmetatable(tab, meta)
 
         return tab
     end
+
+    -- One of a library's error roots, as `temper.type` makes a type, its
+    -- error types under it: their instances are errors, whose `tostring`
+    -- is their message.
+    function temper.error_type(typename, ...)
+        return setmetatable(temper.type(typename, ...), error_type_meta)
+    end
+
+    -- Whether `err` is an instance of an error type, Temper's own error.
+    function temper.is_temper_error(err)
+        return getmetatable(err) == error_meta
+    end
+
+    -- Core's own errors, as generated code declares a library's: the
+    -- root `CoreError`; `MissingKey`, what a map's `get` raises for a key
+    -- it doesn't have; `ParseError`, what a conversion raises; and
+    -- `InvalidCodePoint`, what making a string from a code point raises
+    -- for one that isn't a Unicode scalar value; `BrokenPromise`, what
+    -- awaiting a broken promise raises; and `BrokenGenerator`, what a
+    -- generator's step raises for its body's error, its cause.
+    temper.CoreError = temper.error_type("temper.CoreError")
+    -- They have no fields; a `ParseError`'s message says what was wanted,
+    -- as `invalid Int32`, without repeating the input.
+    temper.MissingKey = temper.type("temper.MissingKey", temper.CoreError)
+    function temper.MissingKey.get.message()
+        return "missing key"
+    end
+    temper.ParseError = temper.type("temper.ParseError", temper.CoreError)
+    function temper.ParseError.constructor(this, message)
+        this._message = message
+    end
+    function temper.ParseError.get.message(this)
+        return this._message
+    end
+    temper.InvalidCodePoint = temper.type("temper.InvalidCodePoint", temper.CoreError)
+    function temper.InvalidCodePoint.get.message()
+        return "invalid code point"
+    end
+    temper.BrokenPromise = temper.type("temper.BrokenPromise", temper.CoreError)
+    function temper.BrokenPromise.get.message()
+        return "broken promise"
+    end
+    temper.BrokenGenerator = temper.type("temper.BrokenGenerator", temper.CoreError)
+    function temper.BrokenGenerator.get.message()
+        return "broken generator"
+    end
+end
+
+function temper.missingkey_constructor()
+    return temper.MissingKey()
+end
+
+function temper.parseerror_constructor(message)
+    return temper.ParseError(message)
+end
+
+function temper.invalidcodepoint_constructor()
+    return temper.InvalidCodePoint()
+end
+
+function temper.brokenpromise_constructor()
+    return temper.BrokenPromise()
+end
+
+function temper.brokengenerator_constructor()
+    return temper.BrokenGenerator()
+end
+
+-- Raises a `ParseError` saying `message`, as `invalid Int32`.
+function temper.parse_error(message)
+    error(temper.ParseError(message))
+end
+-- The integer module's own failed conversions too.
+temper_int.parse_error = temper.parse_error
+
+-- `failure`, with `cause` as its cause, for a `throw new` in a handler,
+-- which makes `failure` there, so it has none yet.
+function temper.with_cause(failure, cause)
+    rawset(failure, "cause", cause)
+    return failure
+end
+
+-- An error's message, as Temper's `Error.message` gives it: a table's
+-- `message`, a host's error's too, else its `tostring`, as a string
+-- error's.
+function temper.error_message(err)
+    if type(err) == "table" then
+        local message = err.message
+        if message ~= nil then
+            return message
+        end
+    end
+    return tostring(err)
+end
+
+-- An error's cause, as Temper's `Error.cause` gives it: a table's
+-- `cause`, the error being handled where it was thrown, a host's error's
+-- too, or `temper.null`, as for a string error.
+function temper.error_cause(err)
+    local cause = type(err) == "table" and rawget(err, "cause") or nil
+    if cause == nil then
+        return temper.null
+    end
+    return cause
+end
+
+-- What a report of an error nothing handled says, as `temper run`
+-- shows it: its type's name and message, then its causes', a line each;
+-- `nil` for what isn't Temper's error.
+function temper.error_report(err)
+    if not temper.is_temper_error(err) then
+        return nil
+    end
+    local lines = {}
+    local seen = {}
+    local prefix = "uncaught failure: "
+    local e = err
+    while type(e) == "table" and not seen[e] do
+        seen[e] = true
+        if not temper.is_temper_error(e) then
+            break
+        end
+        local typename = rawget(e, temper.type_tag).typename
+        local name = string_match(typename, "([^.]*)$")
+        lines[#lines + 1] = prefix .. name .. ": " .. tostring(e)
+        prefix = "caused by: "
+        e = rawget(e, "cause")
+    end
+    return table_concat(lines, "\n")
 end
 
 -- Math constants which we leave as functions for now for convenience.
@@ -983,6 +1217,8 @@ function temper.float64_tostring(n)
         return s
     end
 end
+-- The integer module writes a float as Temper does in its failures.
+temper_int.float64_tostring = temper.float64_tostring
 
 temper.int32_max = math_max
 temper.int32_min = math_min
@@ -990,12 +1226,14 @@ temper.int32_min = math_min
 temper.int32_maxvalue = 0x7fffffff
 temper.int32_minvalue = -0x80000000
 
+-- Whether `n` is an `Int32`'s value; not for `nil`, as a failed
+-- `tonumber` gives.
 function temper.is_safe_int32(n)
-    return temper.int32_minvalue <= n and n <= temper.int32_maxvalue
+    return n ~= nil and temper.int32_minvalue <= n and n <= temper.int32_maxvalue
 end
 
 function temper.is_safe_integer(n)
-    local ret, _ = temper.pcall(function()
+    local ret, _ = pcall(function()
         return string_format("%i", n)
     end)
     return ret
@@ -1010,9 +1248,8 @@ function temper.float64_toint32(n)
     end
     if temper.is_safe_int32(ret) then
         return ret
-    else
-        return temper.bubble("core.type Float64.toInt32() failed")
     end
+    temper.parse_error("out of Int32 range")
 end
 
 function temper.float64_toint32unsafe(n)
@@ -1119,7 +1356,10 @@ do
     end
 
     function temper.listed_reduce(list, accumulate)
-        local initial = temper.listed_get(list, 0)
+        local initial = list[1]
+        if initial == nil then
+            index_out_of_bounds(0, #list)
+        end
         return temper_reduce_from_index(list, initial, 2, accumulate)
     end
 
@@ -1283,7 +1523,7 @@ do
     local function temper_get(mapped, index)
         local got = mapped[index]
         if got == nil then
-            temper.bubble("core.type Mapped.get() no such key " .. tostring(index))
+            error(temper.MissingKey())
         end
         return got
     end
@@ -1498,7 +1738,7 @@ function temper.int64_toint32(n)
     if temper.int32_toint64(result) == n then
         return result
     end
-    return temper.bubble("core.type Int64.toInt32() failed")
+    temper.parse_error("out of Int32 range")
 end
 
 -- -1, 0, or 1, by `n`'s sign.
@@ -1765,15 +2005,16 @@ do
         temper.int64_tostring = temper.int32_tostring
     end
 
+    -- The Int64 `s` spells in `base`, or `temper.null`.
     local function parse_int64(s, base)
         base = base or 10
         if base < 2 or base > 36 then
-            temper.bubble("bad base")
+            return temper.null
         end
         -- Trim whitespace.
         s = s:match("^%s*(.-)%s*$")
         if s == "" then
-            temper.bubble("empty")
+            return temper.null
         end
         -- Check sign.
         local neg = s:sub(1, 1) == "-"
@@ -1781,7 +2022,7 @@ do
             s = s:sub(2)
         end
         if s == "" then
-            temper.bubble("empty")
+            return temper.null
         end
         -- Trim leading zeros.
         s = s:match("^0*(.*)")
@@ -1799,16 +2040,16 @@ do
                 d = string.byte(c) - 87
             end
             if d >= base then
-                temper.bubble("bad digit")
+                return temper.null
             end
             d = temper.int64_constructor(d)
             if neg then
                 if -n < temper.int64_div((min + d), b64) then
-                    temper.bubble("underflow")
+                    return temper.null
                 end
             else
                 if n > temper.int64_div((max - d), b64) then
-                    temper.bubble("overflow")
+                    return temper.null
                 end
             end
             n = n * b64 + d
@@ -1819,7 +2060,13 @@ do
         return n
     end
 
-    temper.string_toint64 = parse_int64
+    function temper.string_toint64(s, base)
+        local n = parse_int64(s, base)
+        if n == temper.null then
+            temper.parse_error("invalid Int64")
+        end
+        return n
+    end
 end
 
 function temper.stringindex_compareto(a, b)
@@ -1842,7 +2089,7 @@ function temper.string_fromcodepoint(code_point)
         or (code_point >= 0xD800 and code_point <= 0xDFFF)
         or code_point > 0x10FFFF
     then
-        temper.bubble("core.type String.fromCodePoint() invalid scalar value")
+        error(temper.InvalidCodePoint())
     end
     return temper_utf8.char(code_point)
 end
@@ -2025,12 +2272,15 @@ function temper.string_tofloat64(str)
             end
         end
     end
-    temper.bubble("core.type String.toFloat64() failed")
+    temper.parse_error("invalid Float64")
 end
 
 function temper.string_toint32(str, radix)
     if radix == nil then
         radix = 10
+    elseif radix < 2 or radix > 36 then
+        -- Not `tonumber`'s error.
+        temper.parse_error("invalid Int32")
     end
     local ret = tonumber(str, radix)
     if ret ~= nil and temper.is_safe_int32(ret) then
@@ -2043,7 +2293,7 @@ function temper.string_toint32(str, radix)
     if ret ~= nil and temper.is_safe_int32(-ret) then
         return -ret
     end
-    temper.bubble("core.type String.toInt32() failed")
+    temper.parse_error("invalid Int32")
 end
 
 function temper.string_end(str)
@@ -2061,7 +2311,7 @@ function temper.string_slice(str, begin, end_)
 end
 
 function temper.string_get(str, i)
-    if i > #str then
+    if i < 1 or i > #str then
         -- As a 0-based offset, as other backends give it.
         index_out_of_bounds(i - 1, #str)
     end
@@ -2177,7 +2427,7 @@ function temper.require_no_string_index(i)
     if temper.is_no_string_index(i) then
         return -1
     else
-        temper.bubble("required no string index but got " .. i)
+        error("failed cast: required no string index but got " .. i, 2)
     end
 end
 
@@ -2185,7 +2435,7 @@ function temper.require_string_index(i)
     if temper.is_string_index(i) then
         return i
     else
-        temper.bubble("required string index but got " .. i)
+        error("failed cast: required string index but got " .. i, 2)
     end
 end
 
@@ -2271,7 +2521,7 @@ end
 function temper.mapbuilder_remove(builder, key)
     local got = builder[key]
     if got == nil then
-        temper.bubble("core.type MapBuilder.remove() key not found: " .. tostring(key))
+        error(temper.MissingKey())
     end
     rawset(builder, key, nil)
     local key_order_list = rawget(builder, map_key_order)
@@ -2344,12 +2594,13 @@ do
         return is_leap_year_then_days[is_leap_year(year)][month]
     end
 
-    function temper.date_constructor(year, month, day)
+    -- The date, or nil where there's no such day.
+    local function date_or_nil(year, month, day)
         if not (1 <= month and month <= 12) then
-            temper.bubble("std/temporal.type Date.constructor() bad month " .. month)
+            return nil
         end
         if not (1 <= day and day <= days_in_month_of_year(year, month)) then
-            temper.bubble("std/temporal.type Date.constructor() can only go up to day " .. days_in_month_of_year(year, month) .. ", got " .. day)
+            return nil
         end
         return {
             year = year,
@@ -2357,6 +2608,18 @@ do
             day = day,
             [temper.type_tag] = 'Date'
         }
+    end
+    temper.date_or_nil = date_or_nil
+
+    -- std/temporal's Date constructor, raising std's `InvalidDate` where
+    -- there's no such day, required only then, as std requires this
+    -- runtime.
+    function temper.date_constructor(year, month, day)
+        local date = date_or_nil(year, month, day)
+        if date == nil then
+            error(require("std/temporal").InvalidDate())
+        end
+        return date
     end
 end
 
@@ -2414,22 +2677,21 @@ do
     end
 end
 
+-- std/temporal's Date.fromIsoString, a date from text in YYYY-MM-DD
+-- form, raising std's `InvalidIsoDate` for other text, or no such day.
 function temper.date_fromisostring(isostring)
-    if string_len(isostring) ~= 10 or string_byte(isostring, 5) ~= 45 or string_byte(isostring, 8) ~= 45 then
-        temper.bubble(isostring)
+    local year, month, day = string_match(isostring, "^(%d%d%d%d)-(%d%d)-(%d%d)$")
+    local date = year and temper.date_or_nil(tonumber(year), tonumber(month), tonumber(day))
+    if not date then
+        error(require("std/temporal").InvalidIsoDate())
     end
-    local year  = tonumber(string_sub(isostring, 1, 4))
-    local month = tonumber(string_sub(isostring, 6, 7))
-    local day   = tonumber(string_sub(isostring, 9, 10))
-    if year == nil or month == nil or day == nil then
-        temper.bubble(isostring)
-    end
-    return temper.date_constructor(year, month, day)
+    return date
 end
 
 function temper.date_today()
     -- The '!' below causes formatting according to UTC.
-    return temper.date_fromisostring(os.date('!%Y-%m-%d', os.time()))
+    local year, month, day = string_match(os.date('!%Y-%m-%d', os.time()), "^(%d+)-(%d+)-(%d+)$")
+    return temper.date_or_nil(tonumber(year), tonumber(month), tonumber(day))
 end
 
 function temper.date_yearsbetween(start, end_)
@@ -2470,130 +2732,161 @@ temper.densebitvector_set = temper.bitvector_set
 
 function temper.cast_to_boolean(thing)
     if type(thing) ~= 'boolean' then
-        return temper.bubble("cast to Boolean")
+        error("failed cast to Boolean", 2)
     end
     return thing
 end
 
 function temper.cast_to_float64(thing)
     if type(thing) ~= 'number' then
-        return temper.bubble("cast to Float64")
+        error("failed cast to Float64", 2)
     end
     return thing
 end
 
 function temper.cast_to_int(thing)
     if type(thing) ~= 'number' or thing ~= math_floor(thing) then
-        return temper.bubble("cast to Int")
+        error("failed cast to Int", 2)
     end
     return thing
 end
 
 function temper.cast_to_string(thing)
     if type(thing) ~= 'string' then
-        return temper.bubble("cast to String")
+        error("failed cast to String", 2)
     end
     return thing
 end
 
 function temper.cast_to_function(thing)
     if type(thing) ~= 'function' then
-        return temper.bubble("cast to Function")
+        error("failed cast to Function", 2)
     end
     return thing
 end
 
 function temper.cast_to_list(thing)
     if type(thing) ~= 'table' or thing[temper.type_tag] ~= 'List' then
-        return temper.bubble("cast to List")
+        error("failed cast to List", 2)
     end
     return thing
 end
 
 function temper.cast_to_listbuilder(thing)
     if type(thing) ~= 'table' or thing[temper.type_tag] ~= 'ListBuilder' then
-        return temper.bubble("cast to ListBuilder")
+        error("failed cast to ListBuilder", 2)
     end
     return thing
 end
 
 function temper.cast_to_listed(thing)
     if type(thing) ~= 'table' or (thing[temper.type_tag] ~= 'List' and thing[temper.type_tag] ~= 'ListBuilder') then
-        return temper.bubble("cast to Listed")
+        error("failed cast to Listed", 2)
     end
     return thing
 end
 
 function temper.cast_to_map(thing)
     if type(thing) ~= 'table' or thing[temper.type_tag] ~= 'Map' then
-        return temper.bubble("cast to Map")
+        error("failed cast to Map", 2)
     end
     return thing
 end
 
 function temper.cast_to_mapbuilder(thing)
     if type(thing) ~= 'table' or thing[temper.type_tag] ~= 'MapBuilder' then
-        return temper.bubble("cast to MapBuilder")
+        error("failed cast to MapBuilder", 2)
     end
     return thing
 end
 
 function temper.cast_to_map(thing)
     if type(thing) ~= 'table' or (thing[temper.type_tag] ~= 'Map' and thing[temper.type_tag] ~= 'MapBuilder') then
-        return temper.bubble("cast to Mapped")
+        error("failed cast to Mapped", 2)
     end
     return thing
 end
 
 function temper.cast_to_not_null(thing)
     if thing == temper.null or thing == nil then
-        return temper.bubble("cast to a non-null value")
+        error("failed cast to a non-null value", 2)
     end
     return thing
 end
 
 function temper.cast_to_null(thing)
     if thing ~= temper.null then
-        return temper.bubble("cast to null")
+        error("failed cast to null", 2)
     end
     return thing
 end
 
--- Whether a value is of a class's or interface's type. Other values, as
--- strings and core's tables, whose tags are names, as 'Pair', aren't.
-local function is_of(thing, want)
+-- `thing as T`, for a class or interface `T`, which panics for anything
+-- else: a value of another type, `temper.null`, or a builtin's value.
+function temper.cast_to(thing, to)
+    local tag = type(thing) == "table" and thing[temper.type_tag] or nil
+    if type(tag) == "table" and tag.super[to.typename] then
+        return thing
+    else
+        error("failed cast to " .. tostring(to.typename) .. " (was a " .. tostring(tag) .. ")", 2)
+    end
+end
+
+-- `thing is T`, for a class or interface `T`: false for a value of a
+-- builtin type or none, as a panic's string or a host's error.
+function temper.instance_of(thing, ...)
     if type(thing) ~= "table" then
         return false
     end
-    local tag = thing[temper.type_tag]
-    return type(tag) == "table" and tag.super[want.typename] ~= nil
-end
-
-function temper.cast_to(thing, type)
-    if is_of(thing, type) then
-        return thing
-    else
-        return temper.bubble("cast to " .. tostring(type) .. " type")
+    local tag = rawget(thing, temper.type_tag)
+    if type(tag) ~= "table" then
+        return false
     end
-end
-
-function temper.instance_of(thing, ...)
     local n = select('#', ...)
     for i=1,n do
-        if is_of(thing, select(i, ...)) then
+        local t = select(i, ...)
+        if tag.super[t.typename] then
             return true
         end
     end
     return false
 end
 
-function temper.test_bail()
-    return temper.bubble()
+-- Ends a test with its failures, by an error that's no failure, so no
+-- handler catches it, and `temper.test` reports them.
+function temper.test_bail(test)
+    error(temper.test_failure_prefix .. table_concat(test.failures, ", "), 2)
 end
 
-function temper.test_asserthard(test, ok, msg)
+function temper.test_fail(test, msg)
+    test.failures[#test.failures + 1] = msg
+    temper.test_bail(test)
+end
+
+function temper.test_asserthard(test, ok, get_msg)
     if not ok then
-        return temper.test_bail(msg)
+        temper.test_fail(test, get_msg())
+    end
+end
+
+function temper.test_softfailtohard(test)
+    if #test.failures ~= 0 then
+        temper.test_bail(test)
+    end
+end
+
+-- std's `Test.assertPanics`: passes if the block panics, which is
+-- anything but a test's failure, Temper's or LuaUnit's, as the block
+-- can't throw an error, so a host's error counts too; a test's failure
+-- still ends the test, and a block that returns fails the test, which
+-- goes on.
+function temper.test_assertpanics(test, block, msg)
+    msg = msg or 'expected a panic'
+    local ok, err = pcall(block)
+    if ok then
+        test.failures[#test.failures + 1] = msg
+    elseif temper.is_test_failure(err) then
+        error(err, 0)
     end
 end
 
@@ -2618,18 +2911,36 @@ function temper.test(name, cb)
             [temper.type_tag] = 'ListBuilder'
         }
     }
-    local ok, err = temper.pcall(function()
+    local ok, err = pcall(function()
         cb(test)
     end)
 
-    -- Presume any error/bubble was just a hard assertion by default.
-    -- TODO Instead check if failed on assert.
-    if #test.failures ~= 0 then
+    -- The body's own failure wins, but a test's failure, which says the
+    -- test's messages; failures before it are said after it.
+    if not ok and not temper.is_test_failure(err) then
+        if #test.failures ~= 0 then
+            local also = 'the test also failed: ' .. table_concat(test.failures, ", ")
+            if type(err) == 'string' then
+                err = err .. '\n' .. also
+            else
+                io.stderr:write(also, '\n')
+            end
+        end
+        error(err, 0)
+    elseif #test.failures ~= 0 then
         error(temper.test_failure_prefix .. table_concat(test.failures, ", "), 2)
     elseif not ok then
-        -- TODO Does this lose the original stack trace? Sad if so.
-        error(err)
+        error(err, 0)
     end
+end
+
+-- Whether an error is a test's failure, Temper's or LuaUnit's, which
+-- `assertPanics` lets pass.
+function temper.is_test_failure(err)
+    return type(err) == 'string' and (
+        string_find(err, temper.test_failure_prefix, 1, true) ~= nil
+        or string_find(err, 'LuaUnit test ', 1, true) ~= nil
+    )
 end
 
 function temper.test_assert(test, ok, get_msg)
@@ -2658,7 +2969,7 @@ do
         if got.full.name ~= "" then
             return got
         end
-        return temper.bubble('could not text in pattern')
+        return nil
     end
 
     function temper.regex_compiledfound(self, pat, text)

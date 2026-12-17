@@ -7,80 +7,64 @@ pub(crate) fn init() -> temper_core::Result<()> {
         .get_or_init(|| {
             {
                 let mut x = Some(Apple::new(Fuji::new()));
-                println!("{}", x.clone().ok_or_else(temper_core::Error::new)?.name());
+                println!("{}", x.clone().unwrap().name());
                 println!(
                     "{}",
                     x.clone()
                         .and_then(temper_core::cast::<Fuji>)
-                        .ok_or_else(temper_core::Error::new)?
+                        .unwrap()
                         .name()
                 );
                 x = Some(Apple::new(Gala::new()));
                 println!(
                     "{}",
-                    (|| {
-                        Ok::<_, temper_core::Error>(
-                            x.clone()
-                                .and_then(temper_core::cast::<Fuji>)
-                                .ok_or_else(temper_core::Error::new)?
-                                .name(),
-                        )
-                    })()
-                    .unwrap_or_else(|_| Arc::new("Cast failed!".to_string()))
+                    if x.is_some() && temper_core::is::<Fuji>(x.clone().unwrap()) {
+                        x.clone()
+                            .and_then(temper_core::cast::<Fuji>)
+                            .unwrap()
+                            .name()
+                    } else {
+                        Arc::new("Cast failed!".to_string())
+                    }
                 );
                 let y = x.clone().map(|it| it.as_any_value());
                 println!(
                     "{}",
-                    (|| {
-                        Ok::<_, temper_core::Error>(
-                            y.clone()
-                                .and_then(temper_core::cast::<Apple>)
-                                .ok_or_else(temper_core::Error::new)?
-                                .name(),
-                        )
-                    })()
-                    .unwrap_or_else(|_| Arc::new("Cast from AnyValue failed!".to_string()))
+                    y.clone()
+                        .and_then(temper_core::cast::<Apple>)
+                        .unwrap()
+                        .name()
                 );
                 println!(
                     "{}",
-                    (|| {
-                        Ok::<_, temper_core::Error>(
-                            y.clone()
-                                .and_then(temper_core::cast::<Gala>)
-                                .ok_or_else(temper_core::Error::new)?
-                                .name(),
-                        )
-                    })()
-                    .unwrap_or_else(|_| Arc::new("Cast from AnyValue failed!".to_string()))
-                );
-                println!(
-                    "{}",
-                    (|| {
-                        Ok::<_, temper_core::Error>(
-                            y.clone()
-                                .and_then(temper_core::cast::<Fuji>)
-                                .ok_or_else(temper_core::Error::new)?
-                                .name(),
-                        )
-                    })()
-                    .unwrap_or_else(|_| Arc::new("Cast from AnyValue failed!".to_string()))
+                    y.clone()
+                        .and_then(temper_core::cast::<Gala>)
+                        .unwrap()
+                        .name()
                 );
                 x = None;
                 println!(
                     "{}",
-                    (|| {
-                        x.clone().ok_or_else(temper_core::Error::new)?;
-                        Ok::<_, temper_core::Error>(Arc::new("Tasty nothing.".to_string()))
-                    })()
-                    .unwrap_or_else(|_| Arc::new("Was null!".to_string()))
+                    if x.is_some() {
+                        "Tasty nothing."
+                    } else {
+                        "Was null!"
+                    }
                 );
+            }
+            THING2
+                .set(Arc::new("two".to_string()).as_any_value())
+                .unwrap_or_else(|_| panic!());
+            THING1.set(1.as_any_value()).unwrap_or_else(|_| panic!());
+            {
+                println!("{}", describe(Some(Fuji::new().as_any_value())));
+                println!("{}", describe(Some(Gala::new().as_any_value())));
+                println!("{}", describe(Some(thing2())));
+                println!("{}", describe(Some(thing1())));
+                println!("{}", describe(None));
             }
             THING0
                 .set(false.as_any_value())
-                .unwrap_or_else(|_| panic!());
-            THING1.set(1.as_any_value()).unwrap_or_else(|_| panic!());
-            THING2
-                .set(Arc::new("two".to_string()).as_any_value())
                 .unwrap_or_else(|_| panic!());
             THING3.set(3.14.as_any_value()).unwrap_or_else(|_| panic!());
             Ok(())
@@ -180,10 +164,28 @@ impl AppleTrait for Gala {
 
 temper_core::impl_any_value_trait!(Gala, [Apple]);
 
-static THING0: OnceLock<temper_core::AnyValue> = OnceLock::new();
+pub(crate) fn describe(v: Option<temper_core::AnyValue>) -> Arc<String> {
+    if v.is_some() && temper_core::is::<Fuji>(v.clone().unwrap()) {
+        return Arc::new(format!(
+            "Fuji {}",
+            temper_core::cast::<Fuji>(v.clone().unwrap())
+                .unwrap()
+                .name()
+        ));
+    }
+    if v.is_some() && temper_core::is::<Apple>(v.clone().unwrap()) {
+        temper_core::cast::<Apple>(v.clone().unwrap())
+            .unwrap()
+            .name()
+    } else {
+        Arc::new("other".to_string())
+    }
+}
 
-pub fn thing0() -> temper_core::AnyValue {
-    crate::support::initialized(|| THING0.get()).clone()
+static THING2: OnceLock<temper_core::AnyValue> = OnceLock::new();
+
+pub fn thing2() -> temper_core::AnyValue {
+    crate::support::initialized(|| THING2.get()).clone()
 }
 
 static THING1: OnceLock<temper_core::AnyValue> = OnceLock::new();
@@ -192,10 +194,10 @@ pub fn thing1() -> temper_core::AnyValue {
     crate::support::initialized(|| THING1.get()).clone()
 }
 
-static THING2: OnceLock<temper_core::AnyValue> = OnceLock::new();
+static THING0: OnceLock<temper_core::AnyValue> = OnceLock::new();
 
-pub fn thing2() -> temper_core::AnyValue {
-    crate::support::initialized(|| THING2.get()).clone()
+pub fn thing0() -> temper_core::AnyValue {
+    crate::support::initialized(|| THING0.get()).clone()
 }
 
 static THING3: OnceLock<temper_core::AnyValue> = OnceLock::new();

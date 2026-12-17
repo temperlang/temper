@@ -60,6 +60,179 @@ comment Line `//\n`
   (QuotedGroup ` "\n~" `)
   ")")
 
+=== return, throw, and yield as an operator's missing operand, which Kotlin reports as too few operands
+let x = y ?? return null;
+f(a) orelse return;
+a || return b ?? c;
+x = yield;
+!throw e;
+z ?? return a ?? b;
+w orelse return a orelse b;
+v ?? return a + 1;
+f(a, return b);
+--- tree
+(Semi
+  (Eq [let x] = (Coalesce y ?? (Return return null)))
+  ;
+  (OrElse (Paren f "(" a ")") orelse (Return return))
+  ;
+  (BarBar a || (Return return (Coalesce b ?? c)))
+  ;
+  (Eq x = (Yield yield))
+  ;
+  (Bang ! (Throw throw e))
+  ;
+  (Coalesce z ?? (Return return (Coalesce a ?? b)))
+  ;
+  (OrElse w orelse (Return return (OrElse a orelse b)))
+  ;
+  (Coalesce v ?? (Return return (Plus a + 1)))
+  ;
+  (Paren f "(" (Comma a , (Return return b)) ")")
+  ;)
+
+=== return's operand runs to the end of its statement or bracket, or to a comma, as before
+return x ?? y;
+return return x;
+x in;
+v ?? return a; b;
+--- tree
+(Semi
+  (Return return (Coalesce x ?? y))
+  ;
+  (Return return (Return return x))
+  ;
+  (In x in)
+  ;
+  (Coalesce v ?? (Return return a))
+  ;
+  b
+  ;)
+
+=== a comma after a return, throw, or yield's operand ends it, an error
+return a, b;
+throw a, b;
+yield a, b;
+f(return a, b, c);
+f(a, return b, c);
+g(y ?? return 0, 1);
+[return a, b];
+return return a, b;
+x = return a, b;
+--- tree
+(Semi
+  (Comma (Return return a) , b)
+  ;
+  (Comma (Throw throw a) , b)
+  ;
+  (Comma (Yield yield a) , b)
+  ;
+  (Paren f "(" (Comma (Return return a) , b , c) ")")
+  ;
+  (Paren f "(" (Comma a , (Return return b) , c) ")")
+  ;
+  (Paren g "(" (Comma (Coalesce y ?? (Return return 0)) , 1) ")")
+  ;
+  (SquareGroup "[" (Comma (Return return a) , b) "]")
+  ;
+  (Comma (Return return (Return return a)) , b)
+  ;
+  (Comma (Eq x = (Return return a)) , b)
+  ;)
+error `,`#1: Put this `return` in parentheses: a comma here would be part of what it returns
+error `,`#2: Put this `throw` in parentheses: a comma here would be part of what it throws
+error `,`#3: Put this `yield` in parentheses: a comma here would be part of what it yields
+error `,`#4: Put this `return` in parentheses: a comma here would be part of what it returns
+error `,`#7: Put this `return` in parentheses: a comma here would be part of what it returns
+error `,`#8: Put this `return` in parentheses: a comma here would be part of what it returns
+error `,`#9: Put this `return` in parentheses: a comma here would be part of what it returns
+error `,`#10: Put this `return` in parentheses: a comma here would be part of what it returns
+error `,`#11: Put this `return` in parentheses: a comma here would be part of what it returns
+
+=== commas a return's operand holds in brackets, or outside its parentheses, are as before
+f((return a), b);
+return f(a, b);
+return [a, b];
+return do { a, b };
+f(return, 1);
+f(break, 1);
+--- tree
+(Semi
+  (Paren f "(" (Comma (ParenGroup "(" (Return return a) ")") , b) ")")
+  ;
+  (Return return (Paren f "(" (Comma a , b) ")"))
+  ;
+  (Return return (SquareGroup "[" (Comma a , b) "]"))
+  ;
+  (Return return (Curly do { (Comma a , b) }))
+  ;
+  (Paren f "(" (Comma (Return return) , 1) ")")
+  ;
+  (Paren f "(" (Comma break , 1) ")")
+  ;)
+
+=== a line-ending } ends its statement unless the next token can only continue one
+// docs/language/syntax.md, "Automatic Semicolon Insertion": no `;` goes
+// in before an infix or postfix operator that isn't also prefix, as
+// `orelse`, `.`, `?.`, `&&`; one does before anything else, as
+// `else`, `-`, `!`, `is`, or a word (t992).
+let a = do {
+  f()
+}
+orelse 7;
+let b = g {
+}
+.h()
+?.i;
+let c = d {
+}
+&& e;
+if (c) {
+}
+else {
+}
+let k = m {
+}
+- 1;
+let n = p {
+}
+!q;
+let r = s {
+}
+is U;
+let v = w {
+}
+x;
+--- tree
+(Semi
+  (Eq [let a] = (OrElse (Curly do { (Paren f "(" ")") }) orelse 7))
+  ;
+  (Eq [let b] = (ChainNull (Paren (Dot (Curly g { }) . h) "(" ")") ?. i))
+  ;
+  (Eq [let c] = (AmpAmp (Curly d { }) && e))
+  ;
+  (Curly (Paren if "(" c ")") { })
+  ;
+  (Curly else { })
+  ;
+  (Eq [let k] = (Curly m { }))
+  ;
+  (PreDash - 1)
+  ;
+  (Eq [let n] = (Curly p { }))
+  ;
+  (Bang ! q)
+  ;
+  (Eq [let r] = (Curly s { }))
+  ;
+  (PreIs is U)
+  ;
+  (Eq [let v] = (Curly w { }))
+  ;
+  x
+  ;)
+comment Line `// docs/language/syntax.…ord (t992).\n`
+
 === fenced code that a list item ends keeps its last line (markdown)
 - item
 

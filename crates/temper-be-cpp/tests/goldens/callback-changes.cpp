@@ -15,6 +15,7 @@ void global_init_init();
 
 #include <temper-core/pair.hpp>
 #include <temper-core/str.hpp>
+#include <temper-core/base_types.hpp>
 #include <temper-core/list.hpp>
 #include <temper-core/module_init.hpp>
 #include <temper-core/int.hpp>
@@ -23,6 +24,7 @@ void global_init_init();
 #include <temper-core/mapped.hpp>
 #include <temper-core/map.hpp>
 #include <temper-core/generator.hpp>
+#include <temper-core/expected.hpp>
 #include <cstdint>
 #include <functional>
 #include <memory>
@@ -87,12 +89,12 @@ static int32_t totalValues(M m) {
 }
 
 template <class T>
-static std::shared_ptr<core::SafeGenerator<T>> generated(std::function<std::shared_ptr<core::SafeGenerator<T>>()> const & make_) {
-  return make_();
+static std::shared_ptr<core::SafeGenerator<T>> generated(std::function<core::Expected<std::shared_ptr<core::SafeGenerator<T>>, core::Never>()> const & make_) {
+  return *make_();
 }
 
 static std::shared_ptr<core::SafeGenerator<core::Str>> fresh() {
-  auto fn = []() -> std::shared_ptr<core::SafeGenerator<core::Str>> {
+  auto fn = []() -> core::Expected<std::shared_ptr<core::SafeGenerator<core::Str>>, core::Never> {
     std::shared_ptr<int32_t> caseIndex = std::make_shared<int32_t>(0);
     std::shared_ptr<int32_t> i = std::make_shared<int32_t>(0);
     auto convertedCoroutine = [=](std::shared_ptr<core::SafeGenerator<core::Str>>) -> std::shared_ptr<core::GeneratorResult<core::Str>> {
@@ -299,7 +301,7 @@ void global_init_init() {
     int32_t int32 = callback_changes::total<std::shared_ptr<std::vector<int32_t>>>(core::List::make<int32_t>(1, 2, 3));
     core::Console::log(console, "type parameters " + std::to_string(int32) + " " + std::to_string(callback_changes::totalValues<std::shared_ptr<core::Mapped::Ordered<core::Str, int32_t>>>(counts)));
     temper_globals::current.value = fresh();
-    auto fn15 = []() -> std::shared_ptr<core::SafeGenerator<core::Str>> {
+    auto fn15 = []() -> core::Expected<std::shared_ptr<core::SafeGenerator<core::Str>>, core::Never> {
       std::shared_ptr<int32_t> caseIndex = std::make_shared<int32_t>(0);
       std::shared_ptr<int32_t> i = std::make_shared<int32_t>(0);
       auto convertedCoroutine = [=](std::shared_ptr<core::SafeGenerator<core::Str>>) -> std::shared_ptr<core::GeneratorResult<core::Str>> {

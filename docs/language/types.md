@@ -179,9 +179,10 @@ let my64: Int64 = 1i64;
 
 #### `Int64.toFloat64`
 
-`:` `fn(`[*Int64*](#class-int64)`):` [*Float64*](#class-float64) `throws` [*Bubble*](#class-bubble)
+`:` `fn(`[*Int64*](#class-int64)`):` [*Float64*](#class-float64) `throws` [*ParseError*](#class-parseerror)
 
-Bubbles if the result isn't within the exponent error of the original.
+Throws a [*ParseError*](#class-parseerror) if the result isn't exact: outside
+plus or minus 0x1f_ffff_ffff_ffff, inclusive.
 
 #### `Int64.toFloat64Unsafe`
 
@@ -191,9 +192,9 @@ If outside bounds, returns a backend-dependent value. Use fuzz testing.
 
 #### `Int64.toInt32`
 
-`:` `fn(`[*Int64*](#class-int64)`):` [*Int32*](#class-int32) `throws` [*Bubble*](#class-bubble)
+`:` `fn(`[*Int64*](#class-int64)`):` [*Int32*](#class-int32) `throws` [*ParseError*](#class-parseerror)
 
-Bubbles if the result isn't within bounds.
+Throws a [*ParseError*](#class-parseerror) if the result isn't within bounds.
 
 #### `Int64.toInt32Unsafe`
 
@@ -322,9 +323,10 @@ Temper also does not recognize all C's number suffixes.
 
 #### `Float64.toInt32`
 
-`:` `fn(`[*Float64*](#class-float64)`):` [*Int32*](#class-int32) `throws` [*Bubble*](#class-bubble)
+`:` `fn(`[*Float64*](#class-float64)`):` [*Int32*](#class-int32) `throws` [*ParseError*](#class-parseerror)
 
-Truncates toward zero. Bubbles if the value isn't within 1 of Int32 limits.
+Truncates toward zero. Throws a [*ParseError*](#class-parseerror) if the value
+isn't within 1 of Int32 limits, or is NaN.
 
 #### `Float64.toInt32Unsafe`
 
@@ -334,9 +336,10 @@ If outside bounds, returns a backend-dependent value. Use fuzz testing.
 
 #### `Float64.toInt64`
 
-`:` `fn(`[*Float64*](#class-float64)`):` [*Int64*](#class-int64) `throws` [*Bubble*](#class-bubble)
+`:` `fn(`[*Float64*](#class-float64)`):` [*Int64*](#class-int64) `throws` [*ParseError*](#class-parseerror)
 
-Truncates toward zero. Bubbles if the value isn't within plus or minus
+Truncates toward zero. Throws a [*ParseError*](#class-parseerror) if the value
+isn't within plus or minus
 0x1f_ffff_ffff_ffff, inclusive.
 
 #### `Float64.toInt64Unsafe`
@@ -982,9 +985,10 @@ Where splitting by "" returns each code point as a separate string.
 
 #### `String.forEach`
 
-`:` `fn(`[*String*](#class-string), `fn(`[*Int32*](#class-int32)`):` [*Void*](#class-void)`):` [*Void*](#class-void)
+`:` `fn<`*E*`>(`[*String*](#class-string), `fn(`[*Int32*](#class-int32)`):` [*Void*](#class-void) `throws` *E*`):` [*Void*](#class-void) `throws` *E*
 
-Invokes body with each code point value in order.
+Invokes body with each code point value in order, and fails as it does,
+if it may.
 
 ```temper
 for (let codePoint: Int of "foo-bar") {
@@ -1002,21 +1006,24 @@ for (let codePoint: Int of "foo-bar") {
 
 #### `String.toFloat64`
 
-`:` `fn(`[*String*](#class-string)`):` [*Float64*](#class-float64) `throws` [*Bubble*](#class-bubble)
+`:` `fn(`[*String*](#class-string)`):` [*Float64*](#class-float64) `throws` [*ParseError*](#class-parseerror)
 
-Supports numeric JSON format plus Infinity and NaN.
+Supports numeric JSON format plus Infinity and NaN; throws a
+[*ParseError*](#class-parseerror) for other text.
 
 #### `String.toInt32`
 
-`:` `fn(`[*String*](#class-string), [*Int32*](#class-int32)&#63; \= \.\.\.`):` [*Int32*](#class-int32) `throws` [*Bubble*](#class-bubble)
+`:` `fn(`[*String*](#class-string), [*Int32*](#class-int32)&#63; \= \.\.\.`):` [*Int32*](#class-int32) `throws` [*ParseError*](#class-parseerror)
 
-Supports integer JSON format, plus any radix 2 through 36.
+Supports integer JSON format, plus any radix 2 through 36; throws a
+[*ParseError*](#class-parseerror) for other text, or a value out of range.
 
 #### `String.toInt64`
 
-`:` `fn(`[*String*](#class-string), [*Int32*](#class-int32)&#63; \= \.\.\.`):` [*Int64*](#class-int64) `throws` [*Bubble*](#class-bubble)
+`:` `fn(`[*String*](#class-string), [*Int32*](#class-int32)&#63; \= \.\.\.`):` [*Int64*](#class-int64) `throws` [*ParseError*](#class-parseerror)
 
-Supports integer JSON format, plus any radix 2 through 36.
+Supports integer JSON format, plus any radix 2 through 36; throws a
+[*ParseError*](#class-parseerror) for other text, or a value out of range.
 
 #### `String.toString`
 
@@ -1030,17 +1037,20 @@ Supports integer JSON format, plus any radix 2 through 36.
 
 #### `String.fromCodePoint`
 
-`static` `:` `fn(`[*Int32*](#class-int32)`):` [*String*](#class-string) `throws` [*Bubble*](#class-bubble)
+`static` `:` `fn(`[*Int32*](#class-int32)`):` [*String*](#class-string) `throws` [*InvalidCodePoint*](#class-invalidcodepoint)
 
-Convert the single code point to a string if it's valid. Specifically, it
-must be a Unicode scalar value, which is between 0 and 0x10FFFF, inclusive,
-except for the surrogate range 0xD800 through 0xDFFF.
+Convert the single code point to a string. It must be a Unicode scalar
+value, which is between 0 and 0x10FFFF, inclusive, except for the
+surrogate range 0xD800 through 0xDFFF; anything else throws an
+[*InvalidCodePoint*](#class-invalidcodepoint).
 
 #### `String.fromCodePoints`
 
-`static` `:` `fn(`[*Listed*](#interface-listed)&lt;[*Int32*](#class-int32)&gt;`):` [*String*](#class-string) `throws` [*Bubble*](#class-bubble)
+`static` `:` `fn(`[*Listed*](#interface-listed)&lt;[*Int32*](#class-int32)&gt;`):` [*String*](#class-string) `throws` [*InvalidCodePoint*](#class-invalidcodepoint)
 
-Convert the list of code points to a string if they're valid.
+Convert the list of code points to a string. Each must be a Unicode
+scalar value, as for `fromCodePoint`, or this throws an
+[*InvalidCodePoint*](#class-invalidcodepoint) for the first that isn't.
 
 #### `String.begin`
 
@@ -1108,11 +1118,12 @@ You can append a string at the end.
 
 #### `StringBuilder.appendCodePoint`
 
-`:` `fn(`[*StringBuilder*](#class-stringbuilder), [*Int32*](#class-int32)`):` [*Void*](#class-void) `throws` [*Bubble*](#class-bubble)
+`:` `fn(`[*StringBuilder*](#class-stringbuilder), [*Int32*](#class-int32)`):` [*Void*](#class-void) `throws` [*InvalidCodePoint*](#class-invalidcodepoint)
 
 A single code point can be appended.  If it's not a valid
 [Unicode scalar value](https://www.unicode.org/glossary/#unicode_scalar_value),
-the call bubbles.  This operation can be more efficient on some backends
+the call throws an [*InvalidCodePoint*](#class-invalidcodepoint) and
+appends nothing.  This operation can be more efficient on some backends
 than making a temporary string from a code point just for appending.
 
 #### `StringBuilder.appendBetween`
@@ -1280,7 +1291,9 @@ Panic on index out of bounds.
 
 #### `List.forEach`
 
-`:` `fn(`[*List*](#class-list)&lt;[*T*](#listt)&gt;, `fn(`[*T*](#listt)`):` [*Void*](#class-void)`):` [*Void*](#class-void)
+`:` `fn<`*E*`>(`[*List*](#class-list)&lt;[*T*](#listt)&gt;, `fn(`[*T*](#listt)`):` [*Void*](#class-void) `throws` *E*`):` [*Void*](#class-void) `throws` *E*
+
+Fails as [body] does, if it may.
 
 ### statics
 
@@ -1355,10 +1368,11 @@ Panics on index out of bounds.
 
 #### `ListBuilder.sort`
 
-`:` `fn(`[*ListBuilder*](#class-listbuilder)&lt;[*T*](#listbuildert)&gt;, `fn(`[*T*](#listbuildert), [*T*](#listbuildert)`):` [*Int32*](#class-int32)`):` [*Void*](#class-void)
+`:` `fn<`*E*`>(`[*ListBuilder*](#class-listbuilder)&lt;[*T*](#listbuildert)&gt;, `fn(`[*T*](#listbuildert), [*T*](#listbuildert)`):` [*Int32*](#class-int32) `throws` *E*`):` [*Void*](#class-void) `throws` *E*
 
 Sorts in place. Uses stable sorting. Panics if `compare` adds or
-removes values.
+removes values. Fails as [compare] does, if it may, leaving the order
+unspecified.
 
 #### `ListBuilder.splice`
 
@@ -1465,6 +1479,10 @@ backend languages can handle their particular implementations of panic.
 
 `:` `fn(`[*Listed*](#interface-listed)&lt;[*T*](#listedt)&gt;, [*Int32*](#class-int32), [*T*](#listedt)`):` [*T*](#listedt)
 
+The i<sup>th</sup> element, or [fallback] outside the range. With a nullable
+fallback, as `null`, the result is nullable too: `ls.getOr(i, null)` is a
+`T?`.
+
 #### `Listed.slice`
 
 `:` `fn(`[*Listed*](#interface-listed)&lt;[*T*](#listedt)&gt;, [*Int32*](#class-int32), [*Int32*](#class-int32)`):` [*List*](#class-list)&lt;[*T*](#listedt)&gt;
@@ -1488,46 +1506,61 @@ Always creates a new object and backing buffer even if this is already a
 
 #### `Listed.map`
 
-`:` `fn<`*O*`>(`[*Listed*](#interface-listed)&lt;[*T*](#listedt)&gt;, `fn(`[*T*](#listedt)`):` *O*`):` [*List*](#class-list)&lt;*O*&gt;
+`:` `fn<`*O*, *E*`>(`[*Listed*](#interface-listed)&lt;[*T*](#listedt)&gt;, `fn(`[*T*](#listedt)`):` *O* `throws` *E*`):` [*List*](#class-list)&lt;*O*&gt; `throws` *E*
 
 An [instance extension](builtins.md#extension-decorator), core's `listedMap`, as an interface's methods can't be generic.
 
-Maps elements using [transform].
+Maps elements using [transform]. Fails as [transform] does, if it
+may: `E` is what it may fail with.
 
 #### `Listed.filter`
 
-`:` `fn(`[*Listed*](#interface-listed)&lt;[*T*](#listedt)&gt;, `fn(`[*T*](#listedt)`):` [*Boolean*](#class-boolean)`):` [*List*](#class-list)&lt;[*T*](#listedt)&gt;
+`:` `fn<`*E*`>(`[*Listed*](#interface-listed)&lt;[*T*](#listedt)&gt;, `fn(`[*T*](#listedt)`):` [*Boolean*](#class-boolean) `throws` *E*`):` [*List*](#class-list)&lt;[*T*](#listedt)&gt; `throws` *E*
+
+An [instance extension](builtins.md#extension-decorator), core's `listedFilter`, as an interface's methods can't be generic.
+
+Fails as [predicate] does, if it may: `E` is what it may fail with.
 
 #### `Listed.reduce`
 
-`:` `fn(`[*Listed*](#interface-listed)&lt;[*T*](#listedt)&gt;, `fn(`[*T*](#listedt), [*T*](#listedt)`):` [*T*](#listedt)`):` [*T*](#listedt)
+`:` `fn<`*E*`>(`[*Listed*](#interface-listed)&lt;[*T*](#listedt)&gt;, `fn(`[*T*](#listedt), [*T*](#listedt)`):` [*T*](#listedt) `throws` *E*`):` [*T*](#listedt) `throws` *E*
+
+An [instance extension](builtins.md#extension-decorator), core's `listedReduce`, as an interface's methods can't be generic.
 
 Reduce to a single value, starting from the first item in this list.
-Panic if empty.
+Panic if empty. Fails as [accumulate] does, if it may.
 
 #### `Listed.reduceFrom`
 
-`:` `fn<`*O*`>(`[*Listed*](#interface-listed)&lt;[*T*](#listedt)&gt;, *O*, `fn(`*O*, [*T*](#listedt)`):` *O*`):` *O*
+`:` `fn<`*O*, *E*`>(`[*Listed*](#interface-listed)&lt;[*T*](#listedt)&gt;, *O*, `fn(`*O*, [*T*](#listedt)`):` *O* `throws` *E*`):` *O* `throws` *E*
 
 An [instance extension](builtins.md#extension-decorator), core's `listedReduceFrom`, as an interface's methods can't be generic.
 
 Reduce to a single value, starting from the given initial value.
+Fails as [accumulate] does, if it may.
 
 #### `Listed.reduceFromIndex`
 
-`:` `fn<`*O*`>(`[*Listed*](#interface-listed)&lt;[*T*](#listedt)&gt;, *O*, [*Int32*](#class-int32), `fn(`*O*, [*T*](#listedt)`):` *O*`):` *O*
+`:` `fn<`*O*, *E*`>(`[*Listed*](#interface-listed)&lt;[*T*](#listedt)&gt;, *O*, [*Int32*](#class-int32), `fn(`*O*, [*T*](#listedt)`):` *O* `throws` *E*`):` *O* `throws` *E*
 
 An [instance extension](builtins.md#extension-decorator), core's `listedReduceFromIndex`, as an interface's methods can't be generic.
 
 #### `Listed.join`
 
-`:` `fn(`[*Listed*](#interface-listed)&lt;[*T*](#listedt)&gt;, [*String*](#class-string), `fn(`[*T*](#listedt)`):` [*String*](#class-string)`):` [*String*](#class-string)
+`:` `fn<`*E*`>(`[*Listed*](#interface-listed)&lt;[*T*](#listedt)&gt;, [*String*](#class-string), `fn(`[*T*](#listedt)`):` [*String*](#class-string) `throws` *E*`):` [*String*](#class-string) `throws` *E*
+
+An [instance extension](builtins.md#extension-decorator), core's `listedJoin`, as an interface's methods can't be generic.
+
+Fails as [stringify] does, if it may.
 
 #### `Listed.sorted`
 
-`:` `fn(`[*Listed*](#interface-listed)&lt;[*T*](#listedt)&gt;, `fn(`[*T*](#listedt), [*T*](#listedt)`):` [*Int32*](#class-int32)`):` [*List*](#class-list)&lt;[*T*](#listedt)&gt;
+`:` `fn<`*E*`>(`[*Listed*](#interface-listed)&lt;[*T*](#listedt)&gt;, `fn(`[*T*](#listedt), [*T*](#listedt)`):` [*Int32*](#class-int32) `throws` *E*`):` [*List*](#class-list)&lt;[*T*](#listedt)&gt; `throws` *E*
 
-Returns a sorted version of this listed. Uses stable sorting.
+An [instance extension](builtins.md#extension-decorator), core's `listedSorted`, as an interface's methods can't be generic.
+
+Returns a sorted version of this listed. Uses stable sorting. Fails as
+[compare] does, if it may.
 
 ## *class Map*
 
@@ -1555,10 +1588,12 @@ Preserves entry order when accessed from Temper code.
 
 #### `Map.forEach`
 
-`:` `fn(`[*Map*](#class-map)&lt;[*K*](#mapk), [*V*](#mapv)&gt;, `fn(`[*K*](#mapk), [*V*](#mapv)`):` [*Void*](#class-void)`):` [*Void*](#class-void)
+`:` `fn<`*E*`>(`[*Map*](#class-map)&lt;[*K*](#mapk), [*V*](#mapv)&gt;, `fn(`[*K*](#mapk), [*V*](#mapv)`):` [*Void*](#class-void) `throws` *E*`):` [*Void*](#class-void) `throws` *E*
+
+An [instance extension](builtins.md#extension-decorator), core's `mappedForEach`, as a class's methods can't be generic over what their callbacks fail with.
 
 Calls the provided binary function func on each key and value, in
-order, for the side effect. Walks such as this one are a `Map`'s alone,
+order, for the side effect, and fails as it does, if it may. Walks such as this one are a `Map`'s alone,
 which nothing changes; walk a `MapBuilder` as its `toList()` gives it,
 which needs no hashing and gives `Pair`s, or as its `toMap()` does.
 
@@ -1566,23 +1601,25 @@ This method is more likely to change or be removed before Temper 1.0 than most
 
 #### `Map.toListWith`
 
-`:` `fn<`*T*`>(`[*Map*](#class-map)&lt;[*K*](#mapk), [*V*](#mapv)&gt;, `fn(`[*K*](#mapk), [*V*](#mapv)`):` *T*`):` [*List*](#class-list)&lt;*T*&gt;
+`:` `fn<`*T*, *E*`>(`[*Map*](#class-map)&lt;[*K*](#mapk), [*V*](#mapv)&gt;, `fn(`[*K*](#mapk), [*V*](#mapv)`):` *T* `throws` *E*`):` [*List*](#class-list)&lt;*T*&gt; `throws` *E*
 
 An [instance extension](builtins.md#extension-decorator), core's `mappedToListWith`.
 
 Similar to [`Map.toListBuilderWith`](#maptolistbuilderwith).
 
-Calls [func] on each key and value in the [*Map*](#class-map).
+Calls [func] on each key and value in the [*Map*](#class-map), and
+fails as it does, if it may.
 
 #### `Map.toListBuilderWith`
 
-`:` `fn<`*T*`>(`[*Map*](#class-map)&lt;[*K*](#mapk), [*V*](#mapv)&gt;, `fn(`[*K*](#mapk), [*V*](#mapv)`):` *T*`):` [*ListBuilder*](#class-listbuilder)&lt;*T*&gt;
+`:` `fn<`*T*, *E*`>(`[*Map*](#class-map)&lt;[*K*](#mapk), [*V*](#mapv)&gt;, `fn(`[*K*](#mapk), [*V*](#mapv)`):` *T* `throws` *E*`):` [*ListBuilder*](#class-listbuilder)&lt;*T*&gt; `throws` *E*
 
 An [instance extension](builtins.md#extension-decorator), core's `mappedToListBuilderWith`.
 
 Returns a [*ListBuilder*](#class-listbuilder)<*T*>.
 
-Calls [func] on each key and value in the [*Map*](#class-map).
+Calls [func] on each key and value in the [*Map*](#class-map), and
+fails as it does, if it may.
 
 ## *class MapBuilder*
 
@@ -1615,9 +1652,10 @@ Removes all entries, retaining internal capacity where possible.
 
 #### `MapBuilder.remove`
 
-`:` `fn(`[*MapBuilder*](#class-mapbuilder)&lt;[*K*](#mapbuilderk), [*V*](#mapbuilderv)&gt;, [*K*](#mapbuilderk)`):` [*V*](#mapbuilderv) `throws` [*Bubble*](#class-bubble)
+`:` `fn(`[*MapBuilder*](#class-mapbuilder)&lt;[*K*](#mapbuilderk), [*V*](#mapbuilderv)&gt;, [*K*](#mapbuilderk)`):` [*V*](#mapbuilderv) `throws` [*MissingKey*](#class-missingkey)
 
-Removes the given entry if found, and returns its value.
+Removes the given entry and returns its value. Throws a
+[*MissingKey*](#class-missingkey) if there's none.
 
 #### `MapBuilder.set`
 
@@ -1652,15 +1690,18 @@ The number of key value pairs in the [*Mapped*](#interface-mapped).
 
 #### `Mapped.get`
 
-`:` `fn(`[*Mapped*](#interface-mapped)&lt;[*K*](#mappedk), [*V*](#mappedv)&gt;, [*K*](#mappedk)`):` [*V*](#mappedv) `throws` [*Bubble*](#class-bubble)
+`:` `fn(`[*Mapped*](#interface-mapped)&lt;[*K*](#mappedk), [*V*](#mappedv)&gt;, [*K*](#mappedk)`):` [*V*](#mappedv) `throws` [*MissingKey*](#class-missingkey)
 
-Get the value associated with [key], or [`bubble()`](builtins.md#bubble)s if no key is found.
+Get the value associated with [key], or throw a
+[*MissingKey*](#class-missingkey) if there's none.
 
 #### `Mapped.getOr`
 
 `:` `fn(`[*Mapped*](#interface-mapped)&lt;[*K*](#mappedk), [*V*](#mappedv)&gt;, [*K*](#mappedk), [*V*](#mappedv)`):` [*V*](#mappedv)
 
-Get the value associated with [key], falling back to [fallback] when no such key exists.
+Get the value associated with [key], falling back to [fallback] when no
+such key exists. With a nullable fallback, as `null`, the result is
+nullable too: `m.getOr(key, null)` is a `V?`.
 
 #### `Mapped.has`
 
@@ -1713,6 +1754,79 @@ for each key and value in the [*Mapped*](#interface-mapped).
 
 Constructs a [Pair](#class-pair)<[`Mapped.<K>`](#mappedk), [`Mapped.<V>`](#mappedv)>
 for each key and value in the [*Mapped*](#interface-mapped).
+
+## *interface CoreError*
+
+`sealed interface CoreError extends Error`
+
+The root of core's own error types, [*MissingKey*](#class-missingkey),
+[*ParseError*](#class-parseerror),
+[*InvalidCodePoint*](#class-invalidcodepoint),
+[*BrokenPromise*](#class-brokenpromise), and
+[*BrokenGenerator*](#class-brokengenerator), as a library's roots are its
+errors'. They're for core's own operations: a library declares its
+own roots for its own conditions and throws those, not core's (how each
+backend maps core's types to the host's is the backend's own).
+
+## *class MissingKey*
+
+`class MissingKey extends CoreError`
+
+What [`Mapped.get`](#mappedget) (`m[key]`) and
+[`MapBuilder.remove`](#mapbuilderremove) throw when the key they're given
+has no value: which keys a map holds depends on data, and checking first
+costs a second lookup, so callers handle it, unlike a list's index out of
+range, a bug, which panics. Like core's other errors, it has no fields:
+its message, `missing key`, doesn't repeat the key, which may be large
+or secret, and the caller has it.
+
+## *class ParseError*
+
+`class ParseError extends CoreError`
+
+What a conversion throws for a value it can't convert: text that isn't a
+number of the type wanted, as `"x".toInt32()`, or a number out of the
+type's range, as `1.0e300.toInt32()`. Its message says what's wrong
+without repeating the input: `invalid Int32`, `out of Int32 range`, or
+`not exact as Float64`. Callers that want a default write
+`s.toInt32() orelse 0`, or `orelse null`.
+
+## *class InvalidCodePoint*
+
+`class InvalidCodePoint extends CoreError`
+
+What [`String.fromCodePoint`](#stringfromcodepoint),
+[`String.fromCodePoints`](#stringfromcodepoints), and
+[`StringBuilder.appendCodePoint`](#stringbuilderappendcodepoint) throw for a
+number that isn't a Unicode scalar value: below 0, above 0x10FFFF, or a
+surrogate, 0xD800 through 0xDFFF. Code points often come from decoded
+data, as character references and escapes. Its message is `invalid code
+point`.
+
+## *class BrokenPromise*
+
+`class BrokenPromise extends CoreError`
+
+What [`await`](builtins.md#awaitpromise) throws for a promise that's
+broken, by `PromiseBuilder.breakPromise()` or by the host, as for a
+network request that gets no response. A broken network connection is
+something a program can recover from, so it's declared, not a panic. It
+has no fields; its message is `broken promise`. Each `await` of a
+broken promise throws a new one, with its own trace, whose
+[`cause`](#errorcause) is what broke the promise: the one
+`breakPromise()` made, or the host's own error. So async code handles
+it, with `orelse` or `catch`, where it awaits.
+
+## *class BrokenGenerator*
+
+`class BrokenGenerator extends CoreError`
+
+What [`Generator.next`](#generatornext) throws when the generator's body
+throws one of the errors it declares: its `cause` is the error the body
+threw, and the generator is done. A host's exception or a panic passes
+as it is. It has no other fields; its message is `broken generator`. A body
+passing on an inner generator's error declares `throws BrokenGenerator`,
+as any other error.
 
 ## *class Pair*
 
@@ -1783,8 +1897,6 @@ The type for any successful value.
 
 All `class` and `interface` types, including builtin types like [*Int32*](#class-int32),
 are sub-types of this type.
-
-The special type [*Bubble*](#class-bubble) is not.
 
 *AnyValue*
 
@@ -1948,8 +2060,8 @@ A multi-step computation that may be scheduled for a step by calling the
 [`Generator.next`](#generatornext) method.
 
 Block lambdas that extend [*GeneratorFn*](#interface-generatorfn) specify factories
-for *Generator*s, or if they don't [*Bubble*](#class-bubble), for
-[*Generator*](#interface-generator)s.
+for *Generator*s whose bodies may throw what they declare, or if they
+declare nothing, for [*SafeGenerator*](#interface-safegenerator)s.
 
 Terminology note:
 Coroutines may be represented as *Generator*s where
@@ -1986,7 +2098,7 @@ would get [*true*](builtins.md#true).
 
 ##### `Generator.next`
 
-`:` `fn(`[*Generator*](#interface-generator)&lt;[*YIELD*](#generatoryield)&gt;`):` [*GeneratorResult*](#interface-generatorresult)&lt;[*YIELD*](#generatoryield)&gt; `throws` [*Bubble*](#class-bubble)
+`:` `fn(`[*Generator*](#interface-generator)&lt;[*YIELD*](#generatoryield)&gt;`):` [*GeneratorResult*](#interface-generatorresult)&lt;[*YIELD*](#generatoryield)&gt; `throws` [*BrokenGenerator*](#class-brokengenerator)
 
 Starts/resumes the computation and runs until it pauses or completes.
 
@@ -1998,8 +2110,9 @@ This is the case for a [*GeneratorFn*](#interface-generatorfn) that
 If the computation pauses, returns the value associated with the
 decision to pause.
 For a [*GeneratorFn*](#interface-generatorfn), this is the value passed to
-[# `yield` builtin](builtins.md#yield).  If a *GeneratorFn* bubbles, the call to
-next propagates it.
+[# `yield` builtin](builtins.md#yield).  If a *GeneratorFn* throws, the call to
+next throws a [*BrokenGenerator*](#class-brokengenerator) whose cause is what
+it threw, and the generator is done.
 
 ##### `Generator.close`
 
@@ -2014,8 +2127,9 @@ will be [*true*](builtins.md#true).
 
 ### *interface SafeGenerator*
 
-A variant of [*Generator*](#interface-generator) that does not bubble
-when computing the next result.
+A variant of [*Generator*](#interface-generator) that can't fail
+when computing the next result. Its *next* still throws, as
+*Generator*'s does; its *nextSafe* doesn't.
 
 *SafeGenerator* `<`[*YIELD*](#safegeneratoryield)`>` `extends` [*AnyValue*](#interface-anyvalue), [*Generator*](#interface-generator)&lt;[*YIELD*](#safegeneratoryield)&gt;
 
@@ -2029,7 +2143,7 @@ when computing the next result.
 
 ##### `SafeGenerator.next`
 
-`:` `fn(`[*SafeGenerator*](#interface-safegenerator)&lt;[*YIELD*](#safegeneratoryield)&gt;`):` [*GeneratorResult*](#interface-generatorresult)&lt;[*YIELD*](#safegeneratoryield)&gt; `throws` [*Bubble*](#class-bubble)
+`:` `fn(`[*SafeGenerator*](#interface-safegenerator)&lt;[*YIELD*](#safegeneratoryield)&gt;`):` [*GeneratorResult*](#interface-generatorresult)&lt;[*YIELD*](#safegeneratoryield)&gt; `throws` [*BrokenGenerator*](#class-brokengenerator)
 
 Starts/resumes the computation and runs until it pauses or completes.
 
@@ -2139,13 +2253,71 @@ Temper *Never* types can translate to bottom types in languages that support tha
 
 `out` `extends` [*AnyValue*](#interface-anyvalue)
 
-### *class Bubble*
+### *interface Error*
 
-*Bubble* `extends` [*AnyValue*](#interface-anyvalue)
+*Error* is the root of declared error types, Temper's errors: what
+`throws` declares, `throw` throws, and `orelse` and `catch` handle
+([errors](syntax.md#errors)). An error that's a bug, not a case to
+handle, is a [`panic()`](builtins.md#panic) instead, which nothing
+handles.
+Each error type is under one of its library's roots, sealed interfaces
+that extend *Error* itself, as `sealed interface LookupError extends
+Error {}`; classes extend a root, or a sealed interface under one, never
+*Error* itself. *Error* itself isn't one a function may throw. Each
+library should declare its own roots, and throw its own types for its
+own conditions, not core's ([*CoreError*](#interface-coreerror)'s are
+for core's operations, and how a backend maps them to the host's types
+is its own).
+
+A handler checks the types it declares: one of `NotFound` catches
+`NotFound`s, and one of several libraries' errors each library's root.
+A host's own exception, which no Temper type declares, passes them, as
+a panic does, and so does a generator's `next()`, which wraps only what
+its body declares in a [*BrokenGenerator*](#class-brokengenerator).
+Handlers act only on types known where they're written: one of
+an error parameter in generic code, as `f() catch (e) { … }` in
+`retry<E>(f: Supplier<Int, E>)`, is an error for now ("Can't handle
+generic error type E yet"), as hosts that erase `E` can't check it;
+generic code declares `throws E` and lets it pass. On each host, *Error* is its common error type, which each library's roots
+extend, with no marker of Temper's:
+
+| Host | *Error* | Panics |
+|---|---|---|
+| C# | `Exception` | `TemperLang.Core.Panic` |
+| C++ | `temper::core::Failure`, a `std::exception`, a value | a `TemperPanic` in tests, else the process ends |
+| Java | `RuntimeException` | `AssertionError` |
+| JavaScript | `Error` | a plain `Error` |
+| Lua | any error value | a string |
+| Python | `Exception` | `BaseException` |
+| Rust | `temper_core::Error`, a value | a Rust panic |
+
+*Error* `extends` [*AnyValue*](#interface-anyvalue)
+
+#### properties
+
+##### `Error.message`
+
+`:` [*String*](#class-string)
+
+What went wrong, for people, as a report of an error nothing handles
+shows it. An error type may declare its own getter; otherwise it's the
+type's name in lowercase words, then its public fields' names and
+values, as `not found (key: y)` for `class NotFound(public key: String)
+extends LookupError {}`.
+
+##### `Error.cause`
+
+`:` [*Error*](#interface-error)?
+
+The error that was being handled where this one was made and
+thrown, by a `throw new` in a `catch` block or an
+[*orelse*](builtins.md#orelse) fallback, or [*null*](builtins.md#null):
+none. Throwing an error that already exists never changes its
+cause.
 
 ### *Top*
 *Top* is a super-type of every type, including [*AnyValue*](#interface-anyvalue) and
-[*Bubble*](#class-bubble).
+[*Void*](#class-void).
 
 ### *interface Invalid*
 
@@ -2183,7 +2355,6 @@ production-ready.
 graph TD
 Top --> AnyValue
 Top --> Void
-Top --> Bubble
 AnyValue --> Union["A | B"]
 subgraph nominals [Nominals]
   direction LR
@@ -2196,7 +2367,6 @@ A --> Intersection["A & B"]
 B --> Intersection
 Intersection --> Never
 Void --> Never
-Bubble --> Never
 Invalid
 ```
 
@@ -2220,12 +2390,15 @@ The *Invalid* type, off to the right, is a type marker for constructs
 that the compiler cannot make sense of.  It is outside the type hierarchy; not
 a subtype of any other nor vice versa.
 
-*Top* branches into *AnyValue*, *Void*, and *Bubble*.  This represents the
-three ways a computation can complete, either by
+*Top* branches into *AnyValue* and *Void*.  This represents the
+two ways a computation can complete normally, either by
 
-- producing an actual value (it produces a subtype of *AnyValue*),
-- finishing normally but without a usable value, or
-- bubbling up the call stack until replaced with a value by `orelse`.
+- producing an actual value (it produces a subtype of *AnyValue*), or
+- finishing without a usable value.
+
+A computation may also fail, by throwing an [*Error*](#interface-error),
+which a function declares in its result type (`Int throws ParseError`)
+rather than as a type of its own.
 
 Below any value we have `A | B`, a union type.
 Values of type `A | B` can be of type `A` or[^1] of type `B`.
@@ -2246,11 +2419,10 @@ In that, `C` is a declared sub-type of both `A` and `B`, so it's a
 sub-type of `A & B`.
 
 (Union and intersection types are actually more general.
-`A | Bubble` is an expressible type as is `(A?) & D`, so
+`(A?) & D` is an expressible type, so
 this diagram does not imply that all union/intersection types fit
 neatly in a region on one side of nominal types. `Void` has
-constraints here, however. `Void | Bubble` makes sense, but
-`A | Void` doesn't.)
+constraints here, however: `A | Void` doesn't make sense.)
 
 In the middle are *NominalType*s.  These are types declared with a name
 and parameters.  *NominalTypes* include all these:

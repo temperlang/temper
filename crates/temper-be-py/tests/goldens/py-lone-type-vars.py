@@ -1,8 +1,9 @@
+from abc import ABCMeta as _ABCMeta, abstractmethod as _abstractmethod
 from collections.abc import Sequence as _Sequence
 from temper_core import LoggingConsole as _LoggingConsole, Pair as _Pair
 from typing import TypeVar as _TypeVar, cast as _cast
 
-__all__ = ('empty_of', 'nothing', 'failing', 'Maker')
+__all__ = ('empty_of', 'nothing', 'LoneError', 'Failed', 'failing', 'Maker')
 
 _T = _TypeVar('_T')
 _A = _TypeVar('_A')
@@ -17,8 +18,28 @@ def nothing() -> _T | None:  # pyright: ignore[reportInvalidTypeVarUse]
     return None
 
 
+class LoneError(Exception, metaclass=_ABCMeta):
+    __slots__ = ()
+
+    @property
+    @_abstractmethod
+    def message(self, /) -> str:
+        ...
+
+    def __str__(self, /) -> str:
+        return self.message
+
+
+class Failed(LoneError):
+    __slots__ = ()
+
+    @property
+    def message(self, /) -> str:
+        return 'failed'
+
+
 def failing() -> _T:  # type: ignore[type-var]
-    raise RuntimeError()
+    raise Failed()
 
 
 def _halved(a: _A, /) -> _Pair[_A, _Sequence[_B]]:  # pyright: ignore[reportInvalidTypeVarUse]
@@ -47,7 +68,7 @@ _t_1 = '-' if _none is None else _none
 _t_0: int
 try:
     _t_0 = _cast('int', failing())
-except Exception:
+except Failed:
     _t_0 = 4
 _console.log(f'{_t_2} {_t_1} {_t_0}')
 _console.log(f'{_half.key} {_pair.key} {len(_pair.value)} {len(_made)}')

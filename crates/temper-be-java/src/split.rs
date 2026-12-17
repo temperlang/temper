@@ -30,7 +30,7 @@
 //! statements stays as it is: its locals can't become fields.
 
 use crate::translate::unset_is_null;
-use crate::tree::{self, Class, Expr, Field, Stmt, TestClass, TypeDecl};
+use crate::tree::{self, Class, Expr, Field, Stmt, TestClass, TypeDecl, TypeKind};
 use std::collections::HashSet;
 use temper_tmpl::chunks;
 
@@ -148,7 +148,7 @@ pub fn type_decl(t: &mut TypeDecl, limits: &Limits) {
     for m in &mut t.members {
         bodies.push(Body::of(&mut m.body, &m.params, &m.result));
     }
-    if t.interface || !t.generics.is_empty() {
+    if t.kind == TypeKind::Interface || !t.generics.is_empty() {
         // Strings alone.
         for b in &mut bodies {
             for s2 in b.stmts.iter_mut() {
@@ -541,10 +541,24 @@ fn declared(stmts: &[Stmt], out: &mut HashSet<String>) {
                     declared(&m.body, out);
                 }
             }
-            Stmt::TryCatch { body, var, handler } => {
+            Stmt::TryCatch {
+                body, var, handler, ..
+            } => {
                 out.insert(var.clone());
                 declared(body, out);
                 declared(handler, out);
+            }
+            Stmt::Try {
+                body,
+                catch_all,
+                finally,
+            } => {
+                declared(body, out);
+                if let Some((var, handler)) = catch_all {
+                    out.insert(var.clone());
+                    declared(handler, out);
+                }
+                declared(finally, out);
             }
             _ => {
                 for_stmts(s, &mut |body| declared(body, out));
@@ -634,8 +648,15 @@ fn for_stmts<'a>(s: &'a Stmt, f: &mut impl FnMut(&'a [Stmt])) {
                 f(body);
             }
         }
-        Stmt::Try { body, finally } => {
+        Stmt::Try {
+            body,
+            catch_all,
+            finally,
+        } => {
             f(body);
+            if let Some((_, handler)) = catch_all {
+                f(handler);
+            }
             f(finally);
         }
         Stmt::TryCatch { body, handler, .. } => {
@@ -686,8 +707,15 @@ fn stmt_exprs(s: &mut Stmt, f: &mut impl FnMut(&mut Expr)) {
         Stmt::Block(body) | Stmt::LambdaLocal { body, .. } => {
             body.iter_mut().for_each(|s| stmt_exprs(s, f));
         }
-        Stmt::Try { body, finally } => {
+        Stmt::Try {
+            body,
+            catch_all,
+            finally,
+        } => {
             body.iter_mut().for_each(|s| stmt_exprs(s, f));
+            if let Some((_, handler)) = catch_all {
+                handler.iter_mut().for_each(|s| stmt_exprs(s, f));
+            }
             finally.iter_mut().for_each(|s| stmt_exprs(s, f));
         }
         Stmt::TryCatch { body, handler, .. } => {

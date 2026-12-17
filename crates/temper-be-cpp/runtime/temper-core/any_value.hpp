@@ -1,6 +1,6 @@
 #pragma once
 #include <memory>
-#include "temper_bubble.hpp"
+#include "temper_panic.hpp"
 #include "nullable_param.hpp"
 
 namespace temper {

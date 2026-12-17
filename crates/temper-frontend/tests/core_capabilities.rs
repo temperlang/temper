@@ -37,6 +37,9 @@ enum Ext {
     Concrete,
     /// No: a sealed interface, extended only in core.
     Sealed,
+    /// Only by a sealed interface, a library's own error root: core's
+    /// `Error`.
+    Root,
     /// No: a `@fun` interface, a function type.
     Fun,
 }
@@ -77,15 +80,18 @@ const ROWS: &[(&str, New, Ext, Cast, Key)] = &[
     ("Accumulator<Int, Int>", New::Abstract, Ext::Fun, Cast::Fun, Key::No),
     ("AnyValue", New::Abstract, Ext::Yes, Cast::Yes, Key::No),
     ("Boolean", New::Private, Ext::Concrete, Cast::No, Key::No),
-    ("Bubble", New::Private, Ext::Concrete, Cast::Unrelated, Key::No),
+    ("BrokenGenerator", New::Args(""), Ext::Concrete, Cast::Yes, Key::No),
+    ("BrokenPromise", New::Args(""), Ext::Concrete, Cast::Yes, Key::No),
     ("Comparator<Int>", New::Abstract, Ext::Fun, Cast::Fun, Key::No),
     ("Console", New::Abstract, Ext::Yes, Cast::Connected, Key::No),
     ("Consumer<Int>", New::Abstract, Ext::Fun, Cast::Fun, Key::No),
+    ("CoreError", New::Abstract, Ext::Sealed, Cast::Yes, Key::No),
     ("DoneResult<Int>", New::Private, Ext::Concrete, Cast::TypeArgs, Key::No),
     ("Empty", New::Private, Ext::Concrete, Cast::Connected, Key::No),
     ("EntryConsumer<Int, Int>", New::Abstract, Ext::Fun, Cast::Fun, Key::No),
     ("EntryMapper<Int, Int, Int>", New::Abstract, Ext::Fun, Cast::Fun, Key::No),
     ("Equatable<Int>", New::Abstract, Ext::Sealed, Cast::TypeArgs, Key::No),
+    ("Error", New::Abstract, Ext::Root, Cast::Yes, Key::No),
     ("Float64", New::Private, Ext::Concrete, Cast::No, Key::No),
     ("Generator<Int>", New::Abstract, Ext::Yes, Cast::TypeArgs, Key::No),
     ("GeneratorFn", New::Abstract, Ext::Yes, Cast::Yes, Key::No),
@@ -93,6 +99,7 @@ const ROWS: &[(&str, New, Ext, Cast, Key)] = &[
     ("Int", New::Private, Ext::Concrete, Cast::No, Key::Yes),
     ("Int32", New::Private, Ext::Concrete, Cast::No, Key::Yes),
     ("Int64", New::Private, Ext::Concrete, Cast::No, Key::No),
+    ("InvalidCodePoint", New::Args(""), Ext::Concrete, Cast::Yes, Key::No),
     ("List<Int>", New::Private, Ext::Concrete, Cast::No, Key::No),
     ("ListBuilder<Int>", New::Args(""), Ext::Concrete, Cast::No, Key::No),
     ("Listed<Int>", New::Abstract, Ext::Sealed, Cast::TypeArgs, Key::No),
@@ -101,9 +108,11 @@ const ROWS: &[(&str, New, Ext, Cast, Key)] = &[
     ("MapKey<String>", New::Abstract, Ext::Sealed, Cast::TypeArgs, Key::No),
     ("Mapper<Int, Int>", New::Abstract, Ext::Fun, Cast::Fun, Key::No),
     ("Mapped<String, Int>", New::Abstract, Ext::Sealed, Cast::TypeArgs, Key::No),
+    ("MissingKey", New::Args(""), Ext::Concrete, Cast::Yes, Key::No),
     ("Never<Int>", New::Abstract, Ext::Sealed, Cast::Impossible, Key::No),
     ("NoStringIndex", New::Private, Ext::Concrete, Cast::Connected, Key::No),
     ("Pair<Int, Int>", New::Args("1, 2"), Ext::Concrete, Cast::TypeArgs, Key::No),
+    ("ParseError", New::Args("\"x\""), Ext::Concrete, Cast::Yes, Key::No),
     ("Predicate<Int>", New::Abstract, Ext::Fun, Cast::Fun, Key::No),
     ("Promise<Int>", New::Private, Ext::Concrete, Cast::TypeArgs, Key::No),
     ("PromiseBuilder<Int>", New::Args(""), Ext::Concrete, Cast::TypeArgs, Key::No),
@@ -179,18 +188,20 @@ const OTHERS: &[(&str, &[&str])] = &[
         &[],
     ),
     (
-        "let f(i: StringIndexOption): Void throws Bubble { i as NoStringIndex; }",
+        "let f(i: StringIndexOption): Void { i as NoStringIndex; }",
         &[],
     ),
     // `doneResult()` makes the `DoneResult` that `new` can't.
     ("let d: DoneResult<Int> = doneResult<Int>();", &[]),
     // A sealed `MapKey` is still a bound and a type.
     ("let f(k: MapKey<String>): MapKey<String> { k }", &[]),
-    // A `Bubble` isn't an `AnyValue` (core's `AnyValue` docs).
+    // `Bubble` is gone, and says what replaces it; an error is an
+    // `AnyValue`, as any value is.
     (
         "let f(x: Bubble): AnyValue { x }",
-        &["Cannot assign to AnyValue from Bubble"],
+        &["Bubble has not been declared; Bubble is gone"],
     ),
+    ("let f(x: MissingKey): AnyValue { x }", &[]),
     // Aliases are their types: of a generic type, given arguments.
     (
         "let LL = Listed;\ninterface UserType extends LL<Int> {}",
@@ -365,6 +376,9 @@ fn cases() -> Vec<Case> {
         };
         let wanted = match extend {
             Ext::Yes => vec![],
+            Ext::Root => vec![format!(
+                "Interface UserType extends {name}, so it must be sealed"
+            )],
             Ext::Fun => fun("Interface"),
             Ext::Concrete => vec![format!("Cannot extend concrete type(s) {name}")],
             Ext::Sealed => vec![format!(
@@ -376,10 +390,14 @@ fn cases() -> Vec<Case> {
         // A class must implement what an interface leaves abstract, which
         // isn't checked here.
         let (wanted, only) = match extend {
-            Ext::Fun => (fun("Class"), "Class UserType may not"),
-            _ => (wanted, "Cannot extend"),
+            Ext::Root => (
+                vec![format!("Class UserType can't extend {name} itself")],
+                None,
+            ),
+            Ext::Fun => (fun("Class"), Some("Class UserType may not")),
+            _ => (wanted, Some("Cannot extend")),
         };
-        push(ty, "class UserType extends % {}", &wanted, Some(only));
+        push(ty, "class UserType extends % {}", &wanted, only);
         let wanted = match cast {
             Cast::Yes => vec![],
             Cast::Connected => vec!["Connected types cannot be targeted".into()],
@@ -393,7 +411,7 @@ fn cases() -> Vec<Case> {
             )],
         };
         push(ty, "let f(x: AnyValue): Boolean { x is % }", &wanted, None);
-        let cast = "let f(x: AnyValue): Void throws Bubble { x as %; }";
+        let cast = "let f(x: AnyValue): Void { x as %; }";
         push(ty, cast, &wanted, None);
         // Any type but `Void` may be a type argument, and only a `MapKey`
         // a map key.
@@ -769,13 +787,13 @@ fn core_extends() -> BTreeSet<(String, String)> {
 }
 
 /// The frontend's table of builtin types' supertypes
-/// (`types::BUILTIN_SUPERTYPES`), which typing reads for subtyping, is
+/// (`types::builtin_supertypes`), which typing reads for subtyping, is
 /// what core's declarations say, so that one can't change without the
 /// other.
 #[test]
 fn builtin_supertypes_are_cores() {
-    let table: BTreeSet<(String, String)> = (temper_frontend::types::BUILTIN_SUPERTYPES.iter())
-        .map(|&(sub, sup)| (sub.to_string(), sup.to_string()))
+    let table: BTreeSet<(String, String)> = temper_frontend::types::builtin_supertypes()
+        .map(|(sub, sup)| (sub.to_string(), sup.to_string()))
         .collect();
     let core = core_extends();
     assert!(core.len() > 10, "{core:?}");

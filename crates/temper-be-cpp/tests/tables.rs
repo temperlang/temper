@@ -104,7 +104,8 @@ fn runtime_functions_are_the_runtimes() {
         "Console::get_console",
         "Console::log",
         "Int::toString",
-        "bubble",
+        "panic",
+        "panic_caused_by",
     ]);
     for path in called {
         assert!(defines(&runtime, path), "{path} isn't in temper-core");
@@ -128,4 +129,33 @@ fn runtime_functions_are_the_runtimes() {
         assert!(dir.exists(), "{header} isn't temper-core's");
     }
     assert!(runtime.contains("struct Type {"), "Console::Type");
+}
+
+/// Each of core's connected members that a callback's error parameter
+/// makes fail (RFC 164) has a runtime function for calls whose callback
+/// returns an `Expected` ([`connected::lookup_try`]), which temper-core
+/// defines.
+#[test]
+fn members_with_error_parameters_have_try_forms() {
+    let runtime = runtime();
+    let p = core();
+    let qnames = QNames::derive(&p);
+    let generic = (p.decls.ids())
+        .filter(|&d| p.decls.contains(d) && p.decls.get(d).facts.contains(Facts::CONNECTED))
+        .filter(|&d| {
+            (p.decls.type_params(d).iter())
+                .any(|&t| temper_tmpl::declared_errors::is_error_param(&p, t))
+        })
+        .filter_map(|d| qnames.get(d).map(|q| q.to_string()))
+        .filter(|q| connected::lookup(q).is_some());
+    let mut count = 0;
+    for qname in generic {
+        let path = connected::lookup_try(&qname).unwrap_or_else(|| panic!("{qname}"));
+        assert!(
+            defines(&runtime, &path),
+            "{qname}: {path} isn't in temper-core"
+        );
+        count += 1;
+    }
+    assert!(count >= 10, "{count}");
 }

@@ -9,6 +9,8 @@
 #include <temper-core/casting.hpp>
 #include <temper-core/int.hpp>
 #include <temper-core/list_builder.hpp>
+#include <temper-core/expected.hpp>
+#include <temper-core/failure.hpp>
 #include <cstdint>
 #include <memory>
 #include <vector>
@@ -27,6 +29,8 @@ struct Dot;
 struct Line;
 struct Carry;
 struct Tagged;
+struct Problem;
+struct NoColumns;
 struct Word;
 struct Joiner;
 struct Shown;
@@ -114,6 +118,13 @@ struct Tagged : public std::enable_shared_from_this<Tagged> {
   temper::core::NullableParam<temper::core::Str> label;
   static std::shared_ptr<Tagged> make(temper::core::NullableParam<temper::core::Str> label);
   temper::core::NullableParam<temper::core::Str> get_label() const;
+};
+
+struct Problem : public virtual temper::core::Failure {};
+
+struct NoColumns : public virtual Problem {
+  static std::shared_ptr<NoColumns> make();
+  temper::core::Str get_message() const override;
 };
 
 struct Word : public std::enable_shared_from_this<Word> {
@@ -226,7 +237,7 @@ namespace temper_globals {
 extern temper::core::GlobalSlot<std::shared_ptr<std::vector<int32_t>>> extras;
 }  // namespace temper_globals
 
-std::shared_ptr<Grid> parseGrid(temper::core::Str const & s);
+temper::core::Expected<std::shared_ptr<Grid>, std::shared_ptr<temper::core::ParseError>> parseGrid(temper::core::Str const & s);
 
 template <class T>
 int32_t sizeWith(std::shared_ptr<std::vector<T>> const & items) {
@@ -363,7 +374,6 @@ std::shared_ptr<std::vector<T>> Counting<T>::step() {
 // init.cpp
 #include <libraries/init.hpp>
 
-#include <temper-core/temper_bubble.hpp>
 #include <temper-core/base_types.hpp>
 #include <temper-core/compare.hpp>
 #include <temper-core/boolean.hpp>
@@ -408,9 +418,10 @@ double Grid::get(int32_t i, int32_t j) const {
 
 std::shared_ptr<Grid> Grid::parse(core::Str const & s) {
   global_init_init();
-  try {
-    return libraries::parseGrid(s);
-  } catch (core::TemperBubble const &) {
+  auto parseGridResult = libraries::parseGrid(s);
+  if (parseGridResult.has_value()) {
+    return *parseGridResult;
+  } else {
     return nullptr;
   }
 }
@@ -423,12 +434,13 @@ std::shared_ptr<std::vector<double>> Grid::get_values() const {
   return this->values;
 }
 
-std::shared_ptr<Grid> parseGrid(core::Str const & s) {
+core::Expected<std::shared_ptr<Grid>, std::shared_ptr<core::ParseError>> parseGrid(core::Str const & s) {
   global_init_init();
-  if (s == core::Str()) {
-    core::bubble();
+  auto Result = core::String::toFloat64(s);
+  if (!Result.has_value()) {
+    return core::unexpected(Result.error());
   }
-  return Grid::make(1, core::List::make<double>(core::String::toFloat64(s)));
+  return Grid::make(1, core::List::make<double>(*Result));
 }
 
 core::GlobalSlot<std::shared_ptr<Casing>> Casing::temper_statics::first;
@@ -580,30 +592,42 @@ static std::shared_ptr<std::vector<int32_t>> sizes(std::shared_ptr<Shape> const 
 }
 
 static int32_t rows(std::shared_ptr<std::vector<double>> const & values, int32_t ncols) {
-  try {
-    return core::Int::div_wrap(core::List::length<double>(values), ncols);
-  } catch (core::TemperBubble const &) {
-    core::panic();
-  }
+  return core::Int::div_wrap(core::List::length<double>(values), ncols);
 }
 
-static std::shared_ptr<Grid> scaled(std::shared_ptr<Grid> const & grid) {
+std::shared_ptr<NoColumns> NoColumns::make() {
+  std::shared_ptr<NoColumns> self = std::make_shared<NoColumns>();
+  return self;
+}
+
+core::Str NoColumns::get_message() const {
+  return TEMPER_STR("no columns");
+}
+
+static core::Expected<std::shared_ptr<Grid>, std::shared_ptr<NoColumns>> scaled(std::shared_ptr<Grid> const & grid) {
   if (grid->ncols == 0) {
-    core::bubble();
+    return core::unexpected(NoColumns::make());
   }
   return grid;
 }
 
 static std::shared_ptr<std::vector<double>> cubes(std::shared_ptr<Grid> const & grid) {
-  try {
-    std::shared_ptr<std::vector<double>> more = core::List::map(libraries::scaled(grid)->values, [](double x) -> double { return x * x * x; });
+  auto result = [&]() -> core::Expected<std::shared_ptr<std::vector<double>>, std::shared_ptr<NoColumns>> {
+    auto scaledResult = libraries::scaled(grid);
+    if (!scaledResult.has_value()) {
+      return core::unexpected(scaledResult.error());
+    }
+    std::shared_ptr<std::vector<double>> more = core::List::map((*scaledResult)->values, [](double x) -> double { return x * x * x; });
     return more;
-  } catch (core::TemperBubble const &) {
-    core::panic();
+  }();
+  if (result.has_value()) {
+    return *result;
+  } else {
+    core::panic_caused_by(result.error());
   }
 }
 
-static void each(std::shared_ptr<std::vector<double>> const & values, std::function<void(double)> const & f) {
+static void each(std::shared_ptr<std::vector<double>> const & values, std::function<core::Expected<void, core::Never>(double)> const & f) {
   {
     int32_t i = 0;
     while (i < core::List::length<double>(values)) {
@@ -615,16 +639,17 @@ static void each(std::shared_ptr<std::vector<double>> const & values, std::funct
 
 static double total(std::shared_ptr<std::vector<double>> const & values) {
   std::shared_ptr<double> sum = std::make_shared<double>(0.0);
-  libraries::each(values, [=](double x) -> void { try { double part = x / 2.0; *sum = (*sum) + part; } catch (core::TemperBubble const &) { core::panic(); } });
+  auto fn = [=](double x) -> core::Expected<void, core::Never> {
+    double part = x / 2.0;
+    *sum = (*sum) + part;
+    return {};
+  };
+  libraries::each(values, fn);
   return (*sum);
 }
 
 static double half(double x) {
-  try {
-    return x / 2.0;
-  } catch (core::TemperBubble const &) {
-    core::panic();
-  }
+  return x / 2.0;
 }
 
 static double cube(double x) {
@@ -632,11 +657,7 @@ static double cube(double x) {
 }
 
 static double corner(std::shared_ptr<Grid> const & grid) {
-  try {
-    return grid->get(1, 1);
-  } catch (core::TemperBubble const &) {
-    return -1.0;
-  }
+  return grid->get(1, 1);
 }
 
 static std::shared_ptr<Grid> maybe(int32_t n) {
@@ -649,10 +670,11 @@ static std::shared_ptr<Grid> maybe(int32_t n) {
 
 static std::shared_ptr<std::vector<double>> mapped(std::shared_ptr<Grid> const & grid) {
   std::shared_ptr<Grid> value2;
-  try {
-    value2 = libraries::scaled(grid);
-  } catch (core::TemperBubble const &) {
-    core::panic();
+  auto scaledResult = libraries::scaled(grid);
+  if (scaledResult.has_value()) {
+    value2 = *scaledResult;
+  } else {
+    core::panic_caused_by(scaledResult.error());
   }
   return core::List::map(value2->values, [](double x) -> double { if (core::Float64::gt(x, 1.5)) { return x * 2.0; } else { return x; } });
 }
@@ -747,9 +769,10 @@ static std::shared_ptr<Casing> casing(int32_t n) {
 
 static core::Str captured(core::Str const & s) {
   std::shared_ptr<Grid> found;
-  try {
-    found = libraries::parseGrid(s);
-  } catch (core::TemperBubble const &) {
+  auto parseGridResult = libraries::parseGrid(s);
+  if (parseGridResult.has_value()) {
+    found = *parseGridResult;
+  } else {
     found = nullptr;
   }
   return core::List::join(core::List::map(core::List::make<int32_t>(1, 2), [=](int32_t) -> bool { return found == nullptr; }), TEMPER_STR(","), [](bool b) -> core::Str { return core::Boolean::toString(b); });
@@ -886,9 +909,9 @@ static int32_t sumParsed(std::shared_ptr<std::vector<core::Str>> const & xs) {
       core::Str x = core::List::get<core::Str>(xs, i);
       int32_t n;
       core::NullableParam<int32_t> held = nullptr;
-      try {
-        held = core::String::toInt32(x);
-      } catch (core::TemperBubble const &) {
+      auto Result = core::String::toInt32(x);
+      if (Result.has_value()) {
+        held = *Result;
       }
       if (held == nullptr) {
         {
@@ -910,9 +933,9 @@ static int32_t sumParsed(std::shared_ptr<std::vector<core::Str>> const & xs) {
       i = core::Int::add(i, 1);
       int32_t m;
       core::NullableParam<int32_t> held = nullptr;
-      try {
-        held = core::String::toInt32(x);
-      } catch (core::TemperBubble const &) {
+      auto Result2 = core::String::toInt32(x);
+      if (Result2.has_value()) {
+        held = *Result2;
       }
       if (held == nullptr) {
         continue;
@@ -954,8 +977,7 @@ void global_init_init() {
     temper_globals::ticks.value = 0;
     temper_globals::extras.value = core::List::make<int32_t>(1);
     std::shared_ptr<Grid> grid = Grid::make(2, core::List::make<double>(1.0, 2.0, 3.0, 4.0));
-    int32_t value2 = libraries::rows(grid->values, 2);
-    core::Console::log(console, std::to_string(value2) + " " + core::Float64::toString(half(3.0)) + " " + core::Float64::toString(cube(8.0)));
+    core::Console::log(console, std::to_string(libraries::rows(grid->values, 2)) + " " + core::Float64::toString(half(3.0)) + " " + core::Float64::toString(cube(8.0)));
     core::Console::log(console, core::Float64::toString(libraries::corner(grid)));
     core::Console::log(console, core::Float64::toString(libraries::total(grid->values)));
     core::NullableParam<core::Str> none = text(0);
@@ -974,21 +996,21 @@ void global_init_init() {
     std::shared_ptr<Casing> left3 = casing(0);
     std::shared_ptr<Casing> right = casing(0);
     core::Console::log(console, core::Boolean::toString(left == nullptr ? false : left->eq(Casing::temper_statics::first.value)) + " " + core::Boolean::toString(left2 == nullptr ? false : left2->eq(Casing::temper_statics::first.value)) + " " + core::Boolean::toString(!(left3 == nullptr ? right == nullptr : right == nullptr ? false : left3->eq(right))));
-    core::Str value3 = libraries::captured(core::Str());
-    core::Console::log(console, value3 + " " + libraries::captured(TEMPER_STR("2.5")));
+    core::Str value2 = libraries::captured(core::Str());
+    core::Console::log(console, value2 + " " + libraries::captured(TEMPER_STR("2.5")));
     core::Console::log(console, core::Boolean::toString(bidi() != TEMPER_STR("lookout")));
     core::Console::log(console, std::to_string(core::Compare::cmp(word(1), word(2))) + " " + std::to_string(core::Compare::cmp(word(2), word(1))) + " " + std::to_string(core::Compare::cmp(word(2), word(3))));
     core::Str named = word(2);
     core::Console::log(console, core::Boolean::toString(named == word(3) && named + "!" != named));
     std::shared_ptr<std::vector<int32_t>> digits = core::List::make<int32_t>(1, 2, 4, 3);
     core::Console::log(console, std::to_string(libraries::byteAt(digits, true, 1)) + " " + std::to_string(libraries::byteAt(digits, false, 0)) + " " + core::Boolean::toString(libraries::ascending(digits)) + " " + std::to_string(libraries::firstDrop(digits)) + " " + std::to_string(libraries::sizeWith<int32_t>(digits)));
-    int32_t value4 = tickIf(true);
-    int32_t value5 = tickIf(false);
-    bool value6 = ticked();
-    core::Console::log(console, std::to_string(value4) + " " + std::to_string(value5) + " " + core::Boolean::toString(value6) + " " + std::to_string(tickWhile()));
-    core::Str value7 = libraries::shapeName(shapeOf(1));
-    core::Str value8 = libraries::shapeName(shapeOf(2));
-    core::Str string = value7 + " " + value8 + " " + std::to_string(core::List::length<int32_t>(libraries::sizes(shapeOf(1)))) + " " + std::to_string(core::List::length<int32_t>(libraries::sizes(shapeOf(2)))) + " ";
+    int32_t value3 = tickIf(true);
+    int32_t value4 = tickIf(false);
+    bool value5 = ticked();
+    core::Console::log(console, std::to_string(value3) + " " + std::to_string(value4) + " " + core::Boolean::toString(value5) + " " + std::to_string(tickWhile()));
+    core::Str value6 = libraries::shapeName(shapeOf(1));
+    core::Str value7 = libraries::shapeName(shapeOf(2));
+    core::Str string = value6 + " " + value7 + " " + std::to_string(core::List::length<int32_t>(libraries::sizes(shapeOf(1)))) + " " + std::to_string(core::List::length<int32_t>(libraries::sizes(shapeOf(2)))) + " ";
     core::NullableParam<int32_t> part4 = Dot::make(1)->get_grown();
     core::NullableParam<int32_t> part5 = Dot::make(3)->get_grown();
     core::Console::log(console, string + (part4 == nullptr ? TEMPER_STR("null") : core::Str(std::to_string(part4.value))) + " " + (part5 == nullptr ? TEMPER_STR("null") : core::Str(std::to_string(part5.value))) + " " + Casing::temper_statics::last.value->toString() + " " + Casing::temper_statics::first.value->get_marked());
@@ -1015,21 +1037,21 @@ void global_init_init() {
     std::shared_ptr<Held<std::shared_ptr<Tag>>> subject3 = other->next;
     std::shared_ptr<Tag> subject2 = subject3 == nullptr ? nullptr : subject3->item;
     core::Console::log(console, string2 + (subject2 == nullptr ? Tag::make(TEMPER_STR("none")) : subject2)->toString() + " " + core::Boolean::toString(libraries::sameHeld<std::shared_ptr<Tag>>(held, held)) + " " + core::Boolean::toString(libraries::sameHeld<std::shared_ptr<Tag>>(held, other)) + " " + core::Boolean::toString(libraries::sameHeld<std::shared_ptr<Tag>>(nobody, nobody)) + " " + core::Boolean::toString(libraries::sameHeld<std::shared_ptr<Tag>>(nobody, held)));
-    core::Str value9 = libraries::effectsOf<int32_t>(TEMPER_STR("ab"), 1, 2);
-    core::Console::log(console, value9 + " " + Bundle<core::Str>::make(core::List::make<std::shared_ptr<Effect<core::Str>>>(), TEMPER_STR("2"))->first + " " + std::to_string(core::List::length<bool>(flags)));
+    core::Str value8 = libraries::effectsOf<int32_t>(TEMPER_STR("ab"), 1, 2);
+    core::Console::log(console, value8 + " " + Bundle<core::Str>::make(core::List::make<std::shared_ptr<Effect<core::Str>>>(), TEMPER_STR("2"))->first + " " + std::to_string(core::List::length<bool>(flags)));
     std::shared_ptr<Ticks> counter = Ticks::make();
     std::shared_ptr<Counting<core::Str>> stepper = core::to_base<Counting<core::Str>>(counter);
     stepper->step();
-    core::Str value10 = core::List::get<core::Str>(stepper->step(), 0);
-    core::Console::log(console, value10 + " " + std::to_string(counter->get_count()) + " " + std::to_string(Names::make()->take(Tag::make(TEMPER_STR("abc")))) + " " + Quoting::make()->escapeFlag(true));
+    core::Str value9 = core::List::get<core::Str>(stepper->step(), 0);
+    core::Console::log(console, value9 + " " + std::to_string(counter->get_count()) + " " + std::to_string(Names::make()->take(Tag::make(TEMPER_STR("abc")))) + " " + Quoting::make()->escapeFlag(true));
     core::NullableParam<core::Str> subject4 = problem(0);
-    core::Str value11 = subject4 == nullptr ? TEMPER_STR("none") : subject4.value;
+    core::Str value10 = subject4 == nullptr ? TEMPER_STR("none") : subject4.value;
     core::NullableParam<core::Str> subject5 = message(1);
-    core::Str value12 = subject5 == nullptr ? TEMPER_STR("none") : subject5.value;
+    core::Str value11 = subject5 == nullptr ? TEMPER_STR("none") : subject5.value;
     core::NullableParam<core::Str> subject6 = message(2);
-    core::Str value13 = subject6 == nullptr ? TEMPER_STR("none") : subject6.value;
-    int32_t value14 = libraries::sumParsed(core::List::make<core::Str>(TEMPER_STR("1"), TEMPER_STR("x"), TEMPER_STR("2")));
-    core::Console::log(console, value11 + " " + value12 + " " + value13 + " " + std::to_string(value14) + " " + std::to_string(libraries::backwards(core::List::make<int32_t>(1, 2, 3))));
+    core::Str value12 = subject6 == nullptr ? TEMPER_STR("none") : subject6.value;
+    int32_t value13 = libraries::sumParsed(core::List::make<core::Str>(TEMPER_STR("1"), TEMPER_STR("x"), TEMPER_STR("2")));
+    core::Console::log(console, value10 + " " + value11 + " " + value12 + " " + std::to_string(value13) + " " + std::to_string(libraries::backwards(core::List::make<int32_t>(1, 2, 3))));
   });
 }
 

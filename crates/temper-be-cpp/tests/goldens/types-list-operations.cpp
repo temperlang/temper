@@ -15,6 +15,7 @@ void global_init_init();
 
 #include <temper-core/any_value.hpp>
 #include <temper-core/str.hpp>
+#include <temper-core/base_types.hpp>
 #include <temper-core/list.hpp>
 #include <temper-core/module_init.hpp>
 #include <temper-core/compare.hpp>
@@ -24,6 +25,7 @@ void global_init_init();
 #include <temper-core/console.hpp>
 #include <temper-core/string.hpp>
 #include <temper-core/list_builder.hpp>
+#include <temper-core/expected.hpp>
 #include <cstdint>
 #include <functional>
 #include <memory>
@@ -51,12 +53,16 @@ static void reportSplit(core::Str const & string, core::Str const & sep) {
   core::Console::log(temper_globals::console.value, "Split " + core::List::join(strings, TEMPER_STR(", "), [](core::Str x) -> core::Str { return x; }) + " - " + len);
 }
 
-static void something(std::function<void(std::shared_ptr<std::vector<core::Str>>)> const & callback) {
+static void something(std::function<core::Expected<void, core::Never>(std::shared_ptr<std::vector<core::Str>>)> const & callback) {
   callback(core::List::make<core::Str>(TEMPER_STR("Called"), TEMPER_STR("with"), TEMPER_STR("listed.")));
 }
 
 static void runSomething() {
-  operations::something([](std::shared_ptr<std::vector<core::Str>> words) -> void { core::Console::log(temper_globals::console.value, core::List::join(words, TEMPER_STR(" "), [](core::Str word) -> core::Str { return word; })); });
+  auto fn = [](std::shared_ptr<std::vector<core::Str>> words) -> core::Expected<void, core::Never> {
+    core::Console::log(temper_globals::console.value, core::List::join(words, TEMPER_STR(" "), [](core::Str word) -> core::Str { return word; }));
+    return {};
+  };
+  operations::something(fn);
 }
 
 void global_init_init() {
@@ -133,6 +139,10 @@ void global_init_init() {
     core::Console::log(temper_globals::console.value, core::List::join(copyThat, TEMPER_STR(" "), [](core::Str x) -> core::Str { return x; }));
     core::ListBuilder::splice<core::Str>(copyThat, nullptr, nullptr, core::List::make<core::Str>(TEMPER_STR("gone")));
     core::Console::log(temper_globals::console.value, core::List::join(copyThat, TEMPER_STR(" "), [](core::Str x) -> core::Str { return x; }));
+    std::shared_ptr<std::vector<core::Str>> pastEnd = core::ListBuilder::splice<core::Str>(copyThat, core::Int::add(core::List::length<core::Str>(copyThat), 5), 1);
+    core::ListBuilder::splice<core::Str>(copyThat, -3, 0, core::List::make<core::Str>(TEMPER_STR("first")));
+    int32_t length = core::List::length<core::Str>(pastEnd);
+    core::Console::log(temper_globals::console.value, std::to_string(length) + " " + core::List::join(copyThat, TEMPER_STR(" "), [](core::Str x) -> core::Str { return x; }));
     core::ListBuilder::clear<core::Str>(messageBuilder);
     core::ListBuilder::add<core::Str>(messageBuilder, TEMPER_STR("Bye"));
     core::Console::log(temper_globals::console.value, core::List::join(messageBuilder, TEMPER_STR(" "), [](core::Str x) -> core::Str { return x; }));

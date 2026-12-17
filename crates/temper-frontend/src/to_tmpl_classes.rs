@@ -226,6 +226,15 @@ impl Translator<'_> {
                 .resolved(name)
                 .and_then(|s| self.class_node(s));
             let Some(node) = node else {
+                // An error root extends core's `Error`.
+                let root = crate::builtins::Builtin::named(crate::builtins::ERROR_ROOT);
+                if Some(self.s.scopes.resolved_builtin(name)) == Some(root) {
+                    let Some(error) = self.core_decl(crate::builtins::ERROR_ROOT) else {
+                        return self.not_yet(sup, "core's Error");
+                    };
+                    types.push(self.b.nominal(error));
+                    continue;
+                }
                 return self.not_yet(sup, "a builtin supertype");
             };
             types.push(self.class_type(node, sup)?);
@@ -257,12 +266,12 @@ impl Translator<'_> {
             (0 | ROLE_PARAM, false) => {
                 let ty = self.member_ty(m)?;
                 if interface {
-                    let sig = self.b.function_type(&[], ty, false);
+                    let sig = self.b.function_type(&[], ty);
                     let get = self.b.declare(DeclKind::Getter, &name, decl, sig);
                     self.b.add_facts(get, facts);
                     self.decl_spans(get, m);
                     let set = if data & LET_VAR != 0 {
-                        let sig = self.b.function_type(&[ty], TypeId::VOID, false);
+                        let sig = self.b.function_type(&[ty], TypeId::VOID);
                         let set = self.b.declare(DeclKind::Setter, &name, decl, sig);
                         self.b.add_facts(set, facts);
                         self.decl_spans(set, m);
@@ -383,19 +392,22 @@ impl Translator<'_> {
         params: Vec<FNode>,
     ) -> Tx<DeclId> {
         let class_ty = self.b.program().decls.get(decl).ty;
-        // An explicit constructor may bubble (std's `Date`'s `throws
-        // Bubble`), as its function's type says.
-        let mut bubbles = false;
+        // An explicit constructor may fail (std's `Date`'s `throws
+        // InvalidDate`), as its function's type says.
+        let mut result = class_ty;
         let params = match explicit {
             Some(c) => {
                 let Some(f) = core::let_parts(&self.s.library.tree, c).2 else {
                     return self.not_yet(c, "a constructor's form");
                 };
-                if let Some(t) = self.s.typing.expr(f) {
-                    bubbles = matches!(
-                        self.s.typing.types.get(t),
-                        FTypeData::Fn { throws: true, .. }
-                    );
+                let types = &self.s.typing.types;
+                let fail = match self.s.typing.expr(f).map(|t| types.get(t)) {
+                    Some(&FTypeData::Fn { result, .. }) => types.fail(result),
+                    _ => None,
+                };
+                if let Some(fail) = fail {
+                    let fail = self.ty(fail, c)?;
+                    result = self.b.result(class_ty, fail);
                 }
                 core::fn_parts(&self.s.library.tree, f).0
             }
@@ -416,9 +428,7 @@ impl Translator<'_> {
             let name = core::let_parts(&self.s.library.tree, p).0;
             names.push(self.name_of(name).to_string());
         }
-        let sig = self
-            .b
-            .function_type_with(&types, &optional, class_ty, bubbles);
+        let sig = self.b.function_type_with(&types, &optional, result);
         let ctor = self
             .b
             .declare(DeclKind::Constructor, "constructor", decl, sig);
@@ -464,7 +474,7 @@ impl Translator<'_> {
                 }
             }
         };
-        Ok(self.b.function_type(&[t], TypeId::VOID, false))
+        Ok(self.b.function_type(&[t], TypeId::VOID))
     }
 
     /// A field's or property's type.
@@ -519,7 +529,7 @@ impl Translator<'_> {
                     nodes.push(self.own(node, m));
                     if let Some(set) = set {
                         let ty = self.b.program().decls.get(get).ty;
-                        let ty = self.b.program().types.signature(ty).unwrap().result;
+                        let ty = self.b.program().types.signature(ty).unwrap().pass;
                         let value = self.b.declare(DeclKind::Param, "value", set, ty);
                         self.decl_spans(value, m);
                         let param = self.b.param(value);
@@ -573,6 +583,7 @@ impl Translator<'_> {
                 .map_or(0, |i| i + 1);
             nodes.insert(at, ctor);
         }
+        nodes.extend(self.default_message(class, decl)?);
         self.this_class = outer;
         let item = self.b.class(decl, &nodes);
         Ok(self.own(item, class))
@@ -725,7 +736,7 @@ impl Translator<'_> {
             return value;
         }
         if have.is_none() && !want.is_none() {
-            // `null`, `bubble()`, or `panic()`, typed by its place.
+            // `null`, `throw`, or `panic()`, typed by its place.
             self.b.retype(value, want);
             return value;
         }
@@ -763,6 +774,14 @@ impl Translator<'_> {
         // with the same signature is wanted: a literal or reference takes
         // the type wanted, as typing gives it; else a conversion.
         let (have_sig, want_sig) = (self.b.fun_signature(have), self.b.fun_signature(want));
+        if let (Some(h), Some(w)) = (have_sig, want_sig) {
+            if let Some(made) = self.wider_failing_ref(value, h, w, want) {
+                return made;
+            }
+            if self.wider_generator(value, h, w, want) {
+                return value;
+            }
+        }
         if let Some(plain) = have_sig.filter(|_| have_sig == want_sig) {
             let kind = self.b.program().nodes.kind(value);
             if matches!(
@@ -806,6 +825,83 @@ impl Translator<'_> {
         };
         self.b.set_span(made, span, true);
         made
+    }
+
+    /// A declared function, referenced, where a function value is wanted
+    /// that may fail more widely, as `find`, which throws `Missing`, where
+    /// `Mapper<String, Int, AppError>` is (RFC 164; typing checked that
+    /// it fits): a literal of the type wanted that calls it, `fn (x) {
+    /// find(x) }`, so every backend widens the error as a `throw` would;
+    /// `None` for anything else.
+    fn wider_failing_ref(
+        &mut self,
+        value: NodeId,
+        have: TypeId,
+        want: TypeId,
+        ty: TypeId,
+    ) -> Option<NodeId> {
+        let Node::FunctionRef { target } = self.b.program().nodes.get(value) else {
+            return None;
+        };
+        let types = &self.b.program().types;
+        let (h, w) = (types.signature(have)?, types.signature(want)?);
+        if have == want || (h.params, h.optional, h.pass) != (w.params, w.optional, w.pass) {
+            return None;
+        }
+        let (params, pass) = (w.params.to_vec(), w.pass);
+        let span = self.b.program().nodes.span(value);
+        let decl = self
+            .b
+            .declare_made(DeclKind::Lambda, &["fn"], self.owner, want);
+        self.b.set_decl_spans(decl, span, span);
+        let mut made = Vec::new();
+        let (mut param_nodes, mut args) = (Vec::new(), Vec::new());
+        for t in params {
+            let param = self.b.declare_made(DeclKind::Param, &["x"], decl, t);
+            self.b.set_decl_spans(param, span, span);
+            param_nodes.push(self.b.param(param));
+            args.push(self.b.local(param));
+        }
+        let call = self.b.call(target, &args);
+        let stmt = match pass {
+            TypeId::VOID => self.b.expr_statement(call),
+            _ => self.b.return_stmt(Some(call)),
+        };
+        let body = self.b.block(&[stmt]);
+        let literal = self.b.function_literal(ty, decl, &param_nodes, body);
+        made.extend(
+            param_nodes
+                .iter()
+                .chain(&args)
+                .chain([&call, &stmt, &body, &literal]),
+        );
+        for node in made {
+            self.b.set_span(node, span, true);
+        }
+        Some(literal)
+    }
+
+    /// Whether `value` is a generator's literal, a factory of `have`, that
+    /// now makes what `want`'s does, a supertype of what it made, as a
+    /// `SafeGenerator<Y>`'s where a `Generator<Y>` is wanted: its adapter
+    /// makes the generator, so it can make either.
+    fn wider_generator(&mut self, value: NodeId, have: TypeId, want: TypeId, ty: TypeId) -> bool {
+        let p = self.b.program();
+        let Node::FunctionLiteral { decl, .. } = p.nodes.get(value) else {
+            return false;
+        };
+        let (Some(h), Some(w)) = (p.types.signature(have), p.types.signature(want)) else {
+            return false;
+        };
+        let fits = p.decls.get(decl).facts.contains(Facts::GENERATOR)
+            && (h.params, h.optional) == (w.params, w.optional)
+            && is_subtype(p, h.pass, w.pass);
+        let fits = fits && self.generator_helpers(true).is_none();
+        if fits {
+            self.b.retype(value, ty);
+            self.b.set_decl_type(decl, want);
+        }
+        fits
     }
 
     /// Each argument fit to its parameter's type.
@@ -1502,62 +1598,17 @@ impl Translator<'_> {
         self.b.block_value(TypeId::BOOLEAN, &held, value)
     }
 
-    /// `x is C`.
+    /// `x is C`, for the type typing checked by the rule `as` shares
+    /// (`check_rtti`): a class or interface, or `T` for `x: T?`.
     pub(super) fn is_check(&mut self, node: FNode, args: &[FNode]) -> Tx<NodeId> {
-        let [value, ty] = *args else {
+        let [value, written] = *args else {
             return self.not_yet(node, "an is check's form");
         };
-        // `x is C<T>` checks for `C<T>`, as typing read it.
-        let base = match (self.kind(ty), self.children(ty)) {
-            (NodeKind::Call, &[angle, base, ..])
-                if self.s.scopes.resolved_builtin(angle)
-                    == Some(crate::builtins::Builtin::Function(Function::Angle)) =>
-            {
-                Some(base)
-            }
-            _ => None,
-        };
-        let class = self.s.scopes.resolved(base.unwrap_or(ty));
-        let class = class.and_then(|s| self.class_node(s));
-        let applied = (base.is_some())
-            .then(|| self.s.typing.rtti_targets.get(&node).copied())
-            .flatten();
-        let Some(class) = class.filter(|_| base.is_none() || applied.is_some()) else {
-            // `x is T` for `x: T?`, where `T` is builtin: a null check.
-            if let Some(i) = self.s.scopes.type_builtin(&self.s.library.tree, ty) {
-                let name = match crate::builtins::TYPES[i as usize] {
-                    "Int" => "Int32",
-                    name => name,
-                };
-                let t = temper_tmpl::TypeTable::scalar_named(name).unwrap_or(TypeId::NONE);
-                let value = self.expr(value)?;
-                let have = self.b.program().nodes.ty(value);
-                if self.b.program().types.is_nullable(have)
-                    && self.b.program().types.non_null(have) == t
-                {
-                    let check = self.b.is_null(value);
-                    let check = self.made(check, node);
-                    let not = Op::named("Boolean.not").unwrap();
-                    let made = self.b.op(not, &[check]);
-                    return Ok(self.own(made, node));
-                }
-                // `x is StringIndex`, one of core's classes.
-                let core = self.core_decl(crate::builtins::TYPES[i as usize]);
-                let core = core.filter(|&d| {
-                    let decl = self.b.program().decls.get(d);
-                    decl.kind == DeclKind::Class && self.b.program().decls.type_params(d).is_empty()
-                });
-                if let Some(d) = core {
-                    let ty = self.b.nominal(d);
-                    let made = self.b.is(ty, value);
-                    return Ok(self.own(made, node));
-                }
-            }
-            return self.generator_result_check(node, value, ty);
-        };
-        let ty = match applied {
-            Some(t) => self.ty(t, node)?,
-            None => self.class_type(class, node)?,
+        let target = self.s.typing.rtti_targets.get(&node).copied();
+        let ty = match target.map(|t| self.ty(t, node)) {
+            Some(Ok(ty)) => ty,
+            // A generator's result, without type arguments.
+            _ => return self.generator_result_check(node, value, written),
         };
         let value = self.expr(value)?;
         let have = self.b.program().nodes.ty(value);
@@ -1651,7 +1702,7 @@ impl Translator<'_> {
         Ok(self.own(made, node))
     }
 
-    /// `x as C`, checked, bubbling if it fails.
+    /// `x as C`, checked, panicking if it fails.
     pub(super) fn as_cast(&mut self, node: FNode, args: &[FNode]) -> Tx<NodeId> {
         let [value, _] = *args else {
             return self.not_yet(node, "an as cast's form");
@@ -1659,15 +1710,16 @@ impl Translator<'_> {
         let ty = self.expr_ty(node)?;
         let value = self.expr(value)?;
         let have = self.b.program().nodes.ty(value);
-        // `x as T` for `x: T?` checks that it isn't null.
-        let null_check = self.b.program().types.non_null(have) == ty && have != ty;
-        if !null_check && temper_tmpl::analysis::nominal_decl(self.b.program(), ty).is_none() {
-            return self.not_yet(node, "an as cast to another type");
-        }
         // `x as C` for an `x` already a `C` (as std's `keyTree as
-        // JsonString` after `is`) is `x`.
+        // JsonString` after `is`, or `x as T` after a null check throws
+        // for null) is `x`.
         if have == ty {
             return Ok(value);
+        }
+        // `x as T` for `x: T?` checks that it isn't null.
+        let null_check = self.b.program().types.non_null(have) == ty;
+        if !null_check && temper_tmpl::analysis::nominal_decl(self.b.program(), ty).is_none() {
+            return self.not_yet(node, "an as cast to another type");
         }
         // `x as I` for an `x` already an `I`, which can't fail.
         let made = if !null_check && temper_tmpl::analysis::is_subtype(self.b.program(), have, ty) {

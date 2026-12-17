@@ -1,0 +1,64 @@
+tmpl 1 model 1 library `panic-causes-panic-in-orelse-whose-body-throws-and-jumps` 0.0.0
+
+uses `temper-core` 0.0.0-alpha.0.0 {
+  interface Error {}
+  class List<T> extends Listed<T> {
+    connected get length(): Int32;
+    connected method get(index: Int32): T;
+  }
+  interface Listed<T~2> {}
+  class Int32 {
+    connected method toString(radix?: Int32): String;
+  }
+  interface Console {
+    connected method log(message: String): Void;
+  }
+  connected fn getConsole(name?: String): Console;
+}
+
+module `panic-causes-panic-in-orelse-whose-body-throws-and-jumps` {
+  let ~console: Console;
+
+  interface Problem extends Error {}
+
+  class NotPositive extends Problem {
+    let n: Int32;
+    constructor constructor(n~2: Int32): NotPositive {
+      this.n = n~2;
+    }
+    get message(): String {
+      return %String.cat(%String.cat("not positive (n: ", this.n.toString(omitted)), ")");
+    }
+  }
+
+  fn positive(n~3: Int32): Int32 throws NotPositive {
+    if (%Int32.le(n~3, 0)) {
+      (throw(new constructor(n~3))^): Void;
+    }
+    return n~3;
+  }
+
+  fn noisy(n~4: Int32): Int32 {
+    ~console.log(%String.cat("made ", n~4.toString(omitted)));
+    return n~4;
+  }
+
+  fn first(ns: List<Int32>): Int32 {
+    var found: Int32 = 0;
+    {
+      var i: Int32 = 0;
+      ~loop: while (%Int32.lt(i, ns.length())) {
+        let n~5: Int32 = ns.get(i);
+        (orelse((value { if (%Int32.le(n~5, 0)) { (throw(new constructor(noisy(n~5)))^): Void; } if (%Int32.gt(found, 0)) { break ~loop; } found = n~5; void }): Void, (panic()): Void)): Void;
+        i = %Int32.add(i, 1);
+      }
+    }
+    return found;
+  }
+
+  init {
+    init ~console = getConsole(omitted);
+    ~console.log("before");
+    ~console.log(%String.cat("after ", first((list(1, %Int32.neg(2))): List<Int32>).toString(omitted)));
+  }
+}

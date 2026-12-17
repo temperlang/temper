@@ -49,6 +49,7 @@ use crate::translate::{R, Translator, require_path};
 use crate::tree::{Bin, Expr, Signature, Stmt};
 use std::collections::{HashMap, HashSet};
 use temper_tmpl::analysis::{ancestors, home, is_plain_to_string, nominal_decl, walk};
+use temper_tmpl::declared_errors::core_error_name;
 use temper_tmpl::qname::{by_connection, is_external, library_of};
 use temper_tmpl::{DeclId, DeclKind, Facts, Node, NodeId, Program, TypeId};
 
@@ -226,13 +227,22 @@ impl Types {
 
 impl Translator<'_> {
     /// A type's table, as code refers to it.
+    /// Core's error types are the runtime's: `MissingKey` its
+    /// `temper.MissingKey`.
     pub(crate) fn type_ref(&self, ty: DeclId) -> Expr {
+        if let Some(name) = core_error_name(self.p, ty) {
+            return ops::temper().member(name);
+        }
         self.access(ty)
     }
 
     /// A type's name, for the runtime and for LuaLS: its module's path,
-    /// with `.` for `/`, and its name.
+    /// with `.` for `/`, and its name; for core's error types, the
+    /// runtime's, as `temper.MissingKey`.
     pub(crate) fn lua_type(&self, ty: DeclId) -> String {
+        if let Some(name) = core_error_name(self.p, ty) {
+            return format!("temper.{name}");
+        }
         let module = home(self.p, ty).unwrap_or(ty);
         format!(
             "{}.{}",
@@ -285,7 +295,7 @@ impl Translator<'_> {
             }
         }
         let result = match p.signature(decl) {
-            Some(sig) if sig.result != TypeId::VOID => format!(": {}", self.ty(sig.result)?),
+            Some(sig) if sig.pass != TypeId::VOID => format!(": {}", self.ty(sig.pass)?),
             _ => String::new(),
         };
         Ok(format!("fun({}){result}", ps.join(", ")))
@@ -314,9 +324,12 @@ impl Translator<'_> {
             for m in member_nodes(p, item) {
                 if let Node::AbstractMethod { decl: d, params } = p.nodes.get(m) {
                     let f = self.fun_type(d, p.nodes.list(params), None)?;
-                    let names: Vec<&str> = (p.decls.type_params(decl).iter())
-                        .map(|&t| p.name(t))
-                        .collect();
+                    // Without error parameters, which exceptions leave
+                    // unchecked.
+                    let names: Vec<&str> =
+                        (temper_tmpl::declared_errors::unchecked_type_params(p, decl).iter())
+                            .map(|&t| p.name(t))
+                            .collect();
                     let q = match names.is_empty() {
                         true => q,
                         false => format!("{q}<{}>", names.join(", ")),
@@ -333,9 +346,16 @@ impl Translator<'_> {
                 !temper_tmpl::qname::connected_member_node(p, m, crate::connected::connects_std)
             })
             .collect();
+        // Core's `Error` aside, which a library's error roots extend
+        // ([`temper_tmpl::declared_errors::is_library_root`]): any error.
+        let root = temper_tmpl::declared_errors::root(p);
         let supers: Vec<DeclId> = (p.decls.supers(decl).iter())
             .filter_map(|&s| nominal_decl(p, s))
+            .filter(|&s| Some(s) != root)
             .collect();
+        // A declared error type, whose `message` is its `__tostring`.
+        let failure = temper_tmpl::declared_errors::is_below_root(p, decl);
+        let error_root = temper_tmpl::declared_errors::is_library_root(p, root, decl);
 
         // The instance's LuaCATS class.
         let mut doc = vec![match supers.is_empty() {
@@ -374,7 +394,7 @@ impl Translator<'_> {
                     match kind {
                         DeclKind::Getter | DeclKind::Setter => {
                             let ty = match (kind, p.signature(d)) {
-                                (DeclKind::Getter, Some(sig)) => sig.result,
+                                (DeclKind::Getter, Some(sig)) => sig.pass,
                                 (_, Some(sig)) => sig.params.first().copied().unwrap_or_default(),
                                 _ => TypeId::NONE,
                             };
@@ -396,11 +416,22 @@ impl Translator<'_> {
             statics.push(format!("@operator call: {q}"));
         }
 
+        // An error root has an error's `message` and `cause`.
+        if error_root {
+            for (name, ty) in [("message", "string"), ("cause", "any")] {
+                if properties.insert(name.into()) {
+                    doc.push(format!("@field {name} {ty}"));
+                }
+            }
+        }
         let mut out = vec![Stmt::Doc(doc), Stmt::Blank, Stmt::Doc(statics)];
         let mut args = vec![Expr::Str(q.clone())];
         args.extend(supers.iter().map(|&s| self.type_ref(s)));
         self.uses_temper = true;
-        let made = ops::temper().method("type", args);
+        let made = match error_root {
+            true => ops::temper().method("error_type", args),
+            false => ops::temper().method("type", args),
+        };
         out.push(match local {
             true => Stmt::Local {
                 name: table.clone(),
@@ -433,11 +464,11 @@ impl Translator<'_> {
                             }
                         },
                     };
-                    to_string |= is_class && is_plain_to_string(p, d);
+                    to_string |= is_class && !failure && is_plain_to_string(p, d);
                     let result = match kind {
                         DeclKind::Constructor | DeclKind::Setter => None,
                         _ => match p.signature(d) {
-                            Some(sig) if sig.result != TypeId::VOID => Some(sig.result),
+                            Some(sig) if sig.pass != TypeId::VOID => Some(sig.pass),
                             _ => None,
                         },
                     };
@@ -458,7 +489,7 @@ impl Translator<'_> {
                 } => {
                     let name = format!("{table}.{}", self.static_key(d));
                     let result = match p.signature(d) {
-                        Some(sig) if sig.result != TypeId::VOID => Some(sig.result),
+                        Some(sig) if sig.pass != TypeId::VOID => Some(sig.pass),
                         _ => None,
                     };
                     out.push(self.function_def(
@@ -676,7 +707,7 @@ impl Translator<'_> {
         })
     }
 
-    /// `temper.cast_to(value, T)`, which bubbles if it isn't one.
+    /// `temper.cast_to(value, T)`, which panics if it isn't one.
     pub(crate) fn cast(&mut self, id: NodeId, value: NodeId) -> R<Expr> {
         let ty = self.p.nodes.ty(id);
         // `x as T` for `x: T?`, of a builtin type: the runtime's check of
@@ -732,7 +763,7 @@ impl Translator<'_> {
         let value = self.expr(value)?;
         self.uses_temper = true;
         if let Some(index) = string_index(self.p, decl) {
-            // The runtime's check, as Kotlin's, which bubbles.
+            // The runtime's check, which panics.
             let name = match index {
                 true => "require_string_index",
                 false => "require_no_string_index",
@@ -780,6 +811,14 @@ pub fn refs(p: &Program, item: NodeId) -> Vec<DeclId> {
                 Some(t) => t,
                 None => return,
             },
+            Node::OrElse { .. } | Node::Catch { .. } => {
+                for decl in caught_types(p, id) {
+                    if !is_external(p, decl) && !found.contains(&decl) {
+                        found.push(decl);
+                    }
+                }
+                return;
+            }
             _ => return,
         };
         if !is_external(p, decl) && !found.contains(&decl) {
@@ -814,9 +853,24 @@ pub fn classy(p: &Program, id: NodeId, classy: &HashSet<DeclId>) -> bool {
     found
 }
 
+/// The error types a handler (`orelse` or `catch`) catches by their
+/// tables, as `temper.catch`'s arguments
+/// ([`temper_tmpl::declared_errors::handled`]): the one nearest above
+/// the errors its body may fail with, or each library root's for several
+/// libraries'; none for a body that can't fail, which backends drop
+/// first.
+pub fn caught_types(p: &Program, handler: NodeId) -> Vec<DeclId> {
+    let (Node::OrElse { body, .. } | Node::Catch { body, .. }) = p.nodes.get(handler) else {
+        return Vec::new();
+    };
+    (temper_tmpl::declared_errors::handled(p, body).into_iter())
+        .filter_map(|t| nominal_decl(p, t))
+        .collect()
+}
+
 /// What `roots` import ([`temper_tmpl::analysis::imports`]), with the
-/// types they cast to with `as`, which needs the type's table, though
-/// tmpl's imports don't list it.
+/// types they cast to with `as`, or whose errors a handler catches,
+/// which need the type's table, though tmpl's imports don't list them.
 pub fn with_casts(
     p: &Program,
     module: DeclId,
@@ -825,25 +879,26 @@ pub fn with_casts(
 ) -> Vec<temper_tmpl::analysis::Import> {
     for &root in roots {
         walk(p, root, &mut |id| {
-            if !matches!(p.nodes.get(id), Node::As { .. }) {
-                return;
-            }
-            let Some(ty) = nominal_decl(p, p.nodes.ty(id)) else {
-                return;
+            let types = match p.nodes.get(id) {
+                Node::As { .. } => nominal_decl(p, p.nodes.ty(id)).into_iter().collect(),
+                Node::OrElse { .. } | Node::Catch { .. } => caught_types(p, id),
+                _ => return,
             };
-            let Some(from) = home(p, ty).filter(|&m| m != module) else {
-                return;
-            };
-            if temper_tmpl::qname::library_of(p, ty) == "core" {
-                return;
-            }
-            match imports.iter_mut().find(|i| i.from == from) {
-                Some(i) if i.decls.contains(&ty) => {}
-                Some(i) => i.decls.push(ty),
-                None => imports.push(temper_tmpl::analysis::Import {
-                    from,
-                    decls: vec![ty],
-                }),
+            for ty in types {
+                let Some(from) = home(p, ty).filter(|&m| m != module) else {
+                    continue;
+                };
+                if temper_tmpl::qname::library_of(p, ty) == "core" {
+                    continue;
+                }
+                match imports.iter_mut().find(|i| i.from == from) {
+                    Some(i) if i.decls.contains(&ty) => {}
+                    Some(i) => i.decls.push(ty),
+                    None => imports.push(temper_tmpl::analysis::Import {
+                        from,
+                        decls: vec![ty],
+                    }),
+                }
             }
         });
     }

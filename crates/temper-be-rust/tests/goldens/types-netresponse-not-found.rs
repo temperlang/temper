@@ -17,6 +17,8 @@ pub(crate) fn init() -> temper_core::Result<()> {
                 > = Arc::new(RwLock::new(None));
                 let awaited2: Arc<RwLock<Option<temper_core::Promise<Option<Arc<String>>>>>> =
                     Arc::new(RwLock::new(None));
+                let e: Arc<RwLock<Option<temper_core::BrokenPromise>>> =
+                    Arc::new(RwLock::new(None));
                 let awaited3: Arc<
                     RwLock<Option<temper_core::Promise<temper_std::net::NetResponse>>>,
                 > = Arc::new(RwLock::new(None));
@@ -24,6 +26,7 @@ pub(crate) fn init() -> temper_core::Result<()> {
                     let resp = resp.clone();
                     let body = body.clone();
                     let subject = subject.clone();
+                    let e = e.clone();
                     let case_index = case_index.clone();
                     let awaited = awaited.clone();
                     let awaited2 = awaited2.clone();
@@ -58,17 +61,12 @@ pub(crate) fn init() -> temper_core::Result<()> {
                                 return Some(());
                             }
                             3 => {
-                                'orelse: {
+                                if (|| {
                                     *resp.write().unwrap() = Some(
-                                        if let Ok(v) = temper_core::read_locked(&awaited)
+                                        temper_core::read_locked(&awaited)
                                             .as_ref()
                                             .unwrap()
-                                            .get()
-                                        {
-                                            v
-                                        } else {
-                                            break 'orelse;
-                                        },
+                                            .get()?,
                                     );
                                     println!(
                                         "status {}",
@@ -80,16 +78,21 @@ pub(crate) fn init() -> temper_core::Result<()> {
                                         Some(temper_std::net::NetResponseTrait::body_content(
                                             temper_core::read_locked(&resp).as_ref().unwrap(),
                                         ));
-                                    *case_index.write().unwrap() = 4;
-                                    crate::support::awake_upon(
-                                        temper_core::read_locked(&awaited2).unwrap(),
-                                        generator.clone(),
-                                    );
-                                    return Some(());
-                                }
+                                    Ok::<_, temper_core::BrokenPromise>(())
+                                })()
+                                .is_err()
                                 {
-                                    *case_index.write().unwrap() = 1;
-                                };
+                                    {
+                                        *case_index.write().unwrap() = 1;
+                                        continue;
+                                    };
+                                }
+                                *case_index.write().unwrap() = 4;
+                                crate::support::awake_upon(
+                                    temper_core::read_locked(&awaited2).unwrap(),
+                                    generator.clone(),
+                                );
+                                return Some(());
                             }
                             4 => {
                                 if (|| {
@@ -104,36 +107,40 @@ pub(crate) fn init() -> temper_core::Result<()> {
                                             temper_core::read_locked(&subject).unwrap()
                                         };
                                     println!("body {}", temper_core::read_locked(&body));
-                                    *case_index.write().unwrap() = 2;
-                                    Ok::<_, temper_core::Error>(())
+                                    Ok::<_, temper_core::BrokenPromise>(())
                                 })()
                                 .is_err()
                                 {
                                     {
                                         *case_index.write().unwrap() = 1;
+                                        continue;
                                     };
                                 }
+                                *case_index.write().unwrap() = 2;
                             }
                             5 => {
-                                println!("no response from port 1");
+                                {
+                                    println!(
+                                        "no response from port 1: {}",
+                                        temper_core::read_locked(&e).as_ref().unwrap().message()
+                                    );
+                                };
                                 *case_index.write().unwrap() = -1;
                             }
                             6 => {
-                                if (|| {
+                                if let Err(failure) = (|| {
                                     temper_core::read_locked(&awaited3)
                                         .as_ref()
                                         .unwrap()
                                         .get()?;
                                     println!("port 1 answered");
-                                    *case_index.write().unwrap() = -1;
-                                    Ok::<_, temper_core::Error>(())
-                                })()
-                                .is_err()
-                                {
-                                    {
-                                        *case_index.write().unwrap() = 5;
-                                    };
+                                    Ok::<_, temper_core::BrokenPromise>(())
+                                })() {
+                                    *e.write().unwrap() = Some(failure.clone());
+                                    *case_index.write().unwrap() = 5;
+                                    continue;
                                 }
+                                *case_index.write().unwrap() = -1;
                             }
                             _ => {
                                 return None;

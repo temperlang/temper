@@ -8,7 +8,7 @@
 //! shared inputs, edge cases among them, and runs it twice: as usual,
 //! with the interpreter's natives, and with core's bodies in their place
 //! (`interp::run_tests_with_core_bodies`). Each case logs its result,
-//! `bubble` if it bubbles, or fails its test if it panics or runs out of
+//! `thrown` if it throws, or fails its test if it panics or runs out of
 //! steps. Where the runs differ is listed in [`KNOWN`], so the test fails
 //! on new drift and on a fix not yet noted; and every body runs in some
 //! case, but those in [`NOT_RUN`]. `CORE_BODIES_SHOW=1` prints every
@@ -43,7 +43,7 @@ const HELPERS: &str = r#"
 let showBool(b: Boolean): String { if (b) { "true" } else { "false" } }
 let showIndex(s: String, i: StringIndexOption): String {
   if (i.compareTo(StringIndex.none) == 0) { return "none"; }
-  let j = (i as StringIndex) orelse panic();
+  let j = i as StringIndex;
   "@${s.countBetween(String.begin, j).toString()}"
 }
 let showInts(xs: Listed<Int>): String {
@@ -140,13 +140,19 @@ Listed.isEmpty showBool([1].isEmpty)
 Listed.isEmpty showBool(new ListBuilder<Int>().isEmpty)
 Listed.toListBuilder let xs = [1, 2]; let b = xs.toListBuilder(); b.add(3); "${showInts(xs)} ${showInts(b)}"
 Listed.toListBuilder let xs = new ListBuilder<Int>(); xs.add(1); let b = xs.toListBuilder(); b.add(3); "${showInts(xs)} ${showInts(b)}"
-Listed.reduce [1, 2, 3].reduce { (a: Int, b: Int): Int => a - b }.toString()
-Listed.reduce [5].reduce { (a: Int, b: Int): Int => a - b }.toString()
-Listed.reduce let xs: List<Int> = []; xs.reduce { (a: Int, b: Int): Int => a - b }.toString()
+listedReduce [1, 2, 3].reduce { (a: Int, b: Int): Int => a - b }.toString()
+listedReduce [5].reduce { (a: Int, b: Int): Int => a - b }.toString()
+listedReduce let xs: List<Int> = []; xs.reduce { (a: Int, b: Int): Int => a - b }.toString()
 listedMap showInts([1, 2, 3].map { (x: Int): Int => x * 10 })
 listedMap let xs: List<Int> = []; showInts(xs.map { (x: Int): Int => x * 10 })
 listedMap let b = new ListBuilder<Int>(); b.add(1); b.add(2); b.add(3); showInts(b.map { (x: Int): Int => do { b.removeLast(); x } })
 listedMap let b = new ListBuilder<Int>(); b.add(1); showInts(b.map { (x: Int): Int => do { if (b.length < 3) { b.add(x + 1) }; x } })
+listedFilter showInts([1, 2, 3, 4].filter { (x: Int): Boolean => x % 2 == 0 })
+listedFilter let xs: List<Int> = []; showInts(xs.filter { (x: Int): Boolean => true })
+listedSorted showInts([3, 1, 2].sorted { (a: Int, b: Int): Int => a - b })
+listedSorted let xs: List<Int> = []; showInts(xs.sorted { (a: Int, b: Int): Int => a - b })
+listedJoin [1, 2, 3].join(", ") { (x: Int): String => x.toString() }
+listedJoin let xs: List<Int> = []; xs.join(", ") { (x: Int): String => x.toString() }
 listedReduceFrom [1, 2, 3].reduceFrom("") { (a: String, x: Int): String => "${a}${x.toString()}" }
 listedReduceFrom let xs: List<Int> = []; xs.reduceFrom("init") { (a: String, x: Int): String => "${a}${x.toString()}" }
 listedReduceFrom let b = new ListBuilder<Int>(); b.add(1); b.add(2); b.reduceFrom("") { (a: String, x: Int): String => do { if (b.length < 4) { b.add(9) }; "${a}${x.toString()}" } }
@@ -180,7 +186,7 @@ Mapped.toMap let b = sampleBuilder(); let m = b.toMap(); b["c"] = 3; showPairs(m
 Mapped.toMapBuilder let m = sampleMap(); let b = m.toMapBuilder(); b["c"] = 3; "${showPairs(m.toList())} ${showPairs(b.toList())}"
 Mapped.toList showPairs(sampleBuilder().toList())
 Mapped.toListBuilder let b = sampleMap().toListBuilder(); b.add(new Pair("z", 0)); showPairs(b)
-Map.forEach let out = new ListBuilder<String>(); sampleMap().forEach { (k: String, v: Int): Void => out.add(k) }; showStrs(out)
+mappedForEach let out = new ListBuilder<String>(); sampleMap().forEach { (k: String, v: Int): Void => out.add(k) }; showStrs(out)
 mappedToListWith showStrs(sampleMap().toListWith { (k: String, v: Int): String => "${k}${v.toString()}" })
 mappedToListBuilderWith let b = sampleBuilder().toMap().toListBuilderWith { (k: String, v: Int): String => k }; b.add("z"); showStrs(b)
 # Pair
@@ -260,8 +266,7 @@ fn cases() -> Vec<(&'static str, &'static str)> {
 
 /// Where the runs disagree, as found: each case, as its member and its
 /// place among that member's cases (`listedMap#2`), with the natives'
-/// result and the bodies'. A native's `bubble` here is the interpreter's
-/// "No method" failure, which `orelse` catches.
+/// result and the bodies'.
 const KNOWN: &[(&str, &str, &str)] = &[];
 
 /// Core's bodies that no case runs, each with why.
@@ -291,6 +296,14 @@ const NOT_RUN: &[(&str, &str)] = &[
     ),
     ("StringIndex.constructor", "as above"),
     (
+        "MissingKey.constructor",
+        "`new` makes the interpreter's own error value; the body is empty",
+    ),
+    ("ParseError.constructor", "as above"),
+    ("InvalidCodePoint.constructor", "as above"),
+    ("BrokenPromise.constructor", "as above"),
+    ("BrokenGenerator.constructor", "as above"),
+    (
         "GlobalConsole.log",
         "calls bodiless `globalLog`; the console is native",
     ),
@@ -317,7 +330,7 @@ fn cases_source(expected: Option<&BTreeMap<usize, String>>) -> String {
             Some(Some(e)) => format!("assert(r == \"{e}\");"),
         };
         source.push_str(&format!(
-            "test(\"c{i}\") {{\n  let r: String = do {{ {body} }} orelse \"bubble\";\n  {check}\n}}\n"
+            "test(\"c{i}\") {{\n  let r: String = do {{ {body} }} orelse \"thrown\";\n  {check}\n}}\n"
         ));
     }
     source

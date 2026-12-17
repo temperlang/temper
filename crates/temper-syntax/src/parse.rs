@@ -104,9 +104,19 @@ impl Parsed {
 pub enum ParseErrorKind {
     TooFewOperands,
     TooManyOperands,
+    /// Ours: a comma after the operand of a `return`, `throw`, or `yield`,
+    /// which would make the rest of the list part of that operand. The
+    /// jump ends before the comma instead, as if in parentheses, and the
+    /// span is the comma's.
+    JumpBeforeComma,
+    /// Ours: a reserved word with nothing to operate on, as `try;`, or
+    /// `catch` where an operand goes, which stays a leaf so the rest
+    /// parses.
+    MissingOperand,
 }
 
-/// An operator with the wrong number of operands.
+/// An operator with the wrong number of operands, a comma after a jump's
+/// operand, or a reserved word missing its operand.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct ParseError {
     pub kind: ParseErrorKind,
@@ -128,8 +138,30 @@ impl ParseError {
             ParseErrorKind::TooManyOperands => {
                 format!("Operator {op:?} expects at most {bound} operands but got {got}")
             }
+            ParseErrorKind::JumpBeforeComma => jump_before_comma(op),
+            ParseErrorKind::MissingOperand => missing_operand(op),
         }
     }
+}
+
+/// What [`ParseErrorKind::MissingOperand`] says for a reserved word's
+/// operator: where its operand goes.
+pub fn missing_operand(op: Operator) -> String {
+    let text = op.info().text;
+    match op.op_type() {
+        OpType::Prefix => format!("Expected an operand after `{text}`"),
+        _ => format!("Expected an operand before `{text}`"),
+    }
+}
+
+/// What [`ParseErrorKind::JumpBeforeComma`] says for a jump.
+pub fn jump_before_comma(op: Operator) -> String {
+    let (word, verb) = match op {
+        Operator::Throw => ("throw", "throws"),
+        Operator::Yield => ("yield", "yields"),
+        _ => ("return", "returns"),
+    };
+    format!("Put this `{word}` in parentheses: a comma here would be part of what it {verb}")
 }
 
 /// Lexes and parses `source`.
@@ -142,6 +174,7 @@ pub fn parse(source: &str, kind: SourceKind) -> Parsed {
             children: Vec::new(),
             span: None,
             open: 0,
+            operand: false,
             tokens: 0,
             same_below: 0,
         }],
@@ -184,6 +217,10 @@ struct Element {
     span: Option<Span>,
     /// Open brackets among its tokens minus close brackets.
     open: i32,
+    /// A `return`, `throw`, or `yield` placed as the missing operand of an
+    /// operator whose precedence is higher ([`Parser::try_operand_jump`]):
+    /// what follows that it could take stays in it.
+    operand: bool,
     /// How many of its children are tokens, so a long list's commas
     /// needn't count them again each time.
     tokens: u32,
@@ -389,6 +426,7 @@ impl Parser {
             children: Vec::new(),
             span: Some(span),
             open: 0,
+            operand: false,
             tokens: 0,
             same_below: 0,
         });
@@ -430,6 +468,7 @@ impl Parser {
             children,
             span,
             open: 0,
+            operand: false,
             tokens: 0,
             same_below: 0,
         });
@@ -453,6 +492,7 @@ impl Parser {
     fn looks_the_same(&self, i: usize, j: usize) -> bool {
         let (a, b) = (&self.stack[i], &self.stack[j]);
         a.op == b.op
+            && a.operand == b.operand
             && a.children.len() == b.children.len()
             && self.element_needs_close(i) == self.element_needs_close(j)
             && self.is_mixin(a.op, &a.children) == self.is_mixin(b.op, &b.children)
@@ -481,8 +521,8 @@ impl Parser {
         self.tree.add_op(el.op, span, &children)
     }
 
-    fn check_arity(&mut self, el: &Element) {
-        // Operands are runs of nodes between tokens.
+    /// How many operands an element has: runs of nodes between tokens.
+    fn arity(&self, el: &Element) -> u32 {
         let mut arity = 0;
         let mut after_token = true;
         for &child in &el.children {
@@ -493,8 +533,22 @@ impl Parser {
                 after_token = false;
             }
         }
+        arity
+    }
+
+    fn check_arity(&mut self, el: &Element) {
+        let arity = self.arity(el);
         let info = el.op.info();
-        let (kind, bound) = if arity < info.min_arity {
+        // A reserved word with nothing to operate on, where `()`, which
+        // lifts to nothing, is nothing too: `try()` is no call.
+        let empty = |&c: &NodeId| {
+            self.is_token(c)
+                || (self.tree.op(c) == Some(Operator::ParenGroup)
+                    && self.tree.children(c).iter().all(|&g| self.is_token(g)))
+        };
+        let (kind, bound) = if info.reserved && el.children.iter().all(empty) {
+            (ParseErrorKind::MissingOperand, info.min_arity)
+        } else if arity < info.min_arity {
             (ParseErrorKind::TooFewOperands, info.min_arity)
         } else if arity > info.max_arity {
             (ParseErrorKind::TooManyOperands, info.max_arity)
@@ -580,6 +634,12 @@ impl Parser {
         }
 
         let mut may_infix = token.may_infix;
+        // Where an operand is missing, as in `x - catch`, a reserved word
+        // isn't an infix whose left would lack it, but a name in error.
+        if may_infix && infixes.iter().any(|op| op.info().reserved) {
+            let top = self.stack.len() - 1;
+            may_infix = self.stack[top].op.closer() || !self.needs_operand(top);
+        }
         if may_infix && !prefixes.is_empty() {
             // Prefer a prefix operator that would complete the top, so in
             // `x - -y` the second `-` is a negation.
@@ -608,6 +668,24 @@ impl Parser {
             && self.try_prefix(i, std::iter::once(Operator::QuotedGroup), bracket)
         {
             return;
+        }
+        // A reserved word is never a name, so where none of its operators
+        // fits, it's one missing its operand, though a leaf so the rest
+        // parses. After a dot, it's a member's name, as any word is.
+        if token.may_prefix || token.may_infix {
+            let reserved = (prefixes.iter().chain(infixes.iter())).find(|op| op.info().reserved);
+            if let Some(op) = reserved {
+                self.errors.push(ParseError {
+                    kind: ParseErrorKind::MissingOperand,
+                    op,
+                    bound: 0,
+                    operands: 0,
+                    span: Span {
+                        start: token.start,
+                        end: token.end,
+                    },
+                });
+            }
         }
         self.place_leaf(i, bracket);
     }
@@ -688,11 +766,33 @@ impl Parser {
             let mut right = None;
             let outer = self.candidate(op, None);
             let inner = self.candidate(op, Some(i));
+            // The outermost jump that would take the comma, and whether
+            // it has an operand, which would hold it.
+            let mut jump: Option<(usize, Operator, bool)> = None;
             for j in (0..self.stack.len()).rev() {
                 if self.stack[j].op == op {
                     // Continue the same separator.
                     self.commit_to(j + 1);
+                    self.report_jump_before(jump, i);
                     return true;
+                }
+                let jump_op = self.stack[j].op;
+                if op == Operator::Comma
+                    && matches!(
+                        jump_op,
+                        Operator::Return | Operator::Throw | Operator::Yield
+                    )
+                {
+                    // Not within it: `(...,...)` is reserved for tuples, so
+                    // `return a, b` is an error, and the comma follows the
+                    // jump instead, or what it's an operand of. A bare one,
+                    // as in `f(return, 1)`, is whole, as `break` is, so
+                    // the comma follows it with no error. Its operand is
+                    // above it, or last on the top.
+                    let operand = j + 1 < self.stack.len() || !self.needs_operand(j);
+                    jump = Some((j, jump_op, operand));
+                    (left, right) = (None, None);
+                    continue;
                 }
                 let el = self.at(j);
                 let parent = self.at_opt(j.checked_sub(1));
@@ -701,6 +801,10 @@ impl Parser {
                     right = Some(j);
                 }
                 if el.open {
+                    break;
+                }
+                // What a `return` that's an operand could take stays in it.
+                if self.stack[j].operand && can_nest(bracket, parent, el, inner) {
                     break;
                 }
                 // Or el as its left operand.
@@ -713,10 +817,12 @@ impl Parser {
                     }
                 }
             }
-            if let Some(left) = left {
+            // Past a jump, it's the left operand if nothing holding it can be.
+            if let Some(left) = left.or(jump.map(|(j, _, _)| j)) {
                 self.commit_to(left + 1);
                 let adopt = self.adoptable(op);
                 self.swap_top_into_new(op, adopt);
+                self.report_jump_before(jump, i);
                 return true;
             } else if let Some(right) = right {
                 self.commit_to(right + 1);
@@ -725,6 +831,24 @@ impl Parser {
             }
         }
         false
+    }
+
+    /// For a comma, token `i`, kept out of a jump with an operand: `jump`
+    /// with its place on the stack before the comma and whether it has
+    /// one (a bare jump's comma is no error).
+    fn report_jump_before(&mut self, jump: Option<(usize, Operator, bool)>, i: u32) {
+        let Some((_, op, true)) = jump else { return };
+        let token = self.token(i);
+        self.errors.push(ParseError {
+            kind: ParseErrorKind::JumpBeforeComma,
+            op,
+            bound: 0,
+            operands: 0,
+            span: Span {
+                start: token.start,
+                end: token.end,
+            },
+        });
     }
 
     /// How many of the operands just before the top a new separator `op`
@@ -798,6 +922,10 @@ impl Parser {
                 {
                     left = Some(low);
                 }
+                // What a `return` that's an operand could take stays in it.
+                if self.stack[j].operand && can_nest(bracket, Some(parent), el, candidate) {
+                    break;
+                }
                 j = low - 1;
             }
             if let Some(left) = left {
@@ -817,6 +945,9 @@ impl Parser {
         bracket: Option<Shape>,
     ) -> bool {
         for op in ops {
+            if self.try_operand_jump(i, op, bracket) {
+                return true;
+            }
             let candidate = self.candidate(op, Some(i));
             for j in (0..self.stack.len()).rev() {
                 let el = self.at(j);
@@ -833,6 +964,40 @@ impl Parser {
             }
         }
         false
+    }
+
+    /// `return`, `throw`, or `yield` where the top lacks an operand it
+    /// needs and can't take one of theirs by precedence, as in `x ?? return
+    /// null`, `f() orelse return`, `!throw e`, or `f(a, return b)`: that
+    /// operand, where Kotlin reports too few operands. Its own operand is
+    /// what it takes anywhere else: what follows to the end of the
+    /// statement or bracket, commas included, so `x ?? return a ?? b`
+    /// returns `a ?? b` ([`Element::operand`]).
+    fn try_operand_jump(&mut self, i: u32, op: Operator, bracket: Option<Shape>) -> bool {
+        if !matches!(op, Operator::Return | Operator::Throw | Operator::Yield) {
+            return false;
+        }
+        let top = self.stack.len() - 1;
+        let el = &self.stack[top];
+        let info = el.op.info();
+        let lacks = match info.op_type {
+            OpType::Infix | OpType::Prefix => {
+                !info.closer && self.needs_operand(top) && self.arity(el) < info.min_arity
+            }
+            // A trailing comma is fine, so only where something follows.
+            OpType::Separator => {
+                el.op == Operator::Comma && el.children.last().is_some_and(|&c| self.is_token(c))
+            }
+            OpType::Postfix | OpType::Nullary => false,
+        };
+        let parent = self.at(top);
+        let grand = self.at_opt(top.checked_sub(1));
+        if !lacks || can_nest(bracket, grand, parent, self.candidate(op, Some(i))) {
+            return false;
+        }
+        self.push(op, i);
+        self.stack.last_mut().unwrap().operand = true;
+        true
     }
 
     /// A value token, which starts or continues a leaf.
@@ -1168,6 +1333,14 @@ fn can_nest(bracket: Option<Shape>, grand: Option<Shape>, parent: Shape, child: 
     // `new`, so `new a.b(c)` means `new (a.b)(c)`.
     if matches!(p, O::Angle | O::Dot) && c == O::New && parent.count == 0 && child.count != 0 {
         return false;
+    }
+    // A joined call, as `if (c) { a() } else { b() }`, is one call, so
+    // `try` covers all of it. (Kotlin's other prefixes, as `-` and
+    // `await`, stop before `else`.)
+    match (p, c) {
+        (O::Try, O::CallJoin) => return true,
+        (O::CallJoin, O::Try) => return false,
+        _ => {}
     }
     let (pp, cp) = (p.info().precedence, c.info().precedence);
     pp < cp

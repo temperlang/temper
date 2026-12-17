@@ -56,11 +56,12 @@ Language and frontend:
   literals and target typing"). Function literals' parameters and
   results are typed from the type wanted as Kotlin types them, with
   trailing blocks placed while typing ([typing.md](typing.md),
-  "Function literals and target typing"); a literal's result should
-  also bind a generic callee's type parameter, which Kotlin binds to its
-  bound, so `ls.map { x => x * 2 }` is a `List<AnyValue>` there.
-  Tempest binds it by the literal's body's result (2026-12-03), a
-  `List<Int32>`. Object literals take their
+  "Function literals and target typing"); a literal's result also binds
+  a generic callee's type parameter, which Kotlin binds to its bound, so
+  `ls.map { x => x * 2 }` is a `List<Int32>`, where Kotlin's is a
+  `List<AnyValue>` (2026-11-24; typing.md, "Function literals' results
+  from their bodies"), and a literal that may fail makes the call fail,
+  where Kotlin reports it in the literal. Object literals take their
   class from the type wanted (2026-10-29; [typing.md](typing.md),
   "Object literals and target typing"): `let a: A = { x: 1 }` makes an
   `A` where Kotlin says "Multiple types have matching constructors: A,
@@ -78,7 +79,8 @@ Language and frontend:
   also guesses a class from the names, as "Multiple types have matching
   constructors".
   Test: settle/types.cases, "list literals typed from the type wanted",
-  "function literals typed from the type wanted", "object literals
+  "function literals typed from the type wanted", "function literals'
+  results and errors inferred from their bodies", "object literals
   take their class from the type wanted", and "object literals say
   which property the class wanted lacks, and guess no class for an
   undeclared type".
@@ -274,8 +276,8 @@ Language and frontend:
   (rustc's E0063), while its other backends read the unset field.
   Test: settle/fields-first.cases, every case.
 - **Null and `is` narrowing from control flow,** through `&&`, `||`,
-  `!`, `while`, and after an early `return`, `break`, `continue` or
-  `bubble()`; Kotlin narrows only the branches of an `if` on one check.
+  `!`, `while`, and after an early `return`, `break`, `continue`, or
+  `throw`; Kotlin narrows only the branches of an `if` on one check.
   Done for names that aren't `var` ([typing.md](typing.md), "Null-check
   and `is` narrowing: the rules"). Also, `d is I` for a `d` already an
   `I` keeps its more precise type, where Kotlin narrows it to `I`.
@@ -287,8 +289,13 @@ Language and frontend:
   (Int32, _?: Int32): Int32", where the name's is `fn (Int32, Int32):
   Int32`). Done ([milestone-4.md](history/milestone-4.md), first slice, and
   "Function types compared part by part").
+  Kotlin checks a name it folds to null as `null` itself: `let s:
+  String? = null; let m: String = s` is "Expected subtype of String, but
+  got String?", where tempest says "Cannot assign to String from
+  String?", as for a parameter `s`.
   Test: settle/types.cases, "null where a type isn't nullable" and
-  "function types compared part by part".
+  "function types compared part by part"; settle/flow.cases, "nullable
+  locals stay nullable until narrowed" (`d3`, `d5`).
 - **A function literal's result reported at the result,** "Expected
   subtype of Int32, but got String" for `{ x => let y = x; "a" }` where
   a `fn (Int32): Int32` is wanted at the `"a"`, where Kotlin's position
@@ -374,13 +381,13 @@ Language and frontend:
   `ﬁx` is. Done 2026-12-07 ("Lexer and parser", below, "NFKC").
   Test: temper-syntax/tests/edge-cases.cases, "words not in NFKC are
   errors, Latin-1 ones too".
-- **Types that may bubble written as in Temper's syntax,** `Int32
-  throws Bubble`, in every message. Kotlin writes its internal types,
+- **Types that may fail written as in Temper's syntax,** `Int32
+  throws Oops`, in every message. Kotlin writes its internal types,
   `Result<Int32, Bubble>` in operators' and overrides' signatures and
   `fn (Int32): (Int32 | Bubble)` in function types, though Temper has no
   `Result` type or `|` in its syntax. Done ([typing.md](typing.md),
   "Checking semantics and messages").
-  Test: settle/types.cases, "types that may bubble are written as Temper
+  Test: settle/types.cases, "types that may fail are written as Temper
   writes them".
 - **`x is T?` passes null in type checks too.** Kotlin's interpreter
   and generated code already make `null is T?` true and let `null as
@@ -404,10 +411,103 @@ Language and frontend:
   the types. Done ([typing.md](typing.md), "Run-time type checks").
   Test: settle/class-types.cases, "is and as checks of type parameters'
   values and generic types".
-- **Float64 division by a nonzero constant** (`x / 2.0`) can't fail, so
-  it needn't count as bubbling, as `Int` division by one doesn't. Tempest
-  matches Kotlin for now ([milestone-4.md](history/milestone-4.md), builtins'
-  signatures).
+- **Division by zero and failed casts panic** (2026-11-25, a first step
+  toward replacing `Bubble`, which is Kotlin's): integer `/` and `%` by
+  zero and an `as` that fails panic instead of bubbling, so no `orelse`
+  handles them and no function needs `throws Bubble` for them; `Float64`
+  `/` and `%` give IEEE 754's results (Kotlin's docs say they bubble,
+  but five of its backends gave Inf/NaN). Kotlin-era code that handled
+  them (`x as T orelse y`, `a / b orelse 0`) now panics; check with `is`
+  or a zero test. Kotlin's constant-divisor variants (`divSafe`) stay as
+  a speed choice only. Test: settle/run.cases, "integer division by zero
+  panics; Float64's gives IEEE 754's results"; testkit
+  test-assert-panics, "passes when division by zero or a cast panics".
+- **Core's and std's failing APIs throw declared errors, not
+  `Bubble`** (2026-11-25, stage 2 of replacing `Bubble`): conversions
+  (`String.toInt32/toInt64/toFloat64`, `Float64.toInt32/toInt64`,
+  `Int64.toInt32/toFloat64`) throw core's `ParseError`;
+  `Mapped.get` (`m[k]`) and `MapBuilder.remove` throw `MissingKey`;
+  code points that aren't Unicode scalar values
+  (`String.fromCodePoint(s)`, `StringBuilder.appendCodePoint`) throw
+  `InvalidCodePoint`; all three under core's sealed `CoreError`, with
+  no fields (2026-11-28): messages say what's wrong without the input,
+  as `invalid Int32` (Kotlin's said the input). A radix outside 2 through 36 throws `ParseError` on every
+  backend (Kotlin's JS read 0 as 10). `getOr(k, null)` is a
+  `V?` (the join of the values' type and the fallback's; Kotlin rejects
+  the `null`). std: `new Date(y, m, d)` throws `InvalidDate` and
+  `Date.fromIsoString` `InvalidIsoDate` (std temporal's `TemporalError`);
+  json's `parseJson` throws `JsonSyntaxError`, adapters and `@json`
+  `JsonShapeError` (std json's `JsonError`), as does `toJsonString` on a
+  partial value (`JsonSyntaxError`). std's errors don't repeat the
+  input either (2026-11-30): `InvalidDate` and `InvalidIsoDate` have no
+  fields, and a syntax error says `Expected JSON value`, where Kotlin's
+  added ``but got `,2]` ``. `orelse` handles these as it did bubbles, but a
+  function that passes one on declares it (`throws ParseError`), where
+  Kotlin's said `throws Bubble`. Test: settle/run.cases, "conversions
+  throw ParseError, …", "a missing key throws MissingKey, …", "invalid
+  code points throw InvalidCodePoint"; settle/errors.cases, "core's
+  error types: …"; testkit programs/panics.temper.md; funtests
+  types/string/read (bad radix too), types/string/build, types/map.
+- **std regex's `find` gives `Match?`, and tests may throw any error**
+  (2026-11-26, stage 3 of replacing `Bubble`): `find` gives `null` where
+  Kotlin's bubbled. A test's function is `Void throws Error` (Kotlin's
+  `throws Bubble`), so a declared error in a test needs no handler and
+  fails it with its message; `assertPanics`'s block can't throw (since
+  2026-11-30; it was `throws Error`, "but it threw", Kotlin's "but it
+  bubbled"). Only the compiler (a test's result) and std may write
+  `throws Error`. Test: settle-std regex.cases and
+  testing.cases; library_tests `tests_may_throw_any_error`; testkit
+  test-assert-panics; funtests regex/match, regex/code-sets.
+- **`await` of a broken promise throws core's `BrokenPromise`**
+  (2026-11-26), a fieldless `CoreError`, where Kotlin's bubbles; host
+  errors that break a promise (std `net`'s, host code's own) give it
+  too. Each `await` throws a new one, whose cause is what broke the
+  promise: the one `breakPromise` made, or the host's error
+  (2026-11-30). An `async`
+  block handles it where it awaits, and a generator handles it or
+  declares it; a `catch` around an `await` works on every backend, state
+  machines (Rust, C++, Java) too. Test:
+  settle/run.cases, "broken promises throw BrokenPromise, …",
+  "BrokenPromise is a CoreError …", "an await that nothing handles";
+  funtests control-flow/async, types/netresponse-not-found.
+- **Generators throw errors, not bubbles** (2026-11-26): a generator
+  body may declare `throws E`, any error type, and its factory makes a
+  `Generator<Y>`, whose `next()` throws `Error` (Kotlin's `throws
+  Bubble`, any declared type standing for `Bubble`); a body that
+  declares nothing makes a `SafeGenerator<Y>` (Kotlin's too), whose
+  `next()` throws `Error` as Kotlin's bubbles, while `nextSafe()` can't
+  fail; a throwing body's factory doesn't fit a `SafeGenerator` place.
+  A generator body may declare `throws Error`, which user code can't
+  elsewhere, to pass any error on, as Kotlin's bodies pass bubbles.
+  `next()` wraps only what the body declares in a `BrokenGenerator`; a
+  host's exception passes as it is (2026-11-30; testkit
+  host-exceptions).
+  Every backend translates them. Test: settle/errors.cases, "a
+  generator may throw any error, …" and "a generator that may throw is
+  no SafeGenerator, …"; testkit spec error-generators on every
+  backend.
+- **`Bubble` and `bubble()` are gone** (2026-11-27, stage 4 of replacing
+  `Bubble`): one error mechanism, declared errors. Kotlin Temper 0.6
+  code's `bubble()` and `throws Bubble` are undeclared names, each
+  reported as "Bubble has not been declared; Bubble is gone: declare an
+  error type and throw it (sealed interface MyError extends Error {};
+  throws MyError; throw new MyError()), return null, or panic() for a
+  bug" (or "bubble has …"), and nothing else is reported for that
+  function's errors. No never-mix rules remain, and a call that may
+  fail where it can't is reported wherever it is (no folding of calls
+  of constants first, as Kotlin's). `orelse` and `catch` stay. Each
+  backend has one error mechanism: Python `except` of error classes,
+  JS `instanceof`, Lua `temper.catch`, Java and C# a `catch` of the
+  error's class, Rust `temper_core::Error` as `Arc<dyn Failure>`, C++
+  `Expected` alone. Test: settle/errors.cases, "Bubble and bubble()
+  are gone, with a message on how to migrate".
+- **Code with errors panics where it runs** (2026-11-27), in the
+  interpreter (`Panicked: …`) and on every backend, so `orelse` doesn't
+  catch it, where Kotlin's backends each did their own thing (below,
+  "Code with errors"); the interpreter's own errors (a value of the
+  wrong kind) panic too. Test: settle/names.cases, "an error panics where
+  it runs, which orelse doesn't catch"; settle/types.cases, "a member
+  that isn't there is an error that panics where it runs".
 - **An `internal` visibility** (module or library) between `public` and
   `private`, so module functions can use a class's hidden parts. Design it
   from what JS can express (only public and `#private`). Not planned yet.
@@ -630,25 +730,53 @@ so Python and Lua skip 32-bit wrapping helpers ([typing.md](typing.md),
   when run"; settle/classes.cases, "private members aren't usable
   outside their class"; settle/types.cases, "Void expressions as
   values".
-- **Type checks depend on constant folding:** `take(maybe(1))` is
-  accepted, `take(maybe(y))` isn't. Tempest matches, reporting no more
-  than Kotlin (`may_fold`; [milestone-4.md](history/milestone-4.md), flow facts).
+- **Nullable until narrowed:** typing uses types, never values, so
+  evaluation never changes typing. Kotlin folds names and calls of
+  constants while compiling and checks their values, so it accepts
+  `take(c)` for `let c: String? = "q"`, `n + 1` for `let n: Int? = 2`,
+  `s.isEmpty` for `let s: String? = "q"`, and `take(maybe(1))` where
+  `maybe(1)` gives `"a"` (rejecting it where it gives null). Tempest
+  reports each as it does a parameter of that type, until a null check,
+  `??`, or early exit narrows it ([typing.md](typing.md), "Nullable
+  until narrowed"). Before 2026-11-19 it accepted what Kotlin might
+  fold, so values folded to null passed, then failed in translation or
+  at run time. A parameter with a default takes any nullable value whose
+  non-null type fits, since null selects the default on every backend:
+  Kotlin takes `g(noInline())` (funtest `functions/defaulting`), which it
+  might fold, but rejects `fallback(a)` for a parameter `a: String?`,
+  which tempest accepts. The same goes for `is` and `as` checks and type
+  arguments, since 2026-11-19: Kotlin judges `s is Int` for `let s:
+  AnyValue = "a"` by the `String` it folds `s` to ("Runtime type check
+  from String to Int32 can never succeed"), calls `n as Int` for `let n:
+  Int? = 1` unnecessary, and passes `let s: String = id<Int>("a")`, a
+  call of constants it folds to `"a"`; tempest judges the `AnyValue`
+  (`@mayDowncastTo(false)`), says nothing of the cast (a failed `as`
+  panics), and reports the argument and the assignment, as for non-constant values.
+  Test: settle/flow.cases, "a nullable constant stays nullable until
+  narrowed", "nullable locals stay nullable until narrowed" (`i3`, `i4`,
+  `k6` to `k10`), and "nullable values where a non-null one is wanted"
+  (`b7`); settle/types.cases, "a member of a nullable value is an error
+  that panics where it runs" (`r11`) and "generic calls solved per call"
+  (`c4`, `d4`); settle/class-types.cases, "is and as checks" (`g1` to
+  `g6`).
 - **A nullable function folded to null,** `let g: Predicate<Int> = h`
   for `let h: Predicate<Int>? = null`, is reported with internal
   names: "Expected subtype of Fn__1006<Int32, Boolean>, but got
-  Fn__1006<Int32, Boolean>?". Tempest doesn't report it yet, as for any
-  nullable name Kotlin might fold ([milestone-4.md](history/milestone-4.md),
-  "Function types compared part by part").
+  Fn__1006<Int32, Boolean>?". Tempest reports it with the types as
+  written, "Cannot assign to fn (Int32): Boolean from (fn (Int32):
+  Boolean)?", as for a parameter of that type.
+  Test: settle/flow.cases, "nullable locals stay nullable until
+  narrowed" (`n1`).
 - **Builtins' errors:** `1 < 1.0` names `<=>`'s signature, `(Int32,
   Int32) -> Int32`; `console.log()` says "Expected 2", counting `this`;
   "Cannot bubble …" for `x as T` has an empty position; and a `fn` with
   no return type is checked for `1 / d` but not `bubble()`. Tempest
-  copies the first, says "Expected 1", reports `x as T` at the check,
-  once (below), and doesn't report the last yet. Naming `<`'s own signature rather than `<=>`'s is arguable, for
+  copies the first and says "Expected 1"; the rest are moot, as a
+  failed `as` and `1 / d` panic and `bubble()` is gone. Naming `<`'s own signature rather than `<=>`'s is arguable, for
   review.
   Test: settle/builtins.cases, "operators pick a variant by their
   arguments, in order" and "builtins with one signature";
-  settle/class-types.cases, "as may bubble".
+  settle/class-types.cases, "as checks, which panic where they fail".
 - **Classes' errors:** messages name classes by internal names, as
   `C__0` in "Cannot assign to String from C__0" and "No callee matches
   inputs [T__10] among [(A__6) -> Int32, …]", and a method call's arity
@@ -679,10 +807,10 @@ so Python and Lua skip 32-bit wrapping helpers ([typing.md](typing.md),
 - **`as` checks' bubbling** is reported at odd positions: at an empty
   position at `x` for `x as Int` with `x: Int?`, at both that and the
   check for `i as D` with `i: I?`, and only at the check for `i as D`
-  with `i: I`; also for an unnecessary `x as AnyValue`. Tempest reports
-  a check that may fail once, at the check, and an unnecessary one not
-  at all ([typing.md](typing.md), "What may bubble").
-  Test: settle/class-types.cases, "as may bubble".
+  with `i: I`; also for an unnecessary `x as AnyValue`. In tempest a
+  failed `as` panics, so there's nothing to report.
+  Test: settle/class-types.cases, "as checks, which panic where they
+  fail".
 - **A user's `@connected` type:** since #633, user code may connect a
   concrete class (bare `@connected`, or with a list of backends), but
   not an interface ("At this time, users can connect only classes or
@@ -699,7 +827,9 @@ so Python and Lua skip 32-bit wrapping helpers ([typing.md](typing.md),
   `Mapped`, `SafeGenerator`, and `Console` too, which Kotlin's core
   didn't, as std does `Queue` and `BitVector` (temper-driver's
   `host_types` test, which checks std's types the backends name too).
-  Tempest doesn't report a user connecting an interface yet. Since Kotlin's #642 (connected fallback types), a
+  Core's error types aren't `@connected`: each is a class of the
+  runtime's own, so `is` tells them apart. Tempest doesn't report a user
+  connecting an interface yet. Since Kotlin's #642 (connected fallback types), a
   connected class may have a complete Temper implementation, a body for
   every method, which the interpreter, backends not in its
   `@connected([...])` list, and `--no-connected` use. Tempest matches
@@ -766,18 +896,18 @@ so Python and Lua skip 32-bit wrapping helpers ([typing.md](typing.md),
 - **Bubbling in operators' arguments** depends on how they fit: Kotlin
   doesn't report a call that may bubble in an argument that doesn't fit
   the operator's signature (`1 == mk(n)`), unless the first argument
-  fits no variant (`k == mk(n)`, `"a" - mi(n)`). Harmless, since the
-  misfit is reported, but odd; tempest matches ([typing.md](typing.md),
-  "What may bubble").
+  fits no variant (`k == mk(n)`, `"a" - mi(n)`). Tempest, whose errors
+  are declared, reports a call that may fail either way.
+  Test: settle/builtins.cases, "what may fail in operators' arguments".
 - **Bubbling calls of constants:** Kotlin folds a call of a function
   that `throws Bubble` when its arguments are constants, as `g(1)`,
   and reports "Cannot bubble …" only if the folded call bubbles; one
-  that doesn't becomes its value. Tempest doesn't fold such calls yet,
-  so it reports neither, and translation stops at the call ("may
-  bubble, but … can't"). A constructor's call, as `new Date(2020, 1,
-  1)`, Kotlin never folds, and both report it.
-  Test: settle/builtins.cases, "what may bubble where it can" (`a9`),
-  and "what may bubble: constructors that say so".
+  that doesn't becomes its value. Tempest reports a call that may fail
+  where it can't wherever it is (since 2026-11-27, when Bubble went),
+  even in a branch a constant condition rules out (2026-12-02).
+  Test: settle/builtins.cases, "what may fail where it can't" and
+  "what may fail: constructors that say so"; settle/errors.cases, "a
+  branch a constant condition rules out still has its errors checked".
 - **Overrides with the wrong signature** ("Type B has method f with
   signature …, but it should be …"), like Kotlin's other
   `TypeDeclChecker` errors, are reported only while generating code,
@@ -854,7 +984,7 @@ so Python and Lua skip 32-bit wrapping helpers ([typing.md](typing.md),
 - **`m is MapBuilder`** for `m: Map<Int32, String>`, a check that can
   never succeed, is "Could not infer type actuals for (AnyValue?, Type)
   -> Boolean given [Map<Int32, String>, Type] in context unknown", a
-  solver's failure, and fails to translate. Tempest says "Runtime type
+  solver's error, and fails to translate. Tempest says "Runtime type
   check from Map<Int32, String> to MapBuilder can never succeed", at the
   same span.
   Test: settle/run.cases, "Map, MapBuilder and Pair".
@@ -863,10 +993,9 @@ so Python and Lua skip 32-bit wrapping helpers ([typing.md](typing.md),
   `c: Counter?` "No member n in AnyValue" (or "No type for subject of
   .n"). Tempest names the value's type, "No member n in Counter?", at
   the same span (the member, not the call), once per chain, and the
-  access fails where it runs. Like Kotlin, it doesn't report a value
-  Kotlin might work out while compiling, as `s.isEmpty` for `let s:
-  String? = "q"`, but tempest's guess is looser (`let c: Counter? = new
-  Counter(1); c.n` is accepted, where Kotlin rejects it). Tempest's null
+  access fails where it runs. Kotlin doesn't report a value it works
+  out while compiling, as `s.isEmpty` for `let s: String? = "q"`;
+  tempest does ("Nullable until narrowed"). Tempest's null
   checks narrow more ("Flow facts"), so `if (c == null) { return 0 };
   c.n` is accepted. `a?.m` holds a `var` `a` in a temporary, as Kotlin
   does, so `g?.next()` for `var g: G?` is accepted.
@@ -1075,9 +1204,23 @@ so Python and Lua skip 32-bit wrapping helpers ([typing.md](typing.md),
   Test: settle/types.cases, "Never<T> stands for its T" and "Never<T>
   results in overrides, and Never alone"; settle/flow.cases, "calls that
   never return end their paths, as panic() does"; temper-tmpl's
-  tests/nevers.rs; the funtest control-flow/bubble ("Helpers that never
+  tests/nevers.rs; the funtest control-flow/errors ("Helpers that never
   return") and programs/classes ("Methods that never return"), on every
   backend.
+- **An `await` that may fail where it can't** (2026-11-18), as in an
+  `async` block without `orelse`, is "Cannot bubble from a function
+  without Bubble in its return type" at the `await` in both (tempest's
+  says "Cannot throw BrokenPromise …" since 2026-11-26), and so is
+  `bubble()` or any other call that may bubble in a generator that
+  doesn't say `throws Bubble`. Kotlin then runs the code as written (JS:
+  an unhandled rejection; Python: `RuntimeError`); tempest's `await`
+  panics with the message where it's reached, on the interpreter and
+  every backend, as other code that may fail where it can't does, even
+  when the promise is kept. Tempest also checks named generator
+  functions, which Kotlin lacks.
+  Test: settle/run.cases, "an await that nothing handles" and "an
+  await that something handles"; to_tmpl.rs,
+  `unhandled_awaits_fail_where_reached`.
 
 ### Interpreter, core and std
 
@@ -1163,16 +1306,14 @@ so Python and Lua skip 32-bit wrapping helpers ([typing.md](typing.md),
   subject of .isEmpty", "Expected value of type Boolean not Empty?"); analysis.rs,
   hover_on_null_shows_its_place and hover_on_null_never_shows_never.
 
-- **`Bubble` isn't an `AnyValue`, and `Never<T>` has no values**, as
-  core's docs say (2026-11-19). Temper refuses `x is Bubble` and `x as
-  Bubble` ("Unrelated types cannot be targeted …") and a `Bubble` used
-  as an `AnyValue` ("Cannot assign to AnyValue from Bubble"), and
-  reports `x is Never<Int>` as "Runtime type check from AnyValue to
-  Never<Int32> can never succeed". Kotlin's run-time check rules
-  (`TypeFuns.kt`, `problems`) have no rule for either target, and skip
-  a `Never<T>` target's value type, so it likely takes both (not run
-  against Kotlin). `Bubble`, `Empty`, `GeneratorFn` and `Type` aren't
-  `MapKey`s, so they can't be map keys.
+- **`Never<T>` has no values**, as core's docs say (2026-11-19):
+  Temper reports `x is Never<Int>` as "Runtime type check from AnyValue
+  to Never<Int32> can never succeed". Kotlin's run-time check rules
+  (`TypeFuns.kt`, `problems`) have no rule for that target, and skip a
+  `Never<T>` target's value type, so it likely takes it (not run
+  against Kotlin). (Core's `Bubble`, which wasn't an `AnyValue` either,
+  is gone.) `Empty`, `GeneratorFn` and `Type` aren't `MapKey`s, so they
+  can't be map keys.
   Test: temper-frontend/tests/core_capabilities.rs.
 
 - **`temper-core` is core's name** (2026-11-19). Kotlin builds core
@@ -1222,7 +1363,7 @@ so Python and Lua skip 32-bit wrapping helpers ([typing.md](typing.md),
   still a `+` and surrounding whitespace, as Kotlin's interpreter does.
   Test: settle/run.cases, "strings and string indices, as Kotlin
   Temper's".
-- **`s[i]` past the end** fails with a bubble in the interpreter, which
+- **`s[i]` past the end** bubbles in Kotlin's interpreter, which
   its signature doesn't declare; the docs and runtimes panic, as tempest
   does.
   Test: settle/run.cases, "a string index past the end panics, as
@@ -1238,8 +1379,8 @@ so Python and Lua skip 32-bit wrapping helpers ([typing.md](typing.md),
   length are in the backend's own units (UTF-8 bytes on Rust, C++, Lua,
   and the interpreter; UTF-16 on JS, Java, and C#; code points on
   Python), so only an ASCII string's message is the same everywhere.
-  JS's and Lua's `orelse` still catches these panics, as it does
-  `panic()` (see "Nullables in the backends"). Python's `removeLast` is
+  No backend's `orelse` catches these panics, as for `panic()` (see
+  "Nullables in the backends"). Python's `removeLast` is
   a runtime call rather than `.pop()`, about 60 ns more, the price of a
   panic `orelse` can't catch. std's `Queue.removeFirst` when empty and
   `BitVector.set` at a negative index panic the same way, a bit vector
@@ -1249,8 +1390,9 @@ so Python and Lua skip 32-bit wrapping helpers ([typing.md](typing.md),
   types/queue-empty, and types/bit-vector, whose ```panic blocks give the
   whole message each backend's run must end in.
 - **`Int.toString(radix)`** fails outside 2 to 36, but core declares no
-  `throws Bubble`. Tempest fails the same way; decide with builtin
-  types' methods' signatures (history/milestone-4.md, slice 3).
+  `throws Bubble`. Tempest panics there (the interpreter, and the
+  runtimes' helpers), as core declares no error (since stage 4 of
+  replacing Bubble, 2026-11-27).
 - **Deep recursion overflows the JVM's stack** in the interpreter:
   `temper test -b interp` dies with a `StackOverflowError` between 150
   and 200 nested calls of `let down(n: Int): Int { … down(n + 1) + 0 }`
@@ -1262,7 +1404,7 @@ so Python and Lua skip 32-bit wrapping helpers ([typing.md](typing.md),
   recursion stops".
 - **A failing `async` block is silent** in the interpreter
   (`interpretAndWaitForAsyncTasksToSettle` checks the wrong result).
-  Tempest reports the first failure.
+  Tempest reports the first error.
   Test: settle/run.cases, "a failing async block doesn't stop the
   others".
 - **Builders changed by their own calls.** Kotlin's runtimes deadlock,
@@ -1497,6 +1639,50 @@ of these excused, until Kotlin Temper was replaced (dropped 2026-12-07).
   to `spanningPosition`, which takes an exclusive one, so its function
   spans all but the last of them (just the start of a lone block) and the
   call and name get odd spans from that.
+- **`return`, `throw`, and `yield` can be the operand an operator
+  lacks** (`jump-operand`, `tests/parse/edge-cases.cases`): `x ?? return
+  null`, `f() orelse return`, `a || return b`, and `f(a, return b)`
+  parse with the jump as that operand. Kotlin, whose precedence puts
+  them below everything but `;`, closes the operator first and reports
+  too few operands, so only inputs that are errors there differ. The
+  jump's own operand is what it takes anywhere: the rest of the
+  statement or bracket, but for a comma (`jump-comma`): `f(return a,
+  b)`, `return a, b`, and `[y ?? return 0, 1]` are errors in both, but
+  where Kotlin's jump takes the comma list and finds no argument in it,
+  ours ends before the comma, as if in parentheses, and reports the
+  comma (`JumpBeforeComma`), so the rest is still built. With
+  parentheses, as `x ?? (return null)`, both already agreed. `return`, `break`, and
+  `continue` as values type as `Never`, fitting any type; Kotlin has no
+  type for them, weaving them into its control flow before typing, which
+  comes to the same where it translates them.
+- **Declared errors' syntax** (`failures`, RFC 164, ours,
+  2026-11-24; `tests/parse/errors.cases`, `tests/ast/errors.cases`):
+  `try` is a prefix operator (just above `orelse`) and `catch` an infix
+  one (`orelse`'s neighbor, left-associative), so neither is a call
+  joining word any more: Kotlin's own cases `tryWithValue`,
+  `tryWithCatchAndFinally`, `colonsAroundTry`, and `minimalTryCatch`
+  parse differently, and `try`, `throw`, and `catch` can't be names
+  (`throw` couldn't in Kotlin either). `x catch (e) { … }` becomes
+  `catch(x, ^e, fn { … })` and `error case N(…)` `#errorCase \word ^N
+  …`, which Kotlin can't parse. The frontend types them (chunk 4,
+  `tests/settle/errors.cases`), with core's `Error` root, which
+  Kotlin's core lacks, and reports `throws X` for a non-failure `X`,
+  which Kotlin takes as `throws Bubble`; the interpreter runs them, and
+  every backend translates them.
+- **Error parameters** (RFC 164, ours, 2026-11-26; chunk 14,
+  `tests/settle/errors.cases`): a type parameter after `throws` is
+  bound by `Error` and solved per call, the join where arguments differ,
+  and core's `Listed.map`, `filter`, `reduce`, `reduceFrom`, `join`,
+  `sorted`, `List.forEach`, `String.forEach`, `ListBuilder.sort`, and
+  `Map`'s `forEach`, `toListWith`, and `toListBuilderWith` are
+  generic on their callbacks' errors, where Kotlin's take callbacks that can't fail (or
+  `throws Bubble` for all). So a callback of the wrong type to `filter`
+  is reported as a generic call's mismatched arguments ("Actual
+  arguments do not match signature: <E extends Error>…"), as `map`'s
+  already was. A handler whose body may fail with one, or a generator
+  body that may, is an error for now (2026-11-30, "Can't handle generic
+  error type E yet; …"; `errors.cases`, "a handler can't take an error
+  parameter yet"): hosts that erase it can't check it.
 - **Operands nested over 1000 deep are an error** (`NestedTooDeeply`),
   where Kotlin overflows its stack, already at about 300 nested calls or
   a 1000-term `a+a+...`.
@@ -1612,7 +1798,7 @@ Other differences we won't copy:
   partitions by it (below).
   Differences:
   - An initializer is a root only if it may do something: a list literal
-    of simple values, an operator that can't bubble, and core's pure
+    of simple values, an operator that can't panic, and core's pure
     calls (`getConsole()`) aren't. Kotlin's is a root unless it's a
     value, a name, or a function after constant folding, so its
     `console = getConsole()` always is, and its `console` is always the
@@ -1772,7 +1958,7 @@ Other differences we won't copy:
     states inside `<script>`, Kotlin's pass, by its code (not run),
     escapes the second branch's value for the first's context, with no
     diagnostic.
-  - A path that leaves the tagged string (`return`, `bubble()`,
+  - A path that leaves the tagged string (`return`, `throw`,
     `panic()`, or a jump to a loop around it) joins nothing, as
     Kotlin's paths don't reach the join; jumps inside it join at their
     targets, as branches do.
@@ -1958,7 +2144,7 @@ Other differences we won't copy:
     temper-frontend/tests/library_tests.rs, `runaway_tests_fail_alone`
     and `runaway_top_level_is_cut_short`.
   - **Panics exit with 101**, saying it's a bug in tempest, so a script
-    can tell one from a failure; Kotlin's internal errors print a stack
+    can tell one from an error; Kotlin's internal errors print a stack
     trace and fail as anything else does. The language server
     survives one, as an "internal error" diagnostic or error response.
     Test: temper-lsp/tests/lsp.rs, `panics_become_internal_errors`.
@@ -2013,8 +2199,8 @@ Other differences we won't copy:
     errors.cases, "an unclosed \" ends with its line (Kotlin's read on)".
   - **Defaults:** the work root around the current directory is loaded
     without `-w` (Kotlin loads only std then); no prompt when standard
-    input isn't a terminal (Kotlin's `--prompt hide`); a bare bubble
-    prints only `fail`, but other failures say why first.
+    input isn't a terminal (Kotlin's `--prompt hide`); an error says
+    why, where Kotlin's bare bubble prints only `fail`.
     Test: tempest/tests/repl.rs, `imports_from_the_work_root` and
     `prompts`.
   - **`help`, `describe`, and `translate`** stay Temper functions, as
@@ -2076,8 +2262,11 @@ Other differences we won't copy:
   node, of a value that doesn't fit its place (Kotlin keeps the ill-typed
   code, `a = "1"`, so its Rust, Java, C#, and C++ don't build
   `semantics/type-checked-locals`, its issue 58), and of a call of an
-  undeclared name. Every backend fails there as `bubble()` does, so an
-  `orelse` catches it; nothing after it in a block is translated.
+  undeclared name. Every backend panics there (since 2026-11-27; it
+  failed as `bubble()` did, which an `orelse` caught); nothing after it
+  in a block is translated. C++, C#, Java, and Rust stop at the first
+  one where a type error alone ran on before; the interpreter, JS, Lua,
+  and Python still run type-only errors as written.
   tempest also reports a body that can reach its end without a value
   where one is wanted, as Kotlin does ("Cannot assign to String from
   Void", at the closing brace), and fails there; Kotlin's Rust writes
@@ -2106,11 +2295,13 @@ Other differences we won't copy:
     a class's value or a builtin type whose members core's table has in
     full (`Boolean`, `Float64`, `Int`, `Int32`, `Int64`, `List`,
     `ListBuilder`, `Listed`, `Map`, `MapBuilder`, `Mapped`, and
-    `String`), or a type parameter's bounded by one ("No member frob in
-    M"), and not where an error is reported already (Kotlin reports only
-    the tie for a method inherited twice); not yet for an interface's
-    value. Test: settle/types.cases, "a member a type parameter's bound
-    doesn't have is an error". A nullable value's member is an error of its own ("A
+    `String`, and core's `Error` and its own error types, 2026-11-30, so
+    `e.key` of a `catch` binding of several libraries' errors is one), or
+    a type parameter's bounded by one ("No member frob in M"), and not
+    where an error is reported already (Kotlin reports only the tie for a
+    method inherited twice); not yet for an interface's value. Test:
+    settle/types.cases, "a member a type parameter's bound doesn't have
+    is an error". A nullable value's member is an error of its own ("A
     member of a nullable value").
   - **A condition with an error** is a `Boolean` `Error`.
   - **The interpreter** fails at an error reported at a value, name, or
@@ -2178,8 +2369,9 @@ Other differences we won't copy:
     which Kotlin's Lua calls but lacks (its issue 144); a block starts
     at once and runs to its first pause.
   - **C#:** `Async` is `global::TemperLang.Core.Async`, in Program.cs
-    too, as a library named `async` hides it; a `yield` yields
-    `default!`, where Kotlin's `null` warns.
+    too, as a library named `async` hides it. Generators are tmpl's
+    state machines, as Java's, where Kotlin's are iterators, which
+    can't `yield return` in a `try` with a `catch` (2026-12-01).
   - **Java:** a state machine's
     lasting locals are cells, as tempest's captured locals are, where
     Kotlin's share one class.
@@ -2187,7 +2379,7 @@ Other differences we won't copy:
     the queue (runtime [change 0005](../docs/internals/detail/06-backends.md#changes-from-kotlin-tempers-runtimes)), so `async-broken-early` and
     `await-in-loop` pass, which Kotlin's C++ fails (its note 520); and
     C++20 code can `co_await` a Temper promise.
-  - **State machines** (Rust, Java, C++) are tmpl's `if`/`else if`
+  - **State machines** (Rust, Java, C++, C#) are tmpl's `if`/`else if`
     chains, where Kotlin's are `switch`es; as Kotlin's, a step sets its
     state to `-1` before it runs, so a step that failed is done.
   - **Closures in a generator's loop** each get their own copy of a
@@ -2645,7 +2837,7 @@ copied Kotlin's:
   nor a rooted library's other modules';
   it now runs every `tests/*-test.lua` in turn, as Kotlin's does. A
   file that gives no results, as one whose module fails as it loads,
-  counts as one failure named by its file, as Python's unittest reports
+  counts as one error named by its file, as Python's unittest reports
   a module that won't import, and the other files' results still count
   (fixed 2026-11-10).
   Test: tempest/tests/cli.rs, `library_without_root_module_lua`.
@@ -2773,6 +2965,7 @@ copied Kotlin's:
   what it wrote, so no stale file survives (the bug above); and no `data` backend, so the default backends are
   Kotlin's but that one. A library's config is read for its `export let
   KEY = "VALUE";` lines only, where Kotlin runs it as Temper.
+  Test: tempest/tests/layout.rs.
 - **An imported `var` that its module writes later** (2026-10-30):
   Kotlin's backends disagree on what the importer reads, Python a copy
   made at import (as the interpreter's `let` gives), JS the current
@@ -2908,17 +3101,207 @@ copied Kotlin's:
     `bubble()`, so `let p(): Int throws Bubble { panic() }` and `let
     g(): Int { p() orelse 2 }` give 2, silently, where Temper's docs
     call a panic unrecoverable. Tempest's Python raises
-    `BaseException`, Java an `AssertionError`, C# `Environment.FailFast`,
+    `BaseException`, Java an `AssertionError`, C# `Core.Panic`,
     C++ the runtime's `panic()`, and Rust `panic!()`, none of which
-    `orelse` catches. Not yet in JS and Lua, which still match Kotlin's
-    (their runtimes' panic is their bubble), and whose `orelse` also
-    catches a list's or string's index out of bounds, which panics
-    everywhere else. To fix (to-do t607): Lua's `temper.pcall` rethrows
-    what isn't a bubble (`error(err, 0)`, after checking no runtime path
-    uses a raw `error()` as a bubble); JS throws a `Panic` subclass,
-    which `orelse`'s `catch` rethrows; and `programs/nullables` gains an
-    `orelse` around an index out of bounds.
-    Test: each backend's nullables golden (`checked`).
+    `orelse` catches. JS and Lua, whose `orelse` catches anything,
+    marked a bubble instead (2026-11-18; since 2026-11-27 their handlers
+    catch only declared errors, JS by `instanceof` and Lua by
+    `temper.catch`), and a JS panic is a plain `Error("panic")` (Lua's
+    `error("panic")`, a string). So a panic or a host error (a
+    `TypeError` in a callback, Lua's "attempt to index a nil value")
+    passes every `orelse`, as in the other backends. Builtins that
+    failed by a host error bubbled then (now each throws a declared
+    error or panics, as the 2026-11-25 entries above say): JS's
+    `Int64` `/` and `%` by zero (`divInt64` and `modInt64`, where
+    Kotlin's `clampInt64(a / b)` throws BigInt's `RangeError`), a code
+    point out of range or a surrogate (Kotlin's `RangeError`), a
+    `StringIndexOption` cast (Kotlin's `TypeError`), a regex that finds
+    nothing (Kotlin's `Error`), and an awaited promise rejected with anything
+    (Kotlin's throws the rejection's reason, `undefined` for
+    `breakPromise()`); Lua's integer `//` and `%` by zero (Lua's own
+    error, or `intold.lua`'s `assert`), its runtime's
+    `error("out of range")` and `error("bad parse")` in `Float64` and
+    `Int64` conversions, `String.toInt32` with a radix `tonumber`
+    rejects, `String.toInt32` of what isn't a number (Kotlin's compares
+    `nil` with a number), and `as` a class of `temper.null` or a
+    builtin's value (Kotlin's indexes its missing type tag). C++'s
+    `panic()` now flushes what was logged and prints `panic` before
+    `std::terminate`, where Kotlin's (and tempest's before) lost both. Kotlin's Lua translates `panic()` as
+    `temper.bubble()`, so even the type of what's raised can't tell.
+    Test: programs/panics.temper.md on every backend, and each
+    backend's nullables golden (`checked`).
+  - **Temper catches only what Temper declares** (2026-11-18): Kotlin's
+    Java `orelse` catches `RuntimeException` (its bubble is a plain
+    one), C#'s is a bare `catch` (its bubble a plain `Exception`), and
+    Python's `except Exception` (its bubble `RuntimeError()`), so a
+    host exception anywhere under an `orelse` (a callback's
+    `NullPointerException`, a `KeyError`, a list read past the end)
+    became its fallback. Tempest's handlers catch only what Temper
+    declares: from 2026-11-18 a bubble type of the runtime's own (Java
+    `temper.core.Bubble`, C# `TemperLang.Core.Bubble`, Python
+    `temper_core.Bubble`), and since 2026-11-27, with Bubble gone, only
+    the declared errors' classes. Everything declared to bubble then
+    raised it: `as` (Java `Core.cast(C.class, x)`,
+    `Core.requireNonNull(x)`, or `(C<A>) Core.check(C.class, x)`
+    where Kotlin's casts or calls `Objects.requireNonNull`; C#
+    `Core.Cast<T>(x)` where Kotlin's casts), and builtins whose host
+    calls failed with host errors: number parses (Java
+    `NumberFormatException`, C# `FormatException` and
+    `OverflowException`, Python `ValueError`), conversions out of
+    range (C#'s and Python's `OverflowError`s), code points out of
+    range (all three), a missing key in `Mapped.get` and
+    `MapBuilder.remove` (C# `KeyNotFoundException`, Python
+    `KeyError`), `Date`'s constructor and `fromIsoString` (Java
+    `DateTimeException`, C# `ArgumentOutOfRangeException` and
+    `FormatException`, Python `ValueError`; and JS and C++, which
+    rolled invalid dates over, gave an invalid `Date`, or kept the
+    fields as given), string index
+    casts, a regex that finds nothing (a plain `RuntimeException`,
+    `Exception`, or `RuntimeError`), Python's `Int` and `Float64`
+    division by zero (`ZeroDivisionError`, where `Float64` division by
+    a nonzero literal stays `/`), and an awaited promise broken by
+    anything (Java's `ExecutionException` wrapped in a
+    `RuntimeException`, C#'s and Python's the breaker's own). A builtin
+    not declared to fail passes its host error through every
+    `orelse`, as a panic (and index errors are panics, below). Java's regex `replace` no longer
+    swallows a format callback's exceptions, and Python's
+    `mapDropping` dropped only elements whose callback bubbled. Host code
+    fails by raising a declared error's class; anything else passes.
+    A top-level `panic()` that ends a Java module's static initializer
+    calls `Core.throwAssertionError`, which javac takes, where a `throw`
+    there fails to compile ("initializer must be able to complete
+    normally").
+    Test: programs/panics.temper.md and programs/host-errors.temper.md
+    (a regex `replace` callback's panic too) on every backend, and each
+    backend's host interop, which catches `async-turns`'s `halve` as the
+    type api-compat.md promises; no Temper API reaches Python's
+    `list_map_dropping`, a Kotlin runtime leftover, so nothing tests it.
+  - **Index errors panic everywhere, as core's docs say** (2026-11-18):
+    a list read out of bounds (`List.get`, `Listed.get`), a `set` or an
+    insert (`add`, `addAll` at) out of bounds, `removeLast` and a
+    `Deque`'s `removeFirst` when empty, `reduce` of an empty list, and
+    a string read at or past its end (`String.get`). Kotlin's runtimes
+    disagree: C++ and Lua bubble for all of them (Lua's `set` past the
+    end silently grows the list, as JS's ignores it); JS bubbles for
+    `removeFirst` but fails with a `ReferenceError` elsewhere
+    (`listed.js` calls `bubble()` without importing it) and a plain
+    `Error` for strings; Java, C#, and Python throw host exceptions
+    (`IndexOutOfBoundsException`, `ArgumentOutOfRangeException`,
+    `IndexError`, …), which Kotlin's catch-all `orelse` turns into
+    bubbles; Kotlin's interpreter panics for a negative list index but
+    bubbles past the end. Tempest's runtimes panic as each backend's
+    `panic()` does, with the interpreter's messages (`index 5 out of
+    bounds for length 2`, `string index 2 out of bounds`, `removeLast
+    on an empty ListBuilder`, `removeFirst on an empty Deque`): Java an
+    `AssertionError` (`Core.listGet`, and new `Core.listSet`,
+    `Core.stringGet`, and `Core.listAdd` at a place, which also keeps
+    Temper's argument order), C# `Core.Panic` (`Listed.Get`,
+    `Set`, `Reduce`, and `RemoveFirst`, where Kotlin's indexes, calls
+    `Enumerable.Aggregate`, or `Dequeue`), Python a `BaseException`
+    (`list_builder_remove_last` where Kotlin's calls `pop`), JS an
+    `Error` (`listedReduce` where Kotlin's calls `reduce`), Lua
+    `error`, C++ `panic`, and Rust `panic!` with the same messages,
+    where it unwrapped. `splice` clamps its index on Lua and Rust too,
+    as the docs say and the other backends do, where Lua bubbled and
+    Rust panicked past the end.
+    Test: programs/host-errors.temper.md, a test per case, at the
+    bounds too (a `set` at the end, Lua's old growth), each failing
+    past an `orelse` with its message, on every backend; funtest
+    types/list/operations for `splice`.
+  - **A test that panics fails alone, saying why** (2026-11-18):
+    Kotlin's C++ reports each such test ("uncaught exception: bubble")
+    only because its `panic()` throws what `orelse` catches; tempest's
+    terminated the whole run ("no test results", every test not run),
+    and C#'s `Environment.FailFast` ended the test process, in Kotlin
+    too. Now C++'s `panic()` calls a hook first, `panic_hook()`, which
+    a test build's `run_tests` sets to throw `TemperPanic` (which no
+    handler catches, as errors are `Expected` values) and catches test by
+    test, reporting `Panicked: MESSAGE`; outside tests it still prints
+    its message and terminates. C#'s `panic()` and the runtime's index
+    errors always throw `TemperLang.Core.Panic`, as Java,
+    JS, and Python throw theirs: MSTest reports it as the test's
+    failure, host code may catch it as it may elsewhere, and uncaught
+    it still ends the process with its message (an async step's too,
+    which the runner no longer prints and swallows, nor does an await
+    turn into a bubble). Python's test runner reports an error's
+    message (a panic's `index 5 out of bounds for length 2`), where
+    Kotlin's left it empty, so `temper test` showed only `Traceback
+    (most recent call last):`. The other backends' runners already
+    caught panics per test.
+    Test: programs/test-panics.temper.md on every backend and the
+    interpreter (each test's failure and that all five ran);
+    repl/specials.cases, "a test that panics fails alone".
+  - **A test's own error wins** (2026-11-23): Kotlin's generated
+    tests end `finally { softFailToHard() }`, so a test that panicked
+    after a failed soft `assert` reported the assertion, not the panic.
+    Tempest's keep the body's error and still end the test after it:
+    JS, Java, and C# keep it and call the runtime's `endTest(test,
+    failure)` in `finally`, Python runs the body in `with
+    end_test(test):`, each finishing the test's async work, then
+    `softFailToHard`, each even if the other failed, and attaching what
+    else failed to the error that wins (Java suppressed, Python
+    notes, JS `suppressed`, else stderr); Lua's `temper.test` says the
+    soft failures after the panic; Rust still runs the work of a body
+    that failed. JS tests' rounds use `setImmediate`, not `setTimeout`,
+    which Node clamps to a millisecond a test.
+    Test: programs/test-panics.temper.md (`dies after failing`) and
+    test-async.temper.md (`own failure wins`) on every backend.
+  - **`Test.fail(message)`, and hard failures no `orelse` catches**
+    (2026-11-19): std's `Test` gains `fail(message): Never<Void>`,
+    which Kotlin's lacks: it records the message and ends the test, so
+    `if (n == null) { test.fail("…") }` narrows `n` after it (flow
+    facts know a `Never<T>` method called on a parameter or local
+    declared with its class's type, before typing). `assertHard` and
+    `softFailToHard` fail through it and no longer say `throws Bubble`,
+    and `bail()` is bodiless, `Never<Void>` without `throws Bubble`.
+    Kotlin's `bail` bubbles on JS (before this chunk, tempest's too),
+    Lua, Rust (`return Err`), C++ (a thrown bubble), and the
+    interpreter, so an `orelse` in the code under test swallowed a hard
+    assertion; Lua's `test_asserthard` lost its message too. Now each
+    backend's `bail` throws what no `orelse` catches, with the test's
+    messages, which its runner reports as the test's failure: Java's
+    `AssertionError` and C#'s `AssertFailedException`, as Kotlin's;
+    Python `raise AssertionError(…)`, where Kotlin's `assert False, …`
+    goes on under `python -O`; JS core's `panic(messages)`, a plain
+    `Error`, where Kotlin's imports Node's `assert` for `strict.fail`;
+    Lua an error with LuaUnit's failure prefix; Rust `panic!("{}",
+    messages)`; C++ the runtime's `TemperTestFailure`, which
+    `run_tests` reports as it is; the interpreter a test failure that
+    only its test runner stops, reporting the messages as they are.
+    Rust's tests end `soft_fail_to_hard(); Ok(())`, and no function
+    ending in a call that never returns gets an unreachable `Ok(())`.
+    Test: programs/test-fails.temper.md on every backend and the
+    interpreter (each test's failure, text it mustn't say, and that
+    all nine ran); settle-std/testing.cases.
+  - **`Test.assertPanics { … }`** (2026-11-19): std's `Test` gains
+    `assertPanics(block, message = "expected a panic")`, which Kotlin's
+    lacks: it passes if the block panics; if the block returns, the
+    test fails with the message. Its block can't throw an error (since
+    2026-11-30; before, one failed the test with ", but it threw", ",
+    but it bubbled" before 2026-11-26).
+    Soft, like `assert`; a `test.fail` in the
+    block still ends the test (where `bail` panics, its body bails
+    again). The trailing block goes to `block`, so
+    `test.assertPanics("why") { … }` gives the message. Its body calls
+    a bodiless `panics(block): Boolean`, each backend catching, in
+    process, anything but a test framework's failure, which is a panic,
+    or a host's exception, which counts as one, as no declared error
+    leaves the block (2026-11-30): Java all but opentest4j's and
+    `VirtualMachineError`s; C# all but test frameworks'; Python
+    `Exception`s but `AssertionError`, and plain `BaseException`s; JS
+    all but `AssertionError`s; Lua all but its test failures
+    (`temper.test_assertpanics`, with `pcall`); C++ test builds all but
+    `TemperTestFailure`; Rust `catch_unwind` (with the panic hook quiet
+    for caught panics, so a runner reading the first panic message
+    still sees the test's own), where a failed assertion is a panic
+    too; and the interpreter its program's panics but not its limits
+    (steps, depth, interrupts). From 2026-11-28 to 2026-11-30, only
+    Temper's own panics counted, by markers JS and Lua had then. Test: programs/host-error-tests.temper.md (host errors of
+    three kinds and a host test framework's error per backend). C# also writes a
+    function literal whose body is just `panic()` as a local function,
+    where it said "not yet: a Panic expression".
+    Test: programs/test-assert-panics.temper.md on every backend and
+    the interpreter.
   - **`(do { panic(); 1 }) orelse 2`** fails Kotlin's build ("does not
     export symbol return__3"); tempest translates it, Rust leaving out
     the value after the panic (2026-11-04), which rustc's
@@ -3038,7 +3421,7 @@ copied Kotlin's:
     Kotlin's (and tempest's before 2026-11-27) wrote `NullableParam<B>`,
     a different type, which g++ rejects in a type argument, and which a
     plain `B?` result converts to a class's `shared_ptr` by throwing on
-    null. `x as T` from a null `T?` bubbles for a class too.
+    null. `x as T` from a null `T?` panics for a class too.
     Test: temper-be-cpp/tests/functional.rs, `NULLABLE_TYPE_ARGS`.
   - **C# `T?` for a type parameter bounded by a class or interface**
     (not core's, connected, or `@fun`) is C#'s own `T?`, with `class`
@@ -3057,7 +3440,7 @@ copied Kotlin's:
     receiver's, a dropped one) pass. Not checked: an upcast to such a
     type (`JsonAdapter<Int?>` from `OrNullJsonAdapter<Int>`), which
     still fails in csc. `x as T` from an `Optional<T>` reads `.Value`,
-    which throws (bubbles) for none; it was `Core.CastToNonNull<T>(x)`,
+    which throws (panics) for none; it was `Core.CastToNonNull<T>(x)`,
     which cast the boxed `Optional` (2026-11-27).
     Test: temper-be-csharp/tests/functional.rs, `NULLABLE_TYPE_ARGS`
     and `nested_nullable_type_args`.
@@ -3096,14 +3479,14 @@ copied Kotlin's:
     5.1, Kotlin's Lua runtime misparses (`tonumber(s, 10)` takes
     `"2.0"`) and lets `float64_max` miss a NaN, so `types/string/read`
     and `types/float/ops` run only on Lua 5.3 or later (`float64_max`
-    and `min` fixed since, runtime change 0025, so `types/float/ops`
+    and `min` fixed since, runtime change 0035, so `types/float/ops`
     runs everywhere). (Its miscount
     there, `countBetween` of the whole string without `utf8`, tempest's
     runtime fixes.)
 - **Divisions that can't fail, and maps, in the backends** (2026-11-03):
   `/` by an integer constant other than 0, and `%` by a positive one, is
   tmpl's `divSafe` or `modSafe`, as Kotlin's `DivIntIntSafe` and the
-  like, wherever it is, so a function that can't bubble may use it, and
+  like, wherever it is, a speed choice (a zero divisor panics), and
   each backend spells it as Kotlin's (Java's own `/`, Rust's
   `wrapping_div`, C#'s `Core.DivSafe`, C++'s `Int::div_safe` or its own
   `/`, JS's `a / b | 0`). Typing takes a builtin generic type's
@@ -3160,8 +3543,12 @@ copied Kotlin's:
   (`passing2()` beside the getter `passing()`). Python's private storage
   is `_messages`, as its naming knows fields' storage and private
   members take a `_`. The
-  test runners are the tests' own where Kotlin's need packages: Mocha's
-  built-in `xunit` reporter where Kotlin's uses `mocha-junit-reporter`;
+  test runners are the tests' own where Kotlin's need packages: Node's
+  built-in runner, `node:test` (`it` imported from it, `package.json`
+  running `node --test "test/**/*.test.js"`, no dev dependencies), where
+  Kotlin's runs Mocha with `mocha-junit-reporter`, so no 2 s per-test
+  time limit; tests files are `test/<module>.test.js` where Kotlin's
+  are `test/<module>.js`, so `bun test` and `deno test` find them too;
   Java's JUnit launcher and C#'s small reflection runner over MSTest's
   attributes, where Kotlin's run Maven's surefire and `dotnet test`.
   std's own Java and C# names are Kotlin's: package `temper.std`, Maven
@@ -3303,7 +3690,8 @@ copied Kotlin's:
   Kotlin's switches on `this`'s class to call its adapter, as each
   `@json` subtype has its own (C++'s `const` methods can't give `this`
   out); a decoder casts each built-in field's tree into a local of its
-  own (`let xJson = obj.propertyValueOrBubble("x") as JsonNumeric;`),
+  own (`let xJson = obj.propertyValueOrThrow("x") as JsonNumeric;`,
+  Kotlin's `propertyValueOrBubble`, renamed with `Bubble`'s removal),
   where Kotlin's reads from the cast, which pyright types as its
   argument; locals are declared with their values, where Kotlin's
   assigns them after; a field outside the constructor is encoded but
@@ -3319,8 +3707,8 @@ copied Kotlin's:
   backend.
 - **std's `json`, in Python, JS, and Rust** (2026-11-04): std's `json`
   is all Temper, as Kotlin connects none of it. A function that ends in
-  `bubble()` ends in its statement (JS's `bubble();`, Rust's `return
-  Err(…)` as the function's value), where tempest returned its value.
+  a call that never returns (then `bubble()`) ends in its statement,
+  where tempest returned its value.
   Python casts to a core type by its Python class (`cast_by_type(x,
   dict)`), as Kotlin's `argless` types, and annotates a local a cast
   initializes, which pyright otherwise types as the cast's argument.
@@ -3328,7 +3716,7 @@ copied Kotlin's:
   `number`; tempest's runtime says `bigint`
   ([change 0001](../docs/internals/detail/06-backends.md#changes-from-kotlin-tempers-runtimes)), so `tsc` passes std's
   `JsonNumericToken.asInt64`. Rust
-  writes a value `orelse` whose fallback bubbles as `if let Ok(v) = … {
+  writes a value `orelse` whose fallback fails as `if let Ok(v) = … {
   v } else { … }`, and a constructor's statements that read fields
   already set (`JsonTextProducer`'s `this.stack.add(…)`) among its
   fields' locals; std's crate allows clippy's `collapsible_if`,
@@ -3481,5 +3869,5 @@ copied Kotlin's:
     Test: programs/functions.temper.md (`let k = i * 10`).
   - **Not yet:** a local function that calls itself; `@fun` interfaces as named Java
     or C# interfaces (the Kotlin-compatible variant uses Kotlin's
-    types); the Kotlin layout test for these tests.
+    types).
 

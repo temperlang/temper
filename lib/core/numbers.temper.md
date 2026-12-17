@@ -99,18 +99,20 @@ Possible *Int64* values range from -2<sup>63</sup> to (2<sup>63</sup> - 1).
       // TODO: Whether Int64 should be a MapKey, as Int32 and String are.
       private constructor();
 
-      /** Bubbles if the result isn't within the exponent error of the original. */
+      /**
+       * Throws a [snippet/type/ParseError] if the result isn't exact: outside
+       * plus or minus 0x1f_ffff_ffff_ffff, inclusive.
+       */
       @connected
-      public toFloat64(): Float64 throws Bubble;
+      public toFloat64(): Float64 throws ParseError;
 
       /** If outside bounds, returns a backend-dependent value. Use fuzz testing. */
       @connected
       public toFloat64Unsafe(): Float64;
 
-      // TODO: Whether this should panic instead is open (temperlang/temper#164).
-      /** Bubbles if the result isn't within bounds. */
+      /** Throws a [snippet/type/ParseError] if the result isn't within bounds. */
       @connected
-      public toInt32(): Int32 throws Bubble;
+      public toInt32(): Int32 throws ParseError;
 
       // TODO: Define one out-of-range behavior for all lossy conversions,
       // such as wrapping (temperlang/temper#164).
@@ -163,21 +165,22 @@ number][FP64].
       private constructor();
 
       /**
-       * Truncates toward zero. Bubbles if the value isn't within 1 of Int32 limits.
+       * Truncates toward zero. Throws a [snippet/type/ParseError] if the value
+       * isn't within 1 of Int32 limits, or is NaN.
        */
       @connected
-      public toInt32(): Int throws Bubble;
+      public toInt32(): Int throws ParseError;
 
       /** If outside bounds, returns a backend-dependent value. Use fuzz testing. */
       @connected
       public toInt32Unsafe(): Int;
 
       /**
-       * Truncates toward zero. Bubbles if the value isn't within plus or minus
-       * 0x1f_ffff_ffff_ffff, inclusive.
+       * Truncates toward zero. Throws a [snippet/type/ParseError] if the value
+       * isn't within plus or minus 0x1f_ffff_ffff_ffff, inclusive, or is NaN.
        */
       @connected
-      public toInt64(): Int64 throws Bubble;
+      public toInt64(): Int64 throws ParseError;
 
       /** If outside bounds, returns a backend-dependent value. Use fuzz testing. */
       @connected

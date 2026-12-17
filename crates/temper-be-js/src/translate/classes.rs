@@ -28,6 +28,14 @@
 //! TypeScript doesn't see what the mixin copies, so an upcast or downcast
 //! to a type with members the value's type doesn't declare is cast
 //! through `unknown`.
+//!
+//! A declared error type (RFC 164) extends the one error type above
+//! it natively instead, each of the library's roots JS's `Error`, so
+//! hosts' `instanceof`, `stack`, `name`, and `message` work: `class
+//! WherewithError extends Error {}`, then `namedErrors(WherewithError)`,
+//! the runtime's `name`; a root, or another sealed error
+//! interface, is a class that's never made itself; and `message` is a
+//! getter over `Error`'s, read when asked.
 
 use super::*;
 use crate::names;
@@ -76,8 +84,41 @@ impl Translator<'_> {
             let class = self.class(item);
             body.append(&mut self.static_lets);
             body.push(class?);
+            // A library's root error class gets its `name`.
+            let root = temper_tmpl::declared_errors::root(p);
+            if temper_tmpl::declared_errors::is_library_root(p, root, decl) {
+                self.imports.insert("namedErrors");
+                let call = Expr::name("namedErrors").call(vec![self.class_ref(decl)]);
+                body.push(Stmt::Expr(call));
+            }
         }
         Ok(())
+    }
+
+    /// What an error type extends: the one error type above it, or
+    /// JS's `Error` for a root, which core's `Error` is. Not
+    /// yet for other supertypes, which JS's single inheritance can't give
+    /// it beside that one, nor for an error interface's abstract members,
+    /// which, declared as fields for TypeScript, would hide its classes'.
+    fn error_extends(&mut self, decl: DeclId, members: temper_tmpl::Kids) -> R<Expr> {
+        let p = self.p;
+        let root = temper_tmpl::declared_errors::root(p);
+        let supers = p.decls.supers(decl);
+        let [up] = supers else {
+            return not_yet("an error type with other supertypes");
+        };
+        let Some(up) = nominal_decl(p, *up) else {
+            return not_yet("an error type's supertype");
+        };
+        let abstract_member = (p.nodes.list(members).iter())
+            .any(|&m| matches!(p.nodes.get(m), Node::AbstractMethod { .. }));
+        if abstract_member {
+            return not_yet("an error interface with abstract members");
+        }
+        Ok(match Some(up) == root {
+            true => Expr::name("Error"),
+            false => self.class_ref(up),
+        })
     }
 
     /// A `@fun` interface's `@callback`, named and typed as its `apply`
@@ -95,9 +136,9 @@ impl Translator<'_> {
         for (name, &t) in names.into_iter().zip(s.params) {
             params.push((name, self.ty(t)?));
         }
-        let result = match s.result == temper_tmpl::TypeId::VOID {
+        let result = match s.pass == temper_tmpl::TypeId::VOID {
             true => None,
-            false => Some(self.ty(s.result)?),
+            false => Some(self.ty(s.pass)?),
         };
         Ok(Stmt::Callback {
             name: self.name(decl),
@@ -117,6 +158,10 @@ impl Translator<'_> {
     /// A class or interface, by its name, imported if it's another
     /// module's.
     pub(super) fn class_ref(&mut self, decl: DeclId) -> Expr {
+        if let Some(name) = core_error_name(self.p, decl) {
+            self.import(name);
+            return Expr::name(name);
+        }
         match self.std_type(decl) {
             Some(name) => Expr::name(name),
             None => Expr::name(self.top(decl)),
@@ -265,6 +310,12 @@ impl Translator<'_> {
             return Ok(e);
         }
         let ty = self.ty(to)?;
+        // Error classes extend each other natively, which TypeScript sees.
+        let failure =
+            |t: TypeId| nominal_decl(self.p, t).is_some_and(|c| is_own_error_type(self.p, c));
+        if failure(from) && failure(to) {
+            return Ok(Expr::Cast(ty, Box::new(e)));
+        }
         Ok(Expr::Cast(
             ty,
             Box::new(Expr::Cast("unknown".into(), Box::new(e))),
@@ -284,9 +335,18 @@ impl Translator<'_> {
         if let TypeData::TypeParam { decl } = p.types.get(from) {
             return p.decls.supers(decl).iter().any(|&b| self.assignable(b, to));
         }
+        // A join of errors is written as core's `Error`.
+        if let TypeData::Join(_) = p.types.get(from) {
+            let root = temper_tmpl::declared_errors::root_type(p);
+            return root.is_some_and(|r| self.assignable(r, to));
+        }
         let (Some(from), Some(to)) = (nominal_decl(p, from), nominal_decl(p, to)) else {
             return false;
         };
+        // An error type is a JS `Error`, core's `Error`.
+        if Some(to) == temper_tmpl::declared_errors::root(p) && is_own_error_type(self.p, from) {
+            return true;
+        }
         // Core's lists as arrays, and maps as maps.
         let q = |d: DeclId| self.qname(d);
         if matches!(
@@ -495,24 +555,37 @@ impl Translator<'_> {
         else {
             return not_yet("a class that isn't one");
         };
+        let members_kids = members;
         let outer = std::mem::replace(&mut self.class, decl);
         let body = self.class_body(decl, members);
         self.class = outer;
         self.type_args.clear();
         let members = body?;
-        self.imports.insert("type");
-        let supers: Vec<Expr> = (p.decls.supers(decl).iter())
-            .filter_map(|&t| nominal_decl(p, t))
-            .map(|up| self.class_ref(up))
-            .collect();
-        let d = p.decls.get(decl);
+        // A declared error type of the program's own: a JS class
+        // extending the one error type above it, natively, each of the
+        // library's roots extending JS's `Error`, so `instanceof`,
+        // `stack`, `name`, and `message` work as hosts expect; an
+        // interface (a root, or another sealed one) is a class that's
+        // never made itself, as other interfaces are.
+        let extends = match is_own_error_type(p, decl) {
+            true => self.error_extends(decl, members_kids)?,
+            false => {
+                self.imports.insert("type");
+                let supers: Vec<Expr> = (p.decls.supers(decl).iter())
+                    .filter_map(|&t| nominal_decl(p, t))
+                    .map(|up| self.class_ref(up))
+                    .collect();
+                Expr::name("type").call(supers)
+            }
+        };
+        let name_span = p.decls.get(decl).name_span;
         Ok(Stmt::Class {
             export: self.exported(decl),
             name: self.name(decl),
-            name_span: d.name_span,
+            name_span,
             source_name: p.name(decl).to_string(),
             templates: self.templates(decl)?,
-            extends: Some(Expr::name("type").call(supers)),
+            extends: Some(extends),
             members,
         }
         .spanned(p.nodes.span(item)))
@@ -520,7 +593,10 @@ impl Translator<'_> {
 
     fn class_body(&mut self, class: DeclId, members: temper_tmpl::Kids) -> R<Vec<Member>> {
         let p = self.p;
-        let interface = p.decls.get(class).kind == DeclKind::Interface;
+        // An error interface's classes extend it natively, so they need
+        // nothing declared again for TypeScript.
+        let interface =
+            p.decls.get(class).kind == DeclKind::Interface && !is_own_error_type(self.p, class);
         let (mut fields, mut constructor, mut accessors, mut methods) =
             (Vec::new(), Vec::new(), Vec::new(), Vec::new());
         // An interface's abstract properties, declared once for a getter
@@ -651,13 +727,13 @@ impl Translator<'_> {
                         continue;
                     }
                     let ty = match (p.decls.get(decl).kind, p.signature(decl)) {
-                        (DeclKind::Getter, Some(sig)) => self.ty(sig.result)?,
+                        (DeclKind::Getter, Some(sig)) => self.ty(sig.pass)?,
                         (DeclKind::Setter, Some(sig)) => match sig.params.first() {
                             Some(&t) => self.ty(t)?,
                             None => return not_yet("a setter without a value"),
                         },
                         (_, Some(sig)) => {
-                            let result = self.ty(sig.result)?;
+                            let result = self.ty(sig.pass)?;
                             let ps: Vec<String> = (self.params(params)?.into_iter())
                                 .map(|(n, t)| format!("{n}: {t}"))
                                 .collect();
@@ -709,9 +785,13 @@ impl Translator<'_> {
                         && params.is_empty()
                         && body.len() == 1
                         && !self.hidden(decl);
+                    // Nor is an error class's default `message`'s, made
+                    // where the class is.
                     let made = kind == MethodKind::Constructor
                         || d.facts.contains(Facts::AUTO)
-                        || d.facts.contains(Facts::COMPILER_MADE);
+                        || d.facts.contains(Facts::COMPILER_MADE)
+                        || (is_own_error_type(self.p, class)
+                            && d.name_span == p.decls.get(class).name_span);
                     let member = Member::Method {
                         span,
                         is_static: false,
@@ -803,9 +883,10 @@ impl Translator<'_> {
         let mut ps: Vec<(String, String)> = (self.templates(class)?.into_iter())
             .map(|t| ("@template".to_string(), t))
             .collect();
-        let uses: Vec<String> = (p.decls.type_params(class).iter())
-            .map(|&t| p.name(t).to_string())
-            .collect();
+        let uses: Vec<String> = (temper_tmpl::declared_errors::unchecked_type_params(p, class)
+            .iter())
+        .map(|&t| p.name(t).to_string())
+        .collect();
         let result = match uses.as_slice() {
             [] => name.clone(),
             _ => format!("{name}<{}>", uses.join(", ")),
@@ -849,7 +930,7 @@ impl Translator<'_> {
             .transpose()?
             .unwrap_or_default();
         let result = match p.signature(winner) {
-            Some(sig) if sig.result != TypeId::VOID => Some(self.ty(sig.result)?),
+            Some(sig) if sig.pass != TypeId::VOID => Some(self.ty(sig.pass)?),
             _ => None,
         };
         let prototype = self.class_ref(d.owner).member("prototype");

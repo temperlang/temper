@@ -3,13 +3,10 @@ tmpl 1 model 1 library operations 0.0.0
 uses `temper-core` 0.0.0-alpha.0.0 {
   interface Listed<T> {
     connected get length(): Int32;
-    connected method sorted(compare: Comparator<T>): List<T>;
-    connected method join(separator: String, stringify: Mapper<T, String>): String;
-    connected method filter(predicate: Predicate<T>): List<T>;
     connected method toList(): List<T>;
     connected method get(index: Int32): T;
     connected method slice(begin: Int32, end: Int32): List<T>;
-    connected method getOr(index: Int32, fallback: T): T;
+    connected method getOr<R>(index: Int32, fallback: R): R;
   }
   class List<T~2> extends Listed<T~2> {
     connected get length~2(): Int32;
@@ -17,7 +14,7 @@ uses `temper-core` 0.0.0-alpha.0.0 {
     connected method toListBuilder(): ListBuilder<T~2>;
   }
   class ListBuilder<T~3> extends Listed<T~3> {
-    connected method sort(compare: Comparator<T~3>): Void;
+    connected method sort<E extends Error>(compare: Comparator<T~3, E>): Void throws E;
     connected get length~3(): Int32;
     connected method reverse(): Void;
     connected constructor constructor(): ListBuilder<T~3>;
@@ -30,25 +27,29 @@ uses `temper-core` 0.0.0-alpha.0.0 {
     connected method clear(): Void;
     connected method toList~2(): List<T~3>;
   }
-  fun interface Consumer<T~4> {
-    method apply(item: T~4): Void;
+  fun interface Consumer<T~4, E~2 extends Error> {
+    method apply(item: T~4): Void throws E~2;
   }
+  interface Error {}
   interface Console {
     connected method log(message: String): Void;
   }
   class Int32 {
     connected method toString(radix?: Int32): String;
   }
-  fun interface Comparator<T~5> {
-    method apply~2(left: T~5, right: T~5): Int32;
+  connected fn listedSorted<T~5, E~3 extends Error>(listed: Listed<T~5>, compare: Comparator<T~5, E~3>): List<T~5> throws E~3;
+  fun interface Comparator<T~6, E~4 extends Error> {
+    method apply~2(left: T~6, right: T~6): Int32 throws E~4;
   }
-  fun interface Mapper<T~6, R> {
-    method apply~3(item: T~6): R;
+  connected fn listedJoin<T~7, E~5 extends Error>(listed: Listed<T~7>, separator: String, stringify: Mapper<T~7, String, E~5>): String throws E~5;
+  fun interface Mapper<T~8, R~2, E~6 extends Error> {
+    method apply~3(item: T~8): R~2 throws E~6;
   }
-  fun interface Predicate<T~7> {
-    method apply~4(item: T~7): Boolean;
+  connected fn listedFilter<T~9, E~7 extends Error>(listed: Listed<T~9>, predicate: Predicate<T~9, E~7>): List<T~9> throws E~7;
+  fun interface Predicate<T~10, E~8 extends Error> {
+    method apply~4(item: T~10): Boolean throws E~8;
   }
-  connected fn listedMap<T~8, O>(listed: Listed<T~8>, transform: Mapper<T~8, O>): List<O>;
+  connected fn listedMap<T~11, O, E~9 extends Error>(listed: Listed<T~11>, transform: Mapper<T~11, O, E~9>): List<O> throws E~9;
   class String {
     connected method split(separator: String): List<String>;
   }
@@ -61,7 +62,7 @@ uses `temper-core` 0.0.0-alpha.0.0 {
 module operations {
   let ~console: Console;
 
-  fn reportLength<T~9>(list: Listed<T~9>): Void {
+  fn reportLength<T~12>(list: Listed<T~12>): Void {
     ~console.log(%String.cat("Length: ", list.length().toString(omitted)));
   }
 
@@ -76,9 +77,9 @@ module operations {
   fn reportSplit(string: String, sep: String): Void {
     let strings: List<String> = string.split(sep);
     let len: String = strings.length~2().toString(omitted);
-    ~console.log(%String.cat(%String.cat(%String.cat("Split ", strings.join(", ", (fn ~fn(x: String): String {
+    ~console.log(%String.cat(%String.cat(%String.cat("Split ", listedJoin<String, Never<Error>>((upcast(strings)): Listed<String>, ", ", (fn ~fn(x: String): String {
       return x;
-    }): Mapper<String, String>)), " - "), len));
+    }): Mapper<String, String, Never<Error>>)), " - "), len));
   }
 
   let triangleOfFooBar: ListBuilder<ListBuilder<String>>;
@@ -95,48 +96,50 @@ module operations {
 
   let oldWords: List<String>;
 
-  fn something(callback: Consumer<Listed<String>>): Void {
+  let pastEnd: List<String>;
+
+  fn something(callback: Consumer<Listed<String>, Never<Error>>): Void {
     callback((upcast((list("Called", "with", "listed.")): List<String>)): Listed<String>);
   }
 
   fn runSomething(): Void {
     something((fn ~fn~2(words: Listed<String>): Void {
-      ~console.log(words.join(" ", (fn ~fn~3(word: String): String {
+      ~console.log(listedJoin<String, Never<Error>>(words, " ", (fn ~fn~3(word: String): String {
         return word;
-      }): Mapper<String, String>));
-    }): Consumer<Listed<String>>);
+      }): Mapper<String, String, Never<Error>>));
+    }): Consumer<Listed<String>, Never<Error>>);
   }
 
   init {
     init ~console = getConsole(omitted);
     reportLength<AnyValue>((upcast((list((upcast(4)): AnyValue, (upcast(5)): AnyValue, (upcast(6)): AnyValue)): List<AnyValue>)): Listed<AnyValue>);
-    init ls = ((list(5, 6, 7, 8, 9, 0, 1, 2, 3, 4)): List<Int32>).sorted((fn ~fn~4(i: Int32, j: Int32): Int32 {
+    init ls = listedSorted<Int32, Never<Error>>((upcast((list(5, 6, 7, 8, 9, 0, 1, 2, 3, 4)): List<Int32>)): Listed<Int32>, (fn ~fn~4(i: Int32, j: Int32): Int32 {
       return %Int32.sub(i, j);
-    }): Comparator<Int32>);
-    ~console.log(%String.cat("All  ", ls.join(", ", (fn ~fn~5(x~2: Int32): String {
+    }): Comparator<Int32, Never<Error>>);
+    ~console.log(%String.cat("All  ", listedJoin<Int32, Never<Error>>((upcast(ls)): Listed<Int32>, ", ", (fn ~fn~5(x~2: Int32): String {
       return x~2.toString(omitted);
-    }): Mapper<Int32, String>)));
-    ~console.log(%String.cat("Even ", ls.filter((fn ~fn~6(x~3: Int32): Boolean {
+    }): Mapper<Int32, String, Never<Error>>)));
+    ~console.log(%String.cat("Even ", listedJoin<Int32, Never<Error>>((upcast(listedFilter<Int32, Never<Error>>((upcast(ls)): Listed<Int32>, (fn ~fn~6(x~3: Int32): Boolean {
       return %Int32.eq(%Int32.bitAnd(x~3, 1), 0);
-    }): Predicate<Int32>).join(", ", (fn ~fn~7(x~4: Int32): String {
+    }): Predicate<Int32, Never<Error>>))): Listed<Int32>, ", ", (fn ~fn~7(x~4: Int32): String {
       return x~4.toString(omitted);
-    }): Mapper<Int32, String>)));
-    ~console.log(%String.cat("Odd  ", ls.filter((fn ~fn~8(x~5: Int32): Boolean {
+    }): Mapper<Int32, String, Never<Error>>)));
+    ~console.log(%String.cat("Odd  ", listedJoin<Int32, Never<Error>>((upcast(listedFilter<Int32, Never<Error>>((upcast(ls)): Listed<Int32>, (fn ~fn~8(x~5: Int32): Boolean {
       return %Boolean.not(%Int32.eq(%Int32.bitAnd(x~5, 1), 0));
-    }): Predicate<Int32>).join(", ", (fn ~fn~9(x~6: Int32): String {
+    }): Predicate<Int32, Never<Error>>))): Listed<Int32>, ", ", (fn ~fn~9(x~6: Int32): String {
       return x~6.toString(omitted);
-    }): Mapper<Int32, String>)));
-    ~console.log(%String.cat("Neg  ", listedMap<Int32, Int32>((upcast(ls)): Listed<Int32>, (fn ~fn~10(x~7: Int32): Int32 {
+    }): Mapper<Int32, String, Never<Error>>)));
+    ~console.log(%String.cat("Neg  ", listedJoin<Int32, Never<Error>>((upcast(listedMap<Int32, Int32, Never<Error>>((upcast(ls)): Listed<Int32>, (fn ~fn~10(x~7: Int32): Int32 {
       return %Int32.neg(x~7);
-    }): Mapper<Int32, Int32>).join(", ", (fn ~fn~11(x~8: Int32): String {
+    }): Mapper<Int32, Int32, Never<Error>>))): Listed<Int32>, ", ", (fn ~fn~11(x~8: Int32): String {
       return x~8.toString(omitted);
-    }): Mapper<Int32, String>)));
+    }): Mapper<Int32, String, Never<Error>>)));
     init listed = (upcast(ls)): Listed<Int32>;
-    ~console.log(%String.cat("Neg  ", listedMap<Int32, Int32>(listed, (fn ~fn~12(x~9: Int32): Int32 {
+    ~console.log(%String.cat("Neg  ", listedJoin<Int32, Never<Error>>((upcast(listedMap<Int32, Int32, Never<Error>>(listed, (fn ~fn~12(x~9: Int32): Int32 {
       return %Int32.neg(x~9);
-    }): Mapper<Int32, Int32>).join(", ", (fn ~fn~13(x~10: Int32): String {
+    }): Mapper<Int32, Int32, Never<Error>>))): Listed<Int32>, ", ", (fn ~fn~13(x~10: Int32): String {
       return x~10.toString(omitted);
-    }): Mapper<Int32, String>)));
+    }): Mapper<Int32, String, Never<Error>>)));
     init listedList = listed.toList();
     ~console.log(%String.cat("Listed list length is ", listedList.length~2().toString(omitted)));
     ~console.log("Looping");
@@ -155,20 +158,20 @@ module operations {
     reportSplit("", " ");
     reportSplit("", "");
     reportSplit("🌍", "");
-    init triangleOfFooBar = listedMap<List<String>, ListBuilder<String>>((upcast((list((list()): List<String>, (list("bar")): List<String>, (list("bar", "baz")): List<String>, (list("bar", "baz", "boo")): List<String>, (list("bar", "baz", "boo", "far")): List<String>, (list("bar", "baz", "boo", "far", "faz")): List<String>, (list("far", "faz", "foo", "bar", "baz", "boo")): List<String>)): List<List<String>>)): Listed<List<String>>, (fn ~fn~14(list~2: List<String>): ListBuilder<String> {
+    init triangleOfFooBar = listedMap<List<String>, ListBuilder<String>, Never<Error>>((upcast((list((list()): List<String>, (list("bar")): List<String>, (list("bar", "baz")): List<String>, (list("bar", "baz", "boo")): List<String>, (list("bar", "baz", "boo", "far")): List<String>, (list("bar", "baz", "boo", "far", "faz")): List<String>, (list("far", "faz", "foo", "bar", "baz", "boo")): List<String>)): List<List<String>>)): Listed<List<String>>, (fn ~fn~14(list~2: List<String>): ListBuilder<String> {
       let builder: ListBuilder<String> = list~2.toListBuilder();
-      builder.sort((fn ~fn~15(a: String, b: String): Int32 {
+      builder.sort<Never<Error>>((fn ~fn~15(a: String, b: String): Int32 {
         return %String.cmp(a, b);
-      }): Comparator<String>);
+      }): Comparator<String, Never<Error>>);
       return builder;
-    }): Mapper<List<String>, ListBuilder<String>>).toListBuilder();
+    }): Mapper<List<String>, ListBuilder<String>, Never<Error>>).toListBuilder();
     {
       var j~2: Int32 = 0;
       ~loop~2: while (%Int32.lt(j~2, triangleOfFooBar.length~3())) {
         let row: ListBuilder<String> = triangleOfFooBar.get(j~2);
-        ~console.log(%String.cat(%String.cat("Fwd  [", row.join(" ", (fn ~fn~16(x~11: String): String {
+        ~console.log(%String.cat(%String.cat("Fwd  [", listedJoin<String, Never<Error>>((upcast(row)): Listed<String>, " ", (fn ~fn~16(x~11: String): String {
           return x~11;
-        }): Mapper<String, String>)), "]"));
+        }): Mapper<String, String, Never<Error>>)), "]"));
         row.reverse();
         j~2 = %Int32.add(j~2, 1);
       }
@@ -178,9 +181,9 @@ module operations {
       var j~3: Int32 = 0;
       ~loop~3: while (%Int32.lt(j~3, triangleOfFooBar.length~3())) {
         let row~2: ListBuilder<String> = triangleOfFooBar.get(j~3);
-        ~console.log(%String.cat(%String.cat("Back [", row~2.join(" ", (fn ~fn~17(x~12: String): String {
+        ~console.log(%String.cat(%String.cat("Back [", listedJoin<String, Never<Error>>((upcast(row~2)): Listed<String>, " ", (fn ~fn~17(x~12: String): String {
           return x~12;
-        }): Mapper<String, String>)), "]"));
+        }): Mapper<String, String, Never<Error>>)), "]"));
         j~3 = %Int32.add(j~3, 1);
       }
     }
@@ -192,87 +195,92 @@ module operations {
     init copyThat = messageBuilder.toListBuilder~2();
     messageBuilder.addAll((upcast((list("more", "than")): List<String>)): Listed<String>, 1);
     copyThat.addAll((upcast(messageBuilder)): Listed<String>, omitted);
-    ~console.log(messageBuilder.join(" ", (fn ~fn~18(x~13: String): String {
+    ~console.log(listedJoin<String, Never<Error>>((upcast(messageBuilder)): Listed<String>, " ", (fn ~fn~18(x~13: String): String {
       return x~13;
-    }): Mapper<String, String>));
-    ~console.log(copyThat.sorted((fn ~fn~19(a~2: String, b~2: String): Int32 {
+    }): Mapper<String, String, Never<Error>>));
+    ~console.log(listedJoin<String, Never<Error>>((upcast(listedSorted<String, Never<Error>>((upcast(copyThat)): Listed<String>, (fn ~fn~19(a~2: String, b~2: String): Int32 {
       return %String.cmp(b~2, a~2);
-    }): Comparator<String>).join(" ", (fn ~fn~20(x~14: String): String {
+    }): Comparator<String, Never<Error>>))): Listed<String>, " ", (fn ~fn~20(x~14: String): String {
       return x~14;
-    }): Mapper<String, String>));
-    ~console.log(copyThat.join(" ", (fn ~fn~21(x~15: String): String {
+    }): Mapper<String, String, Never<Error>>));
+    ~console.log(listedJoin<String, Never<Error>>((upcast(copyThat)): Listed<String>, " ", (fn ~fn~21(x~15: String): String {
       return x~15;
-    }): Mapper<String, String>));
+    }): Mapper<String, String, Never<Error>>));
     init typed = messageBuilder;
     init oldLast = copyThat.removeLast();
-    ~console.log(%String.cat(%String.cat(%String.cat("Removed ", oldLast), " so "), copyThat.join(" ", (fn ~fn~22(x~16: String): String {
+    ~console.log(%String.cat(%String.cat(%String.cat("Removed ", oldLast), " so "), listedJoin<String, Never<Error>>((upcast(copyThat)): Listed<String>, " ", (fn ~fn~22(x~16: String): String {
       return x~16;
-    }): Mapper<String, String>)));
+    }): Mapper<String, String, Never<Error>>)));
     init nextLast = copyThat.splice(%Int32.sub(copyThat.length~3(), 1), 1, omitted);
     init oldWords = copyThat.splice(4, 3, (upcast(nextLast)): Listed<String>);
     copyThat.splice(omitted, 0, (upcast(oldWords)): Listed<String>);
     copyThat.splice(copyThat.length~3(), omitted, (upcast((list("and", "the", "end")): List<String>)): Listed<String>);
-    ~console.log(copyThat.join(" ", (fn ~fn~23(x~17: String): String {
+    ~console.log(listedJoin<String, Never<Error>>((upcast(copyThat)): Listed<String>, " ", (fn ~fn~23(x~17: String): String {
       return x~17;
-    }): Mapper<String, String>));
+    }): Mapper<String, String, Never<Error>>));
     copyThat.splice(omitted, omitted, (upcast((list("gone")): List<String>)): Listed<String>);
-    ~console.log(copyThat.join(" ", (fn ~fn~24(x~18: String): String {
+    ~console.log(listedJoin<String, Never<Error>>((upcast(copyThat)): Listed<String>, " ", (fn ~fn~24(x~18: String): String {
       return x~18;
-    }): Mapper<String, String>));
+    }): Mapper<String, String, Never<Error>>));
+    init pastEnd = copyThat.splice(%Int32.add(copyThat.length~3(), 5), 1, omitted);
+    copyThat.splice(%Int32.neg(3), 0, (upcast((list("first")): List<String>)): Listed<String>);
+    ~console.log(%String.cat(%String.cat(pastEnd.length~2().toString(omitted), " "), listedJoin<String, Never<Error>>((upcast(copyThat)): Listed<String>, " ", (fn ~fn~25(x~19: String): String {
+      return x~19;
+    }): Mapper<String, String, Never<Error>>)));
     messageBuilder.clear();
     messageBuilder.add("Bye", omitted);
-    ~console.log(messageBuilder.join(" ", (fn ~fn~25(x~19: String): String {
-      return x~19;
-    }): Mapper<String, String>));
+    ~console.log(listedJoin<String, Never<Error>>((upcast(messageBuilder)): Listed<String>, " ", (fn ~fn~26(x~20: String): String {
+      return x~20;
+    }): Mapper<String, String, Never<Error>>));
     {
       var i~3: Int32 = %Int32.neg(2);
       ~loop~4: while (%Int32.le(i~3, 10)) {
-        ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat("Slice(", i~3.toString(omitted)), ", "), %Int32.add(i~3, 2).toString(omitted)), "): ["), ls.slice(i~3, %Int32.add(i~3, 2)).join(", ", (fn ~fn~26(x~20: Int32): String {
-          return x~20.toString(omitted);
-        }): Mapper<Int32, String>)), "]"));
+        ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat("Slice(", i~3.toString(omitted)), ", "), %Int32.add(i~3, 2).toString(omitted)), "): ["), listedJoin<Int32, Never<Error>>((upcast(ls.slice(i~3, %Int32.add(i~3, 2)))): Listed<Int32>, ", ", (fn ~fn~27(x~21: Int32): String {
+          return x~21.toString(omitted);
+        }): Mapper<Int32, String, Never<Error>>)), "]"));
         i~3 = %Int32.add(i~3, 1);
       }
     }
-    ~console.log(%String.cat("Outside fallback: ", ls.getOr(ls.length~2(), 123).toString(omitted)));
+    ~console.log(%String.cat("Outside fallback: ", ls.getOr<Int32>(ls.length~2(), 123).toString(omitted)));
     {
-      let booleanToString: fn (Boolean): String = (fn ~fn~27(b~3: Boolean): String {
+      let booleanToString: fn (Boolean): String = (fn ~fn~28(b~3: Boolean): String {
         return b~3.toString~2();
       }): fn (Boolean): String;
       var ls~2: List<Boolean> = (list(true, false)): List<Boolean>;
-      var joined: String = ls~2.join(", ", (toFun(booleanToString)): Mapper<Boolean, String>);
-      var inverted: List<Boolean> = listedMap<Boolean, Boolean>((upcast(ls~2)): Listed<Boolean>, (fn ~fn~28(b~4: Boolean): Boolean {
+      var joined: String = listedJoin<Boolean, Never<Error>>((upcast(ls~2)): Listed<Boolean>, ", ", (toFun(booleanToString)): Mapper<Boolean, String, Never<Error>>);
+      var inverted: List<Boolean> = listedMap<Boolean, Boolean, Never<Error>>((upcast(ls~2)): Listed<Boolean>, (fn ~fn~29(b~4: Boolean): Boolean {
         return %Boolean.not(b~4);
-      }): Mapper<Boolean, Boolean>);
-      var joinedAndInverted: String = inverted.join(", ", (fn ~fn~29(b~5: Boolean): String {
+      }): Mapper<Boolean, Boolean, Never<Error>>);
+      var joinedAndInverted: String = listedJoin<Boolean, Never<Error>>((upcast(inverted)): Listed<Boolean>, ", ", (fn ~fn~30(b~5: Boolean): String {
         if (b~5) {
           return "not false";
         } else {
           return "not true";
         }
-      }): Mapper<Boolean, String>);
+      }): Mapper<Boolean, String, Never<Error>>);
       ~console.log(%String.cat(%String.cat("list = [", joined), "]"));
       ~console.log(%String.cat(%String.cat("list (each inverted) = [", joinedAndInverted), "]"));
-      var onlyTrue: List<Boolean> = ls~2.filter((fn ~fn~30(b~6: Boolean): Boolean {
+      var onlyTrue: List<Boolean> = listedFilter<Boolean, Never<Error>>((upcast(ls~2)): Listed<Boolean>, (fn ~fn~31(b~6: Boolean): Boolean {
         return b~6;
-      }): Predicate<Boolean>);
-      var onlyFalse: List<Boolean> = ls~2.filter((fn ~fn~31(b~7: Boolean): Boolean {
+      }): Predicate<Boolean, Never<Error>>);
+      var onlyFalse: List<Boolean> = listedFilter<Boolean, Never<Error>>((upcast(ls~2)): Listed<Boolean>, (fn ~fn~32(b~7: Boolean): Boolean {
         return %Boolean.not(b~7);
-      }): Predicate<Boolean>);
-      ~console.log(%String.cat(%String.cat("list (== true only) = [", onlyTrue.join(", ", (toFun(booleanToString)): Mapper<Boolean, String>)), "]"));
-      ~console.log(%String.cat(%String.cat("list (== false only) = [", onlyFalse.join(", ", (toFun(booleanToString)): Mapper<Boolean, String>)), "]"));
+      }): Predicate<Boolean, Never<Error>>);
+      ~console.log(%String.cat(%String.cat("list (== true only) = [", listedJoin<Boolean, Never<Error>>((upcast(onlyTrue)): Listed<Boolean>, ", ", (toFun(booleanToString)): Mapper<Boolean, String, Never<Error>>)), "]"));
+      ~console.log(%String.cat(%String.cat("list (== false only) = [", listedJoin<Boolean, Never<Error>>((upcast(onlyFalse)): Listed<Boolean>, ", ", (toFun(booleanToString)): Mapper<Boolean, String, Never<Error>>)), "]"));
     }
     {
       let sizes: List<Float64> = (list(0.25, 3.0)): List<Float64>;
-      let labels: List<String> = listedMap<Float64, String>((upcast(sizes)): Listed<Float64>, (fn ~fn~32(f: Float64): String {
+      let labels: List<String> = listedMap<Float64, String, Never<Error>>((upcast(sizes)): Listed<Float64>, (fn ~fn~33(f: Float64): String {
         if (%Float64.lt(f, 1.0)) {
           return "small";
         } else {
           return "big";
         }
-      }): Mapper<Float64, String>);
-      ~console.log(%String.cat(%String.cat("sizes = [", labels.join(", ", (fn ~fn~33(s: String): String {
+      }): Mapper<Float64, String, Never<Error>>);
+      ~console.log(%String.cat(%String.cat("sizes = [", listedJoin<String, Never<Error>>((upcast(labels)): Listed<String>, ", ", (fn ~fn~34(s: String): String {
         return s;
-      }): Mapper<String, String>)), "]"));
+      }): Mapper<String, String, Never<Error>>)), "]"));
     }
     runSomething();
     {
@@ -282,12 +290,12 @@ module operations {
       aListBuilder.add("second", omitted);
       let builtSecond: List<String> = ((upcast(aListBuilder)): Listed<String>).toList();
       aListBuilder.add("third", omitted);
-      ~console.log(%String.cat("builtFirst has ", builtFirst.join(", ", (fn ~fn~34(s~2: String): String {
+      ~console.log(%String.cat("builtFirst has ", listedJoin<String, Never<Error>>((upcast(builtFirst)): Listed<String>, ", ", (fn ~fn~35(s~2: String): String {
         return s~2;
-      }): Mapper<String, String>)));
-      ~console.log(%String.cat("builtSecond has ", builtSecond.join(", ", (fn ~fn~35(s~3: String): String {
+      }): Mapper<String, String, Never<Error>>)));
+      ~console.log(%String.cat("builtSecond has ", listedJoin<String, Never<Error>>((upcast(builtSecond)): Listed<String>, ", ", (fn ~fn~36(s~3: String): String {
         return s~3;
-      }): Mapper<String, String>)));
+      }): Mapper<String, String, Never<Error>>)));
     }
   }
 }

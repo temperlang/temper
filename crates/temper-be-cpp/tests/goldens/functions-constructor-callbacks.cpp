@@ -1,6 +1,8 @@
 // init.hpp
 #pragma once
 
+#include <temper-core/base_types.hpp>
+#include <temper-core/expected.hpp>
 #include <cstdint>
 #include <functional>
 #include <memory>
@@ -17,9 +19,9 @@ struct Hi;
 
 template <class T>
 struct Hi : public std::enable_shared_from_this<Hi<T>> {
-  std::function<T(T)> ha;
+  std::function<temper::core::Expected<T, temper::core::Never>(T)> ha;
   static std::shared_ptr<Hi<T>> make(std::function<T(T)> const & ha);
-  std::function<T(T)> get_ha() const;
+  std::function<temper::core::Expected<T, temper::core::Never>(T)> get_ha() const;
 };
 
 std::shared_ptr<Hi<int32_t>> newIntHi(int32_t j);
@@ -28,12 +30,13 @@ std::shared_ptr<Hi<int32_t>> makeIntHi(int32_t j);
 template <class T>
 std::shared_ptr<Hi<T>> Hi<T>::make(std::function<T(T)> const & ha) {
   std::shared_ptr<Hi<T>> self = std::make_shared<Hi<T>>();
-  self->ha = ha;
+  std::function<temper::core::Expected<T, temper::core::Never>(T)> ha2 = std::function<temper::core::Expected<T, temper::core::Never>(T)>([f = ha](T a0) -> temper::core::Expected<T, temper::core::Never> { return f(a0); });
+  self->ha = ha2;
   return self;
 }
 
 template <class T>
-std::function<T(T)> Hi<T>::get_ha() const {
+std::function<temper::core::Expected<T, temper::core::Never>(T)> Hi<T>::get_ha() const {
   return this->ha;
 }
 

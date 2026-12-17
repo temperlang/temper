@@ -183,6 +183,28 @@ fn hover_on_a_parameter() {
     assert_eq!(h.ty.as_deref(), Some("T"));
 }
 
+/// A `catch (e)` binding, as declared and as used, has the type of
+/// what its operand may fail with.
+#[test]
+fn hover_on_a_catch_binding() {
+    const SOURCE: &str = r#"
+sealed interface LookupError extends Error {}
+class NotFound(public key: String) extends LookupError {}
+let lookup(key: String): Int throws NotFound { throw new NotFound(key) }
+let n = lookup("a") catch (e) { console.log(e.key); 0 };
+"#;
+    let a = analyze(SOURCE);
+    for offset in [at(SOURCE, "(e)", 0, 1), at(SOURCE, "e.key", 0, 0)] {
+        let h = a.hover(MAIN, offset).unwrap();
+        assert_eq!(h.name.as_deref(), Some("e"));
+        assert_eq!(h.kind, Some(DeclKind::Let));
+        assert_eq!(h.ty.as_deref(), Some("NotFound"));
+        let start = at(SOURCE, "(e)", 0, 1);
+        let d = a.definition(MAIN, offset).unwrap();
+        assert_eq!((d.span.start, d.span.end), (start, start + 1));
+    }
+}
+
 #[test]
 fn hover_on_members() {
     let a = analyze(STACK);
@@ -931,9 +953,10 @@ fn hover_on_types_in_signatures() {
     assert_eq!(shown("Int { 1", 0, 0), "builtin Int: Int32");
     let int = a.hover(MAIN, at(TYPED, "Int { 1", 0, 0)).unwrap();
     assert!(int.doc.is_some_and(|d| d.contains("*Int32*")));
-    // A `@fun` interface's type and its argument, and a block's
+    // A `@fun` interface's type, with its error parameter, which
+    // `Consumer<Int>` leaves out, and its argument, and a block's
     // parameters and result.
-    assert_eq!(shown("Consumer<Int>", 0, 0), "builtin Consumer<T>");
+    assert_eq!(shown("Consumer<Int>", 0, 0), "builtin Consumer<T, E>");
     assert_eq!(shown("Int>): Void", 0, 0), "builtin Int: Int32");
     assert_eq!(shown("Int): Void =>", 0, 0), "builtin Int: Int32");
     assert_eq!(shown("Void =>", 0, 0), "builtin Void");
@@ -974,16 +997,26 @@ const BUILTIN_USES: &[(&str, &str, &str)] = &[
     ("break", "while (true) { break; }", "break"),
     ("continue", "while (false) { continue; }", "continue"),
     (
-        "bubble",
-        "let f(): Int throws Bubble { bubble() }",
-        "bubble",
+        "throw",
+        "sealed interface E extends Error {}\nclass X extends E {}\nlet f(): Int throws X { throw new X() }",
+        "throw",
+    ),
+    (
+        "try",
+        "sealed interface E extends Error {}\nclass X extends E {}\nlet f(): Int throws X { throw new X() }\nlet g(): Int throws X { try f() }",
+        "try",
+    ),
+    (
+        "catch",
+        "sealed interface E extends Error {}\nclass X extends E {}\nlet f(): Int throws X { throw new X() }\nlet y = f() catch (e) { 0 };",
+        "catch",
     ),
     ("=", "var x = 1; x = 2;", "= 2"),
     ("&&", "let b = true && false;", "&&"),
     ("||", "let b = true || false;", "||"),
     (
         "orelse",
-        "let f(): Int throws Bubble { bubble() }\nlet y = f() orelse 0;",
+        "sealed interface E extends Error {}\nclass X extends E {}\nlet f(): Int throws X { throw new X() }\nlet y = f() orelse 0;",
         "orelse",
     ),
     (
@@ -1033,7 +1066,11 @@ const BUILTIN_USES: &[(&str, &str, &str)] = &[
     ("panic", "let f(): Int { panic() }", "panic"),
     (".", "let a = \"x\".isEmpty;", "."),
     ("[]", "let a = [1][0];", "[0"),
-    ("throws", "let f(): Int throws Bubble { 1 }", "throws"),
+    (
+        "throws",
+        "sealed interface E extends Error {}\nclass X extends E {}\nlet f(): Int throws X { 1 }",
+        "throws",
+    ),
     ("?", "let a: Int? = null;", "?"),
     ("new", "let a = new ListBuilder<Int>();", "new"),
     ("as", "let a = (1 as Int) orelse 0;", "as"),
@@ -1109,6 +1146,7 @@ const UNDECLARED: &[(&str, &str)] = &[
     ("return", "jump"),
     ("break", "jump"),
     ("continue", "jump"),
+    ("throw", "jump"),
 ];
 
 /// Each builtin core declares has docs and a definition there; the
@@ -1387,10 +1425,11 @@ fn hover_shows_fun_interface_shapes() {
         Some("Predicate<Int32> = fn (item: Int32): Boolean"),
         "{headline}"
     );
+    // The interface itself, with its error parameter.
     let (headline, s) = shape("Predicate", 0);
     assert_eq!(
         s.as_deref(),
-        Some("Predicate<T> = fn (item: T): Boolean"),
+        Some("Predicate<T, E> = fn (item: T): Boolean throws E"),
         "{headline}"
     );
     // Another type has none.

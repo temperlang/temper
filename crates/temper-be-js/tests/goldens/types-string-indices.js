@@ -1,7 +1,6 @@
 import {
+  InvalidCodePoint,
   listedGet,
-  requireNoStringIndex,
-  requireStringIndex,
   stringFromCodePoint,
   stringGet,
   stringNext,
@@ -35,14 +34,16 @@ function comparePositions(s, a, b) {
   let t$0;
   try {
     t$0 = stringFromCodePoint(a);
-  } catch {
+  } catch (e$) {
+    if (!(e$ instanceof InvalidCodePoint)) throw e$;
     t$0 = "?";
   }
   /** @type {string} */
   let t$1;
   try {
     t$1 = stringFromCodePoint(b);
-  } catch {
+  } catch (e$) {
+    if (!(e$ instanceof InvalidCodePoint)) throw e$;
     t$1 = "?";
   }
   console.log(`'${t$0}' is ${relPos} '${t$1}' in "${s}".`);
@@ -84,12 +85,7 @@ function has2(s, c) {
  */
 function has3(s, c) {
   const i = indexOfChar(s, c);
-  try {
-    requireStringIndex(i);
-    return true;
-  } catch {
-    return false;
-  }
+  return i >= 0;
 }
 
 /**
@@ -99,12 +95,7 @@ function has3(s, c) {
  */
 function has4(s, c) {
   const i = indexOfChar(s, c);
-  try {
-    requireNoStringIndex(i);
-    return false;
-  } catch {
-    return true;
-  }
+  return i >= 0;
 }
 
 comparePositions("cookie", 99, 105);
@@ -126,7 +117,8 @@ const s = "cookie";
     let t$2;
     try {
       t$2 = stringFromCodePoint(c);
-    } catch {
+    } catch (e$) {
+      if (!(e$ instanceof InvalidCodePoint)) throw e$;
       t$2 = "?";
     }
     console.log(`'${t$2}' in "${s}": ${has0(s, c) ? "y" : "n"}, ${has1(s, c) ? "y" : "n"}, ${has2(s, c) ? "y" : "n"}, ${has3(s, c) ? "y" : "n"}, ${has4(s, c) ? "y" : "n"}`);

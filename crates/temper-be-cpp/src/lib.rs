@@ -48,8 +48,10 @@
 //! from other libraries, and tests; classes and interfaces, as Kotlin's structs, with their
 //! fields, constructors (`make`), methods, getters and setters, statics,
 //! conversions, `is`, and identity; nullable types (`NullableParam`, or a
-//! null `shared_ptr`), null checks, `??`, and `orelse`, `bubble()`, and
-//! `panic()` (`try`/`catch` of the runtime's `TemperBubble`); and
+//! null `shared_ptr`), null checks, `??`, and `panic()` (`core::panic()`,
+//! as code with an error panics too); declared
+//! errors (RFC 164) as values in `core::Expected` results, never thrown
+//! (`translate`'s errors); and
 //! generics, as templates, defined in the header where others may
 //! instantiate them, called with their type arguments, which C++ can't
 //! always deduce (`first<core::Str>(…, TEMPER_STR("z"))`), and core's lists, maps,
@@ -85,7 +87,7 @@ use temper_tmpl::analysis;
 use temper_tmpl::coroutines::CoroutineStrategy;
 use temper_tmpl::naming::{NameMap, NamingRules, assign, assign_checked};
 use temper_tmpl::version::Spelling;
-use temper_tmpl::{DeclId, Facts, Features, Node, Profile, Program};
+use temper_tmpl::{DeclId, Facts, Features, Node, NodeId, Profile, Program};
 
 /// A named set of translation choices for C++.
 pub struct Variant {
@@ -109,7 +111,7 @@ pub struct Variant {
 pub static CPP: Variant = Variant {
     name: "cpp",
     profile: Profile {
-        native: Features::SWITCH,
+        native: Features::SWITCH.with(Features::ERROR_RESULTS),
         coroutines: CoroutineStrategy::TranslateToRegularFunction,
     },
     rules: names::RULES,
@@ -176,7 +178,9 @@ pub const BACKEND: temper_tmpl::Backend = temper_tmpl::Backend {
     },
     runtime_version: &runtime::VERSION,
     rules: &CPP.rules,
-    translate: |p, _| translate(p, &CPP).map_err(|e| e.to_string()),
+    translate: |p, links| {
+        translate_with_lines(p, &CPP, links.line_prefix()).map_err(|e| e.to_string())
+    },
     config: &CONFIG,
     default: false,
     #[cfg(any(unix, windows))]
@@ -221,17 +225,29 @@ pub const BACKEND: temper_tmpl::Backend = temper_tmpl::Backend {
 /// are some, and its modules' `.cpp`s define them always, needing std;
 /// here they're defined only for `test.cpp`'s build ([`test_main`]).
 pub fn translate(p: &Program, variant: &Variant) -> Result<Vec<OutFile>, NotYet> {
-    // Type-only errors run as written, or fail where they are
-    // (`temper_tmpl::errors`), by the profile.
-    let settled = temper_tmpl::errors::settle(p, &variant.profile);
-    let p = settled.as_ref().unwrap_or(p);
-    // `Never<T>` as `T`, but where the profile keeps it
-    // (`temper_tmpl::nevers`).
-    let nevered = temper_tmpl::nevers::lower(p, &variant.profile);
-    let p = nevered.as_ref().unwrap_or(p);
-    // Generators as state machines (`temper_tmpl::coroutines`).
-    let lowered = temper_tmpl::coroutines::lower(p, variant.profile.coroutines)
-        .map_err(|what| NotYet { what })?;
+    translate_with_lines(p, variant, None)
+}
+
+/// [`translate`], and with `lines`, a prefix that leads from the
+/// library's directory to its root, `#line` directives in the modules'
+/// `.cpp`s (`temper run` and `temper test` only), so compiler errors,
+/// debuggers, and stack traces point at the Temper source
+/// ([`temper_tmpl::line_directives`]): before each statement that
+/// starts a new line in the source, naming it by its path after the
+/// prefix, and, where generated support code follows, the `.cpp`'s own
+/// file and line again, relative to the library's directory (C++ has no
+/// `#line default`). GCC and Clang keep these paths as they are, in
+/// errors and debug info, which reads them from the compiler's working
+/// directory, so the CMake project then maps its build directory to the
+/// library's. Headers' templates have none.
+pub fn translate_with_lines(
+    p: &Program,
+    variant: &Variant,
+    lines: Option<&str>,
+) -> Result<Vec<OutFile>, NotYet> {
+    // The shared lowerings the profile picks, in their order
+    // ([`Profile::lower`]).
+    let lowered = variant.profile.lower(p).map_err(|what| NotYet { what })?;
     let p = lowered.as_ref().unwrap_or(p);
     // A captured `var` parameter as a local, which may be a cell.
     let copied = temper_tmpl::cells::copy_captured_params(p);
@@ -244,7 +260,10 @@ pub fn translate(p: &Program, variant: &Variant) -> Result<Vec<OutFile>, NotYet>
         let names = assign(p, &variant.rules);
         let effects = effects::Effects::of(p, &names);
         let marked = effects::needing_temporaries(p, &effects, &names);
-        temper_tmpl::spill::spill_with(p, &|n| marked.contains(&n))
+        // A call that may fail with a declared error type, or a `throw`,
+        // puts its check before the statement it's in.
+        let failing = |n: NodeId| temper_tmpl::declared_errors::node_error(p, n).is_some();
+        temper_tmpl::spill::spill_with(p, &|n| marked.contains(&n) || failing(n))
     };
     let p = spilled.as_ref().unwrap_or(p);
     // What only tests reach apart, under `TEMPER_TESTS`, and what
@@ -263,10 +282,12 @@ pub fn translate(p: &Program, variant: &Variant) -> Result<Vec<OutFile>, NotYet>
         let stem = translate::module_stem(p, module.decl);
         let init = translate::init_name(p, module.decl);
         let mut translator = translate::Translator::new(p, &names, &whole, module);
+        translator.lines = lines.map(|prefix| module_prefix(prefix, module));
         translator.limits = variant.limits;
         let mut translated = translator.module(module)?;
         translated.source.namespace = namespace.clone();
         translated.source.init = init.clone();
+        translated.source.generated = lines.map(|_| format!("{stem}.cpp"));
         let header_text = header(&namespace, &translated, &init);
         // The rest of the runtime that the module's code uses, which its
         // header doesn't include ([`header`]).
@@ -326,7 +347,7 @@ pub fn translate(p: &Program, variant: &Variant) -> Result<Vec<OutFile>, NotYet>
     }
     files.push(OutFile {
         path: format!("{library}/CMakeLists.txt"),
-        text: cmake_lists_of(p, &sources, tests.is_some()),
+        text: cmake_lists_of(p, &sources, tests.is_some(), lines.is_some()),
     });
     Ok(files)
 }
@@ -436,8 +457,12 @@ fn test_names(p: &Program, names: &NameMap) -> HashMap<DeclId, String> {
 /// The program that runs the tests, `test.cpp`, if there are any: every
 /// module's init, then each test with a fresh std `Test`, as Kotlin's
 /// `main.cpp` does when there are tests, through the runtime's
-/// `run_tests`, which writes JUnit's XML. Built with `TEMPER_TESTS`
-/// defined, which the modules' tests need.
+/// `run_tests`, which writes JUnit's XML. It sets the runtime's panic
+/// hook to throw, so a test that panics fails alone, saying why and
+/// where (its stack trace), where a panic elsewhere ends the process,
+/// with a trace too (the runtime's `install_stack_traces`, which only
+/// the programs call). Built with `TEMPER_TESTS` defined, which the
+/// modules' tests need.
 pub fn test_main(p: &Program, namespace: &str, names: &HashMap<DeclId, String>) -> Option<String> {
     let mut entries = String::new();
     let mut std_inits: Vec<String> = Vec::new();
@@ -487,7 +512,7 @@ pub fn test_main(p: &Program, namespace: &str, names: &HashMap<DeclId, String>) 
     for include in runtime::includes_for(&entries) {
         out.push_str(&format!("#include {include}\n"));
     }
-    out.push_str("\nint main() {\n");
+    out.push_str("\nint main() {\n  temper::core::install_stack_traces();\n");
     for module in &p.modules {
         out.push_str(&format!(
             "  {namespace}::{}();\n",
@@ -508,7 +533,10 @@ pub fn test_main(p: &Program, namespace: &str, names: &HashMap<DeclId, String>) 
 /// above as an include directory, where the runtime (`temper-core`, header
 /// only) and the libraries it uses are; each library it uses, by the same
 /// file in its directory, unless a project above has added it already;
-/// and `main.cpp` as a program, `NAME-main`; for std `net`, libcurl,
+/// and `main.cpp` as a program, `NAME-main`, and `test.cpp`, `NAME-test`,
+/// both with the runtime's stack traces (`stack_trace.cmake`: C++23's
+/// `std::stacktrace` where the compiler has it, else `-rdynamic` for
+/// `backtrace()`), which the library doesn't get; for std `net`, libcurl,
 /// its default client, where CMake finds it. It builds
 /// alone (`cmake -S NAME -B build`) or as part of a project that adds the
 /// libraries' directories.
@@ -518,7 +546,7 @@ pub fn cmake_lists(p: &Program) -> String {
         .collect();
     sources.extend(host_sources(p));
     let tests = p.modules.iter().any(|m| !m.tests.is_empty());
-    cmake_lists_of(p, &sources, tests)
+    cmake_lists_of(p, &sources, tests, false)
 }
 
 /// The libraries the modules use (`production`), or their tests, other
@@ -569,7 +597,26 @@ if(CURL_FOUND)
 endif()
 ";
 
-fn cmake_lists_of(p: &Program, sources: &[String], tests: bool) -> String {
+/// A module's sources' prefix, from the library's root's: tmpl's files
+/// are named within their module's directory.
+fn module_prefix(prefix: &str, module: &temper_tmpl::Module) -> String {
+    match module.path.as_str() {
+        "" => prefix.to_string(),
+        path => format!("{prefix}{path}/"),
+    }
+}
+
+/// GCC and Clang read `#line`s' relative paths, in debug info, from the
+/// compiler's working directory, the build directory: this has them
+/// read from the library's, as [`translate_with_lines`] writes them.
+const LINES_CMAKE: &str = "
+# #line paths are relative to this directory (temper run and temper test).
+if(CMAKE_CXX_COMPILER_ID MATCHES \"GNU|Clang\")
+  add_compile_options(\"-fdebug-prefix-map=${CMAKE_CURRENT_BINARY_DIR}=${CMAKE_CURRENT_SOURCE_DIR}\")
+endif()
+";
+
+fn cmake_lists_of(p: &Program, sources: &[String], tests: bool, lines: bool) -> String {
     let library = &p.library.name;
     let curl = match uses_net_client(p) {
         true => CURL_CMAKE.replace("{library}", library),
@@ -583,6 +630,9 @@ fn cmake_lists_of(p: &Program, sources: &[String], tests: bool) -> String {
             "if(NOT TARGET {name})\n  add_subdirectory(${{CMAKE_CURRENT_SOURCE_DIR}}/../{name} ${{CMAKE_CURRENT_BINARY_DIR}}/{name})\nendif()\n"
         ));
         links.push_str(&format!(" {name}"));
+    }
+    if lines {
+        uses.push_str(LINES_CMAKE);
     }
     let sources = sources.join(" ");
     let mut test = String::new();
@@ -614,6 +664,7 @@ if({condition})
   target_compile_definitions({library}-test PRIVATE TEMPER_TESTS)
   target_include_directories({library}-test PRIVATE ${{CMAKE_CURRENT_SOURCE_DIR}}/..)
   target_link_libraries({library}-test PRIVATE{test_links})
+  temper_stack_traces({library}-test)
 endif()
 "
         );
@@ -647,8 +698,11 @@ add_library({library} {sources})
 target_include_directories({library} PUBLIC ${{CMAKE_CURRENT_SOURCE_DIR}}/..)
 target_link_libraries({library} PUBLIC{links})
 {curl}
+# Stack traces for the programs, not the library (temper-core/stack_trace.hpp).
+include(${{CMAKE_CURRENT_SOURCE_DIR}}/../temper-core/stack_trace.cmake)
 add_executable({library}-main main.cpp)
 target_link_libraries({library}-main PRIVATE {library})
+temper_stack_traces({library}-main)
 {test}"
     )
 }
@@ -786,7 +840,9 @@ fn header_body(namespace: &str, t: &translate::Translated, init: &str) -> String
 }
 
 /// The program: runs every module's init, in order, as Kotlin's
-/// `main.cpp` does.
+/// `main.cpp` does, first installing the runtime's stack traces, so a
+/// panic or an uncaught error says where it happened, which only a
+/// program does, never a library (`stack_trace.hpp`).
 fn main(p: &Program, namespace: &str) -> String {
     let library = &p.library.name;
     let mut out = String::new();
@@ -794,7 +850,8 @@ fn main(p: &Program, namespace: &str) -> String {
         let stem = translate::module_stem(p, module.decl);
         out.push_str(&format!("#include \"{library}/{stem}.hpp\"\n"));
     }
-    out.push_str("\nint main() {\n");
+    out.push_str("#include \"temper-core/stack_trace.hpp\"\n");
+    out.push_str("\nint main() {\n  temper::core::install_stack_traces();\n");
     for module in &p.modules {
         out.push_str(&format!(
             "  {namespace}::{}();\n",

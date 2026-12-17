@@ -25,7 +25,7 @@ module specific {
   }
 
   fn checkB(instance: AlphaInterface): Void {
-    ~console.log((orelse((value { (as(instance)^): BravoClass; "yep" }): String, "nope")): String);
+    ~console.log((if (is(instance, BravoClass)) "yep" else "nope"): String);
   }
 
   let items: List<AlphaInterface>;

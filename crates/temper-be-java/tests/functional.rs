@@ -5,7 +5,7 @@
 //! jumps, module state, several modules, imports, tests, classes, and
 //! nullables beyond those tests; with the class tests
 //! (`temper_be_testkit::CLASSES`), those of nullables, `orelse`, and
-//! `bubble()` (`temper_be_testkit::NULLABLES`), those of generics
+//! `throw` (`temper_be_testkit::NULLABLES`), those of generics
 //! (`temper_be_testkit::GENERICS`), function values
 //! (`temper_be_testkit::FUNCTIONS`), parameters' defaults
 //! (`temper_be_testkit::DEFAULTS`), core's other types and members
@@ -17,6 +17,8 @@
 //! classes declared in functions (`temper_be_testkit::LOOPS_AND_CLASSES`),
 //! generators, `async`, and `await`, as state machines
 //! (`temper_be_testkit::ASYNC`), and tests run as tests with std (`temper_be_testkit::TESTS`);
+//! and declared errors, the testkit's `declared-errors`, `host-declared-errors`, and
+//! `errors-interop`, and `error-jumps`;
 //! and on this crate's own programs, in `tests/programs/` ([`OWN`]).
 //!
 //! - `goldens`: each program's generated package, laid out as Kotlin's,
@@ -110,6 +112,9 @@ fn cases() -> Vec<Case> {
     ]
     .concat();
     let mut cases = kit::cases_with("java", &kit::PROGRAMS, &tests);
+    for case in &mut cases {
+        rename_host_code(case);
+    }
     for name in OWN {
         let file = format!("{name}.temper.md");
         let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
@@ -120,6 +125,34 @@ fn cases() -> Vec<Case> {
         cases.push(Case::inline(name, &file, text, expected));
     }
     cases
+}
+
+/// A run of a program in sections (`host-declared-errors-cause`, of
+/// `host-declared-errors`), a library of its own, with the program's host code
+/// renamed for it: its class (`HostDeclaredErrorsCauseConnected`) and package.
+fn rename_host_code(case: &mut Case) {
+    let Some(program) = case.dir.file_name().and_then(|f| f.to_str()) else {
+        return;
+    };
+    if case.host_files.is_empty() || program == case.library {
+        return;
+    }
+    let (from_package, from_class) = names(program);
+    let (package, class) = names(&case.library);
+    for (path, text) in &mut case.host_files {
+        *path = path.replace(
+            &format!("{from_class}Connected"),
+            &format!("{class}Connected"),
+        );
+        *text = (text.replace(
+            &format!("package {from_package};"),
+            &format!("package {package};"),
+        ))
+        .replace(
+            &format!("class {from_class}Connected"),
+            &format!("class {class}Connected"),
+        );
+    }
 }
 
 /// This crate's own programs, in `tests/programs/`: Temper, with what
@@ -535,16 +568,7 @@ fn run_tests(
         .output()
         .unwrap();
     let results = tools::results(&String::from_utf8_lossy(&run.stdout));
-    let actual = (!results.is_empty()).then(|| {
-        (results.into_iter())
-            .filter_map(|(name, cause)| {
-                Some(kit::TestFailure {
-                    name,
-                    cause: cause?,
-                })
-            })
-            .collect()
-    });
+    let actual = (!results.is_empty()).then_some(results);
     kit::check_tests(failures, case, actual, &run, kit::test_name_words);
 }
 
@@ -568,6 +592,7 @@ fn runs() {
         let mut batches: Vec<(Vec<String>, Vec<PathBuf>)> = Vec::new();
         let mut mains = Vec::new();
         let mut interop = None;
+        let mut errors_interop = None;
         let mut statics = None;
         // std's main sources, for each batch with a case that imports
         // std's modules.
@@ -611,6 +636,16 @@ fn runs() {
                 fs::copy(source, &host).unwrap();
                 batches[at].1.push(host);
                 interop = Some((case, at));
+            }
+            // Host code that catches `errors-interop`'s failures.
+            if case.key == "errors-interop" {
+                let host = out.join("src/interop/ErrorsInterop.java");
+                fs::create_dir_all(host.parent().unwrap()).unwrap();
+                let source =
+                    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/host/ErrorsInterop.java");
+                fs::copy(source, &host).unwrap();
+                batches[at].1.push(host);
+                errors_interop = Some((case, at));
             }
             // Host code that uses `java-statics`' statics from outside,
             // and `module-state`'s, in the first batch with it.
@@ -667,8 +702,9 @@ fn runs() {
         // of the library's fun interface, passes a JDK `Predicate`, the
         // JDK's other shapes (a nullable `Predicate<Integer>`, null too, a
         // `Comparator`, a generic `Function`), calls a role Temper made,
-        // shows that `orelse` catches a host callback's exception, and a
-        // failed step leaves a generator done.
+        // shows that `orelse` catches a host callback's declared error, a
+        // failed step leaves a generator done, and catches an error as a
+        // `RuntimeException`.
         if let Some((case, at)) = interop {
             let expected: Vec<String> = (case.expected.iter().cloned())
                 .chain(
@@ -684,11 +720,36 @@ fn runs() {
                         "then done true",
                         "fibonacci 0,1,1,2,3,5,8,13",
                         "collatz 7,22,11,34,17,52,26,13,40,20,10,5,16,8,4,2,1",
+                        "halve 4 caught",
                     ]
                     .map(String::from),
                 )
                 .collect();
             run("host interop", at, "interop.Interop", &expected);
+        }
+        // `tests/host/ErrorsInterop.java`, host code that catches
+        // `errors-interop`'s declared errors by their own types, the
+        // library's base, and a sealed interface's, reads their messages,
+        // causes, and stack traces, and lets a panic pass `catch
+        // (RuntimeException e)`.
+        if let Some((case, at)) = errors_interop {
+            let expected: Vec<String> = (case.expected.iter().cloned())
+                .chain(
+                    [
+                        "NotFound z: not found (key: z)",
+                        "base true, RuntimeException true",
+                        "sign BadSign: bad sign (text: x)",
+                        "sign EmptyText: no text",
+                        "LookupFailed lookup failed (name: port), caused by NotFound not found (key: port)",
+                        "made before lookup failed (name: early)",
+                        "thrown again lookup failed (name: first), caused by not found (key: first)",
+                        "trace errors_interop.ErrorsInteropGlobal.lookup",
+                        "panic passes",
+                    ]
+                    .map(String::from),
+                )
+                .collect();
+            run("errors interop", at, "interop.ErrorsInterop", &expected);
         }
         // `tests/host/Statics.java`: loading `module-state`'s `Palette`
         // first, then `Policy`, runs each module's init, whose logs come
@@ -732,8 +793,8 @@ fn runs() {
 /// unset, unless it's `@LateInit`; and on a nullable type argument,
 /// in JSpecify mode, unless the type parameter's bound is nullable, as
 /// the translator writes them. `Core.cast` and `Core.castToNonNull`
-/// take a maybe-null value, and the latter's result is non-null, even
-/// for a nullable type argument. A check that NullAway runs, in
+/// take a maybe-null value, and their results are non-null, even for a
+/// nullable type argument, as both panic on null. A check that NullAway runs, in
 /// JSpecify mode, and reads the runtime's annotations, from its
 /// classes as a library's javac reads them.
 #[test]
@@ -773,8 +834,8 @@ fn nullaway_reads_our_annotations() {
             &format!("{nullable_slot}    public @Nullable Slot<@Nullable String> slot;"),
             true,
         ),
-        // A maybe-null value in; out, non-null from `castToNonNull`,
-        // even where `T` is nullable, and maybe null from `cast`.
+        // A maybe-null value in; out, non-null from both, even where
+        // `T` is nullable.
         (
             "    static int f(@Nullable Object o) {\n        \
              return Core.<@Nullable String>castToNonNull(String.class, o).length();\n    }",
@@ -788,7 +849,7 @@ fn nullaway_reads_our_annotations() {
         (
             "    static int f(@Nullable Object o) {\n        \
              return Core.<@Nullable String>cast(String.class, o).length();\n    }",
-            false,
+            true,
         ),
     ] {
         let (built, stderr) = compile(members);

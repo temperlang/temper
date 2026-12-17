@@ -1,8 +1,8 @@
 import {
   listedGet,
   listedSlice,
+  namedErrors,
   pairConstructor,
-  requireNotNull,
   type,
 } from "@temperlang/core";
 
@@ -44,9 +44,13 @@ function halfNamed(a) {
  * @template T
  * @param {T | null} x
  * @returns {T}
+ * @throws {Absent}
  */
 function known(x) {
-  return requireNotNull(x);
+  if (x == null) {
+    throw new Absent();
+  }
+  return x;
 }
 
 /**
@@ -106,6 +110,17 @@ export class Named extends type() {
   }
 }
 
+class NullableGenericsError extends Error {}
+
+namedErrors(NullableGenericsError);
+
+class Absent extends NullableGenericsError {
+  /** @returns {string} */
+  get message() {
+    return "absent";
+  }
+}
+
 /** @type {readonly (string | null)[]} */
 const strings = Object.freeze([null, "b"]);
 /** @type {readonly (string | null)[]} */
@@ -135,6 +150,7 @@ let t$0;
   t$0 = subject7 == null ? null : subject7.name;
 }
 console.log(t$0 ?? "none");
+/** @type {string | null} */
 const none = null;
 console.log(withDefault("a", none) ?? "null");
 console.log(withDefault("a", "b") ?? "null");
@@ -150,14 +166,16 @@ console.log(`${halfThree.key} ${halfThree.value == null} ${halfMade.value == nul
 let got;
 try {
   got = known(halfThree.value);
-} catch {
+} catch (e$) {
+  if (!(e$ instanceof Absent)) throw e$;
   got = new Named("bubbled");
 }
 /** @type {number} */
 let minus;
 try {
   minus = known(positive(0));
-} catch {
+} catch (e$) {
+  if (!(e$ instanceof Absent)) throw e$;
   minus = -1;
 }
 console.log(`${known(new Named("n")).name} ${got.name} ${known(2)} ${minus}`);

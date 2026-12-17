@@ -59,10 +59,12 @@ void moduleValues(std::shared_ptr<temper_std::Test> const & test);
 // init.cpp
 #include <asserts/init.hpp>
 
+#include <temper-core/base_types.hpp>
 #include <temper-core/list.hpp>
 #include <temper-core/module_init.hpp>
 #include <temper-core/int.hpp>
 #include <temper-core/float64.hpp>
+#include <temper-core/expected.hpp>
 #include <string>
 #include <vector>
 
@@ -139,13 +141,13 @@ static void assertMoreThings(std::shared_ptr<temper_std::Test> const & t, std::s
           {
             int32_t actual = helper->i;
             int32_t expected = helper->j;
-            t->assert_(actual == expected, [=]() -> core::Str { return "expected helper.i == (" + std::to_string(expected) + ") not (" + std::to_string(actual) + ")"; });
+            t->assert_(actual == expected, [=]() -> core::Expected<core::Str, core::Never> { return "expected helper.i == (" + std::to_string(expected) + ") not (" + std::to_string(actual) + ")"; });
           }
           core::Str s = core::List::get<core::Str>(core::List::get<std::shared_ptr<std::vector<core::Str>>>(strings, i), j);
           {
             core::Str actual = s;
             core::Str expected = TEMPER_STR("hi");
-            t->assert_(actual == expected, [=]() -> core::Str { return "expected s == (" + expected + ") not (" + actual + ")"; });
+            t->assert_(actual == expected, [=]() -> core::Expected<core::Str, core::Never> { return "expected s == (" + expected + ") not (" + actual + ")"; });
           }
           j = core::Int::add(j, 1);
         }
@@ -178,11 +180,11 @@ void global_init_init() {
 namespace asserts {
 
 void aTestCase(std::shared_ptr<temper_std::Test> const & test) {
-  test->assert_(core::Float64::eq(asserts::normSquared(Vec2::make(0.0, 0.0)), 0.0), []() -> core::Str { return TEMPER_STR("Oh noes"); });
+  test->assert_(core::Float64::eq(asserts::normSquared(Vec2::make(0.0, 0.0)), 0.0), []() -> core::Expected<core::Str, core::Never> { return TEMPER_STR("Oh noes"); });
 }
 
 void aFailingTest(std::shared_ptr<temper_std::Test> const & test) {
-  test->assert_(false, []() -> core::Str { return TEMPER_STR("because it's wrong"); });
+  test->assert_(false, []() -> core::Expected<core::Str, core::Never> { return TEMPER_STR("because it's wrong"); });
   std::shared_ptr<TestHelper> helper = TestHelper::make(3, 2);
   asserts::assertMoreThings(test, helper, core::List::make<std::shared_ptr<std::vector<core::Str>>>(core::List::make<core::Str>(TEMPER_STR("bye"))));
 }
@@ -192,7 +194,7 @@ void exported(std::shared_ptr<temper_std::Test> const & test) {
   {
     core::Str actual = vec->toString();
     core::Str expected = TEMPER_STR("(1.5, 2.5) size squared 8.5");
-    test->assert_(actual == expected, [=]() -> core::Str { return "expected vec.toString() == (" + expected + ") not (" + actual + ")"; });
+    test->assert_(actual == expected, [=]() -> core::Expected<core::Str, core::Never> { return "expected vec.toString() == (" + expected + ") not (" + actual + ")"; });
   }
 }
 
@@ -206,7 +208,7 @@ void moduleValues(std::shared_ptr<temper_std::Test> const & test) {
       {
         double actual = asserts::normSquared(vec);
         double expected = 1.0;
-        test->assert_(core::Float64::eq(actual, expected), [=]() -> core::Str { return "expected normSquared(vec) == (" + core::Float64::toString(expected) + ") not (" + core::Float64::toString(actual) + ")"; });
+        test->assert_(core::Float64::eq(actual, expected), [=]() -> core::Expected<core::Str, core::Never> { return "expected normSquared(vec) == (" + core::Float64::toString(expected) + ") not (" + core::Float64::toString(actual) + ")"; });
       }
     }
   }
@@ -218,8 +220,10 @@ void moduleValues(std::shared_ptr<temper_std::Test> const & test) {
 
 // main.cpp
 #include "asserts/init.hpp"
+#include "temper-core/stack_trace.hpp"
 
 int main() {
+  temper::core::install_stack_traces();
   asserts::global_init_init();
 }
 
@@ -231,6 +235,7 @@ int main() {
 #include <string>
 
 int main() {
+  temper::core::install_stack_traces();
   asserts::global_init_init();
   temper_std::global_init_testing();
   return temper::core::run_tests({
@@ -283,8 +288,11 @@ add_library(asserts init.cpp)
 target_include_directories(asserts PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/..)
 target_link_libraries(asserts PUBLIC Threads::Threads)
 
+# Stack traces for the programs, not the library (temper-core/stack_trace.hpp).
+include(${CMAKE_CURRENT_SOURCE_DIR}/../temper-core/stack_trace.cmake)
 add_executable(asserts-main main.cpp)
 target_link_libraries(asserts-main PRIVATE asserts)
+temper_stack_traces(asserts-main)
 
 if(EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/../std/CMakeLists.txt)
   if(NOT TARGET std)
@@ -294,5 +302,6 @@ if(EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/../std/CMakeLists.txt)
   target_compile_definitions(asserts-test PRIVATE TEMPER_TESTS)
   target_include_directories(asserts-test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/..)
   target_link_libraries(asserts-test PRIVATE Threads::Threads std)
+  temper_stack_traces(asserts-test)
 endif()
 

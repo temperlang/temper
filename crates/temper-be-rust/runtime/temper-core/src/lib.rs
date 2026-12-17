@@ -1,17 +1,26 @@
 use std::any::{Any, TypeId};
 use std::collections::VecDeque;
-use std::fmt;
 use std::mem::forget;
 use std::sync::{Arc, RwLock};
 
+// The failure macros name the crate's items by its name, here too.
+extern crate self as temper_core;
+
+pub mod failure;
+pub use failure::{
+    into_ok, with_cause, BrokenGenerator, BrokenPromise, Cause, CoreError, Failure,
+    InvalidCodePoint, MissingKey, ParseError,
+};
 pub mod float64;
 pub mod generator;
-pub use generator::{SafeGenerator, SafeGeneratorTrait};
+pub use generator::{Generator, GeneratorTrait, SafeGenerator, SafeGeneratorTrait};
 pub mod listed;
 pub use listed::{List, ListBuilder, Listed, ListedTrait, ToList, ToListBuilder, ToListed};
 pub mod mapped;
-pub use mapped::{mapped_to_list_with, Map, MapBuilder, Mapped, MappedTrait, Pair};
+pub use mapped::{Map, MapBuilder, Mapped, MappedTrait, Pair};
 pub mod promise;
+#[cfg(feature = "test-work")]
+pub use promise::TestWork;
 pub use promise::{
     in_turn, AsyncRunner, AsyncRunnerTrait, Hold, Promise, PromiseBuilder, SingleThreadAsyncRunner,
     Task,
@@ -500,74 +509,94 @@ pub mod queue {
 
 // Error
 
-#[derive(Clone, Debug, Default)]
-pub struct Error(Option<Arc<dyn std::error::Error + Send + Sync>>);
+/// Core's `Error`: any library's declared failure, what a module's init
+/// and a test may fail with ([`Failure`]).
+pub type Error = Arc<dyn Failure>;
 
-impl Error {
-    pub fn new() -> Self {
-        Error(None)
+/// A failure that nothing handled, from a program's `main`: a panic,
+/// saying the failure's message, then each cause's on a line of its own,
+/// `caused by: …`.
+pub fn uncaught<T>(error: Error) -> T {
+    let mut said = error.to_string();
+    let mut cause = error.as_error().source();
+    while let Some(c) = cause {
+        said.push_str(&format!("\ncaused by: {c}"));
+        cause = c.source();
     }
-
-    pub fn with_optional_message(message: Option<Arc<String>>) -> Self {
-        Error(message.map(|message| {
-            Arc::new(MessageError(message.clone())) as Arc<dyn std::error::Error + Send + Sync>
-        }))
-    }
-
-    pub fn with_source(source: Arc<dyn std::error::Error + Send + Sync>) -> Self {
-        Error(Some(source))
-    }
+    panic!("uncaught failure: {said}")
 }
 
-impl fmt::Display for Error {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        // Show the cause's message where there is one. Debug stays derived,
-        // since test reports parse its `MessageError("...")` form.
-        match &self.0 {
-            Some(source) => fmt::Display::fmt(source, f),
-            None => f.write_str("bubble"),
-        }
-    }
+pub fn i32_to_usize(i: i32) -> std::result::Result<usize, std::num::TryFromIntError> {
+    i.try_into()
 }
 
-impl std::error::Error for Error {
-    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
-        self.0
-            .as_ref()
-            .map(|e| e.as_ref() as &(dyn std::error::Error + 'static))
-    }
-}
-
-#[derive(Debug)]
-struct MessageError(Arc<String>);
-
-impl fmt::Display for MessageError {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "{}", self.0)
-    }
-}
-
-impl std::error::Error for MessageError {}
-
-pub fn i32_to_usize(i: i32) -> Result<usize> {
-    i.try_into().map_err(|e| Error::with_source(Arc::new(e)))
-}
-
-pub fn usize_to_i32(u: usize) -> Result<i32> {
-    u.try_into().map_err(|e| Error::with_source(Arc::new(e)))
+pub fn usize_to_i32(u: usize) -> std::result::Result<i32, std::num::TryFromIntError> {
+    u.try_into()
 }
 
 /// Panics for an index out of bounds of a list or string of `length`, as
 /// core's docs say reading or writing there does, with the message every
 /// backend gives for a list; for a string, in its own units (UTF-8 bytes).
 #[track_caller]
-pub(crate) fn index_out_of_bounds(index: impl fmt::Display, length: usize) -> ! {
+pub(crate) fn index_out_of_bounds(index: impl std::fmt::Display, length: usize) -> ! {
     panic!("index {index} out of bounds for length {length}")
 }
 
 // Ignore
 
 pub fn ignore<T>(_: T) {}
+
+// Testing
+
+/// Runs `block`, giving whether it panicked, for std's
+/// `Test.assertPanics`. The panic hook says nothing of a panic caught
+/// here, so a test's failure, reported after, is the only one it shows.
+/// What the block changed before it panicked stays changed, as std's
+/// docs say; a value it was writing when it panicked is poisoned, so
+/// reading it later panics too.
+pub fn block_panics(block: Arc<dyn Fn() + Send + Sync>) -> bool {
+    catch_quietly(|| block()).is_err()
+}
+
+/// Runs `block`, catching its panic, which the panic hook says nothing
+/// of: for `block_panics`, and a test's async work ([`TestWork`]). A
+/// caught panic comes with where it happened, as the hook would have
+/// said (`file:line:col`).
+pub(crate) fn catch_quietly(block: impl FnOnce()) -> std::result::Result<(), Caught> {
+    use std::cell::{Cell, RefCell};
+    use std::panic::{self, AssertUnwindSafe};
+    thread_local! {
+        // How many `catch_quietly` calls this thread is in.
+        static CATCHING: Cell<u32> = const { Cell::new(0) };
+        // Where this thread's latest quiet panic happened.
+        static AT: RefCell<Option<String>> = const { RefCell::new(None) };
+    }
+    static QUIET: std::sync::Once = std::sync::Once::new();
+    QUIET.call_once(|| {
+        let reported = panic::take_hook();
+        panic::set_hook(Box::new(move |info| match CATCHING.with(Cell::get) {
+            0 => reported(info),
+            _ => AT.with(|at| *at.borrow_mut() = info.location().map(|l| l.to_string())),
+        }));
+    });
+    // Nothing stale, as from a `resume_unwind`, which skips the hook.
+    AT.with(|at| at.borrow_mut().take());
+    CATCHING.with(|c| c.set(c.get() + 1));
+    let result = panic::catch_unwind(AssertUnwindSafe(block));
+    CATCHING.with(|c| c.set(c.get() - 1));
+    result.map_err(|payload| Caught {
+        payload,
+        at: AT.with(|at| at.borrow_mut().take()),
+    })
+}
+
+/// A panic [`catch_quietly`] caught, and where it happened, if known,
+/// which only tests' async work reads.
+#[cfg_attr(not(feature = "test-work"), allow(dead_code))]
+pub(crate) struct Caught {
+    pub(crate) payload: Box<dyn Any + Send>,
+    pub(crate) at: Option<String>,
+}
 
 // Parts
 
@@ -580,58 +609,25 @@ pub fn part<T>(part: impl FnOnce() -> T) -> T {
 
 // Int
 
-pub fn int_div(a: i32, b: i32) -> Result<i32> {
-    if b == 0 {
-        // We want explicit errors for 0 but not for min / -1.
-        return Err(Error::new());
-    }
-    Ok(a.wrapping_div(b))
-}
-
-pub fn int_rem(a: i32, b: i32) -> Result<i32> {
-    if b == 0 {
-        // We want explicit errors for 0 but not for min % -1.
-        return Err(Error::new());
-    }
-    Ok(a.wrapping_rem(b))
-}
-
 pub fn int_to_string(i: i32, radix: Option<i32>) -> Arc<String> {
     int64_to_string(i as i64, radix)
 }
 
 // Int64
 
-pub fn int64_div(a: i64, b: i64) -> Result<i64> {
-    if b == 0 {
-        // We want explicit errors for 0 but not for min / -1.
-        return Err(Error::new());
-    }
-    Ok(a.wrapping_div(b))
-}
-
-pub fn int64_rem(a: i64, b: i64) -> Result<i64> {
-    if b == 0 {
-        // We want explicit errors for 0 but not for min % -1.
-        return Err(Error::new());
-    }
-    Ok(a.wrapping_rem(b))
-}
-
 const MANTISSA_MAX_I64: i64 = 1i64 << 53;
 
-pub fn int64_to_float64(i: i64) -> Result<f64> {
+/// The value as a float, or a `ParseError` where that isn't exact.
+pub fn int64_to_float64(i: i64) -> std::result::Result<f64, ParseError> {
     match () {
         _ if i > -MANTISSA_MAX_I64 && i < MANTISSA_MAX_I64 => Ok(i as f64),
-        _ => Err(Error::new()),
+        _ => Err(ParseError::new("not exact as Float64")),
     }
 }
 
-pub fn int64_to_int32(i: i64) -> Result<i32> {
-    match () {
-        _ if i >= (i32::MIN as i64) && i <= (i32::MAX as i64) => Ok(i as i32),
-        _ => Err(Error::new()),
-    }
+/// The value as an `i32`, or a `ParseError` out of range.
+pub fn int64_to_int32(i: i64) -> std::result::Result<i32, ParseError> {
+    i32::try_from(i).map_err(|_| ParseError::new("out of Int32 range"))
 }
 
 pub fn int64_to_string(i: i64, radix: Option<i32>) -> Arc<String> {
@@ -694,22 +690,21 @@ mod tests {
     use super::*;
 
     #[test]
-    fn error_display_shows_message_or_bubble() {
-        assert_eq!(Error::new().to_string(), "bubble");
-        assert_eq!(Error::with_optional_message(None).to_string(), "bubble");
-        let message = Some(Arc::new("bad input".to_string()));
-        let error = Error::with_optional_message(message);
-        assert_eq!(format!("{error}"), "bad input");
-        let source = i32_to_usize(-1).unwrap_err();
-        let expected = usize::try_from(-1i32).unwrap_err().to_string();
-        assert_eq!(source.to_string(), expected);
-    }
-
-    #[test]
-    fn error_debug_keeps_message_error_form() {
-        // RunRust.kt parses this form out of failing test output.
-        let error = Error::with_optional_message(Some(Arc::new("x".to_string())));
-        assert_eq!(format!("{error:?}"), r#"Error(Some(MessageError("x")))"#);
-        assert_eq!(format!("{:?}", Error::new()), "Error(None)");
+    fn block_panics_catches_panics_nested_too() {
+        assert!(!block_panics(Arc::new(|| {})));
+        assert!(block_panics(Arc::new(|| panic!("inner"))));
+        // What the inner calls gave, as an assertion failing in the
+        // block would only be caught as its panic.
+        let inner = Arc::new(std::sync::Mutex::new(Vec::new()));
+        let seen = inner.clone();
+        let outer = block_panics(Arc::new(move || {
+            let mut seen = seen.lock().unwrap();
+            seen.push(block_panics(Arc::new(|| panic!("inner"))));
+            seen.push(block_panics(Arc::new(|| {})));
+            drop(seen);
+            panic!("outer");
+        }));
+        assert!(outer);
+        assert_eq!(*inner.lock().unwrap(), [true, false]);
     }
 }

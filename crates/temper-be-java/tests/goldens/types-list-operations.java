@@ -123,6 +123,9 @@ public final class OperationsGlobal {
         console.log(Core.listJoinObj(copyThat, " ", x -> x));
         Core.listSplice(copyThat, null, null, List.<String>of("gone"));
         console.log(Core.listJoinObj(copyThat, " ", x -> x));
+        List<String> pastEnd = Core.listSplice(copyThat, copyThat.size() + 5, 1);
+        Core.listSplice(copyThat, -3, 0, List.<String>of("first"));
+        console.log(pastEnd.size() + " " + Core.listJoinObj(copyThat, " ", x -> x));
         messageBuilder.clear();
         messageBuilder.add("Bye");
         console.log(Core.listJoinObj(messageBuilder, " ", x -> x));
@@ -139,14 +142,14 @@ public final class OperationsGlobal {
             List<Boolean> ls2 = List.<Boolean>of(true, false);
             String joined = Core.listJoinBool(ls2, ", ", booleanToString);
             List<Boolean> inverted = Core.listMapObjToBool(ls2, b -> !b);
-            Function<Boolean, String> fn22 = b -> {
+            Function<Boolean, String> fn23 = b -> {
                 if (b) {
                     return "not false";
                 } else {
                     return "not true";
                 }
             };
-            String joinedAndInverted = Core.listJoinBool(inverted, ", ", fn22);
+            String joinedAndInverted = Core.listJoinBool(inverted, ", ", fn23);
             console.log("list = [" + joined + "]");
             console.log("list (each inverted) = [" + joinedAndInverted + "]");
             List<Boolean> onlyTrue = Core.listFilterBool(ls2, b -> b);

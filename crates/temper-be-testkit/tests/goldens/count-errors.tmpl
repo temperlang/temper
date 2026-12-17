@@ -1,0 +1,33 @@
+tmpl 1 model 1 library `count-errors` 0.0.0
+
+uses `temper-core` 0.0.0-alpha.0.0 {
+  interface Error {}
+}
+
+module `count-errors` {
+  export interface CountError extends Error {}
+
+  export class BadCount extends CountError {
+    let text: String;
+    constructor constructor(text~2: String): BadCount {
+      this.text = text~2;
+    }
+    get message(): String {
+      return %String.cat(%String.cat("bad count (text: ", this.text), ")");
+    }
+  }
+
+  export fn parseCount(text~3: String): Int32 throws BadCount {
+    {
+      if (%String.eq(text~3, "zero")) {
+        return 0;
+      } else if (%String.eq(text~3, "two")) {
+        return 2;
+      } else {
+        (throw(new constructor(text~3))^): Void;
+      }
+    }
+  }
+
+  init {}
+}

@@ -42,18 +42,18 @@ module testing~2 {
     ~console.log(%String.cat("init ", stepped((ref(twice)): Step, 1).toString(omitted)));
   }
 
-  test "twice works" ~test(test: Test): Void throws Bubble {
+  test "twice works" ~test(test: Test): Void {
     let x: Int32 = twice(2);
     runs = %Int32.add(%Int32.add(runs, x), base);
   }
 
-  test "names: punctuation, 'quotes', and ünïcode" ~test~2(t: Test): Void throws Bubble {
+  test "names: punctuation, 'quotes', and ünïcode" ~test~2(t: Test): Void {
     twice(runs);
     let step: Step = (ref(twice)): Step;
     runs = stepped(step, runs);
   }
 
-  test "locals a test assigns" ~test~3(test~2: Test): Void throws Bubble {
+  test "locals a test assigns" ~test~3(test~2: Test): Void {
     var n~4: Int32 = 0;
     {
       var i: Int32 = 0;

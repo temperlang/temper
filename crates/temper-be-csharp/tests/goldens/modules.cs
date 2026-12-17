@@ -2,6 +2,7 @@ using Modules.Core;
 using Modules.Helpers;
 using Modules.Helpers.Deep;
 using Modules.Machine;
+using System;
 using System.Globalization;
 using TemperLang.Core;
 using Rule = System.Func<int, int>;
@@ -21,6 +22,31 @@ public static class ModulesGlobal
     {
         Rule rule = (int x) => x + 3;
         return HelpersGlobal.Applied(rule, n);
+    }
+
+    public static string ViaApplies(IApplies a)
+    {
+        return a.Apply((string x) => x + "1");
+    }
+
+    public static string ViaSteps(ISteps a)
+    {
+        return a.Apply((string x) => x + "2");
+    }
+
+    public static string ViaOn<T>(IOn<T> a, T f)
+    {
+        return a.Apply(f);
+    }
+
+    public static string ViaAgain(IAgain a)
+    {
+        return a.Apply((string x) => x + "3");
+    }
+
+    public static string ViaPlainly(IPlainly a)
+    {
+        return ((IOn<Func<string, string>>)a).Apply((string x) => x + "4");
     }
 
     static ModulesGlobal()
@@ -43,5 +69,9 @@ public static class ModulesGlobal
         Ratio left2 = half;
         Ratio? right = CoreGlobal.RatioOf(1, 0);
         console.Log(@string + ((left == null ? false : left.Eq(half)) ? "true" : "false") + " " + (!(right == null ? false : left2.Eq(right)) ? "true" : "false"));
+        Func<string, string> tripled = (string x) => x + "t";
+        Both paired = new Both("a");
+        string added = paired.Apply((string x) => x + "5");
+        console.Log("paired " + ViaSteps(paired) + " " + ViaOn(paired, tripled) + " " + paired.Apply(tripled) + " " + added);
     }
 }

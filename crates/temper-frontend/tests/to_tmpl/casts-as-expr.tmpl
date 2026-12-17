@@ -28,11 +28,24 @@ module `as-expr` {
     }
   }
 
-  export let thing0: AnyValue;
+  fn describe(v: AnyValue?): String {
+    if (%Boolean.not(isNull(v)) && is((nonNull(v)): AnyValue, Fuji)) {
+      return %String.cat("Fuji ", ((downcast((nonNull(v)): AnyValue)): Fuji).name~2());
+    }
+    {
+      if (%Boolean.not(isNull(v)) && is((nonNull(v)): AnyValue, Apple)) {
+        return ((downcast((nonNull(v)): AnyValue)): Apple).name();
+      } else {
+        return "other";
+      }
+    }
+  }
+
+  export let thing2: AnyValue;
 
   export let thing1: AnyValue;
 
-  export let thing2: AnyValue;
+  export let thing0: AnyValue;
 
   export let thing3: AnyValue;
 
@@ -41,20 +54,26 @@ module `as-expr` {
     {
       var x: Apple?;
       x = (asNullable((upcast(new constructor())): Apple)): Apple?;
-      ~console.log(((as(x)^): Apple).name());
-      ~console.log(((as(x)^): Fuji).name~2());
+      ~console.log(((as(x)): Apple).name());
+      ~console.log(((as(x)): Fuji).name~2());
       x = (asNullable((upcast(new constructor~2())): Apple)): Apple?;
-      ~console.log((orelse(((as(x)^): Fuji).name~2(), "Cast failed!")): String);
+      ~console.log((if (%Boolean.not(isNull(x)) && is((nonNull(x)): Apple, Fuji)) ((as(x)): Fuji).name~2() else "Cast failed!"): String);
       let y: AnyValue? = (upcast(x)): AnyValue?;
-      ~console.log((orelse(((as(y)^): Apple).name(), "Cast from AnyValue failed!")): String);
-      ~console.log((orelse(((as(y)^): Gala).name~3(), "Cast from AnyValue failed!")): String);
-      ~console.log((orelse(((as(y)^): Fuji).name~2(), "Cast from AnyValue failed!")): String);
+      ~console.log(((as(y)): Apple).name());
+      ~console.log(((as(y)): Gala).name~3());
       x = (null): Apple?;
-      ~console.log((orelse((value { (as(x)^): Apple; "Tasty nothing." }): String, "Was null!")): String);
+      ~console.log((if (%Boolean.not(isNull(x))) "Tasty nothing." else "Was null!"): String);
+    }
+    init thing2 = (upcast("two")): AnyValue;
+    init thing1 = (upcast(1)): AnyValue;
+    {
+      ~console.log(describe((asNullable((upcast(new constructor())): AnyValue)): AnyValue?));
+      ~console.log(describe((asNullable((upcast(new constructor~2())): AnyValue)): AnyValue?));
+      ~console.log(describe((asNullable(thing2)): AnyValue?));
+      ~console.log(describe((asNullable(thing1)): AnyValue?));
+      ~console.log(describe((null): AnyValue?));
     }
     init thing0 = (upcast(false)): AnyValue;
-    init thing1 = (upcast(1)): AnyValue;
-    init thing2 = (upcast("two")): AnyValue;
     init thing3 = (upcast(3.14)): AnyValue;
   }
 }

@@ -1,0 +1,106 @@
+tmpl 1 model 1 library netresponse 0.0.0
+
+uses `temper-core` 0.0.0-alpha.0.0 {
+  class Int32 {
+    connected method toString(radix?: Int32): String;
+  }
+  connected fn async(generatorFactory: fn (): SafeGenerator<Empty>): Void;
+  interface SafeGenerator<YIELD> extends Generator<YIELD> {}
+  interface Generator<YIELD~2> {}
+  class Empty {}
+  class ValueResult<YIELD~3> extends GeneratorResult<YIELD~3> {
+    connected constructor constructor(value: YIELD~3): ValueResult<YIELD~3>;
+  }
+  interface GeneratorResult<YIELD~4> {}
+  connected fn doneResult<YIELD~5>(): DoneResult<YIELD~5>;
+  class DoneResult<YIELD~6> extends GeneratorResult<YIELD~6> {}
+  connected fn empty(): Empty;
+  connected fn safeAdaptGeneratorFn<YIELD~7>(step: fn (SafeGenerator<YIELD~7>): GeneratorResult<YIELD~7>): SafeGenerator<YIELD~7>;
+  connected fn awakeUpon<T>(promise: Promise<T>, generator: SafeGenerator<Empty>): Void;
+  class Promise<R> {}
+  connected fn getPromiseResultSync<T~2>(promise: Promise<T~2>): T~2 throws BrokenPromise;
+  class BrokenPromise extends CoreError {}
+  interface CoreError extends Error {}
+  interface Error {}
+  interface Console {
+    connected method log(message: String): Void;
+  }
+  connected fn getConsole(name?: String): Console;
+}
+
+uses std 0.0.0-alpha.0.0 {
+  module net {
+    class NetRequest {
+      private let url: String;
+      constructor constructor~2(url: String): NetRequest;
+      method post(content: String, mimeType: String): Void;
+      method send(): Promise<NetResponse>;
+    }
+    connected interface NetResponse {
+      connected get status(): Int32;
+      connected get bodyContent(): Promise<String?>;
+    }
+  }
+}
+
+module netresponse {
+  let ~console: Console;
+
+  let url~2: String;
+
+  init {
+    init ~console = getConsole(omitted);
+    init url~2 = %String.cat("http://127.0.0.1:", 28461.toString(omitted));
+    async((fn ~fn(): SafeGenerator<Empty> {
+      var ~caseIndex: Int32 = 0;
+      var req: NetRequest? = (null): NetRequest?;
+      var resp: NetResponse? = (null): NetResponse?;
+      var body: String = "";
+      var subject: String? = (null): String?;
+      var ~awaited: Promise<NetResponse>? = (null): Promise<NetResponse>?;
+      var ~awaited~2: Promise<String?>? = (null): Promise<String?>?;
+      return safeAdaptGeneratorFn<Empty>((fn ~convertedCoroutine(~generator: SafeGenerator<Empty>): GeneratorResult<Empty> [req, resp, body, subject, ~caseIndex, ~awaited, ~awaited~2] {
+        ~loop: while (true) {
+          let ~caseIndexLocal: Int32 = ~caseIndex;
+          ~caseIndex = -1;
+          switch (~caseIndexLocal) {
+            case 0 {
+              req = (asNullable(new constructor~2(url~2))): NetRequest?;
+              ((nonNull(req)): NetRequest).post("[]", "application/json");
+              ~awaited = (asNullable(((nonNull(req)): NetRequest).send())): Promise<NetResponse>?;
+              ~caseIndex = 2;
+              awakeUpon<NetResponse>((nonNull(~awaited)): Promise<NetResponse>, ~generator);
+              return (upcast(new constructor<Empty>(empty()))): GeneratorResult<Empty>;
+            }
+            case 1 {
+              ~console.log("failed");
+              ~caseIndex = -1;
+            }
+            case 2 {
+              (orelse((value { resp = (asNullable(getPromiseResultSync<NetResponse>((nonNull(~awaited)): Promise<NetResponse>)^)): NetResponse?; if (%Int32.eq(((nonNull(resp)): NetResponse).status(), 200)) { ~caseIndex = 3; } else { ~caseIndex = 4; } void }): Void, (value { ~caseIndex = 1; continue ~loop; void }): Void)): Void;
+            }
+            case 3 {
+              ~awaited~2 = (asNullable(((nonNull(resp)): NetResponse).bodyContent())): Promise<String?>?;
+              ~caseIndex = 5;
+              awakeUpon<String?>((nonNull(~awaited~2)): Promise<String?>, ~generator);
+              return (upcast(new constructor<Empty>(empty()))): GeneratorResult<Empty>;
+            }
+            case 4 {
+              {
+                ~console.log(%String.cat(%String.cat("HTTP status was not 200: ", ((nonNull(resp)): NetResponse).status().toString(omitted)), "!"));
+              }
+              ~caseIndex = -1;
+            }
+            case 5 {
+              (orelse((value { subject = getPromiseResultSync<String?>((nonNull(~awaited~2)): Promise<String?>)^; body = (if (isNull(subject)) "missing" else (nonNull(subject)): String): String; ~console.log(%String.cat(%String.cat("Thanks, server.  I got ", body), ".")); void }): Void, (value { ~caseIndex = 1; continue ~loop; void }): Void)): Void;
+              ~caseIndex = -1;
+            }
+            default {
+              return (upcast(doneResult<Empty>())): GeneratorResult<Empty>;
+            }
+          }
+        }
+      }): fn (SafeGenerator<Empty>): GeneratorResult<Empty>);
+    }): fn (): SafeGenerator<Empty>);
+  }
+}

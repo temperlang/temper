@@ -6,6 +6,7 @@ pub(crate) fn init() -> temper_core::Result<()> {
         .get_or_init(|| {
             println!("{}", search(5));
             println!("{}", odds(9));
+            println!("{}", tally());
             Ok(())
         })
         .clone()
@@ -47,4 +48,25 @@ pub(crate) fn odds(n: i32) -> i32 {
         }
     }
     sum
+}
+
+pub(crate) fn tally() -> i32 {
+    let mut total: i32 = 0;
+    let mut i: i32 = 0;
+    loop {
+        i = i.wrapping_add(1);
+        match i {
+            1 | 2 => {
+                continue;
+            }
+            6 => {
+                break;
+            }
+            _ => {
+                let step = i.wrapping_add(100);
+                total = total.wrapping_add(step);
+            }
+        }
+    }
+    total
 }

@@ -21,10 +21,10 @@ Temper has a number of special types, some of which you'll see more than others.
 See also [additional discussion and a diagram](../../language/types.md#type-relationships) of
 some of these types:
 
-- `Top` - The supertype of all other types, equivalent to `AnyValue throws Bubble`.
-- `Bubble` - Unusable as an ordinary value. Handled via `orelse`. It's used
-  in conjunction with other types as function return types, such as
-  `Int throws Bubble`.
+- `Top` - The supertype of all other types.
+- `Error` - The root of declared error types: a function that may fail says
+  so in its return type, as `Int throws ParseError`, and its callers handle
+  the error with `orelse` or `catch`, or pass it on.
 - `Void` - Indicates that a function return value must be ignored, allowing
   for better compatibility with type expectations of some backends.
 - `AnyValue` - The supertype of all usable values. As for any type that
@@ -33,26 +33,26 @@ some of these types:
 - `T?` - A nullable type: a `T`, or `null`, which supports data interop
   with external systems, as `String?`. `null` has no type of its own, so
   `let a = null;` is an error, but `let a: String? = null;` is fine. For
-  functions that might fail, usually `Bubble` is a better choice than making
-  the type nullable with `?`.
+  functions that might fail, where the reason matters, a declared error is a
+  better choice than making the type nullable with `?`.
   And for functions whose result should be ignored, use `Void`.
 - `Never<T>` - The type of computations that never complete, such as infinite
   loops or a function that always panics. It stands for `T`, and is a subtype
   only of `T` and what `T` is, so a `Never<Int>` call fits where an `Int` is
   wanted, and translates to `T` in languages without a bottom type.
-  Computations that exit abnormally use `Bubble`, not `Never`.
+  Computations that fail throw a declared error, not `Never`.
 - `Invalid` - A type for when a type can't be computed.
 
 As suggested above, sometimes we can distinguish types at runtime, but this
 often depends on the specific backend. That's why downcasting is so constrained
-in Temper. But in addition to sealed interface subtypes, you can also downcast
-to check against `null`:
+in Temper. A cast, `x as T`, panics where it fails, so check first. Besides
+sealed interface subtypes, you can check against `null`, which narrows:
 
 <!-- repl: restart -->
 ```console
 $ let maybeMultiply(x: Float64?, y: Float64?): Float64? {
-    // The ` as T` macro has return type `T throws Bubble`, so use `orelse`.
-    ((x as Float64) * (y as Float64)) orelse null
+    // Checking for null narrows each to `Float64`.
+    if (x != null && y != null) { x * y } else { null }
   }
 interactive#0: void
 $ maybeMultiply(1.5, 2.0)
@@ -119,13 +119,16 @@ interactive#1: 3.5
 $ 1 + (2.5).toInt32()
 interactive#2: 3
 $ 1 + Infinity.toInt32()
+Failed with ParseError: out of Int32 range, at -repl-/interactive#3:1:5
 interactive#3: fail
 $ 1 + NaN.toInt32()
+Failed with ParseError: out of Int32 range, at -repl-/interactive#4:1:5
 interactive#4: fail
 ```
 
-The methods `toFloat64` and `toInt32` might fail with `Bubble` depending on the
-size of the values (or NaN) and the backend's `Int` size. Variants
+The methods `toFloat64` and `toInt32` throw a `ParseError` where the value
+doesn't fit (or is NaN); `orelse` gives a default, as `x.toInt32() orelse 0`.
+Variants
 `toFloat64Unsafe` and `toInt32Unsafe` always return a value, but they have
 backend-dependent behavior outside safe values. The unsafe methods should be
 used only for small values and/or with fuzz testing across backends.
@@ -147,7 +150,7 @@ $ if (1) { console.log("hi"); }
 interactive#5:1:5: error: Expected value of type Boolean not Int32
     if (1) { console.log("hi"); }
         ^
-Failed: Expected a Boolean, not Int
+Panicked: Expected a Boolean, not Int
 interactive#5: fail
 $ if (true) { console.log("hi"); }
 hi

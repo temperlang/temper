@@ -1,0 +1,146 @@
+tmpl 1 model 1 library `test-fails` 0.0.0
+
+uses `temper-core` 0.0.0-alpha.0.0 {
+  interface Error {}
+  fun interface Supplier<T, E extends Error> {
+    method apply(): T throws E;
+  }
+  class Int32 {
+    connected method toString(radix?: Int32): String;
+  }
+}
+
+uses std 0.0.0-alpha.0.0 {
+  module testing {
+    class Test {
+      connected method assert(success: Boolean, message: Supplier<String, Never<Error>>): Void;
+      connected method fail(message: String): Never<Void>;
+      connected method assertHard(success: Boolean, message: Supplier<String, Never<Error>>): Void;
+      connected method softFailToHard(): Void;
+    }
+  }
+}
+
+module `test-fails` {
+  interface Problem extends Error {}
+
+  class Oops extends Problem {
+    constructor constructor(): Oops {}
+    get message(): String {
+      return "oops";
+    }
+  }
+
+  fun interface Attempt {
+    abstract method apply~2(): Void throws Oops;
+  }
+
+  fn tries(f: Attempt): Boolean {
+    var finished: Boolean = true;
+    (orelse(f()^, (value { finished = false; void }): Void)): Void;
+    return finished;
+  }
+
+  fn find(key: String): Int32? {
+    if (%String.eq(key, "one")) {
+      return (asNullable(1)): Int32?;
+    } else {
+      return (null): Int32?;
+    }
+  }
+
+  init {}
+
+  test "passes before" ~test(test: Test): Void {
+    test.assert(tries((fn ~fn(): Void throws Oops [test] {
+      {
+        let actual: Int32? = find("one");
+        let expected: Int32 = 1;
+        test.assert(eqNullable(%Int32.eq, actual, (asNullable(expected)): Int32?), (fn ~fn~2(): String [actual, expected] {
+          return %String.cat(%String.cat(%String.cat(%String.cat("expected find(\"one\") == (", expected.toString(omitted)), ") not ("), (if (isNull(actual)) "null" else ((nonNull(actual)): Int32).toString(omitted)): String), ")");
+        }): Supplier<String, Never<Error>>);
+      }
+    }): Attempt), (fn ~fn~3(): String {
+      return "expected tries { assert(find(\"one\") == 1); }";
+    }): Supplier<String, Never<Error>>);
+  }
+
+  test "fails past an orelse" ~test~2(test~2: Test): Void {
+    tries((fn ~fn~4(): Void throws Oops [test~2] {
+      test~2.fail("failed on purpose");
+    }): Attempt);
+    test~2.fail("swallowed");
+  }
+
+  test "narrows after fail" ~test~3(test~3: Test): Void {
+    let n: Int32? = find("one");
+    if (isNull(n)) {
+      test~3.fail("one not found");
+    }
+    {
+      let actual~2: Int32 = %Int32.add((nonNull(n)): Int32, 1);
+      let expected~2: Int32 = 2;
+      test~3.assert(%Int32.eq(actual~2, expected~2), (fn ~fn~5(): String [actual~2, expected~2] {
+        return %String.cat(%String.cat(%String.cat(%String.cat("expected n + 1 == (", expected~2.toString(omitted)), ") not ("), actual~2.toString(omitted)), ")");
+      }): Supplier<String, Never<Error>>);
+    }
+  }
+
+  test "fails before narrowing" ~test~4(test~4: Test): Void {
+    let n~2: Int32? = find("two");
+    if (isNull(n~2)) {
+      test~4.fail("two not found");
+    }
+    test~4.assert(%Int32.eq(%Int32.add((nonNull(n~2)): Int32, 1), 3), (fn ~fn~6(): String {
+      return "went on";
+    }): Supplier<String, Never<Error>>);
+  }
+
+  test "collects soft failures" ~test~5(test~5: Test): Void {
+    test~5.assert(%Int32.eq(%Int32.add(1, 1), 3), (fn ~fn~7(): String {
+      return "first";
+    }): Supplier<String, Never<Error>>);
+    test~5.assert(true, (fn ~fn~8(): String {
+      return "not shown";
+    }): Supplier<String, Never<Error>>);
+    test~5.assert(%Int32.eq(%Int32.add(2, 2), 5), (fn ~fn~9(): String {
+      return "second";
+    }): Supplier<String, Never<Error>>);
+  }
+
+  test "fails hard after soft failures" ~test~6(test~6: Test): Void {
+    test~6.assert(false, (fn ~fn~10(): String {
+      return "soft before";
+    }): Supplier<String, Never<Error>>);
+    test~6.fail("then hard");
+  }
+
+  test "fails a hard assertion past an orelse" ~test~7(test~7: Test): Void {
+    tries((fn ~fn~11(): Void throws Oops [test~7] {
+      test~7.assertHard(%Int32.eq(%Int32.add(1, 1), 3), (fn ~fn~12(): String {
+        return "hard assertion";
+      }): Supplier<String, Never<Error>>);
+    }): Attempt);
+    test~7.fail("swallowed");
+  }
+
+  test "hardens soft failures past an orelse" ~test~8(test~8: Test): Void {
+    test~8.assert(false, (fn ~fn~13(): String {
+      return "soft only";
+    }): Supplier<String, Never<Error>>);
+    tries((fn ~fn~14(): Void throws Oops [test~8] {
+      test~8.softFailToHard();
+    }): Attempt);
+    test~8.fail("swallowed");
+  }
+
+  test "passes after" ~test~9(test~9: Test): Void {
+    {
+      let actual~3: Int32? = find("one");
+      let expected~3: Int32 = 1;
+      test~9.assert(eqNullable(%Int32.eq, actual~3, (asNullable(expected~3)): Int32?), (fn ~fn~15(): String [actual~3, expected~3] {
+        return %String.cat(%String.cat(%String.cat(%String.cat("expected find(\"one\") == (", expected~3.toString(omitted)), ") not ("), (if (isNull(actual~3)) "null" else ((nonNull(actual~3)): Int32).toString(omitted)): String), ")");
+      }): Supplier<String, Never<Error>>);
+    }
+  }
+}

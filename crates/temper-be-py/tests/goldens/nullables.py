@@ -1,5 +1,7 @@
+from abc import ABCMeta as _ABCMeta, abstractmethod as _abstractmethod
 from temper_core import (
     LoggingConsole as _LoggingConsole,
+    ParseError as _ParseError,
     boolean_to_string as _boolean_to_string,
     int_add as _int_add,
     int_div as _int_div,
@@ -58,33 +60,60 @@ def _same_int(a: int | None, b: int | None, /) -> bool:
 def _parse(s: str, /) -> int:
     try:
         return _string_to_int32(s)
-    except Exception:
+    except _ParseError:
         return -1
 
 
 def _halved(s: str, d: int, /) -> int:
     try:
         return _int_div(_string_to_int32(s), d)
-    except Exception:
+    except _ParseError:
         return -1
+
+
+class _Problem(Exception, metaclass=_ABCMeta):
+    __slots__ = ()
+
+    @property
+    @_abstractmethod
+    def message(self, /) -> str:
+        ...
+
+    def __str__(self, /) -> str:
+        return self.message
+
+
+class _Negative(_Problem):
+    __slots__ = ('_n',)
+    _n: int
+
+    def __init__(self, /, n: int) -> None:
+        self._n = n
+
+    @property
+    def n(self, /) -> int:
+        return self._n
+
+    @property
+    def message(self, /) -> str:
+        return f'negative (n: {self._n})'
 
 
 def _positive(n: int, /) -> int:
     if n < 0:
-        raise RuntimeError()
+        raise _Negative(n)
     return n
 
 
 def _checked(n: int, /) -> int:
     try:
         return _positive(n)
-    except Exception:
-        raise BaseException('panic')
+    except _Negative as failure:
+        raise BaseException('panic') from failure
 
 
 def stops() -> int:
     raise BaseException('panic')
-    return 1
 
 
 def _or_zero(x: int | None, /) -> int:
@@ -98,7 +127,7 @@ def _reason(n: int, why: str | None, /) -> str:
     try:
         _positive(n)
         return 'ok'
-    except Exception:
+    except _Negative:
         return 'fails' if why is None else why
 
 
@@ -117,7 +146,7 @@ _console.log('nothing' if (_subject2 := first_word('')) is None else _subject2)
 _console.log(f"{_boolean_to_string(_same(None, None))} {_boolean_to_string(_same('a', None))} {_boolean_to_string(_same(None, 'a'))} {_boolean_to_string(_same('a', 'a'))}")
 _console.log(f'{_boolean_to_string(_same_int(1, 2))} {_boolean_to_string(_same_int(3, 3))} {_boolean_to_string(_same_int(None, 3))}')
 _console.log(f"{_parse('12')} {_parse('x')}")
-_console.log(f"{_halved('12', 2)} {_halved('x', 2)} {_halved('12', 0)}")
+_console.log(f"{_halved('12', 2)} {_halved('x', 2)}")
 _console.log(str(_checked(7)))
 _console.log(f'{_or_zero(None)} {_or_zero(5)}')
 _varying()
@@ -128,12 +157,12 @@ if _tail is not None:
     _console.log(str(_tail.value))
 try:
     _positive(-1)
-except Exception:
+except _Negative:
     _console.log('negative')
 _fallback: int
 try:
     _fallback = _positive(-2)
-except Exception:
+except _Negative:
     _fallback = 0
 _console.log(str(_fallback))
 _console.log(f"{_reason(1, None)} {_reason(-1, None)} {_reason(-1, 'bad')}")

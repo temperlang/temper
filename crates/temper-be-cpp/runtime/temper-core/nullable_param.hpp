@@ -2,7 +2,7 @@
 #include <memory>
 #include <type_traits>
 #include <utility>
-#include "temper_bubble.hpp"
+#include "temper_panic.hpp"
 
 namespace temper {
     namespace core {
@@ -82,7 +82,7 @@ namespace temper {
 
             operator T() const {
                 if (!has_value) {
-                    throw TemperBubble("accessing null NullableParam");
+                    throw TemperPanic("accessing null NullableParam");
                 }
                 return value;
             }

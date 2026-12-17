@@ -70,20 +70,45 @@ public static class CallbackChangesGlobal
 
     internal static IEnumerable<string> Fresh()
     {
-        IEnumerable<string> fnSteps1()
+        IEnumerable<string> fn()
         {
+            int caseIndex = 0;
+            int i = 0;
+            IGeneratorResult<string> convertedCoroutine(IEnumerable<string> generator)
             {
-                int i = 0;
-                while (i < 1)
+                while (true)
                 {
-                    yield return ShowWords(Listed.AsReadOnly(Words(1)));
-                    i = i + 1;
+                    int caseIndexLocal = caseIndex;
+                    caseIndex = -1;
+                    switch (caseIndexLocal)
+                    {
+                        case 0:
+                            i = 0;
+                            caseIndex = 1;
+                            break;
+                        case 1:
+                            if (i < 1)
+                            {
+                                caseIndex = 2;
+                            }
+                            else
+                            {
+                                caseIndex = -1;
+                            }
+                            break;
+                        case 2:
+                            caseIndex = 3;
+                            return new ValueResult<string>(ShowWords(Listed.AsReadOnly(Words(1))));
+                        case 3:
+                            i = i + 1;
+                            caseIndex = 1;
+                            break;
+                        default:
+                            return Core.Done<string>();
+                    }
                 }
             }
-        }
-        IGenerator<string> fn()
-        {
-            return Core.AdaptGenerator<string>(fnSteps1);
+            return Core.AdaptGeneratorFn<string>((Func<IEnumerable<string>, IGeneratorResult<string>>)convertedCoroutine);
         }
         return Generated((Func<IEnumerable<string>>)fn);
     }
@@ -117,7 +142,7 @@ public static class CallbackChangesGlobal
         IReadOnlyList<int> removed = Listed.Splice(d, 1, 1, Listed.AsReadOnly(d));
         console.Log("self " + Show(Listed.AsReadOnly(b)) + " " + Show(Listed.AsReadOnly(c)) + " " + Show(Listed.AsReadOnly(d)) + " " + Show(removed));
         IList<int> e = new List<int>(Listed.CreateReadOnlyList<int>(1, 2));
-        IReadOnlyList<int> kept = Listed.Filter(e, (int n) => n > 0);
+        IReadOnlyList<int> kept = Listed.Filter(Listed.AsReadOnly(e), (int n) => n > 0);
         e.Add(3);
         console.Log("filter " + Show(kept) + " " + Show(Listed.AsReadOnly(e)));
         f = new List<int>(Listed.CreateReadOnlyList<int>(3, 1, 2));
@@ -160,7 +185,7 @@ public static class CallbackChangesGlobal
             }
             return acc + s;
         }
-        string all = Listed.Reduce(v, (Func<string, string, string>)fn5);
+        string all = Listed.Reduce(Listed.AsReadOnly(v), (Func<string, string, string>)fn5);
         console.Log("reduce shrinking " + all);
         h = new List<int>(Listed.CreateReadOnlyList<int>(1, 2));
         bool fn6(int n)
@@ -171,7 +196,7 @@ public static class CallbackChangesGlobal
             }
             return true;
         }
-        IReadOnlyList<int> filtered = Listed.Filter(h, (Func<int, bool>)fn6);
+        IReadOnlyList<int> filtered = Listed.Filter(Listed.AsReadOnly(h), (Func<int, bool>)fn6);
         console.Log("filter growing " + Show(filtered));
         j = new List<int>(Listed.CreateReadOnlyList<int>(1, 2));
         string fn7(int n)
@@ -182,7 +207,7 @@ public static class CallbackChangesGlobal
             }
             return n.ToString(CultureInfo.InvariantCulture);
         }
-        string joined = Listed.Join(j, ",", (Func<int, string>)fn7);
+        string joined = Listed.Join(Listed.AsReadOnly(j), ",", (Func<int, string>)fn7);
         console.Log("join growing " + joined);
         k = new List<int>(Listed.CreateReadOnlyList<int>(1, 2, 3));
         int fn8(int n)
@@ -231,7 +256,7 @@ public static class CallbackChangesGlobal
             }
             return true;
         }
-        IReadOnlyList<string> fewer = Listed.Filter(z, (Func<string, bool>)fn12);
+        IReadOnlyList<string> fewer = Listed.Filter(Listed.AsReadOnly(z), (Func<string, bool>)fn12);
         console.Log("filter shrinking " + ShowWords(fewer));
         jw = Words(2);
         string fn13(string s)
@@ -242,7 +267,7 @@ public static class CallbackChangesGlobal
             }
             return s;
         }
-        string joinedWords = Listed.Join(jw, ",", (Func<string, string>)fn13);
+        string joinedWords = Listed.Join(Listed.AsReadOnly(jw), ",", (Func<string, string>)fn13);
         console.Log("join growing words " + joinedWords);
         nest = new List<int>(Listed.CreateReadOnlyList<int>(1, 2));
         string fn14(int n)
@@ -255,34 +280,68 @@ public static class CallbackChangesGlobal
                 }
                 return m.ToString(CultureInfo.InvariantCulture);
             }
-            return Listed.Join(nest, "", (Func<int, string>)fn15);
+            return Listed.Join(Listed.AsReadOnly(nest), "", (Func<int, string>)fn15);
         }
         IReadOnlyList<string> outer = Listed.Map(Listed.AsReadOnly(nest), (Func<int, string>)fn14);
         console.Log("nested " + ShowWords(outer) + " " + Show(Listed.AsReadOnly(nest)));
         IReadOnlyDictionary<string, int> counts = Mapped.ConstructMap(Listed.CreateReadOnlyList<KeyValuePair<string, int>>(new KeyValuePair<string, int>("a", 1), new KeyValuePair<string, int>("b", 2)));
         console.Log(string.Create(CultureInfo.InvariantCulture, $"type parameters {Total(Listed.CreateReadOnlyList<int>(1, 2, 3))} {TotalValues(counts)}"));
         current = Fresh();
-        IEnumerable<string> fn15Steps1()
+        IEnumerable<string> fn15()
         {
+            int caseIndex = 0;
+            int i = 0;
+            IGeneratorResult<string> convertedCoroutine(IEnumerable<string> generator)
             {
-                int i = 0;
-                while (i < 2)
+                while (true)
                 {
-                    if (i == 1)
+                    int caseIndexLocal = caseIndex;
+                    caseIndex = -1;
+                    switch (caseIndexLocal)
                     {
-                        current = Fresh();
+                        case 0:
+                            i = 0;
+                            caseIndex = 1;
+                            break;
+                        case 1:
+                            if (i < 2)
+                            {
+                                caseIndex = 2;
+                            }
+                            else
+                            {
+                                caseIndex = -1;
+                            }
+                            break;
+                        case 2:
+                            if (i == 1)
+                            {
+                                caseIndex = 3;
+                            }
+                            else
+                            {
+                                caseIndex = 5;
+                            }
+                            break;
+                        case 3:
+                            {
+                                current = Fresh();
+                            }
+                            caseIndex = 4;
+                            break;
+                        case 4:
+                            i = i + 1;
+                            caseIndex = 1;
+                            break;
+                        case 5:
+                            caseIndex = 4;
+                            return new ValueResult<string>("first");
+                        default:
+                            return Core.Done<string>();
                     }
-                    else
-                    {
-                        yield return "first";
-                    }
-                    i = i + 1;
                 }
             }
-        }
-        IGenerator<string> fn15()
-        {
-            return Core.AdaptGenerator<string>(fn15Steps1);
+            return Core.AdaptGeneratorFn<string>((Func<IEnumerable<string>, IGeneratorResult<string>>)convertedCoroutine);
         }
         current = Generated((Func<IEnumerable<string>>)fn15);
         string firstStep = Stepped(current);

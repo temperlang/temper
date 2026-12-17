@@ -3,7 +3,6 @@ package nullable_generics;
 import java.util.AbstractMap.SimpleImmutableEntry;
 import java.util.List;
 import java.util.Map.Entry;
-import java.util.Objects;
 import java.util.logging.Logger;
 import temper.core.Core;
 import temper.core.Core.Console;
@@ -33,8 +32,11 @@ public final class NullableGenericsGlobal {
         return new SimpleImmutableEntry<A, @Nullable B>(a, null);
     }
 
-    static <T extends @Nullable Object> T known(@Nullable T x) {
-        return Objects.requireNonNull(x);
+    static <T extends @Nullable Object> T known(@Nullable T x) throws Absent {
+        if (x == null) {
+            throw new Absent();
+        }
+        return x;
     }
 
     static @Nullable Integer positive(int n) {
@@ -89,13 +91,13 @@ public final class NullableGenericsGlobal {
         Named got;
         try {
             got = NullableGenericsGlobal.<Named>known(halfThree.getValue());
-        } catch (RuntimeException ignored) {
+        } catch (Absent ignored) {
             got = new Named("bubbled");
         }
         int minus;
         try {
             minus = NullableGenericsGlobal.<Integer>known(positive(0));
-        } catch (RuntimeException ignored2) {
+        } catch (Absent ignored2) {
             minus = -1;
         }
         console.log(known(new Named("n")).name + " " + got.name + " " + known(2) + " " + minus);

@@ -9,11 +9,35 @@ local function type_(next_, math_)
   return temper.int32_mul(next_, math_)
 end
 
+---@class globals.Problem
+---@field message string
+---@field cause any
+
+---@class globals.Problem.type: temper.Type
+local Problem = temper.error_type("globals.Problem")
+
+---@class globals.Odd: globals.Problem
+---@field message string
+
+---@class globals.Odd.type: temper.Type
+---@operator call: globals.Odd
+local Odd = temper.type("globals.Odd", Problem)
+
+---@param this globals.Odd
+function Odd.constructor(this)
+end
+
+---@param this globals.Odd
+---@return string
+function Odd.get.message(this)
+  return "odd"
+end
+
 ---@param error_ integer
 ---@return integer
 local function half(error_)
   if temper.int32_mod(error_, 2) ~= 0 then
-    return temper.bubble()
+    error(Odd())
   end
   return temper.int32_div(error_, 2)
 end
@@ -24,10 +48,11 @@ end
 local function select_(error_, table_)
   ---@type integer
   local string_
-  if not temper.pcall(function()
+  local t, failure = temper.catch(function()
     string_ = half(error_)
-  end) then
-    error("panic")
+  end, Odd)
+  if not t then
+    error("panic\ncaused by: " .. tostring(failure))
   end
   local select_ = 0
   do

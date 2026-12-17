@@ -41,7 +41,16 @@ pub const TABLE: &[(&str, Connection)] = &[
     ("core.async()", Connection::Helper("runAsync")),
     ("core.empty()", Connection::Helper("empty")),
     ("core.getConsole()", Connection::Erased),
+    (
+        "core.listedFilter()",
+        Connection::ListHelper("listedFilter"),
+    ),
+    ("core.listedJoin()", Connection::ListHelper("listedJoin")),
     ("core.listedMap()", Connection::ListHelper("listedMap")),
+    (
+        "core.listedReduce()",
+        Connection::ListHelper("listedReduce"),
+    ),
     (
         "core.listedReduceFrom()",
         Connection::ListHelper("listedReduceFrom"),
@@ -50,6 +59,11 @@ pub const TABLE: &[(&str, Connection)] = &[
         "core.listedReduceFromIndex()",
         Connection::ListHelper("listedReduceFromIndex"),
     ),
+    (
+        "core.listedSorted()",
+        Connection::ListHelper("listedSorted"),
+    ),
+    ("core.mappedForEach()", Connection::Helper("mappedForEach")),
     (
         "core.mappedToListWith()",
         Connection::Helper("mappedToListWith"),
@@ -61,6 +75,17 @@ pub const TABLE: &[(&str, Connection)] = &[
     (
         "core.type Console.log()",
         Connection::Translate(console_log),
+    ),
+    // Any error's, a host's exception's too: its cause, the standard
+    // `cause` where that's an `Error`; its message, the standard
+    // `message`, which each error class has as a getter over `Error`'s.
+    (
+        "core.type Error.get cause()",
+        Connection::Helper("errorCause"),
+    ),
+    (
+        "core.type Error.get message()",
+        Connection::Translate(error_message),
     ),
     ("core.type Float64.abs()", Connection::Math("abs")),
     ("core.type Float64.acos()", Connection::Math("acos")),
@@ -107,6 +132,10 @@ pub const TABLE: &[(&str, Connection)] = &[
     (
         "core.type Float64.toString()",
         Connection::Helper("float64ToString"),
+    ),
+    (
+        "core.type Generator.next()",
+        Connection::Translate(next_safe),
     ),
     ("core.type Int32.get signum()", Connection::Math("sign")),
     ("core.type Int32.max()", Connection::Math("max")),
@@ -195,10 +224,6 @@ pub const TABLE: &[(&str, Connection)] = &[
         Connection::Translate(copied),
     ),
     (
-        "core.type Listed.filter()",
-        Connection::ListHelper("listedFilter"),
-    ),
-    (
         "core.type Listed.get isEmpty()",
         Connection::Translate(list_is_empty),
     ),
@@ -215,20 +240,8 @@ pub const TABLE: &[(&str, Connection)] = &[
         Connection::ListHelper("listedGetOr"),
     ),
     (
-        "core.type Listed.join()",
-        Connection::ListHelper("listedJoin"),
-    ),
-    (
-        "core.type Listed.reduce()",
-        Connection::ListHelper("listedReduce"),
-    ),
-    (
         "core.type Listed.slice()",
         Connection::ListHelper("listedSlice"),
-    ),
-    (
-        "core.type Listed.sorted()",
-        Connection::ListHelper("listedSorted"),
     ),
     (
         "core.type Listed.toList()",
@@ -241,10 +254,6 @@ pub const TABLE: &[(&str, Connection)] = &[
     (
         "core.type Map.constructor()",
         Connection::Translate(new_map),
-    ),
-    (
-        "core.type Map.forEach()",
-        Connection::Helper("mappedForEach"),
     ),
     (
         "core.type MapBuilder.clear()",
@@ -470,7 +479,7 @@ pub const TABLE: &[(&str, Connection)] = &[
     ),
     (
         "std/temporal.type Date.constructor()",
-        Connection::Helper("dateConstructor"),
+        Connection::Translate(date_constructor),
     ),
     (
         "std/temporal.type Date.day",
@@ -507,6 +516,10 @@ pub const TABLE: &[(&str, Connection)] = &[
     (
         "std/testing.type Test.bail()",
         Connection::Translate(test_bail),
+    ),
+    (
+        "std/testing.type Test.panics()",
+        Connection::Translate(test_panics),
     ),
 ];
 
@@ -577,14 +590,6 @@ fn date_to_string(t: &mut Translator<'_>, args: &[NodeId]) -> Result<Expr, NotYe
     Ok(Expr::Index(Box::new(parts), Box::new(Expr::Int(0))))
 }
 
-/// `new (globalThis.Date)(globalThis.Date.parse(s))`, as Kotlin's.
-fn date_from_iso_string(t: &mut Translator<'_>, args: &[NodeId]) -> Result<Expr, NotYet> {
-    let s = date_arg(t, args, "fromIsoString")?;
-    let class = || Expr::name("globalThis").member("Date");
-    let parsed = class().method("parse", vec![s]);
-    Ok(Expr::New(Box::new(class()), vec![parsed]))
-}
-
 /// `new PromiseBuilder()`, the runtime's, as Kotlin's.
 fn new_promise_builder(t: &mut Translator<'_>, _: &[NodeId]) -> Result<Expr, NotYet> {
     t.import("PromiseBuilder");
@@ -610,14 +615,17 @@ fn promise(t: &mut Translator<'_>, args: &[NodeId]) -> Result<Expr, NotYet> {
     Ok(one(t, args, "promise")?.member("promise"))
 }
 
-/// `g.next()`: a JS generator's step, as Kotlin's.
+/// `g.next()`: a JS generator's step, as Kotlin's, for `nextSafe()` and
+/// a `Generator`'s `next()`, whose body throws a `BrokenGenerator` for
+/// what it declares itself, as the frontend wraps it.
 fn next_safe(t: &mut Translator<'_>, args: &[NodeId]) -> Result<Expr, NotYet> {
     Ok(one(t, args, "nextSafe")?.method("next", Vec::new()))
 }
 
-/// `console.log(message)`.
-/// `strict.fail(test.messagesCombined())`, with `strict` from Node's
-/// `assert`, as Kotlin's `bailExpander`.
+/// `panic(test.messagesCombined() ?? undefined)`, core's `Error` with the
+/// test's messages, which no `orelse` catches and a test runner shows as
+/// the test's failure, as Kotlin's `bailExpander` gives with Node's
+/// `strict.fail`, here without importing Node's `assert`.
 fn test_bail(t: &mut Translator<'_>, args: &[NodeId]) -> Result<Expr, NotYet> {
     let [test] = args else {
         return Err(NotYet {
@@ -625,14 +633,28 @@ fn test_bail(t: &mut Translator<'_>, args: &[NodeId]) -> Result<Expr, NotYet> {
         });
     };
     let test = t.expr(*test)?;
-    t.import_from("assert", "strict");
-    // `?? undefined`, as Node's `fail` takes no null, where Kotlin's
-    // passes `messagesCombined()`'s null as is.
+    t.import("panic");
+    // `?? undefined`, as `panic` takes no null.
     let messages = test.method("messagesCombined", Vec::new());
     let messages = Expr::bin(Bin::Coalesce, messages, Expr::Undefined);
-    Ok(Expr::name("strict").method("fail", vec![messages]))
+    Ok(Expr::name("panic").call(vec![messages]))
 }
 
+/// `blockPanics(block)`, core's, which catches anything but a test's
+/// failure, for std's `Test.assertPanics`, whose block can't throw an
+/// error.
+fn test_panics(t: &mut Translator<'_>, args: &[NodeId]) -> Result<Expr, NotYet> {
+    let [_, block] = args else {
+        return Err(NotYet {
+            what: "`Test.panics` without its receiver and block".into(),
+        });
+    };
+    let block = t.expr(*block)?;
+    t.import("blockPanics");
+    Ok(Expr::name("blockPanics").call(vec![block]))
+}
+
+/// `console.log(message)`.
 fn console_log(t: &mut Translator<'_>, args: &[NodeId]) -> Result<Expr, NotYet> {
     let [console, message] = args else {
         return Err(NotYet {
@@ -646,6 +668,16 @@ fn console_log(t: &mut Translator<'_>, args: &[NodeId]) -> Result<Expr, NotYet> 
     }
     let message = t.expr(*message)?;
     Ok(Expr::name("console").method("log", vec![message]))
+}
+
+/// `Error.message`: the error's `message`, its class's getter.
+fn error_message(t: &mut Translator<'_>, args: &[NodeId]) -> Result<Expr, NotYet> {
+    let [failure] = args else {
+        return Err(NotYet {
+            what: "`Error.message` without its receiver".into(),
+        });
+    };
+    Ok(t.expr(*failure)?.member("message"))
 }
 
 /// `Boolean.toString()` and `Int32.toString()`: `n.toString()`, with the
@@ -685,6 +717,24 @@ fn same(t: &mut Translator<'_>, args: &[NodeId]) -> Result<Expr, NotYet> {
         });
     };
     t.expr(*x)
+}
+
+/// `dateConstructor(y, m, d, InvalidDate)`, given std's `InvalidDate`
+/// to throw where there's no such day, as the runtime can't import std.
+fn date_constructor(t: &mut Translator<'_>, args: &[NodeId]) -> Result<Expr, NotYet> {
+    let mut args = t.in_order(args)?;
+    args.push(Expr::name(t.import_std("temporal", "InvalidDate")));
+    t.import("dateConstructor");
+    Ok(Expr::name("dateConstructor").call(args))
+}
+
+/// `dateFromIsoString(s, InvalidIsoDate)`, given std's `InvalidIsoDate`
+/// to throw for what isn't a date, as the runtime can't import std.
+fn date_from_iso_string(t: &mut Translator<'_>, args: &[NodeId]) -> Result<Expr, NotYet> {
+    let mut args = t.in_order(args)?;
+    args.push(Expr::name(t.import_std("temporal", "InvalidIsoDate")));
+    t.import("dateFromIsoString");
+    Ok(Expr::name("dateFromIsoString").call(args))
 }
 
 /// `BigInt(n)`, as Kotlin's `Int32.toInt64()`.
@@ -853,7 +903,8 @@ fn mapped_get_or(t: &mut Translator<'_>, args: &[NodeId]) -> Result<Expr, NotYet
             what: "`getOr` without a key and a fallback".into(),
         });
     };
-    let nullable = t.may_be_null(fallback);
+    // `null` itself is the helper's fallback for a null value too.
+    let nullable = t.may_be_null(fallback) && !matches!(t.node(fallback), Node::Null {});
     let ty = t.type_of(fallback)?;
     let v = t.in_order(args)?;
     let [m, key, fallback] = <[Expr; 3]>::try_from(v).unwrap_or_else(|_| unreachable!());
@@ -1067,6 +1118,7 @@ pub const STD: &[&str] = &[
     "std/temporal.type Date.year",
     "std/temporal.type Date.yearsBetween()",
     "std/testing.type Test.bail()",
+    "std/testing.type Test.panics()",
 ];
 
 /// Whether this backend connects a std declaration, by its key

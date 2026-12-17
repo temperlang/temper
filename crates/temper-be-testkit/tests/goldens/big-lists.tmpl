@@ -11,7 +11,6 @@ uses `temper-core` 0.0.0-alpha.0.0 {
   }
   interface Listed<T~2> {
     connected method get(index: Int32): T~2;
-    connected method filter(predicate: Predicate<T~2>): List<T~2>;
   }
   class List<T~3> extends Listed<T~3> {
     connected get length~2(): Int32;
@@ -25,17 +24,21 @@ uses `temper-core` 0.0.0-alpha.0.0 {
   class Int32 {
     connected method toString(radix?: Int32): String;
   }
-  fun interface Predicate<T~4> {
-    method apply(item: T~4): Boolean;
+  connected fn listedFilter<T~4, E extends Error>(listed: Listed<T~4>, predicate: Predicate<T~4, E>): List<T~4> throws E;
+  interface Error {}
+  fun interface Predicate<T~5, E~2 extends Error> {
+    method apply(item: T~5): Boolean throws E~2;
   }
   class String {
-    connected static fromCodePoints(codePoints: Listed<Int32>): String throws Bubble;
+    connected static fromCodePoints(codePoints: Listed<Int32>): String throws InvalidCodePoint;
     connected method next(index: StringIndex): StringIndex;
     connected static let begin: StringIndex;
     connected method countBetween(begin: StringIndex, end: StringIndex): Int32;
     connected get end(): StringIndex;
     connected method slice(begin: StringIndex, end: StringIndex): String;
   }
+  class InvalidCodePoint extends CoreError {}
+  interface CoreError extends Error {}
   connected fn getConsole(name?: String): Console;
 }
 
@@ -107,9 +110,9 @@ module `big-lists` {
     own.addAll((upcast(values)): Listed<Int32>, omitted);
     init gone = own.splice(0, 1, (upcast(own)): Listed<Int32>);
     ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(own.length().toString(omitted), " "), gone.length~2().toString(omitted)), " "), own.get(0).toString(omitted)), " "), own.get(%Int32.sub(n, 1)).toString(omitted)), " "), own.get(n).toString(omitted)), " "), own.get(%Int32.sub(%Int32.mul(2, n), 2)).toString(omitted)));
-    init kept = values.filter((fn ~fn(x: Int32): Boolean {
+    init kept = listedFilter<Int32, Never<Error>>((upcast(values)): Listed<Int32>, (fn ~fn(x: Int32): Boolean {
       return %Boolean.not(%Int32.eq(x, 5));
-    }): Predicate<Int32>);
+    }): Predicate<Int32, Never<Error>>);
     ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(kept.length~2().toString(omitted), " "), kept.get~2(4).toString(omitted)), " "), kept.get~2(5).toString(omitted)), " "), kept.get~2(%Int32.sub(n, 2)).toString(omitted)));
     init codes = new constructor<Int32>();
     {

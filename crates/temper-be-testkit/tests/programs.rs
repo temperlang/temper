@@ -8,6 +8,9 @@
 //! - `programs_translate_to_tmpl`: each Temper program translates to
 //!   valid tmpl, as its golden shows, and the same, ids included, each
 //!   time.
+//! - `tests_on_the_interpreter`: the programs that run as tests, and the
+//!   functional tests that do, fail on the interpreter just the tests
+//!   they expect to, saying why, and the others pass.
 //! - `panics_on_the_interpreter`: each functional test whose run must
 //!   panic (its ` ```panic ` block) panics so on the interpreter.
 //! - `net_tests_on_the_interpreter`: std `net`'s functional tests
@@ -23,30 +26,69 @@ use temper_be_testkit::{self as kit};
 
 #[test]
 fn programs_log_as_the_interpreter_does() {
-    kit::with_stack(|| {
-        for case in kit::cases("rust", &kit::PROGRAMS) {
-            let [(path, text)] = &case.sources[..] else {
-                continue;
-            };
-            if !path.ends_with(".temper.md") || path.contains("temper-funtests/cases/") {
-                continue;
-            }
-            let (failure, output) = kit::interpret(&case);
-            // A run expected to fail (`callback-changes`) ends in its
-            // panic.
-            if case.fails {
-                let failure = failure.unwrap_or_else(|| panic!("{}: no failure", case.key));
-                let panicked = match &case.panic {
-                    Some(message) => kit::ends_line(&failure, "Panicked: ", message),
-                    None => failure.starts_with("Panicked"),
-                };
-                assert!(panicked, "{}: {failure}", case.key);
-            } else {
-                assert_eq!(failure, None, "{}", case.key);
-            }
-            let expected = temper_funtests::expected_log(text, "interp");
-            assert_eq!(output, expected, "{}", case.key);
+    kit::with_stack(|| logs_as_expected(kit::cases("rust", &kit::PROGRAMS)));
+}
+
+/// Each case of a Temper program logs, on the interpreter, what its log
+/// block says, and a run that should fail does, saying what it should.
+fn logs_as_expected(cases: Vec<kit::Case>) {
+    for case in cases {
+        let [(path, text)] = &case.sources[..] else {
+            continue;
+        };
+        if !path.ends_with(".temper.md") || path.contains("temper-funtests/cases/") {
+            continue;
         }
+        let (failure, output) = kit::interpret(&case);
+        // A run that fails (`panics`) panics, or ends at an error nothing
+        // handles, saying what its `stderr` blocks for the
+        // interpreter say, else that it panicked.
+        let mut says = temper_funtests::fenced_lines(text, "stderr", &["interp"]);
+        if says.is_empty() {
+            says.push("Panicked".into());
+        }
+        // Nor what its `stderr-absent` blocks say.
+        let unsaid = temper_funtests::fenced_lines(text, "stderr-absent", &["interp"]);
+        // One that must panic (`expectRunFailure = true`) says the panic's
+        // message, its ` ```panic ` block's, if it gives one.
+        let panicked = |why: &str| match &case.panic {
+            Some(message) => kit::ends_line(why, "Panicked: ", message),
+            None => true,
+        };
+        match &failure {
+            Some(why) => assert!(
+                case.fails
+                    && says.iter().all(|s| why.contains(s.trim()))
+                    && !unsaid.iter().any(|s| why.contains(s.trim()))
+                    && panicked(why),
+                "{}: {why}",
+                case.key
+            ),
+            None => assert!(!case.fails, "{}: didn't fail", case.key),
+        }
+        let expected = temper_funtests::expected_log(text, "interp");
+        assert_eq!(output, expected, "{}", case.key);
+    }
+}
+
+#[test]
+fn tests_on_the_interpreter() {
+    kit::with_stack(|| {
+        let mut failures = Vec::new();
+        for case in kit::cases_with("interp", &kit::AS_TESTS, &kit::TESTS) {
+            if case.tests.is_none() {
+                continue;
+            }
+            let (failure, tests) = kit::interpret_tests(&case);
+            assert_eq!(failure, None, "{}", case.key);
+            let out = std::process::Output {
+                status: Default::default(),
+                stdout: Vec::new(),
+                stderr: Vec::new(),
+            };
+            kit::check_tests(&mut failures, &case, Some(tests), &out, str::to_string);
+        }
+        assert!(failures.is_empty(), "{}", failures.join("\n"));
     });
 }
 

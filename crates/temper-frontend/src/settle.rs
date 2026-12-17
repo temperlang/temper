@@ -113,13 +113,32 @@ pub struct SettledModule {
     pub id: ModuleId,
     pub scope: ScopeId,
     pub top_levels: Vec<NodeId>,
-    /// If it has tests, an expression that runs them, giving a JUnit XML
-    /// report, for [`crate::interp::run_tests`]; not run otherwise.
+    /// If it has tests, `Test([t#test, …])`: std's `Test`, and its tests,
+    /// for [`crate::interp::run_tests`]; not run otherwise.
     pub tests: Option<NodeId>,
     /// Its tests' declarations, in source order: each a top-level `let
-    /// t# = new Pair(name, fn (test: Test): Void throws Bubble { … })`
+    /// t# = new Pair(name, fn (test: Test): Void { … })`
     /// ([`crate::testing`]).
     pub test_cases: Vec<NodeId>,
+}
+
+impl Settled {
+    /// Whether a `throw` makes the error it throws, as `throw new E(…)`:
+    /// written in a handler, only such a `throw` gives its error the
+    /// handled one as its cause, as an error that already exists keeps
+    /// its own (RFC 164). Every target decides it from this alone.
+    pub fn throws_new(&self, fail: NodeId) -> bool {
+        let tree = &self.library.tree;
+        let made = match tree.children(fail) {
+            &[made] if tree.kind(fail) == NodeKind::Fail => made,
+            _ => return false,
+        };
+        tree.kind(made) == NodeKind::Call
+            && (tree.children(made).first()).is_some_and(|&c| {
+                self.scopes.resolved_builtin(c)
+                    == Some(Builtin::Function(crate::builtins::Function::New))
+            })
+    }
 }
 
 /// Settles a library's files.
@@ -174,6 +193,7 @@ impl Settle {
             overloads: HashMap::new(),
             tests: Vec::new(),
             test_runners: Vec::new(),
+            test_fns: HashSet::new(),
             assert_messages: Vec::new(),
             passed: Vec::new(),
             removed: HashSet::new(),
@@ -345,10 +365,13 @@ pub(crate) struct Settle {
     pub(crate) overloads: HashMap<NodeId, Vec<NameId>>,
     /// Which module imports which.
     pub(crate) imports: Vec<(ModuleId, ModuleId)>,
-    /// Each module's tests, by their `let`s' names, and the name its
-    /// `runTestCases` is imported as (`testing`).
+    /// Each module's tests, by their `let`s' names, and the name std's
+    /// `Test` is imported as there (`testing`).
     pub(crate) tests: Vec<(ModuleId, NodeId)>,
     pub(crate) test_runners: Vec<(ModuleId, NodeId)>,
+    /// The test functions without a result type of their own, whose
+    /// errors are what their bodies throw ([`Settle::expand_test`]).
+    pub(crate) test_fns: HashSet<NodeId>,
     /// Each `assert(a == b)`'s message showing both values, with its
     /// plain one, `"expected a == b"`, to use where a value can't be
     /// shown ([`Settle::settle_assert_messages`]).
@@ -901,11 +924,7 @@ impl Settle {
         loop {
             let tree = &self.lib.tree;
             match tree.kind(node) {
-                NodeKind::Value
-                | NodeKind::Error
-                | NodeKind::Break
-                | NodeKind::Continue
-                | NodeKind::Fail => {}
+                NodeKind::Value | NodeKind::Error | NodeKind::Break | NodeKind::Continue => {}
                 NodeKind::LeftName => {}
                 NodeKind::RightName => {
                     if let Err(fact) = self.resolve_name(node, scope, forced) {
@@ -1020,6 +1039,7 @@ impl Settle {
                 }
                 NodeKind::If
                 | NodeKind::Orelse
+                | NodeKind::Fail
                 | NodeKind::Return
                 | NodeKind::Yield
                 | NodeKind::Await => {

@@ -6,7 +6,9 @@
 //! where it left off.
 
 use super::lower::{Code, Exit, Op, Source};
-use super::{Abrupt, Class, Closure, Interp, R, Val, fail};
+use super::{
+    Abrupt, Cause, Class, Closure, CoreDeclaredError, Interp, R, Thrown, Val, fail, thrown_cell,
+};
 use crate::settle::Settled;
 use std::cell::{OnceCell, RefCell};
 use std::rc::Rc;
@@ -205,8 +207,18 @@ impl Interp<'_> {
                     };
                     result.map(|value| frame.push(value))
                 }
-                Op::MakeFn { node, sources } => {
-                    let captures = capture(frame, sources);
+                Op::MakeFn {
+                    node,
+                    sources,
+                    loop_body,
+                } => {
+                    let mut captures = capture(frame, sources);
+                    // A `for … of` body made in a handler may throw an
+                    // error caused by the one handled.
+                    if let Some(handled) = loop_body.then(|| handled(frame, at)).flatten() {
+                        let cell = Rc::new(RefCell::new(handled));
+                        captures = captures.iter().cloned().chain([cell]).collect();
+                    }
                     frame.push(Val::Fn(Rc::new(Closure {
                         node: *node,
                         captures,
@@ -244,7 +256,16 @@ impl Interp<'_> {
                 Op::Yield => return Err(Abrupt::Yield(frame.pop())),
                 Op::Await => match frame.pop() {
                     Val::Promise(ref promise) => match promise.outcome() {
-                        Some(outcome) => outcome.map(|value| frame.push(value)),
+                        Some(Ok(value)) => {
+                            frame.push(value);
+                            Ok(())
+                        }
+                        // A `BrokenPromise` of this `await`'s own.
+                        Some(Err(cause)) => {
+                            let at = s.library.tree.span(frame.code.nodes[at as usize]).start;
+                            let broken = CoreDeclaredError::caused("BrokenPromise", cause, at);
+                            Err(Abrupt::Throw(broken))
+                        }
                         None => {
                             // Paused at this op, keeping the promise, to
                             // await it again when resumed.
@@ -261,7 +282,16 @@ impl Interp<'_> {
                 Op::Exit(Exit::Break(target)) => Err(Abrupt::Break(*target)),
                 Op::Exit(Exit::Continue(target)) => Err(Abrupt::Continue(*target)),
                 Op::Exit(Exit::Return(target)) => Err(Abrupt::Return(*target, frame.pop())),
-                Op::Fail(message) => Err(Abrupt::Fail(message.as_ref().map(|m| m.to_string()))),
+                Op::Throw { made } => match frame.pop() {
+                    failure @ (Val::Object(_) | Val::CoreDeclaredError(_)) => {
+                        mark_thrown(s, frame, at, &failure, *made);
+                        Err(Abrupt::Throw(failure))
+                    }
+                    other => Err(fail(format!(
+                        "Expected an error, not {}",
+                        super::type_name(&other)
+                    ))),
+                },
                 Op::Panic(message) => Err(Abrupt::Panic(message.to_string())),
                 Op::Required(slot) => match frame.values[*slot as usize] {
                     Val::Uninit => Err(fail("Too few arguments")),
@@ -275,7 +305,7 @@ impl Interp<'_> {
                 }
             };
             if let Err(abrupt) = result {
-                if let Some(value) = land(frame, at, abrupt)? {
+                if let Some(value) = self.land(s, frame, at, abrupt)? {
                     return Ok(value);
                 }
             }
@@ -291,7 +321,7 @@ impl Interp<'_> {
             return Err(Abrupt::Panic(super::INTERRUPTED.into()));
         }
         if self.reserve == 0 {
-            return Err(Abrupt::Panic("ran out of steps".into()));
+            return Err(Abrupt::Panic(super::NO_STEPS.into()));
         }
         self.fuel = self.reserve.min(super::SLICE);
         self.reserve -= self.fuel;
@@ -328,37 +358,89 @@ fn capture(frame: &Frame, sources: &[Source]) -> Rc<[Cell]> {
     sources.iter().map(source).collect()
 }
 
-/// Where an abrupt end of an op at `at` goes: an `orelse`'s handler for a
-/// failure, a landing for a jump from a `for … of` body's call, or this
-/// frame's end (`Some`) for its own `return` or `continue`. Anything else
-/// goes on to the caller.
-fn land(frame: &mut Frame, at: u32, abrupt: Abrupt) -> Result<Option<Val>, Abrupt> {
-    let code = frame.code.clone();
-    let within = |start: u32, end: u32| start <= at && at < end;
-    match abrupt {
-        Abrupt::Fail(_) => {
-            if let Some(h) = code.handlers.iter().find(|h| within(h.start, h.end)) {
-                frame.truncate(h.depth);
-                frame.pc = h.to;
-                return Ok(None);
-            }
+/// Notes where an error is first thrown, by `throw` or by a builtin the
+/// op at `at` calls, as core's `Mapped.get`, and, for `throw new E(…)`
+/// (`made`), the error handled there as its cause.
+fn mark_thrown(s: &Settled, frame: &Frame, at: u32, failure: &Val, made: bool) {
+    let Some(cell) = thrown_cell(failure).filter(|c| c.get().is_none()) else {
+        return;
+    };
+    let cause = match handled(frame, at).filter(|_| made) {
+        Some(handled @ (Val::Object(_) | Val::CoreDeclaredError(_))) => Some(Cause(handled)),
+        _ => None,
+    };
+    let at = s.library.tree.span(frame.code.nodes[at as usize]).start;
+    _ = cell.set(Box::new(Thrown { at, cause }));
+}
+
+/// The error being handled where the op at `at` runs, if the code
+/// there needs it ([`super::lower::Handler`]): the innermost handler's
+/// whose fallback it's in, or, in a `for … of` body made in one, the
+/// one it captured after its variables.
+fn handled(frame: &Frame, at: u32) -> Option<Val> {
+    let code = &frame.code;
+    match (code.handlers.iter()).find(|h| h.to <= at && at < h.fallback_end) {
+        Some(h) => h.slot.map(|slot| frame.values[slot as usize].clone()),
+        None if frame.captures.len() > code.free.len() => {
+            frame.captures.last().map(|cell| cell.borrow().clone())
         }
-        Abrupt::Break(target) | Abrupt::Continue(target) => {
-            let is_continue = matches!(abrupt, Abrupt::Continue(_));
-            let landing = code.landings.iter().find(|l| {
-                l.target == target && l.continue_ == is_continue && within(l.start, l.end)
-            });
-            if let Some(l) = landing {
-                frame.truncate(l.depth);
-                frame.pc = l.to;
-                return Ok(None);
-            }
-            if is_continue && code.function == Some(target) {
-                return Ok(Some(Val::Void));
-            }
-        }
-        Abrupt::Return(target, value) if code.function == Some(target) => return Ok(Some(value)),
-        _ => {}
+        None => None,
     }
-    Err(abrupt)
+}
+
+impl Interp<'_> {
+    /// Where an abrupt end of an op at `at` goes: an `orelse`'s handler
+    /// for an error, which keeps it if its fallback needs it, a landing
+    /// for a jump from a `for … of` body's call, or this frame's end
+    /// (`Some`) for its own `return` or `continue`. Anything else goes on
+    /// to the caller.
+    fn land(
+        &mut self,
+        s: &Settled,
+        frame: &mut Frame,
+        at: u32,
+        abrupt: Abrupt,
+    ) -> Result<Option<Val>, Abrupt> {
+        let code = frame.code.clone();
+        let within = |start: u32, end: u32| start <= at && at < end;
+        if let Abrupt::Throw(failure @ Val::CoreDeclaredError(_)) = &abrupt {
+            mark_thrown(s, frame, at, failure, false);
+        }
+        match abrupt {
+            Abrupt::Throw(failure) => {
+                if let Some(h) = code.handlers.iter().find(|h| within(h.start, h.end)) {
+                    if h.panics {
+                        let why = self.failure_report(s, &failure);
+                        return Err(Abrupt::Panic(format!("panic(), caused by {why}")));
+                    }
+                    frame.truncate(h.depth);
+                    if let Some(slot) = h.slot {
+                        frame.values[slot as usize] = failure;
+                    }
+                    frame.pc = h.to;
+                    return Ok(None);
+                }
+                return Err(Abrupt::Throw(failure));
+            }
+            Abrupt::Break(target) | Abrupt::Continue(target) => {
+                let is_continue = matches!(abrupt, Abrupt::Continue(_));
+                let landing = code.landings.iter().find(|l| {
+                    l.target == target && l.continue_ == is_continue && within(l.start, l.end)
+                });
+                if let Some(l) = landing {
+                    frame.truncate(l.depth);
+                    frame.pc = l.to;
+                    return Ok(None);
+                }
+                if is_continue && code.function == Some(target) {
+                    return Ok(Some(Val::Void));
+                }
+            }
+            Abrupt::Return(target, value) if code.function == Some(target) => {
+                return Ok(Some(value));
+            }
+            _ => {}
+        }
+        Err(abrupt)
+    }
 }

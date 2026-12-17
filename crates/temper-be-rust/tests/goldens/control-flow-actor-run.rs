@@ -1,3 +1,4 @@
+use std::convert::Infallible;
 use std::sync::{Arc, OnceLock, RwLock};
 
 pub(crate) fn init() -> temper_core::Result<()> {
@@ -7,7 +8,7 @@ pub(crate) fn init() -> temper_core::Result<()> {
             f(Arc::new(move || {
                 let case_index: Arc<RwLock<i32>> = Arc::new(RwLock::new(0));
                 let i: Arc<RwLock<i32>> = Arc::new(RwLock::new(0));
-                temper_core::SafeGenerator::from_fn({
+                Ok(temper_core::SafeGenerator::from_fn({
                     let i = i.clone();
                     let case_index = case_index.clone();
                     Arc::new(move |_generator: temper_core::SafeGenerator<()>| loop {
@@ -29,15 +30,17 @@ pub(crate) fn init() -> temper_core::Result<()> {
                             }
                         }
                     })
-                })
+                }))
             }));
             Ok(())
         })
         .clone()
 }
 
-pub(crate) fn f(body: Arc<dyn Fn() -> temper_core::SafeGenerator<()> + Send + Sync>) {
-    let generator: temper_core::SafeGenerator<()> = body();
+pub(crate) fn f(
+    body: Arc<dyn Fn() -> Result<temper_core::SafeGenerator<()>, Infallible> + Send + Sync>,
+) {
+    let generator: temper_core::SafeGenerator<()> = temper_core::into_ok(body());
     println!("f0");
     generator.next_safe();
     println!("f1");

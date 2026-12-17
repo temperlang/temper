@@ -7,7 +7,7 @@
 //! connected function's work, such as `sendRequest`'s, can be queued too,
 //! as a job that resolves its promise when the queue reaches it.
 
-use super::{Abrupt, Generator, Interp, R, Val, fail, type_name};
+use super::{Abrupt, CoreDeclaredError, Generator, Interp, R, Val, fail, type_name};
 use crate::settle::Settled;
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -23,8 +23,9 @@ enum State {
     /// Not resolved yet, with the `async` blocks paused awaiting it.
     Pending(Vec<Rc<Generator>>),
     Complete(Val),
-    /// Broken, maybe saying why, for a failure that isn't caught.
-    Broken(Option<String>),
+    /// Broken, by the `BrokenPromise` here: each `await` throws a new one,
+    /// its cause this one.
+    Broken(Val),
 }
 
 /// Work in the run queue.
@@ -32,7 +33,7 @@ pub(super) enum Task {
     /// An `async` block to run on from where it paused.
     Block(Rc<Generator>),
     /// Native work whose result resolves a promise: a value completes it,
-    /// and an error breaks it with that message.
+    /// and an error breaks it.
     Job(Rc<Promise>, Box<dyn FnOnce() -> Result<Val, String>>),
 }
 
@@ -59,12 +60,13 @@ impl Promise {
     }
 
     /// What `await` gives, once the promise is resolved: its value, or
-    /// for a broken one, a failure.
-    pub(super) fn outcome(&self) -> Option<R> {
+    /// for a broken one, what broke it, which the `await` throws a new
+    /// `BrokenPromise` for, its cause.
+    pub(super) fn outcome(&self) -> Option<Result<Val, Val>> {
         match &*self.state.borrow() {
             State::Pending(_) => None,
             State::Complete(value) => Some(Ok(value.clone())),
-            State::Broken(why) => Some(Err(Abrupt::Fail(why.clone()))),
+            State::Broken(broken) => Some(Err(broken.clone())),
         }
     }
 }
@@ -103,7 +105,7 @@ impl Interp<'_> {
     }
 
     /// Runs queued tasks until none are ready. A block that fails doesn't
-    /// stop the others; the first failure is the result. A `yield` pauses
+    /// stop the others; the first error is the result. A `yield` pauses
     /// a block for good, as Kotlin Temper's stepper ignores what `next()`
     /// gives.
     pub(super) fn run_tasks(&mut self, s: &Settled) -> Result<(), Abrupt> {
@@ -114,7 +116,7 @@ impl Interp<'_> {
                 Task::Job(promise, job) => {
                     let resolution = match job() {
                         Ok(value) => State::Complete(value),
-                        Err(why) => State::Broken(Some(why)),
+                        Err(_) => State::Broken(CoreDeclaredError::value("BrokenPromise")),
                     };
                     self.resolve(&promise, resolution);
                     continue;
@@ -130,7 +132,7 @@ impl Interp<'_> {
                 }
                 done => done,
             };
-            // A REPL input resumed: its failure is its own.
+            // A REPL input resumed: its error is its own.
             let parked = (self.inputs_parked.iter()).position(|(g, _)| Rc::ptr_eq(g, &task));
             let input = parked.map(|i| self.inputs_parked.swap_remove(i).1);
             match (done, input) {
@@ -155,7 +157,7 @@ impl Interp<'_> {
     ) -> Option<R> {
         let resolution = match (name, args) {
             ("complete", [value]) => State::Complete(value.clone()),
-            ("breakPromise", []) => State::Broken(None),
+            ("breakPromise", []) => State::Broken(CoreDeclaredError::value("BrokenPromise")),
             _ => return None,
         };
         self.resolve(promise, resolution);

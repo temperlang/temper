@@ -12,5 +12,9 @@ pub fn greet(who: impl ToArcString) -> Arc<String> {
 }
 
 pub fn share(n: i32, d: i32) -> i32 {
-    temper_core::int_div(n, d).unwrap_or(0)
+    if d == 0 {
+        0
+    } else {
+        n.wrapping_div(d)
+    }
 }

@@ -18,9 +18,7 @@ use crate::core::{self, CLASS_FUN};
 use crate::library::{Level, Message};
 use crate::scope::{SymbolId, SymbolKind};
 use crate::settle::{Fact, Settle};
-use crate::types::{
-    ANY_VALUE, NEVER, NULL, Param, Solution, TypeData, TypeId, UNKNOWN, VOID, show_result,
-};
+use crate::types::{ANY_VALUE, NEVER, NULL, Param, Solution, TypeData, TypeId, UNKNOWN, VOID};
 use temper_syntax::ast::{Builtin as SyntaxBuiltin, Value};
 use temper_syntax::tree::{NodeId, NodeKind, Span};
 
@@ -135,12 +133,14 @@ impl Settle {
                     let formals = self.own_formals(class);
                     let params = self.constructor_type(class);
                     let made = formals.iter().map(|&f| self.type_param_type(f)).collect();
-                    let ret = self.generic_class_type(class, made);
-                    let sig = self.typing.types.intern(TypeData::Fn {
-                        params,
-                        ret,
-                        throws: false,
-                    });
+                    let made = self.generic_class_type(class, made);
+                    // What its constructor `throws`, which may be one of
+                    // the class's type parameters, solved per call.
+                    let result = match self.constructor_error(class) {
+                        Some(fail) => self.typing.types.result(made, fail),
+                        None => made,
+                    };
+                    let sig = self.typing.types.intern(TypeData::Fn { params, result });
                     (sig, formals, type_args, args[1..].to_vec())
                 }
                 None if self.scopes.resolved_builtin(callee)
@@ -169,18 +169,32 @@ impl Settle {
         // An instance extension's call, `x.name<A>(…)`, may give only the
         // type parameters its receiver's type doesn't name, as a method's
         // own; the arguments, the receiver among them, bind the rest.
-        // Otherwise type arguments give the leading type parameters.
+        // Otherwise type arguments give the leading type parameters. Fewer
+        // than all leave out error parameters (RFC 164) first, which the
+        // arguments solve, so `xs.map<String> { … }` gives `O` of
+        // `listedMap<T, O, E>`.
+        let types = &mut self.typing.types;
+        let failing: Vec<bool> = (0..formals.len())
+            .map(|k| types.fails_with(sig, &formals[k..=k]))
+            .collect();
+        let plain_first = |ks: Vec<usize>| -> Vec<usize> {
+            let (plain, errors): (Vec<usize>, Vec<usize>) =
+                ks.into_iter().partition(|&k| !failing[k]);
+            plain.into_iter().chain(errors).collect()
+        };
         let own: Vec<usize> = match params.first() {
             Some(receiver) if self.typing.extension_calls.contains(&call) => (0..formals.len())
                 .filter(|&i| !self.typing.types.mentions(receiver.ty, &formals[i..=i]))
                 .collect(),
             _ => Vec::new(),
         };
+        let own_plain = own.iter().filter(|&&k| !failing[k]).count();
         let as_method = !type_args.is_empty()
             && type_args.len() != formals.len()
-            && type_args.len() == own.len();
+            && (type_args.len() == own.len() || type_args.len() == own_plain);
         let given_at: Vec<usize> = match as_method {
-            true => own,
+            true => plain_first(own),
+            false if type_args.len() < formals.len() => plain_first((0..formals.len()).collect()),
             false => (0..type_args.len()).collect(),
         };
         let given = &type_args[..];
@@ -230,7 +244,12 @@ impl Settle {
                     continue;
                 }
                 // A function literal binds only by what it declares: its
-                // result, and its parameters' types, if any.
+                // result, and its parameters' types, if any; one in a
+                // branch, as in `p ?? fn (x) { … }`, binds nothing, as its
+                // type comes from the solution.
+                if self.lib.tree.kind(arg) != NodeKind::Fn && self.branches_to_fn_literal(arg) {
+                    continue;
+                }
                 let mut apart = None;
                 let list = self.is_list_literal(arg);
                 let t = match self.lib.tree.kind(arg) {
@@ -256,8 +275,12 @@ impl Settle {
                     _ if self.is_fn_reference(arg, forced)? => self.reference_type(arg, forced)?,
                     _ => self.expr_type(arg, forced)?,
                 };
+                let unknown = match self.lib.tree.kind(arg) {
+                    NodeKind::Fn => !self.declared_known(arg, t),
+                    _ => !self.typing.types.is_known(t),
+                };
                 let types = &mut self.typing.types;
-                if !types.is_known(t) {
+                if unknown {
                     for (b, &formal) in blocked.iter_mut().zip(&formals) {
                         *b |= types.mentions(param.ty, &[formal]);
                     }
@@ -269,7 +292,7 @@ impl Settle {
                     }
                 }
                 if !list {
-                    types.unify(param.ty, t, &formals, &mut solution);
+                    types.unify_arg(param.ty, t, &formals, &mut solution, &failing);
                     continue;
                 }
                 types.unify_list_literal(param.ty, t, &formals, &mut solution);
@@ -290,7 +313,7 @@ impl Settle {
                     }
                 }
             }
-            self.bind_references(&references, &formals, &mut solution);
+            self.bind_references(&references, &formals, &mut solution, &failing);
             // Null alone doesn't bind one, which Kotlin reports where it's
             // passed for a bare `T` ([`Settle::check_generic_args`]).
             for (k, actual) in solution.actuals.iter_mut().enumerate() {
@@ -322,15 +345,14 @@ impl Settle {
         // where Kotlin Temper would fold a call of constants to its value
         // and ignore them, as in `id<Int>("a")`.
         let mut by_type_arg = vec![false; formals.len()];
-        for &k in given_at
-            .iter()
-            .filter(|&&k| k < formals.len() && bare[k].is_none())
+        for &k in
+            (given_at.iter().take(given.len())).filter(|&&k| k < formals.len() && bare[k].is_none())
         {
             by_type_arg[k] = true;
             nulled[k] = false;
         }
         clash = clash.filter(|&(k, ..)| !by_type_arg[k]);
-        Ok(Some(Solved {
+        let mut solved = Solved {
             sig,
             formals,
             actuals,
@@ -343,7 +365,243 @@ impl Settle {
             type_args: type_args.len(),
             by_type_arg,
             bare,
-        }))
+        };
+        // An error parameter the arguments leave unsolved is `Never<…>`,
+        // so nothing passed may fail (RFC 164), unless a function literal's
+        // body may solve it ([`Settle::solve_fully`]).
+        if !solved.has_type_args() {
+            let inferred = self.literal_formals(&solved);
+            self.no_error_where(&mut solved, &inferred, false);
+        }
+        Ok(Some(solved))
+    }
+
+    /// Makes each error parameter of a solved call that's still unknown
+    /// `Never<…>` ([`crate::types::Types::no_error`]), so the call can't
+    /// fail by it; with `inferred` (by index) only where it's `inferred`.
+    fn no_error_where(&mut self, solved: &mut Solved, inferred: &[bool], only: bool) {
+        let types = &mut self.typing.types;
+        for (k, actual) in solved.actuals.iter_mut().enumerate() {
+            let unsolved = *actual == UNKNOWN && !solved.blocked[k] && inferred[k] == only;
+            if unsolved && types.fails_with(solved.sig, &solved.formals[k..=k]) {
+                *actual = types.no_error();
+            }
+        }
+    }
+
+    /// A call solved in full, for what its function literals are and
+    /// whether it fails: as for its type ([`Settle::bind_wanted`]), then
+    /// each error parameter from what its function literals' bodies may
+    /// fail with ([`Settle::infer_literal_errors`]), or `Never<…>`, so a
+    /// call can't fail where none of them may.
+    pub(super) fn solve_fully(
+        &mut self,
+        call: NodeId,
+        forced: bool,
+    ) -> Result<Option<Solved>, Fact> {
+        let Some(mut solved) = self.solve_call(call, forced)? else {
+            return Ok(None);
+        };
+        self.bind_wanted(&mut solved, forced)?;
+        if !solved.has_type_args() {
+            self.infer_literal_errors(&mut solved, forced)?;
+            let inferred = self.literal_formals(&solved);
+            self.no_error_where(&mut solved, &inferred, true);
+        }
+        Ok(Some(solved))
+    }
+
+    /// A solved call's function literal arguments that don't declare
+    /// their result (nor are generators'), each with the function type of
+    /// the parameter it's placed at, as the function declares it, a
+    /// `@fun` interface's as the function type it stands for.
+    fn literal_params(&mut self, solved: &Solved) -> Vec<(NodeId, TypeId)> {
+        let TypeData::Fn { params, .. } = self.typing.types.get(solved.sig).clone() else {
+            return Vec::new();
+        };
+        let placed = self.placed_params(&params, &solved.args);
+        let mut found = Vec::new();
+        for (&arg, &i) in solved.args.iter().zip(&placed) {
+            let Some(param) = params.get(i).filter(|_| self.infers_result(arg)) else {
+                continue;
+            };
+            let ty = self.non_null(param.ty);
+            if let Some(f) = self.typing.types.as_fn(ty) {
+                found.push((arg, f));
+            }
+        }
+        found
+    }
+
+    /// Whether a node is a function literal whose result comes from its
+    /// body where its place doesn't say it: one without a declared result
+    /// type that isn't a generator's, nor a `for … of` body, whose
+    /// errors are its function's, not its loop's `forEach` call's.
+    pub(super) fn infers_result(&self, f: NodeId) -> bool {
+        let tree = &self.lib.tree;
+        tree.kind(f) == NodeKind::Fn
+            && core::fn_parts(tree, f).1.is_none()
+            && core::fn_supers(tree, f).is_empty()
+            && tree.data(f) & core::FN_LOOP_BODY == 0
+    }
+
+    /// Which of a solved call's type parameters (by index) its function
+    /// literals without a declared result give from their bodies: those
+    /// in the result of the function type such a literal is placed at,
+    /// as `O` and `E` in `map`'s `Mapper<T, O, E>`, but in none of those
+    /// function types' parameters, so a literal's parameters never wait
+    /// for a literal's body (notes/typing.md, "Function literals' results
+    /// from their bodies"). None for a call with type arguments.
+    pub(super) fn literal_formals(&mut self, solved: &Solved) -> Vec<bool> {
+        let n = solved.formals.len();
+        let (mut in_result, mut in_params) = (vec![false; n], vec![false; n]);
+        if solved.has_type_args() {
+            return in_result;
+        }
+        for (_, f) in self.literal_params(solved) {
+            let types = &self.typing.types;
+            let TypeData::Fn { params, result } = types.get(f) else {
+                continue;
+            };
+            for (k, formal) in solved.formals.iter().enumerate() {
+                let only = std::slice::from_ref(formal);
+                in_result[k] |= types.mentions(*result, only);
+                in_params[k] |= params.iter().any(|p| types.mentions(p.ty, only));
+            }
+        }
+        (in_result.into_iter().zip(in_params))
+            .map(|(result, params)| result && !params)
+            .collect()
+    }
+
+    /// Solves the error parameters still unknown that a call's function
+    /// literals give ([`Settle::literal_formals`]) from what their bodies
+    /// may fail with ([`Settle::literal_error`]), one literal at a time,
+    /// in order. A solution outside its type parameter's bound isn't
+    /// taken, so the literal is checked against the bound, as before.
+    fn infer_literal_errors(&mut self, solved: &mut Solved, forced: bool) -> Result<(), Fact> {
+        let inferred = self.literal_formals(solved);
+        let n = solved.formals.len();
+        for (arg, f) in self.literal_params(solved) {
+            let TypeData::Fn { result, .. } = *self.typing.types.get(f) else {
+                continue;
+            };
+            let Some(fail) = self.typing.types.fail(result) else {
+                continue;
+            };
+            let types = &self.typing.types;
+            let open: Vec<usize> = (0..n)
+                .filter(|&k| {
+                    inferred[k]
+                        && solved.actuals[k] == UNKNOWN
+                        && !solved.blocked[k]
+                        && types.mentions(fail, &solved.formals[k..=k])
+                })
+                .collect();
+            if open.is_empty() {
+                continue;
+            }
+            let Some(error) = self.literal_error(arg, forced)? else {
+                continue;
+            };
+            let mut found = Solution::new(n);
+            let types = &mut self.typing.types;
+            types.unify(fail, error, &solved.formals, &mut found);
+            for k in open {
+                if found.actuals[k] != UNKNOWN && self.fits_bound(solved, k, found.actuals[k]) {
+                    solved.actuals[k] = found.actuals[k];
+                }
+            }
+        }
+        Ok(())
+    }
+
+    /// Why a function literal's place, a generic call's error
+    /// parameter, can't fail, so a literal whose body may fail is an
+    /// error there, at the literal: the call's type arguments give it as
+    /// a `Never` ([`Message::ErrorGivenNever`]), as `E` in
+    /// `apply<Int, Int, Never<Oops>>(n) { x => f(x) }`; or else its body
+    /// can't give it, as the literal's parameters' types need it too
+    /// ([`Settle::literal_formals`]), as `E` for `retry { again => … }`
+    /// and `retry<E>(f: Retried<E>): Int throws E` with `@fun interface
+    /// Retried<E>(again: Thunk<E>): Int throws E`, so it's `Never<…>`
+    /// unless the call's other arguments give it
+    /// ([`Message::ErrorNotInferred`]).
+    pub(super) fn unfailing_place(&mut self, f: NodeId) -> Option<Message> {
+        let call = self.typing.parent(f)?;
+        if !self.infers_result(f) || self.lib.tree.kind(call) != NodeKind::Call {
+            return None;
+        }
+        let solved = self.solve_call(call, false).ok()??;
+        let inferred = self.literal_formals(&solved);
+        let (_, t) = (self.literal_params(&solved).into_iter()).find(|&(arg, _)| arg == f)?;
+        let TypeData::Fn { result, .. } = *self.typing.types.get(t) else {
+            return None;
+        };
+        let fail = self.typing.types.fail(result)?;
+        let no_error = self.typing.types.no_error();
+        let has_type_args = solved.has_type_args();
+        let k = (0..solved.formals.len()).find(|&k| {
+            let types = &self.typing.types;
+            let never = match has_type_args {
+                true => matches!(
+                    types.get(solved.actuals[k]),
+                    TypeData::Never | TypeData::NeverOf(_)
+                ),
+                false => !inferred[k] && solved.actuals[k] == no_error,
+            };
+            never && types.mentions(fail, &solved.formals[k..=k])
+        })?;
+        let param = self.typing.types.param(solved.formals[k]);
+        let param = self.show(param);
+        Some(match has_type_args {
+            true => Message::ErrorGivenNever(param, self.show(solved.actuals[k])),
+            false => Message::ErrorNotInferred(param),
+        })
+    }
+
+    /// Whether `actual` fits the bound of a solved call's `k`th type
+    /// parameter, with what's solved put in, as
+    /// [`Settle::check_generic_call`] checks it.
+    fn fits_bound(&mut self, solved: &Solved, k: usize, actual: TypeId) -> bool {
+        let types = &mut self.typing.types;
+        let param = types.param(solved.formals[k]);
+        let bound = types.upper(param);
+        let wanted = types.substitute(bound, &solved.formals, &solved.actuals);
+        types.fits_bound(actual, wanted)
+    }
+
+    /// The function type a function literal argument of a generic call
+    /// has once the call is solved in full ([`Settle::solve_fully`]), as
+    /// the parameter it's placed at gives it: with what its body gives
+    /// put in. `None` if it isn't such an argument.
+    pub(super) fn solved_literal_fn(
+        &mut self,
+        f: NodeId,
+        forced: bool,
+    ) -> Result<Option<TypeId>, Fact> {
+        let Some(call) =
+            (self.typing.parent(f)).filter(|&c| self.lib.tree.kind(c) == NodeKind::Call)
+        else {
+            return Ok(None);
+        };
+        let Some(solved) = self.solve_fully(call, forced)? else {
+            return Ok(None);
+        };
+        let Some(index) = solved.args.iter().position(|&a| a == f) else {
+            return Ok(None);
+        };
+        let TypeData::Fn { params, .. } = self.typing.types.get(solved.sig).clone() else {
+            return Ok(None);
+        };
+        let placed = self.placed_params(&params, &solved.args);
+        let Some(param) = params.get(placed[index]) else {
+            return Ok(None);
+        };
+        let types = &mut self.typing.types;
+        let ty = types.substitute(param.ty, &solved.formals, &solved.actuals);
+        let ty = self.non_null(ty);
+        Ok(self.typing.types.as_fn(ty))
     }
 
     /// Binds the type parameters a solved type parameter's bound names,
@@ -432,6 +690,7 @@ impl Settle {
         references: &[(super::fun_interfaces::GenericRef, TypeId)],
         formals: &[SymbolId],
         solution: &mut Solution,
+        failing: &[bool],
     ) {
         for (r, param) in references {
             // A nullable parameter's interface, as `Mapper<Int, T>?`'s.
@@ -445,7 +704,7 @@ impl Settle {
             let types = &mut self.typing.types;
             if own.iter().all(|&a| types.is_known(a)) {
                 let t = types.substitute(r.sig, &r.formals, &own);
-                types.unify(param, t, formals, solution);
+                types.unify_arg(param, t, formals, solution, failing);
             }
         }
     }
@@ -461,14 +720,15 @@ impl Settle {
         (solved.args.iter().zip(&placed)).any(|(&a, &i)| a == arg && i < params.len())
     }
 
-    /// A solved call's type: its function's result with the solution
-    /// put in, unknown where it isn't solved.
+    /// A solved call's type: its function's result's pass type with the
+    /// solution put in, unknown where it isn't solved.
     pub(super) fn solved_result(&mut self, solved: &Solved) -> TypeId {
-        let TypeData::Fn { ret, .. } = *self.typing.types.get(solved.sig) else {
+        let TypeData::Fn { result, .. } = *self.typing.types.get(solved.sig) else {
             return UNKNOWN;
         };
         let types = &mut self.typing.types;
-        types.substitute(ret, &solved.formals, &solved.actuals)
+        let result = types.substitute(result, &solved.formals, &solved.actuals);
+        types.pass(result)
     }
 
     /// Whether a function literal declares its result type, and isn't a
@@ -476,6 +736,24 @@ impl Settle {
     fn declares_result(&self, f: NodeId) -> bool {
         let tree = &self.lib.tree;
         core::fn_parts(tree, f).1.is_some() && core::fn_supers(tree, f).is_empty()
+    }
+
+    /// Whether what a function literal declares is known in `t`, its
+    /// type: its result, and each parameter's type it writes. One it
+    /// leaves out comes from its place, so it's no error that blocks a
+    /// type parameter, as `E` for `xs.filter { (x): Boolean => … }`.
+    fn declared_known(&self, f: NodeId, t: TypeId) -> bool {
+        let types = &self.typing.types;
+        let TypeData::Fn { params, result } = types.get(t) else {
+            return types.is_known(t);
+        };
+        let tree = &self.lib.tree;
+        let (declared, ..) = core::fn_parts(tree, f);
+        let written = declared
+            .iter()
+            .map(|&p| tree.kind(p) == NodeKind::Let && core::let_parts(tree, p).1.is_some());
+        types.is_known(*result)
+            && (params.iter().zip(written)).all(|(p, written)| !written || types.is_known(p.ty))
     }
 
     /// Binds the type parameters a solved call's arguments leave
@@ -492,9 +770,10 @@ impl Settle {
         let Some(wanted) = self.wanted_type(solved.call, forced)? else {
             return self.bind_literal_results(solved, forced);
         };
-        let TypeData::Fn { ret, .. } = *self.typing.types.get(solved.sig) else {
+        let TypeData::Fn { result, .. } = *self.typing.types.get(solved.sig) else {
             return Ok(());
         };
+        let ret = self.typing.types.pass(result);
         let wanted = match (self.typing.types.get(wanted), self.typing.types.get(ret)) {
             (&TypeData::Nullable(inner), ret) if !matches!(ret, TypeData::Nullable(_)) => inner,
             _ => wanted,
@@ -543,9 +822,12 @@ impl Settle {
             let Some(f) = self.typing.types.as_fn(ty) else {
                 continue;
             };
-            let TypeData::Fn { params, ret, .. } = self.typing.types.get(f).clone() else {
+            let TypeData::Fn { params, result } = self.typing.types.get(f).clone() else {
                 continue;
             };
+            // What it passes; what it may fail with is solved in full
+            // only ([`Settle::solve_fully`]).
+            let ret = self.typing.types.pass(result);
             for (k, &formal) in solved.formals.iter().enumerate() {
                 open[k] |=
                     solved.actuals[k] == UNKNOWN && self.typing.types.mentions(ret, &[formal]);
@@ -676,6 +958,16 @@ impl Settle {
             self.lib.report(Level::Error, message, span);
             return true;
         }
+        // The number of arguments first, as an error parameter they don't
+        // solve is `Never<…>`, which may be outside its bound.
+        let TypeData::Fn { params, .. } = self.typing.types.get(solved.sig) else {
+            return false;
+        };
+        let required = params.iter().filter(|p| !p.optional).count();
+        if !(required..=params.len()).contains(&solved.args.len()) {
+            self.check_generic_args(&solved);
+            return true;
+        }
         if self.check_bare_type_args(&solved) {
             return true;
         }
@@ -711,7 +1003,28 @@ impl Settle {
             return true;
         }
         self.check_generic_args(&solved);
+        self.note_error_args(&solved);
         true
+    }
+
+    /// Notes a solved call's error parameters, solved in full
+    /// ([`Settle::solve_fully`]), if its function has any: what its
+    /// function literals' bodies may fail with counts there, which the
+    /// call's type doesn't need
+    /// ([`Typing::type_args`](super::Typing::type_args)).
+    fn note_error_args(&mut self, solved: &Solved) {
+        let types = &mut self.typing.types;
+        let failing: Vec<usize> = (0..solved.formals.len())
+            .filter(|&k| types.fails_with(solved.sig, &solved.formals[k..=k]))
+            .collect();
+        if failing.is_empty() {
+            return;
+        }
+        let Ok(Some(full)) = self.solve_fully(solved.call, false) else {
+            return;
+        };
+        let args = failing.into_iter().map(|k| (k, full.actuals[k])).collect();
+        self.typing.error_args.insert(solved.call, args);
     }
 
     /// Reports a type argument that names a generic type without its type
@@ -752,7 +1065,14 @@ impl Settle {
     fn check_unbindable(&mut self, solved: &Solved) -> bool {
         let mut bound = solved.clone();
         self.bind_unsolved(&mut bound);
-        let unbound = (bound.actuals.iter().zip(&bound.blocked)).any(|(&a, &b)| a == UNKNOWN && !b);
+        // Not an error parameter, which is solved in full only
+        // ([`Settle::solve_fully`]).
+        let types = &mut self.typing.types;
+        let unbound = (0..bound.formals.len()).any(|k| {
+            bound.actuals[k] == UNKNOWN
+                && !bound.blocked[k]
+                && !types.fails_with(bound.sig, &bound.formals[k..=k])
+        });
         if !unbound {
             return false;
         }
@@ -787,9 +1107,10 @@ impl Settle {
         let Ok(Some(mut solved)) = self.solve_call(call, false) else {
             return false;
         };
-        let TypeData::Fn { ret, .. } = *self.typing.types.get(solved.sig) else {
+        let TypeData::Fn { result, .. } = *self.typing.types.get(solved.sig) else {
             return false;
         };
+        let ret = self.typing.types.pass(result);
         let types = &mut self.typing.types;
         let bare = match *types.get(ret) {
             TypeData::Nullable(inner) => matches!(types.get(inner), TypeData::Param(_)),
@@ -844,9 +1165,10 @@ impl Settle {
         let Some(mut solved) = self.solve_call(call, forced)? else {
             return Ok(None);
         };
-        let TypeData::Fn { params, ret, .. } = self.typing.types.get(solved.sig).clone() else {
+        let TypeData::Fn { params, result } = self.typing.types.get(solved.sig).clone() else {
             return Ok(None);
         };
+        let ret = self.typing.types.pass(result);
         let wanted = match solved.has_type_args() {
             true => None,
             false => self.wanted_type(call, forced)?,
@@ -897,7 +1219,7 @@ impl Settle {
         let args = self.lib.tree.children(list)[1..].to_vec();
         let types = &mut self.typing.types;
         let param = types.param(formal);
-        let ret = types.list_of(param);
+        let result = types.list_of(param);
         let params = vec![
             Param {
                 ty: param,
@@ -905,11 +1227,7 @@ impl Settle {
             };
             args.len()
         ];
-        let sig = types.intern(TypeData::Fn {
-            params,
-            ret,
-            throws: false,
-        });
+        let sig = types.intern(TypeData::Fn { params, result });
         self.check_generic_args(&Solved {
             sig,
             formals: vec![formal],
@@ -1028,7 +1346,7 @@ impl Settle {
             .filter(|&i| {
                 !done[i]
                     && !self.typing.types.is_void_like(arg_types[i])
-                    && self.misfits(arg_types[i], wanted[i], solved.args[i])
+                    && self.misfits(arg_types[i], wanted[i])
             })
             .collect();
         let (Some(&first), Some(&last)) = (unfit.first(), unfit.last()) else {
@@ -1123,7 +1441,11 @@ impl Settle {
             return;
         }
         for k in 0..solved.formals.len() {
-            if solved.actuals[k] != UNKNOWN || solved.blocked[k] {
+            // An error parameter is solved in full or not at all
+            // ([`Settle::solve_fully`]), never as its bound, `Error`.
+            let types = &mut self.typing.types;
+            let failing = types.fails_with(solved.sig, &solved.formals[k..=k]);
+            if solved.actuals[k] != UNKNOWN || solved.blocked[k] || failing {
                 continue;
             }
             // Core leaves a bound it doesn't write unknown, as `T` in
@@ -1148,9 +1470,15 @@ impl Settle {
         }
     }
 
+    /// A solved call's function type, with the solution put in.
+    pub(super) fn solved_sig(&mut self, solved: &Solved) -> TypeId {
+        let types = &mut self.typing.types;
+        types.substitute(solved.sig, &solved.formals, &solved.actuals)
+    }
+
     /// Whether a value of type `s` can't be passed where a `t` is wanted,
     /// as [`Settle::check_value`] judges it.
-    pub(super) fn misfits(&mut self, s: TypeId, t: TypeId, value: NodeId) -> bool {
+    pub(super) fn misfits(&mut self, s: TypeId, t: TypeId) -> bool {
         if s == NULL {
             return self.is_mismatch(NULL, t);
         }
@@ -1158,9 +1486,7 @@ impl Settle {
             return false;
         }
         match self.typing.types.get(s).clone() {
-            TypeData::Nullable(inner) if !self.is_mismatch(inner, t) => {
-                t != ANY_VALUE && !self.folds_non_null(value)
-            }
+            TypeData::Nullable(inner) if !self.is_mismatch(inner, t) => t != ANY_VALUE,
             _ => true,
         }
     }
@@ -1320,19 +1646,14 @@ impl Settle {
         let formals: Vec<String> = (solved.formals.iter())
             .map(|&f| self.show_formal(f))
             .collect();
-        let TypeData::Fn {
-            params,
-            ret,
-            throws,
-        } = self.typing.types.get(solved.sig).clone()
-        else {
+        let TypeData::Fn { params, result } = self.typing.types.get(solved.sig).clone() else {
             return String::new();
         };
         let params: Vec<String> = (solved.this.map(|(declared, _)| declared).into_iter())
             .chain(params.iter().map(|p| p.ty))
             .map(|t| self.show_listed(t))
             .collect();
-        let ret = show_result(self.show(ret), throws);
+        let ret = self.show(result);
         format!("<{}>({}) -> {ret}", formals.join(", "), params.join(", "))
     }
 }

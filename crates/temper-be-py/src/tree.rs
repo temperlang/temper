@@ -117,7 +117,7 @@ pub enum Expr {
     /// A builtin, as `len`: bare, unless the function it's in hides it
     /// by a name of its own, which [`qualify_builtins`] turns into
     /// `builtins.len`.
-    Builtin(&'static str),
+    Builtin(String),
     /// A type's annotation where an expression goes, as is (`Box[int]`,
     /// or quoted, `'list[Any]'`): its builtins' names are reached as
     /// [`Expr::Builtin`]'s are.
@@ -170,8 +170,8 @@ impl Expr {
         Expr::Name(name.into())
     }
 
-    pub fn builtin(name: &'static str) -> Expr {
-        Expr::Builtin(name)
+    pub fn builtin(name: &str) -> Expr {
+        Expr::Builtin(name.to_string())
     }
 
     pub fn call(self, args: Vec<Expr>) -> Expr {
@@ -303,16 +303,19 @@ pub enum Stmt {
     /// A statement with a comment after its first line: `# pyright:
     /// ignore[…]`, where a checker's rule doesn't fit the code.
     Commented(Box<Stmt>, String),
-    /// `try: …`, then `except Exception: …` if `except` is given (how a
-    /// bubble is caught, as Kotlin's), then `finally: …` if it isn't
-    /// empty.
+    /// `try: …`, then `except Name: …` if `except` gives the class to
+    /// catch (an error class, or a tuple of them), with `as name` if it
+    /// names what's caught, then `finally: …` if it isn't empty.
     Try {
         body: Vec<Stmt>,
-        except: Option<Vec<Stmt>>,
+        except: Option<(Expr, Option<String>, Vec<Stmt>)>,
         finally: Vec<Stmt>,
     },
     /// `raise value`.
     Raise(Expr),
+    /// `raise value from cause`: an exception with what it replaces, or
+    /// the error being handled, as its cause.
+    RaiseFrom(Expr, Expr),
     /// `assert cond, message`, or without the message.
     Assert(Expr, Option<Expr>),
     /// `with context as name: …`, or without `as`: how a jump leaves or
@@ -767,6 +770,10 @@ impl Qualify<'_> {
     fn stmt(&mut self, s: &mut Stmt, hidden: &BTreeSet<String>) {
         match s {
             Stmt::Expr(e) | Stmt::Raise(e) | Stmt::Return(Some(e)) => self.expr(e, hidden),
+            Stmt::RaiseFrom(e, cause) => {
+                self.expr(e, hidden);
+                self.expr(cause, hidden);
+            }
             Stmt::Assign { target, ann, value } => {
                 self.expr(target, hidden);
                 if let Some(ann) = ann {
@@ -807,7 +814,8 @@ impl Qualify<'_> {
                 finally,
             } => {
                 self.stmts(body, hidden);
-                if let Some(except) = except {
+                if let Some((class, _, except)) = except {
+                    self.expr(class, hidden);
                     self.stmts(except, hidden);
                 }
                 self.stmts(finally, hidden);
@@ -838,9 +846,9 @@ impl Qualify<'_> {
 
     fn expr(&mut self, e: &mut Expr, hidden: &BTreeSet<String>) {
         match e {
-            Expr::Builtin(name) if hidden.contains(*name) => {
+            Expr::Builtin(name) if hidden.contains(name.as_str()) => {
                 self.used = true;
-                *e = Expr::name(self.alias).attr(*name);
+                *e = Expr::name(self.alias).attr(name.as_str());
             }
             Expr::Type(text) => self.ann(text, hidden),
             // `float('inf')`, which the printer writes.
@@ -965,6 +973,10 @@ impl Qualify<'_> {
 fn bound_by_stmt(s: &Stmt, bound: &mut Vec<String>) {
     match s {
         Stmt::Expr(e) | Stmt::Raise(e) | Stmt::Return(Some(e)) => bound_by_expr(e, bound),
+        Stmt::RaiseFrom(e, cause) => {
+            bound_by_expr(e, bound);
+            bound_by_expr(cause, bound);
+        }
         Stmt::Assign { target, value, .. } => {
             if let Expr::Name(n) = target {
                 bound.push(n.clone());
@@ -991,8 +1003,13 @@ fn bound_by_stmt(s: &Stmt, bound: &mut Vec<String>) {
             body,
             except,
             finally,
+            ..
         } => {
-            let except = except.iter().flatten();
+            // What's caught, by its name, too.
+            if let Some((_, Some(name), _)) = except {
+                bound.push(name.clone());
+            }
+            let except = except.iter().flat_map(|(_, _, e)| e);
             for s in body.iter().chain(except).chain(finally) {
                 bound_by_stmt(s, bound);
             }
@@ -1221,9 +1238,14 @@ fn stmt(out: &mut String, s: &Stmt, depth: usize) {
         } => {
             out.push_str("try:\n");
             block(out, body, depth + 1);
-            if let Some(except) = except {
+            if let Some((class, name, except)) = except {
                 indent(out, depth);
-                out.push_str("except Exception:\n");
+                let class = expr(class, TOP);
+                match name {
+                    Some(name) => writeln!(out, "except {class} as {name}:"),
+                    None => writeln!(out, "except {class}:"),
+                }
+                .unwrap();
                 block(out, except, depth + 1);
             }
             if !finally.is_empty() || except.is_none() {
@@ -1234,6 +1256,9 @@ fn stmt(out: &mut String, s: &Stmt, depth: usize) {
         }
         Stmt::Raise(e) => {
             let _ = writeln!(out, "raise {}", expr(e, TOP));
+        }
+        Stmt::RaiseFrom(e, cause) => {
+            let _ = writeln!(out, "raise {} from {}", expr(e, TOP), expr(cause, TOP));
         }
         Stmt::Assert(cond, message) => {
             let _ = match message {

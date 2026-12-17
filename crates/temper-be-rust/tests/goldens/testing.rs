@@ -54,10 +54,13 @@ mod tests {
         crate::init(None)?;
         temper_std::init(None)?;
         let test = temper_std::testing::Test::new();
+        let work = temper_core::TestWork::begin(crate::support::config().runner());
         let x = super::twice(2);
         *super::RUNS.write().unwrap() =
             Some(super::runs().wrapping_add(x).wrapping_add(super::base()));
-        test.soft_fail_to_hard()
+        work.finish();
+        test.soft_fail_to_hard();
+        Ok(())
     }
 
     #[test]
@@ -65,10 +68,13 @@ mod tests {
         crate::init(None)?;
         temper_std::init(None)?;
         let t = temper_std::testing::Test::new();
+        let work = temper_core::TestWork::begin(crate::support::config().runner());
         super::twice(super::runs());
         let step = Arc::new(super::twice);
         *super::RUNS.write().unwrap() = Some(super::stepped(step.clone(), super::runs()));
-        t.soft_fail_to_hard()
+        work.finish();
+        t.soft_fail_to_hard();
+        Ok(())
     }
 
     #[test]
@@ -76,6 +82,7 @@ mod tests {
         crate::init(None)?;
         temper_std::init(None)?;
         let test = temper_std::testing::Test::new();
+        let work = temper_core::TestWork::begin(crate::support::config().runner());
         let mut n: i32 = 0;
         {
             let mut i: i32 = 0;
@@ -85,6 +92,8 @@ mod tests {
             }
         }
         *super::RUNS.write().unwrap() = Some(n);
-        test.soft_fail_to_hard()
+        work.finish();
+        test.soft_fail_to_hard();
+        Ok(())
     }
 }

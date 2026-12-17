@@ -1,11 +1,13 @@
 // Jumps that the frontend doesn't translate into tmpl yet: a `break`
 // out of a loop that isn't the innermost, which takes a label in Rust,
 // and a `continue` in a `do … while`, which leaves the body's labeled
-// block so the condition still runs. Each line after `log:` is a line
-// the program logs.
+// block so the condition still runs; and a `break` and a `continue` of a
+// loop from inside a `switch`, where a `break` would leave the switch.
+// Each line after `log:` is a line the program logs.
 //
 // log: 23
 // log: 25
+// log: 312
 
 tmpl 1 model 1 library jumps 0.0.0
 
@@ -55,9 +57,31 @@ module jumps#0 {
     return sum#18;
   }
 
+  fn tally#20(): Int32 {
+    var total#21: Int32 = 0;
+    var i#22: Int32 = 0;
+    scan#23: while (true) {
+      i#22 = %Int32.add(i#22, 1);
+      switch (i#22) {
+        case 1, 2 {
+          continue scan#23;
+        }
+        case 6 {
+          break scan#23;
+        }
+        default {
+          let step#24: Int32 = %Int32.add(i#22, 100);
+          total#21 = %Int32.add(total#21, step#24);
+        }
+      }
+    }
+    return total#21;
+  }
+
   init {
     init ~console#7 = getConsole#6(omitted);
     ~console#7.log#3(search#8(5).toString#5(omitted));
     ~console#7.log#3(odds#15(9).toString#5(omitted));
+    ~console#7.log#3(tally#20().toString#5(omitted));
   }
 }

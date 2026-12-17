@@ -165,17 +165,20 @@ public static class GenericsGlobal
         console.Log(string.Create(CultureInfo.InvariantCulture, $"{locals} {x} {y} {fields} {same} {p.N} {q.N} {items} {Listed.Get(a, 0)} {Listed.Get(b, 0)}"));
     }
 
+    /// <exception cref="MissingKey">Where it fails with MissingKey.</exception>
     internal static int Bump(string key)
     {
         {
-            tally[key] = tally[key] - 1;
+            {
+                tally[key] = Mapped.Get(tally, key) - 1;
+            }
         }
         int before;
-        int t = tally[key];
+        int t = Mapped.Get(tally, key);
         tally[key] = t + 1;
         before = t;
         int after;
-        int t2 = tally[key] + 1;
+        int t2 = Mapped.Get(tally, key) + 1;
         tally[key] = t2;
         after = t2;
         return before + after;
@@ -234,18 +237,18 @@ public static class GenericsGlobal
         int t9;
         try
         {
-            t9 = m["b"];
+            t9 = Mapped.Get(m, "b");
         }
-        catch
+        catch (MissingKey)
         {
             t9 = -1;
         }
         int t10;
         try
         {
-            t10 = m["c"];
+            t10 = Mapped.Get(m, "c");
         }
-        catch
+        catch (MissingKey)
         {
             t10 = -1;
         }
@@ -257,17 +260,12 @@ public static class GenericsGlobal
         int? subject5 = Mapped.GetOrDefault(mb, "n", 0);
         console.Log(string.Create(CultureInfo.InvariantCulture, $"{(subject4 == null ? -2 : subject4.Value)} {(subject5 == null ? -2 : subject5.Value)} {(mb.ContainsKey("n") ? "true" : "false")}"));
         string? subject6;
-        int? subject7;
-        try
-        {
-            subject7 = Core.RemoveGet(mb, "q");
-        }
-        catch
-        {
-            subject7 = 0;
-        }
+        int? subject7 = Core.RemoveGet(mb, "q");
         subject6 = subject7 == null ? null : subject7.Value.ToString(CultureInfo.InvariantCulture);
         console.Log(subject6 == null ? "null" : subject6);
+        int? subject8 = Mapped.GetOrDefault(mb, "z", null);
+        string? subject9 = Listed.GetOrNull(built, 7);
+        console.Log((subject8 == null ? -3 : subject8.Value).ToString(CultureInfo.InvariantCulture) + " " + (subject9 == null ? "none" : subject9));
         console.Log(Mapped.Keys(mb).Count.ToString(CultureInfo.InvariantCulture));
         Indexed();
         Both();
@@ -278,7 +276,7 @@ public static class GenericsGlobal
         {
             t11 = Bump("k");
         }
-        catch
+        catch (MissingKey)
         {
             t11 = -1;
         }
@@ -287,16 +285,16 @@ public static class GenericsGlobal
         {
             t12 = Bump("z");
         }
-        catch
+        catch (MissingKey)
         {
             t12 = -1;
         }
         int t13;
         try
         {
-            t13 = tally["k"];
+            t13 = Mapped.Get(tally, "k");
         }
-        catch
+        catch (MissingKey)
         {
             t13 = -1;
         }

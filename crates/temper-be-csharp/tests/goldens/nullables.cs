@@ -1,4 +1,3 @@
-using System;
 using System.Globalization;
 using TemperLang.Core;
 
@@ -45,7 +44,7 @@ public static class NullablesGlobal
         {
             return Core.ToInt(s);
         }
-        catch
+        catch (ParseException)
         {
             return -1;
         }
@@ -57,17 +56,18 @@ public static class NullablesGlobal
         {
             return Core.Div(Core.ToInt(s), d);
         }
-        catch
+        catch (ParseException)
         {
             return -1;
         }
     }
 
+    /// <exception cref="Negative">Where it fails with Negative.</exception>
     internal static int Positive(int n)
     {
         if (n < 0)
         {
-            return Core.Bubble<int>();
+            throw new Negative(n);
         }
         return n;
     }
@@ -78,17 +78,15 @@ public static class NullablesGlobal
         {
             return Positive(n);
         }
-        catch
+        catch (Negative failure)
         {
-            Environment.FailFast("panic");
-            throw new InvalidOperationException();
+            throw Core.Panic("panic", failure);
         }
     }
 
     public static int Stops()
     {
-        Environment.FailFast("panic");
-        throw new InvalidOperationException();
+        throw Core.Panic("panic");
     }
 
     internal static int OrZero(int? x)
@@ -112,7 +110,7 @@ public static class NullablesGlobal
             Positive(n);
             return "ok";
         }
-        catch
+        catch (Negative)
         {
             return why == null ? "fails" : why;
         }
@@ -138,7 +136,7 @@ public static class NullablesGlobal
         console.Log((Same(null, null) ? "true" : "false") + " " + (Same("a", null) ? "true" : "false") + " " + (Same(null, "a") ? "true" : "false") + " " + (Same("a", "a") ? "true" : "false"));
         console.Log((SameInt(1, 2) ? "true" : "false") + " " + (SameInt(3, 3) ? "true" : "false") + " " + (SameInt(null, 3) ? "true" : "false"));
         console.Log(string.Create(CultureInfo.InvariantCulture, $"{Parse("12")} {Parse("x")}"));
-        console.Log(string.Create(CultureInfo.InvariantCulture, $"{Halved("12", 2)} {Halved("x", 2)} {Halved("12", 0)}"));
+        console.Log(string.Create(CultureInfo.InvariantCulture, $"{Halved("12", 2)} {Halved("x", 2)}"));
         console.Log(Checked(7).ToString(CultureInfo.InvariantCulture));
         console.Log(string.Create(CultureInfo.InvariantCulture, $"{OrZero(null)} {OrZero(5)}"));
         Varying();
@@ -153,7 +151,7 @@ public static class NullablesGlobal
         {
             Positive(-1);
         }
-        catch
+        catch (Negative)
         {
             console.Log("negative");
         }
@@ -162,7 +160,7 @@ public static class NullablesGlobal
         {
             fallback = Positive(-2);
         }
-        catch
+        catch (Negative)
         {
             fallback = 0;
         }

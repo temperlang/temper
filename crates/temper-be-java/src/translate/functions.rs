@@ -272,7 +272,8 @@ impl Translator<'_> {
         }
         let qname = self.qname(decl);
         let role = ROLES.iter().find(|r| r.0 == qname)?;
-        Some((role, p.types.list(args).to_vec()))
+        let args = temper_tmpl::declared_errors::unchecked_args(p, decl, p.types.list(args));
+        Some((role, args))
     }
 
     /// A role's generic interface, never a primitive one, as a value
@@ -417,12 +418,12 @@ impl Translator<'_> {
         let Some(s) = p.types.signature(sig) else {
             return Ok((Vec::new(), None));
         };
-        let (params, result) = (s.params.to_vec(), s.result);
+        let (params, result) = (s.params.to_vec(), s.pass);
         let declared = match p.types.get(ty) {
             TypeData::Nominal { decl, .. } if self.role_of(ty).is_none() => {
                 temper_tmpl::analysis::fun_apply(p, decl)
                     .and_then(|apply| p.signature(apply))
-                    .map(|s| (s.params.to_vec(), s.result))
+                    .map(|s| (s.params.to_vec(), s.pass))
             }
             _ => None,
         };
@@ -474,7 +475,7 @@ impl Translator<'_> {
         let have = match p.nodes.get(id) {
             Node::CallFunction { callee: d, .. } | Node::CallMethod { method: d, .. } => {
                 match p.signature(d) {
-                    Some(s) => self.held_sam(ty, s.result)?,
+                    Some(s) => self.held_sam(ty, s.pass)?,
                     None => return Ok(None),
                 }
             }
@@ -523,7 +524,10 @@ impl Translator<'_> {
         let p = self.p;
         if let TypeData::Nominal { decl, args } = p.types.get(ty) {
             if p.decls.get(decl).facts.contains(Facts::FUN) {
-                let args = p.types.list(args).to_vec();
+                // Error parameters' arguments aside: exceptions are
+                // unchecked.
+                let args =
+                    temper_tmpl::declared_errors::unchecked_args(p, decl, p.types.list(args));
                 let qname = self.qname(decl);
                 if let Some(role) = ROLES.iter().find(|r| r.0 == qname) {
                     let kinds: Vec<char> = args.iter().map(|&t| self.prim(t)).collect();
@@ -565,7 +569,7 @@ impl Translator<'_> {
         if s.optional.contains(&true) {
             return not_yet("a function type with optional parameters");
         }
-        let (params, result) = (s.params.to_vec(), s.result);
+        let (params, result) = (s.params.to_vec(), s.pass);
         let mut code: String = params.iter().map(|&t| self.kind(t, false)).collect();
         code.push(self.kind(result, true));
         if let Some(&(name, _, method)) = STANDARD.iter().find(|(_, c, _)| *c == code) {
@@ -701,7 +705,10 @@ impl Translator<'_> {
             TypeData::Function { params, result, .. } => (p.types.list(params).iter())
                 .chain([&result])
                 .any(|&t| self.mentions_type_param(t)),
-            TypeData::Scalar(_) => false,
+            TypeData::Result { pass, fail } => {
+                self.mentions_type_param(pass) || self.mentions_type_param(fail)
+            }
+            TypeData::Scalar(_) | TypeData::Join(_) => false,
         }
     }
 
@@ -721,6 +728,8 @@ impl Translator<'_> {
             }
             TypeData::Nominal { decl, .. } | TypeData::TypeParam { decl } => p.name(decl).into(),
             TypeData::Nullable(_) => "Any".into(),
+            TypeData::Result { pass, .. } => self.simple_name(pass),
+            TypeData::Join(_) => "Error".into(),
         }
     }
 
@@ -772,7 +781,7 @@ impl Translator<'_> {
             std::mem::take(&mut self.labels),
             std::mem::replace(&mut self.returns, returns),
         );
-        let void = p.signature(decl).is_some_and(|s| s.result == TypeId::VOID);
+        let void = p.signature(decl).is_some_and(|s| s.pass == TypeId::VOID);
         let result = (|| -> R<Expr> {
             if let ([ret], None) = (stmts.as_slice(), &name) {
                 let value = match p.nodes.get(*ret) {
@@ -931,6 +940,27 @@ impl Translator<'_> {
         self.whole.late.contains(&decl)
     }
 
+    /// Whether a value is a compiler-made local that a handler sets and
+    /// another local's check guards, so NullAway can't narrow it from
+    /// null: a `catch`'s kept error
+    /// ([`temper_tmpl::declared_errors::is_guarded_elsewhere`]), or a
+    /// state machine's nullable cell, as its `~caught` and `~held` are,
+    /// set in one state and read in another.
+    pub(crate) fn guarded_elsewhere(&self, value: NodeId) -> bool {
+        let p = self.p;
+        if temper_tmpl::declared_errors::is_guarded_elsewhere(p, value) {
+            return true;
+        }
+        let Node::Local { local } = p.nodes.get(value) else {
+            return false;
+        };
+        let d = p.decls.get(local);
+        d.facts.contains(Facts::COMPILER_MADE | Facts::VAR)
+            && p.types.is_nullable(d.ty)
+            && self.is_cell(local)
+            && !self.is_late(local)
+    }
+
     /// A cell's local class's name: `CountCell` for `count`.
     pub(crate) fn cell_class(&self, decl: DeclId) -> String {
         let name = self.names.get(decl);
@@ -973,7 +1003,7 @@ impl Translator<'_> {
 /// function literals, which Java writes as statements.
 fn has_statements(p: &temper_tmpl::Program, id: NodeId) -> bool {
     match p.nodes.get(id) {
-        Node::OrElse { .. } | Node::BlockValue { .. } => true,
+        Node::OrElse { .. } | Node::Catch { .. } | Node::BlockValue { .. } => true,
         Node::FunctionLiteral { .. } => false,
         _ => p.nodes.kids(id).iter().any(|&k| has_statements(p, k)),
     }

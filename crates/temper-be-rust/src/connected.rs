@@ -9,7 +9,7 @@
 use crate::NotYet;
 use crate::translate::{Translator, Want};
 use crate::tree::{Bin, Expr, Unary};
-use temper_tmpl::{Node, NodeId};
+use temper_tmpl::{Node, NodeId, TypeData};
 
 /// Custom output: from the call's argument nodes (a method's receiver
 /// first, and `Omitted` for an argument left out) and what its place
@@ -50,6 +50,10 @@ pub enum Connection {
 
 /// Sorted by qname.
 pub const TABLE: &[(&str, Connection)] = &[
+    (
+        "core.adaptGeneratorFn()",
+        Connection::Function("temper_core::Generator::from_fn"),
+    ),
     ("core.async()", Connection::Translate(run_async)),
     ("core.awakeUpon()", Connection::Translate(awake_upon)),
     ("core.doneResult()", Connection::Translate(none)),
@@ -57,8 +61,20 @@ pub const TABLE: &[(&str, Connection)] = &[
     ("core.getConsole()", Connection::Erased),
     ("core.getPromiseResultSync()", Connection::Method("get")),
     (
+        "core.listedFilter()",
+        Connection::Ufcs("temper_core::listed::filter"),
+    ),
+    (
+        "core.listedJoin()",
+        Connection::Ufcs("temper_core::listed::join"),
+    ),
+    (
         "core.listedMap()",
         Connection::Ufcs("temper_core::listed::map"),
+    ),
+    (
+        "core.listedReduce()",
+        Connection::Ufcs("temper_core::listed::reduce"),
     ),
     (
         "core.listedReduceFrom()",
@@ -69,8 +85,16 @@ pub const TABLE: &[(&str, Connection)] = &[
         Connection::Ufcs("temper_core::listed::reduce_from_index"),
     ),
     (
+        "core.listedSorted()",
+        Connection::Ufcs("temper_core::listed::sorted"),
+    ),
+    (
+        "core.mappedForEach()",
+        Connection::Ufcs("temper_core::mapped::for_each"),
+    ),
+    (
         "core.mappedToListWith()",
-        Connection::Ufcs("temper_core::mapped_to_list_with"),
+        Connection::Ufcs("temper_core::mapped::to_list_with"),
     ),
     (
         "core.safeAdaptGeneratorFn()",
@@ -81,8 +105,25 @@ pub const TABLE: &[(&str, Connection)] = &[
         Connection::Translate(to_string),
     ),
     (
+        "core.type BrokenGenerator.constructor()",
+        Connection::Function("temper_core::BrokenGenerator::new"),
+    ),
+    (
+        "core.type BrokenPromise.constructor()",
+        Connection::Function("temper_core::BrokenPromise::new"),
+    ),
+    (
         "core.type Console.log()",
         Connection::Translate(console_log),
+    ),
+    // A declared error's cause and message, `temper_core::Failure`'s.
+    (
+        "core.type Error.get cause()",
+        Connection::Translate(failure_cause),
+    ),
+    (
+        "core.type Error.get message()",
+        Connection::Translate(error_message),
     ),
     ("core.type Float64.abs()", Connection::Method("abs")),
     ("core.type Float64.acos()", Connection::Method("acos")),
@@ -136,6 +177,7 @@ pub const TABLE: &[(&str, Connection)] = &[
         "core.type Float64.toString()",
         Connection::Function("temper_core::float64::to_string"),
     ),
+    ("core.type Generator.next()", Connection::Method("next")),
     ("core.type Int32.get signum()", Connection::Method("signum")),
     ("core.type Int32.max()", Connection::Method("max")),
     ("core.type Int32.min()", Connection::Method("min")),
@@ -160,6 +202,10 @@ pub const TABLE: &[(&str, Connection)] = &[
     (
         "core.type Int64.toString()",
         Connection::Translate(to_string),
+    ),
+    (
+        "core.type InvalidCodePoint.constructor()",
+        Connection::Function("temper_core::InvalidCodePoint::new"),
     ),
     (
         "core.type List.get length()",
@@ -223,10 +269,6 @@ pub const TABLE: &[(&str, Connection)] = &[
         Connection::Ufcs("temper_core::ListedTrait::to_list_builder"),
     ),
     (
-        "core.type Listed.filter()",
-        Connection::Ufcs("temper_core::listed::filter"),
-    ),
-    (
         "core.type Listed.get isEmpty()",
         Connection::Ufcs("temper_core::ListedTrait::is_empty"),
     ),
@@ -240,23 +282,11 @@ pub const TABLE: &[(&str, Connection)] = &[
     ),
     (
         "core.type Listed.getOr()",
-        Connection::Ufcs("temper_core::ListedTrait::get_or"),
-    ),
-    (
-        "core.type Listed.join()",
-        Connection::Ufcs("temper_core::listed::join"),
-    ),
-    (
-        "core.type Listed.reduce()",
-        Connection::Ufcs("temper_core::listed::reduce"),
+        Connection::Translate(listed_get_or),
     ),
     (
         "core.type Listed.slice()",
         Connection::Ufcs("temper_core::listed::slice"),
-    ),
-    (
-        "core.type Listed.sorted()",
-        Connection::Ufcs("temper_core::listed::sorted"),
     ),
     (
         "core.type Listed.toList()",
@@ -269,10 +299,6 @@ pub const TABLE: &[(&str, Connection)] = &[
     (
         "core.type Map.constructor()",
         Connection::Translate(new_map),
-    ),
-    (
-        "core.type Map.forEach()",
-        Connection::Ufcs("temper_core::MappedTrait::for_each"),
     ),
     (
         "core.type MapBuilder.clear()",
@@ -300,7 +326,7 @@ pub const TABLE: &[(&str, Connection)] = &[
     ),
     (
         "core.type Mapped.getOr()",
-        Connection::Ufcs("temper_core::MappedTrait::get_or"),
+        Connection::Translate(mapped_get_or),
     ),
     (
         "core.type Mapped.has()",
@@ -327,8 +353,16 @@ pub const TABLE: &[(&str, Connection)] = &[
         Connection::Ufcs("temper_core::MappedTrait::values"),
     ),
     (
+        "core.type MissingKey.constructor()",
+        Connection::Function("temper_core::MissingKey::new"),
+    ),
+    (
         "core.type Pair.constructor()",
         Connection::Translate(new_pair),
+    ),
+    (
+        "core.type ParseError.constructor()",
+        Connection::Function("temper_core::ParseError::new"),
     ),
     (
         "core.type PromiseBuilder.breakPromise()",
@@ -525,6 +559,10 @@ pub const TABLE: &[(&str, Connection)] = &[
         "std/testing.type Test.bail()",
         Connection::Translate(test_bail),
     ),
+    (
+        "std/testing.type Test.panics()",
+        Connection::Translate(test_panics),
+    ),
 ];
 
 /// How a connected type is written.
@@ -547,12 +585,71 @@ pub fn lookup(qname: &str) -> Option<Connection> {
         .map(|i| TABLE[i].1)
 }
 
+/// The runtime function for a call of `qname`, a member that takes a
+/// callback that may fail (RFC 164's error parameters), where a call
+/// gives an error parameter an error type: core's member's `try_` form,
+/// its connection's function with `try_` before its name
+/// (`temper_core::listed::try_filter`), which stops at the first error,
+/// called as [`Connection::Ufcs`] is, whose type parameters are the
+/// receiver's, then the member's, so a call names its error type
+/// (`try_filter::<_, Missing>`), which rustc can't infer from a closure
+/// that `?`s. A call whose callbacks can't fail is the member's own
+/// connection. std's support functions, as `compiledReplace`, which only
+/// std's generic `Regex.replace` calls, take either.
+pub fn lookup_try(qname: &str) -> Option<String> {
+    match lookup(qname)? {
+        Connection::Ufcs(path) if qname.starts_with("core.") => {
+            let (module, name) = path.rsplit_once("::")?;
+            Some(format!("{module}::try_{name}"))
+        }
+        Connection::Support(name) => Some(name.to_string()),
+        _ => None,
+    }
+}
+
 /// The connection for a type's qname.
 pub fn lookup_type(qname: &str) -> Option<TypeConnection> {
     TYPES
         .binary_search_by_key(&qname, |(k, _)| k)
         .ok()
         .map(|i| TYPES[i].1)
+}
+
+/// `temper_core::MappedTrait::get_or(&m, k, fallback)`, or where the
+/// fallback is null and the values aren't, `get_or_null(&m, k)`, then
+/// `.or(fallback)` unless that's `None`: the call's result is an
+/// `Option` of the values then.
+fn mapped_get_or(t: &mut Translator<'_>, args: &[NodeId], _: Want) -> Result<Expr, NotYet> {
+    get_or(t, args, "temper_core::MappedTrait")
+}
+
+/// As [`mapped_get_or`], for `temper_core::ListedTrait`.
+fn listed_get_or(t: &mut Translator<'_>, args: &[NodeId], _: Want) -> Result<Expr, NotYet> {
+    get_or(t, args, "temper_core::ListedTrait")
+}
+
+fn get_or(t: &mut Translator<'_>, args: &[NodeId], by: &str) -> Result<Expr, NotYet> {
+    let &[receiver, key, fallback] = args else {
+        return Err(NotYet::new("`getOr` without a key and a fallback"));
+    };
+    let p = t.program();
+    let element = p.types.args(p.nodes.ty(receiver)).last().copied();
+    let widened = element.is_some_and(|e| {
+        matches!(p.types.get(p.nodes.ty(fallback)), TypeData::Nullable(_))
+            && !matches!(p.types.get(e), TypeData::Nullable(_))
+    });
+    let method = if widened { "get_or_null" } else { "get_or" };
+    let mut fargs = vec![t.handle_ref(receiver)?];
+    fargs.push(t.expr(key, Want::Owned)?);
+    if !widened {
+        fargs.push(t.expr(fallback, Want::Owned)?);
+        return Ok(Expr::path(format!("{by}::{method}")).call(fargs));
+    }
+    let got = Expr::path(format!("{by}::{method}")).call(fargs);
+    Ok(match p.nodes.get(fallback) {
+        Node::Null {} => got,
+        _ => got.method("or", vec![t.expr(fallback, Want::Owned)?]),
+    })
 }
 
 /// `println!`, with the message's literal parts in its format string, as
@@ -599,6 +696,36 @@ fn to_string(t: &mut Translator<'_>, args: &[NodeId], want: Want) -> Result<Expr
     })
 }
 
+/// A declared error's receiver, as its own type, not upcast to core's
+/// `Error`, which it implements as `temper_core::Failure`, as core's
+/// `Error` itself, an `Arc<dyn Failure>`, does too.
+fn error_receiver(args: &[NodeId], t: &Translator<'_>) -> Result<NodeId, NotYet> {
+    let &[mut receiver] = args else {
+        return Err(NotYet::new("an error's getter without its receiver"));
+    };
+    while let Node::Upcast { value } = t.node(receiver) {
+        receiver = value;
+    }
+    Ok(receiver)
+}
+
+/// `e.message()`: an error class's own getter, an error enum's, or the
+/// trait's on core's `Error`.
+fn error_message(t: &mut Translator<'_>, args: &[NodeId], _: Want) -> Result<Expr, NotYet> {
+    let receiver = error_receiver(args, t)?;
+    Ok(t.expr(receiver, Want::Borrowed)?
+        .method("message", Vec::new()))
+}
+
+/// `temper_core::Failure::cause(&e)`, by the trait, as `std::error::Error`
+/// has a `cause` of its own, deprecated, its receiver borrowed once,
+/// where it's a narrowed one's `x.as_ref().unwrap()` too.
+fn failure_cause(t: &mut Translator<'_>, args: &[NodeId], _: Want) -> Result<Expr, NotYet> {
+    let receiver = error_receiver(args, t)?;
+    let receiver = t.handle_ref(receiver)?;
+    Ok(Expr::path("temper_core::Failure::cause").call(vec![receiver]))
+}
+
 /// The receiver itself, owned: `List.toList()`.
 fn itself(t: &mut Translator<'_>, args: &[NodeId], _: Want) -> Result<Expr, NotYet> {
     match args {
@@ -640,19 +767,31 @@ fn new_pair(t: &mut Translator<'_>, args: &[NodeId], _: Want) -> Result<Expr, No
     }
 }
 
-/// `()`, core's `Empty`, as Kotlin's.
-/// `return Err(temper_core::Error::with_optional_message(test.messages_combined()))`,
-/// as Kotlin's `TestBail`, so a test's failure carries its messages.
+/// `panic!("{}", test.messages_combined().unwrap_or_default())`, which no
+/// `orelse` catches, so the test harness reports the test's messages as
+/// its error; Kotlin's `TestBail` returns them as an `Err`, which one
+/// in the code under test could catch.
 fn test_bail(t: &mut Translator<'_>, args: &[NodeId], _: Want) -> Result<Expr, NotYet> {
     let [test] = args else {
         return Err(NotYet::new("`Test.bail` without its receiver"));
     };
     let test = t.receiver(*test, true)?;
-    let messages = test.method("messages_combined", Vec::new());
-    let error = Expr::path("temper_core::Error::with_optional_message").call(vec![messages]);
-    Ok(Expr::Return(Some(Box::new(
-        Expr::path("Err").call(vec![error]),
-    ))))
+    let messages =
+        (test.method("messages_combined", Vec::new())).method("unwrap_or_default", Vec::new());
+    Ok(Expr::Macro(
+        "panic".into(),
+        vec![Expr::Str("{}".into()), messages],
+    ))
+}
+
+/// `temper_core::block_panics(block)`, which catches the block's panic,
+/// for std's `Test.assertPanics`.
+fn test_panics(t: &mut Translator<'_>, args: &[NodeId], _: Want) -> Result<Expr, NotYet> {
+    let [_, block] = args else {
+        return Err(NotYet::new("`Test.panics` without its receiver and block"));
+    };
+    let block = t.expr(*block, Want::Owned)?;
+    Ok(Expr::path("temper_core::block_panics").call(vec![block]))
 }
 
 /// `crate::support::run_async(f)`: runs an `async` block's generator on
@@ -661,7 +800,10 @@ fn run_async(t: &mut Translator<'_>, args: &[NodeId], _: Want) -> Result<Expr, N
     let [f] = args else {
         return Err(NotYet::new("async's arguments"));
     };
-    t.runs_async = true;
+    match t.in_tests || t.for_tests {
+        true => t.runs_async_in_tests = true,
+        false => t.runs_async = true,
+    }
     let f = t.expr(*f, Want::Owned)?;
     Ok(Expr::path("crate::support::run_async").call(vec![f]))
 }
@@ -674,6 +816,10 @@ fn awake_upon(t: &mut Translator<'_>, args: &[NodeId], _: Want) -> Result<Expr, 
     let [promise, generator] = args else {
         return Err(NotYet::new("awakeUpon's arguments"));
     };
+    match t.in_tests || t.for_tests {
+        true => t.awaits_in_tests = true,
+        false => t.awaits = true,
+    }
     let promise = t.expr(*promise, Want::Owned)?;
     let generator = t.expr(*generator, Want::Owned)?;
     Ok(Expr::path("crate::support::awake_upon").call(vec![promise, generator]))
@@ -698,6 +844,7 @@ fn none(_: &mut Translator<'_>, _: &[NodeId], _: Want) -> Result<Expr, NotYet> {
     Ok(Expr::path("None"))
 }
 
+/// `()`, core's `Empty`, as Kotlin's.
 fn empty(_: &mut Translator<'_>, _: &[NodeId], _: Want) -> Result<Expr, NotYet> {
     Ok(Expr::tuple(Vec::new()))
 }
@@ -790,6 +937,7 @@ pub const STD: &[&str] = &[
     "std/regex.type RegexFormatter.regexCompileFormatted()",
     "std/temporal.type Date.today()",
     "std/testing.type Test.bail()",
+    "std/testing.type Test.panics()",
 ];
 
 /// The runtime's type for a std class this backend connects, by its key

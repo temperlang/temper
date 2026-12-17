@@ -25,9 +25,22 @@ the runtimes, and real output: Chromarite's `temper.out/`, built by Kotlin Tempe
 - **Builders or named-argument forms** exist only for a *public* constructor
   with 2 or more parameters (not counting `this`): JS `static new(props)`,
   Java and Rust `Builder`s. Python always allows keywords instead.
-- **Bubble (failure)** is an unchecked exception in JS, Python, Java, C# and
-  C++, `Result<T>` in Rust, and `error(...)` in Lua. It never appears in
-  JS/Python/Java/C# signatures.
+- **Errors are declared errors** (since 2026-11-27, when `Bubble` went;
+  each language's "Declared errors", below): an unchecked exception of
+  the error's own class in JS, Python, Java, and C#, `Result<T, F>` in
+  Rust, `core::Expected<T, F>` in C++, and `error(x)` in Lua. Handlers
+  catch only those, so panics and host exceptions pass them. The
+  runtimes' `Bubble` types (Python `temper_core.Bubble`, Java
+  `temper.core.Bubble`, C# `TemperLang.Core.Bubble`, JS `Bubble`, C++
+  `TemperPanic`) are gone, so host code that caught them catches the
+  error types instead.
+- **Panics aren't errors:** what core's docs say panics (an index out
+  of bounds, `panic()`) is Python `BaseException`, Java `AssertionError`,
+  C# `TemperLang.Core.Panic`, JS and Lua a plain error, Rust `panic!`, and
+  C++ the end of the process (outside test builds). Before 2026-11-18
+  some index errors were host exceptions (Python `IndexError`, Java
+  `IndexOutOfBoundsException`), which host code catching those no longer
+  sees; that's deliberate.
 - **Generated classes aren't meant to be subclassed** by host code (Java
   enforces it with `final`).
 - **Runtime libraries** (`temper-core` per language) are copied unchanged, so
@@ -117,8 +130,17 @@ effects. File names keep Temper's directory names.
 - Statics: `static g()`, static properties as private static field plus
   `static get`, so assigning one throws. (Tempest stores the value in a
   module `let`, `Class$name`, which the init block outside the class sets.)
-- Generics only in JSDoc; nullable is `T | null`; failure is `throw`;
-  promises are native; async uses the runtime's adapter.
+- Generics only in JSDoc; nullable is `T | null`; errors are `Error`
+  subclasses (below); promises are native; async uses the runtime's adapter.
+- Declared errors (RFC 164, in progress): each error type is a class
+  under one of the library's roots, sealed interfaces it declares
+  (`WherewithError extends Error`, natively, not through `type()`), a
+  sealed one abstract between, so host code catches
+  them with `instanceof`; `message` is a getter, `name` the class's name
+  (set by the runtime's `namedErrors`; no marker, 2026-11-28), the
+  cause the standard `cause`, and a function failing with
+  one says so with JSDoc's `@throws`. An error type's own member named
+  `name`, `stack`, or `cause` takes a `_` (`name_`).
 
 **Naming.** Public names unchanged (camelCase). Reserved words get `_`,
 including on members (`else_`, `if_`, `class catch_`), and names ending in `_`
@@ -147,11 +169,20 @@ package `__init__.py` does `from .<root> import *` and imports every module.
   bases.
 - Statics: `@staticmethod`; static properties assigned after the class with
   `ClassVar` annotations.
-- Generics via module-level `TypeVar`s; nullable is `Union[T, None]`; failure
-  is `RuntimeError`; promises are `concurrent.futures.Future`s, annotated
-  as `temper_core.TemperFuture`, its subclass that asyncio can `await`
+- Generics via module-level `TypeVar`s; nullable is `Union[T, None]`; errors
+  are exception classes (below); promises are
+  `concurrent.futures.Future`s, annotated as `temper_core.TemperFuture`,
+  its subclass that asyncio can `await`
   (Kotlin's annotate `Future`; a host passing its own plain `Future` as
   a promise argument now needs a cast for strict checkers).
+- Declared errors (RFC 164, in progress): each error type is an
+  exception class under one of the library's roots, sealed interfaces it
+  declares, `WherewithError(Exception)` (core's `Error` is `Exception`;
+  no marker, 2026-11-28), with a `__str__` giving its `message`;
+  `str(e)` is its message, its cause `__cause__`. Core's
+  own errors have no fields (2026-11-28) and are standard errors too:
+  `ParseError` and `InvalidCodePoint` `ValueError`s, `MissingKey` a
+  `KeyError`.
 
 **Naming.** Values, functions, methods and properties are snake_case; types
 keep their case. Reserved words get `_` (`from_`; `to` stays `to`). Internal
@@ -191,15 +222,24 @@ initializer), one file per type, synthetic functional interfaces in
   Object>`, as Temper's take nullable types, for JSpecify's checkers;
   nullable via `@temper.core.Nullable` with boxed types;
   `@fun` interfaces are `@FunctionalInterface` interfaces of their names
-  (core's role names the JDK's of the same meaning); failure is unchecked `RuntimeException`; promises are
+  (core's role names the JDK's of the same meaning); errors are unchecked exceptions (below); promises are
   `CompletableFuture`.
+- Declared errors (RFC 164, in progress): unchecked too. Each error
+  type is a class under one of the library's roots, sealed interfaces
+  it declares, `public abstract class WherewithException extends
+  RuntimeException` (core's `Error`; no marker, 2026-11-28); a sealed error
+  interface is an abstract class between, with a `protected`
+  constructor; a type named `…Error` is `…Exception`. `getMessage()` is
+  its message, `getCause()` its cause; stack traces kept. Functions list
+  the error they may throw in a `throws` clause, as documentation.
 
 **Naming.** camelCase kept, types PascalCase. Reserved words *and* contextual
 keywords get `_` (that's why Prismora, now Chromarite, had `to_`). Invalid characters become
 `$xx`.
 
 **Keep:** packages, class and member names, getters/setters, overloads,
-builders, nullability annotations, `CompletableFuture`.
+builders, nullability annotations, `CompletableFuture`, error as a
+`RuntimeException`.
 **Free:** private names; parameter names, though they show in Javadoc and IDE
 hints, so make them pretty; type-parameter names (see Proposed changes).
 
@@ -223,14 +263,30 @@ sub-namespace and subdirectory; one file per type; module top levels in
   non-core class or interface (`where T : class, IShown`).
 - Collections: `IReadOnlyList`, `IList`, `IReadOnlyDictionary`,
   `IDictionary`; `@fun` interfaces `Func`/`Action` (`Comparison<T>` for core's
-  `Comparator`), their names and shapes in XML doc `<param>`s; `Task<T>`; failure is exceptions.
+  `Comparator`), their names and shapes in XML doc `<param>`s; `Task<T>`; errors are
+  exception classes (below).
 - Exported `let`s are `public static` fields.
+- Declared errors (RFC 164, in progress): each error type is a class
+  under one of the library's roots, sealed interfaces it declares,
+  `public abstract class WherewithException : Exception` (core's
+  `Error`; no marker, 2026-11-28), a sealed error interface
+  an abstract class between (no `I`), the rest `sealed`; abstract ones'
+  constructors are `private protected`, so only the library extends
+  them. `…Error` names say `…Exception`, as in Java. `Message` is
+  overridden; the cause is `InnerException`, passed by constructor as
+  hand-written C# does: each error class's public constructor calls an
+  `internal` one that also takes the cause (`: this(key, null)`), which
+  a `throw` in a handler calls (`new LookupFailed(name, e)`); an error
+  made before, or another library's (its internal constructor out of
+  reach), keeps its cause for Temper's `cause` alone. Functions failing with one say so in a doc comment, `///
+  <exception cref="NotFound">`. An error's member named as another of
+  `Exception`'s (`Source`, `Data`, …) is "not yet".
 
 **Naming.** Types PascalCase with `I` on interfaces; members PascalCase;
 keywords escaped with `@`; a member named like its type gets `_`.
 
 **Keep:** namespaces, type and member names, `I` prefixes, collection and task
-types, init entry points.
+types, init entry points, error as an `Exception`.
 **Parameter names are API in C#** (callers can use named arguments), and so are
 type-parameter names in practice. Today they're numbered (`Fib(int i__0)`,
 `T__0`); see Proposed changes.
@@ -261,6 +317,25 @@ before anything else: statics are `OnceLock`s read with `unwrap()`.
 - Types: `i32`, `i64`, `f64`, `Arc<String>` (params `impl ToArcString`),
   `List<T> = Arc<Vec<T>>` (params `impl ToList<T>`), `Option<T>`,
   `Arc<dyn Fn>`, `temper_core::Result<T>`, `Promise<T>`.
+- Declared errors (RFC 164, in progress): a function failing with one
+  returns `Result<T, F>`. An error class is a class as above, with a
+  `temper_core::Cause` field, implementing `Display` (its message),
+  `Debug` (`NotFound { message: "…" }`), `std::error::Error` (its cause
+  as `source()`), and `temper_core::Failure` (core's `Error`, also
+  `Arc<dyn Failure>`), by `temper_core::impl_failure!`. A sealed error
+  interface is an `enum` of the types right under it, a library's root
+  (`#[non_exhaustive]` where exported) among them, each `From` every type
+  below it (`impl_failure_enum!`, `impl_failure_from!`), so host `?`
+  converts; every error type and enum also converts into
+  `Arc<dyn temper_core::Failure>`, itself a `Failure`, so `?` gathers
+  several libraries' errors there, as generated handlers of them do;
+  an error the library doesn't export is a variant whose type
+  host code can't name. A library with one exported root, and no `Error`
+  of its own, also has it as the crate's `Error` (`pub type Error =
+  r#mod::WherewithError;`). An error in a module's init or a test is a
+  `temper_core::Error`, now `Arc<dyn Failure>`, any error, with
+  `temper_core::Result<T>` its alias; `uncaught` says "uncaught error"
+  and each cause. Panics stay panics.
 
 **Naming.** Types keep their case; functions, methods and properties snake;
 statics `LOUD_SNAKE`; keywords `r#`. Public names are never numbered.
@@ -280,7 +355,23 @@ exports and `void global_init_<last segment>()`.
 `static make(...)`; properties are public fields plus `get_x()`/`set_x()`;
 interfaces are structs with pure virtual methods and virtual bases; templates
 for generics; optional parameters as overloads plus `NullableParam<T>`;
-failure throws `TemperBubble`; lists are `shared_ptr<vector<T>>`.
+errors are `core::Expected` results (below), never thrown; lists are
+`shared_ptr<vector<T>>`.
+
+- Declared errors (RFC 164, in progress): a function failing with one
+  returns `temper::core::Expected<T, std::shared_ptr<F>>`, `std::expected`
+  where the standard library has it (C++23), else the runtime's C++14 shim
+  with the same API for what it has (`expected.hpp`); host code branches
+  on `has_value()` and reads `error()`, and returns errors as
+  `temper::core::unexpected(NotFound::make(key))`. An error class is a
+  class as above, below one of the library's roots, sealed interfaces it
+  declares, `struct WherewithError : virtual temper::core::Failure` (core's `Error`, a `std::exception`: `what()` is
+  its message, `get_message()` too, and `get_cause()` the error it was
+  thrown while handling); a sealed error interface is an abstract struct
+  between. Errors are never thrown, but one a module's top level
+  doesn't handle leaves its init as a `temper::core::UncaughtFailure`
+  exception, which the stack-trace handler reports as "uncaught error".
+  Panics and host exceptions pass every handler.
 
 **Naming.** Temper names unchanged; keywords get a trailing `_`; collisions get
 `_<n>`. Header declarations omit parameter names, but template bodies in
@@ -322,13 +413,23 @@ unexported names.
 **Mapping.** `temper.type('Hi', SuperA, ...)` classes with `constructor`,
 `get`/`set` accessor tables, `methods`, and statics; construction is
 `Hi(args)` with positional arguments; `obj.prop` and `obj:m()`; null is the
-`temper.null` sentinel, which is returned to callers; failure is `error(...)`.
+`temper.null` sentinel, which is returned to callers; error is `error(...)`.
+
+- Declared errors (RFC 164, in progress): each error type is a
+  `temper.type` under one of the library's roots, sealed interfaces it
+  declares, `temper.error_type("lib.LibError")`, raised with
+  `error(x)`; host code catches them with `pcall` and tells them apart
+  with `temper.instance_of(e, lib.NotFound)` (by own type, a root, or a
+  sealed interface's).
+  `tostring(e)` and `e.message` give the message, `e.cause` the error
+  being handled where it was thrown, or `nil`; an error type's member
+  named `cause` is `cause_`. A panic stays a string.
 
 **Naming.** Temper names unchanged; keywords get `_`; non-ASCII names are
 hex-mangled. No public numbered names.
 
 **Keep:** module paths, names, the class protocol, `temper.null` (see
-Proposed changes).
+Proposed changes), `temper.error_type` and errors' `message` and `cause`.
 
 ## Proposed changes
 

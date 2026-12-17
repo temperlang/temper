@@ -1,6 +1,5 @@
 #include <split-shape/init.hpp>
 
-#include <temper-core/temper_bubble.hpp>
 #include <temper-core/pair.hpp>
 #include <temper-core/str.hpp>
 #include <temper-core/list.hpp>
@@ -37,10 +36,11 @@ void global_init_init() {
     }();
     int32_t mid = core::List::length<core::Str>(built);
     core::Str missing;
+    auto Result = core::Mapped::get<core::Str, core::Str>(table, TEMPER_STR("absent"));
     [&]() -> void {
-      try {
-        missing = core::Mapped::get<core::Str, core::Str>(table, TEMPER_STR("absent"));
-      } catch (core::TemperBubble const &) {
+      if (Result.has_value()) {
+        missing = *Result;
+      } else {
         missing = TEMPER_STR("none");
       }
       core::ListBuilder::add<core::Str>(built, TEMPER_STR("item 5 é✓𝄞"));
@@ -58,10 +58,11 @@ void global_init_init() {
     core::Console::log(console, std::to_string(core::List::length<core::Str>(items)) + " " + core::List::get<core::Str>(items, 9));
     core::Str string = std::to_string(core::Mapped::length<core::Str, core::Str>(table)) + " ";
     core::Str value;
+    auto Result2 = core::Mapped::get<core::Str, core::Str>(table, TEMPER_STR("k5"));
     [&]() -> void {
-      try {
-        value = core::Mapped::get<core::Str, core::Str>(table, TEMPER_STR("k5"));
-      } catch (core::TemperBubble const &) {
+      if (Result2.has_value()) {
+        value = *Result2;
+      } else {
         value = TEMPER_STR("none");
       }
       core::Console::log(console, string + value);

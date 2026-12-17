@@ -4,7 +4,7 @@
 //! (`MapKey`; Kotlin's core has a TODO about `Int64`). A missing key fails
 //! `get` and `remove`, so `orelse` can catch it.
 
-use super::{Abrupt, Interp, R, Val, fail};
+use super::{Abrupt, CoreDeclaredError, Interp, R, Val, fail};
 use crate::settle::Settled;
 use std::cell::RefCell;
 use std::collections::HashMap;
@@ -89,9 +89,9 @@ impl Entries {
     }
 }
 
-/// `map[key]`, failing if the key is missing.
+/// `map[key]`, throwing core's `MissingKey` if the key is missing.
 pub(super) fn get(map: &Val, k: &Val) -> R {
-    with_entries(map, |e| e.get(k))?.ok_or(Abrupt::Fail(None))
+    with_entries(map, |e| e.get(k))?.ok_or_else(|| CoreDeclaredError::thrown("MissingKey"))
 }
 
 /// Runs `f` on a `Map`'s or `MapBuilder`'s entries.
@@ -183,7 +183,7 @@ fn builder_method(this: &Val, name: &str, args: &[Val]) -> Option<R> {
         ("remove", [k]) => builder
             .borrow_mut()
             .remove(k)
-            .and_then(|v| v.ok_or(Abrupt::Fail(None))),
+            .and_then(|v| v.ok_or_else(|| CoreDeclaredError::thrown("MissingKey"))),
         ("clear", []) => {
             *builder.borrow_mut() = Entries::default();
             Ok(Val::Void)

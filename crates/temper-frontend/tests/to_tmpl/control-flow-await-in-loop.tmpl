@@ -20,7 +20,10 @@ uses `temper-core` 0.0.0-alpha.0.0 {
   connected fn safeAdaptGeneratorFn<YIELD~7>(step: fn (SafeGenerator<YIELD~7>): GeneratorResult<YIELD~7>): SafeGenerator<YIELD~7>;
   connected fn awakeUpon<T>(promise: Promise<T>, generator: SafeGenerator<Empty>): Void;
   class Promise<R~2> {}
-  connected fn getPromiseResultSync<T~2>(promise: Promise<T~2>): T~2 throws Bubble;
+  connected fn getPromiseResultSync<T~2>(promise: Promise<T~2>): T~2 throws BrokenPromise;
+  class BrokenPromise extends CoreError {}
+  interface CoreError extends Error {}
+  interface Error {}
   interface Console {
     connected method log(message: String): Void;
   }

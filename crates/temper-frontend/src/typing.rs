@@ -16,7 +16,7 @@
 //! function literals' types, just goes unchecked. Builtin operators' and
 //! `console.log`'s signatures are in [`signatures`], builtin types'
 //! members', read from core, in
-//! [`core_members`], what may bubble where it can't, in [`bubbles`],
+//! [`core_members`], what may fail where it can't, in [`failing`],
 //! classes' and their members' types, in [`members`], named `@fun`
 //! interfaces' rules, nominal, in [`fun_interfaces`], what other
 //! libraries may do with builtin types, in [`builtin_uses`], run-time
@@ -37,8 +37,8 @@ use crate::library::{Level, Message};
 use crate::scope::{ScopeId, SymbolId, SymbolKind};
 use crate::settle::{Fact, Settle};
 use crate::types::{
-    ANY_VALUE, BOOLEAN, FLOAT64, INT32, INT64, NEVER, NULL, Param, STRING, TypeData, TypeId, Types,
-    UNKNOWN, VOID,
+    ANY_VALUE, BOOLEAN, ERROR, FLOAT64, INT32, INT64, NEVER, NULL, Param, STRING, TypeData, TypeId,
+    Types, UNKNOWN, VOID,
 };
 use std::collections::{HashMap, HashSet};
 use temper_syntax::ast::Value;
@@ -46,8 +46,8 @@ use temper_syntax::names::NameId;
 use temper_syntax::tree::{NodeId, NodeKind, Span};
 
 /// Builtin types whose members core's table has in full, and whose values
-/// are never functions.
-const FULL_TYPES: [&str; 12] = [
+/// are never functions, with core's own errors ([`is_full_type`]).
+const FULL_TYPES: [&str; 14] = [
     "Boolean",
     "Float64",
     "Int",
@@ -60,15 +60,24 @@ const FULL_TYPES: [&str; 12] = [
     "MapBuilder",
     "Mapped",
     "String",
+    crate::builtins::ERROR_ROOT,
+    "CoreError",
 ];
 
-mod bubbles;
+/// Whether core's table has a builtin type's members in full
+/// ([`FULL_TYPES`]), as it has core's own errors'.
+fn is_full_type(i: u8) -> bool {
+    let name = crate::builtins::TYPES[i as usize];
+    FULL_TYPES.contains(&name) || crate::builtins::CORE_ERRORS.contains(&name)
+}
+
 mod builtin_uses;
 mod connected;
 mod core_members;
 mod definite;
 mod exports;
 mod exprs;
+mod failing;
 mod fields_first;
 mod fun_interfaces;
 mod generic_calls;
@@ -85,12 +94,12 @@ mod sealed;
 mod signatures;
 mod targets;
 
-pub(crate) use bubbles::{fold_float, fold_int};
 pub use core_members::{
     BuiltinMember, CoreShape, builtin_members, core_declaration, core_member_declarations,
     core_shape, is_core_fun_interface, is_core_fun_name,
 };
 pub use exprs::{FileCoverage, coverage};
+pub(crate) use failing::{fold_float, fold_int};
 pub use resolve::Resolved;
 
 /// What typing found: declarations' and expressions' types.
@@ -159,12 +168,28 @@ pub struct Typing {
     /// to its bound ([`Settle::bind_unsolved`]); unknown only where an
     /// error leaves it so.
     type_args: HashMap<NodeId, Vec<TypeId>>,
+    /// What each generic call of a function with error parameters (RFC
+    /// 164) binds them to, by their places among its type parameters,
+    /// solved in full when it's checked, from its function literals'
+    /// bodies too: `Never<Error>` where the call can't fail by one.
+    error_args: HashMap<NodeId, Vec<(usize, TypeId)>>,
     /// The empty blocks standing for missing `else`s that are never
     /// reached, as `is` checks before them cover a sealed type
     /// ([`sealed`]): `Never`, and a panic in tmpl, as Kotlin's.
     unreachable: HashSet<NodeId>,
     /// Each sealed interface's subtypes, by its symbol, once one's needed.
     sealed_subtypes: Option<HashMap<SymbolId, Vec<SymbolId>>>,
+    /// Whether typing's round is done and checking has begun, so what
+    /// isn't known by now never will be.
+    checking: bool,
+    /// What function literals without a declared result may fail with,
+    /// from their bodies, if anything, by the literal, once worked out
+    /// ([`generic_calls`]).
+    literal_errors: HashMap<NodeId, Option<TypeId>>,
+    /// What each test function without a result type of its own may
+    /// fail with, its body's errors' join, where it may
+    /// ([`Settle::test_fns`]).
+    pub test_errors: HashMap<NodeId, TypeId>,
     /// The nullable type each place wants of a null there, by the null
     /// (or other expression typed [`NULL`]), as `String?` for `f(null)`
     /// with `f(s: String?)`, where checks find one ([`Typing::in_place`]).
@@ -197,8 +222,15 @@ impl Typing {
 
     /// What a generic call binds its callee's type parameters to (a
     /// constructor's, its class's), if typing solved it.
-    pub fn type_args(&self, call: NodeId) -> Option<&[TypeId]> {
-        self.type_args.get(&call).map(Vec::as_slice)
+    /// Error parameters among them as solved in full.
+    pub fn type_args(&self, call: NodeId) -> Option<Vec<TypeId>> {
+        let mut args = self.type_args.get(&call)?.clone();
+        for &(k, t) in self.error_args.get(&call).into_iter().flatten() {
+            if let Some(arg) = args.get_mut(k) {
+                *arg = t;
+            }
+        }
+        Some(args)
     }
 
     /// What a call, operator or member read resolves to, if typing knows.
@@ -286,6 +318,7 @@ impl Settle {
     /// initializer's, under the files' roots, and notes each node's parent,
     /// for the type its place wants ([`targets`]).
     pub(crate) fn queue_typing(&mut self) {
+        self.typing.checking = false;
         self.find_flow_facts();
         self.typing.parents.resize(self.lib.tree.len(), NO_PARENT);
         // A session's later rounds may declare new subtypes.
@@ -556,13 +589,57 @@ impl Settle {
         }
     }
 
-    /// [`never_returns`] here.
+    /// [`never_returns`] here, which before typing also knows a call of
+    /// a method whose result is `Never<T>` on a parameter or local declared
+    /// with its class's type, as `test.fail(why)` on a test's `Test`.
     pub(crate) fn never_returns(&self, node: NodeId) -> bool {
         never_returns(&self.lib.tree, &self.scopes, &self.typing, node)
+            || (self.typing.expr(node).is_none() && self.calls_never_method(node))
+    }
+
+    /// Whether an untyped call is `object.key(…)`, where `object` names a
+    /// parameter or local declared with a class's type, as `test: Test`,
+    /// whose own methods named `key` each declare a `Never<T>` result:
+    /// what typing the call will find. Methods it inherits aren't looked
+    /// for, so a call of one ends its path only once typed.
+    fn calls_never_method(&self, node: NodeId) -> bool {
+        let tree = &self.lib.tree;
+        let Some(&callee) = (tree.kind(node) == NodeKind::Call)
+            .then(|| tree.children(node).first())
+            .flatten()
+        else {
+            return false;
+        };
+        let Some((object, key)) = self.dot_parts(callee) else {
+            return false;
+        };
+        let Some(&Value::Symbol(name)) = self.lib.value(key) else {
+            return false;
+        };
+        let declared = (tree.kind(object) == NodeKind::RightName)
+            .then(|| self.scopes.resolved(object))
+            .flatten()
+            .map(|b| self.scopes.symbol(b))
+            .filter(|b| matches!(b.kind, SymbolKind::Parameter | SymbolKind::Local))
+            .and_then(|b| b.decl)
+            .and_then(|d| core::let_parts(tree, d).1)
+            .filter(|&ty| tree.kind(ty) == NodeKind::RightName);
+        let Some(class) =
+            (declared.and_then(|ty| self.scopes.resolved(ty))).and_then(|b| self.type_decl(b))
+        else {
+            return false;
+        };
+        let methods: Vec<NodeId> = (self.members_named(class, name, false).into_iter())
+            .filter(|&m| tree.data(m) & ROLE_MASK == core::ROLE_METHOD)
+            .collect();
+        !methods.is_empty()
+            && methods.iter().all(|&m| {
+                (core::let_parts(tree, m).2).is_some_and(|f| declares_never(tree, &self.scopes, f))
+            })
     }
 
     /// Whether a statement jumps away from the block it's in: `return`,
-    /// `continue`, a failure, or `break`, unless to that block's end.
+    /// `continue`, an error, or `break`, unless to that block's end.
     fn jumps_from(&self, statement: NodeId, block: NodeId) -> bool {
         let tree = &self.lib.tree;
         match tree.kind(statement) {
@@ -684,6 +761,9 @@ impl Settle {
         if self.is_list_literal(node) {
             return self.list_type(node, forced);
         }
+        if self.is_builtin(callee, Function::Caught) {
+            return self.caught_type(node, forced);
+        }
         self.resolve_overload(node, forced)?;
         if self.resolve_extension(node, forced, false)? {
             return self.call_type(node, forced);
@@ -711,10 +791,7 @@ impl Settle {
             return Ok(VOID);
         }
         let callee_type = self.callee_type(callee, forced)?;
-        Ok(match self.typing.types.get(callee_type) {
-            TypeData::Fn { ret, .. } => *ret,
-            _ => UNKNOWN,
-        })
+        Ok(self.typing.types.call_pass(callee_type))
     }
 
     fn builtin_call_type(
@@ -738,10 +815,7 @@ impl Settle {
             DoPure => match args {
                 [f] if self.lib.tree.kind(*f) == NodeKind::Fn => {
                     let t = self.expr_type(*f, forced)?;
-                    match *self.typing.types.get(t) {
-                        TypeData::Fn { ret, .. } => ret,
-                        _ => UNKNOWN,
-                    }
+                    self.typing.types.call_pass(t)
                 }
                 _ => UNKNOWN,
             },
@@ -765,13 +839,10 @@ impl Settle {
             // `a[i]` calls `a.get(i)`.
             Index if !args.is_empty() => {
                 let get = self.index_callee_type(args[0], forced)?;
-                match *self.typing.types.get(get) {
-                    TypeData::Fn { ret, .. } => ret,
-                    _ => UNKNOWN,
-                }
+                self.typing.types.call_pass(get)
             }
             _ => match self.builtin_variant(f, args, forced)? {
-                Some((sig, _)) => sig.ret,
+                Some((sig, _)) => sig.pass,
                 None => self.exact_variant(f, args, forced)?,
             },
         })
@@ -829,7 +900,8 @@ impl Settle {
 
     /// A function's signature, with its own type parameters as they're
     /// written. A generator's call makes a generator: `SafeGenerator<Y>`
-    /// for `GeneratorResult<Y>`, unless it has optional parameters.
+    /// for `GeneratorResult<Y>`, or `Generator<Y>` for one that throws,
+    /// unless it has optional parameters.
     fn fn_signature(&mut self, node: NodeId) -> TypeId {
         let tree = &self.lib.tree;
         let (params, out_type, _) = core::fn_parts(tree, node);
@@ -849,27 +921,32 @@ impl Settle {
                 optional: default.is_some(),
             });
         }
-        let (ret, throws) = match out_type {
-            Some(t) if !is_generator => (self.eval_type(t), self.is_throws(t)),
+        let result = match out_type {
+            Some(t) if !is_generator => self.eval_result(t),
             // Kotlin doesn't check one with optional parameters against
             // the function type its place wants, so neither does tempest.
-            Some(t) if !typed.iter().any(|p| p.optional) => (self.generator_made(t), false),
-            _ => (UNKNOWN, false),
+            Some(t) if !typed.iter().any(|p| p.optional) => self.generator_made(t),
+            _ => UNKNOWN,
         };
         self.typing.types.intern(TypeData::Fn {
             params: typed,
-            ret,
-            throws,
+            result,
         })
     }
 
-    /// What a generator's factory makes, `SafeGenerator<Y>`, for its
-    /// literal's `GeneratorResult<Y>`, or unknown for another type.
+    /// What a generator's factory makes for its literal's
+    /// `GeneratorResult<Y>`: a `SafeGenerator<Y>`, or where the body may
+    /// throw (`GeneratorResult<Y> throws E`), a `Generator<Y>`, whose
+    /// `next()` throws any `Error`; unknown for another type.
     fn generator_made(&mut self, out_type: NodeId) -> TypeId {
         let t = self.eval_type(out_type);
+        let made = match self.is_throws(out_type) {
+            true => "Generator",
+            false => "SafeGenerator",
+        };
         let types = &mut self.typing.types;
         let index = |name: &str| crate::builtins::TYPES.iter().position(|&t| t == name);
-        let (Some(result), Some(made)) = (index("GeneratorResult"), index("SafeGenerator")) else {
+        let (Some(result), Some(made)) = (index("GeneratorResult"), index(made)) else {
             return UNKNOWN;
         };
         let result = types.builtin(result as u8);
@@ -894,8 +971,57 @@ impl Settle {
             .collect()
     }
 
+    /// A function's result, from its declared return type: `T throws E`
+    /// for a type parameter `E` is the result `T throws E`
+    /// ([`Types::result`]), with an error parameter (RFC 164), as for an
+    /// error type, and `T throws X` for any other `X` fails with what's
+    /// unknown, as it's reported ([`Settle::check_throws`]); any other
+    /// type as [`Settle::eval_type`] gives it.
+    fn eval_result(&mut self, node: NodeId) -> TypeId {
+        let pass = self.eval_type(node);
+        if !self.is_throws(node) {
+            return pass;
+        }
+        let fail = match self.lib.tree.children(node).get(2) {
+            Some(&fail) => self.eval_type(fail),
+            None => UNKNOWN,
+        };
+        let types = &self.typing.types;
+        let fail = match types.get(fail) {
+            TypeData::Param(_) | TypeData::NeverOf(_) => fail,
+            _ if fail == ERROR || types.is_error(fail) => fail,
+            _ => UNKNOWN,
+        };
+        self.typing.types.result(pass, fail)
+    }
+
+    /// Reports `T throws E` where `E` isn't a declared error type, an
+    /// error parameter, or a `Never`, or is the root itself, which no
+    /// source may write.
+    fn check_throws(&mut self, node: NodeId) {
+        let Some(&fail) = self.lib.tree.children(node).get(2) else {
+            return;
+        };
+        let t = self.eval_type(fail);
+        let types = &self.typing.types;
+        let message = match types.get(t) {
+            TypeData::Unknown | TypeData::Param(_) | TypeData::NeverOf(_) => return,
+            _ if types.is_error(t) => return,
+            _ if t == ERROR => Message::ThrowsRoot,
+            _ => Message::NotAnErrorType(self.show(t)),
+        };
+        let span = self.lib.tree.span(fail);
+        self.lib.report(Level::Error, message, span);
+    }
+
+    /// Whether `node` names builtin function `f`.
+    fn is_builtin(&self, node: NodeId, f: Function) -> bool {
+        self.scopes.resolved_builtin(node) == Some(Builtin::Function(f))
+    }
+
     /// The type a type expression names, as `Int`, `String?` or `fn
-    /// (Int): Boolean`. `T throws Bubble` is `T` for now.
+    /// (Int): Boolean`. `T throws E` is `T` but as a function's
+    /// result ([`Settle::eval_result`]).
     fn eval_type(&mut self, node: NodeId) -> TypeId {
         let tree = &self.lib.tree;
         match tree.kind(node) {
@@ -904,9 +1030,12 @@ impl Settle {
                     return UNKNOWN;
                 };
                 // A generic type without its type arguments, as `List`, an
-                // error ([`Settle::check_bare_generics`]).
-                if self.type_arity(node).is_some_and(|n| n > 0) {
-                    return UNKNOWN;
+                // error ([`Settle::check_bare_generics`]), but one whose
+                // only type argument may be left out ([`Settle::arity_fits`]).
+                match self.type_arity(node) {
+                    Some(1) if self.omits_error(node) => return self.applied_type(node, &[]),
+                    Some(n) if n > 0 => return UNKNOWN,
+                    _ => {}
                 }
                 let b = self.scopes.type_symbol(&self.lib.tree, b);
                 let symbol = self.scopes.symbol(b);
@@ -948,13 +1077,8 @@ impl Settle {
                                 optional: false,
                             })
                             .collect();
-                        let throws = self.is_throws(*ret);
-                        let ret = self.eval_type(*ret);
-                        self.typing.types.intern(TypeData::Fn {
-                            params,
-                            ret,
-                            throws,
-                        })
+                        let result = self.eval_result(*ret);
+                        self.typing.types.intern(TypeData::Fn { params, result })
                     }
                     _ => UNKNOWN,
                 }
@@ -980,8 +1104,9 @@ impl Settle {
         t
     }
 
-    /// A type parameter's type, as `T` names it, with its bound: `AnyValue`
-    /// or the type it `extends`. Not a class's synthetic parameter.
+    /// A type parameter's type, as `T` names it, with its bound: the type
+    /// it `extends`, or else [`Settle::unwritten_bound`]'s. Not a class's
+    /// synthetic parameter.
     fn type_param_type(&mut self, symbol: SymbolId) -> TypeId {
         let tree = &self.lib.tree;
         let Some(decl) = (self.scopes.symbol(symbol).decl).filter(|&d| {
@@ -998,26 +1123,46 @@ impl Settle {
         self.typing.types.set_bound(symbol, UNKNOWN);
         let bound = match core::let_parts(tree, decl).1 {
             Some(bound) => self.eval_type(bound),
-            None => ANY_VALUE,
+            None => self.unwritten_bound(symbol, decl),
         };
         self.typing.types.set_bound(symbol, bound);
         t
     }
 
+    /// The bound of a type parameter declared without one: `Error` for an
+    /// error parameter, one its declaration (a function, interface, or
+    /// class) uses after `throws`, as `E` in `fn (T): R throws E`, so
+    /// generic code may throw it and read its message (RFC 164); else
+    /// `AnyValue`.
+    fn unwritten_bound(&self, symbol: SymbolId, decl: NodeId) -> TypeId {
+        let tree = &self.lib.tree;
+        let mut stack: Vec<NodeId> = self.typing.parent(decl).into_iter().collect();
+        while let Some(node) = stack.pop() {
+            let thrown = self.is_throws(node)
+                && (tree.children(node).get(2))
+                    .is_some_and(|&f| self.scopes.resolved(f) == Some(symbol));
+            if thrown {
+                return ERROR;
+            }
+            stack.extend(tree.children(node));
+        }
+        ANY_VALUE
+    }
+
     /// A type parameter's bound as declared: the type it `extends`, or
-    /// `AnyValue`; for one not declared by a `let` (core's), as
-    /// [`Types::bound_of`] has it, `AnyValue` if unset. Unlike
-    /// [`Types::upper`], which goes on through it, a bound that's another
-    /// type parameter, as `T` in `<T, U extends T>`, is kept, for a call
-    /// to put in what it binds.
+    /// what it's bound by without one ([`Settle::unwritten_bound`]); for
+    /// one not declared by a `let` (core's), as [`Types::bound_of`] has
+    /// it, `AnyValue` if unset. Unlike [`Types::upper`], which goes on
+    /// through it, a bound that's another type parameter, as `T` in `<T,
+    /// U extends T>`, is kept, for a call to put in what it binds.
     pub(crate) fn declared_bound(&mut self, symbol: SymbolId) -> TypeId {
         let tree = &self.lib.tree;
         let decl = (self.scopes.symbol(symbol).decl).filter(|&d| {
             tree.kind(d) == NodeKind::Let && tree.data(d) & ROLE_MASK == ROLE_TYPE_PARAM
         });
-        match decl.map(|d| core::let_parts(tree, d).1) {
-            Some(Some(bound)) => self.eval_type(bound),
-            Some(None) => ANY_VALUE,
+        match decl.map(|d| (d, core::let_parts(tree, d).1)) {
+            Some((_, Some(bound))) => self.eval_type(bound),
+            Some((d, None)) => self.unwritten_bound(symbol, d),
             None => self.typing.types.bound_of(symbol).unwrap_or(ANY_VALUE),
         }
     }
@@ -1026,9 +1171,10 @@ impl Settle {
     /// ([`Types::apply_builtin`]), or `Box<String>`; not a type given the
     /// wrong number of them ([`Settle::check_type_args`]).
     fn applied_type(&mut self, base: NodeId, args: &[NodeId]) -> TypeId {
-        if self.type_arity(base) != Some(args.len()) {
+        if !self.arity_fits(base, args.len()) {
             return UNKNOWN;
         }
+        let omitted = self.type_arity(base) != Some(args.len());
         let Some(b) = self.scopes.resolved(base) else {
             return UNKNOWN;
         };
@@ -1036,7 +1182,10 @@ impl Settle {
         let Some(base) = self.named_base(b) else {
             return UNKNOWN;
         };
-        let args = args.iter().map(|&a| self.eval_type(a)).collect();
+        let mut args: Vec<TypeId> = args.iter().map(|&a| self.eval_type(a)).collect();
+        if omitted {
+            args.push(self.typing.types.no_error());
+        }
         match self.scopes.symbol(b).kind {
             SymbolKind::Builtin(_) => self.typing.types.apply_builtin(base, args),
             _ => self.typing.types.intern(TypeData::Applied { base, args }),
@@ -1074,6 +1223,49 @@ impl Settle {
             }
             _ => (self.type_decl(b)).map(|class| core::type_params(&self.lib.tree, class).len()),
         }
+    }
+
+    /// Whether `count` type arguments fit the type a type expression
+    /// names, `base`: as many as it has type parameters, or one fewer
+    /// where the last is a `@fun` interface's error parameter
+    /// ([`Settle::omits_error`]).
+    pub(super) fn arity_fits(&mut self, base: NodeId, count: usize) -> bool {
+        match self.type_arity(base) {
+            Some(n) if n == count => true,
+            Some(n) => n == count + 1 && self.omits_error(base),
+            None => false,
+        }
+    }
+
+    /// Whether the type a type expression names is a `@fun` interface
+    /// whose last type parameter is the error parameter its `apply`
+    /// throws, as `E` in core's `Mapper<T, R, E>`, which a type written
+    /// without it takes as `Never<Error>`: `Mapper<Int, String>` can't
+    /// fail (RFC 164's error parameters on RFC 667's `@fun` interfaces).
+    pub(super) fn omits_error(&mut self, base: NodeId) -> bool {
+        let Some(b) = self.scopes.resolved(base) else {
+            return false;
+        };
+        let b = self.scopes.type_symbol(&self.lib.tree, b);
+        if let SymbolKind::Builtin(Builtin::Type(i)) = self.scopes.symbol(b).kind {
+            let t = self.typing.types.builtin(i);
+            let name =
+                (self.typing.types.builtin_name(t)).unwrap_or(crate::builtins::TYPES[i as usize]);
+            return core_members::core_omits_error(name);
+        }
+        let Some(class) = self.type_decl(b) else {
+            return false;
+        };
+        if self.lib.tree.data(class) & core::CLASS_FUN == 0 {
+            return false;
+        }
+        let Some(&last) = self.own_formals(class).last() else {
+            return false;
+        };
+        let Some(decl) = self.scopes.symbol(last).decl else {
+            return false;
+        };
+        self.unwritten_bound(last, decl) == ERROR
     }
 
     /// The type parameters of the generic type with base `base`, as `K`
@@ -1131,6 +1323,7 @@ impl Settle {
     /// Reports type errors in each file, once declarations' types are
     /// known.
     pub(crate) fn check_types(&mut self) {
+        self.typing.checking = true;
         for root in self.round_roots() {
             self.check(root);
         }
@@ -1340,7 +1533,7 @@ impl Settle {
                 _ => t,
             };
             if let TypeData::Builtin(i) = *self.typing.types.get(base) {
-                if FULL_TYPES.contains(&crate::builtins::TYPES[i as usize]) {
+                if is_full_type(i) {
                     let message = Message::IncompatibleUsage(name, owner_text);
                     self.lib.report(Level::Error, message, span);
                     return;
@@ -1490,6 +1683,9 @@ impl Settle {
 
     /// Checks a node, its children already checked.
     fn check_node(&mut self, node: NodeId) {
+        if self.lib.tried.contains(&node) {
+            self.check_useless_try(node);
+        }
         let count = self.lib.tree.children(node).len();
         let first = self.lib.tree.children(node).first().copied();
         let last = self.lib.tree.children(node).last().copied();
@@ -1561,10 +1757,20 @@ impl Settle {
                     }
                 }
                 self.check_literal_result(node);
+                self.check_errors(node);
                 self.check_fun_wanted(node, false);
-                if self.may_not_bubble(node) {
-                    self.check_bubbles(node);
+                if !core::fn_supers(&self.lib.tree, node).is_empty() {
+                    let fails = self.fails_in(node);
+                    self.check_generic_errors(fails, true);
                 }
+            }
+            (NodeKind::Orelse, Some(body), _) if count == 2 => {
+                let fails = self.errors_under(body);
+                self.check_generic_errors(fails, false);
+            }
+            (NodeKind::Fail, Some(value), _) => self.check_value(ERROR, value, Site::Arg),
+            (NodeKind::Call, Some(callee), _) if self.is_builtin(callee, Function::Throws) => {
+                self.check_throws(node)
             }
             (NodeKind::Call, ..) => {
                 self.check_call(node);
@@ -1597,6 +1803,9 @@ impl Settle {
                 }
                 self.check_builtin_supertypes(node);
                 self.check_overrides(node);
+                self.check_error_class(node);
+                self.check_hidden_failures(node);
+                self.check_implied_constructor(node);
                 self.check_fun_interface(node);
                 self.check_connected_class(node);
             }
@@ -1688,7 +1897,7 @@ impl Settle {
             // These return `Void` without saying so.
             let is_void = role == core::ROLE_CONSTRUCTOR || role == core::ROLE_SETTER;
             if is_void && is_fn && core::fn_parts(&self.lib.tree, init).1.is_none() {
-                self.check_bubbles(init);
+                self.check_no_errors(init);
             }
         }
     }
@@ -1729,6 +1938,19 @@ impl Settle {
         Some(self.eval_type(out_type))
     }
 
+    /// What a function literal without a return type gives, as its type
+    /// says ([`Settle::literal_type`]), where its place wants a function
+    /// type: what that gives, or where a generic call leaves it open, the
+    /// call's solution, from the literal's body.
+    fn typed_literal_result(&mut self, f: NodeId) -> Option<TypeId> {
+        self.fn_result(f, false).ok()??;
+        let t = self.literal_type(f, false).ok()?;
+        match *self.typing.types.get(t) {
+            TypeData::Fn { result, .. } => Some(self.typing.types.pass(result)),
+            _ => None,
+        }
+    }
+
     /// Reports a function literal without a return type whose result
     /// isn't what the function type its place wants gives, as Kotlin
     /// Temper does: "Expected subtype of Int32, but got String", for `{ x
@@ -1745,7 +1967,7 @@ impl Settle {
         let (None, Some(body)) = (out_type, body) else {
             return;
         };
-        let Some(t) = self.fn_result(f, false).unwrap_or(None) else {
+        let Some(t) = self.typed_literal_result(f) else {
             return;
         };
         let mut result = body;
@@ -1756,7 +1978,7 @@ impl Settle {
             }
         }
         let s = self.known_type(result);
-        if t == VOID || matches!(s, VOID | NEVER) || !self.misfits(s, t, result) {
+        if t == VOID || matches!(s, VOID | NEVER) || !self.misfits(s, t) {
             return;
         }
         // Null, as for a `return null` ([`Settle::check_literal_return`]).
@@ -1781,11 +2003,11 @@ impl Settle {
         if core::fn_parts(&self.lib.tree, f).1.is_some() {
             return;
         }
-        let Some(t) = self.fn_result(f, false).unwrap_or(None) else {
+        let Some(t) = self.typed_literal_result(f) else {
             return;
         };
         let s = self.known_type(value);
-        if s == NEVER || !self.misfits(s, t, value) {
+        if s == NEVER || !self.misfits(s, t) {
             return;
         }
         if s == NULL {
@@ -1799,11 +2021,16 @@ impl Settle {
 
     /// Whether a body can reach its end without a value, as Kotlin Temper
     /// sees it: where its result would be an empty block, as an `if`'s
-    /// missing `else`.
-    fn falls_off(&self, node: NodeId) -> bool {
-        let children = self.lib.tree.children(node);
+    /// missing `else`, unless that `else` is never reached, as a `when`'s
+    /// whose `is` checks cover a sealed type ([`sealed`]), however deep in
+    /// the result it is.
+    fn falls_off(&mut self, node: NodeId) -> bool {
+        let children = self.lib.tree.children(node).to_vec();
         match self.lib.tree.kind(node) {
-            NodeKind::Block => children.last().is_none_or(|&last| self.falls_off(last)),
+            NodeKind::Block => match children.last() {
+                Some(&last) => self.falls_off(last),
+                None => !self.unreachable_else(node, false).unwrap_or(false),
+            },
             NodeKind::If if children.len() == 3 => {
                 children[1..].iter().any(|&branch| self.falls_off(branch))
             }
@@ -1933,8 +2160,15 @@ impl Settle {
             let Some(param) = params.get(i) else {
                 continue;
             };
-            // A default applies for null.
-            if !(param.optional && self.known_type(arg) == NULL) {
+            // Null selects a parameter's default, so a parameter with one
+            // takes null, or any nullable value whose non-null type fits.
+            let t = self.known_type(arg);
+            let defaults = match *self.typing.types.get(t) {
+                _ if t == NULL => true,
+                TypeData::Nullable(inner) => !self.is_mismatch(inner, param.ty),
+                _ => false,
+            };
+            if !(param.optional && defaults) {
                 self.check_value(param.ty, arg, Site::Arg);
             }
         }
@@ -1988,12 +2222,12 @@ impl Settle {
     /// read or assignment or a method's call, as Kotlin Temper rejects it,
     /// though in odder words ("No member n in AnyValue"): "No member n in
     /// Counter?". Beside [`Settle::check_call`]'s nullable function value.
-    /// `c?.n` is fine, and so is a value Kotlin might work out while
-    /// compiling ([`Settle::may_fold`]), as `s.isEmpty` for `let s:
-    /// String? = "q"`. A value that's only null, as `null.length`, has no
-    /// members at all ("No member length in null"). Code is still
-    /// generated; the access fails where it runs, as for a member that
-    /// isn't there.
+    /// `c?.n` is fine. A nullable value is nullable whatever it holds, so
+    /// `s.isEmpty` for `let s: String? = "q"` is reported too, where
+    /// Kotlin works `s` out while compiling. A value that's only null, as
+    /// `null.length`, has no members at all ("No member length in null").
+    /// Code is still generated; the access fails where it runs, as for a
+    /// member that isn't there.
     fn check_nullable_member(&mut self, node: NodeId) {
         let Some((object, key)) = self.dot_parts(node) else {
             return;
@@ -2002,11 +2236,9 @@ impl Settle {
             return;
         };
         let t = self.known_type(object);
-        // A value that's only null, as `null.length`, has no members,
-        // folded or not.
+        // A value that's only null, as `null.length`, has no members.
         let only_null = t == NULL;
-        let nullable = matches!(self.typing.types.get(t), TypeData::Nullable(_));
-        if !only_null && (!nullable || self.folds_non_null(object)) {
+        if !only_null && !matches!(self.typing.types.get(t), TypeData::Nullable(_)) {
             return;
         }
         let span = self.lib.tree.span(node);
@@ -2078,6 +2310,8 @@ impl Settle {
         let judged = self.typing.types.upper(t);
         let base = match self.typing.types.get(judged) {
             TypeData::Applied { base, .. } => *base,
+            // A join of errors has `Error`'s members.
+            TypeData::Join(_) => ERROR,
             _ => judged,
         };
         let known = match *self.typing.types.get(base) {
@@ -2085,7 +2319,7 @@ impl Settle {
                 self.lib.tree.kind(c) == NodeKind::Class
                     && self.lib.tree.data(c) & core::CLASS_INTERFACE == 0
             }),
-            TypeData::Builtin(i) => FULL_TYPES.contains(&crate::builtins::TYPES[i as usize]),
+            TypeData::Builtin(i) => is_full_type(i),
             _ => false,
         };
         // `AnyValue` has no members, as Kotlin Temper reports ("No member
@@ -2267,7 +2501,7 @@ impl Settle {
         if (made && generic) || typed.is_some_and(|p| self.infers_type_args(p)) {
             return;
         }
-        if self.type_arity(base).is_some_and(|n| n != count) {
+        if self.type_arity(base).is_some() && !self.arity_fits(base, count) {
             if let Some(message) = self.type_arity_mismatch(base, None) {
                 let span = self.lib.tree.span(node);
                 self.lib.report(Level::Error, message, span);
@@ -2367,7 +2601,11 @@ impl Settle {
         if builtin.is_some_and(|i| self.typing.types.builtin(i) == NEVER) {
             return None;
         }
-        self.type_arity(name)
+        // One whose only type argument may be left out takes none.
+        match self.type_arity(name) {
+            Some(1) if self.omits_error(name) => Some(0),
+            n => n,
+        }
     }
 
     /// Whether a variable's type, written without all its type arguments,
@@ -2413,7 +2651,9 @@ impl Settle {
             return None;
         }
         let arity = self.bare_arity(ty)?;
-        if arity <= given.len() {
+        // One without only its error parameter, as `Predicate<Int>`, is
+        // complete: that one is `Never<Error>` ([`Settle::omits_error`]).
+        if arity <= given.len() || self.arity_fits(ty, given.len()) {
             return None;
         }
         let base = self.named_base(self.scopes.resolved(ty)?)?;
@@ -2549,16 +2789,10 @@ impl Settle {
         if solves_wanted && self.check_generic_wanted(value, t) {
             return;
         }
-        // Kotlin Temper lets a nullable value be an `AnyValue`, and folds
-        // constants first, so `s` in `let s: String? = "a"` is a `String`
-        // there, and `n` in `let n: Int? = null` is null, reported as
-        // null is.
+        // Kotlin Temper lets a nullable value be an `AnyValue`. Otherwise
+        // a nullable value is nullable whatever it holds, until narrowed.
         if let TypeData::Nullable(inner) = *self.typing.types.get(s) {
-            if self.folds_to_null(value, 0) {
-                self.report_null_here(value, t);
-                return;
-            }
-            if !self.is_mismatch(inner, t) && (t == ANY_VALUE || self.may_fold(value, 0)) {
+            if t == ANY_VALUE && !self.is_mismatch(inner, t) {
                 return;
             }
         }
@@ -2725,94 +2959,6 @@ impl Settle {
         }
     }
 
-    /// Whether Kotlin Temper might work out an expression's value while
-    /// compiling, as it does for literals, `let`s of them, and calls of
-    /// functions with such arguments, when it can: anything that doesn't
-    /// read a parameter, an instance's member, or a `var` that's assigned,
-    /// may be.
-    fn may_fold(&self, node: NodeId, depth: u32) -> bool {
-        let tree = &self.lib.tree;
-        if depth > 8 {
-            return true;
-        }
-        match tree.kind(node) {
-            NodeKind::Value | NodeKind::Fn => true,
-            NodeKind::RightName => {
-                let Some(b) = self.scopes.resolved(node) else {
-                    return true;
-                };
-                let symbol = self.scopes.symbol(b);
-                match (symbol.kind, symbol.decl) {
-                    (SymbolKind::Parameter, _) => false,
-                    // An instance's member reads `this`.
-                    (SymbolKind::Member, Some(decl)) => tree.data(decl) & core::MEMBER_STATIC != 0,
-                    (_, Some(decl)) if tree.kind(decl) == NodeKind::Let => {
-                        match core::let_parts(tree, decl).2 {
-                            _ if symbol.mutable && self.typing.assigned.contains(&decl) => false,
-                            Some(init) => self.may_fold(init, depth + 1),
-                            None => true,
-                        }
-                    }
-                    _ => true,
-                }
-            }
-            // A builtin type's static member, as `String.fromCodePoint`.
-            NodeKind::Call if self.names_builtin_static(node) => true,
-            NodeKind::Call | NodeKind::Block | NodeKind::If | NodeKind::Orelse => tree
-                .children(node)
-                .iter()
-                .all(|&child| self.may_fold(child, depth + 1)),
-            NodeKind::Let => core::let_parts(tree, node)
-                .2
-                .is_none_or(|init| self.may_fold(init, depth + 1)),
-            _ => false,
-        }
-    }
-
-    /// Whether Kotlin Temper might work out a nullable value while
-    /// compiling ([`Settle::may_fold`]) and find it isn't null, so that
-    /// it fits where its type's non-null form is wanted.
-    pub(super) fn folds_non_null(&mut self, node: NodeId) -> bool {
-        self.may_fold(node, 0) && !self.folds_to_null(node, 0)
-    }
-
-    /// Whether a value is known to be null where it's worked out while
-    /// compiling: null itself, or a name whose value is, through other
-    /// names, as `n` and `m` in `let n: Int? = null; let m: Int? = n;`,
-    /// or one declared without a value and assigned null, as Kotlin
-    /// Temper finds it and reports it as it does null. A use a null check
-    /// narrows (`flow`) isn't.
-    pub(super) fn folds_to_null(&mut self, node: NodeId, depth: u32) -> bool {
-        if self.known_type(node) == NULL {
-            return true;
-        }
-        let tree = &self.lib.tree;
-        if depth > 8
-            || tree.kind(node) != NodeKind::RightName
-            || self.typing.non_null.contains(&node)
-        {
-            return false;
-        }
-        let Some(b) = self.scopes.resolved(node) else {
-            return false;
-        };
-        let symbol = *self.scopes.symbol(b);
-        let Some(decl) = symbol.decl else {
-            return false;
-        };
-        let foldable = matches!(symbol.kind, SymbolKind::TopLevel | SymbolKind::Local)
-            && tree.kind(decl) == NodeKind::Let
-            && !(symbol.mutable && self.typing.assigned.contains(&decl));
-        if !foldable {
-            return false;
-        }
-        let values = match core::let_parts(tree, decl).2 {
-            Some(init) => vec![init],
-            None => self.initializers(decl).unwrap_or_default(),
-        };
-        !values.is_empty() && values.into_iter().all(|v| self.folds_to_null(v, depth + 1))
-    }
-
     /// Whether a value of type `s` can't be a `t`, both fully known.
     fn is_mismatch(&mut self, s: TypeId, t: TypeId) -> bool {
         let types = &mut self.typing.types;
@@ -2852,16 +2998,11 @@ impl Settle {
     /// A callee's signature as messages list it, as Kotlin Temper's do:
     /// `(Int32, String) -> Boolean`.
     fn show_signature(&self, t: TypeId) -> String {
-        let TypeData::Fn {
-            params,
-            ret,
-            throws,
-        } = self.typing.types.get(t)
-        else {
+        let TypeData::Fn { params, result } = self.typing.types.get(t) else {
             return self.show(t);
         };
         let params: Vec<String> = params.iter().map(|p| self.show_listed(p.ty)).collect();
-        let ret = crate::types::show_result(self.show(*ret), *throws);
+        let ret = self.show(*result);
         format!("({}) -> {ret}", params.join(", "))
     }
 
@@ -2900,12 +3041,7 @@ impl Settle {
         let Some(sig) = self.typing.types.fun_sig(inner) else {
             return shown;
         };
-        let TypeData::Fn {
-            params,
-            ret,
-            throws,
-        } = self.typing.types.get(sig).clone()
-        else {
+        let TypeData::Fn { params, result } = self.typing.types.get(sig).clone() else {
             return shown;
         };
         let names = self.fun_param_names(inner);
@@ -2915,7 +3051,7 @@ impl Settle {
                 format!("{name}: {}", self.show(p.ty))
             })
             .collect();
-        let ret = crate::types::show_result(self.show(ret), throws);
+        let ret = self.show(result);
         format!("{shown} (apply({}): {ret})", params.join(", "))
     }
 
@@ -2973,11 +3109,27 @@ pub(crate) fn never_returns(
         return matches!(typing.types.get(t), TypeData::NeverOf(_));
     }
     let decl = (scopes.resolved(callee)).and_then(|b| scopes.symbol(b).decl);
-    let f = decl
-        .filter(|&d| tree.kind(d) == NodeKind::Let)
+    (decl.filter(|&d| tree.kind(d) == NodeKind::Let))
         .and_then(|d| core::let_parts(tree, d).2)
-        .filter(|&f| tree.kind(f) == NodeKind::Fn);
-    let Some(mut out) = f.and_then(|f| core::fn_parts(tree, f).1) else {
+        .is_some_and(|f| declares_never(tree, scopes, f))
+}
+
+/// Whether a function's declared result is `Never<T>`, as `fn (): Never<Void>`,
+/// or `Never<T> throws E`.
+fn declares_never(
+    tree: &temper_syntax::tree::Tree,
+    scopes: &crate::scope::Scopes,
+    f: NodeId,
+) -> bool {
+    let is = |n: NodeId, what: Function| {
+        tree.kind(n) == NodeKind::Call
+            && (tree.children(n).first())
+                .is_some_and(|&c| scopes.resolved_builtin(c) == Some(Builtin::Function(what)))
+    };
+    let out = (tree.kind(f) == NodeKind::Fn)
+        .then(|| core::fn_parts(tree, f).1)
+        .flatten();
+    let Some(mut out) = out else {
         return false;
     };
     if is(out, Function::Throws) {

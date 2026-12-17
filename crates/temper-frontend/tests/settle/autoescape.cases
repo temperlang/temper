@@ -1744,6 +1744,8 @@ log checked a '([p])' b
 // A toy content tag, following Kotlin's pass's conventions: a value
 // is escaped as [x], and inside single quotes as ([x]), and a fixed "!"
 // becomes a mark.
+sealed interface Problem extends Error {}
+class Oops() extends Problem {}
 export interface Effect { enactOn(c: Buffer): Void; }
 export class AppendParseEffect(public text: String) extends Effect {
   public enactOn(c: Buffer): Void { c.append(text) }
@@ -1944,7 +1946,7 @@ let gridRt(n: Int, x: String): String {
 }
 console.log("nested ${grid(3, "e")} ${gridRt(3, "e")}");
 
-// A path that leaves the tagged string, by `return`, `bubble()`, or a
+// A path that leaves the tagged string, by `return`, `throw new Oops()`, or a
 // jump to a loop around it, never reads the accumulator again, so the
 // state it leaves in joins nothing, even inside quotes.
 let attribute(c: Boolean, x: String): String {
@@ -1965,24 +1967,24 @@ let attributeRt(c: Boolean, x: String): String {
   }
 }
 console.log("return ${attribute(false, "f")} ${attributeRt(false, "f")} ${attribute(true, "f")} ${attributeRt(true, "f")}");
-let bubbled(c: Boolean, x: String): String throws Bubble {
+let failing(c: Boolean, x: String): String throws Oops {
   q"""
     : if (c) {
     ~'
-    : bubble();
+    : throw new Oops();
     : }
     ~${x}
 }
-let bubbledRt(c: Boolean, x: String): String throws Bubble {
+let failingRt(c: Boolean, x: String): String throws Oops {
   do {
     let t = new Quoting();
-    if (c) { t.appendSafe("'"); bubble(); }
+    if (c) { t.appendSafe("'"); throw new Oops(); }
     t.append(x);
     let u = t;
     t.accumulated
   }
 }
-console.log("bubble ${bubbled(false, "g") orelse "failed"} ${bubbledRt(false, "g") orelse "failed"} ${bubbled(true, "g") orelse "failed"}");
+console.log("failing ${failing(false, "g") orelse "failed"} ${failingRt(false, "g") orelse "failed"} ${failing(true, "g") orelse "failed"}");
 let around(n: Int, x: String): String {
   var r = "";
   for (var i = 0; i < n; i++) {
@@ -2234,6 +2236,8 @@ let passedRt(n: Int, x: String): String {
 console.log("passed ${passed(2, "s")} ${passedRt(2, "s")}");
 --- settled
 (Block
+  (Interface ^Problem Error)
+  (Class ^Oops Problem)
   (Class ^Mark (Param ^label String))
   (Class
     ^Buffer
@@ -2920,18 +2924,21 @@ console.log("passed ${passed(2, "s")} ${passedRt(2, "s")}");
       " "
       (Call attributeRt true "f")))
   (Let
-    ^bubbled
+    ^failing
     (Fn
       (Let ^c~8 Boolean)
       (Let ^x~18 String)
-      (Call throws String Bubble)
+      (Call throws String Oops)
       (Block
         (Block
           (Let ^collector#6 (Call (Call . Quoting \newCollector)))
           (Block
             (If
               c~8
-              (Block (Call (Call . collector#6 \append) "'") (Fail) #void)
+              (Block
+                (Call (Call . collector#6 \append) "'")
+                (Fail (Call new Oops))
+                #void)
               (Block))
             (Call
               (Call . collector#6 \append)
@@ -2939,17 +2946,20 @@ console.log("passed ${passed(2, "s")} ${passedRt(2, "s")}");
             #void)
           (Call (Call . Quoting \fromCollector) collector#6)))))
   (Let
-    ^bubbledRt
+    ^failingRt
     (Fn
       (Let ^c~9 Boolean)
       (Let ^x~19 String)
-      (Call throws String Bubble)
+      (Call throws String Oops)
       (Block
         (Block
           (Let ^t~6 (Call new Quoting))
           (If
             c~9
-            (Block (Call (Call . t~6 \appendSafe) "'") (Fail) #void)
+            (Block
+              (Call (Call . t~6 \appendSafe) "'")
+              (Fail (Call new Oops))
+              #void)
             (Block))
           (Call (Call . t~6 \append) x~19)
           (Let ^u~6 t~6)
@@ -2958,12 +2968,12 @@ console.log("passed ${passed(2, "s")} ${passedRt(2, "s")}");
     (Call . console \log)
     (Call
       cat
-      "bubble "
-      (Orelse (Call bubbled false "g") "failed")
+      "failing "
+      (Orelse (Call failing false "g") "failed")
       " "
-      (Orelse (Call bubbledRt false "g") "failed")
+      (Orelse (Call failingRt false "g") "failed")
       " "
-      (Orelse (Call bubbled true "g") "failed")))
+      (Orelse (Call failing true "g") "failed")))
   (Let
     ^around
     (Fn
@@ -3663,7 +3673,7 @@ log while '([c])'[c],'([c])'[c],'([c])'. '([c])'[c],'([c])'[c],'([c])'.
 log for, do ([d])([d])'([d])';'([d])'; ([d])([d])'([d])';'([d])'; '([d])'; '([d])';
 log nested '([e])'[0]'([e])'[0]'([e])'[1] '([e])'[0]'([e])'[0]'([e])'[1]
 log return a='([f])' a='([f])' none none
-log bubble [g] [g] failed
+log failing [g] [g] failed
 log around '([h])' '([h])'
 log opened '([i])'[j]'([k]) '([i])'[j]'([k])
 log skipped '([l])'[l]''[l]'([l]) '([l])'[l]''[l]'([l])

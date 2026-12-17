@@ -1,9 +1,9 @@
+from abc import ABCMeta as _ABCMeta, abstractmethod as _abstractmethod
 from collections.abc import Sequence as _Sequence
 from temper_core import (
     LoggingConsole as _LoggingConsole,
     Pair as _Pair,
     boolean_to_string as _boolean_to_string,
-    cast_none as _cast_none,
     list_get as _list_get,
     list_slice as _list_slice,
 )
@@ -63,8 +63,30 @@ def _half_named(a: _A, /) -> _Pair[_A, _B | None]:  # pyright: ignore[reportInva
     return _Pair(a, None)
 
 
+class _NullableGenericsError(Exception, metaclass=_ABCMeta):
+    __slots__ = ()
+
+    @property
+    @_abstractmethod
+    def message(self, /) -> str:
+        ...
+
+    def __str__(self, /) -> str:
+        return self.message
+
+
+class _Absent(_NullableGenericsError):
+    __slots__ = ()
+
+    @property
+    def message(self, /) -> str:
+        return 'absent'
+
+
 def _known(x: _T | None, /) -> _T:
-    return _cast_none(x)
+    if x is None:
+        raise _Absent()
+    return x
 
 
 def _positive(n: int, /) -> int | None:
@@ -104,11 +126,11 @@ _console.log(f'{_half_three.key} {_boolean_to_string(_half_three.value is None)}
 _got: Named
 try:
     _got = _known(_half_three.value)
-except Exception:
+except _Absent:
     _got = Named('bubbled')
 _minus: int
 try:
     _minus = _known(_positive(0))
-except Exception:
+except _Absent:
     _minus = -1
 _console.log(f"{_known(Named('n')).name} {_got.name} {_known(2)} {_minus}")

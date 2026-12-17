@@ -38,7 +38,10 @@ pub const TABLE: &[(&str, Connection)] = &[
     ("core.async()", Connection::Helper("async")),
     ("core.empty()", Connection::Helper("empty")),
     ("core.getConsole()", Connection::Erased),
+    ("core.listedFilter()", Connection::Helper("listed_filter")),
+    ("core.listedJoin()", Connection::Helper("listed_join")),
     ("core.listedMap()", Connection::Helper("listed_map")),
+    ("core.listedReduce()", Connection::Helper("listed_reduce")),
     (
         "core.listedReduceFrom()",
         Connection::Helper("listed_reducefrom"),
@@ -47,6 +50,8 @@ pub const TABLE: &[(&str, Connection)] = &[
         "core.listedReduceFromIndex()",
         Connection::Helper("listed_reducefromindex"),
     ),
+    ("core.listedSorted()", Connection::Helper("listed_sorted")),
+    ("core.mappedForEach()", Connection::Helper("mapped_foreach")),
     (
         "core.mappedToListWith()",
         Connection::Helper("mapped_tolistwith"),
@@ -56,8 +61,26 @@ pub const TABLE: &[(&str, Connection)] = &[
         Connection::Translate(boolean_to_string),
     ),
     (
+        "core.type BrokenGenerator.constructor()",
+        Connection::Helper("brokengenerator_constructor"),
+    ),
+    (
+        "core.type BrokenPromise.constructor()",
+        Connection::Helper("brokenpromise_constructor"),
+    ),
+    (
         "core.type Console.log()",
         Connection::Translate(console_log),
+    ),
+    // Any error's, a host's too, which may be a string: its cause and
+    // its message, the runtime's `error_cause` and `error_message`.
+    (
+        "core.type Error.get cause()",
+        Connection::Helper("error_cause"),
+    ),
+    (
+        "core.type Error.get message()",
+        Connection::Helper("error_message"),
     ),
     ("core.type Float64.abs()", Connection::Math("abs")),
     ("core.type Float64.acos()", Connection::Math("acos")),
@@ -136,6 +159,10 @@ pub const TABLE: &[(&str, Connection)] = &[
         Connection::Helper("float64_tostring"),
     ),
     (
+        "core.type Generator.next()",
+        Connection::Translate(next_safe),
+    ),
+    (
         "core.type Int32.get signum()",
         Connection::Helper("int32_signum"),
     ),
@@ -174,6 +201,10 @@ pub const TABLE: &[(&str, Connection)] = &[
     (
         "core.type Int64.toString()",
         Connection::Helper("int64_tostring"),
+    ),
+    (
+        "core.type InvalidCodePoint.constructor()",
+        Connection::Helper("invalidcodepoint_constructor"),
     ),
     (
         "core.type List.get length()",
@@ -234,10 +265,6 @@ pub const TABLE: &[(&str, Connection)] = &[
         Connection::Helper("listbuilder_tolistbuilder"),
     ),
     (
-        "core.type Listed.filter()",
-        Connection::Helper("listed_filter"),
-    ),
-    (
         "core.type Listed.get isEmpty()",
         Connection::Helper("listed_isempty"),
     ),
@@ -250,18 +277,9 @@ pub const TABLE: &[(&str, Connection)] = &[
         "core.type Listed.getOr()",
         Connection::Helper("listed_getor"),
     ),
-    ("core.type Listed.join()", Connection::Helper("listed_join")),
-    (
-        "core.type Listed.reduce()",
-        Connection::Helper("listed_reduce"),
-    ),
     (
         "core.type Listed.slice()",
         Connection::Helper("listed_slice"),
-    ),
-    (
-        "core.type Listed.sorted()",
-        Connection::Helper("listed_sorted"),
     ),
     (
         "core.type Listed.toList()",
@@ -274,10 +292,6 @@ pub const TABLE: &[(&str, Connection)] = &[
     (
         "core.type Map.constructor()",
         Connection::Helper("map_constructor"),
-    ),
-    (
-        "core.type Map.forEach()",
-        Connection::Helper("mapped_foreach"),
     ),
     (
         "core.type MapBuilder.clear()",
@@ -323,8 +337,16 @@ pub const TABLE: &[(&str, Connection)] = &[
         Connection::Helper("mapped_values"),
     ),
     (
+        "core.type MissingKey.constructor()",
+        Connection::Helper("missingkey_constructor"),
+    ),
+    (
         "core.type Pair.constructor()",
         Connection::Helper("pair_constructor"),
+    ),
+    (
+        "core.type ParseError.constructor()",
+        Connection::Helper("parseerror_constructor"),
     ),
     (
         "core.type PromiseBuilder.breakPromise()",
@@ -580,7 +602,9 @@ fn string_begin(_: &mut Translator<'_>, _: &[NodeId]) -> Result<Expr, NotYet> {
 
 /// `{ temper.generator_next(g) }`: a step's result as a table, `{ true,
 /// value }`, or `{}` once the generator is done, since the runtime's
-/// generators give Lua's `for` loops `true` and the value, or nothing.
+/// generators give Lua's `for` loops `true` and the value, or nothing;
+/// a `Generator`'s `next()` too, which raises a `BrokenGenerator` for
+/// what its body raises (the runtime's generators do).
 fn next_safe(t: &mut Translator<'_>, args: &[NodeId]) -> Result<Expr, NotYet> {
     let [g] = args else {
         return Err(NotYet {

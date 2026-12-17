@@ -39,13 +39,16 @@ module `core-classes` {
 
   class Thing {
     constructor constructor~6(): Thing {}
+    get name(): String {
+      return "thing";
+    }
   }
 
   fn describe(x: AnyValue): String {
     if (is(x, Thing)) {
-      return "thing";
+      return ((downcast(x)): Thing).name();
     }
-    return (orelse((value { (as(x)^): Thing; "thing, as" }): String, "other")): String;
+    return "other";
   }
 
   let bits: BitVector;

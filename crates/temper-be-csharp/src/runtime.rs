@@ -15,6 +15,10 @@ pub const FILES: &[(&str, &str)] = &[
     ("Async.cs", include_str!("../runtime/temper-core/Async.cs")),
     ("Core.cs", include_str!("../runtime/temper-core/Core.cs")),
     (
+        "Failure.cs",
+        include_str!("../runtime/temper-core/Failure.cs"),
+    ),
+    (
         "Float64.cs",
         include_str!("../runtime/temper-core/Float64.cs"),
     ),
@@ -38,6 +42,7 @@ pub const FILES: &[(&str, &str)] = &[
         "OrderedDictionary.cs",
         include_str!("../runtime/temper-core/OrderedDictionary.cs"),
     ),
+    ("Panic.cs", include_str!("../runtime/temper-core/Panic.cs")),
     (
         "StringUtil.cs",
         include_str!("../runtime/temper-core/StringUtil.cs"),

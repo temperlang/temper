@@ -4,10 +4,28 @@ namespace AsExpr;
 
 public static class AsExprGlobal
 {
-    public static readonly object Thing0;
-    public static readonly object Thing1;
     public static readonly object Thing2;
+    public static readonly object Thing1;
+    public static readonly object Thing0;
     public static readonly object Thing3;
+
+    internal static string Describe(object? v)
+    {
+        if (v != null && v is Fuji)
+        {
+            return "Fuji " + ((Fuji)v).Name;
+        }
+        {
+            if (v != null && v is IApple)
+            {
+                return ((IApple)v).Name;
+            }
+            else
+            {
+                return "other";
+            }
+        }
+    }
 
     static AsExprGlobal()
     {
@@ -18,63 +36,23 @@ public static class AsExprGlobal
             console.Log(Core.CastToNonNull<IApple>(x).Name);
             console.Log(Core.CastToNonNull<Fuji>(x).Name);
             x = new Gala();
-            string t1;
-            try
-            {
-                t1 = Core.CastToNonNull<Fuji>(x).Name;
-            }
-            catch
-            {
-                t1 = "Cast failed!";
-            }
-            console.Log(t1);
+            console.Log(x != null && x is Fuji ? Core.CastToNonNull<Fuji>(x).Name : "Cast failed!");
             object? y = x;
-            string t2;
-            try
-            {
-                t2 = Core.CastToNonNull<IApple>(y).Name;
-            }
-            catch
-            {
-                t2 = "Cast from AnyValue failed!";
-            }
-            console.Log(t2);
-            string t3;
-            try
-            {
-                t3 = Core.CastToNonNull<Gala>(y).Name;
-            }
-            catch
-            {
-                t3 = "Cast from AnyValue failed!";
-            }
-            console.Log(t3);
-            string t4;
-            try
-            {
-                t4 = Core.CastToNonNull<Fuji>(y).Name;
-            }
-            catch
-            {
-                t4 = "Cast from AnyValue failed!";
-            }
-            console.Log(t4);
+            console.Log(Core.CastToNonNull<IApple>(y).Name);
+            console.Log(Core.CastToNonNull<Gala>(y).Name);
             x = null;
-            string t5;
-            try
-            {
-                Core.CastToNonNull<IApple>(x);
-                t5 = "Tasty nothing.";
-            }
-            catch
-            {
-                t5 = "Was null!";
-            }
-            console.Log(t5);
+            console.Log(x != null ? "Tasty nothing." : "Was null!");
+        }
+        Thing2 = "two";
+        Thing1 = 1;
+        {
+            console.Log(Describe(new Fuji()));
+            console.Log(Describe(new Gala()));
+            console.Log(Describe(Thing2));
+            console.Log(Describe(Thing1));
+            console.Log(Describe(null));
         }
         Thing0 = false;
-        Thing1 = 1;
-        Thing2 = "two";
         Thing3 = 3.14;
     }
 }

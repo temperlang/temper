@@ -4,7 +4,9 @@ from collections.abc import (
     Sequence as _Sequence,
 )
 from temper_core import (
-    cast_by_type as _cast_by_type,
+    InvalidCodePoint as _InvalidCodePoint,
+    MissingKey as _MissingKey,
+    ParseError as _ParseError,
     cast_none as _cast_none,
     float64_to_int as _float64_to_int,
     float64_to_int64 as _float64_to_int64,
@@ -27,6 +29,7 @@ from temper_core import (
     list_get_or as _list_get_or,
     map_builder_set as _map_builder_set,
     mapped_for_each as _mapped_for_each,
+    mapped_get as _mapped_get,
     mapped_has as _mapped_has,
     mapped_to_list as _mapped_to_list,
     mapped_to_map as _mapped_to_map,
@@ -47,6 +50,9 @@ from typing import (
 )
 
 __all__ = (
+    'JsonError',
+    'JsonSyntaxError',
+    'JsonShapeError',
     'InterchangeContext',
     'NullInterchangeContext',
     'JsonParseErrorReceiver',
@@ -77,6 +83,50 @@ __all__ = (
 )
 
 _T = _TypeVar('_T')
+
+
+class JsonError(Exception, metaclass=_ABCMeta):
+    __slots__ = ()
+
+    @property
+    @_abstractmethod
+    def message(self, /) -> str:
+        ...
+
+    def __str__(self, /) -> str:
+        return self.message
+
+
+class JsonSyntaxError(JsonError):
+    __slots__ = ('_problem',)
+    _problem: str
+
+    def __init__(self, /, problem: str) -> None:
+        self._problem = problem
+
+    @property
+    def problem(self, /) -> str:
+        return self._problem
+
+    @property
+    def message(self, /) -> str:
+        return f'json syntax error (problem: {self._problem})'
+
+
+class JsonShapeError(JsonError):
+    __slots__ = ('_problem',)
+    _problem: str
+
+    def __init__(self, /, problem: str) -> None:
+        self._problem = problem
+
+    @property
+    def problem(self, /) -> str:
+        return self._problem
+
+    @property
+    def message(self, /) -> str:
+        return f'json shape error (problem: {self._problem})'
 
 
 class InterchangeContext(metaclass=_ABCMeta):
@@ -191,8 +241,12 @@ class JsonObject(JsonSyntaxTree):
         else:
             return None
 
-    def property_value_or_bubble(self, property_key: str, /) -> JsonSyntaxTree:
-        return _cast_none(self.property_value_or_null(property_key))
+    def property_value_or_throw(self, property_key: str, /) -> JsonSyntaxTree:
+        subject: JsonSyntaxTree | None = self.property_value_or_null(property_key)
+        if subject is None:
+            raise JsonShapeError(f'expected property {property_key}')
+        else:
+            return subject
 
     def produce(self, p: JsonProducer, /) -> None:
         p.start_object()
@@ -405,13 +459,13 @@ class JsonNumericToken(JsonNumeric):
     def as_int32(self, /) -> int:
         try:
             return _string_to_int32(self._content)
-        except Exception:
+        except _ParseError:
             return _float64_to_int(_string_to_float64(self._content))
 
     def as_int64(self, /) -> int:
         try:
             return _string_to_int64(self._content)
-        except Exception:
+        except _ParseError:
             return _float64_to_int64(_string_to_float64(self._content))
 
     def as_float64(self, /) -> float:
@@ -555,7 +609,7 @@ class JsonTextProducer(JsonProducer):
         if self._well_formed and (len(self._stack) == 1 and self._state() == _json_state_one_value):
             return ''.join(self._buffer)
         else:
-            raise RuntimeError()
+            raise JsonSyntaxError('expected one JSON value')
 
 
 class JsonSyntaxTreeProducer(JsonProducer, JsonParseErrorReceiver):
@@ -600,23 +654,19 @@ class JsonSyntaxTreeProducer(JsonProducer, JsonParseErrorReceiver):
             if _mapped_has(m, key):
                 if multis is None:  # pyright: ignore[reportUnnecessaryComparison]
                     multis = {}
-                mb: dict[str, _MutableSequence[JsonSyntaxTree]]
-                try:
-                    mb = _cast_none(multis)
-                except Exception:
-                    raise BaseException('panic')
+                mb: dict[str, _MutableSequence[JsonSyntaxTree]] = _cast_none(multis)
                 if not _mapped_has(mb, key):
                     t_0: _Sequence[JsonSyntaxTree]
                     try:
-                        t_0 = m[key]
-                    except Exception:
-                        raise BaseException('panic')
+                        t_0 = _mapped_get(m, key)
+                    except _MissingKey as failure:
+                        raise BaseException('panic') from failure
                     _map_builder_set(mb, key, list(t_0))
                 t_1: _MutableSequence[JsonSyntaxTree]
                 try:
-                    t_1 = mb[key]
-                except Exception:
-                    raise BaseException('panic')
+                    t_1 = _mapped_get(mb, key)
+                except _MissingKey as failure:
+                    raise BaseException('panic') from failure
                 t_1.append(value)
             else:
                 _map_builder_set(m, key, (value,))
@@ -665,12 +715,12 @@ class JsonSyntaxTreeProducer(JsonProducer, JsonParseErrorReceiver):
         self._store_value(JsonString(x))
 
     def to_json_syntax_tree(self, /) -> JsonSyntaxTree:
-        if len(self._stack) != 1 or self._error is not None:
-            raise RuntimeError()
-        ls = _list_get(self._stack, 0)
-        if len(ls) != 1:
-            raise RuntimeError()
-        return _list_get(ls, 0)
+        error: str | None = self._error
+        if error is not None:
+            raise JsonSyntaxError(error)
+        if len(self._stack) != 1 or len(_list_get(self._stack, 0)) != 1:
+            raise JsonSyntaxError('expected one JSON value')
+        return _list_get(_list_get(self._stack, 0), 0)
 
     @property
     def json_error(self, /) -> str | None:
@@ -697,8 +747,8 @@ def _store_json_error(out: JsonProducer, explanation: str, /) -> None:
 
 
 def _expected_token_error(source_text: str, i: int, out: JsonProducer, short_explanation: str, /) -> None:
-    gotten = f'`{source_text[i : len(source_text)]}`' if len(source_text) > i else 'end-of-file'
-    _store_json_error(out, f'Expected {short_explanation}, but got {gotten}')
+    gotten = '' if len(source_text) > i else ', but got end-of-file'
+    _store_json_error(out, f'Expected {short_explanation}{gotten}')
 
 
 def _skip_json_spaces(source_text: str, i: int, /) -> int:
@@ -799,16 +849,16 @@ def _parse_json_string_to(source_text: str, i: int, sb: list[str], err_out: Json
             if lead_surrogate >= 0:
                 try:
                     sb.append(_string_from_code_point(lead_surrogate))
-                except Exception:
-                    raise BaseException('panic')
+                except _InvalidCodePoint as failure:
+                    raise BaseException('panic') from failure
             if 55296 <= decoded_cp and decoded_cp <= 56319:
                 lead_surrogate = decoded_cp
             else:
                 lead_surrogate = -1
                 try:
                     sb.append(_string_from_code_point(decoded_cp))
-                except Exception:
-                    raise BaseException('panic')
+                except _InvalidCodePoint as failure:
+                    raise BaseException('panic') from failure
             consumed = i_next
         i = i_next
     if not len(source_text) > i or _string_get(source_text, i) != 34:
@@ -818,8 +868,8 @@ def _parse_json_string_to(source_text: str, i: int, sb: list[str], err_out: Json
         if lead_surrogate >= 0:
             try:
                 sb.append(_string_from_code_point(lead_surrogate))
-            except Exception:
-                raise BaseException('panic')
+            except _InvalidCodePoint as failure:
+                raise BaseException('panic') from failure
         else:
             sb.append(source_text[consumed : i])
         i = _string_next(source_text, i)
@@ -827,77 +877,66 @@ def _parse_json_string_to(source_text: str, i: int, sb: list[str], err_out: Json
 
 
 def _parse_json_object(source_text: str, i: int, out: JsonProducer, /) -> int:
-    try:
-        if not len(source_text) > i or _string_get(source_text, i) != 123:
-            _expected_token_error(source_text, i, out, "'{'")
-            return -1
-        out.start_object()
-        i = _skip_json_spaces(source_text, _string_next(source_text, i))
-        if len(source_text) > i and _string_get(source_text, i) != 125:
-            while True:
-                key_buffer = ['']
-                after_key = _parse_json_string_to(source_text, i, key_buffer, out)
-                if not after_key >= 0:
+    if not len(source_text) > i or _string_get(source_text, i) != 123:
+        _expected_token_error(source_text, i, out, "'{'")
+        return -1
+    out.start_object()
+    i = _skip_json_spaces(source_text, _string_next(source_text, i))
+    if len(source_text) > i and _string_get(source_text, i) != 125:
+        while True:
+            key_buffer = ['']
+            after_key = _parse_json_string_to(source_text, i, key_buffer, out)
+            if not after_key >= 0:
+                return -1
+            out.object_key(''.join(key_buffer))
+            i = _skip_json_spaces(source_text, _require_string_index(after_key))
+            if len(source_text) > i and _string_get(source_text, i) == 58:
+                i = _string_next(source_text, i)
+                after_property_value = _parse_json_value(source_text, i, out)
+                if not after_property_value >= 0:
                     return -1
-                out.object_key(''.join(key_buffer))
-                t_0: int
-                try:
-                    t_0 = _require_string_index(after_key)
-                except Exception:
-                    raise BaseException('panic')
-                i = _skip_json_spaces(source_text, t_0)
-                if len(source_text) > i and _string_get(source_text, i) == 58:
-                    i = _string_next(source_text, i)
-                    after_property_value = _parse_json_value(source_text, i, out)
-                    if not after_property_value >= 0:
-                        return -1
-                    i = _require_string_index(after_property_value)
-                else:
-                    _expected_token_error(source_text, i, out, "':'")
-                    return -1
-                i = _skip_json_spaces(source_text, i)
-                if len(source_text) > i and _string_get(source_text, i) == 44:
-                    i = _skip_json_spaces(source_text, _string_next(source_text, i))
-                    continue
-                else:
-                    break
-        if len(source_text) > i and _string_get(source_text, i) == 125:
-            out.end_object()
-            return _string_next(source_text, i)
-        else:
-            _expected_token_error(source_text, i, out, "'}'")
-            return -1
-    except Exception:
-        raise BaseException('panic')
+                i = _require_string_index(after_property_value)
+            else:
+                _expected_token_error(source_text, i, out, "':'")
+                return -1
+            i = _skip_json_spaces(source_text, i)
+            if len(source_text) > i and _string_get(source_text, i) == 44:
+                i = _skip_json_spaces(source_text, _string_next(source_text, i))
+                continue
+            else:
+                break
+    if len(source_text) > i and _string_get(source_text, i) == 125:
+        out.end_object()
+        return _string_next(source_text, i)
+    else:
+        _expected_token_error(source_text, i, out, "'}'")
+        return -1
 
 
 def _parse_json_array(source_text: str, i: int, out: JsonProducer, /) -> int:
-    try:
-        if not len(source_text) > i or _string_get(source_text, i) != 91:
-            _expected_token_error(source_text, i, out, "'['")
-            return -1
-        out.start_array()
-        i = _skip_json_spaces(source_text, _string_next(source_text, i))
-        if len(source_text) > i and _string_get(source_text, i) != 93:
-            while True:
-                after_element_value = _parse_json_value(source_text, i, out)
-                if not after_element_value >= 0:
-                    return -1
-                i = _require_string_index(after_element_value)
-                i = _skip_json_spaces(source_text, i)
-                if len(source_text) > i and _string_get(source_text, i) == 44:
-                    i = _skip_json_spaces(source_text, _string_next(source_text, i))
-                    continue
-                else:
-                    break
-        if len(source_text) > i and _string_get(source_text, i) == 93:
-            out.end_array()
-            return _string_next(source_text, i)
-        else:
-            _expected_token_error(source_text, i, out, "']'")
-            return -1
-    except Exception:
-        raise BaseException('panic')
+    if not len(source_text) > i or _string_get(source_text, i) != 91:
+        _expected_token_error(source_text, i, out, "'['")
+        return -1
+    out.start_array()
+    i = _skip_json_spaces(source_text, _string_next(source_text, i))
+    if len(source_text) > i and _string_get(source_text, i) != 93:
+        while True:
+            after_element_value = _parse_json_value(source_text, i, out)
+            if not after_element_value >= 0:
+                return -1
+            i = _require_string_index(after_element_value)
+            i = _skip_json_spaces(source_text, i)
+            if len(source_text) > i and _string_get(source_text, i) == 44:
+                i = _skip_json_spaces(source_text, _string_next(source_text, i))
+                continue
+            else:
+                break
+    if len(source_text) > i and _string_get(source_text, i) == 93:
+        out.end_array()
+        return _string_next(source_text, i)
+    else:
+        _expected_token_error(source_text, i, out, "']'")
+        return -1
 
 
 def _parse_json_string(source_text: str, i: int, out: JsonProducer, /) -> int:
@@ -955,96 +994,93 @@ def _parse_json_null(source_text: str, i: int, out: JsonProducer, /) -> int:
 
 
 def _parse_json_number(source_text: str, i: int, out: JsonProducer, /) -> int:
-    try:
-        is_negative = False
-        start_of_number = i
-        if len(source_text) > i and _string_get(source_text, i) == 45:
-            is_negative = True
-            i = _string_next(source_text, i)
-        digit0 = _string_get(source_text, i) if len(source_text) > i else -1
-        if digit0 < 48 or 57 < digit0:
-            error = 'JSON value' if not is_negative and digit0 != 46 else 'digit'
-            _expected_token_error(source_text, i, out, error)
-            return -1
+    is_negative = False
+    start_of_number = i
+    if len(source_text) > i and _string_get(source_text, i) == 45:
+        is_negative = True
         i = _string_next(source_text, i)
-        n_digits = 1
-        tentative_float64 = float(_int_sub(digit0, 48))
-        tentative_int64 = _int_sub(digit0, 48)
-        overflow_int64 = False
-        if 48 != digit0:
-            while len(source_text) > i:
-                possible_digit = _string_get(source_text, i)
-                if 48 <= possible_digit and possible_digit <= 57:
-                    i = _string_next(source_text, i)
-                    n_digits = _int_add(n_digits, 1)
-                    next_digit = _int_sub(possible_digit, 48)
-                    tentative_float64 = tentative_float64 * 10.0 + float(next_digit)
-                    old_int64 = tentative_int64
-                    tentative_int64 = _int64_add(_int64_mul(tentative_int64, 10), next_digit)
-                    if tentative_int64 < old_int64:
-                        if _int64_sub(_min_int64, old_int64) == _int64_negate(next_digit) and (is_negative and old_int64 > 0):
-                            pass
-                        else:
-                            overflow_int64 = True
-                else:
-                    break
-        n_digits_after_point = 0
-        if len(source_text) > i and 46 == _string_get(source_text, i):
-            i = _string_next(source_text, i)
-            after_point = i
-            while len(source_text) > i:
-                possible_digit = _string_get(source_text, i)
-                if 48 <= possible_digit and possible_digit <= 57:
-                    i = _string_next(source_text, i)
-                    n_digits = _int_add(n_digits, 1)
-                    n_digits_after_point = _int_add(n_digits_after_point, 1)
-                    tentative_float64 = tentative_float64 * 10.0 + float(_int_sub(possible_digit, 48))
-                else:
-                    break
-            if i == after_point:
-                _expected_token_error(source_text, i, out, 'digit')
-                return -1
-        n_exponent_digits = 0
-        if len(source_text) > i and 101 == _string_get(source_text, i) | 32:
-            i = _string_next(source_text, i)
-            if not len(source_text) > i:
-                _expected_token_error(source_text, i, out, 'sign or digit')
-                return -1
-            after_e = _string_get(source_text, i)
-            if after_e == 43 or after_e == 45:
+    digit0 = _string_get(source_text, i) if len(source_text) > i else -1
+    if digit0 < 48 or 57 < digit0:
+        error = 'JSON value' if not is_negative and digit0 != 46 else 'digit'
+        _expected_token_error(source_text, i, out, error)
+        return -1
+    i = _string_next(source_text, i)
+    n_digits = 1
+    tentative_float64 = float(_int_sub(digit0, 48))
+    tentative_int64 = _int_sub(digit0, 48)
+    overflow_int64 = False
+    if 48 != digit0:
+        while len(source_text) > i:
+            possible_digit = _string_get(source_text, i)
+            if 48 <= possible_digit and possible_digit <= 57:
                 i = _string_next(source_text, i)
-            while len(source_text) > i:
-                possible_digit = _string_get(source_text, i)
-                if 48 <= possible_digit and possible_digit <= 57:
-                    i = _string_next(source_text, i)
-                    n_exponent_digits = _int_add(n_exponent_digits, 1)
-                else:
-                    break
-            if n_exponent_digits == 0:
-                _expected_token_error(source_text, i, out, 'exponent digit')
-                return -1
-        after_exponent = i  # pyright: ignore[reportUnusedVariable]
-        if n_exponent_digits == 0 and (n_digits_after_point == 0 and not overflow_int64):
-            value = _int64_negate(tentative_int64) if is_negative else tentative_int64
-            if -2147483648 <= value and value <= 2147483647:
-                out.int32_value(_int64_to_int32_unsafe(value))
+                n_digits = _int_add(n_digits, 1)
+                next_digit = _int_sub(possible_digit, 48)
+                tentative_float64 = tentative_float64 * 10.0 + float(next_digit)
+                old_int64 = tentative_int64
+                tentative_int64 = _int64_add(_int64_mul(tentative_int64, 10), next_digit)
+                if tentative_int64 < old_int64:
+                    if _int64_sub(_min_int64, old_int64) == _int64_negate(next_digit) and (is_negative and old_int64 > 0):
+                        pass
+                    else:
+                        overflow_int64 = True
             else:
-                out.int64_value(value)
-            return i
-        numeric_token_string = source_text[start_of_number : i]
-        double_value = float('nan')
-        if n_exponent_digits != 0 or n_digits_after_point != 0:
-            try:
-                double_value = _string_to_float64(numeric_token_string)
-            except Exception:
-                pass
-        if not _float_eq(double_value, -float('inf')) and (not _float_eq(double_value, float('inf')) and not _float_eq(double_value, float('nan'))):
-            out.float64_value(double_value)
+                break
+    n_digits_after_point = 0
+    if len(source_text) > i and 46 == _string_get(source_text, i):
+        i = _string_next(source_text, i)
+        after_point = i
+        while len(source_text) > i:
+            possible_digit = _string_get(source_text, i)
+            if 48 <= possible_digit and possible_digit <= 57:
+                i = _string_next(source_text, i)
+                n_digits = _int_add(n_digits, 1)
+                n_digits_after_point = _int_add(n_digits_after_point, 1)
+                tentative_float64 = tentative_float64 * 10.0 + float(_int_sub(possible_digit, 48))
+            else:
+                break
+        if i == after_point:
+            _expected_token_error(source_text, i, out, 'digit')
+            return -1
+    n_exponent_digits = 0
+    if len(source_text) > i and 101 == _string_get(source_text, i) | 32:
+        i = _string_next(source_text, i)
+        if not len(source_text) > i:
+            _expected_token_error(source_text, i, out, 'sign or digit')
+            return -1
+        after_e = _string_get(source_text, i)
+        if after_e == 43 or after_e == 45:
+            i = _string_next(source_text, i)
+        while len(source_text) > i:
+            possible_digit = _string_get(source_text, i)
+            if 48 <= possible_digit and possible_digit <= 57:
+                i = _string_next(source_text, i)
+                n_exponent_digits = _int_add(n_exponent_digits, 1)
+            else:
+                break
+        if n_exponent_digits == 0:
+            _expected_token_error(source_text, i, out, 'exponent digit')
+            return -1
+    after_exponent = i  # pyright: ignore[reportUnusedVariable]
+    if n_exponent_digits == 0 and (n_digits_after_point == 0 and not overflow_int64):
+        value = _int64_negate(tentative_int64) if is_negative else tentative_int64
+        if -2147483648 <= value and value <= 2147483647:
+            out.int32_value(_int64_to_int32_unsafe(value))
         else:
-            out.numeric_token_value(numeric_token_string)
+            out.int64_value(value)
         return i
-    except Exception:
-        raise BaseException('panic')
+    numeric_token_string = source_text[start_of_number : i]
+    double_value = float('nan')
+    if n_exponent_digits != 0 or n_digits_after_point != 0:
+        try:
+            double_value = _string_to_float64(numeric_token_string)
+        except _ParseError:
+            double_value = float('nan')
+    if not _float_eq(double_value, -float('inf')) and (not _float_eq(double_value, float('inf')) and not _float_eq(double_value, float('nan'))):
+        out.float64_value(double_value)
+    else:
+        out.numeric_token_value(numeric_token_string)
+    return i
 
 
 def _parse_json_value(source_text: str, i: int, out: JsonProducer, /) -> int:
@@ -1073,7 +1109,7 @@ def parse_json_to_producer(source_text: str, out: JsonProducer, /) -> None:
     if after_value >= 0:
         i = _skip_json_spaces(source_text, after_value)
         if len(source_text) > i and out.parse_error_receiver is not None:
-            _store_json_error(out, f'Extraneous JSON `{source_text[i : len(source_text)]}`')
+            _store_json_error(out, 'Extraneous JSON after the value')
 
 
 def parse_json(source_text: str, /) -> JsonSyntaxTree:
@@ -1094,6 +1130,10 @@ class JsonAdapter(_Generic[_T], metaclass=_ABCMeta):
         ...
 
 
+def _shape_error(wanted: str, /) -> JsonShapeError:
+    return JsonShapeError(f'expected {wanted}')
+
+
 class _BooleanJsonAdapter(JsonAdapter[bool]):
     __slots__ = ()
 
@@ -1101,7 +1141,10 @@ class _BooleanJsonAdapter(JsonAdapter[bool]):
         p.boolean_value(x)
 
     def decode_from_json(self, t: JsonSyntaxTree, ic: InterchangeContext, /) -> bool:
-        return _cast_by_type(t, JsonBoolean).content
+        if isinstance(t, JsonBoolean):
+            return t.content
+        else:
+            raise _shape_error('Boolean')
 
 
 def boolean_json_adapter() -> JsonAdapter[bool]:
@@ -1115,7 +1158,13 @@ class _Float64JsonAdapter(JsonAdapter[float]):
         p.float64_value(x)
 
     def decode_from_json(self, t: JsonSyntaxTree, ic: InterchangeContext, /) -> float:
-        return _cast_by_type(t, JsonNumeric).as_float64()  # type: ignore[type-abstract]
+        if isinstance(t, JsonNumeric):
+            try:
+                return t.as_float64()
+            except _ParseError as failure:
+                raise JsonShapeError('expected Float64') from failure
+        else:
+            raise _shape_error('Float64')
 
 
 def float64_json_adapter() -> JsonAdapter[float]:
@@ -1129,7 +1178,13 @@ class _Int32JsonAdapter(JsonAdapter[int]):
         p.int32_value(x)
 
     def decode_from_json(self, t: JsonSyntaxTree, ic: InterchangeContext, /) -> int:
-        return _cast_by_type(t, JsonNumeric).as_int32()  # type: ignore[type-abstract]
+        if isinstance(t, JsonNumeric):
+            try:
+                return t.as_int32()
+            except _ParseError as failure:
+                raise JsonShapeError('expected Int') from failure
+        else:
+            raise _shape_error('Int')
 
 
 def int32_json_adapter() -> JsonAdapter[int]:
@@ -1143,7 +1198,13 @@ class _Int64JsonAdapter(JsonAdapter[int]):
         p.int64_value(x)
 
     def decode_from_json(self, t: JsonSyntaxTree, ic: InterchangeContext, /) -> int:
-        return _cast_by_type(t, JsonNumeric).as_int64()  # type: ignore[type-abstract]
+        if isinstance(t, JsonNumeric):
+            try:
+                return t.as_int64()
+            except _ParseError as failure:
+                raise JsonShapeError('expected Int64') from failure
+        else:
+            raise _shape_error('Int64')
 
 
 def int64_json_adapter() -> JsonAdapter[int]:
@@ -1157,7 +1218,10 @@ class _StringJsonAdapter(JsonAdapter[str]):
         p.string_value(x)
 
     def decode_from_json(self, t: JsonSyntaxTree, ic: InterchangeContext, /) -> str:
-        return _cast_by_type(t, JsonString).content
+        if isinstance(t, JsonString):
+            return t.content
+        else:
+            raise _shape_error('String')
 
 
 def string_json_adapter() -> JsonAdapter[str]:
@@ -1183,7 +1247,12 @@ class _ListJsonAdapter(JsonAdapter[_Sequence[_T]], _Generic[_T]):
 
     def decode_from_json(self, t: JsonSyntaxTree, ic: InterchangeContext, /) -> _Sequence[_T]:
         b: _MutableSequence[_T] = []
-        elements = _cast_by_type(t, JsonArray).elements
+        t_0: _Sequence[JsonSyntaxTree]
+        if isinstance(t, JsonArray):
+            t_0 = t.elements
+        else:
+            raise _shape_error('List')
+        elements = t_0
         n = len(elements)
         i = 0
         while i < n:

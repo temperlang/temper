@@ -1,6 +1,7 @@
 tmpl 1 model 1 library `type-checked-locals` 0.0.0
 
 uses `temper-core` 0.0.0-alpha.0.0 {
+  interface Error {}
   interface Console {
     connected method log(message: String): Void;
   }
@@ -22,28 +23,37 @@ module `type-checked-locals` {
     ~console.log("boo");
   }
 
-  fn f(x: Int32): Int32 throws Bubble {
+  interface Problem extends Error {}
+
+  class Oops extends Problem {
+    constructor constructor(): Oops {}
+    get message(): String {
+      return "oops";
+    }
+  }
+
+  fn f(x: Int32): Int32 throws Oops {
     return x;
   }
 
-  fn g(x~2: Int32): Int32 throws Bubble {
+  fn g(x~2: Int32): Int32 throws Oops {
     return x~2;
   }
 
-  fn i(x~3: Int32): Int32 throws Bubble {
+  fn i(x~3: Int32): Int32 throws Oops {
     return x~3;
   }
 
   init {
     init ~console = getConsole(omitted);
     ~console.log("Checkpoint 0");
-    (orelse((value { let a: Int32; a = (error("Cannot assign to Int32 from String", "1")): Int32; (bubble()^): Void; void }): Void, yay())): Void;
+    (orelse((value { let a: Int32; a = (error("Cannot assign to Int32 from String", "1")): Int32; (throw(new constructor())^): Void }): Void, yay())): Void;
     ~console.log("Checkpoint 1");
     (value { let a~2: Int32 = 1; yay(); void }): Void;
     ~console.log("Checkpoint 2");
     {
       var a~3: Int32 = 1;
-      (orelse((value { a~3 = (error("Cannot assign to Int32 from String", "2")): Int32; (bubble()^): Void; boo(); void }): Void, meh())): Void;
+      (orelse((value { a~3 = (error("Cannot assign to Int32 from String", "2")): Int32; (throw(new constructor())^): Void }): Void, meh())): Void;
       if (%Int32.eq(a~3, 1)) {
         meh();
       } else {

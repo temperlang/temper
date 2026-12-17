@@ -13,9 +13,11 @@ void global_init_init();
 // init.cpp
 #include <simple-locals/init.hpp>
 
+#include <temper-core/base_types.hpp>
 #include <temper-core/module_init.hpp>
 #include <temper-core/int.hpp>
 #include <temper-core/console.hpp>
+#include <temper-core/expected.hpp>
 #include <cstdint>
 #include <functional>
 #include <memory>
@@ -31,12 +33,12 @@ static core::GlobalSlot<std::shared_ptr<core::Console::Type>> console;
 
 }  // namespace temper_globals
 
-static int32_t callIt(int32_t i, std::function<int32_t(int32_t)> const & f) {
-  return core::Int::mul(3, f(i));
+static int32_t callIt(int32_t i, std::function<core::Expected<int32_t, core::Never>(int32_t)> const & f) {
+  return core::Int::mul(3, *f(i));
 }
 
 static void enclose(int32_t i) {
-  int32_t result = simple_locals::callIt(2, [=](int32_t j) -> int32_t { return core::Int::add(i, j); });
+  int32_t result = simple_locals::callIt(2, [=](int32_t j) -> core::Expected<int32_t, core::Never> { return core::Int::add(i, j); });
   core::Console::log(temper_globals::console.value, std::to_string(result));
 }
 

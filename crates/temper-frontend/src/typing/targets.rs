@@ -206,6 +206,51 @@ impl Settle {
         }
     }
 
+    /// Whether a value is a function literal or a reference to a declared
+    /// function or method, which takes the `@fun` interface its place
+    /// wants ([`Settle::target_fun`]), or a block whose value is.
+    fn ends_in_fn_value(&mut self, node: NodeId, forced: bool) -> Result<bool, Fact> {
+        match self.lib.tree.kind(node) {
+            NodeKind::Block => match self.lib.tree.children(node).last() {
+                Some(&last) => self.ends_in_fn_value(last, forced),
+                None => Ok(false),
+            },
+            NodeKind::Fn => Ok(true),
+            _ => self.is_fn_reference(node, forced),
+        }
+    }
+
+    /// Whether a value is a function literal, or a branch of it is,
+    /// through nested `if`s and `orelse`s and blocks' values.
+    pub(super) fn branches_to_fn_literal(&self, node: NodeId) -> bool {
+        let mut leaves = Vec::new();
+        self.branch_leaves(node, &mut leaves);
+        let tree = &self.lib.tree;
+        leaves.into_iter().any(|mut leaf| {
+            while tree.kind(leaf) == NodeKind::Block {
+                let Some(&last) = tree.children(leaf).last() else {
+                    return false;
+                };
+                leaf = last;
+            }
+            tree.kind(leaf) == NodeKind::Fn
+        })
+    }
+
+    /// Whether a value is a reference to a declared function or method,
+    /// or a block whose value is: one that may take the other branch's
+    /// `@fun` interface. Not a function literal, which needs its type
+    /// from its place (RFC 667 F1 `only-fun-interfaces`).
+    fn ends_in_fn_reference(&mut self, node: NodeId, forced: bool) -> Result<bool, Fact> {
+        match self.lib.tree.kind(node) {
+            NodeKind::Block => match self.lib.tree.children(node).last() {
+                Some(&last) => self.ends_in_fn_reference(last, forced),
+                None => Ok(false),
+            },
+            _ => self.is_fn_reference(node, forced),
+        }
+    }
+
     /// The element type of a list where a `wanted` is wanted, if it's a
     /// `List` or `Listed` (maybe nullable) whose element type is known.
     pub(super) fn wanted_element(&self, wanted: TypeId) -> Option<TypeId> {
@@ -289,26 +334,42 @@ impl Settle {
             return Ok(None);
         };
         let is_last = index + 1 == children.len();
-        let other_branch = (tree.kind(parent) == NodeKind::If && matches!(index, 1 | 2))
-            .then(|| children.get(3 - index).copied())
-            .flatten();
+        // The other branch of an `if` (after its condition) or an `orelse`
+        // (its operand or fallback).
+        let (is_branch, other_branch) = match tree.kind(parent) {
+            NodeKind::If if matches!(index, 1 | 2) => (true, children.get(3 - index)),
+            NodeKind::Orelse => (true, children.get(usize::from(index == 0))),
+            _ => (false, None),
+        };
+        let other_branch = other_branch.copied();
         Ok(match tree.kind(parent) {
             NodeKind::Block if is_last => self.wanted_type(parent, forced)?,
-            // An `if`'s branches, after its condition, and an `orelse`'s.
-            // With nothing wanted, a branch that's `[]` wants the other's
-            // type, as Kotlin Temper's solver finds: `if (c) { xs } else
-            // { [] }`.
-            NodeKind::If if matches!(index, 1 | 2) => match self.wanted_type(parent, forced)? {
-                None if self.ends_in_empty_list(node) => match other_branch {
-                    Some(other) if !self.ends_in_empty_list(other) => {
-                        Some(self.expr_type(other, forced)?)
-                            .filter(|&t| self.wanted_element(t).is_some())
-                    }
-                    _ => None,
-                },
-                wanted => wanted,
-            },
-            NodeKind::Orelse => self.wanted_type(parent, forced)?,
+            // An `if`'s branches and an `orelse`'s (a `catch`'s handler
+            // too). With nothing wanted, a branch that's `[]` wants the
+            // other's type, as Kotlin Temper's solver finds: `if (c) { xs
+            // } else { [] }`, `f() orelse []`; and one that's a function's
+            // reference wants the other's `@fun` interface: `pick() orelse
+            // fallback`. A function literal there is an error, as it is
+            // wherever nothing is wanted.
+            NodeKind::If | NodeKind::Orelse if is_branch => {
+                match self.wanted_type(parent, forced)? {
+                    None if self.ends_in_empty_list(node) => match other_branch {
+                        Some(other) if !self.ends_in_empty_list(other) => {
+                            Some(self.expr_type(other, forced)?)
+                                .filter(|&t| self.wanted_element(t).is_some())
+                        }
+                        _ => None,
+                    },
+                    None if self.ends_in_fn_reference(node, forced)? => match other_branch {
+                        Some(other) if !self.ends_in_fn_value(other, forced)? => {
+                            Some(self.expr_type(other, forced)?)
+                                .filter(|&t| self.typing.types.is_fun_interface(self.non_null(t)))
+                        }
+                        _ => None,
+                    },
+                    wanted => wanted,
+                }
+            }
             NodeKind::Fn if core::fn_parts(tree, parent).2 == Some(node) => {
                 self.fn_result(parent, forced)?
             }
@@ -393,8 +454,9 @@ impl Settle {
             return Ok(None);
         };
         // A function's reference, as `id` or `show` in `ns.map(id)`, is
-        // solved with the call, as a literal is.
-        let is_literal = self.lib.tree.kind(arg) == NodeKind::Fn
+        // solved with the call, as a literal is, and so is a branch's
+        // literal, as in `xs.filter(p ?? fn (x) { true })`.
+        let is_literal = self.branches_to_fn_literal(arg)
             || (self.generic_reference(arg, forced)?).is_some_and(|r| r.given.is_empty())
             || self.is_fn_reference(arg, forced)?;
         // A list literal, as `[]` or `[new Sub()]` where a `List<Super<T>>`
@@ -576,8 +638,7 @@ impl Settle {
         }
         Ok(Some(types.intern(TypeData::Fn {
             params: Vec::new(),
-            ret: ANY_VALUE,
-            throws: false,
+            result: ANY_VALUE,
         })))
     }
 
@@ -585,9 +646,11 @@ impl Settle {
     /// declare, as Kotlin Temper types a function literal: a parameter
     /// without a type takes the wanted function type's parameter in its
     /// place, or `AnyValue` past its last, and a function without a
-    /// return type takes the wanted one's result, and whether it may
-    /// bubble. Where a type no function is wanted, its parameters and
-    /// result are `AnyValue`s ([`Settle::literal_wanted`]).
+    /// return type takes the wanted one's result, and what it may fail
+    /// with, where a generic call leaves them to the literal's body, as
+    /// the call's solution has them ([`Settle::solved_literal_fn`]).
+    /// Where a type no function is wanted, its parameters and result are
+    /// `AnyValue`s ([`Settle::literal_wanted`]).
     pub(super) fn literal_type(&mut self, f: NodeId, forced: bool) -> Result<TypeId, Fact> {
         let t = self.fn_type(f);
         // `doPure { … }`'s block, without a result type, gives its result.
@@ -600,11 +663,10 @@ impl Settle {
                 && self.scopes.resolved_builtin(callee)
                     == Some(Builtin::Function(Function::DoPure));
             if let (true, Some(body)) = (is_pure, core::fn_parts(tree, f).2) {
-                let ret = self.expr_type(body, forced)?;
+                let result = self.expr_type(body, forced)?;
                 return Ok(self.typing.types.intern(TypeData::Fn {
                     params: Vec::new(),
-                    ret,
-                    throws: false,
+                    result,
                 }));
             }
         }
@@ -613,15 +675,10 @@ impl Settle {
         };
         let types = &self.typing.types;
         let (
-            TypeData::Fn {
-                params,
-                ret,
-                throws,
-            },
+            TypeData::Fn { params, result },
             TypeData::Fn {
                 params: wanted_params,
-                ret: wanted_ret,
-                throws: wanted_throws,
+                result: wanted_result,
             },
         ) = (types.get(t).clone(), types.get(wanted).clone())
         else {
@@ -638,15 +695,22 @@ impl Settle {
                 false => param,
             })
             .collect();
-        let (ret, throws) = match out_type {
-            Some(_) => (ret, throws),
-            None => (wanted_ret, wanted_throws),
+        let result = match out_type {
+            Some(_) => result,
+            // What a generic call's solution gives where its place leaves
+            // it open, from the literal's body.
+            None if !self.typing.types.is_known(wanted_result) => {
+                match self.solved_literal_fn(f, forced)? {
+                    Some(solved) => match *self.typing.types.get(solved) {
+                        TypeData::Fn { result, .. } => result,
+                        _ => wanted_result,
+                    },
+                    None => wanted_result,
+                }
+            }
+            None => wanted_result,
         };
-        Ok(self.typing.types.intern(TypeData::Fn {
-            params,
-            ret,
-            throws,
-        }))
+        Ok(self.typing.types.intern(TypeData::Fn { params, result }))
     }
 
     /// Whether a function's parameter declares no type.
@@ -691,8 +755,8 @@ impl Settle {
             return Ok(self.declared_result(f));
         }
         let wanted = self.wanted_fn(f, forced)?;
-        Ok(wanted.and_then(|t| match self.typing.types.get(t) {
-            TypeData::Fn { ret, .. } => Some(*ret),
+        Ok(wanted.and_then(|t| match *self.typing.types.get(t) {
+            TypeData::Fn { result, .. } => Some(self.typing.types.pass(result)),
             _ => None,
         }))
     }

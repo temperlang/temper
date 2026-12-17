@@ -424,12 +424,14 @@ class BadInit {
 error `this.b`: Reading this.b before b is set
 error `b`#4: Reading this.b before b is set
 
-=== a bubbling path
+=== a failing path
+sealed interface Problem extends Error {}
+class Oops() extends Problem {}
 class Ok {
   public a: Int;
-  public constructor(x: Int): Void throws Bubble {
+  public constructor(x: Int): Void throws Oops {
     if (x < 0) {
-      bubble();
+      throw new Oops();
     }
     if (x > 9) {
       panic();
@@ -442,7 +444,7 @@ class Ok {
 }
 class Bad {
   public a: Int;
-  public constructor(x: Int): Void throws Bubble {
+  public constructor(x: Int): Void throws Oops {
     this.a = (x / 2) orelse this.text().size;
   }
   public text(): String { "" }
@@ -450,6 +452,8 @@ class Bad {
 console.log(new Ok(5).a.toString());
 --- settled
 (Block
+  (Interface ^Problem Error)
+  (Class ^Oops Problem)
   (Class
     ^Ok
     (Let ^a Int)
@@ -457,9 +461,9 @@ console.log(new Ok(5).a.toString());
       ^constructor
       (Fn
         (Let ^x Int)
-        (Call throws Void Bubble)
+        (Call throws Void Oops)
         (Block
-          (If (Call < x 0) (Block (Fail) #void) (Block))
+          (If (Call < x 0) (Block (Fail (Call new Oops)) #void) (Block))
           (If
             (Call > x 9)
             (Block (Call panic) #void)
@@ -474,7 +478,7 @@ console.log(new Ok(5).a.toString());
       ^constructor~2
       (Fn
         (Let ^x~2 Int)
-        (Call throws Void Bubble)
+        (Call throws Void Oops)
         (Block
           (Assign
             (Call . this#2 \a)

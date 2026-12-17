@@ -15,40 +15,49 @@ public static class AsyncBrokenEarlyGlobal
     {
         console = Support.Logging.LoggingConsoleFactory.CreateConsole("AsyncBrokenEarly");
         b = new TaskCompletionSource<int>();
-        IEnumerable<Tuple<object?>> fnSteps1()
+        IEnumerable<Tuple<object?>> fn()
         {
-            int v;
+            int caseIndex = 0;
+            int v = 0;
+            Task<int>? awaited = null;
+            IGeneratorResult<Tuple<object?>> convertedCoroutine(IEnumerable<Tuple<object?>> generator)
             {
-                Task<int> promise1;
-                try
+                while (true)
                 {
-                    promise1 = b.Task;
+                    int caseIndexLocal = caseIndex;
+                    caseIndex = -1;
+                    switch (caseIndexLocal)
+                    {
+                        case 0:
+                            awaited = b.Task;
+                            caseIndex = 3;
+                            global::TemperLang.Core.Async.AwakeUpon(awaited!, generator);
+                            return new ValueResult<Tuple<object?>>(Core.Empty());
+                        case 1:
+                            v = -1;
+                            caseIndex = 2;
+                            break;
+                        case 2:
+                            console.Log("got " + v.ToString(CultureInfo.InvariantCulture));
+                            return Core.Done<Tuple<object?>>();
+                        case 3:
+                            try
+                            {
+                                v = global::TemperLang.Core.Async.GetPromiseResult(awaited!);
+                            }
+                            catch (BrokenPromise)
+                            {
+                                caseIndex = 1;
+                                continue;
+                            }
+                            caseIndex = 2;
+                            break;
+                        default:
+                            return Core.Done<Tuple<object?>>();
+                    }
                 }
-                catch
-                {
-                    goto CATCH1;
-                }
-                yield return global::TemperLang.Core.Async.AwakeUpon(promise1);
-                try
-                {
-                    v = promise1.Result;
-                }
-                catch
-                {
-                    goto CATCH1;
-                }
-                goto OK1;
-                CATCH1: ;
-                {
-                    v = -1;
-                }
-                OK1: ;
             }
-            console.Log("got " + v.ToString(CultureInfo.InvariantCulture));
-        }
-        IGenerator<Tuple<object?>> fn()
-        {
-            return Core.AdaptGenerator<Tuple<object?>>(fnSteps1);
+            return Core.AdaptGeneratorFn<Tuple<object?>>((Func<IEnumerable<Tuple<object?>>, IGeneratorResult<Tuple<object?>>>)convertedCoroutine);
         }
         global::TemperLang.Core.Async.LaunchGeneratorAsync((Func<IEnumerable<Tuple<object?>>>)fn);
         global::TemperLang.Core.Async.BreakPromise(b);

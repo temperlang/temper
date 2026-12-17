@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import temper.core.Nullable;
 
 import static java.util.Collections.unmodifiableMap;
 
@@ -90,12 +91,12 @@ class Core {
         }
     }
 
-    static Match regexCompiledFind(Regex regex, Object compiled, String text, int begin, RegexRefs refs) {
+    static @Nullable Match regexCompiledFind(Regex regex, Object compiled, String text, int begin, RegexRefs refs) {
         InternalPattern internal = ((InternalPattern) compiled);
         Matcher matcher = internal.pattern.matcher(text);
         matcher.region(begin, text.length());
         if (!matcher.find()) {
-            throw new RuntimeException();
+            return null;
         }
         return new ConvertGroups(internal, text).convertGroups(matcher);
     }
@@ -111,15 +112,9 @@ class Core {
         while (matcher.find()) {
             sb.append(sourceText, prior, matcher.start());
             prior = matcher.end();
-            Match match = converter.convertGroups(matcher);
-            String replacement = null;
-            try {
-                replacement = replacer.apply(match);
-            } catch (RuntimeException ignored) {
-            }
-            if (replacement != null) {
-                sb.append(replacement);
-            }
+            // What the replacer throws passes, as from any
+            // callback.
+            sb.append(replacer.apply(converter.convertGroups(matcher)));
         }
         sb.append(sourceText, prior, sourceText.length());
         return sb.toString();

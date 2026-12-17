@@ -1,0 +1,208 @@
+tmpl 1 model 1 library `error-generators` 0.0.0
+
+uses `temper-core` 0.0.0-alpha.0.0 {
+  interface Error {
+    connected get message(): String;
+    connected get cause(): Error?;
+  }
+  fun interface Supplier<T, E extends Error> {
+    method apply(): T throws E;
+  }
+  interface Generator<YIELD> {
+    connected method next(): GeneratorResult<YIELD> throws BrokenGenerator;
+  }
+  interface SafeGenerator<YIELD~2> extends Generator<YIELD~2> {
+    connected method nextSafe(): GeneratorResult<YIELD~2>;
+  }
+  interface GeneratorResult<YIELD~3> {}
+  class PromiseBuilder<R> {
+    connected constructor constructor(): PromiseBuilder<R>;
+    connected get promise(): Promise<R>;
+    connected method complete(completion: R): Void;
+  }
+  class Int32 {
+    connected method toString(radix?: Int32): String;
+  }
+  class ListBuilder<T~2> extends Listed<T~2> {
+    connected constructor constructor~2(): ListBuilder<T~2>;
+    connected get length(): Int32;
+    connected method add(newValue: T~2, at?: Int32): Void;
+  }
+  interface Listed<T~3> {}
+  class BrokenGenerator extends CoreError {
+    connected constructor constructor~3(): BrokenGenerator;
+  }
+  interface CoreError extends Error {}
+  connected fn listedJoin<T~4, E~2 extends Error>(listed: Listed<T~4>, separator: String, stringify: Mapper<T~4, String, E~2>): String throws E~2;
+  fun interface Mapper<T~5, R~2, E~3 extends Error> {
+    method apply~2(item: T~5): R~2 throws E~3;
+  }
+  class ValueResult<YIELD~4> extends GeneratorResult<YIELD~4> {
+    let value: YIELD~4;
+    connected constructor constructor~4(value: YIELD~4): ValueResult<YIELD~4>;
+  }
+  connected fn doneResult<YIELD~5>(): DoneResult<YIELD~5>;
+  class DoneResult<YIELD~6> extends GeneratorResult<YIELD~6> {}
+  connected fn empty(): Empty;
+  class Empty {}
+  connected fn safeAdaptGeneratorFn<YIELD~7>(step: fn (SafeGenerator<YIELD~7>): GeneratorResult<YIELD~7>): SafeGenerator<YIELD~7>;
+  connected fn awakeUpon<T~6>(promise: Promise<T~6>, generator: SafeGenerator<Empty>): Void;
+  class Promise<R~3> {}
+  connected fn getPromiseResultSync<T~7>(promise: Promise<T~7>): T~7 throws BrokenPromise;
+  class BrokenPromise extends CoreError {}
+  connected fn adaptGeneratorFn<YIELD~8>(step: fn (Generator<YIELD~8>): GeneratorResult<YIELD~8> throws BrokenGenerator): Generator<YIELD~8>;
+  interface Console {
+    connected method log(message: String): Void;
+  }
+  connected fn async(generatorFactory: fn (): SafeGenerator<Empty>): Void;
+  connected fn getConsole(name?: String): Console;
+}
+
+module `error-generators` {
+  let ~console: Console;
+
+  interface ErrorGeneratorsError extends Error {}
+
+  class TooBig extends ErrorGeneratorsError {
+    let n: Int32;
+    constructor constructor~5(n~2: Int32): TooBig {
+      this.n = n~2;
+    }
+    get message~2(): String {
+      return %String.cat(%String.cat("too big (n: ", this.n.toString(omitted)), ")");
+    }
+  }
+
+  fn generated<T~8>(make: Supplier<Generator<T~8>, Never<Error>>): Generator<T~8> {
+    return make();
+  }
+
+  fn safely<T~9>(make~2: Supplier<SafeGenerator<T~9>, Never<Error>>): SafeGenerator<T~9> {
+    return make~2();
+  }
+
+  fn why(e: Error): String {
+    let mine: String = (if (is(e, TooBig)) %String.cat("too big ", ((downcast(e)): TooBig).n.toString(omitted)) else e.message()): String;
+    let cause~2: Error? = e.cause();
+    if (isNull(cause~2)) {
+      return mine;
+    } else {
+      return %String.cat(%String.cat(mine, ": "), why((nonNull(cause~2)): Error));
+    }
+  }
+
+  fn take(g: Generator<Int32>, n~3: Int32): String {
+    let taken: ListBuilder<String> = new constructor~2<String>();
+    ~loop: while (%Int32.lt(taken.length(), n~3)) {
+      var r: GeneratorResult<Int32>;
+      var ~failed: Boolean = false;
+      var ~caught: BrokenGenerator? = (null): BrokenGenerator?;
+      var ~held: GeneratorResult<Int32>? = (null): GeneratorResult<Int32>?;
+      (catch((value { ~held = (asNullable(g.next()^)): GeneratorResult<Int32>?; void }): Void, ~failure: BrokenGenerator, (value { ~caught = (asNullable(~failure)): BrokenGenerator?; ~failed = true; void }): Void)): Void;
+      if (~failed) {
+        let e~2: BrokenGenerator = (nonNull(~caught)): BrokenGenerator;
+        return %String.cat(%String.cat(listedJoin<String, Never<Error>>((upcast(taken)): Listed<String>, " ", (fn ~fn(s: String): String {
+          return s;
+        }): Mapper<String, String, Never<Error>>), " "), why((upcast(e~2)): Error));
+      } else {
+        r = (nonNull(~held)): GeneratorResult<Int32>;
+      }
+      if (is(r, ValueResult<Int32>)) {
+        taken.add(((downcast(r)): ValueResult<Int32>).value.toString(omitted), omitted);
+      } else {
+        taken.add("done", omitted);
+        break ~loop;
+      }
+    }
+    return listedJoin<String, Never<Error>>((upcast(taken)): Listed<String>, " ", (fn ~fn~2(s~2: String): String {
+      return s~2;
+    }): Mapper<String, String, Never<Error>>);
+  }
+
+  fn upTo(limit: Int32): Generator<Int32> {
+    return generated<Int32>((fn generator ~fn~3(): Generator<Int32> [limit] {
+      (catch((value { { var i: Int32 = 1; ~loop~2: while (true) { if (%Int32.gt(i, limit)) { (throw(new constructor~5(i))^): Void; } yield i; i = %Int32.add(i, 1); } } void }): Void, ~caught~2: TooBig, (throw(new constructor~3(), ~caught~2)^): Void)): Void;
+    }): Supplier<Generator<Int32>, Never<Error>>);
+  }
+
+  let one: Generator<Int32>;
+
+  fn checked(n~4: Int32, limit~2: Int32): Int32 throws TooBig {
+    if (%Int32.gt(n~4, limit~2)) {
+      (throw(new constructor~5(n~4))^): Void;
+    }
+    return n~4;
+  }
+
+  fn squares(limit~3: Int32): Generator<Int32> {
+    return generated<Int32>((fn generator ~fn~4(): Generator<Int32> [limit~3] {
+      (catch((value { { yield (orelse(checked(50, limit~3)^, 0)): Int32; var i~2: Int32 = 1; ~loop~3: while (true) { yield checked(%Int32.mul(i~2, i~2), limit~3)^; i~2 = %Int32.add(i~2, 1); } } void }): Void, ~caught~3: TooBig, (throw(new constructor~3(), ~caught~3)^): Void)): Void;
+    }): Supplier<Generator<Int32>, Never<Error>>);
+  }
+
+  fn count(n~5: Int32): SafeGenerator<Int32> {
+    return safely<Int32>((fn generator ~fn~5(): SafeGenerator<Int32> [n~5] {
+      {
+        var i~3: Int32 = 1;
+        ~loop~4: while (%Int32.le(i~3, n~5)) {
+          yield i~3;
+          i~3 = %Int32.add(i~3, 1);
+        }
+      }
+    }): Supplier<SafeGenerator<Int32>, Never<Error>>);
+  }
+
+  fn shown(r~2: GeneratorResult<Int32>): String {
+    if (is(r~2, ValueResult<Int32>)) {
+      return ((downcast(r~2)): ValueResult<Int32>).value.toString(omitted);
+    } else {
+      return "done";
+    }
+  }
+
+  fn firstTwo(g~2: SafeGenerator<Int32>): String {
+    let a: String = shown(g~2.nextSafe());
+    let b: String = (orelse(shown(((upcast(g~2)): Generator<Int32>).next()^), "failed")): String;
+    return %String.cat(%String.cat(a, " "), b);
+  }
+
+  fn doubled(inner: Generator<Int32>): Generator<Int32> {
+    return generated<Int32>((fn generator ~fn~6(): Generator<Int32> [inner] {
+      (catch((value { { ~loop~5: while (true) { let r~3: GeneratorResult<Int32> = inner.next()^; if (is(r~3, ValueResult<Int32>)) { yield %Int32.mul(((downcast(r~3)): ValueResult<Int32>).value, 2); } else { break ~loop~5; } } } void }): Void, ~caught~4: BrokenGenerator, (throw(new constructor~3(), ~caught~4)^): Void)): Void;
+    }): Supplier<Generator<Int32>, Never<Error>>);
+  }
+
+  class Late extends ErrorGeneratorsError {
+    constructor constructor~6(): Late {}
+    get message~3(): String {
+      return "late";
+    }
+  }
+
+  fn tooBig(n~6: Int32): Int32 throws TooBig {
+    (throw(new constructor~5(n~6))^): Void;
+  }
+
+  let ready: PromiseBuilder<Int32>;
+
+  init {
+    init ~console = getConsole(omitted);
+    ~console.log(take(upTo(3), 9));
+    init one = upTo(1);
+    ~console.log(take(one, 9));
+    ~console.log(take(one, 9));
+    ~console.log(take(squares(10), 9));
+    ~console.log(take((upcast(count(2))): Generator<Int32>, 9));
+    ~console.log(take(generated<Int32>((fn generator ~fn~7(): Generator<Int32> {
+      yield 5;
+    }): Supplier<Generator<Int32>, Never<Error>>), 9));
+    ~console.log(firstTwo(count(1)));
+    ~console.log(take(doubled(upTo(2)), 9));
+    ~console.log(take(doubled((upcast(count(2))): Generator<Int32>), 9));
+    init ready = new constructor<Int32>();
+    async((fn generator ~fn~8(): SafeGenerator<Empty> {
+      (catch((value { (catch(tooBig(16)^, e~3: TooBig, (value { (orelse((await(ready.promise())^): Int32, void)): Void; (throw(new constructor~6(), e~3)^): Void }): Void)): Void; void }): Void, e~4: Late, ~console.log(%String.cat("awaited: ", why((upcast(e~4)): Error))))): Void;
+    }): fn (): SafeGenerator<Empty>);
+    ready.complete(1);
+  }
+}

@@ -61,7 +61,7 @@ console.log("after");
   #void)
 error `missing`: missing has not been declared
 log before
-Failed: missing has not been declared
+Panicked: missing has not been declared
 
 === a name not in NFKC is an error at the name, naming the code point where NFKC stops
 let µs = 1;
@@ -73,7 +73,7 @@ console.log(µs.toString());
   #void)
 error `µs`#1: `µs` isn't in NFKC form from U+00B5 on
 error `µs`#2: `µs` isn't in NFKC form from U+00B5 on
-Failed: `µs` isn't in NFKC form from U+00B5 on
+Panicked: `µs` isn't in NFKC form from U+00B5 on
 
 === std's collections, and core's old names for them, say the import to add
 let q: Deque<Int> = new Deque<Int>();
@@ -93,7 +93,7 @@ error `DenseBitVector`: DenseBitVector has not been declared; it's std's BitVect
 error `Queue`: Queue has not been declared; it's in std: add `let { Queue } = import("std/collections");`
 error `BitVector`#1: BitVector has not been declared; it's in std: add `let { BitVector } = import("std/collections");`
 error `BitVector`#2: BitVector has not been declared; it's in std: add `let { BitVector } = import("std/collections");`
-Failed: Deque has not been declared; it's std's Queue now: add `let { Queue } = import("std/collections");`
+Panicked: Deque has not been declared; it's std's Queue now: add `let { Queue } = import("std/collections");`
 
 === a class of one's own may be named Deque, which no builtin shadows
 class Deque { public n: Int = 1; }
@@ -109,7 +109,7 @@ console.log("${new Deque().n} ${BitVector}");
   #void)
 log 1 bits
 
-=== an error caught by orelse
+=== an error panics where it runs, which orelse doesn't catch
 do { console.log(missing) } orelse console.log("caught");
 --- settled
 (Block
@@ -118,7 +118,7 @@ do { console.log(missing) } orelse console.log("caught");
     (Call (Call . console \log) "caught"))
   #void)
 error `missing`: missing has not been declared
-log caught
+Panicked: missing has not been declared
 
 === a local named like a macro shadows it for later statements
 let f(if: Int): Int { if + 1 }

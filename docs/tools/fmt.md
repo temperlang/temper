@@ -51,7 +51,7 @@ decides whether `<` may be an angle bracket.
 
 | Spacing | Operators |
 |---|---|
-| One space around, after, or inside | `=>`, `->`, `given`, `return`, `throw`, `yield`, `of`, `case`, `=`, `+=`, `-=`, `*=`, `/=`, `%=`, `&=`, `^=`, `\|=`, `&&=`, `\|\|=`, `<<=`, `>>=`, `>>>=`, `orelse`, `extends`, `implements`, `forbids`, `supports`, `throws`, `??`, `\|\|`, `&&`, `==`, `!=`, `===`, `!==`, `=~`, `!~`, `<`, `<=`, `>`, `>=`, `in`, `instanceof`, `is`, `as`, `\|`, `^`, `&` (infix), `<<`, `>>`, `>>>`, `+` (infix), `-` (infix), `*` (infix), `/`, `%`, `~` (infix), `**`, `await`, `{ }`, `\{ }`, `new` |
+| One space around, after, or inside | `=>`, `->`, `given`, `return`, `throw`, `yield`, `of`, `case`, `=`, `+=`, `-=`, `*=`, `/=`, `%=`, `&=`, `^=`, `\|=`, `&&=`, `\|\|=`, `<<=`, `>>=`, `>>>=`, `orelse`, `catch`, `extends`, `implements`, `forbids`, `supports`, `throws`, `??`, `\|\|`, `&&`, `==`, `!=`, `===`, `!==`, `=~`, `!~`, `<`, `<=`, `>`, `>=`, `in`, `instanceof`, `is`, `as`, `\|`, `^`, `&` (infix), `<<`, `>>`, `>>>`, `+` (infix), `-` (infix), `*` (infix), `/`, `%`, `~` (infix), `**`, `await`, `try`, `{ }`, `\{ }`, `new` |
 | None around, after, or inside | `@`, `< >`, `::`, `++`, `--`, `+` (prefix), `-` (prefix), `!`, `~` (prefix), `&` (prefix), `*` (prefix), `...`, `?`, `.`, `?.`, `..`, `( )`, `[ ]`, `\`, `\( )`, `${ }` |
 | None before, one after | `;`, `,`, `:` (label), `:` (type) |
 | As written (a run of spaces and tabs becomes one) | `;;;`, `:` (marker) |
@@ -114,8 +114,8 @@ header's body indents from the header's first line.
 
 ```diff
  let parse(text: String): Int
--throws Bubble {
-+    throws Bubble {
+-throws ParseError {
++    throws ParseError {
    0
  }
  if (ready &&
@@ -130,7 +130,7 @@ A header in brackets indents the same, and a line break right after
 
 ```temper inert
 run(fn (x: Int): Int
-    throws Bubble {
+    throws ParseError {
   x
 });
 if (

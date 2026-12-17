@@ -1,0 +1,67 @@
+# std's `regex` with std loaded: input, then diagnostics and what
+# running it logs.
+=== find gives the first match, or null where there's none
+let word = /(?first=[a-z]+)-(?second=[a-z]+)/;
+let m = word.find("a well-known fact");
+if (m != null) { console.log("${m.full.value} ${m.groups["second"].value}"); }
+console.log(word.find("nothing here")?.full?.value ?? "none");
+console.log(word.data.find("ab-cd ef-gh")?.full?.value ?? "none");
+--- settled
+log well-known known
+log none
+log ab-cd
+
+=== find's match isn't there without a null check
+let word = /[a-z]+/;
+console.log(word.find("abc").full.value);
+--- settled
+error `word.find("abc").full`: No member full in Match?
+Panicked: No member full in Match?
+
+=== replace passes on what its callback throws, and can't fail where its callback can't
+// RFC 164: `Regex.replace` is generic over its callback's error type,
+// as core's `map` is: the first error passes out, with no result.
+sealed interface AppError extends Error {}
+class Missing(public key: String) extends AppError {}
+let find(key: String): Int throws Missing {
+  if (key == "one") { return 1; }
+  if (key == "two") { return 2; }
+  throw new Missing(key);
+}
+let keyed(text: String): String throws Missing {
+  try /[a-z]+/.replace(text) { m =>
+    console.log("seen ${m.full.value}");
+    try find(m.full.value).toString()
+  }
+}
+let all = keyed("one+two") orelse "?";
+let none = keyed("one+six+ten") catch (e) { "missing ${e.key}" };
+let plain = /o/.replace("two") { m => "0" };
+console.log("${all} ${none} ${plain}");
+--- settled
+log seen one
+log seen two
+log seen one
+log seen six
+log 1+2 missing six tw0
+
+=== a replace whose callback may fail needs handling
+sealed interface AppError extends Error {}
+class Missing(public key: String) extends AppError {}
+let find(key: String): Int throws Missing { throw new Missing(key); }
+let keyed(text: String): String { /[a-z]+/.replace(text) { m => try find(m.full.value).toString() } }
+--- settled
+error `/[a-z]+/.replace(text) {…toString() }`: This call may fail with Missing, but this function can't; handle it with orelse or catch, or declare `throws Missing`
+
+=== a regex node's replace takes only a callback that can't fail
+// `RegexNode.replace` is an interface's method, which can't be generic
+// (Rust's traits), so its callback can't fail; `compiled()` gives a
+// `Regex`, whose `replace` takes one that may.
+sealed interface AppError extends Error {}
+class Missing(public key: String) extends AppError {}
+let find(key: String): Int throws Missing { throw new Missing(key); }
+let keyed(text: String): String throws Missing {
+  /[a-z]+/.data.replace(text) { m => find(m.full.value).toString() }
+}
+--- settled
+error `find(m.full.value)`: This call may fail with Missing, but this function can't; handle it with orelse or catch, or declare `throws Missing`

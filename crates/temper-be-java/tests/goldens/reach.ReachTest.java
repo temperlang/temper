@@ -1,5 +1,6 @@
 package reach;
 
+import temper.core.Core;
 import temper.std.testing.Test;
 
 public final class ReachTest {
@@ -23,6 +24,7 @@ public final class ReachTest {
     @org.junit.jupiter.api.Test
     public void testParts() {
         Test test = new Test();
+        Throwable failure = null;
         try {
             TestShape shape = new TestSquare(forTests(2));
             addArea(shape);
@@ -49,8 +51,11 @@ public final class ReachTest {
                 int expected = 1;
                 test.assert_(actual == expected, () -> "expected shownCount == (" + expected + ") not (" + actual + ")");
             }
+        } catch (Throwable e) {
+            failure = e;
+            throw e;
         } finally {
-            test.softFailToHard();
+            Core.endTest(failure, test::softFailToHard);
         }
     }
 }

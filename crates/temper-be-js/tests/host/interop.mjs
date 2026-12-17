@@ -4,7 +4,7 @@
 // generated code. JS can't block, so there's no blocking check.
 
 // Its top-level code logs, and starts its `async` blocks.
-import { collatz, fibonacci, guarded, later, passing, ticks } from "./async-turns/index.js";
+import { Odd, collatz, fibonacci, guarded, halve, later, passing, ticks } from "./async-turns/index.js";
 
 // `await` takes a generated promise; the module's blocks have run by then.
 /** @type {number} */
@@ -25,10 +25,11 @@ console.log(`for…of ${seen.join(",")}`);
 // A core role name is a plain function type, which an arrow fits.
 console.log(`passing ${passing([1, 2, 3], (i) => i > 1).join(",")}`);
 
-// An `orelse` around a callback that may bubble also catches what the
-// host's function throws, as its own failure (RFC 667's F10
-// `host-function-types`).
-const failed = guarded(() => { throw new Error("host"); }, 2);
+// An `orelse` around a callback that may fail catches what the host's
+// function throws where it's the error the callback's interface declares
+// (`Odd`, from `halve`), as its own failure (RFC 667's F10
+// `host-function-types`); a host's own exception would pass it.
+const failed = guarded(() => halve(3), 2);
 console.log(`guarded ${guarded((n) => n * 3, 2)} ${failed}`);
 
 // A generator stepped again after a failed step is done.
@@ -56,3 +57,10 @@ for (const n of fibonacci()) {
 }
 console.log(`fibonacci ${fib.join(",")}`);
 console.log(`collatz ${[...collatz(7)].join(",")}`);
+
+// A declared error is an `Error` of its own class.
+try {
+  console.log(`halve returned ${halve(3)}`);
+} catch (e) {
+  console.log(e instanceof Odd ? `halve ${halve(8)} caught` : "halve threw");
+}

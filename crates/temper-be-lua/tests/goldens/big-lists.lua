@@ -47,9 +47,9 @@ do
 end
 ---@type string
 local text
-if not temper.pcall(function()
+if not temper.catch(function()
   text = temper.string_fromcodepoints(temper.listbuilder_tolist(codes))
-end) then
+end, temper.InvalidCodePoint) then
   text = ""
 end
 local four = temper.string_next(text, temper.string_next(text, temper.string_next(text, temper.string_next(text, 1))))

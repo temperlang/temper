@@ -6,11 +6,7 @@ import { divIntInt, type } from "@temperlang/core";
  * @returns {number}
  */
 export function share(n, d) {
-  try {
-    return divIntInt(n, d);
-  } catch {
-    return 0;
-  }
+  return divIntInt(n, d);
 }
 
 /**

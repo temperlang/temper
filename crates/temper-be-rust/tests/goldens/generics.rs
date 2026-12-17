@@ -1,3 +1,4 @@
+use std::convert::Infallible;
 use std::sync::{Arc, OnceLock, RwLock};
 use temper_core::ToArcString;
 
@@ -68,12 +69,12 @@ pub(crate) fn init() -> temper_core::Result<()> {
                     .clone()
                     .unwrap_or_else(|| Arc::new("-".to_string()))
             });
-            let one = scaled(2, Arc::new(move |y: i32| y.wrapping_add(1)), None);
-            let two = scaled(2, Arc::new(move |y: i32| y.wrapping_mul(2)), Some(10));
+            let one = scaled(2, Arc::new(move |y: i32| Ok(y.wrapping_add(1))), None);
+            let two = scaled(2, Arc::new(move |y: i32| Ok(y.wrapping_mul(2))), Some(10));
             let three = joined(
                 3,
                 Arc::new("s".to_string()),
-                Arc::new(move |a: i32, b: Arc<String>| Arc::new(format!("{a}{b}"))),
+                Arc::new(move |a: i32, b: Arc<String>| Ok(Arc::new(format!("{a}{b}")))),
             );
             let four = r#box.applied(Arc::new(move |s: Arc<String>| Arc::new(format!("{s}!"))));
             println!("{one} {two} {three} {four}");
@@ -138,14 +139,27 @@ pub(crate) fn init() -> temper_core::Result<()> {
             );
             println!("{}", {
                 let subject6 = {
-                    let subject7 = temper_core::MapBuilder::remove(&mb, Arc::new("q".to_string()))
-                        .unwrap_or(Some(0));
+                    let subject7 = temper_core::MapBuilder::remove(&mb, Arc::new("q".to_string()))?;
                     subject7.map(|subject7| Arc::new(subject7.to_string()))
                 };
                 subject6
                     .clone()
                     .unwrap_or_else(|| Arc::new("null".to_string()))
             });
+            println!(
+                "{} {}",
+                {
+                    let subject8 =
+                        temper_core::MappedTrait::get_or(&mb, Arc::new("z".to_string()), None);
+                    subject8.unwrap_or(-3)
+                },
+                {
+                    let subject9 = temper_core::ListedTrait::get_or_null(&built, 7);
+                    subject9
+                        .clone()
+                        .unwrap_or_else(|| Arc::new("none".to_string()))
+                }
+            );
             println!(
                 "{}",
                 temper_core::ListedTrait::len(&*temper_core::MappedTrait::keys(&mb))
@@ -233,7 +247,11 @@ impl<T: Clone + Send + Sync + 'static> Box<T> {
         &self,
         f: Arc<dyn Fn(T) -> TOut + Send + Sync>,
     ) -> TOut {
-        f(self.0.value.clone())
+        let f: Arc<dyn Fn(T) -> Result<TOut, Infallible> + Send + Sync> = {
+            let f = f.clone();
+            Arc::new(move |a0: T| Ok(f(a0)))
+        };
+        temper_core::into_ok(f(self.0.value.clone()))
     }
 
     pub fn value(&self) -> T {
@@ -421,19 +439,19 @@ pub(crate) fn opt<T: Clone + Send + Sync + 'static>(x: Option<T>) -> Option<T> {
 
 pub(crate) fn scaled<T: Clone + Send + Sync + 'static>(
     x: T,
-    f: Arc<dyn Fn(T) -> i32 + Send + Sync>,
+    f: Arc<dyn Fn(T) -> Result<i32, Infallible> + Send + Sync>,
     scale: Option<i32>,
 ) -> i32 {
     let scale = scale.unwrap_or(1);
-    f(x.clone()).wrapping_mul(scale)
+    temper_core::into_ok(f(x.clone())).wrapping_mul(scale)
 }
 
 pub(crate) fn joined<A: Clone + Send + Sync + 'static, B: Clone + Send + Sync + 'static>(
     a: A,
     b: B,
-    f: Arc<dyn Fn(A, B) -> Arc<String> + Send + Sync>,
+    f: Arc<dyn Fn(A, B) -> Result<Arc<String>, Infallible> + Send + Sync>,
 ) -> Arc<String> {
-    f(a.clone(), b.clone())
+    temper_core::into_ok(f(a.clone(), b.clone()))
 }
 
 pub(crate) fn none_in(length: i32) -> bool {
@@ -590,14 +608,16 @@ pub(crate) fn tally() -> temper_core::MapBuilder<Arc<String>, i32> {
     crate::support::initialized(|| TALLY.get()).clone()
 }
 
-pub(crate) fn bump(key: impl ToArcString) -> temper_core::Result<i32> {
+pub(crate) fn bump(key: impl ToArcString) -> Result<i32, temper_core::MissingKey> {
     let key = key.to_arc_string();
     {
-        temper_core::MapBuilder::set(
-            &tally(),
-            key.clone(),
-            temper_core::MappedTrait::get(&tally(), key.clone())?.wrapping_sub(1),
-        );
+        {
+            temper_core::MapBuilder::set(
+                &tally(),
+                key.clone(),
+                temper_core::MappedTrait::get(&tally(), key.clone())?.wrapping_sub(1),
+            );
+        }
     }
     let before = {
         let t = temper_core::MappedTrait::get(&tally(), key.clone())?;

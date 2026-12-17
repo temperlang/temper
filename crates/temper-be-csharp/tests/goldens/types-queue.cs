@@ -42,7 +42,7 @@ public static class QueueGlobal
             {
                 numbers.Enqueue(i);
                 numbers.Enqueue(null);
-                if (Core.ModSafe(i, 3) == 0)
+                if (Core.Mod(i, 3) == 0)
                 {
                     int int32 = sum;
                     int? subject = Core.QueueRemoveFirst(numbers);

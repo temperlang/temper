@@ -1,9 +1,8 @@
 from temper_core import (
+    InvalidCodePoint as _InvalidCodePoint,
     LoggingConsole as _LoggingConsole,
     int_add as _int_add,
     list_get as _list_get,
-    require_no_string_index as _require_no_string_index,
-    require_string_index as _require_string_index,
     string_builder_end as _string_builder_end,
     string_from_code_point as _string_from_code_point,
     string_get as _string_get,
@@ -28,12 +27,12 @@ def _compare_positions(s: str, a: int, b: int, /) -> None:
     t_0: str
     try:
         t_0 = _string_from_code_point(a)
-    except Exception:
+    except _InvalidCodePoint:
         t_0 = '?'
     t_1: str
     try:
         t_1 = _string_from_code_point(b)
-    except Exception:
+    except _InvalidCodePoint:
         t_1 = '?'
     _console.log(f'\'{t_0}\' is {rel_pos} \'{t_1}\' in "{s}".')
 
@@ -54,20 +53,12 @@ def _has2(s: str, c: int, /) -> bool:
 
 def _has3(s: str, c: int, /) -> bool:
     i = _index_of_char(s, c)
-    try:
-        _require_string_index(i)
-        return True
-    except Exception:
-        return False
+    return i >= 0
 
 
 def _has4(s: str, c: int, /) -> bool:
     i = _index_of_char(s, c)
-    try:
-        _require_no_string_index(i)
-        return False
-    except Exception:
-        return True
+    return not i < 0
 
 
 _console: _LoggingConsole = _LoggingConsole(__name__)
@@ -87,7 +78,7 @@ while _i < _length:
     _t_0: str
     try:
         _t_0 = _string_from_code_point(_c)
-    except Exception:
+    except _InvalidCodePoint:
         _t_0 = '?'
     _console.log(f"'{_t_0}' in \"{_s}\": {'y' if _has0(_s, _c) else 'n'}, {'y' if _has1(_s, _c) else 'n'}, {'y' if _has2(_s, _c) else 'n'}, {'y' if _has3(_s, _c) else 'n'}, {'y' if _has4(_s, _c) else 'n'}")
 _string_builder = ['']

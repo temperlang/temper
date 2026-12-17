@@ -11,17 +11,18 @@ Implementation of many of the connected methods in temper.
 
 import sys
 import logging
-from abc import abstractmethod
+from abc import ABCMeta, abstractmethod
 from array import array
 from collections import deque
 from contextlib import contextmanager
-from concurrent.futures import Future, ThreadPoolExecutor
+from concurrent.futures import Future, InvalidStateError, ThreadPoolExecutor
 from functools import cmp_to_key, reduce
+from importlib import import_module
 from itertools import islice
 from logging import getLogger, INFO
-from math import copysign, inf, isinf, isnan, nan
+from math import copysign, fmod, inf, isclose, isinf, isnan, nan
 import threading
-from traceback import print_exception
+from traceback import format_exception_only, print_exception
 from typing import (
     TYPE_CHECKING,
     Any,
@@ -145,13 +146,136 @@ def string_builder_end(string_builder: list[str]) -> int:
     return len(compacted)
 
 
-def make_bubble_exception() -> Exception:
-    return RuntimeError()
+class CoreError(Exception, metaclass=ABCMeta):
+    """
+    The root of core's own declared errors, `MissingKey`, `ParseError`,
+    `InvalidCodePoint`, `BrokenPromise`, and `BrokenGenerator`, as each
+    library's roots are its errors': an `Exception`, whose `str(e)` is its
+    `message`. Core's `Error`, any error, is Python's `Exception`.
+    """
+
+    __slots__ = ()
+
+    @property
+    @abstractmethod
+    def message(self, /) -> str:
+        """What went wrong, for people."""
+        ...
+
+    def __str__(self, /) -> str:
+        return self.message
 
 
-def bubble() -> Any:
-    """Raises an exception for Temper bubbling."""
-    raise make_bubble_exception()
+class MissingKey(CoreError, KeyError):
+    """
+    What a map's `get` raises for a key it doesn't have, a `KeyError`
+    too, as Python's own lookups raise. It has no fields, and its message
+    doesn't repeat the key, which may be large or secret.
+    """
+
+    __slots__ = ()
+
+    @property
+    def message(self, /) -> str:
+        return "missing key"
+
+
+class ParseError(CoreError, ValueError):
+    """
+    What a conversion raises for a value it can't convert, a `ValueError`
+    too, as `int()` raises. Its message says what was wanted, as
+    `invalid Int32`, without repeating the input.
+    """
+
+    __slots__ = ()
+
+    def __init__(self, message: str, /) -> None:
+        super().__init__(message)
+
+    @property
+    def message(self, /) -> str:
+        return str(self.args[0])
+
+
+class InvalidCodePoint(CoreError, ValueError):
+    """
+    What making a string from a code point raises for one that isn't a
+    Unicode scalar value, a `ValueError` too, as `chr` raises.
+    """
+
+    __slots__ = ()
+
+    @property
+    def message(self, /) -> str:
+        return "invalid code point"
+
+
+class BrokenPromise(CoreError):
+    """
+    What awaiting a broken promise raises. It has no fields: a broken
+    promise doesn't say why, though what broke it, if anything, is its
+    `__cause__`.
+    """
+
+    __slots__ = ()
+
+    @property
+    def message(self, /) -> str:
+        return "broken promise"
+
+
+class BrokenGenerator(CoreError):
+    """
+    What a generator's `next()` raises when its body raises one of the
+    errors it declares, which is its `__cause__`; the generator is done
+    after. The body wraps them itself, so a host's exception passes.
+    """
+
+    __slots__ = ()
+
+    @property
+    def message(self, /) -> str:
+        return "broken generator"
+
+
+def error_cause(error: BaseException, /) -> Exception | None:
+    """
+    An error's cause, as Temper's `Error.cause` gives it: its
+    `__cause__`, a host's exception's too, where that's an `Exception`.
+    """
+    cause = error.__cause__
+    return cause if isinstance(cause, Exception) else None
+
+
+def panic(message: str = "panic") -> NoReturn:
+    """
+    Raises a Temper panic: a `BaseException`, which no `orelse` and no
+    `except Exception` catches, as generated code raises for `panic()`.
+    """
+    raise BaseException(message)
+
+
+def block_panics(block: Callable[[], None]) -> bool:
+    """
+    Runs `block`, giving whether it panicked, for std's
+    `Test.assertPanics`: whether it raised anything but a test framework's
+    failure (an `AssertionError`, as unittest's are). The block can't
+    raise an error, so that's `panic`'s plain `BaseException`, or a host's
+    exception, which counts as one. Other `BaseException`s, which aren't
+    `Exception`s, such as `KeyboardInterrupt`, `SystemExit`, and pytest's
+    outcomes, aren't failures but exits, and pass through too.
+    """
+    try:
+        block()
+    except Exception as e:
+        if isinstance(e, AssertionError):
+            raise
+        return True
+    except BaseException as e:
+        if type(e) is BaseException:
+            return True
+        raise
+    return False
 
 
 def float_cmp(left: float, right: float) -> int:
@@ -195,6 +319,8 @@ def arith_int_mod(dividend: int, divisor: int) -> int:
     arith_int_mod(5, -3) == 2
     arith_int_mod(-5, 3) == -2
     """
+    if divisor == 0:
+        panic("division by zero")
     q = dividend // divisor
     if (dividend ^ divisor) < 0 and q * divisor != dividend:
         q += 1
@@ -266,27 +392,27 @@ def isinstance_char(val: T) -> bool:
 
 
 def cast_none(val: Union[T, None]) -> T:
-    "Checks that value is not None."
+    "Checks that value is not None, else panicking."
     if val is None:
-        raise TypeError()
+        panic("failed cast")
     return val
 
 
 _cbtT = TypeVar("_cbtT")
 
 
-def cast_by_type(val: Union[_cbtT, Any], py_type: Type[_cbtT]) -> _cbtT:
-    "Cast to a python type by an isinstance check."
+def cast_by_type(val: object, py_type: Type[_cbtT]) -> _cbtT:
+    "Cast to a python type by an isinstance check, else panicking."
     if isinstance(val, py_type):
         return val
     else:
-        raise TypeError()
+        panic("failed cast")
 
 
 def cast_by_test(val: T, predicate: Callable[[T], bool]) -> Any:
     "This cast validates that a temper function meets some predicate, e.g. callable."
     if not predicate(val):
-        raise ValueError()
+        panic("failed cast")
     return val
 
 
@@ -298,11 +424,11 @@ class Label(BaseException):
     def __enter__(self) -> "Label":
         return self
 
-    def continue_(self) -> "Label":
+    def continue_(self) -> NoReturn:
         "Continue to this label."
         raise self
 
-    def break_(self) -> "Label":
+    def break_(self) -> NoReturn:
         "Break out of this label."
         raise self
 
@@ -322,11 +448,11 @@ class LabelPair(BaseException):
     def __enter__(self) -> "LabelPair":
         return self
 
-    def break_(self) -> "LabelPair":
+    def break_(self) -> NoReturn:
         "Break out of this label."
         raise self
 
-    def continue_(self) -> "InnerLabel":
+    def continue_(self) -> NoReturn:
         "Continue to this label."
         raise self.continuing
 
@@ -438,7 +564,41 @@ def int_div(a: int, b: int) -> int:
     # Mostly concerned with b == -1, but maybe evil `a` snuck in from outside?
     if a <= -0x8000_0000 and b < 0:
         return int_clamp(int(a / b))
+    if b == 0:
+        panic("division by zero")
     return int(a / b)
+
+
+def float64_div(a: float, b: float) -> float:
+    "Float64 division, IEEE 754's for a zero divisor, where Python raises."
+    if b == 0.0:
+        if a == 0.0 or isnan(a):
+            return nan
+        return copysign(inf, a) * copysign(1.0, b)
+    return a / b
+
+
+def float64_mod(a: float, b: float) -> float:
+    "Float64 remainder, IEEE 754's NaN where `fmod` raises."
+    if b == 0.0 or isinf(a):
+        return nan
+    return fmod(a, b)
+
+
+def mapped_get(mapping: Mapping[T, U], key: T) -> U:
+    "A key's value, raising `MissingKey` if the key is missing."
+    try:
+        return mapping[key]
+    except KeyError:
+        raise MissingKey() from None
+
+
+def map_builder_remove(mapping: Dict[T, U], key: T) -> U:
+    "Removes a key, giving its value, raising `MissingKey` if it's missing."
+    try:
+        return mapping.pop(key)
+    except KeyError:
+        raise MissingKey() from None
 
 
 def int_mul(a: int, b: int) -> int:
@@ -502,6 +662,8 @@ def int64_div(a: int, b: int) -> int:
     # Mostly concerned with b == -1, but maybe evil `a` snuck in from outside?
     if a <= -0x8000_0000_0000_0000 and b < 0:
         return int64_clamp(int(a / b))
+    if b == 0:
+        panic("division by zero")
     r = a // b
     if (a ^ b) < 0 and r * b != a:
         r += 1
@@ -526,14 +688,14 @@ def int64_to_float64(value: int) -> float:
     "Implements connected method core.type Int64.toFloat64()."
     if -0x20_0000_0000_0000 < value < 0x20_0000_0000_0000:
         return float(value)
-    raise OverflowError()
+    raise ParseError("not exact as Float64")
 
 
 def int64_to_int32(value: int) -> int:
     "Implements connected method core.type Int64.toInt32()."
     if -0x8000_0000 <= value <= 0x7FFF_FFFF:
         return int(value)
-    raise OverflowError()
+    raise ParseError("out of Int32 range")
 
 
 def int64_to_int32_unsafe(value: int) -> int:
@@ -585,32 +747,24 @@ def float64_to_int(value: float) -> int:
     "Implements connected method core.type Float64.toInt32()."
     if -0x8000_0001 < value < 0x8000_0000:
         return int(value)
-    if isnan(value):
-        raise ValueError()
-    else:
-        raise OverflowError()
+    raise ParseError("out of Int32 range")
 
 
 def float64_to_int_unsafe(value: float) -> int:
     "Implements connected method core.type Float64.toInt32Unsafe()."
-    try:
-        # Checks limits first to avoid absurdly large ints.
-        return float64_to_int(value)
-    except OverflowError:
-        # TODO If a common case, is this faster to void exceptions?
-        return -0x8000_0000 if value < 0 else 0x7FFF_FFFF
-    except ValueError:  # NaN
+    # Checks limits first to avoid absurdly large ints.
+    if -0x8000_0001 < value < 0x8000_0000:
+        return int(value)
+    if isnan(value):
         return 0
+    return -0x8000_0000 if value < 0 else 0x7FFF_FFFF
 
 
 def float64_to_int64(value: float) -> int:
     "Implements connected method core.type Float64.toInt64()."
     if -0x1F_FFFF_FFFF_FFFF <= value <= 0x1F_FFFF_FFFF_FFFF:
         return int(value)
-    if isnan(value):
-        raise ValueError()
-    else:
-        raise OverflowError()
+    raise ParseError("out of Int64 range")
 
 
 def float64_to_int64_unsafe(value: float) -> int:
@@ -655,8 +809,30 @@ def date_to_string(value: Date) -> str:
     return f"{value.year:04d}-{value.month:02d}-{value.day:02d}"
 
 
-# Converts a date from a string in YYYY-MM-DD format
-date_from_iso_string = Date.fromisoformat
+def date_from_iso_string(iso_string: str) -> Date:
+    """
+    Implements std/temporal's Date.fromIsoString, a date from text in
+    YYYY-MM-DD form, raising std's `InvalidIsoDate` for other text, or no
+    such day, imported only then, as std imports this runtime.
+    """
+    try:
+        return Date.fromisoformat(iso_string)
+    except ValueError:
+        invalid = getattr(import_module("temper_std.temporal"), "InvalidIsoDate")
+        raise invalid() from None
+
+
+def date_of(year: int, month: int, day: int) -> Date:
+    """
+    Implements std/temporal's Date constructor, raising std's
+    `InvalidDate` for no such date, imported only then, as std imports
+    this runtime.
+    """
+    try:
+        return Date(year, month, day)
+    except (ValueError, OverflowError):
+        invalid_date = getattr(import_module("temper_std.temporal"), "InvalidDate")
+        raise invalid_date() from None
 
 
 utc = timezone.utc
@@ -730,8 +906,9 @@ def string_step(s: str, i: int, by: int) -> int:
 
 
 def string_from_code_point(code_point: int) -> str:
-    if code_point >= 0xD800 and code_point <= 0xDFFF:
-        raise ValueError(f"invalid Unicode scalar value {code_point:X}")
+    "A code point as a string, raising `InvalidCodePoint` where it isn't a Unicode scalar value."
+    if not 0 <= code_point <= 0x10FFFF or 0xD800 <= code_point <= 0xDFFF:
+        raise InvalidCodePoint()
     return chr(code_point)
 
 
@@ -739,14 +916,14 @@ def require_string_index(i: int) -> int:
     "Checked cast from i to StringIndex, an alias for a non-negative int"
     if i >= 0:
         return i
-    raise AssertionError(f"require_string_index; {i!r} not >= 0 ")
+    panic(f"failed cast: require_string_index; {i!r} not >= 0")
 
 
 def require_no_string_index(i: int) -> int:
     "Checked cast from i to NoStringIndex, a negative int"
     if i < 0:
         return i
-    raise AssertionError(f"require_string_index; {i!r} not < 0 ")
+    panic(f"failed cast: require_no_string_index; {i!r} not < 0")
 
 
 utf32_type_code: str = ""
@@ -758,7 +935,13 @@ def string_from_code_points(code_points: Iterable[int]) -> str:
     if utf32_type_code == "":
         # Rely on at least one of these to be 4 bytes.
         utf32_type_code = next((_ for _ in ["I", "L"] if array(_, []).itemsize == 4))
-    return array(utf32_type_code, code_points).tobytes().decode("utf-32")
+    try:
+        return array(utf32_type_code, code_points).tobytes().decode("utf-32")
+    except (OverflowError, UnicodeDecodeError):
+        # The first that isn't a Unicode scalar value.
+        for code_point in code_points:
+            string_from_code_point(code_point)
+        raise
 
 
 def string_split(string: str, separator: str) -> Sequence[str]:
@@ -767,9 +950,12 @@ def string_split(string: str, separator: str) -> Sequence[str]:
 
 
 def string_to_float64(string: str) -> float:
-    "Convert string to float following Temper rules"
+    "Convert string to float following Temper rules, else raise ParseError"
     # Presume the common case, which also handles "NaN" and "Infinity".
-    result = float(string)
+    try:
+        result = float(string)
+    except ValueError:
+        raise ParseError("invalid Float64") from None
     trimmed = string.strip()
     # But guard against things not in Temper.
     if (
@@ -778,28 +964,30 @@ def string_to_float64(string: str) -> float:
         or (isnan(result) and string != "NaN")
         or (isinf(result) and not string.endswith("Infinity"))
     ):
-        raise ValueError(string)
+        raise ParseError("invalid Float64")
     return result
 
 
+def _parse_int(string: str, radix: Optional[int], low: int, high: int, message: str) -> int:
+    "An int in [low, high] that `string` spells in `radix`, else raise ParseError."
+    try:
+        # A radix of 0 takes a prefix, as Temper doesn't.
+        value = int(string, radix or 10) if radix != 0 else None
+    except ValueError:
+        value = None
+    if value is None or not low <= value <= high:
+        raise ParseError(message)
+    return value
+
+
 def string_to_int32(string: str, radix: Optional[int] = None) -> int:
-    if radix == 0:
-        # Other values we reject are checked already.
-        raise ValueError()
-    value = int(string, radix or 10)
-    if -0x8000_0000 <= value <= 0x7FFF_FFFF:
-        return value
-    raise OverflowError()
+    return _parse_int(string, radix, -0x8000_0000, 0x7FFF_FFFF, "invalid Int32")
 
 
 def string_to_int64(string: str, radix: Optional[int] = None) -> int:
-    if radix == 0:
-        # Other values we reject are checked already.
-        raise ValueError()
-    value = int(string, radix or 10)
-    if -0x8000_0000_0000_0000 <= value <= 0x7FFF_FFFF_FFFF_FFFF:
-        return value
-    raise OverflowError()
+    return _parse_int(
+        string, radix, -0x8000_0000_0000_0000, 0x7FFF_FFFF_FFFF_FFFF, "invalid Int64"
+    )
 
 
 # Walks (`list_filter`, `list_for_each`, `list_join`, `list_map`, and the
@@ -946,23 +1134,6 @@ def list_builder_sort(
     if len(lst) != len(items):
         raise BaseException("ListBuilder changed length during sort")
     lst[:] = items
-
-
-_lbmdT = TypeVar("_lbmdT")
-
-
-def list_map_dropping(
-    lst: Sequence[_lbmdT], func: Callable[[_lbmdT], Union[_lbmdT, NoReturn]]
-) -> Sequence[_lbmdT]:
-    "Map a list of elements, omitting any for which func raises any Exception."
-    results = []
-    for entry in lst:
-        try:
-            value = func(entry)
-        except Exception:
-            continue
-        results.append(value)
-    return tuple(results)
 
 
 _lbslT = TypeVar("_lbslT")
@@ -1174,15 +1345,95 @@ def _turn_held() -> Iterator[None]:
             _turn_local.depth -= 1
 
 
+# Steps queued or running and I/O in flight, which `finish_async_work`
+# waits for, and the first failure that escaped a step since it last ran.
+_busy = 0
+_busy_cv = threading.Condition()
+_escaped: Optional[BaseException] = None
+
+
+def _add_busy(n: int) -> None:
+    global _busy
+    with _busy_cv:
+        _busy += n
+        if _busy == 0:
+            _busy_cv.notify_all()
+
+
 def _run_step(step: Callable[[], None]) -> None:
     "Runs one step in its turn.  Runners call this, on any thread."
-    with _turn_held():
+    global _escaped
+    try:
+        with _turn_held():
+            try:
+                step()
+            except BaseException as e:
+                # One failing block must not stop the others, so a panic
+                # doesn't end the runner's thread.  _step_async_coro
+                # already printed anything else.
+                if not isinstance(e, Exception):
+                    print_exception(type(e), value=e, tb=e.__traceback__)
+                with _busy_cv:
+                    if _escaped is None:
+                        _escaped = e
+    finally:
+        _add_busy(-1)
+
+
+def finish_async_work() -> None:
+    """
+    Waits until no async step is queued or running and no I/O is in flight,
+    as generated tests do after each test's body, then raises the first
+    failure that escaped a step meanwhile, so the test fails with it.
+    Blocks still awaiting a promise that nothing settles stay waiting.
+    """
+    global _escaped
+    if _in_turn():
+        raise RuntimeError("finish_async_work inside an async turn would deadlock")
+    with _busy_cv:
+        _busy_cv.wait_for(lambda: _busy == 0)
+        escaped, _escaped = _escaped, None
+    if escaped is not None:
+        raise escaped
+
+
+class _Test(Protocol):
+    def soft_fail_to_hard(self) -> None: ...
+
+
+@contextmanager
+def end_test(test: _Test) -> Iterator[None]:
+    """
+    Runs a test's body, as generated tests do, then ends the test, even if
+    the body raised: finishes the async work it started
+    (`finish_async_work`), then fails it if it has failures so far
+    (`soft_fail_to_hard`), each even if the other failed. The body's own
+    failure wins, and the async work's wins over the soft failures; what
+    fails besides is added to the failure that wins as a note, which its
+    traceback shows.
+    """
+    try:
+        yield
+    except BaseException as failure:
+        _end_test(test, failure)
+        raise
+    _end_test(test, None)
+
+
+def _end_test(test: _Test, failure: Optional[BaseException]) -> None:
+    failures: List[BaseException] = [] if failure is None else [failure]
+    for end in (finish_async_work, test.soft_fail_to_hard):
         try:
-            step()
-        except Exception:
-            # _step_async_coro already printed it.  One failing block
-            # must not stop the others.
-            pass
+            end()
+        except BaseException as e:
+            failures.append(e)
+    if not failures:
+        return
+    first, *rest = failures
+    for e in rest:
+        first.add_note("The test also failed: " + "".join(format_exception_only(e)).strip())
+    if failure is None:
+        raise first
 
 
 def _run_scheduler() -> None:
@@ -1237,6 +1488,7 @@ def asyncio_runner(loop: "Optional[asyncio.AbstractEventLoop]" = None) -> AsyncR
 
 def _schedule(step: Callable[[], None]) -> None:
     "Queues a step on the runner.  Safe from any thread."
+    _add_busy(1)
     _runner(lambda: _run_step(step))
 
 
@@ -1364,6 +1616,14 @@ def _step_async_coro(
             exc = p.exception()
             if exc is None:
                 result = p.result()
+            elif isinstance(exc, Exception):
+                # Each await of a broken promise raises a new
+                # BrokenPromise, its trace its own, caused by what broke
+                # it: `break_promise`'s own, or a host's exception, as
+                # I/O's; a panic, a BaseException, passes.
+                broken = BrokenPromise()
+                broken.__cause__ = exc
+                exc = broken
         try:
             if exc is not None:
                 yielded = generator.throw(exc)
@@ -1439,11 +1699,24 @@ def async_launch(generator_factory: Callable[[], Generator[None, T, None]]) -> N
 
 def await_safe_to_exit() -> None:
     """
-    Called by generated main methods to allow async tasks to complete.
+    Called by generated main methods to allow async tasks to complete:
+    waits until every promise is settled and no async step is queued or
+    running, then, if a failure escaped a step, which that step already
+    printed, exits with status 1, as an uncaught failure at the top level
+    would.
     """
+    global _escaped
     if _in_turn():
         raise RuntimeError("await_safe_to_exit inside an async turn would deadlock")
-    _all_resolved.wait()
+    while True:
+        _all_resolved.wait()
+        with _busy_cv:
+            _busy_cv.wait_for(lambda: _busy == 0)
+            if _all_resolved.is_set():
+                escaped, _escaped = _escaped, None
+                break
+    if escaped is not None:
+        raise SystemExit(1)
 
 
 def complete_promise(p: Future[T], resolution: T) -> None:
@@ -1453,8 +1726,7 @@ def complete_promise(p: Future[T], resolution: T) -> None:
     """
     try:
         p.set_result(resolution)
-        # The illegal state exception is not public in concurrent.futures.
-    except Exception:
+    except InvalidStateError:
         pass
 
 
@@ -1464,11 +1736,10 @@ def break_promise(p: Future[T], exc: Union[BaseException, None] = None) -> None:
     PromiseBuilder, second and subsequent resolutions are no-ops.
     """
     if exc is None:
-        exc = make_bubble_exception()
+        exc = BrokenPromise()
     try:
         p.set_exception(exc)
-        # The illegal state exception is not public in concurrent.futures.
-    except Exception:
+    except InvalidStateError:
         pass
 
 
@@ -1515,6 +1786,13 @@ def std_net_send(
     # the futures there queues their waiters on the runner.
     def do_fetch() -> None:
         try:
+            fetch()
+        finally:
+            # After settling, which queued the waiters' steps.
+            _add_busy(-1)
+
+    def fetch() -> None:
+        try:
             response = urllib.request.urlopen(request)
         except urllib.error.HTTPError as e:
             # urlopen raises for a 4xx or 5xx status, but the error is
@@ -1542,6 +1820,7 @@ def std_net_send(
                 )
             )
 
+    _add_busy(1)
     _io_executor.submit(do_fetch)
     return net_response_future
 

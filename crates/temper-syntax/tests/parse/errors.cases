@@ -1,0 +1,340 @@
+# Syntax for declared errors (RFC 164): `throw`, `try`, `catch`,
+# and `do { … } catch`. Kotlin Temper has none of it, so
+# compat/check_parse.py differs here. Format and updating: see
+# tests/parse.rs.
+
+=== throw as a prefix operator
+throw e;
+let x = y ?? throw e;
+--- tree
+(Semi (Throw throw e) ; (Eq [let x] = (Coalesce y ?? (Throw throw e))) ;)
+
+=== try is a prefix operator like await: it covers its operand's postfix chain
+let c = try lookup(s).column();
+try a() + b();
+try (a() + b());
+x + try f();
+try a.b(c)[d].e;
+try new C() + 1;
+try f() as T;
+try f() ?? g();
+--- tree
+(Semi
+  (Eq
+    [let c]
+    =
+    (Try try (Paren (Dot (Paren lookup "(" s ")") . column) "(" ")")))
+  ;
+  (Plus (Try try (Paren a "(" ")")) + (Paren b "(" ")"))
+  ;
+  (Try try (ParenGroup "(" (Plus (Paren a "(" ")") + (Paren b "(" ")")) ")"))
+  ;
+  (Plus x + (Try try (Paren f "(" ")")))
+  ;
+  (Try try (Dot (Square (Paren (Dot a . b) "(" c ")") "[" d "]") . e))
+  ;
+  (Plus (Try try (Paren (New new C) "(" ")")) + 1)
+  ;
+  (As (Try try (Paren f "(" ")")) as T)
+  ;
+  (Coalesce (Try try (Paren f "(" ")")) ?? (Paren g "(" ")"))
+  ;)
+
+=== try ends at a comma, so arguments each take one
+f(try a(), try b());
+--- tree
+(Semi
+  (Paren
+    f
+    "("
+    (Comma (Try try (Paren a "(" ")")) , (Try try (Paren b "(" ")")))
+    ")")
+  ;)
+
+=== try inside orelse, and orelse after try
+let x = f() orelse try g();
+let y = try f() orelse g();
+--- tree
+(Semi
+  (Eq [let x] = (OrElse (Paren f "(" ")") orelse (Try try (Paren g "(" ")"))))
+  ;
+  (Eq [let y] = (OrElse (Try try (Paren f "(" ")")) orelse (Paren g "(" ")")))
+  ;)
+
+=== try await
+let v = try await p;
+--- tree
+(Semi (Eq [let v] = (Try try (Await await p))) ;)
+
+=== try before a joined call
+try if (c) { a() } else { b() };
+--- tree
+(Semi
+  (Try
+    try
+    (CallJoin
+      (Curly (Paren if "(" c ")") { (Paren a "(" ")") })
+      callJoin:
+      (Curly else { (Paren b "(" ")") })))
+  ;)
+
+=== catch with a binding
+let n = f() catch (e) { g(e) };
+--- tree
+(Semi
+  (Eq
+    [let n]
+    =
+    (Catch
+      (Paren f "(" ")")
+      catch
+      (Curly (ParenGroup "(" e ")") { (Paren g "(" e ")") })))
+  ;)
+
+=== catch without a binding is an error: orelse is that
+let n = f() catch { 0 };
+let m = f() catch { 0 } + 1;
+--- tree
+(Semi
+  (Eq [let n] = (Catch (Paren f "(" ")") catch (CurlyGroup { 0 })))
+  ;
+  (Eq [let m] = (Catch (Paren f "(" ")") catch (Plus (CurlyGroup { 0 }) + 1)))
+  ;)
+
+=== do catch is catch after a do block
+do { try a(); try b() } catch (e) { c(e) }
+--- tree
+(Catch
+  (Curly
+    do
+    {
+    (Semi (Try try (Paren a "(" ")")) ; (Try try (Paren b "(" ")")))
+    })
+  catch
+  (Curly (ParenGroup "(" e ")") { (Paren c "(" e ")") }))
+
+=== catch on the line after a block continues it, as orelse does
+do {
+  a()
+}
+catch (e) {
+  b()
+}
+x
+--- tree
+(Semi
+  (Catch
+    (Curly do { (Paren a "(" ")") })
+    catch
+    (Curly (ParenGroup "(" e ")") { (Paren b "(" ")") }))
+  ;
+  x)
+
+=== catch binds tighter than orelse, and chains to the left
+let a = f() catch (e) { g() } orelse 0;
+let b = f() orelse g() catch (e) { 1 };
+let c = f() catch (e) { 1 } catch (e) { 2 };
+--- tree
+(Semi
+  (Eq
+    [let a]
+    =
+    (OrElse
+      (Catch
+        (Paren f "(" ")")
+        catch
+        (Curly (ParenGroup "(" e ")") { (Paren g "(" ")") }))
+      orelse
+      0))
+  ;
+  (Eq
+    [let b]
+    =
+    (OrElse
+      (Paren f "(" ")")
+      orelse
+      (Catch (Paren g "(" ")") catch (Curly (ParenGroup "(" e ")") { 1 }))))
+  ;
+  (Eq
+    [let c]
+    =
+    (Catch
+      (Catch (Paren f "(" ")") catch (Curly (ParenGroup "(" e ")") { 1 }))
+      catch
+      (Curly (ParenGroup "(" e ")") { 2 })))
+  ;)
+
+=== try then catch
+let n = try f() catch (e) { 0 };
+--- tree
+(Semi
+  (Eq
+    [let n]
+    =
+    (Catch
+      (Try try (Paren f "(" ")"))
+      catch
+      (Curly (ParenGroup "(" e ")") { 0 })))
+  ;)
+
+=== nested do catch
+do {
+  do { try a() } catch (e) { try b() }
+} catch (e) { c }
+--- tree
+(Catch
+  (Curly
+    do
+    {
+    (Catch
+      (Curly do { (Try try (Paren a "(" ")")) })
+      catch
+      (Curly (ParenGroup "(" e ")") { (Try try (Paren b "(" ")")) }))
+    })
+  catch
+  (Curly (ParenGroup "(" e ")") { c }))
+
+=== jumps in handlers
+for (let x of xs) {
+  let a = f(x) catch (e) { continue };
+  let b = g(x) catch (e) { break };
+  h(x) catch (e) { return 0 };
+}
+--- tree
+(Curly
+  (Paren for "(" (Of [let x] of xs) ")")
+  {
+  (Semi
+    (Eq
+      [let a]
+      =
+      (Catch
+        (Paren f "(" x ")")
+        catch
+        (Curly (ParenGroup "(" e ")") { continue })))
+    ;
+    (Eq
+      [let b]
+      =
+      (Catch (Paren g "(" x ")") catch (Curly (ParenGroup "(" e ")") { break })))
+    ;
+    (Catch
+      (Paren h "(" x ")")
+      catch
+      (Curly (ParenGroup "(" e ")") { (Return return 0) }))
+    ;)
+  })
+
+=== try and catch are reserved: always operators, never names
+// Where a name goes, they're operators missing operands, and a `catch`
+// with nothing before it, which stays a leaf, is one too. After a dot
+// they're member names.
+let catch = 1;
+var try = 2;
+let f(try: Int, catch: Int): Int { 1 }
+try = 3;
+x.try = 4;
+class try { public catch(): Int { 1 } }
+let g<try>(): Int { 1 }
+f { try => 1 };
+--- tree
+(Semi
+  (Eq (Catch let catch) = 1)
+  ;
+  (At @ var let (Eq (Try try) = 2))
+  ;
+  (Curly
+    (HighColon
+      (Paren
+        [let f]
+        "("
+        (Comma (HighColon (Try try) : Int) , (HighColon catch : Int))
+        ")")
+      :
+      Int)
+    {
+    1
+    })
+  ;
+  (Eq (Try try) = 3)
+  ;
+  (Eq (Dot x . try) = 4)
+  ;
+  class
+  (Try
+    try
+    (CurlyGroup
+      {
+      (At
+        @
+        (Catch
+          public
+          catch
+          (Curly (HighColon (ParenGroup "(" ")") : Int) { 1 })))
+      }))
+  ;
+  (Curly (HighColon (Paren (Angle [let g] < (Try try) >) "(" ")") : Int) { 1 })
+  ;
+  (Curly f { (Arrow (Try try) => 1) })
+  ;)
+error `let catch`: Operator Catch expects at least 2 operands but got 1
+error `try`#1: Expected an operand after `try`
+error `try`#2: Expected an operand after `try`
+error `catch`#3: Expected an operand before `catch`
+error `try`#3: Expected an operand after `try`
+error `try`#6: Expected an operand after `try`
+error `try`#7: Expected an operand after `try`
+comment Line `// Where a name goes, th…mber names.\n`
+
+=== member names after a dot may be the new words
+x.try; x.catch; x.throw;
+--- tree
+(Semi (Dot x . try) ; (Dot x . catch) ; (Dot x . throw) ;)
+
+=== error recovery: missing operands and blocks
+try;
+f() catch;
+f() catch (e);
+--- tree
+(Semi
+  (Try try)
+  ;
+  (Catch (Paren f "(" ")") catch)
+  ;
+  (Catch (Paren f "(" ")") catch (ParenGroup "(" e ")"))
+  ;)
+error `try`: Expected an operand after `try`
+error `f() catch`#1: Operator Catch expects at least 2 operands but got 1
+
+=== try follows an operator as any prefix does
+x + try f();
+a && try f();
+-try f();
+await try p;
+x = try f() + y;
+m[k] = try m[k] - 1;
+return try f() + 1;
+throw try f();
+--- tree
+(Semi
+  (Plus x + (Try try (Paren f "(" ")")))
+  ;
+  (AmpAmp a && (Try try (Paren f "(" ")")))
+  ;
+  (PreDash - (Try try (Paren f "(" ")")))
+  ;
+  (Await await (Try try p))
+  ;
+  (Eq x = (Plus (Try try (Paren f "(" ")")) + y))
+  ;
+  (Eq (Square m "[" k "]") = (Dash (Try try (Square m "[" k "]")) - 1))
+  ;
+  (Return return (Plus (Try try (Paren f "(" ")")) + 1))
+  ;
+  (Throw throw (Try try (Paren f "(" ")")))
+  ;)
+
+=== try before an assignment covers only its target
+try m[k] -= 1;
+--- tree
+(Semi (DashEq (Try try (Square m "[" k "]")) -= 1) ;)

@@ -19,7 +19,6 @@ int32_t share(int32_t n, int32_t d);
 // core.cpp
 #include <core-named/core.hpp>
 
-#include <temper-core/temper_bubble.hpp>
 #include <temper-core/int.hpp>
 
 namespace core_named {
@@ -31,10 +30,10 @@ core::Str greet(core::Str const & who) {
 }
 
 int32_t share(int32_t n, int32_t d) {
-  try {
-    return core::Int::div_wrap(n, d);
-  } catch (core::TemperBubble const &) {
+  if (d == 0) {
     return 0;
+  } else {
+    return core::Int::div_wrap(n, d);
   }
 }
 
@@ -99,7 +98,8 @@ void global_init_init() {
     std::shared_ptr<core::Console::Type> console = core::Console::get_console();
     core::Str core_ = core_named::greet(TEMPER_STR("a module named core"));
     core::Console::log(console, core_);
-    core::Console::log(console, "shares " + std::to_string(share(7, 2)) + " " + std::to_string(share(1, 0)));
+    int32_t int32 = share(7, 2);
+    core::Console::log(console, "shares " + std::to_string(int32) + " " + std::to_string(share(1, 0)));
     int32_t builtins = 1;
     builtins = core::Int::add(builtins, 1);
     core::Console::log(console, "builtins is " + std::to_string(builtins));
@@ -115,8 +115,10 @@ void global_init_init() {
 // main.cpp
 #include "core-named/core.hpp"
 #include "core-named/init.hpp"
+#include "temper-core/stack_trace.hpp"
 
 int main() {
+  temper::core::install_stack_traces();
   core_named::global_init_core();
   core_named::global_init_init();
 }
@@ -135,6 +137,9 @@ add_library(core-named core.cpp init.cpp)
 target_include_directories(core-named PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/..)
 target_link_libraries(core-named PUBLIC Threads::Threads)
 
+# Stack traces for the programs, not the library (temper-core/stack_trace.hpp).
+include(${CMAKE_CURRENT_SOURCE_DIR}/../temper-core/stack_trace.cmake)
 add_executable(core-named-main main.cpp)
 target_link_libraries(core-named-main PRIVATE core-named)
+temper_stack_traces(core-named-main)
 

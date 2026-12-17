@@ -1,6 +1,10 @@
 tmpl 1 model 1 library modules 0.0.0
 
 uses `temper-core` 0.0.0-alpha.0.0 {
+  fun interface Mapper<T, R, E extends Error> {
+    method apply(item: T): R throws E;
+  }
+  interface Error {}
   interface Console {
     connected method log(message: String): Void;
   }
@@ -47,7 +51,7 @@ module helpers in "helpers" {
   export let base: Int32;
 
   export fun interface Rule {
-    abstract method apply(x~3: Int32): Int32;
+    abstract method apply~2(x~3: Int32): Int32;
   }
 
   export fn applied(rule: Rule, x~4: Int32): Int32 {
@@ -77,7 +81,7 @@ module helpers in "helpers" {
 
 module core in "core" {
   export fn share(n: Int32, d: Int32): Int32 {
-    return (orelse(%Int32.div(n, d)^, 0)): Int32;
+    return %Int32.div(n, d);
   }
 
   export class Ratio {
@@ -179,6 +183,68 @@ module modules {
 
   let half: Ratio;
 
+  export interface Applies {
+    abstract method apply~3(f: Mapper<String, String, Never<Error>>): String;
+  }
+
+  export interface On<T~2> {
+    abstract method apply~4(f~2: T~2): String;
+  }
+
+  export interface Again extends On<Mapper<String, String, Never<Error>>> {
+    abstract method apply~5(f~3: Mapper<String, String, Never<Error>>): String;
+  }
+
+  export interface Plainly extends On<Mapper<String, String, Never<Error>>> {}
+
+  export interface Steps {
+    abstract method apply~6(f~4: Mapper<String, String, Never<Error>>): String;
+  }
+
+  export class Both extends Steps, On<Mapper<String, String, Never<Error>>> {
+    let s: String;
+    constructor constructor~6(s~2: String): Both {
+      this.s = s~2;
+    }
+    method apply~7(f~5: Mapper<String, String, Never<Error>>): String {
+      return f~5(this.s);
+    }
+  }
+
+  export fn viaApplies(a: Applies): String {
+    return a.apply~3((fn ~fn~3(x~7: String): String {
+      return %String.cat(x~7, "1");
+    }): Mapper<String, String, Never<Error>>);
+  }
+
+  export fn viaSteps(a~2: Steps): String {
+    return a~2.apply~6((fn ~fn~4(x~8: String): String {
+      return %String.cat(x~8, "2");
+    }): Mapper<String, String, Never<Error>>);
+  }
+
+  export fn viaOn<T~3>(a~3: On<T~3>, f~6: T~3): String {
+    return a~3.apply~4(f~6);
+  }
+
+  export fn viaAgain(a~4: Again): String {
+    return a~4.apply~5((fn ~fn~5(x~9: String): String {
+      return %String.cat(x~9, "3");
+    }): Mapper<String, String, Never<Error>>);
+  }
+
+  export fn viaPlainly(a~5: Plainly): String {
+    return a~5.apply~4((fn ~fn~6(x~10: String): String {
+      return %String.cat(x~10, "4");
+    }): Mapper<String, String, Never<Error>>);
+  }
+
+  let tripled: Mapper<String, String, Never<Error>>;
+
+  let paired: Both;
+
+  let added: String;
+
   init {
     init ~console~2 = getConsole(omitted);
     init calls~2 = calls;
@@ -194,6 +260,14 @@ module modules {
     ~console~2.log(%String.cat("ruled ", ruled(4).toString(omitted)));
     init half = new constructor(1, 2);
     ~console~2.log(%String.cat(%String.cat(%String.cat(%String.cat(half.eq(new constructor(2, 4)).toString~2(), " "), ((value { let ~left: Ratio? = ratioOf(3, 6); (if (isNull(~left)) false else ((nonNull(~left)): Ratio).eq(half)): Boolean }): Boolean).toString~2()), " "), %Boolean.not((value { let ~left~2: Ratio = half; let ~right: Ratio? = ratioOf(1, 0); (if (isNull(~right)) false else ~left~2.eq((nonNull(~right)): Ratio)): Boolean }): Boolean).toString~2()));
+    init tripled = (fn ~fn~7(x~11: String): String {
+      return %String.cat(x~11, "t");
+    }): Mapper<String, String, Never<Error>>;
+    init paired = new constructor~6("a");
+    init added = paired.apply~7((fn ~fn~8(x~12: String): String {
+      return %String.cat(x~12, "5");
+    }): Mapper<String, String, Never<Error>>);
+    ~console~2.log(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat("paired ", viaSteps((upcast(paired)): Steps)), " "), viaOn<Mapper<String, String, Never<Error>>>((upcast(paired)): On<Mapper<String, String, Never<Error>>>, tripled)), " "), paired.apply~7(tripled)), " "), added));
   }
 }
 

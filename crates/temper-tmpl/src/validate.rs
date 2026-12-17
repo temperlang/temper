@@ -6,7 +6,7 @@
 //! sorted by writing order, each with its rule's code. Subset A's rules:
 //!
 //! - **S1** children fit the kind's fields, come before their parent, and
-//!   only calls carry `MAY_BUBBLE`; **S2** one parent per node; **S3**
+//!   only calls carry `MAY_FAIL`; **S2** one parent per node; **S3**
 //!   statements, expressions, blocks, parameters, and module items in
 //!   their places, `InitLet` only in an init block, and `Omitted` only as
 //!   a call's argument; **S4** the
@@ -16,9 +16,12 @@
 //!   its method's owner's, and `Omitted` only for optional parameters;
 //!   **T4** (generics, subset B) a generic call's type arguments, as
 //!   many as its callee has type parameters (a constructor's class's),
-//!   each within its type parameter's bounds (but a builtin type's),
-//!   with each argument's and the result's type put in;
-//!   **T5** types well formed, `Never<T>` only as a result or a value's
+//!   each within its type parameter's bounds (but a builtin type's,
+//!   unless it's an error parameter's, and `Never<T>` as `T`), with
+//!   each argument's and the result's type put in;
+//!   **T5** types well formed, a result type (`T throws E`) only as
+//!   a signature's result, failing with an error type or an
+//!   error parameter (a type parameter bound by one), `Never<T>` only as a result or a value's
 //!   type, and only where the profile has
 //!   [`Features::NEVER`](crate::Features::NEVER). `Error` nodes are
 //!   exempt from T2 and T3, and a `Never<T>` child fits where its `T`
@@ -30,19 +33,28 @@
 //!   **R6** only a `var` assigned twice, a parameter only if `var`, and a
 //!   module `let` initialized once.
 //! - **F1** no falling off the end of a function with a result (nothing
-//!   after a `return`, jump, `bubble()`, `panic()`, or a `Never<T>`
+//!   after a `return`, jump, `throw`, `panic()`, or a `Never<T>`
 //!   value runs); **F2**
 //!   `return` has a value exactly when the result isn't `Void`; **F3**
-//!   `MAY_BUBBLE` exactly on calls that may bubble; **F4** a call that may
-//!   bubble only in a function that may (or in an init block, where it
-//!   fails the module's initialization); **F5** no reading a module `let`
+//!   `MAY_FAIL` exactly on calls that may fail, and on `Throw` and
+//!   `Await`; **F4** what may fail with an error type only where that
+//!   type (or one above it) may: an `OrElse`'s body, a `Catch`'s of its
+//!   local's type, a function failing with it, or an init block, where it
+//!   fails the module's initialization; **F5** no reading a module `let`
 //!   before its initializer; **F6** `Await` and `Yield` only in a
-//!   generator literal's own body, a `Yield`'s value its `Y`; **F7** a
+//!   generator literal's own body, a `Yield`'s value its `Y`, and the
+//!   body failing only where its factory makes core's `Generator<Y>`,
+//!   with any error (F4), not a `SafeGenerator<Y>`; **F7** a
 //!   `Switch`'s scrutinee an `Int32` or `Int64`, its labels literals of
-//!   that type, all different, and its default, if any, one and last.
+//!   that type, all different, and its default, if any, one and last;
+//!   **F8** (declared errors) a `Throw`'s value and cause, and a
+//!   `Panic`'s cause, are error types, a `Throw` with a cause makes its
+//!   value (a `New`, maybe upcast), and a `Catch` binds one.
 //! - **D1** compiler-made declarations have a hint; **D2** owners form a
 //!   tree rooted at modules, or for external declarations at their `uses`
-//!   section's library.
+//!   section's library; **D6** (declared errors) the program's error
+//!   types aren't generic and have one error type above them, and one
+//!   right under core's `Error`, a root, is an interface.
 //! - **Q1** qnames unique in the library; **Q2** every declaration but
 //!   compiler-made ones, labels, modules, and libraries has one; **Q3** a
 //!   function without a body is connected or external; **Q4** a connected
@@ -53,7 +65,7 @@
 //!   `Program::modules` (imports are acyclic, so that's dependency
 //!   order); it assigns or initializes only its own module `let`s; **M2**
 //!   a test takes one parameter, a `Test` of std's `testing` module, and
-//!   returns `Void`, and may bubble.
+//!   returns `Void`, and may fail with core's `Error`, any error.
 //! - **C1** (classes, subset B) a class's or interface's members fit it:
 //!   fields only in classes, bodiless methods only in interfaces, a
 //!   constructor's result its class, a setter's one parameter and `Void`
@@ -65,16 +77,18 @@
 //!   assigned only if it's a `var`, or on `this` in its class's
 //!   constructor, a static field initialized only in its module's init
 //!   block, and conversions only up or down the supertypes (`Upcast`,
-//!   `Downcast`), with `Is` and `Identical` only on classes and
-//!   interfaces (`Is` also of an `AnyValue`, as `As` is).
+//!   `Downcast`); `Is` and `As`, run-time type checks, by one rule: to a
+//!   class or interface above or below the value's type (or from `T?` to
+//!   `T`), a host type (core's but `Error`, or connected) only from a
+//!   class or interface it extends; and `Identical` only on classes and
+//!   interfaces.
 //! - **N1** (nullable types, subset B) `Null` typed nullable; `IsNull`
-//!   and `NonNull` only on nullable values; `NonNull` from `T?` to `T`
+//!   and `NonNull` only on nullable values, `Is` only on others; `NonNull` from `T?` to `T`
 //!   and `AsNullable` from `T` to `T?`, exactly; `EqNullable` an
 //!   equality operator on `T`, with both sides `T?`; `Coalesce` of a
 //!   `T?` typed `T` or `T?`, as its fallback is. `OrElse`'s body
 //!   and fallback have its type, unless it's `Void`, which drops their
-//!   values, and calls in its body may bubble anywhere (F4); `Bubble` is
-//!   marked may-bubble (F3).
+//!   values, and calls in its body may fail anywhere (F4).
 //! - **N2** (parameters' defaults, subset B) an optional parameter of a
 //!   function with a body is nullable, and the body starts with its
 //!   default, in parameter order: `let x = coalesce(x', default)`.
@@ -131,9 +145,11 @@ pub enum Rule {
     F5,
     F6,
     F7,
+    F8,
     D1,
     D2,
     D5,
+    D6,
     Q1,
     Q2,
     Q3,
@@ -199,13 +215,16 @@ pub fn validate(p: &Program, profile: &Profile) -> Vec<Problem> {
         defined: vec![false; p.decls.len()],
         slot: vec![u32::MAX; p.decls.len()],
         module: (DeclId::NONE, 0),
+        root: crate::declared_errors::root(p),
     };
     for module in &p.modules {
         v.structure_module(p, module, profile);
     }
     if v.problems.is_empty() {
         v.bottom_types(p, profile);
+        v.results(p);
         v.declarations(p);
+        v.error_types(p);
         for (i, module) in p.modules.iter().enumerate() {
             v.module = (module.decl, i);
             v.module(p, module);
@@ -222,8 +241,8 @@ struct Body {
     owner: DeclId,
     /// The function's result, or `NONE` in an init block.
     result: TypeId,
-    /// Whether a call may bubble here.
-    may_bubble: bool,
+    /// What may fail here (F4).
+    fails: Fails,
     in_init: bool,
     /// Declarations whose assignment is tracked, by slot.
     tracked: Vec<DeclId>,
@@ -246,6 +265,27 @@ struct Body {
     /// What a generator literal's body yields, `Y` for its factory's
     /// `SafeGenerator<Y>`; `NONE` elsewhere.
     yields: TypeId,
+}
+
+/// What may fail where a body's check is (F4).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+enum Fails {
+    /// Nothing: a function that can't fail.
+    #[default]
+    Nothing,
+    /// Anything: an `orelse`'s body, or an init block, where an error
+    /// fails the module's initialization.
+    Any,
+    /// Only `fail`, or for an error type, any below it: a function's
+    /// error type, or what a `catch` binds, in its body.
+    Only { fail: TypeId, catch: bool },
+}
+
+impl Fails {
+    /// What a body whose signature may fail with `fail` lets fail.
+    fn of(fail: Option<TypeId>) -> Fails {
+        fail.map_or(Fails::Nothing, |fail| Fails::Only { fail, catch: false })
+    }
 }
 
 struct Loop {
@@ -328,6 +368,8 @@ struct Validator {
     /// The module whose bodies are being checked, and its place in
     /// `Program::modules`.
     module: (DeclId, usize),
+    /// Core's `Error`, the root of error types, if the program has it.
+    root: Option<DeclId>,
 }
 
 impl Validator {
@@ -497,8 +539,8 @@ impl Validator {
             self.node_problem(Rule::S4, id, message);
         }
         let has_flag = kind.fields().iter().any(|f| f.slot == Slot::Flag);
-        if p.nodes.flags(id).contains(Flags::MAY_BUBBLE) && !has_flag {
-            let message = format!("{} can't be marked may-bubble", kind.name());
+        if p.nodes.flags(id).contains(Flags::MAY_FAIL) && !has_flag {
+            let message = format!("{} can't be marked may-fail", kind.name());
             self.node_problem(Rule::S1, id, message);
         }
         let Some(parts) = p.nodes.parts(id) else {
@@ -619,7 +661,7 @@ impl Validator {
                 ) => {}
                 (DeclKind::Constructor, Some(TypeData::Function { .. })) => {
                     let owner_ty = owner_kind.map(|_| p.decls.get(d.owner).ty);
-                    if p.signature(decl).map(|s| s.result) != owner_ty {
+                    if p.signature(decl).map(|s| s.pass) != owner_ty {
                         let message = "a constructor's result is its class".into();
                         self.decl_problem(Rule::C1, decl, message)
                     }
@@ -627,7 +669,7 @@ impl Validator {
                 (DeclKind::Setter, Some(TypeData::Function { .. })) => {
                     let fits = p
                         .signature(decl)
-                        .is_some_and(|s| s.params.len() == 1 && s.result == TypeId::VOID);
+                        .is_some_and(|s| s.params.len() == 1 && s.pass == TypeId::VOID);
                     if !fits {
                         let message = "a setter takes one argument and returns Void".into();
                         self.decl_problem(Rule::C1, decl, message)
@@ -651,11 +693,28 @@ impl Validator {
                     let message = format!("a {}'s type is its signature", d.kind.name());
                     self.decl_problem(Rule::T1, decl, message)
                 }
+                (_, Some(TypeData::Result { .. })) => {
+                    // Reported by `results`.
+                }
                 (_, Some(TypeData::Scalar(_) | TypeData::Function { .. })) => {}
                 (_, Some(TypeData::TypeParam { decl: of })) => {
                     let fits = p.decls.contains(of) && p.decls.get(of).kind == DeclKind::TypeParam;
                     if !fits {
                         let message = format!("#{} isn't a type parameter", of.0);
+                        self.decl_problem(Rule::T5, decl, message)
+                    }
+                }
+                (_, Some(TypeData::Join(roots))) => {
+                    let roots = p.types.list(roots);
+                    let root = |&r: &TypeId| {
+                        let decl = crate::analysis::nominal_decl(p, r);
+                        decl.is_some_and(|r| {
+                            crate::declared_errors::is_library_root(p, self.root, r)
+                        })
+                    };
+                    if roots.len() < 2 || !roots.iter().all(root) {
+                        let message =
+                            format!("{} isn't a join of two roots or more", p.show_type(d.ty));
                         self.decl_problem(Rule::T5, decl, message)
                     }
                 }
@@ -719,7 +778,7 @@ impl Validator {
         }
         let never = |ty: TypeId| {
             let sig = p.types.signature(ty);
-            p.types.is_never(ty) || sig.is_some_and(|s| p.types.is_never(s.result))
+            p.types.is_never(ty) || sig.is_some_and(|s| p.types.is_never(s.pass))
         };
         for decl in p.decls.ids().filter(|&d| p.decls.contains(d)) {
             if never(p.decls.get(decl).ty) {
@@ -731,6 +790,79 @@ impl Validator {
             if p.types.is_never(p.nodes.ty(id)) {
                 let message = "a value is Never<T>, but the profile has no bottom type".into();
                 self.node_problem(Rule::T5, id, message);
+            }
+        }
+    }
+
+    /// T5: a result type only as a signature's result, so no value,
+    /// declaration, or parameter has one, and its error type an error
+    /// type (notes/tmpl/types.md, "Results").
+    fn results(&mut self, p: &Program) {
+        let failing =
+            |ty: TypeId| p.types.contains(ty) && matches!(p.types.get(ty), TypeData::Result { .. });
+        for decl in p.decls.ids().filter(|&d| p.decls.contains(d)) {
+            let ty = p.decls.get(decl).ty;
+            if failing(ty) {
+                let message = format!("{} isn't a value's type", p.show_type(ty));
+                self.decl_problem(Rule::T5, decl, message);
+            }
+            let Some(sig) = p.types.signature(ty) else {
+                continue;
+            };
+            if sig.params.iter().chain([&sig.pass]).any(|&t| failing(t)) {
+                let message = format!("{} has an error where a value goes", p.show_type(ty));
+                self.decl_problem(Rule::T5, decl, message);
+            }
+            // An error type, or an error parameter.
+            let failure = |f: TypeId| crate::declared_errors::is_error_type(p, self.root, f);
+            if let Some(fail) = sig.fail.filter(|&f| !failure(f)) {
+                let message = format!(
+                    "{} fails with {}, not an error type",
+                    p.show_type(ty),
+                    p.show_type(fail)
+                );
+                self.decl_problem(Rule::T5, decl, message);
+            }
+        }
+        for id in (0..p.nodes.len()).map(|i| NodeId(i as u32)) {
+            let ty = p.nodes.ty(id);
+            if failing(ty) {
+                let message = format!("{} isn't a value's type", p.show_type(ty));
+                self.node_problem(Rule::T5, id, message);
+            }
+        }
+    }
+
+    /// D6: the program's own error types, the classes and interfaces
+    /// below core's `Error`, aren't generic and have one error type
+    /// among their supertypes; where that's `Error` itself, the type is
+    /// one of the library's roots, an interface (a sealed one in the
+    /// source), never a class.
+    fn error_types(&mut self, p: &Program) {
+        for decl in p.decls.ids().filter(|&d| p.decls.contains(d)) {
+            let d = p.decls.get(decl);
+            let types = [DeclKind::Class, DeclKind::Interface];
+            if !types.contains(&d.kind) || is_external(p, decl) {
+                continue;
+            }
+            if !crate::declared_errors::is_error_decl(p, self.root, decl) {
+                continue;
+            }
+            let root = self.root.map(|r| p.decls.get(r).ty);
+            let parents: Vec<TypeId> = (p.decls.supers(decl).iter().copied())
+                .filter(|&s| crate::declared_errors::is_error_type(p, self.root, s))
+                .collect();
+            if !p.decls.type_params(decl).is_empty() {
+                let message = "an error type can't be generic".into();
+                self.decl_problem(Rule::D6, decl, message);
+            }
+            if parents.len() > 1 {
+                let message = "an error type has more than one error type above it".into();
+                self.decl_problem(Rule::D6, decl, message);
+            }
+            if d.kind == DeclKind::Class && parents.iter().any(|&t| Some(t) == root) {
+                let message = "an error class extends a root, not Error itself".into();
+                self.decl_problem(Rule::D6, decl, message);
             }
         }
     }
@@ -827,7 +959,7 @@ impl Validator {
         if let Some(test_init) = module.test_init {
             body_lets(p, test_init, &mut lets);
         }
-        self.start_body(p, module.decl, TypeId::NONE, true, module.init, &lets);
+        self.start_body(p, module.decl, TypeId::NONE, Fails::Any, module.init, &lets);
         self.body.in_init = true;
         let mut flow = Flow::new(self.body.tracked.len());
         let mark = self.body.in_scope.len();
@@ -893,8 +1025,8 @@ impl Validator {
         }
     }
 
-    /// M2: a test's signature, `fn (Test): Void throws Bubble`, with
-    /// std's `Test`.
+    /// M2: a test's signature, `fn (Test): Void`, with std's `Test`,
+    /// maybe throwing an error, whatever its body throws.
     fn test_signature(&mut self, p: &Program, test: NodeId, decl: DeclId) {
         let Some(sig) = p.signature(decl) else { return };
         let is_test = |t: TypeId| match p.types.get(t) {
@@ -907,11 +1039,14 @@ impl Validator {
             _ => false,
         };
         let fits = matches!(sig.params[..], [t] if p.types.contains(t) && is_test(t))
-            && sig.result == TypeId::VOID
-            && sig.bubbles;
+            && sig.pass == TypeId::VOID
+            && sig.fail.is_none_or(|f| {
+                crate::declared_errors::is_error_type(p, crate::declared_errors::root(p), f)
+            });
         if !fits {
             let message =
-                "a test's signature is fn (Test): Void throws Bubble, with std's Test".into();
+                "a test's signature is fn (Test): Void, maybe throwing an error, with std's Test"
+                    .into();
             self.node_problem(Rule::M2, test, message);
         }
     }
@@ -1062,12 +1197,14 @@ impl Validator {
         let Some(Signature {
             params: types,
             optional,
-            result,
-            bubbles,
+            pass: result,
+            fail,
+            ..
         }) = p.signature(decl)
         else {
             return;
         };
+        let fails = Fails::of(fail);
         let params = p.nodes.list(params);
         if params.len() != types.len() {
             let message = format!(
@@ -1083,7 +1220,7 @@ impl Validator {
         } else {
             result
         };
-        self.start_body(p, decl, result, bubbles, body.unwrap_or(NodeId::NONE), &[]);
+        self.start_body(p, decl, result, fails, body.unwrap_or(NodeId::NONE), &[]);
         self.body.class = class;
         self.body.constructing = kind == DeclKind::Constructor;
         for (i, &param) in params.iter().enumerate() {
@@ -1158,7 +1295,7 @@ impl Validator {
         p: &Program,
         owner: DeclId,
         result: TypeId,
-        may_bubble: bool,
+        fails: Fails,
         body: NodeId,
         extra: &[DeclId],
     ) {
@@ -1175,7 +1312,7 @@ impl Validator {
         self.body = Body {
             owner,
             result,
-            may_bubble,
+            fails,
             in_init: false,
             tracked,
             in_scope: Vec::new(),
@@ -1599,6 +1736,39 @@ impl Validator {
         }
     }
 
+    /// C3: a run-time type check, `Is` or `As`, of a value of type `have`
+    /// for `target`, which needs `target` a class's or interface's type,
+    /// or `have`'s without null (a null check), and a subtype of `have`
+    /// or a supertype (a check that can't fail); and a host type (core's
+    /// but `Error`, or connected), which backends may represent by one
+    /// that isn't distinct, checked only from a class or interface it
+    /// extends, as `StringIndex` from `StringIndexOption`.
+    fn type_check(&mut self, p: &Program, id: NodeId, have: TypeId, target: TypeId) {
+        use crate::analysis::nominal_decl;
+        let decl = nominal_decl(p, target);
+        let host = decl.is_some_and(|d| {
+            p.decls.get(d).facts.contains(Facts::CONNECTED)
+                || (is_external(p, d)
+                    && library_of(p, d) == "core"
+                    && Some(d) != crate::declared_errors::root(p))
+        });
+        let null_check = have != target && p.types.non_null(have) == target;
+        let message = if decl.is_none() && !null_check {
+            format!("{} isn't a class or interface", p.show_type(target))
+        } else if !crate::analysis::is_subtype(p, target, have)
+            && !crate::analysis::is_subtype(p, have, target)
+        {
+            let (t, have) = (p.show_type(target), p.show_type(have));
+            format!("{t} isn't a subtype or supertype of {have}")
+        } else if host && nominal_decl(p, p.types.non_null(have)).is_none() {
+            let message = "is core's or connected, checked only from a type it extends";
+            format!("{} {message}", p.show_type(target))
+        } else {
+            return;
+        };
+        self.node_problem(Rule::C3, id, message);
+    }
+
     /// C3: whether a type is a class's or interface's.
     fn nominal(&mut self, p: &Program, id: NodeId, ty: TypeId, role: &str) {
         if crate::analysis::nominal_decl(p, ty).is_none() && p.nodes.kind(id) != Kind::Error {
@@ -1748,7 +1918,7 @@ impl Validator {
             Node::CallFunction {
                 callee,
                 type_args,
-                may_bubble,
+                may_fail,
                 args,
             } => {
                 for &arg in p.nodes.list(args) {
@@ -1762,13 +1932,13 @@ impl Validator {
                 if let Some(sig) = p.signature(callee) {
                     let what = show(p, callee);
                     let binds = crate::analysis::bindings(p, callee, None, &type_args);
-                    self.call(p, id, &what, sig, (may_bubble, args), &binds);
+                    self.call(p, id, &what, Callee::of(sig), (may_fail, args), &binds);
                 }
             }
             Node::CallMethod {
                 method,
                 type_args,
-                may_bubble,
+                may_fail,
                 receiver,
                 args,
             } => {
@@ -1790,14 +1960,10 @@ impl Validator {
                     let what = show(p, method);
                     let have = Some(p.nodes.ty(receiver));
                     let binds = crate::analysis::bindings(p, method, have, &type_args);
-                    self.call(p, id, &what, sig, (may_bubble, args), &binds);
+                    self.call(p, id, &what, Callee::of(sig), (may_fail, args), &binds);
                 }
             }
-            Node::Op {
-                op,
-                may_bubble,
-                args,
-            } => {
+            Node::Op { op, args } => {
                 for &arg in p.nodes.list(args) {
                     self.expr(p, arg, flow);
                 }
@@ -1807,18 +1973,17 @@ impl Validator {
                     return;
                 };
                 let what = format!("%{}", info.name);
-                let sig = Signature {
+                let callee = Callee {
                     params: info.params,
                     optional: &[],
-                    result: info.result,
-                    bubbles: info.bubbles,
+                    fail: None,
                 };
                 self.call(
                     p,
                     id,
                     &what,
-                    sig,
-                    (may_bubble, args),
+                    callee,
+                    (false, args),
                     &(Vec::new(), Vec::new()),
                 );
             }
@@ -1921,9 +2086,9 @@ impl Validator {
             }
             Node::OrElse { body, fallback } => {
                 let before = flow.clone();
-                let may_bubble = std::mem::replace(&mut self.body.may_bubble, true);
+                let fails = std::mem::replace(&mut self.body.fails, Fails::Any);
                 self.expr(p, body, flow);
-                self.body.may_bubble = may_bubble;
+                self.body.fails = fails;
                 // A `Void` one drops its parts' values.
                 if ty != TypeId::VOID {
                     self.fits(p, body, ty, "the body");
@@ -1936,35 +2101,112 @@ impl Validator {
                 }
                 flow.join(&other);
             }
-            Node::Bubble { may_bubble } => {
-                if !may_bubble {
-                    let message = "bubble() bubbles, but isn't marked".into();
+            Node::Catch {
+                local,
+                body,
+                fallback,
+            } => {
+                let before = flow.clone();
+                let fail = p.decls.contains(local).then(|| p.decls.get(local).ty);
+                let fails = std::mem::replace(
+                    &mut self.body.fails,
+                    Fails::Only {
+                        fail: fail.unwrap_or(TypeId::NONE),
+                        catch: true,
+                    },
+                );
+                self.expr(p, body, flow);
+                self.body.fails = fails;
+                if ty != TypeId::VOID {
+                    self.fits(p, body, ty, "the body");
+                }
+                // The fallback runs after any part of the body, with the
+                // error in `local`, in scope only there.
+                let mut other = before;
+                let mark = self.body.in_scope.len();
+                if self.define(p, id, local, DeclKind::Local) {
+                    self.check_owner(p, id, local, self.body.owner);
+                    let fail = p.decls.get(local).ty;
+                    if !crate::declared_errors::is_error_type(p, self.root, fail) {
+                        let message =
+                            format!("a catch binds {}, not an error type", p.show_type(fail));
+                        self.node_problem(Rule::F8, id, message);
+                    }
+                    self.enter_scope(local);
+                }
+                self.expr(p, fallback, &mut other);
+                self.leave_scopes(mark);
+                if ty != TypeId::VOID {
+                    self.fits(p, fallback, ty, "the fallback");
+                }
+                flow.join(&other);
+            }
+            Node::Throw {
+                may_fail,
+                value,
+                cause,
+            } => {
+                self.expr(p, value, flow);
+                if let Some(cause) = cause {
+                    self.expr(p, cause, flow);
+                }
+                let fail = p.nodes.ty(value);
+                for (part, what) in [(Some(value), "throw's value"), (cause, "throw's cause")] {
+                    let Some(part) = part else { continue };
+                    let have = p.nodes.ty(part);
+                    let fits = crate::declared_errors::is_error_type(p, self.root, have)
+                        || p.nodes.kind(part) == Kind::Error;
+                    if !fits {
+                        let message = format!("{what} is {}, not an error type", p.show_type(have));
+                        self.node_problem(Rule::F8, part, message);
+                    }
+                }
+                let mut made = value;
+                while let Node::Upcast { value } = p.nodes.get(made) {
+                    made = value;
+                }
+                if cause.is_some() && p.nodes.kind(made) != Kind::New {
+                    let message = "a throw with a cause throws an error it doesn't make".into();
+                    self.node_problem(Rule::F8, value, message);
+                }
+                if !may_fail {
+                    let message = "throw fails, but isn't marked".into();
                     self.node_problem(Rule::F3, id, message);
-                } else if !self.body.may_bubble {
-                    let message =
-                        format!("bubble() bubbles, but {} can't", show(p, self.body.owner));
-                    self.node_problem(Rule::F4, id, message);
+                } else {
+                    let said = format!("throw fails with {}", p.show_type(fail));
+                    self.passes(p, id, &said, fail);
                 }
                 // Nothing after it runs.
                 flow.live = false;
             }
-            Node::Panic {} => flow.live = false,
-            Node::Await {
-                may_bubble,
-                promise,
-            } => {
+            Node::Panic { cause } => {
+                if let Some(cause) = cause {
+                    self.expr(p, cause, flow);
+                    let have = p.nodes.ty(cause);
+                    if !crate::declared_errors::is_error_type(p, self.root, have) {
+                        let message =
+                            format!("panic's cause is {}, not an error type", p.show_type(have));
+                        self.node_problem(Rule::F8, cause, message);
+                    }
+                }
+                flow.live = false;
+            }
+            Node::Await { may_fail, promise } => {
                 self.expr(p, promise, flow);
                 if !self.body.generator {
                     let message = "an await outside a generator's own body".into();
                     self.node_problem(Rule::F6, id, message);
                 }
-                if !may_bubble {
-                    let message = "an await bubbles, but isn't marked".into();
-                    self.node_problem(Rule::F3, id, message);
-                } else if !self.body.may_bubble {
-                    let message =
-                        format!("an await bubbles, but {} can't", show(p, self.body.owner));
-                    self.node_problem(Rule::F4, id, message);
+                match crate::declared_errors::broken_promise(p) {
+                    _ if !may_fail => {
+                        let message = "an await may fail, but isn't marked".into();
+                        self.node_problem(Rule::F3, id, message);
+                    }
+                    Some(broken) => self.passes(p, id, "an await may fail", broken),
+                    None => {
+                        let message = "an await without core's BrokenPromise".into();
+                        self.node_problem(Rule::F3, id, message);
+                    }
                 }
             }
             Node::BlockValue { stmts, value } => {
@@ -2023,7 +2265,7 @@ impl Validator {
             Node::New {
                 ctor,
                 type_args,
-                may_bubble,
+                may_fail,
                 args,
             } => {
                 for &arg in p.nodes.list(args) {
@@ -2038,7 +2280,7 @@ impl Validator {
                 if let Some(sig) = p.signature(ctor) {
                     let what = show(p, ctor);
                     let binds = crate::analysis::bindings(p, ctor, None, &type_args);
-                    self.call(p, id, &what, sig, (may_bubble, args), &binds);
+                    self.call(p, id, &what, Callee::of(sig), (may_fail, args), &binds);
                 }
             }
             Node::Upcast { value } | Node::Downcast { value } => {
@@ -2058,31 +2300,21 @@ impl Validator {
                     self.node_problem(Rule::C3, id, message);
                 }
             }
-            Node::As { may_bubble, value } => {
+            Node::As { value } => {
                 self.expr(p, value, flow);
-                let have = p.nodes.ty(value);
-                if have == ty || !crate::analysis::is_subtype(p, ty, have) {
-                    let message = format!(
-                        "{} isn't a proper subtype of {}",
-                        p.show_type(ty),
-                        p.show_type(have)
-                    );
-                    self.node_problem(Rule::C3, id, message);
-                }
-                if !may_bubble {
-                    let message = "as may bubble, but isn't marked".into();
-                    self.node_problem(Rule::F3, id, message);
-                } else if !self.body.may_bubble {
-                    let message = format!("as may bubble, but {} can't", show(p, self.body.owner));
-                    self.node_problem(Rule::F4, id, message);
-                }
+                self.type_check(p, id, p.nodes.ty(value), ty);
             }
             Node::Is { ty: of, value } => {
                 self.expr(p, value, flow);
-                self.nominal(p, id, of, "the type checked");
-                // From a class or interface, or from `AnyValue`.
-                if p.types.fallback(p.nodes.ty(value)) != TypeId::ANY_VALUE {
-                    self.nominal(p, value, p.nodes.ty(value), "the value checked");
+                let have = p.nodes.ty(value);
+                self.type_check(p, id, have, of);
+                // A null is no type's, so `is` checks only what isn't.
+                if p.types.is_nullable(have) {
+                    let message = format!(
+                        "the value checked is {}, which may be null",
+                        p.show_type(have)
+                    );
+                    self.node_problem(Rule::N1, id, message);
                 }
             }
             Node::Identical { left, right } => {
@@ -2106,7 +2338,7 @@ impl Validator {
                 self.fun_typed(p, id, p.decls.get(target).ty);
             }
             Node::CallValue {
-                may_bubble,
+                may_fail,
                 callee,
                 args,
             } => {
@@ -2127,8 +2359,8 @@ impl Validator {
                     p,
                     id,
                     &what,
-                    sig,
-                    (may_bubble, args),
+                    Callee::of(sig),
+                    (may_fail, args),
                     &(Vec::new(), Vec::new()),
                 );
             }
@@ -2213,8 +2445,8 @@ impl Validator {
         let class = if in_static { DeclId::NONE } else { outer.class };
         let Some(Signature {
             params: types,
-            result,
-            bubbles,
+            pass: result,
+            fail,
             ..
         }) = p.signature(decl)
         else {
@@ -2222,8 +2454,13 @@ impl Validator {
             return;
         };
         let types = types.to_vec();
-        // A generator's body returns nothing: its value is the factory.
+        // A generator's body returns nothing: its value is the factory,
+        // and it fails as the generator's `next()` does.
         let generator = p.decls.get(decl).facts.contains(Facts::GENERATOR);
+        let fails = match generator {
+            true => Fails::of(crate::declared_errors::generator_error(p, decl)),
+            false => Fails::of(fail),
+        };
         let yields = match generator {
             true => p
                 .types
@@ -2234,7 +2471,7 @@ impl Validator {
             false => TypeId::NONE,
         };
         let result = if generator { TypeId::VOID } else { result };
-        self.start_body(p, decl, result, bubbles, body, &[]);
+        self.start_body(p, decl, result, fails, body, &[]);
         self.body.generator = generator;
         self.body.yields = yields;
         self.body.class = class;
@@ -2307,7 +2544,7 @@ impl Validator {
                         .then(|| p.nodes.kids(id).first().map(|&r| p.nodes.ty(r)))
                         .flatten();
                     let (from, to) = crate::analysis::bindings(p, DeclId(a), receiver, &args);
-                    (p.types.substituted(sig.result, &from, &to)).unwrap_or(TypeId::NONE)
+                    (p.types.substituted(sig.pass, &from, &to)).unwrap_or(TypeId::NONE)
                 }
                 None => TypeId::NONE,
             }),
@@ -2316,7 +2553,7 @@ impl Validator {
                 let callee = p.nodes.kids(id).first().map(|&c| p.nodes.ty(c));
                 let sig = callee.and_then(|t| crate::analysis::fun_signature(p, t));
                 let sig = sig.and_then(|s| p.types.signature(s));
-                Some(sig.map_or(TypeId::NONE, |s| s.result))
+                Some(sig.map_or(TypeId::NONE, |s| s.pass))
             }
         }
     }
@@ -2365,7 +2602,9 @@ impl Validator {
         }
         // Each within its type parameter's bounds, the others put in; a
         // builtin type's only as far as tmpl knows its supertypes, so not
-        // checked (`String` for `T extends MapKey`).
+        // checked (`String` for `T extends MapKey`), but an error
+        // parameter's (RFC 164), which no builtin type fits; `Never<T>` as the `T` it stands for, as
+        // `Never<Error>` for an error parameter that can't fail.
         let generic = match p.decls.contains(generic).then(|| p.decls.get(generic).kind) {
             Some(DeclKind::Constructor) => p.decls.get(generic).owner,
             Some(_) => generic,
@@ -2376,14 +2615,16 @@ impl Validator {
             return args;
         }
         for (&tp, &a) in p.decls.type_params(generic).iter().zip(&args) {
-            if matches!(p.types.get(a), TypeData::Scalar(_)) {
+            let failure = crate::declared_errors::is_error_param(p, tp);
+            if matches!(p.types.get(a), TypeData::Scalar(_)) && !failure {
                 continue;
             }
+            let fits = p.types.fallback(a);
             for &bound in p.decls.supers(tp) {
                 let Some(bound) = p.types.substituted(bound, &formals, &args) else {
                     continue;
                 };
-                if !crate::analysis::is_subtype(p, a, bound) {
+                if !crate::analysis::is_subtype(p, fits, bound) {
                     let message = format!(
                         "type argument {} isn't within {}'s bound {}",
                         p.show_type(a),
@@ -2422,18 +2663,22 @@ impl Validator {
         }
     }
 
-    /// A call's arguments and bubbling, against its callee's signature,
+    /// A call's arguments and error, against its callee's signature,
     /// with the type parameters it binds put in.
     fn call(
         &mut self,
         p: &Program,
         id: NodeId,
         what: &str,
-        sig: Signature,
+        sig: Callee,
         (marked, args): (bool, Kids),
         (from, to): &(Vec<TypeId>, Vec<TypeId>),
     ) {
-        let (params, bubbles) = (sig.params, sig.bubbles);
+        let params = sig.params;
+        // An error parameter given `Never<…>` can't fail.
+        let fail = (sig.fail)
+            .map(|f| p.types.substituted(f, from, to).unwrap_or(f))
+            .filter(|&f| !p.types.is_never(f));
         let args = p.nodes.list(args);
         if args.len() != params.len() {
             let message = format!(
@@ -2454,20 +2699,46 @@ impl Validator {
                 }
             }
         }
-        if marked != bubbles {
-            let message = if bubbles {
-                format!("the call of {what} may bubble, but isn't marked")
+        if marked != fail.is_some() {
+            let message = if marked {
+                format!("the call of {what} can't fail, but is marked")
             } else {
-                format!("the call of {what} can't bubble, but is marked")
+                format!("the call of {what} may fail, but isn't marked")
             };
             self.node_problem(Rule::F3, id, message);
-        } else if bubbles && !self.body.may_bubble {
-            let message = format!(
-                "the call of {what} may bubble, but {} can't",
-                show(p, self.body.owner)
-            );
-            self.node_problem(Rule::F4, id, message);
+        } else if let Some(fail) = fail {
+            let said = format!("the call of {what} may fail with {}", p.show_type(fail));
+            self.passes(p, id, &said, fail);
         }
+    }
+
+    /// F4: whether what may fail with `fail` may where it is: anything in
+    /// an `orelse`'s body or an init block; else what the function, or the
+    /// `catch` whose body it's in, may fail with, the same type, or one
+    /// below it. `said` says what fails, as "the call of f#1 may fail
+    /// with E".
+    fn passes(&mut self, p: &Program, id: NodeId, said: &str, fail: TypeId) {
+        let why = match self.body.fails {
+            Fails::Any => return,
+            Fails::Nothing => format!("{} can't", show(p, self.body.owner)),
+            Fails::Only {
+                fail: allowed,
+                catch,
+            } => {
+                let fits = fail == allowed
+                    || crate::declared_errors::is_root_type(p, allowed)
+                    || crate::analysis::is_subtype(p, fail, allowed);
+                if fits {
+                    return;
+                }
+                let place = match catch {
+                    true => "its catch".to_string(),
+                    false => show(p, self.body.owner),
+                };
+                format!("{place} takes only {}", p.show_type(allowed))
+            }
+        };
+        self.node_problem(Rule::F4, id, format!("{said}, but {why}"));
     }
 
     // Positions.
@@ -2494,6 +2765,25 @@ impl Validator {
                 let message = "a declaration needs its spans in a known file".into();
                 self.decl_problem(Rule::P1, decl, message);
             }
+        }
+    }
+}
+
+/// What [`Validator::call`] checks a call against: its callee's or
+/// operator's parameters, which are optional, and whether it may fail.
+struct Callee<'a> {
+    params: &'a [TypeId],
+    optional: &'a [bool],
+    /// What it may fail with, if anything.
+    fail: Option<TypeId>,
+}
+
+impl<'a> Callee<'a> {
+    fn of(sig: Signature<'a>) -> Callee<'a> {
+        Callee {
+            params: sig.params,
+            optional: sig.optional,
+            fail: sig.fail,
         }
     }
 }
@@ -2534,7 +2824,7 @@ pub(crate) fn defined_decl(p: &Program, id: NodeId) -> Option<DeclId> {
         | Node::Method { decl, .. }
         | Node::AbstractMethod { decl, .. }
         | Node::FunctionLiteral { decl, .. } => Some(decl),
-        Node::Let { local, .. } => Some(local),
+        Node::Let { local, .. } | Node::Catch { local, .. } => Some(local),
         Node::While { label, .. } | Node::DoWhile { label, .. } => Some(label),
         _ => None,
     }

@@ -66,9 +66,9 @@ end
 local function parse(s)
   ---@type integer
   local t
-  if not temper.pcall(function()
+  if not temper.catch(function()
     t = temper.string_toint32(s)
-  end) then
+  end, temper.ParseError) then
     t = -1
   end
   return t
@@ -80,19 +80,46 @@ end
 local function halved(s, d)
   ---@type integer
   local t
-  if not temper.pcall(function()
+  if not temper.catch(function()
     t = temper.int32_div(temper.string_toint32(s), d)
-  end) then
+  end, temper.ParseError) then
     t = -1
   end
   return t
+end
+
+---@class nullables.Problem
+---@field message string
+---@field cause any
+
+---@class nullables.Problem.type: temper.Type
+local Problem = temper.error_type("nullables.Problem")
+
+---@class nullables.Negative: nullables.Problem
+---@field n integer
+---@field message string
+
+---@class nullables.Negative.type: temper.Type
+---@operator call: nullables.Negative
+local Negative = temper.type("nullables.Negative", Problem)
+
+---@param this nullables.Negative
+---@param n integer
+function Negative.constructor(this, n)
+  this.n = n
+end
+
+---@param this nullables.Negative
+---@return string
+function Negative.get.message(this)
+  return "negative (n: " .. this.n .. ")"
 end
 
 ---@param n integer
 ---@return integer
 local function positive(n)
   if n < 0 then
-    return temper.bubble()
+    error(Negative(n))
   end
   return n
 end
@@ -102,10 +129,11 @@ end
 local function checked(n)
   ---@type integer
   local t
-  if not temper.pcall(function()
+  local t_1, failure = temper.catch(function()
     t = positive(n)
-  end) then
-    error("panic")
+  end, Negative)
+  if not t_1 then
+    error("panic\ncaused by: " .. tostring(failure))
   end
   return t
 end
@@ -132,10 +160,10 @@ end
 local function reason(n, why)
   ---@type string
   local t
-  if not temper.pcall(function()
+  if not temper.catch(function()
     positive(n)
     t = "ok"
-  end) then
+  end, Negative) then
     t = temper.is_null(why) and "fails" or (why --[[@as string]])
   end
   return t
@@ -158,7 +186,7 @@ temper.log(temper.is_null(subject2) and "nothing" or (subject2 --[[@as string]])
 temper.log(tostring(same(temper.null, temper.null)) .. " " .. tostring(same("a", temper.null)) .. " " .. tostring(same(temper.null, "a")) .. " " .. tostring(same("a", "a")))
 temper.log(tostring(sameInt(1, 2)) .. " " .. tostring(sameInt(3, 3)) .. " " .. tostring(sameInt(temper.null, 3)))
 temper.log(parse("12") .. " " .. parse("x"))
-temper.log(halved("12", 2) .. " " .. halved("x", 2) .. " " .. halved("12", 0))
+temper.log(halved("12", 2) .. " " .. halved("x", 2))
 temper.log(tostring(checked(7)))
 temper.log(orZero(temper.null) .. " " .. orZero(5))
 varying()
@@ -168,16 +196,16 @@ local tail = list.next
 if not temper.is_null(tail) then
   temper.log(tostring((tail --[[@as nullables.Node]]).value))
 end
-if not temper.pcall(function()
+if not temper.catch(function()
   positive(-1)
-end) then
+end, Negative) then
   temper.log("negative")
 end
 ---@type integer
 local fallback
-if not temper.pcall(function()
+if not temper.catch(function()
   fallback = positive(-2)
-end) then
+end, Negative) then
   fallback = 0
 end
 temper.log(tostring(fallback))

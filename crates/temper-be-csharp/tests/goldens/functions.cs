@@ -467,7 +467,7 @@ public static class FunctionsGlobal
 
     public static int HalfOf(int x)
     {
-        return Core.DivSafe(x, 2);
+        return Core.Div(x, 2);
     }
 
     internal static int UntypedLocal()
@@ -770,27 +770,62 @@ public static class FunctionsGlobal
                 i = i + 1;
             }
         }
-        console.Log(Listed.Join(makers, " ", (Counter c) => c().ToString(CultureInfo.InvariantCulture)));
-        IEnumerable<Tuple<object?>> fn8Steps1()
+        console.Log(Listed.Join(Listed.AsReadOnly(makers), " ", (Counter c) => c().ToString(CultureInfo.InvariantCulture)));
+        IEnumerable<Tuple<object?>> fn8()
         {
-            IList<Counter> fs = new List<Counter>();
+            int caseIndex = 0;
+            IList<Counter>? fs = null;
+            int i = 0;
+            int j = 0;
+            IGeneratorResult<Tuple<object?>> convertedCoroutine(IEnumerable<Tuple<object?>> generator)
             {
-                int i = 0;
-                while (i < 3)
+                while (true)
                 {
-                    int j = i * 10;
-                    fs.Add(() => j);
-                    yield return default!;
-                    fs.Add(() => j + 1);
-                    i = i + 1;
+                    int caseIndexLocal = caseIndex;
+                    caseIndex = -1;
+                    switch (caseIndexLocal)
+                    {
+                        case 0:
+                            fs = new List<Counter>();
+                            i = 0;
+                            caseIndex = 1;
+                            break;
+                        case 1:
+                            if (i < 3)
+                            {
+                                caseIndex = 2;
+                            }
+                            else
+                            {
+                                caseIndex = 3;
+                            }
+                            break;
+                        case 2:
+                            {
+                                j = i * 10;
+                                int j21 = j;
+                                fs!.Add(() => j21);
+                                caseIndex = 4;
+                                return new ValueResult<Tuple<object?>>(Core.Empty());
+                            }
+                        case 3:
+                            console.Log(Listed.Join(Listed.AsReadOnly(fs!), " ", (Counter c) => c().ToString(CultureInfo.InvariantCulture)));
+                            caseIndex = -1;
+                            return new ValueResult<Tuple<object?>>(Core.Empty());
+                        case 4:
+                            {
+                                int j22 = j;
+                                fs!.Add(() => j22 + 1);
+                                i = i + 1;
+                                caseIndex = 1;
+                                break;
+                            }
+                        default:
+                            return Core.Done<Tuple<object?>>();
+                    }
                 }
             }
-            console.Log(Listed.Join(fs, " ", (Counter c) => c().ToString(CultureInfo.InvariantCulture)));
-            yield return default!;
-        }
-        IGenerator<Tuple<object?>> fn8()
-        {
-            return Core.AdaptGenerator<Tuple<object?>>(fn8Steps1);
+            return Core.AdaptGeneratorFn<Tuple<object?>>((Func<IEnumerable<Tuple<object?>>, IGeneratorResult<Tuple<object?>>>)convertedCoroutine);
         }
         Drive(5, fn8);
         console.Log(string.Create(CultureInfo.InvariantCulture, $"sum {SumFrom(ns, 4)} doubles {Doubles("bookkeeper")}"));
@@ -818,7 +853,7 @@ public static class FunctionsGlobal
         Func<int, int> mapping = stepRef;
         Func<int, int> @explicit = viaStep;
         console.Log(string.Create(CultureInfo.InvariantCulture, $"converted {viaStep(1)} {backToOp(2)} {ApplyTo(stepRef, 4)} {mapping(5)} {@explicit(6)}"));
-        IReadOnlyList<int> odd = Kept(ns, (int n) => Core.ModSafe(n, 2) == 1);
+        IReadOnlyList<int> odd = Kept(ns, (int n) => Core.Mod(n, 2) == 1);
         IReadOnlyList<int> down = Ordered(ns, (int a, int b) => b - a);
         int sum = Summed(ns, (int a, int n) => a + n);
         IReadOnlyList<string> pairs = Shown(named, (string k, int v) => k + v.ToString(CultureInfo.InvariantCulture));

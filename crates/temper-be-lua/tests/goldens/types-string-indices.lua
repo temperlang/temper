@@ -22,16 +22,16 @@ local function comparePositions(s, a, b)
   local relPos = delta < 0 and "before" or (delta == 0 and "at" or "after")
   ---@type string
   local t
-  if not temper.pcall(function()
+  if not temper.catch(function()
     t = temper.string_fromcodepoint(a)
-  end) then
+  end, temper.InvalidCodePoint) then
     t = "?"
   end
   ---@type string
   local t_1
-  if not temper.pcall(function()
+  if not temper.catch(function()
     t_1 = temper.string_fromcodepoint(b)
-  end) then
+  end, temper.InvalidCodePoint) then
     t_1 = "?"
   end
   temper.log("'" .. t .. "' is " .. relPos .. " '" .. t_1 .. "' in \"" .. s .. '".')
@@ -65,15 +65,7 @@ end
 ---@return boolean
 local function has3(s, c)
   local i = indexOfChar(s, c)
-  ---@type boolean
-  local t
-  if not temper.pcall(function()
-    temper.require_string_index(i)
-    t = true
-  end) then
-    t = false
-  end
-  return t
+  return i >= 1
 end
 
 ---@param s string
@@ -81,15 +73,7 @@ end
 ---@return boolean
 local function has4(s, c)
   local i = indexOfChar(s, c)
-  ---@type boolean
-  local t
-  if not temper.pcall(function()
-    temper.require_no_string_index(i)
-    t = false
-  end) then
-    t = true
-  end
-  return t
+  return i >= 1
 end
 
 comparePositions("cookie", 99, 105)
@@ -108,9 +92,9 @@ do
     i = temper.int32_add(i, 1)
     ---@type string
     local t
-    if not temper.pcall(function()
+    if not temper.catch(function()
       t = temper.string_fromcodepoint(c)
-    end) then
+    end, temper.InvalidCodePoint) then
       t = "?"
     end
     temper.log("'" .. t .. "' in \"" .. s .. '": ' .. (has0(s, c) and "y" or "n") .. ", " .. (has1(s, c) and "y" or "n") .. ", " .. (has2(s, c) and "y" or "n") .. ", " .. (has3(s, c) and "y" or "n") .. ", " .. (has4(s, c) and "y" or "n"))

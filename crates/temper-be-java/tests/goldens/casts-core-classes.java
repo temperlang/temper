@@ -15,14 +15,9 @@ public final class CoreClassesGlobal {
 
     static String describe(Object x) {
         if (x instanceof Thing) {
-            return "thing";
+            return ((Thing) x).getName();
         }
-        try {
-            Thing.class.cast(x);
-            return "thing, as";
-        } catch (RuntimeException ignored) {
-            return "other";
-        }
+        return "other";
     }
 
     static boolean isThing(Object x) {

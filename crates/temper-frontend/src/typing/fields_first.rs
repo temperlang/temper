@@ -24,7 +24,7 @@
 //! branches merge by intersection; a loop starts each pass with what held
 //! on entry, since nothing unsets a field, and what follows it is what
 //! its `break`s carry; an `orelse`'s fallback starts with what held before
-//! its body; and a path that bubbles or panics needs nothing set. Each
+//! its body; and a path that throws or panics needs nothing set. Each
 //! offending use of `this` gets one error, naming the fields not yet set.
 
 use crate::core::{
@@ -283,7 +283,15 @@ impl Settle {
                 cx.breaks.insert(target, merge(before, set));
                 None
             }
-            NodeKind::Continue | NodeKind::Fail => None,
+            NodeKind::Continue => None,
+            // `throw x` evaluates `x` first.
+            NodeKind::Fail => {
+                let mut set = set;
+                for &child in children {
+                    set = self.fields_flow(cx, child, set);
+                }
+                None
+            }
             NodeKind::Return => {
                 let mut set = set;
                 for &child in children {
@@ -294,7 +302,7 @@ impl Settle {
                 }
                 None
             }
-            // The fallback may follow a failure anywhere in the body.
+            // The fallback may follow an error anywhere in the body.
             NodeKind::Orelse if children.len() == 2 => {
                 let body = self.fields_flow(cx, children[0], set.clone());
                 let fallback = self.fields_flow(cx, children[1], set);

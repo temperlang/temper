@@ -71,9 +71,16 @@ fn main() {
     let tick: async_turns::Tick = Arc::new(move |i| each.lock().unwrap().push(i));
     for () in async_turns::ticks(3, tick) {}
     println!("for {:?}", seen.lock().unwrap());
-    // A core role name is its function type.
+    // An exported function, method, or constructor takes a core role
+    // that can't fail as a plain closure, returning its value or nothing,
+    // not a result.
     let passed = async_turns::passing([1, 2, 3], Arc::new(|i| i > 1));
     println!("passing {}", passed.len());
+    let total = Arc::new(Mutex::new(0));
+    let sum = total.clone();
+    async_turns::each_of([1, 2, 3], Arc::new(move |i| *sum.lock().unwrap() += i));
+    let scaled = async_turns::Scaled::new(3, Arc::new(|n| n + 1));
+    println!("plain {} {}", scaled.applied(Arc::new(|n| n * 2)), total.lock().unwrap());
 
     // A generator stepped again after a failed step is done.
     let mut g = async_turns::ticks(
@@ -102,6 +109,14 @@ fn main() {
         steps.push(n.to_string());
     }
     println!("collatz {}", steps.join(","));
+
+    // A declared error is an `Err` of its own type.
+    match async_turns::halve(3) {
+        Ok(n) => println!("halve returned {n}"),
+        Err(async_turns::Odd { .. }) => {
+            println!("halve {} caught", async_turns::halve(8).unwrap())
+        }
+    }
 
     // A generic class's builder, without its options and with them.
     use class_edges::builders::DuoBuilder;

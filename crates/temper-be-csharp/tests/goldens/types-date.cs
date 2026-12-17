@@ -8,13 +8,25 @@ namespace Date;
 
 public static class DateGlobal
 {
+    internal static string CheckDate(int year, int month, int day)
+    {
+        try
+        {
+            return TemporalSupport.Date(year, month, day).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        }
+        catch (TemporalException e)
+        {
+            return e.Message;
+        }
+    }
+
     static DateGlobal()
     {
         ILoggingConsole console = Support.Logging.LoggingConsoleFactory.CreateConsole("Date");
-        DateTime d = new DateTime(2023, 6, 29);
+        DateTime d = TemporalSupport.Date(2023, 6, 29);
         console.Log(string.Create(CultureInfo.InvariantCulture, $"year    = {d.Year}\nmonth   = {d.Month}\nday     = {d.Day}\nweekday = {(((int)d.DayOfWeek + 6) % 7) + 1}"));
         console.Log("ISO 8601: " + d.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
-        DateTime yonksAgo = new DateTime(12, 11, 10);
+        DateTime yonksAgo = TemporalSupport.Date(12, 11, 10);
         console.Log("ISO 8601 yonks: " + yonksAgo.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
         console.Log("yonksAgo.year = " + yonksAgo.Year.ToString(CultureInfo.InvariantCulture));
         {
@@ -25,16 +37,38 @@ public static class DateGlobal
             {
                 int y = Listed.Get(list, i);
                 i = i + 1;
-                console.Log(string.Create(CultureInfo.InvariantCulture, $"{y}: Jan 1 weekday {(((int)new DateTime(y, 1, 1).DayOfWeek + 6) % 7) + 1}, Mar 1 weekday {(((int)new DateTime(y, 3, 1).DayOfWeek + 6) % 7) + 1}"));
+                console.Log(string.Create(CultureInfo.InvariantCulture, $"{y}: Jan 1 weekday {(((int)TemporalSupport.Date(y, 1, 1).DayOfWeek + 6) % 7) + 1}, Mar 1 weekday {(((int)TemporalSupport.Date(y, 3, 1).DayOfWeek + 6) % 7) + 1}"));
             }
         }
+        console.Log(CheckDate(2024, 2, 29) + " " + CheckDate(2023, 2, 29));
+        string fn(string s)
+        {
+            try
+            {
+                return TemporalSupport.FromIsoString(s).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+            }
+            catch (TemporalException)
+            {
+                return "none";
+            }
+        }
+        IReadOnlyList<string> parsed = Listed.Map(Listed.CreateReadOnlyList<string>("2024-02-29", "2023-02-29", "2023-2-1"), (Func<string, string>)fn);
+        console.Log(Listed.Join(parsed, " ", (string it) => it));
         TemporalSupport.Today();
-        DateTime start = new DateTime(2010, 3, 21);
-        int firstYears = TemporalSupport.YearsBetween(start, new DateTime(2012, 3, 20));
+        DateTime start = TemporalSupport.Date(2010, 3, 21);
+        int firstYears = TemporalSupport.YearsBetween(start, TemporalSupport.Date(2012, 3, 20));
         console.Log("First years between: " + firstYears.ToString(CultureInfo.InvariantCulture));
-        int secondYears = TemporalSupport.YearsBetween(start, new DateTime(2012, 3, 21));
+        int secondYears = TemporalSupport.YearsBetween(start, TemporalSupport.Date(2012, 3, 21));
         console.Log("Second years between: " + secondYears.ToString(CultureInfo.InvariantCulture));
-        DateTime rdc = TemporalSupport.FromIsoString("1596-03-31");
+        DateTime rdc;
+        try
+        {
+            rdc = TemporalSupport.FromIsoString("1596-03-31");
+        }
+        catch (TemporalException failure)
+        {
+            throw Core.Panic("panic", failure);
+        }
         console.Log(string.Create(CultureInfo.InvariantCulture, $"Happy birthday, René: day={rdc.Day}, month={rdc.Month}, year={rdc.Year}"));
     }
 }

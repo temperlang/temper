@@ -1,12 +1,15 @@
 tmpl 1 model 1 library nullables 0.0.0
 
 uses `temper-core` 0.0.0-alpha.0.0 {
+  interface Error {}
   class Int32 {
     connected method toString(radix?: Int32): String;
   }
   class String {
-    connected method toInt32(radix?: Int32): Int32 throws Bubble;
+    connected method toInt32(radix?: Int32): Int32 throws ParseError;
   }
+  class ParseError extends CoreError {}
+  interface CoreError extends Error {}
   interface Console {
     connected method log(message: String): Void;
   }
@@ -64,18 +67,30 @@ module nullables {
   }
 
   fn halved(s~3: String, d: Int32): Int32 {
-    return (orelse(%Int32.div(s~3.toInt32(omitted)^, d)^, %Int32.neg(1))): Int32;
+    return (orelse(%Int32.div(s~3.toInt32(omitted)^, d), %Int32.neg(1))): Int32;
   }
 
-  fn positive(n~2: Int32): Int32 throws Bubble {
-    if (%Int32.lt(n~2, 0)) {
-      (bubble()^): Void;
+  interface Problem extends Error {}
+
+  class Negative extends Problem {
+    let n~2: Int32;
+    constructor constructor~2(n~3: Int32): Negative {
+      this.n~2 = n~3;
     }
-    return n~2;
+    get message(): String {
+      return %String.cat(%String.cat("negative (n: ", this.n~2.toString(omitted)), ")");
+    }
   }
 
-  fn checked(n~3: Int32): Int32 {
-    return (orelse(positive(n~3)^, (panic()): Int32)): Int32;
+  fn positive(n~4: Int32): Int32 throws Negative {
+    if (%Int32.lt(n~4, 0)) {
+      (throw(new constructor~2(n~4))^): Void;
+    }
+    return n~4;
+  }
+
+  fn checked(n~5: Int32): Int32 {
+    return (orelse(positive(n~5)^, (panic()): Int32)): Int32;
   }
 
   export fn stops(): Int32 {
@@ -92,8 +107,8 @@ module nullables {
     }
   }
 
-  fn reason(n~4: Int32, why: String?): String {
-    return (orelse((value { positive(n~4)^; "ok" }): String, (if (isNull(why)) "fails" else (nonNull(why)): String): String)): String;
+  fn reason(n~6: Int32, why: String?): String {
+    return (orelse((value { positive(n~6)^; "ok" }): String, (if (isNull(why)) "fails" else (nonNull(why)): String): String)): String;
   }
 
   fn varying(): Void {
@@ -118,7 +133,7 @@ module nullables {
     ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(same((null): String?, (null): String?).toString~2(), " "), same((asNullable("a")): String?, (null): String?).toString~2()), " "), same((null): String?, (asNullable("a")): String?).toString~2()), " "), same((asNullable("a")): String?, (asNullable("a")): String?).toString~2()));
     ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(sameInt((asNullable(1)): Int32?, (asNullable(2)): Int32?).toString~2(), " "), sameInt((asNullable(3)): Int32?, (asNullable(3)): Int32?).toString~2()), " "), sameInt((null): Int32?, (asNullable(3)): Int32?).toString~2()));
     ~console.log(%String.cat(%String.cat(parse("12").toString(omitted), " "), parse("x").toString(omitted)));
-    ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(halved("12", 2).toString(omitted), " "), halved("x", 2).toString(omitted)), " "), halved("12", 0).toString(omitted)));
+    ~console.log(%String.cat(%String.cat(halved("12", 2).toString(omitted), " "), halved("x", 2).toString(omitted)));
     ~console.log(checked(7).toString(omitted));
     ~console.log(%String.cat(%String.cat(orZero((null): Int32?).toString(omitted), " "), orZero((asNullable(5)): Int32?).toString(omitted)));
     varying();

@@ -243,7 +243,7 @@ fn settle_anew(texts: &[&str], classes: &Classes) -> Vec<Said> {
             // already.
             Some(why)
                 if has_error(statement)
-                    || errors().any(|d| why == format!("Failed: {}", d.message.text())) =>
+                    || errors().any(|d| why == format!("Panicked: {}", d.message.text())) =>
             {
                 continue;
             }

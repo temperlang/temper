@@ -13,21 +13,32 @@ using C = System.Collections;
 namespace TemperLang.Core
 {
     // Only put things here if they have no or few things to group with.
-    public static class Core
+    public static partial class Core
     {
-        public static IGenerator<T> AdaptGenerator<T>(Func<IEnumerable<T>> makeEnumerable)
+        /// <summary>
+        /// A generator stepping <paramref name="step"/>, a generator
+        /// literal's state machine: each call runs the body to its next
+        /// pause. What a step throws passes as it is, leaving it done: a
+        /// <see cref="BrokenGenerator"/> around an error the body declares,
+        /// as the body wraps them, a panic, or a host's exception.
+        /// </summary>
+        public static IGenerator<T> AdaptGeneratorFn<T>(Func<IEnumerable<T>, IGeneratorResult<T>> step)
         {
-            return new EnumerableWrapper<T>(makeEnumerable());
+            return new FnGenerator<T>(step);
+        }
+
+        /// <summary>The result of a step that ends its generator.</summary>
+        public static IGeneratorResult<T> Done<T>()
+        {
+            return DoneResult<T>.Singleton;
         }
 
         public static IGeneratorResult<T> GeneratorNext<T>(IEnumerable<T> generator)
         {
-            // The `IEnumerable`s returned by `yield return`ing methods
-            // are their own IEnumerators so this should be the same object.
-            // Cast instead of calling GetEnumerator() to avoid any reset.
+            // A generator is its own enumerator, so this steps it, with no
+            // reset.
             IEnumerator<T> enumerator = generator.GetEnumerator();
-            bool hasNext = enumerator.MoveNext();
-            if (hasNext)
+            if (enumerator.MoveNext())
             {
                 return new ValueResult<T>(enumerator.Current);
             }
@@ -35,6 +46,48 @@ namespace TemperLang.Core
             {
                 return DoneResult<T>.Singleton;
             }
+        }
+
+        /// <summary>
+        /// Runs <paramref name="block"/>, giving whether it panicked, for
+        /// std's <c>Test.assertPanics</c>: whether it threw anything but a
+        /// test framework's failure, which passes through. The block can't
+        /// throw an error, so that's a <see cref="Panic"/>, or a host's
+        /// exception, which counts as one.
+        /// </summary>
+        public static bool BlockPanics(Action block)
+        {
+            try
+            {
+                block();
+            }
+            catch (Exception e) when (!IsTestFailure(e))
+            {
+                return true;
+            }
+            return false;
+        }
+
+        static readonly string[] testFrameworks =
+        {
+            "Microsoft.VisualStudio.TestTools.UnitTesting", "NUnit.Framework", "Xunit",
+        };
+
+        /// <summary>Whether <paramref name="e"/> is a test framework's failure (MSTest's, NUnit's, or xUnit's), by its type's namespace.</summary>
+        static bool IsTestFailure(Exception e)
+        {
+            for (var type = e.GetType(); type != null; type = type.BaseType)
+            {
+                var ns = type.Namespace ?? "";
+                foreach (var framework in testFrameworks)
+                {
+                    if (ns == framework || ns.StartsWith(framework + "."))
+                    {
+                        return true;
+                    }
+                }
+            }
+            return false;
         }
 
         public static bool BitGet(this BitArray bits, int index) =>
@@ -67,6 +120,13 @@ namespace TemperLang.Core
         }
 
         /// <summary>
+        /// A Temper panic, as core's docs say an operation panics, and as
+        /// generated code's <c>panic()</c> throws: callers <c>throw</c>
+        /// it, telling C# nothing after runs.
+        /// </summary>
+        public static Exception Panic(string message) => new Panic(message);
+
+        /// <summary>
         /// std's <c>Queue.removeFirst</c>: panics if empty, as reading a
         /// list out of bounds does, where <c>Dequeue</c> throws.
         /// </summary>
@@ -83,7 +143,8 @@ namespace TemperLang.Core
         /// Panics for an index out of bounds of a list or string of
         /// <paramref name="length"/>, as core's docs say reading or writing
         /// there does, with the message every backend gives for a list; for a
-        /// string, in its own units (UTF-16). Never inlined, so callers'
+        /// string, in its own units (UTF-16): a <see cref="Panic"/>, as
+        /// <see cref="OutOfBounds"/> makes. Never inlined, so callers'
         /// checks stay small.
         /// </summary>
 #if NET
@@ -91,55 +152,59 @@ namespace TemperLang.Core
 #endif
         [MethodImpl(MethodImplOptions.NoInlining)]
         public static void IndexOutOfBounds(int index, int length) =>
-            Environment.FailFast(
-                "index " + index.ToString(CultureInfo.InvariantCulture)
-                + " out of bounds for length " + length.ToString(CultureInfo.InvariantCulture)
-            );
+            throw OutOfBounds(index, length);
 
-        public static void Bubble() => throw new Exception();
+        static Exception DivisionByZero() => new Panic("division by zero");
 
-        public static T Bubble<T>() => throw new Exception();
+        /// <summary>
+        /// A panic with <paramref name="cause"/> as its inner exception,
+        /// as <c>orelse panic()</c> throws in place of the failure.
+        /// </summary>
+        public static Exception Panic(string message, Exception cause) =>
+            new Panic(message, cause);
 
-        public static T CastToNonNull<T>(object item)
-        {
-            if (item == null)
-            {
-                throw new ArgumentNullException();
-            }
-            return (T)item;
-        }
+        internal static Exception OutOfBounds(int index, int length) =>
+            Panic(FormattableString.Invariant(
+                $"index {index} out of bounds for length {length}"
+            ));
+
+        /// <summary>
+        /// A panic where C# needs a value, as code with an error throws.
+        /// </summary>
+        public static T ThrowPanic<T>(string message) => throw new Panic(message);
+
+        /// <summary>Temper's <c>as</c>: panics if item isn't a T.</summary>
+        public static T Cast<T>(object item) => item is T t ? t : throw new Panic("failed cast");
+
+        /// <summary>
+        /// Temper's <c>as</c> from a nullable type: panics if item is null
+        /// or isn't a T.
+        /// </summary>
+        public static T CastToNonNull<T>(object item) => Cast<T>(item);
 
         internal static int Clamp(this int i, int min, int max)
         {
             return Math.Max(min, Math.Min(i, max));
         }
 
+        /// <summary>
+        /// Temper's <c>/</c>: C#'s, but for <c>MinValue / -1</c>, which wraps
+        /// where C# would throw, and a zero divisor, Temper's panic rather
+        /// than C#'s <c>DivideByZeroException</c>.
+        /// </summary>
         public static int Div(this int a, int b)
         {
-            if (b == 0)
-            {
-                Bubble();
-            }
-            return DivSafe(a, b);
+            return b == 0 ? throw DivisionByZero() : a == int.MinValue && b == -1 ? int.MinValue : a / b;
         }
 
-        public static int DivSafe(this int a, int b)
-        {
-            return a == int.MinValue && b == -1 ? int.MinValue : a / b;
-        }
-
+        /// <summary>
+        /// Temper's <c>/</c>: C#'s, but for <c>MinValue / -1</c>, which wraps
+        /// where C# would throw, and a zero divisor, Temper's panic rather
+        /// than C#'s <c>DivideByZeroException</c>.
+        /// </summary>
         public static long Div(this long a, long b)
         {
-            if (b == 0)
-            {
-                Bubble();
-            }
-            return DivSafe(a, b);
-        }
-
-        public static long DivSafe(this long a, long b)
-        {
-            return a == long.MinValue && b == -1 ? long.MinValue : a / b;
+            return b == 0 ? throw DivisionByZero() : a == long.MinValue && b == -1 ? long.MinValue : a / b;
         }
 
         public static int UShr(this int a, int b)
@@ -266,32 +331,16 @@ namespace TemperLang.Core
 
         public static void Garbage() => throw new Exception();
 
+        /// <summary>Temper's <c>%</c>, as <see cref="Div(int, int)"/>.</summary>
         public static int Mod(this int a, int b)
         {
-            if (b == 0)
-            {
-                Bubble();
-            }
-            return ModSafe(a, b);
+            return b == 0 ? throw DivisionByZero() : a == int.MinValue && b == -1 ? 0 : a % b;
         }
 
-        public static int ModSafe(this int a, int b)
-        {
-            return a == int.MinValue && b == -1 ? 0 : a % b;
-        }
-
+        /// <summary>Temper's <c>%</c>, as <see cref="Div(int, int)"/>.</summary>
         public static long Mod(this long a, long b)
         {
-            if (b == 0)
-            {
-                Bubble();
-            }
-            return ModSafe(a, b);
-        }
-
-        public static long ModSafe(this long a, long b)
-        {
-            return a == long.MinValue && b == -1 ? 0L : a % b;
+            return b == 0 ? throw DivisionByZero() : a == long.MinValue && b == -1 ? 0L : a % b;
         }
 
         public static void PureVirtual() => throw new NotSupportedException();
@@ -311,7 +360,7 @@ namespace TemperLang.Core
 #endif
             if (!found)
             {
-                throw new KeyNotFoundException();
+                throw new MissingKey();
             }
 #if !NETCOREAPP2_0_OR_GREATER
             dictionary.Remove(key);
@@ -344,6 +393,7 @@ namespace TemperLang.Core
 
         public static string StringFromCodePoint(int codePoint)
         {
+            StringUtil.RequireScalarValue(codePoint);
             return char.ConvertFromUtf32(codePoint);
         }
 
@@ -359,35 +409,46 @@ namespace TemperLang.Core
 
         public static string StringFromCodePoints(IReadOnlyList<int> codePoints)
         {
-            return string.Concat(codePoints.Select(codePoint => char.ConvertFromUtf32(codePoint)));
+            return string.Concat(codePoints.Select(StringFromCodePoint));
         }
 
+        /// <summary>The value as an int, or a ParseException out of range.</summary>
         public static int ToInt(this long i64)
         {
             if (i64 < int.MinValue || i64 > int.MaxValue)
             {
-                throw new OverflowException();
+                throw new ParseException("out of Int32 range");
             }
             return (int)i64;
         }
 
+        /// <summary>The int the text spells in the radix, or a ParseException.</summary>
         public static int ToInt(this string text, int radix = 10)
         {
             // Just reuse int64 parsing for convenience.
-            long i64 = text.ToInt64(radix);
-            return i64.ToInt();
+            long? i64 = ParseInt64(text, radix);
+            if (i64 is not long n || n < int.MinValue || n > int.MaxValue)
+            {
+                throw new ParseException("invalid Int32");
+            }
+            return (int)n;
         }
 
-        public static long ToInt64(this string text, int radix = 10)
+        /// <summary>The long the text spells in the radix, or a ParseException.</summary>
+        public static long ToInt64(this string text, int radix = 10) =>
+            ParseInt64(text, radix) ?? throw new ParseException("invalid Int64");
+
+        /// <summary>The long the text spells in the radix, or null.</summary>
+        private static long? ParseInt64(string text, int radix)
         {
-            // Use the same exception types as Convert.ToInt32, where convenient enough.
+            // Null for whatever isn't an Int64 in the radix.
             if (radix < 2 || radix > 36)
             {
-                throw new ArgumentException();
+                return null;
             }
             if (text == "")
             {
-                throw new ArgumentOutOfRangeException();
+                return null;
             }
             // Parse manually because Convert.ToInt[N] only supports bases 2, 8, 10, & 16.
             long sum = 0;
@@ -423,7 +484,7 @@ namespace TemperLang.Core
                 var digit = c >= 'a' ? c - 'a' + 10 : c - '0';
                 if (digit < 0 || digit >= radix || (c < 'a' && digit > 9))
                 {
-                    throw new FormatException();
+                    return null;
                 }
                 // Check for overflow before adding.
                 if (sign > 0)
@@ -434,7 +495,7 @@ namespace TemperLang.Core
                     // 1 > (15 - 5) / 10 -> 1 > 10 / 10 -> 1 > 1 -> false
                     if (sum > (long.MaxValue - digit) / radix)
                     {
-                        throw new OverflowException();
+                        return null;
                     }
                 }
                 else
@@ -446,7 +507,7 @@ namespace TemperLang.Core
                     // Then 1 * 10 + 6 -> 16 -> -16, later -16 * -1 -> -16
                     if (-sum < (long.MinValue + digit) / radix)
                     {
-                        throw new OverflowException();
+                        return null;
                     }
                 }
                 sum = sum * radix + digit;
@@ -457,7 +518,7 @@ namespace TemperLang.Core
                 var c = text[index];
                 if (!char.IsWhiteSpace(c))
                 {
-                    throw new FormatException();
+                    return null;
                 }
                 index += 1;
             }
@@ -467,15 +528,23 @@ namespace TemperLang.Core
         }
     }
 
-    internal class EnumerableWrapper<T> : IGenerator<T>, IDisposable
+    /// <summary>
+    /// A generator literal's state machine as a <see cref="IGenerator{T}"/>,
+    /// an enumerator too, so <c>foreach</c> steps it.
+    /// </summary>
+    internal sealed class FnGenerator<T> : IGenerator<T>, IDisposable
     {
-        private IEnumerable<T> wrapped;
-        private IEnumerator<T> enumerator;
+        private readonly Func<IEnumerable<T>, IGeneratorResult<T>> step;
+        private bool done;
+#if NET6_0_OR_GREATER
+        private T? current;
+#else
+        private T current;
+#endif
 
-        public EnumerableWrapper(IEnumerable<T> wrapped)
+        public FnGenerator(Func<IEnumerable<T>, IGeneratorResult<T>> step)
         {
-            this.wrapped = wrapped;
-            this.enumerator = wrapped.GetEnumerator();
+            this.step = step;
         }
 
         public IEnumerator<T> GetEnumerator()
@@ -488,28 +557,40 @@ namespace TemperLang.Core
             return this;
         }
 
-        public T Current
-        {
-            get { return enumerator.Current; }
-        }
-        object C.IEnumerator.Current
-        {
-            get { return enumerator.Current; }
-        }
+        public T Current => current!;
+
+#if NET6_0_OR_GREATER
+        object? C.IEnumerator.Current => current;
+#else
+        object C.IEnumerator.Current => current;
+#endif
 
         public bool MoveNext()
         {
-            return enumerator.MoveNext();
+            if (done)
+            {
+                return false;
+            }
+            // A step that throws, or ends, leaves it done.
+            done = true;
+            IGeneratorResult<T> result = step(this);
+            if (result.Done)
+            {
+                return false;
+            }
+            done = false;
+            current = result.Value;
+            return true;
         }
 
         public void Reset()
         {
-            enumerator.Reset();
+            throw new NotSupportedException();
         }
 
         public void Dispose()
         {
-            enumerator.Dispose();
+            done = true;
         }
     }
 }

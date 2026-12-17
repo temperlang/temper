@@ -14,12 +14,32 @@ use temper_tmpl::version::{RuntimeVersion, Spelling, Unpublished, VersionSpot};
 pub const FILES: &[(&str, &str)] = &[
     ("pom.xml", include_str!("../runtime/temper-core/pom.xml")),
     (
+        "src/main/java/temper/core/BrokenGenerator.java",
+        include_str!("../runtime/temper-core/src/main/java/temper/core/BrokenGenerator.java"),
+    ),
+    (
+        "src/main/java/temper/core/BrokenPromise.java",
+        include_str!("../runtime/temper-core/src/main/java/temper/core/BrokenPromise.java"),
+    ),
+    (
         "src/main/java/temper/core/Core.java",
         include_str!("../runtime/temper-core/src/main/java/temper/core/Core.java"),
     ),
     (
+        "src/main/java/temper/core/CoreException.java",
+        include_str!("../runtime/temper-core/src/main/java/temper/core/CoreException.java"),
+    ),
+    (
         "src/main/java/temper/core/Generator.java",
         include_str!("../runtime/temper-core/src/main/java/temper/core/Generator.java"),
+    ),
+    (
+        "src/main/java/temper/core/InvalidCodePoint.java",
+        include_str!("../runtime/temper-core/src/main/java/temper/core/InvalidCodePoint.java"),
+    ),
+    (
+        "src/main/java/temper/core/MissingKey.java",
+        include_str!("../runtime/temper-core/src/main/java/temper/core/MissingKey.java"),
     ),
     (
         "src/main/java/temper/core/LateInit.java",
@@ -32,6 +52,10 @@ pub const FILES: &[(&str, &str)] = &[
     (
         "src/main/java/temper/core/Nullable.java",
         include_str!("../runtime/temper-core/src/main/java/temper/core/Nullable.java"),
+    ),
+    (
+        "src/main/java/temper/core/ParseError.java",
+        include_str!("../runtime/temper-core/src/main/java/temper/core/ParseError.java"),
     ),
     (
         "src/main/java/temper/core/Stub.java",

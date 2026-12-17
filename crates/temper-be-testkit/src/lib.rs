@@ -37,11 +37,13 @@
 //!   same each run; goldens show it as [`TEST_SERVER_PORT`].
 //! - **Runs:** [`check_log`] compares what a program logged with what's
 //!   expected, its line ends as on Linux ([`printed`]), and
-//!   [`check_case`] also that a run expected to fail does, and
+//!   [`check_case`] also that a run expected to fail does, saying what
+//!   its `stderr` blocks say and nothing its `stderr-absent` blocks do, and
 //!   [`threads_expected`] is what `module-state` from 8 threads logs;
 //!   for a test that runs as tests ([`TESTS`]), [`check_tests`] compares
 //!   its failures, as a backend's runner reports them
-//!   ([`junit_failures`] for JUnit XML), with its `expectedFailures`.
+//!   ([`junit_results`] for JUnit XML), with its `expectedFailures`, and
+//!   that every test ran.
 
 use std::collections::hash_map::DefaultHasher;
 use std::hash::{Hash, Hasher};
@@ -97,11 +99,11 @@ pub const CLASSES: [&str; 14] = [
 /// record of them, as it reserves `builtins`.
 pub const NAMES: [&str; 2] = ["names/core-named", "names/core-shadows"];
 
-/// The functional tests with nullable types, `orelse`, and `bubble()`
+/// The functional tests with nullable types, `orelse`, and `throw`
 /// that tmpl's translation covers (subset B's third step): each backend
 /// runs them as it covers nullables, with [`cases_with`].
 pub const NULLABLES: [&str; 4] = [
-    "control-flow/bubble",
+    "control-flow/errors",
     "semantics/mutually-referencing-types",
     "types/float/basics",
     "types/int/limits",
@@ -172,7 +174,7 @@ pub const CORE_TYPES: [&str; 12] = [
 pub const CONNECTED: [&str; 2] = ["functions/connected", "types/connected"];
 
 /// The functional tests that divide by a constant that can't fail them,
-/// tmpl's `divSafe` and `modSafe`, where nothing may bubble, and give a
+/// tmpl's `divSafe` and `modSafe`, which skip the zero check, and give a
 /// builtin generic type's constructor a list literal its type arguments
 /// type (`new Map<Int, Int>([])`). Each backend runs them, with
 /// [`cases_with`].
@@ -210,10 +212,11 @@ pub const ANY_VALUES: [&str; 2] = ["casts/as-expr", "types/list/operations"];
 pub const CORE_CHECKS: [&str; 1] = ["casts/core-classes"];
 
 /// The functional tests of a library with errors, which translate with
-/// tmpl's `Error`s, each failing where it runs: `semantics/broken`, whose
+/// tmpl's `Error`s, each panicking where it runs: `semantics/broken`, whose
 /// run fails ([`Case::fails`]), and `semantics/type-checked-locals`,
-/// whose errors each fail inside an `orelse`. Each backend runs them,
-/// with [`cases_with`].
+/// whose type-only errors run as written on dynamically typed backends
+/// and panic on statically typed ones, whose `stderr` block says the run
+/// fails there. Each backend runs them, with [`cases_with`].
 pub const ERRORS: [&str; 2] = ["semantics/broken", "semantics/type-checked-locals"];
 
 /// The functional tests with types as values (`Void` where a `Type` is
@@ -267,7 +270,10 @@ pub fn without_net(cases: &mut [Case]) {
         match case.key.as_str() {
             "types-netresponse" => case.expected = vec!["failed".into()],
             "types-netresponse-not-found" => {
-                case.expected = vec!["broken promise".into(), "no response from port 1".into()]
+                case.expected = vec![
+                    "broken promise".into(),
+                    "no response from port 1: broken promise".into(),
+                ]
             }
             _ => {}
         }
@@ -277,57 +283,124 @@ pub fn without_net(cases: &mut [Case]) {
 /// The shared programs, in this crate's `programs/`: Temper
 /// (`NAME.temper.md`, with what it logs in log blocks, as the functional
 /// tests have), or tmpl that the frontend doesn't make yet (`NAME.tmpl`,
-/// with the lines it logs in `// log:` comments).
+/// with the lines it logs in `// log:` comments). A program in a
+/// directory of its own (`NAME/NAME.temper.md`) is a library of several
+/// modules, its other modules in subdirectories, which its main file
+/// imports; such libraries may import each other by name. Programs
+/// that fail ([`FAILING`]) run a section at a time; those with host code
+/// are laid out as [`HOST_CODE`] says; and some run as tests
+/// ([`AS_TESTS`]).
 ///
-/// A program in a directory of its own (`NAME/NAME.temper.md`) is a
-/// library of several modules, its other modules in subdirectories, which
-/// its main file imports; such libraries may import each other by name.
-/// `modules` is modules importing each other, one of them the main one, and
-/// `imports-library` imports `modules`, and `renamed`, whose exports'
-/// names backends' namings change. `testing` has tests, which need
-/// std's `testing` to run, so backends check only their form for now.
-/// `classes` has classes and interfaces, beyond what [`CLASSES`] covers.
-/// `nullables` has nullable types, null checks, `??`, and `orelse` with
-/// `bubble()` and `panic()`; `generics` generic functions, classes, and
-/// interfaces, and core's lists, pairs, and maps; `functions` function
-/// values: a closure that assigns what it captures, `@fun` interfaces
-/// passed and returned, references to functions and static methods,
-/// core's `map`, `filter`, `join`, `sorted`, and `forEach`, a closure in
-/// a field, and closures made in a loop, in a function and in a
-/// generator stepped past its end; `defaults` parameters' defaults, left out and given, on
-/// functions, methods, and constructors, and called from another module
-/// (two modules, so in a directory of its own); `async-turns` `async`
-/// blocks that share a counter, which run one turn at a time, and a
-/// `complete` that returns before its waiter resumes; `libraries` what
-/// real libraries use that the others don't; `errors` code with errors
-/// (type errors, undeclared names and types, misspelled members, a
-/// missing bracket), whose errors each fail where they run and whose
-/// good parts run as written; `triple` the architecture docs' running
-/// example; `content-tags` tagged strings whose contexts are worked out
-/// at compile time, so their escapers are called directly, in branches
-/// and loops, and one left to run time; `reach` what only tests reach,
-/// and what nothing does, which runs as tests ([`AS_TESTS`]); `big-lists`
-/// list builders and functions given 200,000 values at once, more than
-/// JS's arguments or Lua's unpacked values can hold; `nullable-generics`
-/// type parameters bound to nullable types, whose `T?` is no more
-/// nullable, where a backend's `T?` may wrap a `T` that already does
-/// (Rust's `Option`, C++'s `NullableParam`), and parameters of type `T`
-/// with defaults; `generic-null-checks` null checks on a bare `T`, which
-/// Rust refuses; `core-numbers` core's number members where hosts
-/// differ, `succ`, `pred`, `signum`, `Float64.near` on NaN and
-/// infinities, and `reduceFromIndex`; `callback-changes` builders added
-/// to and spliced into themselves, callbacks that change the builder
-/// they walk (growing, shrinking, clearing, removing before the index,
-/// and walking it again), type parameters' values walked by their
-/// bounds' members, and a generator's step that reassigns the variable
-/// holding it, which must stay memory safe and never deadlock,
-/// ending with a sort whose comparison grows its builder, which panics,
-/// so the run fails (`expectRunFailure = true`, as functional tests say
-/// it), with the message its ` ```panic ` block gives ([`check_case`]);
-/// `generic-references` generic functions and methods as values, each
-/// specialized to the `@fun` interface its place wants, as hosts'
-/// function values can't be generic.
-pub const PROGRAMS: [&str; 26] = [
+/// Modules and libraries:
+/// - `modules`: modules importing each other, one of them the main one.
+/// - `imports-library`: imports `modules`.
+/// - `renamed`: exports whose names backends' namings change.
+/// - `libraries`: what real libraries use that the others don't.
+/// - `defaults`: parameters' defaults, left out and given, on
+///   functions, methods, and constructors, and called from another
+///   module.
+///
+/// Language:
+/// - `classes`: classes and interfaces, beyond what [`CLASSES`] covers.
+/// - `nullables`: nullable types, null checks, `??`, and `orelse` with
+///   `throw` and `panic()`.
+/// - `generics`: generic functions, classes, and interfaces, and core's
+///   lists, pairs, and maps.
+/// - `generic-references`: generic functions and methods as values,
+///   each specialized to the `@fun` interface its place wants, as hosts'
+///   function values can't be generic.
+/// - `functions`: function values: a closure that assigns what it
+///   captures, `@fun` interfaces passed and returned, references to
+///   functions and static methods, core's `map`, `filter`, `join`,
+///   `sorted`, and `forEach`, a closure in a field, and closures made in
+///   a loop, in a function and in a generator stepped past its end.
+/// - `async-turns`: `async` blocks that share a counter, which run one
+///   turn at a time, and a `complete` that returns before its waiter
+///   resumes.
+/// - `jump-values`: `return`, `break`, and `continue` as values of type
+///   `Never`.
+/// - `sealed-whens`: `when`s that cover a sealed interface without
+///   `else`, as values wherever one is wanted.
+/// - `content-tags`: tagged strings whose contexts are worked out at
+///   compile time, so their escapers are called directly, in branches
+///   and loops, and one left to run time.
+/// - `operators`: operators and control flow, `Int32` wrapping, shifts,
+///   and comparisons among them.
+/// - `string-order`: strings ordered by code point, where hosts store
+///   UTF-16.
+/// - `module-state`: module `let`s and `var`s that functions read or
+///   write, or that are exported.
+/// - `jumps.tmpl`: jumps the frontend doesn't translate into tmpl yet.
+/// - `triple`: the architecture docs' running example.
+/// - `testing`: tests, which need std's `testing` to run, so backends
+///   check only their form for now.
+/// - `errors`: code with errors (type errors, undeclared names and
+///   types, misspelled members, a missing bracket), whose errors each
+///   panic where they run and whose good parts run as written.
+///
+/// Declared errors and panics:
+/// - `declared-errors`: errors thrown, caught, propagated, grouped by a
+///   sealed type, kept as values, converted, and handled with their
+///   values dropped and in `async` blocks.
+/// - `error-params`: functions, and a generic class's constructor,
+///   generic over their callbacks' error types, core's callback methods
+///   among them.
+/// - `error-generators`: generators whose bodies throw.
+/// - `error-jumps`: handlers across jumps and pauses.
+/// - `error-causes`: the causes errors take, or keep, where a handler
+///   throws them.
+/// - `errors-interop`: errors as each backend's host code sees them,
+///   each backend running host code of its own beside it (its crate's
+///   `tests/host/`).
+/// - `count-errors`: a library with an error root of its own, which
+///   `host-declared-errors` imports.
+/// - `host-declared-errors`: host code's declared errors and host
+///   errors, one handler of two libraries' errors, and what a report
+///   says of an error nothing handles.
+/// - `host-error-tests`: host code's own exceptions, which pass
+///   `assertPanics` and handlers of the types they declare, a generic
+///   call's and a generator's `next()` too, as tests.
+/// - `host-exceptions`: what a report says of a host's own exception
+///   that nothing handles, with its host cause, and an `await` of a
+///   broken promise.
+/// - `host-errors`: builtins whose docs say they panic (index errors), a
+///   builtin's callback panicking, and division by zero, a failed cast,
+///   and a panic in a generator's step passing every handler, a test
+///   each, failing saying why.
+/// - `panics`: core's and std's errors handled by `orelse`, and a panic
+///   that none stops.
+/// - `panic-causes`: a panic keeping the error it replaces as its cause,
+///   and what an uncaught error or panic says.
+/// - `dead-handlers`: tmpl of a `catch` and an `orelse` whose bodies
+///   can't fail, which run their bodies alone.
+/// - `test-panics`, `test-fails`, `test-assert-panics`, and
+///   `test-async`: tests that panic fail alone; hard failures no
+///   `orelse` stops; `assertPanics` passes only on a panic; tests fail
+///   for what fails in the async work they start.
+///
+/// Hosts' limits:
+/// - `reach`: what only tests reach, and what nothing does.
+/// - `big-lists`: list builders and functions given 200,000 values at
+///   once, more than JS's arguments or Lua's unpacked values can hold.
+/// - `nullable-generics`: type parameters bound to nullable types, whose
+///   `T?` is no more nullable, where a backend's `T?` may wrap a `T` that
+///   already does (Rust's `Option`, C++'s `NullableParam`), and
+///   parameters of type `T` with defaults.
+/// - `generic-null-checks`: null checks on a bare `T`, which Rust
+///   refuses.
+/// - `core-numbers`: core's number members where hosts differ, `succ`,
+///   `pred`, `signum`, `Float64.near` on NaN and infinities, and
+///   `reduceFromIndex`.
+/// - `callback-changes`: builders added to and spliced into themselves,
+///   callbacks that change the builder they walk (growing, shrinking,
+///   clearing, removing before the index, and walking it again), type
+///   parameters' values walked by their bounds' members, and a
+///   generator's step that reassigns the variable holding it, which
+///   must stay memory safe and never deadlock, ending with a sort whose
+///   comparison grows its builder, which panics, so the run fails
+///   (`expectRunFailure = true`), with the message its ` ```panic `
+///   block gives ([`check_case`]).
+pub const PROGRAMS: [&str; 46] = [
     "classes",
     "nullables",
     "generics",
@@ -348,6 +421,26 @@ pub const PROGRAMS: [&str; 26] = [
     "content-tags",
     "json-adapters",
     "reach",
+    "panics",
+    "host-errors",
+    "test-panics",
+    "test-fails",
+    "test-assert-panics",
+    "test-async",
+    "jump-values",
+    "panic-causes",
+    "host-error-tests",
+    "sealed-whens",
+    "count-errors",
+    "declared-errors",
+    "host-declared-errors",
+    "errors-interop",
+    "dead-handlers.tmpl",
+    "host-exceptions",
+    "error-params",
+    "error-generators",
+    "error-jumps",
+    "error-causes",
     "big-lists",
     "nullable-generics",
     "generic-null-checks",
@@ -356,10 +449,56 @@ pub const PROGRAMS: [&str; 26] = [
     "generic-references",
 ];
 
+/// The shared programs whose run fails, after logging what's expected
+/// ([`Case::fails`]): `errors`, whose errors panic, `panics`, whose
+/// panic no `orelse` stops, and `panic-causes`, `host-declared-errors`,
+/// and `host-exceptions`, whose errors or panics nothing handles. A
+/// failing program with sections runs each on its own (`runs`), as a
+/// run fails only once.
+pub const FAILING: [&str; 5] = [
+    "errors",
+    "panics",
+    "panic-causes",
+    "host-declared-errors",
+    "host-exceptions",
+];
+
+/// The shared programs with host code, in a directory of their own
+/// beside their host files, each backend's as a functional test's
+/// ([`CONNECTED`]), which name their library as the program.
+pub const HOST_CODE: [&str; 3] = [
+    "host-error-tests",
+    "host-declared-errors",
+    "host-exceptions",
+];
+
+/// The other shared libraries a shared program may import, if it's one
+/// of [`LIBRARIES`], each with its root.
+fn libraries_beside(file: &str) -> Vec<(String, PathBuf)> {
+    if !LIBRARIES.contains(&file) {
+        return Vec::new();
+    }
+    (LIBRARIES.iter())
+        .filter(|&&l| l != file)
+        .map(|&l| (l.to_string(), programs_dir().join(l)))
+        .collect()
+}
+
 /// The shared programs that run as tests, as a functional test with
-/// `runAsTest = true` does, none expected to fail: their tests check
-/// what a log can't, as the library's state their init set.
-pub const AS_TESTS: [&str; 1] = ["reach"];
+/// `runAsTest = true` does: their tests check what a log can't, as the
+/// library's state their init set, or how a runner reports tests that
+/// fail. Those expected to fail are in `failures` blocks, a line each,
+/// a test's name and text its error's cause contains, after `: `;
+/// text a test's failure mustn't contain is in `absent` blocks, alike.
+pub const AS_TESTS: [&str; 7] = [
+    "reach",
+    "test-panics",
+    "test-fails",
+    "test-assert-panics",
+    "test-async",
+    "host-errors",
+    "host-error-tests",
+];
 
 /// What only the shared `reach` program's tests reach, by their Temper
 /// names, each of which a backend spells its own way.
@@ -427,9 +566,18 @@ pub fn check_test_parts_apart<'a>(
     assert!(misplaced.is_empty(), "{}", misplaced.join("\n"));
 }
 
-/// The shared programs that are libraries of several modules, in
-/// directories of their own: what [`Case::libraries`] lists.
-pub const LIBRARIES: [&str; 4] = ["modules", "imports-library", "defaults", "renamed"];
+/// The shared programs that are libraries of several modules, or that
+/// import such libraries or are imported, in directories of their own:
+/// what [`Case::libraries`] lists. `host-declared-errors` imports
+/// `count-errors`.
+pub const LIBRARIES: [&str; 6] = [
+    "modules",
+    "imports-library",
+    "defaults",
+    "renamed",
+    "count-errors",
+    "host-declared-errors",
+];
 
 /// The shared programs' directory.
 pub fn programs_dir() -> PathBuf {
@@ -458,11 +606,22 @@ pub struct Case {
     pub no_connected: bool,
     /// Whether it runs as tests (`runAsTest = true`), not as a program:
     /// then the tests it expects to fail, each its name and text its
-    /// failure's cause contains ([`check_tests`]).
+    /// error's cause contains ([`check_tests`]).
     pub tests: Option<Vec<(String, String)>>,
+    /// Text a test's failure, if it fails, mustn't contain, each with the
+    /// test's name: what it would say if it went on past where it
+    /// should have stopped.
+    pub absent: Vec<(String, String)>,
     /// Whether its run fails (`expectRunFailure = true`), after logging
     /// what's expected ([`check_case`]).
     pub fails: bool,
+    /// What a run that fails must say on stderr, each line somewhere in
+    /// it: a shared program's `stderr` blocks that apply ([`check_case`]).
+    pub stderr: Vec<String>,
+    /// What such a run mustn't say on stderr, each line nowhere in it:
+    /// its `stderr-absent` blocks that apply, as a cause that shouldn't
+    /// be there.
+    pub stderr_absent: Vec<String>,
     /// For a run that must end in a panic, the panic's message, as its
     /// ` ```panic ` block gives it ([`check_case`]).
     pub panic: Option<String>,
@@ -483,7 +642,7 @@ impl Case {
     /// Whether any of its modules imports a std module: its source's, and
     /// for a library of several, as `modules`, its other modules', and
     /// those of the shared libraries it imports.
-    fn imports_std(&self) -> bool {
+    pub fn imports_std(&self) -> bool {
         let std = |text: &str| text.contains("import(\"std/");
         if self.sources.iter().any(|(_, text)| std(text)) {
             return true;
@@ -512,7 +671,10 @@ impl Case {
             host_files: Vec::new(),
             no_connected: false,
             tests: None,
+            absent: Vec::new(),
             fails: false,
+            stderr: Vec::new(),
+            stderr_absent: Vec::new(),
             panic: None,
             allowed_errors: Vec::new(),
         }
@@ -574,6 +736,11 @@ pub fn functional_cases(backend: &str, tests: &[&str]) -> Vec<Case> {
         let host_files: Vec<(String, String)> = (test.host_files().into_iter())
             .map(|s| (s.path, s.text))
             .collect();
+        // A `stderr` block that applies says the run fails on this
+        // backend, as code with type-only errors panics only on
+        // statically typed ones.
+        let main = test.main_text();
+        let stderr = temper_funtests::fenced_lines(&main, "stderr", &[backend]);
         let case = Case {
             key: path.replace('/', "-"),
             library: if host_files.is_empty() {
@@ -590,7 +757,10 @@ pub fn functional_cases(backend: &str, tests: &[&str]) -> Vec<Case> {
             host_files,
             no_connected: false,
             tests: (test.runs_as_test()).then(|| test.expected_failures()),
-            fails: test.expects_run_failure(),
+            absent: Vec::new(),
+            fails: test.expects_run_failure() || !stderr.is_empty(),
+            stderr,
+            stderr_absent: temper_funtests::fenced_lines(&main, "stderr-absent", &[backend]),
             panic: test.expected_panic(),
             allowed_errors: test.allowed_errors(),
         };
@@ -615,47 +785,96 @@ fn cases_of(backend: &str, programs: &[&str]) -> Vec<Case> {
     let dir = programs_dir();
     for &file in programs {
         assert!(PROGRAMS.contains(&file), "no shared program {file}");
-        let in_dir = LIBRARIES.contains(&file);
+        let in_dir = LIBRARIES.contains(&file) || HOST_CODE.contains(&file);
         let (name, path) = match file.strip_suffix(".tmpl") {
             Some(name) => (name, dir.join(file)),
             None if in_dir => (file, dir.join(file).join(format!("{file}.temper.md"))),
             None => (file, dir.join(format!("{file}.temper.md"))),
         };
-        let text = fs::read_to_string(&path).unwrap();
-        let fails = text.contains("expectRunFailure = true");
-        let panic = temper_funtests::expected_panic(&text);
-        let allowed_errors = temper_funtests::allowed_errors(&text);
-        let expected = if file.ends_with(".tmpl") {
-            (text.lines())
-                .filter_map(|l| l.strip_prefix("// log: "))
-                .map(str::to_string)
-                .collect()
-        } else {
-            temper_funtests::expected_log(&text, backend)
+        let whole = fs::read_to_string(&path).unwrap();
+        // A run that must end so (`expectRunFailure = true`), with a
+        // panic's message if it gives one.
+        let must_fail = whole.contains("expectRunFailure = true");
+        let panic = temper_funtests::expected_panic(&whole);
+        let parts = match FAILING.contains(&file) {
+            true => runs(&whole),
+            false => vec![(String::new(), whole)],
         };
-        cases.push(Case {
-            key: name.to_string(),
-            library: name.to_string(),
-            expected,
-            sources: vec![(path.to_string_lossy().into_owned(), text)],
-            dir: if in_dir { dir.join(file) } else { dir.clone() },
-            libraries: if in_dir {
-                (LIBRARIES.iter())
-                    .filter(|&&l| l != file)
-                    .map(|&l| (l.to_string(), dir.join(l)))
+        for (suffix, text) in parts {
+            let expected = if file.ends_with(".tmpl") {
+                (text.lines())
+                    .filter_map(|l| l.strip_prefix("// log: "))
+                    .map(str::to_string)
                     .collect()
             } else {
-                Vec::new()
-            },
-            host_files: Vec::new(),
-            no_connected: false,
-            tests: AS_TESTS.contains(&file).then(Vec::new),
-            fails,
-            panic,
-            allowed_errors,
-        });
+                temper_funtests::expected_log(&text, backend)
+            };
+            let key = format!("{name}{suffix}");
+            let causes = |block: &str| -> Vec<(String, String)> {
+                (temper_funtests::fenced_lines(&text, block, &[backend]).iter())
+                    .filter_map(|l| l.trim().split_once(": "))
+                    .map(|(name, cause)| (name.to_string(), cause.to_string()))
+                    .collect()
+            };
+            let tests = AS_TESTS.contains(&file).then(|| causes("failures"));
+            let absent = causes("absent");
+            let allowed_errors = temper_funtests::allowed_errors(&text);
+            cases.push(Case {
+                key: key.clone(),
+                library: key,
+                expected,
+                stderr: temper_funtests::fenced_lines(&text, "stderr", &[backend]),
+                stderr_absent: temper_funtests::fenced_lines(&text, "stderr-absent", &[backend]),
+                sources: vec![(path.to_string_lossy().into_owned(), text)],
+                dir: if in_dir { dir.join(file) } else { dir.clone() },
+                libraries: libraries_beside(file),
+                host_files: match HOST_CODE.contains(&file) {
+                    true => (temper_funtests::host_files(&dir.join(file)).into_iter())
+                        .map(|s| (s.path, s.text))
+                        .collect(),
+                    false => Vec::new(),
+                },
+                no_connected: false,
+                tests,
+                absent,
+                fails: FAILING.contains(&file) || must_fail,
+                panic: panic.clone(),
+                allowed_errors,
+            });
+        }
     }
     cases
+}
+
+/// A failing program's runs, as each fails once: one per section (a `## `
+/// heading), each with what comes before the first heading, its key's
+/// suffix the heading's words (`## List read` gives `-list-read`); or
+/// the whole program, if it has no sections. Other sections' lines are
+/// blank, so lines keep their numbers.
+fn runs(text: &str) -> Vec<(String, String)> {
+    let lines: Vec<&str> = text.lines().collect();
+    let headings: Vec<usize> = (0..lines.len())
+        .filter(|&i| lines[i].starts_with("## "))
+        .collect();
+    if headings.is_empty() {
+        return vec![(String::new(), text.to_string())];
+    }
+    let mut runs = Vec::new();
+    for (n, &start) in headings.iter().enumerate() {
+        let end = headings.get(n + 1).copied().unwrap_or(lines.len());
+        let kept = |i: usize| i < headings[0] || (start..end).contains(&i);
+        let mut run: String = (0..lines.len())
+            .map(|i| if kept(i) { lines[i] } else { "" })
+            .collect::<Vec<_>>()
+            .join("\n");
+        run.push('\n');
+        let words: Vec<String> = (lines[start][3..].split(|c: char| !c.is_ascii_alphanumeric()))
+            .filter(|w| !w.is_empty())
+            .map(str::to_ascii_lowercase)
+            .collect();
+        runs.push((format!("-{}", words.join("-")), run));
+    }
+    runs
 }
 
 /// A case's library, settled and translated to tmpl, or read as tmpl, and
@@ -769,6 +988,14 @@ pub fn ill_typed(case: &Case) -> bool {
 pub fn interpret(case: &Case) -> (Option<String>, Vec<String>) {
     let run = interp::run(&settled(case), Some(interp::FUEL));
     (run.failure, run.output)
+}
+
+/// What a case's tests do on tempest's interpreter, as `temper test`
+/// runs them, each alone: the run's failure, if any, and its tests.
+pub fn interpret_tests(case: &Case) -> (Option<String>, TestRun) {
+    let run = interp::run_tests(&settled(case), Some(interp::FUEL));
+    let tests = temper_frontend::library_tests::parse_junit(&run.output);
+    (run.failure, tests)
 }
 
 /// A case's library, loaded and settled. Panics if its build reports
@@ -1223,6 +1450,163 @@ impl Goldens {
     }
 }
 
+/// The shared programs with no call that may fail and no handler, whose
+/// code a backend makes with none of its forms for failing (Rust's
+/// `try_map`, C++'s `tryMap`, Lua's `temper.catch`, Python's `try:`), so
+/// callbacks that can't fail cost nothing ([`assert_no_try_forms`]).
+pub const CANT_FAIL: [&str; 2] = ["functions", "classes"];
+
+/// Checks that none of a backend's goldens (`dir`, as `NAME.EXT`) for
+/// `programs` has a line `is_try` says is one of its forms for failing,
+/// a performance guard: code that can't fail pays nothing for handlers.
+pub fn assert_no_try_forms(
+    dir: &Path,
+    programs: &[&str],
+    ext: &str,
+    is_try: impl Fn(&str) -> bool,
+) {
+    let mut found = Vec::new();
+    for name in programs {
+        let path = dir.join(format!("{name}.{ext}"));
+        let text = fs::read_to_string(&path).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
+        for (i, line) in text.lines().enumerate() {
+            if is_try(line) {
+                found.push(format!("{name}.{ext}:{}: {}", i + 1, line.trim()));
+            }
+        }
+    }
+    assert!(
+        found.is_empty(),
+        "try forms where nothing fails:\n{}",
+        found.join("\n")
+    );
+}
+
+/// Checks that in a backend's goldens (`dir`, as `NAME.EXT`) for
+/// `programs`, no call of a try form of core's member that takes
+/// callbacks (a callee's name that `is_try` accepts, as Rust's
+/// `try_map` or C++'s `tryMap`) has a callback written at the call
+/// (an argument that `written` accepts, given the golden's text): a
+/// function literal or a function's name there that can't fail takes
+/// the member's plain form, a performance guard. A value of a `@fun`
+/// interface with an error parameter, kept in a local, a parameter, a
+/// field, or a list, may take the try form.
+pub fn assert_written_callbacks_plain(
+    dir: &Path,
+    programs: &[&str],
+    ext: &str,
+    is_try: impl Fn(&str) -> bool,
+    written: impl Fn(&str, &str) -> bool,
+) {
+    let mut found = Vec::new();
+    for name in programs {
+        let path = dir.join(format!("{name}.{ext}"));
+        let text = fs::read_to_string(&path).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
+        for (line, callee, args) in try_form_calls(&text, &is_try) {
+            if args.iter().skip(1).any(|a| written(&text, a)) {
+                found.push(format!(
+                    "{name}.{ext}:{line}: {callee}({})",
+                    args.join(", ")
+                ));
+            }
+        }
+    }
+    assert!(
+        found.is_empty(),
+        "try forms of core's members given callbacks written at the call:\n{}",
+        found.join("\n")
+    );
+}
+
+/// The calls in `text` whose callee's name `is_try` accepts, each with
+/// its line, its name, and its arguments at the top level, trimmed: a
+/// turbofish (`::<…>`) between name and `(` is passed over, and so are
+/// string literals. Calls in arguments are found too.
+fn try_form_calls(text: &str, is_try: impl Fn(&str) -> bool) -> Vec<(usize, String, Vec<String>)> {
+    let b = text.as_bytes();
+    let ident = |c: u8| c == b'_' || c.is_ascii_alphanumeric();
+    let mut calls = Vec::new();
+    let mut i = 0;
+    while i < b.len() {
+        if b[i] == b'"' {
+            i = past_string(b, i);
+            continue;
+        }
+        if !ident(b[i]) || (i > 0 && ident(b[i - 1])) {
+            i += 1;
+            continue;
+        }
+        let start = i;
+        while i < b.len() && ident(b[i]) {
+            i += 1;
+        }
+        if !is_try(&text[start..i]) {
+            continue;
+        }
+        let mut open = i;
+        if text[open..].starts_with("::<") {
+            let mut depth = 0;
+            while open < b.len() {
+                match b[open] {
+                    b'<' => depth += 1,
+                    b'>' => depth -= 1,
+                    _ => {}
+                }
+                open += 1;
+                if depth == 0 && b[open - 1] == b'>' {
+                    break;
+                }
+            }
+        }
+        if b.get(open) != Some(&b'(') {
+            continue;
+        }
+        let line = text[..start].matches('\n').count() + 1;
+        calls.push((line, text[start..i].to_string(), top_args(text, open)));
+    }
+    calls
+}
+
+/// Where a string literal starting at `at` ends, past its closing quote.
+fn past_string(b: &[u8], at: usize) -> usize {
+    let mut i = at + 1;
+    while i < b.len() && b[i] != b'"' {
+        i += if b[i] == b'\\' { 2 } else { 1 };
+    }
+    i + 1
+}
+
+/// The arguments, trimmed, of a call whose `(` is at `open`, split at
+/// commas outside brackets and strings.
+fn top_args(text: &str, open: usize) -> Vec<String> {
+    let b = text.as_bytes();
+    let (mut args, mut depth, mut from, mut i) = (Vec::new(), 0, open + 1, open);
+    while i < b.len() {
+        match b[i] {
+            b'"' => {
+                i = past_string(b, i);
+                continue;
+            }
+            b'(' | b'[' | b'{' => depth += 1,
+            b')' | b']' | b'}' => {
+                depth -= 1;
+                if depth == 0 {
+                    args.push(text[from..i].trim().to_string());
+                    break;
+                }
+            }
+            b',' if depth == 1 => {
+                args.push(text[from..i].trim().to_string());
+                from = i + 1;
+            }
+            _ => {}
+        }
+        i += 1;
+    }
+    args.retain(|a| !a.is_empty());
+    args
+}
+
 /// Whether checkers are required (`TEMPER_REQUIRE_CHECKERS`, as in CI),
 /// so a missing one fails rather than skips.
 pub fn required() -> bool {
@@ -1362,11 +1746,12 @@ pub fn check_log(failures: &mut Vec<String>, name: &str, out: &Output, expected:
 }
 
 /// [`check_log`] for a case's run on `backend`: one that's expected to
-/// fail ([`Case::fails`]) must fail, after logging what's expected, and
-/// not by crashing ([`crashed`]) or a sanitizer's report
-/// (AddressSanitizer's, say), which is a bug rather than the failure the
-/// case means. One that must panic ([`Case::panic`]) must end as the
-/// backend's panic does ([`panicked`]), not by a host exception.
+/// fail ([`Case::fails`]) must fail, after logging what's expected,
+/// saying what it should on stderr ([`Case::stderr`]), and not by
+/// crashing ([`crashed`]) or a sanitizer's report (AddressSanitizer's,
+/// say), which is a bug rather than the failure the case means. One that
+/// must panic ([`Case::panic`]) must end as the backend's panic does
+/// ([`panicked`]), not by a host exception.
 pub fn check_case(
     failures: &mut Vec<String>,
     backend: &str,
@@ -1385,16 +1770,34 @@ pub fn check_case(
         Some(message) => !panicked(backend, out, message),
         None => crashed(&out.status),
     };
-    if out.status.success() || actual != case.expected || sanitized || wrong_end {
+    let wrong = wrongly_said(case, &stderr);
+    if out.status.success() || actual != case.expected || sanitized || wrong_end || wrong.is_some()
+    {
         let ending = match &case.panic {
             Some(message) => format!("{backend}'s panic \"{message}\""),
             None => "a failed run".into(),
         };
+        let wrong = wrong.map_or(String::new(), |s| format!(", {s}"));
         failures.push(format!(
-            "{name}: expected {:?} and {ending}, got {actual:?} ({})\n{stderr}",
+            "{name}: expected {:?} and {ending}, got {actual:?} ({}){wrong}\n{stderr}",
             case.expected, out.status,
         ));
     }
+}
+
+/// What's wrong with what a failing case's run said, `said`, if
+/// anything: the first line it should say that it doesn't
+/// ([`Case::stderr`]), or the first it shouldn't that it does
+/// ([`Case::stderr_absent`]).
+pub fn wrongly_said(case: &Case, said: &str) -> Option<String> {
+    let unsaid = (case.stderr.iter())
+        .map(|s| s.trim())
+        .find(|s| !said.contains(s));
+    let absent = (case.stderr_absent.iter())
+        .map(|s| s.trim())
+        .find(|s| said.contains(s));
+    (unsaid.map(|s| format!("not saying {s:?}")))
+        .or_else(|| absent.map(|s| format!("saying {s:?}")))
 }
 
 /// Whether a run ended as `backend`'s `panic()`, or its runtime's, ends
@@ -1411,14 +1814,15 @@ pub fn panicked(backend: &str, out: &Output, message: &str) -> bool {
         "rust" => code == Some(101) && stderr.contains("panicked at") && line(""),
         // `raise BaseException(…)`, which no `except Exception` catches.
         "py" => code == Some(1) && line("BaseException: "),
-        // `throw Error(…)`, the same as a bubble's.
+        // `throw Error(…)`, as an uncaught error's.
         "js" => code == Some(1) && (stderr.lines()).any(|l| l == format!("Error: {message}")),
         // An `AssertionError`, maybe in a class's initializer.
         "java" => code == Some(1) && line("java.lang.AssertionError: "),
-        // `std::terminate()` after the message, and
-        // `Environment.FailFast(…)`, which abort.
+        // `std::terminate()` after the message, which aborts.
         "cpp" => aborted(&out.status) && line(""),
-        "csharp" => aborted(&out.status) && line("Process terminated. "),
+        // An unhandled `TemperLang.Core.Panic`, which aborts, maybe in a
+        // class's initializer.
+        "csharp" => aborted(&out.status) && line("TemperLang.Core.Panic: "),
         _ => false,
     };
     ends && !stderr.contains("Sanitizer")
@@ -1438,7 +1842,7 @@ pub fn ends_line(text: &str, prefix: &str, message: &str) -> bool {
 }
 
 /// Whether a run was ended by a signal other than `SIGABRT`, which C++'s
-/// `std::terminate()` and C#'s `FailFast` send: a crash, as a
+/// `std::terminate()` and .NET's unhandled exceptions send: a crash, as a
 /// segmentation fault, not a failure the program meant.
 pub fn crashed(status: &std::process::ExitStatus) -> bool {
     #[cfg(unix)]
@@ -1454,8 +1858,8 @@ pub fn crashed(status: &std::process::ExitStatus) -> bool {
 }
 
 /// Whether a run aborted: by `SIGABRT` on Unix, or, elsewhere, any
-/// failing exit (Windows' `abort()` exits with 3, and `FailFast` with
-/// its own code).
+/// failing exit (Windows' `abort()` exits with 3, and an unhandled .NET
+/// exception with its own code).
 fn aborted(status: &std::process::ExitStatus) -> bool {
     #[cfg(unix)]
     {
@@ -1468,47 +1872,58 @@ fn aborted(status: &std::process::ExitStatus) -> bool {
     }
 }
 
-/// A test's failure in a run as tests: its name, as its runner's JUnit
-/// XML gives it, and its cause, as Kotlin's `parseJunitResults` takes it:
-/// an `<error>`'s text, or a `<failure>`'s `message`, else its `type`,
-/// else its text (Mocha's built-in `xunit` reporter's).
-#[derive(Clone, Debug, PartialEq)]
-pub struct TestFailure {
-    pub name: String,
-    pub cause: String,
+/// A run as tests: each test that ran, its name as its runner gives it,
+/// and its error's cause, if it failed, as Kotlin's
+/// `parseJunitResults` takes it: an `<error>`'s text (after its message
+/// and type, which Kotlin leaves out), or a `<failure>`'s
+/// `message`, else its `type`, else its text (Node's JUnit reporter's
+/// message, without the stack trace in its text).
+pub type TestRun = Vec<(String, Option<String>)>;
+
+/// The tests a small runner of this repo's ran, where a backend's tests
+/// run without a build tool (C#'s MSTest methods by reflection), as Java's
+/// JUnit launcher prints them too: a line per test, `ok` and its name, or
+/// `failed`, its name, and its message, tab separated, with newlines in
+/// the message as `\n`. `None` if no test ran.
+pub fn runner_results(stdout: &str) -> Option<TestRun> {
+    let run: TestRun = (stdout.lines())
+        .filter_map(|line| {
+            let mut parts = line.splitn(3, '\t');
+            match (parts.next(), parts.next(), parts.next()) {
+                (Some("ok"), Some(name), _) => Some((name.to_string(), None)),
+                (Some("failed"), Some(name), cause) => {
+                    let cause = cause.unwrap_or_default().replace("\\n", "\n");
+                    Some((name.to_string(), Some(cause)))
+                }
+                _ => None,
+            }
+        })
+        .collect();
+    (!run.is_empty()).then_some(run)
 }
 
-/// The failures a small runner of this repo's prints, where a backend's
-/// tests run without a build tool (Java's JUnit launcher, C#'s MSTest
-/// methods by reflection): a line `ran N` once the tests ran, and each
-/// failure as a line of its test's name and its message, tab separated,
-/// with newlines in the message as `\n`. `None` without the `ran` line.
-pub fn runner_failures(stdout: &str) -> Option<Vec<TestFailure>> {
-    stdout.lines().any(|l| l.starts_with("ran ")).then(|| {
-        (stdout.lines())
-            .filter_map(|l| l.split_once('\t'))
-            .map(|(name, cause)| TestFailure {
-                name: name.to_string(),
-                cause: cause.replace("\\n", "\n"),
-            })
-            .collect()
-    })
-}
-
-/// The failures in JUnit XML ([`tools::junit`]), as Kotlin's
+/// The tests in JUnit XML ([`tools::junit`]), as Kotlin's
 /// `parseJunitResults` reads them.
-pub fn junit_failures(xml: &str) -> Vec<TestFailure> {
+pub fn junit_results(xml: &str) -> TestRun {
     (tools::junit(xml).into_iter())
-        .filter_map(|case| {
+        .map(|case| {
             let cause = match (case.error, case.failure) {
-                (Some(error), _) => error.text,
-                (None, Some(failure)) => (failure.message).or(failure.kind).unwrap_or(failure.text),
-                (None, None) => return None,
+                // Its message or type too, where a runner puts what a
+                // panic says (LuaUnit's type), not in the text.
+                (Some(error), _) => Some(
+                    [error.message, error.kind, Some(error.text)]
+                        .into_iter()
+                        .flatten()
+                        .filter(|s| !s.is_empty())
+                        .collect::<Vec<_>>()
+                        .join("\n"),
+                ),
+                (None, Some(failure)) => {
+                    Some((failure.message).or(failure.kind).unwrap_or(failure.text))
+                }
+                (None, None) => None,
             };
-            Some(TestFailure {
-                name: case.name,
-                cause,
-            })
+            (case.name, cause)
         })
         .collect()
 }
@@ -1516,14 +1931,17 @@ pub fn junit_failures(xml: &str) -> Vec<TestFailure> {
 /// Compares a run as tests with what its case expects, as Kotlin's
 /// `assertTestingTestFromJunit`: the failing tests' names, through
 /// `name` (which undoes a backend's naming of tests) and lowercased,
-/// match the expected failures' names, and each expected cause is in
-/// some failure's cause. `actual` is the run's failures, from its JUnit
-/// XML ([`junit_failures`]) or its runner's output, or `None` if there
-/// are no results, which fails.
+/// match the expected failures' names, each expected cause is in that
+/// test's failure, and no text the case says is absent ([`Case::absent`])
+/// is in that test's. Every test ran, too: as many as its sources
+/// declare (a line starting `test("`), so a test that ends the run, as
+/// a panic once did, shows. `actual` is the run, from its JUnit XML
+/// ([`junit_results`]) or its runner's output, or `None` if there are
+/// no results, which fails.
 pub fn check_tests(
     failures: &mut Vec<String>,
     case: &Case,
-    actual: Option<Vec<TestFailure>>,
+    actual: Option<TestRun>,
     out: &Output,
     name: impl Fn(&str) -> String,
 ) {
@@ -1534,26 +1952,38 @@ pub fn check_tests(
         failures.push(format!("{key}: no test results\n{}", output()));
         return;
     };
-    let mut names: Vec<String> = actual
-        .iter()
-        .map(|f| name(&f.name).to_lowercase())
+    let failed: Vec<(&str, &str)> = (actual.iter())
+        .filter_map(|(n, cause)| Some((n.as_str(), cause.as_deref()?)))
         .collect();
+    let mut names: Vec<String> = failed.iter().map(|(n, _)| name(n).to_lowercase()).collect();
     names.sort();
     let mut want: Vec<String> = expected.iter().map(|(n, _)| n.to_lowercase()).collect();
     want.sort();
-    let causes_found = (expected.iter()).all(|(_, c)| actual.iter().any(|f| f.cause.contains(c)));
-    if names != want || !causes_found {
+    // Each test's own failure, by its name as the program spells it.
+    let error_of = |test: &str| {
+        (failed.iter())
+            .find(|(n, _)| name(n).to_lowercase() == test.to_lowercase())
+            .map(|&(_, cause)| cause)
+    };
+    let causes_found = (expected.iter()).all(|(n, c)| error_of(n).is_some_and(|f| f.contains(c)));
+    let none_absent = (case.absent.iter()).all(|(n, c)| error_of(n).is_none_or(|f| !f.contains(c)));
+    let declared = (case.sources.iter())
+        .flat_map(|(_, text)| text.lines())
+        .filter(|l| l.trim_start().starts_with("test(\""))
+        .count();
+    if names != want || !causes_found || !none_absent || actual.len() != declared {
         failures.push(format!(
-            "{key}: expected failures {expected:?}, got {actual:?}\n{}",
+            "{key}: expected failures {expected:?}, saying none of {:?}, of {declared} tests, got {actual:?}\n{}",
+            case.absent,
             output()
         ));
     }
 }
 
-/// The failures in JUnit XML text, if there's any.
-pub fn junit_file_failures(path: &Path) -> Option<Vec<TestFailure>> {
+/// The tests in a JUnit XML file, if there are any.
+pub fn junit_file_results(path: &Path) -> Option<TestRun> {
     let xml = fs::read_to_string(path).ok()?;
-    (!xml.trim().is_empty()).then(|| junit_failures(&xml))
+    (!xml.trim().is_empty()).then(|| junit_results(&xml))
 }
 
 /// Kotlin's `assertTestingTest` naming undone, for backends whose tests'

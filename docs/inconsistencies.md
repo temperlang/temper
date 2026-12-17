@@ -17,13 +17,13 @@ page doesn't repeat those.
 | [I2](#i2-discord-invites) | READMEs, tour, site | Three Discord invites | Pick one permanent invite |
 | [I3](#i3-c-support) | README, target languages | C++ "coming soon" | Say C++ is supported |
 | [I4](#i4-backends-not-available-yet) | target languages, builtins, CLI | `java8`, `mypyc`, `data`, `cppv` | Decide which are needed |
-| [I5](#i5-node-and-javascript-versions) | getting started, release notes, target languages | Node 14 or 18; ES2018 | State one supported range |
+| [I5](#i5-node-and-javascript-versions) | getting started, release notes, target languages | Node 14 or 18; ES2018 | Tests: done here (Node 22); libraries' range still open |
 | [I6](#i6-the-temperout-layout) | getting started | Old output paths | Done here; check the site |
 | [I8](#i8-numbered-names-in-output-samples) | home page | `x__4` in samples | Done here |
 | [I9](#i9-the-command-line) | guide, tools | `temper` commands not available yet | CLI parity |
 | [I10](#i10-examples-that-dont-run-as-marked) | builtins | 8 examples | Fix the compiler, one by one |
 | [I11](#i11-playground-addresses) | terms, previous README | Old playground addresses | Links done here; terms left |
-| [I12](#i12-the-functional-test-matrix) | `functional-test-matrix.md` | Failures this compiler doesn't have | Regenerate, or retire |
+| [I12](#i12-the-functional-test-matrix) | `functional-test-matrix.md` | Errors this compiler doesn't have | Regenerate, or retire |
 | [I13](#i13-lua-versions) | target languages | "Lua 5.1" | Done here |
 | [I14](#i14-python-named-arguments) | target languages | Named arguments | Done here |
 | [I15](#i15-contributor-toolchains) | CONTRIBUTING | Toolchain versions | Keep one list per repository |
@@ -102,8 +102,15 @@ page doesn't repeat those.
   says ES2018.
 - **This compiler:** CI runs generated JavaScript on Node 24, and checks it
   with the latest TypeScript.
-- **Suggested:** state one tested range, such as Node 18 and later, and
-  test the oldest in CI.
+- **Tests, done here:** running tests (`temper test -b js`, and
+  `npm test` in a generated package) needs Node 22 or later, the oldest
+  Node line still supported (Node 20's ended 2026-04-30); on the 22 line,
+  `temper test -b js` needs 22.8 or later, and says so on older Nodes.
+  [JavaScript's notes](backends/README.md#javascript-js) say so.
+- **Still open:** which Node and JavaScript versions generated libraries
+  support at run time, and what language level they target.
+- **Suggested:** state one tested range for libraries, and test the
+  oldest in CI.
 
 ### I13: Lua versions
 
@@ -165,7 +172,7 @@ page doesn't repeat those.
 ### I12: The functional test matrix
 
 - **Docs:** the previous compiler's `functional-test-matrix.md`,
-  generated, shows failures on `cpp`, `cppv`, `lua`, and others.
+  generated, shows errors on `cpp`, `cppv`, `lua`, and others.
 - **This compiler:** all 72 functional tests pass on the interpreter and on
   every backend.
 - **Suggested:** not imported here; regenerate it there, or retire it

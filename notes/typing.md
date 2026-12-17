@@ -24,7 +24,7 @@ interpreter runs the result.
 ## Flow facts without a CFG
 
 Temper's settled tree has structured control flow: blocks, `if`, loops,
-labeled `break`/`continue`, `return`, and failure (`bubble` with `orelse`).
+labeled `break`/`continue`, `return`, and error (`throw` with `orelse`).
 So a pass can walk a function body in evaluation order and carry an
 *environment* of facts, merging at the points where control flow merges,
 instead of first building a graph.
@@ -58,7 +58,7 @@ How each construct is handled:
   (an interval that keeps growing becomes unknown in that direction).
 - **`break` and `continue`:** carry their environment to the loop or label
   they target; that target merges everything that arrives.
-- **`return` and failure:** carry their environment to the function exit,
+- **`return` and error:** carry their environment to the function exit,
   or to the nearest `orelse`, which merges whatever can fail inside it.
 - **Closures:** a local that a closure might assign loses its narrowed facts
   wherever the closure might run. Locals no closure assigns keep them.
@@ -77,10 +77,10 @@ itself doesn't change.
 
 - **A small core of control constructs.** After macro expansion, everything
   must reduce to forms the flow pass knows: block, `if`, loop, `break` and
-  `continue`, `return`, `bubble`/`orelse`, and function. Macros that leave
+  `continue`, `return`, `throw`/`orelse`, and function. Macros that leave
   other shapes behind would make the flow pass complicated. This is the main
   commitment of the design.
-- **`orelse` merges many exits.** Every call that can bubble is an implicit
+- **`orelse` merges many exits.** Every call that can fail is an implicit
   exit, so the facts at `orelse` are the merge of the facts at each such
   call. Easy to get subtly wrong; test it well.
 - **Flow facts and macros affect each other within a function.** A narrowed
@@ -135,7 +135,7 @@ false ones; after it, what holds at the end of both branches
 (intersection), with a type only where both give the same one, written
 alike (`is D` in each, `D` the same declaration); otherwise just not
 null. A branch that always leaves, by `return`, `break`,
-`continue`, or `bubble()`, counts as holding everything, so after `if (a
+`continue`, or `throw`, counts as holding everything, so after `if (a
 == null) { return; }`, `a` isn't null. `panic()` doesn't count yet. Uses
 after a statement that always leaves aren't narrowed. `when` and `??`
 expand to `if` and `==`, so `when (a) { null -> …; else -> take(a) }`
@@ -156,6 +156,20 @@ argument, gets the facts where it's written. So after `if (a == null) {
 return; };`, `let g(): String { a }` reports `a`, but `run(fn ():
 String { a })` doesn't.
 
+**Nullable until narrowed.** Typing uses types, never values:
+evaluation never changes typing. A nullable value isn't taken where a
+non-null one is wanted (stored, passed, an operator's operand, a
+member's object, or cast with `as`) until flow facts narrow it: a null
+check, `??`, an early exit, or a call that never returns. So `take(c)`
+for `let c: String? = "q"` is reported, as for a parameter `c: String?`.
+Kotlin Temper folds names and calls of constants to their values before
+checking them, so it accepts that, and `take(find("one"))` where `find`
+gives 1 ([kotlin-differences.md](kotlin-differences.md)). A nullable
+value may still be an `AnyValue`. A parameter with a default takes any
+nullable value whose non-null type fits, since null selects the
+default: every backend translates the parameter as nullable and puts
+the default in for null.
+
 **Narrower than Kotlin Temper**, which narrows only the branches of an
 `if` whose condition is a null check or `is` check of a name, negated at
 most once. Tempest accepts these, which Kotlin rejects, and the same
@@ -165,7 +179,7 @@ with `is` checks (`if (!(i is D)) { return; }; takeD(i)`):
 - double negation: `if (!(a != null)) { return; }; take(a)`
 - early exits: `if (a == null || a == "") { return; }; take(a)`
 - `while`: `while (a != null) { take(a); break; }`
-- `bubble()`: `if (a == null) { bubble() }; take(a)`
+- `throw`: `if (a == null) { throw new Missing() }; take(a)`
 - functions and closures after an early exit:
   `run(fn (): String { a })`
 
@@ -433,7 +447,9 @@ types' members", below); status in [milestone-4.md](history/milestone-4.md).
   `pick<Int>(1, "s")` was a silent `AnyValue`). So `make<Int,
   String>(1)` for `make<A, B>(a: A): P<A, B?>` is a `P<Int32, String?>`,
   `mk<Int>()` for `mk<T>(): List<T>` is a `List<Int32>`, and
-  `relayed<Stage, Int>(5)` passes `Stage` on. A generic type named
+  `relayed<Stage, Int>(5)` passes `Stage` on. An error parameter may go
+  without one, solved from the arguments as if none were given, as `E`
+  in `xs.map<String> { … }`. A generic type named
   bare as a type argument, as `List` in `id<List>(xs)`, binds as the
   arguments or the type wanted solve it, if they solve it as that type
   (`id<Listed>(xs)` is a `Listed<Int32>`); otherwise it's "Wrong number
@@ -539,8 +555,10 @@ types' members", below); status in [milestone-4.md](history/milestone-4.md).
   ([kotlin-differences.md](kotlin-differences.md#bugs-in-kotlin-temper)).
 - **A function literal binds by its declared types,** where it declares
   its result type, as Kotlin does, so `ls.map { (x): String => … }` is
-  a `List<String>`; one that doesn't isn't used. A type parameter that
-  nothing binds takes what the type wanted binds ("Inference", below).
+  a `List<String>`; one that doesn't binds by what its body gives, after
+  the rest ("Function literals' results from their bodies", below). A
+  type parameter that nothing binds takes what the type wanted binds
+  ("Inference", below).
 - **Builtin types' constructors** are solved the same way, from core's
   `constructor`, as `<K, V>(K, V) -> Pair<K, V>`, with their type
   parameters' bounds as core declares them, so `new Map<P, String>([])`
@@ -563,7 +581,7 @@ Decided 2026-10-29:
 
 - **Wherever an expected type could help,** a value takes it: object,
   list, and function literals at least, and also `new Box()` with
-  nothing to solve its type arguments from, `[]`, `null`, `bubble()`,
+  nothing to solve its type arguments from, `[]`, `null`,
   `panic()`, and other places where it fits. What's done so far is in
   the sections below.
 - **The expected type never chooses between overloads,** for now, and
@@ -685,8 +703,8 @@ milestone 4's target typing slice; status in
 - **The type wanted** by a function literal is its place's, as for other
   values ("List literals and target typing", above), but where it's an
   argument of a generic call, it's the parameter it's placed at, with
-  what the call solves put in: from its other arguments and type
-  arguments ("Generic calls", above), then, where the call has no type
+  what the call solves put in: from its type arguments, which settle
+  it, or else its other arguments ("Generic calls", above), then, where the call has no type
   arguments, from the type its place wants, which binds first unless
   the call's result is a bare `T` or `T?`; a type parameter that none
   of these binds stays unknown. So in `ls.map { x => … }`, for `ls:
@@ -701,7 +719,7 @@ milestone 4's target typing slice; status in
 - **A function literal's type:** a parameter without a declared type is
   the wanted function type's parameter in its place, or `AnyValue` past
   its last; without a declared return type, the literal gives the wanted
-  type's result, and may bubble if it may. What's declared stays. Its
+  type's result, and may fail as it may. What's declared stays. Its
   parameters are typed so in its body, so `{ x => x + "a" }` where a `fn
   (Int32): Int32` is wanted is "Actual arguments do not match signature:
   (Int32, Int32) -> Int32 expected [Int32, Int32], but got [Int32,
@@ -768,21 +786,82 @@ milestone 4's target typing slice; status in
   `@inlineUnrealizedGoal` parameter, as `forEach`'s, and is "Expected
   function type, but got Function" elsewhere
   ([kotlin-differences.md](kotlin-differences.md#language-and-types)).
-- **Bubbling in a literal** without a declared return type: where the
-  function type wanted doesn't `throw Bubble`, what may bubble in its
-  body is "Cannot bubble from a function without Bubble in its return
-  type", as for a function that declares its return type ("What may
-  bubble", below), so `apply { x => bubble() }`, `apply { x => x / 0
-  }`, and `eat { x => s.toInt32(); }`, for `eat(f: Consumer<Int>)`, are
-  reported, wherever the call is, even in a function that may bubble;
-  where it does, as for `applyB(f: IntThrower)`, with `@fun interface
-  IntThrower(x: Int): Int throws Bubble`, they
-  aren't. A literal with no function type wanted isn't checked.
-  Core's `forEach` takes its block at an `@inlineUnrealizedGoal`
-  parameter, whose type tempest reads, but `ls.forEach { x => bubble();
-  }` isn't reported yet, as `forEach` wants a `Void` result; Kotlin
-  inlines it, so it's reported where the function around it doesn't
-  `throw Bubble`, as in a `for … of` body.
+- **Failing in a literal** without a declared return type: where its
+  place is a generic call's error parameter, the literal fails as its
+  body does, and so does the call ("Function literals' results from
+  their bodies", below). Elsewhere, where the function type wanted
+  doesn't `throw` what its body may, that's "Cannot throw Oops from a
+  function without Oops in its return type", as for a function that
+  declares its return type ("What may fail", below), so `apply { x =>
+  d(x, 0) }` and `eat { x => s.toInt32(); }`, for `eat(f: Consumer<Int>)`,
+  are reported, wherever the call is, even in a function that may
+  fail; where it does, as for `applyO(f: IntThrower)`, with `@fun
+  interface IntThrower(x: Int): Int throws Oops`, they aren't. A literal with no function type wanted isn't
+  checked.
+
+## Function literals' results from their bodies
+
+Decided 2026-11-24 (RFC 164 chunk 2d), for function literals passed as
+arguments only, not yet for functions in general. A literal without a
+declared result type, in a generic call (`typing/generic_calls.rs`),
+gives the callee's type parameters what its body gives:
+
+- **What it gives:** its result type, its body's value joined with what
+  each `return` from it gives (`literal_pass`), and what it may fail
+  with, as "What may fail" finds it (`literal_error`): the join of its
+  declared errors ("Declared errors", below). So `ls.map { x =>
+  s.toInt32() }` solves `O` to `Int32` and `E` to `ParseError`, and the
+  call fails, so it
+  must be handled where it's called; `ls.map { x => x + 1 }` leaves `E`
+  unsolved, `Never<…>`, and can't fail.
+- **Which type parameters:** those in the result of the function type
+  the literal is placed at, `O` and `E` in `Mapper<T, O, E>`, but in
+  no such literal's parameters' types (`literal_formals`). So types
+  flow from the other arguments into literals' parameters and from
+  literals' bodies out to the call, never from one literal's body into
+  a literal's parameters.
+- **When, the cycle:** a literal's body needs its parameters' types,
+  which come from the call, and the call's solution needs the body.
+  The call is solved in order: type arguments, which win, else the
+  other arguments, then the type its place wants (as before), then each
+  literal's body, one at a time, in order, for what's still open; what
+  stays open takes its bound, as before. A literal's place, the type its
+  parameters and body see, comes from the first steps alone
+  (`wanted_literal_arg`), so typing a body never waits for itself. Its
+  own type is the full solution's (`literal_type`, `solve_fully`).
+  Whether a body may fail is worked out only once its expressions'
+  types are known: in typing's round it waits for them, as other types
+  do.
+- **What's declared wins:** type arguments, a declared result, and the
+  type the call's place wants. A literal whose result the place wants
+  is checked against that, as before: `let ys: List<String> = ls.map {
+  x => x + 1 }` is "Expected subtype of String, but got Int32". A result
+  outside its type parameter's bound isn't taken, so the literal is
+  checked against the bound: "Expected subtype of Listed<Int32>, but got
+  String". Kotlin Temper binds such a type parameter to its bound
+  ([kotlin-differences.md](kotlin-differences.md#changes-we-recommend-to-temper)).
+- **When it can't decide:** a result whose type can't be named, as an
+  `if` with an `Int32` and a `String`, or null, takes the bound, as
+  Kotlin does. An error parameter the literal's parameters need too, as
+  `E` for `retry { again => … }` and `retry<E>(f: Retried<E>)`, whose
+  `apply` takes a `Thunk<E>` and throws `E`, is `Never<…>`, and a literal that may fail there is
+  "Cannot infer E from this function literal, as its parameters' types
+  need it; declare its result type, with throws if it may fail", at the
+  literal.
+- **Type arguments:** a call with them gives its literals everything
+  from them, as a non-generic call does from its parameters (t993,
+  2026-11-24): `apply<Int, String, Never<Oops>>(n) { x => x + 1 }`
+  types `x` as an `Int32` and wants a `String` result ("Expected subtype
+  of String, but got Int32"). Where it gives an error parameter as a
+  `Never`, a literal whose body may fail is an error at the literal:
+  `apply<Int, Int, Never<Oops>>(n) { x => d(10, x) }` is "This function
+  literal may fail, but its call gives E as Never<Oops>; give E an
+  error type, or handle the error in the literal". Its list and
+  object literal arguments take their types from them too, so
+  `count<Int>([])` passes a `List<Int32>`. The wrong number of type
+  arguments solves nothing, so its literals' types are unknown.
+- **Not yet:** literals given to non-generic functions, or not passed,
+  still take their place's type or none.
 
 ## Object literals and target typing
 
@@ -853,7 +932,7 @@ Kotlin's words and at its positions, wherever a value's type is checked
 ("Cannot assign to fn (Int32): Boolean from fn (String): Boolean";
 "Expected subtype of …" as an argument):
 
-- `S` may bubble and `T` doesn't: a `fn (Int32): Int32 throws Bubble`
+- `S` may fail and `T` doesn't: a `fn (Int32): Int32 throws Oops`
   isn't a `fn (Int32): Int32`. The reverse passes. (Recheck against a
   nightly once Kotlin Temper's move to its newer types lands, PR #500:
   its assignment check may then reject the reverse too, matching
@@ -880,7 +959,7 @@ Kotlin's words and at its positions, wherever a value's type is checked
   unknown parts aren't reported here.
 
 What fits only by that variance, as `fn (Animal): Dog` for a `fn (Dog):
-Animal`, or `fn (Int32): Int32` for a `fn (Int32): Int32 throws Bubble`,
+Animal`, or `fn (Int32): Int32` for a `fn (Int32): Int32 throws Oops`,
 isn't reported, but isn't a subtype either: types don't vary ("Type
 parameters are invariant", above), so Rust and C++ needn't. A function
 literal takes the parameters of the type wanted, so tmpl gives it no
@@ -1134,9 +1213,8 @@ one. These are Kotlin Temper's rules (`type2/TypeContext2.kt`,
   and `B` is the join of `A` and `B`, and the meet is `Never<` the meet of
   `A` and `B` `>`. So an `if` whose one branch returns and the other is a
   `String` gives `String`.
-- **Calls that never return:** `panic()` and `bubble()` have two
-  signatures, `(): Never<Void>` (`bubble`'s with `throws Bubble`) and
-  `<T>(): Never<T>`, so `T` is inferred from what the call's place
+- **Calls that never return:** `panic()` (and Kotlin's `bubble()`) has
+  two signatures, `(): Never<Void>` and `<T>(): Never<T>`, so `T` is inferred from what the call's place
   wants, as in `let x: Int = panic()`. Kotlin's inserted
   `voidishPanic` (a missing `else` of a `when`) works the same way.
 - **Inference prefers the plain type:** a type variable with lower
@@ -1269,15 +1347,22 @@ that's above a `@mayDowncastTo(false)` type ("Generic calls", above).
 
 With nothing wanted, a branch that's `[]` takes the other branch's list
 type, as Kotlin's solver finds it: `when (b) { is H -> b.kids; else ->
-[] }` is a `List<Inline>`.
+[] }` is a `List<Inline>`. An `orelse`'s or `catch`'s fallback and its
+operand are branches alike, so `let xs = f() orelse []` is a list of
+`f()`'s type, at a module's level too (t1016). Likewise a branch that's
+a function literal or a reference to a declared function takes the other
+branch's `@fun` interface, so `pick() orelse fallback` and `pick() catch
+(e) { fallback }` are a `Runner` for `pick(): Runner`, wherever they're
+used: held, called, or passed (t1380).
 
 A sealed interface's subtypes are the classes and interfaces of its
 library that extend it directly. An `if` chain without a final `else`,
 as `when` makes, whose `is` checks of one name cover every subtype of a
 sealed interface that the name's type is, never reaches its missing
 `else` (`typing/sealed.rs`): its value is the join of its branches',
-and in tmpl the `else` is a `panic()`, even where the chain is a
-statement, as Kotlin's `anyExhaustiveSealedType` and
+wherever it's a value, a function's result too, which doesn't fall off
+its end there (2026-11-23), and in tmpl the `else` is a `panic()`, even
+where the chain is a statement, as Kotlin's `anyExhaustiveSealedType` and
 `replaceVoidishPanics` make it. Checks of another name end the chain's
 scan; other checks, of `==`, don't count. Otherwise a missing `else` is
 `void`, and a value that needs one is unknown.
@@ -1291,7 +1376,8 @@ this order (Kotlin's `BuiltinOperatorSpecs.kt`):
 - `+`, `-` and `*`: `(Int32, Int32) -> Int32`, then `Int64` and
   `Float64` likewise; `+` and `-` with one operand, `(Int32) -> Int32`
   and so on.
-- `/` and `%`: the same three, each returning `T throws Bubble`.
+- `/` and `%`: the same three, each returning `T` (Kotlin's `T throws
+  Bubble`): integers' panic on a zero divisor.
 - `&`, `|` and `^`: `Int32` and `Int64`; `~`: `(Int32) -> Int32` and
   `(Int64) -> Int64`; `<<`, `>>` and `>>>`: `(Int32, Int32) -> Int32` and
   `(Int64, Int32) -> Int64`.
@@ -1322,8 +1408,7 @@ function does ("Expected subtype of Boolean, but got String");
 it:** a final builtin type, nullable or not, `null`, or a class or
 interface, nullable or not, which fits no variant (named as written,
 `[C, Int32]`). Not for a function, generic or `AnyValue` operand, nor
-`Never`; not for a nullable argument Kotlin might fold to a constant
-(`may_fold`); not for `==` or `!=` with a nullable or `Void` side, which
+`Never`; not for `==` or `!=` with a nullable or `Void` side, which
 Kotlin expands first; not for a compiler temporary, as `x++` reads; and
 not for `==`, `!=`, `<=>` or a comparison whose first operand is a
 non-null value of a class with a method marked `@operator`, nor of an
@@ -1423,6 +1508,15 @@ arity doesn't count `this`. `Int.m` is `Int32.m`, as core's `Int` is
   ls.map`. Anything else is unknown: a static member's use of the
   type's parameters, all of them for a generic type given the wrong
   number of arguments, and a method's own type parameter with a bound.
+- **A fallback joins into the result** (2026-11-25): a method whose
+  result is one of the receiver's type parameters, `T`, and which takes
+  a `T` too, `Listed.getOr` and `Mapped.getOr`, gives `T?` where that
+  argument is null or nullable and `T` isn't, the join of the two as an
+  `if`'s branches give it, and `T` otherwise; so `m.getOr(k, null)` is a
+  `V?` and `m.getOr(k, 0)` an `Int32` (`Settle::join_fallback`). Typing
+  records the joined `T` as the call's type argument, which tmpl's
+  `getOr<R>` takes, so backends whose `T` can't hold null use a
+  nullable result there.
 - **Inherited members:** an instance's member that a builtin generic
   type doesn't declare is looked up in the builtin generic type it
   extends with the same arguments ("Generic types", above): `List`'s and
@@ -1431,7 +1525,7 @@ arity doesn't count `this`. `Int.m` is `Int32.m`, as core's `Int` is
   `StringIndex`'s and `NoStringIndex`'s in `StringIndexOption`.
 - **Indexing:** `a[i]` is a call of `a.get(i)`, as Kotlin Temper
   desugars it, for a builtin type's value or a class's (`m[k]` for a
-  `Map` may bubble, as `Mapped.get` `throws Bubble`; `ls[i]` doesn't);
+  `Map` may fail, as `Mapped.get` `throws MissingKey`; `ls[i]` panics);
   `a[i] = v` is already `a.set(i, v)` by then.
 - **Not typed:** a member core doesn't declare (`x.foo()`), a nullable
   receiver's (`xs.length` for `xs: List<Int>?`, where Kotlin says "No
@@ -1468,45 +1562,338 @@ A walk calls back on each item of a collection (decided 2026-12-01,
   or `toMap()` (`Message::MapWalkOfBuilder`; settle/builtins.cases,
   "map walks are a Map's alone").
 
-## What may bubble
+## Results
 
-A function whose declared return type doesn't `throw Bubble` mustn't
-bubble (`typing/bubbles.rs`, Kotlin's `BubblesAreNotFree`). In its body
-and parameters' defaults, each of these is "Cannot bubble from a
-function without Bubble in its return type", at the call:
+As built (2026-11-23): a function that may fail has a result type, `T
+throws E` (`TypeData::Result { pass, fail }` in `types.rs`), as its
+function type's result; `E` is a declared error type
+("Declared errors", below) or a type parameter (an error parameter,
+below). Results
+are internal (RFC 164's "results can't be held"):
 
-- `bubble()`.
-- A call of a function value whose type `throws Bubble`: a parameter,
-  local, function, or method, including a builtin type's (`s.toInt32()`).
-  A call Kotlin might fold, as `g(1)` or `String.fromCodePoint(65)`, isn't
-  reported, but Kotlin never folds a method of a value (`"1".toInt32()`
-  is reported), nor a call with an argument that doesn't fit its
-  parameter. A call with the wrong number of arguments isn't reported,
-  as Kotlin can't pick its callee.
-- `x as T` that checks something and is allowed (below, "Run-time
-  type checks"): a downcast, as `i as D` for `D extends I` or `x as C`
-  for `x: AnyValue`, or a nullable `x` (`x as Int` for `x: Int?`). Not
-  one where `x` is a `T` already, nor one that's an error, nor a nullable
-  `x` for a nullable target (`x as Int?`, which null passes), nor where
-  Kotlin might fold `x`.
-- `a / b` and `a % b`, unless Kotlin might fold the call, or the divisor
-  is an integer that's a constant (maybe negated) other than zero, or for
-  `%`, positive, or the divisor is anything Kotlin might fold (it may
-  fold to such a constant). Dividing `Float64`s always may bubble.
+- **Only a function's result:** a `TypeData::Fn`'s, a builtin type's
+  method's (`CoreType::Throws`), or a builtin's (`Sig`'s `pass` and
+  `fail`). No value has one, and Temper code can't name one: `T throws
+  X` is `T` anywhere but a declared result (`eval_result`).
+- **Readers unwrap it:** a call's type is the result's pass type
+  (`Types::pass`, `Types::call_pass`), so every expression has one type.
+- **Made by `Types::result`,** which drops an error type that's a
+  `Never`, so `T throws Never<Error>` will be `T`, and a function that
+  can't fail has a plain result.
+- **Generic machinery sees both parts:** substitution, `mentions`,
+  `is_known`, and unification part by part, where a result never solves a
+  type parameter but its pass type does. So an error type parameter can
+  be an ordinary type parameter, for callbacks, `Promise<T, E>`, and
+  `Generator<Y, E>`.
+- **One assignability rule:** what fits `T` fits `T throws E`; a result
+  fits only a result whose parts fit, never `AnyValue`. Function types
+  compare results so, and one that may fail isn't one that can't, even
+  where its pass type isn't worked out.
 
-Not looked into: the arguments of an operator that don't fit the
-signature it picks, as `h(y)` in `1.0 + h(y)` or `mk(n)` in `h == mk(n)`
-(the operator itself, as `x / y` with `x: Int?`, still is), unless the
-operator has several variants and its first argument fits none, as in
-`"a" - h(y)` or `k == mk(n)` for a class without `@operator("==")`,
-where all are; an `orelse`'s body (its fallback is), functions
-inside (each is checked on its own), and the branches of an `if` whose condition Kotlin might fold, except
-the one a literal `true` or `false` leaves. A `for … of` body is part of
-the function around it. Functions checked: those that declare a return
-type, apart from generators; constructors and setters, which return
-`Void`; and function literals without a return type whose place wants a
-function type that doesn't `throw Bubble` ("Function literals and target
-typing", above). Module-level code and `test` bodies may bubble.
+It's its own variant rather than a generic type applied to a hidden base,
+as generic types are values' types (`AnyValue`, supertypes, members,
+joins) and results mustn't be. tmpl has the same type
+([tmpl/types.md](tmpl/types.md#results)).
+
+**Why not a hidden `Result<T, E>` class (tried 2026-11-23).** The
+frontend was converted on a scratch basis: `Applied { base: RESULT, args:
+[pass, fail] }` on a builtin type no source can name. It passed the
+frontend tests and the Python and JS goldens, but it saved nothing:
+
+- **Lines:** 50 added, 52 removed. Five structural arms went (`mentions`,
+  `is_known`, `is_generic`, part of `substitute`, exports'
+  `check_inferred`). Four special cases came in: a hidden name in `TYPES`
+  and a filter for it in scope, a normalizing hook in `substitute`'s
+  generic arm (`Result<T, Never>` is `T`), and an `is_result` check.
+- **Generic machinery doesn't cover the rules.** The semantic rules stay
+  as they are: what fits `T` fits `T throws E`, a result fits no value's
+  type, unification through the pass type, and display as `T throws E`.
+  Generic subtyping ignores variance here, so `@out` buys nothing, and
+  the result-to-result rule had to stay too. `is_generic` started calling
+  every failing signature generic.
+- **Less robust.** The first test run leaked a result into `to_tmpl`'s
+  generic-type arm ("a builtin generic type"), so the check has to come
+  first. Each of the ~40 places outside `types.rs` that match `Applied`
+  would need the same audit by hand. Today, exhaustive matching makes the
+  compiler find every one.
+- **tmpl would cost more.** A `Nominal` needs a declaration: a hidden
+  class in core's fixture, which then shows up as an external in nearly
+  every program's `uses`. Backends' imports,
+  dependency walks (C++, Rust groups), and type naming would all see it
+  as a class. The ~16 structural arms it would remove (types.rs, nevers,
+  analysis, naming, backends' walks) are one line each. The seven
+  backends' "a result type as a value's" arms would become decl checks
+  that must come before their class handling.
+
+So the own variant stays: its special cases are the semantic rules, which
+either design needs.
+
+**Generic error parameters on both (spike 2026-11-23).** `List.map`
+made generic on `E` worked the same on both, with the same code (8 settle
+expectations and 3 interpreter runs, identical). Only one function's
+arm differs (`fails_with`), and on the hidden class it must come before
+the generic-type arm, by hand. Generic `E` didn't decide between them:
+substitution, unification, and normalizing `Never` were already there
+in both. Nor did inferring literals' results and errors (2026-11-24):
+the same code passed the same tests on both, as it reads results only
+through `Types::result`, `pass`, `fail`, and unification.
+
+### Error parameters
+
+A type parameter used after `throws` is an error parameter, `E` in
+core's `Listed.map<O, E>(transform: fn (T): O throws E): List<O> throws
+E` (RFC 164; `Types::fails_with`). It's solved per call as any type
+parameter is, from what the arguments declare: a callback `fn (Int): Int
+throws Oops` makes it `Oops`, so the call may fail; a function literal
+without a declared result, from its body, so `ls.map { x => s.toInt32()
+}` fails at the call ("Function literals' results from their
+bodies", above). One that nothing solves is `Never<Error>`
+(`Types::no_error`), which `Types::result` drops, so the call can't
+fail; a `Never<Error>` argument solves nothing either. Whether a call
+fails comes from its solved signature (`failing.rs`). As built
+(2026-11-26, chunk 14):
+
+- **Bound:** one declared without a bound is bound by `Error`
+  (`Settle::unwritten_bound`, for core's methods from their
+  signatures); writing `E extends Error` is allowed too. Anything that
+  isn't an error is "Type formal <E extends Error> cannot bind to
+  String …".
+- **Joins:** arguments that solve it two ways give their join
+  (`Types::join_errors`, in `solve_call`): `both(find, check)` for
+  callbacks failing with `Missing` and `Bad` under `AppError` fails with
+  `AppError`; under different roots, with their join of roots, which
+  only a handler takes ("Joins of errors", below).
+- **No handlers of one yet** (Tom, 2026-11-30): a handler (`orelse`,
+  `catch`) whose body may fail with an error parameter, alone or beside
+  other errors, is "Can't handle generic error type E yet; declare
+  `throws E` and let it pass", on every backend, at each place that
+  fails with it (`check_generic_errors`, by `errors_under`). Hosts that
+  erase `E` can't check it, so the handler would catch their own
+  exceptions too. A generator literal's body, an `async` block's too,
+  that may fail with one is "A generator can't throw generic error type
+  E yet", as its `next()` wraps only known types. A handler of a call
+  that solves `E` to a known type is fine. RFC 670's reified checks may
+  allow both later.
+- **Core:** `Listed`'s `map`, `filter`, `reduce`, `reduceFrom`,
+  `reduceFromIndex`, `join`, and `sorted`, `List.forEach`,
+  `String.forEach`, `ListBuilder.sort`, and `Mapped`'s `forEach`,
+  `toListWith`, and `toListBuilderWith` are generic on their callbacks'
+  errors. A `for
+  … of` body solves nothing (`infers_result`): its errors are its
+  function's, as before.
+- **tmpl** (chunk 15): a call's type arguments give its error
+  parameters (`Typing::type_args`) as solved in full when the call is
+  checked, from its literals' bodies too (`Typing::error_args`, by
+  their places), `Never<Error>` where it can't fail by one
+  ([tmpl/nodes.md](tmpl/nodes.md), "Declared errors").
+
+## Declared errors
+
+In progress (RFC 164, chunks 4 to 13 and decision 17's rework of
+notes/error-custom-kinds-plan.md, 2026-11-25): typed in the frontend,
+run on the interpreter, and translated to tmpl
+([tmpl/nodes.md](tmpl/nodes.md), "Declared errors") and to every
+backend, error parameters ("Failure parameters", above) too, and
+`error case` is
+still an error. The user-visible names, the root's (`ERROR_ROOT` in
+`builtins.rs`, and core's `interface Error`), the messages' wording,
+and the default message and reports (`interp/declared_errors.rs`), are kept in
+one place each, as they may change.
+
+- **Error types** (`Types::is_error`): a class, or sealed
+  interface, that extends core's root `Error` (`types::ERROR`), directly or
+  through another error type. Each is under one of its library's
+  **roots** (decision 17, 2026-11-25): a sealed interface extending
+  `Error` itself, as `sealed interface WherewithError extends Error {}`,
+  which backends make the host's exception type; a library may have
+  several, and a root may have members. Each error type is checked
+  (`check_error_class`): no type parameters ("Failure type Box can't
+  have type parameters"); an interface is sealed ("Interface Loose
+  extends Error, so it must be sealed"), so every one between a class
+  and its root is; one error type, or `Error`, among what it extends
+  ("Both extends two error types, A1 and A2; an error type extends
+  one", which counts `Error` too); a class never extends `Error` itself
+  ("Class Direct can't extend Error itself; declare a root to extend, …");
+  and what it extends is of its own library (`Library::library_root_at`;
+  "UtilError is another library's error type; an error type is under
+  a root of its own library"), so roots stay sealed. Core's `Error` is
+  the one open interface. The root is an `AnyValue`, and what extends it
+  is an `Error`; joins of error types under different roots keep their
+  roots ("Joins of errors", below).
+- **`throws E`** (`eval_result`, `check_throws`): `E` is an error type,
+  a type parameter, or a `Never`. Anything else is "String isn't an
+  error type; …", and the root, "Error is the root of error types;
+  …", wherever it's written, std and tests too (2026-11-30); the
+  function's error is then unknown, so nothing more is reported for
+  it. Kotlin Temper 0.6 code's `Bubble` and `bubble()` are
+  undeclared names, each saying how to migrate (`Library`'s message for
+  `UndeclaredName`): "Bubble has not been declared; Bubble is gone:
+  declare an error type and throw it (sealed interface MyError extends
+  Error {}; throws MyError; throw new MyError()), return null, or
+  panic() for a bug".
+- **`throw x`** is a `Fail` node with `x`, of
+  type `Never`; `x` must be an `Error` ("Expected subtype of Error, but
+  got Int32").
+- **Core's error types** are builtin types (`types.rs`,
+  `BUILTIN_SUPERTYPES`): `CoreError`, a sealed root under `Error`, and
+  `MissingKey` (`Mapped.get`, `MapBuilder.remove`), `ParseError`
+  (conversions), `InvalidCodePoint` (code points), `BrokenPromise`
+  (`await`), and `BrokenGenerator` (`Generator.next()`) under it,
+  error types as a library's are (`Types::is_error`), and checkable
+  with `is` from any error type (`typing/rtti.rs`). The interpreter
+  holds their values as `Val::CoreDeclaredError`.
+- **`try x`** is `x`, required where an error propagates (RFC 164).
+  Its node is kept in `Library::tried`. Each call, `new`, or `await`
+  whose error propagates out of a function or test, not handled by an
+  `orelse` or `catch` around it, needs a `try` before it or before an
+  expression holding it in the same function (`check_tried`): `try do
+  { … }` covers a whole block, but `try` doesn't reach into a function
+  literal or a nested function, which fail on their own calls. Every
+  library holds to it, core and std too, and code the compiler
+  generates (`@json`'s adapters) writes it as well. A `try` that is the
+  left operand of `orelse` or `catch`, as `try f() orelse 0`, is an
+  error (`check_useless_try`, from syntax as they expand); a `try` over
+  nothing else that propagates is accepted silently. `throw` needs
+  none. The keyword may be renamed: it's the word `try` in
+  temper-syntax (`Operator::Try`, the grammar's and lexer's word lists)
+  and in `builtins.rs` (`Macro::Try`, which `tried_operand` reads), plus
+  editors' keyword lists; `git grep '"try"'` finds each.
+- **`x catch (e) { b }`** is `Orelse(x, { let e = caught(); b })`
+  (`x orelse b` without a binding; a bare `catch { b }` is a syntax
+  error pointing to `orelse`), where
+  the hidden builtin `caught()` has the type of what `x` may fail with
+  (`caught_type`), the join of its errors (`join_errors`), so a
+  `when (e)` over a sealed type needs no `else`. `catch (e) { … }` with
+  nothing before it is malformed.
+- **What a function may fail with** (`allowed_error`) is its declared
+  result's error type, or a function literal's, as before. Each
+  failing place in it ("What may fail", below) has an error type:
+  core's `BrokenPromise` for `await`; the
+  value's type for `throw`; and a call's callee's result's, solved
+  (`call_error`). A place passes if its type is the function's or a
+  subtype (`check_errors`). Otherwise, where the function can't fail,
+  "Cannot throw NotFound from a function without NotFound in its return
+  type"; and where it may, but not with that: "Cannot throw NotFound
+  from a function that throws Other; catch it, and throw an Other there
+  if need be". Conversion is only explicit, by `throw` in a handler.
+- **Exports** fail only with exported types (Tom, 2026-11-24): an
+  exported function's or public method's error type is part of its
+  result type expression, so the check against exported signatures
+  naming unexported types (`typing/exports.rs`) covers it, with the same
+  "Export depends publicly on non-exported symbol Hidden". Private
+  functions may fail with unexported types, and an exported sealed
+  error type may have unexported classes under it.
+- **No folding first:** a call that may fail is always a failing
+  place, where Kotlin folds a bubbling call of constants and reports it
+  only if the folded call bubbles; so is one in a branch a constant
+  condition rules out, which Kotlin drops.
+- **Messages and causes:** core's `Error` has two getters, which an
+  error type's values have unless it declares its own
+  (`core_member_found` looks there for an error class's): `message:
+  String`, by default its type's name in lowercase words, then its
+  public fields, `not found (key: y)`, or its own `String` field or
+  getter, nothing else; and `cause: Error?`, which no error type
+  declares (`check_error_members`), the error
+  being handled where it was first thrown, by a `throw` in a `catch`
+  block or `orelse` fallback (or a `for … of` body in one, but not
+  another function), or null. An error thrown again keeps its first cause and place, so causes
+  never loop. A report of one nothing handles says its type, message,
+  and place, then each cause's: `Failed with LookupFailed: lookup failed
+  (name: port), at a.temper:5:24`, `caused by NotFound: …`. A panic of
+  `orelse panic()` names it as its cause the same way. Panics pass every
+  handler, as before.
+- **`await p`** throws core's `BrokenPromise` (2026-11-26), whatever
+  `p`'s `Promise<T>`: the error is fixed, not read from the promise's
+  type. That keeps it compatible with a later `Promise<T, E>`, whose
+  `await` throws its `E`: a one-argument `Promise<T>` will be
+  `Promise<T, BrokenPromise>`, so code written now keeps its meaning.
+  Typing (`find_errors`), tmpl (`declared_errors::node_error`, by core's
+  `BrokenPromise` declaration), and the state machines'
+  `getPromiseResultSync` all name it in one place each, which `E` will
+  replace. A promise host code broke with its own exception throws that
+  as it is (2026-11-30).
+- **Generators** (2026-11-26; t1211 2026-11-27): a generator body that
+  declares `throws E` (any error type) makes a `Generator<Y>`, whose
+  `next()` throws core's `BrokenGenerator` (under `CoreError`), whose
+  `cause` is the error the body threw; one that declares nothing makes
+  a `SafeGenerator<Y>`, which can't fail, so "Expected subtype of fn:
+  SafeGenerator<Int32>, but got fn: Generator<Int32>" where a body that
+  throws meets a `SafeGenerator` place. `SafeGenerator.next()` throws
+  `BrokenGenerator` too, the same signature, no covariant override;
+  `nextSafe()` is the call that can't fail. Callers handle `next()` with
+  `orelse` or `catch`, and `when (e.cause)` tells the body's errors
+  apart. `next()` wraps only what the body declares; a host's exception
+  passes as it is. A body passing on an inner generator's error declares `throws
+  BrokenGenerator`, as any other: generator bodies have no `throws
+  Error` exception (only tests and std, `Settle::may_throw_root`). No
+  `Generator<Y, E>`: that needs default type arguments, a language
+  change of its own. An error ends the generator.
+- **Not yet:** `error case` and promises with `E`.
+
+## Joins of errors
+
+Errors of several libraries, which a generic call's error parameter is
+solved to where its callbacks throw them, as `ks.map { k => find(k) +
+k.toInt32() }` with `Missing` and core's `ParseError`, join to
+`TypeData::Join`, the sorted set of their roots (`AppError`,
+`CoreError`), never core's `Error` itself (Tom, option (b),
+2026-11-30). Every handler sits where its operand's error parameters
+are solved (generic handlers are errors), so each checks specific
+roots, and no handler catches a panic or a host's exception, anywhere.
+As built (`Types::join_errors`, `Types::roots`):
+
+- **It's an `Error`:** a subtype of `Error`, with only its members
+  (`upper`), shown as `Error` in messages; what's under one of its roots
+  is one of it, so `when (e) { is Missing -> … }` narrows, and an `is`
+  of another root's type is "Unrelated types". A `catch (e)` binds it,
+  and `throw e` there keeps its roots for an outer handler. One root
+  alone is that root. No source can write one.
+- **No function throws one,** as each throws one type: "Cannot throw
+  errors of several libraries, AppError and OtherError, from a function,
+  which throws one type; handle them with orelse or catch, and throw one
+  of its own there if need be".
+- **No handler takes `Error` itself:** a body that throws a value typed
+  `Error`, or a join with an error parameter (which has no root), is
+  "Can't handle Error itself, as a handler checks the types it catches;
+  throw an error of a declared type", and a generator's body likewise.
+- **tmpl** has the same type ([tmpl/types.md](tmpl/types.md#joins-of-errors)),
+  whose handlers catch each root (`Handled::Roots`).
+
+## What may fail
+
+A function fails only with what its declared result `throws`
+(`typing/failing.rs`; "Declared errors", above). In its body and
+parameters' defaults, each of these is a failing place, reported where
+the function can't fail with it ("Cannot throw Oops from a function
+without Oops in its return type"):
+
+- `throw x`.
+- A call of a function value whose type `throws`: a parameter, local,
+  function, or method, with its error parameters as the call solves
+  them, after its arguments' own failing places (2026-11-30: `h(g(x))`
+  is two). Core's methods that fail throw `ParseError` (conversions),
+  `MissingKey` (`Mapped.get`, `MapBuilder.remove`), and
+  `InvalidCodePoint` (code points). A call with the wrong number of
+  arguments isn't reported, as its callee is unknown.
+- `await p`, which throws core's `BrokenPromise` (2026-11-26); where
+  nothing handles it, it panics there when run, on every target, even
+  for a promise that's kept.
+- Not `x as T` that fails, nor `a / b` or `a % b` of integers by zero:
+  they panic (2026-11-25; Kotlin bubbles), and dividing `Float64`s gives
+  IEEE 754's results.
+
+Not looked into: an `orelse`'s body (its fallback is), functions inside
+(each is checked on its own), and the branch of an `if` that a literal
+`true` or `false` leaves out, as Kotlin drops it. A `for … of` body is
+part of the function around it. Functions checked: those that declare a
+return type, generators (as `async` blocks) too, by what their
+`GeneratorResult<Y> throws E` says; constructors and setters, which
+return `Void`; and function literals without a return type whose place
+wants a function type ("Function literals and target typing", above).
+Module-level code may fail where nothing handles it, and a `test` body
+without a result type of its own with any error, which fails the test:
+its function's error type is the join of what the body throws
+(`Settle::test_fns`, `Typing::test_errors`).
 
 ## Classes' types
 
@@ -1555,8 +1942,7 @@ written rather than Kotlin's `C__0`:
 - Assigning a member, `c.x = v`, `this.x = v` or a bare `x = v`, and a
   field's initializer: "Expected subtype of Int32, but got String" at
   the value, as for a setter's argument.
-- Calling a method that bubbles, in a function that can't (a bare call
-  reads `this`, so is never folded).
+- Calling a method that may fail, in a function that can't.
 - **Ties:** a method a class inherits from more than one supertype, as
   `class T extends A & B` with both defining `a`, is "No callee matches
   inputs [T, Int32] among [(A, Int32) -> Int32, (B, Int32) -> Int32]",
@@ -1574,8 +1960,8 @@ written rather than Kotlin's `C__0`:
   it should be f(x: String): Void to correctly override from I" (`get p`
   or `set p` for an accessor, written `p(): Int32`). Signatures are
   equal when their parameters' types, with a default making one
-  nullable, their results, and whether they bubble (written `Int32
-  throws Bubble`) are; parameters' names don't matter, and
+  nullable, their results, and what they throw (written `Int32
+  throws Oops`) are; parameters' names don't matter, and
   nothing is covariant, so `f(): C` doesn't override `f(): I`. It
   spans the member. As Kotlin reports one error per position, a member
   is reported once, for the first supertype it differs from, depth-first
@@ -1668,7 +2054,7 @@ backends read the unset field. Tempest checks it after typing
   constant condition (`while (true)`) has only one branch; a loop
   starts each pass with what held on entry, since nothing unsets a
   field, and is followed by what its `break`s carry; an `orelse`'s
-  fallback starts with what held before its body; `bubble()`,
+  fallback starts with what held before its body; `throw`,
   `panic()`, `continue`, and `return` end a path. A local function
   captures what held where it's declared, or on entry to its block if
   something before uses it.
@@ -1717,8 +2103,10 @@ What tempest reports for `x is T` and `x as T` (`typing/rtti.rs`), as
 Kotlin Temper's `TypeFuns.kt` (`problems`) does, in its words and at its
 positions: the check's span, or in `when (x) { is T -> … }`, `T`'s.
 Status in [milestone-4.md](history/milestone-4.md). Let `S` be `x`'s type, from
-flow facts where they narrow it, or for a name Kotlin folds to a
-literal (`let s: AnyValue = "a"`), the literal's type, and `T` the
+flow facts where they narrow it, never from its value ("Nullable until
+narrowed", above): `s is Int` for `let s: AnyValue = "a"` judges an
+`AnyValue`, where Kotlin judges the `String` it folds `s` to
+([kotlin-differences.md](kotlin-differences.md)). Let `T` be the
 target with any `?` dropped. Rules 1 to 5 judge the check's non-null
 part, so they're as Kotlin's; rule 6 counts null, which a nullable
 target passes (below, "Nullable targets"). Both must be fully known: a
@@ -1771,6 +2159,16 @@ In order, the first that applies:
    are fine. Kotlin's wording ends at "checks" for
    both erasure errors; tempest says why
    ([kotlin-differences.md](kotlin-differences.md#changes-we-recommend-to-temper)).
+   Next, a downcast to a host type, which a backend may represent by a
+   type that isn't distinct (JavaScript's `StringBuilder` is an array,
+   Lua's `StringIndex` a number): one of core's types other than
+   `Error`, or a `@connected` class or interface, unless `S` is a
+   sealed interface (core's `StringIndexOption` and `GeneratorResult`
+   are, whose classes backends check specially): "Core's types and
+   @connected types cannot be targeted with is or as runtime type checks
+   but from a sealed interface they extend, …: <[StringBuilder]> from
+   AnyValue". Kotlin reports this for user code's connected classes
+   only. Other downcasts are fine.
 6. **Unnecessary,** as information: every `S` passes the target as
    written, `T` or `T?`, that is `S` (non-null) is a subtype of `T`, and
    `S` isn't nullable or the target is; for `is`, or for `as` only where
@@ -1782,7 +2180,7 @@ In order, the first that applies:
 **Nullable targets.** `x is T?` is true for null and for a `T`, and `x
 as T?` lets null through, as it reads, in the interpreter and in typing:
 `s is String?` for `s: String?` is unnecessary, `x as D?` for `x: I?`
-may bubble (a `D` check remains) but for `x: D?` is unnecessary, and
+may panic (a `D` check remains) but for `x: D?` is unnecessary, and
 where `a is T?` is false, `a` isn't null. This is what Kotlin Temper's
 interpreter and generated code do (its `SeparateNullBranches` splits
 `x is T?` into a null check and a `T` check), but its type checker drops
@@ -1809,6 +2207,17 @@ where typing can't tell whether the check is a downcast (core's
 non-generic classes from `AnyValue`), as Kotlin checks it whenever it
 isn't an upcast. A type core marks `@mayDowncastTo` isn't checked by
 it.
+
+**One rule for `is` and `as`.** Every rule above judges both alike, and
+translation keeps them alike (t1071): both take the target typing
+checked, and tmpl's validator checks both by one rule (C3: a class or
+interface above or below the value's type, a host type only from a
+class or interface it extends), so `if (x is C) { … x … }` works
+wherever `x as C` does, from `AnyValue` too. tmpl's `Is` takes only
+non-null values (N1); translation splits `x is C` for `x: T?` into a
+null check and an `Is`. Core's error types aren't `@connected`: each is
+a class of the runtime's own, so a check for one, as `e is MissingKey`
+for `e: CoreError`, is fine.
 
 ## `Void` as a value
 
@@ -1858,6 +2267,14 @@ and resolves every call ("Resolutions", below).
   argument's symbol, a callee that names what's called (a builtin, a
   function, or `o.m`, though `o` is an expression unless it's
   `console`), a name assigned, a tag's lists of parts, nor a statement.
+- **A function's result** is used too: its body's value, through the
+  blocks and `if`s it ends in, which aren't values themselves, as tmpl's
+  translation returns from each branch, so an `orelse` or `catch` there
+  is typed with all it holds, as `find(k) catch (e) { log(e); when (e)
+  { … } }` (t1060, 2026-11-25). Before, it was left untyped, and tmpl
+  guessed its type from its parts', which missed a `when` after a
+  statement in a handler. A `Void` block's last `if` is still a
+  statement in tmpl, whatever its type.
 - **Typed for this:** a block that jumps away before its end, as `{
   return -1; }`, never completes, so `if (c) { 1 } else { return -1; }`
   is an `Int32`; a generic function's own type is its signature with its
@@ -1917,11 +2334,11 @@ question 13). `is` and `as` aren't calls to resolve.
 **Types in messages** are written as Kotlin Temper writes them
 (`Int32`, `String?`, `fn (Int32): Boolean`, `fn: Int32` with no
 parameters, `fn (Int32, _?: Int32): Int32` with an optional one, classes
-as named), except that one that may bubble is
-written as Temper's syntax does, `Int32 throws Bubble`, in function
-types (`fn (Int32): Int32 throws Bubble`), operators' signatures
-(`(Int32, Int32) -> Int32 throws Bubble`) and overrides' signatures
-(`f(): Int32 throws Bubble`) alike, where Kotlin writes its internal
+as named), except that one that may fail is
+written as Temper's syntax does, `Int32 throws Oops`, in function
+types (`fn (Int32): Int32 throws Oops`), operators' signatures
+(`(Int32, Int32) -> Int32 throws Oops`) and overrides' signatures
+(`f(): Int32 throws Oops`) alike, where Kotlin writes its internal
 `(Int32 | Bubble)` or `Result<Int32, Bubble>` (`show_result` in
 `types.rs`).
 

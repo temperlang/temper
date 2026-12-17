@@ -30,8 +30,13 @@ public static class NullableGenericsGlobal
         return new KeyValuePair<A, B?>(a, null);
     }
 
+    /// <exception cref="Absent">Where it fails with Absent.</exception>
     internal static T Known<T>(Optional<T> x)
     {
+        if (!x.HasValue)
+        {
+            throw new Absent();
+        }
         return x.Value;
     }
 
@@ -94,7 +99,7 @@ public static class NullableGenericsGlobal
         {
             got = Known(Optional.Of<Named>(halfThree.Value));
         }
-        catch
+        catch (Absent)
         {
             got = new Named("bubbled");
         }
@@ -103,7 +108,7 @@ public static class NullableGenericsGlobal
         {
             minus = Known(Optional.Of<int>(Positive(0)));
         }
-        catch
+        catch (Absent)
         {
             minus = -1;
         }

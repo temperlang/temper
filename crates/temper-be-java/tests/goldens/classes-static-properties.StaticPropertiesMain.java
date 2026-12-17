@@ -13,6 +13,6 @@ public final class StaticPropertiesMain {
         } finally {
             Core.endTopLevel();
         }
-        Core.waitUntilTasksComplete();
+        Core.finishProgram();
     }
 }

@@ -29,6 +29,7 @@
 pub mod compile_time;
 #[cfg(feature = "core-bodies")]
 pub mod core_bodies;
+pub(crate) mod declared_errors;
 mod frame;
 mod lower;
 mod maps;
@@ -39,7 +40,7 @@ mod regexes;
 pub(crate) mod repl;
 mod strings;
 
-use crate::builtins::{Builtin, Constant, Function, TYPES};
+use crate::builtins::{Builtin, CORE_ERRORS, Constant, Function, TYPES};
 use crate::core::{
     self, CLASS_CONNECTED, CLASS_FUN, CLASS_INTERFACE, MEMBER_CONNECTED, MEMBER_OPERATOR_CMP,
     MEMBER_OPERATOR_EQ, MEMBER_PRIVATE, MEMBER_STATIC, ROLE_CONSTRUCTOR, ROLE_GETTER, ROLE_MASK,
@@ -85,6 +86,8 @@ pub enum Val {
     /// A class or interface, as its name's value, for `new`, `as` and `is`.
     Class(Rc<Class>),
     Object(Rc<Object>),
+    /// A value of one of core's error types, as `MissingKey`.
+    CoreDeclaredError(Rc<CoreDeclaredError>),
     Console,
     /// A type name used as a value; types aren't run yet.
     Type,
@@ -159,6 +162,7 @@ impl Val {
                 | Val::NullableType(_)
                 | Val::ValueResult(_)
                 | Val::Object(_)
+                | Val::CoreDeclaredError(_)
                 | Val::Fn(_)
                 | Val::Class(_)
         )
@@ -200,8 +204,23 @@ fn take_containers(value: &mut Val, work: &mut Vec<Val>) {
         Val::NullableType(inner) | Val::ValueResult(inner) => {
             Rc::get_mut(inner).into_iter().for_each(take)
         }
-        Val::Object(object) => (Rc::get_mut(object).into_iter())
-            .for_each(|o| o.fields.get_mut().iter_mut().for_each(&mut take)),
+        Val::Object(object) => {
+            if let Some(object) = Rc::get_mut(object) {
+                object.fields.get_mut().iter_mut().for_each(&mut take);
+                // An error's cause, as a long chain of them may be.
+                if let Some(Cause(cause)) = object.thrown.get_mut().and_then(|t| t.cause.as_mut()) {
+                    take(cause);
+                }
+            }
+        }
+        Val::CoreDeclaredError(failure) => {
+            if let Some(failure) = Rc::get_mut(failure) {
+                if let Some(Cause(cause)) = failure.thrown.get_mut().and_then(|t| t.cause.as_mut())
+                {
+                    take(cause);
+                }
+            }
+        }
         Val::Fn(closure) => (Rc::get_mut(closure).into_iter())
             .filter_map(|c| Rc::get_mut(&mut c.captures))
             .flat_map(|cells| cells.iter_mut())
@@ -249,7 +268,114 @@ pub struct Class {
 pub struct Object {
     class: Rc<Class>,
     fields: RefCell<Vec<Val>>,
+    /// An error's, once thrown ([`Thrown`]).
+    thrown: OnceCell<Box<Thrown>>,
 }
+
+/// A value of one of core's error types, which the interpreter makes
+/// itself where a builtin fails: its type's name, as `MissingKey`, its
+/// message, and where it was first thrown. Core's errors have no fields.
+#[derive(Debug)]
+pub struct CoreDeclaredError {
+    type_name: &'static str,
+    message: Rc<str>,
+    thrown: OnceCell<Box<Thrown>>,
+}
+
+impl CoreDeclaredError {
+    /// A value of `type_name`, its message its name in lowercase words,
+    /// as `missing key`.
+    fn value(type_name: &'static str) -> Val {
+        Self::with_message(type_name, declared_errors::words(type_name).into())
+    }
+
+    /// A value of `type_name` saying `message`.
+    fn with_message(type_name: &'static str, message: Rc<str>) -> Val {
+        Val::CoreDeclaredError(Rc::new(CoreDeclaredError {
+            type_name,
+            message,
+            thrown: OnceCell::new(),
+        }))
+    }
+
+    /// A fieldless `type_name` thrown at `at` with `cause`, as a
+    /// generator's `next()` throws a `BrokenGenerator` for what its body
+    /// threw, and an `await` a `BrokenPromise` for what broke its promise.
+    fn caused(type_name: &'static str, cause: Val, at: u32) -> Val {
+        let thrown = OnceCell::new();
+        _ = thrown.set(Box::new(Thrown {
+            at,
+            cause: Some(Cause(cause)),
+        }));
+        Val::CoreDeclaredError(Rc::new(CoreDeclaredError {
+            type_name,
+            message: declared_errors::words(type_name).into(),
+            thrown,
+        }))
+    }
+
+    /// Thrown as a `ParseError` saying `message`, as `invalid Int32`,
+    /// which doesn't repeat the input.
+    fn parse_error(message: &str) -> Abrupt {
+        Abrupt::Throw(CoreDeclaredError::with_message(
+            "ParseError",
+            message.into(),
+        ))
+    }
+
+    /// Thrown as a fieldless `type_name`, as `MissingKey`.
+    fn thrown(type_name: &'static str) -> Abrupt {
+        Abrupt::Throw(CoreDeclaredError::value(type_name))
+    }
+
+    /// Its message, as `missing key`.
+    fn message(&self) -> String {
+        self.message.to_string()
+    }
+
+    /// The error being handled where it was first thrown, or null.
+    fn cause(&self) -> Val {
+        match self.thrown.get().and_then(|t| t.cause.as_ref()) {
+            Some(Cause(cause)) => cause.clone(),
+            _ => Val::Null,
+        }
+    }
+}
+
+/// Where an error, an object or a core error, was first thrown, once
+/// it's thrown.
+fn thrown_cell(failure: &Val) -> Option<&OnceCell<Box<Thrown>>> {
+    match failure {
+        Val::Object(object) => Some(&object.thrown),
+        Val::CoreDeclaredError(failure) => Some(&failure.thrown),
+        _ => None,
+    }
+}
+
+impl Object {
+    fn new(class: Rc<Class>, fields: Vec<Val>) -> Object {
+        Object {
+            class,
+            fields: RefCell::new(fields),
+            thrown: OnceCell::new(),
+        }
+    }
+}
+
+/// What a declared error keeps from the first time it's thrown (RFC
+/// 164), which a report of it says: where, as a library-wide position,
+/// and its cause, the error being handled there, if any. Thrown again,
+/// it keeps these, so no error's causes loop back to it.
+#[derive(Debug)]
+struct Thrown {
+    at: u32,
+    cause: Option<Cause>,
+}
+
+/// An error's cause: a declared error, its object, a value so that a
+/// long chain of causes drops without recursing, as values do.
+#[derive(Debug)]
+struct Cause(Val);
 
 /// A generator, a `Generator` or `SafeGenerator`, with its body's frame.
 #[derive(Debug)]
@@ -261,7 +387,7 @@ pub struct Generator {
     kind: GeneratorKind,
 }
 
-/// How running stopped early: a failure or panic, a jump out of a `for …
+/// How running stopped early: an error or panic, a jump out of a `for …
 /// of` body's call to the frame around it, or a generator's body pausing,
 /// at a `yield` or an `await`.
 #[derive(Debug)]
@@ -274,10 +400,16 @@ enum Abrupt {
     Yield(Val),
     /// An `await` of a promise that isn't resolved yet.
     Await(Rc<Promise>),
-    /// A failure, as from `bubble()`, with a message for error nodes.
-    Fail(Option<String>),
+    /// A declared error, from `throw` (RFC 164), which handlers handle
+    /// as they do a `Fail`: an object of an error type, or a
+    /// [`Val::CoreDeclaredError`] from a builtin.
+    Throw(Val),
     /// Something `orelse` can't catch: a panic, or the interpreter's limits.
     Panic(String),
+    /// A test's failure, with its messages, from std's `Test.bail`, which
+    /// `Test.fail` and hard assertions call: as a panic, nothing but the
+    /// test runner stops it, which reports the messages as they are.
+    TestFailed(String),
 }
 
 type R = Result<Val, Abrupt>;
@@ -313,6 +445,10 @@ const MAX_DEPTH: u32 = 500;
 const SLICE: u64 = 1 << 16;
 /// How an interrupted run fails.
 pub(crate) const INTERRUPTED: &str = "interrupted";
+/// How a run fails that's out of steps, before [`OUT_OF_STEPS`]'s prefix.
+const NO_STEPS: &str = "ran out of steps";
+/// How a run fails whose calls nest past [`MAX_DEPTH`].
+const TOO_DEEP: &str = "calls nested too deeply";
 /// A step budget for callers that must finish quickly, such as the web
 /// playground and tests' own runs of small programs; compile-time
 /// evaluation will need one too. About a second in a release build.
@@ -347,8 +483,8 @@ pub fn run_streaming(settled: &Settled, fuel: Option<u64>, out: &mut dyn FnMut(&
 }
 
 /// Runs a library as [`run`] does, then each module's tests, if it has
-/// any, adding their reports, JUnit XML from std's `runTestCases`, to the
-/// output. With `fuel`, the top-level code and each test get that many
+/// any, adding their reports, JUnit XML as std's other runners write it,
+/// to the output. With `fuel`, the top-level code and each test get that many
 /// steps; a test that runs out, or ends abruptly otherwise, fails alone,
 /// with a report of its own, and the others still run.
 pub fn run_tests(settled: &Settled, fuel: Option<u64>) -> Run {
@@ -477,10 +613,12 @@ fn run_with(
         ran.extend(core.ran.borrow().iter().copied());
         ran.sort();
     }
-    let failure = result.err().map(|abrupt| match describe(abrupt) {
-        why if why == OUT_OF_STEPS => format!("{why} (the top-level code may take {budget})"),
-        why => why,
-    });
+    let failure = result
+        .err()
+        .map(|abrupt| match interp.describe(settled, abrupt) {
+            why if why == OUT_OF_STEPS => format!("{why} (the top-level code may take {budget})"),
+            why => why,
+        });
     Run {
         output: interp.output.finish(),
         failure,
@@ -498,11 +636,13 @@ struct TestCase {
 }
 
 impl Interp<'_> {
-    /// Runs a module's tests, `r#([t#test, …])` ([`crate::settle::SettledModule::tests`]),
-    /// each alone, as `r#([t#test])`, with `budget` steps, then what it
-    /// queued. A test that ends abruptly fails alone, with a report of
-    /// its own; an interrupt stops them all, as does a runner that can't
-    /// be made.
+    /// Runs a module's tests, `Test([t#test, …])`
+    /// ([`crate::settle::SettledModule::tests`]), each alone, with a new
+    /// std `Test`, and `budget` steps, then what it queued, as other
+    /// targets' runners do. A test fails for what it asserted, or what it
+    /// threw, after its own failures unless it ended on one, or how else
+    /// it ended abruptly, in a report of its own; an interrupt stops them
+    /// all, as does a runner that can't be made.
     fn run_test_cases(
         &mut self,
         settled: &Settled,
@@ -510,43 +650,39 @@ impl Interp<'_> {
         test_run: NodeId,
         budget: u64,
     ) -> Result<Vec<TestCase>, Abrupt> {
-        let [runner, list] = *settled.library.tree.children(test_run) else {
+        let [test_class, list] = *settled.library.tree.children(test_run) else {
             return Err(fail("Tests gave no report"));
         };
-        let code = self.lowering.expression(settled, scope, runner);
-        let runner = self.run_top(settled, code)?;
+        let code = self.lowering.expression(settled, scope, test_class);
+        let Val::Class(ref test_class) = self.run_top(settled, code)? else {
+            return Err(fail("Tests have no Test"));
+        };
         let code = self.lowering.expression(settled, scope, list);
         let Val::List(ref cases) = self.run_top(settled, code)? else {
             return Err(fail("Tests gave no report"));
         };
         let mut ran = Vec::new();
         for case in cases.iter() {
-            let name = match case {
-                Val::Pair(pair) => to_string(&pair.0),
-                _ => String::new(),
+            let Val::Pair(pair) = case else {
+                return Err(fail("Tests gave no report"));
             };
+            let (name, fun) = (to_string(&pair.0), pair.1.clone());
             self.fuel = budget.min(SLICE);
             self.reserve = budget - self.fuel;
             self.depth = 0;
-            let report = self.apply(
-                settled,
-                runner.clone(),
-                vec![Val::List(Rc::from([case.clone()]))],
-            );
-            let tasks = self.run_tasks(settled);
+            let failures = self.run_test(settled, test_class, fun);
             let steps = budget - (self.fuel + self.reserve);
-            let report = match report.and_then(|report| tasks.map(|()| report)) {
-                Ok(Val::Str(ref report)) => report.lines().map(String::from).collect(),
-                Ok(_) => junit_failure(&name, "Tests gave no report"),
+            let report = match failures {
+                Ok(failures) => junit(&name, failures.as_deref()),
                 Err(Abrupt::Panic(why)) if why == INTERRUPTED => {
                     return Err(Abrupt::Panic(why));
                 }
                 Err(abrupt) => {
-                    let mut why = describe(abrupt);
+                    let mut why = self.describe(settled, abrupt);
                     if why == OUT_OF_STEPS {
                         why = format!("{why} (each test may take {budget})");
                     }
-                    junit_failure(&name, &why)
+                    junit(&name, Some(&why))
                 }
             };
             ran.push(TestCase {
@@ -557,14 +693,56 @@ impl Interp<'_> {
         }
         Ok(ran)
     }
+
+    /// Runs a test with a new `Test`, then the async work it started,
+    /// giving its failures, joined, if any: its `Test`'s messages, then
+    /// what it threw, unless it ended on a failure of its own.
+    fn run_test(
+        &mut self,
+        s: &Settled,
+        test_class: &Rc<Class>,
+        fun: Val,
+    ) -> Result<Option<String>, Abrupt> {
+        let test = self.construct(s, test_class.clone(), Vec::new())?;
+        let thrown = match self.apply(s, fun, vec![test.clone()]) {
+            Ok(_) => None,
+            Err(Abrupt::Throw(error)) => Some(self.thrown_message(s, &error)),
+            Err(abrupt) => return Err(abrupt),
+        };
+        self.run_tasks(s)?;
+        let mut member = |name: &str, call: bool| -> R {
+            let name = s
+                .library
+                .names
+                .find(name)
+                .ok_or_else(|| fail(format!("Test has no {name}")))?;
+            match call {
+                true => self.call_method(s, &test, name, Vec::new(), None),
+                false => self.get_property(s, test.clone(), name, None),
+            }
+        };
+        let passing = matches!(member("passing", false)?, Val::Bool(true));
+        let ended = matches!(member("failedOnAssert", false)?, Val::Bool(true));
+        let mut failures: Vec<String> = match member("messages", true)? {
+            Val::List(ref messages) => messages.iter().map(to_string).collect(),
+            _ => Vec::new(),
+        };
+        match thrown {
+            None if passing => return Ok(None),
+            Some(thrown) if !ended => failures.push(thrown),
+            _ => {}
+        }
+        Ok(Some(failures.join(", ")))
+    }
 }
 
-/// How a run that ended abruptly failed, for people.
+/// How a run that ended abruptly failed, for people, but a declared
+/// error, which only [`Interp::describe`] can report.
 fn describe(abrupt: Abrupt) -> String {
     match abrupt {
-        Abrupt::Fail(None) => "Failed".to_string(),
-        Abrupt::Fail(Some(message)) => format!("Failed: {message}"),
+        Abrupt::Throw(_) => "Failed with a declared error".to_string(),
         Abrupt::Panic(message) => format!("Panicked: {message}"),
+        Abrupt::TestFailed(messages) => messages,
         Abrupt::Return(..)
         | Abrupt::Break(_)
         | Abrupt::Continue(_)
@@ -576,26 +754,59 @@ fn describe(abrupt: Abrupt) -> String {
 /// What a run that ran out of steps says, before any budget.
 pub(crate) const OUT_OF_STEPS: &str = "Panicked: ran out of steps";
 
-/// A JUnit report, as std's `reportTestResults` writes it, of one test
-/// that failed without a report of its own.
-fn junit_failure(name: &str, why: &str) -> Vec<String> {
-    let escape = |text: &str| {
-        text.replace('&', "&amp;")
-            .replace('<', "&lt;")
-            .replace('>', "&gt;")
-            .replace('\'', "&#39;")
-            .replace('"', "&#34;")
+/// Whether a panic is the interpreter's limits' rather than the
+/// program's own, so no `Test.assertPanics` catches it.
+fn is_limit(why: &str) -> bool {
+    [INTERRUPTED, NO_STEPS, TOO_DEEP].contains(&why)
+}
+
+/// A JUnit report of one test, with its failures, if it failed, as other
+/// targets' runners write one.
+fn junit(name: &str, failures: Option<&str>) -> Vec<String> {
+    let name = escape_xml(name);
+    let basics = format!("name='{name}' classname='{name}' time='0.0'");
+    let suite = |failed: usize| {
+        format!("  <testsuite name='suite' tests='1' failures='{failed}' time='0.0'>")
     };
-    let name = escape(name);
-    vec![
-        "<testsuites>".into(),
-        "  <testsuite name='suite' tests='1' failures='1' time='0.0'>".into(),
-        format!("    <testcase name='{name}' classname='{name}' time='0.0'>"),
-        format!("      <failure message='{}' />", escape(why)),
-        "    </testcase>".into(),
-        "  </testsuite>".into(),
-        "</testsuites>".into(),
-    ]
+    let mut report = vec!["<testsuites>".to_string()];
+    match failures {
+        None => {
+            report.push(suite(0));
+            report.push(format!("    <testcase {basics} />"));
+        }
+        Some(why) => {
+            report.push(suite(1));
+            report.push(format!("    <testcase {basics}>"));
+            report.push(format!("      <failure message='{}' />", escape_xml(why)));
+            report.push("    </testcase>".into());
+        }
+    }
+    report.push("  </testsuite>".into());
+    report.push("</testsuites>".into());
+    report
+}
+
+/// Text as an XML attribute's value with the same meaning, as std
+/// `testing`'s runner escaped it: `&`, `<`, `>`, and quotes as entities;
+/// and what XML 1.0 can't hold, as `[0x1]`, which no one unescapes by
+/// accident. Newlines and tabs stay.
+fn escape_xml(text: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    for c in text.chars() {
+        match c {
+            '&' => out.push_str("&amp;"),
+            '<' => out.push_str("&lt;"),
+            '>' => out.push_str("&gt;"),
+            '\'' => out.push_str("&#39;"),
+            '"' => out.push_str("&#34;"),
+            '\n' | '\r' | '\t' => out.push(c),
+            c if c < ' ' || c == '\u{FFFE}' || c == '\u{FFFF}' => {
+                out.push_str(&format!("[0x{:x}]", c as u32));
+            }
+            c => out.push(c),
+        }
+    }
+    out
 }
 
 /// Where console output goes: to a sink, as it's logged, or kept, up to
@@ -672,7 +883,7 @@ struct Interp<'a> {
     host: Option<repl::Host>,
     /// `async` blocks that are REPL inputs paused at a top-level `await`,
     /// each with its input's number, and how those that failed once
-    /// resumed failed, by number: their own failures, not the failure of
+    /// resumed failed, by number: their own errors, not the error of
     /// whatever ran the queue ([`repl`]).
     inputs_parked: Vec<(Rc<Generator>, usize)>,
     inputs_failed: Vec<(usize, Abrupt)>,
@@ -682,8 +893,10 @@ struct Interp<'a> {
     core: Option<Rc<core_bodies::CoreBodies>>,
 }
 
+/// The interpreter's own errors, as a value of the wrong kind, which
+/// typing rules out: panics.
 fn fail(message: impl Into<String>) -> Abrupt {
-    Abrupt::Fail(Some(message.into()))
+    Abrupt::Panic(message.into())
 }
 
 /// A connected declaration's missing implementation, a panic, as Kotlin
@@ -694,7 +907,7 @@ fn no_connected(name: &str) -> Abrupt {
 
 impl Interp<'_> {
     /// Runs top-level code, then the `async` blocks it started, even if it
-    /// failed, as Kotlin Temper does. The first failure is the result.
+    /// failed, as Kotlin Temper does. The first error is the result.
     fn run_top(&mut self, s: &Settled, code: Rc<Code>) -> R {
         let result = self.run_code(s, code, Rc::from([]), Vec::new());
         let tasks = self.run_tasks(s);
@@ -713,7 +926,7 @@ impl Interp<'_> {
             return Err(compile_time::refused("a function of a std module"));
         }
         if self.depth >= MAX_DEPTH {
-            return Err(Abrupt::Panic("calls nested too deeply".into()));
+            return Err(Abrupt::Panic(TOO_DEEP.into()));
         }
         #[cfg(feature = "core-bodies")]
         if let Some(core) = &self.core {
@@ -746,10 +959,10 @@ impl Interp<'_> {
 
     /// Runs a generator's body on from where it paused, until it pauses
     /// again, at a `yield` or an `await`, keeping its frame, or ends, as
-    /// it already has if it's done. A failure in the body ends it too.
+    /// it already has if it's done. An error in the body ends it too.
     fn step(&mut self, s: &Settled, generator: &Generator) -> R {
         if self.depth >= MAX_DEPTH {
-            return Err(Abrupt::Panic("calls nested too deeply".into()));
+            return Err(Abrupt::Panic(TOO_DEEP.into()));
         }
         let Some(mut frame) = generator.frame.borrow_mut().take() else {
             return Ok(Val::Void);
@@ -765,9 +978,10 @@ impl Interp<'_> {
 
     /// `next()`, or `nextSafe()`: runs a generator's body on to its next
     /// `yield`, giving a `ValueResult`, or to its end, giving a
-    /// `DoneResult`, as do later calls. A failure in the body comes out of
-    /// `next()`. Only the run queue resumes a body paused at an `await`,
-    /// so one that pauses there under `next()` panics.
+    /// `DoneResult`, as do later calls. An error in the body comes out of
+    /// `next()` as a `BrokenGenerator`'s cause. Only the run queue resumes
+    /// a body paused at an `await`, so one that pauses there under
+    /// `next()` panics.
     fn resume(&mut self, s: &Settled, generator: &Generator) -> R {
         match self.step(s, generator) {
             Err(Abrupt::Yield(value)) => Ok(Val::ValueResult(Rc::new(value))),
@@ -778,6 +992,14 @@ impl Interp<'_> {
                 ))
             }
             Ok(_) => Ok(Val::DoneResult),
+            Err(Abrupt::Throw(cause)) => {
+                // Where the body threw it.
+                let at = thrown_cell(&cause)
+                    .and_then(|c| c.get())
+                    .map_or(0, |t| t.at);
+                let broken = CoreDeclaredError::caused("BrokenGenerator", cause, at);
+                Err(Abrupt::Throw(broken))
+            }
             Err(abrupt) => Err(abrupt),
         }
     }
@@ -867,6 +1089,18 @@ impl Interp<'_> {
                 Some((Val::BuiltinType(t), [])) if TYPES[*t as usize] == "PromiseBuilder" => {
                     Ok(Val::PromiseBuilder(Rc::default()))
                 }
+                Some((Val::BuiltinType(t), [Val::Str(message)]))
+                    if TYPES[*t as usize] == "ParseError" =>
+                {
+                    Ok(CoreDeclaredError::with_message(
+                        "ParseError",
+                        message.clone(),
+                    ))
+                }
+                Some((Val::BuiltinType(t), [])) => match TYPES[*t as usize] {
+                    name if CORE_ERRORS.contains(&name) => Ok(CoreDeclaredError::value(name)),
+                    _ => Err(fail("new needs a class")),
+                },
                 // A conversion to core's `@fun` interface, as `Mapper(f)`,
                 // gives the same value.
                 Some((Val::BuiltinType(t), [f])) if crate::typing::is_core_fun_interface(*t) => {
@@ -900,7 +1134,7 @@ impl Interp<'_> {
                 match f {
                     Function::Is => Ok(Val::Bool(is)),
                     _ if is => Ok(value),
-                    _ => Err(Abrupt::Fail(None)),
+                    _ => Err(Abrupt::Panic("failed cast".into())),
                 }
             }
             // Interpolated objects are their `toString()`.
@@ -1010,7 +1244,7 @@ impl Interp<'_> {
             None if s.library.tree.data(decl) & MEMBER_CONNECTED != 0
                 || s.library.tree.data(class.node) & CLASS_CONNECTED != 0 =>
             {
-                self.connected(s, &class, name, args)
+                self.connected(s, &class, this, name, args)
             }
             None => Err(fail("Abstract method")),
         }
@@ -1089,9 +1323,6 @@ impl Interp<'_> {
                 int_op(f, *a as i64, *b as i64).map(|n| Val::Int(n as i32))
             }
             (_, [Val::Int64(a), Val::Int64(b)]) => int_op(f, *a, *b).map(Val::Int64),
-            // Like integers', and unlike IEEE 754's, float division fails
-            // for a zero divisor.
-            (Div | Mod, [Val::Float(_), Val::Float(b)]) if *b == 0.0 => Err(Abrupt::Fail(None)),
             (Pow, [Val::Float(a), Val::Float(b)]) => Ok(Val::Float(a.powf(*b))),
             (Add | Sub | Mul | Div | Mod, [Val::Float(a), Val::Float(b)]) => {
                 Ok(Val::Float(match f {
@@ -1272,6 +1503,10 @@ fn is_builtin_type(value: &Val, ty: &str) -> bool {
         "DoneResult" => matches!(value, Val::DoneResult),
         "Promise" => matches!(value, Val::Promise(_)),
         "PromiseBuilder" => matches!(value, Val::PromiseBuilder(_)),
+        "CoreError" => matches!(value, Val::CoreDeclaredError(_)),
+        _ if CORE_ERRORS.contains(&ty) => {
+            matches!(value, Val::CoreDeclaredError(f) if f.type_name == ty)
+        }
         "AnyValue" => !matches!(value, Val::Null),
         "Void" => matches!(value, Val::Void),
         "Never" => false,
@@ -1590,10 +1825,7 @@ impl Interp<'_> {
             .of_node(class.node)
             .ok_or_else(|| fail("Class not settled"))?;
         let size = s.scopes.get(scope).names.len();
-        let object = Rc::new(Object {
-            class: class.clone(),
-            fields: RefCell::new(vec![Val::Uninit; size]),
-        });
+        let object = Rc::new(Object::new(class.clone(), vec![Val::Uninit; size]));
         let this = Val::Object(object.clone());
         let (_, _, members) = core::class_parts(tree, class.node);
         let constructor = members
@@ -1639,11 +1871,39 @@ impl Interp<'_> {
 
     /// A bodiless `@connected` method that the interpreter implements
     /// itself, as Kotlin Temper's `standardLibraryConnecteds` do: so far
-    /// std's `Date.today()` and `regex`'s ([`regexes`]).
-    fn connected(&mut self, s: &Settled, class: &Rc<Class>, name: NameId, args: Vec<Val>) -> R {
+    /// std's `Date.today()`, `regex`'s ([`regexes`]), `Test.bail()`, which
+    /// ends the test with its messages ([`Abrupt::TestFailed`]), and
+    /// `Test.panics(block)`, which catches the block's panic.
+    fn connected(
+        &mut self,
+        s: &Settled,
+        class: &Rc<Class>,
+        this: &Val,
+        name: NameId,
+        args: Vec<Val>,
+    ) -> R {
         let class_name = class_name(s, class.node);
         let in_std = |module| in_std(s, class.node, module);
         match (class_name, s.library.names.get(name), args.as_slice()) {
+            ("Test", "bail", []) if in_std("testing") => {
+                let combined = s.library.names.find("messagesCombined");
+                let combined = combined.ok_or_else(|| fail("Test has no messagesCombined"))?;
+                let messages = match self.call_method(s, this, combined, Vec::new(), None)? {
+                    Val::Str(ref text) => text.to_string(),
+                    _ => String::new(),
+                };
+                Err(Abrupt::TestFailed(messages))
+            }
+            // Whether the block panicked: only a panic of the program's
+            // own is caught, not the interpreter's limits, which must
+            // end the run, nor a test's failure.
+            ("Test", "panics", [block]) if in_std("testing") => {
+                match self.apply(s, block.clone(), Vec::new()) {
+                    Ok(_) => Ok(Val::Bool(false)),
+                    Err(Abrupt::Panic(why)) if !is_limit(&why) => Ok(Val::Bool(true)),
+                    Err(abrupt) => Err(abrupt),
+                }
+            }
             ("Date", "today", []) if in_std("temporal") => {
                 let (year, month, day) = numbers::today_utc();
                 self.construct(
@@ -1889,6 +2149,9 @@ impl Interp<'_> {
             !matches!(data & ROLE_MASK, ROLE_SETTER | ROLE_CONSTRUCTOR) && member_of(&object, data)
         };
         let Some((class, decl, slot)) = self.find_member(s, &class, name, &readable)? else {
+            if let Some(value) = self.root_member(s, &object, name)? {
+                return Ok(value);
+            }
             return Err(fail(format!("No member {}", s.library.names.get(name))));
         };
         check_access(s, from, &class, decl, name)?;
@@ -1984,7 +2247,6 @@ fn check_access(
     )))
 }
 
-/// A `Class` node's name.
 /// Whether a node is in a std module, as `temporal` for `std/temporal`.
 fn in_std(s: &Settled, node: NodeId, module: &str) -> bool {
     let file = s.library.locate(s.library.tree.span(node).start).0;
@@ -2080,6 +2342,8 @@ fn property(object: Val, name: NameId, text: &str) -> R {
         (Val::Pair(pair), "key") => Ok(pair.0.clone()),
         (Val::Pair(pair), "value") => Ok(pair.1.clone()),
         (Val::ValueResult(value), "value") => Ok((**value).clone()),
+        (Val::CoreDeclaredError(failure), "message") => Ok(Val::Str(failure.message().into())),
+        (Val::CoreDeclaredError(failure), "cause") => Ok(failure.cause()),
         (Val::Generator(generator), "done") => Ok(Val::Bool(generator.frame.borrow().is_none())),
         (Val::PromiseBuilder(promise), "promise") => Ok(Val::Promise(promise.clone())),
         (Val::NetResponse(response), _) => {
@@ -2137,14 +2401,14 @@ fn builtin_value(b: Builtin) -> Option<Val> {
 }
 
 /// Integer arithmetic on operands widened to `i64`, wrapping; callers
-/// truncate for `Int`, which wraps as Temper's does. Division by zero fails.
+/// truncate for `Int`, which wraps as Temper's does. Division by zero panics.
 fn int_op(f: Function, a: i64, b: i64) -> Result<i64, Abrupt> {
     use Function::*;
     Ok(match f {
         Add => a.wrapping_add(b),
         Sub => a.wrapping_sub(b),
         Mul => a.wrapping_mul(b),
-        Div | Mod if b == 0 => return Err(Abrupt::Fail(None)),
+        Div | Mod if b == 0 => return Err(Abrupt::Panic("division by zero".into())),
         Div => a.wrapping_div(b),
         Mod => a.wrapping_rem(b),
         BitAnd => a & b,
@@ -2172,6 +2436,7 @@ fn equal(a: &Val, b: &Val) -> bool {
         (Val::StringBuilder(a), Val::StringBuilder(b)) => Rc::ptr_eq(a, b),
         (Val::Fn(a), Val::Fn(b)) => Rc::ptr_eq(a, b),
         (Val::Object(a), Val::Object(b)) => Rc::ptr_eq(a, b),
+        (Val::CoreDeclaredError(a), Val::CoreDeclaredError(b)) => Rc::ptr_eq(a, b),
         (Val::ListBuilder(a), Val::ListBuilder(b)) => Rc::ptr_eq(a, b),
         (Val::Map(a), Val::Map(b)) => Rc::ptr_eq(a, b),
         (Val::MapBuilder(a), Val::MapBuilder(b)) => Rc::ptr_eq(a, b),
@@ -2234,6 +2499,7 @@ fn type_name(value: &Val) -> &'static str {
         Val::Console => "Console",
         Val::Class(_) => "Class",
         Val::Object(_) => "Object",
+        Val::CoreDeclaredError(failure) => failure.type_name,
         Val::Type | Val::BuiltinType(_) | Val::NullableType(_) => "Type",
         Val::Empty => "Empty",
         Val::Regex(_) => "Regex",

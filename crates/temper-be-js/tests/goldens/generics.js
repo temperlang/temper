@@ -1,4 +1,5 @@
 import {
+  MissingKey,
   listBuilderAdd,
   listBuilderRemoveLast,
   listBuilderSet,
@@ -11,6 +12,7 @@ import {
   mapBuilderRemove,
   mapConstructor,
   mappedGet,
+  mappedGetOr,
   pairConstructor,
   type,
 } from "@temperlang/core";
@@ -285,10 +287,13 @@ function both() {
 /**
  * @param {string} key
  * @returns {number}
+ * @throws {MissingKey}
  */
 function bump(key) {
   {
-    tally.set(key, (mappedGet(tally, key) - 1) | 0);
+    {
+      tally.set(key, (mappedGet(tally, key) - 1) | 0);
+    }
   }
   /** @type {number} */
   let t$17;
@@ -494,14 +499,16 @@ const m = mapConstructor(/** @type {any} */ (Object.freeze([pairConstructor("a",
 let t$19;
 try {
   t$19 = mappedGet(m, "b");
-} catch {
+} catch (e$) {
+  if (!(e$ instanceof MissingKey)) throw e$;
   t$19 = -1;
 }
 /** @type {number} */
 let t$20;
 try {
   t$20 = mappedGet(m, "c");
-} catch {
+} catch (e$) {
+  if (!(e$ instanceof MissingKey)) throw e$;
   t$20 = -1;
 }
 console.log(`${t$19} ${t$20} ${m.has("a")} ${m.size}`);
@@ -513,16 +520,11 @@ console.log(`${(mb.has("q") ? /** @type {number | null} */ (mb.get("q")) : 0) ??
 /** @type {string | null} */
 let t$21;
 {
-  /** @type {number | null} */
-  let subject7;
-  try {
-    subject7 = mapBuilderRemove(mb, "q");
-  } catch {
-    subject7 = 0;
-  }
+  const subject7 = mapBuilderRemove(mb, "q");
   t$21 = subject7 == null ? null : subject7.toString();
 }
 console.log(t$21 ?? "null");
+console.log(`${mappedGetOr(mb, "z", null) ?? -3} ${listedGetOr(/** @type {string[]} */ (built), 7, null) ?? "none"}`);
 console.log(Object.freeze(Array.from(mb.keys())).length.toString());
 indexed();
 both();
@@ -533,21 +535,24 @@ tally.set("k", 2);
 let t$22;
 try {
   t$22 = bump("k");
-} catch {
+} catch (e$) {
+  if (!(e$ instanceof MissingKey)) throw e$;
   t$22 = -1;
 }
 /** @type {number} */
 let t$23;
 try {
   t$23 = bump("z");
-} catch {
+} catch (e$) {
+  if (!(e$ instanceof MissingKey)) throw e$;
   t$23 = -1;
 }
 /** @type {number} */
 let t$24;
 try {
   t$24 = mappedGet(tally, "k");
-} catch {
+} catch (e$) {
+  if (!(e$ instanceof MissingKey)) throw e$;
   t$24 = -1;
 }
 console.log(`${t$22} ${t$23} ${t$24}`);

@@ -48,6 +48,11 @@ local function trunc(n)
 end
 
 local function int64_div(a, b)
+    if b == 0 then
+        -- A panic, as Lua's own error for `//` by zero is, but the same
+        -- message on every Lua.
+        error("division by zero", 2)
+    end
     local result = a // b
     if (a < 0) ~= (b < 0) and a % b ~= 0 then
         -- Truncate instead of flooring.
@@ -108,7 +113,7 @@ function temper.float64_toint64(n)
     if -mantissa_max <= n and n <= mantissa_max then
         return temper.float64_toint64unsafe(n)
     end
-    error("out of range")
+    temper.parse_error("out of Int64 range")
 end
 
 function temper.float64_toint64unsafe(x)
@@ -153,7 +158,7 @@ function temper.int64_tofloat64(n)
     if -mantissa_max <= n and n <= mantissa_max then
         return temper.int64_tofloat64unsafe(n)
     end
-    error("out of range")
+    temper.parse_error("not exact as Float64")
 end
 
 function temper.int64_tofloat64unsafe(n)
@@ -200,7 +205,7 @@ function temper.string_toint64(str, radix)
     if temper.int64_is_safe(ret) then
         return ret
     end
-    error("bad parse")
+    temper.parse_error("invalid Int64")
 end
 
 return {

@@ -11,19 +11,19 @@
 //! (the pointer itself, or a `Nullable`'s `core::value_of<T>(x)`), and
 //! `==` with a side that may be null is
 //! `NullableParam`'s `==`, which compares as Temper's does, where the
-//! type's own `==` is C++'s. `as` from `T?` checks, bubbling on null
+//! type's own `==` is C++'s. `as` from `T?` checks, panicking on null
 //! (`core::not_null`, or `checked_cast` for a class).
 //!
-//! **Bubbling** is the runtime's `TemperBubble` exception: `bubble()` is
-//! `core::bubble()`, and `orelse` is `try`/`catch`, each side giving its
-//! value where the `orelse`'s goes (returned, assigned, or dropped). An
-//! `orelse` or a `BlockValue` (`??`) inside an expression puts its
+//! **Handlers**, `orelse` and `catch`, branch on their body's result
+//! ([`declared_errors`]), each side giving its value where the handler's goes
+//! (returned, assigned, or dropped). An `orelse` or a `BlockValue` (`??`)
+//! inside an expression puts its
 //! statements before the statement it's in, those before it that do
 //! anything computed first; where nothing may run first (the right of
 //! `&&`, a branch of `?:`, a loop's condition), it's a lambda called at
-//! once. `panic()` is `core::panic()`, which stops the program: Kotlin's
-//! turns `f() orelse panic()` into a bubble rethrown, which an `orelse`
-//! further out would catch.
+//! once. `panic()` is `core::panic()`, which stops the program, as code
+//! with an error does: Kotlin's turned `f() orelse panic()` into a bubble
+//! rethrown, which an `orelse` further out would catch.
 //!
 //! A module is a namespace, the library's (Kotlin puts every module of a
 //! library in it), with its `.cpp` and its header. Its header includes
@@ -91,7 +91,7 @@
 //! operands, unspecified (g++ often goes right to left), where Temper's
 //! is left to right. Where the order would show ([`Effects`]: one
 //! operand writes module state or a field, or logs, and another
-//! writes too, reads what may be written, or may bubble), each operand
+//! writes too, reads what may be written, or may fail), each operand
 //! before the last such one is computed first into a local named by
 //! [`naming::hints`] (`int32_t int32 = bump();`), in order. Kotlin's C++
 //! (at 69f1a5b0) leaves the order to the compiler, so
@@ -117,6 +117,7 @@
 //! it does nothing.
 
 mod classes;
+mod declared_errors;
 mod functions;
 mod groups;
 
@@ -307,6 +308,12 @@ pub struct Translator<'a> {
     labels: HashMap<DeclId, Labels>,
     /// Temporaries for the statement being translated, in order.
     pending: Vec<Stmt>,
+    /// Function literals that can't fail, and conversions, written as
+    /// callbacks of core's member in its plain form
+    /// (`declared_errors::plain_callbacks`): each a plain function, though
+    /// its type's error parameter makes its value return an `Expected`
+    /// elsewhere ([`functions`]).
+    plain_callbacks: HashSet<NodeId>,
     /// The group of local functions whose method is being translated
     /// ([`groups`]).
     group: Option<groups::GroupHere>,
@@ -319,6 +326,10 @@ pub struct Translator<'a> {
     locals: HashSet<String>,
     /// What code splits under ([`tree::Limits`]): the variant's.
     pub limits: tree::Limits,
+    /// For `temper run` and `temper test`, a prefix for the sources'
+    /// paths in `#line` directives, before each statement
+    /// ([`Stmt::Line`]).
+    pub lines: Option<String>,
     /// The library's namespace.
     namespace: String,
     /// The module translated.
@@ -348,6 +359,18 @@ pub struct Translator<'a> {
     in_hoist: bool,
     /// The connected call being translated, whose type `Making` reads.
     call: NodeId,
+    /// Where a declared error goes from the code being translated
+    /// ([`declared_errors`]).
+    fail_to: FailTo,
+    /// The handlers whose bodies run in place, innermost last, by
+    /// [`FailTo::Jump`]: each one's label for its fallback, and the
+    /// local its error is kept in, a `catch`'s own or a hidden one.
+    in_place: Vec<(String, String)>,
+    /// A failing call already computed, and its value, `*lookupResult`,
+    /// which a handler's body reads in its place ([`declared_errors`]).
+    substitute: Option<(NodeId, Expr)>,
+    /// The failing call being translated as it is, not propagated.
+    raw_call: Option<NodeId>,
 }
 
 /// What every module's translator reads of the whole program, found
@@ -388,6 +411,22 @@ impl Whole {
             mutating: mutating_members(p, names),
         }
     }
+}
+
+/// Where a declared error goes from the code being translated, as
+/// [`declared_errors`] says.
+#[derive(Clone, Copy, PartialEq)]
+pub(crate) enum FailTo {
+    /// Nowhere: the code can't fail.
+    Nowhere,
+    /// Returned, `return core::unexpected(e);`, from a function or lambda
+    /// giving a `core::Expected` of these, its value and error types.
+    Return(TypeId, TypeId),
+    /// Out of the module's init, or a test, `core::uncaught_failure(e);`.
+    Init,
+    /// To the fallback of a handler whose body runs in place, by its
+    /// index in [`Translator::in_place`]: `e = …; goto caught;`.
+    Jump(usize),
 }
 
 /// Where an `orelse`'s value, or any value given to
@@ -442,10 +481,12 @@ impl<'a> Translator<'a> {
             loops: Vec::new(),
             labels: HashMap::new(),
             pending: Vec::new(),
+            plain_callbacks: HashSet::new(),
             group: None,
             deferred: 0,
             locals: HashSet::new(),
             limits: tree::LIMITS,
+            lines: None,
             namespace: names::namespace(&p.library.name),
             here: DeclId::NONE,
             class: None,
@@ -458,6 +499,10 @@ impl<'a> Translator<'a> {
             let_names: HashMap::new(),
             in_hoist: false,
             call: NodeId(0),
+            fail_to: FailTo::Nowhere,
+            in_place: Vec::new(),
+            substitute: None,
+            raw_call: None,
         }
     }
 
@@ -587,6 +632,27 @@ impl<'a> Translator<'a> {
 
     /// A name of the runtime's, relative to `temper::core`, or of the
     /// standard library's, qualified.
+    /// The program translated, for connections' hooks.
+    pub(crate) fn program(&self) -> &'a Program {
+        self.p
+    }
+
+    /// A type as C++ writes it, for connections' hooks.
+    pub(crate) fn type_text(&self, ty: TypeId) -> R<String> {
+        self.ty(ty)
+    }
+
+    /// A templated connection's template arguments, its receiver's type
+    /// arguments, as `<core::Str, int32_t>`.
+    pub(crate) fn receiver_template_args(&self, receiver: NodeId) -> R<String> {
+        self.template_args(self.p.types.args(self.p.nodes.ty(receiver)))
+    }
+
+    /// A connected call's arguments as the runtime takes them.
+    pub(crate) fn runtime_call_args(&mut self, args: &[NodeId]) -> R<Vec<Expr>> {
+        self.runtime_args(args)
+    }
+
     pub(crate) fn core(&self, path: &str) -> Expr {
         if path.starts_with("std::") {
             Expr::name(path)
@@ -613,6 +679,11 @@ impl<'a> Translator<'a> {
         }
     }
 
+    /// A nominal type's declaration's qname, or nothing.
+    fn nominal_qname(&self, ty: TypeId) -> String {
+        temper_tmpl::analysis::nominal_decl(self.p, ty).map_or(String::new(), |d| self.qname(d))
+    }
+
     fn qname(&self, decl: DeclId) -> String {
         self.whole
             .qnames
@@ -625,8 +696,17 @@ impl<'a> Translator<'a> {
     fn ty(&self, ty: TypeId) -> R<String> {
         Ok(match self.p.types.get(ty) {
             // `temper_tmpl::nevers` made each `Never<T>` the `T` it stands
-            // for, as this profile has no bottom type.
-            TypeData::Never(t) => return self.ty(t),
+            // for, as this profile has no bottom type, but an error
+            // parameter's argument, "can't fail" (RFC 164), an empty
+            // struct that's never made.
+            TypeData::Never(_) => "core::Never".into(),
+            // Only a signature's result, never a value's (tmpl's T5).
+            TypeData::Result { .. } => return not_yet("a result type as a value's"),
+            // A join of errors, as core's `Error`.
+            TypeData::Join(_) => match temper_tmpl::declared_errors::root_type(self.p) {
+                Some(root) => return self.ty(root),
+                None => return not_yet("a join of errors without core's Error"),
+            },
             TypeData::Scalar(s) => match s {
                 Scalar::Void => "void",
                 Scalar::Boolean => "bool",
@@ -1111,6 +1191,8 @@ impl<'a> Translator<'a> {
         for import in &imports {
             init.push(init_call(p, import.from));
         }
+        // An error nothing handles there ends the init.
+        self.fail_to = FailTo::Init;
         self.init_stmts(module.init, &mut init)?;
         // Then, where the tests are, what only they reach: the modules
         // only it imports, and the test init.
@@ -1122,6 +1204,7 @@ impl<'a> Translator<'a> {
             }
             self.init_stmts(block, &mut test_init)?;
         }
+        self.fail_to = FailTo::Nowhere;
         let library_init = !init.is_empty();
         if !test_init.is_empty() {
             init.push(Stmt::TestsOnly(test_init));
@@ -1281,6 +1364,7 @@ impl<'a> Translator<'a> {
                 init: String::new(),
                 init_body: tree::group_runs(init, &self.limits),
                 tests: test_functions,
+                generated: None,
             },
             exported_variables,
             template_storage,
@@ -1319,19 +1403,31 @@ impl<'a> Translator<'a> {
             return self.stmt(block, init);
         };
         for &s in p.nodes.list(stmts) {
+            if matches!(p.nodes.get(s), Node::InitLet { target, .. } if !self.statics.contains(&target))
+            {
+                self.mark(s, init);
+            }
             match p.nodes.get(s) {
                 Node::InitLet { target, value }
                     if !self.statics.contains(&target)
-                        && matches!(p.nodes.get(value), Node::OrElse { .. }) =>
+                        && matches!(
+                            p.nodes.get(value),
+                            Node::OrElse { .. } | Node::Catch { .. }
+                        ) =>
                 {
                     let ty = self.ty(p.decls.get(target).ty)?;
                     let name = self.name(target);
+                    let unused = unused_warns(&ty) && !self.is_read(target);
                     init.push(Stmt::Local {
                         ty,
                         name: name.clone(),
                         value: None,
                     });
-                    init.extend(self.deliver(value, &Sink::Assign(name))?);
+                    init.extend(self.deliver(value, &Sink::Assign(name.clone()))?);
+                    if unused {
+                        let cast = format!("static_cast<void>({name})");
+                        init.push(Stmt::Expr(Expr::name(cast)));
+                    }
                 }
                 Node::InitLet { target, value } if !self.statics.contains(&target) => {
                     let ty = self.ty(p.decls.get(target).ty)?;
@@ -1476,11 +1572,21 @@ impl<'a> Translator<'a> {
                 ps.push((ty, name));
             }
         }
-        let result = match p.signature(decl) {
-            Some(sig) => sig.result,
-            None => TypeId::VOID,
+        let (result, fail) = match p.signature(decl) {
+            Some(sig) => (sig.pass, sig.fail),
+            None => (TypeId::VOID, None),
         };
-        let result_ty = self.ty(result)?;
+        // A test is `void`, and an error it throws fails it as one out of
+        // a module's init does, by `core::uncaught_failure`, which
+        // `test.cpp`'s runner reports.
+        let (result_ty, fail_to) = match test {
+            true => ("void".to_string(), FailTo::Init),
+            false => (
+                self.result_type(result, fail)?,
+                self.fail_to_of(result, fail)?,
+            ),
+        };
+        self.fail_to = fail_to;
         self.in_function = true;
         self.begin(&[item]);
         // What `this` is: in a constructor, the object it makes; in a
@@ -1537,8 +1643,13 @@ impl<'a> Translator<'a> {
             }
         }
         let mut stmts = reachable(self.stmts(body)?);
-        // A `return` without a value that ends a function says nothing.
-        if result == TypeId::VOID && stmts.last() == Some(&Stmt::Return(None)) {
+        let expected = matches!(self.fail_to, FailTo::Return(..));
+        self.fail_to = FailTo::Nowhere;
+        // A `return` without a value that ends a function says nothing,
+        // but where it gives a `core::Expected<void, F>`.
+        if result == TypeId::VOID && expected {
+            declared_errors::expected_void(&mut stmts);
+        } else if result == TypeId::VOID && stmts.last() == Some(&Stmt::Return(None)) {
             stmts.pop();
         }
         if ctor && stmts.last().is_none_or(completes) {
@@ -1634,7 +1745,7 @@ impl<'a> Translator<'a> {
         let Node::BodilessFunction { decl, params } = p.nodes.get(item) else {
             return not_yet("a bodiless function that isn't one");
         };
-        let result = p.signature(decl).map_or(TypeId::VOID, |sig| sig.result);
+        let result = p.signature(decl).map_or(TypeId::VOID, |sig| sig.pass);
         let promised = match (
             temper_tmpl::analysis::nominal_decl(p, result),
             p.types.args(result),
@@ -1668,7 +1779,7 @@ impl<'a> Translator<'a> {
             return Ok(tree::Function {
                 template: String::new(),
                 exported,
-                result: self.ty(result)?,
+                result: self.decl_result(decl)?,
                 name: self.name(decl),
                 unused: Vec::new(),
                 params: ps,
@@ -1695,7 +1806,7 @@ impl<'a> Translator<'a> {
         Ok(tree::Function {
             template: String::new(),
             exported,
-            result: self.ty(result)?,
+            result: self.decl_result(decl)?,
             name: self.name(decl),
             unused: (0..ps.len()).collect(),
             params: ps,
@@ -1737,8 +1848,9 @@ impl<'a> Translator<'a> {
                 args.push(local.map_or(param, |d| d.local));
             }
         }
-        let result = p.signature(decl).map_or(TypeId::VOID, |sig| sig.result);
-        let result_ty = self.ty(result)?;
+        let result = p.signature(decl).map_or(TypeId::VOID, |sig| sig.pass);
+        let result_ty = self.decl_result(decl)?;
+        let expected = result_ty != self.ty(result)?;
         self.in_function = true;
         self.begin(&[item]);
         let mut body = Vec::new();
@@ -1747,7 +1859,7 @@ impl<'a> Translator<'a> {
         }
         let args = args.into_iter().map(|a| Expr::name(self.name(a))).collect();
         let call = Expr::name(format!("_connected::{}", self.name(decl))).call(args);
-        body.push(match result == TypeId::VOID {
+        body.push(match result == TypeId::VOID && !expected {
             true => Stmt::Expr(call),
             false => Stmt::Return(Some(call)),
         });
@@ -1997,6 +2109,16 @@ impl<'a> Translator<'a> {
     /// A local's name where it's declared: a `BlockValue`'s, moved into
     /// the statement around it, takes a fresh name where another local
     /// could have its own.
+    /// What an assignment to `target` writes: a module `let`'s global, a
+    /// cell's value (`*name`), or a local's name.
+    fn assigned_name(&self, target: DeclId) -> String {
+        match self.p.decls.get(target).kind {
+            DeclKind::ModuleLet => self.top_name(target),
+            _ if self.is_cell(target) => format!("*{}", self.name(target)),
+            _ => self.name(target),
+        }
+    }
+
     fn local_name(&mut self, local: DeclId) -> String {
         let name = self.name(local);
         if !self.in_hoist {
@@ -2020,10 +2142,19 @@ impl<'a> Translator<'a> {
         let result = self.deliver_in(id, sink);
         self.pending = outer;
         let mut out = result?;
-        // Nothing runs after a `return` or a bubble.
+        // Nothing runs after a `return` or a panic.
         if let Some(i) = out.iter().position(|s| !completes(s)) {
             out.truncate(i + 1);
         }
+        Ok(out)
+    }
+
+    /// [`deliver`](Self::deliver), after where `id` comes from
+    /// ([`mark`](Self::mark)).
+    fn deliver_marked(&mut self, id: NodeId, sink: &Sink) -> R<Vec<Stmt>> {
+        let mut out = Vec::new();
+        self.mark(id, &mut out);
+        out.extend(self.deliver(id, sink)?);
         Ok(out)
     }
 
@@ -2031,10 +2162,13 @@ impl<'a> Translator<'a> {
         let p = self.p;
         let mut out = Vec::new();
         match p.nodes.get(id) {
-            Node::OrElse { body, fallback } => {
-                let body = self.deliver(body, sink)?;
-                let fallback = self.deliver(fallback, sink)?;
-                out.push(Stmt::Try { body, fallback });
+            // A `catch` or an `orelse`, as a branch on the result, which
+            // says not yet where it can't, as `expr` would only deliver it
+            // here again.
+            Node::Catch { .. } | Node::OrElse { .. } => out.extend(self.handled(id, sink)?),
+            Node::Throw { value, cause, .. } => out.extend(self.thrown(value, cause)?),
+            _ if matches!(sink, Sink::Return) && self.returned_as_is(id) => {
+                out.extend(self.returned_call(id)?);
             }
             Node::BlockValue { stmts, value } => {
                 for &s in p.nodes.list(stmts) {
@@ -2042,36 +2176,44 @@ impl<'a> Translator<'a> {
                 }
                 out.extend(self.deliver(value, sink)?);
             }
-            Node::Bubble { .. } | Node::Error { .. } => {
-                out.push(Stmt::Bubble(self.core("bubble").call(Vec::new())));
+            Node::Panic { .. } | Node::Error { .. } => {
+                out.push(Stmt::Never(self.core("panic").call(Vec::new())));
             }
-            Node::Panic {} => out.push(Stmt::Bubble(self.core("panic").call(Vec::new()))),
-            // `void`, as an `orelse`'s fallback, does nothing.
+            // `void`, as an `orelse`'s fallback, does nothing, and as a
+            // handler's body's value, returns from its lambda.
             Node::VoidLit {} if matches!(sink, Sink::Discard) => {}
+            Node::VoidLit {} if matches!(sink, Sink::Return) => out.push(Stmt::Return(None)),
             _ => {
                 let e = self.expr(id)?;
                 out.append(&mut self.pending);
-                match sink {
-                    Sink::Return if p.nodes.ty(id) == TypeId::VOID => {
-                        if e.is_statement() {
-                            out.push(Stmt::Expr(e));
-                        }
-                        out.push(Stmt::Return(None));
-                    }
-                    Sink::Return => out.push(Stmt::Return(Some(e))),
-                    Sink::Discard => {
-                        if e.is_statement() {
-                            out.push(Stmt::Expr(e));
-                        }
-                    }
-                    Sink::Assign(target) => out.push(Stmt::Assign {
-                        target: target.clone(),
-                        value: e,
-                    }),
-                }
+                out.extend(self.give(e, p.nodes.ty(id) == TypeId::VOID, sink));
             }
         }
         Ok(out)
+    }
+
+    /// Statements that give a value, `void` or not, to a sink.
+    fn give(&self, e: Expr, void: bool, sink: &Sink) -> Vec<Stmt> {
+        let mut out = Vec::new();
+        match sink {
+            Sink::Return if void => {
+                if e.is_statement() {
+                    out.push(Stmt::Expr(e));
+                }
+                out.push(Stmt::Return(None));
+            }
+            Sink::Return => out.push(Stmt::Return(Some(e))),
+            Sink::Discard => {
+                if e.is_statement() {
+                    out.push(Stmt::Expr(e));
+                }
+            }
+            Sink::Assign(target) => out.push(Stmt::Assign {
+                target: target.clone(),
+                value: e,
+            }),
+        }
+        out
     }
 
     /// A value that needs statements, an `orelse` or a `BlockValue`, as an
@@ -2124,8 +2266,11 @@ impl<'a> Translator<'a> {
         temper_tmpl::analysis::walk(p, id, &mut |n| {
             found |= matches!(
                 p.nodes.get(n),
-                Node::OrElse { .. } | Node::BlockValue { .. }
-            );
+                Node::OrElse { .. }
+                    | Node::Catch { .. }
+                    | Node::BlockValue { .. }
+                    | Node::Throw { .. }
+            ) || self.declared(n).is_some();
         });
         found
     }
@@ -2162,22 +2307,59 @@ impl<'a> Translator<'a> {
         cond
     }
 
+    /// Where a node's code comes from, as a `#line` directive before it
+    /// says, with [`lines`](Self::lines) on.
+    fn mark(&self, id: NodeId, out: &mut Vec<Stmt>) {
+        let Some(prefix) = &self.lines else {
+            return;
+        };
+        let at = temper_tmpl::line_directives::line_at(self.p, prefix, self.p.nodes.span(id));
+        out.extend(at.map(Stmt::Line));
+    }
+
+    /// Translates a statement, after where it comes from
+    /// ([`mark`](Self::mark)), unless it comes to nothing.
     fn stmt(&mut self, id: NodeId, out: &mut Vec<Stmt>) -> R<()> {
+        let before = out.len();
+        self.mark(id, out);
+        let marked = out.len();
+        self.stmt_unmarked(id, out)?;
+        if out.len() == marked {
+            out.truncate(before);
+        }
+        Ok(())
+    }
+
+    fn stmt_unmarked(&mut self, id: NodeId, out: &mut Vec<Stmt>) -> R<()> {
         let p = self.p;
         let s = match p.nodes.get(id) {
             Node::Block { .. } => Stmt::Block(self.stmts(id)?),
             Node::Let {
                 local,
                 init: Some(init),
-            } if matches!(p.nodes.get(init), Node::OrElse { .. }) => {
+            } if matches!(p.nodes.get(init), Node::OrElse { .. } | Node::Catch { .. }) => {
                 let ty = self.ty(p.decls.get(local).ty)?;
                 let name = self.local_name(local);
+                if self.is_cell(local) {
+                    // A cell, made first, then given its value.
+                    out.push(Stmt::Local {
+                        ty: format!("std::shared_ptr<{ty}>"),
+                        name: name.clone(),
+                        value: Some(Expr::name(format!("std::make_shared<{ty}>")).call(Vec::new())),
+                    });
+                    out.extend(self.deliver(init, &Sink::Assign(format!("*{name}")))?);
+                    return Ok(());
+                }
+                let unused = unused_warns(&ty) && !self.is_read(local);
                 out.push(Stmt::Local {
                     ty,
                     name: name.clone(),
                     value: None,
                 });
-                out.extend(self.deliver(init, &Sink::Assign(name))?);
+                out.extend(self.deliver(init, &Sink::Assign(name.clone()))?);
+                if unused {
+                    out.push(Stmt::Expr(Expr::name(format!("static_cast<void>({name})"))));
+                }
                 return Ok(());
             }
             // A parameter's null default: the parameter itself.
@@ -2258,12 +2440,12 @@ impl<'a> Translator<'a> {
                 value,
             }
             | Node::InitLet { target, value }
-                if matches!(p.nodes.get(value), Node::OrElse { .. }) =>
+                if matches!(
+                    p.nodes.get(value),
+                    Node::OrElse { .. } | Node::Catch { .. } | Node::Throw { .. }
+                ) =>
             {
-                let target = match p.decls.get(target).kind {
-                    DeclKind::ModuleLet => self.top_name(target),
-                    _ => self.name(target),
-                };
+                let target = self.assigned_name(target);
                 out.extend(self.deliver(value, &Sink::Assign(target))?);
                 return Ok(());
             }
@@ -2285,11 +2467,7 @@ impl<'a> Translator<'a> {
             | Node::SetModuleLet { target, value }
             | Node::InitLet { target, value } => {
                 let value = self.expr(value)?;
-                let target = match p.decls.get(target).kind {
-                    DeclKind::ModuleLet => self.top_name(target),
-                    _ if self.is_cell(target) => format!("*{}", self.name(target)),
-                    _ => self.name(target),
-                };
+                let target = self.assigned_name(target);
                 // `x = x` does nothing.
                 if value == Expr::Name(target.clone()) {
                     out.append(&mut self.pending);
@@ -2361,11 +2539,14 @@ impl<'a> Translator<'a> {
                     Stmt::Return(self.this_expr.clone())
                 }
                 None | Some((_, Node::VoidLit {})) => Stmt::Return(None),
-                Some((_, Node::Error { .. } | Node::Bubble { .. })) => {
-                    Stmt::Bubble(self.core("bubble").call(Vec::new()))
+                Some((_, Node::Panic { .. } | Node::Error { .. })) => {
+                    Stmt::Never(self.core("panic").call(Vec::new()))
                 }
-                Some((_, Node::Panic {})) => Stmt::Bubble(self.core("panic").call(Vec::new())),
-                Some((v, Node::OrElse { .. })) => {
+                Some((v, Node::OrElse { .. } | Node::Catch { .. } | Node::Throw { .. })) => {
+                    out.extend(self.deliver(v, &Sink::Return)?);
+                    return Ok(());
+                }
+                Some((v, _)) if self.returned_as_is(v) => {
                     out.extend(self.deliver(v, &Sink::Return)?);
                     return Ok(());
                 }
@@ -2389,13 +2570,20 @@ impl<'a> Translator<'a> {
                 value: self.expr(value)?,
             },
             Node::ExprStatement { expr } => {
-                if let Node::Error { .. } | Node::Bubble { .. } = p.nodes.get(expr) {
-                    Stmt::Bubble(self.core("bubble").call(Vec::new()))
-                } else if let Node::Panic {} = p.nodes.get(expr) {
-                    Stmt::Bubble(self.core("panic").call(Vec::new()))
-                } else if let Node::OrElse { .. } | Node::BlockValue { .. } = p.nodes.get(expr) {
+                if let Node::Panic { .. } | Node::Error { .. } = p.nodes.get(expr) {
+                    Stmt::Never(self.core("panic").call(Vec::new()))
+                } else if let Node::OrElse { .. }
+                | Node::Catch { .. }
+                | Node::BlockValue { .. }
+                | Node::Throw { .. } = p.nodes.get(expr)
+                {
                     out.append(&mut self.pending);
                     out.extend(self.deliver(expr, &Sink::Discard)?);
+                    return Ok(());
+                } else if self.declared(expr).is_some() {
+                    // A failing call, its value dropped: its result checked.
+                    self.expr(expr)?;
+                    out.append(&mut self.pending);
                     return Ok(());
                 } else {
                     // A value known not to be null, discarded, is the
@@ -2405,7 +2593,15 @@ impl<'a> Translator<'a> {
                     while let Node::NonNull { value } = p.nodes.get(expr) {
                         expr = value;
                     }
-                    let e = self.expr(expr)?;
+                    let mut e = self.expr(expr)?;
+                    // A call that can't fail only because an error
+                    // parameter is `Never<…>`, its value dropped, is the
+                    // call alone, not `*f(…)` ([`Translator::settled`]).
+                    if let Expr::Unary(Unary::Deref, call) = &e {
+                        if call.is_statement() {
+                            e = (**call).clone();
+                        }
+                    }
                     if !e.is_statement() {
                         return not_yet(format!(
                             "an expression statement that isn't a call, `{}`",
@@ -2422,6 +2618,38 @@ impl<'a> Translator<'a> {
         Ok(())
     }
 
+    /// A call of a connected declaration as [`Connection::Call`] writes
+    /// it, a function `f` of the runtime's given the arguments, a method's
+    /// receiver first.
+    fn call_connection(&mut self, decl: DeclId, f: &str, args: &[NodeId]) -> R<Expr> {
+        let mut values = self.args(args)?;
+        // A string made as a `std::string` where the runtime's template
+        // deduces a type parameter, as `reduceFrom`'s `initial`, is a
+        // `core::Str`, as Temper's strings are.
+        let p = self.p;
+        if let Some(sig) = p.types.signature(p.decls.get(decl).ty) {
+            let skip = values.len().saturating_sub(sig.params.len());
+            for (v, &t) in values.iter_mut().skip(skip).zip(sig.params) {
+                if v.is_std_string() && matches!(p.types.get(t), TypeData::TypeParam { .. }) {
+                    *v = v.clone().str_value();
+                }
+            }
+        }
+        Ok(self.core(f).call(values))
+    }
+
+    /// A call that can't fail only because an error parameter (RFC 164)
+    /// is given `Never<…>`, as its result's value, `*f(…)`, which always
+    /// holds one (`declared_errors::declared_error`); else the call itself.
+    fn settled(&self, id: NodeId, call: Expr) -> Expr {
+        let p = self.p;
+        let fail = temper_tmpl::declared_errors::declared_error(p, id);
+        match fail.is_some_and(|f| p.types.is_never(f)) {
+            true => Expr::unary(Unary::Deref, call),
+            false => call,
+        }
+    }
+
     /// A call of a connected declaration, by the connection table; `args`
     /// has a method's receiver first.
     fn connected(&mut self, decl: DeclId, args: &[NodeId]) -> R<Expr> {
@@ -2430,23 +2658,7 @@ impl<'a> Translator<'a> {
             return not_yet(format!("a connection for {qname}"));
         };
         match connection {
-            Connection::Call(f) => {
-                let mut values = self.args(args)?;
-                // A string made as a `std::string` where the runtime's
-                // template deduces a type parameter, as `reduceFrom`'s
-                // `initial`, is a `core::Str`, as Temper's strings are.
-                let p = self.p;
-                if let Some(sig) = p.types.signature(p.decls.get(decl).ty) {
-                    let skip = values.len().saturating_sub(sig.params.len());
-                    for (v, &t) in values.iter_mut().skip(skip).zip(sig.params) {
-                        if v.is_std_string() && matches!(p.types.get(t), TypeData::TypeParam { .. })
-                        {
-                            *v = v.clone().str_value();
-                        }
-                    }
-                }
-                Ok(self.core(f).call(values))
-            }
+            Connection::Call(f) => self.call_connection(decl, f, args),
             Connection::Templated(f) => {
                 let Some(&receiver) = args.first() else {
                     return not_yet(format!("{qname} without its receiver"));
@@ -2560,7 +2772,7 @@ impl<'a> Translator<'a> {
             }
             // A core type kept in a `shared_ptr` (a `MapBuilder`'s
             // `Mapped::Ordered`), checked as a class is: `multis as
-            // MapBuilder<…>` bubbles only on null; and a generic class
+            // MapBuilder<…>` panics only on null; and a generic class
             // with its type arguments, as `x is Append<E>`.
             Some(_) => {
                 let text = self.ty(p.types.non_null(ty))?;
@@ -2604,6 +2816,29 @@ impl<'a> Translator<'a> {
             .collect();
         let mut ops = self.operands_named(&ids, &named)?;
         let mut recv = ops.remove(0);
+        // A method with bridges has overloads that a lambda or a function
+        // by name fits both of (`classes::bridges`): such an argument as
+        // its parameter's `std::function`, which picks its own.
+        let literal = |a: NodeId| {
+            matches!(p.nodes.get(a), Node::FromFun { value } if matches!(
+                p.nodes.get(value),
+                Node::FunctionLiteral { .. } | Node::FunctionRef { .. }
+            ))
+        };
+        if args.iter().any(|&a| literal(a))
+            && !temper_tmpl::plain_roles::bridges(p, method).is_empty()
+        {
+            let params = p
+                .signature(method)
+                .map(|s| s.params.to_vec())
+                .unwrap_or_default();
+            for ((&a, op), &t) in args.iter().zip(ops.iter_mut()).zip(&params) {
+                if literal(a) {
+                    let f = std::mem::replace(op, Expr::name(""));
+                    *op = Expr::name(self.function_type(t)?).call(vec![f]);
+                }
+            }
+        }
         // Called through an interface its value's interface extends, the
         // one the method's from, which C++'s lookup might find ambiguous
         // otherwise; a class's own members settle which it calls
@@ -2820,6 +3055,19 @@ impl<'a> Translator<'a> {
 
     pub(crate) fn expr(&mut self, id: NodeId) -> R<Expr> {
         let p = self.p;
+        // A failing call computed already, or to compute first.
+        if let Some((call, value)) = &self.substitute {
+            if *call == id {
+                return Ok(value.clone());
+            }
+        }
+        if self.declared(id).is_some() {
+            if self.raw_call == Some(id) {
+                self.raw_call = None;
+            } else {
+                return self.propagated(id);
+            }
+        }
         Ok(match p.nodes.get(id) {
             Node::BoolLit { value } => Expr::Bool(value),
             Node::Int32Lit { value } => Expr::Int(value),
@@ -2847,6 +3095,20 @@ impl<'a> Translator<'a> {
                 let args = p.nodes.list(args);
                 if temper_tmpl::qname::by_connection(p, callee, crate::connected::connects_std) {
                     self.call = id;
+                    // An instance extension of core's, as `listedMap`, given
+                    // a callback that may fail: its try form, as a member's.
+                    let callbacks = args.get(1..).unwrap_or_default();
+                    if temper_tmpl::declared_errors::passes_results(p, callee, 1, callbacks) {
+                        let Some(f) = connected::lookup_try(&self.qname(callee)) else {
+                            let qname = self.qname(callee);
+                            return not_yet(format!("{qname} with a callback that may fail"));
+                        };
+                        let call = self.call_connection(callee, &f, args)?;
+                        return Ok(self.settled(id, call));
+                    }
+                    let plain =
+                        temper_tmpl::declared_errors::plain_callbacks(p, callee, 1, callbacks);
+                    self.plain_callbacks.extend(plain);
                     return self.connected(callee, args);
                 }
                 // With its type arguments, which C++ can't always deduce.
@@ -2869,7 +3131,7 @@ impl<'a> Translator<'a> {
                     name = format!("{}::{name}", self.namespace);
                 }
                 let args = self.program_args(args)?;
-                Expr::name(format!("{name}{targs}")).call(args)
+                self.settled(id, Expr::name(format!("{name}{targs}")).call(args))
             }
             Node::New { ctor, args, .. }
                 if is_external(p, ctor) && library_of(p, ctor) == "core"
@@ -2882,7 +3144,8 @@ impl<'a> Translator<'a> {
                 let class = p.decls.get(ctor).owner;
                 let targs = self.template_args(p.types.args(p.nodes.ty(id)))?;
                 let args = self.program_args(p.nodes.list(args))?;
-                Expr::name(format!("{}{targs}::make", self.top_name(class))).call(args)
+                let call = Expr::name(format!("{}{targs}::make", self.top_name(class))).call(args);
+                self.settled(id, call)
             }
             // `core::List::make<T>(…)`, as Kotlin's; a long one in parts
             // ([`tree::Limits::list_part`]).
@@ -2916,10 +3179,21 @@ impl<'a> Translator<'a> {
                     let mut all = vec![receiver];
                     all.extend_from_slice(args);
                     self.call = id;
+                    if temper_tmpl::declared_errors::passes_results(p, method, 0, args) {
+                        let Some(f) = connected::lookup_try(&self.qname(method)) else {
+                            let qname = self.qname(method);
+                            return not_yet(format!("{qname} with a callback that may fail"));
+                        };
+                        let call = self.call_connection(method, &f, &all)?;
+                        return Ok(self.settled(id, call));
+                    }
+                    let plain = temper_tmpl::declared_errors::plain_callbacks(p, method, 0, args);
+                    self.plain_callbacks.extend(plain);
                     return self.connected(method, &all);
                 }
                 let type_args = p.types.args_of(type_args).to_vec();
-                self.call_method(method, &type_args, receiver, args)?
+                let call = self.call_method(method, &type_args, receiver, args)?;
+                self.settled(id, call)
             }
             Node::This {} => match &self.this_expr {
                 Some(e) => e.clone(),
@@ -2972,6 +3246,14 @@ impl<'a> Translator<'a> {
                 let v = self.expr(value)?.str_value();
                 self.core("any_box").call(vec![v])
             }
+            // A `SafeGenerator` as a `Generator`, which may fail.
+            Node::Upcast { value }
+                if self.nominal_qname(p.nodes.ty(id)) == "core.type Generator"
+                    && self.nominal_qname(p.nodes.ty(value)) == "core.type SafeGenerator" =>
+            {
+                let v = self.expr(value)?;
+                self.core("generator_of").call(vec![v])
+            }
             Node::Upcast { value } => match self.base_of(value, id)? {
                 Some(base) => {
                     let v = self.expr(value)?;
@@ -2982,9 +3264,9 @@ impl<'a> Translator<'a> {
             // Checked as `as` is, as Kotlin's: interfaces are virtual
             // bases, which only a `dynamic_cast` leaves, and one that
             // could give null would need a check, or `-Wnull-dereference`
-            // mentions it. `as` bubbles if it isn't one.
+            // mentions it. `as` panics if it isn't one.
             // `x as T` for `x: T?`, for `T` not a class's: the runtime's
-            // check, which bubbles on null.
+            // check, which panics on null.
             Node::As { value, .. }
                 if p.types.is_nullable(p.nodes.ty(value))
                     && temper_tmpl::analysis::nominal_decl(p, p.nodes.ty(id)).is_none() =>
@@ -2993,7 +3275,7 @@ impl<'a> Translator<'a> {
                 self.core("not_null").call(vec![value])
             }
             // String indices are `int32_t`s: `as` checks by the runtime,
-            // which bubbles, as Kotlin's; a downcast, already checked, is
+            // which panics; a downcast, already checked, is
             // the value.
             Node::As { value, .. } if string_index_check(p, p.nodes.ty(id)).is_some() => {
                 let check = string_index_check(p, p.nodes.ty(id)).unwrap_or_default();
@@ -3030,8 +3312,10 @@ impl<'a> Translator<'a> {
                 let class = self.pointee(ty)?;
                 let from = p.nodes.ty(value);
                 // From an interface, a class with interfaces, or an
-                // `AnyValue`, which every class's struct is.
+                // `AnyValue`, which every class's struct is, or a join of
+                // errors, core's `Error`'s.
                 let polymorphic = p.types.non_null(from) == TypeId::ANY_VALUE
+                    || matches!(p.types.get(from), TypeData::Join(_))
                     || temper_tmpl::analysis::nominal_decl(p, from).is_some_and(|d| {
                         p.decls.get(d).kind == DeclKind::Interface || !p.decls.supers(d).is_empty()
                     });
@@ -3159,11 +3443,7 @@ impl<'a> Translator<'a> {
                     els: Box::new(els),
                 }
             }
-            Node::Error { .. } | Node::Bubble { .. } => {
-                let ty = self.ty(p.nodes.ty(id))?;
-                self.core(&format!("bubble<{ty}>")).call(Vec::new())
-            }
-            Node::Panic {} => {
+            Node::Panic { .. } | Node::Error { .. } => {
                 let ty = self.ty(p.nodes.ty(id))?;
                 self.core(&format!("panic<{ty}>")).call(Vec::new())
             }
@@ -3199,8 +3479,14 @@ impl<'a> Translator<'a> {
                     els: Box::new(self.coalesced(left, p.nodes.ty(id))?),
                 }
             }
-            Node::OrElse { .. } | Node::BlockValue { .. } => self.statement_value(id)?,
-            Node::FunctionLiteral { decl, params, body } => self.literal(decl, params, body)?,
+            Node::OrElse { .. } | Node::Catch { .. } | Node::BlockValue { .. } => {
+                self.statement_value(id)?
+            }
+            Node::Throw { .. } => return not_yet("a throw inside an expression"),
+            Node::FunctionLiteral { decl, params, body } => {
+                let ty = (!self.plain_callbacks.contains(&id)).then(|| p.nodes.ty(id));
+                self.literal(decl, params, body, ty)?
+            }
             Node::FunctionRef { target } => self.function_ref(target)?,
             Node::CallValue { callee, args, .. } => {
                 let f = match p.nodes.get(callee) {
@@ -3216,9 +3502,9 @@ impl<'a> Translator<'a> {
                 for a in args {
                     out.push(self.expr(a)?);
                 }
-                f.call(out)
+                self.settled(id, f.call(out))
             }
-            Node::ToFun { value } | Node::FromFun { value } => self.expr(value)?,
+            Node::ToFun { .. } | Node::FromFun { .. } => self.conversion(id)?,
             other => return not_yet(format!("a {} expression", other.kind().name())),
         })
     }
@@ -3480,12 +3766,13 @@ fn depends(p: &Program, t: TypeId) -> bool {
     match p.types.get(t) {
         TypeData::Never(inner) => depends(p, inner),
         TypeData::TypeParam { .. } => true,
-        TypeData::Scalar(_) => false,
+        TypeData::Scalar(_) | TypeData::Join(_) => false,
         TypeData::Nullable(inner) => depends(p, inner),
         TypeData::Function { params, result, .. } => {
             p.types.list(params).iter().any(|&t| depends(p, t)) || depends(p, result)
         }
         TypeData::Nominal { args, .. } => p.types.list(args).iter().any(|&t| depends(p, t)),
+        TypeData::Result { pass, fail } => depends(p, pass) || depends(p, fail),
     }
 }
 
@@ -3517,7 +3804,7 @@ fn header_signature(f: &tree::Function) -> String {
 }
 
 /// Statements up to the first that can't complete normally, and the
-/// statements after a bubble, which never returns.
+/// statements after a panic, which never returns.
 fn reachable(mut stmts: Vec<Stmt>) -> Vec<Stmt> {
     if let Some(i) = stmts.iter().position(|s| !completes(s)) {
         stmts.truncate(i + 1);
@@ -3543,7 +3830,11 @@ pub(crate) fn completes(s: &Stmt) -> bool {
             !cases.iter().any(|(labels, _)| labels.is_empty())
                 || cases.iter().any(|(_, body)| body.iter().all(completes))
         }
-        Stmt::Break | Stmt::Continue | Stmt::Goto(_) | Stmt::Return(_) | Stmt::Bubble(_) => false,
+        Stmt::Break | Stmt::Continue | Stmt::Goto(_) | Stmt::Return(_) | Stmt::Never(_) => false,
+        // Its body completes, or its fallback, where the body fails.
+        Stmt::InPlace { body, fallback, .. } => {
+            body.iter().all(completes) || fallback.iter().all(completes)
+        }
         Stmt::Block(body) | Stmt::TestsOnly(body) => body.iter().all(completes),
         Stmt::If { then, els, .. } => {
             els.is_empty() || then.iter().all(completes) || els.iter().all(completes)
@@ -3558,13 +3849,11 @@ pub(crate) fn completes(s: &Stmt) -> bool {
                 || (*cond != Expr::Bool(true)
                     && (body.iter().all(completes) || continues(body) || labels.next.is_some()))
         }
-        Stmt::Try { body, fallback } => {
-            body.iter().all(completes) || fallback.iter().all(completes)
-        }
         Stmt::Expr(_)
         | Stmt::Local { .. }
         | Stmt::Assign { .. }
         | Stmt::Set { .. }
+        | Stmt::Line(_)
         | Stmt::Guard { .. }
         | Stmt::LambdaLocal { .. }
         | Stmt::GroupStruct { .. } => true,
@@ -3585,10 +3874,14 @@ fn jumps(body: &[Stmt], brk: bool) -> bool {
         Stmt::Break => brk,
         Stmt::Continue => !brk,
         Stmt::Block(b) => jumps(b, brk),
-        Stmt::If { then, els, .. } => jumps(then, brk) || jumps(els, brk),
+        Stmt::If { then, els, .. }
+        | Stmt::InPlace {
+            body: then,
+            fallback: els,
+            ..
+        } => jumps(then, brk) || jumps(els, brk),
         // Its own `break`s are written only when it's printed.
         Stmt::Switch { cases, .. } => cases.iter().any(|(_, body)| jumps(body, brk)),
-        Stmt::Try { body, fallback } => jumps(body, brk) || jumps(fallback, brk),
         _ => false,
     })
 }

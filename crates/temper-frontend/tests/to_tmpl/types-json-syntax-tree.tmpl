@@ -5,39 +5,44 @@ uses std 0.0.0-alpha.0.0 {
     class JsonTextProducer extends JsonProducer {
       constructor constructor(interchangeContext?: InterchangeContext?): JsonTextProducer;
       method stringValue(x: String): Void;
-      method toJsonString(): String throws Bubble;
+      method toJsonString(): String throws JsonSyntaxError;
       method startObject(): Void;
       method objectKey(key: String): Void;
       method endObject(): Void;
     }
     interface JsonProducer {}
     interface JsonSyntaxTree {}
-    fn parseJson(sourceText: String): JsonSyntaxTree throws Bubble;
+    class JsonSyntaxError extends JsonError {}
+    interface JsonError extends Error {}
+    fn parseJson(sourceText: String): JsonSyntaxTree throws JsonSyntaxError;
     class JsonArray extends JsonSyntaxTree {
       let elements: List<JsonSyntaxTree>;
     }
     class JsonSyntaxTreeProducer extends JsonProducer, JsonParseErrorReceiver {
       constructor constructor~2(): JsonSyntaxTreeProducer;
-      method toJsonSyntaxTree(): JsonSyntaxTree throws Bubble;
+      method toJsonSyntaxTree(): JsonSyntaxTree throws JsonSyntaxError;
       get jsonError(): String?;
     }
     interface JsonParseErrorReceiver {}
     fn parseJsonToProducer(sourceText: String, out: JsonProducer): Void;
+    interface JsonAdapter<T> {
+      method decodeFromJson(t: JsonSyntaxTree, ic: InterchangeContext): T throws JsonError;
+    }
     interface InterchangeContext {}
+    fn int32JsonAdapter(): JsonAdapter<Int32>;
     class NullInterchangeContext extends InterchangeContext {
       static let instance: NullInterchangeContext;
     }
-    class OrNullJsonAdapter<T> extends JsonAdapter<T?> {
-      private let adapterForT: JsonAdapter<T>;
-      constructor constructor~3(adapterForT: JsonAdapter<T>): OrNullJsonAdapter<T>;
-      method encodeToJson(x: T?, p: JsonProducer): Void;
-      method decodeFromJson(t: JsonSyntaxTree, ic: InterchangeContext): T? throws Bubble;
+    class OrNullJsonAdapter<T~2> extends JsonAdapter<T~2?> {
+      private let adapterForT: JsonAdapter<T~2>;
+      constructor constructor~3(adapterForT: JsonAdapter<T~2>): OrNullJsonAdapter<T~2>;
+      method encodeToJson(x: T~2?, p: JsonProducer): Void;
+      method decodeFromJson~2(t: JsonSyntaxTree, ic: InterchangeContext): T~2? throws JsonError;
     }
-    interface JsonAdapter<T~2> {}
-    fn int32JsonAdapter(): JsonAdapter<Int32>;
     class JsonObject extends JsonSyntaxTree {
-      method propertyValueOrBubble(propertyKey: String): JsonSyntaxTree throws Bubble;
+      method propertyValueOrThrow(propertyKey: String): JsonSyntaxTree throws JsonShapeError;
     }
+    class JsonShapeError extends JsonError {}
     class JsonNull extends JsonSyntaxTree {}
     interface JsonNumeric extends JsonSyntaxTree {}
     fn int64JsonAdapter(): JsonAdapter<Int64>;
@@ -51,6 +56,9 @@ uses `temper-core` 0.0.0-alpha.0.0 {
   }
   interface Listed<T~4> {
     connected get isEmpty(): Boolean;
+  }
+  interface Error {
+    connected get message(): String;
   }
   interface Console {
     connected method log(message: String): Void;
@@ -94,12 +102,23 @@ module `json-syntax-tree` {
       ~loop~2: while (%Int32.lt(~i~2, ~length~2)) {
         let s~2: String = ~list~2.get(~i~2);
         ~i~2 = %Int32.add(~i~2, 1);
-        var bubbled: Boolean = false;
+        var failed: Boolean = false;
         let p: JsonSyntaxTreeProducer = new constructor~2();
         parseJsonToProducer(s~2, (upcast(p)): JsonProducer);
-        (orelse(p.toJsonSyntaxTree()^, (value { bubbled = true; void }): Void)): Void;
+        (orelse(p.toJsonSyntaxTree()^, (value { failed = true; void }): Void)): Void;
         let error: String? = p.jsonError();
-        ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat("`", s~2), "` has"), (if (bubbled) "" else " no"): String), " error: "), (if (isNull(error)) "MISSING ERROR" else (nonNull(error)): String): String));
+        ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat("`", s~2), "` has"), (if (failed) "" else " no"): String), " error: "), (if (isNull(error)) "MISSING ERROR" else (nonNull(error)): String): String));
+      }
+    }
+    {
+      let ~list~3: List<String> = (list("[1,]", "\"a\"", "7")): List<String>;
+      let ~length~3: Int32 = ~list~3.length();
+      var ~i~3: Int32 = 0;
+      ~loop~3: while (%Int32.lt(~i~3, ~length~3)) {
+        let s~3: String = ~list~3.get(~i~3);
+        ~i~3 = %Int32.add(~i~3, 1);
+        let decoded: String = (catch((value { let tree: JsonSyntaxTree = parseJson(s~3)^; int32JsonAdapter().decodeFromJson(tree, (upcast(instance)): InterchangeContext)^.toString~2(omitted) }): String, e: JsonError, ((upcast(e)): Error).message())): String;
+        ~console.log(decoded);
       }
     }
     init selectCodePoints = "\u{0}\u{1}\u{2}\u{3}\u{4}\u{5}\u{6}\u{7}\u{8}\t\n\u{b}\u{c}\r\u{e}\u{f}\u{10}\u{11}\u{12}\u{13}\u{14}\u{15}\u{16}\u{17}\u{18}\u{19}\u{1a}\u{1b}\u{1c}\u{1d}\u{1e}\u{1f} -𐀀--퟿  \u{85}";
@@ -122,21 +141,21 @@ module `json-syntax-tree` {
       ~console.log(p~3.toJsonString()^);
     }
     {
-      let s~3: String = "{\"x\":null,\"y\":123,\"z\":123456789012}";
-      let ast: JsonSyntaxTree = parseJson(s~3)^;
-      let obj: JsonObject = (as(ast)^): JsonObject;
-      let xAst: JsonSyntaxTree = obj.propertyValueOrBubble("x")^;
-      let yAst: JsonSyntaxTree = obj.propertyValueOrBubble("y")^;
+      let s~4: String = "{\"x\":null,\"y\":123,\"z\":123456789012}";
+      let ast: JsonSyntaxTree = parseJson(s~4)^;
+      let obj: JsonObject = (as(ast)): JsonObject;
+      let xAst: JsonSyntaxTree = obj.propertyValueOrThrow("x")^;
+      let yAst: JsonSyntaxTree = obj.propertyValueOrThrow("y")^;
       ~console.log(%String.cat("for x, got JSON null: ", is(xAst, JsonNull).toString()));
       ~console.log(%String.cat("for y, got JSON numeric: ", is(yAst, JsonNumeric).toString()));
       let intOrNullAdapter~2: OrNullJsonAdapter<Int32> = new constructor~3<Int32>(int32JsonAdapter());
-      let x~2: Int32? = intOrNullAdapter~2.decodeFromJson(xAst, (upcast(instance)): InterchangeContext)^;
-      let y~2: Int32? = intOrNullAdapter~2.decodeFromJson(yAst, (upcast(instance)): InterchangeContext)^;
+      let x~2: Int32? = intOrNullAdapter~2.decodeFromJson~2(xAst, (upcast(instance)): InterchangeContext)^;
+      let y~2: Int32? = intOrNullAdapter~2.decodeFromJson~2(yAst, (upcast(instance)): InterchangeContext)^;
       ~console.log(%String.cat("x ?? -1 -> ", ((if (isNull(x~2)) %Int32.neg(1) else (nonNull(x~2)): Int32): Int32).toString~2(omitted)));
       ~console.log(%String.cat("y ?? -1 -> ", ((if (isNull(y~2)) %Int32.neg(1) else (nonNull(y~2)): Int32): Int32).toString~2(omitted)));
-      let zAst: JsonSyntaxTree = obj.propertyValueOrBubble("z")^;
+      let zAst: JsonSyntaxTree = obj.propertyValueOrThrow("z")^;
       let int64OrNullAdapter: OrNullJsonAdapter<Int64> = new constructor~3<Int64>(int64JsonAdapter());
-      let z: Int64? = int64OrNullAdapter.decodeFromJson(zAst, (upcast(instance)): InterchangeContext)^;
+      let z: Int64? = int64OrNullAdapter.decodeFromJson~2(zAst, (upcast(instance)): InterchangeContext)^;
       ~console.log(%String.cat("z ?? -1 -> ", ((if (isNull(z)) %Int64.neg(1i64) else (nonNull(z)): Int64): Int64).toString~3(omitted)));
     }
     init normalJson = new constructor(omitted);

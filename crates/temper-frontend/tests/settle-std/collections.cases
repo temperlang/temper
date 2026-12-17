@@ -90,7 +90,7 @@ error `x is Queue<Int>`: Type arguments cannot be introduced with is or as runti
 let d = new Deque<Int>();
 --- settled
 error `Deque`: Deque has not been declared; it's std's Queue now: add `let { Queue } = import("std/collections");`
-Failed: Deque has not been declared; it's std's Queue now: add `let { Queue } = import("std/collections");`
+Panicked: Deque has not been declared; it's std's Queue now: add `let { Queue } = import("std/collections");`
 
 === neither may be extended or be a map key
 // No check for `Queue` reaches its connected refusal: from a type
@@ -108,7 +108,7 @@ error `Queue<Int>`#1: Cannot extend concrete type(s) Queue
 error `BitVector`#2: Cannot extend concrete type(s) BitVector
 error `new Map<BitVector, Int>([])`: Type formal <K extends MapKey<K>> cannot bind to BitVector which does not fit upper bounds [MapKey<K>]
 error `x is Queue<T>`: Type arguments cannot be introduced with is or as runtime type checks, because a type argument's run-time type can't be checked: <[Queue<T>]> from AnyValue
-Failed: Type formal <K extends MapKey<K>> cannot bind to BitVector which does not fit upper bounds [MapKey<K>]
+Panicked: Type formal <K extends MapKey<K>> cannot bind to BitVector which does not fit upper bounds [MapKey<K>]
 
 === their state is private
 let { Queue, BitVector } = import("std/collections");
@@ -119,11 +119,11 @@ console.log("${q.items.length} ${q.head} ${v.bits.length}");
 error `q.items`: Member items defined in Queue not publicly accessible
 error `q.head`: Member head defined in Queue not publicly accessible
 error `v.bits`: Member bits defined in BitVector not publicly accessible
-Failed: Member items defined in Queue not publicly accessible
+Panicked: Member items defined in Queue not publicly accessible
 
 === core's old names in a destructuring import of std/collections
 let { Deque, DenseBitVector } = import("std/collections");
 --- settled
 error `Deque`: std/collections does not export symbol Deque; did you mean Queue?
 error `DenseBitVector`: std/collections does not export symbol DenseBitVector; did you mean BitVector?
-Failed: std/collections does not export symbol Deque; did you mean Queue?
+Panicked: std/collections does not export symbol Deque; did you mean Queue?

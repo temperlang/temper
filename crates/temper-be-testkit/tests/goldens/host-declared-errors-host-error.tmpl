@@ -1,0 +1,46 @@
+tmpl 1 model 1 library `host-declared-errors-host-error` 0.0.0
+
+uses `temper-core` 0.0.0-alpha.0.0 {
+  interface Error {}
+  interface Console {
+    connected method log(message: String): Void;
+  }
+  class Int32 {
+    connected method toString(radix?: Int32): String;
+  }
+  connected fn getConsole(name?: String): Console;
+}
+
+module `host-declared-errors-host-error` {
+  let ~console: Console;
+
+  export interface HostDeclaredErrorsError extends Error {}
+
+  export class NotFound extends HostDeclaredErrorsError {
+    let key: String;
+    constructor constructor(key~2: String): NotFound {
+      this.key = key~2;
+    }
+    get message(): String {
+      return %String.cat(%String.cat("not found (key: ", this.key), ")");
+    }
+  }
+
+  connected export fn hostLookup(key~3: String): Int32 throws NotFound {
+    if (%String.eq(key~3, "a")) {
+      return 1;
+    }
+    (throw(new constructor(key~3))^): Void;
+  }
+
+  let n: Int32;
+
+  init {
+    init ~console = getConsole(omitted);
+    ~console.log("before");
+    init n = (catch(hostLookup("z")^, e: NotFound, (value { ~console.log(%String.cat("caught ", e.key)); %Int32.neg(1) }): Int32)): Int32;
+    ~console.log(%String.cat(%String.cat(%String.cat("got ", n.toString(omitted)), " "), ((orelse(hostLookup("a")^, 0)): Int32).toString(omitted)));
+    hostLookup("y")^;
+    ~console.log("after");
+  }
+}

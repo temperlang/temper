@@ -146,10 +146,6 @@ function temper.int32_tostring(n, radix) end
 ---@param msg string
 function temper.log(msg) end
 
----Raises Temper's bubble, as an error; it never returns.
----@return any
-function temper.bubble() end
-
 ---Null, as Temper's nullable types hold it: a value of its own, since
 ---Lua's `nil` can't be a table's value.
 ---@class temper.Null
@@ -162,37 +158,41 @@ temper.null = {}
 ---@return boolean
 function temper.is_null(a) end
 
----Runs a function, as Lua's `pcall`: whether it ran without an error,
----as `orelse` asks of its body, and what it returned: for a body that
----jumps out of itself, a jump's signal (`v, "return"` or `"break",
----"flow"`).
+---Runs a function, as Lua's `pcall`, but catching only what follows
+---it, error types, with their subtypes, as errors' handlers (`orelse`
+---and `catch`) do, or with none, anything but a test's failure;
+---raising anything else again. Gives whether it ran without an
+---error, and what it returned: for a body
+---that jumps out of itself, a jump's signal (`v, "return"` or `"break",
+---"flow"`); or false and what it caught.
 ---@param f fun(): any?, string?
+---@param ... temper.Type|table
 ---@return boolean ok
 ---@return any value
 ---@return string? kind
-function temper.pcall(f) end
+function temper.catch(f, ...) end
 
----The value, if it's a string; else it bubbles.
+---The value, if it's a string; else it panics.
 ---@param thing any
 ---@return string
 function temper.cast_to_string(thing) end
 
----The value, if it's an integer; else it bubbles.
+---The value, if it's an integer; else it panics.
 ---@param thing any
 ---@return integer
 function temper.cast_to_int(thing) end
 
----The value, if it's a number; else it bubbles.
+---The value, if it's a number; else it panics.
 ---@param thing any
 ---@return number
 function temper.cast_to_float64(thing) end
 
----The value, if it's a Boolean; else it bubbles.
+---The value, if it's a Boolean; else it panics.
 ---@param thing any
 ---@return boolean
 function temper.cast_to_boolean(thing) end
 
----Core's conversions, which bubble where Temper's do.
+---Core's conversions, which raise a `ParseError` where Temper's throw one.
 
 ---@param n number
 ---@return integer
@@ -299,14 +299,32 @@ function temper.test(name, body) end
 ---@param get_msg fun(): string
 function temper.test_assert(test, ok, get_msg) end
 
+---std's `Test.fail`: records the message and ends the test.
+---@param test table
+---@param msg string
+function temper.test_fail(test, msg) end
+
 ---std's `Test.assertHard`: fails the test now if `ok` is false.
 ---@param test table
 ---@param ok boolean
----@param msg fun(): string
-function temper.test_asserthard(test, ok, msg) end
+---@param get_msg fun(): string
+function temper.test_asserthard(test, ok, get_msg) end
 
----std's `Test.bail()`: bubbles.
-function temper.test_bail() end
+---std's `Test.softFailToHard`: ends the test if it has failures.
+---@param test table
+function temper.test_softfailtohard(test) end
+
+---std's `Test.assertPanics`: records a failure, with `msg` or "expected a
+---panic", unless the block panics; a test's failure in it ends the test.
+---@param test table
+---@param block fun()
+---@param msg string?
+function temper.test_assertpanics(test, block, msg) end
+
+---std's `Test.bail()`: ends the test with its failures, by an error no
+---`orelse` catches.
+---@param test table
+function temper.test_bail(test) end
 
 ---std's `Test.passing`.
 ---@param test table
@@ -339,45 +357,154 @@ function temper.test_failedonassert(test) end
 ---@return temper.Type
 function temper.type(typename, ...) end
 
+---Makes one of a library's error roots, as `temper.type` makes a type:
+---its instances, and its subtypes', are errors, whose `tostring` gives
+---their message.
+---@param typename string
+---@param ... temper.Type
+---@return temper.Type
+function temper.error_type(typename, ...) end
+
+---Whether a value is an instance of an error type, Temper's own error.
+---@param err any
+---@return boolean
+function temper.is_temper_error(err) end
+
+---An error of core's own.
+---@class temper.CoreError
+---@field message string
+---@field cause any
+
+---The root of core's own failure types.
+---@type temper.Type
+temper.CoreError = {}
+
+---What a map's `get` raises for a key it doesn't have. It has no fields.
+---@class temper.MissingKey: temper.CoreError
+
+---Its type, whose call makes one.
+---@type temper.Type
+temper.MissingKey = {}
+
+---A `MissingKey`.
+---@return temper.MissingKey
+function temper.missingkey_constructor() end
+
+---What a conversion raises for a value it can't convert. It has no
+---fields; its message says what was wanted, as `invalid Int32`.
+---@class temper.ParseError: temper.CoreError
+
+---Its type, whose call makes one.
+---@type temper.Type
+temper.ParseError = {}
+
+---A `ParseError` saying `message`.
+---@param message string
+---@return temper.ParseError
+function temper.parseerror_constructor(message) end
+
+---What making a string from a code point raises for one that isn't a
+---Unicode scalar value. It has no fields.
+---@class temper.InvalidCodePoint: temper.CoreError
+
+---Its type, whose call makes one.
+---@type temper.Type
+temper.InvalidCodePoint = {}
+
+---An `InvalidCodePoint`.
+---@return temper.InvalidCodePoint
+function temper.invalidcodepoint_constructor() end
+
+---What awaiting a broken promise raises. It has no fields.
+---@class temper.BrokenPromise: temper.CoreError
+
+---Its type, whose call makes one.
+---@type temper.Type
+temper.BrokenPromise = {}
+
+---A `BrokenPromise`.
+---@return temper.BrokenPromise
+function temper.brokenpromise_constructor() end
+
+---What a generator's step raises for its body's declared failure, which
+---is its cause. It has no fields.
+---@class temper.BrokenGenerator: temper.CoreError
+
+---Its type, whose call makes one.
+---@type temper.Type
+temper.BrokenGenerator = {}
+
+---A `BrokenGenerator`.
+---@return temper.BrokenGenerator
+function temper.brokengenerator_constructor() end
+
+---Raises a `ParseError` saying `message`, as `invalid Int32`.
+---@param message string
+---@return any
+function temper.parse_error(message) end
+
+---The error, made by a `throw new` in a handler, with the cause given.
+---@generic F: table
+---@param failure F
+---@param cause any
+---@return F
+function temper.with_cause(failure, cause) end
+
+---An error's message: a table's `message`, else its `tostring`.
+---@param err any
+---@return string
+function temper.error_message(err) end
+
+---An error's cause, a table's `cause`, else null.
+---@param err any
+---@return any
+function temper.error_cause(err) end
+
+---What a report of an error nothing handles says, with its causes; nil
+---for what isn't Temper's error.
+---@param err any
+---@return string?
+function temper.error_report(err) end
+
 ---Whether a value is an instance of any of the types.
 ---@param thing any
 ---@param ... temper.Type
 ---@return boolean
 function temper.instance_of(thing, ...) end
 
----The value, if it's an instance of the type; else it bubbles.
+---The value, if it's an instance of the type; else it panics.
 ---@param thing any
 ---@param type temper.Type
 ---@return any
 function temper.cast_to(thing, type) end
 
----The value, if it isn't null; else it bubbles: `x as T` for a type
+---The value, if it isn't null; else it panics: `x as T` for a type
 ---parameter `T`.
 ---@generic T
 ---@param thing T|temper.Null
 ---@return T
 function temper.cast_to_not_null(thing) end
 
----A list's item; it bubbles out of bounds.
+---A list's item; it panics out of bounds.
 ---@generic T
 ---@param list T[]
 ---@param index integer
 ---@return T
 function temper.list_get(list, index) end
 
----A list's item; it bubbles out of bounds.
+---A list's item; it panics out of bounds.
 ---@generic T
 ---@param list T[]
 ---@param index integer
 ---@return T
 function temper.listed_get(list, index) end
 
----A list's item, or the fallback out of bounds.
----@generic T
+---A list's item, or the fallback out of bounds, which may be nil.
+---@generic T, R
 ---@param list T[]
 ---@param index integer
----@param orvalue T
----@return T
+---@param orvalue R
+---@return T|R
 function temper.listed_getor(list, index, orvalue) end
 
 ---A list's length.
@@ -593,7 +720,8 @@ function temper.mapbuilder_constructor() end
 ---@param value V
 function temper.mapbuilder_set(builder, key, value) end
 
----Removes a key and gives its value; it bubbles if the key is missing.
+---Removes a key and gives its value; it raises a `MissingKey` if the key
+---is missing.
 ---@generic K, V
 ---@param builder table<K, V>
 ---@param key K
@@ -605,19 +733,19 @@ function temper.mapbuilder_remove(builder, key) end
 ---@param builder table<K, V>
 function temper.mapbuilder_clear(builder) end
 
----A key's value; it bubbles if the key is missing.
+---A key's value; it raises a `MissingKey` if the key is missing.
 ---@generic K, V
 ---@param mapped table<K, V>
 ---@param key K
 ---@return V
 function temper.mapped_get(mapped, key) end
 
----A key's value, or the fallback.
----@generic K, V
+---A key's value, or the fallback, which may be nil.
+---@generic K, V, R
 ---@param mapped table<K, V>
 ---@param key K
----@param otherwise V
----@return V
+---@param otherwise R
+---@return V|R
 function temper.mapped_getor(mapped, key, otherwise) end
 
 ---Whether a map has a key.
@@ -690,7 +818,7 @@ function temper.pair_constructor(a, b) end
 ---@return integer
 function temper.string_end(s) end
 
----The code point at an index; it bubbles past the end.
+---The code point at an index; it panics past the end.
 ---@param s string
 ---@param i integer
 ---@return integer
@@ -747,7 +875,7 @@ function temper.string_split(s, separator) end
 ---@return integer
 function temper.string_indexof(s, target, start) end
 
----It bubbles for other than a Unicode scalar value.
+---It panics for other than a Unicode scalar value.
 ---@param code_point integer
 ---@return string
 function temper.string_fromcodepoint(code_point) end
@@ -756,12 +884,12 @@ function temper.string_fromcodepoint(code_point) end
 ---@return string
 function temper.string_fromcodepoints(code_points) end
 
----The index, if it's one; else it bubbles.
+---The index, if it's one; else it panics.
 ---@param i integer
 ---@return integer
 function temper.require_string_index(i) end
 
-----1, if it's no index; else it bubbles.
+----1, if it's no index; else it panics.
 ---@param i integer
 ---@return integer
 function temper.require_no_string_index(i) end
@@ -776,7 +904,7 @@ function temper.stringbuilder_constructor() end
 ---@param s string
 function temper.stringbuilder_append(b, s) end
 
----It bubbles for other than a Unicode scalar value.
+---It panics for other than a Unicode scalar value.
 ---@param b temper.StringBuilder
 ---@param code_point integer
 function temper.stringbuilder_appendcodepoint(b, code_point) end
@@ -898,7 +1026,7 @@ function temper.float64_near(x, y, rel_tol, abs_tol) end
 -- std's `Date`, a table of `year`, `month`, and `day`, which std's
 -- connected members are on Lua, as Kotlin's.
 
----Bubbles for a date that doesn't exist.
+---Raises std's `InvalidDate` for a date that doesn't exist.
 ---@param year integer
 ---@param month integer
 ---@param day integer
@@ -927,7 +1055,8 @@ function temper.date_dayofweek(date) end
 ---@return string
 function temper.date_tostring(date) end
 
----Bubbles for a string that isn't `YYYY-MM-DD` or a date that doesn't exist.
+---Raises std's `InvalidIsoDate` for a string that isn't `YYYY-MM-DD`, or
+---a date that doesn't exist.
 ---@param isostring string
 ---@return any
 function temper.date_fromisostring(isostring) end
@@ -961,7 +1090,8 @@ function temper.yield(...) end
 ---@class temper.Promise
 local Promise = {}
 
----Its value once it's settled; it bubbles if it's broken.
+---Its value once it's settled; it raises a `BrokenPromise` if it's
+---broken.
 ---@return any
 function Promise:await() end
 

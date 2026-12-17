@@ -155,11 +155,12 @@ error `a`#6: Cannot assign to String from String?
 error `return a`: Cannot assign to String from String?
 error `b = a`#1: Cannot assign to String from String?
 error `b`#5: Expected subtype of String, but got String?
-error `a`#14: Expected subtype of String, but got String?
 error `a`#16: Expected subtype of String, but got String?
 error `a`#18: Cannot assign to String from Int32?
 
 === what isn't narrowed
+sealed interface Problem extends Error {}
+class Oops() extends Problem {}
 let take(s: String): Void {}
 let c1(a: String?): Void { var b = a; if (b != null) { take(b) } }
 let c2(a: String?): Void { let c = a != null; if (c) { take(a) } }
@@ -170,13 +171,15 @@ let c5(a: String?): Void {
   take(a);
 }
 let c6(a: String?): Void {
-  do { if (a == null) { bubble() } } orelse void;
+  do { if (a == null) { throw new Oops() } } orelse void;
   take(a);
 }
 let c7(a: String?): Void { while (a == null) { take(a) } }
 let c8(a: String?): Void { while (a == null) { return; }; take(a) }
 --- settled
 (Block
+  (Interface ^Problem Error)
+  (Class ^Oops Problem)
   (Let ^take (Fn (Let ^s String) Void (Block)))
   (Let
     ^c1
@@ -229,7 +232,9 @@ let c8(a: String?): Void { while (a == null) { return; }; take(a) }
       (Let ^a~6 (Call ? String))
       Void
       (Block
-        (Orelse (Block (If (Call == a~6 null) (Block (Fail)) (Block))) void)
+        (Orelse
+          (Block (If (Call == a~6 null) (Block (Fail (Call new Oops))) (Block)))
+          void)
         (Call take a~6)
         #void)))
   (Let
@@ -268,6 +273,8 @@ error `a`#21: Expected subtype of String, but got String?
 error `a`#24: Expected subtype of String, but got String?
 
 === narrowed beyond Kotlin Temper
+sealed interface Problem extends Error {}
+class Oops() extends Problem {}
 let take(s: String): Void {}
 let d1(a: String?): Void { if (a != null && a != "") { take(a) } }
 let d2(a: String?, b: String?): Void { if (a != null && b != null) { take(a); take(b) } }
@@ -275,10 +282,12 @@ let d3(a: String?): Void { if (!(a != null)) { return; }; take(a) }
 let d4(a: String?): Void { if (a == null) { return; }; take(a) }
 let d5(a: String?): Void { if (a == null || a == "") { return; }; take(a) }
 let d6(a: String?): Void { while (a != null) { take(a); break; } }
-let d7(a: String?): Void throws Bubble { if (a == null) { bubble() }; take(a) }
+let d7(a: String?): Void throws Oops { if (a == null) { throw new Oops() }; take(a) }
 let d8(a: String?): Void { if (a == null) { panic() } else { take(a) } }
 --- settled
 (Block
+  (Interface ^Problem Error)
+  (Class ^Oops Problem)
   (Let ^take (Fn (Let ^s String) Void (Block)))
   (Let
     ^d1
@@ -358,8 +367,10 @@ let d8(a: String?): Void { if (a == null) { panic() } else { take(a) } }
     ^d7
     (Fn
       (Let ^a~7 (Call ? String))
-      (Call throws Void Bubble)
-      (Block (If (Call == a~7 null) (Block (Fail)) (Block)) (Call take a~7))))
+      (Call throws Void Oops)
+      (Block
+        (If (Call == a~7 null) (Block (Fail (Call new Oops))) (Block))
+        (Call take a~7))))
   (Let
     ^d8
     (Fn
@@ -368,7 +379,10 @@ let d8(a: String?): Void { if (a == null) { panic() } else { take(a) } }
       (Block
         (If (Call == a~8 null) (Block (Call panic)) (Block (Call take a~8)))))))
 
-=== values Kotlin Temper works out while compiling
+=== a nullable constant stays nullable until narrowed
+// Typing uses types, never values: `c` is a `String?` though it's "q".
+// Kotlin Temper accepts `e1`, `e2` and `e3`, which it works out while
+// compiling.
 let take(s: String): Void {}
 let any(s: AnyValue): Void {}
 let maybe(x: Int): String? { if (x > 0) { "a" } else { null } }
@@ -398,8 +412,284 @@ let e6(): Void { var c: String? = "q"; c = "r"; take(c) }
     (Fn
       Void
       (Block (Var ^c~3 (Call ? String) "q") (Assign c~3 "r") (Call take c~3)))))
+error `c`#3: Expected subtype of String, but got String?
+error `c`#5: Expected subtype of String, but got String?
+error `maybe(1)`: Expected subtype of String, but got String?
 error `maybe(y)`: Expected subtype of String, but got String?
-error `c`#7: Expected subtype of String, but got String?
+error `c`#8: Expected subtype of String, but got String?
+
+=== nullable locals stay nullable until narrowed
+// A nullable local used where a non-null value is wanted is an error,
+// as for a parameter of the same type, whatever its value (`k6` to
+// `k10`): typing uses types, never values. That holds at top level, in
+// loops and closures, after a `var` is assigned, for a field, and in an
+// `as` cast.
+//
+// It's fine once the local is narrowed (a null check, `??`, an early
+// exit). A parameter with a default takes any nullable value whose
+// non-null type fits, since null selects the default.
+let take(n: Int): Void {}
+let takeS(s: String): Void {}
+@fun interface Thunk(): Void;
+let run(f: Thunk): Void { f() }
+let find(s: String): Int? { if (s == "one") { 1 } else { null } }
+class Box(public n: Int?) {}
+let top: Int? = null;
+let topFound = find("two");
+var topVar: Int? = null;
+let d1(): Int { let n: Int? = null; n + 1 }
+let d2(): Void { let n: Int? = null; take(n) }
+let d3(): Void { let s: String? = null; let m: String = s; takeS(m) }
+let d4(): Boolean { let s: String? = null; s.isEmpty }
+let d5(): Int { let n: Int? = null; n }
+let i1(): Int { let n = find("two"); n + 1 }
+let i2(): Void { let n = find("two"); take(n) }
+let i3(): Void { let n = find("one"); take(n) }
+let i4(): Void { take(find("one")) }
+let v1(): Void { var n: Int? = null; take(n) }
+let v2(): Void { var n = find("two"); n = find("one"); take(n) }
+let v3(): Void { var n: Int? = null; n = 2; take(n) }
+let l1(): Void { for (var i = 0; i < 2; ++i) { let n = find("two"); take(n) } }
+let l2(): Void { let n = find("two"); for (var i = 0; i < 2; ++i) { take(n) } }
+let c1(): Int { let n = find("two"); let f(): Int { n + 1 }; f() }
+let c2(): Void { let n: Int? = null; run(fn (): Void { take(n) }) }
+let t1(): Void { take(top) }
+let t2(): Int { topFound + 1 }
+let t3(): Void { take(topVar) }
+let f1(): Void { let b = new Box(null); take(b.n) }
+let a1(): Int { let n = find("two"); let m = n as Int; m }
+let a2(): Int { let n: Int? = null; n as Int }
+let k1(): Void { let n = find("two"); if (n != null) { take(n) } }
+let k2(): Int { let n = find("two"); (n ?? 0) + 1 }
+let k3(): Void { let n = find("two"); if (n == null) { return; }; take(n) }
+let k4(): Void { let n = find("two"); if (n == null) { panic() }; take(n) }
+let k5(): Void { let n = find("two"); let f(): Void { if (n != null) { take(n) } }; f() }
+let k6(): Void { let n: Int? = 1; take(n) }
+let k7(): Int { let n: Int? = 1 + 1; take(n); n }
+let k8(): Void { let n: Int? = if (top == null) { 1 } else { 2 }; take(n) }
+let k10(): Int { let n: Int? = 1; n as Int }
+let k9(): Void { for (var i = 0; i < 2; ++i) { let n = find("two"); if (n == null) { continue; }; take(n) } }
+let n1(): Void { let h: Predicate<Int>? = null; let g: Predicate<Int> = h; }
+let dflt(n: Int = 0): Int { n }
+let o1(): Int { dflt(find("two")) }
+let o2(): Int { let n: Int? = null; dflt(n) }
+let o3(): Int { let n = find("one"); dflt(n) }
+--- settled
+(Block
+  (Let ^take (Fn (Let ^n Int) Void (Block)))
+  (Let ^takeS (Fn (Let ^s String) Void (Block)))
+  (Interface ^Thunk (Method ^apply (Signature Void)))
+  (Let ^run (Fn (Let ^f Thunk) Void (Block (Call f))))
+  (Let
+    ^find
+    (Fn
+      (Let ^s~2 String)
+      (Call ? Int)
+      (Block (If (Call == s~2 "one") (Block 1) (Block null)))))
+  (Class ^Box (Param ^n~2 (Call ? Int)))
+  (Let ^top (Call ? Int) null)
+  (Let ^topFound (Call find "two"))
+  (Var ^topVar (Call ? Int) null)
+  (Let ^d1 (Fn Int (Block (Let ^n~3 (Call ? Int) null) (Call + n~3 1))))
+  (Let ^d2 (Fn Void (Block (Let ^n~4 (Call ? Int) null) (Call take n~4))))
+  (Let
+    ^d3
+    (Fn
+      Void
+      (Block (Let ^s~3 (Call ? String) null) (Let ^m String s~3) (Call takeS m))))
+  (Let
+    ^d4
+    (Fn Boolean (Block (Let ^s~4 (Call ? String) null) (Call . s~4 \isEmpty))))
+  (Let ^d5 (Fn Int (Block (Let ^n~5 (Call ? Int) null) n~5)))
+  (Let ^i1 (Fn Int (Block (Let ^n~6 (Call find "two")) (Call + n~6 1))))
+  (Let ^i2 (Fn Void (Block (Let ^n~7 (Call find "two")) (Call take n~7))))
+  (Let ^i3 (Fn Void (Block (Let ^n~8 (Call find "one")) (Call take n~8))))
+  (Let ^i4 (Fn Void (Block (Call take (Call find "one")))))
+  (Let ^v1 (Fn Void (Block (Var ^n~9 (Call ? Int) null) (Call take n~9))))
+  (Let
+    ^v2
+    (Fn
+      Void
+      (Block
+        (Var ^n~10 (Call find "two"))
+        (Assign n~10 (Call find "one"))
+        (Call take n~10))))
+  (Let
+    ^v3
+    (Fn
+      Void
+      (Block (Var ^n~11 (Call ? Int) null) (Assign n~11 2) (Call take n~11))))
+  (Let
+    ^l1
+    (Fn
+      Void
+      (Block
+        (Block
+          (Var ^i 0)
+          (Loop
+            (If
+              (Call < i 2)
+              (Block (Let ^n~12 (Call find "two")) (Call take n~12))
+              (Break @`for (var i = 0; i < 2; +…); take(n) }`))
+            (Assign i (Call + i 1)))))))
+  (Let
+    ^l2
+    (Fn
+      Void
+      (Block
+        (Let ^n~13 (Call find "two"))
+        (Block
+          (Var ^i~2 0)
+          (Loop
+            (If
+              (Call < i~2 2)
+              (Block (Call take n~13))
+              (Break @`for (var i = 0; i < 2; ++i) { take(n) }`))
+            (Assign i~2 (Call + i~2 1)))))))
+  (Let
+    ^c1
+    (Fn
+      Int
+      (Block
+        (Let ^n~14 (Call find "two"))
+        (Let ^f~2 (Fn Int (Block (Call + n~14 1))))
+        (Call f~2))))
+  (Let
+    ^c2
+    (Fn
+      Void
+      (Block
+        (Let ^n~15 (Call ? Int) null)
+        (Call run (Fn Void (Block (Call take n~15)))))))
+  (Let ^t1 (Fn Void (Block (Call take top))))
+  (Let ^t2 (Fn Int (Block (Call + topFound 1))))
+  (Let ^t3 (Fn Void (Block (Call take topVar))))
+  (Let
+    ^f1
+    (Fn Void (Block (Let ^b (Call new Box null)) (Call take (Call . b \n)))))
+  (Let
+    ^a1
+    (Fn
+      Int
+      (Block (Let ^n~16 (Call find "two")) (Let ^m~2 (Call as n~16 Int)) m~2)))
+  (Let ^a2 (Fn Int (Block (Let ^n~17 (Call ? Int) null) (Call as n~17 Int))))
+  (Let
+    ^k1
+    (Fn
+      Void
+      (Block
+        (Let ^n~18 (Call find "two"))
+        (If (Call != n~18 null) (Block (Call take n~18)) (Block)))))
+  (Let
+    ^k2
+    (Fn
+      Int
+      (Block
+        (Let ^n~19 (Call find "two"))
+        (Call + (Block (If (Call == n~19 #null) 0 n~19)) 1))))
+  (Let
+    ^k3
+    (Fn
+      Void
+      (Block
+        (Let ^n~20 (Call find "two"))
+        (If
+          (Call == n~20 null)
+          (Block
+            (Return @`let k3(): Void { let n =…}; take(n) }` #void)
+            #void)
+          (Block))
+        (Call take n~20))))
+  (Let
+    ^k4
+    (Fn
+      Void
+      (Block
+        (Let ^n~21 (Call find "two"))
+        (If (Call == n~21 null) (Block (Call panic)) (Block))
+        (Call take n~21))))
+  (Let
+    ^k5
+    (Fn
+      Void
+      (Block
+        (Let ^n~22 (Call find "two"))
+        (Let
+          ^f~3
+          (Fn
+            Void
+            (Block (If (Call != n~22 null) (Block (Call take n~22)) (Block)))))
+        (Call f~3))))
+  (Let ^k6 (Fn Void (Block (Let ^n~23 (Call ? Int) 1) (Call take n~23))))
+  (Let
+    ^k7
+    (Fn Int (Block (Let ^n~24 (Call ? Int) (Call + 1 1)) (Call take n~24) n~24)))
+  (Let
+    ^k8
+    (Fn
+      Void
+      (Block
+        (Let ^n~25 (Call ? Int) (If (Call == top null) (Block 1) (Block 2)))
+        (Call take n~25))))
+  (Let ^k10 (Fn Int (Block (Let ^n~26 (Call ? Int) 1) (Call as n~26 Int))))
+  (Let
+    ^k9
+    (Fn
+      Void
+      (Block
+        (Block
+          (Var ^i~3 0)
+          (Loop
+            (If
+              (Call < i~3 2)
+              (Block
+                (Let ^n~27 (Call find "two"))
+                (If
+                  (Call == n~27 null)
+                  (Block
+                    (Continue @`for (var i = 0; i < 2; +…}; take(n) }`)
+                    #void)
+                  (Block))
+                (Call take n~27))
+              (Break @`for (var i = 0; i < 2; +…}; take(n) }`))
+            (Assign i~3 (Call + i~3 1)))))))
+  (Let
+    ^n1
+    (Fn
+      Void
+      (Block
+        (Let ^h (Call ? (Call <> Predicate Int)) null)
+        (Let ^g (Call <> Predicate Int) h)
+        #void)))
+  (Let ^dflt (Fn (Let ^n~28 Int 0) Int (Block n~28)))
+  (Let ^o1 (Fn Int (Block (Call dflt (Call find "two")))))
+  (Let ^o2 (Fn Int (Block (Let ^n~29 (Call ? Int) null) (Call dflt n~29))))
+  (Let ^o3 (Fn Int (Block (Let ^n~30 (Call find "one")) (Call dflt n~30)))))
+error `n`#4: Actual arguments do not match signature: (Int32, Int32) -> Int32 expected [Int32, Int32], but got [Int32?, Int32]
+error `n`#6: Expected subtype of Int32, but got Int32?
+error `s`#6: Cannot assign to String from String?
+error `n`#8: Cannot assign to Int32 from Int32?
+error `n`#10: Actual arguments do not match signature: (Int32, Int32) -> Int32 expected [Int32, Int32], but got [Int32?, Int32]
+error `n`#12: Expected subtype of Int32, but got Int32?
+error `n`#14: Expected subtype of Int32, but got Int32?
+error `find("one")`#2: Expected subtype of Int32, but got Int32?
+error `n`#16: Expected subtype of Int32, but got Int32?
+error `n`#19: Expected subtype of Int32, but got Int32?
+error `n`#22: Expected subtype of Int32, but got Int32?
+error `n`#24: Expected subtype of Int32, but got Int32?
+error `n`#26: Expected subtype of Int32, but got Int32?
+error `n`#28: Actual arguments do not match signature: (Int32, Int32) -> Int32 expected [Int32, Int32], but got [Int32?, Int32]
+error `n`#30: Expected subtype of Int32, but got Int32?
+error `top`#3: Expected subtype of Int32, but got Int32?
+error `topFound`#2: Actual arguments do not match signature: (Int32, Int32) -> Int32 expected [Int32, Int32], but got [Int32?, Int32]
+error `topVar`#2: Expected subtype of Int32, but got Int32?
+error `b.n`: Expected subtype of Int32, but got Int32?
+error `n`#51: Expected subtype of Int32, but got Int32?
+error `n`#53: Expected subtype of Int32, but got Int32?
+error `n`#54: Cannot assign to Int32 from Int32?
+error `n`#56: Expected subtype of Int32, but got Int32?
+error `h`#2: Cannot assign to Predicate<Int32> (apply(item: Int32): Boolean) from Predicate<Int32>? (apply(item: Int32): Boolean)
+error `s.isEmpty`: No member isEmpty in String?
 
 === null checks let a nullable value's members be used
 // Kotlin Temper accepts each of these but `a3`, the `return` after a
@@ -825,6 +1115,9 @@ error `i`#58: Expected subtype of D, but got I
 // Kotlin also says where the paths that miss it are. An orelse's
 // fallback follows what may fail in its body, as the division, but not
 // the assignment of s.
+sealed interface Problem extends Error {}
+class Oops() extends Problem {}
+let d(a: Int, b: Int): Int throws Oops { if (b == 0) { throw new Oops() } else { a / b } }
 let maybe(b: Boolean): Int {
   let a, c;
   if (b) {
@@ -852,7 +1145,7 @@ let loops(b: Boolean, xs: List<Int>): Int {
 }
 let failing(b: Boolean, n: Int): Int {
   let q;
-  let r = do { q = 10 / n; 0 } orelse 2;
+  let r = do { q = d(10, n); 0 } orelse 2;
   let s;
   (s = n) orelse panic();
   let t;
@@ -874,36 +1167,46 @@ console.log(maybe(true).toString());
 console.log("after");
 --- settled
 (Block
+  (Interface ^Problem Error)
+  (Class ^Oops Problem)
+  (Let
+    ^d
+    (Fn
+      (Let ^a Int)
+      (Let ^b Int)
+      (Call throws Int Oops)
+      (Block
+        (If (Call == b 0) (Block (Fail (Call new Oops))) (Block (Call / a b))))))
   (Let
     ^maybe
     (Fn
-      (Let ^b Boolean)
+      (Let ^b~2 Boolean)
       Int
       (Block
-        (Let ^a)
+        (Let ^a~2)
         (Let ^c)
-        (If b (Block (Assign a 1) #void) (Block (Assign c 2) #void))
-        (Call + a c))))
+        (If b~2 (Block (Assign a~2 1) #void) (Block (Assign c 2) #void))
+        (Call + a~2 c))))
   (Let
     ^missingElse
     (Fn
-      (Let ^b~2 Boolean)
+      (Let ^b~3 Boolean)
       Void
       (Block
         (Let ^x)
-        (If b~2 (Block (Assign x 1) #void) (Block))
+        (If b~3 (Block (Assign x 1) #void) (Block))
         (Call (Call . console \log) (Call (Call . x \toString)))
         #void)))
   (Let
     ^loops
     (Fn
-      (Let ^b~3 Boolean)
+      (Let ^b~4 Boolean)
       (Let ^xs (Call <> List Int))
       Int
       (Block
         (Var ^w)
         (Loop
-          (If b~3 (Block (Assign w 1) #void) (Break @`while (b) { w = 1; }`)))
+          (If b~4 (Block (Assign w 1) #void) (Break @`while (b) { w = 1; }`)))
         (Let ^y)
         (Loop
           (Block
@@ -917,32 +1220,32 @@ console.log("after");
   (Let
     ^failing
     (Fn
-      (Let ^b~4 Boolean)
+      (Let ^b~5 Boolean)
       (Let ^n Int)
       Int
       (Block
         (Let ^q)
-        (Let ^r (Orelse (Block (Assign q (Call / 10 n)) 0) 2))
+        (Let ^r (Orelse (Block (Assign q (Call d 10 n)) 0) 2))
         (Let ^s)
         (Orelse (Assign s n) (Call panic))
         (Let ^t)
-        (Block (If (Call == b~4 true) (Assign t 1) (Block)))
+        (Block (If (Call == b~5 true) (Assign t 1) (Block)))
         (Call + (Call + (Call + q r) s) t))))
   (Let
     ^once
     (Fn
-      (Let ^b~5 Boolean)
+      (Let ^b~6 Boolean)
       Int
       (Block
         (Let ^u)
-        (If b~5 (Block (Assign u 1) #void) (Block))
+        (If b~6 (Block (Assign u 1) #void) (Block))
         (Let ^f (Fn Int (Block u)))
         (Let ^g (Fn Int (Block (Let ^v) v)))
         (Call + (Call + (Call + u u) (Call f)) (Call g)))))
   (Call (Call . console \log) (Call (Call . (Call maybe true) \toString)))
   (Call (Call . console \log) "after")
   #void)
-error `a`#3: a is not initialized along branches
+error `a`#5: a is not initialized along branches
 error `c`#3: c is not initialized along branches
 error `x`#3: x is not initialized along branches
 error `z`#2: z is not initialized along branches
@@ -952,9 +1255,12 @@ error `q`#3: q is not initialized along branches
 error `t`#3: t is not initialized along branches
 error `v`#2: v is not initialized along branches
 error `u`#4: u is not initialized along branches
-Failed: a is not initialized along branches
+Panicked: a is not initialized along branches
 
 === locals assigned on every path, as Kotlin Temper's UseBeforeInit accepts them
+sealed interface Problem extends Error {}
+class Oops() extends Problem {}
+let d(a: Int, b: Int): Int throws Oops { if (b == 0) { throw new Oops() } else { a / b } }
 let branches(b: Boolean): Int {
   let x;
   if (b) { x = 1; } else { x = 2; }
@@ -969,9 +1275,9 @@ let branches(b: Boolean): Int {
   if (b) { u = 1; } else { panic(); }
   x + y + z + u
 }
-let bubbles(b: Boolean): Int throws Bubble {
+let throwing(b: Boolean): Int throws Oops {
   let v;
-  if (b) { v = 1; } else { bubble(); }
+  if (b) { v = 1; } else { throw new Oops(); }
   v
 }
 let loops(b: Boolean): Int {
@@ -990,9 +1296,9 @@ let loops(b: Boolean): Int {
 }
 let failing(n: Int): Int {
   let q;
-  do { q = 10 / n; } orelse do { q = 2; }
+  do { q = d(10, n); } orelse do { q = 2; }
   let r;
-  do { r = 4 / 2; } orelse panic();
+  do { r = d(4, 2); } orelse panic();
   q + r
 }
 let later(): Int {
@@ -1003,40 +1309,50 @@ let later(): Int {
 }
 let x;
 if (branches(true) > 0) { x = 1; } else { x = 2; }
-console.log("${x} ${branches(true)} ${loops(true)} ${failing(0)} ${later()} ${bubbles(true) orelse 0}");
+console.log("${x} ${branches(true)} ${loops(true)} ${failing(0)} ${later()} ${throwing(true) orelse 0}");
 --- settled
 (Block
+  (Interface ^Problem Error)
+  (Class ^Oops Problem)
+  (Let
+    ^d
+    (Fn
+      (Let ^a Int)
+      (Let ^b Int)
+      (Call throws Int Oops)
+      (Block
+        (If (Call == b 0) (Block (Fail (Call new Oops))) (Block (Call / a b))))))
   (Let
     ^branches
     (Fn
-      (Let ^b Boolean)
+      (Let ^b~2 Boolean)
       Int
       (Block
         (Let ^x)
-        (If b (Block (Assign x 1) #void) (Block (Assign x 2) #void))
+        (If b~2 (Block (Assign x 1) #void) (Block (Assign x 2) #void))
         (Let ^y)
         (If
-          b
+          b~2
           (Block (Assign y 1) #void)
           (Block (Return @`let branches(b: Boolean)… y + z + u\n}` 0) #void))
         (Let ^z)
-        (Block (If (Call == b true) (Assign z 1) (Assign z 2)))
+        (Block (If (Call == b~2 true) (Assign z 1) (Assign z 2)))
         (Let ^u)
-        (If b (Block (Assign u 1) #void) (Block (Call panic) #void))
+        (If b~2 (Block (Assign u 1) #void) (Block (Call panic) #void))
         (Call + (Call + (Call + x y) z) u))))
   (Let
-    ^bubbles
+    ^throwing
     (Fn
-      (Let ^b~2 Boolean)
-      (Call throws Int Bubble)
+      (Let ^b~3 Boolean)
+      (Call throws Int Oops)
       (Block
         (Let ^v)
-        (If b~2 (Block (Assign v 1) #void) (Block (Fail) #void))
+        (If b~3 (Block (Assign v 1) #void) (Block (Fail (Call new Oops)) #void))
         v)))
   (Let
     ^loops
     (Fn
-      (Let ^b~3 Boolean)
+      (Let ^b~4 Boolean)
       Int
       (Block
         (Let ^x~2)
@@ -1054,7 +1370,7 @@ console.log("${x} ${branches(true)} ${loops(true)} ${failing(0)} ${later()} ${bu
           (Loop
             (Block
               (If
-                b~3
+                b~4
                 (Block
                   (Assign n 1)
                   (Break @`for (;;) { if (b) { n = 1; break; } }`)
@@ -1085,10 +1401,10 @@ console.log("${x} ${branches(true)} ${loops(true)} ${failing(0)} ${later()} ${bu
       (Block
         (Let ^q)
         (Orelse
-          (Block (Assign q (Call / 10 n~2)) #void)
+          (Block (Assign q (Call d 10 n~2)) #void)
           (Block (Assign q 2) #void))
         (Let ^r)
-        (Orelse (Block (Assign r (Call / 4 2)) #void) (Call panic))
+        (Orelse (Block (Assign r (Call d 4 2)) #void) (Call panic))
         (Call + q r))))
   (Let
     ^later
@@ -1114,7 +1430,7 @@ console.log("${x} ${branches(true)} ${loops(true)} ${failing(0)} ${later()} ${bu
       " "
       (Call later)
       " "
-      (Orelse (Call bubbles true) 0)))
+      (Orelse (Call throwing true) 0)))
   #void)
 log 1 4 9 4 1 1
 
@@ -1127,10 +1443,12 @@ log 1 4 9 4 1 1
 // Never<Void> doesn't ("from Void"), at the end of a body, in an orelse,
 // a ??, or a when. Kotlin narrows after none of these, nor after
 // panic() or return, and checks no definite assignment here.
+sealed interface Problem extends Error {}
+class Oops() extends Problem {}
 let stop(): Never<Void> { panic() }
 let stopInt(): Never<Int> { panic() }
 let stopStr(): Never<String> { panic() }
-let p(s: String): Int throws Bubble { s.toInt32() }
+let p(s: String): Int throws Oops { s.toInt32() orelse throw new Oops() }
 let plain(): Void {}
 let assigned(b: Boolean): Int {
   let x: Int;
@@ -1186,6 +1504,8 @@ console.log("${assigned(true)} ${assignedInt(true)} ${narrowed("n")} ${narrowedB
 console.log("${endsInt(true)} ${orElseInt("4")} ${coalesced("c")} ${whenInt(1)} ${inLoop(2)}");
 --- settled
 (Block
+  (Interface ^Problem Error)
+  (Class ^Oops Problem)
   (Let ^stop (Fn (Call <> Never Void) (Block (Call panic))))
   (Let ^stopInt (Fn (Call <> Never Int) (Block (Call panic))))
   (Let ^stopStr (Fn (Call <> Never String) (Block (Call panic))))
@@ -1193,8 +1513,8 @@ console.log("${endsInt(true)} ${orElseInt("4")} ${coalesced("c")} ${whenInt(1)} 
     ^p
     (Fn
       (Let ^s String)
-      (Call throws Int Bubble)
-      (Block (Call (Call . s \toInt32)))))
+      (Call throws Int Oops)
+      (Block (Orelse (Call (Call . s \toInt32)) (Fail (Call new Oops))))))
   (Let ^plain (Fn Void (Block)))
   (Let
     ^assigned

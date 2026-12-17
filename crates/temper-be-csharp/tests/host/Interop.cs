@@ -97,11 +97,13 @@ static class Interop
         var kept = AsyncTurnsGlobal.KeptOr(new List<int> { 1, 2, 3 }, null);
         Console.WriteLine($"shapes {string.Join(",", ordered)} {string.Join(",", tagged)} {kept.Count} {AsyncTurnsGlobal.WideApplied(ends)} {summed} {aboveOne(2)}");
 
-        // An `orelse` around a callback that may bubble also catches what
-        // the host's function throws, as its own failure (RFC 667's F10
-        // `host-function-types`).
+        // An `orelse` around a callback that may fail catches what the
+        // host's function throws where it's the error the callback's
+        // interface declares (`Odd`, from `Halve`), as its own failure
+        // (RFC 667's F10 `host-function-types`); a host's own exception
+        // would pass it.
         var guarded = AsyncTurnsGlobal.Guarded(n => n * 3, 2);
-        var failed = AsyncTurnsGlobal.Guarded(n => throw new InvalidOperationException("host"), 2);
+        var failed = AsyncTurnsGlobal.Guarded(n => AsyncTurnsGlobal.Halve(3), 2);
         Console.WriteLine($"guarded {guarded} {failed}");
 
         // A generator stepped again after a failed step is done.
@@ -140,6 +142,16 @@ static class Interop
             path.Add(n);
         }
         Console.WriteLine($"collatz {string.Join(",", path)}");
+
+        // A declared error is an exception of its own class.
+        try
+        {
+            Console.WriteLine($"halve returned {AsyncTurnsGlobal.Halve(3)}");
+        }
+        catch (Odd)
+        {
+            Console.WriteLine($"halve {AsyncTurnsGlobal.Halve(8)} caught");
+        }
         TemperAsync.WaitUntilSafeToExit();
     }
 }

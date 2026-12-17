@@ -63,8 +63,10 @@ void Hub<T>::actionPerformed(T item) const {
 #include <locals/init.hpp>
 
 #include <temper-core/str.hpp>
+#include <temper-core/base_types.hpp>
 #include <temper-core/module_init.hpp>
 #include <temper-core/console.hpp>
+#include <temper-core/expected.hpp>
 #include <string>
 
 namespace locals {
@@ -95,8 +97,8 @@ static core::Str show(std::shared_ptr<std::vector<int32_t>> const & x) {
 }
 
 template <class T>
-static T nestBlock(std::function<T()> const & b) {
-  return b();
+static T nestBlock(std::function<core::Expected<T, core::Never>()> const & b) {
+  return *b();
 }
 
 static void nestBlockVoid(BlockBody const & b) {
@@ -111,7 +113,7 @@ static void constantCapture(std::shared_ptr<std::vector<int32_t>> const & x, int
 
 static void constantCaptureNested(std::shared_ptr<std::vector<int32_t>> const & x, int32_t a) {
   int32_t b = core::Int::mul(a, 1);
-  std::shared_ptr<std::vector<int32_t>> out = locals::nestBlock<std::shared_ptr<std::vector<int32_t>>>([=]() -> std::shared_ptr<std::vector<int32_t>> { return core::List::map(x, [=](int32_t n) -> int32_t { return core::Int::add(n, b); }); });
+  std::shared_ptr<std::vector<int32_t>> out = locals::nestBlock<std::shared_ptr<std::vector<int32_t>>>([=]() -> core::Expected<std::shared_ptr<std::vector<int32_t>>, core::Never> { return core::List::map(x, [=](int32_t n) -> int32_t { return core::Int::add(n, b); }); });
   core::Console::log(temper_globals::console.value, "constantCaptureNested = " + locals::show(out));
 }
 
@@ -128,7 +130,7 @@ static void mutableCapture(std::shared_ptr<std::vector<int32_t>> const & x) {
 
 static void mutableCaptureNested(std::shared_ptr<std::vector<int32_t>> const & x) {
   std::shared_ptr<int32_t> sum = std::make_shared<int32_t>(0);
-  auto fn = [=]() -> std::shared_ptr<std::vector<int32_t>> {
+  auto fn = [=]() -> core::Expected<std::shared_ptr<std::vector<int32_t>>, core::Never> {
     auto fn2 = [=](int32_t n) -> int32_t {
       *sum = core::Int::add((*sum), n);
       return (*sum);

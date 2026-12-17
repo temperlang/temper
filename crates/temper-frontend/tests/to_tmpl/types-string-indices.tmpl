@@ -12,7 +12,7 @@ uses `temper-core` 0.0.0-alpha.0.0 {
     connected method hasIndex(index: StringIndex): Boolean;
     connected method get(index: StringIndex): Int32;
     connected method next(index: StringIndex): StringIndex;
-    connected static fromCodePoint(codePoint: Int32): String throws Bubble;
+    connected static fromCodePoint(codePoint: Int32): String throws InvalidCodePoint;
     connected method slice(begin: StringIndex, end: StringIndex): String;
     connected get end(): StringIndex;
   }
@@ -20,6 +20,9 @@ uses `temper-core` 0.0.0-alpha.0.0 {
   interface Console {
     connected method log(message: String): Void;
   }
+  class InvalidCodePoint extends CoreError {}
+  interface CoreError extends Error {}
+  interface Error {}
   class List<T> extends Listed<T> {
     connected get length(): Int32;
     connected method get~2(index: Int32): T;
@@ -70,12 +73,12 @@ module indices {
 
   fn has3(s~6: String, c~5: Int32): Boolean {
     let i~4: StringIndexOption = indexOfChar(s~6, c~5);
-    return (orelse((value { (as(i~4)^): StringIndex; true }): Boolean, false)): Boolean;
+    return is(i~4, StringIndex);
   }
 
   fn has4(s~7: String, c~6: Int32): Boolean {
     let i~5: StringIndexOption = indexOfChar(s~7, c~6);
-    return (orelse((value { (as(i~5)^): NoStringIndex; false }): Boolean, true)): Boolean;
+    return %Boolean.not(is(i~5, NoStringIndex));
   }
 
   let s~8: String;

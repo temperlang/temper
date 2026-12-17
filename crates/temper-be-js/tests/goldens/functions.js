@@ -1391,7 +1391,7 @@ const makers = [];
     i = (i + 1) | 0;
   }
 }
-console.log(listedJoin(makers, " ", (c) => c().toString()));
+console.log(listedJoin(/** @type {Counter[]} */ (makers), " ", (c) => c().toString()));
 
 /**
  * @param {(p: Promise<unknown>) => void} doAwait
@@ -1410,7 +1410,7 @@ function* fn8(doAwait) {
       i = (i + 1) | 0;
     }
   }
-  console.log(listedJoin(fs, " ", (c) => c().toString()));
+  console.log(listedJoin(/** @type {Counter[]} */ (fs), " ", (c) => c().toString()));
   yield;
 }
 

@@ -226,6 +226,25 @@ fn backends_left_out() {
     }
 }
 
+/// A test that panics and one that fails in the async work it starts,
+/// each failing alone, saying why ([`fails_p_and_q`]).
+const P_TEMPER: (&str, &str) = ("p.temper", "test(\"p\") { [1][5]; }\n");
+const Q_TEMPER: (&str, &str) = (
+    "q.temper",
+    "test(\"q\") {\n  async { (): GeneratorResult<Empty> extends GeneratorFn =>\n\
+     \x20   assert(1 + 1 == 3) { \"q failed\" };\n  }\n}\n",
+);
+
+/// Whether a `temper test` run's output says that [`P_TEMPER`]'s and
+/// [`Q_TEMPER`]'s tests failed, saying why.
+fn fails_p_and_q(out: &str) -> bool {
+    let lower = out.to_lowercase();
+    let says = |test: &str, why: &str| {
+        (lower.lines()).any(|l| l.starts_with(&format!("  failed  {test} - ")) && l.contains(why))
+    };
+    says("p", "index 5 out of bounds for length 1") && says("q", "q failed")
+}
+
 /// Tests of a class's `==`, its method marked `@operator("==")`, in
 /// `assert`: with a nullable side, either way round, and a failing one,
 /// whose message can't show the class's values, which have no
@@ -1605,6 +1624,8 @@ fn test_a_library_in_cpp() {
         ("a.temper", "test(\"a\") { assert(1 + 1 == 2) }\n"),
         ("b.temper", "test(\"b\") { assert(1 + 1 == 3) }\n"),
         CLASS_ASSERTS,
+        P_TEMPER,
+        Q_TEMPER,
         T_TEMPER,
         ("b/config.temper.md", "    export let name = \"b\";\n"),
         B_TEMPER,
@@ -1640,7 +1661,8 @@ fn test_a_library_in_cpp() {
             out.to_lowercase().contains(CLASS_ASSERT_FAILED),
             "{out}{err}"
         );
-        assert!(out.ends_with("Tests passed: 3 of 5\n"), "{out}{err}");
+        assert!(fails_p_and_q(&out), "{out}{err}");
+        assert!(out.ends_with("Tests passed: 3 of 7\n"), "{out}{err}");
         assert_eq!(code, 1);
         let cpp = Path::new(dir).join("temper.out/cpp");
         assert!(cpp.join("a/test-results.xml").is_file());
@@ -1705,24 +1727,33 @@ fn test_a_library_in_cpp() {
     });
 }
 
-/// `temper test -b BACKEND` on a small library, two tests passing and
-/// two failing, one of them [`CLASS_ASSERTS`]'s, on every backend whose
-/// tools run here: it builds, runs
+/// `temper test -b BACKEND` on a small library, three tests passing and
+/// four failing, one of them [`CLASS_ASSERTS`]'s, one panicking, and one
+/// failing in the async work it starts, on JavaScript, Lua, and Python
+/// (the other backends' own tests, as [`test_a_library_in_rust`], have
+/// those tests too), where their tools run: it builds, runs
 /// the language's own test tools, and reads their results, so each
 /// backend's runner (its crate's `tools` module) is tested on every push without the
 /// real libraries, which run nightly. A backend whose tools are missing is
 /// skipped, with a message, unless `TEMPER_REQUIRE_CHECKERS` is set.
+/// `a`'s module-level `it`, which only its test reads, and its local
+/// `it` are names a test runner may use too (JS's `it`).
 #[test]
 fn test_a_library_on_each_backend() {
     let files = [
-        ("a.temper", "test(\"a\") { assert(1 + 1 == 2) }\n"),
+        (
+            "a.temper",
+            "let it = 1;\ntest(\"a\") { let it2 = it; assert(it2 + it == 2) }\n\
+             test(\"a2\") { let it = 2; assert(it == 2) }\n",
+        ),
         ("b.temper", "test(\"b\") { assert(1 + 1 == 3) }\n"),
         CLASS_ASSERTS,
+        P_TEMPER,
+        Q_TEMPER,
     ];
-    // Rust's, Java's, and C#'s are `test_a_library_in_rust`'s,
-    // `test_a_library_in_java`'s, and `test_a_library_in_csharp`'s,
-    // with a second library.
-    for backend in ["js", "lua"] {
+    // The backends without tests of their own (`test_a_library_in_rust`
+    // and the like).
+    for backend in ["js", "lua", "py"] {
         if !built_in(backend) {
             continue;
         }
@@ -1741,8 +1772,9 @@ fn test_a_library_on_each_backend() {
             assert!(failed, "{backend}:\n{out}{err}");
             let failed = out.to_lowercase().contains(CLASS_ASSERT_FAILED);
             assert!(failed, "{backend}:\n{out}{err}");
+            assert!(fails_p_and_q(&out), "{backend}:\n{out}{err}");
             assert!(
-                out.ends_with("Tests passed: 2 of 4\n"),
+                out.ends_with("Tests passed: 3 of 7\n"),
                 "{backend}:\n{out}{err}"
             );
             assert_eq!(code, 1, "{backend}");
@@ -1898,6 +1930,8 @@ fn test_a_library_in_rust() {
         ("a.temper", "test(\"a\") { assert(1 + 1 == 2) }\n"),
         ("b.temper", "test(\"b\") { assert(1 + 1 == 3) }\n"),
         CLASS_ASSERTS,
+        P_TEMPER,
+        Q_TEMPER,
         T_TEMPER,
         ("b/config.temper.md", "    export let name = \"b\";\n"),
         B_TEMPER,
@@ -1912,7 +1946,8 @@ fn test_a_library_in_rust() {
             out.to_lowercase().contains(CLASS_ASSERT_FAILED),
             "{out}{err}"
         );
-        assert!(out.ends_with("Tests passed: 3 of 5\n"), "{out}{err}");
+        assert!(fails_p_and_q(&out), "{out}{err}");
+        assert!(out.ends_with("Tests passed: 3 of 7\n"), "{out}{err}");
         assert_eq!(code, 1);
         // One library file for each crate: a crate built again for
         // another library has another hash. Searched anywhere under
@@ -1986,6 +2021,8 @@ fn test_a_library_in_java() {
         ("a.temper", "test(\"a\") { assert(1 + 1 == 2) }\n"),
         ("b.temper", "test(\"b\") { assert(1 + 1 == 3) }\n"),
         CLASS_ASSERTS,
+        P_TEMPER,
+        Q_TEMPER,
         T_TEMPER,
         ("b/config.temper.md", "    export let name = \"b\";\n"),
         B_TEMPER,
@@ -2000,7 +2037,8 @@ fn test_a_library_in_java() {
             out.to_lowercase().contains(CLASS_ASSERT_FAILED),
             "{out}{err}"
         );
-        assert!(out.ends_with("Tests passed: 3 of 5\n"), "{out}{err}");
+        assert!(fails_p_and_q(&out), "{out}{err}");
+        assert!(out.ends_with("Tests passed: 3 of 7\n"), "{out}{err}");
         assert_eq!(code, 1);
         // Each class file once: `a`'s, std's, and temper-core's.
         fn count(dir: &Path, path: &str) -> usize {
@@ -2037,14 +2075,14 @@ fn test_a_library_in_java() {
             let broken = java.join(library).join("src/main/java/Broken.java");
             fs::write(&broken, "class Broken { nope }\n").unwrap();
             let (code, out, err) = tempest(&["test", "-b", "java", dir]);
-            let summary = format!("Tests passed: {passed} of 5 (");
+            let summary = format!("Tests passed: {passed} of 7 (");
             assert!(out.contains(&summary), "{library}: {out}{err}");
             assert!(format!("{out}{err}").contains("Broken.java"), "{out}{err}");
             assert_eq!(code, 1);
             fs::remove_file(&broken).unwrap();
         }
         let (_, out, err) = tempest(&["test", "-b", "java", dir]);
-        assert!(out.ends_with("Tests passed: 3 of 5\n"), "{out}{err}");
+        assert!(out.ends_with("Tests passed: 3 of 7\n"), "{out}{err}");
     });
 }
 
@@ -2065,6 +2103,8 @@ fn test_a_library_in_csharp() {
         ("a.temper", "test(\"a\") { assert(1 + 1 == 2) }\n"),
         ("b.temper", "test(\"b\") { assert(1 + 1 == 3) }\n"),
         CLASS_ASSERTS,
+        P_TEMPER,
+        Q_TEMPER,
         T_TEMPER,
         ("b/config.temper.md", "    export let name = \"b\";\n"),
         B_TEMPER,
@@ -2081,7 +2121,8 @@ fn test_a_library_in_csharp() {
             out.to_lowercase().contains(CLASS_ASSERT_FAILED),
             "{out}{err}"
         );
-        assert!(out.ends_with("Tests passed: 3 of 5\n"), "{out}{err}");
+        assert!(fails_p_and_q(&out), "{out}{err}");
+        assert!(out.ends_with("Tests passed: 3 of 7\n"), "{out}{err}");
         assert_eq!(code, 1);
         // The one build's log names each assembly it built once.
         let log = Path::new(dir).join("temper.out/csharp/.build/build.log");
@@ -2097,12 +2138,12 @@ fn test_a_library_in_csharp() {
         let broken = Path::new(dir).join("Broken.cs");
         fs::write(&broken, "class Broken {\n").unwrap();
         let (code, out, err) = tempest(&["test", "-b", "csharp", dir]);
-        assert!(!out.contains("Tests passed: 3 of 5"), "{out}{err}");
+        assert!(!out.contains("Tests passed: 3 of 7"), "{out}{err}");
         assert!(out.contains("error CS"), "{out}{err}");
         assert_eq!(code, 1);
         fs::remove_file(&broken).unwrap();
         let (_, out, err) = tempest(&["test", "-b", "csharp", dir]);
-        assert!(out.ends_with("Tests passed: 3 of 5\n"), "{out}{err}");
+        assert!(out.ends_with("Tests passed: 3 of 7\n"), "{out}{err}");
         // Each project's own assembly, not the packages' copied beside it.
         let dll = |project: &str, name: &str| format!("{project}/src/bin/Debug/net6.0/{name}.dll");
         let (a, std) = (dll("a", "A"), dll("std", "TemperLang.Std"));
@@ -2116,8 +2157,8 @@ fn test_a_library_in_csharp() {
 /// `TEMPER_REQUIRE_CHECKERS` is set): `run` loads every module, and
 /// `test` runs every module's tests. A module that fails as it loads
 /// should be one failure by its name while the others' results still
-/// count; Python names its tests module, Lua its tests file, and Java the
-/// test, but the rest don't yet, nor does Java's `run` load every
+/// count; Python names its tests module, Lua and JavaScript its tests
+/// file, and Java and C# the test, but the rest don't yet, nor does Java's `run` load every
 /// module, so those check what they do now.
 fn library_without_root_module(backend: &str) {
     let files = [
@@ -2192,13 +2233,25 @@ fn library_without_root_module(backend: &str) {
                 "1 of 2",
             ),
             "java" => (Some("  failed  y - panic"), "1 of 2"),
+            // Node's runner names the tests file that failed to load.
+            "js" => (Some("  failed  test/y.test.js - panic"), "1 of 2"),
+            // .NET's wrapper, then the panic's message.
+            "csharp" => (
+                Some("  failed  Y - System.TypeInitializationException: "),
+                "1 of 2",
+            ),
             // Every test fails, for now.
             "rust" => (None, "0 of 2"),
             // No results at all, for now.
             _ => (None, "0 of 2 (2 not run)"),
         };
         if let Some(failed) = failed {
-            assert!(out.contains(failed), "{backend}:\n{out}{err}");
+            let line = out.lines().find(|l| l.starts_with(failed));
+            assert!(line.is_some(), "{backend}:\n{out}{err}");
+            // The panic's own message, not only a wrapper's, but
+            // Python's, whose first line says the import failed.
+            let panic = line.unwrap().ends_with("panic");
+            assert!(panic || backend == "py", "{backend}:\n{out}{err}");
         }
         let summary = format!("Tests passed: {summary}\n");
         assert!(out.ends_with(&summary), "{backend}:\n{out}{err}");
@@ -2333,7 +2386,7 @@ fn missing_operator_is_one_error() {
         }
         let (code, out, err) = tempest(&["run", "-w", dir, "--library", "a", "-b", "interp"]);
         assert!(
-            err.contains("Failed: Expected an operator or `;` before `100`"),
+            err.contains("Panicked: Expected an operator or `;` before `100`"),
             "{out}{err}"
         );
         assert_eq!(code, 1);
@@ -2620,6 +2673,586 @@ fn run_a_library() {
     });
 }
 
+/// On JavaScript, stack traces point at Temper source, through the
+/// generated source maps and Node's `--enable-source-maps`: a test that
+/// panics in a library function, or whose assertion fails, has a stack
+/// trace in its JUnit results naming the `.temper.md` file and the line
+/// of the panic, the call, and the assertion; and `run`'s uncaught
+/// error or panic names the `.temper` lines where it was raised and
+/// called from. Skipped without Node, unless `TEMPER_REQUIRE_CHECKERS`
+/// is set.
+#[test]
+#[cfg(feature = "js")]
+fn js_stack_traces_point_at_temper() {
+    let files = [
+        (
+            "a.temper.md",
+            "# A\n\n    export let boom(n: Int): Int {\n      if (n > 1) { panic() }\n      n\n    }\n\n\
+             \x20   test(\"panics\") {\n      assert(boom(5) == 5)\n    }\n\n\
+             \x20   test(\"fails\") {\n      let x = 2;\n      assert(x == 3)\n    }\n",
+        ),
+        ("b/config.temper.md", "    export let name = \"b\";\n"),
+        (
+            "b/b.temper",
+            "let f(n: Int): Int throws Big {\n  if (n > 1) { throw new Big() }\n  n\n}\n\
+             console.log(\"b\");\ntry f(5);\nsealed interface Problem extends Error {}\nclass Big extends Problem {}\n",
+        ),
+        ("c/config.temper.md", "    export let name = \"c\";\n"),
+        (
+            "c/c.temper",
+            "let g(n: Int): Int {\n  if (n > 1) { panic() }\n  n\n}\n\
+             console.log(\"c\");\ng(5);\n",
+        ),
+    ];
+    with_library("js-traces", &files, |dir| {
+        // A frame at a source's line: Node names the source by its path,
+        // with `\` on Windows.
+        let at = |text: &str, file: &str, line: u32| {
+            let text = text.replace('\\', "/");
+            text.lines().any(|l| {
+                l.trim_start().starts_with("at ") && l.contains(&format!("/{file}:{line}:"))
+            })
+        };
+        let (code, out, err) = tempest(&["test", "-w", dir, "--library", "a", "-b", "js"]);
+        if tools_missing("js", &format!("{out}{err}")) {
+            return;
+        }
+        assert!(out.ends_with("Tests passed: 0 of 2\n"), "{out}{err}");
+        assert_eq!(code, 1);
+        let results = Path::new(dir).join("temper.out/js/a/test-results.xml");
+        let xml = fs::read_to_string(results).unwrap();
+        let (panics, fails) = xml.split_once("<testcase name=\"fails\"").unwrap();
+        // `panic()` in `boom`, then `boom(5)` in the test.
+        assert!(at(panics, "a.temper.md", 4), "{xml}");
+        assert!(at(panics, "a.temper.md", 9), "{xml}");
+        // `assert(x == 3)`.
+        assert!(at(fails, "a.temper.md", 14), "{xml}");
+        for (library, raised) in [("b", "Big"), ("c", "Error: panic")] {
+            let (code, out, err) = tempest(&["run", "-w", dir, "--library", library, "-b", "js"]);
+            assert_eq!((code, out.trim_end()), (1, library), "{err}");
+            assert!(err.contains(raised), "{library}: {err}");
+            let file = format!("{library}.temper");
+            // Raised in the function's `if`, called from the top level.
+            assert!(at(&err, &file, 2), "{library}: {err}");
+            assert!(at(&err, &file, 6), "{library}: {err}");
+        }
+    });
+}
+
+/// On C++, the programs Temper generates print a stack trace when
+/// something goes wrong, naming the generated functions (by
+/// `std::stacktrace` or, without it, `backtrace()`; `runtime/README.md`
+/// in the C++ backend): a test that panics in a library function has
+/// the trace in its JUnit results, from the panic up to the test, and
+/// `run`'s uncaught panic prints one from where it was raised up to the
+/// top level, none starting in the runtime (an uncaught error, from
+/// where it reached the top level). Only those
+/// programs install the handler; the libraries never do. With
+/// `std::stacktrace`, the frames name the Temper files and lines, by
+/// the `#line` directives that `run` and `test` give the generated code
+/// (relative paths), which `build` leaves out; where frames name static
+/// functions, and with which parameters, varies, so frames are matched by
+/// a function's own name, in order. Skipped without CMake, unless
+/// `TEMPER_REQUIRE_CHECKERS` is set; with `TEMPER_REQUIRE_STD_STACKTRACE`
+/// set, as in CI's `cli` job (g++ 13), the files and lines must be there.
+#[test]
+#[cfg(feature = "cpp")]
+fn cpp_stack_traces() {
+    let files = [
+        (
+            "a.temper.md",
+            "# A\n\n    export let boom(n: Int): Int {\n      if (n > 1) { panic() }\n      n\n    }\n\n\
+             \x20   test(\"panics\") {\n      assert(boom(5) == 5)\n    }\n",
+        ),
+        ("b/config.temper.md", "    export let name = \"b\";\n"),
+        (
+            "b/b.temper",
+            "export let f(n: Int): Int throws Big {\n  if (n > 1) { throw new Big() }\n  n\n}\n\
+             console.log(\"b\");\ntry f(5);\nexport sealed interface Problem extends Error {}\nexport class Big extends Problem {}\n",
+        ),
+        ("c/config.temper.md", "    export let name = \"c\";\n"),
+        (
+            "c/c.temper",
+            "export let g(n: Int): Int {\n  if (n > 1) { panic() }\n  n\n}\n\
+             console.log(\"c\");\ng(5);\n",
+        ),
+        ("d/config.temper.md", "    export let name = \"d\";\n"),
+        ("d/d.temper", ORELSE_PANICS),
+    ];
+    with_library("cpp-traces", &files, |dir| {
+        // The frames, as `  at NAME (WHERE)`, in order.
+        let frames = |text: &str| -> Vec<String> {
+            (text.lines())
+                .filter_map(|l| l.trim_start().strip_prefix("at "))
+                .map(str::to_string)
+                .collect()
+        };
+        let (code, out, err) = tempest(&["test", "-w", dir, "--library", "a", "-b", "cpp"]);
+        if tools_missing("cpp", &format!("{out}{err}")) {
+            return;
+        }
+        assert!(out.ends_with("Tests passed: 0 of 1\n"), "{out}{err}");
+        assert_eq!(code, 1);
+        let xml =
+            fs::read_to_string(Path::new(dir).join("temper.out/cpp/a/test-results.xml")).unwrap();
+        let panics = frames(xml.split_once("<![CDATA[").unwrap().1);
+        // `boom`, where it panicked, then the test.
+        let boom = panics.iter().position(|f| function(f) == "boom");
+        let test = panics.iter().position(|f| function(f) == "panics");
+        let (Some(boom), Some(test)) = (boom, test) else {
+            panic!("{xml}");
+        };
+        assert!(boom < test, "{xml}");
+        // Files and lines where `std::stacktrace` gives them, not
+        // `backtrace()`'s offsets: the Temper source's.
+        // Paths are relative to the library's directory, where the
+        // programs run.
+        let lines = !panics[boom].contains("+0x");
+        if std::env::var_os("TEMPER_REQUIRE_STD_STACKTRACE").is_some() {
+            assert!(lines, "no std::stacktrace: {xml}");
+        }
+        let cpp = Path::new(dir).join("temper.out/cpp");
+        let source = |library: &str, frame: &str| -> (PathBuf, String) {
+            let (_, at) = frame.rsplit_once(" (").unwrap();
+            let (file, line) = at.split_once(')').unwrap().0.rsplit_once(':').unwrap();
+            let path = cpp.join(library).join(file);
+            (fs::canonicalize(path).unwrap(), line.to_string())
+        };
+        if lines {
+            let a = fs::canonicalize(Path::new(dir).join("a.temper.md")).unwrap();
+            assert_eq!(source("a", &panics[boom]), (a.clone(), "4".into()), "{xml}");
+            assert_eq!(source("a", &panics[test]), (a, "9".into()), "{xml}");
+        }
+        // An uncaught error, a value that keeps no trace of where it was
+        // thrown, says what it was, from where it reached the top level.
+        let (code, out, err) = tempest(&["run", "-w", dir, "--library", "b", "-b", "cpp"]);
+        assert_eq!((code, out.trim_end()), (1, "b"), "{err}");
+        assert!(err.contains("uncaught failure: big"), "{err}");
+        let failed = frames(&err);
+        assert_eq!(
+            failed.last().map(|f| function(f)),
+            Some("global_init_init"),
+            "{err}"
+        );
+        {
+            let (library, raised, at) = ("c", "panic", "g");
+            let (code, out, err) = tempest(&["run", "-w", dir, "--library", library, "-b", "cpp"]);
+            assert_eq!((code, out.trim_end()), (1, library), "{err}");
+            assert!(err.contains(raised), "{library}: {err}");
+            // Raised in the function, called from the top level (in
+            // a lambda of the init function's), and nothing past it.
+            let frames = frames(&err);
+            assert!(frames.len() >= 2, "{library}: {err}");
+            assert_eq!(function(&frames[0]), at, "{library}: {err}");
+            assert_eq!(
+                function(frames.last().unwrap()),
+                "global_init_init",
+                "{library}: {err}"
+            );
+            if lines {
+                let file = Path::new(dir)
+                    .join(library)
+                    .join(format!("{library}.temper"));
+                let file = fs::canonicalize(file).unwrap();
+                // The call at the top level, in the init's lambda; the
+                // init itself is generated, and says so.
+                let top = &frames[frames.len() - 2];
+                assert_eq!(
+                    source(library, &frames[0]),
+                    (file.clone(), "2".into()),
+                    "{err}"
+                );
+                assert_eq!(source(library, top), (file, "6".into()), "{err}");
+                let init = frames.last().unwrap();
+                let generated = cpp.join(library).join("init.cpp");
+                assert_eq!(
+                    source(library, init).0,
+                    fs::canonicalize(generated).unwrap()
+                );
+            }
+        }
+        // An `orelse` is several lines of C++, each pointing at the
+        // Temper line it comes from: the panic in a function's `let`,
+        // the call in an init `let`'s.
+        let (code, out, err) = tempest(&["run", "-w", dir, "--library", "d", "-b", "cpp"]);
+        assert_eq!((code, out.trim_end()), (1, "d"), "{err}");
+        let frames = frames(&err);
+        assert!(frames.len() >= 3, "{err}");
+        // `checked` is static, which only `std::stacktrace` names.
+        if lines {
+            assert_eq!(function(&frames[0]), "checked", "{err}");
+            let file = fs::canonicalize(Path::new(dir).join("d/d.temper")).unwrap();
+            assert_eq!(source("d", &frames[0]), (file.clone(), "6".into()), "{err}");
+            assert_eq!(source("d", &frames[1]), (file, "10".into()), "{err}");
+        }
+        // The programs install the handler, the libraries and what
+        // they include (the runtime but its tests' runner) don't.
+        for library in ["a", "b", "c", "d"] {
+            let main = fs::read_to_string(cpp.join(library).join("main.cpp")).unwrap();
+            assert!(main.contains("install_stack_traces()"), "{main}");
+            for entry in fs::read_dir(cpp.join(library)).unwrap() {
+                let path = entry.unwrap().path();
+                let name = path.file_name().unwrap().to_string_lossy().to_string();
+                if !(name.ends_with(".cpp") || name.ends_with(".hpp"))
+                    || ["main.cpp", "test.cpp"].contains(&name.as_str())
+                {
+                    continue;
+                }
+                let text = fs::read_to_string(&path).unwrap();
+                assert!(!text.contains("stack_trace"), "{}", path.display());
+            }
+        }
+        for entry in fs::read_dir(cpp.join("temper-core")).unwrap() {
+            let path = entry.unwrap().path();
+            let text = fs::read_to_string(&path).unwrap();
+            let name = path.file_name().unwrap().to_string_lossy().to_string();
+            let named = text.contains("set_terminate")
+                || (text.lines()).any(|l| l.starts_with("#include") && l.contains("stack_trace"));
+            let allowed = [
+                "stack_trace.hpp",
+                "stack_trace.cpp",
+                "stack_trace.cmake",
+                "test_main.hpp",
+            ];
+            assert!(!named || allowed.contains(&name.as_str()), "{name}");
+        }
+        // `#line`s name the sources by relative paths, never absolute
+        // ones, in every library's files; `build` writes none.
+        let init = fs::read_to_string(cpp.join("a/init.cpp")).unwrap();
+        assert!(
+            init.contains("#line 4 \"../../../a.temper.md\"\n"),
+            "{init}"
+        );
+        for library in ["a", "b", "c", "d"] {
+            for entry in fs::read_dir(cpp.join(library)).unwrap() {
+                let path = entry.unwrap().path();
+                if path.is_file() {
+                    let text = fs::read_to_string(&path).unwrap();
+                    assert_relative_lines(&path, &text);
+                }
+            }
+        }
+        let (code, _, err) = tempest(&["build", "-w", dir, "-b", "cpp"]);
+        assert_eq!(code, 0, "{err}");
+        for library in ["a", "b", "c", "d"] {
+            for entry in fs::read_dir(cpp.join(library)).unwrap() {
+                let path = entry.unwrap().path();
+                if path.is_file() {
+                    let text = fs::read_to_string(&path).unwrap();
+                    assert!(!text.contains("#line"), "{}", path.display());
+                }
+            }
+        }
+    });
+}
+
+/// A C++ stack frame's function, `NAME (WHERE)`, by its own name, without
+/// its namespaces or parameters, as `boom` for `a::boom(int) (…)`, or
+/// MSVC's module and offset, as for `a_test!a::boom+0x15 (…)`.
+#[cfg(feature = "cpp")]
+fn function(frame: &str) -> &str {
+    let name = frame.split(" (").next().unwrap_or(frame);
+    let name = name.split(['(', '+']).next().unwrap_or(name);
+    let name = name.rsplit('!').next().unwrap_or(name);
+    name.rsplit("::").next().unwrap_or(name)
+}
+
+/// That each `#line` in a generated file names a relative path, not one
+/// starting with `/`, `\`, or a drive letter.
+#[cfg(any(feature = "cpp", feature = "csharp"))]
+fn assert_relative_lines(path: &Path, text: &str) {
+    for line in text.lines().filter(|l| l.starts_with("#line ")) {
+        let Some((_, quoted)) = line.split_once(" \"") else {
+            continue;
+        };
+        let drive = quoted.as_bytes().get(1) == Some(&b':');
+        let absolute = quoted.starts_with('/') || quoted.starts_with('\\') || drive;
+        assert!(!absolute, "{}: {line}", path.display());
+    }
+}
+
+/// What sets a process-wide handler for errors, which only the
+/// programs and tests Temper generates may, as a library's user's
+/// process is theirs: Java's `Core.keepStackTraces`, Rust's panic hook
+/// (`set_hook`, which `catch_quietly`, `block_panics`, and `TestWork`
+/// set), C++'s `set_terminate` (`install_stack_traces`), and C#'s
+/// `UnhandledException`. After `build`, on every backend, no library
+/// file names any of them, but Rust's tests module, under
+/// `#[cfg(test)]`; only the harnesses do (`main`s, tests).
+#[test]
+fn error_handlers_only_in_harnesses() {
+    let files = [(
+        "a.temper",
+        "export let f(n: Int): Int throws Negative {\n  if (n < 0) { throw new Negative() }\n  n\n}\n\
+         export sealed interface NegativeError extends Error {}\nexport class Negative extends NegativeError {}\n\
+         console.log(\"a ${f(1) orelse 0}\");\n\
+         async { (): GeneratorResult<Empty> extends GeneratorFn => console.log(\"x\"); }\n\
+         test(\"t\") { assert(try f(1) == 1) }\n",
+    )];
+    const HANDLERS: [&str; 8] = [
+        "keepStackTraces",
+        "set_hook",
+        "catch_quietly",
+        "block_panics",
+        "TestWork",
+        "set_terminate",
+        "install_stack_traces",
+        "UnhandledException",
+    ];
+    with_library("handlers", &files, |dir| {
+        let backends = ["cpp", "csharp", "java", "js", "lua", "py", "rust"];
+        for backend in backends.into_iter().filter(|b| built_in(b)) {
+            let (code, _, err) = tempest(&["build", "-w", dir, "-b", backend]);
+            assert_eq!(code, 0, "{backend}: {err}");
+            let mut dirs = vec![Path::new(dir).join("temper.out").join(backend).join("a")];
+            let mut checked = 0;
+            while let Some(d) = dirs.pop() {
+                for entry in fs::read_dir(d).unwrap() {
+                    let path = entry.unwrap().path();
+                    let name = path.file_name().unwrap().to_string_lossy().to_lowercase();
+                    // The harnesses: `main`s and tests (Java's `AMain`,
+                    // C++'s `test.cpp`), and their directories (C#'s
+                    // `program/`).
+                    if path.is_dir() {
+                        if !["test", "tests", "program"].contains(&name.as_str()) {
+                            dirs.push(path);
+                        }
+                        continue;
+                    }
+                    if ["main", "test", "program"].iter().any(|h| name.contains(h)) {
+                        continue;
+                    }
+                    let text = fs::read_to_string(&path).unwrap();
+                    let text = match text.split_once("#[cfg(test)]\nmod tests {\n") {
+                        // Rust's tests module ends at the first `}` alone.
+                        Some((before, rest)) => {
+                            let after = rest.split_once("\n}\n").map_or("", |(_, a)| a);
+                            format!("{before}{after}")
+                        }
+                        None => text,
+                    };
+                    for handler in HANDLERS {
+                        assert!(!text.contains(handler), "{}: {handler}", path.display());
+                    }
+                    checked += 1;
+                }
+            }
+            assert!(checked > 0, "{backend}");
+        }
+    });
+}
+
+/// A program whose `orelse`s panic, in a function's `let` (line 6) and
+/// in an init `let`'s value (line 10), for the stack-trace tests.
+#[cfg(any(feature = "cpp", feature = "csharp"))]
+const ORELSE_PANICS: &str = "let positive(n: Int): Int throws NotPositive {\n  if (n <= 0) { throw new NotPositive() }\n  n\n}\n\
+    let checked(n: Int): Int {\n  let q = positive(n) orelse panic();\n  q + 1\n}\n\
+    console.log(\"d\");\nlet p = positive(checked(-1)) orelse panic();\nconsole.log(\"after ${p}\");\n\
+    sealed interface Problem extends Error {}\nclass NotPositive extends Problem {}\n";
+
+/// On Lua, `run`'s uncaught error, an error that isn't a string, shows
+/// a stack trace, as an uncaught panic's does, which `lua`'s own handler
+/// gives only strings. A panic that passed an `orelse`, which raises it
+/// again, shows the trace from where it was first raised. Skipped
+/// without Lua, unless `TEMPER_REQUIRE_CHECKERS` is set.
+#[test]
+#[cfg(feature = "lua")]
+fn lua_stack_traces() {
+    let files = [
+        ("b/config.temper.md", "    export let name = \"b\";\n"),
+        (
+            "b/b.temper",
+            "let f(n: Int): Int throws Big {\n  if (n > 1) { throw new Big() }\n  n\n}\n\
+             console.log(\"b\");\ntry f(5);\nsealed interface Problem extends Error {}\nclass Big extends Problem {}\n",
+        ),
+        ("c/config.temper.md", "    export let name = \"c\";\n"),
+        (
+            "c/c.temper",
+            "let g(n: Int): Int {\n  if (n > 1) { panic() }\n  n\n}\n\
+             console.log(\"c\");\ng(5);\n",
+        ),
+        ("e/config.temper.md", "    export let name = \"e\";\n"),
+        (
+            "e/e.temper",
+            "let g(n: Int): Int throws Negative {\n  if (n > 1) { panic() }\n  if (n < 0) { throw new Negative() }\n  n\n}\n\
+             console.log(\"e\");\nlet x = g(5) orelse 0;\nconsole.log(\"after ${x}\");\n\
+             sealed interface Problem extends Error {}\nclass Negative extends Problem {}\n",
+        ),
+    ];
+    with_library("lua-traces", &files, |dir| {
+        for (library, raised) in [
+            ("b", "lua: uncaught failure: Big: big"),
+            ("c", "panic"),
+            ("e", "panic"),
+        ] {
+            let (code, out, err) = tempest(&["run", "-w", dir, "--library", library, "-b", "lua"]);
+            if tools_missing("lua", &format!("{out}{err}")) {
+                return;
+            }
+            // Paths with `/`, whatever the platform's Lua gives.
+            let err = err.replace('\\', "/");
+            assert_eq!((code, out.trim_end()), (1, library), "{err}");
+            assert!(err.contains(raised), "{library}: {err}");
+            let trace = err.split_once("stack traceback:").map(|(_, t)| t);
+            let at = format!("{library}/init.lua:");
+            assert!(trace.is_some_and(|t| t.contains(&at)), "{library}: {err}");
+            // The trace has the line the message names, where it was
+            // raised, in `g`, even past `e`'s `orelse`.
+            let (_, line) = err.split_once(&at).expect(&err);
+            let line = line.split(':').next().unwrap();
+            let raised_at = format!("{at}{line}:");
+            assert!(
+                trace.is_some_and(|t| t.contains(&raised_at)),
+                "{library}: {err}"
+            );
+        }
+    });
+}
+
+/// On Rust, `run`'s uncaught error panics saying so, with its causes,
+/// and no trace of where it was thrown, which an error, a value, doesn't
+/// keep; with `RUST_BACKTRACE` unset, Rust's note says how to get the
+/// panic's own. Skipped without cargo, unless `TEMPER_REQUIRE_CHECKERS`
+/// is set.
+#[test]
+#[cfg(feature = "rust")]
+fn rust_uncaught_errors() {
+    let files = [
+        ("b/config.temper.md", "    export let name = \"b\";\n"),
+        (
+            "b/b.temper",
+            "sealed interface Problem extends Error {}\n\
+             class Big(public n: Int) extends Problem {}\n\
+             class Small(public n: Int) extends Problem {}\n\
+             let small(n: Int): Int throws Small { throw new Small(n) }\n\
+             let f(n: Int): Int throws Big {\n  small(n) orelse throw new Big(n)\n}\n\
+             console.log(\"b\");\ntry f(5);\n",
+        ),
+    ];
+    with_library("rust-failures", &files, |dir| {
+        let mut command = Command::new(env!("CARGO_BIN_EXE_temper"));
+        command.args(["run", "-w", dir, "--library", "b", "-b", "rust"]);
+        command.env_remove("RUST_LIB_BACKTRACE");
+        command.env_remove("RUST_BACKTRACE");
+        let output = command.output().unwrap();
+        let text = |b: Vec<u8>| String::from_utf8(b).unwrap();
+        let (code, out, err) = (
+            output.status.code().unwrap(),
+            text(output.stdout),
+            text(output.stderr),
+        );
+        if tools_missing("rust", &format!("{out}{err}")) {
+            return;
+        }
+        assert_eq!((code, out.trim_end()), (1, "b"), "{err}");
+        assert!(
+            err.contains("uncaught failure: big (n: 5)\ncaused by: small (n: 5)"),
+            "{err}"
+        );
+        assert!(err.contains("RUST_BACKTRACE=1"), "{err}");
+    });
+}
+
+/// On C#, `run` and `test` give the generated code `#line` directives,
+/// so an exception's stack trace (a debug build, with its pdb) names
+/// the Temper file and line: a test's panic in its JUnit results, and
+/// `run`'s uncaught panic; the paths are relative to each generated
+/// file. `build` writes none. Skipped without .NET, unless
+/// `TEMPER_REQUIRE_CHECKERS` is set.
+#[test]
+#[cfg(feature = "csharp")]
+fn csharp_stack_traces() {
+    let files = [
+        (
+            "a.temper.md",
+            "# A\n\n    export let boom(n: Int): Int {\n      if (n > 1) { panic() }\n      n\n    }\n\n\
+             \x20   test(\"panics\") {\n      assert(boom(5) == 5)\n    }\n",
+        ),
+        ("c/config.temper.md", "    export let name = \"c\";\n"),
+        (
+            "c/c.temper",
+            "export let g(n: Int): Int {\n  if (n > 1) { panic() }\n  n\n}\n\
+             console.log(\"c\");\ng(5);\n",
+        ),
+        ("d/config.temper.md", "    export let name = \"d\";\n"),
+        ("d/d.temper", ORELSE_PANICS),
+    ];
+    with_library("csharp-traces", &files, |dir| {
+        let (code, out, err) = tempest(&["test", "-w", dir, "--library", "a", "-b", "csharp"]);
+        if tools_missing("csharp", &format!("{out}{err}")) {
+            return;
+        }
+        assert!(out.ends_with("Tests passed: 0 of 1\n"), "{out}{err}");
+        assert_eq!(code, 1);
+        let csharp = Path::new(dir).join("temper.out/csharp");
+        let xml = fs::read_to_string(csharp.join("a/tests/TestResults/TestResults.xml")).unwrap();
+        // The sources' own paths, as .NET resolves them, which may not be
+        // as the temporary directory spells them (macOS's `/var` is
+        // `/private/var`), so each canonicalized.
+        let source = |file: &str| fs::canonicalize(Path::new(dir).join(file)).unwrap();
+        let a = source("a.temper.md");
+        assert!(at_line(&xml, &a, 4), "{xml}");
+        assert!(at_line(&xml, &a, 9), "{xml}");
+        let (code, out, err) = tempest(&["run", "-w", dir, "--library", "c", "-b", "csharp"]);
+        assert_eq!((code, out.trim_end()), (1, "c"), "{err}");
+        let c = source("c/c.temper");
+        assert!(at_line(&err, &c, 2), "{err}");
+        assert!(at_line(&err, &c, 6), "{err}");
+        // An `orelse`'s lines too: the panic in a function's `let`, the
+        // call in an init `let`'s.
+        let (code, out, err) = tempest(&["run", "-w", dir, "--library", "d", "-b", "csharp"]);
+        assert_eq!((code, out.trim_end()), (1, "d"), "{err}");
+        let d = source("d/d.temper");
+        assert!(at_line(&err, &d, 6), "{err}");
+        assert!(at_line(&err, &d, 10), "{err}");
+        // Relative paths only, and none from `build`.
+        let mut directives = 0;
+        let each = |library: &str, f: &mut dyn FnMut(&Path, &str)| {
+            let mut dirs = vec![csharp.join(library)];
+            while let Some(d) = dirs.pop() {
+                for entry in fs::read_dir(d).unwrap() {
+                    let path = entry.unwrap().path();
+                    if path.is_dir() {
+                        dirs.push(path);
+                    } else if path.extension().is_some_and(|e| e == "cs") {
+                        f(&path, &fs::read_to_string(&path).unwrap());
+                    }
+                }
+            }
+        };
+        for library in ["a", "c", "d"] {
+            each(library, &mut |path, text| {
+                directives += text.lines().filter(|l| l.starts_with("#line ")).count();
+                assert_relative_lines(path, text);
+            });
+        }
+        assert!(directives > 0);
+        let (code, _, err) = tempest(&["build", "-w", dir, "-b", "csharp"]);
+        assert_eq!(code, 0, "{err}");
+        for library in ["a", "c", "d"] {
+            each(library, &mut |path, text| {
+                assert!(!text.contains("#line"), "{}", path.display());
+            });
+        }
+    });
+}
+
+/// Whether a .NET stack trace has a frame ` in FILE:line LINE` at this
+/// file, canonicalized, and line.
+#[cfg(feature = "csharp")]
+fn at_line(trace: &str, file: &Path, line: u32) -> bool {
+    trace.lines().any(|l| {
+        let Some((_, at)) = l.rsplit_once(" in ") else {
+            return false;
+        };
+        let Some((path, rest)) = at.rsplit_once(":line ") else {
+            return false;
+        };
+        let digits: String = rest.chars().take_while(char::is_ascii_digit).collect();
+        digits == line.to_string() && fs::canonicalize(path).is_ok_and(|p| p == file)
+    })
+}
+
 /// `test`'s flags: `-w`, `--library`, several `-b` (each backend's
 /// summary, then the total, as Kotlin's), and `--ignorefile` and
 /// `.temperignore` beside `.gitignore`.
@@ -2806,14 +3439,14 @@ fn tools_missing(backend: &str, err: &str) -> bool {
 }
 
 /// After a first `temper test -b BACKEND` of the two-library project
-/// the backends' tests share (3 of 5 passing), a second run reuses its
+/// the backends' tests share (3 of 7 passing), a second run reuses its
 /// build: the build's files ending with `suffix` keep their times. Then
 /// `b.temper`'s failing test is fixed, with a function of `a`'s, and a
-/// run sees it pass (4 of 5),
+/// run sees it pass (4 of 7),
 /// rebuilding `a`'s files (those whose paths hold `a_part`), and, where
 /// `std_kept`, not std's (`std_part`). Then a constant of `a`'s that
 /// `b`'s test checks changes, keeping its file's size, which `b`'s
-/// result must see (3 of 5), as a build going by sizes, or one that
+/// result must see (3 of 7), as a build going by sizes, or one that
 /// copied the constant into `b` (as javac does), might not. Where
 /// `clean`, `--clean` builds std again: that's a full build, so one
 /// backend's test checks it.
@@ -2857,7 +3490,7 @@ fn reuses_its_build(
     };
     let before = stamps(&out_dir, suffix);
     let out = test(&[]);
-    assert!(out.ends_with("Tests passed: 3 of 5\n"), "{backend}: {out}");
+    assert!(out.ends_with("Tests passed: 3 of 7\n"), "{backend}: {out}");
     assert_eq!(
         stamps(&out_dir, suffix),
         before,
@@ -2867,7 +3500,7 @@ fn reuses_its_build(
     let fixed = "export let three(): Int { 3 }\ntest(\"b\") { assert(1 + 2 == three()) }\n";
     fs::write(&source, fixed).unwrap();
     let out = test(&[]);
-    assert!(out.ends_with("Tests passed: 4 of 5\n"), "{backend}: {out}");
+    assert!(out.ends_with("Tests passed: 4 of 7\n"), "{backend}: {out}");
     let after = stamps(&out_dir, suffix);
     assert_ne!(
         pick(&after, a_part),
@@ -2887,12 +3520,12 @@ fn reuses_its_build(
     // C#'s method is `T`.
     let failed = out.to_lowercase().contains("  failed  t - ");
     assert!(failed, "{backend}: {out}");
-    assert!(out.ends_with("Tests passed: 3 of 5\n"), "{backend}: {out}");
+    assert!(out.ends_with("Tests passed: 3 of 7\n"), "{backend}: {out}");
     if !clean {
         return;
     }
     let out = test(&["--clean"]);
-    assert!(out.ends_with("Tests passed: 3 of 5\n"), "{backend}: {out}");
+    assert!(out.ends_with("Tests passed: 3 of 7\n"), "{backend}: {out}");
     let cleaned = pick(&stamps(&out_dir, suffix), std_part);
     assert!(
         cleaned.iter().all(|f| !std_before.contains(f)),

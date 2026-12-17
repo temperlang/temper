@@ -7,11 +7,13 @@ import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Function;
 import java.util.function.IntBinaryOperator;
+import java.util.function.IntConsumer;
 import java.util.function.IntFunction;
 import java.util.function.IntPredicate;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
 import java.util.logging.Logger;
+import temper.core.BrokenPromise;
 import temper.core.Core;
 import temper.core.Core.Console;
 import temper.core.Generator;
@@ -26,6 +28,7 @@ public final class AsyncTurnsGlobal {
 
     static final Console console;
     public static final Wide wideSum;
+    static int total;
     static final Counter c;
     static final CompletableFuture<Integer> gateA;
     static final CompletableFuture<Integer> gateB;
@@ -132,13 +135,29 @@ public final class AsyncTurnsGlobal {
     public static int guarded(Risky f, int n) {
         try {
             return f.apply(n);
-        } catch (RuntimeException ignored) {
+        } catch (Odd ignored) {
             return -1;
         }
     }
 
     public static int wideApplied(Wide f) {
         return f.apply(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17);
+    }
+
+    public static void eachOf(List<Integer> items, IntConsumer f) {
+        {
+            int length = items.size();
+            int i = 0;
+            while (i < length) {
+                int item = Core.listGet(items, i);
+                i = i + 1;
+                f.accept(item);
+            }
+        }
+    }
+
+    static List<Integer> filteredBy(Filtering f, IntPredicate test) {
+        return f.apply(List.<Integer>of(1, 2, 3), test);
     }
 
     static <T extends @Nullable Object> Generator<T> startedAt(int start, IntFunction<Generator<T>> make) {
@@ -259,6 +278,13 @@ public final class AsyncTurnsGlobal {
         return Core.listJoinInt(ints, " ", i -> Integer.toString(i));
     }
 
+    public static int halve(int n) throws Odd {
+        if (n % 2 != 0) {
+            throw new Odd(n);
+        }
+        return n / 2;
+    }
+
     static {
         console = Core.getConsole(Logger.getLogger("async_turns"));
         Generator<Optional<? super Object>> t = ticks(2, i -> console.log("tick " + i));
@@ -272,13 +298,21 @@ public final class AsyncTurnsGlobal {
             if (n > 0) {
                 return n * 2;
             } else {
-                throw Core.bubble();
+                throw new Odd(n);
             }
         };
         Risky risky = fn4;
         List<Integer> down = orderedBy(List.<Integer>of(2, 3, 1), (a, b) -> b - a);
         List<String> tagged = mappedAll(List.<Integer>of(1, 2), i -> "#" + i);
         console.log("shapes " + keptOr(List.<Integer>of(1, 2, 3), null).size() + " " + keptOr(List.<Integer>of(1, 2, 3), above(1)::test).size() + " " + Core.listGet(down, 0) + " " + Core.listGet(tagged, 1) + " " + guarded(risky, 0) + " " + guarded(risky, 4) + " " + wideApplied(wideSum));
+        IntPredicate big = above(1);
+        total = 0;
+        IntConsumer fn7 = i -> {
+            total = total + i;
+        };
+        eachOf(filteredBy(AsyncTurnsGlobal::passing, big), fn7);
+        Scaled scaled = new Scaled(3, n -> n + 1);
+        console.log("plain " + scaled.applied(n -> n * 2) + " " + total);
         console.log("fibonacci " + shown(take(fibonacci(), 10)));
         console.log("collatz " + shown(take(collatz(6), 100)));
         Generator<Integer> fib = fibonacci();
@@ -287,7 +321,7 @@ public final class AsyncTurnsGlobal {
         c = new Counter();
         gateA = new CompletableFuture<>();
         gateB = new CompletableFuture<>();
-        Supplier<Generator<Optional<? super Object>>> fn7 = () -> {
+        Supplier<Generator<Optional<? super Object>>> fn10 = () -> {
             class CaseIndexCell {
                 int value;
             }
@@ -319,22 +353,18 @@ public final class AsyncTurnsGlobal {
                             c.bump("A" + k.value, 10000);
                             return DoneResult.get();
                         case 3:
-                            try {
-                                awaited.value = gateA;
-                                caseIndex.value = 4;
-                                Core.awakeUpon(awaited.value, generator);
-                                return new ValueResult<>(Optional.empty());
-                            } catch (RuntimeException ignored) {
-                                caseIndex.value = 1;
-                            }
-                            break;
+                            awaited.value = gateA;
+                            caseIndex.value = 4;
+                            Core.awakeUpon(awaited.value, generator);
+                            return new ValueResult<>(Optional.empty());
                         case 4:
                             try {
                                 k.value = Core.getPromiseResult(awaited.value);
-                                caseIndex.value = 2;
-                            } catch (RuntimeException ignored2) {
+                            } catch (BrokenPromise ignored) {
                                 caseIndex.value = 1;
+                                continue;
                             }
+                            caseIndex.value = 2;
                             break;
                         default:
                             return DoneResult.get();
@@ -343,8 +373,8 @@ public final class AsyncTurnsGlobal {
             };
             return Core.safeAdaptGeneratorFn(convertedCoroutine::apply);
         };
-        Core.runAsync(fn7);
-        Supplier<Generator<Optional<? super Object>>> fn8 = () -> {
+        Core.runAsync(fn10);
+        Supplier<Generator<Optional<? super Object>>> fn11 = () -> {
             class CaseIndexCell {
                 int value;
             }
@@ -376,22 +406,18 @@ public final class AsyncTurnsGlobal {
                             c.bump("B" + k.value, 10000);
                             return DoneResult.get();
                         case 3:
-                            try {
-                                awaited.value = gateB;
-                                caseIndex.value = 4;
-                                Core.awakeUpon(awaited.value, generator);
-                                return new ValueResult<>(Optional.empty());
-                            } catch (RuntimeException ignored3) {
-                                caseIndex.value = 1;
-                            }
-                            break;
+                            awaited.value = gateB;
+                            caseIndex.value = 4;
+                            Core.awakeUpon(awaited.value, generator);
+                            return new ValueResult<>(Optional.empty());
                         case 4:
                             try {
                                 k.value = Core.getPromiseResult(awaited.value);
-                                caseIndex.value = 2;
-                            } catch (RuntimeException ignored4) {
+                            } catch (BrokenPromise ignored2) {
                                 caseIndex.value = 1;
+                                continue;
                             }
+                            caseIndex.value = 2;
                             break;
                         default:
                             return DoneResult.get();
@@ -400,8 +426,8 @@ public final class AsyncTurnsGlobal {
             };
             return Core.safeAdaptGeneratorFn(convertedCoroutine::apply);
         };
-        Core.runAsync(fn8);
-        Supplier<Generator<Optional<? super Object>>> fn9 = () -> {
+        Core.runAsync(fn11);
+        Supplier<Generator<Optional<? super Object>>> fn12 = () -> {
             class CaseIndexCell {
                 int value;
             }
@@ -423,6 +449,6 @@ public final class AsyncTurnsGlobal {
             };
             return Core.safeAdaptGeneratorFn(convertedCoroutine::apply);
         };
-        Core.runAsync(fn9);
+        Core.runAsync(fn12);
     }
 }

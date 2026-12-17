@@ -353,16 +353,16 @@ temper.log(temper.list_length(built) .. " " .. temper.listed_getor(built, 5, "?"
 local m = temper.map_constructor({ temper.pair_constructor("a", 1), temper.pair_constructor("b", 2) })
 ---@type integer
 local t_1
-if not temper.pcall(function()
+if not temper.catch(function()
   t_1 = temper.mapped_get(m, "b")
-end) then
+end, temper.MissingKey) then
   t_1 = -1
 end
 ---@type integer
 local t_2
-if not temper.pcall(function()
+if not temper.catch(function()
   t_2 = temper.mapped_get(m, "c")
-end) then
+end, temper.MissingKey) then
   t_2 = -1
 end
 temper.log(t_1 .. " " .. t_2 .. " " .. tostring(temper.mapped_has(m, "a")) .. " " .. temper.mapped_length(m))
@@ -372,15 +372,12 @@ temper.mapbuilder_set(mb, "n", temper.null)
 local subject4 = temper.mapped_getor(mb, "q", 0)
 local subject5 = temper.mapped_getor(mb, "n", 0)
 temper.log((temper.is_null(subject4) and -2 or (subject4 --[[@as integer]])) .. " " .. (temper.is_null(subject5) and -2 or (subject5 --[[@as integer]])) .. " " .. tostring(temper.mapped_has(mb, "n")))
----@type integer|temper.Null
-local subject7
-if not temper.pcall(function()
-  subject7 = temper.mapbuilder_remove(mb, "q")
-end) then
-  subject7 = 0
-end
+local subject7 = temper.mapbuilder_remove(mb, "q")
 local subject6 = temper.is_null(subject7) and temper.null or tostring(subject7 --[[@as integer]])
 temper.log(temper.is_null(subject6) and "null" or (subject6 --[[@as string]]))
+local subject8 = temper.mapped_getor(mb, "z", temper.null)
+local subject9 = temper.listed_getor(built, 7, temper.null)
+temper.log((temper.is_null(subject8) and -3 or (subject8 --[[@as integer]])) .. " " .. (temper.is_null(subject9) and "none" or (subject9 --[[@as string]])))
 temper.log(tostring(temper.listed_length(temper.mapped_keys(mb))))
 indexed()
 both()
@@ -388,23 +385,23 @@ tally = temper.mapbuilder_constructor()
 temper.mapbuilder_set(tally, "k", 2)
 ---@type integer
 local t_3
-if not temper.pcall(function()
+if not temper.catch(function()
   t_3 = bump("k")
-end) then
+end, temper.MissingKey) then
   t_3 = -1
 end
 ---@type integer
 local t_4
-if not temper.pcall(function()
+if not temper.catch(function()
   t_4 = bump("z")
-end) then
+end, temper.MissingKey) then
   t_4 = -1
 end
 ---@type integer
 local t_5
-if not temper.pcall(function()
+if not temper.catch(function()
   t_5 = temper.mapped_get(tally, "k")
-end) then
+end, temper.MissingKey) then
   t_5 = -1
 end
 temper.log(t_3 .. " " .. t_4 .. " " .. t_5)

@@ -1,0 +1,59 @@
+tmpl 1 model 1 library `host-declared-errors-own-message` 0.0.0
+
+uses `temper-core` 0.0.0-alpha.0.0 {
+  interface Error {}
+  interface Console {
+    connected method log(message: String): Void;
+  }
+  class Int32 {
+    connected method toString(radix?: Int32): String;
+  }
+  connected fn getConsole(name?: String): Console;
+}
+
+module `host-declared-errors-own-message` {
+  let ~console: Console;
+
+  export interface HostDeclaredErrorsError extends Error {}
+
+  export class NotFound extends HostDeclaredErrorsError {
+    let key: String;
+    constructor constructor(key~2: String): NotFound {
+      this.key = key~2;
+    }
+    get message(): String {
+      return %String.cat(%String.cat("not found (key: ", this.key), ")");
+    }
+  }
+
+  connected export fn hostLookup(key~3: String): Int32 throws NotFound {
+    if (%String.eq(key~3, "a")) {
+      return 1;
+    }
+    (throw(new constructor(key~3))^): Void;
+  }
+
+  class Expired extends HostDeclaredErrorsError {
+    let days: Int32;
+    constructor constructor~2(days~2: Int32): Expired {
+      this.days = days~2;
+    }
+    get message~2(): String {
+      return %String.cat(%String.cat("expired ", this.days.toString(omitted)), " days ago");
+    }
+  }
+
+  fn check(days~3: Int32): Void throws Expired {
+    if (%Int32.gt(days~3, 0)) {
+      (throw(new constructor~2(days~3))^): Void;
+    }
+  }
+
+  init {
+    init ~console = getConsole(omitted);
+    ~console.log("before");
+    check(0)^;
+    check(3)^;
+    ~console.log("after");
+  }
+}

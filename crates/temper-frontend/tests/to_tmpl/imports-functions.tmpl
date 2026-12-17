@@ -1,23 +1,23 @@
 tmpl 1 model 1 library functions 0.0.0
 
 uses `temper-core` 0.0.0-alpha.0.0 {
-  interface Listed<T> {
-    connected method join(separator: String, stringify: Mapper<T, String>): String;
-  }
+  interface Listed<T> {}
   class Float64 {
     connected method sqrt(): Float64;
     connected method toString(): String;
   }
-  fun interface Mapper<T~2, R> {
-    method apply(item: T~2): R;
+  connected fn listedJoin<T~2, E extends Error>(listed: Listed<T~2>, separator: String, stringify: Mapper<T~2, String, E>): String throws E;
+  interface Error {}
+  fun interface Mapper<T~3, R, E~2 extends Error> {
+    method apply(item: T~3): R throws E~2;
   }
-  class List<T~3> extends Listed<T~3> {}
+  class List<T~4> extends Listed<T~4> {}
   interface Console {
     connected method log(message: String): Void;
   }
-  connected fn listedReduceFrom<T~4, O>(listed: Listed<T~4>, initial: O, accumulate: Accumulator<O, T~4>): O;
-  fun interface Accumulator<A, T~5> {
-    method apply~2(accumulated: A, item: T~5): A;
+  connected fn listedReduceFrom<T~5, O, E~3 extends Error>(listed: Listed<T~5>, initial: O, accumulate: Accumulator<O, T~5, E~3>): O throws E~3;
+  fun interface Accumulator<A, T~6, E~4 extends Error> {
+    method apply~2(accumulated: A, item: T~6): A throws E~4;
   }
   connected fn getConsole(name?: String): Console;
 }
@@ -44,7 +44,7 @@ module functions {
   let values: String;
 
   export fn something(vals: Listed<Float64>): Float64 {
-    return listedReduceFrom<Float64, Float64>(vals, 0.0, (ref(normSquared)): Accumulator<Float64, Float64>);
+    return listedReduceFrom<Float64, Float64, Never<Error>>(vals, 0.0, (ref(normSquared)): Accumulator<Float64, Float64, Never<Error>>);
   }
 
   init {
@@ -52,9 +52,9 @@ module functions {
     init a = 3.0;
     a = a;
     init b = %Float64.add(a, 1.0);
-    init values = ((list(a, b, norm(a, b))): List<Float64>).join(", ", (fn ~fn(it: Float64): String {
+    init values = listedJoin<Float64, Never<Error>>((upcast((list(a, b, norm(a, b))): List<Float64>)): Listed<Float64>, ", ", (fn ~fn(it: Float64): String {
       return it.toString();
-    }): Mapper<Float64, String>);
+    }): Mapper<Float64, String, Never<Error>>);
     ~console.log(%String.cat(values, " triangle"));
     ~console.log(something((upcast((list(a, b)): List<Float64>)): Listed<Float64>).toString());
   }

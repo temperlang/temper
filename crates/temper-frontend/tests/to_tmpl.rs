@@ -27,12 +27,14 @@
 //!   class of bodiless methods, taken from host code everywhere.
 
 use std::{env, fs, path::PathBuf};
+use temper_frontend::interp::run;
 use temper_frontend::library::{Level, Library};
 use temper_frontend::log::template;
 use temper_frontend::project::load_imports;
 use temper_frontend::settle::{Settled, settle};
 use temper_frontend::sources::Sources;
 use temper_frontend::to_tmpl::{NotYet, gaps, to_tmpl};
+use temper_frontend::typing::coverage;
 use temper_syntax::lex::SourceKind;
 use temper_tmpl::coroutines::{CoroutineStrategy, lower};
 use temper_tmpl::reach::{Reach, partition, reach, reach_for};
@@ -73,10 +75,10 @@ const CLASSES: [&str; 14] = [
 /// as ordinary names, as the backends' testkit lists them.
 const NAMES: [&str; 2] = ["names/core-named", "names/core-shadows"];
 
-/// The functional tests with nullable types, `orelse`, `bubble()`, and
+/// The functional tests with nullable types, `orelse`, `throw`, and
 /// `panic()` that translate, as the backends' testkit lists them.
 const NULLABLES: [&str; 4] = [
-    "control-flow/bubble",
+    "control-flow/errors",
     "semantics/mutually-referencing-types",
     "types/float/basics",
     "types/int/limits",
@@ -133,7 +135,7 @@ const CORE_TYPES: [&str; 12] = [
 const CONNECTED: [&str; 2] = ["functions/connected", "types/connected"];
 
 /// The functional tests that divide by a constant that can't fail them,
-/// where nothing may bubble, that translate, as the backends' testkit
+/// which skip the zero check, that translate, as the backends' testkit
 /// lists them.
 const DIVISIONS: [&str; 3] = ["types/int/shifty", "types/list/reduce", "types/map"];
 
@@ -160,7 +162,7 @@ const ANY_VALUES: [&str; 2] = ["casts/as-expr", "types/list/operations"];
 const CORE_CHECKS: [&str; 1] = ["casts/core-classes"];
 
 /// The functional tests of a library with errors, each a tmpl `Error`
-/// that fails when run, that translate, as the backends' testkit lists
+/// that panics when run, that translate, as the backends' testkit lists
 /// them.
 const ERRORS: [&str; 2] = ["semantics/broken", "semantics/type-checked-locals"];
 
@@ -310,7 +312,7 @@ fn subset_a_goldens() {
             let mut outputs = vec![(String::new(), text::view(&plain))];
             // Generators as state machines, as Rust, C++, and Java write
             // them: valid, and as the golden `….state-machine.tmpl` has it.
-            if ASYNC.contains(test) {
+            if ASYNC.contains(test) || NET.contains(test) {
                 let lowered = lower(&program, CoroutineStrategy::TranslateToRegularFunction)
                     .unwrap_or_else(|e| panic!("{test}: {e}"))
                     .unwrap_or_else(|| panic!("{test}: no generators"));
@@ -461,9 +463,9 @@ fn std_settles_without_errors() {
 /// Each state machine's step reads its state, then sets it to `-1`
 /// before anything else runs, so a step that fails stays failed: stepped
 /// again, it reads `-1` and says it's done, rather than running again.
-/// No Temper program can show it, since a generator's body can't bubble
-/// (tmpl's rule F4) and `panic()` ends the program on every backend;
-/// host code stepping it again could.
+/// No Temper program can show it, since a generator's body can't throw
+/// (rule F4) and `panic()` ends the program on every backend; host code
+/// stepping it again could.
 #[test]
 fn failed_steps_are_done() {
     with_stack(|| {
@@ -560,9 +562,9 @@ fn reassigned_loop_captures_fail_clearly() {
 fn constant_divisors_fold_as_typing_does() {
     with_stack(|| {
         // As Hrefine's `s / (jamoVCount * jamoTCount)`: module `let`s and
-        // arithmetic on them make a divisor that can't fail, which typing
-        // lets a function that can't bubble use, so it's `divSafe`. One
-        // that folds to 0 may fail, which typing reports.
+        // arithmetic on them make a divisor that can't be zero, so it's
+        // `divSafe`. One that folds to 0 panics where it runs; dividing
+        // never fails, so typing reports neither.
         let source = "
     let jamoVCount = 21;
     let jamoTCount = 28;
@@ -579,10 +581,7 @@ fn constant_divisors_fold_as_typing_does() {
         let errors: Vec<String> = (settled.library.diagnostics.iter())
             .map(|d| d.message.text())
             .collect();
-        assert_eq!(
-            errors,
-            ["Cannot bubble from a function without Bubble in its return type"]
-        );
+        assert!(errors.is_empty(), "{errors:?}");
     });
     with_stack(|| {
         let source = "
@@ -600,6 +599,38 @@ fn constant_divisors_fold_as_typing_does() {
         assert_eq!(written.matches("%Int32.divSafe(").count(), 2, "{written}");
         assert_eq!(written.matches("%Int32.modSafe(").count(), 1, "{written}");
         assert!(!written.contains("%Int32.div("), "{written}");
+    });
+}
+
+/// An `await` that may throw `BrokenPromise` where nothing handles it is
+/// the frontend's "Cannot throw" error, and the rest translates and
+/// validates: the `await` becomes an `Error` that fails where it's
+/// reached, as other code that may throw where it can't does, and one in
+/// an `orelse` stays.
+#[test]
+fn unhandled_awaits_fail_where_reached() {
+    with_stack(|| {
+        let source = "
+    let b = new PromiseBuilder<String>();
+    async { (): GeneratorResult<Empty> extends GeneratorFn =>
+      console.log(await b.promise);
+    }
+    async { (): GeneratorResult<Empty> extends GeneratorFn =>
+      console.log(await b.promise orelse \"broken\");
+    }
+    b.breakPromise();
+";
+        let (program, errors) = translate_with_errors("awaits", source);
+        assert_eq!(
+            errors,
+            [
+                "This await may fail with BrokenPromise, but this function can't; handle it with orelse or catch, or declare `throws BrokenPromise`"
+            ]
+        );
+        let written = text::write(&program);
+        let failing = "(error(\"This await may fail with BrokenPromise";
+        assert_eq!(written.matches(failing).count(), 1, "{written}");
+        assert_eq!(written.matches("(await(").count(), 1, "{written}");
     });
 }
 
@@ -648,6 +679,192 @@ fn gaps_lists_every_gap() {
         );
         load_imports(&Sources::standard(), &mut library);
         assert!(gaps(&settle(library), "fine").is_empty());
+    });
+}
+
+/// A value in a function's result position is typed as any other value
+/// is, so it translates however it's nested (t1060): a `when`, an `if`,
+/// or a block after a statement, as a `catch (e)` handler's value, a
+/// `let`'s, or a statement; in an `orelse`'s fallback; over a parameter;
+/// in a result `if`'s branch, a function literal's result, a block's
+/// passed to a function, a `for … of`
+/// body, and a nested handler; and a `Void` function's last handler.
+#[test]
+fn result_values_are_typed_however_nested() {
+    with_stack(|| {
+        let source = r#"
+    export sealed interface AppError extends Error {}
+    export class NotFound(public key: String) extends AppError {}
+    export class Bad(public why: String) extends AppError {}
+    let find(k: String): Int throws AppError {
+      if (k == "n") { throw new NotFound(k) }
+      if (k == "b") { throw new Bad(k) }
+      0
+    }
+    export let catchWhenIs(k: String): Int {
+      find(k) catch (e) { when (e) { is NotFound -> 1; else -> 2; } }
+    }
+    export let catchWhenSealed(k: String): Int {
+      find(k) catch (e) { when (e) { is NotFound -> 1; is Bad -> 2; } }
+    }
+    export let catchWhenValue(k: String): Int {
+      find(k) catch (e) { when (k) { "n" -> 1; else -> 2; } }
+    }
+    export let catchIf(k: String): Int {
+      find(k) catch (e) { if (e is NotFound) { 1 } else { 2 } }
+    }
+    export let catchDo(k: String): Int {
+      find(k) catch (e) { do { let t = 1; t } }
+    }
+    export let catchLet(k: String): Int {
+      find(k) catch (e) {
+        let r = when (e) { is NotFound -> 1; else -> 2; };
+        r
+      }
+    }
+    export let catchStatement(k: String): Int {
+      find(k) catch (e) {
+        when (e) { is NotFound -> console.log("n"); else -> console.log("o"); }
+        3
+      }
+    }
+    export let orelseWhen(k: String): Int {
+      find(k) orelse when (k) { "n" -> 1; else -> 2; }
+    }
+    export let orelseDo(k: String): Int {
+      find(k) orelse do { let t = 1; when (k) { "n" -> t; else -> 2; } }
+    }
+    export let paramWhen(e: AppError): Int {
+      when (e) { is NotFound -> 1; else -> 2; }
+    }
+    export let paramAfterStatement(e: AppError): Int {
+      let t = 1;
+      when (e) { is NotFound -> t; else -> 2; }
+    }
+    export let inBranch(k: String, c: Boolean): Int {
+      if (c) {
+        find(k) catch (e) { when (e) { is NotFound -> 1; else -> 2; } }
+      } else {
+        0
+      }
+    }
+    export let inLiteral(k: String): Int {
+      let f: Supplier<Int> = fn (): Int { find(k) catch (e) { when (e) { is NotFound -> 1; else -> 2; } } };
+      f() + apply { find(k) catch (e) { when (e) { is NotFound -> 10; else -> 20; } } }
+    }
+    export let inForOf(ks: List<String>): Int {
+      var n = 0;
+      for (let k of ks) {
+        let v = find(k) catch (e) { when (e) { is NotFound -> 1; else -> 2; } };
+        n = n * 10 + v;
+      }
+      n
+    }
+    export let nested(k: String): Int {
+      find(k) catch (e) {
+        find("b") catch (f) {
+          when (f) { is Bad -> when (e) { is NotFound -> 1; else -> 2; }; else -> 3; }
+        }
+      }
+    }
+    let apply(f: Supplier<Int>): Int { f() }
+    let check(k: String): Void throws AppError { try find(k); }
+    export let voidCatch(k: String): Void {
+      check(k) catch (e) { when (e) { is NotFound -> console.log("vn"); else -> console.log("vo"); } }
+    }
+    console.log("${catchWhenIs("n")} ${catchWhenIs("b")} ${catchWhenSealed("b")} ${catchWhenValue("n")} ${catchIf("b")} ${catchDo("n")}");
+    console.log("${catchLet("n")} ${catchStatement("b")} ${orelseWhen("n")} ${orelseDo("n")} ${orelseDo("x")}");
+    console.log("${paramWhen(new Bad("x"))} ${paramAfterStatement(new NotFound("x"))} ${inBranch("n", true)} ${inLiteral("b")}");
+    console.log("${inForOf(["n", "b", "x"])} ${nested("n")} ${nested("b")}");
+    voidCatch("n");
+"#;
+        let mut library = Library::new();
+        library.add_file("results.temper.md", source, SourceKind::Markdown);
+        load_imports(&Sources::standard(), &mut library);
+        let settled = settle(library);
+        let errors: Vec<String> = (settled.library.diagnostics.iter())
+            .map(|d| d.message.text())
+            .collect();
+        assert_eq!(errors, Vec::<String>::new());
+        let lib = &settled.library;
+        let text = |node| lib.source_text(lib.tree.span(node)).to_string();
+        let file = coverage(&settled)
+            .into_iter()
+            .find(|f| f.path == "results.temper.md")
+            .unwrap();
+        let untyped: Vec<String> = file.untyped.iter().map(|&(n, _)| text(n)).collect();
+        assert_eq!(untyped, Vec::<String>::new());
+        assert_eq!(gaps(&settled, "results"), Vec::new());
+        let program = to_tmpl(&settled, "results").unwrap_or_else(|e| panic!("{e}"));
+        let problems = validate(&program, &Profile::full());
+        assert!(problems.is_empty(), "{problems:#?}");
+        let ran = run(&settled, Some(1_000_000));
+        assert_eq!(ran.failure, None);
+        assert_eq!(
+            ran.output,
+            ["1 2 2 1 2 1", "o", "1 3 1 1 0", "2 1 1 22", "120 1 2", "vn",]
+        );
+    });
+}
+
+/// `catch` is an expression wherever `orelse` is: a callee, a receiver,
+/// an argument, an operand, and in a string template; and a function
+/// reference in a branch of either, or of an `if`, takes the other
+/// branch's `@fun` interface, as it would where one is wanted. Each is typed, translates,
+/// and runs as the same `orelse` does.
+#[test]
+fn catch_is_an_expression_like_orelse() {
+    with_stack(|| {
+        let source = r#"
+    sealed interface AppError extends Error {}
+    class Oops extends AppError {}
+    @fun interface Mapper(x: Int): Int;
+    @fun interface Runner(f: Mapper): Int;
+    class Box(public n: Int) { public twice(): Int { n * 2 } }
+    let pick(): Runner throws Oops { throw new Oops() }
+    let fallback(f: Mapper): Int { f(1) }
+    let box(): Box throws Oops { throw new Oops() }
+    let num(): Int throws Oops { throw new Oops() }
+    let text(): String throws Oops { throw new Oops() }
+    let id(x: Int): Int { x }
+    export let callee(): Int { (pick() catch (e) { fallback }) { x => x + 1 } }
+    export let calleeOrelse(): Int { (pick() orelse fallback) { x => x + 1 } }
+    export let receiver(): Int { (box() catch (e) { new Box(3) }).twice() }
+    export let receiverOrelse(): Int { (box() orelse new Box(4)).n }
+    export let getter(): Boolean { (text() catch (e) { "" }).isEmpty }
+    export let argument(): Int { id(num() catch (e) { 3 }) }
+    export let operand(): Int { (num() catch (e) { 4 }) + 1 }
+    export let template(): String { "<${text() catch (e) { "t" }}>" }
+    export let held(): Int { let r = pick() catch (e) { fallback }; r { x => x * 5 } }
+    export let heldOrelse(): Int { let s = pick() orelse fallback; s { x => x * 6 } }
+    let runner(): Runner { fn (f: Mapper): Int { f(2) } }
+    export let first(k: Boolean): Int { let t = if (k) { fallback } else { runner() }; t { x => x * 7 } }
+    console.log("${callee()} ${calleeOrelse()} ${receiver()} ${receiverOrelse()} ${getter()}");
+    console.log("${argument()} ${operand()} ${template()} ${held()} ${heldOrelse()} ${first(true)} ${first(false)}");
+"#;
+        let mut library = Library::new();
+        library.add_file("catches.temper.md", source, SourceKind::Markdown);
+        load_imports(&Sources::standard(), &mut library);
+        let settled = settle(library);
+        let errors: Vec<String> = (settled.library.diagnostics.iter())
+            .map(|d| d.message.text())
+            .collect();
+        assert_eq!(errors, Vec::<String>::new());
+        let lib = &settled.library;
+        let text = |node| lib.source_text(lib.tree.span(node)).to_string();
+        let file = coverage(&settled)
+            .into_iter()
+            .find(|f| f.path == "catches.temper.md")
+            .unwrap();
+        let untyped: Vec<String> = file.untyped.iter().map(|&(n, _)| text(n)).collect();
+        assert_eq!(untyped, Vec::<String>::new());
+        assert_eq!(gaps(&settled, "catches"), Vec::new());
+        let program = to_tmpl(&settled, "catches").unwrap_or_else(|e| panic!("{e}"));
+        let problems = validate(&program, &Profile::full());
+        assert!(problems.is_empty(), "{problems:#?}");
+        let ran = run(&settled, Some(1_000_000));
+        assert_eq!(ran.failure, None);
+        assert_eq!(ran.output, ["2 2 6 4 true", "3 5 <t> 5 6 7 14"]);
     });
 }
 
@@ -731,6 +948,32 @@ fn translate_with_errors(name: &str, source: &str) -> (Program, Vec<String>) {
     let problems = validate(&program, &Profile::full());
     assert!(problems.is_empty(), "{problems:#?}");
     (program, errors)
+}
+
+/// A `throws` of what isn't an error type, as an undeclared `Bubble` in
+/// code from before RFC 164, is typing's error to report; translation
+/// goes on past it, with tmpl the validator accepts, so no backend
+/// reports an internal error too (Argmas from before its migration had
+/// 24 "fails with AnyValue, not an error type").
+#[test]
+fn undeclared_error_types_translate_past_their_errors() {
+    with_stack(|| {
+        let source = "
+    export let parse(s: String): Int throws Bubble { s.toInt32() orelse bubble() }
+    export let shown(s: String): String throws Int { \"${parse(s) orelse 0}\" }
+    export let safe(s: String): Int { parse(s) orelse -1 }
+";
+        let (_, errors) = translate_with_errors("undeclared", source);
+        assert!(
+            errors
+                .iter()
+                .any(|e| e.starts_with("Bubble has not been declared"))
+        );
+        assert!(
+            errors.iter().any(|e| e.contains("isn't an error type")),
+            "{errors:?}"
+        );
+    });
 }
 
 /// What Kelpto needed of typing, as Kotlin Temper types it: a `when`
@@ -1022,6 +1265,64 @@ fn function_literals_where_no_function_is_wanted() {
     });
 }
 
+/// A `continue` in a `for` loop with a step (statement or value, as `x
+/// ?? continue`) runs a copy of the step first ([`temper_tmpl::exits`]),
+/// with its own locals (the step's `??`'s): the step appears once per
+/// `continue` plus once at the body's end, also for an inner loop's, so
+/// the output grows linearly with the `continue`s. A `continue` in the
+/// step itself, which runs the step again on the interpreter and is the
+/// one way copies could hold copies, isn't translated.
+#[test]
+fn continue_copies_the_step_once_per_site() {
+    with_stack(|| {
+        let program_for = |n: usize, step: &str| {
+            let mut body = String::new();
+            for k in 0..n {
+                body.push_str(&format!("        let v{k} = ys[i] ?? continue;\n"));
+                body.push_str(&format!("        if (v{k} < 0) {{ continue; }}\n"));
+                body.push_str(&format!("        sum += v{k};\n"));
+            }
+            format!(
+                "
+    let outer(i: Int): Int? {{ if (i < 9) {{ i + 1 }} else {{ null }} }}
+    let inner(j: Int): Int? {{ if (j < 9) {{ j + 1 }} else {{ null }} }}
+    export let f(ys: List<Int?>): Int {{
+      var sum = 0;
+      for (var i = 0; i < ys.length; i = outer(i) ?? {step}) {{
+{body}        for (var j = 0; j < i; j = inner(j) ?? 99) {{
+          let w = ys[j] ?? continue;
+          sum += w;
+        }}
+      }}
+      sum
+    }}
+"
+            )
+        };
+        let mut sizes = Vec::new();
+        for n in [2, 4, 8] {
+            let written = text::write(&translate_source("steps", &program_for(n, "99")));
+            let calls = |f: &str| written.matches(&format!("{f}#")).count() - 1;
+            assert_eq!(calls("outer"), 2 * n + 1, "{written}");
+            assert_eq!(calls("inner"), 2, "{written}");
+            sizes.push(written.len());
+        }
+        // Each doubling of the `continue`s adds about twice as much.
+        let (a, b) = (sizes[1] - sizes[0], sizes[2] - sizes[1]);
+        assert!(b <= 2 * a + a / 4, "{sizes:?}");
+        // A `continue` in the step says it isn't covered.
+        let mut library = Library::new();
+        library.add_file(
+            "steps.temper.md",
+            &program_for(2, "continue"),
+            SourceKind::Markdown,
+        );
+        load_imports(&Sources::standard(), &mut library);
+        let why = to_tmpl(&settle(library), "steps").unwrap_err();
+        assert_eq!(why.what, "continue in a for loop's step");
+    });
+}
+
 /// A user's connected class without a Temper implementation, as Kotlin's
 /// `connecteds` test's `Bitset`, gets its bodiless methods from host code
 /// (Kotlin's `TypeDeclChecker`): each is a connected `AbstractMethod`,
@@ -1093,7 +1394,7 @@ export let sq: {ns}Square = {ns}Square.sized(2);
 export class Circle(public r: Int) extends {ns}Shape {{ public area(): Int {{ r }} }}
 export let isSquare(x: {ns}Shape): Boolean {{ x is {ns}Square }}
 export let r: {rx}Regex = new ({rx}Regex)({rx}oneOrMore(new ({rx}CodePoints)(\"ab\")));
-export let day(): {t}Date throws Bubble {{ new ({t}Date)(2024, 2, 29) }}
+export let day(): {t}Date throws {t}TemporalError {{ try new ({t}Date)(2024, 2, 29) }}
 "
             )
         };
@@ -1108,7 +1409,7 @@ let t = import(\"std/temporal\");",
         let destructured = uses(
             "let { unit, twice, Box, Shape, Square } = import(\"./shapes\");
 let { Regex, oneOrMore, CodePoints } = import(\"std/regex\");
-let { Date } = import(\"std/temporal\");",
+let { Date, TemporalError } = import(\"std/temporal\");",
             "",
             "",
             "",
@@ -1445,4 +1746,368 @@ fn check_partition_for(test: &str, p: &Program, connects: fn(&str) -> bool) {
     assert_eq!(text::write(&back), full, "{test}");
     let again = partition(&parted, connects);
     assert_eq!(difference(&parted, &again), None, "{test}");
+}
+
+/// `x is T` and `x as T` share one rule (t1071), the frontend's
+/// (`check_rtti`) and tmpl's (C3): over a grid of what's checked, from
+/// `AnyValue`, a user interface, a sealed one, core's sealed
+/// `StringIndexOption`, and nullable ones, for a user interface above
+/// some of them, a user class, a user interface, a sealed subtype, core's classes (`StringBuilder`, and
+/// `StringIndex`, checkable only from `StringIndexOption`), a generic
+/// type, and `String`, each `is` is accepted exactly where its `as` is,
+/// with the same errors, translating and validating.
+#[test]
+fn is_and_as_share_one_rule() {
+    with_stack(|| {
+        let decls = "
+    export interface Thing {}
+    export interface Named extends Thing {}
+    export class Plain extends Thing {}
+    export sealed interface Apple extends Thing {}
+    export class Gala extends Apple {}
+    export class Box<T>(public t: T) extends Thing {}
+    export let box(): Box<Int> { new Box<Int>(1) }
+    export let up(): Boolean { new Plain() is Thing }
+";
+        // What each check gives: "ok", or the start of its error.
+        const ACTUALS: &str = "Type arguments cannot be introduced";
+        const MAY_DOWNCAST: &str = "Types marked @mayDowncastTo(false)";
+        const UNRELATED: &str = "Unrelated types cannot be targeted";
+        const CORE: &str = "Connected types cannot be targeted";
+        let targets = [
+            "Thing",
+            "Plain",
+            "Named",
+            "Gala",
+            "StringBuilder",
+            "StringIndex",
+            "Box<Int>",
+            "String",
+        ];
+        const OK: &str = "ok";
+        let from_any = [OK, OK, OK, OK, CORE, CORE, ACTUALS, MAY_DOWNCAST];
+        let from_thing = [OK, OK, OK, OK, UNRELATED, UNRELATED, ACTUALS, UNRELATED];
+        let from_apple = [
+            OK, UNRELATED, UNRELATED, OK, UNRELATED, UNRELATED, UNRELATED, UNRELATED,
+        ];
+        let from_option = [
+            UNRELATED, UNRELATED, UNRELATED, UNRELATED, UNRELATED, OK, UNRELATED, UNRELATED,
+        ];
+        let sources = [
+            ("AnyValue", from_any),
+            ("AnyValue?", from_any),
+            ("Thing", from_thing),
+            ("Thing?", from_thing),
+            ("Apple", from_apple),
+            ("StringIndexOption", from_option),
+            ("StringIndexOption?", from_option),
+        ];
+        let outcome = |name: &str, source: String| -> String {
+            let mut library = Library::new();
+            library.add_file(&format!("{name}.temper.md"), &source, SourceKind::Markdown);
+            load_imports(&Sources::standard(), &mut library);
+            let settled = settle(library);
+            let errors: Vec<String> = (settled.library.diagnostics.iter())
+                .filter(|d| d.level == temper_frontend::library::Level::Error)
+                .map(|d| d.message.text())
+                .collect();
+            if !errors.is_empty() {
+                return errors.join("; ");
+            }
+            let program = match to_tmpl(&settled, name) {
+                Ok(program) => program,
+                Err(e) => return format!("not yet: {}", e.what),
+            };
+            let problems = validate(&program, &Profile::full());
+            // Without node numbers, which differ between `is` and `as`.
+            let problems: Vec<String> = (problems.iter())
+                .map(|p| format!("{:?} {}", p.rule, p.message))
+                .collect();
+            if problems.is_empty() {
+                "ok".into()
+            } else {
+                problems.join("; ")
+            }
+        };
+        let mut wrong = Vec::new();
+        for (from, expected) in sources {
+            for (to, want) in targets.iter().zip(expected) {
+                let is = format!("{decls}    export let f(x: {from}): Boolean {{ x is {to} }}\n");
+                let is = outcome("checks", is);
+                let as_ = format!("{decls}    export let f(x: {from}): {to} {{ x as {to} }}\n");
+                let as_ = outcome("checks", as_);
+                if is != as_ || !is.starts_with(want) {
+                    wrong.push(format!("{from} to {to}:\n  is {is}\n  as {as_}"));
+                }
+            }
+        }
+        assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+    });
+}
+
+/// Settles a source with std, checks it has no errors and leaves nothing
+/// untyped, and gives its tmpl, validated, and what running it logs.
+fn translate_and_run(name: &str, source: &str) -> (String, Vec<String>) {
+    let mut library = Library::new();
+    library.add_file(&format!("{name}.temper.md"), source, SourceKind::Markdown);
+    load_imports(&Sources::standard(), &mut library);
+    let settled = settle(library);
+    let errors: Vec<String> = (settled.library.diagnostics.iter())
+        .map(|d| d.message.text())
+        .collect();
+    assert_eq!(errors, Vec::<String>::new());
+    let lib = &settled.library;
+    let file = (coverage(&settled).into_iter())
+        .find(|f| f.path == format!("{name}.temper.md"))
+        .unwrap();
+    let untyped: Vec<&str> = (file.untyped.iter())
+        .map(|&(n, _)| lib.source_text(lib.tree.span(n)))
+        .collect();
+    assert_eq!(untyped, Vec::<&str>::new());
+    let program = to_tmpl(&settled, name).unwrap_or_else(|e| panic!("{e}"));
+    let problems = validate(&program, &Profile::full());
+    assert!(problems.is_empty(), "{problems:#?}");
+    let ran = run(&settled, Some(1_000_000));
+    assert_eq!(ran.failure, None);
+    (text::write(&program), ran.output)
+}
+
+/// A module's typed `let` of a `@fun` interface, initialized by a
+/// function literal, holds the interface's value, as a local one does;
+/// it doesn't declare a function. An untyped one does.
+#[test]
+fn module_lets_of_fun_interfaces_hold_values() {
+    with_stack(|| {
+        let source = "
+    @fun interface Mapper<T, R>(x: T): R;
+    sealed interface MapError extends Error {}
+    class Odd(public n: Int) extends MapError {}
+    @fun interface Failing<T, E extends Error>(x: T): T throws E;
+    let inc: Mapper<Int, Int> = fn (n: Int): Int { n + 1 };
+    let safe: Failing<Int, Never<Error>> = fn (n: Int): Int { n * 2 };
+    let even: Failing<Int, Odd> = fn (n: Int): Int throws Odd {
+      if (n % 2 == 1) { throw new Odd(n) }
+      n
+    };
+    let plain = fn (n: Int): Int { n - 1 };
+    let local(): Int { let m: Mapper<Int, Int> = fn (n: Int): Int { n * 10 }; m(1) }
+    console.log(\"${inc(1)} ${safe(2)} ${even(3) orelse -1} ${plain(4)} ${local()}\");
+";
+        let (written, output) = translate_and_run("funlets", source);
+        assert_eq!(output, ["2 4 -1 3 10"]);
+        // `inc` is a module `let` of `Mapper`; untyped `plain` a function.
+        assert!(written.contains("let inc#"), "{written}");
+        assert!(written.contains("fn plain#"), "{written}");
+    });
+}
+
+/// A `[]` that an `orelse` or `catch` falls back to takes the list type
+/// of the operand, as an `if`'s `[]` branch takes the other branch's,
+/// wherever nothing else gives it one: a module's `let`, a local `let`,
+/// and an `if`'s branch.
+#[test]
+fn empty_list_fallbacks_take_the_operands_type() {
+    with_stack(|| {
+        let source = "
+    sealed interface FindError extends Error {}
+    class Missing(public key: String) extends FindError {}
+    let find(key: String): List<Int> throws Missing {
+      if (key == \"one\") { return [1]; }
+      throw new Missing(key);
+    }
+    let named = find(\"x\") orelse [];
+    let caught = find(\"one\") orelse [];
+    let fallen = [] orelse find(\"one\");
+    let local(): Int { let found = find(\"y\") orelse []; found.length }
+    let branch(c: Boolean): Int {
+      let found = if (c) { find(\"z\") orelse [] } else { [2, 3] };
+      found.length
+    }
+    console.log(\"${named.length} ${caught.length} ${fallen.length} ${local()} ${branch(true)} ${branch(false)}\");
+";
+        let (written, output) = translate_and_run("fallbacks", source);
+        assert_eq!(output, ["0 1 0 0 0 2"]);
+        assert!(written.contains("let named#"), "{written}");
+    });
+}
+
+/// Error parameters (RFC 164) in tmpl: a function generic on its
+/// callback's error keeps `throws E`, and its calls, of core's (`map`)
+/// or the library's, give `E` as a type argument, what the callback may
+/// fail with, or `Never<Error>` where it can't, as the validator checks.
+#[test]
+fn error_parameters_in_tmpl() {
+    with_stack(|| {
+        let outcome = |body: &str| -> String {
+            let source = format!(
+                "
+    sealed interface AppError extends Error {{}}
+    class Missing(public key: String) extends AppError {{}}
+    let find(key: String): Int throws Missing {{ throw new Missing(key) }}
+    let apply<E>(f: Supplier<Int, E>): Int throws E {{ try f() }}
+    {body}
+"
+            );
+            let mut library = Library::new();
+            library.add_file("params.temper.md", &source, SourceKind::Markdown);
+            load_imports(&Sources::standard(), &mut library);
+            let settled = settle(library);
+            let errors: Vec<String> = (settled.library.diagnostics.iter())
+                .map(|d| d.message.text())
+                .collect();
+            assert_eq!(errors, Vec::<String>::new(), "{body}");
+            match to_tmpl(&settled, "params") {
+                Ok(program) => {
+                    let problems = validate(&program, &Profile::full());
+                    assert!(
+                        problems.is_empty(),
+                        "{problems:#?}\n{}",
+                        text::write(&program)
+                    );
+                    let written = text::write(&program);
+                    assert!(written.contains(": Int32 throws E#"), "{written}");
+                    "ok".to_string()
+                }
+                Err(e) => e.what,
+            }
+        };
+        let cases = [
+            ("let xs = [\"a\"].map { k => try find(k) } orelse [];", "ok"),
+            (
+                "let n = [\"a\"].filter { k => try find(k) > 0 }.length orelse 0;",
+                "ok",
+            ),
+            ("let n = apply { try find(\"a\") } orelse 0;", "ok"),
+            ("let n = apply { 1 };", "ok"),
+            ("let xs = [\"a\"].map { k => k.end };", "ok"),
+            (
+                "let s = [1, 2].filter { n => n > 1 }.join(\",\") { n => n.toString() };",
+                "ok",
+            ),
+            (
+                "console.log(\"${[1].join(\",\") { n => n.toString() }}\");",
+                "ok",
+            ),
+        ];
+        for (body, expected) in cases {
+            assert_eq!(outcome(body), expected, "{body}");
+        }
+    });
+}
+
+/// A generator whose body may throw makes a `Generator<Y>`, its body in
+/// a `catch` of what it declares, which throws core's `BrokenGenerator`
+/// with that as its cause (RFC 164's `boundary-wrapping`), so its
+/// `next()` wraps only those and a host's exception passes, on every
+/// target; as a state machine, its step fails with that
+/// `BrokenGenerator`, adapted by `adaptGeneratorFn`. One that can't
+/// fail stays as it is.
+#[test]
+fn failing_generators_in_tmpl() {
+    with_stack(|| {
+        let source = "
+    sealed interface AppError extends Error {}
+    class TooBig(public n: Int) extends AppError {}
+    let make(body: Supplier<Generator<Int>>): Generator<Int> { body() }
+    let safe(body: Supplier<SafeGenerator<Int>>): SafeGenerator<Int> { body() }
+    let g = make { (): GeneratorResult<Int> throws TooBig extends GeneratorFn =>
+      yield 1;
+      throw new TooBig(2);
+    };
+    let s = safe { (): GeneratorResult<Int> extends GeneratorFn => yield 3; };
+    let ok = g.next() is ValueResult<Int> catch (e) { e.message.isEmpty };
+    console.log(\"${ok} ${s.nextSafe() is ValueResult<Int>}\");
+";
+        let program = translate_source("generators", source);
+        let written = text::write(&program);
+        assert!(
+            written.contains("(fn generator ~fn#") && written.contains("): Generator#"),
+            "{written}"
+        );
+        assert!(written.contains("method next#"), "{written}");
+        // The failing body's `catch` and the `next()` call's.
+        assert_eq!(written.matches("(catch(").count(), 2, "{written}");
+        assert!(written.contains("~caught#"), "{written}");
+        assert!(written.contains(": TooBig#"), "{written}");
+        assert!(written.contains("throw(new constructor#"), "{written}");
+        let lowered = lower(&program, CoroutineStrategy::TranslateToRegularFunction)
+            .unwrap()
+            .unwrap();
+        let problems = validate(&lowered, &Profile::full());
+        assert!(problems.is_empty(), "{problems:#?}");
+        let written = text::write(&lowered);
+        assert!(written.contains("adaptGeneratorFn#"), "{written}");
+        assert!(written.contains("): GeneratorResult#"), "{written}");
+        assert!(written.contains("throws BrokenGenerator#"), "{written}");
+    });
+}
+
+/// A type parameter's value has its bound's members, core's too: a
+/// list's type parameter has `length` (t1139). (An error parameter's
+/// value would too, but nothing binds one: handlers of one are errors
+/// for now.)
+#[test]
+fn members_through_type_parameters_bounds() {
+    with_stack(|| {
+        let source = "
+    let size<T extends Listed<Int>>(xs: T): Int { xs.length }
+    console.log(\"${size([1, 2])}\");
+";
+        let (_, output) = translate_and_run("bounds", source);
+        assert_eq!(output, ["2"]);
+    });
+}
+
+/// A generic call whose callbacks throw errors of several libraries
+/// solves its error parameter to their join, the set of their roots,
+/// so its handler catches each root's class, never any error: here a
+/// library's `Missing` and core's `ParseError`, through `map`, `orelse`
+/// and `catch` alike, and a join thrown again in a handler keeps its
+/// roots for the handler around it.
+#[test]
+fn joined_errors_keep_their_roots() {
+    use temper_tmpl::{TypeId, declared_errors::handled};
+    with_stack(|| {
+        let source = "
+    export sealed interface AppError extends Error {}
+    export class Missing(public key: String) extends AppError {}
+    let find(key: String): Int throws Missing { throw new Missing(key) }
+    export let mapped(ks: List<String>): List<Int> {
+      ks.map { k => try find(k) + try k.toInt32() } orelse []
+    }
+    export let caught(ks: List<String>): Int {
+      ks.map { k => try find(k) + try k.toInt32() }.length catch (e) { if (e.message.isEmpty) { 0 } else { 1 } }
+    }
+    export let rethrown(ks: List<String>): Int {
+      do { ks.map { k => try find(k) + try k.toInt32() }.length catch (e) { throw e } } orelse -1
+    }
+";
+        let mut library = Library::new();
+        library.add_file("joined.temper.md", source, SourceKind::Markdown);
+        load_imports(&Sources::standard(), &mut library);
+        let settled = settle(library);
+        let errors: Vec<String> = (settled.library.diagnostics.iter())
+            .map(|d| d.message.text())
+            .collect();
+        assert!(errors.is_empty(), "{errors:?}");
+        let program = to_tmpl(&settled, "joined").unwrap();
+        assert!(validate(&program, &Profile::full()).is_empty());
+        let named = |name: &str| {
+            (program.decls.ids())
+                .find(|&d| program.name(d) == name)
+                .map(|d| program.decls.get(d).ty)
+                .unwrap()
+        };
+        let roots = vec![named("AppError"), named("CoreError")];
+        let handlers: Vec<Vec<TypeId>> = (0..program.nodes.len() as u32)
+            .map(NodeId)
+            .filter_map(|n| match program.nodes.get(n) {
+                Node::OrElse { body, .. } | Node::Catch { body, .. } => {
+                    Some(handled(&program, body))
+                }
+                _ => None,
+            })
+            .collect();
+        assert_eq!(handlers, vec![roots; 4]);
+    });
 }

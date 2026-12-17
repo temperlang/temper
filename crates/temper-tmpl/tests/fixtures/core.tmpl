@@ -10,21 +10,21 @@ uses `temper-core`#0 0.1.0 {
     connected method toString#6(radix?: Int32): String;
     connected method min#7(other: Int32): Int32;
     connected method max#8(other: Int32): Int32;
-    connected get signum#206(): Int32;
+    connected get signum#237(): Int32;
   }
   class Int64#9 {
-    connected method toFloat64#10(): Float64 throws Bubble;
+    connected method toFloat64#10(): Float64 throws ParseError#211;
     connected method toFloat64Unsafe#11(): Float64;
-    connected method toInt32#12(): Int32 throws Bubble;
+    connected method toInt32#12(): Int32 throws ParseError#211;
     connected method toInt32Unsafe#13(): Int32;
     connected method toString#14(radix?: Int32): String;
     connected method min#15(other: Int64): Int64;
     connected method max#16(other: Int64): Int64;
   }
   class Float64#17 {
-    connected method toInt32#18(): Int32 throws Bubble;
+    connected method toInt32#18(): Int32 throws ParseError#211;
     connected method toInt32Unsafe#19(): Int32;
-    connected method toInt64#20(): Int64 throws Bubble;
+    connected method toInt64#20(): Int64 throws ParseError#211;
     connected method toInt64Unsafe#21(): Int64;
     connected method toString#22(): String;
     connected method abs#23(): Float64;
@@ -55,11 +55,11 @@ uses `temper-core`#0 0.1.0 {
     connected static let pi#169: Float64;
   }
   class String#46 {
-    connected static fromCodePoint#47(codePoint: Int32): String throws Bubble;
+    connected static fromCodePoint#47(codePoint: Int32): String throws InvalidCodePoint#218;
     connected get isEmpty#48(): Boolean;
-    connected method toFloat64#49(): Float64 throws Bubble;
-    connected method toInt32#50(radix?: Int32): Int32 throws Bubble;
-    connected method toInt64#51(radix?: Int32): Int64 throws Bubble;
+    connected method toFloat64#49(): Float64 throws ParseError#211;
+    connected method toInt32#50(radix?: Int32): Int32 throws ParseError#211;
+    connected method toInt64#51(radix?: Int32): Int64 throws ParseError#211;
     connected method toString#52(): String;
     connected static let begin#127: StringIndex#128;
     connected get end#129(): StringIndex#128;
@@ -73,7 +73,7 @@ uses `temper-core`#0 0.1.0 {
     connected method slice#137(begin: StringIndex#128, end: StringIndex#128): String;
     connected method split#138(separator: String): List#64<String>;
     connected method indexOf#139(target: String, start?: StringIndex#128): StringIndexOption#140;
-    connected static fromCodePoints#170(codePoints: Listed#57<Int32>): String throws Bubble;
+    connected static fromCodePoints#170(codePoints: Listed#57<Int32>): String throws InvalidCodePoint#218;
   }
   interface Console#53 {
     connected method log#54(message: String): Void;
@@ -83,14 +83,10 @@ uses `temper-core`#0 0.1.0 {
     connected get length#59(): Int32;
     connected get isEmpty#60(): Boolean;
     connected method get#61(index: Int32): T#58;
-    connected method getOr#62(index: Int32, fallback: T#58): T#58;
+    connected method getOr#62<R#210>(index: Int32, fallback: R#210): R#210;
     connected method slice#63(begin: Int32, end: Int32): List#64<T#58>;
     connected method toList#65(): List#64<T#58>;
     connected method toListBuilder#66(): ListBuilder#67<T#58>;
-    connected method filter#119(predicate: Predicate#214<T#58>): List#64<T#58>;
-    connected method reduce#120(accumulate: Accumulator#220<T#58, T#58>): T#58;
-    connected method join#123(separator: String, stringify: Mapper#210<T#58, String>): String;
-    connected method sorted#124(compare: Comparator#217<T#58>): List#64<T#58>;
   }
   class List#64<T#68> extends Listed#57<T#68> {
     connected get length#69(): Int32;
@@ -109,7 +105,7 @@ uses `temper-core`#0 0.1.0 {
     connected get length#81(): Int32;
     connected method toList#82(): List#64<T#73>;
     connected method toListBuilder#83(): ListBuilder#67<T#73>;
-    connected method sort#125(compare: Comparator#217<T#73>): Void;
+    connected method sort#125<E#229 extends Error#202>(compare: Comparator#309<T#73, E#229>): Void throws E#229;
     connected method splice#171(index?: Int32, removeCount?: Int32, newValues?: Listed#57<T#73>): List#64<T#73>;
   }
   class Pair#84<K#85, V#86> {
@@ -120,8 +116,8 @@ uses `temper-core`#0 0.1.0 {
   interface MapKey#90<EQ#91> {}
   interface Mapped#92<K#93 extends MapKey#90<K#93>, V#94> {
     connected get length#95(): Int32;
-    connected method get#96(key: K#93): V#94 throws Bubble;
-    connected method getOr#97(key: K#93, fallback: V#94): V#94;
+    connected method get#96(key: K#93): V#94 throws MissingKey#206;
+    connected method getOr#97<R#209>(key: K#93, fallback: R#209): R#209;
     connected method has#98(key: K#93): Boolean;
     connected method keys#99(): Listed#57<K#93>;
     connected method values#100(): Listed#57<V#94>;
@@ -132,16 +128,20 @@ uses `temper-core`#0 0.1.0 {
   }
   class Map#102<K#107 extends MapKey#90<K#107>, V#108> extends Mapped#92<K#107, V#108> {
     connected constructor constructor#109(entries: List#64<Pair#84<K#107, V#108>>): Map#102<K#107, V#108>;
-    connected method forEach#126(func: EntryConsumer#235<K#107, V#108>): Void;
   }
   class MapBuilder#104<K#110 extends MapKey#90<K#110>, V#111> extends Mapped#92<K#110, V#111> {
     connected constructor constructor#112(): MapBuilder#104<K#110, V#111>;
     connected method clear#113(): Void;
-    connected method remove#114(key: K#110): V#111 throws Bubble;
+    connected method remove#114(key: K#110): V#111 throws MissingKey#206;
     connected method set#115(key: K#110, newValue: V#111): Void;
   }
-  connected fn listedMap#117<T#202, O#118>(listed: Listed#57<T#202>, transform: Mapper#210<T#202, O#118>): List#64<O#118>;
-  connected fn listedReduceFrom#121<T#203, O#122>(listed: Listed#57<T#203>, initial: O#122, accumulate: Accumulator#220<O#122, T#203>): O#122;
+  connected fn listedMap#117<T#238, O#118, E#223 extends Error#202>(listed: Listed#57<T#238>, transform: Mapper#300<T#238, O#118, E#223>): List#64<O#118> throws E#223;
+  connected fn listedFilter#119<T#245, E#224 extends Error#202>(listed: Listed#57<T#245>, predicate: Predicate#305<T#245, E#224>): List#64<T#245> throws E#224;
+  connected fn listedReduce#120<T#246, E#225 extends Error#202>(listed: Listed#57<T#246>, accumulate: Accumulator#313<T#246, T#246, E#225>): T#246 throws E#225;
+  connected fn listedReduceFrom#121<T#239, O#122, E#226 extends Error#202>(listed: Listed#57<T#239>, initial: O#122, accumulate: Accumulator#313<O#122, T#239, E#226>): O#122 throws E#226;
+  connected fn listedJoin#123<T#247, E#227 extends Error#202>(listed: Listed#57<T#247>, separator: String, stringify: Mapper#300<T#247, String, E#227>): String throws E#227;
+  connected fn listedSorted#124<T#248, E#228 extends Error#202>(listed: Listed#57<T#248>, compare: Comparator#309<T#248, E#228>): List#64<T#248> throws E#228;
+  connected fn mappedForEach#126<K#249 extends MapKey#90<K#249>, V#250, E#230 extends Error#202>(mapped: Map#102<K#249, V#250>, func: EntryConsumer#332<K#249, V#250, E#230>): Void throws E#230;
   class StringIndex#128 extends StringIndexOption#140 {
     connected static let none#144: NoStringIndex#143;
   }
@@ -153,7 +153,7 @@ uses `temper-core`#0 0.1.0 {
   class StringBuilder#145 {
     connected constructor constructor#146(): StringBuilder#145;
     connected method append#147(substring: String): Void;
-    connected method appendCodePoint#148(cp: Int32): Void throws Bubble;
+    connected method appendCodePoint#148(cp: Int32): Void throws InvalidCodePoint#218;
     connected method appendBetween#149(source: String, begin: StringIndex#128, end: StringIndex#128): Void;
     connected method clear#150(): Void;
     connected get end#151(): StringIndex#128;
@@ -161,7 +161,7 @@ uses `temper-core`#0 0.1.0 {
   }
   class Empty#153 {}
   connected fn empty#154(): Empty#153;
-  connected fn mappedToListWith#156<K#204 extends MapKey#90<K#204>, V#205, T#157>(mapped: Map#102<K#204, V#205>, func: EntryMapper#230<K#204, V#205, T#157>): List#64<T#157>;
+  connected fn mappedToListWith#156<K#240 extends MapKey#90<K#240>, V#241, T#157, E#231 extends Error#202>(mapped: Map#102<K#240, V#241>, func: EntryMapper#326<K#240, V#241, T#157, E#231>): List#64<T#157> throws E#231;
   interface GeneratorResult#172<YIELD#173> {}
   class ValueResult#174<YIELD#175> extends GeneratorResult#172<YIELD#175> {
     let value#176: YIELD#175;
@@ -169,7 +169,9 @@ uses `temper-core`#0 0.1.0 {
   }
   class DoneResult#178<YIELD#179> extends GeneratorResult#172<YIELD#179> {}
   connected fn doneResult#180<YIELD#181>(): DoneResult#178<YIELD#181>;
-  interface Generator#182<YIELD#183> {}
+  interface Generator#182<YIELD#183> {
+    connected method next#232(): GeneratorResult#172<YIELD#183> throws BrokenGenerator#235;
+  }
   interface SafeGenerator#184<YIELD#185> extends Generator#182<YIELD#185> {
     connected method nextSafe#186(): GeneratorResult#172<YIELD#185>;
   }
@@ -183,31 +185,52 @@ uses `temper-core`#0 0.1.0 {
   connected fn async#195(generatorFactory: fn (): SafeGenerator#184<Empty#153>): Void;
   connected fn safeAdaptGeneratorFn#196<YIELD#197>(step: fn (SafeGenerator#184<YIELD#197>): GeneratorResult#172<YIELD#197>): SafeGenerator#184<YIELD#197>;
   connected fn awakeUpon#198<T#199>(promise: Promise#187<T#199>, generator: SafeGenerator#184<Empty#153>): Void;
-  connected fn getPromiseResultSync#200<T#201>(promise: Promise#187<T#201>): T#201 throws Bubble;
-  connected fn listedReduceFromIndex#207<T#208, O#209>(listed: Listed#57<T#208>, initial: O#209, index: Int32, accumulate: Accumulator#220<O#209, T#208>): O#209;
-  fun interface Mapper#210<T#211, R#212> {
-    method apply#213(item: T#211): R#212;
+  connected fn getPromiseResultSync#200<T#201>(promise: Promise#187<T#201>): T#201 throws BrokenPromise#221;
+  interface Error#202 {
+    connected get message#203(): String;
+    connected get cause#204(): Error#202?;
   }
-  fun interface Predicate#214<T#215> {
-    method apply#216(item: T#215): Boolean;
+  interface CoreError#205 extends Error#202 {}
+  class MissingKey#206 extends CoreError#205 {
+    connected constructor constructor#208(): MissingKey#206;
   }
-  fun interface Comparator#217<T#218> {
-    method apply#219(left: T#218, right: T#218): Int32;
+  class ParseError#211 extends CoreError#205 {
+    connected constructor constructor#214(message: String): ParseError#211;
   }
-  fun interface Accumulator#220<A#221, T#222> {
-    method apply#223(accumulated: A#221, item: T#222): A#221;
+  class InvalidCodePoint#218 extends CoreError#205 {
+    connected constructor constructor#220(): InvalidCodePoint#218;
   }
-  fun interface Consumer#224<T#225> {
-    method apply#226(item: T#225): Void;
+  class BrokenPromise#221 extends CoreError#205 {
+    connected constructor constructor#222(): BrokenPromise#221;
   }
-  fun interface Supplier#227<T#228> {
-    method apply#229(): T#228;
+  connected fn adaptGeneratorFn#233<YIELD#234>(step: fn (Generator#182<YIELD#234>): GeneratorResult#172<YIELD#234> throws BrokenGenerator#235): Generator#182<YIELD#234>;
+  class BrokenGenerator#235 extends CoreError#205 {
+    connected constructor constructor#236(): BrokenGenerator#235;
   }
-  fun interface EntryMapper#230<K#231, V#232, R#233> {
-    method apply#234(key: K#231, value: V#232): R#233;
+  connected fn listedReduceFromIndex#242<T#243, O#244, E#251 extends Error#202>(listed: Listed#57<T#243>, initial: O#244, index: Int32, accumulate: Accumulator#313<O#244, T#243, E#251>): O#244 throws E#251;
+  fun interface Mapper#300<T#301, R#302, E#303 extends Error#202> {
+    method apply#304(item: T#301): R#302 throws E#303;
   }
-  fun interface EntryConsumer#235<K#236, V#237> {
-    method apply#238(key: K#236, value: V#237): Void;
+  fun interface Predicate#305<T#306, E#307 extends Error#202> {
+    method apply#308(item: T#306): Boolean throws E#307;
+  }
+  fun interface Comparator#309<T#310, E#311 extends Error#202> {
+    method apply#312(left: T#310, right: T#310): Int32 throws E#311;
+  }
+  fun interface Accumulator#313<A#314, T#315, E#316 extends Error#202> {
+    method apply#317(accumulated: A#314, item: T#315): A#314 throws E#316;
+  }
+  fun interface Consumer#318<T#319, E#320 extends Error#202> {
+    method apply#321(item: T#319): Void throws E#320;
+  }
+  fun interface Supplier#322<T#323, E#324 extends Error#202> {
+    method apply#325(): T#323 throws E#324;
+  }
+  fun interface EntryMapper#326<K#327, V#328, R#329, E#330 extends Error#202> {
+    method apply#331(key: K#327, value: V#328): R#329 throws E#330;
+  }
+  fun interface EntryConsumer#332<K#333, V#334, E#335 extends Error#202> {
+    method apply#336(key: K#333, value: V#334): Void throws E#335;
   }
 }
 

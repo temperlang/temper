@@ -1,3 +1,4 @@
+use std::convert::Infallible;
 use std::sync::{Arc, OnceLock, RwLock};
 
 pub(crate) fn init() -> temper_core::Result<()> {
@@ -30,9 +31,11 @@ pub(crate) fn init() -> temper_core::Result<()> {
             let kept: temper_core::List<i32> = temper_core::listed::filter(&e, &(|n: i32| n > 0));
             temper_core::listed::add(&e, 3, None);
             println!("filter {} {}", show(kept.clone()), show(e.clone()));
-            F.set(temper_core::ListedTrait::to_list_builder(
-                &Arc::new(vec![3, 1, 2]),
-            ))
+            F.set(temper_core::ListedTrait::to_list_builder(&Arc::new(vec![
+                3,
+                1,
+                2,
+            ])))
             .unwrap_or_else(|_| panic!());
             *PEEKS.write().unwrap() = Some(0);
             temper_core::listed::sort(
@@ -44,9 +47,10 @@ pub(crate) fn init() -> temper_core::Result<()> {
                 }),
             );
             println!("peeking {}", show(f()));
-            G.set(temper_core::ListedTrait::to_list_builder(
-                &Arc::new(vec![1, 2]),
-            ))
+            G.set(temper_core::ListedTrait::to_list_builder(&Arc::new(vec![
+                1,
+                2,
+            ])))
             .unwrap_or_else(|_| panic!());
             let grown = temper_core::listed::reduce_from(
                 &g(),
@@ -81,9 +85,10 @@ pub(crate) fn init() -> temper_core::Result<()> {
                 }),
             );
             println!("reduce shrinking {all}");
-            H.set(temper_core::ListedTrait::to_list_builder(
-                &Arc::new(vec![1, 2]),
-            ))
+            H.set(temper_core::ListedTrait::to_list_builder(&Arc::new(vec![
+                1,
+                2,
+            ])))
             .unwrap_or_else(|_| panic!());
             let filtered: temper_core::List<i32> = temper_core::listed::filter(
                 &h(),
@@ -95,9 +100,10 @@ pub(crate) fn init() -> temper_core::Result<()> {
                 }),
             );
             println!("filter growing {}", show(filtered.clone()));
-            J.set(temper_core::ListedTrait::to_list_builder(
-                &Arc::new(vec![1, 2]),
-            ))
+            J.set(temper_core::ListedTrait::to_list_builder(&Arc::new(vec![
+                1,
+                2,
+            ])))
             .unwrap_or_else(|_| panic!());
             let joined = temper_core::listed::join(
                 &j(),
@@ -110,9 +116,11 @@ pub(crate) fn init() -> temper_core::Result<()> {
                 }),
             );
             println!("join growing {joined}");
-            K.set(temper_core::ListedTrait::to_list_builder(
-                &Arc::new(vec![1, 2, 3]),
-            ))
+            K.set(temper_core::ListedTrait::to_list_builder(&Arc::new(vec![
+                1,
+                2,
+                3,
+            ])))
             .unwrap_or_else(|_| panic!());
             let seen: temper_core::List<i32> = temper_core::listed::map(
                 &k(),
@@ -124,9 +132,12 @@ pub(crate) fn init() -> temper_core::Result<()> {
                 }),
             );
             println!("map setting {}", show(seen.clone()));
-            R.set(temper_core::ListedTrait::to_list_builder(
-                &Arc::new(vec![1, 2, 3, 4]),
-            ))
+            R.set(temper_core::ListedTrait::to_list_builder(&Arc::new(vec![
+                1,
+                2,
+                3,
+                4,
+            ])))
             .unwrap_or_else(|_| panic!());
             let from_index = temper_core::listed::reduce_from_index(
                 &r(),
@@ -198,9 +209,10 @@ pub(crate) fn init() -> temper_core::Result<()> {
                 }),
             );
             println!("join growing words {joined_words}");
-            NEST.set(temper_core::ListedTrait::to_list_builder(
-                &Arc::new(vec![1, 2]),
-            ))
+            NEST.set(temper_core::ListedTrait::to_list_builder(&Arc::new(vec![
+                1,
+                2,
+            ])))
             .unwrap_or_else(|_| panic!());
             let outer: temper_core::List<Arc<String>> = temper_core::listed::map(
                 &nest(),
@@ -231,7 +243,7 @@ pub(crate) fn init() -> temper_core::Result<()> {
             *CURRENT.write().unwrap() = Some(generated(Arc::new(move || {
                 let case_index: Arc<RwLock<i32>> = Arc::new(RwLock::new(0));
                 let i: Arc<RwLock<i32>> = Arc::new(RwLock::new(0));
-                temper_core::SafeGenerator::from_fn({
+                Ok(temper_core::SafeGenerator::from_fn({
                     let i = i.clone();
                     let case_index = case_index.clone();
                     Arc::new(move |_generator: temper_core::SafeGenerator<Arc<String>>| loop {
@@ -275,7 +287,7 @@ pub(crate) fn init() -> temper_core::Result<()> {
                             }
                         }
                     })
-                })
+                }))
             })));
             let first_step = stepped(current());
             let last_step = stepped(current());
@@ -283,9 +295,11 @@ pub(crate) fn init() -> temper_core::Result<()> {
                 "generator reassigning {first_step} {last_step} {}",
                 stepped(current())
             );
-            T.set(temper_core::ListedTrait::to_list_builder(
-                &Arc::new(vec![3, 1, 2]),
-            ))
+            T.set(temper_core::ListedTrait::to_list_builder(&Arc::new(vec![
+                3,
+                1,
+                2,
+            ])))
             .unwrap_or_else(|_| panic!());
             temper_core::listed::sort(
                 &t(),
@@ -294,9 +308,11 @@ pub(crate) fn init() -> temper_core::Result<()> {
                     a.wrapping_sub(z)
                 }),
             );
-            U.set(temper_core::ListedTrait::to_list_builder(
-                &Arc::new(vec![3, 1, 2]),
-            ))
+            U.set(temper_core::ListedTrait::to_list_builder(&Arc::new(vec![
+                3,
+                1,
+                2,
+            ])))
             .unwrap_or_else(|_| panic!());
             temper_core::listed::sort(
                 &u(),
@@ -307,9 +323,11 @@ pub(crate) fn init() -> temper_core::Result<()> {
                 }),
             );
             println!("same length {} {}", show(t()), show(u()));
-            S.set(temper_core::ListedTrait::to_list_builder(
-                &Arc::new(vec![3, 1, 2]),
-            ))
+            S.set(temper_core::ListedTrait::to_list_builder(&Arc::new(vec![
+                3,
+                1,
+                2,
+            ])))
             .unwrap_or_else(|_| panic!());
             temper_core::listed::sort(
                 &s(),
@@ -459,16 +477,16 @@ pub(crate) fn total_values<
 }
 
 pub(crate) fn generated<T: Clone + Send + Sync + 'static>(
-    make: Arc<dyn Fn() -> temper_core::SafeGenerator<T> + Send + Sync>,
+    make: Arc<dyn Fn() -> Result<temper_core::SafeGenerator<T>, Infallible> + Send + Sync>,
 ) -> temper_core::SafeGenerator<T> {
-    make()
+    temper_core::into_ok(make())
 }
 
 pub(crate) fn fresh() -> temper_core::SafeGenerator<Arc<String>> {
     generated(Arc::new(move || {
         let case_index: Arc<RwLock<i32>> = Arc::new(RwLock::new(0));
         let i: Arc<RwLock<i32>> = Arc::new(RwLock::new(0));
-        temper_core::SafeGenerator::from_fn({
+        Ok(temper_core::SafeGenerator::from_fn({
             let i = i.clone();
             let case_index = case_index.clone();
             Arc::new(move |_generator: temper_core::SafeGenerator<Arc<String>>| loop {
@@ -499,7 +517,7 @@ pub(crate) fn fresh() -> temper_core::SafeGenerator<Arc<String>> {
                     }
                 }
             })
-        })
+        }))
     }))
 }
 

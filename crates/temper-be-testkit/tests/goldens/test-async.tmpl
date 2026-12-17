@@ -1,0 +1,138 @@
+tmpl 1 model 1 library `test-async` 0.0.0
+
+uses std 0.0.0-alpha.0.0 {
+  module testing {
+    class Test {
+      connected method assert(success: Boolean, message: Supplier<String, Never<Error>>): Void;
+      connected method fail(message: String): Never<Void>;
+    }
+  }
+}
+
+uses `temper-core` 0.0.0-alpha.0.0 {
+  connected fn async(generatorFactory: fn (): SafeGenerator<Empty>): Void;
+  interface SafeGenerator<YIELD> extends Generator<YIELD> {}
+  interface Generator<YIELD~2> {}
+  class Empty {}
+  class ValueResult<YIELD~3> extends GeneratorResult<YIELD~3> {
+    connected constructor constructor(value: YIELD~3): ValueResult<YIELD~3>;
+  }
+  interface GeneratorResult<YIELD~4> {}
+  connected fn doneResult<YIELD~5>(): DoneResult<YIELD~5>;
+  class DoneResult<YIELD~6> extends GeneratorResult<YIELD~6> {}
+  connected fn empty(): Empty;
+  connected fn safeAdaptGeneratorFn<YIELD~7>(step: fn (SafeGenerator<YIELD~7>): GeneratorResult<YIELD~7>): SafeGenerator<YIELD~7>;
+  connected fn awakeUpon<T>(promise: Promise<T>, generator: SafeGenerator<Empty>): Void;
+  class Promise<R> {}
+  connected fn getPromiseResultSync<T~2>(promise: Promise<T~2>): T~2 throws BrokenPromise;
+  class BrokenPromise extends CoreError {}
+  interface CoreError extends Error {}
+  interface Error {}
+  fun interface Supplier<T~3, E extends Error> {
+    method apply(): T~3 throws E;
+  }
+  class PromiseBuilder<R~2> {
+    connected constructor constructor~2(): PromiseBuilder<R~2>;
+    connected get promise(): Promise<R~2>;
+    connected method complete(completion: R~2): Void;
+  }
+  class Int32 {
+    connected method toString(radix?: Int32): String;
+  }
+  class List<T~4> extends Listed<T~4> {
+    connected method get(index: Int32): T~4;
+  }
+  interface Listed<T~5> {}
+}
+
+module `test-async` {
+  init {}
+
+  test "fails in an async block" ~test(test: Test): Void {
+    async((fn generator ~fn(): SafeGenerator<Empty> [test] {
+      test.assert(%Int32.eq(%Int32.add(1, 1), 3), (fn ~fn~2(): String {
+        return "failed in async";
+      }): Supplier<String, Never<Error>>);
+    }): fn (): SafeGenerator<Empty>);
+  }
+
+  test "passes in an async block" ~test~2(test~2: Test): Void {
+    async((fn generator ~fn~3(): SafeGenerator<Empty> [test~2] {
+      test~2.assert(%Int32.eq(%Int32.add(1, 1), 2), (fn ~fn~4(): String {
+        return "not shown";
+      }): Supplier<String, Never<Error>>);
+    }): fn (): SafeGenerator<Empty>);
+  }
+
+  test "fails in a later turn" ~test~3(test~3: Test): Void {
+    let pb: PromiseBuilder<Int32> = new constructor~2<Int32>();
+    async((fn generator ~fn~5(): SafeGenerator<Empty> [test~3, pb] {
+      let n: Int32 = (orelse((await(pb.promise())^): Int32, %Int32.neg(1))): Int32;
+      test~3.assert(%Int32.eq(n, 2), (fn ~fn~6(): String [n] {
+        return %String.cat("later turn got ", n.toString(omitted));
+      }): Supplier<String, Never<Error>>);
+    }): fn (): SafeGenerator<Empty>);
+    async((fn generator ~fn~7(): SafeGenerator<Empty> [pb] {
+      pb.complete(1);
+    }): fn (): SafeGenerator<Empty>);
+  }
+
+  test "passes after a later turn" ~test~4(test~4: Test): Void {
+    {
+      let actual: Int32 = %Int32.add(1, 1);
+      let expected: Int32 = 2;
+      test~4.assert(%Int32.eq(actual, expected), (fn ~fn~8(): String [actual, expected] {
+        return %String.cat(%String.cat(%String.cat(%String.cat("expected 1 + 1 == (", expected.toString(omitted)), ") not ("), actual.toString(omitted)), ")");
+      }): Supplier<String, Never<Error>>);
+    }
+  }
+
+  test "fails hard in an async block" ~test~5(test~5: Test): Void {
+    async((fn generator ~fn~9(): SafeGenerator<Empty> [test~5] {
+      test~5.fail("failed hard in async");
+    }): fn (): SafeGenerator<Empty>);
+  }
+
+  test "dies in an async block" ~test~6(test~6: Test): Void {
+    async((fn generator ~fn~10(): SafeGenerator<Empty> {
+      (panic()): Void;
+    }): fn (): SafeGenerator<Empty>);
+  }
+
+  test "passes after" ~test~7(test~7: Test): Void {
+    {
+      let actual~2: Int32 = %Int32.add(1, 1);
+      let expected~2: Int32 = 2;
+      test~7.assert(%Int32.eq(actual~2, expected~2), (fn ~fn~11(): String [actual~2, expected~2] {
+        return %String.cat(%String.cat(%String.cat(%String.cat("expected 1 + 1 == (", expected~2.toString(omitted)), ") not ("), actual~2.toString(omitted)), ")");
+      }): Supplier<String, Never<Error>>);
+    }
+  }
+
+  test "waits on nothing" ~test~8(test~8: Test): Void {
+    let never: PromiseBuilder<Int32> = new constructor~2<Int32>();
+    async((fn generator ~fn~12(): SafeGenerator<Empty> [test~8, never] {
+      let n~2: Int32 = (orelse((await(never.promise())^): Int32, %Int32.neg(1))): Int32;
+      test~8.assert(false, (fn ~fn~13(): String [n~2] {
+        return %String.cat("ran ", n~2.toString(omitted));
+      }): Supplier<String, Never<Error>>);
+    }): fn (): SafeGenerator<Empty>);
+  }
+
+  test "own failure wins" ~test~9(test~9: Test): Void {
+    test~9.assert(false, (fn ~fn~14(): String {
+      return "soft failure";
+    }): Supplier<String, Never<Error>>);
+    async((fn generator ~fn~15(): SafeGenerator<Empty> [test~9] {
+      test~9.fail("async failure");
+    }): fn (): SafeGenerator<Empty>);
+    let ls: List<Int32> = (list(1)): List<Int32>;
+    {
+      let actual~3: Int32 = ls.get(5);
+      let expected~3: Int32 = 1;
+      test~9.assert(%Int32.eq(actual~3, expected~3), (fn ~fn~16(): String [actual~3, expected~3] {
+        return %String.cat(%String.cat(%String.cat(%String.cat("expected ls[5] == (", expected~3.toString(omitted)), ") not ("), actual~3.toString(omitted)), ")");
+      }): Supplier<String, Never<Error>>);
+    }
+  }
+}

@@ -15,7 +15,7 @@ and macros. Each is `@connected` without a body: the compiler supplies
 it, so in core the declaration declares nothing, and core's own code
 still names the builtin. Each is here for its docs. Words the parser
 treats specially are quoted, as ``nym`true` ``. Operators and jumps
-(`return`, `break`, `continue`) aren't declared here: operators wait on
+(`return`, `break`, `continue`, `throw`) aren't declared here: operators wait on
 the operator design, and jumps are syntax, neither values nor macros.
 
 ## Values
@@ -153,8 +153,8 @@ block once, as an expression.
     @connected
     export let do;
 
-`orelse` recovers from failure: in `a orelse b`, if *a* fails to produce a result,
-it bubbles, then *b* runs and its result is used instead.
+`orelse` handles errors: in `a orelse b`, if *a* throws an error, *b* runs
+and its result is used instead. It handles no panic.
 
     @connected
     export let nym`orelse`;
@@ -193,14 +193,24 @@ is a test module rather than a production module.
     @connected
     export let assert;
 
-`bubble` immediately bubbles: fails to produce a result. Typically, this runs
-the right side of the closest containing `orelse`.
+`catch` handles an error: `x catch (e) { … }` binds what *x* throws to
+*e*, typed as what *x* may throw, and is the block's result instead;
+`do { … } catch (e) { … }` handles a block's errors. A `throw x`, a jump
+as `return` is, fails with *x*, an [snippet/type/Error] of a type that
+the function declares it [*throws*][snippet/builtin/throws], which the
+closest enclosing `orelse` or `catch` handles.
 
     @connected
-    export let bubble;
+    export let nym`catch`;
+
+`try x` is *x*: it marks a call that may throw, for readers.
+
+    @connected
+    export let nym`try`;
 
 `await p`, in an `async` block, pauses until the [snippet/type/Promise]
-*p* is complete, then is its value, or bubbles if it was broken.
+*p* is complete, then is its value, or throws a
+[snippet/type/BrokenPromise] if it was broken.
 
     @connected
     export let nym`await`;

@@ -43,7 +43,8 @@ flowchart LR
   start --> validate["validate (Profile::full)"]
   validate --> be["A backend's translate"]
   subgraph tmpl["Called by each backend, by its profile"]
-    errors["errors::settle"] --> coroutines["coroutines::lower"]
+    errors["errors::settle"] --> dead["drop_dead_handlers"]
+    dead --> coroutines["coroutines::lower"]
     coroutines --> cells["copy_captured_params"]
     cells --> switches["switches"]
     switches --> spill["spill"]
@@ -135,11 +136,12 @@ grammar file, as Kotlin's `tmpL.out-grammar`.
 binary form; one place to add a kind, which text, validator, and
 decoder all follow.
 
-**Cons:** passes don't edit in place easily. Each one clones the
-program into a [`Builder`](../../../crates/temper-tmpl/src/builder.rs)
-(`from_program`), replaces nodes, and renumbers so children still come
-first. That's a whole-program copy per pass that fires, cheap so far.
-And decoding panics on a malformed node, which only the validator's S1
+**Cons:** passes don't edit in place easily. A pass edits a copy in a
+[`Builder`](../../../crates/temper-tmpl/src/builder.rs)
+(`from_program`), replacing nodes, then renumbers so children still come
+first. A profile's shared lowerings share one copy (`Lowering`), made
+when the first of them fires and renumbered once after the last, so
+each backend copies the program once for them. And decoding panics on a malformed node, which only the validator's S1
 rule rules out.
 
 ### A text form that reads back exactly
@@ -246,7 +248,7 @@ would be checked at compile time.
 where it runs. When the error is only about a value's type, the `Error`
 keeps the value as written. [`errors::settle`](../../../crates/temper-tmpl/src/errors.rs)
 then decides per backend: a profile with `RUNS_TYPE_ERRORS` (JS, Lua,
-Python) runs the value; the others turn it into a plain failure and
+Python) runs the value; the others turn it into a plain error and
 drop what can't run after it.
 
 **Pros:** a library with one mistake still gets every backend's code,
@@ -412,9 +414,10 @@ already have errors).
 | Lowering | What it does | Why it's shared | Called by |
 |---|---|---|---|
 | [`errors::settle`](../../../crates/temper-tmpl/src/errors.rs) | Type-only errors run as written or fail there, by profile | One rule for "what runs after an error" | all seven |
+| [`drop_dead_handlers`](../../../crates/temper-tmpl/src/declared_errors.rs) | An `orelse` or `catch` whose body can't fail is its body alone, as `to_tmpl` writes one | No translator handles a dead handler | all seven |
 | [`coroutines::lower`](../../../crates/temper-tmpl/src/coroutines.rs) | Generator literals as state machines: a factory whose step function is a `Switch` on the state, folded so no unreachable states remain | Kotlin's `CoroutineStrategy`, done once | C++, Java, Rust |
 | [`copy_captured_params`](../../../crates/temper-tmpl/src/cells.rs) | A parameter a closure captures and reassigns becomes a local, so it can be a cell | Targets whose closures copy captures | C++, Java, Rust |
-| [`to_if_chains`](../../../crates/temper-tmpl/src/switches.rs) and [`to_if_chains_where`](../../../crates/temper-tmpl/src/switches.rs) | A `Switch` as `if`s, its scrutinee held once | Targets without `switch`, or Java's without `long` | C#, JS, Lua, Python; Java for `Int64` |
+| [`to_if_chains`](../../../crates/temper-tmpl/src/switches.rs) and [`to_if_chains_where`](../../../crates/temper-tmpl/src/switches.rs) | A `Switch` as `if`s, its scrutinee held once | Targets without `switch`, or Java's without `long` | JS, Lua, Python; Java for `Int64` |
 | [`spill`](../../../crates/temper-tmpl/src/spill.rs) and [`spill_with`](../../../crates/temper-tmpl/src/spill.rs) | Operands that run before an `orelse` or a block's value are held first, so order survives hoisting; choices and loop conditions that need statements become statements | Step 1 of the planned `hoist` pass | C#, C++, Lua |
 | [`naming::assign`](../../../crates/temper-tmpl/src/naming.rs) | Pretty, collision-free names | One resolver | all seven |
 
@@ -485,8 +488,8 @@ and the files for classes (`to_tmpl_classes.rs`), function values
 | View | Goldens' text without ids: shadowing, same names in other scopes, members and locals, compiler-made and quoted names, core references, determinism | [`view.rs`](../../../crates/temper-tmpl/tests/view.rs) |
 | Round trip | A property test: random valid programs validate, write, read back equal, and write the same again (seed and rounds by environment) | [`round_trip.rs`](../../../crates/temper-tmpl/tests/round_trip.rs) |
 | Model | The tables, spans, and the validator on programs text can't express | [`model.rs`](../../../crates/temper-tmpl/tests/model.rs) |
-| Core fixture | `core.tmpl` matches core's `lib/core/`: names, kinds, parameters, results, bubbling, connected marks | [`core_fixture.rs`](../../../crates/temper-tmpl/tests/core_fixture.rs) |
-| Lowerings | Coroutines' state machines, switches, spill, each result validated | [`coroutines.rs`](../../../crates/temper-tmpl/tests/coroutines.rs), [`switches.rs`](../../../crates/temper-tmpl/tests/switches.rs), [`spill.rs`](../../../crates/temper-tmpl/tests/spill.rs) |
+| Core fixture | `core.tmpl` matches core's `lib/core/`: names, kinds, parameters, results, errors, connected marks | [`core_fixture.rs`](../../../crates/temper-tmpl/tests/core_fixture.rs) |
+| Lowerings | Coroutines' state machines, switches, spill, dead handlers, each result validated | [`coroutines.rs`](../../../crates/temper-tmpl/tests/coroutines.rs), [`switches.rs`](../../../crates/temper-tmpl/tests/switches.rs), [`spill.rs`](../../../crates/temper-tmpl/tests/spill.rs), [`dead_handlers.rs`](../../../crates/temper-tmpl/tests/dead_handlers.rs) |
 | Naming, qnames, host | Kotlin's cases, sharing, prefixes, escapes, suffixes only on clashes; Kotlin's qname examples; Kotlin's connected choice | [`naming.rs`](../../../crates/temper-tmpl/tests/naming.rs), [`qname.rs`](../../../crates/temper-tmpl/tests/qname.rs), [`host.rs`](../../../crates/temper-tmpl/tests/host.rs) |
 | Analyses | Which operands' order shows, and temporaries' names | [`analysis.rs`](../../../crates/temper-tmpl/tests/analysis.rs) |
 | `to_tmpl` goldens | Covered functional tests translate, validate, round-trip with spans, and match goldens in `tests/to_tmpl/` (viewed without ids); the state-machine goldens too | [`subset_a_goldens`](../../../crates/temper-frontend/tests/to_tmpl.rs) |

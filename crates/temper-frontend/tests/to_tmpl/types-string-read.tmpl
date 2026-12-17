@@ -1,6 +1,11 @@
 tmpl 1 model 1 library read 0.0.0
 
 uses `temper-core` 0.0.0-alpha.0.0 {
+  class InvalidCodePoint extends CoreError {}
+  interface CoreError extends Error {}
+  interface Error {
+    connected get message(): String;
+  }
   interface Listed<T> {}
   class StringIndex extends StringIndexOption {}
   interface StringIndexOption {
@@ -15,9 +20,10 @@ uses `temper-core` 0.0.0-alpha.0.0 {
     connected method hasIndex(index: StringIndex): Boolean;
     connected method get(index: StringIndex): Int32;
     connected method next(index: StringIndex): StringIndex;
-    connected static fromCodePoint(codePoint: Int32): String throws Bubble;
-    connected static fromCodePoints(codePoints: Listed<Int32>): String throws Bubble;
-    connected method toInt32(radix?: Int32): Int32 throws Bubble;
+    connected static fromCodePoint(codePoint: Int32): String throws InvalidCodePoint;
+    connected static fromCodePoints(codePoints: Listed<Int32>): String throws InvalidCodePoint;
+    connected method toInt32(radix?: Int32): Int32 throws ParseError;
+    connected method toInt64(radix?: Int32): Int64 throws ParseError;
     connected method step(index: StringIndex, by: Int32): StringIndex;
     connected method prev(index: StringIndex): StringIndex;
     connected method slice(begin: StringIndex, end: StringIndex): String;
@@ -33,6 +39,13 @@ uses `temper-core` 0.0.0-alpha.0.0 {
     connected method toString~2(): String;
   }
   class List<T~2> extends Listed<T~2> {}
+  class ParseError extends CoreError {}
+  class Float64 {
+    connected method toInt32~2(): Int32 throws ParseError;
+  }
+  class Int64 {
+    connected method toString~3(radix?: Int32): String;
+  }
   connected fn getConsole(name?: String): Console;
 }
 
@@ -64,9 +77,9 @@ module read {
     }
   }
 
-  fn compareEnds(message: String): Void {
+  fn compareEnds(message~2: String): Void {
     let start~2: StringIndex = begin;
-    let end~3: StringIndex = message.end();
+    let end~3: StringIndex = message~2.end();
     ~console.log(%String.cat("start < end? ", %Int32.lt(((upcast(start~2)): StringIndexOption).compareTo((upcast(end~3)): StringIndexOption), 0).toString~2()));
     ~console.log(%String.cat("start > end? ", %Int32.gt(((upcast(start~2)): StringIndexOption).compareTo((upcast(end~3)): StringIndexOption), 0).toString~2()));
     ~console.log(%String.cat("start == start? ", ((upcast(start~2)): StringIndexOption).eq((upcast(start~2)): StringIndexOption).toString~2()));
@@ -74,12 +87,12 @@ module read {
     ~console.log(%String.cat("end <= end? ", %Int32.le(((upcast(end~3)): StringIndexOption).compareTo((upcast(end~3)): StringIndexOption), 0).toString~2()));
   }
 
-  fn fromCodeNoInline(code: Int32): String throws Bubble {
+  fn fromCodeNoInline(code: Int32): String throws InvalidCodePoint {
     ~console.log(%String.cat("From 0x", code.toString(16)));
     return fromCodePoint(code)^;
   }
 
-  fn fromCodesNoInline(codes: Listed<Int32>): String throws Bubble {
+  fn fromCodesNoInline(codes: Listed<Int32>): String throws InvalidCodePoint {
     ~console.log("From codes");
     return fromCodePoints(codes)^;
   }
@@ -146,6 +159,11 @@ module read {
     ~console.log((orelse(fromCodeNoInline(55296)^, "no to surrogate")): String);
     ~console.log(fromCodesNoInline((upcast((list(128059, 8205, 10052, 65039)): List<Int32>)): Listed<Int32>)^);
     ~console.log((orelse(fromCodesNoInline((upcast((list(55296, 56320)): List<Int32>)): Listed<Int32>)^, "no to surrogates")): String);
+    ~console.log((catch(fromCodesNoInline((upcast((list(65, %Int32.neg(1), 56320)): List<Int32>)): Listed<Int32>)^, e: InvalidCodePoint, ((upcast(e)): Error).message())): String);
+    ~console.log((catch(fromCodePoint(57343)^, e~2: InvalidCodePoint, ((upcast(e~2)): Error).message())): String);
+    ~console.log((catch("x".toInt32(omitted)^.toString(omitted), e~3: ParseError, ((upcast(e~3)): Error).message())): String);
+    ~console.log((catch((1.0e300).toInt32~2()^.toString(omitted), e~4: ParseError, ((upcast(e~4)): Error).message())): String);
+    ~console.log(((orelse("12".toInt64(omitted)^, %Int64.neg(1i64))): Int64).toString~3(omitted));
     checkParse("-1", (null): Int32?);
     checkParse("2", (null): Int32?);
     checkParse(" 2 ", (null): Int32?);
@@ -157,6 +175,10 @@ module read {
     checkParse("20", (asNullable(7)): Int32?);
     checkParse("20", (asNullable(17)): Int32?);
     checkParse("20", (asNullable(37)): Int32?);
+    checkParse("10", (asNullable(0)): Int32?);
+    checkParse("0", (asNullable(1)): Int32?);
+    ~console.log((catch("10".toInt64(0)^.toString~3(omitted), e~5: ParseError, ((upcast(e~5)): Error).message())): String);
+    ~console.log(((orelse("10".toInt64(%Int32.neg(2))^, %Int64.neg(1i64))): Int64).toString~3(omitted));
     {
       let s~2: String = "foo-bar";
       let after1~2: StringIndex = s~2.next(begin);

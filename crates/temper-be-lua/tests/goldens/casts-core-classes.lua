@@ -3,6 +3,7 @@ local BitVector = require("std/collections").BitVector
 local Queue = require("std/collections").Queue
 
 ---@class core-classes.Thing
+---@field name string
 
 ---@class core-classes.Thing.type: temper.Type
 ---@operator call: core-classes.Thing
@@ -12,21 +13,19 @@ local Thing = temper.type("core-classes.Thing")
 function Thing.constructor(this)
 end
 
+---@param this core-classes.Thing
+---@return string
+function Thing.get.name(this)
+  return "thing"
+end
+
 ---@param x any
 ---@return string
 local function describe(x)
   if temper.instance_of(x, Thing) then
-    return "thing"
+    return (x --[[@as core-classes.Thing]]).name
   end
-  ---@type string
-  local t
-  if not temper.pcall(function()
-    temper.cast_to(x, Thing)
-    t = "thing, as"
-  end) then
-    t = "other"
-  end
-  return t
+  return "other"
 end
 
 ---@param x any

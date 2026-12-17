@@ -1,3 +1,4 @@
+using TemperLang.Core;
 using TemperLang.Std.Json;
 
 namespace JsonAdapters;
@@ -39,13 +40,56 @@ internal class Rect : IShape
         p.EndObject();
     }
 
+    /// <exception cref="JsonException">Where it fails with JsonException.</exception>
     public static Rect DecodeFromJson(IJsonSyntaxTree t, IInterchangeContext ic)
     {
-        JsonObject obj = (JsonObject)t;
-        IJsonNumeric widthJson = (IJsonNumeric)obj.PropertyValueOrBubble("width");
-        int width = widthJson.AsInt32();
-        IJsonNumeric heightJson = (IJsonNumeric)obj.PropertyValueOrBubble("height");
-        int height = heightJson.AsInt32();
+        JsonObject obj;
+        if (t is JsonObject)
+        {
+            obj = (JsonObject)t;
+        }
+        else
+        {
+            throw new JsonShapeException("expected Rect JSON object");
+        }
+        IJsonSyntaxTree widthTree = obj.PropertyValueOrThrow("width");
+        IJsonNumeric widthJson;
+        if (widthTree is IJsonNumeric)
+        {
+            widthJson = (IJsonNumeric)widthTree;
+        }
+        else
+        {
+            throw new JsonShapeException("expected Int for width");
+        }
+        int width;
+        try
+        {
+            width = widthJson.AsInt32();
+        }
+        catch (ParseException failure)
+        {
+            throw new JsonShapeException("expected Int for width", failure);
+        }
+        IJsonSyntaxTree heightTree = obj.PropertyValueOrThrow("height");
+        IJsonNumeric heightJson;
+        if (heightTree is IJsonNumeric)
+        {
+            heightJson = (IJsonNumeric)heightTree;
+        }
+        else
+        {
+            throw new JsonShapeException("expected Int for height");
+        }
+        int height;
+        try
+        {
+            height = heightJson.AsInt32();
+        }
+        catch (ParseException failure2)
+        {
+            throw new JsonShapeException("expected Int for height", failure2);
+        }
         return new Rect(width, height);
     }
 

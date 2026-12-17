@@ -299,6 +299,9 @@ jobs:
         run: cargo test --locked -p tempest
         env:
           TEMPER_REQUIRE_CHECKERS: "1"
+          # g++ 13 has `std::stacktrace`, so C++ traces must name files
+          # and lines (`cpp_stack_traces`).
+          TEMPER_REQUIRE_STD_STACKTRACE: "1"
       - if: ${{ !cancelled() }}
         uses: ./.github/actions/ccache
         with:
@@ -392,12 +395,14 @@ jobs:
           lua5.1 -e "require('socket.http')"
           LUA=lua5.1 cargo test --locked -p temper-be-lua --test functional runs
       # With the Rust runtime's own unit tests and clippy, which the
-      # workspace (excluding crates/temper-be-rust/runtime/) leaves out.
+      # workspace (excluding crates/temper-be-rust/runtime/) leaves out,
+      # so the lint job's clippy doesn't see them: their warnings are
+      # errors here, as in nightly.yml's platforms jobs.
       - name: Rust
         if: ${{ !cancelled() && contains(matrix.backends, 'rust') }}
         run: |
           cargo test --locked -p temper-be-rust
-          cargo test --locked --manifest-path crates/temper-be-rust/runtime/temper-core/Cargo.toml --target-dir target/rust-runtime
+          RUSTFLAGS="-D warnings" cargo test --locked --features test-work --manifest-path crates/temper-be-rust/runtime/temper-core/Cargo.toml --target-dir target/rust-runtime
           cargo clippy --locked --manifest-path crates/temper-be-rust/runtime/temper-core/Cargo.toml --target-dir target/rust-runtime --all-targets -- -D warnings
       # Each ecosystem's own comparator sorts temper_tmpl::version's
       # spellings (crates/temper-tmpl/tests/version_order.rs), required

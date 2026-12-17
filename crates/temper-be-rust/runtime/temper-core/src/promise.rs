@@ -1,4 +1,4 @@
-use super::{Error, Result};
+use super::BrokenPromise;
 use crate::SafeGenerator;
 use std::{
     collections::VecDeque,
@@ -45,6 +45,141 @@ pub fn in_turn() -> bool {
     IN_TURN.with(|t| t.get())
 }
 
+/// Where a test keeps the first panic that escaped a step of the async
+/// work it started ([`TestWork`]).
+#[cfg(feature = "test-work")]
+type Kept = Arc<Mutex<Option<crate::Caught>>>;
+
+#[cfg(feature = "test-work")]
+thread_local! {
+    /// The test whose work this thread is running: its body, or a step
+    /// of a block it started, which blocks started here belong to too.
+    static KEEPER: std::cell::RefCell<Option<Kept>> = const { std::cell::RefCell::new(None) };
+}
+
+/// The test that what's running now belongs to, if any.
+#[cfg(feature = "test-work")]
+fn keeper() -> Option<Kept> {
+    KEEPER.with(|k| k.borrow().clone())
+}
+
+/// Runs `step` as a turn ([`turn`]) of a block that `kept`'s test
+/// started, keeping its panic there, or of no test's, letting it pass.
+#[cfg(feature = "test-work")]
+fn step_of(kept: &Option<Kept>, step: impl FnOnce()) {
+    let Some(kept) = kept else {
+        return turn(step);
+    };
+    let outer = KEEPER.with(|k| k.replace(Some(kept.clone())));
+    let result = crate::catch_quietly(|| turn(step));
+    KEEPER.with(|k| *k.borrow_mut() = outer);
+    if let Err(caught) = result {
+        let mut kept = kept.lock().unwrap_or_else(|e| e.into_inner());
+        kept.get_or_insert(caught);
+    }
+}
+
+/// Without tests' work to keep ([`TestWork`], only with the
+/// `test-work` feature, which generated tests turn on), no test owns a
+/// step, so a panic there passes.
+#[cfg(not(feature = "test-work"))]
+type Kept = ();
+
+#[cfg(not(feature = "test-work"))]
+fn keeper() -> Option<Kept> {
+    None
+}
+
+#[cfg(not(feature = "test-work"))]
+fn step_of(_: &Option<Kept>, step: impl FnOnce()) {
+    turn(step)
+}
+
+/// The async work of a test, from its start ([`TestWork::begin`]), which
+/// generated tests call before a test's body, to
+/// [`finish`](TestWork::finish), after it. Tests run on several threads
+/// at once, any of which may run another's steps, so each block belongs
+/// to the test that started it, as do the blocks it starts. A body that
+/// fails skips `finish`, but its work still runs when this is dropped,
+/// what fails there written to stderr, as the failure fails the test
+/// (not while a panic unwinds, as a panic then would abort).
+#[cfg(feature = "test-work")]
+pub struct TestWork {
+    kept: Kept,
+    outer: Option<Kept>,
+    runner: Option<AsyncRunner>,
+}
+
+#[cfg(feature = "test-work")]
+impl TestWork {
+    /// Starts the work of the test running on this thread, queued on
+    /// `runner`.
+    pub fn begin(runner: &AsyncRunner) -> TestWork {
+        let kept = Kept::default();
+        let outer = KEEPER.with(|k| k.replace(Some(kept.clone())));
+        TestWork {
+            kept,
+            outer,
+            runner: Some(runner.clone()),
+        }
+    }
+
+    /// Runs the async work queued on the runner, the test's and any
+    /// other, until none is left, then panics with the first panic that
+    /// escaped a step of the test's, so the test fails with it, saying
+    /// where the step panicked. Blocks still awaiting a promise that
+    /// nothing resolves stay waiting.
+    pub fn finish(mut self) {
+        let caught = self.run();
+        drop(self);
+        let Some(crate::Caught { payload, at }) = caught else {
+            return;
+        };
+        // Panicking anew here, so the hook reports it in this test.
+        let message = match message_of(payload) {
+            Ok(message) => message,
+            Err(payload) => std::panic::resume_unwind(payload),
+        };
+        match at {
+            Some(at) => panic!("{message}\n  at {at}"),
+            None => panic!("{message}"),
+        }
+    }
+
+    /// Runs the queued work, once, giving the first panic that escaped
+    /// a step of the test's.
+    fn run(&mut self) -> Option<crate::Caught> {
+        self.runner.take()?.run_all_blocking();
+        self.kept.lock().unwrap_or_else(|e| e.into_inner()).take()
+    }
+}
+
+/// A panic's message, if it has one.
+#[cfg(feature = "test-work")]
+fn message_of(
+    payload: Box<dyn std::any::Any + Send>,
+) -> std::result::Result<String, Box<dyn std::any::Any + Send>> {
+    match payload.downcast::<String>() {
+        Ok(message) => Ok(*message),
+        Err(payload) => payload.downcast::<&'static str>().map(|m| m.to_string()),
+    }
+}
+
+#[cfg(feature = "test-work")]
+impl Drop for TestWork {
+    fn drop(&mut self) {
+        if !std::thread::panicking() {
+            if let Some(crate::Caught { payload, at }) = self.run() {
+                let message = message_of(payload).unwrap_or_else(|_| "a panic".into());
+                let at = at.map(|at| format!("\n  at {at}")).unwrap_or_default();
+                eprintln!("The test's async work also failed: {message}{at}");
+            }
+        }
+        let outer = self.outer.take();
+        KEEPER.with(|k| *k.borrow_mut() = outer);
+    }
+}
+
 /// Runs `step` as a turn, marked so for [`in_turn`].
 fn turn(step: impl FnOnce()) {
     struct Unmark(bool);
@@ -70,9 +205,10 @@ impl AsyncRunner {
         T: Clone + Send + Sync + 'static,
     {
         let gen = gen();
+        let kept = keeper();
         // TODO Any way to avoid the extra Arc wrapping?
         let gen_ignoring_result = Arc::new(move || {
-            turn(|| {
+            step_of(&kept, || {
                 let _ = gen.next_safe();
             })
         });
@@ -97,10 +233,14 @@ impl AsyncRunner {
         U: Clone + Send + Sync + 'static,
     {
         let runner = self.clone();
+        let kept = keeper();
         promise.on_ready(Arc::new(move || {
             let generator = generator.clone();
+            // `Kept` is `()` without the `test-work` feature.
+            #[allow(clippy::clone_on_copy)]
+            let kept = kept.clone();
             runner.0.run_async(Arc::new(move || {
-                turn(|| {
+                step_of(&kept, || {
                     let _ = generator.next_safe();
                 })
             }));
@@ -218,10 +358,11 @@ impl<T> Promise<T>
 where
     T: Clone,
 {
-    /// The result, waiting for it if need be. Waiting inside an async turn
-    /// for a promise not yet resolved panics rather than deadlocking, since
-    /// what would resolve it may need the turn.
-    pub fn get(&self) -> Result<T> {
+    /// The result, waiting for it if need be: its value, or for a broken
+    /// promise, a new `BrokenPromise`, caused by the one that broke it. Waiting inside an async turn for a
+    /// promise not yet resolved panics rather than deadlocking, since what
+    /// would resolve it may need the turn.
+    pub fn get(&self) -> Result<T, BrokenPromise> {
         let (lock, cvar) = &*self.state;
         let mut state = lock.lock().unwrap();
         if state.result.is_none() && in_turn() {
@@ -234,7 +375,7 @@ where
         while state.result.is_none() {
             state = cvar.wait(state).unwrap();
         }
-        state.result.clone().unwrap()
+        outcome(state.result.as_ref().unwrap())
     }
 
     /// Runs `next` once this promise is resolved: now if it already is,
@@ -259,12 +400,12 @@ impl<T> Future for Promise<T>
 where
     T: Clone,
 {
-    type Output = Result<T>;
+    type Output = Result<T, BrokenPromise>;
 
-    fn poll(self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<Result<T>> {
+    fn poll(self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<Self::Output> {
         let mut state = self.state.0.lock().unwrap();
         if let Some(result) = &state.result {
-            return Poll::Ready(result.clone());
+            return Poll::Ready(outcome(result));
         }
         // One waker per task: a later poll's replaces its earlier one's.
         let waker = cx.waker();
@@ -312,7 +453,7 @@ where
     }
 
     pub fn break_promise(&self) {
-        self.resolve(Err(Error::new()));
+        self.resolve(Err(BrokenPromise::new()));
     }
 
     pub fn complete(&self, value: T) {
@@ -324,7 +465,7 @@ where
     }
 
     /// The first resolution sticks. Later ones change nothing and wake no one.
-    fn resolve(&self, result: Result<T>) {
+    fn resolve(&self, result: Result<T, BrokenPromise>) {
         let (lock, cvar) = &*self.promise.state;
         let (waiters, wakers) = {
             let mut state = lock.lock().unwrap();
@@ -348,8 +489,18 @@ where
     }
 }
 
+/// What a resolved promise gives: its value, or for a broken one, a new
+/// `BrokenPromise` for each wait, caused by the one that broke it.
+fn outcome<T: Clone>(result: &Result<T, BrokenPromise>) -> Result<T, BrokenPromise> {
+    match result {
+        Ok(value) => Ok(value.clone()),
+        Err(broken) => Err(crate::with_cause(BrokenPromise::new(), broken.clone())),
+    }
+}
+
 struct PromiseState<T> {
-    result: Option<Result<T>>,
+    /// Once resolved, its value, or the `BrokenPromise` that broke it.
+    result: Option<Result<T, BrokenPromise>>,
     waiters: Vec<Task>,
     /// The tasks of Rust code that `.await`s it ([`Future`]).
     wakers: Vec<Waker>,
@@ -362,6 +513,8 @@ pub type Task = std::sync::Arc<dyn Fn() + Send + Sync>;
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[cfg(feature = "test-work")]
+    use std::panic::AssertUnwindSafe;
 
     fn log_task(log: &Arc<Mutex<Vec<String>>>, line: &str) -> Task {
         let log = log.clone();
@@ -393,6 +546,22 @@ mod tests {
         pb.break_promise();
         assert_eq!(lines(&log), ["first", "second"]);
         assert!(pb.promise().get().is_err());
+    }
+
+    #[test]
+    fn each_wait_on_a_broken_promise_gets_its_own_error_with_the_same_cause() {
+        use crate::{AnyValueTrait, Failure};
+        let pb = PromiseBuilder::<i32>::new();
+        pb.break_promise();
+        let (Err(a), Err(b)) = (pb.promise().get(), pb.promise().get()) else {
+            panic!("not broken");
+        };
+        assert_ne!(a.ptr_id(), b.ptr_id());
+        let (Some(ca), Some(cb)) = (Failure::cause(&a), Failure::cause(&b)) else {
+            panic!("no cause");
+        };
+        assert_eq!(ca.ptr_id(), cb.ptr_id());
+        assert_eq!(*ca.message(), "broken promise");
     }
 
     #[test]
@@ -446,6 +615,42 @@ mod tests {
     }
 
     fn assert_send_static<F: Future + Send + 'static>(_: &F) {}
+
+    /// A test whose body fails, so never calls `finish`, still runs
+    /// its async work when its `TestWork` drops, a panic there reported
+    /// but not raised, as the failure already fails the test.
+    #[cfg(feature = "test-work")]
+    #[test]
+    fn dropped_work_still_runs() {
+        let runner = SingleThreadAsyncRunner::new();
+        let work = TestWork::begin(&runner);
+        let ran = Arc::new(Mutex::new(false));
+        let (kept, seen) = (keeper(), ran.clone());
+        runner.0.run_async(Arc::new(move || {
+            step_of(&kept, || {
+                *seen.lock().unwrap() = true;
+                panic!("later");
+            })
+        }));
+        drop(work);
+        assert!(*ran.lock().unwrap());
+    }
+
+    /// A test's async step that panics fails the test, saying where the
+    /// step panicked, not where `finish` panics again.
+    #[cfg(feature = "test-work")]
+    #[test]
+    fn finish_says_where_a_step_panicked() {
+        let runner = SingleThreadAsyncRunner::new();
+        let work = TestWork::begin(&runner);
+        step_of(&keeper(), || panic!("boom"));
+        let line = line!() - 1;
+        let payload = std::panic::catch_unwind(AssertUnwindSafe(|| work.finish()));
+        let message = *payload.unwrap_err().downcast::<String>().unwrap();
+        let at = format!("promise.rs:{line}:");
+        assert!(message.starts_with("boom\n  at "), "{message}");
+        assert!(message.contains(&at), "{message}");
+    }
 
     #[test]
     fn awake_upon_queues_the_step_after_the_resolving_call() {

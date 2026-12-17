@@ -226,19 +226,19 @@ impl Effects {
     /// What `n` itself may do, apart from its kids ([`Self::node_in`]).
     fn own(&self, p: &Program, n: NodeId, names: &NameMap, ctor: bool) -> Effect {
         let this = |object: NodeId| ctor && matches!(p.nodes.get(object), Node::This {});
-        let bubbles = |b: bool| Effect {
-            bubbles: b,
+        let fails = |b: bool| Effect {
+            fails: b,
             ..Effect::default()
         };
         match p.nodes.get(n) {
             // A function value may do anything, its captures' writes
             // among them.
-            Node::CallValue { may_bubble, .. } => Effect {
+            Node::CallValue { may_fail, .. } => Effect {
                 reads: true,
                 writes: true,
                 ..Effect::default()
             }
-            .and(bubbles(may_bubble)),
+            .and(fails(may_fail)),
             Node::Local { local } if self.cells.contains(&local) => Effect {
                 reads: true,
                 ..Effect::default()
@@ -262,24 +262,31 @@ impl Effects {
             },
             Node::CallFunction {
                 callee: d,
-                may_bubble,
+                may_fail,
                 ..
             }
             | Node::CallMethod {
                 method: d,
-                may_bubble,
+                may_fail,
                 ..
             }
             | Node::New {
-                ctor: d,
-                may_bubble,
-                ..
-            } => self.called(p, d, names).and(bubbles(may_bubble)),
-            Node::Op { may_bubble, .. } | Node::As { may_bubble, .. } => bubbles(may_bubble),
-            Node::Error { .. } | Node::Bubble { .. } => bubbles(true),
+                ctor: d, may_fail, ..
+            } => self.called(p, d, names).and(fails(may_fail)),
+            // An integer division panics for a zero divisor, and a
+            // cast where it fails, as `panic()` does.
+            Node::Op { op, .. } => Effect {
+                writes: !op.pure(),
+                ..Effect::default()
+            },
+            Node::As { .. } => Effect {
+                writes: true,
+                ..Effect::default()
+            },
+            Node::Throw { .. } => fails(true),
             // Stopping the program shows before or after anything
-            // else that shows.
-            Node::Panic {} => Effect {
+            // else that shows, as code with an error does.
+            Node::Panic { .. } | Node::Error { .. } => Effect {
                 writes: true,
                 ..Effect::default()
             },
@@ -332,6 +339,7 @@ fn needs_temporaries(p: &Program, effects: &Subtrees<Effect>, n: NodeId) -> bool
         | Node::IfValue { .. }
         | Node::Coalesce { .. }
         | Node::OrElse { .. }
+        | Node::Catch { .. }
         | Node::BlockValue { .. }
         | Node::FunctionLiteral { .. } => return false,
         Node::EqNullable { left, right, .. } => {

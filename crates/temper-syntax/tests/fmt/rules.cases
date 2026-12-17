@@ -85,6 +85,29 @@ while (a) { f() }
 when (x) { 1 -> f(); else -> g() }
 catch (e)
 
+=== `try` and `catch` space as prefix and infix words: `try (`, `} catch (e) {`
+let a = try(f()+g());
+let b = f() catch(e){ 0 };
+let c = x+try f();
+let d = -try f();
+let e = do{ try f() }catch (e) {1};
+let g = try  do { f() };
+let h = await try p;
+let i = !try f();
+let j = try if (c) { a() } else { b() };
+let k = f() orelse try g();
+--- formatted
+let a = try (f() + g());
+let b = f() catch (e) { 0 };
+let c = x + try f();
+let d = -try f();
+let e = do { try f() } catch (e) { 1 };
+let g = try do { f() };
+let h = await try p;
+let i = !try f();
+let j = try if (c) { a() } else { b() };
+let k = f() orelse try g();
+
 === no space around `..` and `::`, after `...`, or before a postfix operator
 let r = x  ..  y;
 let t = A :: B;

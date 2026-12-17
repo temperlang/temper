@@ -303,7 +303,7 @@ pub(crate) fn named_but(
                 }
                 return;
             }
-            Node::Let { local, .. } => local,
+            Node::Let { local, .. } | Node::Catch { local, .. } => local,
             _ => return,
         };
         let mut types = Vec::new();
@@ -483,13 +483,20 @@ pub(crate) fn nominals(p: &Program, ty: crate::ids::TypeId, out: &mut Vec<DeclId
         crate::types::TypeData::TypeParam { .. } => {}
         crate::types::TypeData::Function { .. } => {
             if let Some(sig) = p.types.signature(ty) {
-                for &t in sig.params.iter().chain([&sig.result]) {
+                for &t in sig.params.iter().chain([&sig.returns]) {
                     nominals(p, t, out);
                 }
             }
         }
         crate::types::TypeData::Nullable(t) | crate::types::TypeData::Never(t) => {
             nominals(p, t, out)
+        }
+        crate::types::TypeData::Result { pass, fail } => {
+            nominals(p, pass, out);
+            nominals(p, fail, out);
+        }
+        crate::types::TypeData::Join(roots) => {
+            out.extend((p.types.list(roots).iter()).filter_map(|&r| nominal_decl(p, r)))
         }
         crate::types::TypeData::Scalar(_) => {}
     }
@@ -658,19 +665,15 @@ fn discard_into(p: &Program, id: NodeId, pure: &mut PureCore, out: &mut Vec<Node
         | Node::This {}
         | Node::FunctionRef { .. }
         | Node::FunctionLiteral { .. } => return,
-        Node::Op {
-            op,
-            may_bubble: false,
-            args,
-        } if op.info().is_some_and(|info| info.pure) => p.nodes.list(args),
+        Node::Op { op, args } if op.info().is_some_and(|info| info.pure) => p.nodes.list(args),
         Node::CallMethod {
             method: d,
-            may_bubble: false,
+            may_fail: false,
             ..
         }
         | Node::CallFunction {
             callee: d,
-            may_bubble: false,
+            may_fail: false,
             ..
         } if is_external(p, d) && pure.contains(p, d) => p.nodes.kids(id),
         Node::GetField { .. }
@@ -764,8 +767,8 @@ pub struct Effect {
     /// Reads a module `var` that a function writes, itself or through a
     /// call.
     pub reads: bool,
-    /// May bubble.
-    pub bubbles: bool,
+    /// May fail.
+    pub fails: bool,
 }
 
 impl Effect {
@@ -774,21 +777,21 @@ impl Effect {
         Effect {
             writes: self.writes || other.writes,
             reads: self.reads || other.reads,
-            bubbles: self.bubbles || other.bubbles,
+            fails: self.fails || other.fails,
         }
     }
 
     /// Whether two operands' order shows: one writes, and the other writes
-    /// too, reads what may be written, or bubbles, which would skip the
+    /// too, reads what may be written, or fails, which would skip the
     /// write or not.
     pub fn conflicts(self, other: Effect) -> bool {
-        (self.writes && (other.writes || other.reads || other.bubbles))
-            || (other.writes && (self.reads || self.bubbles))
+        (self.writes && (other.writes || other.reads || other.fails))
+            || (other.writes && (self.reads || self.fails))
     }
 
     /// Whether it does anything at all that order could show.
     pub fn any(self) -> bool {
-        self.writes || self.reads || self.bubbles
+        self.writes || self.reads || self.fails
     }
 }
 
@@ -852,12 +855,12 @@ impl Effects {
                 },
                 Node::CallFunction {
                     callee: d,
-                    may_bubble,
+                    may_fail,
                     ..
                 }
                 | Node::CallMethod {
                     method: d,
-                    may_bubble,
+                    may_fail,
                     ..
                 } => {
                     let called = if is_external(p, d) {
@@ -869,16 +872,16 @@ impl Effects {
                         self.functions.get(&d).copied().unwrap_or_default()
                     };
                     called.and(Effect {
-                        bubbles: may_bubble,
+                        fails: may_fail,
                         ..Effect::default()
                     })
                 }
-                Node::Op { may_bubble, .. } => Effect {
-                    bubbles: may_bubble,
+                Node::Op { op, .. } => Effect {
+                    writes: !op.pure(),
                     ..Effect::default()
                 },
                 Node::Error { .. } => Effect {
-                    bubbles: true,
+                    fails: true,
                     ..Effect::default()
                 },
                 _ => Effect::default(),
@@ -907,6 +910,14 @@ pub fn is_subtype(p: &Program, sub: TypeId, sup: TypeId) -> bool {
         (TypeData::Nullable(a), TypeData::Nullable(b)) => return is_subtype(p, a, b),
         (TypeData::Nullable(_), _) => return false,
         (_, TypeData::Nullable(b)) => return is_subtype(p, sub, b),
+        // A join of errors is what each of its roots is, and what's under
+        // one of them is one of it.
+        (TypeData::Join(roots), _) => {
+            return (p.types.list(roots).iter()).all(|&r| is_subtype(p, r, sup));
+        }
+        (_, TypeData::Join(roots)) => {
+            return (p.types.list(roots).iter()).any(|&r| is_subtype(p, sub, r));
+        }
         _ => {}
     }
     match p.types.get(sub) {
@@ -1102,15 +1113,18 @@ pub fn host_mentions(p: &Program, ty: TypeId, param: TypeId) -> bool {
         return false;
     }
     match p.types.get(ty) {
-        TypeData::TypeParam { .. } | TypeData::Scalar(_) => false,
+        TypeData::TypeParam { .. } | TypeData::Scalar(_) | TypeData::Join(_) => false,
         TypeData::Nullable(inner) | TypeData::Never(inner) => host_mentions(p, inner, param),
+        TypeData::Result { pass, fail } => {
+            host_mentions(p, pass, param) || host_mentions(p, fail, param)
+        }
         TypeData::Nominal { decl, args } => match fun_apply(p, decl).and(fun_signature(p, ty)) {
             Some(sig) => host_mentions(p, sig, param),
             None => (p.types.list(args).iter()).any(|&a| host_mentions(p, a, param)),
         },
         TypeData::Function { .. } => p.types.signature(ty).is_some_and(|sig| {
             sig.params.iter().any(|&t| host_mentions(p, t, param))
-                || host_mentions(p, sig.result, param)
+                || host_mentions(p, sig.returns, param)
         }),
     }
 }
@@ -1170,7 +1184,7 @@ pub fn is_plain_to_string(p: &Program, method: DeclId) -> bool {
         && !d.facts.contains(Facts::PRIVATE)
         && !d.facts.contains(Facts::PROTECTED)
         && p.signature(method)
-            .is_some_and(|s| s.params.is_empty() && s.result == TypeId::STRING)
+            .is_some_and(|s| s.params.is_empty() && s.pass == TypeId::STRING)
 }
 
 /// A class's or interface's members' declarations, in order, from its

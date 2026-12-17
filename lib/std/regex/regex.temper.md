@@ -55,7 +55,8 @@ now?
   public found(text: String): Boolean { compiled().found(text) }
 ```
 
-You can also return match details. The returned groups map contains an entry for
+You can also return match details, or `null` where the pattern isn't found, as
+`find(text) ?? fallback` handles. The returned groups map contains an entry for
 each key in the order defined in the regex pattern. If no "full" group is
 defined, one is added automatically to capture the full matched text.
 
@@ -65,13 +66,14 @@ capture groups, statically checked where possible.
 ```
   // TODO(tjp, regex): Also macro because reification.
 
-  public find(text: String): Match throws Bubble {
+  public find(text: String): Match? {
     compiled().find(text)
   }
 ```
 
 Replace and split functions are also available. Both apply to all matches in
-the string, replacing all or splitting at all.
+the string, replacing all or splitting at all. A regex node's `replace` takes a
+callback that can't fail; a compiled `Regex`'s `replace` takes one that may.
 
 ```
   public replace(text: String, replacer: Replacer): String {
@@ -369,10 +371,13 @@ export class Group(
 ) {}
 ```
 
-A `Replacer` gives the text that replaces each match, for `replace`.
+A `Replacer` gives the text that replaces each match, for `replace`, and
+may fail with an error type, *E*, if a compiled `Regex`'s `replace`
+takes it; written without *E*, as a regex node's `replace` takes it, it
+can't.
 
 ```
-@fun export interface Replacer(match: Match): String;
+@fun export interface Replacer<E>(match: Match): String throws E;
 ```
 
 ## Compiled Regex Objects
@@ -425,19 +430,21 @@ needed for composition or other purposes.
 ```
 
 A compiled regex exposes many of the same capabilities as `RegexNode`, but they
-are more efficient to use repeatedly.
+are more efficient to use repeatedly. Its `replace` fails as its callback does:
+the first error passes out, with no result, and the callback isn't called
+again. Where the callback can't fail, neither can `replace`.
 
 ```
   public found(text: String): Boolean {
     compiledFound(compiled, text)
   }
 
-  public find(text: String, begin: StringIndex = String.begin): Match throws Bubble {
+  public find(text: String, begin: StringIndex = String.begin): Match? {
     compiledFind(compiled, text, begin, regexRefs)
   }
 
-  public replace(text: String, replacer: Replacer): String {
-    compiledReplace(compiled, text, replacer, regexRefs)
+  public replace<E>(text: String, replacer: Replacer<E>): String throws E {
+    try compiledReplace(compiled, text, replacer, regexRefs)
   }
 
   public split(text: String): List<String> {
@@ -460,15 +467,15 @@ TODO(tjp, regex): Any static checking for stable frontend regex values?
   @connected
   private compiledFind(
     compiled: AnyValue, text: String, begin: StringIndex, regexRefs: RegexRefs
-  ): Match throws Bubble;
+  ): Match?;
 
   @connected
-  private compiledReplace(
+  private compiledReplace<E>(
     compiled: AnyValue,
     text: String,
-    replacer: Replacer,
+    replacer: Replacer<E>,
     regexRefs: RegexRefs,
-  ): String;
+  ): String throws E;
 
   @connected
   private compiledSplit(
@@ -559,7 +566,7 @@ class RegexFormatter {
     out.append("?<${name}>");
   }
 
-  private pushCode(code: Int, insideCodeSet: Boolean): Void { do {
+  private pushCode(code: Int, insideCodeSet: Boolean): Void {
     // Goal here is to be pretty where commonly accepted by regex dialects.
     // Start with pretty escapes to avoid needing numeric escapes.
     let specialEscape = when (code) {
@@ -581,10 +588,10 @@ class RegexFormatter {
           (insideCodeSet && code == Codes.dash)
       ) {
         out.append("\\");
-        out.append(String.fromCodePoint(code));
+        out.append(String.fromCodePoint(code) orelse panic());
         return;
       } else if (escapeNeed == needsNoEscape) {
-        out.append(String.fromCodePoint(code));
+        out.append(String.fromCodePoint(code) orelse panic());
         return;
       }
     }
@@ -598,12 +605,12 @@ class RegexFormatter {
           )
       )
     ) {
-      out.append(String.fromCodePoint(code));
+      out.append(String.fromCodePoint(code) orelse panic());
     } else {
       // No pretty options above, so go numeric. Each backend often varies here.
       pushCodeTo(out, code, insideCodeSet);
     }
-  } orelse panic() } // fromCodePoint bubbles
+  }
 
   @connected
   private pushCodeTo(out: StringBuilder, code: Int, insideCodeSet: Boolean): Void;

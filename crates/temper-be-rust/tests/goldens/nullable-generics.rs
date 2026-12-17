@@ -192,8 +192,41 @@ pub(crate) fn half_named<
     (a.clone(), None)
 }
 
-pub(crate) fn known<T: Clone + Send + Sync + 'static>(x: Option<T>) -> temper_core::Result<T> {
-    x.clone().ok_or_else(temper_core::Error::new)
+#[derive(Clone, Debug)]
+pub(crate) enum NullableGenericsError {
+    Absent(Absent),
+}
+
+temper_core::impl_failure_enum!(NullableGenericsError, Absent(Absent));
+
+struct AbsentStruct {
+    cause: temper_core::Cause,
+}
+
+#[derive(Clone)]
+pub(crate) struct Absent(Arc<AbsentStruct>);
+
+impl Absent {
+    pub fn new() -> Absent {
+        Absent(Arc::new(AbsentStruct {
+            cause: temper_core::Cause::new(),
+        }))
+    }
+
+    pub fn message(&self) -> Arc<String> {
+        Arc::new("absent".to_string())
+    }
+}
+
+temper_core::impl_failure!(Absent, message, cause);
+
+temper_core::impl_any_value_trait!(Absent, [NullableGenericsError]);
+
+pub(crate) fn known<T: Clone + Send + Sync + 'static>(x: Option<T>) -> Result<T, Absent> {
+    if x.is_none() {
+        return Err(Absent::new());
+    }
+    Ok(x.clone().unwrap())
 }
 
 pub(crate) fn positive(n: i32) -> Option<i32> {

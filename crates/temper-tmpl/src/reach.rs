@@ -17,7 +17,7 @@
 //!   no unit (calls, assignments, `if`s, …), and those that set one with a value
 //!   that may do something, as Kotlin's are any but a value, a name, or
 //!   a function: anything but literals, names, function values, and list
-//!   literals, conversions, operators that can't bubble, and core's pure
+//!   literals, conversions, operators that can't fail, and core's pure
 //!   functions' calls (`getConsole()`) of those.
 //! - **The tests' roots** are tests and `keepTest`s.
 //! - **Tracing** follows what a unit's nodes name ([`crate::analysis::named`]: calls,
@@ -380,8 +380,8 @@ fn sets(p: &Program, stmt: NodeId) -> Option<(DeclId, Option<NodeId>)> {
 /// a root: what does nothing but give a value, as Kotlin's values, names,
 /// and functions don't. Literals, names, and function values (whose bodies
 /// don't run here); and list literals, conversions, operators that can't
-/// bubble, `&&`, `||`, and `?:`, and calls of core's pure functions
-/// (`getConsole()`) that can't bubble, of simple values. Not constructors,
+/// fail, `&&`, `||`, and `?:`, and calls of core's pure functions
+/// (`getConsole()`) that can't fail, of simple values. Not constructors,
 /// which run code.
 fn is_simple(p: &Program, pure: &HashSet<DeclId>, value: NodeId) -> bool {
     let simple = |v: &NodeId| is_simple(p, pure, *v);
@@ -406,20 +406,18 @@ fn is_simple(p: &Program, pure: &HashSet<DeclId>, value: NodeId) -> bool {
         | Node::FromFun { value }
         | Node::AsNullable { value } => simple(&value),
         Node::ListLit { items } => all(items),
-        Node::Op {
-            may_bubble: false, ..
+        Node::Op { op, .. } if op.pure() => p.nodes.kids(value).iter().all(simple),
+        Node::And { .. } | Node::Or { .. } | Node::IfValue { .. } => {
+            p.nodes.kids(value).iter().all(simple)
         }
-        | Node::And { .. }
-        | Node::Or { .. }
-        | Node::IfValue { .. } => p.nodes.kids(value).iter().all(simple),
         Node::CallFunction {
             callee: d,
-            may_bubble: false,
+            may_fail: false,
             ..
         }
         | Node::CallMethod {
             method: d,
-            may_bubble: false,
+            may_fail: false,
             ..
         } => pure.contains(&d) && p.nodes.kids(value).iter().all(simple),
         _ => false,

@@ -1,0 +1,321 @@
+//! Declared errors (RFC 164; notes/tmpl/nodes.md, "Declared errors")
+//! as C# exceptions.
+//!
+//! - **Types:** each library's error types are classes under its roots,
+//!   `public abstract class WherewithException : Exception` (core's
+//!   `Error`); a sealed error
+//!   interface is an abstract class under the one error type above it,
+//!   and an error class a `sealed` one. C# can't seal a hierarchy across
+//!   files, so each abstract one's constructor is `private protected`:
+//!   only the library's own error types extend them. The `…Error` →
+//!   `…Exception` rule names them (`NamingRules::error_suffix`), and
+//!   none takes an interface's `I`.
+//! - **Messages:** an error's `message` getter is `Message`, overriding
+//!   `Exception`'s; core's `message` reads it. A member named as another
+//!   of `Exception`'s (`Source`, `Data`, …) is "not yet".
+//! - **Causes:** `InnerException`, which C# sets only through
+//!   `Exception`'s constructor, so passed as hand-written C# passes it:
+//!   each error class's constructor takes it last, `Exception? cause =
+//!   null`, and `throw new X(…)` in a handler passes it, `throw new
+//!   X(…, e)`, so only the error thrown takes it, never one made among
+//!   its arguments. A `throw` of an error that already exists takes no
+//!   cause (RFC 164).
+//! - **Handlers:** an `orelse` or `catch` catches exactly what its body
+//!   may fail with, the error class nearest above its errors, `catch
+//!   (NotFound e)`, or for several libraries' errors, `catch (Exception
+//!   e) when (e is AError || e is BError)`, a filter, which leaves the
+//!   rest unhandled, never caught and thrown again: panics and hosts'
+//!   exceptions pass.
+//! - **Docs:** a function or method that fails with an error type says
+//!   so in an XML doc comment, `/// <exception cref="NotFound">…`.
+
+use super::{R, Translator, not_yet};
+use crate::tree::{Access, Expr, Member, Stmt};
+use std::collections::HashSet;
+use temper_tmpl::analysis::{nominal_decl, walk};
+use temper_tmpl::declared_errors::is_own_error_type;
+use temper_tmpl::{DeclId, Node, NodeId, Program};
+
+/// `Exception`'s members that an error type's own mustn't hide, as
+/// they'd change what C#'s exceptions do or their types clash: all but
+/// `Message`, which an error's `message` overrides, and `ToString()`.
+const EXCEPTION_MEMBERS: &[&str] = &[
+    "Data",
+    "GetBaseException",
+    "GetObjectData",
+    "GetType",
+    "HResult",
+    "HelpLink",
+    "InnerException",
+    "Source",
+    "StackTrace",
+    "TargetSite",
+];
+
+impl Translator<'_> {
+    /// An error type's bases: the one error type above it, or for one
+    /// of the library's roots, `Exception`, core's `Error`; then any
+    /// others.
+    pub(super) fn error_bases(&mut self, decl: DeclId) -> R<Vec<String>> {
+        let p = self.p;
+        let root = temper_tmpl::declared_errors::root(p);
+        let mut parent = None;
+        let mut others = Vec::new();
+        for &s in p.decls.supers(decl) {
+            let up = nominal_decl(p, s);
+            if up.is_some() && up == root {
+                if parent.is_some() {
+                    return not_yet("an error type with two error types above it");
+                }
+                let Expr::Name(exception) = self.class("Exception") else {
+                    unreachable!()
+                };
+                parent = Some(vec![exception]);
+            } else if up.is_some_and(|u| is_own_error_type(p, u)) {
+                if parent.is_some() {
+                    return not_yet("an error type with two error types above it");
+                }
+                parent = Some(vec![self.ty(s)?]);
+            } else {
+                others.push(self.ty(s)?);
+            }
+        }
+        let Some(mut bases) = parent else {
+            return not_yet("an error type without one above it");
+        };
+        bases.extend(others);
+        Ok(bases)
+    }
+
+    /// An error type's members as C# has them: its constructors, the
+    /// cause passed down to `Exception`'s ([`Self::error_constructors`]);
+    /// `Message` overriding `Exception`'s; and none named as `Exception`'s
+    /// others.
+    pub(super) fn error_members(
+        &mut self,
+        item: NodeId,
+        decl: DeclId,
+        abstract_class: bool,
+        members: &mut Vec<Member>,
+    ) -> R<()> {
+        for m in members.iter_mut() {
+            let member = match m {
+                Member::Method { name, .. } => name,
+                Member::Property {
+                    name,
+                    modifiers,
+                    get,
+                    set,
+                    ..
+                } => {
+                    if name == "Message" {
+                        if set.is_some() || get.as_ref().is_none_or(|g| g.body.is_none()) {
+                            return not_yet("an error's message that isn't a getter");
+                        }
+                        *modifiers = "override ";
+                    }
+                    name
+                }
+                _ => continue,
+            };
+            if EXCEPTION_MEMBERS.contains(&member.as_str()) {
+                return not_yet(format!("an error type's member named {member}"));
+            }
+        }
+        if abstract_class
+            && (members.iter())
+                .any(|m| matches!(m, Member::Method { .. } | Member::Property { .. }))
+        {
+            return not_yet("an error interface with members");
+        }
+        self.error_constructors(item, decl, abstract_class, members);
+        Ok(())
+    }
+
+    /// An error type's constructors. C# sets `InnerException` only
+    /// through `Exception`'s constructor, so as hand-written C# passes it:
+    /// an error class's constructor takes the cause last, `public
+    /// NotFound(string key, Exception? cause = null) : base(cause)`,
+    /// which a `throw` in a handler gives the handled error
+    /// ([`Self::thrown`]); an abstract one's, `private protected`, passes
+    /// it on, and the library's base's to `Exception`'s, `base(null,
+    /// cause)`, as `Message` is each class's own. The cause's parameter
+    /// is `cause`, numbered where the class has a name of that already.
+    fn error_constructors(
+        &mut self,
+        item: NodeId,
+        decl: DeclId,
+        abstract_class: bool,
+        members: &mut Vec<Member>,
+    ) {
+        let p = self.p;
+        let name = self.simple_type_name(decl);
+        let Expr::Name(exception) = self.class("Exception") else {
+            unreachable!()
+        };
+        let cause_ty = format!("{exception}?");
+        if abstract_class {
+            let base = p.decls.supers(decl).iter().any(|&s| {
+                let up = nominal_decl(p, s);
+                up.is_some() && up == temper_tmpl::declared_errors::root(p)
+            });
+            let init = match base {
+                true => Expr::name("base").call(vec![Expr::name("null"), Expr::name("cause")]),
+                false => Expr::name("base").call(vec![Expr::name("cause")]),
+            };
+            members.insert(
+                0,
+                Member::Constructor {
+                    access: Access::PrivateProtected,
+                    name,
+                    params: vec![(cause_ty, "cause".into())],
+                    init: Some(init),
+                    body: Vec::new(),
+                },
+            );
+            return;
+        }
+        let at = (members.iter())
+            .position(|m| matches!(m, Member::Constructor { .. }))
+            .unwrap_or_else(|| {
+                members.insert(
+                    0,
+                    Member::Constructor {
+                        access: Access::Public,
+                        name,
+                        params: Vec::new(),
+                        init: None,
+                        body: Vec::new(),
+                    },
+                );
+                0
+            });
+        let Member::Constructor { params, init, .. } = &mut members[at] else {
+            unreachable!()
+        };
+        let cause = self.free_name(item, "cause", params);
+        params.push((cause_ty, format!("{cause} = null")));
+        *init = Some(Expr::name("base").call(vec![Expr::name(cause)]));
+    }
+
+    /// `base`, numbered (`cause2`) where it'd clash with a name declared
+    /// in `item`, a type, or one of `params`.
+    fn free_name(&self, item: NodeId, base: &str, params: &[(String, String)]) -> String {
+        let p = self.p;
+        let mut taken: HashSet<String> = (params.iter())
+            .map(|(_, n)| {
+                n.trim_start_matches('@')
+                    .trim_end_matches(" = null")
+                    .to_string()
+            })
+            .collect();
+        temper_tmpl::analysis::walk(p, item, &mut |id| {
+            let declared = match p.nodes.get(id) {
+                Node::Param { decl } => decl,
+                Node::Let { local, .. }
+                | Node::Catch { local, .. }
+                | Node::Local { local }
+                | Node::Assign { local, .. } => local,
+                _ => return,
+            };
+            taken.insert(self.name(declared).trim_start_matches('@').to_string());
+        });
+        (1..)
+            .map(|n| match n {
+                1 => base.to_string(),
+                n => format!("{base}{n}"),
+            })
+            .find(|n| !taken.contains(n))
+            .unwrap_or_default()
+    }
+
+    /// What a function or method says it throws, for its XML doc comment:
+    /// the declared error type its signature fails with, as
+    /// `<exception cref="NotFound">`; nothing for one that fails with a
+    /// type parameter.
+    pub(super) fn throws_doc(&mut self, decl: DeclId) -> R<Vec<String>> {
+        match temper_tmpl::declared_errors::declared(self.p, decl) {
+            Some(fail) => {
+                let ty = self.ty(fail)?;
+                Ok(vec![format!(
+                    "<exception cref=\"{ty}\">Where it fails with {ty}.</exception>"
+                )])
+            }
+            _ => Ok(Vec::new()),
+        }
+    }
+
+    /// What a handler around `body` catches
+    /// ([`temper_tmpl::declared_errors::handled`]): its `catch` clause's
+    /// class, the error class nearest above all its errors; or
+    /// `Exception`, filtered by the types it catches, each library root's
+    /// for errors of several libraries. Panics, and test frameworks'
+    /// failures, pass.
+    pub(super) fn handled(&mut self, body: NodeId) -> R<(Expr, Option<Vec<String>>)> {
+        let classes = temper_tmpl::declared_errors::handled(self.p, body);
+        let mut classes = classes.iter().map(|&c| self.ty(c)).collect::<R<Vec<_>>>()?;
+        Ok(match classes.len() {
+            1 => (Expr::name(classes.remove(0)), None),
+            _ => (self.class("Exception"), Some(classes)),
+        })
+    }
+
+    /// `throw value;` for an error made there; `throw;` for the error
+    /// of the `catch` whose block it's in; else `throw
+    /// Core.Rethrow(value);`, as an error thrown before keeps its stack
+    /// trace, which `throw e;` would reset (CA2200).
+    pub(super) fn throw(&mut self, value: NodeId, cause: Option<NodeId>) -> R<Stmt> {
+        let p = self.p;
+        let thrown = match p.nodes.get(value) {
+            Node::Local { local } if Some(local) == self.catch_local => {
+                return Ok(Stmt::Throw(None));
+            }
+            Node::New { .. } => self.thrown(value, cause)?,
+            _ => (self.class("Core")).method("Rethrow", vec![self.expr(value)?]),
+        };
+        Ok(Stmt::Throw(Some(thrown)))
+    }
+
+    /// `throw value`'s value, with its cause, the error a handler
+    /// handles, where `throw new X(…)` makes it there: by the constructor
+    /// that takes the cause too (`new X(…, e)`, every argument given).
+    pub(super) fn thrown(&mut self, value: NodeId, cause: Option<NodeId>) -> R<Expr> {
+        let p = self.p;
+        let Some(cause) = cause else {
+            return self.expr(value);
+        };
+        let Node::New { ctor, args, .. } = p.nodes.get(value) else {
+            return not_yet("a cause for an error not made where it's thrown");
+        };
+        let ty = self.ty(p.nodes.ty(value))?;
+        let mut args = self.args(p.nodes.list(args))?;
+        let all = p.signature(ctor).map_or(0, |s| s.params.len());
+        args.resize(all.max(args.len()), Expr::name("null"));
+        args.push(self.expr(cause)?);
+        Ok(Expr::name(format!("new {ty}")).call(args))
+    }
+}
+
+/// Whether a `catch`'s block, `id`, reads its local other than to throw
+/// it again directly in that block, as `throw;` ([`Translator::throw`]).
+pub(super) fn reads_besides_rethrow(p: &Program, id: NodeId, local: DeclId) -> bool {
+    let is_local = |n: NodeId| matches!(p.nodes.get(n), Node::Local { local: l } if l == local);
+    match p.nodes.get(id) {
+        Node::Throw { value, .. } if is_local(value) => false,
+        // In a function or another handler's block, a read is one.
+        Node::FunctionLiteral { .. } => reads(p, id, local),
+        Node::OrElse { body, fallback } | Node::Catch { body, fallback, .. } => {
+            reads_besides_rethrow(p, body, local) || reads(p, fallback, local)
+        }
+        _ => is_local(id) || (p.nodes.kids(id).iter()).any(|&k| reads_besides_rethrow(p, k, local)),
+    }
+}
+
+/// Whether anything under `id` reads `local`.
+fn reads(p: &Program, id: NodeId, local: DeclId) -> bool {
+    let mut found = false;
+    walk(p, id, &mut |n| {
+        found |= matches!(p.nodes.get(n), Node::Local { local: l } if l == local);
+    });
+    found
+}

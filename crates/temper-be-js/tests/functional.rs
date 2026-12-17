@@ -14,9 +14,12 @@
 //! of divisions that can't fail and maps (`temper_be_testkit::DIVISIONS`),
 //! of labeled loops' jumps and classes declared in functions
 //! (`temper_be_testkit::LOOPS_AND_CLASSES`), and of generators, `async`,
-//! and `await`, as `function*`s (`temper_be_testkit::ASYNC`),
-//! and this crate's own program (`tests/programs/`), `hoisting`, for what
-//! JS writes as statements before the expression they're in.
+//! and `await`, as `function*`s (`temper_be_testkit::ASYNC`), and
+//! declared errors, the testkit's `declared-errors`, `host-declared-errors`, and
+//! `errors-interop`, and `error-jumps`,
+//! and this crate's own programs (`tests/programs/`, [`OWN`]), as
+//! `hoisting`, for what JS writes as statements before the expression
+//! they're in.
 //!
 //! - `goldens`: each program's generated package, laid out as Kotlin's,
 //!   with its root module's `.internal.js` matching the golden in
@@ -52,9 +55,9 @@
 //!   another (`imports-library`) finds it in `node_modules`, as it
 //!   finds std's package, `@temperlang/std`. `node --check` parses tests
 //!   files, and a test that runs as tests (`testing/asserts`) runs with
-//!   Mocha (`mocha`, or `MOCHA`; its `xunit` reporter, where Kotlin's
-//!   uses `mocha-junit-reporter`), its failures compared with its
-//!   `expectedFailures`.
+//!   Node's test runner (`node --enable-source-maps --test`, as `temper test -b js` runs it,
+//!   with its JUnit reporter, where Kotlin's runs Mocha), its failures
+//!   compared with its `expectedFailures`.
 //!   Skipped, with a message,
 //!   without Node, and its type check without `tsc`; with
 //!   `TEMPER_REQUIRE_CHECKERS` set, as in CI, either missing fails it
@@ -66,7 +69,7 @@ use std::collections::{BTreeMap, HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::{env, fs};
-use temper_be_js::{JS, OutFile, translate, translate_with_source_maps};
+use temper_be_js::{JS, OutFile, names, translate, translate_with_source_maps};
 use temper_be_testkit::{self as kit, Case, Goldens};
 use temper_tmpl::source_map::{Segment, decode_mappings};
 use temper_tmpl::{DeclId, DeclKind, Facts, NodeId, Program, Span};
@@ -95,26 +98,54 @@ fn cases() -> Vec<Case> {
     ]
     .concat();
     let mut cases = kit::cases_with("js", &kit::PROGRAMS, &tests);
-    // This crate's own program, in `tests/programs/`.
+    for case in &mut cases {
+        rename_host_code(case);
+    }
+    // This crate's own programs, in `tests/programs/`.
     let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/programs");
-    let name = "hoisting";
-    let path = dir.join(format!("{name}.temper.md"));
-    let text = fs::read_to_string(&path).unwrap();
-    cases.push(Case {
-        key: name.into(),
-        library: name.into(),
-        expected: log_block(&text),
-        sources: vec![(path.to_string_lossy().into_owned(), text)],
-        dir,
-        libraries: Vec::new(),
-        host_files: Vec::new(),
-        no_connected: false,
-        tests: None,
-        fails: false,
-        panic: None,
-        allowed_errors: Vec::new(),
-    });
+    for name in OWN {
+        let path = dir.join(format!("{name}.temper.md"));
+        let text = fs::read_to_string(&path).unwrap();
+        cases.push(Case {
+            key: name.into(),
+            library: name.into(),
+            expected: log_block(&text),
+            sources: vec![(path.to_string_lossy().into_owned(), text)],
+            dir: dir.clone(),
+            libraries: Vec::new(),
+            host_files: Vec::new(),
+            no_connected: false,
+            tests: None,
+            absent: Vec::new(),
+            fails: false,
+            stderr: Vec::new(),
+            stderr_absent: Vec::new(),
+            panic: None,
+            allowed_errors: Vec::new(),
+        });
+    }
     cases
+}
+
+/// This crate's own programs, in `tests/programs/`: `hoisting`, for what
+/// JS writes as statements before the expression they're in.
+const OWN: [&str; 1] = ["hoisting"];
+
+/// A run of a program in sections (`host-declared-errors-cause`, of
+/// `host-declared-errors`), a library of its own, with the program's host code
+/// importing from that library's module (`./host_declared_errors_cause.js`).
+fn rename_host_code(case: &mut Case) {
+    let Some(program) = case.dir.file_name().and_then(|f| f.to_str()) else {
+        return;
+    };
+    if case.host_files.is_empty() || program == case.library {
+        return;
+    }
+    let from = format!("\"./{}.js\"", names::module_file(program));
+    let to = format!("\"./{}.js\"", names::module_file(&case.library));
+    for (_, text) in &mut case.host_files {
+        *text = text.replace(&from, &to);
+    }
 }
 
 /// The lines of a program's one log block.
@@ -659,18 +690,28 @@ fn describe(case: &Case, module: &str, map: &Map) -> (String, Vec<String>) {
                     let auto_eq = (temper.split(['(', ' ', '<']).next()).is_some_and(|c| {
                         !c.is_empty() && js.starts_with(&format!("if (other instanceof {c})"))
                     });
+                    // A `catch`'s binding, declared where the fallback
+                    // reads it, at its name: `const e = …` on `e)`.
+                    let binding = (js.strip_prefix("const "))
+                        .and_then(|rest| rest.split(' ').next())
+                        .is_some_and(|name| temper.starts_with(&format!("{name})")));
                     // A compiler-made local's type.
                     let local_doc = js.starts_with("/**") && compiler_local(documented, temper);
-                    // A `when`'s arm, `??`, `?.`, an `if` value, or an
-                    // `orelse` whose fallback jumps, each of which may
-                    // become an `if` statement, maps to its value or the
-                    // statement it's in.
+                    // A `when`'s arm, `??`, `?.`, an `if` value, an
+                    // `else if` value with a branch that jumps (spanning
+                    // from its condition), or an `orelse` or `catch` whose
+                    // fallback jumps, each of which may become an `if` statement,
+                    // maps to its value or the statement it's in.
                     let arm = js.starts_with("if (")
                         && (source_line.contains("->")
                             || temper.contains("??")
                             || temper.contains("?.")
                             || temper.contains("if (")
-                            || temper.contains("orelse"));
+                            || ["return", "break", "continue"]
+                                .iter()
+                                .any(|j| temper.contains(j))
+                            || temper.contains("orelse")
+                            || temper.contains(" catch "));
                     // A parameter's default, at the parameter.
                     let default = (js.split_once(" ??= ").map(|(n, _)| n))
                         .or_else(|| js.strip_prefix("if (")?.strip_suffix(" == null) {"))
@@ -685,6 +726,7 @@ fn describe(case: &Case, module: &str, map: &Map) -> (String, Vec<String>) {
                         || class_doc
                         || auto_eq
                         || local_doc
+                        || binding
                         || arm
                         || default
                         || for_each
@@ -1096,7 +1138,10 @@ export class Impl extends Sub {
             host_files: Vec::new(),
             no_connected: false,
             tests: None,
+            absent: Vec::new(),
             fails: false,
+            stderr: Vec::new(),
+            stderr_absent: Vec::new(),
             panic: None,
             allowed_errors: Vec::new(),
         };
@@ -1156,10 +1201,10 @@ fn relative(from: &Path, to: &Path) -> String {
     out
 }
 
-/// Has Node load a generated module with `--enable-source-maps`, then
-/// look up each of its map's mappings, and a column after each, with its
-/// own source map support; and says where Node reads them differently,
-/// or finds a source that isn't there.
+/// Has Node load a generated module or tests file with
+/// `--enable-source-maps`, then look up each of its map's mappings, and
+/// a column after each, with its own source map support; and says where
+/// Node reads them differently, or finds a source that isn't there.
 fn node_reads_map(node: &str, case: &Case, module: &Path, map: &Map) -> Vec<String> {
     const LOOKUP: &str = r#"
 import { findSourceMap } from "node:module";
@@ -1198,7 +1243,11 @@ for (const query of queries) {
         .filter_map(|l| l.strip_prefix("@@\t"))
         .map(|l| l.split('\t').collect())
         .collect();
-    if !run.status.success() || answers.len() != queries.len() {
+    // A tests file's tests run as it loads, and some are meant to fail
+    // (`run_tests` checks them), failing the process, as a program whose
+    // run fails does after the lookups, where its async work fails.
+    let tests = module.to_string_lossy().ends_with(".test.js");
+    if (!run.status.success() && !tests && !case.fails) || answers.len() != queries.len() {
         return vec![format!(
             "{}: Node's source map lookup failed:\n{stdout}{}",
             case.key,
@@ -1376,6 +1425,7 @@ fn host_interop(node: &str, root: &Path, logged: &[String], failures: &mut Vec<S
                 "then done true",
                 "fibonacci 0,1,1,2,3,5,8,13",
                 "collatz 7,22,11,34,17,52,26,13,40,20,10,5,16,8,4,2,1",
+                "halve 4 caught",
             ]
             .map(String::from),
         )
@@ -1384,36 +1434,60 @@ fn host_interop(node: &str, root: &Path, logged: &[String], failures: &mut Vec<S
     script
 }
 
-/// What std's JS uses of Node's `assert`, as `@types/node` declares it.
-const ASSERT_TYPES: &str = "declare module \"assert\" {
-    export namespace strict {
-        function fail(message?: string | Error): never;
-    }
+/// `tests/host/errors.mjs`, host code that catches `errors-interop`'s
+/// declared errors by their own types, the library's base, a sealed
+/// interface's, and `Error`, reads their fields, messages, names, stacks,
+/// and causes, and lets a panic pass a `catch` that checks the type,
+/// beside its package in `root`. Gives its path, for tsc to check.
+fn errors_interop(
+    node: &str,
+    root: &Path,
+    logged: &[String],
+    failures: &mut Vec<String>,
+) -> PathBuf {
+    let script = root.join("failures.mjs");
+    let source = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/host/errors.mjs");
+    fs::copy(source, &script).unwrap();
+    let run = Command::new(node).arg(&script).output().unwrap();
+    let expected: Vec<String> = (logged.iter().cloned())
+        .chain(
+            [
+                "NotFound z: not found (key: z)",
+                "base true, Error true, name NotFound, NotFound: not found (key: y)",
+                "sign BadSign: bad sign (text: x)",
+                "sign EmptyText: no text",
+                "LookupFailed port lookup failed (name: port), caused by NotFound not found (key: port)",
+                "made before lookup failed (name: early)",
+                "thrown again lookup failed (name: first), caused by not found (key: first)",
+                "stack NotFound: not found (key: w), at lookup",
+                "panic passes, false",
+                "known subtype bad sign",
+                "unknown subtype panics, false, panic",
+            ]
+            .map(String::from),
+        )
+        .collect();
+    kit::check_log(failures, "errors interop", &run, &expected);
+    script
 }
-";
 
-/// Runs a package's tests, as Kotlin's `RunJs`, with Mocha, its
-/// failures, from Mocha's `xunit` reporter (Kotlin's uses
-/// `mocha-junit-reporter`), compared with its `expectedFailures`; std's
-/// package, `@temperlang/std`, is beside it in `node_modules`.
-fn run_tests(failures: &mut Vec<String>, case: &Case, package: &Path, mocha: Option<&str>) {
-    let Some(mocha) = mocha else {
-        return;
-    };
+/// Runs a package's tests, as Kotlin's `RunJs` does with Mocha, with
+/// Node's test runner, as `temper test -b js` runs it (`tools.rs`), its
+/// failures, from its JUnit reporter, compared with its
+/// `expectedFailures`; std's package, `@temperlang/std`, is beside it in
+/// `node_modules`. `isolation` is the flag for one process
+/// ([`temper_be_js::tools::isolation_flag`]).
+fn run_tests(failures: &mut Vec<String>, case: &Case, package: &Path, node: &str, isolation: &str) {
     let results = package.join("test-results.xml");
-    let run = Command::new(mocha)
-        .args([
-            "test",
-            "--recursive",
-            "--reporter",
-            "xunit",
-            "--reporter-option",
-        ])
-        .arg(format!("output={}", results.display()))
+    let run = Command::new(node)
+        .args(["--enable-source-maps", "--test", isolation])
+        .arg("--test-reporter=junit")
+        .arg(format!("--test-reporter-destination={}", results.display()))
+        .arg("test/**/*.test.js")
         .current_dir(package)
         .output()
         .unwrap();
-    let actual = kit::junit_file_failures(&results);
+    let actual = kit::junit_file_results(&results);
     kit::check_tests(failures, case, actual, &run, |n| n.to_string());
 }
 
@@ -1423,13 +1497,13 @@ fn runs() {
         kit::missing("no Node (on PATH, or named by NODE)");
         return;
     };
+    // As `temper test -b js` picks it, from `node --version`, once.
+    let version = Command::new(&node).arg("--version").output().unwrap();
+    let isolation = temper_be_js::tools::isolation_flag(&String::from_utf8_lossy(&version.stdout))
+        .unwrap_or_else(|e| panic!("{e}"));
     let tsc = kit::tool("TSC", "tsc");
     if tsc.is_none() {
         kit::missing("type check: no tsc (on PATH, or named by TSC)");
-    }
-    let mocha = kit::tool("MOCHA", "mocha");
-    if mocha.is_none() {
-        kit::missing("tests: no Mocha (on PATH, or named by MOCHA)");
     }
     kit::with_stack(move || {
         let out = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join("be-js");
@@ -1452,11 +1526,6 @@ fn runs() {
                 .filter(|f| f.path.ends_with(".js"))
                 .map(|f| modules.join(&f.path)),
         );
-        // Node's `assert`, which std's `Test.bail()` uses, typed as
-        // `@types/node` types it, which isn't installed here.
-        let assert = out.join("assert.d.ts");
-        fs::write(&assert, ASSERT_TYPES).unwrap();
-        checked.push(assert);
         for case in kit::with_split_programs(cases()) {
             let root = out.join(&case.key);
             let package = root.join(&case.library);
@@ -1490,7 +1559,9 @@ fn runs() {
                 let module = root.join(map.path.strip_suffix(".map").unwrap());
                 failures.extend(node_reads_map(&node, &case, &module, &read_map(&map.text)));
             }
-            for test in files.iter().filter(|f| f.path.contains("/test/")) {
+            for test in
+                (files.iter()).filter(|f| f.path.contains("/test/") && f.path.ends_with(".js"))
+            {
                 let check = Command::new(&node)
                     .arg("--check")
                     .arg(root.join(&test.path))
@@ -1506,7 +1577,7 @@ fn runs() {
                 }
             }
             if case.tests.is_some() {
-                run_tests(&mut failures, &case, &package, mocha.as_deref());
+                run_tests(&mut failures, &case, &package, &node, isolation);
                 checked.extend(
                     (files.iter())
                         .filter(|f| f.path.ends_with(".js") && !f.path.contains("/test/"))
@@ -1533,6 +1604,9 @@ fn runs() {
             );
             if case.key == "async-turns" {
                 checked.push(host_interop(&node, &root, &case.expected, &mut failures));
+            }
+            if case.key == "errors-interop" {
+                checked.push(errors_interop(&node, &root, &case.expected, &mut failures));
             }
         }
         failures.extend(stack_trace(&node, &out));

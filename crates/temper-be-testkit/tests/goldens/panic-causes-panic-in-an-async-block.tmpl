@@ -1,0 +1,69 @@
+tmpl 1 model 1 library `panic-causes-panic-in-an-async-block` 0.0.0
+
+uses `temper-core` 0.0.0-alpha.0.0 {
+  interface Error {}
+  class List<T> extends Listed<T> {
+    connected method get(index: Int32): T;
+  }
+  interface Listed<T~2> {}
+  class Int32 {
+    connected method toString(radix?: Int32): String;
+  }
+  interface Console {
+    connected method log(message: String): Void;
+  }
+  connected fn async(generatorFactory: fn (): SafeGenerator<Empty>): Void;
+  interface SafeGenerator<YIELD> extends Generator<YIELD> {}
+  interface Generator<YIELD~2> {}
+  class Empty {}
+  class ValueResult<YIELD~3> extends GeneratorResult<YIELD~3> {
+    connected constructor constructor(value: YIELD~3): ValueResult<YIELD~3>;
+  }
+  interface GeneratorResult<YIELD~4> {}
+  connected fn doneResult<YIELD~5>(): DoneResult<YIELD~5>;
+  class DoneResult<YIELD~6> extends GeneratorResult<YIELD~6> {}
+  connected fn empty(): Empty;
+  connected fn safeAdaptGeneratorFn<YIELD~7>(step: fn (SafeGenerator<YIELD~7>): GeneratorResult<YIELD~7>): SafeGenerator<YIELD~7>;
+  connected fn awakeUpon<T~3>(promise: Promise<T~3>, generator: SafeGenerator<Empty>): Void;
+  class Promise<R> {}
+  connected fn getPromiseResultSync<T~4>(promise: Promise<T~4>): T~4 throws BrokenPromise;
+  class BrokenPromise extends CoreError {}
+  interface CoreError extends Error {}
+  connected fn getConsole(name?: String): Console;
+}
+
+module `panic-causes-panic-in-an-async-block` {
+  let ~console: Console;
+
+  interface Problem extends Error {}
+
+  class NotPositive extends Problem {
+    let n: Int32;
+    constructor constructor~2(n~2: Int32): NotPositive {
+      this.n = n~2;
+    }
+    get message(): String {
+      return %String.cat(%String.cat("not positive (n: ", this.n.toString(omitted)), ")");
+    }
+  }
+
+  fn positive(n~3: Int32): Int32 throws NotPositive {
+    if (%Int32.le(n~3, 0)) {
+      (throw(new constructor~2(n~3))^): Void;
+    }
+    return n~3;
+  }
+
+  fn third(ls: List<Int32>): Int32 {
+    return ls.get(2);
+  }
+
+  init {
+    init ~console = getConsole(omitted);
+    ~console.log("before");
+    async((fn generator ~fn(): SafeGenerator<Empty> {
+      ~console.log("in async");
+      third((list(1, 2)): List<Int32>);
+    }): fn (): SafeGenerator<Empty>);
+  }
+}

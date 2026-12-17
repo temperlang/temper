@@ -107,6 +107,36 @@ fn cases_with_std_settle_as_expected() {
     });
 }
 
+/// A source's diagnostics, by place, each as `line N: TEXT: MESSAGE`,
+/// TEXT the source it covers.
+fn settled_by_place(input: &str, kind: SourceKind) -> String {
+    let mut library = Library::new();
+    library.add_file("test.temper", input, kind);
+    load_imports(&Sources::standard(), &mut library);
+    let settled = settle(library);
+    let lib = &settled.library;
+    let mut found: Vec<_> = lib.diagnostics.iter().collect();
+    found.sort_by_key(|d| d.span.start);
+    let mut text = String::new();
+    for d in found {
+        let (_, at) = lib.locate(d.span.start);
+        let line = input[..at as usize].matches('\n').count() + 1;
+        let covered = lib.source_text(d.span);
+        text.push_str(&format!("line {line}: {covered}: {}\n", d.message.text()));
+    }
+    text
+}
+
+/// The cases in `tests/settle-try/*.cases`: each place `try` is missing.
+#[test]
+fn cases_requiring_try_settle_as_expected() {
+    with_stack(|| {
+        check_cases("tests/settle-try", "settled", |case| {
+            settled_by_place(&case.input, case.kind)
+        })
+    });
+}
+
 /// Cases that settle without errors but whose tmpl the validator rejects,
 /// each a gap still open: a local assigned on every path but not a `var`
 /// in tmpl (R6), a bodiless `@connected` function's optional parameter
@@ -295,7 +325,7 @@ fn imports_across_modules() {
             (run.output, run.failure.as_deref()),
             (
                 vec!["lib".to_string(), "2 3".into()],
-                Some("Failed: ./lib does not export symbol hidden")
+                Some("Panicked: ./lib does not export symbol hidden")
             )
         );
     });
@@ -499,12 +529,11 @@ fn tests_and_asserts() {
         library.add_file("main.temper", main, SourceKind::Standalone);
         assert_eq!(library.missing_imports(), ["-std-/testing"]);
         let testing = "export class Test {\n\
-                         public assert(ok: Boolean, message: Supplier<String>): Void { if (!ok) { messages.add(message()) } }\n\
-                         public messages: ListBuilder<String> = new ListBuilder<String>();\n}\n\
-                       @fun export interface TestFun(test: Test): Void throws Bubble;\n\
-                       export let runTestCases(cases: List<Pair<String, TestFun>>): String {\n\
-                         cases.map { (c): String => let t = new Test(); let f = c.value; f(t) orelse void; \"${c.key}: ${t.messages.join(\", \") { it => it }}\" }\n\
-                           .join(\"\\n\") { it => it }\n}";
+                         public assert(ok: Boolean, message: Supplier<String>): Void { if (!ok) { failures.add(message()) } }\n\
+                         public failures: ListBuilder<String> = new ListBuilder<String>();\n\
+                         public get passing(): Boolean { failures.isEmpty }\n\
+                         public get failedOnAssert(): Boolean { false }\n\
+                         public messages(): List<String> { failures.toList() }\n}";
         library.add_file(
             "-std-/testing/testing.temper",
             testing,
@@ -521,15 +550,24 @@ fn tests_and_asserts() {
         let run = run(&settled, Some(1_000_000));
         assert_eq!((run.output, run.failure), (vec!["ran".to_string()], None));
         let run = run_tests(&settled, Some(1_000_000));
-        let expected = [
-            "ran",
-            "one 1: expected n == (2) not (1), expected n > 2",
-            "two: expected n != 1, no",
-        ];
-        assert_eq!(
-            (run.output, run.failure),
-            (expected.map(String::from).to_vec(), None)
-        );
+        let failed = |name: &str, why: &str| {
+            [
+                "<testsuites>".to_string(),
+                "  <testsuite name='suite' tests='1' failures='1' time='0.0'>".into(),
+                format!("    <testcase name='{name}' classname='{name}' time='0.0'>"),
+                format!("      <failure message='{why}' />"),
+                "    </testcase>".into(),
+                "  </testsuite>".into(),
+                "</testsuites>".into(),
+            ]
+        };
+        let mut expected = vec!["ran".to_string()];
+        expected.extend(failed(
+            "one 1",
+            "expected n == (2) not (1), expected n &gt; 2",
+        ));
+        expected.extend(failed("two", "expected n != 1, no"));
+        assert_eq!((run.output, run.failure), (expected, None));
     });
 }
 
@@ -566,7 +604,8 @@ fn regex_literals() {
         let run = run(&settled, Some(1_000_000));
         let expected = "seq('a-', rep('b', 1, -1, false), ^, cap(n, 'c'))";
         let failure = Some(
-            "Failed: Invalid regex: at position 6: quantifier has min greater than max".to_string(),
+            "Panicked: Invalid regex: at position 6: quantifier has min greater than max"
+                .to_string(),
         );
         assert_eq!(
             (run.output, run.failure),
@@ -795,7 +834,8 @@ fn every_expression_is_typed() {
 
 /// std `net`'s `sendRequest`, over a small stand-in for std's `net`,
 /// against a local server that answers one request, echoing it. Without
-/// the `net` feature, the promise breaks, saying why.
+/// the `net` feature, the promise breaks, saying why, which the
+/// `orelse panic()` keeps as its cause.
 #[test]
 fn net_requests() {
     with_stack(|| {
@@ -807,9 +847,11 @@ fn net_requests() {
                     let p = send(\"http://127.0.0.1:${testServerPort}/echo\");\n\
                     console.log(\"sent\");\n\
                     async { (): GeneratorResult<Empty> extends GeneratorFn =>\n\
-                      let r = await p;\n\
-                      let body = (await r.bodyContent) ?? \"none\";\n\
-                      console.log(\"${r.status} ${r.contentType ?? \"none\"} ${r is NetResponse}: ${body}\");\n\
+                      do {\n\
+                        let r = await p;\n\
+                        let body = (await r.bodyContent) ?? \"none\";\n\
+                        console.log(\"${r.status} ${r.contentType ?? \"none\"} ${r is NetResponse}: ${body}\");\n\
+                      } orelse panic();\n\
                     }";
         library.add_file("main.temper", main, SourceKind::Standalone);
         let net = "@connected\n\
@@ -840,7 +882,11 @@ fn net_requests() {
             let echo = "201 text/plain true: POST /echo HTTP/1.1, application/json, []";
             (vec!["sent", echo], None)
         } else {
-            (vec!["sent"], Some("Failed: web client not supported here"))
+            // The web client's error breaks the promise, which `await`
+            // throws as a `BrokenPromise`, without the client's message.
+            let why =
+                "Panicked: panic(), caused by BrokenPromise: broken promise, at main.temper:6:9";
+            (vec!["sent"], Some(why))
         };
         let output: Vec<String> = output.into_iter().map(String::from).collect();
         assert_eq!((run.output, run.failure.as_deref()), (output, failure));
@@ -889,7 +935,7 @@ fn echo_once(listener: std::net::TcpListener) {
 const SETTLE_PIECES: &[&str] = &[
     "let ", "var ", "let f(x: Int): Int { x }\n", "if (x) {", "} else {", "} else if (y) {", "while (",
     "for (var i = 0; i < 3; ++i) {", "break;", "continue;", "break outer;", "outer: ", "return ",
-    "x", "f(", "=", "+=", "++", "--", "fn (", "=>", "do {", "} orelse ", "bubble()", "${",
+    "x", "f(", "=", "+=", "++", "--", "fn (", "=>", "do {", "} orelse ", "panic()", "throw ", "${",
     "console.log(", "@var ", "&&", "||", ";", "{", "}", "(", ")", "\n", "yield ", " extends GeneratorFn",
     ".next()", "await ", "async { (): GeneratorResult<Empty> extends GeneratorFn => ", "new PromiseBuilder<Int>()", ".promise",
     ".complete(1)", ".breakPromise()", "@connected ",

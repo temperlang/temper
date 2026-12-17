@@ -6,6 +6,7 @@ from collections.abc import (
 )
 from temper_core import (
     LoggingConsole as _LoggingConsole,
+    MissingKey as _MissingKey,
     Pair as _Pair,
     boolean_to_string as _boolean_to_string,
     int_add as _int_add,
@@ -19,8 +20,10 @@ from temper_core import (
     list_join as _list_join,
     list_map as _list_map,
     list_slice as _list_slice,
+    map_builder_remove as _map_builder_remove,
     map_builder_set as _map_builder_set,
     map_constructor as _map_constructor,
+    mapped_get as _mapped_get,
     mapped_has as _mapped_has,
 )
 from types import MappingProxyType as _MappingProxyType
@@ -256,11 +259,11 @@ def _both() -> None:
 
 
 def _bump(key: str, /) -> int:
-    _map_builder_set(_tally, key, _int_sub(_tally[key], 1))
-    t = _tally[key]
+    _map_builder_set(_tally, key, _int_sub(_mapped_get(_tally, key), 1))
+    t = _mapped_get(_tally, key)
     _map_builder_set(_tally, key, _int_add(t, 1))
     before = t
-    t = _int_add(_tally[key], 1)
+    t = _int_add(_mapped_get(_tally, key), 1)
     _map_builder_set(_tally, key, t)
     after = t
     return _int_add(before, after)
@@ -311,44 +314,40 @@ _console.log(f"{len(_built)} {_list_get_or(_built, 5, '?')} {_list_get(_list_sli
 _m: _MappingProxyType[str, int] = _map_constructor((_Pair('a', 1), _Pair('b', 2)))
 _t_0: int
 try:
-    _t_0 = _m['b']
-except Exception:
+    _t_0 = _mapped_get(_m, 'b')
+except _MissingKey:
     _t_0 = -1
 _t_1: int
 try:
-    _t_1 = _m['c']
-except Exception:
+    _t_1 = _mapped_get(_m, 'c')
+except _MissingKey:
     _t_1 = -1
 _console.log(f"{_t_0} {_t_1} {_boolean_to_string(_mapped_has(_m, 'a'))} {len(_m)}")
 _mb: dict[str, int | None] = {}
 _map_builder_set(_mb, 'q', 5)
 _map_builder_set(_mb, 'n', None)
 _console.log(f"{-2 if (_subject4 := _mb.get('q', 0)) is None else _subject4} {-2 if (_subject5 := _mb.get('n', 0)) is None else _subject5} {_boolean_to_string(_mapped_has(_mb, 'n'))}")
-_t_2: int | None
-try:
-    _t_2 = _mb.pop('q')
-except Exception:
-    _t_2 = 0
-_console.log('null' if (_subject6 := None if (_subject7 := _t_2) is None else str(_subject7)) is None else _subject6)
+_console.log('null' if (_subject6 := None if (_subject7 := _map_builder_remove(_mb, 'q')) is None else str(_subject7)) is None else _subject6)
+_console.log(f"{-3 if (_subject8 := _mb.get('z', None)) is None else _subject8} {'none' if (_subject9 := _list_get_or(_built, 7, None)) is None else _subject9}")
 _console.log(str(len(list(_mb.keys()))))
 _indexed()
 _both()
 _tally: dict[str, int] = {}
 _map_builder_set(_tally, 'k', 2)
+_t_2: int
+try:
+    _t_2 = _bump('k')
+except _MissingKey:
+    _t_2 = -1
 _t_3: int
 try:
-    _t_3 = _bump('k')
-except Exception:
+    _t_3 = _bump('z')
+except _MissingKey:
     _t_3 = -1
 _t_4: int
 try:
-    _t_4 = _bump('z')
-except Exception:
+    _t_4 = _mapped_get(_tally, 'k')
+except _MissingKey:
     _t_4 = -1
-_t_5: int
-try:
-    _t_5 = _tally['k']
-except Exception:
-    _t_5 = -1
-_console.log(f'{_t_3} {_t_4} {_t_5}')
+_console.log(f'{_t_2} {_t_3} {_t_4}')
 _console.log(f'{_boolean_to_string(_first_same((1000,), (1000,)))} {_boolean_to_string(_first_same((1000,), (7,)))}')

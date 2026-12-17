@@ -44,7 +44,33 @@ local function odds(n)
   return sum
 end
 
+---@return integer
+local function tally()
+  local total = 0
+  local i = 0
+  while true do
+    local jump_scan
+    repeat
+      i = temper.int32_add(i, 1)
+      if i == 1 or i == 2 then
+        break
+      elseif i == 6 then
+        jump_scan = "break"
+        break
+      else
+        local step = temper.int32_add(i, 100)
+        total = temper.int32_add(total, step)
+      end
+    until true
+    if jump_scan == "break" then
+      break
+    end
+  end
+  return total
+end
+
 temper.log(tostring(search(5)))
 temper.log(tostring(odds(9)))
+temper.log(tostring(tally()))
 
 return {}

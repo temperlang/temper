@@ -83,3 +83,38 @@ here too, with a nullable side or not.
 ```log
 true true true
 ```
+
+Overrides where errors are results (Rust, C++), whose methods take a
+role that can't fail as a plain function, but a type parameter's value
+as the role. `Applies`'s method is plain; `On`'s, generic, isn't,
+nor are those of `Again` and `Plainly`, which extend it, redeclaring its
+method or not; `imports-library`'s classes join them, which are fixed
+here before. `Both` joins `Steps` and `On` here, which can't
+change `Steps`, as `imports-library`'s `OnlySteps` extends it alone.
+Of strings, as Java's `IntUnaryOperator` for a `Mapper<Int, Int>`
+can't override a generic method's `Function` yet.
+
+    export interface Applies { apply(f: Mapper<String, String>): String; }
+    export interface On<T> { apply(f: T): String; }
+    export interface Again extends On<Mapper<String, String>> {
+      apply(f: Mapper<String, String>): String;
+    }
+    export interface Plainly extends On<Mapper<String, String>> {}
+    export interface Steps { apply(f: Mapper<String, String>): String; }
+    export class Both(public s: String) extends Steps, On<Mapper<String, String>> {
+      public apply(f: Mapper<String, String>): String { f(s) }
+    }
+    export let viaApplies(a: Applies): String { a.apply { (x: String): String => "${x}1" } }
+    export let viaSteps(a: Steps): String { a.apply { (x: String): String => "${x}2" } }
+    export let viaOn<T>(a: On<T>, f: T): String { a.apply(f) }
+    export let viaAgain(a: Again): String { a.apply { (x: String): String => "${x}3" } }
+    export let viaPlainly(a: Plainly): String { a.apply { (x: String): String => "${x}4" } }
+
+    let tripled: Mapper<String, String> = fn (x: String): String { "${x}t" };
+    let paired = new Both("a");
+    let added = paired.apply { (x: String): String => "${x}5" };
+    console.log("paired ${viaSteps(paired)} ${viaOn(paired, tripled)} ${paired.apply(tripled)} ${added}");
+
+```log
+paired a2 at at a5
+```

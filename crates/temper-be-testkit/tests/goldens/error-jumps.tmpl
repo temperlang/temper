@@ -1,0 +1,316 @@
+tmpl 1 model 1 library `error-jumps` 0.0.0
+
+uses `temper-core` 0.0.0-alpha.0.0 {
+  interface Error {
+    connected get cause(): Error?;
+    connected get message(): String;
+  }
+  class List<T> extends Listed<T> {
+    connected get length(): Int32;
+    connected method get(index: Int32): T;
+  }
+  interface Listed<T~2> {}
+  fun interface Supplier<T~3, E extends Error> {
+    method apply(): T~3 throws E;
+  }
+  interface Generator<YIELD> {
+    connected method next(): GeneratorResult<YIELD> throws BrokenGenerator;
+  }
+  class ListBuilder<T~4> extends Listed<T~4> {
+    connected constructor constructor(): ListBuilder<T~4>;
+    connected method add(newValue: T~4, at?: Int32): Void;
+  }
+  class Promise<R> {}
+  class Int32 {
+    connected method toString(radix?: Int32): String;
+  }
+  interface Console {
+    connected method log(message: String): Void;
+  }
+  class ValueResult<YIELD~2> extends GeneratorResult<YIELD~2> {
+    connected constructor constructor~2(value: YIELD~2): ValueResult<YIELD~2>;
+    let value: YIELD~2;
+  }
+  interface GeneratorResult<YIELD~3> {}
+  connected fn doneResult<YIELD~4>(): DoneResult<YIELD~4>;
+  class DoneResult<YIELD~5> extends GeneratorResult<YIELD~5> {}
+  connected fn empty(): Empty;
+  class Empty {}
+  connected fn safeAdaptGeneratorFn<YIELD~6>(step: fn (SafeGenerator<YIELD~6>): GeneratorResult<YIELD~6>): SafeGenerator<YIELD~6>;
+  interface SafeGenerator<YIELD~7> extends Generator<YIELD~7> {}
+  connected fn awakeUpon<T~5>(promise: Promise<T~5>, generator: SafeGenerator<Empty>): Void;
+  connected fn getPromiseResultSync<T~6>(promise: Promise<T~6>): T~6 throws BrokenPromise;
+  class BrokenPromise extends CoreError {}
+  interface CoreError extends Error {}
+  connected fn adaptGeneratorFn<YIELD~8>(step: fn (Generator<YIELD~8>): GeneratorResult<YIELD~8> throws BrokenGenerator): Generator<YIELD~8>;
+  class BrokenGenerator extends CoreError {
+    connected constructor constructor~3(): BrokenGenerator;
+  }
+  connected fn listedJoin<T~7, E~2 extends Error>(listed: Listed<T~7>, separator: String, stringify: Mapper<T~7, String, E~2>): String throws E~2;
+  fun interface Mapper<T~8, R~2, E~3 extends Error> {
+    method apply~2(item: T~8): R~2 throws E~3;
+  }
+  class PromiseBuilder<R~3> {
+    connected constructor constructor~4(): PromiseBuilder<R~3>;
+    connected method complete(completion: R~3): Void;
+    connected get promise(): Promise<R~3>;
+    connected method breakPromise(): Void;
+  }
+  connected fn async(generatorFactory: fn (): SafeGenerator<Empty>): Void;
+  connected fn getConsole(name?: String): Console;
+}
+
+module `error-jumps` {
+  let ~console: Console;
+
+  export interface ErrorJumpsError extends Error {}
+
+  export class NotFound extends ErrorJumpsError {
+    let key: String;
+    constructor constructor~5(key~2: String): NotFound {
+      this.key = key~2;
+    }
+    get message~2(): String {
+      return %String.cat(%String.cat("not found (key: ", this.key), ")");
+    }
+  }
+
+  export fn lookup(key~3: String): Int32 throws NotFound {
+    if (%String.eq(key~3, "a")) {
+      return 1;
+    }
+    (throw(new constructor~5(key~3))^): Void;
+  }
+
+  export fn scan(keys: List<String>): String {
+    var out: String = "";
+    {
+      let ~length: Int32 = keys.length();
+      var ~i: Int32 = 0;
+      ~loop: while (%Int32.lt(~i, ~length)) {
+        let k: String = keys.get(~i);
+        ~i = %Int32.add(~i, 1);
+        (catch((value { if (%String.eq(k, "stop")) { break ~loop; } out = %String.cat(out, lookup(k)^.toString(omitted)); void }): Void, e: NotFound, (value { out = %String.cat(%String.cat(out, "!"), e.key); void }): Void)): Void;
+      }
+    }
+    return out;
+  }
+
+  fn found(k~2: String): Int32 {
+    (orelse((value { if (%Int32.eq(lookup(k~2)^, 1)) { return 10; } void }): Void, ~console.log(%String.cat("no ", k~2)))): Void;
+    return 0;
+  }
+
+  fn noisy(k~3: String): String {
+    ~console.log(%String.cat("made ", k~3));
+    return k~3;
+  }
+
+  fn skim(keys~2: List<String>): String {
+    var out~2: String = "";
+    {
+      var i: Int32 = 0;
+      ~loop~2: while (%Int32.lt(i, keys~2.length())) {
+        let k~4: String = keys~2.get(i);
+        (orelse((value { if (%String.eq(k~4, "z")) { (throw(new constructor~5(noisy(k~4)))^): Void; } if (%String.eq(k~4, "stop")) { break ~loop~2; } (orelse((value { if (%String.eq(k~4, "y")) { (throw(new constructor~5(noisy(k~4)))^): Void; } if (%String.eq(k~4, "skip")) { { i = %Int32.add(i, 1); continue ~loop~2; } } void }): Void, (value { out~2 = %String.cat(out~2, "!"); void }): Void)): Void; out~2 = %String.cat(out~2, k~4); void }): Void, ~console.log("fallback"))): Void;
+        i = %Int32.add(i, 1);
+      }
+    }
+    return out~2;
+  }
+
+  class TooBig extends ErrorJumpsError {
+    let n: Int32;
+    constructor constructor~6(n~2: Int32): TooBig {
+      this.n = n~2;
+    }
+    get message~3(): String {
+      return %String.cat(%String.cat("too big (n: ", this.n.toString(omitted)), ")");
+    }
+  }
+
+  fn checked(n~3: Int32): Int32 throws TooBig {
+    if (%Int32.gt(n~3, 2)) {
+      (throw(new constructor~6(n~3))^): Void;
+    }
+    return n~3;
+  }
+
+  fn generated(make: Supplier<Generator<Int32>, Never<Error>>): Generator<Int32> {
+    return make();
+  }
+
+  let caught: Generator<Int32>;
+
+  let taken: ListBuilder<String>;
+
+  let nested: Generator<Int32>;
+
+  let got: ListBuilder<String>;
+
+  let leaving: Generator<Int32>;
+
+  let left: ListBuilder<String>;
+
+  fn resolved(n~4: Int32): Promise<Int32> {
+    let b: PromiseBuilder<Int32> = new constructor~4<Int32>();
+    b.complete(n~4);
+    return b.promise();
+  }
+
+  fn broken(): Promise<Int32> {
+    let b~2: PromiseBuilder<Int32> = new constructor~4<Int32>();
+    b~2.breakPromise();
+    return b~2.promise();
+  }
+
+  init {
+    init ~console = getConsole(omitted);
+    ~console.log(scan((list("a", "x", "stop", "a")): List<String>));
+    ~console.log(%String.cat(%String.cat(found("x").toString(omitted), " "), found("a").toString(omitted)));
+    ~console.log(skim((list("a", "z", "y", "skip", "b", "stop", "c")): List<String>));
+    init caught = generated((fn generator ~fn(): Generator<Int32> {
+      {
+        var i~2: Int32 = 1;
+        ~loop~3: while (%Int32.lt(i~2, 5)) {
+          (catch((value { yield %Int32.mul(i~2, 10); yield checked(i~2)^; void }): Void, e~2: TooBig, (value { yield %Int32.neg(e~2.n); void }): Void)): Void;
+          i~2 = %Int32.add(i~2, 1);
+        }
+      }
+    }): Supplier<Generator<Int32>, Never<Error>>);
+    init taken = new constructor<String>();
+    ~loop~4: while (true) {
+      var r: GeneratorResult<Int32>;
+      var ~failed: Boolean = false;
+      var ~held: GeneratorResult<Int32>? = (null): GeneratorResult<Int32>?;
+      (orelse((value { ~held = (asNullable(caught.next()^)): GeneratorResult<Int32>?; void }): Void, (value { ~failed = true; void }): Void)): Void;
+      if (~failed) {
+        break ~loop~4;
+      } else {
+        r = (nonNull(~held)): GeneratorResult<Int32>;
+      }
+      if (is(r, ValueResult<Int32>)) {
+        taken.add(((downcast(r)): ValueResult<Int32>).value.toString(omitted), omitted);
+      } else {
+        break ~loop~4;
+      }
+    }
+    ~console.log(listedJoin<String, Never<Error>>((upcast(taken)): Listed<String>, " ", (fn ~fn~2(s: String): String {
+      return s;
+    }): Mapper<String, String, Never<Error>>));
+    init nested = generated((fn generator ~fn~3(): Generator<Int32> {
+      (catch((value { { (catch((value { yield 1; (catch((value { yield checked(5)^; void }): Void, e~3: TooBig, (value { yield %Int32.neg(e~3.n); yield checked(%Int32.add(e~3.n, 1))^; void }): Void)): Void; yield 99; void }): Void, e~4: TooBig, (value { yield %Int32.mul(e~4.n, 100); void }): Void)): Void; yield checked(7)^; } void }): Void, ~caught: TooBig, (throw(new constructor~3(), ~caught)^): Void)): Void;
+    }): Supplier<Generator<Int32>, Never<Error>>);
+    init got = new constructor<String>();
+    ~loop~5: while (true) {
+      var r~2: GeneratorResult<Int32>;
+      var ~failed~2: Boolean = false;
+      var ~caught~2: BrokenGenerator? = (null): BrokenGenerator?;
+      var ~held~2: GeneratorResult<Int32>? = (null): GeneratorResult<Int32>?;
+      (catch((value { ~held~2 = (asNullable(nested.next()^)): GeneratorResult<Int32>?; void }): Void, ~failure: BrokenGenerator, (value { ~caught~2 = (asNullable(~failure)): BrokenGenerator?; ~failed~2 = true; void }): Void)): Void;
+      if (~failed~2) {
+        let e~5: BrokenGenerator = (nonNull(~caught~2)): BrokenGenerator;
+        got.add(%String.cat("broken by ", (value { let subject: String? = (value { let subject~2: Error? = ((upcast(e~5)): Error).cause(); (if (isNull(subject~2)) (null): String? else (asNullable(((nonNull(subject~2)): Error).message())): String?): String? }): String?; (if (isNull(subject)) "nothing" else (nonNull(subject)): String): String }): String), omitted);
+        break ~loop~5;
+      } else {
+        r~2 = (nonNull(~held~2)): GeneratorResult<Int32>;
+      }
+      if (is(r~2, ValueResult<Int32>)) {
+        got.add(((downcast(r~2)): ValueResult<Int32>).value.toString(omitted), omitted);
+      } else {
+        break ~loop~5;
+      }
+    }
+    ~console.log(listedJoin<String, Never<Error>>((upcast(got)): Listed<String>, " ", (fn ~fn~4(s~2: String): String {
+      return s~2;
+    }): Mapper<String, String, Never<Error>>));
+    init leaving = generated((fn generator ~fn~5(): Generator<Int32> {
+      {
+        var i~3: Int32 = 1;
+        ~loop~6: while (%Int32.lt(i~3, 9)) {
+          var v: Int32;
+          var ~caught~3: TooBig? = (null): TooBig?;
+          var ~held~3: Int32? = (null): Int32?;
+          (catch((value { ~held~3 = (asNullable(checked(i~3)^)): Int32?; void }): Void, ~failure~2: TooBig, (value { ~caught~3 = (asNullable(~failure~2)): TooBig?; void }): Void)): Void;
+          if (isNull(~held~3)) {
+            let e~6: TooBig = (nonNull(~caught~3)): TooBig;
+            yield %Int32.neg(e~6.n);
+            if (%Int32.eq(e~6.n, 3)) {
+              {
+                i~3 = %Int32.add(i~3, 1);
+                continue ~loop~6;
+              }
+            }
+            break ~loop~6;
+          } else {
+            v = (nonNull(~held~3)): Int32;
+          }
+          yield v;
+          i~3 = %Int32.add(i~3, 1);
+        }
+      }
+      yield 100;
+    }): Supplier<Generator<Int32>, Never<Error>>);
+    init left = new constructor<String>();
+    ~loop~7: while (true) {
+      var r~3: GeneratorResult<Int32>;
+      var ~failed~3: Boolean = false;
+      var ~held~4: GeneratorResult<Int32>? = (null): GeneratorResult<Int32>?;
+      (orelse((value { ~held~4 = (asNullable(leaving.next()^)): GeneratorResult<Int32>?; void }): Void, (value { ~failed~3 = true; void }): Void)): Void;
+      if (~failed~3) {
+        break ~loop~7;
+      } else {
+        r~3 = (nonNull(~held~4)): GeneratorResult<Int32>;
+      }
+      if (is(r~3, ValueResult<Int32>)) {
+        left.add(((downcast(r~3)): ValueResult<Int32>).value.toString(omitted), omitted);
+      } else {
+        break ~loop~7;
+      }
+    }
+    ~console.log(listedJoin<String, Never<Error>>((upcast(left)): Listed<String>, " ", (fn ~fn~6(s~3: String): String {
+      return s~3;
+    }): Mapper<String, String, Never<Error>>));
+    async((fn generator ~fn~7(): SafeGenerator<Empty> {
+      let a: Int32 = (catch(checked((orelse((await(resolved(3))^): Int32, 0)): Int32)^, e~7: TooBig, %Int32.add((orelse((await(resolved(100))^): Int32, 0)): Int32, e~7.n))): Int32;
+      let b~3: Int32 = (catch((value { let inner: Int32 = (orelse((await(broken())^): Int32, (orelse((await(resolved(7))^): Int32, 0)): Int32)): Int32; checked(%Int32.add(inner, (orelse((await(resolved(1))^): Int32, 0)): Int32))^ }): Int32, e~8: TooBig, %Int32.neg(e~8.n))): Int32;
+      let d: Int32 = (orelse((value { let x: Int32 = (await(resolved(1))^): Int32; %Int32.add(x, (await(broken())^): Int32) }): Int32, %Int32.neg(1))): Int32;
+      var c: String = "";
+      {
+        var i~4: Int32 = 1;
+        ~loop~8: while (%Int32.lt(i~4, 5)) {
+          (catch((value { let got~2: Int32 = (orelse((await(resolved(i~4))^): Int32, 0)): Int32; if (%Int32.eq(got~2, 2)) { { i~4 = %Int32.add(i~4, 1); continue ~loop~8; } } if (%Int32.eq(got~2, 4)) { break ~loop~8; } c = %String.cat(%String.cat(c, " "), checked(got~2)^.toString(omitted)); void }): Void, e~9: TooBig, (value { let n~5: Int32 = (orelse((await(resolved(%Int32.neg(e~9.n)))^): Int32, 0)): Int32; c = %String.cat(%String.cat(c, " "), n~5.toString(omitted)); void }): Void)): Void;
+          i~4 = %Int32.add(i~4, 1);
+        }
+      }
+      ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(a.toString(omitted), " "), b~3.toString(omitted)), " "), d.toString(omitted)), c));
+      var left~2: String = "";
+      {
+        var i~5: Int32 = 1;
+        ~loop~9: while (%Int32.lt(i~5, 9)) {
+          var v~2: Int32;
+          var ~caught~4: TooBig? = (null): TooBig?;
+          var ~held~5: Int32? = (null): Int32?;
+          (catch((value { ~held~5 = (asNullable(checked((orelse((await(resolved(i~5))^): Int32, 0)): Int32)^)): Int32?; void }): Void, ~failure~3: TooBig, (value { ~caught~4 = (asNullable(~failure~3)): TooBig?; void }): Void)): Void;
+          if (isNull(~held~5)) {
+            let big: TooBig = (nonNull(~caught~4)): TooBig;
+            let m: Int32 = (orelse((await(resolved(big.n))^): Int32, 0)): Int32;
+            left~2 = %String.cat(%String.cat(left~2, " !"), m.toString(omitted));
+            if (%Int32.eq(m, 3)) {
+              {
+                i~5 = %Int32.add(i~5, 1);
+                continue ~loop~9;
+              }
+            }
+            break ~loop~9;
+          } else {
+            v~2 = (nonNull(~held~5)): Int32;
+          }
+          left~2 = %String.cat(%String.cat(left~2, " "), v~2.toString(omitted));
+          i~5 = %Int32.add(i~5, 1);
+        }
+      }
+      ~console.log(%String.cat("left", left~2));
+    }): fn (): SafeGenerator<Empty>);
+  }
+}

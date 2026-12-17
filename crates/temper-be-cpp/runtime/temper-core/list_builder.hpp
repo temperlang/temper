@@ -4,9 +4,11 @@
 #include <memory>
 #include <utility>
 #include <vector>
-#include "temper_bubble.hpp"
+#include "temper_panic.hpp"
 #include "base_types.hpp"
 #include "nullable_param.hpp"
+#include "expected.hpp"
+#include "list.hpp"
 
 namespace temper {
     namespace core {
@@ -142,6 +144,24 @@ namespace temper {
                     panic("ListBuilder changed length during sort");
                 }
                 *list = std::move(items);
+            }
+
+            // `sort` with a comparison that may fail (RFC 164's failure
+            // parameters): on a failure, the list is as it was; one that
+            // changes its length panics, as `sort`'s does.
+            template<class Elem, class F>
+            auto trySort(const std::shared_ptr<std::vector<Elem>>& list, F comparator)
+                -> Expected<void, List::FailureOf<F, const Elem&, const Elem&>> {
+                std::vector<Elem> items = *list;
+                auto sorted = List::try_merge_sort(items, comparator);
+                if (!sorted.has_value()) {
+                    return unexpected(sorted.error());
+                }
+                if (items.size() != list->size()) {
+                    panic("ListBuilder changed length during sort");
+                }
+                *list = std::move(items);
+                return {};
             }
 
             template<class Elem>

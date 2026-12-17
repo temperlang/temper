@@ -13,9 +13,11 @@ none.
 
 Core is one module, a file per topic, as std is a module per topic:
 
-- `any.temper.md`: `AnyValue`, `Equatable`, `MapKey`, `Bubble`, `Invalid`,
-  `Never`, `Empty`, `Function`, `GeneratorFn`, and `Problem`
+- `any.temper.md`: `AnyValue`, `Equatable`, `MapKey`, `Invalid`, `Never`,
+  `Empty`, `Function`, `GeneratorFn`, and `Problem`
 - `console.temper.md`: `Console` and `console`
+- `errors.temper.md`: `Error`, core's root `CoreError`, and core's error
+  types
 - `functions.temper.md`: the `@fun` interfaces that name callbacks' roles,
   as `Mapper` and `Predicate`
 - `generators.temper.md`: generators, their results, and promises

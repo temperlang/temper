@@ -13,6 +13,6 @@ public final class MutuallyReferencingTypesMain {
         } finally {
             Core.endTopLevel();
         }
-        Core.waitUntilTasksComplete();
+        Core.finishProgram();
     }
 }

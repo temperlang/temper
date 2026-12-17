@@ -1,5 +1,6 @@
 package testing;
 
+import temper.core.Core;
 import temper.std.testing.Test;
 
 public final class TestingTest {
@@ -15,29 +16,38 @@ public final class TestingTest {
     @org.junit.jupiter.api.Test
     public void twiceWorks() {
         Test test = new Test();
+        Throwable failure = null;
         try {
             int x = TestingGlobal.twice(2);
             runs = runs + x + base;
+        } catch (Throwable e) {
+            failure = e;
+            throw e;
         } finally {
-            test.softFailToHard();
+            Core.endTest(failure, test::softFailToHard);
         }
     }
 
     @org.junit.jupiter.api.Test
     public void namesPunctuationQuotesAndÜnïcode() {
         Test t = new Test();
+        Throwable failure = null;
         try {
             TestingGlobal.twice(runs);
             Step step = TestingGlobal::twice;
             runs = TestingGlobal.stepped(step, runs);
+        } catch (Throwable e) {
+            failure = e;
+            throw e;
         } finally {
-            t.softFailToHard();
+            Core.endTest(failure, t::softFailToHard);
         }
     }
 
     @org.junit.jupiter.api.Test
     public void localsATestAssigns() {
         Test test = new Test();
+        Throwable failure = null;
         try {
             int n = 0;
             {
@@ -48,8 +58,11 @@ public final class TestingTest {
                 }
             }
             runs = n;
+        } catch (Throwable e) {
+            failure = e;
+            throw e;
         } finally {
-            test.softFailToHard();
+            Core.endTest(failure, test::softFailToHard);
         }
     }
 }

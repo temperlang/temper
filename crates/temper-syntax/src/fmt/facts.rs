@@ -101,7 +101,7 @@ pub(super) fn roles(parsed: &Parsed) -> HashMap<u32, (Role, Operator)> {
 /// first token starts, and where each header's body's `{` starts, by the
 /// header's first token. Headers run from a class's, interface's,
 /// function's or function literal's first token to the `{` opening its
-/// body (`class C extends D {`, `fn (): Int throws Bubble {`), where a
+/// body (`class C extends D {`, `fn (): Int throws ParseError {`), where a
 /// continuation line indents twice to tell it from the body. The first
 /// token is left out (a line starting with it continues what's before),
 /// and a token in nested headers gets the innermost, each token assigned

@@ -24,6 +24,6 @@ module empty {
   init {
     init ~console = getConsole(omitted);
     init greeter = (upcast(new constructor())): Greeter;
-    ((as(greeter)^): HiGreeter).greet();
+    ((as(greeter)): HiGreeter).greet();
   }
 }

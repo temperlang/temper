@@ -41,23 +41,43 @@ but we don't auto-run those on all backends as of this writing: 2024-8)
 ## Malformed "lists"
 
     for (let s of ['[', ']', '[,]', '[]]', '[1,]', '[1,,2]']) {
-      var bubbled = false;
+      var failed = false;
       let p = new JsonSyntaxTreeProducer();
       parseJsonToProducer(s, p);
-      p.toJsonSyntaxTree() orelse do { bubbled = true; }
+      p.toJsonSyntaxTree() orelse do { failed = true; }
       let error = p.jsonError;
       console.log(
-        "`${s}` has${if (bubbled) { "" } else { " no" }} error: ${error ?? "MISSING ERROR"}"
+        "`${s}` has${if (failed) { "" } else { " no" }} error: ${error ?? "MISSING ERROR"}"
       );
     }
 
 ```log
 `[` has error: Expected ']', but got end-of-file
-`]` has error: Expected JSON value, but got `]`
-`[,]` has error: Expected JSON value, but got `,]`
-`[]]` has error: Extraneous JSON `]`
-`[1,]` has error: Expected JSON value, but got `]`
-`[1,,2]` has error: Expected JSON value, but got `,2]`
+`]` has error: Expected JSON value
+`[,]` has error: Expected JSON value
+`[]]` has error: Extraneous JSON after the value
+`[1,]` has error: Expected JSON value
+`[1,,2]` has error: Expected JSON value
+```
+
+## Errors
+
+*parseJson* throws a *JsonSyntaxError* for text that isn't JSON, and an
+adapter throws a *JsonShapeError* for JSON of another shape than its
+type's, both under *JsonError*. Neither echoes the text.
+
+    for (let s of ['[1,]', '"a"', '7']) {
+      let decoded = do {
+        let tree = parseJson(s);
+        int32JsonAdapter().decodeFromJson(tree, NullInterchangeContext.instance).toString()
+      } catch (e) { e.message };
+      console.log(decoded);
+    }
+
+```log
+json syntax error (problem: Expected JSON value)
+json shape error (problem: expected Int)
+7
 ```
 
 ## String encoding
@@ -124,8 +144,8 @@ Now to decode:
       let ast = parseJson(s);
 
       let obj = ast as JsonObject;
-      let xAst = obj.propertyValueOrBubble("x");
-      let yAst = obj.propertyValueOrBubble("y");
+      let xAst = obj.propertyValueOrThrow("x");
+      let yAst = obj.propertyValueOrThrow("y");
 
       console.log("for x, got JSON null: ${xAst is JsonNull}");
       console.log("for y, got JSON numeric: ${yAst is JsonNumeric}");
@@ -139,7 +159,7 @@ Now to decode:
 
 Also prove that Int64 works.
 
-      let zAst = obj.propertyValueOrBubble("z");
+      let zAst = obj.propertyValueOrThrow("z");
       let int64OrNullAdapter = new OrNullJsonAdapter<Int64>(Int64.jsonAdapter());
       let z: Int64? = int64OrNullAdapter.decodeFromJson(zAst, NullInterchangeContext.instance);
       console.log("z ?? -1 -> ${z ?? -1i64}");

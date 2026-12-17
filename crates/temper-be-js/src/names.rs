@@ -84,6 +84,7 @@ pub const SPECIAL: &[&str] = &[
 pub const PRINTED: &[&str] = &[
     "Array",
     "BigInt",
+    "Error",
     "Infinity",
     "Map",
     "Math",
@@ -98,7 +99,6 @@ pub const PRINTED: &[&str] = &[
     "bitwiseShr64",
     "bitwiseShrUnsigned32",
     "bitwiseShrUnsigned64",
-    "bubble",
     "clampInt64",
     "cmpFloat64",
     "cmpInt32",
@@ -106,6 +106,7 @@ pub const PRINTED: &[&str] = &[
     "cmpString",
     "console",
     "dateConstructor",
+    "dateFromIsoString",
     "dateToday",
     "dateYearsBetween",
     "denseBitVectorConstructor",
@@ -115,9 +116,12 @@ pub const PRINTED: &[&str] = &[
     "dequeConstructor",
     "dequeGetIsEmpty",
     "dequeRemoveFirst",
+    "divInt64",
     "divIntInt",
     "empty",
+    "endTest",
     "eqFloat64",
+    "errorCause",
     "float64Near",
     "float64ToInt32",
     "float64ToInt32Unsafe",
@@ -158,7 +162,9 @@ pub const PRINTED: &[&str] = &[
     "mappedToList",
     "mappedToListWith",
     "mappedToMap",
+    "modInt64",
     "modIntInt",
+    "namedErrors",
     "netResponseGetBodyContent",
     "netResponseGetContentType",
     "netResponseGetStatus",
@@ -191,6 +197,7 @@ pub const PRINTED: &[&str] = &[
     "stringToInt32",
     "stringToInt64",
     "undefined",
+    "withCause",
 ];
 
 fn case(_: DeclKind, _exported: bool) -> Case {
@@ -201,11 +208,17 @@ fn identifier(c: char, first: bool) -> bool {
     c == '_' || c == '$' || c.is_alphabetic() || (!first && c.is_alphanumeric())
 }
 
+/// What tests files import from Node's test runner, `node:test`, by
+/// name: module-level declarations avoid it, since a tests file imports
+/// it beside them, but a parameter or local may take it, since the `it`
+/// calls are only at a tests file's top level.
+pub const TEST_RUNNER: &[&str] = &["it"];
+
 /// The first variant's rules.
 pub const RULES: NamingRules = NamingRules {
-    reserved: &[KEYWORDS, SPECIAL, PRINTED],
+    reserved: &[KEYWORDS, SPECIAL, PRINTED, TEST_RUNNER],
     member_reserved: &[KEYWORDS, &["constructor"]],
-    local_reserved: None,
+    local_reserved: Some(&[KEYWORDS, SPECIAL, PRINTED]),
     case,
     private_prefix: "",
     escape_suffix: "_",
@@ -220,6 +233,10 @@ pub const RULES: NamingRules = NamingRules {
     fields_apart: false,
     types_apart: false,
     modules_share_names: false,
+    error_suffix: None,
+    // `Error`'s own properties, which mean something else there: an
+    // error's field `name` is `name_`, as `name` is its type's name.
+    error_member_reserved: &["cause", "name", "stack"],
 };
 
 /// A module's file name, without `.js`: the library's name with `_` for

@@ -15,9 +15,13 @@
 //!
 //! `break`, `continue` and `return` are jumps, except where they leave a
 //! `for … of` body: then they end its call as an [`Abrupt`], and the frame
-//! they reach jumps to a landing. A failure jumps to the handler of the
+//! they reach jumps to a landing. An error jumps to the handler of the
 //! innermost `orelse` around the op that failed, found in a table by
-//! position, so the ordinary path pays nothing for it.
+//! position, so the ordinary path pays nothing for it. A handler whose
+//! fallback needs the error it handles, for a `catch (e)` binding or
+//! as the cause of an error thrown there (RFC 164), keeps it in a slot
+//! of its own; a `for … of` body made there captures it after its
+//! variables, as it may throw too.
 //!
 //! A generator's body, a `Fn` that `extends GeneratorFn`, pauses at each
 //! `yield`, and once before its body, so that making a generator checks
@@ -89,6 +93,9 @@ pub(super) enum Op {
     MakeFn {
         node: NodeId,
         sources: Box<[Source]>,
+        /// A `for … of` body, which also captures the error being
+        /// handled where it's made, if any, for what it throws.
+        loop_body: bool,
     },
     MakeClass {
         node: NodeId,
@@ -118,7 +125,12 @@ pub(super) enum Op {
     /// Ends the call with a `break`, `continue` or `return` (popping its
     /// value) for a frame further out.
     Exit(Exit),
-    Fail(Option<Rc<str>>),
+    /// `throw x`: pops the error, `x`, and fails with it, taking the
+    /// error being handled as its cause if it's `throw new E(…)`
+    /// (`made`), which a `throw` of an error that exists doesn't.
+    Throw {
+        made: bool,
+    },
     Panic(Rc<str>),
     /// A parameter without a default, whose argument must be there.
     Required(u32),
@@ -146,13 +158,20 @@ pub(super) enum Source {
     Capture(u32),
 }
 
-/// A failure in ops `start..end` goes to `to`, with the stack at `depth`.
+/// An error in ops `start..end` goes to `to`, with the stack at `depth`;
+/// or, where the fallback is just `panic()` (`panics`), panics there,
+/// saying the error caused it, as backends chain it as the cause. The
+/// fallback is ops `to..fallback_end`; if it needs the error, for a
+/// `catch (e)` binding or as a cause, it's kept in `slot`.
 #[derive(Debug)]
 pub(super) struct Handler {
     pub start: u32,
     pub end: u32,
     pub to: u32,
+    pub fallback_end: u32,
     pub depth: u32,
+    pub panics: bool,
+    pub slot: Option<u32>,
 }
 
 /// A `break` (or with `continue_`, a `continue`) of `target` coming back
@@ -170,10 +189,10 @@ pub(super) struct Landing {
 /// What calling a `Fn` that `extends GeneratorFn` makes: a
 /// `SafeGenerator` if it declares a return type that doesn't fail, as
 /// Kotlin Temper's `AdaptGeneratorFn` chooses, or else a `Generator`, whose
-/// `next()` passes on a failure from the body.
+/// `next()` passes on an error from the body.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(super) enum GeneratorKind {
-    Bubbly,
+    Failing,
     Safe,
 }
 
@@ -382,7 +401,7 @@ fn generator_kind(s: &Settled, f: NodeId) -> Option<GeneratorKind> {
     if !core::fn_supers(tree, f).iter().any(|&t| is_generator_fn(t)) {
         return None;
     }
-    // `T throws Bubble`.
+    // `T throws E`, any error type.
     let fails = |t: NodeId| {
         let callee = tree
             .children(t)
@@ -394,7 +413,7 @@ fn generator_kind(s: &Settled, f: NodeId) -> Option<GeneratorKind> {
     };
     match core::fn_parts(tree, f).1 {
         Some(out_type) if !fails(out_type) => Some(GeneratorKind::Safe),
-        _ => Some(GeneratorKind::Bubbly),
+        _ => Some(GeneratorKind::Failing),
     }
 }
 
@@ -433,6 +452,42 @@ fn is_method(s: &Settled, member: NodeId) -> bool {
             tree.data(member) & ROLE_MASK,
             ROLE_METHOD | ROLE_GETTER | ROLE_SETTER | ROLE_CONSTRUCTOR
         )
+}
+
+/// Whether an `orelse`'s or `catch`'s fallback needs the error it
+/// handles: for a `catch (e)` binding, `caught()`, or as the cause of a
+/// `throw new` in it, or in a `for … of` body in it, but not in another
+/// function, which may be called anywhere, nor in a nested handler's
+/// fallback, whose own error is the cause there.
+fn needs_error(s: &Settled, fallback: NodeId) -> bool {
+    let tree = &s.library.tree;
+    let mut stack = vec![fallback];
+    while let Some(node) = stack.pop() {
+        let children = tree.children(node);
+        match tree.kind(node) {
+            NodeKind::Fail if s.throws_new(node) => return true,
+            NodeKind::Call
+                if (children.first()).is_some_and(|&c| {
+                    s.scopes.resolved_builtin(c) == Some(Builtin::Function(Function::Caught))
+                }) =>
+            {
+                return true;
+            }
+            NodeKind::Orelse => {
+                stack.push(children[0]);
+                continue;
+            }
+            NodeKind::Fn | NodeKind::Class
+                if !(s.scopes.of_node(node))
+                    .is_some_and(|home| s.scopes.get(home).kind == ScopeKind::LoopBody) =>
+            {
+                continue;
+            }
+            _ => {}
+        }
+        stack.extend_from_slice(children);
+    }
+    false
 }
 
 fn cached(codes: &[Option<Rc<Code>>], node: NodeId) -> Option<Rc<Code>> {
@@ -503,6 +558,11 @@ struct Builder {
     nesting: u32,
     /// The node ops come from.
     at: NodeId,
+    /// Slots past the layout's, for handlers' errors.
+    extra_slots: u32,
+    /// The handlers whose fallbacks are being lowered, innermost last,
+    /// each with the slot keeping its error, if it needs one.
+    handling: Vec<Option<u32>>,
 }
 
 impl Default for Builder {
@@ -520,6 +580,8 @@ impl Default for Builder {
             targets: Vec::new(),
             nesting: 0,
             at: NodeId(0),
+            extra_slots: 0,
+            handling: Vec::new(),
         }
     }
 }
@@ -689,7 +751,7 @@ impl Lowering {
             ops: b.ops,
             nodes: b.nodes,
             params,
-            slots: layout.slots,
+            slots: layout.slots + b.extra_slots,
             cells: layout.cells,
             stack: b.max,
             free: layout.free.clone(),
@@ -717,9 +779,12 @@ impl Lowering {
             Op::SetLocal(_) | Op::SetCell(_) | Op::SetCapture(_) | Op::SetGlobal(_) | Op::Pop => {
                 b.depth -= 1
             }
-            Op::JumpIfFalse(_) | Op::InitStatics | Op::SetProp(_) | Op::Return | Op::Yield => {
-                b.depth -= 1
-            }
+            Op::JumpIfFalse(_)
+            | Op::InitStatics
+            | Op::SetProp(_)
+            | Op::Return
+            | Op::Yield
+            | Op::Throw { .. } => b.depth -= 1,
             Op::Exit(Exit::Return(_)) => b.depth -= 1,
             Op::Call { args, .. } | Op::CallMethod { args, .. } => b.depth -= args,
             Op::Truncate(depth) => b.depth = *depth,
@@ -747,21 +812,22 @@ impl Lowering {
         }
     }
 
-    /// After code that doesn't go on (a jump or a failure), the depth that
+    /// After code that doesn't go on (a jump or an error), the depth that
     /// code after it would have had.
     fn dead(&mut self, base: u32, keep: bool) {
         self.b.depth = base + keep as u32;
         self.b.max = self.b.max.max(self.b.depth);
     }
 
-    /// The message of an error reported at a value, a name, or a call
-    /// (a member that isn't there, the wrong number of arguments), if
-    /// there is one that isn't type-only.
+    /// The message of an error reported at a value, a name, a call (a
+    /// member that isn't there, the wrong number of arguments), or an
+    /// `await` that may fail where it can't, if there is one that isn't
+    /// type-only.
     fn error_at(&mut self, s: &Settled, node: NodeId) -> Option<Rc<str>> {
         let lib = &s.library;
         if !matches!(
             lib.tree.kind(node),
-            NodeKind::Call | NodeKind::RightName | NodeKind::Value
+            NodeKind::Call | NodeKind::RightName | NodeKind::Value | NodeKind::Await
         ) {
             return None;
         }
@@ -781,7 +847,7 @@ impl Lowering {
     }
 
     fn fail(&mut self, message: impl Into<Rc<str>>) {
-        self.emit(Op::Fail(Some(message.into())));
+        self.emit(Op::Panic(message.into()));
     }
 
     /// Lowers an expression, leaving its value on the stack if `keep`.
@@ -794,11 +860,11 @@ impl Lowering {
         self.b.nesting += 1;
         let outer = std::mem::replace(&mut self.b.at, node);
         match self.error_at(s, node) {
-            // Code with an error fails there, as `bubble()` does, as each
-            // backend's does (tmpl's `Error`), rather than running on
-            // with a value of the wrong type or a member that isn't there.
+            // Code with an error panics there, as each backend's does
+            // (tmpl's `Error`), rather than running on with a value of
+            // the wrong type or a member that isn't there.
             Some(message) => {
-                self.emit(Op::Fail(Some(message)));
+                self.emit(Op::Panic(message));
                 self.dead(base, keep);
             }
             None if keep && s.library.constant_regexes.contains(&node) => {
@@ -842,13 +908,19 @@ impl Lowering {
             NodeKind::Let => {
                 let (name, _, init) = core::let_parts(tree, node);
                 let connected = tree.data(node) & MEMBER_CONNECTED != 0;
-                // A bodiless `@connected` function's init is its signature.
+                // A `@connected` function's Temper body is a fallback; a
+                // bodiless one's init is its signature.
+                let bodiless = init.is_some_and(|init| {
+                    tree.kind(init) == NodeKind::Fn && tree.data(init) & core::FN_NO_BODY != 0
+                });
                 match init {
+                    Some(init) if !bodiless => {
+                        self.store(s, name, false, |me| me.expr(s, init, true))
+                    }
                     _ if connected => self.store(s, name, false, |me| {
                         _ = me.emit(Op::Const(Val::Connected(node)))
                     }),
-                    Some(init) => self.store(s, name, false, |me| me.expr(s, init, true)),
-                    None => self.store(s, name, false, |me| _ = me.emit(Op::Const(Val::Uninit))),
+                    _ => self.store(s, name, false, |me| _ = me.emit(Op::Const(Val::Uninit))),
                 }
                 if keep {
                     self.emit(Op::Const(Val::Void));
@@ -933,24 +1005,43 @@ impl Lowering {
                 self.emit(Op::Await);
             }
             NodeKind::Orelse => {
+                let fallback = children[1];
+                let slot = needs_error(s, fallback).then(|| {
+                    self.b.extra_slots += 1;
+                    self.layout_here().slots + self.b.extra_slots - 1
+                });
                 let start = self.pc();
                 self.expr(s, children[0], keep);
                 let end = self.pc();
                 let to_end = self.emit(Op::Jump(0));
                 let to = self.pc();
                 self.b.depth = base;
-                self.expr(s, children[1], keep);
+                self.b.handling.push(slot);
+                self.expr(s, fallback, keep);
+                self.b.handling.pop();
+                let fallback_end = self.pc();
                 self.patch(to_end);
+                let panics = tree.kind(fallback) == NodeKind::Call
+                    && tree.children(fallback).len() == 1
+                    && s.scopes.resolved_builtin(tree.children(fallback)[0])
+                        == Some(Builtin::Function(Function::Panic));
                 self.b.handlers.push(Handler {
                     start,
                     end,
                     to,
+                    fallback_end,
                     depth: base,
+                    panics,
+                    slot,
                 });
                 return;
             }
+            // `throw x`, a declared error.
             NodeKind::Fail => {
-                self.emit(Op::Fail(None));
+                self.expr(s, children[0], true);
+                self.emit(Op::Throw {
+                    made: s.throws_new(node),
+                });
                 return self.dead(base, keep);
             }
             NodeKind::Fn => self.make_fn(s, node),
@@ -1143,6 +1234,18 @@ impl Lowering {
             self.fail("Malformed call");
             return self.dead(base, keep);
         };
+        // A `catch (e)` binding, the error being handled.
+        if s.scopes.resolved_builtin(callee) == Some(Builtin::Function(Function::Caught)) {
+            match self.b.handling.last() {
+                Some(&Some(slot)) if keep => _ = self.emit(Op::Local(slot)),
+                Some(&Some(_)) => {}
+                _ => {
+                    self.fail("Nothing is being handled here");
+                    self.dead(base, keep);
+                }
+            }
+            return;
+        }
         if is_dot(s, callee) {
             // `obj.name` read as a property.
             if let Some(name) = self.member(s, node) {
@@ -1387,8 +1490,16 @@ impl Lowering {
             Some(home) => self.layout(s, home).free.clone(),
             None => Rc::from([]),
         };
+        let loop_body = (s.scopes.of_node(node))
+            .is_some_and(|home| s.scopes.get(home).kind == ScopeKind::LoopBody);
         match self.sources(&free) {
-            Some(sources) => _ = self.emit(Op::MakeFn { node, sources }),
+            Some(sources) => {
+                _ = self.emit(Op::MakeFn {
+                    node,
+                    sources,
+                    loop_body,
+                })
+            }
             None => self.unreachable_capture(s, &free),
         }
     }

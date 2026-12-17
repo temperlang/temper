@@ -1,6 +1,7 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.Runtime.ExceptionServices;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -20,7 +21,7 @@ namespace TemperLang.Core
         {
             if (resolution == null)
             {
-                resolution = new Exception();
+                resolution = new BrokenPromise();
             }
             Exception reason = resolution;
             // Temper semantics allow for multiple resolution where subsequent
@@ -122,16 +123,24 @@ namespace TemperLang.Core
 
         private static void Schedule(Action step)
         {
+            AddBusy(1);
             var custom = runner;
             if (custom != null)
             {
                 custom(() =>
                 {
-                    lock (Turn)
+                    try
                     {
-                        step();
+                        lock (Turn)
+                        {
+                            step();
+                        }
+                        SettleDeferred();
                     }
-                    SettleDeferred();
+                    finally
+                    {
+                        AddBusy(-1);
+                    }
                 });
                 return;
             }
@@ -162,11 +171,151 @@ namespace TemperLang.Core
                     }
                     step = Ready.Dequeue();
                 }
-                lock (Turn)
+                try
                 {
-                    step();
+                    lock (Turn)
+                    {
+                        step();
+                    }
+                    SettleDeferred();
                 }
-                SettleDeferred();
+                finally
+                {
+                    // After settling, which queued what it woke.
+                    AddBusy(-1);
+                }
+            }
+        }
+
+        // Steps queued or running and I/O in flight, which FinishAsyncWork
+        // waits for, and the first failure that escaped a step since.
+        private static readonly object Busy = new object();
+        private static int busyCount = 0;
+#if NET6_0_OR_GREATER
+        private static Exception? escaped;
+#else
+        private static Exception escaped;
+#endif
+
+        private static void AddBusy(int n)
+        {
+            lock (Busy)
+            {
+                busyCount += n;
+                if (busyCount == 0)
+                {
+                    Monitor.PulseAll(Busy);
+                }
+            }
+        }
+
+        /// <summary>
+        /// Counts <paramref name="task"/> as I/O in flight, as std/net's
+        /// requests, until it settles, so <see cref="FinishAsyncWork"/>
+        /// waits for it.  The task returned settles with it, its waiters
+        /// queued before the count drops.
+        /// </summary>
+        public static Task<T> TrackIo<T>(Task<T> task)
+        {
+            AddBusy(1);
+            var tracked = new TaskCompletionSource<T>();
+            task.ContinueWith(t =>
+            {
+                try
+                {
+                    if (t.IsCanceled)
+                    {
+                        tracked.TrySetCanceled();
+                    }
+                    else if (t.Exception != null)
+                    {
+                        tracked.TrySetException(t.Exception.InnerExceptions);
+                    }
+                    else
+                    {
+                        tracked.TrySetResult(t.Result);
+                    }
+                }
+                finally
+                {
+                    AddBusy(-1);
+                }
+            }, TaskContinuationOptions.ExecuteSynchronously);
+            return tracked.Task;
+        }
+
+        /// <summary>
+        /// Called from generated tests after each test's body: waits until
+        /// no async step is queued or running and no I/O is in flight, then
+        /// throws the first failure that escaped a step meanwhile, so the
+        /// test fails with it.  Blocks still awaiting a task that nothing
+        /// settles stay waiting.
+        /// </summary>
+        public static void FinishAsyncWork()
+        {
+            if (MustNotBlock)
+            {
+                throw new InvalidOperationException(
+                    "FinishAsyncWork inside an async turn would deadlock");
+            }
+#if NET6_0_OR_GREATER
+            Exception? failure;
+#else
+            Exception failure;
+#endif
+            lock (Busy)
+            {
+                while (busyCount != 0)
+                {
+                    Monitor.Wait(Busy);
+                }
+                failure = escaped;
+                escaped = null;
+            }
+            if (failure != null)
+            {
+                ExceptionDispatchInfo.Capture(failure).Throw();
+            }
+        }
+
+        /// <summary>
+        /// Ends a test, as generated tests do after its body, even one that
+        /// threw (<paramref name="failure"/>, else null): finishes the async
+        /// work it started (<see cref="FinishAsyncWork"/>), then fails it if
+        /// it has failures so far (<paramref name="softFailToHard"/>), each
+        /// even if the other failed. The body's own failure wins, which its
+        /// test then rethrows, and the async work's wins over the soft
+        /// failures; what fails besides is written to stderr, which the test
+        /// run keeps with the test's result.
+        /// </summary>
+#if NET6_0_OR_GREATER
+        public static void EndTest(Exception? failure, Action softFailToHard)
+#else
+        public static void EndTest(Exception failure, Action softFailToHard)
+#endif
+        {
+            var first = failure;
+            foreach (var end in new Action[] { FinishAsyncWork, softFailToHard })
+            {
+                try
+                {
+                    end();
+                }
+                catch (Exception e)
+                {
+                    if (first == null)
+                    {
+                        first = e;
+                    }
+                    else
+                    {
+                        Console.Error.WriteLine("The test also failed: " + e);
+                    }
+                }
+            }
+            if (failure == null && first != null)
+            {
+                ExceptionDispatchInfo.Capture(first).Throw();
             }
         }
 
@@ -198,7 +347,11 @@ namespace TemperLang.Core
         /// <summary>
         /// The task's result, waiting for it if need be.  Waiting inside a
         /// turn for a task not yet settled throws rather than deadlocking,
-        /// since what would settle it may need the turn.
+        /// since what would settle it may need the turn. Each wait for a
+        /// broken promise throws a new <see cref="BrokenPromise"/>, its
+        /// stack trace its own, whose inner exception is what broke it:
+        /// <c>breakPromise</c>'s own, or a host's exception, as I/O's; a
+        /// panic passes.
         /// </summary>
         public static T GetPromiseResult<T>(Task<T> task)
         {
@@ -208,89 +361,67 @@ namespace TemperLang.Core
                     "blocking on an unsettled Temper promise inside an async turn"
                         + " would deadlock; await it instead");
             }
-            return task.GetAwaiter().GetResult();
-        }
-
-#if NET6_0_OR_GREATER
-        public static void LaunchGeneratorAsync(Func<IEnumerable<object?>> e)
-#else
-        public static void LaunchGeneratorAsync(Func<IEnumerable<object>> e)
-#endif
-        {
-#if NET6_0_OR_GREATER
-            IEnumerator<object?> enumerator = e().GetEnumerator();
-#else
-            IEnumerator<object> enumerator = e().GetEnumerator();
-#endif
-            IncrementUnresolved();
-            Schedule(() => OneStep(enumerator));
-        }
-
-        private class AwaitResult
-        {
-            public readonly Task Task;
-            public AwaitResult(Task task)
+            try
             {
-                this.Task = task;
+                return task.GetAwaiter().GetResult();
+            }
+            catch (Exception e) when (!(e is Panic))
+            {
+                throw new BrokenPromise(e);
             }
         }
 
-#if NET6_0_OR_GREATER
-        public static System.Tuple<object?> AwakeUpon<T>(Task<T> task)
+        /// <summary>
+        /// Queues the first step of an async block, the generator
+        /// <paramref name="factory"/> makes, whose steps after an await
+        /// <see cref="AwakeUpon"/> queues.
+        /// </summary>
+        public static void LaunchGeneratorAsync<T>(Func<IEnumerable<T>> factory)
         {
-            return new System.Tuple<object?>(new AwaitResult((Task)task));
+            IEnumerator<T> generator = factory().GetEnumerator();
+            IncrementUnresolved();
+            Schedule(() => OneStep(generator));
         }
-#else
-        public static System.Tuple<object> AwakeUpon<T>(Task<T> task)
-        {
-            return new System.Tuple<object>(new AwaitResult((Task)task));
-        }
-#endif
 
-#if NET6_0_OR_GREATER
-        private static void OneStep(IEnumerator<object?> awaiter)
-#else
-        private static void OneStep(IEnumerator<object> awaiter)
-#endif
+        /// <summary>
+        /// Queues <paramref name="generator"/>'s next step once
+        /// <paramref name="task"/> settles, which runs on whichever thread
+        /// settles it, or at once if it has; either way, the step waits its
+        /// turn on the runner.
+        /// </summary>
+        public static void AwakeUpon<T, U>(Task<T> task, IEnumerable<U> generator)
         {
-            bool continuing = false; // Is responsibility to decrement unresolved handed off?
+            IEnumerator<U> steps = generator.GetEnumerator();
+            task.ContinueWith((_) =>
+            {
+                Schedule(() => OneStep(steps));
+            }, TaskContinuationOptions.ExecuteSynchronously);
+        }
+
+        // One step of an async block: one that pauses at an await has its
+        // next step queued (`AwakeUpon`); one that ends, or fails, is done.
+        private static void OneStep<T>(IEnumerator<T> generator)
+        {
+            bool continuing = false;
             try
             {
-                if (awaiter.MoveNext())
-                {
-#if NET6_0_OR_GREATER
-                    object? yielded = awaiter.Current;
-                    bool isOneTuple = yielded != null && yielded.GetType() == typeof(System.Tuple<object?>);
-#else
-                    object yielded = awaiter.Current;
-                    bool isOneTuple = yielded != null && yielded.GetType() == typeof(System.Tuple<object>);
-#endif
-                    if (isOneTuple)
-                    {
-#if NET6_0_OR_GREATER
-                        object? tupleContent = ((System.Tuple<object?>)yielded).Item1;
-#else
-                        object tupleContent = ((System.Tuple<object>)yielded).Item1;
-#endif
-                        if (tupleContent != null && tupleContent.GetType() == typeof(AwaitResult))
-                        {
-                            Task task = ((AwaitResult)tupleContent).Task;
-                            // Runs on whichever thread settles the task, or
-                            // at once if it has; either way, the resume
-                            // waits its turn on the runner.
-                            task.ContinueWith((_) =>
-                            {
-                                Schedule(() => OneStep(awaiter));
-                            }, TaskContinuationOptions.ExecuteSynchronously);
-                            continuing = true; // The continuation is responsible for decrementing
-                        }
-                    }
-                }
+                continuing = generator.MoveNext();
             }
             catch (Exception ex)
             {
-                Console.WriteLine(ex.ToString());
-                Console.WriteLine(new System.Diagnostics.StackTrace().ToString());
+                // One failing block doesn't stop the others.  The failure
+                // is kept for FinishAsyncWork, or for WaitUntilSafeToExit,
+                // which ends a program with it, and reported on stderr,
+                // never in what the program logs.
+                lock (Busy)
+                {
+                    if (escaped == null)
+                    {
+                        escaped = ex;
+                    }
+                }
+                Console.Error.WriteLine(ex.ToString());
+                Console.Error.WriteLine(new System.Diagnostics.StackTrace().ToString());
             }
             finally
             {
@@ -333,6 +464,23 @@ namespace TemperLang.Core
                     "WaitUntilSafeToExit inside an async turn would deadlock");
             }
             allPromisesResolved.WaitOne();
+            // A failure that escaped a block, a panic or a host's error,
+            // already reported on stderr, ends the program, failing, as on
+            // Java and Python.
+#if NET6_0_OR_GREATER
+            Exception? failure;
+#else
+            Exception failure;
+#endif
+            lock (Busy)
+            {
+                failure = escaped;
+                escaped = null;
+            }
+            if (failure != null)
+            {
+                Environment.Exit(1);
+            }
         }
     }
 }

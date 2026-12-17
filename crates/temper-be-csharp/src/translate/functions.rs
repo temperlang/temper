@@ -25,7 +25,7 @@
 //! group goes as it is, but cast to its delegate where it's an argument of
 //! a generic method, which can't infer from it, as Kotlin casts every one.
 
-use super::{NAMESPACES, R, Translator, not_yet, yield_breaks, yields};
+use super::{NAMESPACES, R, Translator, not_yet};
 use crate::tree::{Expr, Stmt};
 use std::collections::HashMap;
 use temper_tmpl::naming::NameMap;
@@ -75,7 +75,7 @@ pub(super) fn fun_aliases(
             let decl = p.decls.get(d);
             decl.kind == DeclKind::Interface
                 && decl.facts.contains(Facts::FUN)
-                && p.decls.type_params(d).is_empty()
+                && temper_tmpl::declared_errors::unchecked_type_params(p, d).is_empty()
                 && !wide_fun(p, d)
         })
         .filter_map(|d| {
@@ -119,9 +119,9 @@ impl Translator<'_> {
             for (&t, n) in sig.params.iter().zip(names) {
                 params.push((self.ty(t)?, raw_name(&n)));
             }
-            let result = match sig.result == TypeId::VOID {
+            let result = match sig.pass == TypeId::VOID {
                 true => "void".to_string(),
-                false => self.ty(sig.result)?,
+                false => self.ty(sig.pass)?,
             };
             Ok((result, params, self.type_params(decl)?))
         })();
@@ -135,6 +135,7 @@ impl Translator<'_> {
                 false => crate::tree::Access::Internal,
             },
             interface: false,
+            modifiers: "",
             name: self.simple_type_name(decl),
             generics,
             constraints,
@@ -184,7 +185,7 @@ impl Translator<'_> {
                     _ => name.to_string(),
                 };
                 let mut texts = Vec::new();
-                for &t in p.types.list(args) {
+                for t in temper_tmpl::declared_errors::unchecked_args(p, decl, p.types.list(args)) {
                     texts.push(self.ty(t)?);
                 }
                 return Ok(format!("{name}<{}>", texts.join(", ")));
@@ -218,7 +219,7 @@ impl Translator<'_> {
                 out.push(format!("<param name=\"{name}\">{shape}</param>"));
             }
         }
-        if let Some(shape) = p.signature(decl).and_then(|s| self.fun_shape(s.result)) {
+        if let Some(shape) = p.signature(decl).and_then(|s| self.fun_shape(s.pass)) {
             out.push(format!("<returns>{shape}</returns>"));
         }
         out
@@ -276,13 +277,14 @@ impl Translator<'_> {
         // as the code alone needs them.
         let usings = self.usings.clone();
         let mut types = || -> R<_> {
-            let args = (p.types.list(args).iter()).map(|&a| self.ty(a));
+            let args = temper_tmpl::declared_errors::unchecked_args(p, decl, p.types.list(args));
+            let args = args.into_iter().map(|a| self.ty(a));
             let args = args.collect::<R<Vec<_>>>()?;
             let params = sig.params.iter().map(|&t| self.ty(t));
             let params = params.collect::<R<Vec<_>>>()?;
-            let result = match sig.result == TypeId::VOID {
+            let result = match sig.pass == TypeId::VOID {
                 true => "void".to_string(),
-                false => self.ty(sig.result)?,
+                false => self.ty(sig.pass)?,
             };
             Ok((args, params, result))
         };
@@ -326,7 +328,7 @@ impl Translator<'_> {
                 "a function type of more than {MOST_PARAMS} parameters, which Func and Action can't take"
             ));
         }
-        let (params, result) = (s.params.to_vec(), s.result);
+        let (params, result) = (s.params.to_vec(), s.pass);
         let mut texts = Vec::new();
         for t in params {
             texts.push(self.ty(t)?);
@@ -365,22 +367,16 @@ impl Translator<'_> {
             Node::Block { stmts } => p.nodes.list(stmts).to_vec(),
             _ => Vec::new(),
         };
-        let void = p.signature(decl).is_some_and(|s| s.result == TypeId::VOID);
+        let void = p.signature(decl).is_some_and(|s| s.pass == TypeId::VOID);
         // The function around it, whose state its own replaces.
         let saved = (
             std::mem::take(&mut self.loops),
             std::mem::take(&mut self.labels),
             self.result.clone(),
             self.in_function,
-            self.in_generator,
+            self.catch_local.take(),
         );
-        let generator = p.decls.get(decl).facts.contains(Facts::GENERATOR);
-        self.in_generator = generator;
         let result = (|| -> R<Expr> {
-            if generator {
-                let local = name.clone().unwrap_or_else(|| self.name(decl));
-                return self.generator(id, decl, params, body, local);
-            }
             if let ([ret], None) = (stmts.as_slice(), &name) {
                 let value = match p.nodes.get(*ret) {
                     Node::Return { value: Some(value) } => Some(value),
@@ -419,79 +415,13 @@ impl Translator<'_> {
             });
             Ok(Expr::name(local))
         })();
-        let (loops, labels, result_ty, in_function, in_generator) = saved;
+        let (loops, labels, result_ty, in_function, catch_local) = saved;
+        self.catch_local = catch_local;
         self.loops = loops;
         self.labels = labels;
         self.result = result_ty;
         self.in_function = in_function;
-        self.in_generator = in_generator;
         result
-    }
-
-    /// A generator's literal, as Kotlin's: an iterator, a local function
-    /// whose body `yield return`s, `IEnumerable<T> fnSteps() { … }`, and
-    /// the factory, `IGenerator<T> fn() { return
-    /// Core.AdaptGenerator<T>(fnSteps); }`, the literal's value; with
-    /// parameters, `Core.AdaptGenerator<T>(() => fnSteps(x))`.
-    fn generator(
-        &mut self,
-        id: NodeId,
-        decl: DeclId,
-        params: Kids,
-        body: NodeId,
-        local: String,
-    ) -> R<Expr> {
-        let p = self.p;
-        let (result, ps, stmts) = self.callable(id, decl, params, Some(body))?;
-        let mut stmts = stmts.unwrap_or_default();
-        yield_breaks(&mut stmts);
-        if stmts.last() == Some(&Stmt::YieldBreak) {
-            stmts.pop();
-        }
-        // An iterator yields somewhere, if only at its end.
-        if !yields(&stmts) {
-            stmts.push(Stmt::YieldBreak);
-        }
-        let yielded = match p.signature(decl).map(|s| p.types.get(s.result)) {
-            Some(TypeData::Nominal { args, .. }) => match p.types.list(args) {
-                [t] => self.ty(*t)?,
-                _ => return not_yet("a generator's yield type"),
-            },
-            _ => return not_yet("a generator's yield type"),
-        };
-        let steps = self.temporary(&format!("{local}Steps"));
-        self.pre.push(Stmt::LocalFunction {
-            result,
-            name: steps.clone(),
-            params: ps.clone(),
-            body: stmts,
-        });
-        let make = match ps.is_empty() {
-            true => Expr::name(steps),
-            false => {
-                let args = (ps.iter())
-                    .map(|(_, n)| {
-                        Expr::name(n.trim_end_matches(" = null").trim_end_matches(" = default"))
-                    })
-                    .collect();
-                Expr::Lambda(vec!["()".into()], Box::new(Expr::name(steps).call(args)))
-            }
-        };
-        let adapt = self
-            .class("Core")
-            .method(format!("AdaptGenerator<{yielded}>"), vec![make]);
-        let generator = self.class("IGenerator");
-        let generator = match generator {
-            Expr::Name(n) => n,
-            _ => "IGenerator".into(),
-        };
-        self.pre.push(Stmt::LocalFunction {
-            result: format!("{generator}<{yielded}>"),
-            name: local.clone(),
-            params: ps,
-            body: vec![Stmt::Return(Some(adapt))],
-        });
-        Ok(Expr::name(local))
     }
 
     /// A declared function or static method as its method group:
@@ -563,11 +493,16 @@ impl Translator<'_> {
     }
 }
 
-/// Whether a value has an `orelse` or a block's value in it, outside
-/// function literals, which C# writes as statements.
+/// Whether a value has an `orelse`, a block's value, or a `panic()` in
+/// it, outside function literals, which C# writes as statements, as the
+/// `throw` of a block `{ panic(); }`.
 fn has_statements(p: &temper_tmpl::Program, id: NodeId) -> bool {
     match p.nodes.get(id) {
-        Node::OrElse { .. } | Node::BlockValue { .. } => true,
+        Node::OrElse { .. }
+        | Node::Catch { .. }
+        | Node::BlockValue { .. }
+        | Node::Panic { .. }
+        | Node::Throw { .. } => true,
         Node::FunctionLiteral { .. } => false,
         _ => p.nodes.kids(id).iter().any(|&k| has_statements(p, k)),
     }

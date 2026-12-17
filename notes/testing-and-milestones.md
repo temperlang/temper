@@ -54,7 +54,7 @@ Part of the [rewrite plan](README.md).
 - **Library tests:** `tempest test` (crate `tempest`, logic in
   temper-frontend's `project` and `library_tests`) runs a library's
   `test` blocks on the interpreter, finding libraries as Kotlin's `temper
-  test` does and printing, as it does, only failures and its summary
+  test` does and printing, as it does, only errors and its summary
   line (`--verbose` lists every test). Chromarite passes 56 of 56
   and Ordable 29 of 29, as with Kotlin's `temper test -b cpp`
   (2026-10-27), and CI runs both from fresh checkouts. That needed two
@@ -84,9 +84,11 @@ Part of the [rewrite plan](README.md).
   backend's runtime beside them, as `temper-core`, as Kotlin copies it
   (built into the backend crates' `runtime::FILES`, checked against the
   crates' `runtime/temper-core`), and a `CMakeLists.txt` per C++ library, which a test
-  builds with CMake and runs. Until 2026-12-07, a test compared the
-  tree with a record of Kotlin's for the functional tests, each
-  intended difference listed with its reason. Dependencies
+  builds with CMake and runs. `crates/tempest/tests/layout.rs`
+  checks the tree for the functional tests against a snapshot
+  (`layout.txt`). Until 2026-12-07, a test compared the tree with a
+  record of Kotlin's for the functional tests, each intended
+  difference listed with its reason. Dependencies
   between libraries go in every package file as Kotlin writes them, from
   tmpl's `uses` sections (`tests/dependencies.rs`, on hand-written
   tmpl, and, since 2026-10-30, from the frontend's imports too, with

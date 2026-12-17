@@ -300,31 +300,37 @@ pub enum Stmt {
     },
     /// `do … end`.
     Do(Vec<Stmt>),
-    /// Temper's `orelse`, as Kotlin's: `body` in a function that
-    /// `temper.pcall` runs, then `fallback` if it failed:
-    /// `if not temper.pcall(function() … end) then … end`.
+    /// Temper's `orelse` or `catch`: `body` in a function that
+    /// `temper.catch` runs, then `fallback` if it failed with what
+    /// `caught` is (anything else it raises, `temper.catch` raises
+    /// again): `if not temper.catch(function() … end, NotFound) then …
+    /// end`.
     Try {
         body: Vec<Stmt>,
         fallback: Vec<Stmt>,
+        caught: Vec<Expr>,
     },
-    /// Temper's `orelse` whose body jumps out of it, as Kotlin's: `local
-    /// ok, value, kind = temper.pcall(function() … end)`, the body
+    /// A handler whose body jumps out of it, as Kotlin's: `local
+    /// ok, value, kind = temper.catch(function() … end, NotFound)`, the body
     /// returning a signal for each jump (`return v, "return"`, `return
-    /// "break", "flow"`), and an `if` after it redoing the jump.
+    /// "break", "flow"`), and an `if` after it redoing the jump; or whose
+    /// fallback uses what it caught, its second result, as a `catch`'s
+    /// binding, `local ok, e = temper.catch(function() … end, NotFound)`.
     PCall {
         names: Vec<String>,
         body: Vec<Stmt>,
+        caught: Vec<Expr>,
     },
     Break,
     Return(Option<Expr>),
-    /// `return a, b`: a jump's signal out of a function `temper.pcall`
+    /// `return a, b`: a jump's signal out of a function `temper.catch`
     /// runs ([`Stmt::PCall`]).
     Returns(Vec<Expr>),
     /// `local function name(…)`, or `function name(…)` for a name declared
     /// before (`local`, or a table's field, `module.name`).
     /// A test, as LuaUnit runs it: `function METHOD()`, running
     /// `temper.test(name, function(test) … end)`, which fails it if it
-    /// errs or its `test` has failures.
+    /// errs or its `test` has errors.
     Test {
         method: String,
         name: String,
@@ -621,6 +627,13 @@ fn indent(out: &mut String, depth: usize) {
     }
 }
 
+/// What `temper.catch` catches, as the argument after its function.
+fn caught_args(caught: &[Expr]) -> String {
+    (caught.iter())
+        .flat_map(|c| [", ".to_string(), expr(c, TOP)])
+        .collect()
+}
+
 fn block(out: &mut String, body: &[Stmt], depth: usize) {
     for (i, s) in body.iter().enumerate() {
         // `return` ends a block in every Lua, and `break` in 5.1;
@@ -749,20 +762,29 @@ fn stmt_text(out: &mut String, s: &Stmt, depth: usize) {
             indent(out, depth);
             out.push_str("end\n");
         }
-        Stmt::Try { body, fallback } => {
-            out.push_str("if not temper.pcall(function()\n");
+        Stmt::Try {
+            body,
+            fallback,
+            caught,
+        } => {
+            out.push_str("if not temper.catch(function()\n");
             block(out, body, depth + 1);
             indent(out, depth);
-            out.push_str("end) then\n");
+            let _ = writeln!(out, "end{}) then", caught_args(caught));
             block(out, fallback, depth + 1);
             indent(out, depth);
             out.push_str("end\n");
         }
-        Stmt::PCall { names, body } => {
-            let _ = writeln!(out, "local {} = temper.pcall(function()", names.join(", "));
+        Stmt::PCall {
+            names,
+            body,
+            caught,
+        } => {
+            let names = names.join(", ");
+            let _ = writeln!(out, "local {names} = temper.catch(function()");
             block(out, body, depth + 1);
             indent(out, depth);
-            out.push_str("end)\n");
+            let _ = writeln!(out, "end{})", caught_args(caught));
         }
         Stmt::Returns(values) => {
             let values: Vec<String> = values.iter().map(|v| expr(v, TOP)).collect();

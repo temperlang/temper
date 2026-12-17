@@ -1,0 +1,210 @@
+tmpl 1 model 1 library `test-assert-panics` 0.0.0
+
+uses `temper-core` 0.0.0-alpha.0.0 {
+  interface Error {}
+  class List<T> extends Listed<T> {
+    connected method get(index: Int32): T;
+  }
+  interface Listed<T~2> {}
+  fun interface Supplier<T~3, E extends Error> {
+    method apply(): T~3 throws E;
+  }
+  class Int32 {
+    connected method toString(radix?: Int32): String;
+  }
+  class String {
+    connected method toInt32(radix?: Int32): Int32 throws ParseError;
+  }
+  class ParseError extends CoreError {}
+  interface CoreError extends Error {}
+}
+
+uses std 0.0.0-alpha.0.0 {
+  module testing {
+    class Test {
+      connected method assert(success: Boolean, message: Supplier<String, Never<Error>>): Void;
+      connected method assertPanics(block: PanicBlock, message?: String?): Void;
+      connected method fail(message: String): Never<Void>;
+    }
+    fun interface PanicBlock {
+      method apply~2(): Void;
+    }
+  }
+}
+
+module `test-assert-panics` {
+  interface AtError extends Error {}
+
+  class Unlucky extends AtError {
+    constructor constructor(): Unlucky {}
+    get message(): String {
+      return "unlucky";
+    }
+  }
+
+  fn at(ls: List<Int32>, i: Int32): Int32 {
+    return ls.get(i);
+  }
+
+  fn lucky(ls~2: List<Int32>, i~2: Int32): Int32 throws Unlucky {
+    if (%Int32.eq(i~2, 99)) {
+      (throw(new constructor())^): Void;
+    }
+    return at(ls~2, i~2);
+  }
+
+  interface Shape {}
+
+  class Square extends Shape {
+    constructor constructor~2(): Square {}
+  }
+
+  class Circle extends Shape {
+    constructor constructor~3(): Circle {}
+  }
+
+  fn divide(a: Int32, b: Int32): Int32 {
+    return %Int32.div(a, b);
+  }
+
+  fn remainder(a~2: Int64, b~2: Int64): Int64 {
+    return %Int64.mod(a~2, b~2);
+  }
+
+  fn squared(s: Shape): Square {
+    return (as(s)): Square;
+  }
+
+  init {}
+
+  test "passes before" ~test(test: Test): Void {
+    {
+      let actual: Int32 = at((list(1, 2)): List<Int32>, 1);
+      let expected: Int32 = 2;
+      test.assert(%Int32.eq(actual, expected), (fn ~fn(): String [actual, expected] {
+        return %String.cat(%String.cat(%String.cat(%String.cat("expected at([1, 2], 1) == (", expected.toString(omitted)), ") not ("), actual.toString(omitted)), ")");
+      }): Supplier<String, Never<Error>>);
+    }
+  }
+
+  test "passes when the block panics" ~test~2(test~2: Test): Void {
+    test~2.assertPanics((fn ~fn~2(): Void {
+      at((list(1, 2)): List<Int32>, 5);
+    }): PanicBlock, omitted);
+    test~2.assertPanics((fn ~fn~3(): Void {
+      (panic()): Void;
+    }): PanicBlock, omitted);
+  }
+
+  test "passes when division by zero or a cast panics" ~test~3(test~3: Test): Void {
+    test~3.assertPanics((fn ~fn~4(): Void {
+      divide(1, 0);
+    }): PanicBlock, omitted);
+    test~3.assertPanics((fn ~fn~5(): Void {
+      remainder(1i64, 0i64);
+    }): PanicBlock, omitted);
+    test~3.assertPanics((fn ~fn~6(): Void {
+      squared((upcast(new constructor~3())): Shape);
+    }): PanicBlock, omitted);
+    squared((upcast(new constructor~2())): Shape);
+    {
+      let actual~2: Int32 = divide(%Int32.neg(7), 2);
+      let expected~2: Int32 = %Int32.neg(3);
+      test~3.assert(%Int32.eq(actual~2, expected~2), (fn ~fn~7(): String [actual~2, expected~2] {
+        return %String.cat(%String.cat(%String.cat(%String.cat("expected divide(-7, 2) == (", expected~2.toString(omitted)), ") not ("), actual~2.toString(omitted)), ")");
+      }): Supplier<String, Never<Error>>);
+    }
+  }
+
+  test "passes past an orelse" ~test~4(test~4: Test): Void {
+    test~4.assertPanics((fn ~fn~8(): Void [test~4] {
+      let n: Int32 = (orelse(lucky((list(1, 2)): List<Int32>, 5)^, %Int32.neg(1))): Int32;
+      test~4.assert(%Int32.eq(n, %Int32.neg(1)), (fn ~fn~9(): String {
+        return "caught by an orelse";
+      }): Supplier<String, Never<Error>>);
+    }): PanicBlock, omitted);
+  }
+
+  test "passes when the block panics for an error" ~test~5(test~5: Test): Void {
+    test~5.assertPanics((fn ~fn~10(): Void {
+      (orelse(lucky((list(1, 2)): List<Int32>, 99)^, (panic()): Void)): Void;
+    }): PanicBlock, omitted);
+  }
+
+  test "fails when the block returns" ~test~6(test~6: Test): Void {
+    test~6.assertPanics((fn ~fn~11(): Void {
+      at((list(1, 2)): List<Int32>, 0);
+    }): PanicBlock, omitted);
+  }
+
+  test "fails with its message" ~test~7(test~7: Test): Void {
+    test~7.assertPanics((fn ~fn~12(): Void {
+      at((list(1, 2)): List<Int32>, 1);
+    }): PanicBlock, (asNullable("reading index 1 panics")): String?);
+  }
+
+  test "goes on after failing" ~test~8(test~8: Test): Void {
+    test~8.assertPanics((fn ~fn~13(): Void {
+      at((list(1, 2)): List<Int32>, 0);
+    }): PanicBlock, omitted);
+    test~8.assert(false, (fn ~fn~14(): String {
+      return "went on";
+    }): Supplier<String, Never<Error>>);
+  }
+
+  test "nests" ~test~9(test~9: Test): Void {
+    test~9.assertPanics((fn ~fn~15(): Void [test~9] {
+      test~9.assertPanics((fn ~fn~16(): Void {
+        (panic()): Void;
+      }): PanicBlock, omitted);
+      test~9.assertPanics((fn ~fn~17(): Void {
+        at((list(1, 2)): List<Int32>, 0);
+      }): PanicBlock, (asNullable("inner returns")): String?);
+      (panic()): Void;
+    }): PanicBlock, omitted);
+  }
+
+  test "keeps what the block changed" ~test~10(test~10: Test): Void {
+    var n~2: Int32 = 0;
+    test~10.assertPanics((fn ~fn~18(): Void [n~2] {
+      n~2 = %Int32.add(n~2, 1);
+      (panic()): Void;
+    }): PanicBlock, omitted);
+    test~10.assert(%Int32.eq(n~2, 1), (fn ~fn~19(): String {
+      return "lost the change";
+    }): Supplier<String, Never<Error>>);
+  }
+
+  test "fails on a panic after the block" ~test~11(test~11: Test): Void {
+    test~11.assertPanics((fn ~fn~20(): Void {
+      (panic()): Void;
+    }): PanicBlock, omitted);
+    at((list(1, 2)): List<Int32>, 7);
+  }
+
+  test "ends on a fail in the block" ~test~12(test~12: Test): Void {
+    test~12.assertPanics((fn ~fn~21(): Void [test~12] {
+      test~12.fail("failed inside");
+    }): PanicBlock, omitted);
+    test~12.fail("swallowed");
+  }
+
+  test "fails when its body throws" ~test~13(test~13: Test): Void throws Unlucky {
+    lucky((list(1, 2)): List<Int32>, 99)^;
+  }
+
+  test "fails when its body throws a core error" ~test~14(test~14: Test): Void throws Error {
+    let i~3: Int32 = "x".toInt32(omitted)^;
+    lucky((list(1, 2)): List<Int32>, i~3)^;
+  }
+
+  test "passes after" ~test~15(test~15: Test): Void throws Unlucky {
+    {
+      let actual~3: Int32 = lucky((list(1, 2)): List<Int32>, 0)^;
+      let expected~3: Int32 = 1;
+      test~15.assert(%Int32.eq(actual~3, expected~3), (fn ~fn~22(): String [actual~3, expected~3] {
+        return %String.cat(%String.cat(%String.cat(%String.cat("expected lucky([1, 2], 0) == (", expected~3.toString(omitted)), ") not ("), actual~3.toString(omitted)), ")");
+      }): Supplier<String, Never<Error>>);
+    }
+  }
+}

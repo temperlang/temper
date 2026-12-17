@@ -9,6 +9,7 @@
 //! `%` inside `+` or `-`. It doesn't break long lines.
 
 use std::fmt::Write;
+use temper_tmpl::line_directives::{LineAt, Presumed, Printed};
 
 /// A binary operator.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -108,6 +109,8 @@ pub enum Unary {
     Not,
     Neg,
     BitNot,
+    /// `*result`: an `Expected`'s value.
+    Deref,
 }
 
 impl Unary {
@@ -116,6 +119,7 @@ impl Unary {
             Unary::Not => "!",
             Unary::Neg => "-",
             Unary::BitNot => "~",
+            Unary::Deref => "*",
         }
     }
 }
@@ -267,17 +271,19 @@ pub struct GroupMethod {
 pub enum Stmt {
     Expr(Expr),
     /// `auto name = [=](int32_t x) -> int32_t { … };`: a lambda with
-    /// statements, declared before what uses it.
+    /// statements, declared before what uses it; or, `called`, its value
+    /// where it's called at once, `auto name = [&]() -> T { … }();`.
     LambdaLocal {
         name: String,
         captures: String,
         params: Vec<(String, String)>,
         result: String,
         body: Vec<Stmt>,
+        called: bool,
     },
-    /// A call that always throws, `core::bubble();`, after which nothing
+    /// A call that never returns, `core::panic();`, after which nothing
     /// runs.
-    Bubble(Expr),
+    Never(Expr),
     /// `struct Name { T x; R f(A a) const { … } };`: a group of local
     /// functions that use each other or themselves, its captures members.
     GroupStruct {
@@ -328,8 +334,18 @@ pub enum Stmt {
     Break,
     Continue,
     /// `goto label;`: a `break` or `continue` of a loop that isn't the
-    /// innermost, which C++ has no other way to write.
+    /// innermost, which C++ has no other way to write, or an error to a
+    /// handler's fallback ([`Stmt::InPlace`]).
     Goto(String),
+    /// A handler whose body jumps out of it, in place: `{ body } goto
+    /// done; caught:; { fallback } done:;`, each error in the body a
+    /// `goto caught;`; without `done` where the body never completes.
+    InPlace {
+        body: Vec<Stmt>,
+        caught: String,
+        fallback: Vec<Stmt>,
+        done: String,
+    },
     Return(Option<Expr>),
     /// `std::lock_guard<std::mutex> name(mutex);`: holds the module's lock
     /// to the end of its block.
@@ -337,15 +353,13 @@ pub enum Stmt {
         name: String,
         mutex: String,
     },
-    /// Temper's `orelse`: `try { body } catch (core::TemperBubble const &)
-    /// { fallback }`, as Kotlin's.
-    Try {
-        body: Vec<Stmt>,
-        fallback: Vec<Stmt>,
-    },
     /// Statements only where `TEMPER_TESTS` is defined, in the same
     /// scope: the init's for what only tests reach.
     TestsOnly(Vec<Stmt>),
+    /// Where the statements after it come from, for `temper run` and
+    /// `temper test` only: a `#line` directive, where the position
+    /// changes ([`temper_tmpl::line_directives`]).
+    Line(LineAt),
 }
 
 /// A loop's labels, for `goto`s from inner loops: one at the end of its
@@ -449,6 +463,10 @@ pub struct Source {
     /// The tests, only where `TEMPER_TESTS` is defined; what only they
     /// include, the header includes there.
     pub tests: Vec<Function>,
+    /// With `#line` directives ([`Stmt::Line`]), the file itself, as a
+    /// directive names it to restore its own positions where generated
+    /// support code follows (C++ has no `#line default`).
+    pub generated: Option<String>,
 }
 
 /// Whether a character is escaped in a literal: controls, and characters
@@ -676,12 +694,11 @@ pub fn expr(e: &Expr, min: u8) -> String {
             parts.join(" + ")
         }
         Expr::Run { result, body } => {
-            let mut text = String::new();
+            let mut text = Printed::default();
             for s in body {
                 stmt(&mut text, s, 0);
             }
-            let lines: Vec<&str> = text.lines().map(str::trim).collect();
-            format!("[&]() -> {result} {{ {} }}()", lines.join(" "))
+            format!("[&]() -> {result} {{ {} }}()", one_line(&text))
         }
         Expr::Lambda {
             captures,
@@ -689,15 +706,14 @@ pub fn expr(e: &Expr, min: u8) -> String {
             result,
             body,
         } => {
-            let mut text = String::new();
+            let mut text = Printed::default();
             for s in body {
                 stmt(&mut text, s, 0);
             }
-            let lines: Vec<&str> = text.lines().map(str::trim).collect();
             format!(
                 "{} {{ {} }}",
                 lambda_head(captures, params, result),
-                lines.join(" ")
+                one_line(&text)
             )
         }
     };
@@ -706,6 +722,22 @@ pub fn expr(e: &Expr, min: u8) -> String {
     } else {
         text
     }
+}
+
+/// Statements' text on one line, without `#line` directives, which
+/// need lines of their own.
+fn one_line(text: &str) -> String {
+    let lines: Vec<&str> = (text.lines().map(str::trim))
+        .filter(|l| !l.starts_with("#line "))
+        .collect();
+    lines.join(" ")
+}
+
+/// Text without its `#line` directives.
+fn without_lines(text: &str) -> String {
+    (text.split_inclusive('\n'))
+        .filter(|l| !l.starts_with("#line "))
+        .collect()
 }
 
 fn indent(out: &mut String, depth: usize) {
@@ -762,13 +794,15 @@ pub fn group_runs(stmts: Vec<Stmt>, limits: &Limits) -> Vec<Stmt> {
 /// jumps out.
 fn groupable(s: &Stmt) -> bool {
     match s {
-        Stmt::Expr(_) | Stmt::Assign { .. } | Stmt::Set { .. } | Stmt::Bubble(_) => true,
+        Stmt::Expr(_) | Stmt::Assign { .. } | Stmt::Set { .. } | Stmt::Never(_) | Stmt::Line(_) => {
+            true
+        }
         Stmt::Block(b) => b.iter().all(nested_groupable),
         Stmt::If { .. }
         | Stmt::While { .. }
         | Stmt::DoWhile { .. }
         | Stmt::Switch { .. }
-        | Stmt::Try { .. } => nested_groupable(s),
+        | Stmt::InPlace { .. } => nested_groupable(s),
         _ => false,
     }
 }
@@ -801,7 +835,7 @@ fn each_nested(s: &Stmt, f: &mut impl FnMut(&Stmt)) {
                 all(body);
             }
         }
-        Stmt::Try { body, fallback } => {
+        Stmt::InPlace { body, fallback, .. } => {
             all(body);
             all(fallback);
         }
@@ -812,7 +846,7 @@ fn each_nested(s: &Stmt, f: &mut impl FnMut(&Stmt)) {
 
 /// Statements inside braces, the `{` already written, and the closing
 /// `}` without a newline.
-fn body(out: &mut String, stmts: &[Stmt], depth: usize) {
+fn body(out: &mut Printed, stmts: &[Stmt], depth: usize) {
     out.push_str("{\n");
     for s in stmts {
         stmt(out, s, depth + 1);
@@ -832,7 +866,7 @@ fn label(out: &mut String, label: &Option<String>, depth: usize) {
 /// A loop's body, with its label for `continue` at the end, after the
 /// body's own block, so a `goto` there never skips a local's
 /// initialization in the scope it lands in.
-fn loop_body(out: &mut String, stmts: &[Stmt], labels: &Labels, depth: usize) {
+fn loop_body(out: &mut Printed, stmts: &[Stmt], labels: &Labels, depth: usize) {
     match &labels.next {
         None => body(out, stmts, depth),
         Some(_) => {
@@ -860,7 +894,11 @@ fn lambda_head(captures: &str, params: &[(String, String)], result: &str) -> Str
     format!("[{captures}]({}) -> {result}", params.join(", "))
 }
 
-fn stmt(out: &mut String, s: &Stmt, depth: usize) {
+fn stmt(out: &mut Printed, s: &Stmt, depth: usize) {
+    if let Stmt::Line(at) = s {
+        out.directive(at);
+        return;
+    }
     if let Stmt::TestsOnly(stmts) = s {
         out.push_str("#ifdef TEMPER_TESTS\n");
         for s in stmts {
@@ -902,6 +940,7 @@ fn stmt(out: &mut String, s: &Stmt, depth: usize) {
             params,
             result,
             body: stmts,
+            called,
         } => {
             let _ = write!(
                 out,
@@ -909,7 +948,7 @@ fn stmt(out: &mut String, s: &Stmt, depth: usize) {
                 lambda_head(captures, params, result)
             );
             body(out, stmts, depth);
-            out.push_str(";\n");
+            out.push_str(if *called { "();\n" } else { ";\n" });
         }
         Stmt::GroupStruct {
             name,
@@ -936,7 +975,7 @@ fn stmt(out: &mut String, s: &Stmt, depth: usize) {
             indent(out, depth);
             out.push_str("};\n");
         }
-        Stmt::Expr(e) | Stmt::Bubble(e) => {
+        Stmt::Expr(e) | Stmt::Never(e) => {
             let _ = writeln!(out, "{};", expr(e, TOP));
         }
         Stmt::Block(stmts) => {
@@ -1049,6 +1088,27 @@ fn stmt(out: &mut String, s: &Stmt, depth: usize) {
         Stmt::Goto(l) => {
             let _ = writeln!(out, "goto {l};");
         }
+        Stmt::InPlace {
+            body,
+            caught,
+            fallback,
+            done,
+        } => {
+            let completes = body.iter().all(crate::translate::completes);
+            self::body(out, body, depth);
+            out.push('\n');
+            if completes {
+                indent(out, depth);
+                let _ = writeln!(out, "goto {done};");
+            }
+            indent(out, depth);
+            let _ = writeln!(out, "{caught}:;");
+            stmt(out, &Stmt::Block(fallback.clone()), depth);
+            if completes {
+                indent(out, depth);
+                let _ = writeln!(out, "{done}:;");
+            }
+        }
         Stmt::Return(None) => out.push_str("return;\n"),
         Stmt::Return(Some(e)) => {
             let _ = writeln!(out, "return {};", expr(e, TOP));
@@ -1056,33 +1116,50 @@ fn stmt(out: &mut String, s: &Stmt, depth: usize) {
         Stmt::Guard { name, mutex } => {
             let _ = writeln!(out, "std::lock_guard<std::mutex> {name}({mutex});");
         }
-        Stmt::Try {
-            body: stmts,
-            fallback,
-        } => {
-            out.push_str("try ");
-            body(out, stmts, depth);
-            out.push_str(" catch (core::TemperBubble const &) ");
-            body(out, fallback, depth);
-            out.push('\n');
-        }
         // Written above, without the indent.
-        Stmt::TestsOnly(_) => {}
+        Stmt::TestsOnly(_) | Stmt::Line(_) => {}
     }
 }
 
 /// Prints a module's `.cpp`.
 /// A function's definition as a header has it, with its template line,
-/// and `temper::core` spelled out.
+/// and `temper::core` spelled out; without `#line` directives, which
+/// would last to the header's end.
 pub fn header_definition(f: &Function) -> String {
-    let mut out = String::new();
+    let mut out = Printed::default();
     if !f.template.is_empty() {
         let _ = writeln!(out, "{}", f.template);
     }
     let _ = write!(out, "{} ", f.definition());
     body(&mut out, &f.body, 0);
     out.push('\n');
-    spell_core(&out)
+    spell_core(&without_lines(&out))
+}
+
+/// Restores the generated file's own positions, `generated` as a
+/// directive names it, where `#line` directives have pointed elsewhere,
+/// before generated support code, so errors there point at it; `counted`
+/// is how many of `out`'s bytes and lines were counted already.
+fn restore(out: &mut Printed, generated: &Option<String>, counted: &mut (usize, usize)) {
+    let Some(generated) = generated else {
+        return;
+    };
+    match out.presumed() {
+        Presumed::Generated => return,
+        Presumed::At(at) if at.file == *generated => return,
+        _ => {}
+    }
+    counted.1 += out.as_bytes()[counted.0..]
+        .iter()
+        .filter(|&&b| b == b'\n')
+        .count();
+    counted.0 = out.len();
+    // The directive's line is the next, then the line after it.
+    let at = LineAt {
+        file: generated.clone(),
+        line: counted.1 as u32 + 2,
+    };
+    temper_tmpl::line_directives::line(out, &at);
 }
 
 /// `core::`, the alias of `temper::core` in a module's `.cpp`, spelled
@@ -1103,7 +1180,7 @@ pub fn spell_core(text: &str) -> String {
 }
 
 /// One item of a `.cpp`, as [`source`] writes it.
-fn item_text(out: &mut String, item: &Item) {
+fn item_text(out: &mut Printed, item: &Item) {
     match item {
         Item::Variable { exported, ty, name } => {
             let storage = if *exported { "" } else { "static " };
@@ -1133,7 +1210,7 @@ fn item_text(out: &mut String, item: &Item) {
 }
 
 pub fn source(s: &Source) -> String {
-    let mut out = String::new();
+    let mut out = Printed::default();
     let (header, rest) = s
         .includes
         .split_first()
@@ -1163,6 +1240,7 @@ pub fn source(s: &Source) -> String {
         }
     }
     let mut prev: Option<(bool, &Item)> = None;
+    let mut counted = (0, 0);
     for item in &s.items {
         let (tests, item) = unwrap(item);
         if let Some((prev_tests, prev)) = prev {
@@ -1182,6 +1260,7 @@ pub fn source(s: &Source) -> String {
         if tests && !prev.is_some_and(|(t, _)| t) {
             out.push_str("#ifdef TEMPER_TESTS\n");
         }
+        restore(&mut out, &s.generated, &mut counted);
         item_text(&mut out, item);
         prev = Some((tests, item));
     }
@@ -1196,6 +1275,7 @@ pub fn source(s: &Source) -> String {
     // another thread while it runs waits for it to finish, and one from
     // the same thread, as the init calls the module's entry points,
     // returns at once.
+    restore(&mut out, &s.generated, &mut counted);
     if s.init_body.is_empty() {
         let _ = writeln!(out, "void {}() {{}}", s.init);
     } else {
@@ -1212,6 +1292,7 @@ pub fn source(s: &Source) -> String {
             if i > 0 {
                 out.push('\n');
             }
+            restore(&mut out, &s.generated, &mut counted);
             let _ = write!(out, "{} ", f.definition());
             body(&mut out, &f.body, 0);
             out.push('\n');
@@ -1219,7 +1300,7 @@ pub fn source(s: &Source) -> String {
         let _ = writeln!(out, "\n}}  // namespace {}", s.namespace);
         out.push_str("\n#endif  // TEMPER_TESTS\n");
     }
-    out
+    out.text
 }
 
 #[cfg(test)]

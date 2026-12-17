@@ -16,7 +16,7 @@
 //! parameters' bounds are read the same way, as `MapKey<K>` for `K` in
 //! `Map<K extends MapKey<K>, V>`.
 
-use crate::builtins::TYPES;
+use crate::builtins::{ERROR_ROOT, TYPES};
 use std::sync::OnceLock;
 use temper_syntax::ast::{Ast, Builtin as AstBuiltin, Value, build};
 use temper_syntax::lex::SourceKind;
@@ -29,7 +29,7 @@ use crate::corelib::code;
 /// no other type extends, then the generic ones, then the rest whose
 /// members are used. Core's `@fun` interfaces' `apply`s are read as
 /// wanted too ([`core_class`]).
-const READ_TYPES: [&str; 24] = [
+const READ_TYPES: [&str; 31] = [
     "Boolean",
     "Int32",
     "Int64",
@@ -54,6 +54,13 @@ const READ_TYPES: [&str; 24] = [
     "StringIndexOption",
     "NoStringIndex",
     "Console",
+    ERROR_ROOT,
+    "CoreError",
+    "MissingKey",
+    "ParseError",
+    "InvalidCodePoint",
+    "BrokenPromise",
+    "BrokenGenerator",
 ];
 
 /// A type in a member's signature.
@@ -74,6 +81,9 @@ pub(super) enum CoreType {
     Nullable(Box<CoreType>),
     /// `fn (A, B): R`.
     Fn(Vec<CoreType>, Box<CoreType>),
+    /// `T throws E`, a method's result where it may fail (notes/typing.md,
+    /// "Results").
+    Throws(Box<CoreType>, Box<CoreType>),
 }
 
 #[derive(Debug, PartialEq)]
@@ -81,12 +91,12 @@ pub(super) enum CoreMemberKind {
     /// A field's or getter's value.
     Value(CoreType),
     /// A method, with its own type parameters' names, each parameter's
-    /// type and whether it has a default.
+    /// type and whether it has a default, and its result, a
+    /// [`CoreType::Throws`] where it may fail.
     Method {
         type_params: Vec<String>,
         params: Vec<(CoreType, bool)>,
         ret: CoreType,
-        throws: bool,
     },
 }
 
@@ -309,6 +319,26 @@ pub fn core_member_declarations(type_name: &str, member: &str) -> Vec<usize> {
 /// `Map<K extends MapKey<K>, V>`, if core declares it.
 pub(super) fn core_type_arity(type_name: &str) -> Option<usize> {
     declared_class(type_name).map(|class| class.type_params)
+}
+
+/// Whether core's `@fun` interface named `type_name` throws its last type
+/// parameter, an error parameter, as `Mapper<T, R, E>` does, which a type
+/// may leave out ([`Settle::omits_error`](super::Settle)).
+pub(super) fn core_omits_error(type_name: &str) -> bool {
+    if !is_core_fun_name(type_name) {
+        return false;
+    }
+    let class = core_class(type_name);
+    let Some(last) = class.type_params.checked_sub(1) else {
+        return false;
+    };
+    (class.members.iter()).any(|m| match &m.kind {
+        CoreMemberKind::Method {
+            ret: CoreType::Throws(_, fail),
+            ..
+        } => m.name == "apply" && **fail == CoreType::Param(last as u8),
+        _ => false,
+    })
 }
 
 /// The names of the type parameters core declares a builtin type with, as
@@ -594,7 +624,6 @@ pub fn builtin_members(type_name: &str, args: &[String]) -> Vec<BuiltinMember> {
                     type_params,
                     params,
                     ret,
-                    throws,
                 } => {
                     let params: Vec<String> = (params.iter().enumerate())
                         .map(|(i, (t, optional))| {
@@ -604,7 +633,6 @@ pub fn builtin_members(type_name: &str, args: &[String]) -> Vec<BuiltinMember> {
                         })
                         .collect();
                     let ret = show_core(ret, &shown_args, type_params);
-                    let ret = crate::types::show_result(ret, *throws);
                     let own = match type_params.is_empty() {
                         true => String::new(),
                         false => format!("<{}>", type_params.join(", ")),
@@ -656,6 +684,15 @@ fn show_core(t: &CoreType, args: &[String], own: &[String]) -> String {
                         params.iter().map(|p| show_core(p, args, own)).collect();
                     format!("fn ({}): {ret}", params.join(", "))
                 }
+            }
+        }
+        // One that can't fail, as an error parameter given `Never<Error>`,
+        // as its pass type alone.
+        CoreType::Throws(pass, fail) => {
+            let (pass, fail) = (show_core(pass, args, own), show_core(fail, args, own));
+            match fail == "Never" || fail.starts_with("Never<") {
+                true => pass,
+                false => format!("{pass} throws {fail}"),
             }
         }
     }
@@ -804,7 +841,11 @@ impl<'a> Reader<'a> {
             },
             // `get \word ^name \outType T { … }`
             (Some("get"), [word, name, rest @ ..]) if self.symbol(*word) == Some("word") => {
-                let ty = self.out_type(rest).0;
+                // What a read gives, as no value has a result type.
+                let ty = match self.out_type(rest) {
+                    CoreType::Throws(pass, _) => *pass,
+                    ty => ty,
+                };
                 self.push(*name, is_static, CoreMemberKind::Value(ty), out);
             }
             // `set \word ^name …`, not a method named `set`.
@@ -863,13 +904,12 @@ impl<'a> Reader<'a> {
             params.push(self.param(p));
             names.push(self.param_name(p).unwrap_or("_").to_string());
         }
-        let (ret, throws) = self.out_type(parts);
+        let ret = self.out_type(parts);
         let own_params = std::mem::take(&mut self.own_params);
         let kind = CoreMemberKind::Method {
             type_params: own_params.into_iter().map(|(name, _)| name).collect(),
             params: params.split_off(skip.min(params.len())),
             ret,
-            throws,
         };
         self.push(name, is_static, kind, out);
         if let Some(m) = out.last_mut() {
@@ -1058,26 +1098,24 @@ impl<'a> Reader<'a> {
         )
     }
 
-    /// What follows `\outType`: the type, and whether it `throws Bubble`.
-    fn out_type(&self, parts: &[NodeId]) -> (CoreType, bool) {
+    /// What follows `\outType`: the result type, [`CoreType::Throws`]
+    /// for `T throws E` ([`Reader::type_of`]).
+    fn out_type(&self, parts: &[NodeId]) -> CoreType {
         let Some(i) = parts
             .iter()
             .position(|&p| self.symbol(p) == Some("outType"))
         else {
-            return (CoreType::Unknown, false);
+            return CoreType::Unknown;
         };
         let Some(&ty) = parts.get(i + 1) else {
-            return (CoreType::Unknown, false);
+            return CoreType::Unknown;
         };
-        match self.call_parts(ty) {
-            Some((Some("throws"), [pass, ..])) => (self.type_of(*pass), true),
-            _ => (self.type_of(ty), false),
-        }
+        self.type_of(ty)
     }
 
     /// A type: a builtin type by name, as `String`, maybe given
     /// arguments, as `List<T>`; the method's own type parameter, or else
-    /// the type's; `T?`; or `fn (A): R`.
+    /// the type's; `T?`; `fn (A): R`; or a result, `R throws E`.
     fn type_of(&self, node: NodeId) -> CoreType {
         let tree = self.ast.tree();
         match tree.kind(node) {
@@ -1106,6 +1144,11 @@ impl<'a> Reader<'a> {
                     (false, Some((Some("?"), [inner]))) => {
                         CoreType::Nullable(Box::new(self.type_of(*inner)))
                     }
+                    // A result, a method's or a function type's.
+                    (false, Some((Some("throws"), [pass, fail, ..]))) => CoreType::Throws(
+                        Box::new(self.type_of(*pass)),
+                        Box::new(self.type_of(*fail)),
+                    ),
                     (false, Some((Some("fn"), parts))) => {
                         let out = parts
                             .iter()
@@ -1177,8 +1220,7 @@ mod tests {
             CoreMemberKind::Method {
                 type_params: Vec::new(),
                 params: vec![(int.clone(), true)],
-                ret: int,
-                throws: true,
+                ret: CoreType::Throws(Box::new(int.clone()), Box::new(builtin("ParseError"))),
             }
         );
         assert!(find("String", "fromCodePoint").is_static);
@@ -1212,7 +1254,13 @@ mod tests {
         );
         // Each type is found, though some declare no members but a
         // private constructor.
-        let empty = ["GeneratorResult", "Promise", "NoStringIndex", "DoneResult"];
+        let empty = [
+            "GeneratorResult",
+            "Promise",
+            "NoStringIndex",
+            "DoneResult",
+            "CoreError",
+        ];
         // The final types come first, the generic ones after, then the
         // rest.
         for (i, ty) in READ_TYPES.into_iter().enumerate() {
@@ -1258,9 +1306,11 @@ mod tests {
             );
         }
         let mapper = core_class("Mapper");
-        assert_eq!(mapper.type_param_names, ["T", "R"]);
+        // The last, `E`, is the error parameter `apply` throws, bound by
+        // `Error` unwritten (RFC 164).
+        assert_eq!(mapper.type_param_names, ["T", "R", "E"]);
         assert_eq!(
-            mapper.type_param_bounds,
+            mapper.type_param_bounds[..2],
             [CoreType::Unknown, builtin("AnyValue")]
         );
         assert_eq!(mapper.members[0].param_names, ["item"]);
@@ -1305,11 +1355,11 @@ mod tests {
                 type_params: Vec::new(),
                 params: vec![(int.clone(), false), (t.clone(), false)],
                 ret: t.clone(),
-                throws: false,
             }
         );
-        // A method's own type parameter, which may shadow the type's.
-        let o = CoreType::Own(0);
+        // A method's own type parameters, which may shadow the type's,
+        // one an error parameter (`E`, RFC 164).
+        let (o, e) = (CoreType::Own(0), CoreType::Own(1));
         let applied = |name: &str, args: Vec<CoreType>| {
             let i = TYPES.iter().position(|&n| n == name).unwrap() as u8;
             CoreType::Applied(i, args)
@@ -1318,13 +1368,16 @@ mod tests {
             CoreType::Builtin(b) => CoreType::Applied(b, vec![x.clone()]),
             _ => panic!("List"),
         };
+        let throws_e = |x: CoreType| CoreType::Throws(Box::new(x), Box::new(e.clone()));
         assert_eq!(
             find("Listed", "map").kind,
             CoreMemberKind::Method {
-                type_params: vec!["O".to_string()],
-                params: vec![(applied("Mapper", vec![t.clone(), o.clone()]), false)],
-                ret: list(&o),
-                throws: false,
+                type_params: vec!["O".to_string(), "E".to_string()],
+                params: vec![(
+                    applied("Mapper", vec![t.clone(), o.clone(), e.clone()]),
+                    false
+                )],
+                ret: throws_e(list(&o)),
             }
         );
         assert_eq!(find("Listed", "map").function.as_deref(), Some("listedMap"));
@@ -1338,11 +1391,12 @@ mod tests {
         else {
             panic!("a method");
         };
-        assert_eq!((&type_params[..], ret), (&["T".to_string()][..], &list(&o)));
-        // `EntryMapper<K, V, T>`, `K` and `V` the type's, as `Map<K, V>`
-        // gives them to `mappedToListWith<K extends MapKey<K>, V, T>`.
-        let kvt = vec![t.clone(), CoreType::Param(1), o.clone()];
-        assert_eq!(params[..], [(applied("EntryMapper", kvt), false)]);
+        let names = ["T".to_string(), "E".to_string()];
+        assert_eq!((&type_params[..], ret), (&names[..], &throws_e(list(&o))));
+        // `EntryMapper<K, V, T, E>`, `K` and `V` the type's, as `Map<K, V>`
+        // gives them to `mappedToListWith<K extends MapKey<K>, V, T, E>`.
+        let kvte = vec![t.clone(), CoreType::Param(1), o.clone(), e.clone()];
+        assert_eq!(params[..], [(applied("EntryMapper", kvte), false)]);
         let CoreMemberKind::Method { params, .. } = &find("Listed", "reduceFromIndex").kind else {
             panic!("a method");
         };
@@ -1362,8 +1416,10 @@ mod tests {
             CoreMemberKind::Method {
                 type_params: Vec::new(),
                 params: vec![(t.clone(), false)],
-                ret: CoreType::Param(1),
-                throws: true,
+                ret: CoreType::Throws(
+                    Box::new(CoreType::Param(1)),
+                    Box::new(builtin("MissingKey"))
+                ),
             }
         );
         assert_eq!(find("Pair", "key").kind, CoreMemberKind::Value(t.clone()));

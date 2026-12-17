@@ -33,45 +33,46 @@ pub(crate) fn init() -> temper_core::Result<()> {
                 .flatten()
                 .collect::<Vec<_>>(),
             );
-            let table: temper_core::Map<Arc<String>, Arc<String>> = temper_core::Map::new(Arc::new(
-                vec![
-                    temper_core::part(|| {
-                        vec![
-                            (
-                                Arc::new("k0".to_string()),
-                                Arc::new("item 0 é✓𝄞".to_string()),
-                            ),
-                            (
-                                Arc::new("k1".to_string()),
-                                Arc::new("item 1 é✓𝄞".to_string()),
-                            ),
-                            (
-                                Arc::new("k2".to_string()),
-                                Arc::new("item 2 é✓𝄞".to_string()),
-                            ),
-                            (
-                                Arc::new("k3".to_string()),
-                                Arc::new("item 3 é✓𝄞".to_string()),
-                            ),
-                        ]
-                    }),
-                    temper_core::part(|| {
-                        vec![
-                            (
-                                Arc::new("k4".to_string()),
-                                Arc::new("item 4 é✓𝄞".to_string()),
-                            ),
-                            (
-                                Arc::new("k5".to_string()),
-                                Arc::new("item 5 é✓𝄞".to_string()),
-                            ),
-                        ]
-                    }),
-                ]
-                .into_iter()
-                .flatten()
-                .collect::<Vec<_>>(),
-            ));
+            let table: temper_core::Map<Arc<String>, Arc<String>> =
+                temper_core::Map::new(Arc::new(
+                    vec![
+                        temper_core::part(|| {
+                            vec![
+                                (
+                                    Arc::new("k0".to_string()),
+                                    Arc::new("item 0 é✓𝄞".to_string()),
+                                ),
+                                (
+                                    Arc::new("k1".to_string()),
+                                    Arc::new("item 1 é✓𝄞".to_string()),
+                                ),
+                                (
+                                    Arc::new("k2".to_string()),
+                                    Arc::new("item 2 é✓𝄞".to_string()),
+                                ),
+                                (
+                                    Arc::new("k3".to_string()),
+                                    Arc::new("item 3 é✓𝄞".to_string()),
+                                ),
+                            ]
+                        }),
+                        temper_core::part(|| {
+                            vec![
+                                (
+                                    Arc::new("k4".to_string()),
+                                    Arc::new("item 4 é✓𝄞".to_string()),
+                                ),
+                                (
+                                    Arc::new("k5".to_string()),
+                                    Arc::new("item 5 é✓𝄞".to_string()),
+                                ),
+                            ]
+                        }),
+                    ]
+                    .into_iter()
+                    .flatten()
+                    .collect::<Vec<_>>(),
+                ));
             let long = Arc::new("abcdefghij é✓𝄞 \0 abcdefghij é✓𝄞 \0 ".to_string());
             let built: temper_core::ListBuilder<Arc<String>> = temper_core::listed::new_builder();
             temper_core::part(|| {

@@ -13,7 +13,6 @@ void global_init_init();
 // init.cpp
 #include <big-lists/init.hpp>
 
-#include <temper-core/temper_bubble.hpp>
 #include <temper-core/str.hpp>
 #include <temper-core/list.hpp>
 #include <temper-core/module_init.hpp>
@@ -79,9 +78,10 @@ void global_init_init() {
       }
     }
     core::Str text;
-    try {
-      text = core::String::fromCodepoints(core::List::toList<int32_t>(codes));
-    } catch (core::TemperBubble const &) {
+    auto Result = core::String::fromCodepoints(core::List::toList<int32_t>(codes));
+    if (Result.has_value()) {
+      text = *Result;
+    } else {
       text = core::Str();
     }
     int32_t four = core::String::next(text, core::String::next(text, core::String::next(text, core::String::next(text, core::String::begin()))));

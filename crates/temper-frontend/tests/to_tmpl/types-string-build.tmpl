@@ -4,13 +4,18 @@ uses `temper-core` 0.0.0-alpha.0.0 {
   class StringBuilder {
     connected constructor constructor(): StringBuilder;
     connected method append(substring: String): Void;
-    connected method appendCodePoint(cp: Int32): Void throws Bubble;
+    connected method appendCodePoint(cp: Int32): Void throws InvalidCodePoint;
     connected method appendBetween(source: String, begin: StringIndex, end: StringIndex): Void;
     connected method toString(): String;
     connected method clear(): Void;
   }
   class StringIndex extends StringIndexOption {}
   interface StringIndexOption {}
+  class InvalidCodePoint extends CoreError {}
+  interface CoreError extends Error {}
+  interface Error {
+    connected get message(): String;
+  }
   class String {
     connected method step(index: StringIndex, by: Int32): StringIndex;
     connected static let begin: StringIndex;
@@ -62,7 +67,7 @@ module build {
     builder.append(built);
     ~console.log(builder.toString());
     (orelse(builder.appendCodePoint(1114112)^, ~console.log("High code blocked."))): Void;
-    (orelse(builder.appendCodePoint(55296)^, ~console.log("Surrogate blocked."))): Void;
+    (catch(builder.appendCodePoint(55296)^, e: InvalidCodePoint, (value { ~console.log(%String.cat(%String.cat("Surrogate blocked: ", ((upcast(e)): Error).message()), ".")); void }): Void)): Void;
     ~console.log(builder.toString());
     builder.clear();
     builder.append("Back to square zero.");

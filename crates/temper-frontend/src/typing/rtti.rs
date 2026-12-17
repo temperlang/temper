@@ -6,7 +6,7 @@
 //! information, checks that are unnecessary.
 
 use crate::builtins::{Builtin, Function, TYPES};
-use crate::core::{self, CLASS_CONNECTED, CLASS_INTERFACE, CLASS_SEALED};
+use crate::core::{CLASS_CONNECTED, CLASS_INTERFACE, CLASS_SEALED};
 use crate::library::{Level, Message, RttiProblem};
 use crate::settle::Settle;
 use crate::types::{ANY_VALUE, NEVER, NULL, TypeData, TypeId, VOID};
@@ -19,7 +19,7 @@ impl Settle {
     /// `?`; whether it's unnecessary also counts null, which `T?` passes.
     pub(super) fn check_rtti(&mut self, call: NodeId, f: Function, args: &[NodeId]) {
         let &[subject, target] = args else { return };
-        let s = self.folded_type(subject, 0);
+        let s = self.known_type(subject);
         // The subject is an `AnyValue?` argument.
         if s == VOID {
             let message = Message::ExpectedSubType("AnyValue?".into(), self.show(VOID));
@@ -211,44 +211,6 @@ impl Settle {
             .collect()
     }
 
-    /// Whether `subject as target` may bubble: when it's allowed and
-    /// checks something, a downcast or that the subject isn't null, and
-    /// Kotlin Temper can't fold it. Not where either type isn't fully
-    /// known. Null passes a nullable target, as `x as T?`.
-    pub(super) fn cast_bubbles(&mut self, args: &[NodeId]) -> bool {
-        let &[subject, target] = args else {
-            return false;
-        };
-        if self.may_fold(subject, 0) {
-            return false;
-        }
-        let written = target;
-        let target = self.strip_nullable(target);
-        let s = self.known_type(subject);
-        let s_inner = self.non_null(s);
-        let s_judged = self.typing.types.upper(s_inner);
-        let t = self.eval_type(target);
-        let never = matches!(self.typing.types.get(t), TypeData::NeverOf(_));
-        if never || !self.is_nominal(s_judged) || !self.is_nominal(t) {
-            return false;
-        }
-        let types = &self.typing.types;
-        if self.is_concrete(s_judged)
-            && self.is_concrete(t)
-            && types.base(s_judged) != types.base(t)
-        {
-            return false;
-        }
-        if self.rtti_subtype(s_inner, t) == Some(true) {
-            return s != s_inner && target == written;
-        }
-        // Not where the check is an error.
-        !self.typing.types.no_downcast(t)
-            && self.rtti_subtype(t, s_judged) == Some(true)
-            && !self.introduces_args(s_judged, t)
-            && !self.connected_apart(s_judged, t)
-    }
-
     /// Whether `t` is a `@connected` type, core's or a user's, that a
     /// downcast from `s` can't check for, as Kotlin Temper's
     /// `IllegalRttiCheckConnected` finds them: several Temper types may
@@ -322,27 +284,6 @@ impl Settle {
         }
     }
 
-    /// An expression's type, or for a name Kotlin Temper folds to a
-    /// literal, as `s` after `let s: AnyValue = "a"`, the literal's type,
-    /// as Kotlin checks that. Not one it might fold to an object, as
-    /// after `let s: I = new C()`, which it may not.
-    fn folded_type(&mut self, node: NodeId, depth: u32) -> TypeId {
-        let tree = &self.lib.tree;
-        let decl = (self.scopes.resolved(node))
-            .filter(|_| tree.kind(node) == NodeKind::RightName && depth < 8)
-            .and_then(|b| self.scopes.symbol(b).decl)
-            .filter(|&decl| tree.kind(decl) == NodeKind::Let);
-        match decl.and_then(|decl| core::let_parts(tree, decl).2) {
-            Some(init)
-                if matches!(tree.kind(init), NodeKind::Value | NodeKind::RightName)
-                    && self.may_fold(node, 0) =>
-            {
-                self.folded_type(init, depth + 1)
-            }
-            _ => self.known_type(node),
-        }
-    }
-
     /// `t` without its `?`, as `String` for `String?`.
     pub(super) fn non_null(&self, t: TypeId) -> TypeId {
         match self.typing.types.get(t) {
@@ -390,13 +331,12 @@ impl Settle {
 
     /// Whether `a` is a subtype of `b`, by declarations only, as Kotlin
     /// Temper's checks see it: `AnyValue` is no other type's, nor `Void`
-    /// an `AnyValue`, nor `Bubble`, as core says
-    /// ([`crate::types::Types::is_subtype`]), though Kotlin's checks
-    /// allow `is Bubble`.
+    /// an `AnyValue`, and every other type is one, core's classes too.
     fn rtti_subtype(&mut self, a: TypeId, b: TypeId) -> Option<bool> {
         match (a, b) {
             _ if a == b => Some(true),
             (ANY_VALUE, _) | (VOID, ANY_VALUE) => Some(false),
+            (_, ANY_VALUE) => Some(true),
             _ => self.typing.types.is_subtype(a, b),
         }
     }

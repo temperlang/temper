@@ -1,4 +1,3 @@
-using System;
 using System.Collections.Generic;
 using System.Globalization;
 using TemperLang.Core;
@@ -18,12 +17,13 @@ public static class JsonAdaptersGlobal
         {
             return p.ToJsonString();
         }
-        catch
+        catch (JsonSyntaxException)
         {
             return "bad JSON";
         }
     }
 
+    /// <exception cref="JsonException">Where it fails with JsonException.</exception>
     internal static T Decode<T>(IJsonAdapter<T> adapter, string text)
     {
         return adapter.DecodeFromJson(JsonGlobal.ParseJson(text), NullInterchangeContext.Instance);
@@ -37,10 +37,9 @@ public static class JsonAdaptersGlobal
         {
             back = Decode(adapter, text);
         }
-        catch
+        catch (JsonException failure)
         {
-            Environment.FailFast("panic");
-            throw new InvalidOperationException();
+            throw Core.Panic("panic", failure);
         }
         string again = Encode(adapter, back);
         console.Log(again == text ? text : text + " became " + again);
@@ -61,10 +60,9 @@ public static class JsonAdaptersGlobal
         {
             shape = Decode(IShape.JsonAdapter(), "{\"height\": 6, \"width\": 5}");
         }
-        catch
+        catch (JsonException failure)
         {
-            Environment.FailFast("panic");
-            throw new InvalidOperationException();
+            throw Core.Panic("panic", failure);
         }
         {
             if (shape is Rect)
@@ -81,35 +79,34 @@ public static class JsonAdaptersGlobal
         {
             record = Decode(Record.JsonAdapter(), "{\"name\": \"Bo\", \"is-active\": false, \"score\": 2, \"big\": 7, \"nickname\": \"B\", \"points\": []}");
         }
-        catch
+        catch (JsonException failure2)
         {
-            Environment.FailFast("panic");
-            throw new InvalidOperationException();
+            throw Core.Panic("panic", failure2);
         }
         string @string = record.Name + " " + (record.Active ? "true" : "false") + " ";
         string? subject1 = record.Nickname;
         console.Log(@string + (subject1 == null ? "none" : subject1) + " " + record.Points.Count.ToString(CultureInfo.InvariantCulture));
-        string t1;
-        try
-        {
-            Decode(Point.JsonAdapter(), "{\"x\": 1}");
-            t1 = "decoded";
-        }
-        catch
-        {
-            t1 = "no y";
-        }
-        console.Log(t1);
         string t2;
         try
         {
-            Decode(IMessage.JsonAdapter(), "{\"kind\": \"what\", \"text\": \"?\"}");
+            Decode(Point.JsonAdapter(), "{\"x\": 1}");
             t2 = "decoded";
         }
-        catch
+        catch (JsonException e)
         {
-            t2 = "no such kind";
+            t2 = e.Message;
         }
         console.Log(t2);
+        string t3;
+        try
+        {
+            Decode(IMessage.JsonAdapter(), "{\"kind\": \"what\", \"text\": \"?\"}");
+            t3 = "decoded";
+        }
+        catch (JsonException e2)
+        {
+            t3 = e2.Message;
+        }
+        console.Log(t3);
     }
 }

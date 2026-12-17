@@ -216,8 +216,10 @@ void global_init_init() {
 // main.cpp
 #include "namespaces/shapes.hpp"
 #include "namespaces/init.hpp"
+#include "temper-core/stack_trace.hpp"
 
 int main() {
+  temper::core::install_stack_traces();
   namespaces::global_init_shapes();
   namespaces::global_init_init();
 }
@@ -236,6 +238,9 @@ add_library(namespaces shapes.cpp init.cpp)
 target_include_directories(namespaces PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/..)
 target_link_libraries(namespaces PUBLIC Threads::Threads)
 
+# Stack traces for the programs, not the library (temper-core/stack_trace.hpp).
+include(${CMAKE_CURRENT_SOURCE_DIR}/../temper-core/stack_trace.cmake)
 add_executable(namespaces-main main.cpp)
 target_link_libraries(namespaces-main PRIVATE namespaces)
+temper_stack_traces(namespaces-main)
 

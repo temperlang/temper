@@ -6,7 +6,9 @@ import temper.core.Core;
 import temper.core.Core.Console;
 import temper.core.Nullable;
 import temper.std.json.JsonAdapter;
+import temper.std.json.JsonException;
 import temper.std.json.JsonGlobal;
+import temper.std.json.JsonSyntaxException;
 import temper.std.json.JsonTextProducer;
 import temper.std.json.NullInterchangeContext;
 
@@ -20,12 +22,12 @@ public final class JsonAdaptersGlobal {
         adapter.encodeToJson(value, p);
         try {
             return p.toJsonString();
-        } catch (RuntimeException ignored) {
+        } catch (JsonSyntaxException ignored) {
             return "bad JSON";
         }
     }
 
-    static <T extends @Nullable Object> T decode(JsonAdapter<T> adapter, String text) {
+    static <T extends @Nullable Object> T decode(JsonAdapter<T> adapter, String text) throws JsonException {
         return adapter.decodeFromJson(JsonGlobal.parseJson(text), NullInterchangeContext.getInstance());
     }
 
@@ -34,8 +36,8 @@ public final class JsonAdaptersGlobal {
         T back;
         try {
             back = decode(adapter, text);
-        } catch (RuntimeException ignored) {
-            throw new AssertionError("panic");
+        } catch (JsonException failure) {
+            throw new AssertionError("panic", failure);
         }
         String again = encode(adapter, back);
         console.log(again.equals(text) ? text : text + " became " + again);
@@ -53,8 +55,8 @@ public final class JsonAdaptersGlobal {
         Shape shape;
         try {
             shape = decode(Shape.jsonAdapter(), "{\"height\": 6, \"width\": 5}");
-        } catch (RuntimeException ignored) {
-            throw new AssertionError("panic");
+        } catch (JsonException failure) {
+            throw new AssertionError("panic", failure);
         }
         if (shape instanceof Rect) {
             console.log("rect " + ((Rect) shape).width + "x" + ((Rect) shape).height);
@@ -64,8 +66,8 @@ public final class JsonAdaptersGlobal {
         Record record_;
         try {
             record_ = decode(Record.jsonAdapter(), "{\"name\": \"Bo\", \"is-active\": false, \"score\": 2, \"big\": 7, \"nickname\": \"B\", \"points\": []}");
-        } catch (RuntimeException ignored2) {
-            throw new AssertionError("panic");
+        } catch (JsonException failure2) {
+            throw new AssertionError("panic", failure2);
         }
         String t = record_.name + " " + record_.active + " ";
         @Nullable String subject = record_.nickname;
@@ -74,16 +76,16 @@ public final class JsonAdaptersGlobal {
         try {
             decode(Point.jsonAdapter(), "{\"x\": 1}");
             t2 = "decoded";
-        } catch (RuntimeException ignored3) {
-            t2 = "no y";
+        } catch (JsonException e) {
+            t2 = Core.errorMessage(e);
         }
         console.log(t2);
         String t3;
         try {
             decode(Message.jsonAdapter(), "{\"kind\": \"what\", \"text\": \"?\"}");
             t3 = "decoded";
-        } catch (RuntimeException ignored4) {
-            t3 = "no such kind";
+        } catch (JsonException e2) {
+            t3 = Core.errorMessage(e2);
         }
         console.log(t3);
     }

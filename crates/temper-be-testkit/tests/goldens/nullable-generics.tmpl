@@ -1,6 +1,7 @@
 tmpl 1 model 1 library `nullable-generics` 0.0.0
 
 uses `temper-core` 0.0.0-alpha.0.0 {
+  interface Error {}
   class List<T> extends Listed<T> {
     connected method get(index: Int32): T;
   }
@@ -88,8 +89,20 @@ module `nullable-generics` {
     return new constructor<A, B?>(a~2, (null): B?);
   }
 
-  fn known<T~6>(x~2: T~6?): T~6 throws Bubble {
-    return (as(x~2)^): T~6;
+  interface NullableGenericsError extends Error {}
+
+  class Absent extends NullableGenericsError {
+    constructor constructor~4(): Absent {}
+    get message(): String {
+      return "absent";
+    }
+  }
+
+  fn known<T~6>(x~2: T~6?): T~6 throws Absent {
+    if (isNull(x~2)) {
+      (throw(new constructor~4())^): Void;
+    }
+    return (nonNull(x~2)): T~6;
   }
 
   fn positive(n~2: Int32): Int32? {

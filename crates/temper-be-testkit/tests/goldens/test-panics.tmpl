@@ -1,0 +1,91 @@
+tmpl 1 model 1 library `test-panics` 0.0.0
+
+uses `temper-core` 0.0.0-alpha.0.0 {
+  interface Error {}
+  class List<T> extends Listed<T> {
+    connected method get(index: Int32): T;
+  }
+  interface Listed<T~2> {}
+  fun interface Supplier<T~3, E extends Error> {
+    method apply(): T~3 throws E;
+  }
+  class Int32 {
+    connected method toString(radix?: Int32): String;
+  }
+}
+
+uses std 0.0.0-alpha.0.0 {
+  module testing {
+    class Test {
+      connected method assert(success: Boolean, message: Supplier<String, Never<Error>>): Void;
+    }
+  }
+}
+
+module `test-panics` {
+  interface Problem extends Error {}
+
+  class Oops extends Problem {
+    constructor constructor(): Oops {}
+    get message(): String {
+      return "oops";
+    }
+  }
+
+  fn at(ls: List<Int32>, i: Int32): Int32 throws Oops {
+    if (%Int32.eq(i, 99)) {
+      (throw(new constructor())^): Void;
+    }
+    return ls.get(i);
+  }
+
+  init {}
+
+  test "passes before" ~test(test: Test): Void {
+    {
+      let actual: Int32 = %Int32.add(1, 1);
+      let expected: Int32 = 2;
+      test.assert(%Int32.eq(actual, expected), (fn ~fn(): String [actual, expected] {
+        return %String.cat(%String.cat(%String.cat(%String.cat("expected 1 + 1 == (", expected.toString(omitted)), ") not ("), actual.toString(omitted)), ")");
+      }): Supplier<String, Never<Error>>);
+    }
+  }
+
+  test "panics reading past the end" ~test~2(test~2: Test): Void {
+    let n: Int32 = (orelse(at((list(1, 2)): List<Int32>, 5)^, %Int32.neg(1))): Int32;
+    {
+      let actual~2: Int32 = n;
+      let expected~2: Int32 = %Int32.neg(1);
+      test~2.assert(%Int32.eq(actual~2, expected~2), (fn ~fn~2(): String [actual~2, expected~2] {
+        return %String.cat(%String.cat(%String.cat(%String.cat("expected n == (", expected~2.toString(omitted)), ") not ("), actual~2.toString(omitted)), ")");
+      }): Supplier<String, Never<Error>>);
+    }
+  }
+
+  test "dies outright" ~test~3(test~3: Test): Void {
+    (panic()): Void;
+  }
+
+  test "fails an assertion" ~test~4(test~4: Test): Void {
+    test~4.assert(%Int32.eq(%Int32.add(1, 1), 3), (fn ~fn~3(): String {
+      return "wrong on purpose";
+    }): Supplier<String, Never<Error>>);
+  }
+
+  test "passes after" ~test~5(test~5: Test): Void throws Oops {
+    {
+      let actual~3: Int32 = at((list(1, 2)): List<Int32>, 1)^;
+      let expected~3: Int32 = 2;
+      test~5.assert(%Int32.eq(actual~3, expected~3), (fn ~fn~4(): String [actual~3, expected~3] {
+        return %String.cat(%String.cat(%String.cat(%String.cat("expected at([1, 2], 1) == (", expected~3.toString(omitted)), ") not ("), actual~3.toString(omitted)), ")");
+      }): Supplier<String, Never<Error>>);
+    }
+  }
+
+  test "dies after failing" ~test~6(test~6: Test): Void {
+    test~6.assert(%Int32.eq(%Int32.add(1, 1), 3), (fn ~fn~5(): String {
+      return "failed before";
+    }): Supplier<String, Never<Error>>);
+    (panic()): Void;
+  }
+}

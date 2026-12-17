@@ -148,6 +148,28 @@ Semicolons are inserted in the following places:
 
 Except that, semicolons are never inserted after the close curly bracket in a `${` and `}` pair.
 
+So a `}` that ends a line ends its statement, unless the next line
+starts with a token that can only continue an expression: an infix or
+postfix operator that isn't also a prefix one, as `.`, `?.`, `orelse`,
+`catch`, `&&`, or `==`. No statement can start with one of those, so the
+statement goes on:
+
+```temper
+let x = do {
+  f()
+}
+  orelse 7; // one statement: `do { f() } orelse 7`
+// ⏸️
+```
+
+So a `catch` on the line after a `do` block's `}` handles that block's
+errors, as `do { … } catch (e) { … }` on one line does.
+
+Anything else starts a new statement: a word, as `else`, so `else` on
+its own line after an `if`'s `}` is an error; or a token that may be
+prefix, as `-`, `!`, or `is`, so `}` then `- 1` on the next line is two
+statements.
+
 This is more conservative than semicolon insertion in JavaScript,
 but still simplifies several things.
 
@@ -322,10 +344,10 @@ A label that can be jumped to as by `break` and `continue`.
 ### Syntax for *AwaitReturnThrowYield*
 
 ```ebnf
-AwaitReturnThrowYield := ("await" | "return" | "throw" | "yield") (Expr | Garbage | ())
+AwaitReturnThrowYield := ("await" | "return" | "throw" | "try" | "yield") (Expr | Garbage | ())
 ```
 
-`await`, `return`, `throw`, and `yield` are operators which affect
+`await`, `return`, `throw`, `try`, and `yield` are operators which affect
 control flow and operate on expressions.
 
 `return(42);` for example, looks like a function call but the parentheses
@@ -335,6 +357,127 @@ are not required:
   are no parentheses.
 - `return 42;` is an application of the operator to the arguments
   `(42)` even though there are no explicit parentheses.
+
+`return`, `break`, and `continue` are also values. Like `panic()`, they
+never complete, so they fit wherever a value goes, whatever its type,
+and what follows them never runs. Where an operator still needs its
+right operand, `return` is that operand without parentheses:
+
+```temper
+let x = y ?? return null;
+let n = parse(s) orelse break;
+let v = list[i] ?? continue;
+let sign = if (n > 0) { 1 } else if (n < 0) { -1 } else { return "zero" };
+```
+
+A `return`'s own value is the same wherever it is: everything after it
+to the end of its statement or bracket, so `y ?? return a ?? b` returns
+`a ?? b`. A comma can't follow it, since `(a, b)` is kept for tuples, so
+in an argument list a `return` that isn't last needs parentheses:
+`f((y ?? return 0), 1)`. Without them, `f(y ?? return 0, 1)` is an
+error at the comma. The same goes for `throw` and `yield`.
+
+### Errors
+
+Declared errors (RFC 164) are classes and sealed interfaces under a
+root that extends core's [*Error*](types.md#interface-error), thrown
+with `throw`, marked with `try` where they propagate, and handled with
+`orelse` or `catch`:
+
+- `throw x` throws an error, and is a value like `return x`.
+- `try` marks errors propagating from its operand, a prefix operator
+  like `await` or `-`: it covers a postfix chain of members, calls, and
+  indexes, `let c = try lookup(s).column();`, and nothing beyond it, so
+  `try a() + b()` marks only `a()`. Write `try a() + try b()`, or `try
+  (a() + b())` for the whole sum. A joined call is one call, so `try if
+  (c) { a() } else { b() }` covers both branches, where `await` stops
+  before `else` (write `await (if (c) { p } else { q })`). `try` is
+  required: each call, `new`, or `await` whose error leaves the
+  function, not handled by an `orelse` or `catch` around it, needs a
+  `try` before it or before an expression holding it, in the same
+  function, so `try do { … }` covers a whole block, though not the
+  functions in it. `try` right before `orelse` or `catch`, as `try f() orelse 0`, is an
+  error, as they handle all it marks: write `f() orelse 0`, or `try
+  (f() orelse g())` to cover the fallback too. An assignment's target
+  can't be a `try`: write `x = try f()`, and `m[k] = try m[k] - 1` or
+  `try do { m[k] -= 1; }`, not `try m[k] -= 1`.
+- `catch (e)` handles errors of the expression on its left with a
+  block, binding the error as `e`. `do { … } catch (e)` is `catch`
+  after a `do` block. Without a binding, use `orelse`: `f() orelse 0`.
+
+```temper
+sealed interface WordError extends Error {}
+class BadWord(public text: String) extends WordError {}
+let parse(s: String): Int throws WordError {
+  s.toInt32() orelse throw new BadWord(s)
+}
+let n = parse("4") catch (e) { console.log(e.message); 0 };
+let m = parse("x") orelse 0;
+let total(a: String, b: String): Int throws WordError { try parse(a) + try parse(b) }
+let v = do { try parse("1"); try parse("y") } catch (e) { -1 };
+```
+
+The handler is always a block, as an `if`'s is, so `break`, `continue`,
+and `return` in it leave the loop or function around it. `catch` binds a
+little tighter than `orelse` and chains to the left, so
+`f() catch (e) { a } orelse b` is `(f() catch (e) { a }) orelse b`. A
+`catch` block ends its expression: `f() catch (e) { 0 } + 1` is an
+error, and needs parentheses, `(f() catch (e) { 0 }) + 1`; in them
+it's a value like any other, as an `orelse` is: called, a receiver, an
+argument, or in a string template. `catch`
+without a binding, `f() catch { 0 }`, is an error that points to
+`orelse`.
+
+```ebnf
+Catch := Expr "catch" "(" LeftName ")" StmtBlock
+```
+
+`try`, `throw`, and `catch` are operators. `try` and `catch` are
+reserved words: they're never names, so spelling a declaration,
+member, type parameter, parameter (a block's too, as `{ try => … }`),
+or assignment target `try` or `catch` is a syntax error, whose message
+suggests nym`try` or nym`catch`, the name spelled so. After a `.`
+they're members' names, as `promise.catch`, with no escape needed.
+
+How they're typed, for now:
+
+- An error type is under one root, a sealed interface its library
+  declares that extends core's [*Error*](types.md#interface-error)
+  itself, as `sealed interface LookupError extends Error {}`; a library
+  may have several. Classes extend a root, or a sealed interface under
+  one, whose classes are its variants, never *Error* itself. An error
+  type has no type parameters and extends one error type. `throws E`
+  takes one or a type parameter; `throw` takes a value of one. A
+  library throws its own types for its own conditions, not core's,
+  which are for core's operations (how a backend maps core's types to
+  the host's is its own).
+- A function passes on an error of its own error type, or of one of
+  its variants, marked with `try`. Any other error must be handled
+  there, and converting one is explicit: `f() catch (e)
+  { throw new Mine(e.key) }`.
+- A constructor's `throws` covers its class's field initializers too,
+  which need `try` as its body does; a class without a constructor of
+  its own can't fail. A getter, a setter, and `toString()` can't
+  declare `throws`, as nothing marks where Temper calls them: use a
+  method, as `setPercent(v)`.
+- `catch (e)` binds what its left side may fail with, the closest type
+  of all of it, so a `when (e)` over a sealed error type needs no
+  `else`. `orelse` handles any error.
+- Errors are for what a caller may handle, as text that doesn't
+  parse; a bug is a [`panic()`](builtins.md#panic), which no handler
+  catches. Temper 0.6's `bubble()` and `throws Bubble` are gone: declare
+  an error type instead, or return `null` where there's simply no value.
+- A function may be generic over what its callbacks fail with, by a
+  type parameter after `throws`, bound by *Error* without saying so:
+  `let mapAll<T, R, E>(xs: List<T>, f: Mapper<T, R, E>): List<R>
+  throws E`, where core's `@fun` interface `Mapper` passes its `E` to
+  its `apply`'s `throws`. Each call solves `E` from its arguments, a function
+  literal's body too, so it fails as its callback does: `mapAll(keys) {
+  k => lookup(k) }` may fail with `lookup`'s error type, and
+  `mapAll(keys) { k => k.length }` can't fail. Two callbacks of one `E`
+  give their errors' closest common type. Core's functions that take
+  callbacks, as `map`, `filter`, `join`, `sorted`, and `forEach`, are
+  generic so.
 
 ### Syntax for *StmtBlock*
 
@@ -349,7 +492,7 @@ A `{` ... `}` delimited block of statements.
 ### Syntax for *Expr*
 
 ```ebnf
-Expr := Jump | AwaitReturnThrowYield | Id | SymbolLiteral | List | New | Prefix | SpecialDot | RegularDot | StringExpr | TaggedString | Call | DecoratedExpr | "(" ((Disallowed: ()) TopLevelNoGarbageNoComment | Garbage) ")" | OfExpr | Throws | Infix | Postfix | Member | Specialize | Literal | RegExp | Obj | RawBlock | "(" Garbage
+Expr := Jump | AwaitReturnThrowYield | Catch | Id | SymbolLiteral | List | New | Prefix | SpecialDot | RegularDot | StringExpr | TaggedString | Call | DecoratedExpr | "(" ((Disallowed: ()) TopLevelNoGarbageNoComment | Garbage) ")" | OfExpr | Throws | Infix | Postfix | Member | Specialize | Literal | RegExp | Obj | RawBlock | "(" Garbage
 ```
 
 An expression is evaluated to produce a result and/or a side effect.
@@ -1027,7 +1170,7 @@ RegularDot := Expr ("." | "?.") SymbolValue?
 #### Syntax for *ReservedWord*
 
 ```ebnf
-ReservedWord := "nym" | "this" | "super"
+ReservedWord := "nym" | "this" | "super" | "try" | "catch"
 ```
 
 #### Syntax for *SpecialDot*

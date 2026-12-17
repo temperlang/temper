@@ -9,8 +9,8 @@ Part of the [tmpl design](README.md).
 ## Level 1: Errors stay values
 
 Unresolved code arrives as a typed `Error` node with its message, as in
-design.md section 6; every backend turns it into a run-time failure, as
-`bubble()`'s, which an `orelse` catches. The validator treats it as
+design.md section 6; every backend turns it into a panic, which no
+`orelse` catches. The validator treats it as
 valid in any profile, and as never completing. `to_tmpl` makes one of
 each error node, value that doesn't fit its place, call of an
 undeclared name or of a member that isn't there, and `let` or
@@ -24,7 +24,7 @@ of its own type, and nothing around it is dropped. The shared pass
 `temper_tmpl::errors::settle` settles it by the backend's profile: with
 `RUNS_TYPE_ERRORS` (dynamically typed targets), it's its value, so the
 code runs as written; without, a plain `Error`, and what can't run after
-it goes, as above, so statically typed targets fail there.
+it goes, as above, so statically typed targets panic there.
 
 ## Level 2: Node families
 
@@ -74,12 +74,12 @@ and labels are declared by the statements below.
 - Equality and comparison, below.
 - Conversions ([overview.md](overview.md#fully-explicit)): `Upcast`, `ToFun` and `FromFun`, `AsNullable`,
   `NonNull` (checked), and `FromNever`; and run-time checks `Is` and
-  `As` (which may bubble).
+  `As` (which panics where it fails).
 - Functions: `FunctionLiteral`, with its parameters, captures, and
   body, typed by its `@fun` interface or bare function type (as built,
   2026-10-31: "Subset B's next step: function values", below).
 - Control expressions: `IfValue`, `BlockValue`, `And`, `Or`, `OrElse`
-  (a body and a fallback), `Bubble`, and `Panic`.
+  (a body and a fallback), `Catch`, `Throw`, and `Panic`.
 - Generators and async: `Yield` and `Await`, in functions marked
   generator or `async`.
 - `Error`, valid anywhere (Level 1, above).
@@ -89,7 +89,7 @@ introduced by one pass:
 
 - Exceptions: `Try` (a body and a handler) and `Throw`.
 - Results: the `Result<T>` builtin type for lowered signatures; `Ok`,
-  `Fail`, `Propagate` (Rust's `?`), and `ResultOr` (a single bubbling
+  `Fail`, `Propagate` (Rust's `?`), and `ResultOr` (a single failing
   call's `orelse`); a general `orelse` becomes a labeled block whose
   checks break to the fallback.
 - Statements from expressions: compiler-made `Let`s with role hints;
@@ -109,14 +109,14 @@ introduced by one pass:
   (an argument's its parameter's, maybe through an explicit
   conversion; there are no implicit ones).
 - Every reference names a declaration in scope or an external one.
-  Every `Break` and `Continue` names an enclosing label. Every
-  may-bubble call is marked and has a handler; only marked calls may
-  bubble.
+  Every `Break` and `Continue` names an enclosing label. Every call
+  that may fail is marked and has a handler; only marked calls may
+  fail.
 - Children are in evaluation order. A node has one parent: the tree is
   a tree, not a DAG.
 - Starting tmpl has no lowered-family node; a lowered program has only
   kinds its profile allows.
-- Stored facts (captures, may-bubble marks, the init list) match their
+- Stored facts (captures, may-fail marks, the init list) match their
   recomputation.
 
 ### Equality
@@ -200,7 +200,7 @@ pub struct Nodes {
     kids: Vec<(u32, u32)>,    // start and length in `kid_list`
     a: Vec<u32>,              // payload slots; the schema names each
     b: Vec<u32>,              //   kind's use of them
-    flags: Vec<Flags>,        // u8: MAY_BUBBLE, VAR, …
+    flags: Vec<Flags>,        // u8: MAY_FAIL, VAR, …
     kid_list: Vec<NodeId>,
 }
 ```
@@ -211,7 +211,7 @@ always lower than its parent's. Payloads are ids (`DeclId`, `StrId`,
 
 As built (2026-10-29, Proposed): `var` is a fact on the declaration
 only, not a node flag, so the `VAR` flags in the tables below are the
-declaration's; a node's flags are `MAY_BUBBLE` and `DERIVED` (its
+declaration's; a node's flags are `MAY_FAIL` and `DERIVED` (its
 span's bit). Type arguments in `b` wait for subset B's generics. The
 schema's table is `crates/temper-tmpl/src/schema.rs`.
 
@@ -254,9 +254,9 @@ Expressions, with where their type comes from (the local rules are
 | `VoidLit` | none | | `Void` |
 | `Local` | none | `a`: a local or parameter | its declaration's |
 | `GetModuleLet` | none | `a`: a module `let` | its declaration's |
-| `CallFunction` | arguments | `a`: the function; `b`: type arguments; `MAY_BUBBLE` | its signature's result |
-| `Op` | operands | `a`: the operator; `MAY_BUBBLE` | its operator's result |
-| `CallMethod` | receiver, then arguments | `a`: a method or getter; `MAY_BUBBLE` | its signature's result |
+| `CallFunction` | arguments | `a`: the function; `b`: type arguments; `MAY_FAIL` | its signature's result |
+| `Op` | operands | `a`: the operator; `MAY_FAIL` | its operator's result |
+| `CallMethod` | receiver, then arguments | `a`: a method or getter; `MAY_FAIL` | its signature's result |
 | `Omitted` | none | | its parameter's |
 | `And`, `Or` | left, right | | `Boolean` |
 | `IfValue` | condition, then, else | | written |
@@ -289,10 +289,10 @@ Invariants, per kind (the validator's rule codes are below):
 - **Calls** have one argument per parameter, each of exactly the
   parameter's type after substituting the type arguments (subset A has
   no conversions, since it has no subtypes), or `Omitted` for an
-  optional one. `MAY_BUBBLE` is set exactly when the callee or
-  operator may bubble.
-- **Bubbling:** in subset A, a call that may bubble has no handler
-  (`orelse` comes with B), so its function must be marked may-bubble.
+  optional one. `MAY_FAIL` is set exactly when the callee may fail
+  (no operator does: integer division by zero panics).
+- **Failing:** in subset A, a call that may fail has no handler
+  (`orelse` comes with B), so its function must fail with its type.
   In an init block, it fails the module's initialization
   ([question 35](open-questions.md)).
 - **`IfValue`'s branches** and **`BlockValue`'s value** have the
@@ -382,10 +382,10 @@ block). Expressions:
 | `This` | none | | written: the member's class or interface |
 | `GetField` | the object | `a`: a field | its declaration's |
 | `GetStatic` | none | `a`: a static field | its declaration's |
-| `New` | arguments | `a`: a constructor; `MAY_BUBBLE` | its signature's result, the class |
+| `New` | arguments | `a`: a constructor; `MAY_FAIL` | its signature's result, the class |
 | `Upcast`, `Downcast` | the value | | written: a proper supertype, or (after an `is` check, unchecked) subtype |
-| `As` | the value | `MAY_BUBBLE`, always | written: a proper subtype, checked when run |
-| `Is` | the value, of a class's or interface's type, or `AnyValue` | `a`: a class's or interface's type | `Boolean` |
+| `As` | the value | | written: checked when run, by `Is`'s rule (C3), panicking where it fails, or the value's type without null |
+| `Is` | the value, not null, of a class's or interface's type, or `AnyValue` | `a`: a class's or interface's type | `Boolean` |
 | `Identical` | left, right | | `Boolean` |
 
 Declarations: `Field`, `StaticField`, `Constructor` (named
@@ -421,14 +421,19 @@ Validator rules (C):
   of it, matching Kotlin's PR), a protected one only there and below.
 - **C3:** a field assigned only if `var`, or on `this` in its class's
   constructor; a static field initialized only in its own module's
-  init block; `Upcast`, `Downcast`, and `As` only up or down the
-  supertypes; `Is` and `Identical` only on classes and interfaces.
+  init block; `Upcast` and `Downcast` only up or down the supertypes;
+  `Is` and `As`, one rule: to a class or interface above or below the
+  value's type (`As` also from `T?` to `T`), and a host type (core's
+  but `Error`, or connected), which a backend may represent by a type
+  that isn't distinct, only from a class or interface it extends, as
+  `StringIndex` from `StringIndexOption`; `Identical` only on classes
+  and interfaces.
 
 Not yet checked: that a class implements every abstract member it
 inherits (the frontend reports it), and statics read before their
 initializer.
 
-### Subset B's next step: nullable types, `orelse`, `bubble()`, and `panic()` (As built, 2026-10-30, Proposed)
+### Subset B's next step: nullable types, `orelse`, and `panic()` (As built, 2026-10-30, Proposed; `Bubble` removed 2026-11-27)
 
 Types gain `Nullable(T)` (`T?`, never of a nullable `T`;
 [types.md](types.md)). Expressions:
@@ -440,29 +445,27 @@ Types gain `Nullable(T)` (`T?`, never of a nullable `T`;
 | `NonNull` | the value, `T?` | | written: `T`; unchecked, where flow facts (a null check) prove it isn't null |
 | `AsNullable` | the value, `T` | | written: `T?` |
 | `EqNullable` | left, right, both `T?` | `a`: `T`'s equality `Op` | `Boolean`: true if both are null, false if one is, else the `Op` |
-| `OrElse` | the body, then the fallback | | written: the fallback's value if the body bubbles |
-| `Bubble` | none | `MAY_BUBBLE`, always | written: as its place wants |
+| `OrElse` | the body, then the fallback | | written: the fallback's value if the body fails |
 | `Panic` | none | | written: as its place wants; no `OrElse` catches it |
 
 - **`??`** has no node: `to_tmpl` writes it as a `BlockValue` with a
   `let`, an `IfValue` on `IsNull`, and `NonNull`.
-- **Calls in an `OrElse`'s body may bubble** wherever the `OrElse` is
+- **Calls in an `OrElse`'s body may fail** wherever the `OrElse` is
   (F4). One typed `Void`, where it stands as a statement, drops its
   parts' values, whatever their types. Bodies may be `BlockValue`s, as
   `do { x as String; 1 } orelse 0`.
 - **`As`** may also take `T?` to `T` (a checked null check, which
-  bubbles if null), or `I?` to a class `C`, checking null first.
+  panics if null), or `I?` to a class `C`, checking null first.
 - **Text:** `(null): T?`, `isNull(e)`, `(nonNull(e)): T`,
   `(asNullable(e)): T?`, `eqNullable(%String.eq, a, b)`,
-  `(orelse(body, fallback)): T`, `(bubble()^): T`, `(panic()): T`; types
+  `(orelse(body, fallback)): T`, `(panic()): T`; types
   `Int32?` and `Node#1?`.
 
 Validator rule N1: `Null` is typed nullable; `IsNull` and `NonNull` take
 only nullable values; `NonNull` goes from `T?` to `T` and `AsNullable`
 from `T` to `T?`, exactly; `EqNullable`'s `Op` is an equality on `T`,
 with both sides `T?`; an `OrElse`'s body and fallback have its type
-unless it's `Void`; and `Bubble` is marked may-bubble (F3), where its
-function may bubble or an `OrElse` encloses it (F4).
+unless it's `Void`.
 
 ### Subset B's next step: generics (As built, 2026-10-31, Proposed)
 
@@ -526,7 +529,7 @@ values, and the conversions between `@fun` interfaces and function types
 |---|---|---|---|
 | `FunctionLiteral` | its parameters, then its body | `a`: its declaration, a `Lambda` | written: a `@fun` interface or function type whose signature is its declaration's |
 | `FunctionRef` | | `a`: a top-level or static function, not generic | written: as `FunctionLiteral`'s |
-| `CallValue` | the callee, then the arguments | `MAY_BUBBLE` if its signature may | its callee's signature's result (`TypeRule::ValueCall`) |
+| `CallValue` | the callee, then the arguments | `MAY_FAIL` if its signature may | its callee's signature's result (`TypeRule::ValueCall`) |
 | `ToFun` | a function type's value | | written: a `@fun` interface of that signature |
 | `FromFun` | a `@fun` interface's value | | written: its function type |
 
@@ -560,7 +563,7 @@ values, and the conversions between `@fun` interfaces and function types
   captures in brackets (left out if none); `(ref(addOne#4)): IntOp#1`;
   `f#3(x)` and `twice#2(f#3)(2)` for calls of values (a postfix `(`);
   `(toFun(e)): IntOp#1` and `(fromFun(e)): fn (Int32): Int32`; and the
-  function type `fn (A, _?: B): R throws Bubble`, which reads back.
+  function type `fn (A, _?: B): R throws E`, which reads back.
 
 Validator rules: **V1** a `@fun` interface's one member is its abstract
 `apply` method; a literal's or reference's type has its declaration's
@@ -642,8 +645,7 @@ in the core fixture, used by the nodes that already exist.
   while (s.hasIndex(i)) { let c = s[i]; i = s.next(i); … }`.
 - **Not yet:** a library's own bodiless `@connected` function, which
   needs its backend code (`functions/connected`), while one with a body
-  translates as its body, its backend code unused; and a constant `/`
-  or `%` where nothing may bubble (`types/int/shifty`, `types/map`).
+  translates as its body, its backend code unused.
 
 ### Switch (As built, 2026-11-06, Proposed)
 
@@ -668,23 +670,47 @@ Generators and `async`, as Kotlin's `CoroutineStrategy` has them:
 
 - **Nodes:** a generator literal is a `FunctionLiteral` whose
   declaration has the fact `GENERATOR` (text: `fn generator ~fn#8()`).
-  Its value is a factory, typed `fn (T): SafeGenerator<Y>`, and its
+  Its value is a factory, typed `fn (T): SafeGenerator<Y>`, whose body
+  can't fail, or `fn (T): Generator<Y>`, whose body may fail with
+  core's `BrokenGenerator` (F4, F6; `declared_errors::generator_error`),
+  which its `next()` throws: the frontend puts a body that may fail in
+  a `catch` of what it declares that throws a `BrokenGenerator` with
+  that error as its cause, for every target (2026-12-01), so a host's
+  exception passes, as a panic does, and no runtime wraps anything. Each `await` of a broken
+  promise throws a new `BrokenPromise`, its cause what broke it (the one
+  `breakPromise` made, or a host's error, as I/O's). A `SafeGenerator`'s
+  `next()`, which core overrides with that signature, is
+  `Generator.next()` on the receiver upcast; its `nextSafe()` can't
+  fail. Its
   body's `return`s have no value. In its own body (not a literal's in
   it, rule F6), `Await` (`(await(p)^): T`) waits for a `Promise<T>` and
-  may bubble, if the promise is broken, and `Yield` pauses, giving its
+  throws a new core `BrokenPromise`, if the promise is broken
+  (`declared_errors::node_error`, which finds the program's declaration of
+  it), and `Yield` pauses, giving its
   value, a `Y` (`yield x;`), or for `Empty`, none (`yield;`).
   `async { … }` calls core's `async` with the factory.
 - **Strategies** (`temper_tmpl::coroutines`): each backend's profile
-  names one. `TranslateToGenerator` (Python, JS, Lua, C#) keeps the
+  names one. `TranslateToGenerator` (Python, JS, Lua) keeps the
   nodes for the target's generators. `TranslateToRegularFunction` (Rust,
-  C++, Java) lowers each literal to a factory whose body declares the
+  C++, Java, and C#, whose iterators can't `yield return` in a `try`
+  with a `catch`; 2026-12-01) lowers each literal to a factory whose body declares the
   body's locals (a type without a zero made nullable, read through
   `nonNull`), the state, and each awaited promise, and returns
   `safeAdaptGeneratorFn(step)`. The step is a state machine: `while
   (true) { let s = caseIndex; caseIndex = -1; switch (s) { case 0 { … }
   … default { return doneResult(); } } }`, so a step that fails is
-  done, each state's code in an `orelse` whose fallback sets the state
-  of the `orelse` it's in. A branch on a literal (`while (true)`'s) goes
+  done (for a `Generator<Y>`, `adaptGeneratorFn(step)`, whose step
+  fails with its `BrokenGenerator`). **Protected states,** an exception
+  table: each state records the `orelse` or `catch` it's in, and its
+  code that may fail, but its jumps, is in an `orelse` or `catch` of
+  its own, whose fallback keeps a `catch`'s error in its local (made the
+  factory's and nullable, which the handler's states read through
+  `nonNull`), sets the handler's state, and loops back; the jumps
+  (setting the next state, `awakeUpon`, a `return`) follow it, so no
+  handler's body jumps and targets need no try around a jump. In a
+  handler, a `yield` of a value that may fail holds it in a local
+  first, and a block, `if`, or loop that jumps out of its state is
+  states too (2026-12-01). A branch on a literal (`while (true)`'s) goes
   straight to its state, states that nothing reaches are dropped, a jump
   to a state that only jumps on goes straight on, states that only end
   the generator become -1 (the default's), and the rest are numbered
@@ -699,6 +725,344 @@ Generators and `async`, as Kotlin's `CoroutineStrategy` has them:
   which the step captures.
 - **Not yet:** a pause in a conditional part of a value (`a && await
   p`), and a literal with optional or `var` parameters.
+
+### A `for` loop's step on every exit (As built, 2026-11-23)
+
+A `for` loop's step runs after the body whether the body ends or a
+`continue` leaves it. to_tmpl copies it: each `continue` that must run
+it is a block of a fresh translation of the step (its own locals), then
+the jump, and the body's end runs it once more:
+
+```text
+loop: while (c) { …; { step; continue loop; } …; step; }
+```
+
+**Output size.** With `j` such jumps and a step of size `a`, that's
+`O((j + 1)·a)` per loop, additive over nested loops, so linear in the
+source for fixed `a`. It would turn exponential only if the copied
+actions held exits copying their own actions (about `(j + 1)^d` at
+depth `d`), which can't happen: a step holds no loops, and a jump inside
+a step (`i = next(i) ?? continue`) is refused, so copies hold no copies.
+javac does the same for `finally`: nested `try`s with jumps grow about
+115 bytes of bytecode per level (javac 21), but a `finally` holding its
+own `try`/`finally` with a jump grows about 4x per level (371, 562,
+3,383, 52,236 bytes at depths 1, 2, 4, 6; "code too large" at 8).
+Writing the actions once per region instead (a labeled one-shot region
+left by `break`, `goto`, or an exit code dispatched after them) is
+`O(j + a)` whatever the nesting. RFC 661's `finally`, which needs it
+for a `finally` holding jumps, should bring that as a shared helper
+(it was briefly `temper_tmpl::exits`, a copying stub, removed until
+then).
+
+### Declared errors (As built, 2026-11-25, Proposed)
+
+RFC 164's error types, tmpl's one kind of error since `Bubble` went
+(2026-11-27; [types.md](types.md#results); typing.md, "Declared
+errors"). Every backend has them (below).
+
+| Kind | Children | Payload and flags | Type |
+|---|---|---|---|
+| `Throw` | the error, then its cause if any | `MAY_FAIL`, always | written: as its place wants |
+| `Catch` | the body, then the fallback | `a`: its local, holding the error | written: as `OrElse`'s |
+| `Panic` | its cause, if any | none | written: as its place wants |
+
+- **Error types** are the classes and interfaces below core's
+  `Error`, an external interface with connected getters `message` and
+  `cause` (`declared_errors::root`). A signature fails with an error type or
+  an error parameter (below); errors are ordinary values.
+- **Core's own error types,** external like `Error`: the root
+  `CoreError` and its classes `MissingKey` (`key`, an `AnyValue`; what
+  `Mapped.get` and `MapBuilder.remove` fail with), `ParseError` (`input`
+  and `reason`; what conversions fail with), and `InvalidCodePoint`
+  (`codePoint`; what `String.fromCodePoint(s)` and
+  `StringBuilder.appendCodePoint` fail with). Each target's runtime declares them, as its
+  own exception types of the same names, so no backend lists them
+  (`declared_errors::core_error_name`); `to_tmpl` makes a `catch (e)`
+  whose `e` nothing reads an `OrElse`.
+- **The library's roots:** the interfaces right under `Error`
+  (`declared_errors::is_library_root`), sealed interfaces the library declares
+  (decision 17; the frontend checks the rules, notes/typing.md), each
+  error type under one. Targets write each over their own exception
+  type, so host code never catches a Temper type (RFC 164, "host
+  presentation"); a library may have several.
+- **Messages:** an error class without a member named `message` gets a
+  `message` getter giving the interpreter's default message, `not found
+  (key: y)` (`interp::declared_errors`). `cause` stays core's, which targets
+  map to their own (`getCause()`, `__cause__`, `{ cause }`).
+- **`Throw`'s cause**, where the throw makes its error (`throw new
+  E(…)`, so its value is a `New`, F8), is the error the innermost
+  handler's fallback around it handles, in its own function (a `for …
+  of` body inlined there counts). A throw of an error that already
+  exists has none, so that error keeps its own cause.
+- **`Panic`'s cause**, for `orelse panic()` (a handler whose whole
+  fallback is `panic()`), is the error it handles. The frontend sets
+  none; where errors are exceptions (no `ERROR_RESULTS` in the profile),
+  `declared_errors::cause_panics` makes the handler a `catch`, binding
+  `~failure` for an `orelse`, and the panic reads it, so each backend
+  writes a panic with a cause as it writes a `throw` with one. Rust and
+  C++ read the error from the result instead.
+- **`Catch`** is `OrElse` with a binding, its local, declared by it and
+  in scope only in the fallback: `catch (e)`'s `e`, or a compiler-made
+  `~failure` where a fallback only throws. `to_tmpl` makes one only
+  where the fallback needs the error and the body fails with an
+  error type; else it's an `OrElse`. Where the fallback jumps
+  (`return`, `break`, `continue`) and so runs after it, the `catch`
+  keeps the error in a nullable `~caught` local the fallback reads.
+- **`when` over error types** needs nothing new: `Is` and `Downcast`.
+- **Several roots in one handler:** where a handler's body may fail
+  with error types under different roots, of one library or several,
+  their join is core's `Error`, which a `catch` binds (signatures can't
+  fail with `Error`, so only handlers have it). Each target catches only
+  errors there, by its runtime's marker, and lets panics and hosts'
+  errors pass, as below (Lua's already did).
+- **Naming:** Java's and C#'s rules say `Exception` for `Error` at the
+  end of an error type's name (`NamingRules::error_suffix`), so
+  `ConfigError` is `ConfigException` there, the roots too.
+- **Text:** `(throw(new NotFound#1(k#2))^): Void`, `(throw(new
+  NotFound#1(k#2), e#4)^): Int32`, `(catch(f#5()^, e#6: NotFound#1, 0)): Int32`, and
+  `interface DeclaredErrorsError#7 extends Error#8 {}`.
+
+**In Python** (chunk 7; t1169; t1244): core's `Error` is `Exception`;
+a root is `class DeclaredErrorsError(Exception, metaclass=ABCMeta)`,
+with an abstract `message` property and `__str__` giving it, the error
+types classes under it. `Throw` is `raise`, or `raise X(…) from cause`
+with a cause. `OrElse` and `Catch` are `try`/`except` of what
+`declared_errors::handled` gives (below): `except NotFound`, `except
+(AError, BError)`, or `except AssertionError: raise` then `except
+Exception as e:`. `message` is `str(e)`; `cause` is `error_cause(e)`,
+`__cause__` where it's an `Exception`; `~caught` read after a jumping
+fallback is asserted not null for checkers.
+
+**In Java** (chunk 8; t1244): unchecked exceptions. Core's `Error` is
+`RuntimeException`; a root is `public abstract class DeclaredErrorsException
+extends RuntimeException`, a sealed error
+interface an abstract class under it (Java 8's runtime has no
+`sealed`, and a library's modules are packages of their own), each with
+a `protected` constructor, and error classes `final` under those;
+all `@SuppressWarnings("serial")`. `message` is `getMessage()`; `cause`
+`Core.errorCause(e)`, `getCause()` where it's a `RuntimeException`; a member
+named as another of `Throwable`'s methods is "not yet". `Throw` is
+`throw`, `throw Core.withCause(x, cause)` in a handler (keeps a cause
+it has), `Core.throwError(x)` where Java needs a value. `OrElse` and
+`Catch` are `try`/`catch` of what `handled` gives: `catch (NotFound
+e)`, a multi-catch `catch (AException | BException e)`, or `catch
+(RuntimeException e)`; panics (`AssertionError`) and test failures are
+`java.lang.Error`s, which none catches. A function failing with an
+error type lists it in a `throws` clause. Every error keeps its stack
+trace.
+
+**In Rust** (chunk 9): values, not unwinding. A signature failing with
+an error type returns `Result<T, F>`; an error class is a class handle with a
+`temper_core::Cause` field and `impl_failure!` (`Display` its message,
+`Debug`, `std::error::Error` with `source()` its cause, and
+`temper_core::Failure`, which core's `Error` is, `Arc<dyn Failure>`); a
+sealed error interface, the roots among them, is an `enum` of the
+types right under it, `From` each below (`impl_failure_enum!`,
+`impl_failure_from!`), an exported root's `#[non_exhaustive]`, and the
+crate's `Error` the one root, `pub type Error = r#mod::WherewithError;`
+in `lib.rs`, where the library has one, exported, and no `Error` of its
+own; `is` and `as`
+see through it (`AnyValueTrait` by the variant). `Throw` is `return
+Err(x)`, `.into()` where the code fails with a type above, through
+`temper_core::with_cause(x, cause)` with a cause. `OrElse` and `Catch`
+run the body as a `Result` of exactly what it may fail with, the join;
+a join that's core's `Error` is `Arc<dyn Failure>` (`temper_core::Error`), which each error
+type and enum converts into by `From` (in `impl_failure!` and
+`impl_failure_enum!`, so `?` does) and which is a `Failure` itself, so a
+`throw` there takes it as a cause;
+`Catch` is `unwrap_or_else(|e| …)`, `map_err(|e| thrown)?` for a
+throwing fallback, `or_else(|e| …)?` for another failing one, and as a
+statement `if let Err(e) = …`. `?` converts by `From`; `Ok(e?)` is `e`
+only where the types match. A module's init and a test fail with
+`temper_core::Result<T>`, any error as `temper_core::Error`;
+`uncaught` names it an error and lists causes. No `catch_unwind`: a
+panic passes every handler. Not yet: a `catch` whose body jumps;
+error interfaces with members.
+
+**In C++** (chunk 10): values, never thrown. A signature failing with an
+error type returns `core::Expected<T, F>`, `F` the error's
+`shared_ptr`: C++23's `std::expected` where `__cpp_lib_expected` says
+it's there, else the runtime's C++14 shim with the same API for what it
+has (`expected.hpp`, with its own tests on both). Core's `Error` is the runtime's `core::Failure`, a
+`std::exception` (`what()` its message, made once when first asked)
+with `get_message()`, pure virtual, and a cause set once
+(`get_cause()`, `set_cause`, never itself or a loop); a root is
+`struct DeclaredErrorsError : virtual core::Failure`, sealed error
+interfaces abstract structs under it, error classes structs under
+those, their `message` getters `override`. A failing call is computed
+first, `auto lookupResult = lookup(key); if
+(!lookupResult.has_value()) { return core::unexpected(lookupResult.error()); }`,
+then `*lookupResult` where it was; one whose value and error types
+are the function's is returned as it is; `spill` makes choices' parts
+and loops' conditions holding one statements. `Throw` is `return
+core::unexpected(x)`, `core::with_cause(x, cause)` with a cause; in a
+module's init, an unhandled error is `core::uncaught_failure(x)`,
+which throws `core::UncaughtFailure` out of the init. `OrElse` and
+`Catch` branch on the result: where the body's one failing call runs
+first in it, `if (r.has_value()) { …body with *r… } else { …fallback… }`;
+else the body is a lambda called at once giving `core::Expected` of the
+join, `std::shared_ptr<core::Failure>` where that's core's `Error`
+(each library's error's `shared_ptr` converts into it, as its root is
+a `core::Failure`). Handlers branch on `Expected` alone; runtime
+errors that bubbled now panic. Panics and host exceptions pass every
+handler. `orelse panic()` names the error as the panic's cause
+(`core::panic_caused_by`). Not yet: a lambda body that jumps out, a
+failing call where nothing can go before it, and local function groups
+that fail.
+
+**In JS** (chunk 11): classes extending JS's `Error`, natively rather
+than through the runtime's `type()` mixin, so `instanceof`, `stack`,
+`name`, and `message` work for hosts: a root is `class DeclaredErrorsError
+extends Error {}` followed by `namedErrors(DeclaredErrorsError)`, which gives
+its instances `name`, the class's own; a sealed error interface is a class under it, never made
+itself, and error classes extend the one error type above them
+(other supertypes, and an error interface's abstract members, are not
+yet). `message` is a getter, the class's own or the generated one,
+over `Error`'s, so it's read when asked, after the fields are set; an
+error type's members named `name`, `stack`, or `cause` are escaped
+(`name_`, by `NamingRules::error_member_reserved`). `cause` is
+`errorCause(e)`, the standard `cause` where it's an `Error`. `Throw`
+is `throw`, `throw withCause(x, cause)` in a handler (keeps a cause it
+has, never itself or a loop; the `{ cause }` option can't go through a
+generated constructor), and where JS needs a value, `(() => { throw x;
+})()`. `OrElse` and `Catch` are `try`/`catch` rethrowing all but what
+the body may fail with: `if (!(e$ instanceof NotFound)) throw e$;`, a
+`catch`'s binding the variable, so TypeScript narrows it; for several
+libraries', `instanceof` each root's class, `||`; for core's `Error`
+itself, the runtime's `isError(e$)`, a type predicate (`e is
+Error`): any `Error` but a test framework's `AssertionError`, a panic
+too, as JS can't tell them apart (only handlers of a generic call
+whose error parameter is solved to core's `Error`, errors of several
+libraries, are such). A `~caught` read after a
+jumping fallback is cast to its error type. A function failing with
+an error type says so with JSDoc's `@throws`.
+
+**In C#** (chunk 12; t1244): exception classes. Core's `Error` is
+`Exception`; a root is `public abstract
+class DeclaredErrorsException : Exception`, a sealed error
+interface an abstract class under it (no `I`), error classes
+`sealed`; abstract ones' constructors are `private protected` (C# can't
+seal a hierarchy across files). An error's `message` getter is
+`public override string Message`; a member named as another of
+`Exception`'s is "not yet". The cause is `InnerException`, which C#
+sets only by constructor, so passed as hand-written C# does: each
+error class's constructor takes it last, `Exception? cause = null`
+(its parameter `cause`, numbered past the class's own names), passing
+it to the base's, `private protected`, and on to `Exception`'s; the
+`Throw` of an error made in a handler passes it, `throw new
+LookupFailed(name, e)`, every argument given, so an error made among
+its arguments takes none, and one made before takes none either.
+Temper's `cause` is `InnerException`. `Throw` is `throw`,
+`Core.ThrowError<T>(x)` where C# needs a value. `OrElse` and `Catch`
+catch what `handled` gives: `catch (NotFound e)`, `catch (Exception e)
+when (e is AException || e is BException)`, or `when
+(Core.IsError(e))`, any but a `Panic` or a test framework's failure. A
+`~caught` read takes `!`. A function
+failing with an error type says so in an XML doc comment, `///
+<exception cref="NotFound">`.
+
+**In Lua** (chunk 13; t1244): the runtime's types, as other classes are.
+Core's `Error` is any error value (`any` to LuaLS). A root is
+`temper.error_type("failures.DeclaredErrorsError")`, whose instances,
+and those of every type under it, have a metatable of their own:
+`__tostring` gives the error's `message`, and `cause` reads as `nil`
+where there's none; its LuaCATS class has `message` and `cause` fields;
+an error type's member named `cause` is `cause_`. `message` is
+`temper.error_message(e)` and `cause` `temper.error_cause(e)`, which
+take a host's error too, a string's message itself. `Throw` is `error(x)`,
+`error(temper.with_cause(x, cause))` with a cause. `OrElse` and `Catch` are `temper.catch(function() … end,
+NotFound)`, catching what `handled` gives, by `temper.instance_of`
+(each root, `…, AError, BError)`), or with no types anything but a
+test's failure, a panic too (only handlers of an error parameter
+solved to core's `Error` are such), raising anything else again
+unchanged. Panics are
+strings, `error("panic")`. A
+`catch`'s binding is its second result, `local ok, e =
+temper.catch(…)`, or where the body jumps, a local of the fallback.
+`orelse panic()` names an error as its cause by its message. An error
+nothing handles: `temper run` and the tests' runner report it as
+`uncaught failure: LookupFailed: lookup failed (name: port)`, then
+`caused by: …` lines (`temper.error_report`).
+
+**Handlers on exception hosts** (t1244): `declared_errors::handled(p,
+body)` gives what a handler catches, each target writing it as above:
+`Type(t)`, the join below core's `Error`; `Roots(ts)`, each fail's
+library root where the join is core's `Error` (errors of several
+libraries); `Any`, where a fail is core's `Error` itself, which no
+source may write after `throws`, but a generic call whose error
+parameter is solved to it fails with (errors of several libraries'
+callbacks), which catches any error but a panic or a test framework's
+failure, a host's exception too; and `Nothing`. So a host's
+exception passes every handler but `Any`'s. A handler of an error
+parameter never gets here: the frontend reports it (typing.md, "Error
+parameters").
+
+**Error parameters** (chunk 15; typing.md, "Failure parameters"): a
+type parameter bound by an error type, `E extends Error`, which the
+frontend gives one a signature fails with (`declared_errors::is_error_param`),
+counts as an error type, so a function or `@fun` interface may fail
+with one (no handler takes one yet: the frontend's error): `fn
+mapAll#16<T#17, R#18, E#19 extends Error#9>(xs#48: List#20<T#17>, f#49:
+Mapper#3<T#17, R#18, E#19>): List#20<R#18> throws E#19`. A call gives it
+as a type argument, what its callbacks may fail with, or `Never<Error>`
+where it can't fail by one, which isn't marked then (the builder's flags
+come from the substituted result): `mapAll#16<String, Int32,
+Missing#2>(…)^`, `ns#79.join#69<Never<Error#9>>(…)`. Core's generic
+methods (`map`, `filter`, `join`, …) are as core declares them. Where a
+function that fails more narrowly is passed where a wider error is
+wanted (`find`, throwing `Missing`, as `Mapper<String, Int32,
+ErrorParamsError>`), `to_tmpl` passes a literal calling it, so every
+target widens it as a `throw` would.
+
+Targets whose errors are unchecked exceptions (Python, Java, JS, C#,
+Lua) erase them (`declared_errors::erase_params`): in code, each is its bound,
+and a callback's error passes through unchanged. Signatures
+keep them, so calls outside still fail with what they give, and handlers
+there catch exactly that. No host signature names one
+(`declared_errors::unchecked_type_params`, `unchecked_args`): Java's `<T, R>
+List<R> mapAll(List<T> xs, Function<T, R> f)` has no `throws` clause for
+`E`, as Java's checked-exception idiom (`<E extends Exception> … throws
+E`) would only mislead for unchecked ones; docs (`throws`, `@throws`,
+`<exception>`) name only declared error types (`declared_errors::declared`).
+A signature naming one other than as an error, as `e: E`, is not yet
+there.
+
+Rust and C++ keep them generic (chunk 16): a template's or generic
+function's type parameter, `E: temper_core::Failure` in Rust, standing
+for the whole error type (`Missing`, `std::shared_ptr<Missing>`), so
+`Result<List<R>, E>` and `core::Expected<…, E>`. "Can't fail",
+`Never<Error>`, is an uninhabited type, Rust's `std::convert::Infallible`
+(which the runtime makes a `Failure`) and C++'s `core::Never`, so
+`nevers` keeps an error parameter's `Never<T>` argument
+(`lowered_list`). A function type normalizes a `Never` error away, but
+a `@fun` interface's value given one still returns a result,
+`Result<i32, Infallible>`, as generic code calling it expects
+(`declared_errors::value_error`): a literal or function reference there
+returns `Ok`s, and a call that can't fail only by `Never` is its value,
+`temper_core::into_ok(…)` and `*f(…)` (`declared_errors::declared_error`).
+Rust names error parameters' arguments, `map_all::<_, _, Missing>(…)`,
+as rustc can't infer one from a closure that `?`s. Core's members that
+take callbacks have runtime forms for callbacks that return results
+(`TRY` in each backend's connections: `try_map`, `List::tryMap`, …), taken
+where a call passes one (`declared_errors::passes_results`); each stops at the
+first error, and the sorts merge-sort, since std's sorts misbehave
+where comparisons stop being consistent. No dyn-dispatched method is
+generic over `E`: `Mapped.forEach` and `toListWith` are free functions in
+Rust's runtime, over `to_list()`, and Listed's members were already.
+
+Validator rules: T4 checks an error parameter's type argument against
+its bound, `Never<T>` as `T`, and builtin types (`String`) fail it; T5 lets a signature fail with an error type or an error
+parameter; F3 marks every `Throw`; F4 checks the error's type where it
+goes: anything in an `OrElse`'s body or an init block, only what the
+`Catch` binds (or below it) in its body, and elsewhere only the
+function's error type or below; F8: a `Throw`'s value and cause are error types, and a
+`Catch` binds one; D6: error types aren't generic and have one
+error type above them, and one that's `Error` itself, a root, is an
+interface, never a class.
+
+Not yet: checking an error type's own
+`message` against the root's, and a field named `message`, which gets
+no getter.
 
 ## Level 3: Ops, and core as declarations
 
@@ -717,9 +1081,11 @@ Proposed, replacing subset A's 113-key table:
   `ushr` (the integer types); `Float64.pow`; `Boolean.not`; and
   `String.cat`. As built, 69 since 2026-11-02, with `divSafe` and
   `modSafe` for the integer types: `/` and `%` by a constant that
-  can't fail them (not 0, and for `%` positive), which never bubble,
-  as Kotlin's `DivIntIntSafe` and the like, so a function that can't
-  bubble may divide by one. They belong to the language, not a library, and passes
+  can't be zero (not 0, and for `%` positive), which skip the zero
+  check, as Kotlin's `DivIntIntSafe` and the like. No operator fails
+  (2026-11-25): integer `div` and `mod` panic for a zero divisor, so
+  they aren't pure ([`OpInfo::pure`]), and `Float64`'s give IEEE 754's
+  results. They belong to the language, not a library, and passes
   and analyses (purity, value ranges, hoisting) match them by enum,
   never by string. Each variant spells every one.
 - **Everything else is a declaration of core or std,** referenced by
@@ -768,16 +1134,17 @@ many times. Golden tests list problems as `RULE @node: message`.
   before each read. R6: only `VAR` declarations are assigned twice.
 - **F, flow.** F1: a function whose result isn't `Void` never falls
   off its end. F2: a `Return` has a value exactly when the result
-  isn't `Void`. F3: `MAY_BUBBLE` is set exactly when the callee may
-  bubble. F4: a call that may bubble has a handler, or its function
-  may bubble. F5: an initializer doesn't read a module `let` that's
+  isn't `Void`. F3: `MAY_FAIL` is set exactly when the callee may
+  fail. F4: a call that may fail has a handler, or its function fails
+  with a type that fits (F8 for `Throw` and `Catch`). F5: an initializer doesn't read a module `let` that's
   initialized later (through a call, it's a warning, [question 19](open-questions.md)).
 - **D, declarations.** D1: every compiler-made declaration has a hint
   with at least one candidate. D2: owners form a tree rooted at
   modules. D3: every type an export mentions is exported or external.
   D4: `@imu` and `@partialImu` marks hold (subset B,
-  [mutability.md](mutability.md)). D5: stored facts (may-bubble marks,
-  and from subset B captures) match their recomputation.
+  [mutability.md](mutability.md)). D5: stored facts (may-fail marks,
+  and from subset B captures) match their recomputation. D6: error
+  types and the library's base are well formed ("Declared errors").
 - **Q, qnames and connected** (Proposed 2026-10-29, built;
   [names.md](names.md#level-3-qnames)). Q1: qnames are unique within a
   library. Q2: every declaration but compiler-made ones has one. Q3: a
@@ -791,8 +1158,9 @@ many times. Golden tests list problems as `RULE @node: message`.
   M1: a module refers to another of the program's modules only for its
   exported top-level declarations, of a module before it in
   `Program::modules`, and assigns or initializes only its own module
-  `let`s. M2: a test's signature is `fn (Test): Void throws Bubble`, with
-  std's `testing` module's `Test`. M3 (2026-11-18): a module's library
+  `let`s. M2: a test's signature is `fn (Test): Void`, with std's
+  `testing` module's `Test`, maybe throwing an error, what its body
+  throws (2026-11-30; it was `throws Error`). M3 (2026-11-18): a module's library
   parts, its items and init block, use nothing of its test parts, its
   test items and test init.
 
@@ -829,8 +1197,8 @@ As built (2026-10-29, Proposed), with core's declarations:
 - **Virtual isn't stored:** a `CallMethod` is virtual exactly when its
   method's owner is an interface (`Program::is_virtual`), so there's no
   `VIRTUAL` flag to keep in step.
-- **Room for failure kinds** ([question 44](open-questions.md)): a
-  signature's `bubbles` and a node's `MAY_BUBBLE` stay booleans, and a
-  failure kind would be an added, optional field beside them (a
-  `Nominal` declaration, by qname); nothing here depends on `Bubble`
-  being the only one.
+- **Room for error kinds** ([question 44](open-questions.md)): a
+  signature's result says what it fails with, a result type
+  ([types.md](types.md#results)), and a node's `MAY_FAIL` stays a
+  flag, its error's type found from the node
+  (`declared_errors::node_error`), as declared errors have it.

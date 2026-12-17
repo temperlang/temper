@@ -129,7 +129,7 @@ impl Translator<'_> {
             // Kotlin's (`dict` for a `MapBuilder`).
             Some(decl) if is_external(self.p, decl) && library_of(self.p, decl) == "core" => {
                 let q = self.qname(decl);
-                let Some((from, name)) = crate::translate::core_type(&q) else {
+                let Some((from, name)) = crate::translate::core_type(self.p, decl, &q) else {
                     return not_yet(format!("a type test of {q}"));
                 };
                 // A builtin, bare, as `dict`, or reached through
@@ -149,9 +149,14 @@ impl Translator<'_> {
     /// its property.
     pub(crate) fn field(&mut self, object: Expr, field: DeclId) -> Expr {
         let owner = self.p.decls.get(field).owner;
-        // Core's by its own name; another library's by its naming's.
+        // Core's by its own name, in snake case, as an error's
+        // `code_point`; another library's by its naming's.
         if temper_tmpl::qname::by_connection(self.p, field, crate::connected::connects_std) {
-            return object.attr(self.p.name(field));
+            let name = self.p.name(field);
+            if temper_tmpl::qname::library_of(self.p, field) == "core" {
+                return object.attr(temper_tmpl::naming::snake_case(name));
+            }
+            return object.attr(name);
         }
         if is_external(self.p, field) {
             return object.attr(self.name(field));
@@ -284,8 +289,8 @@ impl Translator<'_> {
     }
 
     /// A call of a std method this backend connects as a statement:
-    /// `Test.bail()` as `assert False, str(test.messages_combined())`, as
-    /// Kotlin's `BailCall`, so unittest reports the test's messages; and
+    /// `Test.bail()` as `raise AssertionError(str(test.messages_combined()))`,
+    /// so unittest reports the test's messages as its error; and
     /// a generator's step, whose result isn't needed.
     pub(crate) fn std_statement(&mut self, expr: NodeId) -> Option<R<Stmt>> {
         let Node::CallMethod {
@@ -295,19 +300,23 @@ impl Translator<'_> {
             return None;
         };
         // A step whose result goes unused: `next(g, None)`, as Kotlin's.
-        if self.qname(method) == "core.type SafeGenerator.nextSafe()" {
+        let step = [
+            "core.type SafeGenerator.nextSafe()",
+            "core.type Generator.next()",
+        ];
+        if step.contains(&self.qname(method).as_str()) {
             return Some(
                 self.expr(receiver)
                     .map(|g| Stmt::Expr(Expr::builtin("next").call(vec![g, Expr::None]))),
             );
         }
         match self.connected_std(method)?.as_str() {
+            // No `orelse` catches it. Kotlin's `assert False, …` would let
+            // `python -O` go on past a test's failure.
             "std/testing.type Test.bail()" => Some(self.expr(receiver).map(|test| {
                 let combined = test.attr("messages_combined").call(Vec::new());
-                Stmt::Assert(
-                    Expr::Bool(false),
-                    Some(Expr::builtin("str").call(vec![combined])),
-                )
+                let message = Expr::builtin("str").call(vec![combined]);
+                Stmt::Raise(Expr::builtin("AssertionError").call(vec![message]))
             })),
             _ => None,
         }
@@ -376,6 +385,7 @@ impl Translator<'_> {
             .filter_map(|&s| Some((nominal_decl(p, s)?, s)))
             .collect();
         let mut bases = Vec::new();
+        let mut root = false;
         for &(s, ty) in &supers {
             let below = supers
                 .iter()
@@ -384,15 +394,21 @@ impl Translator<'_> {
                 continue;
             }
             // Another library's is imported as its other names are; core's
-            // types aren't classes to extend.
+            // types aren't classes to extend, but for `Error`, which only
+            // a library's error roots extend: Python's `Exception`.
             if is_external(p, s) && temper_tmpl::qname::library_of(p, s) == "core" {
-                return not_yet("a class extending a core type");
+                if temper_tmpl::declared_errors::root(p) != Some(s) {
+                    return not_yet("a class extending a core type");
+                }
+                bases.push("Exception".into());
+                root = true;
+                continue;
             }
             // With its type arguments, as `Holder[T]`.
             bases.push(self.ann(ty)?);
         }
         // A generic class names its type parameters, in order.
-        let params = p.decls.type_params(decl).to_vec();
+        let params = temper_tmpl::declared_errors::unchecked_type_params(p, decl);
         if !params.is_empty() {
             let mut names = Vec::new();
             for t in params {
@@ -401,7 +417,7 @@ impl Translator<'_> {
             let generic = self.import("typing", "Generic");
             bases.push(format!("{generic}[{}]", names.join(", ")));
         }
-        if interface && p.decls.supers(decl).is_empty() {
+        if interface && (root || p.decls.supers(decl).is_empty()) {
             let meta = self.import("abc", "ABCMeta");
             bases.push(format!("metaclass={meta}"));
         }
@@ -517,6 +533,9 @@ impl Translator<'_> {
         }
         if !interface {
             self.picks(decl, &mut body)?;
+        }
+        if root {
+            self.error_root_hooks(&mut body);
         }
         check_unique(&body)?;
         let name = self.name(decl);
@@ -634,6 +653,37 @@ impl Translator<'_> {
     }
 
     /// `__str__`, by a plain `toString()`.
+    /// What a library's error root, an `Exception`, adds: `message`,
+    /// abstract unless it has its own, and `__str__` giving it, unless it
+    /// has its own, as Temper's errors read in Python (`str(e)`, a
+    /// traceback).
+    fn error_root_hooks(&mut self, body: &mut Vec<Stmt>) {
+        let has = |body: &[Stmt], name: &str| {
+            (body.iter()).any(|s| matches!(s, Stmt::Def { name: n, .. } if n == name))
+        };
+        if !has(body, "message") {
+            let decorators = vec!["property".into(), self.import("abc", "abstractmethod")];
+            body.push(Stmt::Def {
+                decorators,
+                name: "message".into(),
+                params: vec![("self".into(), String::new())],
+                positional: 1,
+                result: "str".into(),
+                body: vec![Stmt::Expr(Expr::Ellipsis)],
+            });
+        }
+        if !has(body, "__str__") {
+            body.push(Stmt::Def {
+                decorators: Vec::new(),
+                name: "__str__".into(),
+                params: vec![("self".into(), String::new())],
+                positional: 1,
+                result: "str".into(),
+                body: vec![Stmt::Return(Some(Expr::name("self").attr("message")))],
+            });
+        }
+    }
+
     fn str_hook(&self, to_string: &str) -> Stmt {
         Stmt::Def {
             decorators: Vec::new(),
@@ -751,15 +801,15 @@ impl Translator<'_> {
                 let Some(sig) = p.types.signature(theirs.ty) else {
                     return false;
                 };
-                let narrower = match (nominal_decl(p, mine.result), nominal_decl(p, sig.result)) {
+                let narrower = match (nominal_decl(p, mine.pass), nominal_decl(p, sig.pass)) {
                     (Some(a), Some(b)) => {
-                        p.types.args(mine.result).is_empty()
-                            && p.types.args(sig.result).is_empty()
+                        p.types.args(mine.pass).is_empty()
+                            && p.types.args(sig.pass).is_empty()
                             && ancestors(p, a).contains(&b)
                     }
                     _ => false,
                 };
-                sig.params != mine.params || (sig.result != mine.result && !narrower)
+                sig.params != mine.params || (sig.pass != mine.pass && !narrower)
             })
         })
     }
@@ -854,8 +904,8 @@ impl Translator<'_> {
             }
             let call = callee.attr(name).call(args);
             let (result_ann, body) = match p.signature(decl) {
-                Some(sig) if sig.result != TypeId::VOID => {
-                    (self.ann(sig.result)?, Stmt::Return(Some(call)))
+                Some(sig) if sig.pass != TypeId::VOID => {
+                    (self.ann(sig.pass)?, Stmt::Return(Some(call)))
                 }
                 _ => ("None".to_string(), Stmt::Expr(call)),
             };

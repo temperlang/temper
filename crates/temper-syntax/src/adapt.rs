@@ -18,6 +18,8 @@
 //!    word that isn't an infix operator, so `} else {` continues a call.
 //! 6. **Word pairing** turns modifier words like `public` into `@public`
 //!    when a word follows, and `var x` or `const x` into `@var let x`.
+//!    It also marks a word after a dot as a member's name, never an
+//!    operator, so `promise.catch` and `x.try` are names.
 
 use crate::balance::{BracketError, balance};
 use crate::lex::{Synthetic, Token, TokenKind};

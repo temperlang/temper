@@ -23,6 +23,22 @@ use temper_tmpl::{DeclKind, Facts, Scalar};
 /// only ever a bound, never a value's type.
 const NOT_HOST_TYPES: [&str; 1] = ["MapKey"];
 
+/// Core's error types (RFC 164), which backends name but core doesn't
+/// mark `@connected`, as `is` and `as` may tell them apart: each of
+/// core's errors is a class of the runtime's own that no other Temper
+/// type shares, under `CoreError`, and `Error`, the root, is what every
+/// library's error types extend, never checked for itself
+/// (notes/core-capabilities.md).
+const ERROR_TYPES: [&str; 7] = [
+    "Error",
+    "CoreError",
+    "MissingKey",
+    "ParseError",
+    "InvalidCodePoint",
+    "BrokenPromise",
+    "BrokenGenerator",
+];
+
 /// std's types a backend's sources name that aren't `@connected`:
 /// `Test`, which Lua's runtime makes a table of its own, as Kotlin's
 /// does, though std's `Test` isn't `@connected` there either.
@@ -122,7 +138,7 @@ fn host_types_are_connected_in_core() {
             }
         }
         let named = core_names.into_iter().map(String::as_str);
-        let host_types = named.filter(|n| !NOT_HOST_TYPES.contains(n));
+        let host_types = named.filter(|n| !NOT_HOST_TYPES.contains(n) && !ERROR_TYPES.contains(n));
         for name in host_types.chain(scalars.iter().copied()) {
             match core_shape(name) {
                 Some(shape) if shape.connected || shape.fun => {}

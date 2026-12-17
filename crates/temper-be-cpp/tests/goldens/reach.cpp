@@ -43,10 +43,12 @@ void testParts(std::shared_ptr<temper_std::Test> const & test);
 #include <reach/init.hpp>
 
 #include <temper-core/str.hpp>
+#include <temper-core/base_types.hpp>
 #include <temper-core/module_init.hpp>
 #include <temper-core/casting.hpp>
 #include <temper-core/int.hpp>
 #include <temper-core/console.hpp>
+#include <temper-core/expected.hpp>
 #include <mutex>
 #include <string>
 #include <utility>
@@ -153,17 +155,17 @@ void testParts(std::shared_ptr<temper_std::Test> const & test) {
   {
     int32_t actual = load(temper_globals::testCount.value);
     int32_t expected = 32;
-    test->assert_(actual == expected, [=]() -> core::Str { return "expected testCount == (" + std::to_string(expected) + ") not (" + std::to_string(actual) + ")"; });
+    test->assert_(actual == expected, [=]() -> core::Expected<core::Str, core::Never> { return "expected testCount == (" + std::to_string(expected) + ") not (" + std::to_string(actual) + ")"; });
   }
   {
     int32_t actual = temper_globals::checked.value;
     int32_t expected = 3;
-    test->assert_(actual == expected, [=]() -> core::Str { return "expected checked == (" + std::to_string(expected) + ") not (" + std::to_string(actual) + ")"; });
+    test->assert_(actual == expected, [=]() -> core::Expected<core::Str, core::Never> { return "expected checked == (" + std::to_string(expected) + ") not (" + std::to_string(actual) + ")"; });
   }
   {
     int32_t actual = load(temper_globals::shownCount.value);
     int32_t expected = 2;
-    test->assert_(actual == expected, [=]() -> core::Str { return "expected shownCount == (" + std::to_string(expected) + ") not (" + std::to_string(actual) + ")"; });
+    test->assert_(actual == expected, [=]() -> core::Expected<core::Str, core::Never> { return "expected shownCount == (" + std::to_string(expected) + ") not (" + std::to_string(actual) + ")"; });
   }
   {
     std::lock_guard<std::mutex> lock(moduleMutex);
@@ -173,7 +175,7 @@ void testParts(std::shared_ptr<temper_std::Test> const & test) {
   {
     int32_t actual = load(temper_globals::shownCount.value);
     int32_t expected = 1;
-    test->assert_(actual == expected, [=]() -> core::Str { return "expected shownCount == (" + std::to_string(expected) + ") not (" + std::to_string(actual) + ")"; });
+    test->assert_(actual == expected, [=]() -> core::Expected<core::Str, core::Never> { return "expected shownCount == (" + std::to_string(expected) + ") not (" + std::to_string(actual) + ")"; });
   }
 }
 
@@ -183,8 +185,10 @@ void testParts(std::shared_ptr<temper_std::Test> const & test) {
 
 // main.cpp
 #include "reach/init.hpp"
+#include "temper-core/stack_trace.hpp"
 
 int main() {
+  temper::core::install_stack_traces();
   reach::global_init_init();
 }
 
@@ -196,6 +200,7 @@ int main() {
 #include <string>
 
 int main() {
+  temper::core::install_stack_traces();
   reach::global_init_init();
   temper_std::global_init_testing();
   return temper::core::run_tests({
@@ -224,8 +229,11 @@ add_library(reach init.cpp)
 target_include_directories(reach PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/..)
 target_link_libraries(reach PUBLIC Threads::Threads)
 
+# Stack traces for the programs, not the library (temper-core/stack_trace.hpp).
+include(${CMAKE_CURRENT_SOURCE_DIR}/../temper-core/stack_trace.cmake)
 add_executable(reach-main main.cpp)
 target_link_libraries(reach-main PRIVATE reach)
+temper_stack_traces(reach-main)
 
 if(EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/../std/CMakeLists.txt)
   if(NOT TARGET std)
@@ -235,5 +243,6 @@ if(EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/../std/CMakeLists.txt)
   target_compile_definitions(reach-test PRIVATE TEMPER_TESTS)
   target_include_directories(reach-test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/..)
   target_link_libraries(reach-test PRIVATE Threads::Threads std)
+  temper_stack_traces(reach-test)
 endif()
 

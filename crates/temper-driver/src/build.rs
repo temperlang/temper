@@ -35,8 +35,8 @@
 //!   any.
 //! - **Errors** don't stop a library: as Kotlin's `temper build` does, it
 //!   reports each, then translates and writes the library anyway, each
-//!   error failing where it runs, as `bubble()` does (tmpl's `Error`), so
-//!   its good parts work in every language. [`Built::errors`] counts
+//!   error panicking where it runs (tmpl's `Error`), so its good parts
+//!   work in every language. [`Built::errors`] counts
 //!   them, and `temper build` exits with 1 when there are any.
 //! - **What isn't covered yet** fails that library, with the first reason
 //!   on a line of its own (`LIBRARY: BACKEND: why`), and the build goes on
@@ -61,7 +61,7 @@ use temper_os::path::slashed_path;
 use temper_tmpl::Tested;
 use temper_tmpl::host::HostFile;
 use temper_tmpl::naming::Interface;
-use temper_tmpl::{Backend, Program};
+use temper_tmpl::{Backend, Program, SourceLinks};
 
 /// How to build.
 #[derive(Clone, Copy, Debug, Default)]
@@ -81,6 +81,13 @@ pub struct Options<'a> {
     pub log: LogFormat,
     /// Reports hints, not only warnings and errors (`-v`).
     pub hints: bool,
+    /// Output for `temper run` and `temper test` to build and run here,
+    /// not to publish: backends may add what only helps while
+    /// developing, as C++'s and C#'s `#line` directives, which point
+    /// compiler errors, debuggers, and stack traces at the Temper source
+    /// ([`temper_tmpl::SourceLinks::dev`]). `temper build`'s output has
+    /// none, so it stays as it was.
+    pub dev: bool,
     /// For `temper test` and `temper run`: removes the backend's build
     /// directories ([`temper_tmpl::Tools::build_dirs`]) before writing
     /// any code, so everything builds afresh (`--clean`), not only what
@@ -144,7 +151,7 @@ impl Built {
 
 /// Builds the libraries under a work root for the backends given,
 /// writing to `ROOT/temper.out` (or `options.out_dir`), and diagnostics
-/// and failures to `err`, and with `verbose`, what was written to `out`.
+/// and errors to `err`, and with `verbose`, what was written to `out`.
 /// `None` if there's no library, or two share a name.
 pub fn build(
     sources: &Sources,
@@ -226,7 +233,7 @@ pub fn build(
         // imports of std's modules need, as `temper.out/BACKEND/std`, as
         // Kotlin's.
         if let Some(std) = &std {
-            let result = translate(std, backend, None).and_then(|files| {
+            let result = translate(std, backend, SourceLinks::default()).and_then(|files| {
                 let files: Vec<(String, String)> = (files.into_iter())
                     .map(|(path, text)| {
                         let rest = path.split_once('/').map_or(path.as_str(), |(_, r)| r);
@@ -244,13 +251,17 @@ pub fn build(
             let name = &library.config.name;
             program.interfaces = interfaces.clone();
             interfaces.push(interface(program, backend));
-            // Source maps lead back to the sources' directory.
+            // Source maps and `#line`s lead back to the sources' directory.
             let maps = sources_prefix(
                 &dir.join(&program.library.name),
                 &format!("{}/x", library.root),
             );
-            let result = translate(program, backend, Some(&maps))
-                .and_then(|files| writer.library(name, &files));
+            let links = SourceLinks {
+                prefix: Some(&maps),
+                dev: options.dev,
+            };
+            let result =
+                translate(program, backend, links).and_then(|files| writer.library(name, &files));
             if result.is_ok() && options.verbose {
                 let _ = writeln!(out, "Wrote {}", slashed_path(&dir.join(name)));
             }

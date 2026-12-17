@@ -3,7 +3,7 @@
 //! names shared, prefixed, escaped, and suffixed only on real conflicts.
 
 use temper_tmpl::naming::{Case, Interface, NamingRules, assign, pascal_case, snake_case};
-use temper_tmpl::{DeclId, DeclKind, text};
+use temper_tmpl::{DeclId, DeclKind, Profile, text, validate};
 
 #[test]
 fn snake_case_as_kotlin() {
@@ -77,6 +77,8 @@ const RULES: NamingRules = NamingRules {
     fields_apart: false,
     types_apart: false,
     modules_share_names: false,
+    error_suffix: None,
+    error_member_reserved: &[],
 };
 
 const PROGRAM: &str = "tmpl 1 model 1 library t 0.0.0
@@ -461,4 +463,122 @@ module t#0 {
     let name = |d: u32| names.get(DeclId(d));
     assert_eq!((name(2), name(1)), ("_foo_bar", "_foo_bar2"));
     assert_eq!((name(4), name(3)), ("_baz_qux", "_baz_qux2"));
+}
+
+/// Under `error_suffix`, as Java's and C#'s rules have it, error
+/// types (below core's `Error`, the library's roots among them) that end
+/// in `Error` end in `Exception`; other names, and error types that
+/// don't end so, keep theirs; and a `catch`'s local is named as a local.
+#[test]
+fn error_types_take_their_suffix() {
+    let keep = NamingRules {
+        case: |_, _| Case::Keep,
+        ..RULES
+    };
+    let rules = NamingRules {
+        error_suffix: Some(("Error", "Exception")),
+        ..keep
+    };
+    let p = text::read(
+        "tmpl 1 model 1 library t 0.0.0
+
+uses `temper-core`#10 0.1.0 {
+  interface Error#11 {
+    connected get message#12(): String;
+    connected get cause#13(): Error#11?;
+  }
+}
+
+module t#0 {
+  export interface TError#1 extends Error#11 {}
+
+  export class ConfigError#2 extends TError#1 {
+    constructor constructor#5(): ConfigError#2 {}
+  }
+
+  export class NotFound#3 extends TError#1 {
+    constructor constructor#6(): NotFound#3 {}
+  }
+
+  export class ParseError#4 {
+    constructor constructor#7(): ParseError#4 {}
+  }
+
+  fn f#8(): Int32 {
+    return (catch((throw(new constructor#5())^): Int32, e#9: ConfigError#2, 0)): Int32;
+  }
+
+  init {}
+}
+",
+    )
+    .unwrap_or_else(|e| panic!("{e}"));
+    assert_eq!(validate(&p, &Profile::full()), []);
+    let names = assign(&p, &rules);
+    let name = |d: u32| names.get(DeclId(d));
+    assert_eq!(
+        (name(1), name(2), name(3), name(4), name(9)),
+        (
+            "TException",
+            "ConfigException",
+            "NotFound",
+            "ParseError",
+            "e"
+        )
+    );
+    let plain = assign(&p, &keep);
+    assert_eq!(
+        (plain.get(DeclId(1)), plain.get(DeclId(2))),
+        ("TError", "ConfigError")
+    );
+}
+
+/// Under `error_member_reserved`, as JS's rules have it, an error
+/// type's member named as one of the target's exception's own properties
+/// is escaped, as `name_`, and another class's member of that name isn't.
+#[test]
+fn error_members_avoid_the_exceptions_own() {
+    let rules = NamingRules {
+        case: |_, _| Case::Keep,
+        error_member_reserved: &["name"],
+        ..RULES
+    };
+    let p = text::read(
+        "tmpl 1 model 1 library t 0.0.0
+
+uses `temper-core`#10 0.1.0 {
+  interface Error#11 {
+    connected get message#12(): String;
+    connected get cause#13(): Error#11?;
+  }
+}
+
+module t#0 {
+  export interface TError#1 extends Error#11 {}
+
+  export class NotFound#2 extends TError#1 {
+    let name#4: String;
+    constructor constructor#5(): NotFound#2 {
+      this.name#4 = \"x\";
+    }
+  }
+
+  export class Other#3 {
+    let name#6: String;
+    constructor constructor#7(): Other#3 {
+      this.name#6 = \"y\";
+    }
+  }
+
+  init {}
+}
+",
+    )
+    .unwrap_or_else(|e| panic!("{e}"));
+    assert_eq!(validate(&p, &Profile::full()), []);
+    let names = assign(&p, &rules);
+    assert_eq!(
+        (names.get(DeclId(4)), names.get(DeclId(6))),
+        ("name_", "name")
+    );
 }

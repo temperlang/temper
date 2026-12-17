@@ -42,12 +42,12 @@ fn core_text() -> String {
 }
 
 /// A member as core declares it.
-#[derive(Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq)]
 struct Member {
     kind: &'static str,
     params: Vec<(String, String, bool)>,
     result: String,
-    bubbles: bool,
+    fails: bool,
     connected: bool,
 }
 
@@ -208,7 +208,7 @@ fn core_members() -> HashMap<String, Member> {
             continue;
         };
         // A generic method's name, without its type parameters.
-        let name = name.split('<').next().unwrap_or(name);
+        let name = name.split_once('<').map_or(name, |(name, _)| name);
         let Some((params, rest)) = split_parens(rest) else {
             connected = false;
             continue;
@@ -232,7 +232,7 @@ fn core_members() -> HashMap<String, Member> {
         };
         let rest = rest.trim_start_matches(':');
         let rest = rest.split(['{', ';']).next().unwrap();
-        let (result, bubbles) = match rest.split_once(" throws ") {
+        let (result, fails) = match rest.split_once(" throws ") {
             Some((result, _)) => (result, true),
             None => (rest, false),
         };
@@ -247,7 +247,7 @@ fn core_members() -> HashMap<String, Member> {
                 kind,
                 params,
                 result: type_name(result),
-                bubbles,
+                fails,
                 connected,
             },
         );
@@ -298,7 +298,7 @@ fn fixture_members(p: &Program) -> HashMap<String, Member> {
                 )
             })
             .collect();
-        let result = p.show_type(sig.result);
+        let result = p.show_type(sig.pass);
         let owner = if kind == "fn" {
             String::new()
         } else {
@@ -310,7 +310,7 @@ fn fixture_members(p: &Program) -> HashMap<String, Member> {
                 kind,
                 params,
                 result: unnumbered(&result),
-                bubbles: sig.bubbles,
+                fails: sig.fails(),
                 connected: d.facts.contains(Facts::CONNECTED),
             },
         );
@@ -320,13 +320,21 @@ fn fixture_members(p: &Program) -> HashMap<String, Member> {
 
 /// Builtins the compiler gives, which core doesn't declare:
 /// `async`, Kotlin's `BuiltinOperatorId.Async`, and the state machines'
-/// helpers (Kotlin's `SafeAdaptGeneratorFn` and `CoroHelperSpecials`).
-const COMPILER_BUILTINS: [&str; 4] = [
+/// helpers (Kotlin's `AdaptGeneratorFn`, `SafeAdaptGeneratorFn`, and
+/// `CoroHelperSpecials`).
+const COMPILER_BUILTINS: [&str; 5] = [
+    "adaptGeneratorFn",
     "async",
     "awakeUpon",
     "getPromiseResultSync",
     "safeAdaptGeneratorFn",
 ];
+
+/// Core's methods whose result tmpl gives a type parameter of its own,
+/// `R`, for the join of the receiver's type parameter (here, after the
+/// method) and the fallback's type, as typing finds it: `m.getOr(k,
+/// null)` is a `V?`.
+const JOINED_RESULTS: [(&str, &str); 2] = [("Listed.getOr", "T"), ("Mapped.getOr", "V")];
 
 #[test]
 fn the_fixture_is_valid_canonical_tmpl() {
@@ -344,9 +352,10 @@ fn the_fixture_matches_core_temper() {
     // (function values), and the core types and members that the
     // functional tests use next (core's fixture gaps), coroutines', and
     // `Int32.signum` and `listedReduceFromIndex`, which core writes in
-    // Temper, and the `apply`s of core's `@fun` interfaces, which name
-    // callbacks' roles, as `Mapper`.
-    assert_eq!(fixture.len(), 133);
+    // Temper, the error root's `message` and `cause` (declared errors),
+    // and the `apply`s of core's `@fun` interfaces, which name callbacks'
+    // roles, as `Mapper`.
+    assert_eq!(fixture.len(), 137);
     let core = core_members();
     let mut names: Vec<&String> = fixture.keys().collect();
     names.sort();
@@ -355,6 +364,16 @@ fn the_fixture_matches_core_temper() {
             continue;
         }
         let found = core.get(name);
-        assert_eq!(found, Some(&fixture[name]), "{name}");
+        let mut member = fixture[name].clone();
+        if let Some(&(_, param)) = JOINED_RESULTS.iter().find(|(n, _)| n == name) {
+            let own = |t: &mut String| {
+                if t == "R" {
+                    *t = param.to_string();
+                }
+            };
+            member.params.iter_mut().for_each(|p| own(&mut p.1));
+            own(&mut member.result);
+        }
+        assert_eq!(found, Some(&member), "{name}");
     }
 }

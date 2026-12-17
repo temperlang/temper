@@ -195,7 +195,7 @@ error `K extends J`: Type K must implement set g from J.  Maybe add `public set 
 error `K extends J`: Type K must implement get h from J.  Maybe add `public get h(): Int`
 error `P extends L`: Type P must implement set g from J.  Maybe add `public set g(v: Int): Void`
 error `J`#5: Cannot instantiate abstract type J
-Failed: Cannot instantiate abstract type J
+Panicked: Cannot instantiate abstract type J
 
 === an override may not narrow its visibility
 interface L { public f(): Int; public g(): Int; }
@@ -324,7 +324,7 @@ console.log(C.secret.toString());
 error `C.secret`#2: Member secret defined in C not publicly accessible
 log 14
 log 38
-Failed: Member secret defined in C not publicly accessible
+Panicked: Member secret defined in C not publicly accessible
 
 === private members aren't usable outside their class
 class C(private x: Int) { private twice(): Int { x * 2 } }
@@ -346,7 +346,7 @@ console.log(new D().peek(new C(3)).toString());
     (Call (Call . (Call (Call . (Call new D) \peek) (Call new C 3)) \toString)))
   #void)
 error `c.twice`: Member twice defined in C not publicly accessible
-Failed: Member twice defined in C not publicly accessible
+Panicked: Member twice defined in C not publicly accessible
 
 === private and static members outside their class are errors, as Kotlin's typer reports them
 class Private(private b: Int) {
@@ -391,7 +391,7 @@ error `Private.nope`: No member nope in Private
 error `aPrivate.b`: Member b defined in Private not publicly accessible
 log 18
 log 2
-Failed: No member nope in Private
+Panicked: No member nope in Private
 
 === a method that isn't there on a private property, as Kotlin's noMatchingMemberUsage
 class Something(private b: Int) {}
@@ -404,7 +404,7 @@ something.b();
   (Call (Call . something \b))
   #void)
 error `something.b`: Member b defined in Something incompatible with usage
-Failed: Member b defined in Something incompatible with usage
+Panicked: Member b defined in Something incompatible with usage
 
 === static members need their type's name, as Kotlin's static-access-good-and-bad
 class C {
@@ -442,7 +442,7 @@ console.log("${C.f(1)} ${new C().h(1)} ${C.a}");
 error `ap`#2: Type name required for accessing static member
 error `a`#2: Type name required for accessing static member
 error `f`#2: Type name required for accessing static member
-Failed: Type name required for accessing static member
+Panicked: Type name required for accessing static member
 
 === static members can't be assigned, even a `var`, as Kotlin reports
 class C {
@@ -496,7 +496,7 @@ error `C.count = 2`: Cannot assign to static member count of C; static members a
 error `C.count--`: Cannot assign to static member count of C; static members are only initialized at their declaration
 error `count`#5: Type name required for accessing static member
 log before 0
-Failed: Cannot assign to static member count of C; static members are only initialized at their declaration
+Panicked: Cannot assign to static member count of C; static members are only initialized at their declaration
 
 === this outside a class
 let f(): Int { this.x }
@@ -1107,7 +1107,7 @@ error `T2`#2: Token is not a concrete type with a public constructor
 error `T3`#2: Token is not a concrete type with a public constructor
 error `Box<Int>`#2: Box is not a concrete type with a public constructor
 error `{ text: "d" }`: Token is not a concrete type with a public constructor
-Failed: Token is not a concrete type with a public constructor
+Panicked: Token is not a concrete type with a public constructor
 
 === a static member and an instance member can't share a name, as Java can't (t922)
 class C {
@@ -1210,7 +1210,7 @@ class Other {
     (Let static ^made Token (Call new Token "y"))))
 error `Token`#5: Token is not a concrete type with a public constructor
 error `Token`#7: Token is not a concrete type with a public constructor
-Failed: Token is not a concrete type with a public constructor
+Panicked: Token is not a concrete type with a public constructor
 
 === a setter's assignment as a block's value gives the value assigned
 class C {

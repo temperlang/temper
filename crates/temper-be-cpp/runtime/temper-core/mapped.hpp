@@ -4,8 +4,12 @@
 #include <memory>
 #include <utility>
 #include <vector>
-#include "temper_bubble.hpp"
+#include "temper_panic.hpp"
 #include "base_types.hpp"
+#include "expected.hpp"
+#include "failure.hpp"
+#include "list.hpp"
+#include "nullable_param.hpp"
 #include "pair.hpp"
 
 namespace temper {
@@ -24,13 +28,32 @@ namespace temper {
                 return static_cast<int32_t>(m->data.size());
             }
 
+            // The key's value, or a `MissingKey` failure.
             template<class Key, class Value>
-            Value get(const std::shared_ptr<Ordered<Key, Value>>& m, Key key) {
+            Expected<Value, std::shared_ptr<MissingKey>> get(
+                const std::shared_ptr<Ordered<Key, Value>>& m,
+                Key key
+            ) {
                 typename std::map<Key, Value>::iterator it = m->data.find(key);
                 if (it == m->data.end()) {
-                    bubble<Value>("key not found");
+                    return unexpected(MissingKey::make());
                 }
                 return it->second;
+            }
+
+            // The key's value, or `fallback`, which may be null where
+            // `Value` isn't nullable: `getOr` given a null.
+            template<class Key, class Value>
+            NullableParam<Value> getOrNull(
+                const std::shared_ptr<Ordered<Key, Value>>& m,
+                Key key,
+                NullableParam<Value> fallback
+            ) {
+                typename std::map<Key, Value>::iterator it = m->data.find(key);
+                if (it != m->data.end()) {
+                    return it->second;
+                }
+                return fallback;
             }
 
             template<class Key, class Value>
@@ -90,20 +113,6 @@ namespace temper {
             // before the callback runs, never keeping an iterator or a
             // reference into storage that a change may free, as list walks
             // do (list.hpp).
-            template<class Key, class Value, class F>
-            void forEach(const std::shared_ptr<Ordered<Key, Value>>& m, F fn) {
-                const std::shared_ptr<Ordered<Key, Value>> held = m;
-                for (std::size_t i = 0; i < held->order.size(); ++i) {
-                    const Key k = held->order[i];
-                    typename std::map<Key, Value>::const_iterator found = held->data.find(k);
-                    if (found == held->data.end()) {
-                        continue;
-                    }
-                    const Value v = found->second;
-                    fn(k, v);
-                }
-            }
-
             template<class Key, class Value>
             std::shared_ptr<std::vector<std::shared_ptr<Pair<Key, Value>>>> toList(const std::shared_ptr<Ordered<Key, Value>>& m) {
                 std::shared_ptr<std::vector<std::shared_ptr<Pair<Key, Value>>>> result =
@@ -120,13 +129,14 @@ namespace temper {
                 return toList(m);
             }
 
+            // `forEach` and `toListWith` with a callback that may fail
+            // (RFC 164's failure parameters), as `List`'s `try` forms, and
+            // each plain form as its `try` form whose callback can't fail.
+            // Each holds the map and walks its keys by index, as above.
             template<class Key, class Value, class F>
-            auto toListWith(const std::shared_ptr<Ordered<Key, Value>>& m, F fn)
-                -> std::shared_ptr<std::vector<decltype(fn(std::declval<const Key&>(), std::declval<const Value&>()))>> {
-                using R = decltype(fn(std::declval<const Key&>(), std::declval<const Value&>()));
-                std::shared_ptr<std::vector<R>> result = std::make_shared<std::vector<R>>();
+            auto tryForEach(const std::shared_ptr<Ordered<Key, Value>>& m, F fn)
+                -> Expected<void, List::FailureOf<F, const Key&, const Value&>> {
                 const std::shared_ptr<Ordered<Key, Value>> held = m;
-                result->reserve(held->order.size());
                 for (std::size_t i = 0; i < held->order.size(); ++i) {
                     const Key k = held->order[i];
                     typename std::map<Key, Value>::const_iterator found = held->data.find(k);
@@ -134,9 +144,50 @@ namespace temper {
                         continue;
                     }
                     const Value v = found->second;
-                    result->push_back(fn(k, v));
+                    auto r = fn(k, v);
+                    if (!r.has_value()) {
+                        return unexpected(r.error());
+                    }
+                }
+                return {};
+            }
+
+            template<class Key, class Value, class F>
+            auto tryToListWith(const std::shared_ptr<Ordered<Key, Value>>& m, F fn)
+                -> Expected<
+                    std::shared_ptr<std::vector<List::ValueOf<F, const Key&, const Value&>>>,
+                    List::FailureOf<F, const Key&, const Value&>
+                > {
+                auto result = std::make_shared<std::vector<List::ValueOf<F, const Key&, const Value&>>>();
+                const std::shared_ptr<Ordered<Key, Value>> held = m;
+                for (std::size_t i = 0; i < held->order.size(); ++i) {
+                    const Key k = held->order[i];
+                    typename std::map<Key, Value>::const_iterator found = held->data.find(k);
+                    if (found == held->data.end()) {
+                        continue;
+                    }
+                    const Value v = found->second;
+                    auto r = fn(k, v);
+                    if (!r.has_value()) {
+                        return unexpected(r.error());
+                    }
+                    result->push_back(std::move(*r));
                 }
                 return result;
+            }
+
+            template<class Key, class Value, class F>
+            void forEach(const std::shared_ptr<Ordered<Key, Value>>& m, F fn) {
+                (void)tryForEach(m, [&fn](const Key& k, const Value& v) -> Expected<void, Never> {
+                    fn(k, v);
+                    return {};
+                });
+            }
+
+            template<class Key, class Value, class F>
+            auto toListWith(const std::shared_ptr<Ordered<Key, Value>>& m, F fn)
+                -> std::shared_ptr<std::vector<decltype(fn(std::declval<const Key&>(), std::declval<const Value&>()))>> {
+                return *tryToListWith(m, List::CantFail<F>{fn});
             }
 
             template<class Key, class Value, class F>

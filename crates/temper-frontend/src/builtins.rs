@@ -26,7 +26,6 @@ pub enum Macro {
     Return,
     Break,
     Continue,
-    Bubble,
     Assign,
     And,
     Or,
@@ -50,6 +49,11 @@ pub enum Macro {
     Yield,
     /// `await(p)` or `await p`, in an `async` block's body.
     Await,
+    /// `throw x`, `try x`, and `x catch (e) { … }`: declared errors'
+    /// syntax (RFC 164).
+    Throw,
+    Try,
+    Catch,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -132,6 +136,9 @@ pub enum Function {
     /// `rgx(list(parts), list(values))`, a regex literal, `/a+/` or
     /// `rgx"a${b}"`, which settling rewrites (`regex`).
     Rgx,
+    /// `caught()`, the error a `catch (e)` binds: the one the `Orelse`
+    /// whose fallback starts `let e = caught();` handles. Hidden.
+    Caught,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -149,20 +156,39 @@ pub enum Constant {
     TestServerPort(i32),
 }
 
+/// The root of declared error types (RFC 164), which every error
+/// class and sealed error interface extends: its one spelling, so a
+/// later rename (`Exception`?) is one line here and core's declaration.
+pub const ERROR_ROOT: &str = "Error";
+
+/// Core's own error types under its sealed `CoreError`, each a class of
+/// the same name in every target's runtime (tmpl's
+/// `declared_errors::core_error_name`).
+pub const CORE_ERRORS: [&str; 5] = [
+    "MissingKey",
+    "ParseError",
+    "InvalidCodePoint",
+    "BrokenPromise",
+    "BrokenGenerator",
+];
+
 /// Type names, resolved but not checked yet.
 pub const TYPES: &[&str] = &[
     "Accumulator",
     "AnyValue",
     "Boolean",
-    "Bubble",
+    "BrokenGenerator",
+    "BrokenPromise",
     "Comparator",
     "Console",
     "Consumer",
+    "CoreError",
     "DoneResult",
     "Empty",
     "EntryConsumer",
     "EntryMapper",
     "Equatable",
+    ERROR_ROOT,
     "Float64",
     "Generator",
     "GeneratorFn",
@@ -170,6 +196,7 @@ pub const TYPES: &[&str] = &[
     "Int",
     "Int32",
     "Int64",
+    "InvalidCodePoint",
     "List",
     "ListBuilder",
     "Listed",
@@ -178,9 +205,11 @@ pub const TYPES: &[&str] = &[
     "MapKey",
     "Mapped",
     "Mapper",
+    "MissingKey",
     "Never",
     "NoStringIndex",
     "Pair",
+    "ParseError",
     "Predicate",
     "Promise",
     "PromiseBuilder",
@@ -209,7 +238,6 @@ pub const BUILTINS: &[(&str, Builtin)] = {
         ("return", M(Macro::Return)),
         ("break", M(Macro::Break)),
         ("continue", M(Macro::Continue)),
-        ("bubble", M(Macro::Bubble)),
         ("=", M(Macro::Assign)),
         ("&&", M(Macro::And)),
         ("||", M(Macro::Or)),
@@ -224,6 +252,9 @@ pub const BUILTINS: &[(&str, Builtin)] = {
         ("assert", M(Macro::Assert)),
         ("yield", M(Macro::Yield)),
         ("await", M(Macro::Await)),
+        ("throw", M(Macro::Throw)),
+        ("try", M(Macro::Try)),
+        ("catch", M(Macro::Catch)),
         ("+", F(Function::Add)),
         ("-", F(Function::Sub)),
         ("*", F(Function::Mul)),
@@ -299,6 +330,7 @@ impl Builtin {
             Builtin::Function(Function::FnType) => "FnType",
             Builtin::Function(Function::Angle) => "<>",
             Builtin::Function(Function::List) => "list",
+            Builtin::Function(Function::Caught) => "caught",
             Builtin::Value(Constant::TestServerPort(_)) => "testServerPort",
             b => BUILTINS
                 .iter()

@@ -129,6 +129,18 @@ pub struct NamingRules {
     /// `class Engine` of one doesn't redefine another's exported
     /// `Engine`, and only exports can clash.
     pub modules_share_names: bool,
+    /// For error types' names (classes and interfaces below core's
+    /// `Error`, the library's roots among them), a suffix and what takes
+    /// its place: `("Error", "Exception")` in Java and C#, whose
+    /// convention it is, so `ConfigError` is `ConfigException` there
+    /// (RFC 164's naming rule, open for the team). `None` elsewhere.
+    pub error_suffix: Option<(&'static str, &'static str)>,
+    /// Names an error type's members may not take, beside
+    /// [`member_reserved`](Self::member_reserved)'s: the target's own
+    /// exception's properties that mean something else there, as JS's
+    /// `Error` has `name` (the type's name), `stack`, and `cause`, so an
+    /// error's field `name` is `name_` in JS. Empty elsewhere.
+    pub error_member_reserved: &'static [&'static str],
 }
 
 /// Output names, by [`DeclId`].
@@ -563,10 +575,12 @@ pub fn hints(p: &Program, expr: NodeId) -> Vec<String> {
     let type_name = match p.types.get(p.types.fallback(p.types.non_null(ty))) {
         crate::TypeData::Scalar(s) => s.name().to_string(),
         crate::TypeData::Nominal { decl, .. } => p.name(decl).to_string(),
+        crate::TypeData::Join(_) => "Error".to_string(),
         crate::TypeData::TypeParam { .. }
         | crate::TypeData::Function { .. }
         | crate::TypeData::Nullable(_)
-        | crate::TypeData::Never(_) => String::new(),
+        | crate::TypeData::Never(_)
+        | crate::TypeData::Result { .. } => String::new(),
     };
     push(lower_first(&type_name));
     push("value".into());
@@ -735,14 +749,23 @@ fn candidates(p: &Program, rules: &NamingRules, decl: DeclId, module_level: bool
     let exported = d.facts.contains(Facts::EXPORTED) || is_external(p, decl);
     let mut raw: Vec<&str> = vec![p.name(decl)];
     raw.extend(p.decls.alts(decl).iter().map(|&s| p.strings.get(s)));
+    let error_suffix = rules.error_suffix.filter(|_| {
+        matches!(d.kind, DeclKind::Class | DeclKind::Interface)
+            && crate::declared_errors::is_below_root(p, decl)
+    });
     raw.into_iter()
         .filter(|r| !r.is_empty())
         .map(|r| {
-            let styled = match (rules.case)(d.kind, exported) {
+            let mut styled = match (rules.case)(d.kind, exported) {
                 Case::Keep => r.to_string(),
                 Case::Snake => snake_case(r),
                 Case::Pascal => pascal_case(r),
             };
+            if let Some((from, to)) = error_suffix {
+                if let Some(stem) = styled.strip_suffix(from) {
+                    styled = format!("{stem}{to}");
+                }
+            }
             let mut name = String::new();
             for (i, c) in styled.chars().enumerate() {
                 if (rules.identifier)(c, i == 0) {
@@ -838,7 +861,7 @@ fn name_module(
     let mut stack: Vec<NodeId> = module.test_init.into_iter().chain([module.init]).collect();
     while let Some(id) = stack.pop() {
         match p.nodes.get(id) {
-            Node::Let { local, .. } => {
+            Node::Let { local, .. } | Node::Catch { local, .. } => {
                 level.push(local);
                 init_locals.push(local);
             }
@@ -990,7 +1013,19 @@ fn name_module(
                 let reserved = [reserved, local_reserved];
                 name_function(p, rules, reserved, item, &HashSet::new(), map)
             }
-            Node::Class { members, .. } | Node::Interface { members, .. } => {
+            Node::Class { decl, members } | Node::Interface { decl, members } => {
+                // An error type's, also not as its target's exception's.
+                let failure = !rules.error_member_reserved.is_empty()
+                    && crate::declared_errors::is_below_root(p, decl);
+                let mut error_reserved;
+                let member_reserved = match failure {
+                    true => {
+                        error_reserved = member_reserved.clone();
+                        error_reserved.extend(rules.error_member_reserved.iter().copied());
+                        &error_reserved
+                    }
+                    false => member_reserved,
+                };
                 name_members(p, rules, member_reserved, p.nodes.list(members), map);
                 for &member in p.nodes.list(members) {
                     if let Node::Method { .. }
@@ -1179,6 +1214,16 @@ impl Live {
             Node::Param { decl } => {
                 self.define(decl);
             }
+            Node::Catch {
+                local,
+                body,
+                fallback,
+            } => {
+                self.visit(p, body);
+                self.pos += 1;
+                self.define(local);
+                self.visit(p, fallback);
+            }
             Node::FunctionLiteral { decl, .. } => {
                 self.define(decl);
                 for &kid in p.nodes.kids(id) {
@@ -1247,7 +1292,7 @@ fn name_function(
     let mut decls: Vec<DeclId> = Vec::new();
     walk(p, function, &mut |id| match p.nodes.get(id) {
         Node::Param { decl } | Node::FunctionLiteral { decl, .. } => decls.push(decl),
-        Node::Let { local, .. } => decls.push(local),
+        Node::Let { local, .. } | Node::Catch { local, .. } => decls.push(local),
         _ => {}
     });
     // A literal may run after its captures' last uses, so they stay live
@@ -1350,6 +1395,10 @@ impl Scopes {
                 self.of.insert(decl, scope);
             }
             Node::Let { local, .. } => {
+                self.of.insert(local, scope);
+            }
+            // In scope in its fallback, which is in the block around it.
+            Node::Catch { local, .. } => {
                 self.of.insert(local, scope);
             }
             Node::FunctionLiteral { decl, .. } => {

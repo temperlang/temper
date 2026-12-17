@@ -1,6 +1,7 @@
 import {
-  bubble,
+  ParseError,
   divIntInt,
+  namedErrors,
   panic,
   stringToInt32,
   type,
@@ -54,7 +55,8 @@ function sameInt(a, b) {
 function parse(s) {
   try {
     return stringToInt32(s, null);
-  } catch {
+  } catch (e$) {
+    if (!(e$ instanceof ParseError)) throw e$;
     return -1;
   }
 }
@@ -67,7 +69,8 @@ function parse(s) {
 function halved(s, d) {
   try {
     return divIntInt(stringToInt32(s, null), d);
-  } catch {
+  } catch (e$) {
+    if (!(e$ instanceof ParseError)) throw e$;
     return -1;
   }
 }
@@ -75,10 +78,11 @@ function halved(s, d) {
 /**
  * @param {number} n
  * @returns {number}
+ * @throws {Negative}
  */
 function positive(n) {
   if (n < 0) {
-    bubble();
+    throw new Negative(n);
   }
   return n;
 }
@@ -90,8 +94,9 @@ function positive(n) {
 function checked(n) {
   try {
     return positive(n);
-  } catch {
-    return panic();
+  } catch (failure) {
+    if (!(failure instanceof Negative)) throw failure;
+    return panic("panic", failure);
   }
 }
 
@@ -129,7 +134,8 @@ function reason(n, why) {
   try {
     positive(n);
     return "ok";
-  } catch {
+  } catch (e$) {
+    if (!(e$ instanceof Negative)) throw e$;
     return why == null ? "fails" : why;
   }
 }
@@ -187,6 +193,31 @@ export class Node extends type() {
   }
 }
 
+class Problem extends Error {}
+
+namedErrors(Problem);
+
+class Negative extends Problem {
+  /** @type {number} */
+  #n;
+
+  /** @param {number} n */
+  constructor(n) {
+    super();
+    this.#n = n;
+  }
+
+  /** @returns {number} */
+  get n() {
+    return this.#n;
+  }
+
+  /** @returns {string} */
+  get message() {
+    return `negative (n: ${this.#n})`;
+  }
+}
+
 console.log(describe(null));
 console.log(describe(41));
 console.log(firstWord("hi") ?? "nothing");
@@ -194,7 +225,7 @@ console.log(firstWord("") ?? "nothing");
 console.log(`${same(null, null)} ${same("a", null)} ${same(null, "a")} ${same("a", "a")}`);
 console.log(`${sameInt(1, 2)} ${sameInt(3, 3)} ${sameInt(null, 3)}`);
 console.log(`${parse("12")} ${parse("x")}`);
-console.log(`${halved("12", 2)} ${halved("x", 2)} ${halved("12", 0)}`);
+console.log(`${halved("12", 2)} ${halved("x", 2)}`);
 console.log(checked(7).toString());
 console.log(`${orZero(null)} ${orZero(5)}`);
 varying();
@@ -206,14 +237,16 @@ if (tail != null) {
 }
 try {
   positive(-1);
-} catch {
+} catch (e$) {
+  if (!(e$ instanceof Negative)) throw e$;
   console.log("negative");
 }
 /** @type {number} */
 let fallback;
 try {
   fallback = positive(-2);
-} catch {
+} catch (e$) {
+  if (!(e$ instanceof Negative)) throw e$;
   fallback = 0;
 }
 console.log(fallback.toString());

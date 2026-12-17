@@ -8,16 +8,16 @@ are here too.)
 
     let { BitVector, Queue } = import("std/collections");
 
-    class Thing {}
+    class Thing {
+      public get name(): String { "thing" }
+    }
 
     let describe(x: AnyValue): String {
       if (x is Thing) {
-        return "thing";
+        // `as` passes where `is` does; elsewhere, it panics.
+        return (x as Thing).name;
       }
-      do {
-        x as Thing;
-        "thing, as"
-      } orelse "other"
+      "other"
     }
 
     let bits = new BitVector(8);

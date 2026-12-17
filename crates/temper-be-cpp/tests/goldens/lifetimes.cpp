@@ -69,11 +69,13 @@ struct Names : public std::enable_shared_from_this<Names> {
 // init.cpp
 #include <lifetimes/init.hpp>
 
+#include <temper-core/base_types.hpp>
 #include <temper-core/list.hpp>
 #include <temper-core/module_init.hpp>
 #include <temper-core/int.hpp>
 #include <temper-core/console.hpp>
 #include <temper-core/list_builder.hpp>
+#include <temper-core/expected.hpp>
 #include <cstdint>
 #include <string>
 
@@ -283,11 +285,11 @@ void global_init_init() {
     core::Console::log(console, std::to_string(core::List::length<core::Str>(made())));
     temper_globals::text.value = joined(20);
     std::shared_ptr<temper_std::Regex> regex = temper_std::CodePoints::make(TEMPER_STR("w"))->compiled();
-    auto fn = [](std::shared_ptr<temper_std::Match>) -> core::Str {
+    auto fn = [](std::shared_ptr<temper_std::Match>) -> core::Expected<core::Str, core::Never> {
       temper_globals::text.value = joined(1);
       return TEMPER_STR("W");
     };
-    core::Str replaced = regex->replace(temper_globals::text.value, fn);
+    core::Str replaced = *regex->replace<core::Never>(temper_globals::text.value, fn);
     core::Console::log(console, replaced + " " + temper_globals::text.value);
   });
 }

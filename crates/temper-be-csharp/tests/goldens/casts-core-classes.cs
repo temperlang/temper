@@ -10,17 +10,9 @@ public static class CoreClassesGlobal
     {
         if (x is Thing)
         {
-            return "thing";
+            return ((Thing)x).Name;
         }
-        try
-        {
-            _ = (Thing)x;
-            return "thing, as";
-        }
-        catch
-        {
-            return "other";
-        }
+        return "other";
     }
 
     internal static bool IsThing(object x)

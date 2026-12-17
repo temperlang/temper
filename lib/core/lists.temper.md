@@ -91,27 +91,6 @@ Usually, don't return type `Listed`. It's usually best to return type `List`.
         result.addAll(this);
         result
       }
-
-      @connected
-      public filter(predicate: Predicate<T>): List<T>;
-
-      /**
-       * Reduce to a single value, starting from the first item in this list.
-       * Panic if empty.
-       */
-      @connected
-      public reduce(accumulate: Accumulator<T, T>): T {
-        listedReduceFromIndex(this, this[0], 1, accumulate)
-      }
-
-      @connected
-      public join(separator: String, stringify: Mapper<T, String>): String;
-
-      /**
-       * Returns a sorted version of this listed. Uses stable sorting.
-       */
-      @connected
-      public sorted(compare: Comparator<T>): List<T>;
     }
 
 ## Listed extensions
@@ -120,7 +99,9 @@ Listed's generic methods are extensions, `xs.map { … }` calling
 `listedMap(xs) { … }`: an interface's methods may be overridden, so they
 can't be generic, in core as in any library. Code calls each as a
 method: the function names are core's own, which no other library can
-name.
+name. Those that take a callback fail as it does, if it may: `E` is
+what it may fail with, and a callback that can't fail makes a call that
+can't.
 
 Those that call back walk the list (decided 2026-12-01, #671): they
 read item 0, 1, 2, … while the index is less than its length at that
@@ -132,20 +113,44 @@ and none throws.
 
     @extension("map")
     @connected
-    export let listedMap<T, O>(listed: Listed<T>, transform: Mapper<T, O>): List<O> {
+    export let listedMap<T, O, E>(listed: Listed<T>, transform: Mapper<T, O, E>): List<O> throws E {
       let result = new ListBuilder<O>();
       for (var i = 0; i < listed.length; i += 1) {
-        result.add(transform(listed[i]));
+        result.add(try transform(listed[i]));
       }
       result.toList()
+    }
+
+`listedFilter` (`listed.filter { … }`) gives the elements for which
+[predicate] is true, in order.
+
+    @extension("filter")
+    @connected
+    export let listedFilter<T, E>(listed: Listed<T>, predicate: Predicate<T, E>): List<T> throws E {
+      let result = new ListBuilder<T>();
+      for (var i = 0; i < listed.length; i += 1) {
+        let item = listed[i];
+        if (try predicate(item)) {
+          result.add(item);
+        }
+      }
+      result.toList()
+    }
+
+`listedReduce` (`listed.reduce { … }`) reduces to a single value, starting from the first item. Panics if empty.
+
+    @extension("reduce")
+    @connected
+    export let listedReduce<T, E>(listed: Listed<T>, accumulate: Accumulator<T, T, E>): T throws E {
+      try listedReduceFromIndex(listed, listed[0], 1, accumulate)
     }
 
 `listedReduceFrom` (`listed.reduceFrom(…)`) reduces to a single value, starting from the given initial value.
 
     @extension("reduceFrom")
     @connected
-    export let listedReduceFrom<T, O>(listed: Listed<T>, initial: O, accumulate: Accumulator<O, T>): O {
-      listedReduceFromIndex(listed, initial, 0, accumulate)
+    export let listedReduceFrom<T, O, E>(listed: Listed<T>, initial: O, accumulate: Accumulator<O, T, E>): O throws E {
+      try listedReduceFromIndex(listed, initial, 0, accumulate)
     }
 
 `listedReduceFromIndex` (`listed.reduceFromIndex(…)`) reduces to a single value, starting from the given initial value and
@@ -153,12 +158,37 @@ the item at [index].
 
     @extension("reduceFromIndex")
     @connected
-    export let listedReduceFromIndex<T, O>(listed: Listed<T>, initial: O, index: Int, accumulate: Accumulator<O, T>): O {
+    export let listedReduceFromIndex<T, O, E>(listed: Listed<T>, initial: O, index: Int, accumulate: Accumulator<O, T, E>): O throws E {
       var result = initial;
       for (var i = index; i < listed.length; i += 1) {
-        result = accumulate(result, listed[i]);
+        result = try accumulate(result, listed[i]);
       }
       result
+    }
+
+`listedJoin` (`listed.join(separator) { … }`) gives each element's
+string from [stringify], with [separator] between each two.
+
+    @extension("join")
+    @connected
+    export let listedJoin<T, E>(listed: Listed<T>, separator: String, stringify: Mapper<T, String, E>): String throws E {
+      var result = "";
+      for (var i = 0; i < listed.length; i += 1) {
+        let text = try stringify(listed[i]);
+        result = if (i == 0) { text } else { "${result}${separator}${text}" };
+      }
+      result
+    }
+
+`listedSorted` (`listed.sorted { … }`) returns a sorted version of this
+listed. Uses stable sorting.
+
+    @extension("sorted")
+    @connected
+    export let listedSorted<T, E>(listed: Listed<T>, compare: Comparator<T, E>): List<T> throws E {
+      let builder = listed.toListBuilder();
+      try builder.sort(compare);
+      builder.toList()
     }
 
 ## List
@@ -192,14 +222,15 @@ See also `Listed` for recommendations on `List` vs `Listed` use.
       public toListBuilder(): ListBuilder<T>;
 
       // TODO: Move this onto Listed, a walk as `listedMap` is, if wanted.
+      /** Fails as [body] does, if it may. */
       @connected
-      public forEach(@inlineUnrealizedGoal let body: Consumer<T>): Void {
+      public forEach<E>(@inlineUnrealizedGoal let body: Consumer<T, E>): Void throws E {
         let n = length;
         var i = 0;
         while (i < n) {
           let el: T = get(i);
           i += 1;
-          body(el);
+          try body(el);
         }
       }
     }
@@ -252,10 +283,11 @@ values.
 
       /**
        * Sorts in place. Uses stable sorting. Panics if `compare` adds or
-       * removes values.
+       * removes values. Fails as [compare] does, if it may, leaving the
+       * order unspecified.
        */
       @connected
-      public sort(compare: Comparator<T>): Void;
+      public sort<E>(compare: Comparator<T, E>): Void throws E;
 
       /**
        * Removes `removeCount` items starting at `index`, or until the end of the

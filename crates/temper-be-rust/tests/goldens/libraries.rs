@@ -1,3 +1,4 @@
+use std::convert::Infallible;
 use std::sync::{Arc, OnceLock, RwLock};
 use temper_core::ToArcString;
 
@@ -284,16 +285,13 @@ impl Grid {
         Grid(Arc::new(GridStruct { ncols, values }))
     }
 
-    pub fn get(&self, i: i32, j: i32) -> temper_core::Result<f64> {
-        Ok(temper_core::ListedTrait::get(
-            &self.0.values,
-            i.wrapping_mul(self.0.ncols).wrapping_add(j),
-        ))
+    pub fn get(&self, i: i32, j: i32) -> f64 {
+        temper_core::ListedTrait::get(&self.0.values, i.wrapping_mul(self.0.ncols).wrapping_add(j))
     }
 
     pub fn parse(s: impl ToArcString) -> Option<Grid> {
         let s = s.to_arc_string();
-        (|| Ok::<_, temper_core::Error>(Some(parse_grid(s.clone())?)))().unwrap_or(None)
+        (|| Ok::<_, temper_core::ParseError>(Some(parse_grid(s.clone())?)))().unwrap_or(None)
     }
 
     pub fn ncols(&self) -> i32 {
@@ -307,11 +305,8 @@ impl Grid {
 
 temper_core::impl_any_value_trait!(Grid, []);
 
-pub fn parse_grid(s: impl ToArcString) -> temper_core::Result<Grid> {
+pub fn parse_grid(s: impl ToArcString) -> Result<Grid, temper_core::ParseError> {
     let s = s.to_arc_string();
-    if s.as_str() == "" {
-        return Err(temper_core::Error::new());
-    }
     Ok(Grid::new(
         1,
         Arc::new(vec![temper_core::string::to_float64(&s)?]),
@@ -594,12 +589,42 @@ pub(crate) fn sizes(s: Shape) -> temper_core::List<i32> {
 
 pub(crate) fn rows(values: impl temper_core::ToList<f64>, ncols: i32) -> i32 {
     let values = values.to_list();
-    temper_core::int_div(temper_core::ListedTrait::len(&values), ncols).unwrap_or_else(|_| panic!())
+    temper_core::ListedTrait::len(&values).wrapping_div(ncols)
 }
 
-pub(crate) fn scaled(grid: Grid) -> temper_core::Result<Grid> {
+#[derive(Clone, Debug)]
+pub(crate) enum Problem {
+    NoColumns(NoColumns),
+}
+
+temper_core::impl_failure_enum!(Problem, NoColumns(NoColumns));
+
+struct NoColumnsStruct {
+    cause: temper_core::Cause,
+}
+
+#[derive(Clone)]
+pub(crate) struct NoColumns(Arc<NoColumnsStruct>);
+
+impl NoColumns {
+    pub fn new() -> NoColumns {
+        NoColumns(Arc::new(NoColumnsStruct {
+            cause: temper_core::Cause::new(),
+        }))
+    }
+
+    pub fn message(&self) -> Arc<String> {
+        Arc::new("no columns".to_string())
+    }
+}
+
+temper_core::impl_failure!(NoColumns, message, cause);
+
+temper_core::impl_any_value_trait!(NoColumns, [Problem]);
+
+pub(crate) fn scaled(grid: Grid) -> Result<Grid, NoColumns> {
     if grid.0.ncols == 0 {
-        return Err(temper_core::Error::new());
+        return Err(NoColumns::new());
     }
     Ok(grid.clone())
 }
@@ -608,16 +633,19 @@ pub(crate) fn cubes(grid: Grid) -> temper_core::List<f64> {
     (|| {
         let more: temper_core::List<f64> =
             temper_core::listed::map(&scaled(grid.clone())?.0.values, &(|x: f64| x * x * x));
-        Ok::<_, temper_core::Error>(more.clone())
+        Ok::<_, NoColumns>(more.clone())
     })()
-    .unwrap_or_else(|_| panic!())
+    .unwrap_or_else(|e| panic!("panic\ncaused by: {e}"))
 }
 
-pub(crate) fn each(values: impl temper_core::ToList<f64>, f: Arc<dyn Fn(f64) + Send + Sync>) {
+pub(crate) fn each(
+    values: impl temper_core::ToList<f64>,
+    f: Arc<dyn Fn(f64) -> Result<(), Infallible> + Send + Sync>,
+) {
     let values = values.to_list();
     let mut i: i32 = 0;
     while i < temper_core::ListedTrait::len(&values) {
-        f(temper_core::ListedTrait::get(&values, i));
+        temper_core::into_ok(f(temper_core::ListedTrait::get(&values, i)));
         i = i.wrapping_add(1);
     }
 }
@@ -628,22 +656,16 @@ pub(crate) fn total(values: impl temper_core::ToList<f64>) -> f64 {
     each(values.clone(), {
         let sum = sum.clone();
         Arc::new(move |x: f64| {
-            if (|| {
-                let part = temper_core::float64::div(x, 2.0)?;
-                *sum.write().unwrap() = temper_core::read_locked(&sum) + part;
-                Ok::<_, temper_core::Error>(())
-            })()
-            .is_err()
-            {
-                panic!();
-            }
+            let part = x / 2.0;
+            *sum.write().unwrap() = temper_core::read_locked(&sum) + part;
+            Ok(())
         })
     });
     temper_core::read_locked(&sum)
 }
 
 pub(crate) fn half(x: f64) -> f64 {
-    temper_core::float64::div(x, 2.0).unwrap_or_else(|_| panic!())
+    x / 2.0
 }
 
 pub(crate) fn cube(x: f64) -> f64 {
@@ -651,7 +673,7 @@ pub(crate) fn cube(x: f64) -> f64 {
 }
 
 pub(crate) fn corner(grid: Grid) -> f64 {
-    grid.get(1, 1).unwrap_or(-1.0)
+    grid.get(1, 1)
 }
 
 pub(crate) fn maybe(n: i32) -> Option<Grid> {
@@ -664,7 +686,10 @@ pub(crate) fn maybe(n: i32) -> Option<Grid> {
 
 pub(crate) fn mapped(grid: Grid) -> temper_core::List<f64> {
     temper_core::listed::map(
-        &scaled(grid.clone()).unwrap_or_else(|_| panic!()).0.values,
+        &scaled(grid.clone())
+            .unwrap_or_else(|e| panic!("panic\ncaused by: {e}"))
+            .0
+            .values,
         &(|x: f64| {
             if temper_core::float64::cmp(x, 1.5) > 0 {
                 x * 2.0
@@ -787,7 +812,8 @@ pub(crate) fn casing(n: i32) -> Option<Casing> {
 
 pub(crate) fn captured(s: impl ToArcString) -> Arc<String> {
     let s = s.to_arc_string();
-    let found = (|| Ok::<_, temper_core::Error>(Some(parse_grid(s.clone())?)))().unwrap_or(None);
+    let found =
+        (|| Ok::<_, temper_core::ParseError>(Some(parse_grid(s.clone())?)))().unwrap_or(None);
     temper_core::listed::join(
         &temper_core::listed::map(&Arc::new(vec![1, 2]), &(|_x: i32| found.is_none())),
         Arc::new(",".to_string()),
@@ -1521,20 +1547,19 @@ pub(crate) fn sum_parsed(xs: impl temper_core::ToList<Arc<String>>) -> i32 {
         let mut i: i32 = 0;
         while i < temper_core::ListedTrait::len(&xs) {
             let x = temper_core::ListedTrait::get(&xs, i);
-            let n: i32;
             let mut held: Option<i32> = None;
             let _ = (|| {
                 held = Some(temper_core::string::to_int(&x, None)?);
-                Ok::<_, temper_core::Error>(())
+                Ok::<_, temper_core::ParseError>(())
             })();
-            if let Some(held) = held {
-                n = held;
+            let n = if let Some(held) = held {
+                held
             } else {
                 {
                     i = i.wrapping_add(1);
                     continue;
                 }
-            }
+            };
             total = total.wrapping_add(n);
             i = i.wrapping_add(1);
         }
@@ -1545,17 +1570,16 @@ pub(crate) fn sum_parsed(xs: impl temper_core::ToList<Arc<String>>) -> i32 {
         while i < length {
             let x = temper_core::ListedTrait::get(&xs, i);
             i = i.wrapping_add(1);
-            let m: i32;
             let mut held: Option<i32> = None;
             let _ = (|| {
                 held = Some(temper_core::string::to_int(&x, None)?);
-                Ok::<_, temper_core::Error>(())
+                Ok::<_, temper_core::ParseError>(())
             })();
-            if let Some(held) = held {
-                m = held;
+            let m = if let Some(held) = held {
+                held
             } else {
                 continue;
-            }
+            };
             total = total.wrapping_add(m.wrapping_mul(10));
         }
     }

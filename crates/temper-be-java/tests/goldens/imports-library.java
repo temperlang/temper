@@ -1,6 +1,7 @@
 package imports_library;
 
 import java.util.List;
+import java.util.function.Function;
 import java.util.logging.Logger;
 import modules.ModulesGlobal;
 import modules.core.CoreGlobal;
@@ -39,6 +40,16 @@ public final class ImportsLibraryGlobal {
         Rule added = HelpersGlobal.ruleOf(2);
         List<Rule> rules = List.<Rule>of(added, HelpersGlobal.ruleOf(3));
         console.log("ruleOf " + added.apply(1) + " " + HelpersGlobal.applied(Core.listGet(rules, 1), 1));
+        Function<String, String> doubled = x -> x + "d";
+        Joined joined = new Joined("b");
+        String fived = joined.apply(x -> x + "5");
+        console.log("joined " + ModulesGlobal.viaApplies(joined) + " " + ModulesGlobal.viaOn(joined, doubled) + " " + joined.apply(doubled) + " " + fived);
+        Chained chained = new Chained("c");
+        console.log("chained " + ModulesGlobal.viaAgain(chained) + " " + ModulesGlobal.viaApplies(chained) + " " + ModulesGlobal.viaOn(chained, doubled) + " " + chained.apply(doubled));
+        Plain plain = new Plain("p");
+        console.log("plainly " + ModulesGlobal.viaPlainly(plain) + " " + ModulesGlobal.viaOn(plain, doubled) + " " + plain.apply(doubled));
+        OnlySteps onlySteps = new OnlySteps("o");
+        console.log("steps " + ModulesGlobal.viaSteps(onlySteps) + " " + onlySteps.apply(doubled));
         Checked checked = new Checked(RenamedGlobal.lambda(RenamedGlobal.native_));
         console.log("renamed " + checked.delete() + " " + checked.getLocal() + " " + checked.end);
         Builtins b = new Builtins(4);

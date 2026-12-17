@@ -165,7 +165,7 @@ impl Translator<'_> {
                 if sig.is_none_or(|s| {
                     s.params
                         .iter()
-                        .chain([&s.result])
+                        .chain([&s.pass])
                         .any(|&t| self.mentions_type_param(t))
                 }) {
                     return not_yet("a generic group of local functions");
@@ -173,7 +173,7 @@ impl Translator<'_> {
                 // It reads `this` from its struct, a closure in it from a
                 // copy.
                 let saved_this = std::mem::replace(&mut self.this, super::This::Group);
-                let parts = self.closure_parts(init, decl, params, body);
+                let parts = self.closure_parts(init, decl, params, body, true);
                 self.this = saved_this;
                 let (ps, result, block) = parts?;
                 // Copies of what it captures, as a closure's.
@@ -363,7 +363,10 @@ impl Translator<'_> {
             TypeData::Function { params, result, .. } => (p.types.list(params).iter())
                 .chain([&result])
                 .any(|&t| self.mentions_type_param(t)),
-            TypeData::Scalar(_) => false,
+            TypeData::Result { pass, fail } => {
+                self.mentions_type_param(pass) || self.mentions_type_param(fail)
+            }
+            TypeData::Scalar(_) | TypeData::Join(_) => false,
         }
     }
 }

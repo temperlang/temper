@@ -22,7 +22,9 @@
 //!
 //! It covers functions, modules, classes and interfaces
 //! (`translate::classes` says how they're written), nullable types,
-//! `orelse`, `bubble()`, and `panic()` (`translate::nullables`), and
+//! `orelse`, `catch`, and `panic()` (`translate::nullables`),
+//! declared errors (RFC 164) as Rust errors returned in `Result`s
+//! (`translate::classes` and `temper_core::failure` say how), and
 //! generics: type parameters bounded `Clone + Send + Sync + 'static` as
 //! Kotlin's, an interface bound as its trait, a class bound as `Into`
 //! the class (where Kotlin names a trait that doesn't exist), and core's
@@ -71,7 +73,9 @@ pub struct Variant {
 pub static RUST: Variant = Variant {
     name: "rust",
     profile: Profile {
-        native: Features::STATEMENT_EXPRESSIONS.with(Features::SWITCH),
+        native: Features::STATEMENT_EXPRESSIONS
+            .with(Features::SWITCH)
+            .with(Features::ERROR_RESULTS),
         coroutines: CoroutineStrategy::TranslateToRegularFunction,
     },
     rules: names::RULES,
@@ -275,6 +279,37 @@ pub const BACKEND: temper_tmpl::Backend = temper_tmpl::Backend {
 /// for `-` (`hello-world` gives `hello_world`); its binary too, but for
 /// the names cargo forbids a binary ([`bin_name`]). Kotlin also copies
 /// `temper-core` beside the package; `temper build` does too ([`runtime`]).
+/// `pub type Error = r#mod::WherewithError;`, the crate's `Error`, as
+/// `serde_json::Error`: its one error root, exported, where it has one
+/// and no `Error` of its own; else nothing.
+fn error_alias(
+    p: &temper_tmpl::Program,
+    translator: &translate::Translator,
+    names: &temper_tmpl::naming::NameMap,
+) -> String {
+    let root = temper_tmpl::declared_errors::root(p);
+    let own =
+        |d: &temper_tmpl::DeclId| p.decls.contains(*d) && !temper_tmpl::qname::is_external(p, *d);
+    let roots: Vec<temper_tmpl::DeclId> = (p.decls.ids().filter(own))
+        .filter(|&d| temper_tmpl::declared_errors::is_library_root(p, root, d))
+        .collect();
+    let named_error = p.decls.ids().filter(own).any(|d| p.name(d) == "Error");
+    let [root] = roots[..] else {
+        return String::new();
+    };
+    let module = temper_tmpl::analysis::home(p, root).and_then(|m| translator.module_path(m));
+    match module {
+        Some(module) if !named_error && p.decls.get(root).facts.contains(Facts::EXPORTED) => {
+            let path = module.trim_start_matches("crate::");
+            let name = names.get(root);
+            format!(
+                "\n/// The library's error type, its one root.\npub type Error = {path}::{name};\n"
+            )
+        }
+        _ => String::new(),
+    }
+}
+
 /// The name of a library's binary, which runs its `init`: the package's
 /// own, unless cargo forbids that for a binary (`build`, `deps`,
 /// `examples`, and `incremental`, its target directory's names), then
@@ -320,17 +355,9 @@ fn bin_section(package: &str) -> String {
 }
 
 pub fn translate(p: &Program, variant: &Variant) -> Result<Vec<OutFile>, NotYet> {
-    // Type-only errors run as written, or fail where they are
-    // (`temper_tmpl::errors`), by the profile.
-    let settled = temper_tmpl::errors::settle(p, &variant.profile);
-    let p = settled.as_ref().unwrap_or(p);
-    // `Never<T>` as `T`, but where the profile keeps it
-    // (`temper_tmpl::nevers`).
-    let nevered = temper_tmpl::nevers::lower(p, &variant.profile);
-    let p = nevered.as_ref().unwrap_or(p);
-    // Generators as state machines (`temper_tmpl::coroutines`).
-    let lowered =
-        temper_tmpl::coroutines::lower(p, variant.profile.coroutines).map_err(NotYet::new)?;
+    // The shared lowerings the profile picks, in their order
+    // ([`Profile::lower`]).
+    let lowered = variant.profile.lower(p).map_err(NotYet::new)?;
     let p = lowered.as_ref().unwrap_or(p);
     // A captured `var` parameter as a local, which may be a cell.
     let copied = temper_tmpl::cells::copy_captured_params(p);
@@ -440,18 +467,23 @@ pub fn translate(p: &Program, variant: &Variant) -> Result<Vec<OutFile>, NotYet>
     // those used only by tests.
     let mut used = Vec::new();
     // std's modules with support code that this crate imports, whose
-    // features it turns on, as Kotlin's.
+    // features it turns on, as Kotlin's, its tests' too, for std as a
+    // dev-dependency.
     let mut std_features: Vec<&str> = Vec::new();
     // std's classes connected to the runtime's types (`Queue`) need
     // nothing of `temper-std`.
     let connected = |d| temper_tmpl::qname::connected_type(p, d, connected::connects_std);
     for module in &p.modules {
-        for import in temper_tmpl::analysis::module_imports(p, module) {
+        let library_imports = temper_tmpl::analysis::module_imports(p, module);
+        let test_imports = temper_tmpl::analysis::test_imports(p, module);
+        let imports = (library_imports.into_iter().map(|i| (i, true)))
+            .chain(test_imports.into_iter().map(|i| (i, false)));
+        for (import, by_library) in imports {
             if !import.decls.is_empty() && import.decls.iter().all(|&d| connected(d)) {
                 continue;
             }
             if let Some(library) = library_decl(p, import.from) {
-                if !used.contains(&library) {
+                if by_library && !used.contains(&library) {
                     used.push(library);
                 }
                 let from = p.decls.get(import.from);
@@ -507,6 +539,14 @@ pub fn translate(p: &Program, variant: &Variant) -> Result<Vec<OutFile>, NotYet>
     if !features.is_empty() {
         dependencies.push_str(&format!("\n[features]\n{features}"));
     }
+    // Its tests keep their async work's panics, with the runtime's
+    // `TestWork`, behind a feature so the library itself doesn't pay.
+    if p.modules.iter().any(|m| !m.tests.is_empty()) {
+        dev_dependencies.push_str(&format!(
+            "temper-core = {{ path = \"../temper-core\", version = \"={}\", features = [\"test-work\"] }}\n",
+            temper_tmpl::version::current()
+        ));
+    }
     if !dev_dependencies.is_empty() {
         dev_dependencies.insert_str(0, "\n[dev-dependencies]\n");
     }
@@ -536,6 +576,7 @@ temper-core = {{ path = "../temper-core", version = "={runtime}" }}
         (false, true) => "\nuse r#mod::*;\n",
         (false, false) => "",
     };
+    let reexport = reexport.to_string() + &error_alias(p, &translator, &names);
     let host_mod = match root_host {
         true => format!("{}\nmod _connected;\n", tree::HOST_ALLOW),
         false => String::new(),
@@ -631,9 +672,13 @@ pub fn init(config: Option<temper_core::Config>) -> temper_core::Result<temper_c
 }}
 {first_use}"#
     );
+    // An error out of init panics, saying so, and its causes.
     let run = tree::Expr::path(format!("{krate}::init"))
         .call(vec![tree::Expr::path("None")])
-        .method("unwrap", Vec::new())
+        .method(
+            "unwrap_or_else",
+            vec![tree::Expr::path("temper_core::uncaught")],
+        )
         .method("run_all_blocking", Vec::new());
     let main = tree::file(&[tree::Item::Fn {
         vis: "",
@@ -647,8 +692,26 @@ pub fn init(config: Option<temper_core::Config>) -> temper_core::Result<temper_c
         None => "use std::sync::OnceLock;\n",
     });
     support.push_str(SUPPORT_CONFIG);
-    if translator.runs_async {
-        support.push_str(SUPPORT_ASYNC);
+    // Each of the async support functions it calls, only for tests where
+    // only they call it, as clippy finds any other dead.
+    let async_support = [
+        (
+            SUPPORT_RUN_ASYNC,
+            translator.runs_async,
+            translator.runs_async_in_tests,
+        ),
+        (
+            SUPPORT_AWAKE_UPON,
+            translator.awaits,
+            translator.awaits_in_tests,
+        ),
+    ];
+    for (text, used, in_tests) in async_support {
+        if used {
+            support.push_str(&text.replace("{cfg}", ""));
+        } else if in_tests {
+            support.push_str(&text.replace("{cfg}", "#[cfg(test)]\n"));
+        }
     }
     if let Some(cfg) = cfg {
         support.push_str(&SUPPORT_FIRST.replace("{cfg}", cfg));
@@ -716,19 +779,23 @@ pub(crate) fn config() -> &'static temper_core::Config {
 ";
 
 /// Runs an `async` block's generator on the library's runner, the
-/// configuration's (`temper_core::Config::runner`), as Kotlin's, and
-/// queues each step after an `await` there too, once its promise is
-/// resolved (`AsyncRunner::awake_upon`).
-const SUPPORT_ASYNC: &str = "
-pub(crate) fn run_async<T>(
+/// configuration's (`temper_core::Config::runner`), as Kotlin's. `{cfg}`
+/// is `#[cfg(test)]` where only tests run `async` blocks.
+const SUPPORT_RUN_ASYNC: &str = "
+{cfg}pub(crate) fn run_async<T>(
     generator: std::sync::Arc<dyn Fn() -> temper_core::SafeGenerator<T> + Send + Sync>,
 ) where
     T: Clone + Send + Sync + 'static,
 {
     config().runner().run_async(generator);
 }
+";
 
-pub(crate) fn awake_upon<T, U>(
+/// Queues each step after an `await` on the runner too, once its
+/// promise is resolved (`AsyncRunner::awake_upon`). `{cfg}` is
+/// `#[cfg(test)]` where only tests await.
+const SUPPORT_AWAKE_UPON: &str = "
+{cfg}pub(crate) fn awake_upon<T, U>(
     promise: temper_core::Promise<T>,
     generator: temper_core::SafeGenerator<U>,
 ) where

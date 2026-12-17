@@ -29,10 +29,28 @@ internal class Bye : IMessage
         p.EndObject();
     }
 
+    /// <exception cref="JsonException">Where it fails with JsonException.</exception>
     public static Bye DecodeFromJson(IJsonSyntaxTree t, IInterchangeContext ic)
     {
-        JsonObject obj = (JsonObject)t;
-        JsonString textJson = (JsonString)obj.PropertyValueOrBubble("text");
+        JsonObject obj;
+        if (t is JsonObject)
+        {
+            obj = (JsonObject)t;
+        }
+        else
+        {
+            throw new JsonShapeException("expected Bye JSON object");
+        }
+        IJsonSyntaxTree textTree = obj.PropertyValueOrThrow("text");
+        JsonString textJson;
+        if (textTree is JsonString)
+        {
+            textJson = (JsonString)textTree;
+        }
+        else
+        {
+            throw new JsonShapeException("expected String for text");
+        }
         string text = textJson.Content;
         return new Bye(text);
     }

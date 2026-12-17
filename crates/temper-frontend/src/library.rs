@@ -8,6 +8,7 @@
 //! it came from, also shifted, so the files' parse results stay usable for
 //! formatting and the language server.
 
+use crate::builtins::ERROR_ROOT;
 use crate::corelib;
 use crate::stdlib;
 use temper_syntax::ast::{self, Value};
@@ -66,6 +67,79 @@ pub struct Diagnostic {
     pub level: Level,
     pub message: Message,
     pub span: Span,
+}
+
+/// A place that may fail, as a message names it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum FailingPlace {
+    /// A call, `new` and `a[i]` included.
+    Call,
+    Await,
+    Throw,
+}
+
+impl FailingPlace {
+    /// "This call may fail with `t`", or for a `throw`, "This throw fails
+    /// with `t`".
+    fn fails_with(self, t: &str) -> String {
+        match self {
+            FailingPlace::Call => format!("This call may fail with {t}"),
+            FailingPlace::Await => format!("This await may fail with {t}"),
+            FailingPlace::Throw => format!("This throw fails with {t}"),
+        }
+    }
+}
+
+/// A member Temper calls with no call written, which can't declare
+/// `throws` (`no-hidden-failures`).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum HiddenCall {
+    /// A getter, by its property's name.
+    Getter(String),
+    /// A setter, by its property's name and its parameter's.
+    Setter(String, String),
+    /// `toString()`, which string interpolation calls.
+    ToString,
+}
+
+impl HiddenCall {
+    /// The member a message names: "this getter", "this setter", or
+    /// "toString()".
+    fn member(&self) -> &'static str {
+        match self {
+            HiddenCall::Getter(_) => "this getter",
+            HiddenCall::Setter(..) => "this setter",
+            HiddenCall::ToString => "toString()",
+        }
+    }
+
+    /// The method it could be instead: "a method, as getLevel()".
+    fn method(&self) -> String {
+        match self {
+            HiddenCall::Getter(name) => format!("a method, as get{}()", capitalized(name)),
+            HiddenCall::Setter(name, param) => {
+                format!("a method, as set{}({param})", capitalized(name))
+            }
+            HiddenCall::ToString => "a method of another name".to_string(),
+        }
+    }
+}
+
+/// What a place that may fail where nothing may is part of, as a message
+/// names it.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum FailingOwner {
+    /// A function that can't fail.
+    Function,
+    /// A class's own constructor that can't fail, which runs its
+    /// instance fields' initializers and its parameters' defaults too.
+    Constructor,
+    /// The constructor a class without one of its own implies, in its
+    /// fields' initializers or its parameters' defaults.
+    ImpliedConstructor,
+    /// The body of a member Temper calls with no call written, which
+    /// can't declare `throws` (`no-hidden-failures`).
+    Hidden(HiddenCall),
 }
 
 /// What a diagnostic says, named as Kotlin Temper's message templates
@@ -307,6 +381,82 @@ pub enum Message {
     /// A generic call's type parameter, written with its bound, solved to
     /// a type that doesn't fit the bound.
     TypeFormalBound(String, String, String),
+    /// What may fail, in a function literal whose place is a generic
+    /// call's error parameter, named, that its body can't give, as its
+    /// parameters' types need it too.
+    ErrorNotInferred(String),
+    /// What may fail, in a function literal whose place is a generic
+    /// call's error parameter that the call's type arguments give as a
+    /// `Never`: the parameter and what's given.
+    ErrorGivenNever(String, String),
+    /// `throws T` for a `T` that isn't an error type or an error
+    /// parameter.
+    NotAnErrorType(String),
+    /// `throws Error`, the error root, which isn't one a function may
+    /// throw.
+    ThrowsRoot,
+    /// A declared error, of the type named, at a failing place in what
+    /// can't fail: a function, a constructor, or a hidden call's body.
+    UndeclaredError(FailingPlace, String, FailingOwner),
+    /// Core's `Error` itself, an error of no declared type, which no
+    /// function but a test may throw, in one that can't fail.
+    UnhandledRootError,
+    /// Errors of several libraries, their roots named, which no function
+    /// may let pass, as it throws one type.
+    JoinPassed(String),
+    /// What may fail, a call (`true`) or an `await` (`false`), with the
+    /// error type named, propagating without `try`.
+    TryRequired(bool, String),
+    /// An assignment, of its operator, whose target is a `try`, which
+    /// binds tighter (`try m[k] -= 1`): the same assignment with `try`
+    /// after the `=`, where that marks all it should, then as written in
+    /// `try do { … }`.
+    TryBeforeAssignment(String, Option<String>, String),
+    /// A compound assignment, as `+=` or `++`, of something it can't
+    /// change, as `f() += 1`.
+    NotAssignable(String),
+    /// A compound assignment, as written, whose own read or write of its
+    /// target may fail, with the error type named, propagating without
+    /// `try`, which can only go around it.
+    TryRequiredAssignment(String, String),
+    /// A `try` whose operand may fail, with all it marks handled by the
+    /// `orelse` (`false`) or `catch` (`true`) around it; then whether
+    /// wrapping that handler in the `try` would do, as the `try` is its
+    /// operand and no handler is around it.
+    UselessTry(bool, bool),
+    /// A handler whose body may fail with core's `Error` itself, which it
+    /// can't check (`true` for a generator's body, whose `next()` wraps
+    /// what it throws).
+    RootHandled(bool),
+    /// A declared error, of the first type, at a failing place in a
+    /// function that throws the second, which it isn't one of.
+    ErrorMismatch(FailingPlace, String, String),
+    /// An error class or interface, named, with type parameters.
+    GenericErrorType(String),
+    /// A member Temper calls with no call written, which declares
+    /// `throws` (`no-hidden-failures`).
+    HiddenFailure(HiddenCall),
+    /// A handler whose body may fail with an error parameter, named,
+    /// which hosts that erase it can't check: not yet.
+    GenericHandler(String),
+    /// A generator's body that may fail with an error parameter, named,
+    /// which its `next()` can't wrap, as it wraps only known types: not
+    /// yet.
+    GenericGeneratorError(String),
+    /// An interface, named, that extends the error root but isn't
+    /// sealed.
+    UnsealedErrorInterface(String),
+    /// A class or interface, named, that extends two error types, the
+    /// two named.
+    TwoErrorParents(String, String, String),
+    /// An error class, named, that extends the error root itself.
+    ErrorClassExtendsRoot(String),
+    /// An error type, named, whose own `message` isn't a `String` field
+    /// or getter.
+    ErrorMessageNotString(String),
+    /// An error type, named, that declares `cause`, which the runtime
+    /// owns.
+    ErrorCauseDeclared(String),
     /// A generic call whose arguments bind a type parameter two ways that
     /// joining would blur, one of a type marked `@mayDowncastTo(false)`:
     /// the type parameter and the two types. Kotlin Temper accepts it.
@@ -316,9 +466,6 @@ pub enum Message {
     /// types, and the type wanted, or "unknown". Kotlin's
     /// `TypeActualsUnavailable`.
     CouldNotInfer(String, String, String),
-    /// What may bubble, in a function whose return type doesn't say it
-    /// may. Kotlin's `ExpectedNoBubble`.
-    ExpectedNoBubble,
     /// `x is T` or `x as T` that can never succeed: `x`'s type, not
     /// null, and `T`. Kotlin's `ImpossibleRttiCheck`.
     ImpossibleRttiCheck(String, String),
@@ -488,6 +635,12 @@ impl Message {
     pub fn text(&self) -> String {
         match self {
             Message::Syntax(m) => m.text(),
+            // Kotlin Temper 0.6 code's `Bubble` and `bubble()`.
+            Message::UndeclaredName(n) if n == "Bubble" || n == "bubble" => format!(
+                "{n} has not been declared; Bubble is gone: declare an error type and throw it \
+                 (sealed interface MyError extends {ERROR_ROOT} {{}}; throws MyError; throw new \
+                 MyError()), return null, or panic() for a bug"
+            ),
             Message::UndeclaredName(n) => match crate::stdlib::import_hint(n) {
                 Some(hint) => format!("{n} has not been declared; {hint}"),
                 None => format!("{n} has not been declared"),
@@ -740,9 +893,158 @@ impl Message {
             Message::NoCalleeMatches(inputs, among) => {
                 format!("No callee matches inputs [{inputs}] among [{among}]")
             }
-            Message::ExpectedNoBubble => {
-                "Cannot bubble from a function without Bubble in its return type".into()
+            Message::ErrorNotInferred(e) => format!(
+                "Cannot infer {e} from this function literal, as its parameters' types need \
+                 it; declare its result type, with throws if it may fail"
+            ),
+            Message::ErrorGivenNever(e, given) => format!(
+                "This function literal may fail, but its call gives {e} as {given}; give {e} an \
+                 error type, or handle the error in the literal"
+            ),
+            Message::NotAnErrorType(t) => format!(
+                "{t} isn't an error type; throws takes a class or sealed interface that \
+                 extends {ERROR_ROOT}"
+            ),
+            Message::ThrowsRoot => format!(
+                "{ERROR_ROOT} is the root of error types; throws takes a class or sealed \
+                 interface that extends it"
+            ),
+            Message::UndeclaredError(place, t, owner) => {
+                let (name, handle, declare) = match owner {
+                    FailingOwner::Function => {
+                        ("this function", "", format!("declare `throws {t}`"))
+                    }
+                    FailingOwner::Constructor => (
+                        "this class's constructor",
+                        "",
+                        format!("declare `throws {t}` on it"),
+                    ),
+                    FailingOwner::ImpliedConstructor => (
+                        "this class's implied constructor",
+                        "",
+                        format!("write a constructor that declares `throws {t}`"),
+                    ),
+                    FailingOwner::Hidden(hidden) => (
+                        hidden.member(),
+                        " here",
+                        format!("make it {}", hidden.method()),
+                    ),
+                };
+                let fix = match place {
+                    FailingPlace::Throw => declare,
+                    _ => format!("handle it{handle} with orelse or catch, or {declare}"),
+                };
+                format!("{}, but {name} can't; {fix}", place.fails_with(t))
             }
+            Message::UnhandledRootError => format!(
+                "Cannot throw {ERROR_ROOT} itself from a function; throw an error of a declared type"
+            ),
+            Message::TryRequired(call, t) => format!(
+                "This {} may fail with {t}; write try before it (or handle it with orelse or \
+                 catch)",
+                if *call { "call" } else { "await" }
+            ),
+            Message::TryBeforeAssignment(op, after, whole) => {
+                let after = after
+                    .as_ref()
+                    .map(|a| format!("{a}, or "))
+                    .unwrap_or_default();
+                format!(
+                    "An assignment's target can't be a try, which binds tighter than {op}; \
+                     write {after}try do {{ {whole}; }}"
+                )
+            }
+            Message::NotAssignable(op) => {
+                format!("{op} can only change a name, a member like a.b, or an index like a[i]")
+            }
+            Message::TryRequiredAssignment(t, whole) => {
+                let block = match whole.as_str() {
+                    "…" => "try do { … } around it".to_string(),
+                    _ => format!("try do {{ {whole}; }}"),
+                };
+                format!(
+                    "This assignment may fail with {t}; write {block} (or handle it with orelse \
+                     or catch after do {{ … }})"
+                )
+            }
+            Message::UselessTry(caught, wrap) => {
+                let (handler, whole, part) = match caught {
+                    false => ("orelse", "x orelse y", "fallback"),
+                    true => ("catch", "x catch (e) { … }", "handler"),
+                };
+                let wrap = match wrap {
+                    true => format!(", or write try ({whole}) to cover the {part}"),
+                    false => String::new(),
+                };
+                format!(
+                    "This try marks nothing that propagates, as the {handler} around it \
+                     handles its errors; remove try{wrap}"
+                )
+            }
+            Message::JoinPassed(roots) => format!(
+                "Cannot throw errors of several libraries, {roots}, from a function, which \
+                 throws one type; handle them with orelse or catch, and throw one of its own \
+                 there if need be"
+            ),
+            Message::RootHandled(false) => format!(
+                "Can't handle {ERROR_ROOT} itself, as a handler checks the types it catches; \
+                 throw an error of a declared type"
+            ),
+            Message::RootHandled(true) => format!(
+                "A generator can't throw {ERROR_ROOT} itself, as its `next()` wraps only known \
+                 types; throw an error of a declared type"
+            ),
+            Message::ErrorMismatch(place, t, allowed) => {
+                let fix = match place {
+                    FailingPlace::Throw => format!("throw {} instead", with_article(allowed)),
+                    _ => format!(
+                        "handle it with orelse or catch, and throw {} there if need be",
+                        with_article(allowed)
+                    ),
+                };
+                format!(
+                    "{}, but this function throws {allowed}; {fix}",
+                    place.fails_with(t)
+                )
+            }
+            Message::HiddenFailure(hidden) => {
+                let (what, read) = match hidden {
+                    HiddenCall::Getter(_) => ("A getter", "a property read has no call"),
+                    HiddenCall::Setter(..) => ("A setter", "a property assignment has no call"),
+                    HiddenCall::ToString => {
+                        ("toString()", "string interpolation calls it with no call")
+                    }
+                };
+                let method = hidden.method();
+                format!("{what} can't declare throws, as {read} to mark with try; use {method}")
+            }
+            Message::GenericErrorType(name) => {
+                format!("Error type {name} can't have type parameters")
+            }
+            Message::GenericHandler(name) => format!(
+                "Can't handle generic error type {name} yet; declare `throws {name}` and let it pass"
+            ),
+            Message::GenericGeneratorError(name) => format!(
+                "A generator can't throw generic error type {name} yet, as its `next()` wraps \
+                 only known types"
+            ),
+            Message::UnsealedErrorInterface(name) => {
+                format!("Interface {name} extends {ERROR_ROOT}, so it must be sealed")
+            }
+            Message::TwoErrorParents(name, a, b) => {
+                format!("{name} extends two error types, {a} and {b}; an error type extends one")
+            }
+            Message::ErrorClassExtendsRoot(name) => format!(
+                "Class {name} can't extend {ERROR_ROOT} itself; declare a root to extend, a \
+                 sealed interface that does, as `sealed interface MyError extends {ERROR_ROOT} {{}}`"
+            ),
+            Message::ErrorMessageNotString(name) => {
+                format!("{name}'s message must be a String, as a field or a getter")
+            }
+            Message::ErrorCauseDeclared(name) => format!(
+                "{name} can't declare cause; an error's cause is set only where it's thrown in \
+                 a handler"
+            ),
             Message::ImpossibleRttiCheck(from, to) => {
                 format!("Runtime type check from {from} to {to} can never succeed")
             }
@@ -915,6 +1217,9 @@ pub struct Library {
     pub files: Vec<File>,
     pub modules: Vec<Module>,
     pub diagnostics: Vec<Diagnostic>,
+    /// The first syntax error at each span, by index, which a later error
+    /// there folds into ([`Library::report`]).
+    syntax_errors: std::collections::HashMap<Span, u32>,
     /// Declares `testServerPort` with this value, as Kotlin Temper does
     /// for its functional tests.
     pub test_server_port: Option<i32>,
@@ -952,6 +1257,13 @@ pub struct Library {
     /// ([`crate::interp`]): a compiled `Regex` can't change, so each run
     /// of one gives what the first did.
     pub constant_regexes: std::collections::HashSet<NodeId>,
+    /// The expressions `try` marks, each where its `try` was, which
+    /// typing checks cover what propagates (`Settle::check_tried`).
+    pub tried: std::collections::HashSet<NodeId>,
+    /// What `x += v`, `m[k]++`, and the like desugared to, whose own
+    /// reads and writes of their targets share their spans, for typing
+    /// to say where `try` goes when one may fail.
+    pub compound_assignments: std::collections::HashSet<NodeId>,
     /// The doc comments and prose paragraphs right before each statement
     /// that has any, by the statement, then by the `Let` or `Class` it
     /// becomes; [`Library::doc_string`] picks what documents it.
@@ -1043,6 +1355,10 @@ impl Library {
                 start: d.span.start + base,
                 end: d.span.end + base,
             };
+            if level == Level::Error {
+                let index = self.diagnostics.len() as u32;
+                self.syntax_errors.entry(span).or_insert(index);
+            }
             self.diagnostics.push(Diagnostic {
                 level,
                 message: Message::Syntax(d.message.clone()),
@@ -1302,6 +1618,31 @@ impl Library {
             .unwrap_or("")
     }
 
+    /// The source text a span covers, to quote in a message, or `…` if
+    /// it's too long or spans lines.
+    pub fn source_snippet(&self, span: Span) -> String {
+        let text = self.source_text(span);
+        match text.len() <= 40 && !text.contains('\n') {
+            true => text.to_string(),
+            false => "…".to_string(),
+        }
+    }
+
+    /// Where a library-wide position is, for people: its file's path,
+    /// and its line and column, counting from 1, a column in characters.
+    pub fn position(&self, pos: u32) -> (&str, usize, usize) {
+        let (file, start) = self.locate(pos);
+        let Some(file) = self.files.get(file.0 as usize) else {
+            return ("", 0, 0);
+        };
+        let source = file.parsed.source();
+        let start = (start as usize).min(source.len());
+        let before = source.get(..start).unwrap_or_default();
+        let line = before.matches('\n').count() + 1;
+        let column = before.rsplit('\n').next().map_or(0, |l| l.chars().count()) + 1;
+        (&file.path, line, column)
+    }
+
     /// The file a library-wide position is in, and the offset in it.
     pub fn locate(&self, pos: u32) -> (FileId, u32) {
         let i = self
@@ -1383,8 +1724,17 @@ impl Library {
         self.add(kind, span, name.0, &[], like)
     }
 
-    /// Reports a problem.
+    /// Reports a problem, unless it's an error where a syntax error is,
+    /// exactly, which already says what's wrong there, as at `catch` in
+    /// `catch = 1`: returns that one's index instead.
     pub fn report(&mut self, level: Level, message: Message, span: Span) -> u32 {
+        if let Some(&i) = self
+            .syntax_errors
+            .get(&span)
+            .filter(|_| level == Level::Error)
+        {
+            return i;
+        }
         self.diagnostics.push(Diagnostic {
             level,
             message,
@@ -1487,4 +1837,13 @@ pub(crate) fn normalize(path: &str) -> String {
         (false, true) => ".".to_string(),
         (false, false) => parts.join("/"),
     }
+}
+
+/// A name with its first letter in upper case, as `Percent` in
+/// `getPercent`.
+fn capitalized(name: &str) -> String {
+    let mut chars = name.chars();
+    chars
+        .next()
+        .map_or_else(String::new, |c| c.to_uppercase().chain(chars).collect())
 }

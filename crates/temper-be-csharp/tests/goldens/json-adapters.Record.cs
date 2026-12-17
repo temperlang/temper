@@ -89,19 +89,80 @@ internal class Record
         p.EndObject();
     }
 
+    /// <exception cref="JsonException">Where it fails with JsonException.</exception>
     public static Record DecodeFromJson(IJsonSyntaxTree t, IInterchangeContext ic)
     {
-        JsonObject obj = (JsonObject)t;
-        JsonString nameJson = (JsonString)obj.PropertyValueOrBubble("name");
+        JsonObject obj;
+        if (t is JsonObject)
+        {
+            obj = (JsonObject)t;
+        }
+        else
+        {
+            throw new JsonShapeException("expected Record JSON object");
+        }
+        IJsonSyntaxTree nameTree = obj.PropertyValueOrThrow("name");
+        JsonString nameJson;
+        if (nameTree is JsonString)
+        {
+            nameJson = (JsonString)nameTree;
+        }
+        else
+        {
+            throw new JsonShapeException("expected String for name");
+        }
         string name = nameJson.Content;
-        JsonBoolean activeJson = (JsonBoolean)obj.PropertyValueOrBubble("is-active");
+        IJsonSyntaxTree activeTree = obj.PropertyValueOrThrow("is-active");
+        JsonBoolean activeJson;
+        if (activeTree is JsonBoolean)
+        {
+            activeJson = (JsonBoolean)activeTree;
+        }
+        else
+        {
+            throw new JsonShapeException("expected Boolean for is-active");
+        }
         bool active = activeJson.Content;
-        IJsonNumeric scoreJson = (IJsonNumeric)obj.PropertyValueOrBubble("score");
-        double score = scoreJson.AsFloat64();
-        IJsonNumeric bigJson = (IJsonNumeric)obj.PropertyValueOrBubble("big");
-        long big = bigJson.AsInt64();
-        string? nickname = Optional.OrNull<string>(new OrNullJsonAdapter<string>(JsonGlobal.StringJsonAdapter()).DecodeFromJson(obj.PropertyValueOrBubble("nickname"), ic));
-        IReadOnlyList<Point> points = JsonGlobal.ListJsonAdapter(Point.JsonAdapter()).DecodeFromJson(obj.PropertyValueOrBubble("points"), ic);
+        IJsonSyntaxTree scoreTree = obj.PropertyValueOrThrow("score");
+        IJsonNumeric scoreJson;
+        if (scoreTree is IJsonNumeric)
+        {
+            scoreJson = (IJsonNumeric)scoreTree;
+        }
+        else
+        {
+            throw new JsonShapeException("expected Float64 for score");
+        }
+        double score;
+        try
+        {
+            score = scoreJson.AsFloat64();
+        }
+        catch (ParseException failure)
+        {
+            throw new JsonShapeException("expected Float64 for score", failure);
+        }
+        IJsonSyntaxTree bigTree = obj.PropertyValueOrThrow("big");
+        IJsonNumeric bigJson;
+        if (bigTree is IJsonNumeric)
+        {
+            bigJson = (IJsonNumeric)bigTree;
+        }
+        else
+        {
+            throw new JsonShapeException("expected Int64 for big");
+        }
+        long big;
+        try
+        {
+            big = bigJson.AsInt64();
+        }
+        catch (ParseException failure2)
+        {
+            throw new JsonShapeException("expected Int64 for big", failure2);
+        }
+        string? nickname = Optional.OrNull<string>(new OrNullJsonAdapter<string>(JsonGlobal.StringJsonAdapter()).DecodeFromJson(obj.PropertyValueOrThrow("nickname"), ic));
+        IReadOnlyList<Point> points = JsonGlobal.ListJsonAdapter(Point.JsonAdapter()).DecodeFromJson(obj.PropertyValueOrThrow("points"), ic);
         return new Record(name, active, score, big, nickname, points);
     }
 

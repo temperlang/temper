@@ -21,16 +21,19 @@ public static class TypeCheckedLocalsGlobal
         console.Log("boo");
     }
 
+    /// <exception cref="Oops">Where it fails with Oops.</exception>
     internal static int F(int x)
     {
         return x;
     }
 
+    /// <exception cref="Oops">Where it fails with Oops.</exception>
     internal static int G(int x)
     {
         return x;
     }
 
+    /// <exception cref="Oops">Where it fails with Oops.</exception>
     internal static int I(int x)
     {
         return x;
@@ -40,95 +43,7 @@ public static class TypeCheckedLocalsGlobal
     {
         console = Support.Logging.LoggingConsoleFactory.CreateConsole("TypeCheckedLocals");
         console.Log("Checkpoint 0");
-        try
-        {
-            int a;
-            Core.Bubble();
-        }
-        catch
-        {
-            Yay();
-        }
-        console.Log("Checkpoint 1");
-        int a2 = 1;
-        Yay();
-        console.Log("Checkpoint 2");
-        {
-            int a3 = 1;
-            try
-            {
-                Core.Bubble();
-            }
-            catch
-            {
-                Meh();
-            }
-            if (a3 == 1)
-            {
-                Meh();
-            }
-            else
-            {
-                Meh();
-            }
-        }
-        console.Log("Checkpoint 3");
-        int a4 = 1;
-        a4 = 2;
-        Yay();
-        console.Log("Checkpoint 4");
-        try
-        {
-            F(0);
-            Yay();
-        }
-        catch
-        {
-            Boo();
-        }
-        try
-        {
-            Core.Bubble();
-        }
-        catch
-        {
-            Meh();
-        }
-        console.Log("Checkpoint 5");
-        try
-        {
-            G(0);
-            Yay();
-        }
-        catch
-        {
-            Boo();
-        }
-        try
-        {
-            Core.Bubble();
-        }
-        catch
-        {
-            Meh();
-        }
-        console.Log("Checkpoint 6");
-        try
-        {
-            I(0);
-            Yay();
-        }
-        catch
-        {
-            Boo();
-        }
-        try
-        {
-            Core.Bubble();
-        }
-        catch
-        {
-            Meh();
-        }
+        int a;
+        throw Core.Panic("panic");
     }
 }

@@ -13,6 +13,6 @@ public final class PropertyMembersMain {
         } finally {
             Core.endTopLevel();
         }
-        Core.waitUntilTasksComplete();
+        Core.finishProgram();
     }
 }

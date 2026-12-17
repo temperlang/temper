@@ -20,7 +20,10 @@ uses `temper-core` 0.0.0-alpha.0.0 {
   connected fn safeAdaptGeneratorFn<YIELD~7>(step: fn (SafeGenerator<YIELD~7>): GeneratorResult<YIELD~7>): SafeGenerator<YIELD~7>;
   connected fn awakeUpon<T>(promise: Promise<T>, generator: SafeGenerator<Empty>): Void;
   class Promise<R~2> {}
-  connected fn getPromiseResultSync<T~2>(promise: Promise<T~2>): T~2 throws Bubble;
+  connected fn getPromiseResultSync<T~2>(promise: Promise<T~2>): T~2 throws BrokenPromise;
+  class BrokenPromise extends CoreError {}
+  interface CoreError extends Error {}
+  interface Error {}
   interface Console {
     connected method log(message: String): Void;
   }
@@ -69,7 +72,10 @@ module `await-in-loop` {
               }
             }
             case 2 {
-              (orelse((value { ~awaited = (asNullable(once.promise())): Promise<String>?; ~caseIndex = 6; awakeUpon<String>((nonNull(~awaited)): Promise<String>, ~generator); return (upcast(new constructor~2<Empty>(empty()))): GeneratorResult<Empty>; void }): Void, (value { ~caseIndex = 4; void }): Void)): Void;
+              ~awaited = (asNullable(once.promise())): Promise<String>?;
+              ~caseIndex = 6;
+              awakeUpon<String>((nonNull(~awaited)): Promise<String>, ~generator);
+              return (upcast(new constructor~2<Empty>(empty()))): GeneratorResult<Empty>;
             }
             case 3 {
               j = 0;
@@ -85,7 +91,8 @@ module `await-in-loop` {
               ~caseIndex = 1;
             }
             case 6 {
-              (orelse((value { s = getPromiseResultSync<String>((nonNull(~awaited)): Promise<String>)^; ~caseIndex = 5; void }): Void, (value { ~caseIndex = 4; void }): Void)): Void;
+              (orelse((value { s = getPromiseResultSync<String>((nonNull(~awaited)): Promise<String>)^; void }): Void, (value { ~caseIndex = 4; continue ~loop; void }): Void)): Void;
+              ~caseIndex = 5;
             }
             case 7 {
               if (%Int32.lt(j, 2)) {
@@ -95,10 +102,16 @@ module `await-in-loop` {
               }
             }
             case 8 {
-              (orelse((value { ~awaited~2 = (asNullable(later.promise())): Promise<String>?; ~caseIndex = 12; awakeUpon<String>((nonNull(~awaited~2)): Promise<String>, ~generator); return (upcast(new constructor~2<Empty>(empty()))): GeneratorResult<Empty>; void }): Void, (value { ~caseIndex = 10; void }): Void)): Void;
+              ~awaited~2 = (asNullable(later.promise())): Promise<String>?;
+              ~caseIndex = 12;
+              awakeUpon<String>((nonNull(~awaited~2)): Promise<String>, ~generator);
+              return (upcast(new constructor~2<Empty>(empty()))): GeneratorResult<Empty>;
             }
             case 9 {
-              (orelse((value { ~awaited~3 = (asNullable(once.promise())): Promise<String>?; ~caseIndex = 15; awakeUpon<String>((nonNull(~awaited~3)): Promise<String>, ~generator); return (upcast(new constructor~2<Empty>(empty()))): GeneratorResult<Empty>; void }): Void, (value { ~caseIndex = 13; void }): Void)): Void;
+              ~awaited~3 = (asNullable(once.promise())): Promise<String>?;
+              ~caseIndex = 15;
+              awakeUpon<String>((nonNull(~awaited~3)): Promise<String>, ~generator);
+              return (upcast(new constructor~2<Empty>(empty()))): GeneratorResult<Empty>;
             }
             case 10 {
               s~2 = "?";
@@ -110,7 +123,8 @@ module `await-in-loop` {
               ~caseIndex = 7;
             }
             case 12 {
-              (orelse((value { s~2 = getPromiseResultSync<String>((nonNull(~awaited~2)): Promise<String>)^; ~caseIndex = 11; void }): Void, (value { ~caseIndex = 10; void }): Void)): Void;
+              (orelse((value { s~2 = getPromiseResultSync<String>((nonNull(~awaited~2)): Promise<String>)^; void }): Void, (value { ~caseIndex = 10; continue ~loop; void }): Void)): Void;
+              ~caseIndex = 11;
             }
             case 13 {
               t = "?";
@@ -121,7 +135,8 @@ module `await-in-loop` {
               return (upcast(doneResult<Empty>())): GeneratorResult<Empty>;
             }
             case 15 {
-              (orelse((value { t = getPromiseResultSync<String>((nonNull(~awaited~3)): Promise<String>)^; ~caseIndex = 14; void }): Void, (value { ~caseIndex = 13; void }): Void)): Void;
+              (orelse((value { t = getPromiseResultSync<String>((nonNull(~awaited~3)): Promise<String>)^; void }): Void, (value { ~caseIndex = 13; continue ~loop; void }): Void)): Void;
+              ~caseIndex = 14;
             }
             default {
               return (upcast(doneResult<Empty>())): GeneratorResult<Empty>;

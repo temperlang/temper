@@ -25,17 +25,22 @@ use std::collections::HashSet;
 
 use crate::ids::{NodeId, TypeId};
 use crate::schema::{Kind, Node};
-use crate::{Builder, Features, Profile, Program};
+use crate::{Builder, Features, Lowering, Profile, Program};
 
 /// The program with each type-only `Error` as its value, where the
 /// profile has [`Features::RUNS_TYPE_ERRORS`], or else as a plain `Error`
 /// that fails there; `None` where it has none.
 pub fn settle(p: &Program, profile: &Profile) -> Option<Program> {
-    let found = type_errors(p);
+    Lowering::run(p, |l| settle_in(l, profile))
+}
+
+/// [`settle`], as a step of a [`Lowering`].
+pub fn settle_in(l: &mut Lowering, profile: &Profile) {
+    let found = type_errors(l.program());
     if found.is_empty() {
-        return None;
+        return;
     }
-    let mut b = Builder::from_program(p.clone());
+    let b = l.builder();
     if profile.native.contains(Features::RUNS_TYPE_ERRORS) {
         for error in found {
             let Node::Error {
@@ -50,7 +55,7 @@ pub fn settle(p: &Program, profile: &Profile) -> Option<Program> {
         let mut errors = HashSet::new();
         for &error in &found {
             let ty = b.program().nodes.ty(error);
-            let plain = plain_error(&mut b, error, ty);
+            let plain = plain_error(b, error, ty);
             b.replace_with(error, plain);
             errors.insert(error);
         }
@@ -64,15 +69,13 @@ pub fn settle(p: &Program, profile: &Profile) -> Option<Program> {
             .collect();
         for (roots, inits) in modules {
             for root in roots {
-                fail(&mut b, root, &mut errors, false);
+                fail(b, root, &mut errors, false);
             }
             for init in inits {
-                fail(&mut b, init, &mut errors, true);
+                fail(b, init, &mut errors, true);
             }
         }
     }
-    b.renumber();
-    Some(b.finish())
 }
 
 /// Whether the program has type-only `Error`s, so a target that runs

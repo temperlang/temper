@@ -1,4 +1,5 @@
 import {
+  BrokenPromise,
   adaptAwaiter,
   netResponseGetBodyContent,
   netResponseGetStatus,
@@ -23,7 +24,8 @@ function* fn(doAwait) {
     } else {
       console.log(`HTTP status was not 200: ${netResponseGetStatus(resp)}!`);
     }
-  } catch {
+  } catch (e$) {
+    if (!(e$ instanceof BrokenPromise)) throw e$;
     console.log("failed");
   }
 }

@@ -45,6 +45,10 @@ pub enum Connection {
 
 /// Sorted by qname.
 pub const TABLE: &[(&str, Connection)] = &[
+    (
+        "core.adaptGeneratorFn()",
+        Connection::Making("adapt_generator_fn"),
+    ),
     ("core.async()", Connection::Call("async_run")),
     ("core.awakeUpon()", Connection::Call("awake_upon")),
     ("core.doneResult()", Connection::Call("doneResult")),
@@ -54,7 +58,10 @@ pub const TABLE: &[(&str, Connection)] = &[
         "core.getPromiseResultSync()",
         Connection::Call("get_promise_result_sync"),
     ),
+    ("core.listedFilter()", Connection::Call("List::filter")),
+    ("core.listedJoin()", Connection::Call("List::join")),
     ("core.listedMap()", Connection::Call("List::map")),
+    ("core.listedReduce()", Connection::Call("List::reduce")),
     (
         "core.listedReduceFrom()",
         Connection::Call("List::reduceFrom"),
@@ -63,6 +70,8 @@ pub const TABLE: &[(&str, Connection)] = &[
         "core.listedReduceFromIndex()",
         Connection::Call("List::reduceFromIndex"),
     ),
+    ("core.listedSorted()", Connection::Call("List::sorted")),
+    ("core.mappedForEach()", Connection::Call("Mapped::forEach")),
     (
         "core.mappedToListWith()",
         Connection::Call("Mapped::toListWith"),
@@ -75,7 +84,24 @@ pub const TABLE: &[(&str, Connection)] = &[
         "core.type Boolean.toString()",
         Connection::Call("Boolean::toString"),
     ),
+    (
+        "core.type BrokenGenerator.constructor()",
+        Connection::Static("BrokenGenerator", "make"),
+    ),
+    (
+        "core.type BrokenPromise.constructor()",
+        Connection::Static("BrokenPromise", "make"),
+    ),
     ("core.type Console.log()", Connection::Call("Console::log")),
+    // A declared error's cause and message, `core::Failure`'s.
+    (
+        "core.type Error.get cause()",
+        Connection::Translate(failure_cause),
+    ),
+    (
+        "core.type Error.get message()",
+        Connection::Translate(error_message),
+    ),
     ("core.type Float64.abs()", Connection::Call("Float64::abs")),
     (
         "core.type Float64.acos()",
@@ -170,6 +196,7 @@ pub const TABLE: &[(&str, Connection)] = &[
         "core.type Float64.toString()",
         Connection::Call("Float64::toString"),
     ),
+    ("core.type Generator.next()", Connection::Call("next")),
     (
         "core.type Int32.get signum()",
         Connection::Call("Int::signum"),
@@ -209,6 +236,10 @@ pub const TABLE: &[(&str, Connection)] = &[
     (
         "core.type Int64.toString()",
         Connection::Translate(int64_to_string),
+    ),
+    (
+        "core.type InvalidCodePoint.constructor()",
+        Connection::Static("InvalidCodePoint", "make"),
     ),
     (
         "core.type List.get length()",
@@ -269,10 +300,6 @@ pub const TABLE: &[(&str, Connection)] = &[
         Connection::Templated("List::toListBuilder"),
     ),
     (
-        "core.type Listed.filter()",
-        Connection::Call("List::filter"),
-    ),
-    (
         "core.type Listed.get isEmpty()",
         Connection::Templated("List::isEmpty"),
     ),
@@ -283,20 +310,11 @@ pub const TABLE: &[(&str, Connection)] = &[
     ("core.type Listed.get()", Connection::Templated("List::get")),
     (
         "core.type Listed.getOr()",
-        Connection::Templated("List::getOr"),
-    ),
-    ("core.type Listed.join()", Connection::Call("List::join")),
-    (
-        "core.type Listed.reduce()",
-        Connection::Call("List::reduce"),
+        Connection::Translate(listed_get_or),
     ),
     (
         "core.type Listed.slice()",
         Connection::Templated("List::slice"),
-    ),
-    (
-        "core.type Listed.sorted()",
-        Connection::Call("List::sorted"),
     ),
     (
         "core.type Listed.toList()",
@@ -309,10 +327,6 @@ pub const TABLE: &[(&str, Connection)] = &[
     (
         "core.type Map.constructor()",
         Connection::Making("Map::make"),
-    ),
-    (
-        "core.type Map.forEach()",
-        Connection::Call("Mapped::forEach"),
     ),
     (
         "core.type MapBuilder.clear()",
@@ -340,7 +354,7 @@ pub const TABLE: &[(&str, Connection)] = &[
     ),
     (
         "core.type Mapped.getOr()",
-        Connection::Templated("Mapped::getOr"),
+        Connection::Translate(mapped_get_or),
     ),
     (
         "core.type Mapped.has()",
@@ -367,8 +381,16 @@ pub const TABLE: &[(&str, Connection)] = &[
         Connection::Templated("Mapped::values"),
     ),
     (
+        "core.type MissingKey.constructor()",
+        Connection::Static("MissingKey", "make"),
+    ),
+    (
         "core.type Pair.constructor()",
         Connection::Making("PairFactory::make"),
+    ),
+    (
+        "core.type ParseError.constructor()",
+        Connection::Static("ParseError", "make"),
     ),
     (
         "core.type PromiseBuilder.breakPromise()",
@@ -492,7 +514,6 @@ pub const TABLE: &[(&str, Connection)] = &[
         "core.type ValueResult.constructor()",
         Connection::Static("ValueResult", "make"),
     ),
-    // The runtime's `testBail(test)`, as Kotlin's: it throws.
     (
         "std/collections.type BitVector.constructor()",
         Connection::Call("BitVector::make"),
@@ -550,14 +571,6 @@ pub const TABLE: &[(&str, Connection)] = &[
         Connection::Call("Regex::compileFormatted"),
     ),
     (
-        "std/temporal.type Date.constructor()",
-        Connection::Made("Date::makeDate"),
-    ),
-    (
-        "std/temporal.type Date.fromIsoString()",
-        Connection::Made("Date::fromIso"),
-    ),
-    (
         "std/temporal.type Date.get dayOfWeek()",
         Connection::Translate(date_day_of_week),
     ),
@@ -573,7 +586,15 @@ pub const TABLE: &[(&str, Connection)] = &[
         "std/temporal.type Date.yearsBetween()",
         Connection::Call("Date::yearsBetween"),
     ),
+    // The runtime's `testBail(test)`, as Kotlin's, which throws a
+    // `TemperTestFailure`, where Kotlin's threw a bubble.
     ("std/testing.type Test.bail()", Connection::Call("testBail")),
+    // The runtime's `testPanics(test, block)`, which catches a panic,
+    // anything but a test's failure.
+    (
+        "std/testing.type Test.panics()",
+        Connection::Call("testPanics"),
+    ),
 ];
 
 /// How a connected type is written, relative to `temper::core` where it
@@ -582,9 +603,25 @@ pub const TABLE: &[(&str, Connection)] = &[
 /// Sorted by qname. String indices are `int32_t`, and the others the
 /// runtime's, as Kotlin's.
 pub const TYPES: &[(&str, &str)] = &[
+    (
+        "core.type BrokenGenerator",
+        "std::shared_ptr<core::BrokenGenerator>",
+    ),
+    (
+        "core.type BrokenPromise",
+        "std::shared_ptr<core::BrokenPromise>",
+    ),
     ("core.type Console", "std::shared_ptr<core::Console::Type>"),
+    ("core.type CoreError", "std::shared_ptr<core::CoreError>"),
     ("core.type Empty", "std::shared_ptr<core::Empty>"),
+    ("core.type Error", "std::shared_ptr<core::Failure>"),
+    (
+        "core.type InvalidCodePoint",
+        "std::shared_ptr<core::InvalidCodePoint>",
+    ),
+    ("core.type MissingKey", "std::shared_ptr<core::MissingKey>"),
     ("core.type NoStringIndex", "int32_t"),
+    ("core.type ParseError", "std::shared_ptr<core::ParseError>"),
     (
         "core.type StringBuilder",
         "std::shared_ptr<std::ostringstream>",
@@ -609,6 +646,27 @@ pub fn lookup(qname: &str) -> Option<Connection> {
         .map(|i| TABLE[i].1)
 }
 
+/// The runtime function for a call of `qname`, a member that takes a
+/// callback that may fail (RFC 164's error parameters), where a call
+/// passes one that returns an `Expected`: core's member's `try` form, its
+/// connection's function with `try` before its name (`List::tryFilter`),
+/// called as [`Connection::Call`] is, which stops at the first error and
+/// returns it, else what the member's own connection gives, in an
+/// `Expected` of the callback's error type. std's, as `compiledReplace`,
+/// which only std's generic `Regex.replace` calls, is that form alone.
+pub fn lookup_try(qname: &str) -> Option<String> {
+    let Connection::Call(path) = lookup(qname)? else {
+        return None;
+    };
+    if !qname.starts_with("core.") {
+        return Some(path.to_string());
+    }
+    let (owner, name) = path.rsplit_once("::")?;
+    let mut chars = name.chars();
+    let first = chars.next()?.to_ascii_uppercase();
+    Some(format!("{owner}::try{first}{}", chars.as_str()))
+}
+
 /// The connection for a type's qname.
 pub fn lookup_type(qname: &str) -> Option<&'static str> {
     TYPES
@@ -630,6 +688,33 @@ fn get_console(t: &mut Translator<'_>, args: &[NodeId]) -> Result<Expr, NotYet> 
         }
     }
     Ok(t.core("Console::get_console").call(Vec::new()))
+}
+
+/// An error's receiver, as its own type, not upcast to core's `Error`:
+/// `e->get_message()` calls its own getter, which overrides
+/// `core::Failure`'s.
+fn error_receiver(t: &mut Translator<'_>, args: &[NodeId]) -> Result<Expr, NotYet> {
+    let &[mut receiver] = args else {
+        return Err(NotYet {
+            what: "an error's getter without its receiver".into(),
+        });
+    };
+    while let Node::Upcast { value } = t.node(receiver) {
+        receiver = value;
+    }
+    t.expr(receiver)
+}
+
+/// `e->get_message()`.
+fn error_message(t: &mut Translator<'_>, args: &[NodeId]) -> Result<Expr, NotYet> {
+    Ok(error_receiver(t, args)?
+        .arrow("get_message")
+        .call(Vec::new()))
+}
+
+/// `e->get_cause()`, a `std::shared_ptr<core::Failure>`, null for none.
+fn failure_cause(t: &mut Translator<'_>, args: &[NodeId]) -> Result<Expr, NotYet> {
+    Ok(error_receiver(t, args)?.arrow("get_cause").call(Vec::new()))
 }
 
 /// `s.empty()`, where Kotlin's is `core::String::isEmpty(s)`.
@@ -731,6 +816,39 @@ fn float64_near(t: &mut Translator<'_>, args: &[NodeId]) -> Result<Expr, NotYet>
     Ok(t.core("Float64::near").call(out))
 }
 
+/// `core::Mapped::getOr<K, V>(m, k, fallback)`, or where the fallback
+/// is null and the values aren't nullable, `getOrNull`, whose result
+/// is a `NullableParam` of them.
+fn mapped_get_or(t: &mut Translator<'_>, args: &[NodeId]) -> Result<Expr, NotYet> {
+    get_or(t, args, "Mapped")
+}
+
+/// As [`mapped_get_or`], for `core::List`.
+fn listed_get_or(t: &mut Translator<'_>, args: &[NodeId]) -> Result<Expr, NotYet> {
+    get_or(t, args, "List")
+}
+
+fn get_or(t: &mut Translator<'_>, args: &[NodeId], by: &str) -> Result<Expr, NotYet> {
+    let &[receiver, _, fallback] = args else {
+        return Err(NotYet {
+            what: "`getOr` without a key and a fallback".into(),
+        });
+    };
+    let p = t.program();
+    let receiver_args = p.types.args(p.nodes.ty(receiver));
+    let element = receiver_args.last().copied();
+    let wanted = p.nodes.ty(fallback);
+    // A class's `shared_ptr` is nullable itself.
+    let widened = match element {
+        Some(e) => t.type_text(e)? != t.type_text(wanted)?,
+        None => false,
+    };
+    let method = if widened { "getOrNull" } else { "getOr" };
+    let targs = t.receiver_template_args(receiver)?;
+    let args = t.runtime_call_args(args)?;
+    Ok(t.core(&format!("{by}::{method}{targs}")).call(args))
+}
+
 /// `(core::Date::getDayOfWeek(d) + 6) % 7 + 1`: ISO's weekday, Sunday 7,
 /// where the runtime's, as Kotlin's, gives Sunday 0
 /// (notes/kotlin-differences.md); 7 stays 7 should the runtime's change.
@@ -768,9 +886,7 @@ pub const STD: &[&str] = &[
     "std/regex.type RegexFormatter.pushCaptureName()",
     "std/regex.type RegexFormatter.pushCodeTo()",
     "std/regex.type RegexFormatter.regexCompileFormatted()",
-    "std/temporal.type Date.constructor()",
     "std/temporal.type Date.day",
-    "std/temporal.type Date.fromIsoString()",
     "std/temporal.type Date.get dayOfWeek()",
     "std/temporal.type Date.month",
     "std/temporal.type Date.toString()",
@@ -778,6 +894,7 @@ pub const STD: &[&str] = &[
     "std/temporal.type Date.year",
     "std/temporal.type Date.yearsBetween()",
     "std/testing.type Test.bail()",
+    "std/testing.type Test.panics()",
 ];
 
 /// std's bodiless connected functions that this backend gives a function

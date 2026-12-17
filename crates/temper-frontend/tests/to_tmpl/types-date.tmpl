@@ -3,31 +3,40 @@ tmpl 1 model 1 library date 0.0.0
 uses std 0.0.0-alpha.0.0 {
   module temporal {
     connected class Date {
-      connected constructor constructor(year: Int32, month: Int32, day: Int32): Date throws Bubble;
+      connected constructor constructor(year: Int32, month: Int32, day: Int32): Date throws TemporalError;
       connected let year: Int32;
       connected let month: Int32;
       connected let day: Int32;
       connected get dayOfWeek(): Int32;
       connected method toString(): String;
+      connected static fromIsoString(isoString: String): Date throws TemporalError;
       connected static today(): Date;
       connected static yearsBetween(start: Date, end: Date): Int32;
-      connected static fromIsoString(isoString: String): Date throws Bubble;
     }
+    interface TemporalError extends Error {}
   }
 }
 
 uses `temper-core` 0.0.0-alpha.0.0 {
+  class List<T> extends Listed<T> {
+    connected get length(): Int32;
+    connected method get(index: Int32): T;
+  }
+  interface Listed<T~2> {}
+  interface Error {
+    connected get message(): String;
+  }
   interface Console {
     connected method log(message: String): Void;
   }
   class Int32 {
     connected method toString~2(radix?: Int32): String;
   }
-  class List<T> extends Listed<T> {
-    connected get length(): Int32;
-    connected method get(index: Int32): T;
+  connected fn listedMap<T~3, O, E extends Error>(listed: Listed<T~3>, transform: Mapper<T~3, O, E>): List<O> throws E;
+  fun interface Mapper<T~4, R, E~2 extends Error> {
+    method apply(item: T~4): R throws E~2;
   }
-  interface Listed<T~2> {}
+  connected fn listedJoin<T~5, E~3 extends Error>(listed: Listed<T~5>, separator: String, stringify: Mapper<T~5, String, E~3>): String throws E~3;
   connected fn getConsole(name?: String): Console;
 }
 
@@ -37,6 +46,12 @@ module date {
   let d: Date;
 
   let yonksAgo: Date;
+
+  fn checkDate(year~2: Int32, month~2: Int32, day~2: Int32): String {
+    return (catch(new constructor(year~2, month~2, day~2)^.toString(), e: TemporalError, ((upcast(e)): Error).message())): String;
+  }
+
+  let parsed: List<String>;
 
   let start: Date;
 
@@ -64,13 +79,20 @@ module date {
         ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(y.toString~2(omitted), ": Jan 1 weekday "), new constructor(y, 1, 1)^.dayOfWeek().toString~2(omitted)), ", Mar 1 weekday "), new constructor(y, 3, 1)^.dayOfWeek().toString~2(omitted)));
       }
     }
+    ~console.log(%String.cat(%String.cat(checkDate(2024, 2, 29), " "), checkDate(2023, 2, 29)));
+    init parsed = listedMap<String, String, Never<Error>>((upcast((list("2024-02-29", "2023-02-29", "2023-2-1")): List<String>)): Listed<String>, (fn ~fn(s: String): String {
+      return (orelse(fromIsoString(s)^.toString(), "none")): String;
+    }): Mapper<String, String, Never<Error>>);
+    ~console.log(listedJoin<String, Never<Error>>((upcast(parsed)): Listed<String>, " ", (fn ~fn~2(it: String): String {
+      return it;
+    }): Mapper<String, String, Never<Error>>));
     today();
     init start = new constructor(2010, 3, 21)^;
     init firstYears = yearsBetween(start, new constructor(2012, 3, 20)^);
     ~console.log(%String.cat("First years between: ", firstYears.toString~2(omitted)));
     init secondYears = yearsBetween(start, new constructor(2012, 3, 21)^);
     ~console.log(%String.cat("Second years between: ", secondYears.toString~2(omitted)));
-    init rdc = fromIsoString("1596-03-31")^;
+    init rdc = (orelse(fromIsoString("1596-03-31")^, (panic()): Date)): Date;
     ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat("Happy birthday, René: day=", rdc.day.toString~2(omitted)), ", month="), rdc.month.toString~2(omitted)), ", year="), rdc.year.toString~2(omitted)));
   }
 }

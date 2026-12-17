@@ -4,7 +4,9 @@ local JsonAdapter = require("std/json").JsonAdapter
 local JsonProducer = require("std/json").JsonProducer
 local JsonSyntaxTree = require("std/json").JsonSyntaxTree
 local InterchangeContext = require("std/json").InterchangeContext
+local JsonError = require("std/json").JsonError
 local JsonObject = require("std/json").JsonObject
+local JsonShapeError = require("std/json").JsonShapeError
 local JsonNumeric = require("std/json").JsonNumeric
 local OrNullJsonAdapter = require("std/json").OrNullJsonAdapter
 local stringJsonAdapter = require("std/json").stringJsonAdapter
@@ -14,6 +16,7 @@ local JsonBoolean = require("std/json").JsonBoolean
 local JsonTextProducer = require("std/json").JsonTextProducer
 local parseJson = require("std/json").parseJson
 local NullInterchangeContext = require("std/json").NullInterchangeContext
+local JsonSyntaxError = require("std/json").JsonSyntaxError
 
 local Point, Record, Circle, Rect, ShapeJsonAdapter, Hello, Bye, MessageJsonAdapter, Celsius
 
@@ -76,11 +79,27 @@ end
 ---@param ic std.json.InterchangeContext
 ---@return json-adapters.Point
 function Point.decodeFromJson(t, ic)
-  local obj = temper.cast_to(t, JsonObject)
-  local xJson = temper.cast_to(obj:propertyValueOrBubble("x"), JsonNumeric)
-  local x = xJson:asInt32()
-  local yJson = temper.cast_to(obj:propertyValueOrBubble("y"), JsonNumeric)
-  local y = yJson:asInt32()
+  local obj = temper.instance_of(t, JsonObject) and (t --[[@as std.json.JsonObject]]) or error(JsonShapeError("expected Point JSON object"))
+  local xTree = obj:propertyValueOrThrow("x")
+  local xJson = temper.instance_of(xTree, JsonNumeric) and (xTree --[[@as std.json.JsonNumeric]]) or error(JsonShapeError("expected Int for x"))
+  ---@type integer
+  local x
+  local t_1, failure = temper.catch(function()
+    x = xJson:asInt32()
+  end, temper.ParseError)
+  if not t_1 then
+    error(temper.with_cause(JsonShapeError("expected Int for x"), failure))
+  end
+  local yTree = obj:propertyValueOrThrow("y")
+  local yJson = temper.instance_of(yTree, JsonNumeric) and (yTree --[[@as std.json.JsonNumeric]]) or error(JsonShapeError("expected Int for y"))
+  ---@type integer
+  local y
+  local t_2, failure2 = temper.catch(function()
+    y = yJson:asInt32()
+  end, temper.ParseError)
+  if not t_2 then
+    error(temper.with_cause(JsonShapeError("expected Int for y"), failure2))
+  end
   return Point(x, y)
 end
 
@@ -168,17 +187,35 @@ end
 ---@param ic std.json.InterchangeContext
 ---@return json-adapters.Record
 function Record.decodeFromJson(t, ic)
-  local obj = temper.cast_to(t, JsonObject)
-  local nameJson = temper.cast_to(obj:propertyValueOrBubble("name"), JsonString)
+  local obj = temper.instance_of(t, JsonObject) and (t --[[@as std.json.JsonObject]]) or error(JsonShapeError("expected Record JSON object"))
+  local nameTree = obj:propertyValueOrThrow("name")
+  local nameJson = temper.instance_of(nameTree, JsonString) and (nameTree --[[@as std.json.JsonString]]) or error(JsonShapeError("expected String for name"))
   local name = nameJson.content
-  local activeJson = temper.cast_to(obj:propertyValueOrBubble("is-active"), JsonBoolean)
+  local activeTree = obj:propertyValueOrThrow("is-active")
+  local activeJson = temper.instance_of(activeTree, JsonBoolean) and (activeTree --[[@as std.json.JsonBoolean]]) or error(JsonShapeError("expected Boolean for is-active"))
   local active = activeJson.content
-  local scoreJson = temper.cast_to(obj:propertyValueOrBubble("score"), JsonNumeric)
-  local score = scoreJson:asFloat64()
-  local bigJson = temper.cast_to(obj:propertyValueOrBubble("big"), JsonNumeric)
-  local big = bigJson:asInt64()
-  local nickname = OrNullJsonAdapter(stringJsonAdapter()):decodeFromJson(obj:propertyValueOrBubble("nickname"), ic)
-  local points = listJsonAdapter(Point.jsonAdapter()):decodeFromJson(obj:propertyValueOrBubble("points"), ic)
+  local scoreTree = obj:propertyValueOrThrow("score")
+  local scoreJson = temper.instance_of(scoreTree, JsonNumeric) and (scoreTree --[[@as std.json.JsonNumeric]]) or error(JsonShapeError("expected Float64 for score"))
+  ---@type number
+  local score
+  local t_1, failure = temper.catch(function()
+    score = scoreJson:asFloat64()
+  end, temper.ParseError)
+  if not t_1 then
+    error(temper.with_cause(JsonShapeError("expected Float64 for score"), failure))
+  end
+  local bigTree = obj:propertyValueOrThrow("big")
+  local bigJson = temper.instance_of(bigTree, JsonNumeric) and (bigTree --[[@as std.json.JsonNumeric]]) or error(JsonShapeError("expected Int64 for big"))
+  ---@type integer
+  local big
+  local t_2, failure2 = temper.catch(function()
+    big = bigJson:asInt64()
+  end, temper.ParseError)
+  if not t_2 then
+    error(temper.with_cause(JsonShapeError("expected Int64 for big"), failure2))
+  end
+  local nickname = OrNullJsonAdapter(stringJsonAdapter()):decodeFromJson(obj:propertyValueOrThrow("nickname"), ic)
+  local points = listJsonAdapter(Point.jsonAdapter()):decodeFromJson(obj:propertyValueOrThrow("points"), ic)
   return Record(name, active, score, big, nickname, points)
 end
 
@@ -225,7 +262,7 @@ local Shape = temper.type("json-adapters.Shape")
 ---@return json-adapters.Shape
 function Shape.decodeFromJson(t, ic)
   do
-    local obj = temper.cast_to(t, JsonObject)
+    local obj = temper.instance_of(t, JsonObject) and (t --[[@as std.json.JsonObject]]) or error(JsonShapeError("expected Shape JSON object"))
     local valueForRadius = obj:propertyValueOrNull("radius")
     if not temper.is_null(valueForRadius) then
       return Circle.jsonAdapter():decodeFromJson(obj, ic)
@@ -233,7 +270,7 @@ function Shape.decodeFromJson(t, ic)
     if temper.is_null(valueForRadius) then
       return Rect.jsonAdapter():decodeFromJson(obj, ic)
     end
-    return temper.bubble()
+    error(JsonShapeError("expected one of Shape's JSON shapes"))
   end
 end
 
@@ -269,9 +306,17 @@ end
 ---@param ic std.json.InterchangeContext
 ---@return json-adapters.Circle
 function Circle.decodeFromJson(t, ic)
-  local obj = temper.cast_to(t, JsonObject)
-  local radiusJson = temper.cast_to(obj:propertyValueOrBubble("radius"), JsonNumeric)
-  local radius = radiusJson:asInt32()
+  local obj = temper.instance_of(t, JsonObject) and (t --[[@as std.json.JsonObject]]) or error(JsonShapeError("expected Circle JSON object"))
+  local radiusTree = obj:propertyValueOrThrow("radius")
+  local radiusJson = temper.instance_of(radiusTree, JsonNumeric) and (radiusTree --[[@as std.json.JsonNumeric]]) or error(JsonShapeError("expected Int for radius"))
+  ---@type integer
+  local radius
+  local t_1, failure = temper.catch(function()
+    radius = radiusJson:asInt32()
+  end, temper.ParseError)
+  if not t_1 then
+    error(temper.with_cause(JsonShapeError("expected Int for radius"), failure))
+  end
   return Circle(radius)
 end
 
@@ -339,11 +384,27 @@ end
 ---@param ic std.json.InterchangeContext
 ---@return json-adapters.Rect
 function Rect.decodeFromJson(t, ic)
-  local obj = temper.cast_to(t, JsonObject)
-  local widthJson = temper.cast_to(obj:propertyValueOrBubble("width"), JsonNumeric)
-  local width = widthJson:asInt32()
-  local heightJson = temper.cast_to(obj:propertyValueOrBubble("height"), JsonNumeric)
-  local height = heightJson:asInt32()
+  local obj = temper.instance_of(t, JsonObject) and (t --[[@as std.json.JsonObject]]) or error(JsonShapeError("expected Rect JSON object"))
+  local widthTree = obj:propertyValueOrThrow("width")
+  local widthJson = temper.instance_of(widthTree, JsonNumeric) and (widthTree --[[@as std.json.JsonNumeric]]) or error(JsonShapeError("expected Int for width"))
+  ---@type integer
+  local width
+  local t_1, failure = temper.catch(function()
+    width = widthJson:asInt32()
+  end, temper.ParseError)
+  if not t_1 then
+    error(temper.with_cause(JsonShapeError("expected Int for width"), failure))
+  end
+  local heightTree = obj:propertyValueOrThrow("height")
+  local heightJson = temper.instance_of(heightTree, JsonNumeric) and (heightTree --[[@as std.json.JsonNumeric]]) or error(JsonShapeError("expected Int for height"))
+  ---@type integer
+  local height
+  local t_2, failure2 = temper.catch(function()
+    height = heightJson:asInt32()
+  end, temper.ParseError)
+  if not t_2 then
+    error(temper.with_cause(JsonShapeError("expected Int for height"), failure2))
+  end
   return Rect(width, height)
 end
 
@@ -417,7 +478,7 @@ local Message = temper.type("json-adapters.Message")
 ---@return json-adapters.Message
 function Message.decodeFromJson(t, ic)
   do
-    local obj = temper.cast_to(t, JsonObject)
+    local obj = temper.instance_of(t, JsonObject) and (t --[[@as std.json.JsonObject]]) or error(JsonShapeError("expected Message JSON object"))
     local valueForKind = obj:propertyValueOrNull("kind")
     if not temper.is_null(valueForKind) and temper.instance_of(valueForKind --[[@as std.json.JsonSyntaxTree]], JsonString) then
       local subject = (valueForKind --[[@as std.json.JsonString]]).content
@@ -427,7 +488,7 @@ function Message.decodeFromJson(t, ic)
         return Bye.jsonAdapter():decodeFromJson(obj, ic)
       end
     end
-    return temper.bubble()
+    error(JsonShapeError("expected one of Message's JSON shapes"))
   end
 end
 
@@ -465,8 +526,9 @@ end
 ---@param ic std.json.InterchangeContext
 ---@return json-adapters.Hello
 function Hello.decodeFromJson(t, ic)
-  local obj = temper.cast_to(t, JsonObject)
-  local textJson = temper.cast_to(obj:propertyValueOrBubble("text"), JsonString)
+  local obj = temper.instance_of(t, JsonObject) and (t --[[@as std.json.JsonObject]]) or error(JsonShapeError("expected Hello JSON object"))
+  local textTree = obj:propertyValueOrThrow("text")
+  local textJson = temper.instance_of(textTree, JsonString) and (textTree --[[@as std.json.JsonString]]) or error(JsonShapeError("expected String for text"))
   local text = textJson.content
   return Hello(text)
 end
@@ -532,8 +594,9 @@ end
 ---@param ic std.json.InterchangeContext
 ---@return json-adapters.Bye
 function Bye.decodeFromJson(t, ic)
-  local obj = temper.cast_to(t, JsonObject)
-  local textJson = temper.cast_to(obj:propertyValueOrBubble("text"), JsonString)
+  local obj = temper.instance_of(t, JsonObject) and (t --[[@as std.json.JsonObject]]) or error(JsonShapeError("expected Bye JSON object"))
+  local textTree = obj:propertyValueOrThrow("text")
+  local textJson = temper.instance_of(textTree, JsonString) and (textTree --[[@as std.json.JsonString]]) or error(JsonShapeError("expected String for text"))
   local text = textJson.content
   return Bye(text)
 end
@@ -621,7 +684,15 @@ end
 ---@param ic std.json.InterchangeContext
 ---@return json-adapters.Celsius
 function Celsius.decodeFromJson(t, ic)
-  return Celsius(temper.cast_to(t, JsonNumeric):asInt32())
+  ---@type integer
+  local t_1
+  local t_2, failure = temper.catch(function()
+    t_1 = temper.cast_to(t, JsonNumeric):asInt32()
+  end, temper.ParseError)
+  if not t_2 then
+    error(temper.with_cause(JsonShapeError("expected degrees"), failure))
+  end
+  return Celsius(t_1)
 end
 
 ---@return std.json.JsonAdapter
@@ -638,9 +709,9 @@ local function encode(adapter, value)
   adapter:encodeToJson(value, p)
   ---@type string
   local t_1
-  if not temper.pcall(function()
+  if not temper.catch(function()
     t_1 = p:toJsonString()
-  end) then
+  end, JsonSyntaxError) then
     t_1 = "bad JSON"
   end
   return t_1
@@ -661,10 +732,11 @@ local function roundTrip(adapter, value)
   local text = encode(adapter, value)
   ---@type any
   local back
-  if not temper.pcall(function()
+  local t_1, failure = temper.catch(function()
     back = decode(adapter, text)
-  end) then
-    error("panic")
+  end, JsonError)
+  if not t_1 then
+    error("panic\ncaused by: " .. tostring(failure))
   end
   local again = encode(adapter, back)
   temper.log(again == text and text or text .. " became " .. again)
@@ -679,10 +751,11 @@ roundTrip(listJsonAdapter(Message.jsonAdapter()), messages)
 roundTrip(Celsius.jsonAdapter(), Celsius(21))
 ---@type json-adapters.Shape
 local shape
-if not temper.pcall(function()
+local t_1, failure = temper.catch(function()
   shape = decode(Shape.jsonAdapter(), '{"height": 6, "width": 5}')
-end) then
-  error("panic")
+end, JsonError)
+if not t_1 then
+  error("panic\ncaused by: " .. tostring(failure))
 end
 if temper.instance_of(shape, Rect) then
   temper.log("rect " .. (shape --[[@as json-adapters.Rect]]).width .. "x" .. (shape --[[@as json-adapters.Rect]]).height)
@@ -691,31 +764,34 @@ else
 end
 ---@type json-adapters.Record
 local record
-if not temper.pcall(function()
+local t_2, failure2 = temper.catch(function()
   record = decode(Record.jsonAdapter(), '{"name": "Bo", "is-active": false, "score": 2, "big": 7, "nickname": "B", "points": []}')
-end) then
-  error("panic")
+end, JsonError)
+if not t_2 then
+  error("panic\ncaused by: " .. tostring(failure2))
 end
 local string_ = record.name .. " " .. tostring(record.active) .. " "
 local subject = record.nickname
 temper.log(string_ .. (temper.is_null(subject) and "none" or (subject --[[@as string]])) .. " " .. temper.list_length(record.points))
 ---@type string
-local t_1
-if not temper.pcall(function()
+local t_3
+local t_4, e = temper.catch(function()
   decode(Point.jsonAdapter(), '{"x": 1}')
-  t_1 = "decoded"
-end) then
-  t_1 = "no y"
+  t_3 = "decoded"
+end, JsonError)
+if not t_4 then
+  t_3 = temper.error_message(e)
 end
-temper.log(t_1)
+temper.log(t_3)
 ---@type string
-local t_2
-if not temper.pcall(function()
+local t_5
+local t_6, e2 = temper.catch(function()
   decode(Message.jsonAdapter(), '{"kind": "what", "text": "?"}')
-  t_2 = "decoded"
-end) then
-  t_2 = "no such kind"
+  t_5 = "decoded"
+end, JsonError)
+if not t_6 then
+  t_5 = temper.error_message(e2)
 end
-temper.log(t_2)
+temper.log(t_5)
 
 return {}

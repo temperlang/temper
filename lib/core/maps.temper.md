@@ -35,10 +35,11 @@ Key-value collections: `Pair`, the read-only view `Mapped`, the read-only
       }
 
       /**
-       * Get the value associated with [key], or [snippet/builtin/bubble]s if no key is found.
+       * Get the value associated with [key], or throw a
+       * [snippet/type/MissingKey] if there's none.
        */
       @connected
-      public get(key: K): V throws Bubble {
+      public get(key: K): V throws MissingKey {
         let entries = toList();
         for (var i = 0; i < entries.length; i += 1) {
           let entry = entries[i];
@@ -46,16 +47,16 @@ Key-value collections: `Pair`, the read-only view `Mapped`, the read-only
             return entry.value;
           }
         }
-        bubble()
+        throw new MissingKey()
       }
 
       /**
-       * Get the value associated with [key], falling back to [fallback] when no such key exists.
+       * Get the value associated with [key], falling back to [fallback] when no
+       * such key exists. With a nullable fallback, as `null`, the result is
+       * nullable too: `m.getOr(key, null)` is a `V?`.
        */
       @connected
       public getOr(key: K, fallback: V): V {
-        // TODO: Whether `get` should panic on a missing key, rather than
-        // bubble, is open (temperlang/temper#164).
         return this[key] orelse fallback;
       }
 
@@ -149,25 +150,26 @@ hashing and calls back with `Pair`s, or as its `toMap()` gives it.
        */
       @connected
       public constructor(entries: List<Pair<K, V>>);
-
-      /**
-       * Calls the provided binary function func on each key and value for the side effect
-       *
-       * This method is more likely to change or be removed before Temper 1.0 than most
-       */
-      @connected
-      public forEach(func: EntryConsumer<K, V>): Void {
-        let entries = toList();
-        for (var i = 0; i < entries.length; i += 1) {
-          let entry = entries[i];
-          func(entry.key, entry.value);
-        }
-      }
     }
 
 ## Map extensions
 
-Map's generic methods are extensions, as Listed's are.
+Map's generic methods are extensions, as Listed's are, and fail as
+their callbacks do, if they may.
+
+`mappedForEach` (`map.forEach { … }`) calls the provided binary function [func] on each key and value for the side effect.
+
+This is more likely to change or be removed before Temper 1.0 than most.
+
+    @extension("forEach")
+    @connected
+    export let mappedForEach<K extends MapKey<K>, V, E>(mapped: Map<K, V>, func: EntryConsumer<K, V, E>): Void throws E {
+      let entries = mapped.toList();
+      for (var i = 0; i < entries.length; i += 1) {
+        let entry = entries[i];
+        try func(entry.key, entry.value);
+      }
+    }
 
 `mappedToListWith` (`map.toListWith(…)`) is similar to [snippet/type/Map/method/toListBuilderWith].
 
@@ -175,8 +177,8 @@ Calls [func] on each key and value in the [snippet/type/Map].
 
     @extension("toListWith")
     @connected
-    export let mappedToListWith<K extends MapKey<K>, V, T>(mapped: Map<K, V>, func: EntryMapper<K, V, T>): List<T> {
-      mappedToListBuilderWith(mapped, func).toList()
+    export let mappedToListWith<K extends MapKey<K>, V, T, E>(mapped: Map<K, V>, func: EntryMapper<K, V, T, E>): List<T> throws E {
+      try mappedToListBuilderWith(mapped, func).toList()
     }
 
 `mappedToListBuilderWith` (`map.toListBuilderWith(…)`) returns a [snippet/type/ListBuilder]<*T*>.
@@ -185,10 +187,10 @@ Calls [func] on each key and value in the [snippet/type/Map].
 
     @extension("toListBuilderWith")
     @connected
-    export let mappedToListBuilderWith<K extends MapKey<K>, V, T>(mapped: Map<K, V>, func: EntryMapper<K, V, T>): ListBuilder<T> {
+    export let mappedToListBuilderWith<K extends MapKey<K>, V, T, E>(mapped: Map<K, V>, func: EntryMapper<K, V, T, E>): ListBuilder<T> throws E {
       var builder = new ListBuilder<T>();
-      mapped.forEach { key, value =>
-        builder.add(func(key, value));
+      try mappedForEach(mapped) { key, value =>
+        builder.add(try func(key, value));
       }
       return builder;
     }
@@ -209,9 +211,12 @@ objects. Preserves insertion order when accessed from Temper code.
       @connected
       public clear(): Void;
 
-      /** Removes the given entry if found, and returns its value. */
+      /**
+       * Removes the given entry and returns its value. Throws a
+       * [snippet/type/MissingKey] if there's none.
+       */
       @connected
-      public remove(key: K): V throws Bubble;
+      public remove(key: K): V throws MissingKey;
 
       @connected
       public set(key: K, newValue: V): Void;

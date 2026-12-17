@@ -134,6 +134,9 @@ pub enum Expr {
     Cast(Box<Expr>, String),
     Try(Box<Expr>),
     If(Box<Expr>, Block, Block),
+    /// A `match` as a value, as [`Stmt::Match`]'s arms, each with its
+    /// value as its block's tail.
+    Match(Box<Expr>, Vec<(String, Block)>),
     /// `let pattern = e`, as an `if`'s condition.
     Let(String, Box<Expr>),
     Block(Block),
@@ -177,7 +180,7 @@ pub const LIMITS: Limits = Limits {
 /// of [`Limits::group`], each a closure of its own,
 /// `temper_core::part(|| { … });`, but statements a closure would
 /// change: a `let`, whose scope would end with it, an assignment, and
-/// what returns, bubbles, or jumps out.
+/// what returns, fails, or jumps out.
 pub fn group_runs(stmts: Vec<Stmt>, limits: &Limits) -> Vec<Stmt> {
     // Not an assignment, which may initialize a `let` declared without a
     // value, which a closure can't.
@@ -192,7 +195,7 @@ pub fn group_runs(stmts: Vec<Stmt>, limits: &Limits) -> Vec<Stmt> {
 impl Expr {
     /// Whether it's plain data, calls and operators on paths and
     /// literals, that a closure can make as well: nothing that returns or
-    /// bubbles out of the function it's in, nor any block or closure.
+    /// fails out of the function it's in, nor any block or closure.
     pub fn is_plain(&self) -> bool {
         match self {
             Expr::Path(_) | Expr::Lit(_) | Expr::Str(_) => true,
@@ -207,6 +210,7 @@ impl Expr {
             Expr::Try(_)
             | Expr::Return(_)
             | Expr::If(..)
+            | Expr::Match(..)
             | Expr::Let(..)
             | Expr::Block(_)
             | Expr::Closure(..)
@@ -266,9 +270,12 @@ impl Expr {
             Expr::Cast(..) => AS,
             Expr::Bin(op, ..) => op.prec(),
             // Never an operand or a receiver without parentheses.
-            Expr::If(..) | Expr::Let(..) | Expr::Closure(..) | Expr::Move(_) | Expr::Return(_) => {
-                JUMP
-            }
+            Expr::If(..)
+            | Expr::Match(..)
+            | Expr::Let(..)
+            | Expr::Closure(..)
+            | Expr::Move(_)
+            | Expr::Return(_) => JUMP,
         }
     }
 }
@@ -298,9 +305,13 @@ impl Block {
         }
     }
 
-    /// Just a value.
+    /// Just a value: a block's own statements and value, for a block,
+    /// as rustfmt leaves no block alone in another.
     pub fn of(value: Expr) -> Block {
-        Block::new(Vec::new(), Some(value))
+        match value {
+            Expr::Block(b) => b,
+            value => Block::new(Vec::new(), Some(value)),
+        }
     }
 
     fn is_empty(&self) -> bool {
@@ -420,6 +431,14 @@ pub enum Item {
         name: String,
         types: Vec<String>,
     },
+    /// An enum of tuple variants of one type each, after its attributes:
+    /// `pub enum SignError { BadSign(BadSign), … }`.
+    Enum {
+        attrs: Vec<String>,
+        vis: &'static str,
+        name: String,
+        variants: Vec<(String, String)>,
+    },
     /// `impl Head { … }`, its head as written: `Rect`, `ShapeTrait for Rect`.
     Impl {
         head: String,
@@ -495,15 +514,19 @@ pub fn file(items: &[Item]) -> String {
 /// so without them, deeply nested calls, as a regex's tree, take time
 /// exponential in their depth. None outside [`file`], where expressions
 /// come and go.
-type Memo = std::collections::HashMap<(usize, usize, usize), Option<String>>;
+type Memo = std::collections::HashMap<(usize, usize, usize, usize), Option<String>>;
 
 thread_local! {
     static MEMO: std::cell::RefCell<Option<Memo>> = const { std::cell::RefCell::new(None) };
 }
 
-/// `make`'s result for `e` at `a` and `b`, made once per file.
-fn memo(e: &Expr, a: usize, b: usize, make: impl FnOnce() -> Option<String>) -> Option<String> {
-    let key = (e as *const Expr as usize, a, b);
+/// `make`'s result for `e` at `a`, `b`, and `c`, made once per file.
+fn memo(
+    e: &Expr,
+    (a, b, c): (usize, usize, usize),
+    make: impl FnOnce() -> Option<String>,
+) -> Option<String> {
+    let key = (e as *const Expr as usize, a, b, c);
     let found = MEMO.with(|m| m.borrow().as_ref().map(|m| m.get(&key).cloned()));
     match found {
         // Outside `file`.
@@ -676,6 +699,25 @@ fn item_at(item: &Item, indent: usize) -> String {
                 out.push_str(&format!("{pad}    {ty},\n"));
             }
             out.push_str(&format!("{pad});\n"));
+            out
+        }
+        Item::Enum {
+            attrs,
+            vis,
+            name,
+            variants,
+        } => {
+            let mut out = attrs_text(attrs, &pad);
+            // No variants, as an error root nothing implements: `{}`.
+            if variants.is_empty() {
+                out.push_str(&format!("{pad}{}enum {name} {{}}\n", vis_text(vis)));
+                return out;
+            }
+            out.push_str(&format!("{pad}{}enum {name} {{\n", vis_text(vis)));
+            for (variant, ty) in variants {
+                out.push_str(&format!("{pad}    {variant}({ty}),\n"));
+            }
+            out.push_str(&format!("{pad}}}\n"));
             out
         }
         Item::Impl { head, items } => {
@@ -866,10 +908,18 @@ fn function(
 ) -> String {
     let sig = signature(vis, name, params, result, indent, 2);
     let pad = pad(indent);
+    // After parameters one per line, a result too wide for the brace
+    // after it, by rustfmt's budget, less the indent, puts it on a line
+    // of its own.
+    let last = sig.rsplit('\n').next().unwrap_or(&sig);
+    let open = match sig.contains('\n') && width(last) + 2 + indent > MAX {
+        true => format!("\n{pad}{{"),
+        false => " {".to_string(),
+    };
     if body.is_empty() {
-        format!("{sig} {{}}\n")
+        format!("{sig}{open}}}\n")
     } else {
-        format!("{sig} {{\n{}{pad}}}\n", block(body, indent + 4))
+        format!("{sig}{open}\n{}{pad}}}\n", block(body, indent + 4))
     }
 }
 
@@ -1027,7 +1077,13 @@ fn bin_parts(op: Bin, a: &Expr, b: &Expr) -> (bool, bool) {
 fn flat_args(args: &[Expr]) -> Option<String> {
     let parts: Option<Vec<String>> = args.iter().map(flat_arg).collect();
     let text = parts?.join(", ");
-    let overflows = matches!(args, [Expr::Method(..)]);
+    // A lone method call or closure may take the line, as rustfmt
+    // overflows the last argument, a method call's `?` too.
+    let overflows = match args {
+        [Expr::Method(..) | Expr::Closure(..)] => true,
+        [Expr::Try(x)] => matches!(**x, Expr::Method(..)),
+        _ => false,
+    };
     (overflows || width(&text) <= CALL_WIDTH).then_some(text)
 }
 
@@ -1153,7 +1209,7 @@ fn chain_too_wide(e: &Expr, text: &str) -> bool {
 /// An expression on one line, if it may be: no part must take several
 /// lines, and every call and chain is within its width.
 fn flat(e: &Expr) -> Option<String> {
-    memo(e, usize::MAX, 0, || flat_made(e))
+    memo(e, (usize::MAX, 0, 0), || flat_made(e))
 }
 
 /// [`flat`], made.
@@ -1196,7 +1252,7 @@ fn flat_made(e: &Expr) -> Option<String> {
         }
         Expr::Closure(params, body) if body.stmts.is_empty() => {
             let tail = body.tail.as_deref()?;
-            if matches!(tail, Expr::Block(_) | Expr::If(..)) {
+            if matches!(tail, Expr::Block(_) | Expr::If(..) | Expr::Match(..)) {
                 return None;
             }
             format!("|{}| {}", params.join(", "), flat(tail)?)
@@ -1226,7 +1282,7 @@ fn flat_made(e: &Expr) -> Option<String> {
             format!("{name} {{ {body} }}")
         }
         Expr::Move(c) => format!("move {}", flat(c)?),
-        Expr::If(..) | Expr::Block(_) | Expr::Closure(..) => return None,
+        Expr::If(..) | Expr::Match(..) | Expr::Block(_) | Expr::Closure(..) => return None,
     })
 }
 
@@ -1237,7 +1293,7 @@ fn flat_if(e: &Expr) -> Option<String> {
         return None;
     };
     let branch = |b: &Block| match (&b.stmts[..], b.tail.as_deref()) {
-        ([], Some(v)) if !matches!(v, Expr::If(..)) => flat(v),
+        ([], Some(v)) if !matches!(v, Expr::If(..) | Expr::Return(_)) => flat(v),
         _ => None,
     };
     let text = format!(
@@ -1269,7 +1325,7 @@ fn layout_t(e: &Expr, indent: usize, col: usize, trail: usize) -> String {
         Expr::Unary(op, x) if x.prec() >= UNARY => {
             format!("{}{}", op.text(), layout_t(x, indent, col + 1, trail))
         }
-        _ => broken(e, indent, col),
+        _ => broken(e, indent, col, trail),
     }
 }
 
@@ -1282,9 +1338,13 @@ fn try_penalty(e: &Expr) -> usize {
     }
 }
 
-/// An expression laid out on several lines where it can be.
-fn broken(e: &Expr, indent: usize, col: usize) -> String {
-    memo(e, indent, col, || Some(broken_made(e, indent, col))).unwrap_or_default()
+/// An expression laid out on several lines where it can be, with `trail`
+/// columns after it on its last line, which count on its first too where
+/// a closure overflows onto it, as rustfmt's shapes leave room for the
+/// `)`s and `;` that close it.
+fn broken(e: &Expr, indent: usize, col: usize, trail: usize) -> String {
+    let make = || Some(broken_made(e, indent, col, trail));
+    memo(e, (indent, col, trail), make).unwrap_or_default()
 }
 
 /// Whether a closure's parameters fit on its first line at a column,
@@ -1294,19 +1354,30 @@ fn params_fit(params: &[String], col: usize) -> bool {
 }
 
 /// [`broken`], made.
-fn broken_made(e: &Expr, indent: usize, col: usize) -> String {
+fn broken_made(e: &Expr, indent: usize, col: usize, trail: usize) -> String {
     match e {
         Expr::Call(f, args) => {
-            let head = layout(f, indent, col);
-            let head = paren(head, f.prec() < POSTFIX || matches!(**f, Expr::Field(..)));
-            call(&head, args, indent, col, true)
+            // Parenthesized, as `(|| …)()`, counting the parentheses and
+            // what opens the arguments, or is all of them.
+            let wrap = f.prec() < POSTFIX || matches!(**f, Expr::Field(..));
+            let after = usize::from(wrap) + if args.is_empty() { 2 } else { 1 };
+            let head = layout_t(f, indent, col + usize::from(wrap), after);
+            let head = paren(head, wrap);
+            bracketed(&head, args, (indent, col, Some(trail)), true, ('(', ')'))
         }
         Expr::Macro(name, args) if name == "vec" => {
-            bracketed("vec!", args, indent, col, true, ('[', ']'))
+            bracketed("vec!", args, (indent, col, Some(trail)), true, ('[', ']'))
         }
-        Expr::Macro(name, args) => call(&format!("{name}!"), args, indent, col, false),
+        Expr::Macro(name, args) => bracketed(
+            &format!("{name}!"),
+            args,
+            (indent, col, Some(trail)),
+            false,
+            ('(', ')'),
+        ),
         Expr::Method(..) | Expr::Field(..) | Expr::Try(_) => chain(e, indent, col, 0),
         Expr::If(c, t, f) => if_else(c, t, f, indent, col),
+        Expr::Match(s, arms) => match_arms(s, arms, indent),
         Expr::Let(pattern, x) => {
             let head = format!("let {pattern} = ");
             format!("{head}{}", layout(x, indent, col + width(&head)))
@@ -1329,7 +1400,9 @@ fn broken_made(e: &Expr, indent: usize, col: usize) -> String {
             }
             format!("{head}{}", braced(body, indent))
         }
-        Expr::Move(c) => format!("move {}", layout(c, indent, col + 5)),
+        // Broken too where it would fit flat: only an overflowing
+        // argument that mustn't be flat lays it out so.
+        Expr::Move(c) => format!("move {}", broken(c, indent, col + 5, trail)),
         Expr::Return(Some(v)) => format!("return {}", layout(v, indent, col + 7)),
         Expr::Unary(op, x) => {
             let inner = paren(layout(x, indent, col + 1), x.prec() < UNARY);
@@ -1391,43 +1464,33 @@ fn braced(b: &Block, indent: usize) -> String {
 /// overflowing, if it's a closure or the only argument and a call, else
 /// one argument per line, with a trailing comma unless it's a macro's.
 fn call(head: &str, args: &[Expr], indent: usize, col: usize, comma: bool) -> String {
-    bracketed(head, args, indent, col, comma, ('(', ')'))
+    bracketed(head, args, (indent, col, None), comma, ('(', ')'))
 }
 
-/// A call's layout, or with `[` and `]`, `vec!`'s.
+/// A call's layout, or with `[` and `]`, `vec!`'s, with `trail` columns
+/// after it, if known: a chain's link's call keeps a closure's header to
+/// the end of its line, as rustfmt lays out a chain's last link.
 fn bracketed(
     head: &str,
     args: &[Expr],
-    indent: usize,
-    col: usize,
+    (indent, col, trail): (usize, usize, Option<usize>),
     comma: bool,
     (open_ch, close_ch): (char, char),
 ) -> String {
     let open = format!("{head}{open_ch}");
     let after = end_col(col, &open);
-    // A lone argument that's a call with `?`, as `f(g(…)?)`, too long for
-    // a line of its own: rustfmt overflows the call, and keeps a comma
-    // after the `?`, `f(g(\n…\n)?,)`.
-    if let [Expr::Try(x)] = args {
-        let own_line = flat(&args[0]).is_some_and(|t| indent + 4 + width(&t) < MAX);
-        if matches!(**x, Expr::Call(..)) && !own_line {
-            let inner = broken(x, indent, after);
-            if inner.contains('\n') && after + width(first_line(&inner)) <= MAX {
-                return format!("{open}{inner}?,{close_ch}");
-            }
-        }
-    }
     if let Some((last, init)) = args.split_last() {
         let overflows = matches!(
             last,
             Expr::Closure(..) | Expr::Move(_) | Expr::Struct(..) | Expr::Block(_)
-        ) || (init.is_empty() && matches!(last, Expr::Call(..) | Expr::Macro(..)))
-            // `Some(if b {`, as rustfmt overflows a lone `if`, but not an
-            // `if let`, whose condition may break.
+        ) || (init.is_empty() && (nested_call(last) || matches!(last, Expr::Call(..))))
+            // `Some(if b {`, as rustfmt overflows a lone `if`, and an `if
+            // let` whose condition stays on the line.
             || (init.is_empty()
-                && matches!(last, Expr::If(c, ..) if !matches!(**c, Expr::Let(..))))
-            || (init.is_empty() && unary_call(last))
-            || unary_block(last);
+                && matches!(last, Expr::If(c, ..) if !matches!(**c, Expr::Let(..))
+                    || flat(c).is_some_and(|c| after + width(&c) + 5 <= MAX)))
+            || unary_block(last)
+            || (init.is_empty() && lone_method(last));
         if overflows {
             let prefix = if init.is_empty() {
                 Some(String::new())
@@ -1437,15 +1500,26 @@ fn bracketed(
             if let Some(prefix) = prefix {
                 let at = after + width(&prefix);
                 let closure = matches!(last, Expr::Closure(..) | Expr::Move(_));
+                // What closes the call, and what follows it.
+                let end = 1 + trail.unwrap_or(0);
                 // A closure whose body is one expression stays on the
                 // call's line where it fits, as rustfmt overflows it: a
                 // lone argument even past `fn_call_width`, `.f(|_|
                 // a.b().c(|| d))`, else all the arguments within it.
                 let flat_closure = flat(last).filter(|t| {
                     closure
-                        && at + width(t) < MAX
+                        && at + width(t) + end <= MAX
                         && (init.is_empty() || width(&prefix) + width(t) <= CALL_WIDTH)
                 });
+                // A lone call, as `Ok(f(…))`, gets at most rustfmt's
+                // `fn_call_width` for its line, as if it started further
+                // right and ended the line, else what the line has left.
+                let nested = init.is_empty() && nested_call(last);
+                let (start, last_end) = if nested {
+                    ((at + end).max(MAX - CALL_WIDTH), 0)
+                } else {
+                    (at, end)
+                };
                 // Nor does one whose parameters break.
                 let params_break = match last {
                     Expr::Closure(params, _) => !params_fit(params, at),
@@ -1454,15 +1528,40 @@ fn bracketed(
                     }
                     _ => false,
                 };
-                let last = flat_closure.unwrap_or_else(|| broken(last, indent, at));
-                // A closure on one line, as rustfmt lets the last argument
-                // overflow where the line fits.
-                let one_line = closure && !last.contains('\n') && at + width(&last) < MAX;
-                if at + width(first_line(&last)) <= MAX
-                    && (last.contains('\n') || one_line)
+                let laid = flat_closure.unwrap_or_else(|| broken(last, indent, start, last_end));
+                // A closure's header leaves room for what closes it, and a
+                // column to spare, as rustfmt's for one parameter's comma,
+                // or two for none; but not a chain's link's, unknown here.
+                let room = match (closure_params(last), trail) {
+                    (Some(0), Some(_)) => end + 2,
+                    (Some(_), Some(_)) => end + 1,
+                    _ => 0,
+                };
+                let fits = if laid.contains('\n') {
+                    start + width(first_line(&laid)) + room <= MAX
+                } else {
+                    // A closure on one line, as rustfmt lets the last
+                    // argument overflow where the line fits.
+                    closure && at + width(&laid) + end <= MAX
+                };
+                // A lone method call overflows, as rustfmt's, where its
+                // closure's block opens on the call's line, or one argument
+                // a line would take it more lines: `Ok(f()` and
+                // `.g(|e| …)?)` where `.g(…)` wouldn't fit on a line of its
+                // own.
+                let fits = fits
                     && !params_break
-                {
-                    return format!("{open}{prefix}{last}{close_ch}");
+                    && (!lone_method(last) || first_line(&laid).ends_with('{') || {
+                        let vertical = layout_t(last, indent + 4, indent + 4, 1);
+                        vertical.lines().count() > laid.lines().count()
+                    });
+                if fits {
+                    return format!("{open}{prefix}{laid}{close_ch}");
+                }
+                // A lone call too wide for `fn_call_width` stays on the
+                // call's line where it fits there.
+                if let Some(text) = flat(last).filter(|t| nested && at + width(t) + end <= MAX) {
+                    return format!("{open}{text}{close_ch}");
                 }
             }
         }
@@ -1515,18 +1614,39 @@ fn bracketed(
     out
 }
 
-/// Whether an expression is a call under `&` and maybe more unary
-/// operators, as `&*f(…)`, which rustfmt lets overflow as a lone
-/// argument.
-fn unary_call(e: &Expr) -> bool {
+/// How many parameters a closure (maybe `move`) has; `None` if it's no
+/// closure.
+fn closure_params(e: &Expr) -> Option<usize> {
     match e {
-        Expr::Unary(Unary::Ref, x) => {
-            let mut x = &**x;
-            while let Expr::Unary(_, inner) = x {
-                x = inner;
-            }
-            matches!(x, Expr::Call(..) | Expr::Macro(..))
+        Expr::Closure(params, _) => Some(params.len()),
+        Expr::Move(c) => closure_params(c),
+        _ => None,
+    }
+}
+
+/// Whether an expression is what rustfmt calls a nested call: a call or
+/// a macro, maybe under `?`, unary operators, and `as`, as `&*f(…)` or
+/// `f(…)?`, which overflows as a lone argument within rustfmt's
+/// `fn_call_width`; not a tuple, which overflows, but isn't one.
+fn nested_call(e: &Expr) -> bool {
+    match e {
+        Expr::Call(f, _) => !matches!(&**f, Expr::Path(p) if p.is_empty()),
+        Expr::Macro(..) => true,
+        Expr::Try(x) | Expr::Unary(_, x) | Expr::Cast(x, _) => nested_call(x),
+        _ => false,
+    }
+}
+
+/// Whether an expression is a method call, maybe under `?`, on a flat
+/// receiver and with a closure last, which rustfmt may overflow as a
+/// lone argument: `Ok(f().or_else(|e| {`, or `Ok(f()` with
+/// `.or_else(…))` on the next line.
+fn lone_method(e: &Expr) -> bool {
+    match e {
+        Expr::Method(x, _, args) => {
+            matches!(args.last(), Some(Expr::Closure(..) | Expr::Move(_))) && flat(x).is_some()
         }
+        Expr::Try(x) => lone_method(x),
         _ => false,
     }
 }
@@ -1618,6 +1738,14 @@ fn chain(e: &Expr, indent: usize, col: usize, trail: usize) -> String {
                 {
                     format!("{out}\n{}{}", pad(indent + 4), next.unwrap_or_default())
                 }
+                // A call whose line, broken, is still too wide goes on
+                // the next line, its arguments broken there, as rustfmt
+                // lays out a chain that doesn't fit.
+                _ if col + width(first_line(&broken_call)) > MAX => {
+                    let at = indent + 4;
+                    let call = call(&format!(".{name}"), args, at, at, true);
+                    format!("{out}\n{}{call}", pad(at))
+                }
                 _ => broken_call,
             };
             for l in rest {
@@ -1650,6 +1778,27 @@ fn chain(e: &Expr, indent: usize, col: usize, trail: usize) -> String {
         out.push_str(&format!("\n{}{text}", pad(at)));
     }
     out
+}
+
+/// `match scrutinee { pattern => { … } … }`, at `indent`; an arm that's
+/// only a value that fits on its line is that, as rustfmt writes it,
+/// `pattern => value,`.
+fn match_arms(scrutinee: &Expr, arms: &[(String, Block)], indent: usize) -> String {
+    let head = condition(scrutinee, indent, indent + 6);
+    let mut body = String::from("{\n");
+    for (pattern, arm) in arms {
+        let start = format!("{}{pattern} => ", pad(indent + 4));
+        let value = match (&arm.stmts[..], arm.tail.as_deref().and_then(flat)) {
+            ([], Some(value)) if width(&start) + width(&value) < MAX => Some(value),
+            _ => None,
+        };
+        match value {
+            Some(value) => body.push_str(&format!("{start}{value},\n")),
+            None => body.push_str(&format!("{start}{}\n", braced(arm, indent + 4))),
+        }
+    }
+    body.push_str(&format!("{}}}", pad(indent)));
+    format!("match {}{}", head.0, open_brace(&head, indent, body))
 }
 
 fn if_else(c: &Expr, t: &Block, f: &Block, indent: usize, col: usize) -> String {
@@ -1707,10 +1856,14 @@ fn condition(e: &Expr, indent: usize, col: usize) -> (String, bool) {
             Some(value) if indent + 4 + width(&value) <= MAX => {
                 (format!("let {pattern} =\n{}{value}", pad(indent + 4)), true)
             }
+            // As rustfmt, the `{` then stays on the last line if that
+            // only closes brackets: `if let Err(e) = (|| {\n…\n})() {`.
             _ => {
                 let head = format!("let {pattern} = ");
                 let value = layout(x, indent, col + width(&head));
-                (format!("{head}{value}"), true)
+                let closes = (value.lines().last().unwrap_or("").chars())
+                    .all(|c| matches!(c, '(' | ')' | ']' | '}' | '?' | '>') || c.is_whitespace());
+                (format!("{head}{value}"), !closes)
             }
         },
         // One operator, its left operand broken over lines and its right
@@ -1813,8 +1966,14 @@ fn block(b: &Block, indent: usize) -> String {
         out.push_str(&stmt(s, indent));
     }
     if let Some(tail) = &b.tail {
+        // A `return` that ends a block takes `;`, as rustfmt gives it.
+        let end = if matches!(**tail, Expr::Return(_)) {
+            ";"
+        } else {
+            ""
+        };
         out.push_str(&format!(
-            "{}{}\n",
+            "{}{}{end}\n",
             pad(indent),
             layout(tail, indent, indent)
         ));
@@ -1836,7 +1995,12 @@ fn rhs(e: &Expr, indent: usize, col: usize) -> String {
         let next = indent + 4;
         let breakable = !matches!(
             e,
-            Expr::Closure(..) | Expr::Move(_) | Expr::Block(_) | Expr::If(..) | Expr::Struct(..)
+            Expr::Closure(..)
+                | Expr::Move(_)
+                | Expr::Block(_)
+                | Expr::If(..)
+                | Expr::Match(..)
+                | Expr::Struct(..)
         );
         // rustfmt counts a value's last `?`s twice, as `chain_too_wide`.
         let tries = 2 * (text.len() - text.trim_end_matches('?').len());
@@ -1967,16 +2131,7 @@ fn stmt(s: &Stmt, indent: usize) -> String {
             let body = open_brace(&cond, indent, braced(body, indent));
             format!("{p}{head}{}{body}\n", cond.0)
         }
-        Stmt::Match { scrutinee, arms } => {
-            let head = condition(scrutinee, indent, indent + 6);
-            let mut body = String::from("{\n");
-            for (pattern, arm) in arms {
-                let arm = braced(arm, indent + 4);
-                body.push_str(&format!("{}{pattern} => {arm}\n", pad(indent + 4)));
-            }
-            body.push_str(&format!("{p}}}"));
-            format!("{p}match {}{}\n", head.0, open_brace(&head, indent, body))
-        }
+        Stmt::Match { scrutinee, arms } => format!("{p}{}\n", match_arms(scrutinee, arms, indent)),
         Stmt::Loop { label: l, body } => {
             format!("{p}{}loop {}\n", label(l), braced(body, indent))
         }
@@ -2051,6 +2206,45 @@ fn value_of(stmt: Stmt) -> Expr {
     }
 }
 
+/// `if let Some(v) = e { v } else { return None; }` as `e?`, as clippy's
+/// `question_mark` wants: both give `e`'s value or leave the function
+/// with `None`. Anything else as it is.
+pub fn question_mark(e: Expr) -> Expr {
+    let Expr::If(cond, then, els) = &e else {
+        return e;
+    };
+    // `let Some(y) = y`, as a pattern and a value, or as a path, as the
+    // translator writes a local's narrowing.
+    let (pattern, value) = match &**cond {
+        Expr::Let(pattern, value) => (pattern.as_str(), (**value).clone()),
+        Expr::Path(text) => {
+            let Some((pattern, value)) =
+                (text.strip_prefix("let ")).and_then(|t| t.split_once(" = "))
+            else {
+                return e;
+            };
+            if !value.chars().all(|c| c == '_' || c.is_alphanumeric()) {
+                return e;
+            }
+            (pattern, Expr::path(value))
+        }
+        _ => return e,
+    };
+    let none = Expr::path("None");
+    let bound = (pattern.strip_prefix("Some(")).and_then(|r| r.strip_suffix(')'));
+    let gives_bound = bound.is_some_and(|b| *then == Block::of(Expr::path(b)));
+    let returns_none = els.tail.is_none()
+        && match els.stmts.as_slice() {
+            [Stmt::Return(Some(v))] => *v == none,
+            [Stmt::Expr(Expr::Return(Some(v)))] => **v == none,
+            _ => false,
+        };
+    match gives_bound && returns_none {
+        true => Expr::Try(Box::new(value)),
+        false => e,
+    }
+}
+
 /// Whether statements never finish normally: they end in a `return`,
 /// a jump, or a `panic!()`, on every path.
 pub fn diverges(stmts: &[Stmt]) -> bool {
@@ -2071,7 +2265,7 @@ pub fn diverges(stmts: &[Stmt]) -> bool {
 }
 
 /// `if let Ok(v) = e { v } else { … }`: a `Result`'s value, or `els`,
-/// which jumps or bubbles; `None` if `e` doesn't fit on a line, which the
+/// which jumps or fails; `None` if `e` doesn't fit on a line, which the
 /// `let` needs.
 pub fn if_ok(e: &Expr, els: Block) -> Option<Expr> {
     flat(e)?;
@@ -2082,73 +2276,128 @@ pub fn if_ok(e: &Expr, els: Block) -> Option<Expr> {
     ))
 }
 
-/// Each `?` in `stmts`, outside their closures, as a break out of the
-/// labeled block `label` where it fails: `if let Ok(v) = e { v } else {
-/// break 'orelse; }`, for an `orelse`'s body run in place. False if an
-/// `e` doesn't fit on a line, which the `let` needs.
-pub fn retarget_tries(stmts: &mut [Stmt], label: &str) -> bool {
-    stmts.iter_mut().all(|s| retarget_stmt(s, label))
+/// What an error in a handler's body run in place does: break out of
+/// the labeled block `label` to the fallback, for a `catch` after
+/// setting its local, or, where the fallback is `panic()`, panic at
+/// once, the error its cause ([`retarget_tries`]).
+#[derive(Clone, Copy)]
+pub enum Fail<'a> {
+    Break(&'a str),
+    /// The label, the `catch`'s local, and a name for the error until
+    /// it's set, which no declaration has.
+    Catch(&'a str, &'a str, &'a str),
+    Panic,
 }
 
-fn retarget_stmt(s: &mut Stmt, label: &str) -> bool {
+/// `panic!("panic\ncaused by: …")`, `orelse panic()`'s panic, `cause`
+/// the error's message in a format string (`{e}`): Rust's panics have
+/// no cause, so the message says it, as C++'s and Lua's do.
+pub fn panic_caused_by(cause: &str) -> Expr {
+    Expr::Macro(
+        "panic".into(),
+        vec![Expr::Str(format!("panic\ncaused by: {cause}"))],
+    )
+}
+
+/// Each `?` in `stmts`, outside their closures, as an error `fail`
+/// says: a break out of the labeled block where it fails, `if let Ok(v)
+/// = e { v } else { break 'orelse; }`, for an `orelse`'s body run in
+/// place (a `catch`'s keeps the error first), or a panic,
+/// `e.unwrap_or_else(|e| panic!(…))`. False if an `e` doesn't fit on a
+/// line, which the `let` needs.
+pub fn retarget_tries(stmts: &mut [Stmt], fail: Fail) -> bool {
+    stmts.iter_mut().all(|s| retarget_stmt(s, fail))
+}
+
+fn retarget_stmt(s: &mut Stmt, fail: Fail) -> bool {
     match s {
-        Stmt::Let { value, .. } => value.as_mut().is_none_or(|v| retarget_expr(v, label)),
-        Stmt::Assign(a, b) => retarget_expr(a, label) && retarget_expr(b, label),
-        Stmt::Expr(e) => retarget_expr(e, label),
-        Stmt::Return(e) => e.as_mut().is_none_or(|e| retarget_expr(e, label)),
+        Stmt::Let { value, .. } => value.as_mut().is_none_or(|v| retarget_expr(v, fail)),
+        Stmt::Assign(a, b) => retarget_expr(a, fail) && retarget_expr(b, fail),
+        Stmt::Expr(e) => retarget_expr(e, fail),
+        Stmt::Return(e) => e.as_mut().is_none_or(|e| retarget_expr(e, fail)),
         Stmt::If { cond, then, els } => {
-            retarget_expr(cond, label)
-                && retarget_block(then, label)
-                && els.as_mut().is_none_or(|b| retarget_block(b, label))
+            retarget_expr(cond, fail)
+                && retarget_block(then, fail)
+                && els.as_mut().is_none_or(|b| retarget_block(b, fail))
         }
-        Stmt::While { cond, body, .. } => retarget_expr(cond, label) && retarget_block(body, label),
+        Stmt::While { cond, body, .. } => retarget_expr(cond, fail) && retarget_block(body, fail),
         Stmt::Match { scrutinee, arms } => {
-            retarget_expr(scrutinee, label)
-                && arms.iter_mut().all(|(_, b)| retarget_block(b, label))
+            retarget_expr(scrutinee, fail) && arms.iter_mut().all(|(_, b)| retarget_block(b, fail))
         }
         Stmt::Loop { body, .. }
         | Stmt::Labeled { body, .. }
         | Stmt::Block(body)
-        | Stmt::TestsOnly(body) => retarget_block(body, label),
-        Stmt::Static { value, .. } => retarget_expr(value, label),
+        | Stmt::TestsOnly(body) => retarget_block(body, fail),
+        Stmt::Static { value, .. } => retarget_expr(value, fail),
         Stmt::Break(_) | Stmt::Continue(_) | Stmt::Item(_) => true,
     }
 }
 
-fn retarget_block(b: &mut Block, label: &str) -> bool {
-    retarget_tries(&mut b.stmts, label) && b.tail.as_mut().is_none_or(|t| retarget_expr(t, label))
+fn retarget_block(b: &mut Block, fail: Fail) -> bool {
+    retarget_tries(&mut b.stmts, fail) && b.tail.as_mut().is_none_or(|t| retarget_expr(t, fail))
 }
 
-fn retarget_expr(e: &mut Expr, label: &str) -> bool {
+fn retarget_expr(e: &mut Expr, fail: Fail) -> bool {
     match e {
         Expr::Try(x) => {
-            if !retarget_expr(x, label) {
+            if !retarget_expr(x, fail) {
                 return false;
             }
-            let els = Block::new(vec![Stmt::Break(Some(label.to_string()))], None);
-            let Some(made) = if_ok(x, els) else {
-                return false;
+            let made = match fail {
+                Fail::Break(label) => {
+                    let els = Block::new(vec![Stmt::Break(Some(label.to_string()))], None);
+                    let Some(made) = if_ok(x, els) else {
+                        return false;
+                    };
+                    made
+                }
+                // `Into::into`, as `?` converts it, which clippy's
+                // `useless_conversion` leaves be where it's the same type.
+                Fail::Catch(label, local, bound) => {
+                    let caught = Stmt::Assign(
+                        Expr::path(local),
+                        Expr::path("Into::into").call(vec![Expr::path(bound)]),
+                    );
+                    let leave = Stmt::Break(Some(label.to_string()));
+                    Expr::Match(
+                        x.clone(),
+                        vec![
+                            ("Ok(v)".into(), Block::of(Expr::path("v"))),
+                            (
+                                format!("Err({bound})"),
+                                Block::new(vec![caught, leave], None),
+                            ),
+                        ],
+                    )
+                }
+                Fail::Panic => {
+                    let panic = Expr::Closure(vec!["e".into()], Block::of(panic_caused_by("{e}")));
+                    (**x).clone().method("unwrap_or_else", vec![panic])
+                }
             };
             *e = made;
             true
         }
         Expr::Call(f, args) => {
-            retarget_expr(f, label) && args.iter_mut().all(|a| retarget_expr(a, label))
+            retarget_expr(f, fail) && args.iter_mut().all(|a| retarget_expr(a, fail))
         }
         Expr::Method(r, _, args) => {
-            retarget_expr(r, label) && args.iter_mut().all(|a| retarget_expr(a, label))
+            retarget_expr(r, fail) && args.iter_mut().all(|a| retarget_expr(a, fail))
         }
-        Expr::Macro(_, args) => args.iter_mut().all(|a| retarget_expr(a, label)),
-        Expr::Bin(_, a, b) => retarget_expr(a, label) && retarget_expr(b, label),
-        Expr::Unary(_, x) | Expr::Cast(x, _) | Expr::Field(x, _) => retarget_expr(x, label),
+        Expr::Macro(_, args) => args.iter_mut().all(|a| retarget_expr(a, fail)),
+        Expr::Bin(_, a, b) => retarget_expr(a, fail) && retarget_expr(b, fail),
+        Expr::Unary(_, x) | Expr::Cast(x, _) | Expr::Field(x, _) => retarget_expr(x, fail),
         Expr::If(c, t, f) => {
-            retarget_expr(c, label) && retarget_block(t, label) && retarget_block(f, label)
+            retarget_expr(c, fail) && retarget_block(t, fail) && retarget_block(f, fail)
         }
-        Expr::Block(b) => retarget_block(b, label),
-        Expr::Let(_, x) => retarget_expr(x, label),
-        Expr::Return(x) => x.as_mut().is_none_or(|x| retarget_expr(x, label)),
+        Expr::Match(x, arms) => {
+            retarget_expr(x, fail) && arms.iter_mut().all(|(_, b)| retarget_block(b, fail))
+        }
+        Expr::Block(b) => retarget_block(b, fail),
+        Expr::Let(_, x) => retarget_expr(x, fail),
+        Expr::Return(x) => x.as_mut().is_none_or(|x| retarget_expr(x, fail)),
         Expr::Struct(_, fields) => {
-            (fields.iter_mut()).all(|(_, v)| v.as_mut().is_none_or(|v| retarget_expr(v, label)))
+            (fields.iter_mut()).all(|(_, v)| v.as_mut().is_none_or(|v| retarget_expr(v, fail)))
         }
         // A closure's `?`s are its own.
         Expr::Closure(..) | Expr::Move(_) => true,
@@ -2197,6 +2446,7 @@ fn expr_leaves(e: &Expr) -> bool {
         Expr::Bin(_, a, b) => expr_leaves(a) || expr_leaves(b),
         Expr::Unary(_, x) | Expr::Cast(x, _) | Expr::Field(x, _) => expr_leaves(x),
         Expr::If(c, t, f) => expr_leaves(c) || block_leaves(t) || block_leaves(f),
+        Expr::Match(x, arms) => expr_leaves(x) || arms.iter().any(|(_, b)| block_leaves(b)),
         Expr::Block(b) => block_leaves(b),
         Expr::Let(_, x) => expr_leaves(x),
         Expr::Struct(_, fields) => {
@@ -2210,7 +2460,98 @@ fn expr_leaves(e: &Expr) -> bool {
 
 #[cfg(test)]
 mod tests {
-    use super::{Block, Expr, FnType, Item, item_at, layout, quote};
+    use super::*;
+
+    fn p(s: &str) -> Expr {
+        Expr::path(s)
+    }
+
+    fn lit(s: &str) -> Expr {
+        Expr::Lit(s.into())
+    }
+
+    fn move_closure(param: &str, body: Expr) -> Expr {
+        let closure = Expr::Closure(vec![param.into()], Block::of(body));
+        Expr::Move(Box::new(closure))
+    }
+
+    fn arc(e: Expr) -> Expr {
+        p("Arc::new").call(vec![e])
+    }
+
+    /// A call whose callee is a chain, its lone argument a call of a
+    /// closure: that call within `fn_call_width`, and the closure's
+    /// header with room for what closes it, so after the `=`.
+    #[test]
+    fn called_chain_with_closure_call() {
+        let callee = (p("stepper").call(vec![Expr::Str("z".into())])).method(
+            "unwrap_or_else",
+            vec![Expr::Closure(vec!["_".into()], Block::of(arc(p("once"))))],
+        );
+        let body = Expr::Block(Block::of(p("x").method("wrapping_add", vec![lit("1")])));
+        let value = callee.call(vec![arc(move_closure("x: i32", body))]);
+        let s = Stmt::Let {
+            name: "called".into(),
+            mutable: false,
+            ty: None,
+            value: Some(value),
+        };
+        assert_eq!(
+            stmt(&s, 12),
+            "            let called =
+                stepper(\"z\").unwrap_or_else(|_| Arc::new(once))(Arc::new(move |x: i32| {
+                    x.wrapping_add(1)
+                }));
+"
+        );
+    }
+
+    /// `Ok` of a call of a closure that fits the line but not
+    /// `fn_call_width`: the closure's body in a block.
+    #[test]
+    fn ok_of_closure_call() {
+        let ty = "f: Arc<dyn Fn(i32) -> i32 + Send + Sync>";
+        let tail = arc(move_closure(ty, p("f").call(vec![lit("10")]))).ok();
+        assert_eq!(
+            block(&Block::of(tail), 4),
+            "    Ok(Arc::new(move |f: Arc<dyn Fn(i32) -> i32 + Send + Sync>| {
+        f(10)
+    }))
+"
+        );
+    }
+
+    /// A lone call with `?` too wide for `fn_call_width` overflows, with
+    /// no comma after its `?`.
+    #[test]
+    fn lone_try_call() {
+        let get = p("temper_core::MappedTrait::get").call(vec![
+            Expr::unary(Unary::Ref, p("r#match").method("groups", vec![])),
+            arc(Expr::Str("intro".into()).method("to_string", vec![])),
+        ]);
+        let s = Stmt::Expr(p("check_group").call(vec![get.try_()]));
+        assert_eq!(
+            stmt(&s, 12),
+            "            check_group(temper_core::MappedTrait::get(
+                &r#match.groups(),
+                Arc::new(\"intro\".to_string()),
+            )?);
+"
+        );
+        // A method call's `?` stays on the line where it fits.
+        let cause = p("temper_core::with_cause").call(vec![
+            p("Second::new").call(vec![]),
+            p("e").method("clone", vec![]),
+        ]);
+        let mapped = (p("first").call(vec![lit("2")])).method(
+            "map_err",
+            vec![Expr::Closure(vec!["e".into()], Block::of(cause))],
+        );
+        assert_eq!(
+            block(&Block::of(mapped.try_().ok()), 4),
+            "    Ok(first(2).map_err(|e| temper_core::with_cause(Second::new(), e.clone()))?)\n"
+        );
+    }
 
     /// A tuple's field after a call takes a line of its own in a chain
     /// that's broken, and counts toward `chain_width` as rustfmt's other

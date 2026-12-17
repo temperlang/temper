@@ -22,7 +22,7 @@ pub(crate) fn init() -> temper_core::Result<()> {
             );
             let b = Box::new();
             println!("{} {}", b.count(), b.0.twice);
-            let q = temper_core::cast::<Person>(n.clone()).ok_or_else(temper_core::Error::new)?;
+            let q = temper_core::cast::<Person>(n.clone()).unwrap();
             println!("{}", q.0.title);
             DUO__NONE
                 .set(Arc::new("nobody".to_string()))
@@ -337,6 +337,38 @@ impl Duo<Named> {
 
 temper_core::impl_any_value_trait!(Duo<T>, [] where T: NamedTrait);
 
+#[derive(Clone, Debug)]
+#[non_exhaustive]
+pub enum TallyError {
+    Indivisible(Indivisible),
+}
+
+temper_core::impl_failure_enum!(TallyError, Indivisible(Indivisible));
+
+struct IndivisibleStruct {
+    cause: temper_core::Cause,
+}
+
+#[derive(Clone)]
+pub struct Indivisible(Arc<IndivisibleStruct>);
+
+impl Indivisible {
+    #[allow(clippy::new_without_default)]
+    pub fn new() -> Indivisible {
+        Indivisible(Arc::new(IndivisibleStruct {
+            cause: temper_core::Cause::new(),
+        }))
+    }
+
+    pub fn message(&self) -> Arc<String> {
+        Arc::new("indivisible".to_string())
+    }
+}
+
+temper_core::impl_failure!(Indivisible, message, cause);
+
+temper_core::impl_any_value_trait!(Indivisible, [TallyError]);
+
 pub(crate) fn twice(n: i32) -> i32 {
     n.wrapping_mul(2)
 }
@@ -377,9 +409,12 @@ impl Tally {
         };
     }
 
-    pub fn split(&self, n: i32) -> temper_core::Result<()> {
+    pub fn split(&self, n: i32) -> Result<(), TallyError> {
+        if n == 0 {
+            return Err(Indivisible::new().into());
+        }
         let mut count = self.0.count.write().unwrap();
-        *count = temper_core::int_div(*count, n)?;
+        *count = (*count).wrapping_div(n);
         Ok(())
     }
 

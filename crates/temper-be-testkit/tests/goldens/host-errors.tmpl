@@ -1,0 +1,334 @@
+tmpl 1 model 1 library `host-errors` 0.0.0
+
+uses `temper-core` 0.0.0-alpha.0.0 {
+  interface Error {
+    connected get message(): String;
+  }
+  class ListBuilder<T> extends Listed<T> {
+    connected constructor constructor(): ListBuilder<T>;
+    connected method add(newValue: T, at?: Int32): Void;
+    connected method set(index: Int32, newValue: T): Void;
+    connected get length(): Int32;
+    connected method removeLast(): T;
+  }
+  interface Listed<T~2> {
+    connected method get(index: Int32): T~2;
+  }
+  class List<T~3> extends Listed<T~3> {
+    connected method get~2(index: Int32): T~3;
+    connected get length~2(): Int32;
+  }
+  fun interface Supplier<T~4, E extends Error> {
+    method apply(): T~4 throws E;
+  }
+  interface Generator<YIELD> {
+    connected method next(): GeneratorResult<YIELD> throws BrokenGenerator;
+  }
+  connected fn listedReduce<T~5, E~2 extends Error>(listed: Listed<T~5>, accumulate: Accumulator<T~5, T~5, E~2>): T~5 throws E~2;
+  fun interface Accumulator<A, T~6, E~3 extends Error> {
+    method apply~2(accumulated: A, item: T~6): A throws E~3;
+  }
+  class String {
+    connected method get~3(index: StringIndex): Int32;
+    connected get end(): StringIndex;
+    connected method toInt32(radix?: Int32): Int32 throws ParseError;
+  }
+  class StringIndex extends StringIndexOption {}
+  interface StringIndexOption {}
+  connected fn listedMap<T~7, O, E~4 extends Error>(listed: Listed<T~7>, transform: Mapper<T~7, O, E~4>): List<O> throws E~4;
+  fun interface Mapper<T~8, R, E~5 extends Error> {
+    method apply~3(item: T~8): R throws E~5;
+  }
+  interface CoreError extends Error {}
+  class ParseError extends CoreError {}
+  interface Console {
+    connected method log(message: String): Void;
+  }
+  class ValueResult<YIELD~2> extends GeneratorResult<YIELD~2> {
+    connected constructor constructor~2(value: YIELD~2): ValueResult<YIELD~2>;
+  }
+  interface GeneratorResult<YIELD~3> {}
+  connected fn doneResult<YIELD~4>(): DoneResult<YIELD~4>;
+  class DoneResult<YIELD~5> extends GeneratorResult<YIELD~5> {}
+  connected fn empty(): Empty;
+  class Empty {}
+  connected fn safeAdaptGeneratorFn<YIELD~6>(step: fn (SafeGenerator<YIELD~6>): GeneratorResult<YIELD~6>): SafeGenerator<YIELD~6>;
+  interface SafeGenerator<YIELD~7> extends Generator<YIELD~7> {}
+  connected fn awakeUpon<T~9>(promise: Promise<T~9>, generator: SafeGenerator<Empty>): Void;
+  class Promise<R~2> {}
+  connected fn getPromiseResultSync<T~10>(promise: Promise<T~10>): T~10 throws BrokenPromise;
+  class BrokenPromise extends CoreError {}
+  connected fn adaptGeneratorFn<YIELD~8>(step: fn (Generator<YIELD~8>): GeneratorResult<YIELD~8> throws BrokenGenerator): Generator<YIELD~8>;
+  class BrokenGenerator extends CoreError {
+    connected constructor constructor~3(): BrokenGenerator;
+  }
+  connected fn getConsole(name?: String): Console;
+}
+
+uses std 0.0.0-alpha.0.0 {
+  module collections {
+    connected class Queue<T~11> {
+      connected method removeFirst(): T~11;
+      connected constructor constructor~4(): Queue<T~11>;
+    }
+  }
+  module regex {
+    class Regex {
+      method replace<E~6 extends Error>(text: String, replacer: Replacer<E~6>): String throws E~6;
+    }
+    fun interface Replacer<E~7 extends Error> {
+      method apply~4(match: Match): String throws E~7;
+    }
+    class Match {}
+    interface RegexNode {
+      method compiled(): Regex;
+    }
+    class CodePoints extends CodePart {
+      let value: String;
+      constructor constructor~5(value: String): CodePoints;
+    }
+    interface CodePart extends RegexNode {}
+  }
+  module testing {
+    class Test {
+      connected method assert(success: Boolean, message: Supplier<String, Never<Error>>): Void;
+    }
+  }
+}
+
+module `host-errors` {
+  let ~console: Console;
+
+  interface Problem extends Error {}
+
+  class Oops extends Problem {
+    constructor constructor~6(): Oops {}
+    get message~2(): String {
+      return "oops";
+    }
+  }
+
+  fn at(i: Int32): Int32 throws Oops {
+    if (%Int32.eq(i, 99)) {
+      (throw(new constructor~6())^): Void;
+    }
+    return i;
+  }
+
+  fn built(): ListBuilder<Int32> {
+    let lb: ListBuilder<Int32> = new constructor<Int32>();
+    lb.add(1, omitted);
+    return lb;
+  }
+
+  fn read(ls: Listed<Int32>, i~2: Int32): Int32 throws Oops {
+    return ls.get(at(i~2)^);
+  }
+
+  fn write(lb~2: ListBuilder<Int32>, i~3: Int32): Int32 throws Oops {
+    lb~2.set(at(i~3)^, 3);
+    return lb~2.length();
+  }
+
+  fn insert(lb~3: ListBuilder<Int32>, i~4: Int32): Int32 throws Oops {
+    lb~3.add(2, at(i~4)^);
+    return lb~3.length();
+  }
+
+  fn removeLast~2(lb~4: ListBuilder<Int32>, i~5: Int32): Int32 throws Oops {
+    at(i~5)^;
+    return lb~4.removeLast();
+  }
+
+  fn removeFirst~2(d: Queue<Int32>, i~6: Int32): Int32 throws Oops {
+    at(i~6)^;
+    return d.removeFirst();
+  }
+
+  fn sum(ls~2: List<Int32>, i~7: Int32): Int32 throws Oops {
+    at(i~7)^;
+    return listedReduce<Int32, Never<Error>>((upcast(ls~2)): Listed<Int32>, (fn ~fn(a: Int32, b: Int32): Int32 {
+      return %Int32.add(a, b);
+    }): Accumulator<Int32, Int32, Never<Error>>);
+  }
+
+  fn codeAt(s: String, i~8: Int32): Int32 throws Oops {
+    at(i~8)^;
+    return s.get~3(s.end());
+  }
+
+  fn replaced(i~9: Int32): String throws Oops {
+    at(i~9)^;
+    return ((upcast(new constructor~5("b"))): RegexNode).compiled().replace<Never<Error>>("abc", (fn ~fn~2(match: Match): String [i~9] {
+      return ((list("x")): List<String>).get~2(i~9);
+    }): Replacer<Never<Error>>);
+  }
+
+  fn divided(n: Int32): Int32 throws Oops {
+    at(n)^;
+    return %Int32.div(10, n);
+  }
+
+  fn remainder(n~2: Int32): Int32 throws Oops {
+    at(n~2)^;
+    return %Int32.mod(10, n~2);
+  }
+
+  interface Shape {}
+
+  class Square extends Shape {
+    let side: Int32;
+    constructor constructor~7(side~2: Int32): Square {
+      this.side = side~2;
+    }
+  }
+
+  class Circle extends Shape {
+    constructor constructor~8(): Circle {}
+  }
+
+  fn generated(make: Supplier<Generator<Int32>, Never<Error>>): Generator<Int32> {
+    return make();
+  }
+
+  init {
+    init ~console = getConsole(omitted);
+  }
+
+  test "list read" ~test(test: Test): Void {
+    let r: Int32 = (orelse(read((upcast((list(1, 2)): List<Int32>)): Listed<Int32>, 5)^, %Int32.neg(1))): Int32;
+    test.assert(%Boolean.not(%Int32.eq(r, %Int32.neg(1))), (fn ~fn~3(): String {
+      return "caught";
+    }): Supplier<String, Never<Error>>);
+  }
+
+  test "list read at the end" ~test~2(test~2: Test): Void {
+    let ls~3: List<Int32> = (list(1, 2)): List<Int32>;
+    let r~2: Int32 = (orelse(read((upcast(ls~3)): Listed<Int32>, ls~3.length~2())^, %Int32.neg(1))): Int32;
+    test~2.assert(%Boolean.not(%Int32.eq(r~2, %Int32.neg(1))), (fn ~fn~4(): String {
+      return "caught";
+    }): Supplier<String, Never<Error>>);
+  }
+
+  test "negative index" ~test~3(test~3: Test): Void {
+    let r~3: Int32 = (orelse(read((upcast(built())): Listed<Int32>, %Int32.neg(1))^, %Int32.neg(1))): Int32;
+    test~3.assert(%Boolean.not(%Int32.eq(r~3, %Int32.neg(1))), (fn ~fn~5(): String {
+      return "caught";
+    }): Supplier<String, Never<Error>>);
+  }
+
+  test "set" ~test~4(test~4: Test): Void {
+    let r~4: Int32 = (orelse(write(built(), 5)^, %Int32.neg(1))): Int32;
+    test~4.assert(%Boolean.not(%Int32.eq(r~4, %Int32.neg(1))), (fn ~fn~6(): String {
+      return "caught";
+    }): Supplier<String, Never<Error>>);
+  }
+
+  test "set at the end" ~test~5(test~5: Test): Void {
+    let lb~5: ListBuilder<Int32> = built();
+    let r~5: Int32 = (orelse(write(lb~5, lb~5.length())^, %Int32.neg(1))): Int32;
+    test~5.assert(%Boolean.not(%Int32.eq(r~5, %Int32.neg(1))), (fn ~fn~7(): String {
+      return "caught";
+    }): Supplier<String, Never<Error>>);
+  }
+
+  test "insert" ~test~6(test~6: Test): Void {
+    let r~6: Int32 = (orelse(insert(built(), 5)^, %Int32.neg(1))): Int32;
+    test~6.assert(%Boolean.not(%Int32.eq(r~6, %Int32.neg(1))), (fn ~fn~8(): String {
+      return "caught";
+    }): Supplier<String, Never<Error>>);
+  }
+
+  test "insert past the end" ~test~7(test~7: Test): Void {
+    let lb~6: ListBuilder<Int32> = built();
+    let r~7: Int32 = (orelse(insert(lb~6, %Int32.add(lb~6.length(), 1))^, %Int32.neg(1))): Int32;
+    test~7.assert(%Boolean.not(%Int32.eq(r~7, %Int32.neg(1))), (fn ~fn~9(): String {
+      return "caught";
+    }): Supplier<String, Never<Error>>);
+  }
+
+  test "insert at the end appends" ~test~8(test~8: Test): Void {
+    let lb~7: ListBuilder<Int32> = built();
+    let n~3: Int32 = (orelse(insert(lb~7, lb~7.length())^, %Int32.neg(1))): Int32;
+    test~8.assert(%Int32.eq(n~3, 2) && %Int32.eq(lb~7.get(1), 2), (fn ~fn~10(): String {
+      return "didn't append";
+    }): Supplier<String, Never<Error>>);
+  }
+
+  test "remove last" ~test~9(test~9: Test): Void {
+    let r~8: Int32 = (orelse(removeLast~2(new constructor<Int32>(), 0)^, %Int32.neg(1))): Int32;
+    test~9.assert(%Boolean.not(%Int32.eq(r~8, %Int32.neg(1))), (fn ~fn~11(): String {
+      return "caught";
+    }): Supplier<String, Never<Error>>);
+  }
+
+  test "remove first" ~test~10(test~10: Test): Void {
+    let r~9: Int32 = (orelse(removeFirst~2(new constructor~4<Int32>(), 0)^, %Int32.neg(1))): Int32;
+    test~10.assert(%Boolean.not(%Int32.eq(r~9, %Int32.neg(1))), (fn ~fn~12(): String {
+      return "caught";
+    }): Supplier<String, Never<Error>>);
+  }
+
+  test "reduce" ~test~11(test~11: Test): Void {
+    let r~10: Int32 = (orelse(sum((list()): List<Int32>, 0)^, %Int32.neg(1))): Int32;
+    test~11.assert(%Boolean.not(%Int32.eq(r~10, %Int32.neg(1))), (fn ~fn~13(): String {
+      return "caught";
+    }): Supplier<String, Never<Error>>);
+  }
+
+  test "string read" ~test~12(test~12: Test): Void {
+    let r~11: Int32 = (orelse(codeAt("ab", 0)^, %Int32.neg(1))): Int32;
+    test~12.assert(%Boolean.not(%Int32.eq(r~11, %Int32.neg(1))), (fn ~fn~14(): String {
+      return "caught";
+    }): Supplier<String, Never<Error>>);
+  }
+
+  test "replace callback" ~test~13(test~13: Test): Void {
+    let r~12: String = (orelse(replaced(3)^, "")): String;
+    test~13.assert(%Boolean.not(%String.eq(r~12, "")), (fn ~fn~15(): String {
+      return "caught";
+    }): Supplier<String, Never<Error>>);
+  }
+
+  test "division by zero" ~test~14(test~14: Test): Void {
+    let r~13: Int32 = (orelse(divided(0)^, %Int32.neg(1))): Int32;
+    test~14.assert(%Boolean.not(%Int32.eq(r~13, %Int32.neg(1))), (fn ~fn~16(): String {
+      return "caught";
+    }): Supplier<String, Never<Error>>);
+  }
+
+  test "division by zero in a generic call" ~test~15(test~15: Test): Void {
+    let d~2: List<Int32> = (orelse(listedMap<String, Int32, Join<Problem, CoreError>>((upcast((list("0")): List<String>)): Listed<String>, (fn ~fn~17(t: String): Int32 throws Join<Problem, CoreError> {
+      return divided(t.toInt32(omitted)^)^;
+    }): Mapper<String, Int32, Join<Problem, CoreError>>)^, (list(%Int32.neg(1))): List<Int32>)): List<Int32>;
+    test~15.assert(%Boolean.not(%Int32.eq(d~2.get~2(0), %Int32.neg(1))), (fn ~fn~18(): String {
+      return "caught";
+    }): Supplier<String, Never<Error>>);
+  }
+
+  test "remainder by zero" ~test~16(test~16: Test): Void {
+    let r~14: Int32 = (catch(remainder(0)^, e: Oops, (value { ~console.log(%String.cat("caught ", ((upcast(e)): Error).message())); %Int32.neg(1) }): Int32)): Int32;
+    test~16.assert(%Boolean.not(%Int32.eq(r~14, %Int32.neg(1))), (fn ~fn~19(): String {
+      return "caught";
+    }): Supplier<String, Never<Error>>);
+  }
+
+  test "failed cast" ~test~17(test~17: Test): Void {
+    let shapes: List<Shape> = (list((upcast(new constructor~7(2))): Shape, (upcast(new constructor~8())): Shape)): List<Shape>;
+    let total: Int32 = (catch((value { let side~3: Int32 = ((as(shapes.get~2(1))): Square).side; %Int32.add("2".toInt32(omitted)^, at(side~3)^) }): Int32, e~2: Join<Problem, CoreError>, (value { ~console.log(%String.cat("caught ", ((upcast(e~2)): Error).message())); %Int32.neg(1) }): Int32)): Int32;
+    test~17.assert(%Boolean.not(%Int32.eq(total, %Int32.neg(1))), (fn ~fn~20(): String {
+      return "caught";
+    }): Supplier<String, Never<Error>>);
+  }
+
+  test "generator step" ~test~18(test~18: Test): Void {
+    let outOfBounds: Generator<Int32> = generated((fn generator ~fn~21(): Generator<Int32> {
+      (catch((value { { let ls~4: List<Int32> = (list(1)): List<Int32>; (orelse((value { yield ls~4.get~2(0); yield ls~4.get~2(5); (throw(new constructor~6())^): Void }): Void, (value { yield %Int32.neg(1); void }): Void)): Void; (throw(new constructor~6())^): Void; } void }): Void, ~caught: Oops, (throw(new constructor~3(), ~caught)^): Void)): Void;
+    }): Supplier<Generator<Int32>, Never<Error>>);
+    (orelse(outOfBounds.next()^, void)): Void;
+    let r~15: GeneratorResult<Int32>? = (catch((asNullable(outOfBounds.next()^)): GeneratorResult<Int32>?, e~3: BrokenGenerator, (value { ~console.log(%String.cat("caught ", ((upcast(e~3)): Error).message())); (null): GeneratorResult<Int32>? }): GeneratorResult<Int32>?)): GeneratorResult<Int32>?;
+    test~18.assert(%Boolean.not(isNull(r~15)), (fn ~fn~22(): String {
+      return "caught";
+    }): Supplier<String, Never<Error>>);
+  }
+}

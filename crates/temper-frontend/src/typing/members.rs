@@ -9,7 +9,9 @@
 //! for `T`, as do those it inherits from a type it extends with `T`, as
 //! `Sup<T>` (notes/typing.md, "Users' supertypes").
 
-use super::core_members::{CoreMember, CoreMemberKind, CoreType, core_class, declared_class};
+use super::core_members::{
+    CoreMember, CoreMemberKind, CoreType, core_class, core_omits_error, declared_class,
+};
 use super::signatures::OperatorMethod;
 use crate::builtins::{Builtin, Function, TYPES};
 use crate::core::{
@@ -20,7 +22,7 @@ use crate::library::{Level, Message};
 use crate::scope::{ScopeKind, SymbolId, SymbolKind};
 use crate::settle::{Fact, Settle};
 use crate::types::{
-    ANY_VALUE, ClassInfo, Param, TypeData, TypeId, Types, UNKNOWN, builtin_supertype,
+    ANY_VALUE, ClassInfo, ERROR, Param, TypeData, TypeId, Types, UNKNOWN, builtin_supertype,
 };
 use temper_syntax::names::NameId;
 use temper_syntax::tree::{NodeId, NodeKind};
@@ -352,7 +354,11 @@ impl Settle {
         }
         let class = core_class(TYPES[i as usize]);
         if given > 0 {
-            return Ok(Some(match given == class.type_params {
+            // All of them, or all but an error parameter, as
+            // `Comparator<Int>(f)`, which can't fail (RFC 164).
+            let fits = given == class.type_params
+                || (given + 1 == class.type_params && core_omits_error(TYPES[i as usize]));
+            return Ok(Some(match fits {
                 true => self.eval_type(made),
                 false => UNKNOWN,
             }));
@@ -389,13 +395,24 @@ impl Settle {
         };
         let TypeData::Fn {
             params: given_params,
-            ret: given_ret,
-            ..
+            result: given_ret,
         } = types.get(f).clone()
         else {
             return Ok(Some(UNKNOWN));
         };
         let mut bound = vec![UNKNOWN; class.type_params];
+        // A result that throws an error parameter, as `Mapper`'s `R throws
+        // E`, binds its parts: `E` by what the function may fail with,
+        // else `Never<Error>`, as it can't.
+        let (ret, error) = match ret {
+            CoreType::Throws(pass, fail) => match **fail {
+                CoreType::Param(j) => (&**pass, Some(j as usize)),
+                _ => (&**pass, None),
+            },
+            _ => (ret, None),
+        };
+        let given_fail = types.fail(given_ret);
+        let given_ret = types.pass(given_ret);
         let parts = (params
             .iter()
             .map(|(p, _)| p)
@@ -407,6 +424,12 @@ impl Settle {
                     bound[*j as usize] = given;
                 }
             }
+        }
+        if let Some(j) = error {
+            bound[j] = match given_fail {
+                Some(fail) => fail,
+                None => types.no_error(),
+            };
         }
         if types.is_known(f) {
             for b in bound.iter_mut().filter(|b| **b == UNKNOWN) {
@@ -548,12 +571,6 @@ impl Settle {
             .flatten()
     }
 
-    /// Whether a node is `T.key` for a builtin type `T`, a static member.
-    pub(super) fn names_builtin_static(&self, node: NodeId) -> bool {
-        self.dot_parts(node)
-            .is_some_and(|(object, _)| self.builtin_type_named(object).is_some())
-    }
-
     /// The type of `object.key` for a member of a builtin type, as core
     /// declares it ([`super::core_members`]): an instance's, or a static
     /// one's if `object` names the type, as `String.fromCodePoint`. A
@@ -603,14 +620,67 @@ impl Settle {
         callee: bool,
         forced: bool,
     ) -> Result<Option<TypeId>, Fact> {
-        let Some(found) = self.core_member_found(object, name, callee, forced)? else {
+        let Some(mut found) = self.core_member_found(object, name, callee, forced)? else {
             return Ok(None);
         };
+        if callee {
+            self.join_fallback(object, &mut found, forced)?;
+        }
         let types = &mut self.typing.types;
         Ok(Some(match &found.member.kind {
             CoreMemberKind::Value(t) => core_type(types, t, &found.args, &[]),
             kind => core_signature(types, kind, &found.args, &[]),
         }))
+    }
+
+    /// For a call of a builtin method whose result is one of the
+    /// receiver's type parameters, `T`, and which takes a `T` too, a
+    /// fallback, as `getOr(key, fallback)`: the call's `T` is the join of
+    /// the receiver's and the argument's, as an `if` with those branches
+    /// is, where that's nullable, so `m.getOr(k, null)` is a `V?` and
+    /// `m.getOr(k, v)` a `V`. Other types the argument must fit as before.
+    fn join_fallback(
+        &mut self,
+        object: NodeId,
+        found: &mut CoreFound,
+        forced: bool,
+    ) -> Result<(), Fact> {
+        let CoreMemberKind::Method {
+            params,
+            ret: CoreType::Param(t),
+            ..
+        } = &found.member.kind
+        else {
+            return Ok(());
+        };
+        let Some(at) = params.iter().position(|(p, _)| p == &CoreType::Param(*t)) else {
+            return Ok(());
+        };
+        let t = *t as usize;
+        let callee = self.typing.parent(object);
+        let call = callee.and_then(|c| self.typing.parent(c));
+        let (Some(callee), Some(call)) = (callee, call) else {
+            return Ok(());
+        };
+        let children = self.lib.tree.children(call);
+        let Some(&arg) = (children.first() == Some(&callee))
+            .then(|| children.get(1 + at))
+            .flatten()
+        else {
+            return Ok(());
+        };
+        let Some(&bound) = found.args.get(t) else {
+            return Ok(());
+        };
+        let given = self.expr_type(arg, forced)?;
+        let types = &mut self.typing.types;
+        if matches!(types.get(given), TypeData::Nullable(_)) {
+            found.args[t] = types.nullable(bound);
+        }
+        // tmpl's `getOr` has a type parameter of its own for its result,
+        // the join, as backends whose `V` isn't nullable need it.
+        self.typing.type_args.insert(call, vec![found.args[t]]);
+        Ok(())
     }
 
     /// The member of a builtin type `object.name` names, as
@@ -629,10 +699,18 @@ impl Settle {
             None => {
                 let t = self.expr_type(object, forced)?;
                 let types = &self.typing.types;
-                // A type parameter's value has its bound's members.
+                // A type parameter's value has its bound's members, as
+                // `e.message` for `e: E` where `E extends Error`.
                 let judged = types.upper(t);
-                match types.get(types.base(judged)) {
-                    &TypeData::Builtin(i) => (i, types.args(judged).to_vec(), Some(t)),
+                match (types.get(types.base(judged)), types.get(ERROR)) {
+                    (&TypeData::Builtin(i), _) => (i, types.args(judged).to_vec(), Some(t)),
+                    // What an error type doesn't declare is the root's,
+                    // `message` and `cause`.
+                    (&TypeData::Class(symbol), &TypeData::Builtin(i))
+                        if types.is_error_class(symbol) =>
+                    {
+                        (i, Vec::new(), Some(ERROR))
+                    }
                     _ => return Ok(None),
                 }
             }
@@ -704,24 +782,26 @@ impl Settle {
             return Ok(None);
         }
         let key = (found.type_name, found.index);
-        let formals = match self.typing.core_formals.get(&key) {
-            Some(formals) => formals.clone(),
+        let (formals, fresh) = match self.typing.core_formals.get(&key) {
+            Some(formals) => (formals.clone(), false),
             None => {
                 let formals: Vec<SymbolId> = (type_params.iter())
-                    .map(|p| {
-                        let name = self.lib.names.intern(p);
-                        let symbol = self.scopes.unnamed_type_param(name);
-                        self.typing.types.set_bound(symbol, ANY_VALUE);
-                        symbol
-                    })
+                    .map(|p| self.scopes.unnamed_type_param(self.lib.names.intern(p)))
                     .collect();
                 self.typing.core_formals.insert(key, formals.clone());
-                formals
+                (formals, true)
             }
         };
         let types = &mut self.typing.types;
         let own: Vec<TypeId> = formals.iter().map(|&f| types.param(f)).collect();
         let sig = core_signature(types, &found.member.kind, &found.args, &own);
+        // Bound by `AnyValue`, or `Error` for an error parameter, one the
+        // method fails with, as `E` in `map`'s `fn (T): O throws E`
+        // ([`Settle::unwritten_bound`]).
+        for (k, &formal) in formals.iter().enumerate().filter(|_| fresh) {
+            let fails = types.fails_with(sig, &formals[k..=k]);
+            types.set_bound(formal, if fails { ERROR } else { ANY_VALUE });
+        }
         let base = (TYPES.iter().position(|&t| t == found.type_name))
             .map_or(UNKNOWN, |i| types.builtin(i as u8));
         let declarer = match found.args.is_empty() {
@@ -785,16 +865,13 @@ impl Settle {
         let types = &mut self.typing.types;
         let own: Vec<TypeId> = formals.iter().map(|&f| types.param(f)).collect();
         let sig = core_signature(types, &constructor.kind, &own, &[]);
-        let TypeData::Fn { params, throws, .. } = types.get(sig).clone() else {
+        let TypeData::Fn { params, result } = types.get(sig).clone() else {
             return None;
         };
         let base = types.builtin(i);
-        let ret = types.intern(TypeData::Applied { base, args: own });
-        let sig = types.intern(TypeData::Fn {
-            params,
-            ret,
-            throws,
-        });
+        let made = types.intern(TypeData::Applied { base, args: own });
+        let result = types.with_pass(result, made);
+        let sig = types.intern(TypeData::Fn { params, result });
         let method = GenericMethod {
             formals,
             sig,
@@ -1041,14 +1118,12 @@ impl Settle {
         let among: Vec<String> = (tied.iter().zip(&sigs))
             .map(|(&(owner, _), &sig)| {
                 let mut params = vec![self.member_text(owner).to_string()];
-                let TypeData::Fn {
-                    params: ps, ret, ..
-                } = self.typing.types.get(sig)
-                else {
+                let TypeData::Fn { params: ps, result } = self.typing.types.get(sig) else {
                     unreachable!("checked by fits");
                 };
                 params.extend(ps.iter().map(|p| self.show_listed(p.ty)));
-                format!("({}) -> {}", params.join(", "), self.show(*ret))
+                let ret = self.typing.types.pass(*result);
+                format!("({}) -> {}", params.join(", "), self.show(ret))
             })
             .collect();
         let message = Message::NoCalleeMatches(inputs.join(", "), among.join(", "));
@@ -1260,7 +1335,8 @@ impl Settle {
 
     /// Whether a string template can show a value of type `t`, not null:
     /// one of a builtin type or class with a `toString()` method, its own
-    /// or inherited; a type parameter's by its bound. True where typing
+    /// or inherited, that takes no arguments
+    /// ([`Settle::is_shown_to_string`]); a type parameter's by its bound. True where typing
     /// doesn't know, so only a known lack is reported.
     pub(crate) fn has_to_string(&mut self, t: TypeId) -> bool {
         let mut t = t;
@@ -1303,9 +1379,7 @@ impl Settle {
                 let Some(name) = self.lib.names.find("toString") else {
                     return false;
                 };
-                let tree = &self.lib.tree;
-                (self.members_named(class, name, false).iter())
-                    .any(|&m| tree.data(m) & ROLE_MASK == ROLE_METHOD)
+                (self.members_named(class, name, false).iter()).any(|&m| self.is_shown_to_string(m))
             }
             TypeData::Fn { .. } => false,
             _ => true,
@@ -1360,7 +1434,7 @@ impl Settle {
     /// types them, and its own type parameters as written.
     pub(super) fn method_signature(&mut self, f: NodeId) -> TypeId {
         let t = self.fn_signature(f);
-        let TypeData::Fn { ret, throws, .. } = *self.typing.types.get(t) else {
+        let TypeData::Fn { result, .. } = *self.typing.types.get(t) else {
             return t;
         };
         let params = core::fn_parts(&self.lib.tree, f).0;
@@ -1373,11 +1447,7 @@ impl Settle {
                 },
             })
             .collect();
-        self.typing.types.intern(TypeData::Fn {
-            params,
-            ret,
-            throws,
-        })
+        self.typing.types.intern(TypeData::Fn { params, result })
     }
 }
 
@@ -1440,13 +1510,7 @@ fn core_signature(
     args: &[TypeId],
     own: &[TypeId],
 ) -> TypeId {
-    let CoreMemberKind::Method {
-        params,
-        ret,
-        throws,
-        ..
-    } = kind
-    else {
+    let CoreMemberKind::Method { params, ret, .. } = kind else {
         return UNKNOWN;
     };
     let params = (params.iter())
@@ -1459,12 +1523,8 @@ fn core_signature(
             }
         })
         .collect();
-    let ret = core_type(types, ret, args, own);
-    types.intern(TypeData::Fn {
-        params,
-        ret,
-        throws: *throws,
-    })
+    let result = core_type(types, ret, args, own);
+    types.intern(TypeData::Fn { params, result })
 }
 
 /// A type in a builtin type's member's signature, with `args` put in for
@@ -1485,6 +1545,11 @@ fn core_type(types: &mut Types, t: &CoreType, args: &[TypeId], own: &[TypeId]) -
             let inner = core_type(types, inner, args, own);
             types.nullable(inner)
         }
+        CoreType::Throws(pass, fail) => {
+            let pass = core_type(types, pass, args, own);
+            let fail = core_type(types, fail, args, own);
+            types.result(pass, fail)
+        }
         CoreType::Fn(params, ret) => {
             let params = (params.iter())
                 .map(|p| Param {
@@ -1492,12 +1557,8 @@ fn core_type(types: &mut Types, t: &CoreType, args: &[TypeId], own: &[TypeId]) -
                     optional: false,
                 })
                 .collect();
-            let ret = core_type(types, ret, args, own);
-            types.intern(TypeData::Fn {
-                params,
-                ret,
-                throws: false,
-            })
+            let result = core_type(types, ret, args, own);
+            types.intern(TypeData::Fn { params, result })
         }
     }
 }

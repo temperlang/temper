@@ -10,10 +10,10 @@ public final class CoreGlobal {
     }
 
     public static int share(int n, int d) {
-        try {
-            return Core.divIntInt(n, d);
-        } catch (RuntimeException ignored) {
+        if (d == 0) {
             return 0;
+        } else {
+            return Core.div(n, d);
         }
     }
 }

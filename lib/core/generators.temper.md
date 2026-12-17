@@ -17,8 +17,8 @@ for values that may not be known yet, as `async` and `await` use them.
 [snippet/type/Generator/method/next] method.
 
 Block lambdas that extend [snippet/type/GeneratorFn] specify factories
-for *Generator*s, or if they don't [snippet/type/Bubble], for
-[snippet/type/Generator]s.
+for *Generator*s whose bodies may throw what they declare, or if they
+declare nothing, for [snippet/type/SafeGenerator]s.
 
 Terminology note:
 Coroutines may be represented as *Generator*s where
@@ -41,11 +41,12 @@ narrowly with a kind of parallelism.
        * If the computation pauses, returns the value associated with the
        * decision to pause.
        * For a [snippet/type/GeneratorFn], this is the value passed to
-       * [snippet/builtin/yield].  If a *GeneratorFn* bubbles, the call to
-       * next propagates it.
+       * [snippet/builtin/yield].  If a *GeneratorFn* throws, the call to
+       * next throws a [snippet/type/BrokenGenerator] whose cause is what it
+       * threw, and the generator is done.
        */
       @connected
-      public next(): GeneratorResult<YIELD> throws Bubble;
+      public next(): GeneratorResult<YIELD> throws BrokenGenerator;
       /**
        * True if subsequent calls to [snippet/type/Generator/method/next]
        * would do no work and return a [snippet/type/DoneResult].
@@ -72,8 +73,9 @@ narrowly with a kind of parallelism.
 
 ## SafeGenerator
 
-*SafeGenerator* is a variant of [snippet/type/Generator] that does not bubble
-when computing the next result.
+*SafeGenerator* is a variant of [snippet/type/Generator] that can't fail
+when computing the next result. Its *next* still throws, as
+*Generator*'s does; its *nextSafe* doesn't.
 
     @connected
     export interface SafeGenerator<YIELD extends AnyValue> extends Generator<YIELD> {
@@ -91,7 +93,7 @@ when computing the next result.
        * [snippet/builtin/yield].
        */
       @connected
-      public next(): GeneratorResult<YIELD> throws Bubble {
+      public next(): GeneratorResult<YIELD> throws BrokenGenerator {
         nextSafe()
       }
 
@@ -134,9 +136,11 @@ the only way to make one.
 ## GeneratorFnWrapper
 
 *GeneratorStep* is what a *GeneratorFnWrapper* calls for each result:
-its generator's body, run to its next pause, which may bubble.
+its generator's body, run to its next pause. A generator literal wraps
+what its body throws in a [snippet/type/BrokenGenerator] itself, so its
+step throws only that.
 
-    @fun interface GeneratorStep<YIELD extends AnyValue>(): GeneratorResult<YIELD> throws Bubble;
+    @fun interface GeneratorStep<YIELD extends AnyValue>(): GeneratorResult<YIELD> throws BrokenGenerator;
 
 *GeneratorFnWrapper* wraps a [snippet/type/GeneratorFn] as a [snippet/type/Generator].
 
@@ -149,12 +153,12 @@ its generator's body, run to its next pause, which may bubble.
         this.generatorFn = generatorFn;
       }
 
-      public next(): GeneratorResult<YIELD> throws Bubble {
+      public next(): GeneratorResult<YIELD> throws BrokenGenerator {
         if (this._done) {
           return doneResult<YIELD>();
         }
         this._done = true; // GeneratorFns are not re-entrant.
-        let result: GeneratorResult<YIELD> = generatorFn();
+        let result: GeneratorResult<YIELD> = try generatorFn();
         when (result) {
           is ValueResult<YIELD> -> do { this._done = false }
           is DoneResult<YIELD> -> void
@@ -165,7 +169,7 @@ its generator's body, run to its next pause, which may bubble.
       public get done(): Boolean { this._done }
 
       public close(): Void {
-        // TODO: Stop a paused generatorFn, as by bubbling at its pause point.
+        // TODO: Stop a paused generatorFn at its pause point.
         // For now, closing does nothing.
       }
     }
@@ -199,7 +203,7 @@ its generator's body, run to its next pause, which may bubble.
       public get done(): Boolean { this._done }
 
       public close(): Void {
-        // TODO: Stop a paused generatorFn, as by bubbling at its pause point.
+        // TODO: Stop a paused generatorFn at its pause point.
         // For now, closing does nothing.
       }
     }
@@ -210,7 +214,8 @@ its generator's body, run to its next pause, which may bubble.
 
 This class provides no methods that introspect over whether that
 value is available or what it is.
-Use [builtin/await] to get at the value asynchronously.
+Use [builtin/await] to get at the value asynchronously, which throws a
+[snippet/type/BrokenPromise] if the promise is broken.
 
     @connected
     export class Promise<R extends AnyValue> {
@@ -239,6 +244,7 @@ builder.
       @connected
       public complete(completion: R): Void;
 
+      /** Breaks the promise, so [builtin/await] of it throws a [snippet/type/BrokenPromise]. */
       @connected
       public breakPromise(): Void;
     }

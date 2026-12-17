@@ -10,6 +10,7 @@
 //! (`"n=" + (a + b)`). It doesn't break long lines.
 
 use std::fmt::Write;
+use temper_tmpl::line_directives::{LineAt, Presumed, Printed};
 
 /// A binary operator.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -264,9 +265,6 @@ pub enum Stmt {
         params: Vec<(String, String)>,
         body: Vec<Stmt>,
     },
-    /// A call that always throws, `Core.Bubble();`, after which nothing
-    /// runs.
-    Bubble(Expr),
     /// A block of its own, which scopes its locals.
     Block(Vec<Stmt>),
     /// `ty name = value;`, or `ty name;`.
@@ -295,6 +293,13 @@ pub enum Stmt {
         cond: Expr,
         labels: Labels,
     },
+    /// `switch (scrutinee) { case 0: … break; … default: … }`: each case's
+    /// labels, none for the default, and its body, in braces where it
+    /// declares locals, and ending with `break;` where it completes.
+    Switch {
+        scrutinee: Expr,
+        cases: Vec<(Vec<Expr>, Vec<Stmt>)>,
+    },
     Break,
     Continue,
     /// `goto label;`: a `break` or `continue` of a loop that isn't the
@@ -307,26 +312,34 @@ pub enum Stmt {
         body: Vec<Stmt>,
     },
     /// `try { … } finally { … }`.
+    /// `try { … } catch (Exception e) { keep = e; throw; } finally { … }`,
+    /// the catch only where there's a `keep`, and `e` its own name.
     Try {
         body: Vec<Stmt>,
+        keep: Option<(String, String)>,
         finally: Vec<Stmt>,
     },
-    /// `throw e;`.
-    Throw(Expr),
+    /// `throw e;`, or `throw;`, which rethrows a `catch` clause's
+    /// exception as it is.
+    Throw(Option<Expr>),
     /// Lines of code as written, each indented in place: a helper's body.
     Raw(String),
-    /// `try { … } catch { … }`: Temper's `orelse`, where a bubble is an
-    /// exception.
+    /// `try { … } catch (NotFound) { … }`: Temper's `orelse` or `catch`,
+    /// catching only what its body may fail with, a declared error's
+    /// class (`class`, as the translator names it), `catch (NotFound
+    /// name)` where `var` names it, and `catch (Exception name) when
+    /// (filter)` for any error, core's `Error`.
     TryCatch {
         body: Vec<Stmt>,
+        class: Expr,
+        var: Option<String>,
+        filter: Option<Expr>,
         catch: Vec<Stmt>,
     },
-    /// `yield return value;`, in an iterator: a generator's.
-    YieldReturn(Expr),
-    /// `yield break;`: a generator's `return`.
-    YieldBreak,
-    /// `label: ;`, which a `goto` jumps to.
-    Label(String),
+    /// Where the statements after it come from, for `temper run` and
+    /// `temper test` only: a `#line` directive, where the position
+    /// changes ([`temper_tmpl::line_directives`]).
+    Line(LineAt),
 }
 
 /// A loop's labels, for `goto`s from inner loops: one at the end of its
@@ -356,6 +369,10 @@ pub enum Access {
     Public,
     Internal,
     Protected,
+    /// `private protected`: its class's and those below it in its
+    /// assembly, as a declared error's abstract class's constructor,
+    /// so only its library's error types extend it.
+    PrivateProtected,
     Private,
 }
 
@@ -365,6 +382,7 @@ impl Access {
             Access::Public => "public ",
             Access::Internal => "internal ",
             Access::Protected => "protected ",
+            Access::PrivateProtected => "private protected ",
             Access::Private => "private ",
         }
     }
@@ -373,6 +391,8 @@ impl Access {
 /// A static method.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Method {
+    /// Its XML doc comment's lines, after `/// `, if any.
+    pub doc: Vec<String>,
     pub public: bool,
     pub result: String,
     pub name: String,
@@ -382,8 +402,6 @@ pub struct Method {
     /// of its own after the parameters.
     pub constraints: Vec<String>,
     pub body: Vec<Stmt>,
-    /// Its XML doc comment's lines, without `/// `.
-    pub doc: Vec<String>,
 }
 
 /// One `.cs` file: its `using`s, its namespace, and one static class.
@@ -593,9 +611,18 @@ fn indent(out: &mut String, depth: usize) {
     }
 }
 
+/// `#line default`, where `#line` directives have pointed elsewhere,
+/// before generated support code (a member without a source position,
+/// a helper's body), so errors there point at the generated file.
+fn restore(out: &mut Printed) {
+    if let Presumed::At(_) | Presumed::Unknown = out.presumed() {
+        out.push_str("#line default\n");
+    }
+}
+
 /// A block, its braces on their own lines, starting where `out` is (at
 /// the end of a line, or indented).
-fn block(out: &mut String, body: &[Stmt], depth: usize) {
+fn block(out: &mut Printed, body: &[Stmt], depth: usize) {
     indent(out, depth);
     out.push_str("{\n");
     for s in body {
@@ -614,7 +641,7 @@ fn label(out: &mut String, label: &Option<String>, depth: usize) {
 }
 
 /// A loop's body, with its label for `continue` at the end.
-fn loop_body(out: &mut String, body: &[Stmt], labels: &Labels, depth: usize) {
+fn loop_body(out: &mut Printed, body: &[Stmt], labels: &Labels, depth: usize) {
     indent(out, depth);
     out.push_str("{\n");
     for s in body {
@@ -625,14 +652,19 @@ fn loop_body(out: &mut String, body: &[Stmt], labels: &Labels, depth: usize) {
     out.push_str("}\n");
 }
 
-fn stmt(out: &mut String, s: &Stmt, depth: usize) {
+fn stmt(out: &mut Printed, s: &Stmt, depth: usize) {
     if let Stmt::Block(body) = s {
         block(out, body, depth);
         return;
     }
+    match s {
+        Stmt::Line(at) => return out.directive(at),
+        Stmt::Raw(_) => restore(out),
+        _ => {}
+    }
     indent(out, depth);
     match s {
-        Stmt::Expr(e) | Stmt::Bubble(e) => {
+        Stmt::Expr(e) => {
             let _ = writeln!(out, "{};", expr(e, TOP));
         }
         Stmt::Block(_) => {}
@@ -697,6 +729,37 @@ fn stmt(out: &mut String, s: &Stmt, depth: usize) {
             let _ = writeln!(out, " while ({});", expr(cond, TOP));
             label(out, &labels.end, depth);
         }
+        Stmt::Switch { scrutinee, cases } => {
+            let _ = writeln!(out, "switch ({})", expr(scrutinee, TOP));
+            indent(out, depth);
+            out.push_str("{\n");
+            for (labels, body) in cases {
+                for l in labels {
+                    indent(out, depth + 1);
+                    let _ = writeln!(out, "case {}:", expr(l, TOP));
+                }
+                if labels.is_empty() {
+                    indent(out, depth + 1);
+                    out.push_str("default:\n");
+                }
+                let mut body = body.clone();
+                if body.iter().all(crate::translate::completes) {
+                    body.push(Stmt::Break);
+                }
+                // A switch's sections share its scope.
+                let declares = (body.iter())
+                    .any(|s| matches!(s, Stmt::Local { .. } | Stmt::LocalFunction { .. }));
+                if declares {
+                    block(out, &body, depth + 2);
+                } else {
+                    for s in &body {
+                        stmt(out, s, depth + 2);
+                    }
+                }
+            }
+            indent(out, depth);
+            out.push_str("}\n");
+        }
         Stmt::Break => out.push_str("break;\n"),
         Stmt::Continue => out.push_str("continue;\n"),
         Stmt::Goto(l) => {
@@ -710,9 +773,25 @@ fn stmt(out: &mut String, s: &Stmt, depth: usize) {
             let _ = writeln!(out, "lock ({})", expr(lock, TOP));
             block(out, body, depth);
         }
-        Stmt::Try { body, finally } => {
+        Stmt::Try {
+            body,
+            keep,
+            finally,
+        } => {
             out.push_str("try\n");
             block(out, body, depth);
+            if let Some((keep, e)) = keep {
+                indent(out, depth);
+                let _ = writeln!(out, "catch (global::System.Exception {e})");
+                indent(out, depth);
+                out.push_str("{\n");
+                indent(out, depth + 1);
+                let _ = writeln!(out, "{keep} = {e};");
+                indent(out, depth + 1);
+                out.push_str("throw;\n");
+                indent(out, depth);
+                out.push_str("}\n");
+            }
             indent(out, depth);
             out.push_str("finally\n");
             block(out, finally, depth);
@@ -732,23 +811,32 @@ fn stmt(out: &mut String, s: &Stmt, depth: usize) {
                 out.push('\n');
             }
         }
-        Stmt::Throw(e) => {
+        Stmt::Throw(Some(e)) => {
             let _ = writeln!(out, "throw {};", expr(e, TOP));
         }
-        Stmt::TryCatch { body, catch } => {
+        Stmt::Throw(None) => out.push_str("throw;\n"),
+        Stmt::TryCatch {
+            body,
+            class,
+            var,
+            filter,
+            catch,
+        } => {
             out.push_str("try\n");
             block(out, body, depth);
             indent(out, depth);
-            out.push_str("catch\n");
+            let _ = match var {
+                Some(var) => write!(out, "catch ({} {var})", expr(class, TOP)),
+                None => write!(out, "catch ({})", expr(class, TOP)),
+            };
+            if let Some(filter) = filter {
+                let _ = write!(out, " when ({})", expr(filter, TOP));
+            }
+            out.push('\n');
             block(out, catch, depth);
         }
-        Stmt::YieldReturn(e) => {
-            let _ = writeln!(out, "yield return {};", expr(e, TOP));
-        }
-        Stmt::YieldBreak => out.push_str("yield break;\n"),
-        Stmt::Label(l) => {
-            let _ = writeln!(out, "{l}: ;");
-        }
+        // Written above, without the indent.
+        Stmt::Line(_) => {}
     }
 }
 
@@ -773,11 +861,12 @@ pub fn test_class(c: &TestClass) -> String {
             out.push('\n');
         }
         first = false;
+        restore(&mut out);
         let _ = writeln!(out, "    [TestMethod]\n    public void {name}()");
         block(&mut out, body, 1);
     }
     out.push_str("}\n");
-    out
+    out.text
 }
 
 /// A class or an interface of the program's, in a file of its own, as
@@ -789,6 +878,9 @@ pub struct TypeDecl {
     pub namespace: String,
     pub access: Access,
     pub interface: bool,
+    /// A class's own modifiers, after its access: `abstract ` or
+    /// `sealed ` for a declared error's (RFC 164), else none.
+    pub modifiers: &'static str,
     pub name: String,
     /// Its type parameters, `<T>`, or empty.
     pub generics: String,
@@ -816,15 +908,23 @@ pub enum Member {
         ty: String,
         name: String,
     },
+    /// A constructor: `public`, but a declared error's internal one
+    /// that takes its cause and its abstract class's, with `init`, a call
+    /// of another constructor, as `this(key, null)` or `base(cause)`,
+    /// where it has one.
     Constructor {
+        access: Access,
         name: String,
         params: Vec<(String, String)>,
+        init: Option<Expr>,
         body: Vec<Stmt>,
     },
     /// A method, static or not; without a body, an interface's abstract
     /// one. `modifiers` come after the access: `static `, `override `,
     /// `new `.
     Method {
+        /// Its XML doc comment's lines, after `/// `, if any.
+        doc: Vec<String>,
         access: Option<Access>,
         modifiers: &'static str,
         result: String,
@@ -855,7 +955,7 @@ pub struct Accessor {
 }
 
 /// An XML doc comment's lines, each `/// `, indented as a member.
-fn doc_lines(out: &mut String, lines: &[String]) {
+fn doc_lines(out: &mut Printed, lines: &[String]) {
     for line in lines {
         let _ = writeln!(out, "    /// {line}");
     }
@@ -883,10 +983,17 @@ pub fn type_decl(t: &TypeDecl) -> String {
             let _ = write!(out, "\n    {c}");
         }
         out.push_str(";\n");
-        return out;
+        return out.text;
     }
     let kind = if t.interface { "interface" } else { "class" };
-    let _ = write!(out, "{}{kind} {}{}", t.access.text(), t.name, t.generics);
+    let _ = write!(
+        out,
+        "{}{}{kind} {}{}",
+        t.access.text(),
+        t.modifiers,
+        t.name,
+        t.generics
+    );
     if !t.bases.is_empty() {
         let _ = write!(out, " : {}", t.bases.join(", "));
     }
@@ -903,6 +1010,7 @@ pub fn type_decl(t: &TypeDecl) -> String {
             out.push('\n');
         }
         prev_field = field;
+        restore(&mut out);
         prev_doc = matches!(m, Member::Doc(_));
         if let Member::Doc(lines) = m {
             doc_lines(&mut out, lines);
@@ -918,11 +1026,22 @@ pub fn type_decl(t: &TypeDecl) -> String {
                 }
                 let _ = writeln!(out, "{ty} {name};");
             }
-            Member::Constructor { name, params, body } => {
-                let _ = writeln!(out, "public {name}({})", params_text(params));
+            Member::Constructor {
+                access,
+                name,
+                params,
+                init,
+                body,
+            } => {
+                let _ = write!(out, "{}{name}({})", access.text(), params_text(params));
+                if let Some(init) = init {
+                    let _ = write!(out, "\n        : {}", expr(init, TOP));
+                }
+                out.push('\n');
                 block(&mut out, body, 1);
             }
             Member::Method {
+                doc,
                 access,
                 modifiers,
                 result,
@@ -931,6 +1050,9 @@ pub fn type_decl(t: &TypeDecl) -> String {
                 constraints,
                 body,
             } => {
+                for line in doc {
+                    let _ = write!(out, "/// {line}\n    ");
+                }
                 if let Some(a) = access {
                     out.push_str(a.text());
                 }
@@ -999,11 +1121,11 @@ pub fn type_decl(t: &TypeDecl) -> String {
         }
     }
     out.push_str("}\n");
-    out
+    out.text
 }
 
 /// A file's `using`s and namespace.
-fn header(c: &Class) -> String {
+fn header(c: &Class) -> Printed {
     let mut out = usings(&c.usings);
     let _ = writeln!(out, "namespace {};\n", c.namespace);
     out
@@ -1012,10 +1134,10 @@ fn header(c: &Class) -> String {
 /// A file's `using`s, its namespaces' and then its aliases' (`IntOp =
 /// System.Func<int, int>`), as .NET's style orders them, and a blank
 /// line after them.
-fn usings(usings: &[String]) -> String {
+fn usings(usings: &[String]) -> Printed {
     let (aliases, namespaces): (Vec<&String>, Vec<&String>) =
         usings.iter().partition(|u| u.contains(" = "));
-    let mut out = String::new();
+    let mut out = Printed::default();
     for using in namespaces.into_iter().chain(aliases) {
         let _ = writeln!(out, "using {using};");
     }
@@ -1031,14 +1153,14 @@ pub fn class(c: &Class) -> String {
     let _ = writeln!(out, "public static class {}\n{{", c.name);
     statics(&mut out, c);
     out.push_str("}\n");
-    out
+    out.text
 }
 
 /// A class's statics, as members, each kind after a blank line but the
 /// first; whether there were none.
-fn statics(out: &mut String, c: &Class) -> bool {
+fn statics(out: &mut Printed, c: &Class) -> bool {
     let mut first = true;
-    let mut gap = |out: &mut String| {
+    let mut gap = |out: &mut Printed| {
         if !first {
             out.push('\n');
         }
@@ -1065,6 +1187,7 @@ fn statics(out: &mut String, c: &Class) -> bool {
     }
     for m in &c.methods {
         gap(out);
+        restore(out);
         doc_lines(out, &m.doc);
         out.push_str("    ");
         out.push_str(if m.public { "public " } else { "internal " });
@@ -1077,6 +1200,7 @@ fn statics(out: &mut String, c: &Class) -> bool {
     }
     if !c.init.is_empty() {
         gap(out);
+        restore(out);
         let _ = writeln!(out, "    static {}()", c.name);
         block(out, &c.init, 1);
     }

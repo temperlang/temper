@@ -9,7 +9,7 @@
 //! they're used. The reader checks what text alone decides: syntax, ids
 //! defined once, names matching their declarations, written types
 //! matching the local rules, and `^` marking exactly the calls that may
-//! bubble. Everything else is the validator's.
+//! fail. Everything else is the validator's.
 
 use super::{FORMAT_VERSION, MODEL_VERSION, writing_order};
 use crate::Program;
@@ -656,6 +656,16 @@ impl Reader {
                     }
                     return Ok(self.b.never(of));
                 }
+                if text == "Join" && *self.peek_at(1) == Tok::Punct("<") {
+                    self.next();
+                    let roots = self.type_args()?;
+                    let mut sorted = self.b.program().types.join_order(&roots);
+                    sorted.dedup();
+                    if roots.len() < 2 || sorted != roots {
+                        return self.error("Join takes two or more types, sorted, each once");
+                    }
+                    return Ok(self.b.join(&roots));
+                }
             }
             Tok::Decl { .. } => {
                 let decl = self.reference()?;
@@ -680,7 +690,7 @@ impl Reader {
         self.error("expected a type")
     }
 
-    /// `fn (A, _?: B): R`, maybe `throws Bubble`: a function type.
+    /// `fn (A, _?: B): R`, maybe `throws E`: a function type.
     fn function_type(&mut self) -> Read<TypeId> {
         self.next();
         self.expect("(")?;
@@ -697,10 +707,8 @@ impl Reader {
             params.push(self.ty()?);
             optional.push(opt);
         }
-        let (result, bubbles) = self.result()?;
-        Ok(self
-            .b
-            .function_type_with(&params, &optional, result, bubbles))
+        let result = self.result()?;
+        Ok(self.b.function_type_with(&params, &optional, result))
     }
 
     /// `<A, B>`, if there: a call's or type's type arguments.
@@ -1034,26 +1042,25 @@ impl Reader {
             self.expect(":")?;
             types.push(self.ty()?);
         }
-        let (result, bubbles) = self.result()?;
+        let result = self.result()?;
         self.expect(";")?;
-        let sig = self
-            .b
-            .function_type_with(&types, &optional, result, bubbles);
+        let sig = self.b.function_type_with(&types, &optional, result);
         self.b.program_mut().decls.get_mut(decl).ty = sig;
         let names: Vec<&str> = names.iter().map(String::as_str).collect();
         self.b.set_param_names(decl, &names);
         Ok(())
     }
 
-    /// `: Result`, and `throws Bubble` if it may bubble.
-    fn result(&mut self) -> Read<(TypeId, bool)> {
+    /// `: Result`, as `: Int32 throws E` if it may fail: a result
+    /// type ([`TypeTable::result`]).
+    fn result(&mut self) -> Read<TypeId> {
         self.expect(":")?;
-        let result = self.ty()?;
-        let bubbles = self.eat_word("throws");
-        if bubbles {
-            self.expect_word("Bubble")?;
+        let pass = self.ty()?;
+        if !self.eat_word("throws") {
+            return Ok(pass);
         }
-        Ok((result, bubbles))
+        let fail = self.ty()?;
+        Ok(self.b.result(pass, fail))
     }
 
     /// ` extends A#1, B#2`, if there, as a class's or interface's
@@ -1372,10 +1379,8 @@ impl Reader {
             types.push(ty);
             optional.push(opt);
         }
-        let (result, bubbles) = self.result()?;
-        let sig = self
-            .b
-            .function_type_with(&types, &optional, result, bubbles);
+        let result = self.result()?;
+        let sig = self.b.function_type_with(&types, &optional, result);
         self.b.program_mut().decls.get_mut(decl).ty = sig;
         Ok(params)
     }
@@ -1999,21 +2004,16 @@ impl Reader {
         Ok(args)
     }
 
-    /// Checks that `^` follows exactly the calls that may bubble.
+    /// Checks that `^` follows exactly the calls that may fail.
     fn caret(&mut self, call: NodeId) -> Read<()> {
         let marked = self.eat("^");
-        let bubbles = self
-            .b
-            .program()
-            .nodes
-            .flags(call)
-            .contains(Flags::MAY_BUBBLE);
-        match (marked, bubbles) {
+        let fails = self.b.program().nodes.flags(call).contains(Flags::MAY_FAIL);
+        match (marked, fails) {
             (true, false) => {
                 self.pos -= 1;
-                self.error("`^` marks a call that can't bubble")
+                self.error("`^` marks a call that can't fail")
             }
-            (false, true) => self.error("a call that may bubble needs `^`"),
+            (false, true) => self.error("a call that may fail needs `^`"),
             _ => Ok(()),
         }
     }
@@ -2094,7 +2094,7 @@ impl Reader {
             let promise = self.expr()?;
             self.expect(")")?;
             let flags = if self.eat("^") {
-                Flags::MAY_BUBBLE
+                Flags::MAY_FAIL
             } else {
                 Flags::NONE
             };
@@ -2144,26 +2144,18 @@ impl Reader {
             let ty = self.written_type()?;
             return Ok(self.b.null(ty));
         }
-        for word in ["bubble", "panic"] {
-            if !(self.is_word(word)
-                && *self.peek_at(1) == Tok::Punct("(")
-                && *self.peek_at(2) == Tok::Punct(")"))
-            {
-                continue;
-            }
-            self.pos += 3;
-            let flags = if self.eat("^") {
-                Flags::MAY_BUBBLE
-            } else {
-                Flags::NONE
+        if self.is_word("panic") && *self.peek_at(1) == Tok::Punct("(") {
+            self.pos += 2;
+            let cause = match self.eat(")") {
+                true => None,
+                false => {
+                    let cause = self.expr()?;
+                    self.expect(")")?;
+                    Some(cause)
+                }
             };
             let ty = self.written_type()?;
-            let kind = if word == "bubble" {
-                Kind::Bubble
-            } else {
-                Kind::Panic
-            };
-            return Ok(self.b.raw(kind, ty, (0, 0), flags, &[]));
+            return Ok(self.b.panic(ty, cause));
         }
         if self.is_word("coalesce") && *self.peek_at(1) == Tok::Punct("(") {
             self.pos += 2;
@@ -2175,6 +2167,38 @@ impl Reader {
             return Ok(self
                 .b
                 .raw(Kind::Coalesce, ty, (0, 0), Flags::NONE, &[left, right]));
+        }
+        if self.is_word("catch") && *self.peek_at(1) == Tok::Punct("(") {
+            self.pos += 2;
+            let body = self.expr()?;
+            self.expect(",")?;
+            // Declared here, in scope in the fallback.
+            let local = self.define(DeclKind::Local, self.owner, TypeId::NONE)?;
+            self.expect(":")?;
+            self.b.program_mut().decls.get_mut(local).ty = self.ty()?;
+            self.expect(",")?;
+            let fallback = self.expr()?;
+            self.expect(")")?;
+            let ty = self.written_type()?;
+            return Ok(self.b.catch(ty, local, body, fallback));
+        }
+        if self.is_word("throw") && *self.peek_at(1) == Tok::Punct("(") {
+            self.pos += 2;
+            let value = self.expr()?;
+            let cause = if self.eat(",") {
+                Some(self.expr()?)
+            } else {
+                None
+            };
+            self.expect(")")?;
+            let flags = if self.eat("^") {
+                Flags::MAY_FAIL
+            } else {
+                Flags::NONE
+            };
+            let ty = self.written_type()?;
+            let kids: Vec<NodeId> = [value].into_iter().chain(cause).collect();
+            return Ok(self.b.raw(Kind::Throw, ty, (0, 0), flags, &kids));
         }
         if self.is_word("orelse") && *self.peek_at(1) == Tok::Punct("(") {
             self.pos += 2;
@@ -2209,7 +2233,7 @@ impl Reader {
             let value = self.expr()?;
             self.expect(")")?;
             let flags = if word == "as" && self.eat("^") {
-                Flags::MAY_BUBBLE
+                Flags::MAY_FAIL
             } else {
                 Flags::NONE
             };

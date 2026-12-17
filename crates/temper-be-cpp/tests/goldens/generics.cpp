@@ -5,8 +5,10 @@
 #include <temper-core/nullable_param.hpp>
 #include <temper-core/pair.hpp>
 #include <temper-core/str.hpp>
+#include <temper-core/base_types.hpp>
 #include <temper-core/list.hpp>
 #include <temper-core/int.hpp>
+#include <temper-core/expected.hpp>
 #include <cstdint>
 #include <functional>
 #include <memory>
@@ -97,7 +99,8 @@ std::shared_ptr<temper::core::Pair<T, int32_t>> Box<T>::pairWith(int32_t other) 
 template <class T>
 template <class TOut>
 TOut Box<T>::applied(std::function<TOut(T)> const & f) const {
-  return f(this->value);
+  std::function<temper::core::Expected<TOut, temper::core::Never>(T)> f2 = std::function<temper::core::Expected<TOut, temper::core::Never>(T)>([f = f](T a0) -> temper::core::Expected<TOut, temper::core::Never> { return f(a0); });
+  return *f2(this->value);
 }
 
 template <class T>
@@ -148,7 +151,6 @@ T first(std::shared_ptr<std::vector<T>> const & items, T fallback) {
 // init.cpp
 #include <generics/init.hpp>
 
-#include <temper-core/temper_bubble.hpp>
 #include <temper-core/module_init.hpp>
 #include <temper-core/casting.hpp>
 #include <temper-core/boolean.hpp>
@@ -157,6 +159,7 @@ T first(std::shared_ptr<std::vector<T>> const & items, T fallback) {
 #include <temper-core/mapped.hpp>
 #include <temper-core/map_builder.hpp>
 #include <temper-core/map.hpp>
+#include <temper-core/failure.hpp>
 #include <string>
 
 namespace generics {
@@ -225,19 +228,19 @@ static core::Nullable<T> opt(core::Nullable<T> x) {
 }
 
 template <class T>
-static int32_t scaled(T x, std::function<int32_t(T)> const & f, core::NullableParam<int32_t> scale) {
+static int32_t scaled(T x, std::function<core::Expected<int32_t, core::Never>(T)> const & f, core::NullableParam<int32_t> scale) {
   int32_t scale2 = scale == nullptr ? 1 : scale.value;
-  return core::Int::mul(f(x), scale2);
+  return core::Int::mul(*f(x), scale2);
 }
 
 template <class T>
-static int32_t scaled(T x, std::function<int32_t(T)> const & f) {
+static int32_t scaled(T x, std::function<core::Expected<int32_t, core::Never>(T)> const & f) {
   return scaled<T>(x, f, nullptr);
 }
 
 template <class A, class B>
-static core::Str joined(A a, B b, std::function<core::Str(A, B)> const & f) {
-  return f(a, b);
+static core::Str joined(A a, B b, std::function<core::Expected<core::Str, core::Never>(A, B)> const & f) {
+  return *f(a, b);
 }
 
 bool noneIn(int32_t length) {
@@ -334,14 +337,28 @@ static void both() {
   core::Console::log(temper_globals::console.value, std::to_string(locals) + " " + std::to_string(x) + " " + std::to_string(y) + " " + std::to_string(fields) + " " + std::to_string(same) + " " + std::to_string(p->n) + " " + std::to_string(q->n) + " " + std::to_string(items) + " " + std::to_string(core::List::get<int32_t>(a, 0)) + " " + std::to_string(core::List::get<int32_t>(b, 0)));
 }
 
-static int32_t bump(core::Str const & key) {
+static core::Expected<int32_t, std::shared_ptr<core::MissingKey>> bump(core::Str const & key) {
   {
-    core::MapBuilder::set<core::Str, int32_t>(temper_globals::tally.value, key, core::Int::sub(core::Mapped::get<core::Str, int32_t>(temper_globals::tally.value, key), 1));
+    {
+      auto Result = core::Mapped::get<core::Str, int32_t>(temper_globals::tally.value, key);
+      if (!Result.has_value()) {
+        return core::unexpected(Result.error());
+      }
+      core::MapBuilder::set<core::Str, int32_t>(temper_globals::tally.value, key, core::Int::sub(*Result, 1));
+    }
   }
-  int32_t t = core::Mapped::get<core::Str, int32_t>(temper_globals::tally.value, key);
+  auto Result2 = core::Mapped::get<core::Str, int32_t>(temper_globals::tally.value, key);
+  if (!Result2.has_value()) {
+    return core::unexpected(Result2.error());
+  }
+  int32_t t = *Result2;
   core::MapBuilder::set<core::Str, int32_t>(temper_globals::tally.value, key, core::Int::add(t, 1));
   int32_t before = t;
-  int32_t t2 = core::Int::add(core::Mapped::get<core::Str, int32_t>(temper_globals::tally.value, key), 1);
+  auto Result3 = core::Mapped::get<core::Str, int32_t>(temper_globals::tally.value, key);
+  if (!Result3.has_value()) {
+    return core::unexpected(Result3.error());
+  }
+  int32_t t2 = core::Int::add(*Result3, 1);
   core::MapBuilder::set<core::Str, int32_t>(temper_globals::tally.value, key, t2);
   int32_t after = t2;
   return core::Int::add(before, after);
@@ -381,16 +398,16 @@ void global_init_init() {
     core::Str string = core::Boolean::toString(optNone == nullptr) + " " + std::to_string(optSome == nullptr ? 0 : optSome.value) + " ";
     core::NullableParam<core::Str> subject3 = generics::opt<core::Str>(nullptr);
     core::Console::log(temper_globals::console.value, string + (subject3 == nullptr ? TEMPER_STR("-") : subject3.value));
-    int32_t one = generics::scaled<int32_t>(2, [](int32_t y) -> int32_t { return core::Int::add(y, 1); });
-    int32_t two = generics::scaled<int32_t>(2, [](int32_t y) -> int32_t { return core::Int::mul(y, 2); }, 10);
-    core::Str three = generics::joined<int32_t, core::Str>(3, TEMPER_STR("s"), [](int32_t a, core::Str b) -> core::Str { return std::to_string(a) + b; });
+    int32_t one = generics::scaled<int32_t>(2, [](int32_t y) -> core::Expected<int32_t, core::Never> { return core::Int::add(y, 1); });
+    int32_t two = generics::scaled<int32_t>(2, [](int32_t y) -> core::Expected<int32_t, core::Never> { return core::Int::mul(y, 2); }, 10);
+    core::Str three = generics::joined<int32_t, core::Str>(3, TEMPER_STR("s"), [](int32_t a, core::Str b) -> core::Expected<core::Str, core::Never> { return std::to_string(a) + b; });
     core::Str four = box->applied<core::Str>([](core::Str s) -> core::Str { return s + "!"; });
     core::Console::log(temper_globals::console.value, std::to_string(one) + " " + std::to_string(two) + " " + three + " " + four);
     std::shared_ptr<std::vector<core::Str>> shown = core::List::map(ns, [](int32_t x) -> core::Str { return "<" + std::to_string(x) + ">"; });
     core::Str firstShown = core::List::get<core::Str>(shown, 0);
     core::Str five = box->applied<core::Str>([](core::Str s) -> core::Str { return s + "?"; });
-    core::Str join = core::List::join(shown, TEMPER_STR(","), [](core::Str s) -> core::Str { return s; });
-    core::Console::log(temper_globals::console.value, firstShown + " " + join + " " + five + " " + std::to_string(generics::scenes(core::List::make<std::shared_ptr<Scene>>(core::to_base<Scene>(Stage::make())))));
+    core::Str listedJoin = core::List::join(shown, TEMPER_STR(","), [](core::Str s) -> core::Str { return s; });
+    core::Console::log(temper_globals::console.value, firstShown + " " + listedJoin + " " + five + " " + std::to_string(generics::scenes(core::List::make<std::shared_ptr<Scene>>(core::to_base<Scene>(Stage::make())))));
     std::shared_ptr<std::vector<core::Str>> builder = core::ListBuilder::make<core::Str>();
     core::ListBuilder::add<core::Str>(builder, TEMPER_STR("x"));
     core::ListBuilder::add<core::Str>(builder, TEMPER_STR("y"));
@@ -404,15 +421,17 @@ void global_init_init() {
     core::Console::log(temper_globals::console.value, std::to_string(value2) + " " + value3 + " " + core::List::get<core::Str>(core::List::slice<core::Str>(built, 1, 2), 0));
     std::shared_ptr<core::Mapped::Ordered<core::Str, int32_t>> m = core::Map::make<core::Str, int32_t>(core::List::make<std::shared_ptr<core::Pair<core::Str, int32_t>>>(core::PairFactory::make<core::Str, int32_t>(TEMPER_STR("a"), 1), core::PairFactory::make<core::Str, int32_t>(TEMPER_STR("b"), 2)));
     int32_t value4;
-    try {
-      value4 = core::Mapped::get<core::Str, int32_t>(m, TEMPER_STR("b"));
-    } catch (core::TemperBubble const &) {
+    auto Result = core::Mapped::get<core::Str, int32_t>(m, TEMPER_STR("b"));
+    if (Result.has_value()) {
+      value4 = *Result;
+    } else {
       value4 = -1;
     }
     int32_t value5;
-    try {
-      value5 = core::Mapped::get<core::Str, int32_t>(m, TEMPER_STR("c"));
-    } catch (core::TemperBubble const &) {
+    auto Result2 = core::Mapped::get<core::Str, int32_t>(m, TEMPER_STR("c"));
+    if (Result2.has_value()) {
+      value5 = *Result2;
+    } else {
       value5 = -1;
     }
     core::Console::log(temper_globals::console.value, std::to_string(value4) + " " + std::to_string(value5) + " " + core::Boolean::toString(core::Mapped::has<core::Str, int32_t>(m, TEMPER_STR("a"))) + " " + std::to_string(core::Mapped::length<core::Str, int32_t>(m)));
@@ -422,37 +441,42 @@ void global_init_init() {
     core::NullableParam<int32_t> subject4 = core::Mapped::getOr<core::Str, core::NullableParam<int32_t>>(mb, TEMPER_STR("q"), 0);
     core::NullableParam<int32_t> subject5 = core::Mapped::getOr<core::Str, core::NullableParam<int32_t>>(mb, TEMPER_STR("n"), 0);
     core::Console::log(temper_globals::console.value, std::to_string(subject4 == nullptr ? -2 : subject4.value) + " " + std::to_string(subject5 == nullptr ? -2 : subject5.value) + " " + core::Boolean::toString(core::Mapped::has<core::Str, core::NullableParam<int32_t>>(mb, TEMPER_STR("n"))));
-    core::NullableParam<int32_t> subject7;
-    try {
-      subject7 = core::MapBuilder::remove<core::Str, core::NullableParam<int32_t>>(mb, TEMPER_STR("q"));
-    } catch (core::TemperBubble const &) {
-      subject7 = 0;
+    auto Result3 = core::MapBuilder::remove<core::Str, core::NullableParam<int32_t>>(mb, TEMPER_STR("q"));
+    if (!Result3.has_value()) {
+      core::uncaught_failure(Result3.error());
     }
+    core::NullableParam<int32_t> subject7 = *Result3;
     core::NullableParam<core::Str> subject6 = subject7 == nullptr ? nullptr : core::NullableParam<core::Str>(std::to_string(subject7.value));
     core::Console::log(temper_globals::console.value, subject6 == nullptr ? TEMPER_STR("null") : subject6.value);
+    core::NullableParam<int32_t> subject8 = core::Mapped::getOr<core::Str, core::NullableParam<int32_t>>(mb, TEMPER_STR("z"), nullptr);
+    core::NullableParam<core::Str> subject9 = core::List::getOrNull<core::Str>(built, 7, nullptr);
+    core::Console::log(temper_globals::console.value, std::to_string(subject8 == nullptr ? -3 : subject8.value) + " " + (subject9 == nullptr ? TEMPER_STR("none") : subject9.value));
     core::Console::log(temper_globals::console.value, std::to_string(core::List::length<core::Str>(core::Mapped::keys<core::Str, core::NullableParam<int32_t>>(mb))));
     indexed();
     both();
     temper_globals::tally.value = core::Map::make<core::Str, int32_t>();
     core::MapBuilder::set<core::Str, int32_t>(temper_globals::tally.value, TEMPER_STR("k"), 2);
     int32_t value6;
-    try {
-      value6 = generics::bump(TEMPER_STR("k"));
-    } catch (core::TemperBubble const &) {
+    auto bumpResult = generics::bump(TEMPER_STR("k"));
+    if (bumpResult.has_value()) {
+      value6 = *bumpResult;
+    } else {
       value6 = -1;
     }
     int32_t value7 = value6;
     int32_t value8;
-    try {
-      value8 = generics::bump(TEMPER_STR("z"));
-    } catch (core::TemperBubble const &) {
+    auto bumpResult2 = generics::bump(TEMPER_STR("z"));
+    if (bumpResult2.has_value()) {
+      value8 = *bumpResult2;
+    } else {
       value8 = -1;
     }
     int32_t value9 = value8;
     int32_t value10;
-    try {
-      value10 = core::Mapped::get<core::Str, int32_t>(temper_globals::tally.value, TEMPER_STR("k"));
-    } catch (core::TemperBubble const &) {
+    auto Result4 = core::Mapped::get<core::Str, int32_t>(temper_globals::tally.value, TEMPER_STR("k"));
+    if (Result4.has_value()) {
+      value10 = *Result4;
+    } else {
       value10 = -1;
     }
     core::Console::log(temper_globals::console.value, std::to_string(value7) + " " + std::to_string(value9) + " " + std::to_string(value10));

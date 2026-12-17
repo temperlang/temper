@@ -14,9 +14,9 @@ export function greet(who) {
  * @returns {number}
  */
 export function share(n, d) {
-  try {
-    return divIntInt(n, d);
-  } catch {
+  if (d === 0) {
     return 0;
+  } else {
+    return divIntInt(n, d);
   }
 }

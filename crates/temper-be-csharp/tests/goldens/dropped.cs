@@ -1,4 +1,3 @@
-using System;
 using System.Globalization;
 using TemperLang.Core;
 
@@ -6,8 +5,13 @@ namespace Dropped;
 
 public static class DroppedGlobal
 {
+    /// <exception cref="Zero">Where it fails with Zero.</exception>
     internal static int Go(ILexer lexer, bool b, int d)
     {
+        if (d == 0)
+        {
+            throw new Zero();
+        }
         if (b)
         {
             lexer.Scan("x");
@@ -47,18 +51,17 @@ public static class DroppedGlobal
         {
             Go(l, true, 1);
         }
-        catch
+        catch (Zero failure)
         {
-            Environment.FailFast("panic");
-            throw new InvalidOperationException();
+            throw Core.Panic("panic", failure);
         }
         console.Log(l.N.ToString(CultureInfo.InvariantCulture));
         int t1;
         try
         {
-            t1 = Go(l, true, 0);
+            t1 = Go(l, true, 2);
         }
-        catch
+        catch (Zero)
         {
             t1 = -1;
         }

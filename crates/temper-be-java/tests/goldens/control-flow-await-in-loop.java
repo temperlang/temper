@@ -5,6 +5,7 @@ import java.util.concurrent.CompletableFuture;
 import java.util.function.Function;
 import java.util.function.Supplier;
 import java.util.logging.Logger;
+import temper.core.BrokenPromise;
 import temper.core.Core;
 import temper.core.Core.Console;
 import temper.core.Generator;
@@ -85,15 +86,10 @@ public final class AwaitInLoopGlobal {
                             }
                             break;
                         case 2:
-                            try {
-                                awaited.value = once;
-                                caseIndex.value = 6;
-                                Core.awakeUpon(awaited.value, generator);
-                                return new ValueResult<>(Optional.empty());
-                            } catch (RuntimeException ignored) {
-                                caseIndex.value = 4;
-                            }
-                            break;
+                            awaited.value = once;
+                            caseIndex.value = 6;
+                            Core.awakeUpon(awaited.value, generator);
+                            return new ValueResult<>(Optional.empty());
                         case 3:
                             j.value = 0;
                             caseIndex.value = 7;
@@ -110,10 +106,11 @@ public final class AwaitInLoopGlobal {
                         case 6:
                             try {
                                 s.value = Core.getPromiseResult(awaited.value);
-                                caseIndex.value = 5;
-                            } catch (RuntimeException ignored2) {
+                            } catch (BrokenPromise ignored) {
                                 caseIndex.value = 4;
+                                continue;
                             }
+                            caseIndex.value = 5;
                             break;
                         case 7:
                             if (j.value < 2) {
@@ -123,25 +120,15 @@ public final class AwaitInLoopGlobal {
                             }
                             break;
                         case 8:
-                            try {
-                                awaited2.value = later;
-                                caseIndex.value = 12;
-                                Core.awakeUpon(awaited2.value, generator);
-                                return new ValueResult<>(Optional.empty());
-                            } catch (RuntimeException ignored3) {
-                                caseIndex.value = 10;
-                            }
-                            break;
+                            awaited2.value = later;
+                            caseIndex.value = 12;
+                            Core.awakeUpon(awaited2.value, generator);
+                            return new ValueResult<>(Optional.empty());
                         case 9:
-                            try {
-                                awaited3.value = once;
-                                caseIndex.value = 15;
-                                Core.awakeUpon(awaited3.value, generator);
-                                return new ValueResult<>(Optional.empty());
-                            } catch (RuntimeException ignored4) {
-                                caseIndex.value = 13;
-                            }
-                            break;
+                            awaited3.value = once;
+                            caseIndex.value = 15;
+                            Core.awakeUpon(awaited3.value, generator);
+                            return new ValueResult<>(Optional.empty());
                         case 10:
                             s2.value = "?";
                             caseIndex.value = 11;
@@ -154,10 +141,11 @@ public final class AwaitInLoopGlobal {
                         case 12:
                             try {
                                 s2.value = Core.getPromiseResult(awaited2.value);
-                                caseIndex.value = 11;
-                            } catch (RuntimeException ignored5) {
+                            } catch (BrokenPromise ignored2) {
                                 caseIndex.value = 10;
+                                continue;
                             }
+                            caseIndex.value = 11;
                             break;
                         case 13:
                             t.value = "?";
@@ -169,10 +157,11 @@ public final class AwaitInLoopGlobal {
                         case 15:
                             try {
                                 t.value = Core.getPromiseResult(awaited3.value);
-                                caseIndex.value = 14;
-                            } catch (RuntimeException ignored6) {
+                            } catch (BrokenPromise ignored3) {
                                 caseIndex.value = 13;
+                                continue;
                             }
+                            caseIndex.value = 14;
                             break;
                         default:
                             return DoneResult.get();

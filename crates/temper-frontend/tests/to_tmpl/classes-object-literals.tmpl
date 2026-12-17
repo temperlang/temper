@@ -5,13 +5,13 @@ uses `temper-core` 0.0.0-alpha.0.0 {
     connected method toString(radix?: Int32): String;
   }
   class List<T> extends Listed<T> {}
-  interface Listed<T~2> {
-    connected method join(separator: String, stringify: Mapper<T~2, String>): String;
+  interface Listed<T~2> {}
+  connected fn listedJoin<T~3, E extends Error>(listed: Listed<T~3>, separator: String, stringify: Mapper<T~3, String, E>): String throws E;
+  interface Error {}
+  fun interface Mapper<T~4, R, E~2 extends Error> {
+    method apply(item: T~4): R throws E~2;
   }
-  fun interface Mapper<T~3, R> {
-    method apply(item: T~3): R;
-  }
-  connected fn listedMap<T~4, O>(listed: Listed<T~4>, transform: Mapper<T~4, O>): List<O>;
+  connected fn listedMap<T~5, O, E~3 extends Error>(listed: Listed<T~5>, transform: Mapper<T~5, O, E~3>): List<O> throws E~3;
   interface Console {
     connected method log(message: String): Void;
   }
@@ -60,9 +60,9 @@ module `object-literals` {
       this.age = age~3;
     }
     method toString~5(): String {
-      let ageText: String = ((list(0)): List<Int32>).join("", (fn ~fn(unused: Int32): String {
+      let ageText: String = listedJoin<Int32, Never<Error>>((upcast((list(0)): List<Int32>)): Listed<Int32>, "", (fn ~fn(unused: Int32): String {
         return this.age.toString(omitted);
-      }): Mapper<Int32, String>);
+      }): Mapper<Int32, String, Never<Error>>);
       return %String.cat(%String.cat(%String.cat("Person ", this.name), " of age "), ageText);
     }
     auto operator("==") method eq(other: Person): Boolean {
@@ -146,10 +146,10 @@ module `object-literals` {
     init circle1 = new constructor(2);
     init circle2 = new constructor(1);
     init things = (list((upcast(person1)): Stringable, (upcast(person2)): Stringable, (upcast(circle1)): Stringable, (upcast(circle2)): Stringable)): List<Stringable>;
-    listedMap<Stringable, Int32>((upcast(things)): Listed<Stringable>, (fn ~fn~2(thing: Stringable): Int32 {
+    listedMap<Stringable, Int32, Never<Error>>((upcast(things)): Listed<Stringable>, (fn ~fn~2(thing: Stringable): Int32 {
       ~console.log(thing.toString~3());
       return 0;
-    }): Mapper<Stringable, Int32>);
+    }): Mapper<Stringable, Int32, Never<Error>>);
     new constructor~5(456);
     new constructor~5(321);
     new constructor~2(7, 8);

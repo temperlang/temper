@@ -13,7 +13,7 @@
 //! [`UNKNOWN`] stands for a type not worked out, and never causes an error
 //! either.
 
-use crate::builtins::TYPES;
+use crate::builtins::{CORE_ERRORS, ERROR_ROOT, TYPES};
 use crate::scope::SymbolId;
 use std::collections::HashMap;
 
@@ -50,13 +50,22 @@ pub enum TypeData {
     /// own, but takes the nullable type its place wants (notes/typing.md,
     /// "Null").
     Nullable(TypeId),
-    /// `fn (A, B): R`, or `fn (A, B): R throws Bubble` if `throws`. A
-    /// parameter with a default is optional.
-    Fn {
-        params: Vec<Param>,
-        ret: TypeId,
-        throws: bool,
-    },
+    /// `fn (A, B): R`. A parameter with a default is optional. `result`
+    /// is a [`TypeData::Result`] if the function may fail, as `fn (A, B):
+    /// R throws E`.
+    Fn { params: Vec<Param>, result: TypeId },
+    /// `T throws E`, a function's result where it may fail with an `E`
+    /// (notes/typing.md, "Results"): `pass` is what a call gives when it
+    /// doesn't. Only ever a [`TypeData::Fn`]'s result, so no value has
+    /// one, and Temper code can't name one. Made by [`Types::result`], so
+    /// `pass` isn't a result and `E` isn't a `Never`.
+    Result { pass: TypeId, fail: TypeId },
+    /// Errors of several libraries, what joins them: an `Error` that's
+    /// one of these roots' errors, two or more, sorted, so a handler
+    /// checks each root (notes/typing.md, "Joins of errors"). Its members
+    /// are `Error`'s; no source can write one, nor may a function throw
+    /// one, as it throws one type. Made by [`Types::join_errors`].
+    Join(Vec<TypeId>),
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -77,10 +86,14 @@ pub const INT64: TypeId = TypeId(6);
 pub const FLOAT64: TypeId = TypeId(7);
 pub const STRING: TypeId = TypeId(8);
 pub const ANY_VALUE: TypeId = TypeId(9);
+/// Core's root of declared error types ([`ERROR_ROOT`], `Error`),
+/// which error classes and sealed error interfaces extend
+/// (notes/typing.md, "Declared errors").
+pub const ERROR: TypeId = TypeId(10);
 
-/// The builtin types with fixed ids, from [`VOID`] to [`ANY_VALUE`].
-const WELL_KNOWN: [&str; 7] = [
-    "Void", "Boolean", "Int32", "Int64", "Float64", "String", "AnyValue",
+/// The builtin types with fixed ids, from [`VOID`] to [`ERROR`].
+const WELL_KNOWN: [&str; 8] = [
+    "Void", "Boolean", "Int32", "Int64", "Float64", "String", "AnyValue", ERROR_ROOT,
 ];
 
 /// What subtyping needs to know of a class or interface.
@@ -117,9 +130,11 @@ pub struct Types {
 /// same type arguments, as `class List<T> extends Listed<T>` in core; the
 /// types that are `MapKey`s or `Equatable`s of themselves, as `class
 /// String extends MapKey<String>`; and `StringIndex` and `NoStringIndex`,
-/// which extend `StringIndexOption`. Each extends one, as core declares
-/// (`core_capabilities.rs`'s `builtin_supertypes_are_cores` checks).
-pub const BUILTIN_SUPERTYPES: [(&str, &str); 17] = [
+/// which extend `StringIndexOption`; and `CoreError`, under the root. Each
+/// extends one, as core declares (`core_capabilities.rs`'s
+/// `builtin_supertypes_are_cores` checks); with core's own errors
+/// ([`CORE_ERRORS`]) under `CoreError`, [`builtin_supertypes`].
+const BUILTIN_SUPERTYPES: [(&str, &str); 18] = [
     ("Boolean", "Equatable"),
     ("Int64", "Equatable"),
     ("Float64", "Equatable"),
@@ -137,22 +152,42 @@ pub const BUILTIN_SUPERTYPES: [(&str, &str); 17] = [
     ("String", "MapKey"),
     ("StringIndex", "StringIndexOption"),
     ("NoStringIndex", "StringIndexOption"),
+    ("CoreError", ERROR_ROOT),
 ];
+
+/// Each builtin type with the type it extends ([`BUILTIN_SUPERTYPES`]),
+/// core's own errors ([`CORE_ERRORS`]) `CoreError`.
+pub fn builtin_supertypes() -> impl Iterator<Item = (&'static str, &'static str)> {
+    (BUILTIN_SUPERTYPES.into_iter()).chain(CORE_ERRORS.map(|e| (e, "CoreError")))
+}
+
+/// What builtin type `name` extends, then what that extends, and so on,
+/// as `CoreError` and `Error` for `MissingKey`.
+fn builtin_ancestors(name: &str) -> impl Iterator<Item = &'static str> {
+    let up = |n: &str| {
+        builtin_supertypes()
+            .find(|&(sub, _)| sub == n)
+            .map(|(_, sup)| sup)
+    };
+    std::iter::successors(up(name), move |&n| up(n))
+}
 
 /// The builtin generic type that builtin generic type `name` extends with
 /// the same type arguments, as `Listed` for `List`, if any.
 pub fn builtin_supertype(name: &str) -> Option<&'static str> {
-    (BUILTIN_SUPERTYPES.iter())
-        .find(|&&(sub, _)| sub == name && !WELL_KNOWN.contains(&sub))
-        .map(|&(_, sup)| sup)
+    builtin_supertypes()
+        .find(|&(sub, _)| sub == name && !WELL_KNOWN.contains(&sub))
+        .map(|(_, sup)| sup)
 }
 
 /// Core's non-generic classes and interface beyond the final types:
 /// `StringIndex` and `NoStringIndex` extend the sealed `StringIndexOption`,
-/// and nothing else extends any of them, so each is a subtype of only
-/// itself and what core says it extends ([`Types::is_subtype`]). `Type`
-/// is what a type named as a value is.
-const CORE_NOMINAL: [&str; 5] = [
+/// core's own errors ([`CORE_ERRORS`]) the sealed `CoreError`, and
+/// nothing else extends any of them, so each is a subtype of only itself
+/// and what core says it extends ([`Types::is_subtype`]). `Type` is what
+/// a type named as a value is.
+const CORE_NOMINAL: [&str; 6] = [
+    "CoreError",
     "NoStringIndex",
     "StringBuilder",
     "StringIndex",
@@ -233,7 +268,7 @@ impl Types {
             let index = TYPES.iter().position(|&t| t == name).unwrap();
             types.intern(TypeData::Builtin(index as u8));
         }
-        debug_assert_eq!(types.data.len() as u32, ANY_VALUE.0 + 1);
+        debug_assert_eq!(types.data.len() as u32, ERROR.0 + 1);
         types
     }
 
@@ -288,12 +323,14 @@ impl Types {
     /// What a type is known to be a subtype of: a type parameter's bound,
     /// on through a bound that's another type parameter, as `Dog` for `U`
     /// in `<T extends Dog, U extends T>`, unknown for bounds that lead
-    /// around in a circle; or the type itself.
+    /// around in a circle; `Error` for a join of errors; or the type
+    /// itself.
     pub fn upper(&self, t: TypeId) -> TypeId {
         let mut t = t;
         for _ in 0..=MAX_SUBTYPE_DEPTH {
             match self.get(t) {
                 TypeData::Param(symbol) => t = self.bounds.get(symbol).copied().unwrap_or(UNKNOWN),
+                TypeData::Join(_) => return ERROR,
                 _ => return t,
             }
         }
@@ -332,23 +369,20 @@ impl Types {
                     .collect();
                 self.intern(TypeData::Applied { base, args })
             }
-            TypeData::Fn {
-                params,
-                ret,
-                throws,
-            } => {
+            TypeData::Fn { params, result } => {
                 let params = (params.iter())
                     .map(|p| Param {
                         ty: self.substitute(p.ty, formals, actuals),
                         optional: p.optional,
                     })
                     .collect();
-                let ret = self.substitute(ret, formals, actuals);
-                self.intern(TypeData::Fn {
-                    params,
-                    ret,
-                    throws,
-                })
+                let result = self.substitute(result, formals, actuals);
+                self.intern(TypeData::Fn { params, result })
+            }
+            TypeData::Result { pass, fail } => {
+                let pass = self.substitute(pass, formals, actuals);
+                let fail = self.substitute(fail, formals, actuals);
+                self.result(pass, fail)
             }
             _ => t,
         }
@@ -360,8 +394,12 @@ impl Types {
             TypeData::Param(symbol) => formals.contains(symbol),
             TypeData::Nullable(inner) | TypeData::NeverOf(inner) => self.mentions(*inner, formals),
             TypeData::Applied { args, .. } => args.iter().any(|&a| self.mentions(a, formals)),
-            TypeData::Fn { params, ret, .. } => {
-                params.iter().any(|p| self.mentions(p.ty, formals)) || self.mentions(*ret, formals)
+            TypeData::Fn { params, result } => {
+                params.iter().any(|p| self.mentions(p.ty, formals))
+                    || self.mentions(*result, formals)
+            }
+            TypeData::Result { pass, fail } => {
+                self.mentions(*pass, formals) || self.mentions(*fail, formals)
             }
             _ => false,
         }
@@ -394,7 +432,8 @@ impl Types {
     /// one for a bare `T`, as for Kotlin Temper, whose bound check takes
     /// it as fitting only `AnyValue`. A
     /// `Never<A>` passed where no `Never` is wanted solves as its `A`, as
-    /// Kotlin's reconciliation unpacks it.
+    /// Kotlin's reconciliation unpacks it. Results solve part by part, and
+    /// a result where no result is wanted as its pass type.
     pub fn unify(
         &mut self,
         pattern: TypeId,
@@ -403,6 +442,32 @@ impl Types {
         solution: &mut Solution,
     ) {
         self.unify_at(pattern, actual, formals, solution, true, false);
+    }
+
+    /// [`Types::unify`] for a generic call's argument, where `failing`
+    /// marks the call's error parameters (RFC 164): each is the join of
+    /// what the arguments give it ([`Types::join_errors`]), as `E` is
+    /// `AppError` for `both(find, check)` whose callbacks fail with
+    /// `Missing` and `Bad`, never a clash.
+    pub fn unify_arg(
+        &mut self,
+        pattern: TypeId,
+        actual: TypeId,
+        formals: &[SymbolId],
+        solution: &mut Solution,
+        failing: &[bool],
+    ) {
+        let before = solution.actuals.clone();
+        for (k, _) in failing.iter().enumerate().filter(|(_, f)| **f) {
+            solution.actuals[k] = UNKNOWN;
+        }
+        self.unify(pattern, actual, formals, solution);
+        for (k, _) in failing.iter().enumerate().filter(|(_, f)| **f) {
+            solution.actuals[k] = match (before[k], solution.actuals[k]) {
+                (UNKNOWN, given) | (given, UNKNOWN) => given,
+                (so_far, given) => self.join_errors(so_far, given),
+            };
+        }
     }
 
     /// Judges the `i`th type parameter's whole bindings, joined as
@@ -449,7 +514,23 @@ impl Types {
         use TypeData::*;
         match (self.get(pattern).clone(), self.get(actual).clone()) {
             (NeverOf(p), NeverOf(a)) => self.unify_at(p, a, formals, solution, whole, literal),
+            // An error parameter's "can't fail" ([`Types::no_error`])
+            // solves nothing, as one left unsolved is that anyway.
+            (_, NeverOf(ERROR)) => {}
             (_, NeverOf(a)) => self.unify_at(pattern, a, formals, solution, whole, literal),
+            // Results solve part by part; only a result's pass type solves
+            // a pattern that isn't one, so no type parameter but an error
+            // type's stands for a result or its error.
+            (Result { pass: p, fail: e }, Result { pass: a, fail: f }) => {
+                self.unify_at(p, a, formals, solution, whole, literal);
+                self.unify_at(e, f, formals, solution, whole, literal);
+            }
+            (Result { pass: p, .. }, _) => {
+                self.unify_at(p, actual, formals, solution, whole, literal)
+            }
+            (_, Result { pass: a, .. }) => {
+                self.unify_at(pattern, a, formals, solution, whole, literal)
+            }
             (Param(symbol), _) => {
                 let Some(i) = formals.iter().position(|&f| f == symbol) else {
                     return;
@@ -501,10 +582,12 @@ impl Types {
             }
             (
                 Fn {
-                    params: x, ret: p, ..
+                    params: x,
+                    result: p,
                 },
                 Fn {
-                    params: y, ret: a, ..
+                    params: y,
+                    result: a,
                 },
             ) if x.len() == y.len() => {
                 for (x, y) in x.iter().zip(&y) {
@@ -548,14 +631,18 @@ impl Types {
         match *self.get(own) {
             TypeData::Builtin(i) => {
                 // `String` is a `MapKey<String>`, and so an
-                // `Equatable<String>`; `List<T>`, a `Listed<T>`; and
-                // `StringIndex`, a `StringIndexOption`.
-                let up = (BUILTIN_SUPERTYPES.iter())
-                    .find(|&&(sub, _)| sub == TYPES[i as usize])
-                    .map(|&(_, up)| up)?;
+                // `Equatable<String>`; `List<T>`, a `Listed<T>`;
+                // `StringIndex`, a `StringIndexOption`; and `MissingKey`,
+                // a `CoreError`, and so an `Error`, neither generic.
+                let up = builtin_supertypes()
+                    .find(|&(sub, _)| sub == TYPES[i as usize])
+                    .map(|(_, up)| up)?;
                 let index = TYPES.iter().position(|&n| n == up)?;
                 let up = self.builtin(index as u8);
-                let sup = match (self.is_core_nominal(up), self.args(t).is_empty()) {
+                let sup = match (
+                    self.is_core_nominal(up) || up == ERROR,
+                    self.args(t).is_empty(),
+                ) {
                     (true, _) => up,
                     (false, true) => self.intern(TypeData::Applied {
                         base: up,
@@ -592,9 +679,10 @@ impl Types {
         match self.get(t) {
             TypeData::Param(_) | TypeData::Applied { .. } => true,
             TypeData::Nullable(t) | TypeData::NeverOf(t) => self.is_generic(*t),
-            TypeData::Fn { params, ret, .. } => {
-                params.iter().any(|p| self.is_generic(p.ty)) || self.is_generic(*ret)
+            TypeData::Fn { params, result } => {
+                params.iter().any(|p| self.is_generic(p.ty)) || self.is_generic(*result)
             }
+            TypeData::Result { pass, fail } => self.is_generic(*pass) || self.is_generic(*fail),
             _ => false,
         }
     }
@@ -626,11 +714,6 @@ impl Types {
             .is_some_and(|shape| shape.may_downcast == Some(false))
     }
 
-    /// Whether `t` is `Bubble`, which core says isn't an `AnyValue`.
-    fn is_bubble(&self, t: TypeId) -> bool {
-        self.builtin_name(t) == Some("Bubble")
-    }
-
     /// A generic type's base, as `List` for `List<Int>`, or `t` itself.
     pub fn base(&self, t: TypeId) -> TypeId {
         match self.get(t) {
@@ -656,6 +739,12 @@ impl Types {
         }
     }
 
+    /// Core's `BrokenPromise`, what `await` of a broken promise throws.
+    pub fn broken_promise(&mut self) -> TypeId {
+        let index = TYPES.iter().position(|&t| t == "BrokenPromise").unwrap();
+        self.builtin(index as u8)
+    }
+
     /// `List<t>`.
     pub fn list_of(&mut self, t: TypeId) -> TypeId {
         let list = TYPES.iter().position(|&t| t == "List").unwrap();
@@ -677,6 +766,151 @@ impl Types {
                 self.nullable(never)
             }
             _ => self.intern(TypeData::NeverOf(t)),
+        }
+    }
+
+    /// `pass throws fail` ([`TypeData::Result`]), or just `pass` where
+    /// `fail` is a `Never`, which can't happen: `fn (): T throws
+    /// Never<Error>` is `fn (): T`. `pass` mustn't be a result.
+    pub fn result(&mut self, pass: TypeId, fail: TypeId) -> TypeId {
+        debug_assert!(self.fail(pass).is_none(), "a result of a result");
+        match self.get(fail) {
+            TypeData::Never | TypeData::NeverOf(_) => pass,
+            _ => self.intern(TypeData::Result { pass, fail }),
+        }
+    }
+
+    /// What a call gives, for a function whose result is `t`: a result's
+    /// pass type, or `t` itself. Every reader of a function's result
+    /// unwraps it so, as no value has a result type.
+    pub fn pass(&self, t: TypeId) -> TypeId {
+        match *self.get(t) {
+            TypeData::Result { pass, .. } => pass,
+            _ => t,
+        }
+    }
+
+    /// A result that fails as `result` does, if it does, but passes
+    /// `pass`, as a constructor's call gives its class.
+    pub fn with_pass(&mut self, result: TypeId, pass: TypeId) -> TypeId {
+        match self.fail(result) {
+            Some(fail) => self.result(pass, fail),
+            None => pass,
+        }
+    }
+
+    /// What a call of a function of type `t` gives: its result's pass
+    /// type ([`Types::pass`]); unknown if `t` isn't a function type.
+    pub fn call_pass(&self, t: TypeId) -> TypeId {
+        match *self.get(t) {
+            TypeData::Fn { result, .. } => self.pass(result),
+            _ => UNKNOWN,
+        }
+    }
+
+    /// One type for what two places may fail with: unknown if either is,
+    /// else their join; for errors of several libraries, the set of
+    /// their roots ([`TypeData::Join`]); or the root, `Error`, where one
+    /// has no root, as an error parameter.
+    pub fn join_errors(&mut self, a: TypeId, b: TypeId) -> TypeId {
+        match (a, b) {
+            (UNKNOWN, _) | (_, UNKNOWN) => UNKNOWN,
+            _ => match self.join(a, b) {
+                UNKNOWN | ERROR => {
+                    let (Some(mut roots), Some(more)) = (self.roots(a), self.roots(b)) else {
+                        return ERROR;
+                    };
+                    roots.extend(more);
+                    roots.sort_by_key(|r| r.0);
+                    roots.dedup();
+                    self.intern(TypeData::Join(roots))
+                }
+                t => t,
+            },
+        }
+    }
+
+    /// The roots an error type, or a join of them, is under: those right
+    /// under `Error`, as `CoreError` for `MissingKey`; `None` for `Error`
+    /// itself or what isn't an error type.
+    fn roots(&mut self, t: TypeId) -> Option<Vec<TypeId>> {
+        let under_root = |name: &str| builtin_ancestors(name).next() == Some(ERROR_ROOT);
+        match self.get(t).clone() {
+            TypeData::Join(roots) => Some(roots),
+            TypeData::Builtin(i) => {
+                let name = TYPES[i as usize];
+                let root = std::iter::once(name)
+                    .chain(builtin_ancestors(name))
+                    .find(|&n| under_root(n))?;
+                let index = TYPES.iter().position(|&n| n == root)?;
+                Some(vec![self.builtin(index as u8)])
+            }
+            _ => {
+                let is_root = |c: &TypeId| match self.get(*c) {
+                    TypeData::Class(s) => {
+                        (self.classes.get(s)).is_some_and(|i| i.supers.contains(&ERROR))
+                    }
+                    _ => false,
+                };
+                let root = self.bases_above(t).into_iter().find(is_root)?;
+                Some(vec![root])
+            }
+        }
+    }
+
+    /// What an error parameter is where nothing it's solved from may
+    /// fail: `Never<Error>`, which [`Types::result`] drops.
+    pub fn no_error(&mut self) -> TypeId {
+        self.never_of(ERROR)
+    }
+
+    /// Whether class or interface `symbol` extends the error root
+    /// ([`ERROR`]), itself or through what it extends: an error class or
+    /// error interface (notes/typing.md, "Declared errors").
+    pub fn is_error_class(&self, symbol: SymbolId) -> bool {
+        let extends_root =
+            |s: &SymbolId| (self.classes.get(s)).is_some_and(|i| i.supers.contains(&ERROR));
+        extends_root(&symbol)
+            || (self.classes.get(&symbol)).is_some_and(|i| i.ancestors.iter().any(extends_root))
+    }
+
+    /// Whether `t` is a declared error type, one a function may throw:
+    /// a non-generic class's or interface's that extends the root, not
+    /// the root itself.
+    pub fn is_error(&self, t: TypeId) -> bool {
+        match *self.get(t) {
+            TypeData::Class(symbol) => self.is_error_class(symbol),
+            TypeData::Builtin(i) => builtin_ancestors(TYPES[i as usize]).any(|a| a == ERROR_ROOT),
+            _ => false,
+        }
+    }
+
+    /// Whether one of the type parameters `formals` is what something in
+    /// `t` may fail with, an error parameter, as `E` in `fn (T): R throws
+    /// E`, or in a `@fun` interface's type that stands for one.
+    pub fn fails_with(&mut self, t: TypeId, formals: &[SymbolId]) -> bool {
+        match self.get(t).clone() {
+            TypeData::Result { pass, fail } => {
+                self.mentions(fail, formals) || self.fails_with(pass, formals)
+            }
+            TypeData::Nullable(inner) | TypeData::NeverOf(inner) => self.fails_with(inner, formals),
+            TypeData::Fn { params, result } => {
+                params.iter().any(|p| self.fails_with(p.ty, formals))
+                    || self.fails_with(result, formals)
+            }
+            TypeData::Applied { args, .. } => match self.as_fn(t) {
+                Some(f) if f != t => self.fails_with(f, formals),
+                _ => args.iter().any(|&a| self.fails_with(a, formals)),
+            },
+            _ => false,
+        }
+    }
+
+    /// What a function whose result is `t` may fail with, if anything.
+    pub fn fail(&self, t: TypeId) -> Option<TypeId> {
+        match *self.get(t) {
+            TypeData::Result { fail, .. } => Some(fail),
+            _ => None,
         }
     }
 
@@ -735,6 +969,17 @@ impl Types {
                 UNKNOWN => UNKNOWN,
                 t => self.nullable(t),
             },
+            // A join of errors is an `Error` beside what isn't under it.
+            (TypeData::Join(_), _) | (_, TypeData::Join(_)) => {
+                if self.is_subtype(a, b) == Some(true) {
+                    b
+                } else if self.is_subtype(b, a) == Some(true) {
+                    a
+                } else {
+                    let (x, y) = (self.upper(a), self.upper(b));
+                    self.join(x, y)
+                }
+            }
             _ => self.common_supertype(a, b).unwrap_or(UNKNOWN),
         }
     }
@@ -818,14 +1063,15 @@ impl Types {
                         out.push(id);
                     }
                 }
+                if self.is_error_class(*symbol) {
+                    out.push(ERROR);
+                }
             }
             TypeData::Builtin(i) => {
-                let sup = BUILTIN_SUPERTYPES
-                    .iter()
-                    .find(|&&(sub, _)| sub == TYPES[*i as usize]);
-                if let Some(index) = sup.and_then(|&(_, sup)| TYPES.iter().position(|&n| n == sup))
-                {
-                    if let Some(&id) = self.ids.get(&TypeData::Builtin(index as u8)) {
+                for sup in builtin_ancestors(TYPES[*i as usize]) {
+                    let index = TYPES.iter().position(|&n| n == sup);
+                    if let Some(&id) = index.and_then(|i| self.ids.get(&TypeData::Builtin(i as u8)))
+                    {
                         out.push(id);
                     }
                 }
@@ -848,9 +1094,10 @@ impl Types {
             TypeData::Applied { base, args } => {
                 self.is_known(*base) && args.iter().all(|&a| self.is_known(a))
             }
-            TypeData::Fn { params, ret, .. } => {
-                params.iter().all(|p| self.is_known(p.ty)) && self.is_known(*ret)
+            TypeData::Fn { params, result } => {
+                params.iter().all(|p| self.is_known(p.ty)) && self.is_known(*result)
             }
+            TypeData::Result { pass, fail } => self.is_known(*pass) && self.is_known(*fail),
             _ => true,
         }
     }
@@ -905,6 +1152,14 @@ impl Types {
             _ if s == t => Some(true),
             (Unknown, _) | (_, Unknown) => None,
             (Never, _) => Some(true),
+            // The one rule for results: a function that may fail with an
+            // `E` may give whatever its pass type takes, and a result is
+            // only another result with parts that are.
+            (Result { pass: a, fail: e }, Result { pass: b, fail: f }) => {
+                both(self.subtype(a, b, depth), self.subtype(e, f, depth))
+            }
+            (Result { .. }, _) => Some(false),
+            (_, Result { pass: b, .. }) => self.subtype(s, b, depth),
             // No value is a `Void`, so it's no other type, not even an
             // `AnyValue` (t854).
             _ if s == VOID => Some(false),
@@ -916,7 +1171,8 @@ impl Types {
                 _ => (self.is_definite(s)
                     || self.is_class_like(s)
                     || self.is_core_nominal(s)
-                    || s == ANY_VALUE)
+                    || s == ANY_VALUE
+                    || s == ERROR)
                     .then_some(false),
             },
             // Null is every nullable type's value.
@@ -931,6 +1187,13 @@ impl Types {
             (NeverOf(a), NeverOf(b)) => self.subtype(a, b, depth),
             (NeverOf(a), _) => self.subtype(a, t, depth),
             (_, NeverOf(_)) => Some(false),
+            // A join of errors is an `Error`, and what's under its roots
+            // is one of it.
+            (Join(a), Join(b)) => Some(a.iter().all(|r| b.contains(r))),
+            (Join(_), _) => self.subtype(ERROR, t, depth),
+            (_, Join(roots)) => {
+                Some((self.roots(s)).is_some_and(|r| r.iter().all(|x| roots.contains(x))))
+            }
             // Unless its bound is nullable, `T` isn't.
             (Nullable(_), Param(_)) if self.subtype(NULL, self.upper(t), depth) != Some(false) => {
                 None
@@ -938,17 +1201,28 @@ impl Types {
             (Nullable(_), _) => (self.is_definite(t)
                 || self.is_class_like(t)
                 || self.is_core_nominal(t)
-                || t == ANY_VALUE)
+                || t == ANY_VALUE
+                || t == ERROR)
                 .then_some(false),
             // A type parameter is a subtype of its bound only, and nothing
             // but itself and `Never` is a subtype of it.
             (Param(_), _) => self.param_subtype(s, t, depth),
             (_, Param(_)) => Some(false),
-            // Core's `AnyValue` docs: `Bubble` isn't one.
-            _ if t == ANY_VALUE && self.is_bubble(s) => Some(false),
-            _ if t == ANY_VALUE => {
-                (s != VOID && (self.is_definite(s) || self.is_class_like(s))).then_some(true)
-            }
+            _ if t == ANY_VALUE => (s != VOID
+                && (self.is_definite(s) || self.is_class_like(s) || s == ERROR))
+                .then_some(true),
+            // The error root is what extends it, and no builtin type,
+            // nor anything but `AnyValue` the root itself.
+            _ if t == ERROR => match (self.supertype_as(s, ERROR), self.get(s).clone()) {
+                (Some(_), _) => Some(true),
+                (None, Class(a)) => self.supers_known(a, 0).then_some(false),
+                (None, Applied { base, .. }) => match *self.get(base) {
+                    Class(a) => self.supers_known(a, 0).then_some(false),
+                    _ => Some(false),
+                },
+                (None, _) => Some(false),
+            },
+            _ if s == ERROR => Some(false),
             // Nor is an `AnyValue` a narrower type, as for Kotlin Temper:
             // "Cannot assign to Int32 from AnyValue".
             _ if s == ANY_VALUE => {
@@ -993,7 +1267,7 @@ impl Types {
 
     /// [`Types::subtype`] for two different function types, compared part
     /// by part, with parameters contravariant and results covariant: `s`
-    /// isn't a `t` if it may bubble and `t` doesn't, if they take different
+    /// isn't a `t` if it may fail and `t` doesn't, if they take different
     /// numbers of parameters (counting `s`'s optional ones), or if a
     /// parameter of `t` doesn't fit `s`'s in its place, or `s`'s result
     /// `t`'s ([`Types::part_fits`]). Otherwise it fits, as `fn (Animal):
@@ -1004,19 +1278,19 @@ impl Types {
         let (
             TypeData::Fn {
                 params: x,
-                ret: r,
-                throws: x_throws,
+                result: r,
             },
             TypeData::Fn {
                 params: y,
-                ret: q,
-                throws: y_throws,
+                result: q,
             },
         ) = (self.get(s).clone(), self.get(t).clone())
         else {
             return None;
         };
-        if (x_throws && !y_throws) || x.len() != y.len() {
+        // Even where `t`'s pass type isn't worked out.
+        let fails = |x: TypeId| self.fail(x).is_some();
+        if (fails(r) && !fails(q)) || x.len() != y.len() {
             return Some(false);
         }
         // Kotlin lets a function with optional parameters be one that
@@ -1221,7 +1495,7 @@ impl Types {
     /// beyond the final types ([`CORE_NOMINAL`]).
     fn is_core_nominal(&self, x: TypeId) -> bool {
         self.builtin_name(x)
-            .is_some_and(|n| CORE_NOMINAL.contains(&n))
+            .is_some_and(|n| CORE_NOMINAL.contains(&n) || CORE_ERRORS.contains(&n))
     }
 
     /// Whether `x` is a class's or interface's type, a type parameter, or
@@ -1233,23 +1507,24 @@ impl Types {
         )
     }
 
-    /// Whether builtin type `sub` extends builtin type `sup`, both bases
-    /// of generic types, and so takes the same type arguments, or is
-    /// a final type that's a `MapKey` of itself, as core declares them.
+    /// Whether builtin type `sub` extends builtin type `sup`, directly or
+    /// through another, both bases of generic types, and so takes the same
+    /// type arguments, or is a final type that's a `MapKey` of itself, as
+    /// core declares them.
     fn builtin_extends(&self, sub: TypeId, sup: TypeId) -> bool {
         let (TypeData::Builtin(sub), TypeData::Builtin(sup)) = (self.get(sub), self.get(sup))
         else {
             return false;
         };
-        let (sub, sup) = (TYPES[*sub as usize], TYPES[*sup as usize]);
-        BUILTIN_SUPERTYPES.contains(&(sub, sup))
+        let sup = TYPES[*sup as usize];
+        builtin_ancestors(TYPES[*sub as usize]).any(|a| a == sup)
     }
 
     /// A type as Kotlin Temper writes it: `Int32`, `String?`,
     /// `fn (Int32): Boolean`, and `fn: Int32` with no parameters, but one
-    /// that throws as Temper's syntax does, `fn (Int32): Int32 throws
-    /// Bubble` ([`show_result`]), as editors show a function's signature.
-    /// Classes are named by `class_name`.
+    /// that throws as Temper's syntax does, `fn (Int32): Int32 throws E`,
+    /// as editors show a function's signature. Classes are named by
+    /// `class_name`.
     pub fn display(&self, t: TypeId, class_name: &dyn Fn(SymbolId) -> String) -> String {
         self.render(t, class_name, false)
     }
@@ -1270,6 +1545,19 @@ impl Types {
             TypeData::Builtin(i) => TYPES[*i as usize].into(),
             TypeData::Class(symbol) | TypeData::Param(symbol) => class_name(*symbol),
             TypeData::Applied { base, args } => {
+                // A core role that can't fail, as it's written: its error
+                // parameter left out, `Mapper<Int32, Int32>`.
+                let role = matches!(self.get(*base),
+                    TypeData::Builtin(i) if crate::typing::is_core_fun_interface(*i));
+                let args = match args.split_last() {
+                    Some((&last, rest))
+                        if role
+                            && matches!(self.get(last), TypeData::NeverOf(e) if *e == ERROR) =>
+                    {
+                        rest
+                    }
+                    _ => &args[..],
+                };
                 let args: Vec<String> = args.iter().map(|&a| show(a)).collect();
                 format!("{}<{}>", show(*base), args.join(", "))
             }
@@ -1278,11 +1566,7 @@ impl Types {
                 TypeData::Fn { .. } => format!("({})?", show(*inner)),
                 _ => format!("{}?", show(*inner)),
             },
-            TypeData::Fn {
-                params,
-                ret,
-                throws,
-            } if words => {
+            TypeData::Fn { params, result } if words => {
                 let params: Vec<String> = (params.iter())
                     .map(|p| match p.optional {
                         true => format!("an optional {}", show(p.ty)),
@@ -1295,38 +1579,40 @@ impl Types {
                     [first, second] => format!("{first} and {second}"),
                     [rest @ .., last] => format!("{}, and {last}", rest.join(", ")),
                 };
-                let bubbles = if *throws { " or bubbling" } else { "" };
-                format!("a function of {taking} returning {}{bubbles}", show(*ret))
+                let returning = match self.get(*result) {
+                    TypeData::Result { pass, fail } => {
+                        format!("{} or failing with {}", show(*pass), show(*fail))
+                    }
+                    _ => show(*result),
+                };
+                format!("a function of {taking} returning {returning}")
             }
-            TypeData::Fn {
-                params,
-                ret,
-                throws,
-            } => {
+            TypeData::Fn { params, result } => {
                 let params: Vec<String> = (params.iter())
                     .map(|p| match p.optional {
                         true => format!("_?: {}", show(p.ty)),
                         false => show(p.ty),
                     })
                     .collect();
-                let ret = show_result(show(*ret), *throws);
+                let ret = show(*result);
                 if params.is_empty() {
                     format!("fn: {ret}")
                 } else {
                     format!("fn ({}): {ret}", params.join(", "))
                 }
             }
+            TypeData::Result { pass, fail } => format!("{} throws {}", show(*pass), show(*fail)),
+            TypeData::Join(_) => ERROR_ROOT.into(),
         }
     }
 }
 
-/// A result type, `ret`, as Temper's syntax writes it: `Int32 throws
-/// Bubble` if it may bubble. Every message uses this, where Kotlin Temper
-/// writes its internal `Result<Int32, Bubble>` or `(Int32 | Bubble)`.
-pub fn show_result(ret: String, throws: bool) -> String {
-    match throws {
-        true => format!("{ret} throws Bubble"),
-        false => ret,
+/// Both of two subtyping answers: no if either is, yes if both are.
+fn both(a: Option<bool>, b: Option<bool>) -> Option<bool> {
+    match (a, b) {
+        (Some(false), _) | (_, Some(false)) => Some(false),
+        (Some(true), Some(true)) => Some(true),
+        _ => None,
     }
 }
 
@@ -1342,6 +1628,47 @@ mod tests {
         };
         types.set_class(SymbolId(symbol), info);
         types.intern(TypeData::Class(SymbolId(symbol)))
+    }
+
+    /// Declared error types: what extends the root is an error, a
+    /// subtype of it, and joins under it; nothing else is.
+    #[test]
+    fn error_root() {
+        let mut types = Types::new();
+        let sealed = |types: &mut Types, symbol: u32, supers: Vec<TypeId>| {
+            let info = ClassInfo {
+                supers,
+                ..ClassInfo::default()
+            };
+            types.set_class(SymbolId(symbol), info);
+            types.intern(TypeData::Class(SymbolId(symbol)))
+        };
+        let sign = sealed(&mut types, 1, vec![ERROR]);
+        let bad = sealed(&mut types, 2, vec![sign]);
+        types.set_class(
+            SymbolId(2),
+            ClassInfo {
+                ancestors: vec![SymbolId(1)],
+                supers: vec![sign],
+                ..ClassInfo::default()
+            },
+        );
+        let found = sealed(&mut types, 3, vec![ERROR]);
+        let plain = sealed(&mut types, 4, vec![]);
+        for t in [sign, bad, found] {
+            assert!(types.is_error(t));
+            assert_eq!(types.is_subtype(t, ERROR), Some(true));
+        }
+        assert!(!types.is_error(plain) && !types.is_error(ERROR));
+        assert_eq!(types.is_subtype(plain, ERROR), Some(false));
+        assert_eq!(types.is_subtype(STRING, ERROR), Some(false));
+        assert_eq!(types.is_subtype(NULL, ERROR), Some(false));
+        assert_eq!(types.is_subtype(ERROR, found), Some(false));
+        assert_eq!(types.is_subtype(ERROR, ANY_VALUE), Some(true));
+        assert_eq!(types.join(bad, sign), sign);
+        assert_eq!(types.join(bad, found), ERROR);
+        let none = types.no_error();
+        assert_eq!(types.result(INT32, none), INT32);
     }
 
     #[test]
@@ -1374,19 +1701,18 @@ mod tests {
                 ty: INT32,
                 optional: false,
             }],
-            ret: BOOLEAN,
-            throws: false,
+            result: BOOLEAN,
         });
         assert_eq!(types.is_subtype(f, INT32), Some(false));
         assert_eq!(types.display(f, &|_| String::new()), "fn (Int32): Boolean");
+        let result = types.result(INT32, ERROR);
         let g = types.intern(TypeData::Fn {
             params: Vec::new(),
-            ret: INT32,
-            throws: true,
+            result,
         });
         assert_eq!(
             types.display(g, &|_| String::new()),
-            "fn: Int32 throws Bubble"
+            "fn: Int32 throws Error"
         );
         assert_eq!(types.join(NULL, INT32), int_or_null);
         assert_eq!(types.join(NEVER, STRING), STRING);
@@ -1399,7 +1725,7 @@ mod tests {
         fn fn_type(types: &mut Types, param: TypeId, optional: bool, ret: TypeId) -> TypeId {
             fn_throws(types, param, optional, ret, false)
         }
-        /// The same, ending `throws Bubble` if `throws`.
+        /// The same, ending `throws Error` if `throws`.
         fn fn_throws(
             types: &mut Types,
             param: TypeId,
@@ -1411,11 +1737,11 @@ mod tests {
                 ty: param,
                 optional,
             }];
-            types.intern(TypeData::Fn {
-                params,
-                ret,
-                throws,
-            })
+            let result = match throws {
+                true => types.result(ret, ERROR),
+                false => ret,
+            };
+            types.intern(TypeData::Fn { params, result })
         }
         let mut types = Types::new();
         let types = &mut types;
@@ -1429,8 +1755,7 @@ mod tests {
         let int_to_bool_throws = fn_throws(types, INT32, false, BOOLEAN, true);
         let no_params = types.intern(TypeData::Fn {
             params: Vec::new(),
-            ret: BOOLEAN,
-            throws: false,
+            result: BOOLEAN,
         });
         assert_eq!(types.is_subtype(string_to_bool, int_to_bool), Some(false));
         assert_eq!(types.is_subtype(int_to_string, int_to_bool), Some(false));
@@ -1452,12 +1777,99 @@ mod tests {
             types.display(maybe_int_to_bool, &|_| String::new()),
             "fn (_?: Int32): Boolean"
         );
+        // Even where a result's pass type isn't worked out, a function
+        // that may fail isn't one that doesn't.
+        let unknown_throws = fn_throws(types, INT32, false, UNKNOWN, true);
+        let int_to_unknown = fn_type(types, INT32, false, UNKNOWN);
+        assert_eq!(
+            types.is_subtype(unknown_throws, int_to_unknown),
+            Some(false)
+        );
+        assert_eq!(types.is_subtype(int_to_unknown, unknown_throws), None);
+    }
+
+    /// `T throws E` is a result type (notes/typing.md, "Results"): made
+    /// and read through [`Types::result`], [`Types::pass`] and
+    /// [`Types::fail`], never a value's type, and handled part by part by
+    /// substitution, unification, and the one assignability rule.
+    #[test]
+    fn results() {
+        let mut types = Types::new();
+        let types = &mut types;
+        let int_throws = types.result(INT32, ERROR);
+        assert_eq!(types.result(INT32, ERROR), int_throws);
+        assert_eq!(types.pass(int_throws), INT32);
+        assert_eq!(types.fail(int_throws), Some(ERROR));
+        assert_eq!((types.pass(INT32), types.fail(INT32)), (INT32, None));
+        assert_eq!(
+            types.display(int_throws, &|_| String::new()),
+            "Int32 throws Error"
+        );
+        // An error that can't happen goes: `T throws Never<Error>` is `T`.
+        assert_eq!(types.result(INT32, NEVER), INT32);
+        let never_error = types.never_of(ERROR);
+        assert_eq!(types.result(INT32, never_error), INT32);
+
+        // What a result's pass type takes fits it; a result is no value's
+        // type, so it fits nothing but a result.
+        assert_eq!(types.is_subtype(INT32, int_throws), Some(true));
+        assert_eq!(types.is_subtype(NEVER, int_throws), Some(true));
+        assert_eq!(types.is_subtype(STRING, int_throws), Some(false));
+        assert_eq!(types.is_subtype(int_throws, INT32), Some(false));
+        assert_eq!(types.is_subtype(int_throws, ANY_VALUE), Some(false));
+        let int_or_null = types.nullable(INT32);
+        assert_eq!(types.is_subtype(int_throws, int_or_null), Some(false));
+        let maybe_throws = types.result(int_or_null, ERROR);
+        assert_eq!(types.is_subtype(NULL, maybe_throws), Some(true));
+        assert_eq!(types.is_subtype(int_throws, maybe_throws), Some(true));
+        assert_eq!(types.is_subtype(maybe_throws, int_throws), Some(false));
+        let string_throws = types.result(STRING, ERROR);
+        assert_eq!(types.join(INT32, int_throws), UNKNOWN);
+        assert_eq!(types.is_subtype(string_throws, int_throws), Some(false));
+
+        // A function type with a result is no more generic than its parts.
+        let f = types.intern(TypeData::Fn {
+            params: Vec::new(),
+            result: int_throws,
+        });
+        assert!(!types.is_generic(f) && types.is_known(f));
+        let unknown_throws = types.result(UNKNOWN, ERROR);
+        assert!(!types.is_known(unknown_throws));
+
+        // Type parameters inside results: `T throws E`.
+        let (t, e) = (SymbolId(7), SymbolId(8));
+        let (t_type, e_type) = (types.param(t), types.param(e));
+        let t_throws_e = types.result(t_type, e_type);
+        assert!(types.is_generic(t_throws_e));
+        assert!(types.mentions(t_throws_e, &[t]) && types.mentions(t_throws_e, &[e]));
+        assert_eq!(
+            types.substitute(t_throws_e, &[t, e], &[INT32, ERROR]),
+            int_throws
+        );
+        // An `E` that can't happen leaves the pass type alone.
+        assert_eq!(types.substitute(t_throws_e, &[e], &[NEVER]), t_type);
+        let solve = |types: &mut Types, pattern: TypeId, actual: TypeId| {
+            let mut solution = Solution::new(2);
+            types.unify(pattern, actual, &[t, e], &mut solution);
+            assert_eq!(solution.clash, None);
+            [solution.actuals[0], solution.actuals[1]]
+        };
+        assert_eq!(solve(types, t_throws_e, int_throws), [INT32, ERROR]);
+        assert_eq!(solve(types, t_throws_e, INT32), [INT32, UNKNOWN]);
+        // A result never solves an ordinary type parameter; its pass type
+        // does.
+        assert_eq!(solve(types, t_type, int_throws), [INT32, UNKNOWN]);
+        let g = types.intern(TypeData::Fn {
+            params: Vec::new(),
+            result: t_type,
+        });
+        assert_eq!(solve(types, g, f), [INT32, UNKNOWN]);
     }
 
     #[test]
     fn builtin_supertypes_are_cores() {
         let core = crate::corelib::code();
-        for (sub, sup) in BUILTIN_SUPERTYPES {
+        for (sub, sup) in builtin_supertypes() {
             let declared = core.lines().any(|line| {
                 let line = line.trim_start().trim_start_matches("export ");
                 let declares = ["class ", "interface ", "sealed interface "]

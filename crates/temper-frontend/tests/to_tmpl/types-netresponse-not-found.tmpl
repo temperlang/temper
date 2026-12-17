@@ -18,7 +18,12 @@ uses `temper-core` 0.0.0-alpha.0.0 {
   connected fn safeAdaptGeneratorFn<YIELD~7>(step: fn (SafeGenerator<YIELD~7>): GeneratorResult<YIELD~7>): SafeGenerator<YIELD~7>;
   connected fn awakeUpon<T>(promise: Promise<T>, generator: SafeGenerator<Empty>): Void;
   class Promise<R> {}
-  connected fn getPromiseResultSync<T~2>(promise: Promise<T~2>): T~2 throws Bubble;
+  connected fn getPromiseResultSync<T~2>(promise: Promise<T~2>): T~2 throws BrokenPromise;
+  class BrokenPromise extends CoreError {}
+  interface CoreError extends Error {}
+  interface Error {
+    connected get message(): String;
+  }
   interface Console {
     connected method log(message: String): Void;
   }
@@ -49,7 +54,7 @@ module `netresponse-not-found` {
     init url~2 = %String.cat(%String.cat("http://127.0.0.1:", 28461.toString(omitted)), "/missing");
     async((fn generator ~fn(): SafeGenerator<Empty> {
       (orelse((value { let resp: NetResponse = (await(new constructor~2(url~2).send())^): NetResponse; ~console.log(%String.cat("status ", resp.status().toString(omitted))); let body: String = (value { let subject: String? = (await(resp.bodyContent())^): String?; (if (isNull(subject)) "missing" else (nonNull(subject)): String): String }): String; ~console.log(%String.cat("body ", body)); void }): Void, ~console.log("broken promise"))): Void;
-      (orelse((value { (await(new constructor~2("http://127.0.0.1:1/").send())^): NetResponse; ~console.log("port 1 answered"); void }): Void, ~console.log("no response from port 1"))): Void;
+      (catch((value { (await(new constructor~2("http://127.0.0.1:1/").send())^): NetResponse; ~console.log("port 1 answered"); void }): Void, e: BrokenPromise, (value { ~console.log(%String.cat("no response from port 1: ", ((upcast(e)): Error).message())); void }): Void)): Void;
     }): fn (): SafeGenerator<Empty>);
   }
 }

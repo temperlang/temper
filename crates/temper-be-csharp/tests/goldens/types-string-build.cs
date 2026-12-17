@@ -23,7 +23,7 @@ public static class BuildGlobal
         {
             StringUtil.AppendCodePoint(builder, 1114112);
         }
-        catch
+        catch (InvalidCodePoint)
         {
             console.Log("High code blocked.");
         }
@@ -31,9 +31,9 @@ public static class BuildGlobal
         {
             StringUtil.AppendCodePoint(builder, 55296);
         }
-        catch
+        catch (InvalidCodePoint e)
         {
-            console.Log("Surrogate blocked.");
+            console.Log("Surrogate blocked: " + e.Message + ".");
         }
         console.Log(builder.ToString());
         builder.Clear();
@@ -50,7 +50,7 @@ public static class BuildGlobal
         {
             StringUtil.AppendCodePoint(builder, 1);
         }
-        catch
+        catch (InvalidCodePoint)
         {
             console.Log("No U+1.");
         }
@@ -59,7 +59,7 @@ public static class BuildGlobal
         {
             StringUtil.AppendCodePoint(builder, 8364);
         }
-        catch
+        catch (InvalidCodePoint)
         {
             console.Log("No euro.");
         }

@@ -8,6 +8,7 @@ import java.util.logging.Logger;
 import temper.core.Core;
 import temper.core.Core.Console;
 import temper.core.Nullable;
+import temper.core.ParseError;
 
 public final class LibrariesGlobal {
     private LibrariesGlobal() {}
@@ -15,10 +16,7 @@ public final class LibrariesGlobal {
     static volatile int ticks;
     static final List<Integer> extras;
 
-    public static Grid parseGrid(String s) {
-        if (s.equals("")) {
-            throw Core.bubble();
-        }
+    public static Grid parseGrid(String s) throws ParseError {
         return new Grid(1, List.<Double>of(Core.stringToFloat64(s)));
     }
 
@@ -51,16 +49,12 @@ public final class LibrariesGlobal {
     }
 
     static int rows(List<Double> values, int ncols) {
-        try {
-            return Core.divIntInt(values.size(), ncols);
-        } catch (RuntimeException ignored) {
-            throw new AssertionError("panic");
-        }
+        return Core.div(values.size(), ncols);
     }
 
-    static Grid scaled(Grid grid) {
+    static Grid scaled(Grid grid) throws NoColumns {
         if (grid.ncols == 0) {
-            throw Core.bubble();
+            throw new NoColumns();
         }
         return grid;
     }
@@ -69,8 +63,8 @@ public final class LibrariesGlobal {
         try {
             List<Double> more = Core.listMapDoubleToDouble(scaled(grid).values, x -> x * x * x);
             return more;
-        } catch (RuntimeException ignored) {
-            throw new AssertionError("panic");
+        } catch (NoColumns failure) {
+            throw new AssertionError("panic", failure);
         }
     }
 
@@ -91,23 +85,15 @@ public final class LibrariesGlobal {
         final SumCell sum = new SumCell();
         sum.value = 0.0;
         DoubleConsumer fn = x -> {
-            try {
-                double part = x / 2.0;
-                sum.value = sum.value + part;
-            } catch (RuntimeException ignored) {
-                throw new AssertionError("panic");
-            }
+            double part = x / 2.0;
+            sum.value = sum.value + part;
         };
         each(values, fn);
         return sum.value;
     }
 
     static double half(double x) {
-        try {
-            return x / 2.0;
-        } catch (RuntimeException ignored) {
-            throw new AssertionError("panic");
-        }
+        return x / 2.0;
     }
 
     static double cube(double x) {
@@ -115,11 +101,7 @@ public final class LibrariesGlobal {
     }
 
     static double corner(Grid grid) {
-        try {
-            return grid.get(1, 1);
-        } catch (RuntimeException ignored) {
-            return -1.0;
-        }
+        return grid.get(1, 1);
     }
 
     static @Nullable Grid maybe(int n) {
@@ -134,8 +116,8 @@ public final class LibrariesGlobal {
         Grid t;
         try {
             t = scaled(grid);
-        } catch (RuntimeException ignored) {
-            throw new AssertionError("panic");
+        } catch (NoColumns failure) {
+            throw new AssertionError("panic", failure);
         }
         DoubleUnaryOperator fn = x -> {
             if (Double.compare(x, 1.5) > 0) {
@@ -228,7 +210,7 @@ public final class LibrariesGlobal {
         @Nullable Grid found_;
         try {
             found_ = parseGrid(s);
-        } catch (RuntimeException ignored) {
+        } catch (ParseError ignored) {
             found_ = null;
         }
         @Nullable Grid found = found_;
@@ -309,7 +291,7 @@ public final class LibrariesGlobal {
                 @Nullable Integer held = null;
                 try {
                     held = Core.stringToInt(x);
-                } catch (RuntimeException ignored) {
+                } catch (ParseError ignored) {
                 }
                 if (held == null) {
                     i = i + 1;
@@ -331,7 +313,7 @@ public final class LibrariesGlobal {
                 @Nullable Integer held = null;
                 try {
                     held = Core.stringToInt(x);
-                } catch (RuntimeException ignored2) {
+                } catch (ParseError ignored2) {
                 }
                 if (held == null) {
                     continue;

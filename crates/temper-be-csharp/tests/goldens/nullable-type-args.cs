@@ -47,28 +47,13 @@ public static class NullableTypeArgsGlobal
         IReadOnlyList<Tag?> full = shelf.All();
         console.Log(ShownOr(halfTag.Value) + " " + ShownOr(Listed.Get(empty, 0)) + " " + ShownOr(Listed.Get(full, 0)) + " " + full.Count.ToString(CultureInfo.InvariantCulture));
         Tag? tag = null;
-        Tag missing;
-        try
-        {
-            missing = KnownShown(tag);
-        }
-        catch
-        {
-            missing = new Tag("absent");
-        }
+        Tag missing = KnownShown(tag == null ? new Tag("absent") : tag);
         console.Log(KnownShown(new Tag("k")).Shown + " " + missing.Shown);
         KeyValuePair<int, Tag?> halfNull = HalfShown<int, Tag>(4, null);
         IReadOnlyList<Tag?> wrappedNull = WrapShown<Tag>(null);
         IReadOnlyList<Tag?> wrappedNone = WrapShown<Tag>();
-        Tag lost;
-        try
-        {
-            lost = KnownShown<Tag>(null);
-        }
-        catch
-        {
-            lost = new Tag("lost");
-        }
+        Tag? subject = Listed.Get(wrappedNull, 0);
+        Tag lost = KnownShown(subject == null ? new Tag("lost") : subject);
         console.Log(string.Create(CultureInfo.InvariantCulture, $"{halfNull.Key} {ShownOr(halfNull.Value)} {wrappedNull.Count} {ShownOr(Listed.Get(wrappedNone, 0))} {lost.Shown}"));
     }
 }

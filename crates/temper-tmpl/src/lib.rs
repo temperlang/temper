@@ -43,15 +43,18 @@ mod children;
 pub mod chunks;
 pub mod config;
 pub mod coroutines;
+pub mod declared_errors;
 mod decls;
 pub mod errors;
 pub mod files;
 pub mod host;
 mod ids;
+pub mod line_directives;
 pub mod naming;
 pub mod nevers;
 mod nodes;
 pub mod ops;
+pub mod plain_roles;
 mod profile;
 pub mod qname;
 pub mod reach;
@@ -68,7 +71,7 @@ mod types;
 pub mod validate;
 pub mod version;
 
-pub use backend::{Backend, OutFile, Run, TestResults, Tested, Tools, clashing_paths};
+pub use backend::{Backend, OutFile, Run, SourceLinks, TestResults, Tested, Tools, clashing_paths};
 pub use builder::Builder;
 pub use config::{
     ConfigType, Kind as ConfigKind, Problem as ConfigProblem, Property, Value as ConfigValue,
@@ -79,7 +82,7 @@ pub use ids::{DeclId, FileId, NodeId, SourceFile, Span, StrId, TypeId};
 #[cfg(feature = "work-count")]
 pub use nodes::kids_read;
 pub use nodes::{Flags, Kids, Nodes};
-pub use profile::{Features, Profile};
+pub use profile::{Features, Lowering, Profile};
 pub use qname::{QName, QNames};
 pub use same::difference;
 pub use schema::{Kind, Node};

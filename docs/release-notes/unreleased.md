@@ -10,6 +10,7 @@
 - [🆕 Bitwise operators](#-bitwise-operators)
 - [🚨Breaking change: Details of rules for `<` ambiguity have changed](#breaking-change-details-of-rules-for--ambiguity-have-changed)
 - [🚨Breaking change: Python parameters keep builtins' names](#breaking-change-python-parameters-keep-builtins-names)
+- [🚨Breaking change: JavaScript tests run with Node's own runner](#breaking-change-javascript-tests-run-with-nodes-own-runner)
 - [🚨Breaking change: backend settings are typed config values](#breaking-change-backend-settings-are-typed-config-values)
 - [🚨Breaking change: `Deque` and `DenseBitVector` are std's `Queue` and `BitVector`](#breaking-change-deque-and-densebitvector-are-stds-queue-and-bitvector)
 - [Lists and strings out of bounds panic everywhere](#lists-and-strings-out-of-bounds-panic-everywhere)
@@ -36,6 +37,14 @@
 - [Java: nullness that null checkers read](#java-nullness-that-null-checkers-read)
 - [`temper` and its `TEMPER_*` settings](#temper-and-its-temper_-settings)
 - [Fixes on Windows](#fixes-on-windows)
+- [🚨Breaking change: `try` and `catch` are reserved](#breaking-change-try-and-catch-are-reserved)
+- [🚨Breaking change: division by zero and failed casts panic](#breaking-change-division-by-zero-and-failed-casts-panic)
+- [🚨Breaking change: core and std throw declared errors](#breaking-change-core-and-std-throw-declared-errors)
+- [🚨Breaking change: std regex `find` gives null; tests may throw any error](#breaking-change-std-regex-find-gives-null-tests-may-throw-any-error)
+- [🚨Breaking change: `await` of a broken promise throws `BrokenPromise`](#breaking-change-await-of-a-broken-promise-throws-brokenpromise)
+- [Functions generic over their callbacks' errors](#functions-generic-over-their-callbacks-errors)
+- [🚨Breaking change: generators throw errors, not bubbles](#breaking-change-generators-throw-errors-not-bubbles)
+- [🚨Breaking change: `Bubble` and `bubble()` are gone](#breaking-change-bubble-and-bubble-are-gone)
 - [🚨Breaking change: `;` between statements](#breaking-change--between-statements)
 - [🆕 `temper fmt`](#-temper-fmt)
 
@@ -502,6 +511,41 @@ also uses, generated code reaches the builtin through Python's
 `builtins` module (`_builtins.len(items)`); elsewhere builtins stay as
 they are.
 
+## 🚨Breaking change: JavaScript tests run with Node's own runner
+
+Generated JavaScript tests run with Node's built-in test runner,
+[`node:test`](https://nodejs.org/api/test.html), not Mocha. Each
+module's tests file, now `test/<module>.test.js`, imports `it` from
+`node:test`, and `package.json` runs
+`node --enable-source-maps --test "test/**/*.test.js"`,
+with no dev dependencies on `mocha` or `mocha-junit-reporter`, so
+`npm test` needs Node 21 or later and no npm packages.
+`temper test -b js` runs them the same way and no longer needs Mocha or
+`MOCHA`. A test may take as long as it needs, as on the other backends,
+where Mocha failed one after 2 seconds. A tests file that fails as it
+loads is reported as one error saying why. The tests use only
+`node:test`'s `it`, which Bun and Deno also implement, so
+`bun test --timeout 0` and `deno test -A --no-check` run them too, in
+the package's directory. Node 22 is the oldest Node supported for
+tests, and `temper test -b js` needs 22.8 or later on the 22 line, as
+it says on an older Node.
+
+## JavaScript stack traces point at Temper source
+
+`temper test -b js`, `temper run -b js`, and the generated
+`package.json`'s `npm test` run Node with `--enable-source-maps`, and
+tests files now have source maps too, so a stack trace, in a failed
+test's JUnit results or an uncaught error from `temper run`, names the
+`.temper` or `.temper.md` file and line, such as
+`at boom (/work/a.temper.md:4:20)`, not the generated `.js` line. Deno
+reads the maps without the flag; Bun accepts the flag but doesn't read
+them.
+
+A module-level declaration named `it` takes a trailing `_` in
+JavaScript (`it_`), so it doesn't clash with the import; parameters and
+locals keep the name. CI that installed Mocha to run generated tests
+can drop it.
+
 ## Rust crates depend on `temper-std` only when they use it
 
 A generated Rust crate no longer depends on `temper-std` when its
@@ -581,9 +625,9 @@ writes them, or from a release's packages
 
 ## Fixes for code Temper 0.6.0 accepted
 
-- `new C(…)`, where `C`'s constructor `throws Bubble`, in a function
-  that can't bubble is reported as "Cannot bubble from a function
-  without Bubble in its return type", as Temper 0.6.0 reports it,
+- An `await` in an `async` block or other generator with no `orelse`
+  or `catch` is reported where it is (now "This await may fail with
+  BrokenPromise …", [below](#breaking-change-await-of-a-broken-promise-throws-brokenpromise)),
   instead of stopping translation.
 - `x ?? d`, where `x` is a nullable member named bare in its class, is
   a non-null value, as `this.x ?? d` is; it was an error.
@@ -592,7 +636,13 @@ writes them, or from a release's packages
 - In a library with errors, a value whose type an error left unknown,
   as a parameter of an undeclared type, fails where it runs when it's
   in a string template or has a method called, instead of keeping the
-  module from being translated.
+  module from being translated (it panics there; see
+  [below](#breaking-change-bubble-and-bubble-are-gone)).
+- A handler whose value nothing uses, as `f() orelse -1;` or
+  `f() catch (e) { log(e); -1 };`, drops its fallback's value, and
+  translates for every backend, in an `async` block too; Java and C++
+  rejected some, and C++ didn't compile `let m = f() orelse -2` after
+  an `await`.
 - A trailing block or function literal after type arguments, as
   `each<Int>(1) { y => y + 1 }`, takes its parameters' types from them
   and translates for every backend; it stopped translation.
@@ -628,7 +678,8 @@ Null where it can't be says so, rather than
 `Expected subtype of Int32, but got Int32?`:
 `null where an Int32 is wanted`, and for a name whose value is null
 there, `n is null here, but an Int32 is wanted`. `c + 1` for
-`let c: Int? = 1`, which Temper 0.6.0 folds, translates.
+`let c: Int? = 1`, which Temper 0.6.0 folds, is an error, as `c` is an
+`Int?` whatever its value: check it for null first, or declare it `Int`.
 
 ## 🚨Breaking change: stricter checks of generic types and arguments
 
@@ -837,6 +888,463 @@ one per CPU, four at most, by default.
 - `temper build`'s JavaScript source maps name sources on another drive
   than `temper.out` by `file:` URL.
 
+## 🚨Breaking change: `try` and `catch` are reserved
+
+`try` and `catch` are now operators, as `throw` already was, for the
+declared errors RFC 164 proposes, and reserved words, so they can't
+name a variable, function, type, parameter, or member: that's a syntax
+error, whose message suggests nym`try` or nym`catch`, which can. After
+a `.`, as in `promise.catch`, they're still members' names. A `try` whose errors an `orelse`
+or `catch` around it all handle marks nothing that propagates, so it's
+an error, as in `try f() orelse 0` (`try` binds tighter) or `do { try
+f() } orelse 0`; write `try (f() orelse g())` to cover the fallback. A
+call, `new`, or `await` whose error propagates out of a function, not handled
+by an `orelse` or `catch` around it, must be marked `try`, as `let n =
+try s.toInt32();`. `try` is a prefix operator, as `await` is: it
+covers its operand's chain of members, calls, and indexes, so
+`try a() + b()` marks only `a()`; write `try a() + try b()` or `try (a() +
+b())`. `try do { … }` covers a whole block, but not the function
+literals in it. An assignment's target can't be a `try`, as in `try
+m[k] -= 1`: write `m[k] = try m[k] - 1` or `try do { m[k] -= 1; }`.
+The syntax parses, is type
+checked, and runs on the interpreter (`temper run -b interp`) and on
+every backend; `try` and `catch` are reserved, so neither can name
+anything. A constructor's `throws` covers its class's field
+initializers too, and a class without one of its own can't fail; a
+getter, a setter, and `toString()` (one whose parameters are all
+optional, which string interpolation calls) can't declare `throws`, as
+nothing marks where Temper calls them, so their bodies handle what may
+fail there, or they become methods, as `getLevel()`. An
+error type is under one of its library's roots, sealed interfaces
+that extend core's `Error` (`export sealed interface WherewithError
+extends Error {}`), which each backend makes the host's own exception
+type; classes extend a root, never `Error` itself. In Python, a
+library's error types are exception classes under its roots, as
+`WherewithError(Exception)`; host code catches them by those types;
+`str(e)` is the message, and the cause is `__cause__`. In Java, they're unchecked exceptions under the
+roots, as `WherewithException extends RuntimeException`
+(a type named `…Error` is `…Exception`); `getMessage()` is the message,
+`getCause()` the cause, and functions list what they may throw in a
+`throws` clause. In Rust, a function that fails returns `Result<T, F>`;
+each error class is a struct implementing `Display` (the message) and
+`std::error::Error` (the cause as `source()`), each sealed error
+interface, the roots among them, an `enum` of the types under it, which
+`?` converts any of them into, and a library's one root its crate's
+`Error` too; a panic stays a panic. In C++, a function that fails returns
+`temper::core::Expected<T, std::shared_ptr<F>>` (`std::expected` from
+C++23, the runtime's C++14 shim before), and each error class is a
+struct below a root, as `WherewithError`, which is the
+runtime's `temper::core::Failure`, a `std::exception` whose `what()` is
+the message, with `get_cause()`; errors are values, never thrown. In
+JS, they're classes under the roots, as `WherewithError extends
+Error`, so host code catches them with `instanceof`, by their
+own types or as any `Error`; `message` is the message, `name` the
+type's name (an error's own member named `name`, `stack`, or `cause`
+is `name_`, and so on, in JS), the cause the standard `cause`, and
+functions say what they may throw with JSDoc's `@throws`. In C#,
+they're exception classes under the roots, as `WherewithException :
+Exception` (`…Error` names say `…Exception`, as
+in Java), sealed error interfaces abstract classes between and the
+rest `sealed`; `Message` is the message, `InnerException` the cause,
+set where a `throw new` in a handler makes an error (another library's
+error, whose constructor that takes it is internal, has it for
+Temper's `cause` alone), and doc comments say what a function may
+throw with `<exception cref="…">`. In Lua, they're the runtime's types
+under the roots, as `temper.error_type("wherewith.WherewithError")`,
+raised with `error(x)`, so host code catches them with
+`pcall` and tells them apart with `temper.instance_of`; `tostring(e)`
+and `message` are the message, `cause` the cause (an error's own member
+named `cause` is `cause_` in Lua), and `temper run` reports one nothing
+handles with its causes. An error's `message` is its type's own getter's, or else its
+type's name and public fields, as `not found (key: y)`; an error a
+`throw new` makes while handling another has that one as its `cause`,
+and throwing an error that already exists never changes its cause; and one nothing
+handles ends the run saying its message, where it was thrown, and its
+causes.
+
+Core gains an `Error` interface, the root of declared error types. A
+library's own type named `Error` still takes its place there. Each
+library should declare its own roots and throw its own types for its
+own conditions, not core's: core's errors (`CoreError`'s) are for
+core's own operations, and how a backend maps core's types to the
+host's is that backend's own, which may change.
+`throws X` for an `X` that isn't an error type or a type parameter,
+which Temper 0.6.0 took as `throws Bubble`, is an error.
+
+## 🚨Breaking change: division by zero and failed casts panic
+
+Integer `/` and `%` by zero, and an `as` cast that fails, now panic, as
+reading past a list's end does, instead of bubbling, so no `orelse`
+handles them and functions using them needn't say `throws Bubble`.
+`Float64` `/` and `%` never fail: a zero divisor gives IEEE 754's
+infinities and NaN, as most backends already did. Check first where a
+value may be zero or of another type:
+
+```temper inert
+let ratio(a: Int, b: Int): Int? { if (b == 0) { null } else { a / b } }
+let side(s: Shape): Int? { if (s is Square) { s.side } else { null } }
+```
+
+`x as T orelse panic()` can drop its `orelse`. Every runtime checks
+for a zero divisor itself, so the panic is Temper's own on every
+backend (Java's `Core.div` and `Core.mod`, C#'s `Core.Div` and
+`Core.Mod`), never the host's `ArithmeticException` or
+`DivideByZeroException`; Rust's is its own panic. `@json` decoding
+and std's adapters check a tree's shape with `is`, so decoding JSON of
+another shape still fails as before. This was a first step toward
+[removing `Bubble`](#breaking-change-bubble-and-bubble-are-gone).
+
+## 🚨Breaking change: core and std throw declared errors
+
+Core's and std's APIs that bubbled now throw declared errors, which
+say what went wrong:
+
+- Conversions, `String.toInt32`, `toInt64`, and `toFloat64`,
+  `Float64.toInt32` and `toInt64`, and `Int64.toInt32` and `toFloat64`,
+  throw core's `ParseError`, whose message says what's wrong without
+  the input, as `invalid Int32` or `out of Int32 range`.
+- `Map.get` (`m[key]`) and `MapBuilder.remove` throw core's
+  `MissingKey`, which has no fields, as core's errors don't. `getOr(key, null)` is nullable (`V?`)
+  where the values aren't, and `getOr(key, fallback)` stays a `V`.
+- `String.fromCodePoint`, `String.fromCodePoints`, and
+  `StringBuilder.appendCodePoint` throw core's `InvalidCodePoint` for
+  what isn't a Unicode scalar value. All three classes are under core's
+  `CoreError`, and have no fields: their messages say what's wrong
+  without repeating the input, which may be large or secret (host code
+  reading Python's `key`, `input`, `reason`, or `code_point`, or the
+  other backends' spellings, breaks). On Python they're standard errors
+  too: `ParseError` and `InvalidCodePoint` are `ValueError`s, and
+  `MissingKey` a `KeyError`, so plain `except ValueError` catches a
+  failed conversion.
+- std `temporal`: `new Date(year, month, day)` throws `InvalidDate`, and
+  `Date.fromIsoString` `InvalidIsoDate`, both under `TemporalError`.
+  Neither has fields, as core's errors don't, so neither's message
+  repeats the input (`invalid date`, `invalid iso date`).
+- std `json`: `parseJson` throws `JsonSyntaxError`, and decoding JSON of
+  another shape, by an adapter or `@json`'s, `JsonShapeError`, both under
+  `JsonError`; `JsonObject.propertyValueOrBubble` is now
+  `propertyValueOrThrow`, throwing `JsonShapeError` for a missing
+  property; `JsonNumeric.asInt32()` and its siblings throw
+  `ParseError`; `JsonTextProducer.toJsonString()` throws
+  `JsonSyntaxError` unless one whole value was produced. A syntax
+  error's problem no longer quotes the text (`Expected JSON value`,
+  not ``Expected JSON value, but got `,2]` ``).
+
+`orelse` handles them as it handled bubbles, so `s.toInt32() orelse 0`
+is unchanged. What changes is a function that passes one on:
+
+```temper inert
+// Before
+let port(s: String): Int throws Bubble { s.toInt32() }
+// After: declare what it throws, or handle it
+let port(s: String): Int throws ParseError { try s.toInt32() }
+let portOrNull(s: String): Int? { s.toInt32() orelse null }
+```
+
+`catch (e)` reads the error's `e.message` and `e.cause`. A custom `decodeFromJson` declares `throws JsonError`.
+A bad radix to `toInt32` or `toInt64`, outside 2 through 36, throws
+`ParseError` on every backend (JavaScript read 0 as 10). Each backend's runtime has these classes (Python
+`temper_core.ParseError`, Java `temper.core.ParseError`, and so on);
+mapping them to hosts' own exceptions, as Python's `KeyError`, Java's
+`NoSuchElementException`, and C#'s `KeyNotFoundException` for
+`MissingKey`, may come later.
+
+## 🚨Breaking change: std regex `find` gives null; tests may throw any error
+
+std `regex`'s `find` gives `Match?`, `null` where nothing matches, as
+Python's `re.search` and JavaScript's `match` do, instead of bubbling:
+
+```temper inert
+// Before
+let word = r.find(text).full.value orelse "none";
+// After
+let word = r.find(text)?.full?.value ?? "none";
+let m = r.find(text) ?? panic(); // where a match is certain
+```
+
+A test may now throw any error, unhandled: a call that throws a
+declared error, as `s.toInt32()` or `new Date(y, m, d)`, needs no
+`orelse panic()` in a test, and the error fails the test, saying its
+message. A test's function throws what its body does, the join of its
+errors. No code may write `throws Error`, core's root, std's and
+tests' included. std `testing`'s runner functions (`runTest`,
+`runTestCases`, `processTestCases`, `reportTestResults`) and its
+aliases (`TestCase`, `TestFun`, and the like) are gone: each target's
+own test framework runs tests, and the interpreter runs them itself.
+
+`test.assertPanics { … }`'s block can't throw an error: it handles any
+itself, maybe by panicking, as `test.assertPanics { parse("x") orelse
+panic(); }`. So anything else that leaves the block is a panic, and a
+host's own exception counts as one, on every backend.
+
+## 🚨Breaking change: `await` of a broken promise throws `BrokenPromise`
+
+`await` of a broken promise, broken by `PromiseBuilder.breakPromise()` or
+by the host, as std `net`'s requests that get no response, throws core's
+new `BrokenPromise`, under `CoreError`, instead of bubbling. It has no
+fields; its message is `broken promise`. Each `await` of a broken
+promise throws a `BrokenPromise` of its own, with its own stack trace,
+whose cause is what broke the promise: the `BrokenPromise` that
+`breakPromise()` made, or the host's error, as for a request with no
+response. An `async` block can't throw,
+so it handles each `await` that may fail, as before:
+
+```temper inert
+let body = await response.bodyContent orelse null;
+let n = await count catch (e) { console.log(e.message); 0 };
+```
+
+A generator may pass it on if it says `throws BrokenPromise`, as its
+`next()` then throws a `BrokenGenerator` caused by it (see below). Each backend's runtime throws
+its own `BrokenPromise` (Python `temper_core.BrokenPromise`, Java
+`temper.core.BrokenPromise`, and so on), and a `catch` around an
+`await` works on every backend.
+
+## Functions generic over their callbacks' errors
+
+A function may pass on what its callbacks fail with, by a type parameter
+after `throws`, which is bound by `Error` without saying so:
+
+```temper inert
+let mapAll<T, R, E>(xs: List<T>, f: fn (T): R throws E): List<R> throws E {
+  let out = new ListBuilder<R>();
+  for (let x of xs) { out.add(try f(x)); }
+  out.toList()
+}
+let ports = mapAll(texts) { t => try t.toInt32() } orelse [];
+let lengths = mapAll(texts) { t => t.countBetween(String.begin, t.end) };
+```
+
+Each call solves `E` from its arguments, a function literal's body too,
+so `ports` may fail with `ParseError` and `lengths` can't fail; two
+callbacks of one `E` give their closest common error type. Errors of
+several libraries keep their roots, so `ks.map { k => try find(k) +
+try k.toInt32() } orelse []` catches `find`'s library's errors and core's,
+and nothing else, never a panic or a host's exception, on every
+backend; a function can't throw them on, as it throws one type: "Cannot
+throw errors of several libraries, AppError and CoreError, from a
+function, which throws one type; handle them with orelse or catch, and
+throw one of its own there if need be". Nor can a handler take an error
+typed `Error` itself, which it couldn't check. A `@fun
+interface` may take an `E` too. Core's `Listed`'s `map`, `filter`,
+`reduce`, `reduceFrom`, `reduceFromIndex`, `join`, and `sorted`,
+`List.forEach`, `String.forEach`, `ListBuilder.sort`, and `Mapped`'s
+`forEach`, `toListWith`, and `toListBuilderWith` are generic so (those
+of `Listed` and `Mapped` are extensions, as `listedFilter` and
+`mappedForEach`, since an interface's methods may be overridden, so
+can't be generic), and so is std's `Regex.replace`, so
+a callback may now fail with a declared error there: `keys.filter { k
+=> m[k] > 0 }` throws `MissingKey`, and `replace` passes on its
+callback's first error, with no result (`RegexNode.replace` takes
+only callbacks that can't fail). Python, Java, JS, C#, and Lua translate these: exceptions
+are unchecked there, so `E` appears in no host signature (Java's
+`mapAll` is `<T, R> List<R> mapAll(List<T> xs, Function<T, R> f)`), a
+callback's error passes through unchanged, and a handler in generic
+code catches errors, never panics or the host's own errors. Rust and
+C++ keep `E` generic: `fn map_all<T, R, E: temper_core::Failure>(…) ->
+Result<List<R>, E>` and a template's `core::Expected<…, E>`, with
+"can't fail" as `std::convert::Infallible` and `core::Never`, whose
+results are their values (`temper_core::into_ok`, `*`). There a value
+of a `@fun` interface with an error parameter, core's roles among them,
+returns such a result wherever it's kept (a parameter, a local, a
+field, a list), so generic code over its error type takes it, a
+`List<Step<Never<Error>>>` or a builder it adds to too:
+`Arc<dyn Fn(i32) -> Result<i32, Infallible>>`,
+`std::function<core::Expected<int32_t, core::Never>(int32_t)>`.
+Converting it to an interface without one, or back, wraps it. But an
+exported function's, method's, or constructor's own parameter of such
+a role that can't fail takes the plain form, so host code passes its
+own function without wrapping its results: `f: Mapper<Int, Int>` is
+`Arc<dyn Fn(i32) -> i32 + Send + Sync>` and
+`std::function<int32_t(int32_t)>`, which the function wraps once on
+entry. Optional and nullable parameters, and
+what functions return, keep the result form. A method takes it as the
+methods it overrides do; a class joining interfaces that take it in
+different forms, as `I`'s `apply(f: Mapper<Int, Int>)` and
+`J<Mapper<Int, Int>>`'s `apply(f: F)`, implements each in its form,
+calling its own method. In C++ those are overloads of one name, so host
+code calls the class's with a `std::function`, not a bare lambda. Core's
+members there have forms for such callbacks (`try_map`,
+`List::tryMap`); a function literal or a function by name written as
+the callback, which can't fail, takes the plain form, as before, but
+for `Regex.replace`, std's own generic method, which they call as
+`into_ok(r.replace::<Infallible>(…))` and `*r->replace<core::Never>(…)`.
+Also fixed: a module's
+`let` of a `@fun` interface, `let inc: Mapper<Int, Int> = fn …`, and
+`let xs = f() orelse []`, which failed on every backend;
+`Mapped.toListBuilderWith`, which didn't translate on any backend; and
+on C#, `sorted` and `ListBuilder.sort` with a callback that fails,
+whose error .NET's sort wrapped in an `InvalidOperationException`; and
+a failing call among a failing call's arguments, as `h(g(x))`, which
+went unchecked, only `h`'s error being reported where neither may
+fail.
+
+## 🚨Breaking change: generators throw errors, not bubbles
+
+A generator body may throw what it declares, any error type, and its
+factory then makes a `Generator<Y>`, whose `next()` throws core's new
+`BrokenGenerator`, under `CoreError`, instead of bubbling: its `cause` is
+the error the body threw, and the generator is done after. A body that
+declares nothing makes a `SafeGenerator<Y>`, which can't fail, as
+before; its `next()` throws `BrokenGenerator` too, as before it bubbled,
+and `nextSafe()` can't fail. Callers handle `next()` with `orelse` or
+`catch`, and `when` over `e.cause` tells the body's errors apart. A body
+passing on an inner generator's error declares `throws BrokenGenerator`,
+as any other error (no code may write `throws Error`):
+
+```temper inert
+let g = make { (): GeneratorResult<Int> throws TooBig extends GeneratorFn =>
+  yield 1;
+  throw new TooBig(2);
+};
+let r = g.next() catch (e) { when (e.cause) { is TooBig -> …; else -> … } };
+let doubled = make { (): GeneratorResult<Int> throws BrokenGenerator extends GeneratorFn =>
+  while (true) {
+    let r = try g.next();
+    if (r is ValueResult<Int>) { yield r.value * 2; } else { break; }
+  }
+};
+```
+
+A body that throws where a `SafeGenerator` is wanted is an error. All
+seven backends translate generators that throw: Rust's
+`temper_core::Generator<T>`, whose `next()` gives `Result<Option<T>,
+BrokenGenerator>`, and C++'s `core::Generator<T>`, whose `next` gives
+a `core::Expected<…, std::shared_ptr<core::BrokenGenerator>>`;
+elsewhere, the body raises its `BrokenGenerator` from the errors it
+declares, and a panic or a host's error passes as it is (Python's
+`temper_core.generator_next` and JavaScript's `generatorNext` are
+gone: `next()` steps the host's generator). Also fixed: Python's
+`yield` of a value with an `orelse` in it.
+
+Every backend now has handlers that span a generator's pauses: an
+`orelse` or `catch` whose body or block yields or awaits, nested, in
+a loop, or around a `break`, and a `catch` whose body jumps out of
+its loop outside generators too, where Rust and C++ said "not yet".
+The frontend wraps a body's errors in its `BrokenGenerator` for every
+backend, so no runtime wraps anything: Rust's `GeneratorTrait` steps
+give `Next<T>` (a `BrokenGenerator` error), its `Step<T>` is gone, and
+C++'s `Generator<T>::Result` fails with a `BrokenGenerator`. C#'s
+generators are state machines, as Java's are: `Core.AdaptGenerator`
+and its predicate are gone (`Core.AdaptGeneratorFn<T>` takes a step).
+
+## 🚨Breaking change: handlers check their types; no error markers
+
+A handler checks the types it declares: one of `Oops` catches `Oops`,
+and one of several libraries' errors catches each library's root, so a
+host's own exception, which no Temper type declares, passes both, as a
+panic does. Before, a handler of several libraries' errors caught any
+Temper error by a marker. A generator's `next()` wraps only the errors
+its body declares in a `BrokenGenerator`.
+
+A handler of an error parameter in generic code, as `f() catch (e) {
+… }` in `attempt<E>(f: fn (): Int throws E)`, is an error for now, on
+every backend: "Can't handle generic error type E yet; declare `throws
+E` and let it pass". Hosts that erase `E` can't check it, so such a
+handler would catch hosts' own exceptions too. A generator body,
+`async` blocks' too, that may throw an error parameter is likewise an
+error. Generic code passes `E` on (`throws E`), as core's callback
+methods do.
+
+Core's `Error` is each host's common error type, with no Temper marker,
+which each library's roots extend: Python `Exception` (a root gets a
+`__str__` giving its `message`), Java `RuntimeException`, C#
+`Exception`, JavaScript `Error`, and in Lua any error value (roots are
+`temper.error_type(…)`). Gone: Python's `temper_core.Failure` and
+`failure_cause`; Java's `temper.core.Failure`, `Core.failureCause`, and
+`Core.throwFailure` (now `Core.throwError`); C#'s `IFailure`,
+`Core.FailureCause` (use `InnerException`), and `Core.ThrowFailure` (now
+`Core.ThrowError`); JavaScript's `isFailure`, `failureCause`, and
+`failureBase` (now `namedErrors`, which gives a root's instances their
+`name`); Lua's `temper.Failure`, `temper.is_failure`,
+`temper.failure_cause`, and `temper.failure_report` (now
+`temper.error_report`).
+
+Panics have no marker either: where the host can't tell them from
+errors, as JavaScript's plain `Error` and Lua's string, nothing needs
+to, as no handler of declared types catches one, and
+`test.assertPanics`' block can't throw an error. That includes a
+handler of a generic call whose callbacks fail with several libraries'
+errors: it checks each library's root, so it catches no other error
+and no panic.
+
+A handler's binding of core's `Error`, as for errors of several
+libraries, has only `message` and `cause`: reading another member, as
+`e.key`, is "No member key in Error", where it translated on no
+backend before; narrow with `when (e) { is NotFound -> e.key; … }`.
+Core's own error types' members are checked alike.
+
+Also fixed: a generator literal that can't fail, passed where a
+function that makes a `Generator<T>` is wanted, which didn't translate
+(it fits, as its `SafeGenerator<T>` does), nor solved a generic
+function's `T`; on C#, a handler of several libraries' errors around
+an `await` or `yield`, and a `yield` of a value that may fail in one;
+and on Java, Rust, and C++, a generator whose steps never loop back is
+no longer a loop, which clippy rejected on Rust.
+
+## 🚨Breaking change: `Bubble` and `bubble()` are gone
+
+Temper has one error mechanism now: declared errors. `bubble()`,
+`throws Bubble`, and `Bubble` are undeclared names, each reported with
+how to migrate. Pick by what the error means:
+
+- A reason matters: declare an error type and throw it.
+- There's simply no value: return `null` (`?? return null` passes one
+  on).
+- It's a bug: `panic()`.
+
+```temper inert
+// Before
+let parse(s: String): Int throws Bubble {
+  s.toInt32() orelse bubble()
+}
+// After: an error type, null, or a panic
+export sealed interface ConfigError extends Error {}
+export class BadNumber(public text: String) extends ConfigError {}
+let parse(s: String): Int throws ConfigError {
+  s.toInt32() orelse throw new BadNumber(s)
+}
+let parseOrNull(s: String): Int? { s.toInt32() orelse null }
+let parseOrPanic(s: String): Int { s.toInt32() orelse panic() }
+```
+
+`orelse` and `catch (e)` stay, handling any error. `catch` without a
+binding, `f() catch { 0 }`, is gone, an error saying to write `f()
+orelse 0`, which is the same. With no bubbles, there
+are no rules about mixing them with declared errors, and a call that
+may fail where nothing handles it is reported wherever it is: Temper
+0.6.0 folded a call of constants first and reported it only if the
+folded call failed.
+
+Code with a compile error now **panics** where it runs, in the
+interpreter (`Panicked: …`, where it said `Failed: …`) and on every
+backend, so no `orelse` catches it; the interpreter's own errors, as a
+value of the wrong kind, panic too. Temper still translates past
+errors, but C++, C#, Java, and Rust stop at the first one where a type
+error alone used to run on; the interpreter, JavaScript, Lua, and
+Python run such code as written.
+
+Each backend's runtime has one error mechanism, the errors' own
+types, and loses its bubble:
+
+- Python: `temper_core.Bubble` and `bubble()`; handlers are `except`
+  of the error classes.
+- JavaScript: `Bubble`, `isBubble`, and `bubble`; handlers check with
+  `instanceof`.
+- Java: `temper.core.Bubble`, `Core.bubble()`, and `Core.throwBubble()`;
+  `Bubble.keepStackTraces()` is gone too: every error keeps its stack
+  trace, `BrokenPromise` and `BrokenGenerator` included, and core's
+  conversions check their input rather than catching Java's
+  `NumberFormatException`, so a failed `toInt32()` costs only its own
+  `ParseError`.
+- C#: `TemperLang.Core.Bubble` and `Core.Bubble()`.
+- Lua: handlers use `temper.catch` alone.
+- Rust: `temper_core::Error` is now `Arc<dyn Failure>`, any error,
+  and `temper_core::Result<T>` its alias, which module init and tests
+  fail with; `keep_bubble_traces` is gone.
+- C++: `temper::core::TemperPanic` and `bubble<T>()`; handlers branch
+  on `Expected` alone, and runtime errors that bubbled now panic. An
+  `orelse panic()` reports the error it replaces as its cause.
 ## 🚨Breaking change: `;` between statements
 
 A missing `;` between two statements is now an error, "Expected `;`

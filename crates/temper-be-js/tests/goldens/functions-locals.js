@@ -25,7 +25,7 @@ function show(x) {
     }
   }
   s.push("]");
-  return listedJoin(s, "", (v) => v);
+  return listedJoin(/** @type {string[]} */ (s), "", (v) => v);
 }
 
 /**

@@ -228,11 +228,13 @@ impl Settle {
         let n = r.formals.len();
         let mut given = Solution::new(n);
         let (
-            TypeData::Fn { params, ret, .. },
+            TypeData::Fn {
+                params,
+                result: ret,
+            },
             TypeData::Fn {
                 params: wanted,
-                ret: result,
-                ..
+                result,
             },
         ) = (types.get(r.sig).clone(), types.get(want).clone())
         else {
@@ -765,8 +767,8 @@ impl Settle {
             &(TypeData::Nullable(inner) | TypeData::NeverOf(inner)) => {
                 self.fun_path(inner, target, seen)
             }
-            TypeData::Fn { params, ret, .. } => (params.iter().map(|p| &p.ty))
-                .chain(std::iter::once(ret))
+            TypeData::Fn { params, result } => (params.iter().map(|p| &p.ty))
+                .chain(std::iter::once(result))
                 .find_map(|&a| self.fun_path(a, target, seen)),
             _ => None,
         }

@@ -5,7 +5,7 @@
 #include <sstream>
 #include <string>
 #include <type_traits>
-#include "temper_bubble.hpp"
+#include "temper_panic.hpp"
 #include "base_types.hpp"
 
 namespace temper {
@@ -34,7 +34,7 @@ namespace temper {
                 int64_t y = d->year;
                 int64_t m = d->month;
                 if (m < 1 || m > 12) {
-                    bubble<int32_t>("month out of range");
+                    panic<int32_t>("month out of range");
                 }
                 if (m < 3) {
                     y = y - 1;
@@ -89,6 +89,8 @@ namespace temper {
                 return years;
             }
 
+            // A date of fields known to name a day, as the clock gives it:
+            // std's own `Date` constructor checks those it's given.
             template<class D>
             std::shared_ptr<D> makeDate(int32_t year, int32_t month, int32_t day) {
                 std::shared_ptr<D> d = std::make_shared<D>();
@@ -96,36 +98,6 @@ namespace temper {
                 d->month = month;
                 d->day = day;
                 return d;
-            }
-
-            template<class D>
-            std::shared_ptr<D> fromIso(const Str& isoString) {
-                size_t pos = 0;
-                bool is_negative = false;
-                if (!isoString.empty() && isoString[0] == '-') {
-                    is_negative = true;
-                    pos = 1;
-                }
-                size_t dash1 = isoString.find('-', pos);
-                if (dash1 == std::string::npos) {
-                    bubble<std::shared_ptr<D>>("invalid ISO date string");
-                }
-                size_t dash2 = isoString.find('-', dash1 + 1);
-                if (dash2 == std::string::npos) {
-                    bubble<std::shared_ptr<D>>("invalid ISO date string");
-                }
-                int32_t y = 0, m = 0, d = 0;
-                try {
-                    y = std::stoi(isoString.substr(pos, dash1 - pos));
-                    if (is_negative) {
-                        y = -y;
-                    }
-                    m = std::stoi(isoString.substr(dash1 + 1, dash2 - dash1 - 1));
-                    d = std::stoi(isoString.substr(dash2 + 1));
-                } catch (const std::exception&) {
-                    bubble<std::shared_ptr<D>>("invalid ISO date string");
-                }
-                return makeDate<D>(y, m, d);
             }
 
             template<class D>

@@ -1,3 +1,4 @@
+use std::convert::Infallible;
 use std::sync::{Arc, OnceLock};
 use temper_core::AsAnyValue;
 use temper_core::ToArcString;
@@ -274,6 +275,29 @@ pub(crate) fn init() -> temper_core::Result<()> {
                     &(|x: Arc<String>| x.clone()),
                 )
             );
+            let past_end: temper_core::List<Arc<String>> = temper_core::listed::splice(
+                &copy_that,
+                Some(temper_core::ListedTrait::len(&copy_that).wrapping_add(5)),
+                Some(1),
+                None::<temper_core::Listed<_>>,
+            );
+            temper_core::listed::splice(
+                &copy_that,
+                Some(-3),
+                Some(0),
+                Some(temper_core::Listed::new(Arc::new(vec![Arc::new(
+                    "first".to_string(),
+                )]))),
+            );
+            println!(
+                "{} {}",
+                temper_core::ListedTrait::len(&past_end),
+                temper_core::listed::join(
+                    &copy_that,
+                    Arc::new(" ".to_string()),
+                    &(|x: Arc<String>| x.clone()),
+                )
+            );
             temper_core::listed::clear(&message_builder);
             temper_core::listed::add(&message_builder, Arc::new("Bye".to_string()), None);
             println!(
@@ -421,12 +445,14 @@ pub(crate) fn report_split(string: impl ToArcString, sep: impl ToArcString) {
     );
 }
 
-pub(crate) fn something(callback: Arc<dyn Fn(temper_core::Listed<Arc<String>>) + Send + Sync>) {
-    callback(temper_core::Listed::new(Arc::new(vec![
+pub(crate) fn something(
+    callback: Arc<dyn Fn(temper_core::Listed<Arc<String>>) -> Result<(), Infallible> + Send + Sync>,
+) {
+    temper_core::into_ok(callback(temper_core::Listed::new(Arc::new(vec![
         Arc::new("Called".to_string()),
         Arc::new("with".to_string()),
         Arc::new("listed.".to_string()),
-    ])));
+    ]))));
 }
 
 pub(crate) fn run_something() {
@@ -439,5 +465,6 @@ pub(crate) fn run_something() {
                 &(|word: Arc<String>| word.clone()),
             )
         );
+        Ok(())
     }));
 }

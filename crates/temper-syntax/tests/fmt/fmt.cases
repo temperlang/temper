@@ -145,7 +145,7 @@ extends Generator<YIELD> {
       let x: Int;
 }
 let f(): Int
-  throws Bubble {
+  throws ParseError {
     1
   }
 --- formatted
@@ -159,7 +159,7 @@ class GeneratorFnWrapper<YIELD>
   let x: Int;
 }
 let f(): Int
-    throws Bubble {
+    throws ParseError {
   1
 }
 

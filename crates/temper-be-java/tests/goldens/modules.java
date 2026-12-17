@@ -1,5 +1,6 @@
 package modules;
 
+import java.util.function.Function;
 import java.util.logging.Logger;
 import modules.core.CoreGlobal;
 import modules.core.Ratio;
@@ -25,6 +26,26 @@ public final class ModulesGlobal {
         return HelpersGlobal.applied(rule, n);
     }
 
+    public static String viaApplies(Applies a) {
+        return a.apply(x -> x + "1");
+    }
+
+    public static String viaSteps(Steps a) {
+        return a.apply(x -> x + "2");
+    }
+
+    public static <T extends @Nullable Object> String viaOn(On<T> a, T f) {
+        return a.apply(f);
+    }
+
+    public static String viaAgain(Again a) {
+        return a.apply(x -> x + "3");
+    }
+
+    public static String viaPlainly(Plainly a) {
+        return a.apply(x -> x + "4");
+    }
+
     static {
         Console console = Core.getConsole(Logger.getLogger("modules"));
         int calls2 = HelpersGlobal.calls;
@@ -45,5 +66,9 @@ public final class ModulesGlobal {
         Ratio left2 = half;
         @Nullable Ratio right = CoreGlobal.ratioOf(1, 0);
         console.log(t2 + !(right == null ? false : left2.eq(right)));
+        Function<String, String> tripled = x -> x + "t";
+        Both paired = new Both("a");
+        String added = paired.apply(x -> x + "5");
+        console.log("paired " + viaSteps(paired) + " " + viaOn(paired, tripled) + " " + paired.apply(tripled) + " " + added);
     }
 }

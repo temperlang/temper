@@ -1,3 +1,3 @@
 __all__ = ()
 
-raise RuntimeError()
+raise BaseException('panic')

@@ -47,6 +47,14 @@ pub const FILES: &[(&str, &str)] = &[
         include_str!("../runtime/temper-core/deque.hpp"),
     ),
     (
+        "expected.hpp",
+        include_str!("../runtime/temper-core/expected.hpp"),
+    ),
+    (
+        "failure.hpp",
+        include_str!("../runtime/temper-core/failure.hpp"),
+    ),
+    (
         "float64.hpp",
         include_str!("../runtime/temper-core/float64.hpp"),
     ),
@@ -97,12 +105,24 @@ pub const FILES: &[(&str, &str)] = &[
         include_str!("../runtime/temper-core/string.hpp"),
     ),
     (
+        "stack_trace.cmake",
+        include_str!("../runtime/temper-core/stack_trace.cmake"),
+    ),
+    (
+        "stack_trace.cpp",
+        include_str!("../runtime/temper-core/stack_trace.cpp"),
+    ),
+    (
+        "stack_trace.hpp",
+        include_str!("../runtime/temper-core/stack_trace.hpp"),
+    ),
+    (
         "string_builder.hpp",
         include_str!("../runtime/temper-core/string_builder.hpp"),
     ),
     (
-        "temper_bubble.hpp",
-        include_str!("../runtime/temper-core/temper_bubble.hpp"),
+        "temper_panic.hpp",
+        include_str!("../runtime/temper-core/temper_panic.hpp"),
     ),
     (
         "test_main.hpp",
@@ -133,7 +153,15 @@ pub const VERSION: RuntimeVersion = RuntimeVersion {
 /// parses only the runtime that header uses. A test checks that each
 /// names everything its header declares.
 pub const FEATURES: &[(&str, &[&str])] = &[
-    ("temper_bubble.hpp", &["TemperBubble"]),
+    (
+        "temper_panic.hpp",
+        &[
+            "panicking",
+            "panic_cause",
+            "TemperPanic",
+            "TemperTestFailure",
+        ],
+    ),
     ("any_value.hpp", &["AnyValueBase", "AnyValueBox", "any_box"]),
     (
         "nullable_param.hpp",
@@ -163,7 +191,6 @@ pub const FEATURES: &[(&str, &[&str])] = &[
             "borrow_this",
             "cat_impl",
             "cat",
-            "bubble",
             "panic",
             "index_out_of_bounds",
             "is_null",
@@ -171,6 +198,9 @@ pub const FEATURES: &[(&str, &[&str])] = &[
             "print",
             "pure_virtual",
             "testBail",
+            "PanicHook",
+            "panic_hook",
+            "testPanics",
         ],
     ),
     ("list.hpp", &["List"]),
@@ -222,6 +252,7 @@ pub const FEATURES: &[(&str, &[&str])] = &[
             "GeneratorIterator",
             "begin",
             "end",
+            "generator_of",
         ],
     ),
     (
@@ -247,6 +278,37 @@ pub const FEATURES: &[(&str, &[&str])] = &[
             "get_promise_result_sync",
             "PromiseAwaiter",
             "async_run",
+        ],
+    ),
+    (
+        "expected.hpp",
+        &[
+            "Expected",
+            "Unexpected",
+            "BadExpectedAccess",
+            "expected_detail",
+            "unexpected",
+        ],
+    ),
+    (
+        "failure.hpp",
+        &[
+            "Failure",
+            "failure_report",
+            "UncaughtFailure",
+            "CoreError",
+            "MissingKey",
+            "ParseError",
+            "InvalidCodePoint",
+            "BrokenPromise",
+            "BrokenGenerator",
+            "Awaited",
+            "CodePointed",
+            "Parsed",
+            "parse_error",
+            "with_cause",
+            "panic_caused_by",
+            "uncaught_failure",
         ],
     ),
 ];
@@ -389,12 +451,21 @@ mod tests {
             }
         }
         // Every runtime header is here, but `core.hpp`, which includes
-        // them all, `net.hpp` (std net's, which its `.cpp` includes), and
-        // `test_main.hpp` (`test.cpp`'s).
+        // them all, `net.hpp` (std net's, which its `.cpp` includes),
+        // `test_main.hpp` (`test.cpp`'s), and the stack traces that only
+        // programs install (`main.cpp`'s and `test_main.hpp`'s).
         let core = FILES.iter().find(|(p, _)| *p == "core.hpp").unwrap().1;
         for (path, _) in FILES {
             let featured = FEATURES.iter().any(|(h, _)| h == path);
-            let other = matches!(*path, "core.hpp" | "net.hpp" | "test_main.hpp");
+            let other = matches!(
+                *path,
+                "core.hpp"
+                    | "net.hpp"
+                    | "test_main.hpp"
+                    | "stack_trace.hpp"
+                    | "stack_trace.cpp"
+                    | "stack_trace.cmake"
+            );
             assert!(featured != other, "{path}");
             let in_core = core.contains(&format!("#include \"{path}\"\n"));
             assert_eq!(in_core, featured, "{path} in core.hpp");

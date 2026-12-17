@@ -74,6 +74,9 @@ written under one lock, so none is lost.
     console.log(new Duo<Person>(p, q, " + ").names());
     console.log("${Duo.none} ${Duo.pairUp(p, new Person("Di", "Ms")).names()}");
 
+    export sealed interface TallyError extends Error {}
+    export class Indivisible extends TallyError {}
+
     export class Tally {
       public var count: Int = 0;
       public var other: Int = 0;
@@ -83,8 +86,12 @@ written under one lock, so none is lost.
       public clampAdd(n: Int): Void {
         count = if (count > 10 && n > 0) { count } else { count + n };
       }
-      // Under the lock, `/` bubbling with no panic, so no poisoned lock.
-      public split(n: Int): Void throws Bubble { count = count / n; }
+      // Under the lock, failing with a declared error, not a panic (as
+      // `/` by zero is), so no poisoned lock.
+      public split(n: Int): Void throws TallyError {
+        if (n == 0) { throw new Indivisible(); }
+        count = count / n;
+      }
       // Not under the lock: another object's field, which may be this
       // one's (no deadlock), another field, a call, and this one's field
       // set on another object.

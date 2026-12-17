@@ -55,7 +55,11 @@ module `generic-is` {
   }
 
   fn firstText<T~7>(effect: Effect<T~7>): String {
-    return (orelse(((as(effect)^): Append<T~7>).text, "none")): String;
+    if (is(effect, Append<T~7>)) {
+      return ((downcast(effect)): Append<T~7>).text;
+    } else {
+      return "none";
+    }
   }
 
   let effects~2: List<Effect<Int32>>;

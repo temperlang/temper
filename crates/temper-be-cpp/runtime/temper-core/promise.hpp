@@ -7,7 +7,8 @@
 #include <mutex>
 #include <utility>
 #include <vector>
-#include "temper_bubble.hpp"
+#include "temper_panic.hpp"
+#include "failure.hpp"
 #include "generator.hpp"
 #if defined(__cpp_impl_coroutine)
 #include <coroutine>
@@ -99,8 +100,8 @@ namespace temper {
                 return;
             }
             async_loop_running() = true;
-            // Reset the running flag even if a task throws (Temper bubbles are C++
-            // exceptions); otherwise a bubble escaping the loop would permanently
+            // Reset the running flag even if a task throws (a panic in a test
+            // build, or a host's exception); otherwise one escaping the loop would permanently
             // wedge the async subsystem and strand any remaining queued tasks.
             struct ResetGuard {
                 ~ResetGuard() { async_loop_running() = false; }
@@ -122,8 +123,10 @@ namespace temper {
             // every registered continuation rather than only the most recent one.
             std::vector<std::function<void()>> continuations;
             R value{};
+            // Once broken, the `BrokenPromise` that broke it, each await's
+            // own's cause.
+            std::shared_ptr<BrokenPromise> broken;
             bool ready = false;
-            bool broken = false;
 
             // Queues the continuations, and runs them unless a task that's
             // running settled it: code outside any async block, such as a
@@ -154,13 +157,11 @@ namespace temper {
                 }
             }
 
-            bool is_broken() const {
-                return state->broken;
-            }
-
-            R get() {
+            // Its value once settled, or for a broken one, a new
+            // `BrokenPromise`, caused by the one that broke it.
+            Awaited<R> result() const {
                 if (state->broken) {
-                    return bubble<R>("awaited a broken promise");
+                    return unexpected(with_cause(BrokenPromise::make(), state->broken));
                 }
                 return state->value;
             }
@@ -194,7 +195,7 @@ namespace temper {
         void breakpromise(std::shared_ptr<PromiseBuilder<R>> builder) {
             PromiseState<R>& state = *builder->state;
             if (!state.ready && !state.broken) {
-                state.broken = true;
+                state.broken = BrokenPromise::make();
                 state.settle();
             }
         }
@@ -212,22 +213,17 @@ namespace temper {
             });
         }
 
-        // Read the value an awaited promise settled with. A handler scope cannot span a
-        // suspension point, so rather than bubbling, a broken promise is reported by
-        // setting the caller's `fail` flag; the state machine then branches to its
-        // failure case (e.g. an `orelse`).
+        // Read the value an awaited promise settled with, or a `BrokenPromise`,
+        // which the state machine's handler, if any, takes (e.g. an `orelse`).
         template<class T>
-        T get_promise_result_sync(std::shared_ptr<Promise<T>> promise) {
-            if (promise->is_broken()) {
-                throw TemperBubble();
-            }
-            return promise->get();
+        Awaited<T> get_promise_result_sync(std::shared_ptr<Promise<T>> promise) {
+            return promise->result();
         }
 
 #if defined(__cpp_impl_coroutine)
         // C++20 interop: `co_await promise` in a C++ coroutine suspends it
         // until the Temper promise settles, then gives its value, or throws
-        // `TemperBubble` if it's broken. The coroutine resumes from the async
+        // an `UncaughtFailure` of a `BrokenPromise` if it's broken. The coroutine resumes from the async
         // queue, as a Temper async block does.
         template<class R>
         struct PromiseAwaiter {
@@ -239,7 +235,11 @@ namespace temper {
                 promise->on_ready([handle]() { handle.resume(); });
             }
             R await_resume() {
-                return promise->get();
+                Awaited<R> got = promise->result();
+                if (!got.has_value()) {
+                    uncaught_failure(got.error());
+                }
+                return std::move(got).value();
             }
         };
 

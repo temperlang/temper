@@ -27,7 +27,8 @@
 //! `==` where either may be null is
 //! `Objects.equals`, and `c ? x : 1` for an `Integer` `x` boxes the `1`
 //! (else Java unboxes `x`). `x as T` for `x: T?` is
-//! `Objects.requireNonNull(x)`, whose `NullPointerException` bubbles.
+//! `Core.requireNonNull(x)`, which panics for null, and `x as C` is
+//! `Core.cast(C.class, x)` (`Translator::checked_cast`).
 //! So that JSpecify's readers, as NullAway (`tools::nullaway`), read it
 //! as Temper does: a type parameter without bounds takes nullable
 //! types, `<T extends @Nullable Object>`; and a field the compiler sets
@@ -45,10 +46,24 @@
 //! need statements become `if` statements, and a `while` condition that
 //! does a `while (true)` with a test first. Where the statement puts the
 //! value somewhere, the `try` puts it there itself, as Kotlin's do:
-//! `String converted; try { converted = …; } catch (RuntimeException
-//! ignored) { converted = "failed"; }`. A bubble is a `RuntimeException`;
-//! `panic()` throws an `AssertionError`, which no `orelse` catches, where
-//! Kotlin's throws a bubble.
+//! `String converted; try { converted = …; } catch (ParseError ignored) {
+//! converted = "failed"; }`. `panic()`, and code with an error, throw an
+//! `AssertionError`, which no handler catches, where Kotlin's threw a
+//! bubble; `orelse panic()`'s has the error as its cause.
+//!
+//! Declared errors (RFC 164; notes/tmpl/nodes.md, "Declared errors")
+//! are unchecked exceptions, each library's error types classes under
+//! its roots, `WherewithException extends RuntimeException`
+//! ([`classes`] says how), so callbacks and generic code need
+//! nothing of them. `throw` is Java's, its cause, in a handler, set by
+//! `Core.withCause`; an `orelse` or `catch` catches exactly what its body
+//! may fail with, the error class above its errors
+//! ([`Translator::handled`]); and a
+//! function that fails with an error type says so in a `throws` clause,
+//! which Java doesn't check, for its readers. Every error keeps its stack
+//! trace, which Java fills where one is constructed: a cost on the error
+//! path only, which core's conversions avoid by checking their input
+//! rather than catching the host's own exceptions.
 
 mod classes;
 pub(crate) use classes::unset_is_null;
@@ -273,7 +288,7 @@ impl<'a> Translator<'a> {
                 |n| {
                     matches!(
                         p.nodes.get(n),
-                        Node::OrElse { .. } | Node::BlockValue { .. }
+                        Node::OrElse { .. } | Node::Catch { .. } | Node::BlockValue { .. }
                     )
                 },
                 |_| false,
@@ -346,6 +361,13 @@ impl<'a> Translator<'a> {
             // `temper_tmpl::nevers` made each `Never<T>` the `T` it stands
             // for, as this profile has no bottom type.
             TypeData::Never(t) => return self.ty(t),
+            // Only a signature's result, never a value's (tmpl's T5).
+            TypeData::Result { .. } => return not_yet("a result type as a value's"),
+            // A join of errors, as core's `Error`.
+            TypeData::Join(_) => match temper_tmpl::declared_errors::root_type(self.p) {
+                Some(root) => return self.ty(root),
+                None => return not_yet("a join of errors without core's Error"),
+            },
             TypeData::Scalar(s) => match s {
                 Scalar::Void => "void",
                 Scalar::Boolean => "boolean",
@@ -365,7 +387,8 @@ impl<'a> Translator<'a> {
             TypeData::Nominal { decl, args } => {
                 let qname = self.qname(decl);
                 let mut texts = Vec::new();
-                for &a in self.p.types.list(args) {
+                let args = self.p.types.list(args);
+                for a in temper_tmpl::declared_errors::unchecked_args(self.p, decl, args) {
                     texts.push(self.type_arg(a)?);
                 }
                 // `Empty` in a generator's or its result's arguments is
@@ -536,10 +559,11 @@ impl<'a> Translator<'a> {
     /// One without bounds takes nullable types, as Temper's do, so
     /// JSpecify's readers, as NullAway, take `Slot<@Nullable String>`.
     /// `MapKey`, which Java's maps need nothing for, isn't a bound, and
-    /// its keys aren't null: `<K>`.
+    /// its keys aren't null: `<K>`. Not error parameters: exceptions are
+    /// unchecked, so no `throws E` needs one.
     pub(crate) fn type_params(&mut self, decl: DeclId) -> R<String> {
         let p = self.p;
-        let params = p.decls.type_params(decl).to_vec();
+        let params = temper_tmpl::declared_errors::unchecked_type_params(p, decl);
         if params.is_empty() {
             return Ok(String::new());
         }
@@ -792,6 +816,20 @@ impl<'a> Translator<'a> {
                     self.unassigned.remove(&target);
                 }
             }
+            // A static initializer must be able to complete normally, by
+            // javac's rules, so what it runs from the first statement that
+            // can't, an error or a panic, however nested
+            // (`semantics/broken`), goes in `if (true) { … }`, which javac
+            // takes as completing, and its `static final`s as assigned
+            // where they are in the block.
+            if let Some(i) = body.iter().position(|s| !completes(s)) {
+                let rest = reachable(body.split_off(i));
+                body.push(Stmt::If {
+                    cond: Expr::Bool(true),
+                    then: rest,
+                    els: Vec::new(),
+                });
+            }
         }
         self.unassigned.clear();
         Ok(tree::Class {
@@ -830,7 +868,7 @@ impl<'a> Translator<'a> {
             }
         }
         let result = match p.signature(decl) {
-            Some(sig) => sig.result,
+            Some(sig) => sig.pass,
             None => TypeId::VOID,
         };
         let result_ty = format!("{}{}", self.type_params(decl)?, self.ty(result)?);
@@ -855,9 +893,44 @@ impl<'a> Translator<'a> {
             result: result_ty,
             name: self.name(decl),
             params: ps,
-            throws: Vec::new(),
+            throws: self.throws_of(decl)?,
             body: stmts,
         })
+    }
+
+    /// What a function or method says it throws: the declared error
+    /// type its signature fails with, unchecked, so a `throws` clause that
+    /// documents it, as Java's own APIs list `IllegalArgumentException`;
+    /// nothing for one that fails with a type parameter.
+    pub(crate) fn throws_of(&mut self, decl: DeclId) -> R<Vec<String>> {
+        match temper_tmpl::declared_errors::declared(self.p, decl) {
+            Some(fail) => Ok(vec![self.ty(fail)?]),
+            None => Ok(Vec::new()),
+        }
+    }
+
+    /// What a handler around `body` catches, its `catch` clause's class
+    /// ([`temper_tmpl::declared_errors::handled`]): the error class
+    /// nearest above all its errors, or each library root's for errors of
+    /// several libraries (a multi-catch). Panics, and test frameworks'
+    /// failures, are `java.lang.Error`s, which none catches.
+    fn handled(&mut self, body: NodeId) -> R<String> {
+        let classes = temper_tmpl::declared_errors::handled(self.p, body);
+        let classes = classes.iter().map(|&c| self.ty(c));
+        Ok(classes.collect::<R<Vec<_>>>()?.join(" | "))
+    }
+
+    /// `throw value`, as Java's, with its cause, the error a handler
+    /// handles, where it's thrown there: `Core.withCause(value, cause)`,
+    /// which keeps a cause it has already.
+    fn thrown(&mut self, value: NodeId, cause: Option<NodeId>) -> R<Expr> {
+        let value = self.expr(value)?;
+        let Some(cause) = cause else {
+            return Ok(value);
+        };
+        let cause = self.expr(cause)?;
+        self.import("temper.core.Core");
+        Ok(Expr::name("Core").method("withCause", vec![value, cause]))
     }
 
     /// The body of a function whose host code runs instead of its Temper
@@ -965,7 +1038,10 @@ impl<'a> Translator<'a> {
         self.taken.clear();
         self.spilled.clear();
         walk(p, scope, &mut |n| {
-            if let Node::Let { local: d, .. } | Node::Param { decl: d } = p.nodes.get(n) {
+            if let Node::Let { local: d, .. }
+            | Node::Param { decl: d }
+            | Node::Catch { local: d, .. } = p.nodes.get(n)
+            {
                 *self.taken.entry(self.names.get(d).to_string()).or_default() += 1;
             }
         });
@@ -1127,7 +1203,7 @@ impl<'a> Translator<'a> {
                 local,
                 init: Some(init),
             } if self.whole.captured.contains(&local)
-                && matches!(p.nodes.get(init), Node::OrElse { .. }) =>
+                && matches!(p.nodes.get(init), Node::OrElse { .. } | Node::Catch { .. }) =>
             {
                 let ty = self.ty(p.decls.get(local).ty)?;
                 let name = self.name(local);
@@ -1294,25 +1370,12 @@ impl<'a> Translator<'a> {
             }
             Node::Return { value } => match value.map(|v| (v, p.nodes.get(v))) {
                 None | Some((_, Node::VoidLit {})) => self.emit(out, Stmt::Return(None)),
-                Some((_, Node::Error { .. })) => {
-                    let throw = self.throw();
-                    self.emit(out, throw);
-                }
+                Some((_, Node::Error { .. })) => self.emit(out, panic()),
                 Some((v, _)) => self.into(&Place::Return, v, out)?,
             },
             Node::ExprStatement { expr } => {
                 if let Node::Error { .. } = p.nodes.get(expr) {
-                    // A static initializer must be able to complete
-                    // normally, by javac's rules, so it calls a method that
-                    // throws (`semantics/broken`).
-                    let throw = match self.in_function {
-                        true => self.throw(),
-                        false => {
-                            self.import("temper.core.Core");
-                            Stmt::Expr(Expr::name("Core").method("throwBubble", Vec::new()))
-                        }
-                    };
-                    self.emit(out, throw);
+                    self.emit(out, panic());
                     return Ok(());
                 }
                 self.into(&Place::Discard, expr, out)?;
@@ -1338,11 +1401,38 @@ impl<'a> Translator<'a> {
                 self.emit(out, local);
                 self.into(&Place::Assign(Expr::name(name.clone())), value, out)
             }
-            (_, Node::OrElse { body, fallback }) => {
+            (_, Node::OrElse { body, fallback } | Node::Catch { body, fallback, .. }) => {
+                let class = self.handled(body)?;
+                let local = match p.nodes.get(value) {
+                    Node::Catch { local, .. } => Some(local),
+                    _ => None,
+                };
                 let body = self.sub(|t, o| t.into(into, body, o))?;
-                let var = self.fresh("ignored");
+                // What it catches: the binding, where there's one.
+                let var = match local {
+                    Some(local) => self.name(local),
+                    None => self.fresh("ignored"),
+                };
                 let handler = self.sub(|t, o| t.into(into, fallback, o))?;
-                self.emit(out, Stmt::TryCatch { body, var, handler });
+                let stmt = Stmt::TryCatch {
+                    body,
+                    class,
+                    var,
+                    handler,
+                };
+                self.emit(out, stmt);
+                Ok(())
+            }
+            (
+                _,
+                Node::Throw {
+                    value: thrown,
+                    cause,
+                    ..
+                },
+            ) => {
+                let thrown = self.thrown(thrown, cause)?;
+                self.emit(out, Stmt::Throw(thrown));
                 Ok(())
             }
             (_, Node::BlockValue { stmts, value: last }) => {
@@ -1381,17 +1471,19 @@ impl<'a> Translator<'a> {
                 self.emit(out, Stmt::If { cond, then, els });
                 Ok(())
             }
-            (_, Node::Bubble { .. }) => {
-                let throw = self.throw();
-                self.emit(out, throw);
+            // `orelse panic()`'s with the error it handles as its cause.
+            (_, Node::Panic { cause: Some(cause) }) => {
+                let message = Expr::Str("panic".into());
+                let error = Expr::New("AssertionError".into(), vec![message, self.expr(cause)?]);
+                self.emit(out, Stmt::Throw(error));
                 Ok(())
             }
-            (_, Node::Panic {}) => {
+            (_, Node::Panic { .. } | Node::Error { .. }) => {
                 self.emit(out, panic());
                 Ok(())
             }
             // A cast for its check alone, which Java can't write as a
-            // statement: `C.class.cast(x)`.
+            // statement: the call that checks.
             (Place::Discard, Node::As { .. })
                 if string_index_check(p, p.nodes.ty(value)).is_some() =>
             {
@@ -1399,15 +1491,12 @@ impl<'a> Translator<'a> {
                 self.emit(out, Stmt::Expr(e));
                 Ok(())
             }
-            (Place::Discard, Node::As { value: v, .. })
-                if !p.types.is_nullable(p.nodes.ty(v))
-                    && !p.types.is_generic(p.nodes.ty(value))
-                    && p.types.args(p.nodes.ty(value)).is_empty() =>
-            {
-                let ty = self.ty(p.nodes.ty(value))?;
-                let v = self.expr(v)?;
-                let cast = Expr::name(format!("{ty}.class")).method("cast", vec![v]);
-                self.emit(out, Stmt::Expr(cast));
+            (Place::Discard, Node::As { value: v, .. }) => {
+                let check = match self.checked_cast(v, p.nodes.ty(value))? {
+                    Expr::Cast(_, check) => *check,
+                    check => check,
+                };
+                self.emit(out, Stmt::Expr(check));
                 Ok(())
             }
             // `void`, as an `orelse`'s fallback, does nothing.
@@ -1460,7 +1549,7 @@ impl<'a> Translator<'a> {
     fn compound(&self, value: NodeId) -> bool {
         let p = self.p;
         match p.nodes.get(value) {
-            Node::OrElse { .. } => true,
+            Node::OrElse { .. } | Node::Catch { .. } => true,
             Node::IfValue { then, els, .. } => self.needs_stmts(then) || self.needs_stmts(els),
             Node::Coalesce { right, .. } => self.needs_stmts(right),
             Node::BlockValue { .. } => !self.flattens(value),
@@ -1555,8 +1644,10 @@ impl<'a> Translator<'a> {
     /// class's first, then continues it, and its tests, as JUnit 5 tests:
     /// each a method named for it in camel case (`twice10` for "twice
     /// ${base}" made "twice 10"), which makes std's `Test`, runs the body,
-    /// and then, even if the body threw, fails if the `Test` has failures
-    /// (`softFailToHard`), as Kotlin's do. Being in the module's package,
+    /// and then, even if the body threw, ends the test (`Core.endTest`):
+    /// waits for the async work it started, throwing what failed there,
+    /// and fails if the `Test` has failures (`softFailToHard`), as
+    /// Kotlin's do, the body's own error winning. Being in the module's package,
     /// they see its classes and statics that aren't exported. `None`
     /// without test parts or tests.
     pub fn tests(&mut self, module: &Module) -> R<Option<tree::TestClass>> {
@@ -1606,7 +1697,17 @@ impl<'a> Translator<'a> {
             let var = self.name(param);
             self.begin(test);
             let stmts = self.stmts(body)?;
-            let soft_fail = Expr::name(var.clone()).method("softFailToHard", Vec::new());
+            // The body's error, kept for `Core.endTest`, which then
+            // finishes its async work and `softFailToHard`, named apart
+            // from the body's locals, a lambda's and a `catch`'s too, as
+            // Java doesn't let them shadow it (`begin`).
+            let failure = self.fresh("failure");
+            let e = self.fresh("e");
+            self.import("temper.core.Core");
+            let soft_fail =
+                Expr::MethodRef(Box::new(Expr::name(var.clone())), "softFailToHard".into());
+            let end =
+                Expr::name("Core").method("endTest", vec![Expr::name(failure.clone()), soft_fail]);
             methods.push((
                 test_method_name(p.strings.get(name), &mut used),
                 vec![
@@ -1615,9 +1716,24 @@ impl<'a> Translator<'a> {
                         name: var,
                         value: Some(Expr::name(format!("new {ty}")).call(Vec::new())),
                     },
+                    Stmt::Local {
+                        ty: "Throwable".into(),
+                        name: failure.clone(),
+                        value: Some(Expr::name("null")),
+                    },
                     Stmt::Try {
                         body: stmts,
-                        finally: vec![Stmt::Expr(soft_fail)],
+                        catch_all: Some((
+                            e.clone(),
+                            vec![
+                                Stmt::Assign {
+                                    target: Expr::name(failure),
+                                    value: Expr::name(e.clone()),
+                                },
+                                Stmt::Throw(Expr::name(e)),
+                            ],
+                        )),
+                        finally: vec![Stmt::Expr(end)],
                     },
                 ],
             ));
@@ -1631,10 +1747,41 @@ impl<'a> Translator<'a> {
         }))
     }
 
-    /// `throw Core.bubble();`.
-    fn throw(&mut self) -> Stmt {
+    /// `value as ty`, panicking where it fails: `Core.requireNonNull(x)` where only null fails,
+    /// `Core.cast(C.class, x)` to a class without type arguments, and
+    /// `(C<A>) Core.check(C.class, x)` to one with them, javac checking
+    /// that cast from `x`'s own type; to a type parameter, which Java
+    /// erases, the unchecked `(T) x`.
+    fn checked_cast(&mut self, value: NodeId, ty: TypeId) -> Result<Expr, NotYet> {
+        let p = self.p;
+        let from = p.nodes.ty(value);
+        let x = self.expr(value)?;
         self.import("temper.core.Core");
-        Stmt::Throw(Expr::name("Core").method("bubble", Vec::new()))
+        let not_null = p.types.is_nullable(from) && p.types.non_null(from) == ty;
+        if not_null || matches!(p.types.get(ty), TypeData::TypeParam { .. }) {
+            let x = match p.types.is_nullable(from) {
+                true => Expr::name("Core").method("requireNonNull", vec![x]),
+                false => x,
+            };
+            return Ok(match not_null {
+                true => x,
+                false => Expr::Cast(self.ty(ty)?, Box::new(x)),
+            });
+        }
+        let mut class = match boxed(p, ty) {
+            Some((boxed, _)) => boxed.to_string(),
+            None => self.ty(ty)?,
+        };
+        let generic = class.contains('<');
+        class.truncate(class.find('<').unwrap_or(class.len()));
+        let lit = Expr::name(format!("{class}.class"));
+        Ok(match generic {
+            false => Expr::name("Core").method("cast", vec![lit, x]),
+            true => Expr::Cast(
+                self.ty(ty)?,
+                Box::new(Expr::name("Core").method("check", vec![lit, x])),
+            ),
+        })
     }
 
     /// A call of a connected declaration, by the connection table; `args`
@@ -1762,6 +1909,7 @@ impl<'a> Translator<'a> {
             | Node::Or { .. }
             | Node::IfValue { .. }
             | Node::OrElse { .. }
+            | Node::Catch { .. }
             | Node::BlockValue { .. }
             // Its parameters and body aren't operands: the body runs
             // later, as its own function.
@@ -1886,7 +2034,8 @@ impl<'a> Translator<'a> {
             }
             // A pair's, an `Entry`'s.
             Node::GetField { field, object }
-                if by_connection(p, field, crate::connected::connects_std) =>
+                if by_connection(p, field, crate::connected::connects_std)
+                    && self.qname(p.decls.get(field).owner) == "core.type Pair" =>
             {
                 let getter = match p.name(field) {
                     "key" => "getKey",
@@ -1920,16 +2069,21 @@ impl<'a> Translator<'a> {
                 self.made = p.nodes.ty(id);
                 self.connected(ctor, p.nodes.list(args))?
             }
-            // With its type arguments, which Java may not infer.
+            // With its type arguments, which Java may not infer, but not
+            // its error parameters', which Java's class doesn't have.
             Node::New { ctor, args, .. } => {
                 let class = self.class_name(p.decls.get(ctor).owner);
                 let class = match self.p.types.get(p.nodes.ty(id)) {
-                    TypeData::Nominal { args, .. } if !p.types.list(args).is_empty() => {
+                    TypeData::Nominal { decl, args } => {
+                        let args = p.types.list(args);
                         let mut texts = Vec::new();
-                        for &a in p.types.list(args) {
+                        for a in temper_tmpl::declared_errors::unchecked_args(p, decl, args) {
                             texts.push(self.type_arg(a)?);
                         }
-                        format!("{class}<{}>", texts.join(", "))
+                        match texts.is_empty() {
+                            true => class,
+                            false => format!("{class}<{}>", texts.join(", ")),
+                        }
                     }
                     _ => class,
                 };
@@ -1966,20 +2120,6 @@ impl<'a> Translator<'a> {
                 }
             }
             Node::Upcast { value } => self.expr(value)?,
-            // `requireNonNull` throws `NullPointerException`, a
-            // `RuntimeException` as a bubble is, so it bubbles for `as`;
-            // and so does a failed cast's `ClassCastException`.
-            Node::As { value, .. } if p.types.is_nullable(p.nodes.ty(value)) => {
-                self.import("java.util.Objects");
-                let checked =
-                    Expr::name("Objects").method("requireNonNull", vec![self.expr(value)?]);
-                if p.types.non_null(p.nodes.ty(value)) == p.nodes.ty(id) {
-                    checked
-                } else {
-                    let ty = self.ty(p.nodes.ty(id))?;
-                    Expr::Cast(ty, Box::new(checked))
-                }
-            }
             // A string index is an int: `Core.requireStringIndex(i)`, as
             // Kotlin's, or for a downcast, the int.
             Node::As { value, .. } if string_index_check(p, p.nodes.ty(id)).is_some() => {
@@ -1990,10 +2130,11 @@ impl<'a> Translator<'a> {
                 self.import("temper.core.Core");
                 Expr::name("Core").method(name, vec![self.expr(value)?])
             }
+            Node::As { value, .. } => self.checked_cast(value, p.nodes.ty(id))?,
             Node::Downcast { value } if string_index_check(p, p.nodes.ty(id)).is_some() => {
                 self.expr(value)?
             }
-            Node::Downcast { value } | Node::As { value, .. } => {
+            Node::Downcast { value } => {
                 let ty = self.ty(p.nodes.ty(id))?;
                 Expr::Cast(ty, Box::new(self.expr(value)?))
             }
@@ -2023,6 +2164,13 @@ impl<'a> Translator<'a> {
             // Java boxes and unboxes as needed, but for these; a role's
             // nullable values are its generic interface's, which
             // [`Self::expr`] adapts ([`Self::declared_sam`]).
+            // What NullAway can't narrow from null, as another local's
+            // check guards it, panics if null: `Core.requireNonNull(x)`.
+            Node::NonNull { value } if self.guarded_elsewhere(value) => {
+                let x = self.expr(value)?;
+                self.import("temper.core.Core");
+                Expr::name("Core").method("requireNonNull", vec![x])
+            }
             Node::NonNull { value } | Node::AsNullable { value } => self.expr(value)?,
             // By value, never boxes by reference;
             // `equals` is `Double.compare`'s for `Double`, as `Float64.eq`.
@@ -2031,15 +2179,17 @@ impl<'a> Translator<'a> {
                 let (left, right) = (self.expr(left)?, self.expr(right)?);
                 Expr::name("Objects").method("equals", vec![left, right])
             }
-            Node::Bubble { .. } => {
-                self.import("temper.core.Core");
-                Expr::name("Core").method("throwBubble", Vec::new())
-            }
-            Node::Panic {} => {
+            Node::Panic { cause: None } | Node::Error { .. } => {
                 self.import("temper.core.Core");
                 Expr::name("Core").method("throwAssertionError", vec![Expr::Str("panic".into())])
             }
-            Node::OrElse { .. } => {
+            // A `throw` where Java needs a value.
+            Node::Throw { value, cause, .. } => {
+                let thrown = self.thrown(value, cause)?;
+                self.import("temper.core.Core");
+                Expr::name("Core").method("throwError", vec![thrown])
+            }
+            Node::OrElse { .. } | Node::Catch { .. } => {
                 let name = self.temp_for(id)?;
                 let mut stmts = Vec::new();
                 self.into(&Place::Assign(Expr::name(name.clone())), id, &mut stmts)?;
@@ -2158,10 +2308,6 @@ impl<'a> Translator<'a> {
                     then: Box::new(then),
                     els: Box::new(els),
                 }
-            }
-            Node::Error { .. } => {
-                self.import("temper.core.Core");
-                Expr::name("Core").method("throwBubble", Vec::new())
             }
             Node::FunctionLiteral { decl, params, body } => {
                 self.literal(id, decl, params, body, None)?
@@ -2314,7 +2460,7 @@ fn rename_helper(e: &mut Expr, name: &str) {
 /// its `catch`, which a `final` field can't have.
 fn multi_assign(p: &Program, id: NodeId) -> bool {
     match p.nodes.get(id) {
-        Node::OrElse { .. } => true,
+        Node::OrElse { .. } | Node::Catch { .. } => true,
         Node::BlockValue { value, .. } => multi_assign(p, value),
         Node::IfValue { then, els, .. } => multi_assign(p, then) || multi_assign(p, els),
         _ => false,
@@ -2361,8 +2507,8 @@ fn negate(cond: Expr) -> Expr {
     ops::apply(Spelling::Unary(Unary::Not), vec![cond])
 }
 
-/// `panic()`: an `Error`, which no `orelse`'s `catch (RuntimeException)`
-/// catches, where Kotlin's throws a bubble, which one does.
+/// `panic()`, and code with an error: an `AssertionError`, which no
+/// handler catches, where Kotlin's threw a bubble, which one did.
 fn panic() -> Stmt {
     Stmt::Throw(Expr::New(
         "AssertionError".into(),
@@ -2447,7 +2593,7 @@ fn unboxed(p: &Program, id: NodeId) -> Option<(&'static str, &'static str)> {
         let declared = match p.decls.get(decl).kind {
             DeclKind::Field => p.decls.get(decl).ty,
             _ => match p.signature(decl) {
-                Some(sig) => sig.result,
+                Some(sig) => sig.pass,
                 None => return false,
             },
         };
@@ -2513,7 +2659,10 @@ pub(crate) fn completes(s: &Stmt) -> bool {
         }
         Stmt::Break(_) | Stmt::Continue(_) | Stmt::Return(_) | Stmt::Throw(_) => false,
         Stmt::Block(body) | Stmt::Synchronized { body, .. } => body.iter().all(completes),
-        Stmt::Try { body, finally } => body.iter().all(completes) && finally.iter().all(completes),
+        // A catch-all here rethrows, so it never completes.
+        Stmt::Try { body, finally, .. } => {
+            body.iter().all(completes) && finally.iter().all(completes)
+        }
         Stmt::TryCatch { body, handler, .. } => {
             body.iter().all(completes) || handler.iter().all(completes)
         }

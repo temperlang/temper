@@ -3,6 +3,7 @@ package build;
 import java.util.logging.Logger;
 import temper.core.Core;
 import temper.core.Core.Console;
+import temper.core.InvalidCodePoint;
 
 public final class BuildGlobal {
     private BuildGlobal() {}
@@ -22,13 +23,13 @@ public final class BuildGlobal {
         console.log(builder.toString());
         try {
             Core.stringBuilderAppendCodePoint(builder, 1114112);
-        } catch (RuntimeException ignored) {
+        } catch (InvalidCodePoint ignored) {
             console.log("High code blocked.");
         }
         try {
             Core.stringBuilderAppendCodePoint(builder, 55296);
-        } catch (RuntimeException ignored2) {
-            console.log("Surrogate blocked.");
+        } catch (InvalidCodePoint e) {
+            console.log("Surrogate blocked: " + Core.errorMessage(e) + ".");
         }
         console.log(builder.toString());
         builder.setLength(0);
@@ -43,13 +44,13 @@ public final class BuildGlobal {
         builder.append("??");
         try {
             Core.stringBuilderAppendCodePoint(builder, 1);
-        } catch (RuntimeException ignored3) {
+        } catch (InvalidCodePoint ignored2) {
             console.log("No U+1.");
         }
         builder.append("0");
         try {
             Core.stringBuilderAppendCodePoint(builder, 8364);
-        } catch (RuntimeException ignored4) {
+        } catch (InvalidCodePoint ignored3) {
             console.log("No euro.");
         }
         builder.append("1");

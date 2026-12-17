@@ -70,11 +70,11 @@ impl Settle {
             Macro::Await => self.expand_pause(call, scope, &args, NodeKind::Await),
             Macro::Break => self.expand_jump(call, scope, &args, true),
             Macro::Continue => self.expand_jump(call, scope, &args, false),
-            Macro::Bubble => {
-                self.rewrite(call, NodeKind::Fail, 0, &[]);
-                true
-            }
             Macro::Assign => match *args {
+                [target, value] if self.tried_operand(target).is_some() => {
+                    self.try_before_assignment(call, "=", None, target, Some(value));
+                    true
+                }
                 [target, value] if self.lib.tree.kind(target) == NodeKind::RightName => {
                     self.rewrite(call, NodeKind::Assign, 0, &[target, value]);
                     true
@@ -166,6 +166,25 @@ impl Settle {
                 }
                 _ => false,
             },
+            // `throw x` is a `Fail` with the error.
+            Macro::Throw => match *args {
+                [x] => {
+                    self.rewrite(call, NodeKind::Fail, 0, &[x]);
+                    true
+                }
+                _ => false,
+            },
+            // Required where an error propagates (RFC 164): typing checks
+            // what it marks (`Settle::check_tried`).
+            Macro::Try => match *args {
+                [x] => {
+                    self.become_node(call, x);
+                    self.lib.tried.insert(call);
+                    true
+                }
+                _ => false,
+            },
+            Macro::Catch => self.expand_catch(call, &args),
         };
         if !ok && self.lib.tree.kind(call) == NodeKind::Call {
             self.error(
@@ -173,6 +192,52 @@ impl Settle {
                 Message::MalformedSpecial(Builtin::Macro(m).name().to_string()),
             );
         }
+    }
+
+    /// `x catch (e) { … }` is `Orelse(x, { let e = caught(); … })`,
+    /// where the hidden `caught()` is the error the `Orelse` handles.
+    /// The block is the handler's, not a function's, so `return`,
+    /// `break`, and `continue` in it leave what's around it. Without a
+    /// name it's malformed (the grammar says to use `orelse`), so is a
+    /// `catch` with nothing before it, as `catch (e) { … }`, which parses
+    /// as `catch(e, { … })`.
+    fn expand_catch(&mut self, call: NodeId, args: &[NodeId]) -> bool {
+        let tree = &self.lib.tree;
+        let [x, e, fun] = *args else {
+            return false;
+        };
+        if tree.kind(e) != NodeKind::LeftName {
+            return false;
+        }
+        let callee = tree.children(call)[0];
+        if tree.span(callee).start <= tree.span(x).start {
+            return false;
+        }
+        let Some(block) = self.block_of(fun) else {
+            return false;
+        };
+        let span = self.lib.tree.span(e);
+        // Empty, after the name, so editors find the name there.
+        let after = Span {
+            start: span.end,
+            end: span.end,
+        };
+        let hidden = self.scopes.hidden(Builtin::Function(Function::Caught));
+        let caught_name = self.builtin_name(hidden, after, e);
+        let caught = self.lib.add(NodeKind::Call, after, 0, &[caught_name], e);
+        let bind = self
+            .lib
+            .add(NodeKind::Let, span, crate::core::LET_INIT, &[e, caught], e);
+        let mut statements = vec![bind];
+        statements.extend_from_slice(self.lib.tree.children(block));
+        self.set_children(block, &statements);
+        self.rewrite(
+            call,
+            NodeKind::Orelse,
+            crate::core::ORELSE_CATCH,
+            &[x, block],
+        );
+        true
     }
 
     /// Expands a call to a builtin the grammar step refers to directly.
@@ -593,7 +658,18 @@ impl Settle {
             children.extend_from_slice(operands);
             return self.rewrite(call, NodeKind::Call, 0, &children);
         };
-        let target = operands[0];
+        let mut target = operands[0];
+        if let Some(x) = self.tried_operand(target) {
+            let value = operands.get(1).copied();
+            self.try_before_assignment(call, &text, Some(simple), target, value);
+            if value.is_some() {
+                return;
+            }
+            // `++try x` reads on as `try ++x`, so the rest is checked.
+            self.lib.tried.insert(call);
+            target = x;
+        }
+        self.lib.compound_assignments.insert(call);
         if self.is_dot_call(target) {
             return self.desugar_member_operation(
                 call,
@@ -619,10 +695,8 @@ impl Settle {
             .name(target)
             .filter(|_| self.lib.tree.kind(target) == NodeKind::RightName)
         else {
-            return self.error(
-                call,
-                Message::Unsupported(format!("{text} on anything but a name")),
-            );
+            let op = text.trim_start_matches('_').to_string();
+            return self.error(call, Message::NotAssignable(op));
         };
         let Some(function) = self
             .lib
@@ -667,6 +741,51 @@ impl Settle {
                 .add(NodeKind::Call, span, 0, &[operator, reread, amount], call);
             self.rewrite(call, NodeKind::Assign, 0, &[target, sum]);
         }
+    }
+
+    /// Reports `try x = v`, `try x op= v`, or `++try x`, `target` being
+    /// `try x`, whose `try` marks only `x`, as it binds tighter than
+    /// assignment (RFC 164): what to write instead, `try do { … }` around
+    /// it, and first `x = try v`, or `x = try x op v` where `v` is a name
+    /// or a value, which can't fail.
+    fn try_before_assignment(
+        &mut self,
+        call: NodeId,
+        op: &str,
+        simple: Option<&str>,
+        target: NodeId,
+        value: Option<NodeId>,
+    ) {
+        let code = |s: &Self, node: NodeId| s.lib.source_snippet(s.lib.tree.span(node));
+        let x = code(self, self.tried_operand(target).unwrap_or(target));
+        let Some(value) = value else {
+            // `++try x` or `(try x)++`, `op` being `++` or `_++`.
+            let whole = match op.strip_prefix('_') {
+                Some(op) => format!("{x}{op}"),
+                None => format!("{op}{x}"),
+            };
+            let op = op.trim_start_matches('_').to_string();
+            return self.error(call, Message::TryBeforeAssignment(op, None, whole));
+        };
+        let v = code(self, value);
+        let after = match simple {
+            None if v.contains(char::is_whitespace) => Some(format!("{x} = try ({v})")),
+            None => Some(format!("{x} = try {v}")),
+            Some(simple)
+                if matches!(
+                    self.lib.tree.kind(value),
+                    NodeKind::Value | NodeKind::RightName
+                ) =>
+            {
+                Some(format!("{x} = try {x} {simple} {v}"))
+            }
+            Some(_) => None,
+        };
+        let whole = format!("{x} {op} {v}");
+        self.error(
+            call,
+            Message::TryBeforeAssignment(op.to_string(), after, whole),
+        );
     }
 
     /// `obj.name += v`, `obj.name++` and the like, reading `obj` once:

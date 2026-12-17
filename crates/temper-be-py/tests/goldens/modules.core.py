@@ -4,10 +4,7 @@ __all__ = ('share', 'Ratio', 'ratio_of')
 
 
 def share(n: int, d: int, /) -> int:
-    try:
-        return _int_div(n, d)
-    except Exception:
-        return 0
+    return _int_div(n, d)
 
 
 class Ratio:

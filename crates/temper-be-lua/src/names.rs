@@ -129,4 +129,8 @@ pub const RULES: NamingRules = NamingRules {
     fields_apart: false,
     types_apart: false,
     modules_share_names: false,
+    error_suffix: None,
+    // An error's cause is its key `cause`, so an error type's own
+    // member named so is `cause_`.
+    error_member_reserved: &["cause"],
 };

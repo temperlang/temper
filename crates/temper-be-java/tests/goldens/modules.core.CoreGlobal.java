@@ -7,11 +7,7 @@ public final class CoreGlobal {
     private CoreGlobal() {}
 
     public static int share(int n, int d) {
-        try {
-            return Core.divIntInt(n, d);
-        } catch (RuntimeException ignored) {
-            return 0;
-        }
+        return Core.div(n, d);
     }
 
     public static @Nullable Ratio ratioOf(int n, int d) {

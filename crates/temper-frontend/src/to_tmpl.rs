@@ -43,6 +43,7 @@ use crate::scope::{ScopeId, SymbolId};
 use crate::settle::Settled;
 use crate::types::{self as ft, TypeData as FTypeData};
 use crate::typing::Resolved;
+use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
 use std::sync::OnceLock;
 use temper_syntax::ast::Value;
@@ -76,6 +77,8 @@ type Tx<T> = Result<T, NotYet>;
 
 #[path = "to_tmpl_classes.rs"]
 mod classes;
+#[path = "to_tmpl_declared_errors.rs"]
+mod declared_errors;
 #[path = "to_tmpl_defaults.rs"]
 mod defaults;
 #[path = "to_tmpl_functions.rs"]
@@ -92,6 +95,23 @@ struct Catalog {
     program: Program,
     keys: HashMap<String, DeclId>,
     version: String,
+}
+
+/// Core's declaration in the catalog with this key, or for a member the
+/// fixture leaves to a supertype, the supertype's: `SafeGenerator.next`,
+/// which core overrides with `Generator.next`'s signature, is
+/// `Generator.next`, which backends connect.
+fn catalog_decl(key: &str) -> Option<DeclId> {
+    let cat = catalog();
+    if let Some(&c) = cat.keys.get(key) {
+        return Some(c);
+    }
+    let (owner, name) = key.split_once('.')?;
+    let &t = cat.keys.get(owner)?;
+    cat.program.decls.supers(t).iter().find_map(|&s| {
+        let s = temper_tmpl::analysis::nominal_decl(&cat.program, s)?;
+        catalog_decl(&format!("{}.{name}", cat.program.name(s)))
+    })
 }
 
 fn catalog() -> &'static Catalog {
@@ -268,7 +288,9 @@ fn translate(
         this_class: None,
         type_params: HashMap::new(),
         gaps: gaps.is_some().then(Vec::new),
-        catching: Vec::new(),
+        always_jumps: RefCell::new(HashMap::new()),
+        handling: Vec::new(),
+        adopted: HashSet::new(),
         pure_core: Default::default(),
     };
     let result = translate_with(&mut t);
@@ -371,7 +393,8 @@ struct Translator<'a> {
     /// Each `Loop`'s label.
     loops: HashMap<FNode, DeclId>,
     /// The step of each `for` loop with a `continue`, which runs before
-    /// each `continue` of it, as tmpl's `while` has no step.
+    /// each `continue` of it, as tmpl's `while` has no step
+    /// ([`temper_tmpl::exits`]).
     steps: HashMap<FNode, FNode>,
     module: DeclId,
     /// What owns locals and labels: the function being translated, or the
@@ -418,10 +441,16 @@ struct Translator<'a> {
     /// What isn't covered yet, when finding every gap ([`gaps`]), rather
     /// than failing at the first.
     gaps: Option<Vec<NotYet>>,
-    /// The functions (or modules, in their init blocks) inside whose
-    /// `orelse` bodies the translation is, where what may bubble is
-    /// caught, so a division that may fail is fine in one that can't.
-    catching: Vec<DeclId>,
+    /// Whether each node asked about always jumps
+    /// ([`Self::always_jumps`]), kept, as it's asked of each statement
+    /// and so again of each part of each.
+    always_jumps: RefCell<HashMap<FNode, bool>>,
+    /// The handlers' fallbacks being translated, innermost last
+    /// ([`declared_errors::Handling`]).
+    handling: Vec<declared_errors::Handling>,
+    /// The `let e = caught()`s whose `catch`es declare `e` themselves,
+    /// which then translate to nothing.
+    adopted: HashSet<FNode>,
     /// Core's pure declarations, for values whose results are dropped.
     pure_core: temper_tmpl::analysis::PureCore,
 }
@@ -668,15 +697,18 @@ impl Translator<'_> {
                 }
                 return Ok(self.b.applied(decl, &made));
             }
+            // Errors of several libraries: their roots.
+            FTypeData::Join(roots) => {
+                let mut made = Vec::new();
+                for r in roots.clone() {
+                    made.push(self.ty(r, at)?);
+                }
+                return Ok(self.b.join(&made));
+            }
             _ => {}
         }
-        if let FTypeData::Fn {
-            params,
-            ret,
-            throws,
-        } = self.s.typing.types.get(t)
-        {
-            let (params, ret, throws) = (params.clone(), *ret, *throws);
+        if let FTypeData::Fn { params, result } = self.s.typing.types.get(t) {
+            let (params, result) = (params.clone(), *result);
             let mut types = Vec::new();
             let mut optional = Vec::new();
             for p in &params {
@@ -685,8 +717,23 @@ impl Translator<'_> {
                 types.push(if p.optional { self.b.nullable(ty) } else { ty });
                 optional.push(p.optional);
             }
-            let result = self.ty(ret, at)?;
-            return Ok(self.b.function_type_with(&types, &optional, result, throws));
+            let result = self.ty(result, at)?;
+            return Ok(self.b.function_type_with(&types, &optional, result));
+        }
+        if let FTypeData::Result { pass, fail } = *self.s.typing.types.get(t) {
+            // What fails with what isn't an error type, as `throws Bubble`
+            // where `Bubble` is undeclared, which typing reports, can't
+            // fail here, so translation goes on past the error.
+            let types = &self.s.typing.types;
+            let error = fail == ft::ERROR
+                || types.is_error(fail)
+                || matches!(types.get(fail), FTypeData::Join(_) | FTypeData::Param(_));
+            if !error {
+                return self.ty(pass, at);
+            }
+            let pass = self.ty(pass, at)?;
+            let fail = self.ty(fail, at)?;
+            return Ok(self.b.result(pass, fail));
         }
         if let FTypeData::Class(symbol) = *self.s.typing.types.get(t) {
             let own = self
@@ -760,6 +807,8 @@ impl Translator<'_> {
                     FTypeData::Applied { .. } => "a generic type",
                     FTypeData::Nullable(_) => "a nullable type",
                     FTypeData::Fn { .. } => "a function type",
+                    FTypeData::Result { .. } => "a result type",
+                    FTypeData::Join(_) => "a join of errors",
                 };
                 return self.not_yet(at, what);
             }
@@ -845,7 +894,7 @@ impl Translator<'_> {
     /// Core's declaration with this key, as `Int32.toString`, copied into
     /// the program's `uses` section the first time.
     fn core_decl(&mut self, key: &str) -> Option<DeclId> {
-        let &c = catalog().keys.get(key)?;
+        let c = catalog_decl(key)?;
         Some(self.external(c))
     }
 
@@ -966,11 +1015,21 @@ impl Translator<'_> {
                 let d = self.external(decl);
                 self.b.program().decls.get(d).ty
             }
-            TypeData::Function { .. } => {
+            TypeData::Function { result, .. } => {
                 let sig = cat.types.signature(t).expect("a signature");
                 let params: Vec<TypeId> = sig.params.iter().map(|&p| self.core_type(p)).collect();
-                let result = self.core_type(sig.result);
-                (self.b).function_type_with(&params, sig.optional, result, sig.bubbles)
+                let result = self.core_type(result);
+                (self.b).function_type_with(&params, sig.optional, result)
+            }
+            TypeData::Result { pass, fail } => {
+                let (pass, fail) = (self.core_type(pass), self.core_type(fail));
+                self.b.result(pass, fail)
+            }
+            TypeData::Join(roots) => {
+                let roots: Vec<TypeId> = (cat.types.list(roots).iter().copied())
+                    .map(|r| self.core_type(r))
+                    .collect();
+                self.b.join(&roots)
             }
         }
     }
@@ -1254,7 +1313,6 @@ impl Translator<'_> {
             self.owner = module;
             self.result = TypeId::NONE;
             self.this_class = None;
-            self.catching.clear();
             // Classes declared in functions first, at the module's level.
             for &(class, top) in &local_classes {
                 if top == node && !self.undeclared.contains(&class) {
@@ -1403,8 +1461,9 @@ impl Translator<'_> {
         }
     }
 
-    /// A test, from its `let t# = new Pair(name, fn (test: Test): Void
-    /// throws Bubble { … })`.
+    /// A test, from its `let t# = new Pair(name, fn (test: Test): Void {
+    /// … })`, which fails with what its body throws, as typing joins it,
+    /// or as its own result type says.
     fn test(&mut self, case: FNode) -> Tx<NodeId> {
         let init = core::let_parts(&self.s.library.tree, case).2;
         let parts = init.map(|i| self.children(i).to_vec()).unwrap_or_default();
@@ -1417,7 +1476,6 @@ impl Translator<'_> {
         if self.kind(f) != NodeKind::Fn {
             return self.not_yet(f, "a test's form");
         }
-        // `fn (test: Test): Void throws Bubble`, as `testing` makes it.
         let mut types = Vec::new();
         for p in core::fn_parts(&self.s.library.tree, f).0 {
             let ty = match self.s.typing.decls.get(&p) {
@@ -1426,7 +1484,18 @@ impl Translator<'_> {
             };
             types.push(ty);
         }
-        let sig = self.b.function_type(&types, TypeId::VOID, true);
+        let result = match self.s.typing.test_errors.get(&f) {
+            Some(&error) => {
+                let error = self.ty(error, f)?;
+                self.b.result(TypeId::VOID, error)
+            }
+            None => {
+                let ty = self.expr_ty(f)?;
+                let sig = self.b.program().types.signature(ty);
+                sig.map_or(TypeId::VOID, |s| s.returns)
+            }
+        };
+        let sig = self.b.function_type(&types, result);
         let decl = self
             .b
             .declare_made(DeclKind::Function, &["test"], self.module, sig);
@@ -1513,7 +1582,6 @@ impl Translator<'_> {
         let Some(args) = self.s.typing.type_args(call) else {
             return self.not_yet(call, "a generic call's type arguments");
         };
-        let args = args.to_vec();
         if args.len() != wanted {
             return self.not_yet(call, "a generic call's type arguments");
         }
@@ -1645,7 +1713,7 @@ impl Translator<'_> {
             .b
             .program()
             .signature(decl)
-            .map_or(TypeId::NONE, |s| s.result);
+            .map_or(TypeId::NONE, |s| s.pass);
         self.function_parts_with(f, decl, result)
     }
 
@@ -1740,9 +1808,13 @@ impl Translator<'_> {
             for &child in children.iter() {
                 self.stmt(child, out)?;
                 // What follows a loop that never ends, a call that never
-                // returns, or an error, can't run, and Java and Rust reject
-                // it.
-                if self.never_ends(child) || self.never_returns(child) || self.fails(child) {
+                // returns, a jump, or an error, can't run, and Java and
+                // Rust reject it.
+                if self.never_ends(child)
+                    || self.never_returns(child)
+                    || self.always_jumps(child)
+                    || self.fails(child)
+                {
                     break;
                 }
             }
@@ -1766,6 +1838,10 @@ impl Translator<'_> {
     }
 
     fn stmt_or_gap(&mut self, node: FNode, out: &mut Vec<NodeId>) -> Tx<()> {
+        // A `catch (e)`'s `let e = caught()`, whose `catch` declares `e`.
+        if self.adopted.contains(&node) {
+            return Ok(());
+        }
         // An error, or a `let` or assignment of one, which fails first.
         if let Some(message) = self.error_at(node).or_else(|| self.stored_error(node)) {
             let error = self.b.error(TypeId::VOID, &message);
@@ -1773,6 +1849,11 @@ impl Translator<'_> {
             let stmt = self.b.expr_statement(error);
             out.push(self.own(stmt, node));
             return Ok(());
+        }
+        // One with a part that always jumps, as `f(a, return b)`: what
+        // runs before the jump, then the jump.
+        if self.jumps_from_part(node) {
+            return self.jump_stmts(node, out);
         }
         let children = self.children(node).to_vec();
         let stmt = match self.kind(node) {
@@ -1848,12 +1929,16 @@ impl Translator<'_> {
                 if self.kind(node) == NodeKind::Break {
                     self.b.break_loop(label)
                 } else if let Some(&step) = self.steps.get(&target) {
-                    // `{ step; continue loop; }`.
-                    let mut stmts = Vec::new();
-                    self.stmts(step, &mut stmts)?;
+                    // `{ step; continue loop; }`, a copy of the step with
+                    // its own locals; a step has no `continue` of its own
+                    // ([`Self::loop_stmt`]), so copies hold no copies
+                    // (notes/tmpl/nodes.md, "A `for` loop's step").
+                    let mut copy = Vec::new();
+                    self.forget_locals(step);
+                    self.stmts(step, &mut copy)?;
                     let jump = self.b.continue_loop(label);
-                    stmts.push(self.own(jump, node));
-                    self.b.block(&stmts)
+                    copy.push(self.own(jump, node));
+                    self.b.block(&copy)
                 } else {
                     self.b.continue_loop(label)
                 }
@@ -1912,6 +1997,11 @@ impl Translator<'_> {
                 self.b.expr_statement(value)
             }
             NodeKind::Yield => {
+                // Only a generator literal's body is a generator's in tmpl,
+                // not a named function's or method's (F6).
+                if !(self.b.program().decls.get(self.owner).facts).contains(Facts::GENERATOR) {
+                    return self.not_yet(node, "a named function's generator body");
+                }
                 // A bare `yield` is `yield(null)`, which an `Empty`
                 // generator's tmpl writes without a value.
                 let value = (children.first().copied())
@@ -2016,14 +2106,11 @@ impl Translator<'_> {
     }
 
     /// Whether a `let`'s initializer is an `if` (or a `when`, which is
-    /// one) with a branch that jumps, as std's `escapeXml` has:
+    /// one) with a branch that jumps, as
     /// `let esc = when (c) { … -> continue; else -> "…" }`.
     fn jumps_in_init(&self, node: FNode) -> bool {
         let init = core::let_parts(&self.s.library.tree, node).2;
-        init.is_some_and(|i| {
-            matches!(self.kind(i), NodeKind::If | NodeKind::Block) && self.branch_jumps(i)
-                || self.or_else_jumps(i)
-        })
+        init.is_some_and(|i| self.value_jumps(i))
     }
 
     /// Whether a node is an `orelse` whose fallback jumps, as `x orelse
@@ -2050,12 +2137,9 @@ impl Translator<'_> {
             return self.not_yet(node, "an orelse's form");
         };
         let ty = target.map_or(TypeId::VOID, |(_, ty)| ty);
-        self.catching.push(self.owner);
-        let value = self.block_value(body, ty);
-        self.catching.pop();
-        let value = value?;
+        let value = self.block_value(body, ty)?;
         // A body that can't fail is all there is to it.
-        if !self.may_bubble(value) {
+        if !self.may_fail(value) {
             let made = match target {
                 Some((local, ty)) => {
                     let value = self.fit(value, ty);
@@ -2081,8 +2165,15 @@ impl Translator<'_> {
         };
         // Where the value can't be null, null in the holder says the body
         // failed, as a checker can follow (`if held is None: …`); else a
-        // flag says so.
-        let nullable = target.is_none_or(|(_, ty)| self.b.program().types.is_nullable(ty));
+        // flag says so, as for a `GeneratorResult`, whose `DoneResult`
+        // some hosts write as their null (Python's `None`).
+        let nullable = target.is_none_or(|(_, ty)| {
+            let p = self.b.program();
+            let result = temper_tmpl::analysis::nominal_decl(p, ty).is_some_and(|d| {
+                p.name(d) == "GeneratorResult" && temper_tmpl::qname::library_of(p, d) == "core"
+            });
+            p.types.is_nullable(ty) || result
+        });
         let failed = match nullable {
             true => {
                 let no = self.b.bool_lit(false);
@@ -2090,6 +2181,27 @@ impl Translator<'_> {
             }
             false => None,
         };
+        // A fallback that needs the error, from a body that fails with an
+        // error type: a `catch` binds it, and keeps it in a nullable
+        // local for the fallback, which runs after.
+        let bound = match self.needs_error(fallback) {
+            true => self.handled_type(value),
+            false => None,
+        };
+        // A `catch (e)` whose `e` nothing reads is an `orelse`.
+        if bound.is_none() {
+            if let Some(bind) = self.catch_binding(fallback) {
+                self.adopted.insert(bind);
+            }
+        }
+        let caught_held = bound.map(|ty| {
+            let holder = self.b.nullable(ty);
+            let null = self.b.null(holder);
+            let held = local_made(self, "caught", holder, null);
+            let local = (self.b).declare_made(DeclKind::Local, &["failure"], self.owner, ty);
+            self.b.set_decl_spans(local, span, span);
+            (local, held)
+        });
         let (held, body_stmt) = match target {
             Some((_, ty)) => {
                 let holder = self.b.nullable(ty);
@@ -2109,6 +2221,14 @@ impl Translator<'_> {
         let body = self.b.block_value(TypeId::VOID, &[body_stmt], void);
         let body = self.made(body, node);
         let mut caught = Vec::new();
+        if let Some((local, held)) = caught_held {
+            let read = self.b.local(local);
+            let read = self.made(read, node);
+            let read = self.b.as_nullable(read);
+            let read = self.made(read, node);
+            let set = self.b.assign(held, read);
+            caught.push(self.made(set, node));
+        }
         if let Some(failed) = failed {
             let yes = self.b.bool_lit(true);
             let yes = self.made(yes, node);
@@ -2124,32 +2244,20 @@ impl Translator<'_> {
                 self.made(made, node)
             }
         };
-        let made = self.b.or_else(TypeId::VOID, body, caught);
+        let made = match caught_held {
+            Some((local, _)) => self.b.catch(TypeId::VOID, local, body, caught),
+            None => self.b.or_else(TypeId::VOID, body, caught),
+        };
         let made = self.made(made, node);
         let made = self.b.expr_statement(made);
         out.push(self.made(made, node));
-        let mut stmts = Vec::new();
-        let els = match (target, held) {
-            (Some((local, ty)), Some(held)) => {
-                self.assign_branches(fallback, local, ty, &mut stmts)?;
-                let read = self.b.local(held);
-                let read = self.made(read, node);
-                let read = if nullable {
-                    read
-                } else {
-                    let made = self.b.non_null(read);
-                    self.made(made, node)
-                };
-                let assign = self.b.assign(local, read);
-                let assign = self.made(assign, node);
-                let els = self.b.block(&[assign]);
-                Some(self.made(els, node))
-            }
-            _ => {
-                self.stmt(fallback, &mut stmts)?;
-                None
-            }
-        };
+        self.handling.push(declared_errors::Handling {
+            owner: self.owner,
+            caught: caught_held.map(|(_, held)| declared_errors::Caught::Held(held)),
+        });
+        let translated = self.jumping_fallback(fallback, target, held, node);
+        self.handling.pop();
+        let (stmts, els) = translated?;
         let then = self.b.block(&stmts);
         let then = self.made(then, fallback);
         let check = match (failed, held) {
@@ -2167,25 +2275,52 @@ impl Translator<'_> {
         Ok(())
     }
 
-    /// Whether a node is a `break`, `continue`, or `return`.
-    fn is_jump(&self, node: FNode) -> bool {
-        matches!(
-            self.kind(node),
-            NodeKind::Break | NodeKind::Continue | NodeKind::Return
-        )
+    /// A jumping `orelse`'s fallback ([`Self::or_else_jumping`]), as
+    /// statements, and, where it has a target, the `else` that assigns
+    /// it what's held.
+    fn jumping_fallback(
+        &mut self,
+        fallback: FNode,
+        target: Option<(DeclId, TypeId)>,
+        held: Option<DeclId>,
+        node: FNode,
+    ) -> Tx<(Vec<NodeId>, Option<NodeId>)> {
+        let mut stmts = Vec::new();
+        let els = match (target, held) {
+            (Some((local, ty)), Some(held)) => {
+                self.assign_branches(fallback, local, ty, &mut stmts)?;
+                let read = self.b.local(held);
+                let read = self.made(read, node);
+                let read = if self.b.program().types.is_nullable(ty) {
+                    read
+                } else {
+                    let made = self.b.non_null(read);
+                    self.made(made, node)
+                };
+                let assign = self.b.assign(local, read);
+                let assign = self.made(assign, node);
+                let els = self.b.block(&[assign]);
+                Some(self.made(els, node))
+            }
+            _ => {
+                self.stmt(fallback, &mut stmts)?;
+                None
+            }
+        };
+        Ok((stmts, els))
     }
 
     /// Whether a value ends in a jump (a `break`, `continue`, or
     /// `return`), in any branch of its `if`s.
     fn branch_jumps(&self, node: FNode) -> bool {
+        // `{ continue; void }`, as a `when`'s branch has it.
+        if self.always_jumps(node) {
+            return true;
+        }
         match self.kind(node) {
-            NodeKind::Break | NodeKind::Continue | NodeKind::Return => true,
-            // `{ continue; void }`, as a `when`'s branch has it.
-            NodeKind::Block => {
-                (self.children(node).iter()).any(|&c| self.is_jump(c))
-                    || (self.children(node).last()).is_some_and(|&l| self.branch_jumps(l))
-            }
-            NodeKind::If if self.and_or(node).is_none() => {
+            NodeKind::Block => (self.children(node).last()).is_some_and(|&l| self.branch_jumps(l)),
+            // `&&` and `||` too, as `a || return b`.
+            NodeKind::If => {
                 let children = self.children(node);
                 children.len() == 3 && children[1..].iter().any(|&c| self.branch_jumps(c))
             }
@@ -2206,11 +2341,149 @@ impl Translator<'_> {
         self.decls.insert(node, local);
         let declared = self.b.let_stmt(local, None);
         out.push(self.own(declared, node));
-        let init = init.unwrap();
-        if self.or_else_jumps(init) {
-            return self.or_else_jumping(init, Some((local, ty)), out);
+        self.assign_jumping(init.unwrap(), local, ty, out)
+    }
+
+    /// Assigns a value that may jump ([`Self::value_jumps`]) to `local`
+    /// where it doesn't.
+    fn assign_jumping(
+        &mut self,
+        node: FNode,
+        local: DeclId,
+        ty: TypeId,
+        out: &mut Vec<NodeId>,
+    ) -> Tx<()> {
+        if self.or_else_jumps(node) {
+            return self.or_else_jumping(node, Some((local, ty)), out);
         }
-        self.assign_branches(init, local, ty, out)
+        self.assign_branches(node, local, ty, out)
+    }
+
+    /// Whether a value may jump, so it's statements that assign a local
+    /// where it doesn't ([`Self::jumping_value`]): an `if` (`&&`, `||`,
+    /// and `??` among them) or a block with a branch that jumps
+    /// ([`Self::branch_jumps`]), or an `orelse` whose fallback does.
+    fn value_jumps(&self, node: FNode) -> bool {
+        match self.kind(node) {
+            NodeKind::If | NodeKind::Block => self.branch_jumps(node),
+            NodeKind::Orelse => self.or_else_jumps(node),
+            _ => false,
+        }
+    }
+
+    /// A value that may jump ([`Self::value_jumps`]), as `y ?? return
+    /// null` or `f() orelse break`, where a value goes: tmpl has no jump
+    /// as a value, so a local of its type, assigned in each branch that
+    /// doesn't jump and read after, in a block's value: `{ let t; if (y
+    /// == null) { return null; } else { t = y; } t }`. Backends hoist it
+    /// as they hoist any block's value, keeping the order of what runs.
+    fn jumping_value(&mut self, node: FNode) -> Tx<NodeId> {
+        let ty = self.expr_ty(node)?;
+        let local = self.b.declare_made(DeclKind::Local, &["t"], self.owner, ty);
+        self.b.add_facts(local, Facts::VAR);
+        let span = self.span(node);
+        self.b.set_decl_spans(local, span, span);
+        let declared = self.b.let_stmt(local, None);
+        let mut stmts = vec![self.made(declared, node)];
+        self.assign_jumping(node, local, ty, &mut stmts)?;
+        let read = self.b.local(local);
+        let read = self.made(read, node);
+        let made = self.b.block_value(ty, &stmts, read);
+        Ok(self.made(made, node))
+    }
+
+    /// Whether evaluating a node always ends in a jump (a `break`,
+    /// `continue`, or `return`), so what follows never runs, as after
+    /// `panic()`: a jump; a call, `let`, assignment, or `await` with a
+    /// part that always jumps, which runs, as `f(a, return b)`; a block
+    /// with a statement that does; or an `if` whose condition or both
+    /// branches do. Not an `orelse`, whose fallback runs if a part before
+    /// the jump fails.
+    fn always_jumps(&self, node: FNode) -> bool {
+        if let Some(&jumps) = self.always_jumps.borrow().get(&node) {
+            return jumps;
+        }
+        let jumps = self.jumps_now(node);
+        self.always_jumps.borrow_mut().insert(node, jumps);
+        jumps
+    }
+
+    /// [`Self::always_jumps`], found anew for `node`.
+    fn jumps_now(&self, node: FNode) -> bool {
+        match self.kind(node) {
+            NodeKind::Break | NodeKind::Continue | NodeKind::Return => true,
+            NodeKind::Block if self.is_postfix_step(node) => false,
+            NodeKind::Call
+            | NodeKind::Let
+            | NodeKind::Assign
+            | NodeKind::Await
+            | NodeKind::Block => (self.children(node).iter()).any(|&c| self.always_jumps(c)),
+            NodeKind::If => match self.children(node) {
+                &[cond, then, els] => {
+                    self.always_jumps(cond) || (self.always_jumps(then) && self.always_jumps(els))
+                }
+                _ => false,
+            },
+            _ => false,
+        }
+    }
+
+    /// Whether a node always jumps ([`Self::always_jumps`]) for a part
+    /// that runs first, not for being a jump, a block, or an `if` whose
+    /// branches jump, which translate as statements as they are: a
+    /// `return` whose value always jumps, an `if` whose condition does,
+    /// or a call, `let`, assignment, or `await` with such a part.
+    fn jumps_from_part(&self, node: FNode) -> bool {
+        match self.kind(node) {
+            NodeKind::Return
+            | NodeKind::Call
+            | NodeKind::Let
+            | NodeKind::Assign
+            | NodeKind::Await => (self.children(node).iter()).any(|&c| self.always_jumps(c)),
+            NodeKind::If => (self.children(node).first()).is_some_and(|&c| self.always_jumps(c)),
+            _ => false,
+        }
+    }
+
+    /// A node that always jumps ([`Self::always_jumps`]) as statements:
+    /// for a part that runs first ([`Self::jumps_from_part`]), what runs
+    /// before that part, for what it does, then the part's own
+    /// statements; else the node as a statement. Its value is never
+    /// used, as it has none.
+    fn jump_stmts(&mut self, node: FNode, out: &mut Vec<NodeId>) -> Tx<()> {
+        if !self.jumps_from_part(node) {
+            return self.stmt(node, out);
+        }
+        let children = self.children(node).to_vec();
+        match self.kind(node) {
+            NodeKind::Let => {
+                let init = core::let_parts(&self.s.library.tree, node).2;
+                self.jump_stmts(init.unwrap(), out)
+            }
+            NodeKind::If => self.jump_stmts(children[0], out),
+            _ => {
+                for child in children {
+                    if self.always_jumps(child) {
+                        return self.jump_stmts(child, out);
+                    }
+                    self.effects(child, out)?;
+                }
+                unreachable!("a part that jumps")
+            }
+        }
+    }
+
+    /// What a part does whose value isn't used, as one before a jump:
+    /// nothing for a value, a name, or a function, the object's for a
+    /// member, as `o.m` called, else the part as a statement.
+    fn effects(&mut self, node: FNode, out: &mut Vec<NodeId>) -> Tx<()> {
+        match (self.kind(node), self.children(node)) {
+            (NodeKind::Value | NodeKind::RightName | NodeKind::Fn, _) => Ok(()),
+            (NodeKind::Call, &[dot, object, _]) if self.function_of(dot) == Some(Function::Dot) => {
+                self.effects(object, out)
+            }
+            _ => self.stmt(node, out),
+        }
     }
 
     /// Assigns a value to `local`, branch by branch, jumps as they are.
@@ -2222,21 +2495,22 @@ impl Translator<'_> {
         out: &mut Vec<NodeId>,
     ) -> Tx<()> {
         match self.kind(node) {
-            NodeKind::Break | NodeKind::Continue | NodeKind::Return => self.stmt(node, out),
+            NodeKind::Break | NodeKind::Continue | NodeKind::Return => self.jump_stmts(node, out),
+            _ if self.jumps_from_part(node) => self.jump_stmts(node, out),
             NodeKind::Block if !self.children(node).is_empty() => {
                 let children = self.children(node).to_vec();
                 self.predeclare_functions(&children)?;
                 let (&last, rest) = children.split_last().unwrap();
                 for &child in rest {
                     self.stmt(child, out)?;
-                    if self.is_jump(child) || self.never_returns(child) {
+                    if self.always_jumps(child) || self.never_returns(child) {
                         // What follows can't run.
                         return Ok(());
                     }
                 }
                 self.assign_branches(last, local, ty, out)
             }
-            NodeKind::If if self.and_or(node).is_none() && self.branch_jumps(node) => {
+            NodeKind::If if self.branch_jumps(node) => {
                 let [cond, then_node, els_node] = self.children(node).to_vec()[..] else {
                     return self.not_yet(node, "an if's form");
                 };
@@ -2449,9 +2723,23 @@ impl Translator<'_> {
         }
     }
 
+    /// Forgets the tmpl locals of the `let`s under a node, as a `for`
+    /// loop's step's, so translating it again, as each copy of the step
+    /// is, declares its own.
+    fn forget_locals(&mut self, node: FNode) {
+        let mut stack = vec![node];
+        while let Some(n) = stack.pop() {
+            if self.kind(n) == NodeKind::Let {
+                self.decls.remove(&n);
+            }
+            stack.extend_from_slice(self.children(n));
+        }
+    }
+
     /// Whether a `for` loop's step can be translated again before each
     /// `continue`: it has no loops, functions, or classes. Its locals, as
-    /// `i++`'s temporary, are declared again in each copy.
+    /// `i++`'s temporary or `??`'s subject, are declared again in each
+    /// copy ([`Self::forget_locals`]).
     fn copyable_step(&self, node: FNode) -> bool {
         let mut stack = vec![node];
         while let Some(n) = stack.pop() {
@@ -2504,6 +2792,11 @@ impl Translator<'_> {
                 return self.not_yet(node, "a loop's form");
             };
             let continues = self.continues_to(body, node);
+            // A `continue` in the step runs the step again, as the
+            // interpreter has it, which has no shape here yet.
+            if self.continues_to(next, node) {
+                return self.not_yet(node, "continue in a for loop's step");
+            }
             // `do { body } while (cond)`: `next` checks.
             if let Some((cond, then)) = self.while_shape(next, node) {
                 if self.kind(then) == NodeKind::Block && self.children(then).is_empty() {
@@ -2516,7 +2809,8 @@ impl Translator<'_> {
                 }
             }
             // `for (…; cond; next) { body }`, `next` copied before each
-            // `continue`, which a step that declares or loops can't be.
+            // `continue` ([`temper_tmpl::exits`]), which a step that loops
+            // can't be.
             if continues {
                 if !self.copyable_step(next) {
                     return self.not_yet(node, "continue in a for loop whose step loops");
@@ -2539,7 +2833,10 @@ impl Translator<'_> {
             let ends = !(self.kind(body) == NodeKind::Block
                 && self.children(body).iter().any(|&c| self.never_ends(c)));
             if ends {
-                self.stmts(next, &mut stmts)?;
+                let mut step = Vec::new();
+                self.forget_locals(next);
+                self.stmts(next, &mut step)?;
+                stmts.extend(step);
             }
             let block = self.b.block(&stmts);
             let block = self.own(block, body);
@@ -2563,11 +2860,14 @@ impl Translator<'_> {
     /// every path.
     /// A `panic()` statement where a missing `else` is never reached
     /// (`Typing::is_unreachable`), as Kotlin's.
+    /// It has its `if`'s span, as the missing `else`'s own is empty, at
+    /// the end of a line.
     fn unreachable(&mut self, node: FNode, ty: TypeId) -> NodeId {
-        let panic = self.b.panic(ty);
-        let panic = self.made(panic, node);
+        let at = self.s.typing.parent(node).unwrap_or(node);
+        let panic = self.b.panic(ty, None);
+        let panic = self.made(panic, at);
         let stmt = self.b.expr_statement(panic);
-        self.made(stmt, node)
+        self.made(stmt, at)
     }
 
     /// Whether a node is a call that never returns: `panic()`, or a call
@@ -2579,7 +2879,7 @@ impl Translator<'_> {
     fn never_completes(&self, node: FNode) -> bool {
         match self.kind(node) {
             NodeKind::Fail => true,
-            _ if self.is_jump(node) => true,
+            _ if self.always_jumps(node) => true,
             NodeKind::Block if self.s.typing.is_unreachable(node) => true,
             NodeKind::Block => (self.children(node).iter()).any(|&c| self.never_completes(c)),
             NodeKind::If if self.and_or(node).is_none() => {
@@ -2610,13 +2910,13 @@ impl Translator<'_> {
         if let Some((&last, rest)) = children.split_last() {
             for &child in rest {
                 self.stmt(child, out)?;
-                // Nothing after an error, or a call that never returns,
-                // runs, and Java and Rust reject it.
-                if self.fails(child) || self.never_returns(child) {
+                // Nothing after an error, a call that never returns, or
+                // a jump, runs, and Java and Rust reject it.
+                if self.fails(child) || self.never_returns(child) || self.always_jumps(child) {
                     return Ok(());
                 }
             }
-            // `{ return x; }` (or `{ bubble(); }`) ends with a `void`
+            // `{ return x; }` (or `{ throw e; }`) ends with a `void`
             // that's never reached.
             let after_return = rest.last().is_some_and(|&r| self.never_completes(r));
             if after_return && matches!(self.s.library.value(last), Some(Value::Void)) {
@@ -2664,8 +2964,10 @@ impl Translator<'_> {
             | NodeKind::Return
             | NodeKind::Break
             | NodeKind::Continue => self.stmt(node, out),
-            // `bubble()` or `panic()`: nothing to return.
+            // `throw` or `panic()`: nothing to return.
             NodeKind::Fail | NodeKind::Call if self.never_completes(node) => self.stmt(node, out),
+            // `f(a, return b)`: nothing to return either.
+            _ if self.jumps_from_part(node) => self.jump_stmts(node, out),
             _ => {
                 let value = self.expr(node)?;
                 let value = self.fit(value, self.result);
@@ -2701,6 +3003,9 @@ impl Translator<'_> {
                 let made = self.b.type_error(TypeId::NONE, &message, value?);
                 return Ok(self.own(made, node));
             }
+        }
+        if self.value_jumps(node) {
+            return self.jumping_value(node);
         }
         let lib = &self.s.library;
         match self.kind(node) {
@@ -2781,10 +3086,7 @@ impl Translator<'_> {
             NodeKind::Fn => self.literal(node),
             NodeKind::Await => self.await_expr(node),
             NodeKind::Orelse => self.or_else(node),
-            NodeKind::Fail => {
-                let made = self.b.bubble(TypeId::NONE);
-                Ok(self.own(made, node))
-            }
+            NodeKind::Fail => self.throw(node),
             // `x = v` as a value, as `--i` in `for (…; --i >= 0;)`: the
             // assignment, then `x`.
             NodeKind::Assign => {
@@ -2918,17 +3220,9 @@ impl Translator<'_> {
         let [cond, then, els] = self.children(node).to_vec()[..] else {
             return self.not_yet(node, "an if's form");
         };
-        // Where typing has no type for it, as the last value of an
-        // `orelse`'s fallback that's a function's last value, `x ?? "a"`
-        // in `do { … } orelse (x ?? "a")`, its branches' type, as
-        // [`Self::or_else_typed`] finds it.
         let ty = match self.s.typing.expr(node) {
             Some(ft::NULL | ft::NEVER) if !outer.is_none() && outer != TypeId::VOID => outer,
-            None => match self.value_type(&[then, els]) {
-                Some(t) => t,
-                None => self.expr_ty(node)?,
-            },
-            Some(_) => self.expr_ty(node)?,
+            _ => self.expr_ty(node)?,
         };
         let cond = self.condition(cond)?;
         let then = self.block_value(then, ty)?;
@@ -2977,17 +3271,18 @@ impl Translator<'_> {
             _ => return self.expr(node),
         }
         if self.s.typing.is_unreachable(node) {
-            let made = self.b.panic(ty);
+            let made = self.b.panic(ty, None);
             return Ok(self.made(made, node));
         }
         let children = self.children(node).to_vec();
         let Some((&last, rest)) = children.split_last() else {
             return self.not_yet(node, "an empty block's value");
         };
-        if ty == TypeId::VOID && self.s.typing.expr(last).is_none() {
-            // A `Void` block whose last part is a statement, as
-            // `do { …; if (…) { … } } orelse panic()`: its statements,
-            // then `void`.
+        let statement = self.s.typing.expr(last).is_none() || self.kind(last) == NodeKind::If;
+        if ty == TypeId::VOID && statement {
+            // A `Void` block whose last part is a statement, or an `if`,
+            // whose value is dropped, as `do { …; if (…) { … } } orelse
+            // panic()`'s: its statements, then `void`.
             let mut stmts = Vec::new();
             self.stmts(node, &mut stmts)?;
             let value = self.b.void();
@@ -3005,7 +3300,8 @@ impl Translator<'_> {
         let mut last = last;
         let mut stored = None;
         for &child in rest {
-            if self.error_at(child).is_some() {
+            // So is an error, or a `throw`, as nothing after it runs.
+            if self.error_at(child).is_some() || self.is_throw(child) {
                 last = child;
                 break;
             }
@@ -3027,6 +3323,14 @@ impl Translator<'_> {
                 self.made(error, last)
             }
             (None, NodeKind::If) => self.if_value_in(last, ty)?,
+            // A `Void` block drops a value of another type, as
+            // `ignore(x)` does, as `f() catch (e) { log(e); -1 };`'s
+            // fallback: its last part as a statement, then `void`.
+            (None, _) if ty == TypeId::VOID && self.has_value(last) => {
+                self.stmt(last, &mut stmts)?;
+                let value = self.b.void();
+                self.made(value, last)
+            }
             (None, _) => self.expr(last)?,
         };
         // Where its type isn't given, its value's.
@@ -3044,6 +3348,19 @@ impl Translator<'_> {
         }
         let made = self.b.block_value(ty, &stmts, value);
         Ok(self.own(made, node))
+    }
+
+    /// Whether a node gives a value other than `Void`'s, one that never
+    /// completes (`Never`), or a `throw`'s.
+    fn has_value(&self, node: FNode) -> bool {
+        !self.is_throw(node)
+            && (self.s.typing.expr(node))
+                .is_some_and(|t| t != ft::VOID && t != ft::NEVER && self.s.typing.types.is_known(t))
+    }
+
+    /// Whether a node is a `throw` of a declared error.
+    fn is_throw(&self, node: FNode) -> bool {
+        self.kind(node) == NodeKind::Fail && !self.children(node).is_empty()
     }
 
     /// `doPure { … }`: its block's body, in place, as Kotlin's `DoPureFn`
@@ -3134,6 +3451,9 @@ impl Translator<'_> {
         }
         let (callee, args) = (children[0], &children[1..]);
         let f = self.function_of(callee);
+        if f == Some(Function::Caught) {
+            return self.caught(node);
+        }
         if f == Some(Function::Is) {
             return self.is_check(node, args);
         }
@@ -3222,11 +3542,12 @@ impl Translator<'_> {
                 if self.decls.get(&d).is_some_and(|&l| {
                     matches!(
                         self.b.program().decls.get(l).kind,
-                        DeclKind::Local | DeclKind::Param
+                        DeclKind::Local | DeclKind::Param | DeclKind::ModuleLet
                     )
                 }) =>
             {
-                // A local function, or a local holding a function value.
+                // A local function, or a local, parameter, or module's
+                // `let` holding a function value.
                 self.call_value(node, callee, args)
             }
             // A local function not declared yet: one after a statement
@@ -3391,7 +3712,7 @@ impl Translator<'_> {
             return self.core_method(node, key, object, rest);
         }
         if key == "panic" && args.is_empty() {
-            let made = self.b.panic(TypeId::NONE);
+            let made = self.b.panic(TypeId::NONE, None);
             return Ok(self.own(made, node));
         }
         if key == "console.log" {
@@ -3489,6 +3810,16 @@ impl Translator<'_> {
             }
             (DeclKind::Getter, false) => {
                 let receiver = self.core_receiver(object)?;
+                // As its owner, where that's a supertype, as core's
+                // `Error` is an error type's; not a generic one's.
+                let owner = self.b.program().decls.get(member).owner;
+                let receiver = match self.b.program().decls.type_params(owner).is_empty() {
+                    true => {
+                        let owner = self.b.nominal(owner);
+                        self.fit(receiver, owner)
+                    }
+                    false => receiver,
+                };
                 let made = self.b.call_method(member, receiver, &[]);
                 Ok(self.own(made, node))
             }
@@ -3602,6 +3933,17 @@ impl Translator<'_> {
     /// typing solved, or of a static function of its type, or of an
     /// instance extension, a top-level function, with `object` first.
     fn core_method(&mut self, node: FNode, key: &str, object: FNode, args: &[FNode]) -> Tx<NodeId> {
+        // A list builder of what a map's entries give is their list's, as
+        // core's `toListWith` is its builder's list: backends connect only
+        // `toListWith` (`mappedToListWith`).
+        if key == "mappedToListBuilderWith" {
+            let list = self.core_method(node, "mappedToListWith", object, args)?;
+            let Some(member) = self.core_decl("List.toListBuilder") else {
+                return self.not_yet(node, "core's List.toListBuilder");
+            };
+            let made = self.b.call_method(member, list, &[]);
+            return Ok(self.made(made, node));
+        }
         let Some(member) = self.core_decl(key) else {
             return self.not_yet(node, format!("core's {key}"));
         };
@@ -3619,6 +3961,16 @@ impl Translator<'_> {
                 let owner = self.b.program().decls.get(member).owner;
                 if self.b.program().decls.type_params(owner).is_empty() {
                     receiver = self.fit(receiver, self.b.program().decls.get(owner).ty);
+                } else if !catalog().keys.contains_key(key) {
+                    // A generic one's, for a method core overrides that
+                    // tmpl leaves to it ([`catalog_decl`]): a
+                    // `SafeGenerator`'s `next()` is a `Generator`'s.
+                    let p = self.b.program();
+                    let have = p.types.non_null(p.nodes.ty(receiver));
+                    if let Some(args) = temper_tmpl::analysis::as_super(p, have, owner) {
+                        let want = self.b.applied(owner, &args);
+                        receiver = self.fit(receiver, want);
+                    }
                 }
                 let type_args = self.call_type_args(node, member)?;
                 let values = self.args_for_with(node, member, Some(receiver), &type_args, args)?;
@@ -3744,7 +4096,7 @@ impl Translator<'_> {
             .map(|(v, t)| self.fit(v, t))
             .collect();
         // `/` or `%` by a constant that can't fail, not 0, and for `%`
-        // positive, is `divSafe` or `modSafe`, which never bubble, as
+        // positive, is `divSafe` or `modSafe`, which skip the zero check, as
         // Kotlin's `DivIntIntSafe` and the like, wherever it is.
         let op = match (op.info().map(|i| i.name), args.last()) {
             (
@@ -3761,21 +4113,6 @@ impl Translator<'_> {
             }
             _ => op,
         };
-        // A divisor that typing lets a function that can't bubble use,
-        // as one Kotlin might fold, but that doesn't fold here, as a
-        // builtin's call, outside any `orelse`'s body: not yet.
-        let bubbles = op.info().is_some_and(|i| i.bubbles);
-        let owner = self.b.program().decls.get(self.owner);
-        let callable = !matches!(owner.kind, DeclKind::Module);
-        let can_bubble = self
-            .b
-            .program()
-            .signature(self.owner)
-            .is_some_and(|s| s.bubbles);
-        let caught = self.catching.contains(&self.owner);
-        if bubbles && callable && !can_bubble && !caught {
-            return self.not_yet(node, "a division that can't fail, where nothing may bubble");
-        }
         let made = self.b.op(op, &values);
         Ok(self.own(made, node))
     }
@@ -3794,6 +4131,19 @@ impl Translator<'_> {
             self.b.retype(value, TypeId::VOID);
         }
         value
+    }
+
+    /// A value whose value is dropped ([`Self::fit_void`]): `void` for
+    /// one that does nothing else, as `f() orelse -1;`'s fallback.
+    fn dropped(&mut self, value: NodeId) -> NodeId {
+        let p = self.b.program();
+        if !temper_tmpl::spill::does_nothing(p, value) {
+            return self.fit_void(value);
+        }
+        let span = p.nodes.span(value);
+        let void = self.b.void();
+        self.b.set_span(void, span, true);
+        void
     }
 
     /// `a == null` or `a != null`, either way round, as `IsNull`.
@@ -3845,19 +4195,10 @@ impl Translator<'_> {
             Some(t) if t != ft::NEVER && self.s.typing.types.is_known(t) => Some(self.ty(t, node)?),
             _ => None,
         };
-        // Where typing has no type for it, as a function's last value, the
-        // type of its parts' values, known before a block's value is made.
-        let typed = match typed {
-            Some(t) => Some(t),
-            None => self.value_type(&[body, fallback]),
-        };
-        self.catching.push(self.owner);
-        let body = self.block_value(body, typed.unwrap_or(TypeId::NONE));
-        self.catching.pop();
-        let body = body?;
+        let body = self.block_value(body, typed.unwrap_or(TypeId::NONE))?;
         // A body that can't fail, as `(x = 1)`'s or an upcast's, is all
         // there is to it.
-        if !self.may_bubble(body) {
+        if !self.may_fail(body) {
             let ty = typed.unwrap_or_else(|| self.b.program().nodes.ty(body));
             return Ok(if ty == TypeId::VOID || ty.is_none() {
                 self.fit_void(body)
@@ -3865,9 +4206,30 @@ impl Translator<'_> {
                 self.fit(body, ty)
             });
         }
-        let fallback = self.block_value(fallback, typed.unwrap_or(TypeId::NONE))?;
-        // Where typing has no type for it, as a function's last value, its
-        // parts' type.
+        // A fallback that needs the error, from a body that fails with
+        // an error type, binds it, in a `catch`.
+        let bound = match self.needs_error(fallback) {
+            true => self.handled_type(body),
+            false => None,
+        };
+        let local = match bound {
+            Some(ty) => Some(self.catch_local(fallback, ty)?),
+            None => {
+                // A `catch (e)` whose `e` nothing reads is an `orelse`.
+                if let Some(bind) = self.catch_binding(fallback) {
+                    self.adopted.insert(bind);
+                }
+                None
+            }
+        };
+        self.handling.push(declared_errors::Handling {
+            owner: self.owner,
+            caught: local.map(declared_errors::Caught::Bound),
+        });
+        let fallback = self.block_value(fallback, typed.unwrap_or(TypeId::NONE));
+        self.handling.pop();
+        let fallback = fallback?;
+        // Where typing gives it no type tmpl has, as `Never`, its parts'.
         let ty = typed.unwrap_or_else(|| {
             let p = self.b.program();
             [body, fallback]
@@ -3878,70 +4240,40 @@ impl Translator<'_> {
         });
         // A `Void` one drops its parts' values, whatever their types.
         let (body, fallback) = if ty == TypeId::VOID {
-            (self.fit_void(body), self.fit_void(fallback))
+            (self.fit_void(body), self.dropped(fallback))
         } else {
             (self.fit(body, ty), self.fit(fallback, ty))
         };
-        let made = self.b.or_else(ty, body, fallback);
+        let made = match local {
+            Some(local) => self.b.catch(ty, local, body, fallback),
+            None => self.b.or_else(ty, body, fallback),
+        };
         Ok(self.own(made, node))
     }
 
-    /// Whether anything in a translated value may bubble.
-    fn may_bubble(&self, value: NodeId) -> bool {
+    /// A `catch`'s local, of type `ty`: a `catch (e)`'s `e`, which its
+    /// `let e = caught()` then doesn't declare again, or one the compiler
+    /// makes, for a fallback that only throws.
+    fn catch_local(&mut self, fallback: FNode, ty: TypeId) -> Tx<DeclId> {
+        if let Some(bind) = self.catch_binding(fallback) {
+            let local = self.declare_let(bind)?;
+            self.adopted.insert(bind);
+            return Ok(local);
+        }
+        let local = (self.b).declare_made(DeclKind::Local, &["failure"], self.owner, ty);
+        let span = self.span(fallback);
+        self.b.set_decl_spans(local, span, span);
+        Ok(local)
+    }
+
+    /// Whether anything in a translated value may fail.
+    fn may_fail(&self, value: NodeId) -> bool {
         let p = self.b.program();
         let mut found = false;
         temper_tmpl::analysis::walk(p, value, &mut |n| {
-            // An error fails as `bubble()` does.
-            found |= p.nodes.flags(n).contains(temper_tmpl::Flags::MAY_BUBBLE)
-                || matches!(p.nodes.get(n), temper_tmpl::Node::Error { .. });
+            found |= p.nodes.flags(n).contains(temper_tmpl::Flags::MAY_FAIL);
         });
         found
-    }
-
-    /// The first type typing knows of these values, each a block's last
-    /// value if it's a block, made nullable if another is `null`, as
-    /// `f() orelse null`'s.
-    fn value_type(&mut self, values: &[FNode]) -> Option<TypeId> {
-        let null = values.iter().any(|&v| {
-            let v = self.last_value(v);
-            self.s.typing.expr(v) == Some(ft::NULL)
-        });
-        let found = self.known_value_type(values)?;
-        let nullable = self.b.program().types.is_nullable(found);
-        Some(if null && !nullable {
-            self.b.nullable(found)
-        } else {
-            found
-        })
-    }
-
-    /// A value, or a block's last value, through nested blocks.
-    fn last_value(&self, value: FNode) -> FNode {
-        let mut value = value;
-        while self.kind(value) == NodeKind::Block {
-            match self.children(value).last() {
-                Some(&last) => value = last,
-                None => break,
-            }
-        }
-        value
-    }
-
-    /// The first type typing knows of these values, as [`Self::value_type`].
-    fn known_value_type(&mut self, values: &[FNode]) -> Option<TypeId> {
-        for &value in values {
-            let value = self.last_value(value);
-            match self.s.typing.expr(value) {
-                Some(t) if t != ft::NEVER && self.s.typing.types.is_known(t) => {
-                    // A type tmpl doesn't have yet is left to the parts.
-                    if let Ok(t) = self.ty(t, value) {
-                        return Some(t);
-                    }
-                }
-                _ => {}
-            }
-        }
-        None
     }
 
     /// The arguments for a call of `callee`, with `Omitted` for optional
@@ -4098,7 +4430,7 @@ impl Translator<'_> {
                     && decl.kind == DeclKind::Method
                     && p.name(d) == "toString"
                     && p.signature(d)
-                        .is_some_and(|s| s.params.is_empty() && s.result == TypeId::STRING)
+                        .is_some_and(|s| s.params.is_empty() && s.pass == TypeId::STRING)
             })
         });
         let Some(to_string) = found else {

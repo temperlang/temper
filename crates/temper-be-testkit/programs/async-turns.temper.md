@@ -73,7 +73,7 @@ and Rust lays out on many lines.
     }
     export let mappedAll<TIn, TOut>(items: List<TIn>, f: Mapper<TIn, TOut>): List<TOut> { items.map(f) }
     export let above(n: Int): Predicate<Int> { fn (i) { i > n } }
-    export @fun interface Risky(n: Int): Int throws Bubble;
+    export @fun interface Risky(n: Int): Int throws Odd;
     export let guarded(f: Risky, n: Int): Int { f(n) orelse -1 }
     export @fun interface Wide(a1: Int, a2: Int, a3: Int, a4: Int, a5: Int, a6: Int, a7: Int, a8: Int, a9: Int, a10: Int, a11: Int, a12: Int, a13: Int, a14: Int, a15: Int, a16: Int, a17: Int): Int;
     export let wideSum: Wide = fn (a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13, a14, a15, a16, a17) {
@@ -81,13 +81,40 @@ and Rust lays out on many lines.
     };
     export let wideApplied(f: Wide): Int { f(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17) }
 
-    let risky: Risky = fn (n: Int): Int throws Bubble { if (n > 0) { n * 2 } else { bubble() } };
+    let risky: Risky = fn (n: Int): Int throws Odd { if (n > 0) { n * 2 } else { throw new Odd(n) } };
     let down = orderedBy([2, 3, 1]) { (a: Int, b: Int): Int => b - a };
     let tagged = mappedAll([1, 2]) { (i: Int): String => "#${i.toString()}" };
     console.log("shapes ${keptOr([1, 2, 3], null).length.toString()} ${keptOr([1, 2, 3], above(1)).length.toString()} ${down[0].toString()} ${tagged[1]} ${guarded(risky, 0).toString()} ${guarded(risky, 4).toString()} ${wideApplied(wideSum).toString()}");
 
 ```log
 shapes 3 2 3 #2 -1 8 153
+```
+
+An exported function, method, or constructor whose parameter is a role
+that can't fail takes a plain function where errors are results (Rust,
+C++): one that returns its value, or nothing, as `eachOf`'s `Consumer`
+does, so host code passes its own without wrapping its results. Temper
+code passes them as before, values of the role and functions by name
+too.
+
+    export let eachOf(items: List<Int>, f: Consumer<Int>): Void { items.forEach(f) }
+    export class Scaled(public factor: Int, public adjust: Mapper<Int, Int>) {
+      public applied(f: Mapper<Int, Int>): Int {
+        let a = adjust;
+        a(f(factor))
+      }
+    }
+    @fun interface Filtering(items: List<Int>, test: Predicate<Int>): List<Int>;
+    let filteredBy(f: Filtering, test: Predicate<Int>): List<Int> { f([1, 2, 3], test) }
+
+    let big: Predicate<Int> = above(1);
+    var total = 0;
+    eachOf(filteredBy(passing, big)) { (i: Int): Void => total += i; };
+    let scaled = new Scaled(3, fn (n: Int): Int { n + 1 });
+    console.log("plain ${scaled.applied(fn (n: Int): Int { n * 2 }).toString()} ${total.toString()}");
+
+```log
+plain 7 5
 ```
 
 Generators also yield values, lazily: `fibonacci` never ends, so its
@@ -212,3 +239,16 @@ A1 done n=30000
 B2 start
 B2 done n=40000
 ```
+
+`halve` throws `Odd` for an odd number, which host code catches by its
+own type: an exception class in Python, Java, C#, and JavaScript, an
+`Expected`'s error in C++, a table `error` raises in Lua, and an `Err`
+in Rust.
+
+    export sealed interface HalveError extends Error {}
+    export class Odd(public n: Int) extends HalveError {}
+
+    export let halve(n: Int): Int throws Odd {
+      if (n % 2 != 0) { throw new Odd(n) }
+      n / 2
+    }

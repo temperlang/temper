@@ -5,7 +5,7 @@
 
 // The runtime's version, which `temper build` writes in.
 #define TEMPER_CORE_VERSION "0.0.0"
-#include "temper_bubble.hpp"
+#include "temper_panic.hpp"
 #include "any_value.hpp"
 #include "nullable_param.hpp"
 #include "pair.hpp"
@@ -32,6 +32,8 @@
 #include "regex.hpp"
 #include "generator.hpp"
 #include "promise.hpp"
+#include "expected.hpp"
+#include "failure.hpp"
 
 namespace temper {
     namespace core {

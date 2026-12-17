@@ -30,7 +30,7 @@ flowchart LR
 - **Closures get cells.** A local that a nested function uses lives in
   a shared cell, made fresh each time its block is entered, so each pass
   of a loop has its own.
-- **Failures cost nothing until they happen.** A failure jumps to the
+- **Errors cost nothing until they happen.** An error jumps to the
   innermost `orelse` around it, found in a table by position, so the
   ordinary path pays nothing.
 - **Generators pause.** A generator owns its body's frame, which returns
@@ -77,7 +77,10 @@ triple(14) = 42
 `test("name") { … }` blocks become test cases during settling.
 [`run_tests`](../../crates/temper-frontend/src/interp.rs) runs a
 library's top level, then each module's tests, and reports them as
-JUnit XML, the same report std's test runner gives in every language.
+JUnit XML, as every target's test runner gives it. Each test gets a
+new std `Test`, and ends only after the async work it started has run:
+the runner runs the queue, failing as a block there fails. A test fails
+for its `Test`'s failures, then what it threw.
 `temper test` reads those results into one summary
 ([the CLI page](07-cli.md) says more). What tests pin the interpreter
 itself: [its tests, in detail](detail/04-interpreter.md#tests).

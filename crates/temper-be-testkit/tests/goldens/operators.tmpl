@@ -29,12 +29,12 @@ module operators {
     return %String.cat(%String.cat(%String.cat(%String.cat(%Boolean.eq(a, b).toString~2(), " "), %Boolean.not(%Boolean.eq(a, b)).toString~2()), " "), %Boolean.cmp(a, b).toString(omitted));
   }
 
-  fn quot(a~2: Int32, b~2: Int32): Int32 throws Bubble {
-    return %Int32.div(a~2, b~2)^;
+  fn quot(a~2: Int32, b~2: Int32): Int32 {
+    return %Int32.div(a~2, b~2);
   }
 
-  fn rem(a~3: Int32, b~3: Int32): Int32 throws Bubble {
-    return %Int32.mod(a~3, b~3)^;
+  fn rem(a~3: Int32, b~3: Int32): Int32 {
+    return %Int32.mod(a~3, b~3);
   }
 
   fn words(a~4: String, b~4: String): String {
@@ -69,7 +69,7 @@ module operators {
     ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%Int32.shr(%Int32.mul(%Int32.neg(7), one), 1).toString(omitted), " "), %Int32.ushr(%Int32.mul(%Int32.neg(7), one), 28).toString(omitted)), " "), %Int32.shl(one, 33).toString(omitted)), " "), %Int32.bitNot(one).toString(omitted)), " "), %Int32.bitAnd(5, 3).toString(omitted)), " "), %Int32.bitOr(5, 3).toString(omitted)), " "), %Int32.bitXor(5, 3).toString(omitted)));
     ~console.log(%String.cat(%String.cat(%Int32.cmp(3, 5).toString(omitted), " "), %String.cmp("b", "a").toString(omitted)));
     ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(same(true, true), " "), same(true, false)), " "), same(false, true)));
-    ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(quot(%Int32.neg(7), 2)^.toString(omitted), " "), rem(%Int32.neg(7), 2)^.toString(omitted)), " "), quot(small, %Int32.neg(1))^.toString(omitted)));
+    ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(quot(%Int32.neg(7), 2).toString(omitted), " "), rem(%Int32.neg(7), 2).toString(omitted)), " "), quot(small, %Int32.neg(1)).toString(omitted)));
     ~console.log(words("apple", "banana"));
     ~console.log(words("pear", "pear"));
     ~console.log(words("zoo", "yak"));

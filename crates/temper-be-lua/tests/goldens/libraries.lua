@@ -57,9 +57,9 @@ end
 function Grid.parse(s)
   ---@type libraries.Grid|temper.Null
   local t_1
-  if not temper.pcall(function()
+  if not temper.catch(function()
     t_1 = parseGrid(s)
-  end) then
+  end, temper.ParseError) then
     t_1 = temper.null
   end
   return t_1
@@ -68,9 +68,6 @@ end
 ---@param s string
 ---@return libraries.Grid
 function parseGrid(s)
-  if s == "" then
-    return temper.bubble()
-  end
   return Grid(1, { temper.string_tofloat64(s) })
 end
 
@@ -258,21 +255,38 @@ end
 ---@param ncols integer
 ---@return integer
 local function rows(values, ncols)
-  ---@type integer
-  local t_1
-  if not temper.pcall(function()
-    t_1 = temper.int32_div(temper.list_length(values), ncols)
-  end) then
-    error("panic")
-  end
-  return t_1
+  return temper.int32_div(temper.list_length(values), ncols)
+end
+
+---@class libraries.Problem
+---@field message string
+---@field cause any
+
+---@class libraries.Problem.type: temper.Type
+local Problem = temper.error_type("libraries.Problem")
+
+---@class libraries.NoColumns: libraries.Problem
+---@field message string
+
+---@class libraries.NoColumns.type: temper.Type
+---@operator call: libraries.NoColumns
+local NoColumns = temper.type("libraries.NoColumns", Problem)
+
+---@param this libraries.NoColumns
+function NoColumns.constructor(this)
+end
+
+---@param this libraries.NoColumns
+---@return string
+function NoColumns.get.message(this)
+  return "no columns"
 end
 
 ---@param grid libraries.Grid
 ---@return libraries.Grid
 local function scaled(grid)
   if grid.ncols == 0 then
-    return temper.bubble()
+    error(NoColumns())
   end
   return grid
 end
@@ -282,11 +296,12 @@ end
 local function cubes(grid)
   ---@type number[]
   local t_1
-  if not temper.pcall(function()
+  local t_2, failure = temper.catch(function()
     local more = temper.listed_map(scaled(grid).values, function(x) return x * x * x end)
     t_1 = more
-  end) then
-    error("panic")
+  end, NoColumns)
+  if not t_2 then
+    error("panic\ncaused by: " .. tostring(failure))
   end
   return t_1
 end
@@ -309,12 +324,9 @@ local function total(values)
   local sum = 0.0
   ---@param x number
   local function fn(x)
-    if not temper.pcall(function()
-      local part = x / 2.0
-      sum = sum + part
-    end) then
-      error("panic")
-    end
+    local part = x / 2.0
+    sum = sum + part
+    local _ = nil
   end
   each(values, fn)
   return sum
@@ -323,14 +335,7 @@ end
 ---@param x number
 ---@return number
 local function half(x)
-  ---@type number
-  local t_1
-  if not temper.pcall(function()
-    t_1 = x / 2.0
-  end) then
-    error("panic")
-  end
-  return t_1
+  return x / 2.0
 end
 
 ---@param x number
@@ -342,14 +347,7 @@ end
 ---@param grid libraries.Grid
 ---@return number
 local function corner(grid)
-  ---@type number
-  local t_1
-  if not temper.pcall(function()
-    t_1 = grid:get(1, 1)
-  end) then
-    t_1 = -1.0
-  end
-  return t_1
+  return grid:get(1, 1)
 end
 
 ---@param n integer
@@ -367,10 +365,11 @@ end
 local function mapped(grid)
   ---@type libraries.Grid
   local t_1
-  if not temper.pcall(function()
+  local t_2, failure = temper.catch(function()
     t_1 = scaled(grid)
-  end) then
-    error("panic")
+  end, NoColumns)
+  if not t_2 then
+    error("panic\ncaused by: " .. tostring(failure))
   end
   ---@param x number
   ---@return number
@@ -486,9 +485,9 @@ end
 local function captured(s)
   ---@type libraries.Grid|temper.Null
   local found
-  if not temper.pcall(function()
+  if not temper.catch(function()
     found = parseGrid(s)
-  end) then
+  end, temper.ParseError) then
     found = temper.null
   end
   return temper.listed_join(temper.listed_map({ 1, 2 }, function(x) return temper.is_null(found) end), ",", function(b) return tostring(b) end)
@@ -857,9 +856,9 @@ local function sumParsed(xs)
         local n
         ---@type integer|temper.Null
         local held = temper.null
-        if not temper.pcall(function()
+        if not temper.catch(function()
           held = temper.string_toint32(x)
-        end) then
+        end, temper.ParseError) then
         end
         if temper.is_null(held) then
           i = temper.int32_add(i, 1)
@@ -883,9 +882,9 @@ local function sumParsed(xs)
         local m
         ---@type integer|temper.Null
         local held = temper.null
-        if not temper.pcall(function()
+        if not temper.catch(function()
           held = temper.string_toint32(x)
-        end) then
+        end, temper.ParseError) then
         end
         if temper.is_null(held) then
           break

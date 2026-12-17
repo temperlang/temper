@@ -73,13 +73,13 @@ impl Translator<'_> {
         stmts.push(returning(&result, call));
         let (name, constraints) = self.generic_name(decl, self.name(decl))?;
         Ok(tree::Method {
+            doc: self.throws_doc(decl)?,
             public: self.exported(decl),
             result,
             name,
             params: ps,
             constraints,
             body: stmts,
-            doc: Vec::new(),
         })
     }
 

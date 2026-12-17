@@ -5,34 +5,36 @@ uses `temper-core` 0.0.0-alpha.0.0 {
   interface Mapped<K extends MapKey<K>, V> {
     connected method toList(): List<Pair<K, V>>;
     connected method has(key: K): Boolean;
-    connected method get(key: K): V throws Bubble;
+    connected method get(key: K): V throws MissingKey;
+    connected method getOr<R>(key: K, fallback: R): R;
     connected method keys(): Listed<K>;
     connected method values(): Listed<V>;
     connected method toMap(): Map<K, V>;
     connected get length(): Int32;
-    connected method getOr(key: K, fallback: V): V;
     connected method toMapBuilder(): MapBuilder<K, V>;
   }
   class List<T> extends Listed<T> {
     connected method get~2(index: Int32): T;
     connected get length~2(): Int32;
   }
-  interface Listed<T~2> {
-    connected method join(separator: String, stringify: Mapper<T~2, String>): String;
-  }
+  interface Listed<T~2> {}
   class Map<K~2 extends MapKey<K~2>, V~2> extends Mapped<K~2, V~2> {
     connected constructor constructor(entries: List<Pair<K~2, V~2>>): Map<K~2, V~2>;
-    connected method forEach(func: EntryConsumer<K~2, V~2>): Void;
+  }
+  class MissingKey extends CoreError {}
+  interface CoreError extends Error {}
+  interface Error {
+    connected get message(): String;
   }
   class MapBuilder<K~3 extends MapKey<K~3>, V~3> extends Mapped<K~3, V~3> {
     connected constructor constructor~2(): MapBuilder<K~3, V~3>;
     connected method set(key: K~3, newValue: V~3): Void;
-    connected method remove(key: K~3): V~3 throws Bubble;
+    connected method remove(key: K~3): V~3 throws MissingKey;
     connected method clear(): Void;
   }
-  connected fn listedMap<T~3, O>(listed: Listed<T~3>, transform: Mapper<T~3, O>): List<O>;
-  fun interface Mapper<T~4, R> {
-    method apply(item: T~4): R;
+  connected fn listedMap<T~3, O, E extends Error>(listed: Listed<T~3>, transform: Mapper<T~3, O, E>): List<O> throws E;
+  fun interface Mapper<T~4, R~2, E~2 extends Error> {
+    method apply(item: T~4): R~2 throws E~2;
   }
   class Pair<K~4, V~4> {
     let key: K~4;
@@ -44,15 +46,17 @@ uses `temper-core` 0.0.0-alpha.0.0 {
   interface Console {
     connected method log(message: String): Void;
   }
+  connected fn listedJoin<T~5, E~3 extends Error>(listed: Listed<T~5>, separator: String, stringify: Mapper<T~5, String, E~3>): String throws E~3;
   class Int32 {
     connected method toString~2(radix?: Int32): String;
   }
-  connected fn mappedToListWith<K~5 extends MapKey<K~5>, V~5, T~5>(mapped: Map<K~5, V~5>, func: EntryMapper<K~5, V~5, T~5>): List<T~5>;
-  fun interface EntryMapper<K~6, V~6, R~2> {
-    method apply~2(key: K~6, value: V~6): R~2;
+  connected fn mappedToListWith<K~5 extends MapKey<K~5>, V~5, T~6, E~4 extends Error>(mapped: Map<K~5, V~5>, func: EntryMapper<K~5, V~5, T~6, E~4>): List<T~6> throws E~4;
+  fun interface EntryMapper<K~6, V~6, R~3, E~5 extends Error> {
+    method apply~2(key: K~6, value: V~6): R~3 throws E~5;
   }
-  fun interface EntryConsumer<K~7, V~7> {
-    method apply~3(key: K~7, value: V~7): Void;
+  connected fn mappedForEach<K~7 extends MapKey<K~7>, V~7, E~6 extends Error>(mapped: Map<K~7, V~7>, func: EntryConsumer<K~7, V~7, E~6>): Void throws E~6;
+  fun interface EntryConsumer<K~8, V~8, E~7 extends Error> {
+    method apply~3(key: K~8, value: V~8): Void throws E~7;
   }
   connected fn getConsole(name?: String): Console;
 }
@@ -60,10 +64,10 @@ uses `temper-core` 0.0.0-alpha.0.0 {
 module map {
   let ~console: Console;
 
-  fn listKeys<K~8 extends MapKey<K~8>, V~8>(mapped: Mapped<K~8, V~8>): List<K~8> {
-    return listedMap<Pair<K~8, V~8>, K~8>((upcast(mapped.toList())): Listed<Pair<K~8, V~8>>, (fn ~fn(entry: Pair<K~8, V~8>): K~8 {
+  fn listKeys<K~9 extends MapKey<K~9>, V~9>(mapped: Mapped<K~9, V~9>): List<K~9> {
+    return listedMap<Pair<K~9, V~9>, K~9, Never<Error>>((upcast(mapped.toList())): Listed<Pair<K~9, V~9>>, (fn ~fn(entry: Pair<K~9, V~9>): K~9 {
       return entry.key;
-    }): Mapper<Pair<K~8, V~8>, K~8>);
+    }): Mapper<Pair<K~9, V~9>, K~9, Never<Error>>);
   }
 
   let messages: Map<Int32, String>;
@@ -72,11 +76,17 @@ module map {
     return messages.has(code).toString();
   }
 
-  let message: String;
+  let message~2: String;
 
   let groups: List<Int32>;
 
   let neighbors: Map<String, List<String>>;
+
+  fn lookUp(code~2: Int32): String throws MissingKey {
+    return messages.get(code~2)^;
+  }
+
+  let fromBuilder: MapBuilder<String, Int32>;
 
   let mapOfNone: Map<Int32, Int32>;
 
@@ -85,13 +95,13 @@ module map {
   let mapOfTwo: Map<Int32, String>;
 
   fn colorToHex(color: List<Boolean>): String {
-    var c: String = color.join("", (fn ~fn~2(b: Boolean): String {
+    var c: String = listedJoin<Boolean, Never<Error>>((upcast(color)): Listed<Boolean>, "", (fn ~fn~2(b: Boolean): String {
       if (b) {
         return "FF";
       } else {
         return "00";
       }
-    }): Mapper<Boolean, String>);
+    }): Mapper<Boolean, String, Never<Error>>);
     return %String.cat("#", c);
   }
 
@@ -99,16 +109,16 @@ module map {
 
   fn printMap(name: String, map~2: Map<String, String>): Void {
     ~console.log(%String.cat(%String.cat("--- ", name), " ---"));
-    map~2.forEach((fn ~fn~3(key~2: String, value: String): Void {
+    mappedForEach<String, String, Never<Error>>(map~2, (fn ~fn~3(key~2: String, value: String): Void {
       ~console.log(%String.cat(%String.cat(key~2, " = "), value));
-    }): EntryConsumer<String, String>);
+    }): EntryConsumer<String, String, Never<Error>>);
   }
 
   fn printMapBuilder(name~2: String, map~3: MapBuilder<String, String>): Void {
     ~console.log(%String.cat(%String.cat("--- ", name~2), " ---"));
-    map~3.toMap().forEach((fn ~fn~4(key~3: String, value~2: String): Void {
+    mappedForEach<String, String, Never<Error>>(map~3.toMap(), (fn ~fn~4(key~3: String, value~2: String): Void {
       ~console.log(%String.cat(%String.cat(key~3, " = "), value~2));
-    }): EntryConsumer<String, String>);
+    }): EntryConsumer<String, String, Never<Error>>);
   }
 
   var map~4: Map<String, String>;
@@ -134,29 +144,33 @@ module map {
   init {
     init ~console = getConsole(omitted);
     init messages = new constructor<Int32, String>((list(new constructor~3<Int32, String>(200, "OK"), new constructor~3<Int32, String>(404, "Not Found"), new constructor~3<Int32, String>(500, "Internal Server Error"))): List<Pair<Int32, String>>);
-    init message = messages.get(200)^;
-    ~console.log(%String.cat("Message: ", message));
+    init message~2 = messages.get(200)^;
+    ~console.log(%String.cat("Message: ", message~2));
     ~console.log(%String.cat(%String.cat(%String.cat("Has 200: ", messageDefined(200)), ", 302: "), messageDefined(302)));
     ~console.log(%String.cat("Fallback: ", (orelse(messages.get(302)^, "Found")): String));
-    ~console.log(%String.cat("Codes: ", listKeys<Int32, String>((upcast(messages)): Mapped<Int32, String>).join(" ", (fn ~fn~5(it: Int32): String {
+    ~console.log(%String.cat("Or null: ", (value { let subject: String? = messages.getOr<String?>(302, (null): String?); (if (isNull(subject)) "none" else (nonNull(subject)): String): String }): String));
+    ~console.log(%String.cat("Codes: ", listedJoin<Int32, Never<Error>>((upcast(listKeys<Int32, String>((upcast(messages)): Mapped<Int32, String>))): Listed<Int32>, " ", (fn ~fn~5(it: Int32): String {
       return it.toString~2(omitted);
-    }): Mapper<Int32, String>)));
-    ~console.log(%String.cat("Again: ", messages.keys().join(" ", (fn ~fn~6(it~2: Int32): String {
+    }): Mapper<Int32, String, Never<Error>>)));
+    ~console.log(%String.cat("Again: ", listedJoin<Int32, Never<Error>>(messages.keys(), " ", (fn ~fn~6(it~2: Int32): String {
       return it~2.toString~2(omitted);
-    }): Mapper<Int32, String>)));
-    ~console.log(%String.cat("Messages: ", messages.values().join(", ", (fn ~fn~7(it~3: String): String {
+    }): Mapper<Int32, String, Never<Error>>)));
+    ~console.log(%String.cat("Messages: ", listedJoin<String, Never<Error>>(messages.values(), ", ", (fn ~fn~7(it~3: String): String {
       return it~3;
-    }): Mapper<String, String>)));
-    init groups = mappedToListWith<Int32, String, Int32>(messages, (fn ~fn~8(key~4: Int32, value~3: String): Int32 {
+    }): Mapper<String, String, Never<Error>>)));
+    init groups = mappedToListWith<Int32, String, Int32, Never<Error>>(messages, (fn ~fn~8(key~4: Int32, value~3: String): Int32 {
       return %Int32.divSafe(key~4, 100);
-    }): EntryMapper<Int32, String, Int32>);
-    ~console.log(%String.cat("Groups: ", groups.join(" ", (fn ~fn~9(it~4: Int32): String {
+    }): EntryMapper<Int32, String, Int32, Never<Error>>);
+    ~console.log(%String.cat("Groups: ", listedJoin<Int32, Never<Error>>((upcast(groups)): Listed<Int32>, " ", (fn ~fn~9(it~4: Int32): String {
       return it~4.toString~2(omitted);
-    }): Mapper<Int32, String>)));
-    init neighbors = (value { let builder~2: MapBuilder<String, List<String>> = new constructor~2<String, List<String>>(); builder~2.set("Honduras", (list("El Salvador", "Guatemala", "Nicaragua")): List<String>); ~console.log(%String.cat("From builder: ", builder~2.get("Honduras")^.join(", ", (fn ~fn~10(it~5: String): String { return it~5; }): Mapper<String, String>))); ~console.log(%String.cat("Key so far: ", listKeys<String, List<String>>((upcast(builder~2)): Mapped<String, List<String>>).get~2(0))); builder~2.set("El Salvador", (list("Guatemala", "Honduras")): List<String>); builder~2.set("Nicaragua", (list("Costa Rica", "Honduras")): List<String>); builder~2.set("Panama", (list("Colombia", "Costa Rica")): List<String>); (orelse(builder~2.remove("Honduras")^, void)): Void; let was: List<String> = builder~2.remove("El Salvador")^; ~console.log(%String.cat("Was there: ", was.join(", ", (fn ~fn~11(it~6: String): String { return it~6; }): Mapper<String, String>))); ~console.log((orelse(builder~2.remove("El Salvador")^.get~2(0), "Gone")): String); builder~2.toMap() }): Map<String, List<String>>;
-    ~console.log(%String.cat("From built: ", neighbors.get("Nicaragua")^.join(", ", (fn ~fn~12(it~7: String): String {
+    }): Mapper<Int32, String, Never<Error>>)));
+    init neighbors = (value { let builder~2: MapBuilder<String, List<String>> = new constructor~2<String, List<String>>(); builder~2.set("Honduras", (list("El Salvador", "Guatemala", "Nicaragua")): List<String>); ~console.log(%String.cat("From builder: ", listedJoin<String, Never<Error>>((upcast(builder~2.get("Honduras")^)): Listed<String>, ", ", (fn ~fn~10(it~5: String): String { return it~5; }): Mapper<String, String, Never<Error>>))); ~console.log(%String.cat("Key so far: ", listKeys<String, List<String>>((upcast(builder~2)): Mapped<String, List<String>>).get~2(0))); builder~2.set("El Salvador", (list("Guatemala", "Honduras")): List<String>); builder~2.set("Nicaragua", (list("Costa Rica", "Honduras")): List<String>); builder~2.set("Panama", (list("Colombia", "Costa Rica")): List<String>); (orelse(builder~2.remove("Honduras")^, void)): Void; let was: List<String> = (orelse(builder~2.remove("El Salvador")^, (panic()): List<String>)): List<String>; ~console.log(%String.cat("Was there: ", listedJoin<String, Never<Error>>((upcast(was)): Listed<String>, ", ", (fn ~fn~11(it~6: String): String { return it~6; }): Mapper<String, String, Never<Error>>))); ~console.log((orelse(builder~2.remove("El Salvador")^.get~2(0), "Gone")): String); ~console.log((catch((value { builder~2.remove("Belize")^; "removed" }): String, e: MissingKey, ((upcast(e)): Error).message())): String); builder~2.toMap() }): Map<String, List<String>>;
+    ~console.log(%String.cat("From built: ", listedJoin<String, Never<Error>>((upcast(neighbors.get("Nicaragua")^)): Listed<String>, ", ", (fn ~fn~12(it~7: String): String {
       return it~7;
-    }): Mapper<String, String>)));
+    }): Mapper<String, String, Never<Error>>)));
+    ~console.log((catch(lookUp(302)^, e~2: MissingKey, ((upcast(e~2)): Error).message())): String);
+    init fromBuilder = new constructor~2<String, Int32>();
+    ~console.log(((orelse(fromBuilder.get("nope")^, %Int32.neg(1))): Int32).toString~2(omitted));
     init mapOfNone = new constructor<Int32, Int32>((list()): List<Pair<Int32, Int32>>);
     init mapOfOne = new constructor<String, String>((list(new constructor~3<String, String>("jack", "all trades"))): List<Pair<String, String>>);
     init mapOfTwo = new constructor<Int32, String>((list(new constructor~3<Int32, String>(1, "one"), new constructor~3<Int32, String>(2, "electric boogaloo"))): List<Pair<Int32, String>>);
@@ -173,8 +187,8 @@ module map {
     eightColors.set("purple", (list(true, false, true)): List<Boolean>);
     eightColors.set("white", (list(true, true, true)): List<Boolean>);
     ~console.log(%String.cat(%String.cat("with 3 bits you can draw ", eightColors.length().toString~2(omitted)), " colors."));
-    eightColors.toMap().forEach((fn ~fn~13(color~2: String, bits: List<Boolean>): Void {
-      var foundByGetOr: List<Boolean> = eightColors.getOr(color~2, (list()): List<Boolean>);
+    mappedForEach<String, List<Boolean>, Never<Error>>(eightColors.toMap(), (fn ~fn~13(color~2: String, bits: List<Boolean>): Void {
+      var foundByGetOr: List<Boolean> = eightColors.getOr<List<Boolean>>(color~2, (list()): List<Boolean>);
       if (%Boolean.not(%Int32.eq(foundByGetOr.length~2(), 3))) {
         ~console.log(%String.cat(%String.cat("getOr(\"", color~2), "\") failed to find key"));
       }
@@ -183,7 +197,7 @@ module map {
       if (%Boolean.not(%String.eq(want, got))) {
         ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat("getOr(\"", color~2), "\") found "), got), " but wanted "), want));
       }
-    }): EntryConsumer<String, List<Boolean>>);
+    }): EntryConsumer<String, List<Boolean>, Never<Error>>);
     init map~4 = new constructor<String, String>((list(new constructor~3<String, String>("key", "value"), new constructor~3<String, String>("other key", "other value"))): List<Pair<String, String>>);
     printMap("map", map~4);
     init builder = map~4.toMapBuilder();

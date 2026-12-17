@@ -1,0 +1,16 @@
+namespace HostDeclaredErrorsHostError
+{
+    // A specification: `NotFound` is the library's own error class, in
+    // its namespace, as the C# backend names it.
+    static class HostDeclaredErrorsHostErrorConnected
+    {
+        internal static int HostLookup(string key)
+        {
+            if (key == "a")
+            {
+                return 1;
+            }
+            throw new NotFound(key);
+        }
+    }
+}

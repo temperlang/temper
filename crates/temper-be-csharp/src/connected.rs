@@ -12,7 +12,7 @@
 use crate::NotYet;
 use crate::translate::Translator;
 use crate::tree::{Bin, Expr};
-use temper_tmpl::{Node, NodeId};
+use temper_tmpl::{Node, NodeId, TypeData};
 
 /// Custom output: from the call's argument nodes, a method's receiver
 /// first, and `Omitted` for an argument left out.
@@ -33,12 +33,31 @@ pub enum Connection {
 /// Sorted by qname.
 pub const TABLE: &[(&str, Connection)] = &[
     (
+        "core.adaptGeneratorFn()",
+        Connection::Translate(adapt_generator_fn),
+    ),
+    (
         "core.async()",
         Connection::Static("Async", "LaunchGeneratorAsync"),
     ),
+    ("core.awakeUpon()", Connection::Static("Async", "AwakeUpon")),
+    ("core.doneResult()", Connection::Translate(done_result)),
     ("core.empty()", Connection::Static("Core", "Empty")),
     ("core.getConsole()", Connection::Translate(get_console)),
+    (
+        "core.getPromiseResultSync()",
+        Connection::Static("Async", "GetPromiseResult"),
+    ),
+    (
+        "core.listedFilter()",
+        Connection::Static("Listed", "Filter"),
+    ),
+    ("core.listedJoin()", Connection::Static("Listed", "Join")),
     ("core.listedMap()", Connection::Static("Listed", "Map")),
+    (
+        "core.listedReduce()",
+        Connection::Static("Listed", "Reduce"),
+    ),
     (
         "core.listedReduceFrom()",
         Connection::Static("Listed", "ReduceFrom"),
@@ -48,14 +67,37 @@ pub const TABLE: &[(&str, Connection)] = &[
         Connection::Static("Listed", "ReduceFromIndex"),
     ),
     (
+        "core.listedSorted()",
+        Connection::Static("Listed", "Sorted"),
+    ),
+    (
+        "core.mappedForEach()",
+        Connection::Static("Mapped", "ForEach"),
+    ),
+    (
         "core.mappedToListWith()",
         Connection::Static("Mapped", "ToListWith"),
+    ),
+    (
+        "core.safeAdaptGeneratorFn()",
+        Connection::Translate(adapt_generator_fn),
     ),
     (
         "core.type Boolean.toString()",
         Connection::Translate(boolean_to_string),
     ),
     ("core.type Console.log()", Connection::Method("Log")),
+    // Any error's, a host's exception's too: its cause, its
+    // `InnerException`; its message, `Message`, which every error class
+    // overrides.
+    (
+        "core.type Error.get cause()",
+        Connection::Translate(error_cause),
+    ),
+    (
+        "core.type Error.get message()",
+        Connection::Translate(error_message),
+    ),
     ("core.type Float64.abs()", Connection::Static("Math", "Abs")),
     (
         "core.type Float64.acos()",
@@ -151,6 +193,10 @@ pub const TABLE: &[(&str, Connection)] = &[
         Connection::Translate(float_to_string),
     ),
     (
+        "core.type Generator.next()",
+        Connection::Static("Core", "GeneratorNext"),
+    ),
+    (
         "core.type Int32.get signum()",
         Connection::Static("Math", "Sign"),
     ),
@@ -243,10 +289,6 @@ pub const TABLE: &[(&str, Connection)] = &[
         Connection::Translate(new_list),
     ),
     (
-        "core.type Listed.filter()",
-        Connection::Static("Listed", "Filter"),
-    ),
-    (
         "core.type Listed.get isEmpty()",
         Connection::Translate(none),
     ),
@@ -260,23 +302,11 @@ pub const TABLE: &[(&str, Connection)] = &[
     ),
     (
         "core.type Listed.getOr()",
-        Connection::Static("Listed", "GetOr"),
-    ),
-    (
-        "core.type Listed.join()",
-        Connection::Static("Listed", "Join"),
-    ),
-    (
-        "core.type Listed.reduce()",
-        Connection::Static("Listed", "Reduce"),
+        Connection::Translate(listed_get_or),
     ),
     (
         "core.type Listed.slice()",
         Connection::Static("Listed", "Slice"),
-    ),
-    (
-        "core.type Listed.sorted()",
-        Connection::Static("Listed", "Sorted"),
     ),
     (
         "core.type Listed.toList()",
@@ -289,10 +319,6 @@ pub const TABLE: &[(&str, Connection)] = &[
     (
         "core.type Map.constructor()",
         Connection::Static("Mapped", "ConstructMap"),
-    ),
-    (
-        "core.type Map.forEach()",
-        Connection::Static("Mapped", "ForEach"),
     ),
     ("core.type MapBuilder.clear()", Connection::Method("Clear")),
     (
@@ -311,10 +337,13 @@ pub const TABLE: &[(&str, Connection)] = &[
         "core.type Mapped.get length()",
         Connection::Translate(count),
     ),
-    ("core.type Mapped.get()", Connection::Translate(index)),
+    (
+        "core.type Mapped.get()",
+        Connection::Static("Mapped", "Get"),
+    ),
     (
         "core.type Mapped.getOr()",
-        Connection::Static("Mapped", "GetOrDefault"),
+        Connection::Translate(mapped_get_or),
     ),
     ("core.type Mapped.has()", Connection::Method("ContainsKey")),
     (
@@ -469,6 +498,10 @@ pub const TABLE: &[(&str, Connection)] = &[
         Connection::Method("Equals"),
     ),
     (
+        "core.type ValueResult.constructor()",
+        Connection::Translate(new_of_type),
+    ),
+    (
         "std/collections.type BitVector.constructor()",
         Connection::Translate(new_bit_array),
     ),
@@ -542,7 +575,7 @@ pub const TABLE: &[(&str, Connection)] = &[
     ),
     (
         "std/temporal.type Date.constructor()",
-        Connection::Translate(new_of_type),
+        Connection::Static("TemporalSupport", "Date"),
     ),
     (
         "std/temporal.type Date.day",
@@ -579,6 +612,10 @@ pub const TABLE: &[(&str, Connection)] = &[
     (
         "std/testing.type Test.bail()",
         Connection::Translate(test_bail),
+    ),
+    (
+        "std/testing.type Test.panics()",
+        Connection::Translate(test_panics),
     ),
 ];
 
@@ -624,16 +661,17 @@ return main + frac + exp;",
         body: "string trimmed = s.Trim();
 if (trimmed.StartsWith('.') || trimmed.EndsWith('.'))
 {
-    throw new global::System.FormatException();
+    throw new global::TemperLang.Core.ParseException(\"invalid Float64\");
 }
 return trimmed switch
 {
     \"Infinity\" => double.PositiveInfinity,
     \"-Infinity\" => double.NegativeInfinity,
-    _ => double.Parse(
+    _ => double.TryParse(
         trimmed,
         global::System.Globalization.NumberStyles.Float,
-        global::System.Globalization.CultureInfo.InvariantCulture),
+        global::System.Globalization.CultureInfo.InvariantCulture,
+        out double d) ? d : throw new global::TemperLang.Core.ParseException(\"invalid Float64\"),
 };",
     },
 ];
@@ -667,6 +705,15 @@ pub const TYPES: &[(&str, TypeConnection)] = &[
         "core.type Empty",
         TypeConnection {
             name: "Tuple<object?>",
+            namespace: "System",
+        },
+    ),
+    // Core's root of declared errors, any error: C#'s `Exception`, which
+    // each library's error roots extend.
+    (
+        "core.type Error",
+        TypeConnection {
+            name: "Exception",
             namespace: "System",
         },
     ),
@@ -847,6 +894,19 @@ fn test_bail(t: &mut Translator<'_>, args: &[NodeId]) -> Result<Expr, NotYet> {
     let message = Expr::bin(Bin::Coalesce, messages, Expr::Str(String::new()));
     let exception = t.construct("AssertFailedException", vec![message]);
     Ok(Expr::Throw(Box::new(exception)))
+}
+
+/// `Core.BlockPanics(block)`, which catches anything but a test's
+/// failure, for std's `Test.assertPanics`, whose block can't throw an
+/// error.
+fn test_panics(t: &mut Translator<'_>, args: &[NodeId]) -> Result<Expr, NotYet> {
+    let [_, block] = args else {
+        return Err(NotYet {
+            what: "`Test.panics` without its receiver and block".into(),
+        });
+    };
+    let block = t.expr(*block)?;
+    Ok(t.class("Core").method("BlockPanics", vec![block]))
 }
 
 fn get_console(t: &mut Translator<'_>, args: &[NodeId]) -> Result<Expr, NotYet> {
@@ -1031,22 +1091,19 @@ fn count(t: &mut Translator<'_>, args: &[NodeId]) -> Result<Expr, NotYet> {
     Ok(one(t, args, "length")?.member("Count"))
 }
 
+/// `e.Message`, a declared error's.
+fn error_cause(t: &mut Translator<'_>, args: &[NodeId]) -> Result<Expr, NotYet> {
+    Ok(one(t, args, "cause")?.member("InnerException"))
+}
+
+fn error_message(t: &mut Translator<'_>, args: &[NodeId]) -> Result<Expr, NotYet> {
+    Ok(one(t, args, "message")?.member("Message"))
+}
+
 /// `x.Count == 0`.
 fn none(t: &mut Translator<'_>, args: &[NodeId]) -> Result<Expr, NotYet> {
     let n = one(t, args, "isEmpty")?.member("Count");
     Ok(Expr::bin(Bin::Eq, n, Expr::Int(0)))
-}
-
-/// `m[k]`: a map's value, which throws, as a bubble, for a key it lacks.
-fn index(t: &mut Translator<'_>, args: &[NodeId]) -> Result<Expr, NotYet> {
-    let [x, i] = args else {
-        return Err(NotYet {
-            what: "`get` without one index".into(),
-        });
-    };
-    let x = t.expr(*x)?;
-    let i = t.expr(*i)?;
-    Ok(Expr::Index(Box::new(x), Box::new(i)))
 }
 
 /// `x[i] = v`.
@@ -1111,6 +1168,80 @@ fn new_map_builder(t: &mut Translator<'_>, _: &[NodeId]) -> Result<Expr, NotYet>
     let ty = t.call_type()?;
     let args = ty.split_once('<').map_or("", |(_, a)| a);
     Ok(Expr::name(format!("new TemperLang.Core.OrderedDictionary<{args}")).call(Vec::new()))
+}
+
+/// `Core.AdaptGeneratorFn<T>(step)`: a generator literal's state
+/// machine's step a generator (`temper_tmpl::coroutines`), for
+/// `safeAdaptGeneratorFn` too, as C#'s errors are unchecked.
+fn adapt_generator_fn(t: &mut Translator<'_>, args: &[NodeId]) -> Result<Expr, NotYet> {
+    let ty = t.call_item_type()?;
+    let step = t.connected_args(args)?;
+    Ok(t.class("Core")
+        .method(format!("AdaptGeneratorFn<{ty}>"), step))
+}
+
+/// `Core.Done<T>()`, `DoneResult<T>`'s one.
+fn done_result(t: &mut Translator<'_>, _: &[NodeId]) -> Result<Expr, NotYet> {
+    let ty = t.call_item_type()?;
+    Ok(t.class("Core").method(format!("Done<{ty}>"), Vec::new()))
+}
+
+/// `Mapped.GetOrDefault(m, k, fallback)`, or where the fallback is null
+/// and the values aren't, `Mapped.GetValueOrNull(m, k)` (for a value
+/// type's) or `Mapped.GetOrNull(m, k)`, then `?? fallback` unless that's
+/// `null`: C# can't pass null for a value type's `TValue`.
+fn mapped_get_or(t: &mut Translator<'_>, args: &[NodeId]) -> Result<Expr, NotYet> {
+    get_or(t, args, "Mapped", "GetOrDefault")
+}
+
+/// As [`mapped_get_or`], for `Listed.GetOr`.
+fn listed_get_or(t: &mut Translator<'_>, args: &[NodeId]) -> Result<Expr, NotYet> {
+    get_or(t, args, "Listed", "GetOr")
+}
+
+fn get_or(
+    t: &mut Translator<'_>,
+    args: &[NodeId],
+    class: &str,
+    method: &str,
+) -> Result<Expr, NotYet> {
+    let &[receiver, key, fallback] = args else {
+        return Err(NotYet {
+            what: format!("`getOr` without a key and a fallback ({class})"),
+        });
+    };
+    let p = t.program();
+    // The receiver's values' type, its last type argument.
+    let element = p.types.args(p.nodes.ty(receiver)).last().copied();
+    let wanted = p.nodes.ty(fallback);
+    let widened = match (element, p.types.get(wanted)) {
+        (Some(e), TypeData::Nullable(inner))
+            if !matches!(p.types.get(e), TypeData::Nullable(_)) =>
+        {
+            Some(inner)
+        }
+        _ => None,
+    };
+    let Some(inner) = widened else {
+        let exprs = t.connected_args(args)?;
+        return Ok(t.class(class).method(method, exprs));
+    };
+    if t.is_optional(wanted) {
+        return Err(NotYet {
+            what: "`getOr` of a type parameter's values with a null fallback".into(),
+        });
+    }
+    let or_null = match t.is_value_type(inner) {
+        true => "GetValueOrNull",
+        false => "GetOrNull",
+    };
+    let receiver = t.expr(receiver)?;
+    let key = t.expr(key)?;
+    let got = t.class(class).method(or_null, vec![receiver, key]);
+    Ok(match p.nodes.get(fallback) {
+        Node::Null {} => got,
+        _ => Expr::bin(Bin::Coalesce, got, t.expr(fallback)?),
+    })
 }
 
 /// A pair, `new KeyValuePair<K, V>(key, value)`.
@@ -1243,6 +1374,7 @@ pub const STD: &[&str] = &[
     "std/temporal.type Date.year",
     "std/temporal.type Date.yearsBetween()",
     "std/testing.type Test.bail()",
+    "std/testing.type Test.panics()",
 ];
 
 /// Whether this backend connects a std declaration, by its key

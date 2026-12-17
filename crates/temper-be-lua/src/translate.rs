@@ -73,8 +73,8 @@
 //! **Hoisting:** what Lua can't write inline goes before the statement
 //! it's in, leaving a temporary (`t`, `t_1`, …, named unlike anything
 //! the program names): an `orelse`, as `---@type T local t` and `if not
-//! temper.pcall(function() t = body end) then t = fallback end`, as
-//! Kotlin's, or straight into the local or module `let` it initializes;
+//! temper.catch(function() t = body end, E) then t = fallback end`, as
+//! Kotlin's `temper.pcall`, or straight into the local or module `let` it initializes;
 //! a `BlockValue`'s statements, in place; and an `if` value, `&&`, or
 //! `||` that has such a part where it runs only sometimes, or an `if`
 //! value that `and` and `or` can't choose, as an `if` statement. What
@@ -82,7 +82,9 @@
 //! and a loop's condition hoists nothing; otherwise it's not yet. An
 //! `orelse`'s body is a function of its own, so a `return`, `break`, or
 //! `continue` out of it returns a signal that an `if` after the
-//! `temper.pcall` redoes, as Kotlin's ([`TryBody`]).
+//! `temper.catch` redoes, as Kotlin's ([`TryBody`]). `orelse panic()`
+//! keeps the error `temper.catch` caught, and panics saying `caused
+//! by:` it.
 //!
 //! **Order of evaluation:** Lua evaluates operands and arguments left to
 //! right (its reference implementation and LuaJIT; the manual leaves only
@@ -100,6 +102,7 @@ use crate::ops::{self, Spelling};
 use crate::tree::{self, Bin, Expr, Signature, Stmt};
 use std::collections::{HashMap, HashSet};
 use temper_tmpl::analysis::{self, Effects, home, module_imports, module_state, walk};
+use temper_tmpl::declared_errors::core_error_name;
 use temper_tmpl::host::{HostFile, uses_host};
 use temper_tmpl::naming::NameMap;
 use temper_tmpl::qname::{by_connection, is_external, library_of};
@@ -250,8 +253,8 @@ pub struct Translator<'a> {
     tries: Vec<TryBody>,
     /// What each loop needs for the jumps to it, by loop.
     labels: HashMap<DeclId, Labels>,
-    /// Whether translating a function with a result, where a bubble is
-    /// `return temper.bubble()`, so LuaLS sees every path return.
+    /// Whether translating a function with a result, where a `return`
+    /// out of a handler's body passes its value on.
     pub(crate) returns: bool,
     /// The module whose chunk this is; `NONE` for a tests file.
     pub(crate) here: DeclId,
@@ -305,7 +308,7 @@ impl Whole {
     }
 }
 
-/// An `orelse` body, which `temper.pcall` runs as a function of its own,
+/// An `orelse` body, which `temper.catch` runs as a function of its own,
 /// so a jump out of it returns a signal: `return v, "return"`, or
 /// `return "break", "flow"` naming the jump by what it is just outside
 /// (`break`, or a name [`Translator::begin`] gives it), as Kotlin's.
@@ -343,18 +346,26 @@ pub struct TestAccess {
 
 impl TestAccess {
     /// What a module's tests file uses of it: what its test parts
-    /// (`analysis::test_parts`) name, and the types they cast to, but
-    /// `@fun` interfaces, which have no value.
+    /// (`analysis::test_parts`) name, the types they cast to, and those
+    /// their handlers catch ([`classes::caught_types`]), but `@fun`
+    /// interfaces, which have no value.
     pub fn of(p: &Program, module: &Module) -> TestAccess {
         let parts = temper_tmpl::analysis::test_parts(p, module);
         let mut used = parts.used;
         for root in module.test_roots() {
             walk(p, root, &mut |id| {
-                if let Node::As { .. } = p.nodes.get(id) {
-                    let cast = temper_tmpl::analysis::nominal_decl(p, p.nodes.ty(id));
-                    let local = cast.filter(|&t| home(p, t) == Some(module.decl));
-                    used.extend(local.filter(|t| !parts.own.contains(t)));
-                }
+                let types = match p.nodes.get(id) {
+                    Node::As { .. } => {
+                        let cast = temper_tmpl::analysis::nominal_decl(p, p.nodes.ty(id));
+                        cast.into_iter().collect()
+                    }
+                    Node::OrElse { .. } | Node::Catch { .. } => classes::caught_types(p, id),
+                    _ => Vec::new(),
+                };
+                let local = types
+                    .into_iter()
+                    .filter(|&t| home(p, t) == Some(module.decl));
+                used.extend(local.filter(|t| !parts.own.contains(t)));
             });
         }
         // A `@fun` interface is only a LuaCATS alias, with no value.
@@ -551,7 +562,7 @@ impl<'a> Translator<'a> {
         }
     }
 
-    fn qname(&self, decl: DeclId) -> String {
+    pub(crate) fn qname(&self, decl: DeclId) -> String {
         self.whole
             .qnames
             .get(decl)
@@ -587,6 +598,13 @@ impl<'a> Translator<'a> {
             // `temper_tmpl::nevers` made each `Never<T>` the `T` it stands
             // for, as this profile has no bottom type.
             TypeData::Never(t) => return self.ty(t),
+            // Only a signature's result, never a value's (tmpl's T5).
+            TypeData::Result { .. } => return not_yet("a result type as a value's"),
+            // A join of errors, as core's `Error`.
+            TypeData::Join(_) => match temper_tmpl::declared_errors::root_type(self.p) {
+                Some(root) => return self.ty(root),
+                None => return not_yet("a join of errors without core's Error"),
+            },
             TypeData::Scalar(s) => match s {
                 Scalar::Void => "nil",
                 Scalar::Boolean => "boolean",
@@ -600,7 +618,8 @@ impl<'a> Translator<'a> {
             .to_string(),
             // A `@fun` interface is the alias its module declares, by its
             // qualified name, which LuaLS knows across modules and
-            // libraries, with its type arguments; core's is its function
+            // libraries, with its type arguments but error parameters',
+            // which exceptions leave unchecked; core's is its function
             // type, as Kotlin's.
             TypeData::Nominal { decl, args }
                 if self.p.decls.get(decl).facts.contains(Facts::FUN) =>
@@ -609,7 +628,8 @@ impl<'a> Translator<'a> {
                     return self.function_type(ty);
                 }
                 let mut texts = Vec::new();
-                for &a in self.p.types.list(args) {
+                let args = self.p.types.list(args);
+                for a in temper_tmpl::declared_errors::unchecked_args(self.p, decl, args) {
                     texts.push(self.ty(a)?);
                 }
                 match texts.is_empty() {
@@ -622,7 +642,8 @@ impl<'a> Translator<'a> {
             TypeData::Nominal { decl, .. } if self.is_program_type(decl) => self.lua_type(decl),
             TypeData::Nominal { decl, args } => {
                 let mut texts = Vec::new();
-                for &a in self.p.types.list(args) {
+                let args = self.p.types.list(args);
+                for a in temper_tmpl::declared_errors::unchecked_args(self.p, decl, args) {
                     texts.push(self.ty(a)?);
                 }
                 match (self.qname(decl).as_str(), texts.as_slice()) {
@@ -659,6 +680,10 @@ impl<'a> Translator<'a> {
                     // (`connected::next_safe`).
                     ("core.type GeneratorResult" | "core.type ValueResult", [_])
                     | ("core.type DoneResult", [_]) => "table".to_string(),
+                    // Any error, a host's too, which may be a string.
+                    ("core.type Error", []) => "any".to_string(),
+                    // Core's error types, the runtime's.
+                    _ if core_error_name(self.p, decl).is_some() => self.lua_type(decl),
                     // `{}`, as the runtime's `temper.empty()` makes.
                     ("core.type Empty", []) => "table".to_string(),
                     // The runtime's test, as `temper.test` gives a test's
@@ -1181,7 +1206,7 @@ impl<'a> Translator<'a> {
                         && !self.fields.contains_key(&target) =>
                 {
                     self.check_hoisting(s)?;
-                    if matches!(p.nodes.get(value), Node::OrElse { .. }) {
+                    if is_handler(p, value) {
                         run.push(Stmt::Local {
                             name: self.name(target),
                             ty: Some(self.ty(p.decls.get(target).ty)?),
@@ -1362,7 +1387,7 @@ impl<'a> Translator<'a> {
             e => tree::expr(&e, 0),
         };
         let result = match p.signature(decl) {
-            Some(sig) if sig.result != TypeId::VOID => Some(sig.result),
+            Some(sig) if sig.pass != TypeId::VOID => Some(sig.pass),
             _ => None,
         };
         self.function_def(item, name, local, None, p.nodes.list(params), body, result)
@@ -1423,17 +1448,21 @@ impl<'a> Translator<'a> {
             TypeData::Nullable(t) | TypeData::Never(t) => self.function_type_params(t, out),
             TypeData::Function { .. } => {
                 if let Some(sig) = p.types.signature(ty) {
-                    for &t in sig.params.iter().chain([&sig.result]) {
+                    for &t in sig.params.iter().chain([&sig.returns]) {
                         self.function_type_params(t, out);
                     }
                 }
+            }
+            TypeData::Result { pass, fail } => {
+                self.function_type_params(pass, out);
+                self.function_type_params(fail, out);
             }
             TypeData::Nominal { .. } => {
                 for &t in p.types.args(ty) {
                     self.function_type_params(t, out);
                 }
             }
-            TypeData::Scalar(_) => {}
+            TypeData::Scalar(_) | TypeData::Join(_) => {}
         }
     }
 
@@ -1462,6 +1491,8 @@ impl<'a> Translator<'a> {
             if generics.is_empty() {
                 self.function_type_params(p.decls.get(decl).ty, &mut generics);
             }
+            // Not error parameters: exceptions are unchecked.
+            generics.retain(|&t| !temper_tmpl::declared_errors::is_error_param(p, t));
             for t in generics {
                 // With its bound, `IT: lib.I`, so LuaLS knows its members.
                 let mut bounds = Vec::new();
@@ -1522,7 +1553,7 @@ impl<'a> Translator<'a> {
         let params = p.nodes.list(params).to_vec();
         let ps = self.signature_params(item, None, &params)?;
         let result = match p.signature(decl) {
-            Some(sig) if sig.result != TypeId::VOID => Some(self.ty(sig.result)?),
+            Some(sig) if sig.pass != TypeId::VOID => Some(self.ty(sig.pass)?),
             _ => None,
         };
         let defaults = body.map_or_else(Vec::new, |b| analysis::defaults(p, b));
@@ -1579,10 +1610,10 @@ impl<'a> Translator<'a> {
         for (i, &t) in s.params.iter().enumerate() {
             texts.push(format!("arg{i}: {}", self.ty(t)?));
         }
-        Ok(if s.result == TypeId::VOID {
+        Ok(if s.pass == TypeId::VOID {
             format!("fun({})", texts.join(", "))
         } else {
-            format!("fun({}): {}", texts.join(", "), self.ty(s.result)?)
+            format!("fun({}): {}", texts.join(", "), self.ty(s.pass)?)
         })
     }
 
@@ -1604,7 +1635,7 @@ impl<'a> Translator<'a> {
             Node::Block { stmts } => p.nodes.list(stmts).to_vec(),
             _ => Vec::new(),
         };
-        let void = p.signature(decl).is_some_and(|s| s.result == TypeId::VOID);
+        let void = p.signature(decl).is_some_and(|s| s.pass == TypeId::VOID);
         // The function around it, whose state its own replaces.
         let saved = (
             std::mem::take(&mut self.loops),
@@ -1653,7 +1684,7 @@ impl<'a> Translator<'a> {
             let local = name.unwrap_or_else(|| self.name(decl));
             let result = p
                 .signature(decl)
-                .map(|s| s.result)
+                .map(|s| s.pass)
                 .filter(|&r| r != TypeId::VOID);
             let def = self.function_def(
                 id,
@@ -1904,7 +1935,7 @@ impl<'a> Translator<'a> {
             Node::Let {
                 local,
                 init: Some(init),
-            } if matches!(p.nodes.get(init), Node::OrElse { .. }) => {
+            } if is_handler(p, init) => {
                 let name = self.name(local);
                 out.push(Stmt::Local {
                     name: name.clone(),
@@ -2024,7 +2055,7 @@ impl<'a> Translator<'a> {
                 if self.erased.contains(&target) {
                     return Ok(());
                 }
-                if matches!(p.nodes.get(value), Node::OrElse { .. }) {
+                if is_handler(p, value) {
                     let target = self.access(target);
                     let t = self.or_else_into(target, value)?;
                     out.extend(t);
@@ -2066,10 +2097,10 @@ impl<'a> Translator<'a> {
             }
             Node::Return { value } => match value.map(|v| (v, p.nodes.get(v))) {
                 None | Some((_, Node::VoidLit {})) => out.push(self.return_stmt(None)),
-                Some((_, Node::Error { .. } | Node::Bubble { .. })) => out.push(self.bubble_stmt()),
                 // `error("panic")` alone, which LuaLS knows doesn't return,
-                // where `return error(…)` returns its `nil` to it.
-                Some((v, Node::Panic {})) => {
+                // where `return error(…)` returns its `nil` to it; a
+                // declared error's `error(x)` likewise.
+                Some((v, Node::Panic { .. } | Node::Error { .. } | Node::Throw { .. })) => {
                     let e = self.expr(v)?;
                     out.push(Stmt::Expr(e));
                 }
@@ -2078,23 +2109,18 @@ impl<'a> Translator<'a> {
                     out.push(self.return_stmt(Some(v)));
                 }
             },
-            Node::ExprStatement { expr } if matches!(p.nodes.get(expr), Node::Error { .. }) => {
-                out.push(self.bubble_stmt());
-            }
-            Node::ExprStatement { expr } if matches!(p.nodes.get(expr), Node::OrElse { .. }) => {
+            Node::ExprStatement { expr } if is_handler(p, expr) => {
                 let t = self.or_else_stmt(expr)?;
                 out.extend(t);
             }
+            // LuaLS knows `error(…)` alone doesn't return.
             Node::ExprStatement { expr }
-                if matches!(p.nodes.get(expr), Node::Bubble { .. } | Node::Panic {}) =>
+                if matches!(
+                    p.nodes.get(expr),
+                    Node::Panic { .. } | Node::Error { .. } | Node::Throw { .. }
+                ) =>
             {
-                let panics = matches!(p.nodes.get(expr), Node::Panic {});
-                let e = self.expr(expr)?;
-                out.push(match e {
-                    // LuaLS knows `error(…)` alone doesn't return.
-                    e if self.returns && !panics => Stmt::Return(Some(e)),
-                    e => Stmt::Expr(e),
-                });
+                out.push(Stmt::Expr(self.expr(expr)?));
             }
             Node::ExprStatement { expr } if self.setter_stmt_of(expr) => {
                 out.extend(self.setter_stmt(expr)?);
@@ -2269,23 +2295,6 @@ impl<'a> Translator<'a> {
                 Stmt::Returns(vec![value.unwrap_or(Expr::Nil), Expr::Str("return".into())])
             }
             None => Stmt::Return(value),
-        }
-    }
-
-    fn bubble(&mut self) -> Expr {
-        self.uses_temper = true;
-        ops::temper().method("bubble", Vec::new())
-    }
-
-    /// A bubble as a statement: `return temper.bubble()` in a function
-    /// with a result, which never returns, but LuaLS then sees every path
-    /// end in a `return`; elsewhere, the call.
-    fn bubble_stmt(&mut self) -> Stmt {
-        let bubble = self.bubble();
-        if self.returns {
-            Stmt::Return(Some(bubble))
-        } else {
-            Stmt::Expr(bubble)
         }
     }
 
@@ -2553,7 +2562,6 @@ impl<'a> Translator<'a> {
                 self.hoist(id)?
             }
             Node::IfValue { cond, then, els } => self.if_value(cond, then, els)?,
-            Node::Error { .. } => self.bubble(),
             Node::This {} => Expr::name("this"),
             // std's, as `Date.year`'s `temper.date_year(d)`, as Kotlin's.
             Node::GetField { field, object }
@@ -2660,11 +2668,34 @@ impl<'a> Translator<'a> {
                 }
                 ops::apply(spelling, args)
             }
-            Node::Bubble { .. } => self.bubble(),
             // Kotlin's is `temper.bubble()`; this says what happened, and
-            // likewise stops the program if nothing catches it.
-            Node::Panic {} => Expr::name("error").call(vec![Expr::Str("panic".into())]),
-            Node::OrElse { .. } | Node::BlockValue { .. } => self.hoist(id)?,
+            // stops the program, as nothing catches it. Code with an error
+            // panics likewise.
+            Node::Panic { cause: None } | Node::Error { .. } => {
+                Expr::name("error").call(vec![Expr::Str("panic".into())])
+            }
+            // `orelse panic()`'s says what it replaces, the error it
+            // handles, as Lua's errors have no cause.
+            Node::Panic { cause: Some(cause) } => {
+                let why = Expr::Concat(vec![
+                    Expr::Str("panic\ncaused by: ".into()),
+                    Expr::name("tostring").call(vec![self.expr(cause)?]),
+                ]);
+                Expr::name("error").call(vec![why])
+            }
+            // A declared error's `throw`, Lua's `error(x)`, with its
+            // cause, the error a handler around it handles, where `throw
+            // new` makes it there: through the runtime's `with_cause`.
+            Node::Throw { value, cause, .. } => {
+                let mut thrown = self.expr(value)?;
+                if let Some(cause) = cause {
+                    let cause = self.expr(cause)?;
+                    self.uses_temper = true;
+                    thrown = ops::temper().method("with_cause", vec![thrown, cause]);
+                }
+                Expr::name("error").call(vec![thrown])
+            }
+            Node::OrElse { .. } | Node::Catch { .. } | Node::BlockValue { .. } => self.hoist(id)?,
             Node::FunctionLiteral { decl, params, body } => {
                 self.literal(id, decl, params, body, None)?
             }
@@ -2696,7 +2727,7 @@ impl<'a> Translator<'a> {
     fn needs_hoist(&self, id: NodeId) -> bool {
         let p = self.p;
         match p.nodes.get(id) {
-            Node::OrElse { .. } | Node::BlockValue { .. } => true,
+            Node::OrElse { .. } | Node::Catch { .. } | Node::BlockValue { .. } => true,
             // A function's body is its own: what it hoists stays in it.
             Node::FunctionLiteral { .. } => false,
             Node::IfValue { cond, then, els } => {
@@ -2757,7 +2788,7 @@ impl<'a> Translator<'a> {
         let hoisted = parts[first];
         match p.nodes.get(hoisted) {
             // Each hoists whole, its parts in place.
-            Node::OrElse { .. } | Node::BlockValue { .. } => Ok(()),
+            Node::OrElse { .. } | Node::Catch { .. } | Node::BlockValue { .. } => Ok(()),
             Node::IfValue { cond, .. } if !self.inline_if_or_parts(hoisted) => {
                 self.check_order(&[cond])
             }
@@ -2804,8 +2835,16 @@ impl<'a> Translator<'a> {
     /// An expression as statements assigning `target`.
     fn assigning(&mut self, target: &Expr, id: NodeId) -> R<Vec<Stmt>> {
         let (mut stmts, value) = self.parts(id)?;
-        // `bubble()` and `panic()` give nothing to assign.
-        if matches!(self.p.nodes.get(id), Node::Bubble { .. } | Node::Panic {}) {
+        // `panic()`, an error, and `throw` give nothing to assign, as a
+        // block's value either.
+        let mut last = id;
+        while let Node::BlockValue { value, .. } = self.p.nodes.get(last) {
+            last = value;
+        }
+        if matches!(
+            self.p.nodes.get(last),
+            Node::Panic { .. } | Node::Error { .. } | Node::Throw { .. }
+        ) {
             stmts.push(Stmt::Expr(value));
         } else if &value != target {
             stmts.push(Stmt::Assign {
@@ -2836,7 +2875,7 @@ impl<'a> Translator<'a> {
     /// What Lua can't write inline, as statements before the statement
     /// it's in (`self.pre`), leaving a temporary holding its value:
     ///
-    /// - `orelse`, as Kotlin's, by `temper.pcall` of a function assigning
+    /// - `orelse`, as Kotlin's, by `temper.catch` of a function assigning
     ///   the temporary, and the fallback where it fails;
     /// - statements before a value, in place;
     /// - an `if` value, `&&`, or `||` with such parts, or an `if` value
@@ -2855,12 +2894,12 @@ impl<'a> Translator<'a> {
                 }
                 self.expr(value)
             }
-            Node::OrElse { .. } if ty == TypeId::VOID => {
+            Node::OrElse { .. } | Node::Catch { .. } if ty == TypeId::VOID => {
                 let t = self.or_else_stmt(id)?;
                 self.pre.extend(t);
                 Ok(Expr::Nil)
             }
-            Node::OrElse { .. } => {
+            Node::OrElse { .. } | Node::Catch { .. } => {
                 let name = self.temp();
                 self.pre.push(Stmt::Local {
                     name: name.clone(),
@@ -2922,10 +2961,10 @@ impl<'a> Translator<'a> {
         self.or_else(id, None)
     }
 
-    /// `body orelse fallback`, as Kotlin's: `if not temper.pcall(function()
-    /// … end) then … end`; or where the body jumps out of itself (a
+    /// `body orelse fallback`, as Kotlin's: `if not temper.catch(function()
+    /// … end, E) then … end`; or where the body jumps out of itself (a
     /// `return`, `break`, or `continue`), which it can't from a function of
-    /// its own, `local ok, value, kind = temper.pcall(…)`, the body
+    /// its own, `local ok, value, kind = temper.catch(…)`, the body
     /// returning a signal for each jump ([`TryBody`]), and the jump redone
     /// after it:
     ///
@@ -2938,10 +2977,16 @@ impl<'a> Translator<'a> {
     ///   break
     /// end
     /// ```
+    ///
+    /// `temper.catch` is given what it catches ([`Self::caught`]);
+    /// a `catch`'s binding is the second name, `local ok, e =
+    /// temper.catch(…)`, or where the body jumps, a local of the fallback.
     fn or_else(&mut self, id: NodeId, target: Option<&Expr>) -> R<Vec<Stmt>> {
-        let Node::OrElse { body, fallback } = self.p.nodes.get(id) else {
+        if !is_handler(self.p, id) {
             return not_yet("an orelse that isn't one");
-        };
+        }
+        let (body, fallback, local) = handler_parts(self.p, id);
+        let caught = self.caught(id)?;
         let returns = std::mem::replace(&mut self.returns, false);
         self.tries.push(TryBody {
             loops: self.loops.len(),
@@ -2959,11 +3004,49 @@ impl<'a> Translator<'a> {
             None => self.dropping(fallback)?,
         };
         self.uses_temper = true;
-        if jumps.is_empty() {
-            return Ok(vec![Stmt::Try { body, fallback }]);
+        if jumps.is_empty() && local.is_none() {
+            return Ok(vec![Stmt::Try {
+                body,
+                fallback,
+                caught,
+            }]);
         }
-        let names = [self.temp(), self.temp(), self.temp()];
-        let [ok, value, kind] = names.clone().map(Expr::name);
+        let ok = self.temp();
+        // A `catch`'s binding, where the second result is only the error.
+        let bound = local.filter(|_| jumps.is_empty());
+        let names = match (bound, jumps.is_empty()) {
+            (Some(local), _) => vec![ok, self.name(local)],
+            (None, true) => vec![ok, self.temp()],
+            (None, false) => vec![ok, self.temp(), self.temp()],
+        };
+        let ok = Expr::name(&names[0]);
+        let value = Expr::name(&names[1]);
+        let mut fallback = fallback;
+        if let Some(local) = local.filter(|_| bound.is_none()) {
+            fallback.insert(
+                0,
+                Stmt::Local {
+                    name: self.name(local),
+                    ty: None,
+                    value: Some(value.clone()),
+                },
+            );
+        }
+        if jumps.is_empty() {
+            return Ok(vec![
+                Stmt::PCall {
+                    names,
+                    body,
+                    caught,
+                },
+                Stmt::If {
+                    cond: ok.negate(),
+                    then: fallback,
+                    els: Vec::new(),
+                },
+            ]);
+        }
+        let kind = Expr::name(&names[2]);
         // The `if` chain, built from its end; a return's value may be a
         // jump's name, so `return` comes first.
         let mut jumps = jumps;
@@ -2989,8 +3072,9 @@ impl<'a> Translator<'a> {
         }
         Ok(vec![
             Stmt::PCall {
-                names: names.to_vec(),
+                names,
                 body,
+                caught,
             },
             Stmt::If {
                 cond: ok.negate(),
@@ -2998,6 +3082,15 @@ impl<'a> Translator<'a> {
                 els: chain,
             },
         ])
+    }
+
+    /// What a handler catches, as `temper.catch`'s arguments
+    /// ([`classes::caught_types`]): none for one of core's `Error` itself
+    /// (an error parameter solved to it, errors of several libraries),
+    /// which catches anything but a test's failure, a panic too.
+    fn caught(&mut self, handler: NodeId) -> R<Vec<Expr>> {
+        let types = classes::caught_types(self.p, handler);
+        Ok(types.into_iter().map(|t| self.type_ref(t)).collect())
     }
 
     /// An `if` value, as `c and a or b`, which is right when `a` can't be
@@ -3245,4 +3338,23 @@ fn identifiers(text: &str) -> HashSet<&str> {
         }
     }
     found
+}
+
+/// Whether a node is a handler: an `orelse`, or a `catch`, which binds
+/// what it catches.
+fn is_handler(p: &Program, id: NodeId) -> bool {
+    matches!(p.nodes.get(id), Node::OrElse { .. } | Node::Catch { .. })
+}
+
+/// A handler's body, fallback, and a `catch`'s local.
+fn handler_parts(p: &Program, id: NodeId) -> (NodeId, NodeId, Option<DeclId>) {
+    match p.nodes.get(id) {
+        Node::OrElse { body, fallback } => (body, fallback, None),
+        Node::Catch {
+            local,
+            body,
+            fallback,
+        } => (body, fallback, Some(local)),
+        _ => unreachable!("not a handler"),
+    }
 }

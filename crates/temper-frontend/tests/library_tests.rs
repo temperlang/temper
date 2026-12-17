@@ -268,6 +268,98 @@ fn gitignore_files_skip_what_they_list() {
     assert!(passed);
 }
 
+/// A test may throw any error, unhandled, as a call's declared error:
+/// the test fails, saying the error's message.
+#[test]
+fn tests_may_throw_any_error() {
+    let tree = write_tree(
+        "throwing",
+        &[
+            ("config.temper.md", CONFIG),
+            (
+                "a.temper",
+                "let { Date } = import(\"std/temporal\");\n\
+                 let parse(s: String): Int throws ParseError { try s.toInt32() }\n\
+                 test(\"parses\") { assert(try parse(\"12\") + try new Date(2024, 3, 5).year == 2036) }\n\
+                 test(\"throws\") { assert(false) { \"soft\" }; assert(try parse(\"x\") == 0) }\n\
+                 test(\"block panics\") { test => test.assertPanics { parse(\"x\") orelse panic(); } }\n",
+            ),
+        ],
+    );
+    let root = &tree.root;
+    let (passed, out, err) = test(root);
+    assert_eq!(err, "");
+    assert_eq!(
+        out,
+        format!(
+            "Testing {root}\n  \
+             ok      parses\n  \
+             failed  throws - soft, invalid Int32\n  \
+             ok      block panics\n\
+             Tests passed: 2 of 3\n"
+        )
+    );
+    assert!(!passed);
+}
+
+/// Every library must write `try` where an error propagates; std,
+/// which it imports, holds to it too, so it reports nothing of its own.
+#[test]
+fn try_is_required() {
+    let source = "let { Date } = import(\"std/temporal\");\n\
+                  let parse(s: String): Int throws ParseError { s.toInt32() }\n\
+                  let both(s: String): Int throws ParseError { parse(s) + (try parse(s)) }\n\
+                  test(\"parses\") { assert(parse(\"12\") + new Date(2024, 3, 5).year == 2036) }\n";
+    let tree = write_tree(
+        "require-try",
+        &[("config.temper.md", CONFIG), ("a.temper", source)],
+    );
+    let root = &tree.root;
+    let (passed, _, err) = test(root);
+    let message = "error: This call may fail with ParseError; write try before it \
+                   (or handle it with orelse or catch)";
+    assert_eq!(
+        err,
+        format!(
+            "{root}/a.temper:2:47: {message}\n\
+             {root}/a.temper:3:46: {message}\n\
+             {root}/a.temper:4:25: {message}\n\
+             {root}/a.temper:4:39: error: This call may fail with TemporalError; \
+             write try before it (or handle it with orelse or catch)\n"
+        )
+    );
+    assert!(!passed);
+}
+
+/// `assert(try a == b)`, which is `(try a) == b`, shows both values
+/// when it fails and names `a`, as `assert(a == b)` does.
+#[test]
+fn assert_sees_through_try() {
+    let tree = write_tree(
+        "assert-try",
+        &[
+            ("config.temper.md", CONFIG),
+            (
+                "a.temper",
+                "let parse(s: String): Int throws ParseError { try s.toInt32() }\n\
+                 test(\"message\") { assert(try parse(\"12\") == 13) }\n",
+            ),
+        ],
+    );
+    let root = &tree.root;
+    let (passed, out, err) = test(root);
+    assert_eq!(err, "");
+    assert_eq!(
+        out,
+        format!(
+            "Testing {root}\n  \
+             failed  message - expected parse(\"12\") == (13) not (12)\n\
+             Tests passed: 0 of 1\n"
+        )
+    );
+    assert!(!passed);
+}
+
 #[test]
 fn tests_not_run_and_errors() {
     let tree = write_tree(
@@ -289,7 +381,7 @@ fn tests_not_run_and_errors() {
     assert_eq!(
         out,
         format!(
-            "Testing {root}\nstarting\n  Failed: y has not been declared\nTests passed: 0 of 1 (1 not run)\n"
+            "Testing {root}\nstarting\n  Panicked: y has not been declared\nTests passed: 0 of 1 (1 not run)\n"
         )
     );
     assert!(!passed);
@@ -462,6 +554,48 @@ fn libraries_import_each_other() {
     assert!(out.contains("/util\n  ok      util's own\n"), "{out}");
     assert!(out.ends_with("Tests passed: 2 of 2\n"), "{out}");
     assert!(passed);
+}
+
+/// An error type is under a root of its own library: another
+/// library's root, or an error type under one, is sealed to its module,
+/// as any sealed type is.
+#[test]
+fn error_roots_belong_to_their_library() {
+    let tree = write_tree(
+        "failure-roots",
+        &[
+            ("config.temper.md", "# Root\n"),
+            (
+                "util/config.temper.md",
+                "# Util\n\n    export let name = \"util\";\n",
+            ),
+            (
+                "util/u.temper",
+                "export sealed interface UtilError extends Error {}\n\
+                 export class Missing extends UtilError {}\n",
+            ),
+            (
+                "app/config.temper.md",
+                "# App\n\n    export let name = \"app\";\n",
+            ),
+            (
+                "app/a.temper",
+                "let { UtilError } = import(\"util\");\n\
+                 class Mine extends UtilError {}\n\
+                 test(\"a\") { assert(true) }\n",
+            ),
+        ],
+    );
+    let root = &tree.root;
+    let (passed, _, err) = test(root);
+    assert_eq!(
+        err,
+        format!(
+            "{root}/app/a.temper:2:20: error: Cannot extend sealed type UtilError from Mine. \
+             Mine is not declared in the same module.\n"
+        )
+    );
+    assert!(!passed);
 }
 
 /// A library's config is a module of its own, not part of its root

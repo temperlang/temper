@@ -185,7 +185,7 @@ module classes#0 {
     ~console#74.log#73(new constructor#40(new constructor#36(3), "a").eq#39(new constructor#40(new constructor#36(%Int32.neg(3)), "a")).toString#76());
     ~console#74.log#73(%String.cat(%String.cat(%Int32.lt(new constructor#44(1, 2).compareTo#43(new constructor#44(1, 3)), 0).toString#76(), " "), %Int32.ge(new constructor#44(2, 0).compareTo#43(new constructor#44(1, 9)), 0).toString#76()));
     ~console#74.log#73(%String.cat(%String.cat(is(q#48, Square#3).toString#76(), " "), is(s#47, Square#3).toString#76()));
-    init sq#50 = (as(q#48)^): Square#3;
+    init sq#50 = (as(q#48)): Square#3;
     ~console#74.log#73(sq#50.area#19().toString#53(omitted));
     if (is(s#47, Rect#2)) {
       ~console#74.log#73(((downcast(s#47)): Rect#2).w#11.toString#53(omitted));
@@ -196,7 +196,12 @@ module classes#0 {
 === used classes' members, supertypes, docs, and conversions
 tmpl 1 model 1 library more 0.1.0
 
+uses `temper-core`#40 0.1.0 {
+  interface Error#41 {}
+}
+
 uses lib#1 1.0.0 {
+  interface LibError#42 extends Error#41 {}
   interface Named#2 {
     get name#3(): String;
     set name#4(value: String): Void;
@@ -206,7 +211,7 @@ uses lib#1 1.0.0 {
     var label#7: String;
     static let empty#8: Box#5;
     constructor constructor#9(item: Int32): Box#5;
-    static make#10(): Box#5 throws Bubble;
+    static make#10(): Box#5 throws LibError#42;
   }
 }
 
@@ -236,11 +241,77 @@ module more#0 {
     }
   }
 
-  fn check#23(b#24: Box#5, t#25: Tag#15): Boolean throws Bubble {
+  fn check#23(b#24: Box#5, t#25: Tag#15): Boolean throws LibError#42 {
     b#24.label#7 = "x";
     t#25.name#19("y");
     let n#26: Named#2 = (upcast(t#25)): Named#2;
-    let again#27: Tag#15 = (as(n#26)^): Tag#15;
+    let again#27: Tag#15 = (as(n#26)): Tag#15;
+    let made#28: Box#5 = make#10()^;
+    let s#29: String = ((upcast(t#25)): Named#2).name#3();
+    if (is(n#26, Tag#15)) {
+      ((downcast(n#26)): Tag#15).text#16 = s#29;
+    }
+    return identical(again#27, t#25) && is((upcast(b#24)): Named#2, Box#5) && %Int32.eq(empty#8.item#6, made#28.item#6);
+  }
+
+  init {
+    let box#30: Box#5 = new constructor#9(1);
+    box#30.label#7 = new constructor#17().text#16;
+  }
+}
+--- canonical
+tmpl 1 model 1 library more 0.1.0
+
+uses `temper-core`#40 0.1.0 {
+  interface Error#41 {}
+}
+
+uses lib#1 1.0.0 {
+  interface Named#2 {
+    get name#3(): String;
+    set name#4(value: String): Void;
+  }
+  class Box#5 extends Named#2 {
+    let item#6: Int32;
+    var label#7: String;
+    static let empty#8: Box#5;
+    constructor constructor#9(item: Int32): Box#5;
+    static make#10(): Box#5 throws LibError#42;
+  }
+  interface LibError#42 extends Error#41 {}
+}
+
+module more#0 {
+  /// Something with a name.
+  interface Tagged#11 extends Named#2 {
+    abstract set tag#12(value#13: String): Void;
+    protected method shout#14(): String {
+      return %String.cat(((upcast(this)): Named#2).name#3(), "!");
+    }
+  }
+
+  export class Tag#15 extends Tagged#11, Named#2 {
+    /// The tag's text.
+    var text#16: String;
+    constructor constructor#17(): Tag#15 {
+      this.text#16 = "";
+    }
+    get name#18(): String {
+      return this.text#16;
+    }
+    set name#19(value#20: String): Void {
+      this.text#16 = value#20;
+    }
+    set tag#21(value#22: String): Void {
+      this.text#16 = (value { this.text#16 = value#22; ((upcast(this)): Tagged#11).shout#14() }): String;
+    }
+  }
+
+  fn check#23(b#24: Box#5, t#25: Tag#15): Boolean throws LibError#42 {
+    b#24.label#7 = "x";
+    t#25.name#19("y");
+    let n#26: Named#2 = (upcast(t#25)): Named#2;
+    let again#27: Tag#15 = (as(n#26)): Tag#15;
     let made#28: Box#5 = make#10()^;
     let s#29: String = ((upcast(t#25)): Named#2).name#3();
     if (is(n#26, Tag#15)) {
@@ -369,11 +440,11 @@ module conv#0 {
     }
   }
 
-  fn f#8(c#9: C#2, i#10: I#1): Boolean throws Bubble {
+  fn f#8(c#9: C#2, i#10: I#1): Boolean {
     let same#11: C#2 = (upcast(c#9)): C#2;
     let down#12: C#2 = (downcast(c#9)): C#2;
-    let up#13: I#1 = (as(c#9)^): I#1;
-    let unmarked#14: C#2 = (as(i#10)): C#2;
+    let up#13: I#1 = (as(c#9)): I#1;
+    let checked#14: C#2 = (as(i#10)): C#2;
     return is(1, C#2) && is(c#9, Int32) && identical(1, c#9);
   }
 
@@ -392,12 +463,66 @@ C3 @10: fixed#3 isn't a var, so only its class's constructor may set it, on this
 C3 @15: fixed#3 isn't a var, so only its class's constructor may set it, on this
 C3 @23: C#2 isn't a proper subtype of C#2
 C3 @26: C#2 isn't a proper subtype of C#2
-C3 @29: I#1 isn't a proper subtype of C#2
-F3 @32: as may bubble, but isn't marked
-C3 @38: the value checked is Int32, not a class or interface
-C3 @39: the type checked is Int32, not a class or interface
+C3 @37: C#2 isn't a subtype or supertype of Int32
+C3 @39: Int32 isn't a class or interface
 C3 @42: an operand of identical is Int32, not a class or interface
 C3 @48: shared#4 is another module's
+
+=== run-time type checks: is and as share one rule (C3, N1)
+tmpl 1 model 1 library checks 0.1.0
+
+uses `temper-core`#39 0.1.0 {
+  interface Error#40 {}
+  interface StringIndexOption#41 {}
+  class StringBuilder#42 {}
+  class StringIndex#43 extends StringIndexOption#41 {}
+}
+
+module checks#0 {
+  interface I#1 {}
+
+  interface J#2 extends I#1 {}
+
+  class C#3 extends J#2 {}
+
+  interface H#4<T#5> extends I#1 {}
+
+  fn f#6(a#7: AnyValue, i#8: I#1, n#9: I#1?, h#10: H#4<Int32>, k#11: Int32?, o#28: StringIndexOption#41): Void {
+    let a1#12: C#3 = (as(a#7)): C#3;
+    let a2#13: Boolean = is(a#7, C#3);
+    let i1#14: J#2 = (as(i#8)): J#2;
+    let i2#15: Boolean = is(i#8, J#2);
+    let s1#16: I#1 = (as(i#8)): I#1;
+    let s2#17: Boolean = is(i#8, I#1);
+    let g1#18: H#4<Int32> = (as(a#7)): H#4<Int32>;
+    let g2#19: Boolean = is(a#7, H#4<Int32>);
+    let b1#20: Int32 = (as(a#7)): Int32;
+    let b2#21: Boolean = is(a#7, Int32);
+    let u1#22: C#3 = (as(h#10)): C#3;
+    let u2#23: Boolean = is(h#10, C#3);
+    let k1#24: Int32 = (as(k#11)): Int32;
+    let k2#25: Boolean = is(k#11, Int32);
+    let n1#26: C#3 = (as(n#9)): C#3;
+    let n2#27: Boolean = is(n#9, C#3);
+    let h1#29: StringBuilder#42 = (as(a#7)): StringBuilder#42;
+    let h2#30: Boolean = is(a#7, StringBuilder#42);
+    let o1#31: StringIndex#43 = (as(o#28)): StringIndex#43;
+    let o2#32: Boolean = is(o#28, StringIndex#43);
+    let e1#33: Error#40 = (as(a#7)): Error#40;
+    let e2#34: Boolean = is(a#7, Error#40);
+  }
+
+  init {}
+}
+--- problems
+C3 @37: Int32 isn't a class or interface
+C3 @40: Int32 isn't a class or interface
+C3 @43: C#3 isn't a subtype or supertype of H#4<Int32>
+C3 @46: C#3 isn't a subtype or supertype of H#4<Int32>
+N1 @52: the value checked is Int32?, which may be null
+N1 @58: the value checked is I#1?, which may be null
+C3 @61: StringBuilder#42 is core's or connected, checked only from a type it extends
+C3 @64: StringBuilder#42 is core's or connected, checked only from a type it extends
 
 === reading: this outside a method, without its type
 tmpl 1 model 1 library e 0.1.0

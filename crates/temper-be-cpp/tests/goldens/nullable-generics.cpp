@@ -4,6 +4,7 @@
 #include <temper-core/nullable_param.hpp>
 #include <temper-core/str.hpp>
 #include <temper-core/list.hpp>
+#include <temper-core/failure.hpp>
 #include <memory>
 #include <vector>
 
@@ -17,6 +18,8 @@ void global_init_init();
 template <class T>
 struct Slot;
 struct Named;
+struct NullableGenericsError;
+struct Absent;
 
 template <class T>
 struct Slot : public std::enable_shared_from_this<Slot<T>> {
@@ -30,6 +33,13 @@ struct Named : public std::enable_shared_from_this<Named> {
   temper::core::Str name;
   static std::shared_ptr<Named> make(temper::core::Str const & name);
   temper::core::Str get_name() const;
+};
+
+struct NullableGenericsError : public virtual temper::core::Failure {};
+
+struct Absent : public virtual NullableGenericsError {
+  static std::shared_ptr<Absent> make();
+  temper::core::Str get_message() const override;
 };
 
 template <class T>
@@ -81,12 +91,11 @@ T withDefault(T x) {
 // init.cpp
 #include <nullable-generics/init.hpp>
 
-#include <temper-core/temper_bubble.hpp>
 #include <temper-core/pair.hpp>
-#include <temper-core/base_types.hpp>
 #include <temper-core/module_init.hpp>
 #include <temper-core/boolean.hpp>
 #include <temper-core/console.hpp>
+#include <temper-core/expected.hpp>
 #include <cstdint>
 #include <string>
 
@@ -110,9 +119,21 @@ static std::shared_ptr<core::Pair<A, core::Nullable<B>>> halfNamed(A a) {
   return core::PairFactory::make<A, core::Nullable<B>>(a, nullptr);
 }
 
+std::shared_ptr<Absent> Absent::make() {
+  std::shared_ptr<Absent> self = std::make_shared<Absent>();
+  return self;
+}
+
+core::Str Absent::get_message() const {
+  return TEMPER_STR("absent");
+}
+
 template <class T>
-static T known(core::Nullable<T> x) {
-  return core::not_null(x);
+static core::Expected<T, std::shared_ptr<Absent>> known(core::Nullable<T> x) {
+  if (x == nullptr) {
+    return core::unexpected(Absent::make());
+  }
+  return core::value_of<T>(x);
 }
 
 static core::NullableParam<int32_t> positive(int32_t n) {
@@ -166,18 +187,28 @@ void global_init_init() {
     std::shared_ptr<core::Pair<int32_t, std::shared_ptr<Named>>> halfMade = halfNamed<int32_t, std::shared_ptr<Named>>(9);
     core::Console::log(console, std::to_string(halfThree->key) + " " + core::Boolean::toString(halfThree->value == nullptr) + " " + core::Boolean::toString(halfMade->value == nullptr));
     std::shared_ptr<Named> got;
-    try {
-      got = nullable_generics::known<std::shared_ptr<Named>>(halfThree->value);
-    } catch (core::TemperBubble const &) {
+    auto knownResult = nullable_generics::known<std::shared_ptr<Named>>(halfThree->value);
+    if (knownResult.has_value()) {
+      got = *knownResult;
+    } else {
       got = Named::make(TEMPER_STR("bubbled"));
     }
     int32_t minus;
-    try {
-      minus = nullable_generics::known<int32_t>(positive(0));
-    } catch (core::TemperBubble const &) {
+    auto knownResult2 = nullable_generics::known<int32_t>(positive(0));
+    if (knownResult2.has_value()) {
+      minus = *knownResult2;
+    } else {
       minus = -1;
     }
-    core::Console::log(console, nullable_generics::known<std::shared_ptr<Named>>(Named::make(TEMPER_STR("n")))->name + " " + got->name + " " + std::to_string(nullable_generics::known<int32_t>(2)) + " " + std::to_string(minus));
+    auto knownResult3 = nullable_generics::known<std::shared_ptr<Named>>(Named::make(TEMPER_STR("n")));
+    if (!knownResult3.has_value()) {
+      core::uncaught_failure(knownResult3.error());
+    }
+    auto knownResult4 = nullable_generics::known<int32_t>(2);
+    if (!knownResult4.has_value()) {
+      core::uncaught_failure(knownResult4.error());
+    }
+    core::Console::log(console, (*knownResult3)->name + " " + got->name + " " + std::to_string(*knownResult4) + " " + std::to_string(minus));
   });
 }
 

@@ -8,7 +8,7 @@
 export const divIntInt = (x, y) => {
   const result = Math.trunc(x / y);
   if (!Number.isSafeInteger(result)) {
-    bubble();
+    panic("division by zero");
   }
   /* not NaN or infinite */
   return result | 0;
@@ -23,16 +23,17 @@ export const modIntInt = (x, y) => {
   const result = Math.trunc(x % y);
   // TODO: is this ever false if `Number.isSafeInteger(x)`?
   if (!Number.isSafeInteger(result)) {
-    bubble();
+    panic("division by zero");
   }
   /* not NaN or infinite */
   return result | 0;
 };
 
 /**
+ * The integer `s` spells in `radix`, or null if it isn't one.
  * @param {string} s
  * @param {(number | bigint)?} radix
- * @returns {bigint}
+ * @returns {bigint | null}
  */
 export const parseBigInt = (s, radix) => {
     const rdx = BigInt(radix ?? 10);
@@ -45,6 +46,9 @@ export const parseBigInt = (s, radix) => {
       i++;
       sign = -1n;
     }
+    if (i === s.length) {
+      return null;
+    }
     for (; i < s.length; i++) {
       const c = s.charCodeAt(i);
       /** @type {bigint} */
@@ -56,10 +60,10 @@ export const parseBigInt = (s, radix) => {
       } else if (c >= ca && c <= cz) {
         digit = BigInt(c - ca + 10);
       } else {
-        bubble();
+        return null;
       }
       if (digit >= rdx) {
-        bubble();
+        return null;
       }
       result = result * rdx + digit;
     }
@@ -96,6 +100,33 @@ export const clampInt64 = (x) => {
 };
 
 /**
+ * `a / b`, truncated, wrapped to Int64, panicking on a zero divisor,
+ * where BigInt's `/` throws a `RangeError`.
+ * @param {bigint} a
+ * @param {bigint} b
+ * @returns {bigint}
+ */
+export const divInt64 = (a, b) => {
+  if (b === 0n) {
+    panic("division by zero");
+  }
+  return clampInt64(a / b);
+};
+
+/**
+ * `a % b`, panicking on a zero divisor.
+ * @param {bigint} a
+ * @param {bigint} b
+ * @returns {bigint}
+ */
+export const modInt64 = (a, b) => {
+  if (b === 0n) {
+    panic("division by zero");
+  }
+  return a % b;
+};
+
+/**
  * Implements extension method `core.type Int64.max()`
  * @param {bigint} a
  * @param {bigint} b
@@ -122,7 +153,7 @@ export const int64Min = (a, b) => {
  */
 export const int64ToInt32 = (n) => {
   if (n < INT32_MIN || n > INT32_MAX) {
-    bubble();
+    throw new ParseError("out of Int32 range");
   }
   return int64ToInt32Unsafe(n);
 }
@@ -143,7 +174,7 @@ export const int64ToInt32Unsafe = (n) => {
  */
 export const int64ToFloat64 = (n) => {
   if (n < Number.MIN_SAFE_INTEGER || n > Number.MAX_SAFE_INTEGER) {
-    bubble();
+    throw new ParseError("not exact as Float64");
   }
   return Number(n);
 }
@@ -240,18 +271,152 @@ export const cmpInt64 = (a, b) =>
 export const cmpBoolean = (a, b) => +a - +b;
 
 /**
- * @returns {never}
+ * Gives a library's root error class's instances `name`, the class's own
+ * name, as `Error`'s says what it is (`NotFound: not found (key: y)`):
+ * generated code declares a root as `class WherewithError extends Error
+ * {}`, with its error types below it, and calls this once. An error
+ * type's own member named `name` is `name_` in JS, so it doesn't hide
+ * this one.
+ *
+ * @param {Function} base
  */
-export const bubble = () => {
-  throw Error();
+export const namedErrors = (base) => {
+  Object.defineProperty(base.prototype, "name", {
+    configurable: true,
+    get() {
+      return this.constructor.name;
+    },
+  });
 };
 
 /**
- * TODO Distinguish panic from bubble.
+ * The root of core's own declared errors, `MissingKey`, `ParseError`,
+ * `InvalidCodePoint`, `BrokenPromise`, and `BrokenGenerator`, as each
+ * library's roots are its errors'.
+ */
+export class CoreError extends Error {}
+
+namedErrors(CoreError);
+
+/**
+ * What a map's `get` throws for a key it doesn't have. It has no fields,
+ * and its message doesn't repeat the key, which may be large or secret.
+ */
+export class MissingKey extends CoreError {
+  /** @returns {string} */
+  get message() {
+    return "missing key";
+  }
+}
+
+/**
+ * What a conversion throws for a value it can't convert. Its message says
+ * what was wanted, as `invalid Int32`, without repeating the input.
+ */
+export class ParseError extends CoreError {}
+
+/**
+ * What making a string from a code point throws for one that isn't a
+ * Unicode scalar value.
+ */
+export class InvalidCodePoint extends CoreError {
+  /** @returns {string} */
+  get message() {
+    return "invalid code point";
+  }
+}
+
+/**
+ * What awaiting a broken promise throws. It has no fields: a broken
+ * promise doesn't say why.
+ */
+export class BrokenPromise extends CoreError {
+  /** @returns {string} */
+  get message() {
+    return "broken promise";
+  }
+}
+
+/**
+ * What a generator's `next()` throws when its body throws one of the
+ * errors it declares, which is its `cause`; the generator is done after.
+ * The body wraps them itself, in a handler of what it declares, so a
+ * host's exception passes as it is, as a panic does.
+ */
+export class BrokenGenerator extends CoreError {
+  /** @returns {string} */
+  get message() {
+    return "broken generator";
+  }
+}
+
+/**
+ * An error's cause, as Temper's `Error.cause` gives it: its standard
+ * `cause`, a host's exception's too, where that's an `Error`.
  *
+ * @param {Error} error
+ * @returns {Error | null}
+ */
+export const errorCause = (error) => {
+  const cause = error.cause;
+  return cause instanceof Error ? cause : null;
+};
+
+/**
+ * `failure`, with `cause` as its standard `cause`, for a Temper `throw
+ * new` in a handler, which makes `failure` there, so it has none yet.
+ * The property is as `new Error(message, { cause })` makes it, which a
+ * generated constructor, taking its type's own parameters, can't be
+ * given.
+ *
+ * @template {Error} T
+ * @param {T} failure
+ * @param {unknown} cause
+ * @returns {T}
+ */
+export const withCause = (failure, cause) => {
+  Object.defineProperty(failure, "cause", {
+    configurable: true,
+    writable: true,
+    value: cause,
+  });
+  return failure;
+};
+
+/**
+ * Throws a plain `Error`, which no `orelse` catches, with `cause` as its
+ * cause if given: the error an `orelse panic()` replaces.
+ *
+ * @param {string} [message]
+ * @param {unknown} [cause]
  * @returns {never}
  */
-export const panic = bubble;
+export const panic = (message = "panic", cause = undefined) => {
+  throw cause === undefined ? new Error(message) : new Error(message, { cause });
+};
+
+/**
+ * Runs `block`, giving whether it panicked, for std's `Test.assertPanics`:
+ * whether it threw anything but a test framework's failure (an
+ * `AssertionError`, as Node's `assert` and Chai throw), which passes
+ * through. The block can't throw an error, so that's a panic, `panic`'s
+ * `Error`, or a host's exception, such as a `TypeError`, which counts as
+ * one.
+ *
+ * @param {() => void} block
+ * @returns {boolean}
+ */
+export const blockPanics = (block) => {
+  try {
+    block();
+  } catch (e) {
+    if (e instanceof Error && e.name === "AssertionError") {
+      throw e;
+    }
+    return true;
+  }
+  return false;
+};
 
 /**
  * Panics for an index out of bounds of a list or string of `length`, as

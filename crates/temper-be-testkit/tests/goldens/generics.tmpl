@@ -6,9 +6,10 @@ uses `temper-core` 0.0.0-alpha.0.0 {
     let key: K;
     let value: V;
   }
-  fun interface Mapper<T, R> {
-    method apply(item: T): R;
+  fun interface Mapper<T, R, E extends Error> {
+    method apply(item: T): R throws E;
   }
+  interface Error {}
   class List<T~2> extends Listed<T~2> {
     connected method get(index: Int32): T~2;
     connected get length(): Int32;
@@ -17,12 +18,11 @@ uses `temper-core` 0.0.0-alpha.0.0 {
     connected get isEmpty(): Boolean;
     connected get length~2(): Int32;
     connected method get~2(index: Int32): T~3;
-    connected method join(separator: String, stringify: Mapper<T~3, String>): String;
-    connected method getOr(index: Int32, fallback: T~3): T~3;
+    connected method getOr<R~2>(index: Int32, fallback: R~2): R~2;
     connected method slice(begin: Int32, end: Int32): List<T~3>;
   }
-  fun interface EntryMapper<K~2, V~2, R~2> {
-    method apply~2(key: K~2, value: V~2): R~2;
+  fun interface EntryMapper<K~2, V~2, R~3, E~2 extends Error> {
+    method apply~2(key: K~2, value: V~2): R~3 throws E~2;
   }
   class ListBuilder<T~4> extends Listed<T~4> {
     connected constructor constructor~2(): ListBuilder<T~4>;
@@ -37,17 +37,19 @@ uses `temper-core` 0.0.0-alpha.0.0 {
   }
   interface MapKey<EQ> {}
   interface Mapped<K~4 extends MapKey<K~4>, V~4> {
-    connected method get~3(key: K~4): V~4 throws Bubble;
+    connected method get~3(key: K~4): V~4 throws MissingKey;
     connected method has(key: K~4): Boolean;
     connected get length~4(): Int32;
-    connected method getOr~2(key: K~4, fallback: V~4): V~4;
+    connected method getOr~2<R~4>(key: K~4, fallback: R~4): R~4;
     connected method keys(): Listed<K~4>;
   }
   class MapBuilder<K~5 extends MapKey<K~5>, V~5> extends Mapped<K~5, V~5> {
     connected constructor constructor~4(): MapBuilder<K~5, V~5>;
     connected method set~2(key: K~5, newValue: V~5): Void;
-    connected method remove(key: K~5): V~5 throws Bubble;
+    connected method remove(key: K~5): V~5 throws MissingKey;
   }
+  class MissingKey extends CoreError {}
+  interface CoreError extends Error {}
   interface Console {
     connected method log(message: String): Void;
   }
@@ -57,29 +59,30 @@ uses `temper-core` 0.0.0-alpha.0.0 {
   class Boolean {
     connected method toString~2(): String;
   }
-  connected fn listedMap<T~5, O>(listed: Listed<T~5>, transform: Mapper<T~5, O>): List<O>;
+  connected fn listedMap<T~5, O, E~3 extends Error>(listed: Listed<T~5>, transform: Mapper<T~5, O, E~3>): List<O> throws E~3;
+  connected fn listedJoin<T~6, E~4 extends Error>(listed: Listed<T~6>, separator: String, stringify: Mapper<T~6, String, E~4>): String throws E~4;
   connected fn getConsole(name?: String): Console;
 }
 
 module generics {
   let ~console: Console;
 
-  export interface Holder<T~6> {
-    abstract get held(): T~6;
+  export interface Holder<T~7> {
+    abstract get held(): T~7;
   }
 
-  export class Box<T~7> extends Holder<T~7> {
-    let value~2: T~7;
-    constructor constructor~5(value~3: T~7): Box<T~7> {
+  export class Box<T~8> extends Holder<T~8> {
+    let value~2: T~8;
+    constructor constructor~5(value~3: T~8): Box<T~8> {
       this.value~2 = value~3;
     }
-    get held~2(): T~7 {
+    get held~2(): T~8 {
       return this.value~2;
     }
-    method pairWith(other: Int32): Pair<T~7, Int32> {
-      return new constructor<T~7, Int32>(this.value~2, other);
+    method pairWith(other: Int32): Pair<T~8, Int32> {
+      return new constructor<T~8, Int32>(this.value~2, other);
     }
-    method applied<TOut>(f: Mapper<T~7, TOut>): TOut {
+    method applied<TOut>(f: Mapper<T~8, TOut, Never<Error>>): TOut {
       return f(this.value~2);
     }
   }
@@ -98,9 +101,9 @@ module generics {
     }
   }
 
-  export class Shelf<T~8 extends Named> {
-    let items: List<T~8>;
-    constructor constructor~8(items~2: List<T~8>): Shelf<T~8> {
+  export class Shelf<T~9 extends Named> {
+    let items: List<T~9>;
+    constructor constructor~8(items~2: List<T~9>): Shelf<T~9> {
       this.items = items~2;
     }
     method firstName(): String? {
@@ -121,33 +124,33 @@ module generics {
     constructor constructor~9(): Stage {}
   }
 
-  fn tagged<S extends Scene, T~9>(x: T~9): T~9 {
+  fn tagged<S extends Scene, T~10>(x: T~10): T~10 {
     return x;
   }
 
-  fn countOf<T~10>(n~3: Int32): Int32 {
-    let b: ListBuilder<T~10> = new constructor~2<T~10>();
+  fn countOf<T~11>(n~3: Int32): Int32 {
+    let b: ListBuilder<T~11> = new constructor~2<T~11>();
     return %Int32.add(b.length~3(), n~3);
   }
 
-  fn relayed<S~2 extends Scene, T~11>(x~2: T~11): T~11 {
-    return tagged<S~2, T~11>(x~2);
+  fn relayed<S~2 extends Scene, T~12>(x~2: T~12): T~12 {
+    return tagged<S~2, T~12>(x~2);
   }
 
   fn halfPair<A, B>(a: A): Pair<A, List<B>> {
     return new constructor<A, List<B>>(a, (list()): List<B>);
   }
 
-  fn opt<T~12>(x~3: T~12?): T~12? {
+  fn opt<T~13>(x~3: T~13?): T~13? {
     return x~3;
   }
 
-  fn scaled<T~13>(x~4: T~13, f~2: Mapper<T~13, Int32>, scale?: Int32?): Int32 {
+  fn scaled<T~14>(x~4: T~14, f~2: Mapper<T~14, Int32, Never<Error>>, scale?: Int32?): Int32 {
     let scale~2: Int32 = (coalesce(scale, 1)): Int32;
     return %Int32.mul(f~2(x~4), scale~2);
   }
 
-  fn joined<A~2, B~2>(a~2: A~2, b~2: B~2, f~3: EntryMapper<A~2, B~2, String>): String {
+  fn joined<A~2, B~2>(a~2: A~2, b~2: B~2, f~3: EntryMapper<A~2, B~2, String, Never<Error>>): String {
     return f~3(a~2, b~2);
   }
 
@@ -155,7 +158,7 @@ module generics {
     return %Int32.eq(length~5, 0);
   }
 
-  export fn first<T~14>(items~3: Listed<T~14>, fallback: T~14): T~14 {
+  export fn first<T~15>(items~3: Listed<T~15>, fallback: T~15): T~15 {
     if (noneIn(items~3.length~2())) {
       return fallback;
     } else {
@@ -163,7 +166,7 @@ module generics {
     }
   }
 
-  fn held~3<T~15>(h: Holder<T~15>): T~15 {
+  fn held~3<T~16>(h: Holder<T~16>): T~16 {
     return h.held();
   }
 
@@ -267,9 +270,11 @@ module generics {
 
   let tally~2: MapBuilder<String, Int32>;
 
-  fn bump(key~2: String): Int32 throws Bubble {
+  fn bump(key~2: String): Int32 throws MissingKey {
     {
-      tally~2.set~2(key~2, %Int32.sub(tally~2.get~3(key~2)^, 1));
+      {
+        tally~2.set~2(key~2, %Int32.sub(tally~2.get~3(key~2)^, 1));
+      }
     }
     let before: Int32 = (value { let t~14: Int32 = tally~2.get~3(key~2)^; tally~2.set~2(key~2, %Int32.add(t~14, 1)); t~14 }): Int32;
     let after: Int32 = (value { let t~15: Int32 = %Int32.add(tally~2.get~3(key~2)^, 1); tally~2.set~2(key~2, t~15); t~15 }): Int32;
@@ -305,41 +310,42 @@ module generics {
     ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(isNull(optNone).toString~2(), " "), ((if (isNull(optSome)) 0 else (nonNull(optSome)): Int32): Int32).toString(omitted)), " "), (value { let subject~3: String? = opt<String>((null): String?); (if (isNull(subject~3)) "-" else (nonNull(subject~3)): String): String }): String));
     init one = scaled<Int32>(2, (fn ~fn(y~2: Int32): Int32 {
       return %Int32.add(y~2, 1);
-    }): Mapper<Int32, Int32>, omitted);
+    }): Mapper<Int32, Int32, Never<Error>>, omitted);
     init two = scaled<Int32>(2, (fn ~fn~2(y~3: Int32): Int32 {
       return %Int32.mul(y~3, 2);
-    }): Mapper<Int32, Int32>, (asNullable(10)): Int32?);
+    }): Mapper<Int32, Int32, Never<Error>>, (asNullable(10)): Int32?);
     init three = joined<Int32, String>(3, "s", (fn ~fn~3(a~5: Int32, b~5: String): String {
       return %String.cat(a~5.toString(omitted), b~5);
-    }): EntryMapper<Int32, String, String>);
+    }): EntryMapper<Int32, String, String, Never<Error>>);
     init four = box.applied<String>((fn ~fn~4(s: String): String {
       return %String.cat(s, "!");
-    }): Mapper<String, String>);
+    }): Mapper<String, String, Never<Error>>);
     ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(one.toString(omitted), " "), two.toString(omitted)), " "), three), " "), four));
-    init shown = listedMap<Int32, String>((upcast(ns~2)): Listed<Int32>, (fn ~fn~5(x~6: Int32): String {
+    init shown = listedMap<Int32, String, Never<Error>>((upcast(ns~2)): Listed<Int32>, (fn ~fn~5(x~6: Int32): String {
       return %String.cat(%String.cat("<", x~6.toString(omitted)), ">");
-    }): Mapper<Int32, String>);
+    }): Mapper<Int32, String, Never<Error>>);
     init firstShown = shown.get(0);
     init five = box.applied<String>((fn ~fn~6(s~2: String): String {
       return %String.cat(s~2, "?");
-    }): Mapper<String, String>);
-    ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(firstShown, " "), shown.join(",", (fn ~fn~7(s~3: String): String {
+    }): Mapper<String, String, Never<Error>>);
+    ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(firstShown, " "), listedJoin<String, Never<Error>>((upcast(shown)): Listed<String>, ",", (fn ~fn~7(s~3: String): String {
       return s~3;
-    }): Mapper<String, String>)), " "), five), " "), scenes((upcast((list((upcast(new constructor~9())): Scene)): List<Scene>)): Listed<Scene>).toString(omitted)));
+    }): Mapper<String, String, Never<Error>>)), " "), five), " "), scenes((upcast((list((upcast(new constructor~9())): Scene)): List<Scene>)): Listed<Scene>).toString(omitted)));
     init builder = new constructor~2<String>();
     builder.add("x", omitted);
     builder.add("y", omitted);
     builder.add("w", 0);
     ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(builder.length~3().toString(omitted), " "), builder.get~2(0)), " "), builder.removeLast()));
     init built = builder.toList();
-    ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(built.length().toString(omitted), " "), built.getOr(5, "?")), " "), built.slice(1, 2).get(0)));
+    ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(built.length().toString(omitted), " "), built.getOr<String>(5, "?")), " "), built.slice(1, 2).get(0)));
     init m = new constructor~3<String, Int32>((list(new constructor<String, Int32>("a", 1), new constructor<String, Int32>("b", 2))): List<Pair<String, Int32>>);
     ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(((orelse(m.get~3("b")^, %Int32.neg(1))): Int32).toString(omitted), " "), ((orelse(m.get~3("c")^, %Int32.neg(1))): Int32).toString(omitted)), " "), m.has("a").toString~2()), " "), m.length~4().toString(omitted)));
     init mb = new constructor~4<String, Int32?>();
     mb.set~2("q", (asNullable(5)): Int32?);
     mb.set~2("n", (null): Int32?);
-    ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(((value { let subject~4: Int32? = mb.getOr~2("q", (asNullable(0)): Int32?); (if (isNull(subject~4)) %Int32.neg(2) else (nonNull(subject~4)): Int32): Int32 }): Int32).toString(omitted), " "), ((value { let subject~5: Int32? = mb.getOr~2("n", (asNullable(0)): Int32?); (if (isNull(subject~5)) %Int32.neg(2) else (nonNull(subject~5)): Int32): Int32 }): Int32).toString(omitted)), " "), mb.has("n").toString~2()));
-    ~console.log((value { let subject~6: String? = (value { let subject~7: Int32? = (orelse(mb.remove("q")^, (asNullable(0)): Int32?)): Int32?; (if (isNull(subject~7)) (null): String? else (asNullable(((nonNull(subject~7)): Int32).toString(omitted))): String?): String? }): String?; (if (isNull(subject~6)) "null" else (nonNull(subject~6)): String): String }): String);
+    ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(((value { let subject~4: Int32? = mb.getOr~2<Int32?>("q", (asNullable(0)): Int32?); (if (isNull(subject~4)) %Int32.neg(2) else (nonNull(subject~4)): Int32): Int32 }): Int32).toString(omitted), " "), ((value { let subject~5: Int32? = mb.getOr~2<Int32?>("n", (asNullable(0)): Int32?); (if (isNull(subject~5)) %Int32.neg(2) else (nonNull(subject~5)): Int32): Int32 }): Int32).toString(omitted)), " "), mb.has("n").toString~2()));
+    ~console.log((value { let subject~6: String? = (value { let subject~7: Int32? = mb.remove("q")^; (if (isNull(subject~7)) (null): String? else (asNullable(((nonNull(subject~7)): Int32).toString(omitted))): String?): String? }): String?; (if (isNull(subject~6)) "null" else (nonNull(subject~6)): String): String }): String);
+    ~console.log(%String.cat(%String.cat(((value { let subject~8: Int32? = mb.getOr~2<Int32?>("z", (null): Int32?); (if (isNull(subject~8)) %Int32.neg(3) else (nonNull(subject~8)): Int32): Int32 }): Int32).toString(omitted), " "), (value { let subject~9: String? = built.getOr<String?>(7, (null): String?); (if (isNull(subject~9)) "none" else (nonNull(subject~9)): String): String }): String));
     ~console.log(mb.keys().length~2().toString(omitted));
     indexed();
     both();

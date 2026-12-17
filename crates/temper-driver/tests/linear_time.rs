@@ -98,7 +98,7 @@ fn build(files: &[(String, String)]) {
     let program = checked(&settled, "a").unwrap();
     for backend in Registry::built_in().all() {
         let _ = interface(&program, backend);
-        translate(&program, backend, None).unwrap();
+        translate(&program, backend, temper_tmpl::SourceLinks::default()).unwrap();
     }
 }
 

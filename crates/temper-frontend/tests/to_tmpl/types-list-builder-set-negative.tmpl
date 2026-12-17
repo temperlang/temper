@@ -6,14 +6,14 @@ uses `temper-core` 0.0.0-alpha.0.0 {
     connected constructor constructor(): ListBuilder<T>;
     connected method add(newValue: T, at?: Int32): Void;
   }
-  interface Listed<T~2> {
-    connected method join(separator: String, stringify: Mapper<T~2, String>): String;
-  }
+  interface Listed<T~2> {}
   interface Console {
     connected method log(message: String): Void;
   }
-  fun interface Mapper<T~3, R> {
-    method apply(item: T~3): R;
+  connected fn listedJoin<T~3, E extends Error>(listed: Listed<T~3>, separator: String, stringify: Mapper<T~3, String, E>): String throws E;
+  interface Error {}
+  fun interface Mapper<T~4, R, E~2 extends Error> {
+    method apply(item: T~4): R throws E~2;
   }
   class Int32 {
     connected method toString(radix?: Int32): String;
@@ -36,9 +36,9 @@ module `builder-set-negative` {
     builder~2.add(1, omitted);
     builder~2.add(2, omitted);
     put(builder~2, 1, 5);
-    ~console.log(builder~2.join(", ", (fn ~fn(n: Int32): String {
+    ~console.log(listedJoin<Int32, Never<Error>>((upcast(builder~2)): Listed<Int32>, ", ", (fn ~fn(n: Int32): String {
       return n.toString(omitted);
-    }): Mapper<Int32, String>));
+    }): Mapper<Int32, String, Never<Error>>));
     ~console.log("before");
     put(builder~2, %Int32.neg(1), 0);
     ~console.log("not reached");

@@ -18,7 +18,13 @@ use temper_tmpl::Kids;
 use temper_tmpl::analysis::walk;
 
 impl Translator<'_> {
-    /// A `std::function` from a signature: `std::function<int32_t(int32_t)>`.
+    /// A function value's type, a function type's or a `@fun`
+    /// interface's, as a `std::function`: `std::function<int32_t(int32_t)>`,
+    /// or where an error parameter of its interface is given `Never<…>`,
+    /// one returning `core::Expected<int32_t, core::Never>`, as generic
+    /// code calling it expects (`declared_errors::value_error`); but not
+    /// a host-facing parameter's, a plain function type by then
+    /// (`temper_tmpl::plain_roles`).
     pub(crate) fn function_type(&self, ty: TypeId) -> R<String> {
         self.named_function_type(ty, &[])
     }
@@ -42,7 +48,8 @@ impl Translator<'_> {
         for &t in s.params {
             texts.push(self.ty(t)?);
         }
-        let result = self.ty(s.result)?;
+        let fail = temper_tmpl::declared_errors::value_error(self.p, ty);
+        let result = self.result_type(s.pass, fail)?;
         if let Some(names) = cpp_param_names(names, &texts, &result) {
             for (text, name) in texts.iter_mut().zip(names) {
                 text.push(' ');
@@ -60,7 +67,13 @@ impl Translator<'_> {
     /// A function literal: a one-line lambda where its body is one
     /// statement but a loop, else an `auto` local of it declared before the
     /// statement it's in.
-    pub(crate) fn literal(&mut self, decl: DeclId, params: Kids, body: NodeId) -> R<Expr> {
+    pub(crate) fn literal(
+        &mut self,
+        decl: DeclId,
+        params: Kids,
+        body: NodeId,
+        ty: Option<TypeId>,
+    ) -> R<Expr> {
         let p = self.p;
         let mut captures = if p.decls.captures(decl).is_empty() && !uses_this(p, body) {
             String::new()
@@ -86,7 +99,7 @@ impl Translator<'_> {
             }
             self.group.as_mut().unwrap().top = false;
         }
-        let parts = self.literal_parts(decl, params, body);
+        let parts = self.literal_parts(decl, params, body, ty);
         self.group = group;
         let (ps, result, stmts) = parts?;
         // A loop gets lines of its own, as a state machine's step's does.
@@ -111,24 +124,34 @@ impl Translator<'_> {
             params: ps,
             result,
             body: stmts,
+            called: false,
         });
         Ok(Expr::name(name))
     }
 
     /// A function literal's parameters (an unused one unnamed), result
-    /// type, and body.
+    /// type, and body, as a value of type `ty`: a literal that can't fail
+    /// returns an `Expected` of `core::Never` where `ty`'s error
+    /// parameter is given `Never<…>` ([`function_type`](Self::function_type)),
+    /// but with no `ty`, as a plain function
+    /// (`declared_errors::plain_callbacks`).
     #[allow(clippy::type_complexity)]
     pub(crate) fn literal_parts(
         &mut self,
         decl: DeclId,
         params: Kids,
         body: NodeId,
+        ty: Option<TypeId>,
     ) -> R<(Vec<(String, String)>, String, Vec<Stmt>)> {
         let p = self.p;
         let Some(sig) = p.signature(decl) else {
             return not_yet("a function literal without a signature");
         };
-        let result = self.ty(sig.result)?;
+        let fail = sig
+            .fail
+            .or_else(|| ty.and_then(|ty| temper_tmpl::declared_errors::value_error(p, ty)));
+        let result = self.result_type(sig.pass, fail)?;
+        let fail_to = self.fail_to_of(sig.pass, fail)?;
         // What the body reads; a parameter it doesn't is unnamed.
         let mut used = std::collections::HashSet::new();
         walk(p, body, &mut |id| {
@@ -153,22 +176,92 @@ impl Translator<'_> {
             std::mem::take(&mut self.pending),
             self.deferred,
             self.in_function,
+            std::mem::replace(&mut self.fail_to, fail_to),
         );
         self.deferred = 0;
         self.in_function = true;
         self.begin(&[body]);
         let stmts = self.stmts(body).map(reachable);
-        let (loops, labels, pending, deferred, in_function) = saved;
+        let (loops, labels, pending, deferred, in_function, outer) = saved;
         self.loops = loops;
         self.labels = labels;
         self.pending = pending;
         self.deferred = deferred;
         self.in_function = in_function;
+        self.fail_to = outer;
         let mut stmts = stmts?;
-        if sig.result == TypeId::VOID && stmts.last() == Some(&Stmt::Return(None)) {
+        if sig.pass == TypeId::VOID && fail_to != FailTo::Nowhere {
+            super::declared_errors::expected_void(&mut stmts);
+        } else if sig.pass == TypeId::VOID && stmts.last() == Some(&Stmt::Return(None)) {
             stmts.pop();
         }
         Ok((ps, result, stmts))
+    }
+
+    /// A conversion of a function value to another function value's type
+    /// (`declared_errors::conversion`): the value as it is, where it's a
+    /// callback of core's member in its plain form, or where both
+    /// return `Expected`s or neither does, and a function by name, which
+    /// converts to either; a literal as the conversion's type has it;
+    /// another value in a lambda that calls it, `[f = f](int32_t a0) ->
+    /// core::Expected<int32_t, core::Never> { return f(a0); }`, or
+    /// `return *f(a0);` the other way.
+    pub(crate) fn conversion(&mut self, id: NodeId) -> R<Expr> {
+        let p = self.p;
+        let Some((value, from, to)) = temper_tmpl::declared_errors::conversion(p, id) else {
+            return not_yet("a conversion of another node");
+        };
+        // One in core's member's plain form is the value it converts
+        // (`declared_errors::plain_callbacks`).
+        let plain = self.plain_callbacks.contains(&id);
+        match p.nodes.get(value) {
+            Node::FunctionLiteral { decl, params, body } => {
+                let ty = (!plain).then(|| p.nodes.ty(id));
+                return self.literal(decl, params, body, ty);
+            }
+            _ if plain => return self.expr(value),
+            _ if from == to || matches!(p.nodes.get(value), Node::FunctionRef { .. }) => {
+                return self.expr(value);
+            }
+            _ => {}
+        }
+        let f = tree::expr(&self.expr(value)?, 0);
+        self.wrapped_fn(&f, p.nodes.ty(id), to)
+    }
+
+    /// Function value `f`, written, in a lambda of type `ty` that calls
+    /// it: returning its result where `to`, else its result's value.
+    pub(crate) fn wrapped_fn(&mut self, f: &str, ty: TypeId, to: bool) -> R<Expr> {
+        let p = self.p;
+        let Some(s) =
+            (temper_tmpl::analysis::fun_signature(p, ty)).and_then(|sig| p.types.signature(sig))
+        else {
+            return not_yet("a function type without a signature");
+        };
+        let (pass, params) = (s.pass, s.params.to_vec());
+        let fail = temper_tmpl::declared_errors::value_error(p, ty);
+        let result = self.result_type(pass, fail)?;
+        let mut ps = Vec::new();
+        let mut args = Vec::new();
+        for (i, &t) in params.iter().enumerate() {
+            ps.push((self.ty(t)?, format!("a{i}")));
+            args.push(Expr::name(format!("a{i}")));
+        }
+        let call = Expr::name("f").call(args);
+        let body = match (to, pass == TypeId::VOID) {
+            (true, true) => vec![Stmt::Expr(call), Stmt::Return(Some(Expr::name("{}")))],
+            (true, false) => vec![Stmt::Return(Some(call))],
+            (false, _) => vec![Stmt::Return(Some(Expr::unary(Unary::Deref, call)))],
+        };
+        // In its `std::function`, so a `?:` of it and another lambda has
+        // one type.
+        let lambda = Expr::Lambda {
+            captures: format!("f = {f}"),
+            params: ps,
+            result,
+            body,
+        };
+        Ok(Expr::name(self.function_type(ty)?).call(vec![lambda]))
     }
 
     /// A declared function or static method by its name, which converts

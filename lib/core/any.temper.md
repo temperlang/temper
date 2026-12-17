@@ -1,15 +1,15 @@
 # Any value and special types
 
-The types that every value fits, and special types for failure, absence, and
-code that can't be compiled.
+The types that every value fits, and special types for code that doesn't
+complete, absence, and code that can't be compiled. Errors are in
+`errors.temper.md`.
 
 ## AnyValue
 
 *AnyValue* is the type for any successful value.
 
 All `class` and `interface` types, including builtin types like [snippet/type/Int32],
-are sub-types of this type, except the special types [snippet/type/Bubble] and
-[snippet/type/Void].
+are sub-types of this type, except the special type [snippet/type/Void].
 
     export interface AnyValue {}
 
@@ -22,22 +22,6 @@ this in the future.
     export sealed interface Equatable<EQ extends AnyValue> {
       @operator("==")
       eq(other: EQ): Boolean;
-    }
-
-## Bubble
-
-*Bubble* is a type that represents failure to compute a value.
-
-A function declaration may declare it [*throws*][snippet/builtin/throws] *Bubble*
-following its return type to indicate that it can fail.
-When translating to backends that use exceptions, this indicates the function can throw.
-On other backends, the translation function's return type might be a *Result* type or a
-Go-lang [extra, error result](https://gobyexample.com/errors).
-
-See also [snippet/builtin/orelse].
-
-    export class Bubble {
-      private constructor();
     }
 
 ## Invalid

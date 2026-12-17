@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.logging.Logger;
 import temper.core.Core;
 import temper.core.Core.Console;
+import temper.core.InvalidCodePoint;
 
 public final class BigListsGlobal {
     private BigListsGlobal() {}
@@ -59,7 +60,7 @@ public final class BigListsGlobal {
         String text;
         try {
             text = Core.stringFromCodePoints(List.copyOf(codes));
-        } catch (RuntimeException ignored) {
+        } catch (InvalidCodePoint ignored) {
             text = "";
         }
         int four = Core.stringNext(text, Core.stringNext(text, Core.stringNext(text, Core.stringNext(text, 0))));

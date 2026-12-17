@@ -5,8 +5,8 @@ uses std 0.0.0-alpha.0.0 {
     class Regex {
       let data: RegexNode;
       method found(text: String): Boolean;
-      method find(text: String, begin?: StringIndex?): Match throws Bubble;
-      method replace(text: String, replacer: Replacer): String;
+      method find(text: String, begin?: StringIndex?): Match?;
+      method replace<E extends Error>(text: String, replacer: Replacer<E>): String throws E;
       method split(text: String): List<String>;
     }
     class Match {
@@ -60,8 +60,8 @@ uses std 0.0.0-alpha.0.0 {
       let max~2: Int32;
       constructor constructor~7(min: Int32, max: Int32): CodeRange;
     }
-    fun interface Replacer {
-      method apply(match: Match): String;
+    fun interface Replacer<E~2 extends Error> {
+      method apply(match: Match): String throws E~2;
     }
     interface Special extends RegexNode {}
     let Begin: Special;
@@ -92,9 +92,12 @@ uses `temper-core` 0.0.0-alpha.0.0 {
     connected static let begin~2: StringIndex;
   }
   interface Mapped<K extends MapKey<K>, V> {
-    connected method get~2(key: K): V throws Bubble;
+    connected method get~2(key: K): V throws MissingKey;
   }
   interface MapKey<EQ> {}
+  class MissingKey extends CoreError {}
+  interface CoreError extends Error {}
+  interface Error {}
   class Map<K~2 extends MapKey<K~2>, V~2> extends Mapped<K~2, V~2> {}
   connected fn getConsole(name?: String): Console;
 }
@@ -205,29 +208,29 @@ module match {
     }
     init catcher = ((upcast(new constructor~2((list((upcast(new constructor~3((upcast(new constructor~5("a"))): RegexNode, 1, (null): Int32?, (asNullable(false)): Boolean?))): RegexNode, (upcast(new constructor~6("intro", (upcast(new constructor~3((upcast(new constructor~5("b"))): RegexNode, 1, (null): Int32?, (asNullable(false)): Boolean?))): RegexNode))): RegexNode, (upcast(new constructor~5("c"))): RegexNode, (upcast(new constructor~3((upcast(new constructor((list((upcast(new constructor~6("option1", (upcast(new constructor~5("d"))): RegexNode))): RegexNode, (upcast(new constructor~6("alphaOption2", (upcast(new constructor~5("e"))): RegexNode))): RegexNode)): List<RegexNode>))): RegexNode, 1, (null): Int32?, (asNullable(false)): Boolean?))): RegexNode)): List<RegexNode>))): RegexNode).compiled();
     init text = "🌍aaabbceef";
-    init match~2 = catcher.find(text, omitted)^;
+    init match~2 = (value { let subject: Match? = catcher.find(text, omitted); (if (isNull(subject)) (panic()): Match else (nonNull(subject)): Match): Match }): Match;
     checkGroup(match~2.full);
     checkGroup(match~2.groups.get~2("intro")^);
     checkGroup(match~2.groups.get~2("alphaOption2")^);
     init thing = ((upcast(new constructor~3((upcast(new constructor~4((list((upcast(new constructor~7(97, 122))): CodePart)): List<CodePart>, (asNullable(false)): Boolean?))): RegexNode, 1, (null): Int32?, (asNullable(false)): Boolean?))): RegexNode).compiled();
     init multiText = "---abc---xyz---";
-    init first = thing.find(multiText, omitted)^;
-    init second = thing.find(multiText, (asNullable(first.full.end)): StringIndex?)^;
+    init first = (value { let subject~2: Match? = thing.find(multiText, omitted); (if (isNull(subject~2)) (panic()): Match else (nonNull(subject~2)): Match): Match }): Match;
+    init second = (value { let subject~3: Match? = thing.find(multiText, (asNullable(first.full.end)): StringIndex?); (if (isNull(subject~3)) (panic()): Match else (nonNull(subject~3)): Match): Match }): Match;
     ~console.log(%String.cat(%String.cat(%String.cat(%String.cat("Found both ", first.full.value), " and "), second.full.value), "."));
     init moreText = "🌍aaabbcee🌎abcd🌏";
-    init replaced = catcher.replace(moreText, (fn ~fn(match~3: Match): String {
+    init replaced = catcher.replace<Never<Error>>(moreText, (fn ~fn(match~3: Match): String {
       let groups~2: Map<String, Group> = match~3.groups;
       let option1~2: String = (orelse(groups~2.get~2("option1")^.value, "")): String;
       let alphaOption2: String = (orelse(groups~2.get~2("alphaOption2")^.value, "")): String;
       let begin~6: Int32 = moreText.countBetween(begin~2, match~3.full.begin);
       return %String.cat(%String.cat(%String.cat(%String.cat("-", option1~2), alphaOption2), begin~6.toString~2(omitted)), "-");
-    }): Replacer);
+    }): Replacer<Never<Error>>);
     ~console.log(%String.cat("replaced: ", replaced));
-    init notReplaced = catcher.replace("nope", (fn ~fn~2(match~4: Match): String {
+    init notReplaced = catcher.replace<Never<Error>>("nope", (fn ~fn~2(match~4: Match): String {
       return "hi";
-    }): Replacer);
+    }): Replacer<Never<Error>>);
     ~console.log(%String.cat("not replaced: ", notReplaced));
-    init noMatch = (orelse(catcher.find("not here", omitted)^.full.value, "sorry")): String;
+    init noMatch = (value { let subject~4: String? = (value { let subject~5: Group? = (value { let subject~6: Match? = catcher.find("not here", omitted); (if (isNull(subject~6)) (null): Group? else (asNullable(((nonNull(subject~6)): Match).full)): Group?): Group? }): Group?; (if (isNull(subject~5)) (null): String? else (asNullable(((nonNull(subject~5)): Group).value)): String?): String? }): String?; (if (isNull(subject~4)) "sorry" else (nonNull(subject~4)): String): String }): String;
     ~console.log(%String.cat("No match says ", noMatch));
     init or = ((upcast(new constructor((list((upcast(new constructor~5("ab"))): RegexNode, (upcast(new constructor~5("bc"))): RegexNode)): List<RegexNode>))): RegexNode).compiled().data;
     init option1 = "ab";
@@ -247,23 +250,23 @@ module match {
     ~console.log(%String.cat("negated basic true: ", negatedBasic.found(nbTrue).toString()));
     ~console.log(%String.cat("negated basic false: ", negatedBasic.found(nbFalse).toString()));
     init simplerLines = "It was the best of times.\nIt was the worst of times.";
-    ~console.log(((upcast(new constructor~3((upcast(new constructor~4((list()): List<CodePart>, (asNullable(true)): Boolean?))): RegexNode, 1, (null): Int32?, (asNullable(false)): Boolean?))): RegexNode).compiled().find(simplerLines, omitted)^.full.value);
-    ~console.log((orelse(((upcast(new constructor~3((upcast(new constructor~4((list()): List<CodePart>, (asNullable(false)): Boolean?))): RegexNode, 1, (null): Int32?, (asNullable(false)): Boolean?))): RegexNode).compiled().find(simplerLines, omitted)^.full.value, "-")): String);
+    ~console.log((value { let subject~7: String? = (value { let subject~8: Group? = (value { let subject~9: Match? = ((upcast(new constructor~3((upcast(new constructor~4((list()): List<CodePart>, (asNullable(true)): Boolean?))): RegexNode, 1, (null): Int32?, (asNullable(false)): Boolean?))): RegexNode).compiled().find(simplerLines, omitted); (if (isNull(subject~9)) (null): Group? else (asNullable(((nonNull(subject~9)): Match).full)): Group?): Group? }): Group?; (if (isNull(subject~8)) (null): String? else (asNullable(((nonNull(subject~8)): Group).value)): String?): String? }): String?; (if (isNull(subject~7)) "-" else (nonNull(subject~7)): String): String }): String);
+    ~console.log((value { let subject~10: String? = (value { let subject~11: Group? = (value { let subject~12: Match? = ((upcast(new constructor~3((upcast(new constructor~4((list()): List<CodePart>, (asNullable(false)): Boolean?))): RegexNode, 1, (null): Int32?, (asNullable(false)): Boolean?))): RegexNode).compiled().find(simplerLines, omitted); (if (isNull(subject~12)) (null): Group? else (asNullable(((nonNull(subject~12)): Match).full)): Group?): Group? }): Group?; (if (isNull(subject~11)) (null): String? else (asNullable(((nonNull(subject~11)): Group).value)): String?): String? }): String?; (if (isNull(subject~10)) "-" else (nonNull(subject~10)): String): String }): String);
     init notLow = ((upcast(oneOrMore((upcast(new constructor~4((list((upcast(new constructor~7(0, 47))): CodePart)): List<CodePart>, (asNullable(true)): Boolean?))): RegexNode, omitted))): RegexNode).compiled();
-    ~console.log(%String.cat("not low: ", notLow.find("-/a🌍-", omitted)^.full.value));
-    ~console.log(%String.cat("not space or >: ", ((upcast(new constructor~3((upcast(new constructor~4((list((upcast(new constructor~5("\t"))): CodePart, (upcast(new constructor~5("\n"))): CodePart, (upcast(new constructor~5(" "))): CodePart, (upcast(new constructor~5(">"))): CodePart)): List<CodePart>, (asNullable(true)): Boolean?))): RegexNode, 1, (null): Int32?, (asNullable(false)): Boolean?))): RegexNode).compiled().find("ab>c", omitted)^.full.value));
+    ~console.log(%String.cat("not low: ", (value { let subject~13: String? = (value { let subject~14: Group? = (value { let subject~15: Match? = notLow.find("-/a🌍-", omitted); (if (isNull(subject~15)) (null): Group? else (asNullable(((nonNull(subject~15)): Match).full)): Group?): Group? }): Group?; (if (isNull(subject~14)) (null): String? else (asNullable(((nonNull(subject~14)): Group).value)): String?): String? }): String?; (if (isNull(subject~13)) "-" else (nonNull(subject~13)): String): String }): String));
+    ~console.log(%String.cat("not space or >: ", (value { let subject~16: String? = (value { let subject~17: Group? = (value { let subject~18: Match? = ((upcast(new constructor~3((upcast(new constructor~4((list((upcast(new constructor~5("\t"))): CodePart, (upcast(new constructor~5("\n"))): CodePart, (upcast(new constructor~5(" "))): CodePart, (upcast(new constructor~5(">"))): CodePart)): List<CodePart>, (asNullable(true)): Boolean?))): RegexNode, 1, (null): Int32?, (asNullable(false)): Boolean?))): RegexNode).compiled().find("ab>c", omitted); (if (isNull(subject~18)) (null): Group? else (asNullable(((nonNull(subject~18)): Match).full)): Group?): Group? }): Group?; (if (isNull(subject~17)) (null): String? else (asNullable(((nonNull(subject~17)): Group).value)): String?): String? }): String?; (if (isNull(subject~16)) "-" else (nonNull(subject~16)): String): String }): String));
     init idStart = ((upcast(new constructor~4((list((upcast(new constructor~7(97, 122))): CodePart, (upcast(new constructor~7(65, 90))): CodePart, (upcast(new constructor~5("_"))): CodePart)): List<CodePart>, (asNullable(false)): Boolean?))): RegexNode).compiled().data;
     init idContinue = new constructor((list(idStart, ((upcast(new constructor~4((list((upcast(new constructor~7(48, 57))): CodePart)): List<CodePart>, (asNullable(false)): Boolean?))): RegexNode).compiled().data)): List<RegexNode>);
     init word = ((upcast(new constructor~2((list((upcast(WordBoundary)): RegexNode, idStart, (upcast(new constructor~3((upcast(idContinue)): RegexNode, 0, (null): Int32?, omitted))): RegexNode, (upcast(WordBoundary)): RegexNode)): List<RegexNode>))): RegexNode).compiled();
     init expected = "def_456";
-    init found~3 = word.find(%String.cat(%String.cat("123_abc ", expected), " ghi_789"), omitted)^.full.value;
+    init found~3 = (value { let subject~19: String? = (value { let subject~20: Group? = (value { let subject~21: Match? = word.find(%String.cat(%String.cat("123_abc ", expected), " ghi_789"), omitted); (if (isNull(subject~21)) (null): Group? else (asNullable(((nonNull(subject~21)): Match).full)): Group?): Group? }): Group?; (if (isNull(subject~20)) (null): String? else (asNullable(((nonNull(subject~20)): Group).value)): String?): String? }): String?; (if (isNull(subject~19)) "-" else (nonNull(subject~19)): String): String }): String;
     ~console.log(%String.cat("Found id: ", found~3));
     init stringToEscape = "$(*^";
     init regexWithInterpolatedString = ((upcast(new constructor~2((list((upcast(Dot)): RegexNode, (upcast(new constructor~3((upcast(new constructor~5(stringToEscape))): RegexNode, 1, (null): Int32?, (asNullable(false)): Boolean?))): RegexNode, (upcast(Dot)): RegexNode)): List<RegexNode>))): RegexNode).compiled();
     init stringToEscapeAndMore = %String.cat(%String.cat(%String.cat("a", stringToEscape), stringToEscape), "b");
-    init escapedMatch = regexWithInterpolatedString.find(stringToEscapeAndMore, omitted)^;
+    init escapedMatch = (value { let subject~22: Match? = regexWithInterpolatedString.find(stringToEscapeAndMore, omitted); (if (isNull(subject~22)) (panic()): Match else (nonNull(subject~22)): Match): Match }): Match;
     ~console.log(escapedMatch.full.value);
-    init ownFullMatch = ((upcast(new constructor~2((list((upcast(Dot)): RegexNode, (upcast(new constructor~6("full", (upcast(Dot)): RegexNode))): RegexNode)): List<RegexNode>))): RegexNode).compiled().find("ab", omitted)^;
+    init ownFullMatch = (value { let subject~23: Match? = ((upcast(new constructor~2((list((upcast(Dot)): RegexNode, (upcast(new constructor~6("full", (upcast(Dot)): RegexNode))): RegexNode)): List<RegexNode>))): RegexNode).compiled().find("ab", omitted); (if (isNull(subject~23)) (panic()): Match else (nonNull(subject~23)): Match): Match }): Match;
     init ownFull = ownFullMatch.groups.get~2("full")^.value;
     ~console.log(%String.cat(%String.cat(%String.cat("Own full: ", ownFull), " vs "), ownFullMatch.full.value));
     init comboLines = "It was the best\nof times.\r\n\rIt was the worst of times.";

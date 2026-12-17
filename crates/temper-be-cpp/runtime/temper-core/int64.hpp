@@ -3,8 +3,9 @@
 #include <cstdint>
 #include <limits>
 #include <string>
-#include "temper_bubble.hpp"
+#include "temper_panic.hpp"
 #include "base_types.hpp"
+#include "failure.hpp"
 
 namespace temper {
     namespace core {
@@ -25,7 +26,7 @@ namespace temper {
 
             inline Str toString(int64_t i, int32_t radix) {
                 if (radix < 2 || radix > 36) {
-                    bubble<Str>("radix must be between 2 and 36");
+                    panic<Str>("radix must be between 2 and 36");
                 }
                 if (radix == 10) {
                     return std::to_string(i);
@@ -59,11 +60,12 @@ namespace temper {
                 return result;
             }
 
-            inline double toFloat64(int64_t i) {
+            // The value as a double, or a `ParseError` where that isn't exact.
+            inline Parsed<double> toFloat64(int64_t i) {
                 const int64_t maxSafe = 9007199254740991LL;
                 const int64_t minSafe = -9007199254740991LL;
                 if (i < minSafe || i > maxSafe) {
-                    bubble("Int64 out of safe Float64 range");
+                    return parse_error("not exact as Float64");
                 }
                 return static_cast<double>(i);
             }
@@ -72,10 +74,11 @@ namespace temper {
                 return static_cast<double>(i);
             }
 
-            inline int32_t toInt32(int64_t i) {
+            // The value as an int32_t, or a `ParseError` out of range.
+            inline Parsed<int32_t> toInt32(int64_t i) {
                 if (i > static_cast<int64_t>(std::numeric_limits<int32_t>::max())
                 || i < static_cast<int64_t>(std::numeric_limits<int32_t>::min())) {
-                    bubble("Int64 out of Int32 range");
+                    return parse_error("out of Int32 range");
                 }
                 return static_cast<int32_t>(i);
             }
@@ -89,7 +92,7 @@ namespace temper {
             // `INT64_MIN / -1` guard because that division is UB in C++ regardless.
             inline int64_t div_wrap(int64_t a, int64_t b) {
                 if (b == 0) {
-                    bubble("division by zero");
+                    panic("division by zero");
                 }
                 if (a == std::numeric_limits<int64_t>::min() && b == -1) {
                     return std::numeric_limits<int64_t>::min();
@@ -107,7 +110,7 @@ namespace temper {
 
             inline int64_t mod_wrap(int64_t a, int64_t b) {
                 if (b == 0) {
-                    bubble("division by zero");
+                    panic("division by zero");
                 }
                 if (b == -1 && a == std::numeric_limits<int64_t>::min()) {
                     return 0;

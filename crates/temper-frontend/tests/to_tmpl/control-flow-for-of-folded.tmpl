@@ -5,11 +5,11 @@ uses `temper-core` 0.0.0-alpha.0.0 {
     connected get length(): Int32;
     connected method get(index: Int32): T;
   }
-  interface Listed<T~2> {
-    connected method filter(predicate: Predicate<T~2>): List<T~2>;
-  }
-  fun interface Predicate<T~3> {
-    method apply(item: T~3): Boolean;
+  interface Listed<T~2> {}
+  connected fn listedFilter<T~3, E extends Error>(listed: Listed<T~3>, predicate: Predicate<T~3, E>): List<T~3> throws E;
+  interface Error {}
+  fun interface Predicate<T~4, E~2 extends Error> {
+    method apply(item: T~4): Boolean throws E~2;
   }
   interface Console {
     connected method log(message: String): Void;
@@ -53,10 +53,10 @@ module `for-of-folded` {
 
   fn totalFiltered(xs~3: List<Int32>): Int32 {
     var t~3: Int32 = 0;
-    xs~3.filter((fn ~fn(x~3: Int32): Boolean [t~3] {
+    listedFilter<Int32, Never<Error>>((upcast(xs~3)): Listed<Int32>, (fn ~fn(x~3: Int32): Boolean [t~3] {
       t~3 = %Int32.add(t~3, x~3);
       return true;
-    }): Predicate<Int32>);
+    }): Predicate<Int32, Never<Error>>);
     return t~3;
   }
 

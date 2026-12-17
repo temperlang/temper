@@ -1,9 +1,10 @@
 tmpl 1 model 1 library `generic-default` 0.0.0
 
 uses `temper-core` 0.0.0-alpha.0.0 {
-  fun interface Mapper<T, R> {
-    method apply(item: T): R;
+  fun interface Mapper<T, R, E extends Error> {
+    method apply(item: T): R throws E;
   }
+  interface Error {}
   interface Console {
     connected method log(message: String): Void;
   }
@@ -39,8 +40,8 @@ module `generic-default` {
 
   class NamedBox<T~3> extends Box<T~3> {
     private let value: T~3;
-    private let render: Mapper<T~3, String>;
-    constructor constructor~2(value~2: T~3, render~2: Mapper<T~3, String>): NamedBox<T~3> {
+    private let render: Mapper<T~3, String, Never<Error>>;
+    constructor constructor~2(value~2: T~3, render~2: Mapper<T~3, String, Never<Error>>): NamedBox<T~3> {
       this.value = value~2;
       this.render = render~2;
     }
@@ -62,7 +63,7 @@ module `generic-default` {
     ~console.log(new constructor().label());
     init named = new constructor~2<Boolean>(true, (fn ~fn(b: Boolean): String {
       return b.toString();
-    }): Mapper<Boolean, String>);
+    }): Mapper<Boolean, String, Never<Error>>);
     ~console.log(named.describe("bool"));
     init box = (upcast(named)): Box<Boolean>;
     ~console.log(box.label());

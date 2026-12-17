@@ -55,6 +55,7 @@ struct CalcOptions : public std::enable_shared_from_this<CalcOptions> {
 #include <temper-core/module_init.hpp>
 #include <temper-core/int.hpp>
 #include <temper-core/console.hpp>
+#include <temper-core/expected.hpp>
 #include <functional>
 #include <mutex>
 #include <string>
@@ -169,15 +170,15 @@ int32_t CalcOptions::get_origin() const {
 }
 
 template <class T>
-static T calc(int32_t n, std::function<T(int32_t)> const & transform, std::shared_ptr<CalcOptions> const & options) {
+static T calc(int32_t n, std::function<core::Expected<T, core::Never>(int32_t)> const & transform, std::shared_ptr<CalcOptions> const & options) {
   std::shared_ptr<CalcOptions> options2 = options == nullptr ? CalcOptions::make() : options;
   int32_t origin = options2->origin;
   int32_t scale = options2->scale;
-  return transform(core::Int::mul(core::Int::sub(n, origin), scale));
+  return *transform(core::Int::mul(core::Int::sub(n, origin), scale));
 }
 
 template <class T>
-static T calc(int32_t n, std::function<T(int32_t)> const & transform) {
+static T calc(int32_t n, std::function<core::Expected<T, core::Never>(int32_t)> const & transform) {
   return calc<T>(n, transform, nullptr);
 }
 
@@ -208,15 +209,16 @@ void global_init_init() {
     core::Console::log(temper_globals::console.value, Person::make(TEMPER_STR("Bob"))->toString());
     core::Console::log(temper_globals::console.value, Person::make(TEMPER_STR("Carrie"), 50)->toString());
     Person::make(TEMPER_STR("Dan"))->greet(TEMPER_STR("Hallo"));
-    core::Console::log(temper_globals::console.value, named_args::calc<core::Str>(2, [](int32_t n) -> core::Str { return std::to_string(n); }));
-    core::Console::log(temper_globals::console.value, named_args::calc<core::Str>(2, [](int32_t n) -> core::Str { return std::to_string(n); }, CalcOptions::make(3, 4)));
-    core::Console::log(temper_globals::console.value, named_args::calc<core::Str>(2, [](int32_t n) -> core::Str { return std::to_string(n); }, CalcOptions::make(3)));
-    core::Console::log(temper_globals::console.value, named_args::calc<core::Str>(2, [](int32_t n) -> core::Str { return std::to_string(n); }, CalcOptions::make(nullptr, 4)));
-    auto fn5 = [](int32_t n) -> std::shared_ptr<core::Empty> {
+    core::Console::log(temper_globals::console.value, named_args::calc<core::Str>(2, [](int32_t n) -> core::Expected<core::Str, core::Never> { return std::to_string(n); }));
+    core::Console::log(temper_globals::console.value, named_args::calc<core::Str>(2, [](int32_t n) -> core::Expected<core::Str, core::Never> { return std::to_string(n); }, CalcOptions::make(3, 4)));
+    core::Console::log(temper_globals::console.value, named_args::calc<core::Str>(2, [](int32_t n) -> core::Expected<core::Str, core::Never> { return std::to_string(n); }, CalcOptions::make(3)));
+    core::Console::log(temper_globals::console.value, named_args::calc<core::Str>(2, [](int32_t n) -> core::Expected<core::Str, core::Never> { return std::to_string(n); }, CalcOptions::make(nullptr, 4)));
+    core::Console::log(temper_globals::console.value, named_args::calc<core::Str>(2, [](int32_t n) -> core::Expected<core::Str, core::Never> { return "<" + std::to_string(n) + ">"; }, CalcOptions::make(5)));
+    auto fn6 = [](int32_t n) -> core::Expected<std::shared_ptr<core::Empty>, core::Never> {
       core::Console::log(temper_globals::console.value, std::to_string(n));
       return core::empty();
     };
-    named_args::calc<std::shared_ptr<core::Empty>>(2, fn5, CalcOptions::make(-2));
+    named_args::calc<std::shared_ptr<core::Empty>>(2, fn6, CalcOptions::make(-2));
   });
 }
 

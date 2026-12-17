@@ -1,0 +1,53 @@
+tmpl 1 model 1 library `panic-causes-panic-passing-orelse-panic` 0.0.0
+
+uses `temper-core` 0.0.0-alpha.0.0 {
+  interface Error {}
+  class List<T> extends Listed<T> {
+    connected method get(index: Int32): T;
+  }
+  interface Listed<T~2> {}
+  class Int32 {
+    connected method toString(radix?: Int32): String;
+  }
+  interface Console {
+    connected method log(message: String): Void;
+  }
+  connected fn getConsole(name?: String): Console;
+}
+
+module `panic-causes-panic-passing-orelse-panic` {
+  let ~console: Console;
+
+  interface Problem extends Error {}
+
+  class NotPositive extends Problem {
+    let n: Int32;
+    constructor constructor(n~2: Int32): NotPositive {
+      this.n = n~2;
+    }
+    get message(): String {
+      return %String.cat(%String.cat("not positive (n: ", this.n.toString(omitted)), ")");
+    }
+  }
+
+  fn positive(n~3: Int32): Int32 throws NotPositive {
+    if (%Int32.le(n~3, 0)) {
+      (throw(new constructor(n~3))^): Void;
+    }
+    return n~3;
+  }
+
+  fn read(ls: List<Int32>, i: Int32): Int32 throws NotPositive {
+    positive(%Int32.add(i, 1))^;
+    return ls.get(i);
+  }
+
+  let r: Int32;
+
+  init {
+    init ~console = getConsole(omitted);
+    ~console.log("before");
+    init r = (orelse(read((list(1, 2)): List<Int32>, 5)^, (panic()): Int32)): Int32;
+    ~console.log(%String.cat("after ", r.toString(omitted)));
+  }
+}

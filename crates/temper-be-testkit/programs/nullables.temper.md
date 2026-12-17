@@ -1,9 +1,9 @@
 # Nullables
 
 Nullable types, null checks that narrow, `??`, `==` with a side that may
-be null, and `orelse` with `bubble()` and `panic()`: nullable
-parameters, results, locals, and fields, a nullable class type, and a
-failure caught where it's a value and where it stands alone, and a
+be null, and `orelse` with a thrown error and `panic()`: nullable
+parameters, results, locals, and fields, a nullable class type, and an
+error caught where it's a value and where it stands alone, and a
 fallback with `??` as a function's last value. The log is what
 the interpreter gives.
 
@@ -28,12 +28,14 @@ the interpreter gives.
 
     let parse(s: String): Int { s.toInt32() orelse -1 }
 
-    // The division may bubble, and so may the call in it, which the
-    // `orelse` catches too.
+    // The parse in the division may fail, which the `orelse` handles.
     let halved(s: String, d: Int): Int { s.toInt32() / d orelse -1 }
 
-    let positive(n: Int): Int throws Bubble {
-      if (n < 0) { bubble() }
+    sealed interface Problem extends Error {}
+    class Negative(public n: Int) extends Problem {}
+
+    let positive(n: Int): Int throws Negative {
+      if (n < 0) { throw new Negative(n) }
       n
     }
 
@@ -63,7 +65,7 @@ the interpreter gives.
     console.log("${same(null, null)} ${same("a", null)} ${same(null, "a")} ${same("a", "a")}");
     console.log("${sameInt(1, 2)} ${sameInt(3, 3)} ${sameInt(null, 3)}");
     console.log("${parse("12")} ${parse("x")}");
-    console.log("${halved("12", 2)} ${halved("x", 2)} ${halved("12", 0)}");
+    console.log("${halved("12", 2)} ${halved("x", 2)}");
     console.log(checked(7).toString());
     console.log("${orZero(null)} ${orZero(5)}");
     varying();
@@ -86,7 +88,7 @@ nothing
 true false false true
 false true false
 12 -1
-6 -1 -1
+6 -1
 7
 0 5
 true

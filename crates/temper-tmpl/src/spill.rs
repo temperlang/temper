@@ -189,7 +189,7 @@ fn find(
     };
     let chooses = matches!(
         p.nodes.kind(id),
-        Kind::And | Kind::Or | Kind::IfValue | Kind::OrElse | Kind::BlockValue
+        Kind::And | Kind::Or | Kind::IfValue | Kind::OrElse | Kind::Catch | Kind::BlockValue
     );
     let kids = p.nodes.kids(id);
     if !chooses && p.nodes.kind(id) != Kind::FunctionLiteral {
@@ -248,7 +248,7 @@ fn find_choices(
     }
 }
 
-/// Whether each expression has an `orelse` or a block's value in it, or
+/// Whether each expression has an `orelse`, a `catch`, or a block's value in it, or
 /// an expression that `also` marks, outside function literals: worked
 /// out once per node, since [`find`] asks at every level.
 fn hoisting<'p>(p: &'p Program, also: &'p dyn Fn(NodeId) -> bool) -> Subtrees<'p, bool> {
@@ -256,7 +256,7 @@ fn hoisting<'p>(p: &'p Program, also: &'p dyn Fn(NodeId) -> bool) -> Subtrees<'p
     holding(
         p,
         move |id| match p.nodes.kind(id) {
-            Kind::OrElse | Kind::BlockValue => true,
+            Kind::OrElse | Kind::Catch | Kind::BlockValue => true,
             Kind::FunctionLiteral => false,
             _ => also(id),
         },
@@ -264,9 +264,16 @@ fn hoisting<'p>(p: &'p Program, also: &'p dyn Fn(NodeId) -> bool) -> Subtrees<'p
     )
 }
 
+/// Whether a value does nothing but give itself ([`simple`]'s values),
+/// so a statement of it alone, its value dropped, does nothing, as
+/// `-1;`'s.
+pub fn does_nothing(p: &Program, id: NodeId) -> bool {
+    simple(p, id, &[])
+}
+
 /// Whether an operand does nothing that running it later could show:
 /// literals, locals (but those in `assigned`), `this`, functions, module
-/// `let`s and statics that aren't `var`, and operators that can't fail,
+/// `let`s and statics that aren't `var`, and operators that can't panic,
 /// choices, null checks, and conversions of those. A call, or anything
 /// else, may.
 fn simple(p: &Program, id: NodeId, assigned: &[DeclId]) -> bool {
@@ -275,7 +282,7 @@ fn simple(p: &Program, id: NodeId, assigned: &[DeclId]) -> bool {
     match p.nodes.get(id) {
         Node::Local { local } => !assigned.contains(&local),
         Node::GetModuleLet { target } | Node::GetStatic { target } => !var(target),
-        Node::Op { .. } => !p.nodes.flags(id).contains(crate::nodes::Flags::MAY_BUBBLE) && parts(p),
+        Node::Op { op, .. } => op.pure() && parts(p),
         Node::IsNull { .. }
         | Node::IfValue { .. }
         | Node::And { .. }

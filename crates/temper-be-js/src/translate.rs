@@ -10,11 +10,14 @@
 
 use crate::NotYet;
 use crate::connected::{self, Connection, TypeConnection};
-use crate::names::{KEYWORDS, SPECIAL};
+use crate::names::{KEYWORDS, SPECIAL, TEST_RUNNER};
 use crate::ops::{self, Spelling};
-use crate::tree::{self, Bin, Expr, Keyword, Member, MethodKind, RUNTIME, Stmt, TPart};
+use crate::tree::{
+    self, Bin, Expr, Keyword, Member, MethodKind, RUNTIME, Stmt, TEST_MODULE, TPart,
+};
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use temper_tmpl::analysis::{self, ancestors, home, module_state, nominal_decl, walk};
+use temper_tmpl::declared_errors::{core_error_name, is_guarded_elsewhere, is_own_error_type};
 use temper_tmpl::host::uses_host;
 use temper_tmpl::naming::NameMap;
 use temper_tmpl::qname::{by_connection, is_external, library_of};
@@ -35,7 +38,7 @@ pub struct Translator<'a> {
     names: &'a NameMap,
     qnames: QNames,
     /// `@temperlang/core` names imported.
-    imports: BTreeSet<&'static str>,
+    imports: BTreeSet<&'a str>,
     /// Module `let`s of an erased type, which aren't declared.
     erased: HashSet<DeclId>,
     /// Locals assigned after they're declared, which are `let`, not
@@ -298,6 +301,19 @@ impl<'a> Translator<'a> {
         }
     }
 
+    /// A declaration's JSDoc `@type`, where its value says too little of
+    /// it: `null` alone, `[]` or `new Map()` of their type arguments, and
+    /// a function literal of its parameters' types ([`Self::holds_literal`]).
+    fn decl_ty(&mut self, ty: TypeId, value: NodeId) -> R<Option<String>> {
+        let null = matches!(self.p.nodes.get(value), Node::Null {});
+        Ok(
+            match null || self.has_args(ty) || self.holds_literal(value) {
+                true => Some(self.ty(ty)?),
+                false => None,
+            },
+        )
+    }
+
     /// Whether a type has type arguments, which a declaration's JSDoc
     /// gives where its value may not, as `[]`.
     fn has_args(&self, ty: TypeId) -> bool {
@@ -320,15 +336,27 @@ impl<'a> Translator<'a> {
         }
     }
 
-    /// Imports `name` from another package, as `strict` from `assert`.
-    pub(crate) fn import_from(&mut self, specifier: &str, name: &str) {
-        let names = self.from.entry(specifier.to_string()).or_default();
-        names.insert(name.to_string());
+    /// Imports a runtime helper.
+    pub(crate) fn import(&mut self, name: &'a str) {
+        self.imports.insert(name);
     }
 
-    /// Imports a runtime helper.
-    pub(crate) fn import(&mut self, name: &'static str) {
-        self.imports.insert(name);
+    /// `name`, an export of std's `module`, imported unless this is that
+    /// module, for a connection that gives the runtime one of std's
+    /// classes, which it can't import.
+    pub(crate) fn import_std(&mut self, module: &str, name: &str) -> String {
+        let p = self.p;
+        let here = !self.here.is_none()
+            && p.name(self.here) == module
+            && temper_tmpl::qname::library_of(p, self.here) == "std";
+        if !here {
+            let specifier = format!("{}/{module}", package_of(p, "std"));
+            self.from
+                .entry(specifier)
+                .or_default()
+                .insert(name.to_string());
+        }
+        name.to_string()
     }
 
     /// A node's type as JSDoc writes it.
@@ -379,11 +407,12 @@ impl<'a> Translator<'a> {
 
     /// A declaration's type parameters, as JSDoc's `@template` takes them:
     /// `T`, or `{Named} T` with a bound (but `MapKey`, which JS's maps
-    /// need nothing for).
+    /// need nothing for); not error parameters, as exceptions are
+    /// unchecked.
     pub(crate) fn templates(&mut self, decl: DeclId) -> R<Vec<String>> {
         let p = self.p;
         let mut out = Vec::new();
-        for &t in p.decls.type_params(decl) {
+        for t in temper_tmpl::declared_errors::unchecked_type_params(p, decl) {
             let name = p.name(t).to_string();
             let mut bounds = Vec::new();
             for &b in p.decls.supers(t) {
@@ -415,9 +444,17 @@ impl<'a> Translator<'a> {
                 Scalar::Type => "string",
             }
             .to_string(),
+            // Only a signature's result, never a value's (tmpl's T5).
+            TypeData::Result { .. } => return not_yet("a result type as a value's"),
+            // A join of errors, as core's `Error`.
+            TypeData::Join(_) => match temper_tmpl::declared_errors::root_type(self.p) {
+                Some(root) => return self.ty(root),
+                None => return not_yet("a join of errors without core's Error"),
+            },
             TypeData::Nominal { decl, args } => {
                 let mut texts = Vec::new();
-                for &a in self.p.types.list(args) {
+                let args = self.p.types.list(args);
+                for a in temper_tmpl::declared_errors::unchecked_args(self.p, decl, args) {
                     texts.push(self.ty(a)?);
                 }
                 let applied = |name: String| {
@@ -440,6 +477,11 @@ impl<'a> Translator<'a> {
                     return self.fn_type(sig);
                 }
                 if let Some(name) = self.std_type(decl) {
+                    return Ok(name.to_string());
+                }
+                // Core's own errors, the runtime's classes.
+                if let Some(name) = core_error_name(self.p, decl) {
+                    self.import(name);
                     return Ok(name.to_string());
                 }
                 match self.qname(decl).as_str() {
@@ -481,6 +523,9 @@ impl<'a> Translator<'a> {
                     }
                     // `empty()`'s, as the runtime declares it.
                     "core.type Empty" => "{}".to_string(),
+                    // Core's root of declared errors, which each
+                    // library's error roots extend.
+                    "core.type Error" => "Error".to_string(),
                     _ if matches!(
                         self.p.decls.get(decl).kind,
                         DeclKind::Class | DeclKind::Interface
@@ -542,7 +587,7 @@ impl<'a> Translator<'a> {
         if s.optional.contains(&true) {
             return not_yet("a function type with optional parameters");
         }
-        let (params, result) = (s.params.to_vec(), s.result);
+        let (params, result) = (s.params.to_vec(), s.pass);
         let mut texts = Vec::new();
         for (i, t) in params.into_iter().enumerate() {
             texts.push(format!("arg{i}: {}", self.ty(t)?));
@@ -704,7 +749,7 @@ impl<'a> Translator<'a> {
                             let name = self.name(target);
                             let export = self.exported(target);
                             let span = p.nodes.span(s);
-                            if let Node::OrElse { body: b, fallback } = p.nodes.get(value) {
+                            if is_handler(p, value) {
                                 // Declared, then assigned in a `try`, as Kotlin's.
                                 let decl = Stmt::Decl {
                                     export,
@@ -715,21 +760,15 @@ impl<'a> Translator<'a> {
                                 };
                                 body.push(decl.spanned(span));
                                 let target = Expr::name(name);
-                                let made = self.try_assign(target, b, fallback)?;
+                                let made = self.try_assign(target, value)?;
                                 body.push(made.spanned(span));
                                 continue;
                             }
-                            let literal = self.holds_literal(value);
+                            let ty = self.decl_ty(p.decls.get(target).ty, value)?;
                             let saved = std::mem::take(&mut self.pre);
                             let value = self.expr(value)?;
                             let pre = std::mem::replace(&mut self.pre, saved);
                             body.extend(pre.into_iter().map(|s| s.spanned(span)));
-                            let ty = p.decls.get(target).ty;
-                            let ty = if self.has_args(ty) || literal {
-                                Some(self.ty(ty)?)
-                            } else {
-                                None
-                            };
                             let decl = Stmt::Decl {
                                 export,
                                 keyword: if var { Keyword::Let } else { Keyword::Const },
@@ -782,9 +821,10 @@ impl<'a> Translator<'a> {
             .collect();
         ps.extend(self.params(params)?);
         let result = match p.signature(decl) {
-            Some(sig) if sig.result != TypeId::VOID => Some(self.ty(sig.result)?),
+            Some(sig) if sig.pass != TypeId::VOID => Some(self.ty(sig.pass)?),
             _ => None,
         };
+        ps.extend(self.throws(decl)?);
         self.begin(item);
         let mut body = Vec::new();
         let defaults = match p.nodes.get(item) {
@@ -846,10 +886,11 @@ impl<'a> Translator<'a> {
         .spanned(self.p.nodes.span(item)))
     }
 
-    /// A module's tests, as a Mocha file in `test/`, named as the module's
-    /// file, as Kotlin's: what only tests reach (its test items, and its
-    /// test init, which continues the module's init here), then an `it`
-    /// per test. `None` if it has none.
+    /// A module's tests, as a file in `test/` for Node's test runner
+    /// (`node:test`), named as the module's file, as Kotlin's: what only
+    /// tests reach (its test items, and its test init, which continues
+    /// the module's init here), then an `it` per test, imported from
+    /// `node:test`. `None` if it has none.
     pub fn tests(&mut self, module: &Module) -> R<Option<tree::Module>> {
         if module.tests.is_empty() {
             return Ok(None);
@@ -901,20 +942,28 @@ impl<'a> Translator<'a> {
             if stmts.last().map(Stmt::bare) == Some(&Stmt::Return(None)) {
                 stmts.pop();
             }
+            // Each test ends by awaiting the async work it started.
+            self.imports.insert("endTest");
+            // Where the body's error is kept, a name no local has.
+            let failure = self.fresh("failure");
             body.push(
                 Stmt::Test {
                     name: p.strings.get(name).to_string(),
                     test: self.name(param),
                     class,
+                    failure,
                     body: stmts,
                 }
                 .spanned(p.nodes.span(test)),
             );
         }
+        // Node's runner's `it`, first among the other modules' names.
+        let mut from = vec![(TEST_MODULE.to_string(), vec![TEST_RUNNER[0].to_string()])];
+        from.extend(self.take_from());
         Ok(Some(tree::Module {
             namespace: None,
             imports: self.imports.iter().map(|s| s.to_string()).collect(),
-            from: self.take_from(),
+            from,
             body,
         }))
     }
@@ -938,6 +987,16 @@ impl<'a> Translator<'a> {
         .spanned(p.nodes.span(item)))
     }
 
+    /// The declared error type a function or method fails with, for
+    /// JSDoc's `@throws`, as a parameter named `@throws` the printer takes
+    /// for one; nothing for one that fails with a type parameter.
+    fn throws(&mut self, decl: DeclId) -> R<Option<(String, String)>> {
+        match temper_tmpl::declared_errors::declared(self.p, decl) {
+            Some(fail) => Ok(Some(("@throws".to_string(), self.ty(fail)?))),
+            None => Ok(None),
+        }
+    }
+
     /// A function's or method's parameters with their types, its result's
     /// type, if not `Void` (or a constructor's), and its body.
     #[allow(clippy::type_complexity)]
@@ -955,9 +1014,10 @@ impl<'a> Translator<'a> {
         ps.extend(self.params(params)?);
         let result = match p.signature(decl) {
             Some(_) if p.decls.get(decl).kind == DeclKind::Constructor => None,
-            Some(sig) if sig.result != TypeId::VOID => Some(self.ty(sig.result)?),
+            Some(sig) if sig.pass != TypeId::VOID => Some(self.ty(sig.pass)?),
             _ => None,
         };
+        ps.extend(self.throws(decl)?);
         self.begin(item);
         // A method's `function`s that use its `this` read it from one
         // `const` at the top of its body (a constructor's, after `super()`).
@@ -1275,10 +1335,7 @@ impl<'a> Translator<'a> {
             Node::Let {
                 local,
                 init: Some(init),
-            } if matches!(p.nodes.get(init), Node::OrElse { .. }) => {
-                let Node::OrElse { body, fallback } = p.nodes.get(init) else {
-                    unreachable!()
-                };
+            } if is_handler(p, init) => {
                 let name = self.name(local);
                 out.push(Stmt::Decl {
                     export: false,
@@ -1287,7 +1344,7 @@ impl<'a> Translator<'a> {
                     ty: Some(self.ty(p.decls.get(local).ty)?),
                     value: None,
                 });
-                out.push(self.try_assign(Expr::name(name), body, fallback)?);
+                out.push(self.try_assign(Expr::name(name), init)?);
             }
             // A local function: a `function` of the local's name.
             Node::Let {
@@ -1346,18 +1403,7 @@ impl<'a> Translator<'a> {
                             Keyword::Const
                         },
                         name,
-                        // `null` alone says too little of the type, `[]`
-                        // or `new Map()` of their type arguments, and a
-                        // literal of its parameters' types.
-                        ty: match p.nodes.get(init) {
-                            Node::Null {} => Some(self.ty(p.decls.get(local).ty)?),
-                            _ if self.has_args(p.decls.get(local).ty)
-                                || self.holds_literal(init) =>
-                            {
-                                Some(self.ty(p.decls.get(local).ty)?)
-                            }
-                            _ => None,
-                        },
+                        ty: self.decl_ty(p.decls.get(local).ty, init)?,
                         value: Some(self.expr(init)?),
                     },
                     None => Stmt::Decl {
@@ -1386,8 +1432,8 @@ impl<'a> Translator<'a> {
                     return Ok(());
                 }
                 let target = Expr::name(self.name(target));
-                if let Node::OrElse { body, fallback } = p.nodes.get(value) {
-                    out.push(self.try_assign(target, body, fallback)?);
+                if is_handler(p, value) {
+                    out.push(self.try_assign(target, value)?);
                     return Ok(());
                 }
                 let value = self.expr(value)?;
@@ -1451,17 +1497,13 @@ impl<'a> Translator<'a> {
                     Stmt::Continue(target)
                 });
             }
-            Node::Return { value: Some(value) }
-                if matches!(p.nodes.get(value), Node::OrElse { .. }) =>
-            {
-                let Node::OrElse { body, fallback } = p.nodes.get(value) else {
-                    unreachable!()
-                };
+            Node::Return { value: Some(value) } if is_handler(p, value) => {
+                let (body, fallback, _) = handler_parts(p, value);
                 let (mut pre, body) = self.part(body)?;
                 pre.push(Stmt::Return(Some(body)));
                 let (mut catch, fallback) = self.part(fallback)?;
                 catch.push(Stmt::Return(Some(fallback)));
-                out.push(Stmt::Try { body: pre, catch });
+                out.push(self.try_catch(pre, catch, value)?);
             }
             Node::Return { value } => {
                 let value = match value {
@@ -1470,13 +1512,11 @@ impl<'a> Translator<'a> {
                 };
                 out.push(Stmt::Return(value));
             }
-            Node::ExprStatement { expr } if matches!(p.nodes.get(expr), Node::OrElse { .. }) => {
-                let Node::OrElse { body, fallback } = p.nodes.get(expr) else {
-                    unreachable!()
-                };
+            Node::ExprStatement { expr } if is_handler(p, expr) => {
+                let (body, fallback, _) = handler_parts(p, expr);
                 let body = self.effects(body)?;
                 let catch = self.effects(fallback)?;
-                out.push(Stmt::Try { body, catch });
+                out.push(self.try_catch(body, catch, expr)?);
             }
             Node::ExprStatement { expr } => match self.setter_call(expr)? {
                 Some(assign) => out.push(assign),
@@ -1585,19 +1625,56 @@ impl<'a> Translator<'a> {
         Ok(pre)
     }
 
-    /// `try { target = body; } catch { target = fallback; }`.
-    fn try_assign(&mut self, target: Expr, body: NodeId, fallback: NodeId) -> R<Stmt> {
+    /// `try { target = body; } catch { target = fallback; }`, for a
+    /// handler, an `orelse` or a `catch`.
+    fn try_assign(&mut self, target: Expr, handler: NodeId) -> R<Stmt> {
+        let (body, fallback, _) = handler_parts(self.p, handler);
         let (mut pre, body) = self.part(body)?;
         pre.push(Stmt::Assign {
             target: target.clone(),
             value: body,
         });
-        let (mut catch, fallback) = self.part(fallback)?;
-        catch.push(Stmt::Assign {
-            target,
-            value: fallback,
-        });
-        Ok(Stmt::Try { body: pre, catch })
+        let (mut catch, value) = self.part(fallback)?;
+        catch.push(Stmt::Assign { target, value });
+        self.try_catch(pre, catch, handler)
+    }
+
+    /// A handler's `try` ([`Stmt::Try`]), an `orelse`'s or a `catch`'s,
+    /// catching exactly what its body declares it fails with
+    /// ([`temper_tmpl::declared_errors::handled`]), by `instanceof` (a
+    /// `catch`'s binding, narrowed so for TypeScript): the error class
+    /// nearest above its errors, or each library root's for errors of
+    /// several libraries. Anything else, a panic or a
+    /// host's exception, passes it, even where the fallback only panics.
+    fn try_catch(&mut self, body: Vec<Stmt>, catch: Vec<Stmt>, handler: NodeId) -> R<Stmt> {
+        let p = self.p;
+        let (body_node, _, local) = handler_parts(p, handler);
+        let var = match local {
+            Some(local) => self.name(local),
+            None => "e$".to_string(),
+        };
+        let mut caught = None;
+        for ty in temper_tmpl::declared_errors::handled(p, body_node) {
+            let Some(class) = nominal_decl(p, ty) else {
+                return not_yet("a handler of an error that isn't a class's");
+            };
+            let test = Expr::bin(
+                Bin::InstanceOf,
+                Expr::name(var.clone()),
+                self.class_ref(class),
+            );
+            caught = Some(match caught {
+                Some(before) => Expr::bin(Bin::Or, before, test),
+                None => test,
+            });
+        }
+        let caught = caught.unwrap_or(Expr::Bool(false));
+        Ok(Stmt::Try {
+            body,
+            var,
+            caught,
+            catch,
+        })
     }
 
     /// A fresh temporary's name.
@@ -1931,7 +2008,7 @@ impl<'a> Translator<'a> {
             }
             Node::IfValue { cond, then, els } => {
                 let cond = self.expr(cond)?;
-                let is_or_else = |id: NodeId| matches!(p.nodes.get(id), Node::OrElse { .. });
+                let is_or_else = |id: NodeId| is_handler(p, id);
                 let (mut then_pre, mut then_e) = (Vec::new(), Expr::Undefined);
                 let (mut els_pre, mut els_e) = (Vec::new(), Expr::Undefined);
                 if !is_or_else(then) && !is_or_else(els) {
@@ -1950,8 +2027,8 @@ impl<'a> Translator<'a> {
                 // `orelse` does so in its own `try`.
                 let branch = |this: &mut Self, id: NodeId, pre: Vec<Stmt>, value: Expr| {
                     let target = Expr::name(t.clone());
-                    if let Node::OrElse { body, fallback } = p.nodes.get(id) {
-                        return Ok(vec![this.try_assign(target, body, fallback)?]);
+                    if is_handler(p, id) {
+                        return Ok(vec![this.try_assign(target, id)?]);
                     }
                     let (mut pre, value) = if pre.is_empty() && value == Expr::Undefined {
                         this.hoisted(id)?
@@ -1987,14 +2064,33 @@ impl<'a> Translator<'a> {
                 self.pre.push(Stmt::Block(inner));
                 Expr::name(t)
             }
-            Node::OrElse { body, fallback } => {
+            Node::OrElse { .. } | Node::Catch { .. } => {
                 let t = self.hoist_for(id)?;
-                let made = self.try_assign(Expr::name(t.clone()), body, fallback)?;
+                let made = self.try_assign(Expr::name(t.clone()), id)?;
                 self.pre.push(made);
                 Expr::name(t)
             }
+            // A declared error's `throw`, with its cause, the error a
+            // handler around it handles, where `throw new` makes it there:
+            // through the runtime's `withCause`.
+            Node::Throw { value, cause, .. } => {
+                let mut thrown = self.expr(value)?;
+                if let Some(cause) = cause {
+                    let cause = self.expr(cause)?;
+                    self.imports.insert("withCause");
+                    thrown = Expr::name("withCause").call(vec![thrown, cause]);
+                }
+                Expr::Throw(Box::new(thrown))
+            }
             Node::Null {} => Expr::Null,
             Node::IsNull { value } => Expr::bin(Bin::LooseEq, self.expr(value)?, Expr::Null),
+            // The error a `catch` whose fallback jumps keeps, read where
+            // it's set, which TypeScript can't tell (notes/tmpl/nodes.md,
+            // "Declared errors"): cast to its type.
+            Node::NonNull { value } if is_guarded_elsewhere(p, value) => {
+                let ty = self.type_of(id)?;
+                Expr::Cast(ty, Box::new(self.expr(value)?))
+            }
             Node::NonNull { value } | Node::AsNullable { value } => self.expr(value)?,
             Node::Coalesce { left, right } => {
                 let left = self.expr(left)?;
@@ -2045,11 +2141,14 @@ impl<'a> Translator<'a> {
                     )),
                 }
             }
-            Node::Bubble { .. } => {
-                self.imports.insert("bubble");
-                Expr::name("bubble").call(Vec::new())
+            // `orelse panic()`'s with the error it handles as its cause,
+            // `panic("panic", e)`.
+            Node::Panic { cause: Some(cause) } => {
+                self.imports.insert("panic");
+                let args = vec![Expr::Str("panic".into()), self.expr(cause)?];
+                Expr::name("panic").call(args)
             }
-            Node::Panic {} => {
+            Node::Panic { .. } | Node::Error { .. } => {
                 self.imports.insert("panic");
                 Expr::name("panic").call(Vec::new())
             }
@@ -2070,9 +2169,12 @@ impl<'a> Translator<'a> {
                 self.connected(target, &[])?
             }
             Node::GetStatic { target } => self.static_read(target),
+            // Core's own errors are the runtime's classes, made as the
+            // program's are.
             Node::New { ctor, args, .. }
-                if is_external(p, ctor) && library_of(p, ctor) == "core"
-                    || by_connection(p, ctor, crate::connected::connects_std) =>
+                if core_error_name(p, p.decls.get(ctor).owner).is_none()
+                    && (is_external(p, ctor) && library_of(p, ctor) == "core"
+                        || by_connection(p, ctor, crate::connected::connects_std)) =>
             {
                 self.connected(ctor, p.nodes.list(args))?
             }
@@ -2139,10 +2241,6 @@ impl<'a> Translator<'a> {
             }
             Node::Identical { left, right } => {
                 Expr::bin(Bin::Eq, self.expr(left)?, self.expr(right)?)
-            }
-            Node::Error { .. } => {
-                self.imports.insert("bubble");
-                Expr::name("bubble").call(Vec::new())
             }
             Node::FunctionLiteral { decl, params, body } => self.literal(id, decl, params, body)?,
             Node::Await { promise, .. } => {
@@ -2248,8 +2346,25 @@ impl<'a> Translator<'a> {
     }
 }
 
-/// Whether an expression is a literal, which may be evaluated at any time.
-/// An array's item type as `T[]` takes it: parenthesized if a union.
+/// Whether a node is a handler: an `orelse`, or a `catch`, which binds
+/// what it catches.
+fn is_handler(p: &Program, id: NodeId) -> bool {
+    matches!(p.nodes.get(id), Node::OrElse { .. } | Node::Catch { .. })
+}
+
+/// A handler's body, fallback, and a `catch`'s local.
+fn handler_parts(p: &Program, id: NodeId) -> (NodeId, NodeId, Option<DeclId>) {
+    match p.nodes.get(id) {
+        Node::OrElse { body, fallback } => (body, fallback, None),
+        Node::Catch {
+            local,
+            body,
+            fallback,
+        } => (body, fallback, Some(local)),
+        _ => unreachable!("not a handler"),
+    }
+}
+
 fn item_in_array(item: &str) -> String {
     if item.contains(' ') && !item.starts_with("import(") {
         format!("({item})")

@@ -3,7 +3,6 @@ import {
   dequeConstructor,
   mapConstructor,
   pairConstructor,
-  requireInstanceOf,
   type,
 } from "@temperlang/core";
 
@@ -13,14 +12,9 @@ import {
  */
 function describe(x) {
   if (x instanceof Thing) {
-    return "thing";
+    return /** @type {Thing} */ (/** @type {unknown} */ (x)).name;
   }
-  try {
-    requireInstanceOf(x, Thing);
-    return "thing, as";
-  } catch {
-    return "other";
-  }
+  return "other";
 }
 
 /**
@@ -31,7 +25,12 @@ function isThing(x) {
   return x instanceof Thing;
 }
 
-class Thing extends type() {}
+class Thing extends type() {
+  /** @returns {string} */
+  get name() {
+    return "thing";
+  }
+}
 
 const bits = denseBitVectorConstructor(8);
 /** @type {readonly number[]} */

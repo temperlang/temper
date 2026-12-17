@@ -148,8 +148,10 @@ void global_init_init() {
 // main.cpp
 #include "core-shadows/mine.hpp"
 #include "core-shadows/init.hpp"
+#include "temper-core/stack_trace.hpp"
 
 int main() {
+  temper::core::install_stack_traces();
   core_shadows::global_init_mine();
   core_shadows::global_init_init();
 }
@@ -168,6 +170,9 @@ add_library(core-shadows mine.cpp init.cpp)
 target_include_directories(core-shadows PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/..)
 target_link_libraries(core-shadows PUBLIC Threads::Threads)
 
+# Stack traces for the programs, not the library (temper-core/stack_trace.hpp).
+include(${CMAKE_CURRENT_SOURCE_DIR}/../temper-core/stack_trace.cmake)
 add_executable(core-shadows-main main.cpp)
 target_link_libraries(core-shadows-main PRIVATE core-shadows)
+temper_stack_traces(core-shadows-main)
 

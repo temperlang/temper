@@ -177,6 +177,23 @@ impl<'a> Translator<'a> {
         })
     }
 
+    /// The method of `iface`, the [`Self::winner`] for `member`'s slot,
+    /// whose default fills it.
+    fn default_of(&self, iface: DeclId, member: DeclId) -> Option<DeclId> {
+        let name = self.p.name(member);
+        let kind = slot(self.kind(member));
+        self.member_nodes(iface)
+            .iter()
+            .find_map(|&m| match self.p.nodes.get(m) {
+                Node::Method { decl, .. }
+                    if self.kind(decl) == kind && self.p.name(decl) == name =>
+                {
+                    Some(decl)
+                }
+                _ => None,
+            })
+    }
+
     /// A class or interface's own instance members, by Rust name.
     fn instance_names(&self, class: DeclId) -> Vec<String> {
         self.member_nodes(class)
@@ -445,25 +462,21 @@ impl<'a> Translator<'a> {
             ps.push(format!("{name}: {}", self.ty(p.decls.get(d).ty)?));
             names.push(name);
         }
-        let result = self.result(sig.result, sig.bubbles)?;
+        let result = self.result(sig.pass, sig.fail)?;
         Ok((ps, names, result))
     }
 
-    /// A result type, a `Result` if it bubbles.
-    fn result(&mut self, ty: TypeId, bubbles: bool) -> R<Option<String>> {
+    /// A result type, a `Result` if it may fail ([`Self::result_of`]).
+    fn result(&mut self, ty: TypeId, fail: Option<TypeId>) -> R<Option<String>> {
         let result = if ty == TypeId::VOID {
             None
         } else {
             Some(self.ty(ty)?)
         };
-        Ok(if bubbles {
-            Some(format!(
-                "temper_core::Result<{}>",
-                result.unwrap_or_else(|| "()".into())
-            ))
-        } else {
-            result
-        })
+        match fail {
+            Some(fail) => Ok(Some(self.result_of(result, fail)?)),
+            None => Ok(result),
+        }
     }
 
     /// A member's trait signature, from its node.
@@ -562,6 +575,7 @@ impl<'a> Translator<'a> {
         let mut accessors = Vec::new();
         let mut eq_hook = None;
         let mut display = false;
+        let failure = self.is_error(class);
         for &m in self.member_nodes(class) {
             // A std member this backend connects isn't declared, as
             // Kotlin's: its uses are the connection's.
@@ -652,7 +666,8 @@ impl<'a> Translator<'a> {
                     self.builder(class, decl)?;
                 }
                 Node::Method { decl, .. } => {
-                    if is_plain_to_string(p, decl) && !self.bubbles_decl(decl) {
+                    // An error's `Display` is its message.
+                    if is_plain_to_string(p, decl) && !self.fails_decl(decl) && !failure {
                         display = true;
                     }
                     let mut member = self.method_member(m, This::Class, Params::Method)?;
@@ -746,15 +761,22 @@ impl<'a> Translator<'a> {
                 }],
             });
         }
+        // Error types above it are enums, which take it by `From`, and
+        // core's `Error`, which it is by `impl_failure!`, not traits.
         let ups = ancestors(p, class);
-        for &iface in &ups {
+        let traits: Vec<DeclId> = ups.iter().copied().filter(|&i| !self.is_error(i)).collect();
+        for iface in traits {
             items.push(self.class_trait_impl(class, iface)?);
         }
+        let root = self.error_root;
         let mut targets = Vec::new();
-        for &iface in &ups {
+        for iface in ups.into_iter().filter(|&i| Some(i) != root) {
             let (t, _, saved) = self.super_type(class, iface)?;
             self.subst = saved;
             targets.push(t);
+        }
+        if failure {
+            items.push(self.impl_failure(class)?);
         }
         items.push(Item::Macro(Expr::Macro(
             "temper_core::impl_any_value_trait".into(),
@@ -766,8 +788,141 @@ impl<'a> Translator<'a> {
         Ok(items)
     }
 
-    fn bubbles_decl(&self, decl: DeclId) -> bool {
-        self.p.signature(decl).is_some_and(|s| s.bubbles)
+    /// Whether a class or interface is a declared error type (RFC 164),
+    /// core's `Error` among them.
+    pub(crate) fn is_error(&self, decl: DeclId) -> bool {
+        temper_tmpl::declared_errors::is_error_decl(self.p, self.error_root, decl)
+    }
+
+    /// An error class's field holding its cause, a `temper_core::Cause`:
+    /// `cause`, or with a `_` after it where a field of its own has that
+    /// name; `None` for another class.
+    fn cause_field(&self, class: DeclId) -> Option<String> {
+        if !self.is_error(class) {
+            return None;
+        }
+        let fields: Vec<String> = (self.member_nodes(class).iter())
+            .filter_map(|&m| match self.p.nodes.get(m) {
+                Node::Field { decl } => Some(self.name(decl)),
+                _ => None,
+            })
+            .collect();
+        let mut name = "cause".to_string();
+        while fields.contains(&name) {
+            name.push('_');
+        }
+        Some(name)
+    }
+
+    /// `temper_core::impl_failure!(NotFound, message, cause);`: an error
+    /// class's `Display` (its `message` getter, its own or the one
+    /// `to_tmpl` makes), `Debug`, `std::error::Error` (its cause as
+    /// `source()`), and `temper_core::Failure`.
+    fn impl_failure(&mut self, class: DeclId) -> R<Item> {
+        let message = (self.member_nodes(class).iter()).find_map(|&m| match self.p.nodes.get(m) {
+            Node::Method { decl, .. }
+                if self.kind(decl) == DeclKind::Getter && self.p.name(decl) == "message" =>
+            {
+                Some(decl)
+            }
+            _ => None,
+        });
+        let Some(message) = message else {
+            return not_yet("an error class without a message getter");
+        };
+        if self.fails_decl(message) {
+            return not_yet("an error's message that may fail");
+        }
+        let cause = self.cause_field(class).unwrap_or_default();
+        Ok(Item::Macro(Expr::Macro(
+            "temper_core::impl_failure".into(),
+            vec![
+                Expr::path(self.name(class)),
+                Expr::path(self.member_name(message)),
+                Expr::path(cause),
+            ],
+        )))
+    }
+
+    /// A sealed error interface, the library's roots among them: an enum
+    /// of the error types right under it, each a variant of its name,
+    /// `From` each type below it, with `impl_failure_enum!`'s traits, each
+    /// the variant's; an exported root's `#[non_exhaustive]`, as a library
+    /// may add error types.
+    fn error_enum(&mut self, iface: DeclId) -> R<Vec<Item>> {
+        let p = self.p;
+        if !self.member_nodes(iface).is_empty() {
+            return not_yet("an error interface with members");
+        }
+        let mut variants = Vec::new();
+        let mut private = false;
+        // Those further below, by the variant they're under.
+        let mut deep: Vec<(String, Vec<Expr>)> = Vec::new();
+        for d in p.decls.ids().filter(|&d| p.decls.contains(d) && d != iface) {
+            if !matches!(self.kind(d), DeclKind::Class | DeclKind::Interface)
+                || !ancestors(p, d).contains(&iface)
+            {
+                continue;
+            }
+            // The type right under `iface` that it's below, or itself,
+            // through the one error type above each.
+            let error_up = |t: &Self, d: DeclId| {
+                (p.decls.supers(d).iter())
+                    .filter_map(|&s| nominal_decl(p, s))
+                    .find(|&s| t.is_error(s))
+            };
+            let mut via = d;
+            let mut above = error_up(self, d);
+            while let Some(a) = above.filter(|&a| a != iface) {
+                via = a;
+                above = error_up(self, a);
+            }
+            let path = self.top_path(d)?;
+            if via == d {
+                private |= !self.facts(d).contains(Facts::EXPORTED);
+                variants.push((self.name(d), path));
+                continue;
+            }
+            let via = self.name(via);
+            match deep.iter_mut().find(|(v, _)| *v == via) {
+                Some((_, below)) => below.push(Expr::path(path)),
+                None => deep.push((via, vec![Expr::path(path)])),
+            }
+        }
+        let name = self.name(iface);
+        let mut attrs = vec!["#[derive(Clone, Debug)]".to_string()];
+        let exported = self.facts(iface).contains(Facts::EXPORTED);
+        if exported && temper_tmpl::declared_errors::is_library_root(p, self.error_root, iface) {
+            attrs.push("#[non_exhaustive]".into());
+        }
+        // An error type the library doesn't export, which host code
+        // sees only as the variant's value (`Display`, `source()`), not
+        // by its type's name.
+        if private && exported {
+            attrs.push("#[allow(private_interfaces)]".into());
+        }
+        let mut args = vec![Expr::path(&name)];
+        args.extend((variants.iter()).map(|(v, t)| Expr::path(v).call(vec![Expr::path(t)])));
+        let mut items = vec![
+            Item::Enum {
+                attrs,
+                vis: self.vis(iface),
+                name: name.clone(),
+                variants,
+            },
+            Item::Macro(Expr::Macro("temper_core::impl_failure_enum".into(), args)),
+        ];
+        for (via, below) in deep {
+            let mut args = vec![Expr::path(&name), Expr::path(via)];
+            args.extend(below);
+            let from = Expr::Macro("temper_core::impl_failure_from".into(), args);
+            items.push(Item::Macro(from));
+        }
+        Ok(items)
+    }
+
+    fn fails_decl(&self, decl: DeclId) -> bool {
+        self.p.signature(decl).is_some_and(|s| s.fails())
     }
 
     /// Whether a class's method is its `==`, which Rust's `PartialEq`
@@ -779,8 +934,8 @@ impl<'a> Translator<'a> {
             && d.facts.contains(Facts::OPERATOR_EQ)
             && !self.is_private(decl)
             && self.p.signature(decl).is_some_and(|s| {
-                !s.bubbles
-                    && s.result == TypeId::BOOLEAN
+                !s.fails()
+                    && s.pass == TypeId::BOOLEAN
                     && s.params.len() == 1
                     && nominal_decl(self.p, s.params[0]) == Some(class)
             })
@@ -798,7 +953,7 @@ impl<'a> Translator<'a> {
     /// Whether a method is a plain `toString()` that's its class's
     /// `Display`.
     pub(crate) fn display_hook(&self, method: DeclId) -> bool {
-        self.own(method) && is_plain_to_string(self.p, method) && !self.bubbles_decl(method)
+        self.own(method) && is_plain_to_string(self.p, method) && !self.fails_decl(method)
     }
 
     /// `impl ShapeTrait for Rect`: `clone_boxed`, and each of the
@@ -852,7 +1007,8 @@ impl<'a> Translator<'a> {
 
     /// A generic class's type parameters that no field's type has, each
     /// a `PhantomData` field's name and type, as Kotlin's, since Rust
-    /// needs each in a field.
+    /// needs each in a field; and an error class's cause, a
+    /// `temper_core::Cause` ([`Self::cause_field`]).
     fn phantoms(&mut self, class: DeclId) -> R<Vec<(String, String)>> {
         let p = self.p;
         let mut out = Vec::new();
@@ -871,13 +1027,25 @@ impl<'a> Translator<'a> {
                 out.push((field, format!("std::marker::PhantomData<{t}>")));
             }
         }
+        // An error's cause, set where it's first thrown in a handler.
+        if let Some(cause) = self.cause_field(class) {
+            out.push((cause, "temper_core::Cause".into()));
+        }
         Ok(out)
     }
 
-    /// The struct literal's fields that [`Self::phantoms`] adds.
+    /// The struct literal's fields that [`Self::phantoms`] adds, an
+    /// error's cause among them.
     fn phantom_lits(&mut self, class: DeclId) -> R<Vec<(String, Option<Expr>)>> {
+        let cause = self.cause_field(class);
         Ok((self.phantoms(class)?.into_iter())
-            .map(|(f, _)| (f, Some(Expr::path("std::marker::PhantomData"))))
+            .map(|(f, _)| {
+                let value = match Some(&f) == cause.as_ref() {
+                    true => Expr::path("temper_core::Cause::new").call(Vec::new()),
+                    false => Expr::path("std::marker::PhantomData"),
+                };
+                (f, Some(value))
+            })
             .collect())
     }
 
@@ -920,12 +1088,18 @@ impl<'a> Translator<'a> {
             let (params, names, result) = self.member_sig(m)?;
             let args: Vec<Expr> = names.iter().map(Expr::path).collect();
             let rust = self.member_name(d);
-            let call = if self.provider(class, d).is_some() {
+            // Each converted where what it calls takes it in another form.
+            let call = if let Some(own) = self.provider(class, d) {
+                let args = self.bridged_args(d, own, args)?;
                 Expr::path("self").method(&rust, args)
             } else {
                 match self.winner(class, d) {
                     Some(w) if w == iface => continue,
                     Some(w) => {
+                        let args = match self.default_of(w, d) {
+                            Some(own) => self.bridged_args(d, own, args)?,
+                            None => args,
+                        };
                         let mut all = vec![Expr::path("self")];
                         all.extend(args);
                         Expr::path(format!("{}::{rust}", self.trait_path(w)?)).call(all)
@@ -981,11 +1155,12 @@ impl<'a> Translator<'a> {
                 params.push(format!("{arg}: {}", self.ty(t)?));
                 args.push(Expr::path(&arg));
             }
-            let result = self.result(sig.result, sig.bubbles)?;
+            let result = self.result(sig.pass, sig.fail)?;
             let rust = self.member_name(own);
             if rust.is_empty() {
                 return not_yet(format!("{name}'s {}", p.name(d)));
             }
+            let args = self.bridged_args(d, own, args)?;
             items.push(Member::Fn {
                 vis: "",
                 name: rust.clone(),
@@ -1004,6 +1179,9 @@ impl<'a> Translator<'a> {
         let Node::Interface { decl: iface, .. } = p.nodes.get(node) else {
             return not_yet("an interface that isn't one");
         };
+        if self.is_error(iface) {
+            return self.error_enum(iface);
+        }
         let bare = self.name(iface);
         let vis = self.vis(iface);
         let (gdecl, guse) = self.type_params(iface)?;
@@ -1215,7 +1393,7 @@ impl<'a> Translator<'a> {
             return not_yet("a constructor without a signature");
         };
         let name = self.name(class);
-        self.begin(item, sig.bubbles);
+        self.begin(item, sig.fail);
         let mut stmts = Vec::new();
         let mut ps = Vec::new();
         self.params_into(item, params, Params::Free, &mut ps, &mut stmts)?;
@@ -1306,7 +1484,7 @@ impl<'a> Translator<'a> {
             if fields_only(p, body_stmts) {
                 let tail = self
                     .constructor_in_branches(class, &name, item, &fields, body_stmts, &mut stmts)?;
-                return self.constructor_member(class, decl, sig.result, ps, stmts, tail);
+                return self.constructor_member(class, decl, sig.pass, ps, stmts, tail);
             }
             return not_yet(format!(
                 "a constructor of {name} that doesn't set each field first"
@@ -1404,11 +1582,11 @@ impl<'a> Translator<'a> {
             done?;
             Expr::path(local)
         };
-        self.constructor_member(class, decl, sig.result, ps, stmts, tail)
+        self.constructor_member(class, decl, sig.pass, ps, stmts, tail)
     }
 
     /// A constructor's `new`, from its statements and the instance it
-    /// makes, `Ok(…)` where it bubbles.
+    /// makes, `Ok(…)` where it may fail.
     fn constructor_member(
         &mut self,
         class: DeclId,
@@ -1418,21 +1596,17 @@ impl<'a> Translator<'a> {
         stmts: Vec<Stmt>,
         tail: Expr,
     ) -> R<Member> {
-        let tail = if self.bubbles {
+        let tail = if self.fails.is_some() {
             Expr::path("Ok").call(vec![tail])
         } else {
             tail
         };
-        let result = self.result(result, false)?;
-        let result = if self.bubbles {
-            result.map(|r| format!("temper_core::Result<{r}>"))
-        } else {
-            result
-        };
+        let fails = self.fails;
+        let result = self.result(result, fails)?;
         let exported = self.facts(class).contains(Facts::EXPORTED);
         let vis = match self.member_vis(decl) {
             // Kotlin's API has `new()` without `Default`.
-            "pub" if exported && ps.is_empty() && !self.bubbles => {
+            "pub" if exported && ps.is_empty() && self.fails.is_none() => {
                 "#[allow(clippy::new_without_default)]\npub"
             }
             vis if exported || self.constructed.contains(&class) => vis,
@@ -1571,9 +1745,9 @@ impl<'a> Translator<'a> {
                 args.push(selfish.field(pname));
             }
         }
-        let result = self.result(TypeId::VOID, self.bubbles_decl(ctor))?;
-        let result = match result {
-            Some(_) => format!("temper_core::Result<{name}{guse}>"),
+        let made = Some(format!("{name}{guse}"));
+        let result = match self.p.signature(ctor).and_then(|s| s.fail) {
+            Some(fail) => self.result_of(made, fail)?,
             None => format!("{name}{guse}"),
         };
         let required = !fields.is_empty();
@@ -1886,6 +2060,7 @@ impl<'a> Translator<'a> {
         call: NodeId,
         method: DeclId,
         fish: &str,
+        type_args: temper_tmpl::TypeArgs,
         receiver: NodeId,
         args: &[NodeId],
     ) -> R<Expr> {
@@ -1907,7 +2082,7 @@ impl<'a> Translator<'a> {
                 }
             }
             let recv = self.expr(receiver, Want::Borrowed)?;
-            let args = self.args(call, method, args)?;
+            let args = self.args(call, method, Some(type_args), args)?;
             return Ok(recv.method(rust, args));
         }
         let iface = p.decls.get(method).owner;
@@ -2008,6 +2183,11 @@ impl<'a> Translator<'a> {
             }
             // `Some(…)` and `None` are `Option`s already.
             "core.type GeneratorResult" => return self.expr(value, Want::Owned),
+            // A `SafeGenerator` as one that may fail.
+            "core.type Generator" => {
+                let v = self.expr(value, Want::Owned)?;
+                return Ok(Expr::path("temper_core::Generator::from").call(vec![v]));
+            }
             "core.type Mapped" => {
                 let v = self.expr(value, Want::Owned)?;
                 return Ok(Expr::path("temper_core::Mapped::new").call(vec![v]));
@@ -2045,6 +2225,11 @@ impl<'a> Translator<'a> {
             let ty = self.ty(to)?;
             let v = self.expr(value, Want::Owned)?;
             return Ok(Expr::path(format!("Into::<{ty}>::into")).call(vec![v]));
+        }
+        // Core's `Error`, any library's error: `Arc<dyn Failure>`.
+        if self.is_error_root(to) {
+            let v = self.expr(value, Want::Owned)?;
+            return Ok(Expr::path("temper_core::failure::failure").call(vec![v]));
         }
         let Some(iface) = nominal_decl(p, to).filter(|&d| self.kind(d) == DeclKind::Interface)
         else {
@@ -2151,9 +2336,10 @@ fn mentions(p: &Program, ty: TypeId, part: TypeId) -> bool {
             temper_tmpl::TypeData::Nullable(inner) => mentions(p, inner, part),
             // A function type's parameters and result: Rust's `dyn Fn`
             // uses its type parameters.
-            temper_tmpl::TypeData::Function { .. } => p.types.signature(ty).is_some_and(|s| {
-                (s.params.iter().chain([&s.result])).any(|&t| mentions(p, t, part))
-            }),
+            temper_tmpl::TypeData::Function { .. } => p
+                .types
+                .signature(ty)
+                .is_some_and(|s| (s.params.iter().chain([&s.pass])).any(|&t| mentions(p, t, part))),
             _ => false,
         }
 }

@@ -1,4 +1,5 @@
 import {
+  InvalidCodePoint,
   listBuilderAdd,
   listBuilderAddAll,
   listBuilderSplice,
@@ -71,7 +72,8 @@ const codes = [];
 let text;
 try {
   text = stringFromCodePoints(/** @type {number[]} */ (listBuilderToList(codes)));
-} catch {
+} catch (e$) {
+  if (!(e$ instanceof InvalidCodePoint)) throw e$;
   text = "";
 }
 const four = stringNext(text, stringNext(text, stringNext(text, stringNext(text, 0))));

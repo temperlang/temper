@@ -67,6 +67,10 @@ pub struct Info {
     /// operator and after a prefix word (`return (x)`), none next to prefix
     /// and postfix punctuation, or inside brackets; the rest as written.
     pub spacing: Spacing,
+    /// Ours: a reserved word, never a name (RFC 164's `try` and `catch`):
+    /// where an operand goes, it's an operator missing one. After a dot
+    /// it's a member's name, as any word is.
+    pub reserved: bool,
 }
 
 const MANY: u32 = u32::MAX;
@@ -100,6 +104,7 @@ const fn op(precedence: i32, text: &'static str, op_type: OpType) -> Info {
             OpType::Prefix => Spaced,
             _ => AsWritten,
         },
+        reserved: false,
     }
 }
 
@@ -134,6 +139,12 @@ impl Info {
         Info {
             follower: Some(follower),
             max_arity: MANY,
+            ..self
+        }
+    }
+    const fn reserved(self) -> Info {
+        Info {
+            reserved: true,
             ..self
         }
     }
@@ -197,6 +208,9 @@ operators! {
     OrElse = op(4, "orelse", Infix).right(),
     // Between a call ending in a block and a word continuing it: `} else {`.
     CallJoin = op(5, "callJoin:", Infix).right(),
+    // `f() catch (e) { … }`: a little above `orelse`, and left-associative,
+    // so a handler's block ends it and `catch` chains like `else`.
+    Catch = op(5, "catch", Infix).reserved(),
     ExtendsComma = op(6, "extends", Infix).follower(","),
     ImplementsComma = op(6, "implements", Infix).follower(","),
     ForbidsComma = op(6, "forbids", Infix).follower(","),
@@ -252,6 +266,9 @@ operators! {
     PreStar = op(22, "*", Prefix).min(0),
     Ellipsis = op(22, "...", Prefix).min(0),
     Await = op(22, "await", Prefix),
+    // `try a.b(c)` marks errors propagating from its operand, a postfix
+    // chain, as `await` takes one: `try a() + b()` marks only `a()`.
+    Try = op(22, "try", Prefix).reserved(),
     PostIncr = op(23, "++", Postfix),
     PostDecr = op(23, "--", Postfix),
     PostBang = op(23, "!", Postfix),
@@ -631,7 +648,7 @@ mod tests {
             O::DollarCurly => "let s = \"${«a»}\";\n",
             // A prefix word before punctuation, which lexes alone without
             // space too.
-            O::Return | O::Throw | O::Await | O::New | O::Yield => "f { OP»(a) };\n",
+            O::Return | O::Throw | O::Await | O::New | O::Yield | O::Try => "f { OP»(a) };\n",
             _ => match op.op_type() {
                 Prefix => "let y = OP»a;\n",
                 Postfix => "a«OP;\n",

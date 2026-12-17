@@ -15,7 +15,8 @@
 //! are plain statics.
 //!
 //! C# has no labeled loops: a `break` or `continue` of a loop that isn't
-//! the innermost is a `goto` to a label after the loop or at the end of
+//! the innermost, or a `break` from inside a `switch`, which would leave
+//! the switch, is a `goto` to a label after the loop or at the end of
 //! its body. Arithmetic on constants alone is `unchecked`, since C#
 //! rejects a constant that overflows. A self-assignment (`zero = zero`),
 //! which C# warns of, is left out: it does nothing.
@@ -47,20 +48,24 @@
 //! one it inherits hides it (`new`), which Kotlin's leaves to a warning.
 //! A call of an interface's member casts its receiver to that interface
 //! where it's of another type (`((IShape)r).Describe()`); `as` and a
-//! narrowing are casts, which throw, as a bubble does.
+//! narrowing are casts, which throw, as a panic does.
 //!
 //! A nullable type is C#'s `T?`: `Nullable<T>` for `int`, `long`,
 //! `double`, and `bool`, whose value is `x.Value`, and a nullable
 //! reference otherwise, which C# narrows by itself after a null check of
-//! a local, as Temper does (`x!` elsewhere). A bubble is an exception, so
+//! a local, as Temper does (`x!` elsewhere). An error is an exception, so
 //! `orelse` is a `try` and `catch`: where it's a statement, or gives a
 //! `let`, an assignment, or a `return`, it's written so, each part given
 //! to the same place ([`Translator::sink`]); inside an expression, it
 //! runs first, into a fresh local, where nothing before it in its
 //! statement has an effect, as does a block's value (`??`'s), whose
-//! statements go first. `panic()` ends the process
-//! (`Environment.FailFast`), so no `catch` stops it; Kotlin's throws, as
-//! a bubble does, which an `orelse` catches.
+//! statements go first. `panic()` throws the runtime's `Panic`, which
+//! no `orelse` catches, though a test framework does, test by test;
+//! Kotlin's throws what an `orelse` catches.
+//!
+//! Declared errors (RFC 164) are exceptions under each library's roots,
+//! as `WherewithException`, an `orelse` or `catch` catching exactly what its
+//! body may fail with ([`declared_errors`] says how).
 //!
 //! A static field is a static property (`Rect.Unit`), Kotlin's a field:
 //! its value is in a `readonly` field of the module's class, which the
@@ -68,6 +73,7 @@
 //! the property reads, which runs the module's init first, as Kotlin's
 //! field initializers, run whenever .NET first uses the class, don't.
 
+mod declared_errors;
 mod functions;
 mod host;
 
@@ -82,6 +88,7 @@ use temper_tmpl::analysis::{
     self, TestParts, ancestors, as_super, checks_type_param, home, is_plain_to_string, members,
     module_refs, module_state, module_writes, nominal_decl, reads_only_itself,
 };
+use temper_tmpl::declared_errors::core_error_name;
 use temper_tmpl::host::uses_host;
 use temper_tmpl::naming::NameMap;
 use temper_tmpl::qname::{by_connection, is_external, library_of};
@@ -114,8 +121,6 @@ const NAMESPACES: &[(&str, &str)] = &[
     ("ILoggingConsole", "TemperLang.Core"),
     ("IReadOnlyDictionary", "System.Collections.Generic"),
     ("IReadOnlyList", "System.Collections.Generic"),
-    ("Environment", "System"),
-    ("InvalidOperationException", "System"),
     ("KeyValuePair", "System.Collections.Generic"),
     ("List", "System.Collections.Generic"),
     ("Listed", "TemperLang.Core"),
@@ -170,16 +175,22 @@ pub struct Translator<'a> {
     taken: HashSet<String>,
     /// Module `let`s and `var`s kept as static fields.
     statics: HashSet<DeclId>,
+    /// Locals that function literals capture and that are assigned, as a
+    /// state machine's are, whose reads C# can't narrow from null there.
+    captured_vars: HashSet<DeclId>,
     /// The module's lock, if a function takes it.
     lock: Option<String>,
     /// Whether translating a function, not the static constructor, and its
     /// result type, if not `void`.
     in_function: bool,
-    /// Whether it's translating a generator's body, an iterator.
-    pub(crate) in_generator: bool,
     result: Option<String>,
-    /// The enclosing loops, innermost last.
+    /// The enclosing loops, innermost last, and `DeclId::NONE` for each
+    /// enclosing `switch`, which a `break` in it leaves.
     loops: Vec<DeclId>,
+    /// The local of the `catch` whose block is being translated, the
+    /// innermost handler's, which `throw;` rethrows as it is; none in an
+    /// `orelse`'s or outside any.
+    catch_local: Option<DeclId>,
     /// The module's class, `NAMEGlobal`, which the module's classes and
     /// interfaces reach its functions and statics through.
     global: String,
@@ -226,6 +237,10 @@ pub struct Translator<'a> {
     hoist: HashSet<NodeId>,
     /// The helpers the module's class needs ([`crate::connected::HELPERS`]).
     helpers: BTreeSet<&'static str>,
+    /// For `temper run` and `temper test`, a prefix for the sources'
+    /// paths in `#line` directives, before each statement
+    /// ([`Stmt::Line`]).
+    pub lines: Option<String>,
     /// Whether types are written in full, as an alias's delegate is
     /// ([`Self::qualified`]).
     qualify: bool,
@@ -348,11 +363,12 @@ impl<'a> Translator<'a> {
             classes: HashMap::new(),
             taken: HashSet::from([root.to_string()]),
             statics: HashSet::new(),
+            captured_vars: temper_tmpl::analysis::assigned_captures(p),
             lock: None,
             in_function: false,
-            in_generator: false,
             result: None,
             loops: Vec::new(),
+            catch_local: None,
             labels: HashMap::new(),
             global: class.to_string(),
             in_type: None,
@@ -369,6 +385,7 @@ impl<'a> Translator<'a> {
             pre: Vec::new(),
             hoist: HashSet::new(),
             helpers: BTreeSet::new(),
+            lines: None,
             qualify: false,
             grouped: HashSet::new(),
             unnamed: HashSet::new(),
@@ -392,6 +409,11 @@ impl<'a> Translator<'a> {
             .iter()
             .find(|(n, _)| *n == name)
             .map_or("System", |(_, ns)| ns);
+        self.class_in(name, namespace)
+    }
+
+    /// [`Translator::class`], of a class in `namespace`.
+    fn class_in(&mut self, name: &str, namespace: &str) -> Expr {
         if self.qualify {
             return Expr::name(format!("{namespace}.{name}"));
         }
@@ -576,12 +598,20 @@ impl<'a> Translator<'a> {
     }
 
     /// A class's or interface's simple name: an interface's with `I`
-    /// before it, as Kotlin's (`IShape`), but a `@fun` interface's
+    /// before it, as Kotlin's (`IShape`), but a declared error's, which
+    /// is a class ([`declared_errors`]), and a `@fun` interface's
     /// `delegate`'s.
     fn simple_type_name(&self, decl: DeclId) -> String {
         let name = self.name(decl);
-        let decl = self.p.decls.get(decl);
-        if decl.kind == DeclKind::Interface && !decl.facts.contains(Facts::FUN) {
+        let p = self.p;
+        // Another library's error types are classes too.
+        let failure = temper_tmpl::declared_errors::is_error_decl(
+            p,
+            temper_tmpl::declared_errors::root(p),
+            decl,
+        );
+        let d = p.decls.get(decl);
+        if d.kind == DeclKind::Interface && !failure && !d.facts.contains(Facts::FUN) {
             format!("I{name}")
         } else {
             name
@@ -670,6 +700,7 @@ impl<'a> Translator<'a> {
                 continue;
             };
             methods.push(tree::Method {
+                doc: Vec::new(),
                 public: false,
                 result: h.result.to_string(),
                 name: name.to_string(),
@@ -678,7 +709,6 @@ impl<'a> Translator<'a> {
                     .collect(),
                 constraints: Vec::new(),
                 body: vec![Stmt::Raw(h.body.to_string())],
-                doc: Vec::new(),
             });
         }
         methods
@@ -698,6 +728,13 @@ impl<'a> Translator<'a> {
             // `temper_tmpl::nevers` made each `Never<T>` the `T` it stands
             // for, as this profile has no bottom type.
             TypeData::Never(t) => return self.ty(t),
+            // Only a signature's result, never a value's (tmpl's T5).
+            TypeData::Result { .. } => return not_yet("a result type as a value's"),
+            // A join of errors, as core's `Error`.
+            TypeData::Join(_) => match temper_tmpl::declared_errors::root_type(self.p) {
+                Some(root) => return self.ty(root),
+                None => return not_yet("a join of errors without core's Error"),
+            },
             TypeData::Scalar(s) => match s {
                 Scalar::Void => "void",
                 Scalar::Boolean => "bool",
@@ -720,19 +757,30 @@ impl<'a> Translator<'a> {
             TypeData::Nominal { decl, args } => {
                 let qname = self.qname(decl);
                 let mut texts = Vec::new();
-                for &a in self.p.types.list(args) {
+                let args = self.p.types.list(args);
+                for a in temper_tmpl::declared_errors::unchecked_args(self.p, decl, args) {
                     texts.push(self.ty(a)?);
                 }
-                let name = match connected::lookup_type(&qname) {
-                    Some(c) if c.namespace.is_empty() => c.name.to_string(),
-                    Some(c) => match self.class(c.name) {
+                let connected = connected::lookup_type(&qname);
+                let name = match (connected, core_error_name(self.p, decl)) {
+                    (Some(c), _) if c.namespace.is_empty() => c.name.to_string(),
+                    (Some(c), _) => match self.class(c.name) {
                         Expr::Name(n) => n,
                         _ => c.name.to_string(),
                     },
-                    None if !is_external(self.p, decl) || library_of(self.p, decl) != "core" => {
+                    // Core's own errors, the runtime's classes, named as
+                    // the program's are (`CoreException`).
+                    (None, Some(name)) => {
+                        let name = crate::names::error_class(name);
+                        match self.class_in(&name, "TemperLang.Core") {
+                            Expr::Name(n) => n,
+                            _ => name,
+                        }
+                    }
+                    _ if !is_external(self.p, decl) || library_of(self.p, decl) != "core" => {
                         self.type_name(decl)
                     }
-                    None => return not_yet(format!("a type for {qname}")),
+                    _ => return not_yet(format!("a type for {qname}")),
                 };
                 if texts.is_empty() {
                     name
@@ -770,7 +818,7 @@ impl<'a> Translator<'a> {
     /// `IHolder<T>` for `interface Holder<T>`.
     fn own_type(&mut self, decl: DeclId) -> R<String> {
         let name = self.simple_type_name(decl);
-        let params = self.p.decls.type_params(decl).to_vec();
+        let params = temper_tmpl::declared_errors::unchecked_type_params(self.p, decl);
         if params.is_empty() {
             return Ok(name);
         }
@@ -790,7 +838,7 @@ impl<'a> Translator<'a> {
             return not_yet("a generic interface's member on another type");
         };
         let mut texts = Vec::new();
-        for a in args {
+        for a in temper_tmpl::declared_errors::unchecked_args(self.p, owner, &args) {
             texts.push(self.ty(a)?);
         }
         Ok(format!("{name}<{}>", texts.join(", ")))
@@ -810,10 +858,11 @@ impl<'a> Translator<'a> {
     /// constraints, `where T : Named` (but `MapKey`, which C#'s maps need
     /// nothing for), with `class` first for one bounded by an interface
     /// only C# classes implement, `where T : class, IShown`, so that its
-    /// `T?` is a nullable reference ([`Self::class_bounded`]).
+    /// `T?` is a nullable reference ([`Self::class_bounded`]). Not error
+    /// parameters: exceptions are unchecked.
     fn type_params(&mut self, decl: DeclId) -> R<(String, Vec<String>)> {
         let p = self.p;
-        let params = p.decls.type_params(decl).to_vec();
+        let params = temper_tmpl::declared_errors::unchecked_type_params(p, decl);
         if params.is_empty() {
             return Ok((String::new(), Vec::new()));
         }
@@ -1114,6 +1163,7 @@ impl<'a> Translator<'a> {
                         && is_literal(p, value)
                         && !self.is_read(target) => {}
                 Node::InitLet { target, value } if !self.statics.contains(&target) => {
+                    self.mark(s, &mut body);
                     let ty = self.ty(p.decls.get(target).ty)?;
                     let name = self.name(target);
                     if self.needs_statements(value) {
@@ -1188,11 +1238,13 @@ impl<'a> Translator<'a> {
         // A module function's constraints, `where T : I`.
         let (generics, constraints) = self.type_params(decl)?;
         let name = format!("{}{generics}", self.name(decl));
+        let mut doc = self.fun_docs(decl, kids, &params);
+        doc.extend(self.throws_doc(decl)?);
         Ok(tree::Method {
+            doc,
             public: self.exported(decl),
             result,
             name,
-            doc: self.fun_docs(decl, kids, &params),
             params,
             constraints,
             body: body.unwrap_or_default(),
@@ -1244,7 +1296,7 @@ impl<'a> Translator<'a> {
         }
         let result = match p.signature(decl) {
             Some(_) if p.decls.get(decl).kind == DeclKind::Constructor => TypeId::VOID,
-            Some(sig) => sig.result,
+            Some(sig) => sig.pass,
             None => TypeId::VOID,
         };
         let result_ty = self.ty(result)?;
@@ -1316,16 +1368,33 @@ impl<'a> Translator<'a> {
         else {
             return not_yet("a type that isn't a class or interface");
         };
-        let interface = p.decls.get(decl).kind == DeclKind::Interface;
+        // A declared error type is a class, a sealed error interface
+        // an abstract one ([`declared_errors`]).
+        let failure = temper_tmpl::declared_errors::is_own_error_type(p, decl);
+        let declared_interface = p.decls.get(decl).kind == DeclKind::Interface;
+        let interface = declared_interface && !failure;
+        let modifiers = match (failure, declared_interface) {
+            (false, _) => "",
+            (true, true) => "abstract ",
+            (true, false) => "sealed ",
+        };
         let name = self.simple_type_name(decl);
         let usings = std::mem::take(&mut self.usings);
         let classes = std::mem::take(&mut self.classes);
         let class = std::mem::replace(&mut self.class, name.clone());
         self.in_type = Some(decl);
-        let translated = self.type_members(decl, p.nodes.list(members), interface);
-        let bases = (p.decls.supers(decl).iter())
-            .map(|&s| self.ty(s))
-            .collect::<R<Vec<_>>>();
+        let mut translated = self.type_members(decl, p.nodes.list(members), interface);
+        if let (true, Ok(members)) = (failure, &mut translated) {
+            if let Err(e) = self.error_members(item, decl, declared_interface, members) {
+                translated = Err(e);
+            }
+        }
+        let bases = match failure {
+            true => self.error_bases(decl),
+            false => (p.decls.supers(decl).iter())
+                .map(|&s| self.ty(s))
+                .collect::<R<Vec<_>>>(),
+        };
         let generics = self.type_params(decl);
         self.in_type = None;
         let type_usings = std::mem::replace(&mut self.usings, usings);
@@ -1340,6 +1409,7 @@ impl<'a> Translator<'a> {
                 Access::Internal
             },
             interface,
+            modifiers,
             name,
             generics: generics.as_ref().map(|g| g.0.clone()).unwrap_or_default(),
             constraints: generics?.1,
@@ -1471,8 +1541,10 @@ impl<'a> Translator<'a> {
                     let (_, params, body) = self.callable(m, ctor, params, Some(body))?;
                     Self::push_doc(&mut out, self.fun_docs(ctor, kids, &params));
                     out.push(Member::Constructor {
+                        access: Access::Public,
                         name: self.simple_type_name(decl),
                         params,
+                        init: None,
                         body: body.unwrap_or_default(),
                     });
                     out.extend(properties.take().unwrap_or_default());
@@ -1502,6 +1574,7 @@ impl<'a> Translator<'a> {
                     args.extend(params.iter().map(|(_, n)| Expr::name(n.clone())));
                     let call = Expr::name(helper.clone()).call(args);
                     out.push(Member::Method {
+                        doc: Vec::new(),
                         access: self.member_access(md, interface),
                         modifiers: if self.hides(decl, md) { "new " } else { "" },
                         result: result.clone(),
@@ -1513,6 +1586,7 @@ impl<'a> Translator<'a> {
                     let mut helper_params = vec![(self.own_type(decl)?, "@this".to_string())];
                     helper_params.extend(params);
                     out.push(Member::Method {
+                        doc: Vec::new(),
                         access: Some(Access::Protected),
                         modifiers: "static ",
                         result,
@@ -1539,6 +1613,7 @@ impl<'a> Translator<'a> {
                     };
                     let (name, constraints) = self.generic_name(md, name)?;
                     out.push(Member::Method {
+                        doc: self.throws_doc(md)?,
                         access: self.member_access(md, interface),
                         modifiers,
                         result,
@@ -1554,6 +1629,7 @@ impl<'a> Translator<'a> {
                     Self::push_doc(&mut out, self.fun_docs(md, kids, &params));
                     let (name, constraints) = self.generic_name(md, self.member_name(md))?;
                     out.push(Member::Method {
+                        doc: self.throws_doc(md)?,
                         access: self.member_access(md, interface),
                         modifiers: if self.hides(decl, md) { "new " } else { "" },
                         result,
@@ -1580,6 +1656,7 @@ impl<'a> Translator<'a> {
                         access => access,
                     };
                     out.push(Member::Method {
+                        doc: self.throws_doc(f)?,
                         access,
                         modifiers: "static ",
                         result,
@@ -1657,6 +1734,7 @@ impl<'a> Translator<'a> {
                         .call(vec![Expr::name("this"), Expr::name("value")]);
                     let this = (self.own_type(owner)?, "@this".to_string());
                     helpers.push(tree::Member::Method {
+                        doc: Vec::new(),
                         access: Some(Access::Protected),
                         modifiers: "static ",
                         result: "void".into(),
@@ -1678,6 +1756,7 @@ impl<'a> Translator<'a> {
                     let call = Expr::name(name.clone()).call(vec![Expr::name("this")]);
                     let this = (self.own_type(owner)?, "@this".to_string());
                     helpers.push(tree::Member::Method {
+                        doc: Vec::new(),
                         access: Some(Access::Protected),
                         modifiers: "static ",
                         result: result.clone(),
@@ -1698,6 +1777,7 @@ impl<'a> Translator<'a> {
                 None | Some(Access::Public) => 3,
                 Some(Access::Protected) => 2,
                 Some(Access::Internal) => 1,
+                Some(Access::PrivateProtected) => 1,
                 Some(Access::Private) => 0,
             }
         }
@@ -1869,6 +1949,7 @@ impl<'a> Translator<'a> {
         let args = params.iter().map(|(_, n)| Expr::name(n.clone())).collect();
         let call = self.helper_call(class, chosen, args)?;
         Ok(tree::Member::Method {
+            doc: Vec::new(),
             access: Some(Access::Public),
             modifiers: "",
             result: result.clone(),
@@ -1894,7 +1975,7 @@ impl<'a> Translator<'a> {
             let owner = p.decls.get(g).owner;
             let args = self.args_from(class, owner);
             let saved = std::mem::replace(&mut self.type_args, args);
-            let written = self.ty(p.signature(g).map_or(TypeId::VOID, |s| s.result));
+            let written = self.ty(p.signature(g).map_or(TypeId::VOID, |s| s.pass));
             self.type_args = saved;
             ty = written?;
             name = self.member_name(g);
@@ -1948,8 +2029,10 @@ impl<'a> Translator<'a> {
     /// interfaces ([`Self::take_types`]), and its tests: each a method
     /// named for it in Pascal case (`Twice10` for "twice 10"), which makes
     /// std's `Test`, runs the body, and then, even if the body threw,
-    /// fails if the `Test` has failures (`SoftFailToHard`), as Kotlin's
-    /// do. They see the library's `internal` members (`InternalsVisibleTo`
+    /// ends the test (`Async.EndTest`): waits for the async work it
+    /// started, throwing what failed there, and fails if the `Test` has
+    /// errors (`SoftFailToHard`), as Kotlin's do, the body's own
+    /// error winning. They see the library's `internal` members (`InternalsVisibleTo`
     /// in its project). A test's update of the library's module `var`
     /// doesn't take its lock, which is private to its class. `None`
     /// without test parts or tests.
@@ -1996,7 +2079,14 @@ impl<'a> Translator<'a> {
             let var = self.name(param);
             self.begin(test);
             let stmts = self.stmts(body)?;
-            let soft_fail = Expr::name(var.clone()).method("SoftFailToHard", Vec::new());
+            // The body's error, kept for `Async.EndTest`, which then
+            // finishes its async work and `SoftFailToHard`.
+            let failure = self.temporary("failure");
+            let e = self.temporary("e");
+            let soft_fail = Expr::name(var.clone()).member("SoftFailToHard");
+            let end = self
+                .class("Async")
+                .method("EndTest", vec![Expr::name(failure.clone()), soft_fail]);
             methods.push((
                 test_method_name(p.strings.get(name), &mut used),
                 vec![
@@ -2005,9 +2095,15 @@ impl<'a> Translator<'a> {
                         name: var,
                         value: Some(Expr::name(format!("new {ty}")).call(Vec::new())),
                     },
+                    Stmt::Local {
+                        ty: "global::System.Exception?".into(),
+                        name: failure.clone(),
+                        value: Some(Expr::name("null")),
+                    },
                     Stmt::Try {
                         body: stmts,
-                        finally: vec![Stmt::Expr(soft_fail)],
+                        keep: Some((failure, e)),
+                        finally: vec![Stmt::Expr(end)],
                     },
                 ],
             ));
@@ -2074,9 +2170,18 @@ impl<'a> Translator<'a> {
                     }
                     loops.pop();
                 }
+                // A `break` in a `switch` leaves the switch, so one inside
+                // leaves a loop around it by a label; a `continue` doesn't.
+                Node::Switch { .. } => {
+                    loops.push(DeclId::NONE);
+                    for &kid in p.nodes.kids(id) {
+                        visit(p, kid, loops, jumps);
+                    }
+                    loops.pop();
+                }
                 Node::Break { label } | Node::Continue { label } => {
                     let brk = matches!(p.nodes.get(id), Node::Break { .. });
-                    if loops.last() != Some(&label) && !jumps.contains(&(label, brk)) {
+                    if innermost(loops, brk) != Some(label) && !jumps.contains(&(label, brk)) {
                         jumps.push((label, brk));
                     }
                 }
@@ -2147,7 +2252,40 @@ impl<'a> Translator<'a> {
         body
     }
 
-    /// A statement, after the statements its expressions need first.
+    /// A `switch`'s cases: each one's labels, none for the default, and
+    /// its body.
+    fn cases(&mut self, cases: temper_tmpl::Kids) -> R<Vec<(Vec<Expr>, Vec<Stmt>)>> {
+        let p = self.p;
+        self.loops.push(DeclId::NONE);
+        let made = (p.nodes.list(cases).iter())
+            .filter_map(|&case| match p.nodes.get(case) {
+                Node::Case { labels, body } => Some((labels, body)),
+                _ => None,
+            })
+            .map(|(labels, body)| {
+                let labels = (p.nodes.list(labels).iter())
+                    .map(|&l| self.expr(l))
+                    .collect::<R<Vec<_>>>()?;
+                Ok((labels, self.stmts(body)?))
+            })
+            .collect();
+        self.loops.pop();
+        made
+    }
+
+    /// Where a node's code comes from, as a `#line` directive before it
+    /// says, with [`lines`](Self::lines) on.
+    fn mark(&self, id: NodeId, out: &mut Vec<Stmt>) {
+        let Some(prefix) = &self.lines else {
+            return;
+        };
+        let at = temper_tmpl::line_directives::line_at(self.p, prefix, self.p.nodes.span(id));
+        out.extend(at.map(Stmt::Line));
+    }
+
+    /// A statement, after the statements its expressions need first, and
+    /// where it comes from ([`mark`](Self::mark)), unless it comes to
+    /// nothing.
     fn stmt(&mut self, id: NodeId, out: &mut Vec<Stmt>) -> R<()> {
         let saved = std::mem::take(&mut self.pre);
         let hoist = self.hoists(id);
@@ -2157,6 +2295,9 @@ impl<'a> Translator<'a> {
         let pre = std::mem::replace(&mut self.pre, saved);
         self.hoist = saved_hoist;
         done?;
+        if !(pre.is_empty() && mine.is_empty()) {
+            self.mark(id, out);
+        }
         out.extend(pre);
         out.extend(mine);
         Ok(())
@@ -2189,22 +2330,11 @@ impl<'a> Translator<'a> {
         match p.nodes.get(id) {
             // One hoisted runs before the statement, after those hoisted
             // before it, so it's no effect for the next.
-            Node::BlockValue { .. } | Node::OrElse { .. } => {
+            Node::BlockValue { .. } | Node::OrElse { .. } | Node::Catch { .. } => {
                 if *effect {
                     return;
                 }
                 found.insert(id);
-                return;
-            }
-            // An `await` is a `yield return` before its statement, after
-            // its promise, which may hoist parts of its own; what comes
-            // after it waits for it.
-            Node::Await { promise, .. } => {
-                if !*effect {
-                    found.insert(id);
-                }
-                self.hoist_walk(promise, effect, found);
-                *effect = true;
                 return;
             }
             Node::And { left, .. } | Node::Or { left, .. } => {
@@ -2234,11 +2364,11 @@ impl<'a> Translator<'a> {
                 !reads_var(d) || !self.whole.block_writes.contains(&d)
             }
             Node::GetField { field: d, .. } | Node::GetStatic { target: d } => !reads_var(d),
-            Node::Op { may_bubble, .. } => !may_bubble,
+            Node::Op { op, .. } => op.pure(),
             // Core's that only read.
             Node::CallMethod {
                 method,
-                may_bubble: false,
+                may_fail: false,
                 ..
             } if is_external(p, method) && library_of(p, method) == "core" => {
                 let q = self.qname(method);
@@ -2278,19 +2408,55 @@ impl<'a> Translator<'a> {
     fn sink(&mut self, id: NodeId, place: &Sink, out: &mut Vec<Stmt>) -> R<()> {
         let p = self.p;
         match p.nodes.get(id) {
-            Node::OrElse { body, fallback } => {
+            // Each side after where it comes from, as the `try` spans
+            // lines.
+            Node::OrElse { body, fallback } | Node::Catch { body, fallback, .. } => {
+                // What it catches ([`Self::handled`]).
+                let (class, filtered) = self.handled(body)?;
+                let local = match p.nodes.get(id) {
+                    Node::Catch { local, .. } => Some(local),
+                    _ => None,
+                };
+                // Named where its block reads it, other than to throw it
+                // again as it is, `throw;`.
+                let named =
+                    local.filter(|&l| declared_errors::reads_besides_rethrow(p, fallback, l));
+                let named = named.map(|l| self.name(l));
                 let mut tried = Vec::new();
+                self.mark(body, &mut tried);
                 self.sink(body, place, &mut tried)?;
                 let mut caught = Vec::new();
-                self.sink(fallback, place, &mut caught)?;
-                if yields(&tried) || yields(&caught) {
-                    out.push(self.try_around_yields(tried, caught)?);
-                    return Ok(());
-                }
+                self.mark(fallback, &mut caught);
+                let catch_local = match p.nodes.get(id) {
+                    Node::Catch { local, .. } => Some(local),
+                    _ => None,
+                };
+                let outer = std::mem::replace(&mut self.catch_local, catch_local);
+                let sunk = self.sink(fallback, place, &mut caught);
+                self.catch_local = outer;
+                sunk?;
+                let mut var = named;
+                // Several types: `catch (Exception e) when (e is A || e
+                // is B)`, which leaves the rest unhandled.
+                let filter = match filtered {
+                    None => None,
+                    Some(types) => {
+                        let failure = var.get_or_insert_with(|| self.temporary("failure")).clone();
+                        Some(self.filter(types, &failure))
+                    }
+                };
                 out.push(Stmt::TryCatch {
                     body: tried,
+                    class,
+                    var,
+                    filter,
                     catch: caught,
                 });
+                return Ok(());
+            }
+            // `throw`, wherever its value would go.
+            Node::Throw { value, cause, .. } => {
+                out.push(self.throw(value, cause)?);
                 return Ok(());
             }
             Node::BlockValue { stmts, value } => {
@@ -2299,12 +2465,13 @@ impl<'a> Translator<'a> {
                 }
                 return self.sink(value, place, out);
             }
-            Node::Panic {} => {
-                out.extend(self.panic());
+            Node::Panic { cause } => {
+                let cause = cause.map(|c| self.expr(c)).transpose()?;
+                out.extend(self.panic(cause));
                 return Ok(());
             }
-            Node::Bubble { .. } | Node::Error { .. } if matches!(place, Sink::Drop) => {
-                out.push(self.bubble());
+            Node::Error { .. } if matches!(place, Sink::Drop) => {
+                out.extend(self.panic(None));
                 return Ok(());
             }
             // `void`, as an `orelse`'s fallback, does nothing, as does any
@@ -2357,10 +2524,7 @@ impl<'a> Translator<'a> {
         let mut found = HashSet::new();
         let mut effect = false;
         self.hoist_walk(id, &mut effect, &mut found);
-        // An `await` stays, as its `yield` goes before it.
-        if !matches!(self.p.nodes.get(id), Node::Await { .. }) {
-            found.remove(&id);
-        }
+        found.remove(&id);
         let saved_hoist = std::mem::replace(&mut self.hoist, found);
         let e = self.expr(id);
         let pre = std::mem::replace(&mut self.pre, saved);
@@ -2370,97 +2534,26 @@ impl<'a> Translator<'a> {
         Ok(e)
     }
 
-    /// An `orelse` whose `try` would hold a `yield return`, which C#
-    /// forbids, as Kotlin's: each run of statements between `yield`s is a
-    /// `try` of its own, whose `catch` jumps to the fallback, after
-    /// them; its locals and local functions are declared before them all,
-    /// so each run sees the others'.
-    fn try_around_yields(&mut self, tried: Vec<Stmt>, caught: Vec<Stmt>) -> R<Stmt> {
-        let catch_label = self.temporary("CATCH");
-        let ok_label = self.temporary("OK");
-        let mut split = Split {
-            catch: catch_label.clone(),
-            decls: Vec::new(),
-            out: Vec::new(),
-            run: Vec::new(),
-        };
-        self.split_yields(tried, &mut split)?;
-        split.flush();
-        let Split { mut decls, out, .. } = split;
-        decls.extend(out);
-        decls.push(Stmt::Goto(ok_label.clone()));
-        decls.push(Stmt::Label(catch_label));
-        decls.push(Stmt::Block(caught));
-        decls.push(Stmt::Label(ok_label));
-        Ok(Stmt::Block(decls))
+    /// A `catch`'s filter of several types, `e is A || e is B`, for its
+    /// `var`.
+    fn filter(&mut self, types: Vec<String>, var: &str) -> Expr {
+        let e = || Box::new(Expr::name(var.to_string()));
+        (types.into_iter())
+            .map(|t| Expr::Is(e(), t))
+            .reduce(|a, b| Expr::bin(Bin::Or, a, b))
+            .expect("a type")
     }
 
-    /// [`Translator::try_around_yields`]'s statements, into `split`: an
-    /// `if` or a block that yields is split too, an `if` by `goto`s to
-    /// labels outside the `try`s, as a `try`'s `catch` can't hold a
-    /// `yield return` nor a `goto` jump into a `try`.
-    fn split_yields(&mut self, stmts: Vec<Stmt>, split: &mut Split) -> R<()> {
-        for s in stmts {
-            match s {
-                Stmt::YieldReturn(_) => {
-                    split.flush();
-                    split.out.push(s);
-                }
-                Stmt::Block(b) if yields(&b) => self.split_yields(b, split)?,
-                Stmt::If { cond, then, els } if yields(&then) || yields(&els) => {
-                    let els_label = self.temporary("ELSE");
-                    let end_label = self.temporary("END");
-                    split.run.push(Stmt::If {
-                        cond: Expr::Unary(Unary::Not, Box::new(cond)),
-                        then: vec![Stmt::Goto(els_label.clone())],
-                        els: Vec::new(),
-                    });
-                    self.split_yields(then, split)?;
-                    split.flush();
-                    split.out.push(Stmt::Goto(end_label.clone()));
-                    split.out.push(Stmt::Label(els_label));
-                    self.split_yields(els, split)?;
-                    split.flush();
-                    split.out.push(Stmt::Label(end_label));
-                }
-                s if yields(std::slice::from_ref(&s)) => {
-                    return not_yet("an await nested in a loop in an orelse");
-                }
-                Stmt::Local { ty, name, value } => {
-                    // Declared first, so each run sees it; a name declared
-                    // twice, in blocks of their own, would clash there.
-                    let declared =
-                        |d: &Stmt| matches!(d, Stmt::Local { name: n, .. } if *n == name);
-                    if split.decls.iter().any(declared) {
-                        return not_yet("a local declared twice in an orelse that awaits");
-                    }
-                    if let Some(value) = value {
-                        split.run.push(Stmt::Assign {
-                            target: Expr::name(name.clone()),
-                            value,
-                        });
-                    }
-                    split.decls.push(Stmt::Local {
-                        ty,
-                        name,
-                        value: None,
-                    });
-                }
-                s @ Stmt::LocalFunction { .. } => split.decls.push(s),
-                s => split.run.push(s),
-            }
-        }
-        Ok(())
-    }
-
-    /// `panic()`: the process ends at once, as no `catch` can stop it;
-    /// Kotlin's throws, which an `orelse` catches. The `throw` after it
-    /// tells C# that nothing after it runs.
-    fn panic(&mut self) -> Vec<Stmt> {
-        let env = self.class("Environment");
-        let fail = env.method("FailFast", vec![Expr::Str("panic".into())]);
-        let unreachable = self.construct("InvalidOperationException", Vec::new());
-        vec![Stmt::Expr(fail), Stmt::Throw(unreachable)]
+    /// `panic()`, and code with an error: throws the runtime's `Panic`,
+    /// which no handler catches, as it's no error; Kotlin's threw what
+    /// an `orelse` caught. `orelse panic()`'s has the error it handles as
+    /// its cause, the inner exception.
+    fn panic(&mut self, cause: Option<Expr>) -> Vec<Stmt> {
+        let args = [Expr::Str("panic".into())]
+            .into_iter()
+            .chain(cause)
+            .collect();
+        vec![Stmt::Throw(Some(self.class("Core").method("Panic", args)))]
     }
 
     /// A fresh local's name, for a value hoisted out of an expression.
@@ -2480,7 +2573,11 @@ impl<'a> Translator<'a> {
     /// branch.
     fn needs_statements(&self, id: NodeId) -> bool {
         match self.p.nodes.get(id) {
-            Node::OrElse { .. } | Node::BlockValue { .. } | Node::Panic {} => true,
+            Node::OrElse { .. }
+            | Node::Catch { .. }
+            | Node::BlockValue { .. }
+            | Node::Panic { .. }
+            | Node::Throw { .. } => true,
             Node::IfValue { then, els, .. } => {
                 self.needs_statements(then) || self.needs_statements(els)
             }
@@ -2520,9 +2617,6 @@ impl<'a> Translator<'a> {
             }
             Node::ExprStatement { expr } if self.needs_statements(expr) => {
                 self.sink(expr, &Sink::Drop, out)?;
-            }
-            Node::ExprStatement { expr } if matches!(p.nodes.get(expr), Node::Bubble { .. }) => {
-                out.push(self.bubble());
             }
             // A block inside a block keeps its braces: its locals may
             // share names with another block's (names::RULES).
@@ -2661,6 +2755,11 @@ impl<'a> Translator<'a> {
                 };
                 out.push(Stmt::If { cond, then, els });
             }
+            Node::Switch { scrutinee, cases } => {
+                let scrutinee = self.expr(scrutinee)?;
+                let cases = self.cases(cases)?;
+                out.push(Stmt::Switch { scrutinee, cases });
+            }
             Node::While { label, cond, body } => {
                 let cond = self.expr(cond)?;
                 let body = self.loop_body(label, body)?;
@@ -2681,7 +2780,7 @@ impl<'a> Translator<'a> {
             }
             Node::Break { label } | Node::Continue { label } => {
                 let brk = matches!(p.nodes.get(id), Node::Break { .. });
-                if self.loops.last() == Some(&label) {
+                if innermost(&self.loops, brk) == Some(label) {
                     out.push(if brk { Stmt::Break } else { Stmt::Continue });
                 } else {
                     let labels = self.labels.get(&label);
@@ -2698,7 +2797,7 @@ impl<'a> Translator<'a> {
             }
             Node::Return { value } => match value.map(|v| (v, p.nodes.get(v))) {
                 None | Some((_, Node::VoidLit {})) => out.push(Stmt::Return(None)),
-                Some((_, Node::Error { .. }) | (_, Node::Bubble { .. })) => out.push(self.bubble()),
+                Some((_, Node::Error { .. })) => out.extend(self.panic(None)),
                 Some((v, _)) => {
                     let e = self.expr(v)?;
                     out.push(Stmt::Return(Some(e)));
@@ -2706,7 +2805,7 @@ impl<'a> Translator<'a> {
             },
             Node::ExprStatement { expr } => {
                 if let Node::Error { .. } = p.nodes.get(expr) {
-                    out.push(self.bubble());
+                    out.extend(self.panic(None));
                     return Ok(());
                 }
                 let expr = unconverted(p, expr);
@@ -2735,13 +2834,11 @@ impl<'a> Translator<'a> {
                 }
                 // An object made for its constructor's effects alone, `_ =
                 // new C();`, as C#'s analyzers want (CA1806); a cast for its
-                // check alone, `_ = (C)x;`; or an `await`'s result, which
-                // throws if its promise is broken.
+                // check alone, `_ = (C)x;`.
                 let discard = match p.nodes.get(expr) {
                     Node::New { ctor, .. } => {
                         !by_connection(p, ctor, crate::connected::connects_std)
                     }
-                    Node::Await { .. } => true,
                     _ => false,
                 };
                 if discard || matches!(p.nodes.get(expr), Node::As { .. }) {
@@ -2760,14 +2857,6 @@ impl<'a> Translator<'a> {
                 // without effects, else `_ = e;`.
                 self.sink(expr, &Sink::Drop, out)?;
             }
-            // What a generator yields is the runtime's business.
-            Node::Yield { value } => {
-                let value = match value {
-                    Some(v) => self.expr(v)?,
-                    None => Expr::name("default!"),
-                };
-                out.push(Stmt::YieldReturn(value));
-            }
             other => return not_yet(format!("a {} statement", other.kind().name())),
         }
         Ok(())
@@ -2785,11 +2874,16 @@ impl<'a> Translator<'a> {
             return self.connected(field, &[object]);
         }
         let object = self.expr(object)?;
-        // A pair's, a `KeyValuePair`'s.
+        // A pair's, a `KeyValuePair`'s; other core properties, in Pascal
+        // case.
         if by_connection(self.p, field, crate::connected::connects_std) {
+            let owner = self.qname(self.p.decls.get(field).owner);
             let name = match self.p.name(field) {
-                "key" => "Key",
-                _ => "Value",
+                _ if owner != "core.type Pair" => {
+                    temper_tmpl::naming::pascal_case(self.p.name(field))
+                }
+                "key" => "Key".to_string(),
+                _ => "Value".to_string(),
             };
             return Ok(object.member(name));
         }
@@ -2873,7 +2967,8 @@ impl<'a> Translator<'a> {
             return Ok(String::new());
         }
         let mut texts = Vec::new();
-        for &a in self.p.types.args_of(type_args) {
+        let args = self.p.types.args_of(type_args);
+        for a in temper_tmpl::declared_errors::unchecked_args(self.p, callee, args) {
             texts.push(self.ty(a)?);
         }
         if texts.is_empty() {
@@ -2943,7 +3038,7 @@ impl<'a> Translator<'a> {
     /// `Optional.OrNull<A>(r)`.
     fn optional_result(&mut self, callee: DeclId, call: NodeId, e: Expr) -> R<Expr> {
         let p = self.p;
-        let Some(declared) = p.signature(callee).map(|s| s.result) else {
+        let Some(declared) = p.signature(callee).map(|s| s.pass) else {
             return Ok(e);
         };
         if !self.is_optional(declared) {
@@ -2969,16 +3064,6 @@ impl<'a> Translator<'a> {
         let nested = !self.is_value_type(inner) && analysis::binds_nullable(p, call, declared);
         let inner = self.ty(if nested { actual } else { inner })?;
         Ok(Expr::name(optional).method(format!("{method}<{inner}>"), vec![e]))
-    }
-
-    /// A bubble as a statement: `Core.Bubble();`, or in a function with a
-    /// result, `return Core.Bubble<T>();`, so C# sees the function end.
-    fn bubble(&mut self) -> Stmt {
-        let core = self.class("Core");
-        match self.result.clone() {
-            Some(ty) => Stmt::Return(Some(core.method(format!("Bubble<{ty}>"), Vec::new()))),
-            None => Stmt::Bubble(core.method("Bubble", Vec::new())),
-        }
     }
 
     /// A call of a connected declaration, by the connection table; `args`
@@ -3185,10 +3270,11 @@ impl<'a> Translator<'a> {
                 then: Box::new(self.expr(then)?),
                 els: Box::new(self.expr(els)?),
             },
+            // Code with an error, where C# needs a value: it panics.
             Node::Error { .. } => {
                 let ty = self.ty(p.nodes.ty(id))?;
-                self.class("Core")
-                    .method(format!("Bubble<{ty}>"), Vec::new())
+                let message = Expr::Str("panic".into());
+                (self.class("Core")).method(format!("ThrowPanic<{ty}>"), vec![message])
             }
             Node::This {} => Expr::name(self.this_name),
             Node::GetField { field, object } => {
@@ -3219,9 +3305,12 @@ impl<'a> Translator<'a> {
                     }
                 }
             }
+            // Core's own errors are the runtime's classes, made as the
+            // program's are.
             Node::New { ctor, args, .. }
-                if is_external(p, ctor) && library_of(p, ctor) == "core"
-                    || by_connection(p, ctor, crate::connected::connects_std) =>
+                if core_error_name(p, p.decls.get(ctor).owner).is_none()
+                    && (is_external(p, ctor) && library_of(p, ctor) == "core"
+                        || by_connection(p, ctor, crate::connected::connects_std)) =>
             {
                 self.call = id;
                 self.connected(ctor, p.nodes.list(args))?
@@ -3266,7 +3355,9 @@ impl<'a> Translator<'a> {
             }
             // C# converts to an interface by itself.
             Node::Upcast { value } => self.expr(value)?,
-            // A failed cast throws, which is how C# bubbles.
+            // `as` panics where it fails, by the runtime's `Cast`, or
+            // from a nullable type, its `CastToNonNull`, as C#'s own cast
+            // lets null through to a class.
             // A `T?` that's `Optional<T>`: its value, whose read throws
             // if it has none, cast on to another type, where boxing it
             // for `CastToNonNull` would cast the box.
@@ -3279,9 +3370,6 @@ impl<'a> Translator<'a> {
                     Expr::Cast(self.ty(ty)?, Box::new(e))
                 }
             }
-            // A null cast to a class succeeds, so one from a nullable
-            // type checks for null first, as the runtime's
-            // `CastToNonNull` does, throwing if it's null.
             Node::As { value, .. } if p.types.is_nullable(p.nodes.ty(value)) => {
                 let ty = self.ty(p.nodes.ty(id))?;
                 let e = self.expr(value)?;
@@ -3301,7 +3389,12 @@ impl<'a> Translator<'a> {
                 let e = self.expr(value)?;
                 self.class("StringUtil").method(method, vec![e])
             }
-            Node::Downcast { value } | Node::As { value, .. } => {
+            Node::As { value, .. } => {
+                let ty = self.ty(p.nodes.ty(id))?;
+                let e = self.expr(value)?;
+                self.class("Core").method(format!("Cast<{ty}>"), vec![e])
+            }
+            Node::Downcast { value } => {
                 let ty = self.ty(p.nodes.ty(id))?;
                 Expr::Cast(ty, Box::new(self.expr(value)?))
             }
@@ -3338,13 +3431,21 @@ impl<'a> Translator<'a> {
             }
             Node::IsNull { value } => Expr::bin(Bin::Eq, self.expr(value)?, Expr::name("null")),
             // C# narrows a local or parameter of a reference type after a
-            // null check, as Temper does; a value type's is `x.Value`, and
+            // null check, as Temper does; a value type's is `x.Value`, or
+            // `x!.Value` where C# can't narrow it (`captured_vars`), and
             // anything else `x!`.
             Node::NonNull { value } => {
                 let e = self.expr(value)?;
+                let unnarrowed = matches!(p.nodes.get(value),
+                    Node::Local { local } if self.captured_vars.contains(&local));
                 if self.is_value_type(p.nodes.ty(id)) || self.is_optional(p.nodes.ty(value)) {
-                    e.member("Value")
-                } else if matches!(p.nodes.get(value), Node::Local { .. })
+                    match unnarrowed {
+                        true => Expr::NotNull(Box::new(e)).member("Value"),
+                        false => e.member("Value"),
+                    }
+                } else if matches!(p.nodes.get(value),
+                        Node::Local { local } if !self.captured_vars.contains(&local))
+                    && !temper_tmpl::declared_errors::is_guarded_elsewhere(p, value)
                     || matches!(p.nodes.get(value),
                         Node::GetModuleLet { target } if !self.statics.contains(&target))
                 {
@@ -3386,48 +3487,22 @@ impl<'a> Translator<'a> {
                 let l = self.expr(left)?;
                 Expr::bin(Bin::Coalesce, l, self.expr(right)?)
             }
-            Node::OrElse { .. } | Node::BlockValue { .. } if self.hoist.contains(&id) => {
+            Node::OrElse { .. } | Node::Catch { .. } | Node::BlockValue { .. }
+                if self.hoist.contains(&id) =>
+            {
                 self.hoisted(id)?
             }
-            Node::OrElse { .. } | Node::BlockValue { .. } => {
+            Node::OrElse { .. } | Node::Catch { .. } | Node::BlockValue { .. } => {
                 return not_yet("an orelse or a block's value that can't run first");
             }
-            Node::Bubble { .. } => {
-                let ty = p.nodes.ty(id);
-                let core = self.class("Core");
-                if ty == TypeId::VOID {
-                    core.method("Bubble", Vec::new())
-                } else {
-                    let ty = self.ty(ty)?;
-                    core.method(format!("Bubble<{ty}>"), Vec::new())
-                }
+            // A `throw` where C# needs a value: `Core.ThrowError<T>(x)`.
+            Node::Throw { value, cause, .. } => {
+                let thrown = self.thrown(value, cause)?;
+                let ty = self.ty(p.nodes.ty(id))?;
+                (self.class("Core")).method(format!("ThrowError<{ty}>"), vec![thrown])
             }
             Node::FunctionLiteral { decl, params, body } => {
                 self.literal(id, decl, params, body, None)?
-            }
-            // `Task<T> promise = p; yield return Async.AwakeUpon(promise);`
-            // before its statement, which reads `promise.Result`, as
-            // Kotlin's: the runtime steps the generator again once the
-            // task is done, and a broken one's `Result` throws.
-            Node::Await { promise, .. } => {
-                if !self.in_generator {
-                    return not_yet("an await outside a generator");
-                }
-                if !self.hoist.contains(&id) {
-                    return not_yet("an await after an effect in its statement");
-                }
-                let ty = self.ty(p.nodes.ty(promise))?;
-                let value = self.expr(promise)?;
-                let name = self.temporary("promise");
-                self.pre.push(Stmt::Local {
-                    ty,
-                    name: name.clone(),
-                    value: Some(value),
-                });
-                let awake =
-                    (self.class("Async")).method("AwakeUpon", vec![Expr::name(name.clone())]);
-                self.pre.push(Stmt::YieldReturn(awake));
-                Expr::name(name).member("Result")
             }
             Node::FunctionRef { target } => self.function_ref(target)?,
             Node::CallValue { callee, args, .. } => {
@@ -3464,7 +3539,7 @@ impl<'a> Translator<'a> {
 
     /// Whether a type is a nullable type parameter's, `T?`, which is
     /// `Optional<T>`, `T` not class-bounded ([`Self::class_bounded`]).
-    fn is_optional(&self, ty: TypeId) -> bool {
+    pub(crate) fn is_optional(&self, ty: TypeId) -> bool {
         matches!(self.p.types.get(ty), TypeData::Nullable(inner)
             if matches!(self.p.types.get(inner),
                 TypeData::TypeParam { decl } if !self.class_bounded(decl)))
@@ -3577,23 +3652,22 @@ impl<'a> Translator<'a> {
             }
         }
         if !self.unnamed.contains(&call) {
-            self.nested_optionals(callee, sig.result, p.nodes.ty(call))?;
+            self.nested_optionals(callee, sig.pass, p.nodes.ty(call))?;
         }
         Ok(())
     }
 
     /// Whether C# writes a type as a value type, whose nullable type is
     /// `Nullable<T>`.
-    fn is_value_type(&self, ty: TypeId) -> bool {
+    pub(crate) fn is_value_type(&self, ty: TypeId) -> bool {
         match self.p.types.get(ty) {
             TypeData::Scalar(s) => matches!(
                 s,
                 Scalar::Boolean | Scalar::Int32 | Scalar::Int64 | Scalar::Float64
             ),
-            // String indices are ints.
-            TypeData::Nominal { decl, .. } => {
-                connected::lookup_type(&self.qname(decl)).is_some_and(|c| c.namespace.is_empty())
-            }
+            // String indices are ints; std's `Date` a `DateTime`.
+            TypeData::Nominal { decl, .. } => connected::lookup_type(&self.qname(decl))
+                .is_some_and(|c| c.namespace.is_empty() || c.name == "DateTime"),
             _ => false,
         }
     }
@@ -3705,7 +3779,9 @@ impl<'a> Translator<'a> {
                 // Its value runs after its statements, and may hoist
                 // statements of its own, as an `orelse` does.
                 match p.nodes.get(value) {
-                    Node::OrElse { .. } | Node::BlockValue { .. } => self.hoisted(value),
+                    Node::OrElse { .. } | Node::Catch { .. } | Node::BlockValue { .. } => {
+                        self.hoisted(value)
+                    }
                     _ => {
                         let mut after = Vec::new();
                         let e = self.value_after(value, &mut after)?;
@@ -3882,7 +3958,7 @@ fn returning(result: &str, call: Expr) -> Stmt {
 
 /// Statements up to the first that can't complete normally, by C#'s rules
 /// (ECMA-334 13.2), since C# warns of a statement after one, and the
-/// statements after a bubble, which never return.
+/// statements after a `throw`, which never complete.
 fn reachable(mut stmts: Vec<Stmt>) -> Vec<Stmt> {
     if let Some(i) = stmts.iter().position(|s| !completes(s)) {
         stmts.truncate(i + 1);
@@ -3902,22 +3978,38 @@ fn single_value(p: &Program, body: NodeId) -> bool {
     }
 }
 
+/// The loop a `break` or `continue` without a label would jump from:
+/// for a `break`, the innermost loop or `switch` (`DeclId::NONE`), which
+/// a `break` leaves; for a `continue`, the innermost loop.
+fn innermost(loops: &[DeclId], brk: bool) -> Option<DeclId> {
+    match brk {
+        true => loops.last().copied(),
+        false => loops.iter().rev().copied().find(|l| !l.is_none()),
+    }
+}
+
 /// Whether a statement can complete normally, by C#'s rules.
-fn completes(s: &Stmt) -> bool {
+pub(crate) fn completes(s: &Stmt) -> bool {
     match s {
+        // Each case's body that completes ends with `break`.
+        Stmt::Switch { cases, .. } => {
+            !cases.iter().any(|(labels, _)| labels.is_empty())
+                || cases.iter().any(|(_, body)| body.iter().all(completes))
+        }
         Stmt::Break
         | Stmt::Continue
         | Stmt::Goto(_)
         | Stmt::Return(_)
-        | Stmt::YieldBreak
-        | Stmt::Bubble(_)
         | Stmt::Throw(_)
         | Stmt::Expr(Expr::Throw(_)) => false,
-        Stmt::TryCatch { body, catch } => body.iter().all(completes) || catch.iter().all(completes),
-        // A label is reached by a `goto` from before it.
-        Stmt::Block(body) if body.iter().any(|s| matches!(s, Stmt::Label(_))) => true,
+        Stmt::TryCatch { body, catch, .. } => {
+            body.iter().all(completes) || catch.iter().all(completes)
+        }
         Stmt::Block(body) | Stmt::Lock { body, .. } => body.iter().all(completes),
-        Stmt::Try { body, finally } => body.iter().all(completes) && finally.iter().all(completes),
+        // A catch that keeps the error rethrows it, never completing.
+        Stmt::Try { body, finally, .. } => {
+            body.iter().all(completes) && finally.iter().all(completes)
+        }
         Stmt::If { then, els, .. } => {
             els.is_empty() || then.iter().all(completes) || els.iter().all(completes)
         }
@@ -3934,49 +4026,9 @@ fn completes(s: &Stmt) -> bool {
         Stmt::Expr(_)
         | Stmt::Local { .. }
         | Stmt::Assign { .. }
+        | Stmt::Line(_)
         | Stmt::Raw(_)
-        | Stmt::YieldReturn(_)
-        | Stmt::Label(_)
         | Stmt::LocalFunction { .. } => true,
-    }
-}
-
-/// Whether statements hold a `yield`, but in a local function's body,
-/// which is its own.
-pub(crate) fn yields(body: &[Stmt]) -> bool {
-    body.iter().any(|s| match s {
-        Stmt::YieldReturn(_) | Stmt::YieldBreak => true,
-        Stmt::Block(b) | Stmt::Lock { body: b, .. } => yields(b),
-        Stmt::Try { body, finally } => yields(body) || yields(finally),
-        Stmt::TryCatch { body, catch } => yields(body) || yields(catch),
-        Stmt::If { then, els, .. } => yields(then) || yields(els),
-        Stmt::While { body, .. } | Stmt::DoWhile { body, .. } => yields(body),
-        _ => false,
-    })
-}
-
-/// A generator's statements, its `return`s `yield break`s, but in local
-/// functions, whose `return`s are their own.
-pub(crate) fn yield_breaks(body: &mut [Stmt]) {
-    for s in body {
-        match s {
-            Stmt::Return(None) => *s = Stmt::YieldBreak,
-            Stmt::Block(b) | Stmt::Lock { body: b, .. } => yield_breaks(b),
-            Stmt::Try { body, finally } => {
-                yield_breaks(body);
-                yield_breaks(finally);
-            }
-            Stmt::TryCatch { body, catch } => {
-                yield_breaks(body);
-                yield_breaks(catch);
-            }
-            Stmt::If { then, els, .. } => {
-                yield_breaks(then);
-                yield_breaks(els);
-            }
-            Stmt::While { body, .. } | Stmt::DoWhile { body, .. } => yield_breaks(body),
-            _ => {}
-        }
     }
 }
 
@@ -3994,8 +4046,10 @@ fn jumps(body: &[Stmt], brk: bool) -> bool {
         Stmt::Break => brk,
         Stmt::Continue => !brk,
         Stmt::Block(b) | Stmt::Lock { body: b, .. } | Stmt::Try { body: b, .. } => jumps(b, brk),
-        Stmt::TryCatch { body, catch } => jumps(body, brk) || jumps(catch, brk),
+        Stmt::TryCatch { body, catch, .. } => jumps(body, brk) || jumps(catch, brk),
         Stmt::If { then, els, .. } => jumps(then, brk) || jumps(els, brk),
+        // Its own `break`s are written only when it's printed.
+        Stmt::Switch { cases, .. } => cases.iter().any(|(_, body)| jumps(body, brk)),
         _ => false,
     })
 }
@@ -4099,7 +4153,7 @@ fn needs_stmts(p: &Program, id: NodeId) -> bool {
     temper_tmpl::analysis::walk(p, id, &mut |n| {
         found |= matches!(
             p.nodes.get(n),
-            Node::OrElse { .. } | Node::BlockValue { .. }
+            Node::OrElse { .. } | Node::Catch { .. } | Node::BlockValue { .. }
         );
     });
     found
@@ -4125,7 +4179,7 @@ fn block_writes(p: &Program) -> HashSet<DeclId> {
         let id = NodeId(i as u32);
         if !matches!(
             p.nodes.get(id),
-            Node::BlockValue { .. } | Node::OrElse { .. }
+            Node::BlockValue { .. } | Node::OrElse { .. } | Node::Catch { .. }
         ) {
             continue;
         }
@@ -4137,28 +4191,6 @@ fn block_writes(p: &Program) -> HashSet<DeclId> {
         });
     }
     out
-}
-
-/// An `orelse` that awaits, as [`Translator::try_around_yields`] splits
-/// it: the `catch` label, the locals declared first, the statements so
-/// far, and the run of statements not yet in a `try`.
-struct Split {
-    catch: String,
-    decls: Vec<Stmt>,
-    out: Vec<Stmt>,
-    run: Vec<Stmt>,
-}
-
-impl Split {
-    /// The run so far, as a `try` whose `catch` jumps to the fallback.
-    fn flush(&mut self) {
-        if !self.run.is_empty() {
-            self.out.push(Stmt::TryCatch {
-                body: std::mem::take(&mut self.run),
-                catch: vec![Stmt::Goto(self.catch.clone())],
-            });
-        }
-    }
 }
 
 /// A value without the conversions around it that check nothing at run
@@ -4174,13 +4206,13 @@ fn unconverted(p: &Program, mut id: NodeId) -> NodeId {
 }
 
 /// Whether a value, dropped, needn't be written at all: literals, reads
-/// of locals, module `let`s, and fields, operators that can't fail, and
+/// of locals, module `let`s, and fields, operators that can't panic, and
 /// functions made but not called, which do nothing a statement would
 /// show. Anything else, dropped, is `_ = e;`.
 fn no_effects(p: &Program, id: NodeId) -> bool {
     let here = match p.nodes.get(id) {
         Node::FunctionLiteral { .. } | Node::FunctionRef { .. } => return true,
-        Node::Op { may_bubble, .. } => !may_bubble,
+        Node::Op { op, .. } => op.pure(),
         Node::BoolLit { .. }
         | Node::Int32Lit { .. }
         | Node::Int64Lit { .. }

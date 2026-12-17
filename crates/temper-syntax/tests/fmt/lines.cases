@@ -33,21 +33,21 @@ export let parseAll(
   text: String,
   limit: Int,
 ): List<Int>
-throws Bubble {
+throws ParseError {
   1
 }
-let f(): Int throws Bubble |
+let f(): Int throws ParseError |
   Other {
   1
 }
 class Box {
   public get(i: Int): Int
-  throws Bubble {
+  throws ParseError {
     i
   }
 }
 let g = fn (x: Int): Int
-throws Bubble {
+throws ParseError {
   x
 };
 --- formatted
@@ -63,56 +63,56 @@ export let parseAll(
   text: String,
   limit: Int,
 ): List<Int>
-    throws Bubble {
+    throws ParseError {
   1
 }
-let f(): Int throws Bubble |
+let f(): Int throws ParseError |
     Other {
   1
 }
 class Box {
   public get(i: Int): Int
-      throws Bubble {
+      throws ParseError {
     i
   }
 }
 let g = fn (x: Int): Int
-    throws Bubble {
+    throws ParseError {
   x
 };
 
 === a header without a body continues once, as no body follows it
 interface I {
   let f(a: Int): Int
-      throws Bubble;
+      throws ParseError;
 }
 let g(): Int
-throws Bubble;
+throws ParseError;
 --- formatted
 interface I {
   let f(a: Int): Int
-    throws Bubble;
+    throws ParseError;
 }
 let g(): Int
-  throws Bubble;
+  throws ParseError;
 
 === a header whose `{` starts a line of its own ends at its line break, so continues once
-let f(a: Int): Int throws Bubble
+let f(a: Int): Int throws ParseError
 {
   a
 }
 export let g<T>(a: T): T
-throws Bubble
+throws ParseError
 {
   a
 }
 --- formatted
-let f(a: Int): Int throws Bubble
+let f(a: Int): Int throws ParseError
 {
   a
 }
 export let g<T>(a: T): T
-  throws Bubble
+  throws ParseError
 {
   a
 }
@@ -120,68 +120,68 @@ export let g<T>(a: T): T
 === function literals' headers in brackets indent twice too, from their first line
 let f(): Void {
   run(fn (x: Int): Int
-    throws Bubble {
+    throws ParseError {
     x
   });
   run(a, fn (x: Int): Int
-  throws Bubble {
+  throws ParseError {
     x
   }, b);
   run(
     fn (x: Int): Int
-    throws Bubble {
+    throws ParseError {
       x
     },
   );
   let fs = [fn (x: Int): Int
-  throws Bubble {
+  throws ParseError {
     x
   }];
   run(fn (
     x: Int,
   ): Int
-  throws Bubble {
+  throws ParseError {
     x
   });
 }
 --- formatted
 let f(): Void {
   run(fn (x: Int): Int
-      throws Bubble {
+      throws ParseError {
     x
   });
   run(a, fn (x: Int): Int
-      throws Bubble {
+      throws ParseError {
     x
   }, b);
   run(
     fn (x: Int): Int
-        throws Bubble {
+        throws ParseError {
       x
     },
   );
   let fs = [fn (x: Int): Int
-      throws Bubble {
+      throws ParseError {
     x
   }];
   run(fn (
     x: Int,
   ): Int
-      throws Bubble {
+      throws ParseError {
     x
   });
 }
 
 === a block lambda's header continues once
 f { (x: Int): Int
-throws Bubble =>
+throws ParseError =>
 x
 }
 g { x, y
 => x }
 --- formatted
 f { (x: Int): Int
-  throws Bubble =>
+  throws ParseError =>
   x
 }
 g { x, y
@@ -208,7 +208,7 @@ let h = f(x) ??
 fn (x: Int): Int { x };
 let k =
 fn (x: Int): Int
-throws Bubble {
+throws ParseError {
   x
 };
 --- formatted
@@ -218,7 +218,7 @@ let h = f(x) ??
   fn (x: Int): Int { x };
 let k =
   fn (x: Int): Int
-      throws Bubble {
+      throws ParseError {
     x
   };
 
@@ -350,7 +350,7 @@ when (s) {
 let x = a && // why
 b;
 let f(): Int // =
-throws Bubble {
+throws ParseError {
   1
 }
 let y = a // and
@@ -359,7 +359,7 @@ let y = a // and
 let x = a && // why
   b;
 let f(): Int // =
-    throws Bubble {
+    throws ParseError {
   1
 }
 let y = a // and
@@ -533,7 +533,7 @@ class C {
       this.month = month;
       this.day = day;
     } else {
-      bubble();
+      throw new InvalidDate();
     }
   }
 }
@@ -552,7 +552,7 @@ class C {
       this.month = month;
       this.day = day;
     } else {
-      bubble();
+      throw new InvalidDate();
     }
   }
 }

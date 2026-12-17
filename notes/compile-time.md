@@ -194,7 +194,7 @@ run time, path by path, and is always safe:
   steps, the session starts again (`Session::renew`), so half-updated
   module state can't reach the next use: its module state is dropped
   first, then the top levels run again, keeping the code lowered so
-  far, which comes from the tree alone. So a failure costs only the
+  far, which comes from the tree alone. So an error costs only the
   top-level runs, and never holds two sessions at once. Only what the allowlist below permits
   runs. A `Val::Callout` collects what the library reports. Values
   come back as owned data (`Construction`): constants,
@@ -220,12 +220,12 @@ run time, path by path, and is always safe:
     its target and kind, and the walk joins them there: a labeled
     block's `break`s with what falls through its end, a loop's
     `continue`s with its body's end, and its `break`s as the state
-    after it. A jump, `return`, `bubble()`, or `panic()` never
+    after it. A jump, `return`, `throw`, or `panic()` never
     completes, so brings nothing to the join after it. A jump inside an
     appended value, as `${if (c) { break } else { x }}`, carries the
     state from before the append, since the value is worked out first.
   - **Leaving the string:** a path that leaves the region between
-    `let t` and `t.accumulated` (by `return`, `bubble()`, `panic()`, or
+    `let t` and `t.accumulated` (by `return`, `throw`, `panic()`, or
     a `break` or `continue` to a loop around the tagged string) is
     dropped rather than joined. That's safe: every read of the
     accumulator is an append's or the end's, and nothing else holds

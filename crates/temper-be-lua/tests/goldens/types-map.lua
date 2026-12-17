@@ -19,6 +19,12 @@ local function messageDefined(code)
   return tostring(temper.mapped_has(messages, code))
 end
 
+---@param code integer
+---@return string
+local function lookUp(code)
+  return temper.mapped_get(messages, code)
+end
+
 ---@param color boolean[]
 ---@return string
 local function colorToHex(color)
@@ -55,12 +61,14 @@ temper.log("Message: " .. message)
 temper.log("Has 200: " .. messageDefined(200) .. ", 302: " .. messageDefined(302))
 ---@type string
 local t
-if not temper.pcall(function()
+if not temper.catch(function()
   t = temper.mapped_get(messages, 302)
-end) then
+end, temper.MissingKey) then
   t = "Found"
 end
 temper.log("Fallback: " .. t)
+local subject = temper.mapped_getor(messages, 302, temper.null)
+temper.log("Or null: " .. (temper.is_null(subject) and "none" or (subject --[[@as string]])))
 temper.log("Codes: " .. temper.listed_join(listKeys(messages), " ", function(it) return tostring(it) end))
 temper.log("Again: " .. temper.listed_join(temper.mapped_keys(messages), " ", function(it) return tostring(it) end))
 temper.log("Messages: " .. temper.listed_join(temper.mapped_values(messages), ", ", function(it) return it end))
@@ -73,22 +81,57 @@ temper.log("Key so far: " .. temper.list_get(listKeys(builder2), 0))
 temper.mapbuilder_set(builder2, "El Salvador", { "Guatemala", "Honduras" })
 temper.mapbuilder_set(builder2, "Nicaragua", { "Costa Rica", "Honduras" })
 temper.mapbuilder_set(builder2, "Panama", { "Colombia", "Costa Rica" })
-if not temper.pcall(function()
+if not temper.catch(function()
   temper.mapbuilder_remove(builder2, "Honduras")
-end) then
+end, temper.MissingKey) then
 end
-local was = temper.mapbuilder_remove(builder2, "El Salvador")
+---@type string[]
+local was
+local t_1, failure = temper.catch(function()
+  was = temper.mapbuilder_remove(builder2, "El Salvador")
+end, temper.MissingKey)
+if not t_1 then
+  error("panic\ncaused by: " .. tostring(failure))
+end
 temper.log("Was there: " .. temper.listed_join(was, ", ", function(it) return it end))
 ---@type string
-local t_1
-if not temper.pcall(function()
-  t_1 = temper.list_get(temper.mapbuilder_remove(builder2, "El Salvador"), 0)
-end) then
-  t_1 = "Gone"
+local t_2
+if not temper.catch(function()
+  t_2 = temper.list_get(temper.mapbuilder_remove(builder2, "El Salvador"), 0)
+end, temper.MissingKey) then
+  t_2 = "Gone"
 end
-temper.log(t_1)
+temper.log(t_2)
+---@type string
+local t_3
+local t_4, e = temper.catch(function()
+  temper.mapbuilder_remove(builder2, "Belize")
+  t_3 = "removed"
+end, temper.MissingKey)
+if not t_4 then
+  t_3 = temper.error_message(e)
+end
+temper.log(t_3)
 local neighbors = temper.mapped_tomap(builder2)
 temper.log("From built: " .. temper.listed_join(temper.mapped_get(neighbors, "Nicaragua"), ", ", function(it) return it end))
+---@type string
+local t_5
+local t_6, e2 = temper.catch(function()
+  t_5 = lookUp(302)
+end, temper.MissingKey)
+if not t_6 then
+  t_5 = temper.error_message(e2)
+end
+temper.log(t_5)
+local fromBuilder = temper.mapbuilder_constructor()
+---@type integer
+local t_7
+if not temper.catch(function()
+  t_7 = temper.mapped_get(fromBuilder, "nope")
+end, temper.MissingKey) then
+  t_7 = -1
+end
+temper.log(tostring(t_7))
 local mapOfNone = temper.map_constructor({})
 local mapOfOne = temper.map_constructor({ temper.pair_constructor("jack", "all trades") })
 local mapOfTwo = temper.map_constructor({ temper.pair_constructor(1, "one"), temper.pair_constructor(2, "electric boogaloo") })

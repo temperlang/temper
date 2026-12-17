@@ -8,7 +8,7 @@ def greet(who: str, /) -> str:
 
 
 def share(n: int, d: int, /) -> int:
-    try:
-        return _int_div(n, d)
-    except Exception:
+    if d == 0:
         return 0
+    else:
+        return _int_div(n, d)

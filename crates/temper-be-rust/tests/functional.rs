@@ -21,7 +21,11 @@
 //! jumps, string order, modules and imports (`modules`, and
 //! `imports-library`, which imports it), and tests (`testing`), and on
 //! this crate's own (`tests/programs/`), which cover what's particular
-//! to Rust ([`OWN`]).
+//! to Rust ([`OWN`]), and the testkit's programs of declared errors
+//! (`declared-errors`, `host-declared-errors`, whose host code returns its failures in
+//! `Err`s, and `errors-interop`).
+//! - `no_try_forms_where_nothing_fails`: goldens of programs where
+//!   nothing fails have none of the forms for failing, a performance guard.
 //! - `goldens`: each program's generated crate, laid out as Kotlin's,
 //!   with its `src/mod.rs` matching the golden in `tests/goldens/`, named
 //!   for the test's path (`algos-fibonacci.rs`), its other modules'
@@ -44,9 +48,10 @@
 //!   never uses ([`UNUSED`]). The workspace has std's crate,
 //!   `temper-std`, as std builds as a library; `testing`'s tests build
 //!   and run against it, and a test that runs as tests
-//!   (`testing/asserts`, and the shared `reach`) runs by `cargo test`, its failures
-//!   compared with its `expectedFailures`, as Kotlin's `RunRust` reads
-//!   them ([`cargo_test_failures`]). Skipped, with a message, without cargo
+//!   (`testing/asserts`, and the shared `reach` and `test-panics`) runs
+//!   by `cargo test`, its failures compared with its `expectedFailures`,
+//!   read as `temper test` reads them
+//!   ([`temper_be_rust::tools::results`]). Skipped, with a message, without cargo
 //!   or clippy, or if the crates they need aren't in cargo's cache:
 //!   `temper-core`'s `indexmap`, and std's `regex` and `ureq` ([`FETCH`]
 //!   puts them there); with `TEMPER_REQUIRE_CHECKERS` set, as in CI, any
@@ -85,46 +90,72 @@ const ALLOWED_LINTS: [&str; 8] = [
 /// The tests that declare what they never use, on purpose: a default
 /// method that every class overrides (`call-override-from-subtype`'s),
 /// a field (`mutually-referencing-types`'), or parameters
-/// (`bubble`'s, `errors`' functions whose errors leave them unread, and
-/// `json-adapters`' decoders, which read their `ic` only to pass it to
-/// another adapter, as Kotlin's `@json` writes them), so rustc's
-/// `dead_code` and `unused_variables` are allowed in them. What nothing
+/// (`control-flow/errors`'s, and `json-adapters`' decoders, which read their `ic` only
+/// to pass it to another adapter, as Kotlin's `@json` writes them), so
+/// rustc's `dead_code` and `unused_variables` are allowed in them; and
+/// code with errors (`errors`, a run per section, and
+/// `type-checked-locals`), each a `panic!()` where it runs, which leaves
+/// what reads around it unread or unreachable, so `unreachable_code` and
+/// clippy's `diverging_sub_expression` are allowed there too. What nothing
 /// reaches isn't written (`temper_tmpl::reach`), and what only tests
 /// reach is `#[cfg(test)]`, so unused functions, classes, and module
 /// values are no reason to be here.
-const UNUSED: [&str; 5] = [
+const UNUSED: [&str; 8] = [
     "call-override-from-subtype",
     "mutually-referencing-types",
-    "bubble",
     "errors",
+    "errors-type-only-errors",
+    "errors-undeclared-name",
+    "errors-missing-operator",
+    "type-checked-locals",
     "json-adapters",
 ];
 
 /// Tests, by key, that store what they never read: `functions/connected`'s
 /// `Hider(@noProperty i: Int)`, which tempest's frontend makes a private
-/// field, read only by the constructor, where Kotlin's makes none. Their
-/// packages are linted as [`UNUSED`]'s are.
-const UNUSED_KEYS: [&str; 2] = ["functions-connected", "functions-connected-no-connected"];
+/// field, read only by the constructor, where Kotlin's makes none; and
+/// `host-declared-errors`' runs with error classes it doesn't export, whose
+/// fields get getters for host code, as any class's do where a library
+/// has host code, which no code calls. Their packages are linted as
+/// [`UNUSED`]'s are.
+const UNUSED_KEYS: [&str; 5] = [
+    "functions-connected",
+    "functions-connected-no-connected",
+    "host-declared-errors-cause",
+    "host-declared-errors-own-message",
+    "host-declared-errors-several-libraries",
+];
 
 /// Tests, by key, whose root module's layout differs from rustfmt's, and
 /// isn't checked against it yet: std's regex built structurally, calls
 /// nested several deep whose last argument is a `vec!`, where rustfmt
 /// stops overflowing a nested call's last argument sooner than the
-/// printer does, and breaks a `let` before its value; and state machines
-/// nested deep in `async` blocks, where rustfmt lays out a closure's
-/// header past its width differently, and a generic type past it, as
-/// `functions`' generator has; and `json-adapters`' nested calls, whose `?`
-/// call rustfmt doesn't overflow there, and a `let` of a chain whose
-/// first line is just 100 wide, which rustfmt breaks inside the call;
-/// and `callback-changes`' nested calls ending in a `vec!` too.
-const LAYOUT_GAPS: [&str; 7] = [
+/// printer does, and breaks a `let` before its value; `functions`'
+/// generator's generic type past the line; `json-adapters`' `let`s of a
+/// chain or a call whose first line is just 100 wide, which rustfmt
+/// breaks after the `=`, and `Err(…into())` within a column of the end;
+/// `host-errors`' `Ok(into_ok(…))` of a chain broken before its
+/// `.replace::<…>(`, whose arguments rustfmt indents a level less than
+/// the call; and `callback-changes`' nested calls ending in a `vec!`
+/// too, whose numbers rustfmt puts on one line. Since core's callbacks
+/// are `@fun` interfaces with an error parameter, `into_ok(try_…(…))`
+/// calls of core's members, a `let` of one, which rustfmt breaks after
+/// the `=`, `Result<…, Infallible>` in a `dyn Fn` type past the line,
+/// which the printer breaks inside, and short arguments rustfmt puts on
+/// one line: `functions-locals`, `types-float-ops`,
+/// `types-list-operations`, `async-turns`, and `generic-references`.
+const LAYOUT_GAPS: [&str; 11] = [
     "functions",
+    "host-errors",
     "regex-match",
     "regex-zero-advance",
-    "control-flow-async",
-    "control-flow-async-waiters",
     "json-adapters",
     "callback-changes",
+    "functions-locals",
+    "types-float-ops",
+    "types-list-operations",
+    "async-turns",
+    "generic-references",
 ];
 
 /// This crate's own programs, in `tests/programs/`, which test what's
@@ -248,6 +279,32 @@ fn rustfmt(text: &str) -> String {
         String::from_utf8_lossy(&out.stderr)
     );
     String::from_utf8(out.stdout).unwrap()
+}
+
+/// A callback that can't fail, written at a call of core's member that
+/// takes callbacks (a closure, or a function's name), takes its plain
+/// form: `sorted(&ls, &(|a, b| …))`, not `try_sorted` and `into_ok`
+/// (`kit::assert_written_callbacks_plain`). A value of a role, or of
+/// another `@fun` interface with an error parameter, kept in a
+/// parameter, a local, a field, or a list, is
+/// `Arc<dyn Fn(A) -> Result<R, Infallible>>` on purpose, and takes the
+/// try form: generic code over the error parameter takes it as it is,
+/// as it must a `List<Step<Never>>` or a `ListBuilder` it shares, which
+/// nothing could convert.
+#[test]
+fn no_try_forms_where_nothing_fails() {
+    let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/goldens");
+    kit::assert_written_callbacks_plain(
+        &dir,
+        &["functions", "generics", "classes", "big-lists"],
+        "rs",
+        |name| name.starts_with("try_"),
+        |_, arg| {
+            ["&(|", "&|", "&(move |", "&move |", "&*Arc::new(", "&*{"]
+                .iter()
+                .any(|s| arg.starts_with(s))
+        },
+    );
 }
 
 #[test]
@@ -538,6 +595,17 @@ class-edges = { path = \"../class-edges\" }
 temper-core = { path = \"../temper-core\" }
 ";
 
+/// The crate of `tests/host/errors.rs`, host code that uses
+/// `errors-interop`'s declared errors.
+const ERRORS_HOST: &str = "[package]
+name = \"failures-host\"
+version = \"0.0.0\"
+edition = \"2021\"
+
+[dependencies]
+errors-interop = { path = \"../errors-interop\" }
+";
+
 const FIRST_USE_MAIN: &str = "fn main() {
     println!(\"{}\", modules::helpers::twice(2));
     println!(\"{}\", modules::sum(3));
@@ -562,56 +630,6 @@ fn first_use_expected(cases: &[Case]) -> Vec<String> {
     out.extend(log("module-state"));
     out.push("p-warm p-warm".into());
     out
-}
-
-/// A run of `cargo test`'s failures, as Kotlin's `cargoTestToJunitXml`
-/// reads them: each failing test's name (its path's last part) and the
-/// `Error: …` lines of its output, a `MessageError("…")` as its text;
-/// `None` if no test binary ran.
-fn cargo_test_failures(stdout: &str) -> Option<Vec<kit::TestFailure>> {
-    let mut ran = false;
-    let mut found: Vec<kit::TestFailure> = Vec::new();
-    let mut current: Option<usize> = None;
-    for line in stdout.lines() {
-        if let Some(i) = current {
-            if line.trim().is_empty() {
-                current = None;
-            } else if let Some(entry) = line.strip_prefix("Error: ") {
-                let text = match entry.find("MessageError(\"") {
-                    Some(at) => {
-                        let raw = &entry[at + "MessageError(".len()..];
-                        let raw = raw.trim_end_matches(')');
-                        raw.strip_prefix('"')
-                            .and_then(|r| r.strip_suffix('"'))
-                            .unwrap_or(raw)
-                            .replace("\\\"", "\"")
-                            .replace("\\'", "'")
-                            .replace("\\\\", "\\")
-                    }
-                    None => entry.to_string(),
-                };
-                let cause = &mut found[i].cause;
-                if !cause.is_empty() {
-                    cause.push('\n');
-                }
-                cause.push_str(&text);
-            }
-            continue;
-        }
-        if line.starts_with("running ") && (line.ends_with(" test") || line.ends_with(" tests")) {
-            ran = true;
-        } else if let Some(name) =
-            (line.strip_prefix("---- ")).and_then(|l| l.strip_suffix(" stdout ----"))
-        {
-            let name = name.rsplit("::").next().unwrap_or(name).to_string();
-            found.push(kit::TestFailure {
-                name,
-                cause: String::new(),
-            });
-            current = Some(found.len() - 1);
-        }
-    }
-    ran.then_some(found)
 }
 
 /// What puts the crates that generated crates need in cargo's cache, from
@@ -685,6 +703,12 @@ fn runs_and_lints() {
             include_str!("host/interop.rs"),
         );
         members.push("host-interop".into());
+        kit::write_if_changed(&root.join("failures-host/Cargo.toml"), ERRORS_HOST);
+        kit::write_if_changed(
+            &root.join("failures-host/src/main.rs"),
+            include_str!("host/errors.rs"),
+        );
+        members.push("failures-host".into());
         let list: Vec<String> = members.iter().map(|m| format!("\"{m}\"")).collect();
         kit::write_if_changed(
             &root.join("Cargo.toml"),
@@ -764,10 +788,12 @@ fn runs_and_lints() {
                         "in a turn: true",
                         "for [0, 1, 2]",
                         "passing 2",
+                        "plain 7 6",
                         "failed step",
                         "then done true",
                         "fibonacci 0,1,1,2,3,5,8,13",
                         "collatz 7,22,11,34,17,52,26,13,40,20,10,5,16,8,4,2,1",
+                        "halve 4 caught",
                         "builder Ann",
                         "options Ann + Cy",
                         "tally 400000",
@@ -777,6 +803,32 @@ fn runs_and_lints() {
                 )
                 .collect();
             run("host-interop", &expected);
+        }
+        // `tests/host/errors.rs`, host code that matches
+        // `errors-interop`'s declared errors by their own types, a sealed
+        // interface's enum, and the crate's `Error`, `?`s them, reads
+        // their messages and `source()` chains, and sees a panic stay one.
+        if let Some(case) = cases.iter().find(|c| c.key == "errors-interop") {
+            let expected: Vec<String> = (case.expected.iter().cloned())
+                .chain(
+                    [
+                        "NotFound z: not found (key: z)",
+                        "base NotFound y",
+                        "base BadSign ?",
+                        "both 0",
+                        "boxed not found (key: w), a NotFound true",
+                        "sign BadSign x: bad sign (text: x)",
+                        "sign EmptyText: no text",
+                        "LookupFailed lookup failed (name: port), caused by not found (key: port), a NotFound cause true",
+                        "made before lookup failed (name: early)",
+                        "thrown again lookup failed (name: first), caused by not found (key: first)",
+                        "debug NotFound { message: \"not found (key: d)\" }",
+                        "panic passes true",
+                    ]
+                    .map(String::from),
+                )
+                .collect();
+            run("failures-host", &expected);
         }
         // The test form builds and runs, against std's crate.
         let tests = cargo(&root, &["test", "--quiet", "-p", "testing"]);
@@ -791,7 +843,8 @@ fn runs_and_lints() {
         // compared with what's expected.
         for case in cases.iter().filter(|c| c.tests.is_some()) {
             let out = cargo(&root, &["test", "-p", &case.library]);
-            let actual = cargo_test_failures(&String::from_utf8_lossy(&out.stdout));
+            let results = temper_be_rust::tools::results(&String::from_utf8_lossy(&out.stdout));
+            let actual = (!results.is_empty()).then_some(results);
             kit::check_tests(&mut failures, case, actual, &out, kit::test_name_words);
         }
         if runs("cargo", &["clippy"]) {
@@ -814,7 +867,12 @@ fn runs_and_lints() {
             for &package in &unused {
                 lax.extend(["-p", package]);
             }
-            let lints = ["dead_code", "unused_variables"];
+            let lints = [
+                "dead_code",
+                "unused_variables",
+                "unreachable_code",
+                "clippy::diverging_sub_expression",
+            ];
             for (mut args, extra) in [(strict, &[][..]), (lax, &lints[..])] {
                 args.extend(["--", "-D", "warnings"]);
                 for lint in ALLOWED_LINTS.iter().chain(extra) {

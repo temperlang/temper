@@ -1,10 +1,14 @@
 package json_adapters;
 
+import temper.core.Core;
+import temper.core.ParseError;
 import temper.std.json.InterchangeContext;
 import temper.std.json.JsonAdapter;
+import temper.std.json.JsonException;
 import temper.std.json.JsonNumeric;
 import temper.std.json.JsonObject;
 import temper.std.json.JsonProducer;
+import temper.std.json.JsonShapeException;
 import temper.std.json.JsonSyntaxTree;
 
 final class Rect implements Shape {
@@ -25,12 +29,24 @@ final class Rect implements Shape {
         p.endObject();
     }
 
-    public static Rect decodeFromJson(JsonSyntaxTree t, InterchangeContext ic) {
-        JsonObject obj = (JsonObject) t;
-        JsonNumeric widthJson = (JsonNumeric) obj.propertyValueOrBubble("width");
-        int width = widthJson.asInt32();
-        JsonNumeric heightJson = (JsonNumeric) obj.propertyValueOrBubble("height");
-        int height = heightJson.asInt32();
+    public static Rect decodeFromJson(JsonSyntaxTree t, InterchangeContext ic) throws JsonException {
+        JsonObject obj = t instanceof JsonObject ? (JsonObject) t : Core.throwError(new JsonShapeException("expected Rect JSON object"));
+        JsonSyntaxTree widthTree = obj.propertyValueOrThrow("width");
+        JsonNumeric widthJson = widthTree instanceof JsonNumeric ? (JsonNumeric) widthTree : Core.throwError(new JsonShapeException("expected Int for width"));
+        int width;
+        try {
+            width = widthJson.asInt32();
+        } catch (ParseError failure) {
+            throw Core.withCause(new JsonShapeException("expected Int for width"), failure);
+        }
+        JsonSyntaxTree heightTree = obj.propertyValueOrThrow("height");
+        JsonNumeric heightJson = heightTree instanceof JsonNumeric ? (JsonNumeric) heightTree : Core.throwError(new JsonShapeException("expected Int for height"));
+        int height;
+        try {
+            height = heightJson.asInt32();
+        } catch (ParseError failure2) {
+            throw Core.withCause(new JsonShapeException("expected Int for height"), failure2);
+        }
         return new Rect(width, height);
     }
 

@@ -424,6 +424,7 @@ fn build_command(args: &[String]) -> u8 {
         ignore: ignore.as_ref(),
         log: flags.log,
         hints: flags.verbose,
+        dev: false,
         clean: flags.clean,
     };
     let mut out = io::BufWriter::new(io::stdout().lock());
@@ -501,6 +502,7 @@ fn test_command(args: &[String]) -> u8 {
         ignore: ignore.as_ref(),
         log: flags.log,
         hints: flags.verbose,
+        dev: true,
         clean: flags.clean,
     };
     let json = flags.log == LogFormat::Json;
@@ -642,6 +644,7 @@ fn run_library(args: &[String]) -> u8 {
         ignore: ignore.as_ref(),
         log: flags.log,
         hints: flags.verbose,
+        dev: true,
         clean: flags.clean,
     };
     let mut out = io::stdout();

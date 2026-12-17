@@ -11,14 +11,7 @@ public final class SpecificGlobal {
     static final Console console;
 
     static void checkB(AlphaInterface instance) {
-        String t;
-        try {
-            BravoClass.class.cast(instance);
-            t = "yep";
-        } catch (RuntimeException ignored) {
-            t = "nope";
-        }
-        console.log(t);
+        console.log(instance instanceof BravoClass ? "yep" : "nope");
     }
 
     static void checkIfB(AlphaInterface instance) {

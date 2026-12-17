@@ -7,7 +7,6 @@ from collections.abc import (
 from temper_core import (
     LoggingConsole as _LoggingConsole,
     boolean_to_string as _boolean_to_string,
-    cast_by_type as _cast_by_type,
     int_add as _int_add,
     int_mul as _int_mul,
     int_sub as _int_sub,
@@ -34,6 +33,8 @@ __all__ = (
     'found',
     'last',
     'resized',
+    'OptionError',
+    'NotAnOption',
     'help_of',
     'pieces',
     'either',
@@ -203,12 +204,33 @@ def resized(more: bool, /) -> int:
     return len(sizes)
 
 
+class OptionError(Exception, metaclass=_ABCMeta):
+    __slots__ = ()
+
+    @property
+    @_abstractmethod
+    def message(self, /) -> str:
+        ...
+
+    def __str__(self, /) -> str:
+        return self.message
+
+
+class NotAnOption(OptionError):
+    __slots__ = ()
+
+    @property
+    def message(self, /) -> str:
+        return 'not an option'
+
+
 def help_of(d: Described, /) -> str:
-    option: Option
-    try:
-        option = _cast_by_type(d, Option)
-    except Exception:
-        raise RuntimeError()
+    t_0: Option
+    if isinstance(d, Option):
+        t_0 = d
+    else:
+        raise NotAnOption()
+    option = t_0
     return option.help
 
 
@@ -246,12 +268,12 @@ _console.log(f'{resized(False)} {resized(True)}')
 _t_0: str
 try:
     _t_0 = help_of(_o)
-except Exception:
+except NotAnOption:
     _t_0 = '-'
 _t_1: str
 try:
     _t_1 = help_of(_Plain())
-except Exception:
+except NotAnOption:
     _t_1 = '-'
 _console.log(f'{_t_0} {_t_1}')
 _console.log(_list_join(pieces(7), ',', lambda i: str(i)))

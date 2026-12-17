@@ -235,7 +235,7 @@ impl Test {
     }
 
     /// The tests a run as tests expects to fail, each its name and text
-    /// its failure's cause contains, from its metadata's
+    /// its error's cause contains, from its metadata's
     /// `expectedFailures = mapOf("name" to """cause""", …)`.
     pub fn expected_failures(&self) -> Vec<(String, String)> {
         expected_failures(&self.main_text())
@@ -279,28 +279,37 @@ pub fn expected_failures(main: &str) -> Vec<(String, String)> {
 
 /// The error templates a main file's metadata allows its build to
 /// report, as Kotlin's `allowedErrors = setOf(…)` names them, a quoted
-/// name or `MessageTemplate.Name.name` each, on `@meta:arg` lines.
+/// name or `MessageTemplate.Name.name` each, on `@meta:arg` lines. A
+/// program run in sections (the testkit's failing programs) may give
+/// several sets, one before its first section for what all its runs
+/// report and one in each section for what that run adds: the union.
 pub fn allowed_errors(main: &str) -> Vec<String> {
     let args: Vec<&str> = (main.lines())
         .filter_map(|l| l.trim().strip_prefix("@meta:arg"))
         .collect();
     let args = args.join("\n");
-    let Some(at) = args.find("allowedErrors") else {
-        return Vec::new();
-    };
-    let rest = &args[at..];
-    let Some(open) = rest.find("setOf(") else {
-        return Vec::new();
-    };
-    let rest = &rest[open + "setOf(".len()..];
-    let set = &rest[..rest.find(')').unwrap_or(rest.len())];
-    (set.split(','))
-        .map(|s| s.trim().trim_matches('"'))
-        .map(|s| s.strip_prefix("MessageTemplate.").unwrap_or(s))
-        .map(|s| s.strip_suffix(".name").unwrap_or(s))
-        .filter(|s| !s.is_empty())
-        .map(str::to_string)
-        .collect()
+    let mut found: Vec<String> = Vec::new();
+    let mut rest = args.as_str();
+    while let Some(at) = rest.find("allowedErrors") {
+        rest = &rest[at + "allowedErrors".len()..];
+        let Some(open) = rest.find("setOf(") else {
+            break;
+        };
+        rest = &rest[open + "setOf(".len()..];
+        let end = rest.find(')').unwrap_or(rest.len());
+        let names = (rest[..end].split(','))
+            .map(|s| s.trim().trim_matches('"'))
+            .map(|s| s.strip_prefix("MessageTemplate.").unwrap_or(s))
+            .map(|s| s.strip_suffix(".name").unwrap_or(s))
+            .filter(|s| !s.is_empty());
+        for name in names {
+            if !found.iter().any(|f| f == name) {
+                found.push(name.to_string());
+            }
+        }
+        rest = &rest[end..];
+    }
+    found
 }
 
 /// The errors of a build, each its template and its text, that
@@ -413,6 +422,13 @@ pub fn expected_log(main: &str, backend: &str) -> Vec<String> {
 /// The lines of a main file's log blocks that apply to a run with these
 /// names.
 pub fn expected_log_run(main: &str, run: &[&str]) -> Vec<String> {
+    fenced_lines(main, "log", run)
+}
+
+/// The lines of a main file's fenced blocks of `kind` (` ```log `, …) that
+/// apply to a run with these names.
+pub fn fenced_lines(main: &str, kind: &str, run: &[&str]) -> Vec<String> {
+    let fence = format!("```{kind}");
     let mut lines = Vec::new();
     let mut inside = None;
     for line in main.lines() {
@@ -426,7 +442,7 @@ pub fn expected_log_run(main: &str, run: &[&str]) -> Vec<String> {
                 }
             }
             None => {
-                if let Some(rest) = trimmed.strip_prefix("```log") {
+                if let Some(rest) = trimmed.strip_prefix(fence.as_str()) {
                     let selectors = rest.trim_end_matches([' ', '\t']);
                     let valid = selectors.is_empty() || selectors.starts_with([' ', '\t']);
                     if valid {

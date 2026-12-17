@@ -69,11 +69,38 @@ local function halfNamed(a)
   return temper.pair_constructor(a, temper.null)
 end
 
+---@class nullable-generics.NullableGenericsError
+---@field message string
+---@field cause any
+
+---@class nullable-generics.NullableGenericsError.type: temper.Type
+local NullableGenericsError = temper.error_type("nullable-generics.NullableGenericsError")
+
+---@class nullable-generics.Absent: nullable-generics.NullableGenericsError
+---@field message string
+
+---@class nullable-generics.Absent.type: temper.Type
+---@operator call: nullable-generics.Absent
+local Absent = temper.type("nullable-generics.Absent", NullableGenericsError)
+
+---@param this nullable-generics.Absent
+function Absent.constructor(this)
+end
+
+---@param this nullable-generics.Absent
+---@return string
+function Absent.get.message(this)
+  return "absent"
+end
+
 ---@generic T
 ---@param x T|temper.Null
 ---@return T
 local function known(x)
-  return temper.cast_to_not_null(x)
+  if temper.is_null(x) then
+    error(Absent())
+  end
+  return x --[[@as any]]
 end
 
 ---@param n integer
@@ -126,16 +153,16 @@ local halfMade = halfNamed(9)
 temper.log(halfThree.key .. " " .. tostring(temper.is_null(halfThree.value)) .. " " .. tostring(temper.is_null(halfMade.value)))
 ---@type nullable-generics.Named
 local got
-if not temper.pcall(function()
+if not temper.catch(function()
   got = known(halfThree.value)
-end) then
+end, Absent) then
   got = Named("bubbled")
 end
 ---@type integer
 local minus
-if not temper.pcall(function()
+if not temper.catch(function()
   minus = known(positive(0))
-end) then
+end, Absent) then
   minus = -1
 end
 temper.log(known(Named("n")).name .. " " .. got.name .. " " .. known(2) .. " " .. minus)

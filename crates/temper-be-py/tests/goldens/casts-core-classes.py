@@ -5,7 +5,6 @@ from temper_core import (
     LoggingConsole as _LoggingConsole,
     Pair as _Pair,
     boolean_to_string as _boolean_to_string,
-    cast_by_type as _cast_by_type,
     map_constructor as _map_constructor,
 )
 from typing import cast as _cast
@@ -16,15 +15,15 @@ __all__ = ()
 class _Thing:
     __slots__ = ()
 
+    @property
+    def name(self, /) -> str:
+        return 'thing'
+
 
 def _describe(x: object, /) -> str:
     if isinstance(x, _Thing):
-        return 'thing'
-    try:
-        _cast_by_type(x, _Thing)
-        return 'thing, as'
-    except Exception:
-        return 'other'
+        return x.name
+    return 'other'
 
 
 def _is_thing(x: object, /) -> bool:

@@ -430,8 +430,16 @@ impl<'a> Translator<'a> {
                 .to_string(),
                 false,
             ),
+            // Only a signature's result, never a value's (tmpl's T5).
+            TypeData::Result { .. } => return not_yet("a result type as a value's"),
+            // A join of errors, as core's `Error`.
+            TypeData::Join(_) => match temper_tmpl::declared_errors::root_type(self.p) {
+                Some(root) => return self.ann_raw(root),
+                None => return not_yet("a join of errors without core's Error"),
+            },
             TypeData::Nominal { decl, args } => {
-                let args = self.p.types.list(args).to_vec();
+                let args = self.p.types.list(args);
+                let args = temper_tmpl::declared_errors::unchecked_args(self.p, decl, args);
                 let mut quote = false;
                 let mut texts = Vec::new();
                 for a in args {
@@ -483,7 +491,7 @@ impl<'a> Translator<'a> {
                         None => return not_yet("a connected type's annotation"),
                     },
                     q if is_external(self.p, decl) && library_of(self.p, decl) == "core" => {
-                        let Some((from, name)) = core_type(q) else {
+                        let Some((from, name)) = core_type(self.p, decl, q) else {
                             return not_yet(format!("a type annotation for {q}"));
                         };
                         self.import_type(from, name)
@@ -535,7 +543,7 @@ impl<'a> Translator<'a> {
         if s.optional.contains(&true) {
             return not_yet("a function type with optional parameters");
         }
-        let (params, result) = (s.params.to_vec(), s.result);
+        let (params, result) = (s.params.to_vec(), s.pass);
         let mut quote = false;
         let mut texts = Vec::new();
         for t in params {
@@ -568,10 +576,11 @@ impl<'a> Translator<'a> {
             return false;
         };
         let mut seen = Vec::new();
-        for &t in s.params.iter().chain([&s.result]) {
+        for &t in s.params.iter().chain([&s.pass]) {
             type_params_in(p, t, &mut seen);
         }
-        seen == p.decls.type_params(decl)
+        // Error parameters aside, which Python's types don't write.
+        seen == temper_tmpl::declared_errors::unchecked_type_params(p, decl)
     }
 
     /// A `@fun` interface's `TypeAlias`, quoted where its `Callable` names
@@ -636,7 +645,8 @@ impl<'a> Translator<'a> {
                     .collect()
             };
             for decl in decls {
-                for &tp in p.decls.type_params(decl) {
+                // Not error parameters: exceptions are unchecked.
+                for tp in temper_tmpl::declared_errors::unchecked_type_params(p, decl) {
                     let source = p.name(tp).to_string();
                     let bound = match p.decls.supers(tp) {
                         [] => None,
@@ -930,7 +940,7 @@ impl<'a> Translator<'a> {
         }
         let result = match self.p.signature(decl) {
             _ if kind == DeclKind::Constructor => "None".into(),
-            Some(sig) => self.ann(sig.result)?,
+            Some(sig) => self.ann(sig.pass)?,
             None => "None".into(),
         };
         // A constructor's parameters may be passed by name, as Kotlin's.
@@ -1133,10 +1143,10 @@ impl<'a> Translator<'a> {
         let Some(sig) = p.signature(decl) else {
             return Vec::new();
         };
-        (p.decls.type_params(decl).iter())
+        (temper_tmpl::declared_errors::unchecked_type_params(p, decl).iter())
             .filter(|&&tp| {
                 let f = p.decls.get(tp).ty;
-                !p.types.mentions(sig.result, f)
+                !p.types.mentions(sig.pass, f)
                     && !sig.params.iter().any(|&t| p.types.mentions(t, f))
             })
             .map(|&tp| {
@@ -1144,6 +1154,33 @@ impl<'a> Translator<'a> {
                 (tp, bound.unwrap_or(TypeId::ANY_VALUE))
             })
             .collect()
+    }
+
+    /// Marks the function literals passed to a core instance extension,
+    /// `callee`, where it wants a function that gives back a type
+    /// parameter its receiver (its first parameter) names, so each is a
+    /// `def` ([`Self::literal`]).
+    fn widen_receiver_callbacks(&mut self, callee: DeclId, args: &[NodeId]) {
+        let p = self.p;
+        let Some(sig) = p.types.signature(p.decls.get(callee).ty) else {
+            return;
+        };
+        let Some(&receiver) = sig.params.first() else {
+            return;
+        };
+        for (&arg, &want) in args.iter().zip(sig.params).skip(1) {
+            // A function type, or a `@fun` interface's, as
+            // `Accumulator<T, T, E>`'s.
+            let want = temper_tmpl::analysis::fun_signature(p, p.types.non_null(want))
+                .and_then(|f| p.types.signature(f));
+            let solved = |t: TypeId| {
+                matches!(p.types.get(t), TypeData::TypeParam { .. })
+                    && p.types.mentions(receiver, t)
+            };
+            if want.is_some_and(|f| solved(f.pass) && f.params.contains(&f.pass)) {
+                self.widen.insert(arg);
+            }
+        }
     }
 
     /// A function literal: a lambda where its body is one `return` of an
@@ -1495,9 +1532,11 @@ impl<'a> Translator<'a> {
     /// test items, and its test init, which continues the module's init
     /// here), then one `TestCase` class, named for the module, with a
     /// method per test, as `test_adds` for "adds", whose docstring is the
-    /// test's name. Each makes std's `Test`, runs the test's body, and
-    /// then, even if the body raised, fails if the `Test` has failures
-    /// (`softFailToHard`), as Kotlin's do. What they use of the module,
+    /// test's name. Each makes std's `Test` and runs the test's body in
+    /// `with end_test(test):`, the runtime's, which then, even if the body
+    /// raised, waits for the async work it started, raising what failed
+    /// there, and fails if the `Test` has errors (`softFailToHard`), as
+    /// Kotlin's do, the body's own error winning. What they use of the module,
     /// its private names too, is imported from it, as Kotlin's do. `None`
     /// if the module has no tests.
     pub fn tests(&mut self, module: &Module, class: &str) -> R<Option<tree::Module>> {
@@ -1551,7 +1590,8 @@ impl<'a> Translator<'a> {
             self.in_def -= 1;
             translated?;
             let test_var = self.name(param);
-            let soft_fail = Expr::name(&test_var).attr("soft_fail_to_hard").call(vec![]);
+            let end = Expr::name(self.import("temper_core", "end_test"));
+            let end = end.call(vec![Expr::name(&test_var)]);
             let method = test_method_name(&text, &mut used);
             let mut method_body = vec![Stmt::Expr(Expr::Str(text))];
             // The file's own `var`s it assigns, as what only tests reach.
@@ -1564,10 +1604,10 @@ impl<'a> Translator<'a> {
                 ann: Some(test_class.clone()),
                 value: Expr::name(test_class).call(vec![]),
             });
-            method_body.push(Stmt::Try {
+            method_body.push(Stmt::With {
+                context: end,
+                name: None,
                 body: stmts,
-                except: None,
-                finally: vec![Stmt::Expr(soft_fail)],
             });
             methods.push(Stmt::Def {
                 decorators: Vec::new(),
@@ -1649,9 +1689,44 @@ impl<'a> Translator<'a> {
         }
     }
 
-    /// A value put where `sink` says, as statements: an `orelse` as
-    /// `try`, `bubble()` and `panic()` as `raise`, else the value's
-    /// statements and then the value.
+    /// What a handler around `body` catches, the `except` clause's
+    /// class ([`temper_tmpl::declared_errors::handled`]): an error class,
+    /// or a tuple of several libraries' roots. Panics are
+    /// `BaseException`s, which none catches.
+    fn handled(&mut self, body: NodeId) -> R<Expr> {
+        let classes = temper_tmpl::declared_errors::handled(self.p, body);
+        let mut classes: Vec<Expr> = classes
+            .iter()
+            .map(|&c| self.type_ref(c))
+            .collect::<R<_>>()?;
+        Ok(match classes.len() {
+            1 => classes.remove(0),
+            _ => Expr::Tuple(classes),
+        })
+    }
+
+    /// `throw value`, as `raise`: with its cause, the error a handler
+    /// handles, `from` it, where `throw new` makes it there.
+    fn throw(&mut self, value: NodeId, cause: Option<NodeId>) -> R<Stmt> {
+        let raised = self.expr(value)?;
+        Ok(match cause {
+            Some(cause) => Stmt::RaiseFrom(raised, self.expr(cause)?),
+            None => Stmt::Raise(raised),
+        })
+    }
+
+    /// `panic()`, as `raise`: with its cause, the error a handler
+    /// handles, `from` it, as `orelse panic()` has.
+    fn panic(&mut self, cause: Option<NodeId>) -> R<Stmt> {
+        Ok(match cause {
+            Some(cause) => Stmt::RaiseFrom(panic_value(), self.expr(cause)?),
+            None => panic(),
+        })
+    }
+
+    /// A value put where `sink` says, as statements: an `orelse` or a
+    /// `catch` as `try`, `throw` and `panic()` as `raise`,
+    /// else the value's statements and then the value.
     fn value_into(&mut self, id: NodeId, sink: Sink, out: &mut Vec<Stmt>) -> R<()> {
         let saved = std::mem::take(&mut self.pre);
         let done = self.value_into_apart(id, sink, out);
@@ -1661,7 +1736,11 @@ impl<'a> Translator<'a> {
 
     fn value_into_apart(&mut self, id: NodeId, sink: Sink, out: &mut Vec<Stmt>) -> R<()> {
         match self.p.nodes.get(id) {
-            Node::OrElse { body, fallback } => {
+            Node::OrElse { body, fallback } | Node::Catch { body, fallback, .. } => {
+                let local = match self.p.nodes.get(id) {
+                    Node::Catch { local, .. } => Some(local),
+                    _ => None,
+                };
                 let sink = match sink {
                     Sink::Assign(target, Some(ann)) => {
                         if let Expr::Name(name) = &target {
@@ -1682,20 +1761,34 @@ impl<'a> Translator<'a> {
                     Sink::Discard => Sink::Discard,
                 };
                 self.value_into(body, sink, &mut tried)?;
+                let class = self.handled(body)?;
+                let bound = local.map(|l| self.name(l));
                 self.value_into(fallback, again, &mut caught)?;
                 out.push(Stmt::Try {
                     body: tried,
-                    except: Some(caught),
+                    except: Some((class, bound, caught)),
                     finally: Vec::new(),
                 });
             }
-            Node::Bubble { .. } | Node::Error { .. } => {
-                out.push(Stmt::Raise(Expr::builtin("RuntimeError").call(vec![])))
+            Node::Throw { value, cause, .. } => {
+                let raised = self.throw(value, cause)?;
+                self.flush(out);
+                out.push(raised);
             }
-            Node::Panic {} => out.push(panic()),
+            Node::Panic { cause } => {
+                let raised = self.panic(cause)?;
+                self.flush(out);
+                out.push(raised);
+            }
+            Node::Error { .. } => out.push(panic()),
             _ => {
                 let value = self.expr(id)?;
                 self.flush(out);
+                // A value whose statements end raising, as a typed
+                // `throw`'s, is never put anywhere.
+                if ends_raising(out) {
+                    return Ok(());
+                }
                 match sink {
                     Sink::Return => out.push(Stmt::Return(Some(value))),
                     Sink::Assign(target, ann) => out.push(Stmt::Assign { target, ann, value }),
@@ -1839,7 +1932,9 @@ impl<'a> Translator<'a> {
                         // list literals of function literals.
                         let ty = p.decls.get(local).ty;
                         let mut value = init;
-                        while let Node::OrElse { body, .. } = p.nodes.get(value) {
+                        while let Node::OrElse { body, .. } | Node::Catch { body, .. } =
+                            p.nodes.get(value)
+                        {
                             value = body;
                         }
                         let empty = match p.nodes.get(value) {
@@ -2138,6 +2233,8 @@ impl<'a> Translator<'a> {
                     Some(v) => Some(Box::new(self.expr(v)?)),
                     None => None,
                 };
+                // What the value needs first, as an `orelse` in it.
+                self.flush(out);
                 out.push(Stmt::Expr(Expr::Yield(value)));
             }
             other => return not_yet(format!("a {} statement", other.kind().name())),
@@ -2186,7 +2283,7 @@ impl<'a> Translator<'a> {
         let Some(sig) = p.signature(callee) else {
             return Ok(());
         };
-        let (params, result) = (sig.params, sig.result);
+        let (params, result) = (sig.params, sig.pass);
         let ctor = p.decls.get(callee).kind == DeclKind::Constructor;
         let skip = params.len().saturating_sub(args.len());
         for (f, to) in from.into_iter().zip(to) {
@@ -2360,10 +2457,16 @@ impl<'a> Translator<'a> {
             },
             Node::GetModuleLet { target: decl } => self.top(decl),
             Node::CallFunction { callee, args, .. } => {
+                let core = is_external(p, callee) && library_of(p, callee) == "core";
+                if core {
+                    // An instance extension's callback that gives back a
+                    // type parameter of its receiver, as `listedReduce`'s
+                    // `fn (T, T): T` for `Listed<T>`, is a `def`, as for
+                    // core's methods below.
+                    self.widen_receiver_callbacks(callee, p.nodes.list(args));
+                }
                 let args = self.args(p.nodes.list(args))?;
-                if is_external(p, callee) && library_of(p, callee) == "core"
-                    || self.connected_call(callee)
-                {
+                if core || self.connected_call(callee) {
                     return self.connected(callee, args);
                 }
                 let mut args = args;
@@ -2406,7 +2509,7 @@ impl<'a> Translator<'a> {
                             TypeData::TypeParam { decl } => p.decls.get(decl).owner != method,
                             _ => false,
                         };
-                        if want.is_some_and(|f| solved(f.result) && f.params.contains(&f.result)) {
+                        if want.is_some_and(|f| solved(f.pass) && f.params.contains(&f.pass)) {
                             self.widen.insert(arg);
                         }
                     }
@@ -2443,6 +2546,16 @@ impl<'a> Translator<'a> {
                 {
                     if *n != i64::from(i32::MIN) && *n != i64::MIN {
                         return Ok(Expr::Int(-n));
+                    }
+                }
+                // By a nonzero literal, `Float64` division can't fail.
+                if let (Spelling::Helper(_, "float64_div"), [_, Expr::Float(d)]) =
+                    (spelling, &args[..])
+                {
+                    if *d != 0.0 {
+                        let d = args.pop().unwrap_or(Expr::None);
+                        let n = args.pop().unwrap_or(Expr::None);
+                        return Ok(Expr::bin(Bin::Div, n, d));
                     }
                 }
                 let helper = match spelling {
@@ -2572,6 +2685,15 @@ impl<'a> Translator<'a> {
                 }
                 Expr::bin(Bin::Is, self.expr(value)?, Expr::None)
             }
+            // An error a `catch` kept, not null where it's read, asserted
+            // so for checkers, as they can't tell
+            // ([`temper_tmpl::declared_errors::is_kept_error`]).
+            Node::NonNull { value } if temper_tmpl::declared_errors::is_kept_error(p, value) => {
+                let kept = self.expr(value)?;
+                let none = Expr::bin(Bin::IsNot, kept.clone(), Expr::None);
+                self.pre.push(Stmt::Assert(none, None));
+                kept
+            }
             Node::NonNull { value } | Node::AsNullable { value } => self.expr(value)?,
             Node::EqNullable { op, left, right } => {
                 let [left, right] = self.exprs(&[left, right])?;
@@ -2596,7 +2718,7 @@ impl<'a> Translator<'a> {
                     _ => return not_yet("a nullable equality without a spelling"),
                 }
             }
-            Node::OrElse { .. } => {
+            Node::OrElse { .. } | Node::Catch { .. } => {
                 let ty = p.nodes.ty(id);
                 if ty == TypeId::VOID {
                     let mut stmts = Vec::new();
@@ -2610,11 +2732,18 @@ impl<'a> Translator<'a> {
                 self.pre.append(&mut stmts);
                 Expr::name(t)
             }
-            Node::Bubble { .. } => {
-                Expr::name(self.import("temper_core", "bubble")).call(Vec::new())
+            Node::Panic { cause } => {
+                let raised = self.panic(cause)?;
+                self.pre.push(raised);
+                Expr::None
             }
-            Node::Panic {} => {
+            Node::Error { .. } => {
                 self.pre.push(panic());
+                Expr::None
+            }
+            Node::Throw { value, cause, .. } => {
+                let raised = self.throw(value, cause)?;
+                self.pre.push(raised);
                 Expr::None
             }
             Node::Await { promise, .. } => {
@@ -2625,7 +2754,6 @@ impl<'a> Translator<'a> {
                 let call = Expr::name(awaiter.clone()).call(vec![promise]);
                 Expr::Yield(Some(Box::new(call)))
             }
-            Node::Error { .. } => Expr::name(self.import("temper_core", "bubble")).call(Vec::new()),
             Node::This {} => Expr::name("self"),
             Node::GetField { field, object } => {
                 let object = self.expr(object)?;
@@ -2915,16 +3043,26 @@ fn not(e: Expr) -> Expr {
     Expr::unary(tree::Unary::Not, e)
 }
 
-/// `panic()`: raised past any `orelse`, which catches only `Exception`s.
-/// Kotlin's raises `RuntimeError`, as `bubble()` does, so an `orelse`
-/// caught it (notes/kotlin-differences.md).
+/// `panic()`, and code with an error: raised past any `orelse`, which
+/// catches only errors. Kotlin's raises `RuntimeError`, as its bubbles
+/// did, so an `orelse` caught it (notes/kotlin-differences.md).
 fn panic() -> Stmt {
-    Stmt::Raise(Expr::builtin("BaseException").call(vec![Expr::Str("panic".into())]))
+    Stmt::Raise(panic_value())
+}
+
+/// What `panic()` raises.
+fn panic_value() -> Expr {
+    Expr::builtin("BaseException").call(vec![Expr::Str("panic".into())])
+}
+
+/// Whether `stmts` end by raising, so nothing after them runs.
+fn ends_raising(stmts: &[Stmt]) -> bool {
+    matches!(stmts.last(), Some(Stmt::Raise(_) | Stmt::RaiseFrom(..)))
 }
 
 /// `t = value` after `stmts`, unless they end by raising.
 fn set_unless_raised(stmts: &mut Vec<Stmt>, t: &str, value: Expr) {
-    if !matches!(stmts.last(), Some(Stmt::Raise(_))) {
+    if !ends_raising(stmts) {
         stmts.push(Stmt::Assign {
             target: Expr::name(t),
             ann: None,
@@ -3017,9 +3155,18 @@ fn outer_jumps(p: &Program, body: NodeId, label: DeclId) -> (bool, bool) {
     (breaks, continues)
 }
 
-/// Where Python finds a core type, and its name there: a module and a
-/// name, or `builtins` and the annotation itself.
-pub(crate) fn core_type(qname: &str) -> Option<(&'static str, &'static str)> {
+/// Where Python finds a core type, by its declaration and qname, and
+/// its name there: a module and a name, or `builtins` and the annotation
+/// itself.
+pub(crate) fn core_type<'a>(
+    p: &'a Program,
+    decl: DeclId,
+    qname: &str,
+) -> Option<(&'static str, &'a str)> {
+    // Core's own errors, the runtime's classes.
+    if let Some(name) = temper_tmpl::declared_errors::core_error_name(p, decl) {
+        return Some(("temper_core", name));
+    }
     Some(match qname {
         "core.type List" | "core.type Listed" => ("collections.abc", "Sequence"),
         "core.type ListBuilder" => ("collections.abc", "MutableSequence"),
@@ -3032,6 +3179,9 @@ pub(crate) fn core_type(qname: &str) -> Option<(&'static str, &'static str)> {
             ("builtins", "int")
         }
         "core.type StringBuilder" => ("builtins", "list[str]"),
+        // Core's root of declared errors, which each library's
+        // error roots extend.
+        "core.type Error" => ("builtins", "Exception"),
         // `()`, its one value. Kotlin's `_empty` is undefined.
         "core.type Empty" => ("builtins", "tuple[()]"),
         // `temper_core`'s `concurrent.futures.Future`, which asyncio can
@@ -3058,11 +3208,12 @@ fn count(p: &Program, ty: TypeId, param: TypeId) -> usize {
             p.types.list(args).iter().map(|&a| count(p, a, param)).sum()
         }
         TypeData::Function { .. } => p.types.signature(ty).map_or(0, |sig| {
-            (sig.params.iter().chain([&sig.result]))
+            (sig.params.iter().chain([&sig.returns]))
                 .map(|&t| count(p, t, param))
                 .sum()
         }),
-        TypeData::Scalar(_) | TypeData::TypeParam { .. } => 0,
+        TypeData::Result { pass, fail } => count(p, pass, param) + count(p, fail, param),
+        TypeData::Scalar(_) | TypeData::TypeParam { .. } | TypeData::Join(_) => 0,
     }
 }
 
@@ -3086,13 +3237,11 @@ fn lone_result_type_var(p: &Program, decl: DeclId) -> Option<&'static str> {
     let sig = p.signature(decl)?;
     let lone: Vec<TypeId> = (p.decls.type_params(decl).iter())
         .map(|&tp| p.decls.get(tp).ty)
-        .filter(|&t| {
-            count(p, sig.result, t) == 1 && sig.params.iter().all(|&a| count(p, a, t) == 0)
-        })
+        .filter(|&t| count(p, sig.pass, t) == 1 && sig.params.iter().all(|&a| count(p, a, t) == 0))
         .collect();
     match lone.first() {
         None => None,
-        _ if lone.contains(&sig.result) => Some("type: ignore[type-var]"),
+        _ if lone.contains(&sig.pass) => Some("type: ignore[type-var]"),
         _ => Some("pyright: ignore[reportInvalidTypeVarUse]"),
     }
 }
@@ -3108,7 +3257,7 @@ fn result_only(p: &Program, decl: DeclId) -> Vec<usize> {
     (p.decls.type_params(decl).iter())
         .map(|&tp| p.decls.get(tp).ty)
         .filter(|&t| !sig.params.iter().any(|&ty| p.types.mentions(ty, t)))
-        .map(|t| count(p, sig.result, t))
+        .map(|t| count(p, sig.pass, t))
         .filter(|&n| n > 0)
         .collect()
 }
@@ -3133,6 +3282,8 @@ fn type_params_in(p: &temper_tmpl::Program, ty: TypeId, seen: &mut Vec<DeclId>) 
                 type_params_in(p, a, seen);
             }
         }
-        TypeData::Scalar(_) => {}
+        // A result's error, which Python's types don't write, aside.
+        TypeData::Result { pass, .. } => type_params_in(p, pass, seen),
+        TypeData::Scalar(_) | TypeData::Join(_) => {}
     }
 }

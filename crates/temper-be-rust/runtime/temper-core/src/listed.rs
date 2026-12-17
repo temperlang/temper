@@ -28,8 +28,9 @@ where
         }
     }
 
-    /// The value at `index`, or `None` out of bounds: a walk's one read
-    /// of each item, so one lock of a builder.
+    /// The value at `index`, or `None` out of bounds: `getOr` with a null
+    /// fallback where the items aren't nullable, and a walk's one read of
+    /// each item, so one lock of a builder.
     fn get_or_null(&self, index: i32) -> Option<T> {
         (index >= 0 && index < self.len()).then(|| self.get(index))
     }
@@ -107,22 +108,21 @@ pub use listed::*;
 #[allow(clippy::module_inception)]
 mod listed {
     use super::{List, ListedTrait};
-    use crate::ToArcString;
+    use crate::{into_ok, ToArcString};
     use std::{cell::RefCell, sync::Arc};
+
+    // Each plain form is its `try_` form whose callback can't fail
+    // (`Infallible`), which compiles away. Each `try_` form takes a
+    // callback that may fail, stops at its first failure, and returns it
+    // (RFC 164's failure parameters). Its type parameters are the
+    // receiver's, then the method's, its failure type last, which
+    // generated code names.
 
     pub fn filter<T>(listed: &dyn ListedTrait<T>, predicate: &dyn Fn(T) -> bool) -> List<T>
     where
         T: Clone + Sync + Send,
     {
-        let mut result = vec![];
-        let mut i = 0;
-        while let Some(value) = listed.get_or_null(i) {
-            if predicate(value.clone()) {
-                result.push(value);
-            }
-            i += 1;
-        }
-        Arc::new(result)
+        into_ok(try_filter(listed, &|x| Ok(predicate(x))))
     }
 
     pub fn for_each<T>(listed: &dyn ListedTrait<T>, action: &dyn Fn(T))
@@ -144,37 +144,21 @@ mod listed {
     where
         T: Clone + Sync + Send,
     {
-        let separator = separator.to_arc_string();
-        let mut result = String::new();
-        let mut i = 0;
-        while let Some(value) = listed.get_or_null(i) {
-            if i > 0 {
-                result.push_str(separator.as_str());
-            }
-            result.push_str(&stringify(value));
-            i += 1;
-        }
-        result.to_arc_string()
+        into_ok(try_join(listed, separator, &|x| Ok(stringify(x))))
     }
 
     pub fn map<T, O>(listed: &dyn ListedTrait<T>, transform: &dyn Fn(T) -> O) -> List<O>
     where
         T: Clone + Sync + Send,
     {
-        let mut result = Vec::with_capacity(listed.len() as usize);
-        let mut i = 0;
-        while let Some(value) = listed.get_or_null(i) {
-            result.push(transform(value));
-            i += 1;
-        }
-        Arc::new(result)
+        into_ok(try_map(listed, &|x| Ok(transform(x))))
     }
 
     pub fn reduce<T>(listed: &dyn ListedTrait<T>, accumulate: &dyn Fn(T, T) -> T) -> T
     where
         T: Clone + Sync + Send,
     {
-        reduce_from_index(listed, listed.get(0), 1, accumulate)
+        into_ok(try_reduce(listed, &|a, x| Ok(accumulate(a, x))))
     }
 
     pub fn reduce_from<T, O>(
@@ -184,13 +168,12 @@ mod listed {
     ) -> O
     where
         T: Clone + Sync + Send,
-        O: Clone + Sync + Send,
     {
-        reduce_from_index(listed, initial, 0, accumulate)
+        into_ok(try_reduce_from(listed, initial, &|a, x| {
+            Ok(accumulate(a, x))
+        }))
     }
 
-    /// `reduceFromIndex`, from `index`, none past the end; a negative
-    /// index fails as `get` does.
     pub fn reduce_from_index<T, O>(
         listed: &dyn ListedTrait<T>,
         initial: O,
@@ -199,7 +182,98 @@ mod listed {
     ) -> O
     where
         T: Clone + Sync + Send,
-        O: Clone + Sync + Send,
+    {
+        into_ok(try_reduce_from_index(listed, initial, index, &|a, x| {
+            Ok(accumulate(a, x))
+        }))
+    }
+
+    pub fn try_filter<T, E>(
+        listed: &dyn ListedTrait<T>,
+        predicate: &dyn Fn(T) -> Result<bool, E>,
+    ) -> Result<List<T>, E>
+    where
+        T: Clone + Sync + Send,
+    {
+        let mut result = vec![];
+        let mut i = 0;
+        while let Some(value) = listed.get_or_null(i) {
+            if predicate(value.clone())? {
+                result.push(value);
+            }
+            i += 1;
+        }
+        Ok(Arc::new(result))
+    }
+
+    pub fn try_join<T, E>(
+        listed: &dyn ListedTrait<T>,
+        separator: impl ToArcString,
+        stringify: &dyn Fn(T) -> Result<Arc<String>, E>,
+    ) -> Result<Arc<String>, E>
+    where
+        T: Clone + Sync + Send,
+    {
+        let separator = separator.to_arc_string();
+        let mut result = String::new();
+        let mut i = 0;
+        while let Some(value) = listed.get_or_null(i) {
+            if i > 0 {
+                result.push_str(separator.as_str());
+            }
+            result.push_str(&stringify(value)?);
+            i += 1;
+        }
+        Ok(result.to_arc_string())
+    }
+
+    pub fn try_map<T, O, E>(
+        listed: &dyn ListedTrait<T>,
+        transform: &dyn Fn(T) -> Result<O, E>,
+    ) -> Result<List<O>, E>
+    where
+        T: Clone + Sync + Send,
+    {
+        let mut result = Vec::with_capacity(listed.len() as usize);
+        let mut i = 0;
+        while let Some(value) = listed.get_or_null(i) {
+            result.push(transform(value)?);
+            i += 1;
+        }
+        Ok(Arc::new(result))
+    }
+
+    pub fn try_reduce<T, E>(
+        listed: &dyn ListedTrait<T>,
+        accumulate: &dyn Fn(T, T) -> Result<T, E>,
+    ) -> Result<T, E>
+    where
+        T: Clone + Sync + Send,
+    {
+        try_reduce_from_index(listed, listed.get(0), 1, accumulate)
+    }
+
+    pub fn try_reduce_from<T, O, E>(
+        listed: &dyn ListedTrait<T>,
+        initial: O,
+        accumulate: &dyn Fn(O, T) -> Result<O, E>,
+    ) -> Result<O, E>
+    where
+        T: Clone + Sync + Send,
+    {
+        try_reduce_from_index(listed, initial, 0, accumulate)
+    }
+
+    /// `reduceFromIndex`, from `index`, none past the end; a negative
+    /// index fails as `get` does.
+    pub fn try_reduce_from_index<T, O, E>(
+        listed: &dyn ListedTrait<T>,
+        initial: O,
+        index: i32,
+        accumulate: &dyn Fn(O, T) -> Result<O, E>,
+    ) -> Result<O, E>
+    where
+        T: Clone + Sync + Send,
     {
         if index < 0 {
             listed.get(index);
@@ -207,10 +281,22 @@ mod listed {
         let mut result = initial;
         let mut i = index;
         while let Some(value) = listed.get_or_null(i) {
-            result = accumulate(result, value);
+            result = accumulate(result, value)?;
             i += 1;
         }
-        result
+        Ok(result)
+    }
+
+    /// Sorted by a comparison that may fail ([`super::try_merge_sort`]);
+    /// [`sorted`], whose comparison can't, uses std's faster sort.
+    pub fn try_sorted<T, E>(
+        listed: &dyn ListedTrait<T>,
+        compare: &dyn Fn(T, T) -> Result<i32, E>,
+    ) -> Result<List<T>, E>
+    where
+        T: Clone + Sync + Send,
+    {
+        Ok(Arc::new(super::try_merge_sort(listed.to_vec(), compare)?))
     }
 
     pub fn slice<T>(listed: &dyn ListedTrait<T>, begin: i32, end: i32) -> List<T>
@@ -234,6 +320,36 @@ mod listed {
         result.sort_by(|a, b| compare(a.clone(), b.clone()).cmp(&0));
         Arc::new(result)
     }
+}
+
+/// A stable merge sort by a comparison that may fail, which stops at its
+/// first failure: std's sorts may panic, or worse, where a comparison
+/// stops being consistent, as one that gives up partway would be.
+fn try_merge_sort<T: Clone, E>(
+    mut items: Vec<T>,
+    compare: &dyn Fn(T, T) -> Result<i32, E>,
+) -> Result<Vec<T>, E> {
+    if items.len() < 2 {
+        return Ok(items);
+    }
+    let right = items.split_off(items.len() / 2);
+    let (left, right) = (
+        try_merge_sort(items, compare)?,
+        try_merge_sort(right, compare)?,
+    );
+    let mut merged = Vec::with_capacity(left.len() + right.len());
+    let (mut left, mut right) = (left.into_iter().peekable(), right.into_iter().peekable());
+    while let (Some(a), Some(b)) = (left.peek(), right.peek()) {
+        // The left's first on ties, so it's stable.
+        let next = match compare(a.clone(), b.clone())? > 0 {
+            true => right.next(),
+            false => left.next(),
+        };
+        merged.extend(next);
+    }
+    merged.extend(left);
+    merged.extend(right);
+    Ok(merged)
 }
 
 impl<T> Clone for Listed<T>
@@ -491,6 +607,21 @@ pub mod list_builder {
             panic!("ListBuilder changed length during sort");
         }
         *stored = items;
+    }
+
+    /// [`sort`] with a comparison that may fail: on a failure, the
+    /// builder is as it was.
+    pub fn try_sort<T, E>(
+        builder: &ListBuilder<T>,
+        compare: &dyn Fn(T, T) -> Result<i32, E>,
+    ) -> Result<(), E>
+    where
+        T: Clone + Sync + Send,
+    {
+        let items = builder.read().unwrap().clone();
+        let sorted = super::try_merge_sort(items, compare)?;
+        *builder.write().unwrap() = sorted;
+        Ok(())
     }
 
     pub fn splice<T>(

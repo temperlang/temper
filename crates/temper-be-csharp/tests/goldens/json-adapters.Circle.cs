@@ -1,3 +1,4 @@
+using TemperLang.Core;
 using TemperLang.Std.Json;
 
 namespace JsonAdapters;
@@ -27,11 +28,37 @@ internal class Circle : IShape
         p.EndObject();
     }
 
+    /// <exception cref="JsonException">Where it fails with JsonException.</exception>
     public static Circle DecodeFromJson(IJsonSyntaxTree t, IInterchangeContext ic)
     {
-        JsonObject obj = (JsonObject)t;
-        IJsonNumeric radiusJson = (IJsonNumeric)obj.PropertyValueOrBubble("radius");
-        int radius = radiusJson.AsInt32();
+        JsonObject obj;
+        if (t is JsonObject)
+        {
+            obj = (JsonObject)t;
+        }
+        else
+        {
+            throw new JsonShapeException("expected Circle JSON object");
+        }
+        IJsonSyntaxTree radiusTree = obj.PropertyValueOrThrow("radius");
+        IJsonNumeric radiusJson;
+        if (radiusTree is IJsonNumeric)
+        {
+            radiusJson = (IJsonNumeric)radiusTree;
+        }
+        else
+        {
+            throw new JsonShapeException("expected Int for radius");
+        }
+        int radius;
+        try
+        {
+            radius = radiusJson.AsInt32();
+        }
+        catch (ParseException failure)
+        {
+            throw new JsonShapeException("expected Int for radius", failure);
+        }
         return new Circle(radius);
     }
 

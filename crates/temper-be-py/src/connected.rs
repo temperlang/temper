@@ -42,7 +42,10 @@ pub const TABLE: &[(&str, Connection)] = &[
     ("core.async()", Connection::Runtime("async_launch")),
     ("core.empty()", Connection::Translate(empty)),
     ("core.getConsole()", Connection::Translate(get_console)),
+    ("core.listedFilter()", Connection::Runtime("list_filter")),
+    ("core.listedJoin()", Connection::Runtime("list_join")),
     ("core.listedMap()", Connection::Runtime("list_map")),
+    ("core.listedReduce()", Connection::Runtime("listed_reduce")),
     (
         "core.listedReduceFrom()",
         Connection::Runtime("listed_reduce_from"),
@@ -50,6 +53,11 @@ pub const TABLE: &[(&str, Connection)] = &[
     (
         "core.listedReduceFromIndex()",
         Connection::Runtime("listed_reduce_from_index"),
+    ),
+    ("core.listedSorted()", Connection::Runtime("listed_sorted")),
+    (
+        "core.mappedForEach()",
+        Connection::Runtime("mapped_for_each"),
     ),
     (
         "core.mappedToListWith()",
@@ -59,7 +67,23 @@ pub const TABLE: &[(&str, Connection)] = &[
         "core.type Boolean.toString()",
         Connection::Translate(boolean_to_string),
     ),
+    (
+        "core.type BrokenGenerator.constructor()",
+        Connection::Runtime("BrokenGenerator"),
+    ),
+    (
+        "core.type BrokenPromise.constructor()",
+        Connection::Runtime("BrokenPromise"),
+    ),
     ("core.type Console.log()", Connection::Method("log")),
+    // Any error's, a host's exception's too: its cause, Python's own
+    // `__cause__` where that's an `Exception`; its message, `str()`,
+    // which Temper's errors give as their `message`.
+    (
+        "core.type Error.get cause()",
+        Connection::Runtime("error_cause"),
+    ),
+    ("core.type Error.get message()", Connection::Builtin("str")),
     ("core.type Float64.abs()", Connection::Builtin("abs")),
     (
         "core.type Float64.acos()",
@@ -158,6 +182,10 @@ pub const TABLE: &[(&str, Connection)] = &[
         Connection::Runtime("float64_to_string"),
     ),
     (
+        "core.type Generator.next()",
+        Connection::Translate(next_safe),
+    ),
+    (
         "core.type Int32.get signum()",
         Connection::Runtime("int_signum"),
     ),
@@ -190,6 +218,10 @@ pub const TABLE: &[(&str, Connection)] = &[
     (
         "core.type Int64.toString()",
         Connection::Translate(int_to_string),
+    ),
+    (
+        "core.type InvalidCodePoint.constructor()",
+        Connection::Runtime("InvalidCodePoint"),
     ),
     ("core.type List.get length()", Connection::Builtin("len")),
     ("core.type List.get()", Connection::Runtime("list_get")),
@@ -244,10 +276,6 @@ pub const TABLE: &[(&str, Connection)] = &[
         Connection::Builtin("list"),
     ),
     (
-        "core.type Listed.filter()",
-        Connection::Runtime("list_filter"),
-    ),
-    (
         "core.type Listed.get isEmpty()",
         Connection::Translate(is_empty),
     ),
@@ -257,18 +285,9 @@ pub const TABLE: &[(&str, Connection)] = &[
         "core.type Listed.getOr()",
         Connection::Runtime("list_get_or"),
     ),
-    ("core.type Listed.join()", Connection::Runtime("list_join")),
-    (
-        "core.type Listed.reduce()",
-        Connection::Runtime("listed_reduce"),
-    ),
     (
         "core.type Listed.slice()",
         Connection::Runtime("list_slice"),
-    ),
-    (
-        "core.type Listed.sorted()",
-        Connection::Runtime("listed_sorted"),
     ),
     (
         "core.type Listed.toList()",
@@ -282,22 +301,21 @@ pub const TABLE: &[(&str, Connection)] = &[
         "core.type Map.constructor()",
         Connection::Runtime("map_constructor"),
     ),
-    (
-        "core.type Map.forEach()",
-        Connection::Runtime("mapped_for_each"),
-    ),
     ("core.type MapBuilder.clear()", Connection::Method("clear")),
     (
         "core.type MapBuilder.constructor()",
         Connection::Translate(empty_dict),
     ),
-    ("core.type MapBuilder.remove()", Connection::Method("pop")),
+    (
+        "core.type MapBuilder.remove()",
+        Connection::Runtime("map_builder_remove"),
+    ),
     (
         "core.type MapBuilder.set()",
         Connection::Runtime("map_builder_set"),
     ),
     ("core.type Mapped.get length()", Connection::Builtin("len")),
-    ("core.type Mapped.get()", Connection::Translate(subscript)),
+    ("core.type Mapped.get()", Connection::Runtime("mapped_get")),
     ("core.type Mapped.getOr()", Connection::Method("get")),
     ("core.type Mapped.has()", Connection::Runtime("mapped_has")),
     (
@@ -324,7 +342,15 @@ pub const TABLE: &[(&str, Connection)] = &[
         "core.type Mapped.values()",
         Connection::Translate(mapped_values),
     ),
+    (
+        "core.type MissingKey.constructor()",
+        Connection::Runtime("MissingKey"),
+    ),
     ("core.type Pair.constructor()", Connection::Runtime("Pair")),
+    (
+        "core.type ParseError.constructor()",
+        Connection::Runtime("ParseError"),
+    ),
     (
         "core.type PromiseBuilder.breakPromise()",
         Connection::Runtime("break_promise"),
@@ -520,7 +546,7 @@ pub const TABLE: &[(&str, Connection)] = &[
     ),
     (
         "std/temporal.type Date.constructor()",
-        Connection::Import("datetime", "date"),
+        Connection::Runtime("date_of"),
     ),
     (
         "std/temporal.type Date.fromIsoString()",
@@ -541,6 +567,10 @@ pub const TABLE: &[(&str, Connection)] = &[
     (
         "std/temporal.type Date.yearsBetween()",
         Connection::Runtime("years_between"),
+    ),
+    (
+        "std/testing.type Test.panics()",
+        Connection::Translate(test_panics),
     ),
 ];
 
@@ -582,6 +612,14 @@ fn boolean_to_string(mut args: Vec<Option<Expr>>, im: Import) -> Translated {
     Expr::name(im("boolean_to_string")).call(vec![b])
 }
 
+/// `block_panics(block)`, the runtime's, which catches anything but a
+/// test's failure, for std's `Test.assertPanics`, whose block can't throw
+/// an error (not named `test_…`, which pytest would take for a test).
+fn test_panics(mut args: Vec<Option<Expr>>, im: Import) -> Translated {
+    let block = arg(&mut args, 1).unwrap_or(Expr::None);
+    Expr::name(im("block_panics")).call(vec![block])
+}
+
 /// `str(n)` without a radix, else `int_to_string(n, radix)`.
 fn int_to_string(mut args: Vec<Option<Expr>>, im: Import) -> Translated {
     let n = arg(&mut args, 0).unwrap_or(Expr::None);
@@ -595,7 +633,9 @@ fn int_to_string(mut args: Vec<Option<Expr>>, im: Import) -> Translated {
 /// `None` once the generator is done, as Kotlin annotates
 /// `GeneratorResult`, with the generator itself yielding bare values for
 /// Python's own loops. A bare `next`, as Kotlin's, raises `StopIteration`
-/// once the generator is done, where `nextSafe` says it's done.
+/// once the generator is done, where `nextSafe` says it's done. A
+/// `Generator`'s `next()` too, whose body raises a `BrokenGenerator` for
+/// what it declares itself, as the frontend wraps it.
 fn next_safe(mut args: Vec<Option<Expr>>, _: Import) -> Translated {
     let g = arg(&mut args, 0).unwrap_or(Expr::None);
     let one = Expr::Lambda(
@@ -647,13 +687,6 @@ fn list_builder_add(mut args: Vec<Option<Expr>>, im: Import) -> Translated {
         None => b.attr("append").call(vec![x]),
         Some(at) => Expr::name(im("list_builder_add")).call(vec![b, x, at]),
     }
-}
-
-/// `m[k]`, which raises `KeyError`, a bubble, for a missing key.
-fn subscript(mut args: Vec<Option<Expr>>, _: Import) -> Translated {
-    let m = arg(&mut args, 0).unwrap_or(Expr::None);
-    let k = arg(&mut args, 1).unwrap_or(Expr::None);
-    Expr::Index(Box::new(m), Box::new(k))
 }
 
 /// `list(m.keys())`, as Kotlin's.
@@ -795,6 +828,7 @@ pub const STD: &[&str] = &[
     "std/temporal.type Date.year",
     "std/temporal.type Date.yearsBetween()",
     "std/testing.type Test.bail()",
+    "std/testing.type Test.panics()",
 ];
 
 /// Whether this backend connects a std declaration, by its key

@@ -10,7 +10,9 @@ says `# type: ignore[type-var]`, which pyright reads too.
 
     export let emptyOf<T>(): List<T> { [] }
     export let nothing<T>(): T? { null }
-    export let failing<T>(): T throws Bubble { bubble() }
+    export sealed interface LoneError extends Error {}
+    export class Failed extends LoneError {}
+    export let failing<T>(): T throws Failed { throw new Failed() }
     let halved<A, B>(a: A): Pair<A, List<B>> { new Pair<A, List<B>>(a, []) }
 
     export class Maker {

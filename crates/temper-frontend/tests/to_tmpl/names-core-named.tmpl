@@ -16,7 +16,11 @@ module core in "core" {
   }
 
   export fn share(n: Int32, d: Int32): Int32 {
-    return (orelse(%Int32.div(n, d)^, 0)): Int32;
+    if (%Int32.eq(d, 0)) {
+      return 0;
+    } else {
+      return %Int32.div(n, d);
+    }
   }
 
   init {}

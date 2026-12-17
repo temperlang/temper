@@ -302,17 +302,11 @@ impl Writer {
         }
     }
 
-    /// `: Result`, and `throws Bubble` if it may bubble.
+    /// `: Result`, as `: Int32 throws E` if it may fail.
     fn result(&mut self, p: &Program, decl: DeclId) {
-        let (result, bubbles) = match p.signature(decl) {
-            Some(sig) => (sig.result, sig.bubbles),
-            None => (TypeId::NONE, false),
-        };
+        let result = p.signature(decl).map_or(TypeId::NONE, |sig| sig.returns);
         self.out.push_str(": ");
         self.ty(p, result);
-        if bubbles {
-            self.out.push_str(" throws Bubble");
-        }
     }
 
     /// A declaration's doc comment and marks, each line started: `///`
@@ -861,7 +855,7 @@ impl Writer {
                 self.out.push_str("(as(");
                 self.expr(p, value);
                 self.out.push(')');
-                if p.nodes.flags(id).contains(Flags::MAY_BUBBLE) {
+                if p.nodes.flags(id).contains(Flags::MAY_FAIL) {
                     self.out.push('^');
                 }
                 self.written_type(p, id);
@@ -981,25 +975,46 @@ impl Writer {
                 self.out.push(')');
                 self.written_type(p, id);
             }
-            Node::Bubble { .. } => {
-                self.out.push_str("(bubble()");
-                if p.nodes.flags(id).contains(Flags::MAY_BUBBLE) {
+            Node::Catch {
+                local,
+                body,
+                fallback,
+            } => {
+                self.out.push_str("(catch(");
+                self.expr(p, body);
+                self.out.push_str(", ");
+                self.typed_decl(p, local);
+                self.out.push_str(", ");
+                self.expr(p, fallback);
+                self.out.push(')');
+                self.written_type(p, id);
+            }
+            Node::Throw { value, cause, .. } => {
+                self.out.push_str("(throw(");
+                self.expr(p, value);
+                if let Some(cause) = cause {
+                    self.out.push_str(", ");
+                    self.expr(p, cause);
+                }
+                self.out.push(')');
+                if p.nodes.flags(id).contains(Flags::MAY_FAIL) {
                     self.out.push('^');
                 }
                 self.written_type(p, id);
             }
-            Node::Panic {} => {
-                self.out.push_str("(panic()");
+            Node::Panic { cause } => {
+                self.out.push_str("(panic(");
+                if let Some(cause) = cause {
+                    self.expr(p, cause);
+                }
+                self.out.push(')');
                 self.written_type(p, id);
             }
-            Node::Await {
-                may_bubble,
-                promise,
-            } => {
+            Node::Await { may_fail, promise } => {
                 self.out.push_str("(await(");
                 self.expr(p, promise);
                 self.out.push(')');
-                if may_bubble {
+                if may_fail {
                     self.out.push('^');
                 }
                 self.written_type(p, id);
@@ -1114,7 +1129,7 @@ impl Writer {
             self.expr(p, arg);
         }
         self.out.push(')');
-        if p.nodes.flags(call).contains(Flags::MAY_BUBBLE) {
+        if p.nodes.flags(call).contains(Flags::MAY_FAIL) {
             self.out.push('^');
         }
     }

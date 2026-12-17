@@ -1,0 +1,53 @@
+tmpl 1 model 1 library `host-declared-errors-cause` 0.0.0
+
+uses `temper-core` 0.0.0-alpha.0.0 {
+  interface Error {}
+  interface Console {
+    connected method log(message: String): Void;
+  }
+  connected fn getConsole(name?: String): Console;
+}
+
+module `host-declared-errors-cause` {
+  let ~console: Console;
+
+  export interface HostDeclaredErrorsError extends Error {}
+
+  export class NotFound extends HostDeclaredErrorsError {
+    let key: String;
+    constructor constructor(key~2: String): NotFound {
+      this.key = key~2;
+    }
+    get message(): String {
+      return %String.cat(%String.cat("not found (key: ", this.key), ")");
+    }
+  }
+
+  connected export fn hostLookup(key~3: String): Int32 throws NotFound {
+    if (%String.eq(key~3, "a")) {
+      return 1;
+    }
+    (throw(new constructor(key~3))^): Void;
+  }
+
+  class LookupFailed extends HostDeclaredErrorsError {
+    let name: String;
+    constructor constructor~2(name~2: String): LookupFailed {
+      this.name = name~2;
+    }
+    get message~2(): String {
+      return %String.cat(%String.cat("lookup failed (name: ", this.name), ")");
+    }
+  }
+
+  fn setting(name~3: String): Int32 throws LookupFailed {
+    return (catch(hostLookup(name~3)^, ~failure: NotFound, (throw(new constructor~2(name~3), ~failure)^): Int32)): Int32;
+  }
+
+  init {
+    init ~console = getConsole(omitted);
+    ~console.log("before");
+    setting("port")^;
+    ~console.log("after");
+  }
+}

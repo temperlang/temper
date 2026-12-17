@@ -13,7 +13,7 @@
 //! `cargo run` does.
 
 use std::path::{Path, PathBuf};
-use std::process::{Command, Output};
+use std::process::Command;
 use temper_tmpl::files::write_if_changed;
 use temper_tmpl::tools::{output, program, step, tool, tool_output};
 use temper_tmpl::{TestResults, Tested, Tools};
@@ -190,12 +190,17 @@ fn test(dir: &Path, library: &Tested, all: &[Tested]) -> TestResults {
         Some(root) => test.args(["-p", &package(library)]).current_dir(root),
         None => test.current_dir(dir.join(&library.name)),
     };
-    results(&output(&mut test, "cargo")?)
+    let run = output(&mut test, "cargo")?;
+    let results = results(&String::from_utf8_lossy(&run.stdout));
+    if results.is_empty() {
+        return Err(format!("no test results\n{}", tool_output(&run)));
+    }
+    Ok(results)
 }
 
-/// Each test's result, from what Rust's test programs printed.
-fn results(run: &Output) -> TestResults {
-    let stdout = String::from_utf8_lossy(&run.stdout);
+/// Each test's name (its path's last part) and failure, if it failed
+/// ([`failure`]), as `cargo test` prints them.
+pub fn results(stdout: &str) -> Vec<(String, Option<String>)> {
     let mut results = Vec::new();
     for line in stdout.lines() {
         // `test tests::name ... ok`, or `... FAILED`.
@@ -208,14 +213,11 @@ fn results(run: &Output) -> TestResults {
         let short = name.rsplit("::").next().unwrap_or(name).to_string();
         match result {
             "ok" => results.push((short, None)),
-            "FAILED" => results.push((short, Some(failure(&stdout, name)))),
+            "FAILED" => results.push((short, Some(failure(stdout, name)))),
             _ => {}
         }
     }
-    if results.is_empty() {
-        return Err(format!("no test results\n{}", tool_output(run)));
-    }
-    Ok(results)
+    results
 }
 
 /// Why a Rust test failed, from its captured output: the message of the
@@ -250,7 +252,7 @@ mod tests {
 
     /// A Rust test's failure, from what `cargo test` prints.
     #[test]
-    fn reads_rust_failures() {
+    fn reads_rust_errors() {
         let out = "test r#mod::tests::b ... FAILED\n\nfailures:\n\n\
                    ---- r#mod::tests::b stdout ----\n\
                    Error: Error(Some(MessageError(\"expected 1 + 1 == (3) not (2)\")))\n\n";

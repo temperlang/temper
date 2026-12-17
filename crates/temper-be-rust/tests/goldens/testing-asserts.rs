@@ -106,7 +106,7 @@ pub(crate) fn assert_more_things(
     t: temper_std::testing::Test,
     helper: TestHelper,
     strings: impl temper_core::ToList<temper_core::List<Arc<String>>>,
-) -> temper_core::Result<()> {
+) {
     let strings = strings.to_list();
     let mut i: i32 = 0;
     while i < temper_core::ListedTrait::len(&strings) {
@@ -119,7 +119,9 @@ pub(crate) fn assert_more_things(
                     t.assert(
                         actual == expected,
                         Arc::new(move || {
-                            Arc::new(format!("expected helper.i == ({expected}) not ({actual})"))
+                            Ok(Arc::new(format!(
+                                "expected helper.i == ({expected}) not ({actual})"
+                            )))
                         }),
                     );
                 }
@@ -132,7 +134,9 @@ pub(crate) fn assert_more_things(
                         let actual2 = actual2.clone();
                         let expected2 = expected2.clone();
                         Arc::new(move || {
-                            Arc::new(format!("expected s == ({expected2}) not ({actual2})"))
+                            Ok(Arc::new(format!(
+                                "expected s == ({expected2}) not ({actual2})"
+                            )))
                         })
                     });
                 }
@@ -141,7 +145,6 @@ pub(crate) fn assert_more_things(
         }
         i = i.wrapping_add(1);
     }
-    Ok(())
 }
 
 #[cfg(test)]
@@ -180,11 +183,14 @@ mod tests {
         crate::init(None)?;
         temper_std::init(None)?;
         let test = temper_std::testing::Test::new();
+        let work = temper_core::TestWork::begin(crate::support::config().runner());
         test.assert(
             temper_core::float64::cmp(super::norm_squared(super::Vec2::new(0.0, 0.0)), 0.0) == 0,
-            Arc::new(move || Arc::new("Oh noes".to_string())),
+            Arc::new(move || Ok(Arc::new("Oh noes".to_string()))),
         );
-        test.soft_fail_to_hard()
+        work.finish();
+        test.soft_fail_to_hard();
+        Ok(())
     }
 
     #[test]
@@ -192,17 +198,20 @@ mod tests {
         crate::init(None)?;
         temper_std::init(None)?;
         let test = temper_std::testing::Test::new();
+        let work = temper_core::TestWork::begin(crate::support::config().runner());
         test.assert(
             false,
-            Arc::new(move || Arc::new("because it's wrong".to_string())),
+            Arc::new(move || Ok(Arc::new("because it's wrong".to_string()))),
         );
         let helper = super::TestHelper::new(3, 2);
         super::assert_more_things(
             test.clone(),
             helper.clone(),
             Arc::new(vec![Arc::new(vec![Arc::new("bye".to_string())])]),
-        )?;
-        test.soft_fail_to_hard()
+        );
+        work.finish();
+        test.soft_fail_to_hard();
+        Ok(())
     }
 
     #[test]
@@ -210,6 +219,7 @@ mod tests {
         crate::init(None)?;
         temper_std::init(None)?;
         let test = temper_std::testing::Test::new();
+        let work = temper_core::TestWork::begin(crate::support::config().runner());
         let vec = super::Vec2::new(1.5, 2.5);
         {
             let actual = vec.to_string();
@@ -218,13 +228,15 @@ mod tests {
                 let actual = actual.clone();
                 let expected = expected.clone();
                 Arc::new(move || {
-                    Arc::new(format!(
+                    Ok(Arc::new(format!(
                         "expected vec.toString() == ({expected}) not ({actual})"
-                    ))
+                    )))
                 })
             });
         }
-        test.soft_fail_to_hard()
+        work.finish();
+        test.soft_fail_to_hard();
+        Ok(())
     }
 
     #[test]
@@ -232,6 +244,7 @@ mod tests {
         crate::init(None)?;
         temper_std::init(None)?;
         let test = temper_std::testing::Test::new();
+        let work = temper_core::TestWork::begin(crate::support::config().runner());
         {
             let length = temper_core::ListedTrait::len(&super::unit_vecs());
             let mut i: i32 = 0;
@@ -244,16 +257,18 @@ mod tests {
                     test.assert(
                         temper_core::float64::cmp(actual, expected) == 0,
                         Arc::new(move || {
-                            Arc::new(format!(
+                            Ok(Arc::new(format!(
                                 "expected normSquared(vec) == ({}) not ({})",
                                 temper_core::float64::to_string(expected),
                                 temper_core::float64::to_string(actual)
-                            ))
+                            )))
                         }),
                     );
                 }
             }
         }
-        test.soft_fail_to_hard()
+        work.finish();
+        test.soft_fail_to_hard();
+        Ok(())
     }
 }

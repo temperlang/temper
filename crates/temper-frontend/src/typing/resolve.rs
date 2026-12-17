@@ -383,7 +383,7 @@ impl Settle {
 
     fn resolve_operator(&mut self, f: Function, name: &str, args: &[NodeId]) -> Option<Resolved> {
         let types: Vec<TypeId> = (args.iter())
-            .map(|&a| self.operand_type(a, f, false).unwrap_or(UNKNOWN))
+            .map(|&a| self.expr_type(a, false).unwrap_or(UNKNOWN))
             .collect();
         if matches!(
             f,

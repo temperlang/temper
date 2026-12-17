@@ -54,6 +54,7 @@ use crate::tree::{Bin, Block, Expr, Item, Stmt, Unary};
 use classes::This;
 use std::collections::{BTreeSet, HashMap, HashSet};
 use temper_tmpl::analysis::{home, module_refs, module_state, reads_only_itself, walk};
+use temper_tmpl::declared_errors::core_error_name;
 use temper_tmpl::naming::{NameMap, snake_case};
 use temper_tmpl::qname::{is_external, library_of};
 use temper_tmpl::{
@@ -96,8 +97,21 @@ pub(crate) enum Params {
     Trait,
 }
 
+/// Where a `throw` goes in a handler's body run in place
+/// ([`Translator::in_place`]).
+#[derive(Clone)]
+enum InPlace {
+    /// Out of an `orelse`'s labeled block, by its label.
+    Break(String),
+    /// Out of a `catch`'s, by its label, after setting its local, of the
+    /// type it catches.
+    Catch(String, String, TypeId),
+    /// A panic, the error its cause: `orelse panic()`'s.
+    Panic,
+}
+
 /// An enclosing loop.
-struct Frame {
+pub(crate) struct Frame {
     label: DeclId,
     /// A `do … while` with a `continue`, whose body is a labeled block
     /// that a `continue` leaves.
@@ -126,7 +140,7 @@ pub struct Translator<'a> {
     /// Whether translating what only tests build: a test, or what only
     /// tests reach ([`Translator::for_tests`]), and the `use`s that
     /// needs.
-    for_tests: bool,
+    pub(crate) for_tests: bool,
     test_uses: BTreeSet<&'static str>,
     /// Module `let`s of an erased type, which aren't declared.
     erased: HashSet<DeclId>,
@@ -137,12 +151,14 @@ pub struct Translator<'a> {
     /// so the crate needs `init_on_first_use`.
     pub first_use: bool,
     pub first_use_in_tests: bool,
-    /// Whether the code being translated returns a `Result`.
-    bubbles: bool,
-    /// The labels of the `orelse`s whose bodies run in place, in labeled
-    /// blocks, innermost last, which a bubble breaks out of
-    /// (`or_else_in_place`).
-    orelse: Vec<String>,
+    /// What the code being translated returns a `Result` failing with, a
+    /// declared error type, `Result<T, F>` (core's `Error` for a test
+    /// or a module's init, `temper_core::Result`); `None` where it
+    /// returns no `Result`.
+    fails: Option<TypeId>,
+    /// Where a `throw` goes in each handler's body run in place,
+    /// innermost last (`in_place`).
+    orelse: Vec<InPlace>,
     /// The enclosing loops, innermost last.
     loops: Vec<Frame>,
     /// Labels printed, by loop: each loop's, and a labeled body's.
@@ -168,6 +184,9 @@ pub struct Translator<'a> {
     ctor_fields: HashMap<DeclId, String>,
     /// Every class and interface, by declaration.
     classes: HashMap<DeclId, NodeId>,
+    /// Core's `Error`, the root of declared error types, where the
+    /// program has it (`temper_tmpl::declared_errors::root`).
+    pub(crate) error_root: Option<DeclId>,
     /// The fields whose getters and setters the module defines.
     getters: HashSet<DeclId>,
     setters: HashSet<DeclId>,
@@ -187,9 +206,26 @@ pub struct Translator<'a> {
     /// Locals that function literals capture and that are assigned,
     /// which are cells ([`functions`]).
     cells: HashSet<DeclId>,
+    /// Function literals and references that can't fail, passed where an
+    /// error parameter given `Never<…>` makes the parameter's function
+    /// type return a result (RFC 164), with that error: each returns
+    /// `Ok`s ([`functions`]).
+    ok_results: HashMap<NodeId, TypeId>,
+    /// Function literals and references that can't fail, and
+    /// conversions, written as callbacks of core's member in its plain form
+    /// (`declared_errors::plain_callbacks`): each is a plain function,
+    /// though its type's error parameter makes its value return a result
+    /// elsewhere ([`functions`]).
+    plain_callbacks: HashSet<NodeId>,
     /// Whether it runs `async` blocks, whose runner the crate's support
     /// module gives (`run_async`).
     pub(crate) runs_async: bool,
+    /// Whether only tests, and what only they reach, run `async` blocks.
+    pub(crate) runs_async_in_tests: bool,
+    /// Whether it awaits, resuming a step on the runner (`awake_upon`),
+    /// and whether only tests do.
+    pub(crate) awaits: bool,
+    pub(crate) awaits_in_tests: bool,
     /// The paths of the modules whose items take host code ([`host`]),
     /// so the crate declares their `_connected` modules.
     pub host_dirs: BTreeSet<String>,
@@ -226,7 +262,7 @@ impl<'a> Translator<'a> {
             uses: BTreeSet::new(),
             first_use: false,
             first_use_in_tests: false,
-            bubbles: false,
+            fails: None,
             orelse: Vec::new(),
             loops: Vec::new(),
             labels: HashMap::new(),
@@ -238,6 +274,7 @@ impl<'a> Translator<'a> {
             this: This::None,
             ctor_fields: HashMap::new(),
             classes: classes::index(p),
+            error_root: temper_tmpl::declared_errors::root(p),
             getters: HashSet::new(),
             setters: HashSet::new(),
             builders: Vec::new(),
@@ -248,7 +285,12 @@ impl<'a> Translator<'a> {
             subst: HashMap::new(),
             assignments: HashMap::new(),
             cells: temper_tmpl::analysis::assigned_captures(p),
+            ok_results: HashMap::new(),
+            plain_callbacks: HashSet::new(),
             runs_async: false,
+            runs_async_in_tests: false,
+            awaits: false,
+            awaits_in_tests: false,
             host_dirs: BTreeSet::new(),
             limits: crate::tree::LIMITS,
             group: None,
@@ -319,6 +361,12 @@ impl<'a> Translator<'a> {
     }
 
     /// A node's type.
+    /// Whether a type is core's `Error`, the root of error types.
+    pub(crate) fn is_error_root(&self, ty: TypeId) -> bool {
+        let decl = temper_tmpl::analysis::nominal_decl(self.p, ty);
+        decl.is_some() && decl == self.error_root
+    }
+
     pub(crate) fn p_ty(&self, id: NodeId) -> TypeId {
         self.p.nodes.ty(id)
     }
@@ -414,20 +462,27 @@ impl<'a> Translator<'a> {
     /// Rust can't infer them from the arguments `args`, as when a type
     /// parameter appears in no parameter's type, or only where the
     /// argument is `None` or left out, or a `None` is given where one
-    /// appears (`analysis::infers_type_args_at`); otherwise nothing,
-    /// leaving them to Rust.
+    /// appears (`analysis::infers_type_args_at`); its error parameters'
+    /// (RFC 164) where it has any, `::<_, _, Missing>`, as rustc can't
+    /// infer one from a closure that `?`s; otherwise nothing, leaving
+    /// them to Rust.
     fn turbofish(
         &mut self,
         callee: DeclId,
         type_args: temper_tmpl::TypeArgs,
         args: &[NodeId],
     ) -> R<String> {
-        if temper_tmpl::analysis::infers_type_args_at(self.p, callee, args) {
+        let p = self.p;
+        let params = p.decls.type_params(callee).to_vec();
+        let failure = |t: DeclId| temper_tmpl::declared_errors::is_error_param(p, t);
+        let infers = temper_tmpl::analysis::infers_type_args_at(p, callee, args);
+        if infers && !params.iter().any(|&t| failure(t)) {
             return Ok(String::new());
         }
         let mut texts = Vec::new();
-        for &a in self.p.types.args_of(type_args) {
-            texts.push(self.ty(a)?);
+        for (i, &a) in p.types.args_of(type_args).iter().enumerate() {
+            let named = params.get(i).is_none_or(|&t| !infers || failure(t));
+            texts.push(if named { self.ty(a)? } else { "_".into() });
         }
         if texts.is_empty() {
             return Ok(String::new());
@@ -435,12 +490,91 @@ impl<'a> Translator<'a> {
         Ok(format!("::<{}>", texts.join(", ")))
     }
 
+    /// A call as its place takes it: `call?` where it may fail; where it
+    /// can't only because an error parameter (RFC 164) is given
+    /// `Never<…>`, its result's value, `temper_core::into_ok(call)`
+    /// (`declared_errors::declared_error`); else the call itself.
+    fn settled(&self, id: NodeId, call: Expr, may_fail: bool) -> Expr {
+        let p = self.p;
+        let never = temper_tmpl::declared_errors::declared_error(p, id)
+            .is_some_and(|f| p.types.is_never(f));
+        match (may_fail, never) {
+            (true, _) => call.try_(),
+            (false, true) => Expr::path("temper_core::into_ok").call(vec![call]),
+            (false, false) => call,
+        }
+    }
+
+    /// A receiver borrowed ([`Self::handle_ref`]), but `self`, which is a
+    /// borrow already.
+    fn receiver_ref(&mut self, receiver: NodeId) -> R<Expr> {
+        Ok(match self.handle_ref(receiver)? {
+            Expr::Unary(Unary::Ref, e) if *e == Expr::path("self") => *e,
+            e => e,
+        })
+    }
+
+    /// A call of core's member whose callback returns a result
+    /// (`declared_errors::passes_results`), as [`connected::lookup_try`] connects it,
+    /// its error type named: `temper_core::listed::try_map::<_, _,
+    /// Missing>(&xs, &(|x| …))`.
+    fn connected_try(
+        &mut self,
+        decl: DeclId,
+        type_args: temper_tmpl::TypeArgs,
+        args: &[NodeId],
+    ) -> R<Expr> {
+        let p = self.p;
+        let qname = self.qname(decl);
+        let Some(path) = connected::lookup_try(&qname) else {
+            return not_yet(format!("{qname} with a callback that may fail"));
+        };
+        let Some((&receiver, rest)) = args.split_first() else {
+            return not_yet(format!("a receiver for {qname}"));
+        };
+        // The receiver's type parameters, then the member's; an instance
+        // extension's are all its own, its receiver's first.
+        let owner = p.decls.type_params(p.decls.get(decl).owner).len();
+        let mut texts = vec!["_".to_string(); owner];
+        for (&t, &a) in p
+            .decls
+            .type_params(decl)
+            .iter()
+            .zip(p.types.args_of(type_args))
+        {
+            texts.push(match temper_tmpl::declared_errors::is_error_param(p, t) {
+                true => self.ty(a)?,
+                false => "_".into(),
+            });
+        }
+        // An extension's receiver, upcast to the handle, as it is, as
+        // `Connection::Ufcs` takes it.
+        let receiver = match p.nodes.get(receiver) {
+            Node::Upcast { value } => value,
+            _ => receiver,
+        };
+        let mut fargs = vec![self.receiver_ref(receiver)?];
+        self.connected_args(decl, rest, &mut fargs)?;
+        Ok(Expr::path(format!("{path}::<{}>", texts.join(", "))).call(fargs))
+    }
+
     /// A type as Rust writes it.
     fn ty(&mut self, ty: TypeId) -> R<String> {
         Ok(match self.p.types.get(ty) {
             // `temper_tmpl::nevers` made each `Never<T>` the `T` it stands
-            // for, as this profile has no bottom type.
-            TypeData::Never(t) => return self.ty(t),
+            // for, as this profile has no bottom type, but an error
+            // parameter's argument, "can't fail" (RFC 164).
+            TypeData::Never(_) => {
+                self.uses.insert("std::convert::Infallible");
+                "Infallible".to_string()
+            }
+            // Only a signature's result, never a value's (tmpl's T5).
+            TypeData::Result { .. } => return not_yet("a result type as a value's"),
+            // A join of errors, as core's `Error`.
+            TypeData::Join(_) => match temper_tmpl::declared_errors::root_type(self.p) {
+                Some(root) => return self.ty(root),
+                None => return not_yet("a join of errors without core's Error"),
+            },
             TypeData::Scalar(s) => match s {
                 Scalar::Void => "()",
                 Scalar::Boolean => "bool",
@@ -474,10 +608,7 @@ impl<'a> Translator<'a> {
             TypeData::Nominal { decl, .. } if self.p.decls.get(decl).facts.contains(Facts::FUN) => {
                 // Core's, or one with a type parameter its function type
                 // doesn't name, is its function type, as Kotlin's.
-                match self.fun_sig(ty) {
-                    Some(sig) => self.fn_type(sig)?,
-                    None => return not_yet("a @fun interface's signature"),
-                }
+                self.fn_type(ty)?
             }
             TypeData::Nominal { decl, args } => {
                 let mut texts = Vec::new();
@@ -493,6 +624,9 @@ impl<'a> Translator<'a> {
                     }
                 } else if self.elsewhere(decl) || self.own(decl) {
                     self.top_path(decl)?
+                } else if let Some(name) = core_error_name(self.p, decl) {
+                    // Core's own errors, the runtime's.
+                    format!("temper_core::{name}")
                 } else {
                     match self.qname(decl).as_str() {
                         "core.type List" => "temper_core::List".into(),
@@ -515,6 +649,7 @@ impl<'a> Translator<'a> {
                         "core.type Promise" => "temper_core::Promise".into(),
                         "core.type PromiseBuilder" => "temper_core::PromiseBuilder".into(),
                         "core.type SafeGenerator" => "temper_core::SafeGenerator".into(),
+                        "core.type Generator" => "temper_core::Generator".into(),
                         // A generator's step's result: `Some(value)`, or
                         // `None` when it's done, as Kotlin's.
                         "core.type GeneratorResult" => {
@@ -524,6 +659,12 @@ impl<'a> Translator<'a> {
                         // nothing (`step_result`).
                         "core.type ValueResult" => return Ok(texts.join(", ")),
                         "core.type DoneResult" => return Ok("()".into()),
+                        // Core's root of declared errors, any library's
+                        // error, as an error's cause is.
+                        "core.type Error" => {
+                            self.uses.insert("std::sync::Arc");
+                            return Ok("Arc<dyn temper_core::Failure>".into());
+                        }
                         q => return not_yet(format!("a type for {q}")),
                     }
                 };
@@ -579,6 +720,11 @@ impl<'a> Translator<'a> {
                 if self.qname(bd) == "core.type MapKey" {
                     bounds.push("Eq".into());
                     bounds.push("std::hash::Hash".into());
+                    continue;
+                }
+                // An error parameter's (RFC 164): any error.
+                if self.qname(bd) == "core.type Error" {
+                    bounds.insert(0, "temper_core::Failure".into());
                     continue;
                 }
                 // Core's `Listed` and `Mapped` are traits, as interfaces are.
@@ -878,9 +1024,13 @@ impl<'a> Translator<'a> {
     }
 
     /// A module's tests, as Kotlin's: each a `#[test]` function that
-    /// initializes the library and std, makes std's `Test`, runs the
-    /// test's body, which may bubble, and ends with `soft_fail_to_hard`,
-    /// which fails it if the `Test` has failures. Named for the test, in
+    /// initializes the library and std, makes std's `Test`, starts the
+    /// test's async work on the library's runner (`TestWork::begin`),
+    /// runs the test's body, which may fail, its error winning while
+    /// its work still runs, finishes the async work it started, panicking with what
+    /// failed there, and ends with `soft_fail_to_hard`, which fails it if
+    /// the `Test` has errors, then `Ok(())`, unless the body never
+    /// finishes. Named for the test, in
     /// snake case, ASCII letters, digits, and `_` only.
     fn tests(&mut self, module: &Module) -> R<Option<Item>> {
         if module.tests.is_empty() {
@@ -909,7 +1059,8 @@ impl<'a> Translator<'a> {
                 _ => return not_yet("a test's parameter that isn't std's Test"),
             };
             let std = class.split("::").next().unwrap_or_default().to_string();
-            self.begin(test, true);
+            let fails = self.core_error();
+            self.begin(test, fails);
             let mut stmts = vec![
                 Stmt::Expr(
                     Expr::path("crate::init")
@@ -922,17 +1073,41 @@ impl<'a> Translator<'a> {
                         .try_(),
                 ),
             ];
-            let var = self.name(param);
+            let mut run = Vec::new();
+            self.block_into(body, &mut run)?;
+            // No `soft_fail_to_hard` after a body that never finishes, as
+            // one ending in `panic()` (rustc's `unreachable_code`), so
+            // the `Test` may go unread (`unused_variables`).
+            let finishes = !crate::tree::diverges(&run);
+            let var = match finishes || self.read.contains(&param) {
+                true => self.name(param),
+                false => format!("_{}", self.name(param)),
+            };
             stmts.push(Stmt::Let {
                 name: var.clone(),
                 mutable: false,
                 ty: None,
                 value: Some(Expr::path(format!("{class}::new")).call(Vec::new())),
             });
-            self.block_into(body, &mut stmts)?;
-            let tail = Expr::path(var).method("soft_fail_to_hard", Vec::new());
+            let work = if finishes { "work" } else { "_work" };
+            let runner = Expr::path("crate::support::config").call(Vec::new());
+            let runner = runner.method("runner", Vec::new());
+            stmts.push(Stmt::Let {
+                name: work.into(),
+                mutable: false,
+                ty: None,
+                value: Some(Expr::path("temper_core::TestWork::begin").call(vec![runner])),
+            });
+            stmts.extend(run);
+            if finishes {
+                let finish = Expr::path(work).method("finish", Vec::new());
+                stmts.push(Stmt::Expr(finish));
+                let soft_fail = Expr::path(var).method("soft_fail_to_hard", Vec::new());
+                stmts.push(Stmt::Expr(soft_fail));
+            }
+            let tail = finishes.then(|| Expr::path("Ok").call(vec![Expr::tuple(Vec::new())]));
             let name = test_name(p.strings.get(name), &mut used);
-            tests.push((name, Block::new(stmts, Some(tail))));
+            tests.push((name, Block::new(stmts, tail)));
         }
         self.in_tests = false;
         let inner = std::mem::replace(&mut self.uses, outer);
@@ -959,7 +1134,7 @@ impl<'a> Translator<'a> {
             return false;
         };
         (temper_tmpl::analysis::type_param_types(p, decl).iter()).all(|&t| {
-            p.types.mentions(s.result, t) || s.params.iter().any(|&x| p.types.mentions(x, t))
+            p.types.mentions(s.returns, t) || s.params.iter().any(|&x| p.types.mentions(x, t))
         })
     }
 
@@ -986,7 +1161,7 @@ impl<'a> Translator<'a> {
         // `apply`, which needn't use its type parameters (`Tagged<T>`).
         let unused = (temper_tmpl::analysis::type_param_types(p, decl).iter()).any(|&f| {
             let host = |t| temper_tmpl::analysis::host_mentions(p, t, f);
-            !host(sig.result) && !sig.params.iter().any(|&t| host(t))
+            !host(sig.pass) && !sig.params.iter().any(|&t| host(t))
         });
         match (unused, vis) {
             (true, "pub") => "#[allow(clippy::extra_unused_type_parameters)]\npub",
@@ -1089,7 +1264,8 @@ impl<'a> Translator<'a> {
     /// its scope (`temper_tmpl::reach`), unless the init never finishes.
     fn init(&mut self, block: NodeId, test_init: Option<NodeId>) -> R<Item> {
         self.uses.insert("std::sync::OnceLock");
-        self.begin(block, true);
+        let fails = self.core_error();
+        self.begin(block, fails);
         let mut stmts = Vec::new();
         self.block_into(block, &mut stmts)?;
         if let Some(test_init) = test_init.filter(|_| !crate::tree::diverges(&stmts)) {
@@ -1134,9 +1310,9 @@ impl<'a> Translator<'a> {
     }
 
     /// Starts translating a function or the init block.
-    fn begin(&mut self, scope: NodeId, bubbles: bool) {
+    fn begin(&mut self, scope: NodeId, fails: Option<TypeId>) {
         self.scope = scope;
-        self.bubbles = bubbles;
+        self.fails = fails;
         self.orelse.clear();
         self.loops.clear();
         self.labels.clear();
@@ -1173,7 +1349,7 @@ impl<'a> Translator<'a> {
         let Some(sig) = p.signature(decl) else {
             return not_yet("a function without a signature");
         };
-        self.begin(item, sig.bubbles);
+        self.begin(item, sig.fail);
         let mut ps = Vec::new();
         if style != Params::Free {
             ps.push("&self".to_string());
@@ -1181,14 +1357,41 @@ impl<'a> Translator<'a> {
         let mut stmts = Vec::new();
         self.params_into(item, params, style, &mut ps, &mut stmts)?;
         self.block_into(body, &mut stmts)?;
-        let void = sig.result == TypeId::VOID;
-        let result = if void {
-            None
-        } else {
-            Some(self.ty(sig.result)?)
-        };
-        let (result, body) = self.finish_body(stmts, result, void);
+        let void = sig.pass == TypeId::VOID;
+        let result = if void { None } else { Some(self.ty(sig.pass)?) };
+        let (result, body) = self.finish_body(stmts, result, void, true)?;
         Ok((ps, result, body))
+    }
+
+    /// A `Result` of `pass` (`()` for none) failing with `fail`,
+    /// `Result<T, F>`, with the declared error type's own type (RFC
+    /// 164).
+    pub(crate) fn result_of(&mut self, pass: Option<String>, fail: TypeId) -> R<String> {
+        let pass = pass.unwrap_or_else(|| "()".into());
+        Ok(format!("Result<{pass}, {}>", self.error_ty(fail)?))
+    }
+
+    /// Core's `Error`, what a test and a module's init may fail with, as
+    /// `temper_core::Result` does; `None` in a program without it, where
+    /// nothing fails.
+    fn core_error(&self) -> Option<TypeId> {
+        self.error_root.map(|d| self.p.decls.get(d).ty)
+    }
+
+    /// A declared error type, as a `Result`'s error: an error class's
+    /// struct or a sealed error interface's enum, the library's roots
+    /// among them, or core's `Error`, `Arc<dyn temper_core::Failure>`, for
+    /// a handler's body failing with several libraries' (only a handler's,
+    /// as a signature can't fail with `Error`), which each error type
+    /// converts into by `From`; an error parameter (RFC 164), and
+    /// `Infallible` for one given `Never<…>`, "can't fail".
+    pub(crate) fn error_ty(&mut self, fail: TypeId) -> R<String> {
+        let p = self.p;
+        let root = temper_tmpl::declared_errors::root(p);
+        if !temper_tmpl::declared_errors::is_error_type(p, root, fail) && !p.types.is_never(fail) {
+            return not_yet(format!("{} as an error type", p.show_type(fail)));
+        }
+        self.ty(fail)
     }
 
     /// Parameters written out, and the statements that make a string's
@@ -1263,22 +1466,15 @@ impl<'a> Translator<'a> {
     }
 
     /// A body's statements as a function's block, ending in its value
-    /// where it can, and its result type, a `Result` if it bubbles.
+    /// where it can, and its result type, a `Result` if it may fail, if
+    /// `typed`.
     pub(crate) fn finish_body(
         &mut self,
         mut stmts: Vec<Stmt>,
         mut result: Option<String>,
         void: bool,
-    ) -> (Option<String>, Block) {
-        // A block that ends the function needn't end before it does.
-        if let Some(Stmt::Block(b)) = stmts.last() {
-            if b.tail.is_none() {
-                let Some(Stmt::Block(b)) = stmts.pop() else {
-                    unreachable!()
-                };
-                stmts.extend(b.stmts);
-            }
-        }
+        typed: bool,
+    ) -> R<(Option<String>, Block)> {
         let mut tail = tail_of(&mut stmts);
         if let Some(Stmt::Return(None)) = stmts.last() {
             stmts.pop();
@@ -1300,16 +1496,18 @@ impl<'a> Translator<'a> {
             }
         }
         tail = tail.map(tail_returns);
-        if self.bubbles {
-            result = Some(format!(
-                "temper_core::Result<{}>",
-                result.unwrap_or_else(|| "()".into())
-            ));
-            if void && tail.is_none() {
+        if let Some(fail) = self.fails {
+            if typed {
+                result = Some(self.result_of(result, fail)?);
+            }
+            // No `Ok(())` after statements that never finish, as a call
+            // of a `Never<Void>` method, then `panic!()` (rustc's
+            // `unreachable_code`).
+            if void && tail.is_none() && !crate::tree::diverges(&stmts) {
                 tail = Some(Expr::path("()").ok());
             }
         }
-        (result, Block::new(stmts, tail))
+        Ok((result, Block::new(stmts, tail)))
     }
 
     /// How many times `decl` may be assigned on one path through `id`: 0,
@@ -1392,6 +1590,20 @@ impl<'a> Translator<'a> {
                     }
                     loops.pop();
                 }
+                // A handler's body run in place, a labeled block, which a
+                // jump out of names its loop: a frame of no loop.
+                Node::OrElse { body, fallback } | Node::Catch { body, fallback, .. }
+                    if temper_tmpl::declared_errors::jumps_out(p, body) =>
+                {
+                    loops.push(Frame {
+                        label: DeclId::NONE,
+                        labeled_body: false,
+                        body,
+                    });
+                    visit(p, body, loops, labeled, bodies);
+                    loops.pop();
+                    visit(p, fallback, loops, labeled, bodies);
+                }
                 Node::Break { label } | Node::Continue { label } => {
                     let to_body = matches!(p.nodes.get(id), Node::Continue { .. })
                         && loops.iter().any(|f| f.label == label && f.labeled_body);
@@ -1466,6 +1678,26 @@ impl<'a> Translator<'a> {
                         i += 2;
                         continue;
                     }
+                    if let Some(j) = self.late_if_past(stmts, i, &grouped, &groups) {
+                        // The statements between first, which don't use
+                        // the local, as a handler's holders and the handler.
+                        let mut between = Vec::new();
+                        for &s in &stmts[i + 1..j] {
+                            self.stmt(s, &mut between)?;
+                        }
+                        let mut made = Vec::new();
+                        self.late_let(stmts[i], stmts[j], &mut made)?;
+                        if let Some(Stmt::Let { value: None, .. }) = made.first() {
+                            out.push(made.remove(0));
+                        }
+                        out.extend(between);
+                        out.extend(made);
+                        if crate::tree::diverges(out) {
+                            break;
+                        }
+                        i = j + 1;
+                        continue;
+                    }
                     self.stmt(stmts[i], out)?;
                     // What follows a `return` or `panic!()`, as a
                     // connected call may be written, can't run, and rustc
@@ -1492,6 +1724,38 @@ impl<'a> Translator<'a> {
             return false;
         };
         !self.is_cell(local) && self.inits(local, &self.name(local), next) == Some(true)
+    }
+
+    /// Where a local `stmts[i]` declares without a value is first used,
+    /// past statements that don't use it, if that's an `if` that
+    /// initializes it ([`Translator::late_init`]): a handler's `if failed
+    /// { …; return } else { x = held.unwrap() }`, after its holders and
+    /// the handler.
+    fn late_if_past<T>(
+        &self,
+        stmts: &[NodeId],
+        i: usize,
+        grouped: &[NodeId],
+        groups: &std::collections::HashMap<NodeId, T>,
+    ) -> Option<usize> {
+        let p = self.p;
+        let Node::Let { local, init: None } = p.nodes.get(stmts[i]) else {
+            return None;
+        };
+        let uses = |s: NodeId| {
+            let mut found = false;
+            temper_tmpl::analysis::walk(p, s, &mut |n| {
+                found |= matches!(p.nodes.get(n), Node::Local { local: l } | Node::Assign { local: l, .. } if l == local);
+            });
+            found
+        };
+        let j = (i + 1..stmts.len()).find(|&j| uses(stmts[j]))?;
+        let plain = |s: &NodeId| !grouped.contains(s) && !groups.contains_key(s);
+        let fits = j > i + 1
+            && matches!(p.nodes.get(stmts[j]), Node::If { .. })
+            && stmts[i + 1..j].iter().all(plain)
+            && self.late_init(stmts[i], stmts[j]);
+        fits.then_some(j)
     }
 
     /// Whether `id` initializes `local`, named `name`: `Some(true)` if
@@ -1556,6 +1820,7 @@ impl<'a> Translator<'a> {
             out.append(&mut chain);
             return Ok(());
         };
+        let value = crate::tree::question_mark(value);
         let ty = self.p.decls.get(local).ty;
         let annotate = self.has_args(ty) || numeric_value(&value) || open_option(&value);
         out.push(Stmt::Let {
@@ -1565,6 +1830,43 @@ impl<'a> Translator<'a> {
             value: Some(value),
         });
         Ok(())
+    }
+
+    /// A block's value, `{ let t: T; if c { t = a; } else { return; } t }`,
+    /// as the value its statement initializes the local with, `if c { a }
+    /// else { return; }`, as clippy's `needless_late_init` wants
+    /// ([`Translator::late_let`]); `None` where it doesn't fit.
+    fn late_value(&mut self, stmts: temper_tmpl::Kids, value: NodeId) -> R<Option<Expr>> {
+        let p = self.p;
+        let &[stmt, next] = p.nodes.list(stmts) else {
+            return Ok(None);
+        };
+        let (Node::Let { local, .. }, Node::Local { local: read }) =
+            (p.nodes.get(stmt), p.nodes.get(value))
+        else {
+            return Ok(None);
+        };
+        if local != read || !self.late_init(stmt, next) {
+            return Ok(None);
+        }
+        let mut chain = Vec::new();
+        self.stmt(next, &mut chain)?;
+        let init = crate::tree::if_value(&mut chain, &self.name(local));
+        // The statement is translated once: where it doesn't fit after
+        // all, the block as it is, from its parts.
+        Ok(Some(match init {
+            Some(init) => crate::tree::question_mark(init),
+            None => {
+                let mut out = Vec::new();
+                self.stmt(stmt, &mut out)?;
+                out.append(&mut chain);
+                let tail = match crate::tree::diverges(&out) {
+                    true => None,
+                    false => Some(self.expr(value, Want::Owned)?),
+                };
+                Expr::Block(Block::new(out, tail))
+            }
+        }))
     }
 
     fn block(&mut self, id: NodeId) -> R<Block> {
@@ -1585,17 +1887,100 @@ impl<'a> Translator<'a> {
         b
     }
 
-    /// A `return` with its value, `Ok` if the code returns a `Result`.
-    fn ret(&mut self, value: Option<Expr>) -> Stmt {
-        // `return (return e)` is `return e`, as for `bubble()`.
+    /// The error a `throw` throws: `value`, with `cause`, the error
+    /// being handled, where `throw new` makes it in a handler, as its
+    /// cause (`temper_core::with_cause`).
+    pub(crate) fn thrown(&mut self, value: NodeId, cause: Option<NodeId>) -> R<Expr> {
+        let v = self.expr(value, Want::Owned)?;
+        let Some(cause) = cause else {
+            return Ok(v);
+        };
+        let c = self.expr(cause, Want::Owned)?;
+        Ok(Expr::path("temper_core::with_cause").call(vec![v, c]))
+    }
+
+    /// `throw x` in a handler's body run in place, `x` made first, as
+    /// anywhere ([`InPlace`]): `let _ = x; break 'orelse;`, in a
+    /// `catch`'s, `e = x; break 'catch;`, or `let failure = x;
+    /// panic!(…)`.
+    fn thrown_in_place(&mut self, value: NodeId, cause: Option<NodeId>) -> R<Vec<Stmt>> {
+        let Some(target) = self.orelse.last().cloned() else {
+            return not_yet("a throw in place outside a handler");
+        };
+        let mut v = self.thrown(value, cause)?;
+        let made = |name: &str, v| Stmt::Let {
+            name: name.into(),
+            mutable: false,
+            ty: None,
+            value: Some(v),
+        };
+        Ok(match target {
+            InPlace::Break(label) => vec![made("_", v), Stmt::Break(Some(label))],
+            InPlace::Catch(label, name, fail) => {
+                if self.p.nodes.ty(value) != fail {
+                    v = v.method("into", Vec::new());
+                }
+                vec![Stmt::Assign(Expr::path(name), v), Stmt::Break(Some(label))]
+            }
+            InPlace::Panic => {
+                let name = self.free_name("failure");
+                let panic = crate::tree::panic_caused_by(&format!("{{{name}}}"));
+                vec![made(&name, v), Stmt::Expr(panic)]
+            }
+        })
+    }
+
+    /// `throw value` as what the code returns: `Err(value)`, converted
+    /// `into` the code's error type where it's another, one above it
+    /// (an enum's variant) or core's `Error`.
+    fn throw(&mut self, value: NodeId, cause: Option<NodeId>) -> R<Expr> {
+        let Some(fail) = self.fails else {
+            return not_yet("a throw where nothing handles it");
+        };
+        let mut v = self.thrown(value, cause)?;
+        if self.p.nodes.ty(value) != fail {
+            v = v.method("into", Vec::new());
+        }
+        Ok(Expr::path("Err").call(vec![v]))
+    }
+
+    /// What `id`'s Rust value's last `?` fails with, where it ends in
+    /// one: a failing call's callee's error, a `throw`'s, or for a
+    /// `catch`, its fallback's (`map_err(…)?`, `or_else(…)?`).
+    fn top_error(&self, id: NodeId) -> Option<TypeId> {
+        let p = self.p;
+        match p.nodes.get(id) {
+            Node::Catch { fallback, .. } => {
+                let fails: Vec<TypeId> = (temper_tmpl::declared_errors::errors_under(p, fallback))
+                    .into_iter()
+                    .map(|(_, f)| f)
+                    .collect();
+                temper_tmpl::declared_errors::join(p, self.error_root, &fails)
+            }
+            _ => temper_tmpl::declared_errors::node_error(p, id),
+        }
+    }
+
+    /// Whether `Ok(e?)`, for `id`'s value `e?`, may be just `e`: what
+    /// its `?` fails with is what the code does; not where `?` converts
+    /// it (`From`).
+    pub(crate) fn try_strips(&self, id: NodeId) -> bool {
+        self.top_error(id)
+            .is_some_and(|fail| self.fails == Some(fail))
+    }
+
+    /// A `return` with its value, `Ok` if the code returns a `Result`, and
+    /// `Ok(e?)` as `e` where `strips` says it may be.
+    fn ret(&mut self, value: Option<Expr>, strips: bool) -> Stmt {
+        // `return (return e)` is `return e`, as for `throw`.
         let value = match value {
             Some(Expr::Return(e)) => return Stmt::Return(e.map(|e| *e)),
             value => value,
         };
-        if self.bubbles {
+        if self.fails.is_some() {
             Stmt::Return(Some(match value {
                 // `Ok(e?)` is `e`.
-                Some(Expr::Try(e)) => *e,
+                Some(Expr::Try(e)) if strips => *e,
                 Some(e) => e.ok(),
                 None => Expr::path("()").ok(),
             }))
@@ -1849,21 +2234,30 @@ impl<'a> Translator<'a> {
                 }
             }
             Node::Return { value } => {
+                let strips = value.is_none_or(|v| self.try_strips(v));
                 let value = value.map(|v| self.expr(v, Want::Owned)).transpose()?;
-                let r = self.ret(value);
+                let r = self.ret(value, strips);
                 out.push(r);
             }
             Node::ExprStatement { expr } => {
-                if let Node::OrElse { body, fallback } = p.nodes.get(expr) {
-                    if p.nodes.ty(expr) == TypeId::VOID {
+                let void = p.nodes.ty(expr) == TypeId::VOID;
+                match p.nodes.get(expr) {
+                    Node::OrElse { body, fallback } if void => {
                         return self.or_else_stmt(body, fallback, out);
                     }
+                    Node::Catch {
+                        local,
+                        body,
+                        fallback,
+                    } if void => return self.catch_stmt(local, body, fallback, out),
+                    _ => {}
                 }
-                // `bubble();` is `return Err(…);`, which may end a function
-                // as its value, or `break 'orelse;` in an `orelse`'s body.
-                if matches!(p.nodes.get(expr), Node::Bubble { .. } | Node::Error { .. }) {
-                    if let Some(label) = self.orelse.last() {
-                        out.push(Stmt::Break(Some(label.clone())));
+                // `throw x;` is `return Err(…);`, which may end a function
+                // as its value, or `break 'orelse;` in an `orelse`'s body
+                // run in place, after `e = x;` in a `catch`'s.
+                if let Node::Throw { value, cause, .. } = p.nodes.get(expr) {
+                    if !self.orelse.is_empty() {
+                        out.extend(self.thrown_in_place(value, cause)?);
                         return Ok(());
                     }
                 }
@@ -1921,7 +2315,13 @@ impl<'a> Translator<'a> {
     }
 
     /// Arguments of a call of the program's own function, `call`.
-    pub(crate) fn args(&mut self, call: NodeId, callee: DeclId, args: &[NodeId]) -> R<Vec<Expr>> {
+    pub(crate) fn args(
+        &mut self,
+        call: NodeId,
+        callee: DeclId,
+        type_args: Option<temper_tmpl::TypeArgs>,
+        args: &[NodeId],
+    ) -> R<Vec<Expr>> {
         let params: Vec<TypeId> = self
             .p
             .signature(callee)
@@ -1940,6 +2340,12 @@ impl<'a> Translator<'a> {
             if concrete {
                 let e = self.expr(a, Want::Owned)?;
                 out.push(self.nested_arg(call, params.get(i).copied(), a, e));
+                continue;
+            }
+            let wanted = (params.get(i).zip(type_args))
+                .and_then(|(&t, args)| self.result_wanted(callee, args, t, a));
+            if let Some(fail) = wanted {
+                out.push(self.ok_fn_arg(a, fail)?);
                 continue;
             }
             if params.get(i).is_some_and(|&t| self.is_nullable_string(t)) {
@@ -2047,8 +2453,9 @@ impl<'a> Translator<'a> {
             }
             Connection::Translate(hook) => hook(self, args, want),
             Connection::Function(path) => {
+                // One of no arguments, as core's errors' constructors.
                 let Some((&receiver, rest)) = args.split_first() else {
-                    return not_yet(format!("a receiver for {qname}"));
+                    return Ok(Expr::path(path).call(Vec::new()));
                 };
                 let first = if self.p.nodes.ty(receiver) == TypeId::STRING {
                     let bound_ref = self.bound_ref(receiver);
@@ -2101,11 +2508,7 @@ impl<'a> Translator<'a> {
                         let e = self.expr(first, Want::Borrowed)?;
                         Expr::unary(Unary::Ref, Expr::unary(Unary::Deref, e))
                     }
-                    // `self` is a borrow already.
-                    false => match self.handle_ref(first)? {
-                        Expr::Unary(Unary::Ref, e) if *e == Expr::path("self") => *e,
-                        e => e,
-                    },
+                    false => self.receiver_ref(first)?,
                 };
                 let mut fargs = vec![first];
                 self.connected_args(decl, rest, &mut fargs)?;
@@ -2161,6 +2564,11 @@ impl<'a> Translator<'a> {
                 .is_some_and(|local| self.narrowed.get(&local) == Some(&false)),
             _ => false,
         }
+    }
+
+    /// The program translated, for connections' hooks.
+    pub(crate) fn program(&self) -> &'a Program {
+        self.p
     }
 
     pub(crate) fn handle_ref(&mut self, id: NodeId) -> R<Expr> {
@@ -2243,30 +2651,38 @@ impl<'a> Translator<'a> {
             Node::CallFunction {
                 callee,
                 type_args,
-                may_bubble,
+                may_fail,
                 args,
             } => {
                 let args = p.nodes.list(args);
-                let call =
-                    if temper_tmpl::qname::by_connection(p, callee, crate::connected::connects_std)
-                    {
-                        self.connected(callee, args, want)?
-                    } else {
-                        let fish = self.turbofish(callee, type_args, args)?;
-                        let args = self.args(id, callee, args)?;
-                        let path = match self.static_fn_path(callee)? {
-                            Some(path) => path,
-                            None => self.top_path(callee)?,
-                        };
-                        Expr::path(format!("{path}{fish}")).call(args)
-                    };
-                let call = if may_bubble { call.try_() } else { call };
+                if temper_tmpl::qname::by_connection(p, callee, crate::connected::connects_std) {
+                    // An instance extension of core's, as `listedMap`, given a
+                    // callback that may fail: its try form, as a member's.
+                    let callbacks = args.get(1..).unwrap_or_default();
+                    if temper_tmpl::declared_errors::passes_results(p, callee, 1, callbacks) {
+                        let call = self.connected_try(callee, type_args, args)?;
+                        return Ok(self.settled(id, call, may_fail));
+                    }
+                    let plain =
+                        temper_tmpl::declared_errors::plain_callbacks(p, callee, 1, callbacks);
+                    self.plain_callbacks.extend(plain);
+                    let call = self.connected(callee, args, want)?;
+                    return Ok(if may_fail { call.try_() } else { call });
+                }
+                let fish = self.turbofish(callee, type_args, args)?;
+                let args = self.args(id, callee, Some(type_args), args)?;
+                let path = match self.static_fn_path(callee)? {
+                    Some(path) => path,
+                    None => self.top_path(callee)?,
+                };
+                let call = Expr::path(format!("{path}{fish}")).call(args);
+                let call = self.settled(id, call, may_fail);
                 self.flattened(id, callee, call)
             }
             Node::CallMethod {
                 method,
                 type_args,
-                may_bubble,
+                may_fail,
                 receiver,
                 args,
             } => {
@@ -2275,16 +2691,23 @@ impl<'a> Translator<'a> {
                 if !temper_tmpl::qname::by_connection(p, method, crate::connected::connects_std) {
                     let args = p.nodes.list(args);
                     let fish = self.turbofish(method, type_args, args)?;
-                    let call = self.call_method(id, method, &fish, receiver, args)?;
-                    let call = if may_bubble { call.try_() } else { call };
+                    let call = self.call_method(id, method, &fish, type_args, receiver, args)?;
+                    let call = self.settled(id, call, may_fail);
                     return Ok(self.flattened(id, method, call));
                 }
                 let mut all = vec![receiver];
                 all.extend_from_slice(p.nodes.list(args));
+                if temper_tmpl::declared_errors::passes_results(p, method, 0, p.nodes.list(args)) {
+                    let call = self.connected_try(method, type_args, &all)?;
+                    return Ok(self.settled(id, call, may_fail));
+                }
+                let plain =
+                    temper_tmpl::declared_errors::plain_callbacks(p, method, 0, p.nodes.list(args));
+                self.plain_callbacks.extend(plain);
                 let call = self.connected(method, &all, want)?;
-                // A connection that returns (`Test.bail()`) bubbles itself.
+                // A connection that returns (`Test.bail()`) fails itself.
                 let returns = matches!(call, Expr::Return(_));
-                if may_bubble && !returns {
+                if may_fail && !returns {
                     call.try_()
                 } else {
                     call
@@ -2312,14 +2735,7 @@ impl<'a> Translator<'a> {
                 let x = self.expr(other, Want::Owned)?;
                 if lit { x } else { Expr::unary(Unary::Not, x) }
             }
-            Node::Op {
-                op,
-                may_bubble,
-                args,
-            } => {
-                let e = self.op(id, op, p.nodes.list(args), want)?;
-                if may_bubble { e.try_() } else { e }
-            }
+            Node::Op { op, args } => self.op(id, op, p.nodes.list(args), want)?,
             Node::And { left, right } => Expr::bin(
                 Bin::And,
                 self.expr(left, Want::Owned)?,
@@ -2365,6 +2781,9 @@ impl<'a> Translator<'a> {
                 }
             }
             Node::BlockValue { stmts, value } => {
+                if let Some(e) = self.late_value(stmts, value)? {
+                    return Ok(e);
+                }
                 let mut out = Vec::new();
                 for &s in p.nodes.list(stmts) {
                     self.stmt(s, &mut out)?;
@@ -2378,22 +2797,18 @@ impl<'a> Translator<'a> {
                 };
                 Expr::Block(Block::new(out, tail))
             }
-            Node::Error { .. } | Node::Bubble { .. } if !self.orelse.is_empty() => Expr::path(
-                format!("break {}", self.orelse.last().cloned().unwrap_or_default()),
-            ),
-            Node::Error { .. } => {
-                if self.bubbles {
-                    Expr::Return(Some(Box::new(fail())))
-                } else {
-                    Expr::Macro("panic".into(), Vec::new())
-                }
+            Node::Throw { value, cause, .. } if !self.orelse.is_empty() => {
+                Expr::Block(Block::new(self.thrown_in_place(value, cause)?, None))
+            }
+            Node::Throw { value, cause, .. } => {
+                Expr::Return(Some(Box::new(self.throw(value, cause)?)))
             }
             Node::This {} => self.this(want)?,
             Node::GetField { field, object } => self.get_field(field, object, ty, want)?,
             Node::GetStatic { target } => self.get_static(target)?,
             Node::New {
                 ctor,
-                may_bubble,
+                may_fail,
                 args,
                 ..
             } => {
@@ -2403,10 +2818,10 @@ impl<'a> Translator<'a> {
                 {
                     self.connected(ctor, p.nodes.list(args), want)?
                 } else {
-                    let args = self.args(id, ctor, p.nodes.list(args))?;
+                    let args = self.args(id, ctor, None, p.nodes.list(args))?;
                     Expr::path(format!("{}::new", self.top_path(class)?)).call(args)
                 };
-                if may_bubble { call.try_() } else { call }
+                self.settled(id, call, may_fail)
             }
             Node::Upcast { value } => self.upcast(id, value)?,
             Node::Downcast { value }
@@ -2443,15 +2858,8 @@ impl<'a> Translator<'a> {
             {
                 self.as_non_null(value)?
             }
-            Node::As { may_bubble, value } => {
-                let cast = self.cast(id, value)?;
-                if may_bubble {
-                    cast.method("ok_or_else", vec![Expr::path("temper_core::Error::new")])
-                        .try_()
-                } else {
-                    cast.method("unwrap", Vec::new())
-                }
-            }
+            // Panics where it fails, as `as` does.
+            Node::As { value } => self.cast(id, value)?.method("unwrap", Vec::new()),
             Node::Is { ty, value } => self.is(ty, value)?,
             Node::Identical { left, right } => self.identical(left, right)?,
             Node::Null {} => Expr::path("None"),
@@ -2467,13 +2875,13 @@ impl<'a> Translator<'a> {
             Node::EqNullable { op, left, right } => self.eq_nullable(op, left, right)?,
             Node::Coalesce { left, right } => self.coalesce(left, right)?,
             Node::OrElse { body, fallback } => self.or_else(ty, body, fallback)?,
-            Node::Bubble { .. } => {
-                if !self.bubbles {
-                    return not_yet("bubble() where nothing handles it");
-                }
-                Expr::Return(Some(Box::new(fail())))
-            }
-            Node::Panic {} => Expr::Macro("panic".into(), Vec::new()),
+            Node::Catch {
+                local,
+                body,
+                fallback,
+            } => self.catch(ty, local, body, fallback)?,
+            // Code with an error panics, as `panic()` does.
+            Node::Panic { .. } | Node::Error { .. } => Expr::Macro("panic".into(), Vec::new()),
             // `Arc::new(vec![…])`, as Kotlin's; a long one in parts
             // ([`crate::tree::Limits::list_part`]).
             Node::ListLit { items } => {
@@ -2498,16 +2906,16 @@ impl<'a> Translator<'a> {
                 self.arc(all)
             }
             Node::FunctionLiteral { decl, params, body } => self.literal(id, decl, params, body)?,
-            Node::FunctionRef { target } => self.function_ref(target)?,
+            Node::FunctionRef { target } => self.function_ref(id, target, ty)?,
             Node::CallValue {
-                may_bubble,
+                may_fail,
                 callee,
                 args,
             } => {
                 let call = self.call_value(callee, args)?;
-                if may_bubble { call.try_() } else { call }
+                self.settled(id, call, may_fail)
             }
-            Node::ToFun { value } | Node::FromFun { value } => self.expr(value, want)?,
+            Node::ToFun { .. } | Node::FromFun { .. } => self.conversion(id, want)?,
             other => return not_yet(format!("a {} expression", other.kind().name())),
         };
         Ok(e)
@@ -2662,7 +3070,7 @@ impl<'a> Translator<'a> {
                 let shown = match p.nodes.get(id) {
                     Node::CallMethod {
                         method,
-                        may_bubble: false,
+                        may_fail: false,
                         receiver,
                         ..
                     } if self.display_hook(method) => receiver,
@@ -2684,7 +3092,6 @@ impl<'a> Translator<'a> {
     }
 }
 
-/// `Err(temper_core::Error::new())`.
 /// The parts of a comma-separated list, split at commas outside `<…>`.
 fn split_top(text: &str) -> Vec<&str> {
     let mut out = Vec::new();
@@ -2704,10 +3111,6 @@ fn split_top(text: &str) -> Vec<&str> {
         out.push(text[start..].trim());
     }
     out
-}
-
-fn fail() -> Expr {
-    Expr::path("Err").call(vec![Expr::path("temper_core::Error::new").call(Vec::new())])
 }
 
 /// Whether a name may go in a format string as `{name}`: a plain
@@ -2785,26 +3188,62 @@ fn float(value: f64) -> Expr {
 
 /// Whether a `return` continues in a function's last statement, so it
 /// may end the function as its value instead: a `return` with a value,
-/// or an `if` … `else` whose branches each end so.
+/// or an `if` … `else`, or a `match`, whose branches each end so, or
+/// panic, one at least ending so. A block that ends the statements, as a
+/// `when`'s in an `if`'s branch, needn't end before they do, so its
+/// statements join them first, at any depth.
 fn tail_of(stmts: &mut Vec<Stmt>) -> Option<Expr> {
+    // A block last, as a statement or one dropped as a value (an
+    // `orelse` whose body can't fail, as std json's), is its statements.
+    if matches!(
+        stmts.last(),
+        Some(Stmt::Block(b) | Stmt::Expr(Expr::Block(b))) if b.tail.is_none()
+    ) {
+        if let Some(Stmt::Block(b) | Stmt::Expr(Expr::Block(b))) = stmts.pop() {
+            stmts.extend(b.stmts);
+        }
+    }
+    // A branch's value, or none for one ending in a panic.
+    let branch = |stmts: &mut Vec<Stmt>| match tail_of(stmts) {
+        Some(tail) => Some(Some(Box::new(tail))),
+        None => matches!(stmts.last(), Some(Stmt::Expr(e)) if panics(e)).then_some(None),
+    };
     match stmts.last() {
         Some(Stmt::Return(Some(_))) => match stmts.pop() {
             Some(Stmt::Return(value)) => value,
             _ => None,
         },
+        Some(Stmt::Match { arms, .. }) => {
+            let mut arms = arms.clone();
+            let mut tails = Vec::new();
+            for (_, arm) in &mut arms {
+                arm.tail = branch(&mut arm.stmts)?;
+                tails.push(arm.tail.is_some());
+            }
+            if !tails.contains(&true) {
+                return None;
+            }
+            let Some(Stmt::Match { scrutinee, .. }) = stmts.pop() else {
+                return None;
+            };
+            Some(Expr::Match(Box::new(scrutinee), arms))
+        }
         Some(Stmt::If {
             els: Some(els),
             then,
             ..
         }) => {
             let (mut then, mut els) = (then.clone(), els.clone());
-            let then_tail = tail_of(&mut then.stmts)?;
-            let els_tail = tail_of(&mut els.stmts)?;
+            let then_tail = branch(&mut then.stmts)?;
+            let els_tail = branch(&mut els.stmts)?;
+            if then_tail.is_none() && els_tail.is_none() {
+                return None;
+            }
             let Some(Stmt::If { cond, .. }) = stmts.pop() else {
                 return None;
             };
-            then.tail = Some(Box::new(then_tail));
-            els.tail = Some(Box::new(els_tail));
+            then.tail = then_tail;
+            els.tail = els_tail;
             Some(nullables::unwrap_or(Expr::If(Box::new(cond), then, els)))
         }
         _ => None,
@@ -2941,20 +3380,21 @@ fn attributed(attrs: &[&'static str], item: Item) -> Item {
     }
 }
 
-/// `use`s of `paths`, `std::sync`'s together.
+/// `use`s of `paths`, `std::sync`'s together, in order, as rustfmt
+/// sorts them.
 fn use_items(paths: &BTreeSet<&str>) -> Vec<Item> {
     let mut uses = Vec::new();
     let std_sync: Vec<&str> = (paths.iter())
         .filter_map(|u| u.strip_prefix("std::sync::"))
         .collect();
-    match std_sync[..] {
-        [] => {}
-        [one] => uses.push(Item::Use(format!("std::sync::{one}"))),
-        _ => uses.push(Item::Use(format!("std::sync::{{{}}}", std_sync.join(", ")))),
-    }
     for u in paths {
-        if !u.starts_with("std::sync::") {
-            uses.push(Item::Use(u.to_string()));
+        match u.strip_prefix("std::sync::") {
+            None => uses.push(Item::Use(u.to_string())),
+            Some(first) if first == std_sync[0] => uses.push(Item::Use(match std_sync[..] {
+                [one] => format!("std::sync::{one}"),
+                _ => format!("std::sync::{{{}}}", std_sync.join(", ")),
+            })),
+            Some(_) => {}
         }
     }
     uses

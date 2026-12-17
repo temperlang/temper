@@ -7,9 +7,9 @@ uses `temper-core` 0.0.0-alpha.0.0 {
   class Float64 {
     connected method toString(): String;
     connected method toInt32Unsafe(): Int32;
-    connected method toInt32(): Int32 throws Bubble;
+    connected method toInt32(): Int32 throws ParseError;
     connected method toInt64Unsafe(): Int64;
-    connected method toInt64(): Int64 throws Bubble;
+    connected method toInt64(): Int64 throws ParseError;
   }
   class Boolean {
     connected method toString~2(): String;
@@ -18,13 +18,16 @@ uses `temper-core` 0.0.0-alpha.0.0 {
     connected method toFloat64(): Float64;
     connected method toString~3(radix?: Int32): String;
   }
+  class ParseError extends CoreError {}
+  interface CoreError extends Error {}
+  interface Error {}
   class Int64 {
     connected method toFloat64Unsafe(): Float64;
     connected method toString~4(radix?: Int32): String;
-    connected method toFloat64~2(): Float64 throws Bubble;
+    connected method toFloat64~2(): Float64 throws ParseError;
   }
   class String {
-    connected method toFloat64~3(): Float64 throws Bubble;
+    connected method toFloat64~3(): Float64 throws ParseError;
   }
   connected fn getConsole(name?: String): Console;
 }
@@ -167,11 +170,11 @@ module basics {
       ~console.log("negative zero plus negative zero is negative zero");
     }
     ~console.log(negativeZero.toString());
-    init third = %Float64.div(one, three)^;
+    init third = %Float64.div(one, three);
     third = third;
-    init half = %Float64.div(one, two)^;
+    init half = %Float64.div(one, two);
     half = half;
-    init twoThirds = %Float64.div(two, three)^;
+    init twoThirds = %Float64.div(two, three);
     twoThirds = twoThirds;
     if (gt(third, half)) {
       ~console.log("oops third > half");
@@ -204,7 +207,7 @@ module basics {
     init biggest = %Float64.mul(%Float64.mul(%Float64.mul(%Float64.mul(%Float64.mul(bigger, bigger), bigger), bigger), bigger), bigger);
     biggest = biggest;
     ~console.log(%String.cat("biggest ", biggest.toString()));
-    init tiniest = %Float64.div(one, biggest)^;
+    init tiniest = %Float64.div(one, biggest);
     tiniest = tiniest;
     ~console.log(%String.cat("tiniest ", tiniest.toString()));
     init negativeInfinity = %Float64.mul(biggest, %Float64.neg(1.0));
@@ -233,7 +236,7 @@ module basics {
     init notSoSmall = %Int64.mul(%Int64.neg(2147483648i64), oneInt64);
     init slightlyBigger = %Float64.add(notSoBig.toFloat64Unsafe(), 1.5).toInt64Unsafe();
     init slightlySmaller = %Float64.sub(notSoSmall.toFloat64Unsafe(), 1.5).toInt64Unsafe();
-    init tooBigForFloat64 = %Int64.mul(9007199254740992i64, one.toInt64()^);
+    init tooBigForFloat64 = %Int64.mul(9007199254740992i64, oneInt64);
     init okToConvert64 = %Int64.sub(tooBigForFloat64, 1i64).toFloat64Unsafe();
     init sneakyBig = %Float64.add(okToConvert64, 1.0);
     ~console.log(%String.cat("Bigger to Int64: ", slightlyBigger.toString~4(omitted)));

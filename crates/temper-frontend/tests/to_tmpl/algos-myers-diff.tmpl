@@ -68,7 +68,7 @@ module `myers-diff` {
 
   export let ChangeTypeDeletion: String;
 
-  export fn formatPatch(patch: Patch<String>): String throws Bubble {
+  export fn formatPatch(patch: Patch<String>): String {
     var formatted: String = "";
     let changes~3: List<Change<String>> = patch.changes;
     let n: Int32 = changes~3.length();
@@ -113,7 +113,7 @@ module `myers-diff` {
     }
   }
 
-  export fn diff<T~8>(left: List<T~8>, right: List<T~8>, eq: Equivalence<T~8>): Patch<T~8> throws Bubble {
+  export fn diff<T~8>(left: List<T~8>, right: List<T~8>, eq: Equivalence<T~8>): Patch<T~8> {
     let leftLength: Int32 = left.length();
     let rightLength: Int32 = right.length();
     let reachedRowLength: Int32 = %Int32.add(leftLength, 1);
@@ -131,7 +131,7 @@ module `myers-diff` {
         {
           var pathElement: DiffPath? = diffPath;
           ~loop~4: while (%Boolean.not(isNull(pathElement))) {
-            let path: DiffPath = (as(pathElement)^): DiffPath;
+            let path: DiffPath = (as(pathElement)): DiffPath;
             pathElements.add(path, omitted);
             pathElement = path.previous;
           }
@@ -203,6 +203,6 @@ module `myers-diff` {
     init ChangeTypeUnchanged = "Unchanged";
     ~console.log(formatPatch(diff<String>("Hello,\nWorld!".split("\n"), "Hello,\nCosmos!".split("\n"), (fn ~fn(a~2: String, b~2: String): Boolean {
       return %String.eq(a~2, b~2);
-    }): Equivalence<String>)^)^);
+    }): Equivalence<String>)));
   }
 }

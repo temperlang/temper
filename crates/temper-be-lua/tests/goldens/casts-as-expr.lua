@@ -40,6 +40,19 @@ function Gala.get.name(this)
   return "Gala"
 end
 
+---@param v any|temper.Null
+---@return string
+local function describe(v)
+  if not temper.is_null(v) and temper.instance_of(v --[[@as any]], Fuji) then
+    return "Fuji " .. (v --[[@as as-expr.Fuji]]).name
+  end
+  if not temper.is_null(v) and temper.instance_of(v --[[@as any]], Apple) then
+    return (v --[[@as as-expr.Apple]]).name
+  else
+    return "other"
+  end
+end
+
 do
   ---@type as-expr.Apple|temper.Null
   local x
@@ -47,53 +60,21 @@ do
   temper.log(temper.cast_to(x, Apple).name)
   temper.log(temper.cast_to(x, Fuji).name)
   x = Gala()
-  ---@type string
-  local t
-  if not temper.pcall(function()
-    t = temper.cast_to(x, Fuji).name
-  end) then
-    t = "Cast failed!"
-  end
-  temper.log(t)
+  temper.log(not temper.is_null(x) and temper.instance_of(x --[[@as as-expr.Apple]], Fuji) and temper.cast_to(x, Fuji).name or "Cast failed!")
   local y = x
-  ---@type string
-  local t_1
-  if not temper.pcall(function()
-    t_1 = temper.cast_to(y, Apple).name
-  end) then
-    t_1 = "Cast from AnyValue failed!"
-  end
-  temper.log(t_1)
-  ---@type string
-  local t_2
-  if not temper.pcall(function()
-    t_2 = temper.cast_to(y, Gala).name
-  end) then
-    t_2 = "Cast from AnyValue failed!"
-  end
-  temper.log(t_2)
-  ---@type string
-  local t_3
-  if not temper.pcall(function()
-    t_3 = temper.cast_to(y, Fuji).name
-  end) then
-    t_3 = "Cast from AnyValue failed!"
-  end
-  temper.log(t_3)
+  temper.log(temper.cast_to(y, Apple).name)
+  temper.log(temper.cast_to(y, Gala).name)
   x = temper.null
-  ---@type string
-  local t_4
-  if not temper.pcall(function()
-    temper.cast_to(x, Apple)
-    t_4 = "Tasty nothing."
-  end) then
-    t_4 = "Was null!"
-  end
-  temper.log(t_4)
+  temper.log(not temper.is_null(x) and "Tasty nothing." or "Was null!")
 end
-local thing0 = false
-local thing1 = 1
 local thing2 = "two"
+local thing1 = 1
+temper.log(describe(Fuji()))
+temper.log(describe(Gala()))
+temper.log(describe(thing2))
+temper.log(describe(thing1))
+temper.log(describe(temper.null))
+local thing0 = false
 local thing3 = 3.14
 
-return { thing0 = thing0, thing1 = thing1, thing2 = thing2, thing3 = thing3 }
+return { thing2 = thing2, thing1 = thing1, thing0 = thing0, thing3 = thing3 }

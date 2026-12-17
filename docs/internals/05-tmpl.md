@@ -114,7 +114,7 @@ lists backends.
 | [`errors::settle`](../../crates/temper-tmpl/src/errors.rs) | Code with a type-only error runs as written where the language is dynamically typed, and fails there where it isn't | all seven, by profile |
 | [`coroutines::lower`](../../crates/temper-tmpl/src/coroutines.rs) | Generators and `async` as state machines, for languages without their own generators | C++, Java, Rust |
 | [`copy_captured_params`](../../crates/temper-tmpl/src/cells.rs) | A captured, reassigned parameter becomes a local, which can then be a cell | C++, Java, Rust |
-| [`switches::to_if_chains`](../../crates/temper-tmpl/src/switches.rs) | A `Switch` as `if`s | C#, JS, Lua, Python, and Java for `Int64` |
+| [`switches::to_if_chains`](../../crates/temper-tmpl/src/switches.rs) | A `Switch` as `if`s | JS, Lua, Python, and Java for `Int64` |
 | [`spill`](../../crates/temper-tmpl/src/spill.rs) and [`spill_with`](../../crates/temper-tmpl/src/spill.rs) | Keeps evaluation order when a backend moves statements out of an expression | C#, C++, Lua |
 | [`naming::assign`](../../crates/temper-tmpl/src/naming.rs) | Pretty, collision-free names by each language's [`NamingRules`](../../crates/temper-tmpl/src/naming.rs) | all seven |
 
@@ -134,7 +134,8 @@ Backends also share analyses ([`analysis`](../../crates/temper-tmpl/src/analysis
 what a module imports, what a closure captures, what has effects. Plus
 [`Host`](../../crates/temper-tmpl/src/host.rs) for a library's own
 host code, and [`source_map`](../../crates/temper-tmpl/src/source_map.rs)
-for source maps.
+for source maps, and [`line_directives`](../../crates/temper-tmpl/src/line_directives.rs)
+for `#line`.
 
 ## Where in the code
 

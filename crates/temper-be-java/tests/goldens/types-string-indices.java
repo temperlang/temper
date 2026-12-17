@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.logging.Logger;
 import temper.core.Core;
 import temper.core.Core.Console;
+import temper.core.InvalidCodePoint;
 
 public final class IndicesGlobal {
     private IndicesGlobal() {}
@@ -27,14 +28,14 @@ public final class IndicesGlobal {
         String t;
         try {
             t = Core.stringFromCodePoint(a);
-        } catch (RuntimeException ignored) {
+        } catch (InvalidCodePoint ignored) {
             t = "?";
         }
         String t2 = "'" + t + "' is " + relPos + " '";
         String t3;
         try {
             t3 = Core.stringFromCodePoint(b);
-        } catch (RuntimeException ignored2) {
+        } catch (InvalidCodePoint ignored2) {
             t3 = "?";
         }
         console.log(t2 + t3 + "' in \"" + s + "\".");
@@ -56,22 +57,12 @@ public final class IndicesGlobal {
 
     static boolean has3(String s, int c) {
         int i = indexOfChar(s, c);
-        try {
-            Core.requireStringIndex(i);
-            return true;
-        } catch (RuntimeException ignored) {
-            return false;
-        }
+        return i >= 0;
     }
 
     static boolean has4(String s, int c) {
         int i = indexOfChar(s, c);
-        try {
-            Core.requireNoStringIndex(i);
-            return false;
-        } catch (RuntimeException ignored) {
-            return true;
-        }
+        return i >= 0;
     }
 
     static {
@@ -93,7 +84,7 @@ public final class IndicesGlobal {
                 String t;
                 try {
                     t = Core.stringFromCodePoint(c);
-                } catch (RuntimeException ignored) {
+                } catch (InvalidCodePoint ignored) {
                     t = "?";
                 }
                 console.log("'" + t + "' in \"" + s + "\": " + (has0(s, c) ? "y" : "n") + ", " + (has1(s, c) ? "y" : "n") + ", " + (has2(s, c) ? "y" : "n") + ", " + (has3(s, c) ? "y" : "n") + ", " + (has4(s, c) ? "y" : "n"));

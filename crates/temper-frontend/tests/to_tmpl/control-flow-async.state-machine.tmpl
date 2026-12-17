@@ -15,7 +15,12 @@ uses `temper-core` 0.0.0-alpha.0.0 {
   connected fn safeAdaptGeneratorFn<YIELD~7>(step: fn (SafeGenerator<YIELD~7>): GeneratorResult<YIELD~7>): SafeGenerator<YIELD~7>;
   connected fn awakeUpon<T>(promise: Promise<T>, generator: SafeGenerator<Empty>): Void;
   class Promise<R> {}
-  connected fn getPromiseResultSync<T~2>(promise: Promise<T~2>): T~2 throws Bubble;
+  connected fn getPromiseResultSync<T~2>(promise: Promise<T~2>): T~2 throws BrokenPromise;
+  class BrokenPromise extends CoreError {}
+  interface CoreError extends Error {}
+  interface Error {
+    connected get message(): String;
+  }
   class PromiseBuilder<R~2> {
     connected constructor constructor~2(): PromiseBuilder<R~2>;
     connected method complete(completion: R~2): Void;
@@ -39,29 +44,42 @@ module async~2 {
       var b~2: PromiseBuilder<String>? = (null): PromiseBuilder<String>?;
       var b~3: PromiseBuilder<String>? = (null): PromiseBuilder<String>?;
       var b~4: PromiseBuilder<String>? = (null): PromiseBuilder<String>?;
-      var a: PromiseBuilder<Empty>? = (null): PromiseBuilder<Empty>?;
-      var b~5: PromiseBuilder<Empty>? = (null): PromiseBuilder<Empty>?;
+      var b~5: PromiseBuilder<String>? = (null): PromiseBuilder<String>?;
       var b~6: PromiseBuilder<String>? = (null): PromiseBuilder<String>?;
+      var a: PromiseBuilder<Empty>? = (null): PromiseBuilder<Empty>?;
+      var b~7: PromiseBuilder<Empty>? = (null): PromiseBuilder<Empty>?;
+      var b~8: PromiseBuilder<String>? = (null): PromiseBuilder<String>?;
       var ~t: String = "";
       var ~awaited: Promise<String>? = (null): Promise<String>?;
       var ~t~2: String = "";
       var ~awaited~2: Promise<String>? = (null): Promise<String>?;
       var ~t~3: String = "";
+      var e: BrokenPromise? = (null): BrokenPromise?;
       var ~awaited~3: Promise<String>? = (null): Promise<String>?;
       var ~t~4: String = "";
+      var e~2: BrokenPromise? = (null): BrokenPromise?;
       var ~awaited~4: Promise<String>? = (null): Promise<String>?;
       var ~t~5: String = "";
       var ~awaited~5: Promise<String>? = (null): Promise<String>?;
-      var ~awaited~6: Promise<Empty>? = (null): Promise<Empty>?;
       var ~t~6: String = "";
+      var ~awaited~6: Promise<String>? = (null): Promise<String>?;
+      var ~t~7: String = "";
       var ~awaited~7: Promise<String>? = (null): Promise<String>?;
-      return safeAdaptGeneratorFn<Empty>((fn ~convertedCoroutine(~generator: SafeGenerator<Empty>): GeneratorResult<Empty> [b, b~2, b~3, b~4, a, b~5, b~6, ~caseIndex, ~t, ~awaited, ~t~2, ~awaited~2, ~t~3, ~awaited~3, ~t~4, ~awaited~4, ~t~5, ~awaited~5, ~awaited~6, ~t~6, ~awaited~7] {
+      var ~awaited~8: Promise<Empty>? = (null): Promise<Empty>?;
+      var ~t~8: String = "";
+      var ~awaited~9: Promise<String>? = (null): Promise<String>?;
+      return safeAdaptGeneratorFn<Empty>((fn ~convertedCoroutine(~generator: SafeGenerator<Empty>): GeneratorResult<Empty> [b, b~2, b~3, e, b~4, e~2, b~5, b~6, a, b~7, b~8, ~caseIndex, ~t, ~awaited, ~t~2, ~awaited~2, ~t~3, ~awaited~3, ~t~4, ~awaited~4, ~t~5, ~awaited~5, ~t~6, ~awaited~6, ~t~7, ~awaited~7, ~awaited~8, ~t~8, ~awaited~9] {
         ~loop: while (true) {
           let ~caseIndexLocal: Int32 = ~caseIndex;
           ~caseIndex = -1;
           switch (~caseIndexLocal) {
             case 0 {
-              (orelse((value { b = (asNullable(new constructor~2<String>())): PromiseBuilder<String>?; ((nonNull(b)): PromiseBuilder<String>).complete("Completed synchronously"); ~awaited = (asNullable(((nonNull(b)): PromiseBuilder<String>).promise())): Promise<String>?; ~caseIndex = 3; awakeUpon<String>((nonNull(~awaited)): Promise<String>, ~generator); return (upcast(new constructor<Empty>(empty()))): GeneratorResult<Empty>; void }): Void, (value { ~caseIndex = 1; void }): Void)): Void;
+              b = (asNullable(new constructor~2<String>())): PromiseBuilder<String>?;
+              ((nonNull(b)): PromiseBuilder<String>).complete("Completed synchronously");
+              ~awaited = (asNullable(((nonNull(b)): PromiseBuilder<String>).promise())): Promise<String>?;
+              ~caseIndex = 3;
+              awakeUpon<String>((nonNull(~awaited)): Promise<String>, ~generator);
+              return (upcast(new constructor<Empty>(empty()))): GeneratorResult<Empty>;
             }
             case 1 {
               (panic()): Void;
@@ -72,7 +90,8 @@ module async~2 {
               ~caseIndex = 6;
             }
             case 3 {
-              (orelse((value { ~t = getPromiseResultSync<String>((nonNull(~awaited)): Promise<String>)^; ~console.log(~t); ~caseIndex = 2; void }): Void, (value { ~caseIndex = 1; void }): Void)): Void;
+              (orelse((value { ~t = getPromiseResultSync<String>((nonNull(~awaited)): Promise<String>)^; ~console.log(~t); void }): Void, (value { ~caseIndex = 1; continue ~loop; void }): Void)): Void;
+              ~caseIndex = 2;
             }
             case 4 {
               ~t~2 = "Broken synchronously";
@@ -80,49 +99,202 @@ module async~2 {
             }
             case 5 {
               ~console.log(~t~2);
+              b~3 = (asNullable(new constructor~2<String>())): PromiseBuilder<String>?;
+              ((nonNull(b~3)): PromiseBuilder<String>).breakPromise();
               ~caseIndex = 10;
             }
             case 6 {
-              (orelse((value { ~awaited~2 = (asNullable(((nonNull(b~2)): PromiseBuilder<String>).promise())): Promise<String>?; ~caseIndex = 7; awakeUpon<String>((nonNull(~awaited~2)): Promise<String>, ~generator); return (upcast(new constructor<Empty>(empty()))): GeneratorResult<Empty>; void }): Void, (value { ~caseIndex = 4; void }): Void)): Void;
+              ~awaited~2 = (asNullable(((nonNull(b~2)): PromiseBuilder<String>).promise())): Promise<String>?;
+              ~caseIndex = 7;
+              awakeUpon<String>((nonNull(~awaited~2)): Promise<String>, ~generator);
+              return (upcast(new constructor<Empty>(empty()))): GeneratorResult<Empty>;
             }
             case 7 {
-              (orelse((value { ~t~2 = getPromiseResultSync<String>((nonNull(~awaited~2)): Promise<String>)^; ~caseIndex = 5; void }): Void, (value { ~caseIndex = 4; void }): Void)): Void;
+              (orelse((value { ~t~2 = getPromiseResultSync<String>((nonNull(~awaited~2)): Promise<String>)^; void }): Void, (value { ~caseIndex = 4; continue ~loop; void }): Void)): Void;
+              ~caseIndex = 5;
             }
             case 8 {
-              (panic()): Void;
+              ~t~3 = %String.cat("Caught ", ((upcast((nonNull(e)): BrokenPromise)): Error).message());
+              ~caseIndex = 9;
             }
             case 9 {
-              (orelse((value { b~4 = (asNullable(new constructor~2<String>())): PromiseBuilder<String>?; ((nonNull(b~4)): PromiseBuilder<String>).complete("Worth doing twice"); ~awaited~4 = (asNullable(((nonNull(b~4)): PromiseBuilder<String>).promise())): Promise<String>?; ~caseIndex = 14; awakeUpon<String>((nonNull(~awaited~4)): Promise<String>, ~generator); return (upcast(new constructor<Empty>(empty()))): GeneratorResult<Empty>; void }): Void, (value { ~caseIndex = 12; void }): Void)): Void;
+              ~console.log(~t~3);
+              b~4 = (asNullable(new constructor~2<String>())): PromiseBuilder<String>?;
+              async((fn ~fn~2(): SafeGenerator<Empty> [b~4] {
+                var ~caseIndex~2: Int32 = 0;
+                return safeAdaptGeneratorFn<Empty>((fn ~convertedCoroutine~2(~generator~2: SafeGenerator<Empty>): GeneratorResult<Empty> [b~4, ~caseIndex~2] {
+                  let ~caseIndexLocal~2: Int32 = ~caseIndex~2;
+                  ~caseIndex~2 = -1;
+                  switch (~caseIndexLocal~2) {
+                    case 0 {
+                      ((nonNull(b~4)): PromiseBuilder<String>).breakPromise();
+                      return (upcast(doneResult<Empty>())): GeneratorResult<Empty>;
+                    }
+                    default {
+                      return (upcast(doneResult<Empty>())): GeneratorResult<Empty>;
+                    }
+                  }
+                }): fn (SafeGenerator<Empty>): GeneratorResult<Empty>);
+              }): fn (): SafeGenerator<Empty>);
+              ~caseIndex = 14;
             }
             case 10 {
-              (orelse((value { b~3 = (asNullable(new constructor~2<String>())): PromiseBuilder<String>?; async((fn ~fn~2(): SafeGenerator<Empty> [b~3] { var ~caseIndex~2: Int32 = 0; return safeAdaptGeneratorFn<Empty>((fn ~convertedCoroutine~2(~generator~2: SafeGenerator<Empty>): GeneratorResult<Empty> [b~3, ~caseIndex~2] { let ~caseIndexLocal~2: Int32 = ~caseIndex~2; ~caseIndex~2 = -1; switch (~caseIndexLocal~2) { case 0 { ((nonNull(b~3)): PromiseBuilder<String>).complete("Completed asynchronously"); return (upcast(doneResult<Empty>())): GeneratorResult<Empty>; } default { return (upcast(doneResult<Empty>())): GeneratorResult<Empty>; } } }): fn (SafeGenerator<Empty>): GeneratorResult<Empty>); }): fn (): SafeGenerator<Empty>); ~awaited~3 = (asNullable(((nonNull(b~3)): PromiseBuilder<String>).promise())): Promise<String>?; ~caseIndex = 11; awakeUpon<String>((nonNull(~awaited~3)): Promise<String>, ~generator); return (upcast(new constructor<Empty>(empty()))): GeneratorResult<Empty>; void }): Void, (value { ~caseIndex = 8; void }): Void)): Void;
+              ~awaited~3 = (asNullable(((nonNull(b~3)): PromiseBuilder<String>).promise())): Promise<String>?;
+              ~caseIndex = 11;
+              awakeUpon<String>((nonNull(~awaited~3)): Promise<String>, ~generator);
+              return (upcast(new constructor<Empty>(empty()))): GeneratorResult<Empty>;
             }
             case 11 {
-              (orelse((value { ~t~3 = getPromiseResultSync<String>((nonNull(~awaited~3)): Promise<String>)^; ~console.log(~t~3); ~caseIndex = 9; void }): Void, (value { ~caseIndex = 8; void }): Void)): Void;
+              (catch((value { ~t~3 = getPromiseResultSync<String>((nonNull(~awaited~3)): Promise<String>)^; void }): Void, ~failure: BrokenPromise, (value { e = (asNullable(~failure)): BrokenPromise?; ~caseIndex = 8; continue ~loop; void }): Void)): Void;
+              ~caseIndex = 9;
             }
             case 12 {
-              (panic()): Void;
+              ~t~4 = %String.cat(%String.cat("Caught ", ((upcast((nonNull(e~2)): BrokenPromise)): Error).message()), " later");
+              ~caseIndex = 13;
             }
             case 13 {
-              (orelse((value { a = (asNullable(new constructor~2<Empty>())): PromiseBuilder<Empty>?; b~5 = (asNullable(new constructor~2<Empty>())): PromiseBuilder<Empty>?; async((fn ~fn~3(): SafeGenerator<Empty> [a, b~5] { var ~caseIndex~3: Int32 = 0; var ~awaited~8: Promise<Empty>? = (null): Promise<Empty>?; return safeAdaptGeneratorFn<Empty>((fn ~convertedCoroutine~3(~generator~3: SafeGenerator<Empty>): GeneratorResult<Empty> [a, b~5, ~caseIndex~3, ~awaited~8] { ~loop~2: while (true) { let ~caseIndexLocal~3: Int32 = ~caseIndex~3; ~caseIndex~3 = -1; switch (~caseIndexLocal~3) { case 0 { (orelse((value { ~awaited~8 = (asNullable(((nonNull(b~5)): PromiseBuilder<Empty>).promise())): Promise<Empty>?; ~caseIndex~3 = 3; awakeUpon<Empty>((nonNull(~awaited~8)): Promise<Empty>, ~generator~3); return (upcast(new constructor<Empty>(empty()))): GeneratorResult<Empty>; void }): Void, (value { ~caseIndex~3 = 1; void }): Void)): Void; } case 1 { (panic()): Void; } case 2 { ~console.log("After"); ((nonNull(a)): PromiseBuilder<Empty>).complete(empty()); return (upcast(doneResult<Empty>())): GeneratorResult<Empty>; } case 3 { (orelse((value { getPromiseResultSync<Empty>((nonNull(~awaited~8)): Promise<Empty>)^; ~caseIndex~3 = 2; void }): Void, (value { ~caseIndex~3 = 1; void }): Void)): Void; } default { return (upcast(doneResult<Empty>())): GeneratorResult<Empty>; } } } }): fn (SafeGenerator<Empty>): GeneratorResult<Empty>); }): fn (): SafeGenerator<Empty>); async((fn ~fn~4(): SafeGenerator<Empty> [b~5] { var ~caseIndex~4: Int32 = 0; return safeAdaptGeneratorFn<Empty>((fn ~convertedCoroutine~4(~generator~4: SafeGenerator<Empty>): GeneratorResult<Empty> [b~5, ~caseIndex~4] { let ~caseIndexLocal~4: Int32 = ~caseIndex~4; ~caseIndex~4 = -1; switch (~caseIndexLocal~4) { case 0 { ~console.log("Before"); ((nonNull(b~5)): PromiseBuilder<Empty>).complete(empty()); return (upcast(doneResult<Empty>())): GeneratorResult<Empty>; } default { return (upcast(doneResult<Empty>())): GeneratorResult<Empty>; } } }): fn (SafeGenerator<Empty>): GeneratorResult<Empty>); }): fn (): SafeGenerator<Empty>); ~awaited~6 = (asNullable(((nonNull(a)): PromiseBuilder<Empty>).promise())): Promise<Empty>?; ~caseIndex = 18; awakeUpon<Empty>((nonNull(~awaited~6)): Promise<Empty>, ~generator); return (upcast(new constructor<Empty>(empty()))): GeneratorResult<Empty>; void }): Void, (value { ~caseIndex = 16; void }): Void)): Void;
+              ~console.log(~t~4);
+              ~caseIndex = 18;
             }
             case 14 {
-              (orelse((value { ~t~4 = getPromiseResultSync<String>((nonNull(~awaited~4)): Promise<String>)^; ~console.log(~t~4); ~awaited~5 = (asNullable(((nonNull(b~4)): PromiseBuilder<String>).promise())): Promise<String>?; ~caseIndex = 15; awakeUpon<String>((nonNull(~awaited~5)): Promise<String>, ~generator); return (upcast(new constructor<Empty>(empty()))): GeneratorResult<Empty>; void }): Void, (value { ~caseIndex = 12; void }): Void)): Void;
+              ~awaited~4 = (asNullable(((nonNull(b~4)): PromiseBuilder<String>).promise())): Promise<String>?;
+              ~caseIndex = 15;
+              awakeUpon<String>((nonNull(~awaited~4)): Promise<String>, ~generator);
+              return (upcast(new constructor<Empty>(empty()))): GeneratorResult<Empty>;
             }
             case 15 {
-              (orelse((value { ~t~5 = getPromiseResultSync<String>((nonNull(~awaited~5)): Promise<String>)^; ~console.log(~t~5); ~caseIndex = 13; void }): Void, (value { ~caseIndex = 12; void }): Void)): Void;
+              (catch((value { ~t~4 = getPromiseResultSync<String>((nonNull(~awaited~4)): Promise<String>)^; void }): Void, ~failure~2: BrokenPromise, (value { e~2 = (asNullable(~failure~2)): BrokenPromise?; ~caseIndex = 12; continue ~loop; void }): Void)): Void;
+              ~caseIndex = 13;
             }
             case 16 {
               (panic()): Void;
             }
             case 17 {
-              (orelse((value { ~console.log("What is your favourite colour?"); b~6 = (asNullable(new constructor~2<String>())): PromiseBuilder<String>?; ((nonNull(b~6)): PromiseBuilder<String>).complete("Blue"); ((nonNull(b~6)): PromiseBuilder<String>).complete("No, yell..."); ~awaited~7 = (asNullable(((nonNull(b~6)): PromiseBuilder<String>).promise())): Promise<String>?; ~caseIndex = 19; awakeUpon<String>((nonNull(~awaited~7)): Promise<String>, ~generator); return (upcast(new constructor<Empty>(empty()))): GeneratorResult<Empty>; void }): Void, (value { ~caseIndex = -1; void }): Void)): Void;
+              b~6 = (asNullable(new constructor~2<String>())): PromiseBuilder<String>?;
+              ((nonNull(b~6)): PromiseBuilder<String>).complete("Worth doing twice");
+              ~awaited~6 = (asNullable(((nonNull(b~6)): PromiseBuilder<String>).promise())): Promise<String>?;
+              ~caseIndex = 22;
+              awakeUpon<String>((nonNull(~awaited~6)): Promise<String>, ~generator);
+              return (upcast(new constructor<Empty>(empty()))): GeneratorResult<Empty>;
             }
             case 18 {
-              (orelse((value { getPromiseResultSync<Empty>((nonNull(~awaited~6)): Promise<Empty>)^; ~caseIndex = 17; void }): Void, (value { ~caseIndex = 16; void }): Void)): Void;
+              b~5 = (asNullable(new constructor~2<String>())): PromiseBuilder<String>?;
+              async((fn ~fn~3(): SafeGenerator<Empty> [b~5] {
+                var ~caseIndex~3: Int32 = 0;
+                return safeAdaptGeneratorFn<Empty>((fn ~convertedCoroutine~3(~generator~3: SafeGenerator<Empty>): GeneratorResult<Empty> [b~5, ~caseIndex~3] {
+                  let ~caseIndexLocal~3: Int32 = ~caseIndex~3;
+                  ~caseIndex~3 = -1;
+                  switch (~caseIndexLocal~3) {
+                    case 0 {
+                      ((nonNull(b~5)): PromiseBuilder<String>).complete("Completed asynchronously");
+                      return (upcast(doneResult<Empty>())): GeneratorResult<Empty>;
+                    }
+                    default {
+                      return (upcast(doneResult<Empty>())): GeneratorResult<Empty>;
+                    }
+                  }
+                }): fn (SafeGenerator<Empty>): GeneratorResult<Empty>);
+              }): fn (): SafeGenerator<Empty>);
+              ~awaited~5 = (asNullable(((nonNull(b~5)): PromiseBuilder<String>).promise())): Promise<String>?;
+              ~caseIndex = 19;
+              awakeUpon<String>((nonNull(~awaited~5)): Promise<String>, ~generator);
+              return (upcast(new constructor<Empty>(empty()))): GeneratorResult<Empty>;
             }
             case 19 {
-              (orelse((value { ~t~6 = getPromiseResultSync<String>((nonNull(~awaited~7)): Promise<String>)^; ~console.log(~t~6); ~caseIndex = -1; void }): Void, (value { ~caseIndex = -1; void }): Void)): Void;
+              (orelse((value { ~t~5 = getPromiseResultSync<String>((nonNull(~awaited~5)): Promise<String>)^; ~console.log(~t~5); void }): Void, (value { ~caseIndex = 16; continue ~loop; void }): Void)): Void;
+              ~caseIndex = 17;
+            }
+            case 20 {
+              (panic()): Void;
+            }
+            case 21 {
+              a = (asNullable(new constructor~2<Empty>())): PromiseBuilder<Empty>?;
+              b~7 = (asNullable(new constructor~2<Empty>())): PromiseBuilder<Empty>?;
+              async((fn ~fn~4(): SafeGenerator<Empty> [a, b~7] {
+                var ~caseIndex~4: Int32 = 0;
+                var ~awaited~10: Promise<Empty>? = (null): Promise<Empty>?;
+                return safeAdaptGeneratorFn<Empty>((fn ~convertedCoroutine~4(~generator~4: SafeGenerator<Empty>): GeneratorResult<Empty> [a, b~7, ~caseIndex~4, ~awaited~10] {
+                  ~loop~2: while (true) {
+                    let ~caseIndexLocal~4: Int32 = ~caseIndex~4;
+                    ~caseIndex~4 = -1;
+                    switch (~caseIndexLocal~4) {
+                      case 0 {
+                        ~awaited~10 = (asNullable(((nonNull(b~7)): PromiseBuilder<Empty>).promise())): Promise<Empty>?;
+                        ~caseIndex~4 = 3;
+                        awakeUpon<Empty>((nonNull(~awaited~10)): Promise<Empty>, ~generator~4);
+                        return (upcast(new constructor<Empty>(empty()))): GeneratorResult<Empty>;
+                      }
+                      case 1 {
+                        (panic()): Void;
+                      }
+                      case 2 {
+                        ~console.log("After");
+                        ((nonNull(a)): PromiseBuilder<Empty>).complete(empty());
+                        return (upcast(doneResult<Empty>())): GeneratorResult<Empty>;
+                      }
+                      case 3 {
+                        (orelse((value { getPromiseResultSync<Empty>((nonNull(~awaited~10)): Promise<Empty>)^; void }): Void, (value { ~caseIndex~4 = 1; continue ~loop~2; void }): Void)): Void;
+                        ~caseIndex~4 = 2;
+                      }
+                      default {
+                        return (upcast(doneResult<Empty>())): GeneratorResult<Empty>;
+                      }
+                    }
+                  }
+                }): fn (SafeGenerator<Empty>): GeneratorResult<Empty>);
+              }): fn (): SafeGenerator<Empty>);
+              async((fn ~fn~5(): SafeGenerator<Empty> [b~7] {
+                var ~caseIndex~5: Int32 = 0;
+                return safeAdaptGeneratorFn<Empty>((fn ~convertedCoroutine~5(~generator~5: SafeGenerator<Empty>): GeneratorResult<Empty> [b~7, ~caseIndex~5] {
+                  let ~caseIndexLocal~5: Int32 = ~caseIndex~5;
+                  ~caseIndex~5 = -1;
+                  switch (~caseIndexLocal~5) {
+                    case 0 {
+                      ~console.log("Before");
+                      ((nonNull(b~7)): PromiseBuilder<Empty>).complete(empty());
+                      return (upcast(doneResult<Empty>())): GeneratorResult<Empty>;
+                    }
+                    default {
+                      return (upcast(doneResult<Empty>())): GeneratorResult<Empty>;
+                    }
+                  }
+                }): fn (SafeGenerator<Empty>): GeneratorResult<Empty>);
+              }): fn (): SafeGenerator<Empty>);
+              ~awaited~8 = (asNullable(((nonNull(a)): PromiseBuilder<Empty>).promise())): Promise<Empty>?;
+              ~caseIndex = 26;
+              awakeUpon<Empty>((nonNull(~awaited~8)): Promise<Empty>, ~generator);
+              return (upcast(new constructor<Empty>(empty()))): GeneratorResult<Empty>;
+            }
+            case 22 {
+              (orelse((value { ~t~6 = getPromiseResultSync<String>((nonNull(~awaited~6)): Promise<String>)^; ~console.log(~t~6); ~awaited~7 = (asNullable(((nonNull(b~6)): PromiseBuilder<String>).promise())): Promise<String>?; void }): Void, (value { ~caseIndex = 20; continue ~loop; void }): Void)): Void;
+              ~caseIndex = 23;
+              awakeUpon<String>((nonNull(~awaited~7)): Promise<String>, ~generator);
+              return (upcast(new constructor<Empty>(empty()))): GeneratorResult<Empty>;
+            }
+            case 23 {
+              (orelse((value { ~t~7 = getPromiseResultSync<String>((nonNull(~awaited~7)): Promise<String>)^; ~console.log(~t~7); void }): Void, (value { ~caseIndex = 20; continue ~loop; void }): Void)): Void;
+              ~caseIndex = 21;
+            }
+            case 24 {
+              (panic()): Void;
+            }
+            case 25 {
+              ~console.log("What is your favourite colour?");
+              b~8 = (asNullable(new constructor~2<String>())): PromiseBuilder<String>?;
+              ((nonNull(b~8)): PromiseBuilder<String>).complete("Blue");
+              ((nonNull(b~8)): PromiseBuilder<String>).complete("No, yell...");
+              ~awaited~9 = (asNullable(((nonNull(b~8)): PromiseBuilder<String>).promise())): Promise<String>?;
+              ~caseIndex = 27;
+              awakeUpon<String>((nonNull(~awaited~9)): Promise<String>, ~generator);
+              return (upcast(new constructor<Empty>(empty()))): GeneratorResult<Empty>;
+            }
+            case 26 {
+              (orelse((value { getPromiseResultSync<Empty>((nonNull(~awaited~8)): Promise<Empty>)^; void }): Void, (value { ~caseIndex = 24; continue ~loop; void }): Void)): Void;
+              ~caseIndex = 25;
+            }
+            case 27 {
+              (orelse((value { ~t~8 = getPromiseResultSync<String>((nonNull(~awaited~9)): Promise<String>)^; ~console.log(~t~8); void }): Void, (value { ~caseIndex = -1; continue ~loop; void }): Void)): Void;
+              ~caseIndex = -1;
             }
             default {
               return (upcast(doneResult<Empty>())): GeneratorResult<Empty>;

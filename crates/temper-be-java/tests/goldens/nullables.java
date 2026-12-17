@@ -5,6 +5,7 @@ import java.util.logging.Logger;
 import temper.core.Core;
 import temper.core.Core.Console;
 import temper.core.Nullable;
+import temper.core.ParseError;
 
 public final class NullablesGlobal {
     private NullablesGlobal() {}
@@ -37,22 +38,22 @@ public final class NullablesGlobal {
     static int parse(String s) {
         try {
             return Core.stringToInt(s);
-        } catch (RuntimeException ignored) {
+        } catch (ParseError ignored) {
             return -1;
         }
     }
 
     static int halved(String s, int d) {
         try {
-            return Core.divIntInt(Core.stringToInt(s), d);
-        } catch (RuntimeException ignored) {
+            return Core.div(Core.stringToInt(s), d);
+        } catch (ParseError ignored) {
             return -1;
         }
     }
 
-    static int positive(int n) {
+    static int positive(int n) throws Negative {
         if (n < 0) {
-            throw Core.bubble();
+            throw new Negative(n);
         }
         return n;
     }
@@ -60,8 +61,8 @@ public final class NullablesGlobal {
     static int checked(int n) {
         try {
             return positive(n);
-        } catch (RuntimeException ignored) {
-            throw new AssertionError("panic");
+        } catch (Negative failure) {
+            throw new AssertionError("panic", failure);
         }
     }
 
@@ -81,7 +82,7 @@ public final class NullablesGlobal {
         try {
             positive(n);
             return "ok";
-        } catch (RuntimeException ignored) {
+        } catch (Negative ignored) {
             return why == null ? "fails" : why;
         }
     }
@@ -104,7 +105,7 @@ public final class NullablesGlobal {
         console.log(same(null, null) + " " + same("a", null) + " " + same(null, "a") + " " + same("a", "a"));
         console.log(sameInt(1, 2) + " " + sameInt(3, 3) + " " + sameInt(null, 3));
         console.log(parse("12") + " " + parse("x"));
-        console.log(halved("12", 2) + " " + halved("x", 2) + " " + halved("12", 0));
+        console.log(halved("12", 2) + " " + halved("x", 2));
         console.log(Integer.toString(checked(7)));
         console.log(orZero(null) + " " + orZero(5));
         varying();
@@ -116,13 +117,13 @@ public final class NullablesGlobal {
         }
         try {
             positive(-1);
-        } catch (RuntimeException ignored) {
+        } catch (Negative ignored) {
             console.log("negative");
         }
         int fallback;
         try {
             fallback = positive(-2);
-        } catch (RuntimeException ignored2) {
+        } catch (Negative ignored2) {
             fallback = 0;
         }
         console.log(Integer.toString(fallback));

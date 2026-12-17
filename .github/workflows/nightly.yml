@@ -15,10 +15,11 @@
 #
 # Also real libraries' tests, as `temper test -b` runs them, on each
 # backend each passes on: the libraries are data, listed in
-# .github/nightly-libraries.json (name, repository, ref, and backends),
-# one job each, so adding one is a line there, not a step here, with
-# C#'s and Java's compiler warnings on generated code as failures
-# (`TEMPER_STRICT_WARNINGS`), and each library's generated Python
+# .github/nightly-libraries.json (name, repository, ref, and backends;
+# the ref is `main`, or a commit while Temper's main needs a library's
+# unmerged changes), one job each, so adding one is a line there, not a
+# step here, with C#'s and Java's compiler warnings on generated code as
+# failures (`TEMPER_STRICT_WARNINGS`), and each library's generated Python
 # type-checked, as the Python backend's tests check theirs (mypy and
 # pyright, strict, at ci.yml's pins), against a ratchet: a count over
 # its allowance in .github/ci-tools/library-py-baseline.json (0 if
@@ -73,8 +74,8 @@ jobs:
   # and `platforms-quick`; and `week`, under 8 days, for `platforms`. The
   # jobs check for "false", so if this fails they run. `libraries`,
   # `latest-checkers`, and `fmt-fuzz` run every night regardless: they
-  # test other repositories' main branches, the checkers' latest
-  # releases, and a new seed's inputs.
+  # test other repositories' refs (usually `main`), the checkers'
+  # latest releases, and a new seed's inputs.
   recent:
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -288,10 +289,10 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 24
-      # Mocha, for generated JS's tests, and the checkers at ci.yml's
-      # pins (mypy and pyright, for the type checks below), as the
-      # toolchains action installs them.
-      - name: Checkers for generated code, and Mocha
+      # The checkers at ci.yml's pins (mypy and pyright, for the type
+      # checks below), as the toolchains action installs them; generated
+      # JS's tests run with Node's own runner.
+      - name: Checkers for generated code
         run: uv run .github/ci-tools/install.py
       # Java 21, JUnit, and NullAway, as the toolchains action has them.
       - uses: ./.github/actions/java
@@ -579,6 +580,7 @@ jobs:
             cpp: >-
               cargo test --locked --no-fail-fast -p temper-be-cpp -- --exact
               --skip runs --skip strict --skip co_await_interop --skip net_client_from_host
+              --skip expected_shim --skip errors_interop --skip stack_trace_frames
               --skip statics_private --skip list_builder_self
               --skip nullable_value_of_temporary --skip host_walks
           # C++ by MSVC through CMake. No Lua 5.1 or LuaRocks.
@@ -588,6 +590,7 @@ jobs:
             cpp: >-
               cargo test --locked --no-fail-fast -p temper-be-cpp -- --exact
               --skip runs --skip strict --skip co_await_interop --skip net_client_from_host
+              --skip expected_shim --skip errors_interop --skip stack_trace_frames
               --skip statics_private --skip list_builder_self
               --skip nullable_value_of_temporary --skip host_walks
           # No Lua: the image has no MSYS2, and LuaLS has no Windows
@@ -598,6 +601,7 @@ jobs:
             cpp: >-
               cargo test --locked --no-fail-fast -p temper-be-cpp -- --exact
               --skip runs --skip strict --skip co_await_interop --skip net_client_from_host
+              --skip expected_shim --skip errors_interop --skip stack_trace_frames
               --skip statics_private --skip list_builder_self
               --skip nullable_value_of_temporary --skip host_walks
     runs-on: ${{ matrix.os }}
@@ -721,7 +725,7 @@ jobs:
         if: ${{ !cancelled() && contains(matrix.backends, 'rust') }}
         run: |
           cargo test --locked --no-fail-fast -p temper-be-rust
-          cargo test --locked --manifest-path crates/temper-be-rust/runtime/temper-core/Cargo.toml --target-dir target/rust-runtime
+          cargo test --locked --features test-work --manifest-path crates/temper-be-rust/runtime/temper-core/Cargo.toml --target-dir target/rust-runtime
       - name: C++
         if: ${{ !cancelled() && contains(matrix.backends, 'cpp') }}
         run: ${{ matrix.cpp }}

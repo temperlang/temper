@@ -1,5 +1,7 @@
 local temper = require("temper-core")
 
+---@type integer
+local total
 ---@type async-turns.Counter
 local c
 ---@type temper.PromiseBuilder
@@ -84,6 +86,33 @@ local function above(n)
   return function(i) return i > n end
 end
 
+---@class async-turns.HalveError
+---@field message string
+---@field cause any
+
+---@class async-turns.HalveError.type: temper.Type
+local HalveError = temper.error_type("async-turns.HalveError")
+
+---@class async-turns.Odd: async-turns.HalveError
+---@field n integer
+---@field message string
+
+---@class async-turns.Odd.type: temper.Type
+---@operator call: async-turns.Odd
+local Odd = temper.type("async-turns.Odd", HalveError)
+
+---@param this async-turns.Odd
+---@param n integer
+function Odd.constructor(this, n)
+  this.n = n
+end
+
+---@param this async-turns.Odd
+---@return string
+function Odd.get.message(this)
+  return "odd (n: " .. this.n .. ")"
+end
+
 ---@alias async-turns.Risky fun(n: integer): integer
 
 ---@param f async-turns.Risky
@@ -92,9 +121,9 @@ end
 local function guarded(f, n)
   ---@type integer
   local t_1
-  if not temper.pcall(function()
+  if not temper.catch(function()
     t_1 = f(n)
-  end) then
+  end, Odd) then
     t_1 = -1
   end
   return t_1
@@ -106,6 +135,54 @@ end
 ---@return integer
 local function wideApplied(f)
   return f(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17)
+end
+
+---@param items integer[]
+---@param f fun(arg0: integer)
+local function eachOf(items, f)
+  do
+    local length = temper.list_length(items)
+    local i = 0
+    while i < length do
+      local item = temper.list_get(items, i)
+      i = temper.int32_add(i, 1)
+      f(item)
+    end
+  end
+end
+
+---@class async-turns.Scaled
+---@field factor integer
+---@field adjust fun(arg0: integer): integer
+---@field applied fun(self: async-turns.Scaled, f: fun(arg0: integer): integer): integer
+
+---@class async-turns.Scaled.type: temper.Type
+---@operator call: async-turns.Scaled
+local Scaled = temper.type("async-turns.Scaled")
+
+---@param this async-turns.Scaled
+---@param factor integer
+---@param adjust fun(arg0: integer): integer
+function Scaled.constructor(this, factor, adjust)
+  this.factor = factor
+  this.adjust = adjust
+end
+
+---@param this async-turns.Scaled
+---@param f fun(arg0: integer): integer
+---@return integer
+function Scaled.methods.applied(this, f)
+  local a = this.adjust
+  return a(f(this.factor))
+end
+
+---@alias async-turns.Filtering fun(items: integer[], test: fun(arg0: integer): boolean): integer[]
+
+---@param f async-turns.Filtering
+---@param test fun(arg0: integer): boolean
+---@return integer[]
+local function filteredBy(f, test)
+  return f({ 1, 2, 3 }, test)
 end
 
 ---@generic T
@@ -203,6 +280,15 @@ function Counter.methods.bump(this, tag, times)
   temper.log(tag .. " done n=" .. this.n)
 end
 
+---@param n integer
+---@return integer
+local function halve(n)
+  if temper.int32_mod(n, 2) ~= 0 then
+    error(Odd(n))
+  end
+  return temper.int32_div(n, 2)
+end
+
 local t = ticks(2, function(i) temper.log("tick " .. i) end)
 temper.generator_next(t)
 temper.generator_next(t)
@@ -217,7 +303,7 @@ local function fn4(n)
   if n > 0 then
     return temper.int32_mul(n, 2)
   else
-    return temper.bubble()
+    error(Odd(n))
   end
 end
 
@@ -225,6 +311,17 @@ local risky = fn4
 local down = orderedBy({ 2, 3, 1 }, function(a, b) return temper.int32_sub(b, a) end)
 local tagged = mappedAll({ 1, 2 }, function(i) return "#" .. i end)
 temper.log("shapes " .. temper.list_length(keptOr({ 1, 2, 3 }, temper.null)) .. " " .. temper.list_length(keptOr({ 1, 2, 3 }, above(1))) .. " " .. temper.list_get(down, 0) .. " " .. temper.list_get(tagged, 1) .. " " .. guarded(risky, 0) .. " " .. guarded(risky, 4) .. " " .. wideApplied(wideSum))
+local big = above(1)
+total = 0
+
+---@param i integer
+local function fn7(i)
+  total = temper.int32_add(total, i)
+end
+
+eachOf(filteredBy(passing, big), fn7)
+local scaled = Scaled(3, function(n) return temper.int32_add(n, 1) end)
+temper.log("plain " .. scaled:applied(function(n) return temper.int32_mul(n, 2) end) .. " " .. total)
 temper.log("fibonacci " .. shown(take(fibonacci(), 10)))
 temper.log("collatz " .. shown(take(collatz(6), 100)))
 local fib = fibonacci()
@@ -234,42 +331,42 @@ c = Counter()
 gateA = temper.promisebuilder_constructor()
 gateB = temper.promisebuilder_constructor()
 
-local function fn7()
+local function fn10()
   c:bump("A", 10000)
   ---@type integer
   local k
-  if not temper.pcall(function()
+  if not temper.catch(function()
     k = temper.promisebuilder_promise(gateA):await()
-  end) then
+  end, temper.BrokenPromise) then
     k = -1
   end
   c:bump("A" .. k, 10000)
 end
 
-temper.async(temper.adapt_generator_fn(fn7))
+temper.async(temper.adapt_generator_fn(fn10))
 
-local function fn8()
+local function fn11()
   c:bump("B", 10000)
   ---@type integer
   local k
-  if not temper.pcall(function()
+  if not temper.catch(function()
     k = temper.promisebuilder_promise(gateB):await()
-  end) then
+  end, temper.BrokenPromise) then
     k = -1
   end
   c:bump("B" .. k, 10000)
 end
 
-temper.async(temper.adapt_generator_fn(fn8))
+temper.async(temper.adapt_generator_fn(fn11))
 
-local function fn9()
+local function fn12()
   temper.log("opener: calling complete")
   temper.promisebuilder_complete(gateA, 1)
   temper.promisebuilder_complete(gateB, 2)
   temper.log("opener: complete returned")
 end
 
-temper.async(temper.adapt_generator_fn(fn9))
+temper.async(temper.adapt_generator_fn(fn12))
 
 return {
   later = later,
@@ -279,9 +376,14 @@ return {
   orderedBy = orderedBy,
   mappedAll = mappedAll,
   above = above,
+  HalveError = HalveError,
+  Odd = Odd,
   guarded = guarded,
   wideSum = wideSum,
   wideApplied = wideApplied,
+  eachOf = eachOf,
+  Scaled = Scaled,
   fibonacci = fibonacci,
   collatz = collatz,
+  halve = halve,
 }

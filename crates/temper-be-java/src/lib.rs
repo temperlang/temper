@@ -24,18 +24,29 @@
 //! imports between them and from other libraries, and tests, and classes
 //! and interfaces, each a file of its own as Kotlin's
 //! (`translate::classes` says how); and nullable types, as Kotlin's,
-//! `@Nullable` and boxed (`@Nullable Integer`), with `orelse` as a `try`
-//! and `catch (RuntimeException …)`, `bubble()` as `throw Core.bubble()`,
-//! and `panic()` as an `AssertionError`, which no `orelse` catches; and
-//! generics, with boxed type arguments (`List<Integer>`) and explicit
-//! ones on `new` and on literals (`List.<Integer>of(…)`), which javac
-//! is slow to infer for long ones, core's lists as `java.util.List`s,
-//! maps as `LinkedHashMap`s, and pairs as `Map.Entry`s, as Kotlin's,
-//! but with two boxes compared by value; lists that may hold null are
-//! made by `Core.listOf` and `Core.listCopyOf`, since `List.of` and
-//! `List.copyOf` reject null; and a library's own connected functions
-//! and classes, with host code in its own `.java` files ([`translate()`]
-//! says how); anything else is [`NotYet`]. No source maps yet.
+//! `@Nullable` and boxed (`@Nullable Integer`), with `orelse` and `catch`
+//! as a `try` and a `catch` of the error class above what the body may
+//! throw, and `panic()` (and code with an error) as an `AssertionError`,
+//! which no handler catches; unlike Kotlin's, `catch (RuntimeException
+//! …)`, a handler catches only declared errors, which builtins that
+//! may fail throw, the runtime turning host errors
+//! (`NumberFormatException`, `DateTimeException`, a broken promise's
+//! `ExecutionException`) into core's; so anything else, a host exception
+//! from a builtin not declared to fail or from a callback, passes every
+//! handler; and declared errors (RFC 164) as unchecked exceptions, each library's
+//! error types under its roots, `WherewithException extends
+//! RuntimeException`, `throw` as Java's,
+//! and handlers that catch exactly what their bodies may fail with
+//! (`translate` says how); and generics, with boxed type arguments
+//! (`List<Integer>`) and explicit ones on `new` and on literals
+//! (`List.<Integer>of(…)`), which javac is slow to infer for long ones,
+//! core's lists as `java.util.List`s, maps as
+//! `LinkedHashMap`s, and pairs as `Map.Entry`s, as Kotlin's, but with two
+//! boxes compared by value; lists that may hold null are made by
+//! `Core.listOf` and `Core.listCopyOf`, since `List.of` and `List.copyOf`
+//! reject null; and a library's own connected functions and classes,
+//! with host code in its own `.java` files ([`translate()`] says how);
+//! anything else is [`NotYet`]. No source maps yet.
 
 pub mod connected;
 pub mod names;
@@ -223,24 +234,23 @@ pub const BACKEND: temper_tmpl::Backend = temper_tmpl::Backend {
 /// (begun as Kotlin's, in `runtime/std/`), in the module's package, whose static
 /// methods its connected members call
 /// ([`connected::Connection::StdStatic`]).
-pub const STD_SUPPORT: &[(&str, &str, &str)] = &[(
-    "regex",
-    "Core.java",
-    include_str!("../runtime/std/regex/Core.java"),
-)];
+pub const STD_SUPPORT: &[(&str, &str, &str)] = &[
+    (
+        "regex",
+        "Core.java",
+        include_str!("../runtime/std/regex/Core.java"),
+    ),
+    (
+        "temporal",
+        "Core.java",
+        include_str!("../runtime/std/temporal/Core.java"),
+    ),
+];
 
 pub fn translate(p: &Program, variant: &Variant) -> Result<Vec<OutFile>, NotYet> {
-    // Type-only errors run as written, or fail where they are
-    // (`temper_tmpl::errors`), by the profile.
-    let settled = temper_tmpl::errors::settle(p, &variant.profile);
-    let p = settled.as_ref().unwrap_or(p);
-    // `Never<T>` as `T`, but where the profile keeps it
-    // (`temper_tmpl::nevers`).
-    let nevered = temper_tmpl::nevers::lower(p, &variant.profile);
-    let p = nevered.as_ref().unwrap_or(p);
-    // Generators as state machines (`temper_tmpl::coroutines`).
-    let lowered = temper_tmpl::coroutines::lower(p, variant.profile.coroutines)
-        .map_err(|what| NotYet { what })?;
+    // The shared lowerings the profile picks, in their order
+    // ([`Profile::lower`]).
+    let lowered = variant.profile.lower(p).map_err(|what| NotYet { what })?;
     let p = lowered.as_ref().unwrap_or(p);
     // A captured `var` parameter as a local, which may be a cell.
     let copied = temper_tmpl::cells::copy_captured_params(p);
@@ -391,11 +401,13 @@ fn loads(p: &Program, module: &temper_tmpl::Module) -> Vec<String> {
     external.into_iter().chain(order).map(class).collect()
 }
 
-/// The entry point, as Kotlin's: logging to stdout, then the module's
+/// The entry point, as Kotlin's: logging to stdout, core's errors with
+/// stack traces (so one that escapes says where), then the module's
 /// class loaded, after those of the modules it imports
 /// ([`loads`]), which runs their static initializers, in a top-level turn,
 /// so async blocks start after them (as Temper PR #532 has Kotlin's), then
-/// any async tasks waited for.
+/// any async tasks waited for, the run failing if one failed
+/// (`Core.finishProgram`).
 fn main_class(package: &str, main: &str, loads: &[String]) -> String {
     let loads = (loads.iter())
         .map(|class| format!("            Class.forName(\"{class}\");\n"))
@@ -416,7 +428,7 @@ public final class {main} {{
 {loads}        }} finally {{
             Core.endTopLevel();
         }}
-        Core.waitUntilTasksComplete();
+        Core.finishProgram();
     }}
 }}
 "

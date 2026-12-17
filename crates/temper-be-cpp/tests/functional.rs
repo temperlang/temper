@@ -16,8 +16,12 @@
 //! ([`HIDING`]), a nullable result discarded ([`DISCARDED`]), writes
 //! to module state under one lock ([`LOCK_RUNS`]),
 //! `Float64.toString` across its range ([`FLOAT_FORMAT`]), and objects
-//! a call frees while it runs ([`LIFETIMES`]).
+//! a call frees while it runs ([`LIFETIMES`]); and the testkit's programs
+//! of declared errors (`declared-errors`, `host-declared-errors`, whose host code
+//! returns its failures in `Expected`s, and `errors-interop`).
 //!
+//! - `no_try_forms_where_nothing_fails`: goldens of programs where
+//!   nothing fails have none of the forms for failing, a performance guard.
 //! - `goldens`: each program's generated library, laid out as Kotlin's,
 //!   with its `init.cpp` matching the golden in `tests/goldens/`, named
 //!   for the test's path (`algos-fibonacci.cpp`), and its header and
@@ -84,6 +88,13 @@
 //!   failed step leaves done, and `host/interop.cpp` does the same with
 //!   the `async-turns` program's generated library; skipped where `g++`
 //!   has no coroutines.
+//! - `expected_shim`: `expected.cpp`, the runtime's `Expected` and
+//!   `Failure`, built as C++14 (the shim) and as C++23 (`std::expected`,
+//!   and the shim again), strictly and under the sanitizers, each
+//!   printing the same lines.
+//! - `errors_interop`: `host/errors.cpp`, host code using the
+//!   testkit's `errors-interop` program's declared errors, built with
+//!   its generated library as C++14 and as C++23, under the sanitizers.
 //! - `list_builder_self`: `host/list_builder.cpp` adds a list to itself
 //!   with the runtime's `addAll` and `splice`, under libstdc++'s checked
 //!   debug mode.
@@ -115,7 +126,7 @@ const HIDING: &str = "# Hiding
 
     let std = \"s\";
     let explicit(int32_t: Int): Int { int32_t + 1 }
-    let core(a: Int, b: Int): Int throws Bubble { a / b }
+    let core(a: Int, b: Int): Int { a / b }
     let before(a: Boolean, b: Boolean): Boolean { a < b }
     let M_PI = 3;
     let shifts(n: Int): String { \"${1 << n} ${-8 >> n} ${-8 >>> (n - 4)}\" }
@@ -208,7 +219,7 @@ const NULLABLE_TYPE_ARGS: &str = "# Nullable type arguments
 ";
 
 /// std's `BitVector` past its end, as its Temper body has it: `get`
-/// gives false, and `set` grows it for a true bit (the runtime bubbled,
+/// gives false, and `set` grows it for a true bit (the runtime failed,
 /// as Kotlin's does, failing the regex engine's `ctype`).
 const BIT_VECTOR: &str = "# Bit vector
 
@@ -411,6 +422,7 @@ fn cases() -> Vec<Case> {
     ]
     .concat();
     let mut cases = kit::cases_with("cpp", &kit::PROGRAMS, &tests);
+    cases.iter_mut().for_each(rename_host_code);
     let all = kit::all_libraries(&kit::PROGRAMS, &tests);
     // Kotlin's suite expects std `net`'s tests to fail on C++, which has
     // no `net`; here they pass where libcurl's headers are.
@@ -534,6 +546,23 @@ fn cases() -> Vec<Case> {
     cases
 }
 
+/// A run of a program in sections (`host-declared-errors-cause`, of
+/// `host-declared-errors`), a library of its own, with the program's host code
+/// in its namespace (`host_declared_errors_cause`).
+fn rename_host_code(case: &mut Case) {
+    let Some(program) = case.dir.file_name().and_then(|f| f.to_str()) else {
+        return;
+    };
+    if case.host_files.is_empty() || program == case.library {
+        return;
+    }
+    let from = format!("namespace {} {{", names::namespace(program));
+    let to = format!("namespace {} {{", names::namespace(&case.library));
+    for (_, text) in &mut case.host_files {
+        *text = text.replace(&from, &to);
+    }
+}
+
 /// A case's generated files; `kit::split_shape`'s at [`shape_variant`]'s
 /// low limits, so `runs` runs split code on every push.
 fn generate(case: &Case) -> Vec<OutFile> {
@@ -643,6 +672,50 @@ fn runtime_dir() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("runtime")
 }
 
+/// A callback that can't fail, written at a call of core's member that
+/// takes callbacks (a lambda, inline or declared before its statement,
+/// or a function's name), takes its plain form: `core::List::sorted(ls,
+/// [](…) { … })`, not `trySorted` and `*`
+/// (`kit::assert_written_callbacks_plain`). A value of a role, or of
+/// another `@fun` interface with an error parameter, kept in a
+/// parameter, a local, a field, or a list, returns
+/// `core::Expected<R, core::Never>` on purpose, and takes the try form:
+/// generic code over the error parameter takes it as it is, as it must a
+/// `List<Step<Never>>` or a `ListBuilder` it shares, which nothing could
+/// convert.
+#[test]
+fn no_try_forms_where_nothing_fails() {
+    let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/goldens");
+    kit::assert_written_callbacks_plain(
+        &dir,
+        &["functions", "generics", "classes", "big-lists"],
+        "cpp",
+        |name| {
+            (name.strip_prefix("try"))
+                .is_some_and(|r| r.starts_with(|c: char| c.is_ascii_uppercase()))
+        },
+        |text, arg| arg.starts_with('[') || declared_function(text, arg),
+    );
+}
+
+/// Whether `name` is declared in `text` as a function, at the top level
+/// (`static int32_t addOne(`, `int32_t Scaler::triple(`), or as a lambda
+/// before its statement (`auto fn6 = [`).
+fn declared_function(text: &str, name: &str) -> bool {
+    let ident = |c: char| c == '_' || c.is_ascii_alphanumeric() || c == ':';
+    if name.is_empty() || !name.chars().all(ident) {
+        return false;
+    }
+    let lambda = format!("auto {name} = [");
+    let function = format!(" {name}(");
+    text.lines().any(|line| {
+        line.trim_start().starts_with(&lambda)
+            || (!line.starts_with([' ', '#', '/'])
+                && line.contains(&function)
+                && line.ends_with('{'))
+    })
+}
+
 #[test]
 fn goldens() {
     kit::with_stack(|| {
@@ -698,7 +771,7 @@ fn goldens() {
             assert_eq!(
                 files[2].text,
                 format!(
-                    "#include \"{library}/init.hpp\"\n\nint main() {{\n  {namespace}::global_init_init();\n}}\n"
+                    "#include \"{library}/init.hpp\"\n#include \"temper-core/stack_trace.hpp\"\n\nint main() {{\n  temper::core::install_stack_traces();\n  {namespace}::global_init_init();\n}}\n"
                 ),
                 "{}",
                 case.key
@@ -952,7 +1025,8 @@ fn runtime_pch_with(
                 let probe = root.join("probe.cpp");
                 fs::write(
                     &probe,
-                    "#include <temper-core/core.hpp>\n#include <temper-core/net.hpp>\n",
+                    "#include <temper-core/core.hpp>\n#include <temper-core/net.hpp>\n\
+                     #include <temper-core/test_main.hpp>\n",
                 )
                 .unwrap();
                 let mut command = Command::new(gxx);
@@ -965,7 +1039,12 @@ fn runtime_pch_with(
                     .arg(&probe);
                 check("g++, the runtime with its warnings", command);
                 if mode.name == PLAIN.name {
-                    headers_alone(gxx, runtime, mode, &root, &headers);
+                    // Headers, not the stack traces' CMake and `.cpp`.
+                    let hpps: Vec<PathBuf> = (headers.iter())
+                        .filter(|h| h.extension().is_some_and(|e| e == "hpp"))
+                        .cloned()
+                        .collect();
+                    headers_alone(gxx, runtime, mode, &root, &hpps);
                 }
             }
             fs::write(root.join("runtime.hpp"), &header).unwrap();
@@ -1020,8 +1099,17 @@ fn parallel<T: Sync, R: Send>(items: &[T], work: impl Fn(&T) -> R + Sync) -> Vec
 }
 
 /// Warnings that a test's own code trips on purpose, off for its library:
-/// `semantics/type-checked-locals`' `if` whose branches do the same.
-const ALLOWED_WARNINGS: [(&str, &str); 1] = [("type-checked-locals", "-Wno-duplicated-branches")];
+/// `semantics/type-checked-locals`' `if` whose branches do the same, and
+/// its functions, which only code after its first error's panic calls,
+/// which isn't written, so they're unused.
+const ALLOWED_WARNINGS: [(&str, &str); 2] = [
+    ("type-checked-locals", "-Wno-duplicated-branches"),
+    ("type-checked-locals", "-Wno-unused-function"),
+];
+
+/// Warnings that `-Wall` turns on in g++ and clang++ alike, which
+/// [`ALLOWED_WARNINGS`] may turn off where a set has `-Wall`.
+const IN_WALL: [&str; 1] = ["-Wunused-function"];
 
 /// Compiles one `.cpp` (or a bulk group's) to `object`, with the
 /// generated libraries' root (`src`) as an include directory, giving
@@ -1044,8 +1132,13 @@ fn compile_one(
             source.to_string_lossy().contains(&format!("/{dir}")) || text.contains(&dir)
         })
         .map(|&(_, flag)| flag)
-        // Of warnings the set has: clang++ has no `-Wduplicated-branches`.
-        .filter(|flag| warnings.contains(&flag.replacen("-Wno-", "-W", 1).as_str()));
+        // Of warnings the set has, itself or by `-Wall`: clang++ has no
+        // `-Wduplicated-branches`.
+        .filter(|flag| {
+            let on = flag.replacen("-Wno-", "-W", 1);
+            warnings.contains(&on.as_str())
+                || (warnings.contains(&"-Wall") && IN_WALL.contains(&on.as_str()))
+        });
     let out = Command::new(gxx)
         .args(warnings)
         .args(allowed)
@@ -1301,7 +1394,7 @@ const FIRST_USE: &[FirstUse] = &[
             ("modules::twice(2)", "hello, helpers from deep\n4"),
             (
                 "modules::sum(3)",
-                "hello, modules from deep\nsum 17\nshare 3 42\nown, state 1 engine 4 parts 5\ncalls 0\ncalls now 3\nruled 7\ntrue true true\n17",
+                "hello, modules from deep\nsum 17\nshare 3 42\nown, state 1 engine 4 parts 5\ncalls 0\ncalls now 3\nruled 7\ntrue true true\npaired a2 at at a5\n17",
             ),
         ],
     },
@@ -1346,7 +1439,8 @@ fn first_use_expected(cases: &[Case], run: &FirstUse) -> Vec<String> {
 /// The runner: runs the init of the library named on its command line;
 /// a [`FIRST_USE`] run; or, for `threads`, `module-state`'s `tick` and
 /// `report` from 8 threads, 1,000 times each, the first calls of which
-/// run its init, once.
+/// run its init, once. It installs stack traces, as a generated
+/// `main.cpp` does, so an uncaught error says what it was.
 fn runner(cases: &[Case], first_use: &[FirstUse]) -> String {
     let mut includes = String::new();
     let mut branches = String::new();
@@ -1366,7 +1460,8 @@ fn runner(cases: &[Case], first_use: &[FirstUse]) -> String {
         branches.push_str("  }\n");
     }
     format!(
-        r#"{includes}
+        r#"{includes}#include "temper-core/stack_trace.hpp"
+
 #include <iostream>
 #include <string>
 #include <thread>
@@ -1393,6 +1488,7 @@ void threads() {{
 }}  // namespace
 
 int main(int argc, char **argv) {{
+  temper::core::install_stack_traces();
   if (argc < 2) {{
     return 2;
   }}
@@ -1464,10 +1560,13 @@ fn runs() {
         let out = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join("be-cpp");
         let _ = fs::remove_dir_all(&out);
         let src = out.join("src");
-        // Libraries with host code are each `work`, so each builds alone.
+        // Libraries with host code are each `work`, so each builds alone,
+        // but those that run as tests, which are named as themselves and
+        // build with std's `testing` as other tests do (their host code
+        // a header, as the shared `host-error-tests`' is).
         let (connected, cases): (Vec<Case>, Vec<Case>) = kit::with_split_programs(cases())
             .into_iter()
-            .partition(|c| !c.host_files.is_empty());
+            .partition(connected_alone);
         // Those that run as tests alone, and the rest also as programs.
         let (as_tests, cases): (Vec<Case>, Vec<Case>) =
             cases.into_iter().partition(|c| c.tests.is_some());
@@ -1582,14 +1681,15 @@ fn runs() {
                 link(&gxx, &TESTS, &objects, &exe);
                 let dir = exe.parent().unwrap();
                 let run = Command::new(&exe).current_dir(dir).output().unwrap();
-                let actual = kit::junit_file_failures(&dir.join("test-results.xml"))
+                let actual = kit::junit_file_results(&dir.join("test-results.xml"))
                     .filter(|_| run.status.success());
                 kit::check_tests(&mut failures, case, actual, &run, kit::test_name_words);
             }
         }
 
         // Each library with host code, alone, its host `.cpp`s with its
-        // modules, as its CMake project builds them, and its `main.cpp`
+        // modules and those of the shared libraries it imports, as its
+        // CMake project builds them, and its `main.cpp`
         // linked as Kotlin's program, plainly and under the sanitizers.
         // Host `.cpp`s aren't written for [`STRICT`] (the functional
         // test's `length` converts `size()` to `int32_t`), so they build
@@ -1598,7 +1698,7 @@ fn runs() {
         for case in &connected {
             let root = out.join("connected").join(&case.key);
             let src = root.join("src");
-            let mut sources = Vec::new();
+            let mut sources = imported(case, &src);
             let mut host = Vec::new();
             for file in generate(case) {
                 let path = src.join(&file.path);
@@ -1629,7 +1729,7 @@ fn runs() {
                 let exe = bin.join("program");
                 link(&gxx, mode, &objects, &exe);
                 let name = format!("{} ({})", case.key, mode.name);
-                run(&mut failures, &name, &exe, &[], &case.expected);
+                run_case(&mut failures, &name, &exe, &[], case);
             }
         }
 
@@ -1703,6 +1803,25 @@ fn runs() {
     });
 }
 
+/// The shared libraries a library with host code imports, which builds
+/// alone ([`connected_alone`]), written beside it under `src`: their
+/// modules' `.cpp`s, to build with it.
+fn imported(case: &Case, src: &Path) -> Vec<PathBuf> {
+    let mut sources = Vec::new();
+    for library in kit::libraries(case, "cpp") {
+        for file in generate(&library) {
+            let path = src.join(&file.path);
+            fs::create_dir_all(path.parent().unwrap()).unwrap();
+            fs::write(&path, &file.text).unwrap();
+            let module = !file.path.ends_with("/main.cpp") && !file.path.ends_with("/test.cpp");
+            if file.path.ends_with(".cpp") && module {
+                sources.push(path);
+            }
+        }
+    }
+    sources
+}
+
 /// Every library's generated C++, as other people build it: each `.cpp`
 /// of every case [`runs`] builds, std's, and the generated files of the
 /// libraries with host code, compiled (not linked) at `-O2` with every
@@ -1738,14 +1857,14 @@ fn strict() {
                 .collect()
         };
         let (connected, cases): (Vec<Case>, Vec<Case>) =
-            cases().into_iter().partition(|c| !c.host_files.is_empty());
+            cases().into_iter().partition(connected_alone);
         let std = translate(&kit::std_program(), &CPP).unwrap_or_else(|e| panic!("std: {e}"));
         let std_sources: Vec<PathBuf> = (write(&src, std).into_iter())
             .filter(|s| !s.ends_with("main.cpp"))
             .collect();
         let mut plain = std_sources.clone();
         let mut tested = std_sources;
-        // Every `main.cpp` is the same three lines, which one stands for;
+        // Every `main.cpp` is the same few lines, which one stands for;
         // and each defines `main`, as each `test.cpp` does, so they're
         // compiled alone, not in bulk.
         let mut main = None;
@@ -1771,7 +1890,8 @@ fn strict() {
             let module = |s: &PathBuf| !main_cpp(s) && !s.ends_with("test.cpp");
             plain.extend(sources.into_iter().filter(module));
         }
-        // Each library with host code, its generated files alone.
+        // Each library with host code, its generated files alone, beside
+        // the shared libraries it imports.
         let connected: Vec<(PathBuf, Vec<PathBuf>)> = (connected.iter())
             .map(|case| {
                 let root = out.join("connected").join(&case.key);
@@ -1781,6 +1901,7 @@ fn strict() {
                         .unwrap();
                     (case.host_files.iter()).any(|(p, _)| Path::new(p) == rest)
                 };
+                imported(case, &root.join("src"));
                 let sources = write(&root.join("src"), generate(case));
                 let sources = sources.into_iter().filter(|s| !host(s)).collect();
                 (root, sources)
@@ -1910,6 +2031,12 @@ fn test_parts_apart() {
     });
 }
 
+/// Whether a case has host code and builds alone ([`runs`]): all but
+/// those that run as tests.
+fn connected_alone(case: &Case) -> bool {
+    !case.host_files.is_empty() && case.tests.is_none()
+}
+
 /// Host code that a connected function needs, missing: `NotYet`, naming
 /// the file, where Kotlin's fails in `g++`.
 #[test]
@@ -1970,7 +2097,9 @@ fn co_await_interop() {
     let expected: Vec<String> = [
         "got ready",
         "waiting",
-        "broken",
+        // An await's own `BrokenPromise`, caused by `breakpromise`'s.
+        "broken promise",
+        "caused by: broken promise",
         "done",
         "for 1",
         "for 2",
@@ -2025,10 +2154,12 @@ fn co_await_interop() {
                     "co_await 2",
                     "range-for 0,1,2",
                     "passing 2",
+                    "plain 7 6",
                     "failed step",
                     "then done 1",
                     "fibonacci 0,1,1,2,3,5,8,13",
                     "collatz 7,22,11,34,17,52,26,13,40,20,10,5,16,8,4,2,1",
+                    "halve 4 caught",
                 ]
                 .map(String::from),
             )
@@ -2268,6 +2399,226 @@ fn net_client_from_host() {
             run(&mut failures, &name, &exe, &[], &expected);
         }
         kit::assert_none(&failures);
+    });
+}
+
+/// The lines `tests/expected.cpp` prints, the same with the shim and with
+/// `std::expected`.
+const EXPECTED_LINES: &[&str] = &[
+    "value 1 1 1 1 1",
+    "error 0 z 7",
+    "value() threw for z",
+    "wider 0 missing (key: q) 1",
+    "arrow 2 hi",
+    "void 1 0 check",
+    "void assigned 0",
+    "void value() threw for check",
+    "live 2",
+    "assigned an error 1 0",
+    "assigned a value 2 1",
+    "moved 1 1",
+    "self 1",
+    "all gone 0",
+    "what missing (key: first)",
+    "cause 1 missing (key: first)",
+    "report missing (key: third)",
+    "caused by: missing (key: second)",
+    "caused by: missing (key: first)",
+    "uncaught missing (key: third)",
+    "caused by: missing (key: second)",
+    "caused by: missing (key: first) 1",
+    "cast 1",
+    "try 62 3+1+2 6 16 13",
+    "try failed 0 2",
+    "try sort 00 0",
+    "try map 1 50 22",
+    "never 4",
+];
+
+/// The standards [`expected_shim`] and [`errors_interop`] build with,
+/// each with what it adds to [`STRICT`], and whether it's the shim: C++14,
+/// and C++23 where `g++` has `std::expected`, alone and with the shim
+/// forced (`TEMPER_EXPECTED_SHIM`).
+fn expected_standards(gxx: &str, out: &Path) -> Vec<(&'static str, Vec<&'static str>)> {
+    let mut standards = vec![("c++14", vec!["-std=c++14"])];
+    let probe = out.join("expected-probe.cpp");
+    fs::write(
+        &probe,
+        "#include <version>\n#if !defined(__cpp_lib_expected)\n#error no std::expected\n#endif\n",
+    )
+    .unwrap();
+    let probed = (Command::new(gxx)
+        .args(["-std=c++23", "-fsyntax-only"])
+        .arg(&probe))
+    .output()
+    .is_ok_and(|o| o.status.success());
+    if probed {
+        standards.push(("c++23", vec!["-std=c++23"]));
+        standards.push(("c++23 shim", vec!["-std=c++23", "-DTEMPER_EXPECTED_SHIM"]));
+    } else {
+        eprintln!("{gxx} has no std::expected: the shim alone");
+    }
+    standards
+}
+
+/// `tests/expected.cpp`, the runtime's `Expected` and `Failure` on their
+/// own: strictly and under the sanitizers, as C++14 (the shim) and C++23
+/// (`std::expected`, and the shim again), each printing
+/// [`EXPECTED_LINES`], so the shim behaves as `std::expected` does for
+/// what it has.
+#[test]
+fn expected_shim() {
+    let Some((gxx, _)) = find_gxx() else {
+        kit::missing("no g++ (on PATH, or named by CXX)");
+        return;
+    };
+    let out = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join("be-cpp-expected");
+    let _ = fs::remove_dir_all(&out);
+    fs::create_dir_all(&out).unwrap();
+    let source = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/expected.cpp");
+    let expected: Vec<String> = EXPECTED_LINES.iter().map(|l| l.to_string()).collect();
+    let mut failures = Vec::new();
+    for (name, flags) in expected_standards(&gxx, &out) {
+        let exe = out.join(name.replace(' ', "-"));
+        let mut command = Command::new(&gxx);
+        command
+            .args(STRICT)
+            .args(&flags)
+            .args(ASAN.flags())
+            .arg("-isystem")
+            .arg(runtime_dir())
+            .arg(&source)
+            .arg("-o")
+            .arg(&exe);
+        check(&format!("g++ ({name}), expected.cpp"), command);
+        run(
+            &mut failures,
+            &format!("expected ({name})"),
+            &exe,
+            &[],
+            &expected,
+        );
+    }
+    kit::assert_none(&failures);
+    let _ = fs::remove_dir_all(&out);
+}
+
+/// `tests/stack_trace.cpp`: the runtime's traces of stacks as each
+/// platform's unwinder names their frames keep only the program's code,
+/// above `main` and the harness's lambda, whatever the C runtime or the
+/// system has below them.
+#[test]
+fn stack_trace_frames() {
+    let Some((gxx, _)) = find_gxx() else {
+        kit::missing("no g++ (on PATH, or named by CXX)");
+        return;
+    };
+    let out = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join("be-cpp-stack-trace");
+    let _ = fs::remove_dir_all(&out);
+    fs::create_dir_all(&out).unwrap();
+    let exe = out.join("stack-trace");
+    let mut command = Command::new(&gxx);
+    command
+        .args(STRICT)
+        .arg("-isystem")
+        .arg(runtime_dir())
+        .arg(PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/stack_trace.cpp"))
+        .arg("-o")
+        .arg(&exe);
+    check("g++, stack_trace.cpp", command);
+    let expected = [
+        "glibc:",
+        "  at b::global_init_init()::{lambda()#1}::operator()() const (b-main+0x20)",
+        "  at b::global_init_init() (b-main+0x30)",
+        "macOS:",
+        "  at b::global_init_init()::$_0::operator()() const (b-main+0xd9f7)",
+        "  at b::global_init_init() (b-main+0xa6cf)",
+        "test:",
+        "  at a::boom() (a_test+0x10)",
+        "  at a::panics() (a_test+0x20)",
+        "MSVC:",
+        "  at a_test!a::boom+0x15 (C:\\a\\a.temper.md:4)",
+        "  at a_test!a::panics+0x42 (C:\\a\\a.temper.md:9)",
+        "thread:",
+        "  at a::work() (a-main+0x10)",
+    ]
+    .map(String::from);
+    let mut failures = Vec::new();
+    run(&mut failures, "stack traces", &exe, &[], &expected);
+    kit::assert_none(&failures);
+    let _ = fs::remove_dir_all(&out);
+}
+
+/// `tests/host/errors.cpp`, host code using the testkit's
+/// `errors-interop` program's declared errors, built with its generated library, all
+/// strictly, under the sanitizers, as C++14 (the runtime's shim) and
+/// C++23 (`std::expected`): it logs what the library's top level does,
+/// then a line per check.
+#[test]
+fn errors_interop() {
+    let Some((gxx, _)) = find_gxx() else {
+        kit::missing("no g++ (on PATH, or named by CXX)");
+        return;
+    };
+    kit::with_stack(move || {
+        let out = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join("be-cpp-failures");
+        let _ = fs::remove_dir_all(&out);
+        let case = (cases().into_iter())
+            .find(|c| c.key == "errors-interop")
+            .unwrap();
+        let src = out.join("src");
+        let mut sources = Vec::new();
+        for file in generate(&case) {
+            let path = src.join(&file.path);
+            fs::create_dir_all(path.parent().unwrap()).unwrap();
+            fs::write(&path, &file.text).unwrap();
+            if file.path.ends_with(".cpp") && !file.path.ends_with("/main.cpp") {
+                sources.push(path);
+            }
+        }
+        sources.push(PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/host/errors.cpp"));
+        let expected: Vec<String> = (case.expected.iter().cloned())
+            .chain(
+                [
+                    "NotFound z: not found (key: z)",
+                    "found 1 -1",
+                    "base NotFound y",
+                    "base BadSign ?",
+                    "both 0",
+                    "sign BadSign x: bad sign (text: x)",
+                    "sign EmptyText: no text",
+                    "LookupFailed lookup failed (name: port), caused by not found (key: port), \
+                     a NotFound cause 1, what lookup failed (name: port)",
+                    "made before lookup failed (name: early)",
+                    "thrown again lookup failed (name: first), caused by not found (key: first)",
+                    "panic passes panic",
+                    "known subtype bad sign",
+                    "unknown subtype panics panic",
+                ]
+                .map(String::from),
+            )
+            .collect();
+        let mut failures = Vec::new();
+        for (name, flags) in expected_standards(&gxx, &out) {
+            let exe = out.join(name.replace(' ', "-"));
+            let mut command = Command::new(&gxx);
+            command
+                .args(STRICT)
+                .args(&flags)
+                .args(ASAN.flags())
+                .arg("-isystem")
+                .arg(runtime_dir())
+                .arg("-I")
+                .arg(&src)
+                .args(&sources)
+                .arg("-o")
+                .arg(&exe);
+            check(&format!("g++ ({name}), host/errors.cpp"), command);
+            let label = format!("errors interop ({name}, asan, ubsan)");
+            run(&mut failures, &label, &exe, &[], &expected);
+        }
+        kit::assert_none(&failures);
+        let _ = fs::remove_dir_all(&out);
     });
 }
 

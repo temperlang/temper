@@ -56,6 +56,24 @@ namespace TemperLang.Core
             TValue fallback
         ) => dictionary.TryGetValue(key, out var value) ? value : fallback;
 
+        /// Temper's getOr with a null fallback, for a value type's values.
+        public static TValue? GetValueOrNull<TKey, TValue>(
+            this IReadOnlyDictionary<TKey, TValue> dictionary,
+            TKey key
+        ) where TValue : struct => dictionary.TryGetValue(key, out var value) ? value : null;
+
+        /// Temper's getOr with a null fallback, for a reference type's values.
+        public static TValue? GetOrNull<TKey, TValue>(
+            this IReadOnlyDictionary<TKey, TValue> dictionary,
+            TKey key
+        ) where TValue : class => dictionary.TryGetValue(key, out var value) ? value : null;
+
+        /// Temper's get: the key's value, throwing MissingKey if it's missing.
+        public static TValue Get<TKey, TValue>(
+            this IReadOnlyDictionary<TKey, TValue> dictionary,
+            TKey key
+        ) => dictionary.TryGetValue(key, out var value) ? value : throw new MissingKey();
+
         public static bool ContainsKey<TKey, TValue>(
             this IReadOnlyDictionary<TKey, TValue> dictionary,
             TKey key
@@ -118,6 +136,21 @@ namespace TemperLang.Core
         ) => dictionary.ContainsKey(key)
             ? dictionary[key]
             : fallback;
+
+        public static TValue? GetValueOrNull<TKey, TValue>(
+            this IDictionary<TKey, TValue> dictionary,
+            TKey key
+        ) where TValue : struct => dictionary.TryGetValue(key, out var value) ? value : null;
+
+        public static TValue? GetOrNull<TKey, TValue>(
+            this IDictionary<TKey, TValue> dictionary,
+            TKey key
+        ) where TValue : class => dictionary.TryGetValue(key, out var value) ? value : null;
+
+        public static TValue Get<TKey, TValue>(
+            this IDictionary<TKey, TValue> dictionary,
+            TKey key
+        ) => dictionary.TryGetValue(key, out var value) ? value : throw new MissingKey();
 
         public static bool ContainsKey<TKey, TValue>(
             this IDictionary<TKey, TValue> dictionary,

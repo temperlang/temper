@@ -25,7 +25,7 @@ request; with no base to compare with, every job runs.
 | --- | --- |
 | `lint, core` | formatting; clippy, with and without default features; the workflows parse as YAML; the docs' links; Temper's functional tests on the interpreter; the size and speed charts, drawn from the `stats` branch's data, and the tests of the scripts that write its rows and commit them, with stats.yml's permissions; the rules for release tags; then every crate's tests but the backends' and `tempest`'s, and again without default features, `tempest`'s included (temper-syntax's once, as it has no features); and, by that build, `temper fmt --check` on the repository's Temper code and the docs' examples (after the script's self-test) |
 | `cli` | The `tempest` crate's tests with every backend, so every toolchain |
-| `py, js, lua, rust` | those backends' tests, with mypy, pyright, TypeScript, Mocha, LuaLS, Lua 5.4.6 and LuaSocket, and again on LuaJIT and on Lua 5.1.5 with LuaSocket; the Rust runtime's own, and its clippy; and the version's spellings, sorted by each ecosystem's comparator |
+| `py, js, lua, rust` | those backends' tests, with mypy, pyright, TypeScript, Node's test runner, LuaLS, Lua 5.4.6 and LuaSocket, and again on LuaJIT and on Lua 5.1.5 with LuaSocket; the Rust runtime's own, its warnings errors, and its clippy; and the version's spellings, sorted by each ecosystem's comparator |
 | `java, csharp, cpp` | those backends' tests, with Java 21, JUnit, and NullAway, .NET 6, and g++ 13, sanitized too, and libcurl; and `strict`: all generated C++ at -O2 by clang++ (g++ 12 and 14, and 14 at -O3, nightly) |
 | `lints, Rust 1.100.1` | clippy on a newer Rust, pinned (below): the workspace, with and without default features, generated Rust (the Rust backend's `runs_and_lints`), and the Rust runtime, which it also checks (`cargo check`) on its declared floor, 1.71.1; it checks that 1.100.1 is the default, and checks the runtime in a copy outside the repository, as cargo 1.71.1 can't parse the repository's workspace above it |
 | `release, playground` | `temper`'s release build, the VS Code extension (tested in a real VS Code), the docs' examples, and the docs site; the wasm build, the playground, and its smoke test in headless Chromium |
@@ -37,13 +37,15 @@ tags (`fetch-depth: 0`), as binaries.yml and pages.yml do, so the
 so they check out only the commit.
 
 Each check is a step of its own that runs even when an earlier one
-fails, so a failure names its check, and one doesn't hide another
+fails, so an error names its check, and one doesn't hide another
 (unless it needs a build that failed). Each job sets up only the
 toolchains its tests use, through one local action,
 [.github/actions/toolchains](../../.github/actions/toolchains/action.yml),
 which also says why each tool is there. The tests run with
 `TEMPER_REQUIRE_CHECKERS`, so a missing tool fails them rather than
-skipping.
+skipping; the `cli` job also sets `TEMPER_REQUIRE_STD_STACKTRACE`, so
+C++ stack traces there must come from `std::stacktrace`, with files and
+lines.
 
 **What a change runs.** A first job, `changes`, lists the files changed
 (`git diff` against the pull request's base, or against the commit
@@ -100,7 +102,7 @@ time, not cost.
 and `platforms-quick` every night (03:41 UTC), `platforms` every
 Sunday (05:17 UTC), and all of them whenever it's run by hand: on
 GitHub, **Actions → Nightly → Run workflow**, picking a branch (or `gh
-workflow run nightly.yml --ref BRANCH`). Its failures block nothing;
+workflow run nightly.yml --ref BRANCH`). Its errors block nothing;
 they're the cue to fix a platform before release.
 
 A scheduled run skips what an earlier one already tested on the same
@@ -110,8 +112,8 @@ run only if it's under 26 hours old (a day, with room for GitHub's
 delays in starting scheduled runs), and the weekly `platforms` only if
 it's under 8 days.
 `libraries` and `latest-checkers` run every night regardless, since
-they test other repositories' `main` and the checkers' latest
-releases. Run by hand, everything runs.
+they test other repositories' refs (usually `main`) and the checkers'
+latest releases. Run by hand, everything runs.
 
 Besides its Linux jobs (more C++ compilers, `strict` by g++ 12 and 14
 and clang++ at -O2 and g++ 14 at -O3, the huge program on every
@@ -174,7 +176,7 @@ last step, `temper`'s tests with backends, builds without, as
 | | Linux Arm64 | macOS Arm64 | Windows x64 | Windows Arm64 |
 | --- | --- | --- | --- | --- |
 | Python | the image's 3.12 | 3.12 from uv | 3.12 from uv | 3.12 from uv |
-| mypy, pyright, TypeScript, Mocha | pinned | pinned | pinned | pinned |
+| mypy, pyright, TypeScript | pinned | pinned | pinned | pinned |
 | Node | 24 | 24 | 24 | 24 |
 | Lua | 5.4.6 and LuaSocket, Ubuntu's | Homebrew's, no LuaSocket | MSYS2's, no LuaSocket | **none** |
 | Lua 5.1's `luac` | Ubuntu's | **skipped** | **skipped** | **none** |
@@ -308,10 +310,9 @@ the GitHub release, a pre-release for an alpha, beta, or rc tag
   tests generate have no lockfile and aren't locked.
 - **uv,** by version and SHA-256 (setup-uv's `version:` and
   `checksum:`).
-- **Checkers of generated code,** and Mocha, which runs generated JS
-  tests, installed by
+- **Checkers of generated code,** installed by
   [.github/ci-tools/install.py](../../.github/ci-tools/install.py):
-  TypeScript, pyright, and Mocha from the lockfile beside it, by `npm ci
+  TypeScript and pyright from the lockfile beside it, by `npm ci
   --ignore-scripts`; mypy at an exact version by `uv tool install`; and
   LuaLS at an exact version, its download checked against a recorded
   SHA-256.
@@ -369,8 +370,8 @@ New checker releases often find new things to say about generated
 code. The `latest-checkers` jobs in
 [nightly.yml](../../.github/workflows/nightly.yml) run the backends'
 tests with one checker at a time at its latest release (TypeScript,
-pyright, mypy, or LuaLS), the rest at their pins. They block nothing: a
-failure, named for its checker and with the versions in its summary,
+pyright, mypy, or LuaLS), the rest at their pins. They block nothing: an
+error, named for its checker and with the versions in its summary,
 is the cue to fix the backend or the tests before bumping that pin.
 
 ## `temper fmt` fuzzing, nightly
@@ -434,6 +435,12 @@ baseline says.
 - **macOS and Windows images:** the matrices of `platforms` and
   `platforms-quick` in nightly.yml, once GitHub offers the newer image;
   its cache starts afresh.
+- **Real libraries:** each `ref` in
+  [nightly-libraries.json](../../.github/nightly-libraries.json) is
+  `main`, or a commit pushed to GitHub while Temper's `main` needs a
+  library's unmerged branch (a breaking language change); move it back
+  to `main` once that branch merges. The docs site's Kelpto is pinned
+  separately, in site/docs' `kelpto-ref`.
 - **VS Code:** `VSCODE_VERSION` in build.py; CI's cache key follows it.
 - **Rust,** three versions, each moved on its own, by the SHA of the
   version's `dtolnay/rust-toolchain` branch (`git ls-remote
@@ -462,7 +469,7 @@ baseline says.
   the checksum for `x86_64-unknown-linux-gnu-<version>` is in setup-uv's
   `src/download/checksum/known-checksums.json`, which setup-uv also
   checks the other platforms' downloads against.
-- **TypeScript, pyright, Mocha:** the version in
+- **TypeScript, pyright:** the version in
   [package.json](../../.github/ci-tools/package.json), then `npm install
   --package-lock-only --ignore-scripts` there.
 - **mypy, LuaLS:** `MYPY`, `LUALS`, and `LUALS_SHA256` in

@@ -5,7 +5,7 @@
 //! `string-order`, which every backend runs; `modules`,
 //! `imports-library`, and `testing`, for modules, imports, and tests;
 //! for classes and interfaces, `classes` and the testkit's class tests
-//! (`CLASSES`); and for nullable types, `orelse`, `bubble()`, and
+//! (`CLASSES`); and for nullable types, `orelse`, `throw`, and
 //! `panic()`, `nullables` and the testkit's `NULLABLES`; and for
 //! generics and core's lists and maps, `generics` and the testkit's
 //! `GENERICS`; for function values, `functions` and the testkit's
@@ -20,8 +20,12 @@
 //! tests run with std's `testing`, the testkit's `TESTS`; and for std's
 //! other modules, the testkit's `WITH_STD`, and `net`'s, `NET`, against
 //! the testkit's test server; and for generators, `async`,
-//! and `await`, as Python's generators, the testkit's `ASYNC`.
+//! and `await`, as Python's generators, the testkit's `ASYNC`; and for
+//! declared errors, the testkit's `declared-errors`, `host-declared-errors`, and
+//! `errors-interop`, `error-params`, `error-generators`, and `error-jumps`.
 //!
+//! - `no_try_forms_where_nothing_fails`: goldens of programs where
+//!   nothing fails have none of the forms for failing, a performance guard.
 //! - `goldens`: each test's generated Python, laid out as Kotlin's, with
 //!   its root module matching the golden in `tests/goldens/`, named for
 //!   the test's path (`algos-fibonacci.py`), and its other files, if
@@ -61,7 +65,7 @@ use temper_be_py::{OutFile, PY, translate};
 use temper_be_testkit::{self as kit, Case, Goldens};
 
 /// The shared programs that Python's translation covers so far.
-const PROGRAMS: [&str; 21] = [
+const PROGRAMS: [&str; 40] = [
     "classes",
     "nullables",
     "generics",
@@ -78,6 +82,25 @@ const PROGRAMS: [&str; 21] = [
     "content-tags",
     "json-adapters",
     "reach",
+    "panics",
+    "host-errors",
+    "test-panics",
+    "test-fails",
+    "test-assert-panics",
+    "test-async",
+    "jump-values",
+    "panic-causes",
+    "host-error-tests",
+    "sealed-whens",
+    "declared-errors",
+    "host-declared-errors",
+    "errors-interop",
+    "dead-handlers.tmpl",
+    "host-exceptions",
+    "error-params",
+    "error-generators",
+    "error-jumps",
+    "error-causes",
     "nullable-generics",
     "generic-null-checks",
     "core-numbers",
@@ -137,6 +160,11 @@ const PY_PROGRAMS: [&str; 3] = [
     "py-unpinned-type-args",
 ];
 
+/// The programs whose libraries `host_interop` imports after
+/// `async-turns`, in order: `py-builtin-params`, and the shared
+/// `errors-interop`, whose declared errors it catches.
+const INTEROP: [&str; 2] = ["py-builtin-params", "errors-interop"];
+
 /// The lines of a program's log blocks, in order.
 fn log_blocks(text: &str) -> Vec<String> {
     let mut lines = Vec::new();
@@ -157,6 +185,14 @@ fn log_blocks(text: &str) -> Vec<String> {
 fn generate(case: &Case) -> Vec<OutFile> {
     translate(&kit::program_for(case, &PY.rules), &PY)
         .unwrap_or_else(|e| panic!("{}: {e}", case.key))
+}
+
+/// Code that can't fail has no forms for failing (Python's `try:`), so
+/// callbacks that can't fail cost nothing (`kit::assert_no_try_forms`).
+#[test]
+fn no_try_forms_where_nothing_fails() {
+    let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/goldens");
+    kit::assert_no_try_forms(&dir, &kit::CANT_FAIL, "py", |line| line.trim() == "try:");
 }
 
 #[test]
@@ -852,10 +888,10 @@ fn runs() {
         let mut modules = Vec::new();
         // The cases to type-check, for `check_types`.
         let mut checked = Vec::new();
-        // `async-turns`'s import path, and `py-builtin-params`'s project,
-        // for `host_interop`.
+        // `async-turns`'s import path, and [`INTEROP`]'s projects and
+        // logs, for `host_interop`.
         let mut interop = None;
-        let mut builtin_params = None;
+        let mut own = Vec::new();
         for case in kit::with_split_programs(cases()) {
             let path = &case.key;
             let root = out.join(path);
@@ -888,8 +924,8 @@ fn runs() {
             if case.key == "async-turns" {
                 interop = Some((projects.clone(), case.expected.clone()));
             }
-            if case.key == "py-builtin-params" {
-                builtin_params = Some((project.clone(), case.expected.clone()));
+            if let Some(at) = INTEROP.iter().position(|&k| k == case.key) {
+                own.push((at, project.clone(), case.expected.clone()));
             }
             let tests = project.join("tests");
             if tests.exists() {
@@ -916,7 +952,7 @@ fn runs() {
                     .current_dir(&project)
                     .output()
                     .unwrap();
-                let actual = kit::junit_file_failures(&project.join("result.xml"));
+                let actual = kit::junit_file_results(&project.join("result.xml"));
                 kit::check_tests(&mut failures, &case, actual, &run, |n| n.to_string());
             } else if bulk && !case.fails {
                 batch.push(Logged {
@@ -946,10 +982,14 @@ fn runs() {
             }
         }
         run_batch(&python, &batch, &mut failures);
-        if let (Some((mut projects, logged)), Some((project, then))) = (interop, builtin_params) {
-            projects.push(project);
+        if let Some((mut projects, logged)) = interop.filter(|_| own.len() == INTEROP.len()) {
+            own.sort_by_key(|(at, ..)| *at);
+            projects.extend(own.iter().map(|(_, project, _)| project.clone()));
             let checkers = (mypy.as_deref(), pyright.as_deref());
-            let logs = [&logged[..], &then[..]];
+            let [(_, _, params), (_, _, failing)] = &own[..] else {
+                unreachable!()
+            };
+            let logs = [&logged[..], &params[..], &failing[..]];
             host_interop(&python, checkers, &out, &projects, logs, &mut failures);
         }
         check_types(
@@ -979,9 +1019,13 @@ fn runs() {
 /// asyncio, and with asyncio as the runner; blocks on one inside a turn,
 /// which fails clearly; loops over a generated generator, passing a value
 /// of the library's fun interface's alias, which a failed step leaves
-/// done; passes a lambda for core's `Predicate`; and, once `py-builtin-params`'s import has
-/// logged `then`, passes its constructor its parameters by name
-/// (`help=`), as they keep their names. mypy and pyright check it,
+/// done; passes a lambda for core's `Predicate`; catches an error as
+/// `RuntimeError`; and, once `py-builtin-params`'s import has logged
+/// `then`, passes its constructor its parameters by name (`help=`), as
+/// they keep their names; and once `errors-interop`'s import has logged
+/// `failing`, catches its declared errors by their own types, its base,
+/// and a sealed interface's, with their messages and causes, while a
+/// panic passes `except Exception`. mypy and pyright check it,
 /// strict, as they do generated code, so a bare `await` of a generated
 /// promise must type-check.
 fn host_interop(
@@ -989,7 +1033,7 @@ fn host_interop(
     (mypy, pyright): (Option<&str>, Option<&str>),
     out: &Path,
     projects: &[PathBuf],
-    [logged, then]: [&[String]; 2],
+    [logged, then, failing]: [&[String]; 3],
     failures: &mut Vec<String>,
 ) {
     let script = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/host/interop.py");
@@ -1039,12 +1083,32 @@ fn host_interop(
                 "then done",
                 "fibonacci [0, 1, 1, 2, 3, 5, 8, 13]",
                 "collatz [7, 22, 11, 34, 17, 52, 26, 13, 40, 20, 10, 5, 16, 8, 4, 2, 1]",
+                "halve 4 caught",
             ]
             .map(String::from),
         )
         // `py_builtin_params`'s own log, as it's imported.
         .chain(then.iter().cloned())
         .chain(["by name flag: how 9".to_string()])
+        .chain(failing.iter().cloned())
+        .chain(
+            [
+                "NotFound z: not found (key: z)",
+                "base True, Exception True",
+                "sign BadSign: bad sign (text: x)",
+                "sign EmptyText: no text",
+                "LookupFailed lookup failed (name: port), caused by NotFound not found (key: port)",
+                "made before lookup failed (name: early)",
+                "thrown again lookup failed (name: first), caused by not found (key: first)",
+                "panic passes",
+                "known subtype bad sign",
+                "unknown subtype panics: panic",
+                "ParseError is a ValueError: invalid Int32",
+                "MissingKey is a KeyError: missing key",
+                "InvalidCodePoint is a ValueError: invalid code point",
+            ]
+            .map(String::from),
+        )
         .collect();
     kit::check_log(failures, "host interop", &run, &expected);
 }

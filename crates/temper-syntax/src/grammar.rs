@@ -47,6 +47,8 @@ pub(crate) struct Part {
     pub token: TokenKind,
     pub synthetic: bool,
     pub may_bracket: bool,
+    /// A word that's a member's name after a dot, never an operator.
+    pub name: bool,
     pub text: (u32, u32),
     /// The node in the parse tree.
     pub node: NodeId,
@@ -649,8 +651,11 @@ impl Grammar {
         let Some(previous) = previous else {
             return true;
         };
+        if previous.name {
+            return false;
+        }
         match self.part_text(previous) {
-            "orelse" | "let" | "new" | "await" | "return" | "throw" | "yield" => true,
+            "orelse" | "let" | "new" | "await" | "return" | "throw" | "try" | "yield" => true,
             "=>" => false,
             ">" => !previous.may_bracket,
             text if CLOSE_BRACKETS.contains(&text) || text == "!" || text == "?" => false,
@@ -1147,6 +1152,83 @@ impl Grammar {
         )
     }
 
+    /// Catch := Catch y callTree(( y Expr y "catch".rename(catch) y shiftLeft y
+    ///     (Curly y ( y (ParenGroup y ( y "(" y (Leaf y ( y leftName(unreservedWordMatcher) y ))
+    ///       y ")" y )) y
+    ///       funTree(RawBlock) y )) y ))
+    ///
+    /// Ours (RFC 164): `f() catch (e) { … }`, as `catch(f(), ^e, fn { … })`.
+    /// The block is a function's only as an `if`'s is: jumps in it leave
+    /// the enclosing function or loop. Anything else after `catch` is an
+    /// error over the whole expression, a block without a name too, which
+    /// is `orelse`'s.
+    fn catch(&mut self, p: usize) -> R {
+        let p = self.check(p, self.is(p, O::Catch))?;
+        first!(
+            self,
+            p,
+            |g, p| {
+                g.tree(p, Fin::Call, |g, p| {
+                    let p = g.open(p)?;
+                    let p = g.expr(p)?;
+                    let p = g.rename(p, "catch", "catch", false)?;
+                    let p = g.shift_left(p)?;
+                    let p = g.open_op(p, O::Curly)?;
+                    let p = g.open_op(p, O::ParenGroup)?;
+                    let p = g.tok(p, "(")?;
+                    let p = g.open_op(p, O::Leaf)?;
+                    let p = g.unreserved(p, Fin::LeftName)?;
+                    let p = g.close(p)?;
+                    let p = g.tok(p, ")")?;
+                    let p = g.close(p)?;
+                    let p = g.tree(p, Fin::Fun, Grammar::raw_block)?;
+                    let p = g.close(p)?;
+                    g.close(p)
+                })
+            },
+            |g, p| {
+                // Only for what's after `catch`: a left operand that
+                // doesn't parse, or none, is left to other productions.
+                let mark = g.events.len();
+                let q = g.expr(p + 1);
+                g.events.truncate(mark);
+                let q = g.tok(q?, "catch")?;
+                let close = g.parts[p].close as usize;
+                let message = match g.leftmost_block(q) {
+                    Some((O::CurlyGroup, _)) => Message::CatchWithoutName,
+                    Some((_, true)) => Message::CatchBlockNotLast,
+                    _ => Message::CatchWithoutBlock,
+                };
+                g.events.push(Event::Error(message, p as u32, close as u32));
+                Some(close + 1)
+            },
+        )
+    }
+
+    /// The block at `p`, or leftmost under infix and postfix operators
+    /// there, however deep (a bare one, `CurlyGroup`, or a call ending in
+    /// one, `Curly`), and whether something follows it: an operator it's
+    /// under, or another block, as in `(e) { a } { b }`, a `Curly` whose
+    /// callee is one. What follows `catch`, wrongly, if not a name and a
+    /// block alone.
+    fn leftmost_block(&self, p: usize) -> Option<(O, bool)> {
+        let mut q = p;
+        while let Some(part) = self.part(q).filter(|part| part.kind == PartKind::Open) {
+            if matches!(part.op, O::Curly | O::CurlyGroup) {
+                let then_block = part.op == O::Curly
+                    && self
+                        .part(q + 1)
+                        .is_some_and(|c| c.kind == PartKind::Open && c.op == O::Curly);
+                return Some((part.op, q != p || then_block));
+            }
+            if !matches!(part.op.op_type(), OpType::Infix | OpType::Postfix) {
+                return None;
+            }
+            q += 1;
+        }
+        None
+    }
+
     /// CallArgs := "(" y !QuotedGroup y (ForArgs / opt(Args)) y ")"
     fn call_args(&mut self, p: usize) -> R {
         let p = self.tok(p, "(")?;
@@ -1280,17 +1362,23 @@ impl Grammar {
         self.comma_expr(p)
     }
 
-    /// AwaitReturnThrowYield := {Await, Return, Throw, Yield} y callTree(( y
-    ///   (name("await") / name("return") / name("throw") / name("yield")) y
+    /// AwaitReturnThrowYield := {Await, Return, Throw, Try, Yield} y callTree(( y
+    ///   (name("await") / name("return") / name("throw") / name("try") / name("yield")) y
     ///   opt(Expr / Garbage("Argument", stopBefore closeBrackets + ";")) y ))
     ///
     /// The Expr recovers from a missing operator ([`operand`](Self::operand)).
+    /// `try` is ours (RFC 164), a reserved word, so unlike the jumps it
+    /// needs its operand: a bare one is an error, which the parse step
+    /// reports.
     fn await_return_throw_yield(&mut self, p: usize) -> R {
         let p = self.check(
             p,
-            self.is_any(p, &[O::Await, O::Return, O::Throw, O::Yield]),
+            self.is_any(p, &[O::Await, O::Return, O::Throw, O::Try, O::Yield]),
         )?;
-        self.tree(p, Fin::Call, |g, p| {
+        let reserved = self.parts[p].op.info().reserved;
+        let (mark, reserved_at) = (self.events.len(), reserved.then_some(p));
+        let mut bare = false;
+        let q = self.tree(p, Fin::Call, |g, p| {
             let p = g.open(p)?;
             let p = first!(
                 g,
@@ -1298,8 +1386,10 @@ impl Grammar {
                 |g, p| g.name_text(p, "await"),
                 |g, p| g.name_text(p, "return"),
                 |g, p| g.name_text(p, "throw"),
+                |g, p| g.name_text(p, "try"),
                 |g, p| g.name_text(p, "yield"),
             )?;
+            let operand = g.events.len();
             let p = g.opt(p, |g, p| {
                 first!(g, p, |g, p| g.operand(p, ";"), |g, p| g.garbage(
                     p,
@@ -1309,8 +1399,17 @@ impl Grammar {
                     true
                 ))
             });
+            // Nothing, or only what lifts to nothing, like `()`.
+            bare = g.events.len() == operand;
             g.close(p)
-        })
+        })?;
+        if let Some(at) = reserved_at.filter(|_| bare) {
+            self.events.truncate(mark);
+            let message = Message::MissingOperand(self.parts[at].op);
+            self.events
+                .push(Event::Error(message, at as u32, q as u32 - 1));
+        }
+        Some(q)
     }
 
     /// Jump := callTree(( y (name("break") / name("continue")) y opt(LabelOrHole) y ))
@@ -2073,7 +2172,7 @@ impl Grammar {
         })
     }
 
-    /// Expr := QuasiTree / QuasiAst / QuasiHole / Jump / AwaitReturnThrowYield / Id /
+    /// Expr := QuasiTree / QuasiAst / QuasiHole / Jump / AwaitReturnThrowYield / Catch / Id /
     ///   SymbolLiteral / List / New / Prefix / SpecialDot / RegularDot / StringExpr /
     ///   TaggedString / Call / DecoratedExpr / Parenthesized / OfExpr / Throws / Infix /
     ///   Postfix / Member / Specialize / Literal / RegExp / (CurlyGroup y ( y (Obj / RawBlock) y ))
@@ -2120,6 +2219,7 @@ impl Grammar {
             Grammar::quasi_hole,
             Grammar::jump,
             Grammar::await_return_throw_yield,
+            Grammar::catch,
             Grammar::id,
             Grammar::symbol_literal,
             Grammar::list,

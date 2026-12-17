@@ -241,6 +241,20 @@ namespace TemperLang.Core
         public static T GetOr<T>(this IList<T> list, int index, T alternative) =>
             list.AsReadOnly().GetOr(index, alternative);
 
+        /// Temper's getOr with a null fallback, for a value type's items.
+        public static T? GetValueOrNull<T>(this IReadOnlyList<T> list, int index) where T : struct =>
+            index >= 0 && index < list.Count ? list[index] : null;
+
+        public static T? GetValueOrNull<T>(this IList<T> list, int index) where T : struct =>
+            list.AsReadOnly().GetValueOrNull(index);
+
+        /// Temper's getOr with a null fallback, for a reference type's items.
+        public static T? GetOrNull<T>(this IReadOnlyList<T> list, int index) where T : class =>
+            index >= 0 && index < list.Count ? list[index] : null;
+
+        public static T? GetOrNull<T>(this IList<T> list, int index) where T : class =>
+            list.AsReadOnly().GetOrNull(index);
+
         /// <summary>
         /// Temper's join, a walk.
         /// </summary>
@@ -338,8 +352,8 @@ namespace TemperLang.Core
             list.AsReadOnly().Slice(start, endExclusive);
 
         /// <summary>
-        /// Sorts stably. A comparison that changes the list's length ends
-        /// the process, as <c>panic()</c> does, rather than losing what it
+        /// Sorts stably. A comparison that changes the list's length
+        /// panics, as <c>panic()</c> does, rather than losing what it
         /// added.
         /// </summary>
         public static void Sort<T>(this IList<T> list, Comparison<T> compare)
@@ -351,7 +365,7 @@ namespace TemperLang.Core
             var sorted = list.Sorted(compare);
             if (list.Count != count)
             {
-                Environment.FailFast("ListBuilder changed length during sort");
+                throw Core.Panic("ListBuilder changed length during sort");
             }
             // If this is a plain List<T>, Clear promises to retain Capacity.
             list.Clear();
@@ -379,7 +393,31 @@ namespace TemperLang.Core
             Comparison<T> compare
         )
         {
-            return list.OrderBy(it => it, compare.ToComparer()).ToList();
+            // .NET wraps what a comparison throws in an
+            // InvalidOperationException, so what `compare` threw, an error
+            // or a panic, is thrown as it was.
+            Exception thrown = null;
+            int Compare(T a, T b)
+            {
+                try
+                {
+                    return compare(a, b);
+                }
+                catch (Exception e)
+                {
+                    thrown = e;
+                    throw;
+                }
+            }
+            try
+            {
+                return list.OrderBy(it => it, ((Comparison<T>)Compare).ToComparer()).ToList();
+            }
+            catch (InvalidOperationException) when (thrown != null)
+            {
+                System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(thrown).Throw();
+                throw;
+            }
         }
 
         public static IReadOnlyList<T> Splice<T>(

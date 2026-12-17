@@ -17,7 +17,7 @@ with temper_core.top_level_turn():
     import async_turns  # noqa: F401  # pyright: ignore[reportUnusedImport]
 temper_core.await_safe_to_exit()
 
-from async_turns import Tick, collatz, fibonacci, guarded, later, passing, ticks  # noqa: E402
+from async_turns import Tick, collatz, fibonacci, guarded, halve, later, passing, ticks  # noqa: E402
 
 # Outside the runner, blocking on a promise waits for it.
 print("result", later(1).result(timeout=10))
@@ -70,11 +70,12 @@ print("for", seen)
 print("passing", list(passing([1, 2, 3], lambda i: i > 1)))
 
 
-# An `orelse` around a callback that may bubble also catches what the
-# host's function raises, as its own failure (RFC 667's F10
-# `host-function-types`).
+# An `orelse` around a callback that may fail catches what the host's
+# function throws where it's the error the callback's interface declares
+# (`Odd`, from `halve`), as its own failure (RFC 667's F10
+# `host-function-types`); a host's own exception would pass it.
 def fails(n: int) -> int:
-    raise ValueError("host")
+    return halve(3)
 
 
 print("guarded", guarded(lambda n: n * 3, 2), guarded(fails, 2))
@@ -104,8 +105,133 @@ for n in fibonacci():
 print("fibonacci", fib)
 print("collatz", list(collatz(7)))
 
+# A declared error is an exception of its own class.
+from async_turns import Odd  # noqa: E402
+
+try:
+    halve(3)
+    print("halve returned")
+except Odd:
+    print("halve", halve(8), "caught")
+
 # Parameters named like builtins keep their names, passed by name.
 from py_builtin_params import Option  # noqa: E402
 
 option = Option(help="how", min=1, max=9, type="flag")
 print("by name", option.describe(), option.clamp(12))
+
+# Declared errors are exceptions under the library's root, caught by
+# their own types, the root, or a sealed interface's.
+from errors_interop import (  # noqa: E402
+    BadSign,
+    ErrorsInteropError,
+    LookupFailed,
+    NotFound,
+    SignError,
+    lookup,
+    made_before,
+    risky,
+    setting,
+    sign,
+    sign_name,
+    thrown_again,
+)
+
+try:
+    lookup("z")
+except NotFound as e:
+    print(f"NotFound {e.key}: {e}")
+
+
+def raised(call: Callable[[], object]) -> BaseException | None:
+    try:
+        call()
+    except BaseException as e:
+        return e
+    return None
+
+
+failed = raised(lambda: lookup("y"))
+print(f"base {isinstance(failed, ErrorsInteropError)}, Exception {isinstance(failed, Exception)}")
+# A root extends `Exception` itself: the runtime has no marker type.
+assert ErrorsInteropError.__bases__ == (Exception,), ErrorsInteropError.__bases__
+assert not hasattr(temper_core, "Failure")
+
+for text in ["x", ""]:
+    try:
+        sign(text)
+    except SignError as e:
+        print(f"sign {type(e).__name__}: {e}")
+        if isinstance(e, BadSign):
+            assert e.text == "x"
+
+try:
+    setting("port")
+except LookupFailed as e:
+    cause = e.__cause__
+    assert isinstance(cause, NotFound)
+    print(f"LookupFailed {e}, caused by {type(cause).__name__} {cause}")
+
+try:
+    made_before("early")
+except LookupFailed as e:
+    assert e.__cause__ is None
+    print(f"made before {e}")
+
+try:
+    thrown_again("first")
+except LookupFailed as e:
+    print(f"thrown again {e}, caused by {e.__cause__}")
+
+try:
+    try:
+        risky(2)
+    except Exception:
+        print("panic caught")
+except BaseException:
+    print("panic passes")
+
+
+# A type of host code's own under a sealed one, which Temper's exhaustive
+# `when` over it doesn't know, panics there.
+class Rogue(SignError):
+    __slots__ = ()
+
+    @property
+    def message(self) -> str:
+        return "rogue"
+
+
+print(f"known subtype {sign_name(BadSign('?'))}")
+try:
+    try:
+        sign_name(Rogue())
+    except Exception:
+        print("unknown subtype caught")
+except BaseException as e:
+    print(f"unknown subtype panics: {e}")
+
+
+# Core's errors are Python's standard errors too, with no fields, and
+# messages that don't repeat the input.
+from temper_core import (  # noqa: E402
+    CoreError,
+    InvalidCodePoint,
+    MissingKey,
+    ParseError,
+    mapped_get,
+    string_from_code_point,
+    string_to_int32,
+)
+
+for name, call, standard in [
+    ("ParseError", lambda: string_to_int32("secret"), ValueError),
+    ("MissingKey", lambda: mapped_get(dict[str, int](), "secret"), KeyError),
+    ("InvalidCodePoint", lambda: string_from_code_point(-1), ValueError),
+]:
+    core = raised(call)
+    assert isinstance(core, CoreError) and isinstance(core, standard), core
+    assert "secret" not in str(core) and not vars(core), core
+    print(f"{name} is a {standard.__name__}: {core}")
+assert isinstance(ParseError("x"), ValueError) and not isinstance(KeyError(), MissingKey)
+assert isinstance(MissingKey(), KeyError) and isinstance(InvalidCodePoint(), ValueError)

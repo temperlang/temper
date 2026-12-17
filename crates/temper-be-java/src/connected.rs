@@ -34,6 +34,10 @@ pub enum Connection {
 
 /// Sorted by qname.
 pub const TABLE: &[(&str, Connection)] = &[
+    (
+        "core.adaptGeneratorFn()",
+        Connection::Translate(safe_adapt_generator_fn),
+    ),
     ("core.async()", Connection::Translate(run_async)),
     ("core.awakeUpon()", Connection::Translate(awake_upon)),
     ("core.doneResult()", Connection::Translate(done_result)),
@@ -43,7 +47,10 @@ pub const TABLE: &[(&str, Connection)] = &[
         "core.getPromiseResultSync()",
         Connection::Translate(get_promise_result),
     ),
+    ("core.listedFilter()", Connection::Translate(list_filter)),
+    ("core.listedJoin()", Connection::Translate(list_join)),
     ("core.listedMap()", Connection::Translate(list_map)),
+    ("core.listedReduce()", Connection::Translate(listed_reduce)),
     (
         "core.listedReduceFrom()",
         Connection::Translate(listed_reduce_from),
@@ -51,6 +58,11 @@ pub const TABLE: &[(&str, Connection)] = &[
     (
         "core.listedReduceFromIndex()",
         Connection::Translate(listed_reduce_from_index),
+    ),
+    ("core.listedSorted()", Connection::Translate(list_sorted)),
+    (
+        "core.mappedForEach()",
+        Connection::Translate(mapped_for_each),
     ),
     (
         "core.mappedToListWith()",
@@ -64,7 +76,27 @@ pub const TABLE: &[(&str, Connection)] = &[
         "core.type Boolean.toString()",
         Connection::Static("Boolean", "toString"),
     ),
+    (
+        "core.type BrokenGenerator.constructor()",
+        Connection::Translate(new_broken_generator),
+    ),
+    (
+        "core.type BrokenPromise.constructor()",
+        Connection::Translate(new_broken_promise),
+    ),
     ("core.type Console.log()", Connection::Method("log")),
+    // Any error's, a host's exception's too: its cause, Java's own
+    // `getCause()` where that's a `RuntimeException`; its message,
+    // `getMessage()`, which every error class overrides, but a host's
+    // may give null, and NullAway reads `Throwable`'s as nullable.
+    (
+        "core.type Error.get cause()",
+        Connection::Static("Core", "errorCause"),
+    ),
+    (
+        "core.type Error.get message()",
+        Connection::Static("Core", "errorMessage"),
+    ),
     ("core.type Float64.abs()", Connection::Static("Math", "abs")),
     (
         "core.type Float64.acos()",
@@ -156,6 +188,7 @@ pub const TABLE: &[(&str, Connection)] = &[
         "core.type Float64.toString()",
         Connection::Static("Core", "float64ToString"),
     ),
+    ("core.type Generator.next()", Connection::Method("get")),
     (
         "core.type Int32.get signum()",
         Connection::Static("Integer", "signum"),
@@ -186,6 +219,10 @@ pub const TABLE: &[(&str, Connection)] = &[
     (
         "core.type Int64.toString()",
         Connection::Static("Long", "toString"),
+    ),
+    (
+        "core.type InvalidCodePoint.constructor()",
+        Connection::Translate(new_invalid_code_point),
     ),
     ("core.type List.get length()", Connection::Method("size")),
     (
@@ -243,10 +280,6 @@ pub const TABLE: &[(&str, Connection)] = &[
         Connection::Translate(new_array_list),
     ),
     (
-        "core.type Listed.filter()",
-        Connection::Translate(list_filter),
-    ),
-    (
         "core.type Listed.get isEmpty()",
         Connection::Method("isEmpty"),
     ),
@@ -259,18 +292,9 @@ pub const TABLE: &[(&str, Connection)] = &[
         "core.type Listed.getOr()",
         Connection::Static("Core", "listGetOr"),
     ),
-    ("core.type Listed.join()", Connection::Translate(list_join)),
-    (
-        "core.type Listed.reduce()",
-        Connection::Translate(listed_reduce),
-    ),
     (
         "core.type Listed.slice()",
         Connection::Static("Core", "listSlice"),
-    ),
-    (
-        "core.type Listed.sorted()",
-        Connection::Translate(list_sorted),
     ),
     ("core.type Listed.toList()", Connection::Translate(copy_of)),
     (
@@ -280,10 +304,6 @@ pub const TABLE: &[(&str, Connection)] = &[
     (
         "core.type Map.constructor()",
         Connection::Static("Core", "mapConstructor"),
-    ),
-    (
-        "core.type Map.forEach()",
-        Connection::Translate(mapped_for_each),
     ),
     ("core.type MapBuilder.clear()", Connection::Method("clear")),
     (
@@ -302,7 +322,7 @@ pub const TABLE: &[(&str, Connection)] = &[
     ),
     (
         "core.type Mapped.getOr()",
-        Connection::Method("getOrDefault"),
+        Connection::Translate(mapped_get_or),
     ),
     ("core.type Mapped.has()", Connection::Method("containsKey")),
     ("core.type Mapped.keys()", Connection::Translate(keys)),
@@ -320,8 +340,16 @@ pub const TABLE: &[(&str, Connection)] = &[
     ),
     ("core.type Mapped.values()", Connection::Translate(values)),
     (
+        "core.type MissingKey.constructor()",
+        Connection::Translate(new_missing_key),
+    ),
+    (
         "core.type Pair.constructor()",
         Connection::Translate(new_entry),
+    ),
+    (
+        "core.type ParseError.constructor()",
+        Connection::Translate(new_parse_error),
     ),
     (
         "core.type PromiseBuilder.breakPromise()",
@@ -524,7 +552,7 @@ pub const TABLE: &[(&str, Connection)] = &[
     ),
     (
         "std/temporal.type Date.constructor()",
-        Connection::Static("LocalDate", "of"),
+        Connection::StdStatic("temper.std.temporal.Core", "dateOf"),
     ),
     (
         "std/temporal.type Date.day",
@@ -532,7 +560,7 @@ pub const TABLE: &[(&str, Connection)] = &[
     ),
     (
         "std/temporal.type Date.fromIsoString()",
-        Connection::Static("LocalDate", "parse"),
+        Connection::StdStatic("temper.std.temporal.Core", "dateFromIsoString"),
     ),
     (
         "std/temporal.type Date.get dayOfWeek()",
@@ -559,6 +587,10 @@ pub const TABLE: &[(&str, Connection)] = &[
         "std/testing.type Test.bail()",
         Connection::Translate(test_bail),
     ),
+    (
+        "std/testing.type Test.panics()",
+        Connection::Translate(test_panics),
+    ),
 ];
 
 /// How a connected type is written: its simple name, and what to import
@@ -572,10 +604,32 @@ pub struct TypeConnection {
 /// Sorted by qname.
 pub const TYPES: &[(&str, TypeConnection)] = &[
     (
+        "core.type BrokenGenerator",
+        TypeConnection {
+            name: "BrokenGenerator",
+            import: "temper.core.BrokenGenerator",
+        },
+    ),
+    (
+        "core.type BrokenPromise",
+        TypeConnection {
+            name: "BrokenPromise",
+            import: "temper.core.BrokenPromise",
+        },
+    ),
+    (
         "core.type Console",
         TypeConnection {
             name: "Console",
             import: "temper.core.Core.Console",
+        },
+    ),
+    // Core's own errors, the runtime's classes.
+    (
+        "core.type CoreError",
+        TypeConnection {
+            name: "CoreException",
+            import: "temper.core.CoreException",
         },
     ),
     (
@@ -592,6 +646,15 @@ pub const TYPES: &[(&str, TypeConnection)] = &[
             import: "java.util.Optional",
         },
     ),
+    // Core's root of declared errors, any error: Java's
+    // `RuntimeException`, which each library's error roots extend.
+    (
+        "core.type Error",
+        TypeConnection {
+            name: "RuntimeException",
+            import: "",
+        },
+    ),
     (
         "core.type Generator",
         TypeConnection {
@@ -604,6 +667,13 @@ pub const TYPES: &[(&str, TypeConnection)] = &[
         TypeConnection {
             name: "Result",
             import: "temper.core.Generator.Result",
+        },
+    ),
+    (
+        "core.type InvalidCodePoint",
+        TypeConnection {
+            name: "InvalidCodePoint",
+            import: "temper.core.InvalidCodePoint",
         },
     ),
     (
@@ -649,6 +719,13 @@ pub const TYPES: &[(&str, TypeConnection)] = &[
         },
     ),
     (
+        "core.type MissingKey",
+        TypeConnection {
+            name: "MissingKey",
+            import: "temper.core.MissingKey",
+        },
+    ),
+    (
         "core.type NoStringIndex",
         TypeConnection {
             name: "int",
@@ -660,6 +737,13 @@ pub const TYPES: &[(&str, TypeConnection)] = &[
         TypeConnection {
             name: "Entry",
             import: "java.util.Map.Entry",
+        },
+    ),
+    (
+        "core.type ParseError",
+        TypeConnection {
+            name: "ParseError",
+            import: "temper.core.ParseError",
         },
     ),
     (
@@ -771,6 +855,21 @@ fn test_bail(t: &mut Translator<'_>, args: &[NodeId]) -> Result<Expr, NotYet> {
     Ok(Expr::name("Core").method("throwAssertionError", vec![messages]))
 }
 
+/// `Core.blockPanics(block)`, which catches anything but a test's
+/// failure, for std's `Test.assertPanics`, whose block can't throw an
+/// error.
+fn test_panics(t: &mut Translator<'_>, args: &[NodeId]) -> Result<Expr, NotYet> {
+    let [_, block] = args else {
+        return Err(NotYet {
+            what: "`Test.panics` without its receiver and block".into(),
+        });
+    };
+    // std's `PanicBlock`, adapted to the `Runnable` core takes.
+    let block = fn_arg(t, *block, Some("Runnable"))?;
+    t.import("temper.core.Core");
+    Ok(Expr::name("Core").method("blockPanics", vec![block]))
+}
+
 /// `Core.getConsole(Logger.getLogger(name))`, the logger named for the
 /// module's package unless a name is given, as Kotlin's.
 fn get_console(t: &mut Translator<'_>, args: &[NodeId]) -> Result<Expr, NotYet> {
@@ -857,6 +956,7 @@ fn list_add(t: &mut Translator<'_>, args: &[NodeId]) -> Result<Expr, NotYet> {
     let x = t.expr(x)?;
     Ok(match at {
         None => b.method("add", vec![x]),
+        // `Core.listAdd`, which panics out of bounds, as core's docs say.
         Some(at) => {
             let at = t.expr(at)?;
             core_call(t, "listAdd".into(), vec![b, x, at])
@@ -923,7 +1023,7 @@ fn item_of(t: &Translator<'_>, list: NodeId) -> TypeId {
 fn result_of(t: &Translator<'_>, f: NodeId) -> TypeId {
     let p = t.program();
     (temper_tmpl::analysis::fun_signature(p, p.nodes.ty(f)))
-        .and_then(|s| p.types.signature(s).map(|s| s.result))
+        .and_then(|s| p.types.signature(s).map(|s| s.pass))
         .unwrap_or(TypeId::NONE)
 }
 
@@ -1111,6 +1211,21 @@ fn mapped_for_each(t: &mut Translator<'_>, args: &[NodeId]) -> Result<Expr, NotY
     Ok(core_call(t, "mappedForEach".into(), vec![map, f]))
 }
 
+/// `m.getOrDefault(key, fallback)`; for a `null` fallback, `m.get(key)`,
+/// as NullAway takes no null for `getOrDefault`'s.
+fn mapped_get_or(t: &mut Translator<'_>, args: &[NodeId]) -> Result<Expr, NotYet> {
+    let [m, key, fallback] = args else {
+        return Err(NotYet {
+            what: "`getOr` without its receiver, key, and fallback".into(),
+        });
+    };
+    let (m, key) = (t.expr(*m)?, t.expr(*key)?);
+    Ok(match t.node(*fallback) {
+        Node::Null {} => m.method("get", vec![key]),
+        _ => m.method("getOrDefault", vec![key, t.expr(*fallback)?]),
+    })
+}
+
 /// `Core.mappedToListWith(m, f)`, with `f` a `BiFunction`, as Kotlin's.
 fn mapped_to_list_with(t: &mut Translator<'_>, args: &[NodeId]) -> Result<Expr, NotYet> {
     let (m, f) = list_and_fn(args, "toListWith")?;
@@ -1149,6 +1264,25 @@ fn done_result(t: &mut Translator<'_>, _: &[NodeId]) -> Result<Expr, NotYet> {
     Ok(Expr::name("DoneResult").method("get", Vec::new()))
 }
 
+/// `new MissingKey()`, the runtime's class.
+fn new_missing_key(t: &mut Translator<'_>, _: &[NodeId]) -> Result<Expr, NotYet> {
+    t.import("temper.core.MissingKey");
+    Ok(Expr::New("MissingKey".into(), Vec::new()))
+}
+
+/// `new InvalidCodePoint()`, the runtime's class.
+fn new_invalid_code_point(t: &mut Translator<'_>, _: &[NodeId]) -> Result<Expr, NotYet> {
+    t.import("temper.core.InvalidCodePoint");
+    Ok(Expr::New("InvalidCodePoint".into(), Vec::new()))
+}
+
+/// `new ParseError(message)`, the runtime's class.
+fn new_parse_error(t: &mut Translator<'_>, args: &[NodeId]) -> Result<Expr, NotYet> {
+    let message = one(t, args, "ParseError")?;
+    t.import("temper.core.ParseError");
+    Ok(Expr::New("ParseError".into(), vec![message]))
+}
+
 /// `new ValueResult<>(value)`.
 fn new_value_result(t: &mut Translator<'_>, args: &[NodeId]) -> Result<Expr, NotYet> {
     let value = one(t, args, "ValueResult")?;
@@ -1156,7 +1290,10 @@ fn new_value_result(t: &mut Translator<'_>, args: &[NodeId]) -> Result<Expr, Not
     Ok(Expr::New("ValueResult<>".into(), vec![value]))
 }
 
-/// `Core.safeAdaptGeneratorFn(step::apply)`, a step function a generator.
+/// `Core.safeAdaptGeneratorFn(step::apply)`, a step function a generator,
+/// for `adaptGeneratorFn` too: Java's errors are unchecked, so a step
+/// that throws passes it out of `get()` as a `BrokenGenerator`'s cause,
+/// leaving the generator done.
 fn safe_adapt_generator_fn(t: &mut Translator<'_>, args: &[NodeId]) -> Result<Expr, NotYet> {
     let step = one(t, args, "safeAdaptGeneratorFn")?;
     t.import("temper.core.Core");
@@ -1181,12 +1318,34 @@ fn new_completable_future(t: &mut Translator<'_>, _: &[NodeId]) -> Result<Expr, 
     Ok(Expr::New("CompletableFuture<>".into(), Vec::new()))
 }
 
-/// `b.completeExceptionally(Core.bubble())`, as Kotlin's.
+/// `b.completeExceptionally(new BrokenPromise())`.
 fn break_promise(t: &mut Translator<'_>, args: &[NodeId]) -> Result<Expr, NotYet> {
     let b = one(t, args, "breakPromise")?;
-    t.import("temper.core.Core");
-    let bubble = Expr::name("Core").method("bubble", Vec::new());
-    Ok(b.method("completeExceptionally", vec![bubble]))
+    t.import("temper.core.BrokenPromise");
+    let broken = Expr::New("BrokenPromise".into(), Vec::new());
+    Ok(b.method("completeExceptionally", vec![broken]))
+}
+
+/// `new BrokenGenerator()`, the runtime's class.
+fn new_broken_generator(t: &mut Translator<'_>, args: &[NodeId]) -> Result<Expr, NotYet> {
+    if !args.is_empty() {
+        return Err(NotYet {
+            what: "`BrokenGenerator` with arguments".into(),
+        });
+    }
+    t.import("temper.core.BrokenGenerator");
+    Ok(Expr::New("BrokenGenerator".into(), Vec::new()))
+}
+
+/// `new BrokenPromise()`, the runtime's class.
+fn new_broken_promise(t: &mut Translator<'_>, args: &[NodeId]) -> Result<Expr, NotYet> {
+    if !args.is_empty() {
+        return Err(NotYet {
+            what: "`BrokenPromise` with arguments".into(),
+        });
+    }
+    t.import("temper.core.BrokenPromise");
+    Ok(Expr::New("BrokenPromise".into(), Vec::new()))
 }
 
 /// The receiver itself: a promise builder's promise.
@@ -1339,6 +1498,7 @@ pub const STD: &[&str] = &[
     "std/temporal.type Date.year",
     "std/temporal.type Date.yearsBetween()",
     "std/testing.type Test.bail()",
+    "std/testing.type Test.panics()",
 ];
 
 /// Whether this backend connects a std declaration, by its key

@@ -23,9 +23,15 @@
 //! that host code plugs in (`tests/host/net.lua`), on
 //! the shared programs (`crates/temper-be-testkit/programs/`), which
 //! cover operators, jumps, module state, string order, classes, and
-//! nullables beyond those tests, and on programs of Lua's own ([`HIDING`],
-//! [`HOISTING`], [`MEMBERS`], [`REPEATS`], and [`locals`]).
+//! nullables beyond those tests, the testkit's programs of declared
+//! errors, `declared-errors`, `host-declared-errors`, and `errors-interop` (with
+//! host code that catches its errors, `tests/host/errors.lua`), and
+//! `error-jumps`, and on
+//! programs of Lua's own ([`HIDING`], [`HOISTING`], [`MEMBERS`],
+//! [`REPEATS`], [`locals`], and [`ERROR_IMPORTS`]).
 //!
+//! - `no_try_forms_where_nothing_fails`: goldens of programs where
+//!   nothing fails have none of the forms for failing, a performance guard.
 //! - `goldens`: each program's generated library, laid out as Kotlin's,
 //!   with its `init.lua` matching the golden in `tests/goldens/`, named
 //!   for the test's path (`algos-fibonacci.lua`), and its rockspec as
@@ -114,8 +120,10 @@ const GLOBALS: &str = r#"# Globals
     export var string = "s";
     export var pairs = 0;
     export let type(next: Int, math: Int): Int { pairs += 1; next * math }
-    let half(error: Int): Int throws Bubble {
-      if (error % 2 != 0) { bubble(); }
+    sealed interface Problem extends Error {}
+    class Odd extends Problem {}
+    let half(error: Int): Int throws Odd {
+      if (error % 2 != 0) { throw new Odd(); }
       error / 2
     }
     let select(error: Int, table: List<Int>): Int {
@@ -189,8 +197,10 @@ const HOISTING: &str = r#"# Hoisting
 
     var calls = 0;
     let noisy(b: Boolean): Boolean { calls += 1; b }
-    let half(n: Int): Int throws Bubble {
-      if (n % 2 != 0) { bubble(); }
+    sealed interface Problem extends Error {}
+    class Odd extends Problem {}
+    let half(n: Int): Int throws Odd {
+      if (n % 2 != 0) { throw new Odd(); }
       n / 2
     }
     let pick(c: Boolean, a: Boolean, b: Boolean): Boolean { if (noisy(c)) { a } else { b } }
@@ -206,7 +216,7 @@ const HOISTING: &str = r#"# Hoisting
     console.log(label(null));
     console.log(label("x"));
 
-Jumps out of an `orelse` body, which `temper.pcall` runs as a function of
+Jumps out of an `orelse` body, which `temper.catch` runs as a function of
 its own: a `return`, a `break`, and a `continue`, of an outer loop too,
 and from an `orelse` in another.
 
@@ -270,7 +280,7 @@ const HOISTING_LOG: [&str; 12] = [
 /// `continue` in a `do … while` whose body declares a local, which Lua's
 /// `goto` can't jump past to `until`, so the body takes a `do … end` of
 /// its own; a `continue` of an outer loop from an inner one; and a
-/// bubble in a function with a result, which `return`s it.
+/// compile error in a function with a result, which `return`s its panic.
 const REPEATS: &str = "tmpl 1 model 1 library repeats 0.0.0
 
 uses `temper-core`#1 0.1.0 {
@@ -317,7 +327,7 @@ module repeats#0 {
     return count#16;
   }
 
-  fn positive#21(n#22: Int32): Int32 throws Bubble {
+  fn positive#21(n#22: Int32): Int32 {
     if (%Int32.lt(n#22, 0)) {
       return (error(\"negative\")): Int32;
     }
@@ -328,7 +338,7 @@ module repeats#0 {
     init ~console#7 = getConsole#6(omitted);
     ~console#7.log#3(odds#8(9).toString#5(omitted));
     ~console#7.log#3(pairs#14(4).toString#5(omitted));
-    ~console#7.log#3(positive#21(3)^.toString#5(omitted));
+    ~console#7.log#3(positive#21(3).toString#5(omitted));
   }
 }
 ";
@@ -468,8 +478,30 @@ fn cases() -> Vec<Case> {
     ));
     let (text, expected) = locals();
     cases.push(Case::inline("locals", "locals.temper.md", text, expected));
+    let (path, text) = ERROR_IMPORTS[0];
+    let mut imports = Case::inline("error-imports", path, text, vec!["-1".into()]);
+    let (path, text) = ERROR_IMPORTS[1];
+    imports.sources.push((path.into(), text.into()));
+    cases.push(imports);
     cases
 }
+
+/// A library whose root module handles errors of a type only its
+/// module `a` names, which the root then requires for `temper.catch` to
+/// check against, as it requires a type it casts to.
+const ERROR_IMPORTS: [(&str, &str); 2] = [
+    (
+        "error-imports.temper.md",
+        "# Error imports\n\n    let { lookup } = import(\"./a\");\n    \
+         let n = lookup(\"x\") orelse -1;\n    console.log(n.toString());\n",
+    ),
+    (
+        "a/a.temper.md",
+        "# A\n\n    export sealed interface AError extends Error {}\n    \
+         export class NotFound(public key: String) extends AError {}\n    \
+         export let lookup(key: String): Int throws NotFound { throw new NotFound(key) }\n",
+    ),
+];
 
 /// A case's generated files; `kit::split_shape`'s at [`shape_variant`]'s
 /// low limits, so `runs` runs split code on every push.
@@ -520,6 +552,16 @@ source = {{
 ",
         core = temper_tmpl::version::current().spell(temper_tmpl::version::Spelling::LuaRocks),
     )
+}
+
+/// Code that can't fail has no forms for failing (Lua's `temper.catch` and `pcall`), so
+/// callbacks that can't fail cost nothing (`kit::assert_no_try_forms`).
+#[test]
+fn no_try_forms_where_nothing_fails() {
+    let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/goldens");
+    kit::assert_no_try_forms(&dir, &kit::CANT_FAIL, "lua", |line| {
+        line.contains("temper.catch") || line.contains("pcall")
+    });
 }
 
 #[test]
@@ -746,9 +788,16 @@ const LUA_PATH: &str = "?.lua;?/init.lua";
 
 /// Requires each library named on the command line in turn, after a line
 /// naming it, so one process runs them all; an error is a line too.
-const RUNNER: &str = r#"for _, name in ipairs(arg) do
+/// An uncaught declared error is the line of the runtime's report,
+/// which says its causes too (`temper.error_report`), as `temper run`'s.
+const RUNNER: &str = r#"local function report(err)
+  local t = package.loaded["temper-core"]
+  local r = type(t) == "table" and rawget(t, "error_report")
+  return r and r(err) or tostring(err)
+end
+for _, name in ipairs(arg) do
   io.write("==> ", name, "\n")
-  local ok, err = pcall(require, name)
+  local ok, err = xpcall(function() return require(name) end, report)
   if not ok then
     io.write("!!> ", (tostring(err):gsub("\n", " ")), "\n")
   end
@@ -823,14 +872,22 @@ fn luarc(libraries: &[&Path]) -> String {
 /// bugs, which these run on Lua 5.4 to show: LuaJIT's `tonumber(s, 10)`
 /// takes `"2.0"` and `"0x10"` (`String.toInt32()`, `types/string/read`).
 /// The runtime's regex engine needs Lua 5.3's `utf8` too (`regex/match`
-/// and `regex/zero-advance`).
-const NEEDS_LUA53: [&str; 3] = ["types-string-read", "regex-match", "regex-zero-advance"];
+/// and `regex/zero-advance`, and the shared `panics`, `host-errors`, and
+/// `error-params`).
+const NEEDS_LUA53: [&str; 6] = [
+    "types-string-read",
+    "regex-match",
+    "regex-zero-advance",
+    "panics",
+    "host-errors",
+    "error-params",
+];
 
 /// Whether a library imports std's modules, which it then runs beside
-/// ([`kit::Case::needs_std`]; a run as tests needs only the runtime's
-/// `test_*` functions on Lua).
+/// ([`kit::Case::imports_std`]; a run as tests needs only the runtime's
+/// `test_*` functions on Lua, not std's `testing`).
 fn imports_std(case: &Case) -> bool {
-    case.needs_std() && case.tests.is_none()
+    case.imports_std()
 }
 
 /// A Lua run, under `timeout` where there is one: the regex runtime
@@ -976,10 +1033,10 @@ fn runs() {
                     .arg(&file)
                     .args(["-o", "junit", "-n", "test-results.xml"])
                     .current_dir(here)
-                    .env("LUA_PATH", LUA_PATH)
+                    .env("LUA_PATH", lua_path(case))
                     .output()
                     .unwrap();
-                let actual = kit::junit_file_failures(&results);
+                let actual = kit::junit_file_results(&results);
                 // Kotlin's pattern, `Test_\.test_(.*?)(?:__\d+)?`.
                 let name = |n: &str| {
                     let n = n.strip_prefix("Test_.test_").unwrap_or(n);
@@ -1014,19 +1071,27 @@ fn runs() {
             // A run expected to fail (`semantics/broken`) ends with the
             // runner's line for the error.
             let failed = log.last().is_some_and(|l| l.starts_with("!!> "));
+            // What it should say for its failure, the runner's line says.
+            let mut wrong = None;
             // One that must panic ends with its panic's message.
             let panicked = match &case.panic {
                 Some(message) => log.last().is_some_and(|l| kit::ends_line(l, "", message)),
                 None => true,
             };
             if case.fails && failed {
-                log.pop();
+                wrong = log.pop().and_then(|l| kit::wrongly_said(case, l));
             }
-            if !run.status.success() || log != case.expected || case.fails != failed || !panicked {
+            if !run.status.success()
+                || log != case.expected
+                || case.fails != failed
+                || wrong.is_some()
+                || !panicked
+            {
                 failures.push(format!(
-                    "{}: expected {:?}, got {log:?}\n{}",
+                    "{}: expected {:?}, got {log:?}, {}\n{}",
                     case.key,
                     case.expected,
+                    wrong.unwrap_or_default(),
                     String::from_utf8_lossy(&run.stderr)
                 ));
             }
@@ -1145,6 +1210,10 @@ fn runs() {
         // Host code that uses `async-turns`, beside it, so LuaLS checks it.
         if let Some(case) = cases.iter().find(|c| c.key == "async-turns") {
             host_interop(&lua, &dir, &case.expected, &mut failures);
+        }
+        // Host code that catches `errors-interop`'s errors, likewise.
+        if let Some(case) = cases.iter().find(|c| c.key == "errors-interop") {
+            errors_interop(&lua, &dir, &case.expected, &mut failures);
         }
         // Host code that plugs its own client into std `net`.
         let nets: Vec<&(&Case, PathBuf)> = apart.iter().filter(|(c, _)| is_net(c)).collect();
@@ -1295,11 +1364,48 @@ fn host_interop(lua: &str, dir: &Path, logged: &[String], failures: &mut Vec<Str
                 "then done true",
                 "fibonacci 0,1,1,2,3,5,8,13",
                 "collatz 7,22,11,34,17,52,26,13,40,20,10,5,16,8,4,2,1",
+                "halve 4 caught",
             ]
             .map(String::from),
         )
         .collect();
     kit::check_log(failures, "host interop", &run, &expected);
+}
+
+/// `tests/host/errors.lua`, host code that catches `errors-interop`'s
+/// declared errors with `pcall`, tells them apart with
+/// `temper.instance_of` by their own types, the library's base, and a
+/// sealed interface's, reads their fields, messages, and causes, raises
+/// one of its own, and sees a panic, a string, is none of them, copied into `dir`, beside it.
+fn errors_interop(lua: &str, dir: &Path, logged: &[String], failures: &mut Vec<String>) {
+    let script = dir.join("failures.lua");
+    let source = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/host/errors.lua");
+    fs::copy(source, &script).unwrap();
+    let run = Command::new(lua)
+        .arg(&script)
+        .current_dir(dir)
+        .env("LUA_PATH", LUA_PATH)
+        .output()
+        .unwrap();
+    let expected: Vec<String> = (logged.iter().cloned())
+        .chain(
+            [
+                "NotFound z: not found (key: z)",
+                "base true, sign false, not found (key: y)",
+                "sign BadSign: bad sign (text: x)",
+                "sign EmptyText: no text",
+                "LookupFailed port lookup failed (name: port), caused by not found (key: port)",
+                "made before lookup failed (name: early)",
+                "thrown again lookup failed (name: first), caused by not found (key: first)",
+                "made by host not found (key: host) nil",
+                "panic passes, false, string",
+                "known subtype bad sign",
+                "unknown subtype panics, string, panic",
+            ]
+            .map(String::from),
+        )
+        .collect();
+    kit::check_log(failures, "errors interop", &run, &expected);
 }
 
 /// Checks the generated libraries in `dir` with LuaLS, against the

@@ -5,9 +5,7 @@ uses `temper-core` 0.0.0-alpha.0.0 {
     connected get length(): Int32;
     connected method get(index: Int32): T;
   }
-  interface Listed<T~2> {
-    connected method join(separator: String, stringify: Mapper<T~2, String>): String;
-  }
+  interface Listed<T~2> {}
   class ListBuilder<T~3> extends Listed<T~3> {
     connected constructor constructor(): ListBuilder<T~3>;
     connected method add(newValue: T~3, at?: Int32): Void;
@@ -21,8 +19,10 @@ uses `temper-core` 0.0.0-alpha.0.0 {
   class Boolean {
     connected method toString~2(): String;
   }
-  fun interface Mapper<T~4, R> {
-    method apply(item: T~4): R;
+  connected fn listedJoin<T~4, E extends Error>(listed: Listed<T~4>, separator: String, stringify: Mapper<T~4, String, E>): String throws E;
+  interface Error {}
+  fun interface Mapper<T~5, R, E~2 extends Error> {
+    method apply(item: T~5): R throws E~2;
   }
   connected fn getConsole(name?: String): Console;
 }
@@ -143,17 +143,17 @@ module classes {
     }
   }
 
-  class Boxed<T~5> {
-    let value~3: T~5;
+  class Boxed<T~6> {
+    let value~3: T~6;
     let tag: Int32;
-    constructor constructor~7(value~4: T~5, tag~2: Int32): Boxed<T~5> {
+    constructor constructor~7(value~4: T~6, tag~2: Int32): Boxed<T~6> {
       this.value~3 = value~4;
       this.tag = tag~2;
     }
-    operator("==") method eq~3(other~5: Boxed<T~5>): Boolean {
+    operator("==") method eq~3(other~5: Boxed<T~6>): Boolean {
       return %Int32.eq(this.tag, other~5.tag);
     }
-    method sameAs(other~6: Boxed<T~5>): Boolean {
+    method sameAs(other~6: Boxed<T~6>): Boolean {
       if (this.eq~3(other~6)) {
         return other~6.eq~3(this);
       } else {
@@ -265,9 +265,9 @@ module classes {
         }
       }
     }
-    return out.join("", (fn ~fn(s~2: String): String {
+    return listedJoin<String, Never<Error>>((upcast(out)): Listed<String>, "", (fn ~fn(s~2: String): String {
       return s~2;
-    }): Mapper<String, String>);
+    }): Mapper<String, String, Never<Error>>);
   }
 
   fn typeNamed(n~4: Int32): Type {
@@ -317,9 +317,9 @@ module classes {
       this.parts.add(%String.cat("rect ", x~7.toString~3()), omitted);
     }
     get accumulated(): String {
-      return this.parts.join("", (fn ~fn~2(p: String): String {
+      return listedJoin<String, Never<Error>>((upcast(this.parts)): Listed<String>, "", (fn ~fn~2(p: String): String {
         return p;
-      }): Mapper<String, String>);
+      }): Mapper<String, String, Never<Error>>);
     }
   }
 
@@ -349,8 +349,8 @@ module classes {
     }
   }
 
-  interface Failing<T~6> {
-    abstract method fail(): Never<T~6>;
+  interface Failing<T~7> {
+    abstract method fail(): Never<T~7>;
   }
 
   class IntFailing extends Failing<Int32> {
@@ -360,14 +360,14 @@ module classes {
     }
   }
 
-  class AnyFailing<T~7> extends Failing<T~7> {
-    constructor constructor~14(): AnyFailing<T~7> {}
-    method fail~3(): Never<T~7> {
+  class AnyFailing<T~8> extends Failing<T~8> {
+    constructor constructor~14(): AnyFailing<T~8> {}
+    method fail~3(): Never<T~8> {
       (panic()): Void;
     }
   }
 
-  fn orFail<T~8>(ok: Boolean, x~8: T~8, f: Failing<T~8>): T~8 {
+  fn orFail<T~9>(ok: Boolean, x~8: T~9, f: Failing<T~9>): T~9 {
     if (ok) {
       return x~8;
     } else {
@@ -410,7 +410,7 @@ module classes {
     ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(b1.value~3, " "), b1.eq~3(new constructor~7<String>("y", 1)).toString~2()), " "), %Boolean.not(b1.eq~3(b3)).toString~2()), " "), b1.sameAs(new constructor~7<String>("y", 1)).toString~2()), " "), b3.sameAs(b1).toString~2()));
     ~console.log(%String.cat(%String.cat(%Int32.lt(new constructor~9(1, 2).compareTo(new constructor~9(1, 3)), 0).toString~2(), " "), %Int32.ge(new constructor~9(2, 0).compareTo(new constructor~9(1, 9)), 0).toString~2()));
     ~console.log(%String.cat(%String.cat(is(q, Square).toString~2(), " "), is(s, Square).toString~2()));
-    init sq = (as(q)^): Square;
+    init sq = (as(q)): Square;
     ~console.log(sq.area~3().toString(omitted));
     if (is(s, Rect)) {
       ~console.log(((downcast(s)): Rect).w.toString(omitted));

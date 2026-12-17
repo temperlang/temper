@@ -6,7 +6,7 @@
 //!
 //! - `a` or `b`: a payload slot, holding an id or a literal's bits;
 //!   `ab`: both, for 64-bit literals;
-//! - `flag`: the node's [`Flags::MAY_BUBBLE`] bit;
+//! - `flag`: the node's [`Flags::MAY_FAIL`] bit;
 //! - `one`, `opt`, or `many`, then a [`Place`]: children, in order. A kind
 //!   has at most one `opt` or `many` field, which takes the children that
 //!   the `one` fields leave.
@@ -16,8 +16,9 @@
 //! from subset B, classes and interfaces with their members, `this`,
 //! fields, statics, `new`, conversions, `is`, and identity; and function
 //! values: literals with their captures, references, calls of values, and
-//! the conversions between `@fun` interfaces and function types; and
-//! `Coalesce`, for parameters' defaults.
+//! the conversions between `@fun` interfaces and function types;
+//! `Coalesce`, for parameters' defaults; and declared errors' `Throw`
+//! and `Catch`.
 
 use crate::ids::{DeclId, NodeId, StrId, TypeId};
 use crate::nodes::{Flags, Kids, Nodes};
@@ -226,7 +227,7 @@ macro_rules! decode {
         FieldValue::from_slots($nodes.slots($id).0, $nodes.slots($id).1)
     };
     ($nodes:ident, $id:ident, $parts:ident, flag) => {
-        $nodes.flags($id).contains(Flags::MAY_BUBBLE)
+        $nodes.flags($id).contains(Flags::MAY_FAIL)
     };
     ($nodes:ident, $id:ident, $parts:ident, $arity:ident) => {
         FieldValue::from_kids($nodes, $parts.next().expect("malformed node"))
@@ -337,9 +338,10 @@ schema! {
         params: Kids = many Param,
     }
     /// A test: a function, named by `decl` (compiler-made), that takes a
-    /// fresh `Test` of std's `testing` module and may bubble, run after
-    /// the module's init, and passing if it doesn't bubble and its `Test`
-    /// has no failures when it ends. `name` is how it's reported.
+    /// fresh `Test` of std's `testing` module and may throw any error
+    /// (core's `Error`), run after the module's init, and
+    /// passing if it throws none and its `Test` has no errors when it
+    /// ends. `name` is how it's reported.
     Test(Decl, Untyped) {
         decl: DeclId = a,
         name: StrId = b,
@@ -456,13 +458,12 @@ schema! {
     CallFunction(Expr, Callee) {
         callee: DeclId = a,
         type_args: TypeArgs = b,
-        may_bubble: bool = flag,
+        may_fail: bool = flag,
         args: Kids = many Expr,
     }
     /// An operator or member of a builtin type.
     Op(Expr, TypeRule::Op) {
         op: Op = a,
-        may_bubble: bool = flag,
         args: Kids = many Expr,
     }
     /// Calls a method or getter on a receiver; virtual exactly when the
@@ -471,7 +472,7 @@ schema! {
     CallMethod(Expr, Callee) {
         method: DeclId = a,
         type_args: TypeArgs = b,
-        may_bubble: bool = flag,
+        may_fail: bool = flag,
         receiver: NodeId = one Expr,
         args: Kids = many Expr,
     }
@@ -488,7 +489,7 @@ schema! {
     New(Expr, Callee) {
         ctor: DeclId = a,
         type_args: TypeArgs = b,
-        may_bubble: bool = flag,
+        may_fail: bool = flag,
         args: Kids = many Expr,
     }
     /// A value as one of its supertypes: a class's instance as an
@@ -497,9 +498,9 @@ schema! {
     /// A value as a subtype that flow facts (an `is` check) prove it has,
     /// unchecked.
     Downcast(Expr, Written) { value: NodeId = one Expr }
-    /// A value as a subtype, checked when run: it bubbles if the value
+    /// A value as a subtype, checked when run: it panics if the value
     /// isn't one, as Temper's `as` does.
-    As(Expr, Written) { may_bubble: bool = flag, value: NodeId = one Expr }
+    As(Expr, Written) { value: NodeId = one Expr }
     /// Whether a value is an instance of a class or interface.
     Is(Expr, Fixed(TypeId::BOOLEAN)) { ty: TypeId = a, value: NodeId = one Expr }
     /// Whether two values of class or interface types are the same object,
@@ -533,16 +534,39 @@ schema! {
     /// "Parameters' defaults").
     Coalesce(Expr, Written) { left: NodeId = one Expr, right: NodeId = one Expr }
     /// Temper's `orelse`: `body`'s value, or `fallback`'s if `body`
-    /// bubbles. Calls in `body` may bubble wherever the `OrElse` is. One
+    /// fails. Calls in `body` may fail wherever the `OrElse` is. One
     /// typed `Void` drops its parts' values, whatever their types, as
     /// where it stands alone.
     OrElse(Expr, Written) { body: NodeId = one Expr, fallback: NodeId = one Expr }
-    /// `bubble()`: fails, to the nearest `orelse` or the function's
-    /// caller; typed as its place wants, since it never completes.
-    Bubble(Expr, Written) { may_bubble: bool = flag }
+    /// `throw value`: fails with `value`, an object of an error type (a
+    /// class below core's `Error`), to the nearest handler or the
+    /// function's caller, which must take its type; typed as its place
+    /// wants, since it never completes. `cause`, where a handler's
+    /// fallback makes the error it throws (`throw new E(…)`, so `value`
+    /// is a `New`), is the error being handled, which becomes the thrown
+    /// one's cause; an error that already exists keeps its own
+    /// (notes/tmpl/nodes.md, "Declared errors").
+    Throw(Expr, Written) {
+        may_fail: bool = flag,
+        value: NodeId = one Expr,
+        cause: Option<NodeId> = opt Expr,
+    }
+    /// `catch (e)`: `body`'s value, or if it fails, `fallback`'s, with
+    /// `local`, declared here and in scope only in `fallback`, holding the
+    /// error. Everything `body` may fail with is of `local`'s type, an
+    /// error type. Typed as `OrElse` is.
+    Catch(Expr, Written) {
+        local: DeclId = a,
+        body: NodeId = one Expr,
+        fallback: NodeId = one Expr,
+    }
     /// `panic()`: stops the program, which no `orelse` handles; typed as
-    /// its place wants.
-    Panic(Expr, Written) {}
+    /// its place wants. `cause`, where it's a handler's whole fallback
+    /// (`orelse panic()`), is the error being handled, which becomes the
+    /// panic's cause, as a `Throw`'s does; a lowering for targets whose
+    /// errors are exceptions sets it
+    /// ([`cause_panics`](crate::declared_errors::cause_panics)).
+    Panic(Expr, Written) { cause: Option<NodeId> = opt Expr }
     And(Expr, Fixed(TypeId::BOOLEAN)) { left: NodeId = one Expr, right: NodeId = one Expr }
     Or(Expr, Fixed(TypeId::BOOLEAN)) { left: NodeId = one Expr, right: NodeId = one Expr }
     IfValue(Expr, Written) {
@@ -570,7 +594,7 @@ schema! {
     /// Calls a function value: a function type's, or a `@fun`
     /// interface's, as its `apply`.
     CallValue(Expr, TypeRule::ValueCall) {
-        may_bubble: bool = flag,
+        may_fail: bool = flag,
         callee: NodeId = one Expr,
         args: Kids = many Expr,
     }
@@ -584,10 +608,11 @@ schema! {
     /// type, `List<T>`, which each item has.
     ListLit(Expr, Written) { items: Kids = many Expr }
     /// Waits for a promise, pausing the generator whose own body it's in
-    /// until the promise resolves: its value, or it bubbles if the promise
-    /// is broken. Typed as the promise's value.
-    Await(Expr, Written) { may_bubble: bool = flag, promise: NodeId = one Expr }
-    /// Code the frontend couldn't settle; fails when run. Valid anywhere,
+    /// until the promise resolves: its value, or it throws core's
+    /// `BrokenPromise` if the promise is broken. Typed as the promise's
+    /// value.
+    Await(Expr, Written) { may_fail: bool = flag, promise: NodeId = one Expr }
+    /// Code the frontend couldn't settle; panics when run. Valid anywhere,
     /// with any type. Code that's only ill-typed, as a value that doesn't
     /// fit its place, keeps its value as written, of its own type, which
     /// a target whose profile has [`Features::RUNS_TYPE_ERRORS`] runs

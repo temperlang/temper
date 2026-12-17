@@ -31,7 +31,7 @@ public static class IndicesGlobal
         {
             t1 = Core.StringFromCodePoint(a);
         }
-        catch
+        catch (InvalidCodePoint)
         {
             t1 = "?";
         }
@@ -40,7 +40,7 @@ public static class IndicesGlobal
         {
             t2 = Core.StringFromCodePoint(b);
         }
-        catch
+        catch (InvalidCodePoint)
         {
             t2 = "?";
         }
@@ -67,29 +67,13 @@ public static class IndicesGlobal
     internal static bool Has3(string s, int c)
     {
         int i = IndexOfChar(s, c);
-        try
-        {
-            StringUtil.RequireStringIndex(i);
-            return true;
-        }
-        catch
-        {
-            return false;
-        }
+        return i >= 0;
     }
 
     internal static bool Has4(string s, int c)
     {
         int i = IndexOfChar(s, c);
-        try
-        {
-            StringUtil.RequireNoStringIndex(i);
-            return false;
-        }
-        catch
-        {
-            return true;
-        }
+        return i >= 0;
     }
 
     static IndicesGlobal()
@@ -115,7 +99,7 @@ public static class IndicesGlobal
                 {
                     t3 = Core.StringFromCodePoint(c);
                 }
-                catch
+                catch (InvalidCodePoint)
                 {
                     t3 = "?";
                 }

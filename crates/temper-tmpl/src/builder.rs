@@ -3,7 +3,7 @@
 //! Children come first, so a child's id is always lower than its
 //! parent's. Each method gives its node the type the local rules say
 //! (a literal's, a name's declaration's, a call's signature's result) and
-//! marks calls that may bubble, so callers pass a type only where no rule
+//! marks calls that may fail, so callers pass a type only where no rule
 //! gives one. The builder never fails: whether the result makes sense
 //! (argument types, scopes, assignments, returns) is the validator's to
 //! say.
@@ -13,7 +13,7 @@
 //!
 //! let mut b = Builder::new("example", "0.1.0");
 //! let module = b.module("example");
-//! let sig = b.function_type(&[TypeId::INT32], TypeId::INT32, false);
+//! let sig = b.function_type(&[TypeId::INT32], TypeId::INT32);
 //! let twice = b.declare(DeclKind::Function, "twice", module, sig);
 //! b.add_facts(twice, Facts::EXPORTED);
 //! let n = b.declare(DeclKind::Param, "n", twice, TypeId::INT32);
@@ -164,9 +164,10 @@ impl Builder {
 
     // Types and declarations.
 
-    /// A function's signature, all its parameters required.
-    pub fn function_type(&mut self, params: &[TypeId], result: TypeId, bubbles: bool) -> TypeId {
-        self.p.types.function(params, result, bubbles)
+    /// A function's signature, all its parameters required; `result` is
+    /// a [`Builder::result`] if it may fail.
+    pub fn function_type(&mut self, params: &[TypeId], result: TypeId) -> TypeId {
+        self.p.types.function(params, result)
     }
 
     /// A function's signature; `optional` says which parameters are.
@@ -175,11 +176,14 @@ impl Builder {
         params: &[TypeId],
         optional: &[bool],
         result: TypeId,
-        bubbles: bool,
     ) -> TypeId {
-        self.p
-            .types
-            .function_with(params, optional, result, bubbles)
+        self.p.types.function_with(params, optional, result)
+    }
+
+    /// A signature's result where it may fail, `pass throws fail`
+    /// ([`TypeTable::result`](crate::TypeTable::result)).
+    pub fn result(&mut self, pass: TypeId, fail: TypeId) -> TypeId {
+        self.p.types.result(pass, fail)
     }
 
     /// A class's or interface's type.
@@ -233,6 +237,11 @@ impl Builder {
     /// `Never<T>` ([`crate::TypeTable::never`]).
     pub fn never(&mut self, ty: TypeId) -> TypeId {
         self.p.types.never(ty)
+    }
+
+    /// A join of errors' roots ([`crate::TypeData::Join`]).
+    pub fn join(&mut self, roots: &[TypeId]) -> TypeId {
+        self.p.types.join(roots)
     }
 
     /// A library this one uses; external declarations are owned by it.
@@ -666,30 +675,35 @@ impl Builder {
     }
 
     /// A call's result and flags, from its callee's signature, with the
-    /// type parameters it binds put in.
+    /// type parameters it binds put in, so an error parameter given
+    /// `Never<…>` can't fail.
     fn call_type(
         &mut self,
         callee: DeclId,
         receiver: Option<NodeId>,
         type_args: &[TypeId],
     ) -> (TypeId, Flags) {
-        let (result, flags) = match self.p.types.signature(self.decl_type(callee)) {
-            Some(sig) if sig.bubbles => (sig.result, Flags::MAY_BUBBLE),
-            Some(sig) => (sig.result, Flags::NONE),
-            None => return (TypeId::NONE, Flags::NONE),
+        let Some(sig) = self.p.types.signature(self.decl_type(callee)) else {
+            return (TypeId::NONE, Flags::NONE);
         };
+        let returns = sig.returns;
         let receiver = receiver.map(|r| self.p.nodes.ty(r));
         let (from, to) = crate::analysis::bindings(&self.p, callee, receiver, type_args);
-        (self.p.types.substitute(result, &from, &to), flags)
+        let returns = self.p.types.substitute(returns, &from, &to);
+        let flags = match self.p.types.fail(returns) {
+            Some(_) => Flags::MAY_FAIL,
+            None => Flags::NONE,
+        };
+        (self.p.types.pass(returns), flags)
     }
 
-    /// Calls a function, marked if it may bubble.
+    /// Calls a function, marked if it may fail.
     pub fn call(&mut self, callee: DeclId, args: &[NodeId]) -> NodeId {
         self.call_generic(callee, &[], args)
     }
 
     /// Calls a generic function with its type arguments, marked if it may
-    /// bubble.
+    /// fail.
     pub fn call_generic(
         &mut self,
         callee: DeclId,
@@ -701,13 +715,13 @@ impl Builder {
         self.raw(Kind::CallFunction, result, (callee.0, ta.0), flags, args)
     }
 
-    /// Calls a method or getter on a receiver, marked if it may bubble.
+    /// Calls a method or getter on a receiver, marked if it may fail.
     pub fn call_method(&mut self, method: DeclId, receiver: NodeId, args: &[NodeId]) -> NodeId {
         self.call_method_generic(method, &[], receiver, args)
     }
 
     /// Calls a method on a receiver with the method's own type arguments,
-    /// marked if it may bubble.
+    /// marked if it may fail.
     pub fn call_method_generic(
         &mut self,
         method: DeclId,
@@ -741,13 +755,13 @@ impl Builder {
         self.expr(Kind::GetStatic, ty, (target.0, 0), &[])
     }
 
-    /// Calls a constructor, marked if it may bubble.
+    /// Calls a constructor, marked if it may fail.
     pub fn new_object(&mut self, ctor: DeclId, args: &[NodeId]) -> NodeId {
         self.new_generic(ctor, &[], args)
     }
 
     /// Calls a generic class's constructor with the class's type
-    /// arguments, marked if it may bubble.
+    /// arguments, marked if it may fail.
     pub fn new_generic(&mut self, ctor: DeclId, type_args: &[TypeId], args: &[NodeId]) -> NodeId {
         let (result, flags) = self.call_type(ctor, None, type_args);
         let ta = self.p.types.type_args(type_args);
@@ -802,13 +816,13 @@ impl Builder {
         self.expr(Kind::FunctionRef, ty, (target.0, 0), &[])
     }
 
-    /// Calls a function value, marked if its signature may bubble.
+    /// Calls a function value, marked if its signature may fail.
     pub fn call_value(&mut self, callee: NodeId, args: &[NodeId]) -> NodeId {
         let ty = self.p.nodes.ty(callee);
         let (result, flags) = match self.fun_signature(ty) {
             Some(sig) => match self.p.types.signature(sig) {
-                Some(s) if s.bubbles => (s.result, Flags::MAY_BUBBLE),
-                Some(s) => (s.result, Flags::NONE),
+                Some(s) if s.fails() => (s.pass, Flags::MAY_FAIL),
+                Some(s) => (s.pass, Flags::NONE),
                 None => (TypeId::NONE, Flags::NONE),
             },
             None => (TypeId::NONE, Flags::NONE),
@@ -840,9 +854,9 @@ impl Builder {
         self.expr(Kind::Downcast, ty, (0, 0), &[value])
     }
 
-    /// `value as ty`, checked, bubbling if it fails.
+    /// `value as ty`, checked, panicking if it fails.
     pub fn as_cast(&mut self, ty: TypeId, value: NodeId) -> NodeId {
-        self.raw(Kind::As, ty, (0, 0), Flags::MAY_BUBBLE, &[value])
+        self.raw(Kind::As, ty, (0, 0), Flags::NONE, &[value])
     }
 
     /// Whether `value` is of type `ty`, a class or interface.
@@ -860,14 +874,14 @@ impl Builder {
         self.expr(Kind::Omitted, ty, (0, 0), &[])
     }
 
-    /// Gives a node typed by its place (`Null`, `Bubble`, `Panic`,
+    /// Gives a node typed by its place (`Null`, `Throw`, `Panic`,
     /// `Error`, or a function literal or reference) its type, once the place is known; other nodes keep theirs.
     pub fn retype(&mut self, node: NodeId, ty: TypeId) {
         let kind = self.p.nodes.kind(node);
         if matches!(
             kind,
             Kind::Null
-                | Kind::Bubble
+                | Kind::Throw
                 | Kind::Panic
                 | Kind::Error
                 | Kind::FunctionLiteral
@@ -926,24 +940,30 @@ impl Builder {
         self.expr(Kind::OrElse, ty, (0, 0), &[body, fallback])
     }
 
-    /// `bubble()`, typed as its place wants.
-    pub fn bubble(&mut self, ty: TypeId) -> NodeId {
-        self.raw(Kind::Bubble, ty, (0, 0), Flags::MAY_BUBBLE, &[])
+    /// `throw value`, with the error being handled as its `cause` in a
+    /// handler's fallback; typed as its place wants.
+    pub fn throw(&mut self, ty: TypeId, value: NodeId, cause: Option<NodeId>) -> NodeId {
+        let kids: Vec<NodeId> = [value].into_iter().chain(cause).collect();
+        self.raw(Kind::Throw, ty, (0, 0), Flags::MAY_FAIL, &kids)
     }
 
-    /// `panic()`, typed as its place wants.
-    pub fn panic(&mut self, ty: TypeId) -> NodeId {
-        self.expr(Kind::Panic, ty, (0, 0), &[])
+    /// `catch (local)`: `body`'s value, or `fallback`'s with `local`
+    /// holding the error.
+    pub fn catch(&mut self, ty: TypeId, local: DeclId, body: NodeId, fallback: NodeId) -> NodeId {
+        self.expr(Kind::Catch, ty, (local.0, 0), &[body, fallback])
     }
 
-    /// Calls an operator, marked if it may bubble.
+    /// `panic()`, typed as its place wants, with the error being handled
+    /// as its `cause` where it's a handler's fallback.
+    pub fn panic(&mut self, ty: TypeId, cause: Option<NodeId>) -> NodeId {
+        let kids: Vec<NodeId> = cause.into_iter().collect();
+        self.expr(Kind::Panic, ty, (0, 0), &kids)
+    }
+
+    /// Calls an operator.
     pub fn op(&mut self, op: Op, args: &[NodeId]) -> NodeId {
-        let (result, flags) = match op.info() {
-            Some(info) if info.bubbles => (info.result, Flags::MAY_BUBBLE),
-            Some(info) => (info.result, Flags::NONE),
-            None => (TypeId::NONE, Flags::NONE),
-        };
-        self.raw(Kind::Op, result, (op.0, 0), flags, args)
+        let result = op.info().map_or(TypeId::NONE, |info| info.result);
+        self.raw(Kind::Op, result, (op.0, 0), Flags::NONE, args)
     }
 
     pub fn and(&mut self, left: NodeId, right: NodeId) -> NodeId {
@@ -963,10 +983,10 @@ impl Builder {
         self.expr(Kind::BlockValue, ty, (0, 0), &kids)
     }
 
-    /// Waits for `promise`, a `Promise<T>`, typed `ty`, its `T`; it may
-    /// bubble, if the promise is broken.
+    /// Waits for `promise`, a `Promise<T>`, typed `ty`, its `T`; it fails
+    /// with core's `BrokenPromise` if the promise is broken.
     pub fn await_promise(&mut self, ty: TypeId, promise: NodeId) -> NodeId {
-        self.raw(Kind::Await, ty, (0, 0), Flags::MAY_BUBBLE, &[promise])
+        self.raw(Kind::Await, ty, (0, 0), Flags::MAY_FAIL, &[promise])
     }
 
     /// Pauses a generator, with what it yields, if not `Empty`.

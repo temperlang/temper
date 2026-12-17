@@ -22,7 +22,7 @@ and Rust; C++ is built when asked for (`-b cpp`).
 | [C++](#c-cpp) | `cpp` | C++14 (C++20 for `co_await`) | a CMake project | its own test program |
 | [C#](#c-csharp) | `csharp` | .NET 6 (`net6.0`) | a `.csproj` | MSTest |
 | [Java](#java-java) | `java` | Java 17 | a Maven `pom.xml` | JUnit 5 |
-| [JavaScript](#javascript-js) | `js` | ES modules, with JSDoc types for TypeScript | a `package.json` | Mocha |
+| [JavaScript](#javascript-js) | `js` | ES modules, with JSDoc types for TypeScript | a `package.json` | Node's `node:test` |
 | [Lua](#lua-lua) | `lua` | Lua 5.1 and later, and LuaJIT | a rockspec | LuaUnit |
 | [Python](#python-py) | `py` | Python 3.11 and later | a `pyproject.toml` | `unittest` |
 | [Rust](#rust-rust) | `rust` | Rust 1.71.1 and later, edition 2021 | a crate | `cargo test` |
@@ -38,7 +38,7 @@ LuaRocks. `temper build` writes both beside the library, in
 [release](https://github.com/temperlang/temper/releases) carries
 them, packed as each registry takes them, for installing by hand.
 
-How each backend is built, and what it chooses for failure, null,
+How each backend is built, and what it chooses for error, null,
 naming, and order of evaluation, is in
 [how the compiler works: backends](../internals/06-backends.md) and its
 [per-backend table](../internals/detail/06-backends.md#per-backend-choices).
@@ -140,7 +140,42 @@ Generated code compiles without warnings under `-Wall -Wextra
 -Wpedantic -Werror`, and is tested under AddressSanitizer, UBSan, and
 TSan. C++ leaves the order of evaluation of arguments open, so the
 backend keeps Temper's left-to-right order wherever it would show.
-C++20 code can `co_await` a Temper promise.
+C++20 code can `co_await` a Temper promise. A function that may fail
+returns `temper::core::Expected<T, std::shared_ptr<F>>`
+(`std::expected` from C++23), its error a `temper::core::Failure`, a
+`std::exception`; errors are values, never thrown.
+
+When a program built by `temper run -b cpp` panics or lets an error
+reach its top level, it prints a stack trace of the generated
+functions, from where it happened out to the top level, and a test that
+panics under `temper test -b cpp` has one in its error:
+
+```
+panic
+  at b::f(int) (../../../b/b.temper:2)
+  at operator() (../../../b/b.temper:6)
+  at b::global_init_init() (/work/temper.out/cpp/b/init.cpp:20)
+```
+
+The frames name the Temper file and line because `temper run` and
+`temper test` give the generated `.cpp`s `#line` directives, with paths
+relative to the library's directory in `temper.out/cpp` (where the
+programs run; the CMake project maps debug info there too, for
+debuggers). Compiler errors point there as well. Generated support code
+gets the `.cpp`'s own lines back. `temper build` writes no `#line`s, so
+published output stays as it was.
+
+Its CMake project finds C++23's `std::stacktrace` where the compiler has
+it (GCC 13 and later; MSVC 2022's should work, but isn't tested yet),
+giving files and lines in debug builds. Elsewhere (GCC 12, Clang with
+libc++), `backtrace()` names the exported functions, and gives the
+others' offsets for `addr2line`; with neither (musl, MinGW), there's no
+trace. Only the programs Temper
+generates (`main.cpp` and `test.cpp`) install the handler, a
+process-wide `std::set_terminate`; a library never does. An application
+can opt in with `temper::core::install_stack_traces()` from
+`<temper-core/stack_trace.hpp>`, and CMake's `TEMPER_STACK_TRACES=OFF`
+skips the check.
 
 Generated headers and `.cpp` files include only the runtime and standard
 headers they use (`temper-core/str.hpp`, `<vector>`, …); include
@@ -222,6 +257,10 @@ subnamespace. Each type defined in Temper gets its own C# file, and a
 module's top level goes in a static `…Global` class. Parameter names
 are part of a C# API, so they're never renamed.
 
+A Temper error throws its own exception class, under its library's
+root, an `Exception`, and an `orelse` catches only what it handles, so
+other exceptions, and panics (`TemperLang.Core.Panic`), pass it.
+
 Temper's [logging `console`][CsConsole] translates to the
 [`Microsoft.Extensions.Logging` framework][CsMsLogging] on modern .NET.
 That framework usually [creates loggers by dependency
@@ -244,6 +283,13 @@ Microsoft has advice on [choosing a namespace][CsNamespaceSelection].
 Temper [`test` blocks][CsTestBlocks] translate to the
 [MSTest framework][CsMsTest]: a test class per module, and a test
 method per test. Temper provides soft assertions within tests.
+
+`temper run` and `temper test` give the generated code `#line`
+directives, with paths relative to each `.cs` file, so compiler errors,
+debuggers, and exceptions' stack traces (debug builds, with their pdb)
+name the Temper file and line:
+`at A.AGlobal.Boom(Int32 n) in /work/a.temper.md:line 4`. Generated
+support code gets `#line default`. `temper build` writes no `#line`s.
 
 [CsAction]: https://learn.microsoft.com/en-us/dotnet/api/system.action-1
 [CsAssembly]: https://learn.microsoft.com/en-us/dotnet/standard/assembly/
@@ -278,7 +324,9 @@ Translates Temper to Java 17 source, and a Maven project
 get a `Builder`, since Java has no named arguments. A class's public
 static properties are read through static getters
 (`Policy.getStandard()`, `isX()` for a `Boolean`), never fields, so host
-code can't reassign them.
+code can't reassign them. A Temper error throws its own exception
+class, under its library's root, an unchecked `RuntimeException`, and an
+`orelse` catches only what it handles; a panic is an `AssertionError`.
 
 [Temper function types][JavaFn], `@fun` interfaces, translate to
 `@FunctionalInterface` interfaces of their own names, whose one method,
@@ -334,6 +382,9 @@ that implement Temper interfaces.
 `temper.out/js` has a [source map] for each generated file, so a
 JavaScript debugger shows the Temper code it came from.
 
+A Temper error throws its own class, under its library's root, an
+`Error`, and an `orelse` catches only what it handles (by
+`instanceof`); a panic is a plain `Error`.
 A `@fun` interface is a JSDoc `@callback` with its parameters' names,
 which the module's public file declares again as a `@typedef`, so
 TypeScript users name it (`import("lib/mod").Tick` from another
@@ -341,18 +392,49 @@ library) and pass any function that fits. Core's role names are written as funct
 
 ### Tooling notes
 
-Tests translate to [Mocha] tests, and a [`package.json`][package.json]
-makes `npm test` run them.
+Tests translate to tests for Node's own test runner, [`node:test`][node-test],
+which needs no package and gives each test as long as it takes, as the
+other backends' runners do. Each module's tests are a file named for
+it, such as `test/hello_world.test.js`, and a
+[`package.json`][package.json] makes `npm test` run them
+(`node --enable-source-maps --test "test/**/*.test.js"`, which needs
+Node 21 or later to expand the glob). The tests import only `it` from
+`node:test`, with no `describe`, hooks, mocks, or timers, so Bun and
+Deno run them too, as they run the libraries themselves, and find them
+by their `.test.js` names. In the package's directory:
+
+| Runtime | Command |
+| --- | --- |
+| Node | `npm test` |
+| Bun | `bun test --timeout 0` (by default, Bun fails a test that runs over 5 seconds) |
+| Deno | `deno test -A --no-check` (Deno's type check wants `@types/node` installed) |
+
+Running tests needs Node 22 or later, the oldest Node line still
+supported; CI tests on Node 24. `temper test -b js` runs every tests
+file in one process, with `--test-isolation=none`, which Node 22 spells
+`--experimental-test-isolation=none` and has from 22.8, so on the 22
+line it needs 22.8 or later, and says so on older Nodes.
+
+Tests files have source maps too, and `temper test -b js`,
+`temper run -b js`, and `npm test` run Node with
+[`--enable-source-maps`][node-source-maps], so a failed test's stack
+trace (in `test-results.xml`) or an uncaught error's names Temper
+files and lines. Deno reads the maps by itself; Bun doesn't read them.
+The maps name the sources by relative paths from `temper.out`, without
+their text, so they resolve only where the sources are, not in a
+published package.
 
 > **Note:** Temper's older docs say the JavaScript backend targets
 > ES2018, and its getting started guide says Node 14 or later, while a
-> 0.x release note requires Node 18
+> 0.x release note requires Node 18. Which Node and JavaScript versions
+> the generated libraries themselves support is still open
 > ([inconsistencies](../inconsistencies.md#i5-node-and-javascript-versions)).
 
 [TS-compat]: https://www.typescriptlang.org/docs/handbook/jsdoc-supported-types.html#types-1
 [temperlang-core-code]: https://www.npmjs.com/package/@temperlang/core?activeTab=code
 [source map]: https://web.dev/source-maps/
-[Mocha]: https://mochajs.org/
+[node-test]: https://nodejs.org/api/test.html
+[node-source-maps]: https://nodejs.org/api/cli.html#--enable-source-maps
 [package.json]: https://docs.npmjs.com/cli/v9/configuring-npm/package-json
 
 ## Lua (`lua`)
@@ -361,6 +443,7 @@ Translates Temper to Lua: an `init.lua` per library, a rockspec, and
 LuaCATS type annotations, checked with LuaLS. Generated code runs on
 Lua 5.1 and later, and on LuaJIT; it's tested on Lua 5.1, 5.4, and
 LuaJIT 2.1.
+A Temper error is an `error`, which `pcall` catches.
 
 A `@fun` interface is a LuaCATS `@alias` of its function type, generic
 too (`---@alias lib.Mapping<A, B> fun(a: A): B`), which annotations in
@@ -398,6 +481,11 @@ alias's docstring lists them.
 Temper default expressions are evaluated as needed, so they don't
 suffer the [singly evaluated default expression pitfall][default-pitfall].
 
+A Temper error raises its own exception class, under its library's
+root, an `Exception`, and an `orelse` catches only what it handles, so
+other exceptions pass it. A panic raises
+a plain `BaseException`, which `except Exception` doesn't catch.
+
 Names translate to Python's conventions: `snake_case` for functions,
 methods, and properties, and a leading `_` for what isn't exported.
 A name that's a Python keyword gets a trailing `_` (`from_`). A
@@ -421,7 +509,7 @@ mode (`PYTHONUTF8=1`), which `temper run` and `temper test` set.
 
 Translates Temper to a Rust crate (edition 2021, `rust-version`
 1.71.1). Classes are reference-counted handles (`Arc`), strings are
-`Arc<String>`, failure is a `Result`, and module state is safe across
+`Arc<String>`, error is a `Result`, and module state is safe across
 threads. Generated code passes clippy.
 
 A `@fun` interface is a `type` alias of its function type, `pub type

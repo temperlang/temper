@@ -52,7 +52,7 @@ public static class BigListsGlobal
             int i2 = 0;
             while (i2 < n)
             {
-                codes.Add(97 + Core.ModSafe(i2, 3));
+                codes.Add(97 + Core.Mod(i2, 3));
                 i2 = i2 + 1;
             }
         }
@@ -61,7 +61,7 @@ public static class BigListsGlobal
         {
             text = Core.StringFromCodePoints(Listed.ToReadOnlyList(codes));
         }
-        catch
+        catch (InvalidCodePoint)
         {
             text = "";
         }

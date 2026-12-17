@@ -12,9 +12,9 @@ temper.listbuilder_add(built, "item 4 é✓𝄞")
 local mid = temper.listbuilder_length(built)
 ---@type string
 local missing
-if not temper.pcall(function()
+if not temper.catch(function()
   missing = temper.mapped_get(table_, "absent")
-end) then
+end, temper.MissingKey) then
   missing = "none"
 end
 temper.listbuilder_add(built, "item 5 é✓𝄞")
@@ -30,9 +30,9 @@ temper.log(temper.list_length(items) .. " " .. temper.list_get(items, 9))
 local string_ = temper.mapped_length(table_) .. " "
 ---@type string
 local t
-if not temper.pcall(function()
+if not temper.catch(function()
   t = temper.mapped_get(table_, "k5")
-end) then
+end, temper.MissingKey) then
   t = "none"
 end
 temper.log(string_ .. t)

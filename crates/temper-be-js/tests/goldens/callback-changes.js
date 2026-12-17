@@ -129,7 +129,7 @@ console.log(`self ${show(b)} ${show(c)} ${show(d)} ${show(removed)}`);
 /** @type {number[]} */
 const e = Object.freeze([1, 2]).slice();
 /** @type {readonly number[]} */
-const kept = listedFilter(e, (n) => n > 0);
+const kept = listedFilter(/** @type {number[]} */ (e), (n) => n > 0);
 e.push(3);
 console.log(`filter ${show(kept)} ${show(e)}`);
 /** @type {number[]} */
@@ -197,7 +197,7 @@ function fn5(acc, s) {
   return acc + s;
 }
 
-const all = listedReduce(v, fn5);
+const all = listedReduce(/** @type {string[]} */ (v), fn5);
 console.log(`reduce shrinking ${all}`);
 /** @type {number[]} */
 const h = Object.freeze([1, 2]).slice();
@@ -214,7 +214,7 @@ function fn6(n) {
 }
 
 /** @type {readonly number[]} */
-const filtered = listedFilter(h, fn6);
+const filtered = listedFilter(/** @type {number[]} */ (h), fn6);
 console.log(`filter growing ${show(filtered)}`);
 /** @type {number[]} */
 const j = Object.freeze([1, 2]).slice();
@@ -230,7 +230,7 @@ function fn7(n) {
   return n.toString();
 }
 
-const joined = listedJoin(j, ",", fn7);
+const joined = listedJoin(/** @type {number[]} */ (j), ",", fn7);
 console.log(`join growing ${joined}`);
 /** @type {number[]} */
 const k = Object.freeze([1, 2, 3]).slice();
@@ -311,7 +311,7 @@ function fn12(s) {
 }
 
 /** @type {readonly string[]} */
-const fewer = listedFilter(z, fn12);
+const fewer = listedFilter(/** @type {string[]} */ (z), fn12);
 console.log(`filter shrinking ${showWords(fewer)}`);
 /** @type {string[]} */
 const jw = words(2);
@@ -327,7 +327,7 @@ function fn13(s) {
   return s;
 }
 
-const joinedWords = listedJoin(jw, ",", fn13);
+const joinedWords = listedJoin(/** @type {string[]} */ (jw), ",", fn13);
 console.log(`join growing words ${joinedWords}`);
 /** @type {number[]} */
 const nest = Object.freeze([1, 2]).slice();
@@ -347,7 +347,7 @@ function fn14(n) {
     }
     return m.toString();
   }
-  return listedJoin(nest, "", fn15);
+  return listedJoin(/** @type {number[]} */ (nest), "", fn15);
 }
 
 /** @type {readonly string[]} */

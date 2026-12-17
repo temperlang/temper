@@ -42,13 +42,14 @@ local passed = turns.passing({ 1, 2, 3 }, function(i)
 end)
 print("passing " .. table.concat(passed, ","))
 
--- An `orelse` around a callback that may bubble also catches what the
--- host's function raises, as its own failure (RFC 667's F10
--- `host-function-types`).
+-- An `orelse` around a callback that may fail catches what the host's
+-- function raises where it's the error the callback's interface declares
+-- (`Odd`, from `halve`), as its own failure (RFC 667's F10
+-- `host-function-types`); a host's own error would pass it.
 print("guarded " .. turns.guarded(function(n)
   return n * 3
 end, 2) .. " " .. turns.guarded(function(n)
-  error("host")
+  return turns.halve(3)
 end, 2))
 
 -- A generator stepped again after a failed step is done.
@@ -76,3 +77,10 @@ for _, n in turns.collatz(7) do
   steps[#steps + 1] = n
 end
 print("collatz " .. table.concat(steps, ","))
+
+-- A declared error is an `error` of its own type, which `pcall`
+-- catches.
+local odd
+ok, odd = pcall(turns.halve, 3)
+local caught = not ok and temper.instance_of(odd, turns.Odd)
+print("halve " .. tostring(turns.halve(8)) .. (caught and " caught" or " returned"))

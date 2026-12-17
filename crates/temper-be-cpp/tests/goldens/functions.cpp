@@ -117,6 +117,7 @@ int32_t halfOf(int32_t x);
 #include <temper-core/mapped.hpp>
 #include <temper-core/map.hpp>
 #include <temper-core/generator.hpp>
+#include <temper-core/expected.hpp>
 #include <mutex>
 #include <string>
 #include <utility>
@@ -135,9 +136,9 @@ static core::GlobalSlot<core::Str> seen;
 static core::GlobalSlot<int32_t> consumed;
 static core::GlobalSlot<std::shared_ptr<Tally>> tallyNow;
 static core::GlobalSlot<int32_t> tallies;
-static core::GlobalSlot<std::function<bool(int32_t)>> selfCalled;
-static core::GlobalSlot<std::function<bool(int32_t)>> oddAtTop;
-static core::GlobalSlot<std::function<bool(int32_t)>> evenAtTop;
+static core::GlobalSlot<std::function<core::Expected<bool, core::Never>(int32_t)>> selfCalled;
+static core::GlobalSlot<std::function<core::Expected<bool, core::Never>(int32_t)>> oddAtTop;
+static core::GlobalSlot<std::function<core::Expected<bool, core::Never>(int32_t)>> evenAtTop;
 static core::GlobalSlot<int32_t> voided;
 
 }  // namespace temper_globals
@@ -207,8 +208,8 @@ Counter Button::get_onPress() const {
   return this->onPress;
 }
 
-static void drive(int32_t steps, std::function<std::shared_ptr<core::SafeGenerator<std::shared_ptr<core::Empty>>>()> const & body) {
-  std::shared_ptr<core::SafeGenerator<std::shared_ptr<core::Empty>>> g = body();
+static void drive(int32_t steps, std::function<core::Expected<std::shared_ptr<core::SafeGenerator<std::shared_ptr<core::Empty>>>, core::Never>()> const & body) {
+  std::shared_ptr<core::SafeGenerator<std::shared_ptr<core::Empty>>> g = *body();
   {
     int32_t s = 0;
     while (s < steps) {
@@ -376,28 +377,28 @@ static core::Str gatePassed(std::shared_ptr<Gate> const & g, core::Str const & s
 }
 
 template <class T, class O>
-static O listFirstThrough(std::shared_ptr<std::vector<T>> const & ls, std::function<O(T)> const & f) {
-  return f(core::List::get<T>(ls, 0));
+static O listFirstThrough(std::shared_ptr<std::vector<T>> const & ls, std::function<core::Expected<O, core::Never>(T)> const & f) {
+  return *f(core::List::get<T>(ls, 0));
 }
 
-static std::shared_ptr<std::vector<int32_t>> kept(std::shared_ptr<std::vector<int32_t>> const & xs, std::function<bool(int32_t)> const & keep) {
-  return core::List::filter(xs, keep);
+static std::shared_ptr<std::vector<int32_t>> kept(std::shared_ptr<std::vector<int32_t>> const & xs, std::function<core::Expected<bool, core::Never>(int32_t)> const & keep) {
+  return *core::List::tryFilter(xs, keep);
 }
 
-static std::shared_ptr<std::vector<int32_t>> ordered(std::shared_ptr<std::vector<int32_t>> const & xs, std::function<int32_t(int32_t, int32_t)> const & order) {
-  return core::List::sorted(xs, order);
+static std::shared_ptr<std::vector<int32_t>> ordered(std::shared_ptr<std::vector<int32_t>> const & xs, std::function<core::Expected<int32_t, core::Never>(int32_t, int32_t)> const & order) {
+  return *core::List::trySorted(xs, order);
 }
 
-static int32_t summed(std::shared_ptr<std::vector<int32_t>> const & xs, std::function<int32_t(int32_t, int32_t)> const & add) {
-  return core::List::reduceFrom(xs, 0, add);
+static int32_t summed(std::shared_ptr<std::vector<int32_t>> const & xs, std::function<core::Expected<int32_t, core::Never>(int32_t, int32_t)> const & add) {
+  return *core::List::tryReduceFrom(xs, 0, add);
 }
 
-static std::shared_ptr<std::vector<core::Str>> shown(std::shared_ptr<core::Mapped::Ordered<core::Str, int32_t>> const & m, std::function<core::Str(core::Str, int32_t)> const & show) {
-  return core::Mapped::toListWith(m, show);
+static std::shared_ptr<std::vector<core::Str>> shown(std::shared_ptr<core::Mapped::Ordered<core::Str, int32_t>> const & m, std::function<core::Expected<core::Str, core::Never>(core::Str, int32_t)> const & show) {
+  return *core::Mapped::tryToListWith(m, show);
 }
 
-static void visited(std::shared_ptr<core::Mapped::Ordered<core::Str, int32_t>> const & m, std::function<void(core::Str, int32_t)> const & see) {
-  core::Mapped::forEach(m, see);
+static void visited(std::shared_ptr<core::Mapped::Ordered<core::Str, int32_t>> const & m, std::function<core::Expected<void, core::Never>(core::Str, int32_t)> const & see) {
+  core::Mapped::tryForEach(m, see);
 }
 
 static int32_t backwards(int32_t a, int32_t b) {
@@ -425,44 +426,44 @@ static int32_t orLess(MaybeInt const & m, int32_t n) {
   }
 }
 
-static std::shared_ptr<std::vector<double>> scaleAll(std::shared_ptr<std::vector<double>> const & xs, std::function<double(double)> const & f) {
-  return core::List::map(xs, f);
+static std::shared_ptr<std::vector<double>> scaleAll(std::shared_ptr<std::vector<double>> const & xs, std::function<core::Expected<double, core::Never>(double)> const & f) {
+  return *core::List::tryMap(xs, f);
 }
 
-static std::shared_ptr<std::vector<int32_t>> sizeAll(std::shared_ptr<std::vector<core::Str>> const & xs, std::function<int32_t(core::Str)> const & f) {
-  return core::List::map(xs, f);
+static std::shared_ptr<std::vector<int32_t>> sizeAll(std::shared_ptr<std::vector<core::Str>> const & xs, std::function<core::Expected<int32_t, core::Never>(core::Str)> const & f) {
+  return *core::List::tryMap(xs, f);
 }
 
-static std::shared_ptr<std::vector<core::Str>> nameAll(std::shared_ptr<std::vector<int32_t>> const & xs, std::function<core::Str(int32_t)> const & f) {
-  return core::List::map(xs, f);
+static std::shared_ptr<std::vector<core::Str>> nameAll(std::shared_ptr<std::vector<int32_t>> const & xs, std::function<core::Expected<core::Str, core::Never>(int32_t)> const & f) {
+  return *core::List::tryMap(xs, f);
 }
 
-static std::shared_ptr<std::vector<double>> halveAll(std::shared_ptr<std::vector<int32_t>> const & xs, std::function<double(int32_t)> const & f) {
-  return core::List::map(xs, f);
+static std::shared_ptr<std::vector<double>> halveAll(std::shared_ptr<std::vector<int32_t>> const & xs, std::function<core::Expected<double, core::Never>(int32_t)> const & f) {
+  return *core::List::tryMap(xs, f);
 }
 
 template <class T>
-static T mapTwice(std::function<T(T)> const & f, T x) {
-  return f(f(x));
+static T mapTwice(std::function<core::Expected<T, core::Never>(T)> const & f, T x) {
+  return *f(*f(x));
 }
 
-static std::function<double(double)> scaler(double k) {
-  return [=](double x) -> double { return x * k; };
+static std::function<core::Expected<double, core::Never>(double)> scaler(double k) {
+  return [=](double x) -> core::Expected<double, core::Never> { return x * k; };
 }
 
-static int32_t bumpWith(int32_t n, core::NullableParam<std::function<int32_t(int32_t)>> f) {
-  std::function<int32_t(int32_t)> f2 = f == nullptr ? addOne : f.value;
-  return f2(n);
+static int32_t bumpWith(int32_t n, core::NullableParam<std::function<core::Expected<int32_t, core::Never>(int32_t)>> f) {
+  std::function<core::Expected<int32_t, core::Never>(int32_t)> f2 = f == nullptr ? addOne : f.value;
+  return *f2(n);
 }
 
 static int32_t bumpWith(int32_t n) {
   return bumpWith(n, nullptr);
 }
 
-static std::function<bool(double)> orNever(core::NullableParam<std::function<bool(double)>> maybe) {
+static std::function<core::Expected<bool, core::Never>(double)> orNever(core::NullableParam<std::function<core::Expected<bool, core::Never>(double)>> maybe) {
   {
     if (maybe == nullptr) {
-      return [](double) -> bool { return false; };
+      return [](double) -> core::Expected<bool, core::Never> { return false; };
     } else {
       return maybe.value;
     }
@@ -470,19 +471,27 @@ static std::function<bool(double)> orNever(core::NullableParam<std::function<boo
 }
 
 static void primitiveRoles() {
-  std::function<int32_t(int32_t)> incr = addOne;
-  std::function<double(double)> doubleIt = scaler(2.0);
-  std::function<int64_t(int64_t)> wide = [](int64_t n) -> int64_t { return core::Int64::mul(n, int64_t{3}); };
-  std::function<bool(double)> tiny = [](double x) -> bool { return core::Float64::lt(x, 1.0); };
-  std::function<int32_t()> three = []() -> int32_t { return 3; };
-  std::function<double()> half = []() -> double { return 0.5; };
-  std::function<bool()> yes = []() -> bool { return true; };
+  std::function<core::Expected<int32_t, core::Never>(int32_t)> incr = addOne;
+  std::function<core::Expected<double, core::Never>(double)> doubleIt = scaler(2.0);
+  std::function<core::Expected<int64_t, core::Never>(int64_t)> wide = [](int64_t n) -> core::Expected<int64_t, core::Never> { return core::Int64::mul(n, int64_t{3}); };
+  std::function<core::Expected<bool, core::Never>(double)> tiny = [](double x) -> core::Expected<bool, core::Never> { return core::Float64::lt(x, 1.0); };
+  std::function<core::Expected<int32_t, core::Never>()> three = []() -> core::Expected<int32_t, core::Never> { return 3; };
+  std::function<core::Expected<double, core::Never>()> half = []() -> core::Expected<double, core::Never> { return 0.5; };
+  std::function<core::Expected<bool, core::Never>()> yes = []() -> core::Expected<bool, core::Never> { return true; };
   std::shared_ptr<int32_t> tally = std::make_shared<int32_t>(0);
-  std::function<void(int32_t)> count = [=](int32_t n2) -> void { *tally = core::Int::add((*tally), n2); };
-  std::function<double(double, double)> times = [](double a, double x2) -> double { return a * x2; };
-  std::function<int32_t(core::Str, int32_t)> keyed = [](core::Str, int32_t v) -> int32_t { return core::Int::mul(v, 10); };
+  auto fn6 = [=](int32_t n2) -> core::Expected<void, core::Never> {
+    *tally = core::Int::add((*tally), n2);
+    return {};
+  };
+  std::function<core::Expected<void, core::Never>(int32_t)> count = fn6;
+  std::function<core::Expected<double, core::Never>(double, double)> times = [](double a, double x2) -> core::Expected<double, core::Never> { return a * x2; };
+  std::function<core::Expected<int32_t, core::Never>(core::Str, int32_t)> keyed = [](core::Str, int32_t v) -> core::Expected<int32_t, core::Never> { return core::Int::mul(v, 10); };
   std::shared_ptr<core::Str> notes = std::make_shared<core::Str>(core::Str());
-  std::function<void(core::Str, int32_t)> note = [=](core::Str k2, int32_t v2) -> void { *notes = (*notes) + k2 + std::to_string(v2); };
+  auto fn9 = [=](core::Str k2, int32_t v2) -> core::Expected<void, core::Never> {
+    *notes = (*notes) + k2 + std::to_string(v2);
+    return {};
+  };
+  std::function<core::Expected<void, core::Never>(core::Str, int32_t)> note = fn9;
   std::shared_ptr<std::vector<double>> floats = core::List::make<double>(0.5, 1.5, 2.0);
   {
     int32_t length = core::List::length<int32_t>(temper_globals::ns.value);
@@ -493,54 +502,54 @@ static void primitiveRoles() {
       count(item);
     }
   }
-  core::Mapped::forEach(temper_globals::named.value, note);
+  core::Mapped::tryForEach(temper_globals::named.value, note);
   std::shared_ptr<std::vector<double>> scaled = functions_program::scaleAll(floats, doubleIt);
-  std::shared_ptr<std::vector<int32_t>> sizes = functions_program::sizeAll(core::List::make<core::Str>(TEMPER_STR("ab"), TEMPER_STR("c")), [](core::Str s) -> int32_t { if (s == TEMPER_STR("c")) { return 1; } else { return 2; } });
-  std::shared_ptr<std::vector<core::Str>> names = functions_program::nameAll(core::List::make<int32_t>(1, 2), [](int32_t n3) -> core::Str { return "n" + std::to_string(n3); });
-  std::shared_ptr<std::vector<double>> halves = functions_program::halveAll(core::List::make<int32_t>(1, 3), [](int32_t n4) -> double { return core::Int::toFloat64(n4) * 0.5; });
+  std::shared_ptr<std::vector<int32_t>> sizes = functions_program::sizeAll(core::List::make<core::Str>(TEMPER_STR("ab"), TEMPER_STR("c")), [](core::Str s) -> core::Expected<int32_t, core::Never> { if (s == TEMPER_STR("c")) { return 1; } else { return 2; } });
+  std::shared_ptr<std::vector<core::Str>> names = functions_program::nameAll(core::List::make<int32_t>(1, 2), [](int32_t n3) -> core::Expected<core::Str, core::Never> { return "n" + std::to_string(n3); });
+  std::shared_ptr<std::vector<double>> halves = functions_program::halveAll(core::List::make<int32_t>(1, 3), [](int32_t n4) -> core::Expected<double, core::Never> { return core::Int::toFloat64(n4) * 0.5; });
   core::Str string = core::Float64::toString(core::List::get<double>(scaled, 2));
   int32_t int32 = core::List::get<int32_t>(sizes, 0);
   core::Str value = core::List::get<core::Str>(names, 1);
   core::Str value2 = core::Float64::toString(core::List::get<double>(halves, 1));
   int32_t value3 = functions_program::mapTwice<int32_t>(incr, 3);
   core::Str value4 = core::Float64::toString(functions_program::mapTwice<double>(doubleIt, 1.5));
-  int32_t value5 = functions_program::applyTo(incr, 1);
-  core::Console::log(temper_globals::console.value, "primitive " + string + " " + std::to_string(int32) + " " + value + " " + value2 + " " + std::to_string(value3) + " " + value4 + " " + std::to_string(value5) + " " + std::to_string(wide(int64_t{2})));
-  int32_t value6 = core::List::length<double>(core::List::filter(floats, tiny));
-  int32_t value7 = three();
-  core::Str value8 = core::Float64::toString(half());
-  bool boolean = yes();
+  int32_t value5 = functions_program::applyTo(std::function<int32_t(int32_t)>([f = incr](int32_t a0) -> int32_t { return *f(a0); }), 1);
+  core::Console::log(temper_globals::console.value, "primitive " + string + " " + std::to_string(int32) + " " + value + " " + value2 + " " + std::to_string(value3) + " " + value4 + " " + std::to_string(value5) + " " + std::to_string(*wide(int64_t{2})));
+  int32_t value6 = core::List::length<double>(*core::List::tryFilter(floats, tiny));
+  int32_t value7 = *three();
+  core::Str value8 = core::Float64::toString(*half());
+  bool boolean = *yes();
   int32_t value9 = (*tally);
-  core::Str value10 = core::Float64::toString(core::List::reduceFrom(floats, 1.0, times));
-  int32_t value11 = core::List::get<int32_t>(core::Mapped::toListWith(temper_globals::named.value, keyed), 1);
+  core::Str value10 = core::Float64::toString(*core::List::tryReduceFrom(floats, 1.0, times));
+  int32_t value11 = core::List::get<int32_t>(*core::Mapped::tryToListWith(temper_globals::named.value, keyed), 1);
   core::Console::log(temper_globals::console.value, "primitive " + std::to_string(value6) + " " + std::to_string(value7) + " " + value8 + " " + core::Boolean::toString(boolean) + " " + std::to_string(value9) + " " + value10 + " " + std::to_string(value11) + " " + (*notes));
-  std::shared_ptr<std::vector<std::function<double(double)>>> scalers = core::List::make<std::function<double(double)>>(doubleIt, scaler(3.0));
-  core::NullableParam<std::function<bool(double)>> maybeTiny = tiny;
-  std::function<bool(double)> tinyAgain = functions_program::orNever(maybeTiny);
-  std::shared_ptr<std::vector<double>> kept = core::List::filter(floats, maybeTiny == nullptr ? [](double) -> bool { return true; } : maybeTiny.value);
-  core::Str value12 = core::Float64::toString(core::List::get<std::function<double(double)>>(scalers, 1)(2.0));
-  core::Str value13 = core::Float64::toString(core::List::get<double>(functions_program::scaleAll(floats, core::List::get<std::function<double(double)>>(scalers, 0)), 1));
+  std::shared_ptr<std::vector<std::function<core::Expected<double, core::Never>(double)>>> scalers = core::List::make<std::function<core::Expected<double, core::Never>(double)>>(doubleIt, scaler(3.0));
+  core::NullableParam<std::function<core::Expected<bool, core::Never>(double)>> maybeTiny = tiny;
+  std::function<core::Expected<bool, core::Never>(double)> tinyAgain = functions_program::orNever(maybeTiny);
+  std::shared_ptr<std::vector<double>> kept = *core::List::tryFilter(floats, maybeTiny == nullptr ? [](double) -> core::Expected<bool, core::Never> { return true; } : maybeTiny.value);
+  core::Str value12 = core::Float64::toString(*core::List::get<std::function<core::Expected<double, core::Never>(double)>>(scalers, 1)(2.0));
+  core::Str value13 = core::Float64::toString(core::List::get<double>(functions_program::scaleAll(floats, core::List::get<std::function<core::Expected<double, core::Never>(double)>>(scalers, 0)), 1));
   int32_t value14 = functions_program::bumpWith(1);
   int32_t value15 = functions_program::bumpWith(2, incr);
-  bool value16 = tinyAgain(0.5);
-  int32_t value17 = core::List::length<double>(core::List::filter(floats, tinyAgain));
-  bool value18 = functions_program::orNever(nullptr)(0.5);
+  bool value16 = *tinyAgain(0.5);
+  int32_t value17 = core::List::length<double>(*core::List::tryFilter(floats, tinyAgain));
+  bool value18 = *functions_program::orNever(nullptr)(0.5);
   core::Console::log(temper_globals::console.value, "held " + value12 + " " + value13 + " " + std::to_string(value14) + " " + std::to_string(value15) + " " + core::Boolean::toString(value16) + " " + std::to_string(value17) + " " + core::Boolean::toString(value18) + " " + std::to_string(core::List::length<double>(kept)));
-  std::shared_ptr<std::vector<std::function<bool(double)>>> checks = core::List::make<std::function<bool(double)>>(maybeTiny == nullptr ? [](double) -> bool { return true; } : maybeTiny.value, tiny);
-  std::shared_ptr<std::vector<std::function<int32_t(int32_t)>>> bumps = core::List::make<std::function<int32_t(int32_t)>>([](int32_t x5) -> int32_t { return core::Int::add(x5, 1); });
-  bool value19 = core::List::get<std::function<bool(double)>>(checks, 0)(0.5);
-  int32_t value20 = core::List::length<double>(core::List::filter(floats, core::List::get<std::function<bool(double)>>(checks, 1)));
-  core::Console::log(temper_globals::console.value, "listed " + core::Boolean::toString(value19) + " " + std::to_string(value20) + " " + std::to_string(core::List::get<std::function<int32_t(int32_t)>>(bumps, 0)(2)));
+  std::shared_ptr<std::vector<std::function<core::Expected<bool, core::Never>(double)>>> checks = core::List::make<std::function<core::Expected<bool, core::Never>(double)>>(maybeTiny == nullptr ? [](double) -> core::Expected<bool, core::Never> { return true; } : maybeTiny.value, tiny);
+  std::shared_ptr<std::vector<std::function<core::Expected<int32_t, core::Never>(int32_t)>>> bumps = core::List::make<std::function<core::Expected<int32_t, core::Never>(int32_t)>>([](int32_t x5) -> core::Expected<int32_t, core::Never> { return core::Int::add(x5, 1); });
+  bool value19 = *core::List::get<std::function<core::Expected<bool, core::Never>(double)>>(checks, 0)(0.5);
+  int32_t value20 = core::List::length<double>(*core::List::tryFilter(floats, core::List::get<std::function<core::Expected<bool, core::Never>(double)>>(checks, 1)));
+  core::Console::log(temper_globals::console.value, "listed " + core::Boolean::toString(value19) + " " + std::to_string(value20) + " " + std::to_string(*core::List::get<std::function<core::Expected<int32_t, core::Never>(int32_t)>>(bumps, 0)(2)));
 }
 
 template <class T>
-static T applied(std::function<T(T)> const & f, T x) {
-  return f(x);
+static T applied(std::function<core::Expected<T, core::Never>(T)> const & f, T x) {
+  return *f(x);
 }
 
-static bool tinyOrNot(core::NullableParam<std::function<bool(double)>> p) {
+static bool tinyOrNot(core::NullableParam<std::function<core::Expected<bool, core::Never>(double)>> p) {
   if (p != nullptr) {
-    return p.value(0.5);
+    return *p.value(0.5);
   } else {
     return false;
   }
@@ -620,23 +629,23 @@ static core::Str selfReferring() {
   int32_t step = 2;
   struct EvenlyGroup {
     int32_t step;
-    bool evenly(int32_t n) const {
-      return n == 0 || (n > 0 && evenly(core::Int::sub(n, step)));
+    core::Expected<bool, core::Never> evenly(int32_t n) const {
+      return n == 0 || (n > 0 && *evenly(core::Int::sub(n, step)));
     }
   };
   EvenlyGroup const evenly_group = EvenlyGroup{step};
-  std::function<bool(int32_t)> evenly = [=](int32_t a0) -> bool { return evenly_group.evenly(a0); };
+  std::function<core::Expected<bool, core::Never>(int32_t)> evenly = [=](int32_t a0) -> core::Expected<bool, core::Never> { return evenly_group.evenly(a0); };
   struct SizesGroup {
-    core::Str sizes(int32_t n2) const {
+    core::Expected<core::Str, core::Never> sizes(int32_t n2) const {
       if (n2 <= 0) {
         return TEMPER_STR(".");
       } else {
-        return std::to_string(n2) + sizes(core::Int::sub(n2, 1));
+        return std::to_string(n2) + *sizes(core::Int::sub(n2, 1));
       }
     }
   };
   SizesGroup const sizes_group = SizesGroup{};
-  std::function<core::Str(int32_t)> sizes = [=](int32_t a0) -> core::Str { return sizes_group.sizes(a0); };
+  std::function<core::Expected<core::Str, core::Never>(int32_t)> sizes = [=](int32_t a0) -> core::Expected<core::Str, core::Never> { return sizes_group.sizes(a0); };
   struct PassedGroup {
     int32_t passed(int32_t x) const {
       if (x <= 1) {
@@ -648,14 +657,14 @@ static core::Str selfReferring() {
   };
   PassedGroup const passed_group = PassedGroup{};
   std::function<int32_t(int32_t)> passed = [=](int32_t a0) -> int32_t { return passed_group.passed(a0); };
-  bool boolean = evenly(6);
-  bool value = evenly(3);
-  core::Str string = sizes(3);
+  bool boolean = *evenly(6);
+  bool value = *evenly(3);
+  core::Str string = *sizes(3);
   return core::Boolean::toString(boolean) + " " + core::Boolean::toString(value) + " " + string + " " + std::to_string(passed(7));
 }
 
-static IntCheck checkOf(core::NullableParam<std::function<bool(int32_t)>> maybe) {
-  return maybe == nullptr ? [](int32_t n) -> bool { return n > 5; } : maybe.value;
+static IntCheck checkOf(core::NullableParam<std::function<core::Expected<bool, core::Never>(int32_t)>> maybe) {
+  return maybe == nullptr ? [](int32_t n) -> bool { return n > 5; } : std::function<bool(int32_t)>([f = maybe.value](int32_t a0) -> bool { return *f(a0); });
 }
 
 template <class T>
@@ -682,18 +691,18 @@ core::Str Climber::evens() const {
   std::shared_ptr<Climber const> self = shared_from_this();
   struct DescendGroup {
     std::shared_ptr<Climber const> self;
-    int32_t descend(int32_t n) const {
+    core::Expected<int32_t, core::Never> descend(int32_t n) const {
       if (n <= self->limit) {
         return 0;
       } else {
-        return core::Int::add(descend(core::Int::sub(n, 2)), 1);
+        return core::Int::add(*descend(core::Int::sub(n, 2)), 1);
       }
     }
   };
   DescendGroup const descend_group = DescendGroup{self};
-  std::function<int32_t(int32_t)> descend = [=](int32_t a0) -> int32_t { return descend_group.descend(a0); };
-  int32_t int32 = descend(10);
-  return std::to_string(int32) + " " + core::List::join(core::List::map(core::List::make<int32_t>(5, 7), descend), TEMPER_STR(","), [](int32_t n2) -> core::Str { return std::to_string(n2); });
+  std::function<core::Expected<int32_t, core::Never>(int32_t)> descend = [=](int32_t a0) -> core::Expected<int32_t, core::Never> { return descend_group.descend(a0); };
+  int32_t int32 = *descend(10);
+  return std::to_string(int32) + " " + core::List::join(*core::List::tryMap(core::List::make<int32_t>(5, 7), descend), TEMPER_STR(","), [](int32_t n2) -> core::Str { return std::to_string(n2); });
 }
 
 int32_t Climber::odds(int32_t from) const {
@@ -785,25 +794,49 @@ static void specialized() {
   std::shared_ptr<core::Mapped::Ordered<core::Str, double>> byFloat = core::Map::make<core::Str, double>(core::List::make<std::shared_ptr<core::Pair<core::Str, double>>>(core::PairFactory::make<core::Str, double>(TEMPER_STR("a"), 1.5), core::PairFactory::make<core::Str, double>(TEMPER_STR("b"), 2.5)));
   std::shared_ptr<core::Mapped::Ordered<core::Str, int64_t>> byLong = core::Map::make<core::Str, int64_t>(core::List::make<std::shared_ptr<core::Pair<core::Str, int64_t>>>(core::PairFactory::make<core::Str, int64_t>(TEMPER_STR("a"), int64_t{1})));
   std::shared_ptr<core::Mapped::Ordered<int32_t, int32_t>> byInt = core::Map::make<int32_t, int32_t>(core::List::make<std::shared_ptr<core::Pair<int32_t, int32_t>>>(core::PairFactory::make<int32_t, int32_t>(1, 2)));
-  std::function<double(double, double)> addD = [](double a, double x) -> double { return a + x; };
-  std::function<int32_t(int32_t, int32_t)> addI = [](int32_t a2, int32_t x2) -> int32_t { return core::Int::add(a2, x2); };
-  std::function<int64_t(int64_t, int64_t)> addL = [](int64_t a3, int64_t x3) -> int64_t { return core::Int64::add(a3, x3); };
-  std::function<int32_t(int64_t, int64_t)> downL = [](int64_t a4, int64_t b) -> int32_t { if (a4 < b) { return 1; } else if (a4 > b) { return -1; } else { return 0; } };
-  core::Str string = core::Float64::toString(core::List::reduceFrom(halves, 1.0, addD));
-  int32_t listedReduceFrom = core::List::reduceFrom(counts, 0, addI);
-  int64_t reduce = core::List::reduce(longs, addL);
-  core::Str value = core::Float64::toString(addD(1.0, 2.0));
-  int32_t int32 = addI(1, 2);
-  int64_t int64 = addL(int64_t{1}, int64_t{2});
-  int64_t value2 = core::List::get<int64_t>(core::List::sorted(longs, downL), 0);
-  core::Console::log(temper_globals::console.value, "accumulated " + string + " " + std::to_string(listedReduceFrom) + " " + std::to_string(reduce) + " " + value + " " + std::to_string(int32) + " " + std::to_string(int64) + " " + std::to_string(value2) + " " + std::to_string(downL(int64_t{1}, int64_t{2})));
+  std::function<core::Expected<double, core::Never>(double, double)> addD = [](double a, double x) -> core::Expected<double, core::Never> { return a + x; };
+  std::function<core::Expected<int32_t, core::Never>(int32_t, int32_t)> addI = [](int32_t a2, int32_t x2) -> core::Expected<int32_t, core::Never> { return core::Int::add(a2, x2); };
+  std::function<core::Expected<int64_t, core::Never>(int64_t, int64_t)> addL = [](int64_t a3, int64_t x3) -> core::Expected<int64_t, core::Never> { return core::Int64::add(a3, x3); };
+  std::function<core::Expected<int32_t, core::Never>(int64_t, int64_t)> downL = [](int64_t a4, int64_t b) -> core::Expected<int32_t, core::Never> { if (a4 < b) { return 1; } else if (a4 > b) { return -1; } else { return 0; } };
+  core::Str string = core::Float64::toString(*core::List::tryReduceFrom(halves, 1.0, addD));
+  int32_t listedReduceFrom = *core::List::tryReduceFrom(counts, 0, addI);
+  int64_t listedReduce = *core::List::tryReduce(longs, addL);
+  core::Str value = core::Float64::toString(*addD(1.0, 2.0));
+  int32_t int32 = *addI(1, 2);
+  int64_t int64 = *addL(int64_t{1}, int64_t{2});
+  int64_t value2 = core::List::get<int64_t>(*core::List::trySorted(longs, downL), 0);
+  core::Console::log(temper_globals::console.value, "accumulated " + string + " " + std::to_string(listedReduceFrom) + " " + std::to_string(listedReduce) + " " + value + " " + std::to_string(int32) + " " + std::to_string(int64) + " " + std::to_string(value2) + " " + std::to_string(*downL(int64_t{1}, int64_t{2})));
   std::shared_ptr<core::Str> sunk = std::make_shared<core::Str>(core::Str());
-  std::function<void(double)> sinkD = [=](double x4) -> void { *sunk = (*sunk) + " d" + core::Float64::toString(x4); };
-  std::function<void(int32_t)> sinkI = [=](int32_t x5) -> void { *sunk = (*sunk) + " i" + std::to_string(x5); };
-  std::function<void(int64_t)> sinkL = [=](int64_t x6) -> void { *sunk = (*sunk) + " l" + std::to_string(x6); };
-  std::function<void(core::Str, double)> seeD = [=](core::Str k, double v) -> void { *sunk = (*sunk) + " " + k + core::Float64::toString(v); };
-  std::function<void(int32_t, int32_t)> seeI = [=](int32_t k2, int32_t v2) -> void { *sunk = (*sunk) + " " + std::to_string(k2) + ":" + std::to_string(v2); };
-  std::function<void(core::Str, int64_t)> seeL = [=](core::Str k3, int64_t v3) -> void { *sunk = (*sunk) + " " + k3 + std::to_string(v3); };
+  auto fn5 = [=](double x4) -> core::Expected<void, core::Never> {
+    *sunk = (*sunk) + " d" + core::Float64::toString(x4);
+    return {};
+  };
+  std::function<core::Expected<void, core::Never>(double)> sinkD = fn5;
+  auto fn6 = [=](int32_t x5) -> core::Expected<void, core::Never> {
+    *sunk = (*sunk) + " i" + std::to_string(x5);
+    return {};
+  };
+  std::function<core::Expected<void, core::Never>(int32_t)> sinkI = fn6;
+  auto fn7 = [=](int64_t x6) -> core::Expected<void, core::Never> {
+    *sunk = (*sunk) + " l" + std::to_string(x6);
+    return {};
+  };
+  std::function<core::Expected<void, core::Never>(int64_t)> sinkL = fn7;
+  auto fn8 = [=](core::Str k, double v) -> core::Expected<void, core::Never> {
+    *sunk = (*sunk) + " " + k + core::Float64::toString(v);
+    return {};
+  };
+  std::function<core::Expected<void, core::Never>(core::Str, double)> seeD = fn8;
+  auto fn9 = [=](int32_t k2, int32_t v2) -> core::Expected<void, core::Never> {
+    *sunk = (*sunk) + " " + std::to_string(k2) + ":" + std::to_string(v2);
+    return {};
+  };
+  std::function<core::Expected<void, core::Never>(int32_t, int32_t)> seeI = fn9;
+  auto fn10 = [=](core::Str k3, int64_t v3) -> core::Expected<void, core::Never> {
+    *sunk = (*sunk) + " " + k3 + std::to_string(v3);
+    return {};
+  };
+  std::function<core::Expected<void, core::Never>(core::Str, int64_t)> seeL = fn10;
   {
     int32_t length = core::List::length<double>(halves);
     int32_t i = 0;
@@ -831,9 +864,9 @@ static void specialized() {
       sinkL(item);
     }
   }
-  core::Mapped::forEach(byFloat, seeD);
-  core::Mapped::forEach(byInt, seeI);
-  core::Mapped::forEach(byLong, seeL);
+  core::Mapped::tryForEach(byFloat, seeD);
+  core::Mapped::tryForEach(byInt, seeI);
+  core::Mapped::tryForEach(byLong, seeL);
   sinkD(9.5);
   sinkI(9);
   sinkL(int64_t{9});
@@ -841,88 +874,88 @@ static void specialized() {
   seeI(7, 8);
   seeL(TEMPER_STR("y"), int64_t{4});
   core::Console::log(temper_globals::console.value, "consumed" + (*sunk));
-  std::function<double(double, double)> mixD = [](double k4, double v4) -> double { return k4 * v4; };
-  std::function<int32_t(int32_t, int32_t)> mixI = [](int32_t k5, int32_t v5) -> int32_t { return core::Int::add(k5, v5); };
-  std::function<int64_t(int64_t, int64_t)> mixL = [](int64_t k6, int64_t v6) -> int64_t { return core::Int64::sub(k6, v6); };
-  std::function<double(core::Str, double)> toD = [](core::Str, double v7) -> double { return v7 * 2.0; };
-  std::function<int32_t(core::Str, int64_t)> toI = [](core::Str, int64_t) -> int32_t { return 7; };
-  std::function<int64_t(core::Str, int64_t)> toL = [](core::Str, int64_t v9) -> int64_t { return core::Int64::add(v9, int64_t{1}); };
-  core::Str value3 = core::Float64::toString(mixD(2.0, 1.5));
-  int32_t value4 = mixI(1, 2);
-  int64_t value5 = mixL(int64_t{5}, int64_t{2});
-  int32_t value6 = core::List::get<int32_t>(core::Mapped::toListWith(byInt, mixI), 0);
-  core::Str value7 = core::Float64::toString(core::List::get<double>(core::Mapped::toListWith(byFloat, toD), 1));
-  int32_t value8 = core::List::get<int32_t>(core::Mapped::toListWith(byLong, toI), 0);
-  int64_t value9 = core::List::get<int64_t>(core::Mapped::toListWith(byLong, toL), 0);
-  core::Str value10 = core::Float64::toString(toD(TEMPER_STR("k"), 1.0));
-  int32_t value11 = toI(TEMPER_STR("k"), int64_t{1});
-  core::Console::log(temper_globals::console.value, "entries " + value3 + " " + std::to_string(value4) + " " + std::to_string(value5) + " " + std::to_string(value6) + " " + value7 + " " + std::to_string(value8) + " " + std::to_string(value9) + " " + value10 + " " + std::to_string(value11) + " " + std::to_string(toL(TEMPER_STR("k"), int64_t{1})));
-  std::function<double(double)> mDD = [](double x7) -> double { return x7 * 2.0; };
-  std::function<int32_t(double)> mDI = [](double x8) -> int32_t { if (core::Float64::gt(x8, 1.0)) { return 1; } else { return 0; } };
-  std::function<int64_t(double)> mDL = [](double) -> int64_t { return int64_t{2}; };
-  std::function<double(int32_t)> mID = [](int32_t x10) -> double { return core::Int::toFloat64(x10) * 0.25; };
-  std::function<int32_t(int32_t)> mII = [](int32_t x11) -> int32_t { return core::Int::mul(x11, 10); };
-  std::function<int64_t(int32_t)> mIL = [](int32_t x12) -> int64_t { return core::Int::toInt64(x12); };
-  std::function<double(int64_t)> mLD = [](int64_t) -> double { return 0.25; };
-  std::function<int32_t(int64_t)> mLI = [](int64_t) -> int32_t { return 4; };
-  std::function<int64_t(int64_t)> mLL = [](int64_t x15) -> int64_t { return core::Int64::mul(x15, int64_t{3}); };
-  std::function<core::Str(double)> mDO = [](double x16) -> core::Str { return "d" + core::Float64::toString(x16); };
-  std::function<core::Str(int32_t)> mIO = [](int32_t x17) -> core::Str { return "i" + std::to_string(x17); };
-  std::function<core::Str(int64_t)> mLO = [](int64_t x18) -> core::Str { return "l" + std::to_string(x18); };
-  std::function<double(core::Str)> mOD = [](core::Str) -> double { return 1.0; };
-  std::function<int32_t(core::Str)> mOI = [](core::Str) -> int32_t { return 5; };
-  std::function<int64_t(core::Str)> mOL = [](core::Str) -> int64_t { return int64_t{9}; };
-  core::Str value12 = core::Float64::toString(core::List::get<double>(core::List::map(halves, mDD), 1));
-  int32_t value13 = core::List::get<int32_t>(core::List::map(halves, mDI), 1);
-  int64_t value14 = core::List::get<int64_t>(core::List::map(halves, mDL), 0);
-  core::Str value15 = core::Float64::toString(core::List::get<double>(core::List::map(counts, mID), 0));
-  int32_t value16 = core::List::get<int32_t>(core::List::map(counts, mII), 1);
-  int64_t value17 = core::List::get<int64_t>(core::List::map(counts, mIL), 2);
-  core::Str value18 = core::Float64::toString(core::List::get<double>(core::List::map(longs, mLD), 0));
-  int32_t value19 = core::List::get<int32_t>(core::List::map(longs, mLI), 0);
-  core::Console::log(temper_globals::console.value, "mapped " + value12 + " " + std::to_string(value13) + " " + std::to_string(value14) + " " + value15 + " " + std::to_string(value16) + " " + std::to_string(value17) + " " + value18 + " " + std::to_string(value19) + " " + std::to_string(core::List::get<int64_t>(core::List::map(longs, mLL), 2)));
-  core::Str value20 = core::List::get<core::Str>(core::List::map(halves, mDO), 0);
-  core::Str value21 = core::List::get<core::Str>(core::List::map(counts, mIO), 0);
-  core::Str value22 = core::List::get<core::Str>(core::List::map(longs, mLO), 0);
-  core::Str value23 = core::Float64::toString(core::List::get<double>(core::List::map(core::List::make<core::Str>(TEMPER_STR("s")), mOD), 0));
-  int32_t value24 = core::List::get<int32_t>(core::List::map(core::List::make<core::Str>(TEMPER_STR("s")), mOI), 0);
-  core::Console::log(temper_globals::console.value, "mapped " + value20 + " " + value21 + " " + value22 + " " + value23 + " " + std::to_string(value24) + " " + std::to_string(core::List::get<int64_t>(core::List::map(core::List::make<core::Str>(TEMPER_STR("s")), mOL), 0)));
-  core::Str value25 = core::Float64::toString(mDD(1.0));
-  int32_t value26 = mDI(0.5);
-  int64_t value27 = mDL(0.5);
-  core::Str value28 = core::Float64::toString(mID(2));
-  int32_t value29 = mII(2);
-  int64_t value30 = mIL(2);
-  core::Str value31 = core::Float64::toString(mLD(int64_t{1}));
-  int32_t value32 = mLI(int64_t{1});
-  int64_t value33 = mLL(int64_t{2});
-  core::Str value34 = mDO(1.5);
-  core::Str value35 = mIO(2);
-  core::Str value36 = mLO(int64_t{3});
-  core::Str value37 = core::Float64::toString(mOD(TEMPER_STR("s")));
-  int32_t value38 = mOI(TEMPER_STR("s"));
-  core::Console::log(temper_globals::console.value, "mapped " + value25 + " " + std::to_string(value26) + " " + std::to_string(value27) + " " + value28 + " " + std::to_string(value29) + " " + std::to_string(value30) + " " + value31 + " " + std::to_string(value32) + " " + std::to_string(value33) + " " + value34 + " " + value35 + " " + value36 + " " + value37 + " " + std::to_string(value38) + " " + std::to_string(mOL(TEMPER_STR("s"))));
-  std::function<bool(double)> pD = [](double x19) -> bool { return core::Float64::lt(x19, 1.0); };
-  std::function<bool(int32_t)> pI = [](int32_t x20) -> bool { return x20 > 1; };
-  std::function<bool(int64_t)> pL = [](int64_t n) -> bool { return n > int64_t{1}; };
-  std::function<bool()> sB = []() -> bool { return true; };
-  std::function<double()> sD = []() -> double { return 0.5; };
-  std::function<int32_t()> sI = []() -> int32_t { return 3; };
-  std::function<int64_t()> sL = []() -> int64_t { return int64_t{7}; };
-  core::NullableParam<std::function<bool(int64_t)>> maybeL = pL;
-  core::NullableParam<std::function<bool(int64_t)>> noL = nullptr;
-  int32_t value39 = core::List::length<double>(core::List::filter(halves, pD));
-  int32_t value40 = core::List::length<int32_t>(core::List::filter(counts, pI));
-  int32_t value41 = core::List::length<int64_t>(core::List::filter(longs, pL));
-  bool boolean = pD(0.5);
-  bool value42 = pI(1);
-  bool value43 = pL(int64_t{2});
-  bool value44 = sB();
-  core::Str value45 = core::Float64::toString(sD());
-  int32_t value46 = sI();
-  int64_t value47 = sL();
-  int32_t value48 = core::List::length<int64_t>(core::List::filter(longs, maybeL == nullptr ? [](int64_t) -> bool { return true; } : maybeL.value));
-  core::Console::log(temper_globals::console.value, "tested " + std::to_string(value39) + " " + std::to_string(value40) + " " + std::to_string(value41) + " " + core::Boolean::toString(boolean) + " " + core::Boolean::toString(value42) + " " + core::Boolean::toString(value43) + " " + core::Boolean::toString(value44) + " " + value45 + " " + std::to_string(value46) + " " + std::to_string(value47) + " " + std::to_string(value48) + " " + std::to_string(core::List::length<int64_t>(core::List::filter(longs, noL == nullptr ? [](int64_t) -> bool { return true; } : noL.value))));
+  std::function<core::Expected<double, core::Never>(double, double)> mixD = [](double k4, double v4) -> core::Expected<double, core::Never> { return k4 * v4; };
+  std::function<core::Expected<int32_t, core::Never>(int32_t, int32_t)> mixI = [](int32_t k5, int32_t v5) -> core::Expected<int32_t, core::Never> { return core::Int::add(k5, v5); };
+  std::function<core::Expected<int64_t, core::Never>(int64_t, int64_t)> mixL = [](int64_t k6, int64_t v6) -> core::Expected<int64_t, core::Never> { return core::Int64::sub(k6, v6); };
+  std::function<core::Expected<double, core::Never>(core::Str, double)> toD = [](core::Str, double v7) -> core::Expected<double, core::Never> { return v7 * 2.0; };
+  std::function<core::Expected<int32_t, core::Never>(core::Str, int64_t)> toI = [](core::Str, int64_t) -> core::Expected<int32_t, core::Never> { return 7; };
+  std::function<core::Expected<int64_t, core::Never>(core::Str, int64_t)> toL = [](core::Str, int64_t v9) -> core::Expected<int64_t, core::Never> { return core::Int64::add(v9, int64_t{1}); };
+  core::Str value3 = core::Float64::toString(*mixD(2.0, 1.5));
+  int32_t value4 = *mixI(1, 2);
+  int64_t value5 = *mixL(int64_t{5}, int64_t{2});
+  int32_t value6 = core::List::get<int32_t>(*core::Mapped::tryToListWith(byInt, mixI), 0);
+  core::Str value7 = core::Float64::toString(core::List::get<double>(*core::Mapped::tryToListWith(byFloat, toD), 1));
+  int32_t value8 = core::List::get<int32_t>(*core::Mapped::tryToListWith(byLong, toI), 0);
+  int64_t value9 = core::List::get<int64_t>(*core::Mapped::tryToListWith(byLong, toL), 0);
+  core::Str value10 = core::Float64::toString(*toD(TEMPER_STR("k"), 1.0));
+  int32_t value11 = *toI(TEMPER_STR("k"), int64_t{1});
+  core::Console::log(temper_globals::console.value, "entries " + value3 + " " + std::to_string(value4) + " " + std::to_string(value5) + " " + std::to_string(value6) + " " + value7 + " " + std::to_string(value8) + " " + std::to_string(value9) + " " + value10 + " " + std::to_string(value11) + " " + std::to_string(*toL(TEMPER_STR("k"), int64_t{1})));
+  std::function<core::Expected<double, core::Never>(double)> mDD = [](double x7) -> core::Expected<double, core::Never> { return x7 * 2.0; };
+  std::function<core::Expected<int32_t, core::Never>(double)> mDI = [](double x8) -> core::Expected<int32_t, core::Never> { if (core::Float64::gt(x8, 1.0)) { return 1; } else { return 0; } };
+  std::function<core::Expected<int64_t, core::Never>(double)> mDL = [](double) -> core::Expected<int64_t, core::Never> { return int64_t{2}; };
+  std::function<core::Expected<double, core::Never>(int32_t)> mID = [](int32_t x10) -> core::Expected<double, core::Never> { return core::Int::toFloat64(x10) * 0.25; };
+  std::function<core::Expected<int32_t, core::Never>(int32_t)> mII = [](int32_t x11) -> core::Expected<int32_t, core::Never> { return core::Int::mul(x11, 10); };
+  std::function<core::Expected<int64_t, core::Never>(int32_t)> mIL = [](int32_t x12) -> core::Expected<int64_t, core::Never> { return core::Int::toInt64(x12); };
+  std::function<core::Expected<double, core::Never>(int64_t)> mLD = [](int64_t) -> core::Expected<double, core::Never> { return 0.25; };
+  std::function<core::Expected<int32_t, core::Never>(int64_t)> mLI = [](int64_t) -> core::Expected<int32_t, core::Never> { return 4; };
+  std::function<core::Expected<int64_t, core::Never>(int64_t)> mLL = [](int64_t x15) -> core::Expected<int64_t, core::Never> { return core::Int64::mul(x15, int64_t{3}); };
+  std::function<core::Expected<core::Str, core::Never>(double)> mDO = [](double x16) -> core::Expected<core::Str, core::Never> { return "d" + core::Float64::toString(x16); };
+  std::function<core::Expected<core::Str, core::Never>(int32_t)> mIO = [](int32_t x17) -> core::Expected<core::Str, core::Never> { return "i" + std::to_string(x17); };
+  std::function<core::Expected<core::Str, core::Never>(int64_t)> mLO = [](int64_t x18) -> core::Expected<core::Str, core::Never> { return "l" + std::to_string(x18); };
+  std::function<core::Expected<double, core::Never>(core::Str)> mOD = [](core::Str) -> core::Expected<double, core::Never> { return 1.0; };
+  std::function<core::Expected<int32_t, core::Never>(core::Str)> mOI = [](core::Str) -> core::Expected<int32_t, core::Never> { return 5; };
+  std::function<core::Expected<int64_t, core::Never>(core::Str)> mOL = [](core::Str) -> core::Expected<int64_t, core::Never> { return int64_t{9}; };
+  core::Str value12 = core::Float64::toString(core::List::get<double>(*core::List::tryMap(halves, mDD), 1));
+  int32_t value13 = core::List::get<int32_t>(*core::List::tryMap(halves, mDI), 1);
+  int64_t value14 = core::List::get<int64_t>(*core::List::tryMap(halves, mDL), 0);
+  core::Str value15 = core::Float64::toString(core::List::get<double>(*core::List::tryMap(counts, mID), 0));
+  int32_t value16 = core::List::get<int32_t>(*core::List::tryMap(counts, mII), 1);
+  int64_t value17 = core::List::get<int64_t>(*core::List::tryMap(counts, mIL), 2);
+  core::Str value18 = core::Float64::toString(core::List::get<double>(*core::List::tryMap(longs, mLD), 0));
+  int32_t value19 = core::List::get<int32_t>(*core::List::tryMap(longs, mLI), 0);
+  core::Console::log(temper_globals::console.value, "mapped " + value12 + " " + std::to_string(value13) + " " + std::to_string(value14) + " " + value15 + " " + std::to_string(value16) + " " + std::to_string(value17) + " " + value18 + " " + std::to_string(value19) + " " + std::to_string(core::List::get<int64_t>(*core::List::tryMap(longs, mLL), 2)));
+  core::Str value20 = core::List::get<core::Str>(*core::List::tryMap(halves, mDO), 0);
+  core::Str value21 = core::List::get<core::Str>(*core::List::tryMap(counts, mIO), 0);
+  core::Str value22 = core::List::get<core::Str>(*core::List::tryMap(longs, mLO), 0);
+  core::Str value23 = core::Float64::toString(core::List::get<double>(*core::List::tryMap(core::List::make<core::Str>(TEMPER_STR("s")), mOD), 0));
+  int32_t value24 = core::List::get<int32_t>(*core::List::tryMap(core::List::make<core::Str>(TEMPER_STR("s")), mOI), 0);
+  core::Console::log(temper_globals::console.value, "mapped " + value20 + " " + value21 + " " + value22 + " " + value23 + " " + std::to_string(value24) + " " + std::to_string(core::List::get<int64_t>(*core::List::tryMap(core::List::make<core::Str>(TEMPER_STR("s")), mOL), 0)));
+  core::Str value25 = core::Float64::toString(*mDD(1.0));
+  int32_t value26 = *mDI(0.5);
+  int64_t value27 = *mDL(0.5);
+  core::Str value28 = core::Float64::toString(*mID(2));
+  int32_t value29 = *mII(2);
+  int64_t value30 = *mIL(2);
+  core::Str value31 = core::Float64::toString(*mLD(int64_t{1}));
+  int32_t value32 = *mLI(int64_t{1});
+  int64_t value33 = *mLL(int64_t{2});
+  core::Str value34 = *mDO(1.5);
+  core::Str value35 = *mIO(2);
+  core::Str value36 = *mLO(int64_t{3});
+  core::Str value37 = core::Float64::toString(*mOD(TEMPER_STR("s")));
+  int32_t value38 = *mOI(TEMPER_STR("s"));
+  core::Console::log(temper_globals::console.value, "mapped " + value25 + " " + std::to_string(value26) + " " + std::to_string(value27) + " " + value28 + " " + std::to_string(value29) + " " + std::to_string(value30) + " " + value31 + " " + std::to_string(value32) + " " + std::to_string(value33) + " " + value34 + " " + value35 + " " + value36 + " " + value37 + " " + std::to_string(value38) + " " + std::to_string(*mOL(TEMPER_STR("s"))));
+  std::function<core::Expected<bool, core::Never>(double)> pD = [](double x19) -> core::Expected<bool, core::Never> { return core::Float64::lt(x19, 1.0); };
+  std::function<core::Expected<bool, core::Never>(int32_t)> pI = [](int32_t x20) -> core::Expected<bool, core::Never> { return x20 > 1; };
+  std::function<core::Expected<bool, core::Never>(int64_t)> pL = [](int64_t n) -> core::Expected<bool, core::Never> { return n > int64_t{1}; };
+  std::function<core::Expected<bool, core::Never>()> sB = []() -> core::Expected<bool, core::Never> { return true; };
+  std::function<core::Expected<double, core::Never>()> sD = []() -> core::Expected<double, core::Never> { return 0.5; };
+  std::function<core::Expected<int32_t, core::Never>()> sI = []() -> core::Expected<int32_t, core::Never> { return 3; };
+  std::function<core::Expected<int64_t, core::Never>()> sL = []() -> core::Expected<int64_t, core::Never> { return int64_t{7}; };
+  core::NullableParam<std::function<core::Expected<bool, core::Never>(int64_t)>> maybeL = pL;
+  core::NullableParam<std::function<core::Expected<bool, core::Never>(int64_t)>> noL = nullptr;
+  int32_t value39 = core::List::length<double>(*core::List::tryFilter(halves, pD));
+  int32_t value40 = core::List::length<int32_t>(*core::List::tryFilter(counts, pI));
+  int32_t value41 = core::List::length<int64_t>(*core::List::tryFilter(longs, pL));
+  bool boolean = *pD(0.5);
+  bool value42 = *pI(1);
+  bool value43 = *pL(int64_t{2});
+  bool value44 = *sB();
+  core::Str value45 = core::Float64::toString(*sD());
+  int32_t value46 = *sI();
+  int64_t value47 = *sL();
+  int32_t value48 = core::List::length<int64_t>(*core::List::tryFilter(longs, maybeL == nullptr ? [](int64_t) -> core::Expected<bool, core::Never> { return true; } : maybeL.value));
+  core::Console::log(temper_globals::console.value, "tested " + std::to_string(value39) + " " + std::to_string(value40) + " " + std::to_string(value41) + " " + core::Boolean::toString(boolean) + " " + core::Boolean::toString(value42) + " " + core::Boolean::toString(value43) + " " + core::Boolean::toString(value44) + " " + value45 + " " + std::to_string(value46) + " " + std::to_string(value47) + " " + std::to_string(value48) + " " + std::to_string(core::List::length<int64_t>(*core::List::tryFilter(longs, noL == nullptr ? [](int64_t) -> core::Expected<bool, core::Never> { return true; } : noL.value))));
 }
 
 void global_init_init() {
@@ -980,7 +1013,7 @@ void global_init_init() {
       }
     }
     core::Console::log(temper_globals::console.value, core::List::join(makers, TEMPER_STR(" "), [](Counter c) -> core::Str { return std::to_string(c()); }));
-    auto fn8 = []() -> std::shared_ptr<core::SafeGenerator<std::shared_ptr<core::Empty>>> {
+    auto fn8 = []() -> core::Expected<std::shared_ptr<core::SafeGenerator<std::shared_ptr<core::Empty>>>, core::Never> {
       std::shared_ptr<int32_t> caseIndex = std::make_shared<int32_t>(0);
       std::shared_ptr<std::shared_ptr<std::vector<Counter>>> fs = std::make_shared<std::shared_ptr<std::vector<Counter>>>(nullptr);
       std::shared_ptr<int32_t> i = std::make_shared<int32_t>(0);
@@ -1053,8 +1086,8 @@ void global_init_init() {
     core::Str string = core::List::get<core::Str>(tags, 0);
     core::Str value8 = core::List::get<core::Str>(tags, 4);
     core::Console::log(temper_globals::console.value, string + value8 + " " + digits + " " + core::List::join(entries, TEMPER_STR(","), [](core::Str e) -> core::Str { return e; }));
-    core::Str hashed = functions_program::listFirstThrough<int32_t, core::Str>(core::List::make<int32_t>(3), [](int32_t n) -> core::Str { return "#" + std::to_string(n); });
-    int32_t bumped = functions_program::listFirstThrough<int32_t, int32_t>(core::List::make<int32_t>(3), [](int32_t n) -> int32_t { return core::Int::add(n, 1); });
+    core::Str hashed = functions_program::listFirstThrough<int32_t, core::Str>(core::List::make<int32_t>(3), [](int32_t n) -> core::Expected<core::Str, core::Never> { return "#" + std::to_string(n); });
+    int32_t bumped = functions_program::listFirstThrough<int32_t, int32_t>(core::List::make<int32_t>(3), [](int32_t n) -> core::Expected<int32_t, core::Never> { return core::Int::add(n, 1); });
     core::Console::log(temper_globals::console.value, hashed + " " + std::to_string(bumped) + " " + std::to_string(functions_program::listFirstOr<int32_t>(core::List::make<int32_t>(4, 5), 0)));
     Step viaStep = addTwo;
     IntOp backToOp = viaStep;
@@ -1066,32 +1099,40 @@ void global_init_init() {
     int32_t value11 = functions_program::applyTo(stepRef, 4);
     int32_t value12 = mapping(5);
     core::Console::log(temper_globals::console.value, "converted " + std::to_string(value9) + " " + std::to_string(value10) + " " + std::to_string(value11) + " " + std::to_string(value12) + " " + std::to_string(explicit_(6)));
-    std::shared_ptr<std::vector<int32_t>> odd = functions_program::kept(temper_globals::ns.value, [](int32_t n) -> bool { return n % 2 == 1; });
-    std::shared_ptr<std::vector<int32_t>> down = functions_program::ordered(temper_globals::ns.value, [](int32_t a, int32_t b) -> int32_t { return core::Int::sub(b, a); });
-    int32_t sum = functions_program::summed(temper_globals::ns.value, [](int32_t a, int32_t n) -> int32_t { return core::Int::add(a, n); });
-    std::shared_ptr<std::vector<core::Str>> pairs = functions_program::shown(temper_globals::named.value, [](core::Str k, int32_t v) -> core::Str { return k + std::to_string(v); });
-    std::function<int32_t(int32_t, int32_t)> reversed = backwards;
-    IntOrder viaOrder = reversed;
-    std::shared_ptr<std::vector<int32_t>> back = functions_program::ordered(temper_globals::ns.value, viaOrder);
+    std::shared_ptr<std::vector<int32_t>> odd = functions_program::kept(temper_globals::ns.value, [](int32_t n) -> core::Expected<bool, core::Never> { return n % 2 == 1; });
+    std::shared_ptr<std::vector<int32_t>> down = functions_program::ordered(temper_globals::ns.value, [](int32_t a, int32_t b) -> core::Expected<int32_t, core::Never> { return core::Int::sub(b, a); });
+    int32_t sum = functions_program::summed(temper_globals::ns.value, [](int32_t a, int32_t n) -> core::Expected<int32_t, core::Never> { return core::Int::add(a, n); });
+    std::shared_ptr<std::vector<core::Str>> pairs = functions_program::shown(temper_globals::named.value, [](core::Str k, int32_t v) -> core::Expected<core::Str, core::Never> { return k + std::to_string(v); });
+    std::function<core::Expected<int32_t, core::Never>(int32_t, int32_t)> reversed = backwards;
+    IntOrder viaOrder = std::function<int32_t(int32_t, int32_t)>([f = reversed](int32_t a0, int32_t a1) -> int32_t { return *f(a0, a1); });
+    std::shared_ptr<std::vector<int32_t>> back = functions_program::ordered(temper_globals::ns.value, std::function<core::Expected<int32_t, core::Never>(int32_t, int32_t)>([f = viaOrder](int32_t a0, int32_t a1) -> core::Expected<int32_t, core::Never> { return f(a0, a1); }));
     IntOp widened = [](int32_t x) -> int32_t { return functions_program::orZero(x); };
     MaybeInt maybeRef = [](int32_t n) -> core::NullableParam<int32_t> { return addOne(n); };
     IntOp f = widened;
     MaybeInt maybeVal = [=](int32_t n) -> core::NullableParam<int32_t> { return f(n); };
     temper_globals::seen.value = core::Str();
-    functions_program::visited(temper_globals::named.value, [](core::Str k, int32_t) -> void { temper_globals::seen.value = temper_globals::seen.value + k; });
-    core::Str join = core::List::join(odd, TEMPER_STR(","), [](int32_t n) -> core::Str { return std::to_string(n); });
+    auto fn23 = [](core::Str k, int32_t) -> core::Expected<void, core::Never> {
+      temper_globals::seen.value = temper_globals::seen.value + k;
+      return {};
+    };
+    functions_program::visited(temper_globals::named.value, fn23);
+    core::Str listedJoin = core::List::join(odd, TEMPER_STR(","), [](int32_t n) -> core::Str { return std::to_string(n); });
     int32_t value13 = core::List::get<int32_t>(down, 0);
     core::Str value14 = core::List::join(pairs, TEMPER_STR(","), [](core::Str e) -> core::Str { return e; });
     core::Str value15 = temper_globals::seen.value;
     int32_t value16 = viaOrder(1, 2);
-    core::Console::log(temper_globals::console.value, "roles " + join + " " + std::to_string(value13) + " " + std::to_string(sum) + " " + value14 + " " + value15 + " " + std::to_string(value16) + " " + std::to_string(core::List::get<int32_t>(back, 0)));
+    core::Console::log(temper_globals::console.value, "roles " + listedJoin + " " + std::to_string(value13) + " " + std::to_string(sum) + " " + value14 + " " + value15 + " " + std::to_string(value16) + " " + std::to_string(core::List::get<int32_t>(back, 0)));
     int32_t value17 = functions_program::orLess(maybeRef, 1);
     core::Console::log(temper_globals::console.value, "adapted " + std::to_string(functions_program::orZero(4)) + " " + std::to_string(value17) + " " + std::to_string(functions_program::orLess(maybeVal, 2)));
     primitiveRoles();
     Pred positive = [](int32_t x) -> bool { return x > 0; };
     IntOp doubler = [](int32_t x) -> int32_t { return core::Int::mul(x, 2); };
     temper_globals::consumed.value = 0;
-    std::function<void(int32_t)> consume = [](int32_t n) -> void { temper_globals::consumed.value = core::Int::add(temper_globals::consumed.value, n); };
+    auto fn28 = [](int32_t n) -> core::Expected<void, core::Never> {
+      temper_globals::consumed.value = core::Int::add(temper_globals::consumed.value, n);
+      return {};
+    };
+    std::function<core::Expected<void, core::Never>(int32_t)> consume = fn28;
     core::NullableParam<IntOp> maybeDouble = positive(1) ? core::NullableParam<IntOp>(doubler) : nullptr;
     if (maybeDouble != nullptr) {
       bool value18 = positive(2);
@@ -1101,17 +1142,17 @@ void global_init_init() {
     }
     consume(1);
     consume(2);
-    std::function<core::Str(int32_t)> shownAs = [](int32_t n) -> core::Str { return "n" + std::to_string(n); };
-    std::function<int32_t(int32_t)> plusOne = addOne;
-    std::function<int32_t(int32_t, int32_t)> cmp = [](int32_t a, int32_t b) -> int32_t { return core::Int::sub(a, b); };
+    std::function<core::Expected<core::Str, core::Never>(int32_t)> shownAs = [](int32_t n) -> core::Expected<core::Str, core::Never> { return "n" + std::to_string(n); };
+    std::function<core::Expected<int32_t, core::Never>(int32_t)> plusOne = addOne;
+    std::function<core::Expected<int32_t, core::Never>(int32_t, int32_t)> cmp = [](int32_t a, int32_t b) -> core::Expected<int32_t, core::Never> { return core::Int::sub(a, b); };
     bool value21 = positive(-1);
     int32_t value22 = doubler(6);
     int32_t value23 = temper_globals::consumed.value;
-    core::Str value24 = shownAs(7);
+    core::Str value24 = *shownAs(7);
     int32_t value25 = functions_program::applied<int32_t>(plusOne, 8);
-    int32_t value26 = plusOne(9);
-    int32_t value27 = cmp(1, 2);
-    core::Console::log(temper_globals::console.value, "applied " + core::Boolean::toString(value21) + " " + std::to_string(value22) + " " + std::to_string(value23) + " " + value24 + " " + std::to_string(value25) + " " + std::to_string(value26) + " " + std::to_string(value27) + " " + core::Boolean::toString(functions_program::tinyOrNot([](double x) -> bool { return core::Float64::lt(x, 1.0); })));
+    int32_t value26 = *plusOne(9);
+    int32_t value27 = *cmp(1, 2);
+    core::Console::log(temper_globals::console.value, "applied " + core::Boolean::toString(value21) + " " + std::to_string(value22) + " " + std::to_string(value23) + " " + value24 + " " + std::to_string(value25) + " " + std::to_string(value26) + " " + std::to_string(value27) + " " + core::Boolean::toString(functions_program::tinyOrNot([](double x) -> core::Expected<bool, core::Never> { return core::Float64::lt(x, 1.0); })));
     temper_globals::tallyNow.value = Tally::make(1);
     std::shared_ptr<Tally> receiver = temper_globals::tallyNow.value;
     Counter boundEarly = [=]() -> int32_t { return receiver->get(); };
@@ -1135,13 +1176,13 @@ void global_init_init() {
     core::Str value36 = core::List::get<core::Str>(solvedShown, 1);
     int32_t value37 = solvedLocal();
     core::Console::log(temper_globals::console.value, "solved " + value36 + " " + std::to_string(value37) + " " + core::List::get<core::Str>(marked, 0));
-    temper_globals::selfCalled.value = [](int32_t n) -> bool { return n <= 0 || !temper_globals::selfCalled.value(core::Int::sub(n, 1)); };
-    temper_globals::oddAtTop.value = [](int32_t n) -> bool { return n != 0 && temper_globals::evenAtTop.value(core::Int::sub(n, 1)); };
-    temper_globals::evenAtTop.value = [](int32_t n) -> bool { return n == 0 || temper_globals::oddAtTop.value(core::Int::sub(n, 1)); };
-    bool value38 = temper_globals::selfCalled.value(4);
-    bool value39 = temper_globals::selfCalled.value(3);
-    bool value40 = temper_globals::evenAtTop.value(4);
-    bool value41 = temper_globals::oddAtTop.value(3);
+    temper_globals::selfCalled.value = [](int32_t n) -> core::Expected<bool, core::Never> { return n <= 0 || !*temper_globals::selfCalled.value(core::Int::sub(n, 1)); };
+    temper_globals::oddAtTop.value = [](int32_t n) -> core::Expected<bool, core::Never> { return n != 0 && *temper_globals::evenAtTop.value(core::Int::sub(n, 1)); };
+    temper_globals::evenAtTop.value = [](int32_t n) -> core::Expected<bool, core::Never> { return n == 0 || *temper_globals::oddAtTop.value(core::Int::sub(n, 1)); };
+    bool value38 = *temper_globals::selfCalled.value(4);
+    bool value39 = *temper_globals::selfCalled.value(3);
+    bool value40 = *temper_globals::evenAtTop.value(4);
+    bool value41 = *temper_globals::oddAtTop.value(3);
     core::Console::log(temper_globals::console.value, "itself " + core::Boolean::toString(value38) + " " + core::Boolean::toString(value39) + " " + core::Boolean::toString(value40) + " " + core::Boolean::toString(value41) + " " + selfReferring());
     IntCheck picked = functions_program::checkOf(nullptr)(6) ? [](int32_t n) -> bool { return n < 0; } : [](int32_t n) -> bool { return n > 0; };
     IntOp sameLiteral = functions_program::same<IntOp>([](int32_t x) -> int32_t { return core::Int::add(x, 2); });
@@ -1157,16 +1198,33 @@ void global_init_init() {
     int32_t value48 = climber->odds(1);
     core::Console::log(temper_globals::console.value, "this " + value47 + " " + std::to_string(value48) + " " + std::to_string(climber->ping(3)));
     temper_globals::voided.value = 0;
-    auto fn42 = [](int32_t n) -> void {
+    auto fn42 = [](int32_t n) -> core::Expected<void, core::Never> {
       std::lock_guard<std::mutex> lock(moduleMutex);
       temper_globals::voided.value = core::Int::add(temper_globals::voided.value, n);
+      return {};
     };
-    std::function<void(int32_t)> pureLast = fn42;
-    std::function<void(core::Str)> compared = [](core::Str) -> void {  };
-    std::function<void(core::Str, int32_t)> emptyKey = [](core::Str, int32_t) -> void {  };
-    std::function<void(int32_t)> calledLast = [](int32_t n) -> void { bumpedBy(n); };
-    std::function<void(int32_t)> shortCut = [](int32_t n) -> void { if (n > 0) { bumpedBy(n); } };
-    std::function<void(int32_t)> branchedLast = [](int32_t n) -> void { if (n > 0) { bumpedBy(n); } };
+    std::function<core::Expected<void, core::Never>(int32_t)> pureLast = fn42;
+    std::function<core::Expected<void, core::Never>(core::Str)> compared = [](core::Str) -> core::Expected<void, core::Never> { return {}; };
+    std::function<core::Expected<void, core::Never>(core::Str, int32_t)> emptyKey = [](core::Str, int32_t) -> core::Expected<void, core::Never> { return {}; };
+    auto fn45 = [](int32_t n) -> core::Expected<void, core::Never> {
+      bumpedBy(n);
+      return {};
+    };
+    std::function<core::Expected<void, core::Never>(int32_t)> calledLast = fn45;
+    auto fn46 = [](int32_t n) -> core::Expected<void, core::Never> {
+      if (n > 0) {
+        bumpedBy(n);
+      }
+      return {};
+    };
+    std::function<core::Expected<void, core::Never>(int32_t)> shortCut = fn46;
+    auto fn47 = [](int32_t n) -> core::Expected<void, core::Never> {
+      if (n > 0) {
+        bumpedBy(n);
+      }
+      return {};
+    };
+    std::function<core::Expected<void, core::Never>(int32_t)> branchedLast = fn47;
     pureLast(1);
     compared(TEMPER_STR("x"));
     emptyKey(core::Str(), 1);

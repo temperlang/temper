@@ -31,16 +31,22 @@ multi-line strings with interpolation, use triple-quotes: `"""` for multi-line s
       private constructor();
 
       /**
-       * Convert the single code point to a string if it's valid. Specifically, it
-       * must be a Unicode scalar value, which is between 0 and 0x10FFFF, inclusive,
-       * except for the surrogate range 0xD800 through 0xDFFF.
+       * Convert the single code point to a string. It must be a Unicode scalar
+       * value, which is between 0 and 0x10FFFF, inclusive, except for the
+       * surrogate range 0xD800 through 0xDFFF; anything else throws an
+       * [snippet/type/InvalidCodePoint].
        */
       @connected
-      public static fromCodePoint(codePoint: Int): String throws Bubble;
+      public static fromCodePoint(codePoint: Int): String throws InvalidCodePoint;
 
-      /** Convert the list of code points to a string if they're valid. */
+      /**
+       * Convert the list of code points to a string. Each must be a Unicode
+       * scalar value, as for [snippet/type/String/method/fromCodePoint], or
+       * this throws an [snippet/type/InvalidCodePoint] for the first that
+       * isn't.
+       */
       @connected
-      public static fromCodePoints(codePoints: Listed<Int>): String throws Bubble;
+      public static fromCodePoints(codePoints: Listed<Int>): String throws InvalidCodePoint;
 
       /** True iff this string has no code-points. */
       @connected
@@ -258,7 +264,8 @@ multi-line strings with interpolation, use triple-quotes: `"""` for multi-line s
       public split(separator: String): List<String>;
 
       /**
-       * Invokes body with each code point value in order.
+       * Invokes body with each code point value in order, and fails as it does,
+       * if it may.
        *
        * ```temper
        * for (let codePoint: Int of "foo-bar") {
@@ -275,24 +282,33 @@ multi-line strings with interpolation, use triple-quotes: `"""` for multi-line s
        * ```
        */
       @connected
-      public forEach(@inlineUnrealizedGoal let body: Consumer<Int>): Void {
+      public forEach<E>(@inlineUnrealizedGoal let body: Consumer<Int, E>): Void throws E {
         for (var index = String.begin; this.hasIndex(index); index = this.next(index)) {
           let codePoint: Int = this[index];
-          body(codePoint);
+          try body(codePoint);
         }
       }
 
-      /** Supports numeric JSON format plus Infinity and NaN. */
+      /**
+       * Supports numeric JSON format plus Infinity and NaN; throws a
+       * [snippet/type/ParseError] for other text.
+       */
       @connected
-      public toFloat64(): Float64 throws Bubble;
+      public toFloat64(): Float64 throws ParseError;
 
-      /** Supports integer JSON format, plus any radix 2 through 36. */
+      /**
+       * Supports integer JSON format, plus any radix 2 through 36; throws a
+       * [snippet/type/ParseError] for other text, or a value out of range.
+       */
       @connected
-      public toInt32(radix: Int = 10): Int throws Bubble;
+      public toInt32(radix: Int = 10): Int throws ParseError;
 
-      /** Supports integer JSON format, plus any radix 2 through 36. */
+      /**
+       * Supports integer JSON format, plus any radix 2 through 36; throws a
+       * [snippet/type/ParseError] for other text, or a value out of range.
+       */
       @connected
-      public toInt64(radix: Int = 10): Int64 throws Bubble;
+      public toInt64(radix: Int = 10): Int64 throws ParseError;
 
       @connected
       public toString(): String { this }
@@ -428,12 +444,13 @@ console.log(stringBuilder.toString()); //!outputs "Goodbye."
       /**
        * A single code point can be appended.  If it's not a valid
        * [Unicode scalar value](https://www.unicode.org/glossary/#unicode_scalar_value),
-       * the call bubbles.  This operation can be more efficient on some backends
+       * the call throws an [snippet/type/InvalidCodePoint] and appends
+       * nothing.  This operation can be more efficient on some backends
        * than making a temporary string from a code point just for appending.
        */
       @connected
-      public appendCodePoint(cp: Int): Void throws Bubble {
-        append(String.fromCodePoint(cp));
+      public appendCodePoint(cp: Int): Void throws InvalidCodePoint {
+        append(try String.fromCodePoint(cp));
       }
 
       /**

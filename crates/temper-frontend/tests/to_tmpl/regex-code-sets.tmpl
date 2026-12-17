@@ -3,7 +3,7 @@ tmpl 1 model 1 library `code-sets` 0.0.0
 uses std 0.0.0-alpha.0.0 {
   module regex {
     class Regex {
-      method find(text: String, begin?: StringIndex?): Match throws Bubble;
+      method find(text: String, begin?: StringIndex?): Match?;
     }
     class Group {
       let value: String;
@@ -58,10 +58,10 @@ module `code-sets` {
 
   init {
     init ~console = getConsole(omitted);
-    ~console.log(%String.cat("digits: ", ((upcast(new constructor((upcast(new constructor~2((list((upcast(Digit)): CodePart)): List<CodePart>, (asNullable(false)): Boolean?))): RegexNode, 1, (null): Int32?, (asNullable(false)): Boolean?))): RegexNode).compiled().find("x09y", omitted)^.full.value));
-    ~console.log(%String.cat("word: ", ((upcast(new constructor((upcast(new constructor~2((list((upcast(Word)): CodePart)): List<CodePart>, (asNullable(false)): Boolean?))): RegexNode, 1, (null): Int32?, (asNullable(false)): Boolean?))): RegexNode).compiled().find("-azAZ09_-", omitted)^.full.value));
-    ~console.log(%String.cat("not word: ", ((upcast(new constructor((upcast(new constructor~2((list((upcast(Word)): CodePart)): List<CodePart>, (asNullable(true)): Boolean?))): RegexNode, 1, (null): Int32?, (asNullable(false)): Boolean?))): RegexNode).compiled().find("a-9z", omitted)^.full.value));
+    ~console.log(%String.cat("digits: ", (value { let subject: String? = (value { let subject~2: Group? = (value { let subject~3: Match? = ((upcast(new constructor((upcast(new constructor~2((list((upcast(Digit)): CodePart)): List<CodePart>, (asNullable(false)): Boolean?))): RegexNode, 1, (null): Int32?, (asNullable(false)): Boolean?))): RegexNode).compiled().find("x09y", omitted); (if (isNull(subject~3)) (null): Group? else (asNullable(((nonNull(subject~3)): Match).full)): Group?): Group? }): Group?; (if (isNull(subject~2)) (null): String? else (asNullable(((nonNull(subject~2)): Group).value)): String?): String? }): String?; (if (isNull(subject)) "-" else (nonNull(subject)): String): String }): String));
+    ~console.log(%String.cat("word: ", (value { let subject~4: String? = (value { let subject~5: Group? = (value { let subject~6: Match? = ((upcast(new constructor((upcast(new constructor~2((list((upcast(Word)): CodePart)): List<CodePart>, (asNullable(false)): Boolean?))): RegexNode, 1, (null): Int32?, (asNullable(false)): Boolean?))): RegexNode).compiled().find("-azAZ09_-", omitted); (if (isNull(subject~6)) (null): Group? else (asNullable(((nonNull(subject~6)): Match).full)): Group?): Group? }): Group?; (if (isNull(subject~5)) (null): String? else (asNullable(((nonNull(subject~5)): Group).value)): String?): String? }): String?; (if (isNull(subject~4)) "-" else (nonNull(subject~4)): String): String }): String));
+    ~console.log(%String.cat("not word: ", (value { let subject~7: String? = (value { let subject~8: Group? = (value { let subject~9: Match? = ((upcast(new constructor((upcast(new constructor~2((list((upcast(Word)): CodePart)): List<CodePart>, (asNullable(true)): Boolean?))): RegexNode, 1, (null): Int32?, (asNullable(false)): Boolean?))): RegexNode).compiled().find("a-9z", omitted); (if (isNull(subject~9)) (null): Group? else (asNullable(((nonNull(subject~9)): Match).full)): Group?): Group? }): Group?; (if (isNull(subject~8)) (null): String? else (asNullable(((nonNull(subject~8)): Group).value)): String?): String? }): String?; (if (isNull(subject~7)) "-" else (nonNull(subject~7)): String): String }): String));
     init notHigh = ((upcast(oneOrMore((upcast(new constructor~2((list((upcast(new constructor~3(127, 1114111))): CodePart)): List<CodePart>, (asNullable(true)): Boolean?))): RegexNode, omitted))): RegexNode).compiled();
-    ~console.log(%String.cat("not high: ", notHigh.find("é-a🌍", omitted)^.full.value));
+    ~console.log(%String.cat("not high: ", (value { let subject~10: String? = (value { let subject~11: Group? = (value { let subject~12: Match? = notHigh.find("é-a🌍", omitted); (if (isNull(subject~12)) (null): Group? else (asNullable(((nonNull(subject~12)): Match).full)): Group?): Group? }): Group?; (if (isNull(subject~11)) (null): String? else (asNullable(((nonNull(subject~11)): Group).value)): String?): String? }): String?; (if (isNull(subject~10)) "-" else (nonNull(subject~10)): String): String }): String));
   }
 }

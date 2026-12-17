@@ -1,3 +1,4 @@
+using TemperLang.Core;
 using TemperLang.Std.Json;
 
 namespace JsonAdapters;
@@ -39,13 +40,56 @@ internal class Point
         p.EndObject();
     }
 
+    /// <exception cref="JsonException">Where it fails with JsonException.</exception>
     public static Point DecodeFromJson(IJsonSyntaxTree t, IInterchangeContext ic)
     {
-        JsonObject obj = (JsonObject)t;
-        IJsonNumeric xJson = (IJsonNumeric)obj.PropertyValueOrBubble("x");
-        int x = xJson.AsInt32();
-        IJsonNumeric yJson = (IJsonNumeric)obj.PropertyValueOrBubble("y");
-        int y = yJson.AsInt32();
+        JsonObject obj;
+        if (t is JsonObject)
+        {
+            obj = (JsonObject)t;
+        }
+        else
+        {
+            throw new JsonShapeException("expected Point JSON object");
+        }
+        IJsonSyntaxTree xTree = obj.PropertyValueOrThrow("x");
+        IJsonNumeric xJson;
+        if (xTree is IJsonNumeric)
+        {
+            xJson = (IJsonNumeric)xTree;
+        }
+        else
+        {
+            throw new JsonShapeException("expected Int for x");
+        }
+        int x;
+        try
+        {
+            x = xJson.AsInt32();
+        }
+        catch (ParseException failure)
+        {
+            throw new JsonShapeException("expected Int for x", failure);
+        }
+        IJsonSyntaxTree yTree = obj.PropertyValueOrThrow("y");
+        IJsonNumeric yJson;
+        if (yTree is IJsonNumeric)
+        {
+            yJson = (IJsonNumeric)yTree;
+        }
+        else
+        {
+            throw new JsonShapeException("expected Int for y");
+        }
+        int y;
+        try
+        {
+            y = yJson.AsInt32();
+        }
+        catch (ParseException failure2)
+        {
+            throw new JsonShapeException("expected Int for y", failure2);
+        }
         return new Point(x, y);
     }
 

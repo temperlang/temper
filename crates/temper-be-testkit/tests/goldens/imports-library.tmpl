@@ -1,6 +1,27 @@
 tmpl 1 model 1 library `imports-library` 0.0.0
 
 uses modules 0.0.0 {
+  module `` {
+    interface Applies {
+      method apply(f: Mapper<String, String, Never<Error>>): String;
+    }
+    interface On<T> {
+      method apply~2(f: T): String;
+    }
+    interface Again extends On<Mapper<String, String, Never<Error>>> {
+      method apply~3(f: Mapper<String, String, Never<Error>>): String;
+    }
+    interface Plainly extends On<Mapper<String, String, Never<Error>>> {}
+    interface Steps {
+      method apply~4(f: Mapper<String, String, Never<Error>>): String;
+    }
+    fn sum(n: Int32): Int32;
+    fn viaApplies(a: Applies): String;
+    fn viaOn<T~2>(a: On<T~2>, f: T~2): String;
+    fn viaAgain(a: Again): String;
+    fn viaPlainly(a: Plainly): String;
+    fn viaSteps(a: Steps): String;
+  }
   module core {
     class Ratio {
       let n: Int32;
@@ -12,23 +33,24 @@ uses modules 0.0.0 {
   }
   module helpers {
     fun interface Rule {
-      method apply(x: Int32): Int32;
+      method apply~5(x: Int32): Int32;
     }
     fn twice(x: Int32): Int32;
     let base: Int32;
     fn applied(rule: Rule, x: Int32): Int32;
     fn ruleOf(k: Int32): Rule;
   }
-  module `` {
-    fn sum(n: Int32): Int32;
-  }
 }
 
 uses `temper-core` 0.0.0-alpha.0.0 {
-  class List<T> extends Listed<T> {
-    connected method get(index: Int32): T;
+  fun interface Mapper<T~3, R, E extends Error> {
+    method apply~6(item: T~3): R throws E;
   }
-  interface Listed<T~2> {}
+  interface Error {}
+  class List<T~4> extends Listed<T~4> {
+    connected method get(index: Int32): T~4;
+  }
+  interface Listed<T~5> {}
   interface Console {
     connected method log(message: String): Void;
   }
@@ -84,6 +106,58 @@ module `imports-library` {
 
   let rules: List<Rule>;
 
+  export class Joined extends Applies, On<Mapper<String, String, Never<Error>>> {
+    let s: String;
+    constructor constructor~4(s~2: String): Joined {
+      this.s = s~2;
+    }
+    method apply~7(f: Mapper<String, String, Never<Error>>): String {
+      return %String.cat(f(this.s), "j");
+    }
+  }
+
+  export class Chained extends Again, Applies {
+    let s~3: String;
+    constructor constructor~5(s~4: String): Chained {
+      this.s~3 = s~4;
+    }
+    method apply~8(f~2: Mapper<String, String, Never<Error>>): String {
+      return %String.cat(f~2(this.s~3), "c");
+    }
+  }
+
+  export class Plain extends Plainly {
+    let s~5: String;
+    constructor constructor~6(s~6: String): Plain {
+      this.s~5 = s~6;
+    }
+    method apply~9(f~3: Mapper<String, String, Never<Error>>): String {
+      return %String.cat(f~3(this.s~5), "p");
+    }
+  }
+
+  export class OnlySteps extends Steps {
+    let s~7: String;
+    constructor constructor~7(s~8: String): OnlySteps {
+      this.s~7 = s~8;
+    }
+    method apply~10(f~4: Mapper<String, String, Never<Error>>): String {
+      return %String.cat(f~4(this.s~7), "o");
+    }
+  }
+
+  let doubled: Mapper<String, String, Never<Error>>;
+
+  let joined: Joined;
+
+  let fived: String;
+
+  let chained: Chained;
+
+  let plain: Plain;
+
+  let onlySteps: OnlySteps;
+
   let checked: Checked;
 
   let b: Builtins;
@@ -100,6 +174,20 @@ module `imports-library` {
     init added = ruleOf(2);
     init rules = (list(added, ruleOf(3))): List<Rule>;
     ~console.log(%String.cat(%String.cat(%String.cat("ruleOf ", added(1).toString(omitted)), " "), applied(rules.get(1), 1).toString(omitted)));
+    init doubled = (fn ~fn~2(x~2: String): String {
+      return %String.cat(x~2, "d");
+    }): Mapper<String, String, Never<Error>>;
+    init joined = new constructor~4("b");
+    init fived = joined.apply~7((fn ~fn~3(x~3: String): String {
+      return %String.cat(x~3, "5");
+    }): Mapper<String, String, Never<Error>>);
+    ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat("joined ", viaApplies((upcast(joined)): Applies)), " "), viaOn<Mapper<String, String, Never<Error>>>((upcast(joined)): On<Mapper<String, String, Never<Error>>>, doubled)), " "), joined.apply~7(doubled)), " "), fived));
+    init chained = new constructor~5("c");
+    ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat("chained ", viaAgain((upcast(chained)): Again)), " "), viaApplies((upcast(chained)): Applies)), " "), viaOn<Mapper<String, String, Never<Error>>>((upcast(chained)): On<Mapper<String, String, Never<Error>>>, doubled)), " "), chained.apply~8(doubled)));
+    init plain = new constructor~6("p");
+    ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat("plainly ", viaPlainly((upcast(plain)): Plainly)), " "), viaOn<Mapper<String, String, Never<Error>>>((upcast(plain)): On<Mapper<String, String, Never<Error>>>, doubled)), " "), plain.apply~9(doubled)));
+    init onlySteps = new constructor~7("o");
+    ~console.log(%String.cat(%String.cat(%String.cat("steps ", viaSteps((upcast(onlySteps)): Steps)), " "), onlySteps.apply~10(doubled)));
     init checked = new constructor~2(lambda(native));
     ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat("renamed ", checked.delete().toString(omitted)), " "), checked.local().toString(omitted)), " "), checked.end.toString(omitted)));
     init b = new constructor~3(4);

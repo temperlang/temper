@@ -21,7 +21,10 @@ public abstract class Generator<T extends @Nullable Object> implements AutoClose
     protected abstract Result<T> getNext();
 
     /**
-     * Computes the next result.
+     * Computes the next result. What the body throws, a {@link
+     * BrokenGenerator} around an error it declares (the body wraps them
+     * itself), a panic, or a host's exception, passes as it is, and the
+     * generator is done after.
      *
      * @return {@link DoneResult} if {@link #getDone}() is true.
      */

@@ -42,28 +42,37 @@ public final class AssertsTest {
     @org.junit.jupiter.api.Test
     public void aTestCase() {
         Test test = new Test();
+        Throwable failure = null;
         try {
             test.assert_(Double.compare(AssertsGlobal.normSquared(new Vec2(0.0, 0.0)), 0.0) == 0, () -> "Oh noes");
+        } catch (Throwable e) {
+            failure = e;
+            throw e;
         } finally {
-            test.softFailToHard();
+            Core.endTest(failure, test::softFailToHard);
         }
     }
 
     @org.junit.jupiter.api.Test
     public void aFailingTest() {
         Test test = new Test();
+        Throwable failure = null;
         try {
             test.assert_(false, () -> "because it's wrong");
             TestHelper helper = new TestHelper(3, 2);
             assertMoreThings(test, helper, List.<List<String>>of(List.<String>of("bye")));
+        } catch (Throwable e) {
+            failure = e;
+            throw e;
         } finally {
-            test.softFailToHard();
+            Core.endTest(failure, test::softFailToHard);
         }
     }
 
     @org.junit.jupiter.api.Test
     public void exported() {
         Test test = new Test();
+        Throwable failure = null;
         try {
             Vec2 vec = new Vec2(1.5, 2.5);
             {
@@ -71,14 +80,18 @@ public final class AssertsTest {
                 String expected = "(1.5, 2.5) size squared 8.5";
                 test.assert_(actual.equals(expected), () -> "expected vec.toString() == (" + expected + ") not (" + actual + ")");
             }
+        } catch (Throwable e) {
+            failure = e;
+            throw e;
         } finally {
-            test.softFailToHard();
+            Core.endTest(failure, test::softFailToHard);
         }
     }
 
     @org.junit.jupiter.api.Test
     public void moduleValues() {
         Test test = new Test();
+        Throwable failure = null;
         try {
             {
                 int length = AssertsGlobal.unitVecs.size();
@@ -93,8 +106,11 @@ public final class AssertsTest {
                     }
                 }
             }
+        } catch (Throwable e) {
+            failure = e;
+            throw e;
         } finally {
-            test.softFailToHard();
+            Core.endTest(failure, test::softFailToHard);
         }
     }
 }

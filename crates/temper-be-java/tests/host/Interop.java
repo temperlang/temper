@@ -1,6 +1,7 @@
 package interop;
 
 import async_turns.AsyncTurnsGlobal;
+import async_turns.Odd;
 import async_turns.Risky;
 import async_turns.Tick;
 import java.util.ArrayList;
@@ -85,16 +86,17 @@ public final class Interop {
             + " " + AsyncTurnsGlobal.mappedAll(List.of(1, 2), tag)
             + " " + aboveOne.test(2) + " " + aboveOne.test(1));
 
-        // An `orelse` around a callback that may bubble also catches what
-        // the host's function throws, as its own failure (RFC 667's F10
-        // `host-function-types`).
-        Risky fails = n -> {
-            throw new IllegalStateException("host");
-        };
+        // An `orelse` around a callback that may fail catches what the
+        // host's function throws where it's the error the callback's
+        // interface declares (`Odd`, from `halve`), as its own failure
+        // (RFC 667's F10 `host-function-types`); a host's own exception
+        // would pass it.
+        Risky fails = n -> AsyncTurnsGlobal.halve(3);
         System.out.println("guarded " + AsyncTurnsGlobal.guarded(n -> n * 3, 2)
             + " " + AsyncTurnsGlobal.guarded(fails, 2));
 
-        // A generator stepped again after a failed step is done.
+        // A generator stepped again after a failed step is done; a host
+        // exception from its body passes as it is, no BrokenGenerator.
         Generator<Optional<? super Object>> g = AsyncTurnsGlobal.ticks(3, i -> {
             if (i == 1) {
                 throw new IllegalArgumentException("boom");
@@ -123,6 +125,13 @@ public final class Interop {
             steps.add(Integer.toString(n));
         }
         System.out.println("collatz " + String.join(",", steps));
+
+        // A declared error is an exception of its own class.
+        try {
+            System.out.println("halve returned " + AsyncTurnsGlobal.halve(3));
+        } catch (Odd e) {
+            System.out.println("halve " + AsyncTurnsGlobal.halve(8) + " caught");
+        }
         Core.waitUntilTasksComplete();
     }
 }

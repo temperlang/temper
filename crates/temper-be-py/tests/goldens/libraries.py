@@ -6,6 +6,7 @@ from collections.abc import (
 )
 from temper_core import (
     LoggingConsole as _LoggingConsole,
+    ParseError as _ParseError,
     boolean_to_string as _boolean_to_string,
     float64_to_string as _float64_to_string,
     float_cmp as _float_cmp,
@@ -84,13 +85,11 @@ class Grid:
     def parse(s: str, /) -> 'Grid | None':
         try:
             return parse_grid(s)
-        except Exception:
+        except _ParseError:
             return None
 
 
 def parse_grid(s: str, /) -> Grid:
-    if s == '':
-        raise RuntimeError()
     return Grid(1, (_string_to_float64(s),))
 
 
@@ -248,15 +247,32 @@ def _sizes(s: Shape, /) -> _Sequence[int]:
 
 
 def _rows(values: _Sequence[float], ncols: int, /) -> int:
-    try:
-        return _int_div(len(values), ncols)
-    except Exception:
-        raise BaseException('panic')
+    return _int_div(len(values), ncols)
+
+
+class _Problem(Exception, metaclass=_ABCMeta):
+    __slots__ = ()
+
+    @property
+    @_abstractmethod
+    def message(self, /) -> str:
+        ...
+
+    def __str__(self, /) -> str:
+        return self.message
+
+
+class _NoColumns(_Problem):
+    __slots__ = ()
+
+    @property
+    def message(self, /) -> str:
+        return 'no columns'
 
 
 def _scaled(grid: Grid, /) -> Grid:
     if grid.ncols == 0:
-        raise RuntimeError()
+        raise _NoColumns()
     return grid
 
 
@@ -264,8 +280,8 @@ def _cubes(grid: Grid, /) -> _Sequence[float]:
     try:
         more = _list_map(_scaled(grid).values, lambda x: x * x * x)
         return more
-    except Exception:
-        raise BaseException('panic')
+    except _NoColumns as failure:
+        raise BaseException('panic') from failure
 
 
 def _each(values: _Sequence[float], f: _Callable[[float], None], /) -> None:
@@ -279,20 +295,14 @@ def _total(values: _Sequence[float], /) -> float:
     sum = 0.0
     def fn(x: float, /) -> None:
         nonlocal sum
-        try:
-            part = x / 2.0
-            sum = sum + part
-        except Exception:
-            raise BaseException('panic')
+        part = x / 2.0
+        sum = sum + part
     _each(values, fn)
     return sum
 
 
 def _half(x: float, /) -> float:
-    try:
-        return x / 2.0
-    except Exception:
-        raise BaseException('panic')
+    return x / 2.0
 
 
 def _cube(x: float, /) -> float:
@@ -300,10 +310,7 @@ def _cube(x: float, /) -> float:
 
 
 def _corner(grid: Grid, /) -> float:
-    try:
-        return grid.get(1, 1)
-    except Exception:
-        return -1.0
+    return grid.get(1, 1)
 
 
 def _maybe(n: int, /) -> Grid | None:
@@ -317,8 +324,8 @@ def _mapped(grid: Grid, /) -> _Sequence[float]:
     t_0: Grid
     try:
         t_0 = _scaled(grid)
-    except Exception:
-        raise BaseException('panic')
+    except _NoColumns as failure:
+        raise BaseException('panic') from failure
     t_1 = t_0.values
     def fn(x: float, /) -> float:
         if _float_cmp(x, 1.5) > 0:
@@ -401,7 +408,7 @@ def _captured(s: str, /) -> str:
     found: Grid | None
     try:
         found = parse_grid(s)
-    except Exception:
+    except _ParseError:
         found = None
     return _list_join(_list_map((1, 2), lambda x: found is None), ',', lambda b: _boolean_to_string(b))
 
@@ -715,7 +722,7 @@ def _sum_parsed(xs: _Sequence[str], /) -> int:
         held: int | None = None
         try:
             held = _string_to_int32(x)
-        except Exception:
+        except _ParseError:
             pass
         if held is None:  # pyright: ignore[reportUnnecessaryComparison]
             i = _int_add(i, 1)
@@ -733,7 +740,7 @@ def _sum_parsed(xs: _Sequence[str], /) -> int:
         held = None
         try:
             held = _string_to_int32(x)
-        except Exception:
+        except _ParseError:
             pass
         if held is None:  # pyright: ignore[reportUnnecessaryComparison]
             continue
