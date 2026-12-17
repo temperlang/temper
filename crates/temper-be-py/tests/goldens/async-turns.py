@@ -47,6 +47,8 @@ __all__ = (
     'Wide',
     'wide_sum',
     'wide_applied',
+    'each_of',
+    'Scaled',
     'fibonacci',
     'collatz',
     'halve',
@@ -157,6 +159,45 @@ def wide_applied(f: Wide, /) -> int:
     return f(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17)
 
 
+def each_of(items: _Sequence[int], f: _Callable[[int], None], /) -> None:
+    length = len(items)
+    i = 0
+    while i < length:
+        item = _list_get(items, i)
+        i = _int_add(i, 1)
+        f(item)
+
+
+class Scaled:
+    __slots__ = ('_factor', '_adjust')
+    _factor: int
+    _adjust: _Callable[[int], int]
+
+    def __init__(self, /, factor: int, adjust: _Callable[[int], int]) -> None:
+        self._factor = factor
+        self._adjust = adjust
+
+    @property
+    def factor(self, /) -> int:
+        return self._factor
+
+    @property
+    def adjust(self, /) -> _Callable[[int], int]:
+        return self._adjust
+
+    def applied(self, f: _Callable[[int], int], /) -> int:
+        a = self._adjust
+        return a(f(self._factor))
+
+
+_Filtering: _TypeAlias = _Callable[[_Sequence[int], _Callable[[int], bool]], _Sequence[int]]
+'Parameters: `items`, `test`.'
+
+
+def _filtered_by(f: _Filtering, test: _Callable[[int], bool], /) -> _Sequence[int]:
+    return f((1, 2, 3), test)
+
+
 def _started_at(start: int, make: _Callable[[int], _Generator[_Any, _Any, None]], /) -> _Generator[_Any, _Any, None]:
     return make(start)
 
@@ -262,6 +303,19 @@ _risky: Risky = _fn4
 _down: _Sequence[int] = ordered_by((2, 3, 1), lambda a, b: _int_sub(b, a))
 _tagged: _Sequence[str] = mapped_all((1, 2), lambda i: f'#{i}')
 _console.log(f'shapes {len(kept_or((1, 2, 3), None))} {len(kept_or((1, 2, 3), above(1)))} {_list_get(_down, 0)} {_list_get(_tagged, 1)} {guarded(_risky, 0)} {guarded(_risky, 4)} {wide_applied(wide_sum)}')
+_big: _Callable[[int], bool] = above(1)
+_total: int = 0
+_t_0 = _filtered_by(passing, _big)
+
+
+def _fn7(i: int, /) -> None:
+    global _total
+    _total = _int_add(_total, i)
+
+
+each_of(_t_0, _fn7)
+_scaled: Scaled = Scaled(3, lambda n: _int_add(n, 1))
+_console.log(f'plain {_scaled.applied(lambda n: _int_mul(n, 2))} {_total}')
 _console.log(f'fibonacci {_shown(_take(fibonacci(), 10))}')
 _console.log(f'collatz {_shown(_take(collatz(6), 100))}')
 _fib: _Generator[_Any, _Any, None] = fibonacci()
@@ -273,7 +327,7 @@ _gate_b: _TemperFuture[int] = _new_unbound_promise()
 
 
 @_adapt_generator_factory
-def _fn7(do_await: _Callable[[_Future[_Any]], _Any], /) -> _Generator[_Any, _Any, None]:
+def _fn10(do_await: _Callable[[_Future[_Any]], _Any], /) -> _Generator[_Any, _Any, None]:
     _c.bump('A', 10000)
     try:
         k = yield do_await(_gate_a)
@@ -282,11 +336,11 @@ def _fn7(do_await: _Callable[[_Future[_Any]], _Any], /) -> _Generator[_Any, _Any
     _c.bump(f'A{k}', 10000)
 
 
-_async_launch(_fn7)
+_async_launch(_fn10)
 
 
 @_adapt_generator_factory
-def _fn8(do_await: _Callable[[_Future[_Any]], _Any], /) -> _Generator[_Any, _Any, None]:
+def _fn11(do_await: _Callable[[_Future[_Any]], _Any], /) -> _Generator[_Any, _Any, None]:
     _c.bump('B', 10000)
     try:
         k = yield do_await(_gate_b)
@@ -295,11 +349,11 @@ def _fn8(do_await: _Callable[[_Future[_Any]], _Any], /) -> _Generator[_Any, _Any
     _c.bump(f'B{k}', 10000)
 
 
-_async_launch(_fn8)
+_async_launch(_fn11)
 
 
 @_adapt_generator_factory
-def _fn9(do_await: _Callable[[_Future[_Any]], _Any], /) -> _Generator[_Any, _Any, None]:
+def _fn12(do_await: _Callable[[_Future[_Any]], _Any], /) -> _Generator[_Any, _Any, None]:
     if False:
         yield
     _console.log('opener: calling complete')
@@ -308,4 +362,4 @@ def _fn9(do_await: _Callable[[_Future[_Any]], _Any], /) -> _Generator[_Any, _Any
     _console.log('opener: complete returned')
 
 
-_async_launch(_fn9)
+_async_launch(_fn12)

@@ -54,6 +54,7 @@ pub mod naming;
 pub mod nevers;
 mod nodes;
 pub mod ops;
+pub mod plain_roles;
 mod profile;
 pub mod qname;
 pub mod reach;

@@ -44,7 +44,7 @@ struct Box : public virtual Holder<T> {
   T get_held() const override;
   std::shared_ptr<temper::core::Pair<T, int32_t>> pairWith(int32_t other) const;
   template <class TOut>
-  TOut applied(std::function<temper::core::Expected<TOut, temper::core::Never>(T)> const & f) const;
+  TOut applied(std::function<TOut(T)> const & f) const;
   T get_value() const;
 };
 
@@ -98,8 +98,9 @@ std::shared_ptr<temper::core::Pair<T, int32_t>> Box<T>::pairWith(int32_t other) 
 
 template <class T>
 template <class TOut>
-TOut Box<T>::applied(std::function<temper::core::Expected<TOut, temper::core::Never>(T)> const & f) const {
-  return *f(this->value);
+TOut Box<T>::applied(std::function<TOut(T)> const & f) const {
+  std::function<temper::core::Expected<TOut, temper::core::Never>(T)> f2 = std::function<temper::core::Expected<TOut, temper::core::Never>(T)>([f = f](T a0) -> temper::core::Expected<TOut, temper::core::Never> { return f(a0); });
+  return *f2(this->value);
 }
 
 template <class T>
@@ -400,11 +401,11 @@ void global_init_init() {
     int32_t one = generics::scaled<int32_t>(2, [](int32_t y) -> core::Expected<int32_t, core::Never> { return core::Int::add(y, 1); });
     int32_t two = generics::scaled<int32_t>(2, [](int32_t y) -> core::Expected<int32_t, core::Never> { return core::Int::mul(y, 2); }, 10);
     core::Str three = generics::joined<int32_t, core::Str>(3, TEMPER_STR("s"), [](int32_t a, core::Str b) -> core::Expected<core::Str, core::Never> { return std::to_string(a) + b; });
-    core::Str four = box->applied<core::Str>([](core::Str s) -> core::Expected<core::Str, core::Never> { return s + "!"; });
+    core::Str four = box->applied<core::Str>([](core::Str s) -> core::Str { return s + "!"; });
     core::Console::log(temper_globals::console.value, std::to_string(one) + " " + std::to_string(two) + " " + three + " " + four);
     std::shared_ptr<std::vector<core::Str>> shown = core::List::map(ns, [](int32_t x) -> core::Str { return "<" + std::to_string(x) + ">"; });
     core::Str firstShown = core::List::get<core::Str>(shown, 0);
-    core::Str five = box->applied<core::Str>([](core::Str s) -> core::Expected<core::Str, core::Never> { return s + "?"; });
+    core::Str five = box->applied<core::Str>([](core::Str s) -> core::Str { return s + "?"; });
     core::Str listedJoin = core::List::join(shown, TEMPER_STR(","), [](core::Str s) -> core::Str { return s; });
     core::Console::log(temper_globals::console.value, firstShown + " " + listedJoin + " " + five + " " + std::to_string(generics::scenes(core::List::make<std::shared_ptr<Scene>>(core::to_base<Scene>(Stage::make())))));
     std::shared_ptr<std::vector<core::Str>> builder = core::ListBuilder::make<core::Str>();

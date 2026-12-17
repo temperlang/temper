@@ -377,7 +377,8 @@ try {
     await page.waitForSelector("#repl-cell .cm-tooltip-hover .cm-hover");
     const keyed = await page.$eval("#repl-cell .cm-tooltip-hover .cm-hover", (t) => t.textContent ?? "");
     await page.keyboard.press("Escape");
-    // A `@fun` interface's shows its `apply`'s shape on a line of its own.
+    // A `@fun` interface's shows its `apply`'s shape on a line of its own,
+    // with the error parameter it declares.
     await clearCell();
     await page.keyboard.type("Predicate");
     await page.keyboard.press("Escape");
@@ -395,7 +396,7 @@ try {
     return [
       ...expect("hover", pointer, /sq\(n: Int32\): Int32/),
       ...expect("Ctrl+I", keyed, /sq\(n: Int32\): Int32/),
-      ...expect("shape", shape, /^Predicate<T> = fn \(item: T\): Boolean$/),
+      ...expect("shape", shape, /^Predicate<T, E> = fn \(item: T\): Boolean throws E$/),
       ...expect("signature", signature, /^sq\(n: Int32\): Int32$/),
     ];
   });

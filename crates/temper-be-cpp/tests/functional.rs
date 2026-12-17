@@ -2154,6 +2154,7 @@ fn co_await_interop() {
                     "co_await 2",
                     "range-for 0,1,2",
                     "passing 2",
+                    "plain 7 6",
                     "failed step",
                     "then done 1",
                     "fibonacci 0,1,1,2,3,5,8,13",

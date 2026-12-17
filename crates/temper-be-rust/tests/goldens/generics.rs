@@ -76,16 +76,12 @@ pub(crate) fn init() -> temper_core::Result<()> {
                 Arc::new("s".to_string()),
                 Arc::new(move |a: i32, b: Arc<String>| Ok(Arc::new(format!("{a}{b}")))),
             );
-            let four = r#box.applied(Arc::new(move |s: Arc<String>| {
-                Ok(Arc::new(format!("{s}!")))
-            }));
+            let four = r#box.applied(Arc::new(move |s: Arc<String>| Arc::new(format!("{s}!"))));
             println!("{one} {two} {three} {four}");
             let shown: temper_core::List<Arc<String>> =
                 temper_core::listed::map(&ns, &(|x: i32| Arc::new(format!("<{x}>"))));
             let first_shown = temper_core::ListedTrait::get(&shown, 0);
-            let five = r#box.applied(Arc::new(move |s: Arc<String>| {
-                Ok(Arc::new(format!("{s}?")))
-            }));
+            let five = r#box.applied(Arc::new(move |s: Arc<String>| Arc::new(format!("{s}?"))));
             println!(
                 "{first_shown} {} {five} {}",
                 temper_core::listed::join(
@@ -249,8 +245,12 @@ impl<T: Clone + Send + Sync + 'static> Box<T> {
 
     pub fn applied<TOut: Clone + Send + Sync + 'static>(
         &self,
-        f: Arc<dyn Fn(T) -> Result<TOut, Infallible> + Send + Sync>,
+        f: Arc<dyn Fn(T) -> TOut + Send + Sync>,
     ) -> TOut {
+        let f: Arc<dyn Fn(T) -> Result<TOut, Infallible> + Send + Sync> = {
+            let f = f.clone();
+            Arc::new(move |a0: T| Ok(f(a0)))
+        };
         temper_core::into_ok(f(self.0.value.clone()))
     }
 

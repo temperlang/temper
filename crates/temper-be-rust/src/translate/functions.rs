@@ -24,7 +24,8 @@ impl Translator<'_> {
     /// `Result` if it may fail, or if an error parameter of its
     /// interface is given `Never<…>`, `Result<R, Infallible>`, as generic
     /// code calling it expects (`declared_errors::value_error`), and left out
-    /// if `Void` and it can't.
+    /// if `Void` and it can't; but not a host-facing parameter's, a plain
+    /// function type by then (`temper_tmpl::plain_roles`).
     pub(crate) fn fn_type(&mut self, ty: TypeId) -> R<String> {
         Ok(self.fn_parts(ty)?.text())
     }
@@ -294,8 +295,8 @@ impl Translator<'_> {
             };
             return self.expr(value, Want::Owned);
         }
-        let wrap = |call: Expr| match to {
-            true => Expr::path("Ok").call(vec![call]),
+        let wrap = |call: Expr, void: bool| match to {
+            true => ok_of(call, void),
             false => Expr::path("temper_core::into_ok").call(vec![call]),
         };
         self.wrapped(value, wrap)
@@ -309,8 +310,9 @@ impl Translator<'_> {
     }
 
     /// A function value `a` in a closure that calls it, its call given
-    /// to `wrap`: `{ let f = a; Arc::new(move |a0: A| wrap(f(a0))) }`.
-    fn wrapped(&mut self, a: NodeId, wrap: impl Fn(Expr) -> Expr) -> R<Expr> {
+    /// to `wrap`, with whether it returns nothing: `{ let f = a;
+    /// Arc::new(move |a0: A| wrap(f(a0))) }`.
+    fn wrapped(&mut self, a: NodeId, wrap: impl Fn(Expr, bool) -> Expr) -> R<Expr> {
         let p = self.p;
         let Some(sig) = self
             .fun_sig(p.nodes.ty(a))
@@ -318,7 +320,7 @@ impl Translator<'_> {
         else {
             return not_yet("a function value without a signature");
         };
-        let params = sig.params.to_vec();
+        let (params, void) = (sig.params.to_vec(), sig.pass == TypeId::VOID);
         let mut names = Vec::new();
         let mut args = Vec::new();
         for (i, &t) in params.iter().enumerate() {
@@ -327,7 +329,7 @@ impl Translator<'_> {
             args.push(Expr::path(name));
         }
         let f = self.expr(a, Want::Owned)?;
-        let call = wrap(Expr::path("f").call(args));
+        let call = wrap(Expr::path("f").call(args), void);
         let closure = self.arc(Expr::Move(Box::new(Expr::Closure(names, Block::of(call)))));
         let bind = Stmt::Let {
             name: "f".into(),
@@ -370,7 +372,7 @@ impl Translator<'_> {
         }
         let call = Expr::path(path).call(args);
         let call = if ok {
-            Expr::path("Ok").call(vec![call])
+            ok_of(call, sig.pass == TypeId::VOID)
         } else {
             call
         };
@@ -416,7 +418,7 @@ impl Translator<'_> {
             self.ok_results.insert(a, fail);
             return self.expr(a, Want::Owned);
         }
-        self.wrapped(a, |call| Expr::path("Ok").call(vec![call]))
+        self.wrapped(a, ok_of)
     }
 
     /// A function value where core's member takes a `&dyn Fn`: a literal
@@ -516,5 +518,15 @@ fn called_alone(closure: Expr) -> Result<Expr, Expr> {
             }
         }
         _ => Err(closure),
+    }
+}
+
+/// `Ok(call)`, or `{ call; Ok(()) }` where the call returns nothing, as
+/// clippy's `unit_arg` wants.
+fn ok_of(call: Expr, void: bool) -> Expr {
+    let unit = || Expr::path("Ok").call(vec![Expr::path("()")]);
+    match void {
+        true => Expr::Block(Block::new(vec![Stmt::Expr(call)], Some(unit()))),
+        false => Expr::path("Ok").call(vec![call]),
     }
 }

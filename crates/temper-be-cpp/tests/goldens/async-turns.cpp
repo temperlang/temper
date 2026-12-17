@@ -24,11 +24,13 @@ void global_init_init();
 
 struct HalveError;
 struct Odd;
+struct Scaled;
 struct Counter;
 
 using Tick = std::function<void(int32_t i)>;
 using Risky = std::function<temper::core::Expected<int32_t, std::shared_ptr<Odd>>(int32_t n)>;
 using Wide = std::function<int32_t(int32_t a1, int32_t a2, int32_t a3, int32_t a4, int32_t a5, int32_t a6, int32_t a7, int32_t a8, int32_t a9, int32_t a10, int32_t a11, int32_t a12, int32_t a13, int32_t a14, int32_t a15, int32_t a16, int32_t a17)>;
+using Filtering = std::function<std::shared_ptr<std::vector<int32_t>>(std::shared_ptr<std::vector<int32_t>> items, std::function<temper::core::Expected<bool, temper::core::Never>(int32_t)> test)>;
 
 struct HalveError : public virtual temper::core::Failure {};
 
@@ -37,6 +39,15 @@ struct Odd : public virtual HalveError {
   static std::shared_ptr<Odd> make(int32_t n);
   temper::core::Str get_message() const override;
   int32_t get_n();
+};
+
+struct Scaled : public std::enable_shared_from_this<Scaled> {
+  int32_t factor;
+  std::function<temper::core::Expected<int32_t, temper::core::Never>(int32_t)> adjust;
+  static std::shared_ptr<Scaled> make(int32_t factor, std::function<int32_t(int32_t)> const & adjust);
+  int32_t applied(std::function<int32_t(int32_t)> const & f) const;
+  int32_t get_factor() const;
+  std::function<temper::core::Expected<int32_t, temper::core::Never>(int32_t)> get_adjust() const;
 };
 
 struct Counter : public std::enable_shared_from_this<Counter> {
@@ -56,20 +67,22 @@ Wide const & wideSum();
 
 std::shared_ptr<temper::core::Promise<int32_t>> later(int32_t n);
 std::shared_ptr<temper::core::SafeGenerator<std::shared_ptr<temper::core::Empty>>> ticks(int32_t n, Tick const & each);
-std::shared_ptr<std::vector<int32_t>> passing(std::shared_ptr<std::vector<int32_t>> const & items, std::function<temper::core::Expected<bool, temper::core::Never>(int32_t)> const & test);
+std::shared_ptr<std::vector<int32_t>> passing(std::shared_ptr<std::vector<int32_t>> const & items, std::function<bool(int32_t)> const & test);
 std::shared_ptr<std::vector<int32_t>> keptOr(std::shared_ptr<std::vector<int32_t>> const & items, temper::core::NullableParam<std::function<temper::core::Expected<bool, temper::core::Never>(int32_t)>> test);
-std::shared_ptr<std::vector<int32_t>> orderedBy(std::shared_ptr<std::vector<int32_t>> const & items, std::function<temper::core::Expected<int32_t, temper::core::Never>(int32_t, int32_t)> const & order);
+std::shared_ptr<std::vector<int32_t>> orderedBy(std::shared_ptr<std::vector<int32_t>> const & items, std::function<int32_t(int32_t, int32_t)> const & order);
 std::function<temper::core::Expected<bool, temper::core::Never>(int32_t)> above(int32_t n);
 int32_t guarded(Risky const & f, int32_t n);
 int32_t wideApplied(Wide const & f);
+void eachOf(std::shared_ptr<std::vector<int32_t>> const & items, std::function<void(int32_t)> const & f);
 std::shared_ptr<temper::core::SafeGenerator<int32_t>> fibonacci();
 std::shared_ptr<temper::core::SafeGenerator<int32_t>> collatz(int32_t start);
 temper::core::Expected<int32_t, std::shared_ptr<Odd>> halve(int32_t n);
 
 template <class TIn, class TOut>
-std::shared_ptr<std::vector<TOut>> mappedAll(std::shared_ptr<std::vector<TIn>> const & items, std::function<temper::core::Expected<TOut, temper::core::Never>(TIn)> const & f) {
+std::shared_ptr<std::vector<TOut>> mappedAll(std::shared_ptr<std::vector<TIn>> const & items, std::function<TOut(TIn)> const & f) {
   global_init_init();
-  return *temper::core::List::tryMap(items, f);
+  std::function<temper::core::Expected<TOut, temper::core::Never>(TIn)> f2 = std::function<temper::core::Expected<TOut, temper::core::Never>(TIn)>([f = f](TIn a0) -> temper::core::Expected<TOut, temper::core::Never> { return f(a0); });
+  return *temper::core::List::tryMap(items, f2);
 }
 
 }  // namespace async_turns
@@ -90,6 +103,7 @@ namespace temper_globals {
 
 static core::GlobalSlot<std::shared_ptr<core::Console::Type>> console;
 core::GlobalSlot<Wide> wideSum;
+static core::GlobalSlot<int32_t> total;
 static core::GlobalSlot<std::shared_ptr<Counter>> c;
 static core::GlobalSlot<std::shared_ptr<core::PromiseBuilder<int32_t>>> gateA;
 static core::GlobalSlot<std::shared_ptr<core::PromiseBuilder<int32_t>>> gateB;
@@ -167,9 +181,10 @@ std::shared_ptr<core::SafeGenerator<std::shared_ptr<core::Empty>>> ticks(int32_t
   return async_turns::generated<std::shared_ptr<core::Empty>>(fn);
 }
 
-std::shared_ptr<std::vector<int32_t>> passing(std::shared_ptr<std::vector<int32_t>> const & items, std::function<core::Expected<bool, core::Never>(int32_t)> const & test) {
+std::shared_ptr<std::vector<int32_t>> passing(std::shared_ptr<std::vector<int32_t>> const & items, std::function<bool(int32_t)> const & test) {
   global_init_init();
-  return *core::List::tryFilter(items, test);
+  std::function<core::Expected<bool, core::Never>(int32_t)> test2 = std::function<core::Expected<bool, core::Never>(int32_t)>([f = test](int32_t a0) -> core::Expected<bool, core::Never> { return f(a0); });
+  return *core::List::tryFilter(items, test2);
 }
 
 std::shared_ptr<std::vector<int32_t>> keptOr(std::shared_ptr<std::vector<int32_t>> const & items, core::NullableParam<std::function<core::Expected<bool, core::Never>(int32_t)>> test) {
@@ -181,9 +196,10 @@ std::shared_ptr<std::vector<int32_t>> keptOr(std::shared_ptr<std::vector<int32_t
   }
 }
 
-std::shared_ptr<std::vector<int32_t>> orderedBy(std::shared_ptr<std::vector<int32_t>> const & items, std::function<core::Expected<int32_t, core::Never>(int32_t, int32_t)> const & order) {
+std::shared_ptr<std::vector<int32_t>> orderedBy(std::shared_ptr<std::vector<int32_t>> const & items, std::function<int32_t(int32_t, int32_t)> const & order) {
   global_init_init();
-  return *core::List::trySorted(items, order);
+  std::function<core::Expected<int32_t, core::Never>(int32_t, int32_t)> order2 = std::function<core::Expected<int32_t, core::Never>(int32_t, int32_t)>([f = order](int32_t a0, int32_t a1) -> core::Expected<int32_t, core::Never> { return f(a0, a1); });
+  return *core::List::trySorted(items, order2);
 }
 
 std::function<core::Expected<bool, core::Never>(int32_t)> above(int32_t n) {
@@ -219,6 +235,47 @@ int32_t guarded(Risky const & f, int32_t n) {
 int32_t wideApplied(Wide const & f) {
   global_init_init();
   return f(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17);
+}
+
+void eachOf(std::shared_ptr<std::vector<int32_t>> const & items, std::function<void(int32_t)> const & f) {
+  global_init_init();
+  std::function<core::Expected<void, core::Never>(int32_t)> f2 = std::function<core::Expected<void, core::Never>(int32_t)>([f = f](int32_t a0) -> core::Expected<void, core::Never> { f(a0); return {}; });
+  {
+    int32_t length = core::List::length<int32_t>(items);
+    int32_t i = 0;
+    while (i < length) {
+      int32_t item = core::List::get<int32_t>(items, i);
+      i = core::Int::add(i, 1);
+      f2(item);
+    }
+  }
+}
+
+std::shared_ptr<Scaled> Scaled::make(int32_t factor, std::function<int32_t(int32_t)> const & adjust) {
+  global_init_init();
+  std::shared_ptr<Scaled> self = std::make_shared<Scaled>();
+  std::function<core::Expected<int32_t, core::Never>(int32_t)> adjust2 = std::function<core::Expected<int32_t, core::Never>(int32_t)>([f = adjust](int32_t a0) -> core::Expected<int32_t, core::Never> { return f(a0); });
+  self->factor = factor;
+  self->adjust = adjust2;
+  return self;
+}
+
+int32_t Scaled::applied(std::function<int32_t(int32_t)> const & f) const {
+  std::function<core::Expected<int32_t, core::Never>(int32_t)> f2 = std::function<core::Expected<int32_t, core::Never>(int32_t)>([f = f](int32_t a0) -> core::Expected<int32_t, core::Never> { return f(a0); });
+  std::function<core::Expected<int32_t, core::Never>(int32_t)> a = this->adjust;
+  return *a(*f2(this->factor));
+}
+
+int32_t Scaled::get_factor() const {
+  return this->factor;
+}
+
+std::function<core::Expected<int32_t, core::Never>(int32_t)> Scaled::get_adjust() const {
+  return this->adjust;
+}
+
+static std::shared_ptr<std::vector<int32_t>> filteredBy(Filtering const & f, std::function<core::Expected<bool, core::Never>(int32_t)> const & test) {
+  return f(core::List::make<int32_t>(1, 2, 3), test);
 }
 
 template <class T>
@@ -355,6 +412,7 @@ void global_init_init() {
   core::init_once([] {
     temper_globals::console.construct();
     temper_globals::wideSum.construct();
+    temper_globals::total.construct();
     temper_globals::c.construct();
     temper_globals::gateA.construct();
     temper_globals::gateB.construct();
@@ -363,19 +421,25 @@ void global_init_init() {
     core::next(t);
     core::next(t);
     core::next(t);
-    std::shared_ptr<std::vector<int32_t>> passed = async_turns::passing(core::List::make<int32_t>(1, 2, 3), [](int32_t i) -> core::Expected<bool, core::Never> { return i != 2; });
+    std::shared_ptr<std::vector<int32_t>> passed = async_turns::passing(core::List::make<int32_t>(1, 2, 3), [](int32_t i) -> bool { return i != 2; });
     core::Console::log(temper_globals::console.value, "passing " + std::to_string(core::List::length<int32_t>(passed)));
     temper_globals::wideSum.value = [](int32_t a1, int32_t a2, int32_t a3, int32_t a4, int32_t a5, int32_t a6, int32_t a7, int32_t a8, int32_t a9, int32_t a10, int32_t a11, int32_t a12, int32_t a13, int32_t a14, int32_t a15, int32_t a16, int32_t a17) -> int32_t { return core::Int::add(core::Int::add(core::Int::add(core::Int::add(core::Int::add(core::Int::add(core::Int::add(core::Int::add(core::Int::add(core::Int::add(core::Int::add(core::Int::add(core::Int::add(core::Int::add(core::Int::add(core::Int::add(a1, a2), a3), a4), a5), a6), a7), a8), a9), a10), a11), a12), a13), a14), a15), a16), a17); };
     Risky risky = [](int32_t n) -> core::Expected<int32_t, std::shared_ptr<Odd>> { if (n > 0) { return core::Int::mul(n, 2); } else { return core::unexpected(Odd::make(n)); } };
-    std::shared_ptr<std::vector<int32_t>> down = async_turns::orderedBy(core::List::make<int32_t>(2, 3, 1), [](int32_t a, int32_t b) -> core::Expected<int32_t, core::Never> { return core::Int::sub(b, a); });
-    std::shared_ptr<std::vector<core::Str>> tagged = async_turns::mappedAll<int32_t, core::Str>(core::List::make<int32_t>(1, 2), [](int32_t i) -> core::Expected<core::Str, core::Never> { return "#" + std::to_string(i); });
-    int32_t length = core::List::length<int32_t>(async_turns::keptOr(core::List::make<int32_t>(1, 2, 3), nullptr));
-    int32_t int32 = core::List::length<int32_t>(async_turns::keptOr(core::List::make<int32_t>(1, 2, 3), above(1)));
+    std::shared_ptr<std::vector<int32_t>> down = async_turns::orderedBy(core::List::make<int32_t>(2, 3, 1), [](int32_t a, int32_t b) -> int32_t { return core::Int::sub(b, a); });
+    std::shared_ptr<std::vector<core::Str>> tagged = async_turns::mappedAll<int32_t, core::Str>(core::List::make<int32_t>(1, 2), [](int32_t i) -> core::Str { return "#" + std::to_string(i); });
+    int32_t int32 = core::List::length<int32_t>(async_turns::keptOr(core::List::make<int32_t>(1, 2, 3), nullptr));
+    int32_t value = core::List::length<int32_t>(async_turns::keptOr(core::List::make<int32_t>(1, 2, 3), above(1)));
     int32_t get = core::List::get<int32_t>(down, 0);
     core::Str string = core::List::get<core::Str>(tagged, 1);
-    int32_t value = async_turns::guarded(risky, 0);
-    int32_t value2 = async_turns::guarded(risky, 4);
-    core::Console::log(temper_globals::console.value, "shapes " + std::to_string(length) + " " + std::to_string(int32) + " " + std::to_string(get) + " " + string + " " + std::to_string(value) + " " + std::to_string(value2) + " " + std::to_string(async_turns::wideApplied(temper_globals::wideSum.value)));
+    int32_t value2 = async_turns::guarded(risky, 0);
+    int32_t value3 = async_turns::guarded(risky, 4);
+    core::Console::log(temper_globals::console.value, "shapes " + std::to_string(int32) + " " + std::to_string(value) + " " + std::to_string(get) + " " + string + " " + std::to_string(value2) + " " + std::to_string(value3) + " " + std::to_string(async_turns::wideApplied(temper_globals::wideSum.value)));
+    std::function<core::Expected<bool, core::Never>(int32_t)> big = above(1);
+    temper_globals::total.value = 0;
+    async_turns::eachOf(async_turns::filteredBy([](std::shared_ptr<std::vector<int32_t>> a, std::function<core::Expected<bool, core::Never>(int32_t)> a2) -> std::shared_ptr<std::vector<int32_t>> { return async_turns::passing(a, std::function<bool(int32_t)>([f = a2](int32_t a0) -> bool { return *f(a0); })); }, big), [](int32_t i) -> void { temper_globals::total.value = core::Int::add(temper_globals::total.value, i); });
+    std::shared_ptr<Scaled> scaled = Scaled::make(3, [](int32_t n) -> int32_t { return core::Int::add(n, 1); });
+    int32_t value4 = scaled->applied([](int32_t n) -> int32_t { return core::Int::mul(n, 2); });
+    core::Console::log(temper_globals::console.value, "plain " + std::to_string(value4) + " " + std::to_string(temper_globals::total.value));
     core::Console::log(temper_globals::console.value, "fibonacci " + async_turns::shown(async_turns::take(fibonacci(), 10)));
     core::Console::log(temper_globals::console.value, "collatz " + async_turns::shown(async_turns::take(collatz(6), 100)));
     std::shared_ptr<core::SafeGenerator<int32_t>> fib = fibonacci();
@@ -384,7 +448,7 @@ void global_init_init() {
     temper_globals::c.value = Counter::make();
     temper_globals::gateA.value = core::PromiseBuilderNs::make<int32_t>();
     temper_globals::gateB.value = core::PromiseBuilderNs::make<int32_t>();
-    auto fn7 = []() -> std::shared_ptr<core::SafeGenerator<std::shared_ptr<core::Empty>>> {
+    auto fn10 = []() -> std::shared_ptr<core::SafeGenerator<std::shared_ptr<core::Empty>>> {
       std::shared_ptr<int32_t> caseIndex = std::make_shared<int32_t>(0);
       std::shared_ptr<int32_t> k = std::make_shared<int32_t>(0);
       std::shared_ptr<std::shared_ptr<core::Promise<int32_t>>> awaited = std::make_shared<std::shared_ptr<core::Promise<int32_t>>>(nullptr);
@@ -427,8 +491,8 @@ void global_init_init() {
       };
       return core::safe_adapt_generator_fn<std::shared_ptr<core::Empty>>(convertedCoroutine);
     };
-    core::async_run(fn7);
-    auto fn8 = []() -> std::shared_ptr<core::SafeGenerator<std::shared_ptr<core::Empty>>> {
+    core::async_run(fn10);
+    auto fn11 = []() -> std::shared_ptr<core::SafeGenerator<std::shared_ptr<core::Empty>>> {
       std::shared_ptr<int32_t> caseIndex = std::make_shared<int32_t>(0);
       std::shared_ptr<int32_t> k = std::make_shared<int32_t>(0);
       std::shared_ptr<std::shared_ptr<core::Promise<int32_t>>> awaited = std::make_shared<std::shared_ptr<core::Promise<int32_t>>>(nullptr);
@@ -471,8 +535,8 @@ void global_init_init() {
       };
       return core::safe_adapt_generator_fn<std::shared_ptr<core::Empty>>(convertedCoroutine);
     };
-    core::async_run(fn8);
-    auto fn9 = []() -> std::shared_ptr<core::SafeGenerator<std::shared_ptr<core::Empty>>> {
+    core::async_run(fn11);
+    auto fn12 = []() -> std::shared_ptr<core::SafeGenerator<std::shared_ptr<core::Empty>>> {
       std::shared_ptr<int32_t> caseIndex = std::make_shared<int32_t>(0);
       auto convertedCoroutine = [=](std::shared_ptr<core::SafeGenerator<std::shared_ptr<core::Empty>>>) -> std::shared_ptr<core::GeneratorResult<std::shared_ptr<core::Empty>>> {
         int32_t caseIndexLocal = (*caseIndex);
@@ -490,7 +554,7 @@ void global_init_init() {
       };
       return core::safe_adapt_generator_fn<std::shared_ptr<core::Empty>>(convertedCoroutine);
     };
-    core::async_run(fn9);
+    core::async_run(fn12);
   });
 }
 

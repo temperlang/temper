@@ -22,7 +22,9 @@ impl Translator<'_> {
     /// interface's, as a `std::function`: `std::function<int32_t(int32_t)>`,
     /// or where an error parameter of its interface is given `Never<…>`,
     /// one returning `core::Expected<int32_t, core::Never>`, as generic
-    /// code calling it expects (`declared_errors::value_error`).
+    /// code calling it expects (`declared_errors::value_error`); but not
+    /// a host-facing parameter's, a plain function type by then
+    /// (`temper_tmpl::plain_roles`).
     pub(crate) fn function_type(&self, ty: TypeId) -> R<String> {
         self.named_function_type(ty, &[])
     }

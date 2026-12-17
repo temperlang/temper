@@ -901,8 +901,8 @@ f() } orelse 0`; write `try (f() orelse g())` to cover the fallback. A
 call, `new`, or `await` whose error propagates out of a function, not handled
 by an `orelse` or `catch` around it, must be marked `try`, as `let n =
 try s.toInt32();`. `try` is a prefix operator, as `await` is: it
-covers its operand's chain of members, calls, and indexes, so `try a()
-+ b()` marks only `a()`; write `try a() + try b()` or `try (a() +
+covers its operand's chain of members, calls, and indexes, so
+`try a() + b()` marks only `a()`; write `try a() + try b()` or `try (a() +
 b())`. `try do { … }` covers a whole block, but not the function
 literals in it. An assignment's target can't be a `try`, as in `try
 m[k] -= 1`: write `m[k] = try m[k] - 1` or `try do { m[k] -= 1; }`.
@@ -1151,7 +1151,14 @@ field, a list), so generic code over its error type takes it, a
 `List<Step<Never<Error>>>` or a builder it adds to too:
 `Arc<dyn Fn(i32) -> Result<i32, Infallible>>`,
 `std::function<core::Expected<int32_t, core::Never>(int32_t)>`.
-Converting it to an interface without one, or back, wraps it. Core's
+Converting it to an interface without one, or back, wraps it. But an
+exported function's, method's, or constructor's own parameter of such
+a role that can't fail takes the plain form, so host code passes its
+own function without wrapping its results: `f: Mapper<Int, Int>` is
+`Arc<dyn Fn(i32) -> i32 + Send + Sync>` and
+`std::function<int32_t(int32_t)>`, which the function wraps once on
+entry. Optional and nullable parameters, and
+what functions return, keep the result form. Core's
 members there have forms for such callbacks (`try_map`,
 `List::tryMap`); a function literal or a function by name written as
 the callback, which can't fail, takes the plain form, as before, but

@@ -16,7 +16,7 @@ pub(crate) fn init() -> temper_core::Result<()> {
             t.next_safe();
             t.next_safe();
             let passed: temper_core::List<i32> =
-                passing(Arc::new(vec![1, 2, 3]), Arc::new(move |i: i32| Ok(i != 2)));
+                passing(Arc::new(vec![1, 2, 3]), Arc::new(move |i: i32| i != 2));
             println!("passing {}", temper_core::ListedTrait::len(&passed));
             WIDE_SUM
                 .set(Arc::new(
@@ -65,11 +65,11 @@ pub(crate) fn init() -> temper_core::Result<()> {
             });
             let down: temper_core::List<i32> = ordered_by(
                 Arc::new(vec![2, 3, 1]),
-                Arc::new(move |a: i32, b: i32| Ok(b.wrapping_sub(a))),
+                Arc::new(move |a: i32, b: i32| b.wrapping_sub(a)),
             );
             let tagged: temper_core::List<Arc<String>> = mapped_all(
                 Arc::new(vec![1, 2]),
-                Arc::new(move |i: i32| Ok(Arc::new(format!("#{i}")))),
+                Arc::new(move |i: i32| Arc::new(format!("#{i}"))),
             );
             println!(
                 "shapes {} {} {} {} {} {} {}",
@@ -80,6 +80,35 @@ pub(crate) fn init() -> temper_core::Result<()> {
                 guarded(risky.clone(), 0),
                 guarded(risky.clone(), 4),
                 wide_applied(wide_sum())
+            );
+            let big: Arc<dyn Fn(i32) -> Result<bool, Infallible> + Send + Sync> = above(1);
+            *TOTAL.write().unwrap() = Some(0);
+            each_of(
+                filtered_by(
+                    Arc::new(
+                        move |a: temper_core::List<i32>,
+                              a2: Arc<dyn Fn(i32) -> Result<bool, Infallible> + Send + Sync>| {
+                            passing(a.clone(), {
+                                let f = a2.clone();
+                                Arc::new(move |a0: i32| temper_core::into_ok(f(a0)))
+                            })
+                        },
+                    ),
+                    big.clone(),
+                ),
+                Arc::new(move |i: i32| {
+                    crate::support::initialized(|| {
+                        let mut total = TOTAL.write().unwrap();
+                        *total = Some((*total)?.wrapping_add(i));
+                        Some(())
+                    });
+                }),
+            );
+            let scaled = Scaled::new(3, Arc::new(move |n: i32| n.wrapping_add(1)));
+            println!(
+                "plain {} {}",
+                scaled.applied(Arc::new(move |n: i32| n.wrapping_mul(2))),
+                total()
             );
             println!("fibonacci {}", shown(take(fibonacci(), 10)));
             println!("collatz {}", shown(take(collatz(6), 100)));
@@ -319,9 +348,13 @@ pub fn ticks(n: i32, each: Tick) -> temper_core::SafeGenerator<()> {
 
 pub fn passing(
     items: impl temper_core::ToList<i32>,
-    test: Arc<dyn Fn(i32) -> Result<bool, Infallible> + Send + Sync>,
+    test: Arc<dyn Fn(i32) -> bool + Send + Sync>,
 ) -> temper_core::List<i32> {
     let items = items.to_list();
+    let test: Arc<dyn Fn(i32) -> Result<bool, Infallible> + Send + Sync> = {
+        let f = test.clone();
+        Arc::new(move |a0: i32| Ok(f(a0)))
+    };
     temper_core::into_ok(temper_core::listed::try_filter::<_, Infallible>(
         &items,
         &*test,
@@ -345,9 +378,13 @@ pub fn kept_or(
 
 pub fn ordered_by(
     items: impl temper_core::ToList<i32>,
-    order: Arc<dyn Fn(i32, i32) -> Result<i32, Infallible> + Send + Sync>,
+    order: Arc<dyn Fn(i32, i32) -> i32 + Send + Sync>,
 ) -> temper_core::List<i32> {
     let items = items.to_list();
+    let order: Arc<dyn Fn(i32, i32) -> Result<i32, Infallible> + Send + Sync> = {
+        let f = order.clone();
+        Arc::new(move |a0: i32, a1: i32| Ok(f(a0, a1)))
+    };
     temper_core::into_ok(temper_core::listed::try_sorted::<_, Infallible>(
         &items,
         &*order,
@@ -356,9 +393,13 @@ pub fn ordered_by(
 
 pub fn mapped_all<TIn: Clone + Send + Sync + 'static, TOut: Clone + Send + Sync + 'static>(
     items: impl temper_core::ToList<TIn>,
-    f: Arc<dyn Fn(TIn) -> Result<TOut, Infallible> + Send + Sync>,
+    f: Arc<dyn Fn(TIn) -> TOut + Send + Sync>,
 ) -> temper_core::List<TOut> {
     let items = items.to_list();
+    let f: Arc<dyn Fn(TIn) -> Result<TOut, Infallible> + Send + Sync> = {
+        let f = f.clone();
+        Arc::new(move |a0: TIn| Ok(f(a0)))
+    };
     temper_core::into_ok(temper_core::listed::try_map::<_, _, Infallible>(
         &items,
         &*f,
@@ -446,6 +487,84 @@ pub fn wide_sum() -> Wide {
 
 pub fn wide_applied(f: Wide) -> i32 {
     f(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17)
+}
+
+pub fn each_of(items: impl temper_core::ToList<i32>, f: Arc<dyn Fn(i32) + Send + Sync>) {
+    let items = items.to_list();
+    let f: Arc<dyn Fn(i32) -> Result<(), Infallible> + Send + Sync> = {
+        let f = f.clone();
+        Arc::new(move |a0: i32| {
+            f(a0);
+            Ok(())
+        })
+    };
+    let length = temper_core::ListedTrait::len(&items);
+    let mut i: i32 = 0;
+    while i < length {
+        let item = temper_core::ListedTrait::get(&items, i);
+        i = i.wrapping_add(1);
+        temper_core::into_ok(f(item));
+    }
+}
+
+struct ScaledStruct {
+    factor: i32,
+    adjust: Arc<dyn Fn(i32) -> Result<i32, Infallible> + Send + Sync>,
+}
+
+#[derive(Clone)]
+pub struct Scaled(Arc<ScaledStruct>);
+
+impl Scaled {
+    pub fn new(factor: i32, adjust: Arc<dyn Fn(i32) -> i32 + Send + Sync>) -> Scaled {
+        let adjust: Arc<dyn Fn(i32) -> Result<i32, Infallible> + Send + Sync> = {
+            let f = adjust.clone();
+            Arc::new(move |a0: i32| Ok(f(a0)))
+        };
+        Scaled(Arc::new(ScaledStruct { factor, adjust }))
+    }
+
+    pub fn applied(&self, f: Arc<dyn Fn(i32) -> i32 + Send + Sync>) -> i32 {
+        let f: Arc<dyn Fn(i32) -> Result<i32, Infallible> + Send + Sync> = {
+            let f = f.clone();
+            Arc::new(move |a0: i32| Ok(f(a0)))
+        };
+        let a: Arc<dyn Fn(i32) -> Result<i32, Infallible> + Send + Sync> = self.0.adjust.clone();
+        temper_core::into_ok(a(temper_core::into_ok(f(self.0.factor))))
+    }
+
+    pub fn factor(&self) -> i32 {
+        self.0.factor
+    }
+
+    pub fn adjust(&self) -> Arc<dyn Fn(i32) -> Result<i32, Infallible> + Send + Sync> {
+        self.0.adjust.clone()
+    }
+}
+
+temper_core::impl_any_value_trait!(Scaled, []);
+
+/// Parameters: `items`, `test`.
+pub(crate) type Filtering = Arc<
+    dyn Fn(
+            temper_core::List<i32>,
+            Arc<dyn Fn(i32) -> Result<bool, Infallible> + Send + Sync>,
+        ) -> temper_core::List<i32>
+        + Send
+        + Sync,
+>;
+
+pub(crate) fn filtered_by(
+    f: Filtering,
+    test: Arc<dyn Fn(i32) -> Result<bool, Infallible> + Send + Sync>,
+) -> temper_core::List<i32> {
+    f(Arc::new(vec![1, 2, 3]), test.clone())
+}
+
+static TOTAL: RwLock<Option<i32>> = RwLock::new(None);
+
+pub(crate) fn total() -> i32 {
+    crate::support::initialized(|| *TOTAL.read().unwrap())
 }
 
 pub(crate) fn started_at<T: Clone + Send + Sync + 'static>(
@@ -620,4 +739,20 @@ pub fn halve(n: i32) -> Result<i32, Odd> {
         return Err(Odd::new(n));
     }
     Ok(n.wrapping_div(2))
+}
+
+pub mod builders {
+    use super::*;
+
+    #[derive(Clone)]
+    pub struct ScaledBuilder {
+        pub factor: i32,
+        pub adjust: Arc<dyn Fn(i32) -> i32 + Send + Sync>,
+    }
+
+    impl ScaledBuilder {
+        pub fn build(self) -> Scaled {
+            Scaled::new(self.factor, self.adjust)
+        }
+    }
 }

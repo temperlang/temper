@@ -90,6 +90,33 @@ and Rust lays out on many lines.
 shapes 3 2 3 #2 -1 8 153
 ```
 
+An exported function, method, or constructor whose parameter is a role
+that can't fail takes a plain function where errors are results (Rust,
+C++): one that returns its value, or nothing, as `eachOf`'s `Consumer`
+does, so host code passes its own without wrapping its results. Temper
+code passes them as before, values of the role and functions by name
+too.
+
+    export let eachOf(items: List<Int>, f: Consumer<Int>): Void { items.forEach(f) }
+    export class Scaled(public factor: Int, public adjust: Mapper<Int, Int>) {
+      public applied(f: Mapper<Int, Int>): Int {
+        let a = adjust;
+        a(f(factor))
+      }
+    }
+    @fun interface Filtering(items: List<Int>, test: Predicate<Int>): List<Int>;
+    let filteredBy(f: Filtering, test: Predicate<Int>): List<Int> { f([1, 2, 3], test) }
+
+    let big: Predicate<Int> = above(1);
+    var total = 0;
+    eachOf(filteredBy(passing, big)) { (i: Int): Void => total += i; };
+    let scaled = new Scaled(3, fn (n: Int): Int { n + 1 });
+    console.log("plain ${scaled.applied(fn (n: Int): Int { n * 2 }).toString()} ${total.toString()}");
+
+```log
+plain 7 5
+```
+
 Generators also yield values, lazily: `fibonacci` never ends, so its
 callers take what they need, and `collatz` gets its start as its
 literal's parameter and yields from a loop that it leaves early. Host

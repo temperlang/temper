@@ -57,10 +57,17 @@ int main() {
     }
     std::printf("range-for %s\n", list.c_str());
 
-    // A core role name is its `std::function`.
+    // An exported function, method, or constructor takes a core role
+    // that can't fail as a plain `std::function`, returning its value or
+    // nothing, not an `Expected`.
     auto items = std::make_shared<std::vector<int32_t>>(std::vector<int32_t>{1, 2, 3});
     auto passed = async_turns::passing(items, [](int32_t i) { return i > 1; });
     std::printf("passing %zu\n", passed->size());
+    int32_t total = 0;
+    async_turns::eachOf(items, [&total](int32_t i) { total += i; });
+    std::function<int32_t(int32_t)> doubled = [](int32_t n) { return n * 2; };
+    auto scaled = async_turns::Scaled::make(3, [](int32_t n) { return n + 1; });
+    std::printf("plain %d %d\n", scaled->applied(doubled), total);
 
     // A generator stepped again after a failed step is done.
     auto g = async_turns::ticks(3, [](int32_t i) {

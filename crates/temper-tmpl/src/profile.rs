@@ -75,11 +75,13 @@ impl Profile {
     ///    ([`crate::nevers::lower`]);
     /// 4. handlers whose bodies can't fail as their bodies alone
     ///    ([`crate::declared_errors::drop_dead_handlers`]);
-    /// 5. generators as state machines, by the profile's strategy
+    /// 5. host-facing parameters of roles that can't fail as plain
+    ///    functions, where errors are results ([`crate::plain_roles`]);
+    /// 6. generators as state machines, by the profile's strategy
     ///    ([`crate::coroutines::lower`]);
-    /// 6. `orelse panic()`'s panic caused by the error it handles, where
+    /// 7. `orelse panic()`'s panic caused by the error it handles, where
     ///    errors are exceptions ([`crate::declared_errors::cause_panics`]);
-    /// 7. `Switch` as `if`s, where it isn't native
+    /// 8. `Switch` as `if`s, where it isn't native
     ///    ([`crate::switches::to_if_chains`]).
     pub fn lower(&self, p: &Program) -> Result<Option<Program>, String> {
         use crate::declared_errors as errors;
@@ -92,6 +94,9 @@ impl Profile {
         }
         crate::nevers::lower_in(&mut l, self);
         errors::drop_dead_handlers_in(&mut l);
+        if !exceptions {
+            crate::plain_roles::lower_in(&mut l);
+        }
         crate::coroutines::lower_in(&mut l, self.coroutines)?;
         if exceptions {
             errors::cause_panics_in(&mut l);

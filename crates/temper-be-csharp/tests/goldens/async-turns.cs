@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Threading.Tasks;
 using TemperLang.Core;
+using Filtering = System.Func<System.Collections.Generic.IReadOnlyList<int>, System.Func<int, bool>, System.Collections.Generic.IReadOnlyList<int>>;
 using Risky = System.Func<int, int>;
 using Tick = System.Action<int>;
 
@@ -12,9 +13,11 @@ public static class AsyncTurnsGlobal
 {
     internal static readonly ILoggingConsole console;
     public static readonly Wide WideSum;
+    internal static int total;
     internal static readonly Counter c;
     internal static readonly TaskCompletionSource<int> gateA;
     internal static readonly TaskCompletionSource<int> gateB;
+    private static readonly object moduleLock = new();
 
     public static Task<int> Later(int n)
     {
@@ -148,6 +151,28 @@ public static class AsyncTurnsGlobal
     public static int WideApplied(Wide f)
     {
         return f(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17);
+    }
+
+    /// <param name="f"><c>void Consumer&lt;int&gt;(int item)</c></param>
+    public static void EachOf(IReadOnlyList<int> items, Action<int> f)
+    {
+        {
+            int length = items.Count;
+            int i = 0;
+            while (i < length)
+            {
+                int item = Listed.Get(items, i);
+                i = i + 1;
+                f(item);
+            }
+        }
+    }
+
+    /// <param name="f"><c>IReadOnlyList&lt;int&gt; Filtering(IReadOnlyList&lt;int&gt; items, Func&lt;int, bool&gt; test)</c></param>
+    /// <param name="test"><c>bool Predicate&lt;int&gt;(int item)</c></param>
+    internal static IReadOnlyList<int> FilteredBy(Filtering f, Func<int, bool> test)
+    {
+        return f(Listed.CreateReadOnlyList<int>(1, 2, 3), test);
     }
 
     /// <param name="make"><c>IEnumerable&lt;T&gt; Mapper&lt;int, IEnumerable&lt;T&gt;&gt;(int item)</c></param>
@@ -303,6 +328,18 @@ public static class AsyncTurnsGlobal
         IReadOnlyList<int> down = OrderedBy(Listed.CreateReadOnlyList<int>(2, 3, 1), (int a, int b) => b - a);
         IReadOnlyList<string> tagged = MappedAll(Listed.CreateReadOnlyList<int>(1, 2), (int i) => "#" + i.ToString(CultureInfo.InvariantCulture));
         console.Log(string.Create(CultureInfo.InvariantCulture, $"shapes {KeptOr(Listed.CreateReadOnlyList<int>(1, 2, 3), null).Count} {KeptOr(Listed.CreateReadOnlyList<int>(1, 2, 3), Above(1)).Count} {Listed.Get(down, 0)} {Listed.Get(tagged, 1)} {Guarded(risky, 0)} {Guarded(risky, 4)} {WideApplied(WideSum)}"));
+        Func<int, bool> big = Above(1);
+        total = 0;
+        void fn7(int i)
+        {
+            lock (moduleLock)
+            {
+                total = total + i;
+            }
+        }
+        EachOf(FilteredBy(Passing, big), fn7);
+        Scaled scaled = new Scaled(3, (int n) => n + 1);
+        console.Log(string.Create(CultureInfo.InvariantCulture, $"plain {scaled.Applied((int n) => n * 2)} {total}"));
         console.Log("fibonacci " + Shown(Take(Fibonacci(), 10)));
         console.Log("collatz " + Shown(Take(Collatz(6), 100)));
         IEnumerable<int> fib = Fibonacci();
@@ -311,7 +348,7 @@ public static class AsyncTurnsGlobal
         c = new Counter();
         gateA = new TaskCompletionSource<int>();
         gateB = new TaskCompletionSource<int>();
-        IEnumerable<Tuple<object?>> fn7()
+        IEnumerable<Tuple<object?>> fn10()
         {
             int caseIndex = 0;
             int k = 0;
@@ -359,8 +396,8 @@ public static class AsyncTurnsGlobal
             }
             return Core.AdaptGeneratorFn<Tuple<object?>>((Func<IEnumerable<Tuple<object?>>, IGeneratorResult<Tuple<object?>>>)convertedCoroutine);
         }
-        global::TemperLang.Core.Async.LaunchGeneratorAsync((Func<IEnumerable<Tuple<object?>>>)fn7);
-        IEnumerable<Tuple<object?>> fn8()
+        global::TemperLang.Core.Async.LaunchGeneratorAsync((Func<IEnumerable<Tuple<object?>>>)fn10);
+        IEnumerable<Tuple<object?>> fn11()
         {
             int caseIndex = 0;
             int k = 0;
@@ -408,8 +445,8 @@ public static class AsyncTurnsGlobal
             }
             return Core.AdaptGeneratorFn<Tuple<object?>>((Func<IEnumerable<Tuple<object?>>, IGeneratorResult<Tuple<object?>>>)convertedCoroutine);
         }
-        global::TemperLang.Core.Async.LaunchGeneratorAsync((Func<IEnumerable<Tuple<object?>>>)fn8);
-        IEnumerable<Tuple<object?>> fn9()
+        global::TemperLang.Core.Async.LaunchGeneratorAsync((Func<IEnumerable<Tuple<object?>>>)fn11);
+        IEnumerable<Tuple<object?>> fn12()
         {
             int caseIndex = 0;
             IGeneratorResult<Tuple<object?>> convertedCoroutine(IEnumerable<Tuple<object?>> generator)
@@ -430,6 +467,6 @@ public static class AsyncTurnsGlobal
             }
             return Core.AdaptGeneratorFn<Tuple<object?>>((Func<IEnumerable<Tuple<object?>>, IGeneratorResult<Tuple<object?>>>)convertedCoroutine);
         }
-        global::TemperLang.Core.Async.LaunchGeneratorAsync((Func<IEnumerable<Tuple<object?>>>)fn9);
+        global::TemperLang.Core.Async.LaunchGeneratorAsync((Func<IEnumerable<Tuple<object?>>>)fn12);
     }
 }

@@ -137,6 +137,31 @@ export function wideApplied(f) {
 }
 
 /**
+ * @param {readonly number[]} items
+ * @param {(arg0: number) => void} f
+ */
+export function eachOf(items, f) {
+  {
+    const length = items.length;
+    let i = 0;
+    while (i < length) {
+      const item = listedGet(/** @type {number[]} */ (items), i);
+      i = (i + 1) | 0;
+      f(item);
+    }
+  }
+}
+
+/**
+ * @param {Filtering} f
+ * @param {(arg0: number) => boolean} test
+ * @returns {readonly number[]}
+ */
+function filteredBy(f, test) {
+  return f(Object.freeze([1, 2, 3]), test);
+}
+
+/**
  * @template T
  * @param {number} start
  * @param {(arg0: number) => Generator<T>} make
@@ -290,6 +315,58 @@ export class Odd extends HalveError {
  * @returns {number}
  */
 
+export class Scaled extends type() {
+  /** @type {number} */
+  #factor;
+  /** @type {(arg0: number) => number} */
+  #adjust;
+
+  /**
+   * @param {{ factor: number, adjust: (arg0: number) => number }} props
+   * @returns {Scaled}
+   */
+  static new(props) {
+    return new Scaled(props.factor, props.adjust);
+  }
+
+  /**
+   * @param {number} factor
+   * @param {(arg0: number) => number} adjust
+   */
+  constructor(factor, adjust) {
+    super();
+    this.#factor = factor;
+    this.#adjust = adjust;
+  }
+
+  /** @returns {number} */
+  get factor() {
+    return this.#factor;
+  }
+
+  /** @returns {(arg0: number) => number} */
+  get adjust() {
+    return this.#adjust;
+  }
+
+  /**
+   * @param {(arg0: number) => number} f
+   * @returns {number}
+   */
+  applied(f) {
+    /** @type {(arg0: number) => number} */
+    const a = this.#adjust;
+    return a(f(this.#factor));
+  }
+}
+
+/**
+ * @callback Filtering
+ * @param {readonly number[]} items
+ * @param {(arg0: number) => boolean} test
+ * @returns {readonly number[]}
+ */
+
 class Counter extends type() {
   /** @type {number} */
   #n;
@@ -363,6 +440,18 @@ const down = orderedBy(Object.freeze([2, 3, 1]), (a, b) => (b - a) | 0);
 /** @type {readonly string[]} */
 const tagged = mappedAll(Object.freeze([1, 2]), (i) => `#${i}`);
 console.log(`shapes ${keptOr(Object.freeze([1, 2, 3]), null).length} ${keptOr(Object.freeze([1, 2, 3]), above(1)).length} ${listedGet(/** @type {number[]} */ (down), 0)} ${listedGet(/** @type {string[]} */ (tagged), 1)} ${guarded(risky, 0)} ${guarded(risky, 4)} ${wideApplied(wideSum)}`);
+/** @type {(arg0: number) => boolean} */
+const big = above(1);
+let total = 0;
+
+/** @param {number} i */
+function fn7(i) {
+  total = (total + i) | 0;
+}
+
+eachOf(filteredBy(passing, big), fn7);
+const scaled = new Scaled(3, ((n) => (n + 1) | 0));
+console.log(`plain ${scaled.applied((n) => Math.imul(n, 2))} ${total}`);
 console.log(`fibonacci ${shown(take(fibonacci(), 10))}`);
 console.log(`collatz ${shown(take(collatz(6), 100))}`);
 /** @type {Generator<number>} */
@@ -379,7 +468,7 @@ const gateB = new PromiseBuilder();
  * @param {(p: Promise<unknown>) => void} doAwait
  * @returns {Generator<any>}
  */
-function* fn7(doAwait) {
+function* fn10(doAwait) {
   c.bump("A", 10000);
   /** @type {number} */
   let k;
@@ -392,13 +481,13 @@ function* fn7(doAwait) {
   c.bump(`A${k}`, 10000);
 }
 
-runAsync(adaptAwaiter(fn7));
+runAsync(adaptAwaiter(fn10));
 
 /**
  * @param {(p: Promise<unknown>) => void} doAwait
  * @returns {Generator<any>}
  */
-function* fn8(doAwait) {
+function* fn11(doAwait) {
   c.bump("B", 10000);
   /** @type {number} */
   let k;
@@ -411,17 +500,17 @@ function* fn8(doAwait) {
   c.bump(`B${k}`, 10000);
 }
 
-runAsync(adaptAwaiter(fn8));
+runAsync(adaptAwaiter(fn11));
 
 /**
  * @param {(p: Promise<unknown>) => void} doAwait
  * @returns {Generator<any>}
  */
-function* fn9(doAwait) {
+function* fn12(doAwait) {
   console.log("opener: calling complete");
   gateA.complete(1);
   gateB.complete(2);
   console.log("opener: complete returned");
 }
 
-runAsync(adaptAwaiter(fn9));
+runAsync(adaptAwaiter(fn12));
