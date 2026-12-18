@@ -51,7 +51,7 @@ flowchart LR
 
 Three callers use it:
 
-- [`test_library`](../../../crates/temper-frontend/src/library_tests.rs)
+- [`test_libraries`](../../../crates/temper-frontend/src/library_tests.rs)
   and [`test_dir`](../../../crates/temper-frontend/src/library_tests.rs),
   for `temper test` (and `-b interp`, as Kotlin's `temper test` takes it);
 - the playground's wasm ([`run`](../../../crates/temper-wasm/src/lib.rs)),

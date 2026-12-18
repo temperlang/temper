@@ -152,10 +152,10 @@ impl Settle {
             return;
         }
         let parent = self.typing.parent(list);
-        if let Some(call) = parent.filter(|&p| self.lib.tree.kind(p) == NodeKind::Call) {
-            if matches!(self.solve_call(call, false), Ok(Some(_))) {
-                return;
-            }
+        if let Some(call) = parent.filter(|&p| self.lib.tree.kind(p) == NodeKind::Call)
+            && matches!(self.solve_call(call, false), Ok(Some(_)))
+        {
+            return;
         }
         let types = self.element_types(list);
         let span = self.lib.tree.span(list);

@@ -726,10 +726,10 @@ impl Settle {
     /// A run from [`runs`]: one node, or `new CodePoints(…)` of literal
     /// text and interpolated values.
     fn build_run(&mut self, run: &[Node], b: &Building) -> Option<NodeId> {
-        if let [node] = run {
-            if !is_text(node) {
-                return self.build_regex(node, b);
-            }
+        if let [node] = run
+            && !is_text(node)
+        {
+            return self.build_regex(node, b);
         }
         let mut parts = Vec::new();
         for part in run {

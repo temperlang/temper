@@ -7568,6 +7568,24 @@ error `null`#2: Actual arguments do not match signature: (Int32, Int32) -> Int32
 error `null`#3: Actual arguments do not match signature: (Int32) -> Int32 expected [Int32], but got [Int32?]
 Failed: Actual arguments do not match signature: (Int32, Int32) -> Int32 expected [Int32, Int32], but got [Int32?, Int32]
 
+=== aliases in a cycle name no type, so `x` gets no type error; the cycle breaks where entered, as values
+let A = B;
+let B = A;
+let x: A = 1;
+--- settled
+(Block (Let ^B A) (Let ^A B) (Let ^x A 1) #void)
+error `A`#2: A is not initialized along branches
+Failed: A is not initialized along branches
+
+=== a chain of aliases ends at the type the last names
+let A = B;
+let B = C;
+let C = Int;
+let x: A = "s";
+--- settled
+(Block (Let ^C Int) (Let ^B C) (Let ^A B) (Let ^x A "s") #void)
+error `"s"`: Cannot assign to Int32 from String
+
 === bare function types are errors
 // F1 `only-fun-interfaces`: function types are named, so `fn (A): R`
 // isn't a type anywhere a type goes (a to n, Alias, a result, o, and a

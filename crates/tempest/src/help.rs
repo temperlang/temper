@@ -129,6 +129,12 @@ const STD: &str = "    --std DIR
             Read std from DIR instead of the copy built in.
 ";
 
+const TIMINGS: &str = "    --timings
+            At the end, print to stderr the time each phase took, per
+            library: loading its files, the settle loop's rounds with
+            their steps, checks, tmpl, and each backend's translation.
+";
+
 use temper_frontend::interp::TEST_FUEL;
 
 /// A command's help, or `None` for a command there isn't.
@@ -147,7 +153,7 @@ pub fn command(name: &str) -> Option<String> {
              \x20           work root's temper.out.\n\
              {BACKEND}\
              \x20           Defaults to csharp, java, js, lua, py, and rust.\n\
-             {NO_CONNECTED}{VERBOSE}{LOGFORMAT}{STD}"
+             {NO_CONNECTED}{VERBOSE}{LOGFORMAT}{STD}{TIMINGS}"
         ),
         "test" => format!(
             "usage: temper test [OPTION]... [DIR]\n\
@@ -168,7 +174,7 @@ pub fn command(name: &str) -> Option<String> {
              \x20           that runs out fails alone. none for no limit.\n\
              {TIMEOUT}\
              \x20           Default 600.\n\
-             {CLEAN}{NO_CONNECTED}{VERBOSE}{LOGFORMAT}{STD}"
+             {CLEAN}{NO_CONNECTED}{VERBOSE}{LOGFORMAT}{STD}{TIMINGS}"
         ),
         "run" => format!(
             "usage: temper run --library NAME -b BACKEND [OPTION]...\n\
@@ -188,7 +194,7 @@ pub fn command(name: &str) -> Option<String> {
              {TIMEOUT}\
              \x20           The program itself has none by default; each step that\n\
              \x20           builds it, 600.\n\
-             {CLEAN}{NO_CONNECTED}{VERBOSE}{LOGFORMAT}{STD}"
+             {CLEAN}{NO_CONNECTED}{VERBOSE}{LOGFORMAT}{STD}{TIMINGS}"
         ),
         "init" => "usage: temper init [-o DIR]\n\
              \n\

@@ -386,10 +386,10 @@ impl Specials {
                     let class = s.typing.expr(node).and_then(|t| class_of(s, t));
                     for symbol in [s.scopes.resolved(node), class].into_iter().flatten() {
                         let owner = s.scopes.symbol(symbol).owner;
-                        if let Some(&j) = by_scope.get(&owner) {
-                            if included.insert(j) {
-                                todo.push(j);
-                            }
+                        if let Some(&j) = by_scope.get(&owner)
+                            && included.insert(j)
+                        {
+                            todo.push(j);
                         }
                     }
                 }
@@ -508,10 +508,10 @@ impl Specials {
             }
             // A `;` after its last token, so the next input starts anew.
             let tokens = lex(&text, SourceKind::Standalone);
-            if let Some(last) = tokens.iter().rev().find(|t| !t.kind.is_ignorable()) {
-                if &text[last.range()] != ";" {
-                    text.insert(last.end as usize, ';');
-                }
+            if let Some(last) = tokens.iter().rev().find(|t| !t.kind.is_ignorable())
+                && &text[last.range()] != ";"
+            {
+                text.insert(last.end as usize, ';');
             }
             out.push_str(&format!("// interactive#{i}\n"));
             if !text.trim().is_empty() {
@@ -823,12 +823,12 @@ fn types(s: &Settled, root: NodeId, out: &mut String) {
             _ => {}
         }
     }
-    if let Some(&last) = tops.last() {
-        if !matches!(tree.kind(last), NodeKind::Let | NodeKind::Class) {
-            let shown = s.typing.expr(last).map(|t| show(s, t));
-            if let Some(shown) = shown.filter(|t| t != "Void") {
-                out.push_str(&format!("result: {shown}\n"));
-            }
+    if let Some(&last) = tops.last()
+        && !matches!(tree.kind(last), NodeKind::Let | NodeKind::Class)
+    {
+        let shown = s.typing.expr(last).map(|t| show(s, t));
+        if let Some(shown) = shown.filter(|t| t != "Void") {
+            out.push_str(&format!("result: {shown}\n"));
         }
     }
 }

@@ -551,14 +551,15 @@ impl Lexer {
         let mut mode_was = self.mode;
         loop {
             // A code block's closing fence interrupts any token.
-            if self.mode != Mode::Prose && self.at_line_start(self.end) {
-                if let Some(fence_end) = self.code_end_at(self.end) {
-                    if self.start < self.end {
-                        break;
-                    }
-                    self.end = fence_end;
-                    self.mode = Mode::Prose;
+            if self.mode != Mode::Prose
+                && self.at_line_start(self.end)
+                && let Some(fence_end) = self.code_end_at(self.end)
+            {
+                if self.start < self.end {
+                    break;
                 }
+                self.end = fence_end;
+                self.mode = Mode::Prose;
             }
             mode_was = self.mode;
             let again = match self.mode {
@@ -1041,14 +1042,14 @@ impl Lexer {
     fn prose(&mut self) -> bool {
         self.kind = Some(TokenKind::Comment);
         while self.end < self.text.len() {
-            if self.at_line_start(self.end) {
-                if let Some(code_start) = self.code_start_at(self.end) {
-                    self.end = code_start;
-                    self.mode = Mode::Code;
-                    // Indented code has a zero-width fence, so code right
-                    // here, as at the file start, gets no empty comment.
-                    return self.end == self.start;
-                }
+            if self.at_line_start(self.end)
+                && let Some(code_start) = self.code_start_at(self.end)
+            {
+                self.end = code_start;
+                self.mode = Mode::Code;
+                // Indented code has a zero-width fence, so code right
+                // here, as at the file start, gets no empty comment.
+                return self.end == self.start;
             }
             self.end += self.char_at(self.end).len_utf8();
         }
@@ -1261,14 +1262,14 @@ impl Lexer {
             if changes & (SYN | POP) != 0 {
                 self.pop(before, changes & SYN != 0);
             }
-            if changes & PUSH != 0 {
-                if let Chunk::Open(opener) = chunk {
-                    self.stack.push(opener);
-                    match opener {
-                        Opener::MultiQuote => self.scriptlets.push(Vec::new()),
-                        Opener::Hole => self.hole_lines.push(self.line_kind),
-                        _ => {}
-                    }
+            if changes & PUSH != 0
+                && let Chunk::Open(opener) = chunk
+            {
+                self.stack.push(opener);
+                match opener {
+                    Opener::MultiQuote => self.scriptlets.push(Vec::new()),
+                    Opener::Hole => self.hole_lines.push(self.line_kind),
+                    _ => {}
                 }
             }
             if changes & RESTORE != 0 {
@@ -1350,10 +1351,8 @@ impl Lexer {
                 self.synthetic(pos, Synthetic::LineBreak, TokenKind::Space, false);
             }
         }
-        if synthesize {
-            if let Some((closer, kind)) = closer(popped) {
-                self.synthetic(pos, closer, kind, true);
-            }
+        if synthesize && let Some((closer, kind)) = closer(popped) {
+            self.synthetic(pos, closer, kind, true);
         }
         if multi {
             self.reset_line_kind(LineKind::StmtFragment);

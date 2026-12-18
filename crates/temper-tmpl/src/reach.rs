@@ -284,11 +284,11 @@ impl Tracer<'_> {
     }
 
     fn mark(&mut self, decl: DeclId, reach: Reach, work: &mut Vec<DeclId>) {
-        if let Some(r) = self.reach.get_mut(&decl) {
-            if *r == Reach::Unreached {
-                *r = reach;
-                work.push(decl);
-            }
+        if let Some(r) = self.reach.get_mut(&decl)
+            && *r == Reach::Unreached
+        {
+            *r = reach;
+            work.push(decl);
         }
     }
 

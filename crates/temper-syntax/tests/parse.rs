@@ -125,10 +125,10 @@ fn check_properties(text: &str, kind: SourceKind, parsed: &Parsed) -> Result<(),
     let mut last: Option<Span> = None;
     for &leaf in &leaves {
         let span = tree.span(leaf);
-        if let Some(last) = last {
-            if span.start < last.end || (span.start == last.start && span.end < last.end) {
-                return Err(format!("token at {span:?} out of order after {last:?}"));
-            }
+        if let Some(last) = last
+            && (span.start < last.end || (span.start == last.start && span.end < last.end))
+        {
+            return Err(format!("token at {span:?} out of order after {last:?}"));
         }
         last = Some(span);
     }

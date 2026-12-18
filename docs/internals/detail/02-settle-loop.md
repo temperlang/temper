@@ -24,7 +24,7 @@ and names mean, see the [language reference](../../language/README.md).
   - [Builtin macros in Rust, rewriting in place](#builtin-macros-in-rust-rewriting-in-place)
   - [Decorators matched by name](#decorators-matched-by-name)
   - [`@json`'s members generated as Temper text](#jsons-members-generated-as-temper-text)
-  - [Imported modules settled with the importer](#imported-modules-settled-with-the-importer)
+  - [Imported modules settled with the importer, once per process](#imported-modules-settled-with-the-importer-once-per-process)
   - [Top levels in dependency order](#top-levels-in-dependency-order)
 - [The main types and functions](#the-main-types-and-functions)
 - [Tests](#tests)
@@ -136,6 +136,7 @@ that true:
   still being read. Each such lookup is kept, and if the name is
   declared there later, that's an error, `DeclaredAfterUse`, rather than
   a changed resolution ([`declare`](../../../crates/temper-frontend/src/settle.rs)).
+  They're kept by scope and name, so a declaration finds its own at once.
 
 Debug builds check the rest: every read of a declaration and every
 rewrite is logged with its step, and
@@ -167,14 +168,28 @@ cycles and report the rest.
 same order, every run, which the fuzzer checks. Forcing one item at a
 time keeps follow-on errors down, since forcing it may let others go on.
 
-**Cons:** a long chain of stuck items is forced one by one, and finding
-each costs a scan ([below](#known-weaknesses-and-planned-changes)).
+Since a step always ends done, ready, or waiting, when nothing is ready
+every waiting item's chain of waits ends at a done item, a fact nobody
+produces, or a loop, so the earliest waiting item is stuck. The engine
+keeps waiting items in an ordered set, so finding it is taking the
+set's first, and an item forced leaves its fact's waiters as it is,
+which publishing skips: forcing costs the same however many items
+wait.
+
+**Cons:** a long chain of stuck items is forced one by one.
 
 ### A step budget
 
 **Chosen:** `1000 + 100 × nodes` steps, set once from the tree's size at
-the start. Running out reports `OutOfSteps` ("Gave up after N steps") at
-the next item's node and stops the round.
+the start; in a session that grows (the REPL, the library cache), each
+round gets that many for the nodes it adds, unused steps not carried
+over. Running out reports `OutOfSteps` ("Gave up after N steps", the
+round's) at the next item's node and stops the round. The library
+cache then drops the session, so later libraries settle what it left
+half done afresh, as they would alone. A cached round's budget counts
+only the nodes it adds, not those of modules earlier rounds settled,
+so whether a library near the limit gives up, and the N it gives,
+may differ from settling it alone.
 
 **Pros:** a runaway expansion can't hang the compiler, in the editor
 or the playground.
@@ -265,11 +280,23 @@ one to another as stages go.
 separate resolved-name type; a symbol's slot is its place in the
 interpreter's frame.
 
-**Cons:** scopes keep their symbols in a `Vec`, scanned from the end on
-each lookup. That's fine for blocks, but the builtins scope has about a
-hundred names, and every global lookup that reaches it scans them,
-although [`Scopes`](../../../crates/temper-frontend/src/scope.rs) has a
-map from name to builtin beside it.
+Scopes keep their symbols in declaration order, for frames and exports,
+and a lookup finds a name's latest symbol in a scope from one map keyed
+by scope and name, the earlier ones of that name following from each
+symbol's `shadows` ([`named`](../../../crates/temper-frontend/src/scope.rs)),
+so a lookup costs the same however many names a module or the builtins
+have.
+
+A type's name is read through aliases, `let A = B` and imports, by
+[`type_symbol`](../../../crates/temper-frontend/src/scope.rs). Where
+each chain of aliases ends is found once, when round 1 is done and
+names are final ([`end_aliases`](../../../crates/temper-frontend/src/scope.rs)),
+marking each alias passed as in a cycle until its end is found, so each
+use reads it from a map; debug builds check it still holds after round
+2. Before then, each call follows the chain itself.
+
+**Cons:** a map entry for each name in each scope beside the list, and
+round 1's few alias reads still follow each chain.
 
 ### Builtin macros in Rust, rewriting in place
 
@@ -351,34 +378,58 @@ trees of resolved names, between the define and type stages.
 **Cons:** text is parsed again for each type, and an error in generated
 code points only at the `@json`.
 
-### Imported modules settled with the importer
+### Imported modules settled with the importer, once per process
 
 **Chosen:** a library is one [`Library`](../../../crates/temper-frontend/src/library.rs).
 [`load_imports`](../../../crates/temper-frontend/src/project.rs) adds the
-files of every module an import names, std's included, into the
-importer's library, and the loop settles them all together. An import
+files of every module an import names, std's included (but not a
+library's config, a module of its own), into the importer's library,
+and the loop settles them all together. An import
 ([`import`](../../../crates/temper-frontend/src/imports.rs)) waits on the
 imported module's scope, then becomes `let c = b`, with `b` resolved to
 the exported symbol. Modules then run in import order
 ([`run_order`](../../../crates/temper-frontend/src/settle.rs)).
 
+`build` and `test` share one arena across a work root's libraries
+([`LibraryCache`](../../../crates/temper-frontend/src/library_cache.rs)):
+each library is a round of an
+[`Incremental`](../../../crates/temper-frontend/src/settle/incremental.rs)
+session, as a REPL input is, which settles only the modules not loaded
+yet, against those settled before. Its view is its own modules and
+what they import, in the order settling it alone gives. So each module
+is parsed and settled once per process. Autoescaping plans only the
+round's own tagged strings, and a finished round's items and parse
+trees are freed. A library that shares nothing with those before it
+starts a new arena, so unrelated libraries don't pile up: peak memory
+is about as before, or less (Kelpto's ten libraries about 103 MiB, as
+before; nine showcase libraries in one work root 75 MiB, against 81).
+
 **Alternatives:** settle each library once and give importers only its
 exported interface, as the design describes ("Imports across
 libraries"), and as [notes/library-cache.md](../../../notes/library-cache.md)
-sketches.
+sketches. That needs library-qualified ids in scopes, typing, tmpl, and
+the interpreter, which all follow `NodeId`s into imported bodies.
 
 **Pros:** one arena, one loop, and the same code path for one file or
-fifty; cross-module forward references wait like any other.
+fifty; cross-module forward references wait like any other. The shared
+arena reuses the REPL's rounds, with nothing new to keep in step.
 
-**Cons:** each importer settles its dependencies again, so cost grows
-with import depth, and a dependency's errors are reported once per
-importer, counted against the importer. Which library a file belongs to
-is worked out afterwards from directory prefixes. No separate
-compilation, and so no reuse across libraries in the language server.
+**Cons:** the arena only grows, so libraries that import each other
+are all held until the next unrelated library starts a new arena, and
+that one settles std's modules again. Whether a library is unrelated
+is judged by its own files' imports only, so one that reaches earlier
+libraries only through a library not loaded yet settles them again. A
+library takes a session of its own, dropped with its view, when
+sharing could change it: core or std as the library itself, or a
+module missing some of its directory's files (as an ignore file can
+make it). Which library a file belongs to is still
+worked out from directory prefixes. The language server still settles
+a library with its dependencies on each change.
 
-**Status:** the biggest architectural gap in this stage, with the
-library cache as the planned fix; reporting each diagnostic once, under
-its own library, is the near-term one.
+**Status:** the cache landed 2026-12-03 (RFC 675's "beside" chunk); a
+future `watch` would start a new cache, or rewind to before the first
+changed library's round, when sources change
+([library cache](../../../crates/temper-frontend/src/library_cache.rs)).
 
 ### Top levels in dependency order
 
@@ -479,6 +530,7 @@ behavior, copied.
 | What | Where | Covers |
 |---|---|---|
 | Scheduler | unit tests in [`engine.rs`](../../../crates/temper-frontend/src/engine.rs) | Phase and position order, waking exactly the waiters, cycles broken at the earliest item, chains, the budget |
+| Linear time | `settling_time_grows_linearly` in [`linear_time.rs`](../../../crates/temper-frontend/tests/linear_time.rs) | Settling grows linearly with type cycles, cycles and chains of aliases, top-level names looked up past, and functions; and the engine with many items forced on one fact |
 | Settle cases | [`names.cases`](../../../crates/temper-frontend/tests/settle/names.cases) (12), [`macros.cases`](../../../crates/temper-frontend/tests/settle/macros.cases) (23), [`builtins.cases`](../../../crates/temper-frontend/tests/settle/builtins.cases) (11), [`classes.cases`](../../../crates/temper-frontend/tests/settle/classes.cases) (18), [`run.cases`](../../../crates/temper-frontend/tests/settle/run.cases) (63) | The settled tree, diagnostics, and what running it logs, as snapshots |
 | Integration | [`settle.rs`](../../../crates/temper-frontend/tests/settle.rs): `imports_across_modules`, `std_imports_and_spread`, `tests_and_asserts`, `regex_literals`, `bracket_recovery_stays_local` | Multi-module libraries, std, tests, and recovery |
 | Property fuzzer | `mutated_inputs_settle` in [`settle.rs`](../../../crates/temper-frontend/tests/settle.rs) | Random edits of every settle and grammar case: no panic, the debug read check holds, within the step budget, the same output twice, and running it doesn't panic. `SETTLE_FUZZ_DIR` adds a directory of sources |
@@ -492,26 +544,20 @@ behavior, copied.
   meaning.
 - Nothing pins how forcing orders errors on a long chain, beyond the
   engine's unit tests and whatever cases happen to force.
-- Nothing measures how the loop scales with error-heavy input, which is
-  what an editor feeds it.
+- Only a few shapes are timed for linear growth, at sizes small enough
+  for debug builds; the functions shape's old quadratic cost showed only
+  about six times the time for four times the code there, so it guards
+  loosely.
 - No test runs a library that imports another and checks how often its
   diagnostics are reported.
 
 ## Known weaknesses and planned changes
 
-- **Re-settling imports** ([above](#imported-modules-settled-with-the-importer)):
-  each importer settles its dependencies again and repeats their errors.
-  Near term, report each diagnostic once, under its own library; later,
-  settle each library once and import its interface
-  ([notes/library-cache.md](../../../notes/library-cache.md)).
-- **The stuck search scans every item.** [`stuck`](../../../crates/temper-frontend/src/engine.rs)
-  looks at every item ever added, done ones too, and walks each wait
-  chain with a fresh set ([`can_end`](../../../crates/temper-frontend/src/engine.rs)),
-  so error-heavy code, which forces often, costs forces × items × chain
-  length. The fix keeps the waiting items in an ordered set. In fact,
-  when nothing is ready, every unfinished item is waiting, so every
-  chain ends at a done item, a fact nobody produces, or a loop: the
-  stuck item is just the earliest waiting one, and the chain walk can go.
+- **One arena per command** ([above](#imported-modules-settled-with-the-importer-once-per-process)): `build`, `test`, and `run`
+  settle each module once, but the arena only grows, and the language
+  server and the playground still settle dependencies per library.
+  Separate compilation (importing an interface,
+  [notes/library-cache.md](../../../notes/library-cache.md)) is later.
 - **Waits aren't explained.** [`Engine::chain`](../../../crates/temper-frontend/src/engine.rs)
   answers "why is this waiting?", but only its unit test calls it: a
   forced item's error and `OutOfSteps` don't name the chain or cycle, as
@@ -522,11 +568,6 @@ behavior, copied.
 - **Decorators matched by name** ([above](#decorators-matched-by-name)):
   resolve them as builtins, and keep a declaration's modifiers in one
   record.
-- **Linear scans in hot paths:** the builtins scope in
-  [`lookup`](../../../crates/temper-frontend/src/scope.rs); the lookups
-  that passed an incomplete scope, scanned on every
-  [`declare`](../../../crates/temper-frontend/src/settle.rs); and
-  `unwait`'s `retain` over a fact's waiters.
 - **Panics on broken invariants:** steps `unwrap` what earlier steps
   promise (a name node's name, a let's first child). The fuzzer has
   found none lately, but one panic ends a language server session, and
