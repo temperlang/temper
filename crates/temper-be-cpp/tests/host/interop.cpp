@@ -3,8 +3,11 @@
 // which the test compares with what it expects. A C++20 coroutine
 // `co_await`s a generated promise, behind the runtime's guard, and a
 // range-for steps a generated generator (C++14). C++'s runtime is one
-// thread with nothing that blocks, so there's no blocking check.
+// thread with nothing that blocks, so there's no blocking check. Then it
+// uses `nullable-generics` as every backend's host test does.
 #include "async-turns/init.hpp"
+#include "nullable-generics/init.hpp"
+#include <temper-core/map.hpp>
 #include <cstdio>
 #include <exception>
 #include <memory>
@@ -34,6 +37,148 @@ struct Task {
 Task awaited() {
     int32_t value = co_await async_turns::later(1);
     std::printf("co_await %d\n", value);
+}
+
+namespace ng = nullable_generics;
+template<class T>
+using Nullables = std::shared_ptr<std::vector<core::NullableParam<T>>>;
+
+std::string text(int32_t x) { return std::to_string(x); }
+std::string text(core::Str const& x) { return x; }
+
+template<class T>
+std::string shown(Nullables<T> const& ls) {
+    std::string out;
+    for (auto const& x : *ls) {
+        out += (out.empty() ? "" : ",") + (x == nullptr ? std::string("null") : text(x.value));
+    }
+    return out;
+}
+
+core::NullableParam<int32_t> halve(int32_t i) {
+    if (i % 2 == 0) {
+        return i / 2;
+    }
+    return nullptr;
+}
+
+// A host's implementation of an interface with a `T?` in a type argument.
+struct HostPile : ng::Pile<int32_t> {
+    Nullables<int32_t> all() const override {
+        return std::make_shared<std::vector<core::NullableParam<int32_t>>>(
+            std::vector<core::NullableParam<int32_t>>{1, nullptr}
+        );
+    }
+};
+
+// `nullable-generics`, as every backend's host test uses it
+// (`host_nullables_expected` in the testkit): a nullable is a
+// `NullableParam`, `nullptr` for null, and a function a `std::function`,
+// a `@fun` interface's an alias of one.
+void nullables() {
+    // Its top-level code logs.
+    ng::global_init_init();
+
+    // A host's lists with nulls, and a list of them read back.
+    auto ints = std::make_shared<std::vector<core::NullableParam<int32_t>>>(
+        std::vector<core::NullableParam<int32_t>>{nullptr, 2}
+    );
+    auto strs = std::make_shared<std::vector<core::NullableParam<core::Str>>>(
+        std::vector<core::NullableParam<core::Str>>{core::Str("a"), nullptr}
+    );
+    std::printf(
+        "lists %d %s %zu %s %s\n",
+        ng::pick(1, ints),
+        ng::pick(core::Str("b"), strs).c_str(),
+        ng::compact<int32_t>(ints)->size(),
+        shown<int32_t>(ng::Box<int32_t>::make(4)->all()).c_str(),
+        shown<core::Str>(ng::Box<core::Str>::make(core::Str("s"))->all()).c_str()
+    );
+
+    // A host's list, which `fill` adds a null to.
+    auto built = std::make_shared<std::vector<core::NullableParam<int32_t>>>(
+        std::vector<core::NullableParam<int32_t>>{1}
+    );
+    ng::fill(built);
+    std::printf("builder %s\n", shown<int32_t>(built).c_str());
+
+    // A host's map with a null, and a pair's read back.
+    using Entry = core::Pair<core::Str, core::NullableParam<int32_t>>;
+    auto counts = core::Map::make<core::Str, core::NullableParam<int32_t>>(
+        std::make_shared<std::vector<std::shared_ptr<Entry>>>(std::vector<std::shared_ptr<Entry>>{
+            std::make_shared<Entry>(core::Str("a"), nullptr),
+            std::make_shared<Entry>(core::Str("b"), 3),
+        })
+    );
+    auto pair = ng::pairUp(1, core::Str("x"));
+    std::printf("maps %d %d %s\n", ng::total(counts), pair->key, pair->value.value.c_str());
+
+    // A generic function type's `T?` is a `Nullable<T>`, given and got.
+    auto doubleSmall = [](int32_t i) -> core::NullableParam<int32_t> {
+        if (i > 2) {
+            return nullptr;
+        }
+        return i * 2;
+    };
+    auto keeps = ng::maker(7, true);
+    auto drops = ng::maker(7, false);
+    std::printf(
+        "generic %d %d %d %s\n",
+        ng::tryMap<int32_t>(3, doubleSmall),
+        ng::tryMap<int32_t>(2, doubleSmall),
+        keeps(1).value,
+        drops(1) == nullptr ? "null" : "set"
+    );
+
+    // A `@fun` interface's own `Int?` is a `NullableParam<int32_t>` too,
+    // as a core role's is.
+    ng::IntMaybe halves = halve;
+    std::printf(
+        "callbacks %d %d %d %d\n",
+        ng::applyOr(4, halves),
+        ng::applyOr(3, halve),
+        ng::mapIntOr(6, halves),
+        ng::mapIntOr(5, halve)
+    );
+
+    // A nullable function value is a `NullableParam` of its
+    // `std::function`.
+    core::NullableParam<ng::IntMaybe> made = ng::makeMaybe(1);
+    std::printf(
+        "nullable functions %d %d %d %d %s\n",
+        ng::callOr(nullptr, 8),
+        ng::callOr(halves, 8),
+        ng::callOr(halves, 5),
+        made == nullptr ? -9 : made.value(6).value,
+        ng::makeMaybe(0) == nullptr ? "true" : "false"
+    );
+
+    // Lists of callbacks, a `@fun` interface's own and a generic one's.
+    auto callbacks = std::make_shared<std::vector<ng::IntMaybe>>(std::vector<ng::IntMaybe>{
+        halves,
+        [](int32_t) -> core::NullableParam<int32_t> { return nullptr; },
+    });
+    auto mixers = std::make_shared<std::vector<ng::Mixed<core::Str>>>(std::vector<ng::Mixed<core::Str>>{
+        [](core::Nullable<core::Str> s) -> core::NullableParam<int32_t> {
+            if (s == nullptr) {
+                return nullptr;
+            }
+            return 1;
+        },
+    });
+    std::printf(
+        "callback lists %d %d %d\n",
+        ng::applyAll(4, callbacks),
+        ng::applyMixed<core::Str>(core::Str("a"), mixers),
+        ng::applyMixed<core::Str>(nullptr, mixers)
+    );
+
+    std::printf("pile %d\n", ng::present<int32_t>(std::make_shared<HostPile>()));
+
+    // An empty `std::function` is no function, where a nullable one goes.
+    ng::IntMaybe empty;
+    core::NullableParam<ng::IntMaybe> none = empty;
+    std::printf("empty function %d %d\n", ng::callOr(empty, 8), ng::callOr(none, 8));
 }
 
 }  // namespace
@@ -91,4 +236,6 @@ int main() {
         steps += (steps.empty() ? "" : ",") + std::to_string(n);
     }
     std::printf("collatz %s\n", steps.c_str());
+
+    nullables();
 }

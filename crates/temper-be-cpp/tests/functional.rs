@@ -1928,7 +1928,9 @@ fn missing_host_code() {
 /// `-std=c++20`, strictly and under the sanitizers, logs as they settle,
 /// then loops over a generator with a range-for, and steps one again
 /// after a failed step, which is done; then `tests/host/interop.cpp`
-/// does the same with the `async-turns` program's generated library.
+/// does the same with the `async-turns` program's generated library, and
+/// uses `nullable-generics`' library as every backend's host test does
+/// (`kit::host_nullables_expected`).
 /// Skipped, with a message, where `g++` has no coroutines.
 #[test]
 fn co_await_interop() {
@@ -1988,15 +1990,15 @@ fn co_await_interop() {
         &expected,
     );
     // `tests/host/interop.cpp`, the same against generated code: the
-    // `async-turns` program's library, its `init.cpp` built as C++20 too.
+    // `async-turns` program's library, its `init.cpp` built as C++20 too,
+    // and `nullable-generics`'.
     kit::with_stack(move || {
-        let case = cases()
-            .into_iter()
-            .find(|c| c.key == "async-turns")
-            .unwrap();
+        let cases = cases();
+        let find = |key: &str| cases.iter().find(|c| c.key == key).unwrap();
+        let (case, nullables) = (find("async-turns"), find("nullable-generics"));
         let src = out.join("src");
         let mut sources = Vec::new();
-        for file in generate(&case) {
+        for file in generate(case).into_iter().chain(generate(nullables)) {
             let path = src.join(&file.path);
             fs::create_dir_all(path.parent().unwrap()).unwrap();
             fs::write(&path, &file.text).unwrap();
@@ -2032,6 +2034,8 @@ fn co_await_interop() {
                 ]
                 .map(String::from),
             )
+            .chain(kit::host_nullables_expected(nullables))
+            .chain(["empty function -2 -2".to_string()])
             .collect();
         run(
             &mut failures,

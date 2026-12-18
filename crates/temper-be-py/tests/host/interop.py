@@ -3,7 +3,8 @@ for `functional.rs`'s `runs`: it prints a line per check, which the test
 compares with what it expects. mypy and pyright check it, strict, so a
 bare `await` of a generated promise type-checks. It also passes
 `py_builtin_params`'s constructor its parameters by name, which keep
-their names though they're builtins' (`help=`, not `help_=`)."""
+their names though they're builtins' (`help=`, not `help_=`), and uses
+`nullable_generics` as every backend's host test does."""
 
 import asyncio
 import threading
@@ -109,3 +110,115 @@ from py_builtin_params import Option  # noqa: E402
 
 option = Option(help="how", min=1, max=9, type="flag")
 print("by name", option.describe(), option.clamp(12))
+
+# `nullable_generics`, as every backend's host test uses it
+# (`host_nullables_expected` in the testkit): a nullable is `| None`, and
+# a function a plain `Callable`, a `@fun` interface's an alias of one.
+from collections.abc import Sequence  # noqa: E402
+from types import MappingProxyType  # noqa: E402
+
+# Its top-level code logs.
+from nullable_generics import (  # noqa: E402
+    Box,
+    IntMaybe,
+    Mixed,
+    Pile,
+    apply_all,
+    apply_mixed,
+    apply_or,
+    call_or,
+    compact,
+    fill,
+    make_maybe,
+    maker,
+    map_int_or,
+    pair_up,
+    pick,
+    present,
+    total,
+    try_map,
+)
+
+
+def shown(ls: Sequence[object]) -> str:
+    return ",".join("null" if x is None else str(x) for x in ls)
+
+
+# A host's lists with `None`s, and a list of them read back.
+ints: list[int | None] = [None, 2]
+strs: list[str | None] = ["a", None]
+print(
+    "lists",
+    pick(1, ints),
+    pick("b", strs),
+    len(compact(ints)),
+    shown(Box(4).all()),
+    shown(Box("s").all()),
+)
+
+# A host's list, which `fill` adds a `None` to.
+built: list[int | None] = [1]
+fill(built)
+print("builder", shown(built))
+
+# A host's mapping with a `None`, and a pair's read back.
+pair = pair_up(1, "x")
+print("maps", total(MappingProxyType({"a": None, "b": 3})), pair.key, pair.value)
+
+
+# A generic function type's `T?` is `T | None`, given and got.
+def double_small(i: int) -> int | None:
+    return None if i > 2 else i * 2
+
+
+print(
+    "generic",
+    try_map(3, double_small),
+    try_map(2, double_small),
+    maker(7, True)(1),
+    shown([maker(7, False)(1)]),
+)
+
+
+# A `@fun` interface's own `Int?` is `int | None` too, as a core role's is.
+def halve(i: int) -> int | None:
+    return i // 2 if i % 2 == 0 else None
+
+
+print(
+    "callbacks",
+    apply_or(4, halve),
+    apply_or(3, lambda i: halve(i)),
+    map_int_or(6, halve),
+    map_int_or(5, halve),
+)
+
+# A nullable function value is a `Callable` or `None`.
+made = make_maybe(1)
+print(
+    "nullable functions",
+    call_or(None, 8),
+    call_or(halve, 8),
+    call_or(halve, 5),
+    made(6) if made is not None else None,
+    str(make_maybe(0) is None).lower(),
+)
+
+# Lists of callbacks, a `@fun` interface's own and a generic one's.
+callbacks: list[IntMaybe] = [halve, lambda i: None]
+mixers: list[Mixed[str]] = [lambda s: None if s is None else 1]
+print(
+    "callback lists",
+    apply_all(4, callbacks),
+    apply_mixed("a", mixers),
+    apply_mixed(None, mixers),
+)
+
+
+# A host's implementation of an interface with a `T?` in a type argument.
+class HostPile(Pile[int]):
+    def all(self) -> Sequence[int | None]:
+        return [1, None]
+
+
+print("pile", present(HostPile()))

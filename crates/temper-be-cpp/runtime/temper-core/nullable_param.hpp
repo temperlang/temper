@@ -1,4 +1,5 @@
 #pragma once
+#include <functional>
 #include <memory>
 #include <type_traits>
 #include <utility>
@@ -226,6 +227,25 @@ namespace temper {
             bool operator!=(const NullableParam& other) const {
                 return !(*this == other);
             }
+        };
+
+        template<class F>
+        struct FunctionIsNull {
+            static bool is_null(const std::function<F>& f) {
+                return !f;
+            }
+        };
+
+        // A nullable function: an empty `std::function`, which host code
+        // may give, is null too, as it is in C++, so it's never called.
+        template<class F>
+        struct NullableParam<std::function<F>>
+            : FlatNullableParam<std::function<F>, FunctionIsNull<F>> {
+            // Assigned through its own copy and move, so a value converts
+            // to it by one path only.
+            using FlatNullableParam<std::function<F>, FunctionIsNull<F>>::FlatNullableParam;
+            using FlatNullableParam<std::function<F>, FunctionIsNull<F>>::operator==;
+            using FlatNullableParam<std::function<F>, FunctionIsNull<F>>::operator!=;
         };
 
         template<class T>

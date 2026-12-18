@@ -517,7 +517,7 @@ values = { path = \"../values\" }
 ";
 
 /// The crate of `tests/host/interop.rs`, host code that uses
-/// `async-turns` and `class-edges`.
+/// `async-turns`, `class-edges`, and `nullable-generics`.
 const HOST_INTEROP: &str = "[package]
 name = \"host-interop\"
 version = \"0.0.0\"
@@ -526,6 +526,7 @@ edition = \"2021\"
 [dependencies]
 async-turns = { path = \"../async-turns\" }
 class-edges = { path = \"../class-edges\" }
+nullable-generics = { path = \"../nullable-generics\" }
 temper-core = { path = \"../temper-core\" }
 ";
 
@@ -746,7 +747,10 @@ fn runs_and_lints() {
         // loops over a generated generator with `for`, which a failed step
         // leaves done; then it builds a generic class with its builder,
         // updates a class's `var` from four threads at once, and fails an
-        // update under the lock, and reads one through another reference.
+        // update under the lock, and reads one through another reference;
+        // then it uses `nullable-generics` as every backend's host test
+        // does (`kit::host_nullables_expected`), with `Option`s and
+        // `Arc<dyn Fn>`s.
         if let Some(case) = cases.iter().find(|c| c.key == "async-turns") {
             let expected: Vec<String> = (case.expected.iter().cloned())
                 .chain(
@@ -766,6 +770,9 @@ fn runs_and_lints() {
                     ]
                     .map(String::from),
                 )
+                .chain(kit::host_nullables_expected(
+                    cases.iter().find(|c| c.key == "nullable-generics").unwrap(),
+                ))
                 .collect();
             run("host-interop", &expected);
         }

@@ -1144,7 +1144,10 @@ fn runs() {
         }
         // Host code that uses `async-turns`, beside it, so LuaLS checks it.
         if let Some(case) = cases.iter().find(|c| c.key == "async-turns") {
-            host_interop(&lua, &dir, &case.expected, &mut failures);
+            let ng = cases.iter().find(|c| c.key == "nullable-generics").unwrap();
+            let nullables = kit::host_nullables_expected(ng);
+            let logs = [&case.expected[..], &nullables[..]];
+            host_interop(&lua, &dir, logs, &mut failures);
         }
         // Host code that plugs its own client into std `net`.
         let nets: Vec<&(&Case, PathBuf)> = apart.iter().filter(|(c, _)| is_net(c)).collect();
@@ -1271,8 +1274,16 @@ fn host_net(
 /// `for … in` loops over a generated generator, with a callback typed
 /// as the library's fun interface, which a failed step leaves done; a
 /// Lua function is a core role's value; and `orelse` catches a host
-/// callback's error.
-fn host_interop(lua: &str, dir: &Path, logged: &[String], failures: &mut Vec<String>) {
+/// callback's error. Then it requires `nullable-generics` and uses it as
+/// every backend's host test does (`kit::host_nullables_expected`,
+/// `nullables`), with `temper.null` and Lua functions, and gives `nil`
+/// where a null goes.
+fn host_interop(
+    lua: &str,
+    dir: &Path,
+    [logged, nullables]: [&[String]; 2],
+    failures: &mut Vec<String>,
+) {
     let script = dir.join("interop.lua");
     let source = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/host/interop.lua");
     fs::copy(source, &script).unwrap();
@@ -1298,6 +1309,8 @@ fn host_interop(lua: &str, dir: &Path, logged: &[String], failures: &mut Vec<Str
             ]
             .map(String::from),
         )
+        .chain(nullables.iter().cloned())
+        .chain(["nil -2 -1".to_string()])
         .collect();
     kit::check_log(failures, "host interop", &run, &expected);
 }

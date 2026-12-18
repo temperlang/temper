@@ -1,6 +1,7 @@
 //! Host code using the generated `async-turns` crate the standard way,
-//! and `class-edges`' builder for a generic class and a class's `var`
-//! updated from threads at once,
+//! `class-edges`' builder for a generic class and a class's `var`
+//! updated from threads at once, and `nullable-generics`' nullables and
+//! function types as every backend's host test does,
 //! for `functional.rs`'s `runs_and_lints`: it prints a line per check,
 //! which the test compares with what it expects. Clippy lints it with the
 //! generated crates.
@@ -144,4 +145,112 @@ fn main() {
     tally.copy_into(tally.clone());
     tally.clamp_add(1);
     println!("split {failed} {}", tally.count());
+
+    nullables();
+}
+
+/// `nullable-generics`, as every backend's host test uses it
+/// (`temper_be_testkit::host_nullables_expected`): a nullable is an
+/// `Option`, and a function an `Arc<dyn Fn>`, a `@fun` interface's an
+/// alias of one.
+fn nullables() {
+    use nullable_generics as ng;
+    use temper_core::{List, ListBuilder, Map};
+    fn shown<T: ToString>(ls: &[Option<T>]) -> String {
+        let shown: Vec<String> = ls
+            .iter()
+            .map(|x| x.as_ref().map_or("null".into(), T::to_string))
+            .collect();
+        shown.join(",")
+    }
+    // Its top-level code logs.
+    ng::init(None).unwrap();
+
+    // A host's lists with nones, and a list of them read back.
+    let ints: List<Option<i32>> = Arc::new(vec![None, Some(2)]);
+    let first = ng::pick(1, ints.clone());
+    let first_str = ng::pick(
+        Arc::new("b".to_string()),
+        [Some(Arc::new("a".into())), None],
+    );
+    let compacted = ng::compact(ints);
+    let all = ng::Box::new(4).all();
+    let all_strs = ng::Box::new(Arc::new("s".to_string())).all();
+    println!(
+        "lists {first} {first_str} {} {} {}",
+        compacted.len(),
+        shown(&all),
+        shown(&all_strs)
+    );
+
+    // A host's builder, which `fill` adds a none to.
+    let built: ListBuilder<Option<i32>> = Arc::new(std::sync::RwLock::new(vec![Some(1)]));
+    ng::fill(built.clone());
+    println!("builder {}", shown(&built.read().unwrap()));
+
+    // A host's map with a none, and a pair's `Option` read back.
+    let counts = Map::new([
+        (Arc::new("a".to_string()), None),
+        (Arc::new("b".to_string()), Some(3)),
+    ]);
+    let (key, value) = ng::pair_up(1, Arc::new("x".to_string()));
+    println!("maps {} {key} {}", ng::total(counts), value.unwrap());
+
+    // A generic function type's `T?` is an `Option<T>`, given and got.
+    let mapped = ng::try_map(3, Arc::new(|i| (i <= 2).then_some(i * 2)));
+    let kept = ng::try_map(2, Arc::new(|i| (i <= 2).then_some(i * 2)));
+    let keeps = ng::maker(7, true);
+    let drops = ng::maker(7, false);
+    println!(
+        "generic {mapped} {kept} {} {}",
+        keeps(1).unwrap(),
+        shown(&[drops(1)])
+    );
+
+    // A `@fun` interface's own `Int?` is an `Option<i32>` too, as a core
+    // role's is.
+    let halve: ng::IntMaybe = Arc::new(|i| (i % 2 == 0).then_some(i / 2));
+    println!(
+        "callbacks {} {} {} {}",
+        ng::apply_or(4, halve.clone()),
+        ng::apply_or(3, halve.clone()),
+        ng::map_int_or(6, halve.clone()),
+        ng::map_int_or(5, Arc::new(|i| (i % 2 == 0).then_some(i / 2)))
+    );
+
+    // A nullable function value is an `Option<Arc<dyn Fn>>`.
+    let made = ng::make_maybe(1).unwrap();
+    println!(
+        "nullable functions {} {} {} {} {}",
+        ng::call_or(None, 8),
+        ng::call_or(Some(halve.clone()), 8),
+        ng::call_or(Some(halve.clone()), 5),
+        made(6).unwrap(),
+        ng::make_maybe(0).is_none()
+    );
+
+    // Lists of callbacks, a `@fun` interface's own and a generic one's.
+    let all_four = ng::apply_all(4, [halve, Arc::new(|_| None)]);
+    let mixers: Vec<ng::Mixed<Arc<String>>> = vec![Arc::new(|s| s.map(|_| 1))];
+    let mixed_a = ng::apply_mixed(Some(Arc::new("a".to_string())), mixers.clone());
+    let mixed_none = ng::apply_mixed(None, mixers);
+    println!("callback lists {all_four} {mixed_a} {mixed_none}");
+
+    // A host's implementation of an interface with a `T?` in a type
+    // argument.
+    #[derive(Clone)]
+    struct HostPile(Arc<()>);
+    impl ng::PileTrait<i32> for HostPile {
+        fn clone_boxed(&self) -> ng::Pile<i32> {
+            ng::Pile::new(self.clone())
+        }
+        fn all(&self) -> List<Option<i32>> {
+            Arc::new(vec![Some(1), None])
+        }
+    }
+    temper_core::impl_any_value_trait!(HostPile, [ng::Pile<i32>]);
+    println!(
+        "pile {}",
+        ng::present(ng::Pile::new(HostPile(Arc::new(()))))
+    );
 }

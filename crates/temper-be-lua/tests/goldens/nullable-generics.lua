@@ -408,6 +408,13 @@ function Labeled.methods.all(this)
   return { this.top, temper.null }
 end
 
+---@generic T
+---@param p nullable-generics.Pile
+---@return integer
+local function present(p)
+  return temper.list_length(compact(p:all()))
+end
+
 ---@param h nullable-generics.Holder
 ---@return integer
 local function take(h)
@@ -448,6 +455,20 @@ end
 ---@param f nullable-generics.IntMaybe
 ---@return integer
 local function applyOr(x, f)
+  do
+    local subject = f(x)
+    if temper.is_null(subject) then
+      return -1
+    else
+      return subject --[[@as integer]]
+    end
+  end
+end
+
+---@param x integer
+---@param f fun(arg0: integer): integer|temper.Null
+---@return integer
+local function mapIntOr(x, f)
   do
     local subject = f(x)
     if temper.is_null(subject) then
@@ -861,7 +882,7 @@ local top = temper.is_null(subject24) and -1 or (subject24 --[[@as integer]])
 local subject25 = temper.list_get(stack:all(), 1)
 local below = temper.is_null(subject25) and -1 or (subject25 --[[@as integer]])
 temper.log(shelf .. " " .. uppedOr .. " " .. valuedOr .. " " .. tostring(wasNull) .. " " .. lastOr)
-temper.log(top .. " " .. below)
+temper.log(top .. " " .. below .. " " .. present(stack))
 local keeps = maker(5, true)
 local drops = maker(5, false)
 local holdsF = Holds(halveOr).f
@@ -872,16 +893,16 @@ local onMaybe = function(f) return f(4) end
 local subject26 = holdsF(6)
 local fromHeld6 = temper.is_null(subject26) and -1 or (subject26 --[[@as integer]])
 local subject27 = holdsF(7)
-local fromHeld7 = temper.is_null(subject27) and -1 or (subject27 --[[@as integer]])
+module.fromHeld7 = temper.is_null(subject27) and -1 or (subject27 --[[@as integer]])
 local subject28 = firstMaybe(3)
-local fromFirst = temper.is_null(subject28) and -1 or (subject28 --[[@as integer]])
+module.fromFirst = temper.is_null(subject28) and -1 or (subject28 --[[@as integer]])
 local subject29 = secondMaybe(0)
 module.fromSecond = temper.is_null(subject29) and -1 or (subject29 --[[@as integer]])
 local subject30 = onMaybe(halveOr)
 module.fromOn = temper.is_null(subject30) and -1 or (subject30 --[[@as integer]])
 module.applied = applyOr(3, halveOr)
-temper.log(applyOr(1, keeps) .. " " .. applyOr(1, drops) .. " " .. fromHeld6 .. " " .. fromHeld7)
-temper.log(fromFirst .. " " .. module.fromSecond .. " " .. module.fromOn .. " " .. module.applied)
+temper.log(applyOr(1, keeps) .. " " .. applyOr(1, drops) .. " " .. fromHeld6 .. " " .. module.fromHeld7)
+temper.log(module.fromFirst .. " " .. module.fromSecond .. " " .. module.fromOn .. " " .. module.applied .. " " .. mapIntOr(6, halveOr) .. " " .. mapIntOr(5, halveOr))
 module.mixeds = { module.sized, function(s) return temper.null end }
 module.firstMixed = temper.list_get(module.mixeds, 0)
 local string_3 = applyAll(4, maybes) .. " " .. applyAll(3, maybes) .. " " .. applyMixed("a", module.mixeds) .. " " .. applyMixed(temper.null, module.mixeds) .. " "
@@ -966,8 +987,12 @@ return {
   total = total,
   Pile = Pile,
   Labeled = Labeled,
+  present = present,
   applyOr = applyOr,
+  mapIntOr = mapIntOr,
   maker = maker,
   applyAll = applyAll,
   applyMixed = applyMixed,
+  makeMaybe = module.makeMaybe,
+  callOr = module.callOr,
 }

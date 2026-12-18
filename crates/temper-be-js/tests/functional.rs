@@ -1359,8 +1359,16 @@ fn tsc_check_config(dir: &Path, files: &[PathBuf]) -> PathBuf {
 /// `tests/host/interop.mjs`, host code that uses `async-turns` the
 /// standard way, beside its package in `root`: it `await`s a generated
 /// promise and loops over a generated generator with `for…of`, which a
-/// failed step leaves done. Gives its path, for tsc to check.
-fn host_interop(node: &str, root: &Path, logged: &[String], failures: &mut Vec<String>) -> PathBuf {
+/// failed step leaves done; then it imports `nullable-generics` and uses
+/// it as every backend's host test does (`kit::host_nullables_expected`,
+/// `nullables`), with `null`s and arrows, and gives `undefined` where a
+/// null goes. Gives its path, for tsc to check.
+fn host_interop(
+    node: &str,
+    root: &Path,
+    [logged, nullables]: [&[String]; 2],
+    failures: &mut Vec<String>,
+) -> PathBuf {
     let script = root.join("interop.mjs");
     let source = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/host/interop.mjs");
     fs::copy(source, &script).unwrap();
@@ -1379,6 +1387,8 @@ fn host_interop(node: &str, root: &Path, logged: &[String], failures: &mut Vec<S
             ]
             .map(String::from),
         )
+        .chain(nullables.iter().cloned())
+        .chain(["undefined -2 -1".to_string()])
         .collect();
     kit::check_log(failures, "host interop", &run, &expected);
     script
@@ -1457,6 +1467,8 @@ fn runs() {
         let assert = out.join("assert.d.ts");
         fs::write(&assert, ASSERT_TYPES).unwrap();
         checked.push(assert);
+        let mut interop = None;
+        let mut nullables = None;
         for case in kit::with_split_programs(cases()) {
             let root = out.join(&case.key);
             let package = root.join(&case.library);
@@ -1532,8 +1544,16 @@ fn runs() {
                     .map(|f| root.join(&f.path)),
             );
             if case.key == "async-turns" {
-                checked.push(host_interop(&node, &root, &case.expected, &mut failures));
+                interop = Some((root.clone(), case.expected.clone()));
             }
+            if case.key == "nullable-generics" {
+                nullables = Some(kit::host_nullables_expected(&case));
+            }
+        }
+        // Once both its libraries are written.
+        if let (Some((root, logged)), Some(nullables)) = (interop, nullables) {
+            let logs = [&logged[..], &nullables[..]];
+            checked.push(host_interop(&node, &root, logs, &mut failures));
         }
         failures.extend(stack_trace(&node, &out));
         if let Some(tsc) = &tsc {

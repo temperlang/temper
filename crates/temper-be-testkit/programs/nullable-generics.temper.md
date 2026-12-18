@@ -152,7 +152,8 @@ result's, and a list's item, with the class generic, class-bounded, or
 not generic, through an interface between, and with a nullable field
 for an interface's getter and a method taking a nullable for an
 interface's. And an interface with a `T?` in a type argument
-implemented by a class with a bare `T` too.
+implemented by a class with a bare `T` too, which an exported function
+takes (each backend's host test implements it too).
 
     interface Holder<T> {
       public get(): T;
@@ -191,6 +192,7 @@ implemented by a class with a bare `T` too.
     export class Labeled<T extends AnyValue>(public top: T, public label: T) extends Pile<T> {
       public all(): List<T?> { [top, null] }
     }
+    export let present<T extends AnyValue>(p: Pile<T>): Int { compact(p.all()).length }
 
     let take(h: Holder<Int?>): Int { h.get() ?? 0 }
     let mk(): Holder<Int?> { new Held<Int>(3) }
@@ -222,20 +224,21 @@ implemented by a class with a bare `T` too.
     let top = stack.all()[0] ?? -1;
     let below = stack.all()[1] ?? -1;
     console.log("${shelf} ${uppedOr} ${valuedOr} ${wasNull} ${lastOr}");
-    console.log("${top} ${below}");
+    console.log("${top} ${below} ${present(stack)}");
 
 ```log
 1 2 3 4,5,-1,6 7 8 h
 sh w -1 true 5
-1 -1
+1 -1 1
 ```
 
 ## Function types
 
 A function type's own nullable parameters and result, where generic
 code has them as a `T?`: a generic function's result, a generic class's
-property, a list of functions, and a function that takes one; and a
-generic interface with both a `T?` and an `Int?` of its own. (On C#, an
+property, a list of functions, and a function that takes one; a core
+role's, `Mapper<Int, Int?>`; and a generic interface with both a `T?`
+and an `Int?` of its own. (On C#, an
 `X?` that a `@fun` interface writes itself is C#'s own `X?` wherever
 the interface is, so a `List<IntMaybe>` is a host's list of
 `Func<int, int?>`; one from its type parameters is `Optional<X>` in a
@@ -245,6 +248,7 @@ where the two meet.)
     export @fun interface IntMaybe(i: Int): Int?;
     export @fun interface OnMaybe(f: IntMaybe): Int?;
     export let applyOr(x: Int, f: IntMaybe): Int { f(x) ?? -1 }
+    export let mapIntOr(x: Int, f: Mapper<Int, Int?>): Int { f(x) ?? -1 }
     export let maker<T extends AnyValue>(x: T, keep: Boolean): Mapper<T, T?> {
       if (keep) { fn (y: T): T? { x } } else { fn (y: T): T? { null } }
     }
@@ -276,7 +280,7 @@ where the two meet.)
     let fromOn = onMaybe(halveOr) ?? -1;
     let applied = applyOr(3, halveOr);
     console.log("${applyOr(1, IntMaybe(keeps))} ${applyOr(1, IntMaybe(drops))} ${fromHeld6} ${fromHeld7}");
-    console.log("${fromFirst} ${fromSecond} ${fromOn} ${applied}");
+    console.log("${fromFirst} ${fromSecond} ${fromOn} ${applied} ${mapIntOr(6, halveOr)} ${mapIntOr(5, halveOr)}");
     let sized(s: String?): Int? { if (s == null) { null } else { 1 } }
     let mixeds: List<Mixed<String>> = [sized, fn (s: String?): Int? { null }];
     let firstMixed = mixeds[0];
@@ -284,7 +288,7 @@ where the two meet.)
 
 ```log
 5 -1 3 -1
--1 5 2 -1
+-1 5 2 -1 3 -1
 7 4 0 -2 1
 ```
 
@@ -295,7 +299,8 @@ through generic code: as a generic function's result and parameter, a
 generic class's fields, and list items, with null at each nullable
 layer, called through. (On C#, a `@fun` interface's own `X?`s are C#'s
 own everywhere, so through generic code these convert only their
-outermost nullable layer.)
+outermost nullable layer.) Hosts' tests pass `callOr` a nullable
+function value of their own and call what `makeMaybe` gives back.
 
     export @fun interface MaybeMaker(i: Int): IntMaybe?;
     export @fun interface OnMaybeOr(f: IntMaybe?): Int?;
@@ -307,9 +312,9 @@ outermost nullable layer.)
     let callWith<U extends AnyValue>(f: Mapper<U?, Int>, x: U?): Int { f(x) }
     class Cell<U extends AnyValue>(public item: U, public spare: U?) {}
 
-    let makeMaybe(i: Int): IntMaybe? { if (i > 0) { halveOr } else { null } }
+    export let makeMaybe(i: Int): IntMaybe? { if (i > 0) { halveOr } else { null } }
     let onMaybeOr(f: IntMaybe?): Int? { if (f != null) { f(10) } else { null } }
-    let callOr(f: IntMaybe?, x: Int): Int {
+    export let callOr(f: IntMaybe?, x: Int): Int {
       if (f == null) { return -2; }
       f(x) ?? -1
     }

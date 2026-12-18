@@ -138,6 +138,10 @@ public final class NullableGenericsGlobal {
         }
     }
 
+    public static <T> int present(Pile<T> p) {
+        return compact(p.all()).size();
+    }
+
     static int take(Holder<@Nullable Integer> h) {
         {
             @Nullable Integer subject = h.get();
@@ -163,6 +167,17 @@ public final class NullableGenericsGlobal {
     }
 
     public static int applyOr(int x, IntMaybe f) {
+        {
+            @Nullable Integer subject = f.apply(x);
+            if (subject == null) {
+                return -1;
+            } else {
+                return subject;
+            }
+        }
+    }
+
+    public static int mapIntOr(int x, IntFunction<@Nullable Integer> f) {
         {
             @Nullable Integer subject = f.apply(x);
             if (subject == null) {
@@ -242,7 +257,7 @@ public final class NullableGenericsGlobal {
         return f.applyAsInt(x);
     }
 
-    static @Nullable IntMaybe makeMaybe(int i) {
+    public static @Nullable IntMaybe makeMaybe(int i) {
         if (i > 0) {
             return NullableGenericsGlobal::halveOr;
         } else {
@@ -258,7 +273,7 @@ public final class NullableGenericsGlobal {
         }
     }
 
-    static int callOr(@Nullable IntMaybe f, int x) {
+    public static int callOr(@Nullable IntMaybe f, int x) {
         if (f == null) {
             return -2;
         }
@@ -470,7 +485,7 @@ public final class NullableGenericsGlobal {
         @Nullable Integer subject25 = Core.listGet(stack.all(), 1);
         int below = subject25 == null ? -1 : subject25;
         console.log(shelf + " " + uppedOr + " " + valuedOr + " " + wasNull + " " + lastOr);
-        console.log(top + " " + below);
+        console.log(top + " " + below + " " + present(stack));
         IntFunction<@Nullable Integer> keeps = NullableGenericsGlobal.<Integer>maker(5, true)::apply;
         IntFunction<@Nullable Integer> drops = NullableGenericsGlobal.<Integer>maker(5, false)::apply;
         IntFunction<@Nullable Integer> holdsF = new Holds<Integer>(NullableGenericsGlobal::halveOr).f::apply;
@@ -490,7 +505,7 @@ public final class NullableGenericsGlobal {
         int fromOn = subject30 == null ? -1 : subject30;
         int applied = applyOr(3, NullableGenericsGlobal::halveOr);
         console.log(applyOr(1, keeps::apply) + " " + applyOr(1, drops::apply) + " " + fromHeld6 + " " + fromHeld7);
-        console.log(fromFirst + " " + fromSecond + " " + fromOn + " " + applied);
+        console.log(fromFirst + " " + fromSecond + " " + fromOn + " " + applied + " " + mapIntOr(6, NullableGenericsGlobal::halveOr) + " " + mapIntOr(5, NullableGenericsGlobal::halveOr));
         List<Mixed<String>> mixeds = List.<Mixed<String>>of(NullableGenericsGlobal::sized, s -> null);
         Mixed<String> firstMixed = Core.listGet(mixeds, 0);
         String t7 = applyAll(4, maybes) + " " + applyAll(3, maybes) + " " + applyMixed("a", mixeds) + " " + applyMixed(null, mixeds) + " ";

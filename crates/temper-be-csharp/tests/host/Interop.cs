@@ -1,14 +1,17 @@
 // Host code using the generated `AsyncTurns` library the standard way,
 // for `functional.rs`'s `runs`: it prints a line per check, which the test
-// compares with what it expects. csc compiles it with nullable reference
-// types and warnings as errors.
+// compares with what it expects; then it uses `NullableGenerics` as every
+// backend's host test does. csc compiles it with nullable reference types
+// and warnings as errors.
 
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Runtime.CompilerServices;
 using System.Threading;
 using System.Threading.Tasks;
 using AsyncTurns;
+using NullableGenerics;
 using TemperLang.Core;
 // The tests' assembly has a namespace `Async` too.
 using TemperAsync = TemperLang.Core.Async;
@@ -141,5 +144,75 @@ static class Interop
         }
         Console.WriteLine($"collatz {string.Join(",", path)}");
         TemperAsync.WaitUntilSafeToExit();
+
+        Nullables();
+    }
+
+    static string Shown<T>(IEnumerable<Optional<T>> ls) =>
+        string.Join(",", ls.Select(x => x.HasValue ? $"{x.Value}" : "null"));
+
+    static string Lower(bool b) => b ? "true" : "false";
+
+    static int? Halve(int i) => i % 2 == 0 ? i / 2 : null;
+
+    // `NullableGenerics`, as every backend's host test uses it
+    // (`host_nullables_expected` in the testkit): a function type's or a
+    // `@fun` interface's own `X?` is C#'s own, as a parameter's is, and a
+    // function a `Func`; any `X?` inside a type argument, generic code's
+    // `T?` too, is `Optional<X>` (`Optionals.cs` checks its members and
+    // views of a host's collections).
+    static void Nullables()
+    {
+        // Its top-level code logs.
+        RuntimeHelpers.RunClassConstructor(typeof(NullableGenericsGlobal).TypeHandle);
+
+        // A host's lists with nones, and a list of them read back.
+        var ints = new Optional<int>[] { Optional.None, 2 };
+        var strs = new Optional<string>[] { "a", null };
+        Console.WriteLine(
+            $"lists {NullableGenericsGlobal.Pick(1, ints)} {NullableGenericsGlobal.Pick("b", strs)} {NullableGenericsGlobal.Compact(ints).Count} {Shown(new Box<int>(4).All())} {Shown(new Box<string>("s").All())}");
+
+        // A host's list, which `Fill` adds a none to.
+        var built = new List<Optional<int>> { 1 };
+        NullableGenericsGlobal.Fill(built);
+        Console.WriteLine($"builder {Shown(built)}");
+
+        // A host's dictionary with a none, and a pair's read back.
+        var counts = new Dictionary<string, Optional<int>> { ["a"] = Optional.None, ["b"] = 3 };
+        KeyValuePair<int, Optional<string>> pair = NullableGenericsGlobal.PairUp(1, "x");
+        Console.WriteLine($"maps {NullableGenericsGlobal.Total(counts)} {pair.Key} {pair.Value.OrNull()}");
+
+        // A generic function type's `T?` is `Optional<T>`, given and got.
+        Func<int, Optional<int>> doubleSmall = i => i > 2 ? Optional.None : i * 2;
+        Func<int, Optional<int>> keeps = NullableGenericsGlobal.Maker(7, true);
+        Func<int, Optional<int>> drops = NullableGenericsGlobal.Maker(7, false);
+        Console.WriteLine(
+            $"generic {NullableGenericsGlobal.TryMap(3, doubleSmall)} {NullableGenericsGlobal.TryMap(2, doubleSmall)} {keeps(1).OrNull()} {Shown(new[] { drops(1) })}");
+
+        // A `@fun` interface's own `Int?` is C#'s `int?`, as a core role's
+        // is.
+        Func<int, int?> halves = Halve;
+        Console.WriteLine(
+            $"callbacks {NullableGenericsGlobal.ApplyOr(4, halves)} {NullableGenericsGlobal.ApplyOr(3, i => i % 2 == 0 ? i / 2 : null)} {NullableGenericsGlobal.MapIntOr(6, Halve)} {NullableGenericsGlobal.MapIntOr(5, halves)}");
+
+        // A nullable function value is a nullable `Func`.
+        Func<int, int?>? made = NullableGenericsGlobal.MakeMaybe(1);
+        Console.WriteLine(
+            $"nullable functions {NullableGenericsGlobal.CallOr(null, 8)} {NullableGenericsGlobal.CallOr(halves, 8)} {NullableGenericsGlobal.CallOr(Halve, 5)} {made?.Invoke(6)} {Lower(NullableGenericsGlobal.MakeMaybe(0) == null)}");
+
+        // Lists of callbacks, a `@fun` interface's own and a generic one's.
+        var callbacks = new List<Func<int, int?>> { Halve, i => null };
+        var mixers = new List<Func<Optional<string>, int?>> { s => s.HasValue ? 1 : null };
+        Console.WriteLine(
+            $"callback lists {NullableGenericsGlobal.ApplyAll(4, callbacks)} {NullableGenericsGlobal.ApplyMixed<string>("a", mixers)} {NullableGenericsGlobal.ApplyMixed<string>(null, mixers)}");
+
+        Console.WriteLine($"pile {NullableGenericsGlobal.Present(new HostPile())}");
+    }
+
+    // A host's implementation of an interface with a `T?` in a type
+    // argument.
+    sealed class HostPile : IPile<int>
+    {
+        public IReadOnlyList<Optional<int>> All() => new[] { Optional.Some(1), Optional.None };
     }
 }

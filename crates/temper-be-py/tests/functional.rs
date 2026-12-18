@@ -856,6 +856,7 @@ fn runs() {
         // for `host_interop`.
         let mut interop = None;
         let mut builtin_params = None;
+        let mut nullables = None;
         for case in kit::with_split_programs(cases()) {
             let path = &case.key;
             let root = out.join(path);
@@ -890,6 +891,10 @@ fn runs() {
             }
             if case.key == "py-builtin-params" {
                 builtin_params = Some((project.clone(), case.expected.clone()));
+            }
+            if case.key == "nullable-generics" {
+                let expected = kit::host_nullables_expected(&case);
+                nullables = Some((project.clone(), expected));
             }
             let tests = project.join("tests");
             if tests.exists() {
@@ -946,10 +951,12 @@ fn runs() {
             }
         }
         run_batch(&python, &batch, &mut failures);
-        if let (Some((mut projects, logged)), Some((project, then))) = (interop, builtin_params) {
-            projects.push(project);
+        if let (Some((mut projects, logged)), Some((project, then)), Some((ng, nullables))) =
+            (interop, builtin_params, nullables)
+        {
+            projects.extend([project, ng]);
             let checkers = (mypy.as_deref(), pyright.as_deref());
-            let logs = [&logged[..], &then[..]];
+            let logs = [&logged[..], &then[..], &nullables[..]];
             host_interop(&python, checkers, &out, &projects, logs, &mut failures);
         }
         check_types(
@@ -981,7 +988,9 @@ fn runs() {
 /// of the library's fun interface's alias, which a failed step leaves
 /// done; passes a lambda for core's `Predicate`; and, once `py-builtin-params`'s import has
 /// logged `then`, passes its constructor its parameters by name
-/// (`help=`), as they keep their names. mypy and pyright check it,
+/// (`help=`), as they keep their names; then it uses `nullable-generics`
+/// as every backend's host test does (`kit::host_nullables_expected`),
+/// with `None`s and plain callables. mypy and pyright check it,
 /// strict, as they do generated code, so a bare `await` of a generated
 /// promise must type-check.
 fn host_interop(
@@ -989,7 +998,7 @@ fn host_interop(
     (mypy, pyright): (Option<&str>, Option<&str>),
     out: &Path,
     projects: &[PathBuf],
-    [logged, then]: [&[String]; 2],
+    [logged, then, nullables]: [&[String]; 3],
     failures: &mut Vec<String>,
 ) {
     let script = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/host/interop.py");
@@ -1045,6 +1054,7 @@ fn host_interop(
         // `py_builtin_params`'s own log, as it's imported.
         .chain(then.iter().cloned())
         .chain(["by name flag: how 9".to_string()])
+        .chain(nullables.iter().cloned())
         .collect();
     kit::check_log(failures, "host interop", &run, &expected);
 }

@@ -161,6 +161,11 @@ public static class NullableGenericsGlobal
         }
     }
 
+    public static int Present<T>(IPile<T> p)
+    {
+        return Compact(p.All()).Count;
+    }
+
     internal static int Take(IHolder<Optional<int>> h)
     {
         {
@@ -194,6 +199,22 @@ public static class NullableGenericsGlobal
 
     /// <param name="f"><c>int? IntMaybe(int i)</c></param>
     public static int ApplyOr(int x, IntMaybe f)
+    {
+        {
+            int? subject = f(x);
+            if (subject == null)
+            {
+                return -1;
+            }
+            else
+            {
+                return subject.Value;
+            }
+        }
+    }
+
+    /// <param name="f"><c>int? Mapper&lt;int, int?&gt;(int item)</c></param>
+    public static int MapIntOr(int x, Func<int, int?> f)
     {
         {
             int? subject = f(x);
@@ -297,7 +318,7 @@ public static class NullableGenericsGlobal
     }
 
     /// <returns><c>int? IntMaybe(int i)</c></returns>
-    internal static IntMaybe? MakeMaybe(int i)
+    public static IntMaybe? MakeMaybe(int i)
     {
         if (i > 0)
         {
@@ -323,7 +344,7 @@ public static class NullableGenericsGlobal
     }
 
     /// <param name="f"><c>int? IntMaybe(int i)</c></param>
-    internal static int CallOr(IntMaybe? f, int x)
+    public static int CallOr(IntMaybe? f, int x)
     {
         if (f == null)
         {
@@ -609,7 +630,7 @@ public static class NullableGenericsGlobal
         int? subject25 = Optional.ToNullable<int>(Listed.Get(stack.All(), 1));
         below = subject25 == null ? -1 : subject25.Value;
         console.Log(string.Create(CultureInfo.InvariantCulture, $"{shelf} {uppedOr} {valuedOr} {(wasNull ? "true" : "false")} {lastOr}"));
-        console.Log(string.Create(CultureInfo.InvariantCulture, $"{top} {below}"));
+        console.Log(string.Create(CultureInfo.InvariantCulture, $"{top} {below} {Present(stack)}"));
         Func<int, int?> keeps = ((Func<Func<int, Optional<int>>, Func<int, int?>>)(f1 => (int a7) => Optional.ToNullable<int>(f1(a7))))(Maker(5, true));
         Func<int, int?> drops = ((Func<Func<int, Optional<int>>, Func<int, int?>>)(f2 => (int a8) => Optional.ToNullable<int>(f2(a8))))(Maker(5, false));
         Func<int, int?> holdsF = ((Func<Func<int, Optional<int>>, Func<int, int?>>)(f3 => (int a10) => Optional.ToNullable<int>(f3(a10))))(new Holds<int>((int a9) => Optional.Of<int>(HalveOr(a9))).F);
@@ -634,7 +655,7 @@ public static class NullableGenericsGlobal
         fromOn = subject30 == null ? -1 : subject30.Value;
         int applied = ApplyOr(3, HalveOr);
         console.Log(string.Create(CultureInfo.InvariantCulture, $"{ApplyOr(1, keeps)} {ApplyOr(1, drops)} {fromHeld6} {fromHeld7}"));
-        console.Log(string.Create(CultureInfo.InvariantCulture, $"{fromFirst} {fromSecond} {fromOn} {applied}"));
+        console.Log(string.Create(CultureInfo.InvariantCulture, $"{fromFirst} {fromSecond} {fromOn} {applied} {MapIntOr(6, HalveOr)} {MapIntOr(5, HalveOr)}"));
         IReadOnlyList<Func<Optional<string>, int?>> mixeds = Listed.CreateReadOnlyList<Func<Optional<string>, int?>>((Optional<string> a11) => Sized(Optional.OrNull<string>(a11)), (Optional<string> a12) => ((Func<string?, int?>)((string? s) => null))(Optional.OrNull<string>(a12)));
         Func<string?, int?> firstMixed = ((Func<Func<Optional<string>, int?>, Func<string?, int?>>)(f4 => (string? a13) => f4(Optional.Of<string>(a13))))(Listed.Get(mixeds, 0));
         string @string3 = string.Create(CultureInfo.InvariantCulture, $"{ApplyAll(4, maybes)} {ApplyAll(3, maybes)} {ApplyMixed(Optional.Of<string>("a"), mixeds)} {ApplyMixed<string>(Optional<string>.None, mixeds)} ");

@@ -1592,6 +1592,46 @@ pub fn threads_expected(cases: &[Case]) -> Vec<String> {
     expected
 }
 
+/// What each backend's host interop test prints in its section on
+/// `nullable-generics`, the same on every backend, each in its host's
+/// idiom (nulls print as `null`, lists joined with `,`):
+/// - `lists`: a host's lists with nulls given to `pick` and `compact`,
+///   (its length), and `Box::all`'s read back, of `Int` and of `String`;
+/// - `builder`: a host's list builder of `Int?` that `fill` adds to;
+/// - `maps`: a host's map with a null value given to `total`, and
+///   `pairUp`'s pair read back;
+/// - `generic`: host callbacks for `tryMap`'s `Mapper<T, T?>`, returning
+///   null and a value, and calling `maker`'s, which return a value and
+///   null;
+/// - `callbacks`: a host callback for the `@fun` interface `IntMaybe`,
+///   returning a value and null, given to `applyOr`, and one for core's
+///   `Mapper<Int, Int?>` (Java's `IntFunction<@Nullable Integer>`) given
+///   to `mapIntOr`;
+/// - `nullable functions`: `callOr` given no function and the host's,
+///   and `makeMaybe`'s function and its null, read back;
+/// - `callback lists`: a host's lists of callbacks for `applyAll`'s
+///   `List<IntMaybe>` and `applyMixed`'s `List<Mixed<T>>`;
+/// - `pile`: a host's implementation of `Pile<Int>`, given to `present`.
+///
+/// It follows `nullable-generics`' own log, which its init prints;
+/// `case` is that program's.
+pub fn host_nullables_expected(case: &Case) -> Vec<String> {
+    assert_eq!(case.key, "nullable-generics");
+    let host = [
+        "lists 1 a 1 4,null s,null",
+        "builder 1,null,7",
+        "maps 3 1 x",
+        "generic 3 4 7 null",
+        "callbacks 2 -1 3 -1",
+        "nullable functions -2 4 -1 3 true",
+        "callback lists 1 1 -1",
+        "pile 1",
+    ];
+    (case.expected.iter().cloned())
+        .chain(host.map(String::from))
+        .collect()
+}
+
 /// Fails with every failure, if any.
 pub fn assert_none(failures: &[String]) {
     assert!(failures.is_empty(), "{}", failures.join("\n"));

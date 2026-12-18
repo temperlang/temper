@@ -248,7 +248,7 @@ pub(crate) fn init() -> temper_core::Result<()> {
                 subject25.unwrap_or(-1)
             };
             println!("{shelf} {upped_or} {valued_or} {was_null} {last_or}");
-            println!("{top} {below}");
+            println!("{top} {below} {}", present(stack.clone()));
             let keeps: Arc<dyn Fn(i32) -> Option<i32> + Send + Sync> = maker(5, true);
             let drops: Arc<dyn Fn(i32) -> Option<i32> + Send + Sync> = maker(5, false);
             let holds_f: Arc<dyn Fn(i32) -> Option<i32> + Send + Sync> =
@@ -284,7 +284,11 @@ pub(crate) fn init() -> temper_core::Result<()> {
                 apply_or(1, keeps.clone()),
                 apply_or(1, drops.clone())
             );
-            println!("{from_first} {from_second} {from_on} {applied}");
+            println!(
+                "{from_first} {from_second} {from_on} {applied} {} {}",
+                map_int_or(6, Arc::new(halve_or)),
+                map_int_or(5, Arc::new(halve_or))
+            );
             let mixeds: temper_core::List<Mixed<Arc<String>>> = Arc::new(vec![
                 Arc::new(|a0: Option<Arc<String>>| sized(a0)),
                 Arc::new(move |_s: Option<Arc<String>>| None),
@@ -1161,6 +1165,10 @@ impl<T: Clone + Send + Sync + 'static> PileTrait<T> for Labeled<T> {
 
 temper_core::impl_any_value_trait!(Labeled<T>, [Pile<T>]);
 
+pub fn present<T: Clone + Send + Sync + 'static>(p: Pile<T>) -> i32 {
+    temper_core::ListedTrait::len(&compact(p.all()))
+}
+
 pub(crate) fn take(h: Holder<Option<i32>>) -> i32 {
     let subject = h.get();
     subject.unwrap_or(0)
@@ -1191,6 +1199,11 @@ pub type IntMaybe = Arc<dyn Fn(i32) -> Option<i32> + Send + Sync>;
 pub type OnMaybe = Arc<dyn Fn(IntMaybe) -> Option<i32> + Send + Sync>;
 
 pub fn apply_or(x: i32, f: IntMaybe) -> i32 {
+    let subject = f(x);
+    subject.unwrap_or(-1)
+}
+
+pub fn map_int_or(x: i32, f: Arc<dyn Fn(i32) -> Option<i32> + Send + Sync>) -> i32 {
     let subject = f(x);
     subject.unwrap_or(-1)
 }
@@ -1324,7 +1337,7 @@ impl<U: Clone + Send + Sync + 'static> Cell<U> {
 
 temper_core::impl_any_value_trait!(Cell<U>, []);
 
-pub(crate) fn make_maybe(i: i32) -> Option<IntMaybe> {
+pub fn make_maybe(i: i32) -> Option<IntMaybe> {
     if i > 0 {
         Some(Arc::new(halve_or))
     } else {
@@ -1340,7 +1353,7 @@ pub(crate) fn on_maybe_or(f: Option<IntMaybe>) -> Option<i32> {
     }
 }
 
-pub(crate) fn call_or(f: Option<IntMaybe>, x: i32) -> i32 {
+pub fn call_or(f: Option<IntMaybe>, x: i32) -> i32 {
     if f.is_none() {
         return -2;
     }

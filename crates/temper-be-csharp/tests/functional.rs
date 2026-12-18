@@ -1512,8 +1512,13 @@ fn runs() {
         // `Func<int, bool>` for core's `Predicate`, a `Comparison<int>`,
         // a lambda for a 17-parameter delegate, calls a role Temper made,
         // shows that `orelse` catches a host callback's exception, and a
-        // failed step leaves a generator done.
-        if let Some(case) = cases.iter().find(|c| c.key == "async-turns") {
+        // failed step leaves a generator done; then it uses
+        // `nullable-generics` as every backend's host test does
+        // (`kit::host_nullables_expected`).
+        let nullables = cases.iter().find(|c| c.key == "nullable-generics");
+        if let (Some(case), Some(nullables)) =
+            (cases.iter().find(|c| c.key == "async-turns"), nullables)
+        {
             let source = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/host/Interop.cs");
             let interop = bin.join("Interop.dll");
             let options = [
@@ -1545,16 +1550,16 @@ fn runs() {
             ];
             let expected: Vec<String> = (case.expected.iter().cloned())
                 .chain(host.map(String::from))
+                .chain(kit::host_nullables_expected(nullables))
                 .collect();
             run("host interop", &interop, &[], &expected);
         }
         // `tests/host/Optionals.cs`, host code that uses
         // `nullable-generics`' nested nullables, `Optional<X>` in C#: it
         // passes plain values, `null`, and `Optional.None`, reads them
-        // back, passes views of its lists and dictionaries, which alias
-        // them, and passes callbacks whose own `X?` is C#'s, lists of
-        // them too.
-        if let Some(case) = cases.iter().find(|c| c.key == "nullable-generics") {
+        // back, converts them, and passes views of its lists and
+        // dictionaries, which alias them.
+        if let Some(case) = nullables {
             let source = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/host/Optionals.cs");
             let optionals = bin.join("Optionals.dll");
             let options = [
@@ -1576,12 +1581,8 @@ fn runs() {
                 "reads 5 -1 5 a True True 5 False False False",
                 "throws value some True True 5",
                 "lists 1 a 2 null,2,null,7,8 3 4 True s True",
-                "functions 3 4 1 x",
-                "callbacks 2 -1 4 7",
-                "callback lists 1 1 -1",
                 "convert 7 10 False False",
                 "maps 3 7 3 True 4",
-                "pile 2 1",
             ];
             let expected: Vec<String> = (case.expected.iter().cloned())
                 .chain(host.map(String::from))

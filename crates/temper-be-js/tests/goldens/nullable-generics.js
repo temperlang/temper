@@ -202,6 +202,15 @@ function dropS(s) {
 }
 
 /**
+ * @template T
+ * @param {Pile<T>} p
+ * @returns {number}
+ */
+export function present(p) {
+  return compact(p.all()).length;
+}
+
+/**
  * @param {Holder<number | null>} h
  * @returns {number}
  */
@@ -244,6 +253,22 @@ function shown(h) {
  * @returns {number}
  */
 export function applyOr(x, f) {
+  {
+    const subject = f(x);
+    if (subject == null) {
+      return -1;
+    } else {
+      return subject;
+    }
+  }
+}
+
+/**
+ * @param {number} x
+ * @param {(arg0: number) => number | null} f
+ * @returns {number}
+ */
+export function mapIntOr(x, f) {
   {
     const subject = f(x);
     if (subject == null) {
@@ -365,7 +390,7 @@ function callWith(f, x) {
  * @param {number} i
  * @returns {IntMaybe | null}
  */
-function makeMaybe(i) {
+export function makeMaybe(i) {
   if (i > 0) {
     return halveOr;
   } else {
@@ -390,7 +415,7 @@ function onMaybeOr(f) {
  * @param {number} x
  * @returns {number}
  */
-function callOr(f, x) {
+export function callOr(f, x) {
   if (f == null) {
     return -2;
   }
@@ -1058,7 +1083,7 @@ const lastOr = sink.last ?? -1;
 const top = listedGet(/** @type {(number | null)[]} */ (stack.all()), 0) ?? -1;
 const below = listedGet(/** @type {(number | null)[]} */ (stack.all()), 1) ?? -1;
 console.log(`${shelf} ${uppedOr} ${valuedOr} ${wasNull} ${lastOr}`);
-console.log(`${top} ${below}`);
+console.log(`${top} ${below} ${present(stack)}`);
 /** @type {(arg0: number) => number | null} */
 const keeps = maker(5, true);
 /** @type {(arg0: number) => number | null} */
@@ -1078,7 +1103,7 @@ const fromSecond = secondMaybe(0) ?? -1;
 const fromOn = onMaybe(halveOr) ?? -1;
 const applied = applyOr(3, halveOr);
 console.log(`${applyOr(1, keeps)} ${applyOr(1, drops)} ${fromHeld6} ${fromHeld7}`);
-console.log(`${fromFirst} ${fromSecond} ${fromOn} ${applied}`);
+console.log(`${fromFirst} ${fromSecond} ${fromOn} ${applied} ${mapIntOr(6, halveOr)} ${mapIntOr(5, halveOr)}`);
 /** @type {readonly Mixed<string>[]} */
 const mixeds = Object.freeze([sized, ((s) => null)]);
 /** @type {Mixed<string>} */

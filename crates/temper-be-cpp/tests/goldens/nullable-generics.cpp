@@ -199,7 +199,10 @@ struct Perch : public std::enable_shared_from_this<Perch<U>> {
 void fill(std::shared_ptr<std::vector<temper::core::NullableParam<int32_t>>> const & b);
 int32_t total(std::shared_ptr<temper::core::Mapped::Ordered<temper::core::Str, temper::core::NullableParam<int32_t>>> const & m);
 int32_t applyOr(int32_t x, IntMaybe const & f);
+int32_t mapIntOr(int32_t x, std::function<temper::core::NullableParam<int32_t>(int32_t)> const & f);
 int32_t applyAll(int32_t x, std::shared_ptr<std::vector<IntMaybe>> const & fs);
+temper::core::NullableParam<IntMaybe> makeMaybe(int32_t i);
+int32_t callOr(temper::core::NullableParam<IntMaybe> f, int32_t x);
 
 template <class T>
 temper::core::Nullable<T> firstOrNull(std::shared_ptr<std::vector<T>> const & ls) {
@@ -402,6 +405,12 @@ T Labeled<T>::get_top() const {
 template <class T>
 T Labeled<T>::get_label() const {
   return this->label;
+}
+
+template <class T>
+int32_t present(std::shared_ptr<Pile<T>> const & p) {
+  global_init_init();
+  return temper::core::List::length<T>(nullable_generics::compact<T>(p->all()));
 }
 
 template <class T>
@@ -635,6 +644,18 @@ int32_t applyOr(int32_t x, IntMaybe const & f) {
   }
 }
 
+int32_t mapIntOr(int32_t x, std::function<core::NullableParam<int32_t>(int32_t)> const & f) {
+  global_init_init();
+  {
+    core::NullableParam<int32_t> subject = f(x);
+    if (subject == nullptr) {
+      return -1;
+    } else {
+      return subject.value;
+    }
+  }
+}
+
 int32_t applyAll(int32_t x, std::shared_ptr<std::vector<IntMaybe>> const & fs) {
   global_init_init();
   int32_t sum = 0;
@@ -683,7 +704,8 @@ static int32_t callWith(std::function<int32_t(core::Nullable<U>)> const & f, cor
   return f(x);
 }
 
-static core::NullableParam<IntMaybe> makeMaybe(int32_t i) {
+core::NullableParam<IntMaybe> makeMaybe(int32_t i) {
+  global_init_init();
   if (i > 0) {
     return halveOr;
   } else {
@@ -699,7 +721,8 @@ static core::NullableParam<int32_t> onMaybeOr(core::NullableParam<IntMaybe> f) {
   }
 }
 
-static int32_t callOr(core::NullableParam<IntMaybe> f, int32_t x) {
+int32_t callOr(core::NullableParam<IntMaybe> f, int32_t x) {
+  global_init_init();
   if (f == nullptr) {
     return -2;
   }
@@ -917,7 +940,7 @@ void global_init_init() {
     core::NullableParam<int32_t> subject25 = core::List::get<core::NullableParam<int32_t>>(stack->all(), 1);
     int32_t below = subject25 == nullptr ? -1 : subject25.value;
     core::Console::log(console, shelf + " " + uppedOr + " " + std::to_string(valuedOr) + " " + core::Boolean::toString(wasNull) + " " + std::to_string(lastOr));
-    core::Console::log(console, std::to_string(top) + " " + std::to_string(below));
+    core::Console::log(console, std::to_string(top) + " " + std::to_string(below) + " " + std::to_string(nullable_generics::present<int32_t>(stack)));
     std::function<core::NullableParam<int32_t>(int32_t)> keeps = maker<int32_t>(5, true);
     std::function<core::NullableParam<int32_t>(int32_t)> drops = maker<int32_t>(5, false);
     std::function<core::NullableParam<int32_t>(int32_t)> holdsF = Holds<int32_t>::make(halveOr)->f;
@@ -938,45 +961,46 @@ void global_init_init() {
     int32_t applied = nullable_generics::applyOr(3, halveOr);
     int32_t value9 = nullable_generics::applyOr(1, keeps);
     core::Console::log(console, std::to_string(value9) + " " + std::to_string(nullable_generics::applyOr(1, drops)) + " " + std::to_string(fromHeld6) + " " + std::to_string(fromHeld7));
-    core::Console::log(console, std::to_string(fromFirst) + " " + std::to_string(fromSecond) + " " + std::to_string(fromOn) + " " + std::to_string(applied));
+    int32_t value10 = nullable_generics::mapIntOr(6, halveOr);
+    core::Console::log(console, std::to_string(fromFirst) + " " + std::to_string(fromSecond) + " " + std::to_string(fromOn) + " " + std::to_string(applied) + " " + std::to_string(value10) + " " + std::to_string(nullable_generics::mapIntOr(5, halveOr)));
     std::shared_ptr<std::vector<Mixed<core::Str>>> mixeds = core::List::make<Mixed<core::Str>>(sized, [](core::NullableParam<core::Str>) -> core::NullableParam<int32_t> { return nullptr; });
     Mixed<core::Str> firstMixed = core::List::get<Mixed<core::Str>>(mixeds, 0);
-    int32_t value10 = nullable_generics::applyAll(4, maybes);
-    int32_t value11 = nullable_generics::applyAll(3, maybes);
-    int32_t value12 = nullable_generics::applyMixed<core::Str>(TEMPER_STR("a"), mixeds);
-    core::Str string3 = std::to_string(value10) + " " + std::to_string(value11) + " " + std::to_string(value12) + " " + std::to_string(nullable_generics::applyMixed<core::Str>(nullptr, mixeds)) + " ";
-    core::Str value13 = string3;
+    int32_t value11 = nullable_generics::applyAll(4, maybes);
+    int32_t value12 = nullable_generics::applyAll(3, maybes);
+    int32_t value13 = nullable_generics::applyMixed<core::Str>(TEMPER_STR("a"), mixeds);
+    core::Str string3 = std::to_string(value11) + " " + std::to_string(value12) + " " + std::to_string(value13) + " " + std::to_string(nullable_generics::applyMixed<core::Str>(nullptr, mixeds)) + " ";
+    core::Str value14 = string3;
     core::NullableParam<int32_t> subject31 = firstMixed(TEMPER_STR("b"));
-    core::Console::log(console, value13 + std::to_string(subject31 == nullptr ? -1 : subject31.value));
+    core::Console::log(console, value14 + std::to_string(subject31 == nullptr ? -1 : subject31.value));
     core::NullableParam<IntMaybe> m2 = nullable_generics::firstOf<IntMaybe>(core::List::make<core::NullableParam<IntMaybe>>(halveOr, nullptr));
     core::NullableParam<IntMaybe> m2none = nullable_generics::firstOf<IntMaybe>(core::List::make<core::NullableParam<IntMaybe>>(nullptr, halveOr));
-    int32_t value14 = nullable_generics::callOr(m2, 8);
-    int32_t value15 = nullable_generics::callOr(m2, 5);
-    core::Console::log(console, std::to_string(value14) + " " + std::to_string(value15) + " " + std::to_string(nullable_generics::callOr(m2none, 8)));
+    int32_t value15 = nullable_generics::callOr(m2, 8);
+    int32_t value16 = nullable_generics::callOr(m2, 5);
+    core::Console::log(console, std::to_string(value15) + " " + std::to_string(value16) + " " + std::to_string(nullable_generics::callOr(m2none, 8)));
     MaybeMaker m3 = nullable_generics::same<MaybeMaker>(makeMaybe);
     std::shared_ptr<Cell<MaybeMaker>> cell = Cell<MaybeMaker>::make(makeMaybe, nullptr);
     MaybeMaker fromCell = cell->item;
     core::NullableParam<MaybeMaker> spare = cell->spare;
-    int32_t value16 = nullable_generics::callOr(m3(1), 6);
-    int32_t value17 = nullable_generics::callOr(m3(1), 5);
-    int32_t value18 = nullable_generics::callOr(m3(0), 6);
-    int32_t value19 = nullable_generics::makeOr(fromCell, 1, 4);
-    core::Console::log(console, std::to_string(value16) + " " + std::to_string(value17) + " " + std::to_string(value18) + " " + std::to_string(value19) + " " + std::to_string(nullable_generics::makeOr(spare, 1, 4)));
+    int32_t value17 = nullable_generics::callOr(m3(1), 6);
+    int32_t value18 = nullable_generics::callOr(m3(1), 5);
+    int32_t value19 = nullable_generics::callOr(m3(0), 6);
+    int32_t value20 = nullable_generics::makeOr(fromCell, 1, 4);
+    core::Console::log(console, std::to_string(value17) + " " + std::to_string(value18) + " " + std::to_string(value19) + " " + std::to_string(value20) + " " + std::to_string(nullable_generics::makeOr(spare, 1, 4)));
     core::NullableParam<MaybeMaker> m4 = nullable_generics::firstOf<MaybeMaker>(core::List::make<core::NullableParam<MaybeMaker>>(makeMaybe, nullptr));
     core::NullableParam<MaybeMaker> m4none = nullable_generics::firstOf<MaybeMaker>(core::List::make<core::NullableParam<MaybeMaker>>(nullptr));
-    int32_t value20 = nullable_generics::makeOr(m4, 1, 2);
-    int32_t value21 = nullable_generics::makeOr(m4, 1, 3);
-    int32_t value22 = nullable_generics::makeOr(m4, 0, 2);
-    core::Console::log(console, std::to_string(value20) + " " + std::to_string(value21) + " " + std::to_string(value22) + " " + std::to_string(nullable_generics::makeOr(m4none, 1, 2)));
+    int32_t value21 = nullable_generics::makeOr(m4, 1, 2);
+    int32_t value22 = nullable_generics::makeOr(m4, 1, 3);
+    int32_t value23 = nullable_generics::makeOr(m4, 0, 2);
+    core::Console::log(console, std::to_string(value21) + " " + std::to_string(value22) + " " + std::to_string(value23) + " " + std::to_string(nullable_generics::makeOr(m4none, 1, 2)));
     OnMaybeOr p3 = nullable_generics::same<OnMaybeOr>(onMaybeOr);
     core::NullableParam<OnMaybeOr> p4 = nullable_generics::firstOf<OnMaybeOr>(core::List::make<core::NullableParam<OnMaybeOr>>(onMaybeOr));
     core::NullableParam<int32_t> subject32 = p3(halveOr);
-    int32_t value23 = subject32 == nullptr ? -1 : subject32.value;
+    int32_t value24 = subject32 == nullptr ? -1 : subject32.value;
     core::NullableParam<int32_t> subject33 = p3(nullptr);
-    int32_t value24 = subject33 == nullptr ? -1 : subject33.value;
-    int32_t value25 = nullable_generics::onOr(p4, halveOr);
-    int32_t value26 = nullable_generics::onOr(p4, nullptr);
-    core::Console::log(console, std::to_string(value23) + " " + std::to_string(value24) + " " + std::to_string(value25) + " " + std::to_string(value26) + " " + std::to_string(nullable_generics::onOr(nullable_generics::firstOf<OnMaybeOr>(core::List::make<core::NullableParam<OnMaybeOr>>(nullptr)), halveOr)));
+    int32_t value25 = subject33 == nullptr ? -1 : subject33.value;
+    int32_t value26 = nullable_generics::onOr(p4, halveOr);
+    int32_t value27 = nullable_generics::onOr(p4, nullptr);
+    core::Console::log(console, std::to_string(value24) + " " + std::to_string(value25) + " " + std::to_string(value26) + " " + std::to_string(value27) + " " + std::to_string(nullable_generics::onOr(nullable_generics::firstOf<OnMaybeOr>(core::List::make<core::NullableParam<OnMaybeOr>>(nullptr)), halveOr)));
     int32_t w2 = nullable_generics::callWith<IntMaybe>(callSix, halveOr);
     int32_t w2none = nullable_generics::callWith<IntMaybe>(callSix, nullptr);
     int32_t w4 = nullable_generics::callWith<MaybeMaker>(makeFour, makeMaybe);
@@ -985,32 +1009,32 @@ void global_init_init() {
     std::shared_ptr<std::vector<MaybeMaker>> makers = core::List::make<MaybeMaker>(makeMaybe);
     std::shared_ptr<std::vector<core::NullableParam<OnMaybeOr>>> ors = core::List::make<core::NullableParam<OnMaybeOr>>(onMaybeOr, nullptr);
     MaybeMaker maker0 = core::List::get<MaybeMaker>(makers, 0);
-    int32_t value27 = nullable_generics::callOr(maker0(2), 8);
-    int32_t value28 = nullable_generics::makeOr(core::List::get<MaybeMaker>(makers, 0), 0, 8);
-    int32_t value29 = nullable_generics::onOr(core::List::get<core::NullableParam<OnMaybeOr>>(ors, 0), halveOr);
-    core::Console::log(console, std::to_string(value27) + " " + std::to_string(value28) + " " + std::to_string(value29) + " " + std::to_string(nullable_generics::onOr(core::List::get<core::NullableParam<OnMaybeOr>>(ors, 1), halveOr)));
+    int32_t value28 = nullable_generics::callOr(maker0(2), 8);
+    int32_t value29 = nullable_generics::makeOr(core::List::get<MaybeMaker>(makers, 0), 0, 8);
+    int32_t value30 = nullable_generics::onOr(core::List::get<core::NullableParam<OnMaybeOr>>(ors, 0), halveOr);
+    core::Console::log(console, std::to_string(value28) + " " + std::to_string(value29) + " " + std::to_string(value30) + " " + std::to_string(nullable_generics::onOr(core::List::get<core::NullableParam<OnMaybeOr>>(ors, 1), halveOr)));
     std::shared_ptr<std::vector<core::NullableParam<Make<core::NullableParam<int32_t>>>>> halves = core::List::make<core::NullableParam<Make<core::NullableParam<int32_t>>>>(halveOr, nullptr);
     std::shared_ptr<std::vector<core::NullableParam<Make<core::NullableParam<int32_t>>>>> nullFirst = core::List::make<core::NullableParam<Make<core::NullableParam<int32_t>>>>(nullptr, halveOr);
     core::NullableParam<Make<core::NullableParam<int32_t>>> g2 = nullable_generics::firstOf<Make<core::NullableParam<int32_t>>>(halves);
     core::NullableParam<Make<core::NullableParam<int32_t>>> g2none = nullable_generics::firstOf<Make<core::NullableParam<int32_t>>>(nullFirst);
-    int32_t value30 = nullable_generics::mapOr(g2, 8);
-    int32_t value31 = nullable_generics::mapOr(g2, 5);
-    core::Console::log(console, std::to_string(value30) + " " + std::to_string(value31) + " " + std::to_string(nullable_generics::mapOr(g2none, 8)));
+    int32_t value31 = nullable_generics::mapOr(g2, 8);
+    int32_t value32 = nullable_generics::mapOr(g2, 5);
+    core::Console::log(console, std::to_string(value31) + " " + std::to_string(value32) + " " + std::to_string(nullable_generics::mapOr(g2none, 8)));
     std::shared_ptr<std::vector<core::NullableParam<Make<core::NullableParam<Make<core::NullableParam<int32_t>>>>>>> makers2 = core::List::make<core::NullableParam<Make<core::NullableParam<Make<core::NullableParam<int32_t>>>>>>(makeMapper, nullptr);
     Make<core::NullableParam<Make<core::NullableParam<int32_t>>>> g3 = nullable_generics::same<Make<core::NullableParam<Make<core::NullableParam<int32_t>>>>>(makeMapper);
     core::NullableParam<Make<core::NullableParam<Make<core::NullableParam<int32_t>>>>> g4 = nullable_generics::firstOf<Make<core::NullableParam<Make<core::NullableParam<int32_t>>>>>(makers2);
     core::NullableParam<Make<core::NullableParam<Make<core::NullableParam<int32_t>>>>> g4none = nullable_generics::firstOf<Make<core::NullableParam<Make<core::NullableParam<int32_t>>>>>(core::List::make<core::NullableParam<Make<core::NullableParam<Make<core::NullableParam<int32_t>>>>>>(nullptr));
-    int32_t value32 = nullable_generics::mapOr(g3(1), 6);
-    int32_t value33 = nullable_generics::mapOr(g3(0), 6);
-    int32_t value34 = nullable_generics::makeMapOr(g4, 1, 2);
-    int32_t value35 = nullable_generics::makeMapOr(g4, 0, 2);
-    core::Console::log(console, std::to_string(value32) + " " + std::to_string(value33) + " " + std::to_string(value34) + " " + std::to_string(value35) + " " + std::to_string(nullable_generics::makeMapOr(g4none, 1, 2)));
+    int32_t value33 = nullable_generics::mapOr(g3(1), 6);
+    int32_t value34 = nullable_generics::mapOr(g3(0), 6);
+    int32_t value35 = nullable_generics::makeMapOr(g4, 1, 2);
+    int32_t value36 = nullable_generics::makeMapOr(g4, 0, 2);
+    core::Console::log(console, std::to_string(value33) + " " + std::to_string(value34) + " " + std::to_string(value35) + " " + std::to_string(value36) + " " + std::to_string(nullable_generics::makeMapOr(g4none, 1, 2)));
     std::shared_ptr<std::vector<core::NullableParam<OnOr<core::NullableParam<Make<core::NullableParam<int32_t>>>>>>> onMappers = core::List::make<core::NullableParam<OnOr<core::NullableParam<Make<core::NullableParam<int32_t>>>>>>(onMapper);
     core::NullableParam<OnOr<core::NullableParam<Make<core::NullableParam<int32_t>>>>> q5 = nullable_generics::firstOf<OnOr<core::NullableParam<Make<core::NullableParam<int32_t>>>>>(onMappers);
     int32_t w2m = nullable_generics::callWith<Make<core::NullableParam<int32_t>>>(mapSix, halveOr);
     int32_t w2mNone = nullable_generics::callWith<Make<core::NullableParam<int32_t>>>(mapSix, nullptr);
-    int32_t value36 = nullable_generics::onMapOr(q5, halveOr);
-    core::Console::log(console, std::to_string(value36) + " " + std::to_string(nullable_generics::onMapOr(q5, nullptr)) + " " + std::to_string(w2m) + " " + std::to_string(w2mNone));
+    int32_t value37 = nullable_generics::onMapOr(q5, halveOr);
+    core::Console::log(console, std::to_string(value37) + " " + std::to_string(nullable_generics::onMapOr(q5, nullptr)) + " " + std::to_string(w2m) + " " + std::to_string(w2mNone));
     std::shared_ptr<std::vector<core::NullableParam<IntMaybe>>> bag = core::ListBuilder::make<core::NullableParam<IntMaybe>>();
     core::ListBuilder::add<core::NullableParam<IntMaybe>>(bag, nullptr);
     core::ListBuilder::add<core::NullableParam<IntMaybe>>(bag, halveOr);
@@ -1026,27 +1050,27 @@ void global_init_init() {
     int32_t wasEmpty = nullable_generics::makeOr(perch->held, 1, 4);
     perch->held = makeMaybe;
     std::shared_ptr<std::vector<core::NullableParam<IntMaybe>>> bagged = core::List::toList<core::NullableParam<IntMaybe>>(bag);
-    int32_t value37 = nullable_generics::callOr(core::List::get<core::NullableParam<IntMaybe>>(bag, 0), 6);
-    int32_t value38 = nullable_generics::callOr(core::List::get<core::NullableParam<IntMaybe>>(bag, 1), 7);
-    int32_t value39 = nullable_generics::callOr(core::List::get<core::NullableParam<IntMaybe>>(bagged, 2), 6);
-    core::Console::log(console, std::to_string(value37) + " " + std::to_string(value38) + " " + std::to_string(value39) + " " + std::to_string(core::List::length<core::NullableParam<IntMaybe>>(bag)));
-    int32_t value40 = nullable_generics::makeOr(core::Mapped::getOr<core::Str, core::NullableParam<MaybeMaker>>(byName, TEMPER_STR("m"), nullptr), 1, 2);
-    int32_t value41 = nullable_generics::makeOr(core::Mapped::getOr<core::Str, core::NullableParam<MaybeMaker>>(byName, TEMPER_STR("m"), nullptr), 0, 2);
-    core::Console::log(console, std::to_string(value40) + " " + std::to_string(value41) + " " + std::to_string(nullable_generics::makeOr(core::Mapped::getOr<core::Str, core::NullableParam<MaybeMaker>>(byName, TEMPER_STR("n"), nullptr), 1, 2)));
-    int32_t value42 = nullable_generics::onOr(core::Mapped::getOr<core::Str, core::NullableParam<OnMaybeOr>>(onBuilder, TEMPER_STR("o"), nullptr), halveOr);
-    int32_t value43 = nullable_generics::onOr(core::Mapped::getOr<core::Str, core::NullableParam<OnMaybeOr>>(onBuilder, TEMPER_STR("o"), nullptr), nullptr);
-    int32_t value44 = nullable_generics::onOr(core::Mapped::getOr<core::Str, core::NullableParam<OnMaybeOr>>(onBuilder, TEMPER_STR("p"), nullptr), halveOr);
-    core::Console::log(console, std::to_string(value42) + " " + std::to_string(value43) + " " + std::to_string(value44) + " " + std::to_string(wasEmpty) + " " + std::to_string(nullable_generics::makeOr(perch->held, 1, 8)));
+    int32_t value38 = nullable_generics::callOr(core::List::get<core::NullableParam<IntMaybe>>(bag, 0), 6);
+    int32_t value39 = nullable_generics::callOr(core::List::get<core::NullableParam<IntMaybe>>(bag, 1), 7);
+    int32_t value40 = nullable_generics::callOr(core::List::get<core::NullableParam<IntMaybe>>(bagged, 2), 6);
+    core::Console::log(console, std::to_string(value38) + " " + std::to_string(value39) + " " + std::to_string(value40) + " " + std::to_string(core::List::length<core::NullableParam<IntMaybe>>(bag)));
+    int32_t value41 = nullable_generics::makeOr(core::Mapped::getOr<core::Str, core::NullableParam<MaybeMaker>>(byName, TEMPER_STR("m"), nullptr), 1, 2);
+    int32_t value42 = nullable_generics::makeOr(core::Mapped::getOr<core::Str, core::NullableParam<MaybeMaker>>(byName, TEMPER_STR("m"), nullptr), 0, 2);
+    core::Console::log(console, std::to_string(value41) + " " + std::to_string(value42) + " " + std::to_string(nullable_generics::makeOr(core::Mapped::getOr<core::Str, core::NullableParam<MaybeMaker>>(byName, TEMPER_STR("n"), nullptr), 1, 2)));
+    int32_t value43 = nullable_generics::onOr(core::Mapped::getOr<core::Str, core::NullableParam<OnMaybeOr>>(onBuilder, TEMPER_STR("o"), nullptr), halveOr);
+    int32_t value44 = nullable_generics::onOr(core::Mapped::getOr<core::Str, core::NullableParam<OnMaybeOr>>(onBuilder, TEMPER_STR("o"), nullptr), nullptr);
+    int32_t value45 = nullable_generics::onOr(core::Mapped::getOr<core::Str, core::NullableParam<OnMaybeOr>>(onBuilder, TEMPER_STR("p"), nullptr), halveOr);
+    core::Console::log(console, std::to_string(value43) + " " + std::to_string(value44) + " " + std::to_string(value45) + " " + std::to_string(wasEmpty) + " " + std::to_string(nullable_generics::makeOr(perch->held, 1, 8)));
     std::shared_ptr<std::vector<core::NullableParam<Make<core::NullableParam<int32_t>>>>> mbag = core::ListBuilder::make<core::NullableParam<Make<core::NullableParam<int32_t>>>>();
     core::ListBuilder::add<core::NullableParam<Make<core::NullableParam<int32_t>>>>(mbag, nullptr);
     core::ListBuilder::add<core::NullableParam<Make<core::NullableParam<int32_t>>>>(mbag, halveOr);
     core::ListBuilder::set<core::NullableParam<Make<core::NullableParam<int32_t>>>>(mbag, 0, makeMapper(1));
     std::shared_ptr<core::Mapped::Ordered<core::Str, core::NullableParam<Make<core::NullableParam<int32_t>>>>> byKey = core::Map::make<core::Str, core::NullableParam<Make<core::NullableParam<int32_t>>>>(core::List::make<std::shared_ptr<core::Pair<core::Str, core::NullableParam<Make<core::NullableParam<int32_t>>>>>>(core::PairFactory::make<core::Str, core::NullableParam<Make<core::NullableParam<int32_t>>>>(TEMPER_STR("h"), makeMapper(1)), core::PairFactory::make<core::Str, core::NullableParam<Make<core::NullableParam<int32_t>>>>(TEMPER_STR("n"), nullptr)));
-    int32_t value45 = nullable_generics::mapOr(core::List::get<core::NullableParam<Make<core::NullableParam<int32_t>>>>(mbag, 0), 6);
-    int32_t value46 = nullable_generics::mapOr(core::List::get<core::NullableParam<Make<core::NullableParam<int32_t>>>>(mbag, 1), 7);
-    int32_t value47 = core::List::length<core::NullableParam<Make<core::NullableParam<int32_t>>>>(mbag);
-    int32_t value48 = nullable_generics::mapOr(core::Mapped::getOr<core::Str, core::NullableParam<Make<core::NullableParam<int32_t>>>>(byKey, TEMPER_STR("h"), nullptr), 4);
-    core::Console::log(console, std::to_string(value45) + " " + std::to_string(value46) + " " + std::to_string(value47) + " " + std::to_string(value48) + " " + std::to_string(nullable_generics::mapOr(core::Mapped::getOr<core::Str, core::NullableParam<Make<core::NullableParam<int32_t>>>>(byKey, TEMPER_STR("n"), nullptr), 4)));
+    int32_t value46 = nullable_generics::mapOr(core::List::get<core::NullableParam<Make<core::NullableParam<int32_t>>>>(mbag, 0), 6);
+    int32_t value47 = nullable_generics::mapOr(core::List::get<core::NullableParam<Make<core::NullableParam<int32_t>>>>(mbag, 1), 7);
+    int32_t value48 = core::List::length<core::NullableParam<Make<core::NullableParam<int32_t>>>>(mbag);
+    int32_t value49 = nullable_generics::mapOr(core::Mapped::getOr<core::Str, core::NullableParam<Make<core::NullableParam<int32_t>>>>(byKey, TEMPER_STR("h"), nullptr), 4);
+    core::Console::log(console, std::to_string(value46) + " " + std::to_string(value47) + " " + std::to_string(value48) + " " + std::to_string(value49) + " " + std::to_string(nullable_generics::mapOr(core::Mapped::getOr<core::Str, core::NullableParam<Make<core::NullableParam<int32_t>>>>(byKey, TEMPER_STR("n"), nullptr), 4)));
   });
 }
 

@@ -134,7 +134,9 @@ through accessor functions (`Rect::unit()`), read-only.
 A `@fun` interface is a `using` alias of its `std::function`, its
 parameters named, `using Tick = std::function<void(int32_t i)>;`, so C++
 code passes any lambda that fits; core's role names are the
-`std::function` itself.
+`std::function` itself. A nullable is the runtime's `NullableParam<T>`
+(a class's `shared_ptr` as it is), which `nullptr` makes null; a
+nullable function also takes an empty `std::function` as null.
 
 Generated code compiles without warnings under `-Wall -Wextra
 -Wpedantic -Werror`, and is tested under AddressSanitizer, UBSan, and

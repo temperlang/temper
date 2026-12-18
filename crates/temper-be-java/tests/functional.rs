@@ -33,10 +33,10 @@
 //!   as its `pom.xml` says, into `CARGO_TARGET_TMPDIR`, reused until its
 //!   sources or the JDK change; then every generated package, a
 //!   harness that runs `module-state` from 8 threads, and host code
-//!   (`tests/host/`) using `async-turns`, `java-statics`, and `module-state`, in one more `javac`,
-//!   for Java 17, with every lint as an error ([`LINTS`]), or one per
-//!   batch where two libraries share a name; then `java` (or
-//!   `JAVA`) runs each program's main class, which logs what the test
+//!   (`tests/host/`) using `async-turns`, `java-statics`, `module-state`,
+//!   and `nullable-generics`, in one more `javac`, for Java 17, with
+//!   every lint as an error ([`LINTS`]), or one per batch where two
+//!   libraries share a name; then `java` (or `JAVA`) runs each program's main class, which logs what the test
 //!   expects of Kotlin's `java` backend. Libraries that import others
 //!   compile with them, in the same `javac`. A test that runs as tests
 //!   (`TESTS`, and the shared programs of `AS_TESTS`) compiles with std
@@ -568,6 +568,7 @@ fn runs() {
         let mut batches: Vec<(Vec<String>, Vec<PathBuf>)> = Vec::new();
         let mut mains = Vec::new();
         let mut interop = None;
+        let mut nullables = None;
         let mut statics = None;
         // std's main sources, for each batch with a case that imports
         // std's modules.
@@ -602,7 +603,8 @@ fn runs() {
             }
             let (package, class) = names(&case.library);
             mains.push((case, at, format!("{package}.{class}Main")));
-            // Host code that uses `async-turns`, compiled beside it.
+            // Host code that uses `async-turns` and `nullable-generics`,
+            // compiled beside them.
             if case.key == "async-turns" {
                 let host = out.join("src/interop/Interop.java");
                 fs::create_dir_all(host.parent().unwrap()).unwrap();
@@ -611,6 +613,9 @@ fn runs() {
                 fs::copy(source, &host).unwrap();
                 batches[at].1.push(host);
                 interop = Some((case, at));
+            }
+            if case.key == "nullable-generics" {
+                nullables = Some((case, at));
             }
             // Host code that uses `java-statics`' statics from outside,
             // and `module-state`'s, in the first batch with it.
@@ -668,8 +673,11 @@ fn runs() {
         // JDK's other shapes (a nullable `Predicate<Integer>`, null too, a
         // `Comparator`, a generic `Function`), calls a role Temper made,
         // shows that `orelse` catches a host callback's exception, and a
-        // failed step leaves a generator done.
-        if let Some((case, at)) = interop {
+        // failed step leaves a generator done; then it uses
+        // `nullable-generics`, compiled with it, as every backend's host
+        // test does (`kit::host_nullables_expected`).
+        if let (Some((case, at)), Some((ng, ng_at))) = (interop, nullables) {
+            assert_eq!(at, ng_at, "nullable-generics must share async-turns' batch");
             let expected: Vec<String> = (case.expected.iter().cloned())
                 .chain(
                     [
@@ -687,6 +695,7 @@ fn runs() {
                     ]
                     .map(String::from),
                 )
+                .chain(kit::host_nullables_expected(ng))
                 .collect();
             run("host interop", at, "interop.Interop", &expected);
         }

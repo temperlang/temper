@@ -4,21 +4,34 @@ import async_turns.AsyncTurnsGlobal;
 import async_turns.Risky;
 import async_turns.Tick;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Comparator;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Map.Entry;
 import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Function;
+import java.util.function.IntFunction;
 import java.util.function.IntPredicate;
 import java.util.function.Predicate;
+import java.util.stream.Collectors;
+import nullable_generics.Box;
+import nullable_generics.IntMaybe;
+import nullable_generics.Mixed;
+import nullable_generics.NullableGenericsGlobal;
+import nullable_generics.Pile;
 import temper.core.Core;
 import temper.core.Generator;
+import temper.core.Nullable;
 
 /**
  * Host code using the generated {@code async_turns} package the standard
  * way, for {@code functional.rs}'s {@code runs}: it prints a line per
- * check, which the test compares with what it expects. javac compiles it
- * with generated code's lints.
+ * check, which the test compares with what it expects; then it uses
+ * {@code nullable_generics} as every backend's host test does. javac
+ * compiles it with generated code's lints.
  */
 public final class Interop {
     private Interop() {}
@@ -124,5 +137,87 @@ public final class Interop {
         }
         System.out.println("collatz " + String.join(",", steps));
         Core.waitUntilTasksComplete();
+
+        nullables();
+    }
+
+    private static String shown(List<?> ls) {
+        return ls.stream().map(String::valueOf).collect(Collectors.joining(","));
+    }
+
+    private static @Nullable Integer halve(int i) {
+        return i % 2 == 0 ? i / 2 : null;
+    }
+
+    /**
+     * {@code nullable_generics}, as every backend's host test uses it
+     * ({@code host_nullables_expected} in the testkit): a nullable is a
+     * {@code @Nullable} reference, and a function a lambda or method
+     * reference for a functional interface, a JDK one for a core role, as
+     * {@code IntFunction} for {@code Mapper<Int, Int?>}.
+     *
+     * @throws ClassNotFoundException never, as the class is generated
+     */
+    private static void nullables() throws ClassNotFoundException {
+        // Its top-level code logs.
+        Class.forName("nullable_generics.NullableGenericsGlobal");
+
+        // A host's lists with nulls, and a list of them read back.
+        List<@Nullable Integer> ints = Arrays.asList(null, 2);
+        List<@Nullable String> strs = Arrays.asList("a", null);
+        System.out.println("lists " + NullableGenericsGlobal.pick(1, ints) + " "
+            + NullableGenericsGlobal.pick("b", strs) + " "
+            + NullableGenericsGlobal.compact(ints).size() + " "
+            + shown(new Box<>(4).all()) + " " + shown(new Box<>("s").all()));
+
+        // A host's list, which `fill` adds a null to.
+        List<@Nullable Integer> built = new ArrayList<>(List.of(1));
+        NullableGenericsGlobal.fill(built);
+        System.out.println("builder " + shown(built));
+
+        // A host's map with a null, and a pair's read back.
+        Map<String, @Nullable Integer> counts = new LinkedHashMap<>();
+        counts.put("a", null);
+        counts.put("b", 3);
+        Entry<Integer, @Nullable String> pair = NullableGenericsGlobal.pairUp(1, "x");
+        System.out.println(
+            "maps " + NullableGenericsGlobal.total(counts) + " " + pair.getKey() + " " + pair.getValue());
+
+        // A generic function type's `T?` is a `@Nullable T`, given and got.
+        Function<Integer, @Nullable Integer> doubleSmall = i -> i > 2 ? null : i * 2;
+        Function<Integer, @Nullable Integer> keeps = NullableGenericsGlobal.maker(7, true);
+        Function<Integer, @Nullable Integer> drops = NullableGenericsGlobal.maker(7, false);
+        System.out.println("generic " + NullableGenericsGlobal.tryMap(3, doubleSmall) + " "
+            + NullableGenericsGlobal.tryMap(2, doubleSmall) + " " + keeps.apply(1) + " "
+            + drops.apply(1));
+
+        // A `@fun` interface's own `Int?` is a `@Nullable Integer` too, as
+        // a core role's is, whose JDK interface takes an `int`.
+        IntMaybe halves = Interop::halve;
+        IntFunction<@Nullable Integer> halveRole = Interop::halve;
+        System.out.println("callbacks " + NullableGenericsGlobal.applyOr(4, halves) + " "
+            + NullableGenericsGlobal.applyOr(3, i -> halve(i)) + " "
+            + NullableGenericsGlobal.mapIntOr(6, halveRole) + " "
+            + NullableGenericsGlobal.mapIntOr(5, Interop::halve));
+
+        // A nullable function value is a `@Nullable` reference.
+        @Nullable IntMaybe made = NullableGenericsGlobal.makeMaybe(1);
+        System.out.println("nullable functions " + NullableGenericsGlobal.callOr(null, 8) + " "
+            + NullableGenericsGlobal.callOr(halves, 8) + " "
+            + NullableGenericsGlobal.callOr(halves, 5) + " "
+            + (made == null ? "none" : made.apply(6)) + " "
+            + (NullableGenericsGlobal.makeMaybe(0) == null));
+
+        // Lists of callbacks, a `@fun` interface's own and a generic one's.
+        List<IntMaybe> callbacks = List.of(halves, i -> null);
+        List<Mixed<String>> mixers = List.of(s -> s == null ? null : 1);
+        System.out.println("callback lists " + NullableGenericsGlobal.applyAll(4, callbacks) + " "
+            + NullableGenericsGlobal.applyMixed("a", mixers) + " "
+            + NullableGenericsGlobal.<String>applyMixed(null, mixers));
+
+        // A host's implementation of an interface with a `T?` in a type
+        // argument, a lambda for its one method.
+        Pile<Integer> pile = () -> Arrays.asList(1, null);
+        System.out.println("pile " + NullableGenericsGlobal.present(pile));
     }
 }
