@@ -725,12 +725,27 @@ Repository: https://github.com/composefs/tar-rs
 Copyright (c) The tar-rs Project Contributors
 
 ----------------------
+--- tinyvec 1.13.3 ---
+----------------------
+License: Zlib OR Apache-2.0 OR MIT
+Repository: https://github.com/Lokathor/tinyvec
+Copyright (c) 2019 Daniel "Lokathor" Gee.
+
+----------------------
 --- typenum 1.20.1 ---
 ----------------------
 License: MIT OR Apache-2.0
 Repository: https://github.com/paholg/typenum
 Copyright 2014 Paho Lurie-Gregg
 Copyright (c) 2014 Paho Lurie-Gregg
+
+------------------------------------
+--- unicode-normalization 0.1.26 ---
+------------------------------------
+License: (MIT OR Apache-2.0) AND Unicode-3.0
+Repository: https://github.com/unicode-rs/unicode-normalization
+Copyright (c) 2015 The Rust Project Developers
+Copyright © 1991-2023 Unicode, Inc.
 
 -----------------------------------
 --- unicode-segmentation 1.13.3 ---

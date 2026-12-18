@@ -11,6 +11,8 @@ license.workspace = true
 workspace = true
 
 [dependencies]
+# The names a bundle may hold, as the compiler holds a library's to.
+temper-file-names = { path = "../temper-file-names" }
 # bundle.json, as tempest's other JSON (notes/code-style.md).
 serde_json = "1"
 # SHA-256, from RustCrypto (approved 2026-12-15).

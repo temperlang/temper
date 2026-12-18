@@ -15,6 +15,12 @@ pub fn commit() -> Option<&'static str> {
     option_env!("TEMPER_BUILD_COMMIT")
 }
 
+/// The commit the build is from, in full, SHA-1 or SHA-256 in
+/// lower-case hex, where git could say.
+pub fn git_head() -> Option<&'static str> {
+    option_env!("TEMPER_BUILD_GIT_HEAD")
+}
+
 /// Whether tracked files differed from that commit, when the build
 /// script last ran (it runs again only when HEAD or the tags move).
 pub fn modified() -> bool {
@@ -47,5 +53,13 @@ mod tests {
     fn describes() {
         let text = super::describe();
         assert!(text.starts_with(&super::built().to_string()), "{text}");
+    }
+
+    #[test]
+    fn full_commit_extends_the_short_one() {
+        if let (Some(short), Some(full)) = (super::commit(), super::git_head()) {
+            assert!(full.starts_with(short), "{full} {short}");
+            assert!(matches!(full.len(), 40 | 64), "{full}");
+        }
     }
 }

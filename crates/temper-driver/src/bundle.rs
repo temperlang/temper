@@ -7,30 +7,29 @@
 //!   read them ([`build::Built::read`]), so what `.temperignore` skips
 //!   isn't there; and the translations are the text it wrote
 //!   ([`build::Built::kept`]), not files read back, so nothing that
-//!   touches `temper.out` afterwards, the tests included, changes the
-//!   bundle.
-//! - **Tests first:** unless told not to, the library's tests run on each
-//!   backend before the build.  Only its own results count, and those of
-//!   the libraries it uses, so another library's problems in the work
-//!   root don't stop it.
+//!   touches `temper.out` afterwards changes the bundle.
+//! - **Tests aren't its business.**  A workflow runs `temper test` before
+//!   bundling, as it should, but nothing here does: a test run reads the
+//!   files apart from the build anyway, so it couldn't vouch for the
+//!   bundled bytes.
 //! - **READMEs** are given, not found: one about a whole project may be
 //!   outside every library, and isn't the library's source.  Each goes in
 //!   `readmes/` by its file name, so `README.md` and `README.ja.md` can
 //!   sit side by side.
-//! - **Git** only names the commit checked out; the snapshot's digest
-//!   says what was built either way.
+//! - **Git** names the commit checked out, and says which of the
+//!   snapshot's files aren't as that commit has them
+//!   ([`uncommitted`]): what the build read is what's bundled either way,
+//!   but only a bundle whose every file is its commit's can be rebuilt
+//!   from the commit, so only such a bundle is published.
 //! - **`prod`** asks for a production build (RFC 685), which doesn't
 //!   exist yet, so for now it changes nothing.
 
 use crate::build::{self, error_count};
-use crate::test_run::test_backend;
 use std::collections::BTreeMap;
 use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::process::Command;
-use temper_bundle::{Bundle, Files, UNVERSIONED, is_semver, sha256_hex};
-use temper_frontend::interp::TEST_FUEL;
-use temper_frontend::library_tests::TestOptions;
+use temper_bundle::{Bundle, Compiler, Files, UNVERSIONED, is_semver, sha256_hex};
 use temper_frontend::log::LogFormat;
 use temper_frontend::project::{CONFIG_FILE, LibrarySources, find_libraries};
 use temper_frontend::sources::Sources;
@@ -42,11 +41,7 @@ pub struct Request<'a> {
     /// The library, by name; or else the one holding the current
     /// directory, or the only one under it.
     pub library: Option<&'a str>,
-    /// Its version, in place of its config's.
-    pub version: Option<&'a str>,
     pub backends: &'a [&'static Backend],
-    /// Runs the tests first.
-    pub test: bool,
     /// A production build, when there is one (RFC 685).
     pub prod: bool,
     /// READMEs to include, as given on the command line.
@@ -56,14 +51,21 @@ pub struct Request<'a> {
     pub log: LogFormat,
 }
 
+/// The SHA-256 of the executable at `path`, after any symbolic links,
+/// as `tools.json` names the compiler; none if it can't be read.
+pub fn executable_sha256(path: &Path) -> Option<String> {
+    let real = path.canonicalize().ok()?;
+    std::fs::read(real).ok().map(|bytes| sha256_hex(&bytes))
+}
+
 /// The bundle written, and its SHA-256.
 pub struct Made {
     pub path: PathBuf,
     pub sha256: String,
 }
 
-/// Makes the bundle for a library under `root`, writing what tests and
-/// builds say to `out` and `err`; or why it couldn't.
+/// Makes the bundle for a library under `root`, writing what the build
+/// says to `out` and `err`; or why it couldn't.
 pub fn bundle(
     sources: &Sources,
     root: &str,
@@ -76,46 +78,18 @@ pub fn bundle(
     let library = chosen(&libraries, request.library)?;
     let name = library.config.name.clone();
     let config = format!("{}/{CONFIG_FILE}", library.root);
-    let version = match (request.version, library.config.get("version")) {
-        (Some(v), _) if !is_semver(v) => {
-            return Err(format!("--version {v} isn't a semantic version"));
-        }
-        (Some(v), _) => v.to_string(),
-        (None, None) => UNVERSIONED.to_string(),
-        (None, Some(v)) if !is_semver(v) => {
+    // Only the config's, which is in the snapshot, so the source's digest
+    // covers it.
+    let version = match library.config.get("version") {
+        None => UNVERSIONED.to_string(),
+        Some(v) if !is_semver(v) => {
             return Err(format!(
                 "{config}: {name}'s version, {v}, isn't a semantic version"
             ));
         }
-        (None, Some(v)) => v.to_string(),
+        Some(v) => v.to_string(),
     };
     let readmes = readmes(request.readmes)?;
-
-    if request.test {
-        let options = TestOptions {
-            verbose: false,
-            library: Some(&name),
-            ignore: None,
-            log: request.log,
-            fuel: Some(TEST_FUEL),
-            config_classes: classes.clone(),
-        };
-        for &backend in request.backends {
-            let for_build = build_options(request, None);
-            let tested = test_backend(sources, root, backend, &options, for_build, out, err);
-            let Some((_, tally)) = tested else {
-                return Err(format!("{name}'s tests on {} didn't run", backend.name));
-            };
-            // Its own tests' results, whatever other libraries' problems.
-            if tally.failed > 0 || tally.not_run > 0 {
-                return Err(format!(
-                    "{name}'s tests on {}: {}",
-                    backend.name,
-                    tally.summary()
-                ));
-            }
-        }
-    }
 
     let options = build_options(request, Some(&name));
     let built = build::build(sources, root, request.backends, options, out, err)
@@ -135,6 +109,8 @@ pub fn bundle(
     // under the work root.
     let used = uses(&built.uses, &name);
     let mut snapshot = Files::new();
+    // Each file as read: its name in the snapshot, and where it is.
+    let mut paths: Vec<(String, String)> = Vec::new();
     let work_root = absolute(root);
     for (_, at, files) in built.read.iter().filter(|(l, ..)| used.contains(l)) {
         let at = absolute(at);
@@ -142,11 +118,12 @@ pub fn bundle(
             .map(|rest| rest.trim_start_matches('/'))
             .ok_or_else(|| format!("{at} isn't under the work root, {work_root}"))?;
         for (path, bytes) in files {
-            let path = match under {
+            let name = match under {
                 "" => path.clone(),
                 under => format!("{under}/{path}"),
             };
-            snapshot.insert(path, bytes.clone());
+            paths.push((name.clone(), format!("{at}/{path}")));
+            snapshot.insert(name, bytes.clone());
         }
     }
     if !built.read.iter().any(|(l, ..)| *l == name) {
@@ -158,11 +135,37 @@ pub fn bundle(
     if outputs.is_empty() {
         return Err(format!("no translation of {name} was built"));
     }
+    let git_head = git_head(&library.root);
+    let uncommitted = match &git_head {
+        Some(head) => uncommitted(&library.root, head, &paths, &snapshot),
+        None => Vec::new(),
+    };
+    if let (Some(head), [first, ..]) = (&git_head, &uncommitted[..]) {
+        let commit = &head[..head.len().min(12)];
+        let which = match uncommitted.len() {
+            1 => format!("{first} isn't as commit {commit} has it"),
+            n => format!(
+                "{first} and {} more aren't as commit {commit} has them",
+                n - 1
+            ),
+        };
+        let _ = writeln!(
+            err,
+            "warning: {which}, so this bundle can't be published \
+             (.tempermeta/source/uncommitted lists what differs)"
+        );
+    }
     let bundle = Bundle {
         version,
         snapshot,
-        git_head: git_head(&library.root),
+        git_head,
+        uncommitted,
         readmes,
+        compiler: Compiler {
+            version: crate::version::built().to_string(),
+            commit: crate::version::git_head().map(str::to_string),
+            sha256: (std::env::current_exe().ok()).and_then(|exe| executable_sha256(&exe)),
+        },
         outputs,
         name,
     };
@@ -274,12 +277,156 @@ fn absolute(path: &str) -> String {
 /// The Git commit checked out where the library is, if it's in a Git
 /// repository.
 fn git_head(dir: &str) -> Option<String> {
+    git(dir, &["rev-parse", "HEAD"])
+}
+
+/// The snapshot's files, by name, whose bytes aren't those of the
+/// commit they come from: changed since, untracked, or in no repository
+/// that commit reaches. The library's repository's files come from
+/// `head`; a submodule's, from the commit `head` records for it, and so
+/// on down, so `head` alone determines a bundle with none. Bytes are
+/// compared as committed, so a checkout that changed them (line endings,
+/// Git LFS) differs too. `paths` gives each file's snapshot name and
+/// where it is; `snapshot`, the bytes read.
+pub fn uncommitted(
+    library_root: &str,
+    head: &str,
+    paths: &[(String, String)],
+    snapshot: &Files,
+) -> Vec<String> {
+    let Some(main) = toplevel(library_root) else {
+        return paths.iter().map(|(name, _)| name.clone()).collect();
+    };
+    let mut commits: BTreeMap<String, Option<String>> = BTreeMap::new();
+    commits.insert(main.clone(), Some(head.to_string()));
+    // By repository and commit: each file's path in the repository, and
+    // its snapshot name.
+    let mut groups: BTreeMap<(String, String), Vec<(String, String)>> = BTreeMap::new();
+    let mut out = Vec::new();
+    for (name, path) in paths {
+        let dir = path.rsplit_once('/').map_or(path.as_str(), |(dir, _)| dir);
+        let found = toplevel(dir).and_then(|repo| {
+            let commit = commit_for(&repo, &main, &mut commits)?;
+            let inside = path.strip_prefix(&format!("{repo}/"))?.to_string();
+            Some((repo, commit, inside))
+        });
+        match found {
+            Some((repo, commit, inside)) => {
+                groups
+                    .entry((repo, commit))
+                    .or_default()
+                    .push((inside, name.clone()));
+            }
+            None => out.push(name.clone()),
+        }
+    }
+    for ((repo, commit), files) in groups {
+        let wanted: Vec<String> = files.iter().map(|(p, _)| format!("{commit}:{p}")).collect();
+        let blobs = cat_blobs(&repo, &wanted);
+        for (i, (_, name)) in files.iter().enumerate() {
+            let same = match (&blobs, snapshot.get(name)) {
+                (Some(blobs), Some(read)) => blobs.get(i).is_some_and(|b| b.as_ref() == Some(read)),
+                _ => false,
+            };
+            if !same {
+                out.push(name.clone());
+            }
+        }
+    }
+    out.sort();
+    out
+}
+
+/// The commit whose files `repo`'s should be: `head` for the library's
+/// own repository, `main`; for one inside it, a submodule, the commit
+/// its parent repository's commit records for it; and none for one
+/// outside it.
+fn commit_for(
+    repo: &str,
+    main: &str,
+    commits: &mut BTreeMap<String, Option<String>>,
+) -> Option<String> {
+    if let Some(known) = commits.get(repo) {
+        return known.clone();
+    }
+    let commit = (|| {
+        repo.strip_prefix(&format!("{main}/"))?;
+        let (above, _) = repo.rsplit_once('/')?;
+        let parent = toplevel(above)?;
+        let parent_commit = commit_for(&parent, main, commits)?;
+        let inside = repo.strip_prefix(&format!("{parent}/"))?;
+        // `160000 commit SHA\tPATH` for a submodule.
+        let listed = git(&parent, &["ls-tree", &parent_commit, "--", inside])?;
+        let mut fields = listed.split_whitespace();
+        match (fields.next(), fields.next(), fields.next()) {
+            (Some("160000"), Some("commit"), Some(sha)) => Some(sha.to_string()),
+            _ => None,
+        }
+    })();
+    commits.insert(repo.to_string(), commit.clone());
+    commit
+}
+
+/// The top of the Git work tree holding `dir`, as [`absolute`] gives it.
+fn toplevel(dir: &str) -> Option<String> {
+    git(dir, &["rev-parse", "--show-toplevel"]).map(|top| absolute(&top))
+}
+
+/// Git's output, trimmed, where it succeeds.
+fn git(dir: &str, args: &[&str]) -> Option<String> {
     let output = Command::new("git")
-        .args(["-C", dir, "rev-parse", "HEAD"])
+        .arg("-C")
+        .arg(dir)
+        .args(args)
         .output()
         .ok()?;
     let text = String::from_utf8(output.stdout).ok()?;
     output.status.success().then(|| text.trim().to_string())
+}
+
+/// Each object's bytes as `git cat-file --batch` gives them, in order:
+/// a blob's, or none for one that's missing or not a blob; none at all
+/// if Git couldn't be run.
+fn cat_blobs(repo: &str, objects: &[String]) -> Option<Vec<Option<Vec<u8>>>> {
+    use std::io::Read;
+    use std::process::Stdio;
+    let mut child = Command::new("git")
+        .args(["-C", repo, "cat-file", "--batch"])
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::null())
+        .spawn()
+        .ok()?;
+    let input: String = objects.iter().map(|o| format!("{o}\n")).collect();
+    let mut stdin = child.stdin.take()?;
+    // Written beside the reading, so neither pipe fills and stalls.
+    let writer = std::thread::spawn(move || stdin.write_all(input.as_bytes()));
+    let mut bytes = Vec::new();
+    child.stdout.take()?.read_to_end(&mut bytes).ok()?;
+    writer.join().ok()?.ok()?;
+    child.wait().ok()?;
+    let mut blobs = Vec::new();
+    let mut rest = &bytes[..];
+    for _ in objects {
+        let end = rest.iter().position(|&b| b == b'\n')?;
+        let header = std::str::from_utf8(&rest[..end]).ok()?;
+        rest = &rest[end + 1..];
+        // `NAME missing` or `NAME ambiguous`, where NAME may hold spaces,
+        // or else `OID TYPE SIZE` and the object.
+        let found = !(header.ends_with(" missing") || header.ends_with(" ambiguous"));
+        let fields: Vec<&str> = header.split(' ').collect();
+        let blob = match fields[..] {
+            [_, kind, size] if found => {
+                let size: usize = size.parse().ok()?;
+                let content = rest.get(..size)?;
+                rest = rest.get(size + 1..)?;
+                (kind == "blob").then(|| content.to_vec())
+            }
+            _ => None,
+        };
+        blobs.push(blob);
+    }
+    Some(blobs)
 }
 
 #[cfg(test)]

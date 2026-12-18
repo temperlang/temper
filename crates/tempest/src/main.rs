@@ -188,8 +188,6 @@ struct Flags {
     library: Option<String>,
     no_connected: bool,
     prod: bool,
-    no_test: bool,
-    version: Option<String>,
     readmes: Vec<String>,
     clean: bool,
     verbose: bool,
@@ -210,7 +208,7 @@ struct Flags {
 
 /// Each option: its long name, its short one if any, and whether it
 /// takes a value.
-const OPTIONS: [(&str, Option<&str>, bool); 25] = [
+const OPTIONS: [(&str, Option<&str>, bool); 23] = [
     ("std", None, true),
     ("workroot", Some("w"), true),
     ("ignorefile", Some("ign"), true),
@@ -219,8 +217,6 @@ const OPTIONS: [(&str, Option<&str>, bool); 25] = [
     ("library", None, true),
     ("no-connected", None, false),
     ("prod", None, false),
-    ("no-test", None, false),
-    ("version", None, true),
     ("readme", None, true),
     ("clean", None, false),
     ("verbose", Some("v"), false),
@@ -290,7 +286,6 @@ fn parse(command: &str, args: &[String], allowed: &[&str], positional: usize) ->
             "ignorefile" => once(&mut flags.ignorefile)?,
             "output-directory" => once(&mut flags.output)?,
             "library" => once(&mut flags.library)?,
-            "version" => once(&mut flags.version)?,
             "port" => once(&mut flags.port)?,
             "tokens" => once(&mut flags.tokens)?,
             "fuel" => once(&mut flags.fuel)?,
@@ -307,7 +302,6 @@ fn parse(command: &str, args: &[String], allowed: &[&str], positional: usize) ->
             }
             "no-connected" => flags.no_connected = true,
             "prod" => flags.prod = true,
-            "no-test" => flags.no_test = true,
             "clean" => flags.clean = true,
             "no-history" => flags.no_history = true,
             "no-workroot" => flags.no_workroot = true,
@@ -572,14 +566,11 @@ fn bundle_command(args: &[String]) -> u8 {
         "std",
         "workroot",
         "library",
-        "version",
         "readme",
         "backend",
         "output-directory",
         "prod",
-        "no-test",
         "logformat",
-        "timeout",
     ];
     let flags = match parse("bundle", args, &allowed, 0) {
         Ok(flags) => flags,
@@ -601,16 +592,14 @@ fn bundle_command(args: &[String]) -> u8 {
     let readmes: Vec<PathBuf> = flags.readmes.iter().map(PathBuf::from).collect();
     let request = bundle::Request {
         library: flags.library.as_deref(),
-        version: flags.version.as_deref(),
         backends: &chosen,
-        test: !flags.no_test,
         prod: flags.prod,
         readmes: &readmes,
         out_dir: Path::new(flags.output.as_deref().unwrap_or(".")),
         log: flags.log,
     };
     let mut err = io::stderr();
-    // What tests and builds say goes to stderr, so stdout has only the
+    // What the build says goes to stderr, so stdout has only the
     // bundle's line.
     let made = bundle::bundle(&sources, &root, &request, &mut io::stderr(), &mut err);
     match made {

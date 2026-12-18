@@ -3702,6 +3702,27 @@ fn git(dir: &str, args: &[&str]) {
     assert!(status.success(), "git {args:?}");
 }
 
+/// A file name no bundle can hold is an error wherever the library's
+/// files are found, as a parse error is, whatever the command.
+#[test]
+fn unbundleable_names_are_errors() {
+    let files = [("aux.temper.md", "    export let x = 1;\n")];
+    with_library("names", &files, |dir| {
+        let out = format!("{dir}/out");
+        for args in [
+            vec!["build", "-w", dir, "-b", "js", "-o", &out],
+            vec!["test", "-w", dir, "-b", "js"],
+        ] {
+            let (code, _, stderr) = tempest(&args);
+            assert_eq!(code, 1, "{args:?}: {stderr}");
+            assert!(
+                stderr.contains("aux.temper.md: error: \"aux.temper.md\" is a Windows device name"),
+                "{args:?}: {stderr}"
+            );
+        }
+    });
+}
+
 /// A bundle's entries, by their names under its top directory, with
 /// their text.
 fn bundle_entries(path: &str) -> std::collections::BTreeMap<String, String> {
@@ -3744,29 +3765,22 @@ fn bundle_what_was_built() {
         git(dir, &["init", "-q", "--object-format=sha1"]);
         git(dir, &["add", "."]);
         git(dir, &["commit", "-q", "-m", "A"]);
+        let config = format!("{dir}/src/config.temper.md");
+        let unversioned = fs::read_to_string(&config).unwrap();
+        let versioned = format!("{unversioned}    export let version = \"1.0.0\";\n");
+        fs::write(&config, &versioned).unwrap();
+        git(dir, &["commit", "-q", "-a", "-m", "1.0.0"]);
         let out = format!("{dir}/out");
         let path = format!("{out}/a-1.0.0.tar.gz");
         let readme = format!("{dir}/README.md");
         let readme_ja = format!("{dir}/README.ja.md");
         let args = [
-            "bundle",
-            "-w",
-            dir,
-            "--version",
-            "1.0.0",
-            "-b",
-            "js",
-            "--no-test",
-            "--prod",
-            "--readme",
-            &readme,
-            "--readme",
-            &readme_ja,
-            "-o",
-            &out,
+            "bundle", "-w", dir, "-b", "js", "--prod", "--readme", &readme, "--readme", &readme_ja,
+            "-o", &out,
         ];
         let (code, stdout, stderr) = tempest(&args);
         assert_eq!(code, 0, "{stderr}");
+        assert!(!stderr.contains("warning"), "as committed: {stderr}");
         let (hash, named) = stdout.trim_end().split_once("  ").unwrap();
         assert_eq!((hash.len(), named), (64, slashed(&path).as_str()));
         let first = fs::read(&path).unwrap();
@@ -3799,8 +3813,45 @@ fn bundle_what_was_built() {
             entries.contains_key("temper.out/js/index.js"),
             "{entries:?}"
         );
-        assert_eq!(entries[".tempermeta/source/dirhash"].len(), 65);
-        assert_eq!(entries[".tempermeta/source/git-head"].len(), 41);
+        // Each part's digest, and the commit, as in-toto digest sets.
+        let meta = |entries: &std::collections::BTreeMap<String, String>| {
+            serde_json::from_str::<serde_json::Value>(&entries[".tempermeta/bundle.json"]).unwrap()
+        };
+        let json = meta(&entries);
+        let parts = json["parts"].as_object().unwrap();
+        let names: Vec<&str> = parts.keys().map(String::as_str).collect();
+        assert_eq!(names, ["readmes", "temper.out/js", "workroot-snapshot"]);
+        assert_eq!(
+            parts["workroot-snapshot"]["dirHash"]
+                .as_str()
+                .unwrap()
+                .len(),
+            64
+        );
+        assert_eq!(json["source"]["gitCommit"].as_str().unwrap().len(), 40);
+        assert!(!entries.contains_key(".tempermeta/source/uncommitted"));
+        // The compiler, as this build of it names itself.
+        let tools = &entries[".tempermeta/tools.json"];
+        let version = temper_driver::version::built().to_string();
+        assert!(
+            tools.contains(&format!("\"version\": \"{version}\"")),
+            "{tools}"
+        );
+        if let Some(head) = temper_driver::version::git_head() {
+            assert!(
+                tools.contains(&format!("\"commit\": \"{head}\"")),
+                "{tools}"
+            );
+        }
+        // The compiler by its executable's digest, which a release's
+        // attestations would vouch for.
+        let exe = Path::new(env!("CARGO_BIN_EXE_temper"));
+        let sha256 = temper_driver::bundle::executable_sha256(exe).unwrap();
+        assert!(
+            tools.contains(&format!("\"sha256\": \"{sha256}\"")),
+            "{tools}"
+        );
+        assert!(!tools.contains("modified"), "{tools}");
         // The same again, byte for byte.
         let (code, again, stderr) = tempest(&args);
         assert_eq!(code, 0, "{stderr}");
@@ -3808,22 +3859,32 @@ fn bundle_what_was_built() {
             (again.as_str(), fs::read(&path).unwrap()),
             (stdout.as_str(), first.clone())
         );
-        // An edit, not committed, is what's built from.
+        // An edit, not committed, is what's built from, and the bundle
+        // says what isn't as committed: the edit, and a file not added.
         fs::write(format!("{dir}/src/a.temper.md"), "    export let x = 2;\n").unwrap();
+        fs::write(format!("{dir}/src/b temper.md"), "    export let y = 3;\n").unwrap();
         let (code, _, stderr) = tempest(&args);
         assert_eq!(code, 0, "{stderr}");
+        assert!(
+            stderr.contains("warning: src/a.temper.md and 1 more aren't as commit "),
+            "{stderr}"
+        );
         let edited = bundle_entries(&path);
         assert_eq!(
             edited["workroot-snapshot/src/a.temper.md"],
             "    export let x = 2;\n"
         );
+        assert_eq!(
+            edited[".tempermeta/source/uncommitted"],
+            "src/a.temper.md\nsrc/b temper.md\n"
+        );
         assert_ne!(
-            edited[".tempermeta/source/dirhash"],
-            entries[".tempermeta/source/dirhash"]
+            meta(&edited)["parts"]["workroot-snapshot"],
+            json["parts"]["workroot-snapshot"]
         );
         // A config without a version is 0.0.0-unversioned.
-        let (code, stdout, stderr) =
-            tempest(&["bundle", "-w", dir, "-b", "js", "--no-test", "-o", &out]);
+        fs::write(&config, &unversioned).unwrap();
+        let (code, stdout, stderr) = tempest(&["bundle", "-w", dir, "-b", "js", "-o", &out]);
         assert_eq!(code, 0, "{stderr}");
         assert!(
             stdout.trim_end().ends_with("/a-0.0.0-unversioned.tar.gz"),
@@ -3836,7 +3897,6 @@ fn bundle_what_was_built() {
             dir,
             "-b",
             "js",
-            "--no-test",
             "--readme",
             &readme,
             "--readme",
@@ -3846,11 +3906,8 @@ fn bundle_what_was_built() {
         ]);
         assert_eq!(code, 1);
         assert!(stderr.contains("are both named README.md"), "{stderr}");
-        let (code, _, stderr) = tempest(&["bundle", "-w", dir, "--version", "1.0", "-o", &out]);
-        assert_eq!(code, 1);
-        assert!(
-            stderr.contains("--version 1.0 isn't a semantic version"),
-            "{stderr}"
-        );
+        // The version is only ever the config's.
+        let (code, _, stderr) = tempest(&["bundle", "-w", dir, "--version", "1.0.1", "-o", &out]);
+        assert_eq!(code, 2, "{stderr}");
     });
 }

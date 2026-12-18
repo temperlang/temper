@@ -436,7 +436,8 @@ impl Reported {
         all: &[LibrarySources],
         log: LogFormat,
     ) -> String {
-        let mut text = self.config_problems(library, log);
+        let mut text = self.name_problems(library, log);
+        text.push_str(&self.config_problems(library, log));
         let lib = &settled.library;
         for d in &lib.diagnostics {
             if d.level == Level::Hint && !self.hints {
@@ -502,6 +503,38 @@ impl Reported {
                 }
             }
             let owner = &config.name;
+            match self.errors.iter_mut().find(|(name, _)| name == owner) {
+                Some((_, count)) => *count += 1,
+                None => self.errors.push((owner.clone(), 1)),
+            }
+        }
+        out
+    }
+
+    /// A library's file names that a bundle can't hold and that aren't
+    /// reported yet, as [`Reported::new_diagnostics`] reports
+    /// diagnostics, as `FileNameError`s, each at its path
+    /// ([`crate::project::LibrarySources::name_problems`]).
+    fn name_problems(&mut self, library: &LibrarySources, log: LogFormat) -> String {
+        let mut out = String::new();
+        for (path, message) in &library.name_problems {
+            let key = (path.clone(), 0, 0, message.clone());
+            if !self.seen.insert(key) {
+                continue;
+            }
+            match log {
+                LogFormat::Text => out.push_str(&format!("{path}: error: {message}\n")),
+                LogFormat::Json => {
+                    let pos = Pos {
+                        loc: path.clone(),
+                        left: 0,
+                        right: 0,
+                    };
+                    out.push_str(&record("error", "FileNameError", Some(&pos), &[], message));
+                    out.push('\n');
+                }
+            }
+            let owner = &library.config.name;
             match self.errors.iter_mut().find(|(name, _)| name == owner) {
                 Some((_, count)) => *count += 1,
                 None => self.errors.push((owner.clone(), 1)),

@@ -28,7 +28,9 @@
 //!   as Kotlin resolves it; the library's modules then build with the
 //!   importer's ([`Library::libraries`]).
 //! - Directories named `temper.out` or `temper.keep`, or starting with
-//!   `.`, are skipped, as is what `.gitignore` and `.temperignore` files
+//!   `.`, are skipped, and files named `.git`, a submodule's or a
+//!   worktree's pointer to its repository, which is Git's, not the
+//!   library's, as is what `.gitignore` and `.temperignore` files
 //!   list ([`ignore`]): the work root's, those below it, and those above
 //!   it in its git repository, where Kotlin reads only the nearest one
 //!   at or above where it starts. A directory's `.temperignore` comes
@@ -72,6 +74,10 @@ pub struct LibrarySources {
     /// files.
     pub host_files: Vec<String>,
     pub config: Config,
+    /// Its files, or directories, whose names a bundle can't hold
+    /// ([`temper_file_names`]), each with why: errors, as parse errors
+    /// are, whatever the command.
+    pub name_problems: Vec<(String, String)>,
 }
 
 /// What a library's config file says, settled as Temper with a build's
@@ -391,9 +397,64 @@ pub fn find_libraries_ignoring(
             .unwrap_or(&library.root)
             .trim_start_matches('/');
         library.config = Config::new(&text.unwrap_or_default(), path);
+        library.name_problems = name_problems(&root, library);
     }
     settle_configs(libraries.iter_mut().map(|l| &mut l.config), classes);
     libraries
+}
+
+/// Where `library`'s files, by their paths under the work root `root`,
+/// have names a bundle can't hold: the first such component of each
+/// path, once, and names that differ only in case or Unicode spelling,
+/// which macOS and Windows would make one ([`temper_file_names`]).
+fn name_problems(root: &str, library: &LibrarySources) -> Vec<(String, String)> {
+    use temper_file_names::{Rules, collisions, component_problem};
+    let config = format!("{}/{CONFIG_FILE}", library.root);
+    let all = (library.files.iter().chain(&library.host_files)).chain([&config]);
+    let under = |path: &'_ str| -> String {
+        let rest = match root {
+            "." => path,
+            _ => path.strip_prefix(root).unwrap_or(path),
+        };
+        rest.trim_start_matches("./")
+            .trim_start_matches('/')
+            .to_string()
+    };
+    let paths: Vec<(String, &String)> = all.map(|p| (under(p), p)).collect();
+    let mut problems: Vec<(String, String)> = Vec::new();
+    for (path, _) in &paths {
+        let ends = (path.match_indices('/').map(|(i, _)| i)).chain([path.len()]);
+        let mut start = 0;
+        for end in ends {
+            let component = &path[start..end];
+            start = end + 1;
+            let Some(why) = component_problem(component, Rules::Source) else {
+                continue;
+            };
+            let at = &path[..end];
+            if !problems.iter().any(|(p, _)| p == at) {
+                let message = format!("{component:?} {why}, so no bundle can hold it");
+                problems.push((at.to_string(), message));
+            }
+            break;
+        }
+    }
+    for (first, second) in collisions(paths.iter().map(|(p, _)| p.as_str())) {
+        let message = format!(
+            "{second:?} and {first:?} differ only in case or Unicode spelling, \
+             which macOS and Windows make one name"
+        );
+        problems.push((second.to_string(), message));
+    }
+    // By their paths as the scan named them, as other diagnostics are.
+    for (path, _) in &mut problems {
+        let prefix = match root {
+            "." => String::new(),
+            _ => format!("{}/", root.trim_end_matches('/')),
+        };
+        *path = format!("{prefix}{path}");
+    }
+    problems
 }
 
 /// The library a directory belongs to, of those in `libraries`: the one
@@ -596,6 +657,7 @@ impl Scan<'_> {
                 files: Vec::new(),
                 host_files: Vec::new(),
                 config: Config::default(),
+                name_problems: Vec::new(),
             });
             Some(self.libraries.len() - 1)
         } else {
@@ -607,6 +669,8 @@ impl Scan<'_> {
                 if scanned_dir(&name) {
                     self.scan(&path, library);
                 }
+            } else if name == ".git" {
+                // Git's pointer to a submodule's or worktree's repository.
             } else if let Some(i) = library {
                 let library = &mut self.libraries[i];
                 let config = name == CONFIG_FILE && library.root == dir;
@@ -828,6 +892,27 @@ mod tests {
         let roots: Vec<&str> = found.iter().map(|l| l.root.as_str()).collect();
         assert_eq!(roots, [format!("{root}/src")]);
         assert_eq!(found[0].files, [format!("{root}/src/app.temper")]);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// A `.git` file, as a submodule or worktree has where a repository
+    /// has its `.git` directory, isn't the library's; other files
+    /// starting with `.` are.
+    #[test]
+    fn skips_git_files() {
+        let dir = std::env::temp_dir().join(format!("tempest-git-file-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(
+            dir.join("config.temper.md"),
+            "    export let name = \"a\";\n",
+        )
+        .unwrap();
+        std::fs::write(dir.join(".git"), "gitdir: ../.git/modules/a\n").unwrap();
+        std::fs::write(dir.join(".temperignore"), "LICENSE\n").unwrap();
+        let root = dir.to_string_lossy().into_owned();
+        let found = find_libraries(&Sources::standard(), &root, &Default::default());
+        assert_eq!(found[0].host_files, [format!("{root}/.temperignore")]);
         let _ = std::fs::remove_dir_all(&dir);
     }
 }

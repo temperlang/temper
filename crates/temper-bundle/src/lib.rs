@@ -5,12 +5,16 @@
 //!
 //! ```text
 //! NAME-VERSION/
-//!   .tempermeta/bundle.json       the format, name, version, and each
-//!                                 translation's digest
+//!   .tempermeta/bundle.json       the format, name, version, the
+//!                                 source's commit, and each part's digest
 //!   .tempermeta/files.txt         each other file's SHA-256 and name, as
 //!                                 sha256sum
-//!   .tempermeta/source/dirhash    workroot-snapshot's digest
-//!   .tempermeta/source/git-head   the Git commit checked out, if any
+//!   .tempermeta/tools.json        the compiler's version, and its
+//!                                 executable's SHA-256 and the commit it
+//!                                 was built from, if known
+//!   .tempermeta/source/uncommitted
+//!                                 the snapshot's files that aren't as
+//!                                 that commit has them, if any
 //!   readmes/                      READMEs given for the bundle, by their
 //!                                 own names, as `README.ja.md`
 //!   workroot-snapshot/            the files the build read, by their
@@ -19,14 +23,20 @@
 //! ```
 //!
 //! `NAME-VERSION` splits one way only: a name has no `.`, and a version
-//! does.
+//! does.  Its version has no build identifiers (`+…`): as SemVer has
+//! them, they say something about a build but don't tell versions
+//! apart, so `1.0.0+a` and `1.0.0+b` are both `NAME-1.0.0`, one version
+//! to a registry, and no file or release asset name holds a `+`.
+//! `bundle.json`'s `version` is the config's, build identifiers and all.
 //!
 //! The snapshot is what the build read, as it read it, so what its scan
 //! skips (`.temperignore`, `.gitignore`) isn't there, and no file is
 //! singled out by its name.  READMEs aren't sources, and one about a whole
 //! project may sit outside every library, so they're given explicitly
 //! and kept apart, in `readmes/`, where a reader may choose among them,
-//! as by a locale in their names.  Every digest is in-toto's `dirHash`
+//! as by a locale in their names.  They inform readers and aren't built
+//! from, so they may come from anywhere, have a digest of their own, and
+//! aren't checked against any commit.  Every digest is in-toto's `dirHash`
 //! ([`dir_hash`]), which depends only on files' names and contents, not
 //! on how the tarball is encoded or compressed.  The tarball itself is
 //! reproducible ([`Bundle::tarball`]): the same files give the same
@@ -37,6 +47,7 @@ use std::fmt::Write as _;
 
 use serde_json::{Map, Value, json};
 use sha2::{Digest, Sha256};
+use temper_file_names::{Rules, collisions, path_problem};
 
 /// The bundle format's version, `bundle.json`'s `format`.
 pub const FORMAT: u32 = 1;
@@ -52,10 +63,12 @@ pub const FILES_TXT: &str = ".tempermeta/files.txt";
 pub const SNAPSHOT: &str = "workroot-snapshot";
 /// The directory holding the READMEs.
 pub const READMES: &str = "readmes";
-/// `.tempermeta/source/dirhash`: the snapshot's `dirHash`.
-pub const SOURCE_DIRHASH: &str = ".tempermeta/source/dirhash";
-/// `.tempermeta/source/git-head`: the Git commit checked out.
-pub const SOURCE_GIT_HEAD: &str = ".tempermeta/source/git-head";
+/// `.tempermeta/tools.json`: the compiler that built the bundle.
+pub const TOOLS_JSON: &str = ".tempermeta/tools.json";
+
+/// `.tempermeta/source/uncommitted`: the snapshot's files that differ
+/// from the commit, one name a line.
+pub const SOURCE_UNCOMMITTED: &str = ".tempermeta/source/uncommitted";
 
 /// Files' bytes by their names, `/`-separated, relative to their part.
 /// Sorted by the names' UTF-8 bytes, as Go sorts strings, since that's
@@ -126,49 +139,43 @@ impl std::fmt::Display for Problem {
 
 impl std::error::Error for Problem {}
 
-/// Temper's rules for names in a part, beyond Go's: no empty, `.`, or `..`
-/// segments, no line breaks or backslashes, Unicode NFC as far as can be
-/// told without tables (see below), and no two names differing only in
-/// case.
-///
-/// Full NFC checking needs Unicode's tables, which this crate doesn't
-/// carry, so a name with a combining mark is refused, which catches the
-/// decomposed forms file systems produce, as macOS's `cafe\u{301}`.
-// TODO: Use the Rust translation of temperlang/is-a-slug.
+/// Whether a part's names are ones a bundle may hold
+/// ([`temper_file_names`]): a translation's, `temper.out/BACKEND`, by its
+/// safety rules, which its backend names its files within; any other's,
+/// the snapshot's and the READMEs', by its portability rules too, which
+/// the compiler held the library's files to as it found them.  And no two
+/// names may differ only in case or Unicode spelling.
 pub fn check_names(part: &str, files: &Files) -> Result<(), Problem> {
-    let mut folded: BTreeMap<String, &str> = BTreeMap::new();
+    let rules = match part.starts_with("temper.out/") {
+        true => Rules::Output,
+        false => Rules::Source,
+    };
     for name in files.keys() {
-        if name.contains(['\n', '\r', '\\']) {
-            return Err(Problem(format!(
-                "{part}: {name:?} has a line break or backslash"
-            )));
+        if let Some(why) = path_problem(name, rules) {
+            return Err(Problem(format!("{part}: {name:?}: {why}")));
         }
-        if name
-            .split('/')
-            .any(|s| s.is_empty() || s == "." || s == "..")
-        {
-            return Err(Problem(format!(
-                "{part}: {name:?} isn't a plain relative name"
-            )));
-        }
-        if name.chars().any(is_combining_mark) {
-            return Err(Problem(format!(
-                "{part}: {name:?} has a combining mark, so may not be in Unicode NFC"
-            )));
-        }
-        if let Some(other) = folded.insert(name.to_lowercase(), name) {
-            return Err(Problem(format!(
-                "{part}: {other:?} and {name:?} differ only in case"
-            )));
-        }
+    }
+    if let Some((first, second)) = collisions(files.keys().map(String::as_str)).first() {
+        return Err(Problem(format!(
+            "{part}: {first:?} and {second:?} differ only in case or Unicode spelling"
+        )));
     }
     Ok(())
 }
 
-/// The combining diacritical marks blocks, which decomposed Latin, Greek,
-/// and Cyrillic letters use.
-fn is_combining_mark(c: char) -> bool {
-    matches!(c, '\u{300}'..='\u{36F}' | '\u{1AB0}'..='\u{1AFF}' | '\u{1DC0}'..='\u{1DFF}' | '\u{20D0}'..='\u{20FF}' | '\u{FE20}'..='\u{FE2F}')
+/// The compiler that built a bundle, as `tools.json`'s `temper`.
+#[derive(Clone, Debug)]
+pub struct Compiler {
+    /// Its version, as `temper --version` gives it, without the commit.
+    pub version: String,
+    /// The commit it was built from, SHA-1 or SHA-256 in lower-case hex,
+    /// if its build knew: informative, since a build from that commit
+    /// may have had other changes too.
+    pub commit: Option<String>,
+    /// Its executable's SHA-256, in lower-case hex, where it has one to
+    /// read: what identifies it, as one of an attested release's
+    /// binaries, or else as a build nobody else can vouch for.
+    pub sha256: Option<String>,
 }
 
 /// What goes in a bundle.
@@ -184,26 +191,46 @@ pub struct Bundle {
     /// The Git commit checked out, SHA-1 or SHA-256 in lower-case hex, if
     /// the library is in a Git repository.
     pub git_head: Option<String>,
+    /// The snapshot's files, by name, whose bytes aren't the commit's:
+    /// changed or untracked since, or outside the repository; with no
+    /// commit, nothing is listed. A bundle that lists any doesn't match
+    /// its commit, so it can't be rebuilt from it, and isn't published.
+    pub uncommitted: Vec<String>,
     /// READMEs, by their file names, no directories.
     pub readmes: Files,
+    /// The compiler that built it.
+    pub compiler: Compiler,
     /// Each backend's translation, by the backend's name.
     pub outputs: BTreeMap<String, Files>,
 }
 
 impl Bundle {
-    /// The top directory, and the bundle's file name without `.tar.gz`.
+    /// The version without build identifiers, which names the bundle.
+    pub fn version_named(&self) -> &str {
+        self.version.split('+').next().unwrap_or_default()
+    }
+
+    /// The top directory, and the bundle's file name without `.tar.gz`:
+    /// the name and [`Bundle::version_named`].
     pub fn top(&self) -> String {
-        format!("{}-{}", self.name, self.version)
+        format!("{}-{}", self.name, self.version_named())
     }
 
-    /// The translations, by directory: each `temper.out/BACKEND`.
+    /// Every part, by its directory: the snapshot, the READMEs if any,
+    /// and each `temper.out/BACKEND`.  Each has a digest of its own in
+    /// `bundle.json`, and every file outside `.tempermeta` is in one.
     pub fn parts(&self) -> Vec<(String, &Files)> {
-        (self.outputs.iter())
-            .map(|(backend, files)| (format!("temper.out/{backend}"), files))
-            .collect()
+        let mut parts = vec![(SNAPSHOT.to_string(), &self.snapshot)];
+        if !self.readmes.is_empty() {
+            parts.push((READMES.to_string(), &self.readmes));
+        }
+        let outputs =
+            (self.outputs.iter()).map(|(backend, files)| (format!("temper.out/{backend}"), files));
+        parts.extend(outputs);
+        parts
     }
 
-    /// `.tempermeta/source/dirhash`'s digest.
+    /// The snapshot's digest, `workroot-snapshot`'s in `bundle.json`.
     pub fn source_dir_hash(&self) -> String {
         dir_hash(&self.snapshot)
     }
@@ -212,21 +239,42 @@ impl Bundle {
     /// directory.
     fn contents(&self) -> Files {
         let mut all = Files::new();
-        let directories = [
-            (SNAPSHOT.to_string(), &self.snapshot),
-            (READMES.to_string(), &self.readmes),
-        ];
-        for (dir, files) in directories.into_iter().chain(self.parts()) {
+        for (dir, files) in self.parts() {
             for (name, bytes) in files {
                 all.insert(format!("{dir}/{name}"), bytes.clone());
             }
         }
-        let line = |text: &str| format!("{text}\n").into_bytes();
-        all.insert(SOURCE_DIRHASH.into(), line(&self.source_dir_hash()));
-        if let Some(head) = &self.git_head {
-            all.insert(SOURCE_GIT_HEAD.into(), line(head));
+        if !self.uncommitted.is_empty() {
+            let mut names = self.uncommitted.clone();
+            names.sort();
+            names.dedup();
+            let text: String = names.iter().map(|n| format!("{n}\n")).collect();
+            all.insert(SOURCE_UNCOMMITTED.into(), text.into_bytes());
         }
+        all.insert(TOOLS_JSON.into(), self.tools_json().into_bytes());
         all
+    }
+
+    /// `.tempermeta/tools.json`, formatted as `bundle.json`: the
+    /// compiler, as `temper`, with its `version`, and its `commit` and
+    /// `sha256` where known.
+    pub fn tools_json(&self) -> String {
+        let Compiler {
+            version,
+            commit,
+            sha256,
+        } = &self.compiler;
+        let mut temper = Map::new();
+        if let Some(commit) = commit {
+            temper.insert("commit".into(), commit.clone().into());
+        }
+        if let Some(sha256) = sha256 {
+            temper.insert("sha256".into(), sha256.clone().into());
+        }
+        temper.insert("version".into(), version.clone().into());
+        let mut top = Map::new();
+        top.insert("temper".into(), Value::Object(temper));
+        pretty(top)
     }
 
     /// `.tempermeta/files.txt`.
@@ -247,19 +295,18 @@ impl Bundle {
         top.insert("format".into(), FORMAT.into());
         top.insert("name".into(), self.name.clone().into());
         top.insert("parts".into(), Value::Object(parts));
+        // The commit, as in-toto names a digest, where there is one.
+        if let Some(head) = &self.git_head {
+            top.insert("source".into(), json!({ "gitCommit": head }));
+        }
         top.insert("version".into(), self.version.clone().into());
-        let mut text = serde_json::to_string_pretty(&Value::Object(top))
-            .unwrap_or_else(|_| unreachable!("strings and numbers always serialize"));
-        text.push('\n');
-        text
+        pretty(top)
     }
 
     /// The `.tar.gz`, reproducibly: entries sorted by name, each with mode
     /// 644, time 0, and no owners; gzip's header has no time or name.
     #[cfg(feature = "tarball")]
     pub fn tarball(&self) -> Result<Vec<u8>, Problem> {
-        check_names(SNAPSHOT, &self.snapshot)?;
-        check_names(READMES, &self.readmes)?;
         if let Some(nested) = self.readmes.keys().find(|n| n.contains('/')) {
             return Err(Problem(format!("{READMES}: {nested:?} is in a directory")));
         }
@@ -294,6 +341,16 @@ impl Bundle {
     }
 }
 
+/// JSON with two-space indents and a final newline, its keys inserted in
+/// order, so sorted whether or not some crate turns on serde_json's
+/// `preserve_order`.
+fn pretty(top: Map<String, Value>) -> String {
+    let mut text = serde_json::to_string_pretty(&Value::Object(top))
+        .unwrap_or_else(|_| unreachable!("strings, numbers, and booleans always serialize"));
+    text.push('\n');
+    text
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -314,7 +371,13 @@ mod tests {
                 ("src/config.temper.md", b"cfg\n"),
             ]),
             git_head: Some("b1cd380a5e852efce4ea2748ec4de33279957142".into()),
+            uncommitted: Vec::new(),
             readmes: Files::new(),
+            compiler: Compiler {
+                version: "9.8.7-test".into(),
+                commit: Some("49701d18c1b2a1f9d6e3c0a7b8e5f4d3c2b1a090".into()),
+                sha256: Some(sha256_hex(b"temper")),
+            },
             outputs: [("js".to_string(), files(&[("index.js", b"x\n")]))].into(),
         }
     }
@@ -338,8 +401,7 @@ mod tests {
     fn files_txt_names_from_the_top() {
         assert_eq!(
             tiny().files_txt(),
-            "54f5a5e98d768ad3ab5ee1837a8191fb6f1933852fdd0ffd6151b29dfc3d12bf  .tempermeta/source/dirhash\n\
-             b02533ade3dcc7d23841a98808d704e2c48d6dea71c241da3c787c3971c16d1c  .tempermeta/source/git-head\n\
+            "7531d6d74bf3ebd751309659e1ad725d2f9950bdf8329a0f84261907f94ceeb4  .tempermeta/tools.json\n\
              73cb3858a687a8494ca3323053016282f3dad39d42cf62ca4e79dda2aac7d9ac  temper.out/js/index.js\n\
              345c4330c41e19c34270105d8211ade3bfb9977eee74d42d0f342b613998e9e8  workroot-snapshot/README.md\n\
              4d523dee6bc8c17a3e283570526d8d6ed3d1edda07c53e94c55e491bbf780337  workroot-snapshot/src/config.temper.md\n"
@@ -356,7 +418,13 @@ mod tests {
   "parts": {
     "temper.out/js": {
       "dirHash": "330a06598048be83545ca6a0505183bd37f596db3c2ea5570c236d056eef23a6"
+    },
+    "workroot-snapshot": {
+      "dirHash": "3975381fcb31406e576f99d116e75004244eac3090e919be94f28b6c24610daa"
     }
+  },
+  "source": {
+    "gitCommit": "b1cd380a5e852efce4ea2748ec4de33279957142"
   },
   "version": "1.0.0"
 }
@@ -365,10 +433,79 @@ mod tests {
     }
 
     #[test]
+    fn readmes_have_their_own_digest() {
+        let mut b = tiny();
+        let before = b.bundle_json();
+        b.readmes = files(&[("README.md", b"# Tiny\n")]);
+        let json: Value = serde_json::from_str(&b.bundle_json()).unwrap();
+        assert_eq!(
+            json["parts"]["readmes"]["dirHash"],
+            dir_hash(&b.readmes).as_str()
+        );
+        assert_eq!(
+            json["parts"]["temper.out/js"],
+            serde_json::from_str::<Value>(&before).unwrap()["parts"]["temper.out/js"],
+            "a README changes no other part"
+        );
+        assert_eq!(b.source_dir_hash(), tiny().source_dir_hash());
+    }
+
+    #[test]
+    fn tools_json_names_the_compiler() {
+        let mut b = tiny();
+        assert_eq!(
+            b.tools_json(),
+            r#"{
+  "temper": {
+    "commit": "49701d18c1b2a1f9d6e3c0a7b8e5f4d3c2b1a090",
+    "sha256": "ca98e82217aeefd8bc2bf062085f8b9aeac6c6ccec07173cf710eadf26d83786",
+    "version": "9.8.7-test"
+  }
+}
+"#
+        );
+        b.compiler.commit = None;
+        b.compiler.sha256 = None;
+        assert_eq!(
+            b.tools_json(),
+            "{\n  \"temper\": {\n    \"version\": \"9.8.7-test\"\n  }\n}\n",
+            "only what's known"
+        );
+    }
+
+    /// Build identifiers are the config's, in `bundle.json`, but don't
+    /// name the bundle.
+    #[test]
+    fn build_identifiers_inform_but_dont_name() {
+        let mut b = tiny();
+        b.version = "1.0.0-rc.1+b.5".into();
+        assert_eq!(b.top(), "tiny-1.0.0-rc.1");
+        assert!(b.bundle_json().contains(r#""version": "1.0.0-rc.1+b.5""#));
+        let bytes = b.tarball().unwrap();
+        assert!(
+            entries(&bytes)
+                .iter()
+                .all(|(n, _)| n.starts_with("tiny-1.0.0-rc.1/"))
+        );
+    }
+
+    #[test]
+    fn uncommitted_files_listed_when_any() {
+        let mut b = tiny();
+        assert!(!b.files_txt().contains(SOURCE_UNCOMMITTED));
+        b.uncommitted = vec!["src/config.temper.md".into(), "README.md".into()];
+        assert_eq!(
+            b.contents()[SOURCE_UNCOMMITTED],
+            b"README.md\nsrc/config.temper.md\n"
+        );
+        assert!(b.files_txt().contains(SOURCE_UNCOMMITTED));
+    }
+
+    #[test]
     fn no_git_head_outside_git() {
         let mut b = tiny();
         b.git_head = None;
-        assert!(!b.files_txt().contains(SOURCE_GIT_HEAD));
+        assert!(!b.bundle_json().contains("source"));
     }
 
     #[test]
@@ -420,22 +557,14 @@ mod tests {
             [
                 "tiny-1.0.0/.tempermeta/bundle.json",
                 "tiny-1.0.0/.tempermeta/files.txt",
-                "tiny-1.0.0/.tempermeta/source/dirhash",
-                "tiny-1.0.0/.tempermeta/source/git-head",
+                "tiny-1.0.0/.tempermeta/tools.json",
                 "tiny-1.0.0/temper.out/js/index.js",
                 "tiny-1.0.0/workroot-snapshot/README.md",
                 "tiny-1.0.0/workroot-snapshot/src/config.temper.md",
             ]
         );
         let text = |name: &str| &entries.iter().find(|(n, _)| n.ends_with(name)).unwrap().1;
-        assert_eq!(
-            text("source/dirhash"),
-            "3975381fcb31406e576f99d116e75004244eac3090e919be94f28b6c24610daa\n"
-        );
-        assert_eq!(
-            text("source/git-head"),
-            "b1cd380a5e852efce4ea2748ec4de33279957142\n"
-        );
+        assert_eq!(text("bundle.json"), &tiny().bundle_json());
     }
 
     #[cfg(feature = "tarball")]
@@ -508,5 +637,24 @@ mod tests {
         }
         assert!(check_names("source", &files(&[("README.md", b""), ("readme.md", b"")])).is_err());
         assert!(check_names("source", &files(&[("café.md", b""), ("日本語.md", b"")])).is_ok());
+    }
+
+    #[test]
+    fn translations_named_as_their_backends_choose() {
+        let aux = files(&[("aux.js", b"")]);
+        assert!(check_names("workroot-snapshot", &aux).is_err());
+        assert!(check_names("readmes", &aux).is_err());
+        assert!(check_names("temper.out/js", &aux).is_ok());
+        for unsafe_anywhere in [
+            ".git/hooks/post-checkout",
+            "GIT~1/config",
+            "a/.tempermeta/x",
+        ] {
+            let f = files(&[(unsafe_anywhere, b"")]);
+            assert!(
+                check_names("temper.out/js", &f).is_err(),
+                "{unsafe_anywhere}"
+            );
+        }
     }
 }

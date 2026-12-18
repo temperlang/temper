@@ -77,6 +77,13 @@ that live in different revision control repositories.
 
 ### Ignore files
 
+Whatever ignore files say, a scan of the work root never goes into
+`temper.out`, `temper.keep`, or a hidden directory (one whose name
+starts with `.`, as `.git`), and never reads a file named `.git`, which
+is a submodule's or worktree's pointer to its repository, not a
+library's file. Other files starting with `.`, as `.temperignore`, are
+a library's like any other.
+
 Files that ignore files list aren't sources. `temper` reads every
 `.gitignore` and `.temperignore` as git reads `.gitignore`: the work
 root's, those in directories below it, and those above it up to its git
@@ -92,6 +99,46 @@ or else the nearest `.temperignore` or `.gitignore` at or above the
 current directory. On most trees the two agree; reading them all also
 skips what a nested `.gitignore` lists, such as a build directory
 holding a copy of a library.
+
+### File names
+
+A library is published as a bundle, a tarball of its files and their
+translations, which people unpack on Windows, macOS, and Linux, sometimes
+inside a Git checkout. A name that's fine on one system can't be created
+on another, so the library couldn't be built there, or it can overwrite
+or run something when unpacked. So every name in a library's files and
+directories, under the work root, must be one any system can hold, and a
+name that isn't is an error, as a parse error is, whatever the command:
+`build`, `test`, and `run` all report it, as `FileNameError` in JSON
+logs. A name may be in any script, but:
+
+- **Nothing invisible or ambiguous.** No control characters, and no
+  characters that render as nothing (Unicode's default-ignorable code
+  points: zero-width spaces and joiners, direction marks and overrides,
+  variation selectors), which can make a name look like another. And it's
+  in Unicode NFC, the composed form, so `é` is one character, not `e` and
+  an accent: otherwise one name has two spellings, and two files that
+  look alike can both exist.
+- **Not Git's or the bundle's own.** No component that any system reads
+  as `.git` or `.tempermeta`: in any case, with dots or spaces after it
+  (`.git.`), with a Windows stream after it (`.git::$INDEX_ALLOCATION`),
+  or as a Windows short name (`GIT~1`). A `.git` directory unpacked into
+  a checkout can plant hooks that Git runs.
+- **What Windows allows.** None of `< > : " | ? *`; no component ending
+  in a dot or a space; no device name, `CON`, `PRN`, `AUX`, `NUL`,
+  `COM0` to `COM9`, or `LPT0` to `LPT9`, in any case and with any
+  extension, as `aux.temper.md`; and nothing that looks like a short
+  name, ending in `~` and digits before its extension, as `PROGRA~1`.
+- **At most 255 bytes** of UTF-8 a component, which every common file
+  system allows.
+- **Distinct.** No two names that differ only in case or Unicode
+  spelling, as `Readme.md` and `README.md`, or two directories so named:
+  macOS and Windows make them one.
+
+These apply to what the scan finds, so what ignore files list isn't
+checked. A backend names its translation's files as its language does,
+so a translation's names need only meet the first two rules. `temper
+bundle` checks every name again.
 
 ## `build`
 
@@ -242,6 +289,33 @@ On Windows, a command that runs over is killed, but not what it
 started, and nothing dies with `temper` yet. A program run in its own
 group isn't in the terminal's foreground, so one that read the
 terminal would stop; Temper has no way to read it.
+
+## `bundle`
+
+    temper bundle [-w DIR] [--library NAME] [-b BACKEND]... [-o DIR] [--readme FILE]...
+    temper bundle [same] [--prod] [--logformat text|json] [--std DIR]
+
+Makes a library's bundle for publishing, `NAME-VERSION.tar.gz`, in the
+current directory or `-o DIR`, and prints its SHA-256 and path. The
+library is `--library`'s, or else the one holding the current
+directory, or the only one under the work root. Its version is its
+config's, or `0.0.0-unversioned` where it gives none; build identifiers
+(`+…`) are in the bundle but not its name.
+
+It builds the work root, as `build` would, and bundles what that build
+read and wrote: in `workroot-snapshot/`, the files it read for the
+library and the libraries it uses; in `temper.out/BACKEND/`, each
+backend's translation, tests included; and in `readmes/`, each
+`--readme` file, by its own name, for readers. `.tempermeta/` says
+what's in it: each file's SHA-256, each part's digest, the compiler,
+and the Git commit checked out, if any, with any file the build read
+that isn't as that commit has it, which keeps the bundle from being
+published. It doesn't run the tests; run `test` first. A library whose
+files have names a bundle can't hold doesn't build
+([file names](#file-names)), and the bundle is checked again as it's
+written. The tarball is reproducible: the same files make the same
+bytes. temperlang/rfcs' `rfcs/719-library-bundles` describes the
+format.
 
 ## `init`
 

@@ -162,13 +162,16 @@ pub fn command(name: &str) -> Option<String> {
         "bundle" => format!(
             "usage: temper bundle [OPTION]...\n\
              \n\
-             Makes NAME-VERSION.tar.gz, a library's bundle for publishing: its\n\
-             translation for each backend; in workroot-snapshot, the files the\n\
-             build read for it and the libraries it uses; in readmes, any\n\
-             READMEs given; and in .tempermeta,\n\
-             each file's SHA-256, dirHashes, and the Git commit checked out. Its\n\
-             tests run on each backend first, then the work root is built, and\n\
-             what that build read and wrote is bundled.\n\
+             Makes NAME-VERSION.tar.gz, a library's bundle for publishing, VERSION\n\
+             being its config's, or 0.0.0-unversioned where it gives none, without\n\
+             any build identifiers (+...): its translation for each backend; in\n\
+             workroot-snapshot, the files the build read for it and the libraries\n\
+             it uses; in readmes, any READMEs given; and in .tempermeta, each\n\
+             file's SHA-256, dirHashes, the compiler, the Git commit checked out,\n\
+             and any files that aren't as that commit has them, which keep the\n\
+             bundle from being published. The work root is built, and what that\n\
+             build read and wrote is bundled. It doesn't run the tests; run temper\n\
+             test first.\n\
              It prints the bundle's SHA-256 and path.\n\
              \n\
              Options:\n\
@@ -176,9 +179,6 @@ pub fn command(name: &str) -> Option<String> {
              \x20   --library NAME\n\
              \x20           The library, by its dashed name. Defaults to the one\n\
              \x20           holding the current directory, or the only one.\n\
-             \x20   --version VERSION\n\
-             \x20           Its semantic version, instead of its config's, or\n\
-             \x20           0.0.0-unversioned where its config gives none.\n\
              \x20   --readme FILE\n\
              \x20           A README for the bundle's readmes directory, under\n\
              \x20           its file name, as README.md or README.ja.md. May be\n\
@@ -188,10 +188,7 @@ pub fn command(name: &str) -> Option<String> {
              \x20   -o, --output-directory DIR\n\
              \x20           Where to write the bundle. Defaults to the current\n\
              \x20           directory.\n\
-             \x20   --no-test\n\
-             \x20           Skip the tests, as when they've run on their own.\n\
-             {PROD}{TIMEOUT}\
-             \x20           Default 600.\n\
+             {PROD}\
              {LOGFORMAT}{STD}"
         ),
         "test" => format!(
