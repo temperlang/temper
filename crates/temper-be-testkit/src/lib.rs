@@ -1611,7 +1611,11 @@ pub fn threads_expected(cases: &[Case]) -> Vec<String> {
 ///   and `makeMaybe`'s function and its null, read back;
 /// - `callback lists`: a host's lists of callbacks for `applyAll`'s
 ///   `List<IntMaybe>` and `applyMixed`'s `List<Mixed<T>>`;
-/// - `pile`: a host's implementation of `Pile<Int>`, given to `present`.
+/// - `pile`: a host's implementation of `Pile<Int>`, given to `present`;
+/// - `nullable formals`: `eitherOr`, a nullable formal's function, given
+///   null and a value, two values, and two nulls (shown in a list with
+///   the next), and a `Cell<String?>` made holding null, read, set to a
+///   value, and read again.
 ///
 /// It follows `nullable-generics`' own log, which its init prints;
 /// `case` is that program's.
@@ -1626,6 +1630,7 @@ pub fn host_nullables_expected(case: &Case) -> Vec<String> {
         "nullable functions -2 4 -1 3 true",
         "callback lists 1 1 -1",
         "pile 1",
+        "nullable formals b a null,null c",
     ];
     (case.expected.iter().cloned())
         .chain(host.map(String::from))

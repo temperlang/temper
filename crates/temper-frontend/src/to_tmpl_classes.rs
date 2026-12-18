@@ -76,19 +76,13 @@ impl Translator<'_> {
             self.class_order.push(node);
         }
         // Type parameters once every class is declared, as their bounds may
-        // name any of them.
+        // name any of them; from its declaration, as typing knows a class
+        // only once something names it.
         for &node in top_levels {
             let Some(&decl) = self.classes.get(&node) else {
                 continue;
             };
-            let name_node = self.children(node)[0];
-            let formals = (self.s.scopes.resolved(name_node))
-                .and_then(|s| self.s.typing.types.class_info(s))
-                .map(|info| info.formals.clone())
-                .unwrap_or_default();
-            if !formals.is_empty() {
-                self.declare_formals(&formals, decl, node)?;
-            }
+            self.declare_type_params(node, decl)?;
         }
         Ok(())
     }
@@ -727,6 +721,28 @@ impl Translator<'_> {
             _ if p.types.is_nullable(p.nodes.ty(value)) => None,
             _ => Some(value),
         }
+    }
+
+    /// [`Self::never_null`], and also a block whose value is never null,
+    /// as `u?.name` is for a `U` whose `u` is a call's result held first,
+    /// remade to end in that value, of its type.
+    pub(super) fn never_null_valued(&mut self, value: NodeId) -> Option<NodeId> {
+        let Node::BlockValue { stmts, value: last } = self.b.program().nodes.get(value) else {
+            return self.never_null(value);
+        };
+        let inner = self.never_null_valued(last)?;
+        if inner == last {
+            return self.never_null(value);
+        }
+        let p = self.b.program();
+        let (stmts, ty, span) = (
+            p.nodes.list(stmts).to_vec(),
+            p.nodes.ty(inner),
+            p.nodes.span(value),
+        );
+        let block = self.b.block_value(ty, &stmts, inner);
+        self.b.set_span(block, span, true);
+        Some(block)
     }
 
     /// `value` as `want`: itself if it has that type, else upcast to it if

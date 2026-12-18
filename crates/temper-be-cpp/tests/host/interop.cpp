@@ -175,6 +175,25 @@ void nullables() {
 
     std::printf("pile %d\n", ng::present<int32_t>(std::make_shared<HostPile>()));
 
+    // A nullable formal's `V` is a `Nullable<V>`, so `V` binds the type
+    // without `?`: a `Cell<String?>` is a `Cell<core::Str>`, never a
+    // nullable of a nullable.
+    core::Nullable<core::Str> either = ng::eitherOr<core::Str>(nullptr, core::Str("b"));
+    core::Nullable<core::Str> both = ng::eitherOr<core::Str>(core::Str("a"), core::Str("b"));
+    auto neither = std::make_shared<std::vector<core::NullableParam<core::Str>>>(
+        std::vector<core::NullableParam<core::Str>>{ng::eitherOr<core::Str>(nullptr, nullptr)}
+    );
+    auto cell = ng::Cell<core::Str>::make(nullptr);
+    neither->push_back(cell->held);
+    cell->held = core::Str("c");
+    std::printf(
+        "nullable formals %s %s %s %s\n",
+        either == nullptr ? "null" : either.value.c_str(),
+        both == nullptr ? "null" : both.value.c_str(),
+        shown<core::Str>(neither).c_str(),
+        cell->get_held() == nullptr ? "null" : cell->get_held().value.c_str()
+    );
+
     // An empty `std::function` is no function, where a nullable one goes.
     ng::IntMaybe empty;
     core::NullableParam<ng::IntMaybe> none = empty;

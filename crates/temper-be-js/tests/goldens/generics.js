@@ -466,9 +466,9 @@ const half = halfPair(8);
 /** @type {import("@temperlang/core/pair.js").Pair<string, readonly unknown[]>} */
 const halfToo = halfPair("h");
 console.log(`${half.key} ${half.value.length} ${halfToo.key}`);
-const optNone = opt(null);
+const optNone = opt(/** @type {unknown | null} */ (null));
 const optSome = opt(6);
-console.log(`${optNone == null} ${optSome == null ? 0 : optSome} ${opt(null) ?? "-"}`);
+console.log(`${optNone == null} ${optSome == null ? 0 : optSome} ${opt(/** @type {string | null} */ (null)) ?? "-"}`);
 const one = scaled(2, (y) => (y + 1) | 0);
 const two = scaled(2, (y) => Math.imul(y, 2), 10);
 const three = joined(3, "s", (a, b) => `${a}${b}`);

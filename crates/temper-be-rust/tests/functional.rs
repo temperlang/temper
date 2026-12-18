@@ -110,19 +110,16 @@ const UNUSED_KEYS: [&str; 2] = ["functions-connected", "functions-connected-no-c
 /// isn't checked against it yet: std's regex built structurally, calls
 /// nested several deep whose last argument is a `vec!`, where rustfmt
 /// stops overflowing a nested call's last argument sooner than the
-/// printer does, and breaks a `let` before its value; and state machines
-/// nested deep in `async` blocks, where rustfmt lays out a closure's
-/// header past its width differently, and a generic type past it, as
-/// `functions`' generator has; and `json-adapters`' nested calls, whose `?`
-/// call rustfmt doesn't overflow there, and a `let` of a chain whose
-/// first line is just 100 wide, which rustfmt breaks inside the call;
-/// and `callback-changes`' nested calls ending in a `vec!` too.
-const LAYOUT_GAPS: [&str; 7] = [
+/// printer does, and breaks a `let` before its value; a generic type
+/// past the width, as `functions`' generator has; and `json-adapters`'
+/// nested calls, whose `?` call rustfmt doesn't overflow there, and a
+/// `let` of a chain whose first line is just 100 wide, which rustfmt
+/// breaks inside the call; and `callback-changes`' nested calls ending in
+/// a `vec!` too.
+const LAYOUT_GAPS: [&str; 5] = [
     "functions",
     "regex-match",
     "regex-zero-advance",
-    "control-flow-async",
-    "control-flow-async-waiters",
     "json-adapters",
     "callback-changes",
 ];
@@ -327,24 +324,38 @@ fn goldens() {
 /// `x: T`, which Rust can't make, as `T` may be bound to an `Option` or
 /// not, is the frontend's error (RFC 684's `agnostic-values`), so Rust
 /// translates it as that error, failing where it runs, and never checks
-/// a bare `T`.
+/// a bare `T`: each function is as expected here.
 #[test]
 fn type_param_null_checks_are_errors() {
+    let bound = "<T: Clone + Send + Sync + 'static>";
     let texts = [
-        "export let isNull<T>(x: T): Boolean { x == null }\n",
-        "export let isSome<T>(x: T): Boolean { x != null }\n",
-        "export let orElse<T>(x: T, y: T): T { x ?? y }\n",
+        (
+            "export let isNull<T>(x: T): Boolean { x == null }\n",
+            format!("pub fn is_null{bound}(x: T) -> bool {{\n    panic!()\n}}\n"),
+        ),
+        (
+            "export let isSome<T>(x: T): Boolean { x != null }\n",
+            format!("pub fn is_some{bound}(x: T) -> bool {{\n    panic!()\n}}\n"),
+        ),
+        (
+            "export let orElse<T>(x: T, y: T): T { x ?? y }\n",
+            format!(
+                "pub fn or_else{bound}(x: T, y: T) -> T {{\n    if panic!() {{\n        \
+                 y.clone()\n    }} else {{\n        x.clone()\n    }}\n}}\n"
+            ),
+        ),
     ];
     kit::with_stack(move || {
-        for text in texts {
+        for (text, expected) in texts {
             let mut case = Case::inline("checks", "checks.temper", text, Vec::new());
             case.allowed_errors = vec!["Kinds".into()];
             let files = translate(&kit::program_for(&case, &RUST.rules), &RUST).unwrap();
-            let all: String = files.iter().map(|f| f.text.as_str()).collect();
-            assert!(all.contains("panic!()"), "{all}");
-            for check in ["x.is_none()", "x.is_some()", "x.unwrap_or"] {
-                assert!(!all.contains(check), "{check} in {all}");
-            }
+            let module = &files[3].text;
+            let start = module.find("pub fn ").unwrap_or_else(|| panic!("{module}"));
+            let end = module[start..]
+                .find("\n}\n")
+                .map_or(module.len(), |e| start + e + 3);
+            assert_eq!(&module[start..end], expected, "{module}");
         }
     });
 }

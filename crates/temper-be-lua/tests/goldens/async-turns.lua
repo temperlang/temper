@@ -6,6 +6,8 @@ local c
 local gateA
 ---@type temper.PromiseBuilder
 local gateB
+---@type temper.PromiseBuilder
+local maybeWord
 
 ---@param n integer
 ---@return temper.Promise
@@ -233,6 +235,7 @@ temper.log("then " .. shown(take(fib, 3)))
 c = Counter()
 gateA = temper.promisebuilder_constructor()
 gateB = temper.promisebuilder_constructor()
+maybeWord = temper.promisebuilder_constructor()
 
 local function fn7()
   c:bump("A", 10000)
@@ -258,6 +261,7 @@ local function fn8()
     k = -1
   end
   c:bump("B" .. k, 10000)
+  temper.promisebuilder_complete(maybeWord, temper.null)
 end
 
 temper.async(temper.adapt_generator_fn(fn8))
@@ -270,6 +274,19 @@ local function fn9()
 end
 
 temper.async(temper.adapt_generator_fn(fn9))
+
+local function fn10()
+  ---@type string|temper.Null
+  local got
+  if not temper.pcall(function()
+    got = temper.promisebuilder_promise(maybeWord):await()
+  end) then
+    got = "failed"
+  end
+  temper.log("awaited " .. (temper.is_null(got) and "null" or (got --[[@as string]])))
+end
+
+temper.async(temper.adapt_generator_fn(fn10))
 
 return {
   later = later,

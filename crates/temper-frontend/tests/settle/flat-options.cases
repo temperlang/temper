@@ -130,7 +130,42 @@ let ok<N extends Foo?, M extends Foo & Bar>(n: N, m: M): Void {}
       (Block))))
 error `T extends Foo & Bar?`: T mixes nullable and non-nullable bounds; pick a lane: make every bound nullable, as Foo? & Bar?, or none
 error `W extends U & V`: W mixes nullable and non-nullable bounds; pick a lane: make every bound nullable, as U? & V, or none
-error `W extends T & Foo`: W mixes agnostic and non-nullable bounds; pick a lane
+error `W extends T & Foo`: W mixes agnostic and non-nullable bounds; pick a lane: declare <T extends AnyValue>
+
+=== an agnostic bound with another kind: pick a lane by declaring it
+// `pick-a-lane`: an agnostic bound is a formal, so the fix declares it in
+// the other bound's lane: non-nullable beside `Foo` (`h`), nullable
+// beside `Foo?` (`k`); with all three kinds, no one fix (`m`).
+interface Foo {}
+let h<T, W extends T & Foo>(w: W): Void {}
+let k<T, W extends T & Foo?>(w: W): Void {}
+let m<T, U extends AnyValue, W extends T & U & Foo?>(w: W): Void {}
+--- settled
+(Block
+  (Interface ^Foo)
+  (Let
+    ^h
+    (Fn (TypeParam ^T) (TypeParam ^W (Call & T Foo)) (Let ^w W) Void (Block)))
+  (Let
+    ^k
+    (Fn
+      (TypeParam ^T~2)
+      (TypeParam ^W~2 (Call & T~2 (Call ? Foo)))
+      (Let ^w~2 W~2)
+      Void
+      (Block)))
+  (Let
+    ^m
+    (Fn
+      (TypeParam ^T~3)
+      (TypeParam ^U AnyValue)
+      (TypeParam ^W~3 (Call & T~3 (Call & U (Call ? Foo))))
+      (Let ^w~3 W~3)
+      Void
+      (Block))))
+error `W extends T & Foo`#1: W mixes agnostic and non-nullable bounds; pick a lane: declare <T extends AnyValue>
+error `W extends T & Foo?`: W mixes agnostic and nullable bounds; pick a lane: declare <T extends AnyValue?>
+error `W extends T & U & Foo?`: W mixes agnostic, nullable, and non-nullable bounds; pick a lane
 
 === cyclic bounds: direct, through ?, and indirect
 // `no-cyclic-bounds`: a formal whose bounds lead back to itself,
@@ -157,6 +192,17 @@ error `C extends D`: C's bound leads back to C; bound it by a type that isn't on
 error `D extends C`: D's bound leads back to D; bound it by a type that isn't one of these formals
 error `P extends Q?`: P's bound leads back to P; bound it by a type that isn't one of these formals
 error `Q extends P`: Q's bound leads back to Q; bound it by a type that isn't one of these formals
+
+=== a cyclic formal's other bounds aren't checked
+// `no-cyclic-bounds`: a formal in a cycle has no bounds, so its other
+// bounds give no other error, as `pick-a-lane`'s: only the cycle's.
+interface Foo {}
+let f<A extends A & Foo?>(): Void {}
+--- settled
+(Block
+  (Interface ^Foo)
+  (Let ^f (Fn (TypeParam ^A (Call & A (Call ? Foo))) Void (Block))))
+error `A extends A & Foo?`: A's bound leads back to A; bound it by a type that isn't one of these formals
 
 === a nullable type formal may have several nullable bounds
 // `nullable-bounds`: a nullable formal may have several bounds, all
@@ -1079,6 +1125,41 @@ console.log("${inferred} ${explicit} ${promote("p")} ${nested<String?>(null)}");
 error `inferred`#3: Cannot assign to Int32 from String?
 log x c p null
 
+=== a nullable formal promotes in a call, a constructor, and with several bounds
+// `formal-bindings`: an inferred non-nullable type binds a nullable
+// formal with `?`, with several bounds too (`sev`'s `V` is a `Box?`),
+// and in a constructor (`new Cell(1)` is a `Cell<Int32?>`); written,
+// it's an error that says to add `?`.
+interface Foo {}
+interface Bar {}
+class Box extends Foo & Bar {}
+class Cell<V extends AnyValue?>(public var held: V) {}
+let sev<V extends Foo? & Bar?>(v: V): V { v }
+let sevd: Int = sev(new Box());
+let cell: Int = new Cell(1);
+let written = new Cell<Int>(1);
+--- settled
+(Block
+  (Interface ^Foo)
+  (Interface ^Bar)
+  (Class ^Box Foo Bar)
+  (Class ^Cell (TypeParam ^V (Call ? AnyValue)) (Param var ^held V))
+  (Let
+    ^sev
+    (Fn
+      (TypeParam ^V~2 (Call & (Call ? Foo) (Call ? Bar)))
+      (Let ^v V~2)
+      V~2
+      (Block v)))
+  (Let ^sevd Int (Call sev (Call new Box)))
+  (Let ^cell Int (Call new Cell 1))
+  (Let ^written (Call new (Call <> Cell Int) 1))
+  #void)
+error `sev(new Box())`: Cannot assign to Int32 from Box?
+error `new Cell(1)`#2: Cannot assign to Int32 from Cell<Int32?>
+error `new Cell<Int>(1)`: <V extends AnyValue?> is nullable; write Int32?
+Failed: <V extends AnyValue?> is nullable; write Int32?
+
 === a written non-nullable binding of a nullable formal says to add ?
 // `formal-bindings`: written out, a non-nullable type or formal
 // binding a nullable formal is an error whose message says to add `?`.
@@ -1211,6 +1292,49 @@ console.log("${any == null} ${bar == null}");
 error `any`#2: Cannot assign to Int32 from AnyValue?
 error `bar`#2: Cannot assign to Int32 from Bar?
 log true true
+
+=== nothing binds a nullable formal: its bound
+// `no-implicit-bound`: a nullable formal that nothing at a call binds
+// binds its bound, so `nb()` is a `List<AnyValue?>`.
+let nb<V extends AnyValue?>(): List<V> { [] }
+let wrong: Int = nb();
+--- settled
+(Block
+  (Let
+    ^nb
+    (Fn (TypeParam ^V (Call ? AnyValue)) (Call <> List V) (Block (Call list))))
+  (Let ^wrong Int (Call nb))
+  #void)
+error `nb()`#2: Cannot assign to Int32 from List<AnyValue?>
+
+=== a U? parameter given null
+// `question-on-formals`: a `U?` takes null; given a type argument or a
+// value, `U` binds it, and null alone binds `U`'s bound
+// (`no-implicit-bound`).
+let orNone<U extends AnyValue>(x: U?): String { if (x == null) { "none" } else { "some" } }
+console.log("${orNone<String>(null)} ${orNone(null)} ${orNone("a")} ${orNone<Int>(1)}");
+--- settled
+(Block
+  (Let
+    ^orNone
+    (Fn
+      (TypeParam ^U AnyValue)
+      (Let ^x (Call ? U))
+      String
+      (Block (If (Call == x null) (Block "none") (Block "some")))))
+  (Call
+    (Call . console \log)
+    (Call
+      cat
+      (Call orNone \typeArg String null)
+      " "
+      (Call orNone null)
+      " "
+      (Call orNone "a")
+      " "
+      (Call orNone \typeArg Int 1)))
+  #void)
+log none none some some
 
 === a nullable formal can't bind an agnostic one
 // `formal-bindings`: an agnostic formal binding a nullable one is an
@@ -2223,6 +2347,52 @@ log c,c
 log c,d
 log c,c
 
+=== a U? parameter's null default, read or not
+// `parameter-defaults`: a `U?` parameter may default to `null`, which
+// translates whether the body reads it or not, as an `Int?`'s does.
+let maybeWith<U extends AnyValue>(x: U, y: U? = null): String { if (y == null) { "none" } else { "some" } }
+let ignoring<U extends AnyValue>(x: U, y: U? = null): U { x }
+let ignoringInt(x: Int, y: Int? = null): Int { x }
+console.log("${maybeWith("a")} ${maybeWith("a", "b")} ${maybeWith(1, null)} ${ignoring("c")} ${ignoring(2, 3)} ${ignoringInt(4)}");
+--- settled
+(Block
+  (Let
+    ^maybeWith
+    (Fn
+      (TypeParam ^U AnyValue)
+      (Let ^x U)
+      (Let ^y (Call ? U) null)
+      String
+      (Block (If (Call == y null) (Block "none") (Block "some")))))
+  (Let
+    ^ignoring
+    (Fn
+      (TypeParam ^U~2 AnyValue)
+      (Let ^x~2 U~2)
+      (Let ^y~2 (Call ? U~2) null)
+      U~2
+      (Block x~2)))
+  (Let
+    ^ignoringInt
+    (Fn (Let ^x~3 Int) (Let ^y~3 (Call ? Int) null) Int (Block x~3)))
+  (Call
+    (Call . console \log)
+    (Call
+      cat
+      (Call maybeWith "a")
+      " "
+      (Call maybeWith "a" "b")
+      " "
+      (Call maybeWith 1 null)
+      " "
+      (Call ignoring "c")
+      " "
+      (Call ignoring 2 3)
+      " "
+      (Call ignoringInt 4)))
+  #void)
+log none some none c 2 4
+
 === core's callback roles take nullable results
 // `core-std-bounds`: `Mapper`'s, `Accumulator`'s, `Supplier`'s, and
 // `EntryMapper`'s results are agnostic, so they bind nullable types, and
@@ -2355,3 +2525,58 @@ console.log(f<String?>(n.toMap(), v.toMap()));
       (Call (Call . v~2 \toMap))))
   #void)
 log null false
+
+=== getOr with a null fallback is an error on non-nullable values
+// `question-on-formals`: `getOr(k, null)` on a `Map<K, Int>`, a
+// `Map<K, U>`, or a `Map<K, T>` is a type error, as null is none of
+// those, nor makes a `T?`.
+let f<T, U extends AnyValue>(i: Map<String, Int>, t: Map<String, T>, u: Map<String, U>): Void {
+  i.getOr("k", null);
+  t.getOr("k", null);
+  u.getOr("k", null);
+}
+--- settled
+(Block
+  (Let
+    ^f
+    (Fn
+      (TypeParam ^T)
+      (TypeParam ^U AnyValue)
+      (Let ^i (Call <> Map String Int))
+      (Let ^t (Call <> Map String T))
+      (Let ^u (Call <> Map String U))
+      Void
+      (Block
+        (Call (Call . i \getOr) "k" null)
+        (Call (Call . t \getOr) "k" null)
+        (Call (Call . u \getOr) "k" null)
+        #void))))
+error `null`#3: null where an Int32 is wanted
+error `null`#4: null where a T is wanted
+error `null`#5: null where a U is wanted
+
+=== a formal bounded by itself gets no fix that would pass it nullable
+// `formal-bindings`: `<K extends MapKey<K>>` made nullable would pass a
+// nullable `K` to `MapKey`, whose formal is non-nullable, so a nullable
+// binding's message suggests no `declare`; core's `MapBuilder` neither;
+// and a nullable `K` bound by `MapKey<K>?` is told to drop the `?`.
+let mk<K extends MapKey<K>>(k: K): Int { 0 }
+let useMk(): Int { mk<String?>(null) }
+let mb = new MapBuilder<String?, Int>();
+let mkq<K extends MapKey<K>?>(k: K): Int { 0 }
+--- settled
+(Block
+  (Let ^mk (Fn (TypeParam ^K (Call <> MapKey K)) (Let ^k K) Int (Block 0)))
+  (Let ^useMk (Fn Int (Block (Call mk \typeArg (Call ? String) null))))
+  (Let ^mb (Call new (Call <> MapBuilder (Call ? String) Int)))
+  (Let
+    ^mkq
+    (Fn
+      (TypeParam ^K~2 (Call ? (Call <> MapKey K~2)))
+      (Let ^k~2 K~2)
+      Int
+      (Block 0))))
+error `mk<String?>(null)`: <K extends MapKey<K>> is non-nullable and can't bind String?; pass a value of type String
+error `new MapBuilder<String?, Int>()`: <K extends MapKey<K>> is non-nullable and can't bind String?; pass a value of type String
+error `MapKey<K>`#4: <EQ extends AnyValue> is non-nullable and can't bind K, which is nullable; declare <K extends MapKey<K>>
+Failed: <K extends MapKey<K>> is non-nullable and can't bind String?; pass a value of type String

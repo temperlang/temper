@@ -80,6 +80,7 @@ core::GlobalSlot<Wide> wideSum;
 static core::GlobalSlot<std::shared_ptr<Counter>> c;
 static core::GlobalSlot<std::shared_ptr<core::PromiseBuilder<int32_t>>> gateA;
 static core::GlobalSlot<std::shared_ptr<core::PromiseBuilder<int32_t>>> gateB;
+static core::GlobalSlot<std::shared_ptr<core::PromiseBuilder<core::NullableParam<core::Str>>>> maybeWord;
 
 }  // namespace temper_globals
 
@@ -321,6 +322,7 @@ void global_init_init() {
     temper_globals::c.construct();
     temper_globals::gateA.construct();
     temper_globals::gateB.construct();
+    temper_globals::maybeWord.construct();
     temper_globals::console.value = core::Console::get_console();
     std::shared_ptr<core::SafeGenerator<std::shared_ptr<core::Empty>>> t = async_turns::ticks(2, [](int32_t i) -> void { core::Console::log(temper_globals::console.value, "tick " + std::to_string(i)); });
     core::next(t);
@@ -347,6 +349,7 @@ void global_init_init() {
     temper_globals::c.value = Counter::make();
     temper_globals::gateA.value = core::PromiseBuilderNs::make<int32_t>();
     temper_globals::gateB.value = core::PromiseBuilderNs::make<int32_t>();
+    temper_globals::maybeWord.value = core::PromiseBuilderNs::make<core::NullableParam<core::Str>>();
     auto fn7 = []() -> std::shared_ptr<core::SafeGenerator<std::shared_ptr<core::Empty>>> {
       std::shared_ptr<int32_t> caseIndex = std::make_shared<int32_t>(0);
       std::shared_ptr<int32_t> k = std::make_shared<int32_t>(0);
@@ -412,6 +415,7 @@ void global_init_init() {
               break;
             case 2:
               temper_globals::c.value->bump("B" + std::to_string((*k)), 10000);
+              core::complete(temper_globals::maybeWord.value, nullptr);
               return core::doneResult();
             case 3:
               try {
@@ -458,6 +462,48 @@ void global_init_init() {
       return core::safe_adapt_generator_fn<std::shared_ptr<core::Empty>>(convertedCoroutine);
     };
     core::async_run(fn9);
+    auto fn10 = []() -> std::shared_ptr<core::SafeGenerator<std::shared_ptr<core::Empty>>> {
+      std::shared_ptr<int32_t> caseIndex = std::make_shared<int32_t>(0);
+      std::shared_ptr<core::NullableParam<core::Str>> got = std::make_shared<core::NullableParam<core::Str>>(nullptr);
+      std::shared_ptr<std::shared_ptr<core::Promise<core::NullableParam<core::Str>>>> awaited = std::make_shared<std::shared_ptr<core::Promise<core::NullableParam<core::Str>>>>(nullptr);
+      auto convertedCoroutine = [=](std::shared_ptr<core::SafeGenerator<std::shared_ptr<core::Empty>>> generator) -> std::shared_ptr<core::GeneratorResult<std::shared_ptr<core::Empty>>> {
+        while (true) {
+          int32_t caseIndexLocal = (*caseIndex);
+          *caseIndex = -1;
+          switch (caseIndexLocal) {
+            case 0:
+              try {
+                *awaited = core::getpromise(temper_globals::maybeWord.value);
+                *caseIndex = 3;
+                core::awake_upon((*awaited), generator);
+                return core::ValueResult<std::shared_ptr<core::Empty>>::make(core::empty());
+              } catch (core::TemperBubble const &) {
+                *caseIndex = 1;
+              }
+              break;
+            case 1:
+              *got = TEMPER_STR("failed");
+              *caseIndex = 2;
+              break;
+            case 2:
+              core::Console::log(temper_globals::console.value, "awaited " + ((*got) == nullptr ? TEMPER_STR("null") : (*got).value));
+              return core::doneResult();
+            case 3:
+              try {
+                *got = core::get_promise_result_sync((*awaited));
+                *caseIndex = 2;
+              } catch (core::TemperBubble const &) {
+                *caseIndex = 1;
+              }
+              break;
+            default:
+              return core::doneResult();
+          }
+        }
+      };
+      return core::safe_adapt_generator_fn<std::shared_ptr<core::Empty>>(convertedCoroutine);
+    };
+    core::async_run(fn10);
   });
 }
 

@@ -1063,10 +1063,15 @@ impl<'a> Translator<'a> {
 
     /// Whether a generic class's construction leaves checkers to take
     /// its type arguments from where the value goes, as an empty
-    /// `Queue`'s: its constructor's parameters don't mention them all.
+    /// `Queue`'s: its constructor's parameters don't mention them all, or
+    /// only those given `null`, from which checkers would take `None`, as
+    /// a nullable type parameter's `Cell(None)`.
     fn unmentioned_type_args(&self, new: NodeId) -> bool {
         let p = self.p;
-        let Node::New { ctor, .. } = p.nodes.get(new) else {
+        let Node::New {
+            ctor, args: given, ..
+        } = p.nodes.get(new)
+        else {
             return false;
         };
         let TypeData::Nominal { args, .. } = p.types.get(p.nodes.ty(new)) else {
@@ -1074,10 +1079,13 @@ impl<'a> Translator<'a> {
         };
         let class = p.decls.get(ctor).owner;
         let params = p.signature(ctor).map_or(&[][..], |s| s.params);
+        let given = p.nodes.list(given);
         !p.types.list(args).is_empty()
             && (p.decls.type_params(class).iter()).any(|&tp| {
                 let t = p.decls.get(tp).ty;
-                !params.iter().any(|&ty| p.types.mentions(ty, t))
+                !params.iter().zip(given).any(|(&ty, &arg)| {
+                    p.types.mentions(ty, t) && !matches!(p.nodes.get(arg), Node::Null {})
+                })
             })
     }
 

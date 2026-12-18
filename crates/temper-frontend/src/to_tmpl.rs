@@ -1448,8 +1448,8 @@ impl Translator<'_> {
         Ok(self.own(test, case))
     }
 
-    /// Declares a generic function's type parameters (`node` is its
-    /// `Fn`), owned by `owner`, with their bounds.
+    /// Declares a generic function's or class's type parameters (`node`
+    /// is its `Fn` or `Class`), owned by `owner`, with their bounds.
     fn declare_type_params(&mut self, node: FNode, owner: DeclId) -> Tx<()> {
         let params = core::type_params(&self.s.library.tree, node).to_vec();
         let mut symbols = Vec::new();
@@ -2038,16 +2038,13 @@ impl Translator<'_> {
         // which is so on purpose, nor one read before here, as a local
         // function may.
         let var = self.data(node) & LET_VAR != 0;
-        let p = self.b.program();
-        let plain = p.types.non_null(ty);
-        let init = match init.and_then(|i| self.never_null(i)) {
-            Some(value)
-                if plain != ty
-                    && p.nodes.ty(value) == plain
-                    && !declared
-                    && written.is_none()
-                    && !var =>
-            {
+        let plain = self.b.program().types.non_null(ty);
+        let narrows = plain != ty && !declared && written.is_none() && !var;
+        let init = match init
+            .filter(|_| narrows)
+            .and_then(|i| self.never_null_valued(i))
+        {
+            Some(value) if self.b.program().nodes.ty(value) == plain => {
                 self.b.set_decl_type(local, plain);
                 Some(value)
             }

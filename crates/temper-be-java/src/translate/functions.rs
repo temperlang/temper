@@ -495,18 +495,49 @@ impl Translator<'_> {
 
     /// The type arguments that a call written with them names in Java,
     /// `<Integer>`, where javac can't infer them: from where its value
-    /// goes when it's a receiver ([`Self::declared_sam`]), or from a
+    /// goes when it's a receiver ([`Self::declared_sam`]), from a
     /// method reference given for a type parameter (`marked`,
-    /// [`Self::as_type_arg`]); else none.
+    /// [`Self::as_type_arg`]), or from a `null` given where a type
+    /// parameter is (`analysis::infers_type_args_at`), which NullAway
+    /// would take for a non-null binding (`lookup(m, k, null)` for
+    /// `lookup<V extends AnyValue?>(m: Map<String, V>, k: String,
+    /// fallback: V)`); else none.
     pub(crate) fn call_type_args(&mut self, id: NodeId, marked: bool) -> R<String> {
         let p = self.p;
-        let (Node::CallFunction { type_args, .. } | Node::CallMethod { type_args, .. }) =
-            p.nodes.get(id)
-        else {
-            return Ok(String::new());
+        let (callee, call_args, type_args) = match p.nodes.get(id) {
+            Node::CallFunction {
+                callee,
+                args,
+                type_args,
+                ..
+            } => (callee, args, type_args),
+            Node::CallMethod {
+                method,
+                args,
+                type_args,
+                ..
+            } => (method, args, type_args),
+            _ => return Ok(String::new()),
         };
         let args = p.types.args_of(type_args).to_vec();
-        if args.is_empty() || !marked && self.declared_sam(id)?.is_none() {
+        // Not where a nullable one would bind a type parameter bounded by
+        // another, as `W extends S`, which NullAway takes for non-null.
+        let formals = temper_tmpl::analysis::type_param_types(p, callee);
+        let bounded_by_formal = (formals.iter().zip(&args)).any(|(&f, &a)| {
+            let decl = match p.types.get(f) {
+                TypeData::TypeParam { decl } => decl,
+                _ => return false,
+            };
+            p.types.is_nullable(a)
+                && (p.decls.supers(decl).iter()).any(|&b| {
+                    matches!(p.types.get(p.types.non_null(b)), TypeData::TypeParam { .. })
+                })
+        });
+        let nulled = || {
+            !bounded_by_formal
+                && !temper_tmpl::analysis::infers_type_args_at(p, callee, p.nodes.list(call_args))
+        };
+        if args.is_empty() || !marked && !nulled() && self.declared_sam(id)?.is_none() {
             return Ok(String::new());
         }
         let mut texts = Vec::new();

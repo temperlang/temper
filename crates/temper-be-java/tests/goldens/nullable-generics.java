@@ -372,6 +372,18 @@ public final class NullableGenericsGlobal {
         return mapOr(g, 6);
     }
 
+    public static <V> @Nullable V eitherOr(@Nullable V a, @Nullable V b) {
+        if (a != null) {
+            return a;
+        } else {
+            return b;
+        }
+    }
+
+    static @Nullable String heldNow(Cell<String> c) {
+        return c.held;
+    }
+
     static {
         Console console = Core.getConsole(Logger.getLogger("nullable_generics"));
         List<String> strings = List.<String>of("a", "b");
@@ -403,8 +415,8 @@ public final class NullableGenericsGlobal {
         console.log(withDefault("a", "b"));
         console.log(withDefault("a"));
         console.log(withDefault(1) + " " + withDefault("c") + " " + withDefault(4, 5));
-        Entry<Integer, @Nullable Named> halfThree = halfNamed(3);
-        Entry<Integer, @Nullable Named> halfMade = halfNamed(9);
+        Entry<Integer, @Nullable Named> halfThree = NullableGenericsGlobal.<Integer, Named>halfNamed(3);
+        Entry<Integer, @Nullable Named> halfMade = NullableGenericsGlobal.<Integer, Named>halfNamed(9);
         console.log(halfThree.getKey() + " " + (halfThree.getValue() == null) + " " + (halfMade.getValue() == null));
         Named got;
         try {
@@ -507,14 +519,14 @@ public final class NullableGenericsGlobal {
         console.log(fromFirst + " " + fromSecond + " " + fromOn + " " + applied + " " + mapIntOr(6, NullableGenericsGlobal::halveOr) + " " + mapIntOr(5, NullableGenericsGlobal::halveOr));
         List<Mixed<String>> mixeds = List.<Mixed<String>>of(NullableGenericsGlobal::sized, s -> null);
         Mixed<String> firstMixed = Core.listGet(mixeds, 0);
-        String t7 = applyAll(4, maybes) + " " + applyAll(3, maybes) + " " + applyMixed("a", mixeds) + " " + applyMixed(null, mixeds) + " ";
+        String t7 = applyAll(4, maybes) + " " + applyAll(3, maybes) + " " + applyMixed("a", mixeds) + " " + NullableGenericsGlobal.<String>applyMixed(null, mixeds) + " ";
         @Nullable Integer subject31 = firstMixed.apply("b");
         console.log(t7 + (subject31 == null ? -1 : subject31));
         @Nullable IntMaybe m2 = firstOf(Core.<@Nullable IntMaybe>listOf(NullableGenericsGlobal::halveOr, null));
         @Nullable IntMaybe m2none = firstOf(Core.<@Nullable IntMaybe>listOf(null, NullableGenericsGlobal::halveOr));
         console.log(callOr(m2, 8) + " " + callOr(m2, 5) + " " + callOr(m2none, 8));
         MaybeMaker m3 = NullableGenericsGlobal.<MaybeMaker>same(NullableGenericsGlobal::makeMaybe);
-        Cell<MaybeMaker> cell = new Cell<MaybeMaker>(NullableGenericsGlobal::makeMaybe, null);
+        Pod<MaybeMaker> cell = new Pod<MaybeMaker>(NullableGenericsGlobal::makeMaybe, null);
         MaybeMaker fromCell = cell.item;
         @Nullable MaybeMaker spare = cell.spare;
         console.log(callOr(m3.apply(1), 6) + " " + callOr(m3.apply(1), 5) + " " + callOr(m3.apply(0), 6) + " " + makeOr(fromCell, 1, 4) + " " + makeOr(spare, 1, 4));
@@ -575,5 +587,19 @@ public final class NullableGenericsGlobal {
         Core.listSet(mbag, 0, makeMapper(1));
         Map<String, @Nullable Make<@Nullable Integer>> byKey = Core.mapConstructor(List.<Entry<String, @Nullable Make<@Nullable Integer>>>of(new SimpleImmutableEntry<String, @Nullable Make<@Nullable Integer>>("h", makeMapper(1)), new SimpleImmutableEntry<String, @Nullable Make<@Nullable Integer>>("n", null)));
         console.log(mapOr(Core.listGet(mbag, 0), 6) + " " + mapOr(Core.listGet(mbag, 1), 7) + " " + mbag.size() + " " + mapOr(byKey.getOrDefault("h", null), 4) + " " + mapOr(byKey.getOrDefault("n", null), 4));
+        @Nullable String noString = null;
+        Cell<String> stored = new Cell<String>(null);
+        @Nullable String wasHeld = stored.held;
+        stored.held = "c";
+        @Nullable String part = NullableGenericsGlobal.<String>eitherOr(noString, "b");
+        String t9 = (part == null ? "null" : part) + " ";
+        @Nullable String part2 = eitherOr("a", "b");
+        String t10 = t9 + (part2 == null ? "null" : part2) + " ";
+        @Nullable String part3 = NullableGenericsGlobal.<String>eitherOr(noString, noString);
+        String t11 = t10 + (part3 == null ? "null" : part3) + " ";
+        @Nullable String part4 = wasHeld;
+        String t12 = t11 + (part4 == null ? "null" : part4) + " ";
+        @Nullable String part5 = heldNow(stored);
+        console.log(t12 + (part5 == null ? "null" : part5));
     }
 }

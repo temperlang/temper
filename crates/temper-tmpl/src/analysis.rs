@@ -1124,9 +1124,17 @@ pub fn host_mentions(p: &Program, ty: TypeId, param: TypeId) -> bool {
 /// worse, where another argument does, as `orElse<Int?>(null, 2)`, which
 /// C# would take for an `int`; nor where a type parameter appears only in
 /// parameters whose arguments are left out, as `T` in `opt()` for
-/// `opt<T>(x: T? = null): T?`, which say nothing of it either.
+/// `opt<T>(x: T? = null): T?`, which say nothing of it either. A
+/// constructor's type parameters are its class's, as `Cell(null)`'s.
 pub fn infers_type_args_at(p: &Program, callee: DeclId, args: &[NodeId]) -> bool {
-    let formals = type_param_types(p, callee);
+    // A constructor's are its class's.
+    let mut formals = type_param_types(p, callee);
+    if formals.is_empty() && p.decls.contains(callee) {
+        let d = p.decls.get(callee);
+        if d.kind == DeclKind::Constructor {
+            formals = type_param_types(p, d.owner);
+        }
+    }
     if formals.is_empty() {
         return true;
     }

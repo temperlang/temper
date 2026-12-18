@@ -683,10 +683,20 @@ impl Validator {
                 }
             }
             // `T?` only for a non-nullable type parameter's `T`; of a
-            // signature, its result's, as its parameters' are their own.
+            // function's signature, its result's, as its parameters' are
+            // their own; a value of a function type, all of it.
+            let function = matches!(
+                d.kind,
+                DeclKind::Function
+                    | DeclKind::Method
+                    | DeclKind::Getter
+                    | DeclKind::Setter
+                    | DeclKind::Constructor
+                    | DeclKind::Lambda
+            );
             let own = match p.signature(decl) {
-                Some(sig) => sig.result,
-                None => d.ty,
+                Some(sig) if function => sig.result,
+                _ => d.ty,
             };
             if let Some(option) = crate::analysis::agnostic_option(p, own) {
                 let inner = p.types.non_null(option);

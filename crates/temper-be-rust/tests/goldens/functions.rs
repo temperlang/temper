@@ -504,13 +504,15 @@ pub(crate) fn init() -> temper_core::Result<()> {
                 maybe_any.is_some(),
                 maybe_any_int.is_some()
             );
-            let flip: Flip<i32, Arc<String>> = Arc::new(move |s: Arc<String>| {
-                if s.as_str() == "abc" {
-                    3
-                } else {
-                    0
-                }
-            });
+            let flip: Flip<i32, Arc<String>> = Arc::new(
+                move |s: Arc<String>| {
+                    if s.as_str() == "abc" {
+                        3
+                    } else {
+                        0
+                    }
+                },
+            );
             let tag: Arc<dyn Fn(i32) -> i32 + Send + Sync> =
                 Arc::new(move |x: i32| x.wrapping_add(1));
             let namer: Namer<Dog> = Arc::new(move |d: Dog| Arc::new(format!("<{}>", d.0.name)));

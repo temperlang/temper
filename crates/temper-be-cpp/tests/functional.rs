@@ -1931,7 +1931,9 @@ fn missing_host_code() {
 /// does the same with the `async-turns` program's generated library, and
 /// uses `nullable-generics`' library as every backend's host test does
 /// (`kit::host_nullables_expected`).
-/// Skipped, with a message, where `g++` has no coroutines.
+/// Skipped, with a message, where `g++` has no coroutines; with
+/// `TEMPER_REQUIRE_CHECKERS` set, as in CI, that fails it instead
+/// ([`kit::missing`]).
 #[test]
 fn co_await_interop() {
     let Some((gxx, _)) = find_gxx() else {
@@ -1952,7 +1954,7 @@ fn co_await_interop() {
         .output()
         .unwrap();
     if !probed.status.success() {
-        eprintln!("skipped: {gxx} has no C++20 coroutines");
+        kit::missing(&format!("C++20 coroutines in {gxx}"));
         return;
     }
     let source = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/co_await.cpp");

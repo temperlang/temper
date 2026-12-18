@@ -117,8 +117,8 @@ impl Settle {
             [a, b] => format!("{a} and {b}"),
             [a, b, c, ..] => format!("{a}, {b}, and {c}"),
         };
-        // Without an agnostic bound, making each nullable fixes it.
-        let fix = (!has(Kind::Agnostic)).then(|| {
+        let fix = if !has(Kind::Agnostic) {
+            // Without an agnostic bound, making each nullable fixes it.
             let shown: Vec<String> = (parts.iter().zip(&kinds))
                 .map(|(&p, &k)| {
                     let text = self.lib.source_text(self.lib.tree.span(p)).to_string();
@@ -128,8 +128,29 @@ impl Settle {
                     }
                 })
                 .collect();
-            shown.join(" & ")
-        });
+            Some(format!(
+                "make every bound nullable, as {}, or none",
+                shown.join(" & ")
+            ))
+        } else if words.len() == 2 {
+            // An agnostic bound is a formal, which joins the other lane
+            // where it's declared so, unless it's in a cycle.
+            let bound = if has(Kind::Nullable) {
+                "AnyValue?"
+            } else {
+                "AnyValue"
+            };
+            let agnostic: Option<Vec<String>> = (parts.iter().zip(&kinds))
+                .filter(|&(_, &k)| k == Some(Kind::Agnostic))
+                .map(|(&p, _)| {
+                    let f = self.named_formal(p).filter(|&f| !self.is_cyclic(f))?;
+                    Some(format!("<{} extends {bound}>", self.formal_name(f)))
+                })
+                .collect();
+            agnostic.map(|declared| format!("declare {}", declared.join(" and ")))
+        } else {
+            None
+        };
         self.report_kind(KindMessage::PickALane(shown, mixed, fix), span);
     }
 
@@ -481,6 +502,9 @@ impl Settle {
         if tree.data(decl) & ROLE_MASK != 0 || !self.is_param_decl(decl) {
             return;
         }
+        // Its declared type, which translation reads, though nothing else
+        // may: an unread `y: U? = null`'s isn't its default's.
+        self.known_decl_type(decl);
         let t = self.eval_type(ty);
         if !self.typing.types.is_agnostic(t) {
             return;
@@ -546,10 +570,8 @@ impl Settle {
         span: Span,
     ) -> bool {
         let (formal, actual) = (formals[k], actuals[k]);
-        // Core's builtin types' formals keep their bounds' messages.
-        if self.type_param_decl(formal).is_none() {
-            return false;
-        }
+        // Core's builtin types' formals have no declaration here.
+        let decl = self.type_param_decl(formal);
         self.type_param_type(formal);
         let types = &self.typing.types;
         let (kind, form) = (types.kind(formal), types.bound_kind(actual));
@@ -560,23 +582,29 @@ impl Settle {
                 let inner = self.non_null(actual);
                 match *self.typing.types.get(inner) {
                     // A nullable formal's value, `W`.
+                    // A nullable formal's value, `W`: its own bounds
+                    // without `?` make it non-nullable.
                     TypeData::Param(w) if self.typing.types.kind(w) == Kind::Nullable => {
-                        let bounds = self.bounds_text(formal, false);
+                        let bounds = self.bounds_text(w, false);
                         let declare = self.formal_with(w, &bounds);
                         KindMessage::NonNullableBindsFormal(shown, self.show(actual), true, declare)
                     }
                     _ => {
                         let bounds = self.bounds_text(formal, true);
                         let declare = self.formal_with(formal, &bounds);
-                        // Not core's or std's, which a user can't change.
-                        let pos = self
-                            .type_param_decl(formal)
-                            .map(|d| self.lib.tree.span(d).start);
-                        let theirs = pos.is_some_and(|p| {
+                        // Not core's or std's, which a user can't change,
+                        // builtins' among them; nor one whose bounds name
+                        // it, as `<K extends MapKey<K>>`, which made
+                        // nullable would pass a nullable `K` to its bound.
+                        let pos = decl.map(|d| self.lib.tree.span(d).start);
+                        let theirs = pos.is_none_or(|p| {
                             self.lib.in_core(p)
                                 || (self.lib.in_std(p) && self.lib.std_dir.is_none())
                         });
-                        let declare = (!theirs).then_some(declare);
+                        let bounds = self.declared_bounds(formal);
+                        let types = &self.typing.types;
+                        let own = bounds.iter().any(|&b| types.mentions(b, &[formal]));
+                        let declare = (!theirs && !own).then_some(declare);
                         let (a, inner) = (self.show(actual), self.show(inner));
                         KindMessage::NonNullableBinding(shown, a, inner, declare)
                     }

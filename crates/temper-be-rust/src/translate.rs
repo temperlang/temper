@@ -2469,7 +2469,7 @@ impl<'a> Translator<'a> {
                 ctor,
                 may_bubble,
                 args,
-                ..
+                type_args,
             } => {
                 let class = p.decls.get(ctor).owner;
                 let call = if is_external(p, ctor) && library_of(p, ctor) == "core"
@@ -2477,8 +2477,11 @@ impl<'a> Translator<'a> {
                 {
                     self.connected(ctor, p.nodes.list(args), want)?
                 } else {
+                    // `Cell::<String>::new(None)`, where Rust can't infer
+                    // the class's type arguments, as [`Self::turbofish`].
+                    let fish = self.turbofish(ctor, type_args, p.nodes.list(args))?;
                     let args = self.args(ctor, p.nodes.list(args))?;
-                    Expr::path(format!("{}::new", self.top_path(class)?)).call(args)
+                    Expr::path(format!("{}{fish}::new", self.top_path(class)?)).call(args)
                 };
                 if may_bubble { call.try_() } else { call }
             }
@@ -2870,6 +2873,20 @@ fn float(value: f64) -> Expr {
 /// may end the function as its value instead: a `return` with a value,
 /// or an `if` … `else` whose branches each end so.
 fn tail_of(stmts: &mut Vec<Stmt>) -> Option<Expr> {
+    // A block that ends them needn't end before they do, as a narrowed
+    // `if let`'s scope (`is ValueResult` then `r.value ?? d`).
+    if let Some(Stmt::Block(b)) = stmts.last() {
+        if b.tail.is_none()
+            && matches!(
+                b.stmts.last(),
+                Some(Stmt::Return(Some(_)) | Stmt::If { .. })
+            )
+        {
+            if let Some(Stmt::Block(b)) = stmts.pop() {
+                stmts.extend(b.stmts);
+            }
+        }
+    }
     match stmts.last() {
         Some(Stmt::Return(Some(_))) => match stmts.pop() {
             Some(Stmt::Return(value)) => value,

@@ -219,6 +219,75 @@ public static class FlatOptionsGlobal
         }
     }
 
+    /// <param name="make"><c>IEnumerable&lt;T&gt; Supplier&lt;IEnumerable&lt;T&gt;&gt;()</c></param>
+    internal static IEnumerable<T> Generated<T>(Func<IEnumerable<T>> make)
+    {
+        return make();
+    }
+
+    internal static IEnumerable<Optional<string>> MaybeWords()
+    {
+        IEnumerable<Optional<string>> fnSteps1()
+        {
+            IReadOnlyList<Optional<string>> words = Listed.CreateReadOnlyList<Optional<string>>(Optional<string>.None, Optional.Of<string>("a"));
+            {
+                int i = 0;
+                while (i < words.Count)
+                {
+                    yield return Listed.Get(words, i);
+                    i = i + 1;
+                }
+            }
+        }
+        IGenerator<Optional<string>> fn()
+        {
+            return Core.AdaptGenerator<Optional<string>>(fnSteps1);
+        }
+        return Generated((Func<IEnumerable<Optional<string>>>)fn);
+    }
+
+    internal static string Stepped(IGeneratorResult<Optional<string>> r)
+    {
+        if (r is ValueResult<Optional<string>>)
+        {
+            {
+                string? subject = Optional.OrNull<string>(((ValueResult<Optional<string>>)r).Value);
+                if (subject == null)
+                {
+                    return "null";
+                }
+                else
+                {
+                    return subject;
+                }
+            }
+        }
+        else
+        {
+            return "done";
+        }
+    }
+
+    internal static U Loud<U>(U u, string what)
+        where U : Named
+    {
+        console.Log(what);
+        return u;
+    }
+
+    internal static string Folded<U>(U u)
+        where U : Named
+    {
+        bool a;
+        Loud(u, "subject");
+        a = true;
+        string b = u.Name;
+        string c;
+        U subject = Loud(u, "chain");
+        c = subject.Name;
+        return (a ? "true" : "false") + " " + b + " " + c;
+    }
+
     internal static IReadOnlyList<T> ListOf2<T>(T a, T b)
     {
         return Listed.CreateReadOnlyList<T>(a, b);
@@ -252,6 +321,25 @@ public static class FlatOptionsGlobal
         return Listed.CreateReadOnlyList<U>(x, y2);
     }
 
+    internal static U MaybeWith<U>(U x, Optional<U> y = default)
+    {
+        {
+            if (!y.HasValue)
+            {
+                return x;
+            }
+            else
+            {
+                return y.Value;
+            }
+        }
+    }
+
+    internal static U Ignoring<U>(U x, Optional<U> y = default)
+    {
+        return x;
+    }
+
     internal static int? EitherInt(int? a, int? b)
     {
         {
@@ -266,20 +354,49 @@ public static class FlatOptionsGlobal
         }
     }
 
+    internal static Optional<V> Lookup<V>(IReadOnlyDictionary<string, Optional<V>> m, string k, Optional<V> fallback)
+    {
+        return Mapped.GetOrDefault(m, k, fallback);
+    }
+
+    /// <param name="p"><c>Optional&lt;V&gt; Pick&lt;V&gt;(Optional&lt;V&gt; a, Optional&lt;V&gt; b)</c></param>
+    internal static Optional<V> Picked<V>(Func<Optional<V>, Optional<V>, Optional<V>> p, Optional<V> a, Optional<V> b)
+    {
+        return p(a, b);
+    }
+
+    internal static string NameHeld<W>(IHolder<Optional<W>> h)
+        where W : Named
+    {
+        {
+            string? subject;
+            W? subject2 = Optional.OrNull<W>(h.Get());
+            subject = subject2 == null ? null : subject2.Name;
+            if (subject == null)
+            {
+                return "none";
+            }
+            else
+            {
+                return subject;
+            }
+        }
+    }
+
     static FlatOptionsGlobal()
     {
         console = Support.Logging.LoggingConsoleFactory.CreateConsole("FlatOptions");
-        string? part6 = Optional.OrNull<string>(FirstOrNull(Listed.CreateReadOnlyList<string>()));
+        string? part12 = Optional.OrNull<string>(FirstOrNull(Listed.CreateReadOnlyList<string>()));
         string? part2 = Optional.OrNull<string>(FirstOrNull(Listed.CreateReadOnlyList<string>("foo")));
-        console.Log((part6 == null ? "null" : part6) + " " + (part2 == null ? "null" : part2));
+        console.Log((part12 == null ? "null" : part12) + " " + (part2 == null ? "null" : part2));
         IReadOnlyList<Named> noNameds = Listed.CreateReadOnlyList<Named>();
         Named? oneNamed = Optional.OrNull<Named>(FirstOrNull(Listed.CreateReadOnlyList<Named>(new Named("n"))));
-        string? subject;
+        string? subject1;
         Named? subject2 = Optional.OrNull<Named>(FirstOrNull(noNameds));
-        subject = subject2 == null ? null : subject2.Name;
+        subject1 = subject2 == null ? null : subject2.Name;
         string? subject3 = oneNamed == null ? null : oneNamed.Name;
         int? subject4 = Optional.ToNullable<int>(FirstOrNull(Listed.CreateReadOnlyList<int>(3)));
-        console.Log((subject == null ? "none" : subject) + " " + (subject3 == null ? "none" : subject3) + " " + (subject4 == null ? -1 : subject4.Value).ToString(CultureInfo.InvariantCulture));
+        console.Log((subject1 == null ? "none" : subject1) + " " + (subject3 == null ? "none" : subject3) + " " + (subject4 == null ? -1 : subject4.Value).ToString(CultureInfo.InvariantCulture));
         string @string = NotNull(new Named("n")) + " " + NameOr(new Named("o"), new Named("p")) + " ";
         string? subject5 = NameOf(new Named("q"));
         console.Log(@string + (subject5 == null ? "none" : subject5) + " " + NameOrElse(new Named("r"), "s"));
@@ -346,6 +463,12 @@ public static class FlatOptionsGlobal
         }
         IReadOnlyList<Optional<string>> present = Listed.Filter(words, (Optional<string> a5) => fn3(Optional.OrNull<string>(a5)));
         console.Log(shown + " " + (lastWord == null ? "null" : lastWord) + " " + present.Count.ToString(CultureInfo.InvariantCulture) + " " + FirstNonNull<string, string>(marked));
+        IEnumerable<Optional<string>> steps = MaybeWords();
+        string step1 = Stepped(Core.GeneratorNext(steps));
+        string step2 = Stepped(Core.GeneratorNext(steps));
+        string step3 = Stepped(Core.GeneratorNext(steps));
+        console.Log(step1 + " " + step2 + " " + step3);
+        console.Log(Folded(new Named("n")));
         IReadOnlyList<Optional<string>> maybes = ListOf2<Optional<string>>(Optional<string>.None, Optional.Of<string>("a"));
         string @string2 = maybes.Count.ToString(CultureInfo.InvariantCulture) + " ";
         string? subject11 = Optional.OrNull<string>(LastOf(maybes));
@@ -379,7 +502,8 @@ public static class FlatOptionsGlobal
         IReadOnlyList<string> de = PairWith("d", Optional.Of<string>("e"));
         IReadOnlyList<string> df = PairWith<string>("f", Optional<string>.None);
         console.Log(Listed.Get(dd, 0) + Listed.Get(dd, 1) + " " + Listed.Get(de, 0) + Listed.Get(de, 1) + " " + Listed.Get(df, 0) + Listed.Get(df, 1));
-        IReadOnlyList<Cell<int>> cells = Listed.CreateReadOnlyList<Cell<int>>(new Cell<int>(Optional.Of<int>(0)), new Cell<int>(Optional.Of<int>(1)));
+        console.Log(string.Create(CultureInfo.InvariantCulture, $"{MaybeWith("g")} {MaybeWith("g", Optional.Of<string>("h"))} {MaybeWith<int>(1, Optional<int>.None)} {Ignoring("i")} {Ignoring(2, Optional.Of<int>(3))}"));
+        IReadOnlyList<Cell<int>> cells = Listed.CreateReadOnlyList<Cell<int>>(new Cell<int>(Optional<int>.None), new Cell<int>(Optional.Of<int>(1)));
         Listed.Get(cells, 0).Held = Optional<int>.None;
         int? old = Optional.ToNullable<int>(Listed.Get(cells, 1).Swap(Optional<int>.None));
         int? fn4(Cell<int> c)
@@ -392,6 +516,35 @@ public static class FlatOptionsGlobal
         int? subject24 = EitherInt(null, 3);
         int? subject25 = Optional.ToNullable<int>(LastOf(ListOf2<Optional<int>>(Optional.Of<int>(2), Optional<int>.None)));
         console.Log(string.Create(CultureInfo.InvariantCulture, $"{@string4}{(subject23 == null ? -1 : subject23.Value)} {heldNow.Count} {(subject24 == null ? -1 : subject24.Value)} {(subject25 == null ? -1 : subject25.Value)}"));
+        IReadOnlyDictionary<string, Optional<string>> byKey = Mapped.ConstructMap(Listed.CreateReadOnlyList<KeyValuePair<string, Optional<string>>>(new KeyValuePair<string, Optional<string>>("a", Optional<string>.None), new KeyValuePair<string, Optional<string>>("b", Optional.Of<string>("x"))));
+        string? fromA = Optional.OrNull<string>(Lookup(byKey, "a", Optional.Of<string>("f")));
+        string? fromB = Optional.OrNull<string>(Lookup<string>(byKey, "b", Optional<string>.None));
+        string? fromC = Optional.OrNull<string>(Lookup(byKey, "c", Optional.Of<string>("f")));
+        string? fn5(string? a, string? b)
+        {
+            {
+                if (a == null)
+                {
+                    return b;
+                }
+                else
+                {
+                    return a;
+                }
+            }
+        }
+        Func<string?, string?, string?> firstOf = fn5;
+        string? picked1 = Optional.OrNull<string>(Picked<string>((Optional<string> a7, Optional<string> a8) => Optional.Of<string>(firstOf(Optional.OrNull<string>(a7), Optional.OrNull<string>(a8))), Optional<string>.None, Optional.Of<string>("y")));
+        string? picked2 = Optional.OrNull<string>(Picked<string>((Optional<string> a9, Optional<string> a10) => Optional.Of<string>(firstOf(Optional.OrNull<string>(a9), Optional.OrNull<string>(a10))), Optional.Of<string>("z"), Optional<string>.None));
+        string? picked3 = Optional.OrNull<string>(Picked<string>((Optional<string> a11, Optional<string> a12) => Optional.Of<string>(firstOf(Optional.OrNull<string>(a11), Optional.OrNull<string>(a12))), Optional<string>.None, Optional<string>.None));
+        string? part6 = fromA;
+        string? part7 = fromB;
+        string? part8 = fromC;
+        string? part9 = picked1;
+        string? part10 = picked2;
+        string? part11 = picked3;
+        console.Log((part6 == null ? "null" : part6) + " " + (part7 == null ? "null" : part7) + " " + (part8 == null ? "null" : part8) + " " + (part9 == null ? "null" : part9) + " " + (part10 == null ? "null" : part10) + " " + (part11 == null ? "null" : part11));
+        console.Log(NameHeld(new C5<Named>(null)) + " " + NameHeld(new C5<Named>(new Named("w"))) + " " + NameHeld(new C5<Named>(new Named("v"))));
         IReadOnlyList<Optional<string>> nothing = Listed.CreateReadOnlyList<Optional<string>>(Optional<string>.None);
         console.Log("before");
         console.Log(FirstNonNull<string, string>(nothing));

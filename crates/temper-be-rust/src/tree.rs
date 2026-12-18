@@ -1230,6 +1230,22 @@ fn flat_made(e: &Expr) -> Option<String> {
     })
 }
 
+/// The width of a closure whose body is a lone `if` on one line without
+/// its block, `move |a| if a { b } else { c }`, which rustfmt tries for
+/// such a closure before it overflows a call with it.
+fn closure_one_line(e: &Expr) -> Option<usize> {
+    let (moved, c) = match e {
+        Expr::Move(c) => (width("move "), &**c),
+        c => (0, c),
+    };
+    let Expr::Closure(params, body) = c else {
+        return None;
+    };
+    let tail = body.tail.as_deref().filter(|_| body.stmts.is_empty())?;
+    let text = flat_if(tail)?;
+    Some(moved + width(&format!("|{}| ", params.join(", "))) + width(&text))
+}
+
 /// `if c { a } else { b }` on one line, for after `=`: each branch just a
 /// flat value, within rustfmt's width for it.
 fn flat_if(e: &Expr) -> Option<String> {
@@ -1458,9 +1474,22 @@ fn bracketed(
                 // A closure on one line, as rustfmt lets the last argument
                 // overflow where the line fits.
                 let one_line = closure && !last.contains('\n') && at + width(&last) < MAX;
+                // A closure of several lines overflows only where its
+                // header, through its `{`, fits rustfmt's `fn_call_width`,
+                // less the arguments before it and a column; one whose
+                // body is a lone `if` that fits a line, only where all of
+                // it does, as rustfmt tries it so first.
+                let header = (args.last().and_then(closure_one_line))
+                    .unwrap_or_else(|| width(first_line(&last)));
+                let header = match init.is_empty() {
+                    true => header,
+                    false => width(&prefix) + header + 1,
+                };
+                let header_fits = !closure || !last.contains('\n') || header <= CALL_WIDTH;
                 if at + width(first_line(&last)) <= MAX
                     && (last.contains('\n') || one_line)
                     && !params_break
+                    && header_fits
                 {
                     return format!("{open}{prefix}{last}{close_ch}");
                 }

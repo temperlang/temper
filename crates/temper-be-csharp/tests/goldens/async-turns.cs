@@ -16,6 +16,7 @@ public static class AsyncTurnsGlobal
     internal static readonly Counter c;
     internal static readonly TaskCompletionSource<int> gateA;
     internal static readonly TaskCompletionSource<int> gateB;
+    internal static readonly TaskCompletionSource<Optional<string>> maybeWord;
 
     public static Task<int> Later(int n)
     {
@@ -229,6 +230,7 @@ public static class AsyncTurnsGlobal
         c = new Counter();
         gateA = new TaskCompletionSource<int>();
         gateB = new TaskCompletionSource<int>();
+        maybeWord = new TaskCompletionSource<Optional<string>>();
         IEnumerable<Tuple<object?>> fn7Steps1()
         {
             c.Bump("A", 10000);
@@ -297,6 +299,7 @@ public static class AsyncTurnsGlobal
                 OK2: ;
             }
             c.Bump("B" + k.ToString(CultureInfo.InvariantCulture), 10000);
+            global::TemperLang.Core.Async.CompletePromise(maybeWord, Optional<string>.None);
         }
         IGenerator<Tuple<object?>> fn8()
         {
@@ -316,5 +319,41 @@ public static class AsyncTurnsGlobal
             return Core.AdaptGenerator<Tuple<object?>>(fn9Steps1);
         }
         global::TemperLang.Core.Async.LaunchGeneratorAsync((Func<IEnumerable<Tuple<object?>>>)fn9);
+        IEnumerable<Tuple<object?>> fn10Steps1()
+        {
+            string? got;
+            {
+                Task<Optional<string>> promise3;
+                try
+                {
+                    promise3 = maybeWord.Task;
+                }
+                catch
+                {
+                    goto CATCH3;
+                }
+                yield return global::TemperLang.Core.Async.AwakeUpon(promise3);
+                try
+                {
+                    got = Optional.OrNull<string>(promise3.Result);
+                }
+                catch
+                {
+                    goto CATCH3;
+                }
+                goto OK3;
+                CATCH3: ;
+                {
+                    got = "failed";
+                }
+                OK3: ;
+            }
+            console.Log("awaited " + (got == null ? "null" : got));
+        }
+        IGenerator<Tuple<object?>> fn10()
+        {
+            return Core.AdaptGenerator<Tuple<object?>>(fn10Steps1);
+        }
+        global::TemperLang.Core.Async.LaunchGeneratorAsync((Func<IEnumerable<Tuple<object?>>>)fn10);
     }
 }

@@ -2,30 +2,24 @@ using TemperLang.Core;
 
 namespace NullableGenerics;
 
-internal class Cell<U>
+public class Cell<V>
 {
-    private readonly U item;
-    private readonly Optional<U> spare;
+    private Optional<V> held;
 
-    public Cell(U item, Optional<U> spare)
+    public Cell(Optional<V> held)
     {
-        this.item = item;
-        this.spare = spare;
+        this.held = held;
     }
 
-    public U Item
+    public Optional<V> Held
     {
         get
         {
-            return this.item;
+            return this.held;
         }
-    }
-
-    public Optional<U> Spare
-    {
-        get
+        set
         {
-            return this.spare;
+            this.held = value;
         }
     }
 }

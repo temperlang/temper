@@ -52,9 +52,11 @@ struct Labeled;
 template <class T>
 struct Holds;
 template <class U>
-struct Cell;
+struct Pod;
 template <class U>
 struct Perch;
+template <class V>
+struct Cell;
 
 using IntMaybe = std::function<temper::core::NullableParam<int32_t>(int32_t i)>;
 using OnMaybe = std::function<temper::core::NullableParam<int32_t>(IntMaybe f)>;
@@ -181,10 +183,10 @@ struct Holds : public std::enable_shared_from_this<Holds<T>> {
 };
 
 template <class U>
-struct Cell : public std::enable_shared_from_this<Cell<U>> {
+struct Pod : public std::enable_shared_from_this<Pod<U>> {
   U item;
   temper::core::Nullable<U> spare;
-  static std::shared_ptr<Cell<U>> make(U item, temper::core::Nullable<U> spare);
+  static std::shared_ptr<Pod<U>> make(U item, temper::core::Nullable<U> spare);
   U get_item() const;
   temper::core::Nullable<U> get_spare() const;
 };
@@ -194,6 +196,13 @@ struct Perch : public std::enable_shared_from_this<Perch<U>> {
   temper::core::Nullable<U> held;
   static std::shared_ptr<Perch<U>> make(temper::core::Nullable<U> held);
   temper::core::Nullable<U> get_held();
+};
+
+template <class V>
+struct Cell : public std::enable_shared_from_this<Cell<V>> {
+  temper::core::Nullable<V> held;
+  static std::shared_ptr<Cell<V>> make(temper::core::Nullable<V> held);
+  temper::core::Nullable<V> get_held();
 };
 
 void fill(std::shared_ptr<std::vector<temper::core::NullableParam<int32_t>>> const & b);
@@ -453,20 +462,20 @@ int32_t applyMixed(temper::core::Nullable<T> x, std::shared_ptr<std::vector<Mixe
 }
 
 template <class U>
-std::shared_ptr<Cell<U>> Cell<U>::make(U item, temper::core::Nullable<U> spare) {
-  std::shared_ptr<Cell<U>> self = std::make_shared<Cell<U>>();
+std::shared_ptr<Pod<U>> Pod<U>::make(U item, temper::core::Nullable<U> spare) {
+  std::shared_ptr<Pod<U>> self = std::make_shared<Pod<U>>();
   self->item = item;
   self->spare = spare;
   return self;
 }
 
 template <class U>
-U Cell<U>::get_item() const {
+U Pod<U>::get_item() const {
   return this->item;
 }
 
 template <class U>
-temper::core::Nullable<U> Cell<U>::get_spare() const {
+temper::core::Nullable<U> Pod<U>::get_spare() const {
   return this->spare;
 }
 
@@ -479,6 +488,29 @@ std::shared_ptr<Perch<U>> Perch<U>::make(temper::core::Nullable<U> held) {
 
 template <class U>
 temper::core::Nullable<U> Perch<U>::get_held() {
+  return this->held;
+}
+
+template <class V>
+temper::core::Nullable<V> eitherOr(temper::core::Nullable<V> a, temper::core::Nullable<V> b) {
+  global_init_init();
+  if (a != nullptr) {
+    return a;
+  } else {
+    return b;
+  }
+}
+
+template <class V>
+std::shared_ptr<Cell<V>> Cell<V>::make(temper::core::Nullable<V> held) {
+  global_init_init();
+  std::shared_ptr<Cell<V>> self = std::make_shared<Cell<V>>();
+  self->held = held;
+  return self;
+}
+
+template <class V>
+temper::core::Nullable<V> Cell<V>::get_held() {
   return this->held;
 }
 
@@ -821,6 +853,10 @@ static int32_t mapSix(core::NullableParam<Make<core::NullableParam<int32_t>>> g)
   return nullable_generics::mapOr(g, 6);
 }
 
+static core::NullableParam<core::Str> heldNow(std::shared_ptr<Cell<core::Str>> const & c) {
+  return c->held;
+}
+
 void global_init_init() {
   core::init_once([] {
     std::shared_ptr<core::Console::Type> console = core::Console::get_console();
@@ -977,7 +1013,7 @@ void global_init_init() {
     int32_t value16 = nullable_generics::callOr(m2, 5);
     core::Console::log(console, std::to_string(value15) + " " + std::to_string(value16) + " " + std::to_string(nullable_generics::callOr(m2none, 8)));
     MaybeMaker m3 = nullable_generics::same<MaybeMaker>(makeMaybe);
-    std::shared_ptr<Cell<MaybeMaker>> cell = Cell<MaybeMaker>::make(makeMaybe, nullptr);
+    std::shared_ptr<Pod<MaybeMaker>> cell = Pod<MaybeMaker>::make(makeMaybe, nullptr);
     MaybeMaker fromCell = cell->item;
     core::NullableParam<MaybeMaker> spare = cell->spare;
     int32_t value17 = nullable_generics::callOr(m3(1), 6);
@@ -1070,6 +1106,16 @@ void global_init_init() {
     int32_t value48 = core::List::length<core::NullableParam<Make<core::NullableParam<int32_t>>>>(mbag);
     int32_t value49 = nullable_generics::mapOr(core::Mapped::getOr<core::Str, core::NullableParam<Make<core::NullableParam<int32_t>>>>(byKey, TEMPER_STR("h"), nullptr), 4);
     core::Console::log(console, std::to_string(value46) + " " + std::to_string(value47) + " " + std::to_string(value48) + " " + std::to_string(value49) + " " + std::to_string(nullable_generics::mapOr(core::Mapped::getOr<core::Str, core::NullableParam<Make<core::NullableParam<int32_t>>>>(byKey, TEMPER_STR("n"), nullptr), 4)));
+    core::NullableParam<core::Str> noString = nullptr;
+    std::shared_ptr<Cell<core::Str>> stored = Cell<core::Str>::make(nullptr);
+    core::NullableParam<core::Str> wasHeld = stored->held;
+    stored->held = TEMPER_STR("c");
+    core::NullableParam<core::Str> part = nullable_generics::eitherOr<core::Str>(noString, TEMPER_STR("b"));
+    core::NullableParam<core::Str> part2 = nullable_generics::eitherOr<core::Str>(TEMPER_STR("a"), TEMPER_STR("b"));
+    core::NullableParam<core::Str> part3 = nullable_generics::eitherOr<core::Str>(noString, noString);
+    core::NullableParam<core::Str> part4 = wasHeld;
+    core::NullableParam<core::Str> part5 = nullable_generics::heldNow(stored);
+    core::Console::log(console, (part == nullptr ? TEMPER_STR("null") : part.value) + " " + (part2 == nullptr ? TEMPER_STR("null") : part2.value) + " " + (part3 == nullptr ? TEMPER_STR("null") : part3.value) + " " + (part4 == nullptr ? TEMPER_STR("null") : part4.value) + " " + (part5 == nullptr ? TEMPER_STR("null") : part5.value));
   });
 }
 

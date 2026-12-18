@@ -212,7 +212,7 @@ pub(crate) fn init() -> temper_core::Result<()> {
                 or_fail(
                     true,
                     Arc::new("s".to_string()),
-                    Failing::new(AnyFailing::new()),
+                    Failing::new(AnyFailing::<Arc<String>>::new()),
                 )
             );
             Ok(())

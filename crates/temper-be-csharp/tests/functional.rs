@@ -199,13 +199,18 @@ const NULLABLE_TYPE_ARGS: &str = "# Nullable type arguments
 /// - CA1725, an override's parameter names differing from its
 ///   interface's: each keeps its source's, as Kotlin's (std's json
 ///   `ExplainJsonError(error)` for `explanation`).
+/// - CA1715, type parameters not prefixed with `T`: each keeps its
+///   source's name, as Kotlin's, so `nullable-generics`' exported
+///   `EitherOr<V>` and `Cell<V>` match their docs.
 ///
 /// `Program.cs`, Kotlin's template, and the runner
 /// are compiled without analyzers: `Program` is in the global namespace
 /// (CA1050). std's support code, Kotlin's own C# (`RegexSupport.cs`), is
 /// compiled with the analyzers' rules off ([`std_options`]), but
 /// as strictly as the rest otherwise.
-const ALLOWED: &[&str] = &["CA1707", "CA1716", "CA1720", "CA1725", "CA1822", "CA2211"];
+const ALLOWED: &[&str] = &[
+    "CA1707", "CA1715", "CA1716", "CA1720", "CA1725", "CA1822", "CA2211",
+];
 
 /// The tests, by key, that declare locals they never read on purpose
 /// (`semantics/type-checked-locals`' `a`s), so csc's warnings of them

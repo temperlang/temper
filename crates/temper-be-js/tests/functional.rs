@@ -1554,6 +1554,11 @@ fn runs() {
         if let (Some((root, logged)), Some(nullables)) = (interop, nullables) {
             let logs = [&logged[..], &nullables[..]];
             checked.push(host_interop(&node, &root, logs, &mut failures));
+        } else {
+            eprintln!(
+                "skipped: host interop, which needs async-turns and nullable-generics, \
+                 which TEMPER_CASES leaves out"
+            );
         }
         failures.extend(stack_trace(&node, &out));
         if let Some(tsc) = &tsc {

@@ -126,6 +126,22 @@ class HostPile extends type(ng.Pile) {
 }
 console.log(`pile ${ng.present(new HostPile())}`);
 
+// A nullable formal's values are `V | null`: null or a value, never a
+// nested option. A `Cell<String?>` is a `Cell<string>`, whose `null`
+// is cast, as generated code's is, else TypeScript binds `V` to `null`.
+/** @type {string | null} */
+const either = ng.eitherOr(null, "b");
+/** @type {string | null} */
+const neither = ng.eitherOr(null, null);
+/** @type {import("../nullable-generics/nullable-generics/index.js").Cell<string>} */
+const cell = new ng.Cell(/** @type {string | null} */ (null));
+/** @type {string | null} */
+const wasHeld = cell.held;
+cell.held = "c";
+console.log(
+  `nullable formals ${either} ${ng.eitherOr("a", "b")} ${shown([neither, wasHeld])} ${cell.held}`,
+);
+
 // Generated code reads `undefined` as null: as no function, and as a
 // callback's result.
 const missing = /** @type {any} */ (undefined);

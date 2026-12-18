@@ -29,7 +29,7 @@ public final class GenericsGlobal {
     }
 
     static <S extends Scene, T extends @Nullable Object> T relayed(T x) {
-        return tagged(x);
+        return GenericsGlobal.<S, T>tagged(x);
     }
 
     static <A extends @Nullable Object, B extends @Nullable Object> Entry<A, List<B>> halfPair(A a) {
@@ -185,15 +185,15 @@ public final class GenericsGlobal {
         Shelf<Named> empty = new Shelf<Named>(noNames);
         @Nullable String subject2 = empty.firstName();
         console.log(subject2 == null ? "none" : subject2);
-        int n = shelf.tally(1) + shelf.tally(2);
-        console.log(tagged(4) + " " + tagged("t") + " " + countOf(3) + " " + relayed(5) + " " + n);
-        Entry<Integer, List<Object>> half = halfPair(8);
-        Entry<String, List<Object>> halfToo = halfPair("h");
+        int n = shelf.<Named>tally(1) + shelf.<Named>tally(2);
+        console.log(GenericsGlobal.<Scene, Integer>tagged(4) + " " + GenericsGlobal.<Scene, String>tagged("t") + " " + GenericsGlobal.<Object>countOf(3) + " " + GenericsGlobal.<Stage, Integer>relayed(5) + " " + n);
+        Entry<Integer, List<Object>> half = GenericsGlobal.<Integer, Object>halfPair(8);
+        Entry<String, List<Object>> halfToo = GenericsGlobal.<String, Object>halfPair("h");
         console.log(half.getKey() + " " + half.getValue().size() + " " + halfToo.getKey());
-        @Nullable Object optNone = opt(null);
+        @Nullable Object optNone = GenericsGlobal.<Object>opt(null);
         @Nullable Integer optSome = opt(6);
         String t = (optNone == null) + " " + (optSome == null ? 0 : optSome) + " ";
-        @Nullable String subject3 = opt(null);
+        @Nullable String subject3 = GenericsGlobal.<String>opt(null);
         console.log(t + (subject3 == null ? "-" : subject3));
         int one = scaled(2, y -> y + 1);
         int two = scaled(2, y -> y * 2, 10);

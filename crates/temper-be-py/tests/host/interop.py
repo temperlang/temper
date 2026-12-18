@@ -222,3 +222,18 @@ class HostPile(Pile[int]):
 
 
 print("pile", present(HostPile()))
+
+# A nullable formal's values are `_V | None`: `None` or a value, never a
+# nested option.
+from nullable_generics import Cell, either_or  # noqa: E402
+
+cell: Cell[str] = Cell(None)
+was_held = cell.held
+cell.held = "c"
+print(
+    "nullable formals",
+    either_or(None, "b"),
+    either_or("a", "b"),
+    shown([either_or(None, None), was_held]),
+    cell.held,
+)

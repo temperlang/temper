@@ -142,6 +142,7 @@ pub const FEATURES: &[(&str, &[&str])] = &[
             "FlatNullableParam",
             "NullableParamIsNull",
             "SharedPtrIsNull",
+            "FunctionIsNull",
             "nullable_of",
             "Nullable",
             "value_of",

@@ -231,6 +231,7 @@ _console.log(f'then {_shown(_take(_fib, 3))}')
 _c: _Counter = _Counter()
 _gate_a: _TemperFuture[int] = _new_unbound_promise()
 _gate_b: _TemperFuture[int] = _new_unbound_promise()
+_maybe_word: _TemperFuture[str | None] = _new_unbound_promise()
 
 
 @_adapt_generator_factory
@@ -254,6 +255,7 @@ def _fn8(do_await: _Callable[[_Future[_Any]], _Any], /) -> _Generator[_Any, _Any
     except Exception:
         k = -1
     _c.bump(f'B{k}', 10000)
+    _complete_promise(_maybe_word, None)
 
 
 _async_launch(_fn8)
@@ -270,3 +272,16 @@ def _fn9(do_await: _Callable[[_Future[_Any]], _Any], /) -> _Generator[_Any, _Any
 
 
 _async_launch(_fn9)
+
+
+@_adapt_generator_factory
+def _fn10(do_await: _Callable[[_Future[_Any]], _Any], /) -> _Generator[_Any, _Any, None]:
+    got: str | None
+    try:
+        got = yield do_await(_maybe_word)
+    except Exception:
+        got = 'failed'
+    _console.log(f"awaited {'null' if got is None else got}")
+
+
+_async_launch(_fn10)

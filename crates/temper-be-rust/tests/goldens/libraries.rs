@@ -203,7 +203,7 @@ pub(crate) fn init() -> temper_core::Result<()> {
                 Arc::new(vec![None, Some(Arc::new("z".to_string()))]);
             joiner.add_maybes(maybes.clone());
             println!("{}", joiner.out());
-            let held: Held<Tag> = Held::new(Tag::new("a"), None);
+            let held: Held<Tag> = Held::<Tag>::new(Tag::new("a"), None);
             let other: Held<Tag> = Held::new(Tag::new("b"), Some(held.clone()));
             let nobody: Option<Held<Tag>> = None;
             println!(
@@ -223,7 +223,7 @@ pub(crate) fn init() -> temper_core::Result<()> {
             println!(
                 "{} {} {}",
                 effects_of("ab", 1, 2),
-                Bundle::new(Arc::new(vec![]), Arc::new("2".to_string()))
+                Bundle::<Arc<String>>::new(Arc::new(vec![]), Arc::new("2".to_string()))
                     .0
                     .first,
                 temper_core::ListedTrait::len(&flags)
@@ -1133,13 +1133,13 @@ pub fn effects_of<T: Clone + Send + Sync + 'static>(
     join_effects::<T>(into.clone(), Arc::new(vec![]));
     join_effects(
         into.clone(),
-        Arc::new(vec![Effect::new(Plain::new(text.clone()))]),
+        Arc::new(vec![Effect::new(Plain::<T>::new(text.clone()))]),
     );
     join_effects(
         into.clone(),
         Arc::new(vec![
             Effect::new(Happened::new(event.clone())),
-            Effect::new(Plain::new("!")),
+            Effect::new(Plain::<T>::new("!")),
             Effect::new(Happened::new(other.clone())),
         ]),
     );

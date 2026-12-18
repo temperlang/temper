@@ -307,7 +307,7 @@ function value of their own and call what `makeMaybe` gives back.
     let firstOf<U extends AnyValue>(ls: List<U?>): U? { ls[0] }
     let same<U extends AnyValue>(x: U): U { x }
     let callWith<U extends AnyValue>(f: Mapper<U?, Int>, x: U?): Int { f(x) }
-    class Cell<U extends AnyValue>(public item: U, public spare: U?) {}
+    class Pod<U extends AnyValue>(public item: U, public spare: U?) {}
 
     export let makeMaybe(i: Int): IntMaybe? { if (i > 0) { halveOr } else { null } }
     let onMaybeOr(f: IntMaybe?): Int? { if (f != null) { f(10) } else { null } }
@@ -327,7 +327,7 @@ function value of their own and call what `makeMaybe` gives back.
     let m2none: IntMaybe? = firstOf<IntMaybe>([null, halveOr]);
     console.log("${callOr(m2, 8)} ${callOr(m2, 5)} ${callOr(m2none, 8)}");
     let m3: MaybeMaker = same<MaybeMaker>(makeMaybe);
-    let cell = new Cell<MaybeMaker>(makeMaybe, null);
+    let cell = new Pod<MaybeMaker>(makeMaybe, null);
     let fromCell: MaybeMaker = cell.item;
     let spare: MaybeMaker? = cell.spare;
     console.log("${callOr(m3(1), 6)} ${callOr(m3(1), 5)} ${callOr(m3(0), 6)} ${makeOr(fromCell, 1, 4)} ${makeOr(spare, 1, 4)}");
@@ -437,4 +437,29 @@ map builder's values, a generic class's field set, and list items.
 1 -2 -3
 5 -1 -4 -3 4
 3 -1 2 2 -2
+```
+
+## Nullable formals
+
+A nullable type formal's values, `V` for `<V extends AnyValue?>`, in a
+function and in a class's field, given null and values. Each backend's
+host test calls them too, in its own idiom: `V` is its bound without
+`?`, made nullable, so an optioning host gives `Option<String>` or
+`String?`, not a nested option.
+
+    export let eitherOr<V extends AnyValue?>(a: V, b: V): V {
+      if (a != null) { a } else { b }
+    }
+    export class Cell<V extends AnyValue?>(public var held: V) {}
+
+    let heldNow(c: Cell<String?>): String? { c.held }
+
+    let noString: String? = null;
+    let stored = new Cell<String?>(null);
+    let wasHeld = stored.held;
+    stored.held = "c";
+    console.log("${eitherOr(noString, "b")} ${eitherOr("a", "b")} ${eitherOr(noString, noString)} ${wasHeld} ${heldNow(stored)}");
+
+```log
+b a null null c
 ```

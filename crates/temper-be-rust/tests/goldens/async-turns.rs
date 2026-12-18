@@ -92,6 +92,9 @@ pub(crate) fn init() -> temper_core::Result<()> {
             GATE_B
                 .set(temper_core::PromiseBuilder::new())
                 .unwrap_or_else(|_| panic!());
+            MAYBE_WORD
+                .set(temper_core::PromiseBuilder::new())
+                .unwrap_or_else(|_| panic!());
             crate::support::run_async(Arc::new(move || {
                 let case_index: Arc<RwLock<i32>> = Arc::new(RwLock::new(0));
                 let k: Arc<RwLock<i32>> = Arc::new(RwLock::new(0));
@@ -178,6 +181,7 @@ pub(crate) fn init() -> temper_core::Result<()> {
                                     Arc::new(format!("B{}", temper_core::read_locked(&k))),
                                     10000,
                                 );
+                                maybe_word().complete(None);
                                 return None;
                             }
                             3 => {
@@ -227,6 +231,66 @@ pub(crate) fn init() -> temper_core::Result<()> {
                             None
                         } else {
                             None
+                        }
+                    })
+                })
+            }));
+            crate::support::run_async(Arc::new(move || {
+                let case_index: Arc<RwLock<i32>> = Arc::new(RwLock::new(0));
+                let got: Arc<RwLock<Option<Arc<String>>>> = Arc::new(RwLock::new(None));
+                let awaited: Arc<RwLock<Option<temper_core::Promise<Option<Arc<String>>>>>> =
+                    Arc::new(RwLock::new(None));
+                temper_core::SafeGenerator::from_fn({
+                    let got = got.clone();
+                    let case_index = case_index.clone();
+                    let awaited = awaited.clone();
+                    Arc::new(move |generator: temper_core::SafeGenerator<()>| loop {
+                        let case_index_local = temper_core::read_locked(&case_index);
+                        *case_index.write().unwrap() = -1;
+                        match case_index_local {
+                            0 => {
+                                *awaited.write().unwrap() = Some(maybe_word().promise());
+                                *case_index.write().unwrap() = 3;
+                                crate::support::awake_upon(
+                                    temper_core::read_locked(&awaited).unwrap(),
+                                    generator.clone(),
+                                );
+                                return Some(());
+                            }
+                            1 => {
+                                *got.write().unwrap() = Some(Arc::new("failed".to_string()));
+                                *case_index.write().unwrap() = 2;
+                            }
+                            2 => {
+                                println!(
+                                    "awaited {}",
+                                    if temper_core::read_locked(&got).is_none() {
+                                        Arc::new("null".to_string())
+                                    } else {
+                                        temper_core::read_locked(&got).unwrap()
+                                    }
+                                );
+                                return None;
+                            }
+                            3 => {
+                                if (|| {
+                                    *got.write().unwrap() = temper_core::read_locked(&awaited)
+                                        .as_ref()
+                                        .unwrap()
+                                        .get()?;
+                                    *case_index.write().unwrap() = 2;
+                                    Ok::<_, temper_core::Error>(())
+                                })()
+                                .is_err()
+                                {
+                                    {
+                                        *case_index.write().unwrap() = 1;
+                                    };
+                                }
+                            }
+                            _ => {
+                                return None;
+                            }
                         }
                     })
                 })
@@ -561,4 +625,10 @@ static GATE_B: OnceLock<temper_core::PromiseBuilder<i32>> = OnceLock::new();
 
 pub(crate) fn gate_b() -> temper_core::PromiseBuilder<i32> {
     crate::support::initialized(|| GATE_B.get()).clone()
+}
+
+static MAYBE_WORD: OnceLock<temper_core::PromiseBuilder<Option<Arc<String>>>> = OnceLock::new();
+
+pub(crate) fn maybe_word() -> temper_core::PromiseBuilder<Option<Arc<String>>> {
+    crate::support::initialized(|| MAYBE_WORD.get()).clone()
 }

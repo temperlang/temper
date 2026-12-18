@@ -896,7 +896,7 @@ public final class FunctionsGlobal {
         Tagged<Boolean> tag = x -> x + 1;
         Namer<Dog> namer = d -> "<" + d.name + ">";
         Flip<String, Integer> shownInt = i -> Integer.toString(i);
-        console.log("shapes " + flipped(flip) + " " + tagged(tag) + " " + tagged(x -> x * 5) + " " + new TagBox().run(tag) + " " + nameWith(namer, new Dog("rex")) + " " + shownInt.apply(5));
+        console.log("shapes " + flipped(flip) + " " + FunctionsGlobal.<Boolean>tagged(tag) + " " + FunctionsGlobal.<String>tagged(x -> x * 5) + " " + new TagBox().<Boolean>run(tag) + " " + nameWith(namer, new Dog("rex")) + " " + shownInt.apply(5));
         specialized();
     }
 }

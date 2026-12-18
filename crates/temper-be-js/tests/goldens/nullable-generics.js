@@ -561,6 +561,28 @@ function mapSix(g) {
   return mapOr(g, 6);
 }
 
+/**
+ * @template V
+ * @param {V | null} a
+ * @param {V | null} b
+ * @returns {V | null}
+ */
+export function eitherOr(a, b) {
+  if (a != null) {
+    return a;
+  } else {
+    return b;
+  }
+}
+
+/**
+ * @param {Cell<string>} c
+ * @returns {string | null}
+ */
+function heldNow(c) {
+  return c.held;
+}
+
 /** @template T */
 export class Slot extends type() {
   /** @type {T} */
@@ -892,7 +914,7 @@ class Holds extends type() {
  */
 
 /** @template U */
-class Cell extends type() {
+class Pod extends type() {
   /** @type {U} */
   #item;
   /** @type {U | null} */
@@ -901,10 +923,10 @@ class Cell extends type() {
   /**
    * @template U
    * @param {{ item: U, spare: U | null }} props
-   * @returns {Cell<U>}
+   * @returns {Pod<U>}
    */
   static new(props) {
-    return new Cell(props.item, props.spare);
+    return new Pod(props.item, props.spare);
   }
 
   /**
@@ -959,6 +981,28 @@ class Perch extends type() {
   }
 
   /** @param {U | null} value */
+  set held(value) {
+    this.#held = value;
+  }
+}
+
+/** @template V */
+export class Cell extends type() {
+  /** @type {V | null} */
+  #held;
+
+  /** @param {V | null} held */
+  constructor(held) {
+    super();
+    this.#held = held;
+  }
+
+  /** @returns {V | null} */
+  get held() {
+    return this.#held;
+  }
+
+  /** @param {V | null} value */
   set held(value) {
     this.#held = value;
   }
@@ -1107,13 +1151,13 @@ console.log(`${fromFirst} ${fromSecond} ${fromOn} ${applied} ${mapIntOr(6, halve
 const mixeds = Object.freeze([sized, ((s) => null)]);
 /** @type {Mixed<string>} */
 const firstMixed = listedGet(/** @type {Mixed<string>[]} */ (mixeds), 0);
-console.log(`${applyAll(4, maybes)} ${applyAll(3, maybes)} ${applyMixed("a", mixeds)} ${applyMixed(null, mixeds)} ${firstMixed("b") ?? -1}`);
+console.log(`${applyAll(4, maybes)} ${applyAll(3, maybes)} ${applyMixed("a", mixeds)} ${applyMixed(/** @type {string | null} */ (null), mixeds)} ${firstMixed("b") ?? -1}`);
 const m2 = firstOf(Object.freeze([halveOr, null]));
 const m2none = firstOf(Object.freeze([null, halveOr]));
 console.log(`${callOr(m2, 8)} ${callOr(m2, 5)} ${callOr(m2none, 8)}`);
 const m3 = same(makeMaybe);
-/** @type {Cell<MaybeMaker>} */
-const cell = new Cell(makeMaybe, null);
+/** @type {Pod<MaybeMaker>} */
+const cell = new Pod(makeMaybe, /** @type {MaybeMaker | null} */ (null));
 const fromCell = cell.item;
 const spare = cell.spare;
 console.log(`${callOr(m3(1), 6)} ${callOr(m3(1), 5)} ${callOr(m3(0), 6)} ${makeOr(fromCell, 1, 4)} ${makeOr(spare, 1, 4)}`);
@@ -1124,9 +1168,9 @@ const p3 = same(onMaybeOr);
 const p4 = firstOf(Object.freeze([onMaybeOr]));
 console.log(`${p3(halveOr) ?? -1} ${p3(null) ?? -1} ${onOr(p4, halveOr)} ${onOr(p4, null)} ${onOr(firstOf(Object.freeze([null])), halveOr)}`);
 const w2 = callWith(callSix, halveOr);
-const w2none = callWith(callSix, null);
+const w2none = callWith(callSix, /** @type {IntMaybe | null} */ (null));
 const w4 = callWith(makeFour, makeMaybe);
-const w4none = callWith(makeFour, null);
+const w4none = callWith(makeFour, /** @type {MaybeMaker | null} */ (null));
 console.log(`${w2} ${w2none} ${w4} ${w4none}`);
 /** @type {readonly MaybeMaker[]} */
 const makers = Object.freeze([makeMaybe]);
@@ -1157,7 +1201,7 @@ const onMappers = Object.freeze([onMapper]);
 /** @type {OnOr<Make<number | null> | null> | null} */
 const q5 = firstOf(onMappers);
 const w2m = callWith(mapSix, halveOr);
-const w2mNone = callWith(mapSix, null);
+const w2mNone = callWith(mapSix, /** @type {Make<number | null> | null} */ (null));
 console.log(`${onMapOr(q5, halveOr)} ${onMapOr(q5, null)} ${w2m} ${w2mNone}`);
 /** @type {(IntMaybe | null)[]} */
 const bag = [];
@@ -1190,3 +1234,9 @@ listBuilderSet(mbag, 0, makeMapper(1));
 /** @type {Map<string, Make<number | null> | null>} */
 const byKey = mapConstructor(/** @type {any} */ (Object.freeze([pairConstructor("h", makeMapper(1)), pairConstructor("n", null)])));
 console.log(`${mapOr(listedGet(mbag, 0), 6)} ${mapOr(listedGet(mbag, 1), 7)} ${mbag.length} ${mapOr(byKey.has("h") ? /** @type {Make<number | null> | null} */ (byKey.get("h")) : null, 4)} ${mapOr(byKey.has("n") ? /** @type {Make<number | null> | null} */ (byKey.get("n")) : null, 4)}`);
+const noString = /** @type {string | null} */ (null);
+/** @type {Cell<string>} */
+const stored = new Cell(/** @type {string | null} */ (null));
+const wasHeld = stored.held;
+stored.held = "c";
+console.log(`${eitherOr(noString, "b") ?? "null"} ${eitherOr("a", "b") ?? "null"} ${eitherOr(noString, noString) ?? "null"} ${wasHeld ?? "null"} ${heldNow(stored) ?? "null"}`);

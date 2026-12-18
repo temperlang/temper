@@ -1438,19 +1438,36 @@ impl<'a> Translator<'a> {
             let name = self.fresh_local(&format!("{}_", self.names.get(d)));
             self.renamed.insert(d, name);
         }
-        let mut used = HashSet::new();
+        let mut reads = HashMap::<DeclId, usize>::new();
         let mut assigned = HashSet::new();
         let mut uses_this = false;
+        // A parameter's null default is the parameter itself, read only
+        // where its `let` is ([`null_default`]).
+        let mut defaulted = Vec::new();
         temper_tmpl::analysis::walk(p, body, &mut |id| match p.nodes.get(id) {
             Node::Local { local } => {
-                used.insert(local);
+                *reads.entry(local).or_default() += 1;
             }
             Node::Assign { local, .. } => {
                 assigned.insert(local);
             }
+            Node::Let {
+                local,
+                init: Some(init),
+            } => defaulted.extend(null_default(p, init).map(|param| (local, param))),
             Node::This {} => uses_this = true,
             _ => {}
         });
+        for &(local, param) in &defaulted {
+            if !reads.contains_key(&local) {
+                if let Some(n) = reads.get_mut(&param) {
+                    *n -= 1;
+                }
+            }
+        }
+        let used: HashSet<DeclId> = (reads.into_iter())
+            .filter_map(|(d, n)| (n > 0).then_some(d))
+            .collect();
         let mut ps = Vec::new();
         let mut unused = Vec::new();
         for (i, &param) in p.nodes.list(params).iter().enumerate() {

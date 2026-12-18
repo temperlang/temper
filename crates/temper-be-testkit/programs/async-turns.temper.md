@@ -177,6 +177,7 @@ then 5 8 13
     let c = new Counter();
     let gateA = new PromiseBuilder<Int>();
     let gateB = new PromiseBuilder<Int>();
+    let maybeWord = new PromiseBuilder<String?>();
 
 Each of two blocks reads and writes the shared counter many times with no
 `await` between, awaits its own gate, and does it again. A third block
@@ -192,12 +193,22 @@ opens the gates. Run in parallel, the blocks would interleave their
       c.bump("B", 10000);
       let k = await gateB.promise orelse -1;
       c.bump("B${k.toString()}", 10000);
+      maybeWord.complete(null);
     }
     async { (): GeneratorResult<Empty> extends GeneratorFn =>
       console.log("opener: calling complete");
       gateA.complete(1);
       gateB.complete(2);
       console.log("opener: complete returned");
+    }
+
+A promise of a nullable type, completed with null, gives its `await`
+null (RFC 684's `core-std-bounds`: `PromiseBuilder`'s `R` is agnostic).
+The `B` block completes it last, so its waiter logs last.
+
+    async { (): GeneratorResult<Empty> extends GeneratorFn =>
+      let got = await maybeWord.promise orelse "failed";
+      console.log("awaited ${got ?? "null"}");
     }
 
 ```log
@@ -211,4 +222,5 @@ A1 start
 A1 done n=30000
 B2 start
 B2 done n=40000
+awaited null
 ```

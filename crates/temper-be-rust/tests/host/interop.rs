@@ -253,4 +253,21 @@ fn nullables() {
         "pile {}",
         ng::present(ng::Pile::new(HostPile(Arc::new(()))))
     );
+
+    // A nullable formal's `V` is an `Option<V>`, so `V` binds the type
+    // without `?`: a `Cell<String?>` is a `Cell<Arc<String>>`, never an
+    // `Option<Option<_>>`.
+    let either: Option<Arc<String>> = ng::either_or(None, Some(Arc::new("b".into())));
+    let both = ng::either_or(Some(Arc::new("a".to_string())), Some(Arc::new("b".into())));
+    let neither: Option<Arc<String>> = ng::either_or(None, None);
+    let cell: ng::Cell<Arc<String>> = ng::Cell::new(None);
+    let was_held = cell.held();
+    cell.set_held(Some(Arc::new("c".into())));
+    println!(
+        "nullable formals {} {} {} {}",
+        either.unwrap(),
+        both.unwrap(),
+        shown(&[neither, was_held]),
+        cell.held().unwrap()
+    );
 }

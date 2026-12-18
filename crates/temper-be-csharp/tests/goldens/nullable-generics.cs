@@ -494,6 +494,23 @@ public static class NullableGenericsGlobal
         return MapOr(g, 6);
     }
 
+    public static Optional<V> EitherOr<V>(Optional<V> a, Optional<V> b)
+    {
+        if (a.HasValue)
+        {
+            return a;
+        }
+        else
+        {
+            return b;
+        }
+    }
+
+    internal static string? HeldNow(Cell<string> c)
+    {
+        return Optional.OrNull<string>(c.Held);
+    }
+
     static NullableGenericsGlobal()
     {
         ILoggingConsole console = Support.Logging.LoggingConsoleFactory.CreateConsole("NullableGenerics");
@@ -664,7 +681,7 @@ public static class NullableGenericsGlobal
         IntMaybe? m2none = Optional.OrNull<Func<int, int?>>(FirstOf(Listed.CreateReadOnlyList<Optional<IntMaybe>>(Optional<Func<int, int?>>.None, Optional.Of<Func<int, int?>>(HalveOr))));
         console.Log(string.Create(CultureInfo.InvariantCulture, $"{CallOr(m2, 8)} {CallOr(m2, 5)} {CallOr(m2none, 8)}"));
         MaybeMaker m3 = Same((MaybeMaker)MakeMaybe);
-        Cell<MaybeMaker> cell = new Cell<MaybeMaker>(MakeMaybe, Optional<Func<int, Func<int, int?>?>>.None);
+        Pod<MaybeMaker> cell = new Pod<MaybeMaker>(MakeMaybe, Optional<Func<int, Func<int, int?>?>>.None);
         MaybeMaker fromCell = cell.Item;
         MaybeMaker? spare = Optional.OrNull<Func<int, Func<int, int?>?>>(cell.Spare);
         console.Log(string.Create(CultureInfo.InvariantCulture, $"{CallOr(m3(1), 6)} {CallOr(m3(1), 5)} {CallOr(m3(0), 6)} {MakeOr(fromCell, 1, 4)} {MakeOr(spare, 1, 4)}"));
@@ -724,5 +741,15 @@ public static class NullableGenericsGlobal
         Listed.Set(mbag, 0, Optional.Of<Func<int, int?>>(MakeMapper(1)).Convert<Func<int, Optional<int>>>(f26 => (int a42) => Optional.Of<int>(f26(a42))));
         IReadOnlyDictionary<string, Optional<Func<int, Optional<int>>>> byKey = Mapped.ConstructMap(Listed.CreateReadOnlyList<KeyValuePair<string, Optional<Func<int, Optional<int>>>>>(new KeyValuePair<string, Optional<Func<int, Optional<int>>>>("h", Optional.Of<Func<int, int?>>(MakeMapper(1)).Convert<Func<int, Optional<int>>>(f27 => (int a43) => Optional.Of<int>(f27(a43)))), new KeyValuePair<string, Optional<Func<int, Optional<int>>>>("n", Optional<Func<int, Optional<int>>>.None)));
         console.Log(string.Create(CultureInfo.InvariantCulture, $"{MapOr(Listed.Get(mbag, 0).Convert<Func<int, int?>>(f28 => (int a44) => Optional.ToNullable<int>(f28(a44))).OrNull(), 6)} {MapOr(Listed.Get(mbag, 1).Convert<Func<int, int?>>(f29 => (int a45) => Optional.ToNullable<int>(f29(a45))).OrNull(), 7)} {mbag.Count} {MapOr(Mapped.GetOrDefault(byKey, "h", Optional<Func<int, Optional<int>>>.None).Convert<Func<int, int?>>(f30 => (int a46) => Optional.ToNullable<int>(f30(a46))).OrNull(), 4)} {MapOr(Mapped.GetOrDefault(byKey, "n", Optional<Func<int, Optional<int>>>.None).Convert<Func<int, int?>>(f31 => (int a47) => Optional.ToNullable<int>(f31(a47))).OrNull(), 4)}"));
+        string? noString = null;
+        Cell<string> stored = new Cell<string>(Optional<string>.None);
+        string? wasHeld = Optional.OrNull<string>(stored.Held);
+        stored.Held = Optional.Of<string>("c");
+        string? part = Optional.OrNull<string>(EitherOr(Optional.Of<string>(noString), Optional.Of<string>("b")));
+        string? part2 = Optional.OrNull<string>(EitherOr(Optional.Of<string>("a"), Optional.Of<string>("b")));
+        string? part3 = Optional.OrNull<string>(EitherOr(Optional.Of<string>(noString), Optional.Of<string>(noString)));
+        string? part4 = wasHeld;
+        string? part5 = HeldNow(stored);
+        console.Log((part == null ? "null" : part) + " " + (part2 == null ? "null" : part2) + " " + (part3 == null ? "null" : part3) + " " + (part4 == null ? "null" : part4) + " " + (part5 == null ? "null" : part5));
     }
 }

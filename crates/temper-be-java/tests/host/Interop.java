@@ -18,6 +18,7 @@ import java.util.function.IntPredicate;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
 import nullable_generics.Box;
+import nullable_generics.Cell;
 import nullable_generics.IntMaybe;
 import nullable_generics.Mixed;
 import nullable_generics.NullableGenericsGlobal;
@@ -219,5 +220,17 @@ public final class Interop {
         // argument, a lambda for its one method.
         Pile<Integer> pile = () -> Arrays.asList(1, null);
         System.out.println("pile " + NullableGenericsGlobal.present(pile));
+
+        // A nullable formal's values are {@code @Nullable V}: null or a
+        // value, never a nested option. A {@code Cell<String?>} is a
+        // {@code Cell<String>}.
+        @Nullable String either = NullableGenericsGlobal.eitherOr(null, "b");
+        @Nullable String neither = NullableGenericsGlobal.<String>eitherOr(null, null);
+        Cell<String> cell = new Cell<>(null);
+        @Nullable String wasHeld = cell.getHeld();
+        cell.setHeld("c");
+        System.out.println("nullable formals " + either + " "
+            + NullableGenericsGlobal.eitherOr("a", "b") + " " + neither + "," + wasHeld + " "
+            + cell.getHeld());
     }
 }

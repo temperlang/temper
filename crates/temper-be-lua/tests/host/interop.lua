@@ -168,6 +168,15 @@ function HostPile.methods.all(this)
 end
 print("pile " .. ng.present(HostPile()))
 
+-- A nullable formal's values are a value or `temper.null`, never a
+-- nested option.
+local either = ng.eitherOr(temper.null, "b")
+local cell = ng.Cell(temper.null)
+local wasHeld = cell.held
+cell.held = "c"
+print("nullable formals " .. tostring(either) .. " " .. tostring(ng.eitherOr("a", "b")) .. " "
+  .. shown({ ng.eitherOr(temper.null, temper.null), wasHeld }) .. " " .. tostring(cell.held))
+
 -- Generated code reads `nil` as null too, as no function and as a
 -- callback's result, though its annotations name only `temper.null`.
 ---@diagnostic disable-next-line: param-type-mismatch, return-type-mismatch

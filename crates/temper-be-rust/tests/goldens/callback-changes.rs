@@ -234,47 +234,50 @@ pub(crate) fn init() -> temper_core::Result<()> {
                 temper_core::SafeGenerator::from_fn({
                     let i = i.clone();
                     let case_index = case_index.clone();
-                    Arc::new(move |_generator: temper_core::SafeGenerator<Arc<String>>| loop {
-                        let case_index_local = temper_core::read_locked(&case_index);
-                        *case_index.write().unwrap() = -1;
-                        match case_index_local {
-                            0 => {
-                                *i.write().unwrap() = 0;
-                                *case_index.write().unwrap() = 1;
-                            }
-                            1 => {
-                                if temper_core::read_locked(&i) < 2 {
-                                    *case_index.write().unwrap() = 2;
-                                } else {
-                                    *case_index.write().unwrap() = -1;
+                    Arc::new(
+                        move |_generator: temper_core::SafeGenerator<Arc<String>>| loop {
+                            let case_index_local = temper_core::read_locked(&case_index);
+                            *case_index.write().unwrap() = -1;
+                            match case_index_local {
+                                0 => {
+                                    *i.write().unwrap() = 0;
+                                    *case_index.write().unwrap() = 1;
+                                }
+                                1 => {
+                                    if temper_core::read_locked(&i) < 2 {
+                                        *case_index.write().unwrap() = 2;
+                                    } else {
+                                        *case_index.write().unwrap() = -1;
+                                    }
+                                }
+                                2 => {
+                                    if temper_core::read_locked(&i) == 1 {
+                                        *case_index.write().unwrap() = 3;
+                                    } else {
+                                        *case_index.write().unwrap() = 5;
+                                    }
+                                }
+                                3 => {
+                                    {
+                                        *CURRENT.write().unwrap() = Some(fresh());
+                                    }
+                                    *case_index.write().unwrap() = 4;
+                                }
+                                4 => {
+                                    *i.write().unwrap() =
+                                        temper_core::read_locked(&i).wrapping_add(1);
+                                    *case_index.write().unwrap() = 1;
+                                }
+                                5 => {
+                                    *case_index.write().unwrap() = 4;
+                                    return Some(Arc::new("first".to_string()));
+                                }
+                                _ => {
+                                    return None;
                                 }
                             }
-                            2 => {
-                                if temper_core::read_locked(&i) == 1 {
-                                    *case_index.write().unwrap() = 3;
-                                } else {
-                                    *case_index.write().unwrap() = 5;
-                                }
-                            }
-                            3 => {
-                                {
-                                    *CURRENT.write().unwrap() = Some(fresh());
-                                }
-                                *case_index.write().unwrap() = 4;
-                            }
-                            4 => {
-                                *i.write().unwrap() = temper_core::read_locked(&i).wrapping_add(1);
-                                *case_index.write().unwrap() = 1;
-                            }
-                            5 => {
-                                *case_index.write().unwrap() = 4;
-                                return Some(Arc::new("first".to_string()));
-                            }
-                            _ => {
-                                return None;
-                            }
-                        }
-                    })
+                        },
+                    )
                 })
             })));
             let first_step = stepped(current());
@@ -471,34 +474,36 @@ pub(crate) fn fresh() -> temper_core::SafeGenerator<Arc<String>> {
         temper_core::SafeGenerator::from_fn({
             let i = i.clone();
             let case_index = case_index.clone();
-            Arc::new(move |_generator: temper_core::SafeGenerator<Arc<String>>| loop {
-                let case_index_local = temper_core::read_locked(&case_index);
-                *case_index.write().unwrap() = -1;
-                match case_index_local {
-                    0 => {
-                        *i.write().unwrap() = 0;
-                        *case_index.write().unwrap() = 1;
-                    }
-                    1 => {
-                        if temper_core::read_locked(&i) < 1 {
-                            *case_index.write().unwrap() = 2;
-                        } else {
-                            *case_index.write().unwrap() = -1;
+            Arc::new(
+                move |_generator: temper_core::SafeGenerator<Arc<String>>| loop {
+                    let case_index_local = temper_core::read_locked(&case_index);
+                    *case_index.write().unwrap() = -1;
+                    match case_index_local {
+                        0 => {
+                            *i.write().unwrap() = 0;
+                            *case_index.write().unwrap() = 1;
+                        }
+                        1 => {
+                            if temper_core::read_locked(&i) < 1 {
+                                *case_index.write().unwrap() = 2;
+                            } else {
+                                *case_index.write().unwrap() = -1;
+                            }
+                        }
+                        2 => {
+                            *case_index.write().unwrap() = 3;
+                            return Some(show_words(words(1)));
+                        }
+                        3 => {
+                            *i.write().unwrap() = temper_core::read_locked(&i).wrapping_add(1);
+                            *case_index.write().unwrap() = 1;
+                        }
+                        _ => {
+                            return None;
                         }
                     }
-                    2 => {
-                        *case_index.write().unwrap() = 3;
-                        return Some(show_words(words(1)));
-                    }
-                    3 => {
-                        *i.write().unwrap() = temper_core::read_locked(&i).wrapping_add(1);
-                        *case_index.write().unwrap() = 1;
-                    }
-                    _ => {
-                        return None;
-                    }
-                }
-            })
+                },
+            )
         })
     }))
 }

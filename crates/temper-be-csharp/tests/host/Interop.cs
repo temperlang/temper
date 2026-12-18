@@ -207,6 +207,17 @@ static class Interop
             $"callback lists {NullableGenericsGlobal.ApplyAll(4, callbacks)} {NullableGenericsGlobal.ApplyMixed<string>("a", mixers)} {NullableGenericsGlobal.ApplyMixed<string>(null, mixers)}");
 
         Console.WriteLine($"pile {NullableGenericsGlobal.Present(new HostPile())}");
+
+        // A nullable formal's `V` is `Optional<V>`, so `V` binds the type
+        // without `?`: a `Cell<String?>` is a `Cell<string>`, never an
+        // option of an option.
+        Optional<string> either = NullableGenericsGlobal.EitherOr<string>(null, "b");
+        Optional<string> neither = NullableGenericsGlobal.EitherOr<string>(Optional.None, null);
+        var cell = new Cell<string>(null);
+        Optional<string> wasHeld = cell.Held;
+        cell.Held = "c";
+        Console.WriteLine(
+            $"nullable formals {either.OrNull()} {NullableGenericsGlobal.EitherOr<string>("a", "b").OrNull()} {Shown(new[] { neither, wasHeld })} {cell.Held.OrNull()}");
     }
 
     // A host's implementation of an interface with a `T?` in a type

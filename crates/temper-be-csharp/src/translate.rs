@@ -387,7 +387,8 @@ impl Whole {
                 taken.insert(format!("I{}", names.get(decl)));
             }
         }
-        let unclashed = unclashed(p, names);
+        let mut unclashed = unclashed(p, names);
+        unclashed.extend(type_params_unclashed(p, names, &type_nodes));
         taken.extend(unclashed.values().cloned());
         let mut module_namespaces: Vec<String> = (p.decls.ids())
             .filter(|&d| p.decls.contains(d))
@@ -858,9 +859,18 @@ impl<'a> Translator<'a> {
                     self.type_args.insert(decl, arg);
                     text?
                 }
-                None => self.p.name(decl).to_string(),
+                None => self.type_param_name(decl),
             },
         })
+    }
+
+    /// A type parameter's name: the source's, or where a member of its
+    /// class takes that, [`type_params_unclashed`]'s.
+    fn type_param_name(&self, decl: DeclId) -> String {
+        match self.whole.unclashed.get(&decl) {
+            Some(name) => name.clone(),
+            None => self.p.name(decl).to_string(),
+        }
     }
 
     /// A class's or interface's own type, as its body names it:
@@ -871,7 +881,7 @@ impl<'a> Translator<'a> {
         if params.is_empty() {
             return Ok(name);
         }
-        let names: Vec<String> = params.iter().map(|&t| self.p.name(t).to_string()).collect();
+        let names: Vec<String> = params.iter().map(|&t| self.type_param_name(t)).collect();
         Ok(format!("{name}<{}>", names.join(", ")))
     }
 
@@ -929,7 +939,7 @@ impl<'a> Translator<'a> {
         let mut names = Vec::new();
         let mut constraints = Vec::new();
         for t in params {
-            let name = p.name(t).to_string();
+            let name = self.type_param_name(t);
             let mut bounds = Vec::new();
             let supers = p.decls.supers(t);
             if self.class_bounded(t)
@@ -4480,6 +4490,65 @@ fn unclashed(p: &Program, names: &NameMap) -> HashMap<DeclId, String> {
             && (holders.iter()).all(|&o| p.decls.get(o).kind == DeclKind::Interface);
         if interfaces_only {
             out.insert(d, base.to_string());
+        }
+    }
+    out
+}
+
+/// A class's or interface's type parameters whose names its members or
+/// itself take, which C# doesn't allow (CS0102, CS0694), as `W` beside
+/// the property `W` of `public w: W`: by declaration, the name with `T`
+/// before it, as C#'s convention has, and a number after where that's
+/// taken too. Members keep theirs, being API.
+fn type_params_unclashed(
+    p: &Program,
+    names: &NameMap,
+    type_nodes: &HashMap<DeclId, NodeId>,
+) -> HashMap<DeclId, String> {
+    let mut members: HashMap<DeclId, HashSet<String>> = HashMap::new();
+    for (&owner, &node) in type_nodes {
+        let (Node::Class { members: list, .. } | Node::Interface { members: list, .. }) =
+            p.nodes.get(node)
+        else {
+            continue;
+        };
+        for &m in p.nodes.list(list) {
+            let decl = match p.nodes.get(m) {
+                Node::Field { decl }
+                | Node::StaticField { decl }
+                | Node::Method { decl, .. }
+                | Node::AbstractMethod { decl, .. }
+                | Node::Function { decl, .. }
+                | Node::BodilessFunction { decl, .. } => decl,
+                _ => continue,
+            };
+            let taken = members.entry(owner).or_default();
+            taken.insert(names.get(decl).to_string());
+            // A field's property, in Pascal case.
+            if matches!(p.nodes.get(m), Node::Field { .. }) {
+                taken.insert(temper_tmpl::naming::pascal_case(p.name(decl)));
+            }
+        }
+    }
+    let mut out = HashMap::new();
+    for (&owner, taken) in &members {
+        let formals = p.decls.type_params(owner);
+        let own: HashSet<&str> = formals.iter().map(|&f| p.name(f)).collect();
+        for &f in formals {
+            let name = p.name(f);
+            if !taken.contains(name) && name != names.get(owner) {
+                continue;
+            }
+            let free = |n: &str| !taken.contains(n) && !own.contains(n) && n != names.get(owner);
+            let base = format!("T{name}");
+            let fresh = (1..)
+                .map(|i| match i {
+                    1 => base.clone(),
+                    i => format!("{base}{i}"),
+                })
+                .find(|n| free(n))
+                .unwrap_or(base);
+            out.insert(f, fresh);
         }
     }
     out

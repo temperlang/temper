@@ -55,6 +55,8 @@ __all__ = (
     'OnMaybeOr',
     'make_maybe',
     'call_or',
+    'either_or',
+    'Cell',
 )
 
 _T = _TypeVar('_T')
@@ -112,7 +114,7 @@ def with_default(x: _T, y: _T | None = None, /) -> _T:
 
 
 def _half_named(a: _A, /) -> _Pair[_A, _B | None]:  # pyright: ignore[reportInvalidTypeVarUse]
-    return _Pair(a, None)
+    return _cast('_Pair[_A, _B | None]', _Pair(a, None))
 
 
 def _known(x: _T | None, /) -> _T:
@@ -492,7 +494,7 @@ def _call_with(f: _Callable[[_U | None], int], x: _U | None, /) -> int:
     return f(x)
 
 
-class _Cell(_Generic[_U]):
+class _Pod(_Generic[_U]):
     __slots__ = ('_item', '_spare')
     _item: _U
     _spare: _U | None
@@ -626,6 +628,33 @@ class _Perch(_Generic[_U]):
         self._held = value
 
 
+def either_or(a: _V | None, b: _V | None, /) -> _V | None:
+    if a is not None:
+        return a
+    else:
+        return b
+
+
+class Cell(_Generic[_V]):
+    __slots__ = ('_held',)
+    _held: _V | None
+
+    def __init__(self, /, held: _V | None) -> None:
+        self._held = held
+
+    @property
+    def held(self, /) -> _V | None:
+        return self._held
+
+    @held.setter
+    def held(self, value: _V | None, /) -> None:
+        self._held = value
+
+
+def _held_now(c: Cell[str], /) -> str | None:
+    return c.held
+
+
 _console: _LoggingConsole = _LoggingConsole(__name__)
 _strings: _Sequence[str] = ('a', 'b')
 _no_strings: _Sequence[str] = ()
@@ -673,7 +702,7 @@ _console.log(f"{_pair.key} {'none' if (_subject10 := _pair.value) is None else _
 _built: _MutableSequence[int | None] = []
 _built.append(1)
 fill(_built)
-_counts: _MappingProxyType[str, int | None] = _map_constructor((_Pair('a', None), _Pair('b', 3)))
+_counts: _MappingProxyType[str, int | None] = _map_constructor((_cast('_Pair[str, int | None]', _Pair('a', None)), _Pair('b', 3)))
 _second: int = -1 if (_subject12 := _list_get(_built, 1)) is None else _subject12
 _third: int = -1 if (_subject13 := _list_get(_built, 2)) is None else _subject13
 _got_a: int = -2 if (_subject14 := _counts.get('a', -1)) is None else _subject14
@@ -727,7 +756,7 @@ _m2: IntMaybe | None = _first_of((_halve_or, None))
 _m2_none: IntMaybe | None = _first_of((None, _halve_or))
 _console.log(f'{call_or(_m2, 8)} {call_or(_m2, 5)} {call_or(_m2_none, 8)}')
 _m3: MaybeMaker = _same(make_maybe)
-_cell: _Cell[MaybeMaker] = _Cell(make_maybe, None)
+_cell: _Pod[MaybeMaker] = _Pod(make_maybe, None)
 _from_cell: MaybeMaker = _cell.item
 _spare: MaybeMaker | None = _cell.spare
 _console.log(f'{call_or(_m3(1), 6)} {call_or(_m3(1), 5)} {call_or(_m3(0), 6)} {_make_or(_from_cell, 1, 4)} {_make_or(_spare, 1, 4)}')
@@ -767,7 +796,7 @@ _bag.append(_halve_or)
 _list_builder_set(_bag, 0, make_maybe(1))
 _bag.append(make_maybe(0))
 _some_maker: MaybeMaker | None = make_maybe
-_by_name: _MappingProxyType[str, MaybeMaker | None] = _map_constructor((_Pair('m', _some_maker), _Pair('n', None)))
+_by_name: _MappingProxyType[str, MaybeMaker | None] = _map_constructor((_Pair('m', _some_maker), _cast('_Pair[str, MaybeMaker | None]', _Pair('n', None))))
 _on_builder: dict[str, OnMaybeOr | None] = {}
 _map_builder_set(_on_builder, 'o', _on_maybe_or)
 _map_builder_set(_on_builder, 'p', None)
@@ -783,5 +812,10 @@ _mbag: _MutableSequence[_Make[int | None] | None] = []
 _mbag.append(None)
 _mbag.append(_halve_or)
 _list_builder_set(_mbag, 0, _make_mapper(1))
-_by_key: _MappingProxyType[str, _Make[int | None] | None] = _map_constructor((_Pair('h', _make_mapper(1)), _Pair('n', None)))
+_by_key: _MappingProxyType[str, _Make[int | None] | None] = _map_constructor((_Pair('h', _make_mapper(1)), _cast('_Pair[str, _Make[int | None] | None]', _Pair('n', None))))
 _console.log(f"{_map_or(_list_get(_mbag, 0), 6)} {_map_or(_list_get(_mbag, 1), 7)} {len(_mbag)} {_map_or(_by_key.get('h', None), 4)} {_map_or(_by_key.get('n', None), 4)}")
+_no_string: str | None = None
+_stored: Cell[str] = Cell(None)
+_was_held: str | None = _stored.held
+_stored.held = 'c'
+_console.log(f"{'null' if (_part := either_or(_no_string, 'b')) is None else _part} {'null' if (_part2 := either_or('a', 'b')) is None else _part2} {'null' if (_part3 := either_or(_no_string, _no_string)) is None else _part3} {'null' if (_part4 := _was_held) is None else _part4} {'null' if (_part5 := _held_now(_stored)) is None else _part5}")

@@ -371,7 +371,7 @@ pub(crate) fn nested_roles() {
     let maybe_int: Option<Arc<dyn Fn(i32) -> i32 + Send + Sync>> = maybe_of::<i32>(true);
     let none_int: Option<Arc<dyn Fn(i32) -> i32 + Send + Sync>> = maybe_of::<i32>(false);
     let mine: Option<Arc<dyn Fn(i32) -> i32 + Send + Sync>> = Some(plus.clone());
-    let pack: Pack<i32> = Pack::new(Arc::new(vec![plus.clone()]), None);
+    let pack: Pack<i32> = Pack::<i32>::new(Arc::new(vec![plus.clone()]), None);
     *pack.0.last.write().unwrap() = Some(plus.clone());
     let held: Box<Arc<dyn Fn(i32) -> i32 + Send + Sync>> = Box::new(plus.clone());
     let cell: Cell<Arc<dyn Fn(i32) -> i32 + Send + Sync>> = Cell::new(of_int());

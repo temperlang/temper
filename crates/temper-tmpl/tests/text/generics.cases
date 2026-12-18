@@ -201,6 +201,10 @@ T4 @13: type argument Stage#2 isn't within S#4's bound Scene#1
 === a type parameter's T? only where T is non-nullable (T5)
 tmpl 1 model 1 library gen 0.1.0
 
+uses `temper-core`#8 0.1.0 {
+  interface List#9<E#10> {}
+}
+
 module gen#0 {
   export interface Scene#1 {}
 
@@ -208,10 +212,18 @@ module gen#0 {
 
   fn bounded#5<U#6 extends Scene#1>(x#7: U#6?): Void {}
 
+  fn listed#11<T#12>(xs#13: List#9<T#12?>): Void {}
+
+  fn called#14<T#15>(f#16: fn (T#15?): Void): Void {}
+
+  fn fine#17<U#18 extends Scene#1>(xs#19: List#9<U#18?>, f#20: fn (U#18?): Void): Void {}
+
   init {}
 }
 --- problems
 T5 #4: T#3? wraps T#3, which may be nullable; only a non-nullable type parameter's type takes ?
+T5 #13: T#12? wraps T#12, which may be nullable; only a non-nullable type parameter's type takes ?
+T5 #16: T#15? wraps T#15, which may be nullable; only a non-nullable type parameter's type takes ?
 
 === bounds that are AnyValue, other type parameters, and several (T5)
 tmpl 1 model 1 library gen 0.1.0

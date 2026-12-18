@@ -231,6 +231,45 @@ roles, whose results are agnostic (`core-std-bounds`): `map` gives a
 a!,null,c! c 2 a!
 ```
 
+A generator of a nullable type yields null and values, and a never-null
+value's null check folds but still runs it (`bounded-values`): `loud`
+logs for `subject` and `chain`, but `never`, past a `??` whose left
+side is never null, doesn't run.
+
+    let generated<T>(make: Supplier<SafeGenerator<T>>): SafeGenerator<T> { make() }
+    let maybeWords(): SafeGenerator<String?> {
+      generated { (): GeneratorResult<String?> extends GeneratorFn =>
+        let words: List<String?> = [null, "a"];
+        for (var i = 0; i < words.length; ++i) {
+          yield words[i];
+        }
+      }
+    }
+    let stepped(r: GeneratorResult<String?>): String {
+      if (r is ValueResult<String?>) { r.value ?? "null" } else { "done" }
+    }
+    let steps = maybeWords();
+    let step1 = stepped(steps.nextSafe());
+    let step2 = stepped(steps.nextSafe());
+    let step3 = stepped(steps.nextSafe());
+    console.log("${step1} ${step2} ${step3}");
+
+    let loud<U extends Named>(u: U, what: String): U { console.log(what); u }
+    let folded<U extends Named>(u: U): String {
+      let a = loud(u, "subject") != null;
+      let b = u?.name;
+      let c = loud(u, "chain")?.name ?? loud(u, "never").name;
+      "${a} ${b} ${c}"
+    }
+    console.log(folded(new Named("n")));
+
+```log
+null a done
+subject
+chain
+true n n
+```
+
 ## Agnostic values
 
 A value of an agnostic `T` may be stored, returned, and passed where a
@@ -284,10 +323,13 @@ null r
 ## Defaults
 
 A parameter of a nullable or non-nullable formal's type may have a
-default, which a null passed takes too (`parameter-defaults`).
+default, which a null passed takes too (`parameter-defaults`), and so
+may a `U?` one, here `null`, read or not.
 
     let withDefault<V extends AnyValue?>(x: V, y: V = x): V { y }
     let pairWith<U extends AnyValue>(x: U, y: U = x): List<U> { [x, y] }
+    let maybeWith<U extends AnyValue>(x: U, y: U? = null): U { y ?? x }
+    let ignoring<U extends AnyValue>(x: U, y: U? = null): U { x }
 
     let noString: String? = null;
     console.log("${withDefault<String?>("a", noString) ?? "null"} ${withDefault<String?>("a", "b") ?? "null"} ${withDefault<String?>("a") ?? "null"}");
@@ -296,11 +338,13 @@ default, which a null passed takes too (`parameter-defaults`).
     let de = pairWith("d", "e");
     let df = pairWith("f", null);
     console.log("${dd[0]}${dd[1]} ${de[0]}${de[1]} ${df[0]}${df[1]}");
+    console.log("${maybeWith("g")} ${maybeWith("g", "h")} ${maybeWith(1, null)} ${ignoring("i")} ${ignoring(2, 3)}");
 
 ```log
 a b a
 1 c
 dd de ff
+g h 1 i 2
 ```
 
 ## Nested
@@ -313,7 +357,7 @@ like any other, inside a list and a function type too
     class Cell<V extends AnyValue?>(public var held: V) {
       public swap(v: V): V { let old = held; held = v; old }
     }
-    let cells: List<Cell<Int?>> = [new Cell<Int?>(0), new Cell<Int?>(1)];
+    let cells: List<Cell<Int?>> = [new Cell<Int?>(null), new Cell<Int?>(1)];
     cells[0].held = null;
     let old = cells[1].swap(null);
     let heldNow = cells.map { (c: Cell<Int?>): Int? => c.held };
@@ -324,6 +368,34 @@ like any other, inside a list and a function type too
 
 ```log
 1 -1 2 3 -1
+```
+
+A nullable formal inside a map's value type, a `@fun` interface's
+signature, and a class's interface, each given null and a value.
+
+    let lookup<V extends AnyValue?>(m: Map<String, V>, k: String, fallback: V): V { m.getOr(k, fallback) }
+    @fun interface Pick<V extends AnyValue?>(a: V, b: V): V;
+    let picked<V extends AnyValue?>(p: Pick<V>, a: V, b: V): V { p(a, b) }
+    interface Holder<T> { public get(): T; }
+    class C5<W extends Named?>(public w: W) extends Holder<W> {
+      public get(): W { w }
+    }
+    let nameHeld<W extends Named?>(h: Holder<W>): String { h.get()?.name ?? "none" }
+
+    let byKey = new Map<String, String?>([new Pair<String, String?>("a", null), new Pair<String, String?>("b", "x")]);
+    let fromA = lookup(byKey, "a", "f");
+    let fromB = lookup(byKey, "b", null);
+    let fromC = lookup(byKey, "c", "f");
+    let firstOf: Pick<String?> = fn (a: String?, b: String?): String? { a ?? b };
+    let picked1 = picked(firstOf, null, "y");
+    let picked2 = picked(firstOf, "z", null);
+    let picked3 = picked<String?>(firstOf, null, null);
+    console.log("${fromA} ${fromB} ${fromC} ${picked1} ${picked2} ${picked3}");
+    console.log("${nameHeld(new C5<Named?>(null))} ${nameHeld(new C5<Named?>(new Named("w")))} ${nameHeld(new C5(new Named("v")))}");
+
+```log
+null x f y z null
+none w v
 ```
 
 ## The panic

@@ -29,6 +29,7 @@ public final class AsyncTurnsGlobal {
     static final Counter c;
     static final CompletableFuture<Integer> gateA;
     static final CompletableFuture<Integer> gateB;
+    static final CompletableFuture<@Nullable String> maybeWord;
 
     public static CompletableFuture<Integer> later(int n) {
         CompletableFuture<Integer> pb = new CompletableFuture<>();
@@ -287,6 +288,7 @@ public final class AsyncTurnsGlobal {
         c = new Counter();
         gateA = new CompletableFuture<>();
         gateB = new CompletableFuture<>();
+        maybeWord = new CompletableFuture<>();
         Supplier<Generator<Optional<? super Object>>> fn7 = () -> {
             class CaseIndexCell {
                 int value;
@@ -374,6 +376,7 @@ public final class AsyncTurnsGlobal {
                             break;
                         case 2:
                             c.bump("B" + k.value, 10000);
+                            maybeWord.complete(null);
                             return DoneResult.get();
                         case 3:
                             try {
@@ -424,5 +427,58 @@ public final class AsyncTurnsGlobal {
             return Core.safeAdaptGeneratorFn(convertedCoroutine::apply);
         };
         Core.runAsync(fn9);
+        Supplier<Generator<Optional<? super Object>>> fn10 = () -> {
+            class CaseIndexCell {
+                int value;
+            }
+            final CaseIndexCell caseIndex = new CaseIndexCell();
+            caseIndex.value = 0;
+            class GotCell {
+                @Nullable String value;
+            }
+            final GotCell got = new GotCell();
+            got.value = null;
+            class AwaitedCell {
+                @LateInit CompletableFuture<@Nullable String> value;
+            }
+            final AwaitedCell awaited = new AwaitedCell();
+            Function<Generator<Optional<? super Object>>, Result<Optional<? super Object>>> convertedCoroutine = generator -> {
+                while (true) {
+                    int caseIndexLocal = caseIndex.value;
+                    caseIndex.value = -1;
+                    switch (caseIndexLocal) {
+                        case 0:
+                            try {
+                                awaited.value = maybeWord;
+                                caseIndex.value = 3;
+                                Core.awakeUpon(awaited.value, generator);
+                                return new ValueResult<>(Optional.empty());
+                            } catch (RuntimeException ignored5) {
+                                caseIndex.value = 1;
+                            }
+                            break;
+                        case 1:
+                            got.value = "failed";
+                            caseIndex.value = 2;
+                            break;
+                        case 2:
+                            console.log("awaited " + (got.value == null ? "null" : got.value));
+                            return DoneResult.get();
+                        case 3:
+                            try {
+                                got.value = Core.getPromiseResult(awaited.value);
+                                caseIndex.value = 2;
+                            } catch (RuntimeException ignored6) {
+                                caseIndex.value = 1;
+                            }
+                            break;
+                        default:
+                            return DoneResult.get();
+                    }
+                }
+            };
+            return Core.safeAdaptGeneratorFn(convertedCoroutine::apply);
+        };
+        Core.runAsync(fn10);
     }
 }

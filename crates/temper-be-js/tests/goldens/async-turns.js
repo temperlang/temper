@@ -334,6 +334,8 @@ const c = new Counter();
 const gateA = new PromiseBuilder();
 /** @type {import("@temperlang/core/async.js").PromiseBuilder<number>} */
 const gateB = new PromiseBuilder();
+/** @type {import("@temperlang/core/async.js").PromiseBuilder<string | null>} */
+const maybeWord = new PromiseBuilder();
 
 /**
  * @param {(p: Promise<unknown>) => void} doAwait
@@ -367,6 +369,7 @@ function* fn8(doAwait) {
     k = -1;
   }
   c.bump(`B${k}`, 10000);
+  maybeWord.complete(null);
 }
 
 runAsync(adaptAwaiter(fn8));
@@ -383,3 +386,20 @@ function* fn9(doAwait) {
 }
 
 runAsync(adaptAwaiter(fn9));
+
+/**
+ * @param {(p: Promise<unknown>) => void} doAwait
+ * @returns {Generator<any>}
+ */
+function* fn10(doAwait) {
+  /** @type {string | null} */
+  let got;
+  try {
+    got = yield doAwait(maybeWord.promise);
+  } catch {
+    got = "failed";
+  }
+  console.log(`awaited ${got == null ? "null" : got}`);
+}
+
+runAsync(adaptAwaiter(fn10));

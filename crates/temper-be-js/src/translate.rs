@@ -1798,11 +1798,13 @@ impl<'a> Translator<'a> {
         }
     }
 
-    /// A call's arguments ([`Self::args`]), each function literal or
-    /// `null` for a parameter of a type parameter's type, as `x` in
-    /// `keep<T>(x: T)`, cast to its type here, as the call's `@template`
-    /// gives none: TypeScript takes a literal's parameters' types from
-    /// its interface, and would bind `T` to `null` from a `null`.
+    /// A call's or construction's arguments ([`Self::args`]), each
+    /// function literal or `null` for a parameter of a type parameter's
+    /// type, or its nullable type, as `x` in `keep<T>(x: T)` or a
+    /// nullable formal's `held` in `new Cell<String?>(null)`, cast to its
+    /// type here, as the call's `@template` gives none: TypeScript takes
+    /// a literal's parameters' types from its interface, and would bind
+    /// `T` to `null` from a `null`.
     fn literal_args_typed(&mut self, callee: DeclId, args: &[NodeId]) -> R<Vec<Expr>> {
         let p = self.p;
         let mut out = self.args(args)?;
@@ -1811,8 +1813,9 @@ impl<'a> Translator<'a> {
         };
         let params = p.types.list(params);
         for (i, (e, &arg)) in out.iter_mut().zip(args).enumerate() {
-            let generic = (params.get(i))
-                .is_some_and(|&t| matches!(p.types.get(t), TypeData::TypeParam { .. }));
+            let generic = (params.get(i)).is_some_and(|&t| {
+                matches!(p.types.get(p.types.non_null(t)), TypeData::TypeParam { .. })
+            });
             if generic && (self.holds_literal(arg) || matches!(p.nodes.get(arg), Node::Null {})) {
                 let ty = self.ty(p.nodes.ty(arg))?;
                 *e = Expr::Cast(ty, Box::new(std::mem::replace(e, Expr::Undefined)));
@@ -2115,7 +2118,10 @@ impl<'a> Translator<'a> {
             }
             Node::New { ctor, args, .. } => {
                 let class = self.class_ref(p.decls.get(ctor).owner);
-                Expr::New(Box::new(class), self.args(p.nodes.list(args))?)
+                Expr::New(
+                    Box::new(class),
+                    self.literal_args_typed(ctor, p.nodes.list(args))?,
+                )
             }
             Node::Upcast { value } | Node::Downcast { value } => {
                 self.converted(value, p.nodes.ty(id))?

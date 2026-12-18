@@ -958,6 +958,13 @@ fn runs() {
             let checkers = (mypy.as_deref(), pyright.as_deref());
             let logs = [&logged[..], &then[..], &nullables[..]];
             host_interop(&python, checkers, &out, &projects, logs, &mut failures);
+        } else {
+            // `py-builtin-params` is a functional test, which
+            // `TEMPER_CASES` may leave out.
+            eprintln!(
+                "skipped: host interop, which needs async-turns, py-builtin-params, and \
+                 nullable-generics, which TEMPER_CASES leaves out"
+            );
         }
         check_types(
             &out,

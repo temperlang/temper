@@ -93,9 +93,9 @@ public final class GenericReferencesGlobal {
         IntUnaryOperator first = Core.listGet(ops, 0)::apply;
         Map<String, Function<Integer, Integer>> byName = Core.mapConstructor(List.<Entry<String, Function<Integer, Integer>>>of(new SimpleImmutableEntry<String, Function<Integer, Integer>>("plus", plus::applyAsInt), new SimpleImmutableEntry<String, Function<Integer, Integer>>("same", ofInt::applyAsInt)));
         IntUnaryOperator fallback = byName.getOrDefault("none", plus::applyAsInt)::apply;
-        List<Function<Integer, Integer>> fromList = allOf();
-        @Nullable Function<Integer, Integer> maybeInt = maybeOf(true);
-        @Nullable Function<Integer, Integer> noneInt = maybeOf(false);
+        List<Function<Integer, Integer>> fromList = GenericReferencesGlobal.<Integer>allOf();
+        @Nullable Function<Integer, Integer> maybeInt = GenericReferencesGlobal.<Integer>maybeOf(true);
+        @Nullable Function<Integer, Integer> noneInt = GenericReferencesGlobal.<Integer>maybeOf(false);
         @Nullable Function<Integer, Integer> mine = plus::applyAsInt;
         Pack<Integer> pack = new Pack<Integer>(List.<Function<Integer, Integer>>of(plus::applyAsInt), null);
         pack.last = plus::applyAsInt;
@@ -128,7 +128,7 @@ public final class GenericReferencesGlobal {
         IntPredicate present = item -> isPresent(item);
         BiFunction<String, Integer, Entry<String, Integer>> pairs2 = (key, value) -> pairOf(key, value);
         IntFunction<List<Integer>> one = item -> single(item);
-        Supplier<List<String>> none = () -> nothing();
+        Supplier<List<String>> none = () -> GenericReferencesGlobal.<String>nothing();
         IntUnaryOperator explicit = item -> identity(item);
         @Nullable Function<Integer, Integer> maybe = item -> identity(item);
         console.log("lets " + m.apply("a") + " " + op.apply(1) + " " + present.test(2) + " " + pairs2.apply("k", 3).getKey() + " " + Core.listGet(one.apply(4), 0) + " " + none.get().size() + " " + explicit.applyAsInt(5) + " " + orLess(maybe, 6));
@@ -154,7 +154,7 @@ public final class GenericReferencesGlobal {
         Box<String> box = new Box<String>("v");
         Box<String> receiver = box;
         IntFunction<Entry<String, Integer>> pairs = item -> receiver.pairWith(item);
-        Function<Boolean, Entry<String, Boolean>> pairer = box.pairer();
+        Function<Boolean, Entry<String, Boolean>> pairer = box.<Boolean>pairer();
         console.log("methods " + wrap.apply(13).value + " " + Boxes.wrap(14).value + " " + pairs.apply(15).getKey() + pairs.apply(15).getValue() + " " + box.pairWith(16).getValue() + " " + box.mapped(item -> identity(item)).value + " " + box.selfMapper().apply("w") + " " + pairer.apply(true).getValue());
         nestedRoles();
     }

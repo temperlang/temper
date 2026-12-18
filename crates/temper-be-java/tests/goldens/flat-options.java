@@ -1,12 +1,21 @@
 package flat_options;
 
+import java.util.AbstractMap.SimpleImmutableEntry;
 import java.util.List;
+import java.util.Map;
+import java.util.Map.Entry;
 import java.util.Optional;
 import java.util.function.BiFunction;
 import java.util.function.Function;
+import java.util.function.Supplier;
 import java.util.logging.Logger;
 import temper.core.Core;
 import temper.core.Core.Console;
+import temper.core.Generator;
+import temper.core.Generator.DoneResult;
+import temper.core.Generator.Result;
+import temper.core.Generator.ValueResult;
+import temper.core.LateInit;
 import temper.core.Nullable;
 
 public final class FlatOptionsGlobal {
@@ -155,6 +164,89 @@ public final class FlatOptionsGlobal {
         }
     }
 
+    static <T extends @Nullable Object> Generator<T> generated(Supplier<Generator<T>> make) {
+        return make.get();
+    }
+
+    static Generator<@Nullable String> maybeWords() {
+        Supplier<Generator<@Nullable String>> fn = () -> {
+            class CaseIndexCell {
+                int value;
+            }
+            final CaseIndexCell caseIndex = new CaseIndexCell();
+            caseIndex.value = 0;
+            class WordsCell {
+                @LateInit List<@Nullable String> value;
+            }
+            final WordsCell words = new WordsCell();
+            class ICell {
+                int value;
+            }
+            final ICell i = new ICell();
+            i.value = 0;
+            Function<Generator<@Nullable String>, Result<@Nullable String>> convertedCoroutine = generator -> {
+                while (true) {
+                    int caseIndexLocal = caseIndex.value;
+                    caseIndex.value = -1;
+                    switch (caseIndexLocal) {
+                        case 0:
+                            words.value = Core.<@Nullable String>listOf(null, "a");
+                            i.value = 0;
+                            caseIndex.value = 1;
+                            break;
+                        case 1:
+                            if (i.value < words.value.size()) {
+                                caseIndex.value = 2;
+                            } else {
+                                caseIndex.value = -1;
+                            }
+                            break;
+                        case 2:
+                            caseIndex.value = 3;
+                            return new ValueResult<>(Core.listGet(words.value, i.value));
+                        case 3:
+                            i.value = i.value + 1;
+                            caseIndex.value = 1;
+                            break;
+                        default:
+                            return DoneResult.get();
+                    }
+                }
+            };
+            return Core.safeAdaptGeneratorFn(convertedCoroutine::apply);
+        };
+        return generated(fn);
+    }
+
+    static String stepped(Result<@Nullable String> r) {
+        if (r instanceof ValueResult) {
+            {
+                @Nullable String subject = ((ValueResult<@Nullable String>) r).value;
+                if (subject == null) {
+                    return "null";
+                } else {
+                    return subject;
+                }
+            }
+        } else {
+            return "done";
+        }
+    }
+
+    static <U extends Named> U loud(U u, String what) {
+        console.log(what);
+        return u;
+    }
+
+    static <U extends Named> String folded(U u) {
+        loud(u, "subject");
+        boolean a = true;
+        String b = u.name;
+        U subject = loud(u, "chain");
+        String c = subject.name;
+        return a + " " + b + " " + c;
+    }
+
     static <T extends @Nullable Object> List<T> listOf2(T a, T b) {
         return Core.<T>listOf(a, b);
     }
@@ -190,11 +282,51 @@ public final class FlatOptionsGlobal {
         return FlatOptionsGlobal.<U>pairWith(x, null);
     }
 
+    static <U> U maybeWith(U x, @Nullable U y) {
+        if (y == null) {
+            return x;
+        } else {
+            return y;
+        }
+    }
+
+    static <U> U maybeWith(U x) {
+        return FlatOptionsGlobal.<U>maybeWith(x, null);
+    }
+
+    static <U> U ignoring(U x, @Nullable U y) {
+        return x;
+    }
+
+    static <U> U ignoring(U x) {
+        return FlatOptionsGlobal.<U>ignoring(x, null);
+    }
+
     static @Nullable Integer eitherInt(@Nullable Integer a, @Nullable Integer b) {
         if (a == null) {
             return b;
         } else {
             return a;
+        }
+    }
+
+    static <V> @Nullable V lookup(Map<String, @Nullable V> m, String k, @Nullable V fallback) {
+        return m.getOrDefault(k, fallback);
+    }
+
+    static <V> @Nullable V picked(Pick<V> p, @Nullable V a, @Nullable V b) {
+        return p.apply(a, b);
+    }
+
+    static <W extends Named> String nameHeld(Holder<@Nullable W> h) {
+        {
+            @Nullable W subject2 = h.get();
+            @Nullable String subject = subject2 == null ? null : subject2.name;
+            if (subject == null) {
+                return "none";
+            } else {
+                return subject;
+            }
         }
     }
 
@@ -218,26 +350,26 @@ public final class FlatOptionsGlobal {
         console.log(t4 + (subject5 == null ? "none" : subject5) + " " + nameOrElse(new Named("r"), "s"));
         console.log(heldName(new Named("t")) + " " + keptName(new Named("v"), "v") + " " + keptName(new Named("w"), "x"));
         console.log(sumOr(1, 2) + " " + isCounted());
-        @Nullable String part3 = eitherOr(null, "b");
+        @Nullable String part3 = FlatOptionsGlobal.<String>eitherOr(null, "b");
         String t5 = (part3 == null ? "null" : part3) + " ";
         @Nullable String part4 = eitherOr("a", "b");
         String t6 = t5 + (part4 == null ? "null" : part4) + " ";
-        @Nullable Integer subject6 = eitherOr(null, null);
+        @Nullable Integer subject6 = FlatOptionsGlobal.<Integer>eitherOr(null, null);
         console.log(t6 + (subject6 == null ? -1 : subject6));
-        console.log(isNull(null) + " " + isNull("a") + " " + isNull("a"));
-        console.log(isNull(null) + " " + isNull(1) + " " + isNull(1));
-        console.log(isNull(null) + " " + isNull(new Named("n")));
-        @Nullable String subject7 = orElse(null, "y");
+        console.log(FlatOptionsGlobal.<String>isNull(null) + " " + isNull("a") + " " + isNull("a"));
+        console.log(FlatOptionsGlobal.<Integer>isNull(null) + " " + isNull(1) + " " + isNull(1));
+        console.log(FlatOptionsGlobal.<Named>isNull(null) + " " + isNull(new Named("n")));
+        @Nullable String subject7 = FlatOptionsGlobal.<String>orElse(null, "y");
         String t7 = (subject7 == null ? "null" : subject7) + " ";
         @Nullable String part5 = orElse("x", "y");
         String t8 = t7 + (part5 == null ? "null" : part5) + " ";
-        @Nullable Integer subject8 = orElse(null, 2);
+        @Nullable Integer subject8 = FlatOptionsGlobal.<Integer>orElse(null, 2);
         console.log(t8 + (subject8 == null ? -1 : subject8));
-        console.log("firstNonNull: " + firstNonNull(Core.<@Nullable String>listOf(null, null, "foo", "bar")));
+        console.log("firstNonNull: " + FlatOptionsGlobal.<String, String>firstNonNull(Core.<@Nullable String>listOf(null, null, "foo", "bar")));
         List<@Nullable Integer> maybeInts = Core.<@Nullable Integer>listOf(null, 4);
-        console.log((firstNonNull(maybeInts) + 1) + " " + firstNonNull(Core.<@Nullable Named>listOf(new Named("m"))).name);
-        console.log(describe(new Crate()) + " " + describe(null) + " " + describeBoth(new Crate()));
-        console.log(label(new Tin()) + " " + labelVia(new Tin()) + " " + maybeLabel(null) + " " + maybeLabel(new Tin()));
+        console.log((FlatOptionsGlobal.<Integer, Integer>firstNonNull(maybeInts) + 1) + " " + FlatOptionsGlobal.<Named, Named>firstNonNull(Core.<@Nullable Named>listOf(new Named("m"))).name);
+        console.log(describe(new Crate()) + " " + FlatOptionsGlobal.<Crate>describe(null) + " " + FlatOptionsGlobal.<Crate, Crate>describeBoth(new Crate()));
+        console.log(label(new Tin()) + " " + FlatOptionsGlobal.<Tin, Tin>labelVia(new Tin()) + " " + FlatOptionsGlobal.<Tin>maybeLabel(null) + " " + maybeLabel(new Tin()));
         @Nullable Integer noInt = null;
         List<@Nullable Integer> chained = chain(noInt, 1, 2);
         List<@Nullable Integer> forwards = forward(3, 4, noInt);
@@ -269,15 +401,21 @@ public final class FlatOptionsGlobal {
         };
         @Nullable String lastWord = Core.listedReduceObjToObj(words, noWord, fn2::apply);
         List<@Nullable String> present = Core.listFilterObj(words, w -> w != null);
-        console.log(shown + " " + (lastWord == null ? "null" : lastWord) + " " + present.size() + " " + firstNonNull(marked));
-        List<@Nullable String> maybes = listOf2(null, "a");
+        console.log(shown + " " + (lastWord == null ? "null" : lastWord) + " " + present.size() + " " + FlatOptionsGlobal.<String, String>firstNonNull(marked));
+        Generator<@Nullable String> steps = maybeWords();
+        String step1 = stepped(steps.get());
+        String step2 = stepped(steps.get());
+        String step3 = stepped(steps.get());
+        console.log(step1 + " " + step2 + " " + step3);
+        console.log(folded(new Named("n")));
+        List<@Nullable String> maybes = FlatOptionsGlobal.<@Nullable String>listOf2(null, "a");
         String t11 = maybes.size() + " ";
         @Nullable String subject11 = lastOf(maybes);
         String t12 = t11 + (subject11 == null ? "null" : subject11) + " ";
-        @Nullable Integer subject12 = lastOf(listOf2(1, null));
+        @Nullable Integer subject12 = lastOf(FlatOptionsGlobal.<@Nullable Integer>listOf2(1, null));
         console.log(t12 + (subject12 == null ? -1 : subject12) + " " + lastOf(listOf2(2, 3)));
         List<Optional<?>> empties = listOf2(Optional.empty(), Optional.empty());
-        @Nullable Optional<?> maybeEmpty = eitherOr(null, Optional.empty());
+        @Nullable Optional<?> maybeEmpty = FlatOptionsGlobal.<Optional<?>>eitherOr(null, Optional.empty());
         console.log(empties.size() + " " + (maybeEmpty != null) + " " + (firstOrNull(List.<Optional<?>>of()) == null) + " " + isNull(Optional.empty()));
         List<@Nullable String> firsts = listOf2(firstOrNull(List.<String>of("p")), firstOrNull(List.<String>of()));
         String t13 = firsts.size() + " ";
@@ -301,15 +439,16 @@ public final class FlatOptionsGlobal {
         String t17 = t16 + (subject19 == null ? "null" : subject19) + " ";
         @Nullable String subject20 = withDefault("a");
         console.log(t17 + (subject20 == null ? "null" : subject20));
-        @Nullable Integer subject21 = withDefault(1, null);
+        @Nullable Integer subject21 = FlatOptionsGlobal.<Integer>withDefault(1, null);
         String t18 = (subject21 == null ? -1 : subject21) + " ";
         @Nullable String subject22 = withDefault("c");
         console.log(t18 + (subject22 == null ? "null" : subject22));
         List<String> dd = pairWith("d");
         List<String> de = pairWith("d", "e");
-        List<String> df = pairWith("f", null);
+        List<String> df = FlatOptionsGlobal.<String>pairWith("f", null);
         console.log(Core.listGet(dd, 0) + Core.listGet(dd, 1) + " " + Core.listGet(de, 0) + Core.listGet(de, 1) + " " + Core.listGet(df, 0) + Core.listGet(df, 1));
-        List<Cell<Integer>> cells = List.<Cell<Integer>>of(new Cell<Integer>(0), new Cell<Integer>(1));
+        console.log(maybeWith("g") + " " + maybeWith("g", "h") + " " + FlatOptionsGlobal.<Integer>maybeWith(1, null) + " " + ignoring("i") + " " + ignoring(2, 3));
+        List<Cell<Integer>> cells = List.<Cell<Integer>>of(new Cell<Integer>(null), new Cell<Integer>(1));
         Core.listGet(cells, 0).held = null;
         @Nullable Integer old = Core.listGet(cells, 1).swap(null);
         List<@Nullable Integer> heldNow = Core.listMapObjToObj(cells, c -> c.held);
@@ -318,11 +457,39 @@ public final class FlatOptionsGlobal {
         String t20 = t19 + (subject23 == null ? -1 : subject23) + " " + heldNow.size() + " ";
         @Nullable Integer subject24 = eitherInt(null, 3);
         String t21 = t20 + (subject24 == null ? -1 : subject24) + " ";
-        @Nullable Integer subject25 = lastOf(listOf2(2, null));
+        @Nullable Integer subject25 = lastOf(FlatOptionsGlobal.<@Nullable Integer>listOf2(2, null));
         console.log(t21 + (subject25 == null ? -1 : subject25));
+        Map<String, @Nullable String> byKey = Core.mapConstructor(List.<Entry<String, @Nullable String>>of(new SimpleImmutableEntry<String, @Nullable String>("a", null), new SimpleImmutableEntry<String, @Nullable String>("b", "x")));
+        @Nullable String fromA = lookup(byKey, "a", "f");
+        @Nullable String fromB = FlatOptionsGlobal.<String>lookup(byKey, "b", null);
+        @Nullable String fromC = lookup(byKey, "c", "f");
+        Pick<String> fn5 = (a, b) -> {
+            if (a == null) {
+                return b;
+            } else {
+                return a;
+            }
+        };
+        Pick<String> firstOf = fn5;
+        @Nullable String picked1 = FlatOptionsGlobal.<String>picked(firstOf, null, "y");
+        @Nullable String picked2 = FlatOptionsGlobal.<String>picked(firstOf, "z", null);
+        @Nullable String picked3 = FlatOptionsGlobal.<String>picked(firstOf, null, null);
+        @Nullable String part6 = fromA;
+        String t22 = (part6 == null ? "null" : part6) + " ";
+        @Nullable String part7 = fromB;
+        String t23 = t22 + (part7 == null ? "null" : part7) + " ";
+        @Nullable String part8 = fromC;
+        String t24 = t23 + (part8 == null ? "null" : part8) + " ";
+        @Nullable String part9 = picked1;
+        String t25 = t24 + (part9 == null ? "null" : part9) + " ";
+        @Nullable String part10 = picked2;
+        String t26 = t25 + (part10 == null ? "null" : part10) + " ";
+        @Nullable String part11 = picked3;
+        console.log(t26 + (part11 == null ? "null" : part11));
+        console.log(nameHeld(new C5<Named>(null)) + " " + nameHeld(new C5<Named>(new Named("w"))) + " " + nameHeld(new C5<Named>(new Named("v"))));
         List<@Nullable String> nothing = Core.<@Nullable String>listOf((String) null);
         console.log("before");
-        console.log(firstNonNull(nothing));
+        console.log(FlatOptionsGlobal.<String, String>firstNonNull(nothing));
         console.log("after");
     }
 }

@@ -227,6 +227,8 @@ module `async-turns` {
 
   let gateB: PromiseBuilder<Int32>;
 
+  let maybeWord: PromiseBuilder<String?>;
+
   init {
     init ~console = getConsole(omitted);
     init t = ticks(2, (fn ~fn~7(i~6: Int32): Void {
@@ -264,6 +266,7 @@ module `async-turns` {
     init c = new constructor~4();
     init gateA = new constructor<Int32>();
     init gateB = new constructor<Int32>();
+    init maybeWord = new constructor<String?>();
     async((fn generator ~fn~13(): SafeGenerator<Empty> {
       c.bump("A", 10000);
       let k: Int32 = (orelse((await(gateA.promise())^): Int32, %Int32.neg(1))): Int32;
@@ -273,12 +276,17 @@ module `async-turns` {
       c.bump("B", 10000);
       let k~2: Int32 = (orelse((await(gateB.promise())^): Int32, %Int32.neg(1))): Int32;
       c.bump(%String.cat("B", k~2.toString(omitted)), 10000);
+      maybeWord.complete((null): String?);
     }): fn (): SafeGenerator<Empty>);
     async((fn generator ~fn~15(): SafeGenerator<Empty> {
       ~console.log("opener: calling complete");
       gateA.complete(1);
       gateB.complete(2);
       ~console.log("opener: complete returned");
+    }): fn (): SafeGenerator<Empty>);
+    async((fn generator ~fn~16(): SafeGenerator<Empty> {
+      let got: String? = (orelse((await(maybeWord.promise())^): String?, (asNullable("failed")): String?)): String?;
+      ~console.log(%String.cat("awaited ", (if (isNull(got)) "null" else (nonNull(got)): String): String));
     }): fn (): SafeGenerator<Empty>);
   }
 }

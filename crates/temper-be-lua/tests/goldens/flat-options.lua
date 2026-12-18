@@ -328,6 +328,66 @@ local function orNull(w)
 end
 
 ---@generic T
+---@param make fun(): temper.Generator
+---@return temper.Generator
+local function generated(make)
+  return make()
+end
+
+---@return temper.Generator
+local function maybeWords()
+  local function fn()
+    local words = { temper.null, "a" }
+    do
+      local i = 0
+      while i < temper.list_length(words) do
+        temper.yield(temper.list_get(words, i))
+        i = temper.int32_add(i, 1)
+      end
+    end
+  end
+  return generated(temper.adapt_generator_fn(fn))
+end
+
+---@param r table
+---@return string
+local function stepped(r)
+  if r[1] ~= nil then
+    do
+      local subject = (r --[[@as table]])[2]
+      if temper.is_null(subject) then
+        return "null"
+      else
+        return subject --[[@as string]]
+      end
+    end
+  else
+    return "done"
+  end
+end
+
+---@generic U: flat-options.Named
+---@param u U
+---@param what string
+---@return U
+local function loud(u, what)
+  temper.log(what)
+  return u
+end
+
+---@generic U: flat-options.Named
+---@param u U
+---@return string
+local function folded(u)
+  loud(u, "subject")
+  local a = true
+  local b = u.name
+  local subject = loud(u, "chain")
+  local c = subject.name
+  return tostring(a) .. " " .. b .. " " .. c
+end
+
+---@generic T
 ---@param a T
 ---@param b T
 ---@return T[]
@@ -400,6 +460,32 @@ local function pairWith(x, y)
   return { x, y }
 end
 
+---@generic U
+---@param x U
+---@param y? U|temper.Null
+---@return U
+local function maybeWith(x, y)
+  if y == nil then
+    y = temper.null
+  end
+  if temper.is_null(y) then
+    return x
+  else
+    return y --[[@as any]]
+  end
+end
+
+---@generic U
+---@param x U
+---@param y? U|temper.Null
+---@return U
+local function ignoring(x, y)
+  if y == nil then
+    y = temper.null
+  end
+  return x
+end
+
 ---@class flat-options.Cell
 ---@field held any|temper.Null
 ---@field swap fun(self: flat-options.Cell, v: any|temper.Null): any|temper.Null
@@ -431,6 +517,67 @@ local function eitherInt(a, b)
     return b
   else
     return a
+  end
+end
+
+---@generic V
+---@param m table<string, V|temper.Null>
+---@param k string
+---@param fallback V|temper.Null
+---@return V|temper.Null
+local function lookup(m, k, fallback)
+  return temper.mapped_getor(m, k, fallback)
+end
+
+---@alias flat-options.Pick<V> fun(a: V|temper.Null, b: V|temper.Null): V|temper.Null
+
+---@generic V
+---@param p flat-options.Pick<V>
+---@param a V|temper.Null
+---@param b V|temper.Null
+---@return V|temper.Null
+local function picked(p, a, b)
+  return p(a, b)
+end
+
+---@class flat-options.Holder
+---@field get fun(self: flat-options.Holder): any
+
+---@class flat-options.Holder.type: temper.Type
+local Holder = temper.type("flat-options.Holder")
+
+---@class flat-options.C5: flat-options.Holder
+---@field w any|temper.Null
+---@field get fun(self: flat-options.C5): any|temper.Null
+
+---@class flat-options.C5.type: temper.Type
+---@operator call: flat-options.C5
+local C5 = temper.type("flat-options.C5", Holder)
+
+---@param this flat-options.C5
+---@param w any|temper.Null
+function C5.constructor(this, w)
+  this.w = w
+end
+
+---@param this flat-options.C5
+---@return any|temper.Null
+function C5.methods.get(this)
+  return this.w
+end
+
+---@generic W: flat-options.Named
+---@param h flat-options.Holder
+---@return string
+local function nameHeld(h)
+  do
+    local subject2 = h:get()
+    local subject = temper.is_null(subject2) and temper.null or (subject2 --[[@as any]]).name
+    if temper.is_null(subject) then
+      return "none"
+    else
+      return subject --[[@as string]]
+    end
   end
 end
 
@@ -505,6 +652,12 @@ end
 local lastWord = temper.listed_reducefrom(words, noWord, fn2)
 local present = temper.listed_filter(words, function(w) return not temper.is_null(w) end)
 temper.log(shown .. " " .. (temper.is_null(lastWord) and "null" or (lastWord --[[@as string]])) .. " " .. temper.list_length(present) .. " " .. firstNonNull(marked))
+local steps = maybeWords()
+local step1 = stepped({ temper.generator_next(steps) })
+local step2 = stepped({ temper.generator_next(steps) })
+local step3 = stepped({ temper.generator_next(steps) })
+temper.log(step1 .. " " .. step2 .. " " .. step3)
+temper.log(folded(Named("n")))
 local maybes = listOf2(temper.null, "a")
 local string_2 = temper.list_length(maybes) .. " "
 local subject11 = lastOf(maybes)
@@ -538,7 +691,8 @@ local dd = pairWith("d")
 local de = pairWith("d", "e")
 local df = pairWith("f", temper.null)
 temper.log(temper.list_get(dd, 0) .. temper.list_get(dd, 1) .. " " .. temper.list_get(de, 0) .. temper.list_get(de, 1) .. " " .. temper.list_get(df, 0) .. temper.list_get(df, 1))
-local cells = { Cell(0), Cell(1) }
+temper.log(maybeWith("g") .. " " .. maybeWith("g", "h") .. " " .. maybeWith(1, temper.null) .. " " .. ignoring("i") .. " " .. ignoring(2, 3))
+local cells = { Cell(temper.null), Cell(1) }
 temper.list_get(cells, 0).held = temper.null
 local old = temper.list_get(cells, 1):swap(temper.null)
 local heldNow = temper.listed_map(cells, function(c) return c.held end)
@@ -547,6 +701,34 @@ local subject23 = temper.list_get(cells, 1).held
 local subject24 = eitherInt(temper.null, 3)
 local subject25 = lastOf(listOf2(2, temper.null))
 temper.log(string_4 .. (temper.is_null(subject23) and -1 or (subject23 --[[@as integer]])) .. " " .. temper.list_length(heldNow) .. " " .. (temper.is_null(subject24) and -1 or (subject24 --[[@as integer]])) .. " " .. (temper.is_null(subject25) and -1 or (subject25 --[[@as integer]])))
+local byKey = temper.map_constructor({ temper.pair_constructor("a", temper.null), temper.pair_constructor("b", "x") })
+local fromA = lookup(byKey, "a", "f")
+local fromB = lookup(byKey, "b", temper.null)
+local fromC = lookup(byKey, "c", "f")
+
+---@param a string|temper.Null
+---@param b string|temper.Null
+---@return string|temper.Null
+local function fn5(a, b)
+  if temper.is_null(a) then
+    return b
+  else
+    return a
+  end
+end
+
+local firstOf = fn5
+local picked1 = picked(firstOf, temper.null, "y")
+local picked2 = picked(firstOf, "z", temper.null)
+local picked3 = picked(firstOf, temper.null, temper.null)
+local part6 = fromA
+local part7 = fromB
+local part8 = fromC
+local part9 = picked1
+local part10 = picked2
+local part11 = picked3
+temper.log((temper.is_null(part6) and "null" or (part6 --[[@as string]])) .. " " .. (temper.is_null(part7) and "null" or (part7 --[[@as string]])) .. " " .. (temper.is_null(part8) and "null" or (part8 --[[@as string]])) .. " " .. (temper.is_null(part9) and "null" or (part9 --[[@as string]])) .. " " .. (temper.is_null(part10) and "null" or (part10 --[[@as string]])) .. " " .. (temper.is_null(part11) and "null" or (part11 --[[@as string]])))
+temper.log(nameHeld(C5(temper.null)) .. " " .. nameHeld(C5(Named("w"))) .. " " .. nameHeld(C5(Named("v"))))
 local nothing = { temper.null }
 temper.log("before")
 temper.log(firstNonNull(nothing))

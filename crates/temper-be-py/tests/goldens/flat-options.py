@@ -1,7 +1,10 @@
 from abc import ABCMeta as _ABCMeta, abstractmethod as _abstractmethod
-from collections.abc import Sequence as _Sequence
+from collections.abc import Callable as _Callable, Sequence as _Sequence
+from concurrent.futures import Future as _Future
 from temper_core import (
     LoggingConsole as _LoggingConsole,
+    Pair as _Pair,
+    adapt_generator_factory as _adapt_generator_factory,
     boolean_to_string as _boolean_to_string,
     int_add as _int_add,
     int_sub as _int_sub,
@@ -10,8 +13,17 @@ from temper_core import (
     list_join as _list_join,
     list_map as _list_map,
     listed_reduce_from as _listed_reduce_from,
+    map_constructor as _map_constructor,
 )
-from typing import Generic as _Generic, TypeVar as _TypeVar, cast as _cast
+from types import MappingProxyType as _MappingProxyType
+from typing import (
+    Any as _Any,
+    Generator as _Generator,
+    Generic as _Generic,
+    TypeAlias as _TypeAlias,
+    TypeVar as _TypeVar,
+    cast as _cast,
+)
 
 __all__ = ('Named', 'Titled', 'Sized', 'Crate', 'Labeled', 'Tin', 'Box')
 
@@ -21,6 +33,7 @@ _V = _TypeVar('_V')
 _T = _TypeVar('_T')
 _W = _TypeVar('_W', bound='Titled')
 _U_3 = _TypeVar('_U_3', bound='Sized')
+_W_2 = _TypeVar('_W_2', bound='Named')
 
 
 class Named:
@@ -210,6 +223,46 @@ def _or_null(w: str | None, /) -> str:
         return w
 
 
+def _generated(make: _Callable[[], _Generator[_Any, _Any, None]], /) -> _Generator[_Any, _Any, None]:
+    return make()
+
+
+def _maybe_words() -> _Generator[_Any, _Any, None]:
+    @_adapt_generator_factory
+    def fn(do_await: _Callable[[_Future[_Any]], _Any], /) -> _Generator[_Any, _Any, None]:
+        words = (None, 'a')
+        i = 0
+        while i < len(words):
+            yield _list_get(words, i)
+            i = _int_add(i, 1)
+    return _generated(fn)
+
+
+def _stepped(r: tuple[str | None] | None, /) -> str:
+    if isinstance(r, tuple):
+        subject: str | None = r[0]
+        if subject is None:
+            return 'null'
+        else:
+            return subject
+    else:
+        return 'done'
+
+
+def _loud(u: _U_2, what: str, /) -> _U_2:
+    _console.log(what)
+    return u
+
+
+def _folded(u: Named, /) -> str:
+    _loud(u, 'subject')
+    a = True
+    b = u.name
+    subject = _loud(u, 'chain')
+    c = subject.name
+    return f'{_boolean_to_string(a)} {b} {c}'
+
+
 def _list_of2(a: _T, b: _T, /) -> _Sequence[_T]:
     return (a, b)
 
@@ -254,6 +307,17 @@ def _pair_with(x: _U, y: _U | None = None, /) -> _Sequence[_U]:
     return (x, y)
 
 
+def _maybe_with(x: _U, y: _U | None = None, /) -> _U:
+    if y is None:
+        return x
+    else:
+        return y
+
+
+def _ignoring(x: _U, y: _U | None = None, /) -> _U:
+    return x
+
+
 class _Cell(_Generic[_V]):
     __slots__ = ('_held',)
     _held: _V | None
@@ -280,6 +344,49 @@ def _either_int(a: int | None, b: int | None, /) -> int | None:
         return b
     else:
         return a
+
+
+def _lookup(m: _MappingProxyType[str, _V | None], k: str, fallback: _V | None, /) -> _V | None:
+    return m.get(k, fallback)
+
+
+_Pick: _TypeAlias = _Callable[[_V | None, _V | None], _V | None]
+'Parameters: `a`, `b`.'
+
+
+def _picked(p: _Pick[_V], a: _V | None, b: _V | None, /) -> _V | None:
+    return p(a, b)
+
+
+class _Holder(_Generic[_T], metaclass=_ABCMeta):
+    __slots__ = ()
+
+    @_abstractmethod
+    def get(self, /) -> _T:
+        ...
+
+
+class _C5(_Holder[_W_2 | None], _Generic[_W_2]):
+    __slots__ = ('_w',)
+    _w: _W_2 | None
+
+    def __init__(self, /, w: _W_2 | None) -> None:
+        self._w = w
+
+    @property
+    def w(self, /) -> _W_2 | None:
+        return self._w
+
+    def get(self, /) -> _W_2 | None:
+        return self._w
+
+
+def _name_held(h: _Holder[_W_2 | None], /) -> str:
+    subject: str | None = None if (subject2 := h.get()) is None else subject2.name
+    if subject is None:
+        return 'none'
+    else:
+        return subject
 
 
 _console: _LoggingConsole = _LoggingConsole(__name__)
@@ -332,6 +439,12 @@ def _fn2(acc: str | None, w: str | None, /) -> str | None:
 _last_word: str | None = _listed_reduce_from(_words, _no_word, _fn2)
 _present: _Sequence[str | None] = _list_filter(_words, lambda w: w is not None)
 _console.log(f"{_shown} {'null' if _last_word is None else _last_word} {len(_present)} {_cast('str', _first_non_null(_marked))}")
+_steps: _Generator[_Any, _Any, None] = _maybe_words()
+_step1: str = _stepped(next(map(lambda v: (v,), _steps), None))
+_step2: str = _stepped(next(map(lambda v: (v,), _steps), None))
+_step3: str = _stepped(next(map(lambda v: (v,), _steps), None))
+_console.log(f'{_step1} {_step2} {_step3}')
+_console.log(_folded(Named('n')))
 _maybes: _Sequence[str | None] = _list_of2(None, 'a')
 _console.log(f"{len(_maybes)} {'null' if (_subject11 := _last_of(_maybes)) is None else _subject11} {-1 if (_subject12 := _last_of(_list_of2(1, None))) is None else _subject12} {_last_of(_list_of2(2, 3))}")
 _empties: _Sequence[tuple[()]] = _list_of2((), ())
@@ -351,11 +464,31 @@ _dd: _Sequence[str] = _pair_with('d')
 _de: _Sequence[str] = _pair_with('d', 'e')
 _df: _Sequence[str] = _pair_with('f', None)
 _console.log(f'{_list_get(_dd, 0)}{_list_get(_dd, 1)} {_list_get(_de, 0)}{_list_get(_de, 1)} {_list_get(_df, 0)}{_list_get(_df, 1)}')
-_cells: _Sequence[_Cell[int]] = (_Cell(0), _Cell(1))
+_console.log(f"{_maybe_with('g')} {_maybe_with('g', 'h')} {_maybe_with(1, None)} {_ignoring('i')} {_ignoring(2, 3)}")
+_cells: _Sequence[_Cell[int]] = (_cast('_Cell[int]', _Cell(None)), _Cell(1))
 _list_get(_cells, 0).held = None
 _old: int | None = _list_get(_cells, 1).swap(None)
 _held_now: _Sequence[int | None] = _list_map(_cells, lambda c: c.held)
 _console.log(f'{-1 if _old is None else _old} {-1 if (_subject23 := _list_get(_cells, 1).held) is None else _subject23} {len(_held_now)} {-1 if (_subject24 := _either_int(None, 3)) is None else _subject24} {-1 if (_subject25 := _last_of(_list_of2(2, None))) is None else _subject25}')
+_by_key: _MappingProxyType[str, str | None] = _map_constructor((_cast('_Pair[str, str | None]', _Pair('a', None)), _Pair('b', 'x')))
+_from_a: str | None = _lookup(_by_key, 'a', 'f')
+_from_b: str | None = _lookup(_by_key, 'b', None)
+_from_c: str | None = _lookup(_by_key, 'c', 'f')
+
+
+def _fn5(a: str | None, b: str | None, /) -> str | None:
+    if a is None:
+        return b
+    else:
+        return a
+
+
+_first_of: _Pick[str] = _fn5
+_picked1: str | None = _picked(_first_of, None, 'y')
+_picked2: str | None = _picked(_first_of, 'z', None)
+_picked3: str | None = _picked(_first_of, None, None)
+_console.log(f"{'null' if (_part6 := _from_a) is None else _part6} {'null' if (_part7 := _from_b) is None else _part7} {'null' if (_part8 := _from_c) is None else _part8} {'null' if (_part9 := _picked1) is None else _part9} {'null' if (_part10 := _picked2) is None else _part10} {'null' if (_part11 := _picked3) is None else _part11}")
+_console.log(f"{_name_held(_cast('_C5[Named]', _C5(None)))} {_name_held(_C5(Named('w')))} {_name_held(_C5(Named('v')))}")
 _nothing: _Sequence[str | None] = (None,)
 _console.log('before')
 _console.log(_cast('str', _first_non_null(_nothing)))

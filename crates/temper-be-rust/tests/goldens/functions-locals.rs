@@ -13,7 +13,7 @@ pub(crate) fn init() -> temper_core::Result<()> {
             self_recursion(Arc::new(vec![1, 2, 3]));
             self_recursion_nested(Arc::new(vec![1, 2, 3]));
             mutual_recursion(Arc::new(vec![1, 2, 3]));
-            let hub: Hub<i32> = Hub::new();
+            let hub: Hub<i32> = Hub::<i32>::new();
             let _items: temper_core::ListBuilder<i32> = gather_handlers(hub.clone());
             hub.action_performed(1);
             Ok(())

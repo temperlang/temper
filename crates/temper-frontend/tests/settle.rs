@@ -107,78 +107,257 @@ fn cases_with_std_settle_as_expected() {
     });
 }
 
-/// Cases that settle without errors but whose tmpl the validator rejects,
-/// each a gap still open: a local assigned on every path but not a `var`
-/// in tmpl (R6), a bodiless `@connected` function's optional parameter
-/// (T1), and an `await` in an async block whose function can't bubble
-/// (F4).
-const KNOWN_TMPL_PROBLEMS: [&str; 3] = [
+/// A case's accepted code: the case settled, with each top-level
+/// statement that has an error blanked out, again until none has one,
+/// as statements that named a blanked one have errors then. None where
+/// an error is in no top-level statement, or nothing is left.
+fn accepted(input: &str, kind: SourceKind) -> Option<temper_frontend::settle::Settled> {
+    let mut text = input.to_string();
+    loop {
+        let mut library = Library::new();
+        library.add_file("test.temper", &text, kind);
+        let settled = settle(library);
+        let lib = &settled.library;
+        let errors: Vec<(u32, u32)> = (lib.diagnostics.iter())
+            .filter(|d| d.level == Level::Error)
+            .map(|d| (d.span.start, d.span.end))
+            .collect();
+        if errors.is_empty() {
+            return Some(settled);
+        }
+        // Each top-level statement's span in the file, which an error
+        // touches.
+        let tops = (settled.modules.iter()).flat_map(|m| m.top_levels.iter());
+        let mut blanked = Vec::new();
+        for &top in tops {
+            let span = lib.tree.span(top);
+            let hit = |&(start, end): &(u32, u32)| start <= span.end && end >= span.start;
+            if errors.iter().any(hit) {
+                let (file, start) = lib.locate(span.start);
+                if lib.files[file.0 as usize].path == "test.temper" {
+                    blanked.push((start as usize, (start + span.end - span.start) as usize));
+                }
+            }
+        }
+        if blanked.is_empty() {
+            return None;
+        }
+        let mut bytes = text.into_bytes();
+        for (start, end) in blanked {
+            let end = end.min(bytes.len());
+            for b in &mut bytes[start..end] {
+                if *b != b'\n' {
+                    *b = b' ';
+                }
+            }
+        }
+        text = String::from_utf8(bytes).ok()?;
+        if text.trim().is_empty() {
+            return None;
+        }
+    }
+}
+
+/// Cases whose accepted code the validator rejects, each a gap still
+/// open:
+/// - a local or top-level `let` assigned on every path but not a `var`
+///   in tmpl (R6);
+/// - a bodiless `@connected` function's optional parameter (T1);
+/// - an `await` in an async block whose function can't bubble, and
+///   `yield` and `await` outside a generator's own body, which only the
+///   interpreter runs (F4, F6);
+/// - a call that may bubble as the value of a function that can't, which
+///   the frontend doesn't report (F4);
+/// - `is` on a bounded formal's value, as `x is Dog` for `<T extends
+///   Animal>`, which tmpl checks only on a class's or interface's (C3);
+/// - `Never<A>` as a `Never<B>`, and a builtin's value as a core
+///   interface it implements, as a `String` as a `MapKey<String>` (T3).
+const KNOWN_TMPL_PROBLEMS: [&str; 14] = [
     "locals assigned on every path, as Kotlin Temper's UseBeforeInit accepts them",
+    "assigning to a let is an error",
+    "declared types of locals",
     "a bodiless connected function runs only if the interpreter has it",
     "async blocks run after the top level, in order",
+    "await only in an async block's own body",
+    "generators from named functions and methods, which Kotlin Temper lacks",
+    "what may bubble where it can",
+    "builtin types' methods have core's signatures",
+    "what may bubble: methods of builtin types, arity, misfits and operators",
+    "is and as checks of type parameters' values and generic types",
+    "generic types and type parameters, as Kotlin Temper reports them",
+    "Never<T> stands for its T",
+    "Never<A> is a Never<B> where A is a B, by its own rule",
 ];
 
-/// What tmpl's translation stops at where typing left a type or a call
-/// unknown.
-const UNTYPED: [&str; 2] = [
-    "an expression of unknown type",
-    "a call typing didn't resolve",
+/// What tmpl's translation stops at in cases' accepted code, and the
+/// cases that do, each a gap still open, mostly what only the
+/// interpreter runs so far: core's generators' own methods and
+/// `doneResult`, `continue` in a `do … while`, a `Break` out of an
+/// expression, `is` and `as` to nullable or other targets, generic and
+/// builtin supertypes, an assignment as a value, a trailing block after
+/// parameters left out, a connected member, `${null}` and other values
+/// with no `toString()`, `==` by identity on other types, and what
+/// typing left unknown without an error (t1679). Any other stop fails,
+/// as a backend would.
+const KNOWN_NOT_YET: &[(&str, &[&str])] = &[
+    (
+        "== by identity on other types",
+        &[
+            "auto equality compares public fields",
+            "@fun interfaces are invariant, and their names convert between their instances",
+            "a function fits a @fun interface only soundly",
+        ],
+    ),
+    (
+        "Break",
+        &["jumps out of expressions, orelse and for … of bodies"],
+    ),
+    (
+        "a builtin supertype",
+        &[
+            "Console, getConsole, and Equatable are core's, named as in Kotlin Temper",
+            "a class that doesn't extend core's Console isn't one",
+            "@fun interfaces keep Kotlin Temper's rules for them",
+        ],
+    ),
+    (
+        "a char tag of other than one character",
+        &["strings and string indices, as Kotlin Temper's"],
+    ),
+    (
+        "a connected member",
+        &[
+            "core's connected classes, which connect members, aren't checked as a user's",
+            "a bodiless connected method runs only if the interpreter has it",
+        ],
+    ),
+    ("a for … of loop", &["content tags in loops and jumps"]),
+    (
+        "a generic supertype",
+        &[
+            "is and as checks through users' generic supertypes",
+            "is and as checks can't leave a target's type parameter unchecked",
+            "sealed subtypes can't add type parameters, as Kotlin's sealed-subtypes-reject-new-type-params",
+            "users' generic supertypes, as Kotlin Temper reports them",
+        ],
+    ),
+    (
+        "a template's part of another type",
+        &[
+            "messages about a null never show its internal type",
+            "statements in strings, appended to a StringBuilder, as Kotlin's StringExprMacro",
+            "object literals take their class from the type wanted",
+        ],
+    ),
+    (
+        "a trailing block after parameters left out",
+        &[
+            "a trailing block goes to the last function parameter",
+            "a method's trailing block goes where typing places it",
+            "a trailing block past the other arguments is typed at its parameter",
+        ],
+    ),
+    ("a yield of Empty's value", &["yield outside a generator"]),
+    (
+        "an as cast to another type",
+        &["as may bubble", "?? and ?. evaluate their subject once"],
+    ),
+    (
+        "an assignment as a value",
+        &[
+            "a setter's assignment as a block's value gives the value assigned",
+            "top-level assignments order what reads the variable",
+        ],
+    ),
+    (
+        "an expression of unknown type",
+        &[
+            "exports that expose what isn't exported, as Kotlin Temper's ExportChecker reports them",
+            "locals typed from their initializers",
+        ],
+    ),
+    (
+        "an is check of another type",
+        &[
+            "is and as checks, as Kotlin Temper reports them",
+            "is and as checks with nullable targets, which null passes",
+            "null checks on non-nullable U are allowed, as on any non-nullable type",
+            "null checks on U? and nullable V are allowed",
+            "continue in a yielding loop, then done results",
+        ],
+    ),
+    (
+        "an is check of other than a GeneratorResult",
+        &["next from within a running generator, and close"],
+    ),
+    (
+        "builtin doneResult",
+        &["a Promise may hold a nullable value"],
+    ),
+    (
+        "continue in a do … while loop",
+        &["do … while: the body runs before the check, and continue goes to the check"],
+    ),
+    (
+        "core's Generator.done",
+        &[
+            "a generator pauses at yield in a loop",
+            "break after a bare yield",
+            "a failure in a generator comes out of next and ends it",
+            "return ends a generator, and closures keep its locals",
+        ],
+    ),
+    (
+        "core's Generator.next",
+        &[
+            "yield in nested orelse",
+            "core's generators and results work without variance",
+        ],
+    ),
 ];
 
-/// What tmpl's translation stops at where a value's type has no `==` or
-/// `toString()` it can call, which the frontend reports for a type
-/// formal's value (`agnostic-values`, `bounded-values`).
-const UNCALLABLE: [&str; 2] = [
-    "== by identity on other types",
-    "a template's part of another type",
-];
-
-/// Cases that stop at one of [`UNCALLABLE`] for other values, each a gap
-/// still open: `${null}`, a null literal shown.
-const KNOWN_UNCALLABLE: [&str; 1] =
-    ["statements in strings, appended to a StringBuilder, as Kotlin's StringExprMacro"];
-
-/// A backstop for checks that give up: each case in `tests/settle/` that
-/// settles without errors and translates gives tmpl the validator
-/// accepts, so a type error the frontend misses, which tmpl's checks
-/// find, fails here, not in a backend; and none stops translation where
-/// typing left something unknown or a value with no `==` or `toString()`.
+/// A backstop for checks that give up: each case in `tests/settle/`
+/// translates to tmpl the validator accepts, but for its statements
+/// with errors ([`accepted`]), so a type error the frontend misses,
+/// which tmpl's checks find, fails here, not in a backend; and none
+/// stops translation ([`KNOWN_NOT_YET`] lists those that still do).
 #[test]
 fn accepted_cases_validate_in_tmpl() {
     with_stack(|| {
         let (mut checked, mut failures) = (0, Vec::new());
         for (_, cases) in case_files("tests/settle", "settled") {
             for case in cases {
-                let mut library = Library::new();
-                library.add_file("test.temper", &case.input, case.kind);
-                let settled = settle(library);
-                let diagnostics = &settled.library.diagnostics;
-                if diagnostics.iter().any(|d| d.level == Level::Error) {
+                let Some(settled) = accepted(&case.input, case.kind) else {
                     continue;
-                }
+                };
                 let program = match to_tmpl(&settled, "test") {
                     Ok(program) => program,
-                    // What typing left unknown, which the frontend reports
-                    // in an error-free library (t1679), never stops it.
                     Err(e)
-                        if UNTYPED.contains(&e.what.as_str())
-                            || UNCALLABLE.contains(&e.what.as_str())
-                                && !KNOWN_UNCALLABLE.contains(&case.name.as_str()) =>
+                        if (KNOWN_NOT_YET.iter()).any(|(what, cases)| {
+                            *what == e.what && cases.contains(&&*case.name)
+                        }) =>
                     {
-                        failures.push(format!("{}: {}: {e:?}", case.file, case.name));
                         continue;
                     }
-                    Err(_) => continue,
+                    Err(e) => {
+                        failures.push(format!("{}: {}: {e}", case.file, case.name));
+                        continue;
+                    }
                 };
                 checked += 1;
                 let problems = validate(&program, &Profile::full());
-                if !problems.is_empty() && !KNOWN_TMPL_PROBLEMS.contains(&case.name.as_str()) {
+                if !problems.is_empty() && !KNOWN_TMPL_PROBLEMS.contains(&&*case.name) {
                     failures.push(format!("{}: {}: {problems:?}", case.file, case.name));
                 }
             }
         }
-        assert!(checked >= 50, "only {checked} cases checked");
-        assert!(failures.is_empty(), "{}", failures.join("\n"));
+        assert!(checked >= 300, "only {checked} cases checked");
+        assert!(
+            failures.is_empty(),
+            "{} failures:\n{}",
+            failures.len(),
+            failures.join("\n")
+        );
     });
 }
 

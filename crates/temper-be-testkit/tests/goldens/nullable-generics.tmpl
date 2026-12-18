@@ -560,10 +560,10 @@ module `nullable-generics` {
     return f~10(x~15);
   }
 
-  class Cell<U~8 extends AnyValue> {
+  class Pod<U~8 extends AnyValue> {
     let item~11: U~8;
     let spare: U~8?;
-    constructor constructor~17(item~12: U~8, spare~2: U~8?): Cell<U~8> {
+    constructor constructor~17(item~12: U~8, spare~2: U~8?): Pod<U~8> {
       this.item~11 = item~12;
       this.spare = spare~2;
     }
@@ -635,7 +635,7 @@ module `nullable-generics` {
 
   let m3: MaybeMaker;
 
-  let cell: Cell<MaybeMaker>;
+  let cell: Pod<MaybeMaker>;
 
   let fromCell: MaybeMaker;
 
@@ -775,6 +775,31 @@ module `nullable-generics` {
   let mbag: ListBuilder<Make<Int32?>?>;
 
   let byKey: Map<String, Make<Int32?>?>;
+
+  export fn eitherOr<V~7 extends AnyValue>(a~4: V~7?, b~7: V~7?): V~7? {
+    if (%Boolean.not(isNull(a~4))) {
+      return a~4;
+    } else {
+      return b~7;
+    }
+  }
+
+  export class Cell<V~8 extends AnyValue> {
+    var held~4: V~8?;
+    constructor constructor~19(held~5: V~8?): Cell<V~8> {
+      this.held~4 = held~5;
+    }
+  }
+
+  fn heldNow(c~2: Cell<String>): String? {
+    return c~2.held~4;
+  }
+
+  let noString: String?;
+
+  let stored: Cell<String>;
+
+  let wasHeld: String?;
 
   init {
     init ~console = getConsole(omitted);
@@ -934,5 +959,10 @@ module `nullable-generics` {
     mbag.set(0, makeMapper(1));
     init byKey = new constructor~3<String, Make<Int32?>?>((list(new constructor<String, Make<Int32?>?>("h", makeMapper(1)), new constructor<String, Make<Int32?>?>("n", (null): Make<Int32?>?))): List<Pair<String, Make<Int32?>?>>);
     ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(mapOr(mbag.get~2(0), 6).toString~2(omitted), " "), mapOr(mbag.get~2(1), 7).toString~2(omitted)), " "), mbag.length~2().toString~2(omitted)), " "), mapOr(byKey.getOr("h", (null): Make<Int32?>?), 4).toString~2(omitted)), " "), mapOr(byKey.getOr("n", (null): Make<Int32?>?), 4).toString~2(omitted)));
+    init noString = (null): String?;
+    init stored = new constructor~19<String>((null): String?);
+    init wasHeld = stored.held~4;
+    stored.held~4 = (asNullable("c")): String?;
+    ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat((value { let ~part: String? = eitherOr<String>(noString, (asNullable("b")): String?); (if (isNull(~part)) "null" else (nonNull(~part)): String): String }): String, " "), (value { let ~part~2: String? = eitherOr<String>((asNullable("a")): String?, (asNullable("b")): String?); (if (isNull(~part~2)) "null" else (nonNull(~part~2)): String): String }): String), " "), (value { let ~part~3: String? = eitherOr<String>(noString, noString); (if (isNull(~part~3)) "null" else (nonNull(~part~3)): String): String }): String), " "), (value { let ~part~4: String? = wasHeld; (if (isNull(~part~4)) "null" else (nonNull(~part~4)): String): String }): String), " "), (value { let ~part~5: String? = heldNow(stored); (if (isNull(~part~5)) "null" else (nonNull(~part~5)): String): String }): String));
   }
 }

@@ -589,18 +589,18 @@ function module.callWith(f, x)
   return f(x)
 end
 
----@class nullable-generics.Cell
+---@class nullable-generics.Pod
 ---@field item any
 ---@field spare any|temper.Null
 
----@class nullable-generics.Cell.type: temper.Type
----@operator call: nullable-generics.Cell
-module.Cell = temper.type("nullable-generics.Cell")
+---@class nullable-generics.Pod.type: temper.Type
+---@operator call: nullable-generics.Pod
+module.Pod = temper.type("nullable-generics.Pod")
 
----@param this nullable-generics.Cell
+---@param this nullable-generics.Pod
 ---@param item any
 ---@param spare any|temper.Null
-function module.Cell.constructor(this, item, spare)
+function module.Pod.constructor(this, item, spare)
   this.item = item
   this.spare = spare
 end
@@ -772,6 +772,37 @@ function module.Perch.constructor(this, held)
   this.held = held
 end
 
+---@generic V
+---@param a V|temper.Null
+---@param b V|temper.Null
+---@return V|temper.Null
+function module.eitherOr(a, b)
+  if not temper.is_null(a) then
+    return a
+  else
+    return b
+  end
+end
+
+---@class nullable-generics.Cell
+---@field held any|temper.Null
+
+---@class nullable-generics.Cell.type: temper.Type
+---@operator call: nullable-generics.Cell
+module.Cell = temper.type("nullable-generics.Cell")
+
+---@param this nullable-generics.Cell
+---@param held any|temper.Null
+function module.Cell.constructor(this, held)
+  this.held = held
+end
+
+---@param c nullable-generics.Cell
+---@return string|temper.Null
+function module.heldNow(c)
+  return c.held
+end
+
 local strings = { "a", "b" }
 local noStrings = {}
 local ints = { 1, 2 }
@@ -911,7 +942,7 @@ module.m2 = module.firstOf({ halveOr, temper.null })
 module.m2none = module.firstOf({ temper.null, halveOr })
 temper.log(module.callOr(module.m2, 8) .. " " .. module.callOr(module.m2, 5) .. " " .. module.callOr(module.m2none, 8))
 module.m3 = module.same(module.makeMaybe)
-module.cell = module.Cell(module.makeMaybe, temper.null)
+module.cell = module.Pod(module.makeMaybe, temper.null)
 module.fromCell = module.cell.item
 module.spare = module.cell.spare
 temper.log(module.callOr(module.m3(1), 6) .. " " .. module.callOr(module.m3(1), 5) .. " " .. module.callOr(module.m3(0), 6) .. " " .. module.makeOr(module.fromCell, 1, 4) .. " " .. module.makeOr(module.spare, 1, 4))
@@ -971,6 +1002,16 @@ temper.listbuilder_add(module.mbag, halveOr)
 temper.listbuilder_set(module.mbag, 0, module.makeMapper(1))
 module.byKey = temper.map_constructor({ temper.pair_constructor("h", module.makeMapper(1)), temper.pair_constructor("n", temper.null) })
 temper.log(module.mapOr(temper.listed_get(module.mbag, 0), 6) .. " " .. module.mapOr(temper.listed_get(module.mbag, 1), 7) .. " " .. temper.listbuilder_length(module.mbag) .. " " .. module.mapOr(temper.mapped_getor(module.byKey, "h", temper.null), 4) .. " " .. module.mapOr(temper.mapped_getor(module.byKey, "n", temper.null), 4))
+module.noString = temper.null
+module.stored = module.Cell(temper.null)
+module.wasHeld = module.stored.held
+module.stored.held = "c"
+local part = module.eitherOr(module.noString, "b")
+local part2 = module.eitherOr("a", "b")
+local part3 = module.eitherOr(module.noString, module.noString)
+local part4 = module.wasHeld
+local part5 = module.heldNow(module.stored)
+temper.log((temper.is_null(part) and "null" or (part --[[@as string]])) .. " " .. (temper.is_null(part2) and "null" or (part2 --[[@as string]])) .. " " .. (temper.is_null(part3) and "null" or (part3 --[[@as string]])) .. " " .. (temper.is_null(part4) and "null" or (part4 --[[@as string]])) .. " " .. (temper.is_null(part5) and "null" or (part5 --[[@as string]])))
 
 return {
   firstOrNull = firstOrNull,
@@ -994,4 +1035,6 @@ return {
   applyMixed = applyMixed,
   makeMaybe = module.makeMaybe,
   callOr = module.callOr,
+  eitherOr = module.eitherOr,
+  Cell = module.Cell,
 }

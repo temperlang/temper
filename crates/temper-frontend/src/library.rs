@@ -73,8 +73,8 @@ pub struct Diagnostic {
 #[derive(Clone, Debug, PartialEq)]
 pub enum KindMessage {
     /// `pick-a-lane`: the formal, the kinds its bounds mix, as "nullable
-    /// and non-nullable", and every bound made nullable, where that fixes
-    /// it.
+    /// and non-nullable", and a fix, where one surely works: every bound
+    /// made nullable, or an agnostic bound declared in the other lane.
     PickALane(String, String, Option<String>),
     /// `no-cyclic-bounds`: the formal.
     CyclicBound(String),
@@ -137,9 +137,9 @@ impl KindMessage {
         use KindMessage::*;
         let both = |t: &str| format!("declare <{t} extends AnyValue> or <{t} extends AnyValue?>");
         match self {
-            PickALane(t, mixed, Some(fix)) => format!(
-                "{t} mixes {mixed} bounds; pick a lane: make every bound nullable, as {fix}, or none"
-            ),
+            PickALane(t, mixed, Some(fix)) => {
+                format!("{t} mixes {mixed} bounds; pick a lane: {fix}")
+            }
             PickALane(t, mixed, None) => format!("{t} mixes {mixed} bounds; pick a lane"),
             CyclicBound(t) => format!(
                 "{t}'s bound leads back to {t}; bound it by a type that isn't one of these formals"
@@ -1023,7 +1023,15 @@ impl Message {
 /// "A" or "An" before a type's name, capitalized or not, by its first
 /// letter, as "An IntPred" and "a Pred".
 fn article(name: &str, capital: bool) -> &'static str {
-    let vowel = name.starts_with(['A', 'E', 'I', 'O', 'U', 'a', 'e', 'i', 'o', 'u']);
+    // A name read letter by letter, as a formal's `U` or `HTML`, by its
+    // first letter's sound: "a U", "an F", "an HTML".
+    let mut chars = name.chars();
+    let first = chars.next().unwrap_or(' ');
+    let spelled = first.is_ascii_uppercase() && !chars.next().is_some_and(|c| c.is_lowercase());
+    let vowel = match spelled {
+        true => "AEFHILMNORSX".contains(first),
+        false => name.starts_with(['A', 'E', 'I', 'O', 'U', 'a', 'e', 'i', 'o', 'u']),
+    };
     match (vowel, capital) {
         (true, true) => "An",
         (true, false) => "an",

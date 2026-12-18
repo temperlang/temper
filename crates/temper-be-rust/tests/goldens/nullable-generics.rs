@@ -179,7 +179,7 @@ pub(crate) fn init() -> temper_core::Result<()> {
             let holders: temper_core::List<Holder<Option<i32>>> = Arc::new(vec![
                 Holder::new(Held::new(4)),
                 Holder::new(IntBox::new(5)),
-                Holder::new(Empty::new()),
+                Holder::new(Empty::<i32>::new()),
                 Holder::new(Deep::new(6)),
             ]);
             let mid: Mid<Option<i32>> = Mid::new(Deep::new(7));
@@ -320,7 +320,7 @@ pub(crate) fn init() -> temper_core::Result<()> {
                 call_or(m2_none.clone(), 8)
             );
             let m3 = same::<MaybeMaker>(Arc::new(make_maybe));
-            let cell: Cell<MaybeMaker> = Cell::new(Arc::new(make_maybe), None);
+            let cell: Pod<MaybeMaker> = Pod::<MaybeMaker>::new(Arc::new(make_maybe), None);
             let from_cell = cell.0.item.clone();
             let spare = cell.0.spare.clone();
             println!(
@@ -439,7 +439,7 @@ pub(crate) fn init() -> temper_core::Result<()> {
                 Some(Arc::new(on_maybe_or)),
             );
             temper_core::MapBuilder::set(&on_builder, Arc::new("p".to_string()), None);
-            let perch: Perch<MaybeMaker> = Perch::new(Some(Arc::new(make_maybe)));
+            let perch: Perch<MaybeMaker> = Perch::<MaybeMaker>::new(Some(Arc::new(make_maybe)));
             *perch.0.held.write().unwrap() = None;
             let was_empty = make_or(perch.held(), 1, 4);
             *perch.0.held.write().unwrap() = Some(Arc::new(make_maybe));
@@ -509,6 +509,44 @@ pub(crate) fn init() -> temper_core::Result<()> {
                     temper_core::MappedTrait::get_or(&by_key, Arc::new("n".to_string()), None),
                     4,
                 )
+            );
+            let no_string = None;
+            let stored: Cell<Arc<String>> = Cell::<Arc<String>>::new(None);
+            let was_held = stored.held();
+            *stored.0.held.write().unwrap() = Some(Arc::new("c".to_string()));
+            println!(
+                "{} {} {} {} {}",
+                {
+                    let part = either_or(no_string.clone(), Some(Arc::new("b".to_string())));
+                    part.clone().unwrap_or_else(|| Arc::new("null".to_string()))
+                },
+                {
+                    let part2 = either_or(
+                        Some(Arc::new("a".to_string())),
+                        Some(Arc::new("b".to_string())),
+                    );
+                    part2
+                        .clone()
+                        .unwrap_or_else(|| Arc::new("null".to_string()))
+                },
+                {
+                    let part3 = either_or(no_string.clone(), no_string.clone());
+                    part3
+                        .clone()
+                        .unwrap_or_else(|| Arc::new("null".to_string()))
+                },
+                {
+                    let part4 = was_held.clone();
+                    part4
+                        .clone()
+                        .unwrap_or_else(|| Arc::new("null".to_string()))
+                },
+                {
+                    let part5 = held_now(stored.clone());
+                    part5
+                        .clone()
+                        .unwrap_or_else(|| Arc::new("null".to_string()))
+                }
             );
             Ok(())
         })
@@ -1320,21 +1358,21 @@ pub(crate) fn call_with<U: Clone + Send + Sync + 'static>(
     f(x.clone())
 }
 
-struct CellStruct<U: Clone + Send + Sync + 'static> {
+struct PodStruct<U: Clone + Send + Sync + 'static> {
     item: U,
     spare: Option<U>,
 }
 
 #[derive(Clone)]
-pub(crate) struct Cell<U: Clone + Send + Sync + 'static>(Arc<CellStruct<U>>);
+pub(crate) struct Pod<U: Clone + Send + Sync + 'static>(Arc<PodStruct<U>>);
 
-impl<U: Clone + Send + Sync + 'static> Cell<U> {
-    pub fn new(item: U, spare: Option<U>) -> Cell<U> {
-        Cell(Arc::new(CellStruct { item, spare }))
+impl<U: Clone + Send + Sync + 'static> Pod<U> {
+    pub fn new(item: U, spare: Option<U>) -> Pod<U> {
+        Pod(Arc::new(PodStruct { item, spare }))
     }
 }
 
-temper_core::impl_any_value_trait!(Cell<U>, []);
+temper_core::impl_any_value_trait!(Pod<U>, []);
 
 pub fn make_maybe(i: i32) -> Option<IntMaybe> {
     if i > 0 {
@@ -1457,6 +1495,43 @@ impl<U: Clone + Send + Sync + 'static> Perch<U> {
 }
 
 temper_core::impl_any_value_trait!(Perch<U>, []);
+
+pub fn either_or<V: Clone + Send + Sync + 'static>(a: Option<V>, b: Option<V>) -> Option<V> {
+    if a.is_some() {
+        a.clone()
+    } else {
+        b.clone()
+    }
+}
+
+struct CellStruct<V: Clone + Send + Sync + 'static> {
+    held: RwLock<Option<V>>,
+}
+
+#[derive(Clone)]
+pub struct Cell<V: Clone + Send + Sync + 'static>(Arc<CellStruct<V>>);
+
+impl<V: Clone + Send + Sync + 'static> Cell<V> {
+    pub fn new(held: Option<V>) -> Cell<V> {
+        Cell(Arc::new(CellStruct {
+            held: RwLock::new(held),
+        }))
+    }
+
+    pub fn held(&self) -> Option<V> {
+        self.0.held.read().unwrap().clone()
+    }
+
+    pub fn set_held(&self, value: Option<V>) {
+        *self.0.held.write().unwrap() = value;
+    }
+}
+
+temper_core::impl_any_value_trait!(Cell<V>, []);
+
+pub(crate) fn held_now(c: Cell<Arc<String>>) -> Option<Arc<String>> {
+    c.held()
+}
 
 pub mod builders {
     use super::*;

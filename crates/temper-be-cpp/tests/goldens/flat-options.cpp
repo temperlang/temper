@@ -5,6 +5,7 @@
 #include <temper-core/nullable_param.hpp>
 #include <temper-core/str.hpp>
 #include <cstdint>
+#include <functional>
 #include <memory>
 
 namespace flat_options {
@@ -24,6 +25,13 @@ template <class T>
 struct Box;
 template <class V>
 struct Cell;
+template <class T>
+struct Holder;
+template <class W>
+struct C5;
+
+template <class V>
+using Pick = std::function<temper::core::Nullable<V>(temper::core::Nullable<V> a, temper::core::Nullable<V> b)>;
 
 struct Named : public std::enable_shared_from_this<Named> {
   temper::core::Str name;
@@ -72,6 +80,19 @@ struct Cell : public std::enable_shared_from_this<Cell<V>> {
 };
 
 template <class T>
+struct Holder : public virtual temper::core::AnyValueBase {
+  virtual T get() const = 0;
+};
+
+template <class W>
+struct C5 : public virtual Holder<temper::core::Nullable<W>> {
+  temper::core::Nullable<W> w;
+  static std::shared_ptr<C5<W>> make(temper::core::Nullable<W> w);
+  temper::core::Nullable<W> get() const override;
+  temper::core::Nullable<W> get_w() const;
+};
+
+template <class T>
 std::shared_ptr<Box<T>> Box<T>::make(T item) {
   global_init_init();
   std::shared_ptr<Box<T>> self = std::make_shared<Box<T>>();
@@ -108,17 +129,39 @@ temper::core::Nullable<V> Cell<V>::get_held() {
   return this->held;
 }
 
+template <class W>
+std::shared_ptr<C5<W>> C5<W>::make(temper::core::Nullable<W> w) {
+  std::shared_ptr<C5<W>> self = std::make_shared<C5<W>>();
+  self->w = w;
+  return self;
+}
+
+template <class W>
+temper::core::Nullable<W> C5<W>::get() const {
+  return this->w;
+}
+
+template <class W>
+temper::core::Nullable<W> C5<W>::get_w() const {
+  return this->w;
+}
+
 }  // namespace flat_options
 
 // init.cpp
 #include <flat-options/init.hpp>
 
+#include <temper-core/pair.hpp>
 #include <temper-core/base_types.hpp>
 #include <temper-core/list.hpp>
 #include <temper-core/module_init.hpp>
+#include <temper-core/casting.hpp>
 #include <temper-core/boolean.hpp>
 #include <temper-core/int.hpp>
 #include <temper-core/console.hpp>
+#include <temper-core/mapped.hpp>
+#include <temper-core/map.hpp>
+#include <temper-core/generator.hpp>
 #include <string>
 #include <vector>
 
@@ -337,6 +380,81 @@ static core::Str orNull(core::NullableParam<core::Str> w) {
 }
 
 template <class T>
+static std::shared_ptr<core::SafeGenerator<T>> generated(std::function<std::shared_ptr<core::SafeGenerator<T>>()> const & make_) {
+  return make_();
+}
+
+static std::shared_ptr<core::SafeGenerator<core::NullableParam<core::Str>>> maybeWords() {
+  auto fn = []() -> std::shared_ptr<core::SafeGenerator<core::NullableParam<core::Str>>> {
+    std::shared_ptr<int32_t> caseIndex = std::make_shared<int32_t>(0);
+    std::shared_ptr<std::shared_ptr<std::vector<core::NullableParam<core::Str>>>> words = std::make_shared<std::shared_ptr<std::vector<core::NullableParam<core::Str>>>>(nullptr);
+    std::shared_ptr<int32_t> i = std::make_shared<int32_t>(0);
+    auto convertedCoroutine = [=](std::shared_ptr<core::SafeGenerator<core::NullableParam<core::Str>>>) -> std::shared_ptr<core::GeneratorResult<core::NullableParam<core::Str>>> {
+      while (true) {
+        int32_t caseIndexLocal = (*caseIndex);
+        *caseIndex = -1;
+        switch (caseIndexLocal) {
+          case 0:
+            *words = core::List::make<core::NullableParam<core::Str>>(nullptr, TEMPER_STR("a"));
+            *i = 0;
+            *caseIndex = 1;
+            break;
+          case 1:
+            if ((*i) < core::List::length<core::NullableParam<core::Str>>((*words))) {
+              *caseIndex = 2;
+            } else {
+              *caseIndex = -1;
+            }
+            break;
+          case 2:
+            *caseIndex = 3;
+            return core::ValueResult<core::NullableParam<core::Str>>::make(core::List::get<core::NullableParam<core::Str>>((*words), (*i)));
+          case 3:
+            *i = core::Int::add((*i), 1);
+            *caseIndex = 1;
+            break;
+          default:
+            return core::doneResult();
+        }
+      }
+    };
+    return core::safe_adapt_generator_fn<core::NullableParam<core::Str>>(convertedCoroutine);
+  };
+  return flat_options::generated<core::NullableParam<core::Str>>(fn);
+}
+
+static core::Str stepped(std::shared_ptr<core::GeneratorResult<core::NullableParam<core::Str>>> const & r) {
+  if (!r->is_done()) {
+    {
+      core::NullableParam<core::Str> subject = r->value();
+      if (subject == nullptr) {
+        return TEMPER_STR("null");
+      } else {
+        return subject.value;
+      }
+    }
+  } else {
+    return TEMPER_STR("done");
+  }
+}
+
+template <class U>
+static U loud(U u, core::Str const & what) {
+  core::Console::log(temper_globals::console.value, what);
+  return u;
+}
+
+template <class U>
+static core::Str folded(U u) {
+  flat_options::loud<U>(u, TEMPER_STR("subject"));
+  bool a = true;
+  core::Str b = u->name;
+  U subject = flat_options::loud<U>(u, TEMPER_STR("chain"));
+  core::Str c = subject->name;
+  return core::Boolean::toString(a) + " " + b + " " + c;
+}
+
+template <class T>
 static std::shared_ptr<std::vector<T>> listOf2(T a, T b) {
   return core::List::make<T>(a, b);
 }
@@ -379,12 +497,61 @@ static std::shared_ptr<std::vector<U>> pairWith(U x) {
   return pairWith<U>(x, nullptr);
 }
 
+template <class U>
+static U maybeWith(U x, core::Nullable<U> y) {
+  {
+    if (y == nullptr) {
+      return x;
+    } else {
+      return core::value_of<U>(y);
+    }
+  }
+}
+
+template <class U>
+static U maybeWith(U x) {
+  return maybeWith<U>(x, nullptr);
+}
+
+template <class U>
+static U ignoring(U x, core::Nullable<U>) {
+  return x;
+}
+
+template <class U>
+static U ignoring(U x) {
+  return ignoring<U>(x, nullptr);
+}
+
 static core::NullableParam<int32_t> eitherInt(core::NullableParam<int32_t> a, core::NullableParam<int32_t> b) {
   {
     if (a == nullptr) {
       return b;
     } else {
       return a;
+    }
+  }
+}
+
+template <class V>
+static core::Nullable<V> lookup(std::shared_ptr<core::Mapped::Ordered<core::Str, core::Nullable<V>>> const & m, core::Str const & k, core::Nullable<V> fallback) {
+  return core::Mapped::getOr<core::Str, core::Nullable<V>>(m, k, fallback);
+}
+
+template <class V>
+static core::Nullable<V> picked(Pick<V> const & p, core::Nullable<V> a, core::Nullable<V> b) {
+  return p(a, b);
+}
+
+template <class W>
+static core::Str nameHeld(std::shared_ptr<Holder<core::Nullable<W>>> const & h) {
+  {
+    core::Nullable<W> subject2 = h->get();
+    core::NullableParam<core::Str> subject = subject2 == nullptr ? nullptr : core::NullableParam<core::Str>(core::value_of<W>(subject2)->name);
+    if (subject == nullptr) {
+      return TEMPER_STR("none");
+    } else {
+      return subject.value;
     }
   }
 }
@@ -443,6 +610,12 @@ void global_init_init() {
     std::shared_ptr<std::vector<core::NullableParam<core::Str>>> present = core::List::filter(words, [](core::NullableParam<core::Str> w) -> bool { return w != nullptr; });
     int32_t value2 = core::List::length<core::NullableParam<core::Str>>(present);
     core::Console::log(temper_globals::console.value, shown + " " + (lastWord == nullptr ? TEMPER_STR("null") : lastWord.value) + " " + std::to_string(value2) + " " + flat_options::firstNonNull<core::Str, core::Str>(marked));
+    std::shared_ptr<core::SafeGenerator<core::NullableParam<core::Str>>> steps = maybeWords();
+    core::Str step1 = flat_options::stepped(core::next(steps));
+    core::Str step2 = flat_options::stepped(core::next(steps));
+    core::Str step3 = flat_options::stepped(core::next(steps));
+    core::Console::log(temper_globals::console.value, step1 + " " + step2 + " " + step3);
+    core::Console::log(temper_globals::console.value, flat_options::folded<std::shared_ptr<Named>>(Named::make(TEMPER_STR("n"))));
     std::shared_ptr<std::vector<core::NullableParam<core::Str>>> maybes = flat_options::listOf2<core::NullableParam<core::Str>>(nullptr, TEMPER_STR("a"));
     core::Str string2 = std::to_string(core::List::length<core::NullableParam<core::Str>>(maybes)) + " ";
     core::NullableParam<core::Str> subject11 = flat_options::lastOf<core::NullableParam<core::Str>>(maybes);
@@ -476,7 +649,8 @@ void global_init_init() {
     std::shared_ptr<std::vector<core::Str>> de = flat_options::pairWith<core::Str>(TEMPER_STR("d"), TEMPER_STR("e"));
     std::shared_ptr<std::vector<core::Str>> df = flat_options::pairWith<core::Str>(TEMPER_STR("f"), nullptr);
     core::Console::log(temper_globals::console.value, core::List::get<core::Str>(dd, 0) + core::List::get<core::Str>(dd, 1) + " " + core::List::get<core::Str>(de, 0) + core::List::get<core::Str>(de, 1) + " " + core::List::get<core::Str>(df, 0) + core::List::get<core::Str>(df, 1));
-    std::shared_ptr<std::vector<std::shared_ptr<Cell<int32_t>>>> cells = core::List::make<std::shared_ptr<Cell<int32_t>>>(Cell<int32_t>::make(0), Cell<int32_t>::make(1));
+    core::Console::log(temper_globals::console.value, flat_options::maybeWith<core::Str>(TEMPER_STR("g")) + " " + flat_options::maybeWith<core::Str>(TEMPER_STR("g"), TEMPER_STR("h")) + " " + std::to_string(flat_options::maybeWith<int32_t>(1, nullptr)) + " " + flat_options::ignoring<core::Str>(TEMPER_STR("i")) + " " + std::to_string(flat_options::ignoring<int32_t>(2, 3)));
+    std::shared_ptr<std::vector<std::shared_ptr<Cell<int32_t>>>> cells = core::List::make<std::shared_ptr<Cell<int32_t>>>(Cell<int32_t>::make(nullptr), Cell<int32_t>::make(1));
     core::List::get<std::shared_ptr<Cell<int32_t>>>(cells, 0)->held = nullptr;
     core::NullableParam<int32_t> old = core::List::get<std::shared_ptr<Cell<int32_t>>>(cells, 1)->swap(nullptr);
     std::shared_ptr<std::vector<core::NullableParam<int32_t>>> heldNow = core::List::map(cells, [](std::shared_ptr<Cell<int32_t>> c) -> core::NullableParam<int32_t> { return c->held; });
@@ -485,6 +659,22 @@ void global_init_init() {
     core::NullableParam<int32_t> subject24 = flat_options::eitherInt(nullptr, 3);
     core::NullableParam<int32_t> subject25 = flat_options::lastOf<core::NullableParam<int32_t>>(flat_options::listOf2<core::NullableParam<int32_t>>(2, nullptr));
     core::Console::log(temper_globals::console.value, string4 + std::to_string(subject23 == nullptr ? -1 : subject23.value) + " " + std::to_string(core::List::length<core::NullableParam<int32_t>>(heldNow)) + " " + std::to_string(subject24 == nullptr ? -1 : subject24.value) + " " + std::to_string(subject25 == nullptr ? -1 : subject25.value));
+    std::shared_ptr<core::Mapped::Ordered<core::Str, core::NullableParam<core::Str>>> byKey = core::Map::make<core::Str, core::NullableParam<core::Str>>(core::List::make<std::shared_ptr<core::Pair<core::Str, core::NullableParam<core::Str>>>>(core::PairFactory::make<core::Str, core::NullableParam<core::Str>>(TEMPER_STR("a"), nullptr), core::PairFactory::make<core::Str, core::NullableParam<core::Str>>(TEMPER_STR("b"), TEMPER_STR("x"))));
+    core::NullableParam<core::Str> fromA = flat_options::lookup<core::Str>(byKey, TEMPER_STR("a"), TEMPER_STR("f"));
+    core::NullableParam<core::Str> fromB = flat_options::lookup<core::Str>(byKey, TEMPER_STR("b"), nullptr);
+    core::NullableParam<core::Str> fromC = flat_options::lookup<core::Str>(byKey, TEMPER_STR("c"), TEMPER_STR("f"));
+    Pick<core::Str> firstOf = [](core::NullableParam<core::Str> a, core::NullableParam<core::Str> b) -> core::NullableParam<core::Str> { { if (a == nullptr) { return b; } else { return a; } } };
+    core::NullableParam<core::Str> picked1 = flat_options::picked<core::Str>(firstOf, nullptr, TEMPER_STR("y"));
+    core::NullableParam<core::Str> picked2 = flat_options::picked<core::Str>(firstOf, TEMPER_STR("z"), nullptr);
+    core::NullableParam<core::Str> picked3 = flat_options::picked<core::Str>(firstOf, nullptr, nullptr);
+    core::NullableParam<core::Str> part6 = fromA;
+    core::NullableParam<core::Str> part7 = fromB;
+    core::NullableParam<core::Str> part8 = fromC;
+    core::NullableParam<core::Str> part9 = picked1;
+    core::NullableParam<core::Str> part10 = picked2;
+    core::NullableParam<core::Str> part11 = picked3;
+    core::Console::log(temper_globals::console.value, (part6 == nullptr ? TEMPER_STR("null") : part6.value) + " " + (part7 == nullptr ? TEMPER_STR("null") : part7.value) + " " + (part8 == nullptr ? TEMPER_STR("null") : part8.value) + " " + (part9 == nullptr ? TEMPER_STR("null") : part9.value) + " " + (part10 == nullptr ? TEMPER_STR("null") : part10.value) + " " + (part11 == nullptr ? TEMPER_STR("null") : part11.value));
+    core::Console::log(temper_globals::console.value, flat_options::nameHeld<std::shared_ptr<Named>>(core::to_base<Holder<std::shared_ptr<Named>>>(C5<std::shared_ptr<Named>>::make(nullptr))) + " " + flat_options::nameHeld<std::shared_ptr<Named>>(core::to_base<Holder<std::shared_ptr<Named>>>(C5<std::shared_ptr<Named>>::make(Named::make(TEMPER_STR("w"))))) + " " + flat_options::nameHeld<std::shared_ptr<Named>>(core::to_base<Holder<std::shared_ptr<Named>>>(C5<std::shared_ptr<Named>>::make(Named::make(TEMPER_STR("v"))))));
     std::shared_ptr<std::vector<core::NullableParam<core::Str>>> nothing = core::List::make<core::NullableParam<core::Str>>(nullptr);
     core::Console::log(temper_globals::console.value, TEMPER_STR("before"));
     core::Console::log(temper_globals::console.value, flat_options::firstNonNull<core::Str, core::Str>(nothing));

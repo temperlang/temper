@@ -1722,9 +1722,9 @@ keyed(1);
   (Call keyed (Call new K 1))
   (Call keyed 1)
   #void)
-error `new MapBuilder<I?, Int>()`: Type formal <K extends MapKey<K>> cannot bind to I? which does not fit upper bounds [MapKey<K>]
+error `new MapBuilder<I?, Int>()`: <K extends MapKey<K>> is non-nullable and can't bind I?; pass a value of type I
 error `keyed(new K(1))`: Type formal <T extends MapKey<T>> cannot bind to K which does not fit upper bounds [MapKey<T>]
-Failed: Type formal <K extends MapKey<K>> cannot bind to I? which does not fit upper bounds [MapKey<K>]
+Failed: <K extends MapKey<K>> is non-nullable and can't bind I?; pass a value of type I
 
 === connected types are targeted only through sealed supertypes, as Kotlin's sealed-connected-casts
 // Several Temper types may connect to one host type, so only a sealed
