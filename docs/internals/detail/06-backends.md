@@ -298,6 +298,39 @@ Where the version comes from:
 - `temper --version` prints `temper 0.7.0-alpha.0.123 (3f2b063,
   modified)`.
 
+A library's own version, `version` in its `config.temper.md`, may be
+any semantic version (`temper-semver`): projects use pre-release and
+build identifiers in their own workflows, such as `1.0.2-wip` on a
+branch between releases, and Temper shouldn't keep those tools from
+them. [`spell_version`](../../../crates/temper-tmpl/src/lib.rs) spells
+one for each ecosystem. Temper's own stages are spelled as in the table
+above; other pre-releases still sort before their release everywhere
+but Maven, though not always among themselves:
+
+| SemVer: npm, Cargo, NuGet, Maven, C++ | Python (PEP 440) | LuaRocks |
+| --- | --- | --- |
+| `1.0.2-wip` | `1.0.2.dev0` | `1.0.2.pre.wip` |
+| `1.0.2-beta` | `1.0.2.dev0` | `1.0.2.beta` |
+| `1.0.2-0.3.7` | `1.0.2.dev0` | `1.0.2.pre.0.3.7` |
+| `1.0.2+exp.5` | `1.0.2` | `1.0.2` |
+
+- **Python** has no pre-release words of a project's choosing, so each
+  such pre-release of a release is `.dev0`, and two of them are the
+  same Python version.
+- **LuaRocks** sorts a word it doesn't know, or a number, after the
+  release, so `pre`, which it sorts before one, goes first, unless the
+  first identifier is already `alpha`, `beta`, `pre`, or `rc`.
+- **Maven** takes the text as it is, and sorts a qualifier it doesn't
+  know, as `wip`, after the release; Maven ranges and "latest" see
+  `1.0.2-wip` as newer than `1.0.2`.
+- **Build identifiers** stay where SemVer is spelled, and are left out of
+  Python's, LuaRocks', and CMake's spellings, which can't hold them.
+
+`version_order` sorts a sequence of such versions with each ecosystem's
+comparator too, Maven's aside. What that means for publishing, which
+later versions each registry refuses, is for users, in
+[pre-releases on package registries](../../backends/README.md#pre-releases).
+
 **Pros:** one place to change; packages built together name each
 other's exact versions; every ecosystem orders builds the same way; a
 version names the runtime API the output needs.

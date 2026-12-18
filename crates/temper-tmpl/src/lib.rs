@@ -102,6 +102,67 @@ pub fn version_or_default(version: &str) -> &str {
     }
 }
 
+/// A library's version, as its config gives it, in an ecosystem's
+/// spelling. A config's version is any semantic version; Temper's own
+/// stages (`alpha.K`, `beta.K`, `rc.K`, and dev builds' `alpha.0.N`)
+/// are spelled as [`version::Version::spell`] spells them, and other
+/// pre-releases as each ecosystem can take them, still sorting before
+/// their release:
+///
+/// | SemVer | Python (PEP 440) | LuaRocks |
+/// | --- | --- | --- |
+/// | `1.0.2-wip` | `1.0.2.dev0` | `1.0.2.pre.wip` |
+/// | `1.0.2-beta` | `1.0.2.dev0` | `1.0.2.beta` |
+/// | `1.0.2-0.3.7` | `1.0.2.dev0` | `1.0.2.pre.0.3.7` |
+///
+/// PEP 440 has no pre-release words of its own choosing, so every such
+/// pre-release of a release is the same Python version. LuaRocks sorts
+/// a word it doesn't know, and a number, after a release, so `pre`,
+/// which it sorts before one, comes first, unless the first identifier
+/// is already one of its words that do (`alpha`, `beta`, `pre`, `rc`).
+/// Build identifiers (`+…`) stay in SemVer's and Go's spellings and are
+/// left out of the others, which can't hold them. Text that isn't a
+/// semantic version is as it is.
+pub fn spell_version(text: &str, spelling: version::Spelling) -> String {
+    use version::Spelling as S;
+    let Ok(v) = text.parse::<temper_semver::SemVer>() else {
+        return text.to_string();
+    };
+    let build = match v.build.is_empty() {
+        true => String::new(),
+        false => format!("+{}", v.build.join(".")),
+    };
+    let numbers = format!("{}.{}.{}", v.major, v.minor, v.patch);
+    let pre = v.pre.join(".");
+    let without_build = match pre.is_empty() {
+        true => numbers.clone(),
+        false => format!("{numbers}-{pre}"),
+    };
+    if let Some(staged) = version::Version::parse(&without_build) {
+        return match spelling {
+            S::SemVer | S::Go => format!("{}{build}", staged.spell(spelling)),
+            _ => staged.spell(spelling),
+        };
+    }
+    match spelling {
+        S::SemVer => format!("{without_build}{build}"),
+        S::Go => format!("v{without_build}{build}"),
+        S::Python => format!("{numbers}.dev0"),
+        S::LuaRocks | S::Rockspec => {
+            let sorts_first = ["alpha", "beta", "pre", "rc"].contains(&v.pre[0].as_str());
+            let lua = match sorts_first {
+                true => format!("{numbers}.{pre}"),
+                false => format!("{numbers}.pre.{pre}"),
+            };
+            match spelling {
+                S::Rockspec => format!("{lua}-1"),
+                _ => lua,
+            }
+        }
+        S::CMake => numbers,
+    }
+}
+
 /// What a library's config file says about it besides its name and
 /// version, for package files: the string values it exports, by key, as
 /// `license`, `description`, `authors`, `homepage`, and `repository`; and
@@ -348,5 +409,97 @@ impl Program {
 impl PartialEq for Program {
     fn eq(&self, other: &Program) -> bool {
         same::difference(self, other).is_none()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::spell_version;
+    use crate::version::Spelling::{self, *};
+
+    #[test]
+    fn library_versions_in_each_spelling() {
+        let all = [SemVer, Go, Python, LuaRocks, Rockspec, CMake];
+        let cases: [(&str, [&str; 6]); 8] = [
+            (
+                "1.2.0",
+                ["1.2.0", "v1.2.0", "1.2.0", "1.2.0", "1.2.0-1", "1.2.0"],
+            ),
+            (
+                "1.2.0-beta.1",
+                [
+                    "1.2.0-beta.1",
+                    "v1.2.0-beta.1",
+                    "1.2.0b1",
+                    "1.2.0.beta.1",
+                    "1.2.0.beta.1-1",
+                    "1.2.0",
+                ],
+            ),
+            (
+                "1.2.0-rc.1+b.7",
+                [
+                    "1.2.0-rc.1+b.7",
+                    "v1.2.0-rc.1+b.7",
+                    "1.2.0rc1",
+                    "1.2.0.rc.1",
+                    "1.2.0.rc.1-1",
+                    "1.2.0",
+                ],
+            ),
+            (
+                "1.0.2-wip",
+                [
+                    "1.0.2-wip",
+                    "v1.0.2-wip",
+                    "1.0.2.dev0",
+                    "1.0.2.pre.wip",
+                    "1.0.2.pre.wip-1",
+                    "1.0.2",
+                ],
+            ),
+            (
+                "1.0.2-beta",
+                [
+                    "1.0.2-beta",
+                    "v1.0.2-beta",
+                    "1.0.2.dev0",
+                    "1.0.2.beta",
+                    "1.0.2.beta-1",
+                    "1.0.2",
+                ],
+            ),
+            (
+                "1.0.2-0.3.7",
+                [
+                    "1.0.2-0.3.7",
+                    "v1.0.2-0.3.7",
+                    "1.0.2.dev0",
+                    "1.0.2.pre.0.3.7",
+                    "1.0.2.pre.0.3.7-1",
+                    "1.0.2",
+                ],
+            ),
+            (
+                "1.0.2+exp.sha.5114f85",
+                [
+                    "1.0.2+exp.sha.5114f85",
+                    "v1.0.2+exp.sha.5114f85",
+                    "1.0.2",
+                    "1.0.2",
+                    "1.0.2-1",
+                    "1.0.2",
+                ],
+            ),
+            // Not a version, so as it is.
+            ("1.0", ["1.0", "1.0", "1.0", "1.0", "1.0", "1.0"]),
+        ];
+        for (text, expected) in cases {
+            let got: Vec<String> = all
+                .iter()
+                .map(|s: &Spelling| spell_version(text, *s))
+                .collect();
+            assert_eq!(got, expected, "{text}");
+        }
     }
 }

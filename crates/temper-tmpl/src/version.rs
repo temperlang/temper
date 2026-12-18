@@ -251,16 +251,6 @@ impl fmt::Display for Version {
     }
 }
 
-/// A version's text, as a library's config or tmpl gives it, in an
-/// ecosystem's spelling: respelled where it's in the SemVer spelling
-/// [`Version::parse`] reads, and as it is otherwise.
-pub fn respell(text: &str, spelling: Spelling) -> String {
-    match Version::parse(text) {
-        Some(v) => v.spell(spelling),
-        None => text.to_string(),
-    }
-}
-
 /// The workspace's version, `major.minor.patch`: the one place Temper's
 /// version is written.
 pub fn workspace() -> [u64; 3] {
@@ -572,9 +562,6 @@ mod tests {
         ] {
             assert_eq!(Version::parse(text), None, "{text}");
         }
-        assert_eq!(respell("0.7.0-beta.1", Spelling::Python), "0.7.0b1");
-        assert_eq!(respell("1.2.0", Spelling::Rockspec), "1.2.0-1");
-        assert_eq!(respell("1.0.0-pre", Spelling::Python), "1.0.0-pre");
     }
 
     #[test]
