@@ -298,6 +298,23 @@ range (low: 1, high: 3.0, note: null), secret true
 wrapped (inner: NotFound, any: Retry, maybe: NotFound, all: List), of z 1
 ```
 
+A type gives its own message by a getter, or by a public field named
+`message`, as every public field is read through its getter. Under a
+sealed interface below the root, read as itself, as its root, and as
+core's `Error`:
+
+    sealed interface SyntaxProblem extends DeclaredErrorsError {}
+    class Unexpected(public offset: Int, public message: String) extends SyntaxProblem {}
+
+    let unexpected = new Unexpected(4, "unexpected `)`");
+    let problem: DeclaredErrorsError = unexpected;
+    let anyError: Error = unexpected;
+    console.log("${unexpected.message} at ${unexpected.offset}; ${problem.message}; ${anyError.message}");
+
+```log
+unexpected `)` at 4; unexpected `)`; unexpected `)`
+```
+
 ## Handlers as statements, and in async blocks
 
 A handler whose value nothing uses drops it, its fallback's too, and

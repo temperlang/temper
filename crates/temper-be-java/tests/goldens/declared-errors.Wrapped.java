@@ -18,7 +18,7 @@ final class Wrapped extends DeclaredErrorsException {
     }
 
     public String getMessage() {
-        return "wrapped (inner: NotFound, any: " + (this.any instanceof NotFound ? "NotFound" : this.any instanceof ConfigException ? "ConfigError" : this.any instanceof Retry ? "Retry" : this.any instanceof Range ? "Range" : this.any instanceof Wrapped ? "Wrapped" : "DeclaredErrorsError") + ", maybe: " + (this.maybe == null ? "null" : this.maybe instanceof NotFound ? "NotFound" : this.maybe instanceof ConfigException ? "ConfigError" : this.maybe instanceof Retry ? "Retry" : this.maybe instanceof Range ? "Range" : this.maybe instanceof Wrapped ? "Wrapped" : "DeclaredErrorsError") + ", all: List)";
+        return "wrapped (inner: NotFound, any: " + (this.any instanceof NotFound ? "NotFound" : this.any instanceof ConfigException ? "ConfigError" : this.any instanceof Retry ? "Retry" : this.any instanceof Range ? "Range" : this.any instanceof Wrapped ? "Wrapped" : this.any instanceof Unexpected ? "Unexpected" : "DeclaredErrorsError") + ", maybe: " + (this.maybe == null ? "null" : this.maybe instanceof NotFound ? "NotFound" : this.maybe instanceof ConfigException ? "ConfigError" : this.maybe instanceof Retry ? "Retry" : this.maybe instanceof Range ? "Range" : this.maybe instanceof Wrapped ? "Wrapped" : this.maybe instanceof Unexpected ? "Unexpected" : "DeclaredErrorsError") + ", all: List)";
     }
 
     public NotFound getInner() {

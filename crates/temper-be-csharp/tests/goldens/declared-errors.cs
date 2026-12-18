@@ -506,6 +506,10 @@ public static class DeclaredErrorsGlobal
         console.Log(range.Message + ", secret " + (range.HasSecret ? "true" : "false"));
         Wrapped wrapped = new Wrapped(new NotFound("z"), new Retry(1, false), new NotFound("y"), Listed.CreateReadOnlyList<int>(1));
         console.Log(wrapped.Message + ", of " + wrapped.Inner.Key + " " + wrapped.All.Count.ToString(CultureInfo.InvariantCulture));
+        Unexpected unexpected = new Unexpected(4, "unexpected `)`");
+        DeclaredErrorsException problem = unexpected;
+        Exception anyError = unexpected;
+        console.Log(unexpected.Message + " at " + unexpected.Offset.ToString(CultureInfo.InvariantCulture) + "; " + problem.Message + "; " + anyError.Message);
         try
         {
             Noted("z");

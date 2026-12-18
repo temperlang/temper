@@ -36,6 +36,9 @@ public static class PropertyMembersGlobal
         IReadOnlyList<C> heldAnd = ((IHolder<C>)labeled).HeldAnd(b);
         console.Log("Labeled thing is " + labeled.Label("first") + ".");
         console.Log("Held are " + ((IHolder<C>)labeled).Held.X + " and " + Listed.Get(heldAnd, 1).X + ".");
+        Person person = new Person("Ada");
+        INamed named = person;
+        console.Log(person.Name + ", " + named.Name + ", " + named.Greet() + ".");
         IHigh high1 = new Low1(11);
         IHigh high1b = new Low1(12);
         IHigh high1c = new Low1(12);

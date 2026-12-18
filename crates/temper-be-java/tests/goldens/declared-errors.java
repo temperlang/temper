@@ -350,6 +350,10 @@ public final class DeclaredErrorsGlobal {
         console.log(Core.errorMessage(range) + ", secret " + range.isHasSecret());
         Wrapped wrapped = new Wrapped(new NotFound("z"), new Retry(1, false), new NotFound("y"), List.<Integer>of(1));
         console.log(Core.errorMessage(wrapped) + ", of " + wrapped.inner.key + " " + wrapped.all.size());
+        Unexpected unexpected = new Unexpected(4, "unexpected `)`");
+        DeclaredErrorsException problem = unexpected;
+        RuntimeException anyError = unexpected;
+        console.log(unexpected.message + " at " + unexpected.offset + "; " + Core.errorMessage(problem) + "; " + Core.errorMessage(anyError));
         try {
             noted("z");
         } catch (NotFound ignored12) {

@@ -174,6 +174,16 @@ pub(crate) fn init() -> temper_core::Result<()> {
                 wrapped.0.inner.0.key,
                 temper_core::ListedTrait::len(&wrapped.0.all)
             );
+            let unexpected = Unexpected::new(4, "unexpected `)`");
+            let problem = DeclaredErrorsError::new(unexpected.clone());
+            let any_error = temper_core::failure::failure(unexpected.clone());
+            println!(
+                "{} at {}; {}; {}",
+                unexpected.0.message,
+                unexpected.0.offset,
+                problem.message(),
+                any_error.message()
+            );
             let _ = noted("z");
             if let Err(e9) = noted("a") {
                 println!("missing {}", e9.0.key);
@@ -404,6 +414,7 @@ pub(crate) enum DeclaredErrorsError {
     Retry(Retry),
     Range(Range),
     Wrapped(Wrapped),
+    SyntaxProblem(SyntaxProblem),
 }
 
 temper_core::impl_failure_enum!(
@@ -412,8 +423,11 @@ temper_core::impl_failure_enum!(
     ConfigError(ConfigError),
     Retry(Retry),
     Range(Range),
-    Wrapped(Wrapped)
+    Wrapped(Wrapped),
+    SyntaxProblem(SyntaxProblem)
 );
+
+temper_core::impl_failure_from!(DeclaredErrorsError, SyntaxProblem, Unexpected);
 
 struct NotFoundStruct {
     key: Arc<String>,
@@ -836,6 +850,8 @@ impl Wrapped {
                 Arc::new("Range".to_string())
             } else if temper_core::is::<Wrapped>(self.0.any.clone()) {
                 Arc::new("Wrapped".to_string())
+            } else if temper_core::is::<Unexpected>(self.0.any.clone()) {
+                Arc::new("Unexpected".to_string())
             } else {
                 Arc::new("DeclaredErrorsError".to_string())
             },
@@ -851,6 +867,8 @@ impl Wrapped {
                 Arc::new("Range".to_string())
             } else if temper_core::is::<Wrapped>(self.0.maybe.clone().unwrap()) {
                 Arc::new("Wrapped".to_string())
+            } else if temper_core::is::<Unexpected>(self.0.maybe.clone().unwrap()) {
+                Arc::new("Unexpected".to_string())
             } else {
                 Arc::new("DeclaredErrorsError".to_string())
             }
@@ -861,6 +879,41 @@ impl Wrapped {
 temper_core::impl_failure!(Wrapped, message, cause);
 
 temper_core::impl_any_value_trait!(Wrapped, [DeclaredErrorsError]);
+
+#[derive(Clone, Debug)]
+pub(crate) enum SyntaxProblem {
+    Unexpected(Unexpected),
+}
+
+temper_core::impl_failure_enum!(SyntaxProblem, Unexpected(Unexpected));
+
+struct UnexpectedStruct {
+    offset: i32,
+    message: Arc<String>,
+    cause: temper_core::Cause,
+}
+
+#[derive(Clone)]
+pub(crate) struct Unexpected(Arc<UnexpectedStruct>);
+
+impl Unexpected {
+    pub fn new(offset: i32, message: impl ToArcString) -> Unexpected {
+        let message = message.to_arc_string();
+        Unexpected(Arc::new(UnexpectedStruct {
+            offset,
+            message,
+            cause: temper_core::Cause::new(),
+        }))
+    }
+
+    pub fn message(&self) -> Arc<String> {
+        self.0.message.clone()
+    }
+}
+
+temper_core::impl_failure!(Unexpected, message, cause);
+
+temper_core::impl_any_value_trait!(Unexpected, [SyntaxProblem, DeclaredErrorsError]);
 
 pub(crate) fn noted(key: impl ToArcString) -> Result<i32, NotFound> {
     let key = key.to_arc_string();

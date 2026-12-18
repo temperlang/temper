@@ -115,6 +115,25 @@ Labeled thing is first: foo.
 Held are foo and bar.
 ```
 
+Every public property is read through its getter, so a plain public
+property fills an interface's getter, read directly or through the
+interface, here with a default method that reads it too.
+
+    interface Named {
+      public get name(): String;
+      greet(): String { "Hi, ${name}" }
+    }
+
+    class Person(public name: String) extends Named {}
+
+    let person = new Person("Ada");
+    let named: Named = person;
+    console.log("${person.name}, ${named.name}, ${named.greet()}.");
+
+```log
+Ada, Ada, Hi, Ada.
+```
+
 Also a sealed interface with no subtypes. This is just here to see if backends
 break. There's no way to instantiate one.
 

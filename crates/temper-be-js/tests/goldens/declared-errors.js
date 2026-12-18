@@ -534,7 +534,44 @@ class Wrapped extends DeclaredErrorsError {
 
   /** @returns {string} */
   get message() {
-    return `wrapped (inner: NotFound, any: ${this.#any instanceof NotFound ? "NotFound" : this.#any instanceof ConfigError ? "ConfigError" : this.#any instanceof Retry ? "Retry" : this.#any instanceof Range ? "Range" : this.#any instanceof Wrapped ? "Wrapped" : "DeclaredErrorsError"}, maybe: ${this.#maybe == null ? "null" : this.#maybe instanceof NotFound ? "NotFound" : this.#maybe instanceof ConfigError ? "ConfigError" : this.#maybe instanceof Retry ? "Retry" : this.#maybe instanceof Range ? "Range" : this.#maybe instanceof Wrapped ? "Wrapped" : "DeclaredErrorsError"}, all: List)`;
+    return `wrapped (inner: NotFound, any: ${this.#any instanceof NotFound ? "NotFound" : this.#any instanceof ConfigError ? "ConfigError" : this.#any instanceof Retry ? "Retry" : this.#any instanceof Range ? "Range" : this.#any instanceof Wrapped ? "Wrapped" : this.#any instanceof Unexpected ? "Unexpected" : "DeclaredErrorsError"}, maybe: ${this.#maybe == null ? "null" : this.#maybe instanceof NotFound ? "NotFound" : this.#maybe instanceof ConfigError ? "ConfigError" : this.#maybe instanceof Retry ? "Retry" : this.#maybe instanceof Range ? "Range" : this.#maybe instanceof Wrapped ? "Wrapped" : this.#maybe instanceof Unexpected ? "Unexpected" : "DeclaredErrorsError"}, all: List)`;
+  }
+}
+
+class SyntaxProblem extends DeclaredErrorsError {}
+
+class Unexpected extends SyntaxProblem {
+  /** @type {number} */
+  #offset;
+  /** @type {string} */
+  #message;
+
+  /**
+   * @param {{ offset: number, message: string }} props
+   * @returns {Unexpected}
+   */
+  static new(props) {
+    return new Unexpected(props.offset, props.message);
+  }
+
+  /**
+   * @param {number} offset
+   * @param {string} message
+   */
+  constructor(offset, message) {
+    super();
+    this.#offset = offset;
+    this.#message = message;
+  }
+
+  /** @returns {number} */
+  get offset() {
+    return this.#offset;
+  }
+
+  /** @returns {string} */
+  get message() {
+    return this.#message;
   }
 }
 
@@ -774,6 +811,10 @@ const range = new Range(1, 3.0, "s");
 console.log(`${range.message}, secret ${range.hasSecret}`);
 const wrapped = new Wrapped(new NotFound("z"), new Retry(1, false), new NotFound("y"), Object.freeze([1]));
 console.log(`${wrapped.message}, of ${wrapped.inner.key} ${wrapped.all.length}`);
+const unexpected = new Unexpected(4, "unexpected `)`");
+const problem = unexpected;
+const anyError = unexpected;
+console.log(`${unexpected.message} at ${unexpected.offset}; ${problem.message}; ${anyError.message}`);
 try {
   noted("z");
 } catch (e$) {

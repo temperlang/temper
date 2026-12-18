@@ -28,6 +28,8 @@ struct ConfigError;
 struct Retry;
 struct Range;
 struct Wrapped;
+struct SyntaxProblem;
+struct Unexpected;
 
 using Step = std::function<int32_t(int32_t x)>;
 using Stepper = std::function<int32_t(Step f)>;
@@ -109,6 +111,16 @@ struct Wrapped : public virtual DeclaredErrorsError {
   std::shared_ptr<DeclaredErrorsError> get_any() const;
   std::shared_ptr<DeclaredErrorsError> get_maybe() const;
   std::shared_ptr<std::vector<int32_t>> get_all() const;
+};
+
+struct SyntaxProblem : public virtual DeclaredErrorsError {};
+
+struct Unexpected : public virtual SyntaxProblem {
+  int32_t offset;
+  temper::core::Str message;
+  static std::shared_ptr<Unexpected> make(int32_t offset, temper::core::Str const & message);
+  int32_t get_offset() const;
+  temper::core::Str get_message() const override;
 };
 
 }  // namespace declared_errors
@@ -460,7 +472,7 @@ std::shared_ptr<Wrapped> Wrapped::make(std::shared_ptr<NotFound> const & inner, 
 }
 
 core::Str Wrapped::get_message() const {
-  return "wrapped (inner: NotFound, any: " + (dynamic_cast<NotFound const *>(this->any.get()) != nullptr ? TEMPER_STR("NotFound") : dynamic_cast<ConfigError const *>(this->any.get()) != nullptr ? TEMPER_STR("ConfigError") : dynamic_cast<Retry const *>(this->any.get()) != nullptr ? TEMPER_STR("Retry") : dynamic_cast<Range const *>(this->any.get()) != nullptr ? TEMPER_STR("Range") : dynamic_cast<Wrapped const *>(this->any.get()) != nullptr ? TEMPER_STR("Wrapped") : TEMPER_STR("DeclaredErrorsError")) + ", maybe: " + (this->maybe == nullptr ? TEMPER_STR("null") : dynamic_cast<NotFound const *>(this->maybe.get()) != nullptr ? TEMPER_STR("NotFound") : dynamic_cast<ConfigError const *>(this->maybe.get()) != nullptr ? TEMPER_STR("ConfigError") : dynamic_cast<Retry const *>(this->maybe.get()) != nullptr ? TEMPER_STR("Retry") : dynamic_cast<Range const *>(this->maybe.get()) != nullptr ? TEMPER_STR("Range") : dynamic_cast<Wrapped const *>(this->maybe.get()) != nullptr ? TEMPER_STR("Wrapped") : TEMPER_STR("DeclaredErrorsError")) + ", all: List)";
+  return "wrapped (inner: NotFound, any: " + (dynamic_cast<NotFound const *>(this->any.get()) != nullptr ? TEMPER_STR("NotFound") : dynamic_cast<ConfigError const *>(this->any.get()) != nullptr ? TEMPER_STR("ConfigError") : dynamic_cast<Retry const *>(this->any.get()) != nullptr ? TEMPER_STR("Retry") : dynamic_cast<Range const *>(this->any.get()) != nullptr ? TEMPER_STR("Range") : dynamic_cast<Wrapped const *>(this->any.get()) != nullptr ? TEMPER_STR("Wrapped") : dynamic_cast<Unexpected const *>(this->any.get()) != nullptr ? TEMPER_STR("Unexpected") : TEMPER_STR("DeclaredErrorsError")) + ", maybe: " + (this->maybe == nullptr ? TEMPER_STR("null") : dynamic_cast<NotFound const *>(this->maybe.get()) != nullptr ? TEMPER_STR("NotFound") : dynamic_cast<ConfigError const *>(this->maybe.get()) != nullptr ? TEMPER_STR("ConfigError") : dynamic_cast<Retry const *>(this->maybe.get()) != nullptr ? TEMPER_STR("Retry") : dynamic_cast<Range const *>(this->maybe.get()) != nullptr ? TEMPER_STR("Range") : dynamic_cast<Wrapped const *>(this->maybe.get()) != nullptr ? TEMPER_STR("Wrapped") : dynamic_cast<Unexpected const *>(this->maybe.get()) != nullptr ? TEMPER_STR("Unexpected") : TEMPER_STR("DeclaredErrorsError")) + ", all: List)";
 }
 
 std::shared_ptr<NotFound> Wrapped::get_inner() const {
@@ -477,6 +489,21 @@ std::shared_ptr<DeclaredErrorsError> Wrapped::get_maybe() const {
 
 std::shared_ptr<std::vector<int32_t>> Wrapped::get_all() const {
   return this->all;
+}
+
+std::shared_ptr<Unexpected> Unexpected::make(int32_t offset, core::Str const & message) {
+  std::shared_ptr<Unexpected> self = std::make_shared<Unexpected>();
+  self->offset = offset;
+  self->message = message;
+  return self;
+}
+
+int32_t Unexpected::get_offset() const {
+  return this->offset;
+}
+
+core::Str Unexpected::get_message() const {
+  return this->message;
 }
 
 static core::Expected<int32_t, std::shared_ptr<NotFound>> noted(core::Str const & key) {
@@ -703,6 +730,11 @@ void global_init_init() {
     std::shared_ptr<Wrapped> wrapped = Wrapped::make(NotFound::make(TEMPER_STR("z")), core::to_base<DeclaredErrorsError>(Retry::make(1, false)), core::to_base<DeclaredErrorsError>(NotFound::make(TEMPER_STR("y"))), core::List::make<int32_t>(1));
     core::Str value12 = wrapped->get_message();
     core::Console::log(temper_globals::console.value, value12 + ", of " + wrapped->inner->key + " " + std::to_string(core::List::length<int32_t>(wrapped->all)));
+    std::shared_ptr<Unexpected> unexpected = Unexpected::make(4, TEMPER_STR("unexpected `)`"));
+    std::shared_ptr<DeclaredErrorsError> problem = core::to_base<DeclaredErrorsError>(unexpected);
+    std::shared_ptr<core::Failure> anyError = core::to_base<core::Failure>(unexpected);
+    core::Str value13 = problem->get_message();
+    core::Console::log(temper_globals::console.value, unexpected->message + " at " + std::to_string(unexpected->offset) + "; " + value13 + "; " + anyError->get_message());
     auto notedResult = declared_errors::noted(TEMPER_STR("z"));
     auto notedResult2 = declared_errors::noted(TEMPER_STR("a"));
     if (!notedResult2.has_value()) {

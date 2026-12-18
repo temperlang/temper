@@ -4,6 +4,7 @@ local temper = require("temper-core")
 local ready
 ---@type temper.PromiseBuilder
 local later
+local Unexpected
 
 ---@class declared-errors.DeclaredErrorsError
 ---@field message string
@@ -399,7 +400,28 @@ end
 ---@param this declared-errors.Wrapped
 ---@return string
 function Wrapped.get.message(this)
-  return "wrapped (inner: NotFound, any: " .. (temper.instance_of(this.any, NotFound) and "NotFound" or (temper.instance_of(this.any, ConfigError) and "ConfigError" or (temper.instance_of(this.any, Retry) and "Retry" or (temper.instance_of(this.any, Range) and "Range" or (temper.instance_of(this.any, Wrapped) and "Wrapped" or "DeclaredErrorsError"))))) .. ", maybe: " .. (temper.is_null(this.maybe) and "null" or (temper.instance_of(this.maybe --[[@as declared-errors.DeclaredErrorsError]], NotFound) and "NotFound" or (temper.instance_of(this.maybe --[[@as declared-errors.DeclaredErrorsError]], ConfigError) and "ConfigError" or (temper.instance_of(this.maybe --[[@as declared-errors.DeclaredErrorsError]], Retry) and "Retry" or (temper.instance_of(this.maybe --[[@as declared-errors.DeclaredErrorsError]], Range) and "Range" or (temper.instance_of(this.maybe --[[@as declared-errors.DeclaredErrorsError]], Wrapped) and "Wrapped" or "DeclaredErrorsError")))))) .. ", all: List)"
+  return "wrapped (inner: NotFound, any: " .. (temper.instance_of(this.any, NotFound) and "NotFound" or (temper.instance_of(this.any, ConfigError) and "ConfigError" or (temper.instance_of(this.any, Retry) and "Retry" or (temper.instance_of(this.any, Range) and "Range" or (temper.instance_of(this.any, Wrapped) and "Wrapped" or (temper.instance_of(this.any, Unexpected) and "Unexpected" or "DeclaredErrorsError")))))) .. ", maybe: " .. (temper.is_null(this.maybe) and "null" or (temper.instance_of(this.maybe --[[@as declared-errors.DeclaredErrorsError]], NotFound) and "NotFound" or (temper.instance_of(this.maybe --[[@as declared-errors.DeclaredErrorsError]], ConfigError) and "ConfigError" or (temper.instance_of(this.maybe --[[@as declared-errors.DeclaredErrorsError]], Retry) and "Retry" or (temper.instance_of(this.maybe --[[@as declared-errors.DeclaredErrorsError]], Range) and "Range" or (temper.instance_of(this.maybe --[[@as declared-errors.DeclaredErrorsError]], Wrapped) and "Wrapped" or (temper.instance_of(this.maybe --[[@as declared-errors.DeclaredErrorsError]], Unexpected) and "Unexpected" or "DeclaredErrorsError"))))))) .. ", all: List)"
+end
+
+---@class declared-errors.SyntaxProblem: declared-errors.DeclaredErrorsError
+
+---@class declared-errors.SyntaxProblem.type: temper.Type
+local SyntaxProblem = temper.type("declared-errors.SyntaxProblem", DeclaredErrorsError)
+
+---@class declared-errors.Unexpected: declared-errors.SyntaxProblem
+---@field offset integer
+---@field message string
+
+---@class declared-errors.Unexpected.type: temper.Type
+---@operator call: declared-errors.Unexpected
+Unexpected = temper.type("declared-errors.Unexpected", SyntaxProblem)
+
+---@param this declared-errors.Unexpected
+---@param offset integer
+---@param message string
+function Unexpected.constructor(this, offset, message)
+  this.offset = offset
+  this.message = message
 end
 
 ---@param key string
@@ -623,6 +645,10 @@ local range = Range(1, 3.0, "s")
 temper.log(temper.error_message(range) .. ", secret " .. tostring(range.hasSecret))
 local wrapped = Wrapped(NotFound("z"), Retry(1, false), NotFound("y"), { 1 })
 temper.log(temper.error_message(wrapped) .. ", of " .. wrapped.inner.key .. " " .. temper.list_length(wrapped.all))
+local unexpected = Unexpected(4, "unexpected `)`")
+local problem = unexpected
+local anyError = unexpected
+temper.log(unexpected.message .. " at " .. unexpected.offset .. "; " .. temper.error_message(problem) .. "; " .. temper.error_message(anyError))
 if not temper.catch(function()
   noted("z")
 end, NotFound) then

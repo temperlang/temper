@@ -52,6 +52,9 @@ public final class PropertyMembersGlobal {
         List<C> heldAnd = labeled.heldAnd(b);
         console.log("Labeled thing is " + labeled.label("first") + ".");
         console.log("Held are " + labeled.getHeld().x + " and " + Core.listGet(heldAnd, 1).x + ".");
+        Person person = new Person("Ada");
+        Named named = person;
+        console.log(person.name + ", " + named.getName() + ", " + named.greet() + ".");
         High high1 = new Low1(11);
         High high1b = new Low1(12);
         High high1c = new Low1(12);

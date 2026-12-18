@@ -326,13 +326,30 @@ module `declared-errors` {
       this.all = all~2;
     }
     get message~8(): String {
-      return %String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat("wrapped (inner: ", "NotFound"), ", any: "), (if (is(this.any, NotFound)) "NotFound" else (if (is(this.any, ConfigError)) "ConfigError" else (if (is(this.any, Retry)) "Retry" else (if (is(this.any, Range)) "Range" else (if (is(this.any, Wrapped)) "Wrapped" else "DeclaredErrorsError"): String): String): String): String): String), ", maybe: "), (if (isNull(this.maybe)) "null" else (if (is((nonNull(this.maybe)): DeclaredErrorsError, NotFound)) "NotFound" else (if (is((nonNull(this.maybe)): DeclaredErrorsError, ConfigError)) "ConfigError" else (if (is((nonNull(this.maybe)): DeclaredErrorsError, Retry)) "Retry" else (if (is((nonNull(this.maybe)): DeclaredErrorsError, Range)) "Range" else (if (is((nonNull(this.maybe)): DeclaredErrorsError, Wrapped)) "Wrapped" else "DeclaredErrorsError"): String): String): String): String): String): String), ", all: "), "List"), ")");
+      return %String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat("wrapped (inner: ", "NotFound"), ", any: "), (if (is(this.any, NotFound)) "NotFound" else (if (is(this.any, ConfigError)) "ConfigError" else (if (is(this.any, Retry)) "Retry" else (if (is(this.any, Range)) "Range" else (if (is(this.any, Wrapped)) "Wrapped" else (if (is(this.any, Unexpected)) "Unexpected" else "DeclaredErrorsError"): String): String): String): String): String): String), ", maybe: "), (if (isNull(this.maybe)) "null" else (if (is((nonNull(this.maybe)): DeclaredErrorsError, NotFound)) "NotFound" else (if (is((nonNull(this.maybe)): DeclaredErrorsError, ConfigError)) "ConfigError" else (if (is((nonNull(this.maybe)): DeclaredErrorsError, Retry)) "Retry" else (if (is((nonNull(this.maybe)): DeclaredErrorsError, Range)) "Range" else (if (is((nonNull(this.maybe)): DeclaredErrorsError, Wrapped)) "Wrapped" else (if (is((nonNull(this.maybe)): DeclaredErrorsError, Unexpected)) "Unexpected" else "DeclaredErrorsError"): String): String): String): String): String): String): String), ", all: "), "List"), ")");
     }
   }
 
   let range: Range;
 
   let wrapped: Wrapped;
+
+  interface SyntaxProblem extends DeclaredErrorsError {}
+
+  class Unexpected extends SyntaxProblem {
+    let offset: Int32;
+    let message~9: String;
+    constructor constructor~14(offset~2: Int32, message~10: String): Unexpected {
+      this.offset = offset~2;
+      this.message~9 = message~10;
+    }
+  }
+
+  let unexpected: Unexpected;
+
+  let problem: DeclaredErrorsError;
+
+  let anyError: Error;
 
   fn noted(key~9: String): Int32 throws NotFound {
     ~console.log(%String.cat("looking up ", key~9));
@@ -417,6 +434,10 @@ module `declared-errors` {
     ~console.log(%String.cat(%String.cat(((upcast(range)): Error).message(), ", secret "), range.hasSecret().toString~2()));
     init wrapped = new constructor~13(new constructor~5("z"), (upcast(new constructor~11(1, false))): DeclaredErrorsError, (asNullable((upcast(new constructor~5("y"))): DeclaredErrorsError)): DeclaredErrorsError?, (list(1)): List<Int32>);
     ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(((upcast(wrapped)): Error).message(), ", of "), wrapped.inner.key), " "), wrapped.all.length().toString(omitted)));
+    init unexpected = new constructor~14(4, "unexpected `)`");
+    init problem = (upcast(unexpected)): DeclaredErrorsError;
+    init anyError = (upcast(unexpected)): Error;
+    ~console.log(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(%String.cat(unexpected.message~9, " at "), unexpected.offset.toString(omitted)), "; "), ((upcast(problem)): Error).message()), "; "), anyError.message()));
     (orelse(noted("z")^, void)): Void;
     (catch(noted("a")^, e~15: NotFound, (value { ~console.log(%String.cat("missing ", e~15.key)); void }): Void)): Void;
     (catch(noted("y")^, e~16: NotFound, (value { ~console.log(%String.cat("missing ", e~16.key)); void }): Void)): Void;

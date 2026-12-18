@@ -355,7 +355,29 @@ class _Wrapped(_DeclaredErrorsError):
 
     @property
     def message(self, /) -> str:
-        return f"wrapped (inner: NotFound, any: {'NotFound' if isinstance(self._any, _NotFound) else 'ConfigError' if isinstance(self._any, _ConfigError) else 'Retry' if isinstance(self._any, _Retry) else 'Range' if isinstance(self._any, _Range) else 'Wrapped' if isinstance(self._any, _Wrapped) else 'DeclaredErrorsError'}, maybe: {'null' if self._maybe is None else 'NotFound' if isinstance(self._maybe, _NotFound) else 'ConfigError' if isinstance(self._maybe, _ConfigError) else 'Retry' if isinstance(self._maybe, _Retry) else 'Range' if isinstance(self._maybe, _Range) else 'Wrapped' if isinstance(self._maybe, _Wrapped) else 'DeclaredErrorsError'}, all: List)"
+        return f"wrapped (inner: NotFound, any: {'NotFound' if isinstance(self._any, _NotFound) else 'ConfigError' if isinstance(self._any, _ConfigError) else 'Retry' if isinstance(self._any, _Retry) else 'Range' if isinstance(self._any, _Range) else 'Wrapped' if isinstance(self._any, _Wrapped) else 'Unexpected' if isinstance(self._any, _Unexpected) else 'DeclaredErrorsError'}, maybe: {'null' if self._maybe is None else 'NotFound' if isinstance(self._maybe, _NotFound) else 'ConfigError' if isinstance(self._maybe, _ConfigError) else 'Retry' if isinstance(self._maybe, _Retry) else 'Range' if isinstance(self._maybe, _Range) else 'Wrapped' if isinstance(self._maybe, _Wrapped) else 'Unexpected' if isinstance(self._maybe, _Unexpected) else 'DeclaredErrorsError'}, all: List)"
+
+
+class _SyntaxProblem(_DeclaredErrorsError):
+    __slots__ = ()
+
+
+class _Unexpected(_SyntaxProblem):
+    __slots__ = ('_offset', '_message')
+    _offset: int
+    _message: str
+
+    def __init__(self, /, offset: int, message: str) -> None:
+        self._offset = offset
+        self._message = message
+
+    @property
+    def offset(self, /) -> int:
+        return self._offset
+
+    @property
+    def message(self, /) -> str:
+        return self._message
 
 
 def _noted(key: str, /) -> int:
@@ -529,6 +551,10 @@ _range: _Range = _Range(1, 3.0, 's')
 _console.log(f'{str(_range)}, secret {_boolean_to_string(_range.has_secret)}')
 _wrapped: _Wrapped = _Wrapped(_NotFound('z'), _Retry(1, False), _NotFound('y'), (1,))
 _console.log(f'{str(_wrapped)}, of {_wrapped.inner.key} {len(_wrapped.all)}')
+_unexpected: _Unexpected = _Unexpected(4, 'unexpected `)`')
+_problem: _DeclaredErrorsError = _unexpected
+_any_error: Exception = _unexpected
+_console.log(f'{_unexpected.message} at {_unexpected.offset}; {str(_problem)}; {str(_any_error)}')
 try:
     _noted('z')
 except _NotFound:
