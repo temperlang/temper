@@ -200,7 +200,9 @@ impl Settle {
         };
         let tree = &self.lib.tree;
         let mut uses = Vec::new();
-        for i in 0..tree.len() as u32 {
+        // Only this round's: earlier rounds' were planned in theirs
+        // ([`crate::library_cache`]).
+        for i in self.round_nodes()..tree.len() as u32 {
             let read = NodeId(i);
             if tree.kind(read) != NodeKind::Call {
                 continue;

@@ -43,7 +43,9 @@ once old Temper code keeps compiling.
 Each row names the runner's CPU and core count. Sizes are exact; times
 on shared runners vary by tens of percent from night to night, so read
 the timing charts as a trend, and measure a change's speed by
-alternating runs on one quiet machine (`compat/bench_*.py`). The
+alternating runs on one quiet machine (`compat/bench_*.py`);
+`temper build --timings` (or `run-temper --timings`) says which of the
+compiler's phases the time goes to ([the command line](../tools/cli.md#timings)). The
 workflow commits through GitHub's API, so GitHub signs each commit
 ([CI](ci.md#nightly-size-and-speed)).
 

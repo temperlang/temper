@@ -445,16 +445,16 @@ fn std_library() {
 #[test]
 fn std_settles_without_errors() {
     with_stack(|| {
-        let library = temper_frontend::stdlib::library(
-            &Sources::standard(),
-            &temper_frontend::stdlib::MODULES,
-        );
-        let settled = settle(library);
-        let errors: Vec<String> = (settled.library.diagnostics.iter())
-            .filter(|d| d.level == temper_frontend::library::Level::Error)
-            .map(|d| format!("{:?}: {}", d.span, d.message.text()))
-            .collect();
-        assert!(errors.is_empty(), "{errors:#?}");
+        // A cache of its own holds only core and std, so every
+        // diagnostic in it is theirs.
+        let mut cache = temper_frontend::library_cache::LibraryCache::new();
+        let errors = cache.with_std(&Sources::standard(), &[], |settled| {
+            (settled.library.diagnostics.iter())
+                .filter(|d| d.level == temper_frontend::library::Level::Error)
+                .map(|d| format!("{:?}: {}", d.span, d.message.text()))
+                .collect::<Vec<String>>()
+        });
+        assert_eq!(errors, Ok(vec![]));
     });
 }
 
