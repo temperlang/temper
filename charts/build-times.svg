@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 296" width="720" height="296" role="img" aria-labelledby="t d">
 <title id="t">Build and lint times (s)</title>
-<desc id="d">release, clean: 67 s at first, 76.1 s latest (8f3c020); release, incremental: 21.1 s at first, 25.9 s latest (8f3c020); clippy: 15.7 s at first, 25.4 s latest (8f3c020); wasm (small): 23.1 s at first, 29.7 s latest (8f3c020).</desc>
+<desc id="d">release, clean: 67 s at first, 78.1 s latest (96acc2a); release, incremental: 21.1 s at first, 26 s latest (96acc2a); clippy: 15.7 s at first, 21.8 s latest (96acc2a); wasm (small): 23.1 s at first, 28.8 s latest (96acc2a).</desc>
 <style>
   svg { --surface: #fcfcfb; --ink: #0b0b0b; --ink-2: #52514e; --grid: #e4e3df;
         --s1: #2a78d6; --s2: #eb6834; --s3: #1baf7a; --s4: #eda100;
@@ -29,55 +29,60 @@
 <line x1="56" x2="530" y1="72.0" y2="72.0" stroke="var(--grid)" stroke-width="1"/>
 <text x="48" y="76.0" text-anchor="end">100</text>
 <text x="56.0" y="276" text-anchor="middle">11-24</text>
-<text x="123.7" y="276" text-anchor="middle">12-01</text>
-<text x="191.4" y="276" text-anchor="middle">12-05</text>
-<text x="259.1" y="276" text-anchor="middle">12-08</text>
-<text x="326.9" y="276" text-anchor="middle">12-11</text>
-<text x="394.6" y="276" text-anchor="middle">12-12</text>
-<text x="462.3" y="276" text-anchor="middle">12-15</text>
-<text x="530.0" y="276" text-anchor="middle">12-17</text>
-<polygon points="56.0,122.0 123.7,116.8 191.4,121.9 259.1,121.9 326.9,96.3 394.6,96.3 462.3,106.1 530.0,102.4 530.0,116.0 462.3,119.0 394.6,122.0 326.9,122.0 259.1,122.2 191.4,122.2 123.7,127.5 56.0,122.4" fill="var(--s1)" opacity="0.15"/>
-<path d="M56.0,122.2 L123.7,122.1 L191.4,122.0 L259.1,122.0 L326.9,109.2 L394.6,109.2 L462.3,112.6 L530.0,109.2" fill="none" stroke="var(--s1)" stroke-width="2" stroke-linejoin="round"/>
+<text x="115.2" y="276" text-anchor="middle">12-01</text>
+<text x="174.5" y="276" text-anchor="middle">12-05</text>
+<text x="233.8" y="276" text-anchor="middle">12-08</text>
+<text x="293.0" y="276" text-anchor="middle">12-11</text>
+<text x="352.2" y="276" text-anchor="middle">12-12</text>
+<text x="411.5" y="276" text-anchor="middle">12-15</text>
+<text x="470.8" y="276" text-anchor="middle">12-17</text>
+<text x="530.0" y="276" text-anchor="middle">12-18</text>
+<polygon points="56.0,122.0 115.2,116.8 174.5,121.9 233.8,121.9 293.0,96.3 352.2,96.3 411.5,108.6 470.8,107.3 530.0,109.2 530.0,115.4 470.8,114.1 411.5,116.0 352.2,122.0 293.0,122.0 233.8,122.2 174.5,122.2 115.2,127.5 56.0,122.4" fill="var(--s1)" opacity="0.15"/>
+<path d="M56.0,122.2 L115.2,122.1 L174.5,122.0 L233.8,122.0 L293.0,109.2 L352.2,109.2 L411.5,112.3 L470.8,110.7 L530.0,112.3" fill="none" stroke="var(--s1)" stroke-width="2" stroke-linejoin="round"/>
 <circle cx="56.0" cy="132.7" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>release, clean, f0f0715 (2026-11-24): 67 s</title></circle>
-<circle cx="123.7" cy="122.2" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>release, clean, 9672d64 (2026-12-01): 72.7 s</title></circle>
-<circle cx="191.4" cy="122.0" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>release, clean, edad115 (2026-12-05): 72.8 s</title></circle>
-<circle cx="259.1" cy="77.7" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>release, clean, f16b64e (2026-12-08): 96.9 s</title></circle>
-<circle cx="326.9" cy="122.0" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>release, clean, 5d99c07 (2026-12-11): 72.8 s</title></circle>
-<circle cx="394.6" cy="80.6" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>release, clean, fee15bc (2026-12-12): 95.3 s</title></circle>
-<circle cx="462.3" cy="109.2" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>release, clean, a762097 (2026-12-15): 79.8 s</title></circle>
-<circle cx="530.0" cy="116.0" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>release, clean, 8f3c020 (2026-12-17): 76.1 s</title></circle>
-<polygon points="56.0,211.7 123.7,209.4 191.4,211.7 259.1,210.6 326.9,199.1 394.6,199.5 462.3,203.9 530.0,203.6 530.0,208.3 462.3,210.4 394.6,212.4 326.9,212.8 259.1,212.8 191.4,213.1 123.7,215.0 56.0,213.9" fill="var(--s2)" opacity="0.15"/>
-<path d="M56.0,212.8 L123.7,212.2 L191.4,212.4 L259.1,211.7 L326.9,206.0 L394.6,206.0 L462.3,207.1 L530.0,206.0" fill="none" stroke="var(--s2)" stroke-width="2" stroke-linejoin="round"/>
+<circle cx="115.2" cy="122.2" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>release, clean, 9672d64 (2026-12-01): 72.7 s</title></circle>
+<circle cx="174.5" cy="122.0" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>release, clean, edad115 (2026-12-05): 72.8 s</title></circle>
+<circle cx="233.8" cy="77.7" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>release, clean, f16b64e (2026-12-08): 96.9 s</title></circle>
+<circle cx="293.0" cy="122.0" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>release, clean, 5d99c07 (2026-12-11): 72.8 s</title></circle>
+<circle cx="352.2" cy="80.6" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>release, clean, fee15bc (2026-12-12): 95.3 s</title></circle>
+<circle cx="411.5" cy="109.2" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>release, clean, a762097 (2026-12-15): 79.8 s</title></circle>
+<circle cx="470.8" cy="116.0" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>release, clean, 8f3c020 (2026-12-17): 76.1 s</title></circle>
+<circle cx="530.0" cy="112.3" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>release, clean, 96acc2a (2026-12-18): 78.1 s</title></circle>
+<polygon points="56.0,211.7 115.2,209.4 174.5,211.7 233.8,210.6 293.0,199.1 352.2,199.5 411.5,206.0 470.8,205.9 530.0,208.0 530.0,208.3 470.8,208.3 411.5,210.4 352.2,212.4 293.0,212.8 233.8,212.8 174.5,213.1 115.2,215.0 56.0,213.9" fill="var(--s2)" opacity="0.15"/>
+<path d="M56.0,212.8 L115.2,212.2 L174.5,212.4 L233.8,211.7 L293.0,206.0 L352.2,206.0 L411.5,208.2 L470.8,207.1 L530.0,208.2" fill="none" stroke="var(--s2)" stroke-width="2" stroke-linejoin="round"/>
 <circle cx="56.0" cy="217.2" r="4" fill="var(--s2)" stroke="var(--surface)" stroke-width="2"><title>release, incremental, f0f0715 (2026-11-24): 21.1 s</title></circle>
-<circle cx="123.7" cy="211.7" r="4" fill="var(--s2)" stroke="var(--surface)" stroke-width="2"><title>release, incremental, 9672d64 (2026-12-01): 24.1 s</title></circle>
-<circle cx="191.4" cy="212.8" r="4" fill="var(--s2)" stroke="var(--surface)" stroke-width="2"><title>release, incremental, edad115 (2026-12-05): 23.5 s</title></circle>
-<circle cx="259.1" cy="198.0" r="4" fill="var(--s2)" stroke="var(--surface)" stroke-width="2"><title>release, incremental, f16b64e (2026-12-08): 31.5 s</title></circle>
-<circle cx="326.9" cy="212.4" r="4" fill="var(--s2)" stroke="var(--surface)" stroke-width="2"><title>release, incremental, 5d99c07 (2026-12-11): 23.7 s</title></circle>
-<circle cx="394.6" cy="199.0" r="4" fill="var(--s2)" stroke="var(--surface)" stroke-width="2"><title>release, incremental, fee15bc (2026-12-12): 31 s</title></circle>
-<circle cx="462.3" cy="206.0" r="4" fill="var(--s2)" stroke="var(--surface)" stroke-width="2"><title>release, incremental, a762097 (2026-12-15): 27.2 s</title></circle>
-<circle cx="530.0" cy="208.3" r="4" fill="var(--s2)" stroke="var(--surface)" stroke-width="2"><title>release, incremental, 8f3c020 (2026-12-17): 25.9 s</title></circle>
-<polygon points="56.0,218.6 123.7,214.6 191.4,212.4 259.1,205.8 326.9,205.8 394.6,200.8 462.3,206.6 530.0,200.8 530.0,217.7 462.3,215.1 394.6,217.7 326.9,219.0 259.1,219.0 191.4,224.9 123.7,223.1 56.0,219.4" fill="var(--s3)" opacity="0.15"/>
-<path d="M56.0,219.0 L123.7,218.8 L191.4,218.6 L259.1,212.4 L326.9,212.4 L394.6,209.3 L462.3,210.8 L530.0,209.3" fill="none" stroke="var(--s3)" stroke-width="2" stroke-linejoin="round"/>
+<circle cx="115.2" cy="211.7" r="4" fill="var(--s2)" stroke="var(--surface)" stroke-width="2"><title>release, incremental, 9672d64 (2026-12-01): 24.1 s</title></circle>
+<circle cx="174.5" cy="212.8" r="4" fill="var(--s2)" stroke="var(--surface)" stroke-width="2"><title>release, incremental, edad115 (2026-12-05): 23.5 s</title></circle>
+<circle cx="233.8" cy="198.0" r="4" fill="var(--s2)" stroke="var(--surface)" stroke-width="2"><title>release, incremental, f16b64e (2026-12-08): 31.5 s</title></circle>
+<circle cx="293.0" cy="212.4" r="4" fill="var(--s2)" stroke="var(--surface)" stroke-width="2"><title>release, incremental, 5d99c07 (2026-12-11): 23.7 s</title></circle>
+<circle cx="352.2" cy="199.0" r="4" fill="var(--s2)" stroke="var(--surface)" stroke-width="2"><title>release, incremental, fee15bc (2026-12-12): 31 s</title></circle>
+<circle cx="411.5" cy="206.0" r="4" fill="var(--s2)" stroke="var(--surface)" stroke-width="2"><title>release, incremental, a762097 (2026-12-15): 27.2 s</title></circle>
+<circle cx="470.8" cy="208.3" r="4" fill="var(--s2)" stroke="var(--surface)" stroke-width="2"><title>release, incremental, 8f3c020 (2026-12-17): 25.9 s</title></circle>
+<circle cx="530.0" cy="208.2" r="4" fill="var(--s2)" stroke="var(--surface)" stroke-width="2"><title>release, incremental, 96acc2a (2026-12-18): 26 s</title></circle>
+<polygon points="56.0,218.6 115.2,214.6 174.5,212.4 233.8,205.8 293.0,205.8 352.2,200.8 411.5,208.9 470.8,208.3 530.0,214.0 530.0,217.7 470.8,216.8 411.5,215.9 352.2,217.7 293.0,219.0 233.8,219.0 174.5,224.9 115.2,223.1 56.0,219.4" fill="var(--s3)" opacity="0.15"/>
+<path d="M56.0,219.0 L115.2,218.8 L174.5,218.6 L233.8,212.4 L293.0,212.4 L352.2,209.3 L411.5,212.4 L470.8,212.6 L530.0,215.9" fill="none" stroke="var(--s3)" stroke-width="2" stroke-linejoin="round"/>
 <circle cx="56.0" cy="227.1" r="4" fill="var(--s3)" stroke="var(--surface)" stroke-width="2"><title>clippy, f0f0715 (2026-11-24): 15.7 s</title></circle>
-<circle cx="123.7" cy="218.6" r="4" fill="var(--s3)" stroke="var(--surface)" stroke-width="2"><title>clippy, 9672d64 (2026-12-01): 20.3 s</title></circle>
-<circle cx="191.4" cy="219.0" r="4" fill="var(--s3)" stroke="var(--surface)" stroke-width="2"><title>clippy, edad115 (2026-12-05): 20.1 s</title></circle>
-<circle cx="259.1" cy="197.5" r="4" fill="var(--s3)" stroke="var(--surface)" stroke-width="2"><title>clippy, f16b64e (2026-12-08): 31.8 s</title></circle>
-<circle cx="326.9" cy="212.4" r="4" fill="var(--s3)" stroke="var(--surface)" stroke-width="2"><title>clippy, 5d99c07 (2026-12-11): 23.7 s</title></circle>
-<circle cx="394.6" cy="197.7" r="4" fill="var(--s3)" stroke="var(--surface)" stroke-width="2"><title>clippy, fee15bc (2026-12-12): 31.7 s</title></circle>
-<circle cx="462.3" cy="217.7" r="4" fill="var(--s3)" stroke="var(--surface)" stroke-width="2"><title>clippy, a762097 (2026-12-15): 20.8 s</title></circle>
-<circle cx="530.0" cy="209.3" r="4" fill="var(--s3)" stroke="var(--surface)" stroke-width="2"><title>clippy, 8f3c020 (2026-12-17): 25.4 s</title></circle>
-<polygon points="56.0,206.0 123.7,203.2 191.4,203.4 259.1,198.8 326.9,198.8 394.6,197.5 462.3,200.4 530.0,197.5 530.0,205.2 462.3,204.3 394.6,205.2 326.9,208.0 259.1,208.0 191.4,208.5 123.7,210.7 56.0,210.0" fill="var(--s4)" opacity="0.15"/>
-<path d="M56.0,208.0 L123.7,207.0 L191.4,206.0 L259.1,203.4 L326.9,203.4 L394.6,201.4 L462.3,202.4 L530.0,201.4" fill="none" stroke="var(--s4)" stroke-width="2" stroke-linejoin="round"/>
+<circle cx="115.2" cy="218.6" r="4" fill="var(--s3)" stroke="var(--surface)" stroke-width="2"><title>clippy, 9672d64 (2026-12-01): 20.3 s</title></circle>
+<circle cx="174.5" cy="219.0" r="4" fill="var(--s3)" stroke="var(--surface)" stroke-width="2"><title>clippy, edad115 (2026-12-05): 20.1 s</title></circle>
+<circle cx="233.8" cy="197.5" r="4" fill="var(--s3)" stroke="var(--surface)" stroke-width="2"><title>clippy, f16b64e (2026-12-08): 31.8 s</title></circle>
+<circle cx="293.0" cy="212.4" r="4" fill="var(--s3)" stroke="var(--surface)" stroke-width="2"><title>clippy, 5d99c07 (2026-12-11): 23.7 s</title></circle>
+<circle cx="352.2" cy="197.7" r="4" fill="var(--s3)" stroke="var(--surface)" stroke-width="2"><title>clippy, fee15bc (2026-12-12): 31.7 s</title></circle>
+<circle cx="411.5" cy="217.7" r="4" fill="var(--s3)" stroke="var(--surface)" stroke-width="2"><title>clippy, a762097 (2026-12-15): 20.8 s</title></circle>
+<circle cx="470.8" cy="209.3" r="4" fill="var(--s3)" stroke="var(--surface)" stroke-width="2"><title>clippy, 8f3c020 (2026-12-17): 25.4 s</title></circle>
+<circle cx="530.0" cy="215.9" r="4" fill="var(--s3)" stroke="var(--surface)" stroke-width="2"><title>clippy, 96acc2a (2026-12-18): 21.8 s</title></circle>
+<polygon points="56.0,206.0 115.2,203.2 174.5,203.4 233.8,198.8 293.0,198.8 352.2,197.5 411.5,201.4 470.8,200.2 530.0,201.4 530.0,204.7 470.8,204.1 411.5,204.7 352.2,205.2 293.0,208.0 233.8,208.0 174.5,208.5 115.2,210.7 56.0,210.0" fill="var(--s4)" opacity="0.15"/>
+<path d="M56.0,208.0 L115.2,207.0 L174.5,206.0 L233.8,203.4 L293.0,203.4 L352.2,201.4 L411.5,203.0 L470.8,202.2 L530.0,203.0" fill="none" stroke="var(--s4)" stroke-width="2" stroke-linejoin="round"/>
 <circle cx="56.0" cy="213.5" r="4" fill="var(--s4)" stroke="var(--surface)" stroke-width="2"><title>wasm (small), f0f0715 (2026-11-24): 23.1 s</title></circle>
-<circle cx="123.7" cy="206.0" r="4" fill="var(--s4)" stroke="var(--surface)" stroke-width="2"><title>wasm (small), 9672d64 (2026-12-01): 27.2 s</title></circle>
-<circle cx="191.4" cy="208.0" r="4" fill="var(--s4)" stroke="var(--surface)" stroke-width="2"><title>wasm (small), edad115 (2026-12-05): 26.1 s</title></circle>
-<circle cx="259.1" cy="191.6" r="4" fill="var(--s4)" stroke="var(--surface)" stroke-width="2"><title>wasm (small), f16b64e (2026-12-08): 35 s</title></circle>
-<circle cx="326.9" cy="203.4" r="4" fill="var(--s4)" stroke="var(--surface)" stroke-width="2"><title>wasm (small), 5d99c07 (2026-12-11): 28.6 s</title></circle>
-<circle cx="394.6" cy="191.6" r="4" fill="var(--s4)" stroke="var(--surface)" stroke-width="2"><title>wasm (small), fee15bc (2026-12-12): 35 s</title></circle>
-<circle cx="462.3" cy="205.2" r="4" fill="var(--s4)" stroke="var(--surface)" stroke-width="2"><title>wasm (small), a762097 (2026-12-15): 27.6 s</title></circle>
-<circle cx="530.0" cy="201.4" r="4" fill="var(--s4)" stroke="var(--surface)" stroke-width="2"><title>wasm (small), 8f3c020 (2026-12-17): 29.7 s</title></circle>
-<text class="label" x="542" y="120.0">release, clean: 76.1</text>
-<text class="label" x="542" y="205.4">wasm (small): 29.7</text>
-<text class="label" x="542" y="221.4">release, incremental: 25.9</text>
-<text class="label" x="542" y="237.4">clippy: 25.4</text>
+<circle cx="115.2" cy="206.0" r="4" fill="var(--s4)" stroke="var(--surface)" stroke-width="2"><title>wasm (small), 9672d64 (2026-12-01): 27.2 s</title></circle>
+<circle cx="174.5" cy="208.0" r="4" fill="var(--s4)" stroke="var(--surface)" stroke-width="2"><title>wasm (small), edad115 (2026-12-05): 26.1 s</title></circle>
+<circle cx="233.8" cy="191.6" r="4" fill="var(--s4)" stroke="var(--surface)" stroke-width="2"><title>wasm (small), f16b64e (2026-12-08): 35 s</title></circle>
+<circle cx="293.0" cy="203.4" r="4" fill="var(--s4)" stroke="var(--surface)" stroke-width="2"><title>wasm (small), 5d99c07 (2026-12-11): 28.6 s</title></circle>
+<circle cx="352.2" cy="191.6" r="4" fill="var(--s4)" stroke="var(--surface)" stroke-width="2"><title>wasm (small), fee15bc (2026-12-12): 35 s</title></circle>
+<circle cx="411.5" cy="205.2" r="4" fill="var(--s4)" stroke="var(--surface)" stroke-width="2"><title>wasm (small), a762097 (2026-12-15): 27.6 s</title></circle>
+<circle cx="470.8" cy="201.4" r="4" fill="var(--s4)" stroke="var(--surface)" stroke-width="2"><title>wasm (small), 8f3c020 (2026-12-17): 29.7 s</title></circle>
+<circle cx="530.0" cy="203.0" r="4" fill="var(--s4)" stroke="var(--surface)" stroke-width="2"><title>wasm (small), 96acc2a (2026-12-18): 28.8 s</title></circle>
+<text class="label" x="542" y="116.3">release, clean: 78.1</text>
+<text class="label" x="542" y="207.0">wasm (small): 28.8</text>
+<text class="label" x="542" y="223.0">release, incremental: 26</text>
+<text class="label" x="542" y="239.0">clippy: 21.8</text>
 </svg>
