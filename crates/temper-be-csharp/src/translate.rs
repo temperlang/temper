@@ -77,7 +77,7 @@ use crate::NotYet;
 use crate::connected::{self, Connection};
 use crate::ops::{self, Spelling};
 use crate::tree::{self, Access, Bin, Expr, Hole, Labels, Stmt, Unary};
-use std::collections::{BTreeSet, HashMap, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use temper_tmpl::analysis::{
     self, TestParts, ancestors, as_super, home, is_plain_to_string, members, module_refs,
     module_state, module_writes, nominal_decl, reads_only_itself,
@@ -148,9 +148,11 @@ pub struct Translator<'a> {
     /// The module's namespace and class.
     namespace: String,
     class: String,
-    /// The file's `using`s: namespaces, and aliases, `IntOp =
-    /// System.Func<int, int>`.
+    /// The file's `using`s of namespaces.
     usings: BTreeSet<String>,
+    /// The file's `using` aliases of `@fun` interfaces' delegates, by
+    /// name, written once its namespaces are known ([`Self::file_usings`]).
+    aliases: BTreeMap<String, TypeId>,
     /// The module translated, or whose test parts and tests are.
     here: DeclId,
     /// What its test parts define and use of its library's
@@ -228,22 +230,99 @@ pub struct Translator<'a> {
     hoist: HashSet<NodeId>,
     /// The helpers the module's class needs ([`crate::connected::HELPERS`]).
     helpers: BTreeSet<&'static str>,
-    /// Whether types are written in full, as an alias's delegate is
-    /// ([`Self::qualified`]).
-    qualify: bool,
+    /// Whether an alias's delegate is being written
+    /// ([`Self::file_usings`]): `@fun` interfaces as their delegates, and
+    /// a class of a namespace the file doesn't import in full, adding no
+    /// `using`.
+    unaliased: bool,
     /// Local functions of a group that use each other, before their
     /// `let`s or themselves (`analysis::function_groups`): local
     /// functions, which may be called before they're declared.
     grouped: HashSet<DeclId>,
-    /// Arguments to convert where [`Translator::expr`] gives them: to
-    /// `Optional<X>` (`true`) or from it, as their parameters have them
-    /// ([`Translator::mark_args`]).
-    slots: HashMap<NodeId, bool>,
-    /// Locals that are local functions whose own signature has a
-    /// top-level `X?` ([`Translator::splits`]), with their literals'
-    /// declarations: a call is the local function's own, and any other
-    /// read is [`Translator::nested_fun`]'s lambda.
-    split_locals: HashMap<DeclId, DeclId>,
+    /// Arguments to convert where [`Translator::expr`] gives them, from
+    /// their own C# types to their parameters' ([`Translator::mark_args`]).
+    slots: HashMap<NodeId, (View, View)>,
+}
+
+/// A place a value is in, for [`Translator::conversion`]: a declaration's
+/// type there, the value's own type, and whether it's nested in a type
+/// argument.
+type Place = (TypeId, TypeId, bool);
+
+/// A value of type `ty` where it's its own, at the top level.
+fn own_place(ty: TypeId) -> Place {
+    (ty, ty, false)
+}
+
+/// How C# writes a value's type in one place ([`Translator::view`]), with
+/// its text, so a value converts where two places write it apart
+/// ([`Translator::convert`]).
+#[derive(Clone, Debug)]
+enum View {
+    /// A type with nothing in it that's written two ways.
+    Plain(String),
+    /// An `X?`, as `Optional<X>` (`optional`) or C#'s own.
+    Nullable {
+        optional: bool,
+        inner: Box<View>,
+        text: String,
+    },
+    /// A `Func` or `Action` (or a role's delegate), by its parameters and
+    /// result.
+    Fun {
+        params: Vec<View>,
+        result: Option<Box<View>>,
+        text: String,
+    },
+}
+
+impl View {
+    /// Its C# type.
+    fn text(&self) -> &str {
+        match self {
+            View::Plain(text) | View::Nullable { text, .. } | View::Fun { text, .. } => text,
+        }
+    }
+
+    /// Whether two views of one type are the same C# type.
+    fn same(&self, other: &View) -> bool {
+        match (self, other) {
+            (View::Plain(_), View::Plain(_)) => true,
+            (
+                View::Nullable {
+                    optional: a,
+                    inner: x,
+                    ..
+                },
+                View::Nullable {
+                    optional: b,
+                    inner: y,
+                    ..
+                },
+            ) => a == b && x.same(y),
+            (
+                View::Fun {
+                    params: a,
+                    result: r,
+                    ..
+                },
+                View::Fun {
+                    params: b,
+                    result: q,
+                    ..
+                },
+            ) => {
+                a.len() == b.len()
+                    && a.iter().zip(b).all(|(x, y)| x.same(y))
+                    && match (r, q) {
+                        (Some(r), Some(q)) => r.same(q),
+                        (None, None) => true,
+                        _ => false,
+                    }
+            }
+            _ => false,
+        }
+    }
 }
 
 /// Where a value given by statements goes ([`Translator::sink`]).
@@ -348,6 +427,7 @@ impl<'a> Translator<'a> {
             namespace: namespace.to_string(),
             class: class.to_string(),
             usings: BTreeSet::new(),
+            aliases: BTreeMap::new(),
             here: DeclId::NONE,
             test_parts: TestParts::default(),
             test_class: String::new(),
@@ -377,10 +457,9 @@ impl<'a> Translator<'a> {
             pre: Vec::new(),
             hoist: HashSet::new(),
             helpers: BTreeSet::new(),
-            qualify: false,
+            unaliased: false,
             grouped: HashSet::new(),
             slots: HashMap::new(),
-            split_locals: HashMap::new(),
         }
     }
 
@@ -401,14 +480,13 @@ impl<'a> Translator<'a> {
             .iter()
             .find(|(n, _)| *n == name)
             .map_or("System", |(_, ns)| ns);
-        if self.qualify {
-            return Expr::name(format!("{namespace}.{name}"));
-        }
         // `Async` always in full: a library or module named `async` is
         // likely, and its namespace, which other libraries' code sees too,
         // hides the class.
         if self.is_taken(name) || self.namespace_hides(name) || name == "Async" {
             Expr::name(format!("global::{namespace}.{name}"))
+        } else if self.unaliased && !self.usings.contains(namespace) {
+            Expr::name(format!("{namespace}.{name}"))
         } else {
             self.usings.insert(namespace.to_string());
             Expr::name(name)
@@ -473,9 +551,6 @@ impl<'a> Translator<'a> {
     /// declaration of the program's, `decl`, whose own name doesn't hide
     /// it.
     fn other_class_of(&mut self, namespace: &str, name: &str, decl: Option<DeclId>) -> String {
-        if self.qualify {
-            return format!("{namespace}.{name}");
-        }
         let p = self.p;
         let hidden = match decl {
             Some(decl) => (p.decls.ids())
@@ -506,6 +581,9 @@ impl<'a> Translator<'a> {
             || self.classes.get(name).is_some_and(|ns| ns != namespace);
         if clash {
             return format!("global::{namespace}.{name}");
+        }
+        if self.unaliased && namespace != self.namespace && !self.usings.contains(namespace) {
+            return format!("{namespace}.{name}");
         }
         self.classes.insert(name.to_string(), namespace.to_string());
         if namespace != self.namespace {
@@ -603,9 +681,6 @@ impl<'a> Translator<'a> {
         let name = self.simple_type_name(decl);
         let from = home(self.p, decl).unwrap_or(DeclId::NONE);
         let namespace = module_namespace(self.p, from);
-        if self.qualify {
-            return format!("{namespace}.{name}");
-        }
         if namespace == self.namespace {
             // In the module's class, a member of the type's name hides it,
             // as a function `casing` (`Casing`) hides `class Casing`.
@@ -701,12 +776,28 @@ impl<'a> Translator<'a> {
             .unwrap_or_default()
     }
 
-    /// A type as C# writes it, its namespace imported if it needs to be.
+    /// A type as C# writes it at the top level (a parameter's, a result's,
+    /// a property's or field's, a local's), its namespace imported if it
+    /// needs to be ([`Self::ty_at`]).
     fn ty(&mut self, ty: TypeId) -> R<String> {
+        self.ty_at(ty, false)
+    }
+
+    /// A type as C# writes it, at the top level or `nested` in a type
+    /// argument. A function type's own parameters and result are where
+    /// the function type is: at the top level, as a parameter's, any `X?`
+    /// of theirs is C#'s own (`Func<int, int?>`), as function values can
+    /// convert by wrapping ([`Self::convert`]); nested, one from its
+    /// interface's type parameters is `Optional<X>` (`IReadOnlyList<
+    /// Func<int, Optional<int>>>` for a `List<Mapper<Int, Int?>>`), as a
+    /// list can't convert, but one its interface writes whole is as at
+    /// the top level ([`Self::own_slots`]). A type argument is always
+    /// nested ([`Self::ty_in`]).
+    fn ty_at(&mut self, ty: TypeId, nested: bool) -> R<String> {
         Ok(match self.p.types.get(ty) {
             // `temper_tmpl::nevers` made each `Never<T>` the `T` it stands
             // for, as this profile has no bottom type.
-            TypeData::Never(t) => return self.ty(t),
+            TypeData::Never(t) => return self.ty_at(t, nested),
             TypeData::Scalar(s) => match s {
                 Scalar::Void => "void",
                 Scalar::Boolean => "bool",
@@ -724,7 +815,7 @@ impl<'a> Translator<'a> {
             TypeData::Nominal { decl, .. }
                 if self.p.decls.get(decl).facts.contains(Facts::FUN) && !self.wide_fun(decl) =>
             {
-                self.fun_type(decl, ty)?
+                self.fun_type(decl, ty, nested)?
             }
             TypeData::Nominal { decl, args } => {
                 let qname = self.qname(decl);
@@ -749,12 +840,16 @@ impl<'a> Translator<'a> {
                     format!("{name}<{}>", texts.join(", "))
                 }
             }
-            TypeData::Function { .. } => self.delegate(ty)?,
+            TypeData::Function { .. } => self.delegate(ty, nested)?,
             // `T?` of an unconstrained `T` isn't nullable where `T` is a
             // value type, so it's the runtime's `Optional<T>`, as Kotlin's.
             // A class-bounded `T`'s is plain `T?` ([`Self::class_bounded`]).
-            TypeData::Nullable(inner) if self.is_optional(ty) => self.optional_of(inner)?,
-            TypeData::Nullable(inner) => format!("{}?", self.ty(inner)?),
+            // Any nested `X?` is `Optional<X>` too.
+            TypeData::Nullable(inner) if nested || self.is_optional(ty) => {
+                let inner = self.ty_at(inner, nested)?;
+                format!("{}<{inner}>", self.optional_name())
+            }
+            TypeData::Nullable(inner) => format!("{}?", self.ty_at(inner, false)?),
             TypeData::TypeParam { decl } => match self.type_args.remove(&decl) {
                 // Not again, as `T` given as `List<T>`. As a type argument,
                 // as C# binds the type parameter.
@@ -798,25 +893,16 @@ impl<'a> Translator<'a> {
         Ok(format!("{name}<{}>", texts.join(", ")))
     }
 
-    /// A type inside a type argument or a function type, where any `X?`
-    /// is `Optional<X>`, generic or not, so that generic code and the
-    /// code that knows `X` write it alike (`IReadOnlyList<Optional<int>>`
-    /// for `List<Int?>`). C# has no conversion between `List<int?>` and
-    /// `List<Optional<int>>`, so only single values convert, where they
-    /// cross between such a place and a top-level `X?`
-    /// ([`Self::converted`]).
+    /// A type inside a type argument, where any `X?` is `Optional<X>`,
+    /// generic or not, so that generic code and the code that knows `X`
+    /// write it alike (`IReadOnlyList<Optional<int>>` for `List<Int?>`),
+    /// but in a `@fun` interface's slots that it writes whole
+    /// ([`Self::own_slots`]). C# has no conversion between `List<int?>`
+    /// and `List<Optional<int>>`, so only single values convert, where
+    /// they cross between such a place and a top-level `X?`
+    /// ([`Self::convert`]).
     pub(crate) fn ty_in(&mut self, ty: TypeId) -> R<String> {
-        match self.p.types.get(ty) {
-            TypeData::Never(t) => self.ty_in(t),
-            TypeData::Nullable(inner) => self.optional_of(inner),
-            _ => self.ty(ty),
-        }
-    }
-
-    /// `Optional<X>` for `X`, `inner`.
-    fn optional_of(&mut self, inner: TypeId) -> R<String> {
-        let inner = self.ty(inner)?;
-        Ok(format!("{}<{inner}>", self.optional_name()))
+        self.ty_at(ty, true)
     }
 
     /// The type arguments a class gives interface `owner`'s type
@@ -1192,7 +1278,7 @@ impl<'a> Translator<'a> {
         self.lock_shared = false;
         methods.extend(self.helper_methods());
         Ok(tree::Class {
-            usings: self.usings.iter().cloned().collect(),
+            usings: self.file_usings()?,
             namespace: self.namespace.clone(),
             name: self.class.clone(),
             fields,
@@ -1342,6 +1428,7 @@ impl<'a> Translator<'a> {
         let interface = p.decls.get(decl).kind == DeclKind::Interface;
         let name = self.simple_type_name(decl);
         let usings = std::mem::take(&mut self.usings);
+        let aliases = std::mem::take(&mut self.aliases);
         let classes = std::mem::take(&mut self.classes);
         let class = std::mem::replace(&mut self.class, name.clone());
         self.in_type = Some(decl);
@@ -1351,11 +1438,14 @@ impl<'a> Translator<'a> {
             .collect::<R<Vec<_>>>();
         let generics = self.type_params(decl);
         self.in_type = None;
-        let type_usings = std::mem::replace(&mut self.usings, usings);
+        let type_usings = self.file_usings();
+        self.usings = usings;
+        self.aliases = aliases;
+        let type_usings = type_usings?;
         self.classes = classes;
         self.class = class;
         Ok(tree::TypeDecl {
-            usings: type_usings.into_iter().collect(),
+            usings: type_usings,
             namespace: self.namespace.clone(),
             access: if self.exported(decl) {
                 Access::Public
@@ -1669,10 +1759,13 @@ impl<'a> Translator<'a> {
                 }
                 let (ups, up_result) = self.member_types(m);
                 let (owns, own_result) = self.member_types(own);
-                let differs =
-                    |t: &Self, a: TypeId, b: TypeId| t.optional_at(a, b) != t.is_optional(b);
-                let any = ups.iter().zip(&owns).any(|(&a, &b)| differs(self, a, b))
-                    || (up_result != TypeId::VOID && differs(self, up_result, own_result));
+                let differs = |t: &mut Self, a: TypeId, b: TypeId| -> R<bool> {
+                    Ok(t.conversion(own_place(b), (a, b, false))?.is_some())
+                };
+                let mut any = up_result != TypeId::VOID && differs(self, up_result, own_result)?;
+                for (&a, &b) in ups.iter().zip(&owns) {
+                    any = any || differs(self, a, b)?;
+                }
                 if !any {
                     continue;
                 }
@@ -1714,9 +1807,9 @@ impl<'a> Translator<'a> {
                         let own = self.implementation(class, p.name(g), DeclKind::Getter);
                         let own_ty = own.map_or(actual, |o| self.member_types(o).1);
                         let read = Expr::name("this").member(own_name(self, g).unwrap_or_default());
-                        let from = self.is_optional(own_ty);
-                        let to = self.optional_at(actual, own_ty);
-                        let value = self.converted(read, own_ty, from, to)?;
+                        let to = (actual, own_ty, false);
+                        let value =
+                            self.convert_from(read, own_ty, own_place(own_ty), to, false)?;
                         Some(tree::Accessor {
                             access: None,
                             body: Some(vec![Stmt::Return(Some(value))]),
@@ -1729,9 +1822,8 @@ impl<'a> Translator<'a> {
                         let actual = self.member_types(st).1;
                         let own = self.implementation(class, p.name(st), DeclKind::Setter);
                         let own_ty = own.map_or(actual, |o| self.member_types(o).1);
-                        let from = self.optional_at(actual, own_ty);
-                        let to = self.is_optional(own_ty);
-                        let value = self.converted(Expr::name("value"), own_ty, from, to)?;
+                        let value = Expr::name("value");
+                        let value = self.converted_at(value, own_ty, actual, true)?;
                         let target =
                             Expr::name("this").member(own_name(self, st).unwrap_or_default());
                         Some(tree::Accessor {
@@ -1787,17 +1879,16 @@ impl<'a> Translator<'a> {
             let (Some(&d), Some(&a)) = (ups.get(i), owns.get(i)) else {
                 continue;
             };
-            let from = self.optional_at(d, a);
-            args.push(self.converted(Expr::name(name.clone()), a, from, self.is_optional(a))?);
+            args.push(self.converted_at(Expr::name(name.clone()), a, d, true)?);
             params.push((ty, name));
         }
         let call = Expr::name("this").method(self.member_name(own), args);
         let body = match up_result == TypeId::VOID {
             true => Stmt::Expr(call),
             false => {
-                let to = self.optional_at(up_result, own_result);
-                let from = self.is_optional(own_result);
-                Stmt::Return(Some(self.converted(call, own_result, from, to)?))
+                let to = (up_result, own_result, false);
+                let from = own_place(own_result);
+                Stmt::Return(Some(self.convert_from(call, own_result, from, to, false)?))
             }
         };
         let (generics, _) = self.type_params(own)?;
@@ -2181,6 +2272,7 @@ impl<'a> Translator<'a> {
         }
         self.in_tests = true;
         self.usings.clear();
+        self.aliases.clear();
         self.classes.clear();
         self.class = self.test_class.clone();
         let mut outside = HashSet::new();
@@ -2244,7 +2336,7 @@ impl<'a> Translator<'a> {
         }
         self.usings
             .insert("Microsoft.VisualStudio.TestTools.UnitTesting".into());
-        statics.usings = self.usings.iter().cloned().collect();
+        statics.usings = self.file_usings()?;
         Ok(Some(tree::TestClass {
             statics,
             tests: methods,
@@ -2754,9 +2846,6 @@ impl<'a> Translator<'a> {
                     unreachable!()
                 };
                 let name = self.name(local);
-                if self.splits(decl) {
-                    self.split_locals.insert(local, decl);
-                }
                 self.literal(init, decl, params, body, Some(name))?;
                 out.append(&mut self.pre);
             }
@@ -2855,9 +2944,10 @@ impl<'a> Translator<'a> {
             } => {
                 let target = self.field(field, object)?;
                 let ty = p.nodes.ty(value);
-                let to = self.optional_at(p.decls.get(field).ty, ty);
+                let stable = self.stable(value);
+                let to = (p.decls.get(field).ty, ty, false);
                 let value = self.expr(value)?;
-                let value = self.converted(value, ty, self.is_optional(ty), to)?;
+                let value = self.convert_from(value, ty, own_place(ty), to, stable)?;
                 out.push(Stmt::Assign { target, value });
             }
             Node::InitStatic { target, value } => {
@@ -2983,7 +3073,10 @@ impl<'a> Translator<'a> {
                     Some(v) => {
                         let e = self.expr(v)?;
                         match self.yielded {
-                            Some(slot) => self.nested_value(e, p.nodes.ty(v), slot)?,
+                            Some(slot) => {
+                                let stable = self.stable(v);
+                                self.nested_value(e, p.nodes.ty(v), slot, stable)?
+                            }
                             None => e,
                         }
                     }
@@ -3067,7 +3160,7 @@ impl<'a> Translator<'a> {
             }
             DeclKind::Setter => not_yet("a setter's call inside an expression"),
             _ => {
-                self.mark_args(method, args);
+                self.mark_args(method, args)?;
                 let exprs = self.args(args)?;
                 let name = if is_plain_to_string(p, method) {
                     "ToString".to_string()
@@ -3111,30 +3204,184 @@ impl<'a> Translator<'a> {
         }
     }
 
-    /// Whether a value of type `actual` is `Optional<X>` in C# where a
-    /// declaration's type is `declared` (its own, before its type
-    /// parameters are bound): a `T?` that's `Optional<T>`
-    /// ([`Self::is_optional`]), or a bare type parameter bound to a
-    /// nullable type, as C#'s type argument for it is `Optional<X>`
-    /// ([`Self::ty_in`]).
-    fn optional_at(&self, declared: TypeId, actual: TypeId) -> bool {
+    /// How C# writes a value of type `actual` where a declaration has type
+    /// `declared` (its own, before its type parameters are bound), at the
+    /// top level or `nested` ([`Self::ty_at`]): a bare type parameter as
+    /// C#'s type argument for it, which is nested (`Optional<int>` for
+    /// `Int?`); a `T?` as `Optional<T>` where nested or unconstrained
+    /// ([`Self::is_optional`]); and a function type's parameters and
+    /// result where the function type is, but those its interface writes
+    /// whole as at the top level ([`Self::own_slots`]).
+    fn view(&mut self, declared: TypeId, actual: TypeId, nested: bool) -> R<View> {
         let p = self.p;
+        let mut actual = actual;
+        while let TypeData::Never(t) = p.types.get(actual) {
+            actual = t;
+        }
         match p.types.get(declared) {
-            TypeData::Never(d) => self.optional_at(d, actual),
-            TypeData::TypeParam { .. } => p.types.is_nullable(actual),
-            _ => self.is_optional(declared),
+            TypeData::Never(d) => return self.view(d, actual, nested),
+            TypeData::TypeParam { .. }
+                if !matches!(p.types.get(actual), TypeData::TypeParam { .. }) =>
+            {
+                return self.view(actual, actual, true);
+            }
+            TypeData::Nullable(d) => {
+                let optional = nested || self.is_optional(declared);
+                let inner = self.view(d, p.types.non_null(actual), nested)?;
+                let text = match optional {
+                    true => format!("{}<{}>", self.optional_name(), inner.text()),
+                    false => format!("{}?", inner.text()),
+                };
+                let inner = Box::new(inner);
+                return Ok(View::Nullable {
+                    optional,
+                    inner,
+                    text,
+                });
+            }
+            _ => {}
+        }
+        let (Some((dps, dr)), Some((aps, ar))) = (self.fun_sig(declared), self.fun_sig(actual))
+        else {
+            return Ok(View::Plain(self.ty_at(actual, nested)?));
+        };
+        if dps.len() != aps.len() {
+            return Ok(View::Plain(self.ty_at(actual, nested)?));
+        }
+        // A slot its interface writes whole is as at the top level.
+        let own = self.own_slots(declared);
+        let mut params = Vec::new();
+        for (i, (d, a)) in dps.into_iter().zip(aps).enumerate() {
+            params.push(self.view(d, a, nested && !own[i])?);
+        }
+        let result = match dr == TypeId::VOID {
+            true => None,
+            false => Some(Box::new(self.view(
+                dr,
+                ar,
+                nested && !own[own.len() - 1],
+            )?)),
+        };
+        let mut texts: Vec<&str> = params.iter().map(View::text).collect();
+        let role = match p.types.get(declared) {
+            TypeData::Nominal { decl, .. } => {
+                let qname = self.qname(decl);
+                functions::role(&qname)
+            }
+            _ => None,
+        };
+        let name = match (role, &result) {
+            // A role's type arguments are its parameters' types.
+            (Some(role), _) => {
+                texts.truncate(p.types.args(declared).len());
+                role
+            }
+            (None, Some(r)) => {
+                texts.push(r.text());
+                "Func"
+            }
+            (None, None) => "Action",
+        };
+        let texts = texts.join(", ");
+        let name = match self.class(name) {
+            Expr::Name(n) => n,
+            _ => name.to_string(),
+        };
+        let text = match texts.is_empty() {
+            true => name,
+            false => format!("{name}<{texts}>"),
+        };
+        Ok(View::Fun {
+            params,
+            result,
+            text,
+        })
+    }
+
+    /// The views of a value in two places ([`Self::view`]), where they
+    /// differ, so the value converts ([`Self::convert`]). Each place is a
+    /// declared type, the value's type there, and whether it's nested.
+    /// Only views that differ are written, as writing one may import a
+    /// namespace or declare an alias.
+    fn conversion(&mut self, from: Place, to: Place) -> R<Option<(View, View)>> {
+        let usings = self.usings.clone();
+        let aliases = self.aliases.clone();
+        let classes = self.classes.clone();
+        let views = (|| {
+            Ok((
+                self.view(from.0, from.1, from.2)?,
+                self.view(to.0, to.1, to.2)?,
+            ))
+        })();
+        self.usings = usings;
+        self.aliases = aliases;
+        self.classes = classes;
+        let (a, b): (View, View) = views?;
+        if a.same(&b) {
+            return Ok(None);
+        }
+        let a = self.view(from.0, from.1, from.2)?;
+        let b = self.view(to.0, to.1, to.2)?;
+        Ok(Some((a, b)))
+    }
+
+    /// `e`, a value of type `ty`, converted from one place to another
+    /// ([`Self::conversion`]); `stable` as [`Self::convert`]'s.
+    fn convert_from(
+        &mut self,
+        e: Expr,
+        ty: TypeId,
+        from: Place,
+        to: Place,
+        stable: bool,
+    ) -> R<Expr> {
+        match self.conversion(from, to)? {
+            Some((from, to)) => self.convert(e, ty, &from, &to, stable),
+            None => Ok(e),
+        }
+    }
+
+    /// A function type's parameters' types and result, where it's one that
+    /// `Func` or `Action` is (not a `delegate` of its own).
+    fn fun_sig(&self, ty: TypeId) -> Option<(Vec<TypeId>, TypeId)> {
+        let p = self.p;
+        match p.types.get(ty) {
+            TypeData::Function { .. } => {}
+            TypeData::Nominal { decl, .. }
+                if p.decls.get(decl).facts.contains(Facts::FUN) && !self.wide_fun(decl) => {}
+            _ => return None,
+        }
+        let sig = temper_tmpl::analysis::fun_signature(p, ty)?;
+        let sig = p.types.signature(sig)?;
+        Some((sig.params.to_vec(), sig.result))
+    }
+
+    /// Whether a value is the same each time its expression is read, so
+    /// a wrapper may read it again: a function's or literal's, or a
+    /// local's or module `let`'s that's never assigned again, or such a
+    /// value as another `@fun` interface.
+    fn stable(&self, id: NodeId) -> bool {
+        let p = self.p;
+        match p.nodes.get(id) {
+            Node::FunctionRef { .. } | Node::FunctionLiteral { .. } => true,
+            Node::ToFun { value } | Node::FromFun { value } => self.stable(value),
+            Node::Local { local: d } | Node::GetModuleLet { target: d } => {
+                !p.decls.get(d).facts.contains(Facts::VAR)
+            }
+            _ => false,
         }
     }
 
     /// Marks a call's arguments for [`Self::expr`] to convert, where a
-    /// parameter's C# type is `Optional<X>` and the argument's own is
-    /// C#'s `X?` or `X`, or the other way ([`Self::optional_at`]): as
-    /// `Optional.Of<int>(x)` for a generic callee's `T?` or bare `T` bound
-    /// to `Int?`. `args` may start with a receiver the signature lacks.
-    fn mark_args(&mut self, callee: DeclId, args: &[NodeId]) {
+    /// parameter's C# type differs from the argument's own
+    /// ([`Self::view`]): as `Optional.Of<int>(x)` for a generic callee's
+    /// `T?` or bare `T` bound to `Int?`, or a function value wrapped for
+    /// its `Mapper<T, T?>`. `args` may start with a receiver the signature
+    /// lacks.
+    fn mark_args(&mut self, callee: DeclId, args: &[NodeId]) -> R<()> {
         let p = self.p;
         let Some(sig) = p.signature(callee) else {
-            return;
+            return Ok(());
         };
         let skip = args.len().saturating_sub(sig.params.len());
         for (&d, &a) in sig.params.iter().zip(&args[skip..]) {
@@ -3142,17 +3389,17 @@ impl<'a> Translator<'a> {
                 continue;
             }
             let actual = p.nodes.ty(a);
-            let to = self.optional_at(d, actual);
-            if to != self.is_optional(actual) {
-                self.slots.insert(a, to);
+            if let Some(views) = self.conversion(own_place(actual), (d, actual, false))? {
+                self.slots.insert(a, views);
             }
         }
+        Ok(())
     }
 
     /// A call's result, `e`, as the call's type has it in C#: from
-    /// `Optional<X>` where the callee's result is that
-    /// ([`Self::optional_at`]) and the call's type is C#'s own `X?`, as
-    /// Kotlin's `UnwrapOptional`.
+    /// `Optional<X>` where the callee's result is that ([`Self::view`])
+    /// and the call's type is C#'s own `X?`, as Kotlin's
+    /// `UnwrapOptional`; or a function value wrapped.
     fn optional_result(&mut self, callee: DeclId, call: NodeId, e: Expr) -> R<Expr> {
         let p = self.p;
         let declared = match p.signature(callee) {
@@ -3161,37 +3408,186 @@ impl<'a> Translator<'a> {
             None => p.decls.get(callee).ty,
         };
         let actual = p.nodes.ty(call);
-        let from = self.optional_at(declared, actual);
-        self.converted(e, actual, from, self.is_optional(actual))
+        self.converted_at(e, actual, declared, false)
+    }
+
+    /// `e`, a value of type `ty` where a declaration of type `declared`
+    /// gives it ([`Self::view`]), as its own type has it ([`Self::own`]).
+    /// `stable` as [`Self::convert`]'s.
+    fn converted_at(&mut self, e: Expr, ty: TypeId, declared: TypeId, stable: bool) -> R<Expr> {
+        self.convert_from(e, ty, (declared, ty, false), own_place(ty), stable)
     }
 
     /// `e`, a value of type `ty` as its own type has it in C#, where a
-    /// type argument or a function type has `slot`: an `Optional<X>` for
-    /// a nullable `slot` ([`Self::ty_in`]).
-    fn nested_value(&mut self, e: Expr, ty: TypeId, slot: TypeId) -> R<Expr> {
-        let to = self.p.types.is_nullable(slot);
-        let from = self.is_optional(ty);
-        let ty = if to { slot } else { ty };
-        self.converted(e, ty, from, to)
+    /// type argument has `slot`, nested ([`Self::ty_in`]). `stable` as
+    /// [`Self::convert`]'s.
+    fn nested_value(&mut self, e: Expr, ty: TypeId, slot: TypeId, stable: bool) -> R<Expr> {
+        self.convert_from(e, ty, own_place(ty), (slot, ty, true), stable)
     }
 
-    /// `e`, a value of type `ty`, from `Optional<X>` to C#'s own `X?`
-    /// (`from`), or the other way (`to`): `Optional.ToNullable<int>(e)`
-    /// or `Optional.OrNull<string>(e)`; `Optional<int>.None` for `null`,
-    /// else `Optional.Of<int>(e)`, for an `X?` or an `X`. One undoes the
-    /// other, so a value passes through unconverted. A value of an
-    /// unconstrained type parameter's `T` becomes an `Optional<T>` by
-    /// the implicit conversion.
-    fn converted(&mut self, e: Expr, ty: TypeId, from: bool, to: bool) -> R<Expr> {
+    /// `e`, a value of type `ty` that C# writes as `from`, as `to` writes
+    /// it: an `X?` to or from `Optional<X>` ([`Self::converted`]), and a
+    /// function value wrapped, `(int a) => Optional.Of<int>(f(a))`, where
+    /// its parameters or result convert. A wrapper reads `e` again at each
+    /// call, so where `e` isn't `stable` ([`Self::stable`]), it's read once,
+    /// by a cast lambda called on it: `((Func<Func<int, Optional<int>>,
+    /// Func<int, int?>>)(f => (int a) => Optional.ToNullable<int>(f(a))))(
+    /// e)`. A wrapper isn't the same object as what it wraps.
+    fn convert(&mut self, e: Expr, ty: TypeId, from: &View, to: &View, stable: bool) -> R<Expr> {
+        if from.same(to) {
+            return Ok(e);
+        }
+        let p = self.p;
+        let inner_ty = p.types.non_null(ty);
+        match (from, to) {
+            (
+                View::Nullable {
+                    optional: a,
+                    inner: x,
+                    ..
+                },
+                View::Nullable {
+                    optional: b,
+                    inner: y,
+                    ..
+                },
+            ) if x.same(y) => self.converted(e, inner_ty, y.text(), *a, *b),
+            (
+                View::Nullable {
+                    optional: a,
+                    inner: x,
+                    ..
+                },
+                View::Nullable {
+                    optional: b,
+                    inner: y,
+                    ..
+                },
+            ) => self.mapped(e, inner_ty, (*a, x), (*b, y)),
+            (
+                _,
+                View::Nullable {
+                    optional, inner, ..
+                },
+            ) => {
+                let e = self.convert(e, inner_ty, from, inner, stable)?;
+                self.converted(e, inner_ty, inner.text(), false, *optional)
+            }
+            (
+                View::Nullable {
+                    optional, inner, ..
+                },
+                _,
+            ) => {
+                let e = self.converted(e, inner_ty, inner.text(), *optional, false)?;
+                self.convert(e, inner_ty, inner, to, false)
+            }
+            (View::Fun { .. }, View::Fun { .. }) => self.wrapped(e, ty, from, to, stable),
+            _ => not_yet("a value whose C# type differs where it's given"),
+        }
+    }
+
+    /// `e`, an `X?` whose `X` converts too ([`Self::convert`]), so it's
+    /// tested once and converted if it's there, by `Optional<T>.Convert`:
+    /// `e.Convert<Func<int, int?>>(f => (int a) => Optional.ToNullable<int>(
+    /// f(a)))`, after `Optional.Of<X>(e)` from C#'s own `X?`, and with
+    /// `.OrNull()` to it. `X` is a delegate here, a reference type, as
+    /// only a function's view differs inside.
+    fn mapped(
+        &mut self,
+        e: Expr,
+        inner: TypeId,
+        (from, x): (bool, &View),
+        (to, y): (bool, &View),
+    ) -> R<Expr> {
+        let optional = self.optional_name();
+        if matches!(&e, Expr::Name(n) if n == "null") {
+            return Ok(match to {
+                true => Expr::name(format!("{optional}<{}>.None", y.text())),
+                false => e,
+            });
+        }
+        let e = match from {
+            true => e,
+            false => Expr::name(optional).method(format!("Of<{}>", x.text()), vec![e]),
+        };
+        let f = self.temporary("f");
+        let body = self.convert(Expr::name(f.clone()), inner, x, y, true)?;
+        let converter = Expr::Lambda(vec![f], Box::new(body));
+        let e = e.method(format!("Convert<{}>", y.text()), vec![converter]);
+        Ok(match to {
+            true => e,
+            false => e.method("OrNull", Vec::new()),
+        })
+    }
+
+    /// [`Self::convert`]'s function value, `e`, wrapped.
+    fn wrapped(&mut self, e: Expr, ty: TypeId, from: &View, to: &View, stable: bool) -> R<Expr> {
+        let (
+            View::Fun {
+                params: froms,
+                result: from_result,
+                text: from_text,
+            },
+            View::Fun {
+                params: tos,
+                result: to_result,
+                text: to_text,
+            },
+        ) = (from, to)
+        else {
+            return not_yet("a function value wrapped as another type");
+        };
+        let Some((params, result)) = self.fun_sig(ty) else {
+            return not_yet("a function value of a type without a signature");
+        };
+        // A lambda, which has no type of its own, as its delegate.
+        let (f, once) = match e {
+            Expr::Lambda(..) => (Expr::Cast(from_text.clone(), Box::new(e)), None),
+            e if stable => (e, None),
+            e => (Expr::name(self.temporary("f")), Some(e)),
+        };
+        let mut heads = Vec::new();
+        let mut args = Vec::new();
+        for ((&t, want), have) in params.iter().zip(tos).zip(froms) {
+            let name = self.temporary("a");
+            heads.push(format!("{} {name}", want.text()));
+            args.push(self.convert(Expr::name(name), t, want, have, true)?);
+        }
+        let call = f.clone().call(args);
+        let body = match (from_result, to_result) {
+            (Some(have), Some(want)) => self.convert(call, result, have, want, false)?,
+            _ => call,
+        };
+        let lambda = Expr::Lambda(vec![format!("({})", heads.join(", "))], Box::new(body));
+        let Some(e) = once else {
+            return Ok(lambda);
+        };
+        let Expr::Name(name) = f else { unreachable!() };
+        let func = match self.class("Func") {
+            Expr::Name(n) => n,
+            _ => "Func".to_string(),
+        };
+        let reader = Expr::Lambda(vec![name], Box::new(lambda));
+        let cast = format!("{func}<{from_text}, {to_text}>");
+        Ok(Expr::Cast(cast, Box::new(reader)).call(vec![e]))
+    }
+
+    /// `e`, an `X?` or `X` (`inner`'s, written `x`), from `Optional<X>` to
+    /// C#'s own `X?` (`from`), or the other way (`to`):
+    /// `Optional.ToNullable<int>(e)` or `Optional.OrNull<string>(e)`;
+    /// `Optional<int>.None` for `null`, else `Optional.Of<int>(e)`. One
+    /// undoes the other, so a value passes through unconverted. A value
+    /// of an unconstrained type parameter's `T` becomes an `Optional<T>`
+    /// by the implicit conversion.
+    fn converted(&mut self, e: Expr, inner: TypeId, x: &str, from: bool, to: bool) -> R<Expr> {
         let p = self.p;
         if from == to {
             return Ok(e);
         }
-        let inner = p.types.non_null(ty);
         if matches!(p.types.get(inner), TypeData::TypeParam { decl } if !self.class_bounded(decl)) {
             return Ok(e);
         }
-        let x = self.ty(inner)?;
         let optional = self.optional_name();
         let peeled = |e: &Expr, methods: &[&str]| match e {
             Expr::Call(f, args) => match (&**f, &args[..]) {
@@ -3249,7 +3645,7 @@ impl<'a> Translator<'a> {
             DeclKind::Function | DeclKind::Method | DeclKind::Getter | DeclKind::Constructor
         );
         if function {
-            self.mark_args(decl, args);
+            self.mark_args(decl, args)?;
         }
         let e = match connection {
             Connection::Static(class, method) => {
@@ -3306,9 +3702,10 @@ impl<'a> Translator<'a> {
     pub(crate) fn expr(&mut self, id: NodeId) -> R<Expr> {
         let e = self.expr_of(id)?;
         match self.slots.remove(&id) {
-            Some(to) => {
+            Some((from, to)) => {
                 let ty = self.p.nodes.ty(id);
-                self.converted(e, ty, !to, to)
+                let stable = self.stable(id);
+                self.convert(e, ty, &from, &to, stable)
             }
             None => Ok(e),
         }
@@ -3334,10 +3731,7 @@ impl<'a> Translator<'a> {
                 },
                 _ => return not_yet("this type as a value"),
             }),
-            Node::Local { local } => match self.split_locals.get(&local) {
-                Some(&literal) => self.nested_fun(literal, Expr::name(self.name(local)))?,
-                None => Expr::name(self.name(local)),
-            },
+            Node::Local { local } => Expr::name(self.name(local)),
             Node::GetModuleLet { target } if self.unassigned.contains(&target) => {
                 Expr::NotNull(Box::new(self.top_name(target)))
             }
@@ -3354,7 +3748,7 @@ impl<'a> Translator<'a> {
                     return self.connected(callee, args);
                 }
                 let spelled = self.spelled_type_args(callee, type_args, args)?;
-                self.mark_args(callee, args);
+                self.mark_args(callee, args)?;
                 let exprs = self.args(args)?;
                 // A generic function can't infer from a method group.
                 let args = if p.decls.type_params(callee).is_empty() {
@@ -3474,8 +3868,7 @@ impl<'a> Translator<'a> {
             Node::GetField { field, object } => {
                 let e = self.field(field, object)?;
                 let ty = p.nodes.ty(id);
-                let from = self.optional_at(p.decls.get(field).ty, ty);
-                self.converted(e, ty, from, self.is_optional(ty))?
+                self.converted_at(e, ty, p.decls.get(field).ty, false)?
             }
             Node::GetStatic { target }
                 if is_external(p, target) && library_of(p, target) == "core" =>
@@ -3509,7 +3902,7 @@ impl<'a> Translator<'a> {
             // With its type arguments, as Kotlin's.
             Node::New { ctor, args, .. } => {
                 let ty = self.ty(p.nodes.ty(id))?;
-                self.mark_args(ctor, p.nodes.list(args));
+                self.mark_args(ctor, p.nodes.list(args))?;
                 let args = self.args(p.nodes.list(args))?;
                 Expr::name(format!("new {ty}")).call(args)
             }
@@ -3524,7 +3917,8 @@ impl<'a> Translator<'a> {
                 let mut exprs = Vec::new();
                 for &x in p.nodes.list(items) {
                     let e = self.expr(x)?;
-                    exprs.push(self.nested_value(e, p.nodes.ty(x), item_ty)?);
+                    let stable = self.stable(x);
+                    exprs.push(self.nested_value(e, p.nodes.ty(x), item_ty, stable)?);
                 }
                 let mut items = exprs;
                 if let [Expr::Name(n)] = &items[..] {
@@ -3706,36 +4100,36 @@ impl<'a> Translator<'a> {
                 // A `Promise<X?>`'s is an `Optional<X>`.
                 let ty = p.nodes.ty(id);
                 let e = Expr::name(name).member("Result");
-                self.converted(e, ty, p.types.is_nullable(ty), self.is_optional(ty))?
+                self.convert_from(e, ty, (ty, ty, true), own_place(ty), false)?
             }
             Node::FunctionRef { target } => self.function_ref(target)?,
-            // A function type's `X?`s are `Optional<X>`s.
-            // A local function's own call, as its own signature has it.
-            Node::CallValue { callee, args, .. }
-                if matches!(p.nodes.get(callee),
-                    Node::Local { local } if self.split_locals.contains_key(&local)) =>
-            {
-                let Node::Local { local } = p.nodes.get(callee) else {
-                    unreachable!()
-                };
-                Expr::name(self.name(local)).call(self.args(p.nodes.list(args))?)
-            }
+            // A function value's parameters and result as its own type has
+            // them, at the top level.
             Node::CallValue { callee, args, .. } => {
                 let f = self.expr(callee)?;
                 let sig = temper_tmpl::analysis::fun_signature(p, p.nodes.ty(callee));
-                let params = sig
-                    .and_then(|s| p.types.signature(s))
-                    .map(|s| s.params.to_vec())
-                    .unwrap_or_default();
+                let sig = sig.and_then(|s| p.types.signature(s));
+                let params = sig.map(|s| s.params.to_vec()).unwrap_or_default();
                 let mut exprs = Vec::new();
                 for (i, &a) in p.nodes.list(args).iter().enumerate() {
                     let e = self.expr(a)?;
-                    let slot = params.get(i).copied().unwrap_or(p.nodes.ty(a));
-                    exprs.push(self.nested_value(e, p.nodes.ty(a), slot)?);
+                    let ty = p.nodes.ty(a);
+                    let slot = params.get(i).copied().unwrap_or(ty);
+                    let stable = self.stable(a);
+                    exprs.push(self.convert_from(
+                        e,
+                        ty,
+                        own_place(ty),
+                        (slot, ty, false),
+                        stable,
+                    )?);
                 }
                 let ty = p.nodes.ty(id);
                 let e = f.call(exprs);
-                self.converted(e, ty, p.types.is_nullable(ty), self.is_optional(ty))?
+                match sig.map(|s| s.result) {
+                    Some(result) => self.converted_at(e, ty, result, false)?,
+                    None => e,
+                }
             }
             // The same delegate, as most `@fun` interfaces of one shape
             // are; else a value of another, wrapped as this one, once:

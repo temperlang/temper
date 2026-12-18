@@ -1,7 +1,8 @@
 using System;
-using IntOp = System.Func<int, int>;
 
 namespace GenericReferences;
+
+using IntOp = Func<int, int>;
 
 internal class Holder
 {

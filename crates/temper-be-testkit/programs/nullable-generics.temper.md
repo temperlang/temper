@@ -87,9 +87,9 @@ n bubbled 2 -1
 A non-nullable type parameter's `U?` inside a type argument or function
 type, beside a bare `U`, given a value type, a class, and another type
 parameter: in a list, a function type, a class's result, a pair, and a
-builder. (On C#, any `X?` inside a type argument or function type is
-`Optional<X>`, so generic and concrete code agree, and a builder the
-callee adds to is the caller's.)
+builder. (On C#, any `X?` inside a type argument is `Optional<X>`, so
+generic and concrete code agree, and a builder the callee adds to is
+the caller's.)
 
     export let pick<T extends AnyValue>(x: T, ls: List<T?>): T { ls[0] ?? x }
     export let tryMap<T extends AnyValue>(x: T, f: Mapper<T, T?>): T { f(x) ?? x }
@@ -228,4 +228,211 @@ implemented by a class with a bare `T` too.
 1 2 3 4,5,-1,6 7 8 h
 sh w -1 true 5
 1 -1
+```
+
+## Function types
+
+A function type's own nullable parameters and result, where generic
+code has them as a `T?`: a generic function's result, a generic class's
+property, a list of functions, and a function that takes one; and a
+generic interface with both a `T?` and an `Int?` of its own. (On C#, an
+`X?` that a `@fun` interface writes itself is C#'s own `X?` wherever
+the interface is, so a `List<IntMaybe>` is a host's list of
+`Func<int, int?>`; one from its type parameters is `Optional<X>` in a
+type argument, as generic code has it, so a function value is wrapped
+where the two meet.)
+
+    export @fun interface IntMaybe(i: Int): Int?;
+    export @fun interface OnMaybe(f: IntMaybe): Int?;
+    export let applyOr(x: Int, f: IntMaybe): Int { f(x) ?? -1 }
+    export let maker<T extends AnyValue>(x: T, keep: Boolean): Mapper<T, T?> {
+      if (keep) { fn (y: T): T? { x } } else { fn (y: T): T? { null } }
+    }
+    class Holds<T extends AnyValue>(public f: Mapper<T, T?>) {}
+    export let applyAll(x: Int, fs: List<IntMaybe>): Int {
+      var sum = 0;
+      for (let f of fs) { sum += f(x) ?? -1; }
+      sum
+    }
+    export @fun interface Mixed<T extends AnyValue>(x: T?): Int?;
+    export let applyMixed<T extends AnyValue>(x: T?, fs: List<Mixed<T>>): Int {
+      var sum = 0;
+      for (let f of fs) { sum += f(x) ?? -1; }
+      sum
+    }
+
+    let halveOr(i: Int): Int? { if (i % 2 == 0) { i / 2 } else { null } }
+    let keeps = maker<Int>(5, true);
+    let drops = maker<Int>(5, false);
+    let holdsF = new Holds<Int>(halveOr).f;
+    let maybes: List<IntMaybe> = [halveOr, IntMaybe(keeps)];
+    let firstMaybe = maybes[0];
+    let secondMaybe = maybes[1];
+    let onMaybe: OnMaybe = fn (f: IntMaybe): Int? { f(4) };
+    let fromHeld6 = holdsF(6) ?? -1;
+    let fromHeld7 = holdsF(7) ?? -1;
+    let fromFirst = firstMaybe(3) ?? -1;
+    let fromSecond = secondMaybe(0) ?? -1;
+    let fromOn = onMaybe(halveOr) ?? -1;
+    let applied = applyOr(3, halveOr);
+    console.log("${applyOr(1, IntMaybe(keeps))} ${applyOr(1, IntMaybe(drops))} ${fromHeld6} ${fromHeld7}");
+    console.log("${fromFirst} ${fromSecond} ${fromOn} ${applied}");
+    let sized(s: String?): Int? { if (s == null) { null } else { 1 } }
+    let mixeds: List<Mixed<String>> = [sized, fn (s: String?): Int? { null }];
+    let firstMixed = mixeds[0];
+    console.log("${applyAll(4, maybes)} ${applyAll(3, maybes)} ${applyMixed<String>("a", mixeds)} ${applyMixed<String>(null, mixeds)} ${firstMixed("b") ?? -1}");
+
+```log
+5 -1 3 -1
+-1 5 2 -1
+7 4 0 -2 1
+```
+
+## Nested function types
+
+Values with nullable and function layers mixed, two to five deep,
+through generic code: as a generic function's result and parameter, a
+generic class's fields, and list items, with null at each nullable
+layer, called through. (On C#, a `@fun` interface's own `X?`s are C#'s
+own everywhere, so through generic code these convert only their
+outermost nullable layer.)
+
+    export @fun interface MaybeMaker(i: Int): IntMaybe?;
+    export @fun interface OnMaybeOr(f: IntMaybe?): Int?;
+    let firstOf<U extends AnyValue>(ls: List<U?>): U? {
+      let first: U? = ls[0];
+      first
+    }
+    let same<U extends AnyValue>(x: U): U { x }
+    let callWith<U extends AnyValue>(f: Mapper<U?, Int>, x: U?): Int { f(x) }
+    class Cell<U extends AnyValue>(public item: U, public spare: U?) {}
+
+    let makeMaybe(i: Int): IntMaybe? { if (i > 0) { halveOr } else { null } }
+    let onMaybeOr(f: IntMaybe?): Int? { if (f != null) { f(10) } else { null } }
+    let callOr(f: IntMaybe?, x: Int): Int {
+      if (f == null) { return -2; }
+      f(x) ?? -1
+    }
+    let makeOr(f: MaybeMaker?, i: Int, x: Int): Int { if (f != null) { callOr(f(i), x) } else { -3 } }
+    let onOr(f: OnMaybeOr?, g: IntMaybe?): Int {
+      if (f == null) { return -4; }
+      f(g) ?? -1
+    }
+    let callSix(g: IntMaybe?): Int { callOr(g, 6) }
+    let makeFour(g: MaybeMaker?): Int { makeOr(g, 1, 4) }
+
+    let m2: IntMaybe? = firstOf<IntMaybe>([halveOr, null]);
+    let m2none: IntMaybe? = firstOf<IntMaybe>([null, halveOr]);
+    console.log("${callOr(m2, 8)} ${callOr(m2, 5)} ${callOr(m2none, 8)}");
+    let m3: MaybeMaker = same<MaybeMaker>(makeMaybe);
+    let cell = new Cell<MaybeMaker>(makeMaybe, null);
+    let fromCell: MaybeMaker = cell.item;
+    let spare: MaybeMaker? = cell.spare;
+    console.log("${callOr(m3(1), 6)} ${callOr(m3(1), 5)} ${callOr(m3(0), 6)} ${makeOr(fromCell, 1, 4)} ${makeOr(spare, 1, 4)}");
+    let m4: MaybeMaker? = firstOf<MaybeMaker>([makeMaybe, null]);
+    let m4none: MaybeMaker? = firstOf<MaybeMaker>([null]);
+    console.log("${makeOr(m4, 1, 2)} ${makeOr(m4, 1, 3)} ${makeOr(m4, 0, 2)} ${makeOr(m4none, 1, 2)}");
+    let p3: OnMaybeOr = same<OnMaybeOr>(onMaybeOr);
+    let p4: OnMaybeOr? = firstOf<OnMaybeOr>([onMaybeOr]);
+    console.log("${p3(halveOr) ?? -1} ${p3(null) ?? -1} ${onOr(p4, halveOr)} ${onOr(p4, null)} ${onOr(firstOf<OnMaybeOr>([null]), halveOr)}");
+    let w2 = callWith<IntMaybe>(callSix, halveOr);
+    let w2none = callWith<IntMaybe>(callSix, null);
+    let w4 = callWith<MaybeMaker>(makeFour, makeMaybe);
+    let w4none = callWith<MaybeMaker>(makeFour, null);
+    console.log("${w2} ${w2none} ${w4} ${w4none}");
+    let makers: List<MaybeMaker> = [makeMaybe];
+    let ors: List<OnMaybeOr?> = [onMaybeOr, null];
+    let maker0 = makers[0];
+    console.log("${callOr(maker0(2), 8)} ${makeOr(makers[0], 0, 8)} ${onOr(ors[0], halveOr)} ${onOr(ors[1], halveOr)}");
+
+```log
+4 -1 -2
+3 -1 -2 2 -3
+1 -1 -2 -3
+5 -1 5 -1 -4
+3 -2 2 -3
+4 -2 5 -4
+```
+
+The same layers with generic interfaces, whose `X?`s come from their
+type parameters, but `OnOr`'s own `Int?`. (On C#, generic code has
+those as `Optional<X>`, so a value converts layer by layer: a nullable
+one is tested once, and a function is wrapped, its parameters and
+result converting at each call.)
+
+    @fun interface Make<T>(i: Int): T;
+    @fun interface OnOr<T>(f: T): Int?;
+    let mapOr(f: Make<Int?>?, x: Int): Int {
+      if (f == null) { return -2; }
+      f(x) ?? -1
+    }
+    let makeMapper(i: Int): Make<Int?>? { if (i > 0) { halveOr } else { null } }
+    let makeMapOr(f: Make<Make<Int?>?>?, i: Int, x: Int): Int {
+      if (f != null) { mapOr(f(i), x) } else { -3 }
+    }
+    let onMapper(f: Make<Int?>?): Int? { if (f != null) { f(10) } else { null } }
+    let onMapOr(f: OnOr<Make<Int?>?>?, g: Make<Int?>?): Int {
+      if (f == null) { return -4; }
+      f(g) ?? -1
+    }
+    let mapSix(g: Make<Int?>?): Int { mapOr(g, 6) }
+
+    let halves: List<Make<Int?>?> = [halveOr, null];
+    let nullFirst: List<Make<Int?>?> = [null, halveOr];
+    let g2 = firstOf<Make<Int?>>(halves);
+    let g2none = firstOf<Make<Int?>>(nullFirst);
+    console.log("${mapOr(g2, 8)} ${mapOr(g2, 5)} ${mapOr(g2none, 8)}");
+    let makers2: List<Make<Make<Int?>?>?> = [makeMapper, null];
+    let g3 = same<Make<Make<Int?>?>>(makeMapper);
+    let g4 = firstOf<Make<Make<Int?>?>>(makers2);
+    let g4none = firstOf<Make<Make<Int?>?>>([null]);
+    console.log("${mapOr(g3(1), 6)} ${mapOr(g3(0), 6)} ${makeMapOr(g4, 1, 2)} ${makeMapOr(g4, 0, 2)} ${makeMapOr(g4none, 1, 2)}");
+    let onMappers: List<OnOr<Make<Int?>?>?> = [onMapper];
+    let q5 = firstOf<OnOr<Make<Int?>?>>(onMappers);
+    let w2m = callWith<Make<Int?>>(mapSix, halveOr);
+    let w2mNone = callWith<Make<Int?>>(mapSix, null);
+    console.log("${onMapOr(q5, halveOr)} ${onMapOr(q5, null)} ${w2m} ${w2mNone}");
+
+```log
+4 -1 -2
+3 -2 1 -2 -3
+5 -1 3 -2
+```
+
+Going in the other way, through each slot that holds a single value,
+then read back and called: a builder's `add` and `set`, a map's and a
+map builder's values, a generic class's field set, and list items.
+
+    class Perch<U extends AnyValue>(public var held: U?) {}
+
+    let bag = new ListBuilder<IntMaybe?>();
+    bag.add(null);
+    bag.add(halveOr);
+    bag.set(0, makeMaybe(1));
+    bag.add(makeMaybe(0));
+    let someMaker: MaybeMaker? = makeMaybe;
+    let byName = new Map<String, MaybeMaker?>([new Pair<String, MaybeMaker?>("m", someMaker), new Pair<String, MaybeMaker?>("n", null)]);
+    let onBuilder = new MapBuilder<String, OnMaybeOr?>();
+    onBuilder.set("o", onMaybeOr);
+    onBuilder.set("p", null);
+    let perch = new Perch<MaybeMaker>(makeMaybe);
+    perch.held = null;
+    let wasEmpty = makeOr(perch.held, 1, 4);
+    perch.held = makeMaybe;
+    let bagged = bag.toList();
+    console.log("${callOr(bag[0], 6)} ${callOr(bag[1], 7)} ${callOr(bagged[2], 6)} ${bag.length}");
+    console.log("${makeOr(byName.getOr("m", null), 1, 2)} ${makeOr(byName.getOr("m", null), 0, 2)} ${makeOr(byName.getOr("n", null), 1, 2)}");
+    console.log("${onOr(onBuilder.getOr("o", null), halveOr)} ${onOr(onBuilder.getOr("o", null), null)} ${onOr(onBuilder.getOr("p", null), halveOr)} ${wasEmpty} ${makeOr(perch.held, 1, 8)}");
+    let mbag = new ListBuilder<Make<Int?>?>();
+    mbag.add(null);
+    mbag.add(halveOr);
+    mbag.set(0, makeMapper(1));
+    let byKey = new Map<String, Make<Int?>?>([new Pair<String, Make<Int?>?>("h", makeMapper(1)), new Pair<String, Make<Int?>?>("n", null)]);
+    console.log("${mapOr(mbag[0], 6)} ${mapOr(mbag[1], 7)} ${mbag.length} ${mapOr(byKey.getOr("h", null), 4)} ${mapOr(byKey.getOr("n", null), 4)}");
+
+```log
+3 -1 -2 3
+1 -2 -3
+5 -1 -4 -3 4
+3 -1 2 2 -2
 ```

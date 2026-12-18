@@ -3,10 +3,11 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Threading.Tasks;
 using TemperLang.Core;
-using Risky = System.Func<int, int>;
-using Tick = System.Action<int>;
 
 namespace AsyncTurns;
+
+using Risky = Func<int, int>;
+using Tick = Action<int>;
 
 public static class AsyncTurnsGlobal
 {

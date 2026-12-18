@@ -821,15 +821,20 @@ such a `T` may be a C# value type like `int`.
 
 ## 🚨Breaking change: C#'s nested nullables are `Optional<X>`
 
-Any `X?` inside a type argument or function type is now
-`TemperLang.Core.Optional<X>` in C#, generic or not: `List<Int?>` is
-`IReadOnlyList<Optional<int>>`, `Pair<A, B?>` is
-`KeyValuePair<A, Optional<B>>`, and `Promise<String?>` is
-`Task<Optional<string>>`, as std's `NetResponse.bodyContent` is. So is
-a `@fun` interface's `X?` result or parameter, its delegate a `Func`,
-so a host lambda returning an `IReadOnlyList` for a `List<T>?` result
-wraps it in `Optional.Of`, as C# converts nothing from an interface. A
-parameter's, result's, or field's own `X?` is as before. Generic and
+Any `X?` inside a type argument is now `TemperLang.Core.Optional<X>` in
+C#, generic or not: `List<Int?>` is `IReadOnlyList<Optional<int>>`,
+`Pair<A, B?>` is `KeyValuePair<A, Optional<B>>`, and `Promise<String?>`
+is `Task<Optional<string>>`, as std's `NetResponse.bodyContent` is. A
+parameter's, result's, or field's own `X?` is as before, and so is a
+function type's own parameters' and result's there (`Func<string,
+IReadOnlyList<int>?>`). Inside a type argument, a `@fun` interface's own
+`X?`s stay C#'s own (`List<IntMaybe>` is `IReadOnlyList<Func<int,
+int?>>`, so a host's list of callbacks goes in as it is), but those from
+its type parameters are `Optional<X>` (`List<Mapper<Int, Int?>>` is
+`IReadOnlyList<Func<int, Optional<int>>>`), and a function value is
+wrapped where generic code's `Optional<T>` meets it, layer by layer at
+any depth (a nullable function by the new `Optional<T>.Convert`, which
+maps a value if there is one). Generic and
 concrete code now write a nested `X?` alike, so calls that C# rejected,
 or that weren't supported yet, work: `pick(x: U, ls: List<U?>)`, a
 `Box<U>`'s `List<U?>`, `@json` classes with `List<Int?>` fields, and
@@ -840,7 +845,9 @@ that converts. `Optional<T>` gains `Optional.None` for any `T`,
 host's `List<int?>` or `Dictionary<string, int?>` as their optionals
 and back (`AsOptionals()`, `AsNullables()`); its `Value` throws
 `InvalidOperationException` for none, and `Optional.None<T>()` is gone
-([C# translation notes](../backends/README.md#translation-notes)).
+([C# translation notes](../backends/README.md#translation-notes)). A `@fun` interface's `using` alias now follows the file's namespace,
+where it names types as the rest of the code does (`using IntOp =
+Func<int, int?>;`), not in full.
 
 C# also writes every generic method's and function's bounds as `where`
 constraints, as `where T : class, IShown`, where it wrote none before,

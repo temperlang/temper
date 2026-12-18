@@ -412,8 +412,8 @@ pub(crate) fn init() -> temper_core::Result<()> {
             } else {
                 Arc::new(move |n: i32| n > 0)
             };
-            let same_literal = same(Arc::new(move |x: i32| x.wrapping_add(2)));
-            let same_ref = same(Arc::new(add_one));
+            let same_literal = same::<IntOp>(Arc::new(move |x: i32| x.wrapping_add(2)));
+            let same_ref = same::<IntOp>(Arc::new(add_one));
             println!(
                 "branches {} {} {} {} {} {}",
                 check_of(None)(6),

@@ -2,9 +2,10 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using TemperLang.Core;
-using BlockBody = System.Action;
 
 namespace Locals;
+
+using BlockBody = Action;
 
 public static class LocalsGlobal
 {

@@ -5,9 +5,10 @@ using Renamed;
 using System.Collections.Generic;
 using System.Globalization;
 using TemperLang.Core;
-using Rule = System.Func<int, int>;
 
 namespace ImportsLibrary;
+
+using Rule = System.Func<int, int>;
 
 public static class ImportsLibraryGlobal
 {

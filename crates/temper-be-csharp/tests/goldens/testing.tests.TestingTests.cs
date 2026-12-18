@@ -1,9 +1,10 @@
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using System.Runtime.CompilerServices;
 using TemperLang.Std.Testing;
-using Step = System.Func<int, int>;
 
 namespace Testing;
+
+using Step = System.Func<int, int>;
 
 [TestClass]
 public class TestingTests

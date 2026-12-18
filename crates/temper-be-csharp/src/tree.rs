@@ -765,7 +765,7 @@ pub struct TestClass {
 /// Prints a test class's file: as a class of statics, but one MSTest
 /// makes, with a method for each test.
 pub fn test_class(c: &TestClass) -> String {
-    let mut out = header(&c.statics);
+    let mut out = header(&c.statics.usings, &c.statics.namespace);
     let _ = writeln!(out, "[TestClass]\npublic class {}\n{{", c.statics.name);
     let mut first = statics(&mut out, &c.statics);
     for (name, body) in &c.tests {
@@ -868,8 +868,7 @@ fn params_text(params: &[(String, String)]) -> String {
 
 /// Prints a class's or interface's file.
 pub fn type_decl(t: &TypeDecl) -> String {
-    let mut out = usings(&t.usings);
-    let _ = writeln!(out, "namespace {};\n", t.namespace);
+    let mut out = header(&t.usings, &t.namespace);
     if let Some((result, params)) = &t.delegate {
         let _ = write!(
             out,
@@ -1002,32 +1001,32 @@ pub fn type_decl(t: &TypeDecl) -> String {
     out
 }
 
-/// A file's `using`s and namespace.
-fn header(c: &Class) -> String {
-    let mut out = usings(&c.usings);
-    let _ = writeln!(out, "namespace {};\n", c.namespace);
-    out
-}
-
-/// A file's `using`s, its namespaces' and then its aliases' (`IntOp =
-/// System.Func<int, int>`), as .NET's style orders them, and a blank
-/// line after them.
-fn usings(usings: &[String]) -> String {
+/// A file's `using`s and namespace: its namespaces' `using`s, the
+/// namespace, then its aliases' (`using IntOp = Func<int, int>;`), each
+/// group followed by a blank line. In the namespace, an alias's types
+/// resolve as the code's do, through the namespaces' `using`s, so it
+/// needn't write them in full.
+fn header(usings: &[String], namespace: &str) -> String {
     let (aliases, namespaces): (Vec<&String>, Vec<&String>) =
         usings.iter().partition(|u| u.contains(" = "));
+    let group = |out: &mut String, usings: Vec<&String>| {
+        for using in &usings {
+            let _ = writeln!(out, "using {using};");
+        }
+        if !usings.is_empty() {
+            out.push('\n');
+        }
+    };
     let mut out = String::new();
-    for using in namespaces.into_iter().chain(aliases) {
-        let _ = writeln!(out, "using {using};");
-    }
-    if !usings.is_empty() {
-        out.push('\n');
-    }
+    group(&mut out, namespaces);
+    let _ = writeln!(out, "namespace {namespace};\n");
+    group(&mut out, aliases);
     out
 }
 
 /// Prints a class's file.
 pub fn class(c: &Class) -> String {
-    let mut out = header(c);
+    let mut out = header(&c.usings, &c.namespace);
     let _ = writeln!(out, "public static class {}\n{{", c.name);
     statics(&mut out, c);
     out.push_str("}\n");

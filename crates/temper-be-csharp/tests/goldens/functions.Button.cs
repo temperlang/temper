@@ -1,7 +1,8 @@
 using System.Globalization;
-using Counter = System.Func<int>;
 
 namespace Functions;
+
+using Counter = System.Func<int>;
 
 internal class Button
 {

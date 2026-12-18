@@ -1,6 +1,6 @@
-using StringSink = System.Action<string>;
-
 namespace AsValues;
+
+using StringSink = System.Action<string>;
 
 internal class DelayedFunction
 {

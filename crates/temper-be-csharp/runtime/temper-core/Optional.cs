@@ -69,6 +69,19 @@ namespace TemperLang.Core
         /// <summary>The value, or <paramref name="defaultValue"/> for none.</summary>
         public T Or(T defaultValue) => HasValue ? value : defaultValue;
 
+        /// <summary>The value converted, or none for none (and for a null
+        /// result). Generated code converts a function value this way,
+        /// where generic and concrete code write its type apart.</summary>
+        public Optional<TResult> Convert<TResult>(Func<T, TResult> converter)
+        {
+            if (!HasValue)
+            {
+                return default(Optional<TResult>);
+            }
+            var result = converter(value);
+            return result is null ? default(Optional<TResult>) : new Optional<TResult>(result);
+        }
+
         public bool Equals(Optional<T> other) =>
             HasValue == other.HasValue
             && (!HasValue || EqualityComparer<T>.Default.Equals(value, other.value));

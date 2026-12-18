@@ -1,4 +1,5 @@
 local temper = require("temper-core")
+local module = {}
 
 ---@generic T
 ---@param ls T[]
@@ -439,6 +440,318 @@ local function shown(h)
   return tostring(temper.is_null(subject) and -1 or (subject --[[@as integer]]))
 end
 
+---@alias nullable-generics.IntMaybe fun(i: integer): integer|temper.Null
+
+---@alias nullable-generics.OnMaybe fun(f: nullable-generics.IntMaybe): integer|temper.Null
+
+---@param x integer
+---@param f nullable-generics.IntMaybe
+---@return integer
+local function applyOr(x, f)
+  do
+    local subject = f(x)
+    if temper.is_null(subject) then
+      return -1
+    else
+      return subject --[[@as integer]]
+    end
+  end
+end
+
+---@generic T
+---@param x T
+---@param keep boolean
+---@return fun(arg0: T): T|temper.Null
+local function maker(x, keep)
+  if keep then
+    return function(y) return x end
+  else
+    return function(y) return temper.null end
+  end
+end
+
+---@class nullable-generics.Holds
+---@field f fun(arg0: any): any|temper.Null
+
+---@class nullable-generics.Holds.type: temper.Type
+---@operator call: nullable-generics.Holds
+local Holds = temper.type("nullable-generics.Holds")
+
+---@param this nullable-generics.Holds
+---@param f fun(arg0: any): any|temper.Null
+function Holds.constructor(this, f)
+  this.f = f
+end
+
+---@param x integer
+---@param fs nullable-generics.IntMaybe[]
+---@return integer
+local function applyAll(x, fs)
+  local sum = 0
+  do
+    local length = temper.list_length(fs)
+    local i = 0
+    while i < length do
+      local f = temper.list_get(fs, i)
+      i = temper.int32_add(i, 1)
+      local subject = f(x)
+      sum = temper.int32_add(sum, temper.is_null(subject) and -1 or (subject --[[@as integer]]))
+    end
+  end
+  return sum
+end
+
+---@alias nullable-generics.Mixed<T> fun(x: T|temper.Null): integer|temper.Null
+
+---@generic T
+---@param x T|temper.Null
+---@param fs nullable-generics.Mixed<T>[]
+---@return integer
+local function applyMixed(x, fs)
+  local sum = 0
+  do
+    local length = temper.list_length(fs)
+    local i = 0
+    while i < length do
+      local f = temper.list_get(fs, i)
+      i = temper.int32_add(i, 1)
+      local subject = f(x)
+      sum = temper.int32_add(sum, temper.is_null(subject) and -1 or (subject --[[@as integer]]))
+    end
+  end
+  return sum
+end
+
+---@param i integer
+---@return integer|temper.Null
+local function halveOr(i)
+  if temper.int32_mod(i, 2) == 0 then
+    return temper.int32_div(i, 2)
+  else
+    return temper.null
+  end
+end
+
+---@param s string|temper.Null
+---@return integer|temper.Null
+function module.sized(s)
+  if temper.is_null(s) then
+    return temper.null
+  else
+    return 1
+  end
+end
+
+---@alias nullable-generics.MaybeMaker fun(i: integer): (nullable-generics.IntMaybe)|temper.Null
+
+---@alias nullable-generics.OnMaybeOr fun(f: (nullable-generics.IntMaybe)|temper.Null): integer|temper.Null
+
+---@generic U
+---@param ls (U|temper.Null)[]
+---@return U|temper.Null
+function module.firstOf(ls)
+  local first = temper.list_get(ls, 0)
+  return first
+end
+
+---@generic U
+---@param x U
+---@return U
+function module.same(x)
+  return x
+end
+
+---@generic U
+---@param f fun(arg0: U|temper.Null): integer
+---@param x U|temper.Null
+---@return integer
+function module.callWith(f, x)
+  return f(x)
+end
+
+---@class nullable-generics.Cell
+---@field item any
+---@field spare any|temper.Null
+
+---@class nullable-generics.Cell.type: temper.Type
+---@operator call: nullable-generics.Cell
+module.Cell = temper.type("nullable-generics.Cell")
+
+---@param this nullable-generics.Cell
+---@param item any
+---@param spare any|temper.Null
+function module.Cell.constructor(this, item, spare)
+  this.item = item
+  this.spare = spare
+end
+
+---@param i integer
+---@return (nullable-generics.IntMaybe)|temper.Null
+function module.makeMaybe(i)
+  if i > 0 then
+    return halveOr
+  else
+    return temper.null
+  end
+end
+
+---@param f (nullable-generics.IntMaybe)|temper.Null
+---@return integer|temper.Null
+function module.onMaybeOr(f)
+  if not temper.is_null(f) then
+    return (f --[[@as nullable-generics.IntMaybe]])(10)
+  else
+    return temper.null
+  end
+end
+
+---@param f (nullable-generics.IntMaybe)|temper.Null
+---@param x integer
+---@return integer
+function module.callOr(f, x)
+  if temper.is_null(f) then
+    return -2
+  end
+  do
+    local subject = (f --[[@as nullable-generics.IntMaybe]])(x)
+    if temper.is_null(subject) then
+      return -1
+    else
+      return subject --[[@as integer]]
+    end
+  end
+end
+
+---@param f (nullable-generics.MaybeMaker)|temper.Null
+---@param i integer
+---@param x integer
+---@return integer
+function module.makeOr(f, i, x)
+  if not temper.is_null(f) then
+    return module.callOr((f --[[@as nullable-generics.MaybeMaker]])(i), x)
+  else
+    return -3
+  end
+end
+
+---@param f (nullable-generics.OnMaybeOr)|temper.Null
+---@param g (nullable-generics.IntMaybe)|temper.Null
+---@return integer
+function module.onOr(f, g)
+  if temper.is_null(f) then
+    return -4
+  end
+  do
+    local subject = (f --[[@as nullable-generics.OnMaybeOr]])(g)
+    if temper.is_null(subject) then
+      return -1
+    else
+      return subject --[[@as integer]]
+    end
+  end
+end
+
+---@param g (nullable-generics.IntMaybe)|temper.Null
+---@return integer
+function module.callSix(g)
+  return module.callOr(g, 6)
+end
+
+---@param g (nullable-generics.MaybeMaker)|temper.Null
+---@return integer
+function module.makeFour(g)
+  return module.makeOr(g, 1, 4)
+end
+
+---@alias nullable-generics.Make<T> fun(i: integer): T
+
+---@alias nullable-generics.OnOr<T> fun(f: T): integer|temper.Null
+
+---@param f (nullable-generics.Make<integer|temper.Null>)|temper.Null
+---@param x integer
+---@return integer
+function module.mapOr(f, x)
+  if temper.is_null(f) then
+    return -2
+  end
+  do
+    local subject = (f --[[@as nullable-generics.Make<integer|temper.Null>]])(x)
+    if temper.is_null(subject) then
+      return -1
+    else
+      return subject --[[@as integer]]
+    end
+  end
+end
+
+---@param i integer
+---@return (nullable-generics.Make<integer|temper.Null>)|temper.Null
+function module.makeMapper(i)
+  if i > 0 then
+    return halveOr
+  else
+    return temper.null
+  end
+end
+
+---@param f (nullable-generics.Make<(nullable-generics.Make<integer|temper.Null>)|temper.Null>)|temper.Null
+---@param i integer
+---@param x integer
+---@return integer
+function module.makeMapOr(f, i, x)
+  if not temper.is_null(f) then
+    return module.mapOr((f --[[@as nullable-generics.Make<(nullable-generics.Make<integer|temper.Null>)|temper.Null>]])(i), x)
+  else
+    return -3
+  end
+end
+
+---@param f (nullable-generics.Make<integer|temper.Null>)|temper.Null
+---@return integer|temper.Null
+function module.onMapper(f)
+  if not temper.is_null(f) then
+    return (f --[[@as nullable-generics.Make<integer|temper.Null>]])(10)
+  else
+    return temper.null
+  end
+end
+
+---@param f (nullable-generics.OnOr<(nullable-generics.Make<integer|temper.Null>)|temper.Null>)|temper.Null
+---@param g (nullable-generics.Make<integer|temper.Null>)|temper.Null
+---@return integer
+function module.onMapOr(f, g)
+  if temper.is_null(f) then
+    return -4
+  end
+  do
+    local subject = (f --[[@as nullable-generics.OnOr<(nullable-generics.Make<integer|temper.Null>)|temper.Null>]])(g)
+    if temper.is_null(subject) then
+      return -1
+    else
+      return subject --[[@as integer]]
+    end
+  end
+end
+
+---@param g (nullable-generics.Make<integer|temper.Null>)|temper.Null
+---@return integer
+function module.mapSix(g)
+  return module.mapOr(g, 6)
+end
+
+---@class nullable-generics.Perch
+---@field held any|temper.Null
+
+---@class nullable-generics.Perch.type: temper.Type
+---@operator call: nullable-generics.Perch
+module.Perch = temper.type("nullable-generics.Perch")
+
+---@param this nullable-generics.Perch
+---@param held any|temper.Null
+function module.Perch.constructor(this, held)
+  this.held = held
+end
+
 local strings = { "a", "b" }
 local noStrings = {}
 local ints = { 1, 2 }
@@ -549,6 +862,95 @@ local subject25 = temper.list_get(stack:all(), 1)
 local below = temper.is_null(subject25) and -1 or (subject25 --[[@as integer]])
 temper.log(shelf .. " " .. uppedOr .. " " .. valuedOr .. " " .. tostring(wasNull) .. " " .. lastOr)
 temper.log(top .. " " .. below)
+local keeps = maker(5, true)
+local drops = maker(5, false)
+local holdsF = Holds(halveOr).f
+local maybes = { halveOr, keeps }
+local firstMaybe = temper.list_get(maybes, 0)
+local secondMaybe = temper.list_get(maybes, 1)
+local onMaybe = function(f) return f(4) end
+local subject26 = holdsF(6)
+local fromHeld6 = temper.is_null(subject26) and -1 or (subject26 --[[@as integer]])
+local subject27 = holdsF(7)
+local fromHeld7 = temper.is_null(subject27) and -1 or (subject27 --[[@as integer]])
+local subject28 = firstMaybe(3)
+local fromFirst = temper.is_null(subject28) and -1 or (subject28 --[[@as integer]])
+local subject29 = secondMaybe(0)
+module.fromSecond = temper.is_null(subject29) and -1 or (subject29 --[[@as integer]])
+local subject30 = onMaybe(halveOr)
+module.fromOn = temper.is_null(subject30) and -1 or (subject30 --[[@as integer]])
+module.applied = applyOr(3, halveOr)
+temper.log(applyOr(1, keeps) .. " " .. applyOr(1, drops) .. " " .. fromHeld6 .. " " .. fromHeld7)
+temper.log(fromFirst .. " " .. module.fromSecond .. " " .. module.fromOn .. " " .. module.applied)
+module.mixeds = { module.sized, function(s) return temper.null end }
+module.firstMixed = temper.list_get(module.mixeds, 0)
+local string_3 = applyAll(4, maybes) .. " " .. applyAll(3, maybes) .. " " .. applyMixed("a", module.mixeds) .. " " .. applyMixed(temper.null, module.mixeds) .. " "
+local subject31 = module.firstMixed("b")
+temper.log(string_3 .. (temper.is_null(subject31) and -1 or (subject31 --[[@as integer]])))
+module.m2 = module.firstOf({ halveOr, temper.null })
+module.m2none = module.firstOf({ temper.null, halveOr })
+temper.log(module.callOr(module.m2, 8) .. " " .. module.callOr(module.m2, 5) .. " " .. module.callOr(module.m2none, 8))
+module.m3 = module.same(module.makeMaybe)
+module.cell = module.Cell(module.makeMaybe, temper.null)
+module.fromCell = module.cell.item
+module.spare = module.cell.spare
+temper.log(module.callOr(module.m3(1), 6) .. " " .. module.callOr(module.m3(1), 5) .. " " .. module.callOr(module.m3(0), 6) .. " " .. module.makeOr(module.fromCell, 1, 4) .. " " .. module.makeOr(module.spare, 1, 4))
+module.m4 = module.firstOf({ module.makeMaybe, temper.null })
+module.m4none = module.firstOf({ temper.null })
+temper.log(module.makeOr(module.m4, 1, 2) .. " " .. module.makeOr(module.m4, 1, 3) .. " " .. module.makeOr(module.m4, 0, 2) .. " " .. module.makeOr(module.m4none, 1, 2))
+module.p3 = module.same(module.onMaybeOr)
+module.p4 = module.firstOf({ module.onMaybeOr })
+local subject32 = module.p3(halveOr)
+local subject33 = module.p3(temper.null)
+temper.log((temper.is_null(subject32) and -1 or (subject32 --[[@as integer]])) .. " " .. (temper.is_null(subject33) and -1 or (subject33 --[[@as integer]])) .. " " .. module.onOr(module.p4, halveOr) .. " " .. module.onOr(module.p4, temper.null) .. " " .. module.onOr(module.firstOf({ temper.null }), halveOr))
+module.w2 = module.callWith(module.callSix, halveOr)
+module.w2none = module.callWith(module.callSix, temper.null)
+module.w4 = module.callWith(module.makeFour, module.makeMaybe)
+module.w4none = module.callWith(module.makeFour, temper.null)
+temper.log(module.w2 .. " " .. module.w2none .. " " .. module.w4 .. " " .. module.w4none)
+module.makers = { module.makeMaybe }
+module.ors = { module.onMaybeOr, temper.null }
+module.maker0 = temper.list_get(module.makers, 0)
+temper.log(module.callOr(module.maker0(2), 8) .. " " .. module.makeOr(temper.list_get(module.makers, 0), 0, 8) .. " " .. module.onOr(temper.list_get(module.ors, 0), halveOr) .. " " .. module.onOr(temper.list_get(module.ors, 1), halveOr))
+module.halves = { halveOr, temper.null }
+module.nullFirst = { temper.null, halveOr }
+module.g2 = module.firstOf(module.halves)
+module.g2none = module.firstOf(module.nullFirst)
+temper.log(module.mapOr(module.g2, 8) .. " " .. module.mapOr(module.g2, 5) .. " " .. module.mapOr(module.g2none, 8))
+module.makers2 = { module.makeMapper, temper.null }
+module.g3 = module.same(module.makeMapper)
+module.g4 = module.firstOf(module.makers2)
+module.g4none = module.firstOf({ temper.null })
+temper.log(module.mapOr(module.g3(1), 6) .. " " .. module.mapOr(module.g3(0), 6) .. " " .. module.makeMapOr(module.g4, 1, 2) .. " " .. module.makeMapOr(module.g4, 0, 2) .. " " .. module.makeMapOr(module.g4none, 1, 2))
+module.onMappers = { module.onMapper }
+module.q5 = module.firstOf(module.onMappers)
+module.w2m = module.callWith(module.mapSix, halveOr)
+module.w2mNone = module.callWith(module.mapSix, temper.null)
+temper.log(module.onMapOr(module.q5, halveOr) .. " " .. module.onMapOr(module.q5, temper.null) .. " " .. module.w2m .. " " .. module.w2mNone)
+module.bag = temper.listbuilder_constructor()
+temper.listbuilder_add(module.bag, temper.null)
+temper.listbuilder_add(module.bag, halveOr)
+temper.listbuilder_set(module.bag, 0, module.makeMaybe(1))
+temper.listbuilder_add(module.bag, module.makeMaybe(0))
+module.someMaker = module.makeMaybe
+module.byName = temper.map_constructor({ temper.pair_constructor("m", module.someMaker), temper.pair_constructor("n", temper.null) })
+module.onBuilder = temper.mapbuilder_constructor()
+temper.mapbuilder_set(module.onBuilder, "o", module.onMaybeOr)
+temper.mapbuilder_set(module.onBuilder, "p", temper.null)
+module.perch = module.Perch(module.makeMaybe)
+module.perch.held = temper.null
+module.wasEmpty = module.makeOr(module.perch.held, 1, 4)
+module.perch.held = module.makeMaybe
+module.bagged = temper.listbuilder_tolist(module.bag)
+temper.log(module.callOr(temper.listed_get(module.bag, 0), 6) .. " " .. module.callOr(temper.listed_get(module.bag, 1), 7) .. " " .. module.callOr(temper.list_get(module.bagged, 2), 6) .. " " .. temper.listbuilder_length(module.bag))
+temper.log(module.makeOr(temper.mapped_getor(module.byName, "m", temper.null), 1, 2) .. " " .. module.makeOr(temper.mapped_getor(module.byName, "m", temper.null), 0, 2) .. " " .. module.makeOr(temper.mapped_getor(module.byName, "n", temper.null), 1, 2))
+temper.log(module.onOr(temper.mapped_getor(module.onBuilder, "o", temper.null), halveOr) .. " " .. module.onOr(temper.mapped_getor(module.onBuilder, "o", temper.null), temper.null) .. " " .. module.onOr(temper.mapped_getor(module.onBuilder, "p", temper.null), halveOr) .. " " .. module.wasEmpty .. " " .. module.makeOr(module.perch.held, 1, 8))
+module.mbag = temper.listbuilder_constructor()
+temper.listbuilder_add(module.mbag, temper.null)
+temper.listbuilder_add(module.mbag, halveOr)
+temper.listbuilder_set(module.mbag, 0, module.makeMapper(1))
+module.byKey = temper.map_constructor({ temper.pair_constructor("h", module.makeMapper(1)), temper.pair_constructor("n", temper.null) })
+temper.log(module.mapOr(temper.listed_get(module.mbag, 0), 6) .. " " .. module.mapOr(temper.listed_get(module.mbag, 1), 7) .. " " .. temper.listbuilder_length(module.mbag) .. " " .. module.mapOr(temper.mapped_getor(module.byKey, "h", temper.null), 4) .. " " .. module.mapOr(temper.mapped_getor(module.byKey, "n", temper.null), 4))
 
 return {
   firstOrNull = firstOrNull,
@@ -564,4 +966,8 @@ return {
   total = total,
   Pile = Pile,
   Labeled = Labeled,
+  applyOr = applyOr,
+  maker = maker,
+  applyAll = applyAll,
+  applyMixed = applyMixed,
 }

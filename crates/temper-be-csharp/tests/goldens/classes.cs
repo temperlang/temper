@@ -2,9 +2,10 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using TemperLang.Core;
-using LooseEq = System.Func<TemperLang.Core.Optional<Classes.Loose>, TemperLang.Core.Optional<Classes.Loose>, bool>;
 
 namespace Classes;
+
+using LooseEq = Func<Loose?, Loose?, bool>;
 
 public static class ClassesGlobal
 {
@@ -27,7 +28,7 @@ public static class ClassesGlobal
         return x;
     }
 
-    /// <param name="eq"><c>bool LooseEq(Optional&lt;Loose&gt; a, Optional&lt;Loose&gt; b)</c></param>
+    /// <param name="eq"><c>bool LooseEq(Loose? a, Loose? b)</c></param>
     internal static string Compared(LooseEq eq)
     {
         IReadOnlyList<int> ns = Listed.CreateReadOnlyList<int>(0, 1, -1, 2);
@@ -46,7 +47,7 @@ public static class ClassesGlobal
                     {
                         int b = Listed.Get(ns, i2);
                         i2 = i2 + 1;
-                        @out.Add(eq(Optional.Of<Loose>(MaybeLoose(a)), Optional.Of<Loose>(MaybeLoose(b))) ? "T" : "f");
+                        @out.Add(eq(MaybeLoose(a), MaybeLoose(b)) ? "T" : "f");
                     }
                 }
             }
@@ -157,21 +158,9 @@ public static class ClassesGlobal
         Stock st = new Stock(Listed.CreateReadOnlyList<int>(4, 5));
         st.Items = Listed.CreateReadOnlyList<int>(1, 2, 3);
         console.Log(string.Create(CultureInfo.InvariantCulture, $"{st.Count} {st.Size} {st.SizeNow()} {st.Items.Count}"));
-        bool fn(Loose? a, Loose? b)
-        {
-            return a == null ? b == null : b == null ? false : a.Eq(b);
-        }
-        console.Log(Compared((Optional<Loose> a1, Optional<Loose> a2) => fn(Optional.OrNull<Loose>(a1), Optional.OrNull<Loose>(a2))));
-        bool fn2(Loose? a, Loose? b)
-        {
-            return !(a == null ? b == null : b == null ? false : a.Eq(b));
-        }
-        console.Log(Compared((Optional<Loose> a3, Optional<Loose> a4) => fn2(Optional.OrNull<Loose>(a3), Optional.OrNull<Loose>(a4))));
-        bool fn3(Loose? a, Loose? b)
-        {
-            return b == null ? a == null : a == null ? false : b.Eq(a);
-        }
-        console.Log(Compared((Optional<Loose> a5, Optional<Loose> a6) => fn3(Optional.OrNull<Loose>(a5), Optional.OrNull<Loose>(a6))));
+        console.Log(Compared((Loose? a, Loose? b) => a == null ? b == null : b == null ? false : a.Eq(b)));
+        console.Log(Compared((Loose? a, Loose? b) => !(a == null ? b == null : b == null ? false : a.Eq(b))));
+        console.Log(Compared((Loose? a, Loose? b) => b == null ? a == null : a == null ? false : b.Eq(a)));
         bool fn4(Loose? a, Loose? b)
         {
             if (a == null)
@@ -184,7 +173,7 @@ public static class ClassesGlobal
             }
             return a.Mirrors(b);
         }
-        console.Log(Compared((Optional<Loose> a7, Optional<Loose> a8) => fn4(Optional.OrNull<Loose>(a7), Optional.OrNull<Loose>(a8))));
+        console.Log(Compared(fn4));
         Type favorite = Same(typeof(long));
         int named = 0;
         {

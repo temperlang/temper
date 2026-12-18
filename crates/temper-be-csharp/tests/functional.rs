@@ -407,13 +407,14 @@ fn test_class_helpers_once() {
 }
 
 /// A non-generic `@fun` interface is a file's `using` alias of its
-/// delegate, but not where its name is another declaration's too (a
+/// delegate, after the namespace, written as the code writes types
+/// through the namespaces the file imports, but not where its name is another declaration's too (a
 /// function `shown`'s `Shown`, core's `Listed`), whose alias would hide
 /// it, nor a generic one, as C#'s aliases take no type parameters.
 #[test]
 fn fun_aliases_only_unclashed() {
     kit::with_stack(|| {
-        let text = "# Aliased\n\n    @fun interface IntOp(x: Int): Int;\n    @fun interface Shown(x: Int): String;\n    @fun interface Listed(x: Int): Int;\n    @fun interface Pick<T>(a: T, b: T): T;\n    let shown(x: Int): String { x.toString() }\n    let all(f: IntOp, g: Shown, h: Listed, p: Pick<Int>): String { \"${g(p(f(1), h(2)))}${shown(3)}\" }\n    let inc(x: Int): Int { x + 1 }\n    let first(a: Int, b: Int): Int { a }\n    console.log(all(inc, shown, inc, first));\n";
+        let text = "# Aliased\n\n    @fun interface IntOp(x: Int): Int;\n    @fun interface Shown(x: Int): String;\n    @fun interface Listed(x: Int): Int;\n    @fun interface Pick<T>(a: T, b: T): T;\n    let shown(x: Int): String { x.toString() }\n    let all(f: IntOp, g: Shown, h: Listed, p: Pick<Int>): String { \"${g(p(f(1), h(2)))}${shown(3)}\" }\n    let inc(x: Int): Int { x + 1 }\n    let first(a: Int, b: Int): Int { a }\n    console.log(all(inc, shown, inc, first));\n    class Holder(public op: IntOp) {}\n    console.log(new Holder(inc).op(4).toString());\n";
         let case = Case::inline("aliased", "aliased.temper.md", text, Vec::new());
         let files = generate(&case);
         let global = (files.iter())
@@ -423,9 +424,25 @@ fn fun_aliases_only_unclashed() {
         let aliases: Vec<&str> = (text.lines())
             .filter(|l| l.starts_with("using ") && l.contains(" = "))
             .collect();
-        assert_eq!(aliases, ["using IntOp = System.Func<int, int>;"], "{text}");
+        assert_eq!(aliases, ["using IntOp = Func<int, int>;"], "{text}");
+        // After the file-scoped namespace, where the file's other `using`s
+        // reach it, so its types are written as the code's are.
+        let namespace = text.find("namespace Aliased;").unwrap();
+        assert!(text.find("using IntOp").unwrap() > namespace, "{text}");
         let all = "All(IntOp f, Func<int, string> g, Func<int, int> h, Func<int, int, int> p)";
         assert!(text.contains(all), "{text}");
+        // A file that doesn't otherwise import `System` names it in full,
+        // as an alias adds no `using` that could make another name
+        // ambiguous.
+        let holder = (files.iter())
+            .find(|f| f.path.ends_with("/Holder.cs"))
+            .unwrap();
+        let text = &holder.text;
+        assert!(!text.contains("using System;"), "{text}");
+        assert!(
+            text.contains("\nusing IntOp = System.Func<int, int>;\n"),
+            "{text}"
+        );
     });
 }
 
@@ -454,7 +471,7 @@ fn fun_docs_read_as_signatures() {
             "/// <param name=\"f\"><c>int IntOp(int x)</c></param>",
             "/// <param name=\"s\"><c>void Sink(string text)</c></param>",
             "/// <param name=\"p\"><c>int Pick&lt;int&gt;(int a, int b)</c></param>",
-            "/// <param name=\"l\"><c>Optional&lt;IReadOnlyList&lt;string&gt;&gt; Lister(string code, int @base)</c></param>",
+            "/// <param name=\"l\"><c>IReadOnlyList&lt;string&gt;? Lister(string code, int @base)</c></param>",
             "/// <param name=\"p\"><c>T Pick&lt;T&gt;(T a, T b)</c></param>",
             "/// <param name=\"g\"><c>int IntOp(int x)</c></param>",
             "/// <returns><c>int IntOp(int x)</c></returns>",
@@ -485,9 +502,10 @@ fn missing_host_code() {
     });
 }
 
-/// Any `X?` inside a type argument or function type is `Optional<X>`,
-/// in generic and concrete code alike (`Pair<A, B?>`, `List<T?>`,
-/// `Mapper<T?, Int>`, `List<Int?>`), and a top-level one is as before:
+/// Any `X?` inside a type argument is `Optional<X>`, in generic and
+/// concrete code alike (`Pair<A, B?>`, `List<T?>`, `List<Int?>`), but a
+/// `@fun` interface's own ([`function_type_nullables`]), and a top-level
+/// one is as before, a function type's slots too (`Mapper<T?, Int>`):
 /// C#'s own `X?`, or `Optional<T>` for an unconstrained `T`. So a
 /// declaration's C# types follow from its own, whatever else its owner
 /// has, and both sides of a call agree, a bare `T` beside a `List<T?>`
@@ -655,6 +673,253 @@ fn nested_nullable_supertypes() {
             for want in wants {
                 assert!(all.contains(want), "{text}: no {want} in\n{all}");
             }
+        }
+    });
+}
+
+/// A function type's own parameters' and result's `X?`, at any depth of
+/// function types, are as a top-level one is: C#'s own `X?`
+/// (`Func<int, int?>`), or `Optional<T>` for an unconstrained `T`; an `X?`
+/// in a type argument within one is `Optional<X>` (`Action<
+/// IReadOnlyList<Optional<int>>>`). In a type argument, an `X?` that a
+/// `@fun` interface writes in its own declaration stays C#'s own
+/// (`IReadOnlyList<Maybe>`, `Maybe` being `Func<int, int?>`), as generic
+/// code sees such an interface only whole; one from its type parameters
+/// is `Optional<X>` (`IReadOnlyList<Func<Optional<string>, int?>>` for a
+/// `Mixed<T>(x: T?): Int?`), as generic code's `Mapper<T, T?>` has it.
+/// Where views meet, a function value is wrapped: in place where it's a
+/// method group or a `let`'s, else through a cast lambda that reads it
+/// once.
+#[test]
+fn function_type_nullables() {
+    let decls = "export @fun interface Maybe(i: Int): Int?;\n\
+                 export @fun interface Feed(xs: List<Int?>): Void;\n\
+                 export @fun interface OnMaybe(f: Maybe): Int?;\n\
+                 export @fun interface Mixed<T extends AnyValue>(x: T?): Int?;\n\
+                 export @fun interface Picks<B>(b: B, n: Int?): B;\n\
+                 export let halve(i: Int): Int? { if (i % 2 == 0) { i / 2 } else { null } }\n\
+                 export let sized(s: String?): Int? { if (s == null) { null } else { 1 } }\n\
+                 export let tryMap<T extends AnyValue>(x: T, f: Mapper<T, T?>): T { f(x) ?? x }\n\
+                 export let maker<T extends AnyValue>(x: T): Mapper<T, T?> { fn (y: T): T? { x } }\n";
+    let unwrap = "((Func<Func<int, Optional<int>>, Func<int, int?>>)(f1 => (int a1) => Optional.ToNullable<int>(f1(a1))))";
+    let cases = [
+        (
+            "export let twice(m: Maybe): Int { (m(4) ?? -1) + (m(2) ?? -1) }\n".to_string(),
+            vec![
+                "using Maybe = Func<int, int?>;".to_string(),
+                "public static int Twice(Maybe m)".into(),
+                "public static Func<T, Optional<T>> Maker<T>(T x)".into(),
+                "public static T TryMap<T>(T x, Func<T, Optional<T>> f)".into(),
+            ],
+        ),
+        (
+            "export let feedNull(f: Feed): Void { f([null]); }\n".into(),
+            // Through only the namespaces the file imports otherwise.
+            vec!["using Feed = Action<System.Collections.Generic.IReadOnlyList<Optional<int>>>;".into()],
+        ),
+        (
+            "export let on(f: OnMaybe): Int? { f(halve) }\n".into(),
+            vec!["using OnMaybe = Func<Func<int, int?>, int?>;".into(), "return f(Halve);".into()],
+        ),
+        (
+            // The interface's own `Int?`, in a list: as at the top level,
+            // so its values go in and come out as they are.
+            "export let fs: List<Maybe> = [halve];\n\
+             export let first(): Maybe { fs[0] }\n\
+             export let maybes: List<Maybe?> = [halve, null];\n\
+             export let second(): Maybe? { maybes[1] }\n"
+                .into(),
+            vec![
+                "public static readonly IReadOnlyList<Maybe> Fs;".into(),
+                "Fs = Listed.CreateReadOnlyList<Maybe>(Halve);".into(),
+                "return Listed.Get(Fs, 0);".into(),
+                "public static readonly IReadOnlyList<Optional<Maybe>> Maybes;".into(),
+                "Maybes = Listed.CreateReadOnlyList<Optional<Maybe>>(Optional.Of<Func<int, int?>>(Halve), Optional<Func<int, int?>>.None);".into(),
+                "return Optional.OrNull<Func<int, int?>>(Listed.Get(Maybes, 1));".into(),
+            ],
+        ),
+        (
+            // A generic interface's own `Int?` is C#'s own in a type
+            // argument too, but its `T?` and a `B` bound to `Int?` are
+            // `Optional<X>` there, as generic code's are.
+            "export let mixeds: List<Mixed<String>> = [sized];\n\
+             export let mixed(): Mixed<String> { mixeds[0] }\n\
+             export let firstMixed<U extends AnyValue>(ls: List<Mixed<U>>): Mixed<U> { ls[0] }\n\
+             export let picks: List<Picks<Int?>> = [];\n\
+             export let pick(p: Picks<Int?>): Int? { p(null, null) }\n"
+                .into(),
+            vec![
+                "public static readonly IReadOnlyList<Func<Optional<string>, int?>> Mixeds;".into(),
+                "Mixeds = Listed.CreateReadOnlyList<Func<Optional<string>, int?>>((Optional<string> a2) => Sized(Optional.OrNull<string>(a2)));".into(),
+                "return ((Func<Func<Optional<string>, int?>, Func<string?, int?>>)(f1 => (string? a1) => f1(Optional.Of<string>(a1))))(Listed.Get(Mixeds, 0));".into(),
+                "public static Func<Optional<U>, int?> FirstMixed<U>(IReadOnlyList<Func<Optional<U>, int?>> ls)".into(),
+                "public static readonly IReadOnlyList<Func<Optional<int>, int?, Optional<int>>> Picks;".into(),
+                "public static int? Pick(Func<int?, int?, int?> p)".into(),
+            ],
+        ),
+        (
+            "export let viaLet(m: Maybe): Int { tryMap(8, Mapper(m)) }\n".into(),
+            vec!["TryMap(8, (int a1) => Optional.Of<int>(m(a1)))".into()],
+        ),
+        (
+            "export let viaRef(): Int { tryMap(8, halve) }\n".into(),
+            vec!["TryMap(8, (int a1) => Optional.Of<int>(Halve(a1)))".into()],
+        ),
+        (
+            "export let viaLiteral(): Int { tryMap(3) { (i: Int): Int? => null } }\n".into(),
+            vec!["TryMap(3, (int a1) => Optional.Of<int>(fn(a1)))".into()],
+        ),
+        (
+            "export let made(): Mapper<Int, Int?> { maker<Int>(5) }\n".into(),
+            vec![format!("return {unwrap}(Maker(5));")],
+        ),
+        (
+            // Used, as an unused generic class's property isn't translated
+            // yet (t1074).
+            "class Holds<T extends AnyValue>(public f: Mapper<T, T?>) {}\n\
+             export let held(): Mapper<Int, Int?> { new Holds<Int>(halve).f }\n"
+                .into(),
+            vec![format!(
+                "return {}(new Holds<int>((int a1) => Optional.Of<int>(Halve(a1))).F);",
+                unwrap.replace("a1", "a2")
+            )],
+        ),
+    ];
+    kit::with_stack(move || {
+        for (body, wants) in cases {
+            let text = format!("{decls}{body}");
+            let case = Case::inline("funs", "funs.temper", &text, Vec::new());
+            let out = translate(&kit::program_for(&case, &CSHARP.rules), &CSHARP)
+                .unwrap_or_else(|e| panic!("{text}: {e}"));
+            let all: String = out.iter().map(|f| f.text.as_str()).collect();
+            check_wants(&text, &all, &wants);
+        }
+    });
+}
+
+/// Each of `wants` is in `all`, but one starting `!` isn't in the C# of
+/// the function the case's last line exports, so a case can say what
+/// isn't there.
+fn check_wants(text: &str, all: &str, wants: &[String]) {
+    let last = text.lines().last().unwrap_or_default();
+    let name = last.trim_start_matches("export let ");
+    let name = &name[..name.find(['(', '<', ':']).unwrap_or(name.len())];
+    let name = format!(" {}{}(", name[..1].to_uppercase(), &name[1..]);
+    let method: Vec<&str> = (all.lines())
+        .skip_while(|l| !(l.contains(" static ") && l.contains(&name)))
+        .take_while(|&l| l != "    }")
+        .collect();
+    for want in wants {
+        match want.strip_prefix('!') {
+            Some(absent) => {
+                assert!(!method.is_empty(), "{text}: no{name} in\n{all}");
+                let method = method.join("\n");
+                assert!(!method.contains(absent), "{text}: {absent} in\n{method}");
+            }
+            None => assert!(all.contains(want.as_str()), "{text}: no {want} in\n{all}"),
+        }
+    }
+}
+
+/// Where views differ in more than one layer, a value converts layer by
+/// layer, lazily: a nullable layer by `Optional<T>.Convert`, reading the
+/// value once (`Optional.Of` first from C#'s own `X?`, `.OrNull()` after
+/// to it), and a function layer by a wrapper whose parameters convert
+/// back and result forward at each call. Lists don't convert; their
+/// items do where they're read or written. A `@fun` interface's own
+/// `X?`s are C#'s own everywhere, so through generic code only the
+/// outermost nullable layer converts, and the function is the same
+/// delegate; a `Mapper`'s, from its type parameters, convert at each
+/// layer.
+#[test]
+fn nested_function_nullables() {
+    let decls = "export @fun interface Maybe(i: Int): Int?;\n\
+                 export @fun interface Maker(i: Int): Maybe?;\n\
+                 export @fun interface OnMaybe(f: Maybe?): Int?;\n\
+                 export let halve(i: Int): Int? { if (i % 2 == 0) { i / 2 } else { null } }\n\
+                 export let makeMaybe(i: Int): Maybe? { if (i > 0) { halve } else { null } }\n\
+                 export let makeMapper(i: Int): Mapper<Int, Int?>? { if (i > 0) { halve } else { null } }\n\
+                 export let firstOf<U extends AnyValue>(ls: List<U?>): U? { ls[0] }\n\
+                 export let same<U extends AnyValue>(x: U): U { x }\n\
+                 export let callWith<U extends AnyValue>(f: Mapper<U?, Int>, x: U?): Int { f(x) }\n";
+    let cases = [
+        (
+            // Depth 2, the interface's own: only the nullable layer, so
+            // the same delegate.
+            "export let m2(): Maybe? { firstOf<Maybe>([halve, null]) }\n".to_string(),
+            vec![
+                "return Optional.OrNull<Func<int, int?>>(FirstOf(Listed.CreateReadOnlyList<Optional<Maybe>>(Optional.Of<Func<int, int?>>(Halve), Optional<Func<int, int?>>.None)));".to_string(),
+            ],
+        ),
+        (
+            // Depth 3, a result, and an argument: none.
+            "export let m3(): Maker { same<Maker>(makeMaybe) }\n".into(),
+            vec!["!Convert".to_string(), "!=>".into()],
+        ),
+        (
+            // Depth 4, a nullable layer outermost.
+            "export let m4(ls: List<Maker?>): Maker? { firstOf<Maker>(ls) }\n".into(),
+            vec![
+                "return Optional.OrNull<Func<int, Func<int, int?>?>>(FirstOf(ls));".to_string(),
+            ],
+        ),
+        (
+            // Depth 3 in a parameter: none.
+            "export let p3(): OnMaybe { same<OnMaybe>(fn (f: Maybe?): Int? { null }) }\n".into(),
+            vec!["!Convert".to_string()],
+        ),
+        (
+            // Through a generic function's parameter, and null given: a
+            // `Mapper<U?, Int>`'s `U?` is from its type parameter.
+            "export let w(): Int { callWith<Maybe>(fn (g: Maybe?): Int { 1 }, null) }\n".into(),
+            vec![
+                "(Optional<Func<int, int?>> a1) => fn(Optional.OrNull<Func<int, int?>>(a1)), Optional<Func<int, int?>>.None);".to_string(),
+            ],
+        ),
+        (
+            // Depth 2 with a `Mapper`: Optional<Func<int, Optional<int>>>
+            // to Func<int, int?>?, and back for the list's items.
+            "export let g2(): Mapper<Int, Int?>? { firstOf<Mapper<Int, Int?>>([halve, null]) }\n".into(),
+            vec![
+                "Optional.Of<Func<int, int?>>(Halve).Convert<Func<int, Optional<int>>>(f1 => (int a1) => Optional.Of<int>(f1(a1)))".to_string(),
+                ", Optional<Func<int, Optional<int>>>.None)".into(),
+                ".Convert<Func<int, int?>>(f2 => (int a2) => Optional.ToNullable<int>(f2(a2))).OrNull();".into(),
+            ],
+        ),
+        (
+            // Depth 3, a result, and an argument: the inner layers convert
+            // at each call.
+            "export let g3(): Mapper<Int, Mapper<Int, Int?>?> { same<Mapper<Int, Mapper<Int, Int?>?>>(makeMapper) }\n".into(),
+            vec![
+                "((Func<Func<int, Optional<Func<int, Optional<int>>>>, Func<int, Func<int, int?>?>>)(f2 => (int a3) => f2(a3).Convert<Func<int, int?>>(f3 => (int a4) => Optional.ToNullable<int>(f3(a4))).OrNull()))(Same((int a1) => Optional.Of<Func<int, int?>>(MakeMapper(a1)).Convert<Func<int, Optional<int>>>(f1 => (int a2) => Optional.Of<int>(f1(a2)))));".to_string(),
+            ],
+        ),
+        (
+            // Depth 4, a nullable layer outermost.
+            "export let g4(ls: List<Mapper<Int, Mapper<Int, Int?>?>?>): Mapper<Int, Mapper<Int, Int?>?>? { firstOf<Mapper<Int, Mapper<Int, Int?>?>>(ls) }\n".into(),
+            vec![
+                "return FirstOf(ls).Convert<Func<int, Func<int, int?>?>>(f1 => (int a1) => f1(a1).Convert<Func<int, int?>>(f2 => (int a2) => Optional.ToNullable<int>(f2(a2))).OrNull()).OrNull();".to_string(),
+            ],
+        ),
+        (
+            // Depth 3 in a parameter, which converts back: C#'s own `X?`
+            // to `Optional<X>` in the result's wrapper, and the other way
+            // in the argument's.
+            "export let q3(): Mapper<Mapper<Int, Int?>?, Int?> { same<Mapper<Mapper<Int, Int?>?, Int?>>(fn (f: Mapper<Int, Int?>?): Int? { null }) }\n".into(),
+            vec![
+                "(Func<int, int?>? a3) => Optional.ToNullable<int>(f2(Optional.Of<Func<int, int?>>(a3).Convert<Func<int, Optional<int>>>(f3 => (int a4) => Optional.Of<int>(f3(a4)))))".to_string(),
+                "Same((Optional<Func<int, Optional<int>>> a1) => Optional.Of<int>(fn(a1.Convert<Func<int, int?>>(f1 => (int a2) => Optional.ToNullable<int>(f1(a2))).OrNull())))".into(),
+            ],
+        ),
+    ];
+    kit::with_stack(move || {
+        for (body, wants) in cases {
+            let text = format!("{decls}{body}");
+            let case = Case::inline("deep", "deep.temper", &text, Vec::new());
+            let out = translate(&kit::program_for(&case, &CSHARP.rules), &CSHARP)
+                .unwrap_or_else(|e| panic!("{text}: {e}"));
+            let all: String = out.iter().map(|f| f.text.as_str()).collect();
+            check_wants(&text, &all, &wants);
         }
     });
 }
@@ -1286,8 +1551,9 @@ fn runs() {
         // `tests/host/Optionals.cs`, host code that uses
         // `nullable-generics`' nested nullables, `Optional<X>` in C#: it
         // passes plain values, `null`, and `Optional.None`, reads them
-        // back, and passes views of its lists and dictionaries, which
-        // alias them.
+        // back, passes views of its lists and dictionaries, which alias
+        // them, and passes callbacks whose own `X?` is C#'s, lists of
+        // them too.
         if let Some(case) = cases.iter().find(|c| c.key == "nullable-generics") {
             let source = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/host/Optionals.cs");
             let optionals = bin.join("Optionals.dll");
@@ -1311,6 +1577,9 @@ fn runs() {
                 "throws value some True True 5",
                 "lists 1 a 2 null,2,null,7,8 3 4 True s True",
                 "functions 3 4 1 x",
+                "callbacks 2 -1 4 7",
+                "callback lists 1 1 -1",
+                "convert 7 10 False False",
                 "maps 3 7 3 True 4",
                 "pile 2 1",
             ];

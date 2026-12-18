@@ -190,8 +190,8 @@ comment on what takes one, its signature as C# writes a delegate's:
 `/// <param name="f"><c>int IntOp(int x)</c></param>`, `void` for an
 `Action`, and a generic one with the type arguments that use binds,
 `<c>bool Predicate&lt;int&gt;(int item)</c>`. Inside the generated code, each file names a
-non-generic one by a `using` alias, `using IntOp = System.Func<int,
-int>;`, unless another name clashes with it; aliases are only the
+non-generic one by a `using` alias after its namespace, `using IntOp =
+Func<int, int>;`, unless another name clashes with it; aliases are only the
 file's, so callers see `Func<int, int>`, and a generic one stays its
 delegate, as C#'s aliases take no type parameters. `Func` and
 `Action` take at most 16 parameters, so an interface with more is a
@@ -207,13 +207,33 @@ C# has no nullable form that fits every type parameter (`T?` of an
 unconstrained `T` is a plain `int` for `T = int`), so the runtime's
 `TemperLang.Core.Optional<T>` stands in for one in two places: a
 top-level `T?` of a type parameter that isn't bounded by a class or
-interface, and any `X?` inside a type argument or function type,
-generic or not. So `List<Int?>` is `IReadOnlyList<Optional<int>>`,
-`Mapper<String, Int?>` is `Func<string, Optional<int>>`, and
-`Promise<String?>` is `Task<Optional<string>>`, while a parameter's or
-result's own `Int?` stays `int?`. A declaration's C# types follow from
-its own Temper types alone, and generic and concrete code agree, so
-lists and builders pass through unconverted.
+interface, and any `X?` inside a type argument, generic or not. So
+`List<Int?>` is `IReadOnlyList<Optional<int>>` and `Promise<String?>`
+is `Task<Optional<string>>`, while a parameter's or result's own `Int?`
+stays `int?`. A function type's own parameters and results count as
+top-level where the function type is (also inside another function
+type's): `Mapper<String, Int?>` is `Func<string, int?>`. In a type
+argument, an `X?` that a `@fun` interface writes in its own declaration
+is still C#'s own, as `@fun` interfaces are nominal and generic code
+only ever sees one whole: with `@fun interface IntMaybe(i: Int): Int?`,
+`List<IntMaybe>` is `IReadOnlyList<Func<int, int?>>` and
+`List<IntMaybe?>` is `IReadOnlyList<Optional<Func<int, int?>>>`. But an
+`X?` from the interface's type parameters is `Optional<X>` there, as
+generic code's `Mapper<T, T?>` has it, so `List<Mapper<String, Int?>>`
+is `IReadOnlyList<Func<string, Optional<int>>>`, and with `@fun
+interface Mixed<T>(x: T?): Int?`, `List<Mixed<String>>` is
+`IReadOnlyList<Func<Optional<string>, int?>>`. A declaration's C# types
+follow from its own Temper types and the interfaces' declarations
+alone, and generic and concrete code agree on everything nested, so
+lists and builders pass through unconverted; where generic code's
+`Func<T, Optional<T>>` meets a `Func<int, int?>`, the function value is
+wrapped (so the wrapper isn't the same object). That goes layer by layer, either way, at any
+depth: a function is wrapped, its parameters converting back and its
+result forward at each call, and a nullable function is read once and
+converted if it's there, by `Optional<T>.Convert`
+(`m.Convert<Func<int, int?>>(f => (int a) =>
+Optional.ToNullable<int>(f(a))).OrNull()`). A list or other type
+argument never converts; its items do, as they're read or given.
 
 For hosts, a plain value converts to an `Optional<T>`, and so does a
 null reference, as none (`Optional<string> s = null`);

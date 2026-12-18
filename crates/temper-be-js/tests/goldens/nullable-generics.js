@@ -1,4 +1,5 @@
 import {
+  listBuilderSet,
   listBuilderToList,
   listedGet,
   listedJoin,
@@ -235,6 +236,305 @@ function up(b) {
  */
 function shown(h) {
   return (h.get() ?? -1).toString();
+}
+
+/**
+ * @param {number} x
+ * @param {IntMaybe} f
+ * @returns {number}
+ */
+export function applyOr(x, f) {
+  {
+    const subject = f(x);
+    if (subject == null) {
+      return -1;
+    } else {
+      return subject;
+    }
+  }
+}
+
+/**
+ * @template T
+ * @param {T} x
+ * @param {boolean} keep
+ * @returns {(arg0: T) => T | null}
+ */
+export function maker(x, keep) {
+  if (keep) {
+    return (y) => x;
+  } else {
+    return (y) => null;
+  }
+}
+
+/**
+ * @param {number} x
+ * @param {readonly IntMaybe[]} fs
+ * @returns {number}
+ */
+export function applyAll(x, fs) {
+  let sum = 0;
+  {
+    const length = fs.length;
+    let i = 0;
+    while (i < length) {
+      const f = listedGet(/** @type {IntMaybe[]} */ (fs), i);
+      i = (i + 1) | 0;
+      sum = (sum + (f(x) ?? -1)) | 0;
+    }
+  }
+  return sum;
+}
+
+/**
+ * @template T
+ * @param {T | null} x
+ * @param {readonly Mixed<T>[]} fs
+ * @returns {number}
+ */
+export function applyMixed(x, fs) {
+  let sum = 0;
+  {
+    const length = fs.length;
+    let i = 0;
+    while (i < length) {
+      /** @type {Mixed<T>} */
+      const f = listedGet(/** @type {Mixed<T>[]} */ (fs), i);
+      i = (i + 1) | 0;
+      sum = (sum + (f(x) ?? -1)) | 0;
+    }
+  }
+  return sum;
+}
+
+/**
+ * @param {number} i
+ * @returns {number | null}
+ */
+function halveOr(i) {
+  if (modIntInt(i, 2) === 0) {
+    return (i / 2) | 0;
+  } else {
+    return null;
+  }
+}
+
+/**
+ * @param {string | null} s
+ * @returns {number | null}
+ */
+function sized(s) {
+  if (s == null) {
+    return null;
+  } else {
+    return 1;
+  }
+}
+
+/**
+ * @template U
+ * @param {readonly (U | null)[]} ls
+ * @returns {U | null}
+ */
+function firstOf(ls) {
+  const first = listedGet(/** @type {(U | null)[]} */ (ls), 0);
+  return first;
+}
+
+/**
+ * @template U
+ * @param {U} x
+ * @returns {U}
+ */
+function same(x) {
+  return x;
+}
+
+/**
+ * @template U
+ * @param {(arg0: U | null) => number} f
+ * @param {U | null} x
+ * @returns {number}
+ */
+function callWith(f, x) {
+  return f(x);
+}
+
+/**
+ * @param {number} i
+ * @returns {IntMaybe | null}
+ */
+function makeMaybe(i) {
+  if (i > 0) {
+    return halveOr;
+  } else {
+    return null;
+  }
+}
+
+/**
+ * @param {IntMaybe | null} f
+ * @returns {number | null}
+ */
+function onMaybeOr(f) {
+  if (f != null) {
+    return f(10);
+  } else {
+    return null;
+  }
+}
+
+/**
+ * @param {IntMaybe | null} f
+ * @param {number} x
+ * @returns {number}
+ */
+function callOr(f, x) {
+  if (f == null) {
+    return -2;
+  }
+  {
+    const subject = f(x);
+    if (subject == null) {
+      return -1;
+    } else {
+      return subject;
+    }
+  }
+}
+
+/**
+ * @param {MaybeMaker | null} f
+ * @param {number} i
+ * @param {number} x
+ * @returns {number}
+ */
+function makeOr(f, i, x) {
+  if (f != null) {
+    return callOr(f(i), x);
+  } else {
+    return -3;
+  }
+}
+
+/**
+ * @param {OnMaybeOr | null} f
+ * @param {IntMaybe | null} g
+ * @returns {number}
+ */
+function onOr(f, g) {
+  if (f == null) {
+    return -4;
+  }
+  {
+    const subject = f(g);
+    if (subject == null) {
+      return -1;
+    } else {
+      return subject;
+    }
+  }
+}
+
+/**
+ * @param {IntMaybe | null} g
+ * @returns {number}
+ */
+function callSix(g) {
+  return callOr(g, 6);
+}
+
+/**
+ * @param {MaybeMaker | null} g
+ * @returns {number}
+ */
+function makeFour(g) {
+  return makeOr(g, 1, 4);
+}
+
+/**
+ * @param {Make<number | null> | null} f
+ * @param {number} x
+ * @returns {number}
+ */
+function mapOr(f, x) {
+  if (f == null) {
+    return -2;
+  }
+  {
+    const subject = f(x);
+    if (subject == null) {
+      return -1;
+    } else {
+      return subject;
+    }
+  }
+}
+
+/**
+ * @param {number} i
+ * @returns {Make<number | null> | null}
+ */
+function makeMapper(i) {
+  if (i > 0) {
+    return halveOr;
+  } else {
+    return null;
+  }
+}
+
+/**
+ * @param {Make<Make<number | null> | null> | null} f
+ * @param {number} i
+ * @param {number} x
+ * @returns {number}
+ */
+function makeMapOr(f, i, x) {
+  if (f != null) {
+    return mapOr(f(i), x);
+  } else {
+    return -3;
+  }
+}
+
+/**
+ * @param {Make<number | null> | null} f
+ * @returns {number | null}
+ */
+function onMapper(f) {
+  if (f != null) {
+    return f(10);
+  } else {
+    return null;
+  }
+}
+
+/**
+ * @param {OnOr<Make<number | null> | null> | null} f
+ * @param {Make<number | null> | null} g
+ * @returns {number}
+ */
+function onMapOr(f, g) {
+  if (f == null) {
+    return -4;
+  }
+  {
+    const subject = f(g);
+    if (subject == null) {
+      return -1;
+    } else {
+      return subject;
+    }
+  }
+}
+
+/**
+ * @param {Make<number | null> | null} g
+ * @returns {number}
+ */
+function mapSix(g) {
+  return mapOr(g, 6);
 }
 
 /** @template T */
@@ -519,6 +819,127 @@ export class Labeled extends type(Pile) {
   }
 }
 
+/**
+ * @callback IntMaybe
+ * @param {number} i
+ * @returns {number | null}
+ */
+
+/**
+ * @callback OnMaybe
+ * @param {IntMaybe} f
+ * @returns {number | null}
+ */
+
+/** @template T */
+class Holds extends type() {
+  /** @type {(arg0: T) => T | null} */
+  #f;
+
+  /** @param {(arg0: T) => T | null} f */
+  constructor(f) {
+    super();
+    this.#f = f;
+  }
+
+  /** @returns {(arg0: T) => T | null} */
+  get f() {
+    return this.#f;
+  }
+}
+
+/**
+ * @template T
+ * @callback Mixed
+ * @param {T | null} x
+ * @returns {number | null}
+ */
+
+/**
+ * @callback MaybeMaker
+ * @param {number} i
+ * @returns {IntMaybe | null}
+ */
+
+/**
+ * @callback OnMaybeOr
+ * @param {IntMaybe | null} f
+ * @returns {number | null}
+ */
+
+/** @template U */
+class Cell extends type() {
+  /** @type {U} */
+  #item;
+  /** @type {U | null} */
+  #spare;
+
+  /**
+   * @template U
+   * @param {{ item: U, spare: U | null }} props
+   * @returns {Cell<U>}
+   */
+  static new(props) {
+    return new Cell(props.item, props.spare);
+  }
+
+  /**
+   * @param {U} item
+   * @param {U | null} spare
+   */
+  constructor(item, spare) {
+    super();
+    this.#item = item;
+    this.#spare = spare;
+  }
+
+  /** @returns {U} */
+  get item() {
+    return this.#item;
+  }
+
+  /** @returns {U | null} */
+  get spare() {
+    return this.#spare;
+  }
+}
+
+/**
+ * @template T
+ * @callback Make
+ * @param {number} i
+ * @returns {T}
+ */
+
+/**
+ * @template T
+ * @callback OnOr
+ * @param {T} f
+ * @returns {number | null}
+ */
+
+/** @template U */
+class Perch extends type() {
+  /** @type {U | null} */
+  #held;
+
+  /** @param {U | null} held */
+  constructor(held) {
+    super();
+    this.#held = held;
+  }
+
+  /** @returns {U | null} */
+  get held() {
+    return this.#held;
+  }
+
+  /** @param {U | null} value */
+  set held(value) {
+    this.#held = value;
+  }
+}
+
 /** @type {readonly string[]} */
 const strings = Object.freeze(["a", "b"]);
 /** @type {readonly string[]} */
@@ -638,3 +1059,110 @@ const top = listedGet(/** @type {(number | null)[]} */ (stack.all()), 0) ?? -1;
 const below = listedGet(/** @type {(number | null)[]} */ (stack.all()), 1) ?? -1;
 console.log(`${shelf} ${uppedOr} ${valuedOr} ${wasNull} ${lastOr}`);
 console.log(`${top} ${below}`);
+/** @type {(arg0: number) => number | null} */
+const keeps = maker(5, true);
+/** @type {(arg0: number) => number | null} */
+const drops = maker(5, false);
+/** @type {(arg0: number) => number | null} */
+const holdsF = new Holds(halveOr).f;
+/** @type {readonly IntMaybe[]} */
+const maybes = Object.freeze([halveOr, keeps]);
+const firstMaybe = listedGet(/** @type {IntMaybe[]} */ (maybes), 0);
+const secondMaybe = listedGet(/** @type {IntMaybe[]} */ (maybes), 1);
+/** @type {OnMaybe} */
+const onMaybe = (f) => f(4);
+const fromHeld6 = holdsF(6) ?? -1;
+const fromHeld7 = holdsF(7) ?? -1;
+const fromFirst = firstMaybe(3) ?? -1;
+const fromSecond = secondMaybe(0) ?? -1;
+const fromOn = onMaybe(halveOr) ?? -1;
+const applied = applyOr(3, halveOr);
+console.log(`${applyOr(1, keeps)} ${applyOr(1, drops)} ${fromHeld6} ${fromHeld7}`);
+console.log(`${fromFirst} ${fromSecond} ${fromOn} ${applied}`);
+/** @type {readonly Mixed<string>[]} */
+const mixeds = Object.freeze([sized, ((s) => null)]);
+/** @type {Mixed<string>} */
+const firstMixed = listedGet(/** @type {Mixed<string>[]} */ (mixeds), 0);
+console.log(`${applyAll(4, maybes)} ${applyAll(3, maybes)} ${applyMixed("a", mixeds)} ${applyMixed(null, mixeds)} ${firstMixed("b") ?? -1}`);
+const m2 = firstOf(Object.freeze([halveOr, null]));
+const m2none = firstOf(Object.freeze([null, halveOr]));
+console.log(`${callOr(m2, 8)} ${callOr(m2, 5)} ${callOr(m2none, 8)}`);
+const m3 = same(makeMaybe);
+/** @type {Cell<MaybeMaker>} */
+const cell = new Cell(makeMaybe, null);
+const fromCell = cell.item;
+const spare = cell.spare;
+console.log(`${callOr(m3(1), 6)} ${callOr(m3(1), 5)} ${callOr(m3(0), 6)} ${makeOr(fromCell, 1, 4)} ${makeOr(spare, 1, 4)}`);
+const m4 = firstOf(Object.freeze([makeMaybe, null]));
+const m4none = firstOf(Object.freeze([null]));
+console.log(`${makeOr(m4, 1, 2)} ${makeOr(m4, 1, 3)} ${makeOr(m4, 0, 2)} ${makeOr(m4none, 1, 2)}`);
+const p3 = same(onMaybeOr);
+const p4 = firstOf(Object.freeze([onMaybeOr]));
+console.log(`${p3(halveOr) ?? -1} ${p3(null) ?? -1} ${onOr(p4, halveOr)} ${onOr(p4, null)} ${onOr(firstOf(Object.freeze([null])), halveOr)}`);
+const w2 = callWith(callSix, halveOr);
+const w2none = callWith(callSix, null);
+const w4 = callWith(makeFour, makeMaybe);
+const w4none = callWith(makeFour, null);
+console.log(`${w2} ${w2none} ${w4} ${w4none}`);
+/** @type {readonly MaybeMaker[]} */
+const makers = Object.freeze([makeMaybe]);
+/** @type {readonly (OnMaybeOr | null)[]} */
+const ors = Object.freeze([onMaybeOr, null]);
+const maker0 = listedGet(/** @type {MaybeMaker[]} */ (makers), 0);
+console.log(`${callOr(maker0(2), 8)} ${makeOr(listedGet(/** @type {MaybeMaker[]} */ (makers), 0), 0, 8)} ${onOr(listedGet(/** @type {(OnMaybeOr | null)[]} */ (ors), 0), halveOr)} ${onOr(listedGet(/** @type {(OnMaybeOr | null)[]} */ (ors), 1), halveOr)}`);
+/** @type {readonly (Make<number | null> | null)[]} */
+const halves = Object.freeze([halveOr, null]);
+/** @type {readonly (Make<number | null> | null)[]} */
+const nullFirst = Object.freeze([null, halveOr]);
+/** @type {Make<number | null> | null} */
+const g2 = firstOf(halves);
+/** @type {Make<number | null> | null} */
+const g2none = firstOf(nullFirst);
+console.log(`${mapOr(g2, 8)} ${mapOr(g2, 5)} ${mapOr(g2none, 8)}`);
+/** @type {readonly (Make<Make<number | null> | null> | null)[]} */
+const makers2 = Object.freeze([makeMapper, null]);
+/** @type {Make<Make<number | null> | null>} */
+const g3 = same(makeMapper);
+/** @type {Make<Make<number | null> | null> | null} */
+const g4 = firstOf(makers2);
+/** @type {Make<Make<number | null> | null> | null} */
+const g4none = firstOf(Object.freeze([null]));
+console.log(`${mapOr(g3(1), 6)} ${mapOr(g3(0), 6)} ${makeMapOr(g4, 1, 2)} ${makeMapOr(g4, 0, 2)} ${makeMapOr(g4none, 1, 2)}`);
+/** @type {readonly (OnOr<Make<number | null> | null> | null)[]} */
+const onMappers = Object.freeze([onMapper]);
+/** @type {OnOr<Make<number | null> | null> | null} */
+const q5 = firstOf(onMappers);
+const w2m = callWith(mapSix, halveOr);
+const w2mNone = callWith(mapSix, null);
+console.log(`${onMapOr(q5, halveOr)} ${onMapOr(q5, null)} ${w2m} ${w2mNone}`);
+/** @type {(IntMaybe | null)[]} */
+const bag = [];
+bag.push(null);
+bag.push(halveOr);
+listBuilderSet(bag, 0, makeMaybe(1));
+bag.push(makeMaybe(0));
+const someMaker = makeMaybe;
+/** @type {Map<string, MaybeMaker | null>} */
+const byName = mapConstructor(/** @type {any} */ (Object.freeze([pairConstructor("m", someMaker), pairConstructor("n", null)])));
+/** @type {Map<string, OnMaybeOr | null>} */
+const onBuilder = new Map();
+onBuilder.set("o", onMaybeOr);
+onBuilder.set("p", null);
+/** @type {Perch<MaybeMaker>} */
+const perch = new Perch(makeMaybe);
+perch.held = null;
+const wasEmpty = makeOr(perch.held, 1, 4);
+perch.held = makeMaybe;
+/** @type {readonly (IntMaybe | null)[]} */
+const bagged = listBuilderToList(bag);
+console.log(`${callOr(listedGet(bag, 0), 6)} ${callOr(listedGet(bag, 1), 7)} ${callOr(listedGet(/** @type {(IntMaybe | null)[]} */ (bagged), 2), 6)} ${bag.length}`);
+console.log(`${makeOr(byName.has("m") ? /** @type {MaybeMaker | null} */ (byName.get("m")) : null, 1, 2)} ${makeOr(byName.has("m") ? /** @type {MaybeMaker | null} */ (byName.get("m")) : null, 0, 2)} ${makeOr(byName.has("n") ? /** @type {MaybeMaker | null} */ (byName.get("n")) : null, 1, 2)}`);
+console.log(`${onOr(onBuilder.has("o") ? /** @type {OnMaybeOr | null} */ (onBuilder.get("o")) : null, halveOr)} ${onOr(onBuilder.has("o") ? /** @type {OnMaybeOr | null} */ (onBuilder.get("o")) : null, null)} ${onOr(onBuilder.has("p") ? /** @type {OnMaybeOr | null} */ (onBuilder.get("p")) : null, halveOr)} ${wasEmpty} ${makeOr(perch.held, 1, 8)}`);
+/** @type {(Make<number | null> | null)[]} */
+const mbag = [];
+mbag.push(null);
+mbag.push(halveOr);
+listBuilderSet(mbag, 0, makeMapper(1));
+/** @type {Map<string, Make<number | null> | null>} */
+const byKey = mapConstructor(/** @type {any} */ (Object.freeze([pairConstructor("h", makeMapper(1)), pairConstructor("n", null)])));
+console.log(`${mapOr(listedGet(mbag, 0), 6)} ${mapOr(listedGet(mbag, 1), 7)} ${mbag.length} ${mapOr(byKey.has("h") ? /** @type {Make<number | null> | null} */ (byKey.get("h")) : null, 4)} ${mapOr(byKey.has("n") ? /** @type {Make<number | null> | null} */ (byKey.get("n")) : null, 4)}`);

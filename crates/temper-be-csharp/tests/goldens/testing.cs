@@ -1,8 +1,9 @@
 using System.Globalization;
 using TemperLang.Core;
-using Step = System.Func<int, int>;
 
 namespace Testing;
+
+using Step = System.Func<int, int>;
 
 public static class TestingGlobal
 {

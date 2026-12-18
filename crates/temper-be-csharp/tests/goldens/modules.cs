@@ -4,9 +4,10 @@ using Modules.Helpers.Deep;
 using Modules.Machine;
 using System.Globalization;
 using TemperLang.Core;
-using Rule = System.Func<int, int>;
 
 namespace Modules;
+
+using Rule = System.Func<int, int>;
 
 public static class ModulesGlobal
 {

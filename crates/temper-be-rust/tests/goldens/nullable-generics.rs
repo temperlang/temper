@@ -249,6 +249,263 @@ pub(crate) fn init() -> temper_core::Result<()> {
             };
             println!("{shelf} {upped_or} {valued_or} {was_null} {last_or}");
             println!("{top} {below}");
+            let keeps: Arc<dyn Fn(i32) -> Option<i32> + Send + Sync> = maker(5, true);
+            let drops: Arc<dyn Fn(i32) -> Option<i32> + Send + Sync> = maker(5, false);
+            let holds_f: Arc<dyn Fn(i32) -> Option<i32> + Send + Sync> =
+                Holds::new(Arc::new(halve_or)).0.f.clone();
+            let maybes: temper_core::List<IntMaybe> =
+                Arc::new(vec![Arc::new(halve_or), keeps.clone()]);
+            let first_maybe = temper_core::ListedTrait::get(&maybes, 0);
+            let second_maybe = temper_core::ListedTrait::get(&maybes, 1);
+            let on_maybe = Arc::new(move |f: IntMaybe| f(4));
+            let from_held6 = {
+                let subject26 = holds_f(6);
+                subject26.unwrap_or(-1)
+            };
+            let from_held7 = {
+                let subject27 = holds_f(7);
+                subject27.unwrap_or(-1)
+            };
+            let from_first = {
+                let subject28 = first_maybe(3);
+                subject28.unwrap_or(-1)
+            };
+            let from_second = {
+                let subject29 = second_maybe(0);
+                subject29.unwrap_or(-1)
+            };
+            let from_on = {
+                let subject30 = on_maybe(Arc::new(halve_or));
+                subject30.unwrap_or(-1)
+            };
+            let applied = apply_or(3, Arc::new(halve_or));
+            println!(
+                "{} {} {from_held6} {from_held7}",
+                apply_or(1, keeps.clone()),
+                apply_or(1, drops.clone())
+            );
+            println!("{from_first} {from_second} {from_on} {applied}");
+            let mixeds: temper_core::List<Mixed<Arc<String>>> = Arc::new(vec![
+                Arc::new(|a0: Option<Arc<String>>| sized(a0)),
+                Arc::new(move |_s: Option<Arc<String>>| None),
+            ]);
+            let first_mixed: Mixed<Arc<String>> = temper_core::ListedTrait::get(&mixeds, 0);
+            println!(
+                "{} {} {} {} {}",
+                apply_all(4, maybes.clone()),
+                apply_all(3, maybes.clone()),
+                apply_mixed(Some(Arc::new("a".to_string())), mixeds.clone()),
+                apply_mixed::<Arc<String>>(None, mixeds.clone()),
+                {
+                    let subject31 = first_mixed(Some(Arc::new("b".to_string())));
+                    subject31.unwrap_or(-1)
+                }
+            );
+            let m2 = first_of(Arc::<Vec<Option<IntMaybe>>>::new(vec![
+                Some(Arc::new(halve_or)),
+                None,
+            ]));
+            let m2_none = first_of(Arc::<Vec<Option<IntMaybe>>>::new(vec![
+                None,
+                Some(Arc::new(halve_or)),
+            ]));
+            println!(
+                "{} {} {}",
+                call_or(m2.clone(), 8),
+                call_or(m2.clone(), 5),
+                call_or(m2_none.clone(), 8)
+            );
+            let m3 = same::<MaybeMaker>(Arc::new(make_maybe));
+            let cell: Cell<MaybeMaker> = Cell::new(Arc::new(make_maybe), None);
+            let from_cell = cell.0.item.clone();
+            let spare = cell.0.spare.clone();
+            println!(
+                "{} {} {} {} {}",
+                call_or(m3(1), 6),
+                call_or(m3(1), 5),
+                call_or(m3(0), 6),
+                make_or(Some(from_cell.clone()), 1, 4),
+                make_or(spare.clone(), 1, 4)
+            );
+            let m4 = first_of(Arc::<Vec<Option<MaybeMaker>>>::new(vec![
+                Some(Arc::new(make_maybe)),
+                None,
+            ]));
+            let m4_none = first_of(Arc::new(vec![None]));
+            println!(
+                "{} {} {} {}",
+                make_or(m4.clone(), 1, 2),
+                make_or(m4.clone(), 1, 3),
+                make_or(m4.clone(), 0, 2),
+                make_or(m4_none.clone(), 1, 2)
+            );
+            let p3 = same::<OnMaybeOr>(Arc::new(on_maybe_or));
+            let p4 = first_of(Arc::<Vec<Option<OnMaybeOr>>>::new(vec![Some(Arc::new(
+                on_maybe_or,
+            ))]));
+            println!(
+                "{} {} {} {} {}",
+                {
+                    let subject32 = p3(Some(Arc::new(halve_or)));
+                    subject32.unwrap_or(-1)
+                },
+                {
+                    let subject33 = p3(None);
+                    subject33.unwrap_or(-1)
+                },
+                on_or(p4.clone(), Some(Arc::new(halve_or))),
+                on_or(p4.clone(), None),
+                on_or(first_of(Arc::new(vec![None])), Some(Arc::new(halve_or)))
+            );
+            let w2 = call_with::<IntMaybe>(Arc::new(call_six), Some(Arc::new(halve_or)));
+            let w2_none = call_with::<IntMaybe>(Arc::new(call_six), None);
+            let w4 = call_with::<MaybeMaker>(Arc::new(make_four), Some(Arc::new(make_maybe)));
+            let w4_none = call_with::<MaybeMaker>(Arc::new(make_four), None);
+            println!("{w2} {w2_none} {w4} {w4_none}");
+            let makers: temper_core::List<MaybeMaker> = Arc::new(vec![Arc::new(make_maybe)]);
+            let ors: temper_core::List<Option<OnMaybeOr>> =
+                Arc::new(vec![Some(Arc::new(on_maybe_or)), None]);
+            let maker0 = temper_core::ListedTrait::get(&makers, 0);
+            println!(
+                "{} {} {} {}",
+                call_or(maker0(2), 8),
+                make_or(Some(temper_core::ListedTrait::get(&makers, 0)), 0, 8),
+                on_or(
+                    temper_core::ListedTrait::get(&ors, 0),
+                    Some(Arc::new(halve_or)),
+                ),
+                on_or(
+                    temper_core::ListedTrait::get(&ors, 1),
+                    Some(Arc::new(halve_or)),
+                )
+            );
+            let halves: temper_core::List<Option<Make<Option<i32>>>> =
+                Arc::new(vec![Some(Arc::new(halve_or)), None]);
+            let null_first: temper_core::List<Option<Make<Option<i32>>>> =
+                Arc::new(vec![None, Some(Arc::new(halve_or))]);
+            let g2: Option<Make<Option<i32>>> = first_of(halves.clone());
+            let g2_none: Option<Make<Option<i32>>> = first_of(null_first.clone());
+            println!(
+                "{} {} {}",
+                map_or(g2.clone(), 8),
+                map_or(g2.clone(), 5),
+                map_or(g2_none.clone(), 8)
+            );
+            let makers2: temper_core::List<Option<Make<Option<Make<Option<i32>>>>>> =
+                Arc::new(vec![Some(Arc::new(make_mapper)), None]);
+            let g3: Make<Option<Make<Option<i32>>>> =
+                same::<Make<Option<Make<Option<i32>>>>>(Arc::new(make_mapper));
+            let g4: Option<Make<Option<Make<Option<i32>>>>> = first_of(makers2.clone());
+            let g4_none: Option<Make<Option<Make<Option<i32>>>>> = first_of(Arc::new(vec![None]));
+            println!(
+                "{} {} {} {} {}",
+                map_or(g3(1), 6),
+                map_or(g3(0), 6),
+                make_map_or(g4.clone(), 1, 2),
+                make_map_or(g4.clone(), 0, 2),
+                make_map_or(g4_none.clone(), 1, 2)
+            );
+            let on_mappers: temper_core::List<Option<OnOr<Option<Make<Option<i32>>>>>> =
+                Arc::new(vec![Some(Arc::new(on_mapper))]);
+            let q5: Option<OnOr<Option<Make<Option<i32>>>>> = first_of(on_mappers.clone());
+            let w2_m = call_with::<Make<Option<i32>>>(Arc::new(map_six), Some(Arc::new(halve_or)));
+            let w2_m_none = call_with::<Make<Option<i32>>>(Arc::new(map_six), None);
+            println!(
+                "{} {} {w2_m} {w2_m_none}",
+                on_map_or(q5.clone(), Some(Arc::new(halve_or))),
+                on_map_or(q5.clone(), None)
+            );
+            let bag: temper_core::ListBuilder<Option<IntMaybe>> =
+                temper_core::listed::new_builder();
+            temper_core::listed::add(&bag, None, None);
+            temper_core::listed::add(&bag, Some(Arc::new(halve_or)), None);
+            temper_core::listed::set(&bag, 0, make_maybe(1));
+            temper_core::listed::add(&bag, make_maybe(0), None);
+            let some_maker: Option<MaybeMaker> = Some(Arc::new(make_maybe));
+            let by_name: temper_core::Map<Arc<String>, Option<MaybeMaker>> =
+                temper_core::Map::new(Arc::new(vec![
+                    (Arc::new("m".to_string()), some_maker.clone()),
+                    (Arc::new("n".to_string()), None),
+                ]));
+            let on_builder: temper_core::MapBuilder<Arc<String>, Option<OnMaybeOr>> =
+                temper_core::MapBuilder::new();
+            temper_core::MapBuilder::set(
+                &on_builder,
+                Arc::new("o".to_string()),
+                Some(Arc::new(on_maybe_or)),
+            );
+            temper_core::MapBuilder::set(&on_builder, Arc::new("p".to_string()), None);
+            let perch: Perch<MaybeMaker> = Perch::new(Some(Arc::new(make_maybe)));
+            *perch.0.held.write().unwrap() = None;
+            let was_empty = make_or(perch.held(), 1, 4);
+            *perch.0.held.write().unwrap() = Some(Arc::new(make_maybe));
+            let bagged: temper_core::List<Option<IntMaybe>> =
+                temper_core::ListedTrait::to_list(&bag);
+            println!(
+                "{} {} {} {}",
+                call_or(temper_core::ListedTrait::get(&bag, 0), 6),
+                call_or(temper_core::ListedTrait::get(&bag, 1), 7),
+                call_or(temper_core::ListedTrait::get(&bagged, 2), 6),
+                temper_core::ListedTrait::len(&bag)
+            );
+            println!(
+                "{} {} {}",
+                make_or(
+                    temper_core::MappedTrait::get_or(&by_name, Arc::new("m".to_string()), None),
+                    1,
+                    2,
+                ),
+                make_or(
+                    temper_core::MappedTrait::get_or(&by_name, Arc::new("m".to_string()), None),
+                    0,
+                    2,
+                ),
+                make_or(
+                    temper_core::MappedTrait::get_or(&by_name, Arc::new("n".to_string()), None),
+                    1,
+                    2,
+                )
+            );
+            println!(
+                "{} {} {} {was_empty} {}",
+                on_or(
+                    temper_core::MappedTrait::get_or(&on_builder, Arc::new("o".to_string()), None),
+                    Some(Arc::new(halve_or)),
+                ),
+                on_or(
+                    temper_core::MappedTrait::get_or(&on_builder, Arc::new("o".to_string()), None),
+                    None,
+                ),
+                on_or(
+                    temper_core::MappedTrait::get_or(&on_builder, Arc::new("p".to_string()), None),
+                    Some(Arc::new(halve_or)),
+                ),
+                make_or(perch.held(), 1, 8)
+            );
+            let mbag: temper_core::ListBuilder<Option<Make<Option<i32>>>> =
+                temper_core::listed::new_builder();
+            temper_core::listed::add(&mbag, None, None);
+            temper_core::listed::add(&mbag, Some(Arc::new(halve_or)), None);
+            temper_core::listed::set(&mbag, 0, make_mapper(1));
+            let by_key: temper_core::Map<Arc<String>, Option<Make<Option<i32>>>> =
+                temper_core::Map::new(Arc::new(vec![
+                    (Arc::new("h".to_string()), make_mapper(1)),
+                    (Arc::new("n".to_string()), None),
+                ]));
+            println!(
+                "{} {} {} {} {}",
+                map_or(temper_core::ListedTrait::get(&mbag, 0), 6),
+                map_or(temper_core::ListedTrait::get(&mbag, 1), 7),
+                temper_core::ListedTrait::len(&mbag),
+                map_or(
+                    temper_core::MappedTrait::get_or(&by_key, Arc::new("h".to_string()), None),
+                    4,
+                ),
+                map_or(
+                    temper_core::MappedTrait::get_or(&by_key, Arc::new("n".to_string()), None),
+                    4,
+                )
+            );
             Ok(())
         })
         .clone()
@@ -926,6 +1183,268 @@ pub(crate) fn shown(h: Holder<Option<i32>>) -> Arc<String> {
         .to_string(),
     )
 }
+
+/// Parameters: `i`.
+pub type IntMaybe = Arc<dyn Fn(i32) -> Option<i32> + Send + Sync>;
+
+/// Parameters: `f`.
+pub type OnMaybe = Arc<dyn Fn(IntMaybe) -> Option<i32> + Send + Sync>;
+
+pub fn apply_or(x: i32, f: IntMaybe) -> i32 {
+    let subject = f(x);
+    subject.unwrap_or(-1)
+}
+
+pub fn maker<T: Clone + Send + Sync + 'static>(
+    x: T,
+    keep: bool,
+) -> Arc<dyn Fn(T) -> Option<T> + Send + Sync> {
+    if keep {
+        {
+            let x = x.clone();
+            Arc::new(move |_y: T| Some(x.clone()))
+        }
+    } else {
+        Arc::new(move |_y: T| None)
+    }
+}
+
+struct HoldsStruct<T: Clone + Send + Sync + 'static> {
+    f: Arc<dyn Fn(T) -> Option<T> + Send + Sync>,
+}
+
+#[derive(Clone)]
+pub(crate) struct Holds<T: Clone + Send + Sync + 'static>(Arc<HoldsStruct<T>>);
+
+impl<T: Clone + Send + Sync + 'static> Holds<T> {
+    pub fn new(f: Arc<dyn Fn(T) -> Option<T> + Send + Sync>) -> Holds<T> {
+        Holds(Arc::new(HoldsStruct { f }))
+    }
+}
+
+temper_core::impl_any_value_trait!(Holds<T>, []);
+
+pub fn apply_all(x: i32, fs: impl temper_core::ToList<IntMaybe>) -> i32 {
+    let fs = fs.to_list();
+    let mut sum: i32 = 0;
+    {
+        let length = temper_core::ListedTrait::len(&fs);
+        let mut i: i32 = 0;
+        while i < length {
+            let f = temper_core::ListedTrait::get(&fs, i);
+            i = i.wrapping_add(1);
+            sum = sum.wrapping_add({
+                let subject = f(x);
+                subject.unwrap_or(-1)
+            });
+        }
+    }
+    sum
+}
+
+/// Parameters: `x`.
+pub type Mixed<T> = Arc<dyn Fn(Option<T>) -> Option<i32> + Send + Sync>;
+
+pub fn apply_mixed<T: Clone + Send + Sync + 'static>(
+    x: Option<T>,
+    fs: impl temper_core::ToList<Mixed<T>>,
+) -> i32 {
+    let fs = fs.to_list();
+    let mut sum: i32 = 0;
+    {
+        let length = temper_core::ListedTrait::len(&fs);
+        let mut i: i32 = 0;
+        while i < length {
+            let f: Mixed<T> = temper_core::ListedTrait::get(&fs, i);
+            i = i.wrapping_add(1);
+            sum = sum.wrapping_add({
+                let subject = f(x.clone());
+                subject.unwrap_or(-1)
+            });
+        }
+    }
+    sum
+}
+
+pub(crate) fn halve_or(i: i32) -> Option<i32> {
+    if i.wrapping_rem(2) == 0 {
+        Some(i.wrapping_div(2))
+    } else {
+        None
+    }
+}
+
+pub(crate) fn sized(s: Option<impl ToArcString>) -> Option<i32> {
+    let s = s.map(|x| x.to_arc_string());
+    if s.is_none() {
+        None
+    } else {
+        Some(1)
+    }
+}
+
+/// Parameters: `i`.
+pub type MaybeMaker = Arc<dyn Fn(i32) -> Option<IntMaybe> + Send + Sync>;
+
+/// Parameters: `f`.
+pub type OnMaybeOr = Arc<dyn Fn(Option<IntMaybe>) -> Option<i32> + Send + Sync>;
+
+pub(crate) fn first_of<U: Clone + Send + Sync + 'static>(
+    ls: impl temper_core::ToList<Option<U>>,
+) -> Option<U> {
+    let ls = ls.to_list();
+    let first = temper_core::ListedTrait::get(&ls, 0);
+    first.clone()
+}
+
+pub(crate) fn same<U: Clone + Send + Sync + 'static>(x: U) -> U {
+    x.clone()
+}
+
+pub(crate) fn call_with<U: Clone + Send + Sync + 'static>(
+    f: Arc<dyn Fn(Option<U>) -> i32 + Send + Sync>,
+    x: Option<U>,
+) -> i32 {
+    f(x.clone())
+}
+
+struct CellStruct<U: Clone + Send + Sync + 'static> {
+    item: U,
+    spare: Option<U>,
+}
+
+#[derive(Clone)]
+pub(crate) struct Cell<U: Clone + Send + Sync + 'static>(Arc<CellStruct<U>>);
+
+impl<U: Clone + Send + Sync + 'static> Cell<U> {
+    pub fn new(item: U, spare: Option<U>) -> Cell<U> {
+        Cell(Arc::new(CellStruct { item, spare }))
+    }
+}
+
+temper_core::impl_any_value_trait!(Cell<U>, []);
+
+pub(crate) fn make_maybe(i: i32) -> Option<IntMaybe> {
+    if i > 0 {
+        Some(Arc::new(halve_or))
+    } else {
+        None
+    }
+}
+
+pub(crate) fn on_maybe_or(f: Option<IntMaybe>) -> Option<i32> {
+    if let Some(f) = &f {
+        f(10)
+    } else {
+        None
+    }
+}
+
+pub(crate) fn call_or(f: Option<IntMaybe>, x: i32) -> i32 {
+    if f.is_none() {
+        return -2;
+    }
+    let subject = f.as_ref().unwrap()(x);
+    subject.unwrap_or(-1)
+}
+
+pub(crate) fn make_or(f: Option<MaybeMaker>, i: i32, x: i32) -> i32 {
+    if let Some(f) = &f {
+        call_or(f(i), x)
+    } else {
+        -3
+    }
+}
+
+pub(crate) fn on_or(f: Option<OnMaybeOr>, g: Option<IntMaybe>) -> i32 {
+    if f.is_none() {
+        return -4;
+    }
+    let subject = f.as_ref().unwrap()(g.clone());
+    subject.unwrap_or(-1)
+}
+
+pub(crate) fn call_six(g: Option<IntMaybe>) -> i32 {
+    call_or(g.clone(), 6)
+}
+
+pub(crate) fn make_four(g: Option<MaybeMaker>) -> i32 {
+    make_or(g.clone(), 1, 4)
+}
+
+/// Parameters: `i`.
+pub(crate) type Make<T> = Arc<dyn Fn(i32) -> T + Send + Sync>;
+
+/// Parameters: `f`.
+pub(crate) type OnOr<T> = Arc<dyn Fn(T) -> Option<i32> + Send + Sync>;
+
+pub(crate) fn map_or(f: Option<Make<Option<i32>>>, x: i32) -> i32 {
+    if f.is_none() {
+        return -2;
+    }
+    let subject = f.as_ref().unwrap()(x);
+    subject.unwrap_or(-1)
+}
+
+pub(crate) fn make_mapper(i: i32) -> Option<Make<Option<i32>>> {
+    if i > 0 {
+        Some(Arc::new(halve_or))
+    } else {
+        None
+    }
+}
+
+pub(crate) fn make_map_or(f: Option<Make<Option<Make<Option<i32>>>>>, i: i32, x: i32) -> i32 {
+    if let Some(f) = &f {
+        map_or(f(i), x)
+    } else {
+        -3
+    }
+}
+
+pub(crate) fn on_mapper(f: Option<Make<Option<i32>>>) -> Option<i32> {
+    if let Some(f) = &f {
+        f(10)
+    } else {
+        None
+    }
+}
+
+pub(crate) fn on_map_or(
+    f: Option<OnOr<Option<Make<Option<i32>>>>>,
+    g: Option<Make<Option<i32>>>,
+) -> i32 {
+    if f.is_none() {
+        return -4;
+    }
+    let subject = f.as_ref().unwrap()(g.clone());
+    subject.unwrap_or(-1)
+}
+
+pub(crate) fn map_six(g: Option<Make<Option<i32>>>) -> i32 {
+    map_or(g.clone(), 6)
+}
+
+struct PerchStruct<U: Clone + Send + Sync + 'static> {
+    held: RwLock<Option<U>>,
+}
+
+#[derive(Clone)]
+pub(crate) struct Perch<U: Clone + Send + Sync + 'static>(Arc<PerchStruct<U>>);
+
+impl<U: Clone + Send + Sync + 'static> Perch<U> {
+    pub fn new(held: Option<U>) -> Perch<U> {
+        Perch(Arc::new(PerchStruct {
+            held: RwLock::new(held),
+        }))
+    }
+
+    pub fn held(&self) -> Option<U> {
+        self.0.held.read().unwrap().clone()
+    }
+}
+
+temper_core::impl_any_value_trait!(Perch<U>, []);
 
 pub mod builders {
     use super::*;

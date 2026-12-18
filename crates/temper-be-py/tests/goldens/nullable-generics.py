@@ -12,14 +12,21 @@ from temper_core import (
     cast_none as _cast_none,
     int_add as _int_add,
     int_div as _int_div,
+    list_builder_set as _list_builder_set,
     list_get as _list_get,
     list_join as _list_join,
     list_slice as _list_slice,
+    map_builder_set as _map_builder_set,
     map_constructor as _map_constructor,
     mapped_for_each as _mapped_for_each,
 )
 from types import MappingProxyType as _MappingProxyType
-from typing import Generic as _Generic, TypeVar as _TypeVar, cast as _cast
+from typing import (
+    Generic as _Generic,
+    TypeAlias as _TypeAlias,
+    TypeVar as _TypeVar,
+    cast as _cast,
+)
 
 __all__ = (
     'first_or_null',
@@ -35,6 +42,15 @@ __all__ = (
     'total',
     'Pile',
     'Labeled',
+    'IntMaybe',
+    'OnMaybe',
+    'apply_or',
+    'maker',
+    'apply_all',
+    'Mixed',
+    'apply_mixed',
+    'MaybeMaker',
+    'OnMaybeOr',
 )
 
 _T = _TypeVar('_T')
@@ -369,6 +385,232 @@ def _shown(h: _Holder[int | None], /) -> str:
     return str(-1 if (subject := h.get()) is None else subject)
 
 
+IntMaybe: _TypeAlias = _Callable[[int], int | None]
+'Parameters: `i`.'
+OnMaybe: _TypeAlias = _Callable[[IntMaybe], int | None]
+'Parameters: `f`.'
+
+
+def apply_or(x: int, f: IntMaybe, /) -> int:
+    subject: int | None = f(x)
+    if subject is None:
+        return -1
+    else:
+        return subject
+
+
+def maker(x: _T, keep: bool, /) -> _Callable[[_T], _T | None]:
+    if keep:
+        return lambda y: x
+    else:
+        return lambda y: None
+
+
+class _Holds(_Generic[_T]):
+    __slots__ = ('_f',)
+    _f: _Callable[[_T], _T | None]
+
+    def __init__(self, /, f: _Callable[[_T], _T | None]) -> None:
+        self._f = f
+
+    @property
+    def f(self, /) -> _Callable[[_T], _T | None]:
+        return self._f
+
+
+def apply_all(x: int, fs: _Sequence[IntMaybe], /) -> int:
+    sum = 0
+    length = len(fs)
+    i = 0
+    while i < length:
+        f = _list_get(fs, i)
+        i = _int_add(i, 1)
+        sum = _int_add(sum, -1 if (subject := f(x)) is None else subject)
+    return sum
+
+
+Mixed: _TypeAlias = _Callable[[_T | None], int | None]
+'Parameters: `x`.'
+
+
+def apply_mixed(x: _T | None, fs: _Sequence[Mixed[_T]], /) -> int:
+    sum = 0
+    length = len(fs)
+    i = 0
+    while i < length:
+        f = _list_get(fs, i)
+        i = _int_add(i, 1)
+        sum = _int_add(sum, -1 if (subject := f(x)) is None else subject)
+    return sum
+
+
+def _halve_or(i: int, /) -> int | None:
+    if _arith_int_mod(i, 2) == 0:
+        return _int_div(i, 2)
+    else:
+        return None
+
+
+def _sized(s: str | None, /) -> int | None:
+    if s is None:
+        return None
+    else:
+        return 1
+
+
+MaybeMaker: _TypeAlias = _Callable[[int], IntMaybe | None]
+'Parameters: `i`.'
+OnMaybeOr: _TypeAlias = _Callable[[IntMaybe | None], int | None]
+'Parameters: `f`.'
+
+
+def _first_of(ls: _Sequence[_U | None], /) -> _U | None:
+    first: _U | None = _list_get(ls, 0)
+    return first
+
+
+def _same(x: _U, /) -> _U:
+    return x
+
+
+def _call_with(f: _Callable[[_U | None], int], x: _U | None, /) -> int:
+    return f(x)
+
+
+class _Cell(_Generic[_U]):
+    __slots__ = ('_item', '_spare')
+    _item: _U
+    _spare: _U | None
+
+    def __init__(self, /, item: _U, spare: _U | None) -> None:
+        self._item = item
+        self._spare = spare
+
+    @property
+    def item(self, /) -> _U:
+        return self._item
+
+    @property
+    def spare(self, /) -> _U | None:
+        return self._spare
+
+
+def _make_maybe(i: int, /) -> IntMaybe | None:
+    if i > 0:
+        return _halve_or
+    else:
+        return None
+
+
+def _on_maybe_or(f: IntMaybe | None, /) -> int | None:
+    if f is not None:
+        return f(10)
+    else:
+        return None
+
+
+def _call_or(f: IntMaybe | None, x: int, /) -> int:
+    if f is None:
+        return -2
+    subject: int | None = f(x)
+    if subject is None:
+        return -1
+    else:
+        return subject
+
+
+def _make_or(f: MaybeMaker | None, i: int, x: int, /) -> int:
+    if f is not None:
+        return _call_or(f(i), x)
+    else:
+        return -3
+
+
+def _on_or(f: OnMaybeOr | None, g: IntMaybe | None, /) -> int:
+    if f is None:
+        return -4
+    subject: int | None = f(g)
+    if subject is None:
+        return -1
+    else:
+        return subject
+
+
+def _call_six(g: IntMaybe | None, /) -> int:
+    return _call_or(g, 6)
+
+
+def _make_four(g: MaybeMaker | None, /) -> int:
+    return _make_or(g, 1, 4)
+
+
+_Make: _TypeAlias = _Callable[[int], _T]
+'Parameters: `i`.'
+_OnOr: _TypeAlias = _Callable[[_T], int | None]
+'Parameters: `f`.'
+
+
+def _map_or(f: _Make[int | None] | None, x: int, /) -> int:
+    if f is None:
+        return -2
+    subject: int | None = f(x)
+    if subject is None:
+        return -1
+    else:
+        return subject
+
+
+def _make_mapper(i: int, /) -> _Make[int | None] | None:
+    if i > 0:
+        return _halve_or
+    else:
+        return None
+
+
+def _make_map_or(f: _Make[_Make[int | None] | None] | None, i: int, x: int, /) -> int:
+    if f is not None:
+        return _map_or(f(i), x)
+    else:
+        return -3
+
+
+def _on_mapper(f: _Make[int | None] | None, /) -> int | None:
+    if f is not None:
+        return f(10)
+    else:
+        return None
+
+
+def _on_map_or(f: _OnOr[_Make[int | None] | None] | None, g: _Make[int | None] | None, /) -> int:
+    if f is None:
+        return -4
+    subject: int | None = f(g)
+    if subject is None:
+        return -1
+    else:
+        return subject
+
+
+def _map_six(g: _Make[int | None] | None, /) -> int:
+    return _map_or(g, 6)
+
+
+class _Perch(_Generic[_U]):
+    __slots__ = ('_held',)
+    _held: _U | None
+
+    def __init__(self, /, held: _U | None) -> None:
+        self._held = held
+
+    @property
+    def held(self, /) -> _U | None:
+        return self._held
+
+    @held.setter
+    def held(self, value: _U | None, /) -> None:
+        self._held = value
+
+
 _console: _LoggingConsole = _LoggingConsole(__name__)
 _strings: _Sequence[str] = ('a', 'b')
 _no_strings: _Sequence[str] = ()
@@ -448,3 +690,83 @@ _top: int = -1 if (_subject24 := _list_get(_stack.all(), 0)) is None else _subje
 _below: int = -1 if (_subject25 := _list_get(_stack.all(), 1)) is None else _subject25
 _console.log(f'{_shelf} {_upped_or} {_valued_or} {_boolean_to_string(_was_null)} {_last_or}')
 _console.log(f'{_top} {_below}')
+_keeps: _Callable[[int], int | None] = maker(5, True)
+_drops: _Callable[[int], int | None] = maker(5, False)
+_holds_f: _Callable[[int], int | None] = _Holds(_halve_or).f
+_maybes: _Sequence[IntMaybe] = (_halve_or, _keeps)
+_first_maybe: IntMaybe = _list_get(_maybes, 0)
+_second_maybe: IntMaybe = _list_get(_maybes, 1)
+_on_maybe: OnMaybe = lambda f: f(4)
+_from_held6: int = -1 if (_subject26 := _holds_f(6)) is None else _subject26
+_from_held7: int = -1 if (_subject27 := _holds_f(7)) is None else _subject27
+_from_first: int = -1 if (_subject28 := _first_maybe(3)) is None else _subject28
+_from_second: int = -1 if (_subject29 := _second_maybe(0)) is None else _subject29
+_from_on: int = -1 if (_subject30 := _on_maybe(_halve_or)) is None else _subject30
+_applied: int = apply_or(3, _halve_or)
+_console.log(f'{apply_or(1, _keeps)} {apply_or(1, _drops)} {_from_held6} {_from_held7}')
+_console.log(f'{_from_first} {_from_second} {_from_on} {_applied}')
+_mixeds: _Sequence[Mixed[str]] = (_sized, (lambda s: None))
+_first_mixed: Mixed[str] = _list_get(_mixeds, 0)
+_console.log(f"{apply_all(4, _maybes)} {apply_all(3, _maybes)} {apply_mixed('a', _mixeds)} {apply_mixed(None, _mixeds)} {-1 if (_subject31 := _first_mixed('b')) is None else _subject31}")
+_m2: IntMaybe | None = _first_of((_halve_or, None))
+_m2_none: IntMaybe | None = _first_of((None, _halve_or))
+_console.log(f'{_call_or(_m2, 8)} {_call_or(_m2, 5)} {_call_or(_m2_none, 8)}')
+_m3: MaybeMaker = _same(_make_maybe)
+_cell: _Cell[MaybeMaker] = _Cell(_make_maybe, None)
+_from_cell: MaybeMaker = _cell.item
+_spare: MaybeMaker | None = _cell.spare
+_console.log(f'{_call_or(_m3(1), 6)} {_call_or(_m3(1), 5)} {_call_or(_m3(0), 6)} {_make_or(_from_cell, 1, 4)} {_make_or(_spare, 1, 4)}')
+_m4: MaybeMaker | None = _first_of((_make_maybe, None))
+_m4_none: MaybeMaker | None = _first_of((None,))
+_console.log(f'{_make_or(_m4, 1, 2)} {_make_or(_m4, 1, 3)} {_make_or(_m4, 0, 2)} {_make_or(_m4_none, 1, 2)}')
+_p3: OnMaybeOr = _same(_on_maybe_or)
+_p4: OnMaybeOr | None = _first_of((_on_maybe_or,))
+_console.log(f'{-1 if (_subject32 := _p3(_halve_or)) is None else _subject32} {-1 if (_subject33 := _p3(None)) is None else _subject33} {_on_or(_p4, _halve_or)} {_on_or(_p4, None)} {_on_or(_first_of((None,)), _halve_or)}')
+_w2: int = _call_with(_call_six, _halve_or)
+_w2_none: int = _call_with(_call_six, None)
+_w4: int = _call_with(_make_four, _make_maybe)
+_w4_none: int = _call_with(_make_four, None)
+_console.log(f'{_w2} {_w2_none} {_w4} {_w4_none}')
+_makers: _Sequence[MaybeMaker] = (_make_maybe,)
+_ors: _Sequence[OnMaybeOr | None] = (_on_maybe_or, None)
+_maker0: MaybeMaker = _list_get(_makers, 0)
+_console.log(f'{_call_or(_maker0(2), 8)} {_make_or(_list_get(_makers, 0), 0, 8)} {_on_or(_list_get(_ors, 0), _halve_or)} {_on_or(_list_get(_ors, 1), _halve_or)}')
+_halves: _Sequence[_Make[int | None] | None] = (_halve_or, None)
+_null_first: _Sequence[_Make[int | None] | None] = (None, _halve_or)
+_g2: _Make[int | None] | None = _first_of(_halves)
+_g2_none: _Make[int | None] | None = _first_of(_null_first)
+_console.log(f'{_map_or(_g2, 8)} {_map_or(_g2, 5)} {_map_or(_g2_none, 8)}')
+_makers2: _Sequence[_Make[_Make[int | None] | None] | None] = (_make_mapper, None)
+_g3: _Make[_Make[int | None] | None] = _same(_make_mapper)
+_g4: _Make[_Make[int | None] | None] | None = _first_of(_makers2)
+_g4_none: _Make[_Make[int | None] | None] | None = _first_of((None,))
+_console.log(f'{_map_or(_g3(1), 6)} {_map_or(_g3(0), 6)} {_make_map_or(_g4, 1, 2)} {_make_map_or(_g4, 0, 2)} {_make_map_or(_g4_none, 1, 2)}')
+_on_mappers: _Sequence[_OnOr[_Make[int | None] | None] | None] = (_on_mapper,)
+_q5: _OnOr[_Make[int | None] | None] | None = _first_of(_on_mappers)
+_w2_m: int = _call_with(_map_six, _halve_or)
+_w2_m_none: int = _call_with(_map_six, None)
+_console.log(f'{_on_map_or(_q5, _halve_or)} {_on_map_or(_q5, None)} {_w2_m} {_w2_m_none}')
+_bag: _MutableSequence[IntMaybe | None] = []
+_bag.append(None)
+_bag.append(_halve_or)
+_list_builder_set(_bag, 0, _make_maybe(1))
+_bag.append(_make_maybe(0))
+_some_maker: MaybeMaker | None = _make_maybe
+_by_name: _MappingProxyType[str, MaybeMaker | None] = _map_constructor((_Pair('m', _some_maker), _Pair('n', None)))
+_on_builder: dict[str, OnMaybeOr | None] = {}
+_map_builder_set(_on_builder, 'o', _on_maybe_or)
+_map_builder_set(_on_builder, 'p', None)
+_perch: _Perch[MaybeMaker] = _Perch(_make_maybe)
+_perch.held = None
+_was_empty: int = _make_or(_perch.held, 1, 4)
+_perch.held = _make_maybe
+_bagged: _Sequence[IntMaybe | None] = tuple(_bag)
+_console.log(f'{_call_or(_list_get(_bag, 0), 6)} {_call_or(_list_get(_bag, 1), 7)} {_call_or(_list_get(_bagged, 2), 6)} {len(_bag)}')
+_console.log(f"{_make_or(_by_name.get('m', None), 1, 2)} {_make_or(_by_name.get('m', None), 0, 2)} {_make_or(_by_name.get('n', None), 1, 2)}")
+_console.log(f"{_on_or(_on_builder.get('o', None), _halve_or)} {_on_or(_on_builder.get('o', None), None)} {_on_or(_on_builder.get('p', None), _halve_or)} {_was_empty} {_make_or(_perch.held, 1, 8)}")
+_mbag: _MutableSequence[_Make[int | None] | None] = []
+_mbag.append(None)
+_mbag.append(_halve_or)
+_list_builder_set(_mbag, 0, _make_mapper(1))
+_by_key: _MappingProxyType[str, _Make[int | None] | None] = _map_constructor((_Pair('h', _make_mapper(1)), _Pair('n', None)))
+_console.log(f"{_map_or(_list_get(_mbag, 0), 6)} {_map_or(_list_get(_mbag, 1), 7)} {len(_mbag)} {_map_or(_by_key.get('h', None), 4)} {_map_or(_by_key.get('n', None), 4)}")

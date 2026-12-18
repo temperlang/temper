@@ -1,7 +1,8 @@
 using TemperLang.Core;
-using StringSink = System.Action<string>;
 
 namespace AsValues;
+
+using StringSink = System.Action<string>;
 
 public static class AsValuesGlobal
 {

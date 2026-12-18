@@ -5,6 +5,10 @@ using TemperLang.Core;
 
 namespace NullableGenerics;
 
+using IntMaybe = Func<int, int?>;
+using MaybeMaker = Func<int, Func<int, int?>?>;
+using OnMaybe = Func<Func<int, int?>, int?>;
+
 public static class NullableGenericsGlobal
 {
     public static Optional<T> FirstOrNull<T>(IReadOnlyList<T> ls)
@@ -188,6 +192,288 @@ public static class NullableGenericsGlobal
         return (subject1 == null ? -1 : subject1.Value).ToString(CultureInfo.InvariantCulture);
     }
 
+    /// <param name="f"><c>int? IntMaybe(int i)</c></param>
+    public static int ApplyOr(int x, IntMaybe f)
+    {
+        {
+            int? subject = f(x);
+            if (subject == null)
+            {
+                return -1;
+            }
+            else
+            {
+                return subject.Value;
+            }
+        }
+    }
+
+    /// <returns><c>Optional&lt;T&gt; Mapper&lt;T, Optional&lt;T&gt;&gt;(T item)</c></returns>
+    public static Func<T, Optional<T>> Maker<T>(T x, bool keep)
+    {
+        if (keep)
+        {
+            return (T y) => x;
+        }
+        else
+        {
+            return (T y) => Optional<T>.None;
+        }
+    }
+
+    public static int ApplyAll(int x, IReadOnlyList<IntMaybe> fs)
+    {
+        int sum = 0;
+        {
+            int length = fs.Count;
+            int i = 0;
+            while (i < length)
+            {
+                IntMaybe f = Listed.Get(fs, i);
+                i = i + 1;
+                int? subject34 = f(x);
+                sum = sum + (subject34 == null ? -1 : subject34.Value);
+            }
+        }
+        return sum;
+    }
+
+    public static int ApplyMixed<T>(Optional<T> x, IReadOnlyList<Func<Optional<T>, int?>> fs)
+    {
+        int sum = 0;
+        {
+            int length = fs.Count;
+            int i = 0;
+            while (i < length)
+            {
+                Func<Optional<T>, int?> f = Listed.Get(fs, i);
+                i = i + 1;
+                int? subject35 = f(x);
+                sum = sum + (subject35 == null ? -1 : subject35.Value);
+            }
+        }
+        return sum;
+    }
+
+    internal static int? HalveOr(int i)
+    {
+        if (Core.ModSafe(i, 2) == 0)
+        {
+            return Core.DivSafe(i, 2);
+        }
+        else
+        {
+            return null;
+        }
+    }
+
+    internal static int? Sized(string? s)
+    {
+        if (s == null)
+        {
+            return null;
+        }
+        else
+        {
+            return 1;
+        }
+    }
+
+    internal static Optional<U> FirstOf<U>(IReadOnlyList<Optional<U>> ls)
+    {
+        Optional<U> first = Listed.Get(ls, 0);
+        return first;
+    }
+
+    internal static U Same<U>(U x)
+    {
+        return x;
+    }
+
+    /// <param name="f"><c>int Mapper&lt;Optional&lt;U&gt;, int&gt;(Optional&lt;U&gt; item)</c></param>
+    internal static int CallWith<U>(Func<Optional<U>, int> f, Optional<U> x)
+    {
+        return f(x);
+    }
+
+    /// <returns><c>int? IntMaybe(int i)</c></returns>
+    internal static IntMaybe? MakeMaybe(int i)
+    {
+        if (i > 0)
+        {
+            return HalveOr;
+        }
+        else
+        {
+            return null;
+        }
+    }
+
+    /// <param name="f"><c>int? IntMaybe(int i)</c></param>
+    internal static int? OnMaybeOr(IntMaybe? f)
+    {
+        if (f != null)
+        {
+            return f(10);
+        }
+        else
+        {
+            return null;
+        }
+    }
+
+    /// <param name="f"><c>int? IntMaybe(int i)</c></param>
+    internal static int CallOr(IntMaybe? f, int x)
+    {
+        if (f == null)
+        {
+            return -2;
+        }
+        {
+            int? subject = f(x);
+            if (subject == null)
+            {
+                return -1;
+            }
+            else
+            {
+                return subject.Value;
+            }
+        }
+    }
+
+    /// <param name="f"><c>IntMaybe? MaybeMaker(int i)</c></param>
+    internal static int MakeOr(MaybeMaker? f, int i, int x)
+    {
+        if (f != null)
+        {
+            return CallOr(f(i), x);
+        }
+        else
+        {
+            return -3;
+        }
+    }
+
+    /// <param name="f"><c>int? OnMaybeOr(IntMaybe? f)</c></param>
+    /// <param name="g"><c>int? IntMaybe(int i)</c></param>
+    internal static int OnOr(Func<IntMaybe?, int?>? f, IntMaybe? g)
+    {
+        if (f == null)
+        {
+            return -4;
+        }
+        {
+            int? subject = f(g);
+            if (subject == null)
+            {
+                return -1;
+            }
+            else
+            {
+                return subject.Value;
+            }
+        }
+    }
+
+    /// <param name="g"><c>int? IntMaybe(int i)</c></param>
+    internal static int CallSix(IntMaybe? g)
+    {
+        return CallOr(g, 6);
+    }
+
+    /// <param name="g"><c>IntMaybe? MaybeMaker(int i)</c></param>
+    internal static int MakeFour(MaybeMaker? g)
+    {
+        return MakeOr(g, 1, 4);
+    }
+
+    /// <param name="f"><c>int? Make&lt;int?&gt;(int i)</c></param>
+    internal static int MapOr(Func<int, int?>? f, int x)
+    {
+        if (f == null)
+        {
+            return -2;
+        }
+        {
+            int? subject = f(x);
+            if (subject == null)
+            {
+                return -1;
+            }
+            else
+            {
+                return subject.Value;
+            }
+        }
+    }
+
+    /// <returns><c>int? Make&lt;int?&gt;(int i)</c></returns>
+    internal static Func<int, int?>? MakeMapper(int i)
+    {
+        if (i > 0)
+        {
+            return HalveOr;
+        }
+        else
+        {
+            return null;
+        }
+    }
+
+    /// <param name="f"><c>Func&lt;int, int?&gt;? Make&lt;Func&lt;int, int?&gt;?&gt;(int i)</c></param>
+    internal static int MakeMapOr(Func<int, Func<int, int?>?>? f, int i, int x)
+    {
+        if (f != null)
+        {
+            return MapOr(f(i), x);
+        }
+        else
+        {
+            return -3;
+        }
+    }
+
+    /// <param name="f"><c>int? Make&lt;int?&gt;(int i)</c></param>
+    internal static int? OnMapper(Func<int, int?>? f)
+    {
+        if (f != null)
+        {
+            return f(10);
+        }
+        else
+        {
+            return null;
+        }
+    }
+
+    /// <param name="f"><c>int? OnOr&lt;Func&lt;int, int?&gt;?&gt;(Func&lt;int, int?&gt;? f)</c></param>
+    /// <param name="g"><c>int? Make&lt;int?&gt;(int i)</c></param>
+    internal static int OnMapOr(Func<Func<int, int?>?, int?>? f, Func<int, int?>? g)
+    {
+        if (f == null)
+        {
+            return -4;
+        }
+        {
+            int? subject = f(g);
+            if (subject == null)
+            {
+                return -1;
+            }
+            else
+            {
+                return subject.Value;
+            }
+        }
+    }
+
+    /// <param name="g"><c>int? Make&lt;int?&gt;(int i)</c></param>
+    internal static int MapSix(Func<int, int?>? g)
+    {
+        return MapOr(g, 6);
+    }
+
     static NullableGenericsGlobal()
     {
         ILoggingConsole console = Support.Logging.LoggingConsoleFactory.CreateConsole("NullableGenerics");
@@ -198,8 +484,8 @@ public static class NullableGenericsGlobal
         string? b = Optional.OrNull<string>(FirstOrNull(noStrings));
         int? c = Optional.ToNullable<int>(FirstOrNull(ints));
         console.Log((a == null ? "true" : "false") + " " + (b == null ? "true" : "false") + " " + (c == null ? "true" : "false"));
-        string? subject26 = Optional.OrNull<string>(FirstOrNull(Listed.CreateReadOnlyList<string>("x")));
-        console.Log(subject26 == null ? "none" : subject26);
+        string? subject36 = Optional.OrNull<string>(FirstOrNull(Listed.CreateReadOnlyList<string>("x")));
+        console.Log(subject36 == null ? "none" : subject36);
         int? subject2 = Optional.ToNullable<int>(FirstOrNull(Listed.Slice(ints, 1, 2)));
         int? subject3 = Optional.ToNullable<int>(FirstOrNull(Listed.CreateReadOnlyList<int>(3)));
         console.Log(string.Create(CultureInfo.InvariantCulture, $"{(subject2 == null ? -1 : subject2.Value)} {(subject3 == null ? -1 : subject3.Value)}"));
@@ -324,5 +610,99 @@ public static class NullableGenericsGlobal
         below = subject25 == null ? -1 : subject25.Value;
         console.Log(string.Create(CultureInfo.InvariantCulture, $"{shelf} {uppedOr} {valuedOr} {(wasNull ? "true" : "false")} {lastOr}"));
         console.Log(string.Create(CultureInfo.InvariantCulture, $"{top} {below}"));
+        Func<int, int?> keeps = ((Func<Func<int, Optional<int>>, Func<int, int?>>)(f1 => (int a7) => Optional.ToNullable<int>(f1(a7))))(Maker(5, true));
+        Func<int, int?> drops = ((Func<Func<int, Optional<int>>, Func<int, int?>>)(f2 => (int a8) => Optional.ToNullable<int>(f2(a8))))(Maker(5, false));
+        Func<int, int?> holdsF = ((Func<Func<int, Optional<int>>, Func<int, int?>>)(f3 => (int a10) => Optional.ToNullable<int>(f3(a10))))(new Holds<int>((int a9) => Optional.Of<int>(HalveOr(a9))).F);
+        IReadOnlyList<IntMaybe> maybes = Listed.CreateReadOnlyList<IntMaybe>(HalveOr, keeps);
+        IntMaybe firstMaybe = Listed.Get(maybes, 0);
+        IntMaybe secondMaybe = Listed.Get(maybes, 1);
+        OnMaybe onMaybe = (IntMaybe f) => f(4);
+        int fromHeld6;
+        int? subject26 = holdsF(6);
+        fromHeld6 = subject26 == null ? -1 : subject26.Value;
+        int fromHeld7;
+        int? subject27 = holdsF(7);
+        fromHeld7 = subject27 == null ? -1 : subject27.Value;
+        int fromFirst;
+        int? subject28 = firstMaybe(3);
+        fromFirst = subject28 == null ? -1 : subject28.Value;
+        int fromSecond;
+        int? subject29 = secondMaybe(0);
+        fromSecond = subject29 == null ? -1 : subject29.Value;
+        int fromOn;
+        int? subject30 = onMaybe(HalveOr);
+        fromOn = subject30 == null ? -1 : subject30.Value;
+        int applied = ApplyOr(3, HalveOr);
+        console.Log(string.Create(CultureInfo.InvariantCulture, $"{ApplyOr(1, keeps)} {ApplyOr(1, drops)} {fromHeld6} {fromHeld7}"));
+        console.Log(string.Create(CultureInfo.InvariantCulture, $"{fromFirst} {fromSecond} {fromOn} {applied}"));
+        IReadOnlyList<Func<Optional<string>, int?>> mixeds = Listed.CreateReadOnlyList<Func<Optional<string>, int?>>((Optional<string> a11) => Sized(Optional.OrNull<string>(a11)), (Optional<string> a12) => ((Func<string?, int?>)((string? s) => null))(Optional.OrNull<string>(a12)));
+        Func<string?, int?> firstMixed = ((Func<Func<Optional<string>, int?>, Func<string?, int?>>)(f4 => (string? a13) => f4(Optional.Of<string>(a13))))(Listed.Get(mixeds, 0));
+        string @string3 = string.Create(CultureInfo.InvariantCulture, $"{ApplyAll(4, maybes)} {ApplyAll(3, maybes)} {ApplyMixed(Optional.Of<string>("a"), mixeds)} {ApplyMixed<string>(Optional<string>.None, mixeds)} ");
+        int? subject31 = firstMixed("b");
+        console.Log(@string3 + (subject31 == null ? -1 : subject31.Value).ToString(CultureInfo.InvariantCulture));
+        IntMaybe? m2 = Optional.OrNull<Func<int, int?>>(FirstOf(Listed.CreateReadOnlyList<Optional<IntMaybe>>(Optional.Of<Func<int, int?>>(HalveOr), Optional<Func<int, int?>>.None)));
+        IntMaybe? m2none = Optional.OrNull<Func<int, int?>>(FirstOf(Listed.CreateReadOnlyList<Optional<IntMaybe>>(Optional<Func<int, int?>>.None, Optional.Of<Func<int, int?>>(HalveOr))));
+        console.Log(string.Create(CultureInfo.InvariantCulture, $"{CallOr(m2, 8)} {CallOr(m2, 5)} {CallOr(m2none, 8)}"));
+        MaybeMaker m3 = Same((MaybeMaker)MakeMaybe);
+        Cell<MaybeMaker> cell = new Cell<MaybeMaker>(MakeMaybe, Optional<Func<int, Func<int, int?>?>>.None);
+        MaybeMaker fromCell = cell.Item;
+        MaybeMaker? spare = Optional.OrNull<Func<int, Func<int, int?>?>>(cell.Spare);
+        console.Log(string.Create(CultureInfo.InvariantCulture, $"{CallOr(m3(1), 6)} {CallOr(m3(1), 5)} {CallOr(m3(0), 6)} {MakeOr(fromCell, 1, 4)} {MakeOr(spare, 1, 4)}"));
+        MaybeMaker? m4 = Optional.OrNull<Func<int, Func<int, int?>?>>(FirstOf(Listed.CreateReadOnlyList<Optional<MaybeMaker>>(Optional.Of<Func<int, Func<int, int?>?>>(MakeMaybe), Optional<Func<int, Func<int, int?>?>>.None)));
+        MaybeMaker? m4none = Optional.OrNull<Func<int, Func<int, int?>?>>(FirstOf(Listed.CreateReadOnlyList<Optional<MaybeMaker>>(Optional<Func<int, Func<int, int?>?>>.None)));
+        console.Log(string.Create(CultureInfo.InvariantCulture, $"{MakeOr(m4, 1, 2)} {MakeOr(m4, 1, 3)} {MakeOr(m4, 0, 2)} {MakeOr(m4none, 1, 2)}"));
+        Func<IntMaybe?, int?> p3 = Same((Func<IntMaybe?, int?>)OnMaybeOr);
+        Func<IntMaybe?, int?>? p4 = Optional.OrNull<Func<Func<int, int?>?, int?>>(FirstOf(Listed.CreateReadOnlyList<Optional<Func<IntMaybe?, int?>>>(Optional.Of<Func<Func<int, int?>?, int?>>(OnMaybeOr))));
+        int? subject32 = p3(HalveOr);
+        int? subject33 = p3(null);
+        console.Log(string.Create(CultureInfo.InvariantCulture, $"{(subject32 == null ? -1 : subject32.Value)} {(subject33 == null ? -1 : subject33.Value)} {OnOr(p4, HalveOr)} {OnOr(p4, null)} {OnOr(Optional.OrNull<Func<Func<int, int?>?, int?>>(FirstOf(Listed.CreateReadOnlyList<Optional<Func<IntMaybe?, int?>>>(Optional<Func<Func<int, int?>?, int?>>.None))), HalveOr)}"));
+        int w2 = CallWith((Optional<Func<int, int?>> a14) => CallSix(Optional.OrNull<Func<int, int?>>(a14)), Optional.Of<Func<int, int?>>(HalveOr));
+        int w2none = CallWith<IntMaybe>((Optional<Func<int, int?>> a15) => CallSix(Optional.OrNull<Func<int, int?>>(a15)), Optional<Func<int, int?>>.None);
+        int w4 = CallWith((Optional<Func<int, Func<int, int?>?>> a16) => MakeFour(Optional.OrNull<Func<int, Func<int, int?>?>>(a16)), Optional.Of<Func<int, Func<int, int?>?>>(MakeMaybe));
+        int w4none = CallWith<MaybeMaker>((Optional<Func<int, Func<int, int?>?>> a17) => MakeFour(Optional.OrNull<Func<int, Func<int, int?>?>>(a17)), Optional<Func<int, Func<int, int?>?>>.None);
+        console.Log(string.Create(CultureInfo.InvariantCulture, $"{w2} {w2none} {w4} {w4none}"));
+        IReadOnlyList<MaybeMaker> makers = Listed.CreateReadOnlyList<MaybeMaker>(MakeMaybe);
+        IReadOnlyList<Optional<Func<IntMaybe?, int?>>> ors = Listed.CreateReadOnlyList<Optional<Func<IntMaybe?, int?>>>(Optional.Of<Func<Func<int, int?>?, int?>>(OnMaybeOr), Optional<Func<Func<int, int?>?, int?>>.None);
+        MaybeMaker maker0 = Listed.Get(makers, 0);
+        console.Log(string.Create(CultureInfo.InvariantCulture, $"{CallOr(maker0(2), 8)} {MakeOr(Listed.Get(makers, 0), 0, 8)} {OnOr(Optional.OrNull<Func<Func<int, int?>?, int?>>(Listed.Get(ors, 0)), HalveOr)} {OnOr(Optional.OrNull<Func<Func<int, int?>?, int?>>(Listed.Get(ors, 1)), HalveOr)}"));
+        IReadOnlyList<Optional<Func<int, Optional<int>>>> halves = Listed.CreateReadOnlyList<Optional<Func<int, Optional<int>>>>(Optional.Of<Func<int, int?>>(HalveOr).Convert<Func<int, Optional<int>>>(f5 => (int a18) => Optional.Of<int>(f5(a18))), Optional<Func<int, Optional<int>>>.None);
+        IReadOnlyList<Optional<Func<int, Optional<int>>>> nullFirst = Listed.CreateReadOnlyList<Optional<Func<int, Optional<int>>>>(Optional<Func<int, Optional<int>>>.None, Optional.Of<Func<int, int?>>(HalveOr).Convert<Func<int, Optional<int>>>(f6 => (int a19) => Optional.Of<int>(f6(a19))));
+        Func<int, int?>? g2 = FirstOf(halves).Convert<Func<int, int?>>(f7 => (int a20) => Optional.ToNullable<int>(f7(a20))).OrNull();
+        Func<int, int?>? g2none = FirstOf(nullFirst).Convert<Func<int, int?>>(f8 => (int a21) => Optional.ToNullable<int>(f8(a21))).OrNull();
+        console.Log(string.Create(CultureInfo.InvariantCulture, $"{MapOr(g2, 8)} {MapOr(g2, 5)} {MapOr(g2none, 8)}"));
+        IReadOnlyList<Optional<Func<int, Optional<Func<int, Optional<int>>>>>> makers2 = Listed.CreateReadOnlyList<Optional<Func<int, Optional<Func<int, Optional<int>>>>>>(Optional.Of<Func<int, Func<int, int?>?>>(MakeMapper).Convert<Func<int, Optional<Func<int, Optional<int>>>>>(f9 => (int a22) => Optional.Of<Func<int, int?>>(f9(a22)).Convert<Func<int, Optional<int>>>(f10 => (int a23) => Optional.Of<int>(f10(a23)))), Optional<Func<int, Optional<Func<int, Optional<int>>>>>.None);
+        Func<int, Func<int, int?>?> g3 = ((Func<Func<int, Optional<Func<int, Optional<int>>>>, Func<int, Func<int, int?>?>>)(f12 => (int a26) => f12(a26).Convert<Func<int, int?>>(f13 => (int a27) => Optional.ToNullable<int>(f13(a27))).OrNull()))(Same((int a24) => Optional.Of<Func<int, int?>>(MakeMapper(a24)).Convert<Func<int, Optional<int>>>(f11 => (int a25) => Optional.Of<int>(f11(a25)))));
+        Func<int, Func<int, int?>?>? g4 = FirstOf(makers2).Convert<Func<int, Func<int, int?>?>>(f14 => (int a28) => f14(a28).Convert<Func<int, int?>>(f15 => (int a29) => Optional.ToNullable<int>(f15(a29))).OrNull()).OrNull();
+        Func<int, Func<int, int?>?>? g4none = FirstOf(Listed.CreateReadOnlyList<Optional<Func<int, Optional<Func<int, Optional<int>>>>>>(Optional<Func<int, Optional<Func<int, Optional<int>>>>>.None)).Convert<Func<int, Func<int, int?>?>>(f16 => (int a30) => f16(a30).Convert<Func<int, int?>>(f17 => (int a31) => Optional.ToNullable<int>(f17(a31))).OrNull()).OrNull();
+        console.Log(string.Create(CultureInfo.InvariantCulture, $"{MapOr(g3(1), 6)} {MapOr(g3(0), 6)} {MakeMapOr(g4, 1, 2)} {MakeMapOr(g4, 0, 2)} {MakeMapOr(g4none, 1, 2)}"));
+        IReadOnlyList<Optional<Func<Optional<Func<int, Optional<int>>>, int?>>> onMappers = Listed.CreateReadOnlyList<Optional<Func<Optional<Func<int, Optional<int>>>, int?>>>(Optional.Of<Func<Func<int, int?>?, int?>>(OnMapper).Convert<Func<Optional<Func<int, Optional<int>>>, int?>>(f18 => (Optional<Func<int, Optional<int>>> a32) => f18(a32.Convert<Func<int, int?>>(f19 => (int a33) => Optional.ToNullable<int>(f19(a33))).OrNull())));
+        Func<Func<int, int?>?, int?>? q5 = FirstOf(onMappers).Convert<Func<Func<int, int?>?, int?>>(f20 => (Func<int, int?>? a34) => f20(Optional.Of<Func<int, int?>>(a34).Convert<Func<int, Optional<int>>>(f21 => (int a35) => Optional.Of<int>(f21(a35))))).OrNull();
+        int w2m = CallWith((Optional<Func<int, Optional<int>>> a36) => MapSix(a36.Convert<Func<int, int?>>(f22 => (int a37) => Optional.ToNullable<int>(f22(a37))).OrNull()), Optional.Of<Func<int, int?>>(HalveOr).Convert<Func<int, Optional<int>>>(f23 => (int a38) => Optional.Of<int>(f23(a38))));
+        int w2mNone = CallWith<Func<int, Optional<int>>>((Optional<Func<int, Optional<int>>> a39) => MapSix(a39.Convert<Func<int, int?>>(f24 => (int a40) => Optional.ToNullable<int>(f24(a40))).OrNull()), Optional<Func<int, Optional<int>>>.None);
+        console.Log(string.Create(CultureInfo.InvariantCulture, $"{OnMapOr(q5, HalveOr)} {OnMapOr(q5, null)} {w2m} {w2mNone}"));
+        IList<Optional<IntMaybe>> bag = new List<Optional<IntMaybe>>();
+        bag.Add(Optional<Func<int, int?>>.None);
+        bag.Add(Optional.Of<Func<int, int?>>(HalveOr));
+        Listed.Set(bag, 0, Optional.Of<Func<int, int?>>(MakeMaybe(1)));
+        bag.Add(Optional.Of<Func<int, int?>>(MakeMaybe(0)));
+        MaybeMaker? someMaker = MakeMaybe;
+        IReadOnlyDictionary<string, Optional<MaybeMaker>> byName = Mapped.ConstructMap(Listed.CreateReadOnlyList<KeyValuePair<string, Optional<MaybeMaker>>>(new KeyValuePair<string, Optional<MaybeMaker>>("m", Optional.Of<Func<int, Func<int, int?>?>>(someMaker)), new KeyValuePair<string, Optional<MaybeMaker>>("n", Optional<Func<int, Func<int, int?>?>>.None)));
+        IDictionary<string, Optional<Func<IntMaybe?, int?>>> onBuilder = new TemperLang.Core.OrderedDictionary<string, Optional<Func<IntMaybe?, int?>>>();
+        onBuilder["o"] = Optional.Of<Func<Func<int, int?>?, int?>>(OnMaybeOr);
+        onBuilder["p"] = Optional<Func<Func<int, int?>?, int?>>.None;
+        Perch<MaybeMaker> perch = new Perch<MaybeMaker>(Optional.Of<Func<int, Func<int, int?>?>>(MakeMaybe));
+        perch.Held = Optional<Func<int, Func<int, int?>?>>.None;
+        int wasEmpty = MakeOr(Optional.OrNull<Func<int, Func<int, int?>?>>(perch.Held), 1, 4);
+        perch.Held = Optional.Of<Func<int, Func<int, int?>?>>(MakeMaybe);
+        IReadOnlyList<Optional<IntMaybe>> bagged = Listed.ToReadOnlyList(bag);
+        console.Log(string.Create(CultureInfo.InvariantCulture, $"{CallOr(Optional.OrNull<Func<int, int?>>(Listed.Get(bag, 0)), 6)} {CallOr(Optional.OrNull<Func<int, int?>>(Listed.Get(bag, 1)), 7)} {CallOr(Optional.OrNull<Func<int, int?>>(Listed.Get(bagged, 2)), 6)} {bag.Count}"));
+        console.Log(string.Create(CultureInfo.InvariantCulture, $"{MakeOr(Optional.OrNull<Func<int, Func<int, int?>?>>(Mapped.GetOrDefault(byName, "m", Optional<Func<int, Func<int, int?>?>>.None)), 1, 2)} {MakeOr(Optional.OrNull<Func<int, Func<int, int?>?>>(Mapped.GetOrDefault(byName, "m", Optional<Func<int, Func<int, int?>?>>.None)), 0, 2)} {MakeOr(Optional.OrNull<Func<int, Func<int, int?>?>>(Mapped.GetOrDefault(byName, "n", Optional<Func<int, Func<int, int?>?>>.None)), 1, 2)}"));
+        console.Log(string.Create(CultureInfo.InvariantCulture, $"{OnOr(Optional.OrNull<Func<Func<int, int?>?, int?>>(Mapped.GetOrDefault(onBuilder, "o", Optional<Func<Func<int, int?>?, int?>>.None)), HalveOr)} {OnOr(Optional.OrNull<Func<Func<int, int?>?, int?>>(Mapped.GetOrDefault(onBuilder, "o", Optional<Func<Func<int, int?>?, int?>>.None)), null)} {OnOr(Optional.OrNull<Func<Func<int, int?>?, int?>>(Mapped.GetOrDefault(onBuilder, "p", Optional<Func<Func<int, int?>?, int?>>.None)), HalveOr)} {wasEmpty} {MakeOr(Optional.OrNull<Func<int, Func<int, int?>?>>(perch.Held), 1, 8)}"));
+        IList<Optional<Func<int, Optional<int>>>> mbag = new List<Optional<Func<int, Optional<int>>>>();
+        mbag.Add(Optional<Func<int, Optional<int>>>.None);
+        mbag.Add(Optional.Of<Func<int, int?>>(HalveOr).Convert<Func<int, Optional<int>>>(f25 => (int a41) => Optional.Of<int>(f25(a41))));
+        Listed.Set(mbag, 0, Optional.Of<Func<int, int?>>(MakeMapper(1)).Convert<Func<int, Optional<int>>>(f26 => (int a42) => Optional.Of<int>(f26(a42))));
+        IReadOnlyDictionary<string, Optional<Func<int, Optional<int>>>> byKey = Mapped.ConstructMap(Listed.CreateReadOnlyList<KeyValuePair<string, Optional<Func<int, Optional<int>>>>>(new KeyValuePair<string, Optional<Func<int, Optional<int>>>>("h", Optional.Of<Func<int, int?>>(MakeMapper(1)).Convert<Func<int, Optional<int>>>(f27 => (int a43) => Optional.Of<int>(f27(a43)))), new KeyValuePair<string, Optional<Func<int, Optional<int>>>>("n", Optional<Func<int, Optional<int>>>.None)));
+        console.Log(string.Create(CultureInfo.InvariantCulture, $"{MapOr(Listed.Get(mbag, 0).Convert<Func<int, int?>>(f28 => (int a44) => Optional.ToNullable<int>(f28(a44))).OrNull(), 6)} {MapOr(Listed.Get(mbag, 1).Convert<Func<int, int?>>(f29 => (int a45) => Optional.ToNullable<int>(f29(a45))).OrNull(), 7)} {mbag.Count} {MapOr(Mapped.GetOrDefault(byKey, "h", Optional<Func<int, Optional<int>>>.None).Convert<Func<int, int?>>(f30 => (int a46) => Optional.ToNullable<int>(f30(a46))).OrNull(), 4)} {MapOr(Mapped.GetOrDefault(byKey, "n", Optional<Func<int, Optional<int>>>.None).Convert<Func<int, int?>>(f31 => (int a47) => Optional.ToNullable<int>(f31(a47))).OrNull(), 4)}"));
     }
 }

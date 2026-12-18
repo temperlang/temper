@@ -1,8 +1,9 @@
 using Modules.Helpers.Deep;
 using TemperLang.Core;
-using Rule = System.Func<int, int>;
 
 namespace Modules.Helpers;
+
+using Rule = System.Func<int, int>;
 
 public static class HelpersGlobal
 {

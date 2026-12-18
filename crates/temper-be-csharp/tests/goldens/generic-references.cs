@@ -2,10 +2,11 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using TemperLang.Core;
-using IntLift = System.Func<System.Func<int, int>, int>;
-using IntOp = System.Func<int, int>;
 
 namespace GenericReferences;
+
+using IntLift = Func<Func<int, int>, int>;
+using IntOp = Func<int, int>;
 
 public static class GenericReferencesGlobal
 {

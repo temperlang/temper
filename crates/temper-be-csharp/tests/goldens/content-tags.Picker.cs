@@ -1,6 +1,6 @@
-using Callout = System.Action<string, bool>;
-
 namespace ContentTags;
+
+using Callout = System.Action<string, bool>;
 
 public class Picker
 {

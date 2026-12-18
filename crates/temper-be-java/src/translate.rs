@@ -1684,7 +1684,9 @@ impl<'a> Translator<'a> {
     /// Marks a call's arguments for its declaration's type parameters,
     /// which [`Self::expr`] gives as type arguments
     /// ([`Self::as_type_arg`]), as `List.add`'s and `Pair`'s.
-    /// Whether it marked any.
+    /// Whether the call needs its type arguments written: where any
+    /// function value is given for a type parameter, as javac infers
+    /// nothing from a lambda or method reference there.
     fn mark_type_arg_values(&mut self, id: NodeId) -> bool {
         let p = self.p;
         let (Node::CallFunction {
@@ -1703,10 +1705,13 @@ impl<'a> Translator<'a> {
         let mut marked = false;
         for (&a, &param) in p.nodes.list(args).iter().zip(sig.params) {
             let param = p.types.get(p.types.non_null(param));
-            if matches!(param, TypeData::TypeParam { .. }) && self.boxes(p.nodes.ty(a)) {
-                self.type_arg_values.insert(a);
-                marked = true;
+            if !matches!(param, TypeData::TypeParam { .. }) || !self.is_fun(p.nodes.ty(a)) {
+                continue;
             }
+            if self.boxes(p.nodes.ty(a)) {
+                self.type_arg_values.insert(a);
+            }
+            marked = true;
         }
         marked
     }

@@ -822,8 +822,8 @@ public final class FunctionsGlobal {
         evenAtTop = n -> n == 0 || oddAtTop.test(n - 1);
         console.log("itself " + selfCalled.test(4) + " " + selfCalled.test(3) + " " + evenAtTop.test(4) + " " + oddAtTop.test(3) + " " + selfReferring());
         IntCheck picked = checkOf(null).apply(6) ? (n -> n < 0) : (n -> n > 0);
-        IntOp sameLiteral = same(x -> x + 2);
-        IntOp sameRef = same(FunctionsGlobal::addOne);
+        IntOp sameLiteral = FunctionsGlobal.<IntOp>same(x -> x + 2);
+        IntOp sameRef = FunctionsGlobal.<IntOp>same(FunctionsGlobal::addOne);
         console.log("branches " + checkOf(null).apply(6) + " " + checkOf(selfCalled::test).apply(3) + " " + picked.apply(-1) + " " + sameLiteral.apply(1) + " " + sameRef.apply(1) + " " + pickedHere(false));
         Climber climber = new Climber(3);
         console.log("this " + climber.evens() + " " + climber.odds(1) + " " + climber.ping(3));

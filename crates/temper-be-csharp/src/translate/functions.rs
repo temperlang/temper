@@ -5,11 +5,25 @@
 //! type; but core's `Comparator` is `Comparison<T>`, which .NET's sorts
 //! take ([`ROLES`]). Their names live on in the parameters that take
 //! them, and in the code: each file names a non-generic one, its
-//! library's or another's, by a `using` alias of its delegate, `using
-//! IntOp = System.Func<int, int>;`, where nothing else of that name
-//! would clash ([`fun_aliases`]). An alias is only a file's, so callers
-//! still see `Func<int, int>`; a generic one is its delegate, as C#'s
-//! aliases take no type parameters. `Func` and `Action` take at most 16
+//! library's or another's, by a `using` alias of its delegate after its
+//! namespace, `using IntOp = Func<int, int>;`, where nothing else of that
+//! name would clash ([`fun_aliases`]). An alias is only a file's, so
+//! callers still see `Func<int, int>`; a generic one is its delegate, as
+//! C#'s aliases take no type parameters.
+//!
+//! A function type's own parameters and result are where it is
+//! ([`Translator::ty_at`]): at the top level (a parameter's, a result's,
+//! a field's, a local's, or another function type's there), an `X?` of
+//! theirs is C#'s own, `Func<string, IReadOnlyList<int>?>`, as any
+//! top-level `X?` is. In a type argument, a slot its interface writes
+//! whole is so too, as generic code sees the interface only whole
+//! ([`Translator::own_slots`]), so a `List<IntMaybe>` is an
+//! `IReadOnlyList<Func<int, int?>>`; but an `X?` from its type
+//! parameters is `Optional<X>`, as generic code's `Mapper<T, T?>` has
+//! it, so a `List<Mapper<Int, Int?>>` is an `IReadOnlyList<Func<int,
+//! Optional<int>>>`, as a list can't convert. Where generic code's
+//! `Func<T, Optional<T>>` meets a caller's `Func<int, int?>`, the value
+//! is wrapped ([`Translator::convert`]). `Func` and `Action` take at most 16
 //! parameters, so an interface with more is a `delegate` of its own,
 //! `public delegate int Wide(int a1, …, int a17);`, in a file of its own
 //! as a class is ([`Translator::delegate_decl`]). A literal is a lambda,
@@ -35,6 +49,11 @@ use temper_tmpl::{DeclId, DeclKind, Facts, Kids, Node, NodeId, Program, TypeData
 /// `Action`: each by its qname, and the delegate, of the role's type
 /// arguments. The rest are their signatures' `Func` or `Action`.
 const ROLES: &[(&str, &str)] = &[("core.type Comparator", "Comparison")];
+
+/// The delegate of a core role in [`ROLES`], by the role's qname.
+pub(super) fn role(qname: &str) -> Option<&'static str> {
+    ROLES.iter().find(|r| r.0 == qname).map(|r| r.1)
+}
 
 /// How many parameters .NET's `Func` and `Action` take at most.
 const MOST_PARAMS: usize = 16;
@@ -113,22 +132,25 @@ impl Translator<'_> {
             return not_yet("a @fun interface's apply without a signature");
         };
         let usings = std::mem::take(&mut self.usings);
+        let aliases = std::mem::take(&mut self.aliases);
         let names = temper_tmpl::analysis::param_names(p, apply);
         let made = (|| -> R<_> {
             let mut params = Vec::new();
             for (&t, n) in sig.params.iter().zip(names) {
-                params.push((self.ty_in(t)?, raw_name(&n)));
+                params.push((self.ty(t)?, raw_name(&n)));
             }
             let result = match sig.result == TypeId::VOID {
                 true => "void".to_string(),
-                false => self.ty_in(sig.result)?,
+                false => self.ty(sig.result)?,
             };
             Ok((result, params, self.type_params(decl)?))
         })();
-        let own = std::mem::replace(&mut self.usings, usings);
-        let (result, params, (generics, constraints)) = made?;
+        let own = made.and_then(|made| Ok((made, self.file_usings()?)));
+        self.usings = usings;
+        self.aliases = aliases;
+        let ((result, params, (generics, constraints)), own) = own?;
         Ok(crate::tree::TypeDecl {
-            usings: own.into_iter().collect(),
+            usings: own,
             namespace: self.namespace.clone(),
             access: match self.exported(decl) {
                 true => crate::tree::Access::Public,
@@ -144,36 +166,61 @@ impl Translator<'_> {
         })
     }
 
-    /// A `@fun` interface type, `decl`'s: its alias, which the file then
-    /// declares, where it has one ([`fun_aliases`]); else its delegate.
-    pub(crate) fn fun_type(&mut self, decl: DeclId, ty: TypeId) -> R<String> {
-        let Some(name) = self.whole.fun_aliases.get(&decl).filter(|_| !self.qualify) else {
-            return self.delegate(ty);
+    /// A `@fun` interface type, `decl`'s, at the top level or `nested`
+    /// ([`Self::ty_at`]): its alias, which the file then declares
+    /// ([`Self::file_usings`]), where it has one ([`fun_aliases`]); else
+    /// its delegate. Only a non-generic one has an alias, whose slots
+    /// are all its own ([`Self::own_slots`]), so its delegate is the same
+    /// nested or not.
+    pub(crate) fn fun_type(&mut self, decl: DeclId, ty: TypeId, nested: bool) -> R<String> {
+        let alias = self.whole.fun_aliases.get(&decl);
+        let Some(name) = alias.filter(|_| !self.unaliased).cloned() else {
+            return self.delegate(ty, nested);
         };
-        let name = name.clone();
-        let shape = self.qualified(|t| t.delegate(ty))?;
-        self.usings.insert(format!("{name} = {shape}"));
+        self.aliases.insert(name.clone(), ty);
         Ok(name)
     }
 
-    /// What `f` gives with every type written in full, from the root
-    /// namespace, without `using`s, as an alias's delegate is, since a
-    /// file's `using`s don't reach its aliases.
-    fn qualified<T>(&mut self, f: impl FnOnce(&mut Self) -> R<T>) -> R<T> {
-        let was = std::mem::replace(&mut self.qualify, true);
+    /// The file's `using`s: its namespaces', then its aliases', `IntOp =
+    /// Func<int, int>` ([`crate::tree`] writes them after the namespace).
+    /// An alias's delegate names its classes as the code does, but only
+    /// through the namespaces the code imports, adding none, as a new one
+    /// could make another name ambiguous (`System.Attribute` beside a
+    /// library's `Attribute`): `System.Func<int, int>` where nothing else
+    /// imports `System`.
+    pub(crate) fn file_usings(&mut self) -> R<Vec<String>> {
+        let mut out: Vec<String> = self.usings.iter().cloned().collect();
+        for (name, ty) in std::mem::take(&mut self.aliases) {
+            let shape = self.unaliased(|t| t.delegate(ty, false))?;
+            out.push(format!("{name} = {shape}"));
+        }
+        Ok(out)
+    }
+
+    /// What `f` gives as an alias's delegate is written
+    /// ([`Self::file_usings`]): each `@fun` interface as its delegate, as
+    /// C# resolves an alias without the other aliases beside it, and
+    /// adding no `using`s. Aliases follow the file's namespace, where its
+    /// `using`s reach them, so the rest is written as the code's types
+    /// are, but outside any type, so each is the same whatever used it.
+    fn unaliased<T>(&mut self, f: impl FnOnce(&mut Self) -> R<T>) -> R<T> {
+        let was = std::mem::replace(&mut self.unaliased, true);
+        let in_type = self.in_type.take();
         let out = f(self);
-        self.qualify = was;
+        self.unaliased = was;
+        self.in_type = in_type;
         out
     }
 
-    /// A function value's delegate type: its signature's `Func` or
-    /// `Action` ([`Self::shape_delegate`]), but a core role name in
-    /// [`ROLES`] that delegate.
-    pub(crate) fn delegate(&mut self, ty: TypeId) -> R<String> {
+    /// A function value's delegate type, at the top level or `nested`
+    /// ([`Self::ty_at`]): its signature's `Func` or `Action`
+    /// ([`Self::shape_delegate`]), but a core role name in [`ROLES`] that
+    /// delegate.
+    pub(crate) fn delegate(&mut self, ty: TypeId, nested: bool) -> R<String> {
         let p = self.p;
         if let TypeData::Nominal { decl, .. } = p.types.get(ty) {
             if self.wide_fun(decl) {
-                return self.ty(ty);
+                return self.ty_at(ty, nested);
             }
         }
         if let TypeData::Nominal { decl, args } = p.types.get(ty) {
@@ -183,14 +230,15 @@ impl Translator<'_> {
                     Expr::Name(n) => n,
                     _ => name.to_string(),
                 };
+                // A role's type arguments are its parameters' types.
                 let mut texts = Vec::new();
                 for &t in p.types.list(args) {
-                    texts.push(self.ty_in(t)?);
+                    texts.push(self.ty_at(t, nested)?);
                 }
                 return Ok(format!("{name}<{}>", texts.join(", ")));
             }
         }
-        self.shape_delegate(ty)
+        self.shape_delegate(ty, nested)
     }
 
     /// The XML doc comment of a function, method, or constructor `decl`
@@ -275,19 +323,23 @@ impl Translator<'_> {
         // Types as the code writes them, but leaving the file's `using`s
         // as the code alone needs them.
         let usings = self.usings.clone();
+        let aliases = self.aliases.clone();
         let mut types = || -> R<_> {
-            let args = (p.types.list(args).iter()).map(|&a| self.ty_in(a));
+            // As the Temper type reads, at the top level, as its
+            // parameters and result are.
+            let args = (p.types.list(args).iter()).map(|&a| self.ty(a));
             let args = args.collect::<R<Vec<_>>>()?;
-            let params = sig.params.iter().map(|&t| self.ty_in(t));
+            let params = sig.params.iter().map(|&t| self.ty(t));
             let params = params.collect::<R<Vec<_>>>()?;
             let result = match sig.result == TypeId::VOID {
                 true => "void".to_string(),
-                false => self.ty_in(sig.result)?,
+                false => self.ty(sig.result)?,
             };
             Ok((args, params, result))
         };
         let types = types();
         self.usings = usings;
+        self.aliases = aliases;
         let (args, params, result) = types.ok()?;
         let names = temper_tmpl::analysis::param_names(p, apply);
         let params: Vec<String> = (params.iter().zip(names))
@@ -309,9 +361,40 @@ impl Translator<'_> {
         Some(text)
     }
 
+    /// Which of function type `ty`'s parameters and result (last) its
+    /// `@fun` interface writes whole in its own declaration, mentioning
+    /// no type parameter: `IntMaybe(i: Int): Int?`'s both, and
+    /// `Mixed<T>(x: T?): Int?`'s result. As interfaces are nominal,
+    /// generic code sees one only whole, as a type argument, never its
+    /// slots, so such a slot is written as at the top level wherever the
+    /// type is, the same in generic and concrete code. A plain function
+    /// type has none, as generic code may write its slots
+    /// (`Mapper<T, T?>`'s are its type parameters').
+    pub(crate) fn own_slots(&self, ty: TypeId) -> Vec<bool> {
+        let p = self.p;
+        let fun_sig = temper_tmpl::analysis::fun_signature(p, ty);
+        let count = fun_sig
+            .and_then(|s| p.types.signature(s))
+            .map_or(0, |s| s.params.len());
+        let mut own = vec![false; count + 1];
+        let TypeData::Nominal { decl, .. } = p.types.get(ty) else {
+            return own;
+        };
+        let apply = temper_tmpl::analysis::fun_apply(p, decl);
+        let Some(sig) = apply.and_then(|a| p.signature(a)) else {
+            return own;
+        };
+        let slots = sig.params.iter().chain([&sig.result]);
+        for (o, &t) in own.iter_mut().zip(slots) {
+            *o = !p.types.is_generic(t);
+        }
+        own
+    }
+
     /// A delegate type from a signature: `Func<A, R>`, or `Action<A>`
-    /// (`Action` alone) for one that returns `Void`.
-    pub(crate) fn shape_delegate(&mut self, ty: TypeId) -> R<String> {
+    /// (`Action` alone) for one that returns `Void`, its parameters and
+    /// result where it is, at the top level or `nested`.
+    pub(crate) fn shape_delegate(&mut self, ty: TypeId, nested: bool) -> R<String> {
         let Some(sig) = temper_tmpl::analysis::fun_signature(self.p, ty) else {
             return not_yet("a delegate for another type");
         };
@@ -327,14 +410,15 @@ impl Translator<'_> {
             ));
         }
         let (params, result) = (s.params.to_vec(), s.result);
+        let own = self.own_slots(ty);
         let mut texts = Vec::new();
-        for t in params {
-            texts.push(self.ty_in(t)?);
+        for (i, t) in params.into_iter().enumerate() {
+            texts.push(self.ty_at(t, nested && !own[i])?);
         }
         let name = if result == TypeId::VOID {
             "Action"
         } else {
-            texts.push(self.ty_in(result)?);
+            texts.push(self.ty_at(result, nested && !own[own.len() - 1])?);
             "Func"
         };
         let name = match self.class(name) {
@@ -383,17 +467,16 @@ impl Translator<'_> {
             }
             _ => None,
         };
-        let nested = name.is_none() && self.splits(decl);
+        // One that converts where it's given is a local function, which
+        // the conversion's wrapper calls, rather than a lambda cast to
+        // its own delegate ([`Translator::convert`]).
+        let local_fn = name.is_none() && self.slots.contains_key(&id);
         let result = (|| -> R<Expr> {
             if generator {
                 let local = name.clone().unwrap_or_else(|| self.name(decl));
-                let e = self.generator(id, decl, params, body, local)?;
-                return match nested {
-                    true => self.nested_fun(decl, e),
-                    false => Ok(e),
-                };
+                return self.generator(id, decl, params, body, local);
             }
-            if let ([ret], None, false) = (stmts.as_slice(), &name, nested) {
+            if let ([ret], None, false) = (stmts.as_slice(), &name, local_fn) {
                 let value = match p.nodes.get(*ret) {
                     Node::Return { value: Some(value) } => Some(value),
                     Node::ExprStatement { expr } if void => Some(expr),
@@ -429,10 +512,7 @@ impl Translator<'_> {
                 params: ps,
                 body: body.unwrap_or_default(),
             });
-            match nested {
-                true => self.nested_fun(decl, Expr::name(local)),
-                false => Ok(Expr::name(local)),
-            }
+            Ok(Expr::name(local))
         })();
         let (loops, labels, result_ty, in_function, in_generator, yielded) = saved;
         self.yielded = yielded;
@@ -510,54 +590,6 @@ impl Translator<'_> {
         Ok(Expr::name(local))
     }
 
-    /// Whether a function's own signature has a top-level `X?` that's
-    /// C#'s own, where its function type has `Optional<X>`
-    /// ([`Self::ty_in`]), so its value needs [`Self::nested_fun`].
-    pub(crate) fn splits(&self, decl: DeclId) -> bool {
-        let p = self.p;
-        let Some(sig) = p.signature(decl) else {
-            return false;
-        };
-        (sig.params.iter().chain([&sig.result]))
-            .any(|&t| p.types.is_nullable(t) && !self.is_optional(t))
-    }
-
-    /// Function `f`, `decl`'s, as a value of its function type, where its
-    /// own signature has a top-level `X?` ([`Self::splits`]): a lambda
-    /// that converts, `(Optional<int> a) => Optional.Of<int>(f(
-    /// Optional.ToNullable<int>(a)))`.
-    pub(crate) fn nested_fun(&mut self, decl: DeclId, f: Expr) -> R<Expr> {
-        let p = self.p;
-        let Some(sig) = p.signature(decl) else {
-            return Ok(f);
-        };
-        let (params, result) = (sig.params.to_vec(), sig.result);
-        let mut heads = Vec::new();
-        let mut args = Vec::new();
-        for t in params {
-            let name = self.temporary("a");
-            heads.push(format!("{} {name}", self.ty_in(t)?));
-            args.push(self.converted(
-                Expr::name(name),
-                t,
-                p.types.is_nullable(t),
-                self.is_optional(t),
-            )?);
-        }
-        let call = f.call(args);
-        let body = match result == TypeId::VOID {
-            true => call,
-            false => {
-                let to = p.types.is_nullable(result);
-                self.converted(call, result, self.is_optional(result), to)?
-            }
-        };
-        Ok(Expr::Lambda(
-            vec![format!("({})", heads.join(", "))],
-            Box::new(body),
-        ))
-    }
-
     /// A declared function or static method as its method group:
     /// `AddOne`, `Scaler.Triple`, or another module's through its class.
     pub(crate) fn function_ref(&mut self, target: DeclId) -> R<Expr> {
@@ -576,14 +608,10 @@ impl Translator<'_> {
             let ty = self.type_name(owner);
             return Ok(Expr::name(ty).member(name));
         }
-        let f = match self.owner_class(target) {
+        Ok(match self.owner_class(target) {
             Some(class) => Expr::name(class).member(self.name(target)),
             None => Expr::name(self.name(target)),
-        };
-        match self.splits(target) {
-            true => self.nested_fun(target, f),
-            false => Ok(f),
-        }
+        })
     }
 
     /// A function value as the delegate `want` is: as it is where it's a
@@ -598,8 +626,8 @@ impl Translator<'_> {
         if group || matches!(e, Expr::Lambda(..)) {
             return Ok(e);
         }
-        let have = self.delegate(p.nodes.ty(value))?;
-        if have == self.delegate(want)? {
+        let have = self.delegate(p.nodes.ty(value), false)?;
+        if have == self.delegate(want, false)? {
             return Ok(e);
         }
         // As the code names it, by its alias if it has one.

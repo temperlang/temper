@@ -1,9 +1,10 @@
 using System.Collections.Generic;
 using TemperLang.Core;
-using Callout = System.Action<string, bool>;
-using SameState = System.Func<bool, bool, bool>;
 
 namespace ContentTags;
+
+using Callout = System.Action<string, bool>;
+using SameState = System.Func<bool, bool, bool>;
 
 public static class ContentTagsGlobal
 {

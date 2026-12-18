@@ -1,6 +1,6 @@
-using IntOp = System.Func<int, int>;
-
 namespace Functions;
+
+using IntOp = System.Func<int, int>;
 
 internal class Gate
 {

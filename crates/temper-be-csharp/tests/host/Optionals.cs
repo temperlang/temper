@@ -1,9 +1,10 @@
 // Host code using the generated `NullableGenerics` library's nested
 // nullables, for `functional.rs`'s `runs`: any `X?` inside a type
-// argument or function type is `TemperLang.Core.Optional<X>`, so hosts
-// pass plain values, `null`, `Optional.None`, and views of their own
-// lists and dictionaries. It prints a line per check, which the test
-// compares with what it expects. csc compiles it with nullable reference
+// argument is `TemperLang.Core.Optional<X>`, so hosts pass plain values,
+// `null`, `Optional.None`, and views of their own lists and dictionaries;
+// a function type's own `X?` is C#'s own, as a parameter's is, and so
+// is a `@fun` interface's own anywhere. It prints a line per check, which
+// the test compares with what it expects. csc compiles it with nullable reference
 // types and warnings as errors.
 
 using System;
@@ -82,6 +83,34 @@ static class Optionals
         KeyValuePair<int, Optional<string>> pair = NullableGenericsGlobal.PairUp(1, "x");
         Console.WriteLine($"functions {mapped} {kept} {pair.Key} {pair.Value.OrNull()}");
 
+        // A function type's own `X?` is C#'s own: a host's callback returns
+        // `int?`, null or a value; generic code's `T?` is `Optional<T>`.
+        int halved = NullableGenericsGlobal.ApplyOr(4, i => i % 2 == 0 ? i / 2 : null);
+        int dropped = NullableGenericsGlobal.ApplyOr(3, i => i % 2 == 0 ? i / 2 : null);
+        Func<int, int?> named = Halve;
+        Func<int, Optional<int>> made = NullableGenericsGlobal.Maker(7, true);
+        Console.WriteLine($"callbacks {halved} {dropped} {NullableGenericsGlobal.ApplyOr(8, named)} {made(1).OrNull()}");
+
+        // A `@fun` interface's own `X?` is C#'s own in a list too, so a
+        // host's list of callbacks goes in as it is; a generic one's `T?`
+        // is `Optional<T>` there, as generic code has it.
+        var callbacks = new List<Func<int, int?>> { Halve, i => null };
+        var mixers = new List<Func<Optional<string>, int?>> { s => s.HasValue ? 1 : null };
+        int allFour = NullableGenericsGlobal.ApplyAll(4, callbacks);
+        int mixedA = NullableGenericsGlobal.ApplyMixed<string>("a", mixers);
+        int mixedNull = NullableGenericsGlobal.ApplyMixed<string>(null, mixers);
+        Console.WriteLine($"callback lists {allFour} {mixedA} {mixedNull}");
+
+        // A value converted if it's there, as generated code converts a
+        // function value between generic code's view and the host's; a
+        // null result is none.
+        Optional<Func<int, Optional<int>>> generic = Optional.Some(made);
+        Func<int, int?>? native = generic.Convert<Func<int, int?>>(f => i => f(i).OrNull()).OrNull();
+        Optional<int> doubled = five.Convert(i => i * 2);
+        Optional<string> noString = none.Convert(i => i.ToString());
+        Console.WriteLine(
+            $"convert {native!(1)} {doubled} {noString.HasValue} {five.Convert<string?>(i => null).HasValue}");
+
         // A dictionary's values, through a view, which follows the host's
         // later changes; and back.
         var counts = new Dictionary<string, int?> { ["a"] = null, ["b"] = 3 };
@@ -96,6 +125,8 @@ static class Optionals
         IPile<int> stack = new HostPile();
         Console.WriteLine($"pile {stack.All().Count} {stack.All()[0]}");
     }
+
+    static int? Halve(int i) => i % 2 == 0 ? i / 2 : null;
 
     sealed class HostPile : IPile<int>
     {
