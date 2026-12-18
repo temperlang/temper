@@ -54,6 +54,7 @@ This repository is Temper's compiler, written in Rust. Start with:
 | `temper-lsp` | The language server, `temper lsp` |
 | `tempest` | The command-line tool, `temper`: argument parsing and output |
 | `temper-wasm` | The compiler for the browser, the base of the playground |
+| `temper-semver` | Semantic versions as libraries give them, and [bump specifiers](../tools/cli.md#bump-specifiers), which change them |
 | `temper-os` | The OS calls std lacks, behind safe functions: the only crate with unsafe code; and paths as messages print them |
 
 Also: `lib/std/` and `lib/core/` (Temper's std library and core, in

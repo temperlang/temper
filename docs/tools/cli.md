@@ -342,6 +342,47 @@ so a script can tell them from a failure:
   `cppv`, `java8`, and `mypyc` are variants of C++, Java, and Python
   that the backends don't cover yet.
 
+## Bump specifiers
+
+A *bump specifier* says how to change a library's
+[semantic version](https://semver.org/spec/v2.0.0.html): changes
+separated by commas, applied in order. Spaces around the commas are
+ignored, so `'patch, pre+=wip'` is `patch,pre+=wip`. The coming `temper
+bump` will apply one to a library's version, or to `0.0.0` if it has
+none, and write the result into its `config.temper.md`; it isn't
+available yet.
+
+| Change | What it does |
+|---|---|
+| A version, as `1.0.1` | Replaces the version; only as the first change |
+| `major` | Adds one to the major number, and makes minor and patch 0 |
+| `minor` | Adds one to the minor number, and makes patch 0 |
+| `patch` | Adds one to the patch number |
+| `pre=IDS`, `build=IDS` | Replaces the pre-release or build identifiers; with nothing after `=`, removes them |
+| `pre+=IDS`, `build+=IDS` | Appends identifiers, even ones already there |
+| `pre-=IDS`, `build-=IDS` | Removes every identifier equal to one given; ones not there are ignored |
+
+`IDS` is one or more identifiers separated by dots, as SemVer has them:
+ASCII letters, digits, and hyphens, and a pre-release's numbers
+without leading zeros. `major`, `minor`, and `patch` keep the
+pre-release and build. Anything else is an error, and so is a number
+that would grow past 2⁶⁴−1.
+
+| Version | Specifier | Result |
+|---|---|---|
+| `1.4.3` | `minor` | `1.5.0` |
+| `1.4.3` | `major, pre=wip` | `2.0.0-wip` |
+| `1.0.1` | `patch, pre+=wip` | `1.0.2-wip` |
+| `1.0.1-wip` | `pre=` | `1.0.1` |
+| `2.0.0-rc.1` | `pre=rc.2` | `2.0.0-rc.2` |
+| `1.0.0-wip.x` | `pre-=wip, pre+=wip` | `1.0.0-x.wip` |
+| anything | `1.0.1` | `1.0.1` |
+
+The rules are few on purpose, and nothing beyond them is blocked:
+`minor, major, major` on `1.4.3` gives `3.0.0`. Whether a version can
+be released isn't the specifier's concern: `0.0.0` and `wip`
+pre-releases are versions, which a publishing workflow can refuse.
+
 ## Diagnostics
 
 Each problem is reported as `path:line:column: level: message`, at one

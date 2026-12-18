@@ -528,14 +528,15 @@ impl Reader<'_> {
 
 /// What's wrong with a string the config exports, if anything. Package
 /// files take them all as metadata, and a library's version goes into
-/// each using library's files too: a version is SemVer, as
-/// [`temper_tmpl::version::Version::parse`] takes it; a name, which
+/// each using library's files too: a version is any semantic version,
+/// as [`temper_semver::SemVer`] reads it, which each backend spells as
+/// its package tools take it ([`temper_tmpl::spell_version`]); a name, which
 /// names directories and packages, is a dashed identifier, as
 /// [`crate::project::dashed`] takes it; and text holds no control
 /// characters but tabs and line breaks, which no package file needs and
 /// some (XML's) can't hold.
 fn string_problem(key: &str, s: &str) -> Option<String> {
-    if key == "version" && temper_tmpl::version::Version::parse(s).is_none() {
+    if key == "version" && s.parse::<temper_semver::SemVer>().is_err() {
         return Some(format!(
             "`version` is a version, as `1.2.3` or `1.2.3-beta.1`, not `{s}`"
         ));
@@ -815,6 +816,7 @@ mod tests {
     #[test]
     fn versions_and_metadata_text() {
         let text = "    export let version = \"1.2.3-beta.1\";
+    export let version = \"1.0.2-wip+build.5\";
     export let description = \"Line one\\n\\tline two\\r\\n\";
     export let version = \"0.1.0\\\"<x>'\\n\";
     export let version = \"1.0\";
@@ -843,7 +845,7 @@ mod tests {
             ]
         );
         let kept: Vec<&str> = said.exports.iter().map(|(k, _)| k.as_str()).collect();
-        assert_eq!(kept, ["version", "description", "name"]);
+        assert_eq!(kept, ["version", "version", "description", "name"]);
     }
 
     /// Problems quote values with their control characters escaped, so

@@ -661,7 +661,7 @@ fn cmake_version(version: &str) -> Option<(String, String)> {
     if matches!(version, "0.0.0" | "") {
         return None;
     }
-    let full = temper_tmpl::version::respell(version, Spelling::SemVer);
+    let full = temper_tmpl::spell_version(version, Spelling::SemVer);
     let numbers = match temper_tmpl::version::Version::parse(version) {
         Some(v) => v.spell(Spelling::CMake),
         None => version.split(['-', '+']).next().unwrap_or("").to_string(),

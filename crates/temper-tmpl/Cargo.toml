@@ -14,6 +14,8 @@ workspace = true
 # but the OS calls behind its tools' children.
 [dependencies]
 temper-os = { path = "../temper-os" }
+# Libraries' versions, which may be any semantic version (`spell_version`).
+temper-semver = { path = "../temper-semver" }
 
 [features]
 # Counts the kids lists read on each thread (`nodes::kids_read`), which
