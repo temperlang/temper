@@ -73,8 +73,7 @@ const selectCodePoints = "\x00\x01\x02\x03\x04\x05\x06\x07\x08\t\n\x0b\x0c\r\x0e
   p3.startObject();
   /** @type {OrNullJsonAdapter<number>} */
   const intOrNullAdapter = new OrNullJsonAdapter(int32JsonAdapter());
-  /** @type {number | null} */
-  const x = null;
+  const x = /** @type {number | null} */ (null);
   const y = 123;
   p3.objectKey("x");
   intOrNullAdapter.encodeToJson(x, /** @type {JsonProducer} */ (/** @type {unknown} */ (p3)));

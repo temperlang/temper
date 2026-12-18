@@ -34,6 +34,10 @@ public final class FlatOptionsGlobal {
         return u.name;
     }
 
+    static <U extends Named> String nameOrElse(U u, String fallback) {
+        return u.name + "/" + fallback;
+    }
+
     static int sumOr(int i, int j) {
         return i + j;
     }
@@ -121,12 +125,8 @@ public final class FlatOptionsGlobal {
 
     static <S extends @Nullable Object, T extends @Nullable Object, W extends S> int sides(S s, T t, W w) {
         List<S> ss = Core.<S>listOf(s, w);
-        List<T> ts = Core.<T>listOf(t);
+        List<T> ts = Core.<T>listOf(t, Core.<W, T>uncheckedCast(w));
         return ss.size() + ts.size();
-    }
-
-    static @Nullable Integer noInt() {
-        return null;
     }
 
     static String orNull(@Nullable String w) {
@@ -197,7 +197,7 @@ public final class FlatOptionsGlobal {
         console.log(t3 + (subject4 == null ? -1 : subject4));
         String t4 = notNull(new Named("n")) + " " + nameOr(new Named("o"), new Named("p")) + " ";
         @Nullable String subject5 = nameOf(new Named("q"));
-        console.log(t4 + (subject5 == null ? "none" : subject5));
+        console.log(t4 + (subject5 == null ? "none" : subject5) + " " + nameOrElse(new Named("r"), "s"));
         console.log(sumOr(1, 2) + " " + isCounted());
         @Nullable String part3 = eitherOr(null, "b");
         String t5 = (part3 == null ? "null" : part3) + " ";
@@ -219,15 +219,17 @@ public final class FlatOptionsGlobal {
         console.log((firstNonNull(maybeInts) + 1) + " " + firstNonNull(Core.<@Nullable Named>listOf(new Named("m"))).name);
         console.log(describe(new Crate()) + " " + describe(null) + " " + describeBoth(new Crate()));
         console.log(label(new Tin()) + " " + labelVia(new Tin()) + " " + maybeLabel(null) + " " + maybeLabel(new Tin()));
-        List<@Nullable Integer> chained = chain(noInt(), 1, 2);
-        List<@Nullable Integer> forwards = forward(3, 4, noInt());
-        int written = sides(noInt(), noInt(), 5);
-        int inferred = sides(noInt(), noInt(), 6);
+        @Nullable Integer noInt = null;
+        List<@Nullable Integer> chained = chain(noInt, 1, 2);
+        List<@Nullable Integer> forwards = forward(3, 4, noInt);
+        int written = sides(noInt, noInt, 5);
+        int inferred = sides(noInt, noInt, 6);
+        int nulled = sides(null, noInt, 7);
         String t9 = chained.size() + " ";
         @Nullable Integer subject9 = Core.listGet(chained, 0);
         String t10 = t9 + (subject9 == null ? -1 : subject9) + " ";
         @Nullable Integer subject10 = Core.listGet(forwards, 2);
-        console.log(t10 + (subject10 == null ? -1 : subject10) + " " + written + " " + inferred);
+        console.log(t10 + (subject10 == null ? -1 : subject10) + " " + written + " " + inferred + " " + nulled);
         List<@Nullable String> words = Core.<@Nullable String>listOf("a", null, "c");
         Function<@Nullable String, @Nullable String> fn = w -> {
             if (w == null) {

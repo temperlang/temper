@@ -67,8 +67,7 @@ public final class LibrariesGlobal {
 
     static List<Double> cubes(Grid grid) {
         try {
-            List<Double> more = Core.listMapDoubleToDouble(scaled(grid).values, x -> x * x * x);
-            return more;
+            return Core.listMapDoubleToDouble(scaled(grid).values, x -> x * x * x);
         } catch (RuntimeException ignored) {
             throw new AssertionError("panic");
         }

@@ -302,8 +302,7 @@ public static class NullableGenericsGlobal
 
     internal static Optional<U> FirstOf<U>(IReadOnlyList<Optional<U>> ls)
     {
-        Optional<U> first = Listed.Get(ls, 0);
-        return first;
+        return Listed.Get(ls, 0);
     }
 
     internal static U Same<U>(U x)

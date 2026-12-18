@@ -698,7 +698,7 @@ impl Settle {
             self.lib.report(Level::Error, message, span);
             return true;
         }
-        if self.check_unbindable(&solved) {
+        if self.check_several_bounds(&solved) || self.check_unbindable(&solved) {
             return true;
         }
         if self.check_null_alone(&solved) {
@@ -1167,7 +1167,8 @@ impl Settle {
     /// Not one that an argument whose type isn't known may bind, nor any
     /// where the call has too many type arguments, as those are errors
     /// of their own, nor one whose bound names it (`K extends
-    /// MapKey<K>`).
+    /// MapKey<K>`), nor one with several bounds, which needs a type
+    /// argument ([`Settle::check_several_bounds`]).
     pub(super) fn bind_unsolved(&mut self, solved: &mut Solved) {
         if solved.wrong_type_arity() {
             return;
@@ -1184,6 +1185,9 @@ impl Settle {
         }
         for k in 0..solved.formals.len() {
             if solved.actuals[k] != UNKNOWN || solved.blocked[k] {
+                continue;
+            }
+            if self.declared_bounds(solved.formals[k]).len() > 1 {
                 continue;
             }
             // Core leaves a bound it doesn't write unknown, as `T` in
@@ -1246,6 +1250,68 @@ impl Settle {
         true
     }
 
+    /// Reports a call's formal with several bounds that nothing binds,
+    /// from the arguments or the type wanted, and no type argument
+    /// gives, as `W` in `pick(1, 2)` for `pick<S, T, W extends S &
+    /// T>(s: S, t: T): List<W>`: no one bound need fit the others, so it
+    /// needs a type argument (`no-implicit-bound`), at the call, as
+    /// `pick<Int32, Int32, Int32>(1, 2)` where [`Settle::bounds_meet`]
+    /// finds one that fits. Returns whether it reported one.
+    fn check_several_bounds(&mut self, solved: &Solved) -> bool {
+        let mut bound = solved.clone();
+        self.bind_unsolved(&mut bound);
+        let Some(k) = (0..bound.formals.len()).find(|&k| {
+            bound.actuals[k] == UNKNOWN
+                && !bound.blocked[k]
+                && self.declared_bounds(bound.formals[k]).len() > 1
+        }) else {
+            return false;
+        };
+        let mut given = Vec::with_capacity(bound.formals.len());
+        for j in 0..bound.formals.len() {
+            let actual = match j == k {
+                true => self.bounds_meet(&bound, k),
+                false => Some(bound.actuals[j]).filter(|&a| {
+                    let types = &self.typing.types;
+                    types.is_known(a) && !types.mentions(a, &bound.formals)
+                }),
+            };
+            match actual {
+                Some(a) => given.push(self.show(a)),
+                None => break,
+            }
+        }
+        let call = (given.len() == bound.formals.len()).then(|| self.example_call(solved, &given));
+        let formal = self.typing.types.param(solved.formals[k]);
+        let formal = self.show(formal);
+        let message = Message::Kinds(KindMessage::SeveralBounds(formal, call));
+        let span = self.lib.tree.span(solved.call);
+        self.lib.report(Level::Error, message, span);
+        true
+    }
+
+    /// The bound of a call's `k`th formal that fits each of its others,
+    /// with what the call binds put in, nullable where any is, as a
+    /// written binding must be (`formal-bindings`): `Int32?` for `W
+    /// extends S & T` with `S` an `Int32` and `T` an `Int32?` would be,
+    /// but it isn't an `Int32`, so none fits. None where a bound isn't
+    /// known.
+    fn bounds_meet(&mut self, solved: &Solved, k: usize) -> Option<TypeId> {
+        let bounds: Vec<TypeId> = (self.declared_bounds(solved.formals[k]).into_iter())
+            .map(|b| (self.typing.types).substitute(b, &solved.formals, &solved.actuals))
+            .collect();
+        let types = &mut self.typing.types;
+        if (bounds.iter()).any(|&b| !types.is_known(b) || types.mentions(b, &solved.formals)) {
+            return None;
+        }
+        let nullable = (bounds.iter()).any(|&b| matches!(types.get(b), TypeData::Nullable(_)));
+        let candidates: Vec<TypeId> = (bounds.iter())
+            .map(|&b| if nullable { types.nullable(b) } else { b })
+            .collect();
+        (candidates.into_iter())
+            .find(|&m| (bounds.iter()).all(|&b| types.is_subtype(m, b) == Some(true)))
+    }
+
     /// The call [`Settle::check_null_alone`] reports, with its type
     /// arguments given, as `id<String?>(null)`: `String?` for each formal
     /// only null binds, and the others as solved or else as their
@@ -1269,6 +1335,12 @@ impl Settle {
                 false => return None,
             });
         }
+        Some(self.example_call(solved, &given))
+    }
+
+    /// A call as written, with type arguments `given`, for a message's
+    /// suggestion, as `id<String?>(null)` or `new Pair<String?>(null)`.
+    fn example_call(&mut self, solved: &Solved, given: &[String]) -> String {
         let args: Vec<String> = (solved.args.iter())
             .map(|&a| self.lib.source_text(self.lib.tree.span(a)).to_string())
             .collect();
@@ -1277,11 +1349,7 @@ impl Settle {
             self.scopes.resolved_builtin(c) == Some(Builtin::Function(Function::New))
         });
         let new = if new { "new " } else { "" };
-        Some(format!(
-            "{new}{callee}<{}>({})",
-            given.join(", "),
-            args.join(", ")
-        ))
+        format!("{new}{callee}<{}>({})", given.join(", "), args.join(", "))
     }
 
     /// Whether a value of type `s` can't be passed where a `t` is wanted,

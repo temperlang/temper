@@ -596,8 +596,7 @@ static std::shared_ptr<Grid> scaled(std::shared_ptr<Grid> const & grid) {
 
 static std::shared_ptr<std::vector<double>> cubes(std::shared_ptr<Grid> const & grid) {
   try {
-    std::shared_ptr<std::vector<double>> more = core::List::map(libraries::scaled(grid)->values, [](double x) -> double { return x * x * x; });
-    return more;
+    return core::List::map(libraries::scaled(grid)->values, [](double x) -> double { return x * x * x; });
   } catch (core::TemperBubble const &) {
     core::panic();
   }

@@ -1973,13 +1973,29 @@ impl<'a> Translator<'a> {
                 }
             }
             // A type parameter's value as a bound Java doesn't give it
-            // ([`java_bounds`]): cast.
+            // ([`java_bounds`]): cast, which javac checks for a class;
+            // to a type parameter, as `T` for a `W extends S & T`, or a
+            // generic type, it can't, so `Core.<W, T>uncheckedCast(w)`, which
+            // keeps javac's unchecked warning to the runtime.
             Node::Upcast { value } => {
                 let v = self.expr(value)?;
                 let to = p.types.non_null(p.nodes.ty(id));
                 match p.types.get(p.types.non_null(p.nodes.ty(value))) {
                     TypeData::TypeParam { decl } if !java_bound_fits(p, decl, to) => {
-                        Expr::Cast(self.ty(to)?, Box::new(v))
+                        let unchecked = match p.types.get(to) {
+                            TypeData::TypeParam { .. } => true,
+                            TypeData::Nominal { args, .. } => !p.types.list(args).is_empty(),
+                            _ => false,
+                        };
+                        if unchecked {
+                            let from = self.type_arg(p.nodes.ty(value))?;
+                            let ty = self.type_arg(p.nodes.ty(id))?;
+                            self.import("temper.core.Core");
+                            let cast = format!("<{from}, {ty}>uncheckedCast");
+                            Expr::name("Core").method(cast, vec![v])
+                        } else {
+                            Expr::Cast(self.ty(to)?, Box::new(v))
+                        }
                     }
                     _ => v,
                 }

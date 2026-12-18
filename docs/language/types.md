@@ -2235,7 +2235,9 @@ nullable where any formal it extends is, carried down chains of bounds
 in any order. Making a binding nullable works only at the top level: a
 `List<String>` doesn't convert to a `List<String?>`. `null` alone binds
 no agnostic formal: `id(null)` for `let id<T>(x: T): T` is an error
-asking for `id<String?>(null)`.
+asking for `id<String?>(null)`. Nor does anything bind a formal with
+several bounds that no argument or wanted type binds: it needs a type
+argument.
 
 `AnyValue` isn't nullable, so a nullable type doesn't fit a bound of
 `AnyValue`. Core's and std's formals that may bind nullable types, such

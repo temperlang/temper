@@ -98,8 +98,7 @@ public static class LibrariesGlobal
     {
         try
         {
-            IReadOnlyList<double> more = Listed.Map(Scaled(grid).Values, (double x) => x * x * x);
-            return more;
+            return Listed.Map(Scaled(grid).Values, (double x) => x * x * x);
         }
         catch
         {

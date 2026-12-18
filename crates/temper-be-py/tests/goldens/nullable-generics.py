@@ -481,8 +481,7 @@ OnMaybeOr: _TypeAlias = _Callable[[IntMaybe | None], int | None]
 
 
 def _first_of(ls: _Sequence[_U | None], /) -> _U | None:
-    first: _U | None = _list_get(ls, 0)
-    return first
+    return _list_get(ls, 0)
 
 
 def _same(x: _U, /) -> _U:

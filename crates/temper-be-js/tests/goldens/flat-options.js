@@ -53,6 +53,16 @@ function nameOf(u) {
 }
 
 /**
+ * @template {Named} U
+ * @param {U} u
+ * @param {string} fallback
+ * @returns {string}
+ */
+function nameOrElse(u, fallback) {
+  return `${u.name}/${fallback}`;
+}
+
+/**
  * @param {number} i
  * @param {number} j
  * @returns {number}
@@ -232,13 +242,8 @@ function sides(s, t, w) {
   /** @type {readonly S[]} */
   const ss = Object.freeze([s, w]);
   /** @type {readonly T[]} */
-  const ts = Object.freeze([t]);
+  const ts = Object.freeze([t, w]);
   return (ss.length + ts.length) | 0;
-}
-
-/** @returns {number | null} */
-function noInt() {
-  return null;
 }
 
 /**
@@ -450,7 +455,7 @@ let t$1;
   t$1 = subject2 == null ? null : subject2.name;
 }
 console.log(`${t$1 ?? "none"} ${(oneNamed == null ? null : oneNamed.name) ?? "none"} ${firstOrNull(Object.freeze([3])) ?? -1}`);
-console.log(`${notNull(new Named("n"))} ${nameOr(new Named("o"), new Named("p"))} ${nameOf(new Named("q")) ?? "none"}`);
+console.log(`${notNull(new Named("n"))} ${nameOr(new Named("o"), new Named("p"))} ${nameOf(new Named("q")) ?? "none"} ${nameOrElse(new Named("r"), "s")}`);
 console.log(`${sumOr(1, 2)} ${isCounted()}`);
 console.log(`${eitherOr(null, "b") ?? "null"} ${eitherOr("a", "b") ?? "null"} ${eitherOr(null, null) ?? -1}`);
 console.log(`${isNull(null)} ${isNull("a")} ${isNull("a")}`);
@@ -463,13 +468,15 @@ const maybeInts = Object.freeze([null, 4]);
 console.log(`${(/** @type {number} */ (firstNonNull(maybeInts)) + 1) | 0} ${/** @type {Named} */ (firstNonNull(Object.freeze([new Named("m")]))).name}`);
 console.log(`${describe(new Crate())} ${describe(null)} ${describeBoth(new Crate())}`);
 console.log(`${label(new Tin())} ${labelVia(new Tin())} ${maybeLabel(null)} ${maybeLabel(new Tin())}`);
+const noInt = /** @type {number | null} */ (null);
 /** @type {readonly (number | null)[]} */
-const chained = chain(noInt(), 1, 2);
+const chained = chain(noInt, 1, 2);
 /** @type {readonly (number | null)[]} */
-const forwards = forward(3, 4, noInt());
-const written = sides(noInt(), noInt(), 5);
-const inferred = sides(noInt(), noInt(), 6);
-console.log(`${chained.length} ${listedGet(/** @type {(number | null)[]} */ (chained), 0) ?? -1} ${listedGet(/** @type {(number | null)[]} */ (forwards), 2) ?? -1} ${written} ${inferred}`);
+const forwards = forward(3, 4, noInt);
+const written = sides(noInt, noInt, 5);
+const inferred = sides(noInt, noInt, 6);
+const nulled = sides(/** @type {number | null} */ (null), noInt, 7);
+console.log(`${chained.length} ${listedGet(/** @type {(number | null)[]} */ (chained), 0) ?? -1} ${listedGet(/** @type {(number | null)[]} */ (forwards), 2) ?? -1} ${written} ${inferred} ${nulled}`);
 /** @type {readonly (string | null)[]} */
 const words = Object.freeze(["a", null, "c"]);
 
@@ -488,7 +495,7 @@ function fn(w) {
 /** @type {readonly (string | null)[]} */
 const marked = listedMap(/** @type {(string | null)[]} */ (words), fn);
 const shown = listedJoin(/** @type {(string | null)[]} */ (marked), ",", orNull);
-const noWord = null;
+const noWord = /** @type {string | null} */ (null);
 
 /**
  * @param {string | null} acc
@@ -510,8 +517,8 @@ const lastWord = listedReduceFrom(/** @type {(string | null)[]} */ (words), noWo
 const present = listedFilter(/** @type {(string | null)[]} */ (words), (w) => w != null);
 console.log(`${shown} ${lastWord == null ? "null" : lastWord} ${present.length} ${/** @type {string} */ (firstNonNull(marked))}`);
 /** @type {readonly (string | null)[]} */
-const maybes = listOf2(null, "a");
-console.log(`${maybes.length} ${lastOf(maybes) ?? "null"} ${lastOf(listOf2(1, null)) ?? -1} ${lastOf(listOf2(2, 3))}`);
+const maybes = listOf2(/** @type {string | null} */ (null), "a");
+console.log(`${maybes.length} ${lastOf(maybes) ?? "null"} ${lastOf(listOf2(1, /** @type {number | null} */ (null))) ?? -1} ${lastOf(listOf2(2, 3))}`);
 /** @type {readonly {}[]} */
 const empties = listOf2(empty(), empty());
 const maybeEmpty = eitherOr(null, empty());
@@ -527,7 +534,7 @@ const innerBox = new Box(firstOrNull(Object.freeze(["r"])));
 /** @type {Box<Box<string | null>>} */
 const boxedBox = new Box(innerBox);
 console.log(`${boxed.get() ?? "null"} ${boxedBox.get().get() ?? "null"}`);
-const noString = null;
+const noString = /** @type {string | null} */ (null);
 console.log(`${withDefault("a", noString) ?? "null"} ${withDefault("a", "b") ?? "null"} ${withDefault("a") ?? "null"}`);
 console.log(`${withDefault(1, null) ?? -1} ${withDefault("c") ?? "null"}`);
 /** @type {readonly string[]} */
@@ -543,7 +550,7 @@ listedGet(/** @type {Cell<number>[]} */ (cells), 0).held = null;
 const old = listedGet(/** @type {Cell<number>[]} */ (cells), 1).swap(null);
 /** @type {readonly (number | null)[]} */
 const heldNow = listedMap(/** @type {Cell<number>[]} */ (cells), (c) => c.held);
-console.log(`${old == null ? -1 : old} ${listedGet(/** @type {Cell<number>[]} */ (cells), 1).held ?? -1} ${heldNow.length} ${eitherInt(null, 3) ?? -1} ${lastOf(listOf2(2, null)) ?? -1}`);
+console.log(`${old == null ? -1 : old} ${listedGet(/** @type {Cell<number>[]} */ (cells), 1).held ?? -1} ${heldNow.length} ${eitherInt(null, 3) ?? -1} ${lastOf(listOf2(2, /** @type {number | null} */ (null))) ?? -1}`);
 /** @type {readonly (string | null)[]} */
 const nothing = Object.freeze([null]);
 console.log("before");

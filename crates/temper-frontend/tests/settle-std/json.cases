@@ -215,5 +215,5 @@ let bad(a: JsonAdapter<String?>): Void { new OrNullJsonAdapter<String?>(a); }
 let adapter = C.jsonAdapter();
 console.log("made");
 --- settled
-error `new OrNullJsonAdapter<String?>(a)`: <T extends AnyValue> is non-nullable and can't bind String?; pass a String
+error `new OrNullJsonAdapter<String?>(a)`: <T extends AnyValue> is non-nullable and can't bind String?; pass a value of type String
 log made

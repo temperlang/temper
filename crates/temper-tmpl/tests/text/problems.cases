@@ -156,7 +156,7 @@ module flow#0 {
 F1 @5: falls#1 can reach its end without returning
 F1 @18: breaks#5 can reach its end without returning
 F2 @26: a Void function's return has no value
-F2 @30: the return needs a String
+F2 @30: the return needs a value of type String
 F4 @35: the call of int#97 may bubble, but quiet#9 can't
 F2 @38: a return outside a function
 

@@ -43,7 +43,7 @@ pub(crate) fn init() -> temper_core::Result<()> {
                 }
             );
             println!(
-                "{} {} {}",
+                "{} {} {} {}",
                 not_null(Named::new("n")),
                 name_or(Named::new("o"), Named::new("p")),
                 {
@@ -51,7 +51,8 @@ pub(crate) fn init() -> temper_core::Result<()> {
                     subject5
                         .clone()
                         .unwrap_or_else(|| Arc::new("none".to_string()))
-                }
+                },
+                name_or_else(Named::new("r"), "s")
             );
             println!("{} {}", sum_or(1, 2), is_counted());
             println!(
@@ -145,12 +146,14 @@ pub(crate) fn init() -> temper_core::Result<()> {
                 maybe_label::<Tin>(None),
                 maybe_label(Some(Tin::new()))
             );
-            let chained: temper_core::List<Option<i32>> = chain(no_int(), Some(1), Some(2));
-            let forwards: temper_core::List<Option<i32>> = forward(Some(3), Some(4), no_int());
-            let written = sides(no_int(), no_int(), Some(5));
-            let inferred = sides(no_int(), no_int(), Some(6));
+            let no_int = None;
+            let chained: temper_core::List<Option<i32>> = chain(no_int, Some(1), Some(2));
+            let forwards: temper_core::List<Option<i32>> = forward(Some(3), Some(4), no_int);
+            let written = sides(no_int, no_int, Some(5));
+            let inferred = sides(no_int, no_int, Some(6));
+            let nulled = sides::<Option<i32>, Option<i32>, Option<i32>>(None, no_int, Some(7));
             println!(
-                "{} {} {} {written} {inferred}",
+                "{} {} {} {written} {inferred} {nulled}",
                 temper_core::ListedTrait::len(&chained),
                 {
                     let subject9 = temper_core::ListedTrait::get(&chained, 0);
@@ -417,6 +420,17 @@ pub(crate) fn name_or<U: Clone + Send + Sync + 'static + Into<Named>>(
 
 pub(crate) fn name_of<U: Clone + Send + Sync + 'static + Into<Named>>(u: U) -> Option<Arc<String>> {
     Some(Into::<Named>::into(u.clone()).0.name.clone())
+}
+
+pub(crate) fn name_or_else<U: Clone + Send + Sync + 'static + Into<Named>>(
+    u: U,
+    fallback: impl ToArcString,
+) -> Arc<String> {
+    let fallback = fallback.to_arc_string();
+    Arc::new(format!(
+        "{}/{fallback}",
+        Into::<Named>::into(u.clone()).0.name
+    ))
 }
 
 pub(crate) fn sum_or(i: i32, j: i32) -> i32 {
@@ -767,12 +781,8 @@ pub(crate) fn sides<
     w: W,
 ) -> i32 {
     let ss: temper_core::List<S> = Arc::new(vec![s.clone(), Into::<S>::into(w.clone())]);
-    let ts: temper_core::List<T> = Arc::new(vec![t.clone()]);
+    let ts: temper_core::List<T> = Arc::new(vec![t.clone(), Into::<T>::into(w.clone())]);
     temper_core::ListedTrait::len(&ss).wrapping_add(temper_core::ListedTrait::len(&ts))
-}
-
-pub(crate) fn no_int() -> Option<i32> {
-    None
 }
 
 pub(crate) fn or_null(w: Option<impl ToArcString>) -> Arc<String> {

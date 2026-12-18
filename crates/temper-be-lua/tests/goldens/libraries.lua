@@ -283,8 +283,7 @@ local function cubes(grid)
   ---@type number[]
   local t_1
   if not temper.pcall(function()
-    local more = temper.listed_map(scaled(grid).values, function(x) return x * x * x end)
-    t_1 = more
+    t_1 = temper.listed_map(scaled(grid).values, function(x) return x * x * x end)
   end) then
     error("panic")
   end

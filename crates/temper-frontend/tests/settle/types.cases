@@ -1185,7 +1185,7 @@ error `T?`#1: T? isn't allowed, as T may itself be nullable; declare <T extends 
 error `null`: null where a T is wanted
 error `T?`#2: T? isn't allowed, as T may itself be nullable; declare <T extends AnyValue> to use T?
 error `x`#9: Cannot assign to T from T?
-error `x`#11: A T can't be used as AnyValue, as T may or may not be nullable; declare <T extends AnyValue> or <T extends AnyValue?>
+error `x`#11: A value of type T can't be used as AnyValue, as T may or may not be nullable; declare <T extends AnyValue> or <T extends AnyValue?>
 error `x`#13: Cannot assign to U from T
 error `x`#15: Cannot assign to List<Int32> from List<T>
 error `x`#17: Cannot assign to Void from T
@@ -2070,16 +2070,16 @@ error `new Map<P, String>([])`: Type formal <K extends MapKey<K>> cannot bind to
 error `new MapBuilder<P, String>()`: Type formal <K extends MapKey<K>> cannot bind to P which does not fit upper bounds [MapKey<K>]
 error `new Map([new Pair(new P(1), "a")])`: Type formal <K extends MapKey<K>> cannot bind to P which does not fit upper bounds [MapKey<K>]
 error `new MapBuilder<Int64, String>()`: Type formal <K extends MapKey<K>> cannot bind to Int64 which does not fit upper bounds [MapKey<K>]
-error `pick(x)`#3: <T extends Animal> is non-nullable and can't bind T?; pass a T, or declare <T extends Animal?>
-error `pick(d)`#2: <T extends Animal> is non-nullable and can't bind Dog?; pass a Dog, or declare <T extends Animal?>
-error `new Pen(d)`#2: <T extends Animal> is non-nullable and can't bind Dog?; pass a Dog, or declare <T extends Animal?>
+error `pick(x)`#3: <T extends Animal> is non-nullable and can't bind T?; pass a value of type T, or declare <T extends Animal?>
+error `pick(d)`#2: <T extends Animal> is non-nullable and can't bind Dog?; pass a value of type Dog, or declare <T extends Animal?>
+error `new Pen(d)`#2: <T extends Animal> is non-nullable and can't bind Dog?; pass a value of type Dog, or declare <T extends Animal?>
 error `d`#9: Actual arguments do not match signature: <T extends Animal>(T) -> T expected [Dog], but got [Dog?]
 error `d`#10: Actual arguments do not match signature: <T extends Animal>(T) -> Pen<T> expected [Dog], but got [Dog?]
-error `pick<Dog?>(d)`#2: <T extends Animal> is non-nullable and can't bind Dog?; pass a Dog, or declare <T extends Animal?>
-error `pick(d)`#3: <T extends Animal> is non-nullable and can't bind Dog?; pass a Dog, or declare <T extends Animal?>
-error `pick(d)`#4: <T extends Animal> is non-nullable and can't bind Dog?; pass a Dog, or declare <T extends Animal?>
+error `pick<Dog?>(d)`#2: <T extends Animal> is non-nullable and can't bind Dog?; pass a value of type Dog, or declare <T extends Animal?>
+error `pick(d)`#3: <T extends Animal> is non-nullable and can't bind Dog?; pass a value of type Dog, or declare <T extends Animal?>
+error `pick(d)`#4: <T extends Animal> is non-nullable and can't bind Dog?; pass a value of type Dog, or declare <T extends Animal?>
 error `both(d, e)`: Cannot assign to Int32 from Dog?
-error `pickBoth(e, d)`: <T extends Animal> is non-nullable and can't bind Dog?; pass a Dog, or declare <T extends Animal?>
+error `pickBoth(e, d)`: <T extends Animal> is non-nullable and can't bind Dog?; pass a value of type Dog, or declare <T extends Animal?>
 
 === list literals' types, as Kotlin Temper reports them
 // A list literal is a `List` of its elements' common type. The input was

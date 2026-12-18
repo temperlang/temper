@@ -245,8 +245,7 @@ public final class NullableGenericsGlobal {
     }
 
     static <U> @Nullable U firstOf(List<@Nullable U> ls) {
-        @Nullable U first = Core.listGet(ls, 0);
-        return first;
+        return Core.listGet(ls, 0);
     }
 
     static <U> U same(U x) {

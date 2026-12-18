@@ -67,6 +67,14 @@ local function nameOf(u)
   return u.name
 end
 
+---@generic U: flat-options.Named
+---@param u U
+---@param fallback string
+---@return string
+local function nameOrElse(u, fallback)
+  return u.name .. "/" .. fallback
+end
+
 ---@param i integer
 ---@param j integer
 ---@return integer
@@ -280,13 +288,8 @@ end
 ---@return integer
 local function sides(s, t, w)
   local ss = { s, w }
-  local ts = { t }
+  local ts = { t, w --[[@as any]] }
   return temper.int32_add(temper.list_length(ss), temper.list_length(ts))
-end
-
----@return integer|temper.Null
-local function noInt()
-  return temper.null
 end
 
 ---@param w string|temper.Null
@@ -418,7 +421,7 @@ local subject4 = firstOrNull({ 3 })
 temper.log((temper.is_null(subject) and "none" or (subject --[[@as string]])) .. " " .. (temper.is_null(subject3) and "none" or (subject3 --[[@as string]])) .. " " .. (temper.is_null(subject4) and -1 or (subject4 --[[@as integer]])))
 local string_ = notNull(Named("n")) .. " " .. nameOr(Named("o"), Named("p")) .. " "
 local subject5 = nameOf(Named("q"))
-temper.log(string_ .. (temper.is_null(subject5) and "none" or (subject5 --[[@as string]])))
+temper.log(string_ .. (temper.is_null(subject5) and "none" or (subject5 --[[@as string]])) .. " " .. nameOrElse(Named("r"), "s"))
 temper.log(sumOr(1, 2) .. " " .. tostring(isCounted()))
 local part3 = eitherOr(temper.null, "b")
 local part4 = eitherOr("a", "b")
@@ -436,14 +439,16 @@ local maybeInts = { temper.null, 4 }
 temper.log(temper.int32_add(firstNonNull(maybeInts), 1) .. " " .. firstNonNull({ Named("m") }).name)
 temper.log(describe(Crate()) .. " " .. describe(temper.null) .. " " .. describeBoth(Crate()))
 temper.log(label(Tin()) .. " " .. labelVia(Tin()) .. " " .. maybeLabel(temper.null) .. " " .. maybeLabel(Tin()))
-local chained = chain(noInt(), 1, 2)
-local forwards = forward(3, 4, noInt())
-local written = sides(noInt(), noInt(), 5)
-local inferred = sides(noInt(), noInt(), 6)
+local noInt = temper.null
+local chained = chain(noInt, 1, 2)
+local forwards = forward(3, 4, noInt)
+local written = sides(noInt, noInt, 5)
+local inferred = sides(noInt, noInt, 6)
+local nulled = sides(temper.null, noInt, 7)
 local value = temper.list_length(chained) .. " "
 local subject9 = temper.list_get(chained, 0)
 local subject10 = temper.list_get(forwards, 2)
-temper.log(value .. (temper.is_null(subject9) and -1 or (subject9 --[[@as integer]])) .. " " .. (temper.is_null(subject10) and -1 or (subject10 --[[@as integer]])) .. " " .. written .. " " .. inferred)
+temper.log(value .. (temper.is_null(subject9) and -1 or (subject9 --[[@as integer]])) .. " " .. (temper.is_null(subject10) and -1 or (subject10 --[[@as integer]])) .. " " .. written .. " " .. inferred .. " " .. nulled)
 local words = { "a", temper.null, "c" }
 
 ---@param w string|temper.Null

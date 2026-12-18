@@ -53,8 +53,8 @@ let f<A, N extends AnyValue?, NN extends Bar, A2 extends A, N2 extends N, NN2 ex
         (Let ^maybes (Call <> List (Call ? NN)) (Call list nn nn2 null))
         (Let ^more (Call ? NN2) nn2)
         (If yes noA #false)))))
-error `a == null`: Can't check whether a A is null, as A may or may not be nullable; declare <A extends AnyValue?> to check
-error `a2 == null`: Can't check whether a A2 is null, as A2 may or may not be nullable; declare <A2 extends AnyValue?> to check
+error `a == null`: Can't check a value of type A for null, as A may or may not be nullable; declare <A extends AnyValue?> to check
+error `a2 == null`: Can't check a value of type A2 for null, as A2 may or may not be nullable; declare <A2 extends AnyValue?> to check
 
 === a bound that's a formal gives its kind
 // `three-kinds`, in a class's formals as in a function's: `W` is
@@ -586,12 +586,12 @@ let f<T>(t: T, fallback: T): T {
           (Block (If (Call == t #null) #null (Call (Call . t \toString)))))
         (Let ^c (Call is t (Call ? Foo)))
         a))))
-error `t != null`: Can't check whether a T is null, as T may or may not be nullable; declare <T extends AnyValue?> to check
-error `t == null`: Can't check whether a T is null, as T may or may not be nullable; declare <T extends AnyValue?> to check
-error `null != t`: Can't check whether a T is null, as T may or may not be nullable; declare <T extends AnyValue?> to check
-error `t ?? fallback`: Can't check whether a T is null, as T may or may not be nullable; declare <T extends AnyValue?> to check
-error `t?.toString()`: Can't check whether a T is null, as T may or may not be nullable; declare <T extends AnyValue?> to check
-error `t is Foo?`: Can't check whether a T is null, as T may or may not be nullable; declare <T extends AnyValue?> to check
+error `t != null`: Can't check a value of type T for null, as T may or may not be nullable; declare <T extends AnyValue?> to check
+error `t == null`: Can't check a value of type T for null, as T may or may not be nullable; declare <T extends AnyValue?> to check
+error `null != t`: Can't check a value of type T for null, as T may or may not be nullable; declare <T extends AnyValue?> to check
+error `t ?? fallback`: Can't check a value of type T for null, as T may or may not be nullable; declare <T extends AnyValue?> to check
+error `t?.toString()`: Can't check a value of type T for null, as T may or may not be nullable; declare <T extends AnyValue?> to check
+error `t is Foo?`: Can't check a value of type T for null, as T may or may not be nullable; declare <T extends AnyValue?> to check
 
 === null checks on non-nullable U are allowed, as on any non-nullable type
 // `bounded-values`: the same checks on a `U` are allowed, as on a `String`:
@@ -1002,12 +1002,12 @@ let bad(): Void { g<Foo?>(null); }
       (Block (Call g w~6) (Call g \typeArg W~6 w~6) #void)))
   (Let ^o (Call g (Call new Foo)))
   (Let ^bad (Fn Void (Block (Call g \typeArg (Call ? Foo) null) #void))))
-error `I<Foo?>`: <U extends Foo> is non-nullable and can't bind Foo?; pass a Foo, or declare <U extends Foo?>
+error `I<Foo?>`: <U extends Foo> is non-nullable and can't bind Foo?; pass a value of type Foo, or declare <U extends Foo?>
 error `I<W>`#1: <U extends Foo> is non-nullable and can't bind W, which may be nullable; declare <W extends Foo>
 error `I<W>`#3: <U extends Foo> is non-nullable and can't bind W, which is nullable; declare <W extends Foo>
 error `g(w)`#1: <U extends Foo> is non-nullable and can't bind W, which may be nullable; declare <W extends Foo>
 error `g(w)`#2: <U extends Foo> is non-nullable and can't bind W, which is nullable; declare <W extends Foo>
-error `g<Foo?>(null)`: <U extends Foo> is non-nullable and can't bind Foo?; pass a Foo, or declare <U extends Foo?>
+error `g<Foo?>(null)`: <U extends Foo> is non-nullable and can't bind Foo?; pass a value of type Foo, or declare <U extends Foo?>
 
 === a nullable formal binds nullable types, and promotes inferred non-nullable ones
 // `formal-bindings`: a `<V extends Foo?>` binds `Foo?` and a nullable
@@ -1166,8 +1166,8 @@ console.log("${countNulls(maybes)} ${countNulls(["b"])} ${lower(null, maybes)}")
       " "
       (Call lower null maybes)))
   #void)
-error `names`#2: V is nullable, so it binds String?, and a List<String> doesn't convert to a List<String?>; pass a List<String?>
-error `names`#3: W extends T, which binds String?, so W binds String? too, and a List<String> doesn't convert to a List<String?>; pass a List<String?>
+error `names`#2: V is nullable, so it binds String?, and List<String> doesn't convert to List<String?>; pass a value of type List<String?>
+error `names`#3: W extends T, which binds String?, so W binds String? too, and List<String> doesn't convert to List<String?>; pass a value of type List<String?>
 log 2 1 2
 
 === null alone binds a nullable formal's bound
@@ -1638,14 +1638,14 @@ let h<T>(a: T): String { a.toString() }
       (Let ^a~3 T~3)
       String
       (Block (Call (Call . a~3 \toString))))))
-error `a`#3: A T can't be used as AnyValue?, as T may or may not be nullable; declare <T extends AnyValue> or <T extends AnyValue?>
-error `b`#2: A T can't be used as AnyValue, as T may or may not be nullable; declare <T extends AnyValue> or <T extends AnyValue?>
-error `a is Foo`: Can't check a T's type with is or as, as T may be nullable; declare <T extends AnyValue> or <T extends AnyValue?>
-error `b`#3: A T can't be used as AnyValue?, as T may or may not be nullable; declare <T extends AnyValue> or <T extends AnyValue?>
+error `a`#3: A value of type T can't be used as AnyValue?, as T may or may not be nullable; declare <T extends AnyValue> or <T extends AnyValue?>
+error `b`#2: A value of type T can't be used as AnyValue, as T may or may not be nullable; declare <T extends AnyValue> or <T extends AnyValue?>
+error `a is Foo`: Can't use is or as on a value of type T, as T may be nullable; declare <T extends AnyValue> or <T extends AnyValue?>
+error `b`#3: A value of type T can't be used as AnyValue?, as T may or may not be nullable; declare <T extends AnyValue> or <T extends AnyValue?>
 error `a != b`: Can't compare T values, as T may or may not be nullable; pass a Comparator<T> to compare them
 error `a == b`: Can't compare T values, as T may or may not be nullable; pass a Comparator<T> to compare them
-error `a as Foo`: Can't check a T's type with is or as, as T may be nullable; declare <T extends AnyValue> or <T extends AnyValue?>
-error `a`#7: Can't show a T in a string, as T may or may not be nullable; pass a Mapper<T, String> to show it
+error `a as Foo`: Can't use is or as on a value of type T, as T may be nullable; declare <T extends AnyValue> or <T extends AnyValue?>
+error `a`#7: Can't show a value of type T in a string, as T may or may not be nullable; pass a Mapper<T, String> to show it
 error `a.toString`: No member toString in T
 
 === an agnostic value in a list where AnyValue is wanted
@@ -1687,9 +1687,9 @@ let c<T>(t: T): Int { take([t, null]) }
       (Let ^t~3 T~3)
       Int
       (Block (Call take (Call list t~3 null))))))
-error `t`#2: A T can't be used as AnyValue?, as T may or may not be nullable; declare <T extends AnyValue> or <T extends AnyValue?>
-error `t`#4: A T can't be used as AnyValue, as T may or may not be nullable; declare <T extends AnyValue> or <T extends AnyValue?>
-error `t`#6: A T can't be used as AnyValue?, as T may or may not be nullable; declare <T extends AnyValue> or <T extends AnyValue?>
+error `t`#2: A value of type T can't be used as AnyValue?, as T may or may not be nullable; declare <T extends AnyValue> or <T extends AnyValue?>
+error `t`#4: A value of type T can't be used as AnyValue, as T may or may not be nullable; declare <T extends AnyValue> or <T extends AnyValue?>
+error `t`#6: A value of type T can't be used as AnyValue?, as T may or may not be nullable; declare <T extends AnyValue> or <T extends AnyValue?>
 
 === a bounded formal's values: no == or != yet
 // `bounded-values`: `==` and `!=` on a nullable or non-nullable formal's
@@ -1959,13 +1959,13 @@ let e7<F extends Foo>(a: F): String { "${a}" }
       String
       (Block (Call cat a~6))))
   (Let ^e7 (Fn (TypeParam ^F Foo) (Let ^a~7 F) String (Block (Call cat a~7)))))
-error `a`#4: Can't show a U in a string, as no bound of U has a toString(); pass a Mapper<U, String> to show it
-error `a`#6: Can't show a V in a string, as no bound of V has a toString(); pass a Mapper<V, String> to show it
-error `a`#8: Can't show a K in a string, as no bound of K has a toString(); pass a Mapper<K, String> to show it
-error `a`#10: Can't show a P in a string, as no bound of P has a toString(); pass a Mapper<P, String> to show it
-error `a`#12: Can't show a W in a string, as no bound of W has a toString(); pass a Mapper<W, String> to show it
-error `a`#14: Can't show a U in a string, as no bound of U has a toString(); pass a Mapper<U, String> to show it
-error `a`#16: Can't show a F in a string, as no bound of F has a toString(); pass a Mapper<F, String> to show it
+error `a`#4: Can't show a value of type U in a string, as no bound of U has a toString(); pass a Mapper<U, String> to show it
+error `a`#6: Can't show a value of type V in a string, as no bound of V has a toString(); pass a Mapper<V, String> to show it
+error `a`#8: Can't show a value of type K in a string, as no bound of K has a toString(); pass a Mapper<K, String> to show it
+error `a`#10: Can't show a value of type P in a string, as no bound of P has a toString(); pass a Mapper<P, String> to show it
+error `a`#12: Can't show a value of type W in a string, as no bound of W has a toString(); pass a Mapper<W, String> to show it
+error `a`#14: Can't show a value of type U in a string, as no bound of U has a toString(); pass a Mapper<U, String> to show it
+error `a`#16: Can't show a value of type F in a string, as no bound of F has a toString(); pass a Mapper<F, String> to show it
 
 === bare <T> is agnostic, and <T extends AnyValue> rejects nullable types
 // `no-implicit-bound`: a bare `<T>` binds a nullable type; `<T extends
@@ -1990,7 +1990,7 @@ console.log("${a} ${b} ${e}");
   (Let ^e (Call nn "e"))
   (Call (Call . console \log) (Call cat a " " b " " e))
   #void)
-error `nn<String?>(null)`: <T extends AnyValue> is non-nullable and can't bind String?; pass a String, or declare <T extends AnyValue?>
+error `nn<String?>(null)`: <T extends AnyValue> is non-nullable and can't bind String?; pass a value of type String, or declare <T extends AnyValue?>
 error `a`#5: Cannot assign to AnyValue from String?
 log null b e
 
@@ -2048,6 +2048,81 @@ let r(): Void { lower(null, null); }
 error `null`#2: null alone doesn't bind B; give it, as new Pair2<T, String?>(t, null)
 error `null`#3: null alone doesn't bind A; give it, as mk<String?, AnyValue>(null)
 error `null`#4: null alone doesn't bind T; give it as a type argument
+
+=== a formal with several bounds that nothing binds needs a type argument
+// `no-implicit-bound`: a formal with several bounds that nothing at a
+// call binds, from the arguments or the type wanted, binds no bound but
+// needs a type argument, whatever its kind. The message gives the call
+// with a bound that fits every other, made nullable where any bound is
+// (`formal-bindings`), and else none: `Foo` and `Bar` don't fit each
+// other, and with `S` an `Int32` and `T` an `Int32?`, nothing fits both.
+interface Foo {}
+interface Bar {}
+class Both extends Foo & Bar {}
+let pick<S, T, W extends S & T>(s: S, t: T): List<W> { [] }
+let make<W extends Foo & Bar>(): List<W> { [] }
+let maybe<V extends Foo? & Bar?>(v: V): Int { 0 }
+let noInt: Int? = null;
+let a(): Void { pick(1, 2); }
+let b(): Void { pick(noInt, noInt); }
+let c(): Void { pick(1, noInt); }
+let d(): Void { make(); }
+let e(): Void { maybe(null); }
+let written = pick<Int, Int, Int>(1, 2).length + make<Both>().length + maybe<Both?>(null);
+let wanted: List<Both> = make();
+console.log("${written} ${wanted.length}");
+--- settled
+(Block
+  (Interface ^Foo)
+  (Interface ^Bar)
+  (Class ^Both Foo Bar)
+  (Let
+    ^pick
+    (Fn
+      (TypeParam ^S)
+      (TypeParam ^T)
+      (TypeParam ^W (Call & S T))
+      (Let ^s S)
+      (Let ^t T)
+      (Call <> List W)
+      (Block (Call list))))
+  (Let
+    ^make
+    (Fn
+      (TypeParam ^W~2 (Call & Foo Bar))
+      (Call <> List W~2)
+      (Block (Call list))))
+  (Let
+    ^maybe
+    (Fn
+      (TypeParam ^V (Call & (Call ? Foo) (Call ? Bar)))
+      (Let ^v V)
+      Int
+      (Block 0)))
+  (Let ^noInt (Call ? Int) null)
+  (Let ^a (Fn Void (Block (Call pick 1 2) #void)))
+  (Let ^b (Fn Void (Block (Call pick noInt noInt) #void)))
+  (Let ^c (Fn Void (Block (Call pick 1 noInt) #void)))
+  (Let ^d (Fn Void (Block (Call make) #void)))
+  (Let ^e (Fn Void (Block (Call maybe null) #void)))
+  (Let
+    ^written
+    (Call
+      +
+      (Call
+        +
+        (Call . (Call pick \typeArg Int \typeArg Int \typeArg Int 1 2) \length)
+        (Call . (Call make \typeArg Both) \length))
+      (Call maybe \typeArg (Call ? Both) null)))
+  (Let ^wanted (Call <> List Both) (Call make))
+  (Call (Call . console \log) (Call cat written " " (Call . wanted \length)))
+  #void)
+error `pick(1, 2)`: nothing binds W, which has several bounds; give it, as pick<Int32, Int32, Int32>(1, 2)
+error `pick(noInt, noInt)`: nothing binds W, which has several bounds; give it, as pick<Int32?, Int32?, Int32?>(noInt, noInt)
+error `pick(1, noInt)`: nothing binds W, which has several bounds; give it as a type argument
+error `make()`#1: nothing binds W, which has several bounds; give it as a type argument
+error `maybe(null)`: nothing binds V, which has several bounds; give it as a type argument
+log 0 0
 
 === a default on an agnostic parameter is an error
 // `parameter-defaults`: a parameter of type `T` with a default is a

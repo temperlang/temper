@@ -125,6 +125,9 @@ pub enum KindMessage {
     /// `no-implicit-bound`: the formal only null would bind, and the call
     /// with it given, as `id<String?>(null)`, where one surely fits.
     NullAlone(String, Option<String>),
+    /// `no-implicit-bound`: a formal with several bounds that nothing
+    /// binds, and the call with it given, where one surely fits.
+    SeveralBounds(String, Option<String>),
     /// `parameter-defaults`: the agnostic parameter's type.
     AgnosticDefault(String),
 }
@@ -146,13 +149,15 @@ impl KindMessage {
             ),
             NullableQuestion(v) => format!("{v} is already nullable; write {v}"),
             AgnosticNullCheck(t) => format!(
-                "Can't check whether a {t} is null, as {t} may or may not be nullable; declare <{t} extends AnyValue?> to check"
+                "Can't check a value of type {t} for null, as {t} may or may not be nullable; declare <{t} extends AnyValue?> to check"
             ),
             NonNullableBinding(formal, actual, inner, Some(declare)) => format!(
-                "<{formal}> is non-nullable and can't bind {actual}; pass a {inner}, or declare <{declare}>"
+                "<{formal}> is non-nullable and can't bind {actual}; pass a value of type {inner}, or declare <{declare}>"
             ),
             NonNullableBinding(formal, actual, inner, None) => {
-                format!("<{formal}> is non-nullable and can't bind {actual}; pass a {inner}")
+                format!(
+                    "<{formal}> is non-nullable and can't bind {actual}; pass a value of type {inner}"
+                )
             }
             NonNullableBindsFormal(formal, w, nullable, declare) => {
                 let which = if *nullable { "is" } else { "may be" };
@@ -168,31 +173,39 @@ impl KindMessage {
                 "{w} extends {t}, which binds {binds}, so {w} must be nullable too; write {write}"
             ),
             NoNestedPromotion(why, got, wanted) => {
-                format!("{why}, and a {got} doesn't convert to a {wanted}; pass a {wanted}")
+                format!(
+                    "{why}, and {got} doesn't convert to {wanted}; pass a value of type {wanted}"
+                )
             }
             AgnosticAs(t, other) => format!(
-                "A {t} can't be used as {other}, as {t} may or may not be nullable; {}",
+                "A value of type {t} can't be used as {other}, as {t} may or may not be nullable; {}",
                 both(t)
             ),
             AgnosticIsAs(t) => format!(
-                "Can't check a {t}'s type with is or as, as {t} may be nullable; {}",
+                "Can't use is or as on a value of type {t}, as {t} may be nullable; {}",
                 both(t)
             ),
             AgnosticEq(t) => format!(
                 "Can't compare {t} values, as {t} may or may not be nullable; pass a Comparator<{t}> to compare them"
             ),
             AgnosticShow(t) => format!(
-                "Can't show a {t} in a string, as {t} may or may not be nullable; pass a Mapper<{t}, String> to show it"
+                "Can't show a value of type {t} in a string, as {t} may or may not be nullable; pass a Mapper<{t}, String> to show it"
             ),
             FormalEq(t) => format!(
                 "Can't compare {t} values with == until RFC 670 lets a bound such as MapKey<{t}> or Equatable<{t}> give them one; pass a Comparator<{t}> to compare them"
             ),
             FormalShow(t) => format!(
-                "Can't show a {t} in a string, as no bound of {t} has a toString(); pass a Mapper<{t}, String> to show it"
+                "Can't show a value of type {t} in a string, as no bound of {t} has a toString(); pass a Mapper<{t}, String> to show it"
             ),
             NullAlone(t, Some(call)) => format!("null alone doesn't bind {t}; give it, as {call}"),
             NullAlone(t, None) => {
                 format!("null alone doesn't bind {t}; give it as a type argument")
+            }
+            SeveralBounds(t, Some(call)) => {
+                format!("nothing binds {t}, which has several bounds; give it, as {call}")
+            }
+            SeveralBounds(t, None) => {
+                format!("nothing binds {t}, which has several bounds; give it as a type argument")
             }
             AgnosticDefault(t) => format!(
                 "A parameter of type {t} can't have a default, as {t} may be nullable; {}",

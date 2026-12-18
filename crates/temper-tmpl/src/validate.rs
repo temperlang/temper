@@ -1523,7 +1523,8 @@ impl Validator {
                     let message = "a Void function's return has no value".into();
                     self.node_problem(Rule::F2, id, message);
                 } else if result != TypeId::VOID && value.is_none() {
-                    let message = format!("the return needs a {}", p.show_type(result));
+                    let message =
+                        format!("the return needs a value of type {}", p.show_type(result));
                     self.node_problem(Rule::F2, id, message);
                 } else if let Some(value) = value {
                     self.fits(p, value, result, "the returned value");

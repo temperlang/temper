@@ -66,7 +66,8 @@ never nested ([nullable type formals](../language/types.md#nullable-type-formals
   members. Write `V`, not `V?`.
 - Bounds that mix kinds, and cyclic bounds, are errors. `AnyValue?`
   no longer fits a bound of `AnyValue`. A formal with several bounds
-  now binds only types that fit each.
+  now binds only types that fit each, and where nothing binds it, it
+  needs a type argument rather than binding `AnyValue`.
 - Core's `Mapper`, `Accumulator`, `Supplier`, and `EntryMapper`
   results, `Generator`'s and `Promise`'s type formals, and their
   relatives are agnostic, so they may give nullable types. std's
@@ -866,7 +867,10 @@ as NullAway, read: a type parameter without bounds takes nullable
 types (`<T extends @Nullable Object>`), as the runtime's do, so
 `List<@Nullable String>` is a list of maybe-null strings, not an error;
 and a field the compiler sets after construction, before it's read, is
-`@LateInit` (`temper.core.LateInit`). Temper's own tests check its
+`@LateInit` (`temper.core.LateInit`). `temper.core.Nullable` and
+`NonNull` no longer target methods: before a result's type, as in
+`<U> @Nullable U first(…)`, they're that type's alone, which NullAway
+needs to infer a call's type arguments from it. Temper's own tests check its
 Java output with NullAway; `TEMPER_JAVA_NULL_CHECKS=1`, a
 [development switch](../contributing/README.md#development-switches),
 has `temper test -b java` check a library's too, given NullAway's jars

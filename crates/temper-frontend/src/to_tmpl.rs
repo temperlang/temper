@@ -2004,12 +2004,13 @@ impl Translator<'_> {
     }
 
     fn let_stmt(&mut self, node: FNode) -> Tx<NodeId> {
-        let init = core::let_parts(&self.s.library.tree, node).2;
+        let (_, written, init) = core::let_parts(&self.s.library.tree, node);
         if (core::declared_fn(&self.s.library.tree, node)).is_some_and(|f| self.refers_to(f, node))
             && !self.decls.contains_key(&node)
         {
             return self.not_yet(node, "a local function that calls itself here");
         }
+        let declared = self.decls.contains_key(&node);
         let local = match self.decls.get(&node) {
             Some(&local) => local,
             None => self.declare_let(node)?,
@@ -2028,6 +2029,24 @@ impl Translator<'_> {
                 Some(self.fit(init, ty))
             }
             None => None,
+        };
+        // A `let` of a type inferred nullable whose value never is null,
+        // as the temporary `u?.name ?? d` holds `u?.name` in for a `U`
+        // (`bounded-values`), is of the value's type, so checks of it
+        // fold as of any value never null ([`Self::null_check`]). Not a
+        // `var`, nor one declared nullable, as `let f: F? = g`, which is
+        // so on purpose, nor one read before here, as a local function
+        // may.
+        let var = self.data(node) & LET_VAR != 0;
+        let init = match init.map(|i| self.b.program().nodes.get(i)) {
+            Some(temper_tmpl::Node::AsNullable { value })
+                if !declared && written.is_none() && !var =>
+            {
+                let ty = self.b.program().nodes.ty(value);
+                self.b.set_decl_type(local, ty);
+                Some(value)
+            }
+            _ => init,
         };
         Ok(self.b.let_stmt(local, init))
     }
@@ -3076,6 +3095,7 @@ impl Translator<'_> {
             (None, NodeKind::If) => self.if_value_in(last, ty)?,
             (None, _) => self.expr(last)?,
         };
+        let value = self.let_then_read(&mut stmts, value);
         // Where its type isn't given, its value's.
         let ty = if ty.is_none() {
             self.b.program().nodes.ty(value)
@@ -3091,6 +3111,39 @@ impl Translator<'_> {
         }
         let made = self.b.block_value(ty, &stmts, value);
         Ok(self.own(made, node))
+    }
+
+    /// A block's value, `x` after `let x = v` last of its statements
+    /// `stmts`, as `u?.name ?? d` leaves for a `U` once its check folds,
+    /// as `v` alone, which hosts' linters want (clippy's
+    /// `let_and_return`); unless the statements before read `x`.
+    fn let_then_read(&mut self, stmts: &mut Vec<NodeId>, value: NodeId) -> NodeId {
+        let p = self.b.program();
+        let Some(&last) = stmts.last() else {
+            return value;
+        };
+        let temper_tmpl::Node::Let {
+            local,
+            init: Some(init),
+        } = p.nodes.get(last)
+        else {
+            return value;
+        };
+        if !matches!(p.nodes.get(value), temper_tmpl::Node::Local { local: l } if l == local) {
+            return value;
+        }
+        let mut read = false;
+        for &s in &stmts[..stmts.len() - 1] {
+            temper_tmpl::analysis::walk(p, s, &mut |n| {
+                read |=
+                    matches!(p.nodes.get(n), temper_tmpl::Node::Local { local: l } if l == local);
+            });
+        }
+        if read {
+            return value;
+        }
+        stmts.pop();
+        init
     }
 
     /// `doPure { … }`: its block's body, in place, as Kotlin's `DoPureFn`

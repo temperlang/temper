@@ -54,6 +54,10 @@ def _name_of(u: Named, /) -> str | None:
     return u.name
 
 
+def _name_or_else(u: Named, fallback: str, /) -> str:
+    return f'{u.name}/{fallback}'
+
+
 def _sum_or(i: int, j: int, /) -> int:
     return _int_add(i, j)
 
@@ -180,12 +184,8 @@ def _forward(x: object, w: object, t: _T, /) -> _Sequence[_T]:
 
 def _sides(s: object, t: object, w: object, /) -> int:
     ss = (s, w)
-    ts = (t,)
+    ts = (t, w)
     return _int_add(len(ss), len(ts))
-
-
-def _no_int() -> int | None:
-    return None
 
 
 def _or_null(w: str | None, /) -> str:
@@ -272,7 +272,7 @@ _console.log(f"{'null' if (_part := _first_or_null(())) is None else _part} {'nu
 _no_nameds: _Sequence[Named] = ()
 _one_named: Named | None = _first_or_null((Named('n'),))
 _console.log(f"{'none' if (_subject := None if (_subject2 := _first_or_null(_no_nameds)) is None else _subject2.name) is None else _subject} {'none' if (_subject3 := None if _one_named is None else _one_named.name) is None else _subject3} {-1 if (_subject4 := _first_or_null((3,))) is None else _subject4}")
-_console.log(f"{_not_null(Named('n'))} {_name_or(Named('o'), Named('p'))} {'none' if (_subject5 := _name_of(Named('q'))) is None else _subject5}")
+_console.log(f"{_not_null(Named('n'))} {_name_or(Named('o'), Named('p'))} {'none' if (_subject5 := _name_of(Named('q'))) is None else _subject5} {_name_or_else(Named('r'), 's')}")
 _console.log(f'{_sum_or(1, 2)} {_boolean_to_string(_is_counted())}')
 _console.log(f"{'null' if (_part3 := _either_or(None, 'b')) is None else _part3} {'null' if (_part4 := _either_or('a', 'b')) is None else _part4} {-1 if (_subject6 := _either_or(None, None)) is None else _subject6}")
 _console.log(f"{_boolean_to_string(_is_null(None))} {_boolean_to_string(_is_null('a'))} {_boolean_to_string(_is_null('a'))}")
@@ -284,11 +284,13 @@ _maybe_ints: _Sequence[int | None] = (None, 4)
 _console.log(f"{_int_add(_cast('int', _first_non_null(_maybe_ints)), 1)} {_cast('Named', _first_non_null((Named('m'),))).name}")
 _console.log(f'{_describe(Crate())} {_describe(None)} {_describe_both(Crate())}')
 _console.log(f'{_label(Tin())} {_label_via(Tin())} {_maybe_label(None)} {_maybe_label(Tin())}')
-_chained: _Sequence[int | None] = _chain(_no_int(), 1, 2)
-_forwards: _Sequence[int | None] = _forward(3, 4, _no_int())
-_written: int = _sides(_no_int(), _no_int(), 5)
-_inferred: int = _sides(_no_int(), _no_int(), 6)
-_console.log(f'{len(_chained)} {-1 if (_subject9 := _list_get(_chained, 0)) is None else _subject9} {-1 if (_subject10 := _list_get(_forwards, 2)) is None else _subject10} {_written} {_inferred}')
+_no_int: int | None = None
+_chained: _Sequence[int | None] = _chain(_no_int, 1, 2)
+_forwards: _Sequence[int | None] = _forward(3, 4, _no_int)
+_written: int = _sides(_no_int, _no_int, 5)
+_inferred: int = _sides(_no_int, _no_int, 6)
+_nulled: int = _sides(None, _no_int, 7)
+_console.log(f'{len(_chained)} {-1 if (_subject9 := _list_get(_chained, 0)) is None else _subject9} {-1 if (_subject10 := _list_get(_forwards, 2)) is None else _subject10} {_written} {_inferred} {_nulled}')
 _words: _Sequence[str | None] = ('a', None, 'c')
 
 

@@ -296,7 +296,7 @@ const OTHERS: &[(&str, &[&str])] = &[
     (
         "let f<T extends AnyValue>(x: T): T { x }\nlet g(): Void { f<String?>(null); }",
         &[
-            "<T extends AnyValue> is non-nullable and can't bind String?; pass a String, or declare <T extends AnyValue?>",
+            "<T extends AnyValue> is non-nullable and can't bind String?; pass a value of type String, or declare <T extends AnyValue?>",
         ],
     ),
     ("class Empty {}\nlet e = new Empty();", &[]),

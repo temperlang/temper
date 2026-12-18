@@ -304,10 +304,7 @@ function value of their own and call what `makeMaybe` gives back.
 
     export @fun interface MaybeMaker(i: Int): IntMaybe?;
     export @fun interface OnMaybeOr(f: IntMaybe?): Int?;
-    let firstOf<U extends AnyValue>(ls: List<U?>): U? {
-      let first: U? = ls[0];
-      first
-    }
+    let firstOf<U extends AnyValue>(ls: List<U?>): U? { ls[0] }
     let same<U extends AnyValue>(x: U): U { x }
     let callWith<U extends AnyValue>(f: Mapper<U?, Int>, x: U?): Int { f(x) }
     class Cell<U extends AnyValue>(public item: U, public spare: U?) {}

@@ -690,8 +690,7 @@ static core::NullableParam<int32_t> sized(core::NullableParam<core::Str> s) {
 
 template <class U>
 static core::Nullable<U> firstOf(std::shared_ptr<std::vector<core::Nullable<U>>> const & ls) {
-  core::Nullable<U> first = core::List::get<core::Nullable<U>>(ls, 0);
-  return first;
+  return core::List::get<core::Nullable<U>>(ls, 0);
 }
 
 template <class U>

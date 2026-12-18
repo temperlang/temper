@@ -308,6 +308,25 @@ impl<'a> Translator<'a> {
         }
     }
 
+    /// Whether a declaration's value says too little of its type `ty`,
+    /// which its JSDoc then gives: `[]` or `new Map()` of their type
+    /// arguments, and a function literal of its parameters' types. Not
+    /// `null`, cast instead ([`Self::decl_value`]).
+    fn says_too_little(&self, value: NodeId, ty: TypeId) -> bool {
+        let null = matches!(self.p.nodes.get(value), Node::Null {});
+        !null && (self.has_args(ty) || self.holds_literal(value))
+    }
+
+    /// A declaration's value, `null` alone cast to the declared type `ty`:
+    /// TypeScript narrows a declared type to what's assigned, so each
+    /// read would be `null`, which a call's `@template` would bind.
+    fn decl_value(&mut self, value: NodeId, ty: TypeId) -> R<Expr> {
+        match self.p.nodes.get(value) {
+            Node::Null {} => Ok(Expr::Cast(self.ty(ty)?, Box::new(Expr::Null))),
+            _ => self.expr(value),
+        }
+    }
+
     /// Whether a value is a function literal, or may be one as an `if`'s
     /// branch, whose parameters have no types but its declaration's,
     /// which TypeScript needs.
@@ -737,17 +756,15 @@ impl<'a> Translator<'a> {
                                 body.push(made.spanned(span));
                                 continue;
                             }
-                            let literal = self.holds_literal(value);
+                            let ty = p.decls.get(target).ty;
+                            let ty = match self.says_too_little(value, ty) {
+                                true => Some(self.ty(ty)?),
+                                false => None,
+                            };
                             let saved = std::mem::take(&mut self.pre);
-                            let value = self.expr(value)?;
+                            let value = self.decl_value(value, p.decls.get(target).ty)?;
                             let pre = std::mem::replace(&mut self.pre, saved);
                             body.extend(pre.into_iter().map(|s| s.spanned(span)));
-                            let ty = p.decls.get(target).ty;
-                            let ty = if self.has_args(ty) || literal {
-                                Some(self.ty(ty)?)
-                            } else {
-                                None
-                            };
                             let decl = Stmt::Decl {
                                 export,
                                 keyword: if var { Keyword::Let } else { Keyword::Const },
@@ -1364,19 +1381,11 @@ impl<'a> Translator<'a> {
                             Keyword::Const
                         },
                         name,
-                        // `null` alone says too little of the type, `[]`
-                        // or `new Map()` of their type arguments, and a
-                        // literal of its parameters' types.
-                        ty: match p.nodes.get(init) {
-                            Node::Null {} => Some(self.ty(p.decls.get(local).ty)?),
-                            _ if self.has_args(p.decls.get(local).ty)
-                                || self.holds_literal(init) =>
-                            {
-                                Some(self.ty(p.decls.get(local).ty)?)
-                            }
-                            _ => None,
+                        ty: match self.says_too_little(init, p.decls.get(local).ty) {
+                            true => Some(self.ty(p.decls.get(local).ty)?),
+                            false => None,
                         },
-                        value: Some(self.expr(init)?),
+                        value: Some(self.decl_value(init, p.decls.get(local).ty)?),
                     },
                     None => Stmt::Decl {
                         export: false,
@@ -1788,10 +1797,11 @@ impl<'a> Translator<'a> {
         }
     }
 
-    /// A call's arguments ([`Self::args`]), each function literal for a
-    /// parameter of a type parameter's type, as `x` in `keep<T>(x: T)`,
-    /// cast to its interface, which TypeScript takes its parameters'
-    /// types from, as the call's `@template` gives none.
+    /// A call's arguments ([`Self::args`]), each function literal or
+    /// `null` for a parameter of a type parameter's type, as `x` in
+    /// `keep<T>(x: T)`, cast to its type here, as the call's `@template`
+    /// gives none: TypeScript takes a literal's parameters' types from
+    /// its interface, and would bind `T` to `null` from a `null`.
     fn literal_args_typed(&mut self, callee: DeclId, args: &[NodeId]) -> R<Vec<Expr>> {
         let p = self.p;
         let mut out = self.args(args)?;
@@ -1802,7 +1812,7 @@ impl<'a> Translator<'a> {
         for (i, (e, &arg)) in out.iter_mut().zip(args).enumerate() {
             let generic = (params.get(i))
                 .is_some_and(|&t| matches!(p.types.get(t), TypeData::TypeParam { .. }));
-            if generic && self.holds_literal(arg) {
+            if generic && (self.holds_literal(arg) || matches!(p.nodes.get(arg), Node::Null {})) {
                 let ty = self.ty(p.nodes.ty(arg))?;
                 *e = Expr::Cast(ty, Box::new(std::mem::replace(e, Expr::Undefined)));
             }

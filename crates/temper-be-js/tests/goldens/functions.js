@@ -1035,8 +1035,7 @@ function specialized() {
   }
   /** @type {((arg0: bigint) => boolean) | null} */
   const maybeL = pL;
-  /** @type {((arg0: bigint) => boolean) | null} */
-  const noL = null;
+  const noL = /** @type {((arg0: bigint) => boolean) | null} */ (null);
   console.log(`tested ${listedFilter(/** @type {number[]} */ (halves), pD).length} ${listedFilter(/** @type {number[]} */ (counts), pI).length} ${listedFilter(/** @type {bigint[]} */ (longs), pL).length} ${pD(0.5)} ${pI(1)} ${pL(2n)} ${sB()} ${float64ToString(sD())} ${sI()} ${sL().toString()} ${listedFilter(/** @type {bigint[]} */ (longs), maybeL == null ? ((n2) => true) : maybeL).length} ${listedFilter(/** @type {bigint[]} */ (longs), noL == null ? ((n3) => true) : noL).length}`);
 }
 

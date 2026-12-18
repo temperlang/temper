@@ -606,9 +606,10 @@ pub(crate) fn scaled(grid: Grid) -> temper_core::Result<Grid> {
 
 pub(crate) fn cubes(grid: Grid) -> temper_core::List<f64> {
     (|| {
-        let more: temper_core::List<f64> =
-            temper_core::listed::map(&scaled(grid.clone())?.0.values, &(|x: f64| x * x * x));
-        Ok::<_, temper_core::Error>(more.clone())
+        Ok::<_, temper_core::Error>(temper_core::listed::map(
+            &scaled(grid.clone())?.0.values,
+            &(|x: f64| x * x * x),
+        ))
     })()
     .unwrap_or_else(|_| panic!())
 }

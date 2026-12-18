@@ -262,8 +262,7 @@ def _scaled(grid: Grid, /) -> Grid:
 
 def _cubes(grid: Grid, /) -> _Sequence[float]:
     try:
-        more = _list_map(_scaled(grid).values, lambda x: x * x * x)
-        return more
+        return _list_map(_scaled(grid).values, lambda x: x * x * x)
     except Exception:
         raise BaseException('panic')
 

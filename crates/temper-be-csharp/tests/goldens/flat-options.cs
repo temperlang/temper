@@ -41,6 +41,12 @@ public static class FlatOptionsGlobal
         }
     }
 
+    internal static string NameOrElse<U>(U u, string fallback)
+        where U : Named
+    {
+        return u.Name + "/" + fallback;
+    }
+
     internal static int SumOr(int i, int j)
     {
         return i + j;
@@ -173,13 +179,8 @@ public static class FlatOptionsGlobal
         where W : S, T
     {
         IReadOnlyList<S> ss = Listed.CreateReadOnlyList<S>(s, w);
-        IReadOnlyList<T> ts = Listed.CreateReadOnlyList<T>(t);
+        IReadOnlyList<T> ts = Listed.CreateReadOnlyList<T>(t, w);
         return ss.Count + ts.Count;
-    }
-
-    internal static int? NoInt()
-    {
-        return null;
     }
 
     internal static string OrNull(string? w)
@@ -259,7 +260,7 @@ public static class FlatOptionsGlobal
         console.Log((subject == null ? "none" : subject) + " " + (subject3 == null ? "none" : subject3) + " " + (subject4 == null ? -1 : subject4.Value).ToString(CultureInfo.InvariantCulture));
         string @string = NotNull(new Named("n")) + " " + NameOr(new Named("o"), new Named("p")) + " ";
         string? subject5 = NameOf(new Named("q"));
-        console.Log(@string + (subject5 == null ? "none" : subject5));
+        console.Log(@string + (subject5 == null ? "none" : subject5) + " " + NameOrElse(new Named("r"), "s"));
         console.Log(SumOr(1, 2).ToString(CultureInfo.InvariantCulture) + " " + (IsCounted() ? "true" : "false"));
         string? part3 = Optional.OrNull<string>(EitherOr<string>(Optional<string>.None, Optional.Of<string>("b")));
         string? part4 = Optional.OrNull<string>(EitherOr(Optional.Of<string>("a"), Optional.Of<string>("b")));
@@ -277,14 +278,16 @@ public static class FlatOptionsGlobal
         console.Log((FirstNonNull<int, int>(maybeInts) + 1).ToString(CultureInfo.InvariantCulture) + " " + FirstNonNull<Named, Named>(Listed.CreateReadOnlyList<Optional<Named>>(Optional.Of<Named>(new Named("m")))).Name);
         console.Log(Describe(new Crate()) + " " + Describe<Crate>(null) + " " + DescribeBoth<Crate, Crate>(new Crate()));
         console.Log(Label(new Tin()) + " " + LabelVia<Tin, Tin>(new Tin()) + " " + MaybeLabel<Tin>(null) + " " + MaybeLabel(new Tin()));
-        IReadOnlyList<Optional<int>> chained = Chain(Optional.Of<int>(NoInt()), Optional.Of<int>(1), Optional.Of<int>(2));
-        IReadOnlyList<Optional<int>> forwards = Forward(Optional.Of<int>(3), Optional.Of<int>(4), Optional.Of<int>(NoInt()));
-        int written = Sides(Optional.Of<int>(NoInt()), Optional.Of<int>(NoInt()), Optional.Of<int>(5));
-        int inferred = Sides(Optional.Of<int>(NoInt()), Optional.Of<int>(NoInt()), Optional.Of<int>(6));
+        int? noInt = null;
+        IReadOnlyList<Optional<int>> chained = Chain(Optional.Of<int>(noInt), Optional.Of<int>(1), Optional.Of<int>(2));
+        IReadOnlyList<Optional<int>> forwards = Forward(Optional.Of<int>(3), Optional.Of<int>(4), Optional.Of<int>(noInt));
+        int written = Sides(Optional.Of<int>(noInt), Optional.Of<int>(noInt), Optional.Of<int>(5));
+        int inferred = Sides(Optional.Of<int>(noInt), Optional.Of<int>(noInt), Optional.Of<int>(6));
+        int nulled = Sides<Optional<int>, Optional<int>, Optional<int>>(Optional<int>.None, Optional.Of<int>(noInt), Optional.Of<int>(7));
         string value = chained.Count.ToString(CultureInfo.InvariantCulture) + " ";
         int? subject9 = Optional.ToNullable<int>(Listed.Get(chained, 0));
         int? subject10 = Optional.ToNullable<int>(Listed.Get(forwards, 2));
-        console.Log(string.Create(CultureInfo.InvariantCulture, $"{value}{(subject9 == null ? -1 : subject9.Value)} {(subject10 == null ? -1 : subject10.Value)} {written} {inferred}"));
+        console.Log(string.Create(CultureInfo.InvariantCulture, $"{value}{(subject9 == null ? -1 : subject9.Value)} {(subject10 == null ? -1 : subject10.Value)} {written} {inferred} {nulled}"));
         IReadOnlyList<Optional<string>> words = Listed.CreateReadOnlyList<Optional<string>>(Optional.Of<string>("a"), Optional<string>.None, Optional.Of<string>("c"));
         string? fn(string? w)
         {

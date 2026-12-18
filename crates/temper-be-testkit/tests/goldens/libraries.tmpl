@@ -182,7 +182,9 @@ module libraries {
   }
 
   fn cubes(grid~2: Grid): List<Float64> {
-    return (orelse((value { let more: List<Float64> = listedMap<Float64, Float64>((upcast(scaled~2(grid~2)^.values)): Listed<Float64>, (fn ~fn(x: Float64): Float64 { return %Float64.mul(%Float64.mul(x, x), x); }): Mapper<Float64, Float64>); more }): List<Float64>, (panic()): List<Float64>)): List<Float64>;
+    return (orelse(listedMap<Float64, Float64>((upcast(scaled~2(grid~2)^.values)): Listed<Float64>, (fn ~fn(x: Float64): Float64 {
+      return %Float64.mul(%Float64.mul(x, x), x);
+    }): Mapper<Float64, Float64>), (panic()): List<Float64>)): List<Float64>;
   }
 
   fn each(values~4: List<Float64>, f: Consumer<Float64>): Void {
@@ -422,12 +424,12 @@ module libraries {
     }
   }
 
-  fn joinEffects<T~13>(into: ListBuilder<Effect<T~13>>, more~2: List<Effect<T~13>>): Int32 {
+  fn joinEffects<T~13>(into: ListBuilder<Effect<T~13>>, more: List<Effect<T~13>>): Int32 {
     {
-      let ~length: Int32 = more~2.length();
+      let ~length: Int32 = more.length();
       var ~i: Int32 = 0;
       ~loop~4: while (%Int32.lt(~i, ~length)) {
-        let e: Effect<T~13> = more~2.get(~i);
+        let e: Effect<T~13> = more.get(~i);
         ~i = %Int32.add(~i, 1);
         into.add(e, omitted);
       }

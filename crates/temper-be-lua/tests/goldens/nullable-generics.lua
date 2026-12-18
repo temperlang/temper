@@ -571,8 +571,7 @@ end
 ---@param ls (U|temper.Null)[]
 ---@return U|temper.Null
 function module.firstOf(ls)
-  local first = temper.list_get(ls, 0)
-  return first
+  return temper.list_get(ls, 0)
 end
 
 ---@generic U

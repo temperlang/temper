@@ -363,8 +363,7 @@ function sized(s) {
  * @returns {U | null}
  */
 function firstOf(ls) {
-  const first = listedGet(/** @type {(U | null)[]} */ (ls), 0);
-  return first;
+  return listedGet(/** @type {(U | null)[]} */ (ls), 0);
 }
 
 /**

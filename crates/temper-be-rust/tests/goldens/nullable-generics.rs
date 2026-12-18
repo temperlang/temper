@@ -1306,8 +1306,7 @@ pub(crate) fn first_of<U: Clone + Send + Sync + 'static>(
     ls: impl temper_core::ToList<Option<U>>,
 ) -> Option<U> {
     let ls = ls.to_list();
-    let first = temper_core::ListedTrait::get(&ls, 0);
-    first.clone()
+    temper_core::ListedTrait::get(&ls, 0)
 }
 
 pub(crate) fn same<U: Clone + Send + Sync + 'static>(x: U) -> U {

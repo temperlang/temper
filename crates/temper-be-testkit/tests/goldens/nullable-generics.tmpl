@@ -549,8 +549,7 @@ module `nullable-generics` {
   }
 
   fn firstOf<U~5 extends AnyValue>(ls~4: List<U~5?>): U~5? {
-    let first: U~5? = ls~4.get(0);
-    return first;
+    return ls~4.get(0);
   }
 
   fn same<U~6 extends AnyValue>(x~14: U~6): U~6 {

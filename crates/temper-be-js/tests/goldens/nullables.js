@@ -135,8 +135,7 @@ function reason(n, why) {
 }
 
 function varying() {
-  /** @type {number | null} */
-  let maybe = null;
+  let maybe = /** @type {number | null} */ (null);
   console.log((maybe == null).toString());
   maybe = 3;
   console.log((maybe != null).toString());

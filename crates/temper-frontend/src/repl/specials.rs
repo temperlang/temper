@@ -175,7 +175,7 @@ impl Specials {
             Arg::Builtin(name) => (self.lookup(s, BUILTINS, name))
                 .ok_or_else(|| format!("help: {name} is a builtin"))?,
             Arg::Int(_) => return Err(help_takes("an Int")),
-            Arg::Other(ty) => return Err(help_takes(&format!("a {ty}"))),
+            Arg::Other(ty) => return Err(help_takes(&format!("a value of type {ty}"))),
         };
         let tools = self.tools.as_ref();
         Ok(match tools.and_then(|t| t.symbol_help(s, symbol)) {

@@ -91,6 +91,21 @@ public final class Core {
     }
 
     /**
+     * Casts to a type javac can't check, which Temper's checks have
+     * shown the value has: a type parameter Java's bounds don't lead to,
+     * as {@code T} for a {@code W extends S & T}, which Java declares as
+     * {@code W extends S}, or a generic type.
+     * @param value the value to cast
+     * @return the value as a {@code T}
+     * @param <S> the value's type, nullable where {@code T} is
+     * @param <T> the type to cast to
+     */
+    @SuppressWarnings("unchecked")
+    public static <S extends @Nullable Object, T extends @Nullable Object> T uncheckedCast(S value) {
+        return (T) value;
+    }
+
+    /**
      * Casts but throws [{@link NullPointerException}] if value is null.
      * @param klass the class literal to cast to
      * @param value the value to cast

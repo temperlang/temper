@@ -101,9 +101,7 @@ function scaled(grid) {
  */
 function cubes(grid) {
   try {
-    /** @type {readonly number[]} */
-    const more = listedMap(/** @type {number[]} */ (scaled(grid).values), (x) => x * x * x);
-    return more;
+    return listedMap(/** @type {number[]} */ (scaled(grid).values), (x) => x * x * x);
   } catch {
     return panic();
   }
@@ -459,8 +457,7 @@ function sumParsed(xs) {
       const x = listedGet(/** @type {string[]} */ (xs), i);
       /** @type {number} */
       let n;
-      /** @type {number | null} */
-      let held = null;
+      let held = /** @type {number | null} */ (null);
       try {
         held = stringToInt32(x, null);
       } catch {
@@ -485,8 +482,7 @@ function sumParsed(xs) {
       i = (i + 1) | 0;
       /** @type {number} */
       let m;
-      /** @type {number | null} */
-      let held = null;
+      let held = /** @type {number | null} */ (null);
       try {
         held = stringToInt32(x, null);
       } catch {
@@ -1139,8 +1135,7 @@ console.log(joiner.out);
 const held = new Held(new Tag("a"), null);
 /** @type {Held<Tag>} */
 const other = new Held(new Tag("b"), held);
-/** @type {Held<Tag> | null} */
-const nobody = null;
+const nobody = /** @type {Held<Tag> | null} */ (null);
 /** @type {Tag | null} */
 let t$12;
 {
