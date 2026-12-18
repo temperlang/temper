@@ -347,6 +347,21 @@ impl Types {
         self.bound_kind(t) == Some(Kind::Agnostic)
     }
 
+    /// The agnostic formal's value made nullable anywhere in `t`, if any
+    /// (`agnostic-no-question`): `T` for `T?`, `List<T?>`, or a function
+    /// type taking a `T?`.
+    pub fn agnostic_question(&self, t: TypeId) -> Option<TypeId> {
+        match self.get(t) {
+            &TypeData::Nullable(inner) if self.is_agnostic(inner) => Some(inner),
+            &TypeData::Nullable(inner) | &TypeData::NeverOf(inner) => self.agnostic_question(inner),
+            TypeData::Applied { args, .. } => args.iter().find_map(|&a| self.agnostic_question(a)),
+            TypeData::Fn { params, ret, .. } => (params.iter().map(|p| p.ty))
+                .chain([*ret])
+                .find_map(|p| self.agnostic_question(p)),
+            _ => None,
+        }
+    }
+
     /// What `formals` bind as tmpl binds them (`flat-translation`):
     /// `actuals`, but for a nullable formal, without the `?`, as its
     /// hidden non-nullable formal binds it.

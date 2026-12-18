@@ -332,6 +332,154 @@ error `x ?? null`: T? isn't allowed, as T may itself be nullable; declare <T ext
 error `get(x, ok) orelse null`: T? isn't allowed, as T may itself be nullable; declare <T extends AnyValue> to use T?
 error `if (ok) { x } else { null }`: T? isn't allowed, as T may itself be nullable; declare <T extends AnyValue> to use T?
 
+=== a T? that inference makes inside a type is an error there
+// `agnostic-no-question`: an expression that inference would make a
+// type holding `T?` is an error at that expression, but not again where
+// it's used: a generic call's or constructor's type arguments, a list
+// literal's elements, and the function literal a call gives them to.
+@fun interface Sink<X>(x: X): Void;
+class Two<A>(public a: A, public b: A) {}
+let pair<X>(a: X, b: X): List<X> { [a, b] }
+let feed<X>(a: X, b: X, sink: Sink<X>): Void { sink(a); }
+let f<T>(x: T): Void {
+  let a = pair(x, null);
+  let b = [x, null];
+  let c = new Two(x, null);
+  feed(x, null, fn (y) {});
+  let d = [[x, null]];
+  let e = new Map([new Pair("x", pair(null, x))]);
+  let g = a.length + d[0].length;
+}
+--- settled
+(Block
+  (Interface ^Sink (TypeParam ^X) (Method ^apply (Signature (Let ^x X) Void)))
+  (Class ^Two (TypeParam ^A) (Param ^a A) (Param ^b A))
+  (Let
+    ^pair
+    (Fn
+      (TypeParam ^X~2)
+      (Let ^a~2 X~2)
+      (Let ^b~2 X~2)
+      (Call <> List X~2)
+      (Block (Call list a~2 b~2))))
+  (Let
+    ^feed
+    (Fn
+      (TypeParam ^X~3)
+      (Let ^a~3 X~3)
+      (Let ^b~3 X~3)
+      (Let ^sink (Call <> Sink X~3))
+      Void
+      (Block (Call sink a~3) #void)))
+  (Let
+    ^f
+    (Fn
+      (TypeParam ^T)
+      (Let ^x~2 T)
+      Void
+      (Block
+        (Let ^a~4 (Call pair x~2 null))
+        (Let ^b~4 (Call list x~2 null))
+        (Let ^c (Call new Two x~2 null))
+        (Call feed x~2 null (Fn (Let ^y) (Block)))
+        (Let ^d (Call list (Call list x~2 null)))
+        (Let
+          ^e
+          (Call new Map (Call list (Call new Pair "x" (Call pair null x~2)))))
+        (Let ^g (Call + (Call . a~4 \length) (Call . (Call [] d 0) \length)))
+        #void))))
+error `pair(x, null)`: T? isn't allowed, as T may itself be nullable; declare <T extends AnyValue> to use T?
+error `[x, null]`#1: T? isn't allowed, as T may itself be nullable; declare <T extends AnyValue> to use T?
+error `new Two(x, null)`: T? isn't allowed, as T may itself be nullable; declare <T extends AnyValue> to use T?
+error `feed(x, null, fn (y) {})`: T? isn't allowed, as T may itself be nullable; declare <T extends AnyValue> to use T?
+error `[x, null]`#2: T? isn't allowed, as T may itself be nullable; declare <T extends AnyValue> to use T?
+error `pair(null, x)`: T? isn't allowed, as T may itself be nullable; declare <T extends AnyValue> to use T?
+
+=== a T? that inference doesn't make stays legal
+// `agnostic-no-question`: none of these makes a `T?` of an agnostic
+// formal: a nullable formal's `V?`, a non-nullable formal's `U?`, an
+// agnostic `T` bound to itself or to a non-nullable type given
+// explicitly, and a written `T?`'s uses, reported once where written.
+@fun interface Sink<X>(x: X): Void;
+let pair<X>(a: X, b: X): List<X> { [a, b] }
+let feed<X>(a: X, b: X, sink: Sink<X>): Void { sink(a); }
+class Two<A>(public a: A, public b: A) {}
+let ok<T, U extends AnyValue, V extends AnyValue?>(t: T, u: U, v: V): Void {
+  let a = pair(u, null);
+  let b = [v, null];
+  let c = new Two(u, null);
+  let d = [t, t];
+  let e = pair<String>("a", "b");
+  let f = [pair(t, t)];
+  let g = new Two<Int?>(1, null);
+}
+let once<T>(x: T): Void {
+  let y: T? = x;
+  let a = [y, null];
+  let b = pair(y, x);
+  let c = pair<T?>(x, null);
+  let d = new Two<T?>(x, null);
+  feed(x, x, fn (z: T?) {});
+}
+--- settled
+(Block
+  (Interface ^Sink (TypeParam ^X) (Method ^apply (Signature (Let ^x X) Void)))
+  (Let
+    ^pair
+    (Fn
+      (TypeParam ^X~2)
+      (Let ^a X~2)
+      (Let ^b X~2)
+      (Call <> List X~2)
+      (Block (Call list a b))))
+  (Let
+    ^feed
+    (Fn
+      (TypeParam ^X~3)
+      (Let ^a~2 X~3)
+      (Let ^b~2 X~3)
+      (Let ^sink (Call <> Sink X~3))
+      Void
+      (Block (Call sink a~2) #void)))
+  (Class ^Two (TypeParam ^A) (Param ^a~3 A) (Param ^b~3 A))
+  (Let
+    ^ok
+    (Fn
+      (TypeParam ^T)
+      (TypeParam ^U AnyValue)
+      (TypeParam ^V (Call ? AnyValue))
+      (Let ^t T)
+      (Let ^u U)
+      (Let ^v V)
+      Void
+      (Block
+        (Let ^a~4 (Call pair u null))
+        (Let ^b~4 (Call list v null))
+        (Let ^c (Call new Two u null))
+        (Let ^d (Call list t t))
+        (Let ^e (Call pair \typeArg String "a" "b"))
+        (Let ^f (Call list (Call pair t t)))
+        (Let ^g (Call new (Call <> Two (Call ? Int)) 1 null))
+        #void)))
+  (Let
+    ^once
+    (Fn
+      (TypeParam ^T~2)
+      (Let ^x~2 T~2)
+      Void
+      (Block
+        (Let ^y (Call ? T~2) x~2)
+        (Let ^a~5 (Call list y null))
+        (Let ^b~5 (Call pair y x~2))
+        (Let ^c~2 (Call pair \typeArg (Call ? T~2) x~2 null))
+        (Let ^d~2 (Call new (Call <> Two (Call ? T~2)) x~2 null))
+        (Call feed x~2 x~2 (Fn (Let ^z (Call ? T~2)) (Block)))
+        #void))))
+error `T?`#3: T? isn't allowed, as T may itself be nullable; declare <T extends AnyValue> to use T?
+error `T?`#4: T? isn't allowed, as T may itself be nullable; declare <T extends AnyValue> to use T?
+error `T?`#5: T? isn't allowed, as T may itself be nullable; declare <T extends AnyValue> to use T?
+error `T?`#6: T? isn't allowed, as T may itself be nullable; declare <T extends AnyValue> to use T?
+
 === U? is a type
 // `agnostic-no-question`: a non-nullable formal's `U?` is a type like
 // any other, and `flat-translation`'s example logs as it says.

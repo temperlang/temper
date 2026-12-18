@@ -178,8 +178,9 @@ impl Settle {
         };
         // A `??` on an agnostic `T` whose other side is null makes a `T?`,
         // reported where it does instead ([`Settle::check_made_question`]).
-        let made = (self.typing.parent(call))
-            .is_some_and(|p| self.lib.tree.kind(p) == NodeKind::If && self.makes_question(p));
+        let made = (self.typing.parent(call)).is_some_and(|p| {
+            self.lib.tree.kind(p) == NodeKind::If && self.makes_question(p).is_some()
+        });
         let t = self.known_type(value);
         made || self.check_checked(t, call)
     }
@@ -339,44 +340,110 @@ impl Settle {
         false
     }
 
-    /// Whether an `if` or `orelse` makes a `T?` of an agnostic `T` that
-    /// none of its branches is (`agnostic-no-question`), as `x ?? null`,
-    /// `f() orelse null`, or `if (c) { x } else { null }` do.
-    fn makes_question(&mut self, node: NodeId) -> bool {
+    /// The agnostic `T` whose `T?` an `if`, `orelse`, or call makes, if
+    /// it does (`agnostic-no-question`): one anywhere in its type, or in
+    /// what a generic call binds its type parameters to, that none of its
+    /// parts has, as there it's reported where made or written, and that
+    /// its place doesn't want, as there it's written. So `x ?? null`, `f()
+    /// orelse null`, `if (c) { x } else { null }`, `[x, null]`, and
+    /// `pair(x, null)` for `pair<X>(a: X, b: X): List<X>`, but not `[y]`
+    /// for a `y: T?`.
+    fn makes_question(&mut self, node: NodeId) -> Option<TypeId> {
         // As typing found it, not typing what it left alone, as an `if`
-        // used as a statement.
-        let Some(t) = self.typing.expr(node) else {
-            return false;
+        // used as a statement; but a call, which binds its type arguments
+        // and makes its value even there, as `feed(x, null, fn (y) {});`.
+        let t = match self.lib.tree.kind(node) {
+            NodeKind::Call => Some(self.known_type(node)),
+            _ => self.typing.expr(node),
         };
         let types = &self.typing.types;
-        let TypeData::Nullable(inner) = *types.get(t) else {
-            return false;
-        };
-        if !types.is_agnostic(inner) {
-            return false;
+        let bound = self.typing.type_args(node).unwrap_or(&[]);
+        let made = (t.and_then(|t| types.agnostic_question(t)))
+            .or_else(|| bound.iter().find_map(|&a| types.agnostic_question(a)))?;
+        if self.parts_hold_question(node) {
+            return None;
         }
-        let tree = &self.lib.tree;
-        let branches: Vec<NodeId> = match (tree.kind(node), tree.children(node)) {
-            (NodeKind::If, &[_, a, b]) | (NodeKind::Orelse, &[a, b]) => vec![a, b],
-            (NodeKind::Call, children) => children[1..].to_vec(),
-            _ => return false,
-        };
-        if !branches.into_iter().all(|b| self.typing.expr(b) != Some(t)) {
-            return false;
-        }
-        // Not where a `T?` is wanted, already an error where it's written.
-        !matches!(self.wanted_type(node, false), Ok(Some(w)) if w == t)
+        (!self.wants_question(node)).then_some(made)
     }
 
-    /// Reports an `if`, `orelse`, or call whose value is a `T?` that it
-    /// makes ([`Settle::makes_question`]), at it, as `getOr(k, null)` on
-    /// a `Map<K, T>` makes one (`agnostic-no-question`).
-    pub(super) fn check_made_question(&mut self, node: NodeId) {
-        if !self.makes_question(node) {
-            return;
+    /// Whether one of a node's parts has a `T?` of an agnostic formal:
+    /// a type written, reported there, or a value that has it from
+    /// itself, not only from its place, as a function literal given to
+    /// `feed(x, null, fn (y) {})` for `feed<X>(a: X, b: X, sink: Sink<X>)`
+    /// has it from the call that makes it.
+    fn parts_hold_question(&mut self, node: NodeId) -> bool {
+        let (written, values) = self.typed_parts(node);
+        for ty in written {
+            let t = self.eval_type(ty);
+            if self.typing.types.agnostic_question(t).is_some() {
+                return true;
+            }
         }
-        let t = self.typing.expr(node).unwrap_or(UNKNOWN);
-        let inner = self.non_null(t);
+        for value in values {
+            let t = self.known_type(value);
+            if self.typing.types.agnostic_question(t).is_some()
+                && (!self.wants_question(value) || self.parts_hold_question(value))
+            {
+                return true;
+            }
+        }
+        false
+    }
+
+    /// A node's parts that give its type: the types written, as `T?` in
+    /// `pair<T?>(x, null)`, `Two<T?>` in `new Two<T?>(x, null)`, or a
+    /// function literal's or declaration's; and the values. Not a
+    /// function literal's parameters without types, which take theirs from
+    /// its place.
+    fn typed_parts(&self, node: NodeId) -> (Vec<NodeId>, Vec<NodeId>) {
+        let tree = &self.lib.tree;
+        let children = tree.children(node);
+        match tree.kind(node) {
+            NodeKind::Fn => {
+                let (params, out, body) = core::fn_parts(tree, node);
+                let written = (params.iter())
+                    .filter(|&&p| tree.kind(p) == NodeKind::Let)
+                    .filter_map(|&p| core::let_parts(tree, p).1)
+                    .chain(out)
+                    .collect();
+                (written, body.into_iter().collect())
+            }
+            NodeKind::Let => {
+                let (_, ty, init) = core::let_parts(tree, node);
+                (ty.into_iter().collect(), init.into_iter().collect())
+            }
+            NodeKind::Call => {
+                let Some((&callee, args)) = children.split_first() else {
+                    return (Vec::new(), Vec::new());
+                };
+                let new = Some(Builtin::Function(Function::New));
+                match args.split_first() {
+                    Some((&made, args)) if self.scopes.resolved_builtin(callee) == new => {
+                        (vec![made], args.to_vec())
+                    }
+                    _ => match self.split_type_args(args) {
+                        Some((written, values)) => (written, [&[callee], &values[..]].concat()),
+                        None => (Vec::new(), children.to_vec()),
+                    },
+                }
+            }
+            _ => (Vec::new(), children.to_vec()),
+        }
+    }
+
+    /// Whether the type a value's place wants has an agnostic formal's
+    /// `T?` in it.
+    fn wants_question(&mut self, node: NodeId) -> bool {
+        matches!(self.wanted_type(node, false),
+            Ok(Some(w)) if self.typing.types.agnostic_question(w).is_some())
+    }
+
+    /// Reports an `if`, `orelse`, or call that makes a `T?`
+    /// ([`Settle::makes_question`]), at it (`agnostic-no-question`).
+    pub(super) fn check_made_question(&mut self, node: NodeId) {
+        let Some(inner) = self.makes_question(node) else {
+            return;
+        };
         let shown = self.show(inner);
         let span = self.lib.tree.span(node);
         self.report_kind(KindMessage::AgnosticQuestion(shown), span);
